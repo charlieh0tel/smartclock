@@ -434,12 +434,17 @@ model's: `z3816a.toml` and `58503b.toml`, whose images boot and lock on it (`tes
 ### A bus access is a bus cycle
 
 The CPU's access is an instant on the board; the netlist samples the
-select on its clock over the access's cycle, chip select 5's 12 wait
-states (`chip-selects.md`).  A write becomes pin changes
+select on its clock over the access's cycle, three clocks and chip
+select 5's wait states, as the image programs its CSOR's DSACK field
+(`chip-selects.md`): 12 on the Z3805A, the 58503A and the Z3801A
+(`0x7b30`), about 0.9 us, and 4 on the 58503B, the Z3815A, the
+Z3816A and the Z3817A (`0x7930`), about 0.42 us.  The board file gives them, the
+`xc3042`'s `wait_states`, which `make check-boards` checks against
+each image's CSOR5.  A write becomes pin changes
 scheduled in the model's own time, the select Low for the cycle, which
 the model makes in order with any GPS 1 PPS among them, exactly.  A read
 must answer at once, from the data bus as its cycle ends, three clocks
-and chip select 5's 12 wait states after it starts (`BUS_CYCLE`).  The
+and chip select 5's wait states after it starts (`Wired::bus_cycle`).  The
 part asks mc683xx for each access's horizon (`wants_horizon`, the LCA
 model only; mc683xx 0.5.0): the board time before which everything that
 could reach the part has, the other peripherals' next events, the nets'
@@ -465,7 +470,7 @@ back a tick (`Executed::follow`).  No QSPI peripheral on any board is
 deferred (`qspi_deferrable`), the one gap in the horizon, and a deferred
 one drives no net in its transfers, so it could not reach the FPGA
 anyway.  `executed.rs`'s tests run the fixture's short cases with the
-run cut every 64 cycles, every slice, never, and with no horizon, and
+run cut every 8 cycles, every slice, never, and with no horizon, and
 hold every read, pulse, interval and next event alike; and do what the
 model did to the netlist again edge by edge, every sample alike (every
 case: `cargo test --release -p smartclock-emu --lib a_reads_answer_is_the_same_wherever_the_run_is_cut_in_every_case -- --ignored`,

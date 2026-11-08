@@ -71,6 +71,9 @@ pub(crate) mod fpga {
     /// The design that is the LCA model, the only one `BITSTREAM` goes
     /// with.
     pub(crate) const LCA: &str = "lca";
+    /// The wait states of the select the register port is on, as the
+    /// firmware programs its CSOR (fpga.rs, `WaitStates`).
+    pub(crate) const WAIT_STATES: &str = "wait_states";
 }
 
 /// The synthetic GPS engine's.

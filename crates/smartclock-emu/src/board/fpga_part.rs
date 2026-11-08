@@ -58,9 +58,12 @@ use super::fpga::Design;
 use super::fpga::Fpga;
 use super::fpga::Lines;
 use super::fpga::PORT;
+use super::fpga::WaitStates;
 use super::fpga::interpolator::Trims;
 use super::parameters::fpga::BITSTREAM;
 use super::parameters::fpga::DESIGN;
+use super::parameters::fpga::LCA;
+use super::parameters::fpga::WAIT_STATES;
 use super::participants::Span;
 use super::participants::span;
 use super::registry::XC3042;
@@ -198,8 +201,9 @@ impl Clock for P7<'_> {
 }
 
 /// `xc3042`: the FPGA, from `part` and `design`, the design the model
-/// runs (fpga.rs, `Design::NAMES`), and with `lca` an optional
-/// `bitstream`, the one its configuration must be: the model configures
+/// runs (fpga.rs, `Design::NAMES`), `wait_states`, its port's select's
+/// (`wait_states`), and with `lca` an optional `bitstream`, the one its
+/// configuration must be: the model configures
 /// from the bitstream the firmware sends; the trace says which netlist
 /// the LCA model runs, and a configuration it refuses stops the run,
 /// saying why.  Its P7 is the OCXO's clock net (`ten-megahertz`); until the
@@ -223,6 +227,22 @@ struct FpgaPart {
     done: Option<bool>,
 }
 
+/// The board file's `wait_states`, the register port's select's, if it
+/// gives them: the LCA model's bus cycles take them, so the design
+/// `lca` needs them; the hand models time no bus cycle and only check
+/// them, so that every board file gives them, for `--fpga-design lca`.
+fn wait_states(context: &Context<'_>) -> Result<Option<WaitStates>, ParameterError> {
+    let Some(count) = context.parameters.integer::<u8>(WAIT_STATES)? else {
+        return Ok(None);
+    };
+    WaitStates::new(count).map(Some).ok_or_else(|| {
+        ParameterError::invalid(
+            WAIT_STATES,
+            format!("{count} is more than a DSACK field's {}", WaitStates::MOST),
+        )
+    })
+}
+
 /// How long P7's history is kept: the oscillator model's own span
 /// (ocxo.rs, `RETAIN_SECONDS`), far past what the model asks back for.
 const P7_HISTORY: BoardSpan = BoardSpan::from_secs(64);
@@ -235,16 +255,25 @@ impl FpgaPart {
             .parameters
             .string(DESIGN)?
             .ok_or_else(|| ParameterError::Missing(DESIGN.to_owned()))?;
-        let design = Design::named(name).ok_or_else(|| {
-            let names: Vec<&str> = Design::NAMES.iter().map(|&(known, _)| known).collect();
-            ParameterError::invalid(
-                DESIGN,
-                format!("\"{name}\" is not one of {}", names.join(", ")),
-            )
-        })?;
+        let wait_states = wait_states(context)?;
+        let design = if name == LCA {
+            Design::Lca {
+                bitstream: None,
+                wait_states: wait_states
+                    .ok_or_else(|| ParameterError::Missing(WAIT_STATES.to_owned()))?,
+            }
+        } else {
+            Design::hand(name).ok_or_else(|| {
+                ParameterError::invalid(
+                    DESIGN,
+                    format!("\"{name}\" is not one of {}", Design::NAMES.join(", ")),
+                )
+            })?
+        };
         let design = match (design, context.parameters.string(BITSTREAM)?) {
             (design, None) => design,
-            (Design::Lca { .. }, Some(asserted)) => Design::Lca {
+            (Design::Lca { wait_states, .. }, Some(asserted)) => Design::Lca {
+                wait_states,
                 bitstream: Some(
                     Design::bitstreams()
                         .find(|known| *known == asserted)
@@ -520,11 +549,13 @@ mod tests {
     use super::INIT;
     use super::INTERPOLATOR;
     use super::INTERPOLATOR_BYTE;
+    use super::LCA;
     use super::PPS;
     use super::PPS_WIDTH;
     use super::RESET;
     use super::TRIM_HIGH;
     use super::TRIM_LOW;
+    use super::WaitStates;
     use super::XC3042;
     use super::register;
     use mc683xx_board::time::Clock as NetClock;
@@ -571,9 +602,10 @@ mod tests {
         }
     }
 
-    /// The FPGA running the design `name`.
+    /// The FPGA running the design `name`, the Z3805A's wait states
+    /// (boards/z3805a.toml) on its port.
     fn fpga(name: &str) -> Box<dyn Peripheral> {
-        constructed(XC3042, &format!("design = \"{name}\"")).expect("constructed")
+        constructed(XC3042, &format!("design = \"{name}\"\nwait_states = 12")).expect("constructed")
     }
 
     /// A part of `kind`: the FPGA with the Z3805A's design, else with no
@@ -786,11 +818,12 @@ mod tests {
     #[test]
     fn each_board_file_names_its_images_design() {
         let hand_modeled: Vec<&str> = Design::NAMES
-            .iter()
-            .filter(|&&(_, design)| {
-                matches!(design, Design::Z3805a | Design::Hp58503a | Design::Z3817a)
+            .into_iter()
+            .filter(|name| {
+                Design::hand(name).is_some_and(|design| {
+                    matches!(design, Design::Z3805a | Design::Hp58503a | Design::Z3817a)
+                })
             })
-            .map(|&(name, _)| name)
             .collect();
         let mut names: Vec<&str> = hand_modeled
             .iter()
@@ -837,7 +870,21 @@ mod tests {
             let named = parameters["design"]
                 .as_str()
                 .unwrap_or_else(|| panic!("{board}: an FPGA with a design"));
-            let design = Design::named(named).unwrap_or_else(|| panic!("{board}: {named}"));
+            // every board file gives its wait states, for `--fpga-design lca`
+            let wait_states = parameters
+                .get("wait_states")
+                .and_then(toml::Value::as_integer)
+                .and_then(|count| u8::try_from(count).ok())
+                .and_then(WaitStates::new)
+                .unwrap_or_else(|| panic!("{board}: the FPGA's wait states"));
+            let design = if named == LCA {
+                Design::Lca {
+                    bitstream: None,
+                    wait_states,
+                }
+            } else {
+                Design::hand(named).unwrap_or_else(|| panic!("{board}: {named}"))
+            };
             let asserted = parameters.get("bitstream").and_then(toml::Value::as_str);
             let images = file["board"]["images"].as_array().expect("its images");
             for image in images {
@@ -879,14 +926,33 @@ mod tests {
         ));
         for parameters in [
             "design = \"z3805a\"\nbitstream = \"z3805a\"",
-            "design = \"lca\"\nbitstream = \"59551a\"",
+            "design = \"lca\"\nwait_states = 12\nbitstream = \"59551a\"",
         ] {
             assert!(matches!(
                 constructed(XC3042, parameters),
                 Err(ParameterError::Invalid { key, .. }) if key == "bitstream"
             ));
         }
-        assert!(constructed(XC3042, "design = \"lca\"\nbitstream = \"z3805a\"").is_ok());
+        // the LCA model times its bus cycles by the port's wait states,
+        // which a DSACK field gives up to 13 of
+        assert!(matches!(
+            constructed(XC3042, "design = \"lca\"\nbitstream = \"z3805a\""),
+            Err(ParameterError::Missing(key)) if key == "wait_states"
+        ));
+        for parameters in ["design = \"lca\"", "design = \"z3805a\""] {
+            assert!(matches!(
+                constructed(XC3042, &format!("{parameters}\nwait_states = 14")),
+                Err(ParameterError::Invalid { key, .. }) if key == "wait_states"
+            ));
+        }
+        assert!(constructed(XC3042, "design = \"z3805a\"").is_ok());
+        assert!(
+            constructed(
+                XC3042,
+                "design = \"lca\"\nwait_states = 4\nbitstream = \"z3805a\""
+            )
+            .is_ok()
+        );
     }
 
     /// The LCA model's configuration with a bitstream it does not know,

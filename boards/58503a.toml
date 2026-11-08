@@ -107,6 +107,7 @@ attach = [
 marking = "XC3042"                                        # board: U32 (board-atlas.html, "Across the three boards")
 [peripheral.parameters]
 design = "58503a-z3801a"                                  # read: the design of 58503a-z3801a.bit; 3704 at 0x1fd16, 3633 at 0x1ff84, sha1 e8789ce4 (outputs.md, "The FPGA bitstreams")
+wait_states = 12                                          # read: CSOR5 0x7b30, DSACK field 12, the register port's bus cycle (MC68331UM D.3.26; chip-selects.md)
 # board: U31, an empty PLCC-84 socket (board-atlas.html)
 
 [[peripheral]]

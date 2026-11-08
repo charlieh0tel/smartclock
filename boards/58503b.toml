@@ -101,6 +101,7 @@ attach = [
 ]
 [peripheral.parameters]
 design = "lca"                                            # read: 58503b.bit's netlist differs from the hand model's design (fpga-comparison.md, "The five designs"), so the LCA model runs it
+wait_states = 4                                           # read: CSOR5 0x7930, DSACK field 4, the register port's bus cycle (MC68331UM D.3.26; chip-selects.md)
 bitstream = "58503b"                                      # read: the bitstream at 0x2f5a8, sha1 3110273c (outputs.md, "The FPGA bitstreams")
 
 [[peripheral]]

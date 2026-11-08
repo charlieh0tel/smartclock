@@ -18,8 +18,9 @@
 //!   a board file asks for this model (`design = "lca"`) and the hand
 //!   model stays the default.
 //! - **A bus access is a bus cycle.**  The select Low for chip select
-//!   5's cycle, `BUS_CYCLE`, and a write's data and R/W held
-//!   `WRITE_HOLD` past it, are pin changes in the model's own time, in
+//!   5's cycle, three clocks and the select's wait states as the board
+//!   file gives them (`Wired::bus_cycle`), and a write's data and R/W
+//!   held a quarter cycle past it, are pin changes in the model's own time, in
 //!   order with the clock's edges and the GPS 1 PPS.  A read must answer
 //!   at once, sampling the data bus as its cycle ends.  Where the board
 //!   says nothing can reach the part before then (mc683xx's
@@ -52,6 +53,7 @@ use super::super::clock::IDEAL_HZ;
 use super::super::clock::Phase;
 use super::super::clock::Tick;
 use super::super::time::CPU_HZ;
+use super::WaitStates;
 use super::lca::Drive;
 use super::lca::Lca;
 use super::lca::Netlist;
@@ -75,14 +77,14 @@ use super::pins::Wiring;
 
 /// Picoseconds a second.
 const PS_PER_SECOND: u64 = 1_000_000_000_000;
-/// Chip select 5's bus cycle: a byte access's three clocks of the
-/// MC68331's, and its 12 wait states (chip-selects.md), about 0.9 us,
-/// as `z3805a_tb.v` reckons it.  A write's data and R/W are held a
-/// quarter of a cycle past the select, as `z3805a_stimulus.v` holds them.
+/// A byte access's clocks of the MC68331's but its wait states: its bus
+/// cycle is these and its select's wait states (`WaitStates`), on the
+/// Z3805A's 12 about 0.9 us, as `z3805a_tb.v` reckons it, and on the
+/// 58503B's 4 about 0.42 us.
 const BUS_CLOCKS: u64 = 3;
-const CS5_WAIT_STATES: u64 = 12;
-const BUS_CYCLE: u64 = (BUS_CLOCKS + CS5_WAIT_STATES) * PS_PER_SECOND / CPU_HZ;
-const WRITE_HOLD: u64 = BUS_CYCLE / 4;
+/// A write's data and R/W are held a quarter of a cycle past the
+/// select, as `z3805a_stimulus.v` holds them.
+const WRITE_HOLDS_PER_CYCLE: u64 = 4;
 /// The shortest Low of P81 that is an interval, not a glitch, as the
 /// differential test takes it (lca/tests.rs).
 const GLITCH: u64 = 5_000;
@@ -125,31 +127,41 @@ fn fast_forward(netlist: &'static Netlist) -> Shared {
     })
 }
 
-/// A design's netlist and how the board wires its own pins.
+/// A design's netlist, how the board wires its own pins, and the wait
+/// states of the select its register port is on.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Wired {
     pub(super) netlist: &'static Netlist,
     pub(super) wiring: &'static Wiring,
+    pub(super) wait_states: WaitStates,
 }
 
 impl Wired {
-    /// Every pin the board wires.
-    fn pins(self) -> impl Iterator<Item = Pin> {
-        [GPS, PPS, INTERVAL, CHIP_SELECT, READ_WRITE]
-            .into_iter()
-            .chain(ADDRESS)
-            .chain(DATA)
-            .chain(BYTE)
-            .chain(self.wiring.clocks.iter().map(|clock| clock.pin))
-            .chain(self.wiring.held.iter().map(|(pin, _)| *pin))
+    /// The bus cycle, the select Low, and a write's hold past it, in
+    /// the model's picoseconds.
+    fn bus_cycle(self) -> (u64, u64) {
+        let clocks = BUS_CLOCKS + u64::from(self.wait_states.count());
+        let cycle = clocks * PS_PER_SECOND / CPU_HZ * self.wiring.tick / TICK;
+        (cycle, cycle / WRITE_HOLDS_PER_CYCLE)
     }
+}
 
-    /// A pin of the board's that the netlist bonds to no I/O block, if
-    /// any: the design cannot be wired.
-    pub(super) fn unwired(self) -> Option<Pin> {
-        let lca = Lca::new(self.netlist);
-        self.pins().find(|pin| lca.pin(*pin).is_err())
-    }
+/// Every pin the board wires to a design wired as `wiring`.
+fn pins(wiring: &Wiring) -> impl Iterator<Item = Pin> {
+    [GPS, PPS, INTERVAL, CHIP_SELECT, READ_WRITE]
+        .into_iter()
+        .chain(ADDRESS)
+        .chain(DATA)
+        .chain(BYTE)
+        .chain(wiring.clocks.iter().map(|clock| clock.pin))
+        .chain(wiring.held.iter().map(|(pin, _)| *pin))
+}
+
+/// A pin of the board's, wired as `wiring`, that `netlist` bonds to no
+/// I/O block, if any: the design cannot be wired.
+pub(super) fn unwired(netlist: &'static Netlist, wiring: &Wiring) -> Option<Pin> {
+    let lca = Lca::new(netlist);
+    pins(wiring).find(|pin| lca.pin(*pin).is_err())
 }
 
 fn level(high: bool) -> Drive {
@@ -182,7 +194,7 @@ struct Run {
     /// edge by edge.
     #[cfg(test)]
     log: Vec<(Picoseconds, Logged)>,
-    /// `BUS_CYCLE` and `WRITE_HOLD` in the model's picoseconds.
+    /// The bus cycle and a write's hold past it (`Wired::bus_cycle`).
     bus_cycle: u64,
     write_hold: u64,
 }
@@ -193,6 +205,7 @@ impl Run {
     /// High, the inputs held as the wiring holds them, the rest Low
     /// (`z3805a_stimulus.v`'s); and the wiring's clocks running.
     fn new(wired: Wired) -> Self {
+        let (bus_cycle, write_hold) = wired.bus_cycle();
         let mut run = Self {
             lca: Lca::new(wired.netlist),
             fast: fast_forward(wired.netlist),
@@ -201,8 +214,8 @@ impl Run {
             sampled: 0,
             #[cfg(test)]
             log: Vec::new(),
-            bus_cycle: BUS_CYCLE * wired.wiring.tick / TICK,
-            write_hold: WRITE_HOLD * wired.wiring.tick / TICK,
+            bus_cycle,
+            write_hold,
         };
         for probe in [PPS, INTERVAL] {
             run.lca
@@ -730,6 +743,7 @@ mod tests {
     use super::Executed;
     use super::Logged;
     use super::Reads;
+    use super::WaitStates;
     use super::Wired;
     use crate::run::SLICE;
 
@@ -748,6 +762,7 @@ mod tests {
     struct Bench {
         netlist: &'static LazyLock<Netlist>,
         wiring: &'static Wiring,
+        wait_states: WaitStates,
         fixture: &'static str,
     }
 
@@ -756,9 +771,16 @@ mod tests {
             Wired {
                 netlist: self.netlist,
                 wiring: self.wiring,
+                wait_states: self.wait_states,
             }
         }
     }
+
+    /// The register port's select's wait states as the board files give
+    /// them: the Z3805A's CSOR5 0x7b30, and the 58503B's and the
+    /// Z3816A's 0x7930.
+    const TWELVE: WaitStates = WaitStates::new(12).expect("a DSACK field's");
+    const FOUR: WaitStates = WaitStates::new(4).expect("a DSACK field's");
 
     /// Each wiring a board gives a netlist: the 10 MHz alone, on the
     /// Z3805A's design and the 58503B's, and ACLK with the sync field's
@@ -767,16 +789,19 @@ mod tests {
         Bench {
             netlist: &Z3805A,
             wiring: &TEN_MHZ_ALONE,
+            wait_states: TWELVE,
             fixture: include_str!("z3805a.fixture"),
         },
         Bench {
             netlist: &FPGA_58503B,
             wiring: &TEN_MHZ_ALONE,
+            wait_states: FOUR,
             fixture: include_str!("58503b.fixture"),
         },
         Bench {
             netlist: &Z3816A,
             wiring: &ACLK_ALONE,
+            wait_states: FOUR,
             fixture: include_str!("z3816a.fixture"),
         },
     ];
@@ -790,9 +815,11 @@ mod tests {
     const GPS_WIDTH: Cycles = Cycles(CPU_HZ / 10);
 
     /// Where the board cuts its runs, cycles, as the horizon then has
-    /// them: from a few of the bus's cycles, through the host's slice, to
-    /// never; and first no horizon at all, every read from a copy.
-    const QUANTA: [Option<u64>; 4] = [None, Some(64), Some(SLICE.0), Some(u64::MAX)];
+    /// them: from about a bus cycle, through the host's slice, to never;
+    /// and first no horizon at all, every read from a copy.  The shortest
+    /// is short enough that a read ends past a cut on 4 wait states too,
+    /// the 58503B's and the Z3816A's, seven clocks a cycle.
+    const QUANTA: [Option<u64>; 4] = [None, Some(8), Some(SLICE.0), Some(u64::MAX)];
 
     /// What a case's stimulus does to the design, as the board makes it.
     #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1047,6 +1074,7 @@ mod tests {
         let wired = Wired {
             netlist: &Z3816A,
             wiring: &ACLK_ALONE,
+            wait_states: FOUR,
         };
         let mut design = Executed::held(wired, on(START));
         let unmoved = |design: &Executed, tick: u64| {

@@ -104,6 +104,7 @@ attach = [
 ]
 [peripheral.parameters]
 design = "lca"                                            # read: z3815a.bit, at 0x316a6, sha1 9fe2370e (outputs.md, "The FPGA bitstreams"); no hand model: its netlist runs (docs/firmware/fpga-codegen.md)
+wait_states = 4                                           # read: CSOR5 0x7930, DSACK field 4, the register port's bus cycle (MC68331UM D.3.26; chip-selects.md)
 bitstream = "z3815a"                                      # read: the bitstream the loader sends
 # inferred: P53, ACLK, the CDMA VCXO the board's PLL locks to the 10 MHz,
 # P53 / 12,288 to P7 / 6250, so 19.6608 MHz, which the part's model

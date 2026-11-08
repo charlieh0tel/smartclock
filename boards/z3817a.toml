@@ -86,6 +86,7 @@ attach = [
 marking = "XC3042"                                        # inferred: a 3860-byte XC3000 bitstream, as the others' (outputs.md); open: the board
 [peripheral.parameters]
 design = "z3817a"                                         # read: the design of z3817a.bit, a sixth one; bitstream at 0x2ffe4 (outputs.md, "The FPGA bitstreams"; z3817a-trace.md)
+wait_states = 4                                           # read: CSOR5 0x7930, DSACK field 4, the register port's bus cycle (MC68331UM D.3.26; chip-selects.md)
 
 [[peripheral]]
 name = "efc_strobe"

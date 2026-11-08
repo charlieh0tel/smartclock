@@ -107,7 +107,10 @@ reads from each image's reset code (`docs/firmware/chip-selects.md`):
 a `read`, `write` or `read-write` attachment needs that R/W field, a
 `lane` of `upper` or `lower` that BYTE field or both, an `iack` one an
 interrupt acknowledge, and every select a map enables must be attached or
-listed under `[[unconnected]]`.  The primary's map must agree; a boot
+listed under `[[unconnected]]`.  A peripheral whose parameters give
+`wait_states`, the FPGA's, which time the LCA model's bus cycles, needs
+its selects' DSACK field to give that many wherever a map enables them.
+The primary's map must agree; a boot
 code's map is warned about, since the second family's boot code makes
 CS7 a write select at `0x306000` where the primary makes it the
 switch word's read select at `0x302000`.  The check does not cover

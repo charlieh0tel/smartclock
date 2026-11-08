@@ -154,7 +154,7 @@ mod tests {
     use sha2::Digest;
     use sha2::Sha256;
 
-    use super::super::executed::Wired;
+    use super::super::executed::unwired;
     use super::BITSTREAMS;
     use super::NETLISTS;
     use super::configured;
@@ -204,8 +204,7 @@ mod tests {
     fn each_wired_netlist_bonds_its_pins() {
         for (bitstream, netlist) in BITSTREAMS.iter().zip(NETLISTS.iter()) {
             if let (Some(netlist), Some(wiring)) = (netlist, bitstream.wiring) {
-                let wired = Wired { netlist, wiring };
-                assert_eq!(wired.unwired(), None, "{}", bitstream.name);
+                assert_eq!(unwired(netlist, wiring), None, "{}", bitstream.name);
             }
         }
     }

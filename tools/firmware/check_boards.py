@@ -15,6 +15,10 @@ enabled and programmed for them:
 - iack: an interrupt acknowledge in CPU space (4.8.3), whatever its
   lane.
 
+A peripheral whose parameters give `wait_states` (the FPGA's, which
+times the LCA model's bus cycle by them) must be on selects whose DSACK
+field (Table D-12) gives that many in every map that enables them.
+
 Every select a map enables must be attached, or listed under
 [[unconnected]], and an [[unconnected]] select must not be attached
 too.  A mismatch in the primary's map fails; one in a boot code's map
@@ -75,6 +79,31 @@ def select_state(item, select):
     return enabled, iack, byte, read_write, port != '8-bit'
 
 
+def timed_selects(board):
+    """Each peripheral giving `wait_states`, as (owner, wait states, the
+    selects it is on, through a decoder or directly)."""
+    decoders = {item['name']: item['select'] for item in board.get('decoder', [])}
+    found = []
+    for item in board.get('peripheral', []):
+        wait_states = item.get('parameters', {}).get('wait_states')
+        if wait_states is None:
+            continue
+        selects = [attach['select'] if 'select' in attach else decoders[attach['decoder']]
+                   for attach in item.get('attach', []) if 'select' in attach or 'decoder' in attach]
+        found.append((item['name'], wait_states, selects))
+    return found
+
+
+def wait_problem(item, select, wait_states):
+    """Why a map's select does not give `wait_states`, or None; none for
+    a select the map leaves disabled."""
+    if not select_state(item, select)[0]:
+        return None
+    option = item.registers[chip_selects.select_registers(select)[1]] or 0
+    dsack = (option >> chip_selects.DSACK_SHIFT) & chip_selects.FOUR_BITS
+    return None if dsack == wait_states else 'DSACK field %d' % dsack
+
+
 def role_problem(item, select, role, lane):
     """Why a map does not program a select for a role and lane, or None."""
     enabled, iack, byte, read_write, wide = select_state(item, select)
@@ -121,6 +150,12 @@ def check_board(path, images):
                     continue
                 if problem:
                     out.append('%s: %s %s for %s is %s' % (label, select, role, owner, problem))
+            for owner, wait_states, timed in timed_selects(board):
+                for select in timed:
+                    problem = wait_problem(item, select, wait_states)
+                    if problem:
+                        out.append('%s: %s for %s is %s, not %d wait states' % (
+                            label, select, owner, problem, wait_states))
             listed = {a[0] for a in attached} | set(unconnected)
             for select in selects:
                 if select not in listed and select_state(item, select)[0]:

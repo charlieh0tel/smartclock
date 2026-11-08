@@ -132,6 +132,7 @@ attach = [
 marking = "XC3042-70 PC84C"                               # board: U32 (board-atlas.html)
 [peripheral.parameters]
 design = "z3805a"                                         # read: the design of z3805a.bit; bitstream at 0x20f18, sha1 955494aa (outputs.md, "The FPGA bitstreams")
+wait_states = 12                                          # read: CSOR5 0x7b30, DSACK field 12, the register port's bus cycle (MC68331UM D.3.26; chip-selects.md)
 # open: U31, a bare PLCC-84 footprint, the second chip's place; PF7 is
 # FPGA_READBACK_SECOND (fpga.c); no part fitted (board)
 

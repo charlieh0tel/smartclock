@@ -2236,8 +2236,9 @@ what the C was copied from, its exceptions each a row of the image's
 `rom-pointer-allow.tsv` (`rewrite.md`, "The verification").
 `check-chip-selects` reads every image's reset code (`restart.md`,
 "The chip selects"), and `check-boards`, which needs only Python,
-checks every board file's chip-select attachments against the maps its
-images' reset code programs (`boards/README.md`, "Checking").  None of
+checks every board file's chip-select attachments, and the FPGA's
+`wait_states`, against the maps its images' reset code programs
+(`boards/README.md`, "Checking").  None of
 these targets builds the workspace; the workflow's separate `emulator`
 job builds the emulator.
 The job also runs `make board-atlas`, `make block-diagram` and `make

@@ -77,6 +77,7 @@ mod z3817a;
 use thiserror::Error;
 
 use self::executed::Wired;
+use self::executed::unwired;
 use self::interpolator::Interpolator;
 use self::interpolator::Trims;
 use self::lca::Pin;
@@ -171,32 +172,69 @@ pub(crate) enum Design {
     Lca {
         /// The bitstream the board file asserts, if any.
         bitstream: Option<&'static str>,
+        /// The register port's select's, which time its bus cycles.
+        wait_states: WaitStates,
     },
 }
 
-impl Design {
-    /// Each design by the name board files give it: the modeled ones by
-    /// their bitstream's, `third_party/firmware/images/fpga/NAME.bit`.
-    pub(crate) const NAMES: [(&str, Self); 5] = [
-        ("z3805a", Self::Z3805a),
-        ("58503a-z3801a", Self::Hp58503a),
-        ("z3817a", Self::Z3817a),
-        ("unmodeled", Self::Unmodeled),
-        (fpga::LCA, Self::Lca { bitstream: None }),
-    ];
+/// The hand-modeled designs' names, and the unmodeled one's, as board
+/// files give them: the modeled ones by their bitstream's,
+/// `third_party/firmware/images/fpga/NAME.bit`.
+const Z3805A: &str = "z3805a";
+const HP58503A: &str = "58503a-z3801a";
+const Z3817A: &str = "z3817a";
+const UNMODELED: &str = "unmodeled";
 
-    /// The design board files call `name`, if any.
-    pub(crate) fn named(name: &str) -> Option<Self> {
-        Self::NAMES
-            .iter()
-            .find(|(known, _)| *known == name)
-            .map(|&(_, design)| design)
+impl Design {
+    /// Every design's name, as board files give it.
+    pub(crate) const NAMES: [&str; 5] = [Z3805A, HP58503A, Z3817A, UNMODELED, fpga::LCA];
+
+    /// The hand-modeled or unmodeled design board files call `name`,
+    /// if any: not the LCA model, which takes the board's wait states
+    /// too.
+    pub(crate) fn hand(name: &str) -> Option<Self> {
+        match name {
+            Z3805A => Some(Self::Z3805a),
+            HP58503A => Some(Self::Hp58503a),
+            Z3817A => Some(Self::Z3817a),
+            UNMODELED => Some(Self::Unmodeled),
+            _ => None,
+        }
     }
 
     /// The bitstreams a board file may assert with `lca`: those the
     /// model has a netlist for.
     pub(crate) fn bitstreams() -> impl Iterator<Item = &'static str> {
         netlists::named()
+    }
+}
+
+/// The wait states of the select the register port is on, chip select
+/// 5, as the firmware programs its CSOR's DSACK field (MC68331UM
+/// D.3.26; chip-selects.md), which the board file gives
+/// (`wait_states`): the LCA model's bus cycle is three clocks and these
+/// (executed.rs).  A board's images all program the same, which
+/// `make check-boards` checks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct WaitStates(u8);
+
+impl WaitStates {
+    /// The most the DSACK field gives: %1110 is fast termination and
+    /// %1111 an external DSACK (MC68331UM D.3.26), neither of which an
+    /// FPGA's select is programmed for.
+    pub(crate) const MOST: u8 = 13;
+
+    /// `count` wait states, if the DSACK field gives that many.
+    pub(crate) const fn new(count: u8) -> Option<Self> {
+        if count <= Self::MOST {
+            Some(Self(count))
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn count(self) -> u8 {
+        self.0
     }
 }
 
@@ -461,7 +499,11 @@ impl Fpga {
     /// configuration's bits to `done` pick, as the board wires it; for
     /// the others, none.
     fn pick(&self, done: usize) -> Result<Option<(&'static str, Wired)>, Refusal> {
-        let Design::Lca { bitstream } = self.design else {
+        let Design::Lca {
+            bitstream,
+            wait_states,
+        } = self.design
+        else {
             return Ok(None);
         };
         let known = netlists::configured(&self.bits[..done]).map_err(Refusal::Unknown)?;
@@ -475,11 +517,15 @@ impl Fpga {
         }
         let netlist = known.netlist.ok_or(Refusal::NoNetlist(known.name))?;
         let wiring = known.wiring.ok_or(Refusal::NoWiring(known.name))?;
-        let wired = Wired { netlist, wiring };
-        match wired.unwired() {
-            Some(Pin(pin)) => Err(Refusal::Unwired(known.name, pin)),
-            None => Ok(Some((known.name, wired))),
+        if let Some(Pin(pin)) = unwired(netlist, wiring) {
+            return Err(Refusal::Unwired(known.name, pin));
         }
+        let wired = Wired {
+            netlist,
+            wiring,
+            wait_states,
+        };
+        Ok(Some((known.name, wired)))
     }
 
     /// The readback stream's bit `at`.
@@ -680,6 +726,7 @@ mod tests {
     use super::Lines;
     use super::Refusal;
     use super::Trims;
+    use super::WaitStates;
     use super::timebase::DIVIDE;
 
     /// The Z3805A 3543B image's first bitstream and readback mask
@@ -764,11 +811,18 @@ mod tests {
     const Z3817A_BITSTREAM: &[u8] =
         include_bytes!("../../../../third_party/firmware/images/fpga/z3817a.bit");
 
+    /// The Z3805A's register port's select's wait states, as
+    /// boards/z3805a.toml gives them (CSOR5 0x7b30).
+    const Z3805A_WAIT_STATES: WaitStates = WaitStates::new(12).expect("a DSACK field's");
+
     /// The LCA model asserting `bitstream`, configured with `sent`, and
     /// why it refused it, if it did, as the board takes that before
     /// `fpga_program` pulses PROGRAM.
     fn executing(bitstream: Option<&'static str>, sent: &[u8]) -> (Fpga, Option<Refusal>) {
-        let mut fpga = Fpga::new(Design::Lca { bitstream });
+        let mut fpga = Fpga::new(Design::Lca {
+            bitstream,
+            wait_states: Z3805A_WAIT_STATES,
+        });
         send(&mut fpga, sent, Cycles(0), &CLOCK);
         let refusal = match fpga.take_configured() {
             Some(Configured::Refused(refusal)) => Some(refusal),

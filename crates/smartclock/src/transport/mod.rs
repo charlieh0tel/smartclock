@@ -35,6 +35,14 @@ impl<T: Transport + ?Sized> Transport for Box<T> {
     }
 }
 
+/// So a caller can lend a port to work that would take it, and keep it
+/// for what follows.
+impl<T: Transport + ?Sized> Transport for &mut T {
+    fn describe(&self) -> String {
+        (**self).describe()
+    }
+}
+
 /// The scheme for a receiver behind a raw TCP serial server.
 const TCP_SCHEME: &str = "tcp://";
 

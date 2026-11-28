@@ -195,10 +195,17 @@ its data, PORTGP at `0xfff907`.  Read on 2026-10-09:
 | Z3816A 4001 | `0xbc`, `0x80` (`0x22130`) | yes (`0x4996c`, `0x49c00`) |
 | Z3801A 3543 | `0xbc`, `0x80` (`0x12068`) | yes (`0x45f84`, `0x461fe`) |
 | Z3805A 3543B | `0xbc`, `0x80` (`0x12068`) | yes (`0x45f4c`, `0x461c6`) |
+| Z3805A 1.01.03 | `0xbc`, `0x80` (`0x121da`) | yes (`0x46a8a`, `0x46d2c`) |
 | 58503A 3633 | `0xbc`, `0x80` (`0x12124`) | yes (`0x46016`, `0x462aa`) |
 | 58503A 3704 | `0xbc`, `0x80` (`0x121ae`) | no |
 | Z3815A 4010 | `0x00`, `0x00` (`0x221c6`) | no |
 | 58503B 1.01.04 | `0xbc`, `0x80` (`0x22204`) | no |
+
+The Z3805A 1.01.03 raises it where the 3543B does, but its test that ends
+`internal oven warmup`, `ocxo_warm` (`0x235e8`), is `moveq #1,d0; rts`,
+the 58503B's stub, where the 3543B's `oven_warmed_up` waits for the Oven
+channel to fall below -2.0.  So the stage ends after one interval
+reading, whatever the ovens read, and the outer oven is raised then.
 
 `0xbc` makes PGP5 an output and `0x80` leaves it low, so every image
 but the Z3815A starts with the outer oven off.  In 3704 the two

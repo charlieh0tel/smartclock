@@ -32,18 +32,22 @@ make report-decompiled saves an image's report in
 target/firmware/IMAGE/report-decompiled.txt, and make check-link its
 summary in link-check.txt beside it.  Exits nonzero on drift, if the
 report or the summary lacks the figures, if the summary is not the
-export's, if a sentence is not in its document exactly once, or if any
+export's, if a sentence is not in the image's documents exactly once, or if any
 function failed, which no finished image's figures may say.
 """
 
 import argparse
 import collections
+import importlib.util
 import json
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('documents', ROOT / 'tools/documents.py')
+documents = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(documents)
 DECOMPILED = ROOT / 'third_party/firmware/decompiled'
 README = ROOT / 'docs/firmware/README.md'
 REWRITE = ROOT / 'docs/firmware/rewrite.md'
@@ -505,31 +509,20 @@ def main():
     figures = report_figures(args.report, args.unfinished) | export
     if not args.unfinished:
         figures |= link_figures(args.link, args.image, export)
-    texts = {}
+    texts = documents.Documents(dict.fromkeys(document for document, _, _ in CHECKS[args.image]))
     drifted = False
-    for document, pattern, want in CHECKS[args.image]:
-        text = texts.setdefault(document, document.read_text())
-        matches = list(pattern.finditer(text))
-        if len(matches) != 1:
-            sys.exit(f'{document}: "{pattern.pattern}" found {len(matches)} times')
-        match = matches[0]
+    for _, pattern, want in CHECKS[args.image]:
+        found = texts.find(pattern)
         want = tuple(map(str, want(figures)))
-        have = match.groups()
+        have = found.match.groups()
         if have == want:
             continue
         drifted = True
-        print(f'{document}: {", ".join(have)}; the {args.image} report gives '
+        print(f'{found.place()}: {", ".join(have)}; the {args.image} report gives '
               f'{", ".join(want)}')
-        pieces, last = [], match.start()
-        for index, value in enumerate(want, 1):
-            start, end = match.span(index)
-            pieces.append(text[last:start] + value)
-            last = end
-        texts[document] = text[:match.start()] + ''.join(pieces) + text[last:]
+        texts.substitute(found, want)
     if args.write:
-        for document, text in texts.items():
-            if text != document.read_text():
-                document.write_text(text)
+        texts.write()
         return 0
     return 1 if drifted else 0
 

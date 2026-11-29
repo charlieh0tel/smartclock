@@ -21,12 +21,16 @@ assembly routines, the pForth kernel).  Exits nonzero on drift.
 import argparse
 import collections
 import dataclasses
+import importlib.util
 import json
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('documents', ROOT / 'tools/documents.py')
+documents = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(documents)
 FIRMWARE = ROOT / 'third_party/firmware'
 # the image modules.md describes
 DOCUMENTED_IMAGE = 'z3805a-3543b'
@@ -214,28 +218,26 @@ def main():
                         help='rewrite the figures in modules.md')
     arguments = parser.parse_args()
     program = read_program(arguments.image)
-    text = DOCUMENT.read_text()
+    texts = documents.Documents([DOCUMENT])
     errors = []
-    edits = []
+    edits = 0
     for pattern, value in figures(program):
-        matches = list(re.finditer(pattern, text, re.M))
+        pattern = re.compile(pattern, re.M)
+        matches = texts.search(pattern)
         if len(matches) != 1:
-            errors.append(f'{len(matches)} matches for {pattern!r}')
+            errors.append(texts.not_once(pattern, matches))
             continue
-        match = matches[0]
-        old = match.group(1)
+        old = matches[0].match.group(1)
         new = spelled(value, old)
         if new != old:
-            line = text.count('\n', 0, match.start(1)) + 1
-            errors.append(f'{DOCUMENT.name}:{line}: {old} should be {new}')
-            edits.append((match.start(1), match.end(1), new))
-    if arguments.write and edits:
-        for start, end, new in sorted(edits, reverse=True):
-            text = text[:start] + new + text[end:]
-        DOCUMENT.write_text(text)
+            errors.append(f'{matches[0].place()}: {old} should be {new}')
+            texts.substitute(matches[0], [new])
+            edits += 1
+    if arguments.write:
+        texts.write()
     for error in errors:
         print(error)
-    unfixed = len(errors) - (len(edits) if arguments.write else 0)
+    unfixed = len(errors) - (edits if arguments.write else 0)
     return 1 if unfixed else 0
 
 

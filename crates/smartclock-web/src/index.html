@@ -150,7 +150,7 @@ async function draw(signal) {
     clearCharts(receivers.length ? "nothing selected" : "no receiver is logged");
     return;
   }
-  const read = await readStack(signal, wanted, listed, BAND_COLUMNS);
+  const read = await readStack(signal, wanted, listed);
   if (!read.drawn.length) {
     clearCharts(read.why);
     return;

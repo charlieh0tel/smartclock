@@ -584,6 +584,10 @@ const BAND_ALPHA = "40";
 // A band's color: the satellites not tracked line's, which no banded
 // chart draws, so the band is not taken for its trace.
 const BAND_COLOR = MATE;
+// A banded chart's hover text after its columns'.
+const BAND_HINT = "Amber: a line at the mean of the range's readings taken while locked, "
+  + "shaded one standard deviation of them either side, drawn where there are locked "
+  + "readings; the title gives both.";
 
 // One mean and standard deviation of every reading in buckets of
 // `count` readings with these means and standard deviations (each the
@@ -743,14 +747,14 @@ const drawingSlots = (d) => [
 
 // Read the stack over the range: `wanted`, the receiver's columns, and
 // the sensors `listed`, as `sensorsListed` gives them, with the columns
-// of `bands` among `wanted` given bands (BAND_COLUMNS).  Answers
+// of BAND_COLUMNS among `wanted` given bands.  Answers
 //   why     "" with something to draw, or what to say in its place
 //   x       the shared time axis
 //   drawn   the charts, as `chartsOf` makes them, with the sensors'
 //           below the receiver's temperature, and none left empty; a
 //           banded chart's `band` is `bandOf`'s, with `covered`,
 //           `lockedAt`'s, against `x`
-async function readStack(signal, wanted, listed, bands = new Set()) {
+async function readStack(signal, wanted, listed) {
   const bounds = rangeBounds();
   let { from, to } = bounds;
   if (from === 0) from = null;
@@ -782,7 +786,7 @@ async function readStack(signal, wanted, listed, bands = new Set()) {
   const win = { from: got.from, to: got.to, points: pointsFor(seconds) };
   const groups = await sensorGroups(listed, win, signal);
   // The banded columns again, locked readings only, over the same range.
-  const banded = wanted.filter((c) => bands.has(c));
+  const banded = wanted.filter((c) => BAND_COLUMNS.has(c));
   const locked = banded.length && got.at.length
     ? await ask(seriesQuery(banded, got.from, got.to, seconds, true), signal, HISTORY_TIMEOUT)
     : null;
@@ -793,7 +797,7 @@ async function readStack(signal, wanted, listed, bands = new Set()) {
   if (!anything) return { why, x: [], drawn: [] };
 
   const drawn = chartsOf(got.plots);
-  for (const plot of (locked?.plots ?? []).filter((p) => bands.has(p.column))) {
+  for (const plot of (locked?.plots ?? []).filter((p) => BAND_COLUMNS.has(p.column))) {
     const d = drawn.find((x) => x.column === plot.column);
     if (d) d.band = { ...bandOf(plot), covered: lockedAt(got.at, win, locked, plot) };
   }
@@ -953,7 +957,10 @@ function stackCharts(container, read, style) {
       color: several || l.name ? l.color : null,
     }));
     if (drawing.hint) hintAs(chart, drawing.hint);
-    else hint(chart, ...drawing.lines.map((l) => l.column));
+    else {
+      const cols = drawing.lines.map((l) => l.column);
+      hintAs(chart, [hintText(...cols), ...(drawing.band ? [BAND_HINT] : [])].join(" "));
+    }
     // uPlot's title is plain text, and with the legend off a chart of
     // several lines otherwise names them without saying which is which.
     if (several && !opts.legend.show) {

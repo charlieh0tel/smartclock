@@ -21,7 +21,6 @@ const LABELS = {
   efc_dac: ["EFC, raw counts", 1],
   temperature_c: ["Internal temperature, C", 1],
   oven_current: ["Oven current", 1],
-  oven_tempco: ["Oven current coefficient, EFC counts per unit", 1],
   time_interval_s: ["1 PPS TI, ns", 1e9],
   tfom: ["Time figure of merit", 1, "lower is better"],
   ffom: ["Frequency figure of merit", 1, "lower is better"],
@@ -38,6 +37,11 @@ const LABELS = {
     Object.entries(SENSOR_NAMES).map(([quantity, name]) => [`sensor:${quantity}`, [`Ambient ${name}`, 1]]),
   ),
 };
+// Columns the server can plot that are not charted: the oven current
+// coefficient is a constant held in EEPROM (docs/efc.md, "The reported
+// tempco"), so a chart of it is a flat line that says nothing.
+const UNCHARTED = new Set(["oven_tempco"]);
+
 // Hover text for every series, by column: what each is and where it
 // comes from, which a name and a unit cannot carry, and for the figures
 // of merit what their codes mean.  Taken from the manuals where they
@@ -50,9 +54,6 @@ const HINTS = {
     "Oscillator 1 PPS against GPS 1 PPS, ten-second mean (097-59551-02 5-25).",
   temperature_c: "Inside the receiver, not the oven (undocumented query).",
   oven_current: "Rises while the oven heats (undocumented query).",
-  oven_tempco:
-    "Loop constant on the oscillator current; changes only when set "
-    + "(docs/firmware/loop.md).",
   tfom:
     "1 PPS error as a decade: 0 under 1 ns, 3 is 100 to 1000 ns, 9 over "
     + "0.1 s (097-59551-02 5-24).",
@@ -181,8 +182,7 @@ function niceScale(min, max, target, room) {
   // the same number repeatedly in floating point does not give it back
   // exactly.  Oven current held at 104.9 came through spanning 2e-14,
   // which is not flat by `===`, so the step came out at 1e-15 and the
-  // axis read 104.900000000000020.  The oven current coefficient,
-  // which is constant between calibrations, would do the same.
+  // axis read 104.900000000000020.
   const noise = Math.max(Math.abs(min), Math.abs(max)) * 1e-9;
   if (max - min <= noise) {
     const pad = Math.max(Math.abs(min) * 0.05, 1);

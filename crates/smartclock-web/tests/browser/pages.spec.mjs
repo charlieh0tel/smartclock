@@ -740,6 +740,17 @@ test("the predicted holdover uncertainty is charted in microseconds, on decades,
   await expect.poll(logScale).toBe(3);
 });
 
+test("the oven current coefficient, a stored constant, is not offered or charted", async ({ page }) => {
+  const fake = twoUnits();
+  fake.everyColumn = true;
+  await fake.install(page);
+  await page.goto(`/?receiver=${B}&last=3600&columns=oven_tempco,efc_percent`);
+  await page.waitForFunction(() => charts.length > 0);
+  await expect(page.locator('#columns input[data-col="efc_percent"]')).toBeChecked();
+  await expect(page.locator('#columns input[data-col="oven_tempco"]')).toHaveCount(0);
+  expect(await page.evaluate(() => charts.map((c) => c.smartclockLines[0].column))).toEqual(["efc_percent"]);
+});
+
 test("every series has hover text, on the history and the compare page", async ({ page }) => {
   await openAt(page, "/", "last=3600");
   const labels = await page.locator("#columns label").evaluateAll((ls) => ls.map((l) => [l.textContent, l.title]));

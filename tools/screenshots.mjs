@@ -11,7 +11,8 @@
 // in several directories are linked into one scratch directory, not
 // copied.  Each page is shown over the SPAN seconds up to the last
 // reading every receiver has, so logs give the same pictures every
-// time they are shot.
+// time they are shot; a running web view's, over the receivers its
+// daemons read, leaving out any known only from its history.
 // The compare page is shot only where there are two receivers or more.
 // The status page is not shot from a real receiver: it shows where the
 // receiver is, and reading it sends a query to the receiver.  --sim
@@ -89,6 +90,8 @@ const PAGES = [
   // The scatter and the lag, what the page is for, and the page.
   { file: "web-correlation.png", where: "/correlation", drawn: "#scatter .uplot", span: SHORT, panels: ["#scatter", "#lag"] },
   { file: "web-correlation-page.png", where: "/correlation", drawn: "#scatter .uplot", span: SHORT, panels: FULL },
+  // The estimate's summary over the slope by lag and its table.
+  { file: "web-tempco.png", where: "/tempco", drawn: "#chart .uplot", span: LONG, panels: ["#state", "#chart"] },
 ];
 
 // What the correlation page sets EFC against: --against, a measure as
@@ -177,7 +180,10 @@ async function web(browser, { url, strip }) {
   const receivers = await (await fetch(`${url}/api/receivers`)).json();
   const receiver = receivers.find((r) => r.serial === opts.receiver) ?? receivers[0];
   if (!receiver) throw new Error(`no receivers at ${url}`);
-  const to = Math.min(...receivers.map((r) => Math.floor(Date.parse(r.last_seen) / 1000)));
+  // A receiver no daemon reads any more, only its history, would end
+  // the range where its log does.
+  const live = receivers.filter((r) => r.instance);
+  const to = Math.min(...(live.length ? live : receivers).map((r) => Math.floor(Date.parse(r.last_seen) / 1000)));
   const range = (span) => `receiver=${receiver.serial}&from=${to - Number(span)}&to=${to}&refresh=off`;
   const page = await browser.newPage({ viewport: VIEWPORT });
   const shots = PAGES

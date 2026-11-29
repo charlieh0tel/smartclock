@@ -1,3 +1,17 @@
+smartclockmon (1.10.2-1) unstable; urgency=low
+
+  * The live page can draw the 1 PPS TI as a cloud: each bucket's mean
+    and standard deviation over locked readings, with the range's mean
+    and deviation in the chart's title.  Turn it on with "Mean ± σ" in
+    the column menu.  /api/history gives each bucket's count and
+    deviation for it.
+  * The emulator moves to mc683xx 0.9.1, whose EEPROM model locks a
+    `<file>.lock` beside the working file.  Its LCA FPGA model times the
+    bus by each board's wait states.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Sun, 29 Nov 2026 00:33:13 -0800
+
 smartclockmon (1.10.1-1) unstable; urgency=low
 
   * smartclock-utils carries `smartclock-gps-feed`, which runs the

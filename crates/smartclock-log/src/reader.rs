@@ -32,8 +32,11 @@ use smartclock::adev::startup::FirstLock;
 use smartclock::adev::startup::Lock;
 use smartclock::adev::startup::STARTUP;
 use smartclock::adev::startup::holdover_limit;
+use smartclock::discipline::counts;
 use smartclock::snapshot::Tier;
 use smartclock::task::Cadence;
+use smartclock::tempco::Estimate;
+use smartclock::tempco::Reading;
 use smartclock::types::SmartClockMode;
 
 use crate::error::Error;
@@ -55,6 +58,11 @@ use crate::timestamp::whole_seconds;
 /// once.  A longer range is measured over its newest rows and says so,
 /// rather than reading a year of the log into memory.
 pub const MAX_PHASE_ROWS: usize = 2 * MAX_SAMPLES;
+
+/// The most passes of the medium tier one estimate of c reads: about
+/// four months at ten seconds, some tens of megabytes held at once.  A
+/// longer range is estimated over its newest passes and says so.
+pub const MAX_TEMPCO_ROWS: usize = 1_000_000;
 
 /// The powerup register's bit "date and time valid", set at the first
 /// lock after a power-up: `PowerupCondition::date_time_valid`
@@ -746,6 +754,82 @@ impl Log {
             Curve::after_startups(logged, from, holdover_limit(model.as_deref())),
             truncated,
         ))
+    }
+
+    /// What the range from `from` to `to`, unix seconds, says about the
+    /// oscillator-current coefficient c (`smartclock::tempco`): one
+    /// reading per pass of the medium tier, which reads the oven
+    /// current and the DAC word together, and c as the receiver held it
+    /// last in the range.
+    ///
+    /// A pass is the first measured row carrying a new `medium_at`; a
+    /// row from before the tier timestamps, one per medium cadence.  The
+    /// EFC is the DAC word, or the percentage as counts where a row has
+    /// no DAC word.  Also whether the range held more than `limit`
+    /// passes, in which case the estimate is of the newest that many.
+    pub fn tempco(
+        &self,
+        receiver: i64,
+        from: i64,
+        to: i64,
+        limit: usize,
+    ) -> Result<(Estimate, bool)> {
+        if from > to {
+            return Err(Error::Request("the range ends before it starts".to_owned()));
+        }
+        let (lower, upper) = (bound("?2"), bound("?3 + 1"));
+        let cadence = i64::try_from(self.cadence().medium.as_nanos()).unwrap_or(i64::MAX);
+        let mut statement = self.conn.prepare(&format!(
+            "SELECT {read_at}, mode, oven_current, efc_dac, efc_percent FROM (
+                 SELECT medium_at, at, mode, oven_current, efc_dac, efc_percent,
+                        COALESCE(medium_at, at / ?4) AS pass,
+                        LAG(COALESCE(medium_at, at / ?4)) OVER (ORDER BY at, id) AS was
+                 FROM snapshot
+                 WHERE at >= {lower}
+                   AND at < {upper}
+                   AND receiver_id = ?1
+                   AND {MEASURED})
+             WHERE pass IS NOT was
+             ORDER BY COALESCE(medium_at, at) DESC
+             LIMIT ?5",
+            read_at = seconds("COALESCE(medium_at, at)"),
+        ))?;
+        let asked = i64::try_from(limit.saturating_add(1)).unwrap_or(i64::MAX);
+        let locked = format!("{:?}", SmartClockMode::Locked);
+        let mut readings = statement
+            .query_map(
+                rusqlite::params![receiver, from, to, cadence, asked],
+                |row| {
+                    let dac: Option<i64> = row.get(3)?;
+                    let percent: Option<f64> = row.get(4)?;
+                    #[expect(clippy::cast_precision_loss, reason = "a DAC word is 20 bits")]
+                    let efc = dac.map(|dac| dac as f64).or(percent.map(counts));
+                    Ok(Reading {
+                        at: row.get(0)?,
+                        locked: row.get::<_, Option<String>>(1)?.as_deref() == Some(&locked),
+                        current: row.get(2)?,
+                        efc,
+                    })
+                },
+            )?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let truncated = readings.len() > limit;
+        readings.truncate(limit);
+        readings.reverse();
+        let stored: Option<f64> = self
+            .conn
+            .query_row(
+                &format!(
+                    "SELECT oven_tempco FROM snapshot
+                     WHERE receiver_id = ?1 AND at >= {lower} AND at < {upper}
+                       AND oven_tempco IS NOT NULL
+                     ORDER BY at DESC LIMIT 1"
+                ),
+                (receiver, from, to),
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok((Estimate::new(&readings, stored), truncated))
     }
 
     /// The oldest and newest readings, in unix seconds, so a view can

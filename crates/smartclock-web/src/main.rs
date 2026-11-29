@@ -42,6 +42,7 @@ use smartclock::protocol::Op;
 use smartclock_log::reader::Journal;
 use smartclock_log::reader::Log;
 use smartclock_log::reader::MAX_PHASE_ROWS;
+use smartclock_log::reader::MAX_TEMPCO_ROWS;
 use smartclock_log::reader::Modes;
 use smartclock_log::reader::Receiver;
 use smartclock_log::schema::PLOTTABLE;
@@ -75,6 +76,11 @@ const COMPARE: &str = include_str!("compare.html");
 /// Two measures set against each other over one range: in time, one
 /// against the other, and at a lag.
 const CORRELATION: &str = include_str!("correlation.html");
+
+/// The oven-current coefficient c as the log shows it, beside the one
+/// the receiver holds: one curve over a range, by lag, like the
+/// stability page's.
+const TEMPCO: &str = include_str!("tempco.html");
 
 /// One screen for an unattended display: the state in large type, the
 /// live page's stack and the stability curve, with nothing to click.
@@ -201,6 +207,7 @@ fn main() -> Result<()> {
             "/adev" => Response::ok("text/html; charset=utf-8", DEVIATION.to_owned()),
             "/compare" => Response::ok("text/html; charset=utf-8", COMPARE.to_owned()),
             "/correlation" => Response::ok("text/html; charset=utf-8", CORRELATION.to_owned()),
+            "/tempco" => Response::ok("text/html; charset=utf-8", TEMPCO.to_owned()),
             "/kiosk" => Response::ok("text/html; charset=utf-8", KIOSK_SERVED.clone()),
             "/style.css" => Response::ok("text/css; charset=utf-8", STYLE.to_owned()),
             "/common.js" => Response::ok("text/javascript; charset=utf-8", COMMON.to_owned()),
@@ -220,6 +227,7 @@ fn main() -> Result<()> {
             "/api/notes" => json(notes(&logs, query)),
             "/api/receivers" => json(receivers(&logs, &daemons, &cache)),
             "/api/adev" => json(deviation(&logs, query)),
+            "/api/tempco" => json(tempco(&logs, query)),
             "/api/sensors" => json(sensors(&sensor_log)),
             "/api/sensors/history" => json(sensor_history(&sensor_log, query)),
             "/api/sensors/latest" => json(sensors_latest(&sensor_socket)),
@@ -553,6 +561,27 @@ fn deviation(logs: &Logs, query: &str) -> Result<serde_json::Value> {
     Ok(value)
 }
 
+/// What a range of the log says about the oven-current coefficient c:
+/// the slope of the EFC's change on the change of the loop's average of
+/// the oven current at each lag, and the c the receiver holds.
+///
+/// Its own endpoint, computed from the medium tier's readings at full
+/// rate rather than from history buckets, for the reason the Allan
+/// deviation is: the average has to be rebuilt reading by reading.
+/// Report only; nothing here writes c.
+fn tempco(logs: &Logs, query: &str) -> Result<serde_json::Value> {
+    let Some((log, receiver)) = logs.choose(query)? else {
+        anyhow::bail!("no log names a receiver, so there is nothing to estimate");
+    };
+    let window = Window::asked(&log, receiver, query)?;
+    let (estimate, truncated) = log.tempco(receiver, window.from, window.to, MAX_TEMPCO_ROWS)?;
+    let mut value = serde_json::to_value(estimate)?;
+    if let Some(fields) = value.as_object_mut() {
+        fields.insert("truncated".to_owned(), truncated.into());
+    }
+    Ok(value)
+}
+
 /// Where the history is.
 enum Logs {
     /// The daemon's directory: one log per receiver, named
@@ -837,6 +866,7 @@ mod tests {
     use super::SKY;
     use super::STATUS_PAGE;
     use super::STYLE;
+    use super::TEMPCO;
     use super::inlined;
     use smartclock_log::timestamp::Stored;
     use std::path::Path;
@@ -997,6 +1027,7 @@ mod tests {
             ("adev.html", DEVIATION),
             ("compare.html", COMPARE),
             ("correlation.html", CORRELATION),
+            ("tempco.html", TEMPCO),
             ("kiosk.html", KIOSK),
         ] {
             let mut scripts = vec![COMMON, page];

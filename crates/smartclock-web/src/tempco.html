@@ -1,0 +1,232 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartClock tempco</title>
+
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css"
+      integrity="sha384-IfV0B7MIOYuO95kO9G5ySKPz/85zqFNOAs8iy4tkK5zd9izhJAB8b7lHrwYqqmYE"
+      crossorigin="anonymous">
+
+<link rel="stylesheet" href="/style.css">
+
+<div class="panel" id="status"><span class="muted">connecting...</span></div>
+
+<nav class="panel nav">
+  <a href="/">Live</a>
+  <a href="/status">Status</a>
+  <a href="/adev">Stability</a>
+  <a href="/compare">Compare</a>
+  <a href="/correlation">Correlation</a>
+  <a href="/tempco" aria-current="page">Tempco</a>
+</nav>
+
+<div class="panel" id="unit-bar" hidden>
+  <div class="controls">
+    <label for="unit">Receiver</label>
+    <select id="unit"></select>
+    <span class="grow"></span>
+    <span id="unit-seen" class="muted"></span>
+  </div>
+</div>
+
+<div class="panel" id="state"><span class="muted">loading...</span></div>
+
+<div class="panel">
+  <div class="controls">
+    <h2>EFC against the oven current, by lag</h2>
+    <span class="grow"></span>
+    <span id="ranges"></span>
+  </div>
+  <div id="pane"><div id="chart"></div></div>
+  <div id="numbers"></div>
+  <p class="muted note" id="caveat"></p>
+</div>
+
+<footer id="colophon"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.iife.min.js"
+        integrity="sha384-Gx3t0zdBAuQOuvvmaLZj7HKEiSgWTAs+VdtNY7wt19QDPTDQjFIwAuXDj0zeN00c"
+        crossorigin="anonymous"></script>
+<script src="/common.js"></script>
+<script src="/charts.js"></script>
+<script>
+"use strict";
+
+// The oven-current coefficient c as the log shows it: the slope of the
+// EFC's change on the change of the loop's average of the oven current,
+// at lags from ten seconds to hours, beside the c the receiver holds.
+// Computed by the server from the locked readings of the range; this
+// page only draws it, and never writes c to the receiver.
+
+// Five days, the record docs/efc.md's regression ran over.
+readRange(432000);
+
+const SLOPE_COLOR = "#38bdf8";
+const STORED_COLOR = "#fbbf24";
+// The band's opacity, as a hex alpha.
+const SLOPE_BAND_ALPHA = "30";
+// The stored c's dashes, CSS pixels drawn and skipped: a reference,
+// not a measured curve.
+const STORED_DASH = [6, 4];
+// The share of the y span left either side of what is drawn.
+const SLOPE_MARGIN = 0.05;
+// How long one estimate may take: a long range is a lot of log.
+const ESTIMATE_TIMEOUT = 60000;
+// The shortest refresh offered, in seconds: each reads the range again.
+const ESTIMATE_FLOOR = 60;
+
+let tempcoChart = null;
+// The band and the stored c, which the chart's scale and shading read
+// each time it draws, so it can be given new curves in place.
+const held = { lower: [], upper: [], stored: null };
+
+const tempcoWidth = () => Math.max(DEVIATION_PLOT.min, $("pane").clientWidth || 800);
+
+// The slope as a number to read, with its error.
+const slopeText = (s) => (s.slope == null ? "--" : `${s.slope.toFixed(1)} ± ${s.error.toFixed(1)}`);
+
+// The y range: the band, the slopes and the stored c, padded a little.
+function slopeRange(_, min, max) {
+  const values = [min, max, ...held.lower, ...held.upper, held.stored].filter((v) => v != null && isFinite(v));
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const margin = (hi - lo) * SLOPE_MARGIN || 1;
+  return [lo - margin, hi + margin];
+}
+
+function clearTempco(why, bad) {
+  tempcoChart?.destroy();
+  tempcoChart = null;
+  $("chart").innerHTML = "";
+  showHtml($("numbers"), "");
+  showHtml($("state"), pill(why, bad));
+}
+
+function tempcoData(d) {
+  const shown = d.slopes.filter((s) => s.slope != null);
+  held.lower = shown.map((s) => s.slope - s.error);
+  held.upper = shown.map((s) => s.slope + s.error);
+  held.stored = d.stored;
+  return [shown.map((s) => s.lag_s), shown.map((s) => s.slope), shown.map(() => d.stored)];
+}
+
+function drawChart(d) {
+  const data = tempcoData(d);
+  if (tempcoChart) {
+    tempcoChart.setData(data);
+    return;
+  }
+  $("chart").innerHTML = "";
+  const width = tempcoWidth();
+  tempcoChart = new uPlot(
+    {
+      width,
+      height: figureHeight(width),
+      title: "dEFC/ds by lag, shaded to one standard error",
+      scales: { x: TAU_SCALE, y: { range: slopeRange } },
+      axes: [
+        { ...tauAxis(), label: "lag, seconds" },
+        { ...AXIS, label: "EFC counts per unit of oven current", labelFont: AXIS_FONT, font: AXIS_FONT, size: 72 },
+      ],
+      series: [
+        { label: "lag", value: (_, v) => seconds(v) },
+        {
+          label: "slope",
+          stroke: SLOPE_COLOR,
+          width: 1.5,
+          points: { show: true, size: 5 },
+          value: (_, v) => (v == null ? "--" : v.toFixed(1)),
+        },
+        {
+          label: "stored c",
+          stroke: STORED_COLOR,
+          width: 1.5,
+          dash: STORED_DASH,
+          points: { show: false },
+          value: (_, v) => (v == null ? "--" : v.toFixed(2)),
+        },
+      ],
+      legend: { show: true, live: true },
+      hooks: { draw: [(u) => fillBetween(u, held.lower, held.upper, SLOPE_COLOR + SLOPE_BAND_ALPHA)] },
+    },
+    data,
+    $("chart"),
+  );
+}
+
+function drawNumbers(d) {
+  showHtml($("numbers"),
+    `<table class="numbers"><thead><tr><th>lag</th><th>dEFC/ds, counts per unit</th><th>pairs</th></tr></thead><tbody>` +
+    d.slopes
+      .map((s) => `<tr><th>${esc(seconds(s.lag_s))}</th><td class="v">${esc(slopeText(s))}</td><td class="v">${s.pairs}</td></tr>`)
+      .join("") +
+    `</tbody></table>`);
+}
+
+// Why there is nothing to draw, or null when there is something.
+function nothing(d) {
+  if (!d.readings) return "no readings from this receiver in this range";
+  if (!measures("oven_current") || (d.locked && !d.with_current)) {
+    return `this receiver has no oven-current channel, so there is nothing to regress; its c is ${d.stored ?? "not logged"}`;
+  }
+  if (!d.locked) return "no locked readings in this range";
+  if (!d.slopes.some((s) => s.slope != null)) return "too few unbroken locked readings in this range for any lag";
+  return null;
+}
+
+async function load(signal) {
+  const q = new URLSearchParams();
+  const { from, to } = rangeBounds();
+  q.set("from", String(Math.floor(from)));
+  q.set("to", String(Math.ceil(to ?? 2000000000)));
+  const d = await ask(`/api/tempco?${withUnit(q)}`, signal, ESTIMATE_TIMEOUT);
+  if (d.error) {
+    clearTempco(d.error, true);
+    return;
+  }
+  const why = nothing(d);
+  if (why) {
+    clearTempco(why);
+    return;
+  }
+  const stat = (v, k) =>
+    `<span class="stat"><span class="v">${esc(v)}</span><span class="k">${esc(k)}</span></span>`;
+  const longest = d.slopes.findLast((s) => s.slope != null);
+  showHtml($("state"),
+    stat(d.stored == null ? "--" : d.stored.toFixed(2), "stored c") +
+    stat(slopeText(longest), `slope at ${seconds(longest.lag_s)}`) +
+    stat(d.locked, "locked readings") +
+    stat(d.readings, "readings") +
+    (d.truncated
+      ? ` <span class="pill stale">longer than one estimate reads; this is its newest part</span>`
+      : ""));
+  drawNumbers(d);
+  if (typeof uPlot === "undefined") {
+    $("chart").innerHTML = `<p class="muted pad">the chart library did not load; the table has the numbers</p>`;
+    return;
+  }
+  drawChart(d);
+}
+
+$("caveat").textContent =
+  "The loop adds c times its average of the oven current, s, to the EFC at every update. " +
+  "Here s is rebuilt from the logged readings, s ← 0.1·fresh + 0.9·s once every ten seconds, " +
+  "starting over after a gap or a reading not locked, and the EFC's change is fitted against " +
+  "the change of s over pairs of readings a lag apart that do not overlap, with an intercept " +
+  "that takes out a linear aging trend. The slope grows with the lag and passes c over minutes " +
+  "to hours. Report only: nothing here writes c to the receiver.";
+
+addEventListener("resize", () => {
+  if (!tempcoChart) return;
+  const w = tempcoWidth();
+  tempcoChart.setSize({ width: w, height: figureHeight(w) });
+});
+
+rangeControl($("ranges"), renew);
+content({
+  daemon: false,
+  floor: ESTIMATE_FLOOR,
+  clear: clearTempco,
+  load,
+});
+</script>

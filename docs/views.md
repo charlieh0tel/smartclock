@@ -98,7 +98,7 @@ A refresh picker sets how often the range is read again: Auto by
 default, about one pixel's worth of time across the window rounded up
 to the next of the fixed intervals, or one of those intervals, never
 faster than the page can afford (5 s for history, a minute where each
-read measures stability).  The correlation page has no picker: it is
+read measures stability or c).  The correlation page has no picker: it is
 read when its range or measures change.  ⟳ reads at once.  Reading pauses while the
 tab is hidden, while a read is still running, while the pointer is on
 a chart, and while text is selected.
@@ -124,8 +124,8 @@ and links between pages carry the receiver and the range.  Grafana's
 forms are read too: `from=now-6h&to=now` (units s, m, h, d and w; not
 months, years or rounding such as `now/d`), epoch milliseconds, ISO
 times, with `to=now` keeping the range moving; so is the older
-`range=SECONDS`.  The stability page uses the
-same control; there the range is the record the estimator runs on, so
+`range=SECONDS`.  The stability and tempco pages use the
+same control; there the range is the record the estimate runs on, so
 changing it recomputes.
 
 The host's sensors, from `smartclock-sensord`, are charted a quantity
@@ -194,6 +194,32 @@ lag, or to leave out a stretch such as a crystal trim.  "Locked only", on by def
 recovery and at power-up, when the EFC is frozen or being slewed;
 `/api/history` takes it as `locked=1`.
 
+`/tempco` estimates the oven-current coefficient c from the log after
+the fact, as `efc.md` ("The regression") did by hand, beside the c
+the receiver holds (its latest `oven_tempco` in the range).  The loop
+adds c times s, its own average of the oven current, to the EFC at
+every update, and the DAC word logged is the whole update.  The
+server, from the medium tier's readings at full rate
+(`/api/tempco?from=&to=`), rebuilds s with the firmware's s ←
+0.1·fresh + 0.9·s once every ten seconds, and fits the EFC's change on
+the change of s over pairs of readings a lag apart, from ten seconds
+to four hours; the pairs at one lag do not overlap, and the fit's
+intercept takes out a linear aging trend.  The page draws the slope,
+in EFC counts per unit of oven current, against the lag on a log axis,
+shaded to one standard error, with the stored c as a dashed line, and
+lists each lag's slope, error and pair count.  The slope grows with
+the lag and meets c over minutes to hours.  Only locked readings
+count; a gap of more than three passes, or a reading not locked,
+starts the average over from the next reading, and its first thirty
+passes, three time constants, are left out.  The EFC is the DAC word,
+or the percentage as counts where a row has none.  The range is five
+days unless the address says otherwise.  A range with no readings, no
+locked readings or too few unbroken ones for any lag says so, as does
+a receiver with no oven-current channel: a Z3817A answers c = 0 and
+logs no oven current (`efc.md`, "The reported tempco").  A range
+longer than one estimate reads, a million passes, is estimated over
+its newest part and says so.  Report only: nothing here writes c.
+
 `/kiosk`: one screen for an unattended landscape display; no
 controls, no pointer, no scrolling.  Full size from 1440x1080 CSS
 pixels inside the inset, scaled down to fit a smaller page (a player's
@@ -231,7 +257,7 @@ does not hold the first paint, and the last snapshot and journal are
 kept in localStorage.  A signage player must still not re-open the
 page on a timer: set AbleSign's item duration to 0, for one.
 
-The live, status, stability and correlation pages show one
+The live, status, stability, correlation and tempco pages show one
 receiver at a time, chosen by a selector that appears once there is
 more than one and follows receivers and daemons as they come and go.
 The address carries the choice as `?receiver=<id>`, so it survives a

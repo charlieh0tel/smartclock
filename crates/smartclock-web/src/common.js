@@ -224,10 +224,22 @@ async function listReceivers() {
     update(bar, "hidden", true);
     return;
   }
+  drawPicker();
+  const r = list.find((x) => x.serial === unit);
+  update($("unit-seen"), "textContent", !r ? "no longer listed"
+    : r.instance !== null ? `live on smartclockd@${r.instance}`
+    : r.last_seen ? `last seen ${r.last_seen.slice(0, 19)}Z`
+    : "");
+  update(bar, "hidden", false);
+}
+
+// The picker's options, from the receivers last listed, with the unit
+// chosen.
+function drawPicker() {
   // A unit chosen earlier that the server no longer lists stays chosen,
   // and says so, rather than being swapped for another under the
   // reader's feet.
-  const options = list.some((r) => r.serial === unit) ? list : [...list, { serial: unit }];
+  const options = receivers.some((r) => r.serial === unit) ? receivers : [...receivers, { serial: unit }];
   // The port too, for a live unit: it is how the bench names them.
   const label = (r) => unitName(r.serial) + (r.instance ? ` on ${r.instance}` : "");
   // Written only on a change, which also leaves a list the reader has
@@ -236,12 +248,6 @@ async function listReceivers() {
     .map((r) => `<option value="${esc(r.serial)}">${esc(label(r))}</option>`)
     .join(""));
   $("unit").value = unit;
-  const r = list.find((x) => x.serial === unit);
-  update($("unit-seen"), "textContent", !r ? "no longer listed"
-    : r.instance !== null ? `live on smartclockd@${r.instance}`
-    : r.last_seen ? `last seen ${r.last_seen.slice(0, 19)}Z`
-    : "");
-  update(bar, "hidden", false);
 }
 
 // ------------------------------------------------------------- journal

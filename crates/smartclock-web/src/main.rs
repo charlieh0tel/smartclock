@@ -10,6 +10,7 @@
 //! deliberate: the socket's group membership is the whole of the
 //! daemon's authorization, and a page on a TCP port has none of it.
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::path::Path;
@@ -710,12 +711,7 @@ fn receivers(logs: &Logs, daemons: &Daemons, cache: &Cache) -> Result<serde_json
             )),
         }
     }
-    found.sort_by(|a, b| {
-        b.instance
-            .is_some()
-            .cmp(&a.instance.is_some())
-            .then_with(|| b.receiver.last_seen.cmp(&a.receiver.last_seen))
-    });
+    found.sort_by(Listed::order);
     Ok(serde_json::to_value(found)?)
 }
 
@@ -738,6 +734,15 @@ impl Listed {
             receiver,
             instance,
         }
+    }
+
+    /// Where it goes in the selector: live ones first, then by when
+    /// last seen.
+    fn order(a: &Self, b: &Self) -> Ordering {
+        b.instance
+            .is_some()
+            .cmp(&a.instance.is_some())
+            .then_with(|| b.receiver.last_seen.cmp(&a.receiver.last_seen))
     }
 }
 

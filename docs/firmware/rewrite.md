@@ -256,7 +256,7 @@ nothing is taken for common that is not:
    own, and `duartb_reconfigure`, which holds the interrupts at level
    7 (PLAN.md, "a second image is ported by copying the first's work").
 
-A file for some images.  A file of `common/`'s C is shared by every
+**A file for some images.**  A file of `common/`'s C is shared by every
 image that includes it, which need not be every image: an image's
 export leaves one out with the exporter's `without=NAME`, by the file's
 name, as it leaves out a header for a device it has not.  The rule is
@@ -339,7 +339,7 @@ images that share a function, those three lacking it too, would
 leave `common/` with files that only later images
 include; it is not taken.
 
-How the build uses it.  `common/` is laid out as `rewritten/` is
+**How the build uses it.**  `common/` is laid out as `rewritten/` is
 (`bindings/`, `installer/`), and an image that shares it gives the
 exporter two folders, `rewritten=third_party/firmware/rewritten/common` before
 its own: the export includes `common/`'s headers, then its own, and
@@ -780,11 +780,11 @@ once around its five tries where the image masks in each.  (README.md,
   which must run.
 - `module_figures.py`: `modules.md`'s figures.
 
-And `make check-link` (`link_check.py`): the image links from the
-export's declarations, the hand-written C and the assembly alone, the
-decompiled C left out, `#if 0` or not, with every function of the
-export's sidecar required (`ld --require-defined`; a thunk's `.set`
-target for the thunk), so that a function neither written by hand nor
+**The link check** (`make check-link`, `link_check.py`).  The image
+links from the export's declarations, the hand-written C and the
+assembly alone, the decompiled C left out, `#if 0` or not, with every
+function of the export's sidecar required (`ld --require-defined`; a
+thunk's `.set` target for the thunk), so that a function neither written by hand nor
 assembly fails the link, named, whether anything calls it or not.  Each
 piece lies at its address, as in `rebuild_link.py`'s link, since its
 short branches reach only there; no byte is compared.  Its summary line

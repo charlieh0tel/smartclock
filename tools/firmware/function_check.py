@@ -216,8 +216,8 @@ ESTABLISHED = {name: ESTABLISHED_QSORT for name in ("qsort_range", "qsort_swap",
 # and pll_scpi_complete, which finishes a request the loop took, the one
 # the harness's request_x receives from pllc_exchange (harness.RECEIVED);
 # for pll_scpi_do_action, an action's, *TST?'s: its descriptor
-# (0x41348), index 0 and source 0 (docs/firmware/structures.md, "The
-# SCPI action descriptors").  validate_or_doaction, which
+# (0x41348), index 0 and source 0 (docs/firmware/structures.md, "ROM
+# tables").  validate_or_doaction, which
 # pll_scpi_command calls on every request (0x432dc), takes each in
 # turn, by the case: the action's path passes its second argument on
 # to pll_scpi_do_action (0x42d40).

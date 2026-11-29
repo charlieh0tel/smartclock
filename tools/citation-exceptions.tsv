@@ -1,0 +1,9 @@
+# Citations tools/citation_check.py cannot follow: the citing document,
+# the citation as the check reports it, and why, tab-separated.
+PLAN.md	IMAGE-words.md	a placeholder for docs/firmware/pforth/IMAGE-words.md, one file an image
+docs/firmware/pforth/README.md	IMAGE-words.md	a placeholder for this folder's IMAGE-words.md, one file an image
+boards/README.md	docs/board-files.md	mc683xx's documentation, in its own repository
+docs/cpu-core-brief.md	docs/python.md	mc683xx's documentation, in its own repository
+docs/emulator.md	docs/peripherals.md	mc683xx's documentation, in its own repository
+docs/firmware/README.md	docs/python.md	mc683xx's documentation, in its own repository
+crates/smartclock-gps/src/engine/tests.rs	docs/memory-map.md	oncore-vp's documentation, in its own repository

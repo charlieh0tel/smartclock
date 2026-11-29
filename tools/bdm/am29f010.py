@@ -1,6 +1,6 @@
 """A model of the 58503A's flash, for testing the BDM flash routine:
 four Am29F010s in two word-interleaved pairs on the board's chip
-selects (tools/bdm/README.md, "The flash model").
+selects (tools/bdm/README.md, "The model target and the flash model").
 
 Am29F010 is one part's command state machine, for exactly the
 commands the routine and the installer give: the unlock cycles,

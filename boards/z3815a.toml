@@ -24,7 +24,7 @@ type = "mc68331"                                          # inferred: the image 
 reference_hz = 32768                                      # read: SYNCR 0xcf80 (0x56e, 0x24c16); open: the crystal
 # data: open -- matters here: the boot code's first map leaves CSPAR
 # unwritten, so CSBOOT's and the other selects' port size are the DATA
-# lines' at reset (MC68331UM 4.8.4; chip-selects.md, "boot@0x418")
+# lines' at reset (MC68331UM 4.8.4; chip-selects.md, "Z3815A 4010")
 autovector = []                                           # read: the primary's CS4 IACK is vectored (CSOR4 0x2bc4); the boot code's asks AVEC itself (CSOR4 0x7805)
 
 # ---------------------------------------------------------------- memory

@@ -337,7 +337,7 @@ to = ["ocxo.efc"]                                         # inferred: efc.md (To
 name = "outer-oven"
 type = "logic"
 from = "chip.PGP5"
-to = ["ocxo.outer_oven"]                                  # read: doven and the power-up machine set PORTGP bit 5 (ovens.md); inferred: P2/8, a Z3801A owner's report (README.md, "What is not established"; ovens.md)
+to = ["ocxo.outer_oven"]                                  # read: doven and the power-up machine set PORTGP bit 5 (ovens.md); inferred: P2/8, a Z3801A owner's report (docs/firmware/README.md, "What is not established"; ovens.md)
 
 [[net]]
 name = "trim-low"

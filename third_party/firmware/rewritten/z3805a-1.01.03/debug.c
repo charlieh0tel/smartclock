@@ -3,7 +3,7 @@
  * a vector past the table's last as "unknown vector " and its offset in
  * hexadecimal, where common/'s gives "Oooh! That tickles."; the
  * decompiler took its table for a string before it
- * (docs/firmware/z3805a-1.01.03.md, "What fails").  Written by hand in
+ * (docs/firmware/z3805a-1.01.03.md, "What failed").  Written by hand in
  * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
  * it keeps its generated prototype.
  * With them, from the 58503B 1.01.04's C, the functions this image's code

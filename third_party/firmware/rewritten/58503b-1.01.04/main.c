@@ -16,7 +16,7 @@ void root_task(void) {
   static const uint32_t PLLC_EXCHANGE_A = 2;
   static const uint32_t PLLC_EXCHANGE_B = 8;
   /* Each task's stacks in words, supervisor and user (psos.md,
-   * "spawn"). */
+   * "Services"). */
   static const uint32_t TASK_SUPERVISOR_STACK_WORDS = 0;
   static const uint32_t TASK_USER_STACK_WORDS = 0x400;
   static const uint32_t GPSM_PRIORITY = 100;

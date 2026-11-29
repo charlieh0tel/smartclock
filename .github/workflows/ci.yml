@@ -81,13 +81,18 @@ jobs:
 
   documents:
     # The tests of tools/documents.py, through which the figure checks
-    # find their text in the documents.  `make check-documents`.
+    # find their text in the documents, `make check-documents`; and every
+    # citation in the documents reaching what it names, `make
+    # check-citations`.  Each runs whatever the other did.
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: make check-documents
+        if: ${{ !cancelled() }}
+      - run: make check-citations
+        if: ${{ !cancelled() }}
 
   workflows:
     # The workflows pass actionlint, with shellcheck on their run:

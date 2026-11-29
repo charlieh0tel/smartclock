@@ -1,7 +1,7 @@
 /* scpi_source_ptime.c's function the function check finds the
  * decompiler's reading wrong for in the Z3805A 1.01.03, the Z3815A
  * 4010's C, whose code this image's is but for its addresses
- * (docs/firmware/z3805a-1.01.03.md, "What fails").  Written by hand in
+ * (docs/firmware/z3805a-1.01.03.md, "What failed").  Written by hand in
  * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
  * it keeps its generated prototype.
  * With them, from the 58503B 1.01.04's and the Z3815A 4010's C, the functions

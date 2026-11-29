@@ -139,8 +139,7 @@ INTERCEPTED = mc683xx.VectorSet.INSTRUCTION.difference(HANDLED)
 # and #12, which shut down and restart (docs/firmware/restart.md); and
 # a zero divide, vector 5, whose handler, the common entry at 0x11924,
 # finds no task's handler in the harness's RAM, records the exception,
-# masks interrupts and spins (restart.md, "The watchdog", "Both end in
-# the watchdog").
+# masks interrupts and spins (restart.md, "The watchdog").
 ZERO_DIVIDE = 5
 ENDING = {ZERO_DIVIDE, TRAP_VECTORS + 5, TRAP_VECTORS + 11, TRAP_VECTORS + 12}
 # A call that reaches a branch to itself, bra.s or bra.w, has halted:

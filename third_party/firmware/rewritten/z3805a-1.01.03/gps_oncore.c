@@ -3,7 +3,7 @@
  * less the time status that one keeps, with this image's bit for the
  * MSL height and its tracking log's countdown, where the decompiler
  * tested the receiver status against ~ of every bit where the image
- * tests for none (docs/firmware/z3805a-1.01.03.md, "What fails").
+ * tests for none (docs/firmware/z3805a-1.01.03.md, "What failed").
  * Written by hand in place of the decompiler's
  * (docs/firmware/README.md, "Hand-written C"); it keeps its generated
  * prototype.

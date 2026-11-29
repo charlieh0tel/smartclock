@@ -157,6 +157,15 @@ docs:
 check-documents:
 	python3 -I tools/test_documents.py
 
+# Every citation in the documents reaches what it names: a document by
+# its path or name, a section by its heading or lead-in, a numbered
+# item, a link's file and anchor (tools/citation_check.py), its tests
+# first; ci.yml runs it.
+.PHONY: check-citations
+check-citations:
+	python3 -I tools/test_citation_check.py
+	python3 -I tools/citation_check.py
+
 # Lint .github/workflows with actionlint, which reads
 # .github/actionlint.yaml, and runs shellcheck on run: steps if found.
 # The release's linux_amd64 tarball is fetched into target/tools once

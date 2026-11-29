@@ -2,7 +2,7 @@
  * whose requests gpsm_task runs and acknowledges at plla_exchange, and
  * the sequences pllp_task steps once a second through it -- the
  * engine's initialization and survey and the GPS self-test
- * (docs/firmware/structures.md, "gps_request_entry").  The 58503A's,
+ * (docs/firmware/structures.md, "The GPS request ring").  The 58503A's,
  * over this image's own records: the loop state's sequence states
  * (pll.gps_init_state, pll.gps_diag_state), the saved settings they
  * send and the GPS record's averages (docs/firmware/z3815a-4010.md);

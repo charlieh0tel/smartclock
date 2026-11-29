@@ -318,7 +318,7 @@ static void records_log_unused(char* text, char* heading, int32_t number) {
  * outlives a restart and the code that wrote it: every format the C
  * logs is the image's own text, at its own address, so that an entry
  * the image wrote reads back as it does and one the C writes is the
- * image's, byte for byte (docs/firmware/rewrite.md, "Booting the C").
+ * image's, byte for byte (docs/firmware/rewrite.md, "The function check").
  * log_read knows by their addresses the two formats it gives a date and
  * a time, not a byte and a long.  The export declares no object for
  * them. */

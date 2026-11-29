@@ -60,7 +60,7 @@ static const int8_t scpi_engine_token_parameter_kinds[] = {
 };
 
 /* The SCPI task's priority, which scpi_task_start has spoo create it at,
- * and its stacks in words, supervisor and user (psos.md, "spawn"); the
+ * and its stacks in words, supervisor and user (psos.md, "Services"); the
  * installer's copies' too. */
 static const uint32_t SCPI_TASK_PRIORITY = 0x19;
 

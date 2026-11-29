@@ -313,7 +313,7 @@ not the Z3805A's, having no reference bit (**read**, checked by
 `check`: `tools/fpga/z3817a-z3805a.match`, which says where each pair
 holds and where it does not).  The design's count resolves 100 ns at the 10 MHz the divide
 implies, which does not by itself give the bench unit's 10 ns
-`:SYNC:TINT?` steps (`z3817a-trace.md`, "The 10 ns steps").
+`:SYNC:TINT?` steps (`z3817a-trace.md`, "The 10 ns steps of `:SYNC:TINT?`").
 
 ## Decoder faults
 

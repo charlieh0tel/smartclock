@@ -1,8 +1,8 @@
 # HP Z3816A main board, as its 4001 image drives it.
 #
 # Format, confidence key and doc names as z3805a.toml and
-# boards/README.md.  No Z3816A board has been seen (README.md, "What is
-# not established"): every part is open, and every connection is the
+# boards/README.md.  No Z3816A board has been seen
+# (docs/firmware/README.md, "What is not established"): every part is open, and every connection is the
 # image's (read) or inferred from the Z3805A only where the docs say
 # the code is the same.  Its map is the second family's (read:
 # chip-selects.md, "Z3816A 4001"; README.md's table): flash one 512 KiB

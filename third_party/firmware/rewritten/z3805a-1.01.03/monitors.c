@@ -217,7 +217,7 @@ void watchdog_report(void) {
  * result, D5 in the image: the last check's of either, and before any
  * its caller's (docs/firmware/quirks.md).  The decompiler's reading
  * tests each check's result where the image tests the last of either
- * (docs/firmware/z3805a-1.01.03.md, "What fails"). */
+ * (docs/firmware/z3805a-1.01.03.md, "What failed"). */
 void hmon_task(void) {
   static const uint32_t TICK_EVENT = 1;
   static const uint16_t HEARTBEAT_TICKS = 112;

@@ -7,7 +7,7 @@
 /* The FPGA's mode, fpga_bit_table entry 0, register 0's low two bits,
  * as fpga_set_field is given it: counter_arm's 0 and
  * interpolator_prepare's 3 are its only values
- * (docs/firmware/counter.md, "What is never written"). */
+ * (docs/firmware/counter.md, "The register port"). */
 typedef enum __attribute__((packed)) fpga_mode {
   FPGA_MODE_COUNT = 0,      /* the count, started by the GPS 1PPS */
   FPGA_MODE_REFERENCES = 3, /* the interpolator's references */

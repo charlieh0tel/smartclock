@@ -1,7 +1,7 @@
 /* The Z3805A 1.01.03's efc_calibration_fit_linear, read from its code:
  * the decompiler's reading keeps each of its sums as two longs, which
  * gcc need not lay side by side, and adds a double to the first
- * (docs/firmware/z3805a-1.01.03.md, "What fails").  Written by hand in
+ * (docs/firmware/z3805a-1.01.03.md, "What failed").  Written by hand in
  * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
  * it keeps its generated prototype.
  * With them, from the 58503B 1.01.04's C, the functions this image's code

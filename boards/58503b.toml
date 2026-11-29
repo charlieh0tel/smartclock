@@ -100,7 +100,7 @@ attach = [
   { qspi = 6, mask = 0xf },                               # inferred: the loader as the others'
 ]
 [peripheral.parameters]
-design = "lca"                                            # read: 58503b.bit's netlist differs from the hand model's design (fpga-comparison.md, "The five designs"), so the LCA model runs it
+design = "lca"                                            # read: 58503b.bit's netlist differs from the hand model's design (fpga-comparison.md, "The six designs"), so the LCA model runs it
 wait_states = 4                                           # read: CSOR5 0x7930, DSACK field 4, the register port's bus cycle (MC68331UM D.3.26; chip-selects.md)
 bitstream = "58503b"                                      # read: the bitstream at 0x2f5a8, sha1 3110273c (outputs.md, "The FPGA bitstreams")
 
@@ -174,7 +174,7 @@ adc_vref_volts = 5.0                                      # inferred: as adc's v
 
 [[peripheral]]
 name = "interpolator"
-type = "smartclock-interpolator"                          # inferred: 58503b.bit reads two of the interpolator's inputs in its status bits 2 and 3, as the 58503A's (fpga-comparison.md, "The five designs"); open: the part
+type = "smartclock-interpolator"                          # inferred: 58503b.bit reads two of the interpolator's inputs in its status bits 2 and 3, as the 58503A's (fpga-comparison.md, "The six designs"); open: the part
 [peripheral.parameters]
 trim_vss = 0.0                                            # inferred: as hex_dac's vss_volts
 trim_vdd = 5.0                                            # inferred: as hex_dac's vdd_volts
@@ -379,7 +379,7 @@ to = ["interpolator.trim_high"]                           # inferred: as trim-lo
 name = "interpolator-byte"
 type = "bus"
 from = "interpolator.byte"
-to = ["fpga.P3-P6,P8-P11"]                                # inferred: as 58503a.toml (counter.md, "What the netlist"); open: this design's pins
+to = ["fpga.P3-P6,P8-P11"]                                # inferred: as 58503a.toml (counter.md, "What the netlist shows"); open: this design's pins
 
 [[net]]
 name = "led-heartbeat"

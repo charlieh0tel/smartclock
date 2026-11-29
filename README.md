@@ -280,7 +280,8 @@ or at a phone's anything but a box marked `data-scroll="x"`, which a
 page's generator gives each table, figure or listing meant to scroll
 inside its own frame; the pages workflow runs it too.
 `make lint-workflows` lints `.github/workflows` with actionlint, a
-pinned release it fetches into `target/tools` and checks by SHA-256.
+pinned release it fetches into `target/tools` and checks by SHA-256;
+CI runs it.
 `make emulator` runs the emulator's clippy and tests; `make
 emulator-wasm` checks it compiles for wasm32, and `make emulator-web`
 builds the browser demo into `target/emulator-web/`, which `make pages`

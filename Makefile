@@ -153,7 +153,7 @@ docs:
 # Lint .github/workflows with actionlint, which reads
 # .github/actionlint.yaml, and runs shellcheck on run: steps if found.
 # The release's linux_amd64 tarball is fetched into target/tools once
-# and checked against its pinned SHA-256 on every run; not part of ci.
+# and checked against its pinned SHA-256 on every run; ci.yml runs it.
 # To bump, set the version and the tarball's line from the release's
 # actionlint_VERSION_checksums.txt.
 ACTIONLINT_VERSION = 1.7.12

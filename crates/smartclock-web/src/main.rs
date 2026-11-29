@@ -541,22 +541,11 @@ fn facts(logs: &Logs, query: &str) -> Result<serde_json::Value> {
 /// readings together before it sees them is precisely the operation it
 /// exists to perform.
 fn deviation(logs: &Logs, query: &str) -> Result<serde_json::Value> {
-    let (mut from, mut to) = (None, None);
-    for (key, value) in smartclock::http::pairs(query) {
-        match key.as_ref() {
-            "from" => from = value.parse::<i64>().ok(),
-            "to" => to = value.parse::<i64>().ok(),
-            _ => {}
-        }
-    }
     let Some((log, receiver)) = logs.choose(query)? else {
         anyhow::bail!("no log names a receiver, so there is nothing to measure");
     };
-    let (_, last) = log.extent(receiver)?;
-    #[expect(clippy::cast_possible_truncation, reason = "unix seconds fit an i64")]
-    let to = to.unwrap_or(last as i64);
-    let from = from.unwrap_or_else(|| to.saturating_sub(DEFAULT_WINDOW));
-    let (curve, truncated) = log.phase(receiver, from, to, MAX_PHASE_ROWS)?;
+    let window = Window::asked(&log, receiver, query)?;
+    let (curve, truncated) = log.phase(receiver, window.from, window.to, MAX_PHASE_ROWS)?;
     let mut value = serde_json::to_value(curve)?;
     if let Some(fields) = value.as_object_mut() {
         fields.insert("truncated".to_owned(), truncated.into());
@@ -729,6 +718,51 @@ const DEFAULT_POINTS: usize = 1500;
 /// How much history a request that does not say gets.
 const DEFAULT_WINDOW: i64 = 3600;
 
+/// The range a request over a receiver's log asks for, and the log's
+/// own extent.
+struct Window {
+    /// The range's start, unix seconds.
+    from: i64,
+    /// Its end, unix seconds.
+    to: i64,
+    /// The receiver's oldest reading, unix seconds.
+    first: f64,
+    /// Its newest.
+    last: f64,
+}
+
+impl Window {
+    /// `from=` and `to=`, unix seconds, as `query` gives them.  Left
+    /// out, the range ends at the receiver's newest reading and lasts
+    /// [`DEFAULT_WINDOW`], so a page loaded against a log that stopped
+    /// yesterday still shows something.
+    fn asked(log: &Log, receiver: i64, query: &str) -> Result<Self> {
+        let (mut from, mut to) = (None, None);
+        for (key, value) in smartclock::http::pairs(query) {
+            match key.as_ref() {
+                "from" => from = value.parse::<i64>().ok(),
+                "to" => to = value.parse::<i64>().ok(),
+                _ => {}
+            }
+        }
+        let (first, last) = log.extent(receiver)?;
+        #[expect(clippy::cast_possible_truncation, reason = "unix seconds fit an i64")]
+        let to = to.unwrap_or(last as i64);
+        // unwrap_or would evaluate this even when `from` was given, and
+        // `?to=-9223372036854775808` then overflows before the value is
+        // used at all -- which in a debug build kills the thread before
+        // any response is written, so the caller gets a dropped socket
+        // rather than the JSON error this function promises.
+        let from = from.unwrap_or_else(|| to.saturating_sub(DEFAULT_WINDOW));
+        Ok(Self {
+            from,
+            to,
+            first,
+            last,
+        })
+    }
+}
+
 /// `?columns=efc_percent,temperature_c&from=...&to=...&points=1500`,
 /// and `&locked=1` for only the readings taken while locked to GPS.
 ///
@@ -739,7 +773,7 @@ const DEFAULT_WINDOW: i64 = 3600;
 /// before this predates the plural.
 fn series(logs: &Logs, query: &str) -> Result<serde_json::Value> {
     let mut columns: Vec<String> = Vec::new();
-    let (mut from, mut to, mut points) = (None, None, DEFAULT_POINTS);
+    let mut points = DEFAULT_POINTS;
     let mut modes = Modes::Every;
     for (key, value) in smartclock::http::pairs(query) {
         match key.as_ref() {
@@ -752,8 +786,6 @@ fn series(logs: &Logs, query: &str) -> Result<serde_json::Value> {
                     .filter(|c| !c.is_empty())
                     .map(str::to_owned),
             ),
-            "from" => from = value.parse::<i64>().ok(),
-            "to" => to = value.parse::<i64>().ok(),
             "points" => points = value.parse().unwrap_or(DEFAULT_POINTS),
             "locked" if value == "1" => modes = Modes::Locked,
             _ => {}
@@ -766,17 +798,12 @@ fn series(logs: &Logs, query: &str) -> Result<serde_json::Value> {
     let Some((log, receiver)) = logs.choose(query)? else {
         anyhow::bail!("no log names a receiver, so there is nothing to plot");
     };
-    let (first, last) = log.extent(receiver)?;
-    // Default to the last hour of whatever exists, so a page loaded
-    // against a log that stopped yesterday still shows something.
-    #[expect(clippy::cast_possible_truncation, reason = "unix seconds fit an i64")]
-    let to = to.unwrap_or(last as i64);
-    // unwrap_or would evaluate this even when `from` was given, and
-    // `?to=-9223372036854775808` then overflows before the value is
-    // used at all -- which in a debug build kills the thread before
-    // any response is written, so the caller gets a dropped socket
-    // rather than the JSON error this function promises.
-    let from = from.unwrap_or_else(|| to.saturating_sub(DEFAULT_WINDOW));
+    let Window {
+        from,
+        to,
+        first,
+        last,
+    } = Window::asked(&log, receiver, query)?;
 
     let series = log.series(receiver, &columns, from, to, points, modes)?;
     Ok(serde_json::json!({

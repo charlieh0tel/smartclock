@@ -26,6 +26,7 @@ use std::ops::Sub;
 use crate::aging::Curve;
 use crate::aging::FitError;
 use crate::aging::Sampler;
+use crate::types::EfcPercent;
 
 /// A float the law runs in.
 pub trait Real:
@@ -84,6 +85,25 @@ pub fn average_current(average: f64, fresh: f64) -> f64 {
 
 /// The EFC's top, counts; its bottom is 0.
 pub const EFC_TOP: f64 = 1_048_560.0;
+
+/// EFC counts in one percent of the EFC's range: −100 % to +100 % is
+/// the 20-bit range (`EfcPercent::from_raw`).
+pub fn counts_per_percent() -> f64 {
+    f64::from(EfcPercent::FULL_SCALE) / 200.0
+}
+
+/// The bottom of the EFC's range, percent: count 0.
+const EFC_BOTTOM_PERCENT: f64 = -100.0;
+
+/// An EFC in percent as counts.
+pub fn counts(percent: f64) -> f64 {
+    (percent - EFC_BOTTOM_PERCENT) * counts_per_percent()
+}
+
+/// An EFC in counts as percent.
+pub fn percent(counts: f64) -> f64 {
+    counts / counts_per_percent() + EFC_BOTTOM_PERCENT
+}
 
 /// K, k and a for a gain and a time constant.
 #[derive(Debug, Clone, Copy, PartialEq)]

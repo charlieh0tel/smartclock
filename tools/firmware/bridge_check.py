@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mc683xx==0.9.0"]
+# dependencies = ["mc683xx==0.9.1"]
 # ///
 """Confirms the decompiled C's bindings by running them: each function
 the hand-written bindings/ headers define under the name and prototype

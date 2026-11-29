@@ -1138,7 +1138,7 @@ and their evidence.
   peripheral checks that hold mc683xx to Unicorn.
 - mc683xx is pinned to an exact version and bumped only on purpose,
   crates and the harness's Python module alike: the crates to their
-  0.9.0 release on crates.io.  Its crates
+  0.9.1 release on crates.io.  Its crates
   are optimized in the dev profile, since its interpretation is nearly
   all of a test's time.
 - The EEPROM's working file takes each written byte in one unbuffered

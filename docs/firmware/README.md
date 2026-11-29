@@ -2120,7 +2120,7 @@ The harness and its checks (`function_check.py`, `libc_check.py`,
 CPU32, `mc683xx.Machine` (its `docs/python.md`, "Bare CPU"), the one
 CPU they have (PLAN.md, "A rebuild that runs"), called directly in
 its own vocabulary.  mc683xx's Python
-module is its PyPI release, `mc683xx==0.9.0`, pinned exactly in each
+module is its PyPI release, `mc683xx==0.9.1`, pinned exactly in each
 script's inline metadata and bumped only on purpose, which `uv run`
 installs.  To try an unreleased mc683xx, build its wheel (its
 `docs/python.md`) and, for the run, change the pin by hand to
@@ -2295,7 +2295,7 @@ On an `ubuntu-26.04` runner it installs `gcc-m68k-linux-gnu` (gcc 15),
 `binutils-m68k-linux-gnu`, `clang-21`, which `check-magic-numbers`
 parses the C with, and the FPGA checks' Icarus Verilog, Yosys and
 poppler-utils, from the archive and uv 0.13.2 through
-`astral-sh/setup-uv`, whose cache holds mc683xx 0.9.0 and Capstone
+`astral-sh/setup-uv`, whose cache holds mc683xx 0.9.1 and Capstone
 5.0.9, each tool's inline dependencies, pinned in the scripts, keyed
 on `tools/firmware/*.py`.  26.04,
 not 24.04, for gcc 15, the one the C is developed with; 24.04's gcc 13

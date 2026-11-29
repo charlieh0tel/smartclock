@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mc683xx==0.9.0"]
+# dependencies = ["mc683xx==0.9.1"]
 # ///
 """Confirms application routines named from the decompiled firmware by
 running them, as libc_check.py does the C library's: each is called in

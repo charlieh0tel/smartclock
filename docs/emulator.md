@@ -62,7 +62,7 @@ host port is the terminal's, where `*IDN?` and Enter do the same, and
 ## The cores
 
 The CPU core is [mc683xx](https://github.com/charlieh0tel/mc683xx)'s
-MC68331, under MIT or Apache-2.0, its 0.9.0 release from crates.io,
+MC68331, under MIT or Apache-2.0, its 0.9.1 release from crates.io,
 pinned in `crates/smartclock-emu/Cargo.toml`
 and bumped only on purpose.  It is behind the `mc683xx` feature, on by default, so a plain
 `cargo build` has it, and it runs the receiver's board file,
@@ -410,9 +410,10 @@ part written:
 
 That is mc683xx-peripherals' stock `at28c64b`
 (mc683xx's [`docs/peripherals.md`](https://github.com/charlieh0tel/mc683xx/blob/main/docs/peripherals.md)),
-which locks the working file itself while the board is loaded.  It
-keeps the part's software data protection, should the firmware ever
-turn it on, in `<file>.sdp` beside it.  On Unicorn the EEPROM is
+which locks a sidecar, `<file>.lock`, while the board is loaded, not
+the working file itself; the sidecar stays after the run and is
+harmless.  It keeps the part's software data protection, should the
+firmware ever turn it on, in `<file>.sdp` beside it.  On Unicorn the EEPROM is
 smartclock's own model, the same part but for how it makes and locks
 the file ("The Unicorn core").
 
@@ -2226,7 +2227,7 @@ prompt and asks `*IDN?` at 2 s of board time.
 
 With the `mc683xx` feature, the default (mc683xx-cpu32,
 mc683xx-modules, mc683xx-mc68331, mc683xx-board and
-mc683xx-peripherals from crates.io, pinned to their 0.9.0 release
+mc683xx-peripherals from crates.io, pinned to their 0.9.1 release
 and bumped only on purpose, with mc683xx-target's bus types at the
 same version), the board files
 (`boards/*.toml`, `boards/README.md`) name the board's standard chips

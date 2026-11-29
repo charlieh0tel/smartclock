@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mc683xx==0.9.0"]
+# dependencies = ["mc683xx==0.9.1"]
 # ///
 """Runs the disciplining loop's own code, each image's startup_pll and
 pll_normal, on mc683xx's CPU32 on synthetic readings, and writes what

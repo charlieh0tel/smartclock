@@ -444,10 +444,15 @@ function settleWidths(charts, container) {
 // readings in a bucket, which differs between logs that share it, so
 // series from two logs land on one grid only once snapped to it.
 function onGrid(at, win) {
-  const points = win.points ?? pointsFor(win.to - win.from);
-  const width = (win.to - win.from + 1) / points;
-  return at.map((t) => win.from + (Math.floor((t - win.from) / width) + 0.5) * width);
+  const width = bucketWidth(win);
+  return at.map((t) => win.from + (bucketOf(t, win) + 0.5) * width);
 }
+
+// A bucket's width in seconds, as the server divides the window `win`.
+const bucketWidth = (win) => (win.to - win.from + 1) / (win.points ?? pointsFor(win.to - win.from));
+
+// The number of the bucket of the window `win` that the time `at` is in.
+const bucketOf = (at, win) => Math.floor((at - win.from) / bucketWidth(win));
 
 // uPlot.join's mode that widens a null over the alignment points next
 // to it, so a gap stays a gap after joining.
@@ -1322,10 +1327,29 @@ function shadeBands(bands) {
   };
 }
 
+// The unbroken runs of `arrays` against `xs`, each run [[x, ...values]]
+// of two points or more, which is the least a line or a shading spans.
+// A point where any array is null breaks a run, as a null breaks a
+// line; one left undefined by a join is passed over, as a line passes
+// over it.
+function runsOf(xs, ...arrays) {
+  const runs = [];
+  let run = [];
+  const flush = () => {
+    if (run.length > 1) runs.push(run);
+    run = [];
+  };
+  xs.forEach((x, i) => {
+    const values = arrays.map((a) => a[i]);
+    if (values.some((v) => v === null)) flush();
+    else if (values.every((v) => v !== undefined)) run.push([x, ...values]);
+  });
+  flush();
+  return runs;
+}
+
 // Shade `u`'s plot area between `lower` and `upper`, arrays against its
-// x values, in `fill`.  A point where either is null breaks the band,
-// as a null breaks a line; one left undefined by a join is passed over,
-// as a line passes over it.
+// x values, in `fill`, broken as `runsOf` breaks them.
 function fillBetween(u, lower, upper, fill) {
   const { ctx } = u;
   ctx.save();
@@ -1333,13 +1357,7 @@ function fillBetween(u, lower, upper, fill) {
   ctx.rect(u.bbox.left, u.bbox.top, u.bbox.width, u.bbox.height);
   ctx.clip();
   ctx.fillStyle = fill;
-  const xs = u.data[0];
-  let run = [];
-  const flush = () => {
-    if (run.length < 2) {
-      run = [];
-      return;
-    }
+  for (const run of runsOf(u.data[0], upper, lower)) {
     ctx.beginPath();
     run.forEach(([x, hi], i) => {
       const px = u.valToPos(x, "x", true), py = u.valToPos(hi, "y", true);
@@ -1351,13 +1369,7 @@ function fillBetween(u, lower, upper, fill) {
     }
     ctx.closePath();
     ctx.fill();
-    run = [];
-  };
-  xs.forEach((x, i) => {
-    if (lower[i] === null || upper[i] === null) flush();
-    else if (lower[i] !== undefined && upper[i] !== undefined) run.push([x, upper[i], lower[i]]);
-  });
-  flush();
+  }
   ctx.restore();
 }
 

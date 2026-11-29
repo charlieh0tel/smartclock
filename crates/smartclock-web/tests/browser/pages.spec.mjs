@@ -420,25 +420,26 @@ test("a range's mean and σ are those of every reading, pooled from its buckets"
     whole: pooled([3, null, 1], [4, null, 5], [Math.sqrt(8 / 3), null, 0]),
     none: pooled([0, null], [null, null], [null, null]),
     // In the chart's units: the TI is stored in seconds, drawn in ns.
-    cloud: cloudOf({
+    band: bandOf({
       column: "time_interval_s",
       count: [2, null],
       mean: [3e-9, null],
       deviation: [1e-9, null],
     }),
+    empty: bandOf({ column: "time_interval_s", count: [null], mean: [null], deviation: [null] }),
   }));
   expect(got.whole.count).toBe(4);
   expect(got.whole.mean).toBeCloseTo(4.25, 12);
   expect(got.whole.deviation).toBeCloseTo(Math.sqrt(2.1875), 12);
   expect(got.none).toBeNull();
-  expect(got.cloud.lower[0]).toBeCloseTo(2, 9);
-  expect(got.cloud.upper[0]).toBeCloseTo(4, 9);
-  expect(got.cloud.lower[1]).toBeNull();
-  expect(got.cloud.stats.mean).toBeCloseTo(3, 9);
-  expect(got.cloud.stats.deviation).toBeCloseTo(1, 9);
+  expect(got.band.stats.mean).toBeCloseTo(3, 9);
+  expect(got.band.stats.deviation).toBeCloseTo(1, 9);
+  expect(got.band.lower).toBeCloseTo(2, 9);
+  expect(got.band.upper).toBeCloseTo(4, 9);
+  expect(got.empty).toEqual({ stats: null, lower: null, upper: null });
 });
 
-test("the TI is drawn as a cloud of locked readings when asked, and stays so across a reload", async ({ page }) => {
+test("the TI is given a band of its locked readings when asked, and keeps it across a reload", async ({ page }) => {
   const fake = twoUnits();
   const locked = [];
   page.on("request", (r) => {
@@ -447,31 +448,50 @@ test("the TI is drawn as a cloud of locked readings when asked, and stays so acr
   });
   await fake.install(page);
   await page.goto(`/?receiver=${A}&last=3600`);
-  const ti = () => page.evaluate(() => {
+  // The TI chart's series and title, its band, and the band the
+  // locked answer's buckets pool to, in ns.
+  const ti = () => page.evaluate(async () => {
     const chart = charts.find((c) => c.smartclockLines[0].column === "time_interval_s");
-    return chart && {
+    if (!chart) return null;
+    const { band } = chart.smartclockAxis;
+    const receiver = new URL(location.href).searchParams.get("receiver");
+    const answer = band &&
+      await (await fetch(`/api/history?receiver=${receiver}&columns=time_interval_s&locked=1`)).json();
+    const plot = answer?.plots.find((p) => p.column === "time_interval_s");
+    return {
       series: chart.series.length,
       title: chart.root.querySelector(".u-title").textContent,
+      band: band && { lower: band.lower, upper: band.upper, mean: band.stats.mean },
+      pooled: plot && pooled(plot.count, scaled(plot.mean, plot.column), scaled(plot.deviation, plot.column)),
     };
   });
-  // Off by default: the trace with its min and max.
+  // Off by default: the trace with its min and max, and no band.
   await expect.poll(async () => (await ti())?.series).toBe(4);
+  expect((await ti()).band).toBeUndefined();
   expect(locked).toEqual([]);
-  await page.locator("#columns input[data-cloud]").check();
+  await page.locator("#columns input[data-band]").check();
   await expect.poll(() => new URL(page.url()).searchParams.get("cloud")).toBe("on");
-  // The mean line alone, its min and max gone, the figures in its title.
-  await expect.poll(async () => (await ti())?.series).toBe(2);
-  expect((await ti()).title).toMatch(/locked: mean -?[\d.,]+ ns, σ [\d.,]+ ns$/);
+  // The band at the pooled mean and a σ either side, the trace and its
+  // min and max still drawn, the figures in its title.
+  await expect.poll(async () => Boolean((await ti())?.band)).toBe(true);
+  const on = await ti();
+  expect(on.series).toBe(4);
+  expect(on.band.mean).toBeCloseTo(on.pooled.mean, 9);
+  expect(on.band.lower).toBeCloseTo(on.pooled.mean - on.pooled.deviation, 9);
+  expect(on.band.upper).toBeCloseTo(on.pooled.mean + on.pooled.deviation, 9);
+  expect(on.title).toMatch(/locked: mean -?[\d.,]+ ns, σ [\d.,]+ ns$/);
   expect(locked).toContain("time_interval_s");
-  // Only the TI opts in: the EFC keeps its min and max.
+  // Only the TI opts in: the EFC has no band.
   expect(await page.evaluate(() =>
-    charts.find((c) => c.smartclockLines[0].column === "efc_percent").series.length)).toBe(4);
+    charts.find((c) => c.smartclockLines[0].column === "efc_percent").smartclockAxis.band)).toBeUndefined();
   await page.reload();
-  await expect(page.locator("#columns input[data-cloud]")).toBeChecked();
-  await expect.poll(async () => (await ti())?.series).toBe(2);
-  await page.locator("#columns input[data-cloud]").uncheck();
+  await expect(page.locator("#columns input[data-band]")).toBeChecked();
+  await expect.poll(async () => Boolean((await ti())?.band)).toBe(true);
+  expect((await ti()).series).toBe(4);
+  await page.locator("#columns input[data-band]").uncheck();
   await expect.poll(() => new URL(page.url()).searchParams.has("cloud")).toBe(false);
-  await expect.poll(async () => (await ti())?.series).toBe(4);
+  await expect.poll(async () => (await ti())?.band).toBeUndefined();
+  expect((await ti()).title).not.toMatch(/locked/);
 });
 
 for (const path of ["/", "/status"]) {

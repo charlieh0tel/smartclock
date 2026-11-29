@@ -565,17 +565,17 @@ function shareName(a, b) {
 // it in the first.
 const LINE_COLORS = [TRACE, MATE];
 
-// Columns whose chart may be drawn as a cloud in place of its trace and
-// min and max: each bucket's mean of the readings taken while locked,
-// shaded one standard deviation of those readings either side.  Locked
-// is the mode the daemon logged with each reading, `mode = 'Locked'`,
-// which `/api/history?locked=1` keeps (`Modes::Locked`,
-// crates/smartclock-log/src/reader.rs), as the correlation page's
-// "Locked only" does: outside it the loop is slewing or has let go.  A
-// chart opts in by its column here.
-const CLOUD_COLUMNS = new Set(["time_interval_s"]);
-// How opaque a cloud's shading is, as a hex alpha after its line's color.
-const CLOUD_ALPHA = "40";
+// Columns whose chart may carry a band over the range: a line at the
+// mean of the readings taken while locked, shaded one standard
+// deviation of them either side, across the whole plot behind the trace
+// and its min and max.  Locked is the mode the daemon logged with each
+// reading, `mode = 'Locked'`, which `/api/history?locked=1` keeps
+// (`Modes::Locked`, crates/smartclock-log/src/reader.rs), as the
+// correlation page's "Locked only" does: outside it the loop is slewing
+// or has let go.  A chart opts in by its column here.
+const BAND_COLUMNS = new Set(["time_interval_s"]);
+// How opaque a band's shading is, as a hex alpha after its line's color.
+const BAND_ALPHA = "40";
 
 // One mean and standard deviation of every reading in buckets of
 // `count` readings with these means and standard deviations (each the
@@ -594,37 +594,59 @@ function pooled(count, mean, deviation) {
   return { count: total, mean: whole, deviation: Math.sqrt(spread) };
 }
 
-// The cloud of `plot`, a locked series' column, in the chart's units:
-//   mean          each bucket's mean, drawn as the line
-//   lower, upper  a standard deviation either side of it, shaded
-//   stats         the whole range's, as `pooled` gives them
-function cloudOf(plot) {
-  const mean = scaled(plot.mean, plot.column);
-  const deviation = scaled(plot.deviation, plot.column);
-  const side = (sign) => mean.map((m, i) => (m == null || deviation[i] == null ? null : m + sign * deviation[i]));
-  return { mean, lower: side(-1), upper: side(1), stats: pooled(plot.count, mean, deviation) };
+// The band of `plot`, a locked series' column, in the chart's units:
+//   stats         the whole range's, as `pooled` gives them, drawn as
+//                 the line; null with no readings
+//   lower, upper  a standard deviation either side of the mean, shaded;
+//                 null with no readings
+function bandOf(plot) {
+  const stats = pooled(plot.count, scaled(plot.mean, plot.column), scaled(plot.deviation, plot.column));
+  return {
+    stats,
+    lower: stats && stats.mean - stats.deviation,
+    upper: stats && stats.mean + stats.deviation,
+  };
 }
 
-// A cloud's figures, the standard deviation to two significant figures
+// A band's figures, the standard deviation to two significant figures
 // and the mean to the same places, in `unit`.
-function cloudFigures(stats, unit) {
+function bandFigures(stats, unit) {
   const places = stats.deviation > 0 ? Math.max(0, 1 - Math.floor(Math.log10(stats.deviation))) : 1;
   const say = (v) => tickLabel(v, places) + (unit ? ` ${unit}` : "");
   return `mean ${say(stats.mean)}, σ ${say(stats.deviation)}`;
 }
 
-// Title a clouded chart with the whole range's figures beside its name.
-function cloudTitle(chart, drawing) {
+// Title a banded chart with the whole range's figures beside its name.
+function bandTitle(chart, drawing) {
   const heading = chart.root.querySelector(".u-title");
   if (!heading) return;
-  const { stats } = drawing.cloud;
-  const figures = stats ? cloudFigures(stats, unitOf(drawing.column)) : "no readings";
+  const { stats } = drawing.band;
+  const figures = stats ? bandFigures(stats, unitOf(drawing.column)) : "no readings";
   showHtml(heading, `${esc(label(drawing.column))}<span class="muted"> · locked: ${esc(figures)}</span>`);
 }
 
-// Shade a chart's cloud, if it has one, as `held.cloud` holds it.
-function paintCloud(u, held) {
-  if (held.cloud) fillBetween(u, held.cloud.lower, held.cloud.upper, held.cloud.color + CLOUD_ALPHA);
+// Draw a chart's band, if it has one, as `held.band` holds it: shaded
+// across the plot from its lower to its upper edge, with its mean a
+// line through it.
+function paintBand(u, held) {
+  const band = held.band;
+  if (!band?.stats) return;
+  const { ctx, bbox } = u;
+  const y = (v) => u.valToPos(v, "y", true);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
+  ctx.clip();
+  ctx.fillStyle = band.color + BAND_ALPHA;
+  ctx.fillRect(bbox.left, y(band.upper), bbox.width, y(band.lower) - y(band.upper));
+  const mean = Math.round(y(band.stats.mean));
+  ctx.strokeStyle = band.color;
+  ctx.lineWidth = devicePixelRatio;
+  ctx.beginPath();
+  ctx.moveTo(bbox.left, mean);
+  ctx.lineTo(bbox.left + bbox.width, mean);
+  ctx.stroke();
+  ctx.restore();
 }
 
 // The charts of the stack, from the server's plots: a chart per
@@ -682,8 +704,8 @@ const drawingArrays = (d) => [
 ];
 
 // Every value a drawing's y axis must cover: what it plots, and its
-// cloud's shading.
-const fittedArrays = (d) => [...drawingArrays(d), ...(d.cloud ? [d.cloud.lower, d.cloud.upper] : [])];
+// band's edges.
+const fittedArrays = (d) => [...drawingArrays(d), ...(d.band ? [[d.band.lower, d.band.upper]] : [])];
 
 // Whether a drawing has anything to plot.  One with no data has no y
 // axis, which would shift its plot out of line with the rest of a stack.
@@ -694,19 +716,17 @@ const drawsAnything = (d) => fittedArrays(d).flat().some((v) => v != null && isF
 const drawingSlots = (d) => [
   ...(d.envelope ? [[d.envelope, "min"], [d.envelope, "max"]] : []),
   ...d.lines.map((l) => [l, "values"]),
-  ...(d.cloud ? [[d.cloud, "lower"], [d.cloud, "upper"]] : []),
 ];
 
 // Read the stack over the range: `wanted`, the receiver's columns, and
 // the sensors `listed`, as `sensorsListed` gives them, with the columns
-// of `clouds` among `wanted` drawn as clouds (CLOUD_COLUMNS).  Answers
+// of `bands` among `wanted` given bands (BAND_COLUMNS).  Answers
 //   why     "" with something to draw, or what to say in its place
 //   x       the shared time axis
 //   drawn   the charts, as `chartsOf` makes them, with the sensors'
 //           below the receiver's temperature, and none left empty; a
-//           clouded chart's `cloud` is `cloudOf`'s, with its color,
-//           its line the cloud's mean and its envelope left out
-async function readStack(signal, wanted, listed, clouds = new Set()) {
+//           banded chart's `band` is `bandOf`'s, with its line's color
+async function readStack(signal, wanted, listed, bands = new Set()) {
   const bounds = rangeBounds();
   let { from, to } = bounds;
   if (from === 0) from = null;
@@ -737,10 +757,10 @@ async function readStack(signal, wanted, listed, clouds = new Set()) {
   // and snapped to as well.
   const win = { from: got.from, to: got.to, points: pointsFor(seconds) };
   const groups = await sensorGroups(listed, win, signal);
-  // The clouded columns again, locked readings only, on the same grid.
-  const clouded = wanted.filter((c) => clouds.has(c));
-  const locked = clouded.length && got.at.length
-    ? await ask(seriesQuery(clouded, got.from, got.to, seconds, true), signal, HISTORY_TIMEOUT)
+  // The banded columns again, locked readings only, over the same range.
+  const banded = wanted.filter((c) => bands.has(c));
+  const locked = banded.length && got.at.length
+    ? await ask(seriesQuery(banded, got.from, got.to, seconds, true), signal, HISTORY_TIMEOUT)
     : null;
   const anything = got.at.length || groups.length;
   const why = !anything ? "no readings in this range"
@@ -749,15 +769,11 @@ async function readStack(signal, wanted, listed, clouds = new Set()) {
   if (!anything) return { why, x: [], drawn: [] };
 
   const drawn = chartsOf(got.plots);
-  for (const plot of (locked?.plots ?? []).filter((p) => clouds.has(p.column))) {
+  for (const plot of (locked?.plots ?? []).filter((p) => bands.has(p.column))) {
     const d = drawn.find((x) => x.column === plot.column);
-    if (!d) continue;
-    d.cloud = { ...cloudOf(plot), color: d.lines[0].color };
-    d.envelope = null;
-    d.lines = [{ ...d.lines[0], values: d.cloud.mean }];
+    if (d) d.band = { ...bandOf(plot), color: d.lines[0].color };
   }
-  // One time axis for the receiver's charts, its clouds and the
-  // sensors', joined on the grid; with nothing to join the receiver's
+  // One time axis for the receiver's charts and the sensors', joined on the grid; with nothing to join the receiver's
   // own times are kept.
   let x = got.at;
   const sensorDrawings = groups.map((group) => ({
@@ -775,10 +791,8 @@ async function readStack(signal, wanted, listed, clouds = new Set()) {
     })),
   }));
   // Each table to join: its times, on the grid, and where its arrays go.
-  const cloudSlots = drawn.filter((d) => d.cloud).flatMap(drawingSlots);
   const tables = [
-    { at: onGrid(got.at, win), slots: drawn.filter((d) => !d.cloud).flatMap(drawingSlots) },
-    ...(cloudSlots.length ? [{ at: onGrid(locked.at, win), slots: cloudSlots }] : []),
+    { at: onGrid(got.at, win), slots: drawn.flatMap(drawingSlots) },
     ...sensorDrawings.flatMap((d) => d.lines.map((l) => ({ at: l.at, slots: [[l, "values"]] }))),
   ];
   if (tables.length > 1) {
@@ -815,7 +829,7 @@ const stackShape = (drawing, fitted) =>
   JSON.stringify([
     drawing.lines.map((l) => [l.column, l.name, l.color]),
     Boolean(drawing.envelope),
-    Boolean(drawing.cloud),
+    Boolean(drawing.band),
     Boolean(fitted.range),
     Boolean(fitted.axis.splits),
     Boolean(fitted.scale),
@@ -861,7 +875,7 @@ function stackCharts(container, read, style) {
     const several = drawing.lines.length > 1;
     const host = document.createElement("div");
     container.appendChild(host);
-    const held = { fit: fits[n], ySize, cloud: drawing.cloud };
+    const held = { fit: fits[n], ySize, band: drawing.band };
     const opts = stackOptions({
       width: container.clientWidth || 800,
       height: stackChartHeight(height, n, read.drawn.length, style.font),
@@ -895,7 +909,7 @@ function stackCharts(container, read, style) {
       legend: style.legend ?? { show: false },
       sync: style.sync,
       // Under the lines, which uPlot draws after the axes.
-      hooks: joinHooks(style.hooks ?? {}, { drawAxes: [(u) => paintCloud(u, held)] }),
+      hooks: joinHooks(style.hooks ?? {}, { drawAxes: [(u) => paintBand(u, held)] }),
     });
     const chart = ranged(new uPlot(opts, stackData(read, drawing), host));
     chart.smartclockShape = stackShape(drawing, fits[n]);
@@ -922,7 +936,7 @@ function stackCharts(container, read, style) {
       const heading = chart.root.querySelector(".u-title");
       if (heading) heading.innerHTML = groupTitle(drawing.lines);
     }
-    if (drawing.cloud) cloudTitle(chart, drawing);
+    if (drawing.band) bandTitle(chart, drawing);
     return chart;
   });
   settleWidths(charts, container);
@@ -949,8 +963,8 @@ function restack(container, charts, read, style) {
       const widened = held.ySize !== ySize;
       held.fit = fits[n];
       held.ySize = ySize;
-      held.cloud = read.drawn[n].cloud;
-      if (held.cloud) cloudTitle(c, read.drawn[n]);
+      held.band = read.drawn[n].band;
+      if (held.band) bandTitle(c, read.drawn[n]);
       c.setData(stackData(read, read.drawn[n]));
       const size = {
         width: container.clientWidth || c.width,

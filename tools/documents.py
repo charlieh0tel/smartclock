@@ -1,25 +1,69 @@
-"""Where the documents' checks find their text, and how they rewrite it.
+"""The project's documents, and where their checks find text in them.
+
+The documents are the repository's Markdown files and page sources,
+docs/pages/, tracked or not yet added (but not ignored): all but
+vendor material, third_party/ apart from the README.md each of its
+folders has (third_party/NOTICE), and anything in a dot folder.
 
 A figure check finds the sentence, table row or generated block that
-quotes its figures by the text around them, exactly once, puts the
-figures it computes in place of the ones there, and with --write saves
-the documents it changed:
+quotes its figures by the text around them, wherever in the documents
+it lives, so that text moved from one document to another takes its
+check with it.  It puts the figures it computes in place of the ones
+there and with --write saves the documents it changed:
 
-    documents = Documents(paths)
+    documents = Documents()
     found = documents.find(pattern)
     documents.substitute(found, values)
     documents.write()
 
-find exits if pattern is found other than once among the documents:
+find exits if pattern is found other than once in all the documents:
 never, the text was dropped or reworded; more often, it was copied.
+
+Text that several documents give in the same words, as each image's
+document gives its function check's table, is found within a scope
+instead, find(pattern, scope), once among that scope's text.  A line
+
+    <!-- figures SCOPE -->
+
+opens a scope, which runs to the next such line or
+
+    <!-- end figures -->
+
+or the end of its document; a scope may be opened in several places,
+in any documents.
 """
 
 import dataclasses
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# the documents, as git's pathspecs
+DOCUMENTS = ('*.md', 'docs/pages/*.html')
+# vendor material, but for the README.md of each of its folders
+VENDOR = 'third_party'
+VENDOR_README = 'README.md'
+# a line opening a scope, or ending one; and one opening a scope, its name
+SCOPE_EDGE = re.compile(r'^<!-- (?:figures (?P<scope>\S+)|end figures) -->$', re.M)
+SCOPE_OPENING = re.compile(r'^<!-- figures (\S+) -->$', re.M)
+
+
+def paths():
+    """The documents' paths, sorted."""
+    listed = subprocess.run(
+        ['git', '-C', ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', *DOCUMENTS],
+        capture_output=True, text=True, check=True).stdout.split('\0')
+    return sorted(ROOT / name for name in set(listed) if name and is_document(pathlib.PurePosixPath(name))
+                  and (ROOT / name).is_file())
+
+
+def is_document(name):
+    """Whether name, a path from the root, is a document's."""
+    if any(part.startswith('.') for part in name.parts):
+        return False
+    return name.parts[0] != VENDOR or (len(name.parts) == 3 and name.name == VENDOR_README)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -41,32 +85,53 @@ def relative(path):
     return path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
 
 
+def spans(text, scope):
+    """Where scope runs in text: each opening's end and the next edge's
+    start, or the text's end."""
+    edges = list(SCOPE_EDGE.finditer(text))
+    for edge, after in zip(edges, edges[1:] + [None]):
+        if edge.group('scope') == scope:
+            yield edge.end(), after.start() if after else len(text)
+
+
 class Documents:
-    """Documents a check reads and rewrites: texts holds each one's text,
-    by path, with the rewrites made so far."""
+    """The documents a check reads and rewrites, all of them unless
+    given: texts holds each one's text, by path, with the rewrites made
+    so far."""
 
-    def __init__(self, paths):
-        self.texts = {path: path.read_text() for path in paths}
+    def __init__(self, documents=None):
+        self.texts = {path: path.read_text() for path in (paths() if documents is None else documents)}
 
-    def search(self, pattern):
-        """pattern's matches among the documents."""
-        return [Found(path, match) for path, text in self.texts.items()
-                for match in pattern.finditer(text)]
+    def search(self, pattern, scope=None):
+        """pattern's matches in the documents, or in scope's text."""
+        if scope is None:
+            return [Found(path, match) for path, text in self.texts.items() for match in pattern.finditer(text)]
+        return [Found(path, match) for path, text in self.texts.items() for start, end in spans(text, scope)
+                for match in pattern.finditer(text, start, end)]
 
-    def not_once(self, pattern, found):
+    def not_once(self, pattern, found, scope=None):
         """Why found, pattern's matches, is not one: where it was found, if
         anywhere."""
+        where = 'the documents' if scope is None else f'the documents\' <!-- figures {scope} --> scopes'
         places = ''.join(f'\n  {each.place()}' for each in found)
-        where = ', '.join(str(relative(path)) for path in self.texts)
         return f'"{pattern.pattern}" found {len(found)} times in {where}, not once{places}'
 
-    def find(self, pattern):
-        """pattern's one match among the documents; exits if it has none or
-        more than one."""
-        found = self.search(pattern)
+    def find(self, pattern, scope=None):
+        """pattern's one match in the documents, or in scope's text; exits
+        if it has none or more than one."""
+        found = self.search(pattern, scope)
         if len(found) != 1:
-            sys.exit(self.not_once(pattern, found))
+            sys.exit(self.not_once(pattern, found, scope))
         return found[0]
+
+    def unread(self, pattern, read):
+        """pattern's matches, a block's or scope's markers, whose first
+        group, the block's or scope's name, is not of read: text no check
+        reads, which a check exits on rather than leave unchecked."""
+        unread = [found for found in self.search(pattern) if found.match.group(1) not in read]
+        if unread:
+            sys.exit(''.join(f'{found.place()}: {found.match.group(0)}, which nothing checks\n'
+                             for found in unread).rstrip())
 
     def current(self, found):
         """found's match, which must be of its document's text as it

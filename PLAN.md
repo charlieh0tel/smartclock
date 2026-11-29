@@ -755,6 +755,18 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   `check-report-figures` checks.  Was a count of the export's markers,
   which once read an image as all hand-written with some 400 functions
   still the decompiler's.
+- **A figure check finds its text wherever it is**, built
+  (`tools/documents.py`): each finds its sentence, table row or
+  generated table by its words, once in all the documents, or once in
+  a scope a line `<!-- figures NAME -->` opens where several documents
+  give the same words; it fails if the text is found never or twice.
+  Was a fixed file each, so that moving text between documents, as the
+  documents' reorganization does, broke the checks or, worse, left a
+  copy unchecked.  A pull request changing the documents alone does not
+  run `report-decompiled`: `check-figure-anchors`, in `other-checks`,
+  finds every sentence it checks, without a report, and `main`'s full
+  run checks their figures.  Cost: a figure edited by hand in such a
+  pull request is caught only on `main`.
 - The function check fails (and CI with it) on any failed function.
   Was a measure that exited zero; changed so that a regression cannot
   pass unnoticed.  A known difference is one whose cause is found and

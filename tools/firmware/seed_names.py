@@ -1796,14 +1796,15 @@ def main():
 
 
 def hand_figures(port, outputs, write):
-    """Checks the port's document's counts of the hand rows against the
-    files' text, or with write rewrites them; whether they agree."""
-    texts = documents.Documents([ROOT / port.document])
+    """Checks the port's document's counts of the hand rows, found in the
+    image's scope (tools/documents.py), against the files' text, or with
+    write rewrites them; whether they agree."""
+    texts = documents.Documents()
     agree = True
     for file_name, pattern in port.hand_figures:
         rows = sum(1 for line in outputs[file_name].split('\n')
                    if line and not line.startswith('#') and port.hand in line)
-        found = texts.find(re.compile(pattern))
+        found = texts.find(re.compile(pattern), port.folder)
         have = found.match.group(1)
         if have == str(rows):
             continue

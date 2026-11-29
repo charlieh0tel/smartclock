@@ -185,6 +185,11 @@ jobs:
         if: ${{ !cancelled() }}
       - run: make check-pforth-words
         if: ${{ !cancelled() }}
+      # Every figure's sentence report-decompiled checks still found
+      # once, without its function checks, which run only where their
+      # inputs changed: a change to the documents alone.
+      - run: make check-figure-anchors
+        if: ${{ !cancelled() }}
       - run: make check-status-register
         if: ${{ !cancelled() }}
       - run: make check-chip-selects

@@ -15,10 +15,18 @@ reading; and how many are assembly routines and thunks.  And the
 figures of the image's link check, link_check.py's summary line: how
 many functions it requires, and how many the hand-written C, the
 assembly and another routine's name define.  CHECKS lists, for each
-image, the sentences that quote them.
+image, the sentences that quote them, each found where it lives in the
+documents (tools/documents.py).
 
     python3 -I tools/firmware/report_figures.py --image IMAGE --link SUMMARY REPORT [--write]
     python3 -I tools/firmware/report_figures.py --image IMAGE --unfinished REPORT [--write]
+    python3 -I tools/firmware/report_figures.py --anchors
+
+With --anchors it reads no report: it checks that every image's
+sentences are each found once, where CHECKS looks for them, and that
+every scope the documents open is one a figure check reads, so that a
+change to the documents alone is checked without a function check
+(make check-figure-anchors).
 
 An unfinished image, one whose C is not yet all hand-written, so that
 it does not link from it alone (the Makefile's UNFINISHED_IMAGES), has
@@ -32,7 +40,7 @@ make report-decompiled saves an image's report in
 target/firmware/IMAGE/report-decompiled.txt, and make check-link its
 summary in link-check.txt beside it.  Exits nonzero on drift, if the
 report or the summary lacks the figures, if the summary is not the
-export's, if a sentence is not in the image's documents exactly once, or if any
+export's, if a sentence is not found exactly once, or if any
 function failed, which no finished image's figures may say.
 """
 
@@ -48,17 +56,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('documents', ROOT / 'tools/documents.py')
 documents = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(documents)
+spec = importlib.util.spec_from_file_location('module_figures', ROOT / 'tools/firmware/module_figures.py')
+module_figures = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module_figures)
 DECOMPILED = ROOT / 'third_party/firmware/decompiled'
-README = ROOT / 'docs/firmware/README.md'
-REWRITE = ROOT / 'docs/firmware/rewrite.md'
-SUMMARY = ROOT / 'README.md'
-DOCUMENT_58503A = ROOT / 'docs/firmware/58503a-3704.md'
-DOCUMENT_Z3801A = ROOT / 'docs/firmware/z3801a-3543.md'
-DOCUMENT_Z3815A = ROOT / 'docs/firmware/z3815a-4010.md'
-DOCUMENT_Z3817A = ROOT / 'docs/firmware/z3817a-3752.md'
-DOCUMENT_Z3816A = ROOT / 'docs/firmware/z3816a-4001.md'
-DOCUMENT_58503B = ROOT / 'docs/firmware/58503b-1.01.04.md'
-DOCUMENT_Z3805A_1_01_03 = ROOT / 'docs/firmware/z3805a-1.01.03.md'
+# a sentence's scope where the documents give it once in all, as
+# docs/firmware/README.md, rewrite.md and the top README.md do theirs;
+# an image's own document gives sentences in the words the others' do,
+# found in its scope, the image's name
+ANYWHERE = None
 
 # function_check.py's line of a profile's counts, the installer's
 # labeled with its overlay
@@ -167,7 +173,7 @@ CASES_ROW = sentence('| cases, in the agreeing functions | {} of {} compared')
 
 def link_sentence(image):
     """rewrite.md's sentence of an image's link check."""
-    return (REWRITE, sentence(f"The {image}'s link requires all {{}} of its functions and finds "
+    return (ANYWHERE, sentence(f"The {image}'s link requires all {{}} of its functions and finds "
                               "each defined: {} by hand-written C, {} by assembly and {} as another "
                               "routine's name"),
             lambda f: (f['link_required'], f['link_hand'], f['link_assembly'], f['link_named']))
@@ -176,16 +182,16 @@ def link_sentence(image):
 def summary_row(image):
     """README.md's table row of an image's functions written by hand,
     the primary's and the installer's, and its assembly routines."""
-    return (SUMMARY, sentence(f'| {image} | {{}} and {{}} | {{}} |'),
+    return (ANYWHERE, sentence(f'| {image} | {{}} and {{}} | {{}} |'),
             lambda f: (f['primary_hand'], f['installer_hand'], f['assembly']))
 
 
-def status_sentence(document):
+def status_sentence(scope):
     """An image's document's sentence of its functions touching the
     status register and those of them agreeing, each profile's, and of
     those whose paths are traced, those reaching every event and arm
     and those agreeing, each profile's."""
-    return (document, sentence(
+    return (scope, sentence(
         "The status register: {} of the primary's functions touch it and {} agree, {} of the "
         "installer's and {} agree; the paths of {} and {} are traced, of which {} and {} reach "
         "every event and arm and {} and {} agree"),
@@ -196,28 +202,28 @@ def status_sentence(document):
                        f['primary_paths_agree'], f['installer_paths_agree']))
 
 
-def profile_checks(document):
+def profile_checks(scope):
     """A seeded image's document's sentences of its function check: its
     profiles' table, its console sessions and its status register."""
     return (
-        (document, sentence('| primary | {} | {} | {} | {} |'),
+        (scope, sentence('| primary | {} | {} | {} | {} |'),
          lambda f: (f['primary_agree'], f['primary_known'], f['primary_skipped'],
                     f['primary_failed'])),
-        (document, sentence('| installer | {} | {} | {} | {} |'),
+        (scope, sentence('| installer | {} | {} | {} | {} |'),
          lambda f: (f['installer_agree'], f['installer_known'],
                     f['installer_skipped'], f['installer_failed'])),
-        (document, sentence('Console sessions: {} of {} agree.'),
+        (scope, sentence('Console sessions: {} of {} agree.'),
          lambda f: (f['sessions_agree'], f['sessions_run'])),
-        status_sentence(document),
+        status_sentence(scope),
     )
 
 
-def unfinished_checks(document):
+def unfinished_checks(scope):
     """An unfinished image's document's sentences: its profiles' table,
     its console sessions and its functions written by hand."""
     return (
-        *profile_checks(document),
-        (document, sentence(
+        *profile_checks(scope),
+        (scope, sentence(
             "Of its C functions the primary's {} and the installer's {} are written by hand, "
             "{} left as the decompiler's reading"),
          lambda f: (f['primary_hand'], f['installer_hand'],
@@ -225,14 +231,14 @@ def unfinished_checks(document):
     )
 
 
-def joined_checks(document, image):
+def joined_checks(scope, image):
     """The sentences of an image that left the unfinished ones as it
     joined common/: its document's profiles' table, console sessions and
     functions, all written by hand, README.md's row and rewrite.md's
     sentence of its link check."""
     return (
-        *profile_checks(document),
-        (document, sentence(
+        *profile_checks(scope),
+        (scope, sentence(
             "Every C function of the image is written by hand: the primary's {} and the "
             "installer's {}, {} left as the decompiler's reading"),
          lambda f: (f['primary_hand'], f['installer_hand'],
@@ -242,7 +248,7 @@ def joined_checks(document, image):
     )
 
 
-# Each image's sentences: the document, the sentence, and its figures
+# Each image's sentences: the scope, the sentence, and its figures
 # from the report's, in the sentence's order.  A report's figures are
 # keyed primary_ and installer_ agree, skipped, known, failed, user and
 # both, status_ touch, agree, known and failed, and paths_ traced,
@@ -255,142 +261,142 @@ def joined_checks(document, image):
 # required, hand, assembly and named.
 CHECKS = {
     'z3805a-3543b': (
-        (README, sentence("Of the functions run, {} of the primary's and {} of "
+        (ANYWHERE, sentence("Of the functions run, {} of the primary's and {} of "
                           "the installer's run in user mode alone, and {} and {} in both"),
          lambda f: (f['primary_user'], f['installer_user'], f['primary_both'],
                     f['installer_both'])),
-        (README, sentence('of the {} console sessions, {} agree'),
+        (ANYWHERE, sentence('of the {} console sessions, {} agree'),
          lambda f: (f['sessions_run'], f['sessions_agree'])),
-        (REWRITE, counts_row('primary'),
+        (ANYWHERE, counts_row('primary'),
          lambda f: (f['primary_agree'], f['primary_known'], f['primary_skipped'],
                     f['primary_failed'])),
-        (REWRITE, counts_row('installer'),
+        (ANYWHERE, counts_row('installer'),
          lambda f: (f['installer_agree'], f['installer_known'],
                     f['installer_skipped'], f['installer_failed'])),
-        (REWRITE, sentence("{} of the primary's functions agree, {} differ for known "
+        (ANYWHERE, sentence("{} of the primary's functions agree, {} differ for known "
                            "reasons, none fail; the installer's {} agree"),
          lambda f: (f['primary_agree'], f['primary_known'], f['installer_agree'])),
-        (REWRITE, CASES_ROW, lambda f: (f['cases_run'], f['cases_all'])),
-        (REWRITE, status_row('primary'), status_figures('primary')),
-        (REWRITE, status_row('installer'), status_figures('installer')),
-        (REWRITE, paths_row('primary'), paths_figures('primary')),
-        (REWRITE, paths_row('installer'), paths_figures('installer')),
-        (SUMMARY, sentence("all agree but {} whose difference is the firmware's own "
+        (ANYWHERE, CASES_ROW, lambda f: (f['cases_run'], f['cases_all'])),
+        (ANYWHERE, status_row('primary'), status_figures('primary')),
+        (ANYWHERE, status_row('installer'), status_figures('installer')),
+        (ANYWHERE, paths_row('primary'), paths_figures('primary')),
+        (ANYWHERE, paths_row('installer'), paths_figures('installer')),
+        (ANYWHERE, sentence("all agree but {} whose difference is the firmware's own "
                            "or one C cannot express, and {} the harness cannot run"),
          lambda f: (word(f['primary_known'] + f['installer_known']),
                     word(f['primary_skipped'] + f['installer_skipped']))),
-        (REWRITE, sentence("Hand-written: {} of the primary's functions and {} of the installer's"),
+        (ANYWHERE, sentence("Hand-written: {} of the primary's functions and {} of the installer's"),
          lambda f: (f['primary_hand'], f['installer_hand'])),
-        (REWRITE, sentence("byte for byte: {} routines -- the pSOS kernel's"),
+        (ANYWHERE, sentence("byte for byte: {} routines -- the pSOS kernel's"),
          lambda f: (f['assembly'],)),
-        (REWRITE, sentence("Left as the decompiler's: {} thunks, each a"),
+        (ANYWHERE, sentence("Left as the decompiler's: {} thunks, each a"),
          lambda f: (f['thunk'],)),
-        (REWRITE, sentence('| assembly (`check-decompiled`) | {} routines in'),
+        (ANYWHERE, sentence('| assembly (`check-decompiled`) | {} routines in'),
          lambda f: (f['assembly'],)),
         summary_row('Z3805A 3543B'),
         link_sentence('Z3805A 3543B'),
-        (README, sentence('all {} routines, in'), lambda f: (f['assembly'],)),
-        (README, sentence("this gives {} functions, {} the primary's and {} the installer's, "
+        (ANYWHERE, sentence('all {} routines, in'), lambda f: (f['assembly'],)),
+        (ANYWHERE, sentence("this gives {} functions, {} the primary's and {} the installer's, "
                           "and every one but the {} thunks decompiles"),
          lambda f: (f['functions'], f['primary_functions'], f['installer_functions'],
                     f['thunk'])),
     ),
     '58503a-3704': (
-        (DOCUMENT_58503A, sentence('| primary | {} | {} | {} | {} |'),
+        ('58503a-3704', sentence('| primary | {} | {} | {} | {} |'),
          lambda f: (f['primary_agree'], f['primary_known'], f['primary_skipped'],
                     f['primary_failed'])),
-        (DOCUMENT_58503A, sentence('| installer | {} | {} | {} | {} |'),
+        ('58503a-3704', sentence('| installer | {} | {} | {} | {} |'),
          lambda f: (f['installer_agree'], f['installer_known'],
                     f['installer_skipped'], f['installer_failed'])),
-        (DOCUMENT_58503A, sentence(
+        ('58503a-3704', sentence(
             "Console sessions {} of {}; of the functions run, {} of the primary's and "
             "{} of the installer's run in user mode alone, and {} and {} in both; {} "
             "of the agreeing functions' {} cases compared"),
          lambda f: (f['sessions_agree'], f['sessions_run'], f['primary_user'],
                     f['installer_user'], f['primary_both'], f['installer_both'],
                     f['cases_run'], f['cases_all'])),
-        status_sentence(DOCUMENT_58503A),
-        (DOCUMENT_58503A, sentence("*Known.* The {} are `IMAGE_KNOWN`'s"),
+        status_sentence('58503a-3704'),
+        ('58503a-3704', sentence("*Known.* The {} are `IMAGE_KNOWN`'s"),
          lambda f: (word(f['primary_known'] + f['installer_known']),)),
-        (SUMMARY, sentence(
+        (ANYWHERE, sentence(
             "of the primary's functions {} agree and {} differ for the firmware's own "
             "reasons, and the installer's {} agree, {} the harness cannot run; its "
             "console sessions agree, {} of {}"),
          lambda f: (f['primary_agree'], f['primary_known'], f['installer_agree'],
                     word(f['installer_skipped']), f['sessions_agree'],
                     f['sessions_run'])),
-        (REWRITE, sentence(
+        (ANYWHERE, sentence(
             "the primary's {} agree, {} are known and {} skipped or failed, and the "
             "installer's {} agree, {} skipped; its console sessions agree, {} of {}"),
          lambda f: (f['primary_agree'], f['primary_known'],
                     word(f['primary_skipped'] + f['primary_failed']),
                     f['installer_agree'], f['installer_skipped'], f['sessions_agree'],
                     f['sessions_run'])),
-        (DOCUMENT_58503A, sentence('It decompiles {} functions, none failing'),
+        ('58503a-3704', sentence('It decompiles {} functions, none failing'),
          lambda f: (f['decompiled'],)),
-        (DOCUMENT_58503A, sentence(
+        ('58503a-3704', sentence(
             "In all, {} of the primary's C functions and {} of the installer's are written "
             "by hand, and {} of either is the decompiler's reading"),
          lambda f: (f['primary_hand'], f['installer_hand'],
                     word(f['primary_reading'] + f['installer_reading']))),
         summary_row('58503A 3704'),
         link_sentence('58503A 3704'),
-        (REWRITE, sentence(
+        (ANYWHERE, sentence(
             "(its \"The hand-written C\"), {} of the primary's and {} of the installer's, {} "
             "left as the decompiler's reading"),
          lambda f: (f['primary_hand'], f['installer_hand'],
                     word(f['primary_reading'] + f['installer_reading']))),
     ),
     'z3801a-3543': (
-        (DOCUMENT_Z3801A, sentence('| primary | {} | {} | {} | {} |'),
+        ('z3801a-3543', sentence('| primary | {} | {} | {} | {} |'),
          lambda f: (f['primary_agree'], f['primary_known'], f['primary_skipped'],
                     f['primary_failed'])),
-        (DOCUMENT_Z3801A, sentence('| installer | {} | {} | {} | {} |'),
+        ('z3801a-3543', sentence('| installer | {} | {} | {} | {} |'),
          lambda f: (f['installer_agree'], f['installer_known'],
                     f['installer_skipped'], f['installer_failed'])),
-        (DOCUMENT_Z3801A, sentence('Console sessions {} of {}.'),
+        ('z3801a-3543', sentence('Console sessions {} of {}.'),
          lambda f: (f['sessions_agree'], f['sessions_run'])),
-        status_sentence(DOCUMENT_Z3801A),
-        (REWRITE, sentence(
+        status_sentence('z3801a-3543'),
+        (ANYWHERE, sentence(
             "the primary's {} agree, {} are known and {} skipped, none failed, and the "
             "installer's {} agree, {} skipped; its console sessions agree, {} of {}"),
          lambda f: (f['primary_agree'], f['primary_known'], f['primary_skipped'],
                     f['installer_agree'], f['installer_skipped'], f['sessions_agree'],
                     f['sessions_run'])),
-        (DOCUMENT_Z3801A, sentence(
+        ('z3801a-3543', sentence(
             "Every C function of the image is written by hand: the primary's {} and the "
             "installer's {}, {} left as the decompiler's reading"),
          lambda f: (f['primary_hand'], f['installer_hand'],
                     word(f['primary_reading'] + f['installer_reading']))),
-        (DOCUMENT_Z3801A, sentence('| `check-decompiled` | {} routines in'),
+        ('z3801a-3543', sentence('| `check-decompiled` | {} routines in'),
          lambda f: (f['assembly'],)),
-        (DOCUMENT_Z3801A, sentence(
+        ('z3801a-3543', sentence(
             "Of its {} thunks, the Z3805A's {} are the exporter's `.set` aliases"),
          lambda f: (f['thunk'], f['link_named'])),
-        (DOCUMENT_Z3801A, sentence(
+        ('z3801a-3543', sentence(
             "so the link counts {} routines of assembly against the export's {}."),
          lambda f: (f['link_assembly'], f['assembly'])),
         summary_row('Z3801A 3543'),
         link_sentence('Z3801A 3543'),
-        (REWRITE, sentence(
+        (ANYWHERE, sentence(
             "has its C functions written by hand too, the primary's {} and the installer's {}, "
             "{} left as the decompiler's reading"),
          lambda f: (f['primary_hand'], f['installer_hand'],
                     word(f['primary_reading'] + f['installer_reading']))),
     ),
     'z3815a-4010': (
-        (DOCUMENT_Z3815A, sentence('| primary | {} | {} | {} | {} |'),
+        ('z3815a-4010', sentence('| primary | {} | {} | {} | {} |'),
          lambda f: (f['primary_agree'], f['primary_known'], f['primary_skipped'],
                     f['primary_failed'])),
-        (DOCUMENT_Z3815A, sentence('| installer | {} | {} | {} | {} |'),
+        ('z3815a-4010', sentence('| installer | {} | {} | {} | {} |'),
          lambda f: (f['installer_agree'], f['installer_known'],
                     f['installer_skipped'], f['installer_failed'])),
-        (DOCUMENT_Z3815A, sentence('Console sessions: {} of {} agree.'),
+        ('z3815a-4010', sentence('Console sessions: {} of {} agree.'),
          lambda f: (f['sessions_agree'], f['sessions_run'])),
-        status_sentence(DOCUMENT_Z3815A),
-        (DOCUMENT_Z3815A, sentence('| `check-decompiled` | {} routines in'),
+        status_sentence('z3815a-4010'),
+        ('z3815a-4010', sentence('| `check-decompiled` | {} routines in'),
          lambda f: (f['assembly'],)),
-        (DOCUMENT_Z3815A, sentence(
+        ('z3815a-4010', sentence(
             "Every C function of the image is written by hand: the primary's {} and the "
             "installer's {}, {} left as the decompiler's reading"),
          lambda f: (f['primary_hand'], f['installer_hand'],
@@ -398,10 +404,10 @@ CHECKS = {
         summary_row('Z3815A 4010'),
         link_sentence('Z3815A 4010'),
     ),
-    'z3817a-3752': joined_checks(DOCUMENT_Z3817A, 'Z3817A 3752'),
-    'z3816a-4001': joined_checks(DOCUMENT_Z3816A, 'Z3816A 4001'),
-    '58503b-1.01.04': joined_checks(DOCUMENT_58503B, '58503B 1.01.04'),
-    'z3805a-1.01.03': joined_checks(DOCUMENT_Z3805A_1_01_03, 'Z3805A 1.01.03'),
+    'z3817a-3752': joined_checks('z3817a-3752', 'Z3817A 3752'),
+    'z3816a-4001': joined_checks('z3816a-4001', 'Z3816A 4001'),
+    '58503b-1.01.04': joined_checks('58503b-1.01.04', '58503B 1.01.04'),
+    'z3805a-1.01.03': joined_checks('z3805a-1.01.03', 'Z3805A 1.01.03'),
 }
 
 
@@ -496,7 +502,26 @@ def link_figures(path, image, export):
     return figures
 
 
+def anchors():
+    """Whether every image's sentences are found once where CHECKS looks,
+    and every scope the documents open is read: an image's, which its
+    checks read, or modules.md's (module_figures.py)."""
+    texts = documents.Documents()
+    failures = []
+    for checks in CHECKS.values():
+        for scope, pattern, _ in checks:
+            found = texts.search(pattern, scope)
+            if len(found) != 1:
+                failures.append(texts.not_once(pattern, found, scope))
+    for failure in failures:
+        print(failure)
+    texts.unread(documents.SCOPE_OPENING, set(CHECKS) | {module_figures.SCOPE})
+    return 1 if failures else 0
+
+
 def main():
+    if sys.argv[1:] == ['--anchors']:
+        return anchors()
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--image', required=True, choices=sorted(CHECKS))
     finish = parser.add_mutually_exclusive_group(required=True)
@@ -509,10 +534,10 @@ def main():
     figures = report_figures(args.report, args.unfinished) | export
     if not args.unfinished:
         figures |= link_figures(args.link, args.image, export)
-    texts = documents.Documents(dict.fromkeys(document for document, _, _ in CHECKS[args.image]))
+    texts = documents.Documents()
     drifted = False
-    for _, pattern, want in CHECKS[args.image]:
-        found = texts.find(pattern)
+    for scope, pattern, want in CHECKS[args.image]:
+        found = texts.find(pattern, scope)
         want = tuple(map(str, want(figures)))
         have = found.match.groups()
         if have == want:

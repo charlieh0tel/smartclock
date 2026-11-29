@@ -1,5 +1,7 @@
 # Modules
 
+<!-- figures modules -->
+
 The plan for regrouping the Z3805A 3543B's hand-written C
 (`third_party/firmware/rewritten/z3805a-3543b/`, README.md,
 "Hand-written C") by subject.

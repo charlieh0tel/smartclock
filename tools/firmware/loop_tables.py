@@ -1,6 +1,6 @@
 """What the tools that write the loop's tables share: reading a value
 where an image holds it, writing a gain as the tables do, and rewriting
-a table between its markers in a document.
+a table between its markers wherever it is in the documents.
 
 A place is where an image holds a float: {at, kind, offset}, kind
 block, a float at offset from at; immediate, the operand of a
@@ -9,12 +9,16 @@ in the opcode word before it); float, a float at at.
 """
 
 import html
+import importlib.util
 import math
 import pathlib
 import re
 import struct
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('documents', ROOT / 'tools/documents.py')
+documents = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(documents)
 IMAGES = ROOT / 'third_party/firmware/images'
 
 # move.l #imm,<ea>: the size bits and the source field of its opcode
@@ -82,37 +86,35 @@ class Markers:
         <!-- SCRIPT WHICH -->
         <!-- end SCRIPT -->
 
-    SCRIPT the tool's file name, WHICH which table."""
+    SCRIPT the tool's file name, WHICH which table, wherever in the
+    documents they are (tools/documents.py)."""
 
     def __init__(self, script):
         self.script = script
-        self.pattern = re.compile(r'^([ \t]*)<!-- %s (\S+) -->\n.*?^[ \t]*<!-- end %s -->$'
-                                  % (re.escape(script), re.escape(script)), re.M | re.S)
 
-    def rewrite(self, text, tables):
-        def replace(match):
-            indent, which = match.group(1), match.group(2)
-            body = [indent + line if line else line for line in tables[which]]
-            return '\n'.join(['%s<!-- %s %s -->' % (indent, self.script, which), *body,
-                              '%s<!-- end %s -->' % (indent, self.script)])
-        return self.pattern.sub(replace, text)
+    def block(self, which):
+        """The pattern of the which table between its markers, its
+        indent the first group."""
+        return re.compile(r'^([ \t]*)<!-- %s %s -->\n.*?^[ \t]*<!-- end %s -->$'
+                          % (re.escape(self.script), re.escape(which), re.escape(self.script)), re.M | re.S)
 
-    def update(self, documents, tables, write):
-        """Each of documents, {path: which}, with its table rewritten,
-        written when write; exits when a document lacks its one block.
-        The documents that drifted, when not write."""
+    def update(self, tables, write):
+        """Each of tables, {which: lines}, rewritten between its markers,
+        the documents changed written when write; exits when the
+        documents lack a table's one block.  Where the tables drifted,
+        when not write."""
+        texts = documents.Documents()
+        texts.unread(re.compile(r'^[ \t]*<!-- %s (\S+) -->$' % re.escape(self.script), re.M), tables)
         drifted = []
-        for path, which in documents.items():
-            current = path.read_text()
-            found = self.pattern.findall(current)
-            if len(found) != 1 or found[0][1] != which:
-                raise SystemExit('tools/firmware/%s: %s has no one %s %s block'
-                                 % (self.script, path.relative_to(ROOT), self.script, which))
-            text = self.rewrite(current, tables)
-            if text == current:
-                continue
-            if write:
-                path.write_text(text)
-            else:
-                drifted.append(str(path.relative_to(ROOT)))
+        for which, lines in tables.items():
+            found = texts.find(self.block(which))
+            indent = found.match.group(1)
+            body = [indent + line if line else line for line in lines]
+            block = '\n'.join(['%s<!-- %s %s -->' % (indent, self.script, which), *body,
+                               '%s<!-- end %s -->' % (indent, self.script)])
+            if texts.replace(found, block):
+                drifted.append(found.place())
+        if write:
+            texts.write()
+            return []
         return drifted

@@ -931,28 +931,31 @@ def same_data(images, exports, failures):
                                 + ', '.join(f'rewritten/{image}/{TYPES}/check-layout.c' for image in images_here))
 
 
-# The sentences that quote common/'s figures, each in its document once,
-# {name} where a figure of figures() stands.
+# The sentences that quote common/'s figures, {name} where a figure of
+# figures() stands, each found once where it lives in the documents
+# (tools/documents.py): anywhere, or in the scope of the image whose
+# document gives it in the words the others' do.
+ANYWHERE = None
 FIGURES = [
-    (ROOT / 'docs/firmware/rewrite.md',
+    (ANYWHERE,
      '`common/` holds {functions} functions the exports name and {helpers}\nstatic helpers, in {files} files; the rest is each image\'s own:\n{z3805a-3543b} functions the Z3805A 3543B\'s export names, {58503a-3704} the\n58503A 3704\'s and {z3801a-3543} the Z3801A 3543\'s'),
-    (ROOT / 'docs/firmware/README.md',
+    (ANYWHERE,
      '`common/` holds {functions} functions\nand {helpers} static helpers'),
-    (ROOT / 'docs/firmware/58503a-3704.md',
+    ('58503a-3704',
      'its own C defines {58503a-3704} functions its export names, beside\n`common/`\'s {common-58503a-3704}'),
-    (ROOT / 'docs/firmware/z3801a-3543.md',
+    ('z3801a-3543',
      'its own C defines {z3801a-3543} functions its export names, beside\n`common/`\'s {common-z3801a-3543}'),
-    (ROOT / 'docs/firmware/z3817a-3752.md',
+    ('z3817a-3752',
      'its own C defines {z3817a-3752} functions its export names,\nbeside `common/`\'s {common-z3817a-3752}'),
-    (ROOT / 'docs/firmware/z3816a-4001.md',
+    ('z3816a-4001',
      'its own C defines {z3816a-4001} functions its export names,\nbeside `common/`\'s {common-z3816a-4001}'),
-    (ROOT / 'docs/firmware/58503b-1.01.04.md',
+    ('58503b-1.01.04',
      'its own C defines {58503b-1.01.04} functions its export names,\nbeside `common/`\'s {common-58503b-1.01.04}'),
-    (ROOT / 'docs/firmware/z3805a-1.01.03.md',
+    ('z3805a-1.01.03',
      'its own C defines {z3805a-1.01.03} functions its export names,\nbeside `common/`\'s {common-z3805a-1.01.03}'),
-    (FIRMWARE / 'README.md',
+    (ANYWHERE,
      '`common/`, the C several images share ({functions} functions and\n{helpers} static helpers'),
-    (ROOT / 'docs/firmware/rewrite.md',
+    (ANYWHERE,
      '{copies} functions are defined in two or more images\' own C, {copies-same} of them the same\ntext in two or more, {copies-whole} the same in every image defining them, and {copies-near}\nwith a copy differing from the most images\' by a constant or a name alone'),
 ]
 # The figures of the copies (copies_figures), which --copies checks alone.
@@ -1001,16 +1004,16 @@ def check_figures(images, write, failures, only=None):
     """Each FIGURES sentence against figures(), rewritten with write;
     with only, those of only's sentences alone."""
     found = figures(images)
-    for document, template in FIGURES:
+    texts = documents.Documents()
+    for scope, template in FIGURES:
         parts = FIGURE.split(template)
         names = parts[1::2]
         if only is not None and not set(names) <= only:
             continue
-        texts = documents.Documents([document])
         pattern = re.compile(figure_pattern(parts))
-        matches = texts.search(pattern)
+        matches = texts.search(pattern, scope)
         if len(matches) != 1:
-            failures.append(texts.not_once(pattern, matches))
+            failures.append(texts.not_once(pattern, matches, scope))
             continue
         match = matches[0]
         wrong = [(name, int(value)) for name, value in zip(names, match.match.groups()) if int(value) != found[name]]
@@ -1018,10 +1021,11 @@ def check_figures(images, write, failures, only=None):
             continue
         if write:
             texts.substitute(match, [str(found[name]) for name in names])
-            texts.write()
         else:
             failures.append(f'{match.place()}: ' + ', '.join(
                 f'{name} is {value}, not {found[name]}' for name, value in wrong))
+    if write:
+        texts.write()
 
 
 # The report of the functions defined in two or more images' own C.

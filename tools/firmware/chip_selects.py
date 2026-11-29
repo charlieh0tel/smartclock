@@ -32,14 +32,15 @@ ran before it: the reset state (MC68331UM Table 4-23) for the boot
 code's first run, that run's for the boot code's second and for the
 primary, which the boot code enters from its first.
 
-docs/firmware/chip-selects.md is written whole.  docs/firmware/restart.md
-and docs/firmware/README.md hold one image's map each between the
-markers
+docs/firmware/chip-selects.md is written whole.  Each of BLOCKS is one
+image's map, between the markers
 
     <!-- chip_selects.py IMAGE MAP [IMAGE MAP]... -->
     <!-- end chip_selects.py -->
 
-the first pair the map shown, any more compared with it, as the
+wherever they are in the documents (tools/documents.py), today
+docs/firmware/restart.md and docs/firmware/README.md: the first pair
+the map shown, any more compared with it, as the
 image's other maps always are; MAP is boot or primary, or boot@0xADDR
 where the boot code has two runs.  The table there has a last column,
 Device, kept by hand: its cells are read back by select and written
@@ -48,24 +49,29 @@ again.  Exits nonzero on drift.
 
 import argparse
 import dataclasses
+import importlib.util
 import pathlib
 import re
 import struct
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('documents', ROOT / 'tools/documents.py')
+documents = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(documents)
 FIRMWARE = ROOT / 'third_party/firmware'
 IMAGES = FIRMWARE / 'images'
 HEADER = FIRMWARE / 'include/mc68331.h'
 TABLES = ROOT / 'docs/firmware/chip-selects.md'
-# the documents holding a map between markers
-DOCUMENTS = (ROOT / 'docs/firmware/restart.md', ROOT / 'docs/firmware/README.md')
+# the maps the documents hold between markers, each its markers' IMAGE
+# MAP pairs
+BLOCKS = ('z3805a-3543b boot', 'z3816a-4001 primary z3815a-4010 primary')
 SCRIPT = 'tools/firmware/chip_selects.py'
 # the image the summary compares every map with
 REFERENCE_IMAGE = 'z3805a-3543b'
 
-MARKER = re.compile(r'^<!-- chip_selects\.py ((?:\S+ \S+ ?)+) -->\n(.*?)^<!-- end chip_selects\.py -->$',
-                    re.M | re.S)
+OPEN = '<!-- chip_selects.py %s -->'
+CLOSE = '<!-- end chip_selects.py -->'
 # the hand column's heading, and its cell in a row read back
 DEVICE = 'Device'
 
@@ -621,11 +627,9 @@ def block(images, specification, old):
     return '\n'.join(out) + '\n'
 
 
-def rewrite_document(text, images):
-    def replace(match):
-        return '<!-- chip_selects.py %s -->\n%s<!-- end chip_selects.py -->' % (
-            match.group(1), block(images, match.group(1), match.group(2)))
-    return MARKER.sub(replace, text)
+def marker(specification):
+    """The pattern of a map between its markers, its table the group."""
+    return re.compile('^%s\n(.*?)^%s$' % (re.escape(OPEN % specification), re.escape(CLOSE)), re.M | re.S)
 
 
 def main():
@@ -640,20 +644,22 @@ def main():
         sys.stdout.write(tables)
         return 0
     drifted = []
-    outputs = [(TABLES, tables)]
-    for document in DOCUMENTS:
-        text = document.read_text()
-        if not MARKER.search(text):
-            sys.exit('%s: no chip_selects.py block' % document)
-        outputs.append((document, rewrite_document(text, images)))
-    for path, text in outputs:
-        current = path.read_text() if path.exists() else ''
-        if current == text:
-            continue
+    current = TABLES.read_text() if TABLES.exists() else ''
+    if current != tables:
         if arguments.write:
-            path.write_text(text)
+            TABLES.write_text(tables)
         else:
-            drifted.append(str(path.relative_to(ROOT)))
+            drifted.append(str(TABLES.relative_to(ROOT)))
+    texts = documents.Documents()
+    texts.unread(re.compile('^%s$' % re.escape(OPEN).replace('%s', '(.+)'), re.M), BLOCKS)
+    for specification in BLOCKS:
+        found = texts.find(marker(specification))
+        made = '%s\n%s%s' % (OPEN % specification, block(images, specification, found.match.group(1)), CLOSE)
+        if texts.replace(found, made):
+            drifted.append(found.place())
+    if arguments.write:
+        texts.write()
+        drifted = []
     if drifted:
         print('%s: not what the images give: %s; make chip-selects rewrites them' % (SCRIPT, ', '.join(drifted)))
         return 1

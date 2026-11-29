@@ -12,7 +12,8 @@ SIDECAR is the base image's .conventions.jsonl, which image_diff.py
 read, whose functions with a "rewritten" file are the functions written
 by hand; --by-file prints how they matched for each file of
 rewritten/ instead.  Exits nonzero on drift, or if a figure's sentence
-is not in the document exactly once.
+is not found exactly once in the image's scope, <!-- figures
+58503a-3704 --> (tools/documents.py).
 """
 
 import argparse
@@ -25,8 +26,8 @@ import statistics
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DOCUMENT = ROOT / 'docs/firmware/58503a-3704.md'
-# the image the document describes, whose export gives each function's form
+# the image the document describes, whose export gives each function's
+# form, and the scope its figures are found in (tools/documents.py)
 IMAGE = '58503a-3704'
 spec = importlib.util.spec_from_file_location('report_figures', ROOT / 'tools/firmware/report_figures.py')
 report_figures = importlib.util.module_from_spec(spec)
@@ -227,14 +228,14 @@ def main():
         for file, found in sorted(rewritten_statuses(args.functions, rows).items()):
             print(file, *(found[s] for s in REWRITTEN_STATUSES), sep='\t')
         return 0
-    texts = documents.Documents([DOCUMENT])
+    texts = documents.Documents()
     drift = []
     table, _ = counts_table(rows)
-    found = texts.find(TABLE)
+    found = texts.find(TABLE, IMAGE)
     if texts.replace(found, table):
         drift.append(f'{found.place()}: the counts table')
     for template, values in figures(rows, args.functions):
-        found = texts.find(pattern(template))
+        found = texts.find(pattern(template), IMAGE)
         want = [spelled(v) if isinstance(v, int) else v for v in values]
         have = list(found.match.groups())
         if have == want:

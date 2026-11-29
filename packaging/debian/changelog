@@ -1,3 +1,12 @@
+smartclockmon (1.10.3-1) unstable; urgency=low
+
+  * "Mean ± σ" on the live page now draws one band for the selected
+    range, the locked readings' mean and one standard deviation either
+    side, behind the TI trace, which stays visible.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Sun, 29 Nov 2026 01:43:57 -0800
+
 smartclockmon (1.10.2-1) unstable; urgency=low
 
   * The live page can draw the 1 PPS TI as a cloud: each bucket's mean

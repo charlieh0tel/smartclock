@@ -136,16 +136,17 @@ leaves them out (`sensors=off`).  Their current readings end the live
 strip on every page.  A host without the service shows neither, and
 with no receiver logged the sensors are charted alone.
 
-"Mean ± σ" in the column menu (`cloud=on`; off by default) draws the 1
-PPS TI as a cloud in place of its trace and its min and max: each
-bucket's mean of the readings taken while locked, the same readings
-`locked=1` keeps, shaded one standard deviation of those readings
-either side, with the whole range's mean and standard deviation in the
-chart's title.  `/api/history` gives each bucket's count and standard
-deviation beside its mean, min and max, so the range's figures are
-pooled from every reading rather than from the plotted means, and are
-read again with the range.  Another chart takes it by adding its column
-to `CLOUD_COLUMNS` in `charts.js`.
+"Mean ± σ" in the column menu (`cloud=on`; off by default) draws a
+band over the 1 PPS TI, behind its trace and its min and max: a line
+across the chart at the mean of the range's readings taken while
+locked, the same readings `locked=1` keeps, shaded one standard
+deviation of those readings either side, with the mean and standard
+deviation in the chart's title.  `/api/history` gives each bucket's
+count and standard deviation beside its mean, min and max, so the
+figures are pooled from every reading rather than from the plotted
+means, and are read again with the range and with new readings.
+Another chart takes it by adding its column to `BAND_COLUMNS` in
+`charts.js`.
 
 The chart library comes from a CDN, pinned with an integrity hash, so
 the page needs internet though the daemon does not.  If the library

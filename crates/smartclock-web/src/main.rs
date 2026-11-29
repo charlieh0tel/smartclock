@@ -493,10 +493,9 @@ fn sensors(path: &Path) -> Result<serde_json::Value> {
 /// one quantity, a line each, bucketed on the receivers' grid.
 fn sensor_history(path: &Path, query: &str) -> Result<serde_json::Value> {
     let value = |key| smartclock::http::value(query, key);
-    let number = |key| value(key).and_then(|v: String| v.parse::<i64>().ok());
     let quantity = value("quantity").ok_or_else(|| anyhow::anyhow!("which quantity?"))?;
-    let (Some(from), Some(to)) = (number("from"), number("to")) else {
-        anyhow::bail!("a range is from= and to=, in unix seconds");
+    let (Some(from), Some(to)) = bounds(query)? else {
+        anyhow::bail!("a range is from= and to=, unix seconds or RFC 3339");
     };
     let points = value("points")
         .and_then(|v| v.parse().ok())
@@ -767,20 +766,42 @@ struct Window {
     last: f64,
 }
 
+/// The `from=` and `to=` of `query`, unix seconds, `None` for one left
+/// out.  A bound that is given but is not a time is an error, not a
+/// default: answering about the last hour to a question about
+/// September says nothing is wrong.
+fn bounds(query: &str) -> Result<(Option<i64>, Option<i64>)> {
+    let (mut from, mut to) = (None, None);
+    for (key, value) in smartclock::http::pairs(query) {
+        let slot = match key.as_ref() {
+            "from" => &mut from,
+            "to" => &mut to,
+            _ => continue,
+        };
+        let seconds = value.parse::<i64>().ok().or_else(|| {
+            value
+                .parse::<Timestamp>()
+                .ok()
+                .map(|timestamp| timestamp.as_second())
+        });
+        *slot = Some(seconds.ok_or_else(|| {
+            anyhow::anyhow!(
+                "{key}={value:?} is not a time: give unix seconds or an RFC 3339 timestamp \
+                 such as 2026-09-27T00:00:00Z"
+            )
+        })?);
+    }
+    Ok((from, to))
+}
+
 impl Window {
-    /// `from=` and `to=`, unix seconds, as `query` gives them.  Left
+    /// `from=` and `to=` as `query` gives them, each unix seconds or an
+    /// RFC 3339 timestamp, and an error for one that is neither.  Left
     /// out, the range ends at the receiver's newest reading and lasts
     /// [`DEFAULT_WINDOW`], so a page loaded against a log that stopped
     /// yesterday still shows something.
     fn asked(log: &Log, receiver: i64, query: &str) -> Result<Self> {
-        let (mut from, mut to) = (None, None);
-        for (key, value) in smartclock::http::pairs(query) {
-            match key.as_ref() {
-                "from" => from = value.parse::<i64>().ok(),
-                "to" => to = value.parse::<i64>().ok(),
-                _ => {}
-            }
-        }
+        let (from, to) = bounds(query)?;
         let (first, last) = log.extent(receiver)?;
         #[expect(clippy::cast_possible_truncation, reason = "unix seconds fit an i64")]
         let to = to.unwrap_or(last as i64);
@@ -875,6 +896,7 @@ mod tests {
     use super::STATUS_PAGE;
     use super::STYLE;
     use super::TEMPCO;
+    use super::bounds;
     use super::inlined;
     use smartclock_log::reader::Receiver;
     use smartclock_log::timestamp::Stored;
@@ -884,6 +906,35 @@ mod tests {
     use std::sync::atomic::Ordering;
     use std::time::Duration;
     use std::time::Instant;
+
+    #[test]
+    fn bounds_take_unix_seconds_or_rfc_3339() {
+        assert_eq!(
+            bounds("from=1790467200&to=1790470800").expect("seconds"),
+            (Some(1_790_467_200), Some(1_790_470_800))
+        );
+        assert_eq!(
+            bounds("from=2026-09-27T00%3A00%3A00Z&to=2026-09-27T01:00:00%2B01:00")
+                .expect("timestamps"),
+            (Some(1_790_467_200), Some(1_790_467_200))
+        );
+    }
+
+    #[test]
+    fn a_bound_that_is_not_a_time_is_an_error_naming_it() {
+        for query in ["from=yesterday", "to=", "from=1&to=12:00", "from=1.5"] {
+            let error = bounds(query).expect_err(query).to_string();
+            assert!(error.contains("RFC 3339"), "{error}");
+        }
+        let error = bounds("from=1&to=soon").expect_err("to").to_string();
+        assert!(error.starts_with("to="), "{error}");
+    }
+
+    #[test]
+    fn absent_bounds_stay_absent() {
+        assert_eq!(bounds("").expect("none"), (None, None));
+        assert_eq!(bounds("receiver=1&to=5").expect("to"), (None, Some(5)));
+    }
 
     #[test]
     fn requests_queued_behind_a_silent_daemon_share_its_failure() {

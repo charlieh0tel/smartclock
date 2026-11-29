@@ -118,13 +118,17 @@ read again only until a read has started after its end; past that its
 readings cannot change.
 
 The choice rides in the address (`?last=172800`, `?last=all`, or
-`?from=…&to=…` in unix seconds, plus `refresh=`) beside the receiver
-and the columns, so a reload or a shared link shows the same window,
+`?from=…&to=…`, plus `refresh=`) beside the receiver and the columns, so a reload or a shared link shows the same window,
 and links between pages carry the receiver and the range.  Grafana's
 forms are read too: `from=now-6h&to=now` (units s, m, h, d and w; not
 months, years or rounding such as `now/d`), epoch milliseconds, ISO
 times, with `to=now` keeping the range moving; so is the older
-`range=SECONDS`.  The stability and tempco pages use the
+`range=SECONDS`.  The page turns all of these into bounds before it
+asks the API, whose `from=` and `to=` (`/api/history`, `/api/adev`,
+`/api/tempco`, `/api/sensors/history`) take only unix seconds or an RFC 3339
+timestamp (`2026-09-27T00:00:00Z`; write a `+` offset as `%2B`).  Left out,
+a bound defaults; given but neither form, the request fails with an error
+naming it.  The stability and tempco pages use the
 same control; there the range is the record the estimate runs on, so
 changing it recomputes.
 

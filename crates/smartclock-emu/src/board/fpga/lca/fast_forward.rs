@@ -75,6 +75,20 @@ const SHORTEST_JUMP: u64 = 32;
 #[cfg(test)]
 const TESTED_SHORTEST_JUMP: u64 = 8;
 
+/// The periods after a pin is driven, or RESET changes, before a
+/// landing: a design's registers carry the change on for a few clocks
+/// after it, as the 58503B's register write decode and strobe (FK, FL
+/// and DL; docs/firmware/58503b-trace.md) carry a write on past a bus
+/// cycle of 4 wait states.  A landing among them makes them stages,
+/// which can part a count from the sources it is copied with and wake
+/// its group every period of a jump.  Clocking these periods first
+/// changes nothing the model computes.
+const PIN_SETTLE_PERIODS: u64 = 4;
+/// The periods the exactness tests wait past a pin driven: none, so
+/// that their landings fall among a write's registers too.
+#[cfg(test)]
+const TESTED_PIN_SETTLE_PERIODS: u64 = 0;
+
 /// The plans kept for landings to come back to.
 const KEPT_PLANS: usize = 16;
 
@@ -120,6 +134,9 @@ pub(in crate::board::fpga) struct FastForward<'a> {
     plans: Vec<(Kept, Arc<Plan>)>,
     /// The fewest periods worth a landing (`SHORTEST_JUMP`).
     shortest_jump: u64,
+    /// The periods a landing waits past a pin driven
+    /// (`PIN_SETTLE_PERIODS`).
+    pin_settle: u64,
 }
 
 /// What a landing must share with the one a plan was made at for the
@@ -165,15 +182,18 @@ impl<'a> FastForward<'a> {
             freezes: HashMap::new(),
             plans: Vec::new(),
             shortest_jump: SHORTEST_JUMP,
+            pin_settle: PIN_SETTLE_PERIODS,
         }
     }
 
-    /// One that lands for spans as short as `TESTED_SHORTEST_JUMP`, as
-    /// the exactness tests run it.
+    /// One that lands for spans as short as `TESTED_SHORTEST_JUMP`, and
+    /// as soon after a pin driven as `TESTED_PIN_SETTLE_PERIODS`, as the
+    /// exactness tests run it.
     #[cfg(test)]
     pub(super) fn landing_short(netlist: &'a Netlist) -> Self {
         Self {
             shortest_jump: TESTED_SHORTEST_JUMP,
+            pin_settle: TESTED_PIN_SETTLE_PERIODS,
             ..Self::new(netlist)
         }
     }
@@ -217,7 +237,8 @@ impl<'a> FastForward<'a> {
     /// once a watched net or pin has changed, if one does, at the end of
     /// the span it clocks the change in: the period it changes in, or
     /// past it by up to `REFUSED_PERIODS` where a landing has no plan,
-    /// by a plan's settling periods after a jump, and to `until` itself
+    /// by up to `PIN_SETTLE_PERIODS` past a pin driven, by a plan's
+    /// settling periods after a jump, and to `until` itself
     /// where fewer periods than the shortest jump's are left.  A change
     /// is never inside a jump, so it is seen as it comes.
     pub(in crate::board::fpga) fn advance_to_change(
@@ -251,6 +272,17 @@ impl<'a> FastForward<'a> {
             lca.run_to_period();
             if !lca.quiet() {
                 lca.run_clocked(clock_to(1));
+                if stop && lca.changed() {
+                    return;
+                }
+                continue;
+            }
+            if let Some(settled) = lca
+                .driven()
+                .map(|driven| driven.0 + self.pin_settle * period)
+                .filter(|settled| *settled > start.0)
+            {
+                lca.run_clocked(clock_to((settled - start.0).div_ceil(period)));
                 if stop && lca.changed() {
                     return;
                 }

@@ -224,13 +224,13 @@ fn assert_locks(receiver: Receiver, name: &str, options: &[&str]) {
 }
 
 #[test]
-#[ignore = "300 s of board time on the LCA model: about two minutes of host time, release"]
+#[ignore = "300 s of board time on the LCA model: under a minute of host time, release"]
 fn the_58503b_locks_to_the_synthetic_engine() {
     assert_locks(HP58503B, "lock-58503b", &[]);
 }
 
 #[test]
-#[ignore = "300 s of board time on the LCA model: about two minutes of host time, release"]
+#[ignore = "300 s of board time on the LCA model: under a minute of host time, release"]
 fn the_58503b_locks_from_its_synthetic_eeprom() {
     assert_locks(
         HP58503B_SYNTHETIC,
@@ -240,13 +240,13 @@ fn the_58503b_locks_from_its_synthetic_eeprom() {
 }
 
 #[test]
-#[ignore = "300 s of board time on the LCA model: about two minutes of host time, release"]
+#[ignore = "300 s of board time on the LCA model: under a minute of host time, release"]
 fn the_58503b_locks_to_a_vp_oncore() {
     assert_locks(HP58503B, "lock-58503b-vp", &VP);
 }
 
 #[test]
-#[ignore = "300 s of board time on the LCA model: about two minutes of host time, release"]
+#[ignore = "300 s of board time on the LCA model: under a minute of host time, release"]
 fn the_58503b_locks_from_its_synthetic_eeprom_on_a_vp_oncore() {
     assert_locks(
         HP58503B_SYNTHETIC,

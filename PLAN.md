@@ -2422,13 +2422,6 @@ stands in for one.
   (`docs/firmware/z3805a-trace.md` and its siblings, "Confidence"),
   among them the other four designs' write maps and pins; all of it on
   a board.
-- **The LCA bus cycle at the board's wait states.**  The LCA model's bus cycle takes chip
-  select 5's 12 wait states on every board, though the 58503B, the
-  Z3815A and the Z3816A program 4 (CSOR5 0x7930), so their reads sample
-  late.  Timed at 4, fast-forward slows sharply once the counter runs:
-  the 58503B several times slower, and the Z3816A's lock test did not
-  finish, with `Orbits::find` and `FastForward::advance_watching` most
-  of the time.  It waits for that to be understood.
 - **The LCA model's small gaps**, left by the model-code audit of
   2026-11-08: `fast_forward_is_the_period_iterated` compares
   fast-forward with itself, not with the clock; no test makes the

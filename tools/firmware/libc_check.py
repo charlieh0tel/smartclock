@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mc683xx==0.9.0"]
+# dependencies = ["mc683xx==0.9.1"]
 # ///
 """Confirms the C library routines named in docs/firmware/libc.md by running
 them: each is called on the harness's CPU, mc683xx's CPU32, on known

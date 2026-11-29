@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mc683xx==0.9.0"]
+# dependencies = ["mc683xx==0.9.1"]
 # ///
 """Checks the rounding of the 58503A 3704's single-precision add,
 subtract, multiply and divide (docs/firmware/softfloat.md) by calling

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mc683xx==0.9.0"]
+# dependencies = ["mc683xx==0.9.1"]
 # ///
 """Checks docs/firmware/gps-fields.tsv, the fields of every message the
 GPS engine of crates/smartclock-gps speaks, against what the images do:

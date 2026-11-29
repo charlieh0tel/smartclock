@@ -719,9 +719,9 @@ dependencies = [
 
 [[package]]
 name = "mc683xx-board"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6992f54d8131613c03fb0852c983d679f8411e4284ce7005db1f921a2463ba93"
+checksum = "6efe206771fc441b1c6ed13d7e157d0bf28d12955e6b0f9d40b2b31be41c1b34"
 dependencies = [
  "mc683xx-cpu32",
  "mc683xx-mc68331",
@@ -734,9 +734,9 @@ dependencies = [
 
 [[package]]
 name = "mc683xx-cpu32"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbd8c08a5ad645b70debdc0efdf08fc0d7a2066acdaed532d3f4161ef2193662"
+checksum = "72f3a76137a05f7c7a4494cadac4efe53eb136b4e50194743df5bbe96ab6a96a"
 dependencies = [
  "mc683xx-target",
  "postcard",
@@ -746,9 +746,9 @@ dependencies = [
 
 [[package]]
 name = "mc683xx-mc68331"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "422fcbfc05c818f824abc1f05c89217ac5b904e0704b04c67a093eb62407d48c"
+checksum = "25b66d0d2f57c4beb6bba85b6afc28d55c2e89df1b8d782feccd2ba5716b5a48"
 dependencies = [
  "mc683xx-cpu32",
  "mc683xx-modules",
@@ -759,9 +759,9 @@ dependencies = [
 
 [[package]]
 name = "mc683xx-modules"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fee9d97db29c385d6670f23f884ecd19887a111d923407b102fbfebab715720e"
+checksum = "d5a1bfef8fd8abb75739fc121b138bb94b538db40e35763dca5386c8ccb07fa8"
 dependencies = [
  "mc683xx-cpu32",
  "mc683xx-target",
@@ -771,9 +771,9 @@ dependencies = [
 
 [[package]]
 name = "mc683xx-peripherals"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d06ac27d29df7ab93f3872ce5685bd5cb27ab3a66e7da4865a120165f91da86"
+checksum = "9a70c6316f13c9ffb8fca12f3a28d72bb77b372fa72d240e557d691e98d0fb6a"
 dependencies = [
  "mc683xx-board",
  "mc683xx-cpu32",
@@ -785,9 +785,9 @@ dependencies = [
 
 [[package]]
 name = "mc683xx-target"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22d867669b6cb40bf2139a1ed24e693812cc13fbb1735a999e8789db9292f557"
+checksum = "7919c676d57c614d2bf9934da29fdd5aa911e172afe5988ae71ac7c4c4aa70c3"
 dependencies = [
  "serde",
  "thiserror",

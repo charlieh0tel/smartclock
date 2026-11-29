@@ -488,6 +488,7 @@ test("the TI always has a band of its locked readings, in the not-tracked color,
     return {
       series: chart.series.length,
       title: chart.root.querySelector(".u-title").textContent,
+      hint: chart.root.querySelector(".u-title").title,
       band: { lower: band.lower, upper: band.upper, mean: band.stats.mean },
       pooled: pooled(plot.count, scaled(plot.mean, plot.column), scaled(plot.deviation, plot.column)),
       firstCovered,
@@ -505,6 +506,7 @@ test("the TI always has a band of its locked readings, in the not-tracked color,
   expect(on.band.lower).toBeCloseTo(on.pooled.mean - on.pooled.deviation, 9);
   expect(on.band.upper).toBeCloseTo(on.pooled.mean + on.pooled.deviation, 9);
   expect(on.title).toMatch(/locked: mean -?[\d.,]+ ns, σ [\d.,]+ ns$/);
+  expect(on.hint).toContain(await page.evaluate(() => BAND_HINT));
   expect(locked).toContain("time_interval_s");
   // Drawn over the locked half only.
   expect(on.covered).toBeGreaterThan(1);
@@ -1120,6 +1122,18 @@ test("the kiosk charts the host's thermometers together, as tall as every other 
   expect(sensors[0].plot).toBeGreaterThanOrEqual(KIOSK_LEAST_PLOT);
   // The bottom chart's time axis comes on top of its plot, not out of it.
   for (const c of stack) expect(c.plot, c.column).toBeCloseTo(stack[0].plot, 0);
+});
+
+test("the kiosk bands the TI as the live page does", async ({ page }) => {
+  await kioskStack(page, twoUnits(), () => charts.some((c) => c.smartclockAxis.band));
+  const ti = await page.evaluate(() => {
+    const chart = charts.find((c) => c.smartclockLines[0].column === "time_interval_s");
+    const heading = chart.root.querySelector(".u-title");
+    return { stats: Boolean(chart.smartclockAxis.band.stats), title: heading.textContent, hint: heading.title };
+  });
+  expect(ti.stats).toBe(true);
+  expect(ti.title).toMatch(/locked: mean/);
+  expect(ti.hint).toContain(await page.evaluate(() => BAND_HINT));
 });
 
 test("the kiosk titles one thermometer by its name", async ({ page }) => {

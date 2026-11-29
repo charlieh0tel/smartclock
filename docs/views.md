@@ -138,20 +138,21 @@ leaves them out (`sensors=off`).  Their current readings end the live
 strip on every page.  A host without the service shows neither, and
 with no receiver logged the sensors are charted alone.
 
-The 1 PPS TI chart always carries a band, behind its trace and its
-min and max, in the satellites-not-tracked line's amber: a line at
-the mean of the range's readings taken while locked, the same
-readings `locked=1` keeps, shaded one standard deviation of those
-readings either side, with the mean and standard deviation in the
-chart's title.  The figures are the whole range's, but the band is
-drawn only where there are locked readings: like the trace, it runs
-from bucket to bucket and breaks at a gap or a stretch not locked, and
-a lone locked bucket draws none.  `/api/history` gives each bucket's
-count and standard deviation beside its mean, min and max, so the
-figures are pooled from every reading rather than from the plotted
-means, and are read again with the range and with new readings.
-Another chart takes it by adding its column to `BAND_COLUMNS` in
-`charts.js`.
+The 1 PPS TI chart, here and on `/kiosk`, always carries a band, said
+in its title's hover text, behind its trace and its min and max, in
+the satellites-not-tracked line's amber: a line at the mean of the
+range's readings taken while locked, the same readings `locked=1`
+keeps, shaded one standard deviation of those readings either side,
+with the mean and standard deviation in the chart's title.  The
+figures are the whole range's, but the band is drawn only where there
+are locked readings: like the trace, it runs from bucket to bucket and
+breaks at a gap or a stretch not locked, and a lone locked bucket
+draws none, as the trace draws no point for a lone bucket.
+`/api/history` gives each bucket's count and standard deviation beside
+its mean, min and max, so the figures are pooled from every reading
+rather than from the plotted means, and are read again with the range
+and with new readings.  Another chart takes it by adding its column to
+`BAND_COLUMNS` in `charts.js`.
 
 The chart library comes from a CDN, pinned with an integrity hash, so
 the page needs internet though the daemon does not.  If the library
@@ -196,8 +197,8 @@ pixels inside the inset, scaled down to fit a smaller page (a player's
 display zoom can make one).  Left, the snapshot in large type
 (mode, on one line, receiver UTC and date, TI, EFC, TFOM, FFOM, satellites,
 temperature, holdover, alarms) over the journal, cut to fit; right,
-the live page's TI, EFC, satellites and temperature stack, with the
-host's temperature sensors on one chart below it, and the MDEV/ADEV
+the live page's TI (with its band), EFC, satellites and temperature
+stack, with the host's temperature sensors on one chart below it, and the MDEV/ADEV
 chart.  The stack's charts share its height evenly; a host without
 temperature sensors has no sensor chart, and the rest take its room.
 

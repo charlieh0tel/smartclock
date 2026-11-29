@@ -3,7 +3,7 @@
  * the sequences pllp_task steps once a second through it -- the
  * engine's initialization and survey, the leap second check and its
  * acknowledgment, the console's GPS commands and the GPS self-test
- * (docs/firmware/structures.md, "gps_request_entry").  Written by hand
+ * (docs/firmware/structures.md, "The GPS request ring").  Written by hand
  * in place of the decompiler's (docs/firmware/README.md, "Hand-written
  * C"; docs/firmware/modules.md, `applications/pll/gps_control`).  The
  * exported C includes this file after its own, so the types and

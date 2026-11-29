@@ -1,6 +1,6 @@
 //! The LCA model: the XC3042's Logic Cell Array as a bitstream configures
 //! it, executed, rather than a hand-written model of what the design does
-//! (docs/firmware/fpga-codegen.md, "The LCA model").  It runs the netlist
+//! (docs/firmware/fpga-codegen.md).  It runs the netlist
 //! `tools/fpga/lcanet.py` writes from the bitstream's decode, the same
 //! decode `tools/fpga/netlist.py` writes as the Verilog Icarus runs, and
 //! gives its blocks the behavior of that Verilog's models

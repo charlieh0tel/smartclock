@@ -116,7 +116,7 @@ and, in `fine`, the fine sub-state:
 
 The short form, followed by `[TI %9.9s]` with the latest one-second
 interval reading, is used when that reading's valid flag is set
-(`firmware/interval.md`, "Mean, flag": the snapshot copies the reading
+(`firmware/interval.md`, "In every image", its "Mean, flag" column: the snapshot copies the reading
 and flag to `+8` to `+0x13`); otherwise the long form, with no
 reading.  Width does not choose.  `phase alignment` has only the one
 form and takes the reading the same way.

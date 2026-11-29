@@ -24,7 +24,8 @@ that makes the count's offset 4,000,003; the count is a 24-bit ripple
 counter whose preset reads `0x555555`; status bit 1 sets at the start
 and bit 0 at the stop; register 3's sync field steps the internal
 1 PPS by a clock either way or restarts it on the GPS 1 PPS.  The
-design is decoded with the corrections in `outputs.md`, "Netlists":
+design is decoded with the corrections in `fpga-comparison.md`,
+"Decoder faults":
 
 - 86 of the XC3042's 144 logic blocks, 62 as two functions of four
   inputs and 24 as one of five, with 99 flip-flops; 36 I/O blocks, all
@@ -35,7 +36,7 @@ design is decoded with the corrections in `outputs.md`, "Netlists":
 
 How the designs are decoded and simulated, and how far either can be
 trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words.  Every statement here is **simulated** unless it is marked
+and the confidence words ("Glossary").  Every statement here is **simulated** unless it is marked
 **read** or **inferred**: printed by Icarus Verilog running the netlist
 `tools/fpga/netlist.py` writes, with `tools/fpga/z3805a_tb.v` driving
 it as the firmware does.

@@ -65,8 +65,8 @@ The boot code (`0x418` to `0x4d0`) writes CSPAR1 `0x03ab`, CSOR4 `0x7805`, CSBAR
 The Z3815A 4010's primary (`0x24b3e` to `0x24c06`) writes the same 26 values.
 <!-- end chip_selects.py -->
 
-The host port is the SCI, pSOS device 0 (`console.md`, "the console's
-port is pSOS device 0"): the I/O table the start-up copies from
+The host port is the SCI, pSOS device 0 (`console.md`, "Getting to
+it"): the I/O table the start-up copies from
 `0x58670` gives device 0 the SCI's driver, whose initialization,
 `0x2ed56`, creates `sciR` and `sciW`, though the names file seeds it
 `duart_init` after the 58503A's, whose device 0 is DUART channel B.
@@ -1605,7 +1605,7 @@ kernel's return from interrupt, but from an interrupt the harness has
 the case take, below, and `#11` and `#12`, which restart --
 ends a call, as does a zero divide, which the common exception entry,
 with no task's handler set, records before it spins (`restart.md`,
-"The watchdog", "Both end in the watchdog"), and a write to code.  On the board the
+"The watchdog"), and a write to code.  On the board the
 boot chip select is read only (CSORBT `0x6870`), but chip select 6
 is write only over the same range, and in the Z3805A chip select 7
 over the upper bank's, which CS1 reads (`restart.md`, "The chip

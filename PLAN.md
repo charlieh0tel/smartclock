@@ -523,6 +523,20 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   cost of the split; splitting further would not shorten the run.
   `checks` needs them all and fails on any failed or cancelled, never
   reading a skip as a pass but the guard's.
+- The documents' citations are checked, `make check-citations`
+  (`tools/citation_check.py`, a `ci.yml` job): every document named
+  resolves, every quoted section is a heading or a lead-in of it, every
+  link's file and anchor exists.  Lead-ins count because most of the
+  sections the documents cite are bold or italic paragraph openings,
+  not headings; a cited title may be a heading's start, as "Failing the
+  unit" for "Failing the unit: `0x4d4b0`".  A path resolves relative to
+  the citing document, then from the root, then as the one document
+  whose path ends with it, the bare names docs/emulator.md and the C
+  give docs/firmware/'s documents.  Built so that the documents'
+  reorganization cannot break a citation silently.  It reads the code's
+  comments too, the C's, the Rust's, the board files' and the tools',
+  which cite the documents the same way, but only their citations with
+  a section: a bare path in code is as often a file it writes.
 - The browser job, `pages` in `web.yml`, is a required check on
   `main`, so its workflow runs on every pull request: one filtered out
   by `paths` never reports, and a required check that never reports

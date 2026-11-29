@@ -29,7 +29,7 @@ Johnson stages.  What it lacks is the interpolator.
 
 How the designs are decoded and simulated, and how far either can be
 trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words.  Every net here is **read** from the netlist
+and the confidence words ("Glossary").  Every net here is **read** from the netlist
 `tools/fpga/netlist.py` writes (`make -f tools/fpga/Makefile
 target/fpga/z3817a.v`).  Statements marked **simulated** are printed by
 Icarus Verilog running it, driven by `tools/fpga/z3817a_tb.v`, which

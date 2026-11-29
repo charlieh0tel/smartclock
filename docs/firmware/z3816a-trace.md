@@ -36,7 +36,7 @@ P38 and P40: a PLL's, locking the oscillator on P53 to P7
 
 How the designs are decoded and simulated, and how far either can be
 trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words.  Every net here is **read** from the
+and the confidence words ("Glossary").  Every net here is **read** from the
 netlist `tools/fpga/netlist.py` writes (`make -f tools/fpga/Makefile
 target/fpga/z3816a.v`), each logic block an instance with its F and G
 equations as comments and its inputs named by net (`BA_X` is the net

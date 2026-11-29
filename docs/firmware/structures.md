@@ -247,7 +247,8 @@ the time and date, and 80 bytes of text.  The reset records are a log of 32,
 `log_entry_count`, and `reset_record_write` writes the next.
 
 The 58503B 1.01.04 and the Z3816A 4001, which have no export, keep the
-58503A 3704's layout (58503a-3704.md, "EEPROM"): the same four records,
+58503A 3704's layout (58503a-3704.md, "What the 58503A adds",
+"EEPROM"): the same four records,
 the NV register's two 160-byte slots at `0x4000c0` and `0x400160`, the
 reset records from `0x400200` and the log pages from `0x400d80`, each
 checksummed as above.  Their tags are their own: the identification

@@ -36,7 +36,7 @@ in the tables.
 
 How the designs are decoded and simulated, and how far either can be
 trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words.  Every net here is **read** from the
+and the confidence words ("Glossary").  Every net here is **read** from the
 netlist `tools/fpga/netlist.py` writes (`make -f tools/fpga/Makefile
 target/fpga/58503b.v`); statements marked **simulated** are printed by
 Icarus Verilog running it, driven by `tools/fpga/58503b_tb.v`;

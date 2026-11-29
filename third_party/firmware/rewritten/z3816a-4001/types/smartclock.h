@@ -2457,7 +2457,7 @@ typedef enum __attribute__((packed)) frequency_figure_of_merit {
 #include "../../common/types/gps_ack_awaited_kind.h"
 
 /* The disciplining loop's state block: the stage the status screen
- * shows (docs/firmware/screen-format-strings.md, "Mode suffixes") and the PLL's
+ * shows (docs/screen-format-strings.md, "Mode suffixes") and the PLL's
  * values.  The Z3816A 4001's own, memset(&pll, 0, 0x3e0) by pll_init
  * (0x4af24) and copied whole, 0xf8 longs, by system_init (0x22d8a):
  * the Z3805A 3543B's fields to the EFC history, its hold causes a byte

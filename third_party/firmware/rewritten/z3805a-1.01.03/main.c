@@ -1,7 +1,7 @@
 /* The Z3805A 1.01.03's root task, the 58503A 3704's in its shape without
  * the front panel's task: the decompiler's reading drops the status
  * register it restores and the count its endless loop keeps
- * (docs/firmware/z3805a-1.01.03.md, "What fails").  Written by hand in
+ * (docs/firmware/z3805a-1.01.03.md, "What failed").  Written by hand in
  * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
  * it keeps its generated prototype. */
 
@@ -15,7 +15,7 @@ void root_task(void) {
   static const uint32_t PLLC_EXCHANGE_A = 2;
   static const uint32_t PLLC_EXCHANGE_B = 8;
   /* Each task's stacks in words, supervisor and user (psos.md,
-   * "spawn"). */
+   * "Services"). */
   static const uint32_t TASK_SUPERVISOR_STACK_WORDS = 0;
   static const uint32_t TASK_USER_STACK_WORDS = 0x400;
   static const uint32_t GPSM_PRIORITY = 100;

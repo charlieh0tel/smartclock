@@ -72,10 +72,12 @@ recorded about itself -- its diagnostic log, its error queue and its
 alarm changes -- and the notes written about it (`docs/running.md`,
 "Notes and facts").
 
-Any number of series can be stacked, and they share a time axis by
-construction: one request buckets them all in the same pass, so their
-x values are identical; separate requests would each compute bucket
-boundaries from their own end time.  The cursor moves across the stack
+Any number of series can be stacked: by default the TI, EFC,
+satellites, internal temperature, TFOM, FFOM and the predicted
+holdover uncertainty, less any the receiver does not log.  They share
+a time axis by construction: one request buckets them all in the same
+pass, so their x values are identical; separate requests would each
+compute bucket boundaries from their own end time.  The cursor moves across the stack
 together and a drag on any plot zooms all of them.  EFC against
 internal temperature is the most useful pairing; `efc.md` has what
 that comparison showed.
@@ -136,12 +138,15 @@ leaves them out (`sensors=off`).  Their current readings end the live
 strip on every page.  A host without the service shows neither, and
 with no receiver logged the sensors are charted alone.
 
-"Mean ± σ" in the column menu (`cloud=on`; off by default) draws a
-band over the 1 PPS TI, behind its trace and its min and max: a line
-across the chart at the mean of the range's readings taken while
-locked, the same readings `locked=1` keeps, shaded one standard
-deviation of those readings either side, with the mean and standard
-deviation in the chart's title.  `/api/history` gives each bucket's
+The 1 PPS TI chart always carries a band, behind its trace and its
+min and max, in the satellites-not-tracked line's amber: a line at
+the mean of the range's readings taken while locked, the same
+readings `locked=1` keeps, shaded one standard deviation of those
+readings either side, with the mean and standard deviation in the
+chart's title.  The figures are the whole range's, but the band is
+drawn only where there are locked readings: like the trace, it runs
+from bucket to bucket and breaks at a gap or a stretch not locked, and
+a lone locked bucket draws none.  `/api/history` gives each bucket's
 count and standard deviation beside its mean, min and max, so the
 figures are pooled from every reading rather than from the plotted
 means, and are read again with the range and with new readings.

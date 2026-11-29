@@ -570,17 +570,20 @@ function shareName(a, b) {
 // it in the first.
 const LINE_COLORS = [TRACE, MATE];
 
-// Columns whose chart may carry a band over the range: a line at the
+// Columns whose chart carries a band over the range: a line at the
 // mean of the readings taken while locked, shaded one standard
-// deviation of them either side, across the whole plot behind the trace
-// and its min and max.  Locked is the mode the daemon logged with each
+// deviation of them either side, behind the trace and its min and max,
+// over the stretches with locked readings.  Locked is the mode the daemon logged with each
 // reading, `mode = 'Locked'`, which `/api/history?locked=1` keeps
 // (`Modes::Locked`, crates/smartclock-log/src/reader.rs), as the
 // correlation page's "Locked only" does: outside it the loop is slewing
 // or has let go.  A chart opts in by its column here.
 const BAND_COLUMNS = new Set(["time_interval_s"]);
-// How opaque a band's shading is, as a hex alpha after its line's color.
+// How opaque a band's shading is, as a hex alpha after its color.
 const BAND_ALPHA = "40";
+// A band's color: the satellites not tracked line's, which no banded
+// chart draws, so the band is not taken for its trace.
+const BAND_COLOR = MATE;
 
 // One mean and standard deviation of every reading in buckets of
 // `count` readings with these means and standard deviations (each the
@@ -630,27 +633,41 @@ function bandTitle(chart, drawing) {
   showHtml(heading, `${esc(label(drawing.column))}<span class="muted"> · locked: ${esc(figures)}</span>`);
 }
 
+// Which of the times `at`, on the window `win`'s grid, have a reading
+// in `plot`, a column of `locked`, the locked series over the same
+// window: an array against `at`, true where its bucket has one, null
+// where not (a gap, or a stretch not locked), so the band breaks there
+// as the trace does.
+function lockedAt(at, win, locked, plot) {
+  const lockedWin = { from: locked.from, to: locked.to, points: win.points };
+  const held = new Set(plot.count
+    .map((n, i) => (n > 0 && plot.mean[i] != null ? bucketOf(locked.at[i], lockedWin) : null))
+    .filter((b) => b != null));
+  return at.map((t) => (held.has(bucketOf(t, win)) ? true : null));
+}
+
 // Draw a chart's band, if it has one, as `held.band` holds it: shaded
-// across the plot from its lower to its upper edge, with its mean a
-// line through it.
+// from its lower to its upper edge, with its mean a line through it,
+// over the runs of `covered`.
 function paintBand(u, held) {
   const band = held.band;
   if (!band?.stats) return;
+  const along = (v) => band.covered.map((c) => (c == null ? c : v));
+  fillBetween(u, along(band.lower), along(band.upper), BAND_COLOR + BAND_ALPHA);
   const { ctx, bbox } = u;
-  const y = (v) => u.valToPos(v, "y", true);
   ctx.save();
   ctx.beginPath();
   ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
   ctx.clip();
-  ctx.fillStyle = band.color + BAND_ALPHA;
-  ctx.fillRect(bbox.left, y(band.upper), bbox.width, y(band.lower) - y(band.upper));
-  const mean = Math.round(y(band.stats.mean));
-  ctx.strokeStyle = band.color;
+  const mean = Math.round(u.valToPos(band.stats.mean, "y", true));
+  ctx.strokeStyle = BAND_COLOR;
   ctx.lineWidth = devicePixelRatio;
-  ctx.beginPath();
-  ctx.moveTo(bbox.left, mean);
-  ctx.lineTo(bbox.left + bbox.width, mean);
-  ctx.stroke();
+  for (const run of runsOf(u.data[0], along(band.stats.mean))) {
+    ctx.beginPath();
+    ctx.moveTo(u.valToPos(run[0][0], "x", true), mean);
+    ctx.lineTo(u.valToPos(run[run.length - 1][0], "x", true), mean);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -721,6 +738,7 @@ const drawsAnything = (d) => fittedArrays(d).flat().some((v) => v != null && isF
 const drawingSlots = (d) => [
   ...(d.envelope ? [[d.envelope, "min"], [d.envelope, "max"]] : []),
   ...d.lines.map((l) => [l, "values"]),
+  ...(d.band ? [[d.band, "covered"]] : []),
 ];
 
 // Read the stack over the range: `wanted`, the receiver's columns, and
@@ -730,7 +748,8 @@ const drawingSlots = (d) => [
 //   x       the shared time axis
 //   drawn   the charts, as `chartsOf` makes them, with the sensors'
 //           below the receiver's temperature, and none left empty; a
-//           banded chart's `band` is `bandOf`'s, with its line's color
+//           banded chart's `band` is `bandOf`'s, with `covered`,
+//           `lockedAt`'s, against `x`
 async function readStack(signal, wanted, listed, bands = new Set()) {
   const bounds = rangeBounds();
   let { from, to } = bounds;
@@ -776,7 +795,7 @@ async function readStack(signal, wanted, listed, bands = new Set()) {
   const drawn = chartsOf(got.plots);
   for (const plot of (locked?.plots ?? []).filter((p) => bands.has(p.column))) {
     const d = drawn.find((x) => x.column === plot.column);
-    if (d) d.band = { ...bandOf(plot), color: d.lines[0].color };
+    if (d) d.band = { ...bandOf(plot), covered: lockedAt(got.at, win, locked, plot) };
   }
   // One time axis for the receiver's charts and the sensors', joined on the grid; with nothing to join the receiver's
   // own times are kept.

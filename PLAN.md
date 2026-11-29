@@ -376,6 +376,10 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   It is one band for the range, not one per bucket: at short and
   medium ranges a bucket holds about one reading, so each bucket's
   standard deviation is zero and a per-bucket cloud did not show.
+  It is always on, with no switch, and drawn only over the buckets
+  with locked readings, so a stretch not locked is not shaded as
+  though it were.  It is amber, the not-tracked line's color, which no
+  banded chart draws, so it is not read as the trace.
   `docs/views.md`.
 - The range control copies Grafana's, because people who read time
   series know it, and departs twice: a range moved to end near now

@@ -170,11 +170,15 @@ the board atlas's and pages' builders.
 
 ## Monitoring
 
-![The live page: a day of the 1 PPS interval, EFC and satellites of a locked 58503A](docs/images/web-live.png)
+![The live page: 20 hours of the 1 PPS interval, EFC and satellites of a locked 58503A](docs/images/web-live.png)
 
 | Stability, a week | Correlation, EFC against ambient temperature |
 | - | - |
 | ![The stability page: a week's MDEV, ADEV and TDEV with one-sigma bands](docs/images/web-stability.png) | ![The correlation page: EFC against ambient temperature, and r as one is moved against the other](docs/images/web-correlation.png) |
+
+**Tempco, a week**
+
+![The tempco page: the EFC's slope on the oven current by lag, shaded to one standard error, beside the receiver's stored coefficient](docs/images/web-tempco.png)
 
 **Status**
 
@@ -186,8 +190,8 @@ the board atlas's and pages' builders.
 
 The whole pages: [compare](docs/images/web-compare.png),
 [correlation](docs/images/web-correlation-page.png).  The history pages
-are shown from the bench's logs, the status page against the
-simulator; `make screenshots` takes them again.
+are shown from a running web view on the bench, the status page
+against the simulator; `make screenshots` takes them again.
 
 The daemon holds the serial port and logs; the browser view, the
 Prometheus exporter, the sensor service and the CLI's queries are its

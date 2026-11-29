@@ -1,3 +1,15 @@
+smartclockmon (1.10.4-1) unstable; urgency=low
+
+  * The TI band on the live page is always drawn, in amber, and only
+    over stretches with locked readings; the kiosk draws it too.
+  * The predicted holdover uncertainty is shown by default.
+  * The oven current coefficient is no longer offered as a chart.
+  * A new Tempco page estimates the oven-current coefficient from the
+    log, against the stored value.  It writes nothing to the receiver.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Sun, 29 Nov 2026 12:15:46 -0800
+
 smartclockmon (1.10.3-1) unstable; urgency=low
 
   * "Mean ± σ" on the live page now draws one band for the selected

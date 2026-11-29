@@ -200,7 +200,9 @@ than the clock's holding, the model moves the counters on by their
 orbits and the rest not at all.  As built (`lca/fast_forward/`):
 
 1. **Nodes, at a landing.**  A landing is a period's start, the clock's
-   rise still to come, with nothing on its way.  The state is split into
+   rise still to come, with nothing on its way, a few periods past the
+   last pin driven (`PIN_SETTLE_PERIODS`), so that what the design's
+   registers carry on from it has settled.  The state is split into
    nodes, each flip-flop, latch, pad and delayed output one, and each
    node's dependence on the others read from its truth tables
    three-valued, not from the wiring alone: the Z3805A packs a count bit
@@ -632,6 +634,15 @@ minute):
   peak memory compare, at 8 and at 32, is measured as above, with
   `/usr/bin/time -v`.
   What is left is mostly the evaluator, the periods landings clock.
+- **A landing in a write's wake.**  On the 58503B's 4 wait states
+  (CSOR5 `0x7930`), a bus cycle is about four GCLKs, and its write
+  decode and strobe, FK, FL and DL, are still carrying a write when the
+  select has risen and the next landing comes.  There the register's
+  flip-flops, CG and CH among them, were stages, not constants; AI, which
+  reads them, left the free-running member the count's first stage CF
+  is copied with, and the count's group started an orbit every period
+  of a jump, its lock test many times slower than on 12 wait states.  A
+  landing now waits `PIN_SETTLE_PERIODS` past the last pin driven.
 
 What fast-forward learns, the members' tables and the groups' orbits,
 is learned as the board runs and kept for the thread's life, one

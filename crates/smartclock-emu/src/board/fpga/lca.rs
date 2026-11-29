@@ -730,6 +730,10 @@ pub(super) struct Lca<'a> {
     /// The clocks it drives itself, in the order they edge at an
     /// instant several do.
     clocks: Vec<Driven>,
+    /// When a pin was last driven from outside, or RESET last changed,
+    /// if either has: the design's own registers carry such a change on
+    /// for a few clocks after it (`fast_forward.rs`, `PIN_SETTLE_PERIODS`).
+    driven: Option<Picoseconds>,
 }
 
 impl<'a> Lca<'a> {
@@ -772,6 +776,7 @@ impl<'a> Lca<'a> {
             transitions: Vec::new(),
             evaluations: 0,
             clocks: Vec::new(),
+            driven: None,
         };
         for block in 0..count {
             lca.mark(BlockIndex(block as u32));
@@ -825,6 +830,7 @@ impl<'a> Lca<'a> {
             return;
         }
         self.reset = !high;
+        self.driven = Some(self.now);
         for (index, state) in self.blocks.iter().enumerate() {
             if !matches!(state, BlockState::Buffer) && !self.queued[index] {
                 self.queued[index] = true;
@@ -844,6 +850,20 @@ impl<'a> Lca<'a> {
 
     /// `pin` driven from outside as `drive`, now.
     pub(super) fn drive(&mut self, pin: Pin, drive: Drive) -> Result<(), PinError> {
+        self.drive_pad(pin, drive)?;
+        self.driven = Some(self.now);
+        Ok(())
+    }
+
+    /// When a pin was last driven from outside, or RESET last changed,
+    /// if either has.
+    pub(super) fn driven(&self) -> Option<Picoseconds> {
+        self.driven
+    }
+
+    /// `pin`'s pad driven as `drive`, now: from outside, or by a clock
+    /// the model drives itself.
+    fn drive_pad(&mut self, pin: Pin, drive: Drive) -> Result<(), PinError> {
         let block = self.bonded(pin)?;
         if let BlockState::Iob(state) = &mut self.blocks[block.0 as usize] {
             state.external = drive;
@@ -891,7 +911,7 @@ impl<'a> Lca<'a> {
     /// first edges first.
     pub(super) fn add_clock(&mut self, clock: Clock) -> Result<(), PinError> {
         let next_edge = clock.edge_at(self.now);
-        self.drive(clock.pin, Drive::Strong(!Clock::rises(next_edge)))?;
+        self.drive_pad(clock.pin, Drive::Strong(!Clock::rises(next_edge)))?;
         self.clocks.push(Driven { clock, next_edge });
         Ok(())
     }
@@ -984,7 +1004,7 @@ impl<'a> Lca<'a> {
             let driven = &mut self.clocks[index];
             let (pin, high) = (driven.clock.pin, Clock::rises(driven.next_edge));
             driven.next_edge += 1;
-            self.drive(pin, Drive::Strong(high))
+            self.drive_pad(pin, Drive::Strong(high))
                 .expect("a clock's pin was bonded when it was added");
         }
         self.run_until(until);

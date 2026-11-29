@@ -31,6 +31,7 @@ IMAGE = '58503a-3704'
 spec = importlib.util.spec_from_file_location('report_figures', ROOT / 'tools/firmware/report_figures.py')
 report_figures = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report_figures)
+documents = report_figures.documents
 
 # image_diff.py's statuses, in the counts table's order
 STATUSES = ('identical', 'relocated', 'changed', 'missing', 'new')
@@ -226,37 +227,26 @@ def main():
         for file, found in sorted(rewritten_statuses(args.functions, rows).items()):
             print(file, *(found[s] for s in REWRITTEN_STATUSES), sep='\t')
         return 0
-    text = DOCUMENT.read_text()
+    texts = documents.Documents([DOCUMENT])
     drift = []
     table, _ = counts_table(rows)
-    found = TABLE.findall(text)
-    if len(found) != 1:
-        sys.exit(f'{DOCUMENT}: {len(found)} counts tables')
-    if found[0] != table:
-        drift.append('the counts table')
-        text = text.replace(found[0], table)
+    found = texts.find(TABLE)
+    if texts.replace(found, table):
+        drift.append(f'{found.place()}: the counts table')
     for template, values in figures(rows, args.functions):
-        matches = list(pattern(template).finditer(text))
-        if len(matches) != 1:
-            sys.exit(f'{DOCUMENT}: "{template}" found {len(matches)} times')
-        match = matches[0]
+        found = texts.find(pattern(template))
         want = [spelled(v) if isinstance(v, int) else v for v in values]
-        have = list(match.groups())
+        have = list(found.match.groups())
         if have == want:
             continue
-        drift.append(f'"{template}": {", ".join(have)}; the diff gives {", ".join(want)}')
-        pieces, last = [], match.start()
-        for index, value in enumerate(want, 1):
-            start, end = match.span(index)
-            pieces.append(text[last:start] + value)
-            last = end
-        text = text[:match.start()] + ''.join(pieces) + text[last:]
+        drift.append(f'{found.place()}: "{template}": {", ".join(have)}; the diff gives {", ".join(want)}')
+        texts.substitute(found, want)
     if not drift:
         return 0
     if args.write:
-        DOCUMENT.write_text(text)
+        texts.write()
         return 0
-    print(f'{DOCUMENT}:', *drift, sep='\n  ')
+    print(*drift, sep='\n')
     return 1
 
 

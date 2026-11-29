@@ -91,8 +91,8 @@ IMAGES = FIRMWARE / 'images'
 ANALYSIS = FIRMWARE / 'analysis'
 
 
-def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / 'tools/firmware' / (name + '.py'))
+def load(name, folder=ROOT / 'tools/firmware'):
+    spec = importlib.util.spec_from_file_location(name, folder / (name + '.py'))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -101,6 +101,7 @@ def load(name):
 magic_check = load('magic_check')
 comment_addresses = load('comment_addresses')
 image_diff = load('image_diff')
+documents = load('documents', ROOT / 'tools')
 
 # The folder of common/ holding the types the images' smartclock.h
 # include, and of each image's rewritten C holding its smartclock.h and
@@ -1005,22 +1006,21 @@ def check_figures(images, write, failures, only=None):
         names = parts[1::2]
         if only is not None and not set(names) <= only:
             continue
-        text = document.read_text()
-        matches = list(re.finditer(figure_pattern(parts), text))
+        texts = documents.Documents([document])
+        pattern = re.compile(figure_pattern(parts))
+        matches = texts.search(pattern)
         if len(matches) != 1:
-            failures.append(f'{document.relative_to(ROOT)}: {len(matches)} of the sentence {template!r}')
+            failures.append(texts.not_once(pattern, matches))
             continue
         match = matches[0]
-        wrong = [(name, int(value)) for name, value in zip(names, match.groups()) if int(value) != found[name]]
+        wrong = [(name, int(value)) for name, value in zip(names, match.match.groups()) if int(value) != found[name]]
         if not wrong:
             continue
         if write:
-            for index in reversed(range(len(names))):
-                start, end = match.span(index + 1)
-                text = text[:start] + str(found[names[index]]) + text[end:]
-            document.write_text(text)
+            texts.substitute(match, [str(found[name]) for name in names])
+            texts.write()
         else:
-            failures.append(f'{document.relative_to(ROOT)}: ' + ', '.join(
+            failures.append(f'{match.place()}: ' + ', '.join(
                 f'{name} is {value}, not {found[name]}' for name, value in wrong))
 
 

@@ -29,6 +29,7 @@ DIFF = ROOT / 'docs/firmware/diff'
 spec = importlib.util.spec_from_file_location('diff_figures', ROOT / 'tools/firmware/diff_figures.py')
 diff_figures = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(diff_figures)
+documents = diff_figures.documents
 spec = importlib.util.spec_from_file_location('seed_names', ROOT / 'tools/firmware/seed_names.py')
 seed_names = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed_names)
@@ -100,19 +101,15 @@ def main():
     args = parser.parse_args()
     drift = False
     for document, diffs in DOCUMENTS.items():
-        path = ROOT / document
-        text = path.read_text()
-        found = MARKER.findall(text)
-        if len(found) != 1:
-            sys.exit('%s: %d base tables' % (document, len(found)))
-        want = table(diffs)
-        if found[0] == want:
+        texts = documents.Documents([ROOT / document])
+        found = texts.find(MARKER)
+        if not texts.replace(found, table(diffs)):
             continue
         drift = True
         if args.write:
-            path.write_text(text.replace(found[0], want))
+            texts.write()
         else:
-            print('%s: the base table is not what the diffs give; make image-diff rewrites it' % document)
+            print('%s: the base table is not what the diffs give; make image-diff rewrites it' % found.place())
     return 1 if drift and not args.write else 0
 
 

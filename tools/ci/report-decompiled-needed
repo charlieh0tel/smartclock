@@ -18,13 +18,15 @@ set -euo pipefail
 # analysis, with the Makefile that runs it; the vendored gcc source of
 # the libgcc the images link; the checks and the harness, whose inline
 # metadata pins their Python dependencies; the documents whose figures
-# report_figures.py checks, docs/firmware/ and the top README.md; the top
+# report_figures.py checks, docs/firmware/ and the top README.md, and
+# tools/documents.py, which finds the figures in them; the top
 # Makefile, which hands the target over; the workflow, which pins the
 # toolchain and uv; and this script.
 INPUTS=(
   third_party/firmware/
   third_party/gcc/
   tools/firmware/
+  tools/documents.py
   tools/ci/report-decompiled-needed
   tools/ci/inputs-changed
   docs/firmware/

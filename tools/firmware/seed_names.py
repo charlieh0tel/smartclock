@@ -32,6 +32,9 @@ import textwrap
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIRMWARE = ROOT / 'third_party/firmware'
+spec = importlib.util.spec_from_file_location('documents', ROOT / 'tools/documents.py')
+documents = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(documents)
 spec = importlib.util.spec_from_file_location('image_diff', ROOT / 'tools/firmware/image_diff.py')
 image_diff = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(image_diff)
@@ -1795,23 +1798,20 @@ def main():
 def hand_figures(port, outputs, write):
     """Checks the port's document's counts of the hand rows against the
     files' text, or with write rewrites them; whether they agree."""
-    path = ROOT / port.document
-    text = path.read_text()
+    texts = documents.Documents([ROOT / port.document])
     agree = True
     for file_name, pattern in port.hand_figures:
         rows = sum(1 for line in outputs[file_name].split('\n')
                    if line and not line.startswith('#') and port.hand in line)
-        matches = list(re.finditer(pattern, text))
-        if len(matches) != 1:
-            sys.exit('%s: "%s" found %d times' % (path, pattern, len(matches)))
-        have = matches[0].group(1)
+        found = texts.find(re.compile(pattern))
+        have = found.match.group(1)
         if have == str(rows):
             continue
         agree = write
-        print('%s: %s hand rows in %s, not %s' % (path, rows, file_name, have))
-        text = text[:matches[0].start(1)] + str(rows) + text[matches[0].end(1):]
-    if write and text != path.read_text():
-        path.write_text(text)
+        print('%s: %s hand rows in %s, not %s' % (found.place(), rows, file_name, have))
+        texts.substitute(found, [str(rows)])
+    if write:
+        texts.write()
     return agree
 
 

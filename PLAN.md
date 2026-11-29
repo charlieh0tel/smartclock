@@ -515,10 +515,14 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   re-proves what the rebase-merged pull request tested; the checkout
   fetches the whole history; and a branch is not checked until it has
   a pull request or is run by hand.  The eight
-  images' function checks run a job each, beside one for the rest, so
-  that the run takes about as long as the slowest image's; `checks`
-  needs them all and fails on any failed or cancelled, never reading a
-  skip as a pass but the guard's.
+  images' function checks run a job each, and the rest three jobs
+  beside them (`check-image-diff` alone, `check-common` with
+  `check-gps-fields`, everything else), so that the run takes about as
+  long as its longest check, `check-image-diff`, not the sum the one
+  job of the rest once took.  Each of the three repeats the setup, the
+  cost of the split; splitting further would not shorten the run.
+  `checks` needs them all and fails on any failed or cancelled, never
+  reading a skip as a pass but the guard's.
 - The browser job, `pages` in `web.yml`, is a required check on
   `main`, so its workflow runs on every pull request: one filtered out
   by `paths` never reports, and a required check that never reports

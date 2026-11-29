@@ -408,8 +408,18 @@ function stackOptions(stack) {
     },
     legend: stack.legend ?? { show: true, live: true },
     cursor: { drag: { x: true, y: false }, sync: { key: stack.sync, setSeries: false } },
-    hooks: { ...stack.hooks, ...TIME_HOOKS },
+    hooks: joinHooks(stack.hooks ?? {}, TIME_HOOKS),
   };
+}
+
+// uPlot hooks, each a map of hook name to a list of functions, as one:
+// every list of a name run in turn rather than the last replacing it.
+function joinHooks(...sets) {
+  const joined = {};
+  for (const set of sets) {
+    for (const [name, list] of Object.entries(set)) joined[name] = [...(joined[name] ?? []), ...list];
+  }
+  return joined;
 }
 
 // Give every chart in a stack the width its container has settled at.
@@ -1185,43 +1195,50 @@ const heldSigmaScale = (held) => ({ ...LOG, range: (u, min, max) => sigmaScale(h
 // break in the band, as it is in the line.
 function shadeBands(bands) {
   return (u) => {
-    const { ctx } = u;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(u.bbox.left, u.bbox.top, u.bbox.width, u.bbox.height);
-    ctx.clip();
     for (const [idx, [lower, upper]] of Object.entries(bands)) {
       const series = u.series[Number(idx)];
-      if (!series.show) continue;
-      ctx.fillStyle = series.stroke() + "30";
-      const xs = u.data[0];
-      let run = [];
-      const flush = () => {
-        if (run.length < 2) {
-          run = [];
-          return;
-        }
-        ctx.beginPath();
-        run.forEach(([x, hi], i) => {
-          const px = u.valToPos(x, "x", true), py = u.valToPos(hi, "y", true);
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        });
-        for (let i = run.length - 1; i >= 0; i--) {
-          const [x, , lo] = run[i];
-          ctx.lineTo(u.valToPos(x, "x", true), u.valToPos(lo, "y", true));
-        }
-        ctx.closePath();
-        ctx.fill();
-        run = [];
-      };
-      xs.forEach((x, i) => {
-        if (lower[i] === null || upper[i] === null) flush();
-        else run.push([x, upper[i], lower[i]]);
-      });
-      flush();
+      if (series.show) fillBetween(u, lower, upper, series.stroke() + "30");
     }
-    ctx.restore();
   };
+}
+
+// Shade `u`'s plot area between `lower` and `upper`, arrays against its
+// x values, in `fill`.  A point where either is null breaks the band,
+// as a null breaks a line; one left undefined by a join is passed over,
+// as a line passes over it.
+function fillBetween(u, lower, upper, fill) {
+  const { ctx } = u;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(u.bbox.left, u.bbox.top, u.bbox.width, u.bbox.height);
+  ctx.clip();
+  ctx.fillStyle = fill;
+  const xs = u.data[0];
+  let run = [];
+  const flush = () => {
+    if (run.length < 2) {
+      run = [];
+      return;
+    }
+    ctx.beginPath();
+    run.forEach(([x, hi], i) => {
+      const px = u.valToPos(x, "x", true), py = u.valToPos(hi, "y", true);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    for (let i = run.length - 1; i >= 0; i--) {
+      const [x, , lo] = run[i];
+      ctx.lineTo(u.valToPos(x, "x", true), u.valToPos(lo, "y", true));
+    }
+    ctx.closePath();
+    ctx.fill();
+    run = [];
+  };
+  xs.forEach((x, i) => {
+    if (lower[i] === null || upper[i] === null) flush();
+    else if (lower[i] !== undefined && upper[i] !== undefined) run.push([x, upper[i], lower[i]]);
+  });
+  flush();
+  ctx.restore();
 }
 
 const bound = (b, side) => (b ? b[side] : null);

@@ -9,7 +9,9 @@ and those marked *run* were then confirmed by running them:
 known inputs, edge cases among them, and compares the result with what
 the C routine of that name gives.
 
-    uv run tools/firmware/libc_check.py third_party/firmware/images/z3805a-3543b.bin
+    make check-libc
+
+which firmware CI runs.
 
 `strlen`, `strcpy` and `strcmp` are not in the block; the compiler
 expands them in line, as HP's B3640 does (`README.md`, "The calling

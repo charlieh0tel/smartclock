@@ -1,0 +1,30 @@
+#!/bin/bash
+# Whether firmware.yml's readings jobs, the FPGA designs' long runs
+# (make -f tools/fpga/Makefile check-readings-of-IMAGE), need to run on
+# a push to main: whether any file they read differs between BASE, the
+# commit before the push, and the working tree, as
+# tools/ci/report-decompiled-needed decides for report-decompiled, and
+# with the same arguments and output.
+#
+#     tools/ci/readings-needed [BASE | --merge-base REF]
+#
+# .github/workflows/firmware.yml passes the push's before; a pull
+# request never runs them and a run by hand always does
+# (docs/firmware/README.md, "The checks in CI").
+set -euo pipefail
+
+# What the runs read: the FPGA tools, testbenches, models, references
+# and the decoder's pin, all in tools/fpga/; the bitstreams; the
+# workflow, which pins Icarus Verilog's archive and node; and this
+# script and the decision it sources.
+INPUTS=(
+  tools/fpga/
+  third_party/firmware/images/fpga/
+  .github/workflows/firmware.yml
+  tools/ci/readings-needed
+  tools/ci/inputs-changed
+)
+
+JOB=readings
+# shellcheck source=inputs-changed
+source "$(dirname "${BASH_SOURCE[0]}")/inputs-changed"

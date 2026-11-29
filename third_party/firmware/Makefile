@@ -58,7 +58,7 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-seed-names seed-names \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
-	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat reported-images
+	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images
 
 # Where an image's checks keep what they make.
 work = $(ROOT)/target/firmware/$(1)
@@ -284,6 +284,14 @@ check-softfloat:
 
 loop-trace:
 	uv run -q $(ROOT)/tools/firmware/loop_trace.py
+
+# Fail if a C library routine docs/firmware/libc.md marks run, called on
+# the CPU at its address in LIBC_IMAGE, the image whose addresses
+# tools/firmware/libc_check.py holds, disagrees with the C routine of
+# that name.
+LIBC_IMAGE = z3805a-3543b
+check-libc:
+	uv run -q $(ROOT)/tools/firmware/libc_check.py $(IMAGES_FOLDER)/$(LIBC_IMAGE).bin
 
 # Fail if docs/firmware/loop-constants.json, the loop's τ, startup
 # constant, G and holdover-recovery threshold by model, disagrees with

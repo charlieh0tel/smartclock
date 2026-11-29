@@ -18,7 +18,11 @@ name: firmware
 # and the coverage page built from their data, every citation in them
 # checked; the FPGA decoder against XACT's test designs; and the FPGA
 # netlists' fast path against their references, and the explainer and
-# detail pages built.  And, in jobs of their own, the emulator (make
+# detail pages built; the C library routines run against C's; and, on
+# a push to main that changes the FPGA tools or a bitstream and when run
+# by hand, each FPGA netlist's long runs against their references, a
+# job an image.
+# And, in jobs of their own, the emulator (make
 # emulator) and its tests too slow unoptimized (make emulator-slow), and
 # its check for the browser's target (make emulator-wasm).
 #
@@ -59,6 +63,8 @@ jobs:
       images: ${{ steps.images.outputs.images }}
       run: ${{ steps.report-decompiled.outputs.run }}
       emulator: ${{ steps.emulator.outputs.run }}
+      reading-images: ${{ steps.reading-images.outputs.images }}
+      readings: ${{ steps.readings.outputs.run }}
     steps:
       # The pin audit.yml carries; moved by hand to match it.
       - &checkout
@@ -88,6 +94,22 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ];
           then tools/ci/emulator-needed "$PULL_BASE";
           else echo run=true >> "$GITHUB_OUTPUT"; fi
+      # The FPGA images with long runs, the readings matrix, and whether
+      # the runs need to: never on a pull request, which never waits on
+      # them; on a push to main where anything they read changed since
+      # the commit before it (tools/ci/readings-needed); when run by
+      # hand, always.
+      - id: reading-images
+        run: echo "images=$(make -s -f tools/fpga/Makefile reading-images)" >> "$GITHUB_OUTPUT"
+      - id: readings
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: >-
+          case "$GITHUB_EVENT_NAME" in
+          pull_request) echo run=false >> "$GITHUB_OUTPUT";;
+          push) tools/ci/readings-needed "$BEFORE";;
+          *) echo run=true >> "$GITHUB_OUTPUT";;
+          esac
 
   # The checks but report-decompiled, in three jobs beside it so that
   # the run takes about as long as the longest, check-image-diff's:
@@ -206,6 +228,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: make check-softfloat
         if: ${{ !cancelled() }}
+      - run: make check-libc
+        if: ${{ !cancelled() }}
       - run: make check-loop-constants
         if: ${{ !cancelled() }}
       - run: make check-loop-gain
@@ -221,7 +245,7 @@ jobs:
       # Each FPGA image's decode, netlist, structure and fast simulation
       # against tools/fpga/ref, and the explainer and detail pages built
       # (docs/firmware/fpga-comparison.md, "Reproduce"); the long runs,
-      # check-readings, are not CI's.
+      # check-readings, are the readings jobs'.
       - run: make -f tools/fpga/Makefile check
         if: ${{ !cancelled() }}
       - run: make check-magic-numbers
@@ -327,6 +351,35 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: make report-decompiled IMAGE="$IMAGE"
 
+  # Each FPGA image's long runs, check-readings-of-IMAGE: its netlist
+  # simulated for each run's seconds, the readings the documents quote
+  # diffed against tools/fpga/ref (docs/firmware/fpga-comparison.md,
+  # "Reproduce").  A job an image, beside the rest, since a run takes
+  # minutes a simulated second; the decode needs node and the XC3000
+  # viewer's clone, the runs Icarus Verilog.  Skipped on a pull request,
+  # and on a push to main where plan found nothing they read changed.
+  readings:
+    needs: plan
+    if: ${{ needs.plan.outputs.readings == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.plan.outputs.reading-images) }}
+    steps:
+      - *checkout
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: iverilog -V | head -n 1 && node --version && nproc
+      - env:
+          IMAGE: ${{ matrix.image }}
+        run: make -j"$(nproc)" -f tools/fpga/Makefile check-readings-of-"$IMAGE"
+
   emulator:
     # smartclock-emu on mc683xx: clippy and every test (make emulator),
     # then the tests ignored as too slow unoptimized (make
@@ -379,13 +432,13 @@ jobs:
       - run: make emulator-wasm
 
   # The required check: fails unless plan, image-diff,
-  # common-gps-fields and other-checks passed, the
-  # emulator's two jobs and each image's report-decompiled passed or,
-  # plan finding nothing they read changed, were skipped.  always(), so
-  # that a failed or cancelled job before it is a failure here, never a
-  # skip.
+  # common-gps-fields and other-checks passed, the emulator's two jobs,
+  # each image's report-decompiled and each FPGA image's readings passed
+  # or, plan finding nothing they read changed, were skipped.  always(),
+  # so that a failed or cancelled job before it is a failure here, never
+  # a skip.
   checks:
-    needs: [plan, image-diff, common-gps-fields, other-checks, report-decompiled, emulator, emulator-wasm]
+    needs: [plan, image-diff, common-gps-fields, other-checks, report-decompiled, readings, emulator, emulator-wasm]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -397,14 +450,17 @@ jobs:
           COMMON_GPS_FIELDS: ${{ needs.common-gps-fields.result }}
           OTHER_CHECKS: ${{ needs.other-checks.result }}
           REPORT_DECOMPILED: ${{ needs.report-decompiled.result }}
+          READINGS: ${{ needs.readings.result }}
           EMULATOR: ${{ needs.emulator.result }}
           EMULATOR_WASM: ${{ needs.emulator-wasm.result }}
           RUN: ${{ needs.plan.outputs.run }}
           EMULATOR_RUN: ${{ needs.plan.outputs.emulator }}
+          READINGS_RUN: ${{ needs.plan.outputs.readings }}
         run: >-
-          echo "plan: $PLAN, image-diff: $IMAGE_DIFF, common-gps-fields: $COMMON_GPS_FIELDS, other-checks: $OTHER_CHECKS, report-decompiled: $REPORT_DECOMPILED, emulator: $EMULATOR, emulator-wasm: $EMULATOR_WASM, run: $RUN, emulator run: $EMULATOR_RUN"
+          echo "plan: $PLAN, image-diff: $IMAGE_DIFF, common-gps-fields: $COMMON_GPS_FIELDS, other-checks: $OTHER_CHECKS, report-decompiled: $REPORT_DECOMPILED, readings: $READINGS, emulator: $EMULATOR, emulator-wasm: $EMULATOR_WASM, run: $RUN, emulator run: $EMULATOR_RUN, readings run: $READINGS_RUN"
           && [ "$PLAN" = success ] && [ "$IMAGE_DIFF" = success ]
           && [ "$COMMON_GPS_FIELDS" = success ] && [ "$OTHER_CHECKS" = success ]
           && { { [ "$EMULATOR" = success ] && [ "$EMULATOR_WASM" = success ]; }
           || { [ "$EMULATOR" = skipped ] && [ "$EMULATOR_WASM" = skipped ] && [ "$EMULATOR_RUN" = false ]; }; }
           && { [ "$REPORT_DECOMPILED" = success ] || { [ "$REPORT_DECOMPILED" = skipped ] && [ "$RUN" = false ]; }; }
+          && { [ "$READINGS" = success ] || { [ "$READINGS" = skipped ] && [ "$READINGS_RUN" = false ]; }; }

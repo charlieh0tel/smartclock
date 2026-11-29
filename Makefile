@@ -406,7 +406,8 @@ check-pages: pages
 # register against its tests, every image's chip-select tables and the
 # board files' attachments against them, the
 # hand-written C's magic numbers and ROM pointers, the 58503A 3704's
-# soft-float rounding, the loop's traces and
+# soft-float rounding, the Z3805A 3543B's C library routines run
+# against C's, the loop's traces and
 # its constants by model (docs/firmware/loop-constants.json) and where
 # each image's G comes from (docs/firmware/loop-gain.json), the GPS
 # engine's message fields against what the images read, use and send
@@ -424,7 +425,7 @@ FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-al
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \
-	check-gps-fields gps-fields check-softfloat reported-images
+	check-gps-fields gps-fields check-softfloat check-libc reported-images
 .PHONY: $(FIRMWARE_TARGETS)
 $(FIRMWARE_TARGETS):
 	$(MAKE) -C third_party/firmware $@

@@ -8,6 +8,7 @@
 #     make -f tools/fpga/Makefile detail       # the detailed diagrams page from the decodes
 #     make -f tools/fpga/Makefile check        # rebuild all images, fail on drift
 #     make -j16 -f tools/fpga/Makefile check-readings      # the long runs
+#     make -j16 -f tools/fpga/Makefile check-readings-of-z3805a  # one image's
 #     make -j16 -f tools/fpga/Makefile check-differential  # the emulator's fixtures
 #     make -f tools/fpga/Makefile check-lca     # the emulator's LCA netlists
 #     make -f tools/fpga/Makefile check-decoder-upstream  # the decodes at upstream PR #3
@@ -72,7 +73,7 @@ DECODE_TOOLS := $(HERE)/netdump.js $(HERE)/netdump.sh $(HERE)/netdump.html $(HER
   $(HERE)/decoder.mk $(VIEWER_STAMP)
 MODELS       := $(HERE)/xc3000.v $(HERE)/probe.v
 
-.PHONY: all figures check check-viewer check-pins check-tiles check-readings check-differential \
+.PHONY: all figures check check-viewer check-pins check-tiles check-readings reading-images check-differential \
   check-blocks check-lca check-explainer check-detail check-decoder-upstream explainer detail decodes clean FORCE \
   $(IMAGES)
 .PRECIOUS: $(OUT)/%.json $(UPSTREAM)/%.json $(OUT)/%.v $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
@@ -379,6 +380,15 @@ STIMULUS_READINGS := z3805a.sync_3_late
 reading_image = $(firstword $(subst ., ,$(1)))
 
 check-readings: $(addprefix check-readings-,$(READINGS) $(STIMULUS_READINGS))
+
+# One image's long runs, check-readings-of-<image>, and the images with
+# any as a JSON list, firmware.yml's readings matrix, a job an image.
+READING_IMAGES := $(sort $(foreach run,$(READINGS) $(STIMULUS_READINGS),$(call reading_image,$(run))))
+check-readings-of-%: $$(addprefix check-readings-,$$(filter $$*.%,$(READINGS) $(STIMULUS_READINGS)))
+	@echo "check-readings-of-$*: every run matches its reference"
+
+reading-images:
+	@python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $(READING_IMAGES)
 
 $(OUT)/readings/%.flags: FORCE
 	@mkdir -p $(dir $@)

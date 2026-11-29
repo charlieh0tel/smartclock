@@ -54,8 +54,6 @@ import sys
 from loop_tables import ROOT, Markers, code, image, number, place_fault, power
 
 DATA = ROOT / 'docs/firmware/loop-constants.json'
-EVIDENCE = ROOT / 'docs/firmware/loop.md'
-PAGE = ROOT / 'docs/pages/loop.html'
 SCRIPT = 'tools/firmware/loop_constants.py'
 MARKERS = Markers('loop_constants.py')
 # an image's quantities, in loop.md's columns' order
@@ -234,7 +232,7 @@ def main():
     for fault in faults:
         print('%s: %s' % (SCRIPT, fault))
     tables = {'evidence': evidence_table(data), 'page': page_table(data)}
-    drifted = MARKERS.update({EVIDENCE: 'evidence', PAGE: 'page'}, tables, arguments.write)
+    drifted = MARKERS.update(tables, arguments.write)
     if drifted:
         print('%s: not what %s gives: %s; make loop-constants rewrites them'
               % (SCRIPT, DATA.relative_to(ROOT), ', '.join(drifted)))

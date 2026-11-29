@@ -64,8 +64,6 @@ from loop_tables import IMAGES, MINUS, ROOT, SUPERSCRIPTS, Markers, code, float_
 
 DATA = ROOT / 'docs/firmware/loop-gain.json'
 EEPROMS = IMAGES / 'eeprom'
-EVIDENCE = ROOT / 'docs/firmware/loop.md'
-PAGE = ROOT / 'docs/pages/loop.html'
 SCRIPT = 'tools/firmware/loop_gain.py'
 MARKERS = Markers('loop_gain.py')
 # where loop.md links an EEPROM from, and where the page does
@@ -325,7 +323,7 @@ def main():
     tables = {'evidence': evidence_table(data, faults), 'page': page_table(data, faults)}
     for fault in dict.fromkeys(faults):
         print('%s: %s' % (SCRIPT, fault))
-    drifted = MARKERS.update({EVIDENCE: 'evidence', PAGE: 'page'}, tables, arguments.write)
+    drifted = MARKERS.update(tables, arguments.write)
     if drifted:
         print('%s: not what %s gives: %s; make loop-gain rewrites them'
               % (SCRIPT, DATA.relative_to(ROOT), ', '.join(drifted)))

@@ -56,7 +56,7 @@ QUERY_TARGETS = record-access report-link
 TARGETS = format-c check-format-c check-module-figures module-figures check-image-diff image-diff \
 	check-comment-addresses check-common check-common-copies common-copies check-plain-names \
 	check-seed-names seed-names \
-	check-pforth-words pforth-words check-report-figures report-figures \
+	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
 	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat reported-images
 
@@ -394,6 +394,13 @@ report_figures = python3 -I $(ROOT)/tools/firmware/report_figures.py --image $(1
 # the last make report-decompiled
 # and make check-link saved, or if any function of a reported image
 # failed; report-figures rewrites them.
+# Fail if a sentence report_figures.py checks is not found once where it
+# looks, in the documents or its image's scope, or the documents open a
+# scope no figure check reads: the anchors alone, no report read, which
+# firmware.yml runs on every change where report-decompiled may not.
+check-figure-anchors:
+	python3 -I $(ROOT)/tools/firmware/report_figures.py --anchors
+
 check-report-figures:
 	status=0; $(foreach image,$(FIGURED_IMAGES),$(call report_figures,$(image)) || status=1;) \
 	exit $$status

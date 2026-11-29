@@ -860,6 +860,20 @@ wrote unmapped memory through the generated cases' status models, takes
 user-mode counts are in [`README.md`](README.md#hand-written-c),
 checked by `make check-report-figures`.
 
+**Where the figures are found.**  Each figure check finds the
+sentence, table row or generated table that quotes its figures by its
+words, wherever it is in the documents, every Markdown file and page
+source but vendor material (`tools/documents.py`): moved to another
+document, it is still found, and the check unchanged; dropped,
+reworded or copied, the check fails, saying where.  Words several
+documents give alike, as each image's document gives its function
+check's table, are found in that image's scope instead, which a line
+`<!-- figures IMAGE -->` opens and the next such line, `<!-- end
+figures -->` or the document's end closes; text moved out of its
+scope takes such a line with it.  A generated table is found by its
+markers, which name it, as `<!-- base_figures.py z3815a-4010 -->`
+does.
+
 **What the figures mean.**  On every case run, the hand-written C does
 what the image does, as far as the comparisons above see.  Coverage is
 what the generated, given and session cases reach; the report gives

@@ -150,6 +150,13 @@ docs:
 	$(CARGO) run -q -p smartclock-cli -- dump-oncore --models $(ONCORE_IMAGES) \
 		> docs/firmware/oncore/models.md
 
+# The tests of tools/documents.py, through which the figure checks find
+# their text wherever it is in the documents (docs/firmware/rewrite.md,
+# "Where the figures are found"); ci.yml runs it.
+.PHONY: check-documents
+check-documents:
+	python3 -I tools/test_documents.py
+
 # Lint .github/workflows with actionlint, which reads
 # .github/actionlint.yaml, and runs shellcheck on run: steps if found.
 # The release's linux_amd64 tarball is fetched into target/tools once
@@ -405,7 +412,7 @@ check-pages: pages
 FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-alone check-link report-decompiled \
 	scpi-tree check-scpi-tree handlers check-module-figures module-figures check-image-diff image-diff \
 	check-seed-names seed-names check-comment-addresses check-common check-common-copies common-copies check-plain-names \
-	check-pforth-words pforth-words check-report-figures report-figures \
+	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \
 	check-gps-fields gps-fields check-softfloat reported-images

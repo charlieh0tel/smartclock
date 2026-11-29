@@ -2176,7 +2176,7 @@ eight images on every pull request and push to `main`, and when run by
 hand (`workflow_dispatch`), jobs of their own beside
 the Rust CI so that each fails alone: `make check-format-c`,
 `check-types`, `check-module-figures`, `check-scpi-tree`,
-`check-pforth-words`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
+`check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
 `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-rom-pointers` and
@@ -2327,10 +2327,15 @@ reads changed, but always on a push to `main` and when run by hand.
 `tools/ci/report-decompiled-needed BASE` decides, and holds the one
 list of what it reads: `third_party/firmware/`, the vendored gcc
 source of its libgcc (`third_party/gcc/`), `tools/firmware/`, whose
-scripts pin their Python dependencies, this folder and the top
-`README.md`, whose figures it checks, both Makefiles, `firmware.yml`,
-which pins the toolchain and uv, and the script itself.  It prints
-`run=true` or `run=false`, to `$GITHUB_OUTPUT` too, and why; with
+scripts pin their Python dependencies, `tools/documents.py`, which
+finds the sentences whose figures it checks (`rewrite.md`, "Where the
+figures are found"), both Makefiles,
+`firmware.yml`, which pins the toolchain and uv, and the script
+itself; not the documents.  A change to them alone runs
+`check-figure-anchors` in `other-checks`, which finds every sentence
+`report-decompiled` checks once where it looks, and that every scope
+the documents open is one a check reads, without a report; `main`'s
+full run checks the figures.  It prints `run=true` or `run=false`, to `$GITHUB_OUTPUT` too, and why; with
 nothing changed against `BASE`, the images' jobs are skipped, `checks`
 passes, and a notice says so.  The workflow passes a pull request's base,
 whose history the checkout fetches; a base not found runs it.  A push

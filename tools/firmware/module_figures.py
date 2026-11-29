@@ -15,7 +15,9 @@ reading, which the export leaves out and its .conventions.jsonl sidecar
 lists ("calls"), so that the figures are the image's and not a
 rewrite's.  A call through a pointer is not one; nor is a call
 from a function modules.tsv leaves out (the installer's copies, the
-assembly routines, the pForth kernel).  Exits nonzero on drift.
+assembly routines, the pForth kernel).  Each figure is found once in
+modules.md's scope, <!-- figures modules --> (tools/documents.py).
+Exits nonzero on drift.
 """
 
 import argparse
@@ -34,7 +36,8 @@ spec.loader.exec_module(documents)
 FIRMWARE = ROOT / 'third_party/firmware'
 # the image modules.md describes
 DOCUMENTED_IMAGE = 'z3805a-3543b'
-DOCUMENT = ROOT / 'docs/firmware/modules.md'
+# the scope modules.md's figures are found in (tools/documents.py)
+SCOPE = 'modules'
 
 # lowest first; a call from a layer to a later one goes the wrong way
 LAYERS = ('platform', 'devices', 'services', 'applications')
@@ -218,14 +221,14 @@ def main():
                         help='rewrite the figures in modules.md')
     arguments = parser.parse_args()
     program = read_program(arguments.image)
-    texts = documents.Documents([DOCUMENT])
+    texts = documents.Documents()
     errors = []
     edits = 0
     for pattern, value in figures(program):
         pattern = re.compile(pattern, re.M)
-        matches = texts.search(pattern)
+        matches = texts.search(pattern, SCOPE)
         if len(matches) != 1:
-            errors.append(texts.not_once(pattern, matches))
+            errors.append(texts.not_once(pattern, matches, SCOPE))
             continue
         old = matches[0].match.group(1)
         new = spelled(value, old)

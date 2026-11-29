@@ -12,7 +12,8 @@ commands it sends, by every path (gps_paths.py).
 
 Without --check it rewrites the table's images, compared, use and
 fields columns, the list of gaps and the table of paths between their
-markers in docs/firmware/gps.md, and the fields the images use and the
+markers, wherever they are in the documents (tools/documents.py), today
+docs/firmware/gps.md, and the fields the images use and the
 settings they set between the markers in
 crates/smartclock-gps/src/record/field.rs; with it, it fails if any
 is not what the images give.  Either way it fails if a message's rows do not tile its
@@ -178,6 +179,7 @@ image only shows on the console or only stores is listed apart.
 
 import argparse
 import bisect
+import importlib.util
 import json
 import pathlib
 import re
@@ -192,10 +194,12 @@ import record_access
 from loop_trace import CALL_LIMIT, RAM, RAM_SIZE, RETURN, ROM_SIZE, STACK, SUPERVISOR, globals_of, names
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('documents', ROOT / 'tools/documents.py')
+documents = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(documents)
 FIRMWARE = ROOT / 'third_party/firmware'
 TABLE = ROOT / 'docs/firmware/gps-fields.tsv'
 USES = ROOT / 'docs/firmware/gps-field-uses.tsv'
-DOCUMENT = ROOT / 'docs/firmware/gps.md'
 RECORD = ROOT / 'crates/smartclock-gps/src/record.rs'
 FIELD = ROOT / 'crates/smartclock-gps/src/record/field.rs'
 SETTINGS = ROOT / 'crates/smartclock-gps/src/engine/settings.rs'
@@ -2018,7 +2022,7 @@ def path_table(rows: list[Row], found: dict[str, list[gps_paths.Path]]) -> str:
     return '\n'.join(lines) + '\n'
 
 
-def between_markers(document: str, made: str, begin: str = BEGIN, end: str = END) -> str | None:
+def between_markers(document: str, made: str, begin: str, end: str) -> str | None:
     """The document with made between its markers, or nothing if it
     lacks them."""
     if begin not in document or end not in document:
@@ -2087,16 +2091,12 @@ def main() -> None:
     found, wrong = classify(rows, traces, hand)
     problems += wrong + cells_of(rows, traces, found)
     print(summary(rows, tables, traces, found))
-    document = DOCUMENT.read_text()
-    made = between_markers(document, gaps(rows, found))
-    if made is None:
-        problems.append(f'{DOCUMENT.relative_to(ROOT)}: no {BEGIN} ... {END}')
-        made = document
-    with_paths = between_markers(made, path_table(rows, found_paths), PATHS_BEGIN, END)
-    if with_paths is None:
-        problems.append(f'{DOCUMENT.relative_to(ROOT)}: no {PATHS_BEGIN} ... {END}')
-    else:
-        made = with_paths
+    texts = documents.Documents()
+    stale = []
+    for begin, made in ((BEGIN, gaps(rows, found)), (PATHS_BEGIN, path_table(rows, found_paths))):
+        block = texts.find(re.compile(f'{re.escape(begin)}\n.*?{re.escape(END)}', re.S))
+        if texts.replace(block, f'{begin}\n{made}{END}'):
+            stale.append(f'{block.place()}: {begin} is stale; make gps-fields rewrites it')
     table = text_of(rows)
     source = FIELD.read_text()
     made_uses = image_uses(rows, found, field_paths(), path_settings(rows, found_paths))
@@ -2112,11 +2112,10 @@ def main() -> None:
             )
         if table != was:
             problems.append(f'{TABLE.relative_to(ROOT)} is not what the images give; make gps-fields rewrites it')
-        if made != document:
-            problems.append(f'{DOCUMENT.relative_to(ROOT)}: the gaps or the paths are stale; make gps-fields rewrites them')
+        problems += stale
     elif not problems:
         TABLE.write_text(table)
-        DOCUMENT.write_text(made)
+        texts.write()
         FIELD.write_text(uses)
     for problem in problems:
         print(problem, file=sys.stderr)

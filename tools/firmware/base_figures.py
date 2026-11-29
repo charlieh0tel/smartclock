@@ -4,9 +4,10 @@ image_diff.py's TSVs, or with --write rewrites it in place.
 
     python3 -I tools/firmware/base_figures.py [--write]
 
-Each document of DOCUMENTS has one table, between the markers
+Each image of TABLES has one table in the documents, between the
+markers
 
-    <!-- base_figures.py -->
+    <!-- base_figures.py IMAGE -->
     <!-- end base_figures.py -->
 
 a row for each TSV of its list and region: the image's functions,
@@ -34,19 +35,19 @@ spec = importlib.util.spec_from_file_location('seed_names', ROOT / 'tools/firmwa
 seed_names = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed_names)
 
-# each document with its table's diffs, IMAGE-vs-BASE, in its rows' order
-DOCUMENTS = {
-    'docs/firmware/z3815a-4010.md': ('z3815a-4010-vs-58503a-3704', 'z3815a-4010-vs-z3805a-3543b'),
-    'docs/firmware/z3817a-3752.md': ('z3817a-3752-vs-z3815a-4010', 'z3817a-3752-vs-58503a-3704',
-                                     'z3817a-3752-vs-z3805a-3543b'),
-    'docs/firmware/z3816a-4001.md': ('z3816a-4001-vs-58503a-3704', 'z3816a-4001-vs-z3815a-4010'),
-    'docs/firmware/58503b-1.01.04.md': ('58503b-1.01.04-vs-z3817a-3752', '58503b-1.01.04-vs-z3816a-4001',
-                                        '58503b-1.01.04-vs-58503a-3704'),
-    'docs/firmware/z3805a-1.01.03.md': ('z3805a-1.01.03-vs-58503b-1.01.04', 'z3805a-1.01.03-vs-z3815a-4010',
-                                        'z3805a-1.01.03-vs-z3805a-3543b'),
+# each image with its table's diffs, IMAGE-vs-BASE, in its rows' order
+TABLES = {
+    'z3815a-4010': ('z3815a-4010-vs-58503a-3704', 'z3815a-4010-vs-z3805a-3543b'),
+    'z3817a-3752': ('z3817a-3752-vs-z3815a-4010', 'z3817a-3752-vs-58503a-3704', 'z3817a-3752-vs-z3805a-3543b'),
+    'z3816a-4001': ('z3816a-4001-vs-58503a-3704', 'z3816a-4001-vs-z3815a-4010'),
+    '58503b-1.01.04': ('58503b-1.01.04-vs-z3817a-3752', '58503b-1.01.04-vs-z3816a-4001',
+                       '58503b-1.01.04-vs-58503a-3704'),
+    'z3805a-1.01.03': ('z3805a-1.01.03-vs-58503b-1.01.04', 'z3805a-1.01.03-vs-z3815a-4010',
+                       'z3805a-1.01.03-vs-z3805a-3543b'),
 }
 REGIONS = ('primary', 'installer')
-MARKER = re.compile(r'^<!-- base_figures\.py -->\n.*?^<!-- end base_figures\.py -->$', re.M | re.S)
+OPEN = '<!-- base_figures.py %s -->'
+CLOSE = '<!-- end base_figures.py -->'
 BYTES_PER_KB = 1024
 HEADER = ('| Base | Functions | Identical | Relocated | Changed ≥ %.2f | Changed < %.2f | New | Carried '
           '| With changed |' % (seed_names.THRESHOLD, seed_names.THRESHOLD))
@@ -86,30 +87,36 @@ def table_row(base, region, rows):
         share(carried + count['changed'], functions), share(carried_bytes + size['changed'], total))
 
 
-def table(diffs):
-    lines = ['<!-- base_figures.py -->', HEADER, RULE]
+def marker(image):
+    """The pattern of image's table, between its markers."""
+    return re.compile('^%s\n.*?^%s$' % (re.escape(OPEN % image), re.escape(CLOSE)), re.M | re.S)
+
+
+def table(image, diffs):
+    lines = [OPEN % image, HEADER, RULE]
     for name in diffs:
         rows = diff_figures.read_rows(DIFF / (name + '.tsv'))
         base = ' '.join(seed_names.IMAGE_NAMES[name.split('-vs-')[1]])
         lines += [table_row(base, region, rows) for region in REGIONS]
-    return '\n'.join(lines + ['<!-- end base_figures.py -->'])
+    return '\n'.join(lines + [CLOSE])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
+    texts = documents.Documents()
+    texts.unread(re.compile('^%s$' % re.escape(OPEN).replace('%s', r'(\S+)'), re.M), TABLES)
     drift = False
-    for document, diffs in DOCUMENTS.items():
-        texts = documents.Documents([ROOT / document])
-        found = texts.find(MARKER)
-        if not texts.replace(found, table(diffs)):
+    for image, diffs in TABLES.items():
+        found = texts.find(marker(image))
+        if not texts.replace(found, table(image, diffs)):
             continue
         drift = True
-        if args.write:
-            texts.write()
-        else:
+        if not args.write:
             print('%s: the base table is not what the diffs give; make image-diff rewrites it' % found.place())
+    if args.write:
+        texts.write()
     return 1 if drift and not args.write else 0
 
 

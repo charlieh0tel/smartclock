@@ -380,7 +380,9 @@ waits on the divider: the 1 PPS periods, the readings, the taps, the
 sync steps, P19, P38 and P40.  `check-readings` runs them all, each trace naming its runs as
 `check-readings-<image>.<run>` (the flags are the Makefile's `READ_`
 lines), with the nets `tools/fpga/probe.v` measures, and diffs each
-run's output against `tools/fpga/ref/<image>.<run>.readings`.  It
+run's output against `tools/fpga/ref/<image>.<run>.readings`;
+`check-readings-of-<image>` runs one image's, as firmware CI does, a
+job an image.  It
 checks the docs' figures alone; `check-differential` regenerates the
 emulator's differential fixtures, one an image (`tools/fpga/differential.py`),
 and diffs each with the committed one.  Neither is part of `check` or CI, and

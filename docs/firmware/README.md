@@ -2177,7 +2177,7 @@ hand (`workflow_dispatch`), jobs of their own beside
 the Rust CI so that each fails alone: `make check-format-c`,
 `check-types`, `check-module-figures`, `check-scpi-tree`,
 `check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
-`check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`,
+`check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-libc`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-rom-pointers` and
 `check-alone`, both without `IMAGE`, the second compiling each
@@ -2280,8 +2280,19 @@ LCA (`outputs.md`, "Netlists"), and `make -f tools/fpga/Makefile
 check` checks each FPGA design's decode, netlist, structure and fast
 simulation against `tools/fpga/ref`, and that the explainer and detail
 pages render (`fpga-comparison.md`, "Reproduce"); both need node and clone
-the XC3000 viewer at its pinned commit, and the long runs,
-`check-readings`, are not CI's.
+the XC3000 viewer at its pinned commit.  `make check-libc` runs each C
+library routine `libc.md` marks run at its Z3805A 3543B address and
+fails if one disagrees with C's (`tools/firmware/libc_check.py`).
+
+A job for each FPGA image, `readings`, runs its long runs, `make
+-f tools/fpga/Makefile check-readings-of-IMAGE`, beside the rest: each
+run's readings against `tools/fpga/ref`, the figures the traces quote
+(`fpga-comparison.md`, "Reproduce").  A run takes minutes a simulated
+second, so a job may take hours, and a pull request never runs them or
+waits on them.  A push to `main` runs them where anything they read
+changed since the commit before it, `tools/fpga/` or a bitstream
+(`tools/ci/readings-needed BASE` decides, and holds their list), and a
+run by hand always.
 
 A further job, `emulator`, runs `make emulator` beside the others:
 smartclock-emu on mc683xx, its clippy and every test
@@ -2313,8 +2324,10 @@ that changes its code can change the figures.  clang-format is
 `clang-format-21`, named through `CLANG_FORMAT`: 19, 20 and 21 format
 the C alike, and 18 formats three of the files otherwise.  `checks`,
 the required check, passes only if `image-diff`, `common-gps-fields`,
-`other-checks`, the emulator's two jobs and every image's
-`report-decompiled` pass, each skipped only where its guard said so.
+`other-checks`, the emulator's two jobs, every image's
+`report-decompiled` and every FPGA image's `readings` pass, each
+skipped only where its guard said so, as `readings` always is on a
+pull request.
 
 Not on a branch's own pushes: a branch with a pull request ran the job
 twice for each push, once for the push and once for the pull request,

@@ -87,6 +87,13 @@ const label = (c) => {
   return qualifier ? `${columnName(c)} (${qualifier})` : columnName(c);
 };
 const factor = (c) => (LABELS[c] ?? [c, 1])[1];
+// The unit a column is plotted in, as its name ends: "ns" of
+// "1 PPS TI, ns"; "" for a name that gives none.
+const unitOf = (c) => {
+  const name = columnName(c);
+  const comma = name.lastIndexOf(", ");
+  return comma < 0 ? "" : name.slice(comma + 2);
+};
 
 // The widest one-sigma interval, its upper bound over its lower, a
 // deviation is plotted with.  Past it a point says less than its band
@@ -523,10 +530,12 @@ function redata(chart, data, size) {
 const TRACE = "#38bdf8";
 const MATE = "#fbbf24";
 
-function seriesQuery(cols, from, to, seconds) {
+// `locked` asks for only the readings taken while locked.
+function seriesQuery(cols, from, to, seconds, locked = false) {
   const q = new URLSearchParams({ columns: cols.join(","), points: pointsFor(seconds) });
   if (from) q.set("from", Math.round(from));
   if (to) q.set("to", Math.round(to));
+  if (locked) q.set("locked", "1");
   return "/api/history?" + withUnit(q);
 }
 
@@ -555,6 +564,68 @@ function shareName(a, b) {
 // The colors of a chart's lines, in order.  A chart of one line draws
 // it in the first.
 const LINE_COLORS = [TRACE, MATE];
+
+// Columns whose chart may be drawn as a cloud in place of its trace and
+// min and max: each bucket's mean of the readings taken while locked,
+// shaded one standard deviation of those readings either side.  Locked
+// is the mode the daemon logged with each reading, `mode = 'Locked'`,
+// which `/api/history?locked=1` keeps (`Modes::Locked`,
+// crates/smartclock-log/src/reader.rs), as the correlation page's
+// "Locked only" does: outside it the loop is slewing or has let go.  A
+// chart opts in by its column here.
+const CLOUD_COLUMNS = new Set(["time_interval_s"]);
+// How opaque a cloud's shading is, as a hex alpha after its line's color.
+const CLOUD_ALPHA = "40";
+
+// One mean and standard deviation of every reading in buckets of
+// `count` readings with these means and standard deviations (each the
+// population form), as though taken over all of them at once: the
+// spread within each bucket and that of the bucket means about the
+// whole's, not a mean of the deviations.  A bucket with a null, as a
+// gap's, is passed over.  Null with no readings.
+function pooled(count, mean, deviation) {
+  const buckets = count
+    .map((n, i) => [n, mean[i], deviation[i]])
+    .filter(([n, m, d]) => n > 0 && m != null && d != null);
+  const total = buckets.reduce((sum, [n]) => sum + n, 0);
+  if (!total) return null;
+  const whole = buckets.reduce((sum, [n, m]) => sum + n * m, 0) / total;
+  const spread = buckets.reduce((sum, [n, m, d]) => sum + n * (d * d + (m - whole) ** 2), 0) / total;
+  return { count: total, mean: whole, deviation: Math.sqrt(spread) };
+}
+
+// The cloud of `plot`, a locked series' column, in the chart's units:
+//   mean          each bucket's mean, drawn as the line
+//   lower, upper  a standard deviation either side of it, shaded
+//   stats         the whole range's, as `pooled` gives them
+function cloudOf(plot) {
+  const mean = scaled(plot.mean, plot.column);
+  const deviation = scaled(plot.deviation, plot.column);
+  const side = (sign) => mean.map((m, i) => (m == null || deviation[i] == null ? null : m + sign * deviation[i]));
+  return { mean, lower: side(-1), upper: side(1), stats: pooled(plot.count, mean, deviation) };
+}
+
+// A cloud's figures, the standard deviation to two significant figures
+// and the mean to the same places, in `unit`.
+function cloudFigures(stats, unit) {
+  const places = stats.deviation > 0 ? Math.max(0, 1 - Math.floor(Math.log10(stats.deviation))) : 1;
+  const say = (v) => tickLabel(v, places) + (unit ? ` ${unit}` : "");
+  return `mean ${say(stats.mean)}, σ ${say(stats.deviation)}`;
+}
+
+// Title a clouded chart with the whole range's figures beside its name.
+function cloudTitle(chart, drawing) {
+  const heading = chart.root.querySelector(".u-title");
+  if (!heading) return;
+  const { stats } = drawing.cloud;
+  const figures = stats ? cloudFigures(stats, unitOf(drawing.column)) : "no readings";
+  showHtml(heading, `${esc(label(drawing.column))}<span class="muted"> · locked: ${esc(figures)}</span>`);
+}
+
+// Shade a chart's cloud, if it has one, as `held.cloud` holds it.
+function paintCloud(u, held) {
+  if (held.cloud) fillBetween(u, held.cloud.lower, held.cloud.upper, held.cloud.color + CLOUD_ALPHA);
+}
 
 // The charts of the stack, from the server's plots: a chart per
 // column, with the paired columns sharing one.  Each chart is
@@ -610,17 +681,32 @@ const drawingArrays = (d) => [
   ...d.lines.map((l) => l.values),
 ];
 
+// Every value a drawing's y axis must cover: what it plots, and its
+// cloud's shading.
+const fittedArrays = (d) => [...drawingArrays(d), ...(d.cloud ? [d.cloud.lower, d.cloud.upper] : [])];
+
 // Whether a drawing has anything to plot.  One with no data has no y
 // axis, which would shift its plot out of line with the rest of a stack.
-const drawsAnything = (d) => drawingArrays(d).flat().some((v) => v != null && isFinite(v));
+const drawsAnything = (d) => fittedArrays(d).flat().some((v) => v != null && isFinite(v));
+
+// Each array a drawing holds against the time axis, as [object, key],
+// so a join can put each back where it came from.
+const drawingSlots = (d) => [
+  ...(d.envelope ? [[d.envelope, "min"], [d.envelope, "max"]] : []),
+  ...d.lines.map((l) => [l, "values"]),
+  ...(d.cloud ? [[d.cloud, "lower"], [d.cloud, "upper"]] : []),
+];
 
 // Read the stack over the range: `wanted`, the receiver's columns, and
-// the sensors `listed`, as `sensorsListed` gives them.  Answers
+// the sensors `listed`, as `sensorsListed` gives them, with the columns
+// of `clouds` among `wanted` drawn as clouds (CLOUD_COLUMNS).  Answers
 //   why     "" with something to draw, or what to say in its place
 //   x       the shared time axis
 //   drawn   the charts, as `chartsOf` makes them, with the sensors'
-//           below the receiver's temperature, and none left empty
-async function readStack(signal, wanted, listed) {
+//           below the receiver's temperature, and none left empty; a
+//           clouded chart's `cloud` is `cloudOf`'s, with its color,
+//           its line the cloud's mean and its envelope left out
+async function readStack(signal, wanted, listed, clouds = new Set()) {
   const bounds = rangeBounds();
   let { from, to } = bounds;
   if (from === 0) from = null;
@@ -651,6 +737,11 @@ async function readStack(signal, wanted, listed) {
   // and snapped to as well.
   const win = { from: got.from, to: got.to, points: pointsFor(seconds) };
   const groups = await sensorGroups(listed, win, signal);
+  // The clouded columns again, locked readings only, on the same grid.
+  const clouded = wanted.filter((c) => clouds.has(c));
+  const locked = clouded.length && got.at.length
+    ? await ask(seriesQuery(clouded, got.from, got.to, seconds, true), signal, HISTORY_TIMEOUT)
+    : null;
   const anything = got.at.length || groups.length;
   const why = !anything ? "no readings in this range"
     : wanted.length && !got.at.length ? "no readings from the receiver in this range"
@@ -658,8 +749,16 @@ async function readStack(signal, wanted, listed) {
   if (!anything) return { why, x: [], drawn: [] };
 
   const drawn = chartsOf(got.plots);
-  // One time axis for the receiver's charts and the sensors', joined
-  // on the grid; without sensors the receiver's own times are kept.
+  for (const plot of (locked?.plots ?? []).filter((p) => clouds.has(p.column))) {
+    const d = drawn.find((x) => x.column === plot.column);
+    if (!d) continue;
+    d.cloud = { ...cloudOf(plot), color: d.lines[0].color };
+    d.envelope = null;
+    d.lines = [{ ...d.lines[0], values: d.cloud.mean }];
+  }
+  // One time axis for the receiver's charts, its clouds and the
+  // sensors', joined on the grid; with nothing to join the receiver's
+  // own times are kept.
   let x = got.at;
   const sensorDrawings = groups.map((group) => ({
     column: `sensor:${group.quantity}`,
@@ -675,20 +774,22 @@ async function readStack(signal, wanted, listed) {
       at: line.at,
     })),
   }));
-  if (sensorDrawings.length) {
-    const joined = joinTables([
-      [onGrid(got.at, win), ...drawn.flatMap(drawingArrays)],
-      ...sensorDrawings.flatMap((d) => d.lines.map((l) => [l.at, l.values])),
-    ]);
+  // Each table to join: its times, on the grid, and where its arrays go.
+  const cloudSlots = drawn.filter((d) => d.cloud).flatMap(drawingSlots);
+  const tables = [
+    { at: onGrid(got.at, win), slots: drawn.filter((d) => !d.cloud).flatMap(drawingSlots) },
+    ...(cloudSlots.length ? [{ at: onGrid(locked.at, win), slots: cloudSlots }] : []),
+    ...sensorDrawings.flatMap((d) => d.lines.map((l) => ({ at: l.at, slots: [[l, "values"]] }))),
+  ];
+  if (tables.length > 1) {
+    const joined = joinTables(tables.map((t) => [t.at, ...t.slots.map(([o, key]) => o[key])]));
     x = joined[0];
     let k = 1;
-    for (const d of [...drawn, ...sensorDrawings]) {
-      if (d.envelope) {
-        d.envelope.min = joined[k++];
-        d.envelope.max = joined[k++];
-      }
-      for (const l of d.lines) l.values = joined[k++];
+    for (const t of tables) {
+      for (const [o, key] of t.slots) o[key] = joined[k++];
     }
+  }
+  if (sensorDrawings.length) {
     // Right below the receiver's own temperature, which is what a room
     // temperature is read against; at the end without it.
     const after = drawn.findIndex((d) => d.column === "temperature_c");
@@ -705,7 +806,7 @@ async function readStack(signal, wanted, listed) {
 // exist to show.
 const stackFits = (read, height) =>
   read.drawn.map((chart) =>
-    yAxis(chart.column, drawingArrays(chart).flat().filter((v) => v != null && isFinite(v)), height));
+    yAxis(chart.column, fittedArrays(chart).flat().filter((v) => v != null && isFinite(v)), height));
 
 // What a chart of the stack is drawn as, less its data and its y
 // axis's range, ticks and width: its lines, and the kind of y axis.
@@ -714,6 +815,7 @@ const stackShape = (drawing, fitted) =>
   JSON.stringify([
     drawing.lines.map((l) => [l.column, l.name, l.color]),
     Boolean(drawing.envelope),
+    Boolean(drawing.cloud),
     Boolean(fitted.range),
     Boolean(fitted.axis.splits),
     Boolean(fitted.scale),
@@ -759,7 +861,7 @@ function stackCharts(container, read, style) {
     const several = drawing.lines.length > 1;
     const host = document.createElement("div");
     container.appendChild(host);
-    const held = { fit: fits[n], ySize };
+    const held = { fit: fits[n], ySize, cloud: drawing.cloud };
     const opts = stackOptions({
       width: container.clientWidth || 800,
       height: stackChartHeight(height, n, read.drawn.length, style.font),
@@ -792,7 +894,8 @@ function stackCharts(container, read, style) {
       // values belong in one row, which the page builds if it wants one.
       legend: style.legend ?? { show: false },
       sync: style.sync,
-      hooks: style.hooks,
+      // Under the lines, which uPlot draws after the axes.
+      hooks: joinHooks(style.hooks ?? {}, { drawAxes: [(u) => paintCloud(u, held)] }),
     });
     const chart = ranged(new uPlot(opts, stackData(read, drawing), host));
     chart.smartclockShape = stackShape(drawing, fits[n]);
@@ -819,6 +922,7 @@ function stackCharts(container, read, style) {
       const heading = chart.root.querySelector(".u-title");
       if (heading) heading.innerHTML = groupTitle(drawing.lines);
     }
+    if (drawing.cloud) cloudTitle(chart, drawing);
     return chart;
   });
   settleWidths(charts, container);
@@ -845,6 +949,8 @@ function restack(container, charts, read, style) {
       const widened = held.ySize !== ySize;
       held.fit = fits[n];
       held.ySize = ySize;
+      held.cloud = read.drawn[n].cloud;
+      if (held.cloud) cloudTitle(c, read.drawn[n]);
       c.setData(stackData(read, read.drawn[n]));
       const size = {
         width: container.clientWidth || c.width,

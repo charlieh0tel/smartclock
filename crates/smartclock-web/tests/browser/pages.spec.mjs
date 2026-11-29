@@ -412,6 +412,68 @@ test("the sensors can be left out, and stay out across a reload", async ({ page 
   await expect(page.locator("#columns input[data-sensors]")).not.toBeChecked();
 });
 
+test("a range's mean and σ are those of every reading, pooled from its buckets", async ({ page }) => {
+  await twoUnits().install(page);
+  await page.goto(`/?receiver=${A}`);
+  const got = await page.evaluate(() => ({
+    // Readings 2, 4, 6 in one bucket and 5 in another, a gap between.
+    whole: pooled([3, null, 1], [4, null, 5], [Math.sqrt(8 / 3), null, 0]),
+    none: pooled([0, null], [null, null], [null, null]),
+    // In the chart's units: the TI is stored in seconds, drawn in ns.
+    cloud: cloudOf({
+      column: "time_interval_s",
+      count: [2, null],
+      mean: [3e-9, null],
+      deviation: [1e-9, null],
+    }),
+  }));
+  expect(got.whole.count).toBe(4);
+  expect(got.whole.mean).toBeCloseTo(4.25, 12);
+  expect(got.whole.deviation).toBeCloseTo(Math.sqrt(2.1875), 12);
+  expect(got.none).toBeNull();
+  expect(got.cloud.lower[0]).toBeCloseTo(2, 9);
+  expect(got.cloud.upper[0]).toBeCloseTo(4, 9);
+  expect(got.cloud.lower[1]).toBeNull();
+  expect(got.cloud.stats.mean).toBeCloseTo(3, 9);
+  expect(got.cloud.stats.deviation).toBeCloseTo(1, 9);
+});
+
+test("the TI is drawn as a cloud of locked readings when asked, and stays so across a reload", async ({ page }) => {
+  const fake = twoUnits();
+  const locked = [];
+  page.on("request", (r) => {
+    const q = new URL(r.url()).searchParams;
+    if (r.url().includes("/api/history") && q.get("locked") === "1") locked.push(q.get("columns"));
+  });
+  await fake.install(page);
+  await page.goto(`/?receiver=${A}&last=3600`);
+  const ti = () => page.evaluate(() => {
+    const chart = charts.find((c) => c.smartclockLines[0].column === "time_interval_s");
+    return chart && {
+      series: chart.series.length,
+      title: chart.root.querySelector(".u-title").textContent,
+    };
+  });
+  // Off by default: the trace with its min and max.
+  await expect.poll(async () => (await ti())?.series).toBe(4);
+  expect(locked).toEqual([]);
+  await page.locator("#columns input[data-cloud]").check();
+  await expect.poll(() => new URL(page.url()).searchParams.get("cloud")).toBe("on");
+  // The mean line alone, its min and max gone, the figures in its title.
+  await expect.poll(async () => (await ti())?.series).toBe(2);
+  expect((await ti()).title).toMatch(/locked: mean -?[\d.,]+ ns, σ [\d.,]+ ns$/);
+  expect(locked).toContain("time_interval_s");
+  // Only the TI opts in: the EFC keeps its min and max.
+  expect(await page.evaluate(() =>
+    charts.find((c) => c.smartclockLines[0].column === "efc_percent").series.length)).toBe(4);
+  await page.reload();
+  await expect(page.locator("#columns input[data-cloud]")).toBeChecked();
+  await expect.poll(async () => (await ti())?.series).toBe(2);
+  await page.locator("#columns input[data-cloud]").uncheck();
+  await expect.poll(() => new URL(page.url()).searchParams.has("cloud")).toBe(false);
+  await expect.poll(async () => (await ti())?.series).toBe(4);
+});
+
 for (const path of ["/", "/status"]) {
   test(`the strip on ${path} shows each sensor's current reading`, async ({ page }) => {
     await withSensors().install(page);

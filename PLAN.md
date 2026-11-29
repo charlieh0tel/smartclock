@@ -368,6 +368,12 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   or the lag curve, so they get no endpoint.  The one server change is
   `locked=1`, because the mode is text and cannot be averaged into a
   bucket after the fact.
+- The live page's TI cloud (each bucket's locked mean, shaded a
+  standard deviation either side) is drawn from each bucket's count
+  and standard deviation, which `/api/history` gives beside its mean:
+  a standard deviation of the plotted means would shrink as the range
+  widens and each point averages more readings.  The range's figures
+  are pooled from the buckets for the same reason.  `docs/views.md`.
 - The range control copies Grafana's, because people who read time
   series know it, and departs twice: a range moved to end near now
   becomes the moving one, and a fixed range is not read again once a

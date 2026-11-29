@@ -93,6 +93,17 @@ pub(crate) const MAX_POINTS: usize = 5000;
 /// because what counts as a gap is relative to what is being looked at.
 pub(crate) const GAP_BUCKETS: i64 = 4;
 
+/// The aggregates [`Log::series`] takes of each column, after the
+/// bucket and its time: mean, min, max, count and mean square.
+const AGGREGATES: usize = 5;
+
+/// A standard deviation from a mean and a mean square.  Rounding can
+/// leave the difference a hair below zero for readings that never
+/// moved, which is no spread at all.
+fn deviation(mean: f64, square: f64) -> f64 {
+    (square - mean * mean).max(0.0).sqrt()
+}
+
 /// Which rows a series is made of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Modes {
@@ -211,6 +222,14 @@ pub struct Plot {
     pub min: Vec<Option<f64>>,
     /// Highest reading in each bucket.
     pub max: Vec<Option<f64>>,
+    /// How many readings each bucket holds; null in the bucket that
+    /// marks a gap.
+    pub count: Vec<Option<i64>>,
+    /// Standard deviation of each bucket's readings, of the readings
+    /// themselves rather than of a mean, in the population form (a
+    /// bucket of one reading has 0); with `count` and `mean` enough to
+    /// combine buckets exactly.
+    pub deviation: Vec<Option<f64>>,
 }
 
 /// What the receiver has recorded about itself, each record newest
@@ -490,7 +509,10 @@ impl Log {
             .zip(&tiers)
             .map(|(c, &tier)| {
                 let value = current(c, tier, &cadence);
-                format!("AVG({value}), MIN({value}), MAX({value})")
+                format!(
+                    "AVG({value}), MIN({value}), MAX({value}), COUNT({value}), \
+                     AVG(({value}) * ({value}))"
+                )
             })
             .collect::<Vec<_>>()
             .join(", ");
@@ -526,6 +548,8 @@ impl Log {
                 mean: Vec::new(),
                 min: Vec::new(),
                 max: Vec::new(),
+                count: Vec::new(),
+                deviation: Vec::new(),
             })
             .collect();
         // The mode as the daemon writes it.
@@ -545,16 +569,22 @@ impl Log {
                     plot.mean.push(None);
                     plot.min.push(None);
                     plot.max.push(None);
+                    plot.count.push(None);
+                    plot.deviation.push(None);
                 }
             }
             previous = Some(bucket);
             at.push(when);
             for (n, plot) in plots.iter_mut().enumerate() {
-                // Three aggregates per column, after bucket and at.
-                let base = 2 + n * 3;
-                plot.mean.push(row.get(base)?);
+                let base = 2 + n * AGGREGATES;
+                let mean: Option<f64> = row.get(base)?;
+                let square: Option<f64> = row.get(base + 4)?;
+                plot.mean.push(mean);
                 plot.min.push(row.get(base + 1)?);
                 plot.max.push(row.get(base + 2)?);
+                plot.count.push(Some(row.get(base + 3)?));
+                plot.deviation
+                    .push(mean.zip(square).map(|(m, q)| deviation(m, q)));
             }
         }
         Ok(Series { at, plots })

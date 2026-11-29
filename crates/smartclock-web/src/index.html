@@ -92,6 +92,9 @@ let columns = (view.get("columns") ?? view.get("column") ?? DEFAULT_COLUMNS.join
 // `sensors=off`.  Kept apart from `columns=`, so an address from before
 // there were sensors shows them too.
 let withSensors = view.get("sensors") !== "off";
+// Whether the charts of CLOUD_COLUMNS are drawn as clouds: only when the
+// address says `cloud=on`.
+let withCloud = view.get("cloud") === "on";
 // Whether the sensor log holds any, which decides whether the menu
 // offers them, and the columns the menu was last built from.
 let haveSensors = false;
@@ -150,7 +153,7 @@ async function draw(signal) {
     clearCharts(receivers.length ? "nothing selected" : "no receiver is logged");
     return;
   }
-  const read = await readStack(signal, wanted, listed);
+  const read = await readStack(signal, wanted, listed, withCloud ? CLOUD_COLUMNS : new Set());
   if (!read.drawn.length) {
     clearCharts(read.why);
     return;
@@ -239,6 +242,10 @@ function pickers(plottable) {
   // Only what this unit measures is offered.  `order` keeps the rest, so
   // a column ticked for another unit stays chosen for when it is back.
   const menu = order.filter((c) => c !== PAIRED[1] && measures(c));
+  const cloudable = menu.filter((c) => CLOUD_COLUMNS.has(c));
+  const cloudHint = "Each bucket's mean of the readings taken while locked, shaded one " +
+    "standard deviation of them either side, in place of the trace and its min and max; " +
+    `the title gives the whole range's.  For ${cloudable.map(columnName).join("; ")}.`;
   const shown = (c) => (c === PAIRED[0] ? "# sats" : columnName(c));
   const hover = (c) => hintText(...(c === PAIRED[0] ? PAIRED : [c]));
   $("columns").innerHTML = menu
@@ -256,12 +263,25 @@ function pickers(plottable) {
       ? ` <label title="The host's sensors, from smartclock-sensord">` +
         `<input type="checkbox" data-sensors${withSensors ? " checked" : ""}> ` +
         `<span class="hinted">Sensors</span></label>`
+      : "") +
+    (cloudable.length
+      ? ` <label title="${esc(cloudHint)}">` +
+        `<input type="checkbox" data-cloud${withCloud ? " checked" : ""}> ` +
+        `<span class="hinted">Mean ± σ</span></label>`
       : "");
   const sensorBox = $("columns").querySelector("input[data-sensors]");
   if (sensorBox) {
     sensorBox.onchange = () => {
       withSensors = sensorBox.checked;
       remember({ sensors: withSensors ? null : "off" });
+      soon();
+    };
+  }
+  const cloudBox = $("columns").querySelector("input[data-cloud]");
+  if (cloudBox) {
+    cloudBox.onchange = () => {
+      withCloud = cloudBox.checked;
+      remember({ cloud: withCloud ? "on" : null });
       soon();
     };
   }

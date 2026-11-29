@@ -10,6 +10,7 @@ use smartclock::types::PowerupCondition;
 use super::FIRST_LOCK_BIT;
 use super::Log;
 use super::MAX_PHASE_ROWS;
+use super::MIN_POINTS;
 use super::Modes;
 use super::Series;
 use crate::schema::META;
@@ -524,6 +525,50 @@ fn a_locked_series_leaves_out_what_was_read_while_not_locked() {
     };
     assert_eq!(mean(Modes::Locked), [10.0]);
     assert_eq!(mean(Modes::Every), [10.0, 90.0]);
+}
+
+#[test]
+fn each_bucket_carries_its_count_and_the_deviation_of_its_readings() {
+    // The deviation of the readings themselves, so a range's can be
+    // combined from its buckets: 2, 4 and 6 have a population standard
+    // deviation of sqrt(8 / 3), and a bucket of one has none.
+    let scratch = two_units("deviation");
+    scratch
+        .connect()
+        .execute_batch(
+            "INSERT INTO snapshot (at, freshness, fast_at, mode, efc_percent, receiver_id) VALUES
+                (1788566400000000000,'live',1788566400000000000,'Locked', 2.0, 2),
+                (1788566401000000000,'live',1788566401000000000,'Locked', 4.0, 2),
+                (1788566402000000000,'live',1788566402000000000,'Locked', 6.0, 2),
+                (1788566415000000000,'live',1788566415000000000,'Locked', 5.0, 2);",
+        )
+        .expect("extend");
+    let log = Log::open(scratch.path()).expect("open");
+    let window = 1_788_566_400;
+    let s = log
+        .series(
+            2,
+            &["efc_percent".to_owned()],
+            window,
+            // Four seconds a bucket: the first three readings share one.
+            window + 63,
+            MIN_POINTS,
+            Modes::Every,
+        )
+        .expect("series");
+    let plot = &s.plots[0];
+    let filled = |v: &[Option<f64>]| v.iter().flatten().copied().collect::<Vec<f64>>();
+    assert_eq!(
+        plot.count.iter().flatten().copied().collect::<Vec<i64>>(),
+        [3, 1]
+    );
+    assert_eq!(filled(&plot.mean), [4.0, 5.0]);
+    let deviation = filled(&plot.deviation);
+    assert!(
+        (deviation[0] - (8.0_f64 / 3.0).sqrt()).abs() < 1e-12,
+        "{deviation:?}"
+    );
+    assert_eq!(deviation[1], 0.0);
 }
 
 #[test]

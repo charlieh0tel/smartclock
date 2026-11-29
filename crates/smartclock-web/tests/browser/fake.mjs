@@ -47,6 +47,16 @@ const scaledPlot = (plot, gain) => Object.fromEntries(
   Object.entries(plot).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => (x == null ? x : x * gain)) : v]),
 );
 
+// A plot with each bucket's count and standard deviation, which the
+// recording predates: made up, the same count in every bucket and a
+// spread of a quarter of its range.
+const READINGS_PER_BUCKET = 4;
+const spread = (plot) => ({
+  ...plot,
+  count: plot.count ?? plot.mean.map((v) => (v == null ? null : READINGS_PER_BUCKET)),
+  deviation: plot.deviation ?? plot.min.map((lo, i) => (lo == null ? null : (plot.max[i] - lo) / 4)),
+});
+
 // `at` moved by `skew` seconds, wrapping inside the bucket each time
 // falls in for the window `query` asks for, since the server's mean
 // time for a bucket never leaves it.
@@ -114,7 +124,11 @@ export class Fake {
         const plots = this.everyColumn && asked.length
           ? asked.map((column) => body.plots.find((p) => p.column === column) ?? { ...body.plots[0], column })
           : body.plots;
-        return { ...body, plots: plots.map((p) => scaledPlot(p, u.gain)), at: skewed(body.at, u.skew, query) };
+        return {
+          ...body,
+          plots: plots.map((p) => spread(scaledPlot(p, u.gain))),
+          at: skewed(body.at, u.skew, query),
+        };
       }
       case "sensors":
         return {

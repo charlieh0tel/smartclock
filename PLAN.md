@@ -2386,7 +2386,21 @@ stands in for one.
 
 - **Compacting old logs**, perhaps into Parquet.  The logs grow without
   bound.
-- **Bench work:** the open items in `docs/hardware-investigations.md`.
+- **Bench work:** the open items in `docs/hardware-investigations.md`,
+  first among them the buzz-out and why the 58503A gives no second
+  1 PPS on J4 (item 19).
+- **The rewritten C as a whole:** it was written one image at a time,
+  so the early images carry early readings.  First an audit, changing
+  nothing: one thing under different names, types or enums across the
+  images, enums missing from `smartclock.h`, comments citing readings
+  since overturned, and FPGA and board findings not yet in the C.
+  Then the changes that leave the code generated alone.  The shape of
+  the code and of `common/` wait; B3640 does not give exact codegen
+  (its stack handling differs), so it settles neither.
+- **The docs as a whole:** reference kept apart from history; the
+  investigation narrative dropped, or moved to a brief appendix.  First
+  an audit of every `.md` and the Pages site together: claims stale,
+  contradicted or duplicated, and a proposed layout.
 - **A Z3817A's reference in a view:** the daemon logs
   `:DIAGnostic:REFerence:STATus?`, but no view shows it since the
   terminal monitor was dropped: not the browser's status strip, and not

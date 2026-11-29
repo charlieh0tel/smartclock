@@ -26,9 +26,10 @@ name: firmware
 # repository in the fleet calls, and this needs an m68k toolchain,
 # clang, clang-format and uv the others do not; and so that it fails
 # on its own.  No Rust in the checks: none of their targets
-# builds the workspace.  Most of a run is report-decompiled's, the
-# eight images' function checks, a job each beside the rest; checks,
-# the required check, passes if they all do.
+# builds the workspace.  report-decompiled, the eight images' function
+# checks, runs a job each, and the rest three jobs beside them, so
+# that a run takes about as long as its longest check,
+# check-image-diff; checks, the required check, passes if they all do.
 #
 # On pull requests and pushes to main, not on a branch's own pushes,
 # which its pull request's run checks: both ran each change twice at
@@ -88,7 +89,12 @@ jobs:
           then tools/ci/emulator-needed "$PULL_BASE";
           else echo run=true >> "$GITHUB_OUTPUT"; fi
 
-  other-checks:
+  # The checks but report-decompiled, in three jobs beside it so that
+  # the run takes about as long as the longest, check-image-diff's:
+  # image-diff, common-gps-fields with check-common and
+  # check-gps-fields, the next longest, and other-checks with the rest.
+  # Each sets up alike.
+  image-diff:
     # 26.04, not latest (24.04), for gcc 15, the one the C is developed
     # with; 24.04's gcc 13 gives the same figures (docs/firmware/README.md,
     # "The checks in CI").  A preview image as of 2026-10.
@@ -96,7 +102,7 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-    env:
+    env: &checks-env
       # The image the checks run for, but those naming another; the
       # 58503A's and Z3801A's run as steps of their own.
       IMAGE: z3805a-3543b
@@ -107,7 +113,8 @@ jobs:
       CLANG: clang-21
     steps:
       - *checkout
-      - run: >-
+      - &checks-install
+        run: >-
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
           gcc-m68k-linux-gnu binutils-m68k-linux-gnu "$CLANG_FORMAT" "$CLANG"
           iverilog yosys poppler-utils
@@ -121,10 +128,43 @@ jobs:
           version: "0.13.2"
           enable-cache: true
           cache-dependency-glob: "tools/firmware/*.py"
-      - run: >-
+      - &checks-versions
+        run: >-
           m68k-linux-gnu-gcc --version && "$CLANG_FORMAT" --version && "$CLANG" --version
           && python3 --version && uv --version && iverilog -V | head -n 1 && yosys -V
           && pdftotext -v && nproc
+      - run: make check-image-diff
+        if: ${{ !cancelled() }}
+
+  common-gps-fields:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env: *checks-env
+    steps:
+      - *checkout
+      - *checks-install
+      - *setup-uv
+      - *checks-versions
+      # Each check runs whatever the one before it did, so that one run
+      # names every failing check.
+      - run: make check-common
+        if: ${{ !cancelled() }}
+      - run: make check-gps-fields
+        if: ${{ !cancelled() }}
+
+  other-checks:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env: *checks-env
+    steps:
+      - *checkout
+      - *checks-install
+      - *setup-uv
+      - *checks-versions
       # Each check runs whatever the one before it did, so that one run
       # names every failing check.
       - run: make check-format-c
@@ -145,8 +185,6 @@ jobs:
         if: ${{ !cancelled() }}
       - run: make check-pforth-words
         if: ${{ !cancelled() }}
-      - run: make check-image-diff
-        if: ${{ !cancelled() }}
       - run: make check-status-register
         if: ${{ !cancelled() }}
       - run: make check-chip-selects
@@ -166,8 +204,6 @@ jobs:
       - run: make check-loop-constants
         if: ${{ !cancelled() }}
       - run: make check-loop-gain
-        if: ${{ !cancelled() }}
-      - run: make check-gps-fields
         if: ${{ !cancelled() }}
       # The FPGA decoder against XACT's test designs, in node (web.yml's
       # pin), with the viewer cloned at a pinned commit.
@@ -194,8 +230,6 @@ jobs:
       # Without IMAGE, for every image with an export: each one's ROM
       # pointers, the tool's self-test first.
       - run: make check-rom-pointers IMAGE=
-        if: ${{ !cancelled() }}
-      - run: make check-common
         if: ${{ !cancelled() }}
       - run: make check-plain-names
         if: ${{ !cancelled() }}
@@ -291,7 +325,7 @@ jobs:
   emulator:
     # smartclock-emu on mc683xx: clippy and every test (make emulator),
     # then the tests ignored as too slow unoptimized (make
-    # emulator-slow).  Beside other-checks, not after them.  Most of the
+    # emulator-slow).  Beside the other checks, not after them.  Most of the
     # time is the tests' boots, CPU-bound m68k interpretation, so the
     # tests build in the `checked` profile (Cargo.toml), optimized, with
     # the debug assertions and overflow checks the dev profile has kept.
@@ -339,13 +373,14 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: make emulator-wasm
 
-  # The required check: fails unless plan and other-checks passed, the
+  # The required check: fails unless plan, image-diff,
+  # common-gps-fields and other-checks passed, the
   # emulator's two jobs and each image's report-decompiled passed or,
   # plan finding nothing they read changed, were skipped.  always(), so
   # that a failed or cancelled job before it is a failure here, never a
   # skip.
   checks:
-    needs: [plan, other-checks, report-decompiled, emulator, emulator-wasm]
+    needs: [plan, image-diff, common-gps-fields, other-checks, report-decompiled, emulator, emulator-wasm]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -353,6 +388,8 @@ jobs:
     steps:
       - env:
           PLAN: ${{ needs.plan.result }}
+          IMAGE_DIFF: ${{ needs.image-diff.result }}
+          COMMON_GPS_FIELDS: ${{ needs.common-gps-fields.result }}
           OTHER_CHECKS: ${{ needs.other-checks.result }}
           REPORT_DECOMPILED: ${{ needs.report-decompiled.result }}
           EMULATOR: ${{ needs.emulator.result }}
@@ -360,8 +397,9 @@ jobs:
           RUN: ${{ needs.plan.outputs.run }}
           EMULATOR_RUN: ${{ needs.plan.outputs.emulator }}
         run: >-
-          echo "plan: $PLAN, other-checks: $OTHER_CHECKS, report-decompiled: $REPORT_DECOMPILED, emulator: $EMULATOR, emulator-wasm: $EMULATOR_WASM, run: $RUN, emulator run: $EMULATOR_RUN"
-          && [ "$PLAN" = success ] && [ "$OTHER_CHECKS" = success ]
+          echo "plan: $PLAN, image-diff: $IMAGE_DIFF, common-gps-fields: $COMMON_GPS_FIELDS, other-checks: $OTHER_CHECKS, report-decompiled: $REPORT_DECOMPILED, emulator: $EMULATOR, emulator-wasm: $EMULATOR_WASM, run: $RUN, emulator run: $EMULATOR_RUN"
+          && [ "$PLAN" = success ] && [ "$IMAGE_DIFF" = success ]
+          && [ "$COMMON_GPS_FIELDS" = success ] && [ "$OTHER_CHECKS" = success ]
           && { { [ "$EMULATOR" = success ] && [ "$EMULATOR_WASM" = success ]; }
           || { [ "$EMULATOR" = skipped ] && [ "$EMULATOR_WASM" = skipped ] && [ "$EMULATOR_RUN" = false ]; }; }
           && { [ "$REPORT_DECOMPILED" = success ] || { [ "$REPORT_DECOMPILED" = skipped ] && [ "$RUN" = false ]; }; }

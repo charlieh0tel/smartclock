@@ -2194,8 +2194,12 @@ known, skipped and failed functions, the agreeing ones' cases and the
 functions touching the status register --
 and from its link check against the report it writes and the link
 check's summary, so that every function agreeing is
-checked in public.  `IMAGE=z3805a-3543b` is set for `other-checks`,
-the job of all but `report-decompiled`;
+checked in public.  All but `report-decompiled` run in three jobs
+beside it, each set up alike: `image-diff`, `check-image-diff` alone,
+the longest; `common-gps-fields`, `check-common` and
+`check-gps-fields`, the next longest; and `other-checks`, the rest, so
+that the run takes about as long as `check-image-diff`.
+`IMAGE=z3805a-3543b` is set for the three;
 `check-types`, `check-scpi-tree`, `check-magic-numbers` and
 `check-decompiled` run again with `IMAGE=58503a-3704` and
 `IMAGE=z3801a-3543`, `IMAGE=z3815a-4010`, `IMAGE=z3817a-3752`,
@@ -2241,7 +2245,7 @@ checks every board file's chip-select attachments, and the FPGA's
 (`boards/README.md`, "Checking").  None of
 these targets builds the workspace; the workflow's separate `emulator`
 job builds the emulator.
-The job also runs `make board-atlas`, `make block-diagram` and `make
+`other-checks` also runs `make board-atlas`, `make block-diagram` and `make
 coverage`, which need only Python: the board atlas, the block diagram
 and the coverage by model built from their data, and every file and
 section that data cites checked.
@@ -2279,7 +2283,7 @@ pages render (`fpga-comparison.md`, "Reproduce"); both need node and clone
 the XC3000 viewer at its pinned commit, and the long runs,
 `check-readings`, are not CI's.
 
-A second job, `emulator`, runs `make emulator` beside `other-checks`:
+A further job, `emulator`, runs `make emulator` beside the others:
 smartclock-emu on mc683xx, its clippy and every test
 ([`emulator.md`](../emulator.md)); then `make emulator-slow`, the
 tests ignored as too slow unoptimized, the temporary holdovers.  It
@@ -2291,7 +2295,7 @@ pull request it and `emulator-wasm` run only where anything they build
 or read changed against its base, as `report-decompiled` does (below):
 `tools/ci/emulator-needed BASE` decides, and holds their list.
 
-On an `ubuntu-26.04` runner it installs `gcc-m68k-linux-gnu` (gcc 15),
+On an `ubuntu-26.04` runner each of the three installs `gcc-m68k-linux-gnu` (gcc 15),
 `binutils-m68k-linux-gnu`, `clang-21`, which `check-magic-numbers`
 parses the C with, and the FPGA checks' Icarus Verilog, Yosys and
 poppler-utils, from the archive and uv 0.13.2 through
@@ -2307,11 +2311,10 @@ reached the console's data stack (`libc.h`'s `libc_doprnt`).  The
 function check measures the C as a given gcc compiles it, so a gcc
 that changes its code can change the figures.  clang-format is
 `clang-format-21`, named through `CLANG_FORMAT`: 19, 20 and 21 format
-the C alike, and 18 formats three of the files otherwise.  Most of
-the run's time is `report-decompiled`'s.  `checks`, the required check,
-passes only if `other-checks`, the emulator's two jobs and every
-image's `report-decompiled` pass, each skipped only where its guard
-said so.
+the C alike, and 18 formats three of the files otherwise.  `checks`,
+the required check, passes only if `image-diff`, `common-gps-fields`,
+`other-checks`, the emulator's two jobs and every image's
+`report-decompiled` pass, each skipped only where its guard said so.
 
 Not on a branch's own pushes: a branch with a pull request ran the job
 twice for each push, once for the push and once for the pull request,

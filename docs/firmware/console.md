@@ -1,5 +1,16 @@
 # The debug console
 
+In short:
+
+- In: `:SYSTem:LANGuage "PFORTH"` at the SCPI prompt; the console
+  answers `pForth $Revision: 1.2 $` on the same port and settings.
+  Stop anything holding the port first.
+- Out: `halt`, back to SCPI with no restart and no EEPROM write.  A
+  power cycle also returns to SCPI.  There is no `bye` or `quit`.
+- Words defined in one visit are gone in the next.
+
+See "Getting to it" and "Leaving it" below.
+
 The firmware contains a Forth interpreter, identified by
 `pForth $Revision: 1.2 $` at `0x28fa4`.
 

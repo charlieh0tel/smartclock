@@ -260,6 +260,10 @@ page on a timer: set AbleSign's item duration to 0, for one.
 The live, status, stability, correlation and tempco pages show one
 receiver at a time, chosen by a selector that appears once there is
 more than one and follows receivers and daemons as they come and go.
+It lists them by model and then serial, so a unit moves in it only when
+another comes or goes, not when its daemon stops answering or starts
+again; with none asked for, the first live one is chosen.  A selector
+the reader has open or focused is not rewritten until it is left.
 The address carries the choice as `?receiver=<id>`, so it survives a
 reload and moving between pages.  The pages share one lifecycle, in
 `crates/smartclock-web/src/common.js`: a change of receiver clears

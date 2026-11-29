@@ -678,7 +678,7 @@ impl Logs {
 }
 
 /// Every receiver the logs hold or a daemon is attached to, for the
-/// page's selector: live ones first, then by when last seen.
+/// page's selector, in [`Listed::order`].
 ///
 /// A unit a daemon is attached to but no log names yet -- answered
 /// `*IDN?` moments ago, first row not yet written -- is listed from
@@ -736,13 +736,15 @@ impl Listed {
         }
     }
 
-    /// Where it goes in the selector: live ones first, then by when
-    /// last seen.
+    /// Where it goes in the selector: by model, then serial.
+    ///
+    /// Nothing that changes from one read to the next, so the list
+    /// only changes when a unit comes or goes.  Not by when last seen,
+    /// which swaps live units as each writes a row, nor live ones
+    /// first, which moves a unit each time its daemon stops answering
+    /// and starts again; the label says which are live.
     fn order(a: &Self, b: &Self) -> Ordering {
-        b.instance
-            .is_some()
-            .cmp(&a.instance.is_some())
-            .then_with(|| b.receiver.last_seen.cmp(&a.receiver.last_seen))
+        (&a.receiver.model, &a.receiver.serial).cmp(&(&b.receiver.model, &b.receiver.serial))
     }
 }
 
@@ -866,6 +868,7 @@ mod tests {
     use super::DEVIATION;
     use super::INLINED;
     use super::KIOSK;
+    use super::Listed;
     use super::Logs;
     use super::PAGE;
     use super::SKY;
@@ -873,6 +876,7 @@ mod tests {
     use super::STYLE;
     use super::TEMPCO;
     use super::inlined;
+    use smartclock_log::reader::Receiver;
     use smartclock_log::timestamp::Stored;
     use std::path::Path;
     use std::sync::Arc;
@@ -934,6 +938,46 @@ mod tests {
             started.elapsed()
         );
         assert!(silent.join().expect("the silent request").is_err());
+    }
+
+    #[test]
+    fn the_selector_lists_by_model_and_serial_whatever_is_live_or_seen() {
+        let listed = |model: &str, serial: &str, seen: &str, live: bool| {
+            Listed::new(
+                Receiver {
+                    id: 0,
+                    serial: serial.to_owned(),
+                    model: model.to_owned(),
+                    firmware: String::new(),
+                    first_seen: String::new(),
+                    last_seen: seen.to_owned(),
+                    gps_engine: None,
+                },
+                live.then(|| serial.to_owned()),
+            )
+        };
+        let order = |mut found: Vec<Listed>| {
+            found.sort_by(Listed::order);
+            found
+                .into_iter()
+                .map(|l| l.receiver.serial)
+                .collect::<Vec<_>>()
+        };
+        let expected = vec!["A", "B", "C"];
+        let one = order(vec![
+            listed("Z3801A", "C", "2026-09-03T00:00:00Z", true),
+            listed("58503A", "A", "2026-09-01T00:00:00Z", false),
+            listed("58503A", "B", "2026-09-02T00:00:00Z", true),
+        ]);
+        // The same units a read later: seen at other times, one gone
+        // from live to history and one back, and found in another order.
+        let two = order(vec![
+            listed("58503A", "B", "2026-09-01T00:00:00Z", false),
+            listed("58503A", "A", "2026-09-04T00:00:00Z", true),
+            listed("Z3801A", "C", "2026-09-02T00:00:00Z", false),
+        ]);
+        assert_eq!(one, expected);
+        assert_eq!(two, expected);
     }
 
     #[test]

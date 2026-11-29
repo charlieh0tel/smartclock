@@ -439,59 +439,89 @@ test("a range's mean and σ are those of every reading, pooled from its buckets"
   expect(got.empty).toEqual({ stats: null, lower: null, upper: null });
 });
 
-test("the TI is given a band of its locked readings when asked, and keeps it across a reload", async ({ page }) => {
+test("the TI always has a band of its locked readings, in the not-tracked color, broken where not locked", async ({ page }) => {
   const fake = twoUnits();
   const locked = [];
   page.on("request", (r) => {
     const q = new URL(r.url()).searchParams;
     if (r.url().includes("/api/history") && q.get("locked") === "1") locked.push(q.get("columns"));
   });
+  // The locked answer with its first half of buckets empty, as a
+  // stretch the receiver was not locked through.
+  const answer = fake.answer.bind(fake);
+  fake.answer = (endpoint, u, query) => {
+    const body = answer(endpoint, u, query);
+    if (endpoint !== "history" || query.get("locked") !== "1") return body;
+    const half = Math.floor(body.at.length / 2);
+    const emptied = (values) => values.map((v, i) => (i < half ? null : v));
+    return {
+      ...body,
+      plots: body.plots.map((plot) => Object.fromEntries(
+        Object.entries(plot).map(([k, v]) => [k, Array.isArray(v) ? emptied(v) : v]))),
+    };
+  };
   await fake.install(page);
-  await page.goto(`/?receiver=${A}&last=3600`);
-  // The TI chart's series and title, its band, and the band the
-  // locked answer's buckets pool to, in ns.
+  // An old address's `cloud=off` is passed over.
+  await page.goto(`/?receiver=${A}&last=3600&cloud=off`);
+  await expect(page.locator("#columns input[data-band]")).toHaveCount(0);
+  // The TI chart's series and title, its band, the band the locked
+  // answer's buckets pool to, in ns, and the solid band-colored pixels
+  // before and after the first locked reading: only its mean line is
+  // drawn solid in it.
   const ti = () => page.evaluate(async () => {
     const chart = charts.find((c) => c.smartclockLines[0].column === "time_interval_s");
-    if (!chart) return null;
+    if (!chart?.smartclockAxis.band) return null;
     const { band } = chart.smartclockAxis;
     const receiver = new URL(location.href).searchParams.get("receiver");
-    const answer = band &&
-      await (await fetch(`/api/history?receiver=${receiver}&columns=time_interval_s&locked=1`)).json();
-    const plot = answer?.plots.find((p) => p.column === "time_interval_s");
+    const answer = await (await fetch(`/api/history?receiver=${receiver}&columns=time_interval_s&locked=1`)).json();
+    const plot = answer.plots.find((p) => p.column === "time_interval_s");
+    const { left, top, width, height } = chart.bbox;
+    const pixels = chart.ctx.getImageData(left, top, width, height).data;
+    const color = [1, 3, 5].map((i) => parseInt(MATE.slice(i, i + 2), 16));
+    const firstCovered = band.covered.findIndex((c) => c === true);
+    const edge = chart.valToPos(chart.data[0][firstCovered], "x", true) - left;
+    const solid = [0, 0];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const x = (i / 4) % width;
+      if (Math.abs(x - edge) > 1 && color.every((c, k) => Math.abs(pixels[i + k] - c) < 8)) solid[x < edge ? 0 : 1]++;
+    }
     return {
       series: chart.series.length,
       title: chart.root.querySelector(".u-title").textContent,
-      band: band && { lower: band.lower, upper: band.upper, mean: band.stats.mean },
-      pooled: plot && pooled(plot.count, scaled(plot.mean, plot.column), scaled(plot.deviation, plot.column)),
+      band: { lower: band.lower, upper: band.upper, mean: band.stats.mean },
+      pooled: pooled(plot.count, scaled(plot.mean, plot.column), scaled(plot.deviation, plot.column)),
+      firstCovered,
+      covered: band.covered.filter((c) => c === true).length,
+      uncovered: band.covered.filter((c) => c === null).length,
+      solid,
     };
   });
-  // Off by default: the trace with its min and max, and no band.
-  await expect.poll(async () => (await ti())?.series).toBe(4);
-  expect((await ti()).band).toBeUndefined();
-  expect(locked).toEqual([]);
-  await page.locator("#columns input[data-band]").check();
-  await expect.poll(() => new URL(page.url()).searchParams.get("cloud")).toBe("on");
-  // The band at the pooled mean and a σ either side, the trace and its
-  // min and max still drawn, the figures in its title.
-  await expect.poll(async () => Boolean((await ti())?.band)).toBe(true);
+  await expect.poll(async () => Boolean(await ti())).toBe(true);
   const on = await ti();
+  // The trace and its min and max still drawn, the figures in its
+  // title, pooled from the locked buckets alone.
   expect(on.series).toBe(4);
   expect(on.band.mean).toBeCloseTo(on.pooled.mean, 9);
   expect(on.band.lower).toBeCloseTo(on.pooled.mean - on.pooled.deviation, 9);
   expect(on.band.upper).toBeCloseTo(on.pooled.mean + on.pooled.deviation, 9);
   expect(on.title).toMatch(/locked: mean -?[\d.,]+ ns, σ [\d.,]+ ns$/);
   expect(locked).toContain("time_interval_s");
+  // Drawn over the locked half only.
+  expect(on.covered).toBeGreaterThan(1);
+  expect(on.uncovered).toBeGreaterThan(0);
+  expect(on.firstCovered).toBeGreaterThan(0);
+  expect(on.solid[0]).toBe(0);
+  expect(on.solid[1]).toBeGreaterThan(0);
   // Only the TI opts in: the EFC has no band.
   expect(await page.evaluate(() =>
     charts.find((c) => c.smartclockLines[0].column === "efc_percent").smartclockAxis.band)).toBeUndefined();
-  await page.reload();
-  await expect(page.locator("#columns input[data-band]")).toBeChecked();
-  await expect.poll(async () => Boolean((await ti())?.band)).toBe(true);
-  expect((await ti()).series).toBe(4);
-  await page.locator("#columns input[data-band]").uncheck();
-  await expect.poll(() => new URL(page.url()).searchParams.has("cloud")).toBe(false);
-  await expect.poll(async () => (await ti())?.band).toBeUndefined();
-  expect((await ti()).title).not.toMatch(/locked/);
+});
+
+test("the band runs over unbroken readings only, as a line does", async ({ page }) => {
+  await openAt(page, "/", "last=3600");
+  const runs = await page.evaluate(() =>
+    runsOf([1, 2, 3, 4, 5, 6, 7], [true, true, null, true, undefined, true, null]).map((r) => r.map(([x]) => x)));
+  expect(runs).toEqual([[1, 2], [4, 6]]);
 });
 
 for (const path of ["/", "/status"]) {

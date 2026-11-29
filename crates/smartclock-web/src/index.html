@@ -81,7 +81,7 @@ readRange(3600);
 // any other order made the very first tick reshuffle the stack.
 const DEFAULT_COLUMNS = [
   "time_interval_s", "efc_percent", "tracking", "not_tracking",
-  "temperature_c", "tfom", "ffom",
+  "temperature_c", "tfom", "ffom", "holdover_predicted_s",
 ];
 
 let columns = (view.get("columns") ?? view.get("column") ?? DEFAULT_COLUMNS.join(","))
@@ -92,10 +92,6 @@ let columns = (view.get("columns") ?? view.get("column") ?? DEFAULT_COLUMNS.join
 // `sensors=off`.  Kept apart from `columns=`, so an address from before
 // there were sensors shows them too.
 let withSensors = view.get("sensors") !== "off";
-// Whether the charts of BAND_COLUMNS are given their bands: only when the
-// address says `cloud=on`, the key from when a band was a cloud of each
-// bucket's, kept so addresses saved then still work.
-let withBand = view.get("cloud") === "on";
 // Whether the sensor log holds any, which decides whether the menu
 // offers them, and the columns the menu was last built from.
 let haveSensors = false;
@@ -154,7 +150,7 @@ async function draw(signal) {
     clearCharts(receivers.length ? "nothing selected" : "no receiver is logged");
     return;
   }
-  const read = await readStack(signal, wanted, listed, withBand ? BAND_COLUMNS : new Set());
+  const read = await readStack(signal, wanted, listed, BAND_COLUMNS);
   if (!read.drawn.length) {
     clearCharts(read.why);
     return;
@@ -243,10 +239,6 @@ function pickers(plottable) {
   // Only what this unit measures is offered.  `order` keeps the rest, so
   // a column ticked for another unit stays chosen for when it is back.
   const menu = order.filter((c) => c !== PAIRED[1] && measures(c));
-  const bandable = menu.filter((c) => BAND_COLUMNS.has(c));
-  const bandHint = "A line at the mean of the range's readings taken while locked, shaded " +
-    "one standard deviation of them either side, behind the trace and its min and max; " +
-    `the title gives both.  For ${bandable.map(columnName).join("; ")}.`;
   const shown = (c) => (c === PAIRED[0] ? "# sats" : columnName(c));
   const hover = (c) => hintText(...(c === PAIRED[0] ? PAIRED : [c]));
   $("columns").innerHTML = menu
@@ -264,25 +256,12 @@ function pickers(plottable) {
       ? ` <label title="The host's sensors, from smartclock-sensord">` +
         `<input type="checkbox" data-sensors${withSensors ? " checked" : ""}> ` +
         `<span class="hinted">Sensors</span></label>`
-      : "") +
-    (bandable.length
-      ? ` <label title="${esc(bandHint)}">` +
-        `<input type="checkbox" data-band${withBand ? " checked" : ""}> ` +
-        `<span class="hinted">Mean ± σ</span></label>`
       : "");
   const sensorBox = $("columns").querySelector("input[data-sensors]");
   if (sensorBox) {
     sensorBox.onchange = () => {
       withSensors = sensorBox.checked;
       remember({ sensors: withSensors ? null : "off" });
-      soon();
-    };
-  }
-  const bandBox = $("columns").querySelector("input[data-band]");
-  if (bandBox) {
-    bandBox.onchange = () => {
-      withBand = bandBox.checked;
-      remember({ cloud: withBand ? "on" : null });
       soon();
     };
   }

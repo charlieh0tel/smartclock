@@ -112,12 +112,18 @@ async function ask(url, signal, timeout = QUICK_TIMEOUT) {
 // ------------------------------------------------------------- receiver
 
 // The receiver every page is about.  Null until the list has been read,
-// and then always set: the server defaults to the unit seen most
-// recently, and pinning that choice keeps a later request from
-// disagreeing with an earlier one.
+// and then always set: pinning the choice keeps a later request from
+// disagreeing with an earlier one about the server's default, the unit
+// seen most recently.
 let unit = null;
-// The receivers the server last listed.
+// The receivers the server last listed, by model and then serial.
 let receivers = [];
+
+// Where a receiver goes in the picker, as the server orders them too.
+// Nothing that changes between reads, so the list moves only when a
+// unit comes or goes, whatever order the server's answer is in.
+const pickerKey = (r) => `${r.model ?? ""}\0${r.serial}`;
+const byPickerKey = (a, b) => (pickerKey(a) < pickerKey(b) ? -1 : pickerKey(a) > pickerKey(b) ? 1 : 0);
 
 function withUnit(q) {
   if (unit !== null) q.set("receiver", unit);
@@ -199,13 +205,13 @@ const unitName = (serial) => {
 
 // Read the list of receivers and redraw the picker from it.  The unit
 // comes from the address when it names one the server lists, and is
-// otherwise the first it lists: live ones ahead of history.  A failed
-// read keeps the list it had.  The bar is hidden for one unit or none:
-// a control whose only option is the one already chosen is noise.
+// otherwise the first live one listed, or failing that the first.  A
+// failed read keeps the list it had.  The bar is hidden for one unit or
+// none: a control whose only option is the one already chosen is noise.
 async function listReceivers() {
   const list = await getJson("/api/receivers");
   if (list.error || !Array.isArray(list)) return;
-  receivers = list;
+  receivers = [...list].sort(byPickerKey);
   // Compare sets receivers against each other; with one or none it only
   // repeats the live and stability pages.  Read again with the list, so
   // the tab comes back when a second receiver's log appears.
@@ -214,11 +220,12 @@ async function listReceivers() {
   }
   if (unit === null && list.length) {
     const asked = new URLSearchParams(location.search).get("receiver");
-    unit = (list.find((r) => r.serial === asked) ?? list[0]).serial;
+    unit = (receivers.find((r) => r.serial === asked)
+      ?? receivers.find((r) => r.instance !== null) ?? receivers[0]).serial;
     carryUnit();
   }
   const bar = $("unit-bar");
-  // A page without the picker, the kiosk, is shown the first unit.
+  // A page without the picker, the kiosk, is shown that unit.
   if (!bar) return;
   if (list.length < 2) {
     update(bar, "hidden", true);
@@ -234,16 +241,17 @@ async function listReceivers() {
 }
 
 // The picker's options, from the receivers last listed, with the unit
-// chosen.
+// chosen.  Not while the reader has the picker open or focused, where
+// a rewrite moves or closes the list under them: once it blurs.
 function drawPicker() {
+  if (document.activeElement === $("unit")) return;
   // A unit chosen earlier that the server no longer lists stays chosen,
   // and says so, rather than being swapped for another under the
   // reader's feet.
   const options = receivers.some((r) => r.serial === unit) ? receivers : [...receivers, { serial: unit }];
   // The port too, for a live unit: it is how the bench names them.
   const label = (r) => unitName(r.serial) + (r.instance ? ` on ${r.instance}` : "");
-  // Written only on a change, which also leaves a list the reader has
-  // open alone.
+  // Written only on a change.
   showHtml($("unit"), options
     .map((r) => `<option value="${esc(r.serial)}">${esc(label(r))}</option>`)
     .join(""));
@@ -678,7 +686,10 @@ async function content(spec) {
   paintCached();
   await listReceivers();
   carryUnit();
-  if ($("unit")) $("unit").onchange = () => switchTo($("unit").value);
+  if ($("unit")) {
+    $("unit").onchange = () => switchTo($("unit").value);
+    $("unit").onblur = () => receivers.length > 1 && drawPicker();
+  }
   page.chosen?.();
   tick();
   setInterval(tick, STRIP_EVERY);

@@ -693,6 +693,47 @@ test("the compare tab shows with two receivers", async ({ page }) => {
   await expect(page.locator('nav a[href*="/compare"]')).toBeVisible();
 });
 
+// The serials the picker offers, in its order.
+const offered = (page) => page.locator("#unit option").evaluateAll((os) => os.map((o) => o.value));
+
+test("the picker keeps its order whatever order the server lists in, and whichever are live", async ({ page }) => {
+  // Listed live ones first, as a server once did, then the same units
+  // with the other one live.
+  const fake = new Fake([receiver(B, MODE[B], 222), receiver(A, MODE[A], 111)]);
+  fake.unit(A).up = false;
+  await fake.install(page);
+  await page.goto("/");
+  // With none asked for, the first live one.
+  await expect(page.locator("#unit")).toHaveValue(B);
+  expect(await offered(page)).toEqual([A, B]);
+  fake.units.reverse();
+  fake.unit(A).up = true;
+  fake.unit(B).up = false;
+  await page.evaluate(() => listReceivers());
+  await expect(page.locator("#unit-seen")).toContainText("last seen");
+  expect(await offered(page)).toEqual([A, B]);
+  await expect(page.locator("#unit")).toHaveValue(B);
+});
+
+for (const how of ["focused", "open"]) {
+  test(`a picker the reader has ${how} is not rewritten until it blurs`, async ({ page }) => {
+    const C = "3333A33333";
+    const fake = twoUnits();
+    await open(page, fake, "/");
+    await expect.poll(() => offered(page)).toEqual([A, B]);
+    if (how === "open") await page.locator("#unit").click();
+    else await page.locator("#unit").focus();
+    fake.units.push(receiver(C, "Locked", 333));
+    await page.evaluate(() => listReceivers());
+    expect(await offered(page)).toEqual([A, B]);
+    if (how === "open") await page.keyboard.press("Escape");
+    expect(await offered(page)).toEqual([A, B]);
+    await page.locator("#unit").blur();
+    await expect.poll(() => offered(page)).toEqual([A, B, C]);
+    await expect(page.locator("#unit")).toHaveValue(A);
+  });
+}
+
 test("a history slower than the strip's timeout is still drawn", async ({ page }) => {
   // A slow host takes several seconds to read days of the log; the
   // page must wait for it rather than give up at the strip's 5 s.

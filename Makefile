@@ -114,11 +114,11 @@ test-web:
 # correlation pages from one bench's three receivers and its sensor log,
 # and the live and stability pages from one receiver's current log:
 #   make screenshots SHOTS_FROM="--log-dir BENCH --receiver 3710A01056 \
-#     --span 86400 --stability-span 604800 --against sensor:temperature:ambient \
+#     --span 86400 --long-span 604800 --against sensor:temperature:ambient \
 #     --only web-compare.png --only web-compare-stability.png \
 #     --only web-correlation.png --only web-correlation-page.png"
 #   node tools/screenshots.mjs --log-dir CURRENT --receiver 3710A01056 \
-#     --span 86400 --stability-span 604800 --only web-live.png --only web-stability.png
+#     --span 86400 --long-span 604800 --only web-live.png --only web-stability.png
 screenshots:
 	node tools/screenshots.mjs --sim $(SHOTS_FROM)
 

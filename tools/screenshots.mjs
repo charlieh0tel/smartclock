@@ -54,8 +54,8 @@ const { values: opts } = parseArgs({
     "log-dir": { type: "string", multiple: true },
     receiver: { type: "string" },
     span: { type: "string", default: "21600" },
-    // The stability pages' span, longer: a deviation wants a long run.
-    "stability-span": { type: "string" },
+    // The LONG pages' span: a deviation wants a long run.
+    "long-span": { type: "string" },
     sim: { type: "boolean", default: false },
     against: { type: "string" },
     only: { type: "string", multiple: true },
@@ -64,26 +64,31 @@ const { values: opts } = parseArgs({
 });
 const OUT = path.resolve(opts.out);
 if (!opts.url === !opts["log-dir"] && !opts.sim) {
-  console.error("usage: screenshots.mjs (--url URL | --log-dir DIR) [--receiver SERIAL] [--span SECONDS] [--stability-span SECONDS] [--against MEASURE] [--only FILE ...] [--sim] [--out DIR]");
+  console.error("usage: screenshots.mjs (--url URL | --log-dir DIR) [--receiver SERIAL] [--span SECONDS] [--long-span SECONDS] [--against MEASURE] [--only FILE ...] [--sim] [--out DIR]");
   process.exit(2);
 }
 
-// The pages, each with its path, what shows it is drawn, and the
-// panels to shoot, from the one holding the first selector to the one
-// holding the last; FULL for the whole page; the window's worth from
-// the top without either.
+// The pages: the file each is shot to, its path, what shows it is
+// drawn, the span it is shown over (SHORT, --span; LONG,
+// --long-span, for the pages that want a long run), and the panels to
+// shoot, from the one holding the first selector to the one holding
+// the last; FULL for the whole page; the window's worth from the top
+// without either.
 const FULL = "full";
+const SHORT = "span";
+const LONG = "long-span";
 const PAGES = [
   // From the tabs down through the charts and their readout, without
   // the receiver's journal below them.
-  ["web-live.png", "/", "#charts .uplot", ["nav", "#charts"]],
-  ["web-stability.png", "/adev", "#chart-tdev .uplot", FULL],
-  ["web-compare.png", "/compare", "#chart-deviation .uplot", FULL],
+  { file: "web-live.png", where: "/", drawn: "#charts .uplot", span: SHORT, panels: ["nav", "#charts"] },
+  { file: "web-stability.png", where: "/adev", drawn: "#chart-tdev .uplot", span: LONG, panels: FULL },
+  { file: "web-compare.png", where: "/compare", drawn: "#chart-deviation .uplot", span: SHORT, panels: FULL },
   // The receivers' stability side by side, at the foot of the page.
-  ["web-compare-stability.png", "/compare", "#chart-deviation .uplot", ["#chart-deviation", "#chart-deviation"]],
+  { file: "web-compare-stability.png", where: "/compare", drawn: "#chart-deviation .uplot", span: LONG,
+    panels: ["#chart-deviation", "#chart-deviation"] },
   // The scatter and the lag, what the page is for, and the page.
-  ["web-correlation.png", "/correlation", "#scatter .uplot", ["#scatter", "#lag"]],
-  ["web-correlation-page.png", "/correlation", "#scatter .uplot", FULL],
+  { file: "web-correlation.png", where: "/correlation", drawn: "#scatter .uplot", span: SHORT, panels: ["#scatter", "#lag"] },
+  { file: "web-correlation-page.png", where: "/correlation", drawn: "#scatter .uplot", span: SHORT, panels: FULL },
 ];
 
 // What the correlation page sets EFC against: --against, a measure as
@@ -176,11 +181,11 @@ async function web(browser, { url, strip }) {
   const range = (span) => `receiver=${receiver.serial}&from=${to - Number(span)}&to=${to}&refresh=off`;
   const page = await browser.newPage({ viewport: VIEWPORT });
   const shots = PAGES
-    .filter(([file]) => !opts.only || opts.only.includes(file))
-    .filter(([, where]) => where !== "/compare" || receivers.length > 1);
-  for (const [file, where, drawn, panels] of shots) {
+    .filter(({ file }) => !opts.only || opts.only.includes(file))
+    .filter(({ where }) => where !== "/compare" || receivers.length > 1);
+  for (const { file, where, drawn, span: kind, panels } of shots) {
     const extra = where === "/correlation" ? await correlated(url, receivers, receiver) : "";
-    const span = file.includes("stability") ? opts["stability-span"] ?? opts.span : opts.span;
+    const span = kind === LONG ? opts[LONG] ?? opts[SHORT] : opts[SHORT];
     await page.goto(`${url}${where}?${range(span)}${extra ? `&${extra}` : ""}`);
     if (!strip) await page.addStyleTag({ content: "#status { display: none; }" });
     await page.waitForSelector(drawn);

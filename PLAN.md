@@ -368,6 +368,12 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   or the lag curve, so they get no endpoint.  The one server change is
   `locked=1`, because the mode is text and cannot be averaged into a
   bucket after the fact.
+- The tempco page's estimate of c is computed on the server, where
+  correlation's is not: the loop's average of the oven current has to
+  be rebuilt reading by reading, which buckets would blur, and months
+  of medium-tier passes are too many to send a browser.  The math is
+  in `smartclock::tempco`; the reader takes one row per medium pass.
+  It never writes c to the receiver.  `docs/views.md`.
 - The live page's TI band (the range's locked mean, shaded a standard
   deviation either side, behind the trace) is pooled from each
   bucket's count and standard deviation, which `/api/history` gives

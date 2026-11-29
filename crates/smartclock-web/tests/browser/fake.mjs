@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => JSON.parse(readFileSync(join(here, "fixtures", `${name}.json`), "utf8"));
 const RECORDED = Object.fromEntries(
-  ["receivers", "snapshot", "info", "journal", "facts", "history", "adev", "status", "about"].map((n) => [n, fixture(n)]),
+  ["receivers", "snapshot", "info", "journal", "facts", "history", "adev", "tempco", "status", "about"].map((n) => [n, fixture(n)]),
 );
 const UPLOT = join(here, "node_modules", "uplot", "dist");
 
@@ -38,8 +38,9 @@ const FROM_DAEMON = new Set(["snapshot", "info", "status"]);
 //   skew     seconds its history's times move, each kept inside its
 //            bucket as the server's mean times are
 //   gain     what its history's values are multiplied by
+//   tempco   fields of its tempco answer in place of the recorded ones
 export function receiver(serial, mode, present, columns = RECORDED.history.plottable) {
-  return { serial, up: true, mode, present, startup: null, delay: {}, columns, skew: 0, gain: 1 };
+  return { serial, up: true, mode, present, startup: null, delay: {}, columns, skew: 0, gain: 1, tempco: {} };
 }
 
 // A plot's values multiplied by `gain`.
@@ -115,6 +116,9 @@ export class Fake {
         return u.startup == null
           ? { ...body, present: u.present }
           : { ...body, present: u.present, startups: 1, startup: u.startup };
+      case "tempco":
+        // Its reading counts are `present`, so the page says whose it is.
+        return { ...body, readings: u.present, locked: u.present, with_current: u.present, ...u.tempco };
       case "history": {
         // With `everyColumn`, every column asked for: the recorded ones
         // as recorded, any other in the first recorded one's shape, so

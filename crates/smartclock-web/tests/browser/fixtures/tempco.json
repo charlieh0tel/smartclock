@@ -1,0 +1,75 @@
+{
+  "readings": 43200,
+  "locked": 42800,
+  "with_current": 42800,
+  "stored": -33.65,
+  "slopes": [
+    {
+      "lag_s": 10,
+      "pairs": 41906,
+      "slope": -0.5,
+      "error": 0.5
+    },
+    {
+      "lag_s": 30,
+      "pairs": 13968,
+      "slope": -4.1,
+      "error": 0.8
+    },
+    {
+      "lag_s": 60,
+      "pairs": 6981,
+      "slope": -9.6,
+      "error": 1.1
+    },
+    {
+      "lag_s": 120,
+      "pairs": 3490,
+      "slope": -17.2,
+      "error": 1.6
+    },
+    {
+      "lag_s": 300,
+      "pairs": 1395,
+      "slope": -29.1,
+      "error": 2.6
+    },
+    {
+      "lag_s": 600,
+      "pairs": 697,
+      "slope": -33.0,
+      "error": 3.9
+    },
+    {
+      "lag_s": 900,
+      "pairs": 463,
+      "slope": -35.0,
+      "error": 5.0
+    },
+    {
+      "lag_s": 1800,
+      "pairs": 231,
+      "slope": -36.1,
+      "error": 6.8
+    },
+    {
+      "lag_s": 3600,
+      "pairs": 115,
+      "slope": -37.0,
+      "error": 9.5
+    },
+    {
+      "lag_s": 7200,
+      "pairs": 57,
+      "slope": -41.0,
+      "error": 13.0
+    },
+    {
+      "lag_s": 14400,
+      "pairs": 28,
+      "slope": -41.5,
+      "error": 19.0
+    }
+  ],
+  "truncated": false
+}

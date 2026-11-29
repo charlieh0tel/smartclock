@@ -33,7 +33,9 @@ use smartclock::discipline::Gains;
 use smartclock::discipline::Reference;
 use smartclock::discipline::Update;
 use smartclock::discipline::average_current;
-use smartclock::types::EfcPercent;
+use smartclock::discipline::counts;
+use smartclock::discipline::counts_per_percent;
+use smartclock::discipline::percent;
 
 /// The loop's constants by image, which `make check-loop-constants`
 /// holds to the images.
@@ -62,25 +64,6 @@ const WARM_UP: f64 = 5.0;
 /// `--aging-window`'s default, seconds: the aging fit's window, the
 /// interval at which a new fit can change d.
 const ESTIMATE_WINDOW: u32 = smartclock::aging::ENTRY_SECONDS;
-
-/// EFC counts in one percent of the EFC's range: −100 % to +100 % is
-/// the 20-bit range (`EfcPercent::from_raw`).
-fn counts_per_percent() -> f64 {
-    f64::from(EfcPercent::FULL_SCALE) / 200.0
-}
-
-/// The bottom of the EFC's range, percent: count 0.
-const EFC_BOTTOM_PERCENT: f64 = -100.0;
-
-/// An EFC in percent as counts.
-fn counts(percent: f64) -> f64 {
-    (percent - EFC_BOTTOM_PERCENT) * counts_per_percent()
-}
-
-/// An EFC in counts as percent.
-fn percent(counts: f64) -> f64 {
-    counts / counts_per_percent() + EFC_BOTTOM_PERCENT
-}
 
 #[derive(Args)]
 pub(crate) struct SimulateLoopArgs {
@@ -908,16 +891,16 @@ mod tests {
     use smartclock::discipline::ClosedLoop;
     use smartclock::discipline::Disturbance;
     use smartclock::discipline::Update;
+    use smartclock::discipline::counts;
+    use smartclock::discipline::counts_per_percent;
+    use smartclock::discipline::percent;
 
     use super::CONSTANTS;
     use super::ESTIMATE_WINDOW;
     use super::Logged;
     use super::SimulateLoopArgs;
-    use super::counts;
-    use super::counts_per_percent;
     use super::estimate;
     use super::latest;
-    use super::percent;
     use super::simulate;
     use super::timed;
     use super::warm_up_blocks;

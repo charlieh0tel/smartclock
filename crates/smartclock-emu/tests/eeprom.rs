@@ -35,6 +35,13 @@ const THRESHOLD: &str = ":SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold"
 /// register"): `0x4000c0`, two records of `0x80` bytes.
 const NV_RECORDS: std::ops::Range<usize> = 0xc0..0x1c0;
 
+/// The last byte `nv_save` writes of slot 0, which it copies out in
+/// ascending order: the record is through to the working file once the
+/// emulator traces the write.  The emulator holds the working file open
+/// while it runs, which Windows lets no one else read, so the test
+/// reads it only after the emulator is killed.
+const NV_SLOT_0_LAST_BYTE: &str = "40013f";
+
 /// The threshold set: twice the dump's 86400.
 const WANTED: f64 = 172_800.0;
 
@@ -53,32 +60,32 @@ fn threshold(session: &mut Session<Box<dyn Transport + Send>>) -> f64 {
 }
 
 #[test]
-#[cfg_attr(
-    windows,
-    ignore = "reads the working file while the emulator holds its lock, which Windows enforces"
-)]
 fn a_saved_setting_survives_a_kill_and_a_restart() {
     let eeprom = Scratch::new("persist");
     let dump = std::fs::read(common::dump()).expect("the dump");
 
-    let first = Emulator::start_past_self_test(&eeprom.0, &[]);
+    let first = Emulator::start_past_self_test(&eeprom.0, &["--watch", NV_SLOT_0_LAST_BYTE]);
     let mut session = first.session();
-    let unsaved = std::fs::read(&eeprom.0).expect("the working file");
     assert_ne!(
         threshold(&mut session),
         WANTED,
         "the dump's own, to be changed"
     );
+    // the writes traced before the setting are not its save
+    while first.lines.try_recv().is_ok() {}
     session
         .query(&format!("{THRESHOLD} {WANTED}"))
         .expect("the threshold is set");
+    let written = format!("address=0x{NV_SLOT_0_LAST_BYTE:0>8} ");
     let started = Instant::now();
-    while std::fs::read(&eeprom.0).expect("the working file")[NV_RECORDS] == unsaved[NV_RECORDS] {
-        assert!(
-            started.elapsed() < SAVE_LIMIT,
-            "the NV register not written through within {SAVE_LIMIT:?}"
-        );
-        std::thread::sleep(Duration::from_millis(100));
+    loop {
+        let left = SAVE_LIMIT.saturating_sub(started.elapsed());
+        let line = first.lines.recv_timeout(left).unwrap_or_else(|error| {
+            panic!("the NV register not written through within {SAVE_LIMIT:?}: {error}")
+        });
+        if line.contains("access=write") && line.contains(&written) {
+            break;
+        }
     }
     // as a power cut would stop it, a moment after the record changed
     std::thread::sleep(Duration::from_millis(500));
@@ -86,6 +93,10 @@ fn a_saved_setting_survives_a_kill_and_a_restart() {
 
     let held = std::fs::read(&eeprom.0).expect("the working file");
     assert_eq!(held.len(), dump.len(), "whole");
+    assert_ne!(
+        held[NV_RECORDS], dump[NV_RECORDS],
+        "the NV register written through"
+    );
 
     let second = Emulator::start_past_self_test(&eeprom.0, &[]);
     let mut session = second.session();

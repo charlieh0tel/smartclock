@@ -245,7 +245,7 @@ fn flash(
     let (after, mode) = receiver(link, firmware, Some(&before.serial))?;
     let (revision, after_suffix) = after.firmware.rsplit_once('-').expect("validated revision");
     ensure!(
-        mode == Mode::Primary && revision == firmware.profile.revision,
+        mode == Mode::Primary && revision == firmware.revision,
         "primary did not boot after flashing: {after}; leave daemon stopped"
     );
     if after_suffix != suffix {
@@ -326,7 +326,7 @@ fn warn_experimental(firmware: &Firmware) {
     eprintln!(
         "warning: {} rev {} is an owner-built, non-HP image, accepted only under \
          --experimental and unverified on hardware.",
-        firmware.profile.model, firmware.profile.revision
+        firmware.profile.model, firmware.revision
     );
 }
 
@@ -356,7 +356,7 @@ pub(crate) fn run(
     };
     println!(
         "Image: {} {}; SHA-256 {}; boot checksums valid",
-        firmware.profile.model, firmware.profile.revision, firmware.profile.sha256
+        firmware.profile.model, firmware.revision, firmware.sha256
     );
     let Some(path) = device else {
         ensure!(!args.write, "--write needs --device");
@@ -393,12 +393,12 @@ pub(crate) fn run(
     if !args.write || args.no_readback {
         return Ok(());
     }
-    let profile = firmware.profile;
-    if console::exit_for(profile.model, profile.revision).is_none() {
+    let model = firmware.profile.model;
+    if console::exit_for(model, &firmware.revision).is_none() {
         println!(
-            "No installer exit is known for {} {}: the readback leaves the console \
+            "No installer exit is known for {model} {}: the readback leaves the console \
              with halt only, and a power cycle if that fails.",
-            profile.model, profile.revision
+            firmware.revision
         );
     }
     readback(session.into_transport(), &firmware, config)

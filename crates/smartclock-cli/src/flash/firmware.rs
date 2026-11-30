@@ -38,49 +38,67 @@ impl Layout {
         }
     }
 
-    pub(super) fn verify(self, bytes: &[u8]) -> Result<(), ImageError> {
+    /// Every checksum the boot code checks: the sum the image's bytes
+    /// give and where the image stores it.
+    fn sums(self, bytes: &[u8]) -> Vec<Sum> {
         match self {
-            Self::AmdLanes => {
-                for (start, end) in [
-                    (self.primary_start(), AMD_BANK_SIZE),
-                    (AMD_BANK_SIZE, IMAGE_SIZE),
-                ] {
-                    for lane in 0..2 {
-                        let sum = bytes[start + lane..end - 4]
-                            .iter()
-                            .step_by(2)
-                            .fold(0u16, |sum, &b| sum.wrapping_add(u16::from(b)));
-                        let stored =
-                            u16::from_be_bytes([bytes[end - 4 + lane], bytes[end - 2 + lane]]);
-                        if sum != stored {
-                            return Err(ImageError::Checksum {
-                                address: start,
-                                lane,
-                            });
-                        }
-                    }
-                }
-            }
-            Self::IntelWords => {
-                // Z3816A reset code 0x526..0x53a, not the AMD lane sums.
-                let sum = bytes[self.primary_start()..IMAGE_SIZE - 2]
+            Self::AmdLanes => [
+                (self.primary_start(), AMD_BANK_SIZE),
+                (AMD_BANK_SIZE, IMAGE_SIZE),
+            ]
+            .into_iter()
+            .flat_map(|(start, end)| {
+                (0..2).map(move |lane| Sum {
+                    value: bytes[start + lane..end - 4]
+                        .iter()
+                        .step_by(2)
+                        .fold(0u16, |sum, &b| sum.wrapping_add(u16::from(b))),
+                    stored_at: [end - 4 + lane, end - 2 + lane],
+                    address: start,
+                    lane,
+                })
+            })
+            .collect(),
+            // Z3816A reset code 0x526..0x53a, not the AMD lane sums.
+            Self::IntelWords => vec![Sum {
+                value: bytes[self.primary_start()..IMAGE_SIZE - 2]
                     .as_chunks::<2>()
                     .0
                     .iter()
                     .fold(0u16, |sum, word| {
                         sum.wrapping_add(u16::from_be_bytes([word[0], word[1]]))
-                    });
-                let stored = u16::from_be_bytes([bytes[IMAGE_SIZE - 2], bytes[IMAGE_SIZE - 1]]);
-                if sum != stored {
-                    return Err(ImageError::Checksum {
-                        address: self.primary_start(),
-                        lane: 0,
-                    });
-                }
-            }
+                    }),
+                stored_at: [IMAGE_SIZE - 2, IMAGE_SIZE - 1],
+                address: self.primary_start(),
+                lane: 0,
+            }],
         }
-        Ok(())
     }
+
+    pub(super) fn verify(self, bytes: &[u8]) -> Result<(), ImageError> {
+        self.sums(bytes).into_iter().try_for_each(|sum| {
+            let [high, low] = sum.stored_at;
+            if u16::from_be_bytes([bytes[high], bytes[low]]) == sum.value {
+                Ok(())
+            } else {
+                Err(ImageError::Checksum {
+                    address: sum.address,
+                    lane: sum.lane,
+                })
+            }
+        })
+    }
+}
+
+/// One boot checksum: the sum of the bytes it covers, the image's
+/// addresses of its high and low byte, and the range and lane it covers
+/// for reporting.
+#[derive(Debug)]
+struct Sum {
+    value: u16,
+    stored_at: [usize; 2],
+    address: usize,
+    lane: usize,
 }
 
 /// Model provenance comes from the audited dump, never its filename or
@@ -156,6 +174,10 @@ pub(super) const EXPERIMENTAL: &[Profile] = &[];
 pub(super) struct Firmware {
     bytes: Vec<u8>,
     pub(super) profile: &'static Profile,
+    /// The primary revision the image carries.
+    pub(super) revision: String,
+    /// Its SHA-256, lowercase hex.
+    pub(super) sha256: String,
 }
 
 impl Firmware {
@@ -170,9 +192,14 @@ impl Firmware {
         let profile = PROFILES
             .iter()
             .find(|p| p.sha256 == hash)
-            .ok_or(ImageError::Unknown(hash))?;
+            .ok_or_else(|| ImageError::Unknown(hash.clone()))?;
         profile.layout.verify(&bytes)?;
-        Ok(Self { bytes, profile })
+        Ok(Self {
+            bytes,
+            profile,
+            revision: profile.revision.to_owned(),
+            sha256: hash,
+        })
     }
 
     /// As [`Firmware::validate`], but also recognizes the owner-built
@@ -187,11 +214,19 @@ impl Firmware {
                 let profile = EXPERIMENTAL
                     .iter()
                     .find(|profile| profile.sha256 == hash)
-                    .ok_or(ImageError::Unknown(hash))?;
+                    .ok_or_else(|| ImageError::Unknown(hash.clone()))?;
                 // validate() already confirmed the 512 KiB size; the
                 // checksum still must pass for an experimental image too.
                 profile.layout.verify(&bytes)?;
-                Ok((Self { bytes, profile }, true))
+                Ok((
+                    Self {
+                        bytes,
+                        profile,
+                        revision: profile.revision.to_owned(),
+                        sha256: hash,
+                    },
+                    true,
+                ))
             }
             Err(other) => Err(other),
         }

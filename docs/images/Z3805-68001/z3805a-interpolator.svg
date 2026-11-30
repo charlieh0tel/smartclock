@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="790" viewBox="0 0 1240 790" font-family="DejaVu Sans, Verdana, Arial, Helvetica, sans-serif">
+<title>Z3805A time-interval interpolator</title>
+<rect x="0" y="0" width="1240" height="790" fill="#ffffff"/>
+<g stroke="#1a1a1a" fill="#1a1a1a" stroke-linecap="round" stroke-linejoin="round">
+<text x="20" y="30" text-anchor="start" font-size="16" stroke="none" font-weight="bold">Z3805A time-interval interpolator (Z3805-68001), buzzed out power off, 2026-11-29 and 2026-11-30</text>
+<text x="20" y="52" text-anchor="start" font-size="12" stroke="none">Solid: measured by meter.  Dashed: not measured.  Values read from markings; no voltage was measured.  VCC is U36-20, the ADC's supply.</text>
+<rect x="100" y="80" width="100" height="50" fill="#f4f6fa" stroke-width="1.8"/>
+<text x="150" y="101" text-anchor="middle" font-size="12" stroke="none" font-weight="bold">U40</text>
+<text x="150" y="117" text-anchor="middle" font-size="11" stroke="none">78L12 (8L12A)</text>
+<line x1="40" y1="100" x2="100" y2="100" stroke-width="1.6"/>
+<text x="40" y="92" text-anchor="start" font-size="11" stroke="none">+12 V</text>
+<text x="92" y="96" text-anchor="end" font-size="11" stroke="none">8</text>
+<text x="208" y="96" text-anchor="start" font-size="11" stroke="none">1</text>
+<text x="156" y="144" text-anchor="start" font-size="11" stroke="none">2</text>
+<line x1="150" y1="130" x2="150" y2="140" stroke-width="1.6"/>
+<line x1="150" y1="140" x2="150" y2="150" stroke-width="1.6"/>
+<line x1="138" y1="150" x2="162" y2="150" stroke-width="1.6"/>
+<line x1="142" y1="154" x2="158" y2="154" stroke-width="1.6"/>
+<line x1="146" y1="158" x2="154" y2="158" stroke-width="1.6"/>
+<line x1="200" y1="100" x2="1140" y2="100" stroke-width="1.6"/>
+<text x="760" y="92" text-anchor="start" font-size="11" stroke="none">U40 out (voltage not measured)</text>
+<circle cx="240" cy="100" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="240" y1="100" x2="240" y2="136.0" stroke-width="1.6"/>
+<line x1="228" y1="136.0" x2="252" y2="136.0" stroke-width="2.2"/>
+<line x1="228" y1="144.0" x2="252" y2="144.0" stroke-width="2.2"/>
+<line x1="240" y1="144.0" x2="240" y2="180" stroke-width="1.6"/>
+<line x1="240" y1="180" x2="240" y2="190" stroke-width="1.6"/>
+<line x1="228" y1="190" x2="252" y2="190" stroke-width="1.6"/>
+<line x1="232" y1="194" x2="248" y2="194" stroke-width="1.6"/>
+<line x1="236" y1="198" x2="244" y2="198" stroke-width="1.6"/>
+<text x="228" y="146" text-anchor="end" font-size="11" stroke="none">C</text>
+<circle cx="320" cy="100" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="320" y1="100" x2="320" y2="195.0" stroke-width="1.6"/>
+<polyline points="320,195.0 326,200.0 314,205.0 326,210.0 314,215.0 326,220.0 314,225.0 326,230.0 320,235.0" fill="none"/>
+<line x1="320" y1="235.0" x2="320" y2="330" stroke-width="1.6"/>
+<text x="308" y="210" text-anchor="end" font-size="11" stroke="none">1472</text>
+<text x="308" y="225" text-anchor="end" font-size="11" stroke="none">14.7 kΩ</text>
+<circle cx="480" cy="100" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="480" y1="100" x2="480" y2="160.0" stroke-width="1.6"/>
+<polyline points="480,160.0 486,165.0 474,170.0 486,175.0 474,180.0 486,185.0 474,190.0 486,195.0 480,200.0" fill="none"/>
+<line x1="480" y1="200.0" x2="480" y2="260" stroke-width="1.6"/>
+<text x="492" y="175" text-anchor="start" font-size="11" stroke="none">681R</text>
+<text x="492" y="190" text-anchor="start" font-size="11" stroke="none">681 Ω</text>
+<rect x="60" y="300" width="140" height="400" fill="#f4f6fa" stroke-width="1.8"/>
+<text x="130" y="610" text-anchor="middle" font-size="12" stroke="none" font-weight="bold">U32 XC3042</text>
+<text x="130" y="626" text-anchor="middle" font-size="11" stroke="none">FPGA, PC84</text>
+<text x="192" y="334" text-anchor="end" font-size="11" stroke="none">P81</text>
+<text x="206" y="326" text-anchor="start" font-size="11" stroke="none">81</text>
+<text x="192" y="444" text-anchor="end" font-size="11" stroke="none">P79</text>
+<text x="206" y="436" text-anchor="start" font-size="11" stroke="none">79</text>
+<text x="192" y="524" text-anchor="end" font-size="11" stroke="none">P76</text>
+<text x="206" y="516" text-anchor="start" font-size="11" stroke="none">76</text>
+<text x="192" y="544" text-anchor="end" font-size="11" stroke="none">P77</text>
+<text x="206" y="536" text-anchor="start" font-size="11" stroke="none">77</text>
+<text x="192" y="564" text-anchor="end" font-size="11" stroke="none">P2</text>
+<text x="206" y="556" text-anchor="start" font-size="11" stroke="none">2</text>
+<text x="192" y="656" text-anchor="end" font-size="11" stroke="none">P3-P6,</text>
+<text x="192" y="670" text-anchor="end" font-size="11" stroke="none">P8-P11</text>
+<line x1="200" y1="330" x2="240.0" y2="330" stroke-width="1.6"/>
+<polyline points="240.0,330 245.0,336 250.0,324 255.0,336 260.0,324 265.0,336 270.0,324 275.0,336 280.0,330" fill="none"/>
+<line x1="280.0" y1="330" x2="320" y2="330" stroke-width="1.6"/>
+<text x="260" y="318" text-anchor="middle" font-size="11" stroke="none">4641</text>
+<text x="260" y="350" text-anchor="middle" font-size="11" stroke="none">4.64 kΩ</text>
+<circle cx="320" cy="330" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="320" y1="330" x2="480" y2="330" stroke-width="1.6"/>
+<line x1="368" y1="250" x2="392" y2="250" stroke-width="2"/>
+<text x="380" y="245" text-anchor="middle" font-size="11" stroke="none">VCC</text>
+<line x1="380" y1="250" x2="380" y2="281.0" stroke-width="1.6"/>
+<line x1="380" y1="299.0" x2="380" y2="330" stroke-width="1.6"/>
+<polygon points="371,281.0 389,281.0 380,299.0" fill="#ffffff"/>
+<line x1="371" y1="299.0" x2="389" y2="299.0" stroke-width="2"/>
+<circle cx="380" cy="330" r="3.2" fill="#1a1a1a" stroke="none"/>
+<text x="368" y="284" text-anchor="end" font-size="11" stroke="none">CR18</text>
+<text x="368" y="299" text-anchor="end" font-size="11" stroke="none">A7p</text>
+<circle cx="512" cy="330" r="30" fill="none" stroke-width="1.4"/>
+<line x1="480" y1="330" x2="500" y2="330" stroke-width="1.6"/>
+<line x1="500" y1="308" x2="500" y2="352" stroke-width="2.6"/>
+<line x1="500" y1="318" x2="530" y2="298" stroke-width="1.6"/>
+<line x1="530" y1="298" x2="530" y2="260" stroke-width="1.6"/>
+<line x1="500" y1="342" x2="530" y2="362" stroke-width="1.6"/>
+<line x1="530" y1="362" x2="530" y2="440" stroke-width="1.6"/>
+<polygon points="503,316 514,304 517,313" stroke="none"/>
+<text x="488" y="322" text-anchor="end" font-size="11" stroke="none">1</text>
+<text x="538" y="290" text-anchor="start" font-size="11" stroke="none">2</text>
+<text x="538" y="382" text-anchor="start" font-size="11" stroke="none">3</text>
+<text x="552" y="326" text-anchor="start" font-size="12" stroke="none" font-weight="bold">Q2</text>
+<text x="552" y="341" text-anchor="start" font-size="11" stroke="none">PNP, SOT-23</text>
+<line x1="480" y1="260" x2="600" y2="260" stroke-width="1.6"/>
+<circle cx="530" cy="260" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="588" y1="170" x2="612" y2="170" stroke-width="2"/>
+<text x="600" y="165" text-anchor="middle" font-size="11" stroke="none">VCC</text>
+<line x1="600" y1="170" x2="600" y2="206.0" stroke-width="1.6"/>
+<line x1="600" y1="224.0" x2="600" y2="260" stroke-width="1.6"/>
+<polygon points="591,224.0 609,224.0 600,206.0" fill="#ffffff"/>
+<line x1="591" y1="206.0" x2="609" y2="206.0" stroke-width="2"/>
+<text x="612" y="205" text-anchor="start" font-size="11" stroke="none">CR19</text>
+<text x="612" y="220" text-anchor="start" font-size="11" stroke="none">A7p</text>
+<circle cx="380" cy="100" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="380" y1="100" x2="380" y2="134.0" stroke-width="1.6"/>
+<line x1="368" y1="134.0" x2="392" y2="134.0" stroke-width="2.2"/>
+<line x1="368" y1="142.0" x2="392" y2="142.0" stroke-width="2.2"/>
+<line x1="380" y1="142.0" x2="380" y2="176" stroke-width="1.6"/>
+<line x1="380" y1="176" x2="380" y2="186" stroke-width="1.6"/>
+<line x1="368" y1="186" x2="392" y2="186" stroke-width="1.6"/>
+<line x1="372" y1="190" x2="388" y2="190" stroke-width="1.6"/>
+<line x1="376" y1="194" x2="384" y2="194" stroke-width="1.6"/>
+<text x="398" y="136" text-anchor="start" font-size="11" stroke="none">RA5</text>
+<text x="398" y="151" text-anchor="start" font-size="11" stroke="none">0.1 µF</text>
+<text x="398" y="166" text-anchor="start" font-size="11" stroke="none">by marking</text>
+<line x1="200" y1="440" x2="345.0" y2="440" stroke-width="1.6"/>
+<polyline points="345.0,440 350.0,446 355.0,434 360.0,446 365.0,434 370.0,446 375.0,434 380.0,446 385.0,440" fill="none"/>
+<line x1="385.0" y1="440" x2="530" y2="440" stroke-width="1.6"/>
+<text x="365" y="428" text-anchor="middle" font-size="11" stroke="none">100 Ω</text>
+<circle cx="530" cy="440" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="530" y1="440" x2="700" y2="440" stroke-width="1.6"/>
+<circle cx="600" cy="440" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="600" y1="440" x2="600" y2="460.0" stroke-width="1.6"/>
+<line x1="588" y1="460.0" x2="612" y2="460.0" stroke-width="2.2"/>
+<line x1="588" y1="468.0" x2="612" y2="468.0" stroke-width="2.2"/>
+<line x1="600" y1="468.0" x2="600" y2="488" stroke-width="1.6"/>
+<line x1="600" y1="488" x2="600" y2="498" stroke-width="1.6"/>
+<line x1="588" y1="498" x2="612" y2="498" stroke-width="1.6"/>
+<line x1="592" y1="502" x2="608" y2="502" stroke-width="1.6"/>
+<line x1="596" y1="506" x2="604" y2="506" stroke-width="1.6"/>
+<text x="620" y="470" text-anchor="start" font-size="11" stroke="none">RS2, 470 pF</text>
+<text x="620" y="485" text-anchor="start" font-size="11" stroke="none">by marking</text>
+<rect x="700" y="380" width="160" height="320" fill="#f4f6fa" stroke-width="1.8"/>
+<text x="780" y="412" text-anchor="middle" font-size="11" stroke="none">20 VCC</text>
+<text x="780" y="592" text-anchor="middle" font-size="12" stroke="none" font-weight="bold">U36 TLC0820AC</text>
+<text x="780" y="607" text-anchor="middle" font-size="11" stroke="none">8-bit ADC</text>
+<line x1="768" y1="350" x2="792" y2="350" stroke-width="2"/>
+<text x="780" y="345" text-anchor="middle" font-size="11" stroke="none">VCC</text>
+<line x1="780" y1="350" x2="780" y2="380" stroke-width="1.6"/>
+<text x="708" y="444" text-anchor="start" font-size="11" stroke="none">ANLG IN</text>
+<text x="692" y="436" text-anchor="end" font-size="11" stroke="none">1</text>
+<line x1="200" y1="520" x2="700" y2="520" stroke-width="1.6"/>
+<text x="708" y="524" text-anchor="start" font-size="11" stroke="none">WR/RDY</text>
+<text x="692" y="516" text-anchor="end" font-size="11" stroke="none">6</text>
+<line x1="200" y1="540" x2="700" y2="540" stroke-width="1.6"/>
+<text x="708" y="544" text-anchor="start" font-size="11" stroke="none">RD</text>
+<text x="692" y="536" text-anchor="end" font-size="11" stroke="none">8</text>
+<line x1="200" y1="560" x2="700" y2="560" stroke-width="1.6"/>
+<text x="708" y="564" text-anchor="start" font-size="11" stroke="none">CS</text>
+<text x="692" y="556" text-anchor="end" font-size="11" stroke="none">13</text>
+<text x="208" y="576" text-anchor="start" font-size="11" stroke="none">P2 tied Low in the design</text>
+<text x="708" y="624" text-anchor="start" font-size="11" stroke="none">INT</text>
+<text x="692" y="616" text-anchor="end" font-size="11" stroke="none">9</text>
+<line x1="700" y1="620" x2="670" y2="620" stroke-width="1.6"/>
+<text x="664" y="624" text-anchor="end" font-size="11" stroke="none">open</text>
+<line x1="200" y1="660" x2="700" y2="660" stroke-width="3.2"/>
+<line x1="440" y1="652" x2="452" y2="668" stroke-width="1.6"/>
+<text x="446" y="650" text-anchor="middle" font-size="11" stroke="none">8</text>
+<text x="708" y="664" text-anchor="start" font-size="11" stroke="none">D0-D7</text>
+<text x="692" y="652" text-anchor="end" font-size="11" stroke="none">2-5, 14-17</text>
+<text x="206" y="652" text-anchor="start" font-size="11" stroke="none">3-6, 8-11</text>
+<line x1="780" y1="700" x2="780" y2="720" stroke-width="1.6" stroke-dasharray="6 4"/>
+<line x1="780" y1="720" x2="780" y2="730" stroke-width="1.6"/>
+<line x1="768" y1="730" x2="792" y2="730" stroke-width="1.6"/>
+<line x1="772" y1="734" x2="788" y2="734" stroke-width="1.6"/>
+<line x1="776" y1="738" x2="784" y2="738" stroke-width="1.6"/>
+<text x="788" y="714" text-anchor="start" font-size="11" stroke="none">10</text>
+<text x="800" y="738" text-anchor="start" font-size="11" stroke="none">GND (not measured)</text>
+<text x="852" y="464" text-anchor="end" font-size="11" stroke="none">REF+</text>
+<text x="868" y="456" text-anchor="start" font-size="11" stroke="none">12</text>
+<text x="852" y="544" text-anchor="end" font-size="11" stroke="none">REF-</text>
+<text x="868" y="536" text-anchor="start" font-size="11" stroke="none">11</text>
+<text x="852" y="624" text-anchor="end" font-size="11" stroke="none">MODE</text>
+<text x="868" y="616" text-anchor="start" font-size="11" stroke="none">7</text>
+<line x1="860" y1="460" x2="1000" y2="460" stroke-width="1.6"/>
+<line x1="860" y1="540" x2="1000" y2="540" stroke-width="1.6"/>
+<line x1="860" y1="620" x2="880.0" y2="620" stroke-width="1.6"/>
+<polyline points="880.0,620 885.0,626 890.0,614 895.0,626 900.0,614 905.0,626 910.0,614 915.0,626 920.0,620" fill="none"/>
+<line x1="920.0" y1="620" x2="940" y2="620" stroke-width="1.6"/>
+<line x1="940" y1="620" x2="940" y2="600" stroke-width="1.6"/>
+<line x1="928" y1="600" x2="952" y2="600" stroke-width="2"/>
+<text x="940" y="595" text-anchor="middle" font-size="11" stroke="none">VCC</text>
+<text x="866" y="646" text-anchor="start" font-size="11" stroke="none">≈990 Ω to VCC</text>
+<text x="866" y="661" text-anchor="start" font-size="11" stroke="none">in circuit; part</text>
+<text x="866" y="676" text-anchor="start" font-size="11" stroke="none">not identified</text>
+<line x1="988" y1="380" x2="1012" y2="380" stroke-width="2"/>
+<text x="1000" y="375" text-anchor="middle" font-size="11" stroke="none">VCC</text>
+<line x1="1000" y1="380" x2="1000" y2="400.0" stroke-width="1.6"/>
+<polyline points="1000,400.0 1006,405.0 994,410.0 1006,415.0 994,420.0 1006,425.0 994,430.0 1006,435.0 1000,440.0" fill="none"/>
+<line x1="1000" y1="440.0" x2="1000" y2="460" stroke-width="1.6"/>
+<text x="988" y="420" text-anchor="end" font-size="11" stroke="none">681R</text>
+<text x="988" y="435" text-anchor="end" font-size="11" stroke="none">681 Ω</text>
+<circle cx="1000" cy="460" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="1000" y1="460" x2="1000" y2="480.0" stroke-width="1.6"/>
+<polyline points="1000,480.0 1006,485.0 994,490.0 1006,495.0 994,500.0 1006,505.0 994,510.0 1006,515.0 1000,520.0" fill="none"/>
+<line x1="1000" y1="520.0" x2="1000" y2="540" stroke-width="1.6"/>
+<text x="988" y="500" text-anchor="end" font-size="11" stroke="none">4220</text>
+<text x="988" y="515" text-anchor="end" font-size="11" stroke="none">422 Ω</text>
+<circle cx="1000" cy="540" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="1000" y1="540" x2="1000" y2="570.0" stroke-width="1.6"/>
+<polyline points="1000,570.0 1006,575.0 994,580.0 1006,585.0 994,590.0 1006,595.0 994,600.0 1006,605.0 1000,610.0" fill="none"/>
+<line x1="1000" y1="610.0" x2="1000" y2="640" stroke-width="1.6"/>
+<text x="988" y="585" text-anchor="end" font-size="11" stroke="none">162R</text>
+<text x="988" y="600" text-anchor="end" font-size="11" stroke="none">162 Ω</text>
+<line x1="1000" y1="640" x2="1000" y2="650" stroke-width="1.6"/>
+<line x1="988" y1="650" x2="1012" y2="650" stroke-width="1.6"/>
+<line x1="992" y1="654" x2="1008" y2="654" stroke-width="1.6"/>
+<line x1="996" y1="658" x2="1004" y2="658" stroke-width="1.6"/>
+<rect x="1080" y="420" width="140" height="220" fill="#f4f6fa" stroke-width="1.8"/>
+<text x="1150" y="590" text-anchor="middle" font-size="12" stroke="none" font-weight="bold">U37</text>
+<text x="1150" y="606" text-anchor="middle" font-size="11" stroke="none">MC144110DW</text>
+<text x="1150" y="622" text-anchor="middle" font-size="11" stroke="none">hex 6-bit DAC</text>
+<text x="1150" y="440" text-anchor="middle" font-size="11" stroke="none">20 VDD</text>
+<line x1="1140" y1="100" x2="1140" y2="420" stroke-width="1.6"/>
+<circle cx="1140" cy="100" r="3.2" fill="#1a1a1a" stroke="none"/>
+<line x1="1000" y1="460" x2="1020.0" y2="460" stroke-width="1.6"/>
+<polyline points="1020.0,460 1025.0,466 1030.0,454 1035.0,466 1040.0,454 1045.0,466 1050.0,454 1055.0,466 1060.0,460" fill="none"/>
+<line x1="1060.0" y1="460" x2="1080" y2="460" stroke-width="1.6"/>
+<text x="1040" y="446" text-anchor="middle" font-size="11" stroke="none">562R</text>
+<text x="1040" y="482" text-anchor="middle" font-size="11" stroke="none">562 Ω</text>
+<text x="1088" y="464" text-anchor="start" font-size="11" stroke="none">Q3 Out</text>
+<text x="1072" y="455" text-anchor="end" font-size="11" stroke="none">6</text>
+<line x1="1000" y1="540" x2="1020.0" y2="540" stroke-width="1.6"/>
+<polyline points="1020.0,540 1025.0,546 1030.0,534 1035.0,546 1040.0,534 1045.0,546 1050.0,534 1055.0,546 1060.0,540" fill="none"/>
+<line x1="1060.0" y1="540" x2="1080" y2="540" stroke-width="1.6"/>
+<text x="1040" y="526" text-anchor="middle" font-size="11" stroke="none">2151</text>
+<text x="1040" y="562" text-anchor="middle" font-size="11" stroke="none">2.15 kΩ</text>
+<text x="1088" y="544" text-anchor="start" font-size="11" stroke="none">Q4 Out</text>
+<text x="1074" y="535" text-anchor="end" font-size="11" stroke="none">13</text>
+<line x1="1140" y1="640" x2="1140" y2="660" stroke-width="1.6"/>
+<line x1="1140" y1="660" x2="1140" y2="670" stroke-width="1.6"/>
+<line x1="1128" y1="670" x2="1152" y2="670" stroke-width="1.6"/>
+<line x1="1132" y1="674" x2="1148" y2="674" stroke-width="1.6"/>
+<line x1="1136" y1="678" x2="1144" y2="678" stroke-width="1.6"/>
+<text x="1148" y="654" text-anchor="start" font-size="11" stroke="none">9</text>
+<text x="1010" y="712" text-anchor="start" font-size="11" stroke="none">Din 1, ENB 8, CLK 12: not traced</text>
+<text x="1010" y="727" text-anchor="start" font-size="11" stroke="none">Q1, Q2, Q5, Q6 Out (2, 4, 15, 17):</text>
+<text x="1010" y="742" text-anchor="start" font-size="11" stroke="none">not traced</text>
+</g>
+</svg>

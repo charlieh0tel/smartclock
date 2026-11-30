@@ -171,7 +171,7 @@ name = "hex_dac"
 type = "mc144110"
 attach = [{ qspi = 2, mask = 0xf }]                       # read: QSPI_HDAC, code 2, three 12-bit words (structures.md)
 marking = "MC144110DW"                                    # board: U37
-parameters = { vdd_volts = 5.0 }                          # inferred: the emulator's; open: its VDD rail (item 23)
+parameters = { vdd_volts = 5.0 }                          # inferred: the emulator's; board: VDD is U40's output, its voltage open (hardware-investigations.md, item 23)
 
 # inferred: initial 0x8000, mid-scale, as the AD569 below
 [[peripheral]]
@@ -197,9 +197,10 @@ parameters = { cs = "low", hbe = "low", ldac = "low", vref_negative_volts = -5.0
 [[peripheral]]
 name = "interpolator"
 type = "smartclock-interpolator"
-# inferred: not in the FPGA; its byte comes in on P3 to P6, P8 to P11
-# (counter.md, "What the netlist shows"); U36, a TLC0820A parallel ADC,
-# the candidate (board: board-atlas.html); trimmed by the hex DAC's
+# board: not in the FPGA; U36, a TLC0820AC parallel ADC, Q2, CR18,
+# CR19 and the ramp capacitor RS2, U36's byte on P3 to P6, P8 to P11
+# and U37's Q3 and Q4 outputs on its REF+ and REF-
+# (hardware-investigations.md, item 28); trimmed by the hex DAC's
 # channels 2 and 3 (read: ti.c; emulator.md)
 [peripheral.parameters]
 trim_vss = 0.0                                            # inferred: as hex_dac's vss_volts

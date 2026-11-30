@@ -156,8 +156,12 @@ four pins besides the bus, and P2 is not one.
 In the Z3815A P78 and P84 are inputs: BG takes the count's start from
 P82, P84 or P78 as register 2's field EG selects.  In the Z3817A P84
 is an input, AG taking the start from P82 or P84 as register 4's bit 0
-selects, and P78 is the one 1 PPS output.  What the board takes
-from any of these pins is open.
+selects, and P78 is the one 1 PPS output.  On the Z3805A's board
+P2, P76, P77, P79 and P81 drive the interpolator, P2 U36's CS, P76
+its WR/RDY, P77 its RD, P79 its ramp through 100 Ω and P81 Q2's base
+(measured; `hardware-investigations.md`, item 28).  What the board
+takes from the others, and from any pin on the other boards, is
+open.
 
 ## Roles and tiles
 
@@ -507,7 +511,8 @@ nets it quotes that had them.
   and Z3816A's P7 and P53 (10 MHz and 19.6608 MHz, inferred from the
   phase detector's ratios, and ACLK then P7 x 12,288 / 6250); and how
   the firmware's 100 ns scale fits a 9.8304 MHz GCLK.
-- What the board takes from the outputs ("Outputs"), and what drives
+- What the board takes from the outputs ("Outputs"), but the
+  Z3805A's interpolator pins, and what drives
   the Z3815A's P84 and P35.
 - How the interpolator reads the start pulse with the reference bit
   Low (`z3805a-trace.md`, "Confidence").

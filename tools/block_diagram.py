@@ -23,7 +23,6 @@ The data, one JSON object:
                        pages' index lists
     intro              the header's paragraphs
     marks              the confidence marks, {id, text}, in legend order
-    speculative        what "(?)" means, a paragraph
     size               the diagram's width and height, in its units
     caption            the diagram's caption
     groups             dashed outlines around blocks, {id, title, sub,
@@ -32,9 +31,7 @@ The data, one JSON object:
                        designators, each linked to its row there), sub
                        (lines under the title), functions ({text, mark},
                        lines inside a large block, the first's baseline
-                       at functions_top), x, y, w, h, mark,
-                       speculative (true draws it dashed, its title
-                       with "(?)"), source
+                       at functions_top), x, y, w, h, mark, source
     edges              each signal: id, from, to (block or group ids),
                        points (the line, [x, y] each, the first on the
                        from block's outline, the last on the to block's),
@@ -42,7 +39,7 @@ The data, one JSON object:
                        anchor], the label's first baseline), pins
                        ([text, x, y, anchor] each, drawn inside a block
                        at the line's end), both (an arrowhead at each
-                       end), mark, speculative, source
+                       end), mark, source
     unlisted           designators the board atlas does not list yet
     notes              paragraphs under the diagram
     left_out           what is not drawn, and why
@@ -120,10 +117,9 @@ figure { margin: 0; }
 .diagram svg { display: block; width: 100%; height: auto; }
 figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
 /* The drawing: a block's outline and a line take their mark's color;
-   inferred is dashed, open dotted, and a speculative block dashed. */
+   inferred is dashed and open dotted; a group is dashed. */
 .dg-box { fill: var(--panel); stroke: var(--c); stroke-width: 1.6; }
-.dg-box.spec, .dg-group { stroke-dasharray: 7 4; }
-.dg-group { fill: none; stroke: var(--c); stroke-width: 1.4; }
+.dg-group { fill: none; stroke: var(--c); stroke-width: 1.4; stroke-dasharray: 7 4; }
 .dg-line { fill: none; stroke: var(--c); stroke-width: 1.6; }
 .dg-line.c-inferred { stroke-dasharray: 6 4; }
 .dg-line.c-open { stroke-dasharray: 2 3; }
@@ -228,10 +224,6 @@ def text(x, y, klass, content, anchor="start"):
             f"{html.escape(content)}</text>")
 
 
-def titled(box):
-    return box["title"] + (" (?)" if box.get("speculative") else "")
-
-
 def marker_id(mark):
     return f"dg-head-{mark}"
 
@@ -250,18 +242,17 @@ def draw_group(group):
     x, y = group["x"], group["y"]
     return [f'<a href="#{entry_anchor(group["id"])}" aria-label="{html.escape(plain(group["title"]))}">',
             f'<rect class="dg-group c-{group["mark"]}" x="{x}" y="{y}" width="{group["w"]}" height="{group["h"]}" rx="6"/>',
-            text(x + 2 * INSET + 4, y + TITLE_STEP + 2, "dg-title", titled(group)),
+            text(x + 2 * INSET + 4, y + TITLE_STEP + 2, "dg-title", group["title"]),
             text(x + 2 * INSET + 4, y + TITLE_STEP + 2 + LINE_STEP, "dg-sub", group["sub"]),
             "</a>"]
 
 
 def draw_block(block):
     x, y, w, h = block["x"], block["y"], block["w"], block["h"]
-    spec = " spec" if block.get("speculative") else ""
     lines = block.get("sub", [])
     functions = block.get("functions", [])
-    out = [f'<a href="#{entry_anchor(block["id"])}" aria-label="{html.escape(titled(block))}">',
-           f'<rect class="dg-box c-{block["mark"]}{spec}" x="{x}" y="{y}" width="{w}" height="{h}" rx="4"/>']
+    out = [f'<a href="#{entry_anchor(block["id"])}" aria-label="{html.escape(block["title"])}">',
+           f'<rect class="dg-box c-{block["mark"]}" x="{x}" y="{y}" width="{w}" height="{h}" rx="4"/>']
     if functions:
         # A large block: its title and lines at the top, its functions
         # from functions_top down, its mark in the corner.
@@ -277,7 +268,7 @@ def draw_block(block):
         top = y + (h - TITLE_STEP - LINE_STEP * (len(lines) + 1)) / 2 + TITLE_STEP - 4
         out.append(text(x + w / 2, top + LINE_STEP * (len(lines) + 1), f"dg-mark c-{block['mark']}",
                         block["mark"], "middle"))
-    out.append(text(x + w / 2, top, "dg-title", titled(block), "middle"))
+    out.append(text(x + w / 2, top, "dg-title", block["title"], "middle"))
     for i, line in enumerate(lines):
         out.append(text(x + w / 2, top + LINE_STEP * (i + 1), "dg-sub", line, "middle"))
     out.append("</a>")
@@ -298,8 +289,7 @@ def draw_edge(edge):
         for i, line in enumerate(lines):
             tail = ""
             if i == len(lines) - 1:
-                spec = " (?)" if edge.get("speculative") else ""
-                tail = f'{html.escape(spec)} <tspan class="dg-mark c-{mark}">{mark}</tspan>'
+                tail = f' <tspan class="dg-mark c-{mark}">{mark}</tspan>'
             out.append(f'<text class="dg-label" x="{x}" y="{y + LABEL_STEP * i}" text-anchor="{anchor}">'
                        f"{html.escape(line)}{tail}</text>")
     for pin, x, y, anchor in edge.get("pins", []):
@@ -364,7 +354,6 @@ def render(data):
     for m in data["marks"]:
         emit(f'    <li class="c-{m["id"]}">{legend_line(m["id"])}<span>{mark(m["id"])} {r(m["text"])}</span></li>')
     emit("  </ul>")
-    emit(f"  <p>{r(data['speculative'])}</p>")
     emit("</section>")
 
     emit('<figure class="card diagram">')
@@ -380,7 +369,7 @@ def render(data):
     for box in data["groups"] + data["blocks"]:
         parts = ", ".join(html.escape(ref) + " (?)" if ref in unlisted else atlas_link(ref)
                           for ref in box.get("parts", []))
-        emit(f'    <li id="{entry_anchor(box["id"])}"><b>{html.escape(titled(box))}</b> {mark(box["mark"])}'
+        emit(f'    <li id="{entry_anchor(box["id"])}"><b>{html.escape(box["title"])}</b> {mark(box["mark"])}'
              + (f' <span class="parts">{parts}</span>' if parts else "")
              + f'<span class="source">{r(box["source"])}</span></li>')
     emit("  </ul>")
@@ -390,11 +379,10 @@ def render(data):
     emit('  <ul class="entries">')
     for edge in data["edges"]:
         arrow = " ↔ " if edge.get("both") else " → "
-        ends = titled(boxes[edge["from"]]) + arrow + titled(boxes[edge["to"]])
+        ends = boxes[edge["from"]]["title"] + arrow + boxes[edge["to"]]["title"]
         # A line with no label or pin is named by its ends alone.
         name = edge_name(edge)
-        spec = " (?)" if edge.get("speculative") else ""
-        emit(f'    <li id="{entry_anchor(edge["id"])}"><b>{html.escape((name or ends) + spec)}</b> {mark(edge["mark"])}'
+        emit(f'    <li id="{entry_anchor(edge["id"])}"><b>{html.escape(name or ends)}</b> {mark(edge["mark"])}'
              + (f' <span class="parts">{html.escape(ends)}</span>' if name else "")
              + f'<span class="source">{r(edge["source"])}</span></li>')
     emit("  </ul>")

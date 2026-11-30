@@ -128,7 +128,7 @@
     },
     {
       "net": "Interpolator control",
-      "note": "{{U36}} pin 7 (MODE) reads about 990 ohm to U36's VCC, a pull-up, its part not identified.  Pin 9 (INT) runs through two vias and on, with no 0 ohm path to any pin of U32 or U33: open.",
+      "note": "{{U36}} pin 7 (MODE) is traced to no part; it reads about 990 ohm to U36's VCC in circuit, perhaps a chip's protection diode, and its level is not established.  Pin 9 (INT) runs through two vias and on, with no 0 ohm path to any pin of U32 or U33: open.  Pin 10 (GND) is on ground.",
       "path": "{{U32}} pin 76 to {{U36}} pin 6 (WR/RDY), pin 77 to pin 8 (RD), pin 2 to pin 13 (CS)"
     },
     {
@@ -179,7 +179,7 @@
     "Which byte {{U9}} and {{U16}} each take.",
     "Whether the Z3805A's and Z3801A's J12 are the BDM header the 58503A's is ([[docs/hardware-investigations.md|item 13]]).",
     "The DUART's /INTR to U33's /IRQ2, and whether {{U29}} is between them; on the bench 58503A /IRQ2 follows the DUART's interrupt output, measured powered ([[docs/hardware-investigations.md|item 21]]).",
-    "Where {{U36}}'s INT goes, {{U37}}'s serial pins and other outputs, and whether the reworked 100 ohm resistor marked 1000 is the one on U32's P79: [[docs/hardware-investigations.md|item 28]]."
+    "Where {{U36}}'s INT goes and what sets its MODE; {{U37}}'s serial pins, whose QSPI decoder is not found, and whether a trace leaves its Q2 Out; whether the reworked 100 ohm resistor marked 1000 is the one on U32's P79: [[docs/hardware-investigations.md|item 28]]."
   ],
   "parts": [
     {

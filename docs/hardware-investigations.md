@@ -1703,7 +1703,7 @@ Steps 1 to 3, the rail pin 20 is on, are done: U40's output (above).
 
 4. Read pin 12 (CLK), pin 8 (ENB) and pin 1 (Din) to ground and to
    +5 V, for the series parts or pull-ups between them and the QSPI's
-   SCK, select and MOSI.
+   SCK, select and MOSI.  Tried so far: item 28's TODO list.
 
 *Procedure, powered (needs the board running; ask first).*  The
 daemon may run.  Ground the probe's clip at the J4 or J5 shell; probe
@@ -2053,11 +2053,13 @@ given, and a resistor's value is its marking's.
 | U40's output | U40-1; U37-20 (VDD); the 1472 (14.7 kΩ) to Q2's base, its U40 end on a node with a capacitor to ground and a via to U37-20; the 681R (681 Ω) to Q2's emitter; RA5 to ground | measured; U40-1 is open to Q2's collector and has no connection to U36 |
 | Q2's base | Q2-1; CR18's cathode (0 Ω); the 4641 (4.64 kΩ) from U32-81 (P81); the 1472 | measured |
 | Q2's emitter | Q2-2; CR19's anode, 0 Ω; the 681R from U40-1 | measured: U40-1 to the emitter reads 672 and 683 Ω either way round; the net is almost 1 kΩ to ground in circuit, not ground |
-| VCC, U36's supply | U36-20; CR18's anode, by a via, with capacitors on it; CR19's cathode; the reference divider's top; the MODE pull-up | measured; no connection to U37 |
+| VCC, U36's supply | U36-20; CR18's anode, by a via, with capacitors on it; CR19's cathode; the reference divider's top | measured; no connection to U37 |
 | The ramp | Q2-3; U36-1 (ANLG IN); RS2 to ground; U32-79 (P79) through 100 Ω | measured; the 100 Ω's line runs to RS2 under the column of parts above the 2151 without touching them |
 | REF+ | U36-12; a 681R (681 Ω) to VCC; the 4220 (422 Ω) to REF-; the 562R (562 Ω) from U37-6 (Q3 Out) | measured |
 | REF- | U36-11; the 4220; a 162R (162 Ω) to ground; the 2151 (2.15 kΩ) from U37-13 (Q4 Out) | measured: U36-11 reads 147.3 Ω to ground and 456.9 Ω to VCC; the board reads 0.42 kΩ from VCC to ground |
-| Control | U32-76 (P76) to U36-6 (WR/RDY); U32-77 (P77) to U36-8 (RD); U32-2 (P2) to U36-13 (CS); U36-7 (MODE) about 990 Ω to VCC, a pull-up, its part not identified | measured |
+| Control | U32-76 (P76) to U36-6 (WR/RDY); U32-77 (P77) to U36-8 (RD); U32-2 (P2) to U36-13 (CS) | measured |
+| MODE | U36-7: traced to no part; it reads about 990 Ω to VCC in circuit, which may be a chip's protection diode | measured; its level is not established |
+| GND | U36-10 to ground | measured |
 | The byte | U36's D0 to D7 (pins 2, 3, 4, 5, 14, 15, 16, 17) to U32 pins 3, 4, 5, 6, 8, 9, 10, 11, in that order | measured |
 | INT | U36-9 to a via, across the back to a second via and on; no 0 Ω path to any pin of U32 or U33, and no resistor near U36 | measured: open |
 
@@ -2069,9 +2071,12 @@ drawing; Terminal Functions): 1 ANLG IN, 2 to 5 D0 to D3,
 `third_party/motorola/MC144110.pdf`, Figure 2: Din 1, Q1 Out 2,
 R1 Out 3, Q2 Out 4, R2 Out 5, Q3 Out 6, R3 Out 7, ENB 8, VSS 9,
 CLK 12, Q4 Out 13, R4 Out 14, Q5 Out 15, R5 Out 16, Q6 Out 17,
-R6 Out 18, Dout 19, VDD 20.  With MODE High the TLC0820A is in its
-write-read mode: CS Low and WR's falling edge start a conversion, RD
-Low puts the result on D0 to D7 (SLAS064A, Terminal Functions).
+R6 Out 18, Dout 19, VDD 20.  MODE selects the TLC0820A's mode: High
+the write-read mode, where CS Low and WR's falling edge start a
+conversion and RD Low puts the result on D0 to D7; Low the read mode,
+where RD Low starts the conversion; MODE is pulled down inside by a
+50 µA current source (SLAS064A, Terminal Functions).  Which mode the
+board uses is not established.
 
 *The FPGA's side* (**read** from the Z3805A's decoded netlist,
 `crates/smartclock-emu/src/board/fpga/z3805a.netlist`; not
@@ -2096,8 +2101,9 @@ and the 1472 from U40's output holds the base above the emitter: Q2
 is off.  When P81 goes Low the base falls until CR18 clamps it a diode
 drop below VCC; Q2 takes the 681R's current from CR19 into RS2 until
 the pulse ends.  P79 holds RS2 at 0 V through its 100 Ω before the
-start and releases it for the measurement.  The FPGA strobes U36's WR
-on P76 and RD on P77 and reads the byte on P3 to P6 and P8 to P11.
+start and releases it for the measurement.  The FPGA drives U36's WR
+on P76 and RD on P77 and reads the byte on P3 to P6 and P8 to P11; how
+the two strobes run a conversion depends on MODE's level.
 Nothing trims the ramp's current: the firmware's calibration moves
 REF+ and REF- through U37's Q3 and Q4 outputs.  No current, slope or
 reference voltage is known: U40's output is not measured, and a 78L12
@@ -2119,10 +2125,17 @@ boards carry a U36 is open.
   reference pins; U37's outputs to the references (above).
 - [ ] TODO: where U36-9 (INT) goes.
 - [ ] TODO: U37's Din (1), ENB (8) and CLK (12) to the CPU's QSPI
-  (item 23, step 4).
-- [ ] TODO: U37's other outputs, Q1, Q2, Q5 and Q6 Out (pins 2, 4, 15
-  and 17).
-- [ ] TODO: the MODE pull-up's part; U36-10 (GND) to ground.
+  (item 23, step 4).  Tried, 2026-11-30: ENB does not reach pin 13
+  (/Y2, the output code 2 selects) of U22, U23, U25 or U27, the
+  '138s; CLK comes up at a via between U23 and U20 and reads 0 Ω to
+  neither; none of the three has a direct connection to U33's pins 18
+  to 50, which carry the QSPI's pins.  The decoder that makes QSPI
+  device 2's select is not found.
+- [ ] TODO: U37's Q2 Out (pin 4): whether a trace leaves it is
+  uncertain.  No trace leaves Q1 Out (pin 2), Q5 Out (15) or Q6 Out
+  (17) (2026-11-30).
+- [ ] TODO: what sets U36-7 (MODE): traced to no part, about 990 Ω to
+  VCC in circuit.
 - [ ] TODO: the column of parts above the 2151, marked 4642 and 6812
   with a gray and a tan capacitor: their own connections.
 - [ ] TODO: whether the reworked resistor marked 1000 (`z3805a-analog-

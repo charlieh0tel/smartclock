@@ -41,6 +41,7 @@ The data, one JSON object:
                        at the line's end), both (an arrowhead at each
                        end), mark, source
     unlisted           designators the board atlas does not list yet
+    unlisted_note      what "(?)" after such a designator means
     notes              paragraphs under the diagram
     left_out           what is not drawn, and why
 
@@ -354,6 +355,7 @@ def render(data):
     for m in data["marks"]:
         emit(f'    <li class="c-{m["id"]}">{legend_line(m["id"])}<span>{mark(m["id"])} {r(m["text"])}</span></li>')
     emit("  </ul>")
+    emit(f"  <p>{r(data['unlisted_note'])}</p>")
     emit("</section>")
 
     emit('<figure class="card diagram">')

@@ -249,6 +249,15 @@ references; the search wants the low reading in 1 to 25, the high in
 201 to 225, and exactly 200 apart (199 or 201 accepted after 20
 nudges).
 
+On the Z3805A's board (**measured**, power off;
+`hardware-investigations.md`, item 28) two of the MC144110's outputs
+reach the interpolator's ADC, U36, a TLC0820AC: Q3 Out (U37 pin 6)
+its REF+ through 562 Ω, and Q4 Out (pin 13) its REF- through
+2.15 kΩ, each on a fixed divider from U36's supply to ground (681,
+422 and 162 Ω).  Nothing on the board trims the ramp's current.  Which
+of `hdac_set`'s slots reaches which output is not checked on the
+board.
+
 **Inferred:** the two references are one tick, 100 ns, apart.  The
 fraction is added to a count of ticks before the count is scaled by
 1e−7, so the scale it is divided by, the spread between the

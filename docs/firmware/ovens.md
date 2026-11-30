@@ -149,7 +149,11 @@ The Z3805A and 58503A boards carry a Motorola MC144110DW at U37, a hex
 6-bit D/A converter with a serial input: six channels of six bits, as
 `hdac` writes
 ([`board-atlas.html`](https://charlieh0tel.github.io/smartclock/board-atlas.html)).  That it is QSPI device 2 is by
-that match; its select line was not traced.
+that match; its select line was not traced.  On the Z3805A its VDD is U40's
+output, a 78L12's, and its Q3 and Q4 outputs reach the interpolator's
+ADC's REF+ and REF- (**measured**, power off;
+`hardware-investigations.md`, items 23 and 28); its serial pins, Din,
+ENB and CLK, and its other four outputs are not traced.
 
 ## The health monitor
 

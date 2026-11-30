@@ -15,7 +15,7 @@ decoded bitstream, is here.
 | Clocks | one global clock buffer, GCLK, from P7 through general routing; local clocks from logic (below) |
 | Oscillator the divide implies | 10 MHz (a divide by 10,000,000) |
 | 1 PPS output pins | P83 (bidirectional: its pad holds the pulse), P78, P45, P14 |
-| Other outputs | P2, P72, P76, P77, P79, P81, P84 |
+| Other outputs | P2, P72, P76, P77, P79, P81, P84; P2, P76, P77, P79 and P81 drive the interpolator on the board (below) |
 | Differences from the reference | none: this is the reference |
 
 The GPS 1 PPS's rising edge starts the count, and a divider tap
@@ -386,9 +386,19 @@ are outputs:
 - P82, the GPS 1 PPS, is also P16's output, and P17, held High by the
   testbench, is P84's, inverted.
 
-P83 is an input as well as an output ("The 1 PPS divider").  What the
-board takes from P2, P76, P77, P79 and P84 is not traced.  No register
-bit drives an alarm output: register 3 keeps only the sync field.
+P83 is an input as well as an output ("The 1 PPS divider").  No
+register bit drives an alarm output: register 3 keeps only the sync
+field.
+
+On the bench Z3805A's board (**measured**, power off, 2026-11-29 and
+2026-11-30; `hardware-investigations.md`, item 28) P81 reaches Q2's
+base through 4.64 kΩ, P79 the interpolator's ramp capacitor and U36's
+ANLG IN through 100 Ω, P76 U36's WR/RDY, P77 its RD, and P2 its CS;
+U36's D0 to D7 drive P3 to P6 and P8 to P11.  So (**inferred**) P79's
+0 holds the ramp at 0 V from a preset until the start's pulse begins (AI.X's F is
+AI.QY or AH.Y or BJ.Y, and BJ holds until the preset; **read**), and
+P2's Low keeps U36 selected.  What the board takes from P72 and P84 is
+not traced.
 
 ## Confidence
 
@@ -413,7 +423,8 @@ design keeps; the firmware counts with the reference bit Low too
 **Open:**
 
 - All of the above on a board, and the pins' roles, which are read
-  from the logic.
+  from the logic; the interpolator's pins are traced to their parts,
+  but no pin has been probed powered.
 - What a sync field changed from 3 does while it holds the divider.
 - How the interpolator reads a start pulse under 100 ns, as with the
   reference bit Low in count mode, where the firmware leaves it after

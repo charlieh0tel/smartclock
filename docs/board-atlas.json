@@ -134,12 +134,12 @@
     "The part that puts the switch byte at `0x302000` on the bus.  On the 58503A the byte is {{S1}}, measured ([[docs/hardware-investigations.md|item 13]]); beside S1 is {{U21}}, a 74AC251, which puts one of its eight inputs on one output, not a byte on the bus, and S1 has not been buzzed to U21 ([[docs/firmware/restart.md|The switch byte at `0x302000`]]).",
     "Which '138, if any, decodes chip select 5's window into the lamp latch, the switch byte, the FPGA and the EFC strobe, and what `0x306000`'s strobe reaches ([[docs/firmware/restart.md|The chip selects]], [[docs/hardware-investigations.md|item 20]]).",
     "What decodes the QSPI's PCS0 to PCS3 into its devices ([[docs/firmware/structures.md|The QSPI's devices]]), and whether {{U48}} and {{U50}} take device 7's word to {{U56}}.",
-    "Which rail feeds {{U37}}'s VDD ([[docs/hardware-investigations.md|item 23]]); {{U40}}, a 78L12, sits beside it.",
+    "The voltage of {{U40}}'s output, {{U37}}'s VDD, and so whether the firmware's clock to U37 is in its specification ([[docs/hardware-investigations.md|item 23]]).",
     "{{U51}} and {{U57}}, under the heatsink.",
     "Which byte {{U9}} and {{U16}} each take.",
     "Whether the Z3805A's and Z3801A's J12 are the BDM header the 58503A's is ([[docs/hardware-investigations.md|item 13]]).",
     "The DUART's /INTR to U33's /IRQ2, and whether {{U29}} is between them; on the bench 58503A /IRQ2 follows the DUART's interrupt output, measured powered ([[docs/hardware-investigations.md|item 21]]).",
-    "What {{CR18}}, {{CR19}} and the precision resistors under {{U36}} and {{U37}} do, what reads U36, and why the 100 ohm resistor beside them was reworked: [[docs/hardware-investigations.md|item 28]]."
+    "Where {{U36}}'s INT goes, {{U37}}'s serial pins and other outputs, and whether the reworked 100 ohm resistor marked 1000 is the one on U32's P79: [[docs/hardware-investigations.md|item 28]]."
   ],
   "parts": [
     {
@@ -164,8 +164,8 @@
       "marking_confidence": "board",
       "note": "Read on `z3805a-analog-back.jpg`.  A7 is the marking code a BAV99 carries; the part is not identified beyond it.  A resistor marked 1000 beside them has been reworked by hand, flux left round it (`z3805a-analog-back.jpg`, 1800,1710 to 2000,1880).",
       "ref": "CR18",
-      "role": "Not traced; under U36/U37 (inferred interpolator), by the standoffs' alignment the owner confirmed: [[docs/hardware-investigations.md|item 28]].",
-      "role_confidence": "inferred",
+      "role": "The interpolator: wired as one diode, anode its tab on U36's supply (U36-20), cathode on Q2's base (measured, [[docs/hardware-investigations.md|item 28]]); a clamp on Q2's base, inferred.",
+      "role_confidence": "board",
       "type": "dual series diode, SOT-23, BAV99 by its marking A7",
       "z3801a": {
         "note": "",
@@ -194,8 +194,8 @@
       "marking_confidence": "board",
       "note": "Read on `z3805a-analog-back.jpg`.  A7 is the marking code a BAV99 carries; the part is not identified beyond it.",
       "ref": "CR19",
-      "role": "Not traced; under U36/U37 (inferred interpolator), by the standoffs' alignment the owner confirmed: [[docs/hardware-investigations.md|item 28]].",
-      "role_confidence": "inferred",
+      "role": "The interpolator: wired as one diode, anode its tab on Q2's emitter, cathode on CR18's tab, U36's supply (measured, [[docs/hardware-investigations.md|item 28]]); the current's return while Q2 is off, inferred.",
+      "role_confidence": "board",
       "type": "dual series diode, SOT-23, BAV99 by its marking A7",
       "z3801a": {
         "note": "",
@@ -2017,15 +2017,15 @@
           "y": 51.75
         }
       },
-      "firmware": "[[docs/hardware-investigations.md|item 5]]; the interpolator's converter, inferred: [[docs/hardware-investigations.md|item 28]].",
+      "firmware": "[[docs/hardware-investigations.md|item 5]]; read through U32's register port, not a chip select or QSPI device: [[docs/hardware-investigations.md|item 28]].",
       "group": "analog",
       "id_confidence": "board",
       "marking": "TI TLC0820AC 61A95EW",
       "marking_confidence": "board",
       "note": "",
       "ref": "U36",
-      "role": "Not traced: what reads it is not in the firmware's QSPI devices or chip selects.",
-      "role_confidence": "open",
+      "role": "The interpolator's converter: ANLG IN on the ramp capacitor, D0 to D7 on U32's P3 to P6 and P8 to P11, WR/RDY, RD and CS on P76, P77 and P2, REF+ and REF- on a divider with U37's Q3 and Q4 outputs; INT open (measured, [[docs/hardware-investigations.md|item 28]]).",
+      "role_confidence": "board",
       "type": "TI TLC0820A, 8-bit A/D converter, parallel output, PLCC-20 (TI's FN package, the DW's pin numbers; [[third_party/ti/tlc0820a.pdf]], page 1)",
       "z3801a": {
         "note": "TLC0820AC, PLCC (`z3801a-analog-top.jpg`)",
@@ -2058,7 +2058,7 @@
       "marking_confidence": "board",
       "note": "",
       "ref": "U37",
-      "role": "The hex DAC: six channels of six bits that trim the counter, not an oven.  QSPI device 2 by that match; its select line was not traced.",
+      "role": "The hex DAC: six channels of six bits that trim the counter, not an oven; its Q3 and Q4 outputs reach U36's REF+ and REF- and its VDD is U40's output (measured, [[docs/hardware-investigations.md|item 28]]).  QSPI device 2 by the match; its select line was not traced.",
       "role_confidence": "inferred",
       "type": "Motorola MC144110, hex 6-bit D/A converter, serial input ([[third_party/motorola/MC144110.pdf]])",
       "z3801a": {
@@ -2186,8 +2186,8 @@
       "marking_confidence": "board",
       "note": "Read as BL12A or 8L12A on the in-chassis photos.",
       "ref": "U40",
-      "role": "A local +12 V; what it feeds was not traced.  Beside U37 (see the open items).",
-      "role_confidence": "inferred",
+      "role": "U37's VDD and the interpolator's current: its output feeds U37-20 and Q2's emitter and base (measured, [[docs/hardware-investigations.md|item 28]]); fed 12 V from the power supply, its output voltage not measured.",
+      "role_confidence": "board",
       "type": "78L12, +12 V 100 mA regulator, SO-8",
       "z3801a": {
         "note": "8L12A, a 78L12 (`z3801a-analog-top.jpg`)",

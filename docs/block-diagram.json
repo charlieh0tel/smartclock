@@ -235,50 +235,47 @@
     {
       "h": 56,
       "id": "q2",
-      "mark": "open",
+      "mark": "board",
       "parts": [
         "Q2"
       ],
-      "source": "No document on main places Q2 or gives it a role; the board atlas does not list it.  A current source charging the interpolator's capacitor is a hypothesis from photos of the analog corner.",
-      "speculative": true,
+      "source": "A PNP transistor in SOT-23, base pin 1, emitter 2, collector 3, by diode test; its base on CR18 and through 4.64 kohm on P81, its emitter on CR19 and through 681 ohm on U40's output, its collector on the ramp, measured ([[docs/hardware-investigations.md|item 28]]).  That it switches the 681 ohm's current into the ramp for the start pulse's length is inferred.",
       "sub": [
-        "current source"
+        "PNP switch"
       ],
       "title": "Q2",
-      "w": 150,
-      "x": 56,
-      "y": 404
-    },
-    {
-      "h": 72,
-      "id": "switch",
-      "mark": "open",
-      "parts": [
-        "CR18",
-        "CR19"
-      ],
-      "source": "No document on main places CR18 or CR19; the board atlas does not list them.  Dual diodes steering the current into the capacitor for as long as P81's pulse lasts is a hypothesis.",
-      "speculative": true,
-      "sub": [
-        "diode switch",
-        "BAV99 by marking"
-      ],
-      "title": "CR18, CR19",
       "w": 170,
       "x": 230,
       "y": 404
     },
     {
+      "h": 72,
+      "id": "switch",
+      "mark": "board",
+      "parts": [
+        "CR18",
+        "CR19"
+      ],
+      "source": "Each wired as one diode, anode its tab: CR18 from U36's supply to Q2's base, CR19 from Q2's emitter to U36's supply, measured ([[docs/hardware-investigations.md|item 28]]).  That CR18 clamps the base when P81 goes Low and CR19 returns the current while Q2 is off is inferred.",
+      "sub": [
+        "one diode each",
+        "BAV99 by marking"
+      ],
+      "title": "CR18, CR19",
+      "w": 150,
+      "x": 56,
+      "y": 404
+    },
+    {
       "h": 56,
       "id": "u40",
-      "mark": "open",
+      "mark": "board",
       "parts": [
         "U40"
       ],
-      "source": "A 78L12 beside U37, a local +12 V; what it feeds is not traced (the board atlas's U40; [[docs/hardware-investigations.md|item 23]] asks which rail feeds U37).  That it powers the interpolator is a hypothesis.",
-      "speculative": true,
+      "source": "A 78L12 fed 12 V from the power supply; its output, U40-1, is U37's VDD and feeds Q2's emitter through 681 ohm and its base through 14.7 kohm, measured ([[docs/hardware-investigations.md|item 28]]; [[docs/hardware-investigations.md|item 23]]).  Its output voltage is not measured.",
       "sub": [
-        "a local +12 V"
+        "78L12 from 12 V"
       ],
       "title": "U40 78L12",
       "w": 150,
@@ -288,14 +285,13 @@
     {
       "h": 56,
       "id": "ramp",
-      "mark": "open",
+      "mark": "board",
       "parts": [],
-      "source": "No part is identified.  A capacitor charged for the pulse's length, its voltage the fraction, is a hypothesis.",
-      "speculative": true,
+      "source": "A capacitor marked RS2 from Q2's collector and U36's ANLG IN to ground, and P79 on it through 100 ohm, measured ([[docs/hardware-investigations.md|item 28]]); its 470 pF reads the marking as an EIA-198 code, an assumption.  That its voltage at the pulse's end is the fraction is inferred.",
       "sub": [
-        "the ramp"
+        "ramp, 470 pF"
       ],
-      "title": "Capacitor",
+      "title": "RS2",
       "w": 170,
       "x": 230,
       "y": 492
@@ -303,12 +299,11 @@
     {
       "h": 56,
       "id": "u36",
-      "mark": "open",
+      "mark": "board",
       "parts": [
         "U36"
       ],
-      "source": "A TI TLC0820AC, an 8-bit A/D converter with a parallel output, on all three boards ([[docs/hardware-investigations.md|item 5]]); nothing in the firmware's QSPI devices or chip selects reads it (the board atlas's U36).  That it digitizes the interpolator and drives P3 to P6 and P8 to P11 is a hypothesis.",
-      "speculative": true,
+      "source": "A TI TLC0820AC, an 8-bit A/D converter with a parallel output ([[docs/hardware-investigations.md|item 5]]): ANLG IN on the ramp, D0 to D7 on P3 to P6 and P8 to P11, WR/RDY on P76, RD on P77, CS on P2, MODE pulled up, INT open, REF+ and REF- on a divider from its supply, measured ([[docs/hardware-investigations.md|item 28]]).",
       "sub": [
         "8-bit parallel ADC"
       ],
@@ -320,12 +315,11 @@
     {
       "h": 56,
       "id": "u37",
-      "mark": "inferred",
+      "mark": "board",
       "parts": [
         "U37"
       ],
-      "source": "The hex DAC whose channels 2 and 3 the firmware steps to trim the interpolator's low and high references ([[docs/firmware/counter.md|The interpolator's calibration]]); that the MC144110 at U37 is that DAC is by its six 6-bit channels ([[docs/firmware/ovens.md|What `hdac` is not]]).  Where its outputs go, U36's references or the current, is a hypothesis.",
-      "speculative": true,
+      "source": "The hex DAC whose channels 2 and 3 the firmware steps to trim the interpolator's low and high references ([[docs/firmware/counter.md|The interpolator's calibration]]); the MC144110 at U37, its VDD on U40's output, its Q3 Out on U36's REF+ through 562 ohm and its Q4 Out on REF- through 2.15 kohm, measured ([[docs/hardware-investigations.md|item 28]]).  Which channel reaches which output is not checked on the board.",
       "sub": [
         "hex 6-bit DAC"
       ],
@@ -921,7 +915,7 @@
       "from": "fpga",
       "id": "p81",
       "label": "start pulse",
-      "mark": "inferred",
+      "mark": "board",
       "pins": [
         [
           "P81",
@@ -944,14 +938,13 @@
           404
         ]
       ],
-      "source": "P81 is the start's pulse inverted, Low on the pin, from the GPS 1 PPS's edge to the clock edge that follows: the pulse the interpolator measures, read from the logic ([[docs/firmware/z3805a-trace.md|Other outputs]]; [[docs/firmware/z3805a-trace.md|Start, stop and status bits]]).  That it reaches the interpolator is inferred; that it drives CR18 and CR19 is a hypothesis.",
-      "speculative": true,
-      "to": "switch"
+      "source": "P81 is the start's pulse inverted, Low on the pin, from the GPS 1 PPS's edge to the clock edge that follows, read from the logic ([[docs/firmware/z3805a-trace.md|Other outputs]]; [[docs/firmware/z3805a-trace.md|Start, stop and status bits]]); it reaches Q2's base through 4.64 kohm, measured ([[docs/hardware-investigations.md|item 28]]).",
+      "to": "q2"
     },
     {
-      "from": "q2",
+      "from": "switch",
       "id": "q2-switch",
-      "mark": "open",
+      "mark": "board",
       "points": [
         [
           206,
@@ -962,32 +955,93 @@
           432
         ]
       ],
-      "source": "A hypothesis: Q2's current into the diode switch.  No document on main.",
-      "speculative": true,
-      "to": "switch"
+      "source": "CR18's cathode on Q2's base and CR19's anode on its emitter, measured ([[docs/hardware-investigations.md|item 28]]).",
+      "to": "q2"
     },
     {
-      "from": "switch",
-      "id": "switch-ramp",
-      "mark": "open",
+      "from": "q2",
+      "id": "q2-ramp",
+      "mark": "board",
       "points": [
         [
           315,
-          476
+          460
         ],
         [
           315,
           492
         ]
       ],
-      "source": "A hypothesis: the switch steers the current into the capacitor for the pulse's length.  No document on main.",
-      "speculative": true,
+      "source": "Q2's collector on RS2 and U36's ANLG IN, measured ([[docs/hardware-investigations.md|item 28]]).",
+      "to": "ramp"
+    },
+    {
+      "from": "u40",
+      "id": "u40-switch",
+      "mark": "board",
+      "points": [
+        [
+          131,
+          492
+        ],
+        [
+          131,
+          476
+        ]
+      ],
+      "source": "U40's output through 681 ohm to Q2's emitter and CR19's anode, and through 14.7 kohm to Q2's base, measured ([[docs/hardware-investigations.md|item 28]]).",
+      "to": "switch"
+    },
+    {
+      "from": "u40",
+      "id": "u40-u37",
+      "mark": "board",
+      "points": [
+        [
+          131,
+          548
+        ],
+        [
+          131,
+          664
+        ],
+        [
+          230,
+          664
+        ]
+      ],
+      "source": "U40-1 to U37-20, the DAC's VDD, measured ([[docs/hardware-investigations.md|item 28]]; [[docs/hardware-investigations.md|item 23]]).",
+      "to": "u37"
+    },
+    {
+      "from": "fpga",
+      "id": "p79",
+      "mark": "board",
+      "pins": [
+        [
+          "P79",
+          448,
+          524,
+          "start"
+        ]
+      ],
+      "points": [
+        [
+          440,
+          520
+        ],
+        [
+          400,
+          520
+        ]
+      ],
+      "source": "P79 drives a 0 from a preset until the start's pulse begins and is 3-state after, read from the logic ([[docs/firmware/z3805a-trace.md|Other outputs]]); it reaches RS2 through 100 ohm, measured ([[docs/hardware-investigations.md|item 28]]).  That it holds the ramp at 0 V until the start is inferred.",
       "to": "ramp"
     },
     {
       "from": "ramp",
       "id": "ramp-u36",
-      "mark": "open",
+      "mark": "board",
       "points": [
         [
           315,
@@ -998,14 +1052,13 @@
           564
         ]
       ],
-      "source": "A hypothesis: U36 digitizes the capacitor's voltage.  No document on main.",
-      "speculative": true,
+      "source": "RS2 on U36's ANLG IN, pin 1, measured ([[docs/hardware-investigations.md|item 28]]).",
       "to": "u36"
     },
     {
       "from": "u37",
       "id": "u37-u36",
-      "mark": "open",
+      "mark": "board",
       "points": [
         [
           315,
@@ -1016,14 +1069,13 @@
           620
         ]
       ],
-      "source": "The hex DAC's channels 2 and 3 trim the interpolator's two references, read from the firmware ([[docs/firmware/counter.md|The interpolator's calibration]]); that they reach U36's reference pins, rather than the current, is a hypothesis.",
-      "speculative": true,
+      "source": "U37's Q3 Out through 562 ohm to U36's REF+ and its Q4 Out through 2.15 kohm to REF-, measured ([[docs/hardware-investigations.md|item 28]]); the firmware's calibration steps the hex DAC's channels 2 and 3 ([[docs/firmware/counter.md|The interpolator's calibration]]).",
       "to": "u36"
     },
     {
       "from": "u36",
       "id": "byte",
-      "mark": "inferred",
+      "mark": "board",
       "pins": [
         [
           "P3-P6, P8-P11",
@@ -1042,17 +1094,16 @@
           580
         ]
       ],
-      "source": "P3 to P6 and P8 to P11 are inputs with pull-ups whose byte the port reads back at `0x10` and `0x11` complemented, and P5 and P6 again as status bits 2 and 3, read ([[docs/firmware/z3805a-trace.md|Register port]]; [[docs/firmware/z3805a-trace.md|Start, stop and status bits]]).  That the interpolator drives them is inferred; that U36 does is a hypothesis.",
-      "speculative": true,
+      "source": "U36's D0 to D7 drive P3 to P6 and P8 to P11, measured ([[docs/hardware-investigations.md|item 28]]); the port reads the byte back at `0x10` and `0x11` complemented, and P5 and P6 again as status bits 2 and 3, read ([[docs/firmware/z3805a-trace.md|Register port]]; [[docs/firmware/z3805a-trace.md|Start, stop and status bits]]).",
       "to": "fpga"
     },
     {
       "from": "fpga",
       "id": "control",
-      "mark": "open",
+      "mark": "board",
       "pins": [
         [
-          "P76, P77",
+          "P76, P77, P2",
           448,
           608,
           "start"
@@ -1068,8 +1119,7 @@
           604
         ]
       ],
-      "source": "P76 and P77 are outputs, BL.Y and BL.X inverted, read ([[docs/firmware/z3805a-trace.md|Other outputs]]); what the board takes from them is not traced.  That they control U36 is a hypothesis.",
-      "speculative": true,
+      "source": "P76 and P77, BL.Y and BL.X inverted, and P2, tied Low, read ([[docs/firmware/z3805a-trace.md|Other outputs]]), reach U36's WR/RDY, RD and CS, measured ([[docs/hardware-investigations.md|item 28]]).",
       "to": "u36"
     },
     {
@@ -1384,8 +1434,8 @@
       "h": 354,
       "id": "interpolator",
       "mark": "read",
-      "source": "The FPGA counts whole clock ticks; the fraction of a tick comes from outside it, as a byte on P3 to P6 and P8 to P11 that the port reads back at `0x10` and `0x11` complemented ([[docs/firmware/z3805a-trace.md|Register port]]), and the firmware calibrates it against two references the hex DAC trims ([[docs/firmware/counter.md|The interpolator's calibration]]).  The Z3815A's, Z3816A's and Z3817A's designs do not read it ([[docs/firmware/fpga-comparison.md|The six designs]]).  The parts inside are speculative, each marked.",
-      "sub": "10 MHz designs; not traced",
+      "source": "The FPGA counts whole clock ticks; the fraction of a tick comes from outside it, as a byte on P3 to P6 and P8 to P11 that the port reads back at `0x10` and `0x11` complemented ([[docs/firmware/z3805a-trace.md|Register port]]), and the firmware calibrates it against two references the hex DAC trims ([[docs/firmware/counter.md|The interpolator's calibration]]).  The Z3815A's, Z3816A's and Z3817A's designs do not read it ([[docs/firmware/fpga-comparison.md|The six designs]]).  Its parts and their connections are measured on the Z3805A, power off; how it works is inferred ([[docs/hardware-investigations.md|item 28]]).",
+      "sub": "traced on the Z3805A",
       "title": "Interpolator",
       "w": 370,
       "x": 40,
@@ -1398,7 +1448,7 @@
     "Every block and every signal carries a mark saying how it is known, and its entry under the diagram cites the documents that say so.  Select a block or a line for its entry; a part's designator there opens its row in the board atlas."
   ],
   "left_out": [
-    "The FPGA outputs P2 (tied Low), P72, P79 and P84, and the input P17: what the board does with them is not traced ([[docs/firmware/fpga-comparison.md|Outputs]]).",
+    "The FPGA outputs P72 and P84, and the input P17: what the board does with them is not traced ([[docs/firmware/fpga-comparison.md|Outputs]]).",
     "The lamp latch U44, the switch byte at `0x302000` (S1 on the 58503A, measured) and the EFC strobe at `0x306000`, the rest of chip select 5's window: each part's role there is inferred or open ([[docs/firmware/restart.md|The chip selects]]; [[docs/firmware/restart.md|The switch byte at `0x302000`]]).",
     "The analog parts round the EFC and the monitor, U52, U55, U59, U60 and U61, the references U39 and U49, and the shift registers U48 and U50: none is traced (the board atlas).",
     "J18, 10 MHz In, and J22, the EFC jack: their paths are not traced (the board atlas).",
@@ -1429,13 +1479,13 @@
   "notes": [
     "The 58503A and the Z3801A load one FPGA design byte for byte; the Z3805A's differs at the 1 PPS output's width logic and at P14 and P45 ([[docs/firmware/58503a-z3801a-trace.md|At a glance]]).  So the Z3805A drives its J4 from P14 with the 1 PPS, and the 58503A's design puts P17 on P14 ([[docs/firmware/fpga-comparison.md|Outputs]]); whether the 58503A can have a second 1 PPS is [[docs/hardware-investigations.md|item 19]].",
     "Everything marked board was measured or photographed on the bench Z3805A, except the oscillator, the EFC pin, the 10 MHz stages and J12, seen on the 58503A.  The FPGA's pins are read from the decoded design; no pin of it has been probed ([[docs/firmware/fpga-comparison.md|Provenance]]).",
-    "The interpolator's parts are the open question of the 10 MHz designs: [[docs/firmware/counter.md|The interpolator's calibration]] gives what the firmware asks of it, and [[docs/firmware/z3805a-trace.md|Confidence]] what the design leaves open, such as how it reads a start pulse shorter than its low reference."
+    "The interpolator's parts are traced on the Z3805A, power off, and drawn as a schematic in [[docs/hardware-investigations.md|item 28]]: [[docs/firmware/counter.md|The interpolator's calibration]] gives what the firmware asks of it, and [[docs/firmware/z3805a-trace.md|Confidence]] what the design leaves open, such as how it reads a start pulse shorter than its low reference."
   ],
   "size": [
     1200,
     990
   ],
-  "speculative": "A dashed block is a part, or a line a connection, that no document yet ties to its role: a working hypothesis, its name followed by (?).  The interpolator is drawn so: the FPGA's design shows that one exists outside it, but what it is made of is not traced.  A line into it is marked by how far its FPGA end is known.",
+  "speculative": "A dashed block is a part, or a line a connection, that no document yet ties to its role: a working hypothesis, its name followed by (?).",
   "title": "Board Block Diagram",
   "unlisted": [
     "Q2"

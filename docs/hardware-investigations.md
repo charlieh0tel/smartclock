@@ -1669,8 +1669,12 @@ polling.
 
 ## 23. The hex DAC's supply
 
-*Open item:* which rail feeds U37's VDD, and so whether the
-firmware's clock to it is in the part's specification.  U37 is the
+*Open item:* the voltage on U37's VDD, and so whether the firmware's
+clock to it is in the part's specification.  The rail is U40's
+output: U37-20 is on U40-1, U40 a 78L12 fed 12 V from the power
+supply, and U37-9 (VSS) on ground, *measured on the bench Z3805A*
+with the power off, 2026-11-29 and 2026-11-30 (item 28).  Its voltage is not
+measured; a 78L12 fed 12 V has no headroom.  U37 is the
 MC144110DW hex 6-bit DAC (`firmware/ovens.md`, "What `hdac` is not"),
 QSPI device 2, which `qspi_queue_setup` sends with SPCR0's divider 70
 in SPI mode 2 (`firmware/structures.md`, "The QSPI's devices"): SCK
@@ -1682,12 +1686,10 @@ least negative CLK pulse width, twL, as 5 µs at VDD 5 V, 3.5 µs at
 and hold and the Din hold.  So at 5 V the firmware's low time is
 0.83 µs short, and from the 10 V point up it is in range; between 5
 and 10 V the table gives nothing.  The part runs from 4.5 to 15 V
-(page 1), VDD scaling its outputs (4.3), so the board may run it from
-the analog +15 V rather than +5 V; nothing in the firmware says
-which.
+(page 1), VDD scaling its outputs (4.3).
 
-- [ ] TODO: with power off, find the rail U37 pin 20 is on; then, with
-  power on, read its voltage and the CLK low time.
+- [x] With power off, the rail U37 pin 20 is on: U40's output (above).
+- [ ] TODO: with power on, read its voltage and the CLK low time.
 
 *Photos:* U37 is at the upper middle of the CPU board
 (`board-atlas.html`, its ring; `z3805a-cpu-fpga-flash.jpg`), its
@@ -1697,11 +1699,8 @@ pin 20 trace not followable from the component side.
 Confirm the pin count first: pin 9 (VSS) reads 0 Ω to ground; if it
 does not, recount from pin 1.
 
-1. Read U37 pin 20 (VDD) to ground, both ways round.
-2. Read pin 20 to +5 V (U33 pin 63).
-3. Find a point on each of +15 V and -15 V away from U37 (a
-   regulator's output or a supply connector's pin; record which) and
-   read pin 20 to each.
+Steps 1 to 3, the rail pin 20 is on, are done: U40's output (above).
+
 4. Read pin 12 (CLK), pin 8 (ENB) and pin 1 (Din) to ground and to
    +5 V, for the series parts or pull-ups between them and the QSPI's
    SCK, select and MOSI.
@@ -1722,9 +1721,8 @@ Expected:
 
 | Hypothesis | Reads |
 | ---------- | ----- |
-| VDD on +5 V | step 2 under 1 Ω; step 5 about 5 V: the low time, 4.17 µs, is under the 5 µs twL, and the part works out of specification, by margin only |
-| VDD on +15 V | step 3's +15 V under 1 Ω; step 5 about 15 V: in specification with room |
-| VDD on its own rail | none of steps 2 and 3 under 1 Ω, a resistor or regulator on the way: record the value; from about 10 V up in specification by Table 3's points |
+| VDD at 10 V or more | step 5: in specification by Table 3's points |
+| VDD between 5 and 10 V | step 5: Table 3 gives no figure between its 5 and 10 V points |
 | Clock not the QSPI's | step 6's low time not 4.17 µs: something between SCK and pin 12; record it |
 
 *Changes:* whether `quirks.md` records the hex DAC's clock as too
@@ -2017,10 +2015,6 @@ and wiring; `efc.md` and `emulator.md`, "The oscillator", drop
 
 ## 28. What implements the interpolator
 
-*Open item:* which parts make the interpolator's byte.  Everything
-below past the FPGA's own logic is *inferred*, from the firmware, the
-FPGA's decoded design and two photos; none of it is traced.
-
 The FPGA counts whole 10 MHz clock ticks only.  In the 10 MHz designs
 (the 585xx's and the Z3805A's) the fraction of a tick comes from
 outside: the firmware reads an external interpolator's byte, which
@@ -2028,67 +2022,120 @@ enters the FPGA on P3 to P6 and P8 to P11 and reads back at `0x10`
 and `0x11` complemented (`firmware/z3805a-trace.md`, "Register
 port"; `firmware/counter.md`, "The interpolator's calibration").
 Status bits 2 and 3 are that byte's P5 and P6 inputs again, not flags
-of their own.  The pulse it measures leaves on P81: AH.Y inverted,
-the start's pulse, Low on the pin (`firmware/z3805a-trace.md`, "Other
-outputs").
+of their own.
 
-The candidate, *inferred*: U36, a TI TLC0820AC, an 8-bit half-flash
-A/D converter with a parallel output in a PLCC-20, sits against the FPGA, and
-nothing in the firmware's QSPI devices or chip selects reads it
-(`board-atlas.html`).  Its D0 to D7 presumably drive P3 to P6 and P8
-to P11, which would explain why no chip select reaches it.  Beside it
-are Q2, U40 (a 78L12, a local +12 V) and U37, the MC144110 hex 6-bit
-DAC already inferred to trim the counter (item 23;
-`firmware/structures.md`, "The QSPI's devices").  On the solder side
-under them (`z3805a-analog-back.jpg`; which parts lie under which is
-aligned by the two standoffs and the board's cutout, and confirmed by
-the owner, not measured) are CR18 and CR19, SOT-23 parts marked A7p,
-BAV99 dual diodes by that marking, and a cluster of blue thin-film
-precision resistors, among them parts marked 5621, 2151, 1472, 5111
-and 5620; the rest of the cluster's codes are not legible in the
-photo.  In the cluster a resistor marked 1000, 100 Ω, has been
-reworked by hand, flux left round it (1800,1710 to 2000,1880).
+On the Z3805A the interpolator's parts are U36, a TI TLC0820AC 8-bit
+ADC; Q2, a PNP transistor; the diodes CR18 and CR19; the ramp's
+capacitor RS2; U40, a 78L12; and U36's reference divider, on which two
+outputs of U37, the MC144110 hex DAC, land.  *Measured on the bench Z3805A (Z3805-68001), 2026-11-29 and
+2026-11-30*, power off, by the owner with an ohmmeter and diode test;
+every resistance below is an in-circuit reading unless a marking is
+given, and a resistor's value is its marking's.
 
-The reading, *inferred*: a diode-switch interpolator.  A constant
-current from Q2 is steered by CR18 and CR19 into a capacitor for as
-long as P81's start-to-clock gate is Low, U36 digitizes the
-capacitor's voltage, and U37 trims U36's REF+ and REF- or the
-current, which would be the references the firmware's calibration
-searches (`firmware/counter.md`, "The interpolator's calibration").
-P76 and P77 (BL.Y and BL.X inverted) are candidates for U36's control
-pins.
+![Schematic of the Z3805A's interpolator: U32's P81 through a 4.64 kΩ resistor to Q2's base, Q2's emitter fed from U40 through 681 Ω, its collector on the ramp capacitor RS2 and U36's analog input, U32's P79 on the ramp through 100 Ω, the reference divider on U36's REF+ and REF- with U37's Q3 and Q4 outputs, and U36's byte and control lines to U32](images/Z3805-68001/z3805a-interpolator.svg)
 
-U36 is a PLCC-20, TI's FN package, whose pin numbers are the DW's
-(TI SLAS064A, `third_party/ti/tlc0820a.pdf`, page 1, the FN pinout
+*Parts.*
+
+| Part | What it is | How known |
+| ---- | ---------- | --------- |
+| U36 | TI TLC0820AC, 8-bit half-flash ADC, PLCC-20 | marking (item 5) |
+| Q2 | PNP, SOT-23: pin 1 base, 2 emitter, 3 collector | measured: diode test reads 0.7 V with the black lead on pin 1 to pins 2 and 3, open otherwise |
+| CR18, CR19 | SOT-23 marked A7p, BAV99 by marking; in each, the top-right pad is shorted to the tab, so each acts as one diode, anode the tab, cathode the top-left pad | measured: 0.6 V with red on the tab and black on the top-left pad |
+| U40 | 8-pin part marked 8L12A, a 78L12: pin 8 the 12 V from the power supply, pin 2 ground, pin 1 the output | measured; the output's voltage not |
+| U37 | Motorola MC144110DW, hex 6-bit DAC; VSS (pin 9) on ground | marking; pin 9 measured |
+| RS2 | gray capacitor, the ramp's; 470 pF reading S2 as an EIA-198 code with a maker's letter R | measured where it connects; the value is an assumption from the marking |
+| RA5 | darker tan capacitor below the 681R, U40's output bypass; 0.1 µF reading the marking the same way | measured where it connects; the value an assumption |
+
+*Nets.*
+
+| Net | On it | How known |
+| --- | ----- | --------- |
+| U40's output | U40-1; U37-20 (VDD); the 1472 (14.7 kΩ) to Q2's base, its U40 end on a node with a capacitor to ground and a via to U37-20; the 681R (681 Ω) to Q2's emitter; RA5 to ground | measured; U40-1 is open to Q2's collector and has no connection to U36 |
+| Q2's base | Q2-1; CR18's cathode (0 Ω); the 4641 (4.64 kΩ) from U32-81 (P81); the 1472 | measured |
+| Q2's emitter | Q2-2; CR19's anode, 0 Ω; the 681R from U40-1 | measured: U40-1 to the emitter reads 672 and 683 Ω either way round; the net is almost 1 kΩ to ground in circuit, not ground |
+| VCC, U36's supply | U36-20; CR18's anode, by a via, with capacitors on it; CR19's cathode; the reference divider's top; the MODE pull-up | measured; no connection to U37 |
+| The ramp | Q2-3; U36-1 (ANLG IN); RS2 to ground; U32-79 (P79) through 100 Ω | measured; the 100 Ω's line runs to RS2 under the column of parts above the 2151 without touching them |
+| REF+ | U36-12; a 681R (681 Ω) to VCC; the 4220 (422 Ω) to REF-; the 562R (562 Ω) from U37-6 (Q3 Out) | measured |
+| REF- | U36-11; the 4220; a 162R (162 Ω) to ground; the 2151 (2.15 kΩ) from U37-13 (Q4 Out) | measured: U36-11 reads 147.3 Ω to ground and 456.9 Ω to VCC; the board reads 0.42 kΩ from VCC to ground |
+| Control | U32-76 (P76) to U36-6 (WR/RDY); U32-77 (P77) to U36-8 (RD); U32-2 (P2) to U36-13 (CS); U36-7 (MODE) about 990 Ω to VCC, a pull-up, its part not identified | measured |
+| The byte | U36's D0 to D7 (pins 2, 3, 4, 5, 14, 15, 16, 17) to U32 pins 3, 4, 5, 6, 8, 9, 10, 11, in that order | measured |
+| INT | U36-9 to a via, across the back to a second via and on; no 0 Ω path to any pin of U32 or U33, and no resistor near U36 | measured: open |
+
+U36's pins are TI's FN package's, whose numbers are the DW's (TI
+SLAS064A, `third_party/ti/tlc0820a.pdf`, page 1, the FN pinout
 drawing; Terminal Functions): 1 ANLG IN, 2 to 5 D0 to D3,
 6 WR/RDY, 7 MODE, 8 RD, 9 INT, 10 GND, 11 REF-, 12 REF+, 13 CS,
-14 to 17 D4 to D7, 18 OFLW, 19 NC, 20 VCC.
+14 to 17 D4 to D7, 18 OFLW, 19 NC, 20 VCC.  U37's are the DW's of
+`third_party/motorola/MC144110.pdf`, Figure 2: Din 1, Q1 Out 2,
+R1 Out 3, Q2 Out 4, R2 Out 5, Q3 Out 6, R3 Out 7, ENB 8, VSS 9,
+CLK 12, Q4 Out 13, R4 Out 14, Q5 Out 15, R5 Out 16, Q6 Out 17,
+R6 Out 18, Dout 19, VDD 20.  With MODE High the TLC0820A is in its
+write-read mode: CS Low and WR's falling edge start a conversion, RD
+Low puts the result on D0 to D7 (SLAS064A, Terminal Functions).
+
+*The FPGA's side* (**read** from the Z3805A's decoded netlist,
+`crates/smartclock-emu/src/board/fpga/z3805a.netlist`; not
+simulated; `firmware/z3805a-trace.md`, "Other outputs"):
+
+- P81 is AH.Y inverted: the start's pulse, Low on the pin.
+- P79 drives BJ.X, a constant 0, while AI.X is Low, and is 3-state
+  otherwise.  AI.X is AI's F, `fffc` over QY, C and E: AI.QY or AH.Y
+  (C) or BJ.Y (E).  BJ.QY takes BI.Y or itself, so once set it holds
+  until the preset, FH.Y, resets AI and BJ.  So, *inferred*, P79
+  holds the ramp at 0 V from a preset until the start's pulse begins,
+  and releases it from then until the next preset.
+- P76 and P77 are BL.Y and BL.X inverted, clocked bits; on the board
+  U36's WR and RD (above).
+- P2 is tied Low; on the board U36's CS, so the converter is always
+  selected.
+
+*How it works,* **inferred** (nothing was powered or run).  A steady
+current flows from U40's output through the 681R.  Idle, it passes
+through CR19 into VCC, holding Q2's emitter a diode drop above VCC,
+and the 1472 from U40's output holds the base above the emitter: Q2
+is off.  When P81 goes Low the base falls until CR18 clamps it a diode
+drop below VCC; Q2 takes the 681R's current from CR19 into RS2 until
+the pulse ends.  P79 holds RS2 at 0 V through its 100 Ω before the
+start and releases it for the measurement.  The FPGA strobes U36's WR
+on P76 and RD on P77 and reads the byte on P3 to P6 and P8 to P11.
+Nothing trims the ramp's current: the firmware's calibration moves
+REF+ and REF- through U37's Q3 and Q4 outputs.  No current, slope or
+reference voltage is known: U40's output is not measured, and a 78L12
+fed 12 V has no headroom.  As arithmetic from the markings alone, with
+U37's two resistors left out, the divider puts REF+ at 584/1265 of
+VCC and REF- at 162/1265.
 
 The Z3801A's board carries the same parts in the same places: U36 a
 TLC0820AC in a PLCC, U37 an MC144110DW, U40 marked 8L12A, a part at
 Q2 and U35 an ADC0838 (`z3801a-analog-top.jpg`); the 58503A's carries
 a TLC0820AC at U36 and an MC144110 at U37 (`board-atlas.html`).  The
+58503A is taken to share the Z3805A's copper; it was not probed, nor
+was the Z3801A.  The
 Z3815A's and Z3816A's FPGA designs do not read the interpolator
 (`firmware/fpga-comparison.md`, "The six designs"); whether those
 boards carry a U36 is open.
 
-Unpowered ("Working on the open Z3805A board" above):
-
-- [ ] TODO: P81 to CR18, CR19 and Q2.
-- [ ] TODO: CR18's and CR19's pins to Q2 and to U36 pin 1 (ANLG IN).
-- [ ] TODO: U36 pins 2 to 5 and 14 to 17 (D0 to D7) to the FPGA's
-  P3 to P6 and P8 to P11, or to the CPU's data bus.
-- [ ] TODO: U36 pins 6, 7, 8 and 13 (WR/RDY, MODE, RD, CS) to P76,
-  P77 or a tie.
-- [ ] TODO: U37's outputs to the divider at U36 pins 11 and 12 (REF-
-  and REF+), or to Q2's current.
+- [x] P81, CR18, CR19 and Q2; U36's ANLG IN, data, control and
+  reference pins; U37's outputs to the references (above).
+- [ ] TODO: where U36-9 (INT) goes.
+- [ ] TODO: U37's Din (1), ENB (8) and CLK (12) to the CPU's QSPI
+  (item 23, step 4).
+- [ ] TODO: U37's other outputs, Q1, Q2, Q5 and Q6 Out (pins 2, 4, 15
+  and 17).
+- [ ] TODO: the MODE pull-up's part; U36-10 (GND) to ground.
+- [ ] TODO: the column of parts above the 2151, marked 4642 and 6812
+  with a gray and a tan capacitor: their own connections.
+- [ ] TODO: whether the reworked resistor marked 1000 (`z3805a-analog-
+  back.jpg`, 1800,1710 to 2000,1880) is P79's 100 Ω.
+- [ ] TODO: powered: U40's output, VCC, REF+ and REF-, and the ramp on
+  a scope.
+- [ ] TODO: the 58503A's and Z3801A's copper.
 
 *Photos:* `z3805a-analog-top.jpg` (the component side: U32, U36, U40,
 Q2, U37) and `z3805a-analog-back.jpg` (the solder side under them),
 both in `board-atlas.html`.
 
-*Changes:* the atlas's U36, CR18 and CR19 rows get their roles; the
-emulator's interpolator model (`emulator.md`) its parts.
+*Changes:* the emulator's interpolator model (`emulator.md`) its parts.
 
 ## 29. Feeding the Z3817A its references
 

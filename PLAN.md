@@ -2429,8 +2429,13 @@ stands in for one.
   (`docs/hardware-investigations.md`, item 28).  Bring the model in
   line.
 - **Bench work:** the open items in `docs/hardware-investigations.md`,
-  first among them the buzz-out and why the 58503A gives no second
-  1 PPS on J4 (item 19).
+  first among them the buzz-out.  Why the 58503A gives no second 1 PPS
+  on J4 is answered: J4 carries the alarm, PF5, by way of the FPGA
+  design's copy of pin 17 on pin 14 (item 19).  Left of item 19: the
+  U33 pin U32 pin 17 reaches on the Z3805A (72 counted, 73 by the
+  powered test), probing pin 14, where pin 84 goes, a 58503A image
+  with the 1 PPS on pin 14 tried and recorded, the 58503A's back-side
+  photo, and whether its board matches the Z3805A's round U17 and U18.
 - **The rewritten C as a whole:** it was written one image at a time,
   so the early images carry early readings.  First an audit, changing
   nothing: one thing under different names, types or enums across the

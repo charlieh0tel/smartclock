@@ -1329,39 +1329,52 @@ output.
 
 ## 19. The 58503A's second 1 PPS (J4)
 
-*Open item:* the 58503A's J4 (silkscreen OUT A) is fitted but carries
-no 1 PPS.  The Z3805A, on the same layout, cables J4 and J5 to its two
-rear 1 PPS outputs.  The two boot different FPGA bitstreams, and
-no CPU code differs in a way that would drive J4
-(`firmware/outputs.md`, "The FPGA bitstreams").  On the component
-side, no part near J4 is fitted on the Z3805A and missing on the
-58503A.  The 58503A's J4 stays silent with the Z3805A's FPGA design
-loaded too, and on the shared layout the copper from U32 pin 14 to J4
-is intact (below).  The Z3805A's back side was photographed on 2026-10-30
-(`board-atlas.html`); the 58503A's has not been, but every resistor
-pack on its back side is seen fitted, R32 between U17 and J4 among
-them, so a missing pack does not explain J4.  Decoded with
-an XC3000 bitstream viewer, the Z3805A's bitstream makes FPGA pin 45
-an output that the 58503A's leaves unused, and pin 14 a registered
-output of the divider's 1 PPS (EI.Y) where the 58503A's is
-unregistered and passes pin 17's input through: a different signal,
-not only a different register (`firmware/outputs.md`).
+*Answer:* the 58503A's J4 (silkscreen OUT A) carries a buffered copy
+of the alarm, not a 1 PPS: PF5 (the alarm output, low while the alarm
+is on; `firmware/58503a-3704.md`, "The alarm outputs") to U32 pin 17,
+to U32 pin 14, through U17 and 100 Ω (R32) to J4.  The copy from pin
+17 to pin 14 is the FPGA design's, **read** from its netlist (below);
+pin 14 itself was not probed.  The path from PF5 to J4 is **measured**
+end to end on the 58503A (below, 2026-11-30), so the board's path and
+output stage are intact there.  A second 1 PPS on J4 takes an FPGA
+design that drives pin 14 with a pulse: the Z3805A's drives it with
+the 1 PPS, the 58503B's with a pulse on alternate seconds
+(`firmware/fpga-comparison.md`, "Outputs").  P84, the design's
+inverted copy of P17, is not traced on the board.
 
-- [ ] TODO: follow J4's center pin back to its buffer (U17 or U18) and
-  scope the buffer's input and output.  A pulse at the input and none
-  at J4 points to the buffer's DIR or /OE, or to the path through R32,
-  which is fitted.  No pulse at the input points to the FPGA bitstream.
-- [ ] TODO: photograph the back of both boards under J4 and J5 and
-  compare the fitted parts other than the resistor packs, which are
-  fitted on both (`bench.md`, "Photos still wanted").
-- [ ] TODO: with power off, check continuity on the 58503A from U32
-  pin 45 to the input of J4's buffer.  Scope U32 pin 14 on the 58503A,
-  and pins 14 and 45 on the Z3805A, for 1 PPS.
-- [ ] TODO: on the 58503A, check the direction (pin 1) and output
-  enable (/OE, pin 19) of the transceiver that drives J4: a disabled
-  output blocks J4 whatever pin 45 does.  On the Z3805A, U17 and U18,
-  beside J4 and J5, are TI 74ABT245A octal bus transceivers with
-  3-state outputs, and U19 and U20 are ACT11245s.
+That the 58503A's J4 stays silent with the Z3805A's FPGA design loaded
+is not established.  No 58503A image carrying the Z3805A's design is
+recorded as built; the hybrid images built in October 2026 carried the
+Z3815A's and the 58503B's designs, and what was seen at the jack then
+was not recorded: which jack, the load, whether the design configured.
+
+*Read from the netlist,* `crates/smartclock-emu/src/board/fpga/58503a-z3801a.netlist`,
+the one design the 58503A and the Z3801A load: P14 (PAD95) is an
+output, not registered, not inverted and never 3-stated, whose source
+is P17's input (`PAD91.I`).  P17 (PAD91) is an input that feeds P14
+and P84 only, P84 inverted.  The 1 PPS, EI.Y, goes out registered on
+P83 and P78.  In the Z3805A's design (`z3805a.netlist`) P14 is instead
+a registered copy of EI.Y, and P45 a third (`firmware/outputs.md`,
+"The FPGA bitstreams").
+
+- [x] Follow J4's center pin back to its buffer: U17, from U32 pin 14,
+  on the Z3805A (below); the path carries PF5's level on the 58503A,
+  measured 2026-11-30, so U17's DIR and /OE pass it there.
+- [x] Pin 45 to J4's buffer: U17's A inputs are all on pin 14 on the
+  Z3805A (below), and the 58503A's design leaves pin 45 unused.
+- [ ] TODO: recount the U33 pin U32 pin 17 reaches on the Z3805A: 72
+  (PF6) counted, PF5 (73) by the powered test (below).
+- [ ] TODO: probe U32 pin 14 directly, on both boards.
+- [ ] TODO: trace where U32 pin 84 goes.
+- [ ] TODO: build a 58503A image with the 1 PPS on pin 14, try it, and
+  record the jack, the load and whether the design configured.
+- [ ] TODO: photograph the 58503A's back side under J4 and J5
+  (`bench.md`, "Photos still wanted"; the Z3805A's was photographed on
+  2026-10-30, `board-atlas.html`).
+- [ ] TODO: whether the 58503A's board matches the Z3805A's round U17
+  and U18, copper and fitted parts.  The owner takes the copper as the
+  same and the fitted parts as not identical; every resistor pack on
+  the 58503A's back side is seen fitted, R32 among them.
 
 *Photos:* U17 and U18 are both marked TI 66CK05K ABT245A
 (`z3805a-pps-transceivers.jpg`; `z3805a-board-right.jpg`, 1350,2300
@@ -1377,32 +1390,44 @@ leave through vias at the transceivers' pins: not followable.  The
 is missing on the component side.  The 58503A's back side remains
 unphotographed; its resistor packs are all seen fitted.
 
-*Measured on the bench Z3805A, 3625A01487, 2026-10-30,* power off,
-with an ohmmeter.  J4 reaches U17's B side through R32, and J5 U18's
+*Measured on the bench Z3805A, 3625A01487* (Z3805-68001), power off,
+with a meter, on 2026-10-30, 2026-11-21 and again 2026-11-30.  U32 pin
+14 reaches all eight of U17's A inputs, pins 2 to 9, and U32 pin 83
+all eight of U18's.  U17's B side reaches J4 through R32, and U18's J5
 through R33, each a Vishay Dale SOMC1603-101G, eight isolated 100 Ω
-resistors.  U17's A side, pins 2 to 9, is tied together to U32 pin 14,
-and U18's to U32 pin 83.  DIR, pin 1, goes to R52 pins 7 and 8, a
-bussed 10 kΩ pack whose common, pin 16, is on VCC, so both transfer A
-to B by default.  /OE, pin 19, is one net for both, through a single
-1 kΩ resistor to ground; it runs on toward U33 but is on no pin of U32
-or U33.  Nothing else on DIR or /OE is ruled out.  Whether pins 14 and
-83 carry the same signal is not settled.  The nets are tabled in
-`board-atlas.html`.
+resistors.  DIR, pin 1, goes to R52 pins 7 and 8, a bussed 10 kΩ pack
+whose common, pin 16, is on VCC (U17 pin 1 10.04 kΩ to VCC on
+2026-11-21), so both transfer A to B; U17's and U18's DIR pins are not
+tied to each other.  /OE, pin 19, is one net for both, pulled down to
+ground, so the outputs are enabled: 1 kΩ read on 2026-10-30, 10 kΩ on
+2026-11-21.  It runs on toward U33 but is on no pin of U32 or U33, and
+no other IC is found on it.  U17 pin 18 and U18 pin 18 are not tied.
+U32 pin 17's trace runs on the back of the board to U33, where the
+owner counted pin 72 (PF6); it has no 0 Ω path to U19, U20, U38, U3,
+or U32 pin 78 or 45.  The powered test below makes it PF5, U33 pin 73,
+one pin over: the count and the test are not reconciled, and a recount
+is pending.  The nets are tabled in `board-atlas.html`.
 
-*Measured on the bench Z3805A, 3625A01487, 2026-11-21,* power off, with a
-meter, J4's path again: U32 pin 14 reaches U17 pin 9, A8; 100 Ω lies
-between the transceiver and J4; U17 pin 19 and U18 pin 19 are one
-net, 10 kΩ to ground, so the outputs are enabled (the 2026-10-30
-reading above gave 1 kΩ); U17 pin 1 reads 10.04 kΩ to VCC, so DIR
-transfers A to B.  So the board's path from the FPGA to J4 is intact.
-Why a 58503A is silent at J4 even with the Z3805A's FPGA design
-loaded stays open: whether that design configured, whether a part
-differs on the 58503A's board, and where the pulse was looked for are
-not recorded.
+*Measured on the bench 58503A, 3710A01056, 3704-C,* powered,
+2026-11-30, smartclockd stopped, through the pForth console:
+`:SYSTem:LANGuage "PFORTH"`, `hex`, byte reads `fffa19 c@ u.` and byte
+stores `<value> fffa19 c!` to PORTF0, restored each time, `decimal`,
+`halt`.  PORTF0 read `0xff` before and after every run, and the unit
+answered "PRIMARY" after each.
 
-*Changes:* whether the 58503A can have a second 1 PPS, and whether
-that takes parts, the Z3805A's FPGA bitstream (which alone did not
-give one) or cabling.
+| Jack | Cable | Read |
+| ---- | ----- | ---- |
+| J4, OUT A | none | a steady 3.9 V into 1 MΩ, a 74ABT245's High level |
+| J5, OUT B | the rear 1 PPS | the 1 PPS; drives 50 Ω |
+| J6, "OC" beside it | the rear Alarm | 5 V into 1 MΩ with no alarm, low into a heavy load (item 25) |
+
+| PORTF0 written | Held | J4 |
+| -------------- | ---- | -- |
+| `0xbf`, PF6 low | 3 s, 20 s, 30 s | did not move |
+| `0xdf`, PF5 low | 30 s | fell to 0.148 V, back to 3.9 V when PF5 was restored; J6 followed |
+
+*Changes:* the FPGA design an image needs to give the 58503A a second
+1 PPS on J4: one that drives pin 14 with it.
 
 ## 20. Where the Z3805A's lamp latch goes
 
@@ -1858,67 +1883,53 @@ FPGA's register 3 (`0x304003`) set while it is on, which reaches no
 FPGA logic (`firmware/58503a-z3801a-trace.md`, "Register port"), and
 the Alarm lamp, latch bit 2.  097-59551-02 gives the 58503A a
 rear-panel Alarm (TTL) output that goes on and off with the lamp
-(1-4).  On the bench 58503A the jack follows PF5, measured (below);
-the path between them is not traced.  The Z3805A sets PF5 high at
+(1-4).  On the bench 58503A the rear Alarm is J6 and follows PF5,
+measured (below), and PF5 also reaches J4 through the FPGA (item 19).
+The path from PF5 to J6 is not traced.  The Z3805A sets PF5 high at
 reset and never writes it again.
 
-- [ ] TODO: unpowered, the rear Alarm jack back to U33 pin 73.
-- [x] Powered, on the bench 58503A, 2026-11-21: the jack follows PF5
-  (below).
+- [ ] TODO: unpowered, J6's center pin back to U33 pin 73, and the
+  part between them.
+- [x] Powered, on the bench 58503A, 2026-11-21: the rear Alarm jack
+  follows PF5 (below).
+- [x] Powered, on the bench 58503A, 2026-11-30: J6 follows PF5, and J4
+  with it (item 19).
 
 *Measured on the bench 58503A* (58503-60001 Rev C, 3704), on
 2026-11-21 (step W3): the rear Alarm jack follows MCU port F bit 5,
 PF5 (PORTF0 bit 5, not `led_alarm`): 5 V with PF5 high, no alarm, and
 0.6 mV with PF5 written low over J12, read at the jack; U33 pin 73 was
-not measured.  So PF5 is the rear Alarm output (the first
-hypothesis below), and FPGA register 3 bit 2 is not.
+not measured.  So PF5 is the rear Alarm output, and FPGA register 3
+bit 2 is not.
+
+*Measured on the bench 58503A, 3710A01056, 3704-C,* powered,
+2026-11-30 (item 19 gives the method): J6, cabled to the rear Alarm,
+reads 5 V into 1 MΩ with no alarm and low into a heavy load, and
+toggled with PF5 held low for 30 s.  The silkscreen beside J6 reads
+"OC"; that J6 is an open-collector output with a pull-up is
+**inferred**, from that marking and the loading.
 
 *Photos:* of the five SMB jacks at the board's edge, J4 (silkscreen
 OUT A), J7 and J8 have no cable and J5 and J6 one each
-(`58503a-interior.jpg`, 150,3330 to 830,3480).  The rear panel has a
-1 PPS and an Alarm BNC besides 10 MHz OUT (097-59551-02, 1-4), so J5
-and J6 are the candidates.  U17 and U18, the transceivers by J4 and
-J5 on the Z3805A (item 19), are under a cable on the 58503A.
+(`58503a-interior.jpg`, 150,3330 to 830,3480): J5 to the rear 1 PPS,
+J6 to the rear Alarm (`bench.md`, "HP 58503A, serial 3710A01056").
+U17 and U18, the transceivers by J4 and J5 on the Z3805A (item 19),
+are under a cable on the 58503A.
 
 *Procedure, unpowered* (item 24's "Before measuring").
 
-1. Follow J5's and J6's cables to the rear panel and record which
-   reaches 1 PPS and which Alarm.
-2. Read the Alarm jack's center pin on the board to U33 pin 73.
-3. If it reads open, find the part that drives it: read the center
-   pin to each pin of U17, U18 and any transceiver beside J5 and J6
-   (on an ABT245, A1 to A8 are pins 2 to 9 and B8 to B1 11 to 18;
-   item 19); then that part's input to U33 pin 73 and to U32's pins
-   (the XC3042's PC84 pin table in `third_party/xilinx/xc3000.pdf`).
-4. Read U33 pin 73 to +5 V and to ground (a pull-up, a series
+1. Read J6's center pin on the board to U33 pin 73.
+2. If it reads open, find the part that drives it: read the center
+   pin to each pin of any transceiver or transistor beside J6 (on an
+   ABT245, A1 to A8 are pins 2 to 9 and B8 to B1 11 to 18; item 19);
+   then that part's input to U33 pin 73.
+3. Read U33 pin 73 to +5 V and to ground (a pull-up, a series
    resistor), and to every pin of the panel's connector (item 24) and
    of the serial connector, J1.
 
-*Procedure, powered* (the owner's agreement for any command).
-
-5. Read `:LED:ALARm?`.  With the alarm off (0), read DC volts at U33
-   pin 73 and at the rear Alarm BNC.
-6. Get an alarm: wait for one the receiver raises, or, with the
-   owner's agreement, unplug the antenna until holdover, or send
-   `:STATus:QUEStionable:EVENt:USER PTR` (097-59551-02, 5-51), which
-   raises one only if the Questionable enables pass it (read
-   `*SRE?` first, 5-42 and 5-43).  With `:LED:ALARm?` 1, read both
-   again; clear with `*CLS` (5-40) and read once more.
-7. If the jack is not PF5's, scope the U32 pin that drives it through
-   the same change.
-
-Expected:
-
-| Hypothesis | Reads |
-| ---------- | ----- |
-| PF5 is the rear output | step 2 or 3 joins pin 73 to the jack; step 6: pin 73 about 5 V off and 0 V on, the jack following, perhaps inverted by a driver |
-| The FPGA drives the rear output | the jack traced to a U32 pin, by logic other than register 3 bit 2; pin 73 elsewhere: the panel's connector, J1, or nothing |
-| PF5 drives nothing | pin 73 open to every connector and part pin read, a pull-up at most |
-
-*Changes:* `firmware/58503a-3704.md`'s "The alarm outputs" names each
-output; `firmware/outputs.md`'s "What the 58503A drives" gains the
-alarm output; the FPGA's register 3 bit 2 gets a name in
-`smartclock.h`.
+*Changes:* `firmware/58503a-3704.md`'s "The alarm outputs" names the
+part that drives J6; the FPGA's register 3 bit 2 gets a name in
+`smartclock.h`, or none if nothing takes it.
 
 ## 26. Where chip select 4 goes
 

@@ -159,9 +159,12 @@ is an input, AG taking the start from P82 or P84 as register 4's bit 0
 selects, and P78 is the one 1 PPS output.  On the Z3805A's board
 P2, P76, P77, P79 and P81 drive the interpolator, P2 U36's CS, P76
 its WR/RDY, P77 its RD, P79 its ramp through 100 Ω and P81 Q2's base
-(measured; `hardware-investigations.md`, item 28).  What the board
-takes from the others, and from any pin on the other boards, is
-open.
+(measured; `hardware-investigations.md`, item 28), and P14 drives J4
+through U17 and P83 J5 through U18 (measured; item 19).  On the
+58503A's board J4 follows PF5, the alarm, by way of the 58503A/Z3801A
+design's P14 copy of P17 (measured end to end; item 19).  What the
+board takes from the others, P84 among them, and from any pin on the
+other boards, is open.
 
 ## Roles and tiles
 

@@ -53,8 +53,11 @@ says nothing about a unit's hardware.
   outputs").  The bitstream does not latch that bit: register 3 keeps
   only the sync field, bits 0 and 1, and the bus's bit 2 reaches no
   logic (`58503a-z3801a-trace.md`, "Register port").  The rear-panel
-  Alarm jack follows PF5, 5 V with no alarm, measured on the bench
-  58503A (`../hardware-investigations.md`, item 25).
+  Alarm jack, J6, follows PF5, 5 V with no alarm, measured on the
+  bench 58503A (`../hardware-investigations.md`, item 25).  So does J4
+  (OUT A), through FPGA pins 17 and 14 and U17: the FPGA's design
+  copies pin 17 to pin 14 (**read**, "The FPGA bitstreams", below), and
+  J4 follows PF5, measured (`../hardware-investigations.md`, item 19).
 - Bits 4 to 2 of PORTGP, which 3633's DUART initialization writes
   (`0x1d5cc`, with 0) and no 3704 code does (`revisions.md`).  What
   those pins drive was not traced.
@@ -337,10 +340,14 @@ The viewer also reports a bad clock-line multiplexer setting
 clock lines, and the 58503A's top-left.  The setting is not bad: it is
 these lines' clock taken straight from the global clock buffer
 ("Netlists", below), and the two lines only the Z3805A uses clock its
-P14 and P45.  None of this has been checked on a board.
+P14 and P45.
 
-Which of these pins reach the rear-panel 1 PPS outputs is a board
-question: `../hardware-investigations.md`, item 19.
+On the board (`../hardware-investigations.md`, item 19), pin 14
+drives J4 (OUT A) through U17 and pin 83 drives J5 (OUT B) through
+U18, measured on the Z3805A.  On the 58503A J4 follows PF5, the
+alarm, measured end to end, by way of pin 17's copy on pin 14: J4
+carries the alarm, not a second 1 PPS.  Pin 14 itself was not probed.
+Where pins 45, 78 and 84 go is open.
 
 The designs are traced one file each: `z3805a-trace.md` (the Z3805A,
 the reference), `58503a-z3801a-trace.md`, `58503b-trace.md`,

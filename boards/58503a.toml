@@ -249,7 +249,7 @@ to = ["fpga.P7"]                                          # inferred: as gps-pps
 name = "fpga-pps"
 type = "edge"
 from = "fpga.pps"
-to = ["chip.PGP0"]                                        # inferred: IC1, pps_interrupt (58503a-3704.md, "The front panel": fpnl waits on its signal); open: the pin; board: J4 fitted, no 1 PPS (item 19)
+to = ["chip.PGP0"]                                        # inferred: IC1, pps_interrupt (58503a-3704.md, "The front panel": fpnl waits on its signal); open: the pin; board: J4 carries the alarm, PF5, not a 1 PPS (item 19)
 
 [[net]]
 name = "fpga-init"
@@ -280,7 +280,7 @@ to = ["fpga.M0"]                                          # read: the loader mov
 name = "alarm-out"
 type = "logic"
 from = "chip.PF5"
-to = ["external.alarm"]                                   # read: 0x40828 drives PF5 low while the alarm is on (3704; 58503a-3704.md, "The alarm outputs"); open: whether PF5 or FPGA register 3 bit 2 is the rear Alarm (item 25), and 3633
+to = ["external.alarm"]                                   # read: 0x40828 drives PF5 low while the alarm is on (3704; 58503a-3704.md, "The alarm outputs"); board: PF5 is the rear Alarm, J6, and reaches J4 through FPGA P17 and P14 (items 25, 19); open: 3633
 
 [[net]]
 name = "efc-load"
@@ -440,7 +440,7 @@ to = ["leds.selftest"]
 # external.host: SCPI and the pForth console (read: DUART channel B,
 # drtR/drtW, 58503a-3704.md, "What the Z3805A has and the 58503A does
 # not").  No SCI: the 58503A writes no SCI register (read).
-# external.alarm: the rear Alarm output, if PF5 is it (open).
+# external.alarm: the rear Alarm output, J6 (board: item 25).
 
 [[net]]
 name = "host-in"

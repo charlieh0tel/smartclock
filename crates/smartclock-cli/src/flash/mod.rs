@@ -36,6 +36,7 @@ mod firmware;
 use firmware::Firmware;
 use firmware::IMAGE_SIZE;
 use firmware::PROFILES;
+use firmware::Provenance;
 use firmware::RECORD_SIZE;
 
 const SERIAL_READ_TIMEOUT: Duration = Duration::from_millis(250);
@@ -60,9 +61,10 @@ pub(crate) struct FlashArgs {
     /// after writing.
     #[arg(long)]
     no_readback: bool,
-    /// Also accept an owner-built, non-HP image whose SHA-256 is in the
-    /// experimental table (`firmware::EXPERIMENTAL`), behind a warning.
-    /// The size and boot-checksum checks still apply, and the
+    /// Also accept an owner-built, unaudited image, behind a warning, if
+    /// it is structurally a known model's: the boot region of an audited
+    /// image of that model, with its model name and revision string
+    /// where that image keeps them, and valid boot checksums.  The
     /// receiver-compatibility checks are unchanged: this is not a
     /// `--force` that skips any check.
     #[arg(long)]
@@ -83,6 +85,16 @@ trait Link {
 enum Mode {
     Primary,
     Installer,
+}
+
+/// When `receiver` checks the unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    /// Before anything is written: the unit runs catalog firmware.
+    Before,
+    /// After programming: it may run the image's own revision, which
+    /// an owner-built image may carry and the catalog lack.
+    Flashed,
 }
 
 /// Compatibility failures must never be bypassed by a write option.
@@ -125,6 +137,7 @@ fn receiver(
     link: &mut impl Link,
     firmware: &Firmware,
     serial: Option<&str>,
+    stage: Stage,
 ) -> Result<(Identity, Mode)> {
     let id = parse::identity(&link.command("*IDN?")?)?;
     if !matches!(id.manufacturer.as_str(), "HEWLETT-PACKARD" | "SYMMETRICOM")
@@ -146,20 +159,24 @@ fn receiver(
     if suffix.len() != 1 || !suffix.bytes().all(|byte| byte.is_ascii_uppercase()) {
         return Err(CompatibilityError::Revision(id.to_string()).into());
     }
-    let profile = PROFILES
-        .iter()
-        .find(|profile| {
-            profile.model == id.model
-                && (profile.revision == revision || profile.installer == revision)
-        })
-        .ok_or_else(|| CompatibilityError::Revision(id.to_string()))?;
-    if profile.layout != firmware.profile.layout {
+    let (primary, installer, layout) = match PROFILES.iter().find(|profile| {
+        profile.model == id.model && (profile.revision == revision || profile.installer == revision)
+    }) {
+        Some(profile) => (profile.revision, profile.installer, profile.layout),
+        None if stage == Stage::Flashed && revision == firmware.revision => (
+            revision,
+            firmware.profile.installer,
+            firmware.profile.layout,
+        ),
+        None => return Err(CompatibilityError::Revision(id.to_string()).into()),
+    };
+    if layout != firmware.profile.layout {
         return Err(CompatibilityError::Layout.into());
     }
     let language = link.command(":SYSTem:LANGuage?")?;
     let mode = match language.trim().trim_matches('"') {
-        "PRIMARY" if revision == profile.revision => Mode::Primary,
-        "INSTALL" if revision == profile.installer => Mode::Installer,
+        "PRIMARY" if revision == primary => Mode::Primary,
+        "INSTALL" if revision == installer => Mode::Installer,
         _ => {
             return Err(CompatibilityError::Language {
                 identity: id.to_string(),
@@ -188,7 +205,7 @@ fn flash(
         !write || serial.is_some(),
         "writing requires an expected serial number"
     );
-    let (before, mode) = receiver(link, firmware, serial)?;
+    let (before, mode) = receiver(link, firmware, serial, Stage::Before)?;
     println!("Receiver: {before}; mode {mode:?}");
     no_error(link).context("preflight error check failed")?;
     // Errors from before this run are read off the queue as they turn
@@ -223,7 +240,7 @@ fn flash(
     // Boot flash survives upgrades, so the installer need not be the one
     // bundled with the running primary. receiver checks its model/layout
     // allowlist membership; here we check the transition and suffix.
-    let (installer, mode) = receiver(link, firmware, Some(&before.serial))?;
+    let (installer, mode) = receiver(link, firmware, Some(&before.serial), Stage::Before)?;
     ensure!(
         mode == Mode::Installer
             && installer
@@ -242,7 +259,7 @@ fn flash(
     // PRIMARY reruns the boot lane checks before jumping into the image.
     link.command(":SYSTem:LANGuage \"PRIMARY\"")?;
     link.settle()?;
-    let (after, mode) = receiver(link, firmware, Some(&before.serial))?;
+    let (after, mode) = receiver(link, firmware, Some(&before.serial), Stage::Flashed)?;
     let (revision, after_suffix) = after.firmware.rsplit_once('-').expect("validated revision");
     ensure!(
         mode == Mode::Primary && revision == firmware.revision,
@@ -320,13 +337,16 @@ fn program(link: &mut impl Link, firmware: &Firmware) -> Result<()> {
     Ok(())
 }
 
-/// A notice printed before any device is opened when an experimental,
-/// owner-built image was accepted under `--experimental`.
+/// A notice printed before any device is opened when an owner-built
+/// image was accepted under `--experimental`.
 fn warn_experimental(firmware: &Firmware) {
+    let profile = firmware.profile;
     eprintln!(
-        "warning: {} rev {} is an owner-built, non-HP image, accepted only under \
-         --experimental and unverified on hardware.",
-        firmware.profile.model, firmware.revision
+        "WARNING: this is an owner-built, unaudited image, not in the catalog; flash it \
+         at your own risk.  SHA-256 {}; it carries revision {}.  It is taken for a {} \
+         because it keeps the boot region of the audited {} {} image and its model name \
+         and revision string where that image does; nothing checks the rest of its primary.",
+        firmware.sha256, firmware.revision, profile.model, profile.model, profile.revision
     );
 }
 
@@ -343,17 +363,14 @@ pub(crate) fn run(
 ) -> Result<()> {
     let bytes =
         std::fs::read(&args.image).with_context(|| format!("reading {}", args.image.display()))?;
-    // --experimental only widens the hash allowlist to the hand-built
-    // images in firmware::EXPERIMENTAL; every other check is untouched.
     let firmware = if args.experimental {
-        let (firmware, experimental) = Firmware::validate_experimental(bytes)?;
-        if experimental {
-            warn_experimental(&firmware);
-        }
-        firmware
+        Firmware::validate_experimental(bytes)?
     } else {
         Firmware::validate(bytes)?
     };
+    if firmware.provenance == Provenance::OwnerBuilt {
+        warn_experimental(&firmware);
+    }
     println!(
         "Image: {} {}; SHA-256 {}; boot checksums valid",
         firmware.profile.model, firmware.revision, firmware.sha256

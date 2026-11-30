@@ -715,7 +715,12 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
 settings code, so there is one tool.  An image must match an audited
 profile, with its own protected regions and checksums: filenames and
 model strings cannot establish compatibility, and there is no force
-override.  It never sends `*CLS`.  It reads the whole flash back and
+override.  `--experimental` takes an owner-built image without a table
+of hashes, which would need a code change per image and could hold
+nothing public: it must keep an audited dump's boot region, byte for
+byte, and that dump's model name and revision string at their places,
+and pass its checksums.  The receiver checks do not change with it.
+It never sends `*CLS`.  It reads the whole flash back and
 compares it before returning to SCPI.  `docs/firmware/restart.md`, "The
 flasher".
 

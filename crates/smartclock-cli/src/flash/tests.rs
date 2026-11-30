@@ -22,8 +22,11 @@ use super::chips::examine;
 use super::chips::join;
 use super::chips::split;
 use super::firmware::Firmware;
+use super::firmware::IMAGE_SIZE;
 use super::firmware::ImageError;
 use super::firmware::Layout;
+use super::firmware::PROFILES;
+use super::firmware::Provenance;
 use super::firmware::RECORD_SIZE;
 use super::firmware::srecord;
 use super::flash;
@@ -225,30 +228,120 @@ fn validates_audited_images_and_rejects_corruption_and_chip_files() {
     }
 }
 
-#[test]
-fn experimental_flag_never_bypasses_the_checksum_or_the_allowlist() {
-    let read = |name: &str| {
-        std::fs::read(format!(
-            "{}/../../third_party/firmware/images/{name}",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .unwrap()
-    };
-    // An audited image is accepted through the experimental path and is
-    // not flagged experimental: the public tree ships no experimental
-    // entries, so only the stock allowlist can match.
-    let (audited, flagged) = Firmware::validate_experimental(read("58503a-3704.bin")).unwrap();
-    assert!(!flagged);
-    assert_eq!(audited.profile.revision, "3704");
+/// Each catalog image's file.
+const AUDITED: &[&str] = &[
+    "z3801a-3543.bin",
+    "z3805a-3543b.bin",
+    "z3805a-1.01.03.bin",
+    "58503a-3633.bin",
+    "58503a-3704.bin",
+    "z3816a-4001.bin",
+];
 
-    // A modified image in neither table stays rejected even under the
-    // flag, so the opt-in never skips the checksum or widens to anything
-    // beyond the experimental table.
-    let mut corrupted = read("58503a-3704.bin");
-    corrupted[PRIMARY_START] ^= 1;
+fn image(name: &str) -> Vec<u8> {
+    std::fs::read(format!(
+        "{}/../../third_party/firmware/images/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
+}
+
+/// An image as its owner might build it from an audited one: a byte of
+/// the primary changed, in both layouts' writable range, and the boot
+/// checksums stored again.
+fn owner_built(bytes: &[u8], layout: Layout) -> Vec<u8> {
+    let mut built = bytes.to_vec();
+    built[IMAGE_SIZE / 2 + 0x100] ^= 1;
+    layout.seal(&mut built);
+    built
+}
+
+/// The 58503A 3704's revision string's place, `"3704"` and its NUL.
+const A3704_REVISION_AT: usize = 0x1309c;
+
+/// An owner-built 58503A image carrying a revision the catalog lacks.
+fn a3705() -> Firmware {
+    let mut bytes = image("58503a-3704.bin");
+    bytes[A3704_REVISION_AT..][..4].copy_from_slice(b"3705");
+    Layout::AmdLanes.seal(&mut bytes);
+    Firmware::validate_experimental(bytes).unwrap()
+}
+
+#[test]
+fn experimental_flag_accepts_audited_images_as_audited() {
+    for name in AUDITED {
+        let firmware = Firmware::validate_experimental(image(name)).unwrap();
+        assert_eq!(firmware.provenance, Provenance::Audited, "{name}");
+        assert_eq!(firmware.revision, firmware.profile.revision, "{name}");
+    }
+}
+
+#[test]
+fn experimental_flag_accepts_an_owner_built_image_of_each_profile_and_only_with_it() {
+    assert_eq!(AUDITED.len(), PROFILES.len());
+    for name in AUDITED {
+        let audited = Firmware::validate(image(name)).unwrap();
+        let built = owner_built(&image(name), audited.profile.layout);
+        assert!(
+            matches!(
+                Firmware::validate(built.clone()),
+                Err(ImageError::Unknown(_))
+            ),
+            "{name}"
+        );
+        let firmware = Firmware::validate_experimental(built).unwrap();
+        assert_eq!(firmware.provenance, Provenance::OwnerBuilt, "{name}");
+        assert_eq!(firmware.profile.model, audited.profile.model, "{name}");
+        assert_eq!(firmware.profile.sha256, audited.profile.sha256, "{name}");
+        assert_eq!(firmware.revision, audited.profile.revision, "{name}");
+        assert_ne!(firmware.sha256, audited.sha256, "{name}");
+    }
+}
+
+#[test]
+fn experimental_flag_takes_the_revision_an_owner_built_image_carries() {
+    let firmware = a3705();
+    assert_eq!(firmware.provenance, Provenance::OwnerBuilt);
+    assert_eq!(
+        (firmware.profile.model, firmware.revision.as_str()),
+        ("58503A", "3705")
+    );
+}
+
+#[test]
+fn experimental_flag_never_bypasses_the_checksum_or_the_structure() {
+    let bytes = image("58503a-3704.bin");
+    let mut corrupted = owner_built(&bytes, Layout::AmdLanes);
+    corrupted[IMAGE_SIZE / 2 + 0x200] ^= 1;
     assert!(matches!(
         Firmware::validate_experimental(corrupted),
-        Err(ImageError::Unknown(_))
+        Err(ImageError::Checksum { .. })
+    ));
+    // A real image, sound by its own sums, of a model the catalog lacks.
+    let z3815a = image("z3815a-4010.bin");
+    assert!(examine(&z3815a).sound);
+    assert!(matches!(
+        Firmware::validate_experimental(z3815a),
+        Err(ImageError::Unrecognized(_))
+    ));
+    // Another installer's boot region, or a model name or revision
+    // string moved, is no profile's structure.
+    let mut boot = bytes.clone();
+    boot[0x8000] ^= 1;
+    let mut model = bytes.clone();
+    model[0x32ffa] = b'Z';
+    let mut revision = bytes.clone();
+    revision[A3704_REVISION_AT] = b' ';
+    for mut changed in [boot, model, revision, vec![0; IMAGE_SIZE]] {
+        Layout::AmdLanes.seal(&mut changed);
+        assert!(matches!(
+            Firmware::validate_experimental(changed),
+            Err(ImageError::Unrecognized(_))
+        ));
+    }
+    assert!(matches!(
+        Firmware::validate_experimental(bytes[..IMAGE_SIZE / 2].to_vec()),
+        Err(ImageError::Size(_))
     ));
 }
 
@@ -662,4 +755,62 @@ fn a_symmetricom_z3805a_on_1_01_03_checks_compatible_with_3543b() {
     script.add(":SYSTem:ERRor?", "+0,\"No error\"");
     flash(&mut script, &firmware, false, Some("3625A01418")).unwrap();
     assert!(script.replies.is_empty());
+}
+
+#[test]
+fn an_owner_built_image_must_boot_its_own_revision() {
+    let firmware = a3705();
+    for (final_revision, booted) in [("3705-A", true), ("3704-A", false)] {
+        let mut script = full_transfer(&firmware, Mode::Primary, Mode::Primary);
+        for ((_, reply), revision) in script
+            .replies
+            .iter_mut()
+            .filter(|(command, _)| command == "*IDN?")
+            .zip(["3704-A", "USA-A", final_revision])
+        {
+            *reply = format!("HEWLETT-PACKARD,58503A,3542A01548,{revision}");
+        }
+        let result = flash(&mut script, &firmware, true, Some("3542A01548"));
+        assert_eq!(result.is_ok(), booted, "{result:?}");
+        assert!(script.replies.is_empty());
+    }
+}
+
+#[test]
+fn owner_built_images_keep_every_running_unit_check() {
+    // A unit running a revision the catalog lacks is refused before
+    // anything is written, even the image's own.
+    let firmware = a3705();
+    let mut script = Script::start("58503A", "3705-A", "PRIMARY");
+    assert!(flash(&mut script, &firmware, true, Some("3542A01548")).is_err());
+    assert_eq!(script.sent, ["*IDN?"]);
+    // Another model's image is refused by the unit's identity.
+    let z3805a =
+        Firmware::validate_experimental(owner_built(&image("z3805a-3543b.bin"), Layout::AmdLanes))
+            .unwrap();
+    let mut script = Script::start("58503A", "3704-A", "PRIMARY");
+    assert!(flash(&mut script, &z3805a, true, Some("3542A01548")).is_err());
+    assert_eq!(script.sent, ["*IDN?"]);
+}
+
+#[test]
+fn simulator_flashes_an_owner_built_image_and_boots_its_revision() {
+    let original = image("58503a-3704.bin");
+    let original_firmware = Firmware::validate(original.clone()).unwrap();
+    let firmware = a3705();
+    let transport = simulated(&original_firmware, original, FlashLayout::AmdLanes);
+    let mut session = session(transport.clone());
+    flash(&mut session, &firmware, true, Some("3542A01548")).unwrap();
+    assert_eq!(
+        session
+            .query("*IDN?")
+            .unwrap()
+            .one_line("identity")
+            .unwrap(),
+        "HEWLETT-PACKARD,58503A,3542A01548,3705-A"
+    );
+    let receiver = transport.receiver().lock().unwrap();
+    let installer = receiver.installer.as_ref().unwrap();
+    assert!(!installer.active);
+    assert_eq!(installer.flash, firmware.bytes());
 }

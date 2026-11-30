@@ -1,4 +1,5 @@
-//! Audited image identities and the flash layouts they target.
+//! Audited image identities, the flash layouts they target, and the
+//! structure an owner-built image must share with one of them.
 
 use std::fmt::Write as _;
 
@@ -15,6 +16,11 @@ pub(super) enum ImageError {
         "unknown or modified firmware (SHA-256 {0}); an audited compatibility profile is required"
     )]
     Unknown(String),
+    #[error(
+        "firmware with SHA-256 {0} is not audited, and it is no known model's image: its boot \
+         region, model name and revision string are not where one audited image's are"
+    )]
+    Unrecognized(String),
     #[error("bad flash checksum at {address:#x}, lane {lane}")]
     Checksum { address: usize, lane: usize },
 }
@@ -75,6 +81,16 @@ impl Layout {
         }
     }
 
+    /// Store each boot checksum the image's bytes give, as an image
+    /// builder does.
+    #[cfg(test)]
+    pub(super) fn seal(self, bytes: &mut [u8]) {
+        for sum in self.sums(bytes) {
+            let [high, low] = sum.stored_at;
+            [bytes[high], bytes[low]] = sum.value.to_be_bytes();
+        }
+    }
+
     pub(super) fn verify(self, bytes: &[u8]) -> Result<(), ImageError> {
         self.sums(bytes).into_iter().try_for_each(|sum| {
             let [high, low] = sum.stored_at;
@@ -102,7 +118,10 @@ struct Sum {
 }
 
 /// Model provenance comes from the audited dump, never its filename or
-/// an arbitrary model-looking string inside the binary.
+/// an arbitrary model-looking string inside the binary.  An owner-built
+/// image is taken for a profile's model only when it keeps that dump's
+/// boot region and its model name and revision string where the dump
+/// keeps them (`docs/firmware/restart.md`, "The flasher").
 #[derive(Debug)]
 pub(super) struct Profile {
     pub(super) model: &'static str,
@@ -110,7 +129,20 @@ pub(super) struct Profile {
     pub(super) installer: &'static str,
     pub(super) sha256: &'static str,
     pub(super) layout: Layout,
+    /// SHA-256 of everything below `layout.primary_start()`: the boot
+    /// code and installer, which the flasher never writes.
+    boot_sha256: &'static str,
+    /// Where the primary keeps `model`, NUL-terminated.
+    model_at: usize,
+    /// Where the primary keeps `revision`, NUL-terminated, between an
+    /// `unlk a6; rts` and its copyright string.
+    revision_at: usize,
 }
+
+/// Boot regions shared by more than one profile: a dump's installer
+/// survives upgrades, so dumps of one model can share it, and the
+/// Z3801A's and Z3805A's are the same.
+const PERU_BOOT_SHA256: &str = "dbc6bfda10e705c0f590ce41f72ce4d54e1b25a6bd671fdaa2dc81f9f8a1fbf6";
 
 pub(super) const PROFILES: &[Profile] = &[
     Profile {
@@ -119,6 +151,9 @@ pub(super) const PROFILES: &[Profile] = &[
         installer: "Peru",
         layout: Layout::AmdLanes,
         sha256: "29e33b6d85b7371cef16cbf68b071f8a4ca047a8ab391d3c1e8087e553199bed",
+        boot_sha256: PERU_BOOT_SHA256,
+        model_at: 0x31df2,
+        revision_at: 0x12eee,
     },
     Profile {
         model: "Z3805A",
@@ -126,6 +161,9 @@ pub(super) const PROFILES: &[Profile] = &[
         installer: "Peru",
         layout: Layout::AmdLanes,
         sha256: "216daf929b293be02bfd92ed61cca8c7e70d577696f2567a12f01905f6998792",
+        boot_sha256: PERU_BOOT_SHA256,
+        model_at: 0x32fee,
+        revision_at: 0x12eee,
     },
     Profile {
         model: "Z3805A",
@@ -133,6 +171,9 @@ pub(super) const PROFILES: &[Profile] = &[
         installer: "Peru",
         layout: Layout::AmdLanes,
         sha256: "148d9b55a0ed9d043dbab813b90c2b007c6afdd97a7b7e12eb424c4d3da354d7",
+        boot_sha256: PERU_BOOT_SHA256,
+        model_at: 0x34f64,
+        revision_at: 0x13048,
     },
     Profile {
         model: "58503A",
@@ -140,6 +181,9 @@ pub(super) const PROFILES: &[Profile] = &[
         installer: "Oman",
         layout: Layout::AmdLanes,
         sha256: "a8676aae6ce89ee20ad572965cf5b1721f7f0ddb66f19f590cfd4e909e807709",
+        boot_sha256: "e91c0f6314c8bfd8a6ecfc1e5135bbaaec5fcc696ef959b6436df4ac9d555f04",
+        model_at: 0x32d38,
+        revision_at: 0x12fea,
     },
     Profile {
         model: "58503A",
@@ -147,6 +191,9 @@ pub(super) const PROFILES: &[Profile] = &[
         installer: "USA",
         layout: Layout::AmdLanes,
         sha256: "d13b9ff1e4a0a59517aac4d066c60e22b290cf4ff6810c5c2bf01f1bc9491ca3",
+        boot_sha256: "a7932df6fd2c737cdf615f9bb9a1834441877737677ae83e1a849704d719696b",
+        model_at: 0x32ffa,
+        revision_at: 0x1309c,
     },
     Profile {
         model: "Z3816A",
@@ -154,82 +201,80 @@ pub(super) const PROFILES: &[Profile] = &[
         installer: "USA",
         layout: Layout::IntelWords,
         sha256: "5a2e34cdbb2c709340d9578ddf162023653d0c280f42e18caa9a4cb9fd1e0963",
+        boot_sha256: "fcd27e1fdae9f71c684fb6066826b9437ef2745f642d8fa01c8893e50ce38a2b",
+        model_at: 0x428e0,
+        revision_at: 0x22ff8,
     },
 ];
 
-/// Owner-built, non-HP images, recognized only under `flash
-/// --experimental`.  Same shape as `PROFILES`, kept deliberately
-/// separate so the normal allowlist is never widened: a match here still
-/// has to pass the size and boot-checksum checks, and the
-/// receiver-compatibility checks key on the running firmware, not on
-/// these revisions, so they are unaffected.
-///
-/// The public tree ships none.  An owner who hand-builds an image adds a
-/// `Profile` entry here, by SHA-256, alongside the privately built binary
-/// it names; the entry and the image stay out of this public repository.
-pub(super) const EXPERIMENTAL: &[Profile] = &[];
+/// The longest revision string taken from an image, well beyond the
+/// catalog's longest, `1.01.03`.
+const REVISION_MAX: usize = 15;
+
+/// Where an accepted image's identity comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Provenance {
+    /// Its SHA-256 is a profile's.
+    Audited,
+    /// Built by its owner: no profile's SHA-256, but a profile's
+    /// structure.  Accepted only under `flash --experimental`.
+    OwnerBuilt,
+}
 
 /// A recognized, checksummed image held in memory before opening a port.
 #[derive(Debug)]
 pub(super) struct Firmware {
     bytes: Vec<u8>,
+    /// The audited image it is, or whose structure an owner-built one
+    /// shares.
     pub(super) profile: &'static Profile,
     /// The primary revision the image carries.
     pub(super) revision: String,
     /// Its SHA-256, lowercase hex.
     pub(super) sha256: String,
+    pub(super) provenance: Provenance,
 }
 
 impl Firmware {
+    /// Accept an audited image only.
     pub(super) fn validate(bytes: Vec<u8>) -> Result<Self, ImageError> {
-        if bytes.len() != IMAGE_SIZE {
-            return Err(ImageError::Size(bytes.len()));
-        }
-        let hash: String = Sha256::digest(&bytes)
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
-        let profile = PROFILES
-            .iter()
-            .find(|p| p.sha256 == hash)
-            .ok_or_else(|| ImageError::Unknown(hash.clone()))?;
+        let sha256 = image_sha256(&bytes)?;
+        let profile = audited(&sha256).ok_or_else(|| ImageError::Unknown(sha256.clone()))?;
+        Self::accept(bytes, profile, profile.revision.to_owned(), sha256)
+    }
+
+    /// As [`Firmware::validate`], but also accept an owner-built image
+    /// that shares an audited image's structure, taking its model,
+    /// layout and revision from that.  The boot checksums still must
+    /// pass.
+    pub(super) fn validate_experimental(bytes: Vec<u8>) -> Result<Self, ImageError> {
+        let sha256 = image_sha256(&bytes)?;
+        let (profile, revision) = match audited(&sha256) {
+            Some(profile) => (profile, profile.revision.to_owned()),
+            None => structure(&bytes).ok_or_else(|| ImageError::Unrecognized(sha256.clone()))?,
+        };
+        Self::accept(bytes, profile, revision, sha256)
+    }
+
+    fn accept(
+        bytes: Vec<u8>,
+        profile: &'static Profile,
+        revision: String,
+        sha256: String,
+    ) -> Result<Self, ImageError> {
         profile.layout.verify(&bytes)?;
+        let provenance = if profile.sha256 == sha256 {
+            Provenance::Audited
+        } else {
+            Provenance::OwnerBuilt
+        };
         Ok(Self {
             bytes,
             profile,
-            revision: profile.revision.to_owned(),
-            sha256: hash,
+            revision,
+            sha256,
+            provenance,
         })
-    }
-
-    /// As [`Firmware::validate`], but also recognizes the owner-built
-    /// images in [`EXPERIMENTAL`].  The returned flag is true when the
-    /// match came from that table, so the caller can warn before touching
-    /// hardware.  The size and boot-checksum checks are identical; only
-    /// the hash allowlist is widened, and only behind the caller's opt-in.
-    pub(super) fn validate_experimental(bytes: Vec<u8>) -> Result<(Self, bool), ImageError> {
-        match Self::validate(bytes.clone()) {
-            Ok(firmware) => Ok((firmware, false)),
-            Err(ImageError::Unknown(hash)) => {
-                let profile = EXPERIMENTAL
-                    .iter()
-                    .find(|profile| profile.sha256 == hash)
-                    .ok_or_else(|| ImageError::Unknown(hash.clone()))?;
-                // validate() already confirmed the 512 KiB size; the
-                // checksum still must pass for an experimental image too.
-                profile.layout.verify(&bytes)?;
-                Ok((
-                    Self {
-                        bytes,
-                        profile,
-                        revision: profile.revision.to_owned(),
-                        sha256: hash,
-                    },
-                    true,
-                ))
-            }
-            Err(other) => Err(other),
-        }
     }
 
     /// The whole image, protected boot region included.
@@ -247,6 +292,63 @@ impl Firmware {
                 (address, srecord(self.profile.layout, address, bytes))
             })
     }
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// A whole image's SHA-256, once its size is right.
+fn image_sha256(bytes: &[u8]) -> Result<String, ImageError> {
+    if bytes.len() == IMAGE_SIZE {
+        Ok(sha256_hex(bytes))
+    } else {
+        Err(ImageError::Size(bytes.len()))
+    }
+}
+
+fn audited(sha256: &str) -> Option<&'static Profile> {
+    PROFILES.iter().find(|profile| profile.sha256 == sha256)
+}
+
+/// The profile whose structure a full-size image shares, and the
+/// revision it carries: the profile's boot region, byte for byte, and
+/// its model name and a revision string at the profile's places.  None
+/// when no profile fits, or profiles of more than one model do.
+fn structure(bytes: &[u8]) -> Option<(&'static Profile, String)> {
+    let fits: Vec<_> = PROFILES
+        .iter()
+        .filter(|profile| {
+            sha256_hex(&bytes[..profile.layout.primary_start()]) == profile.boot_sha256
+                && string_at(bytes, profile.model_at) == Some(profile.model)
+        })
+        .filter_map(|profile| Some((profile, revision_at(bytes, profile.revision_at)?)))
+        .collect();
+    let &(first, revision) = fits.first()?;
+    fits.iter()
+        .all(|(profile, _)| profile.model == first.model)
+        .then(|| (first, revision.to_owned()))
+}
+
+/// The NUL-terminated ASCII string at `at`, if one starts there.
+fn string_at(bytes: &[u8], at: usize) -> Option<&str> {
+    let tail = bytes.get(at..)?;
+    let length = tail.iter().position(|&byte| byte == 0)?;
+    std::str::from_utf8(&tail[..length]).ok()
+}
+
+/// A revision string at `at`: letters, digits and dots, as `*IDN?`
+/// gives them before its suffix, at most [`REVISION_MAX`] of them.
+fn revision_at(bytes: &[u8], at: usize) -> Option<&str> {
+    string_at(bytes, at).filter(|revision| {
+        (1..=REVISION_MAX).contains(&revision.len())
+            && revision
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'.')
+    })
 }
 
 /// S2 has a 24-bit address. The installers program whole 16-bit words.

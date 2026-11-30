@@ -823,14 +823,20 @@ smartclock-cli --device <device> \
 
 The image catalog accepts these full 512 KiB dumps by exact SHA-256:
 
-| Model | Primary revision | Installer in the dump | Writable start |
-| --- | --- | --- | --- |
-| Z3801A | 3543 | Peru | `0x10000` |
-| Z3805A | 3543B | Peru | `0x10000` |
-| Z3805A | 1.01.03 | Peru | `0x10000` |
-| 58503A | 3633 | Oman | `0x10000` |
-| 58503A | 3704 | USA | `0x10000` |
-| Z3816A | 4001 | USA | `0x20000` |
+| Model | Primary revision | Installer in the dump | Writable start | Model name at | Revision string at |
+| --- | --- | --- | --- | --- | --- |
+| Z3801A | 3543 | Peru | `0x10000` | `0x31df2` | `0x12eee` |
+| Z3805A | 3543B | Peru | `0x10000` | `0x32fee` | `0x12eee` |
+| Z3805A | 1.01.03 | Peru | `0x10000` | `0x34f64` | `0x13048` |
+| 58503A | 3633 | Oman | `0x10000` | `0x32d38` | `0x12fea` |
+| 58503A | 3704 | USA | `0x10000` | `0x32ffa` | `0x1309c` |
+| Z3816A | 4001 | USA | `0x20000` | `0x428e0` | `0x22ff8` |
+
+The last two columns are where the primary keeps the model's name and
+its revision string, each NUL-terminated; the revision string sits
+between an `unlk a6; rts` and the primary's copyright string.  The
+three Peru dumps have the same boot region, byte for byte, below
+`0x10000`.
 
 It rejects modified files, chip dumps (`join-chips` makes an image of
 them) and S-record input.  Model and
@@ -852,13 +858,31 @@ without GPS until it is reflashed, which the boot flash and installer,
 never written, always allow.
 
 `--experimental` also accepts an image built by its owner, not HP's,
-whose SHA-256 is in a second table, `EXPERIMENTAL`
-(`crates/smartclock-cli/src/flash/firmware.rs`), and warns before it
-touches the receiver.  The table is kept apart from the catalog so that
-the catalog is never widened, and it is empty in this repository.  The
-flag skips no check: the image's size and boot checksums are checked,
-and the receiver checks above key on the firmware running, not on the
-image's revision.
+whatever its SHA-256, if it is structurally a catalog model's image.
+It must keep one dump's boot region (everything below the writable
+start, which the flasher never writes) byte for byte, and that
+dump's model name at its place and a revision string, letters, digits
+and dots, at its place; then its boot checksums must pass.  An image
+for which dumps of more than one model fit is refused.  That is the
+strictest test an image whose primary alone its owner changed, in
+place, still passes: the boot region names the installer, the model
+name tells the Z3801A from the Z3805A, which share theirs, and the
+revision string is what the unit will report.  An image whose code
+moves the model name or revision string is refused; nothing checks
+the rest of its primary.  The tool warns before it touches the
+receiver: the image is owner-built and unaudited, flashed at the
+owner's risk, with its SHA-256 and the revision it carries.
+
+The flag skips no check.  An image that fails its size, its checksums
+or every dump's structure is refused, with the flag or without.  The
+receiver checks above key on the firmware running and are unchanged:
+a Z3805A image on a 58503A is refused by the unit's identity before
+anything is sent but `*IDN?`, and a unit running a revision the
+catalog lacks, an owner-built image's included, is refused until it
+is in an audited installer.  After programming, the unit must boot in
+PRIMARY reporting the revision the image carries, which is the one
+place a revision outside the catalog is accepted, and the readback
+compares the flash with the image as for any other.
 
 The installer is checked only against the model/layout allowlist, not
 against the primary revision it was entered from: a 58503A running

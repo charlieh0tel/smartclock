@@ -1,3 +1,17 @@
+smartclockmon (1.10.5-1) unstable; urgency=low
+
+  * smartclock-cli flash --experimental now takes any owner-built image
+    that is sound for its model: an audited image's boot code, model
+    name and revision string in place, and good checksums.  The unit
+    must still be that model.  Without the flag nothing changes.
+  * The receiver picker keeps a steady order, by model and serial, and
+    is left alone while it is open.
+  * The web API's from= and to= take RFC 3339 times as well as Unix
+    seconds, and a bound that is neither is an error.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Sun, 29 Nov 2026 22:59:25 -0800
+
 smartclockmon (1.10.4-1) unstable; urgency=low
 
   * The TI band on the live page is always drawn, in amber, and only

@@ -303,7 +303,7 @@
       "parts": [
         "U36"
       ],
-      "source": "A TI TLC0820AC, an 8-bit A/D converter with a parallel output ([[docs/hardware-investigations.md|item 5]]): ANLG IN on the ramp, D0 to D7 on P3 to P6 and P8 to P11, WR/RDY on P76, RD on P77, CS on P2, MODE pulled up, INT open, REF+ and REF- on a divider from its supply, measured ([[docs/hardware-investigations.md|item 28]]).",
+      "source": "A TI TLC0820AC, an 8-bit A/D converter with a parallel output ([[docs/hardware-investigations.md|item 5]]): ANLG IN on the ramp, D0 to D7 on P3 to P6 and P8 to P11, WR/RDY on P76, RD on P77, CS on P2, MODE traced to no part, INT open, GND on ground, REF+ and REF- on a divider from its supply, measured ([[docs/hardware-investigations.md|item 28]]).",
       "sub": [
         "8-bit parallel ADC"
       ],
@@ -1488,5 +1488,6 @@
   "title": "Board Block Diagram",
   "unlisted": [
     "Q2"
-  ]
+  ],
+  "unlisted_note": "A designator followed by (?) is a part the board atlas does not list yet."
 }

@@ -3,7 +3,7 @@
 <rect x="0" y="0" width="1240" height="790" fill="#ffffff"/>
 <g stroke="#1a1a1a" fill="#1a1a1a" stroke-linecap="round" stroke-linejoin="round">
 <text x="20" y="30" text-anchor="start" font-size="16" stroke="none" font-weight="bold">Z3805A time-interval interpolator (Z3805-68001), buzzed out power off, 2026-11-29 and 2026-11-30</text>
-<text x="20" y="52" text-anchor="start" font-size="12" stroke="none">Solid: measured by meter.  Dashed: not measured.  Values read from markings; no voltage was measured.  VCC is U36-20, the ADC's supply.</text>
+<text x="20" y="52" text-anchor="start" font-size="12" stroke="none">Every connection drawn is measured by meter.  Values read from markings; no voltage was measured.  VCC is U36-20, the ADC's supply.</text>
 <rect x="100" y="80" width="100" height="50" fill="#f4f6fa" stroke-width="1.8"/>
 <text x="150" y="101" text-anchor="middle" font-size="12" stroke="none" font-weight="bold">U40</text>
 <text x="150" y="117" text-anchor="middle" font-size="11" stroke="none">78L12 (8L12A)</text>
@@ -153,13 +153,13 @@
 <text x="708" y="664" text-anchor="start" font-size="11" stroke="none">D0-D7</text>
 <text x="692" y="652" text-anchor="end" font-size="11" stroke="none">2-5, 14-17</text>
 <text x="206" y="652" text-anchor="start" font-size="11" stroke="none">3-6, 8-11</text>
-<line x1="780" y1="700" x2="780" y2="720" stroke-width="1.6" stroke-dasharray="6 4"/>
+<line x1="780" y1="700" x2="780" y2="720" stroke-width="1.6"/>
 <line x1="780" y1="720" x2="780" y2="730" stroke-width="1.6"/>
 <line x1="768" y1="730" x2="792" y2="730" stroke-width="1.6"/>
 <line x1="772" y1="734" x2="788" y2="734" stroke-width="1.6"/>
 <line x1="776" y1="738" x2="784" y2="738" stroke-width="1.6"/>
 <text x="788" y="714" text-anchor="start" font-size="11" stroke="none">10</text>
-<text x="800" y="738" text-anchor="start" font-size="11" stroke="none">GND (not measured)</text>
+<text x="800" y="738" text-anchor="start" font-size="11" stroke="none">GND</text>
 <text x="852" y="464" text-anchor="end" font-size="11" stroke="none">REF+</text>
 <text x="868" y="456" text-anchor="start" font-size="11" stroke="none">12</text>
 <text x="852" y="544" text-anchor="end" font-size="11" stroke="none">REF-</text>
@@ -168,15 +168,11 @@
 <text x="868" y="616" text-anchor="start" font-size="11" stroke="none">7</text>
 <line x1="860" y1="460" x2="1000" y2="460" stroke-width="1.6"/>
 <line x1="860" y1="540" x2="1000" y2="540" stroke-width="1.6"/>
-<line x1="860" y1="620" x2="880.0" y2="620" stroke-width="1.6"/>
-<polyline points="880.0,620 885.0,626 890.0,614 895.0,626 900.0,614 905.0,626 910.0,614 915.0,626 920.0,620" fill="none"/>
-<line x1="920.0" y1="620" x2="940" y2="620" stroke-width="1.6"/>
-<line x1="940" y1="620" x2="940" y2="600" stroke-width="1.6"/>
-<line x1="928" y1="600" x2="952" y2="600" stroke-width="2"/>
-<text x="940" y="595" text-anchor="middle" font-size="11" stroke="none">VCC</text>
+<line x1="860" y1="620" x2="890" y2="620" stroke-width="1.6"/>
+<text x="896" y="624" text-anchor="start" font-size="11" stroke="none">not traced</text>
 <text x="866" y="646" text-anchor="start" font-size="11" stroke="none">≈990 Ω to VCC</text>
-<text x="866" y="661" text-anchor="start" font-size="11" stroke="none">in circuit; part</text>
-<text x="866" y="676" text-anchor="start" font-size="11" stroke="none">not identified</text>
+<text x="866" y="661" text-anchor="start" font-size="11" stroke="none">in circuit; its</text>
+<text x="866" y="676" text-anchor="start" font-size="11" stroke="none">level not known</text>
 <line x1="988" y1="380" x2="1012" y2="380" stroke-width="2"/>
 <text x="1000" y="375" text-anchor="middle" font-size="11" stroke="none">VCC</text>
 <line x1="1000" y1="380" x2="1000" y2="400.0" stroke-width="1.6"/>
@@ -228,7 +224,7 @@
 <line x1="1136" y1="678" x2="1144" y2="678" stroke-width="1.6"/>
 <text x="1148" y="654" text-anchor="start" font-size="11" stroke="none">9</text>
 <text x="1010" y="712" text-anchor="start" font-size="11" stroke="none">Din 1, ENB 8, CLK 12: not traced</text>
-<text x="1010" y="727" text-anchor="start" font-size="11" stroke="none">Q1, Q2, Q5, Q6 Out (2, 4, 15, 17):</text>
-<text x="1010" y="742" text-anchor="start" font-size="11" stroke="none">not traced</text>
+<text x="1010" y="727" text-anchor="start" font-size="11" stroke="none">Q1, Q5, Q6 Out (2, 15, 17): no trace</text>
+<text x="1010" y="742" text-anchor="start" font-size="11" stroke="none">Q2 Out (4): uncertain</text>
 </g>
 </svg>

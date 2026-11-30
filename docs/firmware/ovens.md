@@ -153,7 +153,8 @@ that match; its select line was not traced.  On the Z3805A its VDD is U40's
 output, a 78L12's, and its Q3 and Q4 outputs reach the interpolator's
 ADC's REF+ and REF- (**measured**, power off;
 `hardware-investigations.md`, items 23 and 28); its serial pins, Din,
-ENB and CLK, and its other four outputs are not traced.
+ENB and CLK, are not traced to the QSPI, no trace leaves its Q1, Q5
+or Q6 Out, and whether one leaves Q2 Out is uncertain.
 
 ## The health monitor
 

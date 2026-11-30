@@ -2418,6 +2418,16 @@ stands in for one.
 
 - **Compacting old logs**, perhaps into Parquet.  The logs grow without
   bound.
+- **The interpolator's trims in the emulator**, medium priority.  The
+  board files (`z3805a.toml`, `z3805a-10103.toml`, and the other 10 MHz
+  models' after them) wire the hex DAC's `R4Out` to the interpolator's
+  `trim_low` and `R3Out` to `trim_high`, and `smartclock-interpolator`
+  reads each trim as a code over the DAC's span, `trim_vss` to
+  `trim_vdd`.  The Z3805A's board wires the MC144110's buffered
+  outputs instead: Q3 Out to U36's REF+ through 562 Ω and Q4 Out to
+  REF- through 2.15 kΩ, each onto a fixed divider from U36's supply
+  (`docs/hardware-investigations.md`, item 28).  Bring the model in
+  line.
 - **Bench work:** the open items in `docs/hardware-investigations.md`,
   first among them the buzz-out and why the 58503A gives no second
   1 PPS on J4 (item 19).

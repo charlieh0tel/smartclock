@@ -120,9 +120,49 @@
       "net": "/OE",
       "note": "Low, so the outputs are enabled.  The net runs on toward the U33 area; it is on no pin of U32 or U33.  Nothing else on it is ruled out; {{R20}} is the candidate for the resistor.",
       "path": "{{U17}} pin 19 and {{U18}} pin 19 joined, through one resistor to ground: 1 kohm read on 2026-10-30, 10 kohm on 2026-11-21 ([[docs/hardware-investigations.md|item 19]])"
+    },
+    {
+      "net": "Interpolator byte",
+      "note": "",
+      "path": "{{U36}} pins 2 to 5 and 14 to 17, D0 to D7, to {{U32}} pins 3 to 6 and 8 to 11, in that order"
+    },
+    {
+      "net": "Interpolator control",
+      "note": "{{U36}} pin 7 (MODE) reads about 990 ohm to U36's VCC, a pull-up, its part not identified.  Pin 9 (INT) runs through two vias and on, with no 0 ohm path to any pin of U32 or U33: open.",
+      "path": "{{U32}} pin 76 to {{U36}} pin 6 (WR/RDY), pin 77 to pin 8 (RD), pin 2 to pin 13 (CS)"
+    },
+    {
+      "net": "Q2 base",
+      "note": "Q2, not in this atlas, is a PNP in SOT-23 by diode test: pin 1 base, 2 emitter, 3 collector.  CR18 and CR19 each have the top-right pad shorted to the tab and act as one diode, anode the tab, cathode the top-left pad.",
+      "path": "{{U32}} pin 81, through a resistor marked 4641 (4.64 kohm), to Q2 pin 1, {{CR18}}'s cathode and a resistor marked 1472 (14.7 kohm) to {{U40}} pin 1"
+    },
+    {
+      "net": "Q2 emitter",
+      "note": "U40 pin 1 to Q2's emitter reads 672 and 683 ohm either way round; the net reads almost 1 kohm to ground, not ground.",
+      "path": "Q2 pin 2, {{CR19}}'s anode (its tab), and through a resistor marked 681R (681 ohm) to {{U40}} pin 1"
+    },
+    {
+      "net": "U36 VCC",
+      "note": "No connection to U37.",
+      "path": "{{U36}} pin 20, by a via to {{CR18}}'s anode (its tab), with capacitors on it; {{CR19}}'s cathode"
+    },
+    {
+      "net": "Ramp",
+      "note": "The 100 ohm's line runs to the capacitor under a column of parts above the 2151 without touching them.",
+      "path": "Q2 pin 3, {{U36}} pin 1 (ANLG IN), a capacitor marked RS2 to ground, and through 100 ohm to {{U32}} pin 79"
+    },
+    {
+      "net": "U40 output",
+      "note": "U40 pin 8 is the power supply's 12 V and pin 2 ground; U37 pin 9 (VSS) is ground.  U40 pin 1 is open to Q2's collector and has no connection to U36.  Its voltage is not measured.",
+      "path": "{{U40}} pin 1 to {{U37}} pin 20 (VDD); a capacitor marked RA5 to ground; a second capacitor to ground at the 1472's end"
+    },
+    {
+      "net": "U36 references",
+      "note": "In circuit U36 pin 11 reads 147.3 ohm to ground and 456.9 ohm to VCC.",
+      "path": "{{U36}} pin 20 through a resistor marked 681R (681 ohm) to pin 12 (REF+), through 4220 (422 ohm) to pin 11 (REF-), through 162R (162 ohm) to ground; {{U37}} pin 6 (Q3 Out) through 562R (562 ohm) to REF+, pin 13 (Q4 Out) through 2151 (2.15 kohm) to REF-"
     }
   ],
-  "nets_intro": "Measured on the bench Z3805A on 2026-10-30, power off, with an ohmmeter, by the rules of [[docs/hardware-investigations.md|Working on the open Z3805A board]].  Pin numbers are the 74ABT245A's (DIR 1, A1 to A8 2 to 9, /OE 19; [[third_party/ti/sn74abt245b.pdf]]) and the XC3042's PLCC-84.",
+  "nets_intro": "Measured on the bench Z3805A, power off, with an ohmmeter, by the rules of [[docs/hardware-investigations.md|Working on the open Z3805A board]]: the 1 PPS nets on 2026-10-30, the interpolator's on 2026-11-29 and 2026-11-30 ([[docs/hardware-investigations.md|item 28]]).  Pin numbers are the 74ABT245A's (DIR 1, A1 to A8 2 to 9, /OE 19; [[third_party/ti/sn74abt245b.pdf]]), the TLC0820A's ([[third_party/ti/tlc0820a.pdf]], page 1), the MC144110DW's ([[third_party/motorola/MC144110.pdf]], Figure 2) and the XC3042's PLCC-84.  A resistor's or capacitor's value is its marking's; every other resistance is an in-circuit reading.",
   "observations": [
     "The 58503A (58503-60001 Rev C, `58503a-interior.jpg`) carries the same parts at the same designators where they can be read: SCC68692C1A44 at U3, AT28C64B at U4, LT1180ACSW at U2, ADC0838CCV at U35, TLC0820AC at U36, MC144110 at U37, XC3042 at U32, and 78M12s at U45 and U46.  On the Z3801A (Z3801-68001, `z3801a-main-board.jpg`) U4 is an Atmel part, its type under the wires, U2 an LT1180ACS, U36 a TLC0820AC, U33 an MC68331CFC16, U32 an XC3042-70 and U44 a Philips 74ABT574AD; U3 is under the add-on board.",
     "They differ in what is fitted.  U31: an empty PLCC-84 socket on the 58503A, bare pads on the Z3801A and Z3805A.  U34: fitted on the 58503A, a TL072AC dual JFET op amp, bare on the Z3805A and the Z3801A (owner, 2026-11-10).  U5, U6 and U7, beside the serial connector: bare on the Z3805A; the 58503A fits U7 and not U5/U6, a National DS8921M RS-422 line driver and receiver pair (marking 6ZAG DS892 1M), which by its place beside the RS-232/RS-422 jumper block {{XW1}} is inferred, not traced, to be the port's RS-422 side; U5 and U6 are a co-layout, one SOIC-16 footprint labeled both, and on the Z3801A, whose port is RS-422 (097-z3801-01), an AT&T 1141LL sits at U5, next to U2, and a DS8921M at U7, marking 48AD DS892 1M (owner, 2026-11-10 and 2026-11-27).  J2 and J3: boxed headers on the 58503A, bare on the Z3805A; on the Z3801A J2 is bare and a hand-wired add-on board, an MC74ACT14N on it, sits over J3.  J13, in the same place on all three boards, between the 10 MHz B jack and U44: the same connector, 4 pins at 0.100 in pitch, right-angle, fitted on the 58503A and the Z3805A, and bare on the Z3801A, a footprint of four pads (owner, 2026-11-09).  J14, J20, CR3 to CR6, CR16, CR17, Q7 and TP4: fitted on the 58503A, bare on the Z3805A, as seen on both boards.",

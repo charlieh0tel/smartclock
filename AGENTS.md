@@ -30,10 +30,11 @@ log records which receiver every row came from.  Do not write them down
 here, where they go stale unnoticed.
 
 - Do not send anything to the receiver without asking.
-- Never send `:SYSTem:PRESet`, `:SYSTem:PON`, `:SYSTem:COMMunicate:*`,
-  `:DIAGnostic:ERASe`, or `:SYSTem:LANGuage "INSTALL"`.  Serial settings
-  persist across power cycles; changing them strands the link; the
-  first two discard the receiver's learned state.
+- Send `:SYSTem:PRESet`, `:SYSTem:PON`, `:SYSTem:COMMunicate:*`,
+  `:DIAGnostic:ERASe`, or `:SYSTem:LANGuage "INSTALL"` only when the
+  owner asks for that command, never on your own initiative.  Serial
+  settings persist across power cycles; changing them strands the link;
+  the first two discard the receiver's learned state.
 - Exception: `smartclock-cli flash` may send `:DIAGnostic:ERASe` and
   `:SYSTem:LANGuage "INSTALL"` for an explicitly authorized firmware
   installation, after its image and receiver compatibility checks.

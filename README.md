@@ -176,10 +176,6 @@ the board atlas's and pages' builders.
 | - | - |
 | ![The stability page: a week's MDEV, ADEV and TDEV with one-sigma bands](docs/images/web-stability.png) | ![The correlation page: EFC against ambient temperature, and r as one is moved against the other](docs/images/web-correlation.png) |
 
-**Tempco, a week**
-
-![The tempco page: the EFC's slope on the oven current by lag, shaded to one standard error, beside the receiver's stored coefficient](docs/images/web-tempco.png)
-
 **Status**
 
 ![The status page: the receiver's screen beside a sky plot](docs/images/web-status.png)

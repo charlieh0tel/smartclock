@@ -37,8 +37,6 @@ pub mod server;
 pub mod session;
 pub mod snapshot;
 pub mod task;
-/// The oscillator-current coefficient c, estimated from a log.
-pub mod tempco;
 pub mod transport;
 pub mod types;
 pub mod wire;

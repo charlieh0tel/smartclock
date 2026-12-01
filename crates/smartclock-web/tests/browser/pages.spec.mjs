@@ -56,15 +56,6 @@ const PAGES = [
       const state = await page.locator("#state").textContent();
       return state.includes("111readings") ? A : state.includes("222readings") ? B : null;
     },
-  },  {
-    name: "tempco",
-    path: "/tempco",
-    reads: ["tempco"],
-    daemon: false,
-    whose: async (page) => {
-      const state = await page.locator("#state").textContent();
-      return state.includes("111readings") ? A : state.includes("222readings") ? B : null;
-    },
   },
 ];
 
@@ -569,7 +560,7 @@ test("with no receiver logged, the sensors are charted alone", async ({ page }) 
   expect(await page.evaluate(() => charts[0].smartclockLines[0].column)).toBe("sensor:temperature");
 });
 
-for (const path of ["/adev", "/compare", "/correlation", "/tempco"]) {
+for (const path of ["/adev", "/compare", "/correlation"]) {
   test(`the ${path} page fits a phone's width`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     const fake = twoUnits();
@@ -1081,35 +1072,6 @@ test("the correlation page sets two measures against each other, over locked rea
   expect(asked.some((q) => q.has("locked"))).toBe(false);
   expect(new URL(page.url()).searchParams.get("locked")).toBe("0");
 });
-
-test("the tempco page draws the slope by lag beside the stored c, and reads only the logs", async ({ page }) => {
-  const fake = twoUnits();
-  await fake.install(page);
-  await page.goto(`/tempco?receiver=${A}`);
-  await page.waitForFunction(() => tempcoChart !== null);
-  await expect(page.locator("#state")).toContainText("-33.65stored c");
-  const drawn = await page.evaluate(() => ({ lags: tempcoChart.data[0], stored: tempcoChart.data[2] }));
-  expect(drawn.lags[0]).toBe(10);
-  expect(drawn.lags.at(-1)).toBe(14400);
-  expect(drawn.stored.every((v) => v === -33.65)).toBe(true);
-  await expect(page.locator("#numbers tbody tr")).toHaveCount(11);
-  expect(fake.seen.status ?? 0).toBe(0);
-});
-
-for (const [why, tempco, columns, says] of [
-  ["no readings", { readings: 0, locked: 0, with_current: 0 }, null, "no readings from this receiver in this range"],
-  ["no locked readings", { locked: 0, with_current: 0 }, null, "no locked readings in this range"],
-  ["no oven-current channel", { stored: 0, with_current: 0, slopes: [] }, ["time_interval_s", "efc_percent", "efc_dac", "oven_tempco"], "no oven-current channel"],
-  ["too short a range", { slopes: [{ lag_s: 10, pairs: 2, slope: null, error: null }] }, null, "too few unbroken locked readings"],
-]) {
-  test(`the tempco page says so plainly with ${why}`, async ({ page }) => {
-    const unit = receiver(A, MODE[A], 111, columns ?? undefined);
-    unit.tempco = tempco;
-    await open(page, new Fake([unit]), "/tempco");
-    await expect(page.locator("#state")).toContainText(says);
-    expect(await page.evaluate(() => tempcoChart)).toBe(null);
-  });
-}
 
 test("a length typed over a fixed range makes it the moving range of that length", async ({ page }) => {
   await twoUnits().install(page);

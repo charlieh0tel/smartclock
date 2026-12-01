@@ -5,13 +5,11 @@
 use rusqlite::Connection;
 
 use smartclock::adev::startup::STARTUP;
-use smartclock::discipline::average_current;
 use smartclock::types::PowerupCondition;
 
 use super::FIRST_LOCK_BIT;
 use super::Log;
 use super::MAX_PHASE_ROWS;
-use super::MAX_TEMPCO_ROWS;
 use super::MIN_POINTS;
 use super::Modes;
 use super::Series;
@@ -785,93 +783,4 @@ fn a_closed_wal_log_in_a_directory_the_reader_cannot_write_is_still_read() {
             .collect::<Vec<_>>(),
         vec!["AAA"]
     );
-}
-
-/// The bench 58503A's c, counts a unit of oscillator current.
-const COEFFICIENT: f64 = -33.65;
-
-/// Six hours of one-second rows, the medium tier reading the oscillator
-/// current and the DAC word every ten seconds and the DAC word c times
-/// the monitor's average of the current; not locked for ten passes in
-/// the middle.  `legacy` writes the rows as a daemon did before the tier
-/// timestamps, with neither `fast_at` nor `medium_at`.
-fn tempco_log(name: &str, legacy: bool) -> (Scratch, i64) {
-    let scratch = fresh(name);
-    let mut conn = scratch.connect();
-    conn.execute_batch(
-        "INSERT INTO meta VALUES ('cadence_medium', '10');
-         INSERT INTO receiver (id, serial, first_seen, last_seen) VALUES (1, 'AAA', 1788220800000000000, 1788220800000000000);",
-    )
-    .expect("cadence and a receiver");
-    let start = 1_700_000_000;
-    let tx = conn.transaction().expect("a transaction");
-    let mut average: Option<f64> = None;
-    let (mut current, mut dac) = (0.0, 0.0);
-    for second in 0..6 * 3600 {
-        if second % 10 == 0 {
-            let pass = f64::from(second / 10);
-            current = (100.0 + 5.0 * (std::f64::consts::TAU * pass / 720.0).sin()).round();
-            let s = average.map_or(current, |s| average_current(s, current));
-            average = Some(s);
-            dac = (700_000.0 + COEFFICIENT * s).round();
-        }
-        let mode = if (10_000..10_100).contains(&second) {
-            "Holdover"
-        } else {
-            "Locked"
-        };
-        let read = at(start + i64::from(second / 10 * 10));
-        let now = at(start + i64::from(second));
-        tx.execute(
-            "INSERT INTO snapshot (at, freshness, fast_at, medium_at, mode, oven_current,
-                                   efc_dac, oven_tempco, receiver_id)
-             VALUES (?1, 'live', ?2, ?3, ?4, ?5, ?6, ?7, 1)",
-            rusqlite::params![
-                now,
-                (!legacy).then_some(&now),
-                (!legacy).then_some(&read),
-                mode,
-                current,
-                dac,
-                COEFFICIENT,
-            ],
-        )
-        .expect("a row");
-    }
-    tx.commit().expect("commit");
-    (scratch, start)
-}
-
-#[test]
-fn the_tempco_estimate_reads_one_reading_a_pass_and_recovers_c() {
-    for legacy in [false, true] {
-        let (scratch, start) = tempco_log(&format!("tempco-{legacy}"), legacy);
-        let log = Log::open(scratch.path()).expect("open");
-        let (estimate, truncated) = log
-            .tempco(1, start, start + 6 * 3600, MAX_TEMPCO_ROWS)
-            .expect("an estimate");
-        assert!(!truncated);
-        assert_eq!(estimate.readings, 6 * 360, "legacy {legacy}");
-        assert_eq!(estimate.locked, 6 * 360 - 10, "legacy {legacy}");
-        assert_eq!(estimate.stored, Some(COEFFICIENT));
-        for slope in estimate.slopes.iter().filter(|s| s.lag_s <= 600) {
-            let found = slope.slope.expect("a slope");
-            assert!(
-                (found - COEFFICIENT).abs() < 1.0,
-                "{found} at {} s, legacy {legacy}",
-                slope.lag_s
-            );
-        }
-    }
-}
-
-#[test]
-fn a_tempco_range_past_the_limit_is_estimated_over_its_newest_passes() {
-    let (scratch, start) = tempco_log("tempco-limit", false);
-    let log = Log::open(scratch.path()).expect("open");
-    let (estimate, truncated) = log
-        .tempco(1, start, start + 6 * 3600, 100)
-        .expect("an estimate");
-    assert!(truncated);
-    assert_eq!(estimate.readings, 100);
 }

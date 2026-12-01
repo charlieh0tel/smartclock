@@ -263,9 +263,6 @@ average follows only a tenth of the way per monitor pass.  Over one
 minute means the slope keeps growing past c beyond 15 minutes: -37
 counts per unit at an hour, -41 at two to four.
 
-The web view's tempco page runs this regression over any range of a
-receiver's log (`views.md`).
-
 ### It is not feedforward
 
 Kusters' design paper puts the temperature loop in holdover:

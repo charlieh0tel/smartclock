@@ -90,8 +90,6 @@ const PAGES = [
   // The scatter and the lag, what the page is for, and the page.
   { file: "web-correlation.png", where: "/correlation", drawn: "#scatter .uplot", span: SHORT, panels: ["#scatter", "#lag"] },
   { file: "web-correlation-page.png", where: "/correlation", drawn: "#scatter .uplot", span: SHORT, panels: FULL },
-  // The estimate's summary over the slope by lag and its table.
-  { file: "web-tempco.png", where: "/tempco", drawn: "#chart .uplot", span: LONG, panels: ["#state", "#chart"] },
 ];
 
 // What the correlation page sets EFC against: --against, a measure as

@@ -1,3 +1,12 @@
+smartclockmon (1.10.6-1) unstable; urgency=low
+
+  * The Tempco page is removed.  Its estimates followed the stored
+    coefficient and the interval chosen, so they were not to be
+    trusted.  The coefficient is still logged.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Mon, 30 Nov 2026 20:40:19 -0800
+
 smartclockmon (1.10.5-1) unstable; urgency=low
 
   * smartclock-cli flash --experimental now takes any owner-built image

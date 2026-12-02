@@ -63,27 +63,27 @@ const HANGUP_CHECK: Duration = Duration::from_secs(1);
 pub(crate) struct Policy {
     /// Allow commands the table marks `control`.
     pub(crate) control: bool,
-    /// Allow everything: control, the table's `raw` commands, and SCPI
-    /// the table does not recognize at all.
+    /// Pass every command through to the receiver unchecked.  A mode,
+    /// not a permission: it is looked at before any class is.
     pub(crate) raw: bool,
 }
 
 impl Policy {
-    /// Whether a class of command is permitted.
+    /// Whether a class of command is sent without raw.
     fn allows(self, class: Class) -> bool {
         match class {
             Class::Query => true,
-            Class::Control => self.control || self.raw,
-            Class::Raw => self.raw,
+            Class::Control => self.control,
+            Class::Dangerous => false,
         }
     }
 
-    /// The flag that would permit a class.
+    /// The flag that would send a class.
     fn flag(class: Class) -> &'static str {
         match class {
             Class::Query => "",
             Class::Control => "--allow-control",
-            Class::Raw => "--allow-raw",
+            Class::Dangerous => "--allow-raw",
         }
     }
 }
@@ -343,78 +343,37 @@ fn written(
     }
 }
 
-/// Run a client's command, if the policy permits it.
+/// Run a client's command: passed through under raw, gated otherwise.
 ///
-/// The gate is the command table, not a list kept here, so a command
-/// reclassified there is reclassified for clients too.  A spelling the
-/// table does not know is refused unless raw is allowed, since an
-/// unknown command could be anything; under raw it is sent as `Raw`.
-///
-/// Raw is raw: under it neither [`one_command`] nor [`check_argument`]
-/// runs, so a chain or an argument the table would refuse is sent as
-/// given.  [`well_formed`] runs for everyone.
+/// Under raw the daemon is a passthrough.  The client's string goes to
+/// the receiver as given, unchecked and unrespelled; the table is
+/// consulted only to label the audit row and decide the refresh.
+/// Without raw, [`gate`] decides.  [`well_formed`] runs for everyone.
 fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: AttachmentId) -> Message {
     let scpi = scpi.trim();
-    let raw = info.policy.raw;
-    // Before anything else, because the class is read from the header
-    // and everything after it is passed through untouched.
     if let Err(why) = well_formed(scpi) {
         return Message::err(id, why);
     }
-    if !raw && let Err(why) = one_command(scpi) {
-        return Message::err(id, why);
-    }
-    // A chain is not its first header with the rest as an argument: it
-    // is sent verbatim and recorded as raw.  Only raw gets this far
-    // with one.
-    let known = if scpi.contains(';') {
-        None
+    let (to_send, class) = if info.policy.raw {
+        (scpi.to_owned(), label(scpi, info.dialect))
     } else {
-        classify(scpi, info.dialect)
-    };
-    let unknown = known.is_none();
-    // A command the table knows brings its spec with it, unless raw
-    // lifts its argument rules; one it does not has none to check.
-    let (spec, class, to_send) = match known {
-        Some((spec, to_send)) => ((!raw).then_some(spec), spec.class, to_send),
-        None if raw => (None, Class::Raw, scpi.to_owned()),
-        None => {
-            return Message::err(
-                id,
-                format!("{scpi} is not a command this dialect knows, and --allow-raw is off"),
-            );
+        match gate(scpi, info) {
+            Ok((to_send, class)) => (to_send, Some(class)),
+            Err(why) => return Message::err(id, why),
         }
     };
-    let to_send = to_send.as_str();
 
-    if let Some(Err(why)) = spec.map(|spec| check_argument(scpi, spec)) {
-        return Message::err(id, why);
-    }
-    if !info.policy.allows(class) {
-        return Message::err(
-            id,
-            format!(
-                "{scpi} is {class:?}; this daemon was started without {}",
-                Policy::flag(class)
-            ),
-        );
-    }
-
-    let outcome = handle.request_under(to_send, attachment);
+    let outcome = handle.request_under(to_send.as_str(), attachment);
     let note = match &outcome {
         Ok(reply) if reply.lines.is_empty() => "ok".to_owned(),
         Ok(reply) => format!("ok: {}", reply.lines.join(" | ")),
         Err(e) => format!("failed: {e}"),
     };
-    info.inbox.audit(to_send, class, &note, &info.identity);
+    info.inbox.audit(&to_send, class, &note, &info.identity);
 
     // A command that changed something should not wait up to a minute
     // to show in the snapshots.
-    let changes = if unknown {
-        !bare_query(scpi)
-    } else {
-        class != Class::Query
-    };
+    let changes = class.map_or_else(|| !bare_query(scpi), |class| class != Class::Query);
     if changes && outcome.is_ok() {
         handle.refresh();
     }
@@ -423,6 +382,42 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
         Ok(reply) => Message::ok(id, serde_json::json!({ "lines": reply.lines })),
         Err(e) => Message::err(id, e),
     }
+}
+
+/// The table's class for a command passed through under raw, for its
+/// audit row and refresh alone, or `None` for one the table does not
+/// know.  A chain is one of those: it is not its first header with the
+/// rest as an argument.
+fn label(scpi: &str, dialect: Dialect) -> Option<Class> {
+    if scpi.contains(';') {
+        return None;
+    }
+    classify(scpi, dialect).map(|(spec, _)| spec.class)
+}
+
+/// Classify, respell, check and permit a command, without raw; return
+/// what to send and its class.
+///
+/// The gate is the command table, not a list kept here, so a command
+/// reclassified there is reclassified for clients too.  A spelling the
+/// table does not know is refused, since an unknown command could be
+/// anything.
+fn gate(scpi: &str, info: &Info) -> Result<(String, Class), String> {
+    one_command(scpi)?;
+    let Some((spec, to_send)) = classify(scpi, info.dialect) else {
+        return Err(format!(
+            "{scpi} is not a command this dialect knows, and --allow-raw is off"
+        ));
+    };
+    check_argument(scpi, spec)?;
+    if !info.policy.allows(spec.class) {
+        return Err(format!(
+            "{scpi} is {:?}; this daemon was started without {}",
+            spec.class,
+            Policy::flag(spec.class)
+        ));
+    }
+    Ok((to_send, spec.class))
 }
 
 /// Whether a command the table does not know reads as a query that
@@ -793,13 +788,13 @@ mod tests {
     }
 
     #[test]
-    fn matching_by_header_does_not_let_a_raw_command_through() {
+    fn matching_by_header_does_not_let_a_dangerous_command_through() {
         // The header form must not become a way to smuggle one past the
         // gate by appending a parameter.
         let (spec, _) =
             classify(":SYSTem:COMMunicate:SERial1:BAUD 9600", HP).expect("known with argument");
         let class = spec.class;
-        assert_eq!(class, Class::Raw);
+        assert_eq!(class, Class::Dangerous);
         assert!(!Policy::default().allows(class));
     }
 
@@ -822,7 +817,7 @@ mod tests {
         let policy = Policy::default();
         assert!(policy.allows(Class::Query));
         assert!(!policy.allows(Class::Control));
-        assert!(!policy.allows(Class::Raw));
+        assert!(!policy.allows(Class::Dangerous));
     }
 
     #[test]
@@ -856,7 +851,7 @@ mod tests {
     #[test]
     fn each_refusal_names_the_flag_that_would_permit_it() {
         assert_eq!(Policy::flag(Class::Control), "--allow-control");
-        assert_eq!(Policy::flag(Class::Raw), "--allow-raw");
+        assert_eq!(Policy::flag(Class::Dangerous), "--allow-raw");
     }
 
     #[test]
@@ -866,18 +861,7 @@ mod tests {
             ..Policy::default()
         };
         assert!(control.allows(Class::Control));
-        assert!(!control.allows(Class::Raw));
-    }
-
-    #[test]
-    fn raw_alone_opens_everything() {
-        let raw = Policy {
-            raw: true,
-            ..Policy::default()
-        };
-        for class in [Class::Query, Class::Control, Class::Raw] {
-            assert!(raw.allows(class), "{class:?}");
-        }
+        assert!(!control.allows(Class::Dangerous));
     }
 }
 
@@ -1065,7 +1049,7 @@ mod socket_tests {
     }
 
     #[test]
-    fn a_raw_command_never_reaches_the_receiver_without_raw() {
+    fn a_dangerous_command_never_reaches_the_receiver_without_raw() {
         // The proof that it did not is that this returns at all: the
         // request channel has no task behind it, so anything that got
         // as far as the device would block until the test timed out.
@@ -1363,9 +1347,8 @@ mod raw_tests {
         raw: true,
     };
 
-    /// Each of these is refused by a check raw lifts: a chain, an
-    /// argument character, and the table's range.  Each is spelled as
-    /// the table spells it, so what is sent is what is given.
+    /// Each of these is refused without raw: a chain, an argument
+    /// character, and the table's range.
     const LIFTED: [&str; 3] = [
         "*IDN? ;:SYSTem:STATus?",
         ":PTIMe:TZONe -8:0",
@@ -1383,7 +1366,7 @@ mod raw_tests {
     }
 
     #[test]
-    fn a_chain_under_raw_is_sent_whole_and_audited_as_raw() {
+    fn a_chain_under_raw_is_sent_whole_and_audited_as_unknown() {
         // Its first header is a query, but the class of a chain is not
         // its first command's.
         for scpi in ["*IDN? ;:SYSTem:STATus?", "*IDN?;:SYSTem:STATus?"] {
@@ -1391,7 +1374,7 @@ mod raw_tests {
                 Outcome::Sent(got, entry, _) => {
                     assert_eq!(got, scpi);
                     assert_eq!(entry.scpi, scpi);
-                    assert_eq!(entry.class, "raw");
+                    assert_eq!(entry.class, "unknown");
                 }
                 other => panic!("{scpi:?}: {other:?}"),
             }
@@ -1399,12 +1382,33 @@ mod raw_tests {
     }
 
     #[test]
-    fn raw_still_sends_a_known_command_in_the_table_spelling() {
-        match sent(":gps:sat:trac:eman 91", RAW) {
+    fn raw_sends_the_clients_own_spelling_and_labels_it_from_the_table() {
+        let typed = ":gps:sat:trac:eman 91";
+        match sent(typed, RAW) {
             Outcome::Sent(got, entry, _) => {
-                assert_eq!(got, ":GPS:SATellite:TRACking:EMANgle 91");
+                assert_eq!(got, typed);
+                assert_eq!(entry.scpi, typed);
                 assert_eq!(entry.class, "control");
             }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_dangerous_command_under_raw_is_audited_as_dangerous() {
+        match sent(":SYSTem:COMMunicate:SERial1:BAUD 1200", RAW) {
+            Outcome::Sent(_, entry, refreshed) => {
+                assert_eq!(entry.class, "dangerous");
+                assert!(refreshed);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn an_unknown_command_under_raw_is_audited_as_unknown() {
+        match sent(":SOME:UNKNOWN:THING?", RAW) {
+            Outcome::Sent(_, entry, _) => assert_eq!(entry.class, "unknown"),
             other => panic!("{other:?}"),
         }
     }

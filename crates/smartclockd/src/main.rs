@@ -165,13 +165,13 @@ struct Cli {
     #[arg(long, env = "SMARTCLOCKD_ADOPT_LOG")]
     adopt_log: bool,
 
-    /// Permit every command: control, SCPI the command table does not
-    /// recognize, and the table's raw commands, which can strand the
-    /// link or wipe configuration (system preset, serial
+    /// Pass every command through to the receiver as the client wrote
+    /// it, unchecked: SCPI the command table does not recognize,
+    /// chained commands, any argument, and the commands that can
+    /// strand the link or wipe configuration (system preset, serial
     /// reconfiguration, flash erase, language change).  A baud change
-    /// persists across power cycles.  Also lifts the checks on chained
-    /// commands, argument characters and the table's argument ranges;
-    /// control characters and non-ASCII are refused regardless.
+    /// persists across power cycles.  Control characters and non-ASCII
+    /// are refused regardless.
     #[arg(long, env = "SMARTCLOCKD_ALLOW_RAW")]
     allow_raw: bool,
 }

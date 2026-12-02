@@ -56,8 +56,9 @@
 
 # What clients may send.  true or false; empty is rejected.  Queries
 # are always allowed.  CONTROL allows the commands the table marks
-# control.  RAW allows everything, those included, and also what can
-# strand the link or wipe the receiver's configuration.
+# control.  RAW passes every command through to the receiver
+# unchecked, including what can strand the link or wipe the
+# receiver's configuration.
 #SMARTCLOCKD_ALLOW_CONTROL=false
 #SMARTCLOCKD_ALLOW_RAW=false
 

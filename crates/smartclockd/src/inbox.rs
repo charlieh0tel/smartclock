@@ -30,6 +30,9 @@ pub(crate) struct Entry {
     pub(crate) outcome: String,
 }
 
+/// The class an audit row gives a command the table does not know.
+const UNKNOWN: &str = "unknown";
+
 /// How long a client's note or fact waits for the log thread to say it
 /// was written.  Short of the client's own deadline, so the client
 /// hears an answer rather than timing out.
@@ -100,12 +103,13 @@ impl LogInbox {
 
     /// Note a command.  Failing to record must not fail the command:
     /// the audit trail is a record of what happened, not a gate on it.
-    pub(crate) fn audit(&self, scpi: &str, class: Class, outcome: &str, receiver: &str) {
+    /// `class` is the table's, or `None` for a command it does not know.
+    pub(crate) fn audit(&self, scpi: &str, class: Option<Class>, outcome: &str, receiver: &str) {
         let _ = self.requests.send(LogRequest::Audit(Entry {
             at: jiff::Timestamp::now(),
             receiver: receiver.to_owned(),
             scpi: scpi.to_owned(),
-            class: format!("{class:?}").to_lowercase(),
+            class: class.map_or_else(|| UNKNOWN.to_owned(), |c| format!("{c:?}").to_lowercase()),
             outcome: outcome.to_owned(),
         }));
     }

@@ -168,6 +168,9 @@ operator found them on 2026-10-11:
 | J7 | none | not connected; function not identified |
 | J8 | none | not connected; function not identified |
 
+J4 uncabled reads a steady High, the alarm line's copy, not a 1 PPS
+(`hardware-investigations.md`, item 19).
+
 No 58503A firmware drives a second pulse channel or a time-tag input
 (`firmware/outputs.md`).
 

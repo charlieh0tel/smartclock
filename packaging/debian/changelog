@@ -1,3 +1,19 @@
+smartclockmon (1.10.7-1) unstable; urgency=low
+
+  * smartclockd no longer has --allow-dangerous or
+    SMARTCLOCKD_ALLOW_DANGEROUS.  A command line that still passes the
+    flag does not start; remove it.
+  * --allow-raw passes every command through to the receiver as typed
+    and unchecked; only control characters and non-ASCII are refused.
+    --allow-control still permits the table's control commands alone.
+  * smartclock-cli talking to the receiver directly no longer refuses
+    any command.
+  * The daemon's info reply drops allow_dangerous, and a command the
+    table does not know is logged as unknown.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Wed, 02 Dec 2026 02:14:46 -0800
+
 smartclockmon (1.10.6-1) unstable; urgency=low
 
   * The Tempco page is removed.  Its estimates followed the stored

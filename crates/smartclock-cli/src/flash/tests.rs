@@ -1,4 +1,6 @@
 use std::collections::VecDeque;
+use std::io::Read;
+use std::io::Write;
 use std::net::TcpListener;
 use std::time::Duration;
 
@@ -8,6 +10,7 @@ use anyhow::ensure;
 use smartclock::error::Error as SessionError;
 use smartclock::session::Config;
 use smartclock::session::Session;
+use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::types::ErrorEntry;
 use smartclock_sim::installer::FlashLayout;
@@ -32,6 +35,7 @@ use super::firmware::RECORD_SIZE;
 use super::firmware::srecord;
 use super::flash;
 use super::open;
+use super::readback;
 use super::rerun;
 
 const PRIMARY_START: usize = Layout::AmdLanes.primary_start();
@@ -811,4 +815,128 @@ fn simulator_flashes_an_owner_built_image_and_boots_its_revision() {
     let installer = receiver.installer.as_ref().unwrap();
     assert!(!installer.active);
     assert_eq!(installer.flash, firmware.bytes());
+}
+
+/// The debug console of a simulated receiver: it answers `rd` from the
+/// receiver's flash and anything else with a bare prompt, and `halt`
+/// hands the port back to the receiver's SCPI parser.
+struct Console {
+    receiver: SimTransport,
+    /// Whether the console, not SCPI, has the port.
+    at_console: bool,
+    /// The line being sent, up to its carriage return.
+    line: Vec<u8>,
+    /// What the console has yet to send.
+    reply: VecDeque<u8>,
+}
+
+impl Console {
+    fn new(receiver: SimTransport) -> Self {
+        Self {
+            receiver,
+            at_console: true,
+            line: Vec::new(),
+            reply: VecDeque::new(),
+        }
+    }
+
+    /// The words `<address> <size> rd` prints, in hex.
+    fn words(&self, request: &str) -> String {
+        let (address, size) = request.split_once(' ').unwrap();
+        let address = usize::from_str_radix(address, 16).unwrap();
+        let size = usize::from_str_radix(size, 16).unwrap();
+        let receiver = self.receiver.receiver().lock().unwrap();
+        receiver.installer.as_ref().unwrap().flash[address..address + size]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| format!(" {:X}", u32::from_be_bytes(*word)))
+            .collect()
+    }
+}
+
+impl Write for Console {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if !self.at_console {
+            return self.receiver.write(bytes);
+        }
+        for (at, &byte) in bytes.iter().enumerate() {
+            if byte != b'\r' {
+                self.line.push(byte);
+                continue;
+            }
+            let line = String::from_utf8(std::mem::take(&mut self.line)).unwrap();
+            if line == "halt" {
+                self.at_console = false;
+                self.receiver.write_all(&bytes[at + 1..])?;
+                break;
+            }
+            if let Some(request) = line.strip_suffix(" rd") {
+                let words = self.words(request);
+                self.reply.extend(words.bytes());
+            }
+            self.reply.extend(b"p4th X > ");
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.receiver.flush()
+    }
+}
+
+impl Read for Console {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        if !self.at_console {
+            return self.receiver.read(out);
+        }
+        self.reply.read(out)
+    }
+}
+
+impl Transport for Console {
+    fn describe(&self) -> String {
+        "a simulated receiver's console".to_owned()
+    }
+}
+
+#[test]
+fn readback_compares_only_the_written_range() {
+    // A 58503A upgraded from 3633 keeps the Oman installer, not the USA
+    // one in the 3704 image.
+    let original = image("58503a-3633.bin");
+    let firmware = Firmware::validate(image("58503a-3704.bin")).unwrap();
+    let written = firmware.written();
+    assert_ne!(original[..written.start], firmware.bytes()[..written.start]);
+    let transport = simulated(
+        &Firmware::validate(original.clone()).unwrap(),
+        original,
+        FlashLayout::AmdLanes,
+    );
+    flash(
+        &mut session(transport.clone()),
+        &firmware,
+        true,
+        Some("3542A01548"),
+    )
+    .unwrap();
+    let config = Config {
+        idle: Duration::from_millis(1),
+        ..Config::default()
+    };
+    readback(Console::new(transport.clone()), &firmware, config.clone()).unwrap();
+    transport
+        .receiver()
+        .lock()
+        .unwrap()
+        .installer
+        .as_mut()
+        .unwrap()
+        .flash[written.start + RECORD_SIZE] ^= 1;
+    let error = readback(Console::new(transport), &firmware, config).unwrap_err();
+    let message = format!("{error:#}");
+    assert!(
+        message.contains("differs") && message.contains(&format!("{:#x}", written.start)),
+        "{message}"
+    );
 }

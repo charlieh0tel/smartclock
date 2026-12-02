@@ -883,7 +883,7 @@ catalog lacks, an owner-built image's included, is refused until it
 is in an audited installer.  After programming, the unit must boot in
 PRIMARY reporting the revision the image carries, which is the one
 place a revision outside the catalog is accepted, and the readback
-compares the flash with the image as for any other.
+compares the written range with the image as for any other.
 
 The installer is checked only against the model/layout allowlist, not
 against the primary revision it was entered from: a 58503A running
@@ -916,15 +916,18 @@ Each pair's sums are stored interleaved in its last four bytes.
 does not recompute them after download.  Final verification therefore
 switches to PRIMARY, which runs the model's boot checksum checks, then
 requires the same serial and the candidate revision in PRIMARY.  Then,
-unless given `--no-readback`, it reads the whole 512 KiB back through
+unless given `--no-readback`, it reads the range it wrote back through
 the debug console, as `smartclock-cli read-flash` does, requires it to
-equal the image, protected boot region included, and returns the port
-to SCPI as `read-flash` does (see `console.md`, "Reading memory through it").  That
-adds about eleven minutes.  For an image with no known installer exit,
+equal the image, and returns the port to SCPI as `read-flash` does
+(see `console.md`, "Reading memory through it").  The boot region
+below the primary, which the write never touches, is neither read nor
+compared, so a unit keeping another installer than the image's passes.
+That adds several minutes.  For an image with no known installer exit,
 such as the Z3816A's or the Z3805A 1.01.03's, it says so and relies on `halt` alone.
 Simulator tests compare all bytes after programming for each catalog
-image, protected boot region included; the simulator has no console,
-so the readback is not tested there.
+image, protected boot region included, and run the readback through a
+stand-in for the console over a 58503A that keeps another installer
+under the 3704's primary.
 
 An error stops the transfer, with no automatic write retries or
 reboot.  Keep the daemon stopped and rerun the same command with a new

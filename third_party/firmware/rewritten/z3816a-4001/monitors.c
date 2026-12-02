@@ -373,8 +373,8 @@ void monitor_average_add(adc_channel channel) {
   }
 }
 
-/* The Primary oven current's add routine: filters the channel's reading
- * into its monitor, the first taken as it is (0x31fc4). */
+/* An add routine no entry names and nothing calls: filters the channel's
+ * reading into its monitor, the first taken as it is (0x31fc4). */
 void monitor_filter_add(adc_channel channel) {
   adc_monitor* monitor = &adc_monitors[channel];
 
@@ -592,8 +592,8 @@ uint8_t hmon_check_pll_stage(adc_channel channel) {
   return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL;
 }
 
-/* An add routine no entry names and nothing calls (revisions.md): filters
- * the channel's reading in as monitor_filter_add does, the first
+/* The Primary oven current's add routine: filters the channel's reading
+ * in as monitor_filter_add does, the first
  * kept in samples[0], and every 75th reading keeps the change since in
  * samples[1] and the value in samples[0], and sets samples[2] to 1, but
  * in the first 900 seconds, where the 58503A's waits 600, only when the

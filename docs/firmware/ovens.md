@@ -1,8 +1,9 @@
 # The ovens
 
-Both images name a `doven` console word, and the Z3801A's health
+Every image names a `doven` console word, and the Z3801A's health
 monitor names a "Secondary oven voltage".  The processor switches the
 outer oven of a double-oven oscillator; it does not regulate it.
+Addresses are the Z3816A 4001's unless another image is named.
 
 ## The switch
 
@@ -25,7 +26,7 @@ The power-up machine's states, named by the print switch at `0x2bbe8`:
 | State | Name | Leaves when |
 | ----- | ---- | ----------- |
 | 0 | start | always; runs `FUN_00048aea(1)`, below |
-| 1 | internal oven warmup | `FUN_0003254a` returns true |
+| 1 | internal oven warmup | `FUN_0003254a` (`ocxo_warm`) returns true; other images' tests below |
 | 2 | external oven warmup | always, after one interval reading; posts event `0x24` |
 | 3 | warmed up, waiting for GPS | `0x102c23` set, `0x102229` clear, bit 5 of `0x10283d` clear, byte at `0x102852` ≥ 14 |
 | 4 | coarse | `FUN_00048bec` returns 1 |
@@ -49,13 +50,35 @@ falling, or after fifteen minutes regardless.  State 2 lasts one
 reading; nothing waits for the outer oven to warm, and nothing measures
 it afterwards.
 
+State 1's test in each image's `powerup`, its sole caller there; no
+EFC term enters any of them:
+
+| Image | Test | True when |
+| ----- | ---- | --------- |
+| Z3816A 4001 | `ocxo_warm` (`0x3254a`) | the oscillator current has settled, as above |
+| Z3815A 4010 | `ocxo_warm` (`0x33c3a`) | with the switch word's bit 12 set, `puck_warm`; else as the Z3816A's |
+| Z3801A 3543 | `oven_warmed_up` (`0x230b8`) | the Oven channel's 10-sample mean is below −2.0 |
+| Z3805A 3543B | `oven_warmed_up` (`0x241f4`) | as the Z3801A's |
+| 58503A 3704 | `oven_warmed_up` (`0x2233a`) | as the Z3801A's |
+| Z3805A 1.01.03 | `ocxo_warm` (`0x235e8`) | always: `moveq #1,d0; rts` |
+| 58503B 1.01.04 | `ocxo_warm` (`0x31b0e`) | always: the same stub |
+| Z3817A 3752 | `oven_warmed_up` (`0x32486`) | `oscillator_ready`: for oscillator kind 0, `puck_warm`; else uptime past `oven_warmup_seconds`, 300 s |
+
+The Oven-channel tests have no timer: until ten readings are in,
+`adc_average` gives the channel's default, 4.0, and after that the
+mean alone decides.  Where a stub is the test, state 1 lasts one
+interval reading.  Oven readings from running units are in
+`../sessions/z3801a-3543-pforth.txt` and
+`../sessions/z3805a-3543b-pforth.txt` (`adc_oven`, and `pr_adc_avg`'s
+`Oven`).
+
 ## The Z3801A
 
 The same two machines (`FUN_00045ec6` at `0x45f84`, `FUN_000461c0` at
 `0x461fe`) set the same bit and a flag at `0x101b6f`.  Its decision,
 `FUN_000230b8`, reads health-monitor channel 5 -- named `Oven` by the
-console's print word (`0x1adfe`) -- and returns true when the filtered
-value is below −2.0.  That channel's reader, the `adc_oven` word,
+console's print word (`0x1adfe`) -- and returns true when its
+10-sample mean is below −2.0.  That channel's reader, the `adc_oven` word,
 computes 0.0743·ADC₅ − 0.0472·ADC₄ (`0x1f0b6`); what the two inputs
 are was not traced.
 
@@ -207,10 +230,10 @@ its data, PORTGP at `0xfff907`.  Read on 2026-10-09:
 | 58503B 1.01.04 | `0xbc`, `0x80` (`0x22204`) | no |
 
 The Z3805A 1.01.03 raises it where the 3543B does, but its test that ends
-`internal oven warmup`, `ocxo_warm` (`0x235e8`), is `moveq #1,d0; rts`,
-the 58503B's stub, where the 3543B's `oven_warmed_up` waits for the Oven
-channel to fall below -2.0.  So the stage ends after one interval
-reading, whatever the ovens read, and the outer oven is raised then.
+`internal oven warmup` is the 58503B's stub (above, "When it is switched
+on"), where the 3543B's waits for the Oven channel's mean to fall below
+−2.0.  So the stage ends after one interval reading, whatever the ovens
+read, and the outer oven is raised then.
 
 `0xbc` makes PGP5 an output and `0x80` leaves it low, so every image
 but the Z3815A starts with the outer oven off.  In 3704 the two

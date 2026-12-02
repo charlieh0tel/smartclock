@@ -31,7 +31,7 @@ use thiserror::Error;
 use crate::select::Serial;
 
 pub(crate) mod chips;
-mod firmware;
+pub(crate) mod firmware;
 
 use firmware::Firmware;
 use firmware::IMAGE_SIZE;

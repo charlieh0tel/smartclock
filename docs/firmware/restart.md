@@ -145,9 +145,10 @@ addresses are the Z3816A's; the Z3801A, Z3805A and 58503A images put
 the primary's table at `0x10000` (Z3801A trap #11 handler `0x1467c`).
 "The installer" below has the rest.
 
-The monitoring and generic query paths never send `:SYSTem:PRESet`,
-`:SYSTem:PON` or `:SYSTem:LANGuage`.  The command table includes
-`:SYSTem:PON` as `system_pon` so that `docs/commands.md` shows it.
+The monitoring path never sends `:SYSTem:PRESet`, `:SYSTem:PON` or
+`:SYSTem:LANGuage`; the generic query paths send them only when given
+them.  The command table includes `:SYSTem:PON` as `system_pon` so
+that `docs/commands.md` shows it.
 
 `smartclock-cli flash` enters the installer to program flash, and
 `read-memory` enters it only as a fallback way back from the console;

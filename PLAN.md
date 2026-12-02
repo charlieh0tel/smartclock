@@ -151,18 +151,33 @@ registers that drive the front-panel alarm.
 A client sends SCPI text, which the daemon classifies against the
 command table: Query (no gate), Control (`--allow-control`: setters,
 and reads that clear state -- an event register, `*ESR?`,
-`:SYSTem:ERRor?`), Dangerous (`--allow-dangerous`).  Each gate is a
-daemon flag, set outside any client, so a daemon started without it
-cannot be talked into the command.  A command containing `;`, a control
+`:SYSTem:ERRor?`), Raw (`--allow-raw`).  Each gate is a daemon flag,
+set outside any client, so a daemon started without it cannot be
+talked into the command.  A command containing `;`, a control
 character or non-ASCII is refused before classification, since a query
 chained to a setter would classify as a query.  Argument ranges sit in
 the table beside the class, so the table, not the typed `Control` API,
-is the safety boundary.  SCPI the table does not know is passed
-through only under a flag of its own, `--allow-raw`.  A reply reports
-what the device said, not that the operation finished (a survey acks
-in milliseconds).  Every non-poll command is audited in the log, so
-one file answers "what did I do to it, and what did EFC do
+is the safety boundary.  `--allow-raw` allows everything: control,
+the table's raw commands, and SCPI the table does not know.  A reply
+reports what the device said, not that the operation finished (a
+survey acks in milliseconds).  Every non-poll command is audited in
+the log, so one file answers "what did I do to it, and what did EFC do
 afterwards".
+
+There were three tiers, with a Dangerous one between control and raw
+under `--allow-dangerous`, and a keyword guess (`raw_class`) that
+classed unknown SCPI as dangerous when it resembled a command that can
+strand the link; `smartclock-cli` in direct mode refused a list of five
+such commands outright.  The owner dropped the tier and both lists: the
+guess was incomplete and had drifted from the direct-mode list (it had
+no `PON`), a third list in the table made three to keep in step, and
+a tier between "the whitelist" and "anything" bought little.  Raw now
+means raw, and the owner accepts that it can strand the link or wipe
+the receiver's state.  Direct mode is direct: it sends what it is
+given.  What keeps an agent from sending those commands is
+`AGENTS.md`, not the tools.  The table keeps them in a `raw` class, off
+the control whitelist, so it still documents them and
+`Control::system_preset` still sends one by id.
 
 ### The command table is data
 

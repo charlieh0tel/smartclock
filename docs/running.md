@@ -269,7 +269,7 @@ reads it only when a client asks.
 
 It does not read the event registers, so it leaves the front-panel
 Alarm LED and the BITE output alone, and reads one for a client only
-when started with `--allow-control`.  Reading an event register clears
+when started with `--allow-control` or `--allow-raw`.  Reading an event register clears
 it (`097-59551-02` 5-46), and presumably the alarm that summarizes it;
 the manual says that only of `*CLS` (5-40 to 5-41).  The daemon
 watches the same state through `*STB?`, which changes nothing, so the
@@ -360,24 +360,25 @@ baud, a malformed `ALLOW_` value, a database written by a newer
 version -- and `RestartPreventExitStatus=2` stops the restarts.
 `systemctl status` then names the fault.
 
-The daemon refuses:
+The daemon always allows queries.  Two flags allow more:
 
-- anything that changes the receiver without `--allow-control`,
-  including reading an event register, which clears it, and reading
-  the error queue, which takes the entry the daemon's journal would
-  have kept;
-- what can strand the link without `--allow-dangerous`;
-- commands the table does not know without `--allow-raw`.
+- `--allow-control` allows the commands the table marks control:
+  those that change the receiver, including reading an event
+  register, which clears it, and reading the error queue, which takes
+  the entry the daemon's journal would have kept;
+- `--allow-raw` allows everything: the control commands, commands the
+  table does not know, and the table's raw commands, which can strand
+  the link or wipe the receiver's configuration (`:SYSTem:PRESet`,
+  `:SYSTem:PON`, anything setting `:SYSTem:COMMunicate`,
+  `:DIAGnostic:ERASe`, a `:SYSTem:LANGuage` setting).
 
-All three are off by default, and the log records every command that
-is not a scheduled poll.
+Anything else is refused, naming the flag that would allow it.  Both
+are off by default, and the log records every command that is not a
+scheduled poll.
 
-`smartclock-cli` talking to the receiver directly has no such flags.
-Before it opens the port, it refuses to send `:SYSTem:PRESet`, the
-undocumented `:SYSTem:PON`, anything under `:SYSTem:COMMunicate`,
-`:DIAGnostic:ERASe`, or a `:SYSTem:LANGuage` setting.  There are two
-exceptions.  `flash` sends `:SYSTem:LANGuage "INSTALL"` and
-`:DIAGnostic:ERASe` to install firmware, after its image and receiver
+`smartclock-cli` talking to the receiver directly has no such flags
+and no gate: it sends whatever it is given.  `flash` sends
+`:SYSTem:LANGuage "INSTALL"` and `:DIAGnostic:ERASe` to install firmware, after its image and receiver
 checks ([the flasher](firmware/restart.md#the-flasher)).
 `read-memory`, with `read-flash` and `read-eeprom`, enters the debug console with `:SYSTem:LANGuage "PFORTH"` and returns
 with the console's `halt`, or failing that through the installer with

@@ -777,12 +777,11 @@ typedef struct efc_gain_values {
  * 0x101b72 to 0x101cf1, by hmon_check_supplies' step: temperature,
  * double oven, +15V, oscillator current, 5V, oven, -15V and antenna
  * current.  monitor_average_add keeps a 10-sample moving average in it,
- * monitor_filter_add (the oscillator current's) a 0.9/0.1 filter;
+ * hmon_smoothed_add (the oscillator current's) a 0.9/0.1 filter;
  * adc_average reads it, and monitors_reset clears +0x2c to +0x2f. */
 typedef struct adc_monitor {
-  float
-      samples[10]; /* +0x00: the last ten readings; monitor_average_add only */
-  float value;     /* +0x28: their mean, or the filtered value */
+  float samples[10]; /* +0x00: the last ten readings */
+  float value;       /* +0x28: their mean, or the filtered value */
   uint8_t valid; /* +0x2c: set once ten readings are in, or the filter's first;
                     adc_average returns a default and monitor_out_of_range false
                     while clear */
@@ -1542,25 +1541,26 @@ typedef enum __attribute__((packed)) status_condition_code {
   STATUS_USER_REPORTED_CLEARED = 0x5c,
 } status_condition_code;
 
-/* The 58503A 3704's health monitor's channel table, hmon_channels
- * (0x2238a), by ADC channel, 0 to 7: what reads, averages and checks
- * each.  0x21ca2 converts adc_read's reading through convert;
- * 0x2220a, the monitor's step, calls add, and while check is null or
- * says so, report; adc_average (0x222a6) returns nominal while the
- * channel's adc_monitor is not valid. */
+/* The health monitor's channel table, hmon_channels (0x32596), by ADC
+ * channel, 0 to 7: what reads, averages and checks each.  0x31eac
+ * converts adc_read's reading through convert; 0x32414, the monitor's
+ * step, calls add, and while check is null or says so, report;
+ * adc_average (0x324b0) returns nominal while the channel's adc_monitor is
+ * not valid. */
 typedef float hmon_convert_function(uint8_t reading);
 typedef void hmon_channel_function(adc_channel channel);
 typedef uint8_t hmon_channel_test(adc_channel channel);
 typedef struct hmon_channel_entry {
   hmon_convert_function* convert; /* +0x00: null for an unused channel */
   hmon_channel_function* add;     /* +0x04: monitor_average_add, or the oven
-                                     current's filter, monitor_filter_add */
+                                     current's filter, hmon_smoothed_add */
   hmon_channel_test* check;      /* +0x08: whether to report; null for always */
-  int32_t field_0c;              /* compared at 0x221f8; 0 in every entry */
+  int32_t field_0c;              /* compared; 0 in every entry */
   hmon_channel_function* report; /* +0x10: the range check and its report,
-                                    0x22194 or 0x221aa */
-  float minimum;                 /* +0x14: the tolerance's (0x22134) */
-  float maximum;                 /* +0x18: (0x2215a) */
+                                    hmon_report_range or
+                                    hmon_report_oven_warm */
+  float minimum;                 /* +0x14: the tolerance's */
+  float maximum;                 /* +0x18 */
   float nominal;                 /* +0x1c: adc_average's default */
   char* name;                    /* +0x20: "Temperature", "5V", ... */
   status_condition_code events[2]; /* +0x24: the happenings out of tolerance

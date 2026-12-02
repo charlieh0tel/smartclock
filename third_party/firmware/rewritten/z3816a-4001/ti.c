@@ -454,8 +454,8 @@ static uint8_t ti_measure_at(dac_measure* measure, uint8_t dac) {
   return measure((char_slot){.value = dac});
 }
 
-/* The counter's 24-bit count of 100 ns ticks, from FPGA registers 0x16
- * (its high byte) down to 0x12, less its preset. */
+/* The counter's 24-bit count, from FPGA registers 0x16 (its high byte)
+ * down to 0x12, less its preset. */
 int64_t counter_read_raw(void) {
   /* a byte is two registers' nibbles, fpga_read_byte's */
   static const uint8_t REGISTERS_PER_BYTE = 2;

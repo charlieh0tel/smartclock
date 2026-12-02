@@ -146,16 +146,10 @@ struct Cli {
     #[arg(long, env = "SMARTCLOCKD_SKY", default_value_t = 300.0)]
     sky: f64,
 
-    /// Permit commands that change receiver state: holdover, survey,
-    /// antenna delay, elevation mask.
+    /// Permit the commands the table marks control, which change
+    /// receiver state: holdover, survey, antenna delay, elevation mask.
     #[arg(long, env = "SMARTCLOCKD_ALLOW_CONTROL")]
     allow_control: bool,
-
-    /// Permit commands that can strand the link or wipe configuration:
-    /// system preset, serial reconfiguration, flash erase, language
-    /// change.  A baud change persists across power cycles.
-    #[arg(long, env = "SMARTCLOCKD_ALLOW_DANGEROUS")]
-    allow_dangerous: bool,
 
     /// Erase the receiver's own diagnostic log once every entry has
     /// been copied into this one.
@@ -171,9 +165,11 @@ struct Cli {
     #[arg(long, env = "SMARTCLOCKD_ADOPT_LOG")]
     adopt_log: bool,
 
-    /// Permit raw SCPI the command table does not recognize.  An
-    /// unrecognized command is treated as control, or as dangerous if
-    /// it resembles one that can strand the link.
+    /// Permit every command: control, SCPI the command table does not
+    /// recognize, and the table's raw commands, which can strand the
+    /// link or wipe configuration (system preset, serial
+    /// reconfiguration, flash erase, language change).  A baud change
+    /// persists across power cycles.
     #[arg(long, env = "SMARTCLOCKD_ALLOW_RAW")]
     allow_raw: bool,
 }
@@ -316,13 +312,12 @@ fn main() -> Result<()> {
 
     let policy = Policy {
         control: cli.allow_control,
-        dangerous: cli.allow_dangerous,
         raw: cli.allow_raw,
     };
-    if policy.control || policy.dangerous || policy.raw {
+    if policy.control || policy.raw {
         eprintln!(
-            "smartclockd: clients may change the receiver (control {}, dangerous {}, raw {})",
-            policy.control, policy.dangerous, policy.raw
+            "smartclockd: clients may change the receiver (control {}, raw {})",
+            policy.control, policy.raw
         );
     }
     // Built here rather than where the receiver is opened, because the

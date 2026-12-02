@@ -189,7 +189,7 @@ fn the_primary_tree_has_been_probed() {
 }
 
 #[test]
-fn no_control_or_dangerous_command_claims_verification() {
+fn no_control_or_raw_command_claims_verification() {
     // Probing only ever sends queries.  Hardware evidence on a command
     // that changes a setting means something sent it to the receiver.
     //
@@ -214,11 +214,11 @@ fn no_control_or_dangerous_command_claims_verification() {
 }
 
 #[test]
-fn the_commands_that_can_strand_the_link_are_marked_dangerous() {
-    let dangerous: HashSet<&str> = Dialect::Hp58503
+fn the_commands_that_can_strand_the_link_are_not_on_the_control_list() {
+    let raw: HashSet<&str> = Dialect::Hp58503
         .specs()
         .iter()
-        .filter(|s| s.class == Class::Dangerous)
+        .filter(|s| s.class == Class::Raw)
         .map(|s| s.scpi)
         .collect();
     for expected in [
@@ -228,7 +228,7 @@ fn the_commands_that_can_strand_the_link_are_marked_dangerous() {
         ":DIAGnostic:ERASe",
         ":SYSTem:LANGuage",
     ] {
-        assert!(dangerous.contains(expected), "{expected} is not dangerous");
+        assert!(raw.contains(expected), "{expected} is not raw");
     }
 }
 

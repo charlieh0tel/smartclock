@@ -5,7 +5,9 @@
 #
 # class:     query      read-only, always permitted
 #            control    changes receiver state, requires config opt-in
-#            dangerous  can strand the link or wipe configuration
+#            raw        not on the control list: can strand the link or
+#                       wipe configuration, so through the daemon only
+#                       --allow-raw permits it
 #
 # "query" means read-only, not harmless.  An event register clears when
 # it is read, so :STATus:...:EVENt? and the bare group forms the
@@ -1890,7 +1892,7 @@ doc = "Port 1 baud rate."
 
 [[command]]
 id = "comm_baud_set"
-class = "dangerous"
+class = "raw"
 doc = "Set port 1 baud rate. Persists across power cycles. The receiver accepts a rate outside the allowed list with no error and keeps its old one, so the list is the only guard."
 
   [command.argument]
@@ -1918,7 +1920,7 @@ doc = "Port 1 parity."
 
 [[command]]
 id = "comm_parity_set"
-class = "dangerous"
+class = "raw"
 doc = "Set port 1 parity. Persists across power cycles."
 
   [command.argument]
@@ -1946,7 +1948,7 @@ doc = "Port 1 software pacing."
 
 [[command]]
 id = "comm_pace_set"
-class = "dangerous"
+class = "raw"
 doc = "Set port 1 software pacing. Persists across power cycles."
 
   [command.argument]
@@ -1974,7 +1976,7 @@ doc = "Port 1 full duplex setting."
 
 [[command]]
 id = "comm_fduplex_set"
-class = "dangerous"
+class = "raw"
 doc = "Set port 1 full duplex. Persists across power cycles."
   [command.argument]
   kind = "free"
@@ -1989,7 +1991,7 @@ doc = "Set port 1 full duplex. Persists across power cycles."
 
 [[command]]
 id = "comm_preset"
-class = "dangerous"
+class = "raw"
 doc = "Restore port 1 to factory serial settings."
 
   [command.dialect.hp58503]
@@ -2001,7 +2003,7 @@ doc = "Restore port 1 to factory serial settings."
 
 [[command]]
 id = "system_preset"
-class = "dangerous"
+class = "raw"
 doc = "Restore all receiver settings to factory values."
 
   [command.argument]
@@ -2022,7 +2024,7 @@ doc = "Restore all receiver settings to factory values."
 
 [[command]]
 id = "system_pon"
-class = "dangerous"
+class = "raw"
 doc = "Restart as from power-on: the loop state kept for a warm restart is discarded. Undocumented; refused by every tool here. See docs/firmware/restart.md, Restarting."
 
   [command.argument]
@@ -2055,7 +2057,7 @@ doc = "Command language, PRIMARY or INSTALL."
 
 [[command]]
 id = "language_set"
-class = "dangerous"
+class = "raw"
 doc = "Switch command language. INSTALL disables normal operation."
   [command.argument]
   kind = "free"
@@ -2076,7 +2078,7 @@ doc = "Switch command language. INSTALL disables normal operation."
 
 [[command]]
 id = "flash_erase"
-class = "dangerous"
+class = "raw"
 doc = "Erase flash. Firmware download only."
 
   [command.dialect.hp58503]

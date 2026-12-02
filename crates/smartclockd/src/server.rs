@@ -23,7 +23,6 @@ use smartclock::command::Argument;
 use smartclock::command::Class;
 use smartclock::command::Dialect;
 use smartclock::command::Spec;
-use smartclock::control::names;
 use smartclock::parse;
 use smartclock::protocol::CHECKS_RECEIVER_SERIAL;
 use smartclock::protocol::Message;
@@ -64,9 +63,8 @@ const HANGUP_CHECK: Duration = Duration::from_secs(1);
 pub(crate) struct Policy {
     /// Allow commands the table marks `control`.
     pub(crate) control: bool,
-    /// Allow commands the table marks `dangerous`.
-    pub(crate) dangerous: bool,
-    /// Allow raw SCPI that the table does not recognize at all.
+    /// Allow everything: control, the table's `raw` commands, and SCPI
+    /// the table does not recognize at all.
     pub(crate) raw: bool,
 }
 
@@ -75,8 +73,8 @@ impl Policy {
     fn allows(self, class: Class) -> bool {
         match class {
             Class::Query => true,
-            Class::Control => self.control,
-            Class::Dangerous => self.dangerous,
+            Class::Control => self.control || self.raw,
+            Class::Raw => self.raw,
         }
     }
 
@@ -85,7 +83,7 @@ impl Policy {
         match class {
             Class::Query => "",
             Class::Control => "--allow-control",
-            Class::Dangerous => "--allow-dangerous",
+            Class::Raw => "--allow-raw",
         }
     }
 }
@@ -254,7 +252,6 @@ fn handle_request(
                 "dialect": info.dialect.name(),
                 "database": info.database,
                 "allow_control": info.policy.control,
-                "allow_dangerous": info.policy.dangerous,
                 "allow_raw": info.policy.raw,
                 "cadence_fast": info.cadence.fast.as_secs_f64(),
                 "cadence_medium": info.cadence.medium.as_secs_f64(),
@@ -351,7 +348,7 @@ fn written(
 /// The gate is the command table, not a list kept here, so a command
 /// reclassified there is reclassified for clients too.  A spelling the
 /// table does not know is refused unless raw is allowed, since an
-/// unknown command could be anything.
+/// unknown command could be anything; under raw it is sent as `Raw`.
 fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: AttachmentId) -> Message {
     let scpi = scpi.trim();
     // Before anything else, because the class is read from the header
@@ -360,10 +357,10 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
         return Message::err(id, why);
     }
     // A command the table knows brings its spec with it; one it does
-    // not has no argument rules to check, only a guessed class.
+    // not has no argument rules to check.
     let (spec, class, to_send) = match classify(scpi, info.dialect) {
         Some((spec, to_send)) => (Some(spec), spec.class, to_send),
-        None if info.policy.raw => (None, raw_class(scpi), scpi.to_owned()),
+        None if info.policy.raw => (None, Class::Raw, scpi.to_owned()),
         None => {
             return Message::err(
                 id,
@@ -535,67 +532,10 @@ fn check_argument(scpi: &str, spec: &Spec) -> Result<(), String> {
     }
 }
 
-/// Guess a class for a command the table does not know.
-///
-/// Raw passthrough is off by default and this only applies when it is
-/// on, but even then an unrecognized command is treated as at least
-/// control, and anything resembling the ones that can strand the link
-/// as dangerous.  Guessing generously costs a client one more flag;
-/// guessing kindly could erase the receiver.
-fn raw_class(scpi: &str) -> Class {
-    let upper = scpi.to_ascii_uppercase();
-    // Matched keyword by keyword (`names`), so short forms cannot evade
-    // these and a keyword merely beginning like one, `PRESent`, is not
-    // taken for it.  COMMunicate, PRESet, ERASe and LANGuage strand the
-    // link or the receiver; the rest are from the receiver's own keyword
-    // table in docs/scpi/z3801-keywords.md: resets, anything that writes
-    // non-volatile memory, and any other route to the UART, since the
-    // gate's safety must not rest on COMMunicate being the only one.
-    // Turning the prompt off would strand the link as surely as a baud
-    // change, because the session frames on it.
-    const STRANDS: [&str; 12] = [
-        "COMMunicate",
-        "PRESet",
-        "ERASe",
-        "LANGuage",
-        "RST",
-        "EEPRom",
-        "WRITe",
-        "SAVE",
-        "BAUD",
-        "UART",
-        "PROMpt",
-        "MEMory",
-    ];
-    if STRANDS.iter().any(|keyword| names(scpi, keyword)) {
-        return Class::Dangerous;
-    }
-    // Reading an event register, or the standard event status register,
-    // clears it -- and with it the front-panel Alarm LED, which belongs
-    // to whoever is at the instrument.  Reading the error queue removes
-    // the entry, which the daemon's journal is there to keep.  The
-    // command table classes every one it knows as control; a spelling
-    // it does not know is guessed the same way.  The mandatory
-    // abbreviations are EVEN and ERR.
-    if upper.contains(":EVEN") || upper.contains("*ESR") || upper.contains(":ERR") {
-        return Class::Control;
-    }
-    // A trailing '?' means a query only when there is nothing else in
-    // the string: it is the last character of the whole command, so on
-    // its own it would call anything ending in one a read.
-    let is_bare_query = scpi.ends_with('?') && !scpi.contains(char::is_whitespace);
-    if is_bare_query {
-        Class::Query
-    } else {
-        Class::Control
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::Policy;
     use super::classify;
-    use super::raw_class;
     use super::well_formed;
     use smartclock::command::Argument;
     use smartclock::command::Class;
@@ -802,53 +742,18 @@ mod tests {
     }
 
     #[test]
-    fn non_ascii_is_refused_rather_than_guessed_at() {
-        // Cyrillic lookalikes would miss the substring checks in
-        // raw_class; the receiver would reject them anyway, but the
-        // gate should not be the thing relying on that.
+    fn non_ascii_is_refused() {
         assert!(well_formed(":SYST\u{435}m:PRES\u{435}t").is_err());
     }
 
     #[test]
-    fn a_trailing_question_mark_alone_does_not_make_a_command_a_query() {
-        // raw_class saw the last character of the whole string, so
-        // anything suffixed with a query read as one.
-        assert_eq!(raw_class("*RST;*IDN?"), Class::Dangerous);
-        assert_eq!(raw_class(":WHATEVER:THIS:IS 5;:OTHER?"), Class::Control);
-        assert_eq!(raw_class(":WHATEVER:THIS:IS?"), Class::Query);
-    }
-
-    #[test]
-    fn the_stranding_list_covers_the_receivers_own_vocabulary() {
-        // Beyond the four documented families: resets, non-volatile
-        // writes, and any other route to the UART or the prompt, since
-        // the session frames on the prompt.
-        for dangerous in [
-            "*RST",
-            ":DIAGnostic:EEPRom:WRITe 0,0",
-            ":SYSTem:SAVE",
-            ":DIAGnostic:UART:BAUD 1200",
-            ":SYSTem:PROMpt OFF",
-            ":DIAGnostic:MEMory:WRITe 0",
-        ] {
-            assert_eq!(raw_class(dangerous), Class::Dangerous, "{dangerous}");
-        }
-    }
-
-    #[test]
-    fn a_keyword_that_only_begins_like_a_stranding_one_is_not_taken_for_it() {
-        assert_eq!(raw_class(":KENneth:PRESent?"), Class::Query);
-        assert_eq!(raw_class(":KENneth:PRES?"), Class::Dangerous);
-    }
-
-    #[test]
-    fn matching_by_header_does_not_let_a_dangerous_command_through() {
+    fn matching_by_header_does_not_let_a_raw_command_through() {
         // The header form must not become a way to smuggle one past the
         // gate by appending a parameter.
         let (spec, _) =
             classify(":SYSTem:COMMunicate:SERial1:BAUD 9600", HP).expect("known with argument");
         let class = spec.class;
-        assert_eq!(class, Class::Dangerous);
+        assert_eq!(class, Class::Raw);
         assert!(!Policy::default().allows(class));
     }
 
@@ -871,7 +776,7 @@ mod tests {
         let policy = Policy::default();
         assert!(policy.allows(Class::Query));
         assert!(!policy.allows(Class::Control));
-        assert!(!policy.allows(Class::Dangerous));
+        assert!(!policy.allows(Class::Raw));
     }
 
     #[test]
@@ -879,7 +784,7 @@ mod tests {
         // Reading an event register clears it and can put out the
         // front-panel Alarm LED, and reading the error queue takes the
         // entry, so the default policy must refuse them however they
-        // are spelled: from the table, abbreviated, or raw.
+        // are spelled: in full or abbreviated.
         for scpi in [
             "*ESR?",
             ":STATus:OPERation:EVENt?",
@@ -891,7 +796,8 @@ mod tests {
             ":SYSTem:ERRor?",
             ":SYST:ERR?",
         ] {
-            let class = classify(scpi, HP).map_or_else(|| raw_class(scpi), |(spec, _)| spec.class);
+            let (spec, _) = classify(scpi, HP).expect(scpi);
+            let class = spec.class;
             assert_eq!(class, Class::Control, "{scpi}");
             assert!(!Policy::default().allows(class), "{scpi}");
         }
@@ -904,32 +810,27 @@ mod tests {
     #[test]
     fn each_refusal_names_the_flag_that_would_permit_it() {
         assert_eq!(Policy::flag(Class::Control), "--allow-control");
-        assert_eq!(Policy::flag(Class::Dangerous), "--allow-dangerous");
+        assert_eq!(Policy::flag(Class::Raw), "--allow-raw");
     }
 
     #[test]
-    fn a_flag_opens_only_what_it_names() {
+    fn control_opens_only_the_control_list() {
         let control = Policy {
             control: true,
             ..Policy::default()
         };
         assert!(control.allows(Class::Control));
-        assert!(!control.allows(Class::Dangerous));
+        assert!(!control.allows(Class::Raw));
     }
 
     #[test]
-    fn an_unrecognized_raw_command_is_guessed_generously() {
-        // Guessing generously costs a client one more flag; guessing
-        // kindly could erase the receiver.
-        assert_eq!(raw_class(":WHATEVER:THIS:IS?"), Class::Query);
-        assert_eq!(raw_class(":WHATEVER:THIS:IS 5"), Class::Control);
-        for stranding in [
-            ":SYSTem:COMMunicate:SERial9:BAUD 1200",
-            ":SYSTem:PRESet",
-            ":DIAGnostic:ERASe",
-            ":SYSTem:LANGuage \"INSTALL\"",
-        ] {
-            assert_eq!(raw_class(stranding), Class::Dangerous, "{stranding}");
+    fn raw_alone_opens_everything() {
+        let raw = Policy {
+            raw: true,
+            ..Policy::default()
+        };
+        for class in [Class::Query, Class::Control, Class::Raw] {
+            assert!(raw.allows(class), "{class:?}");
         }
     }
 }
@@ -1118,7 +1019,7 @@ mod socket_tests {
     }
 
     #[test]
-    fn a_dangerous_command_never_reaches_the_receiver() {
+    fn a_raw_command_never_reaches_the_receiver_without_raw() {
         // The proof that it did not is that this returns at all: the
         // request channel has no task behind it, so anything that got
         // as far as the device would block until the test timed out.
@@ -1131,7 +1032,7 @@ mod socket_tests {
         .expect("write");
         let reply = reply_to(&stream, "d");
         assert!(
-            reply.contains("allow-dangerous"),
+            reply.contains("allow-raw"),
             "expected a policy refusal, got {reply}"
         );
     }

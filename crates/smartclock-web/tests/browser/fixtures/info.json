@@ -1,6 +1,5 @@
 {
     "allow_control": false,
-    "allow_dangerous": false,
     "allow_raw": false,
     "cadence_fast": 1.0,
     "cadence_medium": 10.0,

@@ -19,7 +19,7 @@ use serde::Deserialize;
 struct Command {
     /// Stable logical name, independent of dialect.
     id: String,
-    /// `query`, `control` or `dangerous`.
+    /// `query`, `control` or `raw`.
     class: String,
     /// One-line description, used as the generated doc comment.
     doc: String,
@@ -171,7 +171,9 @@ fn main() {
     out.push_str("pub enum Class {\n");
     out.push_str("    /// Read-only; always permitted.\n    Query,\n");
     out.push_str("    /// Changes receiver state; requires configuration opt-in.\n    Control,\n");
-    out.push_str("    /// Can strand the link or wipe configuration.\n    Dangerous,\n");
+    out.push_str(
+        "    /// Not on the control list; through the daemon only raw permits it.\n    Raw,\n",
+    );
     out.push_str("}\n\n");
 
     out.push_str("/// A logical operation, independent of how a dialect spells it.\n");
@@ -256,7 +258,7 @@ fn main() {
             let class = match c.class.as_str() {
                 "query" => "Query",
                 "control" => "Control",
-                "dangerous" => "Dangerous",
+                "raw" => "Raw",
                 other => panic!("unknown class {other:?} on command {:?}", c.id),
             };
             let models = spec

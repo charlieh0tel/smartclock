@@ -71,8 +71,8 @@ fn summary(out: &mut String) {
     out.push_str("| Class | Commands | Gate |\n| ----- | -------- | ---- |\n");
     for (class, gate) in [
         (Class::Query, "none"),
-        (Class::Control, "`--allow-control`"),
-        (Class::Dangerous, "`--allow-dangerous`"),
+        (Class::Control, "`--allow-control` or `--allow-raw`"),
+        (Class::Raw, "`--allow-raw`"),
     ] {
         let count = Dialect::Hp58503
             .specs()

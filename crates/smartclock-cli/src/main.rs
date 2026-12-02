@@ -32,7 +32,6 @@ use smartclock::console;
 use smartclock::console::Progress;
 use smartclock::console::Reached;
 use smartclock::console::Region;
-use smartclock::control::forbidden;
 use smartclock::defaults::DAEMON;
 use smartclock::defaults::RUN_DIR;
 use smartclock::defaults::SENSORD;
@@ -483,11 +482,8 @@ fn main() -> Result<()> {
              --daemon (`smartclock-cli daemons` lists the daemons here)"
         );
     }
-    // Before the port is opened, so a refused list sends nothing at
-    // all rather than the commands ahead of the refused one.  What is
-    // checked is what is sent: a sweep file is read here once.
-    let checked = typed(&cli.command)?;
-    refuse_forbidden(&checked)?;
+    // A sweep file is read here once, before the port is opened.
+    let commands = typed(&cli.command)?;
 
     let baud = baud(cli.baud)?;
     // clap will not let a global argument be required, so the check is
@@ -644,7 +640,7 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    run(Session::new(port, config), &cli.command, &checked)
+    run(Session::new(port, config), &cli.command, &commands)
 }
 
 /// The exit status after a second Ctrl-C: 128 plus SIGINT's number.
@@ -687,9 +683,13 @@ fn transcript(path: &Path) -> Result<File> {
     Ok(file)
 }
 
-/// Carry out `command`, sending `checked` where it is one that sends
+/// Carry out `command`, sending `commands` where it is one that sends
 /// commands as given.
-fn run<T: Transport>(mut session: Session<T>, command: &Command, checked: &[String]) -> Result<()> {
+fn run<T: Transport>(
+    mut session: Session<T>,
+    command: &Command,
+    commands: &[String],
+) -> Result<()> {
     session
         .sync()
         .with_context(|| format!("no prompt from {}", session.describe()))?;
@@ -704,7 +704,7 @@ fn run<T: Transport>(mut session: Session<T>, command: &Command, checked: &[Stri
     let result = match command {
         // A closure, so a failed query still reaches the strays below.
         Command::Query { .. } => (|| {
-            for one in checked {
+            for one in commands {
                 let reply = session
                     .query(one)
                     .with_context(|| format!("sending {one}"))?;
@@ -715,7 +715,7 @@ fn run<T: Transport>(mut session: Session<T>, command: &Command, checked: &[Stri
             Ok(())
         })(),
         Command::Probe { dialect } => probe(session, dialect.as_deref()),
-        Command::Sweep { .. } => sweep(session, checked),
+        Command::Sweep { .. } => sweep(session, commands),
         Command::Diagnose => unreachable!("handled above, since it takes the session"),
         Command::ReadMemory { .. }
         | Command::ReadFlash { .. }
@@ -773,20 +773,6 @@ fn typed(command: &Command) -> Result<Vec<String>> {
         | Command::Daemons
         | Command::Devices { .. } => Vec::new(),
     })
-}
-
-/// Refuse the whole list if any command in it is one no direct-mode
-/// tool sends; see [`smartclock::control::forbidden`].
-fn refuse_forbidden(commands: &[String]) -> Result<()> {
-    for scpi in commands {
-        if let Some(which) = forbidden(scpi) {
-            anyhow::bail!(
-                "refusing to send {scpi:?}: it is {which}, which this tool never sends to \
-                 the receiver directly; nothing was sent"
-            );
-        }
-    }
-    Ok(())
 }
 
 /// The commands in a sweep file: one per line, blank lines and `#`

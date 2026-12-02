@@ -376,6 +376,15 @@ Anything else is refused, naming the flag that would allow it.  Both
 are off by default, and the log records every command that is not a
 scheduled poll.
 
+Without `--allow-raw`, a command is also refused if it chains a
+second one with `;`, if its argument holds anything but letters,
+digits, spaces and `, . + - " _`, or if the table bounds its argument
+and it is outside the bounds.  Raw lifts all three: it sends what it
+is given, and records a chain as raw.  An empty command, a control
+character and non-ASCII are refused whatever the flags, since an
+embedded newline is a second command the receiver answers into the
+next one's reply.
+
 `smartclock-cli` talking to the receiver directly has no such flags
 and no gate: it sends whatever it is given.  `flash` sends
 `:SYSTem:LANGuage "INSTALL"` and `:DIAGnostic:ERASe` to install firmware, after its image and receiver

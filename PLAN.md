@@ -153,12 +153,19 @@ command table: Query (no gate), Control (`--allow-control`: setters,
 and reads that clear state -- an event register, `*ESR?`,
 `:SYSTem:ERRor?`), Raw (`--allow-raw`).  Each gate is a daemon flag,
 set outside any client, so a daemon started without it cannot be
-talked into the command.  A command containing `;`, a control
-character or non-ASCII is refused before classification, since a query
-chained to a setter would classify as a query.  Argument ranges sit in
-the table beside the class, so the table, not the typed `Control` API,
-is the safety boundary.  `--allow-raw` allows everything: control,
-the table's raw commands, and SCPI the table does not know.  A reply
+talked into the command.  A command containing `;`, or an argument
+character no value needs, is refused before classification, since a
+query chained to a setter would classify as a query.  Argument ranges
+sit in the table beside the class, so the table, not the typed
+`Control` API, is the safety boundary.  `--allow-raw` allows
+everything: control, the table's raw commands, and SCPI the table does
+not know.  It also lifts the chain, character and range checks, at the
+owner's word that raw should be raw; a chain it sends verbatim and
+records as raw, not as its first command's class.  A control character
+and non-ASCII stay refused for everyone: an embedded newline sends a
+second command whose reply is left in the buffer for whatever asks
+next, which desynchronizes the session rather than merely doing
+something unwise.  A reply
 reports what the device said, not that the operation finished (a
 survey acks in milliseconds).  Every non-poll command is audited in
 the log, so one file answers "what did I do to it, and what did EFC do

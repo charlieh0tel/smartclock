@@ -349,18 +349,34 @@ fn written(
 /// reclassified there is reclassified for clients too.  A spelling the
 /// table does not know is refused unless raw is allowed, since an
 /// unknown command could be anything; under raw it is sent as `Raw`.
+///
+/// Raw is raw: under it neither [`one_command`] nor [`check_argument`]
+/// runs, so a chain or an argument the table would refuse is sent as
+/// given.  [`well_formed`] runs for everyone.
 fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: AttachmentId) -> Message {
     let scpi = scpi.trim();
+    let raw = info.policy.raw;
     // Before anything else, because the class is read from the header
     // and everything after it is passed through untouched.
-    if let Err(why) = well_formed(scpi).and_then(|()| one_command(scpi)) {
+    if let Err(why) = well_formed(scpi) {
         return Message::err(id, why);
     }
-    // A command the table knows brings its spec with it; one it does
-    // not has no argument rules to check.
-    let (spec, class, to_send) = match classify(scpi, info.dialect) {
-        Some((spec, to_send)) => (Some(spec), spec.class, to_send),
-        None if info.policy.raw => (None, Class::Raw, scpi.to_owned()),
+    if !raw && let Err(why) = one_command(scpi) {
+        return Message::err(id, why);
+    }
+    // A chain is not its first header with the rest as an argument: it
+    // is sent verbatim and recorded as raw.  Only raw gets this far
+    // with one.
+    let known = if scpi.contains(';') {
+        None
+    } else {
+        classify(scpi, info.dialect)
+    };
+    // A command the table knows brings its spec with it, unless raw
+    // lifts its argument rules; one it does not has none to check.
+    let (spec, class, to_send) = match known {
+        Some((spec, to_send)) => ((!raw).then_some(spec), spec.class, to_send),
+        None if raw => (None, Class::Raw, scpi.to_owned()),
         None => {
             return Message::err(
                 id,
@@ -441,6 +457,8 @@ fn well_formed(scpi: &str) -> Result<(), String> {
 /// receiver takes is a number, a bare word, a comma-separated list or a
 /// quoted string; a colon or a semicolon in an argument is not a
 /// legitimate value, it is a second command.
+///
+/// Not run under raw, which sends what it is given.
 fn one_command(scpi: &str) -> Result<(), String> {
     if scpi.contains(';') {
         return Err(format!(
@@ -502,7 +520,7 @@ fn classify(scpi: &str, dialect: Dialect) -> Option<(&'static Spec, String)> {
 /// Takes the spec [`classify`] matched rather than looking one up
 /// again: two searches with slightly different rules could disagree
 /// about which entry a command is, and the gate must not be the place
-/// that happens.
+/// that happens.  Not run under raw, which sends what it is given.
 fn check_argument(scpi: &str, spec: &Spec) -> Result<(), String> {
     // An entry that carries its own argument, such as
     // ":GPS:POSition:SURVey:STATe ONCE", is already complete.  Only
@@ -1219,6 +1237,183 @@ mod note_tests {
         match ask(UNIT, Op::Info) {
             Message::Reply { ok: Some(ok), .. } => assert_eq!(ok[CHECKS_RECEIVER_SERIAL], true),
             other => panic!("{other:?}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod raw_tests {
+    use super::Info;
+    use super::Policy;
+    use super::handle_request;
+    use crate::inbox::Entry;
+    use crate::inbox::LogInbox;
+    use crate::inbox::LogRequest;
+
+    use std::sync::mpsc::channel;
+    use std::thread;
+
+    use smartclock::command::Dialect;
+    use smartclock::protocol::Message;
+    use smartclock::protocol::Op;
+    use smartclock::session::Prompt;
+    use smartclock::session::Reply;
+    use smartclock::task::AttachmentId;
+    use smartclock::task::Handle;
+    use smartclock::task::Request;
+    use smartclock::task::Shared;
+
+    /// What a command came to: the daemon's error, if it refused it,
+    /// and otherwise what reached the receiver and what was audited.
+    #[derive(Debug)]
+    enum Outcome {
+        /// Refused before anything was sent.
+        Refused(String),
+        /// Sent; the string the receiver got and the audit entry.
+        Sent(String, Entry),
+    }
+
+    /// Send `scpi` to a daemon with `policy`, attached to a stand-in
+    /// receiver that answers every command with an empty `scpi> `.
+    fn sent(scpi: &str, policy: Policy) -> Outcome {
+        let (inbox_tx, inbox) = channel();
+        let (requests, queued) = channel();
+        let receiver = thread::spawn(move || {
+            let mut got = Vec::new();
+            for request in queued {
+                if let Request::Command { scpi, answer, .. } = request {
+                    let _ = answer.send(Ok(Reply {
+                        lines: Vec::new(),
+                        prompt: Prompt::Ready,
+                    }));
+                    got.push(scpi);
+                }
+            }
+            got
+        });
+        let info = Info {
+            identity: "HEWLETT-PACKARD,58503A,0000A00000,3704-C".to_owned(),
+            device: "/dev/ttyUSB0".to_owned(),
+            dialect: Dialect::Hp58503,
+            database: "/nowhere".to_owned(),
+            policy,
+            inbox: LogInbox::new(inbox_tx),
+            cadence: smartclock::task::Cadence::default(),
+        };
+        let reply = handle_request(
+            "1".to_owned(),
+            Op::Query {
+                scpi: scpi.to_owned(),
+                receiver_serial: None,
+            },
+            &Handle::new(requests, Shared::new()),
+            &info,
+            AttachmentId::default(),
+        );
+        drop(info);
+        let got = receiver.join().expect("receiver");
+        let audited: Vec<Entry> = inbox
+            .try_iter()
+            .filter_map(|request| match request {
+                LogRequest::Audit(entry) => Some(entry),
+                LogRequest::Note(..) | LogRequest::Fact(..) => None,
+            })
+            .collect();
+        match reply {
+            Message::Reply { err: Some(err), .. } => {
+                assert!(got.is_empty(), "{scpi:?} was refused but reached {got:?}");
+                Outcome::Refused(err)
+            }
+            Message::Reply { .. } => {
+                let [scpi] = got.as_slice() else {
+                    panic!("{scpi:?} reached the receiver as {got:?}");
+                };
+                let [entry] = <[Entry; 1]>::try_from(audited).expect("one audit entry");
+                Outcome::Sent(scpi.clone(), entry)
+            }
+            Message::Event { .. } => panic!("an event, not a reply"),
+        }
+    }
+
+    const RAW: Policy = Policy {
+        control: false,
+        raw: true,
+    };
+
+    /// Each of these is refused by a check raw lifts: a chain, an
+    /// argument character, and the table's range.  Each is spelled as
+    /// the table spells it, so what is sent is what is given.
+    const LIFTED: [&str; 3] = [
+        "*IDN? ;:SYSTem:STATus?",
+        ":PTIMe:TZONe -8:0",
+        ":GPS:SATellite:TRACking:EMANgle 91",
+    ];
+
+    #[test]
+    fn raw_sends_what_the_checks_would_refuse() {
+        for scpi in LIFTED {
+            match sent(scpi, RAW) {
+                Outcome::Sent(got, _) => assert_eq!(got, scpi),
+                Outcome::Refused(why) => panic!("{scpi:?} was refused: {why}"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_chain_under_raw_is_sent_whole_and_audited_as_raw() {
+        // Its first header is a query, but the class of a chain is not
+        // its first command's.
+        for scpi in ["*IDN? ;:SYSTem:STATus?", "*IDN?;:SYSTem:STATus?"] {
+            match sent(scpi, RAW) {
+                Outcome::Sent(got, entry) => {
+                    assert_eq!(got, scpi);
+                    assert_eq!(entry.scpi, scpi);
+                    assert_eq!(entry.class, "raw");
+                }
+                other => panic!("{scpi:?}: {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn raw_still_sends_a_known_command_in_the_table_spelling() {
+        match sent(":gps:sat:trac:eman 91", RAW) {
+            Outcome::Sent(got, entry) => {
+                assert_eq!(got, ":GPS:SATellite:TRACking:EMANgle 91");
+                assert_eq!(entry.class, "control");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn raw_still_refuses_what_is_not_one_line_of_ascii() {
+        for scpi in [
+            "",
+            "*IDN? x\n:SYSTem:PRESet",
+            "*IDN? x\r:SYSTem:PRESet",
+            ":SYST\u{435}m:PRES\u{435}t",
+        ] {
+            assert!(
+                matches!(sent(scpi, RAW), Outcome::Refused(_)),
+                "{scpi:?} was sent"
+            );
+        }
+    }
+
+    #[test]
+    fn without_raw_the_lifted_checks_still_refuse() {
+        let control = Policy {
+            control: true,
+            raw: false,
+        };
+        for policy in [Policy::default(), control] {
+            for scpi in LIFTED {
+                assert!(
+                    matches!(sent(scpi, policy), Outcome::Refused(_)),
+                    "{scpi:?} was sent under {policy:?}"
+                );
+            }
         }
     }
 }

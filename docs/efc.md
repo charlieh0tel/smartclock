@@ -40,6 +40,12 @@ An HP 10811-60159, whose electronic frequency control spans
 **+/- 2.0x10^-7 over a -5 V to +5 V input**.  See `ocxo.md` for the full
 specification and its sources.
 
+Everything here was measured with that oscillator, and the -33.65
+coefficient below was the one stored with it.  By 2026-11-22 the unit
+ran an HP 05071-60219, S/N 3212A00483, in its place; the work on the
+coefficient since ("The regression", its last paragraph) is with that
+one.
+
 ## The pin follows the count
 
 Each row is a reading at the oscillator's EFC pin, taken with an HP
@@ -170,7 +176,7 @@ orders larger.
 ### The reported tempco
 
 `:DIAGnostic:ROSCillator:TCOefficient?` returned -33.65 on this unit
-with the oscillator above; both have since changed ("The regression").
+with the 10811-60159; both have since changed ("The oscillator").
 It is undocumented.  Before the firmware was read its units were
 inferred as parts in 10^12 per degree C, from -33.65x10^-12/C against
 the measured +4.3x10^-11/C -- the same size, opposite in sign.  The

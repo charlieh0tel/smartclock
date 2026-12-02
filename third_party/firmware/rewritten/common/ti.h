@@ -11,11 +11,11 @@
 static const double TI_NOT_A_NUMBER = 9.91e37;
 
 /* The FPGA's status register, 0, the bits counter_wait_ready waits for:
- * counter_read waits for the count, then the interpolation, and
- * interpolator_measure for the interpolation alone. */
+ * counter_read waits for the count's start, then its stop, and
+ * interpolator_measure for the stop alone. */
 enum {
-  TI_STATUS_INTERPOLATED = 0x01,
-  TI_STATUS_COUNTED = 0x02,
+  TI_STATUS_STOPPED = 0x01,
+  TI_STATUS_STARTED = 0x02,
 };
 
 /* The hex DAC's slots, hdac_set's second, that trim the interpolator's

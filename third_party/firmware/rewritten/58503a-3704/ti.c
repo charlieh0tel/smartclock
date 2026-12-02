@@ -363,8 +363,8 @@ void counter_read(interval_reading_fields* reading,
     reading->errors |= COUNTER_MEASUREMENT_ABORTED;
   }
   if (reading->errors == 0) {
-    if (counter_wait_ready(TI_STATUS_COUNTED) &&
-        counter_wait_ready(TI_STATUS_INTERPOLATED)) {
+    if (counter_wait_ready(TI_STATUS_STARTED) &&
+        counter_wait_ready(TI_STATUS_STOPPED)) {
       const int64_t count = counter_read_raw();
       const uint8_t interpolated = interpolator_read();
       const double fraction = double_divide_reversed(
@@ -471,7 +471,7 @@ uint8_t interpolator_measure(interpolator_reference reference) {
   fpga_set_bit(FPGA_BIT_START, 1);
   fpga_set_bit(FPGA_BIT_PRESET, 0);
   fpga_set_bit(FPGA_BIT_START, 0);
-  counter_wait_ready(TI_STATUS_INTERPOLATED);
+  counter_wait_ready(TI_STATUS_STOPPED);
   return interpolator_read();
 }
 

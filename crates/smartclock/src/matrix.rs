@@ -72,7 +72,10 @@ fn summary(out: &mut String) {
     for (class, gate) in [
         (Class::Query, "none"),
         (Class::Control, "`--allow-control` or `--allow-raw`"),
-        (Class::Dangerous, "`--allow-raw`"),
+        (
+            Class::Dangerous,
+            "refused by the daemon; reachable only through `--allow-raw` passthrough or direct mode",
+        ),
     ] {
         let count = Dialect::Hp58503
             .specs()

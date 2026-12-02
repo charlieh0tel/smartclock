@@ -32177,7 +32177,7 @@ __asm__(
 );
 
 /* 0001dad6 */
-/* duartb_reconfigure: rewritten in duartb_settings.c */
+/* duartb_reconfigure: rewritten in duartb.c */
 
 /* 0001dbf0 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
@@ -37118,7 +37118,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* mark_flag: rewritten in screen.c */
 
 /* 00049e86 */
-/* format_level: rewritten in screen_level.c */
+/* format_level: rewritten in screen.c */
 
 /* 00049eb8 */
 /* format_satellite_cell: rewritten in screen.c */
@@ -55609,7 +55609,6 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 
 #include "../../rewritten/common/screen.c"
 
-
 #include "../../rewritten/common/selftest.c"
 
 #include "../../rewritten/common/spool.c"
@@ -55675,7 +55674,6 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 #include "../../rewritten/58503a-3704/installer/installer_debug.c"
 
 #include "../../rewritten/58503a-3704/installer/installer_duart.c"
-
 
 #include "../../rewritten/58503a-3704/installer/installer_duartb.c"
 
@@ -55788,4 +55786,3 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 #include "../../rewritten/58503a-3704/ti.c"
 
 #include "../../rewritten/58503a-3704/timecode.c"
-

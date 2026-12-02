@@ -133,7 +133,7 @@ pub(crate) struct Profile {
     /// code and installer, which the flasher never writes.
     boot_sha256: &'static str,
     /// Where the primary keeps `model`, NUL-terminated.
-    model_at: usize,
+    pub(super) model_at: usize,
     /// Where the primary keeps `revision`, NUL-terminated, between an
     /// `unlk a6; rts` and its copyright string.
     pub(crate) revision_at: usize,
@@ -167,49 +167,57 @@ pub(crate) const A58503_3704: Profile = Profile {
     revision_at: 0x1309c,
 };
 
+const Z3801A_3543: Profile = Profile {
+    model: "Z3801A",
+    revision: "3543",
+    installer: "Peru",
+    layout: Layout::AmdLanes,
+    sha256: "29e33b6d85b7371cef16cbf68b071f8a4ca047a8ab391d3c1e8087e553199bed",
+    boot_sha256: PERU_BOOT_SHA256,
+    model_at: 0x31df2,
+    revision_at: 0x12eee,
+};
+
+const Z3805A_1_01_03: Profile = Profile {
+    model: "Z3805A",
+    revision: "1.01.03",
+    installer: "Peru",
+    layout: Layout::AmdLanes,
+    sha256: "148d9b55a0ed9d043dbab813b90c2b007c6afdd97a7b7e12eb424c4d3da354d7",
+    boot_sha256: PERU_BOOT_SHA256,
+    model_at: 0x34f64,
+    revision_at: 0x13048,
+};
+
+const A58503_3633: Profile = Profile {
+    model: "58503A",
+    revision: "3633",
+    installer: "Oman",
+    layout: Layout::AmdLanes,
+    sha256: "a8676aae6ce89ee20ad572965cf5b1721f7f0ddb66f19f590cfd4e909e807709",
+    boot_sha256: "e91c0f6314c8bfd8a6ecfc1e5135bbaaec5fcc696ef959b6436df4ac9d555f04",
+    model_at: 0x32d38,
+    revision_at: 0x12fea,
+};
+
+const Z3816A_4001: Profile = Profile {
+    model: "Z3816A",
+    revision: "4001",
+    installer: "USA",
+    layout: Layout::IntelWords,
+    sha256: "5a2e34cdbb2c709340d9578ddf162023653d0c280f42e18caa9a4cb9fd1e0963",
+    boot_sha256: "fcd27e1fdae9f71c684fb6066826b9437ef2745f642d8fa01c8893e50ce38a2b",
+    model_at: 0x428e0,
+    revision_at: 0x22ff8,
+};
+
 pub(super) const PROFILES: &[Profile] = &[
-    Profile {
-        model: "Z3801A",
-        revision: "3543",
-        installer: "Peru",
-        layout: Layout::AmdLanes,
-        sha256: "29e33b6d85b7371cef16cbf68b071f8a4ca047a8ab391d3c1e8087e553199bed",
-        boot_sha256: PERU_BOOT_SHA256,
-        model_at: 0x31df2,
-        revision_at: 0x12eee,
-    },
+    Z3801A_3543,
     Z3805A_3543B,
-    Profile {
-        model: "Z3805A",
-        revision: "1.01.03",
-        installer: "Peru",
-        layout: Layout::AmdLanes,
-        sha256: "148d9b55a0ed9d043dbab813b90c2b007c6afdd97a7b7e12eb424c4d3da354d7",
-        boot_sha256: PERU_BOOT_SHA256,
-        model_at: 0x34f64,
-        revision_at: 0x13048,
-    },
-    Profile {
-        model: "58503A",
-        revision: "3633",
-        installer: "Oman",
-        layout: Layout::AmdLanes,
-        sha256: "a8676aae6ce89ee20ad572965cf5b1721f7f0ddb66f19f590cfd4e909e807709",
-        boot_sha256: "e91c0f6314c8bfd8a6ecfc1e5135bbaaec5fcc696ef959b6436df4ac9d555f04",
-        model_at: 0x32d38,
-        revision_at: 0x12fea,
-    },
+    Z3805A_1_01_03,
+    A58503_3633,
     A58503_3704,
-    Profile {
-        model: "Z3816A",
-        revision: "4001",
-        installer: "USA",
-        layout: Layout::IntelWords,
-        sha256: "5a2e34cdbb2c709340d9578ddf162023653d0c280f42e18caa9a4cb9fd1e0963",
-        boot_sha256: "fcd27e1fdae9f71c684fb6066826b9437ef2745f642d8fa01c8893e50ce38a2b",
-        model_at: 0x428e0,
-        revision_at: 0x22ff8,
-    },
+    Z3816A_4001,
 ];
 
 /// The longest revision string taken from an image, well beyond the

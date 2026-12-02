@@ -21,6 +21,7 @@ use super::Mode;
 use super::chips::examine;
 use super::chips::join;
 use super::chips::split;
+use super::firmware::A58503_3704;
 use super::firmware::Firmware;
 use super::firmware::IMAGE_SIZE;
 use super::firmware::ImageError;
@@ -256,13 +257,10 @@ fn owner_built(bytes: &[u8], layout: Layout) -> Vec<u8> {
     built
 }
 
-/// The 58503A 3704's revision string's place, `"3704"` and its NUL.
-const A3704_REVISION_AT: usize = 0x1309c;
-
 /// An owner-built 58503A image carrying a revision the catalog lacks.
 fn a3705() -> Firmware {
     let mut bytes = image("58503a-3704.bin");
-    bytes[A3704_REVISION_AT..][..4].copy_from_slice(b"3705");
+    bytes[A58503_3704.revision_at..][..4].copy_from_slice(b"3705");
     Layout::AmdLanes.seal(&mut bytes);
     Firmware::validate_experimental(bytes).unwrap()
 }
@@ -329,9 +327,9 @@ fn experimental_flag_never_bypasses_the_checksum_or_the_structure() {
     let mut boot = bytes.clone();
     boot[0x8000] ^= 1;
     let mut model = bytes.clone();
-    model[0x32ffa] = b'Z';
+    model[A58503_3704.model_at] = b'Z';
     let mut revision = bytes.clone();
-    revision[A3704_REVISION_AT] = b' ';
+    revision[A58503_3704.revision_at] = b' ';
     for mut changed in [boot, model, revision, vec![0; IMAGE_SIZE]] {
         Layout::AmdLanes.seal(&mut changed);
         assert!(matches!(

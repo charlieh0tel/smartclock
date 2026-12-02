@@ -1,7 +1,7 @@
 # The ovens
 
-Every image names a `doven` console word, and the Z3801A's health
-monitor names a "Secondary oven voltage".  The processor switches the
+Every image but the Z3817A names a `doven` console word, and the
+Z3801A's health monitor names a "Secondary oven voltage".  The processor switches the
 outer oven of a double-oven oscillator; it does not regulate it.
 Addresses are the Z3816A 4001's unless another image is named.
 
@@ -210,8 +210,9 @@ which the loop treats as an error).
 
 ## In every image
 
-Every image has the `doven` console word, setting and clearing bit 5
-of `0xfff907` (an `ori.b #0x20` and an `andi.b #0xdf`), the
+Every image but the Z3817A has the `doven` console word, setting and
+clearing bit 5 of `0xfff907` (an `ori.b #0x20` and an `andi.b #0xdf`).
+Every image has the
 `internal oven warmup` and `external oven warmup` state names and
 `hdac_write`.  What differs is whether anything but the console raises
 that bit.  Each image's reset code sets the port's direction register,

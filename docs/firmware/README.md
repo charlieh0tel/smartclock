@@ -1812,7 +1812,7 @@ of the tree, as `scpi_path_reset` does, and a `scpi_child_list *`
 that list; and a header's `keyword`, a `scpi_keyword *`, one looked
 up in it: the list and the keyword drawn from the profile's tree as
 the image holds it, every child list from the root down
-(`harness.tree_lists`), by the function's name and the case
+(`harness.tree_lists`), by the function's key and the case
 (`harness.header_target`), the keyword one of the list's nodes', short
 or long, one of the list its default child holds, which a lookup
 reaches through the default, or of none, so that a lookup finds a
@@ -1871,7 +1871,9 @@ request, each in turn; and the pForth dictionary for
 with the dictionary pointer null a definition returns at once.  A
 function's states (`STATES`) are what its zeroed RAM never reaches:
 variables each case starts with at a value drawn for it, from a
-generator seeded by the function and the case -- an lvalue of the C,
+generator seeded by the function's key and the case -- its image, region
+and the address of the image's copy, never its name, so that a rename
+draws the same cases (`function_check.draw_key`) -- an lvalue of the C,
 `pll.fine_state`, whose address and size gcc finds, compiled into the
 link as probes -- and routines both copies' calls of which the harness
 answers in their place, leaving variables at drawn values and each

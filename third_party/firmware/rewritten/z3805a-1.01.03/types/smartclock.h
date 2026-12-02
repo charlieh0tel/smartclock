@@ -1758,7 +1758,8 @@ typedef struct hmon_channel_entry {
   hmon_channel_function* add;     /* +0x04: monitor_average_add, or the oven
                                      current's filter, monitor_filter_add */
   hmon_channel_test* check;      /* +0x08: whether to report; null for always */
-  int32_t field_0c;              /* compared at 0x221f8; 0 in every entry */
+  int32_t field_0c;              /* 100 in the Secondary oven entry, else 0;
+                                    read by hmon_channel_settled (0x23462) */
   hmon_channel_function* report; /* +0x10: the range check and its report,
                                     0x22194 or 0x221aa */
   float minimum;                 /* +0x14: the tolerance's (0x22134) */

@@ -3119,10 +3119,10 @@ class Drawn:
     results: dict[str, int | None]
 
 
-def draw(states: States, located: dict[str, tuple[int, int]], name: str, description: str) -> Drawn:
+def draw(states: States, located: dict[str, tuple[int, int]], key: str, description: str) -> Drawn:
     """A case's draws, the same each run: its generator seeded by the
-    function and the case."""
-    generator = random.Random(f"{name} {description}")
+    function's key and the case."""
+    generator = random.Random(f"{key} {description}")
 
     def values(presets: tuple[Preset, ...]) -> dict[int, bytes]:
         drawn = {}
@@ -5108,6 +5108,7 @@ def check_cases(
     into drawn."""
     linked_symbols = context.linked_symbols
     planned = cases(m, function, linked_symbols, context.given_cases, states)
+    key = function.name
     for ordinal, (description, case, values_given), poisoned in (
         (ordinal, planned_case, poisoned)
         for ordinal, planned_case in enumerate(planned)
@@ -5143,7 +5144,7 @@ def check_cases(
             for interrupt in values_given.pop(INTERRUPTS, ())
             if not isinstance(interrupt.watch, str) or interrupt.watch in context.located
         ]
-        drawn[:] = [draw(states, context.located, function.name, description)]
+        drawn[:] = [draw(states, context.located, key, description)]
         drawn[0].results.update(values_given.pop(HOOK_RESULTS, {}))
         for routine, leaves in values_given.pop(HOOK_LEAVES, {}).items():
             drawn[0].leaves[routine] = {
@@ -5178,7 +5179,7 @@ def check_cases(
             if is_device(address):
                 m.device_presets[address] = preset_bytes(value, size)
         target = None if step is None else tree_steps(m)[step]
-        values = arguments(m, types, function.parameters, case, function.names, function.name, target)
+        values = arguments(m, types, function.parameters, case, function.names, function.name, target, key)
         for position, count in context.in_range.get(function.name, {}).items():
             values[position] = given(m, types, function.parameters[position], case % count)
         for position, value in values_given.items():

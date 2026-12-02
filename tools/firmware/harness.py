@@ -2742,14 +2742,15 @@ def arguments(
     names: list[str] | None = None,
     function: str | None = None,
     target: "HeaderTarget | None" = None,
+    key: str = "",
 ) -> list[bytes]:
     """A case's arguments, each position taking a different value, or,
     where the profile gives them, the image's object for its name or
-    type, a header's lookup target's, the case's unless given; an SCPI
-    handler's as scpi_call_handler gives them."""
+    type, a header's lookup target's, the case's, drawn by the key,
+    unless given; an SCPI handler's as scpi_call_handler gives them."""
     fill = pointer_fill(case) if case >= PLAIN_CASES else None
     objects = m.profile.objects
-    target = target or header_target(m, function or "", case)
+    target = target or header_target(m, key, case)
     values = []
     for i, (kind, name) in enumerate(zip(kinds, names or [None] * len(kinds))):
         at = (
@@ -2977,7 +2978,7 @@ def header_text(m: Machine, nodes: tuple[int, ...], long: bool) -> bytes:
 # lookup in one (header_target): a node of the list's, short or long; a
 # node of the list of its default child's, which a lookup reaches
 # through the default; and a keyword of none.  Each case looks in a list
-# of the tree, drawn by the function and the case, below the root as
+# of the tree, drawn by the function's key and the case, below the root as
 # much as at it, so that a child list the C's tree points at wrongly
 # shows.
 SHORT_FORM, LONG_FORM, THROUGH_DEFAULT, NO_NODE = range(4)
@@ -3007,11 +3008,11 @@ def tree_steps(m: RebuiltMachine) -> list[HeaderTarget]:
     ]
 
 
-def header_target(m: RebuiltMachine, function: str, case: int) -> HeaderTarget:
+def header_target(m: RebuiltMachine, key: str, case: int) -> HeaderTarget:
     """The list and keyword a function's case looks up, drawn from the
-    profile's tree (tree_lists) by the function's name and the case."""
+    profile's tree (tree_lists) by the function's key and the case."""
     lists = m.tree
-    seed = zlib.crc32(function.encode())
+    seed = zlib.crc32(key.encode())
     variant = case % HEADER_VARIANTS
     through = [
         tree

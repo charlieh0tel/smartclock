@@ -162,7 +162,7 @@ static const uint8_t FPGA_DONE = 0x08; /* PORTF bit 3 */
 
 static const uint8_t FPGA_READBACK_FIRST = 0x40; /* PORTF bit 6 */
 
-static const uint8_t FPGA_READBACK_SECOND = 0x80;
+static const uint8_t FPGA_READBACK_SECOND = 0x80; /* PORTF bit 7 */
 
 /* Pauses, through the kernel when called from a task, else by busy
  * waiting. */

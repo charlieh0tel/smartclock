@@ -181,18 +181,13 @@ void fpga_address_sweep_debug(void) {
  * DONE, on port F, read there and driven low while PROGRAM is; and a
  * chip's readback line on port F (smartclock.h's fpga_chip).  PROGRAM
  * is fpga.h's. */
-static const uint8_t FPGA_INIT = 0x08;
+static const uint8_t FPGA_INIT = 0x08; /* PACTL bit 3 */
 
-/* PACTL bit 3 */
-static const uint8_t FPGA_DONE = 0x08;
+static const uint8_t FPGA_DONE = 0x08; /* PORTF bit 3 */
 
-/* PORTF bit 3 */
-static const uint8_t FPGA_READBACK_FIRST = 0x40;
+static const uint8_t FPGA_READBACK_FIRST = 0x40; /* PORTF bit 6 */
 
-/* PORTF bit 6 */
-static const uint8_t FPGA_READBACK_SECOND = 0x80;
-
-/* PORTF bit 7 */
+static const uint8_t FPGA_READBACK_SECOND = 0x80; /* PORTF bit 7 */
 
 /* Pauses, through the kernel when called from a task, else by busy
  * waiting. */

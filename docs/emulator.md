@@ -788,9 +788,9 @@ board file marks it.  What the boot needs of it:
   Z3816A's scale, 4.489 a count, so cold it is past the table's 650
   until the oven settles.
 - *The EFC.*  The image writes the AD569's word on QSPI device 7 about
-  a hundred times a second, dithered around its value, with no strobe
-  after it, so the board file ties every latch of the DAC transparent
-  (*inferred*).  Its gain is G with bit 8 of the switch word at
+  a hundred times a second, dithered around its value, and `efc_write`
+  (`0x2e56c`) then pulses DUART OP0, which the board file wires to the
+  DAC's LBE (*inferred*).  Its gain is G with bit 8 of the switch word at
   `0x302000` set, as the board file's `switch_high` reads,
   −1.25 × 10⁻¹² (firmware/loop.md, "τ and G"), so the run's oscillator
   takes it (`Profile`'s `efc_gain`).
@@ -2244,14 +2244,14 @@ mc683xx-board's `marking` key, which no type reads.
 
 | Chip | Stock type | The board's parameters | Ports the nets use |
 | ---- | ---------- | ---------------------- | ------------------ |
-| the DUART | `scc68692` (the Z3805A's and 58503A's U3, and the Z3801A's inferred), `mc68681` | `x1_hz` 3686400 | `RxDA`, `TxDA` the GPS link, `RxDB`, `TxDB` the host port, `OP2`-`OP7` the LEDs |
+| the DUART | `scc68692` (the Z3805A's and 58503A's U3, and the Z3801A's inferred), `mc68681` | `x1_hz` 3686400 | `RxDA`, `TxDA` the GPS link, `RxDB`, `TxDB` the host port, `OP0` the EFC strobe on the Z3815A and the Z3816A, `OP2`-`OP7` the LEDs |
 | the ACIA | `mc6850` (the 58503B's) | `tx_clk_hz`, `rx_clk_hz` 153600 | `RxData`, `TxData` the GPS link |
 | the EEPROM | `at28c64b` | `image`, the receiver's EEPROM dump; `write_cycle_us` 5000, within Table 6-4's 10 ms, which both of the firmware's polls outlast; `file`, the run's (`--eeprom`) | -- |
 | the lamp latch | `74x374` | -- | `Q0`-`Q7`: the lamps; the 58503A's panel frame on `Q6`, its reset on `Q7` |
 | the switch byte | `74x244` | `levels` 0xff, open; the Z3815A's low byte 0xf7, bit 3 low ("The boards") | -- |
 | the ADC | `adc0838` | `vref_volts` 5, `noise_volts` 0.0068, 0.35 of a count | `CH0`-`CH7` |
 | the hex DAC | `mc144110` | `vdd_volts` 5 | `R1Out`-`R6Out` |
-| the EFC DAC | `ad569` fed by a `74x164` chain, `cascade` 2, its QH on MISO; on the 58503B, the Z3815A and the Z3816A the chain's `clock` `"falling"` | `cs`, `hbe`, `ldac` tied low, and `lbe` on the Z3815A and the Z3816A; `vref_negative_volts` -5, `vref_positive_volts` 5; `initial` 0x8000 | `DB` from the chain's `Q`; `LBE` from the strobe, a `logic` net; `VOUT` |
+| the EFC DAC | `ad569` fed by a `74x164` chain, `cascade` 2, its QH on MISO; on the 58503B, the Z3815A and the Z3816A the chain's `clock` `"falling"` | `cs`, `hbe`, `ldac` tied low; `vref_negative_volts` -5, `vref_positive_volts` 5; `initial` 0x8000 | `DB` from the chain's `Q`; `LBE` from the strobe, a `logic` net; `VOUT` |
 
 What the stock chips need of the board, each stated in its file:
 

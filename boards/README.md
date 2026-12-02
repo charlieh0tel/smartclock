@@ -222,7 +222,7 @@ files.
 | Latch 0x300000 | CS5 decode | the same | the same | CS1, 16-bit | CS1, 16-bit | CS1, 8-bit |
 | Switch 0x302000 | CS5 decode, unread | the same | 3633's installer only | CS7, bit 8 picks G | CS7, bits 7, 12 to 14 | CS7, read at each EFC write |
 | FPGA 0x304000 | CS5 decode | the same | the same | CS5 | CS5 | CS5 |
-| EFC strobe | 0x306000 | the same | the same | none found: the DAC's latches tied transparent (inferred) | DUART OP0 pulsed after the word; the latches tied transparent (inferred) | PE7 |
+| EFC strobe | 0x306000 | the same | the same | DUART OP0 pulsed after the word, to LBE (inferred) | the same | PE7 |
 | Serial part on CS8 | SCC68692 (inferred: U3 unread) | SCC68692 (board) | SCC68692 (board) | 68681-class | 68681-class | an ACIA on ECLK (inferred) |
 | DSACK pins (PEPAR) | DSACK1 | DSACK1 | DSACK1 | DSACK1 | both | none |
 | Host port | DUART B, 7O1 | DUART B | DUART B | SCI | open: SCI or DUART B | SCI (inferred) |

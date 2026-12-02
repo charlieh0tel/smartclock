@@ -156,11 +156,11 @@ parameters = { cascade = 2, miso = "qh", initial = 0x8000, clock = "falling" }  
 name = "efc_dac"
 type = "ad569"
 # inferred: initial 0x8000, mid-scale, as z3805a.toml
-# inferred: LBE tied low too, every latch transparent, the DAC following
-# the chain: the image writes the word on QSPI device 7 about a hundred
-# times a second (`--trace qspi`) and no strobe after it was found (the
-# efc net, below); open: the load
-parameters = { cs = "low", hbe = "low", lbe = "low", ldac = "low", vref_negative_volts = -5.0, vref_positive_volts = 5.0, initial = 0x8000 }  # inferred: as z3805a.toml (efc.md; item 27)
+# inferred: LBE the strobe (efc-strobe, below): the image writes the
+# word on QSPI device 7 about a hundred times a second (`--trace qspi`)
+# and efc_write (0x2e56c) pulses the DUART's OP0 after it
+# (rewritten/z3816a-4001/dac.c); open: the load
+parameters = { cs = "low", hbe = "low", ldac = "low", vref_negative_volts = -5.0, vref_positive_volts = 5.0, initial = 0x8000 }  # inferred: as z3805a.toml (efc.md; item 27)
 
 # read: QSPI device 0 set up as the Z3805A's, never sent (structures.md)
 
@@ -326,6 +326,12 @@ from = "interpolator.byte"
 to = ["fpga.P3-P6,P8-P11"]                                # read: the netlist's P3 to P6, P8 to P11 (z3816a-trace.md, "Register port")
 
 [[net]]
+name = "efc-strobe"
+type = "logic"
+from = "duart.OP0"
+to = ["efc_dac.LBE"]                                      # inferred: OP0 pulsed by efc_write; as z3805a.toml's strobe on LBE
+
+[[net]]
 name = "efc-word"
 type = "bus"
 from = "efc_shift.Q"
@@ -336,8 +342,8 @@ name = "efc"
 type = "analog"
 from = "efc_dac.VOUT"
 to = ["ocxo.efc"]                                         # inferred
-# open: the EFC strobe: no select at 0x306000 in the primary, no write
-# to it found, PE7 an input (DDRE 0x40)
+# read: no strobe at 0x306000: no select there in the primary, no write
+# to it found; PE7 an input (DDRE 0x40)
 
 [[net]]
 name = "outer-oven"

@@ -170,7 +170,7 @@ orders larger.
 ### The reported tempco
 
 `:DIAGnostic:ROSCillator:TCOefficient?` returned -33.65 on this unit
-as found; it was set to 0 at 2026-12-01 02:24:35Z ("The regression").
+with the oscillator above; both have since changed ("The regression").
 It is undocumented.  Before the firmware was read its units were
 inferred as parts in 10^12 per degree C, from -33.65x10^-12/C against
 the measured +4.3x10^-11/C -- the same size, opposite in sign.  The
@@ -268,11 +268,14 @@ intervals the slope keeps growing past c: -37 counts per unit at an
 hour, -41 at two to four.
 
 Over one to four hours the regression measures what the oscillator
-needs, and the as-found -33.65 is too small in magnitude for it.  With
-c set to 0 at 2026-12-01 02:24:35Z, so that the logged EFC holds no
-term to read back, the slope over those intervals, and the level fit
-with aging removed, are both well beyond -33.65.  This is provisional:
-one day of the bench 58503A's log at c = 0.
+needs.  The -33.65 belonged to the 10811-60159.  By 2026-11-22 the
+unit ran an HP 05071-60219, S/N 3212A00483, in its place, and c was
+stepped to -60, -64, -60 and -56 between 2026-11-23 and 2026-11-27,
+then set to 0 at 2026-12-01 02:24:35Z.  With c at 0 the logged EFC
+holds no term to read back, and the slope over those intervals, and
+the level fit with aging removed, are both near the stepped values and
+well beyond -33.65.  This is provisional: one day of the unit's log at
+c = 0.
 
 ### It is not feedforward
 

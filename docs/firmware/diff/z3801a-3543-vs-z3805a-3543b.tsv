@@ -46,7 +46,7 @@ primary	function	identical	exact	0x11152	time_to_seconds	services/calendar	52	0x
 primary	function	identical	exact	0x11186	seconds_to_hms	services/calendar	70	0x11186	70		
 primary	function	identical	exact	0x111cc	gps_seconds	services/calendar	184	0x111cc	184		
 primary	function	relocated	masked	0x11284	leap_gps_time	services/leap	124	0x11284	124		
-primary	function	relocated	masked	0x11300	time_next_second	services/leap	150	0x11300	150		
+primary	function	relocated	masked	0x11300	leap_time_next_second	services/leap	150	0x11300	150		
 primary	function	identical	exact	0x11396	datetime_add	services/calendar	146	0x11396	146		
 primary	function	identical	exact	0x11428	datetime_subtract	services/calendar	140	0x11428	140		
 primary	function	identical	exact	0x114b4	datetime_compare	services/calendar	70	0x114b4	70		
@@ -136,8 +136,8 @@ primary	function	relocated	masked	0x13502	clock_record_advance	unassigned/clock	
 primary	function	identical	exact	0x135f0	clock_record_advance_utc	unassigned/clock	118	0x135f0	118		
 primary	function	identical	exact	0x13666	leap_minute_59_arm	services/leap	6	0x13666	6		
 primary	function	relocated	masked	0x1366c	leap_minute_61_arm	services/leap	54	0x1366c	54		
-primary	function	relocated	masked	0x136a2	offset_step_down_arm	services/leap	26	0x136a2	26		
-primary	function	relocated	masked	0x136bc	offset_step_up_arm	services/leap	26	0x136bc	26		
+primary	function	relocated	masked	0x136a2	leap_offset_step_down_arm	services/leap	26	0x136a2	26		
+primary	function	relocated	masked	0x136bc	leap_offset_step_up_arm	services/leap	26	0x136bc	26		
 primary	function	identical	exact	0x136d6	get_clock_date	services/clock	8	0x136d6	8		
 primary	function	identical	exact	0x136de	get_clock_time	services/clock	8	0x136de	8		
 primary	function	identical	exact	0x136e6	get_gps_date	services/clock	8	0x136e6	8		
@@ -786,7 +786,7 @@ primary	function	relocated	masked	0x2426e	efc_clamp	services/monitors	112	0x2313
 primary	function	relocated	masked	0x242de	efc_clamp_reset	services/monitors	18	0x231a2	18		
 primary	function	relocated	masked	0x242f0	hmon_check_efc	services/monitors	138	0x231b4	138		
 primary	function	relocated	masked	0x2437a	watchdog_report	services/monitors	178	0x2323e	178		
-primary	function	relocated	masked	0x2442c	exception_record_clear	services/log	20	0x232f0	20		
+primary	function	relocated	masked	0x2442c	log_exception_record_clear	services/log	20	0x232f0	20		
 primary	function	relocated	masked	0x24440	log_reset_cause	services/log	332	0x23304	332		
 primary	function	relocated	masked	0x2458c	gps_pps_monitor_reset	services/monitors	26	0x23450	26		
 primary	function	relocated	masked	0x245a6	gps_pps_check	services/monitors	358	0x2346a	358		
@@ -1317,13 +1317,13 @@ primary	function	identical	exact	0x32e36	load_double_param	applications/scpi/val
 primary	function	relocated	masked	0x32e40	idn_model_default	services/records	28	0x31c44	28		
 primary	function	relocated	masked	0x32e5c	identification_record_read	services/records	164	0x31c60	164		
 primary	function	relocated	masked	0x32f00	identification_record_write	services/records	238	0x31d04	238		
-primary	function	identical	exact	0x32ffa	reset_record_checksum	services/log	46	0x31dfe	46		
-primary	function	identical	exact	0x33028	reset_record_valid	services/log	54	0x31e2c	54		
+primary	function	identical	exact	0x32ffa	log_reset_record_checksum	services/log	46	0x31dfe	46		
+primary	function	identical	exact	0x33028	log_reset_record_valid	services/log	54	0x31e2c	54		
 primary	function	relocated	masked	0x3305e	log_clear	services/log	144	0x31e62	144		
 primary	function	relocated	masked	0x330ee	log_count	services/log	38	0x31ef2	38		
-primary	function	relocated	masked	0x33114	reset_record_count	services/log	40	0x31f18	40		
+primary	function	relocated	masked	0x33114	log_reset_record_count	services/log	40	0x31f18	40		
 primary	function	relocated	masked	0x3313c	log_entry_text	services/log	252	0x31f40	252		
-primary	function	relocated	masked	0x33238	reset_record_write	services/log	154	0x3203c	154		
+primary	function	relocated	masked	0x33238	log_reset_record_write	services/log	154	0x3203c	154		
 primary	function	identical	exact	0x40000	interpolator_calibration_init	devices/ti	48	0x40000	48		
 primary	function	identical	exact	0x40030	interpolator_measure	devices/ti	78	0x40030	78		
 primary	function	relocated	masked	0x4007e	interpolator_measure_low	devices/ti	24	0x4007e	24		

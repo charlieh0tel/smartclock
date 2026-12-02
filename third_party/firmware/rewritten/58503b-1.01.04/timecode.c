@@ -159,7 +159,7 @@ void timecode_update(char* request, char length) {
       time_of_day __attribute__((aligned(2))) next =
           clock_time_of(get_clock_time());
 
-      time_next_second(&next_date, &next);
+      leap_time_next_second(&next_date, &next);
       uint32_t year = next_date >> 16;
       uint32_t month = (uint8_t)(next_date >> 8);
       uint32_t day = (uint8_t)next_date;

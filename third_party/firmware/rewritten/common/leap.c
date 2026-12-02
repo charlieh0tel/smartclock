@@ -43,9 +43,9 @@ klok_entry* leap_event_schedule_utc(uint32_t date, int32_t minute_length) {
   event.time = clock_time_bits(when.time);
   event.date = when.date;
   if (minute_length == CLOCK_LEAP_MINUTE_SHORT) {
-    event.function = offset_step_down_arm;
+    event.function = leap_offset_step_down_arm;
   } else if (minute_length == CLOCK_LEAP_MINUTE_LONG) {
-    event.function = offset_step_up_arm;
+    event.function = leap_offset_step_up_arm;
   } else {
     return NULL;
   }
@@ -82,14 +82,14 @@ void leap_minute_61_arm(void) { leap_minute_arm(CLOCK_LEAP_MINUTE_LONG); }
 
 /* leap_event_schedule_utc's events for a 59- and a 61-second minute: the
  * step clock_record_advance adds to the GPS-UTC offset at
- * offset_step_time (offset_step_down_arm, offset_step_up_arm). */
-void offset_step_down_arm(void) {
+ * offset_step_time (leap_offset_step_down_arm, leap_offset_step_up_arm). */
+void leap_offset_step_down_arm(void) {
   offset_step = -1;
   offset_step_pending = 1;
   clock_change_armed = 1;
 }
 
-void offset_step_up_arm(void) {
+void leap_offset_step_up_arm(void) {
   offset_step = 1;
   offset_step_pending = 1;
   clock_change_armed = 1;

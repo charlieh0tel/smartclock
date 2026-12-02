@@ -76,7 +76,7 @@ void clock_record_refresh(void) {
 }
 
 /* Whether the clock keeps UTC: nv_settings.gps_utc 1 or 3, where the
- * Z3817A's time_next_second tests the byte itself (0x219bc). */
+ * Z3817A's leap_time_next_second tests the byte itself (0x219bc). */
 uint8_t clock_keeps_utc(void) {
   return nv_settings.gps_utc == 1 || nv_settings.gps_utc == 3;
 }

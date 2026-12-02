@@ -5,8 +5,8 @@
  * in scope; each function here keeps its generated prototype. */
 
 /* Clears the last exception and the crash message. */
-void exception_record_clear(void) {
-  reset_record_count();
+void log_exception_record_clear(void) {
+  log_reset_record_count();
   last_exception.pending = 0;
   crash_message[0] = 0;
 }
@@ -96,7 +96,7 @@ void log_print(char reset_causes, write_function* write,
 
 /* The sum and its complement of a reset-cause record's bytes from its
  * time on. */
-uint16_t reset_record_checksum(reset_record* record) {
+uint16_t log_reset_record_checksum(reset_record* record) {
   return records_sum_and_complement(records_byte_sum(
       (const uint8_t*)&record->time,
       sizeof *record - __builtin_offsetof(reset_record, time)));
@@ -112,10 +112,11 @@ int32_t log_count(uint8_t* full) {
 
 /* Counts the valid reset-cause records from the first into
  * log_entry_count. */
-void reset_record_count(void) {
+void log_reset_record_count(void) {
   log_entry_count = 0;
   for (uint8_t index = 0;
-       index < RECORDS_RESET_RECORDS && reset_record_valid(index); index++) {
+       index < RECORDS_RESET_RECORDS && log_reset_record_valid(index);
+       index++) {
     log_entry_count++;
   }
 }

@@ -133,10 +133,10 @@ Where the approved layering named a module and the code says otherwise
 | `status` | 47 | the status model (structures.md's status registers): `status_init`, `status_happening`, `status_report_from`, the registers' get and set, the error queue, the early-happening buffers; `status_object`, `status_conditions` |
 | `nv` | 9 | the NV register: `nv_restore`, `nv_save`, `nv_slot_valid`, `clear_nv`; `nv_settings`, `nv_records` |
 | `records` | 14 | the parameter, identification, lifetime and calibration records: `parameter_record_read`, `identification_record_write`, `lifetime_update`, `save_calibration_block`; `lifetime`, `idn_model` |
-| `log` | 27 | the event log (`log_init`, `log_write`, `log_event`, `log_read`) and the reset-cause log at `0x4001c0` (`log_reset_cause`, `reset_record_write`, `log_entry_text`); `log_entries`, `eeprom_reset_records` |
+| `log` | 27 | the event log (`log_init`, `log_write`, `log_event`, `log_read`) and the reset-cause log at `0x4001c0` (`log_reset_cause`, `log_reset_record_write`, `log_entry_text`); `log_entries`, `eeprom_reset_records` |
 | `calendar` | 22 | date and time arithmetic: `datetime_add`, `datetime_compare`, `date_to_mjd`, `utc_to_local`, `gps_seconds`, `oncore_date_pack` |
 | `clock` | 15 | the clock record: `clock_init`, `clock_tick`, `clock_set`, `get_date_time` (12 callers), `get_uptime`, `time_valid`; `clock`.  Its checksum and advance routines are assembly (`0x134a8` to `0x138e4`) |
-| `leap` | 14 | the leap second and offset step: `leap_event_create`, `leap_event_schedule`, the minute arms, `leap_second_near`, `time_next_second` |
+| `leap` | 14 | the leap second and offset step: `leap_event_create`, `leap_event_schedule`, the minute arms, `leap_second_near`, `leap_time_next_second` |
 | `klok` | 10 | the timed-event list and its task: `klok_task_create`, `clk_do`, `klok_cancel`, `klok_run_due`; `klok_entries`, `klok_mutex` |
 | `pps` | 4 | `pps_init`, `pps_interrupt`, `pps_wait_time`; `pps_exchange` |
 | `timecode` | 9 | the T1/T2 time code and the ES message: `timecode_init`, `tcode_request`, `timecode_update`, `es_build`, and their output compares (`timecode_schedule`, `es_schedule`); `tcode_message`, `es_message` |

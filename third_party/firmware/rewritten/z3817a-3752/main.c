@@ -150,7 +150,7 @@ void system_init(void) {
   if (warm_start) {
     log_reset_cause();
   } else {
-    exception_record_clear();
+    log_exception_record_clear();
   }
   pps_monitors_reset();
   timecode_init();

@@ -4,8 +4,8 @@
  * is the Z3805A 3543B's, which the 58503A's copy of the comment came
  * from. */
 
-/* A reset-cause record, one of 32 from 0x4001c0, as reset_record_write
- * builds it; its checksum is reset_record_checksum's, over bytes 4 to
+/* A reset-cause record, one of 32 from 0x4001c0, as log_reset_record_write
+ * builds it; its checksum is log_reset_record_checksum's, over bytes 4 to
  * 0x5b. */
 typedef struct reset_record {
   int16_t sequence;  /* +0x00: one past the slot's stored record's */

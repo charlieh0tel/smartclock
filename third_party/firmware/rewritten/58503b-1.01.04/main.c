@@ -156,7 +156,7 @@ void system_init(void) {
     log_reset_cause();
     clock_init(1);
   } else {
-    exception_record_clear();
+    log_exception_record_clear();
   }
   pps_monitors_reset();
   timecode_init();

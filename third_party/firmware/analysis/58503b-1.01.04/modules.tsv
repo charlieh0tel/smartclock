@@ -358,12 +358,12 @@
 0x418d6	log_read	services/log
 0x3a800	log_status	services/log
 0x3a8c6	log_print	services/log
-0x32f5c	exception_record_clear	services/log	clears the last exception and crash message; system_init
+0x32f5c	log_exception_record_clear	services/log	clears the last exception and crash message; system_init
 0x32f70	log_reset_cause	services/log	writes a reset-cause record; system_init
-0x43334	reset_record_checksum	services/log	the reset-cause log at 0x4001c0
-0x43362	reset_record_valid	services/log	the reset-cause log at 0x4001c0
-0x4344e	reset_record_count	services/log	the reset-cause log at 0x4001c0
-0x43572	reset_record_write	services/log	the reset-cause log at 0x4001c0
+0x43334	log_reset_record_checksum	services/log	the reset-cause log at 0x4001c0
+0x43362	log_reset_record_valid	services/log	the reset-cause log at 0x4001c0
+0x4344e	log_reset_record_count	services/log	the reset-cause log at 0x4001c0
+0x43572	log_reset_record_write	services/log	the reset-cause log at 0x4001c0
 0x43398	log_clear	services/log	the reset-cause log at 0x4001c0
 0x43428	log_count	services/log	the reset-cause log at 0x4001c0
 0x43476	log_entry_text	services/log	the reset-cause log at 0x4001c0
@@ -412,11 +412,11 @@
 0x20656	leap_event_schedule_utc	services/leap
 0x239f2	leap_minute_59_arm	services/leap
 0x239f8	leap_minute_61_arm	services/leap
-0x23a2e	offset_step_down_arm	services/leap
-0x23a48	offset_step_up_arm	services/leap
+0x23a2e	leap_offset_step_down_arm	services/leap
+0x23a48	leap_offset_step_up_arm	services/leap
 0x21758	leap_opportunity_date	services/leap
 0x217ce	leap_second_near	services/leap
-0x2138c	time_next_second	services/leap
+0x2138c	leap_time_next_second	services/leap
 0x21310	leap_gps_time	services/leap
 0x209b0	klok_task_create	services/klok
 0x20b20	klok_task	services/klok

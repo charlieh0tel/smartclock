@@ -239,12 +239,12 @@ the TC at `+2`, the time offset at `+6`).  The Z3815A 4010's block
 holds its EFC calibration too, `:DIAG:ROSC:EFC:DADC`, `:ASLOPe` and
 `:BSLOPe` at `+0x0c`, `+0x10` and `+0x14` (`save_calibration_block`,
 `0x44f8a`; `efc_calibration_read`, `0x4506c`).  `nv_save` builds an
-`nv_record` ("The NV register") and `reset_record_write` (`0x33238`)
+`nv_record` ("The NV register") and `log_reset_record_write` (`0x33238`)
 a `reset_record` of `0x5c` bytes: a sequence number, the checksum,
 the time and date, and 80 bytes of text.  The reset records are a log of 32,
-`eeprom_reset_records` (`0x4001c0` to `0x400d40`): `reset_record_count`
+`eeprom_reset_records` (`0x4001c0` to `0x400d40`): `log_reset_record_count`
 (`0x33114`) counts the valid ones from the first, at most `0x20`, into
-`log_entry_count`, and `reset_record_write` writes the next.
+`log_entry_count`, and `log_reset_record_write` writes the next.
 
 The 58503B 1.01.04 and the Z3816A 4001, which have no export, keep the
 58503A 3704's layout (58503a-3704.md, "What the 58503A adds",
@@ -1900,8 +1900,8 @@ found.  `clock_gps_mismatch` (`0x102552`) is
 `clock_check_against_gps`'s (`0x43f18`) first mismatch, cleared on a
 match or once it has set the clock.  Three are only written:
 `clock_change_armed` (`0x102543`), set by the clock events
-`leap_minute_59_arm`, `leap_minute_61_arm`, `offset_step_down_arm`
-and `offset_step_up_arm` that arm a leap second or offset change; `pll_lock` (`0x102546`, a long), 1 from `diag_lock`
+`leap_minute_59_arm`, `leap_minute_61_arm`, `leap_offset_step_down_arm`
+and `leap_offset_step_up_arm` that arm a leap second or offset change; `pll_lock` (`0x102546`, a long), 1 from `diag_lock`
 and on entering holdover recovery and PLL startup, 0 on entering
 powerup; and `time_zone_change_pending` (`0x102551`), set by
 `time_zone_changed`, cleared by `:PTIMe:TZONe`'s done hook,
@@ -2185,7 +2185,7 @@ and set `leap_minute_pending` (`0x100bc8`); at that minute's end
 `clock_record_advance` clears it, sets `clock_change_applied`, calls
 `leap_settings_clear` (`0x4637a`), takes 1 from `gps_utc_offset` after
 59 or adds 1 after 61, and the minute is 60 seconds again.
-`offset_step_down_arm` (`0x136a2`) and `offset_step_up_arm`
+`leap_offset_step_down_arm` (`0x136a2`) and `leap_offset_step_up_arm`
 (`0x136bc`), which `leap_event_schedule_utc` queues for a 59- or
 61-second minute, set `offset_step` (`0x100bce`, a word) to -1 or 1 and
 `offset_step_pending` (`0x100bc9`); when `clock.time` reaches
@@ -2564,7 +2564,7 @@ set by `root_task`, gates the kernel calls of `fatal_error`
 (`0x1f176`), the exception reports, `eeprom_lock`, `eeprom_unlock` and
 `nv_save`.  `warm_start` (`0x1037df`) is `system_init`'s warm start
 (`restart.md`): set, it calls `log_reset_cause`, clear,
-`exception_record_clear`.
+`log_exception_record_clear`.
 
 `exception_hook_get` (`0x118fe`) returns the running task's exception
 hook, at `+0x82` of its record, while `exception_hook_per_task`

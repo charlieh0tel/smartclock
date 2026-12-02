@@ -469,7 +469,7 @@
 0x245a6	function	gps_pps_check	structures.md	"GPS 1pps signal is dead", "short gate, count %d", "long gate, count %d"
 0x2471a	function	internal_pps_check	structures.md	"Internal 1pps signal is dead", "count %d"
 0x13c50	function	timecode_update	structures.md	builds tcode_message, T1 or T2, and the es message
-0x13c50	local	date	read	the T2 code's date: get_clock_date's (0x13da0), advanced by time_next_second (0x13db2); its year, month and day printed (0x13e04 to 0x13e14)	calendar_date @ -0x10
+0x13c50	local	date	read	the T2 code's date: get_clock_date's (0x13da0), advanced by leap_time_next_second (0x13db2); its year, month and day printed (0x13e04 to 0x13e14)	calendar_date @ -0x10
 0x13a6a	function	es_build	structures.md	builds es_message	void es_build(uint32_t param_1,uint param_2)
 0x139f6	function	tcode_request	structures.md	sets tcode_format and tcode_pending	char tcode_request(timecode_format format)
 0x139e4	function	tcode_checksum	structures.md	the time code's cc, printed %02X and appended
@@ -548,7 +548,7 @@
 0x102540	label	pll_restart_requested	structures.md	diag_pll_restart sets it; pllp_task calls pll_restart and clears it	uint8_t
 0x102541	label	pll_debug_enabled	structures.md	diag_pll_debug sets it; while set, efc_history_update, fine and the other loop routines that test it print their debug messages	uint8_t
 0x102542	label	clock_change_applied	structures.md	clock_record_advance sets it when it applies a pending leap second or offset change and clears the leap settings; pllp_task then calls nv_save(4)	uint8_t
-0x102543	label	clock_change_armed	structures.md	set by the clock events leap_minute_59_arm, leap_minute_61_arm, offset_step_down_arm and offset_step_up_arm that arm a leap second or offset change; pllp_task clears it with clock_change_applied; nothing reads it	uint8_t
+0x102543	label	clock_change_armed	structures.md	set by the clock events leap_minute_59_arm, leap_minute_61_arm, leap_offset_step_down_arm and leap_offset_step_up_arm that arm a leap second or offset change; pllp_task clears it with clock_change_applied; nothing reads it	uint8_t
 0x102546	label	pll_lock	structures.md	only written: 1 by diag_lock and on entering holdover recovery and PLL startup, 0 on entering powerup	int32_t
 0x10254e	label	pll_scpi_reply_pending	structures.md	pll_scpi_command sets it when a request waits on a reply; pll_scpi_receive takes nothing new while it is set; pll_scpi_complete and gps_diag_complete clear it	uint8_t
 0x10254f	label	pll_scpi_signal_delay	structures.md	pll_scpi_receive's passes to wait before signaling the SCPI task; set to 1 by holdover_initiate and temporary_hold_set	uint8_t
@@ -753,9 +753,9 @@
 0x100bc4	label	pps_exchange	structures.md	pps_init creates the "1pps" exchange with create_x, service 20, and keeps its id here	uint32_t
 0x100bac	label	pps_message	structures.md	pps_interrupt's message to pps_exchange, the GPS time and date at the pulse; pps_wait_time receives into it and returns them	pps_exchange_message
 0x100bc8	label	leap_minute_pending	structures.md	set by leap_minute_59_arm and leap_minute_61_arm with a 59- or 61-second minute; clock_record_advance clears it at the minute's end, setting clock_change_applied and calling leap_settings_clear	uint8_t
-0x100bc9	label	offset_step_pending	structures.md	set by offset_step_down_arm and offset_step_up_arm with offset_step -1 or 1; clock_record_advance clears it when clock.time is offset_step_time, adding offset_step to clock.gps_utc_offset	uint8_t
+0x100bc9	label	offset_step_pending	structures.md	set by leap_offset_step_down_arm and leap_offset_step_up_arm with offset_step -1 or 1; clock_record_advance clears it when clock.time is offset_step_time, adding offset_step to clock.gps_utc_offset	uint8_t
 0x100bca	label	offset_step_time	structures.md	leap_event_schedule_utc's 24:00:00 on the leap date, moved by the GPS-UTC offset as it will be; clock_record_advance compares clock.time with it	uint32_t
-0x100bce	label	offset_step	structures.md	-1 or 1, from offset_step_down_arm and offset_step_up_arm; clock_record_advance adds it to clock.gps_utc_offset	int16_t
+0x100bce	label	offset_step	structures.md	-1 or 1, from leap_offset_step_down_arm and leap_offset_step_up_arm; clock_record_advance adds it to clock.gps_utc_offset	int16_t
 0x100bd0	label	es_compare_wraps	structures.md	es_schedule's delay's high word: output compare 4 matches primary_user_87 lets pass, counting down, before sci_send_async sends es_message	int16_t
 0x100bd2	label	timecode_compare_wraps	structures.md	timecode_schedule's delay's high word: output compare 3 matches primary_user_86 lets pass, counting down, before drtb_send_async sends tcode_message	int16_t
 #
@@ -1320,10 +1320,10 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x3141a	function	log_page_read	context	reads the event log's 64-byte EEPROM page at 0x400d40 plus 0x40 times its number; 0xff if its checksum fails	uint32_t log_page_read(uint8_t page, log_page *destination)
 0x31536	function	log_erase	context	clears the event log's pages and resets its state, reporting event !	char log_erase(request_source source)
 0x315e8	function	log_erase_locked	context	log_erase under log_mutex	int32_t log_erase_locked(request_source source)
-0x33238	function	reset_record_write	context	writes the next 0x5c-byte reset-cause record at EEPROM 0x4001c0, its time and text, with its checksum	uint32_t reset_record_write(uint32_t date, time_of_day time, char *text)
+0x33238	function	log_reset_record_write	context	writes the next 0x5c-byte reset-cause record at EEPROM 0x4001c0, its time and text, with its checksum	uint32_t log_reset_record_write(uint32_t date, time_of_day time, char *text)
 0x33238	local	record	read	the reset-cause record it builds and writes	reset_record @ -0x60
-0x33028	function	reset_record_valid	context	1 if a reset-cause record's checksum holds (a char result, 0x33058)	uint8_t reset_record_valid(uint8_t index)
-0x32ffa	function	reset_record_checksum	context	a reset-cause record's checksum: the sum of its 0x58 bytes and its complement	uint16_t reset_record_checksum(reset_record *record)
+0x33028	function	log_reset_record_valid	context	1 if a reset-cause record's checksum holds (a char result, 0x33058)	uint8_t log_reset_record_valid(uint8_t index)
+0x32ffa	function	log_reset_record_checksum	context	a reset-cause record's checksum: the sum of its 0x58 bytes and its complement	uint16_t log_reset_record_checksum(reset_record *record)
 0x2842c	function	status_register_set_enable	context	sets one status register's enable mask, as :ENABle and *ESE do	void status_register_set_enable(status_model *status, int index, int enable)
 0x2f3d0	function	status_enables_init	context	sets the seven status registers' enable masks from status_register_layouts
 0x42390	function	linear_regression	loop.md's aging fit	the means, Sxx and Sxy of the weighted entries of two arrays	int linear_regression(regression_record *record, int with_slope)
@@ -1400,7 +1400,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x10e3a	function	time_packed_to_seconds	context	a packed time as seconds; a third copy of hms_to_seconds, called by nothing	int time_packed_to_seconds(uint32_t time)
 0x11032	function	days_in_month	context	the days in a month, 28 or 29 for February by is_leap_year
 0x11076	function	date_normalize	context	carries a date's overflowing months and days into the next
-0x11300	function	time_next_second	context	advances a time by a second, the minute 59 or 61 seconds long at a pending leap second's 23:59	void time_next_second(uint32_t *date, time_of_day *value)
+0x11300	function	leap_time_next_second	context	advances a time by a second, the minute 59 or 61 seconds long at a pending leap second's 23:59	void leap_time_next_second(uint32_t *date, time_of_day *value)
 0x11300	local	time	read	the time it advances, copied from its second argument (0x1130e) and back (0x1138c)	time_of_day @ -0x8
 0x114fa	function	utc_to_gps	context	applies the GPS-UTC offset the other way, UTC to GPS time; called by nothing	void utc_to_gps(uint32_t *date, time_of_day *time)
 0x117b6	function	local_to_utc	context	takes nv_settings.time_zone off a date and time; called by nothing	void local_to_utc(uint32_t *date, time_of_day *time)
@@ -1437,8 +1437,8 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x135f0	function	clock_record_advance_utc	context	adds a second to the clock record's UTC pair at +0x1a and +0x1e, carrying through the date by its month table		convention=register; confidence=read; in=A6 clock_record *record; family=clock
 0x13666	function	leap_minute_59_arm	leap_event_schedule_gps's clock event	makes the clock's minute 59 seconds, sets leap_minute_pending and clock_change_armed, and checksums the clock record in supervisor mode	void leap_minute_59_arm(void)
 0x1366c	function	leap_minute_61_arm	leap_event_schedule_gps's clock event	the same with a 61-second minute	void leap_minute_61_arm(void)
-0x136a2	function	offset_step_down_arm	leap_event_schedule_utc's clock event, a 59-second minute	sets offset_step -1, offset_step_pending and clock_change_armed	void offset_step_down_arm(void)
-0x136bc	function	offset_step_up_arm	leap_event_schedule_utc's clock event, a 61-second minute	sets offset_step 1, offset_step_pending and clock_change_armed	void offset_step_up_arm(void)
+0x136a2	function	leap_offset_step_down_arm	leap_event_schedule_utc's clock event, a 59-second minute	sets offset_step -1, offset_step_pending and clock_change_armed	void leap_offset_step_down_arm(void)
+0x136bc	function	leap_offset_step_up_arm	leap_event_schedule_utc's clock event, a 61-second minute	sets offset_step 1, offset_step_pending and clock_change_armed	void leap_offset_step_up_arm(void)
 0x13782	function	clock_record_refresh	context	recomputes the clock record's local time from its UTC and checksums it, in supervisor mode
 0x13908	function	clock_init	context	sets the clock record up: its month tables, uptime and time zero, the date from the lifetime record, a 60-second minute
 0x13ee4	function	timecode_init	context	clears the time code's and the ES message's state
@@ -1536,7 +1536,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x20a62	function	qspi_transfer_raw	context	takes the QSPI and runs a transfer, D0 the device, A1 the buffers and D2 the count		convention=register; confidence=read; in=D0 char device, A1 void *buffers, D2 short count; family=qspi
 0x23980	function	fpga_verify	context	fpga_verify_chip for chip 0 or 1	uint8_t fpga_verify(fpga_configuration_index configuration, char with_task_name)
 0x241cc	function	double_oven_warmed_up	context	1 once the double oven's ADC reads above 1.5; called by nothing
-0x2442c	function	exception_record_clear	context	clears the last exception and the crash message
+0x2442c	function	log_exception_record_clear	context	clears the last exception and the crash message
 0x2458c	function	gps_pps_monitor_reset	context	clears the GPS 1PPS monitor's state
 0x2470c	function	internal_pps_monitor_reset	context	clears the internal 1PPS monitor's state
 0x24984	function	pps_monitors_reset	context	clears both 1PPS monitors
@@ -1647,7 +1647,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x32e5c	function	identification_record_read	context	reads the model, serial and suffix from the identification record at EEPROM 0x400010, or their defaults
 0x32f00	function	identification_record_write	context	writes the model, serial and suffix to the identification record when they have changed
 0x32f00	local	record	read	the identification record it builds and writes	identification_record @ -0x34
-0x33114	function	reset_record_count	context	counts the valid reset-cause records into log_entry_count
+0x33114	function	log_reset_record_count	context	counts the valid reset-cause records into log_entry_count
 0x40670	function	interpolator_selftest_calibrate	context	calibrates the interpolator, up to 20 tries, and verifies it; a byte in D0 (0x406be)	uint8_t interpolator_selftest_calibrate(void)
 0x406c8	function	interpolator_selftest	context	the interpolator's self-test: its failure flag from the calibration
 0x406e2	function	interpolator_sample_test	context	samples the interpolator with its calibrated DACs and keeps both ends' readings; self-test 13, selftest_interpolator_sample
@@ -1932,7 +1932,7 @@ installer::0x10aaa6	function	installer_vsprintf	libc.md	the installer's vsprintf
 0x1037da	label	ticks_since_internal_pps	structures.md	the periodic interrupt counts it, primary_user_81 (the internal 1PPS) clears it; at 1024 the periodic interrupt calls pps_interrupt itself while internal_pps_dead	uint16_t
 0x1037dc	label	kernel_running	structures.md	system_init clears it, root_task sets it; fatal_error, the exception reports, eeprom_lock, eeprom_unlock and nv_save make kernel calls only while it is set	uint8_t
 0x1037de	label	psos_debug_enabled	structures.md	psos_debug_output keeps its argument here; system_init loads it from nv_settings.debug_output and root_task passes it to psos_debug_output	uint8_t
-0x1037df	label	warm_start	structures.md	system_init sets it when it restores the saved state, the region's checksum good, RSR & 0xc0 zero and 0x100002 1, as restart.md gives the warm start; then log_reset_cause runs, exception_record_clear otherwise	uint8_t
+0x1037df	label	warm_start	structures.md	system_init sets it when it restores the saved state, the region's checksum good, RSR & 0xc0 zero and 0x100002 1, as restart.md gives the warm start; then log_reset_cause runs, log_exception_record_clear otherwise	uint8_t
 0x1037e8	label	task_console	structures.md	console_init stores console_task_create's result, the p4th task's id; duartb_isr and the SCI's interrupt signal the reader 0x800 for a ^C only when the reader is this task; scpi_task_start clears it	uint32_t
 0x10382c	label	idle_loops	structures.md	root_task's endless loop counts it once its set-up is done; klok_take_pending returns and clears it	uint32_t
 #
@@ -2303,7 +2303,7 @@ installer::0x10aaa6	local	output	structures.md	installer_vsprintf's record for s
 0x400010	label	eeprom_identification_record	structures.md	the EEPROM's identification record, 48 bytes	identification_record
 0x400060	label	eeprom_lifetime_record	structures.md	the EEPROM's lifetime record, 32 bytes	lifetime_record
 0x400080	label	eeprom_calibration_block	structures.md	the EEPROM's calibration block, 64 bytes	calibration_block
-0x4001c0	label	eeprom_reset_records	structures.md	the EEPROM's reset-cause log, 32 reset_records of 0x5c bytes to 0x400d40: reset_record_count checks 0x20 slots (0x33114), log_count calls it full past 0x1f, and reset_record_write writes the next at 0x4001c0 + n * 0x5c	reset_record[32]
+0x4001c0	label	eeprom_reset_records	structures.md	the EEPROM's reset-cause log, 32 reset_records of 0x5c bytes to 0x400d40: log_reset_record_count checks 0x20 slots (0x33114), log_count calls it full past 0x1f, and log_reset_record_write writes the next at 0x4001c0 + n * 0x5c	reset_record[32]
 #
 # the SCPI task's response areas, the serial and :SAMPle descriptors and
 # the bytes the C reached by address

@@ -30,7 +30,7 @@ int32_t leap_gps_time(void) {
 
 /* Advances a date and time by a second, the minute 59 or 61 seconds long at
  * a pending leap second's 23:59 when the clock keeps UTC (0x2137e). */
-void time_next_second(uint32_t* date, time_of_day* value) {
+void leap_time_next_second(uint32_t* date, time_of_day* value) {
   time_of_day time = *value;
   uint8_t minute_length = CLOCK_SECONDS_PER_MINUTE;
 

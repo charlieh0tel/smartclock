@@ -6,7 +6,7 @@
 
 /* A time of day as a long holds it, hour << 16 | minute << 8 | second,
  * by its bytes, which the clock routines add and carry one at a time
- * (datetime_add, time_next_second). */
+ * (datetime_add, leap_time_next_second). */
 typedef struct time_of_day {
   uint8_t reserved; /* 0 */
   uint8_t hour;

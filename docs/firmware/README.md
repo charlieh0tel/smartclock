@@ -1479,7 +1479,7 @@ from wherever the table does.  So an object gcc would put at an odd
 address, where the image's is at an even one, is
 `__attribute__((aligned(2)))`: the 58503A's `hmon_channels`, the unit
 multipliers, the OS reports' local texts, `timecode_update`'s next
-time of day, `reset_record_write`'s record, `gpsm_task`'s two
+time of day, `log_reset_record_write`'s record, `gpsm_task`'s two
 request entries, `status_screen`'s mode lines and the error messages'
 table.  mc683xx's CPU32, which takes an address error for a
 misaligned word or long, found those before the last; `rebuild_link.py` finds
@@ -1488,7 +1488,7 @@ code, as linked and compiled again with no function inlined
 (`-fno-inline`), since where a frame's objects lie changes with what
 is inlined into it, and fails on one; a switch's table of offsets,
 which objdump reads as code, is left out, and the code after it read
-again from the table's end.  `reset_record_write`'s record
+again from the table's end.  `log_reset_record_write`'s record
 lay at an odd offset beside its `full` flag only where `log_count` was
 not inlined, as where a link calls the image's copy of it.  A static
 table is placed by the link, not the frame: `rebuild_link.py` and

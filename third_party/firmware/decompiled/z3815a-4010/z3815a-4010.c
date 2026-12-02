@@ -10176,7 +10176,7 @@ uint32_t seconds_to_hms(uint32_t param_1);
 int32_t gps_seconds(uint32_t date,uint32_t time);
 void gps_seconds_to_date_time(uint32_t seconds,uint32_t *date,uint32_t *time);
 int32_t leap_gps_time(void);
-void time_next_second(uint32_t *date,time_of_day *value);
+void leap_time_next_second(uint32_t *date,time_of_day *value);
 void datetime_add(packed_datetime *change,packed_datetime *value);
 void datetime_subtract(packed_datetime *change,packed_datetime *value);
 int32_t datetime_compare(uint32_t *param_1,uint32_t *param_2);
@@ -10267,8 +10267,8 @@ void board_leds_change(board_led reset,board_led set);
 void clock_tick(void);
 void leap_minute_59_arm(void);
 void leap_minute_61_arm(void);
-void offset_step_down_arm(void);
-void offset_step_up_arm(void);
+void leap_offset_step_down_arm(void);
+void leap_offset_step_up_arm(void);
 uint32_t get_clock_date(void);
 uint32_t get_clock_time(void);
 uint32_t get_gps_date(void);
@@ -10970,7 +10970,7 @@ void hmon_check_efc(void);
 void puck_byte_done(void);
 void puck_link_clock(void);
 void watchdog_report(void);
-void exception_record_clear(void);
+void log_exception_record_clear(void);
 void log_reset_cause(void);
 void gps_pps_monitor_reset(void);
 uint32_t gps_pps_check(void);
@@ -11720,13 +11720,13 @@ double load_double_param(scpi_double_step *step,double *value,int32_t index);
 void idn_model_default(void);
 uint8_t identification_record_read(void);
 uint32_t identification_record_write(void);
-uint16_t reset_record_checksum(reset_record *record);
-uint8_t reset_record_valid(uint8_t index);
+uint16_t log_reset_record_checksum(reset_record *record);
+uint8_t log_reset_record_valid(uint8_t index);
 int32_t log_clear(void);
 int32_t log_count(uint8_t *full);
-void reset_record_count(void);
+void log_reset_record_count(void);
 uint32_t log_entry_text(int32_t param_1,char *param_2,char *param_3);
-uint32_t reset_record_write(uint32_t date,time_of_day time,char *text);
+uint32_t log_reset_record_write(uint32_t date,time_of_day time,char *text);
 void interpolator_calibration_init(interpolator_calibration *calibration);
 uint8_t interpolator_measure(interpolator_reference reference);
 uint8_t interpolator_measure_low(char_slot dac);
@@ -14075,7 +14075,7 @@ __asm__(
 /* leap_gps_time: rewritten in leap.c */
 
 /* 0002137e */
-/* time_next_second: rewritten in leap.c */
+/* leap_time_next_second: rewritten in leap.c */
 
 /* 00021414 */
 /* datetime_add: rewritten in calendar.c */
@@ -15541,10 +15541,10 @@ __asm__(
 /* leap_minute_61_arm: rewritten in leap.c */
 
 /* 000239a8 */
-/* offset_step_down_arm: rewritten in leap.c */
+/* leap_offset_step_down_arm: rewritten in leap.c */
 
 /* 000239c2 */
-/* offset_step_up_arm: rewritten in leap.c */
+/* leap_offset_step_up_arm: rewritten in leap.c */
 
 /* 000239dc */
 /* get_clock_date: rewritten in clock.c */
@@ -35810,7 +35810,7 @@ __asm__(
 /* watchdog_report: rewritten in monitors.c */
 
 /* 0003672a */
-/* exception_record_clear: rewritten in log.c */
+/* log_exception_record_clear: rewritten in log.c */
 
 /* 0003673e */
 /* log_reset_cause: rewritten in log.c */
@@ -39542,10 +39542,10 @@ __asm__(".set sci_scpi_write, sci_scpi_write_loop");
 /* identification_record_write: rewritten in records.c */
 
 /* 00047770 */
-/* reset_record_checksum: rewritten in log.c */
+/* log_reset_record_checksum: rewritten in log.c */
 
 /* 0004779e */
-/* reset_record_valid: rewritten in log.c */
+/* log_reset_record_valid: rewritten in log.c */
 
 /* 000477d4 */
 /* log_clear: rewritten in log.c */
@@ -39554,13 +39554,13 @@ __asm__(".set sci_scpi_write, sci_scpi_write_loop");
 /* log_count: rewritten in log.c */
 
 /* 0004788a */
-/* reset_record_count: rewritten in log.c */
+/* log_reset_record_count: rewritten in log.c */
 
 /* 000478b2 */
 /* log_entry_text: rewritten in log.c */
 
 /* 000479ae */
-/* reset_record_write: rewritten in log.c */
+/* log_reset_record_write: rewritten in log.c */
 
 /* 00048b06 */
 /* interpolator_calibration_init: rewritten in interpolator.c */

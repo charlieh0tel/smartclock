@@ -125,7 +125,7 @@ NV_CHECKSUMMED = 8
 NV_FIRST_SEQUENCE = 0
 
 # The reset records, 32 of 0x5c bytes from 0x400200, each a sequence
-# number, then the checksum over the bytes after it (reset_record_write;
+# number, then the checksum over the bytes after it (log_reset_record_write;
 # eeprom_reset_records in each image's names.tsv).
 RESET_RECORDS = 0x400200
 RESET_RECORD_COUNT = 0x20

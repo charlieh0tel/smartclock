@@ -115,7 +115,7 @@ uint8_t leap_second_near(void) {
  * at a pending leap second's 23:59 when the clock keeps UTC (0x2138c).
  * The 58503A 3704's but that clock_keeps_utc says so, where the 58503A's
  * tests :DIAG:GPS:UTC itself. */
-void time_next_second(uint32_t* date, time_of_day* value) {
+void leap_time_next_second(uint32_t* date, time_of_day* value) {
   time_of_day time = *value;
   uint8_t minute_length = CLOCK_SECONDS_PER_MINUTE;
 

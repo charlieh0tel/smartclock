@@ -210,9 +210,8 @@ uint32_t log_append(char* format, int32_t argument_1, int32_t argument_2) {
  * prototype. */
 
 /* A log entry's heading, its number and its date and time. */
-static void records_log_heading(char* heading, int32_t number, uint32_t date,
-                                uint32_t hour, uint32_t minute,
-                                uint32_t second) {
+static void log_heading(char* heading, int32_t number, uint32_t date,
+                        uint32_t hour, uint32_t minute, uint32_t second) {
   sprintf(heading, "Log %03d:%04d%02d%02d.%02d:%02d:%02d", number,
           date >> (2 * RECORDS_FIELD_BITS),
           date >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
@@ -220,7 +219,7 @@ static void records_log_heading(char* heading, int32_t number, uint32_t date,
 }
 
 /* An unused log entry's text and heading, either pointer 0 for none. */
-static void records_log_unused(char* text, char* heading, int32_t number) {
+static void log_unused(char* text, char* heading, int32_t number) {
   if (text != 0) {
     const char* unused = "Unused";
     while ((*text++ = *unused++) != '\0') {
@@ -303,8 +302,8 @@ int32_t log_event(log_event_code code) {
 }
 
 /* 1 when a reset-cause record's checksum holds (0x4779e). */
-uint8_t reset_record_valid(uint8_t index) {
-  return reset_record_checksum(&eeprom_reset_records[index]) ==
+uint8_t log_reset_record_valid(uint8_t index) {
+  return log_reset_record_checksum(&eeprom_reset_records[index]) ==
          eeprom_reset_records[index].checksum;
 }
 
@@ -315,7 +314,7 @@ int32_t log_clear(void) {
   char zero_checksum[sizeof eeprom_reset_records[0].checksum] = {0};
 
   for (int32_t i = 0; i < RECORDS_RESET_RECORDS; i++) {
-    if (reset_record_valid(i) &&
+    if (log_reset_record_valid(i) &&
         !eeprom_write((char*)&eeprom_reset_records[i].checksum, zero_checksum,
                       sizeof zero_checksum)) {
       failed = 1;
@@ -326,7 +325,7 @@ int32_t log_clear(void) {
     uint32_t date;
     time_of_day time;
     get_date_time(&date, &time);
-    reset_record_write(date, time, "Log cleared");
+    log_reset_record_write(date, time, "Log cleared");
   }
   return failed;
 }
@@ -349,8 +348,8 @@ uint32_t log_entry_text(int32_t number, char* text, char* heading) {
     clamped = 1;
   }
 
-  if (!reset_record_valid(index)) {
-    records_log_unused(text, heading, index + 1);
+  if (!log_reset_record_valid(index)) {
+    log_unused(text, heading, index + 1);
     return 1;
   }
 
@@ -360,8 +359,8 @@ uint32_t log_entry_text(int32_t number, char* text, char* heading) {
     text[RESET_TEXT_SIZE - 1] = '\0';
   }
   if (heading != 0) {
-    records_log_heading(heading, index + 1, record->date, record->time.hour,
-                        record->time.minute, record->time.second);
+    log_heading(heading, index + 1, record->date, record->time.hour,
+                record->time.minute, record->time.second);
   }
   return clamped;
 }
@@ -369,7 +368,7 @@ uint32_t log_entry_text(int32_t number, char* text, char* heading) {
 /* Writes the next reset-cause record, its date, time and text, ended
  * within the record where the Z3805A's need not be, unless the log is
  * full; 0 when written (0x479ae). */
-uint32_t reset_record_write(uint32_t date, time_of_day time, char* text) {
+uint32_t log_reset_record_write(uint32_t date, time_of_day time, char* text) {
   uint8_t full;
   uint8_t index = (uint8_t)log_count(&full);
 
@@ -384,7 +383,7 @@ uint32_t reset_record_write(uint32_t date, time_of_day time, char* text) {
   record.time = time;
   strncpy(record.text, text, sizeof record.text);
   record.text[sizeof record.text - 1] = '\0';
-  record.checksum = reset_record_checksum(&record);
+  record.checksum = log_reset_record_checksum(&record);
   record.sequence = eeprom_reset_records[index].sequence + 1;
   if (!eeprom_write((char*)&eeprom_reset_records[index], (char*)&record,
                     sizeof record)) {
@@ -504,7 +503,7 @@ int32_t log_read(int32_t number, char* text, char* heading) {
     log_page_clear(&log_page_buffer);
   }
   if (status != 0 || found->format == 0) {
-    records_log_unused(text, heading, index + 1);
+    log_unused(text, heading, index + 1);
   } else {
     if (text != 0) {
       if (found->format == LOG_TEXT_EXT_REFERENCE_VALID_AT ||
@@ -523,10 +522,10 @@ int32_t log_read(int32_t number, char* text, char* heading) {
     }
     if (heading != 0) {
       uint32_t time = found->time;
-      records_log_heading(heading, index + 1, found->date,
-                          time >> (2 * RECORDS_FIELD_BITS) & RECORDS_FIELD_MASK,
-                          time >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
-                          time & RECORDS_FIELD_MASK);
+      log_heading(heading, index + 1, found->date,
+                  time >> (2 * RECORDS_FIELD_BITS) & RECORDS_FIELD_MASK,
+                  time >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
+                  time & RECORDS_FIELD_MASK);
     }
   }
   mutex_unlock(&log_mutex);
@@ -543,7 +542,7 @@ void log_reset_cause(void) {
   uint32_t date;
   time_of_day time;
 
-  reset_record_count();
+  log_reset_record_count();
   get_date_time(&date, &time);
   text[0] = 0;
   if (last_exception.pending) {
@@ -557,12 +556,12 @@ void log_reset_cause(void) {
               last_exception.name, last_exception.vector, last_exception.pc,
               last_exception.sr, last_exception.address);
     }
-    reset_record_write(date, time, text);
+    log_reset_record_write(date, time, text);
   }
   if (crash_message[0] != 0) {
     strncpy(text, crash_message, MONITORS_CRASH_MESSAGE_SIZE);
     text[MONITORS_CRASH_MESSAGE_SIZE - 1] = 0;
-    reset_record_write(date, time, text);
+    log_reset_record_write(date, time, text);
   }
   if (watchdog_countdown == 0 && crash_message[0] == 0 &&
       !last_exception.pending) {
@@ -570,7 +569,7 @@ void log_reset_cause(void) {
             "Watchdog timeout: clk %1d gps %4d mon %4d pll %1d spl %1d bp %4d",
             watchdog_clock, watchdog_gps, watchdog_monitor, watchdog_pll,
             watchdog_spool, watchdog_bp);
-    reset_record_write(date, time, text);
+    log_reset_record_write(date, time, text);
   }
   last_exception.pending = 0;
   crash_message[0] = 0;

@@ -46,7 +46,7 @@ primary	function	identical	exact	0x11152	time_to_seconds	services/calendar	52	0x
 primary	function	identical	exact	0x11186	seconds_to_hms	services/calendar	70	0x111b8	70		
 primary	function	relocated	masked	0x111cc	gps_seconds	services/calendar	184	0x111fe	184		
 primary	function	relocated	masked	0x11284	leap_gps_time	services/leap	124	0x1130e	124		
-primary	function	relocated	masked	0x11300	time_next_second	services/leap	150	0x1138a	150		
+primary	function	relocated	masked	0x11300	leap_time_next_second	services/leap	150	0x1138a	150		
 primary	function	relocated	masked	0x11396	datetime_add	services/calendar	146	0x11420	146		
 primary	function	relocated	masked	0x11428	datetime_subtract	services/calendar	140	0x114b2	140		
 primary	function	relocated	masked	0x114b4	datetime_compare	services/calendar	70	0x1153e	70		
@@ -136,8 +136,8 @@ primary	function	relocated	masked	0x13502	clock_record_advance	unassigned/clock	
 primary	function	relocated	masked	0x135f0	clock_record_advance_utc	unassigned/clock	118	0x138fe	118		
 primary	function	identical	exact	0x13666	leap_minute_59_arm	services/leap	6	0x13974	6		
 primary	function	relocated	masked	0x1366c	leap_minute_61_arm	services/leap	54	0x1397a	54		
-primary	function	relocated	masked	0x136a2	offset_step_down_arm	services/leap	26	0x139b0	26		
-primary	function	relocated	masked	0x136bc	offset_step_up_arm	services/leap	26	0x139ca	26		
+primary	function	relocated	masked	0x136a2	leap_offset_step_down_arm	services/leap	26	0x139b0	26		
+primary	function	relocated	masked	0x136bc	leap_offset_step_up_arm	services/leap	26	0x139ca	26		
 primary	function	relocated	masked	0x136d6	get_clock_date	services/clock	8	0x139e4	8		
 primary	function	relocated	masked	0x136de	get_clock_time	services/clock	8	0x139ec	8		
 primary	function	relocated	masked	0x136e6	get_gps_date	services/clock	8	0x139f4	8		
@@ -786,7 +786,7 @@ primary	function	changed	fuzzy	0x2426e	efc_clamp	services/monitors	112	0x23592	1
 primary	function	relocated	masked	0x242de	efc_clamp_reset	services/monitors	18	0x23602	18		
 primary	function	changed	fuzzy	0x242f0	hmon_check_efc	services/monitors	138	0x23614	138	1.000	34 -> 34 instructions: 2 replaced, 0 inserted, 0 deleted; first: moveb #64,%sp@- -> moveb #70,%sp@- | moveb #65,%sp@- -> moveb #71,%sp@-
 primary	function	relocated	masked	0x2437a	watchdog_report	services/monitors	178	0x2369e	178		
-primary	function	relocated	masked	0x2442c	exception_record_clear	services/log	20	0x23750	20		
+primary	function	relocated	masked	0x2442c	log_exception_record_clear	services/log	20	0x23750	20		
 primary	function	relocated	masked	0x24440	log_reset_cause	services/log	332	0x23764	332		
 primary	function	relocated	masked	0x2458c	gps_pps_monitor_reset	services/monitors	26	0x238b6	26		
 primary	function	changed	similar	0x245a6	gps_pps_check	services/monitors	358	0x238d0	364	0.995	103 -> 104 instructions: 11 replaced, 1 inserted, 0 deleted; first: braw L+344 -> braw L+350 | braw L+344 -> braw L+350 | braw L+338 -> braw L+344
@@ -1317,13 +1317,13 @@ primary	function	identical	exact	0x32e36	load_double_param	applications/scpi/val
 primary	function	relocated	masked	0x32e40	idn_model_default	services/records	28	0x32e4c	28		
 primary	function	relocated	masked	0x32e5c	identification_record_read	services/records	164	0x32e68	164		
 primary	function	relocated	masked	0x32f00	identification_record_write	services/records	238	0x32f0c	238		
-primary	function	identical	exact	0x32ffa	reset_record_checksum	services/log	46	0x33006	46		
-primary	function	changed	fuzzy	0x33028	reset_record_valid	services/log	54	0x33034	54	1.000	same instructions, device addresses differ; first: #4194752,%d0 -> #4194816,%d0
+primary	function	identical	exact	0x32ffa	log_reset_record_checksum	services/log	46	0x33006	46		
+primary	function	changed	fuzzy	0x33028	log_reset_record_valid	services/log	54	0x33034	54	1.000	same instructions, device addresses differ; first: #4194752,%d0 -> #4194816,%d0
 primary	function	changed	fuzzy	0x3305e	log_clear	services/log	144	0x3306a	144	1.000	same instructions, device addresses differ; first: #4194754,%d0 -> #4194818,%d0
 primary	function	relocated	masked	0x330ee	log_count	services/log	38	0x330fa	38		
-primary	function	relocated	masked	0x33114	reset_record_count	services/log	40	0x33120	40		
+primary	function	relocated	masked	0x33114	log_reset_record_count	services/log	40	0x33120	40		
 primary	function	changed	fuzzy	0x3313c	log_entry_text	services/log	252	0x33148	252	1.000	same instructions, device addresses differ; first: #4194756,%d0 -> #4194820,%d0
-primary	function	changed	similar	0x33238	reset_record_write	services/log	154	0x33244	156	0.979	47 -> 47 instructions: 5 replaced, 0 inserted, 0 deleted; first: bnew L+142 -> bnew L+144 | clrb %fp@ -> clrb %fp@(-1) | addw @(4001c0,%d1:l),%d0 -> addw @(400200,%d1:l),%d0
+primary	function	changed	similar	0x33238	log_reset_record_write	services/log	154	0x33244	156	0.979	47 -> 47 instructions: 5 replaced, 0 inserted, 0 deleted; first: bnew L+142 -> bnew L+144 | clrb %fp@ -> clrb %fp@(-1) | addw @(4001c0,%d1:l),%d0 -> addw @(400200,%d1:l),%d0
 primary	function	identical	exact	0x40000	interpolator_calibration_init	devices/ti	48	0x40000	48		
 primary	function	relocated	masked	0x40030	interpolator_measure	devices/ti	78	0x40030	78		
 primary	function	relocated	masked	0x4007e	interpolator_measure_low	devices/ti	24	0x4007e	24		

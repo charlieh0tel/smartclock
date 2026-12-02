@@ -12,8 +12,8 @@
 //! ```
 //!
 //! When the port is not already at the console prompt, the console is
-//! entered with `:SYSTem:LANGuage "PFORTH"`.  That command's `"INSTALL"`
-//! value is one this project never sends, and only this value is.
+//! entered with `:SYSTem:LANGuage "PFORTH"`.  Nothing here sends that
+//! command's `"INSTALL"` value; only `smartclock-cli flash` does.
 //!
 //! [`back_to_scpi`] leaves the console with its own word `halt`, which
 //! recreates the SCPI task and deletes the console's (docs/firmware/console.md,

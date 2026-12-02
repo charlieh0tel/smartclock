@@ -158,7 +158,13 @@ out the image's arguments from it.
   names file's name column names a function with an image's suffix,
   `_58503a`, `_z3805a`, `_z3801a`, `_z3815a`, `_58503b` or `_z3816a`;
   text quoted, a file's name and an image's identifier
-  (`58503a-3704`) are not names.  Where a plain name would clash in an
+  (`58503a-3704`) are not names.  `make rename-functions
+  RENAMES='[--dry-run] IMAGE OLD NEW'` (`tools/firmware/rename_functions.py`,
+  tested by `make check-rename-functions`) renames a routine wherever
+  its name lives, names files, exports, sidecars, C, documents and the
+  tools' tables, refusing a new name any image already has and the
+  SCPI handlers, console words, C library, boot and pSOS routines.
+  Where a plain name would clash in an
   image's link with a `common/` function of different code, the image
   keeps its own copy under the name, as rule 6 of "Shared C" has it,
   or, a static helper beside `common/`'s, a name of what it does

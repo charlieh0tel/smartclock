@@ -55,7 +55,7 @@ QUERY_TARGETS = record-access report-link
 # The rest, run once.
 TARGETS = format-c check-format-c check-module-figures module-figures check-image-diff image-diff \
 	check-comment-addresses check-common check-common-copies common-copies check-plain-names \
-	check-seed-names seed-names \
+	check-seed-names seed-names check-rename-functions rename-functions \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
 	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
@@ -186,6 +186,16 @@ check-image-diff: check-seed-names
 check-comment-addresses:
 	$(foreach image,$(filter $(EXPORTED_IMAGES),$(SEEDED_IMAGES)),python3 -I $(ROOT)/tools/firmware/comment_addresses.py \
 		--image $(image) --base $(DIFF_BASE_$(image)) &&) true
+
+# Rename firmware routines wherever their names live, RENAMES the
+# arguments of tools/firmware/rename_functions.py: [--dry-run] [--check]
+# and a TSV of renames or IMAGE OLD NEW triples; check-rename-functions
+# fails if the tool fails its own tests.
+rename-functions:
+	python3 -I $(ROOT)/tools/firmware/rename_functions.py $(RENAMES)
+
+check-rename-functions:
+	python3 $(ROOT)/tools/firmware/test_rename_functions.py
 
 # Fail if the hand-written C or a names file names a function with an
 # image's suffix, as _58503a, rather than for what it does

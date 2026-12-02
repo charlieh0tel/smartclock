@@ -410,14 +410,16 @@ check-pages: pages
 # images' shared C, rewritten/common/, the functions' names, none an
 # image's, each hand-written file compiled alone after its export's
 # declarations, and each image's export compiled the same at BASE, a
-# git ref, origin/main by default, as at the working tree; and,
+# git ref, origin/main by default, as at the working tree;
+# rename-functions, which renames routines wherever their
+# names live, RENAMES its arguments, and its tests; and,
 # for one IMAGE, record-access, the accesses its code makes into a
 # record, and report-link, what its link check finds missing.  They need
 # an m68k gcc and binutils, clang, clang-format and uv; none is part of
 # ci, and .github/workflows/firmware.yml runs the images' checks.
 FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-alone check-link report-decompiled \
 	scpi-tree check-scpi-tree handlers check-module-figures module-figures check-image-diff image-diff \
-	check-seed-names seed-names check-comment-addresses check-common check-common-copies common-copies check-plain-names \
+	check-seed-names seed-names check-rename-functions rename-functions check-comment-addresses check-common check-common-copies common-copies check-plain-names \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \

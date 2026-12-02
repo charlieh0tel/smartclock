@@ -19,7 +19,7 @@ it was transcribed from a manual and nothing more.
 | ----- | -------- | ---- |
 | Query | 102 | none |
 | Control | 31 | `--allow-control` or `--allow-raw` |
-| Dangerous | 8 | `--allow-raw` |
+| Dangerous | 8 | refused by the daemon; reachable only through `--allow-raw` passthrough or direct mode |
 
 ## Lists that bind
 

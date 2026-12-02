@@ -12,10 +12,12 @@ use std::rc::Rc;
 use mc683xx_board::Board;
 use mc683xx_board::signal::Direction;
 use mc683xx_board::signal::Kind;
+use mc683xx_board::signal::Signal;
 use mc683xx_board::time::PICOSECONDS_PER_SECOND;
 use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
 use mc683xx_mc68331::Mc68331;
+use mc683xx_peripherals::Ad569;
 use mc683xx_peripherals::At28c64b;
 use smartclock::http::ServeError;
 use smartclock::types::Framing;
@@ -203,6 +205,54 @@ fn each_board_file_builds_with_smartclocks_types_and_runs() {
             .run_until(Time::ZERO + Span::from_millis(100))
             .expect("no part stalls");
         assert_eq!(board.chip().cpu().halted(), None, "{model:?}");
+        drop(board);
+        remove_eeprom(working_file(&config));
+    }
+}
+
+/// The Z3816A's and the Z3815A's EFC DAC takes each word `efc_write`
+/// sends: at each rise of OP0's pulse on LBE, the `efc-strobe` net,
+/// both first-rank latches hold the chain's word.
+#[test]
+fn the_z3816a_and_z3815a_efc_dacs_latch_each_word_on_op0() {
+    const PULSES: usize = 20;
+    const LIMIT: Time = Time::from_secs(20);
+    for (image, file) in [("z3816a-4001", "z3816a"), ("z3815a-4010", "z3815a")] {
+        let path = PathBuf::from(format!("{ROOT}/third_party/firmware/images/{image}.bin"));
+        let bytes = std::fs::read(&path).expect("the image");
+        let eeprom = Eeprom::File {
+            path: std::env::temp_dir().join(format!(
+                "smartclock-emu-efc-strobe-{file}-{}.bin",
+                std::process::id()
+            )),
+            dump: None,
+        };
+        remove_eeprom(eeprom.working_file().expect("a working file"));
+        let start = "2026-10-22T12:00:00Z".parse().expect("a time");
+        let mut config =
+            RunConfig::new(path, bytes, Some(Model::Z3816A), eeprom, start).expect("a run");
+        config.core = Core::Mc683xx;
+        config.board = Path::new(ROOT).join(format!("boards/{file}.toml"));
+        let (mut board, _) = build(&config, &carried()).expect("built");
+        let stop = board.stop_request();
+        board
+            .observe("efc-strobe", move |_: &str, _: Time, signal: Signal| {
+                if signal == Signal::Level(true) {
+                    stop.request();
+                }
+            })
+            .expect("the net");
+        let mut latched = Vec::new();
+        while latched.len() < PULSES {
+            let run = board.run_until(LIMIT).expect("no part stalls");
+            assert!(run.now < LIMIT, "{file}: {} pulses", latched.len());
+            let dac = board.peripheral::<Ad569>("efc_dac").expect("the DAC");
+            let [high, low] = dac.data_inputs().to_be_bytes();
+            assert_eq!(dac.latches(), (high, low), "{file}");
+            latched.push(dac.data_inputs());
+        }
+        latched.dedup();
+        assert!(latched.len() > 1, "{file}: one word, {latched:x?}");
         drop(board);
         remove_eeprom(working_file(&config));
     }

@@ -164,11 +164,11 @@ parameters = { cascade = 2, miso = "qh", initial = 0x8000, clock = "falling" }  
 name = "efc_dac"
 type = "ad569"
 # inferred: initial 0x8000, mid-scale, as z3805a.toml
-# inferred: LBE tied low too, every latch transparent, the DAC following
-# the chain, as z3816a.toml: efc_write (0x2fb82) pulses the DUART's OP0
-# after the word (rewritten/z3815a-4010/dac.c), and PE7, once taken for
-# the strobe, is the puck's clock (puck-clock, below); open: the load
-parameters = { cs = "low", hbe = "low", lbe = "low", ldac = "low", vref_negative_volts = -5.0, vref_positive_volts = 5.0, initial = 0x8000 }  # inferred: as z3805a.toml (efc.md; item 27)
+# inferred: LBE the strobe (efc-strobe, below): efc_write (0x2fb82)
+# pulses the DUART's OP0 after the word (rewritten/z3815a-4010/dac.c),
+# and PE7, once taken for the strobe, is the puck's clock (puck-clock,
+# below); open: the load
+parameters = { cs = "low", hbe = "low", ldac = "low", vref_negative_volts = -5.0, vref_positive_volts = 5.0, initial = 0x8000 }  # inferred: as z3805a.toml (efc.md; item 27)
 # open: QSPI device 0, set up its own way (structures.md)
 
 # ---------------------------------------------------------------- beside the bus
@@ -363,6 +363,12 @@ name = "puck-data"
 type = "logic"
 from = "puck.data"
 to = ["chip.PE5"]                                         # read: PE5 shifted in (0x3658e), an input (DDRE 0xc0)
+
+[[net]]
+name = "efc-strobe"
+type = "logic"
+from = "duart.OP0"
+to = ["efc_dac.LBE"]                                      # inferred: OP0 pulsed by efc_write; as z3805a.toml's strobe on LBE
 
 [[net]]
 name = "efc-word"

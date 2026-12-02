@@ -395,12 +395,10 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   or the lag curve, so they get no endpoint.  The one server change is
   `locked=1`, because the mode is text and cannot be averaged into a
   bucket after the fact.
-- The tempco page, which estimated c from a log, was removed: it
-  regressed the logged EFC, which already contains c times the current,
-  on the rebuilt current average, and over three consecutive two-day
-  stretches of one receiver's log its estimate moved with the stored
-  value and between stretches, so it did not measure a fixed
-  coefficient.
+- The tempco page, which estimated c from a log, was removed: the
+  logged EFC already contains c times the current, so over intervals of
+  minutes its regression reads back the stored c rather than measuring
+  what the oscillator needs (`docs/efc.md`, "The regression").
 - The live page's TI band (the range's locked mean, shaded a standard
   deviation either side, behind the trace) is pooled from each
   bucket's count and standard deviation, which `/api/history` gives

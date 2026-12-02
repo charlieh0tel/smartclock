@@ -3119,6 +3119,13 @@ class Drawn:
     results: dict[str, int | None]
 
 
+def draw_key(context: "Context", image: int) -> str:
+    """What a function's cases are drawn by: its image, region and the
+    address of the image's copy, which a rename leaves, so that renaming
+    a function draws the same cases."""
+    return f"{context.image} {image:#x}"
+
+
 def draw(states: States, located: dict[str, tuple[int, int]], key: str, description: str) -> Drawn:
     """A case's draws, the same each run: its generator seeded by the
     function's key and the case."""
@@ -4744,7 +4751,9 @@ class Context:
     C's own helpers, whose calls are their callers' (record_calls); the
     functions whose paths are traced, read both ways, by name
     (status_register.traced), the sidecar's functions by each copy's
-    start, and each traced function's Paths so far."""
+    start, each traced function's Paths so far, and the image and region
+    the functions are of, which with a function's address keys its
+    draws (draw_key)."""
 
     linked_symbols: dict[str, int]
     located: dict[str, tuple[int, int]]
@@ -4764,6 +4773,7 @@ class Context:
     traced: dict[str, Reading] = field(default_factory=dict)
     named: dict[int, str] = field(default_factory=dict)
     paths: dict[str, "Paths"] = field(default_factory=dict)
+    image: str = ""
 
 
 def install_hooks(
@@ -5108,7 +5118,7 @@ def check_cases(
     into drawn."""
     linked_symbols = context.linked_symbols
     planned = cases(m, function, linked_symbols, context.given_cases, states)
-    key = function.name
+    key = draw_key(context, image)
     for ordinal, (description, case, values_given), poisoned in (
         (ordinal, planned_case, poisoned)
         for ordinal, planned_case in enumerate(planned)
@@ -5519,6 +5529,7 @@ def main() -> int:
                 for prefix in (IMAGE_PREFIX, "")
                 if prefix + name in linked_symbols
             },
+            image=f"{image_name(image_path)} {region}",
         )
         counts = dict.fromkeys(VERDICTS, 0)
         registers = dict.fromkeys(VERDICTS, 0)

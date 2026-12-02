@@ -163,8 +163,9 @@ out the image's arguments from it.
   keeps its own copy under the name, as rule 6 of "Shared C" has it,
   or, a static helper beside `common/`'s, a name of what it does
   (`startup_gpt_init_both_pwm`), never an address.  The function
-  check seeds a function's draws by its name, so that a rename draws
-  its cases afresh.
+  check seeds a function's draws by its image, region and the address
+  of the image's copy, not its name, so that a rename draws the same
+  cases.
 - Register-convention routines are called through bindings: a header in
   `rewritten/bindings/` defines a function under the routine's name and
   prototype that binds each argument with a local register variable and
@@ -846,7 +847,7 @@ check-link`, `make check-scpi-tree`):
 | status register's paths, primary | 59 functions traced: 59 reach every event and arm; 59 agree, 0 known, 0 failed, 0 not run |
 | status register's paths, installer | 9 functions traced: 8 reach every event and arm; 9 agree, 0 known, 0 failed, 0 not run |
 | pForth console sessions | 8 of 8 agree |
-| cases, in the agreeing functions | 26,127 of 26,795 compared, the rest skipped |
+| cases, in the agreeing functions | 26,118 of 26,784 compared, the rest skipped |
 | stack headroom | no case deeper than the image's by more than 256 bytes, or 16 above a floor; the console's data stack 56 bytes clear, the image's 58 |
 
 A case is skipped where both copies stop at something the harness does

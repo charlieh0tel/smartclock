@@ -372,6 +372,7 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
     } else {
         classify(scpi, info.dialect)
     };
+    let unknown = known.is_none();
     // A command the table knows brings its spec with it, unless raw
     // lifts its argument rules; one it does not has none to check.
     let (spec, class, to_send) = match known {
@@ -409,7 +410,12 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
 
     // A command that changed something should not wait up to a minute
     // to show in the snapshots.
-    if class != Class::Query && outcome.is_ok() {
+    let changes = if unknown {
+        !bare_query(scpi)
+    } else {
+        class != Class::Query
+    };
+    if changes && outcome.is_ok() {
         handle.refresh();
     }
 
@@ -417,6 +423,17 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
         Ok(reply) => Message::ok(id, serde_json::json!({ "lines": reply.lines })),
         Err(e) => Message::err(id, e),
     }
+}
+
+/// Whether a command the table does not know reads as a query that
+/// changes nothing: a header ending in `?`, with no argument and no
+/// chain.
+///
+/// Decides only whether a command refreshes the snapshots: a read the
+/// table lacks should not cost a re-poll of every tier.  It plays no
+/// part in what is permitted or audited.
+fn bare_query(scpi: &str) -> bool {
+    scpi.ends_with('?') && !scpi.contains(|c: char| c.is_whitespace() || c == ';')
 }
 
 /// Refuse anything that is not one line of ASCII.
@@ -1269,8 +1286,9 @@ mod raw_tests {
     enum Outcome {
         /// Refused before anything was sent.
         Refused(String),
-        /// Sent; the string the receiver got and the audit entry.
-        Sent(String, Entry),
+        /// Sent; the string the receiver got, the audit entry, and
+        /// whether the snapshots were refreshed after it.
+        Sent(String, Entry, bool),
     }
 
     /// Send `scpi` to a daemon with `policy`, attached to a stand-in
@@ -1280,16 +1298,21 @@ mod raw_tests {
         let (requests, queued) = channel();
         let receiver = thread::spawn(move || {
             let mut got = Vec::new();
+            let mut refreshed = false;
             for request in queued {
-                if let Request::Command { scpi, answer, .. } = request {
-                    let _ = answer.send(Ok(Reply {
-                        lines: Vec::new(),
-                        prompt: Prompt::Ready,
-                    }));
-                    got.push(scpi);
+                match request {
+                    Request::Command { scpi, answer, .. } => {
+                        let _ = answer.send(Ok(Reply {
+                            lines: Vec::new(),
+                            prompt: Prompt::Ready,
+                        }));
+                        got.push(scpi);
+                    }
+                    Request::Refresh => refreshed = true,
+                    Request::Screen { .. } | Request::Stop => {}
                 }
             }
-            got
+            (got, refreshed)
         });
         let info = Info {
             identity: "HEWLETT-PACKARD,58503A,0000A00000,3704-C".to_owned(),
@@ -1311,7 +1334,7 @@ mod raw_tests {
             AttachmentId::default(),
         );
         drop(info);
-        let got = receiver.join().expect("receiver");
+        let (got, refreshed) = receiver.join().expect("receiver");
         let audited: Vec<Entry> = inbox
             .try_iter()
             .filter_map(|request| match request {
@@ -1329,7 +1352,7 @@ mod raw_tests {
                     panic!("{scpi:?} reached the receiver as {got:?}");
                 };
                 let [entry] = <[Entry; 1]>::try_from(audited).expect("one audit entry");
-                Outcome::Sent(scpi.clone(), entry)
+                Outcome::Sent(scpi.clone(), entry, refreshed)
             }
             Message::Event { .. } => panic!("an event, not a reply"),
         }
@@ -1353,7 +1376,7 @@ mod raw_tests {
     fn raw_sends_what_the_checks_would_refuse() {
         for scpi in LIFTED {
             match sent(scpi, RAW) {
-                Outcome::Sent(got, _) => assert_eq!(got, scpi),
+                Outcome::Sent(got, ..) => assert_eq!(got, scpi),
                 Outcome::Refused(why) => panic!("{scpi:?} was refused: {why}"),
             }
         }
@@ -1365,7 +1388,7 @@ mod raw_tests {
         // its first command's.
         for scpi in ["*IDN? ;:SYSTem:STATus?", "*IDN?;:SYSTem:STATus?"] {
             match sent(scpi, RAW) {
-                Outcome::Sent(got, entry) => {
+                Outcome::Sent(got, entry, _) => {
                     assert_eq!(got, scpi);
                     assert_eq!(entry.scpi, scpi);
                     assert_eq!(entry.class, "raw");
@@ -1378,7 +1401,7 @@ mod raw_tests {
     #[test]
     fn raw_still_sends_a_known_command_in_the_table_spelling() {
         match sent(":gps:sat:trac:eman 91", RAW) {
-            Outcome::Sent(got, entry) => {
+            Outcome::Sent(got, entry, _) => {
                 assert_eq!(got, ":GPS:SATellite:TRACking:EMANgle 91");
                 assert_eq!(entry.class, "control");
             }
@@ -1415,5 +1438,36 @@ mod raw_tests {
                 );
             }
         }
+    }
+
+    /// Whether the snapshots were refreshed after `scpi` was sent.
+    fn refreshed(scpi: &str) -> bool {
+        match sent(scpi, RAW) {
+            Outcome::Sent(_, _, refreshed) => refreshed,
+            Outcome::Refused(why) => panic!("{scpi:?} was refused: {why}"),
+        }
+    }
+
+    #[test]
+    fn an_unknown_bare_query_does_not_refresh() {
+        assert!(!refreshed(":SOME:UNKNOWN:THING?"));
+    }
+
+    #[test]
+    fn an_unknown_command_otherwise_refreshes() {
+        for scpi in [
+            ":SOME:UNKNOWN:THING 5",
+            ":SOME:UNKNOWN:THING? 5",
+            "*IDN?;:SYSTem:STATus?",
+            ":SOME:UNKNOWN:THING",
+        ] {
+            assert!(refreshed(scpi), "{scpi:?}");
+        }
+    }
+
+    #[test]
+    fn a_table_command_refreshes_by_its_class() {
+        assert!(!refreshed("*IDN?"));
+        assert!(refreshed(":GPS:SATellite:TRACking:EMANgle 10"));
     }
 }

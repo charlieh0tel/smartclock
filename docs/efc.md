@@ -169,7 +169,8 @@ orders larger.
 
 ### The reported tempco
 
-`:DIAGnostic:ROSCillator:TCOefficient?` returns -33.65 on this unit.
+`:DIAGnostic:ROSCillator:TCOefficient?` returned -33.65 on this unit
+as found; it was set to 0 at 2026-12-01 02:24:35Z ("The regression").
 It is undocumented.  Before the firmware was read its units were
 inferred as parts in 10^12 per degree C, from -33.65x10^-12/C against
 the measured +4.3x10^-11/C -- the same size, opposite in sign.  The
@@ -259,9 +260,19 @@ over the same 20 to 25 September record, aging removed:
 The tests above looked at the 10 s scale, where the term moves the EFC
 about 1.4 counts per update against 5.9 counts of noise in the EFC's
 change per update, and the step table took the raw reading, which the
-average follows only a tenth of the way per monitor pass.  Over one
-minute means the slope keeps growing past c beyond 15 minutes: -37
-counts per unit at an hour, -41 at two to four.
+average follows only a tenth of the way per monitor pass.  Over
+intervals of minutes the slope is mostly the firmware's own term read
+back: the logged EFC contains c times the average, so the regression
+recovers the stored c, not what the oscillator needs.  Over longer
+intervals the slope keeps growing past c: -37 counts per unit at an
+hour, -41 at two to four.
+
+Over one to four hours the regression measures what the oscillator
+needs, and the as-found -33.65 is too small in magnitude for it.  With
+c set to 0 at 2026-12-01 02:24:35Z, so that the logged EFC holds no
+term to read back, the slope over those intervals, and the level fit
+with aging removed, are both well beyond -33.65.  This is provisional:
+one day of the bench 58503A's log at c = 0.
 
 ### It is not feedforward
 

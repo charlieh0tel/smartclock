@@ -353,7 +353,7 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
     let scpi = scpi.trim();
     // Before anything else, because the class is read from the header
     // and everything after it is passed through untouched.
-    if let Err(why) = well_formed(scpi) {
+    if let Err(why) = well_formed(scpi).and_then(|()| one_command(scpi)) {
         return Message::err(id, why);
     }
     // A command the table knows brings its spec with it; one it does
@@ -403,24 +403,12 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
     }
 }
 
-/// Refuse anything that could carry a second command.
+/// Refuse anything that is not one line of ASCII.
 ///
-/// The class of a command with an argument comes from its header, and
-/// the argument is concatenated in and written to the receiver
-/// verbatim.  SCPI chains program message units with `;`, and the
-/// transport appends only a terminator, so without this check a
-/// permitted header smuggles anything after it:
-/// `:SYSTem:STATus? ;:SYSTem:COMMunicate:SERial1:BAUD 1200` classified
-/// as a query and ran on a daemon started with no flags at all,
-/// stranding the link across power cycles.  An embedded newline does
-/// the same on firmware that does not chain, and desynchronizes the
-/// session besides, since the reply to the second command is left in
-/// the buffer for whatever asks next.
-///
-/// So arguments are whitelisted rather than filtered.  Everything this
-/// receiver takes is a number, a bare word, a comma-separated list or a
-/// quoted string; a colon or a semicolon in an argument is not a
-/// legitimate value, it is a second command.
+/// An embedded newline reaches the receiver as a second command even on
+/// firmware that does not chain, and desynchronizes the session, since
+/// the reply to the second command is left in the buffer for whatever
+/// asks next.
 fn well_formed(scpi: &str) -> Result<(), String> {
     if scpi.is_empty() {
         return Err("an empty command".to_owned());
@@ -435,6 +423,25 @@ fn well_formed(scpi: &str) -> Result<(), String> {
             bad as u32
         ));
     }
+    Ok(())
+}
+
+/// Refuse anything that could carry a second command.
+///
+/// The class of a command with an argument comes from its header, and
+/// the argument is concatenated in and written to the receiver
+/// verbatim.  SCPI chains program message units with `;`, and the
+/// transport appends only a terminator, so without this check a
+/// permitted header smuggles anything after it:
+/// `:SYSTem:STATus? ;:SYSTem:COMMunicate:SERial1:BAUD 1200` classified
+/// as a query and ran on a daemon started with no flags at all,
+/// stranding the link across power cycles.
+///
+/// So arguments are whitelisted rather than filtered.  Everything this
+/// receiver takes is a number, a bare word, a comma-separated list or a
+/// quoted string; a colon or a semicolon in an argument is not a
+/// legitimate value, it is a second command.
+fn one_command(scpi: &str) -> Result<(), String> {
     if scpi.contains(';') {
         return Err(format!(
             "{scpi} chains commands with ';', which would carry a second \
@@ -536,6 +543,7 @@ fn check_argument(scpi: &str, spec: &Spec) -> Result<(), String> {
 mod tests {
     use super::Policy;
     use super::classify;
+    use super::one_command;
     use super::well_formed;
     use smartclock::command::Argument;
     use smartclock::command::Class;
@@ -694,7 +702,7 @@ mod tests {
     fn a_permitted_header_cannot_carry_a_second_command() {
         // The hole this check exists for.  The class comes from the
         // header and the argument is passed through verbatim, so
-        // without well_formed a query header smuggled a baud change
+        // without one_command a query header smuggled a baud change
         // onto a daemon started with no flags at all.
         for smuggled in [
             "*IDN? ;:SYSTem:PRESet",
@@ -703,7 +711,7 @@ mod tests {
             "*IDN?\t;:SYSTem:PRESet",
         ] {
             assert!(
-                well_formed(smuggled).is_err(),
+                one_command(smuggled).is_err(),
                 "{smuggled:?} was not rejected"
             );
         }
@@ -737,7 +745,10 @@ mod tests {
             "*IDN?",
             ":SYSTem:STATus?",
         ] {
-            assert!(well_formed(good).is_ok(), "{good:?} was wrongly rejected");
+            assert!(
+                well_formed(good).and_then(|()| one_command(good)).is_ok(),
+                "{good:?} was wrongly rejected"
+            );
         }
     }
 

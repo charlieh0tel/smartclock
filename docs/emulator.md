@@ -712,6 +712,9 @@ needs no change.  What differs is the 58503A's (58503a-3704.md,
   is in "The mc683xx backend".
 - *The alarm output*, PF5, low while the alarm is on (58503a-3704.md,
   "The alarm outputs"), a pin not driven reading high.
+  The J4 output and the FPGA's P17 and P14 behind it are not modeled: the
+  hand-written model has no such pins, and under `--fpga-design lca` P17 is
+  only held High (bench.md, "HP 58503A, serial 3710A01056").
 
 With `--indicators` the alarm output is reported as the LEDs are, bank
 `output`, and the display as a record of its own each time a command

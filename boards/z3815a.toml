@@ -307,13 +307,13 @@ to = ["gps.rx"]                                           # inferred: as gps-to-
 name = "gps-pps"
 type = "edge"
 from = "gps.pps"
-to = ["fpga.P82", "chip.PAI"]                             # inferred: P82 as the Z3805A's; read: PACTL 0x50 written (0x36a8c); open: this design's pin; the health monitor's PP2S Fail (outputs.md)
+to = ["fpga.P82", "chip.PAI"]                             # read: the netlist's P82, the start source at BG select 0x00 (z3815a-trace.md, "Start, stop and status bits"); read: PACTL 0x50 written (0x36a8c); the health monitor's PP2S Fail (outputs.md)
 
 [[net]]
 name = "ten-megahertz"
 type = "clock"
 from = "ocxo.out"
-to = ["fpga.P7"]                                          # inferred: P7 as the Z3805A's; open: this design's pin
+to = ["fpga.P7"]                                          # read: the netlist's P7, the P7 divider's clock (z3815a-trace.md, "Clocks")
 
 [[net]]
 name = "fpga-pps"

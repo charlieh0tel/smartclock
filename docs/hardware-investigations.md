@@ -2128,8 +2128,8 @@ Q2 and U35 an ADC0838 (`z3801a-analog-top.jpg`); the 58503A's carries
 a TLC0820AC at U36 and an MC144110 at U37 (`board-atlas.html`).  The
 58503A is taken to share the Z3805A's copper; it was not probed, nor
 was the Z3801A.  The
-Z3815A's and Z3816A's FPGA designs do not read the interpolator
-(`firmware/fpga-comparison.md`, "The six designs"); whether those
+Z3815A's and Z3816A's FPGA status bits 2 and 3 do not read the
+interpolator (`firmware/fpga-comparison.md`, "The six designs"); whether those
 boards carry a U36 is open.
 
 - [x] P81, CR18, CR19 and Q2; U36's ANLG IN, data, control and

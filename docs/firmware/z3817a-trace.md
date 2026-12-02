@@ -100,9 +100,9 @@ A read drives all eight bits (**read**):
   and JI, enabled by GE.X, the internal 1 PPS; with it set, the P84
   counter, HG and HH, a four-bit binary counter of P84's rises that
   nothing resets.  This is the Z3815A's arrangement ("The P84
-  counter" there).  The firmware reads the second at address 1
-  (`0x4539e`), twice over until two reads agree, up to twenty times;
-  what it does with it is not traced (**open**).
+  counter" there).  The firmware's routine at `0x4539e` reads the P84
+  counter at address 1, twice over until two reads agree, up to twenty
+  times; nothing calls it.
 - bits 0 and 1: with the address's bit 4 clear, the stop bit (CI.X)
   and the start bit (BI.X), as in the Z3805A; with it set, DH.Y, the
   count's read multiplexer, on AL's two phases.

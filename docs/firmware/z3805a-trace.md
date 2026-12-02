@@ -174,9 +174,8 @@ Three logic-block outputs reach no enabled pin (DL.Y, EH.Y, GL.Y;
 
 **The status bits.**  Bit 1, the start bit, sets on the GPS 1 PPS's
 rising edge, when the count starts; bit 0, the stop bit, sets when the
-count stops.  The firmware calls bit 1 "counted" and bit 0
-"interpolated" (`counter.md`, "The register port"); its order, bit 1
-then bit 0, works either way.  With no GPS 1 PPS neither sets: after
+count stops.  The firmware's order, bit 1 then bit 0, works either
+way.  With no GPS 1 PPS neither sets: after
 512 polls, 5 s, the status reads `0x54`, the seconds at 5, while the
 internal 1 PPS ran on (`z3805a.nogps`); so the stop bit waits for a
 start, and the firmware's wait ends in "Gate failure".  Bits 2 and 3

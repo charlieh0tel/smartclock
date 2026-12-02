@@ -50,13 +50,6 @@ void sync_request(counter_sync_kind kind, int32_t count) {
   counter_configuration.sync_state = COUNTER_WORK_WANTED;
 }
 
-/* The FPGA's status bits counter_read waits for, register 0's: bit 1 the
- * count's start, then bit 0 its stop (0x45834, 0x45844; docs/firmware/
- * z3817a-3752.md, "One reading"). */
-static const uint8_t TI_STATUS_STARTED = 0x02;
-
-static const uint8_t TI_STATUS_STOPPED = 0x01;
-
 /* The count's top byte's registers, 0x18 and 0x19: the count is 32 bits,
  * four bytes, each two registers' nibbles, from 0x18 down to 0x12
  * (0x45710 to 0x45734), where the other images' is 24. */

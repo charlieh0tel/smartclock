@@ -53,7 +53,7 @@ The registers read (`smartclock.h`, `fpga_register`):
 
 | Address | What | Read by |
 | ------- | ---- | ------- |
-| `0x00` | status: bit 1, the firmware's "counted", set at the count's start (the start bit); bit 0, its "interpolated", set at the stop (the stop bit); bits 4 to 7 seconds modulo 16 | `counter_wait_ready`, `fpga_read_seconds` |
+| `0x00` | status: bit 1, set at the count's start (the start bit); bit 0, set at the stop (the stop bit); bits 4 to 7 seconds modulo 16 | `counter_wait_ready`, `fpga_read_seconds` |
 | `0x10`, `0x11` | the interpolator's byte, low nibble, high nibble, complemented | `interpolator_read` |
 | `0x12`, `0x13` | the count's low byte, low nibble, high nibble | `counter_read_raw` |
 | `0x14`, `0x15` | the count's middle byte | `counter_read_raw` |

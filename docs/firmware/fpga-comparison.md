@@ -469,8 +469,7 @@ nets it quotes that had them.
   the Z3817A; the register 0 bit that resets it, reading `0x555555`
   (`0x55555555`); the divider net whose edge stops it.
 - **Start bit, stop bit.**  Status bit 1, set when the GPS 1 PPS starts
-  the count, which the firmware calls "counted"; status bit 0, set when
-  the tap stops it, which the firmware calls "interpolated".
+  the count; status bit 0, set when the tap stops it.
 - **Internal 1 PPS, GPS 1 PPS, TI.**  The divider's 1 PPS; the GPS
   engine's on P82; the interval `t_internal − t_GPS` the count measures
   (`counter.md`, "The sign, and the loop").

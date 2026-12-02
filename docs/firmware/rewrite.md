@@ -940,6 +940,13 @@ the Z3805A
 land in `target/firmware/z3805a-3543b/` (`decompiled.o`,
 `link-check.txt`, `report-decompiled.txt`).
 
+`make check-unchanged [BASE=REF] [IMAGE=...]` (`unchanged_check.py`)
+compiles each image's export as `check-decompiled` does at `BASE`
+(`origin/main` by default) and at the working tree, and fails, naming
+the image, if the two objects differ in anything but symbol and section
+names, so that a comment fix or a rename is shown to leave the code as
+it was.
+
 To export again, from the repository's root, with `GHIDRA` the Ghidra
 install and `PROJECT` a new, empty directory outside the repository
 (Ghidra refuses a project path with an element starting with `.`),

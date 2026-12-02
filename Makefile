@@ -408,8 +408,9 @@ check-pages: pages
 # engine's message fields against what the images read, use and send
 # (docs/firmware/gps-fields.tsv), the
 # images' shared C, rewritten/common/, the functions' names, none an
-# image's, and each hand-written file compiled alone after its export's
-# declarations; and,
+# image's, each hand-written file compiled alone after its export's
+# declarations, and each image's export compiled the same at BASE, a
+# git ref, origin/main by default, as at the working tree; and,
 # for one IMAGE, record-access, the accesses its code makes into a
 # record, and report-link, what its link check finds missing.  They need
 # an m68k gcc and binutils, clang, clang-format and uv; none is part of
@@ -420,7 +421,7 @@ FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-al
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \
-	check-gps-fields gps-fields check-softfloat check-libc reported-images
+	check-gps-fields gps-fields check-softfloat check-libc reported-images check-unchanged
 .PHONY: $(FIRMWARE_TARGETS)
 $(FIRMWARE_TARGETS):
 	$(MAKE) -C third_party/firmware $@

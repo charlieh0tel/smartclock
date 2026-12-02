@@ -78,12 +78,15 @@ impl Policy {
         }
     }
 
-    /// The flag that would send a class.
-    fn flag(class: Class) -> &'static str {
+    /// Why the daemon refuses a class, as the end of a sentence about
+    /// the daemon.
+    fn refusal(class: Class) -> &'static str {
         match class {
-            Class::Query => "",
-            Class::Control => "--allow-control",
-            Class::Dangerous => "--allow-raw",
+            Class::Query => "allows it",
+            Class::Control => "was started without --allow-control",
+            Class::Dangerous => {
+                "refuses it: reachable only through --allow-raw passthrough or direct mode"
+            }
         }
     }
 }
@@ -412,9 +415,9 @@ fn gate(scpi: &str, info: &Info) -> Result<(String, Class), String> {
     check_argument(scpi, spec)?;
     if !info.policy.allows(spec.class) {
         return Err(format!(
-            "{scpi} is {:?}; this daemon was started without {}",
+            "{scpi} is {:?}; this daemon {}",
             spec.class,
-            Policy::flag(spec.class)
+            Policy::refusal(spec.class)
         ));
     }
     Ok((to_send, spec.class))
@@ -849,9 +852,11 @@ mod tests {
     }
 
     #[test]
-    fn each_refusal_names_the_flag_that_would_permit_it() {
-        assert_eq!(Policy::flag(Class::Control), "--allow-control");
-        assert_eq!(Policy::flag(Class::Dangerous), "--allow-raw");
+    fn each_refusal_says_what_would_reach_the_command() {
+        assert!(Policy::refusal(Class::Control).contains("--allow-control"));
+        assert!(
+            Policy::refusal(Class::Dangerous).contains("--allow-raw passthrough or direct mode")
+        );
     }
 
     #[test]

@@ -123,9 +123,9 @@ struct Sum {
 /// boot region and its model name and revision string where the dump
 /// keeps them (`docs/firmware/restart.md`, "The flasher").
 #[derive(Debug)]
-pub(super) struct Profile {
-    pub(super) model: &'static str,
-    pub(super) revision: &'static str,
+pub(crate) struct Profile {
+    pub(crate) model: &'static str,
+    pub(crate) revision: &'static str,
     pub(super) installer: &'static str,
     pub(super) sha256: &'static str,
     pub(super) layout: Layout,
@@ -136,13 +136,36 @@ pub(super) struct Profile {
     model_at: usize,
     /// Where the primary keeps `revision`, NUL-terminated, between an
     /// `unlk a6; rts` and its copyright string.
-    revision_at: usize,
+    pub(crate) revision_at: usize,
 }
 
 /// Boot regions shared by more than one profile: a dump's installer
 /// survives upgrades, so dumps of one model can share it, and the
 /// Z3801A's and Z3805A's are the same.
 const PERU_BOOT_SHA256: &str = "dbc6bfda10e705c0f590ce41f72ce4d54e1b25a6bd671fdaa2dc81f9f8a1fbf6";
+
+/// The images `read-registers` also knows.
+pub(crate) const Z3805A_3543B: Profile = Profile {
+    model: "Z3805A",
+    revision: "3543B",
+    installer: "Peru",
+    layout: Layout::AmdLanes,
+    sha256: "216daf929b293be02bfd92ed61cca8c7e70d577696f2567a12f01905f6998792",
+    boot_sha256: PERU_BOOT_SHA256,
+    model_at: 0x32fee,
+    revision_at: 0x12eee,
+};
+
+pub(crate) const A58503_3704: Profile = Profile {
+    model: "58503A",
+    revision: "3704",
+    installer: "USA",
+    layout: Layout::AmdLanes,
+    sha256: "d13b9ff1e4a0a59517aac4d066c60e22b290cf4ff6810c5c2bf01f1bc9491ca3",
+    boot_sha256: "a7932df6fd2c737cdf615f9bb9a1834441877737677ae83e1a849704d719696b",
+    model_at: 0x32ffa,
+    revision_at: 0x1309c,
+};
 
 pub(super) const PROFILES: &[Profile] = &[
     Profile {
@@ -155,16 +178,7 @@ pub(super) const PROFILES: &[Profile] = &[
         model_at: 0x31df2,
         revision_at: 0x12eee,
     },
-    Profile {
-        model: "Z3805A",
-        revision: "3543B",
-        installer: "Peru",
-        layout: Layout::AmdLanes,
-        sha256: "216daf929b293be02bfd92ed61cca8c7e70d577696f2567a12f01905f6998792",
-        boot_sha256: PERU_BOOT_SHA256,
-        model_at: 0x32fee,
-        revision_at: 0x12eee,
-    },
+    Z3805A_3543B,
     Profile {
         model: "Z3805A",
         revision: "1.01.03",
@@ -185,16 +199,7 @@ pub(super) const PROFILES: &[Profile] = &[
         model_at: 0x32d38,
         revision_at: 0x12fea,
     },
-    Profile {
-        model: "58503A",
-        revision: "3704",
-        installer: "USA",
-        layout: Layout::AmdLanes,
-        sha256: "d13b9ff1e4a0a59517aac4d066c60e22b290cf4ff6810c5c2bf01f1bc9491ca3",
-        boot_sha256: "a7932df6fd2c737cdf615f9bb9a1834441877737677ae83e1a849704d719696b",
-        model_at: 0x32ffa,
-        revision_at: 0x1309c,
-    },
+    A58503_3704,
     Profile {
         model: "Z3816A",
         revision: "4001",

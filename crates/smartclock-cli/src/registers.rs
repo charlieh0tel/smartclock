@@ -24,6 +24,7 @@ use smartclock::console::Width;
 use smartclock::session::Config;
 use smartclock::transport::Transport;
 
+use crate::flash::firmware;
 use crate::select::Serial;
 
 /// What `read-registers` is asked to do.
@@ -68,12 +69,9 @@ enum Model {
 /// What the run needs to know about one image.
 #[derive(Debug)]
 struct Profile {
-    /// The model, as the EEPROM's identity record holds it.
-    model: &'static str,
-    /// The primary's revision string.
-    revision: &'static str,
-    /// Where the revision string is in the flash.
-    revision_at: u32,
+    /// The audited image: its model, as the EEPROM's identity record
+    /// also holds it, and its revision string and where it is.
+    image: &'static firmware::Profile,
     /// `duart_shadow`, the code's copy of the DUART's write-only
     /// registers (`docs/firmware/structures.md`, "The DUART's shadows").
     duart_shadow: u32,
@@ -86,16 +84,12 @@ impl Model {
     const fn profile(self) -> &'static Profile {
         match self {
             Self::Z3805a => &Profile {
-                model: "Z3805A",
-                revision: "3543B",
-                revision_at: 0x12eee,
+                image: &firmware::Z3805A_3543B,
                 duart_shadow: 0x10_2ed0,
                 cs4: (0x5000, 0x7830),
             },
             Self::A58503 => &Profile {
-                model: "58503A",
-                revision: "3704",
-                revision_at: 0x1309c,
+                image: &firmware::A58503_3704,
                 duart_shadow: 0x10_31f4,
                 cs4: (0, 0),
             },
@@ -641,7 +635,10 @@ fn identity_fetches(profile: &Profile) -> Result<Vec<Fetch>> {
     [
         EEPROM_MODEL,
         EEPROM_SERIAL,
-        (profile.revision_at, profile.revision.len()),
+        (
+            u32::try_from(profile.image.revision_at)?,
+            profile.image.revision.len(),
+        ),
     ]
     .iter()
     .flat_map(|&(at, n)| at..at + n as u32)
@@ -712,7 +709,7 @@ pub(crate) fn dry_run(args: &ReadRegistersArgs) -> Result<()> {
     let (registers, _) = plan(args)?;
     println!(
         "Dry run: nothing is opened or sent.  With --read and --serial, on {} {}:\n",
-        profile.model, profile.revision
+        profile.image.model, profile.image.revision
     );
     println!(
         "1. An empty line; if no `p4th` prompt answers, :SYSTem:LANGuage \"PFORTH\".  Then `hex`."
@@ -720,7 +717,7 @@ pub(crate) fn dry_run(args: &ReadRegistersArgs) -> Result<()> {
     println!(
         "2. The identity, a `c@ u.` a byte: the EEPROM's model at {:#x} and serial at {:#x}, \
          and {:?} at {:#x} in the flash.  A mismatch stops the run before any register is read.",
-        EEPROM_MODEL.0, EEPROM_SERIAL.0, profile.revision, profile.revision_at
+        EEPROM_MODEL.0, EEPROM_SERIAL.0, profile.image.revision, profile.image.revision_at
     );
     println!("3. The registers, in this order:\n");
     print!("{}", table(&registers, None));
@@ -763,13 +760,14 @@ fn mismatch(profile: &Profile, serial: &str, identity: &[u32]) -> Option<String>
     let (model, rest) = identity.split_at(EEPROM_MODEL.1);
     let (found_serial, revision) = rest.split_at(EEPROM_SERIAL.1);
     let (model, found_serial, revision) = (text(model), text(found_serial), text(revision));
-    (model != profile.model || found_serial != serial || revision != profile.revision).then(|| {
-        format!(
-            "the unit's EEPROM says {model} {found_serial} and its flash {revision:?}, \
+    (model != profile.image.model || found_serial != serial || revision != profile.image.revision)
+        .then(|| {
+            format!(
+                "the unit's EEPROM says {model} {found_serial} and its flash {revision:?}, \
              not {} {serial} {:?}; no register was read",
-            profile.model, profile.revision
-        )
-    })
+                profile.image.model, profile.image.revision
+            )
+        })
 }
 
 /// The value read for the register named `name`.
@@ -849,7 +847,7 @@ pub(crate) fn run<T: Transport>(
         };
         println!(
             "{} {serial}, {}: the registers as read through the console.\n",
-            profile.model, profile.revision
+            profile.image.model, profile.image.revision
         );
         print!("{}", table(&registers, Some(&values)));
         print!("{}", interrupt_line(&registers, &values));
@@ -954,10 +952,10 @@ mod tests {
             );
             let image = std::fs::read(&path).expect(&path);
             let profile = model.profile();
-            let at = profile.revision_at as usize;
+            let at = profile.image.revision_at;
             assert_eq!(
-                &image[at..at + profile.revision.len()],
-                profile.revision.as_bytes()
+                &image[at..at + profile.image.revision.len()],
+                profile.image.revision.as_bytes()
             );
             // Each register's image value is an immediate the image
             // writes to it: `move.w #v,addr.l` or `move.b`.  PORTC's is

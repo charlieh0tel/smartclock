@@ -1555,7 +1555,8 @@ typedef struct hmon_channel_entry {
   hmon_channel_function* add;     /* +0x04: monitor_average_add, or the oven
                                      current's filter, hmon_smoothed_add */
   hmon_channel_test* check;      /* +0x08: whether to report; null for always */
-  int32_t field_0c;              /* compared; 0 in every entry */
+  int32_t field_0c;              /* compared; 0 in every entry;
+                                    read by hmon_channel_settled (0x323ea) */
   hmon_channel_function* report; /* +0x10: the range check and its report,
                                     hmon_report_range or
                                     hmon_report_oven_warm */

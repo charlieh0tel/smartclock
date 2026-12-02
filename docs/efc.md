@@ -41,8 +41,8 @@ An HP 10811-60159, whose electronic frequency control spans
 specification and its sources.
 
 Everything here was measured with that oscillator, and the -33.65
-coefficient below was the one stored with it.  By 2026-11-22 the unit
-ran an HP 05071-60219, S/N 3212A00483, in its place; the work on the
+coefficient below was the one stored with it.  On 2026-11-22 an HP
+05071-60219, S/N 3212A00483, was fitted in its place; the work on the
 coefficient since ("The regression", its last paragraph) is with that
 one.
 
@@ -274,8 +274,8 @@ intervals the slope keeps growing past c: -37 counts per unit at an
 hour, -41 at two to four.
 
 Over one to four hours the regression measures what the oscillator
-needs.  The -33.65 belonged to the 10811-60159.  By 2026-11-22 the
-unit ran an HP 05071-60219, S/N 3212A00483, in its place, and c was
+needs.  The -33.65 belonged to the 10811-60159.  On 2026-11-22 an
+HP 05071-60219, S/N 3212A00483, was fitted in its place, and c was
 stepped to -60, -64, -60 and -56 between 2026-11-23 and 2026-11-27,
 then set to 0 at 2026-12-01 02:24:35Z.  With c at 0 the logged EFC
 holds no term to read back, and the slope over those intervals, and

@@ -1,5 +1,5 @@
 """Tests of rename_functions.py on a tree written here: two images'
-tables, exports and C, common/, the pForth and C library tables, a
+tables, exports and C, their statics, common/, the pForth and C library tables, a
 document, a generated table, a tool and a crate's test.
 
     python3 tools/firmware/test_rename_functions.py
@@ -25,7 +25,9 @@ TREE = {
         '0x700\tfunction\tboot_start\tcontext\tboots\n'
         '0x800\tfunction\tkernel_x\tcontext\tpSOS\n'
         '0x900\tfunction\tdelta\tcontext\tthe fourth (from the IMGB, by image_diff: relocated)\n'
+        '0xa00\tfunction\tzeta\tcontext\tthe sixth\n'
     ),
+    'third_party/firmware/analysis/imga/notes.md': 'helper heads each record\n',
     'third_party/firmware/analysis/imga/handlers.txt': ':X 0x300 -\n',
     'third_party/firmware/analysis/imgb/names.tsv': (
         '0x1100\tfunction\talpha\tcontext\tthe first\n'
@@ -55,7 +57,15 @@ TREE = {
         'void alpha(void) {\n  puts("alpha");\n  __asm__ volatile("jsr alpha" : : : "cc");\n'
         '  s.alpha = delta();\n}\n/* alpha, not alpha.c */\n'
     ),
+    'third_party/firmware/rewritten/imga/log.c': (
+        'static int helper(void) {\n  return puts("helper");\n}\n'
+        'int user(void) {\n  return helper();  /* helper */\n}\n'
+    ),
+    'third_party/firmware/rewritten/imga/other.c': '/* helper, in log.c */\nint count(void) { int helper = 0; return helper; }\n',
     'third_party/firmware/rewritten/imgb/b.c': 'void alpha(void) {}\nint delta(void) { return 0; }\n',
+    'third_party/firmware/rewritten/imgb/log.c': (
+        'static int helper(void);\nint only_b;\nstatic void zeta(void) {}\nstatic int helper(void) { return only_b; }\n'
+    ),
     'third_party/firmware/rewritten/common/c.c': 'void gamma(void) { alpha(); }\n/* delta */\n',
     'docs/firmware/pforth/imga-words.md': (
         '## The kernel words\n\n| Word | Header | Code | Flags |\n| --- | --- | --- | --- |\n'
@@ -65,6 +75,7 @@ TREE = {
     ),
     'docs/firmware/pforth/58503a-3633-words.md': 'alpha\n',
     'docs/firmware/libc.md': '| Address | Routine | How known |\n| `0x600` | `memcpy` | run |\n',
+    'docs/firmware/log.md': 'helper heads each record.\n',
     'docs/firmware/notes.md': 'alpha calls beta and delta; alpha.c, harness.alpha.\n',
     'docs/firmware/diff/imga-vs-imgb.tsv': 'alpha\tidentical\n',
     'tools/firmware/function_check.py': 'STATES = {"alpha": 1}  # alpha\nalpha = b"alpha"\n',
@@ -129,7 +140,10 @@ class TestRename(unittest.TestCase):
                 self.assertEqual(text(root, path), TREE[path])
             self.assertIn('docs/firmware/diff/imga-vs-imgb.tsv: generated, not edited; make image-diff', out)
             self.assertIn('make format-c image-diff', out)
-            self.assertIn('cargo test -p smartclock --test loop_firmware', out)
+            for check in ('check-unchanged', 'check-seed-names', 'check-comment-addresses', 'check-citations',
+                          'check-documents', 'check-decompiled', 'check-alone', 'report-decompiled',
+                          'check-report-figures', 'cargo test -p smartclock --test loop_firmware'):
+                self.assertIn(check, out)
 
     def test_dry_run(self):
         with Tree() as root:
@@ -160,12 +174,50 @@ class TestRename(unittest.TestCase):
             self.assertIn('third_party/firmware/rewritten/common/c.c: delta left for a hand edit, lines 2', out)
             self.assertIn("warning: imga's row of delta is carried", out)
 
+    def test_static_one_image(self):
+        with Tree() as root:
+            status, out = renamed(root, 'imga', 'helper', 'log_helper')
+            self.assertEqual(status, 0, out)
+            self.assertEqual(text(root, 'third_party/firmware/rewritten/imga/log.c'),
+                             'static int log_helper(void) {\n  return puts("helper");\n}\n'
+                             'int user(void) {\n  return log_helper();  /* log_helper */\n}\n')
+            # another file's comment names the static; its code's helper is its own
+            self.assertEqual(text(root, 'third_party/firmware/rewritten/imga/other.c'),
+                             '/* log_helper, in log.c */\nint count(void) { int helper = 0; return helper; }\n')
+            self.assertEqual(text(root, 'third_party/firmware/analysis/imga/notes.md'), 'log_helper heads each record\n')
+            for path in ('third_party/firmware/rewritten/imgb/log.c', 'docs/firmware/log.md'):
+                self.assertEqual(text(root, path), TREE[path])
+            self.assertIn('docs/firmware/log.md: helper left for a hand edit, lines 1', out)
+            self.assertIn('make format-c', out)
+
+    def test_static_all(self):
+        with Tree() as root:
+            status, out = renamed(root, 'all', 'helper', 'log_helper')
+            self.assertEqual(status, 0, out)
+            self.assertEqual(text(root, 'third_party/firmware/rewritten/imgb/log.c'),
+                             'static int log_helper(void);\nint only_b;\nstatic void zeta(void) {}\n'
+                             'static int log_helper(void) { return only_b; }\n')
+            self.assertIn('return log_helper();', text(root, 'third_party/firmware/rewritten/imga/log.c'))
+            self.assertEqual(text(root, 'docs/firmware/log.md'), 'log_helper heads each record.\n')
+
+    def test_static_collision_is_the_image_s(self):
+        with Tree() as root:
+            status, out = renamed(root, 'imga', 'helper', 'only_b')
+            self.assertEqual(status, 0, out)
+            self.assertIn('return only_b();', text(root, 'third_party/firmware/rewritten/imga/log.c'))
+
     def test_refusals(self):
         cases = {
             ('all', 'alpha', 'gamma'): 'gamma: already an identifier',
             ('all', 'alpha', 'puts'): 'puts: already an identifier',
-            ('all', 'epsilon', 'e'): 'epsilon: not a routine of all',
-            ('imgb', 'beta', 'b_beta'): 'beta: not a routine of imgb',
+            ('all', 'epsilon', 'e'): 'epsilon: neither a routine nor a static of all',
+            ('imgb', 'beta', 'b_beta'): 'beta: neither a routine nor a static of imgb',
+            ('all', 'helper', 'alpha'): 'alpha: already an identifier of imga, imgb or common/',
+            ('imgb', 'helper', 'only_b'): 'only_b: already an identifier of imgb or common/',
+            ('imgb', 'helper', 'gamma'): 'gamma: already an identifier of imgb or common/',
+            ('all', 'helper', 'x', 'imgb', 'helper', 'y'): 'helper: renamed twice in imgb',
+            ('imgb', 'zeta', 'z'): 'zeta: both a routine of imga and a static of imgb',
+            ('imga', 'zeta', 'z'): 'zeta: both a routine of imga and a static of imgb',
             ('imgc', 'beta', 'b_beta'): 'imgc: no such image',
             ('all', 'scpi_query_X', 'x'): 'scpi_query_X: exempt, an SCPI handler',
             ('all', 'diag_word', 'x'): 'diag_word: exempt, a console word',

@@ -163,7 +163,11 @@ out the image's arguments from it.
   tested by `make check-rename-functions`) renames a routine wherever
   its name lives, names files, exports, sidecars, C, documents and the
   tools' tables, refusing a new name any image already has and the
-  SCPI handlers, console words, C library, boot and pSOS routines.
+  SCPI handlers, console words, C library, boot and pSOS routines.  A
+  name no names file gives, that an image's `.c` file defines `static`,
+  it renames in the files that define it, the image's other comments
+  and notes, and the documents, refusing a new name already in that
+  image's translation unit or `common/`.
   Where a plain name would clash in an
   image's link with a `common/` function of different code, the image
   keeps its own copy under the name, as rule 6 of "Shared C" has it,

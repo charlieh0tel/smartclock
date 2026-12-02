@@ -1,3 +1,13 @@
+smartclockmon (1.10.8-1) unstable; urgency=low
+
+  * smartclock-cli flash reads back and compares only the range it
+    wrote.  A unit that keeps a different installer in its boot region
+    no longer fails readback after a good flash.
+  * smartclockd's refusal of a dangerous-class command says the command
+    is reachable only through --allow-raw passthrough or direct mode.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Wed, 02 Dec 2026 14:07:43 -0800
+
 smartclockmon (1.10.7-1) unstable; urgency=low
 
   * smartclockd no longer has --allow-dangerous or

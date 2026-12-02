@@ -2,6 +2,7 @@
 //! structure an owner-built image must share with one of them.
 
 use std::fmt::Write as _;
+use std::ops::Range;
 
 use sha2::Digest;
 use sha2::Sha256;
@@ -295,9 +296,16 @@ impl Firmware {
         &self.bytes
     }
 
+    /// The flash a write erases and programs, and a readback compares:
+    /// the primary, never the boot region below it.
+    pub(super) fn written(&self) -> Range<usize> {
+        self.profile.layout.primary_start()..IMAGE_SIZE
+    }
+
     pub(super) fn records(&self) -> impl Iterator<Item = (usize, String)> + '_ {
-        let start = self.profile.layout.primary_start();
-        self.bytes[start..]
+        let written = self.written();
+        let start = written.start;
+        self.bytes[written]
             .chunks(RECORD_SIZE)
             .enumerate()
             .map(move |(n, bytes)| {

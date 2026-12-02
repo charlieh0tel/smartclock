@@ -34,7 +34,6 @@ pub(crate) mod chips;
 pub(crate) mod firmware;
 
 use firmware::Firmware;
-use firmware::IMAGE_SIZE;
 use firmware::PROFILES;
 use firmware::Provenance;
 use firmware::RECORD_SIZE;
@@ -57,7 +56,7 @@ pub(crate) struct FlashArgs {
     /// file, the exchange is recorded there.
     #[arg(long, requires = "serial")]
     write: bool,
-    /// Skip reading the whole flash back through the debug console
+    /// Skip reading the written range back through the debug console
     /// after writing.
     #[arg(long)]
     no_readback: bool,
@@ -300,12 +299,16 @@ fn rerun(args: impl Iterator<Item = String>) -> String {
 }
 
 fn program(link: &mut impl Link, firmware: &Firmware) -> Result<()> {
-    let start = firmware.profile.layout.primary_start();
+    let written = firmware.written();
+    let start = written.start;
     ensure!(
         !crate::stopping(),
         "stopped on request before erasing; nothing was written"
     );
-    eprintln!("Erasing {start:#07x}..0x7ffff; preserving boot flash and EEPROM.");
+    eprintln!(
+        "Erasing {start:#07x}..{:#07x}; preserving boot flash and EEPROM.",
+        written.end - 1
+    );
     link.command(":DIAGnostic:ERASe")?;
     ensure!(
         link.command(":DIAGnostic:ERASe?")?.trim().parse::<i32>()? == 1,
@@ -329,7 +332,7 @@ fn program(link: &mut impl Link, firmware: &Firmware) -> Result<()> {
             eprintln!(
                 "Programmed through {:#07x} ({:.0}%)",
                 address + RECORD_SIZE - 1,
-                100.0 * (address + RECORD_SIZE - start) as f64 / (IMAGE_SIZE - start) as f64
+                100.0 * (address + RECORD_SIZE - start) as f64 / written.len() as f64
             );
         }
     }
@@ -442,16 +445,17 @@ fn open(
     })
 }
 
-/// Read the whole flash back through the debug console and compare it
-/// with the image, protected boot region included, then return the port
-/// to SCPI as `read-flash` does.
-fn readback(port: Box<dyn Transport>, firmware: &Firmware, config: Config) -> Result<()> {
-    eprintln!("Reading the flash back through the debug console.");
+/// Read the written range back through the debug console and compare
+/// it with the image, then return the port to SCPI as `read-flash`
+/// does.  The boot region, which a write never touches, is not read.
+fn readback(port: impl Transport, firmware: &Firmware, config: Config) -> Result<()> {
+    let written = firmware.written();
+    eprintln!("Reading the written flash back through the debug console.");
     let (summary, identity) = console::read_and_return(
         port,
-        Region::new(0, u32::try_from(IMAGE_SIZE)?)?,
+        Region::new(u32::try_from(written.start)?, u32::try_from(written.len())?)?,
         &mut std::io::sink(),
-        Some(firmware.bytes()),
+        Some(&firmware.bytes()[written.clone()]),
         |progress| {
             if let Progress::Read { done, elapsed, .. } = progress {
                 eprintln!("Read back {done:#07x} in {} s", elapsed.as_secs());
@@ -467,7 +471,11 @@ fn readback(port: Box<dyn Transport>, firmware: &Firmware, config: Config) -> Re
         summary.differing
     );
     println!(
-        "Read back all {IMAGE_SIZE:#x} bytes in {} s: identical to the image. {identity}",
+        "Read back the {:#x} bytes written, {:#07x}..{:#07x}, in {} s: identical to the \
+         image. {identity}",
+        written.len(),
+        written.start,
+        written.end - 1,
         summary.took.as_secs()
     );
     Ok(())

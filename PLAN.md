@@ -747,8 +747,10 @@ of hashes, which would need a code change per image and could hold
 nothing public: it must keep an audited dump's boot region, byte for
 byte, and that dump's model name and revision string at their places,
 and pass its checksums.  The receiver checks do not change with it.
-It never sends `*CLS`.  It reads the whole flash back and
-compares it before returning to SCPI.  `docs/firmware/restart.md`, "The
+It never sends `*CLS`.  It reads back the range it wrote and
+compares it with the image before returning to SCPI; the boot region,
+never written, is not compared, so a unit that keeps another
+installer passes.  `docs/firmware/restart.md`, "The
 flasher".
 
 ### Flashing over BDM runs a routine from RAM

@@ -31569,7 +31569,7 @@ __asm__(
 );
 
 /* 0001dc7e */
-/* duartb_reconfigure: rewritten in duartb_settings.c */
+/* duartb_reconfigure: rewritten in duartb.c */
 
 /* 0001dd98 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
@@ -37277,7 +37277,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* mark_flag: rewritten in screen.c */
 
 /* 00049a3c */
-/* format_level: rewritten in screen_level.c */
+/* format_level: rewritten in screen.c */
 
 /* 00049a6e */
 /* format_satellite_cell: rewritten in screen.c */
@@ -55508,7 +55508,6 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 #include "../../rewritten/common/scpi_validators.c"
 
 #include "../../rewritten/common/screen.c"
-
 
 #include "../../rewritten/common/selftest.c"
 

@@ -38527,7 +38527,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* mark_flag: rewritten in screen.c */
 
 /* 00050050 */
-/* format_level: rewritten in screen_level.c */
+/* format_level: rewritten in screen.c */
 
 /* 00050082 */
 /* format_satellite_cell: rewritten in screen.c */
@@ -58161,7 +58161,6 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 
 #include "../../rewritten/common/screen.c"
 
-
 #include "../../rewritten/common/selftest.c"
 
 #include "../../rewritten/common/spool.c"
@@ -58341,4 +58340,3 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 #include "../../rewritten/58503b-1.01.04/ti.c"
 
 #include "../../rewritten/58503b-1.01.04/timecode.c"
-

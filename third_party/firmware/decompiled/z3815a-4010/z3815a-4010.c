@@ -33681,7 +33681,7 @@ __asm__(
 );
 
 /* 0002e352 */
-/* duartb_reconfigure: rewritten in duartb_settings.c */
+/* duartb_reconfigure: rewritten in duartb.c */
 
 /* 0002e46c */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */

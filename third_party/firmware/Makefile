@@ -58,7 +58,8 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-seed-names seed-names \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
-	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images
+	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
+	check-unchanged
 
 # Where an image's checks keep what they make.
 work = $(ROOT)/target/firmware/$(1)
@@ -357,6 +358,15 @@ LINK_ENV = DECOMPILED_CFLAGS="$(DECOMPILED_CFLAGS)" CPU32_LIBGCC="$(CPU32_LIBGCC
 
 $(CPU32_LIBGCC): $(ROOT)/tools/firmware/cpu32_libgcc.py $(GCC_VENDORED)
 	M68K_CC="$(M68K_CC)" python3 -I $< $@
+
+# Fail if IMAGE's export, or without IMAGE every exported image's,
+# compiled as check-decompiled compiles it, differs at the working tree
+# from at BASE, a git ref, in anything but names
+# (tools/firmware/unchanged_check.py).
+BASE ?= origin/main
+check-unchanged:
+	DECOMPILED_CFLAGS="$(DECOMPILED_CFLAGS)" python3 $(ROOT)/tools/firmware/unchanged_check.py \
+		$(ROOT)/target/firmware/check-unchanged $(BASE) $(or $(IMAGE),$(EXPORTED_IMAGES))
 
 # How many of the decompiled C functions, as gcc compiles them, agree
 # with the image's own on CPU; fails if any function fails, but

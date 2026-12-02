@@ -1,5 +1,5 @@
 //! Direct mode has no gate: it sends whatever it is given, including
-//! the commands the daemon permits only under `--allow-raw`.
+//! the dangerous commands the daemon sends only under `--allow-raw`.
 
 mod simulator;
 

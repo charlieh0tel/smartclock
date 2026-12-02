@@ -360,30 +360,33 @@ baud, a malformed `ALLOW_` value, a database written by a newer
 version -- and `RestartPreventExitStatus=2` stops the restarts.
 `systemctl status` then names the fault.
 
-The daemon always allows queries.  Two flags allow more:
+The daemon always allows queries, and `--allow-control` allows the
+commands the table marks control: those that change the receiver,
+including reading an event register, which clears it, and reading the
+error queue, which takes the entry the daemon's journal would have
+kept.  Anything else is refused, naming the flag that would send it:
+a command the table does not know, and the table's dangerous commands,
+which can strand the link or wipe the receiver's configuration
+(`:SYSTem:PRESet`, `:SYSTem:PON`, anything setting
+`:SYSTem:COMMunicate`, `:DIAGnostic:ERASe`, a `:SYSTem:LANGuage`
+setting).  So is a command that chains a second one with `;`, one
+whose argument holds anything but letters, digits, spaces and
+`, . + - " _`, and one whose argument is outside the table's bounds.
+The daemon sends a command in the table's spelling, whatever form the
+client used.
 
-- `--allow-control` allows the commands the table marks control:
-  those that change the receiver, including reading an event
-  register, which clears it, and reading the error queue, which takes
-  the entry the daemon's journal would have kept;
-- `--allow-raw` allows everything: the control commands, commands the
-  table does not know, and the table's raw commands, which can strand
-  the link or wipe the receiver's configuration (`:SYSTem:PRESet`,
-  `:SYSTem:PON`, anything setting `:SYSTem:COMMunicate`,
-  `:DIAGnostic:ERASe`, a `:SYSTem:LANGuage` setting).
+`--allow-raw` makes the daemon a passthrough: each command goes to the
+receiver as the client wrote it, unchecked, and nothing is refused for
+its class, its argument or a chain.  The table only labels the
+command in the log -- query, control, dangerous, or unknown for one
+not in it or a chain -- and decides whether the snapshots are polled
+again after it.
 
-Anything else is refused, naming the flag that would allow it.  Both
-are off by default, and the log records every command that is not a
-scheduled poll.
-
-Without `--allow-raw`, a command is also refused if it chains a
-second one with `;`, if its argument holds anything but letters,
-digits, spaces and `, . + - " _`, or if the table bounds its argument
-and it is outside the bounds.  Raw lifts all three: it sends what it
-is given, and records a chain as raw.  An empty command, a control
-character and non-ASCII are refused whatever the flags, since an
-embedded newline is a second command the receiver answers into the
-next one's reply.
+Whatever the flags, an empty command, a control character and
+non-ASCII are refused, since an embedded newline is a second command
+the receiver answers into the next one's reply.  Both flags are off by
+default, and the log records every command that is not a scheduled
+poll.
 
 `smartclock-cli` talking to the receiver directly has no such flags
 and no gate: it sends whatever it is given.  `flash` sends

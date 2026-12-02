@@ -19,7 +19,7 @@ it was transcribed from a manual and nothing more.
 | ----- | -------- | ---- |
 | Query | 102 | none |
 | Control | 31 | `--allow-control` or `--allow-raw` |
-| Raw | 8 | `--allow-raw` |
+| Dangerous | 8 | `--allow-raw` |
 
 ## Lists that bind
 
@@ -180,18 +180,18 @@ anything reaching the receiver.
 | leap state | Query | `:PTIMe:LEAPsecond:STATe?` H | `:PTIMe:LEAPsecond:STATe?` H |
 | comm settings | Query | `:SYSTem:COMMunicate?` H |  |
 | comm baud | Query | `:SYSTem:COMMunicate:SERial1:BAUD?` H |  |
-| comm baud set | Raw | `:SYSTem:COMMunicate:SERial1:BAUD` M |  |
+| comm baud set | Dangerous | `:SYSTem:COMMunicate:SERial1:BAUD` M |  |
 | comm parity | Query | `:SYSTem:COMMunicate:SERial1:PARity?` H |  |
-| comm parity set | Raw | `:SYSTem:COMMunicate:SERial1:PARity` M |  |
+| comm parity set | Dangerous | `:SYSTem:COMMunicate:SERial1:PARity` M |  |
 | comm pace | Query | `:SYSTem:COMMunicate:SERial1:PACE?` H |  |
-| comm pace set | Raw | `:SYSTem:COMMunicate:SERial1:PACE` M |  |
+| comm pace set | Dangerous | `:SYSTem:COMMunicate:SERial1:PACE` M |  |
 | comm fduplex | Query | `:SYSTem:COMMunicate:SERial1:FDUPlex?` H |  |
-| comm fduplex set | Raw | `:SYSTem:COMMunicate:SERial1:FDUPlex` M |  |
-| comm preset | Raw | `:SYSTem:COMMunicate:SERial1:PRESet` M |  |
-| system preset | Raw | `:SYSTem:PRESet` M | `:SYSTem:PRESet` F |
+| comm fduplex set | Dangerous | `:SYSTem:COMMunicate:SERial1:FDUPlex` M |  |
+| comm preset | Dangerous | `:SYSTem:COMMunicate:SERial1:PRESet` M |  |
+| system preset | Dangerous | `:SYSTem:PRESet` M | `:SYSTem:PRESet` F |
 | language | Query | `:SYSTem:LANGuage?` H | `:SYSTem:LANGuage?` H |
-| language set | Raw | `:SYSTem:LANGuage` M | `:SYSTem:LANGuage` F |
-| flash erase | Raw | `:DIAGnostic:ERASe` M | `:DIAGnostic:ERASe` M |
+| language set | Dangerous | `:SYSTem:LANGuage` M | `:SYSTem:LANGuage` F |
+| flash erase | Dangerous | `:DIAGnostic:ERASe` M | `:DIAGnostic:ERASe` M |
 | temperature | Query | `:DIAGnostic:TEMPerature?` H (58503A) |  |
 | oven current | Query | `:DIAGnostic:ROSCillator:CURRent?` H (58503A) | `:DIAGnostic:ROSCillator:CURRent?` H |
 | efc absolute | Query | `:DIAGnostic:ROSCillator:EFControl:ABSolute?` H (58503A) | `:DIAGnostic:ROSCillator:EFControl:ABSolute?` H |
@@ -214,5 +214,5 @@ anything reaching the receiver.
 | tmode data | Query | `:DIAGnostic:TMODe:DATA?` H (58503A) |  |
 | tmode state | Query | `:DIAGnostic:TMODe:STATe?` H (58503A) |  |
 | ptime utc | Query | `:PTIMe:UTC?` H (58503A) |  |
-| system pon | Raw |  | `:SYSTem:PON` F (Z3816A) |
+| system pon | Dangerous |  | `:SYSTem:PON` F (Z3816A) |
 | reference status | Query |  | `:DIAGnostic:REFerence:STATus?` H (Z3817A) |

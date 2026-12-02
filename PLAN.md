@@ -149,23 +149,27 @@ registers that drive the front-panel alarm.
 ### Commands are gated by class, at the daemon
 
 A client sends SCPI text, which the daemon classifies against the
-command table: Query (no gate), Control (`--allow-control`: setters,
-and reads that clear state -- an event register, `*ESR?`,
-`:SYSTem:ERRor?`), Raw (`--allow-raw`).  Each gate is a daemon flag,
-set outside any client, so a daemon started without it cannot be
-talked into the command.  A command containing `;`, or an argument
-character no value needs, is refused before classification, since a
-query chained to a setter would classify as a query.  Argument ranges
-sit in the table beside the class, so the table, not the typed
-`Control` API, is the safety boundary.  `--allow-raw` allows
-everything: control, the table's raw commands, and SCPI the table does
-not know.  It also lifts the chain, character and range checks, at the
-owner's word that raw should be raw; a chain it sends verbatim and
-records as raw, not as its first command's class.  A control character
-and non-ASCII stay refused for everyone: an embedded newline sends a
-second command whose reply is left in the buffer for whatever asks
-next, which desynchronizes the session rather than merely doing
-something unwise.  A reply
+command table: Query (always sent), Control (`--allow-control`:
+setters, and reads that clear state -- an event register, `*ESR?`,
+`:SYSTem:ERRor?`), Dangerous (refused).  The gate is a daemon flag, set
+outside any client, so a daemon started without it cannot be talked
+into the command.  A command containing `;`, or an argument character
+no value needs, is refused before classification, since a query
+chained to a setter would classify as a query.  Argument ranges sit in
+the table beside the class, so the table, not the typed `Control` API,
+is the safety boundary.
+
+`--allow-raw` is not a permission but a mode, looked at before any
+class: the daemon passes each command through as the client wrote it,
+unchecked and not respelled, at the owner's word that raw means raw.
+The table then only labels the audit row -- its class, or `unknown`
+for a command it lacks or a chain, which is not its first header with
+the rest as an argument -- and decides the refresh after it: a table
+command by its class, an unknown one unless it is a bare `?` query.
+A control character and non-ASCII stay refused for everyone: an
+embedded newline sends a second command whose reply is left in the
+buffer for whatever asks next, which desynchronizes the session rather
+than merely doing something unwise.  A reply
 reports what the device said, not that the operation finished (a
 survey acks in milliseconds).  Every non-poll command is audited in
 the log, so one file answers "what did I do to it, and what did EFC do
@@ -182,9 +186,10 @@ a tier between "the whitelist" and "anything" bought little.  Raw now
 means raw, and the owner accepts that it can strand the link or wipe
 the receiver's state.  Direct mode is direct: it sends what it is
 given.  What keeps an agent from sending those commands is
-`AGENTS.md`, not the tools.  The table keeps them in a `raw` class, off
-the control whitelist, so it still documents them and
-`Control::system_preset` still sends one by id.
+`AGENTS.md`, not the tools.  The table keeps them in its `dangerous`
+class, off the control whitelist, so it still documents them and
+`Control::system_preset` still sends one by id; for a while the class
+was renamed `raw`, until the owner said raw is not a label.
 
 ### The command table is data
 

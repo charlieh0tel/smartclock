@@ -1570,7 +1570,7 @@ typedef enum __attribute__((packed)) status_condition_code {
       0x2e, /* :HOLDover bit 3, longer than :ROSC:HOLD:DUR:THReshold */
   STATUS_HOLDOVER_THRESHOLD_CLEARED = 0x2f,
   STATUS_CONDITION_35 = 0x35, /* does nothing; pll_restart raises it after
-                                 STATUS_HOLDOVER_THRESHOLD_CLEARED (0x47668),
+                                 STATUS_HOLDOVER_THRESHOLD_CLEARED (0x50c58),
                                  the Z3805A 3543B's number for
                                  STATUS_SELFTEST_FAILURE_CLEARED */
   STATUS_CONDITION_36 = 0x36, /* does nothing; status_happening clears it

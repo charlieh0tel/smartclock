@@ -160,14 +160,26 @@ out the image's arguments from it.
   text quoted, a file's name and an image's identifier
   (`58503a-3704`) are not names.  `make rename-functions
   RENAMES='[--dry-run] IMAGE OLD NEW'` (`tools/firmware/rename_functions.py`,
-  tested by `make check-rename-functions`) renames a routine wherever
-  its name lives, names files, exports, sidecars, C, documents and the
-  tools' tables, refusing a new name any image already has and the
-  SCPI handlers, console words, C library, boot and pSOS routines.  A
-  name no names file gives, that an image's `.c` file defines `static`,
-  it renames in the files that define it, the image's other comments
-  and notes, and the documents, refusing a new name already in that
-  image's translation unit or `common/`.
+  tested by `make check-rename-functions`, which firmware CI runs)
+  renames a routine wherever its name lives, names files, exports,
+  sidecars, C, documents and the tools' tables.  It refuses a new name
+  that is already an identifier of an image's code, export or tables;
+  one found only in a comment, a string or a document it prints as a
+  warning, each place named.  It refuses to rename the SCPI handlers,
+  console words, boot and pSOS routines and exception entries; the C
+  library's routines, every name the B3640's list of its libraries'
+  routines gives (`third_party/hp/B3640-97001.pdf`, chapter 7, "List
+  of All Library Routines", read with `pdftotext`), a release close to
+  the images' compiler's (`README.md`, "The calling convention"); and the
+  names `rename-exempt.tsv` gives, each with its reason, which must
+  each be some image's.  A name no names file gives that a
+  hand-written file defines `static`, a `static inline` of a header
+  among them, it renames in the files that define it, or for a header
+  in every file of each image that includes it, and in those images'
+  other comments and notes; one of a `common/` file in every image
+  whose export includes the file.  It refuses a static's new name
+  already in those images' translation units or `common/`, or that is
+  any image's routine.
   Where a plain name would clash in an
   image's link with a `common/` function of different code, the image
   keeps its own copy under the name, as rule 6 of "Shared C" has it,
@@ -481,7 +493,7 @@ whether the diffs class the same copies identical or relocated.  Same
 text is a candidate, not a move: rule 2 is checked only once the
 function is in `common/`.
 1332 functions are defined in two or more images' own C, 1242 of them the same
-text in two or more, 747 the same in every image defining them, and 158
+text in two or more, 746 the same in every image defining them, and 160
 with a copy differing from the most images' by a constant or a name alone.
 
 ## The verification

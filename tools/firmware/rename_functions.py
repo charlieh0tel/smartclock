@@ -10,14 +10,21 @@ A rename is an image, as third_party/firmware/analysis/ names it, or
 name.  RENAMES.tsv gives one a line, tab-separated; # starts a comment.
 
 A routine is a name an image's names files or sidecar give.  A name
-none gives is a static: a function a hand-written .c file of an image's
-rewritten/ defines static at file scope, read from the C itself, its
-comments and strings left out.  A static is renamed only in the files
-that define it, code and comments, in the comments of the image's other
-C, and in its analysis notes, export and sidecar; its new name is
-refused if it is already an identifier of the renamed image or common/,
-the translation unit its export and hand-written C make.  A name that is
-a routine of one image and a static of another is refused.
+none gives is a static: a function a hand-written file of an image
+defines static at file scope, read from the C itself, its comments and
+strings left out.  An image's hand-written files are its own folder's
+under rewritten/, the files of common/ its export includes (as the
+exporter's without= leaves them) and include/'s headers; a static of a
+header is a static inline, one in a bindings/ folder a routine's
+binding.  A static of a .c file is renamed in the files that define it,
+code and comments, and of a header in every hand-written file and the
+export of each image that includes it; a static of common/ or include/
+in every image compiling its file, whichever of them the rename names;
+and its name in the comments of each such image's other C, and in its
+analysis notes, export and sidecar.  Its new name is refused if it is
+already an identifier of those images or common/, the translation unit
+their exports and hand-written C make, or a routine of any image.  A
+name that is a routine of one image and a static of another is refused.
 
 Whole identifiers are renamed, never part of one, and never one a file
 name's extension or a member's dot follows or precedes: in each renamed
@@ -34,19 +41,25 @@ listed, and is refused where common/'s or include/'s code uses the old
 name.  No file of the 58503A 3633 is touched.
 
 Refuses, changing nothing, when an old name is neither a routine nor a
-static of an image renamed; when a new name is already an identifier of any image or of
-common/ (C, export, sidecar or analysis table); when an old name is
-exempt: an SCPI handler (the images' handlers.txt and SCPI trees), a
-console word (docs/firmware/pforth/IMAGE-words.md), a C library routine
-(docs/firmware/libc.md), a boot routine (the sidecar's boot.c), or a
-pSOS routine or exception entry (the sidecar's families); when a
-new name starts with forth_ and the old is not the pForth kernel's; or
-when the renames are not one to one.  After renaming it prints the make
-targets that regenerate what it does not edit and the checks to run;
---check runs them.
+static of an image renamed; when a new name is already an identifier of
+any image or of common/: a word of the code of their C or exports, a
+names file's name or a sidecar's; when an old name is exempt: an SCPI
+handler (the images' handlers.txt and SCPI trees), a console word
+(docs/firmware/pforth/IMAGE-words.md), a C library routine (the
+compiler's manual's list of its libraries' routines, read with
+pdftotext), a boot routine (the sidecar's boot.c), a pSOS routine or
+exception entry (the sidecar's families), or a name
+docs/firmware/rename-exempt.tsv gives; when that table gives a name no
+image has; when a new name starts with forth_ and the old is not the
+pForth kernel's; or when the renames are not one to one.  A new name
+already in a comment, a string or a document, or in code outside a
+static's images, is not refused: each place is printed as a warning.
+After renaming it prints the make targets that regenerate what it does
+not edit and the checks to run; --check runs them.
 """
 
 import argparse
+import bisect
 import dataclasses
 import json
 import os
@@ -63,7 +76,23 @@ REWRITTEN = FIRMWARE / 'rewritten'
 # the folders whose C every image shares
 SHARED_C = (REWRITTEN / 'common', FIRMWARE / 'include')
 PFORTH = pathlib.Path('docs/firmware/pforth')
-LIBC = pathlib.Path('docs/firmware/libc.md')
+# The compiler's manual, of a release close to the images' compiler's
+# (docs/firmware/README.md, "The calling convention"): its "List of All Library
+# Routines" names every routine its libraries define, between these
+# lines, a row's definition name C's name with an underscore before it.
+LIBRARY_MANUAL = pathlib.Path('third_party/hp/B3640-97001.pdf')
+LIBRARY_TABLE_START = 'The following table lists all of the library routines'
+LIBRARY_TABLE_END = 'Support Library and Math Library Descriptions'
+LIBRARY_ROW = re.compile(r'(?<!\w)_(\w+) +lib[cm]?\.a')
+# The routines exempt by hand, a name and its reason a row; a name no
+# image has is an error.
+EXEMPT_TABLE = pathlib.Path('docs/firmware/rename-exempt.tsv')
+EXEMPT_HEADER = ['name', 'reason']
+# the folder of the asm bindings, whose static inline functions bind
+# routines under their names
+BINDINGS = 'bindings'
+# an export's line including a hand-written file
+INCLUDE = re.compile(r'(?m)^#include "([^"]+)"$')
 # this tool and its tests, whose names are not the firmware's
 OWN = (pathlib.Path('tools/firmware/rename_functions.py'), pathlib.Path('tools/firmware/test_rename_functions.py'))
 ALL = 'all'
@@ -143,6 +172,8 @@ C_LITERAL = re.compile(r'(/\*.*?\*/|//[^\n]*)|("(?:\\.|[^"\\\n])*")|(\'(?:\\.|[^
 # comments and literals are blanked from
 C_STATIC = re.compile(r'\bstatic\b[^;{}()=]*?\b([A-Za-z_]\w*)\s*\(')
 C_BRACE = re.compile(r'[{}]')
+# an attribute, blanked before a static's name is looked for
+C_ATTRIBUTE = re.compile(r'__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)')
 C_ASM = re.compile(r'\b(?:__asm__|__asm|asm)\b(?:\s|volatile|__volatile__|goto|inline)*\(')
 # Python: comments and strings, a prefix's b marking bytes
 PY_LITERAL = re.compile(r'(#[^\n]*)|([A-Za-z]*)(\'\'\'|"""|\'|")((?:\\.|(?!\3)[^\\])*?)\3', re.S)
@@ -155,8 +186,6 @@ KERNEL_HEADING = '## The kernel words'
 DIAGNOSTIC_HEADING = '## The diagnostic words'
 WORD_ROW = re.compile(r'^\| `[^`]+` \|(.*)$')
 TABLE_ADDRESS = re.compile(r'`(0x[0-9a-f]+)`')
-# A libc.md row: an address and a routine's name alone.
-LIBC_ROW = re.compile(r'^\| `0x[0-9a-f]+` \| `([A-Za-z_]\w*)` \|')
 
 
 @dataclasses.dataclass
@@ -253,9 +282,22 @@ def load_image(root: pathlib.Path, name: str) -> Image:
     return Image(routines, by_address, handlers, console_words, kernel, boot, psos, exceptions)
 
 
-def libc_names(root: pathlib.Path) -> set[str]:
-    path = root / LIBC
-    return {m.group(1) for line in path.read_text().splitlines() if (m := LIBC_ROW.match(line))} if path.exists() else set()
+def manual_text(path: pathlib.Path) -> str:
+    return subprocess.run(['pdftotext', '-layout', str(path), '-'], capture_output=True, check=True,
+                          text=True).stdout
+
+
+def library_routines(root: pathlib.Path) -> set[str]:
+    """The C names of the routines the compiler's libraries define, from
+    its manual's list of them."""
+    text = manual_text(root / LIBRARY_MANUAL)
+    start = text.index(LIBRARY_TABLE_START)
+    return set(LIBRARY_ROW.findall(text, start, text.index(LIBRARY_TABLE_END, start)))
+
+
+def exempt_by_hand(root: pathlib.Path) -> set[str]:
+    """The names EXEMPT_TABLE exempts."""
+    return {row[0] for row in table_rows(root / EXEMPT_TABLE) if row != EXEMPT_HEADER}
 
 
 def exemptions(root: pathlib.Path, loaded: dict[str, Image]) -> list[tuple[str, set[str]]]:
@@ -263,10 +305,11 @@ def exemptions(root: pathlib.Path, loaded: dict[str, Image]) -> list[tuple[str, 
     return [
         ('an SCPI handler', every(loaded, 'handlers')),
         ('a console word', every(loaded, 'console_words')),
-        ('a C library routine', libc_names(root)),
+        ('a C library routine', library_routines(root)),
         ('a boot routine', every(loaded, 'boot')),
         ('a pSOS routine', every(loaded, 'psos')),
         ('an exception entry', every(loaded, 'exceptions')),
+        (f'named in {EXEMPT_TABLE}', exempt_by_hand(root)),
     ]
 
 
@@ -275,46 +318,92 @@ def every(loaded: dict[str, Image], field: str) -> set[str]:
     return set().union(*(getattr(image, field) for image in loaded.values()))
 
 
-def static_files(root: pathlib.Path, name: str) -> list[pathlib.Path]:
-    """The files whose statics are an image's: its hand-written .c files."""
-    return sorted((root / REWRITTEN / name).rglob('*.c'))
+def export_of(name: str) -> pathlib.Path:
+    return DECOMPILED / name / f'{name}.c'
 
 
-def statics(root: pathlib.Path, name: str) -> dict[str, set[pathlib.Path]]:
-    """The functions an image's static_files define or declare static at
-    file scope, and the files, relative to root, of each."""
+def unit(root: pathlib.Path, name: str) -> set[pathlib.Path]:
+    """An image's hand-written C, relative to root: the files of
+    rewritten/ its export includes, as the exporter's without= leaves
+    them, and its own folder's, which it includes all of; and include/'s
+    headers, which every image takes."""
+    files = {path.relative_to(root) for path in (root / REWRITTEN / name).rglob('*') if path.suffix in C_SUFFIXES}
+    files |= {path.relative_to(root) for path in (root / FIRMWARE / 'include').rglob('*.h')}
+    export = root / export_of(name)
+    if export.exists():
+        for included in INCLUDE.findall(export.read_text()):
+            path = (export.parent / included).resolve()
+            if path.is_relative_to(root.resolve() / REWRITTEN):
+                files.add(path.relative_to(root.resolve()))
+    return files
+
+
+def statics(root: pathlib.Path, files: set[pathlib.Path]) -> dict[str, set[pathlib.Path]]:
+    """The functions files define or declare static at file scope, a
+    header's static inline among them, and the files of each; but a
+    binding's (BINDINGS), named for the routine it binds."""
     found: dict[str, set[pathlib.Path]] = {}
-    for path in static_files(root, name):
-        text = C_LITERAL.sub(lambda m: ' ' * len(m.group(0)), path.read_text())
+    for relative in sorted(files):
+        if BINDINGS in relative.parts:
+            continue
+        text = (root / relative).read_text()
+        for blanked in (C_LITERAL, C_ATTRIBUTE):
+            text = blanked.sub(lambda m: ' ' * len(m.group(0)), text)
         depth, at = 0, 0
         for brace in C_BRACE.finditer(text):
             if depth == 0:
                 for static in C_STATIC.finditer(text, at, brace.start()):
-                    found.setdefault(static.group(1), set()).add(path.relative_to(root))
+                    found.setdefault(static.group(1), set()).add(relative)
             depth = max(0, depth + (1 if brace.group(0) == '{' else -1))
             at = brace.end()
         for static in C_STATIC.finditer(text, at):
-            found.setdefault(static.group(1), set()).add(path.relative_to(root))
+            found.setdefault(static.group(1), set()).add(relative)
     return found
 
 
-def identifiers(root: pathlib.Path, images: list[str]) -> set[str]:
+def code_identifiers(relative: pathlib.Path, text: str) -> set[str]:
+    """The identifiers of a C file's code, its comments and strings left
+    out but an asm statement's."""
+    return {name for start, end, code in spans(relative, text) if code
+            for name in IDENTIFIER.findall(text, start, end)}
+
+
+def identifiers(root: pathlib.Path, images: list[str], loaded: dict[str, Image]) -> set[str]:
     """Every identifier of the images and common/: their C's and
-    exports' words, comments' included, their analysis tables' names and
-    their sidecars'."""
+    exports' code, their names files' names and their sidecars'."""
     found = set()
     folders = [root / REWRITTEN / name for name in images] + [root / folder for folder in SHARED_C]
-    for folder in folders:
-        for path in folder.rglob('*'):
-            if path.suffix in C_SUFFIXES:
-                found |= set(IDENTIFIER.findall(path.read_text()))
+    exports = [root / export_of(name) for name in images]
+    for path in [path for folder in folders for path in folder.rglob('*')] + exports:
+        if path.suffix in C_SUFFIXES and path.exists():
+            found |= code_identifiers(path.relative_to(root), path.read_text())
     for name in images:
-        export = root / DECOMPILED / name / f'{name}.c'
-        if export.exists():
-            found |= set(IDENTIFIER.findall(export.read_text()))
+        found |= loaded[name].routines
         for file in NAMES_FILES:
             found |= {row[2] for row in table_rows(root / ANALYSIS / name / file) if len(row) > 2}
     return found
+
+
+def mentions(root: pathlib.Path, news: set[str]) -> list[str]:
+    """Where each new name is already written though not an identifier
+    a rename collides with: in a comment, a string or a document's prose,
+    or in code outside a static's scope; each place a warning."""
+    warnings = []
+    pattern = occurrence(sorted(news))
+    for relative in searched(root):
+        try:
+            text = (root / relative).read_text()
+        except UnicodeDecodeError:
+            continue
+        found: dict[tuple[str, str], list[int]] = {}
+        for match, code in hits(text, spans(relative, text), pattern):
+            kind = ('code outside its scope' if code else 'a comment') if relative.suffix in C_SUFFIXES \
+                else 'a string or comment' if relative.suffix in LITERALS else 'the text'
+            found.setdefault((match.group(1), kind), []).append(line_of(text, match.start()))
+        for (new, kind), lines in found.items():
+            warnings.append(f"{new} is already in {relative}, {kind}, line{'s' if len(lines) > 1 else ''} "
+                            f"{', '.join(str(line) for line in lines)}")
+    return warnings
 
 
 def image_of(relative: pathlib.Path, images: list[str]) -> str | None:
@@ -384,12 +473,14 @@ def spans(relative: pathlib.Path, text: str) -> list[tuple[int, int, bool]]:
     code), code meaning outside comments, for common/'s refusal."""
     if relative.suffix in C_SUFFIXES:
         asm = asm_ranges(text)
+        asm_starts = [start for start, _ in asm]
         pieces, at = [], 0
         for literal in C_LITERAL.finditer(text):
             pieces.append((at, literal.start(), True))
+            within = bisect.bisect_right(asm_starts, literal.start()) - 1
             if literal.group(1):
                 pieces.append((literal.start(), literal.end(), False))
-            elif any(start <= literal.start() < end for start, end in asm):
+            elif within >= 0 and literal.start() < asm[within][1]:
                 pieces.append((literal.start(), literal.end(), True))
             at = literal.end()
         return pieces + [(at, len(text), True)]
@@ -419,14 +510,18 @@ def line_of(text: str, at: int) -> int:
 def new_name_refusals(root: pathlib.Path, images: list[str], loaded: dict[str, Image],
                       by_old: dict[str, dict[str, str]], static_names: set[str]) -> list[str]:
     """Why each new name may not be taken: an identifier already of its
-    scope, or the pForth kernel's prefix on a routine not the kernel's."""
+    scope, a static's the name of any image's routine, or the pForth
+    kernel's prefix on a routine not the kernel's."""
     refusals = []
-    existing = identifiers(root, images)
+    existing = identifiers(root, images, loaded)
     for old, renamed in by_old.items():
         for new in sorted(set(renamed.values())):
             if old in static_names:
                 scope = [name for name, static_new in renamed.items() if static_new == new]
-                if new in identifiers(root, scope):
+                routine_of = [name for name in images if new in loaded[name].routines]
+                if routine_of:
+                    refusals.append(f"{new}: the name of a routine of {', '.join(routine_of)}")
+                elif new in identifiers(root, scope, loaded):
                     refusals.append(f"{new}: already an identifier of {', '.join(scope)} or common/")
             elif new in existing:
                 refusals.append(f"{new}: already an identifier of an image or common/")
@@ -440,7 +535,8 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
     result = Plan()
     images = sorted(p.parent.name for p in (root / ANALYSIS).glob('*/names.tsv') if p.parent.name != LEFT_OUT)
     loaded = {name: load_image(root, name) for name in images}
-    file_statics = {name: statics(root, name) for name in images}
+    units = {name: unit(root, name) for name in images}
+    file_statics = {name: statics(root, units[name]) for name in images}
     static_names = set()
     by_old: dict[str, dict[str, str]] = {}
     for rename in renames:
@@ -461,6 +557,10 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
             holders = static_holders
             static_names.add(old)
         targets = holders if image == ALL else [image] if image in holders else []
+        if static_holders and targets and image != ALL:
+            # a shared file's static is renamed in every image compiling it
+            sites = file_statics[image][old]
+            targets = [name for name in holders if file_statics[name][old] & sites]
         if not targets:
             result.refusals.append(f"{old}: neither a routine nor a static of {image}")
         for name in targets:
@@ -474,18 +574,32 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
             if new in by_old:
                 result.refusals.append(f"{new}: both a new name and an old one")
     result.refusals += new_name_refusals(root, images, loaded, by_old, static_names)
+    for name in sorted(exempt_by_hand(root) - every(loaded, 'routines')):
+        result.refusals.append(f"{name}: {EXEMPT_TABLE} exempts it, but no image has it")
     exempt = exemptions(root, loaded)
     for old in by_old:
         kinds = [kind for kind, names in exempt if old in names]
         if kinds:
             result.refusals.append(f"{old}: exempt, {' and '.join(kinds)}")
+    # Where a static's code is renamed: the files that define it, or for
+    # a header's, every file of each image compiling it; and the new names
+    # in each such file no one image owns, one unless the renames differ.
+    reach: dict[str, set[pathlib.Path]] = {}
+    shared_names: dict[tuple[str, pathlib.Path], set[str]] = {}
+    for old in static_names:
+        for name, new in by_old.get(old, {}).items():
+            sites = file_statics[name][old]
+            files = units[name] | {export_of(name)} if any(site.suffix == '.h' for site in sites) else sites
+            reach.setdefault(old, set()).update(files)
+            for relative in files:
+                if image_of(relative, images) is None:
+                    shared_names.setdefault((old, relative), set()).add(new)
     if result.refusals:
         return result
+    result.warnings += mentions(root, {new for renamed in by_old.values() for new in renamed.values()})
     holders = {old: {name for name in images
                      if old in (file_statics[name] if old in static_names else loaded[name].routines)}
                for old in by_old}
-    defining = {old: set().union(*(file_statics[name][old] for name in renamed))
-                for old, renamed in by_old.items() if old in static_names}
     uniform = {old: next(iter(set(renamed.values())))
                for old, renamed in by_old.items()
                if len(set(renamed.values())) == 1 and set(renamed) >= holders[old]}
@@ -507,10 +621,14 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
         changes, lines = [], []
         for match, code in found:
             old = match.group(1)
-            if old in static_names and code and relative.suffix in C_SUFFIXES and relative not in defining[old]:
-                # a file's static is code in that file alone
+            if old in static_names and code and relative.suffix in C_SUFFIXES and relative not in reach[old]:
                 continue
-            new = by_old[old].get(image) if image is not None else None
+            shared = shared_names.get((old, relative), set())
+            if len(shared) > 1:
+                result.refusals.append(f"{old}: {relative}:{line_of(text, match.start())} is compiled by images the "
+                                       f"renames give it {len(shared)} names in")
+                continue
+            new = next(iter(shared), None) or (by_old[old].get(image) if image is not None else None)
             new = new or uniform.get(old)
             if new is not None:
                 changes.append((match.start(), match.end(), new))

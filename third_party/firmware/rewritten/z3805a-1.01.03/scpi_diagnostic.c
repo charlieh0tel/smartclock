@@ -64,16 +64,6 @@ enum {
   SCPI_DIAGNOSTIC_PTEST_PRED = 1,
 };
 
-/* :DIAGnostic:ROSCillator:PTESt:STATe?'s first item's choices, its
- * response's list (0x58202). */
-enum {
-  SCPI_DIAGNOSTIC_PTEST_ARM = 0,
-  SCPI_DIAGNOSTIC_PTEST_FAIL = 1,
-  SCPI_DIAGNOSTIC_PTEST_OFF = 2,
-  SCPI_DIAGNOSTIC_PTEST_PASS = 3,
-  SCPI_DIAGNOSTIC_PTEST_RUN = 4,
-};
-
 /* :DIAGnostic:ROSCillator:PTESt:STATe?'s response: the test's state's
  * choice, then its passes. */
 typedef struct scpi_diagnostic_ptest_state {

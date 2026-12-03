@@ -622,11 +622,12 @@ check-scpi-tree:
 # enumerator, a register header's bit or a named constant is, and a
 # constant defined twice.  check-magic-numbers fails on a finding of a
 # checked kind that the image's analysis/IMAGE/magic-allow.tsv does not justify, or on
-# a row there no finding matches; magic-numbers prints every finding,
-# the unchecked kinds too.
+# a row there no finding matches, or if the checker fails its own tests;
+# magic-numbers prints every finding, the unchecked kinds too.
 MAGIC_NUMBERS = CLANG="$(CLANG)" DECOMPILED_CFLAGS="$(DECOMPILED_CFLAGS)" \
 	python3 -I $(ROOT)/tools/firmware/magic_check.py --image $(IMAGE)
 check-magic-numbers:
+	python3 $(ROOT)/tools/firmware/test_magic_check.py
 	$(MAGIC_NUMBERS) --check
 
 magic-numbers:

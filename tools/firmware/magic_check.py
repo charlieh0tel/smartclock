@@ -257,6 +257,25 @@ def integer_literal(node):
     return None
 
 
+def enum_values(node):
+    """An enum declaration's enumerators by value, {value: [enumerator]}."""
+    values = {}
+    value = -1
+    for constant in node.get('inner', ()):
+        if constant.get('kind') != 'EnumConstantDecl':
+            continue
+        given = [child for child in constant.get('inner', ()) if 'value' in child]
+        value = int(given[0]['value']) if given else value + 1
+        values.setdefault(value, []).append(constant['name'])
+    return values
+
+
+def bit_enum(enum, values):
+    """Whether an enum's values are bits, which combine."""
+    powers = all(value > 0 and value & (value - 1) == 0 for value in values)
+    return powers and (len(values) > 1 or bool(BIT_ENUM_NAME.search(enum)))
+
+
 def record_of(type_name):
     return re.sub(r'^(?:(?:const|volatile|struct|union) )*|[ *]+$', '', type_name)
 
@@ -370,19 +389,11 @@ class Image:
 
     def index_enum(self, node):
         values = self.enums.setdefault(node['name'], {})
-        value = -1
-        for constant in node.get('inner', ()):
-            if constant.get('kind') != 'EnumConstantDecl':
-                continue
-            given = [child for child in constant.get('inner', ()) if 'value' in child]
-            value = int(given[0]['value']) if given else value + 1
-            values.setdefault(value, []).append(constant['name'])
+        for value, names in enum_values(node).items():
+            values.setdefault(value, []).extend(names)
 
     def bit_enum(self, enum):
-        """Whether an enum's values are bits, which combine."""
-        values = self.enums.get(enum, {})
-        powers = all(value > 0 and value & (value - 1) == 0 for value in values)
-        return powers and (len(values) > 1 or bool(BIT_ENUM_NAME.search(enum)))
+        return bit_enum(enum, self.enums.get(enum, {}))
 
     def enumerators(self, enum, value):
         """The enumerators naming a value: its own, or for an enum of bits

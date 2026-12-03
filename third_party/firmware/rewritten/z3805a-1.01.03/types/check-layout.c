@@ -1085,8 +1085,9 @@ CHECK_SIZE(io_device_stubs, 0x24);
 CHECK_SIZE(io_device_stubs, sizeof(io_device_jumps));
 CHECK_SIZE(pforth_word_header, 0x0c);
 CHECK_FIELD(pforth_word_header, flags, 0x0a);
-CHECK_SIZE(diag_word_entry, 0x26);
-CHECK_SIZE(diag_word_entry[86], 0xcc4);
+/* the diagnostic words' table, console_words, 81 entries from 0x1ca14 */
+CHECK_SIZE(diag_word_entry, 0x1ca3a - 0x1ca14);
+CHECK_SIZE(diag_word_entry[81], 0x1d61a - 0x1ca14);
 CHECK_FIELD(diag_word_entry, argument_count, 0x1e);
 CHECK_FIELD(diag_word_entry, result_count, 0x22);
 

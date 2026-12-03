@@ -7810,6 +7810,7 @@ extern void * installer_exception_hook; /* 0010b04c */
 extern uint8_t installer_exception_hook_per_task; /* 0010b050 */
 extern uint8_t installer_kernel_running; /* 0010b052 */
 extern uint32_t installer_task_console; /* 0010b05c */
+extern uint32_t installer_task_root; /* 0010b064 */
 extern uint32_t installer_task_scpi; /* 0010b06c */
 extern uint32_t installer_pllc_exchange; /* 0010b07c */
 extern uint32_t installer_idle_loops; /* 0010b0a4 */
@@ -8825,6 +8826,7 @@ __asm__(".set installer_status_ready, 0x0010ad68");
 __asm__(".set installer_status_register_layouts, 0x00107a12");
 __asm__(".set installer_status_report_messages, 0x00107a44");
 __asm__(".set installer_task_console, 0x0010b05c");
+__asm__(".set installer_task_root, 0x0010b064");
 __asm__(".set installer_task_scpi, 0x0010b06c");
 __asm__(".set installer_task_spoo, 0x0010b026");
 __asm__(".set installer_vectors, 0x00100000");
@@ -11469,6 +11471,7 @@ void installer_system_init(void);
 void installer_start(void);
 void installer_restart(void);
 void installer_scpi_task_start(void);
+void installer_root_task(void);
 int32_t installer_stack_measure(void *task,uint32_t *usage);
 void installer_stack_usage_report(void);
 uint16_t installer_enter_supervisor_mode(void);
@@ -48653,6 +48656,9 @@ __asm__(
 /* installer::00100d1e */
 /* installer_scpi_task_start: rewritten in installer_scpi_engine.c */
 
+/* installer::00100d3e */
+/* installer_root_task: rewritten in installer_main.c */
+
 /* installer::00100da2 */
 /* installer_stack_measure: rewritten in installer_os.c */
 
@@ -58218,6 +58224,8 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 #include "../../rewritten/58503b-1.01.04/installer/installer_debug.c"
 
 #include "../../rewritten/58503b-1.01.04/installer/installer_leds.c"
+
+#include "../../rewritten/58503b-1.01.04/installer/installer_main.c"
 
 #include "../../rewritten/58503b-1.01.04/installer/installer_records.c"
 

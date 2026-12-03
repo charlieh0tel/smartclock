@@ -3056,6 +3056,7 @@ installer	function	relocated	masked	0x100c7c	installer_system_init	installer	26	
 installer	function	relocated	masked	0x100c96	installer_start	installer	72	0x100c92	72		
 installer	function	identical	exact	0x100d1c	installer_restart	installer	4	0x100d1a	4		
 installer	function	relocated	masked	0x100d20	installer_scpi_task_start	installer	32	0x100d1e	32		
+installer	function	changed	fuzzy	0x100d40	installer_root_task	installer	98	0x100d3e	98	1.000	21 -> 21 instructions: 1 replaced, 0 inserted, 0 deleted; first: moveb #4,%sp@- -> moveb #64,%sp@-
 installer	function	identical	exact	0x100da4	installer_stack_measure	installer	62	0x100da2	62		
 installer	function	identical	exact	0x100e42	installer_region_find_segment	installer	34	0x100e40	34		
 installer	function	identical	exact	0x100e64	installer_stack_usage	installer	26	0x100e62	26		
@@ -3387,7 +3388,6 @@ installer	label	identical	references	0x1007d0	installer_exception_names	data	228
 installer	label	changed	references	0x100cde	installer_revision_text	data	5	0x100cda	5	0.000	5 of 5 bytes differ, 5 outside pointers, first at +0
 installer	piece	changed	references	0x100cde	piece_100cde	installer	8	0x100cda	18	0.364	replaced: its callers call this routine in its place; 3 -> 8 instructions: 3 replaced, 5 inserted, 0 deleted; first: addqw #8,%a5@-; moveq #117,%d1 -> addqw #3,%a1@-; moveq #105,%d2
 installer	label	identical	bytes	0x100ce3	installer_copyright_text	data	56	0x100ce2	56		
-installer	piece	changed	fuzzy	0x100d40	piece_100d40	installer	98	0x100d3e	98	1.000	21 -> 21 instructions: 1 replaced, 0 inserted, 0 deleted; first: moveb #4,%sp@- -> moveb #64,%sp@-
 installer	piece	identical	exact	0x100de2	piece_100de2	installer	96	0x100de0	96		
 installer	label	identical	references	0x1014ce	installer_kernel_checksum	data	4	0x101518	4		
 installer	label	identical	bytes	0x1014d4	installer_psos_name	data	12	0x10151e	12		

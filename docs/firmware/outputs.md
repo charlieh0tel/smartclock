@@ -218,7 +218,21 @@ own and records it in a mask (`0x100c30`; the boot code's
 `SOPBC` its complement), so a failure stays lit after start-up.  A
 hardware reset clears the OPR, which drives every pin high until the
 reset code runs: all six would light for a moment at power-on.  The
-installer writes the port nowhere, so OP3 stays lit while it runs.
+Z3805A 3543B's installer writes the port in two places.  Its kernel's
+start (`installer_kernel_init`, the call at `0x102854`) runs DUART
+channel B's device init (`0x1033b0`, the I/O table's first entry),
+which copies the boot code's mask at `0x10ab2e` into
+`installer_duart_shadow` (`0x10ad40`, `+0x0b`) and writes it as
+`duart_init` does (`0x1034a0` to `0x1034b8`); then
+`installer_root_task` (`0x100d40`) resets OP2 with
+`installer_duart_output_bits` (`0x1039e0`), which nothing else calls.
+Entered from the reset code's failure branches (`0x746`), the mask
+holds OP3 and the boot code's failed tests (`0x75c`, `0x8fc`, `0xa32`,
+`0xa50`), so those and OP2 stay lit and the other bits go out.
+Entered through `0xa58`, trap #11 from a primary, the unpacker writes
+nothing at `0x10ab2e` (it fills `0x100400` to `0x10aad2`, `restart.md`, "Forced installer
+entry with an unusable primary"),
+so the mask is the byte the primary left there, which was not traced.
 OP0 and OP1, which the two routines `duart_op0_set` and
 `duart_op1_set` drive, have no callers.
 

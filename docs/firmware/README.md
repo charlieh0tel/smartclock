@@ -1771,8 +1771,8 @@ starts and sends to the spool task after (`console_init`, from
 `root_task` and spooled from `scpi_task`).  A function written by
 hand is reached through its decompiled reading's calls, which the
 sidecar lists ("calls", "passed"), not through the hand's.
-Of the functions run, 606 of the primary's and 55 of
-the installer's run in user mode alone, and 224 and 23 in both, figures the report prints and `make check-report-figures` checks against the last one it saved.  The image refers to a handler only from its node's setter
+Of the functions run, 606 of the primary's and 69 of
+the installer's run in user mode alone, and 224 and 28 in both, figures the report prints and `make check-report-figures` checks against the last one it saved.  The image refers to a handler only from its node's setter
 or query slot, 499 slots in 459 nodes, which only `scpi_call_handler`
 (`0x29642`) calls through, from `scpi_interpret`, from `scpi_task`: no
 console word, spooled request or timer reaches one.  A case of one whose copies both stop at a
@@ -2022,7 +2022,7 @@ copies them, from `0x1084da` and `0x108578` to `0x10ab84` and
 `0x10ab60`, and its data area, from `0x10b0c8`, as
 `installer_kernel_init` (`0x1026de`) makes it, run to the same places
 as `kernel_init`, whose bytes it is; its status object, `0x10ad06`, as
-its root task (`0x100d40`) has `0x107a00` make it, passing its address
+its root task, `installer_root_task` (`0x100d40`), has `0x107a00` make it, passing its address
 to `status_create`'s copy (`0x105d98`), whose model, a register of it
 and its error queue a parameter is given by type as the primary's
 are.  The root task creates no exchange
@@ -2062,8 +2062,8 @@ report's D5 share, as the Z3805A's, and its SCPI session's, which
 reaches `:DIAG:OS:PROC?` and whose memory column also starts from the
 D6 each copy of `scpi_interpret` leaves.
 
-In the Z3805A 3543B image this gives 2041 functions, 1700 the
-primary's and 341 the installer's, and every one but the 12 thunks
+In the Z3805A 3543B image this gives 2042 functions, 1700 the
+primary's and 342 the installer's, and every one but the 12 thunks
 decompiles.  137 switches are recovered; `0x24ff2` and `0x25140`, a
 `jmp (d8,PC,D6.w)` with no table load, are not, and need not be: each
 enters an unrolled run of shifts part way, all of it code already

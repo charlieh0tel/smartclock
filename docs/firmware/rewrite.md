@@ -14,14 +14,14 @@ this says what each is and where.
 - That none is missing is a link's result, not a count: `make
   check-link` links the image from the hand-written C and the assembly
   alone, the decompiled C left out, every function required (below,
-  "Other checks").  The Z3805A 3543B's link requires all 2041 of its
-  functions and finds each defined: 1555 by hand-written C, 474 by
+  "Other checks").  The Z3805A 3543B's link requires all 2042 of its
+  functions and finds each defined: 1556 by hand-written C, 474 by
   assembly and 12 as another routine's name.
 - Each hand-written function is run on mc683xx's CPU32 beside the image's own
   copy, from the same state, and must leave the same results, RAM,
   registers and device and kernel calls, in the same order.  1312 of
   the primary's functions agree, 6 differ for known reasons, none
-  fail; the installer's 237 agree.
+  fail; the installer's 238 agree.
 - It is a checked reading of the firmware, not a replacement for it:
   it does not build a flashable image, and it has never run on a board.
 - Reproduce with `make check-decompiled` and `make report-decompiled`;
@@ -29,7 +29,7 @@ this says what each is and where.
 
 ## Scope
 
-- Hand-written: 1318 of the primary's functions and 237 of the
+- Hand-written: 1318 of the primary's functions and 238 of the
   installer's (`third_party/firmware/images/z3805a-3543b.bin`), a file to a
   module.  Kept as the image's instructions, reassembled and checked
   byte for byte: 474 routines -- the pSOS kernel's, the pForth
@@ -491,8 +491,8 @@ code reaches through the table's address.
 What is shared, counted by `make check-common` from the files:
 `common/` holds 919 functions the exports name and 214
 static helpers, in 231 files; the rest is each image's own:
-636 functions the Z3805A 3543B's export names, 751 the
-58503A 3704's and 618 the Z3801A 3543's.  Each image's
+637 functions the Z3805A 3543B's export names, 752 the
+58503A 3704's and 619 the Z3801A 3543's.  Each image's
 hand-written C is the two together, as its link check counts it.
 
 What could be shared yet, the copies a join sent back to each image or
@@ -504,8 +504,8 @@ text, comments and white space aside, how the others differ, and
 whether the diffs class the same copies identical or relocated.  Same
 text is a candidate, not a move: rule 2 is checked only once the
 function is in `common/`.
-1331 functions are defined in two or more images' own C, 1242 of them the same
-text in two or more, 752 the same in every image defining them, and 154
+1332 functions are defined in two or more images' own C, 1243 of them the same
+text in two or more, 752 the same in every image defining them, and 155
 with a copy differing from the most images' by a constant or a name alone.
 
 ## The verification
@@ -878,13 +878,13 @@ check-link`, `make check-scpi-tree`):
 | bindings | 73 of the primary's and 18 of the installer's agree, every `register` routine's |
 | SCPI trees (`check-scpi-tree`) | 2055 and 38 objects identical |
 | function check, primary | 1312 agree, 6 known, 0 skipped, 0 failed |
-| function check, installer | 237 agree, 0 known, 0 skipped, 0 failed |
+| function check, installer | 238 agree, 0 known, 0 skipped, 0 failed |
 | status register, primary | 20 functions touch it: 20 agree, 0 known, 0 failed |
-| status register, installer | 5 functions touch it: 5 agree, 0 known, 0 failed |
+| status register, installer | 6 functions touch it: 6 agree, 0 known, 0 failed |
 | status register's paths, primary | 59 functions traced: 59 reach every event and arm; 59 agree, 0 known, 0 failed, 0 not run |
-| status register's paths, installer | 9 functions traced: 8 reach every event and arm; 9 agree, 0 known, 0 failed, 0 not run |
+| status register's paths, installer | 10 functions traced: 9 reach every event and arm; 10 agree, 0 known, 0 failed, 0 not run |
 | pForth console sessions | 8 of 8 agree |
-| cases, in the agreeing functions | 26,118 of 26,784 compared, the rest skipped |
+| cases, in the agreeing functions | 26,134 of 26,800 compared, the rest skipped |
 | stack headroom | no case deeper than the image's by more than 256 bytes, or 16 above a floor; the console's data stack 56 bytes clear, the image's 58 |
 
 A case is skipped where both copies stop at something the harness does
@@ -1119,49 +1119,49 @@ The 58503A 3704 port has its own document,
 [`58503a-3704.md`](58503a-3704.md), held to this one's method and
 checks (its "The function check"), every C function of it written by
 hand as this one's are (its "The hand-written C"), 1422 of the
-primary's and 248 of the installer's, none left as the decompiler's
+primary's and 249 of the installer's, none left as the decompiler's
 reading: of its function check, the primary's 1418
-agree, 4 are known and none skipped or failed, and the installer's 248
+agree, 4 are known and none skipped or failed, and the installer's 249
 agree, 0 skipped; its console sessions agree, 8 of 8.  The 58503A
-3704's link requires all 2151 of its functions and finds each defined:
-1670 by hand-written C, 468 by assembly and 13 as another routine's
+3704's link requires all 2152 of its functions and finds each defined:
+1671 by hand-written C, 468 by assembly and 13 as another routine's
 name.  The Z3815A 4010's, [`z3815a-4010.md`](z3815a-4010.md), seeded
 from the 58503A's, is the fourth image to share `common/`, its own code
 read in its waves and link runs, until every C function of it was
 written by hand, held to the same standard.  The Z3815A 4010's link
-requires all 2403 of its functions and finds each defined: 1912 by
+requires all 2404 of its functions and finds each defined: 1913 by
 hand-written C, 478 by assembly and 13 as another routine's name.  The Z3801A
 3543's, [`z3801a-3543.md`](z3801a-3543.md), seeded from the Z3805A's and
 the third image to share `common/`, has its C functions written by
-hand too, the primary's 1300 and the installer's 237, none left as the
+hand too, the primary's 1300 and the installer's 238, none left as the
 decompiler's reading, the rest the image's assembly, and is held to
 the same standard: of its function check, the primary's 1294 agree, 6
 are known and 0
-skipped, none failed, and the installer's 237 agree, 0 skipped; its
+skipped, none failed, and the installer's 238 agree, 0 skipped; its
 console sessions agree, 8 of 8.  The Z3801A 3543's link requires all
-2017 of its functions and finds each defined: 1537 by hand-written C,
+2018 of its functions and finds each defined: 1538 by hand-written C,
 468 by assembly and 12 as another routine's name.  The Z3817A
 3752's, [`z3817a-3752.md`](z3817a-3752.md), seeded from the Z3815A's
 and, for its Oncore code, the 58503A's, is the fifth image to share
 `common/`, every C function of it written by hand and held to the same
-standard.  The Z3817A 3752's link requires all 2155 of its functions and
-finds each defined: 1670 by hand-written C, 473 by assembly and 12 as another
+standard.  The Z3817A 3752's link requires all 2156 of its functions and
+finds each defined: 1671 by hand-written C, 473 by assembly and 12 as another
 routine's name.  The Z3816A 4001's, [`z3816a-4001.md`](z3816a-4001.md),
 seeded from the 58503A's and, for what the 58503A has no counterpart
 of, the Z3815A's, is the sixth image to share `common/`, every C
 function of it written by hand and held to the same standard.  The
-Z3816A 4001's link requires all 2139 of its functions and finds each
-defined: 1654 by hand-written C, 473 by assembly and 12 as another routine's
+Z3816A 4001's link requires all 2140 of its functions and finds each
+defined: 1655 by hand-written C, 473 by assembly and 12 as another routine's
 name.  The 58503B 1.01.04's, [`58503b-1.01.04.md`](58503b-1.01.04.md),
 seeded from the Z3817A's and, for what the Z3817A has no counterpart
 of, the Z3816A's, is the seventh image to share `common/`, every C
 function of it written by hand and held to the same standard.  The
-58503B 1.01.04's link requires all 2207 of its functions and finds each
-defined: 1722 by hand-written C, 473 by assembly and 12 as another routine's
+58503B 1.01.04's link requires all 2208 of its functions and finds each
+defined: 1723 by hand-written C, 473 by assembly and 12 as another routine's
 name.  The Z3805A 1.01.03's, [`z3805a-1.01.03.md`](z3805a-1.01.03.md),
 seeded from the 58503B's and, for what the 58503B has no counterpart
 of, the Z3815A's, is the eighth image to share `common/`, every C
 function of it written by hand and held to the same standard.  The
-Z3805A 1.01.03's link requires all 2295 of its functions and finds each
-defined: 1807 by hand-written C, 476 by assembly and 12 as another routine's
+Z3805A 1.01.03's link requires all 2296 of its functions and finds each
+defined: 1808 by hand-written C, 476 by assembly and 12 as another routine's
 name.

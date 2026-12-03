@@ -1647,9 +1647,10 @@ PRIMARY = Profile(
 # "The installer's RAM").  installer_kernel_init (0x1026de) and
 # installer_kernel_create_x (0x101d84) are kernel_init's and
 # kernel_create_x's bytes, 0xeca06 higher, so that they run to the same
-# places.  The installer's root task (0x100d40) creates no exchange
-# itself and sets up the status system with 0x107a00, which passes
-# INSTALLER_STATUS_OBJECT's address to status_create's copy (0x105d98),
+# places.  The installer's root task, installer_root_task (0x100d40),
+# creates no exchange itself and sets up the status system with
+# 0x107a00, which passes INSTALLER_STATUS_OBJECT's address to
+# status_create's copy (0x105d98),
 # before it starts its spool (0x103efe), which creates "spoo"
 # (0x104088), passing the name to ident, psos_create_x and
 # psos_create_t, and keeps its id at 0x10afbe; the root task then sends the spool the SCPI task's creator,

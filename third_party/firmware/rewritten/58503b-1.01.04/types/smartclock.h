@@ -1855,9 +1855,9 @@ typedef struct oncore_corrections_fields {
 /* @@Bn: one channel's time estimate. */
 typedef struct oncore_raim_channel {
   uint8_t satellite;
-  uint8_t mode;           /* the Bn and En decoders copy the channel's
-                             @@Ea mode here (0x57f98) */
-  uint32_t time_estimate; /* ns */
+  oncore_channel_mode mode; /* the Bn and En decoders copy the channel's
+                               @@Ea mode here (0x57f98) */
+  uint32_t time_estimate;   /* ns */
 } oncore_raim_channel;
 
 /* The Time RAIM record, @@Bn's and @@En's, which their decoders fill by

@@ -44,7 +44,7 @@ void print_leap_check_state(void) {
 }
 
 /* The loop's stage, named, by diag_pr_pll's jump table at 0x2bc12. */
-static char* console_stage_name(pll_stage stage) {
+static const char* console_stage_name(pll_stage stage) {
   switch (stage) {
     case PLL_STAGE_INVALID:
       return "invalid";

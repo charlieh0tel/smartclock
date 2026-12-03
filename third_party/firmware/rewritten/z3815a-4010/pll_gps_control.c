@@ -418,7 +418,7 @@ static void pll_gps_control_diag_retry(uint8_t tries) {
 /* A diagnostic send's next second: on success its acknowledgment's
  * state, else a retry. */
 static void pll_gps_control_diag_send(int16_t code, int32_t* arguments,
-                                      uint8_t ack_state) {
+                                      pll_gps_diag_state ack_state) {
   static const uint8_t SEND_TRIES = 20;
 
   interval_next_reading(INTERVAL_ARM_PLAIN, NULL);

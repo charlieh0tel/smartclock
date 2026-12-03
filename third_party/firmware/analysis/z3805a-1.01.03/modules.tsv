@@ -1320,7 +1320,6 @@
 0x1de90	drtb_read	devices/duartb
 0x1e9c6	duartb_isr	devices/duartb
 0x1e0d8	duart_input_port_read	devices/duart	row added by hand for the 58503A 3704
-0x1e0e8	duart_output_bit_set	devices/duart	row added by hand for the 58503A 3704
 0x53166	nmea_decode_12_satellites	applications/gps/oncore	row added by hand for the 58503A 3704
 0x64260	strtol	platform/stdlib	the C library beside the strings; row added by hand for the Z3815A 4010
 0x6441a	strtoul	platform/stdlib	the C library beside the strings; row added by hand for the Z3815A 4010

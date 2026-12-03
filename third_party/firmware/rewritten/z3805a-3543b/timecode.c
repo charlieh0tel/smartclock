@@ -46,7 +46,7 @@ char tcode_request(timecode_format format) {
  * tens are taken of it as unsigned, as the image takes them (0x13a6a). */
 void es_build(uint32_t date, uint32_t time) {
   /* The ES message's status bits. */
-  static const uint16_t ES_TIME_VALID = 0x01;
+  static const uint16_t ES_STATUS_TIME_INVALID = 0x01;
   static const uint16_t ES_LEAP_ADD = 0x02;
   static const uint16_t ES_LEAP_TODAY = 0x04;
   static const uint16_t ES_HOLDOVER = 0x10;
@@ -60,7 +60,7 @@ void es_build(uint32_t date, uint32_t time) {
     offset = 0;
   }
   uint16_t day = day_of_year(date);
-  uint16_t status = time_valid() == 0 ? ES_TIME_VALID : 0;
+  uint16_t status = time_valid() == 0 ? ES_STATUS_TIME_INVALID : 0;
 
   if (nv_settings.leap_pending && nv_settings.leap_date == date) {
     status |= ES_LEAP_TODAY;

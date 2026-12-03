@@ -112,8 +112,9 @@ static uint8_t timecode_ones(uint32_t value) {
  * (0x23bbc).  The Z3805A 3543B's but for the time zone, the status bits
  * of an unknown offset, a time zone and UTC, and the message's lengths. */
 void es_build(uint32_t date, uint32_t time) {
-  /* The ES message's status bits. */
-  static const uint16_t ES_TIME_UNSET = 0x01; /* the clock or the offset */
+  /* The ES message's status bits; the time invalid for the clock or the
+   * offset. */
+  static const uint16_t ES_STATUS_TIME_INVALID = 0x01;
   static const uint16_t ES_LEAP_ADD = 0x02;
   static const uint16_t ES_LEAP_TODAY = 0x04;
   static const uint16_t ES_HOLDOVER = 0x10;
@@ -130,11 +131,11 @@ void es_build(uint32_t date, uint32_t time) {
   if (!offset_valid) {
     offset = 0;
   }
-  uint16_t status = !offset_valid ? ES_TIME_UNSET : 0;
+  uint16_t status = !offset_valid ? ES_STATUS_TIME_INVALID : 0;
   uint16_t day = day_of_year(date);
 
   if (time_valid() == 0) {
-    status = ES_TIME_UNSET;
+    status = ES_STATUS_TIME_INVALID;
   }
   if (nv_settings.leap_pending && nv_settings.leap_date == date) {
     status |= ES_LEAP_TODAY;

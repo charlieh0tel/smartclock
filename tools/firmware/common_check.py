@@ -47,9 +47,8 @@ without=) is not asked about it: a header, having none of the device it
 serves; a file of common/'s code, lacking every function it defines,
 none of which its export names (rewrite.md, "Shared C", "A file for
 some images"), where an image that takes every file (EVERY_FILE_IMAGES)
-leaves none out and two or more images share each.  And each export says which
-file of common/ defines each function it names, in its sidecar's
-"rewritten" and its C's comment, as the exporter writes them.
+leaves none out and two or more images share each.  That each export
+names the file defining each function it names is export_check.py's.
 
 And the figures the documents quote of what common/ holds (FIGURES):
 its functions an export names and its static helpers, its files, and
@@ -848,32 +847,6 @@ def subset(path, sharers, images, failures):
             failures.append(f'{relative}: {image}\'s export does not include it, and {image} has {name}')
 
 
-WRITTEN_IN = re.compile(r'(?m)^/\* (\w+): rewritten in (\S+) \*/$')
-
-
-def named_files(images, failures):
-    """Each sharing export says which file of common/ defines a function
-    it names, as the exporter writes it, by the file's name: its
-    sidecar's "rewritten" and the C's "rewritten in" comment in the
-    function's place.  A function moved between common/'s files with the
-    export's includes edited by hand, short of a new export, shows here."""
-    for image in images:
-        export = DECOMPILED / image / f'{image}.c'
-        sidecar = {row['name']: row for row in map(json.loads, open(export.with_suffix('.conventions.jsonl')))}
-        comments = dict(WRITTEN_IN.findall(export.read_text()))
-        for path in sharing_files(image):
-            if path.suffix != '.c':
-                continue
-            text = COMMENT.sub(' ', path.read_text())
-            for name in sorted(set(defined(text)) - set(STATIC.findall(text))):
-                if name not in sidecar:
-                    continue
-                for where, file in (('sidecar', sidecar[name].get('rewritten')), ('C', comments.get(name))):
-                    if file != path.name:
-                        failures.append(f'{path.relative_to(ROOT)}: {image}\'s {where} says {name} is '
-                                        f'rewritten in {file}')
-
-
 def same_data(images, exports, failures):
     """Rule 2."""
     layouts = [export.layout() for export in exports]
@@ -1204,7 +1177,6 @@ def main():
     if common_files():
         same_code(images, failures)
         no_address(failures)
-        named_files(images, failures)
         if images:
             exports = [Export(image) for image in images]
             same_data(images, exports, failures)

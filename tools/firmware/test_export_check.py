@@ -1,0 +1,93 @@
+"""Tests of export_check.py's findings, on exports written here.
+
+    python3 tools/firmware/test_export_check.py
+"""
+
+import unittest
+
+from export_check import findings
+
+SHARED = '../../rewritten/common/screen.c'
+OWN = '../../rewritten/image/screen.c'
+HEADER = '../../rewritten/common/screen.h'
+FILES = {
+    HEADER: '',
+    SHARED: 'void format_level(int level, char *text) {\n}\n',
+    OWN: 'void mark_flag(char flag, char *text) {\n}\n',
+}
+
+
+def export(*comments: tuple[str, str], includes: tuple[str, ...] = (HEADER, SHARED, OWN), tail: str = '') -> str:
+    """An export: its functions' comments, then its includes as the
+    exporter prints them."""
+    functions = ''.join(f'\n/* 00001000 */\n/* {name}: rewritten in {file} */\n' for name, file in comments)
+    return functions + ''.join(f'\n#include "{path}"\n' for path in includes) + tail
+
+
+def rows(*written: tuple[str, str | None]) -> list[dict]:
+    return [{'name': name, **({'rewritten': file} if file else {})} for name, file in written]
+
+
+CLEAN_ROWS = rows(('format_level', 'screen.c'), ('mark_flag', 'screen.c'))
+CLEAN = (('format_level', 'screen.c'), ('mark_flag', 'screen.c'))
+
+
+class Findings(unittest.TestCase):
+    def test_clean(self):
+        self.assertEqual(findings(export(*CLEAN), CLEAN_ROWS, FILES.get), [])
+
+    def test_stale_file_name(self):
+        found = findings(export(('format_level', 'screen_level.c'), CLEAN[1]),
+                         rows(('format_level', 'screen_level.c'), CLEAN[1]),
+                         FILES.get)
+        self.assertEqual(len(found), 2)
+        self.assertTrue(all('screen_level.c' in failure and SHARED in failure for failure in found))
+
+    def test_not_defined(self):
+        found = findings(export(*CLEAN, ('gone', 'screen.c')), [*CLEAN_ROWS, *rows(('gone', 'screen.c'))], FILES.get)
+        self.assertEqual(len(found), 2)
+        self.assertTrue(all('no file included defines it' in failure for failure in found))
+
+    def test_disagree(self):
+        found = findings(export(*CLEAN), rows(('format_level', 'screen.c'), ('mark_flag', 'other.c')), FILES.get)
+        self.assertTrue(any('the sidecar says rewritten in other.c, the C in screen.c' in failure
+                            for failure in found))
+
+    def test_no_marker(self):
+        found = findings(export(CLEAN[0]), rows(CLEAN[0], ('mark_flag', None)), FILES.get)
+        self.assertTrue(any(failure.startswith('mark_flag: the C says not rewritten') for failure in found))
+        self.assertTrue(any(failure.startswith('mark_flag: the sidecar says not rewritten') for failure in found))
+
+    def test_comment_without_row(self):
+        found = findings(export(*CLEAN), CLEAN_ROWS[:1], FILES.get)
+        self.assertEqual(found, ['mark_flag: the C says rewritten in screen.c, and the sidecar has no such function'])
+
+    def test_later_file_defines(self):
+        settings = '../../rewritten/common/settings.c'
+        files = {**FILES, settings: FILES[SHARED], OWN: FILES[OWN] + FILES[SHARED]}
+        includes = (HEADER, SHARED, settings, OWN)
+        self.assertEqual(findings(export(CLEAN[1], ('format_level', 'screen.c'), includes=includes),
+                                  rows(CLEAN[1], ('format_level', 'screen.c')), files.get), [])
+        found = findings(export(CLEAN[1], ('format_level', 'settings.c'), includes=includes),
+                         rows(CLEAN[1], ('format_level', 'settings.c')), files.get)
+        self.assertEqual(len(found), 2)
+        self.assertTrue(all(OWN in failure for failure in found))
+
+    def test_missing_include(self):
+        found = findings(export(*CLEAN, includes=(HEADER, SHARED, OWN, '../../rewritten/common/gone.c')),
+                         CLEAN_ROWS, FILES.get)
+        self.assertEqual(found, ['includes ../../rewritten/common/gone.c, which does not exist'])
+
+    def test_extra_blank_line(self):
+        c = export(*CLEAN).replace(f'#include "{SHARED}"\n', f'#include "{SHARED}"\n\n')
+        found = findings(c, CLEAN_ROWS, FILES.get)
+        self.assertEqual(len(found), 1)
+        self.assertIn(f'a blank line more than the exporter prints after #include "{SHARED}"', found[0])
+
+    def test_trailing_blank_line(self):
+        found = findings(export(*CLEAN, tail='\n'), CLEAN_ROWS, FILES.get)
+        self.assertEqual(found, ['does not end with its last include, as the exporter prints it'])
+
+
+if __name__ == '__main__':
+    unittest.main()

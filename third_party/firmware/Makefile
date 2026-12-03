@@ -54,7 +54,7 @@ IMAGE_TARGETS = $(NAMED_TARGETS) $(EXPORTED_TARGETS) check-link report-decompile
 QUERY_TARGETS = record-access report-link
 # The rest, run once.
 TARGETS = format-c check-format-c check-module-figures module-figures check-image-diff image-diff \
-	check-comment-addresses check-common check-common-copies common-copies check-plain-names \
+	check-comment-addresses check-common check-common-copies common-copies check-plain-names check-exports \
 	check-seed-names seed-names check-rename-functions rename-functions \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
@@ -202,6 +202,16 @@ check-rename-functions:
 # (tools/firmware/plain_names.py).
 check-plain-names:
 	python3 -I $(ROOT)/tools/firmware/plain_names.py
+
+# Fail if an image's export, its C or its sidecar, is not what a fresh
+# export would give of the hand-written files it includes: a
+# function's "rewritten in" comment or sidecar "rewritten" not naming
+# the file that defines it, the two apart, an include of a file gone, or
+# a blank line the exporter would not print between its includes
+# (tools/firmware/export_check.py, its tests first).  Needs no Ghidra.
+check-exports:
+	python3 $(ROOT)/tools/firmware/test_export_check.py
+	python3 -I $(ROOT)/tools/firmware/export_check.py
 
 # Fail if C in rewritten/common/, which every image whose export includes it
 # compiles as its own, is not what docs/firmware/rewrite.md's "Shared C"

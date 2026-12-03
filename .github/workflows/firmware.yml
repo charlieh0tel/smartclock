@@ -14,7 +14,8 @@ name: firmware
 # loop's traces and its constants by model, the GPS engine's message
 # fields against what the images read, the hand-written C's magic
 # numbers and ROM pointers, the addresses the 58503A's and Z3801A's C's
-# comments cite, and the shared C; the board atlas, the block diagram
+# comments cite, the shared C, and each export's "rewritten in"
+# comments, sidecar and includes against the hand-written C; the board atlas, the block diagram
 # and the coverage page built from their data, every citation in them
 # checked; the FPGA decoder against XACT's test designs; and the FPGA
 # netlists' fast path against their references, and the explainer and
@@ -261,6 +262,8 @@ jobs:
       - run: make check-rom-pointers IMAGE=
         if: ${{ !cancelled() }}
       - run: make check-plain-names
+        if: ${{ !cancelled() }}
+      - run: make check-exports
         if: ${{ !cancelled() }}
       # Without IMAGE, for every image with an export: each hand-written
       # .c compiled alone after the export's declarations and headers.

@@ -2984,7 +2984,7 @@ typedef struct status_snapshot_record {
                                            channel uses for the fix */
   satellite_list_entry tracked[8];      /* +0x0fc: its list 1, those the
                                            channels use, with their signal */
-  uint8_t status_received;              /* +0x14c: gps' */
+  gps_status_freshness status_received; /* +0x14c: gps' */
   uint8_t not_tracked_count;   /* +0x14d: satellite_status_list's count of
                                   not_tracked */
   uint8_t tracked_count;       /* +0x14e: its count of tracked */

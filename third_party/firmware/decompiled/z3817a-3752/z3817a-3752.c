@@ -3868,7 +3868,7 @@ struct status_snapshot_record {
     struct satellite_sets satellites;
     struct satellite_list_entry not_tracked[16];
     struct satellite_list_entry tracked[8];
-    uint8_t status_received;
+    enum gps_status_freshness status_received;
     uint8_t not_tracked_count;
     uint8_t tracked_count;
     uint8_t timeref_select;

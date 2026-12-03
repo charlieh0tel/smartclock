@@ -1982,10 +1982,10 @@ typedef enum __attribute__((packed)) gps_engine_bit {
  * assumed to follow; both set is a short.  Any other engine's self-test clears
  * it (0x54dd6). */
 typedef enum __attribute__((packed)) gps_antenna_sense {
-  GPS_ANTENNA_SENSE_OK = 0,
-  GPS_ANTENNA_SENSE_UNDERCURRENT = 1, /* the byte's bit 7 set, bit 6 clear:
-                                         open */
-  GPS_ANTENNA_SENSE_OVERCURRENT = 2,  /* its bit 6 set: shorted */
+  GPS_ANTENNA_NORMAL = 0,
+  GPS_ANTENNA_UNDER_CURRENT = 1, /* the byte's bit 7 set, bit 6 clear:
+                                    open */
+  GPS_ANTENNA_OVER_CURRENT = 2,  /* its bit 6 set: shorted */
 } gps_antenna_sense;
 
 /* gps.time_status, how far the engine's time has come since gps_init

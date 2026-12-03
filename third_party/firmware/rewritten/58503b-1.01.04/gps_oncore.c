@@ -1029,7 +1029,7 @@ gps_match_result gps_response_match(gps_request_code_word message,
     case ONCORE_MATCH_HEIGHT:
     case ONCORE_MATCH_SECOND_AR:
     case ONCORE_MATCH_HOLD_POSITION:
-    case ONCORE_MATCH_HOLD_HEIGHT:
+    case ONCORE_MATCH_ALTITUDE_HOLD:
     case ONCORE_MATCH_FIX_MODE:
       break;
     default:
@@ -1074,7 +1074,7 @@ gps_match_result gps_response_match(gps_request_code_word message,
       break;
     }
     case ONCORE_MATCH_HEIGHT:
-    case ONCORE_MATCH_HOLD_HEIGHT:
+    case ONCORE_MATCH_ALTITUDE_HOLD:
       if (kind == ONCORE_MATCH_HEIGHT &&
           sent[sent_start + HEIGHT_LENGTH] == ONCORE_HEIGHT_MSL) {
         response += HEIGHT_LENGTH;

@@ -131,7 +131,7 @@ void system_init(void) {
       (sim.rsr & RESET_EXTERNAL_OR_POWER_UP) == 0 && !nv_settings_defaulted &&
       preserved_region.restore == PRESERVED_REGION_RESTORE) {
     system_defaults_init(0);
-    preserved_region.restore = PRESERVED_REGION_REBOOTED;
+    preserved_region.restore = PRESERVED_REGION_WARM_STARTED;
     warm_start = true;
   } else if (checksum == preserved_region.checksum &&
              sim.rsr == RESET_SYSTEM_ONLY &&

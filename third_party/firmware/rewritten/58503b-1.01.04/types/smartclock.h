@@ -2906,8 +2906,8 @@ typedef enum __attribute__((packed)) oncore_match_kind {
                                      the type is the same and
                                      oncore_hold_heights_match finds the
                                      heights close */
-  ONCORE_MATCH_HOLD_HEIGHT = 7,   /* @@Au: as ONCORE_MATCH_HEIGHT, the
-                                     response's height as it is */
+  ONCORE_MATCH_ALTITUDE_HOLD = 7, /* @@Au: as ONCORE_MATCH_HEIGHT, the
+                                   response's height as it is */
   ONCORE_MATCH_FIX_MODE = 8,      /* @@Cg: an echo, but mode 2, a query of the
                                      mode, matched at once */
   ONCORE_MATCH_SAME = 9,          /* the same message, its bytes not compared */

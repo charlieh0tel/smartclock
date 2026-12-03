@@ -465,7 +465,7 @@ void gps_engine_vp_set(void) {
   gps.engine &= ~(GPS_ENGINE_SOFTWARE_8_4 | GPS_ENGINE_LEAP_STATUS);
   gps.utc_offset_received = 1;
   gps.fix_mode = ONCORE_POSITION_FIX;
-  gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+  gps.antenna_sense = GPS_ANTENNA_NORMAL;
 }
 
 /* gps.engine and the task's state for an engine neither a VP nor a UT
@@ -476,7 +476,7 @@ void gps_engine_unknown_set(void) {
                   GPS_ENGINE_SOFTWARE_8_4 | GPS_ENGINE_LEAP_STATUS);
   gps.utc_offset_received = 0;
   gps.fix_mode = ONCORE_POSITION_FIX;
-  gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+  gps.antenna_sense = GPS_ANTENNA_NORMAL;
 }
 
 /* gps.antenna_sense from a byte of @@Ea or of a UT Plus's self-test word
@@ -486,11 +486,11 @@ void gps_antenna_sense_set(uint8_t sense) {
   static const uint8_t UNDERCURRENT = 0x80;
 
   if ((sense & OVERCURRENT) != 0) {
-    gps.antenna_sense = GPS_ANTENNA_SENSE_OVERCURRENT;
+    gps.antenna_sense = GPS_ANTENNA_OVER_CURRENT;
   } else if ((sense & UNDERCURRENT) != 0) {
-    gps.antenna_sense = GPS_ANTENNA_SENSE_UNDERCURRENT;
+    gps.antenna_sense = GPS_ANTENNA_UNDER_CURRENT;
   } else {
-    gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+    gps.antenna_sense = GPS_ANTENNA_NORMAL;
   }
 }
 
@@ -534,7 +534,7 @@ uint16_t oncore_selftest_generic(uint16_t response) {
                          ((word & VP_RAM) != 0 ? GENERIC_RAM : 0) |
                          ((word & VP_ROM) != 0 ? GENERIC_ROM : 0));
   }
-  gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+  gps.antenna_sense = GPS_ANTENNA_NORMAL;
   return generic;
 }
 

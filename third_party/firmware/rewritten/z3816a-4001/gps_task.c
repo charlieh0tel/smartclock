@@ -49,7 +49,7 @@ void gps_init(void) {
   status_screen_print_interval = 0;
   gps.pps_check_disabled = 0;
   command_monitor_init();
-  gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+  gps.antenna_sense = GPS_ANTENNA_NORMAL;
   gps.poll_monitor_enabled = 0;
   gps.poll_monitor_state = GPS_POLL_MONITOR_IDLE;
   gps.poll_monitor_place = poll_monitor_queries;

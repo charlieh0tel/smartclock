@@ -146,7 +146,7 @@ void gps_init(void) {
   command_monitor_init();
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
   gps.poll_monitor_enabled = 0;
-  gps.poll_monitor_state = GPS_POLL_MONITOR_DISABLED;
+  gps.poll_monitor_state = GPS_POLL_MONITOR_IDLE;
   gps.poll_monitor_query = poll_monitor_queries;
   gps.tracking_log = nv_settings.tracking_log;
   gps.tracking_log_active = 0;

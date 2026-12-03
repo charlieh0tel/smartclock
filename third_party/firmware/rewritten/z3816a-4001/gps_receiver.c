@@ -388,7 +388,7 @@ void channels_reset(void) {
   for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
     gps.status.channels[channel - 1].mode = ONCORE_CODE_SEARCH;
   }
-  gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+  gps.antenna_sense = GPS_ANTENNA_NORMAL;
 }
 
 /* Starts the command monitor enabled and the status monitor disabled,
@@ -648,7 +648,7 @@ static void gps_receiver_status_monitor(void) {
 
       if (gps.status_message_time == 0) {
         gps.status_received = GPS_STATUS_NONE;
-        gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+        gps.antenna_sense = GPS_ANTENNA_NORMAL;
         break;
       }
       if (((now - gps.status_message_time > MOST_SECONDS ||
@@ -665,7 +665,7 @@ static void gps_receiver_status_monitor(void) {
           gps.status_received = GPS_STATUS_NONE;
           gps.visibility_received = 0;
           gps.raim_received = 0;
-          gps.antenna_sense = GPS_ANTENNA_SENSE_OK;
+          gps.antenna_sense = GPS_ANTENNA_NORMAL;
           gps.status_monitor_state = GPS_STATUS_MONITOR_STANDBY;
         }
       } else if (now - gps.status_message_time <= FRESH_SECONDS &&

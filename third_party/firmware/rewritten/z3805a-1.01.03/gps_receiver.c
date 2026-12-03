@@ -723,15 +723,15 @@ void poll_monitor(void) {
   int32_t elapsed;
 
   switch (gps.poll_monitor_state) {
-    case GPS_POLL_MONITOR_DISABLED:
+    case GPS_POLL_MONITOR_IDLE:
       if (enabled) {
         gps.poll_monitor_time = get_uptime();
-        gps.poll_monitor_state = GPS_POLL_MONITOR_STANDBY;
+        gps.poll_monitor_state = GPS_POLL_MONITOR_WAITING;
       }
       break;
-    case GPS_POLL_MONITOR_STANDBY: {
+    case GPS_POLL_MONITOR_WAITING: {
       if (!enabled) {
-        gps.poll_monitor_state = GPS_POLL_MONITOR_DISABLED;
+        gps.poll_monitor_state = GPS_POLL_MONITOR_IDLE;
         break;
       }
       const uint8_t reached =
@@ -744,13 +744,13 @@ void poll_monitor(void) {
       if (reached != 0 && (uint32_t)elapsed > interval) {
         gps_request_post(GPS_SENDER_SETTING_OTHER, GPS_POST_STEP, NULL,
                          gps.poll_monitor_query, 1);
-        gps.poll_monitor_state = GPS_POLL_MONITOR_QUERY_ACK;
+        gps.poll_monitor_state = GPS_POLL_MONITOR_POSTED;
       } else if (reached == 0) {
         gps.poll_monitor_time = get_uptime();
       }
       break;
     }
-    case GPS_POLL_MONITOR_QUERY_ACK:
+    case GPS_POLL_MONITOR_POSTED:
       if (setting_other_result == GPS_RESULT_PENDING) {
         break;
       }
@@ -759,7 +759,7 @@ void poll_monitor(void) {
             monitor_query_next(gps.poll_monitor_query, poll_monitor_queries);
       }
       gps.poll_monitor_time = get_uptime();
-      gps.poll_monitor_state = GPS_POLL_MONITOR_STANDBY;
+      gps.poll_monitor_state = GPS_POLL_MONITOR_WAITING;
       break;
     default:
       break;

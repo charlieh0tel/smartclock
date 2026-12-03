@@ -172,6 +172,15 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
   GPS_STATUS_MONITOR_RECOVERY = 2, /* waits for the outputs' request */
 } gps_status_monitor_state;
 
+/* gps.status_received in this image: whether @@Ba has come since gps_init
+ * cleared it or the status monitor last failed, which
+ * gps_receiver_status_monitor sets and clears; the other images' is
+ * gps_status_freshness's three values. */
+typedef enum __attribute__((packed)) gps_status_arrival {
+  GPS_STATUS_ABSENT = 0,
+  GPS_STATUS_ARRIVED = 1,
+} gps_status_arrival;
+
 /* @@AB: the application type, gps.application_type:
  * gps_print_instrument_state's "APPL" strings (0x48a7c's table). */
 typedef enum __attribute__((packed)) oncore_application_type {
@@ -1543,7 +1552,7 @@ typedef struct gps_state {
   oncore_application_type application_type; /* @@AB */
   uint8_t position_fix_threshold;           /* @@AD, s */
   uint8_t differential_output_threshold;    /* @@AD, s */
-  uint8_t status_received;     /* @@Ba has come; the status monitor sets it */
+  gps_status_arrival status_received;       /* the status monitor sets it */
   uint8_t status_rate;         /* s between @@Ba, as last requested */
   oncore_status_fields status; /* @@Ba */
   uint8_t field_10d;
@@ -2226,7 +2235,7 @@ typedef struct status_snapshot_record {
                                            channel uses for the fix */
   satellite_list_entry tracked[6];      /* +0x0bc: its list 1, those the
                                            channels use, with their signal */
-  uint8_t status_received;              /* +0x0ec: gps' */
+  gps_status_arrival status_received;   /* +0x0ec: gps' */
   uint8_t not_tracked_count;         /* +0x0ed: satellite_status_list's count of
                                         not_tracked */
   uint8_t tracked_count;             /* +0x0ee: its count of tracked */

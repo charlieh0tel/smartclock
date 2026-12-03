@@ -24,7 +24,6 @@ void root_task(void) {
   static const uint32_t PLLP_PRIORITY = 175;
   static const uint32_t CURV_PRIORITY = 25;
   static const uint32_t FPNL_PRIORITY = 95;
-  static const uint32_t SPOO_PRIORITY = 75;
   static const uint32_t KLOK_PRIORITY = 150;
   /* front_panel_check's argument for no report (0x23348). */
   static const bool FRONT_PANEL_QUIET = false;
@@ -59,7 +58,7 @@ void root_task(void) {
     psos_create("fpnl", 0, FPNL_PRIORITY, TASK_SUPERVISOR_STACK_WORDS,
                 TASK_USER_STACK_WORDS, NULL, &task_fpnl);
   }
-  spoo_task_create(SPOO_PRIORITY);
+  spoo_task_create(SPOOL_PRIORITY);
   klok_task_create(KLOK_PRIORITY);
   psos_start(task_fpnl, front_panel_task);
   psos_start(task_gpsm, gpsm_task);

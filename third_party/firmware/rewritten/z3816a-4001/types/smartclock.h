@@ -477,6 +477,28 @@ typedef enum __attribute__((packed)) lamp_bit {
   LAMP_GPS_LOCK = 0x04,
 } lamp_bit;
 
+/* The switch word's bits, the word at 0x302000 (switch_word, CS7), each
+ * named by its position, as the Z3815A 4010's: bit 8 picks the EFC's
+ * gain (0x4b14c); what the rest select is not established. */
+typedef enum __attribute__((packed)) switch_word_bit {
+  SWITCH_WORD_BIT_0 = 0x0001,
+  SWITCH_WORD_BIT_1 = 0x0002,
+  SWITCH_WORD_BIT_2 = 0x0004,
+  SWITCH_WORD_BIT_3 = 0x0008,
+  SWITCH_WORD_BIT_4 = 0x0010,
+  SWITCH_WORD_BIT_5 = 0x0020,
+  SWITCH_WORD_BIT_6 = 0x0040,
+  SWITCH_WORD_BIT_7 = 0x0080,
+  SWITCH_WORD_BIT_8 = 0x0100,
+  SWITCH_WORD_BIT_9 = 0x0200,
+  SWITCH_WORD_BIT_10 = 0x0400,
+  SWITCH_WORD_BIT_11 = 0x0800,
+  SWITCH_WORD_BIT_12 = 0x1000,
+  SWITCH_WORD_BIT_13 = 0x2000,
+  SWITCH_WORD_BIT_14 = 0x4000,
+  SWITCH_WORD_BIT_15 = 0x8000,
+} switch_word_bit;
+
 /* A front panel command, its first byte, which front_panel_command_begin
  * exchanges (docs/firmware/58503a-3704.md, "The front panel", the
  * commands' table): a key poll; a line, a lamp byte then text; a lamp

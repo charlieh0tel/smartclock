@@ -1,8 +1,8 @@
 """Tests of rename_functions.py on a tree written here: three images'
 tables, exports and C, their statics, common/'s C and a header's static
-inline, a library file and a soft-float binding, the pForth tables, the
-compiler's library list, the tables of names and files exempt by hand, a
-document, a generated table, a tool and a
+inline, a library file and a soft-float binding, installer files, the
+pForth tables, the compiler's library list, the tables of names and
+files exempt by hand, a document, a generated table, a tool and a
 crate's test.
 
     python3 tools/firmware/test_rename_functions.py
@@ -32,6 +32,9 @@ TREE = {
         '0xa00\tfunction\tzeta\tcontext\tthe sixth\n'
         '0xb00\tfunction\tsetjmp\tcontext\tthe library routine\n'
         '0xc00\tfunction\tstart_x\tcontext\tthe entry\n'
+        '0xd00\tfunction\tenter_installer\tcontext\tthe primary\'s exit to the installer\n'
+        'installer::0xe00\tfunction\tinstaller_alpha\tcontext\tthe installer\'s alpha\n'
+        'installer::0xf00\tfunction\tinstaller_kernel\tcontext\tthe installer\'s, in no hand-written file\n'
     ),
     'third_party/firmware/analysis/imga/notes.md': 'helper heads each record\n',
     'third_party/firmware/analysis/imga/handlers.txt': ':X 0x300 -\n',
@@ -49,7 +52,9 @@ TREE = {
         'void alpha(void);\n/* alpha: rewritten in a.c */\n__asm__("jsr alpha");\n'
         '#include "../../rewritten/common/h.h"\n#include "../../rewritten/common/shared.c"\n'
     ),
-    'third_party/firmware/decompiled/imgb/imgb.c': '#include "../../rewritten/common/c.c"\n',
+    'third_party/firmware/decompiled/imgb/imgb.c': (
+        '#include "../../rewritten/common/c.c"\n#include "../../rewritten/common/installer/installer_log.c"\n'
+    ),
     'third_party/firmware/decompiled/imgc/imgc.c': (
         '#include "../../rewritten/common/h.h"\n#include "../../rewritten/common/shared.c"\n'
         '#include "../../rewritten/imgc/bindings/softfloat.h"\n#include "../../rewritten/common/string.c"\n'
@@ -64,6 +69,9 @@ TREE = {
         '{"address":"00000700","name":"boot_start","rewritten":"boot.c"}\n'
         '{"address":"00000800","name":"kernel_x","family":"psos"}\n'
         '{"address":"00000900","name":"delta"}\n'
+        '{"address":"00000d00","name":"enter_installer"}\n'
+        '{"address":"installer::00000e00","name":"installer_alpha","rewritten":"installer/installer_a.c"}\n'
+        '{"address":"installer::00000f00","name":"installer_kernel"}\n'
     ),
     'third_party/firmware/decompiled/imgb/imgb.conventions.jsonl': (
         '{"address":"00001100","name":"alpha"}\n'
@@ -79,6 +87,10 @@ TREE = {
         'int user(void) {\n  return helper();  /* helper */\n}\n'
     ),
     'third_party/firmware/rewritten/imga/other.c': '/* helper, in log.c */\nint count(void) { int helper = 0; return helper; }\n',
+    'third_party/firmware/rewritten/imga/installer/installer_a.c': (
+        'static int installer_step(void) { return 1; }\nvoid installer_alpha(void) { installer_step(); }\n'
+    ),
+    'third_party/firmware/rewritten/common/installer/installer_log.c': 'static void installer_note(void) {}\n',
     'third_party/firmware/rewritten/imgb/b.c': (
         'void alpha(void) {}\nint delta(void) { return 0; }\nstatic int share_helper(void) { int peek = 1; return peek; }\n'
     ),
@@ -292,6 +304,12 @@ class TestRename(unittest.TestCase):
             ('all', 'memcpy', 'x'): 'memcpy: exempt, a C library routine',
             ('all', 'boot_start', 'x'): 'boot_start: exempt, a boot routine',
             ('all', 'kernel_x', 'x'): 'kernel_x: exempt, a pSOS routine',
+            # the installer's: a routine at an installer:: address, hand-written or not, and a static of an
+            # installer/ folder's file, an image's or common/'s
+            ('imga', 'installer_alpha', 'x'): "installer_alpha: exempt, the installer's",
+            ('all', 'installer_kernel', 'x'): "installer_kernel: exempt, the installer's",
+            ('imga', 'installer_step', 'x'): "installer_step: exempt, the installer's",
+            ('imgb', 'installer_note', 'x'): "installer_note: exempt, the installer's",
             ('all', 'beta', 'forth_beta'): 'forth_beta: forth_ names the pForth kernel',
             ('imga', 'alpha', 'a_alpha'): 'alpha: third_party/firmware/rewritten/common/c.c:1 uses it in code',
             ('all', 'alpha', 'x', 'all', 'beta', 'x'): 'x: the new name of both alpha and beta in imga',
@@ -305,6 +323,12 @@ class TestRename(unittest.TestCase):
                 self.assertIn(f'refused: {refusal}', out)
                 self.assertIn('nothing changed', out)
                 self.assertTrue(unchanged(root))
+
+    def test_primary_routine_named_for_the_installer(self):
+        with Tree() as root:
+            status, out = renamed(root, 'imga', 'enter_installer', 'installer_enter')
+            self.assertEqual(status, 0, out)
+            self.assertIn('\tinstaller_enter\t', text(root, 'third_party/firmware/analysis/imga/names.tsv'))
 
     def test_comment_and_prose_warn(self):
         with Tree() as root:

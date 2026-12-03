@@ -51,9 +51,10 @@ pdftotext), a boot routine (the sidecar's boot.c), a pSOS routine or
 exception entry (the sidecar's families), a name
 docs/firmware/rename-exempt.tsv gives, or a routine or static a file
 docs/firmware/rename-exempt-files.tsv gives defines, the library's
-files; when either table gives a name or file no image has; when a
-static of a shared file is renamed in one image the file reaches
-beside others; when a new name starts with forth_ and the old is not the
+files, or the installer's (a routine at an installer:: address, a static
+a file of an installer/ folder defines); when either table gives a name
+or file no image has; when a static of a shared file is renamed in one
+image the file reaches beside others; when a new name starts with forth_ and the old is not the
 pForth kernel's; or when the renames are not one to one.  A new name
 already in a comment, a string or a document, or in code outside a
 static's images, is not refused: each place is printed as a warning.
@@ -162,6 +163,8 @@ ROUTINE_KINDS = ('function', 'entry')
 NAMES_FILES = ('names.tsv', 'scpi-tree.tsv', 'installer-scpi-tree.tsv')
 SIDECAR_SUFFIX = '.conventions.jsonl'
 INSTALLER_REGION = 'installer::'
+# the folder of an image's or common/'s installer files
+INSTALLER_FOLDER = 'installer'
 NO_HANDLER = '-'
 BOOT_FILE = 'boot.c'
 # the sidecar's families of the pSOS kernel and its bindings, and of the
@@ -203,8 +206,9 @@ TABLE_ADDRESS = re.compile(r'`(0x[0-9a-f]+)`')
 class Image:
     """An image's routines: its routines' names, from its names files and
     its sidecar; its primary's routines by address; its exempt routines,
-    the SCPI handlers, console words, boot routines, pSOS routines and
-    exception entries; and of the console words, the pForth kernel's."""
+    the SCPI handlers, console words, boot routines, pSOS routines,
+    exception entries and the installer's; and of the console words, the
+    pForth kernel's."""
 
     routines: set[str]
     by_address: dict[int, str]
@@ -214,6 +218,7 @@ class Image:
     boot: set[str]
     psos: set[str]
     exceptions: set[str]
+    installer: set[str]
 
 
 @dataclasses.dataclass
@@ -251,11 +256,13 @@ def load_image(root: pathlib.Path, name: str) -> Image:
     """An image's routines and exempt routines, from its tables."""
     analysis = root / ANALYSIS / name
     routines, by_address, boot, psos, exceptions = set(), {}, set(), set(), set()
-    handlers, console_words, kernel = set(), set(), set()
+    handlers, console_words, kernel, installer = set(), set(), set(), set()
     for file in NAMES_FILES:
         for row in table_rows(analysis / file):
             if len(row) > 2 and row[1] in ROUTINE_KINDS and row[2]:
                 routines.add(row[2])
+                if row[0].startswith(INSTALLER_REGION):
+                    installer.add(row[2])
                 if file != NAMES_FILES[0]:
                     handlers.add(row[2])
     sidecar = root / DECOMPILED / name / (name + SIDECAR_SUFFIX)
@@ -263,7 +270,9 @@ def load_image(root: pathlib.Path, name: str) -> Image:
         for line in sidecar.read_text().splitlines():
             function = json.loads(line)
             routines.add(function['name'])
-            if not function['address'].startswith(INSTALLER_REGION):
+            if function['address'].startswith(INSTALLER_REGION):
+                installer.add(function['name'])
+            else:
                 by_address[int(function['address'], 16)] = function['name']
             if function.get('rewritten') == BOOT_FILE:
                 boot.add(function['name'])
@@ -290,7 +299,7 @@ def load_image(root: pathlib.Path, name: str) -> Image:
                 console_words.add(by_address[code])
                 if section == KERNEL_HEADING:
                     kernel.add(by_address[code])
-    return Image(routines, by_address, handlers, console_words, kernel, boot, psos, exceptions)
+    return Image(routines, by_address, handlers, console_words, kernel, boot, psos, exceptions, installer)
 
 
 def manual_text(path: pathlib.Path) -> str:
@@ -324,6 +333,12 @@ def library_file(relative: pathlib.Path) -> str | None:
     return pathlib.PurePosixPath(*relative.relative_to(REWRITTEN).parts[1:]).as_posix()
 
 
+def installer_file(relative: pathlib.Path) -> bool:
+    """Is a hand-written file one of an installer/ folder's."""
+    file = library_file(relative)
+    return file is not None and pathlib.PurePosixPath(file).parts[0] == INSTALLER_FOLDER
+
+
 def library_names(root: pathlib.Path, units: dict[str, set[pathlib.Path]]) -> dict[str, set[str]]:
     """The functions each file EXEMPT_FILES names defines or declares
     static, in any image's hand-written C, by the file as it names it."""
@@ -336,9 +351,11 @@ def library_names(root: pathlib.Path, units: dict[str, set[pathlib.Path]]) -> di
     return found
 
 
-def exemptions(root: pathlib.Path, loaded: dict[str, Image],
-               library: dict[str, set[str]]) -> list[tuple[str, set[str]]]:
+def exemptions(root: pathlib.Path, loaded: dict[str, Image], library: dict[str, set[str]],
+               file_statics: dict[str, dict[str, set[pathlib.Path]]]) -> list[tuple[str, set[str]]]:
     """The routines no rename may take, by why: each kind and its names."""
+    installer = every(loaded, 'installer') | {name for found in file_statics.values()
+                                              for name, sites in found.items() if any(map(installer_file, sites))}
     return [
         ('an SCPI handler', every(loaded, 'handlers')),
         ('a console word', every(loaded, 'console_words')),
@@ -346,6 +363,7 @@ def exemptions(root: pathlib.Path, loaded: dict[str, Image],
         ('a boot routine', every(loaded, 'boot')),
         ('a pSOS routine', every(loaded, 'psos')),
         ('an exception entry', every(loaded, 'exceptions')),
+        ("the installer's", installer),
         (f'named in {EXEMPT_TABLE}', exempt_by_hand(root)),
     ] + [(f'in the library file {file}', names) for file, names in sorted(library.items())]
 
@@ -635,7 +653,7 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
     library = library_names(root, units)
     for file in sorted(exempt_files(root) - set(library)):
         result.refusals.append(f"{file}: {EXEMPT_FILES} exempts it, but no image has it")
-    exempt = exemptions(root, loaded, library)
+    exempt = exemptions(root, loaded, library, file_statics)
     for old in by_old:
         kinds = [kind for kind, names in exempt if old in names]
         if kinds:

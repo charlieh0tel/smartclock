@@ -102,8 +102,8 @@ void gps_init(void) {
   gps_periodic.query_code = GPS_REQUEST_NONE;
   gps_periodic.queries = 0;
   gps_periodic.sends = 0;
-  gps_reference_reset(0);
-  gps_reference_reset(1);
+  gps_reference_reset(false);
+  gps_reference_reset(true);
   gps_reference_hysteresis_set(nv_settings.questionable_hysteresis);
   ext_reference_hysteresis_set(nv_settings.external_questionable_hysteresis);
   gps.references[0].override = GPS_REFERENCE_OVERRIDE_NONE;

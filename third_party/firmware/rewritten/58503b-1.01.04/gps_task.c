@@ -34,8 +34,8 @@ void gps_init(void) {
   gps.field_56c = 0; /* again, as the image does */
   gps_commands_blocked = 0;
   gps.time_status = GPS_TIME_STATUS_UNTRACKED;
-  gps_reference_reset(0);
-  gps_reference_reset(1);
+  gps_reference_reset(false);
+  gps_reference_reset(true);
   gps_reference_hysteresis_set(nv_settings.questionable_hysteresis);
   ext_reference_hysteresis_set(nv_settings.external_questionable_hysteresis);
   gps.references[0].override = GPS_REFERENCE_OVERRIDE_NONE;

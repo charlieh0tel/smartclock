@@ -110,7 +110,7 @@ char* nmea_encode_digits(int32_t* arguments, uint8_t index, uint8_t digits,
                          char* out) {
   char field[12];
 
-  nmea_decimal_format(long_array_get(arguments, index), 0, digits, field);
+  nmea_decimal_format(long_array_get(arguments, index), false, digits, field);
   return gps_nmea_copy_length(field, digits, out);
 }
 
@@ -446,17 +446,17 @@ uint8_t nmea_date_time_parse(char* text, bool validate,
 
 /* tps's date and time, validated (0x5c922). */
 void nmea_decode_tps_date_time(char* field) {
-  nmea_date_time_parse(field, 1, &gps.tps.date, &gps.tps.time);
+  nmea_date_time_parse(field, true, &gps.tps.date, &gps.tps.time);
 }
 
 /* tps's leap second's date and time (0x5c940). */
 void nmea_decode_tps_leap_date_time(char* field) {
-  nmea_date_time_parse(field, 0, &gps.tps.leap_date, &gps.tps.leap_time);
+  nmea_date_time_parse(field, false, &gps.tps.leap_date, &gps.tps.leap_time);
 }
 
 /* tps's ninth field's date and time (0x5c95c). */
 void nmea_decode_tps_date_time_9(char* field) {
-  nmea_date_time_parse(field, 0, &gps.tps.date_9, &gps.tps.time_9);
+  nmea_date_time_parse(field, false, &gps.tps.date_9, &gps.tps.time_9);
 }
 
 /* count fields of two digits, each a GPS satellite added to the set if
@@ -633,7 +633,7 @@ void nmea_tps_time_commit(nmea_tps_fields* tps, gps_state* record) {
 
 /* anc's date and time, validated (0x5ccd6). */
 void nmea_decode_anc_date_time(char* field) {
-  nmea_date_time_parse(field, 1, &gps.anc.date, &gps.anc.time);
+  nmea_date_time_parse(field, true, &gps.anc.date, &gps.anc.time);
 }
 
 /* A satellite set, a satellite for each '1', from satellite 1

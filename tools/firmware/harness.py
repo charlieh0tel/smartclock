@@ -1224,6 +1224,9 @@ POINTER_ALIGNMENT = 2
 # Arguments the cases cycle through, by kind.
 INTEGERS = [0, 1, -1, 0x12345678, -100000, 7]
 CHARS = [-1, 0x41, 0x7F, 0, -0x80, 3]
+# A bool's only values: its callers pass 0 or 1, which gcc's code may
+# take as a number, so a case gives it no other byte.
+BOOLS = [0, 1]
 SHORTS = [-2, 0x1234, -30000, 0, 0x7FFF, 9]
 REALS = [1.5, -2.25, 1e10, 3.0e-5, 0.0, 123.456]
 # The cases: in the first PLAIN_CASES a pointer's buffer holds bytes,
@@ -2725,6 +2728,8 @@ def argument(
     size = types.size(kind)
     if kind in m.profile.bounded:
         return (case % m.profile.bounded[kind]).to_bytes(size, "big")
+    if kind == "bool":
+        return BOOLS[case % len(BOOLS)].to_bytes(size, "big")
     if size == 1:
         return struct.pack(">b", CHARS[case % len(CHARS)])
     if size == 2:

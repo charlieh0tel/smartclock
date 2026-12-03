@@ -282,7 +282,7 @@ void timecode_update(char* param_1, char param_2) {
       length = timecode_finish(request->text);
       break;
     }
-    case TIMECODE_PREBUILT:
+    case TIMECODE_LENGTH_KEPT:
       break;
     default:
       libc_copy(request->text, "\r\n");

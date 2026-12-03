@@ -2699,17 +2699,17 @@ typedef enum __attribute__((packed)) oncore_match_kind {
   ONCORE_MATCH_HOLD_POSITION = 6, /* @@As: latitude and longitude alone when
                                      the type is the same and the height in
                                      range and within 2 cm */
-  ONCORE_MATCH_ALTITUDE_HOLD_HEIGHT = 7, /* @@Au: the height alone, within 2 cm
-                                            of the sent while that is in range
-                                            (0x573e2) */
-  ONCORE_MATCH_FIX_MODE = 8,     /* @@Cg: an echo, but mode 2, a query of the
-                                    mode, matched at once */
-  ONCORE_MATCH_SAME = 9,         /* the same message, its bytes not compared */
-  ONCORE_MATCH_USER_DATUM = 10,  /* @@Ao: answered by @@Ap */
-  ONCORE_MATCH_NEVER = 11,       /* never answered; no message has it */
-  ONCORE_MATCH_CORRECTIONS = 12, /* @@Bh: answered by @@Ce */
-  ONCORE_MATCH_EA = 13,          /* the second @@Ea, entry 0x37: answered by
-                                    the first, entry 0x32 (0x574a4) */
+  ONCORE_MATCH_ALTITUDE_HOLD = 7, /* @@Au: the height alone, within 2 cm
+                                     of the sent while that is in range
+                                     (0x573e2) */
+  ONCORE_MATCH_FIX_MODE = 8,      /* @@Cg: an echo, but mode 2, a query of the
+                                     mode, matched at once */
+  ONCORE_MATCH_SAME = 9,          /* the same message, its bytes not compared */
+  ONCORE_MATCH_USER_DATUM = 10,   /* @@Ao: answered by @@Ap */
+  ONCORE_MATCH_NEVER = 11,        /* never answered; no message has it */
+  ONCORE_MATCH_CORRECTIONS = 12,  /* @@Bh: answered by @@Ce */
+  ONCORE_MATCH_EA = 13,           /* the second @@Ea, entry 0x37: answered by
+                                     the first, entry 0x32 (0x574a4) */
 } oncore_match_kind;
 
 /* gps_response_match's verdict on a response (0x57280): gpsm_task takes

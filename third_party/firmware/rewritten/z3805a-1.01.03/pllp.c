@@ -609,7 +609,7 @@ void pllp_task(void) {
   efc_gain_set(scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe);
   if (pll.stage == PLL_STAGE_INVALID) {
     pll.stage = PLL_STAGE_POWERUP;
-    if (preserved_region.restore == PRESERVED_REGION_REBOOTED) {
+    if (preserved_region.restore == PRESERVED_REGION_WARM_STARTED) {
       log_event(LOG_REBOOT);
     } else if (preserved_region.restore == PRESERVED_REGION_RESTORE) {
       status_happening(STATUS_POWER_ON);

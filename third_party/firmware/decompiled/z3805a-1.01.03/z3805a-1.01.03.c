@@ -1024,9 +1024,9 @@ struct gps_periodic_state {
 };
 
 typedef enum __attribute__((packed)) gps_poll_monitor_state {
-    GPS_POLL_MONITOR_DISABLED=0,
-    GPS_POLL_MONITOR_STANDBY=1,
-    GPS_POLL_MONITOR_QUERY_ACK=2
+    GPS_POLL_MONITOR_IDLE=0,
+    GPS_POLL_MONITOR_WAITING=1,
+    GPS_POLL_MONITOR_POSTED=2
 } gps_poll_monitor_state;
 
 typedef enum __attribute__((packed)) gps_process_state {
@@ -2479,7 +2479,7 @@ typedef enum __attribute__((packed)) timecode_format {
     TIMECODE_T2=2,
     TIMECODE_FL1=3,
     TIMECODE_FL2=4,
-    TIMECODE_PREBUILT=6
+    TIMECODE_LENGTH_KEPT=6
 } timecode_format;
 
 struct nv_settings_fields {
@@ -3067,7 +3067,7 @@ struct preserved_region_fields {
 typedef enum __attribute__((packed)) preserved_region_restore {
     PRESERVED_REGION_DISCARD=0,
     PRESERVED_REGION_RESTORE=1,
-    PRESERVED_REGION_REBOOTED=2
+    PRESERVED_REGION_WARM_STARTED=2
 } preserved_region_restore;
 
 typedef int (printf_function)(char *, ...);

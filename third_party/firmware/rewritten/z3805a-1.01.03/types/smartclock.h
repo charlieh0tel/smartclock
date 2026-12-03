@@ -36,7 +36,7 @@ typedef long long int64_t;
 typedef enum __attribute__((packed)) preserved_region_restore {
   PRESERVED_REGION_DISCARD = 0,
   PRESERVED_REGION_RESTORE = 1,
-  PRESERVED_REGION_REBOOTED = 2, /* a warm start, logged "Re-boot" */
+  PRESERVED_REGION_WARM_STARTED = 2, /* a warm start, logged "Re-boot" */
 } preserved_region_restore;
 
 /* BEGIN PROPOSED ENUMS */
@@ -191,9 +191,9 @@ typedef enum __attribute__((packed)) gps_command_monitor_state {
 /* The poll monitor's state, gps.poll_monitor_state: poll_monitor's
  * switch (0x4d3ae to 0x4d3c0, its table at 0x4d3c4). */
 typedef enum __attribute__((packed)) gps_poll_monitor_state {
-  GPS_POLL_MONITOR_DISABLED = 0,
-  GPS_POLL_MONITOR_STANDBY = 1,   /* waits out the interval, then queries */
-  GPS_POLL_MONITOR_QUERY_ACK = 2, /* waits for the query's result */
+  GPS_POLL_MONITOR_IDLE = 0,
+  GPS_POLL_MONITOR_WAITING = 1, /* waits out the interval, then queries */
+  GPS_POLL_MONITOR_POSTED = 2,  /* waits for the query's result */
 } gps_poll_monitor_state;
 
 /* The status monitor's state, gps.status_monitor_state: command_monitor's
@@ -540,8 +540,8 @@ typedef enum __attribute__((packed)) timecode_format {
 #include "../../common/types/timecode_format.h"
   TIMECODE_FL1 = 3,
   TIMECODE_FL2 = 4,
-  TIMECODE_PREBUILT = 6, /* the text as it stands, at the caller's length
-                            (0x140ae); nothing here stores it */
+  TIMECODE_LENGTH_KEPT = 6, /* the text as it stands, at the caller's
+                               length (0x140ae); nothing here stores it */
 } timecode_format;
 
 /* The time code's request, which timecode_update takes: tcode_format,

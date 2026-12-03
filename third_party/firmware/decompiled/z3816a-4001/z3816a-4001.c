@@ -795,9 +795,9 @@ typedef enum __attribute__((packed)) gps_ack_awaited_kind {
 } gps_ack_awaited_kind;
 
 typedef enum __attribute__((packed)) gps_antenna_sense {
-    GPS_ANTENNA_SENSE_OK=0,
-    GPS_ANTENNA_SENSE_UNDERCURRENT=1,
-    GPS_ANTENNA_SENSE_OVERCURRENT=2
+    GPS_ANTENNA_NORMAL=0,
+    GPS_ANTENNA_UNDER_CURRENT=1,
+    GPS_ANTENNA_OVER_CURRENT=2
 } gps_antenna_sense;
 
 typedef enum __attribute__((packed)) gps_argument_mode {

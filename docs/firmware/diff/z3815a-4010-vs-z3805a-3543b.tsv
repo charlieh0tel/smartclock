@@ -1438,7 +1438,7 @@ primary	function	relocated	masked	0x45a3c	time_offset_done	applications/pll/pll_
 primary	function	changed	similar	0x45a5c	holdover_recovery_initiate	applications/scpi/handlers/source_roscillator	60	0x4f260	60	0.938	16 -> 16 instructions: 3 replaced, 0 inserted, 0 deleted; first: tstb %a0@(18) -> tstb %a0@(33) | clrb %a0@(18); andib #-2,%a0@(17) -> clrb %a0@(33); andiw #-2,%a0@(30)
 primary	function	changed	similar	0x45aaa	holdover_initiate	applications/scpi/handlers/source_roscillator	70	0x4f308	70	0.941	17 -> 17 instructions: 2 replaced, 0 inserted, 0 deleted; first: orib #1,%a0@(17); moveb #1,%a0@(18) -> oriw #1,%a0@(30); moveb #1,%a0@(33)
 primary	function	missing		0x45af0	temporary_hold_set	applications/pll/pll_scpi	18				
-primary	function	changed	references	0x45b02	antenna_delay_done	applications/scpi/handlers/source_gpsystem	10	0x4f368	8	0.000	replaced: its callers call this routine in its place; 2 -> 1 instructions: 1 replaced, 0 inserted, 1 deleted; first: andib #-33,0x102173; rts -> andiw #-33,other:0x10288c
+primary	function	changed	references	0x45b02	temporary_hold_clear	applications/scpi/handlers/source_gpsystem	10	0x4f368	8	0.000	replaced: its callers call this routine in its place; 2 -> 1 instructions: 1 replaced, 0 inserted, 1 deleted; first: andib #-33,0x102173; rts -> andiw #-33,other:0x10288c
 primary	function	missing		0x45b0c	holdover_recovery_limit_ignore	applications/scpi/handlers/source_roscillator	54				
 primary	function	missing		0x45b42	sync_immediate_request	applications/scpi/handlers/source_ptime	44				
 primary	function	identical	exact	0x45b6e	nv_param_field_b8_done	applications/pll/pll_scpi	2	0x4f370	2		

@@ -379,7 +379,7 @@ void time_offset_done(void) {
   const int8_t index = (int8_t)CPU_CALLERS_STACK_LONG(0);
   const int8_t source = (int8_t)CPU_CALLERS_STACK_LONG(1);
 
-  antenna_delay_done();
+  temporary_hold_clear();
   save_calibration_block(index, source);
 }
 

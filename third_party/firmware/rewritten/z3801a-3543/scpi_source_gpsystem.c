@@ -6,7 +6,9 @@
 
 /* The antenna delay's done hook: clears the temporary-mode hold cause
  * (0x45b3a). */
-void antenna_delay_done(void) { pll.hold_causes &= ~HOLD_CAUSE_TEMPORARY_MODE; }
+void temporary_hold_clear(void) {
+  pll.hold_causes &= ~HOLD_CAUSE_TEMPORARY_MODE;
+}
 
 /* MIN's value in a numeric node's list (0x53cda). */
 static const int16_t SCPI_SOURCE_GPSYSTEM_MINIMUM = 1;

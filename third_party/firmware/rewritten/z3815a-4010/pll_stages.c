@@ -2294,7 +2294,7 @@ static const pll_hold_cause PLL_STAGES_POWERUP_HOLDS =
  * acknowledgment; back to waiting for GPS while it is lost, or while the
  * temporary or EFC control mode holds it (0x4f76a).  Unlike the 58503A's
  * it goes from GPS to the fine setting, leaving coarse to a state nothing
- * sets, raises powerup_flag where the 58503A enables the outer oven, sets
+ * sets, raises powerup_flag where the 58503A sets outer_oven_enabled, sets
  * no clock while PLL_CLOCK_FROM_GPS_HELD is set, and on the external reference
  * logs the external's validity. */
 pll_stage_result powerup(bool same_stage) {

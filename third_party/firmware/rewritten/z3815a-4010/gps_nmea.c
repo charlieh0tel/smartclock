@@ -2015,9 +2015,8 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
   return NULL;
 }
 
-/* The eight-channel messages' send filter, which no table names here:
- * field_592's bit 2, where the 58503A's tests its eight-channel mark
- * (0x5c0a0). */
+/* A send filter, which no table names here: field_592's bit 2, where
+ * the Z3817A keeps its software 8.4 mark (0x5c0a0). */
 uint8_t oncore_filter_eight_channels(void) {
   return (gps.field_592 & GPS_FIELD_592_BIT_2) != 0;
 }

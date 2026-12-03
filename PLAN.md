@@ -2507,8 +2507,11 @@ stands in for one.
   `SKY`, leaving out satellites that are not GPS, and what stands in
   for the receiver's own time integrity.  The raw provider stays, as
   the test of the u-blox path against a live receiver.
-- **Firmware C:** give the firmware routines their file's prefix, as the hand-written
-  helpers have, through the names files.
+- **Firmware C:** a firmware routine takes its file's prefix, as the
+  hand-written helpers have, when it is renamed for another reason.
+  Renaming the rest for the prefix alone was tried on two modules and
+  dropped: a prefix is only as right as the routine's file, and the
+  files are not yet settled.
 - **Firmware C:** The exporter should give an exception entry no
   bridge.  The primary's own writes to ROM's range are not modeled.
 - **Emulator:** whether the bench 58503A's B4121 runs at eight

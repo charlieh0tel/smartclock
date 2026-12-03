@@ -14,4 +14,5 @@ typedef enum __attribute__((packed)) selftest_uart_failure {
   SELFTEST_UART_CHANNEL_A_TIMEOUT = 0x08,
   SELFTEST_UART_CHANNEL_B_DATA = 0x10,
   SELFTEST_UART_CHANNEL_B_TIMEOUT = 0x20,
+  SELFTEST_UART_FAILURE_MIN = -0x8000,
 } selftest_uart_failure;

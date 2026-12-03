@@ -1256,7 +1256,14 @@ quotes each image's, and `check-report-figures` checks them.
 A constant is typed: `static const uint32_t SECONDS_PER_MINUTE = 60;`,
 inside the function that uses it when only one does, at file scope with
 the file's prefix when several do.  A set of coded values, an ADC
-channel or a task's state, is an `enum`.  A `#define` names a constant
+channel or a task's state, is an `enum`, packed, which a field or global
+holding its values is typed with.  For a field or global two or four
+bytes wide the enum takes one more member, named for it with `_MIN` if
+negative and `_MAX` if not, that names no value but makes it that
+width with the field's sign: `SELFTEST_FAILURE_MIN = -0x8000` for
+`int16_t`, `SELFTEST_RAM_FAILURE_MAX = 0xffff` for `uint16_t`.  An enum
+a byte-wide field or parameter also takes cannot widen, and the wider
+field keeps its integer type.  A `#define` names a constant
 only where C wants a constant expression, a `case` label, an array's
 size or a static initializer, which a `const` object is not before
 C23.  A string used in one place is a literal there.

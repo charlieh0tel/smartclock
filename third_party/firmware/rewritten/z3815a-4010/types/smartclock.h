@@ -22,9 +22,11 @@ typedef unsigned long long uint64_t;
 typedef long long int64_t;
 
 /* The firmware's coded values.  Packed, so that gcc makes each the
- * smallest integer that holds its values, a byte for all of these;
- * SmartClockSetup.java sizes them so in Ghidra, whose C parser makes
- * every enum 4 bytes. */
+ * smallest integer that holds its values, a byte for most of these.  One
+ * typing a word or long field holds that width with one more member,
+ * named for it with _MIN or _MAX, that names no value and has the
+ * field's sign.  SmartClockSetup.java sizes them so in Ghidra, whose C
+ * parser makes every enum 4 bytes. */
 
 #include "../../common/types/task_debug_flag.h"
 
@@ -943,6 +945,7 @@ typedef enum __attribute__((packed)) selftest_summary_bit {
  * (internal_pps_test 0x184a4); each selftest_* entry reports its bit 0. */
 typedef enum __attribute__((packed)) selftest_failure {
   SELFTEST_FAILED = 0x01,
+  SELFTEST_FAILURE_MIN = -0x8000,
 } selftest_failure;
 
 /* selftest_results.ram, the RAM test's failures, as selftest_ram
@@ -951,6 +954,7 @@ typedef enum __attribute__((packed)) selftest_failure {
 typedef enum __attribute__((packed)) selftest_ram_failure {
   SELFTEST_RAM_PATTERN = 0x01,
   SELFTEST_RAM_ADDRESS_LINE = 0x02,
+  SELFTEST_RAM_FAILURE_MAX = 0xffff,
 } selftest_ram_failure;
 
 #include "../../common/types/selftest_uart_failure.h"
@@ -962,6 +966,7 @@ typedef enum __attribute__((packed)) selftest_qspi_failure {
   SELFTEST_QSPI_HEX_DAC = 0x04,
   SELFTEST_QSPI_FPGA = 0x40,
   SELFTEST_QSPI_EFC = 0x80,
+  SELFTEST_QSPI_FAILURE_MIN = -0x8000,
 } selftest_qspi_failure;
 
 /* selftest_results.gps, the receiver's @@Ca result (VPCommands.pdf,
@@ -1001,6 +1006,7 @@ typedef enum __attribute__((packed)) selftest_power_failure {
   SELFTEST_POWER_5V = 0x01,
   SELFTEST_POWER_P15V = 0x02,
   SELFTEST_POWER_M15V = 0x04,
+  SELFTEST_POWER_FAILURE_MIN = -0x8000,
 } selftest_power_failure;
 
 /* The self-tests' results, at 0x100e02 in the 58503A 3704, 0x48 bytes:
@@ -1008,39 +1014,42 @@ typedef enum __attribute__((packed)) selftest_power_failure {
  * for test n.  The Z3805A 3543B's start-up clear begins at its +0x18,
  * 0x100c3c; the 58503A's is not traced. */
 typedef struct selftest_results {
-  int16_t cpu;  /* +0x00: the reset code's CPU test, selftest_failure; lights
-                   OP4 */
-  uint16_t ram; /* +0x02: the RAM test's, selftest_ram_failure's bits; lights
-                   OP5 */
+  selftest_failure cpu; /* +0x00: the reset code's CPU test, selftest_failure;
+                           lights OP4 */
+  selftest_ram_failure ram; /* +0x02: the RAM test's, selftest_ram_failure's
+                               bits; lights OP5 */
   uint16_t ram_data_bits; /* +0x04: the bits that failed a pattern, both halves
                              of a long ORed */
   uint32_t ram_address_lines; /* +0x06: the address lines that alias */
-  int16_t uart;      /* +0x0a: duart_early_init's IVR and loopback checks,
-                        selftest_uart_failure's bits; lights OP6 */
+  selftest_uart_failure
+      uart;          /* +0x0a: duart_early_init's IVR and loopback
+                        checks, selftest_uart_failure's bits; lights OP6 */
   uint16_t latch;    /* +0x0c: the 16-bit write latch at 0x300000 (CS1), which
                         latch_bits_set and its kin keep and write; a word here,
                         where the 58503A 3704's is a byte */
   uint8_t lamp_mask; /* +0x0e: the DUART output bits the failures reset, which
                         primary_reset sets and duart_init writes back */
   uint8_t field_00f;
-  uint16_t summary; /* +0x10: selftest_summary_bit's */
-  int16_t eeprom;   /* +0x12: selftest_failure */
-  int16_t
+  selftest_summary_bit summary; /* +0x10: selftest_summary_bit's */
+  selftest_failure eeprom;      /* +0x12: selftest_failure */
+  selftest_failure
       fpga; /* +0x14: the FPGA's counters, counter_selftest; selftest_failure */
   uint32_t gps; /* +0x16: the receiver's self-test, a long: gps_selftest_run
                    and gps_diag_sequence store it, selftest_gps tests it by
                    bit */
-  int16_t interpolator;            /* +0x1a: selftest_failure */
+  selftest_failure interpolator;   /* +0x1a: selftest_failure */
   uint8_t interpolator_calibrated; /* +0x1c: 1 once a calibration succeeded */
   uint8_t interpolator_tries; /* +0x1d: the calibrations it took, up to 20 */
   uint16_t interpolator_readings[2]; /* +0x1e: both ends' readings,
                                         interpolator_sample_test's */
   uint8_t abort;   /* +0x22: set to stop a test running, selftest_abort */
   uint8_t running; /* +0x23: set while selftest_execute runs a test */
-  int16_t power;   /* +0x24: the 5 V, +15 V and -15 V supplies,
-                      selftest_power_failure's bits */
-  int16_t internal_reference; /* +0x26: the internal 1PPS's, selftest_failure */
-  int16_t qspi; /* +0x28: the QSPI's devices, selftest_qspi_failure's bits */
+  selftest_power_failure power; /* +0x24: the 5 V, +15 V and -15 V supplies,
+                                   selftest_power_failure's bits */
+  selftest_failure
+      internal_reference; /* +0x26: the internal 1PPS's, selftest_failure */
+  selftest_qspi_failure
+      qspi; /* +0x28: the QSPI's devices, selftest_qspi_failure's bits */
   uint8_t field_2a[14];
   uint8_t lamp_testing; /* +0x38: set while lamp_test runs */
   uint8_t field_39;

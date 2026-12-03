@@ -1,0 +1,11 @@
+# The files whose routines and statics tools/firmware/rename_functions.py may not rename, in every image and common/ (docs/firmware/rewrite.md, "The rewrite"): the compiler's library's, as written by hand, beside its routines it finds exempt by name.  A file is its path under an image's or common/'s folder of rewritten/; a file no image has is an error.
+file	reason
+stdlib.c	the C library's general utilities (libc.md; modules.md, platform/stdlib)
+string.c	the C library's strings (libc.md; modules.md, platform/string)
+stdio.c	the C library's formatted output and console device, an image's own holding its console_read (libc.md; modules.md, platform/stdio)
+math.c	the C library's mathematics and the soft-float library's exception, float_raise (libc.md; softfloat.md; modules.md, platform/math)
+bindings/softfloat.h	the soft-float library's routines, assembly in the images, as C calls them (softfloat.md)
+installer/installer_stdlib.c	the installer's copies of stdlib.c's routines, in a file named for their twin's module (modules.md, the installer's copies)
+installer/installer_string.c	the installer's copies of string.c's routines (modules.md, the installer's copies)
+installer/installer_stdio.c	the installer's copies of stdio.c's routines (modules.md, the installer's copies)
+installer/installer_math.c	the installer's copies of math.c's routines (modules.md, the installer's copies)

@@ -170,14 +170,21 @@ out the image's arguments from it.
   library's routines, every name the B3640's list of its libraries'
   routines gives (`third_party/hp/B3640-97001.pdf`, chapter 7, "List
   of All Library Routines", read with `pdftotext`), a release close to
-  the images' compiler's (`README.md`, "The calling convention"); and the
-  names `rename-exempt.tsv` gives, each with its reason, which must
-  each be some image's.  A name no names file gives that a
+  the images' compiler's (`README.md`, "The calling convention"); every
+  routine and static a file of the library defines, in every image and
+  `common/`, the files `rename-exempt-files.tsv` gives: `stdlib.c`,
+  `string.c`, `stdio.c`, `math.c`, the soft-float bindings
+  `bindings/softfloat.h` and the installer's copies of the first four;
+  and the names `rename-exempt.tsv` gives.  Each table's rows carry
+  their reasons, and each name or file must be some image's.  A name
+  no names file gives that a
   hand-written file defines `static`, a `static inline` of a header
   among them, it renames in the files that define it, or for a header
   in every file of each image that includes it, and in those images'
   other comments and notes; one of a `common/` file in every image
-  whose export includes the file.  It refuses a static's new name
+  whose export includes the file, which the rename must then name
+  `all`: one naming a single image for a static whose file more images
+  compile is refused, the images listed.  It refuses a static's new name
   already in those images' translation units or `common/`, or that is
   any image's routine.
   Where a plain name would clash in an

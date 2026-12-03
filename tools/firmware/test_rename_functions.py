@@ -1,7 +1,8 @@
 """Tests of rename_functions.py on a tree written here: three images'
 tables, exports and C, their statics, common/'s C and a header's static
-inline, the pForth tables, the compiler's library list, the table of
-names exempt by hand, a document, a generated table, a tool and a
+inline, a library file and a soft-float binding, the pForth tables, the
+compiler's library list, the tables of names and files exempt by hand, a
+document, a generated table, a tool and a
 crate's test.
 
     python3 tools/firmware/test_rename_functions.py
@@ -39,7 +40,11 @@ TREE = {
         '0x1200\tfunction\tgamma\tcontext\tthe third\n'
         '0x1900\tfunction\tdelta\tcontext\tthe fourth\n'
     ),
-    'third_party/firmware/analysis/imgc/names.tsv': '0x2100\tfunction\tomega\tcontext\tthe last\n',
+    'third_party/firmware/analysis/imgc/names.tsv': (
+        '0x2100\tfunction\tomega\tcontext\tthe last\n'
+        '0x2200\tfunction\ttext_copy\tcontext\tthe library\'s\n'
+        '0x2300\tfunction\tfloat_sum\tcontext\tthe soft float\'s\n'
+    ),
     'third_party/firmware/decompiled/imga/imga.c': (
         'void alpha(void);\n/* alpha: rewritten in a.c */\n__asm__("jsr alpha");\n'
         '#include "../../rewritten/common/h.h"\n#include "../../rewritten/common/shared.c"\n'
@@ -47,6 +52,7 @@ TREE = {
     'third_party/firmware/decompiled/imgb/imgb.c': '#include "../../rewritten/common/c.c"\n',
     'third_party/firmware/decompiled/imgc/imgc.c': (
         '#include "../../rewritten/common/h.h"\n#include "../../rewritten/common/shared.c"\n'
+        '#include "../../rewritten/imgc/bindings/softfloat.h"\n#include "../../rewritten/common/string.c"\n'
     ),
     'third_party/firmware/decompiled/imga/imga.conventions.jsonl': (
         '{"address":"00000100","name":"alpha","rewritten":"a.c"}\n'
@@ -84,6 +90,12 @@ TREE = {
         'static int share_helper(void) { return peek(); }\nint shared(void) { return share_helper(); }\n'
     ),
     'third_party/firmware/rewritten/common/h.h': 'static inline int peek(void) { return 0; }\n',
+    'third_party/firmware/rewritten/common/string.c': (
+        'static int text_step(void) { return 1; }\nint text_copy(void) { return text_step(); }\n'
+    ),
+    'third_party/firmware/rewritten/imgc/bindings/softfloat.h': (
+        '__attribute__((always_inline)) static inline int float_sum(int a,\n    int b) {\n  return a + b;\n}\n'
+    ),
     'third_party/firmware/rewritten/imgc/kept.c': 'static __attribute__((used, noipa)) void kept(void) {}\n',
     'third_party/firmware/rewritten/imgc/c.c': '/* share_helper, in common/shared.c */\nint see(void) { return peek(); }\n',
     'docs/firmware/pforth/imga-words.md': (
@@ -94,6 +106,9 @@ TREE = {
     ),
     'docs/firmware/pforth/58503a-3633-words.md': 'alpha\n',
     'docs/firmware/rename-exempt.tsv': '# names exempt by hand\nname\treason\nstart_x\tthe entry\n',
+    'docs/firmware/rename-exempt-files.tsv': (
+        '# files exempt by hand\nfile\treason\nstring.c\tthe strings\nbindings/softfloat.h\tthe soft float\n'
+    ),
     'docs/firmware/log.md': 'helper heads each record.\nplanned_name, later.\n',
     'docs/firmware/notes.md': 'alpha calls beta and delta; alpha.c, harness.alpha.\n',
     'docs/firmware/diff/imga-vs-imgb.tsv': 'alpha\tidentical\n',
@@ -255,10 +270,16 @@ class TestRename(unittest.TestCase):
             ('imgb', 'helper', 'gamma'): 'gamma: the name of a routine of imgb',
             # a static's new name may be no image's routine, in its scope or not
             ('imgb', 'helper', 'omega'): 'omega: the name of a routine of imgc',
-            ('imga', 'share_helper', 'omega'): 'omega: the name of a routine of imgc',
+            ('all', 'share_helper', 'omega'): 'omega: the name of a routine of imgc',
             ('all', 'peek', 'look'): 'look: already an identifier of imga, imgc or common/',
-            # a shared header's static is renamed once, for every image including it
-            ('imga', 'peek', 'p1', 'imgc', 'peek', 'p2'): 'peek: renamed twice in imgc',
+            # a shared file's static is renamed in all, never one image it reaches beside others
+            ('imga', 'peek', 'p1'): 'peek: a static of third_party/firmware/rewritten/common/h.h, which imga, imgc '
+                                    'compile; rename it in all',
+            ('imgc', 'share_helper', 's'): 'share_helper: a static of third_party/firmware/rewritten/common/shared.c, '
+                                           'which imga, imgc compile; rename it in all',
+            ('imgc', 'text_step', 'x'): 'text_step: exempt, in the library file string.c',
+            ('imgc', 'text_copy', 'x'): 'text_copy: exempt, in the library file string.c',
+            ('all', 'float_sum', 'x'): 'float_sum: exempt, in the library file bindings/softfloat.h',
             ('all', 'setjmp', 'x'): 'setjmp: exempt, a C library routine',
             ('all', 'start_x', 'x'): 'start_x: exempt, named in docs/firmware/rename-exempt.tsv',
             ('all', 'helper', 'x', 'imgb', 'helper', 'y'): 'helper: renamed twice in imgb',
@@ -301,26 +322,25 @@ class TestRename(unittest.TestCase):
             self.assertEqual(status, 1, out)
             self.assertIn('refused: nobody: docs/firmware/rename-exempt.tsv exempts it, but no image has it', out)
 
-    def test_common_static(self):
+    def test_exempt_file_no_image_has(self):
         with Tree() as root:
-            status, out = renamed(root, 'imga', 'share_helper', 'shared_helper')
-            self.assertEqual(status, 0, out)
-            self.assertEqual(text(root, 'third_party/firmware/rewritten/common/shared.c'),
-                             'static int shared_helper(void) { return peek(); }\n'
-                             'int shared(void) { return shared_helper(); }\n')
-            # imgc compiles the file too; imgb, whose export leaves it out, has a static of its own
-            self.assertEqual(text(root, 'third_party/firmware/rewritten/imgc/c.c'),
-                             '/* shared_helper, in common/shared.c */\nint see(void) { return peek(); }\n')
-            self.assertEqual(text(root, 'third_party/firmware/rewritten/imgb/b.c'),
-                             TREE['third_party/firmware/rewritten/imgb/b.c'])
+            (root / 'docs/firmware/rename-exempt-files.tsv').write_text('file\treason\nstring.c\tstrings\nnone.c\tgone\n')
+            status, out = renamed(root, 'imga', 'beta', 'a_beta')
+            self.assertEqual(status, 1, out)
+            self.assertIn('refused: none.c: docs/firmware/rename-exempt-files.tsv exempts it, but no image has it', out)
 
     def test_common_static_all(self):
         with Tree() as root:
             status, out = renamed(root, 'all', 'share_helper', 'shared_helper')
             self.assertEqual(status, 0, out)
+            self.assertEqual(text(root, 'third_party/firmware/rewritten/common/shared.c'),
+                             'static int shared_helper(void) { return peek(); }\n'
+                             'int shared(void) { return shared_helper(); }\n')
+            self.assertEqual(text(root, 'third_party/firmware/rewritten/imgc/c.c'),
+                             '/* shared_helper, in common/shared.c */\nint see(void) { return peek(); }\n')
+            # imgb's export leaves the file out; all renames its own static of the name too
             self.assertIn('static int shared_helper(void) { int peek = 1;',
                           text(root, 'third_party/firmware/rewritten/imgb/b.c'))
-            self.assertIn('return shared_helper();', text(root, 'third_party/firmware/rewritten/common/shared.c'))
 
     def test_header_static_inline(self):
         with Tree() as root:

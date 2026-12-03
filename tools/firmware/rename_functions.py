@@ -19,8 +19,8 @@ header is a static inline, one in a bindings/ folder a routine's
 binding.  A static of a .c file is renamed in the files that define it,
 code and comments, and of a header in every hand-written file and the
 export of each image that includes it; a static of common/ or include/
-in every image compiling its file, whichever of them the rename names;
-and its name in the comments of each such image's other C, and in its
+in every image compiling its file, which the rename must name all when
+that is more than one image; and its name in the comments of each such image's other C, and in its
 analysis notes, export and sidecar.  Its new name is refused if it is
 already an identifier of those images or common/, the translation unit
 their exports and hand-written C make, or a routine of any image.  A
@@ -48,9 +48,12 @@ handler (the images' handlers.txt and SCPI trees), a console word
 (docs/firmware/pforth/IMAGE-words.md), a C library routine (the
 compiler's manual's list of its libraries' routines, read with
 pdftotext), a boot routine (the sidecar's boot.c), a pSOS routine or
-exception entry (the sidecar's families), or a name
-docs/firmware/rename-exempt.tsv gives; when that table gives a name no
-image has; when a new name starts with forth_ and the old is not the
+exception entry (the sidecar's families), a name
+docs/firmware/rename-exempt.tsv gives, or a routine or static a file
+docs/firmware/rename-exempt-files.tsv gives defines, the library's
+files; when either table gives a name or file no image has; when a
+static of a shared file is renamed in one image the file reaches
+beside others; when a new name starts with forth_ and the old is not the
 pForth kernel's; or when the renames are not one to one.  A new name
 already in a comment, a string or a document, or in code outside a
 static's images, is not refused: each place is printed as a warning.
@@ -88,6 +91,11 @@ LIBRARY_ROW = re.compile(r'(?<!\w)_(\w+) +lib[cm]?\.a')
 # image has is an error.
 EXEMPT_TABLE = pathlib.Path('docs/firmware/rename-exempt.tsv')
 EXEMPT_HEADER = ['name', 'reason']
+# The files whose routines and statics are exempt, the library's: a
+# file's path under an image's or common/'s folder of rewritten/, and its
+# reason, a row; a file no image has is an error.
+EXEMPT_FILES = pathlib.Path('docs/firmware/rename-exempt-files.tsv')
+EXEMPT_FILES_HEADER = ['file', 'reason']
 # the folder of the asm bindings, whose static inline functions bind
 # routines under their names
 BINDINGS = 'bindings'
@@ -172,6 +180,9 @@ C_LITERAL = re.compile(r'(/\*.*?\*/|//[^\n]*)|("(?:\\.|[^"\\\n])*")|(\'(?:\\.|[^
 # comments and literals are blanked from
 C_STATIC = re.compile(r'\bstatic\b[^;{}()=]*?\b([A-Za-z_]\w*)\s*\(')
 C_BRACE = re.compile(r'[{}]')
+# a function definition's name and parameters, ending the file-scope C
+# before its body's brace
+C_DEFINITION = re.compile(r'\b([A-Za-z_]\w*)\s*\((?:[^;{}()]|\([^;{}()]*\))*\)\s*\Z')
 # an attribute, blanked before a static's name is looked for
 C_ATTRIBUTE = re.compile(r'__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)')
 C_ASM = re.compile(r'\b(?:__asm__|__asm|asm)\b(?:\s|volatile|__volatile__|goto|inline)*\(')
@@ -300,7 +311,33 @@ def exempt_by_hand(root: pathlib.Path) -> set[str]:
     return {row[0] for row in table_rows(root / EXEMPT_TABLE) if row != EXEMPT_HEADER}
 
 
-def exemptions(root: pathlib.Path, loaded: dict[str, Image]) -> list[tuple[str, set[str]]]:
+def exempt_files(root: pathlib.Path) -> set[str]:
+    """The files EXEMPT_FILES exempts."""
+    return {row[0] for row in table_rows(root / EXEMPT_FILES) if row != EXEMPT_FILES_HEADER}
+
+
+def library_file(relative: pathlib.Path) -> str | None:
+    """A hand-written file's path under its image's or common/'s folder
+    of rewritten/, as EXEMPT_FILES names it; None for include/'s."""
+    if not relative.is_relative_to(REWRITTEN):
+        return None
+    return pathlib.PurePosixPath(*relative.relative_to(REWRITTEN).parts[1:]).as_posix()
+
+
+def library_names(root: pathlib.Path, units: dict[str, set[pathlib.Path]]) -> dict[str, set[str]]:
+    """The functions each file EXEMPT_FILES names defines or declares
+    static, in any image's hand-written C, by the file as it names it."""
+    listed = exempt_files(root)
+    found: dict[str, set[str]] = {}
+    for relative in sorted(set().union(*units.values())):
+        file = library_file(relative)
+        if file in listed:
+            found.setdefault(file, set()).update(definitions(root, relative), statics(root, {relative}))
+    return found
+
+
+def exemptions(root: pathlib.Path, loaded: dict[str, Image],
+               library: dict[str, set[str]]) -> list[tuple[str, set[str]]]:
     """The routines no rename may take, by why: each kind and its names."""
     return [
         ('an SCPI handler', every(loaded, 'handlers')),
@@ -310,7 +347,7 @@ def exemptions(root: pathlib.Path, loaded: dict[str, Image]) -> list[tuple[str, 
         ('a pSOS routine', every(loaded, 'psos')),
         ('an exception entry', every(loaded, 'exceptions')),
         (f'named in {EXEMPT_TABLE}', exempt_by_hand(root)),
-    ]
+    ] + [(f'in the library file {file}', names) for file, names in sorted(library.items())]
 
 
 def every(loaded: dict[str, Image], field: str) -> set[str]:
@@ -338,6 +375,21 @@ def unit(root: pathlib.Path, name: str) -> set[pathlib.Path]:
     return files
 
 
+def file_scope(root: pathlib.Path, relative: pathlib.Path) -> tuple[str, list[tuple[int, int, bool]]]:
+    """A C file's text, its comments, literals and attributes blanked,
+    and its pieces at file scope: (start, end, does a brace open after)."""
+    text = (root / relative).read_text()
+    for blanked in (C_LITERAL, C_ATTRIBUTE):
+        text = blanked.sub(lambda m: ' ' * len(m.group(0)), text)
+    pieces, depth, at = [], 0, 0
+    for brace in C_BRACE.finditer(text):
+        if depth == 0:
+            pieces.append((at, brace.start(), brace.group(0) == '{'))
+        depth = max(0, depth + (1 if brace.group(0) == '{' else -1))
+        at = brace.end()
+    return text, pieces + [(at, len(text), False)]
+
+
 def statics(root: pathlib.Path, files: set[pathlib.Path]) -> dict[str, set[pathlib.Path]]:
     """The functions files define or declare static at file scope, a
     header's static inline among them, and the files of each; but a
@@ -346,19 +398,18 @@ def statics(root: pathlib.Path, files: set[pathlib.Path]) -> dict[str, set[pathl
     for relative in sorted(files):
         if BINDINGS in relative.parts:
             continue
-        text = (root / relative).read_text()
-        for blanked in (C_LITERAL, C_ATTRIBUTE):
-            text = blanked.sub(lambda m: ' ' * len(m.group(0)), text)
-        depth, at = 0, 0
-        for brace in C_BRACE.finditer(text):
-            if depth == 0:
-                for static in C_STATIC.finditer(text, at, brace.start()):
-                    found.setdefault(static.group(1), set()).add(relative)
-            depth = max(0, depth + (1 if brace.group(0) == '{' else -1))
-            at = brace.end()
-        for static in C_STATIC.finditer(text, at):
-            found.setdefault(static.group(1), set()).add(relative)
+        text, pieces = file_scope(root, relative)
+        for start, end, _ in pieces:
+            for static in C_STATIC.finditer(text, start, end):
+                found.setdefault(static.group(1), set()).add(relative)
     return found
+
+
+def definitions(root: pathlib.Path, relative: pathlib.Path) -> set[str]:
+    """The functions a C file defines, a binding's among them."""
+    text, pieces = file_scope(root, relative)
+    return {definition.group(1) for start, end, opens in pieces if opens
+            for definition in [C_DEFINITION.search(text, start, end)] if definition}
 
 
 def code_identifiers(relative: pathlib.Path, text: str) -> set[str]:
@@ -560,7 +611,12 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
         if static_holders and targets and image != ALL:
             # a shared file's static is renamed in every image compiling it
             sites = file_statics[image][old]
-            targets = [name for name in holders if file_statics[name][old] & sites]
+            reached = [name for name in holders if file_statics[name][old] & sites]
+            if len(reached) > 1:
+                shared = sorted(site.as_posix() for site in sites if image_of(site, images) is None)
+                result.refusals.append(f"{old}: a static of {', '.join(shared)}, which {', '.join(reached)} "
+                                       f"compile; rename it in {ALL}")
+                continue
         if not targets:
             result.refusals.append(f"{old}: neither a routine nor a static of {image}")
         for name in targets:
@@ -576,7 +632,10 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
     result.refusals += new_name_refusals(root, images, loaded, by_old, static_names)
     for name in sorted(exempt_by_hand(root) - every(loaded, 'routines')):
         result.refusals.append(f"{name}: {EXEMPT_TABLE} exempts it, but no image has it")
-    exempt = exemptions(root, loaded)
+    library = library_names(root, units)
+    for file in sorted(exempt_files(root) - set(library)):
+        result.refusals.append(f"{file}: {EXEMPT_FILES} exempts it, but no image has it")
+    exempt = exemptions(root, loaded, library)
     for old in by_old:
         kinds = [kind for kind, names in exempt if old in names]
         if kinds:

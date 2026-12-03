@@ -421,10 +421,10 @@ void diag_duart_debug(void) {
   printf("DUARTB in string: %s\r\n", loopback_received_b);
 }
 
-/* Defines every diagnostic word, console_words' entries up to the one
+/* Defines every diagnostic word, diag_words' entries up to the one
  * with no routine (0x1c3f6). */
 void diag_words_define(void) {
-  for (diag_word_entry* word = console_words; word->code != NULL; word++) {
+  for (diag_word_entry* word = diag_words; word->code != NULL; word++) {
     pforth_define_word(word->name, (uint32_t)word->code, word->argument_count,
                        word->result_count);
   }

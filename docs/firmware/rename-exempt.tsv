@@ -1,0 +1,6 @@
+# The routines tools/firmware/rename_functions.py may not rename, beside those it finds exempt itself (docs/firmware/rewrite.md, "The rewrite"): names for a role in the system rather than for their file.  A name no image has is an error.
+name	reason
+root_task	the kernel's root task, its first, which sets the kernel and status system up and creates and starts the other tasks (main.c)
+system_init	the start-up's setup, which primary_start runs before the kernel starts: the records and settings read and the preserved region restored or reset (main.c)
+primary_start	the primary's reset path: the watchdog serviced, the QSM and GPT set up, system_init run and the kernel started with trap #6 (startup.c)
+current_task_id	the running task's id through psos_my_pid, a pSOS-shaped name beside the kernel's services (os.c)

@@ -1013,11 +1013,31 @@ the code as it was.  Each image's verdict is `identical`, or
 symbols whose moving explains the new order, and how many symbols and
 relocations each range moved.
 
-To export again, from the repository's root, with `GHIDRA` the Ghidra
-install and `PROJECT` a new, empty directory outside the repository
-(Ghidra refuses a project path with an element starting with `.`),
-import the bare image and run every script in order, in one session,
-after auto-analysis, the program saved at the end:
+To export again, with `GHIDRA` the Ghidra install and `PROJECT` a new
+or empty directory outside the repository (Ghidra refuses a project
+path with an element starting with `.`):
+
+    make ghidra-export GHIDRA=... PROJECT=... IMAGE=z3805a-3543b
+    git diff --stat third_party/firmware/decompiled/z3805a-3543b/
+
+`tools/firmware/ghidra_export.py` runs the image's block, below for
+the Z3805A 3543B and in its own document for every other image, from
+the repository's root, without `IMAGE` every image's, `JOBS` at once:
+it imports the bare image and runs every script in order, in one
+session, after auto-analysis, the program saved at the end, into a
+project of its own, `PROJECT/IMAGE` (the block's `"$PROJECT"`), its
+log beside it, `PROJECT/IMAGE.log`.  It refuses a `PROJECT` that holds anything, so
+that it never writes a project it did not make.  `analyzeHeadless` goes
+on past an exception in a script, exits 0 and saves what was left, so
+the tool reads each log and fails, printing them, on its lines that
+fail it: a script error, a line logged as an error, a Java exception,
+the headless analyzer's report of a failure or an abort, a function
+the exporter failed to decompile, or no report of the import
+succeeding.  The block is the one source of what is the image's own,
+the installer's records and entry and the files of `common/` left out
+(`without=`); the rest is the tool's command, word for word, which
+`make check-ghidra-export` holds every block to, and fails on a block
+given anywhere but its image's document:
 
     "$GHIDRA"/support/analyzeHeadless "$PROJECT" smartclock \
       -import third_party/firmware/images/z3805a-3543b.bin \
@@ -1047,7 +1067,6 @@ after auto-analysis, the program saved at the end:
         results=third_party/firmware/analysis/z3805a-3543b/results.tsv \
         rewritten=third_party/firmware/rewritten/common \
         rewritten=third_party/firmware/rewritten/z3805a-3543b
-    git diff --stat third_party/firmware/decompiled/z3805a-3543b/
 
 The export is written in place, its `#include`s of `rewritten/` being
 relative to it.  `SmartClockForth.java` prints `kernel span 00018ed6 -

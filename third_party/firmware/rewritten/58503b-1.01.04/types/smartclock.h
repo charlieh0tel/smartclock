@@ -2124,7 +2124,7 @@ typedef struct gps_state {
   time_of_day raim_alarm_time;                /* +0x3a0 */
   uint16_t raim_alarm_sigma;                  /* +0x3a4 */
   oncore_raim_channel raim_alarm_channels[8]; /* +0x3a6 */
-  uint16_t raim_last_sigma;    /* +0x3d6: raim.sigma while the solution is OK
+  uint16_t raim_sigma;         /* +0x3d6: raim.sigma while the solution is OK
                                   (0x51b32) */
   uint16_t self_test_response; /* +0x3d8: @@Ca's, @@Fa's, as the engine
                                   gives it (0x57140's record, 0x1015b8) */
@@ -3279,7 +3279,7 @@ typedef struct status_snapshot_record {
   uint8_t not_tracked_count;   /* +0x14d: satellite_status_list's count of
                                   not_tracked */
   uint8_t tracked_count;       /* +0x14e: its count of tracked */
-  uint8_t pll_field_6f9;       /* +0x14f: pll.field_6f9 (0x50fce) */
+  uint8_t external_reference;  /* +0x14f: pll.field_6f9 (0x50fce) */
   uint8_t reference_valid;     /* +0x150: gps.references[0].valid */
   uint8_t pps_dead;            /* +0x151: gps.references[0].pps_dead */
   gps_sync_status status_code; /* +0x152: gps.references[0].state */

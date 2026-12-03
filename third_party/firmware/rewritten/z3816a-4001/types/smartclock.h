@@ -697,7 +697,8 @@ typedef struct sci_driver {
   uint8_t reconfiguring; /* +0x12: set while sci_reconfigure changes the port */
   uint8_t field_13;      /* +0x13: sci_send_async needs it clear (0x2f1c0) */
   uint8_t async_allowed; /* +0x14: an asynchronous send may start */
-  uint8_t field_15;      /* +0x15: sci_release_for_timecode sets it (0x2f376) */
+  uint8_t released_for_timecode; /* +0x15: sci_release_for_timecode sets it
+                                    (0x2f376) */
   uint16_t baud_constant;  /* +0x16: sci_baud_set's per-baud value (0x2e610) */
   putc_function* echo;     /* +0x18: from the serial settings; sci_echo_none, a
                               bare rts, with echo off */
@@ -2988,7 +2989,7 @@ typedef struct status_snapshot_record {
   uint8_t not_tracked_count;   /* +0x14d: satellite_status_list's count of
                                   not_tracked */
   uint8_t tracked_count;       /* +0x14e: its count of tracked */
-  uint8_t pll_field_3df;       /* +0x14f: pll.field_3df */
+  uint8_t external_reference;  /* +0x14f: pll.field_3df */
   uint8_t reference_valid;     /* +0x150: gps+0x592, the first reference
                                   record's valid, as the 58503A's */
   uint8_t pps_dead;            /* +0x151: gps+0x595 */
@@ -3016,19 +3017,19 @@ typedef struct status_snapshot_record {
       leap_second_pending; /* +0x177: from nv_settings.leap_minute_length,
                               59 a second subtracted, 61 added (0x4ed28) */
   int32_t pps_cable_delay; /* +0x178: gps' */
-  gps_antenna_sense gps_antenna_sense; /* +0x17c: gps.antenna_sense */
-  uint8_t mask_angle;                  /* +0x17d: gps' */
-  uint8_t position_hold;               /* +0x17e: gps' */
-  uint8_t douglas_duration_infinite;   /* +0x17f: nv_settings' */
-  uint8_t gps_field_5bf[2];            /* +0x180: gps.surveying and field_5c0;
-                                          with either set an initial position is "EST "
-                                          (0x4ee08) */
-  char* position_source;          /* +0x182: "INIT ", "EST ", "AVG " or "" */
-  int32_t position[3];            /* +0x186: latitude, longitude, height; as
-                                     position_source says */
-  oncore_height_type height_type; /* +0x192: the hold height's type, or MSL
-                                     where gps_engine picks the MSL
-                                     height */
+  gps_antenna_sense antenna_sense;   /* +0x17c: gps.antenna_sense */
+  uint8_t mask_angle;                /* +0x17d: gps' */
+  uint8_t position_hold;             /* +0x17e: gps' */
+  uint8_t douglas_duration_infinite; /* +0x17f: nv_settings' */
+  uint8_t gps_field_5bf[2];          /* +0x180: gps.surveying and field_5c0;
+                                        with either set an initial position is "EST "
+                                        (0x4ee08) */
+  char* position_source;             /* +0x182: "INIT ", "EST ", "AVG " or "" */
+  int32_t position[3];               /* +0x186: latitude, longitude, height; as
+                                        position_source says */
+  oncore_height_type height_type;    /* +0x192: the hold height's type, or MSL
+                                        where gps_engine picks the MSL
+                                        height */
   uint8_t field_193;
   uint32_t average_count;      /* +0x194: gps+0x56e */
   int32_t douglas_duration;    /* +0x198: nv_settings' */

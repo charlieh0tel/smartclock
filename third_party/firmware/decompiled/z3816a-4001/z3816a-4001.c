@@ -3113,7 +3113,7 @@ struct sci_driver {
     uint8_t reconfiguring;
     uint8_t field_13;
     uint8_t async_allowed;
-    uint8_t field_15;
+    uint8_t released_for_timecode;
     uint16_t baud_constant;
     putc_function *echo;
     uint8_t last_terminator;
@@ -3944,7 +3944,7 @@ struct status_snapshot_record {
     enum gps_status_freshness status_received;
     uint8_t not_tracked_count;
     uint8_t tracked_count;
-    uint8_t pll_field_3df;
+    uint8_t external_reference;
     uint8_t reference_valid;
     uint8_t pps_dead;
     enum gps_sync_status status_code;
@@ -3966,7 +3966,7 @@ struct status_snapshot_record {
     enum gps_time_status time_status;
     enum oncore_leap_pending leap_second_pending;
     int32_t pps_cable_delay;
-    enum gps_antenna_sense gps_antenna_sense;
+    enum gps_antenna_sense antenna_sense;
     uint8_t mask_angle;
     uint8_t position_hold;
     uint8_t douglas_duration_infinite;
@@ -32075,7 +32075,7 @@ __exception void primary_user_64(void)
       if (tcode_continuous == 0) {
         sci.async_allowed = 0;
       }
-      if ((sci.field_15 != 0) && (sci.field_15 = 0, task_scpi != 0)) {
+      if ((sci.released_for_timecode != 0) && (sci.released_for_timecode = 0, task_scpi != 0)) {
         psos_signal_v(task_scpi,0x20);
       }
     }
@@ -32674,7 +32674,7 @@ __regcall uint64_t sci_init(void)
   sci.reconfiguring = 0;
   sci.field_13 = 0;
   sci.async_allowed = tcode_continuous != 0;
-  sci.field_15 = 0;
+  sci.released_for_timecode = 0;
   if (sci_settings.echo == 0) {
     sci.echo = sci_echo_none;
   }

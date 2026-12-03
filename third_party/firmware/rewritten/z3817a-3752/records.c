@@ -121,7 +121,7 @@ uint32_t save_calibration_block(void) {
   memset(&block, RECORDS_ERASED, sizeof block);
   block.time_offset = scpi_value_DIAGnostic_TOFFset;
   block.tc_coefficient = scpi_value_DIAGnostic_ROSCillator_TCOefficient;
-  block.tc_coefficient_1 = tc_coefficient_1;
+  block.tc_coefficient_second = tc_coefficient_second;
   block.field_0a = (int16_t)pps_cable_delay_offset;
   block.efc_dac_per_adc = scpi_value_DIAGnostic_ROSCillator_EFControl_DADC;
   if (efc_calibration_given) {
@@ -153,7 +153,7 @@ bool calibration_block_read(void) {
   if (record_checksum(block, sizeof *block) != block->checksum) {
     scpi_value_DIAGnostic_TOFFset = 0.0f;
     scpi_value_DIAGnostic_ROSCillator_TCOefficient = 0.0f;
-    tc_coefficient_1 = 0.0f;
+    tc_coefficient_second = 0.0f;
     pps_cable_delay_offset = 0;
     oscillator_kind_read(true);
     efc_calibration_defaults();
@@ -165,9 +165,9 @@ bool calibration_block_read(void) {
     uint32_t bits;
     float value;
   } second = {.bits = record_float_or_default(
-                  records_float_bits(&block->tc_coefficient_1), 0)};
+                  records_float_bits(&block->tc_coefficient_second), 0)};
 
-  tc_coefficient_1 = second.value;
+  tc_coefficient_second = second.value;
   pps_cable_delay_offset = (uint16_t)record_word_or_default(block->field_0a, 0);
   oscillator_kind_read(false);
   efc_calibration_given = efc_calibration_read();

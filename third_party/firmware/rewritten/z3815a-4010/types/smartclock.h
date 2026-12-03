@@ -652,9 +652,9 @@ typedef struct sci_driver {
   uint8_t field_13;      /* +0x13: sci_send_async needs it clear, as the
                             Z3805A's +0x11 */
   uint8_t async_allowed; /* +0x14: an asynchronous send may start */
-  uint8_t field_15;      /* +0x15: sci_release_for_timecode sets it */
-  uint8_t transmitting;  /* +0x16: from a character's write until a character
-                            time after the last one; nothing else reads it */
+  uint8_t released_for_timecode; /* +0x15: sci_release_for_timecode sets it */
+  uint8_t transmitting; /* +0x16: from a character's write until a character
+                           time after the last one; nothing else reads it */
   uint8_t field_17;
   uint16_t baud_constant; /* +0x18: a character's time in timer counts at the
                              baud rate, which sci_transmit_end_schedule waits */

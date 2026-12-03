@@ -3464,7 +3464,7 @@ struct sci_driver {
     uint8_t reconfiguring;
     uint8_t field_13;
     uint8_t async_allowed;
-    uint8_t field_15;
+    uint8_t released_for_timecode;
     uint8_t transmitting;
     uint8_t field_17;
     uint16_t baud_constant;
@@ -34283,7 +34283,7 @@ __exception void primary_user_64(void)
     if ((sci.async_pending != 0) && (sci.async_count == 0)) {
       sci.async_pending = 0;
       sci.async_allowed = 0;
-      if ((sci.field_15 != 0) && (sci.field_15 = 0, task_sci != 0)) {
+      if ((sci.released_for_timecode != 0) && (sci.released_for_timecode = 0, task_sci != 0)) {
         psos_signal_v(task_sci,0x20);
       }
     }
@@ -34892,7 +34892,7 @@ __regcall uint64_t sci_init(void)
   sci.reconfiguring = 0;
   sci.field_13 = 0;
   sci.async_allowed = 0;
-  sci.field_15 = 0;
+  sci.released_for_timecode = 0;
   sci.transmitting = 0;
   if (sci_settings.echo == 0) {
     sci.echo = sci_echo_none;

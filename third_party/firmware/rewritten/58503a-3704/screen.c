@@ -265,7 +265,7 @@ void status_screen_tfom(uint8_t row, status_snapshot_record* snapshot,
           relative = "rel ";
         }
         strcat(text, relative);
-        strcat(text, snapshot->pll_field_3d5 == 0 ? "GPS" : "Ext");
+        strcat(text, snapshot->external_reference == 0 ? "GPS" : "Ext");
       }
       sprintf(line, "1PPS TI %s", text);
       break;
@@ -388,7 +388,7 @@ static status_screen_line screen_mode_line(pll_screen_mode mode) {
 /* The reference the loop uses, by pll.field_3e5 as the snapshot keeps
  * it: 0 the GPS's, else the external 1PPS's. */
 static bool screen_external(const status_snapshot_record* snapshot) {
-  return snapshot->pll_field_3d5 != 0;
+  return snapshot->external_reference != 0;
 }
 
 /* The holdover line's suffix: manual, or why it waits (0x4b108). */
@@ -878,7 +878,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
     snapshot->time = time;
     snapshot->date = date;
   }
-  snapshot->pll_field_3d5 = pll.field_3e5;
+  snapshot->external_reference = pll.field_3e5;
   gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
   gps_receiver_status_update(GPS_RECEIVER_ALTERNATE, gps_status_alternate());
   snapshot->douglas_duration_infinite = nv_settings.douglas_duration_infinite;

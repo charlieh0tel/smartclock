@@ -3620,7 +3620,7 @@ typedef struct status_snapshot_record {
   uint8_t not_tracked_count;   /* +0x1c5: satellite_status_list's count of
                                   not_tracked */
   uint8_t tracked_count;       /* +0x1c6: its count of tracked */
-  uint8_t pll_field_6f9;       /* +0x1c7: pll.field_6f9 (0x4bf68) */
+  uint8_t external_reference;  /* +0x1c7: pll.field_6f9 (0x4bf68) */
   uint8_t reference_valid;     /* +0x1c8: gps.references[0].valid */
   uint8_t pps_dead;            /* +0x1c9: gps.references[0].pps_dead */
   gps_sync_status status_code; /* +0x1ca: gps.references[0].state */

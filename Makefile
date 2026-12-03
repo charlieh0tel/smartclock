@@ -413,7 +413,9 @@ check-pages: pages
 # against the names files, without Ghidra (check-exports), each
 # hand-written file compiled alone after its export's
 # declarations, and each image's export compiled the same at BASE, a
-# git ref, origin/main by default, as at the working tree;
+# git ref, origin/main by default, as at the working tree, but for
+# names, symbol order and unused data removed or added, each proved,
+# and that check's tests (check-unchanged-verdicts);
 # rename-functions, which renames routines wherever their
 # names live, RENAMES its arguments, and its tests; and,
 # for one IMAGE, record-access, the accesses its code makes into a
@@ -426,7 +428,7 @@ FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-al
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \
-	check-gps-fields gps-fields check-softfloat check-libc reported-images check-unchanged
+	check-gps-fields gps-fields check-softfloat check-libc reported-images check-unchanged check-unchanged-verdicts
 .PHONY: $(FIRMWARE_TARGETS)
 $(FIRMWARE_TARGETS):
 	$(MAKE) -C third_party/firmware $@

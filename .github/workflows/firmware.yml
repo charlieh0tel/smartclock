@@ -267,6 +267,8 @@ jobs:
       - run: make check-exports
       - run: make check-rename-functions
         if: ${{ !cancelled() }}
+      - run: make check-unchanged-verdicts
+        if: ${{ !cancelled() }}
       # Without IMAGE, for every image with an export: each hand-written
       # .c compiled alone after the export's declarations and headers.
       - run: make check-alone IMAGE=

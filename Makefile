@@ -410,7 +410,9 @@ check-pages: pages
 # images' shared C, rewritten/common/, the functions' names, none an
 # image's, each export's "rewritten in" comments, sidecar and includes
 # against the hand-written files and its sidecar's names and notes
-# against the names files, without Ghidra (check-exports), each
+# against the names files, without Ghidra (check-exports), and each
+# image's export block in its document against the command
+# ghidra-export runs (check-ghidra-export), each
 # hand-written file compiled alone after its export's
 # declarations, and each image's export compiled the same at BASE, a
 # git ref, origin/main by default, as at the working tree, but for
@@ -428,10 +430,17 @@ FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-al
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \
-	check-gps-fields gps-fields check-softfloat check-libc reported-images check-unchanged check-unchanged-verdicts
+	check-gps-fields gps-fields check-softfloat check-libc reported-images check-unchanged check-unchanged-verdicts check-ghidra-export
 .PHONY: $(FIRMWARE_TARGETS)
 $(FIRMWARE_TARGETS):
 	$(MAKE) -C third_party/firmware $@
+
+# Each image's export again with Ghidra (third_party/firmware/Makefile's
+# ghidra-export), GHIDRA and PROJECT given from here made absolute, the
+# sub-make running in third_party/firmware.
+.PHONY: ghidra-export
+ghidra-export:
+	$(MAKE) -C third_party/firmware $@ GHIDRA="$(abspath $(GHIDRA))" PROJECT="$(abspath $(PROJECT))"
 
 # smartclock-emu on its default core, mc683xx: clippy and every test,
 # the boots of the Z3805A 3543B, the 58503A 3704 and the Z3801A 3543

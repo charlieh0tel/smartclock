@@ -59,7 +59,7 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
 	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
-	check-unchanged check-unchanged-verdicts
+	check-unchanged check-unchanged-verdicts check-ghidra-export ghidra-export
 
 # Where an image's checks keep what they make.
 work = $(ROOT)/target/firmware/$(1)
@@ -213,6 +213,23 @@ check-plain-names:
 check-exports:
 	python3 $(ROOT)/tools/firmware/test_export_check.py
 	python3 -I $(ROOT)/tools/firmware/export_check.py
+
+# Export IMAGE, or without it every exported image, with Ghidra, each by
+# the command its document gives (tools/firmware/ghidra_export.py):
+# GHIDRA the Ghidra install and PROJECT a new or empty directory, which
+# it refuses otherwise, for each image's project and log, JOBS images at
+# once.  Fails, printing them, on a script's error or any other failing
+# line of a log.  Not in CI, which has no Ghidra.  check-ghidra-export
+# fails if the tool fails its own tests, or if an image's export block
+# is missing, out of place or not the command the tool runs.
+JOBS ?= 1
+ghidra-export:
+	python3 -I $(ROOT)/tools/firmware/ghidra_export.py --ghidra "$(GHIDRA)" --project "$(PROJECT)" \
+		--jobs $(JOBS) $(IMAGE)
+
+check-ghidra-export:
+	python3 $(ROOT)/tools/firmware/test_ghidra_export.py
+	python3 -I $(ROOT)/tools/firmware/ghidra_export.py --check
 
 # Fail if C in rewritten/common/, which every image whose export includes it
 # compiles as its own, is not what docs/firmware/rewrite.md's "Shared C"

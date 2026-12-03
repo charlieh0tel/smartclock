@@ -2080,40 +2080,11 @@ code is disassembled, one switch at a time in address order; the stock
 analyzer applies its results across threads in a `HashSet`'s order, which
 varies from run to run, and the Z3815A 4010, named only where seeded, let
 that reach its export (`z3815a-4010.md`, "The export and the checks").
-From the repository's root, with `GHIDRA` the install and `PROJECT` a new
-directory outside the repository:
-
-    "$GHIDRA"/support/analyzeHeadless "$PROJECT" smartclock \
-      -import third_party/firmware/images/z3805a-3543b.bin \
-      -loader BinaryLoader -loader-baseAddr 0 -processor 68000:BE:32:CPU32 \
-      -scriptPath tools/ghidra \
-      -preScript NoSwitch.java \
-      -postScript SwitchPass.java \
-      -postScript SmartClockSetup.java \
-      -postScript SmartClockInstaller.java 0xbbc 0x10135c \
-      -postScript SmartClockSetup.java \
-        types=third_party/firmware/rewritten/z3805a-3543b/types/smartclock.h \
-        types=third_party/firmware/include/mc68331.h \
-        types=third_party/firmware/include/mc68681.h \
-        names=third_party/firmware/analysis/z3805a-3543b/names.tsv \
-        names=third_party/firmware/analysis/z3805a-3543b/scpi-tree.tsv \
-        names=third_party/firmware/analysis/z3805a-3543b/installer-scpi-tree.tsv \
-        scpi=third_party/firmware/analysis/z3805a-3543b/handlers.txt \
-        pforth=docs/firmware/pforth/z3805a-3543b.txt \
-      -postScript SmartClockForth.java \
-      -postScript SmartClockStackParameters.java \
-      -postScript SmartClockFormatStrings.java \
-      -postScript SmartClockExportC.java \
-        third_party/firmware/decompiled/z3805a-3543b/z3805a-3543b.c \
-        defines=third_party/firmware/include/mc68331.h \
-        defines=third_party/firmware/include/mc68681.h \
-        defines=third_party/firmware/include/psos-signals.h \
-        results=third_party/firmware/analysis/z3805a-3543b/results.tsv \
-        rewritten=third_party/firmware/rewritten/common \
-        rewritten=third_party/firmware/rewritten/z3805a-3543b
-
-[`rewrite.md`, "Reproducing"](rewrite.md#reproducing) gives the
-archive's form too.  An exception in a script does not roll
+`make ghidra-export GHIDRA=... PROJECT=... [IMAGE=...]` runs them for
+an image, or every image, each by the command its document gives, the
+Z3805A 3543B's in [`rewrite.md`, "Reproducing"](rewrite.md#reproducing),
+which gives the archive's form too, and fails on any script's error.
+An exception in a script does not roll
 back what it did, so save the program before each script that changes
 it.
 
@@ -2185,7 +2156,7 @@ the Rust CI so that each fails alone: `make check-format-c`,
 `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-libc`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-exports`,
-`check-rename-functions`, `check-unchanged-verdicts`,
+`check-ghidra-export`, `check-rename-functions`, `check-unchanged-verdicts`,
 `check-rom-pointers` and `check-alone`, both without `IMAGE`, the second compiling each
 hand-written `.c` of every image's export alone after the export's
 declarations and headers (`rewrite.md`, "Shared C"), `check-decompiled`,
@@ -2242,6 +2213,9 @@ functions two or more images' own C defines, which
 `rewritten in` comments, sidecar and includes are what a fresh export
 would write of the hand-written files, and its sidecar's names and notes
 what it would write of the names files (`rewrite.md`, "Shared C");
+`check-ghidra-export` the Ghidra export tool's own tests, and each
+image's export block against the command `make ghidra-export` runs
+(`rewrite.md`, "Reproducing");
 `check-rename-functions` the rename tool's own tests (`rewrite.md`,
 "The rewrite"); `check-unchanged-verdicts` the tests of
 `check-unchanged`'s verdicts (`rewrite.md`, "Reproducing"); and

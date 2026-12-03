@@ -71,10 +71,10 @@ void gps_step_date_arguments(void) {
 /* GPS_STEP_LATITUDE_ARGUMENTS and GPS_STEP_LONGITUDE_ARGUMENTS: GLL's
  * position, the request's angle with the engine's other, GGA's
  * (0x5862c). */
-void gps_step_position_arguments(char longitude) {
+void gps_step_position_arguments(bool longitude) {
   const nmea_gga_fields* gga = &gps.gga;
 
-  if (longitude == 0) {
+  if (!longitude) {
     long_array_set(
         nmea_hemisphere_sign(gga->longitude_hemisphere) * gga->longitude,
         gps_request_step.arguments, GPS_STEP_LONGITUDE);

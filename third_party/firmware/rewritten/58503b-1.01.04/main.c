@@ -27,7 +27,7 @@ void root_task(void) {
   static const uint32_t SPOO_PRIORITY = 75;
   static const uint32_t KLOK_PRIORITY = 150;
   /* front_panel_check's argument for no report (0x23348). */
-  static const char FRONT_PANEL_QUIET = 0;
+  static const bool FRONT_PANEL_QUIET = false;
 
   psos_debug_output(psos_debug_enabled);
   idle_loops = 0;

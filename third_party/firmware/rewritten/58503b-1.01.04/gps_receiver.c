@@ -836,7 +836,8 @@ static void gps_receiver_track_log(gps_sync_status previous,
   if ((previous == GPS_SYNC_VALID || previous == GPS_SYNC_ASSESSING ||
        previous == GPS_SYNC_QUESTIONABLE_CLEARING) &&
       (next == GPS_SYNC_QUESTIONABLE || gps_receiver_invalid(next))) {
-    gps_log_track_change(1, previous, gps.track_words[0], gps.track_words[1]);
+    gps_log_track_change(true, previous, gps.track_words[0],
+                         gps.track_words[1]);
     gps_channel_word_pack();
     gps_channel_word_lowest();
   } else if ((previous == GPS_SYNC_QUESTIONABLE ||
@@ -844,7 +845,7 @@ static void gps_receiver_track_log(gps_sync_status previous,
               gps_receiver_invalid(previous)) &&
              (next == GPS_SYNC_VALID || next == GPS_SYNC_ASSESSING)) {
     gps.track_words[2] |= gps.channel_word_lowest;
-    gps_log_track_change(0, previous, gps.track_words[2], gps.channel_word);
+    gps_log_track_change(false, previous, gps.track_words[2], gps.channel_word);
   }
 }
 

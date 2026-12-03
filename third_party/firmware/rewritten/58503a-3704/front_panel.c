@@ -572,7 +572,7 @@ void front_panel_task(void) {
 
     rewrite = false;
     if (front_panel_verbose != 0) {
-      front_panel_check(1);
+      front_panel_check(true);
       front_panel_verbose = 0;
     }
     if (key == FRONT_PANEL_NO_KEY && armed == 0 && alarm == (int8_t)led_alarm) {

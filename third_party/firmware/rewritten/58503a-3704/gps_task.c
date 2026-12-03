@@ -67,8 +67,8 @@ void gps_init(void) {
   gps.field_51e[0] = 0; /* again, as the image does */
   gps.field_571 = 1;
   gps_commands_blocked = 0;
-  gps_reference_reset(0);
-  gps_reference_reset(1);
+  gps_reference_reset(false);
+  gps_reference_reset(true);
   gps_reference_hysteresis_set(nv_settings.questionable_hysteresis);
   ext_reference_hysteresis_set(nv_settings.field_14);
   gps.references[0].override = GPS_REFERENCE_OVERRIDE_NONE;

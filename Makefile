@@ -409,7 +409,8 @@ check-pages: pages
 # (docs/firmware/gps-fields.tsv), the
 # images' shared C, rewritten/common/, the functions' names, none an
 # image's, each export's "rewritten in" comments, sidecar and includes
-# against the hand-written files, without Ghidra (check-exports), each
+# against the hand-written files and its sidecar's names and notes
+# against the names files, without Ghidra (check-exports), each
 # hand-written file compiled alone after its export's
 # declarations, and each image's export compiled the same at BASE, a
 # git ref, origin/main by default, as at the working tree;

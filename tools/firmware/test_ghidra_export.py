@@ -13,7 +13,7 @@ import tempfile
 import unittest
 
 import ghidra_export
-from ghidra_export import BlockError, Parameters, log_failures, parse, parse_arguments, prepare, render
+from ghidra_export import BlockError, Parameters, check_location, log_failures, parse, parse_arguments, prepare, render
 
 IMAGE = 'z3801a-3543'
 PARAMETERS = Parameters('0xbbc', '0x10135c', ('bytes_equal.c', 'pwma.c'))
@@ -210,6 +210,26 @@ class Arguments(unittest.TestCase):
         (self.root / 'file').write_text('')
         with self.assertRaises(ValueError):
             prepare(self.root / 'file')
+
+    def test_project_dot_element(self):
+        with self.assertRaisesRegex(ValueError, 'starts with "."'):
+            prepare(self.root / '.hidden/project')
+        self.assertFalse((self.root / '.hidden').exists())
+
+    def test_project_in_repository(self):
+        for project in ('', 'docs', 'docs/new-project'):
+            with self.subTest(project=project), self.assertRaisesRegex(ValueError, 'inside the repository'):
+                check_location(ghidra_export.ROOT / project)
+        with self.assertRaises(ValueError):
+            prepare(ghidra_export.ROOT / 'docs/new-project')
+        self.assertFalse((ghidra_export.ROOT / 'docs/new-project').exists())
+
+    def test_project_in_ignored_directory(self):
+        check_location(ghidra_export.ROOT / 'target')
+        check_location(ghidra_export.ROOT / 'target/scratch/project')
+
+    def test_project_outside_repository(self):
+        check_location(self.root / 'project')
 
 
 class Export(unittest.TestCase):

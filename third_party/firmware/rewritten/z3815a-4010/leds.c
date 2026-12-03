@@ -10,7 +10,7 @@
 /* The latch's low byte, which latch_lamps_write replaces and
  * lamp_test walks: the 58503A's replaces its three lamps alone
  * (0x23730). */
-static const uint16_t LATCH_LAMPS_Z3815A = 0x00ff;
+static const uint16_t LATCH_LAMPS = 0x00ff;
 
 /* Writes selftest.latch to the latch, or diag_tmode_data while
  * :DIAGnostic:TMODe:STATe is on; true for the latter. */
@@ -51,8 +51,7 @@ uint16_t latch_bits_write(uint16_t set, uint16_t clear) {
  * kept, and writes it: lamps_write and lamp_test call it
  * (0x23730). */
 void latch_lamps_write(uint16_t lamps) {
-  selftest.latch =
-      (selftest.latch & ~LATCH_LAMPS_Z3815A) | (lamps & LATCH_LAMPS_Z3815A);
+  selftest.latch = (selftest.latch & ~LATCH_LAMPS) | (lamps & LATCH_LAMPS);
   latch_output();
 }
 

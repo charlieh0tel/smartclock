@@ -135,6 +135,8 @@ CONSTANT_NODES = frozenset(('IntegerLiteral', 'CharacterLiteral', 'FloatingLiter
 TRANSPARENT = frozenset(('ImplicitCastExpr', 'ParenExpr', 'ConstantExpr', 'CStyleCastExpr'))
 # The same less an explicit cast, which changes the type.
 IMPLICIT = frozenset(('ImplicitCastExpr', 'ParenExpr', 'ConstantExpr'))
+# The implicit conversion alone, around an enumerator's written value.
+IMPLICIT_CASTS = frozenset(('ImplicitCastExpr',))
 ENUM_TYPE = re.compile(r'^(?:(?:const|volatile) )*enum (\w+)$')
 FUNCTION_RETURNS_ENUM = re.compile(r'^(?:(?:const|volatile) )*enum (\w+) \(')
 INTEGER_TYPE = re.compile(r'^(?:(?:const|volatile) )*(?:(?:unsigned|signed) )?(?:char|short|int|long|long long|'
@@ -268,6 +270,16 @@ def width_sentinel(enum, name, value):
     return value in WIDTH_SENTINELS and name == f'{enum.upper()}_{"MIN" if value < 0 else "MAX"}'
 
 
+def written_value(constant):
+    """An enumerator's written value, or None.  clang gives it on the
+    initializer's ConstantExpr, which it casts to the enumerator's type
+    where that differs: for every enumerator of an enum a member wider
+    than an int makes unsigned or long, and for such a member itself."""
+    given = [strip(child, IMPLICIT_CASTS) for child in constant.get('inner', ())]
+    given = [child for child in given if 'value' in child]
+    return int(given[0]['value']) if given else None
+
+
 def enum_values(node):
     """An enum declaration's enumerators by value, {value: [enumerator]},
     but for a width sentinel."""
@@ -276,8 +288,8 @@ def enum_values(node):
     for constant in node.get('inner', ()):
         if constant.get('kind') != 'EnumConstantDecl':
             continue
-        given = [child for child in constant.get('inner', ()) if 'value' in child]
-        value = int(given[0]['value']) if given else value + 1
+        written = written_value(constant)
+        value = value + 1 if written is None else written
         if not width_sentinel(node['name'], constant['name'], value):
             values.setdefault(value, []).append(constant['name'])
     return values

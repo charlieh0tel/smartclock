@@ -16,6 +16,14 @@ def constant(name: str, value: int | None = None) -> dict:
     return {'kind': 'EnumConstantDecl', 'name': name, 'inner': inner}
 
 
+def cast_constant(name: str, value: int) -> dict:
+    """An enumerator as clang's JSON gives it where its value is cast to
+    its type: in an enum a member wider than an int makes unsigned or
+    long, and that member."""
+    written = {'kind': 'ConstantExpr', 'value': str(value)}
+    return {'kind': 'EnumConstantDecl', 'name': name, 'inner': [{'kind': 'ImplicitCastExpr', 'inner': [written]}]}
+
+
 def enum(name: str, *constants: dict) -> dict:
     return {'kind': 'EnumDecl', 'name': name, 'inner': list(constants)}
 
@@ -41,6 +49,13 @@ class EnumValues(unittest.TestCase):
         unsigned = enum('psos_error', constant('PSOS_ERROR_NONE', 0), constant('PSOS_ERROR_MAX', 0xffffffff))
         self.assertEqual(enum_values(signed), {0: ['TASK_ERROR_NONE']})
         self.assertEqual(enum_values(unsigned), {0: ['PSOS_ERROR_NONE']})
+
+    def test_long_sentinels_cast(self):
+        signed = enum('task_error', constant('TASK_ERROR_NONE', 0), cast_constant('TASK_ERROR_MIN', -0x80000000))
+        unsigned = enum('psos_error', cast_constant('PSOS_ERROR_NONE', 0), cast_constant('PSOS_ERROR_TIMEOUT', 129),
+                        cast_constant('PSOS_ERROR_MAX', 0xffffffff))
+        self.assertEqual(enum_values(signed), {0: ['TASK_ERROR_NONE']})
+        self.assertEqual(enum_values(unsigned), {0: ['PSOS_ERROR_NONE'], 129: ['PSOS_ERROR_TIMEOUT']})
 
     def test_sentinel_only(self):
         node = enum('gps_request_code_word', constant('GPS_REQUEST_CODE_WORD_MIN', -0x8000))

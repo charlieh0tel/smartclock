@@ -32,6 +32,7 @@ import shutil
 import struct
 import subprocess
 import sys
+from dataclasses import dataclass, replace
 
 from decompiled_check import TOOLS
 
@@ -40,24 +41,103 @@ from decompiled_check import TOOLS
 FIRMWARE = "third_party/firmware"
 SOURCES = ("decompiled", "rewritten", "include")
 # ELF32 big-endian, the m68k's: the file header after e_ident, a section
-# header and a symbol, each field in order (the ELF specification).
+# header, a symbol and a relocation with its addend, each field in order
+# (the ELF specification).
 IDENT_SIZE = 16
 HEADER = struct.Struct(">HHIIIIIHHHHHH")
 SECTION = struct.Struct(">IIIIIIIIII")
 SYMBOL = struct.Struct(">IIIBBH")
-# The file header's e_shoff, and a section header's sh_name and
-# sh_offset: where things sit and what they are called, which a name's
-# length moves.
+RELOCATION = struct.Struct(">IIi")
+# The file header's e_shoff, e_shnum and e_shstrndx.
 HEADER_SECTIONS_OFFSET = 5
-SECTION_NAME = 0
-SECTION_TYPE = 1
-SECTION_OFFSET = 4
-SECTION_SIZE = 5
-# Section types: a symbol table, a string table, and one with no bytes
-# in the file.
+HEADER_SECTION_COUNT = 11
+HEADER_SECTION_NAMES = 12
+# Section types: a symbol table, a string table, relocations with
+# addends, and one with no bytes in the file.
 SHT_SYMTAB = 2
 SHT_STRTAB = 3
+SHT_RELA = 4
 SHT_NOBITS = 8
+# A relocation's r_info: its symbol's index above its type's byte.
+RELOCATION_TYPE_BITS = 8
+
+
+@dataclass(frozen=True)
+class Section:
+    """A section header's fields but where its name and bytes sit in the
+    file, its name, and its bytes (none for SHT_NOBITS)."""
+    name: str
+    type: int
+    flags: int
+    addr: int
+    size: int
+    link: int
+    info: int
+    addralign: int
+    entsize: int
+    body: bytes
+
+
+@dataclass(frozen=True)
+class Symbol:
+    """A symbol table entry, its name read from the string table."""
+    name: str
+    value: int
+    size: int
+    info: int
+    other: int
+    shndx: int
+
+
+@dataclass(frozen=True)
+class Relocation:
+    """An SHT_RELA entry, r_info split into its symbol's index and type."""
+    offset: int
+    symbol: int
+    type: int
+    addend: int
+
+
+@dataclass(frozen=True)
+class Object:
+    """An ELF object as the comparison reads it: the file header's fields
+    but e_shoff, where the section headers sit; its sections, by index;
+    its symbol table's symbols, by index; and each SHT_RELA section's
+    relocations, by the section's index."""
+    ident: bytes
+    header: tuple
+    sections: tuple[Section, ...]
+    symbols: tuple[Symbol, ...]
+    relocations: dict[int, tuple[Relocation, ...]]
+
+
+def string(table: bytes, offset: int) -> str:
+    return table[offset:table.index(b"\0", offset)].decode()
+
+
+def parse(data: bytes) -> Object:
+    header = list(HEADER.unpack_from(data, IDENT_SIZE))
+    sections_offset, count = header[HEADER_SECTIONS_OFFSET], header[HEADER_SECTION_COUNT]
+    fields = [SECTION.unpack_from(data, sections_offset + index * SECTION.size) for index in range(count)]
+    bodies = [b"" if kind == SHT_NOBITS else data[offset:offset + size]
+              for _, kind, _, _, offset, size, *_ in fields]
+    names = bodies[header[HEADER_SECTION_NAMES]]
+    sections = tuple(Section(string(names, name), kind, flags, addr, size, link, info, align, entsize, body)
+                     for (name, kind, flags, addr, _, size, link, info, align, entsize), body
+                     in zip(fields, bodies))
+    symbols = ()
+    relocations = {}
+    for index, section in enumerate(sections):
+        if section.type == SHT_SYMTAB:
+            names = sections[section.link].body
+            symbols = tuple(Symbol(string(names, name), *rest)
+                            for name, *rest in SYMBOL.iter_unpack(section.body))
+        elif section.type == SHT_RELA:
+            relocations[index] = tuple(
+                Relocation(offset, info >> RELOCATION_TYPE_BITS, info & ((1 << RELOCATION_TYPE_BITS) - 1), addend)
+                for offset, info, addend in RELOCATION.iter_unpack(section.body))
+    header[HEADER_SECTIONS_OFFSET] = None
+    return Object(data[:IDENT_SIZE], tuple(header), sections, symbols, relocations)
 
 
 def export(image: str) -> str:
@@ -71,32 +151,22 @@ def compile_object(tree: str, image: str, cflags: list[str], obj: str) -> str | 
     return result.stderr if result.returncode else None
 
 
-def without_names(data: bytes) -> list[tuple]:
-    """An object's every field but its names and the offsets they move:
-    the file header, each section's header and bytes, a symbol table's
-    entries without their names, string tables left out."""
-    header = list(HEADER.unpack_from(data, IDENT_SIZE))
-    sections_offset, count = header[HEADER_SECTIONS_OFFSET], header[-2]
-    header[HEADER_SECTIONS_OFFSET] = None
-    fields = [(data[:IDENT_SIZE], tuple(header))]
-    for index in range(count):
-        section = list(SECTION.unpack_from(data, sections_offset + index * SECTION.size))
-        offset, size = section[SECTION_OFFSET], section[SECTION_SIZE]
-        body = b"" if section[SECTION_TYPE] in (SHT_NOBITS, SHT_STRTAB) else data[offset:offset + size]
-        if section[SECTION_TYPE] == SHT_SYMTAB:
-            body = tuple(SYMBOL.unpack_from(body, start)[1:] for start in range(0, size, SYMBOL.size))
-        section[SECTION_NAME] = section[SECTION_OFFSET] = None
-        if section[SECTION_TYPE] == SHT_STRTAB:
-            section[SECTION_SIZE] = None
-        fields.append((tuple(section), body))
-    return fields
+def without_names(obj: Object) -> tuple:
+    """An object's every field but its names: string tables' sizes and
+    bytes, sections' and symbols' names, and the symbol table's bytes,
+    which hold where the names sit, compared as its symbols."""
+    sections = tuple(replace(section, name="", size=None, body=b"") if section.type == SHT_STRTAB
+                     else replace(section, name="", body=b"") if section.type == SHT_SYMTAB
+                     else replace(section, name="") for section in obj.sections)
+    symbols = tuple(replace(symbol, name="") for symbol in obj.symbols)
+    return obj.ident, obj.header, sections, symbols
 
 
 def verdict(base: bytes, work: bytes) -> str | None:
     """None if the objects differ in code or data, else how they agree."""
     if base == work:
         return "identical"
-    if without_names(base) == without_names(work):
+    if without_names(parse(base)) == without_names(parse(work)):
         return "identical but for names"
     return None
 

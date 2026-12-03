@@ -559,17 +559,6 @@ typedef void tcode_send_function(char* block, uint8_t count);
 
 #include "../../common/types/duartb_settings_record.h"
 
-/* A diagnostic word of the console, an entry of console_words
- * (0x1ca14): 80 of them and one with no routine, which ends
- * diag_words_define's pass (0x1c41c).  It defines each by
- * pforth_define_word (0x1c400 to 0x1c40e). */
-typedef struct __attribute__((packed)) console_word {
-  void* code;             /* the word's routine */
-  char name[26];          /* +4 */
-  int32_t argument_count; /* +0x1e */
-  uint32_t result_count;  /* +0x22 */
-} console_word;
-
 /* The SCI's serial settings, the console's, at 0x102640, and the
  * installer's at 0x10acb0: one byte for parity and data bits together and
  * no stop-bit setting.  sci_init and sci_reconfigure apply them.

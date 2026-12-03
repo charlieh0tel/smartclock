@@ -392,15 +392,6 @@ typedef enum __attribute__((packed)) console_crash_kind {
     CONSOLE_CRASH_FATAL_ERROR=4
 } console_crash_kind;
 
-typedef struct console_word console_word, *Pconsole_word;
-
-struct console_word {
-    void *code;
-    char name[26];
-    int32_t argument_count;
-    uint32_t result_count;
-};
-
 typedef enum __attribute__((packed)) counter_calibrate_mode {
     COUNTER_CALIBRATE_WHEN_WANTED=1,
     COUNTER_CALIBRATE_ALWAYS=3
@@ -4472,7 +4463,6 @@ _Static_assert(sizeof(calibration_block) == 64, "calibration_block");
 _Static_assert(sizeof(char_slot) == 4, "char_slot");
 _Static_assert(sizeof(clock_record) == 51, "clock_record");
 _Static_assert(sizeof(console_crash_kind) == 1, "console_crash_kind");
-_Static_assert(sizeof(console_word) == 38, "console_word");
 _Static_assert(sizeof(counter_calibrate_mode) == 1, "counter_calibrate_mode");
 _Static_assert(sizeof(counter_configuration_fields) == 32, "counter_configuration_fields");
 _Static_assert(sizeof(counter_error) == 1, "counter_error");
@@ -5348,7 +5338,7 @@ extern char forth_header_store_iodev_name[8]; /* 0001b21e */
 extern pforth_word_header forth_header_user; /* 0001b226 */
 extern char forth_header_user_name[6]; /* 0001b232 */
 extern char log_text_log_test_message[20]; /* 0001c969 */
-extern console_word console_words[81]; /* 0001ca14 */
+extern diag_word_entry console_words[81]; /* 0001ca14 */
 extern char loopback_idle_text[1]; /* 0001ef2c */
 extern char loopback_test_text[20]; /* 0001f06f */
 extern char spoo_name[5]; /* 00021024 */

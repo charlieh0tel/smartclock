@@ -4404,25 +4404,6 @@ struct status_snapshot_record {
     uint16_t hardware_condition;
 };
 
-typedef enum __attribute__((packed)) switch_word_bit {
-    SWITCH_WORD_BIT_0=1,
-    SWITCH_WORD_BIT_1=2,
-    SWITCH_WORD_BIT_2=4,
-    SWITCH_WORD_BIT_3=8,
-    SWITCH_WORD_BIT_4=16,
-    SWITCH_WORD_BIT_5=32,
-    SWITCH_WORD_BIT_6=64,
-    SWITCH_WORD_BIT_7=128,
-    SWITCH_WORD_BIT_8=256,
-    SWITCH_WORD_BIT_9=512,
-    SWITCH_WORD_BIT_10=1024,
-    SWITCH_WORD_BIT_11=2048,
-    SWITCH_WORD_BIT_12=4096,
-    SWITCH_WORD_BIT_13=8192,
-    SWITCH_WORD_BIT_14=16384,
-    SWITCH_WORD_BIT_15=32768
-} switch_word_bit;
-
 typedef enum __attribute__((packed)) task_debug_flag {
     DMES_GPSM=0,
     DMES_HMON=1,
@@ -4810,7 +4791,6 @@ _Static_assert(sizeof(status_screen_card_line) == 6, "status_screen_card_line");
 _Static_assert(sizeof(status_screen_line) == 1, "status_screen_line");
 _Static_assert(sizeof(status_screen_mode_line) == 6, "status_screen_mode_line");
 _Static_assert(sizeof(status_snapshot_record) == 534, "status_snapshot_record");
-_Static_assert(sizeof(switch_word_bit) == 2, "switch_word_bit");
 _Static_assert(sizeof(task_debug_flag) == 1, "task_debug_flag");
 _Static_assert(sizeof(task_table_entry) == 6, "task_table_entry");
 _Static_assert(sizeof(three_point_fit) == 16, "three_point_fit");

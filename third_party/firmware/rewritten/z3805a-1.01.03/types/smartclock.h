@@ -3465,32 +3465,6 @@ typedef struct status_screen_card_line {
   char* text; /* +0x02 */
 } status_screen_card_line;
 
-/* The switch word's bits, the word at 0x302000 (switch_word, CS7), each
- * named by its position: what most select is not established
- * (docs/firmware/z3815a-4010.md, "Not established").  Bit 12 picks
- * the OCXO's warmth, the puck's or the oven monitor's (0x33c44), the
- * loop's longest time constant and the OCXO calibration's default a
- * (docs/firmware/restart.md, "The switch byte at 0x302000"); bit 13
- * makes a low antenna current a fault (0x33c08). */
-typedef enum __attribute__((packed)) switch_word_bit {
-  SWITCH_WORD_BIT_0 = 0x0001,
-  SWITCH_WORD_BIT_1 = 0x0002,
-  SWITCH_WORD_BIT_2 = 0x0004,
-  SWITCH_WORD_BIT_3 = 0x0008,
-  SWITCH_WORD_BIT_4 = 0x0010,
-  SWITCH_WORD_BIT_5 = 0x0020,
-  SWITCH_WORD_BIT_6 = 0x0040,
-  SWITCH_WORD_BIT_7 = 0x0080,
-  SWITCH_WORD_BIT_8 = 0x0100,
-  SWITCH_WORD_BIT_9 = 0x0200,
-  SWITCH_WORD_BIT_10 = 0x0400,
-  SWITCH_WORD_BIT_11 = 0x0800,
-  SWITCH_WORD_BIT_12 = 0x1000,
-  SWITCH_WORD_BIT_13 = 0x2000,
-  SWITCH_WORD_BIT_14 = 0x4000,
-  SWITCH_WORD_BIT_15 = 0x8000,
-} switch_word_bit;
-
 /* The output's controller's state, output_control_state (0x10218a),
  * which output_control_step steps by its jump table (0x34836), each
  * named by the debug texts it logs going to it and by output_status'

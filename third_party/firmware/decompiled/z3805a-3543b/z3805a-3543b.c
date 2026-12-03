@@ -10486,7 +10486,7 @@ void time_offset_done(void);
 void holdover_recovery_initiate(int32_t index,int32_t source);
 void holdover_initiate(int32_t index,int32_t source);
 void temporary_hold_set(int32_t index,int32_t source);
-void antenna_delay_done(void);
+void temporary_hold_clear(void);
 void holdover_recovery_limit_ignore(int32_t index,int32_t source);
 void sync_immediate_request(int32_t index,int32_t source);
 void nv_param_field_b8_done(void);
@@ -37098,7 +37098,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* temporary_hold_set: rewritten in pllc.c */
 
 /* 00045b02 */
-/* antenna_delay_done: rewritten in scpi_source_gpsystem.c */
+/* temporary_hold_clear: rewritten in scpi_source_gpsystem.c */
 
 /* 00045b0c */
 /* holdover_recovery_limit_ignore: rewritten in scpi_source_roscillator.c */

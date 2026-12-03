@@ -1438,7 +1438,7 @@ primary	function	relocated	masked	0x45a3c	time_offset_done	applications/pll/pll_
 primary	function	changed	similar	0x45a5c	holdover_recovery_initiate	applications/scpi/handlers/source_roscillator	60	0x4af16	60	0.938	16 -> 16 instructions: 3 replaced, 0 inserted, 0 deleted; first: tstb %a0@(18) -> tstb %a0@(19) | clrb %a0@(18); andib #-2,%a0@(17) -> clrb %a0@(19); andiw #-2,%a0@(16)
 primary	function	changed	similar	0x45aaa	holdover_initiate	applications/scpi/handlers/source_roscillator	70	0x4afe2	68	0.909	17 -> 16 instructions: 4 replaced, 0 inserted, 1 deleted; first: orib #1,%a0@(17); moveb #1,%a0@(18) -> oriw #1,%a0@(16); moveb #1,%a0@(19) | bnes L+68 -> bnes nv_param_field_b8_done | bras L+68 -> bras nv_param_field_b8_done
 primary	function	missing		0x45af0	temporary_hold_set	applications/pll/pll_scpi	18				
-primary	function	changed	references	0x45b02	antenna_delay_done	applications/scpi/handlers/source_gpsystem	10	0x4b042	10	0.500	2 -> 2 instructions: 1 replaced, 0 inserted, 0 deleted; first: andib #-33,0x102173 -> andiw #-33,other:0x1026aa
+primary	function	changed	references	0x45b02	temporary_hold_clear	applications/scpi/handlers/source_gpsystem	10	0x4b042	10	0.500	2 -> 2 instructions: 1 replaced, 0 inserted, 0 deleted; first: andib #-33,0x102173 -> andiw #-33,other:0x1026aa
 primary	function	changed	callees	0x45b0c	holdover_recovery_limit_ignore	applications/scpi/handlers/source_roscillator	54	0x4b04c	54	0.867	15 -> 15 instructions: 4 replaced, 0 inserted, 0 deleted; first: tstb %a0@(18) -> tstb %a0@(19) | moveb %a0@(17),%d0; andib #-9,%d0 -> movew %a0@(16),%d0; andiw #-9,%d0 | moveb #1,%a0@(19) -> moveb #1,%a0@(20)
 primary	function	changed	callees	0x45b42	sync_immediate_request	applications/scpi/handlers/source_ptime	44	0x4b082	44	1.000	12 -> 12 instructions: 1 replaced, 0 inserted, 0 deleted; first: moveb #1,%a0@(980) -> moveb #1,%a0@(1000)
 primary	function	identical	exact	0x45b6e	nv_param_field_b8_done	applications/pll/pll_scpi	2	0x4b026	2		
@@ -1897,8 +1897,8 @@ primary	function	new	called			applications/pll/stages		0x493da	736		187 instruct
 primary	function	new	called			applications/pll/stages		0x4a13a	126		39 instructions, found called; after startup_pll; calls: status_happening
 primary	function	new	called			applications/pll/stages		0x4a2f6	66		20 instructions, found called; after sync_perform; calls: psos_wait_v
 primary	function	new	pointer			applications/pll/pll_scpi		0x4ae34	18		3 instructions, found pointer; after time_offset_done; calls: other:0x4b028
-primary	function	new	prologue			applications/pll/pll_scpi		0x4ae46	114		33 instructions, found prologue; after time_offset_done; calls: antenna_delay_done, float_compare
-primary	function	new	prologue			applications/pll/pll_scpi		0x4aeb8	94		28 instructions, found prologue; after time_offset_done; calls: antenna_delay_done, float_compare
+primary	function	new	prologue			applications/pll/pll_scpi		0x4ae46	114		33 instructions, found prologue; after time_offset_done; calls: float_compare, temporary_hold_clear
+primary	function	new	prologue			applications/pll/pll_scpi		0x4aeb8	94		28 instructions, found prologue; after time_offset_done; calls: float_compare, temporary_hold_clear
 primary	function	new	pointer			applications/scpi/handlers/source_roscillator		0x4af64	78		18 instructions, found pointer; after piece_45a98; calls: efc_clamp, integer_to_float
 primary	function	new	pointer			applications/scpi/handlers/source_roscillator		0x4afb2	48		10 instructions, found pointer; after piece_45a98; strings: 'Nu |'
 primary	function	new	pointer			applications/pll/pll_scpi		0x4b028	26		4 instructions, found pointer; after nv_param_field_b8_done

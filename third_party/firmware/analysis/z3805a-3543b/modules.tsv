@@ -1094,7 +1094,7 @@
 0x45a24	time_zone_changed	applications/scpi/handlers/source_ptime	:PTIMe:TZONe's changed hook
 0x45a2e	time_zone_done	applications/scpi/handlers/source_ptime	:PTIMe:TZONe's done hook
 0x45a3c	time_offset_done	applications/pll/pll_scpi	descriptor hook, run by finish_scpi_cmd/validate_or_doaction
-0x45b02	antenna_delay_done	applications/scpi/handlers/source_gpsystem	:GPS:ADELay's done hook
+0x45b02	temporary_hold_clear	applications/scpi/handlers/source_gpsystem	:GPS:ADELay's done hook
 0x45af0	temporary_hold_set	applications/pll/pll_scpi	descriptor hook, run by finish_scpi_cmd/validate_or_doaction
 0x46326	selftest_request	applications/pll/pll_scpi	descriptor hook, run by finish_scpi_cmd/validate_or_doaction
 0x46340	douglas_state_done	applications/scpi/handlers/douglas	:DOUGlas:STATe's done hook

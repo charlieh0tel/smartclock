@@ -391,7 +391,7 @@ uint8_t holdover_waiting_reason(void) {
   return HOLD_CAUSE_NONE;
 }
 
-/* The power-up recovery stage: turns the outer oven on, waits for a
+/* The power-up recovery stage: sets powerup_flag, waits for a
  * reading, after a failed one for another, and sets the clock from the
  * reference; done unless a hold cause, failed if one, as a
  * pll_stage_result (0x4fac6).  The 58503A's, but that it sets

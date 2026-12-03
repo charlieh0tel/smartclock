@@ -2790,15 +2790,16 @@ IMAGE_STATES = {
 # a function that asks the kernel for a task by name and creates one
 # (CREATOR_CALLS, an installer's binding's alike), whose odd cases do so,
 # so that its create and start, name, entry and all, are compared, and
-# which, finding the task, returns; and root_task, in every case, which
-# then goes on to create and start every task.  A creator is found by
-# its calls, not named, so that a twin of one an image adds, the Z3815A
-# 4010's sci_scpi_task_create, is not left finding its task in every
-# case, its create never run (creators_ident_fails).
+# which, finding the task, returns; and root_task and installer_root_task,
+# in every case, which then go on to create and start every task.  A
+# creator is found by its calls, not named, so that a twin of one an
+# image adds, the Z3815A 4010's sci_scpi_task_create, is not left
+# finding its task in every case, its create never run
+# (creators_ident_fails).
 CREATORS_IDENT_FAILS = range(1, CASES, 2)
 CREATOR_CALLS = {"psos_ident", "psos_create"}
 INSTALLER_BINDING_PREFIX = "installer_"
-IDENT_FAILS = {"root_task": range(CASES)}
+IDENT_FAILS = {"root_task": range(CASES), "installer_root_task": range(CASES)}
 
 
 def creators_ident_fails(conventions: dict) -> dict[str, range]:
@@ -2814,11 +2815,15 @@ def creators_ident_fails(conventions: dict) -> dict[str, range]:
 
 # The functions whose loop never ends and makes no kernel call, by the
 # variable it counts in and the count a call ends at (harness.COUNTED):
-# root_task's idle loop (0x131dc), counting in idle_loops.  The count is
-# odd, so that a loop counting by more than one passes it and runs to
-# STEP_LIMIT, which the image's does not.
+# root_task's idle loop (0x131dc), counting in idle_loops, and
+# installer_root_task's (installer::0x100d9a), in installer_idle_loops.
+# The count is odd, so that a loop counting by more than one passes it
+# and runs to STEP_LIMIT, which the image's does not.
 IDLE_LOOPS = 101
-COUNTED_LOOPS = {"root_task": ("idle_loops", IDLE_LOOPS)}
+COUNTED_LOOPS = {
+    "root_task": ("idle_loops", IDLE_LOOPS),
+    "installer_root_task": ("installer_idle_loops", IDLE_LOOPS),
+}
 # An image's own, with COUNTED_LOOPS: the Z3815A 4010's pllp_task,
 # whose loop counts its passes in watchdog_pll after two counts of its
 # set-up, ended at its PLLP_PASSES_Z3815A-th pass, so that a case's walk

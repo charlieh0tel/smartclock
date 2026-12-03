@@ -67,21 +67,21 @@ fixed.
 
 | Image | C functions by hand, primary and installer | Routines kept as assembly | Document |
 | ----- | ------------------------------------------ | ------------------------- | -------- |
-| Z3805A 3543B | 1318 and 237 | 474 | [`rewrite.md`](docs/firmware/rewrite.md) |
-| 58503A 3704 | 1422 and 248 | 468 | [`58503a-3704.md`](docs/firmware/58503a-3704.md) |
-| Z3801A 3543 | 1300 and 237 | 467 | [`z3801a-3543.md`](docs/firmware/z3801a-3543.md) |
-| Z3815A 4010 | 1663 and 249 | 478 | [`z3815a-4010.md`](docs/firmware/z3815a-4010.md) |
-| Z3817A 3752 | 1421 and 249 | 473 | [`z3817a-3752.md`](docs/firmware/z3817a-3752.md) |
-| Z3816A 4001 | 1405 and 249 | 473 | [`z3816a-4001.md`](docs/firmware/z3816a-4001.md) |
-| 58503B 1.01.04 | 1473 and 249 | 473 | [`58503b-1.01.04.md`](docs/firmware/58503b-1.01.04.md) |
-| Z3805A 1.01.03 | 1570 and 237 | 476 | [`z3805a-1.01.03.md`](docs/firmware/z3805a-1.01.03.md) |
+| Z3805A 3543B | 1318 and 238 | 474 | [`rewrite.md`](docs/firmware/rewrite.md) |
+| 58503A 3704 | 1422 and 249 | 468 | [`58503a-3704.md`](docs/firmware/58503a-3704.md) |
+| Z3801A 3543 | 1300 and 238 | 467 | [`z3801a-3543.md`](docs/firmware/z3801a-3543.md) |
+| Z3815A 4010 | 1663 and 250 | 478 | [`z3815a-4010.md`](docs/firmware/z3815a-4010.md) |
+| Z3817A 3752 | 1421 and 250 | 473 | [`z3817a-3752.md`](docs/firmware/z3817a-3752.md) |
+| Z3816A 4001 | 1405 and 250 | 473 | [`z3816a-4001.md`](docs/firmware/z3816a-4001.md) |
+| 58503B 1.01.04 | 1473 and 250 | 473 | [`58503b-1.01.04.md`](docs/firmware/58503b-1.01.04.md) |
+| Z3805A 1.01.03 | 1570 and 238 | 476 | [`z3805a-1.01.03.md`](docs/firmware/z3805a-1.01.03.md) |
 
 The Z3805A's came first; its function check finds all agree but six
 whose difference is the firmware's own or one C cannot express, and none
 the harness cannot run.  Its method, checks and limits are those of all
 eight.  The 58503A's C began as the Z3805A's and was rewritten to its
 own code: of the primary's functions 1418 agree and 4 differ for the
-firmware's own reasons, and the installer's 248 agree, none the harness
+firmware's own reasons, and the installer's 249 agree, none the harness
 cannot run; its console sessions agree, 8 of 8.  Its document says what
 it has that the Z3805A does not, the front panel among it.  The Z3801A's
 3543, the Z3805A's sibling without its SCI driver, is held to the same

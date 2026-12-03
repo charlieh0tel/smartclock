@@ -2684,6 +2684,7 @@ primary	label	missing		0x10b04c	installer_exception_hook	data	4
 primary	label	missing		0x10b050	installer_exception_hook_per_task	data	1				
 primary	label	missing		0x10b052	installer_kernel_running	data	1				
 primary	label	missing		0x10b05c	installer_task_console	data	4				
+primary	label	missing		0x10b064	installer_task_root	data	4				
 primary	label	missing		0x10b06c	installer_task_scpi	data	4				
 primary	label	missing		0x10b07c	installer_pllc_exchange	data	4				
 primary	label	missing		0x10b0a4	installer_idle_loops	data	4				
@@ -2741,6 +2742,7 @@ installer	function	identical	exact	0x100c78	installer_system_init	installer	26	0
 installer	function	identical	exact	0x100c92	installer_start	installer	72	0x100c92	72		
 installer	function	identical	exact	0x100d1a	installer_restart	installer	4	0x100d1a	4		
 installer	function	identical	exact	0x100d1e	installer_scpi_task_start	installer	32	0x100d1e	32		
+installer	function	identical	exact	0x100d3e	installer_root_task	installer	98	0x100d3e	98		
 installer	function	identical	exact	0x100da2	installer_stack_measure	installer	62	0x100da2	62		
 installer	function	identical	exact	0x100e40	installer_region_find_segment	installer	34	0x100e40	34		
 installer	function	identical	exact	0x100e62	installer_stack_usage	installer	26	0x100e62	26		
@@ -3062,7 +3064,6 @@ installer	function	identical	exact	0x10ac24	installer_vsprintf	installer	21468	0
 installer	label	identical	references	0x100787	installer_exception_newline	data	3	0x100787	3		
 installer	label	identical	references	0x1007d0	installer_exception_names	data	228	0x1007d0	228		
 installer	label	identical	bytes	0x100ce2	installer_copyright_text	data	56	0x100ce2	56		
-installer	piece	identical	exact	0x100d3e	piece_100d3e	installer	98	0x100d3e	98		
 installer	piece	identical	exact	0x100de0	piece_100de0	installer	96	0x100de0	96		
 installer	label	identical	references	0x101518	installer_kernel_checksum	data	4	0x101518	4		
 installer	label	identical	bytes	0x10151e	installer_psos_name	data	12	0x10151e	12		

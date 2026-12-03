@@ -10755,6 +10755,7 @@ void installer_system_init(void);
 void installer_start(void);
 void installer_restart(void);
 void installer_scpi_task_start(void);
+void installer_root_task(void);
 int32_t installer_stack_measure(void *task,uint32_t *usage);
 void installer_stack_usage_report(void);
 uint16_t installer_enter_supervisor_mode(void);
@@ -47054,6 +47055,9 @@ __asm__(
 /* installer::00100d20 */
 /* installer_scpi_task_start: rewritten in installer_scpi_engine.c */
 
+/* installer::00100d40 */
+/* installer_root_task: rewritten in installer_main.c */
+
 /* installer::00100da4 */
 /* installer_stack_measure: rewritten in installer_os.c */
 
@@ -55598,6 +55602,8 @@ __asm__(".set installer_call_atexit_functions_entry, installer_call_atexit_funct
 #include "../../rewritten/z3805a-3543b/installer/installer_duarta.c"
 
 #include "../../rewritten/z3805a-3543b/installer/installer_duartb.c"
+
+#include "../../rewritten/z3805a-3543b/installer/installer_main.c"
 
 #include "../../rewritten/z3805a-3543b/installer/installer_records.c"
 

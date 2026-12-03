@@ -86,7 +86,7 @@ const DEFAULT_COLUMNS = [
 
 let columns = (view.get("columns") ?? view.get("column") ?? DEFAULT_COLUMNS.join(","))
   .split(",")
-  .filter((c) => c && !UNCHARTED.has(c));
+  .filter(Boolean);
 
 // Whether the host's sensors are drawn: unless the address says
 // `sensors=off`.  Kept apart from `columns=`, so an address from before
@@ -401,7 +401,7 @@ const HISTORY_FLOOR = 5;
   // Asked of the server rather than listed here, so the menu cannot
   // drift from the columns the query will actually accept.
   const first = await getJson(seriesQuery(columns, null, null));
-  const plottable = (first.plottable ?? columns).filter((c) => !UNCHARTED.has(c));
+  const plottable = first.plottable ?? columns;
   rangeControl($("ranges"), soon);
   addEventListener("resize", soon);
   content({

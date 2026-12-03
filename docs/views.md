@@ -77,11 +77,11 @@ satellites, internal temperature, TFOM, FFOM and the predicted
 holdover uncertainty, less any the receiver does not log.  They share
 a time axis by construction: one request buckets them all in the same
 pass, so their x values are identical; separate requests would each
-compute bucket boundaries from their own end time.  The oven current
-coefficient is logged and served but not offered: it is a constant
-held in EEPROM (`efc.md`, "The reported tempco"), so its chart would
-be a flat line.  The cursor moves across the stack together and a
-drag on any plot zooms all of them.  EFC against
+compute bucket boundaries from their own end time.  The other series
+the receiver logs, such as the oven current, the EFC in raw counts and
+the oven current coefficient (`efc.md`, "The reported tempco"), are
+offered but not drawn until chosen.  The cursor moves across the stack
+together and a drag on any plot zooms all of them.  EFC against
 internal temperature is the most useful pairing; `efc.md` has what
 that comparison showed.
 

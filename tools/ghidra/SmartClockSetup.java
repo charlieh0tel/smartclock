@@ -96,7 +96,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.LongStream;
 
 import ghidra.app.cmd.function.ApplyFunctionSignatureCmd;
 import ghidra.app.cmd.function.CreateFunctionCmd;
@@ -223,6 +222,11 @@ public class SmartClockSetup extends GhidraScript {
 	private static final String TYPES = "types";
 	/** A #define, with any lines it continues onto. */
 	private static final Pattern DEFINE = Pattern.compile("(?m)^#define\\b(?:[^\\n]*\\\\\\n)*[^\\n]*$");
+	/** A C comment, either form. */
+	private static final Pattern C_COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|//[^\\n]*");
+	/** An enumerator and its value, an integer literal, as the headers write every one. */
+	private static final Pattern ENUMERATOR =
+		Pattern.compile("\\b(\\w+)\\s*=\\s*(-?(?:0[xX][0-9a-fA-F]+|\\d+))[uUlL]*\\s*[,}]");
 	/**
 	 * A header's #include of another by its path from the header's
 	 * folder: the image's smartclock.h including common/'s types.
@@ -600,7 +604,7 @@ public class SmartClockSetup extends GhidraScript {
 					new CParser(currentProgram.getDataTypeManager(), true, null).parse(header);
 					new CParser(declared, true, null).parse(header);
 					bindByteTypes();
-					sizeEnums();
+					sizeEnums(enumeratorValues(header));
 					println("types parsed from " + arg.substring(TYPES.length() + 1));
 					if (declaredTypes == null) {
 						declaredTypes = new HashSet<>();
@@ -1199,9 +1203,13 @@ public class SmartClockSetup extends GhidraScript {
 	 * __attribute__((packed)).  Ghidra's C parser makes every enum 4 bytes
 	 * and has no syntax for another size, and these are mostly bytes.  The
 	 * header's structures are packed, so they lay out again around the new
-	 * size.
+	 * size.  The parser keeps an enumerator's value in an int, so one from
+	 * INT_MAX + 1 to UINT32_MAX comes back negative; such a value is taken
+	 * from written, the header's, instead.  Any other disagreement with
+	 * written, an enum with such a value and another not written, and
+	 * values no size holds, fail.
 	 */
-	private void sizeEnums() {
+	private void sizeEnums(Map<String, Long> written) {
 		DataTypeManager types = currentProgram.getDataTypeManager();
 		List<Enum> enums = new ArrayList<>();
 		types.getAllDataTypes().forEachRemaining(type -> {
@@ -1210,18 +1218,57 @@ public class SmartClockSetup extends GhidraScript {
 			}
 		});
 		for (Enum e : enums) {
-			long min = Math.min(0, LongStream.of(e.getValues()).min().orElse(0));
-			long max = LongStream.of(e.getValues()).max().orElse(0);
-			int size = ENUM_SIZES.stream().filter(n -> fits(min, max, n)).findFirst().orElse(4);
-			if (size == e.getLength()) {
+			Map<String, Long> values = new LinkedHashMap<>();
+			for (String name : e.getNames()) {
+				values.put(name, enumeratorValue(e, name, written));
+			}
+			boolean unsigned = values.entrySet().stream()
+				.anyMatch(value -> value.getValue() != e.getValue(value.getKey()));
+			if (unsigned && !written.keySet().containsAll(values.keySet())) {
+				throw new IllegalStateException(e.getName()
+					+ " has a value above INT_MAX, so the header must write each of its values");
+			}
+			long min = Math.min(0, values.values().stream().mapToLong(Long::longValue).min().orElse(0));
+			long max = values.values().stream().mapToLong(Long::longValue).max().orElse(0);
+			int size = ENUM_SIZES.stream().filter(n -> fits(min, max, n)).findFirst()
+				.orElseThrow(() -> new IllegalStateException(e.getName() + "'s values, " + min
+					+ " to " + max + ", fit none of " + ENUM_SIZES + " bytes"));
+			if (size == e.getLength() && !unsigned) {
 				continue;
 			}
 			EnumDataType sized = new EnumDataType(e.getCategoryPath(), e.getName(), size);
 			for (String name : e.getNames()) {
-				sized.add(name, e.getValue(name), e.getComment(name));
+				sized.add(name, values.get(name), e.getComment(name));
 			}
 			types.addDataType(sized, DataTypeConflictHandler.REPLACE_HANDLER);
 		}
+	}
+
+	/** Each enumerator the header names with its value as written there. */
+	private static Map<String, Long> enumeratorValues(String header) {
+		Map<String, Long> values = new LinkedHashMap<>();
+		Matcher enumerator = ENUMERATOR.matcher(C_COMMENT.matcher(header).replaceAll(""));
+		while (enumerator.find()) {
+			values.put(enumerator.group(1), Long.decode(enumerator.group(2)));
+		}
+		return values;
+	}
+
+	/**
+	 * Enumerator name's value: the parser's, or the header's where the
+	 * parser wrapped an unsigned 32-bit one into an int.
+	 */
+	private static long enumeratorValue(Enum e, String name, Map<String, Long> written) {
+		long parsed = e.getValue(name);
+		Long value = written.get(name);
+		if (value == null) {
+			return parsed;
+		}
+		if (value == parsed || value == Integer.toUnsignedLong((int) parsed)) {
+			return value;
+		}
+		throw new IllegalStateException(e.getName() + "'s " + name + " is " + value
+			+ " in the header but " + parsed + " to Ghidra's C parser");
 	}
 
 	/** True if every value from min to max fits in a size-byte integer. */

@@ -1092,8 +1092,9 @@ CHECK_SIZE(gps_script_step_2_arguments, 0x5859c - 0x58590);
 CHECK_SIZE(gps_script_step_3_arguments, 0x58424 - 0x58414);
 CHECK_SIZE(pforth_word_header, 0x1ad1a - 0x1ad0e);
 CHECK_FIELD(pforth_word_header, flags, 0x1ad18 - 0x1ad0e);
-CHECK_SIZE(diag_word_entry, 0x1c8d2 - 0x1c8ac);
-CHECK_SIZE(diag_word_entry[86], 0x1d570 - 0x1c8ac);
+/* the diagnostic words' table, diag_words, 79 entries from 0x2c42c */
+CHECK_SIZE(diag_word_entry, 0x2c452 - 0x2c42c);
+CHECK_SIZE(diag_word_entry[79], 0x2cfe6 - 0x2c42c);
 CHECK_FIELD(diag_word_entry, argument_count, 0x1e);
 CHECK_FIELD(diag_word_entry, result_count, 0x22);
 

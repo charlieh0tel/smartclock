@@ -72,8 +72,8 @@ bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
 
 /* Sets a reference, the GPS's or the external 1PPS's, to not tracking,
  * valid only as its override forces (0x4f8c6). */
-void gps_reference_reset(char external) {
-  gps_reference_record* reference = &gps.references[external != 0];
+void gps_reference_reset(bool external) {
+  gps_reference_record* reference = &gps.references[external];
 
   reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID;
   reference->state = GPS_SYNC_NOT_TRACKING;
@@ -312,11 +312,11 @@ void gps_channel_word_pack(void) {
  * clearing, or resuming it, from another state, with the state it left
  * and the two channel words (0x51e0a).  This image's reference states
  * are one more than the 58503A's, the new 5 logged "OT". */
-void gps_log_track_change(char lost, char reason, uint32_t first,
+void gps_log_track_change(bool lost, char reason, uint32_t first,
                           uint32_t second) {
   char* format;
 
-  if (lost != 0) {
+  if (lost) {
     switch (reason) {
       case GPS_SYNC_VALID:
         format = "Track lost    [SY] %08X %08X";

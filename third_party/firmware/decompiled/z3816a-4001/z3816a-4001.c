@@ -10852,7 +10852,7 @@ void status_screen_print(char param_1,write_function *write,printf_function *pri
 bool uptime_elapsed(uint32_t *start,bool restart,int32_t *elapsed);
 uint8_t uptime_interval_passed(uint32_t *start,uint32_t now,uint32_t *last,uint32_t limit);
 void raim_monitor(void);
-void gps_reference_reset(char external);
+void gps_reference_reset(bool external);
 void gps_reference_hysteresis_set(int32_t hysteresis);
 void ext_reference_hysteresis_set(int32_t hysteresis);
 void gps_receiver_status_update(gps_receiver_number receiver,uint8_t alternate_status);
@@ -10903,7 +10903,7 @@ uint8_t gps_strength_bits(uint8_t strength);
 void gps_track_words_pack(void);
 void gps_channel_word_pack(void);
 void gps_channel_word_lowest(void);
-void gps_log_track_change(char lost,char reason,uint32_t first,uint32_t second);
+void gps_log_track_change(bool lost,char reason,uint32_t first,uint32_t second);
 void satellite_view_clear(void);
 void satellite_view_gather(void);
 int32_t long_array_get(int32_t *array,uint8_t index);

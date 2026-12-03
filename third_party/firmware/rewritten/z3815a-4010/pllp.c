@@ -396,7 +396,7 @@ uint8_t holdover_waiting_reason(void) {
  * reference; done unless a hold cause, failed if one, as a
  * pll_stage_result (0x4fac6).  The 58503A's, but that it sets
  * powerup_flag where that sets outer_oven_enabled. */
-uint8_t pll_reference_check(char again) {
+uint8_t pll_reference_check(bool again) {
   pll_stage_result result = PLL_STAGE_RESULT_RUNNING;
 
   if (!again || (int8_t)pll.reference_check_state > PLL_REFERENCE_AGAIN) {

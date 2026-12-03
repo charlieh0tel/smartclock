@@ -24,11 +24,11 @@ bool position_settable(void) {
  * clearing, or resuming it, from another state, with the state it left
  * and the two channel words (0x4f2b2).  This image's reference states
  * are one more than the 58503A's, the new 5 logged "OT". */
-void gps_log_track_change(char lost, char reason, uint32_t first,
+void gps_log_track_change(bool lost, char reason, uint32_t first,
                           uint32_t second) {
   char* format;
 
-  if (lost != 0) {
+  if (lost) {
     switch (reason) {
       case GPS_SYNC_VALID:
         format = "Track lost    [SY] %08X %08X";
@@ -97,8 +97,8 @@ void gps_reference_hysteresis_set(int32_t hysteresis) {
 
 /* Sets a reference, the GPS's or the external 1PPS's, to not tracking,
  * valid only as its override forces (0x4cb44). */
-void gps_reference_reset(char external) {
-  gps_reference_record* reference = &gps.references[external != 0];
+void gps_reference_reset(bool external) {
+  gps_reference_record* reference = &gps.references[external];
 
   reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID;
   reference->state = GPS_SYNC_NOT_TRACKING;

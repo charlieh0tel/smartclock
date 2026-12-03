@@ -87,8 +87,8 @@ int32_t nmea_sentence_text(char* sentence, uint8_t length, char* text) {
 
 /* A value to digits digits, "%.*0d", or with its sign, "%+.*0d"
  * (0x5c194). */
-void nmea_decimal_format(int32_t value, char sign, uint8_t digits, char* text) {
-  sprintf(text, sign == 0 ? "%.*0d" : "%+.*0d", (uint32_t)digits, value);
+void nmea_decimal_format(int32_t value, bool sign, uint8_t digits, char* text) {
+  sprintf(text, !sign ? "%.*0d" : "%+.*0d", (uint32_t)digits, value);
 }
 
 /* A long as eight uppercase hexadecimal digits and a NUL (0x5c1c8). */
@@ -402,7 +402,7 @@ static nmea_field_status gps_nmea_pairs(char** text, uint8_t* parts) {
  * and, to validate, in range: years 80 to 99 of 1900 and 0 to 40 of
  * 2000.  The date's status in the high four bits, the time's in the low,
  * each 0 for one stored or out of range (0x5c7e8). */
-uint8_t nmea_date_time_parse(char* text, char validate,
+uint8_t nmea_date_time_parse(char* text, bool validate,
                              oncore_date_fields* date, time_of_day* time) {
   static const uint8_t STATUS_BITS = 4;
   static const uint8_t CENTURY_FIRST = 80;
@@ -420,11 +420,10 @@ uint8_t nmea_date_time_parse(char* text, char validate,
   nmea_field_status status = gps_nmea_pairs(&text, parts);
 
   if (status == NMEA_FIELD_GOOD &&
-      (validate == 0 ||
-       (((parts[0] >= CENTURY_FIRST && parts[0] <= CENTURY_LAST) ||
-         parts[0] <= NEXT_CENTURY_LAST) &&
-        parts[1] >= 1 && parts[1] <= MONTHS && parts[2] >= 1 &&
-        parts[2] <= DAYS))) {
+      (!validate || (((parts[0] >= CENTURY_FIRST && parts[0] <= CENTURY_LAST) ||
+                      parts[0] <= NEXT_CENTURY_LAST) &&
+                     parts[1] >= 1 && parts[1] <= MONTHS && parts[2] >= 1 &&
+                     parts[2] <= DAYS))) {
     date->year =
         parts[0] + (parts[0] <= NEXT_CENTURY_LAST ? NEXT_CENTURY : CENTURY);
     date->month = parts[1];
@@ -434,8 +433,8 @@ uint8_t nmea_date_time_parse(char* text, char validate,
   }
   status = gps_nmea_pairs(&text, parts);
   if (status == NMEA_FIELD_GOOD &&
-      (validate == 0 || (parts[0] < DAY_HOURS && parts[1] < HOUR_MINUTES &&
-                         parts[2] <= LEAP_SECOND))) {
+      (!validate || (parts[0] < DAY_HOURS && parts[1] < HOUR_MINUTES &&
+                     parts[2] <= LEAP_SECOND))) {
     time->hour = parts[0];
     time->minute = parts[1];
     time->second = parts[2];

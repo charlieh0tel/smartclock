@@ -206,7 +206,7 @@ static front_panel_mode front_panel_command_alone(front_panel_command command) {
 /* The panel's self-test: commands 0, 8, 0x10 and 0, 5 counts apart;
  * passes if 0x55 comes back with 0x10 and 0xaa with the last 0,
  * printing both when verbose (0x537ea). */
-uint8_t front_panel_selftest(char verbose) {
+uint8_t front_panel_selftest(bool verbose) {
   front_panel_command_alone(FRONT_PANEL_POLL);
   busy_wait(FRONT_PANEL_SELFTEST_WAIT);
   front_panel_command_alone(FRONT_PANEL_SELFTEST_FIRST);
@@ -218,7 +218,7 @@ uint8_t front_panel_selftest(char verbose) {
   const bool passed = first == FRONT_PANEL_SELFTEST_FIRST_ANSWER &&
                       second == FRONT_PANEL_SELFTEST_SECOND_ANSWER;
 
-  if (verbose != 0) {
+  if (verbose) {
     debug_printf("\r\nTest 1 --- Expected : 0x55\r\n");
     debug_printf("           Received : 0x%x\r\n", (uint32_t)first);
     debug_printf("\r\nTest 2 --- Expected : 0xaa\r\n");
@@ -232,7 +232,7 @@ uint8_t front_panel_selftest(char verbose) {
 
 /* The self-test, and on a failure the panel's reset and the test again;
  * nonzero if the panel answers (0x48102). */
-uint8_t front_panel_check(char verbose) {
+uint8_t front_panel_check(bool verbose) {
   if (front_panel_selftest(verbose)) {
     return 1;
   }
@@ -450,10 +450,10 @@ static void front_panel_serial_text(char* text) {
 /* With refresh set, the mode's line and its key's lamp; else a key
  * poll; the key that came back, or none for another mode
  * (0x53372). */
-front_panel_mode front_panel_update(char refresh, front_panel_mode mode) {
+front_panel_mode front_panel_update(bool refresh, front_panel_mode mode) {
   char text[FRONT_PANEL_LINE_SIZE];
 
-  if (refresh == 0) {
+  if (!refresh) {
     return front_panel_poll_key();
   }
   switch (mode) {

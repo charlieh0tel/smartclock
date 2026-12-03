@@ -160,19 +160,18 @@ static const uint8_t ALARM_PORTF_PF5 = 0x20;
 /* Drives the alarm's outputs: PF3 low, PF5 low while on and high while
  * off, under enter_supervisor_mode, then the FPGA's FPGA_BIT_ALARM
  * (0x4479c). */
-void alarm_outputs_set(char alarm) {
-  const bool on = alarm == 1;
+void alarm_outputs_set(bool alarm) {
   const uint16_t sr = enter_supervisor_mode();
   uint8_t port = sim.portf0 & ~ALARM_PORTF_PF3;
 
-  if (on) {
+  if (alarm) {
     port &= ~ALARM_PORTF_PF5;
   } else {
     port |= ALARM_PORTF_PF5;
   }
   sim.portf0 = port;
   set_interrupt_mask(sr);
-  fpga_set_bit(FPGA_BIT_ALARM, on);
+  fpga_set_bit(FPGA_BIT_ALARM, alarm);
 }
 
 /* The loader and the verify's chip, from common/fpga.c, the 58503B's,

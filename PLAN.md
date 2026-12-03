@@ -2508,9 +2508,9 @@ stands in for one.
   for the receiver's own time integrity.  The raw provider stays, as
   the test of the u-blox path against a live receiver.
 - **Firmware C:** give the firmware routines their file's prefix, as the hand-written
-  helpers have, through the names files.  The exporter should give an
-  exception entry no bridge.  The primary's own writes to ROM's range
-  are not modeled.
+  helpers have, through the names files.
+- **Firmware C:** The exporter should give an exception entry no
+  bridge.  The primary's own writes to ROM's range are not modeled.
 - **Emulator:** whether the bench 58503A's B4121 runs at eight
   channels, as the synthetic one does (`docs/emulator.md`, "The
   synthetic GPS engine"); the daemon

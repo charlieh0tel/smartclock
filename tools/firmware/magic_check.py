@@ -31,7 +31,9 @@ a line, by kind:
               has an enumerator of its value, or for an enum of bits
               enumerators whose bits make it up: their names are given
   missing     the same, where the enum has none; 0 given to an enum of
-              bits, the empty set, is not one
+              bits, the empty set, is not one.  The member that only
+              widens an enum to a word or long (WIDTH_SENTINELS) names
+              no value
   coded       a literal given to an integer field or global that holds
               an enum's values without its type: smartclock.h's comment
               on the field or names.tsv's note on the global names the
@@ -147,6 +149,10 @@ FIELD = re.compile(r'^\s+(?:[\w ]+?[\s*]+)?(\w+)(?:\[[^]]*\])?;\s*/\*(.*)$')
 RECORD_END = re.compile(r'^}\s*(\w+)\s*;')
 # An enum of bits ends so, whatever its enumerators.
 BIT_ENUM_NAME = re.compile(r'_(bit|bits|failure|error|flag|mask)$')
+# The values of the member that only widens a packed enum to the word or
+# long it types, signed or not as that is; the member is named for the
+# enum, with _MIN if negative and _MAX if not (GPS_REQUEST_CODE_WORD_MIN).
+WIDTH_SENTINELS = frozenset((-0x8000, 0xffff, -0x80000000, 0xffffffff))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -257,8 +263,14 @@ def integer_literal(node):
     return None
 
 
+def width_sentinel(enum, name, value):
+    """Whether an enumerator only widens its enum, naming no value."""
+    return value in WIDTH_SENTINELS and name == f'{enum.upper()}_{"MIN" if value < 0 else "MAX"}'
+
+
 def enum_values(node):
-    """An enum declaration's enumerators by value, {value: [enumerator]}."""
+    """An enum declaration's enumerators by value, {value: [enumerator]},
+    but for a width sentinel."""
     values = {}
     value = -1
     for constant in node.get('inner', ()):
@@ -266,7 +278,8 @@ def enum_values(node):
             continue
         given = [child for child in constant.get('inner', ()) if 'value' in child]
         value = int(given[0]['value']) if given else value + 1
-        values.setdefault(value, []).append(constant['name'])
+        if not width_sentinel(node['name'], constant['name'], value):
+            values.setdefault(value, []).append(constant['name'])
     return values
 
 

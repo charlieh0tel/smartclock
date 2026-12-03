@@ -1276,7 +1276,7 @@ or variable a named constant of its value is given to elsewhere; and
 a constant of one name and value defined in two functions or files,
 which belongs in the header both see (`cpu.h`'s `CPU_BYTE_BITS`,
 `duart.h`'s `DUART_CSR_1200`).  0 for an enum of bits is the empty
-set.  A finding that stays, with its reason, is a row of the image's
+set, and an enum's widening member names no value.  A finding that stays, with its reason, is a row of the image's
 `magic-allow.tsv`, kept without line numbers; a row no finding
 matches fails too.  `make magic-numbers` also prints what it only
 reports: a literal passed as a parameter a constant is passed as

@@ -29,6 +29,31 @@ class EnumValues(unittest.TestCase):
         node = enum('mode', constant('MODE_IDLE', 0), constant('MODE_NONE', 0))
         self.assertEqual(enum_values(node), {0: ['MODE_IDLE', 'MODE_NONE']})
 
+    def test_word_sentinels_left_out(self):
+        signed = enum('selftest_failure', constant('SELFTEST_FAILED', 1), constant('SELFTEST_FAILURE_MIN', -0x8000))
+        unsigned = enum('selftest_ram_failure', constant('SELFTEST_RAM_PATTERN', 1),
+                        constant('SELFTEST_RAM_FAILURE_MAX', 0xffff))
+        self.assertEqual(enum_values(signed), {1: ['SELFTEST_FAILED']})
+        self.assertEqual(enum_values(unsigned), {1: ['SELFTEST_RAM_PATTERN']})
+
+    def test_long_sentinels_left_out(self):
+        signed = enum('task_error', constant('TASK_ERROR_NONE', 0), constant('TASK_ERROR_MIN', -0x80000000))
+        unsigned = enum('psos_error', constant('PSOS_ERROR_NONE', 0), constant('PSOS_ERROR_MAX', 0xffffffff))
+        self.assertEqual(enum_values(signed), {0: ['TASK_ERROR_NONE']})
+        self.assertEqual(enum_values(unsigned), {0: ['PSOS_ERROR_NONE']})
+
+    def test_sentinel_only(self):
+        node = enum('gps_request_code_word', constant('GPS_REQUEST_CODE_WORD_MIN', -0x8000))
+        self.assertEqual(enum_values(node), {})
+
+    def test_sentinel_value_named_otherwise_kept(self):
+        node = enum('channel', constant('CHANNEL_NONE', 0xffff), constant('CHANNEL_MIN', -0x8000))
+        self.assertEqual(enum_values(node), {0xffff: ['CHANNEL_NONE']})
+
+    def test_sentinel_name_of_another_value_kept(self):
+        node = enum('level', constant('LEVEL_MIN', 0), constant('LEVEL_MAX', 7))
+        self.assertEqual(enum_values(node), {0: ['LEVEL_MIN'], 7: ['LEVEL_MAX']})
+
 
 class BitEnum(unittest.TestCase):
     def test_bits(self):
@@ -42,6 +67,11 @@ class BitEnum(unittest.TestCase):
 
     def test_not_powers(self):
         self.assertFalse(bit_enum('lamp_bits', {1: ['A'], 3: ['B']}))
+
+    def test_bits_widened(self):
+        node = enum('selftest_qspi_failure', constant('SELFTEST_QSPI_A', 1), constant('SELFTEST_QSPI_B', 2),
+                    constant('SELFTEST_QSPI_FAILURE_MIN', -0x8000))
+        self.assertTrue(bit_enum('selftest_qspi_failure', enum_values(node)))
 
 
 if __name__ == '__main__':

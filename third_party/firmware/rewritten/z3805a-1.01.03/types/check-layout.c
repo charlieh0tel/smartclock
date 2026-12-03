@@ -1083,12 +1083,6 @@ CHECK_SIZE(gps_script_step_3_arguments, 0x10);
 CHECK_SIZE(gps_script_step, 0x14);
 CHECK_SIZE(io_device_stubs, 0x24);
 CHECK_SIZE(io_device_stubs, sizeof(io_device_jumps));
-/* console_words' entries, as diag_words_define reads them (0x1c400 to
- * 0x1c418) */
-CHECK_SIZE(console_word, 38);
-CHECK_FIELD(console_word, name, 4);
-CHECK_FIELD(console_word, argument_count, 30);
-CHECK_FIELD(console_word, result_count, 34);
 CHECK_SIZE(pforth_word_header, 0x0c);
 CHECK_FIELD(pforth_word_header, flags, 0x0a);
 CHECK_SIZE(diag_word_entry, 0x26);

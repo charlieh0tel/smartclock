@@ -569,9 +569,8 @@ static void pllp_step_stage(bool same_stage) {
  * status summary is updated where the 58503A's counts the EFC control
  * mode down. */
 void pllp_task(void) {
-  /* The switch word's bit for the EFC's gain, and the gain, fractional
-   * frequency a count, with it clear and set. */
-  static const uint16_t SWITCH_WORD_EFC_GAIN = 0x0100;
+  /* The EFC's gain, fractional frequency a count, with the switch word's
+   * bit 8 clear and set. */
   static const float EFC_GAIN = -2.125e-12f;
   static const float EFC_GAIN_SWITCHED = -1.25e-12f;
   bool system_preset = false;
@@ -601,8 +600,8 @@ void pllp_task(void) {
   interval_mean_flag = 0;
   clock_gps_mismatch = 0;
   *PLLP_REBOOTED = 0;
-  efc_gain_set((switch_word & SWITCH_WORD_EFC_GAIN) == 0 ? EFC_GAIN
-                                                         : EFC_GAIN_SWITCHED);
+  efc_gain_set((switch_word & SWITCH_WORD_BIT_8) == 0 ? EFC_GAIN
+                                                      : EFC_GAIN_SWITCHED);
   if (pll.stage == PLL_STAGE_INVALID) {
     pll.stage = PLL_STAGE_POWERUP;
     system_preset = preserved_region.restore != PRESERVED_REGION_RESTORE;

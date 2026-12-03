@@ -32,13 +32,13 @@ static void records_log_unused(char* text, char* heading, int32_t number) {
   }
 }
 
-/* The event log: RECORDS_LOG_PAGES pages of three entries, 64 bytes each,
+/* The event log: LOG_PAGES pages of three entries, 64 bytes each,
  * in the EEPROM from 0x400d40 (log_page_read). */
-static const uint8_t RECORDS_LOG_PAGES = 75;
+static const uint8_t LOG_PAGES = 75;
 
 /* Past this many entries log_init and log_append report the log almost
  * full. */
-static const uint8_t RECORDS_LOG_ENTRIES_REPORTED = 180;
+static const uint8_t LOG_ENTRIES_REPORTED = 180;
 
 /* An entry keeps its format by address, in the EEPROM, where the log
  * outlives a restart and the code that wrote it: every format the C
@@ -93,7 +93,7 @@ char log_erase(request_source source) {
 
   log_page_clear(&log_write_page);
   log_page_clear(&log_page_buffer);
-  for (uint8_t page = 0; page < RECORDS_LOG_PAGES; page++) {
+  for (uint8_t page = 0; page < LOG_PAGES; page++) {
     status = log_page_write(page, &log_write_page);
     if (status != 0) {
       if (status == (uint8_t)LOG_PAGE_WRITE_FAILED) {
@@ -140,7 +140,7 @@ int32_t log_init(void) {
       return status;
     }
     log_cursor = log_page_free_entry(&log_write_page);
-    if (log_cursor != 0 || ++page >= RECORDS_LOG_PAGES) {
+    if (log_cursor != 0 || ++page >= LOG_PAGES) {
       break;
     }
   }
@@ -150,7 +150,7 @@ int32_t log_init(void) {
   if (!log_full) {
     log_entries += (int16_t)(log_cursor - log_write_page.entries);
   }
-  if (log_entries > RECORDS_LOG_ENTRIES_REPORTED) {
+  if (log_entries > LOG_ENTRIES_REPORTED) {
     status_happening(STATUS_LOG_ALMOST_FULL_SET);
   }
   return mutex_unlock(&log_mutex);
@@ -170,10 +170,10 @@ int32_t log_read(int32_t number, char* text, char* heading) {
   }
   int32_t page = index / RECORDS_LOG_PAGE_ENTRIES;
   int32_t entry = index % RECORDS_LOG_PAGE_ENTRIES;
-  if (page >= RECORDS_LOG_PAGES) {
-    page = RECORDS_LOG_PAGES - 1;
+  if (page >= LOG_PAGES) {
+    page = LOG_PAGES - 1;
     entry = RECORDS_LOG_PAGE_ENTRIES - 1;
-    index = RECORDS_LOG_PAGES * RECORDS_LOG_PAGE_ENTRIES - 1;
+    index = LOG_PAGES * RECORDS_LOG_PAGE_ENTRIES - 1;
   }
   if (page < 0 || entry < 0) {
     page = 0;
@@ -283,7 +283,7 @@ uint32_t log_append(char* format, int32_t argument_1, int32_t argument_2) {
   uint32_t status = log_flush();
   if (log_cursor == &log_write_page.entries[RECORDS_LOG_PAGE_ENTRIES - 1]) {
     log_write_page_number++;
-    log_full = log_write_page_number >= RECORDS_LOG_PAGES;
+    log_full = log_write_page_number >= LOG_PAGES;
     log_cursor = log_write_page.entries;
     log_page_clear(&log_write_page);
   } else {
@@ -291,7 +291,7 @@ uint32_t log_append(char* format, int32_t argument_1, int32_t argument_2) {
     log_cursor++;
   }
   log_entries++;
-  if (log_entries > RECORDS_LOG_ENTRIES_REPORTED) {
+  if (log_entries > LOG_ENTRIES_REPORTED) {
     status_happening(STATUS_LOG_ALMOST_FULL_SET);
   }
   return status;

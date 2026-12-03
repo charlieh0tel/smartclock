@@ -146,7 +146,7 @@ static const float PLL_STAGES_FINE_NANOSECONDS = 1e+09f;
 
 /* A measurement's failures, pll.fine_retries, past which coarse and fine
  * give up. */
-static const uint16_t PLL_STAGES_FINE_MOST_RETRIES = 9;
+static const uint16_t PLL_STAGES_MOST_RETRIES = 9;
 
 /* The seconds a pass is, by the pulse's mode: a reading each 2 s in
  * PP2S (docs/firmware/z3817a-3752.md, "The pulse"). */
@@ -177,7 +177,7 @@ pll_stage_result coarse(void) {
       if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &pll.fine_d) == 0) {
         task_dmessage("coarse - Error with measurement 1\r\n");
         pll.fine_retries++;
-        if (pll.fine_retries > PLL_STAGES_FINE_MOST_RETRIES) {
+        if (pll.fine_retries > PLL_STAGES_MOST_RETRIES) {
           result = PLL_STAGE_RESULT_FAILED;
         }
       } else {
@@ -189,7 +189,7 @@ pll_stage_result coarse(void) {
       if (interval_reading.valid == 0) {
         task_dmessage("coarse - Error with measurement 2\r\n");
         pll.fine_retries++;
-        if (pll.fine_retries <= PLL_STAGES_FINE_MOST_RETRIES) {
+        if (pll.fine_retries <= PLL_STAGES_MOST_RETRIES) {
           pll.coarse_state = PLL_COARSE_FIRST;
         } else {
           result = PLL_STAGE_RESULT_FAILED;
@@ -580,9 +580,8 @@ float efc_for_frequency_change(float delta_f) {
 static pll_stage_result pll_stages_fine_retry(char* message) {
   task_dmessage(message);
   pll.fine_retries++;
-  return pll.fine_retries > PLL_STAGES_FINE_MOST_RETRIES
-             ? PLL_STAGE_RESULT_FAILED
-             : PLL_STAGE_RESULT_RUNNING;
+  return pll.fine_retries > PLL_STAGES_MOST_RETRIES ? PLL_STAGE_RESULT_FAILED
+                                                    : PLL_STAGE_RESULT_RUNNING;
 }
 
 /* Starts fine's fit again from its first reading; the largest TI is

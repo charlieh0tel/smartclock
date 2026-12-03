@@ -12,4 +12,5 @@ typedef enum __attribute__((packed)) status_condition_kind {
   STATUS_KIND_CLEAR = 2,     /* clears it */
   STATUS_KIND_ERROR = 3,     /* queues register_index as an error code */
   STATUS_KIND_NOTHING = 4,
+  STATUS_CONDITION_KIND_MIN = -0x8000,
 } status_condition_kind;

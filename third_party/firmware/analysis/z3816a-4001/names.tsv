@@ -2593,7 +2593,7 @@ installer::0x107e22	function	installer_flash_program_word	read	programs a flash 
 0x1030e8	label	robin_arrays	read	robin_store's :ROBin responses as arrays of shorts (0x38f5a); row added by hand for the Z3816A 4001	scpi_array[2]
 0x103428	label	robin_keyword_code	read	robin_parse stores the matched keyword's code, +0x10 of its table entry (0x3e35c); only written; row added by hand for the Z3816A 4001	uint8_t
 0x103c64	label	spoo_message	read	the request spoo_task receives from spoo_exchange and calls (0x2fef2); row added by hand for the Z3816A 4001	spoo_request
-0x103c7c	label	spoo_receive_error	read	request_x's error in spoo_task: 0 runs the request, 0x81 runs deferred_flush (0x2fef8); row added by hand for the Z3816A 4001	uint32_t
+0x103c7c	label	spoo_receive_error	read	request_x's error in spoo_task: 0 runs the request, 0x81 runs deferred_flush (0x2fef8); row added by hand for the Z3816A 4001	psos_error
 0x10b014	label	installer_spoo_message	read	the request installer_spoo_task (installer 0x1040c4) receives from installer_spoo_exchange and calls, as the Z3815A 4010's installer_spoo_message; row added by hand for the Z3816A 4001	spoo_request
 0x10b02c	label	installer_spoo_receive_error	read	request_x's error in installer_spoo_task (installer 0x1040c4): 0 runs the request, as the Z3815A 4010's installer_spoo_receive_error; row added by hand for the Z3816A 4001	uint32_t
 0x10b040	label	installer_task_console	read	installer_scpi_task_start clears it (installer 0x100d1a), as the Z3815A 4010's installer_task_console; row added by hand for the Z3816A 4001	uint32_t

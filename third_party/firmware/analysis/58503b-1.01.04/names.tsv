@@ -2724,7 +2724,7 @@ installer::0x103de0	function	installer_sci_transmit_allowed	read	the installer's
 0x1037dc	label	robin_arrays	read	robin_store's :ROBin responses as arrays of shorts (0x38620); row added by hand for the 58503B 1.01.04	scpi_array[2]
 0x103b36	label	robin_keyword_code	read	robin_parse stores the matched keyword's code, +0x10 of its table entry (0x3ea24); only written; row added by hand for the 58503B 1.01.04	uint8_t
 0x104360	label	spoo_message	read	the request spoo_task receives from spoo_exchange and calls (0x2f4e2); row added by hand for the 58503B 1.01.04	spoo_request
-0x104378	label	spoo_receive_error	read	request_x's error in spoo_task: 0 runs the request, 0x81 runs deferred_flush (0x2f4e8); row added by hand for the 58503B 1.01.04	uint32_t
+0x104378	label	spoo_receive_error	read	request_x's error in spoo_task: 0 runs the request, 0x81 runs deferred_flush (0x2f4e8); row added by hand for the 58503B 1.01.04	psos_error
 #
 # Rows from the second base, the Z3816A 4001's, for the functions and tables
 # the Z3817A has no counterpart of

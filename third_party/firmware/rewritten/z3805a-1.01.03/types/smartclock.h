@@ -37,6 +37,7 @@ typedef enum __attribute__((packed)) preserved_region_restore {
   PRESERVED_REGION_DISCARD = 0,
   PRESERVED_REGION_RESTORE = 1,
   PRESERVED_REGION_WARM_STARTED = 2, /* a warm start, logged "Re-boot" */
+  PRESERVED_REGION_RESTORE_MAX = 0xffff,
 } preserved_region_restore;
 
 /* BEGIN PROPOSED ENUMS */
@@ -3375,12 +3376,12 @@ typedef struct counter_configuration_fields {
 typedef struct preserved_region_fields {
   uint16_t
       checksum; /* +0x000: record_checksum's sum and complement of the rest */
-  uint16_t restore;            /* +0x002: a preserved_region_restore */
-  gps_state gps;               /* +0x004 */
-  pll_state pll;               /* +0x72e: pll's, 0x1bf longs and a word */
-  adc_monitor adc_monitors[8]; /* +0xe2c: adc_monitors', 0x60 longs */
-  uint8_t values[0x1d];        /* +0xfac: retained_block's, as the 58503B's */
-  uint8_t field_fc9;           /* in the checksum */
+  preserved_region_restore restore; /* +0x002: a preserved_region_restore */
+  gps_state gps;                    /* +0x004 */
+  pll_state pll;                    /* +0x72e: pll's, 0x1bf longs and a word */
+  adc_monitor adc_monitors[8];      /* +0xe2c: adc_monitors', 0x60 longs */
+  uint8_t values[0x1d]; /* +0xfac: retained_block's, as the 58503B's */
+  uint8_t field_fc9;    /* in the checksum */
 } preserved_region_fields;
 
 #include "../../common/types/clock_record.h"
@@ -3696,7 +3697,7 @@ typedef struct boot_selftest_results {
                        line aliases (0x876) */
   uint16_t ram_data_bits;     /* +0x06: the bits that failed a pattern */
   uint32_t ram_address_lines; /* +0x08: the address lines that alias */
-  int16_t uart;   /* +0x0c: nothing in this image's boot code, which has no
-                     DUART check, sets it; :DIAGnostic:TEST? reads it */
-  uint16_t latch; /* +0x0e: the output latch's shadow */
+  selftest_uart_failure uart; /* +0x0c: nothing in this image's boot code, which
+                   has no DUART check, sets it; :DIAGnostic:TEST? reads it */
+  uint16_t latch;             /* +0x0e: the output latch's shadow */
 } boot_selftest_results;

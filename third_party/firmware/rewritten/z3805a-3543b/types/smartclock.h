@@ -36,6 +36,7 @@ typedef long long int64_t;
 typedef enum __attribute__((packed)) preserved_region_restore {
   PRESERVED_REGION_DISCARD = 0,
   PRESERVED_REGION_RESTORE = 1,
+  PRESERVED_REGION_RESTORE_MAX = 0xffff,
 } preserved_region_restore;
 
 /* BEGIN PROPOSED ENUMS */
@@ -2174,11 +2175,11 @@ typedef struct counter_configuration_fields {
 typedef struct preserved_region_fields {
   uint16_t
       checksum; /* +0x000: record_checksum's sum and complement of the rest */
-  uint16_t restore;     /* +0x002: a preserved_region_restore */
-  gps_state gps;        /* +0x004 */
-  pll_state pll;        /* +0x55e */
-  uint8_t values[0x19]; /* +0x934: 0x101e70 to 0x101e88 */
-  uint8_t field_94d;    /* in the checksum; nothing else refers to it */
+  preserved_region_restore restore; /* +0x002: a preserved_region_restore */
+  gps_state gps;                    /* +0x004 */
+  pll_state pll;                    /* +0x55e */
+  uint8_t values[0x19];             /* +0x934: 0x101e70 to 0x101e88 */
+  uint8_t field_94d; /* in the checksum; nothing else refers to it */
 } preserved_region_fields;
 
 #include "../../common/types/clock_record.h"
@@ -2290,8 +2291,8 @@ typedef struct boot_selftest_results {
       ram; /* +0x04: bit 0 a pattern failed, bit 1 an address line aliases */
   uint16_t ram_data_bits;     /* +0x06: the bits that failed a pattern */
   uint32_t ram_address_lines; /* +0x08: the address lines that alias */
-  int16_t uart;      /* +0x0c: boot_duart_early_init's IVR and loopback checks;
-                        lights OP6 */
+  selftest_uart_failure uart; /* +0x0c: boot_duart_early_init's IVR and loopback
+                   checks; lights OP6 */
   uint8_t lamp_mask; /* +0x0e: the DUART output bits boot_reset resets; nothing
                         reads it */
   uint8_t field_0f;

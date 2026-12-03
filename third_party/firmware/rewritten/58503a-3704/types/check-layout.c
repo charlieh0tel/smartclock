@@ -728,7 +728,7 @@ CHECK_FIELD(status_snapshot_record, tracked, 222);
 CHECK_FIELD(status_snapshot_record, status_received, 286);
 CHECK_FIELD(status_snapshot_record, not_tracked_count, 287);
 CHECK_FIELD(status_snapshot_record, tracked_count, 288);
-CHECK_FIELD(status_snapshot_record, pll_field_3d5, 289);
+CHECK_FIELD(status_snapshot_record, external_reference, 289);
 CHECK_FIELD(status_snapshot_record, reference_valid, 290);
 CHECK_FIELD(status_snapshot_record, pps_dead, 291);
 CHECK_FIELD(status_snapshot_record, status_code, 292);

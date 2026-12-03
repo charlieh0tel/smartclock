@@ -1653,7 +1653,7 @@ struct gps_state {
     struct time_of_day raim_alarm_time;
     uint16_t raim_alarm_sigma;
     struct oncore_raim_channel raim_alarm_channels[8];
-    uint16_t raim_last_sigma;
+    uint16_t raim_sigma;
     uint16_t self_test_response;
     uint8_t sz_received;
     uint8_t field_3db;
@@ -4142,7 +4142,7 @@ struct status_snapshot_record {
     enum gps_status_freshness status_received;
     uint8_t not_tracked_count;
     uint8_t tracked_count;
-    uint8_t pll_field_6f9;
+    uint8_t external_reference;
     uint8_t reference_valid;
     uint8_t pps_dead;
     enum gps_sync_status status_code;

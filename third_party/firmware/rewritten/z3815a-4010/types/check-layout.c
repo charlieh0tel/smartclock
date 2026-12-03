@@ -112,7 +112,7 @@ CHECK_FIELD(sci_driver, mark_bit, 0x103e0c - 0x103dfc);
 CHECK_FIELD(sci_driver, seven_bits, 0x103e0d - 0x103dfc);
 CHECK_FIELD(sci_driver, reconfiguring, 0x103e0e - 0x103dfc);
 CHECK_FIELD(sci_driver, field_13, 0x103e0f - 0x103dfc);
-CHECK_FIELD(sci_driver, field_15, 0x103e11 - 0x103dfc);
+CHECK_FIELD(sci_driver, released_for_timecode, 0x103e11 - 0x103dfc);
 CHECK_FIELD(sci_driver, transmitting, 0x103e12 - 0x103dfc);
 CHECK_FIELD(sci_driver, transmit_busy, 0x103e1a - 0x103dfc);
 CHECK_SIZE(qspi_state, 0x103e6a - 0x103e1c);

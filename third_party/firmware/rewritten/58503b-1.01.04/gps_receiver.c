@@ -428,7 +428,7 @@ void raim_monitor(void) {
     return;
   }
   if (raim->solution_status == ONCORE_RAIM_OK) {
-    gps.raim_last_sigma = raim->sigma;
+    gps.raim_sigma = raim->sigma;
   }
   switch (gps.raim_assessment) {
     case GPS_RAIM_INACTIVE:
@@ -442,7 +442,7 @@ void raim_monitor(void) {
       gps_counts.raim_detected++;
       gps_date_time_local(&gps.raim_alarm_date, &gps.raim_alarm_time,
                           &from_clock);
-      gps.raim_alarm_sigma = gps.raim_last_sigma;
+      gps.raim_alarm_sigma = gps.raim_sigma;
       memcpy(gps.raim_alarm_channels, raim->channels,
              sizeof gps.raim_alarm_channels);
       break;

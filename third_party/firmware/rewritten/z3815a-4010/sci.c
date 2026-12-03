@@ -285,7 +285,7 @@ uint8_t sci_release_for_timecode(void) {
   if ((sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0 &&
       (uint8_t)psos_io_open(SCI_DEVICE_MINOR_1, 0) == 0) {
     sci.async_allowed = 1;
-    sci.field_15 = 1;
+    sci.released_for_timecode = 1;
     psos_io_close(SCI_DEVICE_MINOR_1);
     return 1;
   }

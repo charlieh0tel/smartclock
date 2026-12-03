@@ -53,7 +53,7 @@ static status_screen_line screen_mode_line(pll_screen_mode mode) {
 /* The reference the loop uses, by pll.field_3df as the snapshot keeps
  * it: 0 the GPS's, else the external 1PPS's. */
 static bool screen_external(const status_snapshot_record* snapshot) {
-  return snapshot->pll_field_3df != 0;
+  return snapshot->external_reference != 0;
 }
 
 /* The holdover line's suffix: manual, or why it waits (0x4f0b8). */
@@ -863,7 +863,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->time_zone[0] = nv_settings.time_zone[0];
   snapshot->time_zone[1] = nv_settings.time_zone[1];
   status_snapshot_time(&snapshot->date, &snapshot->time, &snapshot->from_clock);
-  snapshot->pll_field_3df = pll.field_3df;
+  snapshot->external_reference = pll.field_3df;
   gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
   gps_receiver_status_update(GPS_RECEIVER_ALTERNATE, gps_status_alternate());
   snapshot->douglas_duration_infinite = nv_settings.douglas_duration_infinite;
@@ -888,7 +888,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
     snapshot->leap_second_pending = ONCORE_NO_LEAP_SECOND;
   }
   snapshot->receiver_status = gps.status.receiver_status;
-  snapshot->gps_antenna_sense = gps.antenna_sense;
+  snapshot->antenna_sense = gps.antenna_sense;
   snapshot->time_status = gps.time_status;
   snapshot->pps_cable_delay = gps.pps_cable_delay;
   snapshot->mask_angle = gps.mask_angle;

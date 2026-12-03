@@ -344,7 +344,7 @@ struct calibration_block {
     float efc_dac_per_adc;
     float efc_a;
     float efc_b;
-    float tc_coefficient_1;
+    float tc_coefficient_second;
     uint8_t oscillator;
     uint8_t unused[35];
 };
@@ -7243,7 +7243,7 @@ extern uint8_t internal_pps_last_count; /* 00102204 */
 extern uint8_t lamp_phase; /* 00102205 */
 extern lifetime_state lifetime; /* 00102206 */
 extern float scpi_value_DIAGnostic_ROSCillator_TCOefficient; /* 00102212 */
-extern float tc_coefficient_1; /* 00102216 */
+extern float tc_coefficient_second; /* 00102216 */
 extern float scpi_value_DIAGnostic_TOFFset; /* 0010221a */
 extern int32_t pps_cable_delay_offset; /* 0010221e */
 extern float scpi_value_DIAGnostic_ROSCillator_EFControl_DADC; /* 00102222 */
@@ -9014,7 +9014,7 @@ __asm__(".set task_scpi, 0x00103eb6");
 __asm__(".set task_spoo, 0x001039b6");
 __asm__(".set task_table, 0x00102c10");
 __asm__(".set task_ticks_total, 0x00102c7a");
-__asm__(".set tc_coefficient_1, 0x00102216");
+__asm__(".set tc_coefficient_second, 0x00102216");
 __asm__(".set tcode_continuous, 0x0010239a");
 __asm__(".set tcode_error_and_mask, 0x00103f00");
 __asm__(".set tcode_error_or_mask, 0x00103f01");

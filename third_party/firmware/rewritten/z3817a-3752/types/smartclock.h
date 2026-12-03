@@ -1303,13 +1303,13 @@ typedef struct calibration_block {
   float efc_a; /* +0x10: scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe, 0
                   while efc_calibration_given is clear */
   float efc_b; /* +0x14: scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe */
-  float tc_coefficient_1; /* +0x18: :DIAGnostic:ROSCillator:TCO's second,
-                             tc_coefficient_1 (0x41766), 0 while erased
-                             (0x4194a) */
-  uint8_t oscillator;     /* +0x1c: the oscillator byte (0x10222e), which picks
-                             the loop's time constant and gain; 0x418ec loads it
-                             back (docs/firmware/z3817a-3752.md) */
-  uint8_t unused[35];     /* +0x1d: left erased */
+  float tc_coefficient_second; /* +0x18: :DIAGnostic:ROSCillator:TCO's second,
+                                  tc_coefficient_second (0x41766), 0 while
+                                  erased (0x4194a) */
+  uint8_t oscillator; /* +0x1c: the oscillator byte (0x10222e), which picks
+                         the loop's time constant and gain; 0x418ec loads it
+                         back (docs/firmware/z3817a-3752.md) */
+  uint8_t unused[35]; /* +0x1d: left erased */
 } calibration_block;
 
 /* An NV register record, one of nv_records' two at 0x4000c0 and

@@ -383,7 +383,7 @@ CHECK_FIELD(calibration_block, field_0a, 0x40 - 0x36);
 CHECK_FIELD(calibration_block, efc_dac_per_adc, 0x40 - 0x34);
 CHECK_FIELD(calibration_block, efc_a, 0x40 - 0x30);
 CHECK_FIELD(calibration_block, efc_b, 0x40 - 0x2c);
-CHECK_FIELD(calibration_block, tc_coefficient_1, 0x40 - 0x28);
+CHECK_FIELD(calibration_block, tc_coefficient_second, 0x40 - 0x28);
 CHECK_FIELD(calibration_block, oscillator, 0x40 - 0x24);
 /* nv_save's frame (link -160, 0x43734), the sequence it loads from
  * +0x4 (0x4376a) and the slots' stride (0x43976 to 0x43980) */

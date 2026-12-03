@@ -217,7 +217,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
     snapshot->time = time;
     snapshot->date = date;
   }
-  snapshot->pll_field_3d5 = pll.field_3d5;
+  snapshot->external_reference = pll.field_3d5;
   gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
   gps_receiver_status_update(GPS_RECEIVER_ALTERNATE, gps_status_alternate());
   snapshot->douglas_duration_infinite = nv_settings.douglas_duration_infinite;
@@ -791,8 +791,8 @@ static char* screen_holdover_suffix(const status_snapshot_record* snapshot) {
     case HOLD_CAUSE_MANUAL:
       return ": manually initiated";
     case HOLD_CAUSE_GPS:
-      return snapshot->pll_field_3d5 == 0 ? ": GPS 1PPS CLK invalid"
-                                          : ": EXT 1PPS CLK invalid";
+      return snapshot->external_reference == 0 ? ": GPS 1PPS CLK invalid"
+                                               : ": EXT 1PPS CLK invalid";
     case HOLD_CAUSE_TI_ERROR:
     case HOLD_CAUSE_HARDWARE_FAILURE:
       return ": internal hardware problem";
@@ -809,7 +809,7 @@ static char* screen_mode_suffix(status_screen_line line, bool locked,
                                 status_snapshot_record* snapshot, char* text) {
   switch (line) {
     case STATUS_SCREEN_LINE_LOCKED:
-      libc_copy(text, snapshot->pll_field_3d5 == 0 ? "GPS" : "Ext");
+      libc_copy(text, snapshot->external_reference == 0 ? "GPS" : "Ext");
       strcat(text, locked ? "" : ": stabilizing frequency");
       return text;
     case STATUS_SCREEN_LINE_RECOVERY:
@@ -938,7 +938,7 @@ void status_screen(status_snapshot_record* snapshot, char clear,
   print("%43s   %s  %s\r\n", line, label, text + 1);
 
   write("ACQUISITION ..........................................");
-  if (snapshot->pll_field_3d5 == 0) {
+  if (snapshot->external_reference == 0) {
     words = snapshot->reference_valid != 0 && snapshot->pps_dead == 0
                 ? ".. [ GPS 1PPS CLK Valid ]"
                 : " [ GPS 1PPS CLK Invalid ]";
@@ -972,8 +972,8 @@ void status_screen(status_snapshot_record* snapshot, char clear,
       snapshot->not_tracked_count <= SCREEN_SATELLITE_ROWS ? "" : "PRN  El  Az",
       "");
   status_screen_sync(snapshot, text);
-  print("%s %s\r\n", snapshot->pll_field_3d5 == 0 ? "1PPS CLK" : "GPS 1PPS",
-        text);
+  print("%s %s\r\n",
+        snapshot->external_reference == 0 ? "1PPS CLK" : "GPS 1PPS", text);
 
   attempting = false;
   for (row = 1; row <= SCREEN_SATELLITE_ROWS; row++) {

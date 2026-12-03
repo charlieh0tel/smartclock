@@ -2411,7 +2411,7 @@ primary	global	relocated	references	0x102204	internal_pps_last_count	data	1	0x10
 primary	label	missing		0x102205	lamp_phase	data	1				
 primary	global	relocated	references	0x102206	lifetime	data	12	0x1026fe	0		
 primary	global	relocated	references	0x102212	scpi_value_DIAGnostic_ROSCillator_TCOefficient	data	4	0x10270a	0		
-primary	global	relocated	references	0x102216	tc_coefficient_1	data	4	0x10270e	0		
+primary	global	relocated	references	0x102216	tc_coefficient_second	data	4	0x10270e	0		
 primary	global	relocated	references	0x10221a	scpi_value_DIAGnostic_TOFFset	data	4	0x102712	0		
 primary	global	relocated	references	0x10221e	pps_cable_delay_offset	data	4	0x102716	0		
 primary	global	relocated	references	0x102222	scpi_value_DIAGnostic_ROSCillator_EFControl_DADC	data	4	0x10271a	0		

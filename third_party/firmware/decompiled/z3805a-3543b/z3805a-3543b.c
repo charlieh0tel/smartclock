@@ -3595,7 +3595,7 @@ struct status_snapshot_record {
     enum gps_status_arrival status_received;
     uint8_t not_tracked_count;
     uint8_t tracked_count;
-    uint8_t pll_field_3d5;
+    uint8_t external_reference;
     uint8_t reference_valid;
     uint8_t pps_dead;
     enum gps_sync_status status_code;

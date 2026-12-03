@@ -10881,7 +10881,7 @@ void lifetime_update(int32_t date);
 uint32_t save_calibration_block(void);
 void efc_calibration_defaults(void);
 bool efc_calibration_read(void);
-uint32_t record_long_or_default(uint32_t value,uint32_t fallback);
+uint32_t record_float_or_default(uint32_t value,uint32_t fallback);
 int16_t record_word_or_default(int16_t word,int16_t fallback);
 uint8_t oscillator_type_most(void);
 void oscillator_type_read(uint8_t block_bad);
@@ -37640,7 +37640,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* efc_calibration_read: rewritten in records.c */
 
 /* 00040c2e */
-/* record_long_or_default: rewritten in records.c */
+/* record_float_or_default: rewritten in records.c */
 
 /* 00040c4e */
 /* record_word_or_default: rewritten in records.c */

@@ -268,9 +268,9 @@ void efc_calibration_limits(void) {
   efc_b_maximum = 0.0f;
 }
 
-/* A record's long, or the default given while it is erased, its bits
- * RECORDS_ERASED_FLOAT_BITS all set, as a float's (0x40c2e). */
-uint32_t record_long_or_default(uint32_t value, uint32_t fallback) {
+/* A record's float, as its bits, or the default given while it is erased,
+ * its bits RECORDS_ERASED_FLOAT_BITS all set (0x40c2e). */
+uint32_t record_float_or_default(uint32_t value, uint32_t fallback) {
   return (value & RECORDS_ERASED_FLOAT_BITS) != RECORDS_ERASED_FLOAT_BITS
              ? value
              : fallback;
@@ -312,7 +312,7 @@ bool calibration_block_read(void) {
   } else {
     scpi_value_DIAGnostic_TOFFset = block->time_offset;
     scpi_value_DIAGnostic_ROSCillator_TCOefficient = block->tc_coefficient;
-    tc_coefficient_second = records_float_from_bits(record_long_or_default(
+    tc_coefficient_second = records_float_from_bits(record_float_or_default(
         records_float_bits(&block->tc_coefficient_second), 0));
     pps_cable_delay_offset =
         (uint16_t)record_word_or_default(block->field_0a, 0);

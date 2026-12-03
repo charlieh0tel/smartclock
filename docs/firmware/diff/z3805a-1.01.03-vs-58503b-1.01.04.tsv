@@ -1287,7 +1287,7 @@ primary	function	changed	fuzzy	0x409e8	lifetime_update	services/records	184	0x32
 primary	function	relocated	masked	0x40aa0	save_calibration_block	services/records	190	0x32690	190		
 primary	function	relocated	masked	0x40b5e	efc_calibration_defaults	unassigned/c	76	0x3274e	76		
 primary	function	relocated	masked	0x40baa	efc_calibration_read	unassigned/c	132	0x3279a	132		
-primary	function	relocated	masked	0x40c2e	record_long_or_default	unassigned/c	32	0x3281e	32		
+primary	function	relocated	masked	0x40c2e	record_float_or_default	unassigned/c	32	0x3281e	32		
 primary	function	identical	exact	0x40c4e	record_word_or_default	unassigned/c	20	0x3283e	20		
 primary	function	identical	exact	0x40c62	oscillator_type_most	unassigned/c	4	0x32852	4		
 primary	function	relocated	masked	0x40c66	oscillator_type_read	unassigned/c	56	0x32856	56		

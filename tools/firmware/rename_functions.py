@@ -258,11 +258,33 @@ def libc_names(root: pathlib.Path) -> set[str]:
     return {m.group(1) for line in path.read_text().splitlines() if (m := LIBC_ROW.match(line))} if path.exists() else set()
 
 
+def exemptions(root: pathlib.Path, loaded: dict[str, Image]) -> list[tuple[str, set[str]]]:
+    """The routines no rename may take, by why: each kind and its names."""
+    return [
+        ('an SCPI handler', every(loaded, 'handlers')),
+        ('a console word', every(loaded, 'console_words')),
+        ('a C library routine', libc_names(root)),
+        ('a boot routine', every(loaded, 'boot')),
+        ('a pSOS routine', every(loaded, 'psos')),
+        ('an exception entry', every(loaded, 'exceptions')),
+    ]
+
+
+def every(loaded: dict[str, Image], field: str) -> set[str]:
+    """A field of Image's names, in any image."""
+    return set().union(*(getattr(image, field) for image in loaded.values()))
+
+
+def static_files(root: pathlib.Path, name: str) -> list[pathlib.Path]:
+    """The files whose statics are an image's: its hand-written .c files."""
+    return sorted((root / REWRITTEN / name).rglob('*.c'))
+
+
 def statics(root: pathlib.Path, name: str) -> dict[str, set[pathlib.Path]]:
-    """The functions an image's hand-written .c files define or declare
-    static at file scope, and the files, relative to root, of each."""
+    """The functions an image's static_files define or declare static at
+    file scope, and the files, relative to root, of each."""
     found: dict[str, set[pathlib.Path]] = {}
-    for path in sorted((root / REWRITTEN / name).rglob('*.c')):
+    for path in static_files(root, name):
         text = C_LITERAL.sub(lambda m: ' ' * len(m.group(0)), path.read_text())
         depth, at = 0, 0
         for brace in C_BRACE.finditer(text):
@@ -394,6 +416,25 @@ def line_of(text: str, at: int) -> int:
     return text.count('\n', 0, at) + 1
 
 
+def new_name_refusals(root: pathlib.Path, images: list[str], loaded: dict[str, Image],
+                      by_old: dict[str, dict[str, str]], static_names: set[str]) -> list[str]:
+    """Why each new name may not be taken: an identifier already of its
+    scope, or the pForth kernel's prefix on a routine not the kernel's."""
+    refusals = []
+    existing = identifiers(root, images)
+    for old, renamed in by_old.items():
+        for new in sorted(set(renamed.values())):
+            if old in static_names:
+                scope = [name for name, static_new in renamed.items() if static_new == new]
+                if new in identifiers(root, scope):
+                    refusals.append(f"{new}: already an identifier of {', '.join(scope)} or common/")
+            elif new in existing:
+                refusals.append(f"{new}: already an identifier of an image or common/")
+            if new.startswith(KERNEL_PREFIX) and not (old.startswith(KERNEL_PREFIX) or old in every(loaded, 'kernel')):
+                refusals.append(f"{new}: {KERNEL_PREFIX} names the pForth kernel's routines, {old} is not one")
+    return refusals
+
+
 def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
     """What the renames change, or why they are refused."""
     result = Plan()
@@ -401,7 +442,6 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
     loaded = {name: load_image(root, name) for name in images}
     file_statics = {name: statics(root, name) for name in images}
     static_names = set()
-    libc = libc_names(root)
     by_old: dict[str, dict[str, str]] = {}
     for rename in renames:
         if len(rename) != 3 or not all(WHOLE_IDENTIFIER.match(part) for part in rename[1:]):
@@ -433,28 +473,12 @@ def plan(root: pathlib.Path, renames: list[tuple[str, str, str]]) -> Plan:
                 result.refusals.append(f"{new}: the new name of both {news[(name, new)]} and {old} in {name}")
             if new in by_old:
                 result.refusals.append(f"{new}: both a new name and an old one")
-    existing = identifiers(root, images)
-    for old, renamed in by_old.items():
-        for new in sorted(set(renamed.values())):
-            if old in static_names:
-                scope = [name for name, static_new in renamed.items() if static_new == new]
-                if new in identifiers(root, scope):
-                    result.refusals.append(f"{new}: already an identifier of {', '.join(scope)} or common/")
-            elif new in existing:
-                result.refusals.append(f"{new}: already an identifier of an image or common/")
-            if new.startswith(KERNEL_PREFIX) and not (old.startswith(KERNEL_PREFIX)
-                                                       or any(old in i.kernel for i in loaded.values())):
-                result.refusals.append(f"{new}: {KERNEL_PREFIX} names the pForth kernel's routines, {old} is not one")
-        exempt = [kind for kind, names in (
-            ('an SCPI handler', set().union(*(i.handlers for i in loaded.values()))),
-            ('a console word', set().union(*(i.console_words for i in loaded.values()))),
-            ('a C library routine', libc),
-            ('a boot routine', set().union(*(i.boot for i in loaded.values()))),
-            ('a pSOS routine', set().union(*(i.psos for i in loaded.values()))),
-            ('an exception entry', set().union(*(i.exceptions for i in loaded.values()))),
-        ) if old in names]
-        if exempt:
-            result.refusals.append(f"{old}: exempt, {' and '.join(exempt)}")
+    result.refusals += new_name_refusals(root, images, loaded, by_old, static_names)
+    exempt = exemptions(root, loaded)
+    for old in by_old:
+        kinds = [kind for kind, names in exempt if old in names]
+        if kinds:
+            result.refusals.append(f"{old}: exempt, {' and '.join(kinds)}")
     if result.refusals:
         return result
     holders = {old: {name for name in images

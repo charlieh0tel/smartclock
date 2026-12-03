@@ -3017,29 +3017,6 @@ typedef struct nv_settings_fields {
 
 #include "../../common/types/counter_work_state.h"
 
-/* counter_configuration_fields.start_source_mode: when counter_arm sets
- * FPGA_BIT_START_SOURCE to the configuration's start source (0x4988c);
- * any other value never. */
-typedef enum __attribute__((packed)) counter_start_source_mode {
-  COUNTER_START_SOURCE_WHEN_WANTED = 1,
-} counter_start_source_mode;
-
-/* FPGA_BIT_START_SOURCE's values, in place in register 2's bits 2 and 3,
- * EG.X and EG.Y: the source the FPGA's BG starts the count on, read from the
- * netlist (docs/firmware/z3815a-trace.md, "Register port" and "Start,
- * stop and status bits").  Bit 2, EG.X, also gives P24 its level and
- * P25 the other while P27 is Low ("Every output pin"); the P24 levels
- * the names give assume P27 Low, which is not established.  The firmware
- * writes 0 at init and then 0x08, 0x0c and 0x00 through
- * counter_start_source_request, never 0x04 ("What the firmware takes from P35
- * and P84"). */
-typedef enum __attribute__((packed)) fpga_start_source {
-  FPGA_START_SOURCE_GPS_PPS = 0x00,      /* P82, the GPS 1 PPS */
-  FPGA_START_SOURCE_P84 = 0x04,          /* P84; never written */
-  FPGA_START_SOURCE_P78 = 0x08,          /* P78, P24 Low */
-  FPGA_START_SOURCE_P78_P24_HIGH = 0x0c, /* P78, P24 High */
-} fpga_start_source;
-
 /* The time-interval counter's configuration, counter_configuration at
  * 0x102a00, which counter_arm and counter_read are given.  A mode and a
  * state go in pairs: the mode says when the work is done, the state asks
@@ -3118,32 +3095,6 @@ typedef struct status_screen_card_line {
   uint8_t field_01;
   char* text; /* +0x02 */
 } status_screen_card_line;
-
-/* The switch word's bits, the word at 0x302000 (switch_word, CS7), each
- * named by its position: what most select is not established
- * (docs/firmware/z3815a-4010.md, "Not established").  Bit 12 picks
- * the OCXO's warmth, the puck's or the oven monitor's (0x33c44), the
- * loop's longest time constant and the OCXO calibration's default a
- * (docs/firmware/restart.md, "The switch byte at 0x302000"); bit 13
- * makes a low antenna current a fault (0x33c08). */
-typedef enum __attribute__((packed)) switch_word_bit {
-  SWITCH_WORD_BIT_0 = 0x0001,
-  SWITCH_WORD_BIT_1 = 0x0002,
-  SWITCH_WORD_BIT_2 = 0x0004,
-  SWITCH_WORD_BIT_3 = 0x0008,
-  SWITCH_WORD_BIT_4 = 0x0010,
-  SWITCH_WORD_BIT_5 = 0x0020,
-  SWITCH_WORD_BIT_6 = 0x0040,
-  SWITCH_WORD_BIT_7 = 0x0080,
-  SWITCH_WORD_BIT_8 = 0x0100,
-  SWITCH_WORD_BIT_9 = 0x0200,
-  SWITCH_WORD_BIT_10 = 0x0400,
-  SWITCH_WORD_BIT_11 = 0x0800,
-  SWITCH_WORD_BIT_12 = 0x1000,
-  SWITCH_WORD_BIT_13 = 0x2000,
-  SWITCH_WORD_BIT_14 = 0x4000,
-  SWITCH_WORD_BIT_15 = 0x8000,
-} switch_word_bit;
 
 /* The output's controller's state, output_control_state (0x10218a),
  * which output_control_step steps by its jump table (0x34836), each

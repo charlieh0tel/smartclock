@@ -3263,7 +3263,7 @@ struct selftest_results {
     enum selftest_summary_bit summary;
     enum selftest_failure eeprom;
     enum selftest_failure fpga;
-    int16_t gps;
+    enum selftest_gps_failure gps;
     enum selftest_failure interpolator;
     uint8_t interpolator_calibrated;
     uint8_t interpolator_tries;

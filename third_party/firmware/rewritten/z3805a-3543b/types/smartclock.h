@@ -829,7 +829,7 @@ typedef struct selftest_results {
   selftest_failure eeprom;      /* +0x10: selftest_failure */
   selftest_failure
       fpga; /* +0x12: the FPGA's counters, counter_selftest; selftest_failure */
-  int16_t
+  selftest_gps_failure
       gps; /* +0x14: the receiver's @@Ca result, selftest_gps_failure's bits */
   selftest_failure interpolator;   /* +0x16: selftest_failure */
   uint8_t interpolator_calibrated; /* +0x18: 1 once a calibration succeeded */

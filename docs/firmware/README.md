@@ -877,7 +877,10 @@ decompiler prints a char type's constants as characters, so
 `__attribute__((packed))` so gcc makes each the smallest integer that
 holds its values; Ghidra's parser makes every enum 4 bytes, so the
 script resizes each to 1, 2 or 4 bytes the same way, and the packed
-structures lay out again around it.  A field or argument with an
+structures lay out again around it.  The parser keeps a value in an
+`int`, so the script takes one above `INT_MAX` and up to `0xffffffff`
+from the header's text, as an unsigned 4-byte enum's sentinel needs,
+and fails on any other value the parser misread or no size holds.  A field or argument with an
 enum's type prints its values by name: `pll.stage ==
 PLL_STAGE_HOLDOVER`, `adc_average(ADC_5V)`.
 

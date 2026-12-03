@@ -2937,7 +2937,7 @@ typedef struct status_snapshot_record {
   satellite_list_entry not_tracked[16]; /* +0x05e: satellite_status_list's
                                            list 0, twice the channels */
   satellite_list_entry tracked[8];      /* +0x0de: its list 1 */
-  uint8_t status_received;              /* +0x11e: gps' */
+  gps_status_freshness status_received; /* +0x11e: gps' */
   uint8_t not_tracked_count;       /* +0x11f: satellite_status_list's count of
                                       not_tracked */
   uint8_t tracked_count;           /* +0x120: its count of tracked */

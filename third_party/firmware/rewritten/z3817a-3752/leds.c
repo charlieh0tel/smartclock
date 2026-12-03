@@ -58,14 +58,14 @@ uint8_t latch_bits_write(latch_bit set, latch_bit clear) {
 void latch_rewrite(void) { latch_output(); }
 
 /* The latch's two lamps (docs/firmware/z3817a-3752.md, "The lamps"). */
-static const latch_bit LEDS_LAMPS = LATCH_LAMP_1 | LATCH_LAMP_2;
+static const latch_bit LATCH_LAMPS = LATCH_LAMP_1 | LATCH_LAMP_2;
 
 /* Sets the latch's two lamps, bits 1 and 2, from lamps, the rest of
  * selftest.latch kept, and writes it (0x236c8); the 58503A's sets bits 0
  * to 2. */
 void latch_lamps_write(latch_bit lamps) {
   selftest.latch =
-      (selftest.latch & (lamps | ~LEDS_LAMPS)) | (lamps & LEDS_LAMPS);
+      (selftest.latch & (lamps | ~LATCH_LAMPS)) | (lamps & LATCH_LAMPS);
   latch_output();
 }
 

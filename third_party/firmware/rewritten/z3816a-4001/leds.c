@@ -71,14 +71,14 @@ void lamps_write(char blink) {
  * selftest.c, but over the latch byte's eight bits, as the Z3805A
  * 3543B's, and held off by the test mode. */
 void lamp_test(void) {
-  static const uint8_t ALL_LAMPS = 0xff;
+  static const uint8_t LATCH_LAMPS = 0xff;
   static const uint16_t PAST_LAST_LAMP = 0x100;
   /* How long each step lights its lamps. */
   static const uint32_t STEP_TICKS = 307;
 
   selftest.lamp_testing = 1;
   if (diag_tmode_state == 0) {
-    *LEDS_LATCH_BYTE = ALL_LAMPS;
+    *LEDS_LATCH_BYTE = LATCH_LAMPS;
   }
   psos_pause(STEP_TICKS);
   if (diag_tmode_state == 0) {

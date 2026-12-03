@@ -87,7 +87,7 @@ void spoo_task(void) {
     spoo_receive_error = (uint8_t)psos_request_x(spoo_exchange, &spoo_message,
                                                  0, SPOOL_WAIT_TICKS);
     watchdog_spool++;
-    if (spoo_receive_error == 0) {
+    if (spoo_receive_error == PSOS_ERROR_NONE) {
       spoo_message.function(spoo_message.arguments[0],
                             spoo_message.arguments[1],
                             spoo_message.arguments[2]);

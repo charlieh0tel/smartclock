@@ -59,7 +59,7 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
 	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
-	check-unchanged
+	check-unchanged check-unchanged-verdicts
 
 # Where an image's checks keep what they make.
 work = $(ROOT)/target/firmware/$(1)
@@ -382,12 +382,19 @@ $(CPU32_LIBGCC): $(ROOT)/tools/firmware/cpu32_libgcc.py $(GCC_VENDORED)
 
 # Fail if IMAGE's export, or without IMAGE every exported image's,
 # compiled as check-decompiled compiles it, differs at the working tree
-# from at BASE, a git ref, in anything but names
-# (tools/firmware/unchanged_check.py).
+# from at BASE, a git ref, in anything but what tools/firmware/unchanged_check.py
+# proves harmless, each image's verdict saying which: names, symbol
+# order, unused data removed or added, each range cut printed; its tests
+# first.  EVIDENCE=1 prints the rest of each proof.
+# check-unchanged-verdicts runs the tests alone.
 BASE ?= origin/main
-check-unchanged:
+check-unchanged: check-unchanged-verdicts
 	DECOMPILED_CFLAGS="$(DECOMPILED_CFLAGS)" python3 $(ROOT)/tools/firmware/unchanged_check.py \
+		$(if $(EVIDENCE),--evidence) \
 		$(ROOT)/target/firmware/check-unchanged $(BASE) $(or $(IMAGE),$(EXPORTED_IMAGES))
+
+check-unchanged-verdicts:
+	python3 $(ROOT)/tools/firmware/test_unchanged_check.py
 
 # How many of the decompiled C functions, as gcc compiles them, agree
 # with the image's own on CPU; fails if any function fails, but

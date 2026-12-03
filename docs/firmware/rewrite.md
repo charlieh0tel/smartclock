@@ -978,12 +978,40 @@ the Z3805A
 land in `target/firmware/z3805a-3543b/` (`decompiled.o`,
 `link-check.txt`, `report-decompiled.txt`).
 
-`make check-unchanged [BASE=REF] [IMAGE=...]` (`unchanged_check.py`)
-compiles each image's export as `check-decompiled` does at `BASE`
-(`origin/main` by default) and at the working tree, and fails, naming
-the image, if the two objects differ in anything but symbol and section
-names, so that a comment fix or a rename is shown to leave the code as
-it was.
+`make check-unchanged [BASE=REF] [IMAGE=...] [EVIDENCE=1]`
+(`unchanged_check.py`, its tests first, which `check-unchanged-verdicts`
+runs alone) compiles each image's export as `check-decompiled` does at
+`BASE` (`origin/main` by default) and at the working tree, and fails,
+naming the image and the first difference it cannot explain, if the two
+objects differ in anything but what it proves harmless, so that a
+comment fix, a rename or an unused constant dropped is shown to leave
+the code as it was.  Each image's verdict is `identical`, or
+`identical but for` one or more of these, each proved exactly:
+
+- names: a symbol's or a section's, and the string tables that hold
+  them;
+- symbol order: the symbol table's entries in another order, as a
+  re-export does when a renamed label's `.set` moves among the others,
+  each entry the same but for its name and each relocation naming the
+  same symbol, matched by name and fields rather than by index;
+- unused data removed (or added): byte ranges cut from a data section,
+  such as a `static const` nothing reads that gcc kept in `.rodata`.
+  Every other section is the same; each range is a whole number of the
+  section's alignment, so that what follows keeps its own; no
+  relocation refers into a range and no kept symbol lies in one, the
+  only symbols in it local ones removed with it and the only
+  relocations those patching its bytes; and every symbol and relocation
+  target past a range has moved by exactly the bytes cut before it,
+  every relocation otherwise the same.  An address where a range starts
+  is inside it, unless a kept symbol ends there, when it is read as one
+  past that symbol, a loop's end, and stays where it was; the check
+  prints each such reference.  Each range is printed: its section, its
+  start and size in the object that has it, the symbols in it, how many
+  of its bytes no symbol names, and its bytes.
+
+`EVIDENCE=1` prints the rest of each proof: every rename, the fewest
+symbols whose moving explains the new order, and how many symbols and
+relocations each range moved.
 
 To export again, from the repository's root, with `GHIDRA` the Ghidra
 install and `PROJECT` a new, empty directory outside the repository

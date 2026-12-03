@@ -1030,7 +1030,7 @@ uint8_t status_screen_length(void) {
  * index, power-up's fine frequency or phase alignment; with the TI
  * reading for those that settle it.  The 58503A 3704's but for GPS
  * acquisition, "Ext 1PPS invalid" while the loop takes the external 1PPS
- * (0x55c4e). */
+ * (0x4ea98). */
 void status_screen_mode_suffix(status_screen_line line,
                                status_snapshot_record* snapshot, char* text) {
   static const uint8_t TI_DIGITS = 4;

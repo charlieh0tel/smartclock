@@ -182,6 +182,10 @@ uint8_t fpga_program(fpga_configuration_index configuration,
   return programmed;
 }
 
+/* A report's text, debug_sprintf's buffer: an array size, so
+ * #define. */
+#define FPGA_TEXT_SIZE 80
+
 /* Reads back one chip's configuration and compares it, frame by frame,
  * after a pulse on the readback line, the first chip's whichever chip
  * it is, where common/'s pulses the second's for the second (0x242fa). */
@@ -214,7 +218,7 @@ bool fpga_verify_chip(fpga_configuration_index configuration,
 
   bool matches = fpga_verify_first(bits, mask, with_task_name);
   if (matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
     uint32_t frame;
 
     bits += FIRST_FRAME_BYTES;
@@ -236,7 +240,7 @@ bool fpga_verify_chip(fpga_configuration_index configuration,
     }
   }
   if (!matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
 
     debug_sprintf(text, "chip %1d failed compare\r\n", chip);
     debug_message(text, with_task_name);
@@ -368,7 +372,7 @@ static void fpga_readback_read(fpga_readback* readback, uint16_t bits) {
 
 /* The bits read, high byte and low, as the configuration has them. */
 static uint8_t fpga_readback_high(const fpga_readback* readback) {
-  return ~readback->receive >> 8;
+  return ~readback->receive >> CPU_BYTE_BITS;
 }
 
 static uint8_t fpga_readback_low(const fpga_readback* readback) {
@@ -383,7 +387,7 @@ static void fpga_readback_compare(fpga_readback* readback, uint8_t read,
     readback->matches = false;
   }
   if (!readback->matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
 
     debug_sprintf(text, format, ~readback->receive, *readback->configuration,
                   *readback->mask);
@@ -435,7 +439,7 @@ static void fpga_readback_last(fpga_readback* readback, uint16_t bits) {
 /* Reports where a frame's readback stopped, if it differed. */
 static void fpga_readback_finish(const fpga_readback* readback, char* format) {
   if (!readback->matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
 
     debug_sprintf(text, format, readback->configuration, readback->mask);
     debug_message(text, readback->with_task_name);

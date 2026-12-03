@@ -307,6 +307,10 @@ static const uint16_t FPGA_WORD_BITS = 16;
 
 static const uint8_t FPGA_BYTE_ALL = 0xff;
 
+/* A report's text, debug_sprintf's buffer: an array size, so
+ * #define. */
+#define FPGA_TEXT_SIZE 80
+
 /* Starts a frame's readback at its configuration's and mask's bytes;
  * receive is left as the stack has it until a transfer writes it, as
  * the image's is. */
@@ -336,7 +340,7 @@ static void fpga_readback_read(fpga_readback* readback, uint16_t bits) {
 
 /* The bits read, high byte and low, as the configuration has them. */
 static uint8_t fpga_readback_high(const fpga_readback* readback) {
-  return ~readback->receive >> 8;
+  return ~readback->receive >> CPU_BYTE_BITS;
 }
 
 static uint8_t fpga_readback_low(const fpga_readback* readback) {
@@ -351,7 +355,7 @@ static void fpga_readback_compare(fpga_readback* readback, uint8_t read,
     readback->matches = false;
   }
   if (!readback->matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
 
     debug_sprintf(text, format, ~readback->receive, *readback->configuration,
                   *readback->mask);
@@ -403,7 +407,7 @@ static void fpga_readback_last(fpga_readback* readback, uint16_t bits) {
 /* Reports where a frame's readback stopped, if it differed. */
 static void fpga_readback_finish(const fpga_readback* readback, char* format) {
   if (!readback->matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
 
     debug_sprintf(text, format, readback->configuration, readback->mask);
     debug_message(text, readback->with_task_name);
@@ -517,7 +521,7 @@ bool fpga_verify_chip(fpga_configuration_index configuration,
 
   bool matches = fpga_verify_first(bits, mask, with_task_name);
   if (matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
     uint32_t frame;
 
     bits += FIRST_FRAME_BYTES;
@@ -539,7 +543,7 @@ bool fpga_verify_chip(fpga_configuration_index configuration,
     }
   }
   if (!matches) {
-    char text[80];
+    char text[FPGA_TEXT_SIZE];
 
     debug_sprintf(text, "chip %1d failed compare\r\n", chip);
     debug_message(text, with_task_name);

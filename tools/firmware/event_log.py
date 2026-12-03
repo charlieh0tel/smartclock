@@ -13,7 +13,7 @@ and the long holding its char, each copy's own.
 
 # The EEPROM, chip select 9's 8 KiB from 0x400000 (CSBAR9 0x4001).
 EEPROM_BASE = 0x400000
-# The event log: RECORDS_LOG_PAGES pages from 0x400d40 (log.c,
+# The event log: LOG_PAGES pages from 0x400d40 (log.c,
 # LOG_EEPROM_PAGES).
 LOG_EEPROM_PAGES = 0x400D40
 LOG_PAGES = 75

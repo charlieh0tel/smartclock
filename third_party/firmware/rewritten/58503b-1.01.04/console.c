@@ -189,7 +189,8 @@ static void console_append_diag_state(char* state) {
  * leap check sequences' states (0x2bbd2). */
 void diag_pr_pll(void) {
   /* -0x50(A6). */
-  char state[80];
+  enum { CONSOLE_STATE_SIZE = 80 };
+  char state[CONSOLE_STATE_SIZE];
   char* to = state;
   const char* from = console_stage_name(pll.stage);
 

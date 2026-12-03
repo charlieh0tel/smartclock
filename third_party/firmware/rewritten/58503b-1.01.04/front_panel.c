@@ -497,7 +497,7 @@ static void front_panel_angle_text(char* text, uint8_t field, char latitude,
 /* The Alt key's line: the height in meters, "%+3.2fm", or the
  * placeholder without a position (0x5b150). */
 static void front_panel_height_text(char* text) {
-  static const double HEIGHT_CENTIMETERS_PER_METER = 100.0;
+  static const double CENTIMETERS_PER_METER = 100.0;
   const int32_t* position = front_panel_position();
 
   if (position == NULL) {
@@ -506,7 +506,7 @@ static void front_panel_height_text(char* text) {
   }
   sprintf(
       text, "%+3.2fm",
-      double_divide_reversed(HEIGHT_CENTIMETERS_PER_METER,
+      double_divide_reversed(CENTIMETERS_PER_METER,
                              integer_to_double(position[FRONT_PANEL_HEIGHT])));
 }
 

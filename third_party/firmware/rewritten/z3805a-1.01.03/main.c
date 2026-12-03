@@ -22,7 +22,6 @@ void root_task(void) {
   static const uint32_t HMON_PRIORITY = 200;
   static const uint32_t PLLP_PRIORITY = 175;
   static const uint32_t CURV_PRIORITY = 25;
-  static const uint32_t SPOO_PRIORITY = 75;
   static const uint32_t KLOK_PRIORITY = 150;
 
   psos_debug_output(psos_debug_enabled);
@@ -51,7 +50,7 @@ void root_task(void) {
               TASK_USER_STACK_WORDS, NULL, &task_pllp);
   psos_create("curv", 0, CURV_PRIORITY, TASK_SUPERVISOR_STACK_WORDS,
               TASK_USER_STACK_WORDS, NULL, &task_curv);
-  spoo_task_create(SPOO_PRIORITY);
+  spoo_task_create(SPOOL_PRIORITY);
   klok_task_create(KLOK_PRIORITY);
   psos_start(task_gpsm, gpsm_task);
   psos_start(task_hmon, hmon_task);

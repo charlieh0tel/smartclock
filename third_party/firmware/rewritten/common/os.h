@@ -259,6 +259,9 @@ static const uint32_t SPOOL_EXCHANGE_B = 5;
 
 static const uint32_t SPOOL_WAIT_TICKS = 0x400;
 
+/* The spool task's priority, which root_task gives spoo_task_create. */
+static const uint32_t SPOOL_PRIORITY = 75;
+
 /* The bytes between a task's supervisor stack's top and its user stack,
  * which stack_measure skips. */
 static const uint32_t OS_USER_STACK_GAP = 4;

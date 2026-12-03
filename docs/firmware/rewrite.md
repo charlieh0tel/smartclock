@@ -340,12 +340,15 @@ lack, never change:
 `make check-common` holds each file to it: each image whose export
 leaves a file out must name none of its functions in its
 `.conventions.jsonl`, and the images including it must be two or more,
-those three among them.  It checks too that each export says
-which file of `common/` defines a function it names, by the file's
-name, in its sidecar's `rewritten` and its C's `rewritten in` comment,
-as the exporter writes them, so that a function moved to another file
-with the export edited by hand, short of a new export, cannot leave
-the two apart.  The alternative, a file for any set of
+those three among them.  `make check-exports`
+(`tools/firmware/export_check.py`), which needs no Ghidra, checks that
+each image's export names the hand-written file, `common/`'s or the
+image's own, that defines each function it names, by the file's name,
+in its sidecar's `rewritten` and its C's `rewritten in` comment alike,
+that every file it includes exists, and that its includes are a blank
+line apart as the exporter prints them, so that a function moved or a
+file removed with the export edited by hand, short of a new export,
+fails.  The alternative, a file for any set of
 images that share a function, those three lacking it too, would
 leave `common/` with files that only later images
 include; it is not taken.

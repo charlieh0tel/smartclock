@@ -2181,7 +2181,7 @@ the Rust CI so that each fails alone: `make check-format-c`,
 `check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
 `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-libc`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
-`check-common`, `check-plain-names`, `check-rom-pointers` and
+`check-common`, `check-plain-names`, `check-exports`, `check-rom-pointers` and
 `check-alone`, both without `IMAGE`, the second compiling each
 hand-written `.c` of every image's export alone after the export's
 declarations and headers (`rewrite.md`, "Shared C"), `check-decompiled`,
@@ -2234,7 +2234,9 @@ addresses, which its rule 2 compares, and the figures of what
 functions two or more images' own C defines, which
 `check-common-copies` checks alone (`rewrite.md`, "Shared C");
 `check-plain-names` that no function is named for an image
-(`rewrite.md`, "The rewrite"); and `check-rom-pointers`, for every
+(`rewrite.md`, "The rewrite"); `check-exports` that each export's
+`rewritten in` comments, sidecar and includes are what a fresh export
+would write of the hand-written files (`rewrite.md`, "Shared C"); and `check-rom-pointers`, for every
 image with an export, that each ROM pointer of its hand-written C, a
 literal cast to a pointer or an operand where its copy of a function
 differs from a base's, points at what the image holds there, not at

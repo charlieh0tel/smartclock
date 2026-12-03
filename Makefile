@@ -408,7 +408,9 @@ check-pages: pages
 # engine's message fields against what the images read, use and send
 # (docs/firmware/gps-fields.tsv), the
 # images' shared C, rewritten/common/, the functions' names, none an
-# image's, each hand-written file compiled alone after its export's
+# image's, each export's "rewritten in" comments, sidecar and includes
+# against the hand-written files, without Ghidra (check-exports), each
+# hand-written file compiled alone after its export's
 # declarations, and each image's export compiled the same at BASE, a
 # git ref, origin/main by default, as at the working tree;
 # rename-functions, which renames routines wherever their
@@ -419,7 +421,7 @@ check-pages: pages
 # ci, and .github/workflows/firmware.yml runs the images' checks.
 FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-alone check-link report-decompiled \
 	scpi-tree check-scpi-tree handlers check-module-figures module-figures check-image-diff image-diff \
-	check-seed-names seed-names check-rename-functions rename-functions check-comment-addresses check-common check-common-copies common-copies check-plain-names \
+	check-seed-names seed-names check-rename-functions rename-functions check-comment-addresses check-common check-common-copies common-copies check-plain-names check-exports \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \

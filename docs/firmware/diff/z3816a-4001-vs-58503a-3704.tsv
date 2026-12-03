@@ -710,7 +710,7 @@ primary	function	identical	exact	0x1f150	hdac_write	devices/dac	24	0x2e414	24
 primary	function	relocated	masked	0x1f19c	hdac_set	devices/dac	32	0x2e460	32		
 primary	function	relocated	masked	0x1f21e	hdac_write_all	devices/dac	114	0x2e4e2	114		
 primary	function	relocated	masked	0x1f290	hdac_update	devices/dac	24	0x2e554	24		
-primary	function	changed	callees	0x1f2a8	efc_write	devices/dac	30	0x2e56c	62	0.480	7 -> 18 instructions: 3 replaced, 11 inserted, 0 deleted; calls added: %a2@; first: - -> movel %a2,%sp@-; moveal #duart_output_bit_set,%a2 | pea %sp@(8) -> pea %sp@(12) | lea %sp@(10),%sp; clrb 0x306000 -> moveb #1,%sp@-; moveb #1,%sp@-
+primary	function	changed	callees	0x1f2a8	efc_write	devices/dac	30	0x2e56c	62	0.480	7 -> 18 instructions: 3 replaced, 11 inserted, 0 deleted; calls added: %a2@; first: - -> movel %a2,%sp@-; moveal #duart_output_bit_set,%a2 | pea %sp@(8) -> pea %sp@(12) | lea %sp@(10),%sp; clrb efc_strobe -> moveb #1,%sp@-; moveb #1,%sp@-
 primary	function	relocated	masked	0x1f2c6	qspi_fpga_block_write	devices/qspi	28	0x2e5aa	28		
 primary	function	relocated	masked	0x1f2e2	qspi_fpga_tail_write	devices/qspi	24	0x2e5c6	24		
 primary	function	relocated	masked	0x1f2fa	qspi_fpga_word_write	devices/qspi	24	0x2e5de	24		
@@ -2604,6 +2604,7 @@ primary	label	missing		0x10b076	installer_errno	data	4
 primary	global	identical	references	0x200000	duart	data	2048	0x200000	0		
 primary	label	missing		0x300000	lamp_latch	data	2048				
 primary	global	identical	references	0x304000	fpga_port	data	4	0x304000	0		
+primary	label	missing		0x306000	efc_strobe	data	1				
 primary	global	identical	references	0x400000	eeprom_parameter_record	data	16	0x400000	0		
 primary	global	identical	references	0x400010	eeprom_identification_record	data	80	0x400010	0		
 primary	global	identical	references	0x400060	eeprom_lifetime_record	data	96	0x400060	0		

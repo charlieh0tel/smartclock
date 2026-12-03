@@ -4,15 +4,11 @@
  * this file after its own, so the types and prototypes it declares are
  * in scope; each function here keeps its generated prototype. */
 
-/* The EFC DAC's strobe, which efc_write writes after the value; the
- * export declares no object for it. */
-static volatile uint8_t* const DAC_EFC_STROBE = (volatile uint8_t*)0x306000;
-
 /* The efc_write word's: the value to the EFC's DAC, then its strobe
  * (0x1f2a8). */
 void efc_write(uint16_t value) {
   qspi_write(QSPI_EFC, &value, 1);
-  *DAC_EFC_STROBE = 0;
+  efc_strobe = 0;
 }
 
 /* Writes pll.efc, rounded, plus random_dither, clamped to 0 to

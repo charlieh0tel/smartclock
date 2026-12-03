@@ -66,7 +66,7 @@ void installer_spoo_task(void) {
   for (;;) {
     installer_spoo_receive_error = (uint8_t)installer_psos_request_x(
         installer_spoo_exchange, &installer_spoo_message, 0, SPOOL_WAIT_TICKS);
-    if (installer_spoo_receive_error == 0) {
+    if (installer_spoo_receive_error == PSOS_ERROR_NONE) {
       installer_spoo_message.function(installer_spoo_message.arguments[0],
                                       installer_spoo_message.arguments[1],
                                       installer_spoo_message.arguments[2]);

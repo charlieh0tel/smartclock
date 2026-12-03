@@ -267,7 +267,7 @@ to = ["gps.rx"]                                           # read
 name = "gps-pps"
 type = "edge"
 from = "gps.pps"
-to = ["fpga.P82", "chip.PAI"]                             # inferred: P82 as the Z3805A's; PAI counts 1 PPS edges at 0xfff90d (README.md); open: this design's pin
+to = ["fpga.P82", "chip.PAI"]                             # read: the netlist's P82, the start capture, clocking BH directly (z3816a-trace.md, "Start, stop and status bits"); PAI counts 1 PPS edges at 0xfff90d (README.md)
 
 [[net]]
 name = "ten-megahertz"

@@ -680,7 +680,7 @@ primary	function	relocated	masked	0x2e392	task_debug_message	platform/debug	96	0
 primary	function	relocated	masked	0x2e3f2	task_dmessage	platform/debug	264	0x2d7c2	264		
 primary	function	relocated	masked	0x2e512	fatal_error	platform/debug	208	0x2d8e2	208		
 primary	function	changed	similar	0x2e614	adc_read	devices/adc	104	0x2d9e4	100	0.985	33 -> 32 instructions: 6 replaced, 2 inserted, 3 deleted; first: linkw %fp,#-16 -> linkw %fp,#-12 | clrw %fp@(-4) -> - | movew %d0,%fp@(-2) -> movew %d0,%fp@(-4)
-primary	function	changed	callees	0x2e67c	efc_write	unassigned/c	30	0x2dc20	24	0.923	7 -> 6 instructions: 1 replaced, 0 inserted, 1 deleted; first: moveb #5,%sp@- -> moveb #11,%sp@- | clrb 0x306000 -> -
+primary	function	changed	callees	0x2e67c	efc_write	unassigned/c	30	0x2dc20	24	0.923	7 -> 6 instructions: 1 replaced, 0 inserted, 1 deleted; first: moveb #5,%sp@- -> moveb #11,%sp@- | clrb efc_strobe -> -
 primary	function	changed	callees	0x2e69a	qspi_fpga_block_write	devices/qspi	28	0x2dbd4	28	1.000	8 -> 8 instructions: 1 replaced, 0 inserted, 0 deleted; first: moveb #12,%sp@- -> moveb #6,%sp@-
 primary	function	changed	callees	0x2e6b6	qspi_fpga_tail_write	devices/qspi	24	0x2dbf0	24	1.000	6 -> 6 instructions: 1 replaced, 0 inserted, 0 deleted; first: moveb #16,%sp@- -> moveb #9,%sp@-
 primary	function	changed	callees	0x2e6ce	qspi_fpga_word_write	devices/qspi	24	0x2dc08	24	1.000	6 -> 6 instructions: 1 replaced, 0 inserted, 0 deleted; first: moveb #17,%sp@- -> moveb #10,%sp@-
@@ -2695,6 +2695,7 @@ primary	label	missing		0x10b136	installer_errno	data	4
 primary	global	relocated	references	0x200000	duart	data	2048	0x1ffffb	0		
 primary	global	identical	references	0x300000	output_latch	data	2	0x300000	0		
 primary	global	identical	references	0x304000	fpga_port	data	4	0x304000	0		
+primary	label	missing		0x306000	efc_strobe	data	1				
 primary	global	identical	references	0x400000	eeprom_parameter_record	data	16	0x400000	0		
 primary	global	identical	references	0x400010	eeprom_identification_record	data	80	0x400010	0		
 primary	global	identical	references	0x400060	eeprom_lifetime_record	data	96	0x400060	0		

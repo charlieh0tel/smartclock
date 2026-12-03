@@ -7526,6 +7526,7 @@ extern int32_t installer_errno; /* 0010b076 */
 extern volatile duart_registers duart; /* 00200000 */
 extern volatile latch_bit lamp_latch; /* 00300000 */
 extern volatile uint8_t fpga_port[4]; /* 00304000 */
+extern volatile uint8_t efc_strobe; /* 00306000 */
 extern parameter_record eeprom_parameter_record; /* 00400000 */
 extern identification_record eeprom_identification_record; /* 00400010 */
 extern lifetime_record eeprom_lifetime_record; /* 00400060 */
@@ -7624,7 +7625,6 @@ extern uint8_t DAT_00101e6e; /* 00101e6e */
 extern char DAT_0010238d; /* 0010238d */
 extern char DAT_00102475; /* 00102475 */
 extern char DAT_00102876; /* 00102876 */
-extern volatile uint8_t DAT_00306000; /* 00306000 */
 extern uint8_t DAT_00400080; /* 00400080 */
 extern uint8_t DAT_00400082; /* 00400082 */
 extern uint8_t DAT_00400086; /* 00400086 */
@@ -7808,7 +7808,6 @@ __asm__(".set DAT_00101e6e, 0x00101e6e");
 __asm__(".set DAT_0010238d, 0x0010238d");
 __asm__(".set DAT_00102475, 0x00102475");
 __asm__(".set DAT_00102876, 0x00102876");
-__asm__(".set DAT_00306000, 0x00306000");
 __asm__(".set DAT_00400080, 0x00400080");
 __asm__(".set DAT_00400082, 0x00400082");
 __asm__(".set DAT_00400086, 0x00400086");
@@ -7937,6 +7936,7 @@ __asm__(".set eepx_exchange, 0x00102024");
 __asm__(".set eepx_token, 0x00102028");
 __asm__(".set efc_gains, 0x00102878");
 __asm__(".set efc_range, 0x00101ff8");
+__asm__(".set efc_strobe, 0x00306000");
 __asm__(".set errno, 0x00103b16");
 __asm__(".set error_message_none, 0x00030704");
 __asm__(".set es_ascii, 0x00103a04");

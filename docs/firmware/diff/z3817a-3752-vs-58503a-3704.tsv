@@ -2669,6 +2669,7 @@ primary	label	missing		0x10b076	installer_errno	data	4
 primary	global	identical	references	0x200000	duart	data	2048	0x200000	0		
 primary	global	identical	references	0x300000	lamp_latch	data	2048	0x300000	0		
 primary	global	identical	references	0x304000	fpga_port	data	4	0x304000	0		
+primary	global	identical	references	0x306000	efc_strobe	data	1	0x306000	0		
 primary	global	identical	references	0x400000	eeprom_parameter_record	data	16	0x400000	0		
 primary	global	identical	references	0x400010	eeprom_identification_record	data	80	0x400010	0		
 primary	global	identical	references	0x400060	eeprom_lifetime_record	data	96	0x400060	0		

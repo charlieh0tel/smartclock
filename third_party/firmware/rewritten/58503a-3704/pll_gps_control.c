@@ -320,7 +320,7 @@ static void pll_gps_control_diag_retry(uint8_t tries) {
 /* A diagnostic send's next second: on success its acknowledgment's
  * state, else a retry. */
 static void pll_gps_control_diag_send(int16_t code, int32_t* arguments,
-                                      uint8_t ack_state) {
+                                      pll_gps_diag_state ack_state) {
   static const uint8_t SEND_TRIES = 20;
 
   interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
@@ -654,7 +654,7 @@ void gps_leap_ack(void) {
  * gpsx_arguments, unless an acknowledgment is awaited; whether it was
  * sent, and then ack_awaited awaits its acknowledgment. */
 uint8_t gpsx_send(int16_t code, gps_argument_mode argument_mode,
-                  int32_t* arguments, uint8_t ack_awaited) {
+                  int32_t* arguments, gps_ack_awaited_kind ack_awaited) {
   gps_request_entry request;
 
   if (gps_ack_awaited != GPS_ACK_NONE) {

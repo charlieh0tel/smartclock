@@ -2188,7 +2188,7 @@ typedef struct status_snapshot_record {
                           a clock not set since power-up (get_date_time's 1),
                           the time @@Ba's, which the screen marks "[?]" */
   uint8_t utc_time;     /* +0x109: gps' */
-  uint8_t leap_second_pending; /* +0x10a: gps' */
+  oncore_leap_pending leap_second_pending; /* +0x10a: gps' */
   uint8_t field_10b;
   int32_t pps_cable_delay;           /* +0x10c: gps' */
   uint8_t mask_angle;                /* +0x110: gps' */

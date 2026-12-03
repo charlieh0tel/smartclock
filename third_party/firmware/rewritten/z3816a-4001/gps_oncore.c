@@ -811,7 +811,7 @@ void gps_receive_expect(uint8_t c, uint8_t expected) {
  * into gps_response_buffer, until none is left or a message is complete;
  * the framing state.  The 58503A 3704's but that an ID not in
  * oncore_messages is counted here (0x503fc) (0x50314). */
-uint8_t gps_receive(void) {
+gps_framing_state gps_receive(void) {
   /* A message's bytes besides those its body counts down: "@@", the ID,
    * and CR LF. */
   static const int16_t FRAMING_BYTES = 6;

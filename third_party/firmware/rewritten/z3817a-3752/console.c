@@ -17,7 +17,7 @@ void diag_efc_wr(uint32_t value) { efc_set(unsigned_to_float(value)); }
 void diag_pr_efc(void) { printf("efc = %5f\r\n", float_to_double(pll.efc)); }
 
 /* The loop's stage, named, by the jump table at 0x2b89a. */
-static char* console_stage_name(pll_stage stage) {
+static const char* console_stage_name(pll_stage stage) {
   switch (stage) {
     case PLL_STAGE_INVALID:
       return "invalid";

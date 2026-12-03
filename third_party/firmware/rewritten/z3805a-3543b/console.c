@@ -398,7 +398,7 @@ void print_leap_check_state(void) {
 }
 
 /* The loop's stage, named, by the jump table at 0x1bb08. */
-static char* console_stage_name(pll_stage stage) {
+static const char* console_stage_name(pll_stage stage) {
   switch (stage) {
     case PLL_STAGE_INVALID:
       return "invalid";

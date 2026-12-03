@@ -3555,7 +3555,7 @@ struct status_snapshot_record {
     int32_t time_zone[2];
     uint8_t from_clock;
     uint8_t utc_time;
-    uint8_t leap_second_pending;
+    enum oncore_leap_pending leap_second_pending;
     uint8_t field_10b;
     int32_t pps_cable_delay;
     uint8_t mask_angle;

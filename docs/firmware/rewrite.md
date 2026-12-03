@@ -173,9 +173,12 @@ out the image's arguments from it.
   the images' compiler's (`README.md`, "The calling convention"); every
   routine and static a file of the library defines, in every image and
   `common/`, the files `rename-exempt-files.tsv` gives: `stdlib.c`,
-  `string.c`, `stdio.c`, `math.c`, the soft-float bindings
-  `bindings/softfloat.h` and the installer's copies of the first four;
-  and the names `rename-exempt.tsv` gives.  Each table's rows carry
+  `string.c`, `stdio.c`, `math.c` and the soft-float bindings
+  `bindings/softfloat.h`; the whole installer, every routine its image
+  places in the installer (`installer::` in the names files and
+  sidecar, whether hand-written, in a binding or left in the export)
+  and every static a file of an `installer/` folder, an image's or
+  `common/`'s, defines; and the names `rename-exempt.tsv` gives.  Each table's rows carry
   their reasons, and each name or file must be some image's.  A name
   no names file gives that a
   hand-written file defines `static`, a `static inline` of a header

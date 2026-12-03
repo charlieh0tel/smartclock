@@ -1176,6 +1176,13 @@ typedef enum __attribute__((packed)) oncore_xdop_type {
     ONCORE_XDOP_TDOP=4
 } oncore_xdop_type;
 
+typedef enum __attribute__((packed)) oncore_atmosphere_correction {
+    ONCORE_ATMOSPHERE_NONE=0,
+    ONCORE_ATMOSPHERE_IONOSPHERIC=1,
+    ONCORE_ATMOSPHERE_TROPOSPHERIC=2,
+    ONCORE_ATMOSPHERE_BOTH=3
+} oncore_atmosphere_correction;
+
 typedef enum __attribute__((packed)) oncore_fix_algorithm {
     ONCORE_FIX_BEST_FOUR=0,
     ONCORE_FIX_ALL_IN_VIEW=1
@@ -1508,7 +1515,7 @@ struct gps_state {
     uint8_t field_032[94];
     uint8_t almanac_update;
     uint8_t field_091[21];
-    uint8_t ionospheric_correction;
+    enum oncore_atmosphere_correction ionospheric_correction;
     enum oncore_fix_algorithm fix_algorithm;
     struct oncore_hold_position_fields hold_position;
     enum oncore_height_type hold_height_type;
@@ -4066,6 +4073,7 @@ _Static_assert(sizeof(nv_settings_fields) == 203, "nv_settings_fields");
 _Static_assert(sizeof(oncore_almanac) == 8, "oncore_almanac");
 _Static_assert(sizeof(oncore_almanac_status_fields) == 16, "oncore_almanac_status_fields");
 _Static_assert(sizeof(oncore_application_type) == 1, "oncore_application_type");
+_Static_assert(sizeof(oncore_atmosphere_correction) == 1, "oncore_atmosphere_correction");
 _Static_assert(sizeof(oncore_channel_mode) == 1, "oncore_channel_mode");
 _Static_assert(sizeof(oncore_channel_status) == 4, "oncore_channel_status");
 _Static_assert(sizeof(oncore_correction_channel) == 10, "oncore_correction_channel");

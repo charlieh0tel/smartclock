@@ -3589,6 +3589,7 @@ typedef void (selftest_test)(struct char_slot);
 typedef selftest_test *selftest_entry;
 
 typedef enum __attribute__((packed)) selftest_failure {
+    SELFTEST_FAILURE_MIN=-32768,
     SELFTEST_FAILED=1
 } selftest_failure;
 
@@ -3612,6 +3613,7 @@ typedef enum __attribute__((packed)) selftest_gps_failure {
 } selftest_gps_failure;
 
 typedef enum __attribute__((packed)) selftest_qspi_failure {
+    SELFTEST_QSPI_FAILURE_MIN=-32768,
     SELFTEST_QSPI_ADC=2,
     SELFTEST_QSPI_HEX_DAC=4,
     SELFTEST_QSPI_FPGA=64,
@@ -3620,10 +3622,34 @@ typedef enum __attribute__((packed)) selftest_qspi_failure {
 
 typedef enum __attribute__((packed)) selftest_ram_failure {
     SELFTEST_RAM_PATTERN=1,
-    SELFTEST_RAM_ADDRESS_LINE=2
+    SELFTEST_RAM_ADDRESS_LINE=2,
+    SELFTEST_RAM_FAILURE_MAX=65535
 } selftest_ram_failure;
 
 typedef struct selftest_results selftest_results, *Pselftest_results;
+
+typedef enum __attribute__((packed)) selftest_uart_failure {
+    SELFTEST_UART_FAILURE_MIN=-32768,
+    SELFTEST_UART_REGISTER=1,
+    SELFTEST_UART_COUNTER=2,
+    SELFTEST_UART_CHANNEL_A_DATA=4,
+    SELFTEST_UART_CHANNEL_A_TIMEOUT=8,
+    SELFTEST_UART_CHANNEL_B_DATA=16,
+    SELFTEST_UART_CHANNEL_B_TIMEOUT=32
+} selftest_uart_failure;
+
+typedef enum __attribute__((packed)) selftest_summary_bit {
+    SELFTEST_SUMMARY_CPU=2,
+    SELFTEST_SUMMARY_RAM=4,
+    SELFTEST_SUMMARY_EEPROM=8,
+    SELFTEST_SUMMARY_UART=16,
+    SELFTEST_SUMMARY_QSPI=32,
+    SELFTEST_SUMMARY_FPGA=64,
+    SELFTEST_SUMMARY_INTERPOLATOR=128,
+    SELFTEST_SUMMARY_INTERNAL_REFERENCE=256,
+    SELFTEST_SUMMARY_GPS=512,
+    SELFTEST_SUMMARY_POWER=1024
+} selftest_summary_bit;
 
 typedef enum __attribute__((packed)) selftest_test_number {
     SELFTEST_TEST_ALL=0,
@@ -3644,22 +3670,22 @@ typedef enum __attribute__((packed)) selftest_test_number {
 } selftest_test_number;
 
 struct selftest_results {
-    int16_t cpu;
-    uint16_t ram;
+    enum selftest_failure cpu;
+    enum selftest_ram_failure ram;
     uint16_t ram_data_bits;
     uint32_t ram_address_lines;
-    int16_t uart;
+    enum selftest_uart_failure uart;
     enum latch_bit latch;
     uint8_t lamp_mask;
-    uint16_t summary;
-    int16_t eeprom;
-    int16_t fpga;
+    enum selftest_summary_bit summary;
+    enum selftest_failure eeprom;
+    enum selftest_failure fpga;
     uint32_t gps;
     uint8_t abort;
     uint8_t running;
     int16_t power;
-    int16_t internal_reference;
-    int16_t qspi;
+    enum selftest_failure internal_reference;
+    enum selftest_qspi_failure qspi;
     uint8_t field_20[14];
     uint8_t lamp_testing;
     uint8_t field_2f;
@@ -3670,28 +3696,6 @@ struct selftest_results {
     enum selftest_test_number test;
     uint8_t in_run;
 };
-
-typedef enum __attribute__((packed)) selftest_summary_bit {
-    SELFTEST_SUMMARY_CPU=2,
-    SELFTEST_SUMMARY_RAM=4,
-    SELFTEST_SUMMARY_EEPROM=8,
-    SELFTEST_SUMMARY_UART=16,
-    SELFTEST_SUMMARY_QSPI=32,
-    SELFTEST_SUMMARY_FPGA=64,
-    SELFTEST_SUMMARY_INTERPOLATOR=128,
-    SELFTEST_SUMMARY_INTERNAL_REFERENCE=256,
-    SELFTEST_SUMMARY_GPS=512,
-    SELFTEST_SUMMARY_POWER=1024
-} selftest_summary_bit;
-
-typedef enum __attribute__((packed)) selftest_uart_failure {
-    SELFTEST_UART_REGISTER=1,
-    SELFTEST_UART_COUNTER=2,
-    SELFTEST_UART_CHANNEL_A_DATA=4,
-    SELFTEST_UART_CHANNEL_A_TIMEOUT=8,
-    SELFTEST_UART_CHANNEL_B_DATA=16,
-    SELFTEST_UART_CHANNEL_B_TIMEOUT=32
-} selftest_uart_failure;
 
 typedef struct serial_ring serial_ring, *Pserial_ring;
 
@@ -4211,14 +4215,14 @@ _Static_assert(sizeof(scpi_token_non_decimal) == 6, "scpi_token_non_decimal");
 _Static_assert(sizeof(scpi_token_string) == 6, "scpi_token_string");
 _Static_assert(sizeof(scpi_tree_pair) == 8, "scpi_tree_pair");
 _Static_assert(sizeof(scpi_unit) == 6, "scpi_unit");
-_Static_assert(sizeof(selftest_failure) == 1, "selftest_failure");
+_Static_assert(sizeof(selftest_failure) == 2, "selftest_failure");
 _Static_assert(sizeof(selftest_gps_failure) == 4, "selftest_gps_failure");
-_Static_assert(sizeof(selftest_qspi_failure) == 1, "selftest_qspi_failure");
-_Static_assert(sizeof(selftest_ram_failure) == 1, "selftest_ram_failure");
+_Static_assert(sizeof(selftest_qspi_failure) == 2, "selftest_qspi_failure");
+_Static_assert(sizeof(selftest_ram_failure) == 2, "selftest_ram_failure");
 _Static_assert(sizeof(selftest_results) == 64, "selftest_results");
 _Static_assert(sizeof(selftest_summary_bit) == 2, "selftest_summary_bit");
 _Static_assert(sizeof(selftest_test_number) == 1, "selftest_test_number");
-_Static_assert(sizeof(selftest_uart_failure) == 1, "selftest_uart_failure");
+_Static_assert(sizeof(selftest_uart_failure) == 2, "selftest_uart_failure");
 _Static_assert(sizeof(serial_baud) == 1, "serial_baud");
 _Static_assert(sizeof(serial_parity) == 1, "serial_parity");
 _Static_assert(sizeof(serial_ring) == 258, "serial_ring");
@@ -15017,10 +15021,10 @@ __exception void primary_reset(void)
     local_4 = 0x55aa5555;
     bcdAdjust(0xaa);
   }
-  selftest.cpu = 1;
+  selftest.cpu = SELFTEST_FAILED;
   duart.stop_ropbc = 0x80;
   selftest.lamp_mask = 0x80;
-  selftest.ram = 0;
+  selftest.ram = ~SELFTEST_RAM_FAILURE_MAX;
   selftest.ram_data_bits = 0;
   selftest.ram_address_lines = 0;
   ppVar8 = &preserved_region;
@@ -15126,7 +15130,7 @@ __exception void primary_reset(void)
           preserved_region.checksum = 0xaaaa;
           *puVar14 = 0x5555;
           if (preserved_region.checksum == 0x5555) {
-            selftest.ram = selftest.ram | 2;
+            selftest.ram = selftest.ram | SELFTEST_RAM_ADDRESS_LINE;
             uVar3 = uVar4 | uVar3;
           }
           preserved_region.checksum = uVar2;
@@ -15143,9 +15147,9 @@ __exception void primary_reset(void)
     }
   }
   selftest.ram_data_bits = (uint16_t)(uVar3 >> 0x10) | (uint16_t)uVar3 | selftest.ram_data_bits;
-  selftest.ram = selftest.ram | 1;
+  selftest.ram = selftest.ram | SELFTEST_RAM_PATTERN;
 LAB_000248e4:
-  if (selftest.ram != 0) {
+  if (selftest.ram != ~SELFTEST_RAM_FAILURE_MAX) {
     duart.stop_ropbc = 0x80;
     selftest.lamp_mask = selftest.lamp_mask | 0x80;
   }
@@ -15622,10 +15626,10 @@ __exception void primary_trap_12(void)
                     /* WARNING: Ignoring partial resolution of indirect */
   __ghidra_piece(uint8_t, DAT_0010fffa, 1) = 0xaa;
   bcdAdjust(0xaa);
-  selftest.cpu = 1;
+  selftest.cpu = SELFTEST_FAILED;
   duart.stop_ropbc = 0x80;
   selftest.lamp_mask = 0x80;
-  selftest.ram = 0;
+  selftest.ram = ~SELFTEST_RAM_FAILURE_MAX;
   selftest.ram_data_bits = 0;
   selftest.ram_address_lines = 0;
   ppVar8 = &preserved_region;
@@ -15731,7 +15735,7 @@ __exception void primary_trap_12(void)
           preserved_region.checksum = 0xaaaa;
           *puVar14 = 0x5555;
           if (preserved_region.checksum == 0x5555) {
-            selftest.ram = selftest.ram | 2;
+            selftest.ram = selftest.ram | SELFTEST_RAM_ADDRESS_LINE;
             uVar3 = uVar4 | uVar3;
           }
           preserved_region.checksum = uVar2;
@@ -15748,9 +15752,9 @@ __exception void primary_trap_12(void)
     }
   }
   selftest.ram_data_bits = (uint16_t)(uVar3 >> 0x10) | (uint16_t)uVar3 | selftest.ram_data_bits;
-  selftest.ram = selftest.ram | 1;
+  selftest.ram = selftest.ram | SELFTEST_RAM_PATTERN;
 LAB_000248e4:
-  if (selftest.ram != 0) {
+  if (selftest.ram != ~SELFTEST_RAM_FAILURE_MAX) {
     duart.stop_ropbc = 0x80;
     selftest.lamp_mask = selftest.lamp_mask | 0x80;
   }
@@ -22584,7 +22588,7 @@ __naked uint32_t cpu_register_test(void)
   if (local_30 != (void *)((char *)&local_30 + sizeof local_30)) {
     bcdAdjust(0xaa);
   }
-  selftest.cpu = 1;
+  selftest.cpu = SELFTEST_FAILED;
   return 0xaaaaaaaa;
 }
 
@@ -22764,7 +22768,7 @@ __naked void ram_pattern_test(void)
   uint16_t *puVar16;
   uint16_t *puVar17;
   
-  selftest.ram = 0;
+  selftest.ram = ~SELFTEST_RAM_FAILURE_MAX;
   selftest.ram_data_bits = 0;
   selftest.ram_address_lines = 0;
   ppVar6 = &preserved_region;
@@ -22871,7 +22875,7 @@ __naked void ram_pattern_test(void)
           preserved_region.checksum = 0xaaaa;
           *puVar12 = 0x5555;
           if (preserved_region.checksum == 0x5555) {
-            selftest.ram = selftest.ram | 2;
+            selftest.ram = selftest.ram | SELFTEST_RAM_ADDRESS_LINE;
             uVar3 = uVar4 | uVar3;
           }
           preserved_region.checksum = uVar2;
@@ -22888,7 +22892,7 @@ __naked void ram_pattern_test(void)
     }
   }
   selftest.ram_data_bits = (uint16_t)(uVar3 >> 0x10) | (uint16_t)uVar3 | selftest.ram_data_bits;
-  selftest.ram = selftest.ram | 1;
+  selftest.ram = selftest.ram | SELFTEST_RAM_PATTERN;
   return;
 }
 

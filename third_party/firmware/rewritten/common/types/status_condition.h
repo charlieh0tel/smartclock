@@ -6,7 +6,7 @@
 /* An entry of the status conditions table: which register and bit a
  * condition sets, and how.  6 bytes. */
 typedef struct status_condition {
-  int16_t kind; /* a status_condition_kind */
+  status_condition_kind kind; /* a status_condition_kind */
   int16_t register_index;
   int16_t bit;
 } status_condition;

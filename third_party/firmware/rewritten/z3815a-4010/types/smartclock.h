@@ -36,6 +36,7 @@ typedef long long int64_t;
 typedef enum __attribute__((packed)) preserved_region_restore {
   PRESERVED_REGION_DISCARD = 0,
   PRESERVED_REGION_RESTORE = 1,
+  PRESERVED_REGION_RESTORE_MAX = 0xffff,
 } preserved_region_restore;
 
 /* BEGIN PROPOSED ENUMS */
@@ -3235,12 +3236,12 @@ typedef struct counter_configuration_fields {
 typedef struct preserved_region_fields {
   uint16_t
       checksum; /* +0x000: record_checksum's sum and complement of the rest */
-  uint16_t restore;            /* +0x002: a preserved_region_restore */
-  gps_state gps;               /* +0x004 */
-  pll_state pll;               /* +0x67c: pll's, 0xfb longs and a word */
-  adc_monitor adc_monitors[8]; /* +0xa6a: adc_monitors' */
-  uint8_t values[0x19];        /* +0xbea: retained_block's (0x102556) */
-  uint8_t field_c03;           /* in the checksum; nothing else refers to it */
+  preserved_region_restore restore; /* +0x002: a preserved_region_restore */
+  gps_state gps;                    /* +0x004 */
+  pll_state pll;                    /* +0x67c: pll's, 0xfb longs and a word */
+  adc_monitor adc_monitors[8];      /* +0xa6a: adc_monitors' */
+  uint8_t values[0x19];             /* +0xbea: retained_block's (0x102556) */
+  uint8_t field_c03; /* in the checksum; nothing else refers to it */
 } preserved_region_fields;
 
 #include "../../common/types/clock_record.h"
@@ -3394,6 +3395,7 @@ typedef enum output_inactive_value {
   OUTPUT_INACTIVE_EXTERNAL = 4,
   OUTPUT_INACTIVE_TIME_DEVIATION = 5,
   OUTPUT_INACTIVE_EXTRACTOR = 6,
+  OUTPUT_INACTIVE_VALUE_MIN = -0x8000,
 } output_inactive_value;
 
 /* :OUTPut:INACtive?'s response, the index of its keyword in the choices
@@ -3530,7 +3532,7 @@ typedef struct boot_selftest_results {
                        line aliases (0x876) */
   uint16_t ram_data_bits;     /* +0x06: the bits that failed a pattern */
   uint32_t ram_address_lines; /* +0x08: the address lines that alias */
-  int16_t uart;   /* +0x0c: nothing in this image's boot code, which has no
-                     DUART check, sets it; :DIAGnostic:TEST? reads it */
-  uint16_t latch; /* +0x0e: the output latch's shadow */
+  selftest_uart_failure uart; /* +0x0c: nothing in this image's boot code, which
+                   has no DUART check, sets it; :DIAGnostic:TEST? reads it */
+  uint16_t latch;             /* +0x0e: the output latch's shadow */
 } boot_selftest_results;

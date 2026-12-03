@@ -59,6 +59,7 @@ typedef enum __attribute__((packed)) pforth_word_flag {
   PFORTH_WORD_INLINE = 0x08, /* compiled by copying inline_size bytes of its
                                 code rather than a jsr (forth_interpret+0x32);
                                 cleared at forth_code_does+0x4 */
+  PFORTH_WORD_FLAG_MAX = 0xffff,
 } pforth_word_flag;
 
 /* The pForth console's dictionary (docs/firmware/structures.md, "The
@@ -71,12 +72,12 @@ typedef enum __attribute__((packed)) pforth_word_flag {
 typedef struct pforth_word_header {
   struct pforth_word_header* link; /* +0x00: the word before; NULL ends it */
   void* code;                      /* +0x04: the word's routine */
-  uint16_t inline_size; /* +0x08: the bytes of code forth_interpret copies to
-                           compile a PFORTH_WORD_INLINE word
-                           (forth_interpret+0x40) */
-  uint16_t flags; /* +0x0a: pforth_word_flag bits, all in the low byte; the
-                     kernel reads and writes the word */
-  char name[];    /* +0x0c */
+  uint16_t inline_size;   /* +0x08: the bytes of code forth_interpret copies to
+                             compile a PFORTH_WORD_INLINE word
+                             (forth_interpret+0x40) */
+  pforth_word_flag flags; /* +0x0a: pforth_word_flag bits, all in the low byte;
+                     the kernel reads and writes the word */
+  char name[];            /* +0x0c */
 } pforth_word_header;
 
 /* A diagnostic word, one entry of diag_words, which
@@ -113,6 +114,7 @@ typedef enum __attribute__((packed)) psos_error {
   PSOS_ERROR_TIMEOUT =
       0x81, /* a wait's ticks run out
                (kernel_process_ticks, kernel_process_ticks+0x52) */
+  PSOS_ERROR_MAX = 0xffffffff,
 } psos_error;
 
 /* A task record's mode byte, +0x11 (psos.md, service 32). */

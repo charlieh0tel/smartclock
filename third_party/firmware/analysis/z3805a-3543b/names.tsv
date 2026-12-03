@@ -1923,7 +1923,7 @@ installer::0x10aaa6	function	installer_vsprintf	libc.md	the installer's vsprintf
 0x102ec4	label	early_status_happenings	structures.md	status_happening's, replayed through status_happening	early_status_events
 0x1032fc	label	spoo_started	structures.md	spoo_task_create sets it once the spoo task starts; until then spoo_run calls the function itself	uint8_t
 0x103702	label	spoo_message	structures.md	the request spoo_task receives from spoo_exchange and calls	spoo_request
-0x10371a	label	spoo_receive_error	structures.md	request_x's error in spoo_task: 0 runs the request, 0x81 runs deferred_flush	uint32_t
+0x10371a	label	spoo_receive_error	structures.md	request_x's error in spoo_task: 0 runs the request, 0x81 runs deferred_flush	psos_error
 0x1037cc	label	idle_loops_last_second	structures.md	klok_task stores klok_take_pending's count here each 1PPS; idle_count returns it	uint32_t
 0x1037d0	label	exception_hook	structures.md	the default exception hook, which exception_hook_get returns when the running task has none; set at 0x118d8	void *
 0x1037d4	label	exception_hook_per_task	structures.md	while set, exception_hook_get takes the running task's hook at +0x82 of its record first; set to 0xff at 0x118b6	uint8_t

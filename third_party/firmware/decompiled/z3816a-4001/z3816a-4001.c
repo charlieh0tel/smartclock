@@ -314,13 +314,23 @@ typedef short int16_t;
 
 typedef ushort uint16_t;
 
+typedef enum __attribute__((packed)) selftest_uart_failure {
+    SELFTEST_UART_FAILURE_MIN=-32768,
+    SELFTEST_UART_REGISTER=1,
+    SELFTEST_UART_COUNTER=2,
+    SELFTEST_UART_CHANNEL_A_DATA=4,
+    SELFTEST_UART_CHANNEL_A_TIMEOUT=8,
+    SELFTEST_UART_CHANNEL_B_DATA=16,
+    SELFTEST_UART_CHANNEL_B_TIMEOUT=32
+} selftest_uart_failure;
+
 struct boot_selftest_results {
     int16_t checksum;
     int16_t cpu;
     uint16_t ram;
     uint16_t ram_data_bits;
     uint32_t ram_address_lines;
-    int16_t uart;
+    enum selftest_uart_failure uart;
     uint16_t latch;
 };
 
@@ -2373,7 +2383,8 @@ typedef enum __attribute__((packed)) pforth_word_flag {
     PFORTH_WORD_COMPILE_ONLY=1,
     PFORTH_WORD_HIDDEN=2,
     PFORTH_WORD_IMMEDIATE=4,
-    PFORTH_WORD_INLINE=8
+    PFORTH_WORD_INLINE=8,
+    PFORTH_WORD_FLAG_MAX=65535
 } pforth_word_flag;
 
 typedef struct pforth_word_header pforth_word_header, *Ppforth_word_header;
@@ -2382,7 +2393,7 @@ struct pforth_word_header {
     struct pforth_word_header *link;
     void *code;
     uint16_t inline_size;
-    uint16_t flags;
+    enum pforth_word_flag flags;
     char name[0];
 };
 
@@ -2674,20 +2685,21 @@ struct pps_exchange_message {
 
 typedef struct preserved_region_fields preserved_region_fields, *Ppreserved_region_fields;
 
+typedef enum __attribute__((packed)) preserved_region_restore {
+    PRESERVED_REGION_DISCARD=0,
+    PRESERVED_REGION_RESTORE=1,
+    PRESERVED_REGION_RESTORE_MAX=65535
+} preserved_region_restore;
+
 struct preserved_region_fields {
     uint16_t checksum;
-    uint16_t restore;
+    enum preserved_region_restore restore;
     struct gps_state gps;
     struct pll_state pll;
     struct adc_monitor adc_monitors[8];
     uint8_t values[25];
     uint8_t field_b9b;
 };
-
-typedef enum __attribute__((packed)) preserved_region_restore {
-    PRESERVED_REGION_DISCARD=0,
-    PRESERVED_REGION_RESTORE=1
-} preserved_region_restore;
 
 typedef int (printf_function)(char *, ...);
 
@@ -2837,7 +2849,8 @@ struct psos_kernel {
 typedef enum __attribute__((packed)) psos_error {
     PSOS_ERROR_NONE=0,
     PSOS_ERROR_NO_MESSAGE=128,
-    PSOS_ERROR_TIMEOUT=129
+    PSOS_ERROR_TIMEOUT=129,
+    PSOS_ERROR_MAX=4294967295
 } psos_error;
 
 typedef enum __attribute__((packed)) psos_io_function {
@@ -3253,6 +3266,15 @@ typedef uint8_t (scpi_port_byte_function)(struct scpi_port *);
 
 typedef struct status_error_entry status_error_entry, *Pstatus_error_entry;
 
+typedef enum __attribute__((packed)) status_condition_kind {
+    STATUS_CONDITION_KIND_MIN=-32768,
+    STATUS_KIND_EVENT_SET=0,
+    STATUS_KIND_SET=1,
+    STATUS_KIND_CLEAR=2,
+    STATUS_KIND_ERROR=3,
+    STATUS_KIND_NOTHING=4
+} status_condition_kind;
+
 typedef struct scpi_parameter_kinds scpi_parameter_kinds, *Pscpi_parameter_kinds;
 
 typedef struct scpi_unit scpi_unit, *Pscpi_unit;
@@ -3370,7 +3392,7 @@ struct status_error_queue {
 };
 
 struct status_condition {
-    int16_t kind;
+    enum status_condition_kind kind;
     int16_t register_index;
     int16_t bit;
 };
@@ -3698,16 +3720,6 @@ typedef enum __attribute__((packed)) selftest_ram_failure {
 
 typedef struct selftest_results selftest_results, *Pselftest_results;
 
-typedef enum __attribute__((packed)) selftest_uart_failure {
-    SELFTEST_UART_FAILURE_MIN=-32768,
-    SELFTEST_UART_REGISTER=1,
-    SELFTEST_UART_COUNTER=2,
-    SELFTEST_UART_CHANNEL_A_DATA=4,
-    SELFTEST_UART_CHANNEL_A_TIMEOUT=8,
-    SELFTEST_UART_CHANNEL_B_DATA=16,
-    SELFTEST_UART_CHANNEL_B_TIMEOUT=32
-} selftest_uart_failure;
-
 typedef enum __attribute__((packed)) selftest_summary_bit {
     SELFTEST_SUMMARY_CPU=2,
     SELFTEST_SUMMARY_RAM=4,
@@ -3855,14 +3867,6 @@ typedef int32_t (sprintf_put_function)(char *, int32_t, int32_t, struct sprintf_
 typedef enum __attribute__((packed)) status_byte_bit {
     STATUS_BYTE_REQUEST_SERVICE=64
 } status_byte_bit;
-
-typedef enum __attribute__((packed)) status_condition_kind {
-    STATUS_KIND_EVENT_SET=0,
-    STATUS_KIND_SET=1,
-    STATUS_KIND_CLEAR=2,
-    STATUS_KIND_ERROR=3,
-    STATUS_KIND_NOTHING=4
-} status_condition_kind;
 
 typedef enum __attribute__((packed)) status_preset_form {
     STATUS_PRESET_SCPI=0,
@@ -4202,7 +4206,7 @@ _Static_assert(sizeof(oncore_xdop_table_fields) == 75, "oncore_xdop_table_fields
 _Static_assert(sizeof(oncore_xdop_type) == 1, "oncore_xdop_type");
 _Static_assert(sizeof(packed_datetime) == 8, "packed_datetime");
 _Static_assert(sizeof(parameter_record) == 16, "parameter_record");
-_Static_assert(sizeof(pforth_word_flag) == 1, "pforth_word_flag");
+_Static_assert(sizeof(pforth_word_flag) == 2, "pforth_word_flag");
 _Static_assert(sizeof(pforth_word_header) == 12, "pforth_word_header");
 _Static_assert(sizeof(pll_aging_state) == 1, "pll_aging_state");
 _Static_assert(sizeof(pll_coarse_state) == 1, "pll_coarse_state");
@@ -4229,9 +4233,9 @@ _Static_assert(sizeof(pllc_value_kind) == 1, "pllc_value_kind");
 _Static_assert(sizeof(port_error_report) == 4, "port_error_report");
 _Static_assert(sizeof(pps_exchange_message) == 24, "pps_exchange_message");
 _Static_assert(sizeof(preserved_region_fields) == 2972, "preserved_region_fields");
-_Static_assert(sizeof(preserved_region_restore) == 1, "preserved_region_restore");
+_Static_assert(sizeof(preserved_region_restore) == 2, "preserved_region_restore");
 _Static_assert(sizeof(psos_configuration) == 98, "psos_configuration");
-_Static_assert(sizeof(psos_error) == 1, "psos_error");
+_Static_assert(sizeof(psos_error) == 4, "psos_error");
 _Static_assert(sizeof(psos_exchange) == 34, "psos_exchange");
 _Static_assert(sizeof(psos_io_function) == 1, "psos_io_function");
 _Static_assert(sizeof(psos_kernel) == 104, "psos_kernel");
@@ -4328,7 +4332,7 @@ _Static_assert(sizeof(sprintf_output) == 8, "sprintf_output");
 _Static_assert(sizeof(status_byte_bit) == 1, "status_byte_bit");
 _Static_assert(sizeof(status_condition) == 6, "status_condition");
 _Static_assert(sizeof(status_condition_code) == 1, "status_condition_code");
-_Static_assert(sizeof(status_condition_kind) == 1, "status_condition_kind");
+_Static_assert(sizeof(status_condition_kind) == 2, "status_condition_kind");
 _Static_assert(sizeof(status_error_entry) == 6, "status_error_entry");
 _Static_assert(sizeof(status_error_queue) == 10, "status_error_queue");
 _Static_assert(sizeof(status_model) == 46, "status_model");
@@ -7528,7 +7532,7 @@ extern char deferred_text[1025]; /* 0010385f */
 extern int16_t deferred_end; /* 00103c60 */
 extern int16_t deferred_start; /* 00103c62 */
 extern spoo_request spoo_message; /* 00103c64 */
-extern uint32_t spoo_receive_error; /* 00103c7c */
+extern psos_error spoo_receive_error; /* 00103c7c */
 extern uint32_t task_klok; /* 00103c80 */
 extern klok_entry * klok_entries; /* 00103c84 */
 extern klok_entry * klok_free; /* 00103c88 */
@@ -11440,7 +11444,7 @@ __exception void boot_reset(void)
 
 {
   uint32_t uVar1;
-  uint16_t uVar2;
+  preserved_region_restore pVar2;
   uint16_t uVar3;
   uint32_t uVar4;
   uint32_t uVar5;
@@ -11452,7 +11456,7 @@ __exception void boot_reset(void)
   float *pfVar12;
   uint32_t *puVar13;
   uint32_t *puVar15;
-  uint16_t *puVar17;
+  preserved_region_restore *ppVar17;
   uint8_t *puVar18;
   uint16_t *puVar20;
   uint8_t **ppuVar8;
@@ -11611,20 +11615,20 @@ __exception void boot_reset(void)
       if ((preserved_region_fields *)0x10ffff < ppVar9) {
         uVar4 = 0;
         uVar5 = 2;
-        puVar17 = &preserved_region.restore;
+        ppVar17 = &preserved_region.restore;
         sVar6 = 0xe;
         do {
           uVar3 = preserved_region.checksum;
-          uVar2 = *puVar17;
+          pVar2 = *ppVar17;
           preserved_region.checksum = 0xaaaa;
-          *puVar17 = 0x5555;
+          *ppVar17 = 0x5555;
           if (preserved_region.checksum == 0x5555) {
             boot_selftest.ram = boot_selftest.ram | 2;
             uVar4 = uVar5 | uVar4;
           }
           preserved_region.checksum = uVar3;
-          *puVar17 = uVar2;
-          puVar17 = (uint16_t *)(uVar5 + (int32_t)puVar17);
+          *ppVar17 = pVar2;
+          ppVar17 = (preserved_region_restore *)(uVar5 + (int32_t)ppVar17);
           uVar5 = uVar5 << 1;
           sVar6 = sVar6 + -1;
         } while (sVar6 != -1);
@@ -14495,7 +14499,7 @@ __asm__(
 __exception void primary_reset(void)
 
 {
-  uint16_t uVar1;
+  preserved_region_restore pVar1;
   uint16_t uVar2;
   uint32_t uVar3;
   uint32_t uVar4;
@@ -14506,7 +14510,7 @@ __exception void primary_reset(void)
   float *pfVar10;
   float *pfVar11;
   uint32_t *puVar12;
-  uint16_t *puVar14;
+  preserved_region_restore *ppVar14;
   uint16_t *puVar15;
   uint8_t *puVar16;
   uint16_t *puVar18;
@@ -14669,20 +14673,20 @@ __exception void primary_reset(void)
       if ((preserved_region_fields *)0x10ffff < ppVar8) {
         uVar3 = 0;
         uVar4 = 2;
-        puVar14 = &preserved_region.restore;
+        ppVar14 = &preserved_region.restore;
         sVar5 = 0xe;
         do {
           uVar2 = preserved_region.checksum;
-          uVar1 = *puVar14;
+          pVar1 = *ppVar14;
           preserved_region.checksum = 0xaaaa;
-          *puVar14 = 0x5555;
+          *ppVar14 = 0x5555;
           if (preserved_region.checksum == 0x5555) {
             selftest.ram = selftest.ram | SELFTEST_RAM_ADDRESS_LINE;
             uVar3 = uVar4 | uVar3;
           }
           preserved_region.checksum = uVar2;
-          *puVar14 = uVar1;
-          puVar14 = (uint16_t *)(uVar4 + (int32_t)puVar14);
+          *ppVar14 = pVar1;
+          ppVar14 = (preserved_region_restore *)(uVar4 + (int32_t)ppVar14);
           uVar4 = uVar4 << 1;
           sVar5 = sVar5 + -1;
         } while (sVar5 != -1);
@@ -15102,7 +15106,7 @@ __asm__(
 __exception void primary_trap_12(void)
 
 {
-  uint16_t uVar1;
+  preserved_region_restore pVar1;
   uint16_t uVar2;
   uint32_t uVar3;
   uint32_t uVar4;
@@ -15113,7 +15117,7 @@ __exception void primary_trap_12(void)
   float *pfVar10;
   float *pfVar11;
   uint32_t *puVar12;
-  uint16_t *puVar14;
+  preserved_region_restore *ppVar14;
   uint16_t *puVar15;
   uint8_t *puVar16;
   uint16_t *puVar18;
@@ -15270,20 +15274,20 @@ __exception void primary_trap_12(void)
       if ((preserved_region_fields *)0x10ffff < ppVar8) {
         uVar3 = 0;
         uVar4 = 2;
-        puVar14 = &preserved_region.restore;
+        ppVar14 = &preserved_region.restore;
         sVar5 = 0xe;
         do {
           uVar2 = preserved_region.checksum;
-          uVar1 = *puVar14;
+          pVar1 = *ppVar14;
           preserved_region.checksum = 0xaaaa;
-          *puVar14 = 0x5555;
+          *ppVar14 = 0x5555;
           if (preserved_region.checksum == 0x5555) {
             selftest.ram = selftest.ram | SELFTEST_RAM_ADDRESS_LINE;
             uVar3 = uVar4 | uVar3;
           }
           preserved_region.checksum = uVar2;
-          *puVar14 = uVar1;
-          puVar14 = (uint16_t *)(uVar4 + (int32_t)puVar14);
+          *ppVar14 = pVar1;
+          ppVar14 = (preserved_region_restore *)(uVar4 + (int32_t)ppVar14);
           uVar4 = uVar4 << 1;
           sVar5 = sVar5 + -1;
         } while (sVar5 != -1);
@@ -22261,7 +22265,7 @@ __asm__(
 __naked void ram_pattern_test(void)
 
 {
-  uint16_t uVar1;
+  preserved_region_restore pVar1;
   uint16_t uVar2;
   uint32_t uVar3;
   uint32_t uVar4;
@@ -22271,7 +22275,7 @@ __naked void ram_pattern_test(void)
   float *pfVar8;
   float *pfVar9;
   uint32_t *puVar10;
-  uint16_t *puVar12;
+  preserved_region_restore *ppVar12;
   uint8_t *puVar13;
   uint16_t *puVar15;
   uint16_t local_2e;
@@ -22376,20 +22380,20 @@ __naked void ram_pattern_test(void)
       if ((preserved_region_fields *)0x10ffff < ppVar6) {
         uVar3 = 0;
         uVar4 = 2;
-        puVar12 = &preserved_region.restore;
+        ppVar12 = &preserved_region.restore;
         sVar5 = 0xe;
         do {
           uVar2 = preserved_region.checksum;
-          uVar1 = *puVar12;
+          pVar1 = *ppVar12;
           preserved_region.checksum = 0xaaaa;
-          *puVar12 = 0x5555;
+          *ppVar12 = 0x5555;
           if (preserved_region.checksum == 0x5555) {
             selftest.ram = selftest.ram | SELFTEST_RAM_ADDRESS_LINE;
             uVar3 = uVar4 | uVar3;
           }
           preserved_region.checksum = uVar2;
-          *puVar12 = uVar1;
-          puVar12 = (uint16_t *)(uVar4 + (int32_t)puVar12);
+          *ppVar12 = pVar1;
+          ppVar12 = (preserved_region_restore *)(uVar4 + (int32_t)ppVar12);
           uVar4 = uVar4 << 1;
           sVar5 = sVar5 + -1;
         } while (sVar5 != -1);

@@ -252,9 +252,19 @@ receiver stayed `LOCK`.  So it applies its -33.65 at every update, as
 the Z3816A image applies its c (`firmware/console.md`, "The 58503A image", has
 the code).  The record shows it too, at a longer scale.  Rebuilding the
 monitor's average from the logged readings, s <- 0.1 x fresh + 0.9 x s
-once per 10 s (the cadence the two RAM reads imply, a time constant of
-about 95 s), and regressing the EFC's change on that average's change
-over the same 20 to 25 September record, aging removed:
+once per 10 s, and regressing the EFC's change on that average's change
+over the same 20 to 25 September record, aging removed, gives the table
+below.  The firmware updates the average faster.  The periodic
+interrupt, 1024 ticks a second, signals `hmon_task` every ten ticks
+(`firmware/structures.md`, "The tasks' cells"); `hmon_task` calls
+`hmon_channel_step` every `CHANNEL_TICKS`, 10, of those; it steps round
+robin through `MONITORS_CHANNELS`, 8; and `monitor_filter_add` keeps
+`MONITORS_FILTER_KEEP`, 0.9, of the old value
+(`rewritten/58503a-3704/monitors.c`).  So the oven current is filtered
+in every 0.78 s, a time constant of about 7.4 s, and the table's
+average is slower than the firmware's.  Two earlier RAM reads on the
+bench suggested a slower update, once per 10 s; the code's cadence has
+not been checked on hardware.
 
 | Lag | Pairs | dDAC / ds, counts per unit |
 | --- | ----- | -------------------------- |

@@ -2237,7 +2237,8 @@ functions two or more images' own C defines, which
 `check-plain-names` that no function is named for an image
 (`rewrite.md`, "The rewrite"); `check-exports` that each export's
 `rewritten in` comments, sidecar and includes are what a fresh export
-would write of the hand-written files (`rewrite.md`, "Shared C");
+would write of the hand-written files, and its sidecar's names and notes
+what it would write of the names files (`rewrite.md`, "Shared C");
 `check-rename-functions` the rename tool's own tests (`rewrite.md`,
 "The rewrite"); and `check-rom-pointers`, for every
 image with an export, that each ROM pointer of its hand-written C, a

@@ -206,9 +206,10 @@ check-plain-names:
 # Fail if an image's export, its C or its sidecar, is not what a fresh
 # export would give of the hand-written files it includes: a
 # function's "rewritten in" comment or sidecar "rewritten" not naming
-# the file that defines it, the two apart, an include of a file gone, or
-# a blank line the exporter would not print between its includes
-# (tools/firmware/export_check.py, its tests first).  Needs no Ghidra.
+# the file that defines it, the two apart, an include of a file gone, a
+# blank line the exporter would not print between its includes, or a
+# sidecar name or note not the names files' (tools/firmware/export_check.py,
+# its tests first).  Needs no Ghidra.
 check-exports:
 	python3 $(ROOT)/tools/firmware/test_export_check.py
 	python3 -I $(ROOT)/tools/firmware/export_check.py

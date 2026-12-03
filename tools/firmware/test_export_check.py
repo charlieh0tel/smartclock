@@ -5,7 +5,7 @@
 
 import unittest
 
-from export_check import findings
+from export_check import findings, function_rows, names_findings
 
 SHARED = '../../rewritten/common/screen.c'
 OWN = '../../rewritten/image/screen.c'
@@ -87,6 +87,67 @@ class Findings(unittest.TestCase):
     def test_trailing_blank_line(self):
         found = findings(export(*CLEAN, tail='\n'), CLEAN_ROWS, FILES.get)
         self.assertEqual(found, ['does not end with its last include, as the exporter prints it'])
+
+
+NAMES = """# a names file
+0x400\tfunction\tboot_reset\tread\t\t\tconvention=exception
+0x8bc\tfunction\tboot_unpack\tread\tunpacks the installer
+0x8000\tlabel\tinstaller_records\tread\tthe records
+
+installer::0x100400\tfunction\tinstaller_init\tcontext\tinitializes it\t\tconvention=c
+"""
+NAMES_ROWS = [
+    {'address': '00000400', 'name': 'boot_reset', 'convention': 'exception'},
+    {'address': '000008bc', 'name': 'boot_unpack', 'note': 'unpacks the installer', 'convention': 'unknown'},
+    {'address': 'installer::00100400', 'name': 'installer_init', 'note': 'initializes it', 'convention': 'c'},
+]
+
+
+def names_rows(changed: dict[str, dict]) -> list[dict]:
+    """NAMES_ROWS, the row at each address given replaced by its own."""
+    return [changed.get(row['address'], row) for row in NAMES_ROWS]
+
+
+class NamesFindings(unittest.TestCase):
+    def test_clean(self):
+        self.assertEqual(names_findings(NAMES_ROWS, function_rows([NAMES])), [])
+
+    def test_stale_note(self):
+        stale = {**NAMES_ROWS[1], 'note': 'unpacks it'}
+        found = names_findings(names_rows({'000008bc': stale}), function_rows([NAMES]))
+        self.assertEqual(found, ["boot_unpack: the sidecar's note is 'unpacks it', "
+                                 "the names file's 'unpacks the installer'"])
+
+    def test_last_row_stands(self):
+        later = '0x8bc\tfunction\tboot_unpack_installer\tread\tcopies the records\n'
+        current = {**NAMES_ROWS[1], 'name': 'boot_unpack_installer', 'note': 'copies the records'}
+        self.assertEqual(names_findings(names_rows({'000008bc': current}), function_rows([NAMES, later])), [])
+        found = names_findings(NAMES_ROWS, function_rows([NAMES, later]))
+        self.assertEqual(len(found), 2)
+        self.assertIn('boot_unpack: the sidecar names it boot_unpack, the names file boot_unpack_installer', found)
+
+    def test_blank_note(self):
+        blank = NAMES.replace('unpacks the installer', ' ')
+        found = names_findings(NAMES_ROWS, function_rows([blank]))
+        self.assertEqual(found, ["boot_unpack: the sidecar's note is 'unpacks the installer', the names file's None"])
+
+    def test_vector_handler_without_convention(self):
+        vector = '0x400\tfunction\tboot_reset\tread\tthe reset\n'
+        self.assertEqual(names_findings(NAMES_ROWS, function_rows([NAMES, vector])), [])
+        with_convention = vector.replace('\n', '\t\tconvention=exception\n')
+        found = names_findings(NAMES_ROWS, function_rows([NAMES, with_convention]))
+        self.assertEqual(found, ["boot_reset: the sidecar's note is None, the names file's 'the reset'"])
+
+    def test_note_without_row(self):
+        extra = {'address': '00000900', 'name': 'FUN_00000900', 'note': 'left over', 'convention': 'unknown'}
+        found = names_findings([*NAMES_ROWS, extra], function_rows([NAMES]))
+        self.assertEqual(found, ['FUN_00000900: the sidecar has a note, and no names-file function row '
+                                 'at 00000900 gives one'])
+
+    def test_function_missing(self):
+        found = names_findings(NAMES_ROWS[:2], function_rows([NAMES]))
+        self.assertEqual(found, ['installer_init: the names file gives a function at installer::00100400, '
+                                 'and the sidecar has none'])
 
 
 if __name__ == '__main__':

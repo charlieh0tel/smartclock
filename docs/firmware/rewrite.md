@@ -367,10 +367,12 @@ those three among them.  `make check-exports`
 each image's export names the hand-written file, `common/`'s or the
 image's own, that defines each function it names, by the file's name,
 in its sidecar's `rewritten` and its C's `rewritten in` comment alike,
-that every file it includes exists, and that its includes are a blank
-line apart as the exporter prints them, so that a function moved or a
-file removed with the export edited by hand, short of a new export,
-fails.  The alternative, a file for any set of
+that every file it includes exists, that its includes are a blank
+line apart as the exporter prints them, and that each sidecar
+function's name and note are what the image's names files give it
+today, so that a function moved or a file removed with the export
+edited by hand, or a names-file row changed without one, short of a new
+export, fails.  The alternative, a file for any set of
 images that share a function, those three lacking it too, would
 leave `common/` with files that only later images
 include; it is not taken.

@@ -1014,8 +1014,10 @@ symbols whose moving explains the new order, and how many symbols and
 relocations each range moved.
 
 To export again, with `GHIDRA` the Ghidra install and `PROJECT` a new
-or empty directory outside the repository (Ghidra refuses a project
-path with an element starting with `.`):
+or empty directory outside the repository or in a directory of it git
+ignores, such as `target/` (Ghidra refuses a project path with an
+element starting with `.`; the tool refuses both that and a `PROJECT`
+elsewhere in the repository's work tree):
 
     make ghidra-export GHIDRA=... PROJECT=... IMAGE=z3805a-3543b
     git diff --stat third_party/firmware/decompiled/z3805a-3543b/

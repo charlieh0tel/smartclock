@@ -17,7 +17,10 @@ Exporting, without IMAGE every exported image, runs each image's block
 from the repository's root, GHIDRA the Ghidra install and the image's
 project PROJECT/IMAGE, its log PROJECT/IMAGE.log.  PROJECT must be new
 or an empty directory, so that a project this tool did not create is
-never written: it refuses any other.  analyzeHeadless goes on past an
+never written: it refuses any other.  It refuses too a PROJECT with a
+path element starting with '.', which Ghidra refuses, and one inside
+the repository's work tree but not in a directory git ignores, as
+target/ is.  analyzeHeadless goes on past an
 exception in a script, exits 0 and saves what the scripts left, so
 each log is read for what fails: a script error, a line logged as an
 error, a Java exception, the headless analyzer's report of a failure
@@ -233,8 +236,27 @@ def log_failures(log: str) -> list[str]:
     return failures
 
 
+def check_location(project: pathlib.Path):
+    """Refuses a project Ghidra would refuse, a path with an element
+    starting with '.', and one inside the repository's work tree but
+    not in a directory git ignores (target/, say)."""
+    path = project.resolve()
+    if any(part.startswith('.') for part in path.parts):
+        raise ValueError(f'{project}: an element of {path} starts with ".", which Ghidra refuses')
+    if not path.is_relative_to(ROOT):
+        return
+    status = subprocess.run(['git', '-C', str(ROOT), 'check-ignore', '-q', '--', f'{path.relative_to(ROOT)}/'],
+                            stdin=subprocess.DEVNULL).returncode
+    if status == 1:
+        raise ValueError(f'{project} is inside the repository and not in a directory git ignores')
+    if status:
+        raise ValueError(f'git check-ignore exited {status} for {project}')
+
+
 def prepare(project: pathlib.Path):
-    """Makes project, refusing anything but a new or empty directory."""
+    """Makes project, refusing anything but a new or empty directory in
+    a place check_location allows."""
+    check_location(project)
     if project.exists() and (not project.is_dir() or any(project.iterdir())):
         raise ValueError(f'{project} exists and is not an empty directory; name a new one')
     project.mkdir(parents=True, exist_ok=True)

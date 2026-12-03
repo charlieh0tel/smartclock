@@ -31,7 +31,7 @@ void gps_receiver_status_reset(void) {
 uint8_t channel_position_satellite(uint8_t channel) {
   oncore_channel_status* status = &gps.status.channels[channel - 1];
 
-  if (gps.status_received != 0 &&
+  if (gps.status_received != GPS_STATUS_ABSENT &&
       (satellite_id_valid(SATELLITE_GPS, status->satellite) ||
        satellite_id_valid(SATELLITE_PSEUDOLITE, status->satellite)) &&
       status->mode == ONCORE_AVAILABLE_FOR_POSITION) {
@@ -132,7 +132,8 @@ void gps_receiver_status_update(gps_receiver_number receiver,
   if (receiver != GPS_RECEIVER_ONCORE) {
     return;
   }
-  bool no_status = gps.status_received == 0 || gps.status_monitor_failed != 0;
+  bool no_status = gps.status_received == GPS_STATUS_ABSENT ||
+                   gps.status_monitor_failed != 0;
   bool position_satellite = false;
 
   if (gps.fix_mode == ONCORE_POSITION_FIX) {
@@ -153,7 +154,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
       gps.raim_assessment == GPS_RAIM_ALARM) {
     if (gps.status_monitor_failed != 0) {
       gps.status_code = GPS_SYNC_RECEIVER_ERROR;
-    } else if (position_satellite && gps.status_received != 0) {
+    } else if (position_satellite && gps.status_received != GPS_STATUS_ABSENT) {
       gps.status_code =
           holding ? GPS_SYNC_RAIM_ERROR : GPS_SYNC_INACCURATE_POSITION;
     } else {
@@ -358,7 +359,7 @@ static void gps_receiver_status_monitor(void) {
           gps.status_monitor_failed = 1;
           gps_counts.status_monitor_failures++;
           gps.status_monitor_timed_out = 0;
-          gps.status_received = 0;
+          gps.status_received = GPS_STATUS_ABSENT;
           gps.visibility_received = 0;
           gps.raim_received = 0;
         }
@@ -376,7 +377,7 @@ static void gps_receiver_status_monitor(void) {
       }
       if (status_message_arrived != 0) {
         gps.status_monitor_failed = 0;
-        gps.status_received = 1;
+        gps.status_received = GPS_STATUS_ARRIVED;
         status_message_arrived = 0;
         gps.status_monitor_time = get_uptime();
         gps.status_monitor_timed_out = 0;
@@ -431,7 +432,7 @@ bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
   uint32_t used = 0;
   uint8_t pseudolites_used = 0;
 
-  if (gps.status_received == 0) {
+  if (gps.status_received == GPS_STATUS_ABSENT) {
     return false;
   }
   for (uint8_t channel = 1; channel <= GPS_RECEIVER_CHANNELS; channel++) {
@@ -493,7 +494,7 @@ bool position_settable(void) {
 /* @@Ba's latitude, longitude and height above mean sea level, once it
  * has come (0x4f370). */
 bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
-  bool received = gps.status_received != 0;
+  bool received = gps.status_received != GPS_STATUS_ABSENT;
 
   if (received) {
     *latitude = gps.status.latitude;
@@ -505,7 +506,7 @@ bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
 
 /* @@Ba's time and date made local, once it has come (0x4f39c). */
 bool gps_time_local_get(time_of_day* time, uint32_t* date) {
-  bool received = gps.status_received != 0;
+  bool received = gps.status_received != GPS_STATUS_ABSENT;
 
   if (received) {
     time_of_day local_time = gps.status.time;

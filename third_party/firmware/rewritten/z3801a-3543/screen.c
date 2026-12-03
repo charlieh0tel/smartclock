@@ -464,7 +464,7 @@ static char* screen_survey_suspended(const status_snapshot_record* snapshot) {
   static const uint8_t FIX_SATELLITES = 4;
   static const uint8_t RECEIVER_3D_FIX = 0x20;
 
-  if (snapshot->status_received == 0) {
+  if (snapshot->status_received == GPS_STATUS_ABSENT) {
     return "no track data";
   }
   if (count_bits(snapshot->satellites.used) < FIX_SATELLITES) {

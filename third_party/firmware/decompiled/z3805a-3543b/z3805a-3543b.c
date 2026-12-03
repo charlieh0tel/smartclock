@@ -1100,6 +1100,11 @@ typedef enum __attribute__((packed)) oncore_application_type {
     ONCORE_APPLICATION_STATIC=4
 } oncore_application_type;
 
+typedef enum __attribute__((packed)) gps_status_arrival {
+    GPS_STATUS_ABSENT=0,
+    GPS_STATUS_ARRIVED=1
+} gps_status_arrival;
+
 typedef struct oncore_status_fields oncore_status_fields, *Poncore_status_fields;
 
 typedef enum __attribute__((packed)) gps_sync_status {
@@ -1431,7 +1436,7 @@ struct gps_state {
     enum oncore_application_type application_type;
     uint8_t position_fix_threshold;
     uint8_t differential_output_threshold;
-    uint8_t status_received;
+    enum gps_status_arrival status_received;
     uint8_t status_rate;
     struct oncore_status_fields status;
     uint8_t field_10d;
@@ -3587,7 +3592,7 @@ struct status_snapshot_record {
     struct satellite_sets satellites;
     struct satellite_list_entry not_tracked[12];
     struct satellite_list_entry tracked[6];
-    uint8_t status_received;
+    enum gps_status_arrival status_received;
     uint8_t not_tracked_count;
     uint8_t tracked_count;
     uint8_t pll_field_3d5;
@@ -3725,6 +3730,7 @@ _Static_assert(sizeof(gps_script_step_2_arguments) == 12, "gps_script_step_2_arg
 _Static_assert(sizeof(gps_script_step_3_arguments) == 16, "gps_script_step_3_arguments");
 _Static_assert(sizeof(gps_state) == 1370, "gps_state");
 _Static_assert(sizeof(gps_statistics) == 54, "gps_statistics");
+_Static_assert(sizeof(gps_status_arrival) == 1, "gps_status_arrival");
 _Static_assert(sizeof(gps_status_monitor_state) == 1, "gps_status_monitor_state");
 _Static_assert(sizeof(gps_sync_status) == 1, "gps_sync_status");
 _Static_assert(sizeof(gps_visibility_record) == 124, "gps_visibility_record");

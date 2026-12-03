@@ -210,6 +210,17 @@ typedef enum __attribute__((packed)) oncore_satellite_select {
   ONCORE_SELECT_HIGHEST_IN_SKY = 2,
 } oncore_satellite_select;
 
+/* @@Aq: the atmospheric correction mode, gps.ionospheric_correction:
+ * gps_print_instrument_state's "ATM CORR" strings; the ionospheric and
+ * tropospheric models each on or off (GT and UT Oncore User's Guide,
+ * Motorola TRM0003 rev 3.2, pp. 6.28 to 6.29). */
+typedef enum __attribute__((packed)) oncore_atmosphere_correction {
+  ONCORE_ATMOSPHERE_NONE = 0,         /* "Disabled" */
+  ONCORE_ATMOSPHERE_IONOSPHERIC = 1,  /* "Ionospheric" */
+  ONCORE_ATMOSPHERE_TROPOSPHERIC = 2, /* "Tropospheric" */
+  ONCORE_ATMOSPHERE_BOTH = 3,         /* "Ion and Trop" */
+} oncore_atmosphere_correction;
+
 /* @@Ar: the fix algorithm, gps.fix_algorithm:
  * gps_print_instrument_state's "FIX ALG" strings. */
 typedef enum __attribute__((packed)) oncore_fix_algorithm {
@@ -2060,10 +2071,10 @@ typedef struct gps_state {
   uint8_t field_032[0x90 - 0x32];
   uint8_t almanac_update; /* @@An */
   uint8_t field_091[0xa6 - 0x91];
-  uint8_t ionospheric_correction;            /* @@Aq */
-  oncore_fix_algorithm fix_algorithm;        /* @@Ar */
-  oncore_hold_position_fields hold_position; /* @@As */
-  oncore_height_type hold_height_type;       /* @@As */
+  oncore_atmosphere_correction ionospheric_correction; /* @@Aq */
+  oncore_fix_algorithm fix_algorithm;                  /* @@Ar */
+  oncore_hold_position_fields hold_position;           /* @@As */
+  oncore_height_type hold_height_type;                 /* @@As */
   uint8_t field_0b5;
   uint8_t position_hold; /* @@At */
   uint8_t field_0b7;

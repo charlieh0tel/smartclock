@@ -5338,7 +5338,7 @@ extern char forth_header_store_iodev_name[8]; /* 0001b21e */
 extern pforth_word_header forth_header_user; /* 0001b226 */
 extern char forth_header_user_name[6]; /* 0001b232 */
 extern char log_text_log_test_message[20]; /* 0001c969 */
-extern diag_word_entry console_words[81]; /* 0001ca14 */
+extern diag_word_entry diag_words[81]; /* 0001ca14 */
 extern char loopback_idle_text[1]; /* 0001ef2c */
 extern char loopback_test_text[20]; /* 0001f06f */
 extern char spoo_name[5]; /* 00021024 */
@@ -8449,7 +8449,6 @@ __asm__(".set console_first_phrase, 0x000192d4");
 __asm__(".set console_halt_hook_cell, 0x0010107a");
 __asm__(".set console_port, 0x0002a4d2");
 __asm__(".set console_task_id, 0x0010118c");
-__asm__(".set console_words, 0x0001ca14");
 __asm__(".set counter_configuration, 0x00102a62");
 __asm__(".set crash_message, 0x00100fca");
 __asm__(".set ctype_table, 0x00063e0e");
@@ -8466,6 +8465,7 @@ __asm__(".set diag_leapsec_argument_1, 0x0010352e");
 __asm__(".set diag_leapsec_argument_2, 0x00103530");
 __asm__(".set diag_tmode_data, 0x001025bf");
 __asm__(".set diag_tmode_state, 0x001025be");
+__asm__(".set diag_words, 0x0001ca14");
 __asm__(".set dither_table, 0x00012ca4");
 __asm__(".set dmes, 0x001047f6");
 __asm__(".set doprnt_hex_prefix, 0x00065c86");

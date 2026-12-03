@@ -3152,8 +3152,8 @@ typedef enum __attribute__((packed)) output_state_choice {
   OUTPUT_STATE_CHOICE_UNLOCK = 4,
 } output_state_choice;
 
-/* The ES message's status byte, es_status's bits for a date (0x23fb2),
- * named by what sets each: the time not valid or no GPS-UTC offset; a
+/* The ES message's status byte, es_status's bits for a date, named by
+ * what sets each: the time not valid or no GPS-UTC offset; a
  * leap second pending on the date, its minute longer than 60 seconds or
  * not; the output's state standby or active (output_state_get); the loop
  * in holdover or its recovery; the time GPS's, nv_settings.gps_utc clear;
@@ -3170,13 +3170,13 @@ typedef enum __attribute__((packed)) es_status_bit {
   ES_STATUS_DRTB_SENDING = 0x80,
 } es_status_bit;
 
-/* The ES message's error byte, es_error, es_error_update's bits
- * (0x23f3a), named by what sets each: the switch word's bit 10
+/* The ES message's error byte, es_error, es_error_update's bits, named
+ * by what sets each: the switch word's bit 10
  * (switch_word_bit_10); the output's state alarm or blocked
  * (output_state_get); hmon_check_antenna_current's fault; the
  * :STATus:OPERation:HARDware condition's bit 6, the EFC near its limit;
- * holdover_duration_exceeded; and clock_deviation_alarm (0x1021ae).  What
- * each means to the receiving unit is not established. */
+ * holdover_duration_exceeded; and clock_deviation_alarm.  What each
+ * means to the receiving unit is not established. */
 typedef enum __attribute__((packed)) es_error_bit {
   ES_ERROR_SWITCH_WORD_BIT_10 = 0x01,
   ES_ERROR_ALARM = 0x02,

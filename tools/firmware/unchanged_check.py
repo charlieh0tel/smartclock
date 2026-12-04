@@ -557,7 +557,7 @@ class Proof:
             raise Unexplained(f"{where}: refers to 0x{address:x}, inside a range of {self.section_name(index)}")
         self.agreement.summary.append(f"{where}: refers to 0x{address:x}, where a range starts and "
                                       f"{ending.name} ends, read as one past {ending.name}")
-        return address - sum(earlier.size for earlier in ranges if earlier.end <= address)
+        return moved(ranges, address - 1) + 1
 
     def describe(self, limit: int | None) -> list[str]:
         """Each range: its section, where and how big, the symbols cut
@@ -591,6 +591,13 @@ def compare(base: bytes, work: bytes) -> Agreement:
               for index, (one, other) in enumerate(zip(objects["base"].sections, objects["work"].sections))
               if one.type not in (SHT_STRTAB, SHT_SYMTAB, SHT_RELA, SHT_NOBITS) and one.body != other.body}
     labels = ("work", "base") if any(size > 0 for size in growth.values()) else ("base", "work")
+    return proved(objects, labels, growth)
+
+
+def proved(objects: dict[str, Object], labels: tuple[str, str], growth: dict[int, int]) -> Agreement:
+    """How the objects agree with labels[0]'s the one with data the
+    other lacks, growth each differing data section's change in size;
+    Unexplained if no placement of the ranges found proves it."""
     longer, shorter = objects[labels[0]], objects[labels[1]]
     found = {}
     for index, size in growth.items():

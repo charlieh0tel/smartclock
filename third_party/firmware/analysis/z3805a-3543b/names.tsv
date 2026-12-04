@@ -1978,7 +1978,7 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 0x10afbe	label	installer_spoo_exchange	read	the installer's spoo_exchange	uint32_t
 0x10afc2	label	installer_spoo_started	read	the installer's spoo_started	uint8_t
 0x10afc4	label	installer_spoo_message	read	the installer's spoo_message, which installer_spoo_task receives into	spoo_request
-0x10afdc	label	installer_spoo_receive_error	read	the installer's spoo_receive_error: request_x's error, its low byte	uint32_t
+0x10afdc	label	installer_spoo_receive_error	read	the installer's spoo_receive_error: request_x's error, its low byte	psos_error
 0x10afe0	label	installer_exception_hook	structures.md	as exception_hook	void *
 0x10afe4	label	installer_exception_hook_per_task	structures.md	as exception_hook_per_task	uint8_t
 0x10afe6	label	installer_kernel_running	structures.md	as kernel_running: installer_system_init clears it, installer_root_task sets it; installer_default_exception and installer_print_exception pause only while it is set	uint8_t

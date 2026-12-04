@@ -1007,7 +1007,18 @@ the code as it was.  Each image's verdict is `identical`, or
   past that symbol, a loop's end, and stays where it was; the check
   prints each such reference.  Each range is printed: its section, its
   start and size in the object that has it, the symbols in it, how many
-  of its bytes no symbol names, and its bytes.
+  of its bytes no symbol names, and its bytes;
+- unused data removed (or added), absorbed by padding: the same, but
+  the range is fewer bytes than the section's alignment and the
+  section keeps its size, as when a one-byte `static const` goes from
+  before an aligned one.  The bytes past the range slide down by its
+  size up to where the other object has that many zero bytes of
+  padding, which end before more bytes, on a boundary of the least
+  power of two above the size; from there every byte, symbol and
+  relocation target is where it was, and no symbol or relocation
+  straddles that end.  The range is printed with where that padding
+  starts.  A range absorbed by padding beside one that is not makes
+  the verdict `some absorbed by padding`.
 
 `EVIDENCE=1` prints the rest of each proof: every rename, the fewest
 symbols whose moving explains the new order, and how many symbols and

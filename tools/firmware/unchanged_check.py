@@ -33,14 +33,22 @@ pass if the difference is proved to be one of these, or several:
   every relocation otherwise the same.  An address where a range starts
   is inside it, unless a kept symbol ends there, when it is read as one
   past that symbol and stays where it was; each such reference is
-  printed.
+  printed;
+- unused data removed (or added), absorbed by padding: the same, but
+  for a range fewer bytes than the section's alignment, the bytes past
+  it slid down by its size up to where the other object has that many
+  zero bytes of padding, which end before more bytes, on a boundary of
+  the least power of two above the size, from where every byte, symbol and
+  relocation target is where it was; no symbol or relocation straddles
+  that end.
 
 Anything else differs, and the first difference not explained is
 printed.  Each verdict is printed with each range cut: its section, its
-start and size in the object that has it, the symbols in it, and its
-bytes; --evidence prints the rest of the proof as well: every rename,
-the fewest symbols whose moving explains the order, and how many symbols
-and relocations each range moved.
+start and size in the object that has it, the symbols in it, where the
+padding absorbing it starts, and its bytes; --evidence prints the rest
+of the proof as well: every rename, the fewest symbols whose moving
+explains the order, and how many symbols and relocations each range
+moved.
 
 make check-unchanged runs it.  Needs git and m68k-linux-gnu gcc.
 Prints each image's verdict; exits nonzero if any image's object
@@ -203,9 +211,12 @@ class Unexplained(Exception):
 @dataclass(frozen=True)
 class Range:
     """Bytes of a section, from start, in the object that has them and
-    not in the other."""
+    not in the other; resume, if given, where in that object what follows
+    is back at its own offset, the other's zero padding before it absorbing
+    the bytes, else everything past the range moves."""
     start: int
     size: int
+    resume: int | None = None
 
     @property
     def end(self) -> int:
@@ -229,7 +240,9 @@ class Agreement:
     @property
     def verdict(self) -> str:
         parts = ["names"] * self.names + ["symbol order"] * self.order
-        parts += [f"unused data {self.data}"] * bool(self.data)
+        absorbed = [cut.resume is not None for cuts in self.ranges.values() for cut in cuts]
+        padding = ", absorbed by padding" if all(absorbed) else ", some absorbed by padding" if any(absorbed) else ""
+        parts += [f"unused data {self.data}{padding}"] * bool(self.data)
         if not parts:
             return "identical"
         return "identical but for " + (", ".join(parts[:-1]) + " and " if parts[1:] else "") + parts[-1]
@@ -252,7 +265,8 @@ def moved(ranges: tuple[Range, ...], address: int) -> int | None:
             break
         if address < cut.end:
             return None
-        shift += cut.size
+        if cut.resume is None or address < cut.resume:
+            shift += cut.size
     return address - shift
 
 
@@ -260,11 +274,20 @@ def overlapping(ranges: tuple[Range, ...], start: int, size: int) -> Range | Non
     return next((cut for cut in ranges if cut.start < start + size and start < cut.end), None)
 
 
+def straddling(ranges: tuple[Range, ...], start: int, size: int) -> Range | None:
+    """The range whose resume falls inside start's size bytes, which
+    padding would split."""
+    return next((cut for cut in ranges if cut.resume is not None and start < cut.resume < start + size), None)
+
+
 def without(body: bytes, ranges: tuple[Range, ...]) -> bytes:
     kept, start = [], 0
     for cut in ranges:
         kept.append(body[start:cut.start])
         start = cut.end
+        if cut.resume is not None:
+            kept += [body[start:cut.resume], bytes(cut.size)]
+            start = cut.resume
     return b"".join(kept) + body[start:]
 
 
@@ -284,44 +307,82 @@ def first_difference(one: bytes, other: bytes) -> int:
     return common_prefix(memoryview(one), memoryview(other))
 
 
-def found_ranges(longer: bytes, shorter: bytes) -> list[tuple[Range, int]]:
+def trailing_zeros(data: bytes) -> int:
+    return len(data) - len(data.rstrip(b"\0"))
+
+
+def absorbed(one: memoryview, other: memoryview, at: int, here: int, size: int) -> tuple[int, Range, int] | None:
+    """size bytes cut from one at at, what follows slid down to here in
+    other up to the latest zero padding of size bytes there, after which
+    the two are back at their offsets: where other then agrees to, the
+    range, and how far its resume could come earlier over zeros slid; None
+    if other has no such padding."""
+    slid = common_prefix(one[at + size:], other[here:])
+    stretch = next((length for length in range(slid, -1, -1)
+                    if len(other[here + length:here + length + size]) == size
+                    and not any(other[here + length:here + length + size])), None)
+    if stretch is None:
+        return None
+    resume = at + size + stretch
+    reach = here + stretch + size + common_prefix(one[resume:], other[here + stretch + size:])
+    return reach, Range(at, size, resume), trailing_zeros(bytes(one[at + size:resume]))
+
+
+def found_ranges(longer: bytes, shorter: bytes, align: int) -> list[tuple[Range, int, int]]:
     """Ranges which, cut from longer, leave shorter, each with how far
-    it could start earlier and cut the same bytes; Unexplained if no
-    cutting leaves shorter.  At each byte where the two part, the range
-    is the cut, up to what is left of the size difference, after which
-    they agree longest."""
+    it could start earlier and cut the same bytes, and how far its
+    resume could come earlier; Unexplained if no cutting leaves shorter.
+    At each byte where the two part, the range is the cut after which
+    they agree longest: one up to what is left of the size difference,
+    or one of fewer bytes than align that padding absorbs."""
     one, other = memoryview(longer), memoryview(shorter)
     ranges = []
     at = here = 0
     left = len(longer) - len(shorter)
-    while left:
+    while True:
         alike = common_prefix(one[at:], other[here:])
         at, here = at + alike, here + alike
-        size = min(range(1, left + 1), key=lambda size: (-common_prefix(one[at + size:], other[here:]), size))
-        earliest = ranges[-1][0].end if ranges else 0
+        if at == len(longer) and here == len(shorter):
+            return ranges
+        candidates = [(here + common_prefix(one[at + size:], other[here:]), Range(at, size), 0)
+                      for size in range(1, left + 1)]
+        candidates += filter(None, (absorbed(one, other, at, here, size) for size in range(1, align)))
+        if not candidates:
+            raise Unexplained(f"byte 0x{at:x} differs")
+        _, cut, settle = min(candidates, key=lambda candidate: (-candidate[0], candidate[1].resume is not None,
+                                                                candidate[1].size))
+        earliest = ranges[-1][0].resume or ranges[-1][0].end if ranges else 0
         slide = 0
-        while at - slide > earliest and longer[at - slide - 1] == longer[at + size - slide - 1]:
+        while at - slide > earliest and longer[at - slide - 1] == longer[at + cut.size - slide - 1]:
             slide += 1
-        ranges.append((Range(at, size), slide))
-        at, left = at + size, left - size
-    if one[at:] != other[here:]:
-        raise Unexplained(f"byte 0x{at + first_difference(longer[at:], shorter[here:]):x} differs")
-    return ranges
+        ranges.append((cut, slide, settle))
+        if cut.resume is None:
+            at, left = cut.end, left - cut.size
+        else:
+            here += cut.resume - at
+            at = cut.resume
 
 
-def placements(longer: Object, shorter: Object, found: dict[int, list[tuple[Range, int]]]):
+def placements(longer: Object, shorter: Object, found: dict[int, list[tuple[Range, int, int]]]):
     """Each way of placing the found ranges the bytes allow, those
     starting where a symbol the other object does not name starts
-    first, then those keeping the section's alignment."""
+    first, then those keeping the section's alignment; and of those
+    absorbed by padding, those resuming where a symbol starts first,
+    then those resuming on the section's alignment."""
     names = {symbol.name for symbol in shorter.symbols}
     starts = {(symbol.shndx, symbol.value) for symbol in longer.symbols if symbol.name not in names}
+    begins = {(symbol.shndx, symbol.value) for symbol in longer.symbols if symbol_type(symbol) != STT_SECTION}
     choices = []
     for index, ranges in found.items():
         align = max(longer.sections[index].addralign, 1)
-        for cut, slide in ranges:
-            moves = sorted(range(slide + 1), key=lambda back: ((index, cut.start - back) not in starts,
-                                                               (cut.start - back) % align != 0, back))
-            choices.append([(index, Range(cut.start - back, cut.size)) for back in moves])
+        for cut, slide, settle in ranges:
+            placed = [Range(cut.start - back, cut.size, cut.resume and cut.resume - early)
+                      for back in range(slide + 1) for early in range(settle + 1)]
+            placed.sort(key=lambda each: ((index, each.start) not in starts, each.start % align != 0,
+                                          each.resume is not None and (index, each.resume) not in begins,
+                                          (each.resume or 0) % align != 0, cut.start - each.start,
+                                          (cut.resume or 0) - (each.resume or 0)))
+            choices.append([(index, each) for each in placed])
     for chosen in itertools.islice(itertools.product(*choices), PLACEMENTS_TRIED):
         ranges = {index: () for index in found}
         for index, cut in chosen:
@@ -398,9 +459,22 @@ class Proof:
     def cut(self, index: int, one: Section, other: Section, ranges: tuple[Range, ...]):
         align = max(one.addralign, 1)
         for cut in ranges:
-            if cut.size % align:
-                raise Unexplained(f"{self.section_name(index)}: {cut.size} bytes at 0x{cut.start:x} are not a "
-                                  f"whole number of its {align}-byte alignment")
+            if cut.resume is None:
+                if cut.size % align:
+                    raise Unexplained(f"{self.section_name(index)}: {cut.size} bytes at 0x{cut.start:x} are not a "
+                                      f"whole number of its {align}-byte alignment")
+                continue
+            if cut.size >= align:
+                raise Unexplained(f"{self.section_name(index)}: {cut.size} bytes at 0x{cut.start:x}, absorbed by "
+                                  f"padding, are not fewer than its {align}-byte alignment")
+            # Padding of size bytes aligns what follows it to at least
+            # the least power of two above size.
+            boundary = 1 << cut.size.bit_length()
+            end = moved(ranges, cut.resume)
+            if end % boundary or end >= len(other.body):
+                raise Unexplained(f"{self.section_name(index)}: the padding absorbing {cut.size} bytes at "
+                                  f"0x{cut.start:x} ends at 0x{end:x} in {self.labels[1]}, not before bytes on "
+                                  f"a {boundary}-byte boundary")
         rest = without(one.body, ranges)
         if rest != other.body:
             raise Unexplained(f"{self.section_name(index)}: with the ranges cut, byte "
@@ -412,6 +486,10 @@ class Proof:
         ranges = self.ranges.get(symbol.shndx, ())
         if not ranges or symbol_type(symbol) == STT_SECTION:
             return replace(symbol, name="")
+        cut = straddling(ranges, symbol.value, symbol.size)
+        if cut:
+            raise Unexplained(f"symbol {symbol.name} at 0x{symbol.value:x}, {symbol.size} bytes, straddles "
+                              f"0x{cut.resume:x}, where padding ends in {self.section_name(symbol.shndx)}")
         cut = overlapping(ranges, symbol.value, max(symbol.size, 1))
         if cut is None:
             return replace(symbol, name="", value=moved(ranges, symbol.value))
@@ -509,6 +587,9 @@ class Proof:
                     continue
                 if cut:
                     raise Unexplained(f"{where}: straddles the range 0x{cut.start:x}+{cut.size}")
+                cut = straddling(located, relocation.offset, width) if located else None
+                if cut:
+                    raise Unexplained(f"{where}: straddles 0x{cut.resume:x}, where padding ends")
                 kept.append((where, relocation))
             others = self.shorter.relocations[index]
             if len(kept) != len(others):
@@ -573,9 +654,11 @@ class Proof:
                 body = section.body[cut.start:cut.end]
                 unnamed = cut.size - named
                 rest = f", {unnamed} bytes no symbol names" if unnamed else ""
+                padding = "" if cut.resume is None else \
+                    f", absorbed by padding at 0x{moved(ranges, cut.resume) - cut.size:x} in {self.labels[1]}"
                 lines.append(f"{section.name}: {self.agreement.data} 0x{cut.start:x}+{cut.size} in "
                              f"{self.labels[0]} ({', '.join(symbol.name for symbol in inside) or 'no symbol'}"
-                             f"{rest}): {shown(body, limit)}")
+                             f"{rest}){padding}: {shown(body, limit)}")
         return lines
 
 
@@ -591,7 +674,16 @@ def compare(base: bytes, work: bytes) -> Agreement:
               for index, (one, other) in enumerate(zip(objects["base"].sections, objects["work"].sections))
               if one.type not in (SHT_STRTAB, SHT_SYMTAB, SHT_RELA, SHT_NOBITS) and one.body != other.body}
     labels = ("work", "base") if any(size > 0 for size in growth.values()) else ("base", "work")
-    return proved(objects, labels, growth)
+    # Data absorbed by padding leaves each section its size, and either
+    # object may be the one with it.
+    directions = [labels] + [labels[::-1]] * bool(growth and not any(growth.values()))
+    first = None
+    for labels in directions:
+        try:
+            return proved(objects, labels, growth)
+        except Unexplained as error:
+            first = first or error
+    raise first
 
 
 def proved(objects: dict[str, Object], labels: tuple[str, str], growth: dict[int, int]) -> Agreement:
@@ -602,13 +694,13 @@ def proved(objects: dict[str, Object], labels: tuple[str, str], growth: dict[int
     found = {}
     for index, size in growth.items():
         section = longer.sections[index]
-        if not size or section.type != SHT_PROGBITS or section.flags & SHF_EXECINSTR \
-                or (size > 0) != (labels[0] == "work"):
+        if section.type != SHT_PROGBITS or section.flags & SHF_EXECINSTR \
+                or (size < 0 if labels[0] == "work" else size > 0):
             body = shorter.sections[index].body
             raise Unexplained(f"section {index} ({section.name}): byte 0x{first_difference(section.body, body):x} "
                               "differs")
         try:
-            found[index] = found_ranges(section.body, shorter.sections[index].body)
+            found[index] = found_ranges(section.body, shorter.sections[index].body, max(section.addralign, 1))
         except Unexplained as error:
             raise Unexplained(f"section {index} ({section.name}): {error}") from None
     first = None

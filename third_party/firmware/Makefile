@@ -402,7 +402,8 @@ $(CPU32_LIBGCC): $(ROOT)/tools/firmware/cpu32_libgcc.py $(GCC_VENDORED)
 # compiled as check-decompiled compiles it, differs at the working tree
 # from at BASE, a git ref, in anything but what tools/firmware/unchanged_check.py
 # proves harmless, each image's verdict saying which: names, symbol
-# order, unused data removed or added, each range cut printed; its tests
+# order, unused data removed or added, absorbed by padding or not, each
+# range cut printed; its tests
 # first.  EVIDENCE=1 prints the rest of each proof.
 # check-unchanged-verdicts runs the tests alone.
 BASE ?= origin/main

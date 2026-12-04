@@ -831,9 +831,8 @@ static const uint8_t SCREEN_SATELLITE_ROWS = 6;
  * mode lines with TFOM, FFOM, the TI and holdover beside them,
  * acquisition with the satellites and the position, and the health
  * monitor (0x4a8a8). */
-void status_screen(status_snapshot_record* snapshot, char clear,
+void status_screen(status_snapshot_record* snapshot, bool clear,
                    write_function* write, printf_function* print) {
-  static const char CLEAR = 1;
   static const char ESCAPE = 0x1b;
   static const uint8_t PREDICTION_DIGITS = 4;
   static const uint8_t RAIM_MARK = 15; /* where the health line shows it */
@@ -860,7 +859,7 @@ void status_screen(status_snapshot_record* snapshot, char clear,
   char line[80];
   char text[41];
 
-  if (clear == CLEAR) {
+  if (clear) {
     print("%c%c%c%c%c%c%c", ESCAPE, '[', '2', 'J', ESCAPE, '[', 'H');
   }
   write(
@@ -1030,7 +1029,7 @@ void status_screen(status_snapshot_record* snapshot, char clear,
  * :SYSTem:PRINt?; its first argument unread (0x4af94). */
 void status_screen_print(uint8_t unread, write_function* write,
                          printf_function* print) {
-  status_screen(&status_screen_snapshot, 0, write, print);
+  status_screen(&status_screen_snapshot, false, write, print);
 }
 
 /* A @@Bb record's class by its health, none for no record. */

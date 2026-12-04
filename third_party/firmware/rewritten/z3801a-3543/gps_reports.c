@@ -153,10 +153,10 @@ void gps_print_1pps(void) {
     console_write("(no GPS receiver errors were logged)\r\n");
     return;
   }
-  status_screen(&status_snapshot_latest, 0, console_write,
+  status_screen(&status_snapshot_latest, false, console_write,
                 (printf_function*)printf);
   console_write("\r\n\r\n");
-  status_screen(&status_snapshot_flagged, 0, console_write,
+  status_screen(&status_snapshot_flagged, false, console_write,
                 (printf_function*)printf);
   console_write("\r\n\r\n");
   gps_command_log_entry* read = command_log_snapshot.read;

@@ -587,7 +587,7 @@
 0x182ec	function	selftest_execute	context	runs entry n of the test table 0x18458 twice between selftest_begin and selftest_end, with selftest.running set	void selftest_execute(selftest_test_number test)
 0x18314	call	selftest_test	read	the selected self-test, run 0	void selftest_test(char_slot run)
 0x1831c	call	selftest_test	read	the selected self-test again, run 1	void selftest_test(char_slot run)
-0x1833c	function	selftest_report_fail	context	prints "%s FAIL" when its test failed and selftest_aborted is false
+0x1833c	function	selftest_report_fail	context	prints "%s FAIL" when its test failed and selftest_aborted is false	void selftest_report_fail(int32_t failed, char *name, bool continued)
 0x100c42	label	selftest_abort	context	selftest_abort_wait sets it while a test runs; selftest_begin, selftest_end and selftest_init clear it	uint8_t
 0x100c24	label	selftest	structures.md	the self-tests' results and what selftest_run reports	selftest_results
 0x1841a	function	selftest_abort_wait	context	if a test is running, sets selftest_abort and waits until it stops; returns whether one was
@@ -787,7 +787,7 @@
 0x17f2c	function	selftest_power	entry 11; "POWER: 5V", "15V", "-15V"	the self-test of the 5 V, 15 V and -15 V supplies	void selftest_power(char_slot run)
 0x17fc0	function	selftest_interpolator_calibration	the self-test table 0x18458's entry 12	on selftest_execute's second pass, its argument 1, runs interpolator_selftest	void selftest_interpolator_calibration(char_slot run)
 0x17fd0	function	selftest_interpolator_sample	entry 13	on selftest_execute's second pass, its argument 1, runs interpolator_sample_test	void selftest_interpolator_sample(char_slot run)
-0x18600	function	selftest_print_failure	"FAIL:", "%s, error code: %02X"	prints a failed self-test's name and error code
+0x18600	function	selftest_print_failure	"FAIL:", "%s, error code: %02X"	prints a failed self-test's name and error code	void selftest_print_failure(bool clear_eeprom)
 0x1606c	function	os_report_cpu	"Free CPU cycles: count 0x%08X, approx %2d%%"; os_process_report calls it	prints the free CPU cycles counted and the share they make	void os_report_cpu(printf_function *print)
 0x16118	function	os_report_exchange	an exchange's line, "fifo", "prio"	prints one exchange's line of the kernel report	void os_report_exchange(undefined4 *param_1, printf_function *print)
 0x161f6	function	task_status_name	"susp", "paus", "vblk", "xblk", "mblk", "spwn"	the four-letter name of a task's state	char *task_status_name(void *task)
@@ -830,7 +830,7 @@
 0x463c2	function	leap_event_create	"Error in creating leapsecond event"	creates the leap second event
 0x44f5e	function	sync_perform	"Peforming sync"	synchronizes the outputs to GPS time
 0x45bb8	function	pll_powerup_suffix_index	screen-format-strings.md's ladder: the power-up sub-state's suffix index	the power-up sub-state, as the status screen's suffix index	pll_powerup_suffix pll_powerup_suffix_index(void)
-0x4a8ea	function	status_screen	"Receiver Status", "[ Outputs Valid ]", "HEALTH MONITOR", "Satellite Status"	prints the receiver status screen; clear 1 clears the terminal first (0x4a908)	void status_screen(status_snapshot_record *snapshot, char clear, write_function *write, printf_function *print)
+0x4a8ea	function	status_screen	"Receiver Status", "[ Outputs Valid ]", "HEALTH MONITOR", "Satellite Status"	prints the receiver status screen; clear 1 clears the terminal first (0x4a908)	void status_screen(status_snapshot_record *snapshot, bool clear, write_function *write, printf_function *print)
 0x4a8ea	local	raim_option	read	gps_message_supported's answer for @@Bn, cleared first (0x4a904)	uint8_t @ -0x7e
 0x4a8ea	local	line	read	the line it builds and prints: a mode line, the holdover line, a right-hand column, the health monitor's tests, with a | at 15 (0x4af8e) without Time RAIM	char[80] @ -0x7d
 0x4ab42	call	print	read	a mode line	int print(char *format, char *line)
@@ -1087,7 +1087,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x251e4	function	scpi_scale_by_power_of_ten	docs/scpi/README.md, run	the double in D0:D1 times 10 to the word at A0 less 16, by the tables at 0x256ae and 0x25b36; the sign from the word 10 bytes before; -9 beyond 309		convention=register; confidence=run; in=D0:D1 double value, A0 short *exponent, A1 double *powers; out=D0:D1 double; returns=ccr; error=D0.w -9 beyond 309; family=scpi-engine
 0x252bc	function	scpi_double_multiply	docs/scpi/README.md, run	D0:D1 times D2:D3, the engine's own IEEE multiply		convention=register; confidence=run; in=D0:D1 double a, D2:D3 double b; out=D0:D1 double; returns=ccr; error=D2 -2 underflow, D2 -1 overflow; preserves=A0; family=scpi-engine
 0x25468	function	scpi_double_multiply_short	docs/scpi/README.md, read	scpi_double_multiply's path for an operand whose mantissa fits in 16 bits		convention=other; confidence=read; family=scpi-engine
-0x2553a	function	scpi_real_to_text	docs/scpi/README.md, run	a double as NR3 text, so many significant digits and no digit below the resolution given; -308 keeps them all; C-callable assembly that branches on scpi_double_to_decimal's Z, written as C over a register-bound call
+0x2553a	function	scpi_real_to_text	docs/scpi/README.md, run	a double as NR3 text, so many significant digits and no digit below the resolution given; -308 keeps them all; C-callable assembly that branches on scpi_double_to_decimal's Z, written as C over a register-bound call	uint32_t scpi_real_to_text(int32_t high, int32_t low, uint8_t *text, int16_t digits, int16_t exponent_width, int16_t resolution, bool point)
 0x2553a	local	exponent_digits	read	the exponent's four digits, two from decimal_digit_pairs for its hundreds and two for the rest	char[4] @ -0x8
 0x2c1ee	local	step	read	the step clamp_float_to_step_double is given, 1e-9 and load_long	scpi_step @ -0xc
 0x2c494	local	unit_step	read	the degrees' and minutes' step, 1 and the routine at 0x32e26	scpi_step @ -0x24
@@ -1177,7 +1177,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x4173e	function	aging_fit_collect	context	if the curv task has signaled 0x100, copies its fit's results into pll; efc_history_update calls it first
 0x464de	function	leds_update	context	writes the status flags to the latch at 0x300000, which the self-test walks a bit through: the front-panel lamps
 0x470aa	function	gps_command_send	context	maps the pending GPS command code at 0x10256c to an Oncore command and sends it
-0x433b6	function	pll_scpi_complete	context	once the reply flag is set: clears it, reports failure, finishes the SCPI command and signals its task; otherwise counts
+0x433b6	function	pll_scpi_complete	context	once the reply flag is set: clears it, reports failure, finishes the SCPI command and signals its task; otherwise counts	void pll_scpi_complete(int32_t *unexpected, bool success)
 0x433fc	function	gps_diag_complete	context	once the reply flag is set: clears it and signals the waiting task; otherwise counts
 0x30b66	function	lifetime_update	context	on a new date: counts it, saves the EFC in normal PLL, writes the lifetime record and reschedules its clock event	void lifetime_update(int32_t date)
 0x30b30	function	lifetime_event_run	lifetime_update's clock event	takes the GPS date into lifetime.date when time_valid, counts lifetime.count, takes pll.efc in normal PLL, and lifetime_record_write	void lifetime_event_run(void)
@@ -1531,7 +1531,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 #
 # the QSPI driver, the 1PPS monitors and the SCPI parser
 0x20578	function	qspi_queue_setup	context	writes a QSPI device's transfer into the QSM's queue RAM and command words, by the device's number	uint8_t qspi_queue_setup(qspi_device device, uint16_t *transmit, uint16_t count, uint8_t read, uint16_t *spcr1)
-0x2081e	function	qspi_start	context	sets a transfer up and starts it, or releases the QSPI, and waits until it is done	void qspi_start(qspi_device device, uint16_t *transmit, uint16_t count, char read)
+0x2081e	function	qspi_start	context	sets a transfer up and starts it, or releases the QSPI, and waits until it is done	void qspi_start(qspi_device device, uint16_t *transmit, uint16_t count, bool read)
 0x20902	function	qspi_init	context	the QSPI device's init, device 1's function 0: clears the QSM's queue RAM and sets SPCR0 to SPCR3 up		convention=register; confidence=read; preserves=D0, D1, A0, A1; family=device
 0x20a62	function	qspi_transfer_raw	context	takes the QSPI and runs a transfer, D0 the device, A1 the buffers and D2 the count		convention=register; confidence=read; in=D0 char device, A1 void *buffers, D2 short count; family=qspi
 0x23980	function	fpga_verify	context	fpga_verify_chip for chip 0 or 1	uint8_t fpga_verify(fpga_configuration_index configuration, char with_task_name)

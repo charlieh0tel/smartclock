@@ -842,9 +842,8 @@ static const uint8_t SCREEN_ALARMS_MOST = 0x8f;
  * beside them, acquisition with the satellites, a row for each of the
  * receiver's channels, and the position, the health monitor and the
  * alarms, which it marks in the snapshot's alarms first (0x560a0). */
-void status_screen(status_snapshot_record* snapshot, char clear,
+void status_screen(status_snapshot_record* snapshot, bool clear,
                    write_function* write, printf_function* print) {
-  static const char CLEAR = 1;
   static const char ESCAPE = 0x1b;
   static const uint8_t PREDICTION_DIGITS = 4;
   static const uint8_t RAIM_MARK = 15; /* where the health line shows it */
@@ -884,7 +883,7 @@ void status_screen(status_snapshot_record* snapshot, char clear,
   char health[80];
   char text[44];
 
-  if (clear == CLEAR) {
+  if (clear) {
     print("%c%c%c%c%c%c%c", ESCAPE, '[', '2', 'J', ESCAPE, '[', 'H');
   }
   for (card = SCREEN_CARD_LINES;
@@ -1164,7 +1163,7 @@ void status_screen_print(uint8_t port, write_function* write,
 
   status_screen(port == SECOND ? &status_screen_snapshots[1]
                                : &status_screen_snapshots[0],
-                0, write, print);
+                false, write, print);
 }
 
 /* A visible satellite's class by its health, none for no record; a

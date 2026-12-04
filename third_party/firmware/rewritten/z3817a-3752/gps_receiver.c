@@ -463,7 +463,7 @@ void raim_monitor(void) {
     case GPS_RAIM_ALARM_DETECTED:
       if (raim->solution_status == ONCORE_RAIM_OK) {
         gps.raim_assessment = GPS_RAIM_OK;
-      } else if (!uptime_elapsed(&raim_suspect_time, 1, &elapsed)) {
+      } else if (!uptime_elapsed(&raim_suspect_time, true, &elapsed)) {
         raim_suspect_time = get_uptime();
       } else if ((uint32_t)elapsed >= RAIM_ALARM_SECONDS) {
         gps.raim_assessment = GPS_RAIM_ALARM;
@@ -527,7 +527,7 @@ static void gps_receiver_command_monitor(void) {
         gps.command_monitor_state = GPS_COMMAND_MONITOR_STANDBY;
       } else if (gps.command_monitor_enabled == 0) {
         gps.command_monitor_state = GPS_COMMAND_MONITOR_DISABLED;
-      } else if (!uptime_elapsed(&gps.command_monitor_time, 1, &elapsed)) {
+      } else if (!uptime_elapsed(&gps.command_monitor_time, true, &elapsed)) {
         gps.command_monitor_time = get_uptime();
       } else if ((uint32_t)elapsed > QUERY_INTERVAL) {
         gps_request_post(GPS_SENDER_COMMAND_MONITOR, GPS_POST_STEP, NULL,
@@ -807,7 +807,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
 
   if (previous == GPS_SYNC_ASSESSING || previous == GPS_SYNC_QUESTIONABLE ||
       previous == GPS_SYNC_QUESTIONABLE_CLEARING) {
-    uptime_elapsed(&reference->validation_start, 1,
+    uptime_elapsed(&reference->validation_start, true,
                    (int32_t*)&reference->elapsed);
   }
   if (usable && good) {

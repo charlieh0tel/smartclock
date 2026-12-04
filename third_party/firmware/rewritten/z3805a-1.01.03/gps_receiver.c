@@ -460,7 +460,7 @@ void raim_monitor(void) {
     case GPS_RAIM_ALARM_DETECTED:
       if (raim->solution_status == ONCORE_RAIM_OK) {
         gps.raim_assessment = GPS_RAIM_OK;
-      } else if ((uint8_t)uptime_elapsed(&raim_suspect_time, 1, &elapsed) ==
+      } else if ((uint8_t)uptime_elapsed(&raim_suspect_time, true, &elapsed) ==
                  0) {
         raim_suspect_time = get_uptime();
       } else if ((uint32_t)elapsed >= RAIM_ALARM_SECONDS) {
@@ -542,7 +542,7 @@ static void gps_receiver_command_monitor(void) {
         break;
       }
       uint8_t reached =
-          (uint8_t)uptime_elapsed(&gps.command_monitor_time, 1, &elapsed);
+          (uint8_t)uptime_elapsed(&gps.command_monitor_time, true, &elapsed);
 
       if (reached != 0 && (uint32_t)elapsed > QUERY_INTERVAL) {
         gps_request_post(GPS_SENDER_COMMAND_MONITOR, GPS_POST_STEP, NULL,
@@ -735,7 +735,7 @@ void poll_monitor(void) {
         break;
       }
       const uint8_t reached =
-          (uint8_t)uptime_elapsed(&gps.poll_monitor_time, 1, &elapsed);
+          (uint8_t)uptime_elapsed(&gps.poll_monitor_time, true, &elapsed);
       const uint32_t interval =
           (gps.field_592 & GPS_FIELD_592_BIT_1) != 0 && gps.utc_offset != 0
               ? LONG_INTERVAL
@@ -889,7 +889,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
 
   if (previous == GPS_SYNC_ASSESSING || previous == GPS_SYNC_QUESTIONABLE ||
       previous == GPS_SYNC_QUESTIONABLE_CLEARING) {
-    uptime_elapsed(&reference->validation_start, 1,
+    uptime_elapsed(&reference->validation_start, true,
                    (int32_t*)&reference->elapsed);
   }
   if (usable && good) {

@@ -491,7 +491,7 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
                                 uint32_t* start) {
   int32_t elapsed;
 
-  return uptime_elapsed(start, 1, &elapsed) &&
+  return uptime_elapsed(start, true, &elapsed) &&
          (uint32_t)elapsed > oncore_message_entry_at(message)->timeout;
 }
 

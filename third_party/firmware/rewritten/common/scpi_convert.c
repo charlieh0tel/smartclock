@@ -101,7 +101,7 @@ int32_t scpi_number_to_double(scpi_number* number, double* value,
 
 /* Zero's text, "+0", or "+0.0" with the point, which raises the
  * exponent, the resolution, by one; where its "E" goes. */
-static uint8_t* scpi_engine_zero_text(uint8_t* text, char point,
+static uint8_t* scpi_engine_zero_text(uint8_t* text, bool point,
                                       int16_t* exponent) {
   text[0] = '+';
   text[1] = '0';
@@ -121,7 +121,7 @@ static uint8_t* scpi_engine_zero_text(uint8_t* text, char point,
  * refuses, or an exponent too wide. */
 uint32_t scpi_real_to_text(int32_t high, int32_t low, uint8_t* text,
                            int16_t digits, int16_t exponent_width,
-                           int16_t resolution, char point) {
+                           int16_t resolution, bool point) {
   /* The exponent's four digits, two pairs from decimal_digit_pairs. */
   static const int8_t EXPONENT_MOST_DIGITS = 4;
   static const int16_t EXPONENT_PAIR = 100;

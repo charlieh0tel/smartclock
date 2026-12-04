@@ -270,9 +270,8 @@ static bool screen_reference_valid(uint8_t valid, uint8_t pps_dead) {
  * Z3816A 4001's code but for this image's own headings while nothing is
  * tracked, "antenna sho" and "rted" for an over current (0x51700), and
  * its health table's entries, the 58503A's. */
-void status_screen(status_snapshot_record* snapshot, char clear,
+void status_screen(status_snapshot_record* snapshot, bool clear,
                    write_function* write, printf_function* print) {
-  static const char CLEAR = 1;
   static const char ESCAPE = 0x1b;
   static const uint8_t PREDICTION_DIGITS = 4;
   static const uint8_t RAIM_MARK = 15; /* where the health line shows it */
@@ -304,7 +303,7 @@ void status_screen(status_snapshot_record* snapshot, char clear,
   char line[80];
   char text[41];
 
-  if (clear == CLEAR) {
+  if (clear) {
     print("%c%c%c%c%c%c%c", ESCAPE, '[', '2', 'J', ESCAPE, '[', 'H');
   }
   write(
@@ -1123,7 +1122,7 @@ void status_screen_print(uint8_t port, write_function* write,
 
   status_screen(port == SECOND ? &status_screen_snapshots[1]
                                : &status_screen_snapshots[0],
-                0, write, print);
+                false, write, print);
 }
 
 /* A satellite's cell: "%2d %3d" elevation and azimuth, or what its

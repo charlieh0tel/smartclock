@@ -40,7 +40,7 @@ void ram_pattern_test_locked(void) {
 
 /* Prints "NAME FAIL" when failed is nonzero and the self-test was not
  * aborted, without the line's end when continued. */
-void selftest_report_fail(int32_t failed, char* name, char continued) {
+void selftest_report_fail(int32_t failed, char* name, bool continued) {
   char text[SELFTEST_REPORT_LENGTH];
 
   if (failed == 0 || selftest_aborted()) {

@@ -34,7 +34,7 @@ void qspi_release(void) {
  * releases the lock; then waits while the interrupt has the transfer
  * running. */
 void qspi_start(qspi_device device, uint16_t* transmit, uint16_t count,
-                char read) {
+                bool read) {
   uint16_t spcr1;
 
   qspi.running = 0;

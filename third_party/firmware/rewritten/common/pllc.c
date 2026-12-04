@@ -108,13 +108,13 @@ uint16_t scpi_param_saved_in_record(void) {
 /* The GPS's reply to a request: finishes the pending one, reporting a
  * failure, and signals the waiting task; with none pending, counts the
  * reply in *unexpected. */
-void pll_scpi_complete(int32_t* unexpected, char success) {
+void pll_scpi_complete(int32_t* unexpected, bool success) {
   if (pll_scpi_reply_pending == 0) {
     (*unexpected)++;
     return;
   }
   pll_scpi_reply_pending = 0;
-  if (success == 0) {
+  if (!success) {
     status_report_from(STATUS_EXECUTION_ERROR, pll_scpi_source);
   }
   finish_scpi_cmd();

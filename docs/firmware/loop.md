@@ -434,7 +434,13 @@ to 0 moved its DAC word by c·s at the next update (`efc.md`, "The
 regression").  The Z3805A's loop reads channel 3 of its monitors
 (`adc_average`, `0x2410e`), the oscillator current, and 3704's channel
 6, `Primary oven current` (`0x222a6`); each is the 0.1 / 0.9
-exponential average, 250 until the first reading.  The Z3801A's
+exponential average, 250 until the first reading.  In 3704 each
+channel is filtered every 0.78 s, a time constant of about 7.4 s:
+`hmon_task`, signaled every ten ticks of the 1024 Hz interrupt
+(`structures.md`, "The tasks' cells"), calls `hmon_channel_step` every
+`CHANNEL_TICKS`, 10, of those, round robin through
+`MONITORS_CHANNELS`, 8, and `monitor_filter_add` keeps
+`MONITORS_FILTER_KEEP`, 0.9 (`rewritten/58503a-3704/monitors.c`).  The Z3801A's
 image reads channel 3 of its own function, `FUN_00022fd2`; its report
 strings list Temperature, 5V, +15V, −15V, Oven, Double oven and Antenna
 current, but which is its channel 3 was not traced.

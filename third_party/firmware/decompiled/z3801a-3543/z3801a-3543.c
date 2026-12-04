@@ -7124,7 +7124,7 @@ extern uint32_t installer_task_spoo; /* 0010afba */
 extern uint32_t installer_spoo_exchange; /* 0010afbe */
 extern uint8_t installer_spoo_started; /* 0010afc2 */
 extern spoo_request installer_spoo_message; /* 0010afc4 */
-extern uint32_t installer_spoo_receive_error; /* 0010afdc */
+extern psos_error installer_spoo_receive_error; /* 0010afdc */
 extern void * installer_exception_hook; /* 0010afe0 */
 extern uint8_t installer_exception_hook_per_task; /* 0010afe4 */
 extern uint8_t installer_kernel_running; /* 0010afe6 */

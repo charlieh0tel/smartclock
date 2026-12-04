@@ -176,7 +176,7 @@ static char* screen_survey_suspended(const status_snapshot_record* snapshot) {
  * the angle, or "--" before the engine has echoed the position hold or
  * sent its status (0x5079a, 0x50806). */
 static void screen_angle_line(status_snapshot_record* snapshot, int32_t mas,
-                              char longitude, char* axis, char* line) {
+                              bool longitude, char* axis, char* line) {
   char angle[25];
   char label[11];
 
@@ -248,10 +248,10 @@ void status_screen_position(uint8_t row, status_snapshot_record* snapshot,
       }
       break;
     case SCREEN_ROW_LATITUDE:
-      screen_angle_line(snapshot, snapshot->position[0], 0, "LAT", line);
+      screen_angle_line(snapshot, snapshot->position[0], false, "LAT", line);
       break;
     case SCREEN_ROW_LONGITUDE:
-      screen_angle_line(snapshot, snapshot->position[1], 1, "LON", line);
+      screen_angle_line(snapshot, snapshot->position[1], true, "LON", line);
       break;
     case SCREEN_ROW_HEIGHT:
       status_screen_height(snapshot, line);
@@ -777,7 +777,7 @@ oncore_visible_satellite* satellite_find(uint8_t id,
 /* An angle in mas, a double, as its hemisphere, N or S for a latitude,
  * E or W, then "%4d:%02d:%06.7f" degrees, minutes and seconds
  * (0x4e2c6). */
-void format_dms_precise(char* text, double mas, char latitude) {
+void format_dms_precise(char* text, double mas, bool latitude) {
   gps_format_dms(text, mas, latitude, "%c%4d:%02d:%06.7f");
 }
 
@@ -869,7 +869,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
  * zero, then "%4d:%02d:%06.3f" degrees, minutes and seconds; the
  * hemisphere blank too for what rounds to zero, or for a longitude to
  * 180 degrees (0x4e238). */
-void format_dms(int32_t mas, char longitude, char* text) {
+void format_dms(int32_t mas, bool longitude, char* text) {
   uint16_t degrees;
   uint8_t minutes;
   double seconds;
@@ -880,7 +880,7 @@ void format_dms(int32_t mas, char longitude, char* text) {
   sprintf(text, "%c%4d:%02d:%06.3f", (int32_t)hemisphere, (uint32_t)degrees,
           (uint32_t)minutes, seconds);
   if (screen_equal(text + 1, "   0:00:00.000") ||
-      (longitude == 1 && screen_equal(text + 1, " 180:00:00.000"))) {
+      (longitude && screen_equal(text + 1, " 180:00:00.000"))) {
     text[0] = ' ';
   }
 }

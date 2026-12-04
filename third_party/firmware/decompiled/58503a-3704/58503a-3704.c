@@ -10540,7 +10540,7 @@ void log_page_clear(void *param_1);
 log_entry * log_page_free_entry(log_page *page);
 uint8_t log_flush(void);
 uint32_t log_append(char *format,int32_t argument_1,int32_t argument_2);
-void report_clamped(char too_large,request_source source);
+void report_clamped(bool too_large,request_source source);
 float float_table_index(float *param_1,int16_t param_2);
 uint32_t clamp_float(float *value,float *clamped,float *minimum,float *maximum,request_source source
                     );
@@ -10756,8 +10756,8 @@ front_panel_mode front_panel_send_line(front_panel_lamp lamps,char *text);
 void running_average_update(int32_t param_1,double *param_2,uint32_t param_3);
 void mas_to_dms(int32_t param_1,uint16_t *param_2,uint8_t *param_3,double *param_4);
 void dms_to_mas(int32_t *mas,uint16_t degrees,uint8_t minutes,double seconds);
-void format_dms(int32_t param_1,char param_2,char *param_3);
-void format_dms_precise(char *text,double mas,char latitude);
+void format_dms(int32_t mas,bool longitude,char *text);
+void format_dms_precise(char *text,double mas,bool latitude);
 void format_angle(char *text,int32_t mas,uint8_t latitude);
 void format_duration(double param_1,char *param_2);
 void gps_print_best_combinations(void);
@@ -10923,7 +10923,7 @@ gps_response_match(gps_request_code_word message,uint8_t *sent,uint8_t length,gp
                   ,gps_request_code_word index,uint8_t *response,int16_t response_length);
 int32_t gps_message_to_text(uint8_t *message,uint8_t length,char *text);
 void front_panel_signal_pps(void);
-void front_panel_format_dms(char *text,double mas,char latitude);
+void front_panel_format_dms(char *text,double mas,bool latitude);
 char front_panel_parity_letter(serial_parity parity);
 int32_t front_panel_baud(serial_baud baud);
 uint8_t front_panel_satellites(void);

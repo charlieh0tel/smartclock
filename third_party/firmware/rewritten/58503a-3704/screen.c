@@ -45,7 +45,7 @@ static const char SCREEN_LIST_TRACKED = 1;
 /* An angle in mas, a double, as its hemisphere, N or S for a latitude,
  * E or W, then "%4d:%02d:%06.7f" degrees, minutes and seconds
  * (0x48364). */
-void format_dms_precise(char* text, double mas, char latitude) {
+void format_dms_precise(char* text, double mas, bool latitude) {
   gps_format_dms(text, mas, latitude, "%c%4d:%02d:%06.7f");
 }
 
@@ -130,7 +130,7 @@ static char* screen_survey_suspended(const status_snapshot_record* snapshot) {
 /* A latitude or longitude row: the position's source and its axis, then
  * the angle (0x4a7fe, 0x4a842). */
 static void screen_angle_line(status_snapshot_record* snapshot, int32_t mas,
-                              char longitude, char* axis, char* line) {
+                              bool longitude, char* axis, char* line) {
   char angle[16];
   char label[10];
 
@@ -192,10 +192,10 @@ void status_screen_position(uint8_t row, status_snapshot_record* snapshot,
       }
       break;
     case SCREEN_ROW_LATITUDE:
-      screen_angle_line(snapshot, snapshot->position[0], 0, "LAT", line);
+      screen_angle_line(snapshot, snapshot->position[0], false, "LAT", line);
       break;
     case SCREEN_ROW_LONGITUDE:
-      screen_angle_line(snapshot, snapshot->position[1], 1, "LON", line);
+      screen_angle_line(snapshot, snapshot->position[1], true, "LON", line);
       break;
     case SCREEN_ROW_HEIGHT:
       status_screen_height(snapshot, line);
@@ -1200,16 +1200,16 @@ void satellite_status(uint8_t tracked, uint8_t id, satellite_sets* sets,
 /* An angle in mas as its hemisphere, N or S, E or W by longitude, then
  * "%4d:%02d:%06.3f" degrees, minutes and seconds; a blank hemisphere for
  * zero or what rounds to it. */
-void format_dms(int32_t mas, char longitude, char* text) {
+void format_dms(int32_t mas, bool longitude, char* text) {
   uint16_t degrees;
   uint8_t minutes;
   double seconds;
   char hemisphere;
 
   if (mas > 0) {
-    hemisphere = longitude == 0 ? 'N' : 'E';
+    hemisphere = !longitude ? 'N' : 'E';
   } else if (mas < 0) {
-    hemisphere = longitude == 0 ? 'S' : 'W';
+    hemisphere = !longitude ? 'S' : 'W';
   } else {
     hemisphere = ' ';
   }

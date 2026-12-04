@@ -26,7 +26,7 @@ static const int32_t GPS_HARDWARE_PPS_BIT = 8;
 /* An angle in mas, a double, as its hemisphere, N or S for a latitude,
  * E or W, then degrees, minutes and seconds by format, which gives the
  * hemisphere and the three (format_dms_precise, 0x4e2c6). */
-static void gps_format_dms(char* text, double mas, char latitude,
+static void gps_format_dms(char* text, double mas, bool latitude,
                            const char* format) {
   uint8_t degrees;
   uint8_t minutes;
@@ -34,10 +34,10 @@ static void gps_format_dms(char* text, double mas, char latitude,
   char hemisphere;
 
   if (double_compare(0.0, mas) < 0) {
-    hemisphere = latitude == 0 ? 'W' : 'S';
+    hemisphere = !latitude ? 'W' : 'S';
     mas = -mas;
   } else {
-    hemisphere = latitude == 0 ? 'E' : 'N';
+    hemisphere = !latitude ? 'E' : 'N';
   }
   degrees = double_to_unsigned(
       double_divide_reversed_pointer((double)GPS_MAS_PER_DEGREE, &mas));

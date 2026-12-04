@@ -8,7 +8,7 @@
  * E or W, then "%4d:%02d:%06.3f" degrees, minutes and seconds: the
  * Long and Lat keys' lines (0x5a390).  format_dms_precise's to the
  * millisecond. */
-void front_panel_format_dms(char* text, double mas, char latitude) {
+void front_panel_format_dms(char* text, double mas, bool latitude) {
   gps_format_dms(text, mas, latitude, "%c%4d:%02d:%06.3f");
 }
 
@@ -483,7 +483,7 @@ static const int32_t* front_panel_position(void) {
 
 /* The Long or Lat key's line: the angle with its hemisphere, or the
  * placeholder without a position. */
-static void front_panel_angle_text(char* text, uint8_t field, char latitude,
+static void front_panel_angle_text(char* text, uint8_t field, bool latitude,
                                    const char* placeholder) {
   const int32_t* position = front_panel_position();
 
@@ -559,11 +559,12 @@ front_panel_mode front_panel_update(bool refresh, front_panel_mode mode) {
       front_panel_time_text(text);
       return front_panel_send_line(FRONT_PANEL_LAMP_TIME, text);
     case FRONT_PANEL_LONG:
-      front_panel_angle_text(text, FRONT_PANEL_LONGITUDE, 0,
+      front_panel_angle_text(text, FRONT_PANEL_LONGITUDE, false,
                              "LONG: **:**:**.*");
       return front_panel_send_line(FRONT_PANEL_LAMP_LONG, text);
     case FRONT_PANEL_LAT:
-      front_panel_angle_text(text, FRONT_PANEL_LATITUDE, 1, "LAT: ***:**:**.*");
+      front_panel_angle_text(text, FRONT_PANEL_LATITUDE, true,
+                             "LAT: ***:**:**.*");
       return front_panel_send_line(FRONT_PANEL_LAMP_LAT, text);
     case FRONT_PANEL_ALT:
       front_panel_height_text(text);

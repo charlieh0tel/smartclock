@@ -30,13 +30,13 @@ static char* gps_nmea_copy_length(const char* field, uint8_t length,
 /* An angle as an NMEA field, its degrees, two digits for a latitude and
  * three for a longitude, and its minutes to 0.0001, then a comma and its
  * hemisphere, which takes the NUL's place; its length (0x493c2). */
-uint8_t nmea_angle_format(int32_t mas, char longitude, char* text) {
+uint8_t nmea_angle_format(int32_t mas, bool longitude, char* text) {
   int32_t rest = labs(mas);
   const uint16_t degrees = libc_divide(&rest, GPS_MAS_PER_DEGREE);
   const float minutes =
       float_divide(integer_to_float(rest), (float)GPS_MAS_PER_MINUTE);
   const int8_t digits =
-      longitude == 0 ? GPS_NMEA_LATITUDE_DIGITS : GPS_NMEA_LONGITUDE_DIGITS;
+      !longitude ? GPS_NMEA_LATITUDE_DIGITS : GPS_NMEA_LONGITUDE_DIGITS;
 
   sprintf(text, "%0*d%07.4f,", (int32_t)digits, (uint32_t)degrees,
           float_to_double(minutes));
@@ -49,7 +49,7 @@ uint8_t nmea_angle_format(int32_t mas, char longitude, char* text) {
 /* The argument at index, an angle in mas, as GLL's latitude or
  * longitude and its hemisphere. */
 static char* gps_nmea_encode_angle(int32_t* arguments, uint8_t index,
-                                   char longitude, char* out) {
+                                   bool longitude, char* out) {
   char field[14];
   const uint8_t length =
       nmea_angle_format(long_array_get(arguments, index), longitude, field);
@@ -59,12 +59,12 @@ static char* gps_nmea_encode_angle(int32_t* arguments, uint8_t index,
 
 /* GLL's latitude (0x52a7c). */
 char* nmea_encode_latitude(int32_t* arguments, uint8_t index, char* out) {
-  return gps_nmea_encode_angle(arguments, index, 0, out);
+  return gps_nmea_encode_angle(arguments, index, false, out);
 }
 
 /* GLL's longitude (0x52acc). */
 char* nmea_encode_longitude(int32_t* arguments, uint8_t index, char* out) {
-  return gps_nmea_encode_angle(arguments, index, 1, out);
+  return gps_nmea_encode_angle(arguments, index, true, out);
 }
 
 /* The argument at index, a height in cm, less gps.gga.height_offset unless
@@ -172,8 +172,8 @@ void nmea_decode_anc_date_time(char* field) {
 
 /* An angle's hemisphere, 'N' or 'S' for a latitude, 'E' or 'W' for a
  * longitude, by its sign (0x492f6). */
-uint32_t nmea_hemisphere(int32_t mas, char longitude) {
-  if (longitude == 0) {
+uint32_t nmea_hemisphere(int32_t mas, bool longitude) {
+  if (!longitude) {
     return mas < 0 ? 'S' : 'N';
   }
   return mas < 0 ? 'W' : 'E';

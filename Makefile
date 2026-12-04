@@ -416,7 +416,8 @@ check-pages: pages
 # hand-written file compiled alone after its export's
 # declarations, and each image's export compiled the same at BASE, a
 # git ref, origin/main by default, as at the working tree, but for
-# names, symbol order and unused data removed or added, each proved,
+# names, symbol order and unused data removed or added, absorbed by
+# padding or not, each proved,
 # and that check's tests (check-unchanged-verdicts);
 # rename-functions, which renames routines wherever their
 # names live, RENAMES its arguments, and its tests; and,

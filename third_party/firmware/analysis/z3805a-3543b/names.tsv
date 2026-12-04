@@ -612,7 +612,7 @@
 0x480c2	function	format_angle	context	an angle in mas as N, S, E or W by its sign and whether it is a latitude, then degrees and minutes	void format_angle(char *text, int32_t mas, uint8_t latitude)
 0x47e32	function	mas_to_dms	context	mas into degrees (/ 3600000), minutes (/ 60000) and seconds (the rest / 1000.0); the position queries
 0x322b4	function	clamp_to_limits	context	clamps *value to *min and *max, reporting through report_clamped	int clamp_to_limits(int32_t *value, int index, int32_t *minimum, int32_t *maximum, scpi_step *step, int source)
-0x31ff8	function	report_clamped	context	"Value too small, set to min limit" or "too large, set to max limit", and status_report_from(9)	void report_clamped(char too_large, request_source source)
+0x31ff8	function	report_clamped	context	"Value too small, set to min limit" or "too large, set to max limit", and status_report_from(9)	void report_clamped(bool too_large, request_source source)
 0x2979c	function	scpi_check_range	context	reports 9 when value is outside min..max; *ESE, *SRE and the STATus ENABle and transition setters	uint32_t scpi_check_range(int32_t low, int32_t value, int32_t high, request_source source)
 0x3124a	function	eeprom_write	context	writes data split at 64-byte page boundaries with eeprom_write_page; happening 'I' on a failure
 0x3119e	function	eeprom_write_page	context	writes within one 64-byte EEPROM page under eeprom_lock, five tries
@@ -856,9 +856,9 @@
 0x4a1e6	call	sprintf	read	why the survey is suspended, through A0	int sprintf(char *s, char *format, char *blank, char *reason)
 0x4a244	call	sprintf	read	the latitude, through A0	int sprintf(char *s, char *format, char *label, char *angle)
 0x4a28a	call	sprintf	read	the longitude, through A0	int sprintf(char *s, char *format, char *label, char *angle)
-0x47f14	function	format_dms	"%c%4d:%02d:%06.3f", degrees, minutes and seconds	formats an angle as degrees, minutes and seconds to milliseconds
+0x47f14	function	format_dms	"%c%4d:%02d:%06.3f", degrees, minutes and seconds	formats an angle as degrees, minutes and seconds to milliseconds	void format_dms(int32_t mas, bool longitude, char *text)
 0x47f14	local	seconds	read	mas_to_dms's seconds	double @ -0xc
-0x47fb6	function	format_dms_precise	"%c%4d:%02d:%06.7f"	formats an angle as degrees, minutes and seconds to 0.1 microseconds	void format_dms_precise(char *text, double mas, char latitude)
+0x47fb6	function	format_dms_precise	"%c%4d:%02d:%06.7f"	formats an angle as degrees, minutes and seconds to 0.1 microseconds	void format_dms_precise(char *text, double mas, bool latitude)
 0x48964	function	enabled_string	"Enabled", "Disabled"	"Enabled" or "Disabled" for a flag	void enabled_string(uint8_t enabled, char *text)
 0x29b0e	function	scpi_prompt	"scpi > ", "E%+04d> "	makes the SCPI prompt, with the latest error when there is one
 0x31ba2	function	log_first_satellite	log_write("First satellite tracked at %04d%02d%02d.%02d:%02d:%02d")	logs the time the first satellite was tracked	void log_first_satellite(undefined4 param_1,undefined4 param_2)

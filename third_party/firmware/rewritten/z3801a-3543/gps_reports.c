@@ -863,9 +863,9 @@ void gps_print_average(void) {
 
   psos_pause(1);
   console_write("\r\n");
-  format_dms_precise(text, gps.average_latitude, 1);
+  format_dms_precise(text, gps.average_latitude, true);
   printf("AVG LAT  %+3.6f = %s\r\n", gps.average_latitude, text);
-  format_dms_precise(text, gps.average_longitude, 0);
+  format_dms_precise(text, gps.average_longitude, false);
   printf("AVG LON  %+3.6f = %s\r\n", gps.average_longitude, text);
   printf("AVG HGT  %+3.6f\r\n",
          double_divide_reversed_pointer(HUNDREDTHS, &gps.average_height_msl));

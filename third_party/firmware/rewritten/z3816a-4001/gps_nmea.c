@@ -9,8 +9,8 @@
 
 /* An angle's hemisphere, 'N' or 'S' for a latitude, 'E' or 'W' for a
  * longitude, by its sign (0x4ba6e). */
-uint32_t nmea_hemisphere(int32_t mas, char longitude) {
-  if (longitude == 0) {
+uint32_t nmea_hemisphere(int32_t mas, bool longitude) {
+  if (!longitude) {
     return mas < 0 ? 'S' : 'N';
   }
   return mas < 0 ? 'W' : 'E';

@@ -19,8 +19,8 @@ static const float PLLC_HALF = 0.5f;
 
 /* Prints that a value was clamped to its minimum (0) or maximum, and
  * reports it out of range. */
-void report_clamped(char too_large, request_source source) {
-  if (too_large == 0) {
+void report_clamped(bool too_large, request_source source) {
+  if (!too_large) {
     task_dmessage("Value too small, set to min limit\r\n");
   } else {
     task_dmessage("Value too large, set to max limit\r\n");
@@ -33,12 +33,12 @@ void report_clamped(char too_large, request_source source) {
 uint32_t clamp_float(float* value, float* clamped, float* minimum,
                      float* maximum, request_source source) {
   if (float_compare(*minimum, *value) > 0) {
-    report_clamped(0, source);
+    report_clamped(false, source);
     *clamped = *minimum;
     return 1;
   }
   if (float_compare(*value, *maximum) > 0) {
-    report_clamped(1, source);
+    report_clamped(true, source);
     *clamped = *maximum;
     return 1;
   }
@@ -117,11 +117,11 @@ int32_t clamp_to_limits(int32_t* value, int32_t index, int32_t* minimum,
     *value = step_size * (*value / step_size);
   }
   if (*value > *maximum) {
-    report_clamped(1, source);
+    report_clamped(true, source);
     return *maximum;
   }
   if (*value < *minimum) {
-    report_clamped(0, source);
+    report_clamped(false, source);
     return *minimum;
   }
   return *value;
@@ -138,11 +138,11 @@ uint32_t clamp_to_step_and_limits(uint32_t* value, int32_t index,
     *value = step_size * (*value / step_size);
   }
   if (*value > *maximum) {
-    report_clamped(1, source);
+    report_clamped(true, source);
     return *maximum;
   }
   if (*value < *minimum) {
-    report_clamped(0, source);
+    report_clamped(false, source);
     return *minimum;
   }
   return *value;
@@ -169,12 +169,12 @@ float float_min_of(float* a, float* b) {
 uint32_t clamp_double(double* value, double* clamped, double* minimum,
                       double* maximum, request_source source) {
   if (double_compare(*value, *minimum) > 0) {
-    report_clamped(0, source);
+    report_clamped(false, source);
     *clamped = *minimum;
     return 1;
   }
   if (double_compare(*maximum, *value) > 0) {
-    report_clamped(1, source);
+    report_clamped(true, source);
     *clamped = *maximum;
     return 1;
   }

@@ -76,11 +76,11 @@ void clock_record_refresh(void) {
 /* get_uptime() less *start into *elapsed, and 1; for a clock gone back
  * before *start, 0, with *elapsed 0 and *start the uptime, or 0 for
  * restart 0 (0x51766).  Every caller passes restart 1. */
-uint32_t uptime_elapsed(uint32_t* start, char restart, int32_t* elapsed) {
+uint32_t uptime_elapsed(uint32_t* start, bool restart, int32_t* elapsed) {
   const uint32_t uptime = get_uptime();
 
   if (uptime < *start) {
-    *start = restart != 0 ? uptime : 0;
+    *start = restart ? uptime : 0;
     *elapsed = 0;
     return 0;
   }

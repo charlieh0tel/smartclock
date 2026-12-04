@@ -45,7 +45,7 @@ static void duart_test_log_received(char* format, const char* received) {
  * a failure goes to the log, with the counter's reading and each failed
  * channel's received string.  The decompiler's passes the log the
  * strings' longs as words (0x1e76a; 0x1e832, 0x1e862). */
-void duart_test(char log) {
+void duart_test(bool log) {
   selftest.uart = 0;
   uint16_t sr = set_interrupt_mask(CPU_IPL_7);
 

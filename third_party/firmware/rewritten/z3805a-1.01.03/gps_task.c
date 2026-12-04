@@ -564,11 +564,11 @@ void gpsm_task(void) {
     if (status_screen_print_interval != 0) {
       int32_t elapsed;
 
-      uptime_elapsed(&screen_time, 1, &elapsed);
+      uptime_elapsed(&screen_time, true, &elapsed);
       if (status_screen_print_interval < 0 ||
           (uint32_t)elapsed >= (uint32_t)status_screen_print_interval) {
         status_snapshot(&status_screen_snapshot);
-        status_screen(&status_screen_snapshot, 1, console_write,
+        status_screen(&status_screen_snapshot, true, console_write,
                       (printf_function*)printf);
         screen_time = get_uptime();
         if (status_screen_print_interval < 0) {

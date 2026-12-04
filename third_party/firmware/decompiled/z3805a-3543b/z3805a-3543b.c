@@ -9319,7 +9319,7 @@ void selftest_end(void);
 bool selftest_may_report(char param_1);
 void selftest_execute(selftest_test_number test);
 char debug_is_enabled(void);
-void selftest_report_fail(int32_t param_1,char *param_2,char param_3);
+void selftest_report_fail(int32_t failed,char *name,bool continued);
 void format_binary(uint32_t value,char *text,int32_t digits);
 bool selftest_aborted(void);
 void selftest_delay(uint32_t param_1);
@@ -9331,7 +9331,7 @@ void supplies_test(void);
 uint32_t selftest_cpu_result(void);
 uint32_t selftest_ram_result(void);
 uint32_t selftest_eeprom_result(void);
-void selftest_print_failure(char param_1);
+void selftest_print_failure(bool clear_eeprom);
 uint16_t shift_right_36(uint16_t *param_1);
 uint8_t qspi_hex_dac_test(void);
 uint8_t qspi_adc_test(void);
@@ -9729,7 +9729,7 @@ int32_t sci_transmit_allowed(void);
 void qspi_release(void);
 uint8_t qspi_queue_setup(qspi_device device,uint16_t *transmit,uint16_t count,uint8_t read,
                         uint16_t *spcr1);
-void qspi_start(qspi_device device,uint16_t *transmit,uint16_t count,char read);
+void qspi_start(qspi_device device,uint16_t *transmit,uint16_t count,bool read);
 void qspi_acquire(void);
 int32_t qspi_init();
 void qspi_isr(void);
@@ -9775,9 +9775,8 @@ void counter_reset(void);
 void pps_monitors_reset(void);
 int32_t scpi_double_multiply_short();
 int32_t scpi_number_to_double(scpi_number *number,double *value,int32_t scale);
-uint32_t
-scpi_real_to_text(int32_t param_1,int32_t param_2,uint8_t *param_3,int16_t param_4,int16_t param_5,
-                 int16_t param_6,char param_7);
+uint32_t scpi_real_to_text(int32_t high,int32_t low,uint8_t *text,int16_t digits,
+                          int16_t exponent_width,int16_t resolution,bool point);
 uint32_t scpi_parse_text(scpi_token_string *token,void *unused,char **value);
 uint32_t scpi_parse_string(uint16_t *token,void *unused,uint32_t *value);
 uint32_t scpi_parse_boolean(scpi_keyword *token,void *unused,uint16_t *value);
@@ -10454,7 +10453,7 @@ void finish_scpi_cmd(void);
 void get_setup_vars(pllc_request *request);
 void pll_scpi_command(pllc_request *request,uint8_t *reply_pending);
 void pll_scpi_receive(void);
-void pll_scpi_complete(int32_t *param_1,char param_2);
+void pll_scpi_complete(int32_t *unexpected,bool success);
 void gps_diag_complete(int32_t *param_1);
 void sample_action_print(int32_t index,int32_t source);
 void questionable_user_done(void);
@@ -10574,7 +10573,7 @@ uint8_t bits_6_7_any(int16_t param_1);
 uint8_t bits_8_9_any(int16_t param_1);
 void status_screen_mode_suffix(status_screen_line line,status_snapshot_record *snapshot,char *text);
 void status_snapshot(status_snapshot_record *snapshot);
-void status_screen(status_snapshot_record *snapshot,char clear,write_function *write,
+void status_screen(status_snapshot_record *snapshot,bool clear,write_function *write,
                   printf_function *print);
 void status_screen_print(uint8_t param_1,write_function *write,printf_function *print);
 bool uptime_elapsed(uint32_t *param_1,int32_t *param_2);
@@ -33228,7 +33227,7 @@ __regcall void qspi_transfer_raw(char device /* d0 */,void *buffers /* a1 */,int
     qspi.receive_count = 1;
   }
   qspi.copy_pending = 1;
-  qspi_start(device,*(uint16_t **)buffers,count,1);
+  qspi_start(device,*(uint16_t **)buffers,count,true);
   do {
   } while (qspi.copy_pending != 0);
   return;
@@ -33279,9 +33278,9 @@ __asm__(
 __regcall void qspi_device_write(char device /* d0 */,void *buffers /* a0 */,int16_t count /* d2 */)
 
 {
-  char read;
+  bool read;
   
-  read = 0;
+  read = false;
   qspi_acquire();
   qspi.copy_pending = 0;
   qspi_start(device,buffers,count,read);

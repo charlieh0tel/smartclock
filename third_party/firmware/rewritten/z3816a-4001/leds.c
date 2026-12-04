@@ -56,11 +56,11 @@ void lamps_request(void) { lamps_requested = 1; }
 /* Writes lamp_bits to the latch, those of lamp_blink flipped when blink
  * is set, but not while lamp_test runs; while :DIAGnostic:TMODe:STATe is
  * on, diag_tmode_data's low byte in its place (0x33d7e). */
-void lamps_write(char blink) {
+void lamps_write(bool blink) {
   if (diag_tmode_state != 0) {
     *LEDS_LATCH_BYTE = (uint8_t)diag_tmode_data;
   } else if (selftest.lamp_testing == 0) {
-    *LEDS_LATCH_BYTE = blink != 0 ? lamp_blink ^ lamp_bits : lamp_bits;
+    *LEDS_LATCH_BYTE = blink ? lamp_blink ^ lamp_bits : lamp_bits;
   }
 }
 

@@ -64,7 +64,7 @@ void selftest_cpu(char_slot run) {
   }
   if (selftest_may_report(run.value) && run.value == 1 && selftest.cpu != 0 &&
       debug_is_enabled()) {
-    selftest_report_fail(selftest.cpu & SELFTEST_FAILED, "CPU:", 0);
+    selftest_report_fail(selftest.cpu & SELFTEST_FAILED, "CPU:", false);
   }
 }
 
@@ -82,11 +82,11 @@ void selftest_ram(char_slot run) {
       debug_is_enabled()) {
     format_binary(selftest.ram_data_bits, lines, SELFTEST_RAM_DATA_LINES);
     sprintf(text, "%s %s", "System RAM: D15-D0:", lines);
-    selftest_report_fail(selftest.ram & SELFTEST_RAM_PATTERN, text, 0);
+    selftest_report_fail(selftest.ram & SELFTEST_RAM_PATTERN, text, false);
     format_binary(selftest.ram_address_lines, lines,
                   SELFTEST_RAM_ADDRESS_LINES);
     sprintf(text, "%s %s", "System RAM: adr line A18-A1:", lines);
-    selftest_report_fail(selftest.ram & SELFTEST_RAM_ADDRESS_LINE, text, 0);
+    selftest_report_fail(selftest.ram & SELFTEST_RAM_ADDRESS_LINE, text, false);
   }
 }
 
@@ -98,7 +98,7 @@ void selftest_eeprom(char_slot run) {
   }
   if (selftest_may_report(run.value) && run.value == 1 &&
       selftest.eeprom != 0 && debug_is_enabled()) {
-    selftest_report_fail(selftest.eeprom & SELFTEST_FAILED, "EEPROM:", 0);
+    selftest_report_fail(selftest.eeprom & SELFTEST_FAILED, "EEPROM:", false);
   }
 }
 
@@ -111,11 +111,12 @@ void selftest_qspi(char_slot run) {
   }
   if (selftest_may_report(run.value) && run.value == 1 && selftest.qspi != 0 &&
       debug_is_enabled()) {
-    selftest_report_fail(selftest.qspi & SELFTEST_QSPI_ADC, "QSPI: ADC", 0);
+    selftest_report_fail(selftest.qspi & SELFTEST_QSPI_ADC, "QSPI: ADC", false);
     selftest_report_fail(selftest.qspi & SELFTEST_QSPI_HEX_DAC, "QSPI: Hex DAC",
-                         0);
-    selftest_report_fail(selftest.qspi & SELFTEST_QSPI_FPGA, "QSPI: FPGA", 0);
-    selftest_report_fail(selftest.qspi & SELFTEST_QSPI_EFC, "QSPI: EFC", 0);
+                         false);
+    selftest_report_fail(selftest.qspi & SELFTEST_QSPI_FPGA, "QSPI: FPGA",
+                         false);
+    selftest_report_fail(selftest.qspi & SELFTEST_QSPI_EFC, "QSPI: EFC", false);
   }
 }
 
@@ -129,7 +130,7 @@ void selftest_fpga(char_slot run) {
   if (selftest_may_report(run.value) && run.value == 1 && selftest.fpga != 0 &&
       debug_is_enabled()) {
     selftest_report_fail(selftest.fpga & SELFTEST_FAILED,
-                         "FPGA: counters not preset", 0);
+                         "FPGA: counters not preset", false);
   }
 }
 
@@ -142,7 +143,7 @@ void selftest_interpolator(char_slot run) {
   if (selftest_may_report(run.value) && run.value == 1 &&
       selftest.interpolator != 0 && debug_is_enabled()) {
     selftest_report_fail(selftest.interpolator & SELFTEST_FAILED,
-                         "Interpolator: A, MRC mode", 0);
+                         "Interpolator: A, MRC mode", false);
   }
 }
 
@@ -155,7 +156,7 @@ void selftest_internal_reference(char_slot run) {
   if (selftest_may_report(run.value) && run.value == 1 &&
       selftest.internal_reference != 0 && debug_is_enabled()) {
     selftest_report_fail(selftest.internal_reference & SELFTEST_FAILED,
-                         "Internal reference: ", 0);
+                         "Internal reference: ", false);
   }
 }
 
@@ -181,43 +182,45 @@ void selftest_gps(char_slot run) {
   uint8_t shift = 0;
 
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_1,
-                       "GPS: Channel 1 Correlation", 0);
+                       "GPS: Channel 1 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_2,
-                       "GPS: Channel 2 Correlation", 0);
+                       "GPS: Channel 2 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_3,
-                       "GPS: Channel 3 Correlation", 0);
+                       "GPS: Channel 3 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_4,
-                       "GPS: Channel 4 Correlation", 0);
+                       "GPS: Channel 4 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_5,
-                       "GPS: Channel 5 Correlation", 0);
+                       "GPS: Channel 5 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6,
-                       "GPS: Channel 6 Correlation", 0);
+                       "GPS: Channel 6 Correlation", false);
   if ((gps.field_592 & (GPS_FIELD_592_MODEL_GT77 | GPS_FIELD_592_MODEL_GT80)) !=
       0) {
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 1,
-                         "GPS: Channel 7 Correlation", 0);
+                         "GPS: Channel 7 Correlation", false);
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 2,
-                         "GPS: Channel 8 Correlation", 0);
+                         "GPS: Channel 8 Correlation", false);
     shift = EIGHT_CHANNEL_SHIFT;
   }
   selftest_report_fail(result & SELFTEST_GPS_1_KHZ << shift,
-                       "GPS: 1 KHz Presence", 0);
+                       "GPS: 1 KHz Presence", false);
   selftest_report_fail(result & SELFTEST_GPS_ROM_LOW_BYTE << shift,
-                       "GPS: ROM LSByte", 0);
+                       "GPS: ROM LSByte", false);
   selftest_report_fail(result & SELFTEST_GPS_ROM_HIGH_BYTE << shift,
-                       "GPS: ROM MSByte", 0);
+                       "GPS: ROM MSByte", false);
   selftest_report_fail(result & SELFTEST_GPS_RAM_LOW_BYTE << shift,
-                       "GPS: RAM LSByte", 0);
+                       "GPS: RAM LSByte", false);
   selftest_report_fail(result & SELFTEST_GPS_RAM_HIGH_BYTE << shift,
-                       "GPS: RAM MSByte", 0);
-  selftest_report_fail(result & SELFTEST_GPS_EEPROM << shift, "GPS: EEPROM", 0);
+                       "GPS: RAM MSByte", false);
+  selftest_report_fail(result & SELFTEST_GPS_EEPROM << shift, "GPS: EEPROM",
+                       false);
   selftest_report_fail(result & SELFTEST_GPS_DCXO << shift,
-                       "GPS: DCXO SPI Comm", 0);
+                       "GPS: DCXO SPI Comm", false);
   selftest_report_fail(result & SELFTEST_GPS_RTC << shift,
-                       "GPS: RTC Comm & Time", 0);
-  selftest_report_fail(result & SELFTEST_GPS_NO_ANSWER, "GPS: SW problem", 0);
+                       "GPS: RTC Comm & Time", false);
+  selftest_report_fail(result & SELFTEST_GPS_NO_ANSWER, "GPS: SW problem",
+                       false);
   selftest_report_fail(result & SELFTEST_GPS_TIMED_OUT, "GPS: Engine timeout",
-                       0);
+                       false);
 }
 
 /* Self-test 0, every test: on the second pass runs them all, counting
@@ -231,7 +234,7 @@ void selftest_all(char_slot run) {
   selftest_run_all_counted();
   selftest_summary();
   if (!selftest_aborted() && selftest.summary != 0 && debug_is_enabled()) {
-    selftest_report_fail(selftest.summary, "ALL:", 0);
+    selftest_report_fail(selftest.summary, "ALL:", false);
   }
 }
 
@@ -290,7 +293,7 @@ void selftest_power(char_slot run) {
     if ((bit & selftest.power) != 0) {
       libc_copy(text, "POWER: ");
       strcat(text, hmon_channels[channel].name);
-      selftest_report_fail(bit, text, 0);
+      selftest_report_fail(bit, text, false);
     }
   }
 }
@@ -580,11 +583,11 @@ uint32_t selftest_gps_with_lamp(void) {
 void duart_test_retried(void) {
   static const uint32_t RETRY_TICKS = 0x400;
 
-  duart_test(0);
+  duart_test(false);
   if (selftest.uart != 0) {
     psos_pause(RETRY_TICKS);
     watchdog_pll++;
-    duart_test(1);
+    duart_test(true);
   }
 }
 
@@ -643,11 +646,11 @@ static char* const SELFTEST_FAILURE_FORMAT = (char*)0x18c1b;
 /* The power-up self-test: runs each check, printing the name and code of
  * each that fails and logging it, then summarizes and logs a failure;
  * clear_eeprom clears the EEPROM's result first (0x18a9c). */
-void selftest_print_failure(char clear_eeprom) {
+void selftest_print_failure(bool clear_eeprom) {
   char text[SELFTEST_FAILURE_LENGTH];
 
   selftest.passed = 1;
-  if (clear_eeprom != 0) {
+  if (clear_eeprom) {
     selftest.eeprom = 0;
   }
   selftest.running = 1;
@@ -706,17 +709,17 @@ void selftest_uart(char_slot run) {
   if (selftest_may_report(run.value) && run.value == 1) {
     if (selftest.uart != 0 && debug_is_enabled()) {
       selftest_report_fail(selftest.uart & SELFTEST_UART_REGISTER,
-                           "UART: register read/write", 0);
+                           "UART: register read/write", false);
       selftest_report_fail(selftest.uart & SELFTEST_UART_COUNTER,
-                           "UART: counter", 0);
+                           "UART: counter", false);
       selftest_report_fail(selftest.uart & SELFTEST_UART_CHANNEL_A_DATA,
-                           "UART: channel A data", 0);
+                           "UART: channel A data", false);
       selftest_report_fail(selftest.uart & SELFTEST_UART_CHANNEL_A_TIMEOUT,
-                           "UART: channel A timeout", 0);
+                           "UART: channel A timeout", false);
       selftest_report_fail(selftest.uart & SELFTEST_UART_CHANNEL_B_DATA,
-                           "UART: channel B data", 0);
+                           "UART: channel B data", false);
       selftest_report_fail(selftest.uart & SELFTEST_UART_CHANNEL_B_TIMEOUT,
-                           "UART: channel B timeout", 0);
+                           "UART: channel B timeout", false);
     }
     selftest.uart &= SELFTEST_UART_REGISTER;
   }

@@ -300,9 +300,8 @@ static bool screen_reference_valid(uint8_t valid, uint8_t pps_dead) {
  * satellites, always C/N (0x4c678), and the elevation mask, always
  * printed (0x4c87c), neither by the GPS record's flags; its stages are
  * this image's, the outputs valid in normal PLL alone (0x4c264). */
-void status_screen(status_snapshot_record* snapshot, char clear,
+void status_screen(status_snapshot_record* snapshot, bool clear,
                    write_function* write, printf_function* print) {
-  static const char CLEAR = 1;
   static const char ESCAPE = 0x1b;
   static const uint8_t PREDICTION_DIGITS = 4;
   static const uint8_t RAIM_MARK = 15; /* where the health line shows it */
@@ -333,7 +332,7 @@ void status_screen(status_snapshot_record* snapshot, char clear,
   char line[80];
   char text[41];
 
-  if (clear == CLEAR) {
+  if (clear) {
     print("%c%c%c%c%c%c%c", ESCAPE, '[', '2', 'J', ESCAPE, '[', 'H');
   }
   write(
@@ -843,7 +842,7 @@ oncore_visible_satellite* satellite_find(uint8_t id,
  * :SYSTem:PRINt?; its first argument unread (0x4c9aa). */
 void status_screen_print(uint8_t unread, write_function* write,
                          printf_function* print) {
-  status_screen(&status_screen_snapshot, 0, write, print);
+  status_screen(&status_screen_snapshot, false, write, print);
 }
 
 /* A channel's C/N, " %2d", " --" for none, or blanks when negative

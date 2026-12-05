@@ -70,6 +70,7 @@
 const haveUplot = typeof uPlot !== "undefined";
 
 addressFixed = true;
+const view = settings(["inset", "debug"]);
 
 // A day: one turn of the room's temperature, and long enough for the
 // stability curve to reach past the loop's time constant.
@@ -83,7 +84,7 @@ readRange(86400);
 const INSET = /^(\d+(?:\.\d+)?)(px)?$/;
 const INSET_MOST = 25;
 function inset() {
-  const asked = new URLSearchParams(location.search).get("inset");
+  const asked = view.get("inset");
   if (!asked) return;
   const parts = asked.split(",").map((x) => x.trim().match(INSET));
   if (!parts.length || parts.length > 2 || parts.some((m) => !m)) return;
@@ -124,7 +125,7 @@ scale();
 // page did not catch: a display that flashes now and then may be its
 // player reloading the page, which this tells apart from the page
 // redrawing itself, and a display has no console to read.
-const DEBUG = new URLSearchParams(location.search).has("debug");
+const DEBUG = view.has("debug");
 const loadedHow = performance.getEntriesByType?.("navigation")[0]?.type ?? "?";
 const chromeVersion = navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? "?";
 let lastError = null;

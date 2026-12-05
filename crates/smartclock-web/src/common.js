@@ -143,6 +143,8 @@ function liveQuery() {
 // goes through here, so none of them wipes another's setting.  `push`
 // makes the change a step the browser's Back button undoes; only a
 // change of range is one.  Nothing is written while `addressFixed`.
+// The tab's copy of the page's own settings, and the links between
+// pages, follow every change.
 function remember(params, push = false) {
   if (addressFixed) return;
   const q = new URLSearchParams(location.search);
@@ -155,7 +157,8 @@ function remember(params, push = false) {
   if (push && url !== location.pathname + location.search) history.pushState(null, "", url);
   else history.replaceState(null, "", url);
   remembered = location.search;
-  keepView();
+  keepSettings();
+  carry();
 }
 // Whether the page leaves its address as it was loaded.  The kiosk
 // does: a signage player may take a changed address as a cue to load
@@ -165,42 +168,58 @@ let addressFixed = false;
 // address whole, and only its range is wanted from it.
 let remembered = location.search;
 
-// The address keys that are this page's own view -- the live page's
-// columns, the stability page's series -- as `ownView` was given them.
-let viewKeys = [];
-// Where the tab keeps this page's view, as { key: value } of those
-// keys its address held when last written.
-const viewKept = () => `view:${location.pathname}`;
+// The address's settings that mean the same on every page: the
+// receiver, the range (with the older `range=`), and how often it is
+// read again.  Every other name is one page's own, declared to
+// `settings`; no two pages use one name for different things.
+const SHARED_SETTINGS = ["receiver", "last", "from", "to", "range", "refresh"];
+// This page's own settings' names, as `settings` was given them: the
+// live page's columns, the stability page's series.
+let ownSettings = [];
+// Where the tab keeps a page's own settings, by its path, as
+// { name: value } of those its address last named.
+const settingsKept = (path) => `view:${path}`;
 
-// The page's own view: its address, or, where the address names none of
-// `keys`, the view this tab last showed on this page, written into the
-// address.  So a trip to another page and back keeps what was chosen,
-// while a shared link, which names its view, shows that one, and a new
-// tab starts from the defaults.
-function ownView(keys) {
-  viewKeys = keys;
-  const here = new URLSearchParams(location.search);
-  if (!keys.some((k) => here.has(k))) {
-    try {
-      const kept = JSON.parse(sessionStorage.getItem(viewKept())) ?? {};
-      remember(Object.fromEntries(keys.filter((k) => typeof kept[k] === "string").map((k) => [k, kept[k]])));
-    } catch (e) {
-      // No storage, or nothing readable in it: the defaults.
-    }
+// The settings a page at `path` was kept with, or none.
+function keptSettings(path) {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(settingsKept(path))) ?? {};
+    return Object.fromEntries(Object.entries(kept).filter(([, v]) => typeof v === "string"));
+  } catch (e) {
+    // No storage, or nothing readable in it.
+    return {};
   }
-  keepView();
+}
+
+// Declare the names of this page's own settings, and answer them as the
+// address has them.  Every page calls this once, before anything else
+// reads or writes its address.  Where the address names none of them,
+// the settings this tab last showed on this page are written into it.
+// So a trip to another page and back keeps what was chosen, while a
+// shared link, which names its settings, shows those, and a new tab
+// starts from the defaults.
+function settings(names) {
+  ownSettings = names;
+  const here = new URLSearchParams(location.search);
+  if (!names.some((k) => here.has(k))) {
+    const kept = keptSettings(location.pathname);
+    remember(Object.fromEntries(names.filter((k) => k in kept).map((k) => [k, kept[k]])));
+  }
+  keepSettings();
+  carry();
   return new URLSearchParams(location.search);
 }
 
-// Keep the page's own view as its address now has it, for the tab.
-function keepView() {
-  if (!viewKeys.length) return;
+// Keep the page's own settings as its address now has them, for the
+// tab.  Not for a page whose address is fixed: it has nothing to keep.
+function keepSettings() {
+  if (addressFixed) return;
   const here = new URLSearchParams(location.search);
   try {
-    sessionStorage.setItem(viewKept(), JSON.stringify(
-      Object.fromEntries(viewKeys.filter((k) => here.has(k)).map((k) => [k, here.get(k)]))));
+    sessionStorage.setItem(settingsKept(location.pathname), JSON.stringify(
+      Object.fromEntries(ownSettings.filter((k) => here.has(k)).map((k) => [k, here.get(k)]))));
   } catch (e) {
-    // A browser refusing storage costs the next visit its view, nothing else.
+    // A browser refusing storage costs the next visit its settings, nothing else.
   }
 }
 
@@ -211,7 +230,8 @@ const CARRIED = ["receiver", "last", "from", "to"];
 
 // Point the links between pages at the same receiver and range, so
 // moving from history to stability keeps both rather than falling back
-// to the newest unit and the default hour.
+// to the newest unit and the default hour.  Called on every change to
+// the address.
 function carry() {
   const here = new URLSearchParams(location.search);
   const q = new URLSearchParams();
@@ -227,7 +247,6 @@ function carry() {
 // link does, and on the links between pages.
 function carryUnit() {
   remember({ receiver: unit });
-  carry();
 }
 
 // Whether the chosen receiver measures `column`, by the server's word.
@@ -883,7 +902,6 @@ function rememberRange(push = false) {
     to: fixed ? Math.round(range.to) : null,
     range: null,
   }, push);
-  carry();
 }
 
 // A length in seconds as the biggest whole unit that divides it.

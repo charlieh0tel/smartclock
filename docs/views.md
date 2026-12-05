@@ -132,6 +132,17 @@ naming it.  The stability page uses the
 same control; there the range is the record the estimator runs on, so
 changing it recomputes.
 
+What each page shows of its own rides in the address too: the live
+page's columns and sensors (`columns=`, `sensors=off`), the stability
+page's curves (`series=`), the compare page's receivers
+(`receivers=`) and the correlation page's measures (`x=`, `y=`,
+`locked=0`).  The links between pages do not carry them, so each page
+keeps its own for the browser tab, in its session storage, and a
+return to the page in that tab shows them again, written back into
+the address.  An address that names any of a page's own settings
+shows those instead, so a shared link shows what it was shared with;
+a new tab, or a browser refusing storage, starts from the defaults.
+
 The host's sensors, from `smartclock-sensord`, are charted a quantity
 apiece and a line per sensor, right below the receiver's internal
 temperature, on the same time axis.  A chart of one sensor is titled

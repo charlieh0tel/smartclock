@@ -416,6 +416,14 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   series know it, and departs twice: a range moved to end near now
   becomes the moving one, and a fixed range is not read again once a
   read has started after its end.  `docs/views.md`.
+- Each page keeps its own view (the live page's columns, the stability
+  page's curves, the compare page's receivers, the correlation page's
+  measures) for the browser tab in sessionStorage, not localStorage,
+  and restores it into the address only when the address names none
+  of it: a trip to another page and back keeps the choice, a shared
+  link still shows what it names, and a new tab starts from the
+  defaults.  The links between pages still carry only the receiver
+  and the range, which mean the same on every page.  `docs/views.md`.
 - `/kiosk` is a page of its own over the shared drawing code, not a flag
   on the live page.  It never reads `/api/status`, because a display
   left on for days must not cost the receiver a status screen every few

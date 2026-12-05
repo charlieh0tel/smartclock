@@ -155,6 +155,7 @@ function remember(params, push = false) {
   if (push && url !== location.pathname + location.search) history.pushState(null, "", url);
   else history.replaceState(null, "", url);
   remembered = location.search;
+  keepView();
 }
 // Whether the page leaves its address as it was loaded.  The kiosk
 // does: a signage player may take a changed address as a cue to load
@@ -163,6 +164,45 @@ let addressFixed = false;
 // The address as this page last wrote it.  Back restores an older
 // address whole, and only its range is wanted from it.
 let remembered = location.search;
+
+// The address keys that are this page's own view -- the live page's
+// columns, the stability page's series -- as `ownView` was given them.
+let viewKeys = [];
+// Where the tab keeps this page's view, as { key: value } of those
+// keys its address held when last written.
+const viewKept = () => `view:${location.pathname}`;
+
+// The page's own view: its address, or, where the address names none of
+// `keys`, the view this tab last showed on this page, written into the
+// address.  So a trip to another page and back keeps what was chosen,
+// while a shared link, which names its view, shows that one, and a new
+// tab starts from the defaults.
+function ownView(keys) {
+  viewKeys = keys;
+  const here = new URLSearchParams(location.search);
+  if (!keys.some((k) => here.has(k))) {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(viewKept())) ?? {};
+      remember(Object.fromEntries(keys.filter((k) => typeof kept[k] === "string").map((k) => [k, kept[k]])));
+    } catch (e) {
+      // No storage, or nothing readable in it: the defaults.
+    }
+  }
+  keepView();
+  return new URLSearchParams(location.search);
+}
+
+// Keep the page's own view as its address now has it, for the tab.
+function keepView() {
+  if (!viewKeys.length) return;
+  const here = new URLSearchParams(location.search);
+  try {
+    sessionStorage.setItem(viewKept(), JSON.stringify(
+      Object.fromEntries(viewKeys.filter((k) => here.has(k)).map((k) => [k, here.get(k)]))));
+  } catch (e) {
+    // A browser refusing storage costs the next visit its view, nothing else.
+  }
+}
 
 // What the links between pages carry from this one's address: the
 // receiver and the range, which mean the same on every page.  The

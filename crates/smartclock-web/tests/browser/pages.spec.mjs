@@ -950,6 +950,128 @@ test("the range and the receiver go along to the next page", async ({ page }) =>
   await expect(page.locator('#ranges button[data-last="21600"]')).toHaveAttribute("aria-pressed", "true");
 });
 
+// Each page that has a view of its own: its tab in the menu, a choice
+// away from its defaults, and whether that choice is shown.
+const OWN_VIEWS = [
+  {
+    tab: "Live",
+    path: "/",
+    choose: async (page) => {
+      await page.waitForFunction(() => charts.length > 0);
+      await page.locator('#columns input[data-col="oven_tempco"]').check();
+      await page.locator('#columns input[data-col="efc_percent"]').uncheck();
+    },
+    chosen: async (page) => {
+      await expect(page.locator('#columns input[data-col="oven_tempco"]')).toBeChecked();
+      await expect(page.locator('#columns input[data-col="efc_percent"]')).not.toBeChecked();
+    },
+  },
+  {
+    tab: "Stability",
+    path: "/adev",
+    choose: (page) => page.locator('#series input[data-series="MTIE"]').check(),
+    chosen: (page) => expect(page.locator('#series input[data-series="MTIE"]')).toBeChecked(),
+  },
+  {
+    tab: "Compare",
+    path: "/compare",
+    choose: async (page) => {
+      // Ticked by the first read, which decides what is.
+      await expect(page.locator(`#compared input[data-serial="${A}"]`)).toBeChecked();
+      await page.locator(`#compared input[data-serial="${A}"]`).uncheck();
+    },
+    chosen: async (page) => {
+      await expect(page.locator(`#compared input[data-serial="${B}"]`)).toBeChecked();
+      await expect(page.locator(`#compared input[data-serial="${A}"]`)).not.toBeChecked();
+    },
+  },
+  {
+    tab: "Correlation",
+    path: "/correlation",
+    choose: (page) => page.locator("#locked").uncheck(),
+    chosen: (page) => expect(page.locator("#locked")).not.toBeChecked(),
+  },
+];
+const TABS = ["Live", "Status", "Stability", "Compare", "Correlation"];
+
+// To the page under `tab` by the menu, once it knows its receiver.
+async function follow(page, tab) {
+  const before = new URL(page.url()).pathname;
+  await page.locator("nav a", { hasText: tab }).click();
+  await page.waitForURL((u) => u.pathname !== before);
+  await page.waitForFunction("unit !== null");
+}
+
+async function openOwnView(page, path) {
+  const fake = twoUnits();
+  fake.everyColumn = true;
+  await open(page, fake, path, B);
+  await page.waitForFunction("unit !== null");
+  return fake;
+}
+
+for (const v of OWN_VIEWS) {
+  for (const other of TABS.filter((t) => t !== v.tab)) {
+    test(`the ${v.tab} view chosen is kept across a trip to ${other}`, async ({ page }) => {
+      await openOwnView(page, v.path);
+      await v.choose(page);
+      await follow(page, other);
+      await follow(page, v.tab);
+      await v.chosen(page);
+    });
+  }
+}
+
+test("a view kept for the tab is written back into the address", async ({ page }) => {
+  await openOwnView(page, "/");
+  await OWN_VIEWS[0].choose(page);
+  const columns = new URL(page.url()).searchParams.get("columns");
+  await follow(page, "Status");
+  await follow(page, "Live");
+  await expect.poll(() => new URL(page.url()).searchParams.get("columns")).toBe(columns);
+});
+
+test("an address that names a view wins over the one kept, and is kept in its place", async ({ page }) => {
+  await openOwnView(page, "/");
+  await OWN_VIEWS[0].choose(page);
+  await page.goto(`/?receiver=${B}&columns=tfom`);
+  await expect(page.locator('#columns input[data-col="tfom"]')).toBeChecked();
+  await expect(page.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
+  await expect(page.locator('#columns input[data-col="efc_percent"]')).not.toBeChecked();
+  await follow(page, "Status");
+  await follow(page, "Live");
+  await expect(page.locator('#columns input[data-col="tfom"]')).toBeChecked();
+  await expect(page.locator('#columns input[data-col="efc_percent"]')).not.toBeChecked();
+});
+
+test("a new tab starts from the defaults", async ({ page, context }) => {
+  const fake = await openOwnView(page, "/");
+  await OWN_VIEWS[0].choose(page);
+  await follow(page, "Status");
+  const fresh = await context.newPage();
+  await fake.install(fresh);
+  await fresh.goto(`/?receiver=${B}`);
+  await expect(fresh.locator('#columns input[data-col="efc_percent"]')).toBeChecked();
+  await expect(fresh.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
+});
+
+test("without storage a view still rides in the address, and a trip back starts from the defaults", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("refused", "SecurityError");
+      },
+    });
+  });
+  await openOwnView(page, "/");
+  await OWN_VIEWS[0].choose(page);
+  await expect.poll(() => new URL(page.url()).searchParams.get("columns")).toContain("oven_tempco");
+  await follow(page, "Status");
+  await follow(page, "Live");
+  await expect(page.locator('#columns input[data-col="efc_percent"]')).toBeChecked();
+  await expect(page.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
+});
+
 for (const p of PAGES) {
   test.describe(p.name, () => {
     test("shows the chosen receiver, in the page and the strip", async ({ page }) => {

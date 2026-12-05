@@ -69,7 +69,7 @@ const haveUplot = typeof uPlot !== "undefined";
 // The view is taken from the URL so a particular one can be kept: a
 // link to "EFC against temperature over the last day" is worth more
 // than a description of how to click to it.
-const view = ownView(["columns", "column", "sensors"]);
+const view = settings(["columns", "column", "sensors"]);
 
 let charts = [];
 readRange(3600);

@@ -65,7 +65,7 @@
 // it sets the axis so that TDEV is squashed into the bottom decade.
 const SERIES = ["MDEV", "ADEV", "TDEV", "MTIE"];
 const DEFAULT_SERIES = ["MDEV", "ADEV", "TDEV"];
-const view = ownView(["series"]);
+const view = settings(["series"]);
 let shown = new Set(
   (view.get("series") ?? DEFAULT_SERIES.join(","))
     .split(",")

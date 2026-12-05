@@ -158,7 +158,6 @@ function remember(params, push = false) {
   else history.replaceState(null, "", url);
   remembered = location.search;
   keepSettings();
-  carry();
 }
 // Whether the page leaves its address as it was loaded.  The kiosk
 // does: a signage player may take a changed address as a cue to load
@@ -180,38 +179,42 @@ let ownSettings = [];
 // { name: value } of those its address last named.
 const settingsKept = (path) => `view:${path}`;
 
-// The settings a page at `path` was kept with, or none.
+// A page shows what its address names and nothing else: its own
+// settings, the receiver, the range and the refresh.  Nothing is put
+// into the page or its address from anywhere else, so an address wins
+// by construction.  What makes a trip to another page and back keep a
+// choice is the links: the tab keeps each page's own settings as its
+// address last named them, and each link between pages carries the
+// shared settings and the settings its page was kept with.  A bare
+// address shows the defaults, and is kept as that page's settings.
+
+// The settings a page at `path` was kept with, or none.  A name this
+// build no longer knows is carried all the same: a page ignores what
+// it does not know.
 function keptSettings(path) {
   try {
     const kept = JSON.parse(sessionStorage.getItem(settingsKept(path))) ?? {};
     return Object.fromEntries(Object.entries(kept).filter(([, v]) => typeof v === "string"));
   } catch (e) {
-    // No storage, or nothing readable in it.
+    // No storage, or nothing readable in it: the links carry only the
+    // shared settings.
     return {};
   }
 }
 
 // Declare the names of this page's own settings, and answer them as the
 // address has them.  Every page calls this once, before anything else
-// reads or writes its address.  Where the address names none of them,
-// the settings this tab last showed on this page are written into it.
-// So a trip to another page and back keeps what was chosen, while a
-// shared link, which names its settings, shows those, and a new tab
-// starts from the defaults.
+// reads or writes its address, and so before a link can be clicked.
 function settings(names) {
   ownSettings = names;
-  const here = new URLSearchParams(location.search);
-  if (!names.some((k) => here.has(k))) {
-    const kept = keptSettings(location.pathname);
-    remember(Object.fromEntries(names.filter((k) => k in kept).map((k) => [k, kept[k]])));
-  }
   keepSettings();
-  carry();
-  return new URLSearchParams(location.search);
+  const q = new URLSearchParams(location.search);
+  return new URLSearchParams(names.filter((k) => q.has(k)).map((k) => [k, q.get(k)]));
 }
 
 // Keep the page's own settings as its address now has them, for the
-// tab.  Not for a page whose address is fixed: it has nothing to keep.
+// tab, and point the links between pages at them.  Not for a page whose
+// address is fixed: it has nothing to keep and no links.
 function keepSettings() {
   if (addressFixed) return;
   const here = new URLSearchParams(location.search);
@@ -219,29 +222,30 @@ function keepSettings() {
     sessionStorage.setItem(settingsKept(location.pathname), JSON.stringify(
       Object.fromEntries(ownSettings.filter((k) => here.has(k)).map((k) => [k, here.get(k)]))));
   } catch (e) {
-    // A browser refusing storage costs the next visit its settings, nothing else.
+    // A browser refusing storage costs the links their pages' settings,
+    // nothing else.
   }
+  carry();
 }
 
-// What the links between pages carry from this one's address: the
-// receiver and the range, which mean the same on every page.  The
-// columns and the series are one page's own.
-const CARRIED = ["receiver", "last", "from", "to"];
-
-// Point the links between pages at the same receiver and range, so
-// moving from history to stability keeps both rather than falling back
-// to the newest unit and the default hour.  Called on every change to
-// the address.
+// Point each link between pages at the shared settings this address
+// names, and at the settings its own page was kept with.
 function carry() {
   const here = new URLSearchParams(location.search);
-  const q = new URLSearchParams();
-  for (const k of CARRIED) {
-    if (here.has(k)) q.set(k, here.get(k));
-  }
   for (const a of document.querySelectorAll("nav a")) {
+    const q = new URLSearchParams(Object.entries(keptSettings(a.pathname)));
+    for (const k of SHARED_SETTINGS) {
+      if (here.has(k)) q.set(k, here.get(k));
+    }
     a.search = q.toString();
   }
 }
+
+// Shown again from the browser's page cache: the tab may have kept other
+// settings for this page, or for another, since.
+addEventListener("pageshow", (e) => {
+  if (e.persisted) keepSettings();
+});
 
 // Keep the chosen receiver in the address, so a reload or a shared
 // link does, and on the links between pages.
@@ -738,8 +742,6 @@ function switchTo(serial) {
 async function content(spec) {
   page = spec;
   // The refresh picker's choices depend on the page's floor.
-  refreshChoice = floored(refreshChoice);
-  if (rangeEl) rememberRefresh();
   drawRangeControl();
   colophon();
   paintCached();
@@ -1043,7 +1045,7 @@ function drawRangeControl() {
     (refreshFloor() === null ? "" :
       `<select id="range-refresh" title="${esc(refreshTitle())}"${disabled(!growing())}>` +
       refreshOptions().map(([value, label]) =>
-        `<option value="${value}"${value === refreshChoice ? " selected" : ""}>${label}</option>`).join("") +
+        `<option value="${value}"${value === floored(refreshChoice) ? " selected" : ""}>${label}</option>`).join("") +
       `</select>`) +
     `</span>`;
   for (const b of el.querySelectorAll("button[data-last]")) {
@@ -1150,7 +1152,10 @@ const ALL_SPAN = RANGE_PRESETS[RANGE_PRESETS.length - 1][1];
 // How long a refresh put off waits to try again, in ms.
 const PUT_OFF_WAIT = 1000;
 
-// "off", "auto", or one of REFRESH_INTERVALS' names.
+// "off", "auto", or one of REFRESH_INTERVALS' names: as asked, which may
+// be faster than this page's floor.  The address and the links keep it
+// so, for a page with a lower floor; this page reads no faster than its
+// floor, and its picker shows it `floored`.
 let refreshChoice = REFRESH_DEFAULT;
 // The pending timer for the next read, if any.
 let refreshTimer = null;
@@ -1174,7 +1179,7 @@ function rememberRefresh() {
 }
 
 // A choice faster than the page's floor, from an address made on
-// another page, as the fastest it does offer: the picker cannot show
+// another page, as the fastest the picker does offer: it cannot show
 // what it does not offer.
 function floored(choice) {
   const floor = refreshFloor() ?? 0;

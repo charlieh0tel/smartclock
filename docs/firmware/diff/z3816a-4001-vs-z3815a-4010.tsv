@@ -791,8 +791,8 @@ primary	function	relocated	masked	0x31560	deferred_vprintf	services/spool	124	0x
 primary	function	relocated	masked	0x315dc	spoo_task	services/spool	110	0x2feee	110		
 primary	function	relocated	masked	0x3164c	deferred_flush	services/spool	58	0x2ff5e	58		
 primary	function	relocated	masked	0x334d8	hmon_convert_5v	services/monitors	26	0x31dea	26		
-primary	function	relocated	masked	0x334f2	hmon_convert_15v	services/monitors	26	0x31e04	26		
-primary	function	relocated	masked	0x3350c	hmon_convert_minus_15v	services/monitors	72	0x31e1e	72		
+primary	function	relocated	masked	0x334f2	hmon_convert_12v	services/monitors	26	0x31e04	26		
+primary	function	relocated	masked	0x3350c	hmon_convert_minus_12v	services/monitors	72	0x31e1e	72		
 primary	function	changed	fuzzy	0x33554	hmon_convert_oven_current	services/monitors	26	0x31e92	26	1.000	same instructions, device addresses differ; first: #1081726016,%d1 -> #1065024251,%d1
 primary	function	missing		0x3356e	hmon_convert_antenna_current	services/monitors	26				
 primary	function	relocated	masked	0x33588	hmon_channel_read	services/monitors	90	0x31eac	90		
@@ -2058,7 +2058,7 @@ primary	function	new	prologue			applications/console		0x2bf78	420		118 instructi
 primary	function	new	called			devices/duarta		0x2d8be	2		1 instructions, found called; after duart_loopback_test_a
 primary	function	new	prologue			devices/duart		0x2dde2	352		65 instructions, found prologue; after duart_early_init
 primary	function	new	pointer			devices/qspi		0x2e60e	2		1 instructions, found pointer; after qspi_fpga_byte_write
-primary	function	new	pointer			services/monitors		0x31e66	44		9 instructions, found pointer; after hmon_convert_minus_15v; calls: double_multiply, double_to_float, float_to_double, unsigned_to_float
+primary	function	new	pointer			services/monitors		0x31e66	44		9 instructions, found pointer; after hmon_convert_minus_12v; calls: double_multiply, double_to_float, float_to_double, unsigned_to_float
 primary	function	new	gap			services/monitors		0x33d44	48		14 instructions, found gap; after input_debounce_update
 primary	function	new	gap			devices/leds		0x33d7e	70		16 instructions, found gap; after lamps_request
 primary	function	new	called			unassigned/c		0x392fa	4		2 instructions, found called; after piece_3c3f6

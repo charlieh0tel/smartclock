@@ -78,7 +78,7 @@ void hmon_channel_step(void) {
   }
   hmon_channel_index++;
   if (hmon_channel_index > MONITORS_LAST_CHANNEL) {
-    hmon_channel_index = ADC_TEMPERATURE; /* the first */
+    hmon_channel_index = ADC_PLUS_12V_B; /* the first */
   }
 }
 
@@ -264,11 +264,11 @@ static const status_condition_code MONITORS_NO_EVENT = STATUS_INPUT_OVERRUN;
 
 static const float MONITORS_5V_SCALE = 0.0242f;
 
-static const float MONITORS_15V_SCALE = 0.0763f;
+static const float MONITORS_12V_SCALE = 0.0763f;
 
-static const float MONITORS_MINUS_15V_SCALE = 0.0438f;
+static const float MONITORS_MINUS_12V_SCALE = 0.0438f;
 
-static const float MONITORS_MINUS_15V_5V_SCALE = -0.084f;
+static const float MONITORS_MINUS_12V_5V_SCALE = -0.084f;
 
 static const float MONITORS_CURRENT_SCALE = 250.0f / 255.0f;
 
@@ -291,15 +291,15 @@ float hmon_convert_5v(uint8_t reading) {
   return monitors_scaled(reading, MONITORS_5V_SCALE);
 }
 
-/* hmon_channels' 15V convert routine (0x31e04). */
-float hmon_convert_15v(uint8_t reading) {
-  return monitors_scaled(reading, MONITORS_15V_SCALE);
+/* hmon_channels' 12B and 12C convert routine (0x31e04). */
+float hmon_convert_12v(uint8_t reading) {
+  return monitors_scaled(reading, MONITORS_12V_SCALE);
 }
 
-/* hmon_channels' -15V convert routine (0x31e1e). */
-float hmon_convert_minus_15v(uint8_t reading) {
-  return monitors_scaled_less_5v(reading, MONITORS_MINUS_15V_SCALE,
-                                 MONITORS_MINUS_15V_5V_SCALE);
+/* hmon_channels' -12B, -12C and -12D convert routine (0x31e1e). */
+float hmon_convert_minus_12v(uint8_t reading) {
+  return monitors_scaled_less_5v(reading, MONITORS_MINUS_12V_SCALE,
+                                 MONITORS_MINUS_12V_5V_SCALE);
 }
 
 /* hmon_channels' Antenna current convert routine, entry 7's (0x31e92). */
@@ -328,7 +328,7 @@ static uint8_t* const MONITORS_UNREAD_FLAG = (uint8_t*)0x102224;
  * first channel (0x31f30). */
 void hmon_reset(void) {
   *MONITORS_UNREAD_FLAG = 0;
-  hmon_channel_index = ADC_TEMPERATURE;
+  hmon_channel_index = ADC_PLUS_12V_B;
 }
 
 /* The filters' share of the old value and of the new, and the value
@@ -461,7 +461,7 @@ uint8_t hmon_channel_out_of_range(uint8_t channel) {
       hmon_channels[channel].maximum, MONITORS_RANGE_LIMIT);
 }
 
-/* The 5V, 15V and -15V entries' report routine: the channel out of
+/* The supplies' entries' report routine: the channel out of
  * tolerance after a run out of its range (0x3239e). */
 void hmon_report_range(adc_channel channel) {
   hmon_report_tolerance(channel, hmon_channel_out_of_range(channel));

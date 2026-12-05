@@ -257,25 +257,23 @@ typedef enum __attribute__((packed)) pll_hold_cause {
                (0x45c46); pr_hold_cause does not test it */
 } pll_hold_cause;
 
-/* An ADC channel in the 58503A 3704, adc_read's argument (0x1f0ec) and
- * the index of hmon_channels and adc_monitors, named by its
- * hmon_channels entry (0x2238a).  adc_read selects the ADC's input as
+/* An ADC channel, adc_read's argument and the index of hmon_channels
+ * and adc_monitors, named by its hmon_channels entry (0x33c9c, eight
+ * entries of 0x2a bytes).  adc_read selects the ADC's input as
  * the channel shifted right one, plus 4 for an odd channel, so that
  * channels 0 to 7 are the Z3805A 3543B's inputs 0, 4, 1, 5, 2, 6, 3 and
  * 7: the same inputs as the Z3805A's readings, numbered otherwise
  * (docs/firmware/58503a-3704.md, "The enums"). */
 typedef enum __attribute__((packed)) adc_channel {
-  ADC_TEMPERATURE = 0,  /* "Temperature"; :DIAG:TEMPerature? */
-  ADC_5V = 1,           /* "5V"; the oven's and -15V's converts subtract it */
-  ADC_CHANNEL_2 = 2,    /* no convert routine and an empty name; the Z3805A's
-                           double oven input */
-  ADC_OVEN = 3,         /* "Oven"; oven_warmed_up and double_oven_warmed_up
-                           (0x2233c, 0x22364) */
-  ADC_PLUS_15V = 4,     /* "15V" */
-  ADC_MINUS_15V = 5,    /* "-15V" */
-  ADC_OVEN_CURRENT = 6, /* "Primary oven current"; :DIAG:ROSC:CURRent?
-                           (0x2b526), diag_cal (0x1bf32), efc_history_update
-                           and the loop's stages */
+  ADC_PLUS_12V_A = 0,      /* "12A"; hardware bit 13 */
+  ADC_5V = 1,              /* "5V"; the -12V converts subtract it */
+  ADC_PLUS_12V_C = 2,      /* "12C"; hardware bit 1 */
+  ADC_MINUS_12V_A = 3,     /* "-12A"; hardware bit 14 */
+  ADC_MINUS_12V_C = 4,     /* "-12C"; hardware bit 2 */
+  ADC_MINUS_12V_E = 5,     /* "-12E"; hardware bit 5 */
+  ADC_OVEN_CURRENT = 6,    /* "Primary oven current"; :DIAG:ROSC:CURRent?
+                              (0x2b526), diag_cal (0x1bf32), efc_history_update
+                              and the loop's stages */
   ADC_ANTENNA_CURRENT = 7, /* "Antenna current"; :DIAG:GPS:ACURrent? */
 } adc_channel;
 
@@ -1002,11 +1000,15 @@ typedef enum __attribute__((packed)) selftest_gps_failure {
 } selftest_gps_failure;
 
 /* selftest_results.power, the supplies out of range, as supplies_test
- * sets them (0x18546). */
+ * sets them (0x28d1a): hmon_channels' self-test bits, named by
+ * their entries (0x33c9c). */
 typedef enum __attribute__((packed)) selftest_power_failure {
   SELFTEST_POWER_5V = 0x01,
-  SELFTEST_POWER_P15V = 0x02,
-  SELFTEST_POWER_M15V = 0x04,
+  SELFTEST_POWER_P12V_C = 0x02,
+  SELFTEST_POWER_M12V_C = 0x04,
+  SELFTEST_POWER_P12V_A = 0x08,
+  SELFTEST_POWER_M12V_A = 0x10,
+  SELFTEST_POWER_M12V_E = 0x20,
   SELFTEST_POWER_FAILURE_MIN = -0x8000,
 } selftest_power_failure;
 
@@ -1045,8 +1047,8 @@ typedef struct selftest_results {
                                         interpolator_sample_test's */
   uint8_t abort;   /* +0x22: set to stop a test running, selftest_abort */
   uint8_t running; /* +0x23: set while selftest_execute runs a test */
-  selftest_power_failure power; /* +0x24: the 5 V, +15 V and -15 V supplies,
-                                   selftest_power_failure's bits */
+  selftest_power_failure power; /* +0x24: the 5V, 12A, 12C, -12A, -12C and -12E
+                                   supplies, selftest_power_failure's bits */
   selftest_failure
       internal_reference; /* +0x26: the internal 1PPS's, selftest_failure */
   selftest_qspi_failure
@@ -1591,17 +1593,19 @@ typedef enum __attribute__((packed)) status_condition_code {
   STATUS_SELFTEST_FAILURE_SET = 0x38, /* :HARDware bit 0, selftest_summary's
                                          (0x178de) */
   STATUS_SELFTEST_FAILURE_CLEARED = 0x39,
-  STATUS_PLUS_15V_SET = 0x3a, /* :HARDware bit 1, +15V supply exceeds
-                                 tolerance; hmon_channels' 15V */
-  STATUS_PLUS_15V_CLEARED = 0x3b,
-  STATUS_MINUS_15V_SET = 0x3c, /* :HARDware bit 2, -15V; hmon_channels' */
-  STATUS_MINUS_15V_CLEARED = 0x3d,
+  STATUS_PLUS_12V_C_SET = 0x3a, /* :HARDware bit 1, 12C supply exceeds
+                                   tolerance; hmon_channels' 12C */
+  STATUS_PLUS_12V_C_CLEARED = 0x3b,
+  STATUS_MINUS_12V_C_SET = 0x3c, /* :HARDware bit 2, -12C; hmon_channels' */
+  STATUS_MINUS_12V_C_CLEARED = 0x3d,
   STATUS_PLUS_5V_SET = 0x3e, /* :HARDware bit 3, +5V; hmon_channels' */
   STATUS_PLUS_5V_CLEARED = 0x3f,
   STATUS_OVEN_SUPPLY_SET = 0x40, /* :HARDware bit 4, oven supply exceeds
                                     tolerance; hmon_channels' Primary oven
                                     current */
   STATUS_OVEN_SUPPLY_CLEARED = 0x41,
+  STATUS_MINUS_12V_E_SET = 0x44, /* :HARDware bit 5, -12E; hmon_channels' */
+  STATUS_MINUS_12V_E_CLEARED = 0x45,
   STATUS_EFC_NEAR_LIMIT_SET = 0x46, /* :HARDware bit 6, EFC voltage near
                                        full-scale; hmon_check_efc's (0x2366c) */
   STATUS_EFC_NEAR_LIMIT_CLEARED = 0x47,
@@ -1619,6 +1623,10 @@ typedef enum __attribute__((packed)) status_condition_code {
   STATUS_INTERNAL_REFERENCE_SET = 0x50, /* :HARDware bit 12, internal reference
                                            failure; hmon_task's (0x23cf4) */
   STATUS_INTERNAL_REFERENCE_CLEARED = 0x51,
+  STATUS_PLUS_12V_A_SET = 0x56, /* :HARDware bit 13, 12A; hmon_channels' */
+  STATUS_PLUS_12V_A_CLEARED = 0x57,
+  STATUS_MINUS_12V_A_SET = 0x58, /* :HARDware bit 14, -12A; hmon_channels' */
+  STATUS_MINUS_12V_A_CLEARED = 0x59,
   STATUS_TIME_SET = 0x5a, /* :QUEStionable bit 0, time reset, an event only
                              (clock_check_against_gps, 0x43f98) */
   STATUS_USER_REPORTED_SET = 0x5b, /* :QUEStionable bit 1

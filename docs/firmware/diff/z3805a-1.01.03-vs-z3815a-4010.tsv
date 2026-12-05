@@ -791,8 +791,8 @@ primary	function	relocated	masked	0x31560	deferred_vprintf	services/spool	124	0x
 primary	function	relocated	masked	0x315dc	spoo_task	services/spool	110	0x20f7a	110		
 primary	function	relocated	masked	0x3164c	deferred_flush	services/spool	58	0x20fea	58		
 primary	function	relocated	masked	0x334d8	hmon_convert_5v	services/monitors	26	0x22eba	26		
-primary	function	relocated	masked	0x334f2	hmon_convert_15v	services/monitors	26	0x22f64	26		
-primary	function	relocated	masked	0x3350c	hmon_convert_minus_15v	services/monitors	72	0x22f7e	72		
+primary	function	relocated	masked	0x334f2	hmon_convert_12v	services/monitors	26	0x22f64	26		
+primary	function	relocated	masked	0x3350c	hmon_convert_minus_12v	services/monitors	72	0x22f7e	72		
 primary	function	changed	fuzzy	0x33554	hmon_convert_oven_current	services/monitors	26	0x22fc6	26	1.000	same instructions, device addresses differ; first: #1081726016,%d1 -> #1065024251,%d1
 primary	function	changed	fuzzy	0x3356e	hmon_convert_antenna_current	services/monitors	26	0x22fe0	26	1.000	6 -> 6 instructions: 1 replaced, 0 inserted, 0 deleted; first: movel #0x3ec47454,%d1 -> movel #0x4079d440,%d1
 primary	function	relocated	masked	0x33588	hmon_channel_read	services/monitors	90	0x22ffa	90		

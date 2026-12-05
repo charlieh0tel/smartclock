@@ -188,9 +188,10 @@ impl From<&Snapshot> for Reading {
             oven_tempco: s.oven_tempco,
             hardware: s.hardware,
             hardware_faults: s
-                .hardware
-                .map(|h| h.faults().map(|f| f.describe().to_owned()).collect())
-                .unwrap_or_default(),
+                .hardware_faults()
+                .into_iter()
+                .map(|f| f.describe().to_owned())
+                .collect(),
             holdover_waiting: s.holdover_waiting,
             alarm: s.alarm,
             alarm_summary: s

@@ -384,8 +384,9 @@ fn one_refusal_does_not_cost_the_rest_of_the_tier() {
 fn a_faulty_receiver_reports_its_faults() {
     let mut device = device(Receiver::faulty());
     let condition = device.hardware_condition().expect("hardware");
-    assert!(!condition.is_healthy());
-    let faults: Vec<&str> = condition.faults().map(|f| f.describe()).collect();
+    let model = device.identity().model.clone();
+    assert!(!condition.is_healthy(&model));
+    let faults: Vec<&str> = condition.faults(&model).map(|f| f.describe()).collect();
     assert_eq!(faults, vec!["EFC near full scale"]);
     assert_eq!(device.mode().expect("mode"), SmartClockMode::Holdover);
     // Near the rail, which is the state this project watches for and

@@ -887,7 +887,7 @@ fn diagnose<T: Transport>(session: Session<T>) -> Result<()> {
         device.efc_dac().map(|v| absent_or(v, |v| v.to_string())),
     );
     match device.hardware_condition() {
-        Ok(condition) if condition.is_healthy() => {
+        Ok(condition) if condition.is_healthy(&id.model) => {
             line(
                 "hardware",
                 &format!("no faults (register {})", condition.bits()),
@@ -895,7 +895,7 @@ fn diagnose<T: Transport>(session: Session<T>) -> Result<()> {
         }
         Ok(condition) => {
             line("hardware", &format!("register {}", condition.bits()));
-            for fault in condition.faults() {
+            for fault in condition.faults(&id.model) {
                 println!("    - {}", fault.describe());
             }
         }
@@ -1309,7 +1309,7 @@ fn render(info: &serde_json::Value, r: &Reading, facts: &Result<Vec<Fact>>) {
     show_opt(
         "hardware",
         r.hardware.map(|condition| {
-            if condition.is_healthy() {
+            if r.hardware_faults.is_empty() {
                 format!("no faults (register {})", condition.bits())
             } else {
                 format!("register {}", condition.bits())

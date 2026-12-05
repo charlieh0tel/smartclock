@@ -48,6 +48,7 @@ use smartclock::transport::serial::Settings;
 use smartclock::transport::tee::TeeTransport;
 use smartclock::types::BaudRate;
 use smartclock::types::Framing;
+use smartclock::types::HardwareCondition;
 use smartclock::types::Seconds;
 use smartclock::wire::Reading;
 use smartclock_log::reader::Fact;
@@ -887,14 +888,8 @@ fn diagnose<T: Transport>(session: Session<T>) -> Result<()> {
         device.efc_dac().map(|v| absent_or(v, |v| v.to_string())),
     );
     match device.hardware_condition() {
-        Ok(condition) if condition.is_healthy(&id.model) => {
-            line(
-                "hardware",
-                &format!("no faults (register {})", condition.bits()),
-            );
-        }
         Ok(condition) => {
-            line("hardware", &format!("register {}", condition.bits()));
+            line("hardware", &hardware_text(condition, &id.model));
             for fault in condition.faults(&id.model) {
                 println!("    - {}", fault.describe());
             }
@@ -1308,13 +1303,8 @@ fn render(info: &serde_json::Value, r: &Reading, facts: &Result<Vec<Fact>>) {
     show_opt("EFC raw", r.efc_raw.map(|v| v.to_string()));
     show_opt(
         "hardware",
-        r.hardware.map(|condition| {
-            if r.hardware_faults.is_empty() {
-                format!("no faults (register {})", condition.bits())
-            } else {
-                format!("register {}", condition.bits())
-            }
-        }),
+        r.hardware
+            .map(|condition| hardware_text(condition, &daemon_model(info))),
     );
 
     println!("\nStatus");
@@ -1416,6 +1406,29 @@ fn render(info: &serde_json::Value, r: &Reading, facts: &Result<Vec<Fact>>) {
     }
 }
 
+/// The `hardware` line: the raw register, and whether a receiver of
+/// `model` reads it as healthy.
+///
+/// Decoded here rather than taken from a daemon's fault list, so a
+/// newer CLI reads a model an older daemon misnames.
+fn hardware_text(condition: HardwareCondition, model: &str) -> String {
+    if condition.is_healthy(model) {
+        format!("no faults (register {})", condition.bits())
+    } else {
+        format!("register {}", condition.bits())
+    }
+}
+
+/// The model of the receiver a daemon says it is attached to; empty,
+/// which reads as an unknown model, if it does not say.
+fn daemon_model(info: &serde_json::Value) -> String {
+    info.get("identity")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|identity| parse::identity(identity).ok())
+        .map(|identity| identity.model)
+        .unwrap_or_default()
+}
+
 /// Print a field the daemon may not have, saying so when it has not.
 fn show_opt(label: &str, value: Option<String>) {
     match value {
@@ -1464,9 +1477,38 @@ fn facts(info: &serde_json::Value) -> Result<Vec<Fact>> {
 
 #[cfg(test)]
 mod tests {
+    use super::daemon_model;
+    use super::hardware_text;
     use super::seconds;
     use super::transcript;
+    use smartclock::types::HardwareCondition;
     use std::time::Duration;
+
+    #[test]
+    fn a_daemons_register_is_decoded_with_its_receivers_model() {
+        // The daemon's own fault list is not consulted: an older daemon
+        // read every model's bits as a 58503A's.
+        let info = serde_json::json!({ "identity": "HEWLETT-PACKARD,Z3815A,3800A00000,4010-A" });
+        let model = daemon_model(&info);
+        assert_eq!(model, "Z3815A");
+        let supply_12a = HardwareCondition::from_bits(1 << 13);
+        assert_eq!(hardware_text(supply_12a, &model), "register 8192");
+        assert_eq!(
+            hardware_text(HardwareCondition::from_bits(0), &model),
+            "no faults (register 0)"
+        );
+    }
+
+    #[test]
+    fn a_daemon_that_names_no_receiver_is_read_as_an_unknown_model() {
+        let model = daemon_model(&serde_json::json!({}));
+        assert_eq!(model, "");
+        // Bit 1, a supply only some models name, is still a fault.
+        assert_eq!(
+            hardware_text(HardwareCondition::from_bits(1 << 1), &model),
+            "register 2"
+        );
+    }
 
     #[test]
     fn a_transcript_is_a_new_file() {

@@ -190,7 +190,7 @@ impl From<&Snapshot> for Reading {
             hardware_faults: s
                 .hardware_faults()
                 .into_iter()
-                .map(|f| f.describe().to_owned())
+                .map(|f| f.describe().into_owned())
                 .collect(),
             holdover_waiting: s.holdover_waiting,
             alarm: s.alarm,

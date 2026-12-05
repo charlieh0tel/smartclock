@@ -392,8 +392,8 @@ impl Snapshot {
     }
 
     /// The faults the hardware condition register reports, as
-    /// [`Snapshot::receiver`]'s model names its bits; read as a
-    /// 58503A's until a receiver has been polled.
+    /// [`Snapshot::receiver`]'s model names its bits; read as an
+    /// unknown model's until a receiver has been polled.
     pub fn hardware_faults(&self) -> Vec<HardwareFault> {
         let model = self
             .receiver
@@ -424,7 +424,11 @@ mod tests {
     fn the_hardware_faults_are_read_as_the_receivers_model_names_them() {
         let mut snapshot = Snapshot::new(jiff::Timestamp::now());
         snapshot.hardware = Some(HardwareCondition::from_bits(1 << 13));
-        assert!(!snapshot.has_fault(), "no receiver yet: a 58503A's bits");
+        assert_eq!(
+            snapshot.hardware_faults(),
+            [HardwareFault::Unnamed(13)],
+            "no receiver yet: only the shared bits are named"
+        );
         snapshot.receiver = Some("HEWLETT-PACKARD,Z3815A,3800A00000,4010-A".to_owned());
         assert_eq!(
             snapshot.hardware_faults(),

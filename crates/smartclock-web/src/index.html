@@ -299,14 +299,18 @@ const JOURNAL = [
   ["errors", "error queue"],
   ["notes", "notes"],
 ];
-// Chosen on first draw as the first stream that has anything, unless
-// the URL names one.  Defaulting to a fixed tab meant landing on an
+// The tab shown: the one the address names or the reader clicked,
+// which stays even when it has nothing, so the address and the screen
+// agree; until then the first stream that has anything, chosen again
+// once it has nothing.  Defaulting to a fixed tab meant landing on an
 // empty "transitions" and reading "nothing recorded" with a hundred
 // log entries one tab away.
 let stream = view.get("journal");
+// Whether `stream` was chosen, by the address or a click.
+let streamChosen = JOURNAL.some(([key]) => key === stream);
 
 function drawJournal(journal) {
-  if (stream === null || !(journal[stream] ?? []).length) {
+  if (!streamChosen && !(journal[stream] ?? []).length) {
     stream = JOURNAL.map(([key]) => key).find((key) => journal[key]?.length) ?? "events";
   }
   showTabs(journal);
@@ -323,9 +327,9 @@ function showTabs(journal) {
   ).join(" "));
   for (const button of $("journal-tabs").querySelectorAll("button")) {
     button.onclick = () => {
-      // Deliberate, so an empty tab the operator chose stays chosen
-      // rather than being redirected by the rule in `drawJournal`.
       stream = button.dataset.stream;
+      streamChosen = true;
+      remember({ journal: stream });
       showTabs(journal);
       showStream(journal);
     };

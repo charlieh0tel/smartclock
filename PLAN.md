@@ -417,8 +417,8 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   series know it, and departs twice: a range moved to end near now
   becomes the moving one, and a fixed range is not read again once a
   read has started after its end.  `docs/views.md`.
-- A page's own settings (the live page's columns, the stability page's
-  curves, the compare page's receivers, the correlation page's
+- A page's own settings (the live page's columns and journal tab, the
+  stability page's curves, the compare page's receivers, the correlation page's
   measures) survive a trip to another page by three rules.  A page
   shows exactly what its address says, and nothing is restored into
   it or written into its address because it was arrived at: an
@@ -445,7 +445,10 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   means exactly those, as old links expect; and ticks matching the
   automatic set drop the list, so there is one default state and it
   is reachable from the controls.  It reads every receiver's history,
-  ticked or not, to know that set.  `docs/views.md`.
+  ticked or not, to know that set.  Likewise a journal tab clicked is
+  written and stays chosen even with nothing in it, rather than being
+  moved off, so the address and the screen never disagree.
+  `docs/views.md`.
 - `/kiosk` is a page of its own over the shared drawing code, not a flag
   on the live page.  It never reads `/api/status`, because a display
   left on for days must not cost the receiver a status screen every few

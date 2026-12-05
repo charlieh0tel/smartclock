@@ -1182,6 +1182,23 @@ test("without storage a view still rides in the address, and the links carry onl
   await expect(page.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
 });
 
+test("a journal tab clicked is kept like the columns, and stays chosen with nothing in it", async ({ page }) => {
+  await openOwnView(page, "/");
+  const tab = (stream) => page.locator(`#journal-tabs button[data-stream="${stream}"]`);
+  // Until one is clicked, the first with anything in it, not written.
+  await expect(tab("events")).toHaveClass("on");
+  expect(param(page, "journal")).toBeNull();
+  await tab("errors").click();
+  await expect.poll(() => param(page, "journal")).toBe("errors");
+  await page.evaluate(() => renew(true));
+  await expect(page.locator("#journal")).toHaveText("nothing recorded");
+  await expect(tab("errors")).toHaveClass("on");
+  await follow(page, "Status");
+  await follow(page, "Live");
+  await expect(page.locator("#journal")).toHaveText("nothing recorded");
+  await expect(tab("errors")).toHaveClass("on");
+});
+
 test("a refresh chosen on the live page goes through a page with a longer floor and comes back", async ({ page }) => {
   await openOwnView(page, "/");
   await page.locator("#range-refresh").selectOption("5s");

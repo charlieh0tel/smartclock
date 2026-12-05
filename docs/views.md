@@ -70,7 +70,9 @@ start-up excluded.  `PLAN.md` has the decisions behind it.
 The browser view is read-only.  Its journal is what the receiver has
 recorded about itself -- its diagnostic log, its error queue and its
 alarm changes -- and the notes written about it (`docs/running.md`,
-"Notes and facts").
+"Notes and facts"), a tab each.  It opens on the first tab with
+anything in it; a tab clicked is written into the address
+(`journal=`) and stays chosen, empty or not.
 
 Any number of series can be stacked: by default the TI, EFC,
 satellites, internal temperature, TFOM, FFOM and the predicted
@@ -138,7 +140,8 @@ same control; there the range is the record the estimator runs on, so
 changing it recomputes.
 
 What each page shows of its own rides in the address too: the live
-page's columns and sensors (`columns=`, `sensors=off`), the stability
+page's columns, sensors and journal tab (`columns=`, `sensors=off`,
+`journal=`), the stability
 page's curves (`series=`), the compare page's receivers
 (`receivers=`) and the correlation page's measures (`x=`, `y=`,
 `locked=0`).  Three rules keep them across moves between pages.  A

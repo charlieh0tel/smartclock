@@ -258,90 +258,100 @@ macro_rules! status_register {
 /// Bits 6 and 7 are the ones that matter for an aging oscillator: they
 /// say the control voltage has reached, or nearly reached, the end of
 /// its range.  Bit 5 is unused.
+///
+/// Not declared with `status_register!`: what a bit means is looked up
+/// in `HARDWARE_FAULTS`, one fault to a bit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HardwareCondition(u16);
 
-status_register!(HardwareCondition {
-    0 => "selftest failure",
-    1 => "+15V supply out of tolerance",
-    2 => "-15V supply out of tolerance",
-    3 => "+5V supply out of tolerance",
-    4 => "oven supply out of tolerance",
-    6 => "EFC near full scale",
-    7 => "EFC at full scale",
-    8 => "GPS 1 PPS failure",
-    9 => "GPS failure",
-    10 => "time interval measurement failed",
-    11 => "EEPROM write failed",
-    12 => "internal reference failure",
-});
-
-/// One named bit of the hardware condition register, in register
-/// order: the `n`-th variant is the `n`-th of the register's names.
+/// One fault the hardware condition register reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HardwareFault {
-    /// Bit 0.
+    /// The power-up or requested self-test failed.
     SelfTest,
-    /// Bit 1.
+    /// The +15 V supply.
     Supply15VPositive,
-    /// Bit 2.
+    /// The -15 V supply.
     Supply15VNegative,
-    /// Bit 3.
+    /// The +5 V supply.
     Supply5V,
-    /// Bit 4.
+    /// The oven supply.
     OvenSupply,
-    /// Bit 6.  The oscillator is close to untunable.
+    /// The oscillator is close to untunable.
     EfcNearFullScale,
-    /// Bit 7.  The oscillator can no longer be disciplined.
+    /// The oscillator can no longer be disciplined.
     EfcFullScale,
-    /// Bit 8.
+    /// The GPS receiver's 1 PPS.
     Gps1PpsFailure,
-    /// Bit 9.
+    /// The GPS receiver.
     GpsFailure,
-    /// Bit 10.
+    /// A time interval measurement.
     TimeIntervalFailed,
-    /// Bit 11.
+    /// A write to the EEPROM.
     EepromWriteFailed,
-    /// Bit 12.
+    /// The internal reference.
     InternalReferenceFailure,
 }
 
-/// Every fault, in register order.
-const HARDWARE_FAULTS: [HardwareFault; 12] = [
-    HardwareFault::SelfTest,
-    HardwareFault::Supply15VPositive,
-    HardwareFault::Supply15VNegative,
-    HardwareFault::Supply5V,
-    HardwareFault::OvenSupply,
-    HardwareFault::EfcNearFullScale,
-    HardwareFault::EfcFullScale,
-    HardwareFault::Gps1PpsFailure,
-    HardwareFault::GpsFailure,
-    HardwareFault::TimeIntervalFailed,
-    HardwareFault::EepromWriteFailed,
-    HardwareFault::InternalReferenceFailure,
+/// Each named bit of the hardware condition register and the fault it
+/// reports, in register order (097-59551-02, Figure 5-1).
+const HARDWARE_FAULTS: &[(u16, HardwareFault)] = &[
+    (0, HardwareFault::SelfTest),
+    (1, HardwareFault::Supply15VPositive),
+    (2, HardwareFault::Supply15VNegative),
+    (3, HardwareFault::Supply5V),
+    (4, HardwareFault::OvenSupply),
+    (6, HardwareFault::EfcNearFullScale),
+    (7, HardwareFault::EfcFullScale),
+    (8, HardwareFault::Gps1PpsFailure),
+    (9, HardwareFault::GpsFailure),
+    (10, HardwareFault::TimeIntervalFailed),
+    (11, HardwareFault::EepromWriteFailed),
+    (12, HardwareFault::InternalReferenceFailure),
 ];
 
 impl HardwareCondition {
+    /// Wrap a raw register value.
+    pub fn from_bits(bits: u16) -> Self {
+        Self(bits)
+    }
+
+    /// The raw register value.
+    pub fn bits(self) -> u16 {
+        self.0
+    }
+
     /// Whether any fault is asserted.
     pub fn is_healthy(self) -> bool {
         self.faults().next().is_none()
     }
 
-    /// The faults currently asserted.
+    /// The faults currently asserted, in register order.
     pub fn faults(self) -> impl Iterator<Item = HardwareFault> {
-        Self::NAMES
+        HARDWARE_FAULTS
             .iter()
-            .zip(HARDWARE_FAULTS)
-            .filter(move |((bit, _), _)| self.0 & (1 << bit) != 0)
-            .map(|(_, fault)| fault)
+            .filter(move |(bit, _)| self.0 & (1 << bit) != 0)
+            .map(|(_, fault)| *fault)
     }
 }
 
 impl HardwareFault {
     /// A short description for display.
     pub fn describe(self) -> &'static str {
-        HardwareCondition::NAMES[self as usize].1
+        match self {
+            Self::SelfTest => "selftest failure",
+            Self::Supply15VPositive => "+15V supply out of tolerance",
+            Self::Supply15VNegative => "-15V supply out of tolerance",
+            Self::Supply5V => "+5V supply out of tolerance",
+            Self::OvenSupply => "oven supply out of tolerance",
+            Self::EfcNearFullScale => "EFC near full scale",
+            Self::EfcFullScale => "EFC at full scale",
+            Self::Gps1PpsFailure => "GPS 1 PPS failure",
+            Self::GpsFailure => "GPS failure",
+            Self::TimeIntervalFailed => "time interval measurement failed",
+            Self::EepromWriteFailed => "EEPROM write failed",
+            Self::InternalReferenceFailure => "internal reference failure",
+        }
     }
 }
 
@@ -1138,17 +1148,9 @@ mod tests {
 
     #[test]
     fn each_hardware_fault_is_named_by_its_own_bit() {
-        assert_eq!(HARDWARE_FAULTS.len(), HardwareCondition::NAMES.len());
-        for (index, (fault, (bit, name))) in HARDWARE_FAULTS
-            .into_iter()
-            .zip(HardwareCondition::NAMES)
-            .enumerate()
-        {
-            assert_eq!(fault as usize, index, "{fault:?} out of register order");
+        for (bit, fault) in HARDWARE_FAULTS {
             let alone = HardwareCondition::from_bits(1 << bit);
-            assert_eq!(alone.faults().collect::<Vec<_>>(), vec![fault]);
-            assert_eq!(fault.describe(), *name);
-            assert_eq!(alone.named_bits(), vec![*name]);
+            assert_eq!(alone.faults().collect::<Vec<_>>(), vec![*fault]);
         }
         assert!(
             HardwareCondition::from_bits(1 << 5).is_healthy(),

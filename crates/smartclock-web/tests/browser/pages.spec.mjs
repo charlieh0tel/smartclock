@@ -1072,6 +1072,30 @@ test("without storage a view still rides in the address, and a trip back starts 
   await expect(page.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
 });
 
+// Every page that reads settings from its address.
+const VIEWS = ["/", "/status", "/adev", "/compare", "/correlation", "/kiosk"];
+
+test("no two pages use one name in the address for different things", async ({ page }) => {
+  await twoUnits().install(page);
+  // Each page's own names, by the page that declared it.
+  const owner = new Map();
+  let shared = [];
+  for (const path of VIEWS) {
+    await page.goto(`${path}?receiver=${A}`);
+    const declared = await page.evaluate(() => ({ own: ownSettings, shared: SHARED_SETTINGS }));
+    shared = declared.shared;
+    for (const name of declared.own) {
+      expect(owner.get(name), `${name} on ${path}`).toBeUndefined();
+      owner.set(name, path);
+    }
+  }
+  for (const name of shared) expect(owner.get(name), name).toBeUndefined();
+  // The older names an address may still hold are declared too.
+  for (const name of ["column", "range", "receivers"]) {
+    expect(owner.has(name) || shared.includes(name), name).toBe(true);
+  }
+});
+
 for (const p of PAGES) {
   test.describe(p.name, () => {
     test("shows the chosen receiver, in the page and the strip", async ({ page }) => {

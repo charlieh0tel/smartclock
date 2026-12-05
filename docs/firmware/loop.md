@@ -915,8 +915,9 @@ The update's c·s term ("s, the oscillator current") is in: c is
 `--tc-coefficient` or, in a replay, by default the log's at each
 update, s the oscillator current, `--oven-current` held constant or,
 in a replay, the log's.  s is the health monitor's average,
-s ← 0.1·fresh + 0.9·s, taken once an update, the ten-second pass
-`../efc.md`, "The regression", infers.  B is set to u − c·s at the
+s ← 0.1·fresh + 0.9·s, taken once every 0.78 s update of the
+channel, a time constant of about 7.4 s (`../efc.md`, "The
+regression").  B is set to u − c·s at the
 start, as on the loop's entry, so a constant s moves nothing and c
 acts only through changes of s.
 

@@ -41,6 +41,8 @@ use anyhow::Result;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
 use smartclock::parse;
+use smartclock::protocol::Drain;
+use smartclock::protocol::QueueEntry;
 use smartclock::task::AttachmentId;
 use smartclock::task::Handle;
 use smartclock::types::OperationCondition;
@@ -48,6 +50,7 @@ use std::time::Duration;
 use std::time::Instant;
 
 use crate::db::Log;
+use crate::inbox;
 
 /// The transition filters, read once per connection so the events
 /// captured beside them can be read back.
@@ -132,6 +135,16 @@ const ATTEMPTS_PER_ENTRY: u32 = 3;
 /// Zero means "no error" and every real code fits a documented range,
 /// so this cannot be mistaken for one the receiver gave.
 const UNPARSED: i32 = i32::MIN;
+
+/// Who asked for the error queue to be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Reader {
+    /// A journal pass, on its schedule.
+    Pass,
+    /// A client, through [`Journal::clear_errors`]: its reads are
+    /// audited, as every command that is not a scheduled poll is.
+    Client,
+}
 
 /// Copies the error queue and the diagnostic log into the database.
 #[derive(Debug, Default)]
@@ -285,8 +298,9 @@ impl Journal {
                 Err(e) => eprintln!("smartclockd: could not read the transition filters: {e:#}"),
             }
         }
-        if let Err(e) = self.drain_errors(handle, dialect, log, deadline) {
-            eprintln!("smartclockd: could not read the error queue: {e:#}");
+        if let (_, Drain::Failed(why)) = drain_errors(handle, dialect, log, deadline, Reader::Pass)
+        {
+            eprintln!("smartclockd: could not read the error queue: {why}");
         }
         if let Err(e) = self.copy_log(handle, dialect, log, deadline) {
             eprintln!("smartclockd: could not read the diagnostic log: {e:#}");
@@ -337,49 +351,22 @@ impl Journal {
         Ok(complete)
     }
 
-    /// Read the error queue empty, recording what it held.
-    ///
-    /// Destructive, and deliberately so: reading is the only way to
-    /// take an entry, and an entry left in the queue is lost when the
-    /// queue fills.
-    fn drain_errors(
-        &mut self,
+    /// Read the error queue empty now, for a client, as a pass does:
+    /// each entry recorded before the next is read, within one pass's
+    /// limits.  Returns what was read, oldest first, and how it ended.
+    pub(crate) fn clear_errors(
+        &self,
         handle: &Handle,
         dialect: Dialect,
         log: &mut Log,
-        deadline: Instant,
-    ) -> Result<()> {
-        for _ in 0..ERRORS_PER_PASS {
-            if Instant::now() >= deadline {
-                return Ok(());
-            }
-            let line = ask(handle, dialect, CommandId::Error, None)?;
-            // The read has already taken the entry, so a reply that
-            // will not parse is recorded as it arrived rather than
-            // dropped.  It is gone from the receiver either way, and a
-            // row saying something we cannot read beats no row.
-            let Ok(entry) = parse::error_entry(&line) else {
-                eprintln!("smartclockd: unreadable error queue entry {line:?}");
-                log.record_error(UNPARSED, line.trim())?;
-                continue;
-            };
-            if entry.is_empty() {
-                return Ok(());
-            }
-            log.record_error(entry.code, &entry.message)?;
-            eprintln!(
-                "smartclockd: the receiver reported {} {}",
-                entry.code, entry.message
-            );
-            if entry.is_overflow() {
-                eprintln!("{LOST_TO_OVERFLOW}");
-            }
-        }
-        eprintln!(
-            "smartclockd: the error queue still had entries after {ERRORS_PER_PASS}; \
-             leaving the rest for the next pass"
-        );
-        Ok(())
+    ) -> (Vec<QueueEntry>, Drain) {
+        drain_errors(
+            handle,
+            dialect,
+            log,
+            Instant::now() + PASS_BUDGET,
+            Reader::Client,
+        )
     }
 
     /// Copy any diagnostic log entries not already held.
@@ -573,6 +560,86 @@ impl Journal {
         let (stamp, message) = split_entry(text);
         Ok(held == (stamp.map(str::to_owned), message.to_owned()))
     }
+}
+
+/// Read the error queue empty, recording what it held, and return
+/// what was read, oldest first, and how it ended.
+///
+/// Destructive, and deliberately so: reading is the only way to take an
+/// entry, and an entry left in the queue is lost when the queue fills.
+fn drain_errors(
+    handle: &Handle,
+    dialect: Dialect,
+    log: &mut Log,
+    deadline: Instant,
+    reader: Reader,
+) -> (Vec<QueueEntry>, Drain) {
+    let mut removed = Vec::new();
+    let end = match take_errors(handle, dialect, log, deadline, reader, &mut removed) {
+        Ok(end) => end,
+        Err(e) => Drain::Failed(format!("{e:#}")),
+    };
+    (removed, end)
+}
+
+/// [`drain_errors`], adding each entry to `removed` once it is
+/// recorded.
+fn take_errors(
+    handle: &Handle,
+    dialect: Dialect,
+    log: &mut Log,
+    deadline: Instant,
+    reader: Reader,
+    removed: &mut Vec<QueueEntry>,
+) -> Result<Drain> {
+    let scpi = scpi(dialect, CommandId::Error, None)?;
+    for _ in 0..ERRORS_PER_PASS {
+        if Instant::now() >= deadline {
+            return Ok(Drain::Unfinished);
+        }
+        let reply = handle.request_within(scpi.as_str(), TIMEOUT);
+        if reader == Reader::Client {
+            let class = dialect.spec(CommandId::Error).map(|spec| spec.class);
+            // Not a gate on the read, which has already taken the
+            // entry: it is recorded below whether or not this is.
+            if let Err(e) = log.audit(
+                jiff::Timestamp::now(),
+                &scpi,
+                &inbox::class_name(class),
+                &inbox::outcome(&reply),
+            ) {
+                eprintln!("smartclockd: could not record a command: {e:#}");
+            }
+        }
+        let line = reply?.one_line("a single line")?.to_owned();
+        // The read has already taken the entry, so a reply that will
+        // not parse is recorded as it arrived rather than dropped.  It
+        // is gone from the receiver either way, and a row saying
+        // something we cannot read beats no row.
+        let Ok(entry) = parse::error_entry(&line) else {
+            eprintln!("smartclockd: unreadable error queue entry {line:?}");
+            log.record_error(UNPARSED, line.trim())?;
+            removed.push(QueueEntry::Unreadable(line.trim().to_owned()));
+            continue;
+        };
+        if entry.is_empty() {
+            return Ok(Drain::Empty);
+        }
+        log.record_error(entry.code, &entry.message)?;
+        eprintln!(
+            "smartclockd: the receiver reported {} {}",
+            entry.code, entry.message
+        );
+        if entry.is_overflow() {
+            eprintln!("{LOST_TO_OVERFLOW}");
+        }
+        removed.push(QueueEntry::Entry(entry));
+    }
+    eprintln!(
+        "smartclockd: the error queue still had entries after {ERRORS_PER_PASS}; \
+         leaving the rest for the next pass"
+    );
+    Ok(Drain::Unfinished)
 }
 
 /// Whether the log has been cleared since the held span was taken.
@@ -785,12 +852,15 @@ mod tests {
     use crate::scratch::Scratch;
     use smartclock::command::Dialect;
     use smartclock::device::Device;
+    use smartclock::protocol::Drain;
+    use smartclock::protocol::QueueEntry;
     use smartclock::session::Config;
     use smartclock::session::Session;
     use smartclock::task;
     use smartclock::task::AttachmentId;
     use smartclock::task::Cadence;
     use smartclock::task::Handle;
+    use smartclock::types::ErrorEntry;
     use smartclock_sim::receiver::Receiver;
     use smartclock_sim::transport::SimTransport;
 
@@ -1122,6 +1192,80 @@ mod tests {
 
         assert_eq!(receiver.lock().expect("receiver").log_entries(), 222);
         assert_eq!(log.log_generation(id).expect("generation"), 1);
+    }
+
+    /// A handle whose requests go straight to a simulated receiver's
+    /// session, with no task polling it in between, and the receiver.
+    fn served(simulated: Receiver) -> (Handle, String, Dialect) {
+        let identity = simulated.identity.clone();
+        let dialect = simulated.dialect;
+        let mut session = Session::new(SimTransport::new(simulated), Config::default());
+        let (requests, queue) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            session.sync().expect("a prompt");
+            for request in queue {
+                if let task::Request::Command { scpi, answer, .. } = request {
+                    let _ = answer.send(session.query(&scpi));
+                }
+            }
+        });
+        (
+            Handle::new(requests, task::Shared::new()),
+            identity,
+            dialect,
+        )
+    }
+
+    #[test]
+    fn a_client_clearing_the_queue_gets_each_entry_recorded_and_audited() {
+        let mut simulated = Receiver::default();
+        simulated.queue_error(-113, "Undefined header");
+        simulated.queue_error(-350, "Queue overflow");
+        let (handle, identity, dialect) = served(simulated);
+        let scratch = Scratch::new("clear-errors");
+        let mut log = Log::open(scratch.path()).expect("open the database");
+        log.note_receiver(&identity).expect("note the receiver");
+
+        let (removed, end) = Journal::default().clear_errors(&handle, dialect, &mut log);
+        let entry = |code, message: &str| {
+            QueueEntry::Entry(ErrorEntry {
+                code,
+                message: message.to_owned(),
+            })
+        };
+        assert_eq!(
+            removed,
+            vec![
+                entry(-113, "Undefined header"),
+                entry(-350, "Queue overflow")
+            ]
+        );
+        assert_eq!(end, Drain::Empty);
+        assert_eq!(log.journal_counts().expect("count").0, 2);
+        // Three reads: two entries and the "No error" that ends it.
+        assert_eq!(log.audit_count().expect("count"), 3);
+    }
+
+    #[test]
+    fn a_pass_reads_the_queue_without_auditing_it() {
+        let mut simulated = Receiver::default();
+        simulated.queue_error(-113, "Undefined header");
+        let (handle, _, dialect) = served(simulated);
+        let scratch = Scratch::new("pass-errors");
+        let mut log = Log::open(scratch.path()).expect("open the database");
+        log.note_receiver("HEWLETT-PACKARD,58503A,0000A00000,3704-C")
+            .expect("note the receiver");
+        let (removed, end) = super::drain_errors(
+            &handle,
+            dialect,
+            &mut log,
+            std::time::Instant::now() + super::PASS_BUDGET,
+            super::Reader::Pass,
+        );
+        assert_eq!(removed.len(), 1);
+        assert_eq!(end, Drain::Empty);
+        assert_eq!(log.journal_counts().expect("count").0, 1);
+        assert_eq!(log.audit_count().expect("count"), 0);
     }
 
     #[test]

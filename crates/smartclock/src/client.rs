@@ -24,6 +24,7 @@ use crate::link::Stream;
 use crate::parse;
 use crate::parse::Identity;
 use crate::protocol::CHECKS_RECEIVER_SERIAL;
+use crate::protocol::Cleared;
 use crate::protocol::Message;
 use crate::protocol::Op;
 use crate::protocol::Protocol;
@@ -87,7 +88,8 @@ impl Daemon {
         })
     }
 
-    /// Send `serial` with every query, note and fact from now on, for
+    /// Send `serial` with every query, note, fact and error queue read
+    /// from now on, for
     /// the daemon to refuse them if its receiver's serial differs.  An
     /// older daemon ignores it: see [`checks_receiver_serial`].
     pub fn for_receiver(&mut self, serial: &str) {
@@ -250,6 +252,18 @@ impl Daemon {
             receiver_serial: self.receiver_serial.clone(),
         })?;
         filed_under(&value)
+    }
+
+    /// Have the daemon read its receiver's error queue empty, recording
+    /// each entry in its log.  Sends the receiver nothing but
+    /// `:SYSTem:ERRor?`.
+    pub fn clear_errors(&mut self) -> Result<Cleared> {
+        let value = self.ask(Op::ClearErrors {
+            receiver_serial: self.receiver_serial.clone(),
+        })?;
+        serde_json::from_value(value).map_err(|e| {
+            Error::Daemon(format!("its account of the error queue did not parse: {e}"))
+        })
     }
 
     /// The sensor service's account of itself, from a connection to its

@@ -23,6 +23,7 @@ use crate::transport;
 use crate::transport::Transport;
 use crate::transport::serial::Settings;
 use crate::types::BaudRate;
+use crate::types::ErrorEntry;
 use crate::types::Framing;
 
 /// The line settings tried after the configured ones, in order.
@@ -75,26 +76,39 @@ pub fn attach(settings: &Settings, config: &Config) -> Result<Attached<Box<dyn T
     attach_with(settings, config, transport::open)
 }
 
+/// A receiver found and identified, and let go.
+#[derive(Debug)]
+pub struct Answering {
+    /// The settings it answered at.
+    pub settings: Settings,
+    /// What it said it is.
+    pub identity: Identity,
+    /// [`Attached::probe_report`], when probing was needed.
+    pub report: Option<String>,
+    /// Entries identifying it read off its error queue, gone from the
+    /// receiver: a queue its prompt showed holding errors is read
+    /// before anything is asked (`docs/protocol.md`, "The error
+    /// prompt").  Not those [`Attached::discarded`] counts.
+    pub strays: Vec<ErrorEntry>,
+}
+
 /// The line settings the receiver answers at: `settings`, or the first
-/// of [`FALLBACKS`] it answers at, with what it said it is and
-/// [`Attached::probe_report`] when probing was needed.  The port is let
-/// go, so a caller that records its exchanges opens it again at these
-/// and the recording begins with its own sync.
-pub fn answering(
-    settings: &Settings,
-    config: &Config,
-) -> Result<(Settings, Identity, Option<String>)> {
-    let attached = attach(settings, config)?;
+/// of [`FALLBACKS`] it answers at, and what answering told.  The port
+/// is let go, so a caller that records its exchanges opens it again at
+/// these and the recording begins with its own sync.
+pub fn answering(settings: &Settings, config: &Config) -> Result<Answering> {
+    let mut attached = attach(settings, config)?;
     let report = attached.probe_report(settings);
-    Ok((
-        Settings {
+    Ok(Answering {
+        settings: Settings {
             baud: attached.baud,
             framing: attached.framing,
             ..settings.clone()
         },
-        attached.device.identity().clone(),
+        identity: attached.device.identity().clone(),
         report,
-    ))
+        strays: attached.device.session().take_stray_errors(),
+    })
 }
 
 /// [`attach`], opening each port with `open`.

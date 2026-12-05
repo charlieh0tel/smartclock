@@ -19,6 +19,7 @@ use crate::inbox::Fact;
 use crate::inbox::LogInbox;
 use crate::inbox::LogRequest;
 use crate::inbox::Note;
+use crate::inbox::Write;
 use crate::journal::Journal;
 use crate::journal::LOST_TO_OVERFLOW;
 use crate::server::Policy;
@@ -49,6 +50,7 @@ use smartclock::command::Dialect;
 use smartclock::defaults::LOG_DIR;
 use smartclock::defaults::TCP_LISTEN;
 use smartclock::device::Device;
+use smartclock::protocol::Cleared;
 use smartclock::session::Config;
 use smartclock::snapshot::Freshness;
 use smartclock::snapshot::Snapshot;
@@ -492,9 +494,21 @@ fn record(log_thread: LogThread) {
     // snapshot happens to publish: an audit entry should not
     // sit until the next poll, and the queue should not be lost
     // when the snapshots stop.
+    let serve = |recorder: &mut Recorder, journal: &Journal, request| match request {
+        LogRequest::Write(write) => recorder.serve(write),
+        LogRequest::ClearErrors(receiver, answer) => {
+            let _ = answer.send(clear_errors(
+                &receiver,
+                recorder,
+                journal,
+                &journal_handle,
+                &journal_info,
+            ));
+        }
+    };
     loop {
         while let Ok(request) = inbox.try_recv() {
-            recorder.serve(request);
+            serve(&mut recorder, &journal, request);
         }
         if Instant::now() >= next_journal {
             let attachment = journal_handle.attachment();
@@ -531,7 +545,7 @@ fn record(log_thread: LogThread) {
                 recorder.write(&snapshot);
             }
             while let Ok(request) = inbox.try_recv() {
-                recorder.serve(request);
+                serve(&mut recorder, &journal, request);
             }
             // Errors read off the queue since the last pass, which
             // would otherwise go with the process.
@@ -573,6 +587,39 @@ fn journal_log<'a>(
     let log = recorder.log_mut()?;
     let receiver = log.current_receiver()?;
     Some((log, receiver))
+}
+
+/// Read the error queue of the receiver `receiver` names empty, for a
+/// client, recording what it held as a journal pass does, after the
+/// errors other reads have already taken off it.
+fn clear_errors(
+    receiver: &str,
+    recorder: &mut Recorder,
+    journal: &Journal,
+    handle: &Handle,
+    info: &server::SharedInfo,
+) -> Result<Cleared, String> {
+    let (identity, dialect) = {
+        let current = server::lock_or_poisoned(info);
+        (current.identity.clone(), current.dialect)
+    };
+    if identity != receiver {
+        return Err(format!(
+            "{receiver} is no longer attached; its error queue was not read"
+        ));
+    }
+    let Some((log, _)) = journal_log(recorder, handle, &identity) else {
+        return Err(format!(
+            "{identity} is not answering or has no log open; its error queue was not read"
+        ));
+    };
+    record_strays(handle, &identity, log);
+    let (removed, end) = journal.clear_errors(handle, dialect, log);
+    Ok(Cleared {
+        receiver: identity,
+        removed,
+        end,
+    })
 }
 
 /// Everything the supervisor runs on, for as long as the daemon does.
@@ -1016,19 +1063,19 @@ impl Recorder {
     }
 
     /// Do what another thread asked.
-    fn serve(&mut self, request: LogRequest) {
+    fn serve(&mut self, request: Write) {
         match request {
-            LogRequest::Audit(entry) => self.audit(&entry),
+            Write::Audit(entry) => self.audit(&entry),
             // Logged here as well as answered, since a client told its
             // write was queued is no longer waiting to hear.
-            LogRequest::Note(note, written) => {
+            Write::Note(note, written) => {
                 let outcome = self.write_note(&note);
                 if let Err(why) = &outcome {
                     eprintln!("smartclockd: a note was not written: {why}");
                 }
                 let _ = written.send(outcome);
             }
-            LogRequest::Fact(fact, written) => {
+            Write::Fact(fact, written) => {
                 let outcome = self.write_fact(&fact);
                 if let Err(why) = &outcome {
                     eprintln!("smartclockd: a fact was not written: {why}");
@@ -1219,10 +1266,10 @@ fn start_server(listening: Listening<'_>) -> Result<()> {
 mod tests {
     use super::Entry;
     use super::Fact;
-    use super::LogRequest;
     use super::Note;
     use super::Place;
     use super::Recorder;
+    use super::Write;
     use super::db;
     use super::queued;
     use super::record_strays;
@@ -1448,7 +1495,7 @@ mod tests {
         recorder.note("HEWLETT-PACKARD,58503A,B,3704-C");
         let at: jiff::Timestamp = "2026-09-25T14:00:00Z".parse().expect("a time");
         let (written, outcome) = channel();
-        recorder.serve(LogRequest::Note(
+        recorder.serve(Write::Note(
             Note {
                 at,
                 receiver: "HEWLETT-PACKARD,58503A,A,3704-C".to_owned(),
@@ -1456,7 +1503,7 @@ mod tests {
             },
             written.clone(),
         ));
-        recorder.serve(LogRequest::Fact(
+        recorder.serve(Write::Fact(
             Fact {
                 since: at,
                 receiver: "HEWLETT-PACKARD,58503A,A,3704-C".to_owned(),

@@ -15,12 +15,16 @@ use std::sync::Mutex;
 use jiff::Timestamp;
 use smartclock::link;
 use smartclock::protocol::CHECKS_RECEIVER_SERIAL;
+use smartclock::protocol::Cleared;
+use smartclock::protocol::Drain;
 use smartclock::protocol::Message;
 use smartclock::protocol::Op;
+use smartclock::protocol::QueueEntry;
 use smartclock::protocol::Request;
 use smartclock::snapshot::Freshness;
 use smartclock::snapshot::Snapshot;
 use smartclock::snapshot::Tier;
+use smartclock::types::ErrorEntry;
 use smartclock::wire::Reading;
 
 /// A run directory of the test's own, removed on drop.
@@ -74,6 +78,8 @@ pub(crate) struct Fake {
     /// The port its `info` says it holds; `None` for a daemon too old
     /// to say.
     pub(crate) device: Option<&'static str>,
+    /// What its receiver's error queue holds for `clear-error`.
+    pub(crate) queue: Vec<ErrorEntry>,
 }
 
 /// Every request a fake daemon was sent, in order.
@@ -87,6 +93,10 @@ impl Fake {
             freshness: Freshness::Live,
             checks: true,
             device: None,
+            queue: vec![ErrorEntry {
+                code: -113,
+                message: "Undefined header".to_owned(),
+            }],
         }
     }
 
@@ -138,6 +148,12 @@ impl Fake {
                 serde_json::json!({ "receiver": self.identity, "written": true })
             }
             Op::Status => serde_json::json!({}),
+            Op::ClearErrors { .. } => serde_json::to_value(Cleared {
+                receiver: self.identity.to_owned(),
+                removed: self.queue.iter().cloned().map(QueueEntry::Entry).collect(),
+                end: Drain::Empty,
+            })
+            .expect("cleared"),
         }
     }
 }

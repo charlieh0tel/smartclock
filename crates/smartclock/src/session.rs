@@ -18,6 +18,7 @@ use std::time::Instant;
 
 use crate::error::Error;
 use crate::error::Result;
+use crate::parse;
 use crate::transport::Transport;
 use crate::types::BaudRate;
 use crate::types::ErrorEntry;
@@ -316,19 +317,24 @@ impl<T: Transport> Session<T> {
     /// front-panel alarm's and not this tool's to clear.
     pub fn discard_errors(&mut self) -> Result<usize> {
         let mut discarded = 0;
-        while discarded < MAX_QUEUE_DRAIN && self.next_error()?.is_some() {
-            discarded += 1;
-        }
+        self.empty_errors(|_| discarded += 1)?;
         Ok(discarded)
+    }
+
+    /// Read the error queue until it answers `+0,"No error"`, handing
+    /// each entry to `taken` as it is read.  Sends nothing but
+    /// `:SYSTem:ERRor?`; see [`Session::discard_errors`] for why not
+    /// `*CLS`.
+    pub fn empty_errors(&mut self, taken: impl FnMut(ErrorEntry)) -> Result<QueueEnd> {
+        empty_error_queue(|| Ok(self.send_raw(READ_ERROR)?.lines), taken)
     }
 
     /// Read the error queue until it is empty, keeping what it held as
     /// strays: errors no command of ours is known to have caused.
     fn keep_queued_as_strays(&mut self) -> Result<()> {
-        for _ in 0..MAX_QUEUE_DRAIN {
-            let Some(entry) = self.next_error()? else {
-                break;
-            };
+        let mut kept = Vec::new();
+        self.empty_errors(|entry| kept.push(entry))?;
+        for entry in kept {
             self.remember_stray(entry);
         }
         Ok(())
@@ -337,13 +343,12 @@ impl<T: Transport> Session<T> {
     /// Read one entry off the error queue: `None` when it is empty, or
     /// when the answer does not parse.
     fn next_error(&mut self) -> Result<Option<ErrorEntry>> {
-        let detail = self.send_raw(":SYSTem:ERRor?")?;
+        let detail = self.send_raw(READ_ERROR)?;
         Ok(detail
             .lines
             .first()
-            .and_then(|l| parse_error(l))
-            .filter(|(code, _)| *code != 0)
-            .map(|(code, message)| ErrorEntry { code, message }))
+            .and_then(|l| parse::error_entry(l).ok())
+            .filter(|entry| !entry.is_empty()))
     }
 
     /// Take the errors drained while explaining other failures.
@@ -478,23 +483,58 @@ const MAX_QUEUE_DRAIN: usize = 32;
 /// ask.
 pub(crate) const MAX_STRAY_ERRORS: usize = 32;
 
-/// Parse `:SYSTem:ERRor?`, documented as `<code>,"<description>"`.
-fn parse_error(line: &str) -> Option<(i32, String)> {
-    let (code, message) = line.split_once(',')?;
-    let code = code.trim().parse().ok()?;
-    let message = message
-        .trim()
-        .trim_matches(|c| c == '"' || c == '\u{201c}' || c == '\u{201d}')
-        .to_owned();
-    Some((code, message))
+/// The query that returns the oldest entry in the error queue and
+/// removes it (097-59551-02, 5-91; 097-z3801-01, 4-11).
+const READ_ERROR: &str = ":SYSTem:ERRor?";
+
+/// How reading the error queue empty ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueueEnd {
+    /// It answered `+0,"No error"`: every entry has been read.
+    Empty,
+    /// An answer, given here as it arrived, did not parse.  Whatever it
+    /// was, the read took it.
+    Unreadable(String),
+    /// It still held entries after more reads than the receiver's
+    /// queue has room for, so it is not emptying.
+    Unfinished,
+}
+
+/// Read the error queue until it answers `+0,"No error"`, which it
+/// does once every entry has been read (097-59551-02, A-8;
+/// 097-z3801-01, 4-21), handing each entry to `taken` as it is read.
+/// `ask` sends [`READ_ERROR`] once and returns the reply's lines; apart
+/// from the session, so the reading can be tested without one.
+fn empty_error_queue(
+    mut ask: impl FnMut() -> Result<Vec<String>>,
+    mut taken: impl FnMut(ErrorEntry),
+) -> Result<QueueEnd> {
+    for _ in 0..MAX_QUEUE_DRAIN {
+        let lines = ask()?;
+        let entry = match lines.as_slice() {
+            [line] => parse::error_entry(line).ok(),
+            _ => None,
+        };
+        let Some(entry) = entry else {
+            return Ok(QueueEnd::Unreadable(lines.join("\\n")));
+        };
+        if entry.is_empty() {
+            return Ok(QueueEnd::Empty);
+        }
+        taken(entry);
+    }
+    Ok(QueueEnd::Unfinished)
 }
 
 #[cfg(test)]
 mod tests {
     use super::Prompt;
-    use super::parse_error;
+    use super::QueueEnd;
+    use super::empty_error_queue;
     use super::split_prompt;
     use super::strip_echo;
+    use crate::parse;
+    use crate::types::ErrorEntry;
 
     #[test]
     fn a_ready_prompt_closes_a_reply() {
@@ -576,18 +616,67 @@ mod tests {
     fn errors_parse_with_either_quote_style() {
         // The manuals print curly quotes; the receiver sends straight
         // ones.  Accept both so fixtures typed from the PDF still work.
+        let entry = |code, message: &str| ErrorEntry {
+            code,
+            message: message.to_owned(),
+        };
+        for (line, expected) in [
+            ("-113,\"Undefined header\"", entry(-113, "Undefined header")),
+            (
+                "-113,\u{201c}Undefined header\u{201d}",
+                entry(-113, "Undefined header"),
+            ),
+            ("0,\"No error\"", entry(0, "No error")),
+        ] {
+            assert_eq!(parse::error_entry(line).expect(line), expected);
+        }
+    }
+
+    /// The answers a queue gives, read one per ask, and what was taken.
+    fn emptied(answers: &[&[&str]]) -> (QueueEnd, Vec<i32>) {
+        let mut answers = answers
+            .iter()
+            .map(|lines| lines.iter().map(|l| (*l).to_owned()).collect());
+        let mut taken = Vec::new();
+        let end = empty_error_queue(
+            || Ok(answers.next().expect("asked no more than answered")),
+            |entry| taken.push(entry.code),
+        )
+        .expect("read");
+        (end, taken)
+    }
+
+    #[test]
+    fn the_queue_is_read_until_it_answers_no_error() {
         assert_eq!(
-            parse_error("-113,\"Undefined header\""),
-            Some((-113, "Undefined header".to_owned()))
+            emptied(&[
+                &["-113,\"Undefined header\""],
+                &["-350,\"Queue overflow\""],
+                &["+0,\"No error\""],
+            ]),
+            (QueueEnd::Empty, vec![-113, -350])
+        );
+        assert_eq!(emptied(&[&["+0,\"No error\""]]), (QueueEnd::Empty, vec![]));
+    }
+
+    #[test]
+    fn an_answer_that_does_not_parse_ends_the_read_and_is_kept() {
+        assert_eq!(
+            emptied(&[&["-113,\"Undefined header\""], &["garbled"]]),
+            (QueueEnd::Unreadable("garbled".to_owned()), vec![-113])
         );
         assert_eq!(
-            parse_error("-113,\u{201c}Undefined header\u{201d}"),
-            Some((-113, "Undefined header".to_owned()))
+            emptied(&[&[]]),
+            (QueueEnd::Unreadable(String::new()), vec![])
         );
-        assert_eq!(
-            parse_error("0,\"No error\""),
-            Some((0, "No error".to_owned()))
-        );
+    }
+
+    #[test]
+    fn a_queue_that_never_empties_is_given_up_on() {
+        let full: Vec<&[&str]> = vec![&["-113,\"Undefined header\""]; super::MAX_QUEUE_DRAIN];
+        let (end, taken) = emptied(&full);
+        assert_eq!(end, QueueEnd::Unfinished);
+        assert_eq!(taken.len(), super::MAX_QUEUE_DRAIN);
     }
 
     #[test]

@@ -62,8 +62,11 @@ pub(crate) struct Fact {
     pub(crate) value: String,
 }
 
+/// What the log thread made of a request, or why it could not.
+type Answer<T> = Sender<Result<T, String>>;
+
 /// Whether a write happened, and if not, why.
-type Written = Sender<Result<(), String>>;
+type Written = Answer<()>;
 
 /// What became of a note or fact the log thread accepted.
 #[derive(Debug, PartialEq, Eq)]
@@ -125,16 +128,26 @@ impl LogInbox {
     }
 
     fn write(&self, request: impl FnOnce(Written) -> LogRequest) -> Result<Filed, String> {
-        let (written, outcome) = channel();
+        Ok(match self.ask(request)? {
+            Some(()) => Filed::Written,
+            None => Filed::Queued,
+        })
+    }
+
+    /// Ask the log thread to do something, waiting up to
+    /// [`WRITTEN_WITHIN`] for its answer: `None` when it was busy past
+    /// that, and will do it when it gets to it.
+    fn ask<T>(&self, request: impl FnOnce(Answer<T>) -> LogRequest) -> Result<Option<T>, String> {
+        let (answer, outcome) = channel();
         self.requests
-            .send(request(written))
+            .send(request(answer))
             .map_err(|_| "the log thread has stopped".to_owned())?;
         match outcome.recv_timeout(WRITTEN_WITHIN) {
-            Ok(Ok(())) => Ok(Filed::Written),
+            Ok(Ok(done)) => Ok(Some(done)),
             Ok(Err(why)) => Err(why),
-            Err(RecvTimeoutError::Timeout) => Ok(Filed::Queued),
+            Err(RecvTimeoutError::Timeout) => Ok(None),
             Err(RecvTimeoutError::Disconnected) => {
-                Err("the log thread stopped before writing it".to_owned())
+                Err("the log thread stopped before doing it".to_owned())
             }
         }
     }

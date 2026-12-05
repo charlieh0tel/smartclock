@@ -177,3 +177,36 @@ A helper outside this project can present one as an IIO device through
 `/dev/uhid`, and keep a symlink to it under `/run`.  The service reads
 it like any other IIO sensor.  TEMPer sticks need no helper:
 `--temper` reads them directly.
+
+### Through files
+
+A sensor the service cannot read itself, such as one on a serial port
+(the service has no access to any), can be fed through plain files.  A
+small script, run by the user or a unit of its own, reads the sensor
+and rewrites a file per reading, named as the kernel names it and in
+the kernel's unit (the table above): `temp1_input` in millidegrees C,
+`humidity1_input` in milli-percent, one decimal integer and a newline.
+The service is told them as hwmon sensors, such as
+`--hwmon room=/run/sensors/room/temp1_input` and
+`--hwmon room=/run/sensors/room/humidity1_input`.
+
+Nothing requires a sibling `name` file, a particular directory layout
+or a kernel device; the path need not be in `/sys`.  Without a `name`
+file the log's `device` is empty.  The file is read afresh on every
+read, so the script should write a temporary file and rename it over
+the real one, which a reader never sees half written; an empty or
+partial file is a failed read.
+
+The file must be readable by `smartclockd` and its directories
+searchable, and must be outside `/home` and `/tmp`, which the unit's
+`ProtectHome=yes` and `PrivateTmp=yes` hide.  `/run` or `/var/lib`
+will do, as `ProtectSystem=strict` leaves them readable.  The service's
+own `/run/smartclock-sensord` is `smartclockd`'s and 0750, so the
+script uses a directory of its own, such as one its unit's
+`RuntimeDirectory=` makes.
+
+The service does not look at the file's age.  A script that stops
+leaves its last value in place, and each read of it succeeds, so the
+reading stays current to clients, the exporter and the log.  Only a
+missing or unparsable file is a failed read; a script that exits
+should delete its files.

@@ -940,6 +940,41 @@ test("the compare page overlays every receiver with readings, and drops one unti
   await page.waitForFunction(() => charts.length === 2 && charts[0].series.length === 2);
 });
 
+test("the compare page's choice is automatic until ticked by hand, and ticking back to it makes it automatic again", async ({ page }) => {
+  const C = "3333A33333";
+  const fake = twoUnits();
+  await open(page, fake, "/compare");
+  const box = (serial) => page.locator(`#compared input[data-serial="${serial}"]`);
+  const named = () => new URL(page.url()).searchParams.get("receivers");
+  await expect(box(A)).toBeChecked();
+  await expect(box(B)).toBeChecked();
+  await page.waitForFunction(() => charts.length === 2 && charts[0].series.length === 3);
+  expect(named()).toBeNull();
+  await box(B).uncheck();
+  await expect.poll(named).toBe(A);
+  await box(B).check();
+  await expect.poll(named).toBeNull();
+  // Automatic again, so a receiver that appears is ticked at the next
+  // read once it has readings.
+  fake.units.push(receiver(C, "Locked", 333));
+  await expect(box(C)).toBeVisible({ timeout: 12000 });
+  await page.evaluate(() => renew(true));
+  await expect(box(C)).toBeChecked();
+  expect(named()).toBeNull();
+});
+
+test("an address naming the compare page's receivers shows exactly those, until ticked back to the automatic set", async ({ page }) => {
+  await twoUnits().install(page);
+  await page.goto(`/compare?receiver=${A}&receivers=${A}`);
+  const box = (serial) => page.locator(`#compared input[data-serial="${serial}"]`);
+  await expect(box(A)).toBeChecked();
+  await expect(box(B)).not.toBeChecked();
+  await page.waitForFunction(() => charts.length === 2 && charts[0].series.length === 2);
+  await box(B).check();
+  await expect.poll(() => new URL(page.url()).searchParams.get("receivers")).toBeNull();
+  await page.waitForFunction(() => charts[0].series.length === 3);
+});
+
 test("the range and the receiver go along to the next page", async ({ page }) => {
   const fake = twoUnits();
   await open(page, fake, "/", B);

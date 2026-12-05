@@ -220,20 +220,9 @@ not the fresh reading the query returns but the health monitor's
 exponential average of it, s <- 0.1 x fresh + 0.9 x s on
 each of its passes (`firmware/loop.md`, "s, the oscillator current"), and
 a one-level flicker of an 8-bit reading is mostly dither about a mean
-that moves slowly.  So the sharper test regresses the ten-second DAC
-change on the change of that average, for a range of monitor
-cadences, over the whole record on a 10 s grid (31,161 points):
+that moves slowly.
 
-| Monitor pass assumed | Points | dDAC / ds, counts per unit | r |
-| -------------------- | ------ | -------------------------- | - |
-| 10 s | 30,995 | -2.2 | -0.016 |
-| 20 s | 15,528 | -2.7 | -0.023 |
-| 30 s | 10,352 | -0.9 | -0.006 |
-| 60 s | 5,176 | -0.3 | -0.003 |
-
-Against -33.65 predicted, the slope is near zero with no correlation
-at any cadence: the DAC does not follow the smoothed current at the
-instant either.  Over the whole record, with a linear
+Over the whole record, with a linear
 aging trend fitted alongside (-11.7 counts per day), the DAC does fall
 with the smoothed current, by **-53.1 counts per unit of the
 channel**, over hours.
@@ -250,28 +239,16 @@ at 20:20:05, with `EFControl:ABSolute?` read every 4 s:
 Each change landed at the next update, 8 to 12 s apart, and the
 receiver stayed `LOCK`.  So it applies its -33.65 at every update, as
 the Z3816A image applies its c (`firmware/console.md`, "The 58503A image", has
-the code).  The record shows it too, at a longer scale.  Rebuilding the
-monitor's average from the logged readings, s <- 0.1 x fresh + 0.9 x s
-once per 10 s, and regressing the EFC's change on that average's change
-over the same 20 to 25 September record, aging removed, gives the table
-below.  The firmware updates the average faster.  The periodic
+the code).  The periodic
 interrupt, 1024 ticks a second, signals `hmon_task` every ten ticks
 (`firmware/structures.md`, "The tasks' cells"); `hmon_task` calls
 `hmon_channel_step` every `CHANNEL_TICKS`, 10, of those; it steps round
 robin through `MONITORS_CHANNELS`, 8; and `monitor_filter_add` keeps
 `MONITORS_FILTER_KEEP`, 0.9, of the old value
 (`rewritten/58503a-3704/monitors.c`).  So the oven current is filtered
-in every 0.78 s, a time constant of about 7.4 s, and the table's
-average is slower than the firmware's.  Two earlier RAM reads on the
+in every 0.78 s, a time constant of about 7.4 s.  Two earlier RAM reads on the
 bench suggested a slower update, once per 10 s; the code's cadence has
 not been checked on hardware.
-
-| Lag | Pairs | dDAC / ds, counts per unit |
-| --- | ----- | -------------------------- |
-| 10 s | 41,906 | -0.5 +/- 0.5 |
-| 60 s | 6,981 | -9.6 +/- 1.1 |
-| 300 s | 1,395 | -29.1 +/- 2.6 |
-| 900 s | 463 | -35.0 +/- 5.0 |
 
 The tests above looked at the 10 s scale, where the term moves the EFC
 about 1.4 counts per update against 5.9 counts of noise in the EFC's
@@ -279,9 +256,7 @@ change per update, and the step table took the raw reading, which the
 average follows only a tenth of the way per monitor pass.  Over
 intervals of minutes the slope is mostly the firmware's own term read
 back: the logged EFC contains c times the average, so the regression
-recovers the stored c, not what the oscillator needs.  Over longer
-intervals the slope keeps growing past c: -37 counts per unit at an
-hour, -41 at two to four.
+recovers the stored c, not what the oscillator needs.
 
 Over one to four hours the regression measures what the oscillator
 needs.  The -33.65 belonged to the 10811-60159.  On 2026-11-22 an

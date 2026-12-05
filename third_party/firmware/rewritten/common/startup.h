@@ -60,7 +60,7 @@ static void startup_gpt_init(void) {
 /* periodic_interrupt_enable's and its installer copy's body: sets the
  * SIM's PICR: the periodic interrupt at level 5, or at level 0,
  * off. */
-static void startup_periodic_interrupt_enable(char enable) {
+static void startup_periodic_interrupt_enable(bool enable) {
   /* The periodic interrupt, primary_user_66, 1024 a second: its
    * vector, 66, and its level (docs/firmware/structures.md). */
   static const uint16_t PERIODIC_VECTOR = 0x42;

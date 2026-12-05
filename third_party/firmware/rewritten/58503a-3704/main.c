@@ -120,7 +120,7 @@ void root_task(void) {
   idle_loops = 0;
   task_root = psos_my_pid();
   const uint16_t sr = cpu_enter_supervisor();
-  periodic_interrupt_enable(1);
+  periodic_interrupt_enable(true);
   cpu_sr_write(sr);
   kernel_running = 1;
   eeprom_init();

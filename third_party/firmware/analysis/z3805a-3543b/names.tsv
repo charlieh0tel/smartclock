@@ -1314,7 +1314,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x18e62	function	console_exception_hook	context	the console task's exception hook: exception_name of the frame's vector into D0, then rte to 0x18ec8, which prints it and enters forth_abort; never reached while the byte at 0x1037d4 is clear		convention=exception; confidence=read; family=pforth
 0x1ae36	function	pforth_link_word	console.md	links the word at A4 to the latest in the dictionary, leaving A4 past the link and the word in D0		convention=register; confidence=read; in=A4 void *word; out=A4 void *dp; results=D0; family=pforth
 0x12f30	function	scpi_task_start	restart.md	starts scpi_task_create at priority 0x19
-0x12004	function	periodic_interrupt_enable	context	sets the SIM's PICR: the periodic interrupt at level 5, or off
+0x12004	function	periodic_interrupt_enable	context	sets the SIM's PICR: the periodic interrupt at level 5, or off	void periodic_interrupt_enable(bool enable)
 0x10400	function	mutex_init	context	mutex_create's inside: creates the mutex's exchange for the name in D0 and clears the mutex at A1		convention=register; confidence=read; in=D0 int name, A1 mutex *lock; out=D7 int error; error=D7 3 service 21 finds the name; preserves=D1, D2, A0; family=mutex
 0x104d2	function	mutex_clear	context	clears the six longs of the mutex at A1		convention=register; confidence=read; in=A1 mutex *lock; family=mutex
 0x3141a	function	log_page_read	context	reads the event log's 64-byte EEPROM page at 0x400d40 plus 0x40 times its number; 0xff if its checksum fails	uint32_t log_page_read(uint8_t page, log_page *destination)
@@ -1732,7 +1732,7 @@ installer::0x100732	function	installer_m68000_trace	context	the installer's m680
 installer::0x10074a	function	installer_m68000_line_a	context	the installer's m68000_line_a, byte for byte but its branch, to installer_default_exception (0x1005b4); no vector table or call names it		convention=exception; confidence=read; family=exception
 installer::0x100762	function	installer_m68000_line_f	context	the installer's m68000_line_f, byte for byte but its branch, to installer_default_exception (0x1005b4); no vector table or call names it		convention=exception; confidence=read; family=exception
 installer::0x100bb2	function	installer_periodic_interrupt	context	the periodic interrupt, as primary_user_66 without its counters: announces the tick with service 29, services the watchdog and returns through trap #5		convention=exception; confidence=read; family=exception
-installer::0x100bd2	function	installer_periodic_interrupt_enable	context	the installer's periodic_interrupt_enable	void installer_periodic_interrupt_enable(char enable)
+installer::0x100bd2	function	installer_periodic_interrupt_enable	context	the installer's periodic_interrupt_enable	void installer_periodic_interrupt_enable(bool enable)
 installer::0x100bf4	function	installer_qsm_init	context	the installer's qsm_init
 installer::0x100c1e	function	installer_gpt_init	context	the installer's gpt_init
 installer::0x100c7a	function	installer_start_nothing	context	the installer's start_nothing

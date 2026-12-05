@@ -166,7 +166,8 @@ With either, `--serial` checks that it reaches that receiver, and
 refuses before anything is sent to a different one:
 
 - through a daemon, by the daemon's `info`, answered from memory, and
-  again by the daemon itself for each query, note and fact, so a
+  again by the daemon itself for each query, note, fact and
+  `clear-error`, so a
   receiver swapped in between is refused too.  A daemon too old to do
   that, or not yet attached to a receiver, is refused.
 - directly, by `*IDN?`, sent first.  A port already at the pForth
@@ -449,6 +450,40 @@ each one also leaves a note.  Rows are not edited through the daemon;
 fix a mistake with `sqlite3` on the log.  A daemon busy reading the
 receiver's log answers "queued": the note is written shortly, so do
 not send it again.
+
+## Clearing the error queue
+
+    smartclock-cli --serial 0000A00000 clear-error
+
+reads the receiver's error queue with `:SYSTem:ERRor?` until it
+answers `+0,"No error"` (097-59551-02, 5-91 and A-8), and prints each
+entry it removed, oldest first, one a line as the receiver gave it,
+such as `-113,"Undefined header"`; how many, and whether the queue
+ended empty, goes to stderr.  It sends nothing else: no `*CLS`, which
+would clear the event registers and the front-panel alarm too.  It
+fails when the queue does not end empty: still holding entries after
+more reads than it has room for, or once a daemon's pass would have
+stopped, or, directly, after an answer that does not parse, which a
+daemon instead records as it arrived and reads on.  Its exit status
+says what it found: 0 for a queue already empty, 3 when it removed
+entries and left the queue empty, so a script can tell from the status
+alone that the queue held errors, and 1 for a failure.  A daemon that
+answers "queued" has read nothing yet, and exits 0.
+
+Through a daemon, found by `--serial` or named by `--daemon`, the
+daemon reads the queue itself, as its journal does on every pass,
+and records each entry in the log's `receiver_error` table before it
+reads the next, auditing each read.  It is not gated by
+`--allow-control`, though `:SYSTem:ERRor?` sent as a `query` is: it
+reads and records only what the daemon would have on its next pass.
+That daemon empties the queue on its own, within a poll of an error
+being raised, so it usually prints nothing: what the receiver raised
+is already in the log.  A daemon busy reading the receiver's log
+answers "queued" and reads the queue shortly.
+
+With `--device`, stop the port's daemon first.  Nothing records what
+is read; what identifying the receiver read off the queue is printed
+with the rest.
 
 ## More than one receiver
 

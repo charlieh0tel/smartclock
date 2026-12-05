@@ -17,6 +17,7 @@ hand.
 | `smartclock-exporter` | Prometheus metrics for every receiver, from the daemons' readings ([`views.md`](views.md#the-exporter)) |
 | `smartclock-sensord` | logs room temperature, humidity and pressure from hwmon, IIO and TEMPer USB sticks ([`sensors.md`](sensors.md)) |
 | `smartclock-cli query`, `diagnose` | sends commands and prints the replies; reports oscillator and holdover health in one pass ([`running.md`](running.md)) |
+| `smartclock-cli clear-error` | reads a receiver's error queue empty and prints what it held; through a daemon, which records it ([`running.md`](running.md#clearing-the-error-queue)) |
 | `smartclock-cli note`, `fact` | writes a note or a fact to the log of a daemon's receiver ([`running.md`](running.md#notes-and-facts)) |
 | `smartclock-cli sensors` | lists the host's sensors and their latest readings ([`sensors.md`](sensors.md)) |
 | `smartclock-cli daemons` | lists the host's receiver daemons, each with the socket to give `--daemon`, the receiver it is attached to and the port it holds ([`running.md`](running.md#finding-a-daemon)) |

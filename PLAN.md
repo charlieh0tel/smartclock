@@ -248,7 +248,11 @@ every pass would otherwise bury the queue's own entries, and a
 restart does not repeat it.  The journal runs on the thread that owns
 the database, since a channel between reading an entry and writing it
 is a gap a shutdown can lose it in, and starts afresh on each
-attachment.  `--adopt-log` erases the receiver's log once copied, so it
+attachment.  `smartclock-cli clear-error` asks the daemon to read the
+queue now (`Op::ClearErrors`), through the same reading and recording
+on the same thread, so nothing is read or recorded twice; it is open
+without `--allow-control`, since it takes only what the next pass
+would, and its reads are audited, being nobody's schedule.  `--adopt-log` erases the receiver's log once copied, so it
 records again: opt-in because irreversible, and only when the copy is
 complete and gap-free, the log-almost-full bit is set and `*IDN?`
 confirms the unit; the entry count goes with the command so the

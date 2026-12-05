@@ -37,6 +37,7 @@ use smartclock::task::Cadence;
 use smartclock::task::Handle;
 use smartclock::wire::Reading;
 
+use crate::inbox;
 use crate::inbox::Fact;
 use crate::inbox::Filed;
 use crate::inbox::LogInbox;
@@ -233,6 +234,9 @@ fn handle_request(
     | Op::Fact {
         receiver_serial: Some(serial),
         ..
+    }
+    | Op::ClearErrors {
+        receiver_serial: Some(serial),
     } = &op
         && let Some(why) = wrong_receiver(&info.identity, serial)
     {
@@ -302,6 +306,24 @@ fn handle_request(
                 })
             })
         }
+        // Not gated as the query is: the daemon reads the queue empty
+        // on its own every journal pass, and this only does so now,
+        // through the same reading and recording.
+        Op::ClearErrors { .. } => {
+            if info.identity.is_empty() {
+                return Message::err(
+                    id,
+                    "no receiver has answered yet, so there is no error queue to read",
+                );
+            }
+            match info.inbox.clear_errors(info.identity.clone()) {
+                Ok(cleared) => match serde_json::to_value(cleared) {
+                    Ok(value) => Message::ok(id, value),
+                    Err(e) => Message::err(id, e),
+                },
+                Err(why) => Message::err(id, why),
+            }
+        }
     }
 }
 
@@ -367,12 +389,8 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
     };
 
     let outcome = handle.request_under(to_send.as_str(), attachment);
-    let note = match &outcome {
-        Ok(reply) if reply.lines.is_empty() => "ok".to_owned(),
-        Ok(reply) => format!("ok: {}", reply.lines.join(" | ")),
-        Err(e) => format!("failed: {e}"),
-    };
-    info.inbox.audit(&to_send, class, &note, &info.identity);
+    info.inbox
+        .audit(&to_send, class, &inbox::outcome(&outcome), &info.identity);
 
     // A command that changed something should not wait up to a minute
     // to show in the snapshots.
@@ -1096,30 +1114,46 @@ mod note_tests {
     use super::handle_request;
     use crate::inbox::LogInbox;
     use crate::inbox::LogRequest;
+    use crate::inbox::Write;
 
     use std::sync::mpsc::channel;
     use std::thread;
 
     use smartclock::command::Dialect;
     use smartclock::protocol::CHECKS_RECEIVER_SERIAL;
+    use smartclock::protocol::Cleared;
+    use smartclock::protocol::Drain;
     use smartclock::protocol::Message;
     use smartclock::protocol::Op;
+    use smartclock::protocol::QueueEntry;
     use smartclock::task::AttachmentId;
     use smartclock::task::Handle;
     use smartclock::task::Shared;
+    use smartclock::types::ErrorEntry;
 
     /// Ask `op` of a daemon attached to `identity`, with a log thread
-    /// that writes everything it is sent, and count the commands that
+    /// that writes everything it is sent, and reads a -113 off the
+    /// error queue when asked to, and count the commands that
     /// reached the device task.
     fn asked(identity: &str, op: Op) -> (Message, usize) {
         let (inbox_tx, inbox) = channel();
         thread::spawn(move || {
             for request in inbox {
                 match request {
-                    LogRequest::Note(_, written) | LogRequest::Fact(_, written) => {
+                    LogRequest::Write(Write::Note(_, written) | Write::Fact(_, written)) => {
                         let _ = written.send(Ok(()));
                     }
-                    LogRequest::Audit(_) => {}
+                    LogRequest::Write(Write::Audit(_)) => {}
+                    LogRequest::ClearErrors(receiver, answer) => {
+                        let _ = answer.send(Ok(Cleared {
+                            receiver,
+                            removed: vec![QueueEntry::Entry(ErrorEntry {
+                                code: -113,
+                                message: "Undefined header".to_owned(),
+                            })],
+                            end: Drain::Empty,
+                        }));
+                    }
                 }
             }
         });
@@ -1228,6 +1262,26 @@ mod note_tests {
         );
         assert!(error(reply).is_some());
         assert_eq!(queued, 0, "a refused command reached the device task");
+        let clear = Op::ClearErrors {
+            receiver_serial: Some("3800A00002".to_owned()),
+        };
+        assert!(error(ask(UNIT, clear)).is_some());
+    }
+
+    #[test]
+    fn clearing_the_error_queue_answers_what_the_log_thread_read() {
+        let clear = |serial: Option<&str>| Op::ClearErrors {
+            receiver_serial: serial.map(str::to_owned),
+        };
+        let reply = ask(UNIT, clear(Some("3710A01056")));
+        let Message::Reply { ok: Some(ok), .. } = reply else {
+            panic!("{reply:?}");
+        };
+        let cleared: Cleared = serde_json::from_value(ok).expect("a Cleared");
+        assert_eq!(cleared.receiver, UNIT);
+        assert_eq!(cleared.removed.len(), 1);
+        assert_eq!(cleared.end, Drain::Empty);
+        assert!(error(ask("", clear(None))).is_some());
     }
 
     #[test]
@@ -1255,6 +1309,7 @@ mod raw_tests {
     use crate::inbox::Entry;
     use crate::inbox::LogInbox;
     use crate::inbox::LogRequest;
+    use crate::inbox::Write;
 
     use std::sync::mpsc::channel;
     use std::thread;
@@ -1327,8 +1382,9 @@ mod raw_tests {
         let audited: Vec<Entry> = inbox
             .try_iter()
             .filter_map(|request| match request {
-                LogRequest::Audit(entry) => Some(entry),
-                LogRequest::Note(..) | LogRequest::Fact(..) => None,
+                LogRequest::Write(Write::Audit(entry)) => Some(entry),
+                LogRequest::Write(Write::Note(..) | Write::Fact(..))
+                | LogRequest::ClearErrors(..) => None,
             })
             .collect();
         match reply {

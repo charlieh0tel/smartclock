@@ -11,6 +11,9 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use smartclock::command::Class;
+use smartclock::protocol::Cleared;
+use smartclock::protocol::Drain;
+use smartclock::session::Reply;
 
 /// One command as it happened.
 #[derive(Debug)]
@@ -83,6 +86,17 @@ pub(crate) enum Filed {
 /// What another thread asks the log thread, the log's one writer, to do.
 #[derive(Debug)]
 pub(crate) enum LogRequest {
+    /// Write something down.
+    Write(Write),
+    /// Read the error queue of the receiver with this `*IDN?` empty,
+    /// recording what it held as the journal does, and say what was
+    /// read.
+    ClearErrors(String, Answer<Cleared>),
+}
+
+/// What the log thread writes for another thread.
+#[derive(Debug)]
+pub(crate) enum Write {
     /// Record a command.
     Audit(Entry),
     /// Write a note and say whether it was written.
@@ -90,6 +104,21 @@ pub(crate) enum LogRequest {
     /// Write a fact, and a note saying so, and say whether they were
     /// written.
     Fact(Fact, Written),
+}
+
+/// How an audit row names a command's class: the table's, or
+/// "unknown" for a command it does not know.
+pub(crate) fn class_name(class: Option<Class>) -> String {
+    class.map_or_else(|| UNKNOWN.to_owned(), |c| format!("{c:?}").to_lowercase())
+}
+
+/// How an audit row says what came back.
+pub(crate) fn outcome(reply: &smartclock::error::Result<Reply>) -> String {
+    match reply {
+        Ok(reply) if reply.lines.is_empty() => "ok".to_owned(),
+        Ok(reply) => format!("ok: {}", reply.lines.join(" | ")),
+        Err(e) => format!("failed: {e}"),
+    }
 }
 
 /// A handle on the log thread's inbox.
@@ -108,30 +137,45 @@ impl LogInbox {
     /// the audit trail is a record of what happened, not a gate on it.
     /// `class` is the table's, or `None` for a command it does not know.
     pub(crate) fn audit(&self, scpi: &str, class: Option<Class>, outcome: &str, receiver: &str) {
-        let _ = self.requests.send(LogRequest::Audit(Entry {
+        let _ = self.requests.send(LogRequest::Write(Write::Audit(Entry {
             at: jiff::Timestamp::now(),
             receiver: receiver.to_owned(),
             scpi: scpi.to_owned(),
-            class: class.map_or_else(|| UNKNOWN.to_owned(), |c| format!("{c:?}").to_lowercase()),
+            class: class_name(class),
             outcome: outcome.to_owned(),
-        }));
+        })));
     }
 
     /// Write a note, waiting up to [`WRITTEN_WITHIN`] to hear it was.
     pub(crate) fn note(&self, note: Note) -> Result<Filed, String> {
-        self.write(|written| LogRequest::Note(note, written))
+        self.write(|written| Write::Note(note, written))
     }
 
     /// Write a fact, waiting up to [`WRITTEN_WITHIN`] to hear it was.
     pub(crate) fn fact(&self, fact: Fact) -> Result<Filed, String> {
-        self.write(|written| LogRequest::Fact(fact, written))
+        self.write(|written| Write::Fact(fact, written))
     }
 
-    fn write(&self, request: impl FnOnce(Written) -> LogRequest) -> Result<Filed, String> {
-        Ok(match self.ask(request)? {
-            Some(()) => Filed::Written,
-            None => Filed::Queued,
-        })
+    /// Have the receiver `receiver`'s error queue read empty and
+    /// recorded, waiting up to [`WRITTEN_WITHIN`] to hear what it held.
+    pub(crate) fn clear_errors(&self, receiver: String) -> Result<Cleared, String> {
+        let queued = Cleared {
+            receiver: receiver.clone(),
+            removed: Vec::new(),
+            end: Drain::Queued,
+        };
+        Ok(self
+            .ask(|answer| LogRequest::ClearErrors(receiver, answer))?
+            .unwrap_or(queued))
+    }
+
+    fn write(&self, request: impl FnOnce(Written) -> Write) -> Result<Filed, String> {
+        Ok(
+            match self.ask(|written| LogRequest::Write(request(written)))? {
+                Some(()) => Filed::Written,
+                None => Filed::Queued,
+            },
+        )
     }
 
     /// Ask the log thread to do something, waiting up to

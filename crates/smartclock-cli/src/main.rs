@@ -7,6 +7,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
@@ -39,14 +40,18 @@ use smartclock::device::Device;
 use smartclock::device::dialect_for;
 use smartclock::error::Error;
 use smartclock::parse;
+use smartclock::protocol::Drain;
+use smartclock::protocol::QueueEntry;
 use smartclock::rollover::ReceiverDate;
 use smartclock::session::Config;
+use smartclock::session::QueueEnd;
 use smartclock::session::Session;
 use smartclock::transport;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::transport::tee::TeeTransport;
 use smartclock::types::BaudRate;
+use smartclock::types::ErrorEntry;
 use smartclock::types::Framing;
 use smartclock::types::HardwareCondition;
 use smartclock::types::Seconds;
@@ -145,6 +150,14 @@ enum Command {
     },
     /// Report oscillator and holdover health in one pass.
     Diagnose,
+    /// Read the receiver's error queue until it answers `+0,"No
+    /// error"`, printing each entry removed, oldest first.  Sends only
+    /// `:SYSTem:ERRor?`.  Through a daemon, found by `--serial` or named
+    /// by `--daemon`, the daemon reads it and records each entry in its
+    /// log; with `--device` nothing records them, and the port's daemon
+    /// has to be stopped first.  Exits 0 if the queue was already empty,
+    /// 3 if it removed entries, and 1 if it failed.
+    ClearError,
     /// Print the command table as Markdown.  Sends nothing.
     Commands,
     /// Try each command in a file and report which the receiver knows.
@@ -409,20 +422,20 @@ fn config(timeout: Duration) -> Config {
     }
 }
 
-fn main() -> Result<()> {
+fn main() -> Result<ExitCode> {
     let cli = parse();
 
     // Reading the table needs no receiver, so this runs before the port
     // is opened rather than failing for want of hardware.
     if matches!(cli.command, Command::Commands) {
         print!("{}", smartclock::matrix::markdown());
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
     if let Command::Sensors { sensord } = &cli.command {
-        return sensors(sensord);
+        return sensors(sensord).map(|()| ExitCode::SUCCESS);
     }
     if matches!(cli.command, Command::Daemons) {
-        return daemons::run(cli.run_dir.as_deref());
+        return daemons::run(cli.run_dir.as_deref()).map(|()| ExitCode::SUCCESS);
     }
     if let Command::Devices { probe } = &cli.command {
         let probe = if *probe {
@@ -434,31 +447,31 @@ fn main() -> Result<()> {
         } else {
             None
         };
-        return devices::run(cli.run_dir.as_deref(), probe.as_ref());
+        return devices::run(cli.run_dir.as_deref(), probe.as_ref()).map(|()| ExitCode::SUCCESS);
     }
     if let Command::JoinChips(args) = &cli.command {
-        return flash::chips::run_join(args);
+        return flash::chips::run_join(args).map(|()| ExitCode::SUCCESS);
     }
     if let Command::SplitChips(args) = &cli.command {
-        return flash::chips::run_split(args);
+        return flash::chips::run_split(args).map(|()| ExitCode::SUCCESS);
     }
     if let Command::DumpScpi(args) = &cli.command {
-        return dump_scpi::run(args);
+        return dump_scpi::run(args).map(|()| ExitCode::SUCCESS);
     }
     if let Command::DumpPforth { images, models } = &cli.command {
-        return dump_pforth::run(images, *models);
+        return dump_pforth::run(images, *models).map(|()| ExitCode::SUCCESS);
     }
     if let Command::DumpOncore { images, models } = &cli.command {
-        return dump_oncore::run(images, *models);
+        return dump_oncore::run(images, *models).map(|()| ExitCode::SUCCESS);
     }
     if let Command::SimulateLoop(args) = &cli.command {
-        return simulate_loop::run(args);
+        return simulate_loop::run(args).map(|()| ExitCode::SUCCESS);
     }
     // A dry run opens nothing.
     if let Command::ReadRegisters(args) = &cli.command
         && !args.reads()
     {
-        return registers::dry_run(args);
+        return registers::dry_run(args).map(|()| ExitCode::SUCCESS);
     }
 
     // A command that needs the port is found its receiver's daemon only
@@ -500,7 +513,8 @@ fn main() -> Result<()> {
             baud,
             cli.framing,
             cli.capture.as_deref(),
-        );
+        )
+        .map(|()| ExitCode::SUCCESS);
     }
     let device = cli.device.clone().context(
         "--device is required and has no default; SMARTCLOCK_DEVICE works too, \
@@ -517,7 +531,8 @@ fn main() -> Result<()> {
     // console read finds its line settings by either prompt instead.
     let at_console =
         console_read(&cli.command).is_some() || matches!(cli.command, Command::ReadRegisters(_));
-    let settings = if at_console {
+    // What identifying the receiver read off its error queue.
+    let (settings, identified) = if at_console {
         let (found, reached) = console::line_settings(&settings, transport::open)
             .with_context(|| format!("no receiver answered on {}", settings.path))?;
         if (found.baud, found.framing) != (settings.baud, settings.framing) {
@@ -529,9 +544,9 @@ fn main() -> Result<()> {
         match (&cli.serial, reached) {
             (None, _) => {}
             (Some(serial), Reached::Scpi) => {
-                let (_, identity, _) = answering(&found, &config)
+                let answered = answering(&found, &config)
                     .with_context(|| format!("no receiver answered on {}", found.path))?;
-                select::check_direct(serial, &identity, &device)?;
+                select::check_direct(serial, &answered.identity, &device)?;
             }
             // read-registers checks the serial in the unit's EEPROM.
             (Some(_), Reached::Console) if matches!(cli.command, Command::ReadRegisters(_)) => {}
@@ -541,17 +556,17 @@ fn main() -> Result<()> {
                  console with halt first, or leave out --serial"
             ),
         }
-        found
+        (found, Vec::new())
     } else {
-        let (found, identity, report) = answering(&settings, &config)
+        let answered = answering(&settings, &config)
             .with_context(|| format!("no receiver answered on {}", settings.path))?;
-        if let Some(report) = report {
+        if let Some(report) = answered.report {
             eprintln!("{report}");
         }
         if let Some(serial) = &cli.serial {
-            select::check_direct(serial, &identity, &device)?;
+            select::check_direct(serial, &answered.identity, &device)?;
         }
-        found
+        (answered.settings, answered.strays)
     };
     // Long enough for the status screen at the rate found.
     let config = config.at_rate(settings.baud);
@@ -575,7 +590,7 @@ fn main() -> Result<()> {
             .serial
             .as_ref()
             .context("--read needs --serial: the unit's serial number")?;
-        return registers::run(port, args, serial, config);
+        return registers::run(port, args, serial, config).map(|()| ExitCode::SUCCESS);
     }
     if let Some((from, length, to)) = console_read(&cli.command) {
         let region = Region::new(from, length)?;
@@ -638,14 +653,24 @@ fn main() -> Result<()> {
             );
             eprintln!("identical to {}", path.display());
         }
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
 
-    run(Session::new(port, config), &cli.command, &commands)
+    run(
+        Session::new(port, config),
+        &cli.command,
+        &commands,
+        identified,
+    )
 }
 
 /// The exit status after a second Ctrl-C: 128 plus SIGINT's number.
 const EXIT_INTERRUPTED: i32 = 130;
+
+/// The exit status of a `clear-error` that removed entries, so a script
+/// can tell from it that the queue held errors.  Apart from 1, which
+/// any failure exits with, and 2, clap's for a mistaken command line.
+const EXIT_ERRORS_REMOVED: u8 = 3;
 
 /// Set by Ctrl-C during a flash or a console read.
 static STOP: OnceLock<Arc<AtomicBool>> = OnceLock::new();
@@ -685,12 +710,14 @@ fn transcript(path: &Path) -> Result<File> {
 }
 
 /// Carry out `command`, sending `commands` where it is one that sends
-/// commands as given.
+/// commands as given.  `identified` is what identifying the receiver
+/// read off its error queue, which `clear-error` reports as removed.
 fn run<T: Transport>(
     mut session: Session<T>,
     command: &Command,
     commands: &[String],
-) -> Result<()> {
+    identified: Vec<ErrorEntry>,
+) -> Result<ExitCode> {
     session
         .sync()
         .with_context(|| format!("no prompt from {}", session.describe()))?;
@@ -698,7 +725,7 @@ fn run<T: Transport>(
     // diagnose builds a Device, which takes the session, so it is
     // handled before the borrowing arms below.
     if matches!(command, Command::Diagnose) {
-        return diagnose(session);
+        return diagnose(session).map(|()| ExitCode::SUCCESS);
     }
     let session = &mut session;
 
@@ -713,10 +740,13 @@ fn run<T: Transport>(
                     println!("{line}");
                 }
             }
-            Ok(())
+            Ok(ExitCode::SUCCESS)
         })(),
-        Command::Probe { dialect } => probe(session, dialect.as_deref()),
-        Command::Sweep { .. } => sweep(session, commands),
+        Command::Probe { dialect } => {
+            probe(session, dialect.as_deref()).map(|()| ExitCode::SUCCESS)
+        }
+        Command::Sweep { .. } => sweep(session, commands).map(|()| ExitCode::SUCCESS),
+        Command::ClearError => clear_error(session, identified),
         Command::Diagnose => unreachable!("handled above, since it takes the session"),
         Command::ReadMemory { .. }
         | Command::ReadFlash { .. }
@@ -733,19 +763,86 @@ fn run<T: Transport>(
             unreachable!("refused without --daemon, before the port is opened")
         }
         // Handled before the port is opened.
-        Command::Commands => Ok(()),
-        Command::Sensors { .. } | Command::Daemons | Command::Devices { .. } => Ok(()),
+        Command::Commands
+        | Command::Sensors { .. }
+        | Command::Daemons
+        | Command::Devices { .. } => Ok(ExitCode::SUCCESS),
     };
     // Errors read off the queue so that no command was judged by them
     // (docs/protocol.md, "The error prompt"): the receiver raised them,
     // so they are shown rather than dropped.
     for stray in session.take_stray_errors() {
-        eprintln!(
-            "the receiver also held: {},\"{}\"",
-            stray.code, stray.message
-        );
+        eprintln!("the receiver also held: {}", entry_text(&stray));
     }
     result
+}
+
+/// An error queue entry as the receiver gives it: `-113,"Undefined
+/// header"`.
+fn entry_text(entry: &ErrorEntry) -> String {
+    format!("{},\"{}\"", entry.code, entry.message)
+}
+
+/// Read the error queue empty and say what it held, beginning with
+/// what identifying the receiver already read off it.
+fn clear_error<T: Transport>(
+    session: &mut Session<T>,
+    identified: Vec<ErrorEntry>,
+) -> Result<ExitCode> {
+    let mut removed: Vec<QueueEntry> = identified.into_iter().map(QueueEntry::Entry).collect();
+    let end = session
+        .empty_errors(|entry| removed.push(QueueEntry::Entry(entry)))
+        .context("reading the error queue")?;
+    let end = match end {
+        QueueEnd::Empty => Drain::Empty,
+        QueueEnd::Unfinished => Drain::Unfinished,
+        QueueEnd::Unreadable(line) => {
+            removed.push(QueueEntry::Unreadable(line));
+            Drain::Failed("its last answer did not parse".to_owned())
+        }
+    };
+    cleared(&removed, end, None)
+}
+
+/// Print each entry read off the error queue, one a line as the
+/// receiver gave it, and on stderr how many and where they were
+/// recorded: in the log of the daemon whose receiver `recorded` names,
+/// or nowhere.  Fails unless the queue answered "No error", and exits
+/// `EXIT_ERRORS_REMOVED` if it removed anything.
+fn cleared(removed: &[QueueEntry], end: Drain, recorded: Option<&str>) -> Result<ExitCode> {
+    for entry in removed {
+        match entry {
+            QueueEntry::Entry(entry) => println!("{}", entry_text(entry)),
+            QueueEntry::Unreadable(line) => println!("{line}"),
+        }
+    }
+    let read = format!(
+        "read {} entries off the error queue{}",
+        removed.len(),
+        recorded.map_or_else(String::new, |receiver| format!(
+            " of {receiver}, recorded in the daemon's log"
+        ))
+    );
+    match end {
+        Drain::Empty => {
+            eprintln!("{read}; it is empty");
+            Ok(if removed.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(EXIT_ERRORS_REMOVED)
+            })
+        }
+        Drain::Unfinished => anyhow::bail!("{read}; it still holds more"),
+        Drain::Failed(why) => anyhow::bail!("{read}; then {why}"),
+        Drain::Queued => {
+            eprintln!(
+                "queued for {}; the daemon is busy, and reads the error queue and \
+                 records what it holds shortly",
+                recorded.unwrap_or("the daemon's receiver")
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+    }
 }
 
 /// The commands a subcommand sends as given by the operator, rather
@@ -756,6 +853,7 @@ fn typed(command: &Command) -> Result<Vec<String>> {
         Command::Sweep { from } => candidates(from)?,
         Command::Probe { .. }
         | Command::Diagnose
+        | Command::ClearError
         | Command::Commands
         | Command::ReadMemory { .. }
         | Command::ReadFlash { .. }
@@ -1117,7 +1215,11 @@ fn probe<T: Transport>(session: &mut Session<T>, dialect: Option<&str>) -> Resul
 const fn served(command: &Command) -> bool {
     matches!(
         command,
-        Command::Query { .. } | Command::Diagnose | Command::Note { .. } | Command::Fact { .. }
+        Command::Query { .. }
+            | Command::Diagnose
+            | Command::ClearError
+            | Command::Note { .. }
+            | Command::Fact { .. }
     )
 }
 
@@ -1127,7 +1229,7 @@ const fn served(command: &Command) -> bool {
 /// query is one exchange, and diagnose is a rendering of state the
 /// daemon already holds.  `probe` and `sweep` send hundreds of commands
 /// and belong on a port of their own, with the daemon stopped.
-fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> Result<()> {
+fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> Result<ExitCode> {
     let mut daemon = Daemon::connect(socket).with_context(|| {
         format!(
             "connecting to {}; is smartclockd running, and are you in its group?",
@@ -1142,7 +1244,7 @@ fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> 
         }
         _ => None,
     };
-    match command {
+    let done = match command {
         Command::Query { commands } => {
             for one in commands {
                 let reply = daemon.query(one)?;
@@ -1153,6 +1255,10 @@ fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> 
             Ok(())
         }
         Command::Diagnose => diagnose_daemon(&mut daemon, info),
+        Command::ClearError => {
+            let removed = daemon.clear_errors()?;
+            return cleared(&removed.removed, removed.end, Some(&removed.receiver));
+        }
         Command::Note { text, at } => {
             filed("noted", &daemon.note(&text.join(" "), *at)?);
             Ok(())
@@ -1195,7 +1301,8 @@ fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> 
                 socket.display()
             )
         }
-    }
+    };
+    done.map(|()| ExitCode::SUCCESS)
 }
 
 /// Print every sensor and its latest reading, one line each: the value

@@ -37,9 +37,14 @@ impl Write for Recording {
 /// The simulator on a local TCP port: its `--device`, and everything
 /// every connection sent it.
 pub(crate) fn simulator() -> (String, Arc<Mutex<Vec<u8>>>) {
+    simulating(Receiver::default())
+}
+
+/// [`simulator`], simulating `receiver`.
+pub(crate) fn simulating(receiver: Receiver) -> (String, Arc<Mutex<Vec<u8>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let device = format!("tcp://{}", listener.local_addr().expect("address"));
-    let receiver = SimTransport::new(Receiver::default());
+    let receiver = SimTransport::new(receiver);
     let sent = Arc::new(Mutex::new(Vec::new()));
     let log = Arc::clone(&sent);
     std::thread::spawn(move || {

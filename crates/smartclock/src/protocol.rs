@@ -17,6 +17,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::snapshot::Snapshot;
+use crate::types::ErrorEntry;
 use crate::wire::Reading;
 
 /// Bumped when the message shapes change.
@@ -119,6 +120,59 @@ pub enum Op {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         receiver_serial: Option<String>,
     },
+    /// Read the attached receiver's error queue until it answers
+    /// `+0,"No error"`, recording each entry in its log as the daemon's
+    /// own reading of the queue does.  Sends the receiver nothing but
+    /// `:SYSTem:ERRor?`.  Answers a [`Cleared`].
+    ClearErrors {
+        /// The serial number of the receiver this is for.  Given, it is
+        /// refused, with nothing sent or written, unless the attached
+        /// receiver's `*IDN?` serial is exactly this.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        receiver_serial: Option<String>,
+    },
+}
+
+/// One answer to `:SYSTem:ERRor?` that a daemon read for
+/// [`Op::ClearErrors`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum QueueEntry {
+    /// An entry, as it parsed.
+    Entry(ErrorEntry),
+    /// An answer that did not parse, as it arrived.  The read took
+    /// whatever it was.
+    Unreadable(String),
+}
+
+/// How a daemon's reading of the error queue for [`Op::ClearErrors`]
+/// ended.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Drain {
+    /// It answered `+0,"No error"`: every entry has been read.
+    Empty,
+    /// It still held entries when the daemon stopped, at the limits of
+    /// one of its own readings of the queue.
+    Unfinished,
+    /// A read failed, for the reason given.
+    Failed(String),
+    /// The daemon was busy and reads the queue, recording what it
+    /// holds, when it gets to it; nothing has been read for this
+    /// request yet.
+    Queued,
+}
+
+/// What [`Op::ClearErrors`] answers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Cleared {
+    /// The `*IDN?` of the receiver whose queue it was.
+    pub receiver: String,
+    /// What was read off the queue, oldest first, each recorded in the
+    /// daemon's log.
+    pub removed: Vec<QueueEntry>,
+    /// How the reading ended.
+    pub end: Drain,
 }
 
 /// A message from the daemon.

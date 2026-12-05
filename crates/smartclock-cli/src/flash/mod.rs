@@ -433,12 +433,12 @@ fn open(
     config: &Config,
     capture: Option<std::fs::File>,
 ) -> Result<Box<dyn Transport>> {
-    let (settings, _, report) = answering(settings, config)
+    let found = answering(settings, config)
         .with_context(|| format!("no receiver answered on {}", settings.path))?;
-    if let Some(report) = report {
+    if let Some(report) = found.report {
         eprintln!("{report}");
     }
-    let port = transport::open(&settings)?;
+    let port = transport::open(&found.settings)?;
     Ok(match capture {
         Some(file) => Box::new(TeeTransport::new(port, file)),
         None => port,

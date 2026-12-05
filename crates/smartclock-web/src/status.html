@@ -59,6 +59,10 @@
 // tiers, and off unless someone turns it on.
 const LIVE_PERIOD = 15000;
 
+// No settings of its own: "live" is never read from the address or
+// written to it, since each read holds the receiver's link.
+settings([]);
+
 // The last screen drawn, so a resized window can redraw the plot at its
 // new size without costing the receiver another read.
 let shown = null;

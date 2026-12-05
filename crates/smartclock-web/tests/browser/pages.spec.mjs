@@ -852,7 +852,9 @@ test("the stability page offers no refresh faster than a minute, and shows one a
   const offered = await page.locator("#range-refresh option").evaluateAll((o) => o.map((x) => x.value));
   expect(offered.slice(0, 3)).toEqual(["off", "auto", "1m"]);
   await expect(page.locator("#range-refresh")).toHaveValue("1m");
-  expect(new URL(page.url()).searchParams.get("refresh")).toBe("1m");
+  expect(await page.evaluate("refreshEvery()")).toBe(60);
+  // The address keeps what was asked, for a page that offers it.
+  expect(new URL(page.url()).searchParams.get("refresh")).toBe("5s");
 });
 
 test("the stability page says how much start-up it left out, and nothing when none or not told", async ({ page }) => {
@@ -936,6 +938,41 @@ test("the compare page overlays every receiver with readings, and drops one unti
   await page.locator(`#compared input[data-serial="${B}"]`).uncheck();
   await expect.poll(() => new URL(page.url()).searchParams.get("receivers")).toBe(A);
   await page.waitForFunction(() => charts.length === 2 && charts[0].series.length === 2);
+});
+
+test("the compare page's choice is automatic until ticked by hand, and ticking back to it makes it automatic again", async ({ page }) => {
+  const C = "3333A33333";
+  const fake = twoUnits();
+  await open(page, fake, "/compare");
+  const box = (serial) => page.locator(`#compared input[data-serial="${serial}"]`);
+  const named = () => new URL(page.url()).searchParams.get("receivers");
+  await expect(box(A)).toBeChecked();
+  await expect(box(B)).toBeChecked();
+  await page.waitForFunction(() => charts.length === 2 && charts[0].series.length === 3);
+  expect(named()).toBeNull();
+  await box(B).uncheck();
+  await expect.poll(named).toBe(A);
+  await box(B).check();
+  await expect.poll(named).toBeNull();
+  // Automatic again, so a receiver that appears is ticked at the next
+  // read once it has readings.
+  fake.units.push(receiver(C, "Locked", 333));
+  await expect(box(C)).toBeVisible({ timeout: 12000 });
+  await page.evaluate(() => renew(true));
+  await expect(box(C)).toBeChecked();
+  expect(named()).toBeNull();
+});
+
+test("an address naming the compare page's receivers shows exactly those, until ticked back to the automatic set", async ({ page }) => {
+  await twoUnits().install(page);
+  await page.goto(`/compare?receiver=${A}&receivers=${A}`);
+  const box = (serial) => page.locator(`#compared input[data-serial="${serial}"]`);
+  await expect(box(A)).toBeChecked();
+  await expect(box(B)).not.toBeChecked();
+  await page.waitForFunction(() => charts.length === 2 && charts[0].series.length === 2);
+  await box(B).check();
+  await expect.poll(() => new URL(page.url()).searchParams.get("receivers")).toBeNull();
+  await page.waitForFunction(() => charts[0].series.length === 3);
 });
 
 test("the range and the receiver go along to the next page", async ({ page }) => {
@@ -1022,13 +1059,42 @@ for (const v of OWN_VIEWS) {
   }
 }
 
-test("a view kept for the tab is written back into the address", async ({ page }) => {
+// One setting in the address of `page`, or of a link's `href`.
+const param = (page, name) => new URL(page.url()).searchParams.get(name);
+const linked = async (page, tab) =>
+  new URL(await page.locator("nav a", { hasText: tab }).evaluate((a) => a.href)).searchParams;
+
+test("each link between pages names the settings its page was kept with", async ({ page }) => {
   await openOwnView(page, "/");
   await OWN_VIEWS[0].choose(page);
-  const columns = new URL(page.url()).searchParams.get("columns");
+  await expect.poll(() => param(page, "columns")).toContain("oven_tempco");
+  const columns = param(page, "columns");
+  await follow(page, "Stability");
+  await OWN_VIEWS[1].choose(page);
+  await follow(page, "Correlation");
+  const live = await linked(page, "Live");
+  expect(live.get("columns")).toBe(columns);
+  expect(live.get("series")).toBeNull();
+  expect((await linked(page, "Stability")).get("series")).toContain("MTIE");
+  // The shared settings go to every page.
+  for (const tab of TABS) {
+    expect((await linked(page, tab)).get("receiver"), tab).toBe(B);
+    expect((await linked(page, tab)).get("last"), tab).toBe(param(page, "last"));
+  }
+});
+
+test("a page arrived at writes none of its own settings into its address", async ({ page }) => {
+  await openOwnView(page, "/");
+  await OWN_VIEWS[0].choose(page);
   await follow(page, "Status");
-  await follow(page, "Live");
-  await expect.poll(() => new URL(page.url()).searchParams.get("columns")).toBe(columns);
+  await page.goto(`/?receiver=${B}`);
+  await page.waitForFunction("unit !== null && page !== null");
+  for (const name of ["columns", "column", "sensors", "journal"]) expect(param(page, name), name).toBeNull();
+  await expect(page.locator('#columns input[data-col="efc_percent"]')).toBeChecked();
+  await expect(page.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
+  // A bare address is the page's settings from then on.
+  await follow(page, "Status");
+  expect((await linked(page, "Live")).get("columns")).toBeNull();
 });
 
 test("an address that names a view wins over the one kept, and is kept in its place", async ({ page }) => {
@@ -1044,6 +1110,48 @@ test("an address that names a view wins over the one kept, and is kept in its pl
   await expect(page.locator('#columns input[data-col="efc_percent"]')).not.toBeChecked();
 });
 
+test("Back to a page shows its own earlier address, not the settings kept since", async ({ page }) => {
+  await openOwnView(page, "/");
+  await OWN_VIEWS[0].choose(page);
+  await expect.poll(() => param(page, "columns")).toContain("oven_tempco");
+  const first = param(page, "columns");
+  await follow(page, "Stability");
+  await follow(page, "Live");
+  await page.locator('#columns input[data-col="tfom"]').uncheck();
+  await expect.poll(() => param(page, "columns")).not.toContain("tfom");
+  await follow(page, "Stability");
+  await page.goBack();
+  await expect.poll(() => param(page, "columns")).not.toContain("tfom");
+  await page.goBack();
+  await page.goBack();
+  await page.waitForFunction("unit !== null");
+  expect(param(page, "columns")).toBe(first);
+  await expect(page.locator('#columns input[data-col="tfom"]')).toBeChecked();
+});
+
+test("a link opened in a page of its own, with nothing kept, shows what it carries", async ({ page, browser }) => {
+  const fake = await openOwnView(page, "/");
+  await OWN_VIEWS[0].choose(page);
+  await follow(page, "Stability");
+  const href = await page.locator("nav a", { hasText: "Live" }).evaluate((a) => a.href);
+  const context = await browser.newContext();
+  const fresh = await context.newPage();
+  await fake.install(fresh);
+  await fresh.goto(href);
+  await OWN_VIEWS[0].chosen(fresh);
+  expect(new URL(fresh.url()).searchParams.get("receiver")).toBe(B);
+  await context.close();
+});
+
+test("a page shown again from the browser's cache points its links at the settings kept since", async ({ page }) => {
+  await openOwnView(page, "/adev");
+  await page.evaluate(() => {
+    sessionStorage.setItem("view:/", JSON.stringify({ columns: "tfom" }));
+    dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  expect((await linked(page, "Live")).get("columns")).toBe("tfom");
+});
+
 test("a new tab starts from the defaults", async ({ page, context }) => {
   const fake = await openOwnView(page, "/");
   await OWN_VIEWS[0].choose(page);
@@ -1055,7 +1163,7 @@ test("a new tab starts from the defaults", async ({ page, context }) => {
   await expect(fresh.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
 });
 
-test("without storage a view still rides in the address, and a trip back starts from the defaults", async ({ page }) => {
+test("without storage a view still rides in the address, and the links carry only what is shared", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "sessionStorage", {
       get() {
@@ -1065,11 +1173,84 @@ test("without storage a view still rides in the address, and a trip back starts 
   });
   await openOwnView(page, "/");
   await OWN_VIEWS[0].choose(page);
-  await expect.poll(() => new URL(page.url()).searchParams.get("columns")).toContain("oven_tempco");
+  await expect.poll(() => param(page, "columns")).toContain("oven_tempco");
+  const live = await linked(page, "Status");
+  expect([...live.keys()].sort()).toEqual(["last", "receiver"]);
   await follow(page, "Status");
   await follow(page, "Live");
   await expect(page.locator('#columns input[data-col="efc_percent"]')).toBeChecked();
   await expect(page.locator('#columns input[data-col="oven_tempco"]')).not.toBeChecked();
+});
+
+test("a journal tab clicked is kept like the columns, and stays chosen with nothing in it", async ({ page }) => {
+  await openOwnView(page, "/");
+  const tab = (stream) => page.locator(`#journal-tabs button[data-stream="${stream}"]`);
+  // Until one is clicked, the first with anything in it, not written.
+  await expect(tab("events")).toHaveClass("on");
+  expect(param(page, "journal")).toBeNull();
+  await tab("errors").click();
+  await expect.poll(() => param(page, "journal")).toBe("errors");
+  await page.evaluate(() => renew(true));
+  await expect(page.locator("#journal")).toHaveText("nothing recorded");
+  await expect(tab("errors")).toHaveClass("on");
+  await follow(page, "Status");
+  await follow(page, "Live");
+  await expect(page.locator("#journal")).toHaveText("nothing recorded");
+  await expect(tab("errors")).toHaveClass("on");
+});
+
+test("a refresh chosen on the live page goes through a page with a longer floor and comes back", async ({ page }) => {
+  await openOwnView(page, "/");
+  await page.locator("#range-refresh").selectOption("5s");
+  await follow(page, "Stability");
+  await expect(page.locator("#range-refresh")).toHaveValue("1m");
+  expect(await page.evaluate("refreshEvery()")).toBe(60);
+  // A change the page writes leaves the choice as it was asked.
+  await page.locator('#ranges button[data-last="21600"]').click();
+  await expect.poll(() => param(page, "last")).toBe("21600");
+  expect(param(page, "refresh")).toBe("5s");
+  await follow(page, "Live");
+  await expect(page.locator("#range-refresh")).toHaveValue("5s");
+  expect(await page.evaluate("refreshEvery()")).toBe(5);
+});
+
+test("the status page's live box is not switched on by a refresh in the address, nor kept in it", async ({ page }) => {
+  const fake = twoUnits();
+  await fake.install(page);
+  await page.goto(`/status?receiver=${B}&last=3600&refresh=5s`);
+  await expect(page.locator("#state")).toContainText("read at");
+  await expect(page.locator("#live")).not.toBeChecked();
+  const reads = fake.seen.status;
+  await page.waitForTimeout(6000);
+  expect(fake.seen.status).toBe(reads);
+  expect((await linked(page, "Live")).get("refresh")).toBe("5s");
+  await page.locator("#live").check();
+  await page.waitForTimeout(300);
+  expect(param(page, "live")).toBeNull();
+});
+
+// Every page that reads settings from its address.
+const VIEWS = ["/", "/status", "/adev", "/compare", "/correlation", "/kiosk"];
+
+test("no two pages use one name in the address for different things", async ({ page }) => {
+  await twoUnits().install(page);
+  // Each page's own names, by the page that declared it.
+  const owner = new Map();
+  let shared = [];
+  for (const path of VIEWS) {
+    await page.goto(`${path}?receiver=${A}`);
+    const declared = await page.evaluate(() => ({ own: ownSettings, shared: SHARED_SETTINGS }));
+    shared = declared.shared;
+    for (const name of declared.own) {
+      expect(owner.get(name), `${name} on ${path}`).toBeUndefined();
+      owner.set(name, path);
+    }
+  }
+  for (const name of shared) expect(owner.get(name), name).toBeUndefined();
+  // The older names an address may still hold are declared too.
+  for (const name of ["column", "range", "receivers"]) {
+    expect(owner.has(name) || shared.includes(name), name).toBe(true);
+  }
 });
 
 for (const p of PAGES) {
@@ -1399,10 +1580,17 @@ test("the kiosk never changes its address, and never runs past the screen", asyn
     await page.waitForTimeout(1500);
     expect(await fits()).toBe(true);
   }
-  const after = await page.evaluate(() => ({ href: location.href, length: history.length, writes: addressWrites }));
+  const after = await page.evaluate(() => ({
+    href: location.href,
+    length: history.length,
+    writes: addressWrites,
+    kept: Object.keys(sessionStorage),
+  }));
   expect(new URL(after.href).pathname + new URL(after.href).search).toBe(address);
   expect(after.length).toBe(length);
   expect(after.writes).toBe(0);
+  // Nor keeps settings for the tab: it has none it can change.
+  expect(after.kept).toEqual([]);
 });
 
 test("a kiosk reloaded paints its last snapshot and journal before the first poll answers", async ({ page }) => {

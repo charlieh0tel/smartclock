@@ -66,7 +66,7 @@
 // the lines show each unit's error, not one unit against another.
 
 const haveUplot = typeof uPlot !== "undefined";
-const view = ownView(["receivers"]);
+const view = settings(["receivers"]);
 readRange(86400);
 
 // What is overlaid, in the order it is stacked.
@@ -95,17 +95,22 @@ const PICKER_EVERY = 1000;
 
 let charts = [];
 let deviationChart = null;
-// The receivers ticked, by serial.  Null until the first read decides:
-// every receiver with readings in the range.
+// The receivers ticked by hand, by serial, as `receivers=` names them;
+// null while the address names none, and the page ticks `automatic`.
 let ticked = view.has("receivers")
   ? new Set(view.get("receivers").split(",").filter(Boolean))
   : null;
+// Every receiver the last read found readings from in the range, or
+// could not read, which is not known to have none; null until the
+// first read.
+let automatic = null;
+// The receivers ticked, by hand or automatically.
+const chosen = () => ticked ?? automatic ?? new Set();
 // Every ticked receiver's notes, as `drawNoteLines` takes them.
 let marks = [];
 
-function rememberTicked() {
-  remember({ receivers: [...ticked].join(",") });
-}
+// Whether two sets of serials hold the same ones.
+const sameSerials = (a, b) => a.size === b.size && [...a].every((s) => b.has(s));
 
 // A checkbox per receiver, in its color.  Written only on a change.
 function pickers() {
@@ -114,15 +119,21 @@ function pickers() {
     .map(
       (r) =>
         `<label><input type="checkbox" data-serial="${esc(r.serial)}"` +
-        `${ticked?.has(r.serial) ? " checked" : ""}> ` +
+        `${chosen().has(r.serial) ? " checked" : ""}> ` +
         `<span style="color:${colorOf(r.serial)}">${esc(unitName(r.serial))}</span></label>`,
     )
     .join(" "));
   for (const box of $("compared").querySelectorAll("input")) {
     box.onchange = () => {
-      if (box.checked) ticked.add(box.dataset.serial);
-      else ticked.delete(box.dataset.serial);
-      rememberTicked();
+      // Of the receivers offered: one named by the address and listed no
+      // more has no box to untick.
+      const next = new Set([...chosen()].filter((s) => receivers.some((r) => r.serial === s)));
+      if (box.checked) next.add(box.dataset.serial);
+      else next.delete(box.dataset.serial);
+      // Ticks that match the automatic set are the automatic set: the
+      // address names no list, and the page follows the receivers again.
+      ticked = sameSerials(next, automatic) ? null : next;
+      remember({ receivers: ticked && [...ticked].join(",") });
       renew();
     };
   }
@@ -359,14 +370,12 @@ async function load(signal) {
     );
     return;
   }
-  // Every receiver until the first read has decided what is ticked;
-  // after that only the ticked ones.
-  const serials = receivers
-    .map((r) => r.serial)
-    .filter((s) => ticked === null || ticked.has(s));
+  // Every receiver, ticked or not, so the automatic set is known
+  // whichever is shown.
+  const serials = receivers.map((r) => r.serial);
   const win = await sharedWindow(serials, signal);
   if (!win) {
-    if (ticked === null) ticked = new Set();
+    automatic = new Set();
     pickers();
     clearCharts("no receiver has readings");
     return;
@@ -376,16 +385,12 @@ async function load(signal) {
       serials.map(async (s) => [s, await quietly(historyOf(s, win, signal), { failed: true, at: [] })]),
     ),
   );
-  if (ticked === null) {
-    // A receiver that could not be read is ticked: it is not known to
-    // have nothing.
-    ticked = new Set(serials.filter((s) => got[s].failed || got[s].at.length));
-    rememberTicked();
-  }
+  automatic = new Set(serials.filter((s) => got[s].failed || got[s].at.length));
   pickers();
-  const shown = serials.filter((s) => ticked.has(s) && got[s].at.length);
-  const failed = serials.filter((s) => ticked.has(s) && got[s].failed);
-  const quiet = serials.filter((s) => ticked.has(s) && !got[s].failed && !got[s].at.length);
+  const ticks = chosen();
+  const shown = serials.filter((s) => ticks.has(s) && got[s].at.length);
+  const failed = serials.filter((s) => ticks.has(s) && got[s].failed);
+  const quiet = serials.filter((s) => ticks.has(s) && !got[s].failed && !got[s].at.length);
   // Everything the history charts draw, read before any is drawn, so
   // the charts change in one step.
   const notes = (await Promise.all(shown.map((s) => quietly(notesOf(s, win, signal), [])))).flat();
@@ -428,12 +433,13 @@ async function load(signal) {
 rangeControl($("ranges"), soon);
 addEventListener("resize", soon);
 // A receiver that appears is offered, unticked, as soon as the list
-// that common.js keeps has it, not at the next read.  Rebuilt only on a
+// that common.js keeps has it, not at the next read, which ticks it if
+// the choice is automatic and it has readings.  Rebuilt only on a
 // change, so a box is not replaced under a click.
 let offered = "";
 setInterval(() => {
   const listed = receivers.map((r) => r.serial).join(",");
-  if (ticked !== null && listed !== offered) pickers();
+  if (automatic !== null && listed !== offered) pickers();
 }, PICKER_EVERY);
 content({
   daemon: false,

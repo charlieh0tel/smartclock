@@ -70,7 +70,9 @@ start-up excluded.  `PLAN.md` has the decisions behind it.
 The browser view is read-only.  Its journal is what the receiver has
 recorded about itself -- its diagnostic log, its error queue and its
 alarm changes -- and the notes written about it (`docs/running.md`,
-"Notes and facts").
+"Notes and facts"), a tab each.  It opens on the first tab with
+anything in it; a tab clicked is written into the address
+(`journal=`) and stays chosen, empty or not.
 
 Any number of series can be stacked: by default the TI, EFC,
 satellites, internal temperature, TFOM, FFOM and the predicted
@@ -119,7 +121,12 @@ readings cannot change.
 
 The choice rides in the address (`?last=172800`, `?last=all`, or
 `?from=…&to=…`, plus `refresh=`) beside the receiver and the columns, so a reload or a shared link shows the same window,
-and links between pages carry the receiver and the range.  Grafana's
+and links between pages carry the receiver, the range and the refresh.
+A page that cannot afford the refresh asked for reads as often as it
+can and its picker shows that, but its address and links keep the
+refresh as asked, so 5 s chosen on the live page is 5 s again after a
+visit to the stability page; the status and correlation pages pass it
+on unread.  Grafana's
 forms are read too: `from=now-6h&to=now` (units s, m, h, d and w; not
 months, years or rounding such as `now/d`), epoch milliseconds, ISO
 times, with `to=now` keeping the range moving; so is the older
@@ -133,15 +140,27 @@ same control; there the range is the record the estimator runs on, so
 changing it recomputes.
 
 What each page shows of its own rides in the address too: the live
-page's columns and sensors (`columns=`, `sensors=off`), the stability
+page's columns, sensors and journal tab (`columns=`, `sensors=off`,
+`journal=`), the stability
 page's curves (`series=`), the compare page's receivers
 (`receivers=`) and the correlation page's measures (`x=`, `y=`,
-`locked=0`).  The links between pages do not carry them, so each page
-keeps its own for the browser tab, in its session storage, and a
-return to the page in that tab shows them again, written back into
-the address.  An address that names any of a page's own settings
-shows those instead, so a shared link shows what it was shared with;
-a new tab, or a browser refusing storage, starts from the defaults.
+`locked=0`).  Three rules keep them across moves between pages.  A
+page shows exactly what its address says, its own settings and the
+shared ones, and nothing is put into the page or its address because
+it was arrived at.  The browser tab remembers, per page, the settings
+its address last named, in session storage, as the page loads, as it
+is shown again from the browser's page cache, and on every change the
+page makes to its address; so a bare address shows the defaults and
+makes them that page's.  And every link between pages carries the
+shared settings plus the settings remembered for the page it leads
+to.  So a trip from the live page to another and back keeps the
+columns chosen, Back shows a page's own earlier address, and a link
+opened in a new tab shows what it carries.  Settings are per page,
+not per receiver, and per tab: a new tab starts from the defaults,
+and a browser refusing storage keeps only the shared settings on its
+links.  No two pages use one name for different things; each page
+declares its own to `settings` in `common.js`, and ignores names and
+values it does not know.
 
 The host's sensors, from `smartclock-sensord`, are charted a quantity
 apiece and a line per sensor, right below the receiver's internal
@@ -183,9 +202,13 @@ a chart each with a line per receiver, the host's sensors below them a chart per
 receivers' MDEV (solid) and ADEV (dashed) curves on one plot.
 Its tab is hidden while the logs hold fewer than two receivers, and
 comes back when a second appears.
-A checkbox per receiver chooses which are drawn, ticked at first for
-every one with readings in the range, and each receiver keeps one
-color.  Each 1 PPS TI is against that receiver's own GPS solution, so
+A checkbox per receiver chooses which are drawn, and each receiver
+keeps one color.  Until one is ticked or unticked by hand the choice
+is automatic, read again with every read: every receiver with readings
+in the range, or that could not be read, so one that appears later is
+taken in, and the address names none.  A tick by hand writes the exact
+list into the address (`receivers=`), which an address may name too;
+ticks that match the automatic set drop it again, back to automatic.  Each 1 PPS TI is against that receiver's own GPS solution, so
 the lines compare errors, not one unit against another.  Notes show as
 on the live page, in their receiver's color.  Every receiver is asked
 for the same window, so their points share one time grid; a receiver

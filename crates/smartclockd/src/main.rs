@@ -497,26 +497,12 @@ fn record(log_thread: LogThread) {
             recorder.serve(request);
         }
         if Instant::now() >= next_journal {
-            // Only while a receiver is answering.  Every one of
-            // these queries would otherwise wait out its
-            // timeout, and the audit entries behind them would
-            // wait with it.
-            let attached = journal_handle
-                .latest()
-                .is_some_and(|s| s.freshness != Freshness::Disconnected);
             let attachment = journal_handle.attachment();
             let (identity, dialect) = {
                 let current = server::lock_or_poisoned(&journal_info);
                 (current.identity.clone(), current.dialect)
             };
-            // The journal's rows are read from the receiver
-            // attached now, so they are filed under it, not
-            // under whichever unit the last snapshot came from.
-            recorder.note(&identity);
-            let settled = recorder.noted.as_ref() == Some(&identity);
-            if let (true, true, Some(log)) = (attached, settled, recorder.log_mut())
-                && let Some(receiver) = log.current_receiver()
-            {
+            if let Some((log, receiver)) = journal_log(&mut recorder, &journal_handle, &identity) {
                 record_strays(&journal_handle, &identity, log);
                 journal.pass(
                     &journal_handle,
@@ -562,6 +548,31 @@ fn record(log_thread: LogThread) {
             recorder.write(&snapshot);
         }
     }
+}
+
+/// The log to journal the receiver's own records into, and the
+/// receiver's row there.
+///
+/// Only while a receiver is answering: every journal query would
+/// otherwise wait out its timeout, and the audit entries behind them
+/// would wait with it.  And only once the log files rows under
+/// `identity`, the receiver attached now, so what is read from it is
+/// not filed under whichever unit the last snapshot came from.
+fn journal_log<'a>(
+    recorder: &'a mut Recorder,
+    handle: &Handle,
+    identity: &str,
+) -> Option<(&'a mut db::Log, i64)> {
+    let attached = handle
+        .latest()
+        .is_some_and(|s| s.freshness != Freshness::Disconnected);
+    recorder.note(identity);
+    if !attached || recorder.noted.as_deref() != Some(identity) {
+        return None;
+    }
+    let log = recorder.log_mut()?;
+    let receiver = log.current_receiver()?;
+    Some((log, receiver))
 }
 
 /// Everything the supervisor runs on, for as long as the daemon does.

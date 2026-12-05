@@ -224,8 +224,8 @@ typedef enum __attribute__((packed)) adc_channel {
     ADC_5V=1,
     ADC_PLUS_15V=2,
     ADC_MINUS_15V=3,
-    ADC_PLUS_12B=4,
-    ADC_MINUS_12B=5,
+    ADC_PLUS_12V_B=4,
+    ADC_MINUS_12V_B=5,
     ADC_CHANNEL_6=6,
     ADC_CHANNEL_7=7
 } adc_channel;
@@ -1820,6 +1820,10 @@ typedef enum __attribute__((packed)) status_condition_code {
     STATUS_EEPROM_WRITE_FAILURE=79,
     STATUS_INTERNAL_REFERENCE_SET=80,
     STATUS_INTERNAL_REFERENCE_CLEARED=81,
+    STATUS_PLUS_12V_B_SET=86,
+    STATUS_PLUS_12V_B_CLEARED=87,
+    STATUS_MINUS_12V_B_SET=88,
+    STATUS_MINUS_12V_B_CLEARED=89,
     STATUS_TIME_SET=90,
     STATUS_USER_REPORTED_SET=91,
     STATUS_USER_REPORTED_CLEARED=92
@@ -3641,6 +3645,15 @@ typedef enum __attribute__((packed)) selftest_gps_failure {
     SELFTEST_GPS_TIMED_OUT=131072
 } selftest_gps_failure;
 
+typedef enum __attribute__((packed)) selftest_power_failure {
+    SELFTEST_POWER_FAILURE_MIN=-32768,
+    SELFTEST_POWER_5V=1,
+    SELFTEST_POWER_P15V=2,
+    SELFTEST_POWER_M15V=4,
+    SELFTEST_POWER_P12V_B=32,
+    SELFTEST_POWER_M12V_B=64
+} selftest_power_failure;
+
 typedef enum __attribute__((packed)) selftest_qspi_failure {
     SELFTEST_QSPI_FAILURE_MIN=-32768,
     SELFTEST_QSPI_ADC=2,
@@ -3702,7 +3715,7 @@ struct selftest_results {
     uint32_t gps;
     uint8_t abort;
     uint8_t running;
-    int16_t power;
+    enum selftest_power_failure power;
     enum selftest_failure internal_reference;
     enum selftest_qspi_failure qspi;
     uint8_t field_20[14];
@@ -4229,6 +4242,7 @@ _Static_assert(sizeof(scpi_tree_pair) == 8, "scpi_tree_pair");
 _Static_assert(sizeof(scpi_unit) == 6, "scpi_unit");
 _Static_assert(sizeof(selftest_failure) == 2, "selftest_failure");
 _Static_assert(sizeof(selftest_gps_failure) == 4, "selftest_gps_failure");
+_Static_assert(sizeof(selftest_power_failure) == 2, "selftest_power_failure");
 _Static_assert(sizeof(selftest_qspi_failure) == 2, "selftest_qspi_failure");
 _Static_assert(sizeof(selftest_ram_failure) == 2, "selftest_ram_failure");
 _Static_assert(sizeof(selftest_results) == 64, "selftest_results");

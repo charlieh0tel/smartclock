@@ -273,15 +273,15 @@ typedef enum __attribute__((packed)) pll_hold_cause {
  * 58503A 3704's has seven
  * (docs/firmware/z3817a-3752.md, "The health monitor's channels"). */
 typedef enum __attribute__((packed)) adc_channel {
-  ADC_CHANNEL_0 = 0, /* no convert routine and an empty name; the 58503A's
-                        temperature */
-  ADC_5V = 1,        /* "5V"; the -15V and -12B converts subtract it */
-  ADC_PLUS_15V = 2,  /* "15V" */
-  ADC_MINUS_15V = 3, /* "-15V" */
-  ADC_PLUS_12B = 4,  /* "12B"; hardware bit 13 */
-  ADC_MINUS_12B = 5, /* "-12B"; hardware bit 14 */
-  ADC_CHANNEL_6 = 6, /* no convert routine and an empty name */
-  ADC_CHANNEL_7 = 7, /* no convert routine and an empty name */
+  ADC_CHANNEL_0 = 0,   /* no convert routine and an empty name; the 58503A's
+                          temperature */
+  ADC_5V = 1,          /* "5V"; the -15V and -12B converts subtract it */
+  ADC_PLUS_15V = 2,    /* "15V" */
+  ADC_MINUS_15V = 3,   /* "-15V" */
+  ADC_PLUS_12V_B = 4,  /* "12B"; hardware bit 13 */
+  ADC_MINUS_12V_B = 5, /* "-12B"; hardware bit 14 */
+  ADC_CHANNEL_6 = 6,   /* no convert routine and an empty name */
+  ADC_CHANNEL_7 = 7,   /* no convert routine and an empty name */
 } adc_channel;
 
 #include "../../common/types/satellite_kind.h"
@@ -931,6 +931,18 @@ typedef enum __attribute__((packed)) selftest_gps_failure {
   SELFTEST_GPS_TIMED_OUT = 0x20000,
 } selftest_gps_failure;
 
+/* selftest_results.power, the supplies out of range, as supplies_test
+ * sets them (0x285c0): hmon_channels' self-test bits, named by their
+ * entries (0x32498). */
+typedef enum __attribute__((packed)) selftest_power_failure {
+  SELFTEST_POWER_5V = 0x01,
+  SELFTEST_POWER_P15V = 0x02,
+  SELFTEST_POWER_M15V = 0x04,
+  SELFTEST_POWER_P12V_B = 0x20,
+  SELFTEST_POWER_M12V_B = 0x40,
+  SELFTEST_POWER_FAILURE_MIN = -0x8000,
+} selftest_power_failure;
+
 /* The self-tests' results, selftest at 0x100e26, 0x40 bytes, up to the
  * GPS record (0x100e66): each test's word nonzero if it failed, and what
  * selftest_run reports for test n.  The 58503A 3704's less its
@@ -965,7 +977,8 @@ typedef struct selftest_results {
                       bit */
   uint8_t abort;   /* +0x18: set to stop a test running, selftest_abort */
   uint8_t running; /* +0x19: set while selftest_execute runs a test */
-  int16_t power;   /* +0x1a: the supplies, selftest_power_failure's bits */
+  selftest_power_failure power; /* +0x1a: the supplies, selftest_power_failure's
+                                   bits */
   selftest_failure
       internal_reference; /* +0x1c: the internal 1PPS's, selftest_failure */
   selftest_qspi_failure
@@ -1496,6 +1509,10 @@ typedef enum __attribute__((packed)) status_condition_code {
   STATUS_INTERNAL_REFERENCE_SET = 0x50, /* :HARDware bit 12, internal reference
                                            failure; hmon_task's (0x34484) */
   STATUS_INTERNAL_REFERENCE_CLEARED = 0x51,
+  STATUS_PLUS_12V_B_SET = 0x56, /* :HARDware bit 13, 12B; hmon_channels' */
+  STATUS_PLUS_12V_B_CLEARED = 0x57,
+  STATUS_MINUS_12V_B_SET = 0x58, /* :HARDware bit 14, -12B; hmon_channels' */
+  STATUS_MINUS_12V_B_CLEARED = 0x59,
   STATUS_TIME_SET = 0x5a, /* :QUEStionable bit 0, time reset, an event only
                              (clock_check_against_gps, 0x490fe) */
   STATUS_USER_REPORTED_SET = 0x5b, /* :QUEStionable bit 1

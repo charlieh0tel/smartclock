@@ -1236,8 +1236,8 @@
 0x2168c	date_starts_quarter	services/calendar	leap_event_create's test of a date; row added by hand for the 58503A 3704
 0x413aa	log_ext_reference_valid	services/log	row added by hand for the 58503A 3704
 0x31dea	hmon_convert_5v	services/monitors	row added by hand for the 58503A 3704
-0x31e04	hmon_convert_15v	services/monitors	row added by hand for the 58503A 3704
-0x31e1e	hmon_convert_minus_15v	services/monitors	row added by hand for the 58503A 3704
+0x31e04	hmon_convert_12v	services/monitors	row added by hand for the 58503A 3704
+0x31e1e	hmon_convert_minus_12v	services/monitors	row added by hand for the 58503A 3704
 0x31e92	hmon_convert_antenna_current	services/monitors	row added by hand for the 58503A 3704
 0x31eac	hmon_channel_read	services/monitors	row added by hand for the 58503A 3704
 0x31f06	adc_monitors_reset	services/monitors	row added by hand for the 58503A 3704

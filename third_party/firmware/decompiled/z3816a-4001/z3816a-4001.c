@@ -218,12 +218,12 @@ typedef unsigned long long    undefined8;
 typedef unsigned short    ushort;
 typedef unsigned short    word;
 typedef enum __attribute__((packed)) adc_channel {
-    ADC_TEMPERATURE=0,
+    ADC_PLUS_12V_B=0,
     ADC_5V=1,
-    ADC_CHANNEL_2=2,
-    ADC_OVEN=3,
-    ADC_PLUS_15V=4,
-    ADC_MINUS_15V=5,
+    ADC_PLUS_12V_C=2,
+    ADC_MINUS_12V_B=3,
+    ADC_MINUS_12V_C=4,
+    ADC_MINUS_12V_D=5,
     ADC_OVEN_CURRENT=6,
     ADC_ANTENNA_CURRENT=7
 } adc_channel;
@@ -1884,14 +1884,16 @@ typedef enum __attribute__((packed)) status_condition_code {
     STATUS_CONDITION_37=55,
     STATUS_SELFTEST_FAILURE_SET=56,
     STATUS_SELFTEST_FAILURE_CLEARED=57,
-    STATUS_PLUS_15V_SET=58,
-    STATUS_PLUS_15V_CLEARED=59,
-    STATUS_MINUS_15V_SET=60,
-    STATUS_MINUS_15V_CLEARED=61,
+    STATUS_PLUS_12V_C_SET=58,
+    STATUS_PLUS_12V_C_CLEARED=59,
+    STATUS_MINUS_12V_C_SET=60,
+    STATUS_MINUS_12V_C_CLEARED=61,
     STATUS_PLUS_5V_SET=62,
     STATUS_PLUS_5V_CLEARED=63,
     STATUS_OVEN_SUPPLY_SET=64,
     STATUS_OVEN_SUPPLY_CLEARED=65,
+    STATUS_MINUS_12V_D_SET=68,
+    STATUS_MINUS_12V_D_CLEARED=69,
     STATUS_EFC_NEAR_LIMIT_SET=70,
     STATUS_EFC_NEAR_LIMIT_CLEARED=71,
     STATUS_EFC_AT_LIMIT_SET=72,
@@ -1904,6 +1906,10 @@ typedef enum __attribute__((packed)) status_condition_code {
     STATUS_EEPROM_WRITE_FAILURE=79,
     STATUS_INTERNAL_REFERENCE_SET=80,
     STATUS_INTERNAL_REFERENCE_CLEARED=81,
+    STATUS_PLUS_12V_B_SET=86,
+    STATUS_PLUS_12V_B_CLEARED=87,
+    STATUS_MINUS_12V_B_SET=88,
+    STATUS_MINUS_12V_B_CLEARED=89,
     STATUS_TIME_SET=90,
     STATUS_USER_REPORTED_SET=91,
     STATUS_USER_REPORTED_CLEARED=92
@@ -3700,8 +3706,11 @@ typedef enum __attribute__((packed)) selftest_gps_failure {
 typedef enum __attribute__((packed)) selftest_power_failure {
     SELFTEST_POWER_FAILURE_MIN=-32768,
     SELFTEST_POWER_5V=1,
-    SELFTEST_POWER_P15V=2,
-    SELFTEST_POWER_M15V=4
+    SELFTEST_POWER_P12V_C=2,
+    SELFTEST_POWER_M12V_C=4,
+    SELFTEST_POWER_P12V_B=8,
+    SELFTEST_POWER_M12V_B=16,
+    SELFTEST_POWER_M12V_D=32
 } selftest_power_failure;
 
 typedef enum __attribute__((packed)) selftest_qspi_failure {
@@ -9948,8 +9957,8 @@ int32_t deferred_vprintf(char *format,void *arguments);
 void spoo_task(void);
 void deferred_flush(void);
 float hmon_convert_5v(uint8_t reading);
-float hmon_convert_15v(uint8_t reading);
-float hmon_convert_minus_15v(uint8_t reading);
+float hmon_convert_12v(uint8_t reading);
+float hmon_convert_minus_12v(uint8_t reading);
 float hmon_convert_oven_current(uint8_t reading);
 float hmon_convert_antenna_current(uint8_t reading);
 float hmon_channel_read(adc_channel channel);
@@ -33389,10 +33398,10 @@ __asm__(
 /* hmon_convert_5v: rewritten in monitors.c */
 
 /* 00031e04 */
-/* hmon_convert_15v: rewritten in monitors.c */
+/* hmon_convert_12v: rewritten in monitors.c */
 
 /* 00031e1e */
-/* hmon_convert_minus_15v: rewritten in monitors.c */
+/* hmon_convert_minus_12v: rewritten in monitors.c */
 
 /* 00031e66 */
 /* hmon_convert_oven_current: rewritten in monitors.c */

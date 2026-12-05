@@ -437,7 +437,14 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   each page applies its own floor without writing it back, so a page
   with a longer floor does not slow the others.  Settings stay plain
   named parameters in one registry in `common.js`, which a test holds
-  to no name meaning two things.  `docs/views.md`.
+  to no name meaning two things.  Under the same rule the compare
+  page no longer writes its automatic choice into the address: with
+  no `receivers=` it ticks every receiver with readings, read again
+  each time, so one that appears later is taken in; `receivers=` still
+  means exactly those, as old links expect; and ticks matching the
+  automatic set drop the list, so there is one default state and it
+  is reachable from the controls.  It reads every receiver's history,
+  ticked or not, to know that set.  `docs/views.md`.
 - `/kiosk` is a page of its own over the shared drawing code, not a flag
   on the live page.  It never reads `/api/status`, because a display
   left on for days must not cost the receiver a status screen every few

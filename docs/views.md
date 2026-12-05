@@ -199,9 +199,13 @@ a chart each with a line per receiver, the host's sensors below them a chart per
 receivers' MDEV (solid) and ADEV (dashed) curves on one plot.
 Its tab is hidden while the logs hold fewer than two receivers, and
 comes back when a second appears.
-A checkbox per receiver chooses which are drawn, ticked at first for
-every one with readings in the range, and each receiver keeps one
-color.  Each 1 PPS TI is against that receiver's own GPS solution, so
+A checkbox per receiver chooses which are drawn, and each receiver
+keeps one color.  Until one is ticked or unticked by hand the choice
+is automatic, read again with every read: every receiver with readings
+in the range, or that could not be read, so one that appears later is
+taken in, and the address names none.  A tick by hand writes the exact
+list into the address (`receivers=`), which an address may name too;
+ticks that match the automatic set drop it again, back to automatic.  Each 1 PPS TI is against that receiver's own GPS solution, so
 the lines compare errors, not one unit against another.  Notes show as
 on the live page, in their receiver's color.  Every receiver is asked
 for the same window, so their points share one time grid; a receiver

@@ -1,5 +1,6 @@
 //! Values a receiver reports, as types rather than strings.
 
+use std::borrow::Cow;
 use std::fmt;
 
 use crate::error::is_state_refusal;
@@ -266,7 +267,8 @@ macro_rules! status_register {
 pub struct HardwareCondition(u16);
 
 /// One fault the hardware condition register reports.  A supply is
-/// named as the firmware's health monitor names it.
+/// named as the firmware's health monitor names it; a set bit the
+/// receiver's model does not name is [`HardwareFault::Unnamed`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HardwareFault {
     /// The power-up or requested self-test failed.
@@ -309,6 +311,9 @@ pub enum HardwareFault {
     EepromWriteFailed,
     /// The internal reference.
     InternalReferenceFailure,
+    /// A set bit, numbered from 0, that the receiver's model does not
+    /// name, or that only some models name when the model is unknown.
+    Unnamed(u16),
 }
 
 /// A bit of the hardware condition register and the fault it reports.
@@ -380,14 +385,17 @@ const Z3817_HARDWARE: &[HardwareBit] = &[
 ];
 
 /// The bits a model names its own way, by its `*IDN?` model, compared
-/// without case.  Any model not listed reads as a 58503A.
+/// without case.  A model not listed names only `HARDWARE_FAULTS`.
+/// The 59551A shares the 58503A's manual (097-59551-02, Figure 5-1);
+/// the 58540A is read as a 58503A, as it was before models differed.
 fn model_hardware_faults(model: &str) -> &'static [HardwareBit] {
     match model.to_ascii_uppercase().as_str() {
+        "58503A" | "58503B" | "59551A" | "58540A" => HP58503_HARDWARE,
         "Z3801A" | "Z3805A" => Z3801_HARDWARE,
         "Z3815A" => Z3815_HARDWARE,
         "Z3816A" => Z3816_HARDWARE,
         "Z3817A" => Z3817_HARDWARE,
-        _ => HP58503_HARDWARE,
+        _ => &[],
     }
 }
 
@@ -408,25 +416,27 @@ impl HardwareCondition {
     }
 
     /// The faults asserted, in register order, as a receiver of `model`
-    /// names its bits.  A bit `model` does not name is left out.
+    /// names its bits.  A set bit `model` does not name is
+    /// [`HardwareFault::Unnamed`], so nothing set is left out.
     pub fn faults(self, model: &str) -> impl Iterator<Item = HardwareFault> {
         let own = model_hardware_faults(model);
         (0..u16::BITS as u16)
             .filter(move |bit| self.0 & (1 << bit) != 0)
-            .filter_map(move |bit| {
+            .map(move |bit| {
                 HARDWARE_FAULTS
                     .iter()
                     .chain(own)
                     .find(|(named, _)| *named == bit)
-                    .map(|(_, fault)| *fault)
+                    .map_or(HardwareFault::Unnamed(bit), |(_, fault)| *fault)
             })
     }
 }
 
 impl HardwareFault {
     /// A short description for display.
-    pub fn describe(self) -> &'static str {
-        match self {
+    pub fn describe(self) -> Cow<'static, str> {
+        Cow::Borrowed(match self {
+            Self::Unnamed(bit) => return Cow::Owned(format!("bit {bit} set")),
             Self::SelfTest => "selftest failure",
             Self::Supply15VPositive => "+15V supply out of tolerance",
             Self::Supply15VNegative => "-15V supply out of tolerance",
@@ -447,7 +457,7 @@ impl HardwareFault {
             Self::TimeIntervalFailed => "time interval measurement failed",
             Self::EepromWriteFailed => "EEPROM write failed",
             Self::InternalReferenceFailure => "internal reference failure",
-        }
+        })
     }
 }
 
@@ -1304,22 +1314,68 @@ mod tests {
     }
 
     #[test]
-    fn a_bit_the_model_does_not_name_is_left_out() {
+    fn a_bit_the_model_does_not_name_is_a_fault_by_its_number() {
         for model in ["58503A", "58503B", "Z3816A", "Z3817A"] {
-            assert!(
-                HardwareCondition::from_bits(1 << 5).is_healthy(model),
+            let condition = HardwareCondition::from_bits(1 << 5);
+            assert!(!condition.is_healthy(model), "{model} bit 5");
+            assert_eq!(
+                condition.faults(model).collect::<Vec<_>>(),
+                [HardwareFault::Unnamed(5)],
                 "{model} bit 5"
             );
         }
-        assert!(HardwareCondition::from_bits(1 << 13).is_healthy("58503A"));
-        assert!(HardwareCondition::from_bits(1 << 15).is_healthy("Z3815A"));
+        assert!(!HardwareCondition::from_bits(1 << 13).is_healthy("58503A"));
+        let condition = HardwareCondition::from_bits(1 << 15 | 1 << 13);
+        assert_eq!(
+            condition
+                .faults("Z3815A")
+                .map(HardwareFault::describe)
+                .collect::<Vec<_>>(),
+            ["12A supply out of tolerance", "bit 15 set"]
+        );
     }
 
     #[test]
-    fn a_model_it_does_not_know_reads_as_a_58503a() {
-        for bits in 0..=u16::MAX {
-            let condition = HardwareCondition::from_bits(bits);
-            assert!(condition.faults("").eq(condition.faults("58503A")));
+    fn a_model_it_does_not_know_names_only_the_shared_bits() {
+        for model in ["", "Z3899A"] {
+            let shared = HardwareCondition::from_bits(1 << 6);
+            assert_eq!(
+                shared.faults(model).collect::<Vec<_>>(),
+                [HardwareFault::EfcNearFullScale],
+                "{model:?}"
+            );
+            let own = HardwareCondition::from_bits(1 << 1);
+            assert!(!own.is_healthy(model), "{model:?}");
+            assert_eq!(
+                own.faults(model)
+                    .map(HardwareFault::describe)
+                    .collect::<Vec<_>>(),
+                ["bit 1 set"],
+                "{model:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_58503as_kin_read_as_a_58503a() {
+        for model in ["58503B", "59551A", "58540A"] {
+            for bits in 0..=u16::MAX {
+                let condition = HardwareCondition::from_bits(bits);
+                assert!(
+                    condition.faults(model).eq(condition.faults("58503A")),
+                    "{model} {bits:#06x}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_set_bit_is_a_fault() {
+        for model in MODELS.into_iter().chain([""]) {
+            for bit in 0..u16::BITS {
+                let condition = HardwareCondition::from_bits(1 << bit);
+                assert_eq!(condition.faults(model).count(), 1, "{model:?} bit {bit}");
+            }
         }
     }
 }

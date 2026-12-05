@@ -37,8 +37,15 @@ behaves as an interactive terminal:
   and 14 are the 12A and -12A supplies on a Z3815A and 12B and -12B on
   a Z3816A and Z3817A.  The images' health monitor channel and status
   condition tables, which `HardwareCondition` in
-  `crates/smartclock/src/types.rs` cites, give the Z38xx bits.  A model
-  the library does not know is read as a 58503A.
+  `crates/smartclock/src/types.rs` cites, give the Z38xx bits; each
+  image's doc in `docs/firmware/` records them.  The 59551A and 58540A
+  are read as a 58503A.  A model the library does not know has only
+  the bits every model shares named.  A set bit the model does not
+  name -- any bit of an unknown model's but those -- is still a fault,
+  reported as "bit N set", and the receiver reads as not healthy.
+  `smartclock-cli diagnose` decodes the register itself with the
+  receiver's model, through a daemon too, rather than trusting the
+  daemon's fault list.
 
 Error reporting and the status registers do follow the standards:
 `:SYSTem:ERRor?` returns the conventional `<code>,"<description>"`, and

@@ -386,7 +386,7 @@ fn a_faulty_receiver_reports_its_faults() {
     let condition = device.hardware_condition().expect("hardware");
     let model = device.identity().model.clone();
     assert!(!condition.is_healthy(&model));
-    let faults: Vec<&str> = condition.faults(&model).map(|f| f.describe()).collect();
+    let faults: Vec<_> = condition.faults(&model).map(|f| f.describe()).collect();
     assert_eq!(faults, vec!["EFC near full scale"]);
     assert_eq!(device.mode().expect("mode"), SmartClockMode::Holdover);
     // Near the rail, which is the state this project watches for and

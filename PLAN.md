@@ -417,14 +417,28 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   series know it, and departs twice: a range moved to end near now
   becomes the moving one, and a fixed range is not read again once a
   read has started after its end.  `docs/views.md`.
-- Each page keeps its own view (the live page's columns, the stability
-  page's curves, the compare page's receivers, the correlation page's
-  measures) for the browser tab in sessionStorage, not localStorage,
-  and restores it into the address only when the address names none
-  of it: a trip to another page and back keeps the choice, a shared
-  link still shows what it names, and a new tab starts from the
-  defaults.  The links between pages still carry only the receiver
-  and the range, which mean the same on every page.  `docs/views.md`.
+- A page's own settings (the live page's columns, the stability page's
+  curves, the compare page's receivers, the correlation page's
+  measures) survive a trip to another page by three rules.  A page
+  shows exactly what its address says, and nothing is restored into
+  it or written into its address because it was arrived at: an
+  earlier design restored the tab's last settings into a bare
+  address, which made a bare address mean different things in
+  different tabs and made Back to a page show settings its address
+  never named.  The tab remembers, per page, the settings its address
+  last named, a plain mirror in sessionStorage (not localStorage:
+  settings are per tab, not across sessions) updated on load, on a
+  return from the page cache and on every change the page makes to
+  its address.  Every link between pages carries the shared settings
+  (receiver, range, refresh) and the remembered settings of the page
+  it leads to, and is rebuilt on each of those.  So an address wins by
+  construction, with no merging; a link opened in a new tab shows what
+  it names; and without storage the pages work as before, links
+  carrying only the shared settings.  The refresh rides as asked, and
+  each page applies its own floor without writing it back, so a page
+  with a longer floor does not slow the others.  Settings stay plain
+  named parameters in one registry in `common.js`, which a test holds
+  to no name meaning two things.  `docs/views.md`.
 - `/kiosk` is a page of its own over the shared drawing code, not a flag
   on the live page.  It never reads `/api/status`, because a display
   left on for days must not cost the receiver a status screen every few

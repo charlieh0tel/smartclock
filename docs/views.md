@@ -119,7 +119,12 @@ readings cannot change.
 
 The choice rides in the address (`?last=172800`, `?last=all`, or
 `?from=…&to=…`, plus `refresh=`) beside the receiver and the columns, so a reload or a shared link shows the same window,
-and links between pages carry the receiver and the range.  Grafana's
+and links between pages carry the receiver, the range and the refresh.
+A page that cannot afford the refresh asked for reads as often as it
+can and its picker shows that, but its address and links keep the
+refresh as asked, so 5 s chosen on the live page is 5 s again after a
+visit to the stability page; the status and correlation pages pass it
+on unread.  Grafana's
 forms are read too: `from=now-6h&to=now` (units s, m, h, d and w; not
 months, years or rounding such as `now/d`), epoch milliseconds, ISO
 times, with `to=now` keeping the range moving; so is the older
@@ -136,12 +141,23 @@ What each page shows of its own rides in the address too: the live
 page's columns and sensors (`columns=`, `sensors=off`), the stability
 page's curves (`series=`), the compare page's receivers
 (`receivers=`) and the correlation page's measures (`x=`, `y=`,
-`locked=0`).  The links between pages do not carry them, so each page
-keeps its own for the browser tab, in its session storage, and a
-return to the page in that tab shows them again, written back into
-the address.  An address that names any of a page's own settings
-shows those instead, so a shared link shows what it was shared with;
-a new tab, or a browser refusing storage, starts from the defaults.
+`locked=0`).  Three rules keep them across moves between pages.  A
+page shows exactly what its address says, its own settings and the
+shared ones, and nothing is put into the page or its address because
+it was arrived at.  The browser tab remembers, per page, the settings
+its address last named, in session storage, as the page loads, as it
+is shown again from the browser's page cache, and on every change the
+page makes to its address; so a bare address shows the defaults and
+makes them that page's.  And every link between pages carries the
+shared settings plus the settings remembered for the page it leads
+to.  So a trip from the live page to another and back keeps the
+columns chosen, Back shows a page's own earlier address, and a link
+opened in a new tab shows what it carries.  Settings are per page,
+not per receiver, and per tab: a new tab starts from the defaults,
+and a browser refusing storage keeps only the shared settings on its
+links.  No two pages use one name for different things; each page
+declares its own to `settings` in `common.js`, and ignores names and
+values it does not know.
 
 The host's sensors, from `smartclock-sensord`, are charted a quantity
 apiece and a line per sensor, right below the receiver's internal

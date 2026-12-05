@@ -12,6 +12,7 @@ use jiff::Timestamp;
 use serde::Deserialize;
 use serde::Serialize;
 
+use crate::parse;
 use crate::rollover::ReceiverDate;
 use crate::screen::Screen;
 use crate::task::AttachmentId;
@@ -20,6 +21,7 @@ use crate::types::AlarmCondition;
 use crate::types::EfcPercent;
 use crate::types::Ffom;
 use crate::types::HardwareCondition;
+use crate::types::HardwareFault;
 use crate::types::HoldoverCondition;
 use crate::types::HoldoverDuration;
 use crate::types::HoldoverWaitReason;
@@ -386,7 +388,22 @@ impl Snapshot {
 
     /// Whether the oscillator or the receiver is reporting a fault.
     pub fn has_fault(&self) -> bool {
-        self.hardware.is_some_and(|h| !h.is_healthy())
+        !self.hardware_faults().is_empty()
+    }
+
+    /// The faults the hardware condition register reports, as
+    /// [`Snapshot::receiver`]'s model names its bits; read as a
+    /// 58503A's until a receiver has been polled.
+    pub fn hardware_faults(&self) -> Vec<HardwareFault> {
+        let model = self
+            .receiver
+            .as_deref()
+            .and_then(|receiver| parse::identity(receiver).ok())
+            .map(|identity| identity.model)
+            .unwrap_or_default();
+        self.hardware
+            .map(|h| h.faults(&model).collect())
+            .unwrap_or_default()
     }
 
     /// Whether the receiver's calendar is behind by whole GPS epochs.
@@ -398,8 +415,23 @@ impl Snapshot {
 #[cfg(test)]
 mod tests {
     use super::Freshness;
+    use super::HardwareCondition;
+    use super::HardwareFault;
     use super::Snapshot;
     use super::Tier;
+
+    #[test]
+    fn the_hardware_faults_are_read_as_the_receivers_model_names_them() {
+        let mut snapshot = Snapshot::new(jiff::Timestamp::now());
+        snapshot.hardware = Some(HardwareCondition::from_bits(1 << 13));
+        assert!(!snapshot.has_fault(), "no receiver yet: a 58503A's bits");
+        snapshot.receiver = Some("HEWLETT-PACKARD,Z3815A,3800A00000,4010-A".to_owned());
+        assert_eq!(
+            snapshot.hardware_faults(),
+            [HardwareFault::Supply12APositive]
+        );
+        assert!(snapshot.has_fault());
+    }
 
     #[test]
     fn a_tier_that_has_never_run_is_not_current_either() {

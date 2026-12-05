@@ -257,14 +257,16 @@ macro_rules! status_register {
 ///
 /// Bits 6 and 7 are the ones that matter for an aging oscillator: they
 /// say the control voltage has reached, or nearly reached, the end of
-/// its range.  Bit 5 is unused.
+/// its range.
 ///
-/// Not declared with `status_register!`: what a bit means is looked up
-/// in `HARDWARE_FAULTS`, one fault to a bit.
+/// Not declared with `status_register!`: which supply a bit reports
+/// depends on the model, so its faults are read with the model, from
+/// `HARDWARE_FAULTS` and the model's own bits (`model_hardware_faults`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HardwareCondition(u16);
 
-/// One fault the hardware condition register reports.
+/// One fault the hardware condition register reports.  A supply is
+/// named as the firmware's health monitor names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HardwareFault {
     /// The power-up or requested self-test failed.
@@ -277,6 +279,22 @@ pub enum HardwareFault {
     Supply5V,
     /// The oven supply.
     OvenSupply,
+    /// A Z3801A's or Z3805A's secondary oven voltage.
+    SecondaryOven,
+    /// The 12A supply of a Z3815A.
+    Supply12APositive,
+    /// The -12A supply of a Z3815A.
+    Supply12ANegative,
+    /// The 12B supply of a Z3816A or Z3817A.
+    Supply12BPositive,
+    /// The -12B supply of a Z3816A or Z3817A.
+    Supply12BNegative,
+    /// The 12C supply of a Z3815A or Z3816A.
+    Supply12CPositive,
+    /// The -12C supply of a Z3815A or Z3816A.
+    Supply12CNegative,
+    /// The -12E supply of a Z3815A.
+    Supply12ENegative,
     /// The oscillator is close to untunable.
     EfcNearFullScale,
     /// The oscillator can no longer be disciplined.
@@ -293,12 +311,15 @@ pub enum HardwareFault {
     InternalReferenceFailure,
 }
 
-/// Each named bit of the hardware condition register and the fault it
-/// reports, in register order (097-59551-02, Figure 5-1).
-const HARDWARE_FAULTS: &[(u16, HardwareFault)] = &[
+/// A bit of the hardware condition register and the fault it reports.
+type HardwareBit = (u16, HardwareFault);
+
+/// The hardware condition bits every model names alike, in register
+/// order (097-59551-02, Figure 5-1; 097-z3801-01, page 4-17).  Each
+/// image's `status_conditions` table, which maps a condition to its
+/// register and bit, agrees.
+const HARDWARE_FAULTS: &[HardwareBit] = &[
     (0, HardwareFault::SelfTest),
-    (1, HardwareFault::Supply15VPositive),
-    (2, HardwareFault::Supply15VNegative),
     (3, HardwareFault::Supply5V),
     (4, HardwareFault::OvenSupply),
     (6, HardwareFault::EfcNearFullScale),
@@ -309,6 +330,66 @@ const HARDWARE_FAULTS: &[(u16, HardwareFault)] = &[
     (11, HardwareFault::EepromWriteFailed),
     (12, HardwareFault::InternalReferenceFailure),
 ];
+
+/// The 58503A's own bits (097-59551-02, Figure 5-1), and the 58503B's:
+/// the 1.01.04 image's `status_conditions` (`0x3f666`) is the 3704's
+/// (`0x2f516`).
+const HP58503_HARDWARE: &[HardwareBit] = &[
+    (1, HardwareFault::Supply15VPositive),
+    (2, HardwareFault::Supply15VNegative),
+];
+
+/// The Z3801A's own bits (097-z3801-01, page 4-17), and the Z3805A's:
+/// the 3543B image's `status_conditions` (`0x2f838`) is the Z3801A's
+/// (`0x2e73e`), and the 1.01.03 image's (`0x30fcc`) sets bit 5 from its
+/// "Secondary oven" channel (`hmon_channels`, `0x23648`).
+const Z3801_HARDWARE: &[HardwareBit] = &[
+    (1, HardwareFault::Supply15VPositive),
+    (2, HardwareFault::Supply15VNegative),
+    (5, HardwareFault::SecondaryOven),
+];
+
+/// The Z3815A's own bits, by the 4010 image's health monitor channels
+/// (`hmon_channels`, `0x33c9c`) and the bits their conditions set
+/// (`status_conditions`, `0x436a0`).
+const Z3815_HARDWARE: &[HardwareBit] = &[
+    (1, HardwareFault::Supply12CPositive),
+    (2, HardwareFault::Supply12CNegative),
+    (5, HardwareFault::Supply12ENegative),
+    (13, HardwareFault::Supply12APositive),
+    (14, HardwareFault::Supply12ANegative),
+];
+
+/// The Z3816A's own bits, as the Z3815A's (4001 image, `hmon_channels`
+/// at `0x32596`, `status_conditions` at `0x3ef8e`).  Its -12D channel's
+/// condition sets no bit.
+const Z3816_HARDWARE: &[HardwareBit] = &[
+    (1, HardwareFault::Supply12CPositive),
+    (2, HardwareFault::Supply12CNegative),
+    (13, HardwareFault::Supply12BPositive),
+    (14, HardwareFault::Supply12BNegative),
+];
+
+/// The Z3817A's own bits (`docs/firmware/z3817a-3752.md`, "The health
+/// monitor's channels").
+const Z3817_HARDWARE: &[HardwareBit] = &[
+    (1, HardwareFault::Supply15VPositive),
+    (2, HardwareFault::Supply15VNegative),
+    (13, HardwareFault::Supply12BPositive),
+    (14, HardwareFault::Supply12BNegative),
+];
+
+/// The bits a model names its own way, by its `*IDN?` model, compared
+/// without case.  Any model not listed reads as a 58503A.
+fn model_hardware_faults(model: &str) -> &'static [HardwareBit] {
+    match model.to_ascii_uppercase().as_str() {
+        "Z3801A" | "Z3805A" => Z3801_HARDWARE,
+        "Z3815A" => Z3815_HARDWARE,
+        "Z3816A" => Z3816_HARDWARE,
+        "Z3817A" => Z3817_HARDWARE,
+        _ => HP58503_HARDWARE,
+    }
+}
 
 impl HardwareCondition {
     /// Wrap a raw register value.
@@ -321,17 +402,24 @@ impl HardwareCondition {
         self.0
     }
 
-    /// Whether any fault is asserted.
-    pub fn is_healthy(self) -> bool {
-        self.faults().next().is_none()
+    /// Whether a receiver of `model` has no fault asserted.
+    pub fn is_healthy(self, model: &str) -> bool {
+        self.faults(model).next().is_none()
     }
 
-    /// The faults currently asserted, in register order.
-    pub fn faults(self) -> impl Iterator<Item = HardwareFault> {
-        HARDWARE_FAULTS
-            .iter()
-            .filter(move |(bit, _)| self.0 & (1 << bit) != 0)
-            .map(|(_, fault)| *fault)
+    /// The faults asserted, in register order, as a receiver of `model`
+    /// names its bits.  A bit `model` does not name is left out.
+    pub fn faults(self, model: &str) -> impl Iterator<Item = HardwareFault> {
+        let own = model_hardware_faults(model);
+        (0..u16::BITS as u16)
+            .filter(move |bit| self.0 & (1 << bit) != 0)
+            .filter_map(move |bit| {
+                HARDWARE_FAULTS
+                    .iter()
+                    .chain(own)
+                    .find(|(named, _)| *named == bit)
+                    .map(|(_, fault)| *fault)
+            })
     }
 }
 
@@ -344,6 +432,14 @@ impl HardwareFault {
             Self::Supply15VNegative => "-15V supply out of tolerance",
             Self::Supply5V => "+5V supply out of tolerance",
             Self::OvenSupply => "oven supply out of tolerance",
+            Self::SecondaryOven => "secondary oven voltage out of tolerance",
+            Self::Supply12APositive => "12A supply out of tolerance",
+            Self::Supply12ANegative => "-12A supply out of tolerance",
+            Self::Supply12BPositive => "12B supply out of tolerance",
+            Self::Supply12BNegative => "-12B supply out of tolerance",
+            Self::Supply12CPositive => "12C supply out of tolerance",
+            Self::Supply12CNegative => "-12C supply out of tolerance",
+            Self::Supply12ENegative => "-12E supply out of tolerance",
             Self::EfcNearFullScale => "EFC near full scale",
             Self::EfcFullScale => "EFC at full scale",
             Self::Gps1PpsFailure => "GPS 1 PPS failure",
@@ -1039,12 +1135,19 @@ mod tests {
     use super::Framing;
     use super::HARDWARE_FAULTS;
     use super::HardwareCondition;
+    use super::HardwareFault;
     use super::HoldoverWaitReason;
     use super::Seconds;
     use super::SmartClockMode;
     use super::Tfom;
     use super::TimeOfDay;
     use super::UtcOffset;
+    use super::model_hardware_faults;
+
+    /// Every model whose hardware bits differ, and the 58503A's.
+    const MODELS: [&str; 7] = [
+        "58503A", "58503B", "Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A",
+    ];
 
     #[test]
     fn a_framing_is_known_by_its_usual_name_in_either_case() {
@@ -1147,15 +1250,77 @@ mod tests {
     }
 
     #[test]
-    fn each_hardware_fault_is_named_by_its_own_bit() {
-        for (bit, fault) in HARDWARE_FAULTS {
-            let alone = HardwareCondition::from_bits(1 << bit);
-            assert_eq!(alone.faults().collect::<Vec<_>>(), vec![*fault]);
+    fn each_model_names_each_hardware_bit_once() {
+        for model in MODELS {
+            let own = model_hardware_faults(model);
+            for (bit, fault) in HARDWARE_FAULTS.iter().chain(own) {
+                let alone = HardwareCondition::from_bits(1 << bit);
+                assert_eq!(
+                    alone.faults(model).collect::<Vec<_>>(),
+                    vec![*fault],
+                    "{model} bit {bit}"
+                );
+                assert!(!alone.is_healthy(model), "{model} bit {bit}");
+            }
         }
-        assert!(
-            HardwareCondition::from_bits(1 << 5).is_healthy(),
-            "bit 5 is unused"
+    }
+
+    #[test]
+    fn a_supply_bit_is_read_as_the_models_own_supply() {
+        let faults = |model, bits| {
+            HardwareCondition::from_bits(bits)
+                .faults(model)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            faults("58503A", 0b110),
+            [
+                HardwareFault::Supply15VPositive,
+                HardwareFault::Supply15VNegative
+            ]
         );
+        assert_eq!(
+            faults("Z3815A", 0b110),
+            [
+                HardwareFault::Supply12CPositive,
+                HardwareFault::Supply12CNegative
+            ]
+        );
+        assert_eq!(
+            faults("z3816a", 1 << 13 | 1 << 14),
+            [
+                HardwareFault::Supply12BPositive,
+                HardwareFault::Supply12BNegative
+            ]
+        );
+        assert_eq!(
+            faults("Z3815A", 1 << 5 | 1 << 13),
+            [
+                HardwareFault::Supply12ENegative,
+                HardwareFault::Supply12APositive
+            ]
+        );
+        assert_eq!(faults("Z3805A", 1 << 5), [HardwareFault::SecondaryOven]);
+    }
+
+    #[test]
+    fn a_bit_the_model_does_not_name_is_left_out() {
+        for model in ["58503A", "58503B", "Z3816A", "Z3817A"] {
+            assert!(
+                HardwareCondition::from_bits(1 << 5).is_healthy(model),
+                "{model} bit 5"
+            );
+        }
+        assert!(HardwareCondition::from_bits(1 << 13).is_healthy("58503A"));
+        assert!(HardwareCondition::from_bits(1 << 15).is_healthy("Z3815A"));
+    }
+
+    #[test]
+    fn a_model_it_does_not_know_reads_as_a_58503a() {
+        for bits in 0..=u16::MAX {
+            let condition = HardwareCondition::from_bits(bits);
+            assert!(condition.faults("").eq(condition.faults("58503A")));
+        }
     }
 }
 

@@ -27,6 +27,18 @@ behaves as an interactive terminal:
   is its `Not Tracking`.
 - The health monitor line is a coarse rendering of the hardware
   condition register and adds nothing to it.
+- The hardware condition register's supply bits differ by model, so
+  the library reads them with the `*IDN?` model.  Bits 0, 3, 4 and 6
+  to 12 are the 58503A's everywhere (097-59551-02, Figure 5-1).  Bits 1
+  and 2 are the +15 V and -15 V supplies, but the 12C and -12C supplies
+  on a Z3815A and Z3816A.  Bit 5 is unused on a 58503A, 58503B, Z3816A
+  and Z3817A; it is the secondary oven voltage on a Z3801A and Z3805A
+  (097-z3801-01, page 4-17) and the -12E supply on a Z3815A.  Bits 13
+  and 14 are the 12A and -12A supplies on a Z3815A and 12B and -12B on
+  a Z3816A and Z3817A.  The images' health monitor channel and status
+  condition tables, which `HardwareCondition` in
+  `crates/smartclock/src/types.rs` cites, give the Z38xx bits.  A model
+  the library does not know is read as a 58503A.
 
 Error reporting and the status registers do follow the standards:
 `:SYSTem:ERRor?` returns the conventional `<code>,"<description>"`, and

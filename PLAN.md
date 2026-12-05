@@ -397,8 +397,9 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   bucket after the fact.
 - The tempco page, which estimated c from a log, was removed: the
   logged EFC already contains c times the current, so over intervals of
-  minutes its regression reads back the stored c rather than measuring
-  what the oscillator needs (`docs/efc.md`, "The regression").
+  minutes a regression of the EFC on the current reads back the stored c
+  rather than measuring what the oscillator needs (`docs/efc.md`,
+  "The regression").
 - The live page's TI band (the range's locked mean, shaded a standard
   deviation either side, behind the trace) is pooled from each
   bucket's count and standard deviation, which `/api/history` gives

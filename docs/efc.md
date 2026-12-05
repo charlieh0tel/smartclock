@@ -222,12 +222,7 @@ each of its passes (`firmware/loop.md`, "s, the oscillator current"), and
 a one-level flicker of an 8-bit reading is mostly dither about a mean
 that moves slowly.
 
-Over the whole record, with a linear
-aging trend fitted alongside (-11.7 counts per day), the DAC does fall
-with the smoothed current, by **-53.1 counts per unit of the
-channel**, over hours.
-
-Neither test sees the term, but the receiver applies it.  On 2026-10-10 the bench 58503A, locked, was given
+The step test does not see the term, but the receiver applies it.  On 2026-10-10 the bench 58503A, locked, was given
 `:DIAGnostic:ROSCillator:TCOefficient 0` at 20:19:01 and -33.65 again
 at 20:20:05, with `EFControl:ABSolute?` read every 4 s:
 
@@ -253,13 +248,12 @@ not been checked on hardware.
 The tests above looked at the 10 s scale, where the term moves the EFC
 about 1.4 counts per update against 5.9 counts of noise in the EFC's
 change per update, and the step table took the raw reading, which the
-average follows only a tenth of the way per monitor pass.  Over
-intervals of minutes the slope is mostly the firmware's own term read
-back: the logged EFC contains c times the average, so the regression
-recovers the stored c, not what the oscillator needs.
+average follows only a tenth of the way per monitor pass.  The
+logged EFC contains c times the average, so over intervals of minutes
+a regression of the EFC on the current reads back the stored c, not
+what the oscillator needs.
 
-Over one to four hours the regression measures what the oscillator
-needs.  The -33.65 belonged to the 10811-60159.  On 2026-11-22 an
+The -33.65 belonged to the 10811-60159.  On 2026-11-22 an
 HP 05071-60219, S/N 3212A00483, was fitted in its place, and c was
 stepped to -60, -64, -60 and -56 between 2026-11-23 and 2026-11-27,
 then set to 0 at 2026-12-01 02:24:35Z.  With c at 0 the logged EFC

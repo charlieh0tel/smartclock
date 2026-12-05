@@ -29,6 +29,6 @@ void installer_qsm_init(void) { startup_qsm_init(); }
 void installer_start_nothing(void) {}
 
 /* Sets the periodic interrupt on or off. */
-void installer_periodic_interrupt_enable(char enable) {
+void installer_periodic_interrupt_enable(bool enable) {
   startup_periodic_interrupt_enable(enable);
 }

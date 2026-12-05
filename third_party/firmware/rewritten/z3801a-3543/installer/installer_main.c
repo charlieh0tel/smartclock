@@ -12,7 +12,7 @@ void installer_root_task(void) {
   installer_idle_loops = 0;
   installer_task_root = installer_psos_my_pid();
   const uint16_t sr = cpu_installer_enter_supervisor();
-  installer_periodic_interrupt_enable(1);
+  installer_periodic_interrupt_enable(true);
   cpu_sr_write(sr);
   installer_kernel_running = 1;
   installer_status_init();

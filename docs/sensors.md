@@ -101,9 +101,11 @@ startup.
 Startup checks only the configuration's text.  A sensor whose file is
 missing, or whose read fails, writes no reading, and the service's
 journal says so once each time it starts or stops reading, and again
-when the reason it fails changes.  So a sensor
-that is unplugged, or that udev creates late at boot, never stops the
-service.
+when the reason it fails changes: another kind of error, the stick's
+told apart by `temper-hid`'s own, or another kind of OS error under
+it, such as permission denied after not found.  Its detail -- a path,
+a count of reports, a value -- does not count.  So a sensor that is
+unplugged, or that udev creates late at boot, never stops the service.
 
 ## Log
 

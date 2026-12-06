@@ -31,6 +31,7 @@ use smartclock_sensord::platform;
 use smartclock_sensord::sensor::ConfigError;
 use smartclock_sensord::sensor::Name;
 use smartclock_sensord::sensor::Quantity;
+use smartclock_sensord::sensor::Reason;
 use smartclock_sensord::sensor::Source;
 use smartclock_sensord::sensor::check_distinct;
 use smartclock_sensord::socket::Answers;
@@ -112,7 +113,7 @@ struct Logged {
 enum Told {
     Reading,
     /// Failing, and why.
-    NoReading(String),
+    NoReading(Reason),
 }
 
 impl Logged {
@@ -350,7 +351,7 @@ fn pass(sinks: &mut Sinks<'_>, kept: &mut Kept) {
                 show(sinks.latest, logged.shown, |shown| {
                     shown.error = Some(e.to_string());
                 });
-                if logged.tell(Told::NoReading(e.to_string())) {
+                if logged.tell(Told::NoReading(e.reason())) {
                     eprintln!(
                         "smartclock-sensord: {name} {}: no reading: {e}",
                         logged.quantity.name()
@@ -372,23 +373,58 @@ mod tests {
     use super::Logged;
     use super::Told;
     use smartclock_sensord::sensor::Quantity;
+    use smartclock_sensord::sensor::ReadError;
+    use std::io;
+    use std::io::ErrorKind;
+    use std::path::PathBuf;
 
-    #[test]
-    fn the_journal_hears_of_a_change_of_state_or_of_reason() {
-        let mut logged = Logged {
+    /// What the journal is told of a failure to read `path` for `why`.
+    fn unread(path: &str, why: ErrorKind) -> Told {
+        let error = ReadError::Io {
+            path: PathBuf::from(path),
+            source: io::Error::from(why),
+        };
+        Told::NoReading(error.reason())
+    }
+
+    /// A quantity the journal has said nothing of.
+    fn untold() -> Logged {
+        Logged {
             quantity: Quantity::Temperature,
             id: 1,
             shown: 0,
             told: None,
-        };
-        let denied = || Told::NoReading("Permission denied".to_owned());
-        let short = || Told::NoReading("expected 2 reports, got 1".to_owned());
+        }
+    }
+
+    #[test]
+    fn the_journal_hears_of_a_change_of_state_or_of_reason() {
+        let mut logged = untold();
+        let denied = || unread("/a", ErrorKind::PermissionDenied);
+        let missing = || Told::NoReading(ReadError::Missing("/a".to_owned()).reason());
         assert!(logged.tell(denied()));
         assert!(!logged.tell(denied()));
-        assert!(logged.tell(short()));
-        assert!(!logged.tell(short()));
+        assert!(logged.tell(missing()));
+        assert!(!logged.tell(missing()));
         assert!(logged.tell(Told::Reading));
         assert!(!logged.tell(Told::Reading));
-        assert!(logged.tell(short()));
+        assert!(logged.tell(missing()));
+    }
+
+    #[test]
+    fn the_journal_hears_of_another_os_error_but_not_other_detail() {
+        let mut logged = untold();
+        assert!(logged.tell(unread("/a", ErrorKind::PermissionDenied)));
+        assert!(!logged.tell(unread("/b", ErrorKind::PermissionDenied)));
+        assert!(logged.tell(unread("/b", ErrorKind::NotFound)));
+        let ambiguous = |count| {
+            let error = ReadError::Ambiguous {
+                pattern: "/sys/*".to_owned(),
+                count,
+            };
+            Told::NoReading(error.reason())
+        };
+        assert!(logged.tell(ambiguous(2)));
+        assert!(!logged.tell(ambiguous(3)));
     }
 }

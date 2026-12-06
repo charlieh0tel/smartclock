@@ -52,7 +52,11 @@ Repeatable switches, one per kind of sensor:
   stick found that no other process holds.  Several found is said once
   in the journal.  It logs temperature, and humidity from a TEMPerHUM,
   which appears the first time the stick is read; a TEMPer2's outer
-  probe is not read.  The stick is held open, and locked, between
+  probe is not logged.  A TEMPer2 plugged in with its outer probe that
+  then sends only its inner probe's report still logs the inner
+  probe's temperature, and the journal says once that the outer
+  probe's report is missing, and once that it no longer is, as after
+  a replug.  The stick is held open, and locked, between
   reads, and found again after an error, so a replug is picked up.
   The journal says it was opened the first time, and after that only
   for another node or firmware or once it has read, not on each reopen

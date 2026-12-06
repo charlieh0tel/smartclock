@@ -1448,9 +1448,9 @@ dependencies = [
 
 [[package]]
 name = "temper-hid"
-version = "2.0.0"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dcfe40c966c23adc857ad9c4e5dc6c7fd7f0d6e402255910c9860133c847b929"
+checksum = "b11d974dcb4b690de1737b1b83a8d89d81251edc5d57b3c9e5573b17002e5615"
 dependencies = [
  "hidapi",
  "rustix",

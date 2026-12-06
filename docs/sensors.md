@@ -54,6 +54,9 @@ Repeatable switches, one per kind of sensor:
   which appears the first time the stick is read; a TEMPer2's outer
   probe is not read.  The stick is held open, and locked, between
   reads, and found again after an error, so a replug is picked up.
+  The journal says it was opened the first time, and after that only
+  for another node or firmware or once it has read, not on each reopen
+  of a stick that keeps failing.
   Access comes from the `temper` package, which the smartclockmon
   package recommends: its udev rules give the stick's hidraw node to
   group `temper`, which the service joins, and turn off the stick's
@@ -97,7 +100,8 @@ startup.
 
 Startup checks only the configuration's text.  A sensor whose file is
 missing, or whose read fails, writes no reading, and the service's
-journal says so once each time it starts or stops reading.  So a sensor
+journal says so once each time it starts or stops reading, and again
+when the reason it fails changes.  So a sensor
 that is unplugged, or that udev creates late at boot, never stops the
 service.
 

@@ -101,9 +101,28 @@ struct Logged {
     id: i64,
     /// Its place among the latest readings clients are told.
     shown: usize,
-    /// Whether its last read succeeded; `None` before the first.  Its
-    /// journal says so only when that changes, not on every read.
-    reading: Option<bool>,
+    /// What its journal last said of its reads; `None` before the
+    /// first.  It speaks again only when that changes, not on every
+    /// read.
+    told: Option<Told>,
+}
+
+/// What a quantity's journal says of its reads.
+#[derive(Debug, PartialEq, Eq)]
+enum Told {
+    Reading,
+    /// Failing, and why.
+    NoReading(String),
+}
+
+impl Logged {
+    /// Note what the journal says of the latest read, and whether that
+    /// is news to it.
+    fn tell(&mut self, told: Told) -> bool {
+        let news = self.told.as_ref() != Some(&told);
+        self.told = Some(told);
+        news
+    }
 }
 
 /// What the loop writes to: the log, the latest readings, and which
@@ -141,7 +160,7 @@ impl Sinks<'_> {
             quantity,
             id,
             shown: latest.readings.len() - 1,
-            reading: None,
+            told: None,
         })
     }
 }
@@ -306,7 +325,7 @@ fn pass(sinks: &mut Sinks<'_>, kept: &mut Kept) {
                     shown.value = Some(measure.value);
                     shown.error = None;
                 });
-                if logged.reading != Some(true) {
+                if logged.tell(Told::Reading) {
                     eprintln!(
                         "smartclock-sensord: {name} {}: reading, {} {}",
                         measure.quantity.name(),
@@ -314,7 +333,6 @@ fn pass(sinks: &mut Sinks<'_>, kept: &mut Kept) {
                         measure.quantity.unit()
                     );
                 }
-                logged.reading = Some(true);
                 let written = sinks
                     .log
                     .note_source(logged.id, at, kept.source.origin(), device.as_deref())
@@ -332,13 +350,12 @@ fn pass(sinks: &mut Sinks<'_>, kept: &mut Kept) {
                 show(sinks.latest, logged.shown, |shown| {
                     shown.error = Some(e.to_string());
                 });
-                if logged.reading != Some(false) {
+                if logged.tell(Told::NoReading(e.to_string())) {
                     eprintln!(
                         "smartclock-sensord: {name} {}: no reading: {e}",
                         logged.quantity.name()
                     );
                 }
-                logged.reading = Some(false);
             }
         }
     }
@@ -348,4 +365,30 @@ fn pass(sinks: &mut Sinks<'_>, kept: &mut Kept) {
 fn show(latest: &Shared, shown: usize, change: impl FnOnce(&mut Reading)) {
     let mut latest = latest.lock().unwrap_or_else(PoisonError::into_inner);
     change(&mut latest.readings[shown]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Logged;
+    use super::Told;
+    use smartclock_sensord::sensor::Quantity;
+
+    #[test]
+    fn the_journal_hears_of_a_change_of_state_or_of_reason() {
+        let mut logged = Logged {
+            quantity: Quantity::Temperature,
+            id: 1,
+            shown: 0,
+            told: None,
+        };
+        let denied = || Told::NoReading("Permission denied".to_owned());
+        let short = || Told::NoReading("expected 2 reports, got 1".to_owned());
+        assert!(logged.tell(denied()));
+        assert!(!logged.tell(denied()));
+        assert!(logged.tell(short()));
+        assert!(!logged.tell(short()));
+        assert!(logged.tell(Told::Reading));
+        assert!(!logged.tell(Told::Reading));
+        assert!(logged.tell(short()));
+    }
 }

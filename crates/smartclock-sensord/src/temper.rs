@@ -8,6 +8,7 @@
 //! picked up.
 
 use std::error::Error;
+use std::path::Path;
 use std::path::PathBuf;
 
 use temper_hid::hid;
@@ -37,6 +38,10 @@ pub struct Temper {
     open: Option<Open>,
     /// Whether finding the first of several has been said already.
     told_several: bool,
+    /// The node and firmware the journal last said were opened, until a
+    /// read succeeds, so a stick reopened after every failed read is
+    /// not said to be opened each time.
+    told_opened: Option<(PathBuf, String)>,
 }
 
 /// A stick being read.
@@ -63,6 +68,7 @@ pub fn parse(spec: &str) -> Result<Temper, ConfigError> {
         origin,
         open: None,
         told_several: false,
+        told_opened: None,
     })
 }
 
@@ -83,12 +89,23 @@ impl Temper {
             None => self.first_free()?,
         };
         let firmware = stick.firmware().map_err(stick_error)?.to_string();
-        eprintln!(
-            "smartclock-sensord: {}: opened {} ({firmware})",
-            self.name,
-            path.display()
-        );
+        if self.tell_opened(&path, &firmware) {
+            eprintln!(
+                "smartclock-sensord: {}: opened {} ({firmware})",
+                self.name,
+                path.display()
+            );
+        }
         Ok(Open { stick, firmware })
+    }
+
+    /// Note that `path` was opened as `firmware`, and whether that is
+    /// news to the journal.
+    fn tell_opened(&mut self, path: &Path, firmware: &str) -> bool {
+        let opened = (path.to_path_buf(), firmware.to_owned());
+        let news = self.told_opened.as_ref() != Some(&opened);
+        self.told_opened = Some(opened);
+        news
     }
 
     /// The first stick no other process holds, saying once if there
@@ -139,6 +156,7 @@ impl Source for Temper {
                 return Err(stick_error(e));
             }
         };
+        self.told_opened = None;
         let temperature = Measure {
             quantity: Quantity::Temperature,
             value: reading.inner.temperature.get(),
@@ -188,5 +206,19 @@ mod tests {
         assert_eq!(given.quantities(), vec![Quantity::Temperature]);
         assert!(matches!(parse("Room"), Err(ConfigError::Name(_))));
         assert!(matches!(parse("room="), Err(ConfigError::Form(_))));
+    }
+
+    #[test]
+    fn a_stick_reopened_while_failing_is_said_to_be_opened_once() {
+        let mut stick = parse("room").expect("a name alone");
+        let path = Path::new("/dev/hidraw7");
+        let other = Path::new("/dev/hidraw8");
+        assert!(stick.tell_opened(path, "TEMPer2_V4.1"));
+        assert!(!stick.tell_opened(path, "TEMPer2_V4.1"));
+        assert!(stick.tell_opened(other, "TEMPer2_V4.1"));
+        assert!(stick.tell_opened(other, "TEMPerGold_V3.5"));
+        assert!(!stick.tell_opened(other, "TEMPerGold_V3.5"));
+        stick.told_opened = None;
+        assert!(stick.tell_opened(other, "TEMPerGold_V3.5"));
     }
 }

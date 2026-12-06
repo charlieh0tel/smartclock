@@ -6,6 +6,8 @@ use std::fmt::Display;
 use std::fmt::Formatter;
 use std::path::PathBuf;
 
+use crate::temper::StickError;
+
 /// The longest a sensor's name may be.
 const NAME_LONGEST: usize = 32;
 
@@ -164,9 +166,9 @@ pub enum ReadError {
         /// What it held.
         text: String,
     },
-    /// A device could not be found, opened or read, with every cause.
+    /// A stick could not be found, opened or read.
     #[error("{0}")]
-    Stick(String),
+    Stick(StickError),
 }
 
 /// Refuse the same name configured twice for one quantity.  One name

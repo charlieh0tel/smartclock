@@ -8,11 +8,15 @@
 //! picked up.
 
 use std::error::Error;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::iter::successors;
 use std::path::Path;
 use std::path::PathBuf;
 
 use temper_hid::hid;
 use temper_hid::hid::Device;
+use temper_hid::protocol;
 use temper_hid::protocol::Stick;
 
 use crate::sensor::ConfigError;
@@ -85,10 +89,10 @@ impl Temper {
     /// Open the stick, as configured, and ask what it is.
     fn open_now(&mut self) -> Result<Open, ReadError> {
         let (path, mut stick) = match &self.path {
-            Some(path) => (path.clone(), Stick::open(path).map_err(stick_error)?),
+            Some(path) => (path.clone(), Stick::open(path)?),
             None => self.first_free()?,
         };
-        let firmware = stick.firmware().map_err(stick_error)?.to_string();
+        let firmware = stick.firmware()?.to_string();
         if self.tell_opened(&path, &firmware) {
             eprintln!(
                 "smartclock-sensord: {}: opened {} ({firmware})",
@@ -111,7 +115,7 @@ impl Temper {
     /// The first stick no other process holds, saying once if there
     /// were several to choose from.
     fn first_free(&mut self) -> Result<(PathBuf, Stick<Device>), ReadError> {
-        let found = hid::discover().map_err(stick_error)?;
+        let found = hid::discover()?;
         if found.len() > 1 && !self.told_several {
             self.told_several = true;
             let paths: Vec<String> = found.iter().map(|p| p.display().to_string()).collect();
@@ -128,7 +132,7 @@ impl Temper {
                 Err(e) => refused = Some(e),
             }
         }
-        Err(stick_error(refused.unwrap_or(hid::Error::NotFound)))
+        Err(refused.unwrap_or(hid::Error::NotFound).into())
     }
 }
 
@@ -153,7 +157,7 @@ impl Source for Temper {
             Ok(reading) => reading,
             Err(e) => {
                 self.open = None;
-                return Err(stick_error(e));
+                return Err(e.into());
             }
         };
         self.told_opened = None;
@@ -173,16 +177,40 @@ impl Source for Temper {
     }
 }
 
-/// A stick's error, and every cause under it, as one line.
-fn stick_error(error: impl Error) -> ReadError {
-    let mut line = error.to_string();
-    let mut cause = error.source();
-    while let Some(next) = cause {
-        line.push_str(": ");
-        line.push_str(&next.to_string());
-        cause = next.source();
+/// Why a stick could not be found, opened or read, as `temper-hid` said.
+/// It displays as one line, with every cause under it.
+#[derive(Debug)]
+pub enum StickError {
+    /// Finding or opening it.
+    Hid(hid::Error),
+    /// Asking it what it is or what it reads.
+    Protocol(protocol::Error),
+}
+
+impl Display for StickError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let error: &dyn Error = match self {
+            Self::Hid(error) => error,
+            Self::Protocol(error) => error,
+        };
+        write!(f, "{error}")?;
+        for cause in successors(error.source(), |&cause| cause.source()) {
+            write!(f, ": {cause}")?;
+        }
+        Ok(())
     }
-    ReadError::Stick(line)
+}
+
+impl From<hid::Error> for ReadError {
+    fn from(error: hid::Error) -> Self {
+        Self::Stick(StickError::Hid(error))
+    }
+}
+
+impl From<protocol::Error> for ReadError {
+    fn from(error: protocol::Error) -> Self {
+        Self::Stick(StickError::Protocol(error))
+    }
 }
 
 #[cfg(test)]
@@ -191,8 +219,56 @@ mod tests {
     use super::parse;
     use crate::sensor::ConfigError;
     use crate::sensor::Quantity;
+    use crate::sensor::ReadError;
     use crate::sensor::Source;
+    use std::io;
     use std::path::Path;
+    use std::time::Duration;
+    use temper_hid::protocol;
+    use temper_hid::protocol::Report;
+    use temper_hid::protocol::Stick;
+    use temper_hid::protocol::Transport;
+
+    /// A stick that answers a query with `reply` and nothing more.
+    struct Answering {
+        /// What it has still to send, last first.
+        reply: Vec<Report>,
+        /// Whether it has been asked anything, before which it is quiet,
+        /// so the reply is not drained as stale.
+        asked: bool,
+    }
+
+    impl Transport for Answering {
+        fn send(&mut self, _: &Report) -> io::Result<()> {
+            self.asked = true;
+            Ok(())
+        }
+
+        fn receive(&mut self, _: Duration) -> io::Result<Option<Report>> {
+            Ok(if self.asked { self.reply.pop() } else { None })
+        }
+    }
+
+    /// The error from asking the firmware of a stick that sends only
+    /// `reports` of the two its reply needs.
+    fn short_reply(reports: usize) -> ReadError {
+        let reply = vec![Report::default(); reports];
+        let mut stick = Stick::new(Answering {
+            reply,
+            asked: false,
+        });
+        let error: protocol::Error = stick.firmware().expect_err("a short reply");
+        error.into()
+    }
+
+    /// The error from opening `path` as a stick.
+    #[cfg(target_os = "linux")]
+    fn open_failure(path: &Path) -> ReadError {
+        let Err(error) = Stick::open(path) else {
+            panic!("{} opened", path.display());
+        };
+        error.into()
+    }
 
     #[test]
     fn a_stick_is_named_and_may_be_given_a_path() {
@@ -220,5 +296,18 @@ mod tests {
         assert!(!stick.tell_opened(other, "TEMPerGold_V3.5"));
         stick.told_opened = None;
         assert!(stick.tell_opened(other, "TEMPerGold_V3.5"));
+    }
+
+    #[test]
+    fn a_stick_error_reads_as_one_line_with_its_causes() {
+        assert_eq!(
+            short_reply(1).to_string(),
+            "reply to the firmware query: expected 2 reports, got 1"
+        );
+        #[cfg(target_os = "linux")]
+        assert_eq!(
+            open_failure(Path::new("/nonexistent/hidraw7")).to_string(),
+            "opening /nonexistent/hidraw7: No such file or directory (os error 2)"
+        );
     }
 }

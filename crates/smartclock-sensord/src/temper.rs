@@ -19,6 +19,8 @@ use std::path::PathBuf;
 use temper_hid::hid;
 use temper_hid::hid::Device;
 use temper_hid::protocol;
+use temper_hid::protocol::OuterReading;
+use temper_hid::protocol::Reading;
 use temper_hid::protocol::Stick;
 
 use crate::sensor::ConfigError;
@@ -30,6 +32,13 @@ use crate::sensor::Source;
 
 /// What a stick configured without a path is described as.
 const FIRST_FOUND: &str = "the first TEMPer stick found";
+
+/// What the journal says when a `TEMPer2` identified with an outer probe
+/// sends only its inner probe's report.
+const OUTER_MISSING: &str = "outer probe's report missing, inner probe still logged";
+
+/// And when that stops.
+const OUTER_BACK: &str = "outer probe's report no longer missing";
 
 /// One configured stick.
 #[derive(Debug)]
@@ -48,6 +57,9 @@ pub struct Temper {
     /// read succeeds, so a stick reopened after every failed read is
     /// not said to be opened each time.
     told_opened: Option<(PathBuf, String)>,
+    /// Whether the journal last said the outer probe's report was
+    /// missing, as of the latest read that succeeded.
+    told_outer_missing: bool,
 }
 
 /// A stick being read.
@@ -75,6 +87,7 @@ pub fn parse(spec: &str) -> Result<Temper, ConfigError> {
         open: None,
         told_several: false,
         told_opened: None,
+        told_outer_missing: false,
     })
 }
 
@@ -112,6 +125,35 @@ impl Temper {
         let news = self.told_opened.as_ref() != Some(&opened);
         self.told_opened = Some(opened);
         news
+    }
+
+    /// What a read that succeeded measured, saying so if its outer
+    /// probe's report has gone missing or come back.  The outer probe's
+    /// value is not logged.
+    fn take(&mut self, reading: Reading) -> Vec<Measure> {
+        self.told_opened = None;
+        if let Some(news) = self.tell_outer(reading.outer) {
+            eprintln!("smartclock-sensord: {}: {news}", self.name);
+        }
+        let temperature = Measure {
+            quantity: Quantity::Temperature,
+            value: reading.inner.temperature.get(),
+        };
+        let humidity = reading.inner.humidity.map(|humidity| Measure {
+            quantity: Quantity::Humidity,
+            value: humidity.get(),
+        });
+        std::iter::once(temperature).chain(humidity).collect()
+    }
+
+    /// Note whether `outer` says the outer probe's report is missing,
+    /// and what the journal says of it, if that is news.  Any other
+    /// state, a lost probe's or one `temper-hid` adds later, is not.
+    fn tell_outer(&mut self, outer: OuterReading) -> Option<&'static str> {
+        let missing = matches!(outer, OuterReading::Missing);
+        let news = missing != self.told_outer_missing;
+        self.told_outer_missing = missing;
+        news.then_some(if missing { OUTER_MISSING } else { OUTER_BACK })
     }
 
     /// The first stick no other process holds, saying once if there
@@ -162,16 +204,7 @@ impl Source for Temper {
                 return Err(e.into());
             }
         };
-        self.told_opened = None;
-        let temperature = Measure {
-            quantity: Quantity::Temperature,
-            value: reading.inner.temperature.get(),
-        };
-        let humidity = reading.inner.humidity.map(|humidity| Measure {
-            quantity: Quantity::Humidity,
-            value: humidity.get(),
-        });
-        Ok(std::iter::once(temperature).chain(humidity).collect())
+        Ok(self.take(reading))
     }
 
     fn device(&self) -> Option<String> {
@@ -242,11 +275,15 @@ impl From<protocol::Error> for ReadError {
 #[cfg(test)]
 mod tests {
     use super::FIRST_FOUND;
+    use super::OUTER_BACK;
+    use super::OUTER_MISSING;
     use super::parse;
     use crate::sensor::ConfigError;
+    use crate::sensor::Measure;
     use crate::sensor::Quantity;
     use crate::sensor::ReadError;
     use crate::sensor::Source;
+    use std::collections::VecDeque;
     #[cfg(target_os = "linux")]
     use std::env;
     #[cfg(target_os = "linux")]
@@ -263,6 +300,9 @@ mod tests {
     use std::process;
     use std::time::Duration;
     use temper_hid::protocol;
+    use temper_hid::protocol::OuterReading;
+    use temper_hid::protocol::REPORT_LEN;
+    use temper_hid::protocol::Reading;
     use temper_hid::protocol::Report;
     use temper_hid::protocol::Stick;
     use temper_hid::protocol::Transport;
@@ -271,36 +311,72 @@ mod tests {
     #[cfg(target_os = "linux")]
     const NO_PERMISSION: u32 = 0o000;
 
-    /// A stick that answers a query with `reply` and nothing more.
+    /// A `TEMPer2_V4.1` stick's replies, from `temper-hid`'s fixtures
+    /// `temper2/` and `temper2_no_outer/`: its firmware, its sensor
+    /// type with an outer probe fitted, its temperature reply with the
+    /// outer probe's report (inner 27.25 C, outer 22.87 C), and one
+    /// with the inner probe's alone (27.06 C).
+    const TEMPER2_FIRMWARE: &[u8] = b"TEMPer2_V4.1\0\0\0\0";
+    const TEMPER2_SENSOR_TYPE: &[u8] = &[0x87, 0x80, 0x01, 0, 0, 0, 0, 0];
+    const TEMPER2_TEMPERATURE: &[u8] = &[
+        0x80, 0x80, 0x0a, 0xa5, 0x4e, 0x20, 0, 0, 0x80, 0x01, 0x08, 0xef, 0x4e, 0x20, 0, 0,
+    ];
+    const TEMPER2_INNER_ONLY: &[u8] = &[0x80, 0x80, 0x0a, 0x92, 0x4e, 0x20, 0, 0];
+
+    /// A stick that answers each query with the next of its replies,
+    /// and nothing more.
     struct Answering {
-        /// What it has still to send, last first.
-        reply: Vec<Report>,
-        /// Whether it has been asked anything, before which it is quiet,
-        /// so the reply is not drained as stale.
-        asked: bool,
+        /// The replies still to send, one per query, in order.
+        replies: VecDeque<Vec<Report>>,
+        /// The reports of the latest query's reply not yet received.
+        /// Empty until the stick is asked, so a reply is not drained
+        /// as stale.
+        pending: VecDeque<Report>,
+    }
+
+    impl Answering {
+        /// A stick answering with `replies`, given as bytes.
+        fn new(replies: &[&[u8]]) -> Self {
+            let reports = |reply: &[u8]| reply.as_chunks::<REPORT_LEN>().0.to_vec();
+            Self {
+                replies: replies.iter().map(|reply| reports(reply)).collect(),
+                pending: VecDeque::new(),
+            }
+        }
     }
 
     impl Transport for Answering {
         fn send(&mut self, _: &Report) -> io::Result<()> {
-            self.asked = true;
+            self.pending = self.replies.pop_front().unwrap_or_default().into();
             Ok(())
         }
 
         fn receive(&mut self, _: Duration) -> io::Result<Option<Report>> {
-            Ok(if self.asked { self.reply.pop() } else { None })
+            Ok(self.pending.pop_front())
         }
     }
 
     /// The error from asking the firmware of a stick that sends only
     /// `reports` of the two its reply needs.
     fn short_reply(reports: usize) -> ReadError {
-        let reply = vec![Report::default(); reports];
-        let mut stick = Stick::new(Answering {
-            reply,
-            asked: false,
-        });
+        let reply = vec![0; reports * REPORT_LEN];
+        let mut stick = Stick::new(Answering::new(&[&reply]));
         let error: protocol::Error = stick.firmware().expect_err("a short reply");
         error.into()
+    }
+
+    /// What a `TEMPer2_V4.1` identified with its outer probe reads, as
+    /// it answers the temperature query with each of `replies` in turn.
+    fn temper2_readings(replies: &[&[u8]]) -> Vec<Reading> {
+        let answers: Vec<&[u8]> = [TEMPER2_FIRMWARE, TEMPER2_SENSOR_TYPE]
+            .into_iter()
+            .chain(replies.iter().copied())
+            .collect();
+        let mut stick = Stick::new(Answering::new(&answers));
+        replies
+            .iter()
+            .map(|_| stick.reading().expect("a reading"))
+            .collect()
     }
 
     /// The error from opening `path` as a stick.
@@ -353,6 +429,41 @@ mod tests {
         assert!(!stick.tell_opened(other, "TEMPerGold_V3.5"));
         stick.told_opened = None;
         assert!(stick.tell_opened(other, "TEMPerGold_V3.5"));
+    }
+
+    #[test]
+    fn a_temper2_missing_its_outer_report_logs_its_inner_and_says_so_once() {
+        let readings = temper2_readings(&[
+            TEMPER2_INNER_ONLY,
+            TEMPER2_INNER_ONLY,
+            TEMPER2_TEMPERATURE,
+            TEMPER2_INNER_ONLY,
+        ]);
+        let mut stick = parse("room").expect("a name alone");
+        let [missing, again, whole, back] = readings[..] else {
+            panic!("four readings");
+        };
+        assert_eq!(missing.outer, OuterReading::Missing);
+        let logged = vec![Measure {
+            quantity: Quantity::Temperature,
+            value: 27.06,
+        }];
+        assert_eq!(stick.tell_outer(missing.outer), Some(OUTER_MISSING));
+        assert_eq!(stick.take(missing), logged);
+        assert_eq!(stick.tell_outer(again.outer), None);
+        assert_eq!(stick.take(again), logged);
+        assert!(matches!(whole.outer, OuterReading::Measured(_)));
+        assert_eq!(stick.tell_outer(whole.outer), Some(OUTER_BACK));
+        assert_eq!(stick.tell_outer(back.outer), Some(OUTER_MISSING));
+    }
+
+    #[test]
+    fn a_whole_or_lost_outer_report_says_nothing() {
+        let readings = temper2_readings(&[TEMPER2_TEMPERATURE]);
+        let mut stick = parse("room").expect("a name alone");
+        assert_eq!(stick.tell_outer(readings[0].outer), None);
+        assert_eq!(stick.tell_outer(OuterReading::Lost), None);
+        assert_eq!(stick.tell_outer(OuterReading::NotFitted), None);
     }
 
     #[test]

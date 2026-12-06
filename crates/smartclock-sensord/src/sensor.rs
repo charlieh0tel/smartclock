@@ -2,11 +2,18 @@
 //! and the [`Source`] each kind of sensor is read through.
 
 use std::collections::HashSet;
+use std::error::Error;
 use std::fmt::Display;
 use std::fmt::Formatter;
+use std::io;
+use std::io::ErrorKind;
+use std::iter::successors;
+use std::mem::Discriminant;
+use std::mem::discriminant;
 use std::path::PathBuf;
 
 use crate::temper::StickError;
+use crate::temper::StickVariant;
 
 /// The longest a sensor's name may be.
 const NAME_LONGEST: usize = 32;
@@ -169,6 +176,40 @@ pub enum ReadError {
     /// A stick could not be found, opened or read.
     #[error("{0}")]
     Stick(StickError),
+}
+
+/// What tells one reason a read failed from another: which variant of
+/// error it is, and the kind of OS error under it, if any.  Its other
+/// detail -- a path, a count, a value -- does not count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reason {
+    /// Which variant.
+    variant: Variant,
+    /// The kind of the first OS error among its causes.
+    os: Option<ErrorKind>,
+}
+
+/// Which variant of error a read's is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Variant {
+    /// Any but a stick's: the variant of [`ReadError`].
+    Read(Discriminant<ReadError>),
+    /// A stick's: the variant of `temper-hid`'s error.
+    Stick(StickVariant),
+}
+
+impl ReadError {
+    /// Why it failed, without the detail.
+    pub fn reason(&self) -> Reason {
+        let (variant, error): (Variant, &(dyn Error + 'static)) = match self {
+            Self::Stick(stick) => (Variant::Stick(stick.variant()), stick.inner()),
+            other => (Variant::Read(discriminant(other)), other),
+        };
+        let os = successors(error.source(), |&cause| cause.source())
+            .find_map(|cause| cause.downcast_ref::<io::Error>())
+            .map(io::Error::kind);
+        Reason { variant, os }
+    }
 }
 
 /// Refuse the same name configured twice for one quantity.  One name

@@ -11,6 +11,8 @@ use std::error::Error;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::iter::successors;
+use std::mem::Discriminant;
+use std::mem::discriminant;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -187,12 +189,36 @@ pub enum StickError {
     Protocol(protocol::Error),
 }
 
-impl Display for StickError {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let error: &dyn Error = match self {
+/// Which variant of `temper-hid`'s error a [`StickError`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StickVariant {
+    /// A variant of [`hid::Error`].
+    Hid(Discriminant<hid::Error>),
+    /// A variant of [`protocol::Error`].
+    Protocol(Discriminant<protocol::Error>),
+}
+
+impl StickError {
+    /// `temper-hid`'s error.
+    pub(crate) fn inner(&self) -> &(dyn Error + 'static) {
+        match self {
             Self::Hid(error) => error,
             Self::Protocol(error) => error,
-        };
+        }
+    }
+
+    /// Which variant of `temper-hid`'s error it is.
+    pub(crate) fn variant(&self) -> StickVariant {
+        match self {
+            Self::Hid(error) => StickVariant::Hid(discriminant(error)),
+            Self::Protocol(error) => StickVariant::Protocol(discriminant(error)),
+        }
+    }
+}
+
+impl Display for StickError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let error = self.inner();
         write!(f, "{error}")?;
         for cause in successors(error.source(), |&cause| cause.source()) {
             write!(f, ": {cause}")?;
@@ -221,13 +247,29 @@ mod tests {
     use crate::sensor::Quantity;
     use crate::sensor::ReadError;
     use crate::sensor::Source;
+    #[cfg(target_os = "linux")]
+    use std::env;
+    #[cfg(target_os = "linux")]
+    use std::fs;
+    #[cfg(target_os = "linux")]
+    use std::fs::File;
+    #[cfg(target_os = "linux")]
+    use std::fs::Permissions;
     use std::io;
+    #[cfg(target_os = "linux")]
+    use std::os::unix::fs::PermissionsExt as _;
     use std::path::Path;
+    #[cfg(target_os = "linux")]
+    use std::process;
     use std::time::Duration;
     use temper_hid::protocol;
     use temper_hid::protocol::Report;
     use temper_hid::protocol::Stick;
     use temper_hid::protocol::Transport;
+
+    /// A file mode granting no one anything.
+    #[cfg(target_os = "linux")]
+    const NO_PERMISSION: u32 = 0o000;
 
     /// A stick that answers a query with `reply` and nothing more.
     struct Answering {
@@ -270,6 +312,21 @@ mod tests {
         error.into()
     }
 
+    /// The error from opening as a stick a file no one may open, made
+    /// for the test `test`, or `None` if this process may open it
+    /// anyway, as root may.
+    #[cfg(target_os = "linux")]
+    fn denied_open(test: &str) -> Option<ReadError> {
+        let file = format!("smartclock-sensord-{test}-{}", process::id());
+        let path = env::temp_dir().join(file);
+        fs::write(&path, b"").expect("a file to deny");
+        fs::set_permissions(&path, Permissions::from_mode(NO_PERMISSION)).expect("denied");
+        let denied = File::options().read(true).write(true).open(&path).is_err();
+        let error = denied.then(|| open_failure(&path));
+        fs::remove_file(&path).expect("the file removed");
+        error
+    }
+
     #[test]
     fn a_stick_is_named_and_may_be_given_a_path() {
         let first = parse("room").expect("a name alone");
@@ -309,5 +366,29 @@ mod tests {
             open_failure(Path::new("/nonexistent/hidraw7")).to_string(),
             "opening /nonexistent/hidraw7: No such file or directory (os error 2)"
         );
+        #[cfg(target_os = "linux")]
+        if let Some(denied) = denied_open("one_line") {
+            assert!(
+                denied
+                    .to_string()
+                    .ends_with(": Permission denied (os error 13)")
+            );
+        }
+    }
+
+    #[test]
+    fn a_stick_error_differs_by_variant_and_os_error_not_by_detail() {
+        assert_eq!(short_reply(0).reason(), short_reply(1).reason());
+        #[cfg(target_os = "linux")]
+        {
+            let missing = open_failure(Path::new("/nonexistent/hidraw7")).reason();
+            let elsewhere = open_failure(Path::new("/nonexistent/hidraw8")).reason();
+            assert_eq!(missing, elsewhere);
+            assert_ne!(missing, short_reply(1).reason());
+            if let Some(denied) = denied_open("variant") {
+                assert_ne!(denied.reason(), short_reply(1).reason());
+                assert_ne!(denied.reason(), missing);
+            }
+        }
     }
 }

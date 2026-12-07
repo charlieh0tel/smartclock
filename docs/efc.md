@@ -243,13 +243,10 @@ robin through `MONITORS_CHANNELS`, 8; and `monitor_filter_add` keeps
 (`rewritten/58503a-3704/monitors.c`).  So the oven current is filtered
 in every 0.78 s, a time constant of about 7.4 s.  Two earlier RAM reads on the
 bench suggested a slower update, once per 10 s; the code's cadence has
-not been checked on hardware.
+not been checked on hardware (`PLAN.md`, "Next", "The health monitor's
+oven-current cadence").
 
-The tests above looked at the 10 s scale, where the term moves the EFC
-about 1.4 counts per update against 5.9 counts of noise in the EFC's
-change per update, and the step table took the raw reading, which the
-average follows only a tenth of the way per monitor pass.  The
-logged EFC contains c times the average, so over intervals of minutes
+The logged EFC contains c times the filtered current, so over intervals of minutes
 a regression of the EFC on the current reads back the stored c, not
 what the oscillator needs.
 

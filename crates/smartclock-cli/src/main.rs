@@ -733,7 +733,9 @@ fn run<T: Transport>(
     // diagnose builds a Device, which takes the session, so it is
     // handled before the borrowing arms below.
     if matches!(command, Command::Diagnose) {
-        return diagnose(session).map(|()| ExitCode::SUCCESS);
+        let mut device = Device::open(session).context("identifying the receiver")?;
+        diagnose(&mut device);
+        return Ok(ExitCode::SUCCESS);
     }
     let session = &mut session;
 
@@ -940,8 +942,7 @@ fn sweep<T: Transport>(session: &mut Session<T>, candidates: &[String]) -> Resul
 /// eighteen 58503A spellings directly, so the tool most likely to be
 /// pointed at an unfamiliar receiver was the one that ignored the
 /// command table and asked a Z3801A in the wrong dialect.
-fn diagnose<T: Transport>(session: Session<T>) -> Result<()> {
-    let mut device = Device::open(session).context("identifying the receiver")?;
+fn diagnose<T: Transport>(device: &mut Device<T>) {
     let id = device.identity().clone();
     println!(
         "{} {}  serial {}  firmware {}",
@@ -1093,7 +1094,6 @@ fn diagnose<T: Transport>(session: Session<T>) -> Result<()> {
 
     println!("\nLog");
     show("entries", device.log_count().map(|n| n.to_string()));
-    Ok(())
 }
 
 /// A receiver's date, corrected first: almost every receiver of this

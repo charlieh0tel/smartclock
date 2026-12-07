@@ -105,7 +105,7 @@ CHECK_FIELD(sci_driver, seven_bits, 0x10395a - 0x103948);
 CHECK_FIELD(sci_driver, reconfiguring, 0x10395b - 0x103948);
 CHECK_FIELD(sci_driver, in_transmit_interrupt, 0x10395c - 0x103948);
 CHECK_FIELD(sci_driver, async_allowed, 0x10395d - 0x103948);
-CHECK_FIELD(sci_driver, field_16, 0x10395e - 0x103948);
+CHECK_FIELD(sci_driver, released_for_timecode, 0x10395e - 0x103948);
 CHECK_FIELD(sci_driver, echo, 0x103962 - 0x103948);
 CHECK_FIELD(sci_driver, last_terminator, 0x103966 - 0x103948);
 CHECK_SIZE(qspi_state, 0x1039b6 - 0x103968);

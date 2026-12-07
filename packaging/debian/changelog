@@ -1,3 +1,28 @@
+smartclockmon (1.10.10-1) unstable; urgency=low
+
+  * smartclock-sensord keeps a TEMPer2's inner reading when the stick's
+    outer report is missing, and says so once in the journal.  Before,
+    such a stick logged nothing.  It builds on temper-hid 3.0.0.
+  * smartclock-sensord journals a failing sensor's reason again when
+    the kind of failure changes, and no longer repeats "opened" for a
+    stick that reopens and still fails.
+  * The hardware condition register is read as each model names its
+    bits.  A Z3815A's and Z3816A's 12C and -12C supplies were called
+    +15V and -15V, and bit 5 and bits 13 and 14 were dropped, so a
+    receiver with a failed supply could read healthy.  A set bit the
+    model's table does not name is reported as "bit N set".
+  * smartclock-cli diagnose through a daemon decodes the raw register
+    with the receiver's model.
+  * The web views carry each view's settings on the links between
+    views, and a page shows exactly what its address names.  The
+    refresh interval is carried between views too.
+  * The compare page with no receivers= shows every receiver with
+    readings in the range and leaves that choice out of its address.
+  * The live page remembers its journal tab (journal=).
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Sun, 06 Dec 2026 16:42:02 -0800
+
 smartclockmon (1.10.9-1) unstable; urgency=low
 
   * The web view's live page offers the oven current coefficient as a

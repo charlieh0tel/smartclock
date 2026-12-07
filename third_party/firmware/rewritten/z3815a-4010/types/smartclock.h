@@ -3288,8 +3288,9 @@ typedef struct status_screen_card_line {
 /* The switch word's bits, the word at 0x302000 (switch_word, CS7), each
  * named by its position: what most select is not established
  * (docs/firmware/z3815a-4010.md, "Not established").  Bit 12 picks
- * the OCXO's warmth, the puck's or the oven monitor's (0x33c44), the
- * loop's longest time constant and the OCXO calibration's default a
+ * the OCXO's warmth, the puck's or the oscillator current monitor's
+ * (0x33c44), the loop's longest time constant and the OCXO calibration's
+ * default a
  * (docs/firmware/restart.md, "The switch byte at 0x302000"); bit 13
  * makes a low antenna current a fault (0x33c08). */
 typedef enum __attribute__((packed)) switch_word_bit {

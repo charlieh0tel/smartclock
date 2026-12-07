@@ -738,7 +738,7 @@ primary	function	relocated	masked	0x2ff5e	deferred_flush	services/spool	58	0x2f5
 primary	function	relocated	masked	0x31dea	hmon_convert_5v	services/monitors	26	0x31404	26		
 primary	function	relocated	masked	0x31e04	hmon_convert_12v	services/monitors	26	0x314ae	26		
 primary	function	relocated	masked	0x31e1e	hmon_convert_minus_12v	services/monitors	72	0x314c8	72		
-primary	function	changed	similar	0x31e66	hmon_convert_oven_current	services/monitors	44	0x31510	26	0.667	9 -> 6 instructions: 2 replaced, 0 inserted, 3 deleted; calls added: float_multiply; calls removed: double_multiply, double_to_float, float_to_double; first: jsr float_to_double; moveal #0x4011f4b5,%a0 -> movel #0x3f7afafb,%d1; jsr float_multiply
+primary	function	changed	similar	0x31e66	hmon_convert_oscillator_current	services/monitors	44	0x31510	26	0.667	9 -> 6 instructions: 2 replaced, 0 inserted, 3 deleted; calls added: float_multiply; calls removed: double_multiply, double_to_float, float_to_double; first: jsr float_to_double; moveal #0x4011f4b5,%a0 -> movel #0x3f7afafb,%d1; jsr float_multiply
 primary	function	relocated	masked	0x31e92	hmon_convert_antenna_current	services/monitors	26	0x3152a	26		
 primary	function	relocated	masked	0x31eac	hmon_channel_read	services/monitors	90	0x31544	90		
 primary	function	relocated	masked	0x31f06	adc_monitors_reset	services/monitors	42	0x3159e	42		

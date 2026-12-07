@@ -235,7 +235,7 @@
 0x2f1b0	sci_send_async	devices/sci	the SCI's driver (docs/firmware/z3816a-4001.md, "The host port"); row added by hand for the Z3816A 4001
 0x2e660	sci_putc_polled	devices/sci	the SCI's driver (docs/firmware/z3816a-4001.md, "The host port"); row added by hand for the Z3816A 4001
 0x2f2b2	console_write_polled	devices/sci	polls the SCI's transmitter through sci_putc_polled (0x2f2ce); debug_write's path; row added by hand for the Z3816A 4001
-0x3254a	ocxo_warm	services/monitors	the OCXO's warmth from the oven current monitor, as the Z3815A 4010's ocxo_warm; row added by hand for the Z3816A 4001
+0x3254a	ocxo_warm	services/monitors	the OCXO's warmth from the oscillator current monitor, as the Z3815A 4010's ocxo_warm; row added by hand for the Z3816A 4001
 0x2f34a	sci_release_for_timecode	devices/sci	closes device 0, the SCI, so it can carry the time code; tcode_request calls it; row added by hand for the Z3816A 4001
 0x2e71c	sci_getc	devices/sci	the SCI's driver (docs/firmware/z3816a-4001.md, "The host port"); row added by hand for the Z3816A 4001
 0x2e7b4	sci_gets	devices/sci	the SCI's driver (docs/firmware/z3816a-4001.md, "The host port"); row added by hand for the Z3816A 4001
@@ -1368,7 +1368,7 @@
 0x55cea	oncore_receiver_id_message	applications/gps/oncore	@@Cj's decoder; row added by hand for the Z3816A 4001
 0x2420e	es_schedule	services/timecode	schedules the time code message's send after the 1PPS capture, as the Z3815A 4010's es_schedule; row added by hand for the Z3816A 4001
 0x24070	timecode_init	services/timecode	clears the time code's and the ES message's state, as the Z3805A 3543B's timecode_init; row added by hand for the Z3816A 4001
-0x31e66	hmon_convert_oven_current	services/monitors	row added by hand for the Z3816A 4001
+0x31e66	hmon_convert_oscillator_current	services/monitors	row added by hand for the Z3816A 4001
 0x33d44	latch_bits_set	devices/leds	the latch's bits; row added by hand for the Z3816A 4001
 0x2e56c	efc_write	devices/dac	the EFC's DAC, as the Z3815A 4010's efc_write; row added by hand for the Z3816A 4001
 0x55912	oncore_visibility_removed_mark	applications/gps/oncore	@@Bb's record; row added by hand for the Z3816A 4001

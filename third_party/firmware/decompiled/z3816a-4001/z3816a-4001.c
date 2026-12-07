@@ -9959,7 +9959,7 @@ void deferred_flush(void);
 float hmon_convert_5v(uint8_t reading);
 float hmon_convert_12v(uint8_t reading);
 float hmon_convert_minus_12v(uint8_t reading);
-float hmon_convert_oven_current(uint8_t reading);
+float hmon_convert_oscillator_current(uint8_t reading);
 float hmon_convert_antenna_current(uint8_t reading);
 float hmon_channel_read(adc_channel channel);
 void adc_monitors_reset(void);
@@ -33404,7 +33404,7 @@ __asm__(
 /* hmon_convert_minus_12v: rewritten in monitors.c */
 
 /* 00031e66 */
-/* hmon_convert_oven_current: rewritten in monitors.c */
+/* hmon_convert_oscillator_current: rewritten in monitors.c */
 
 /* 00031e92 */
 /* hmon_convert_antenna_current: rewritten in monitors.c */

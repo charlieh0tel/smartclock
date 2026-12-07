@@ -1165,14 +1165,13 @@ satellite_health_class satellite_track_class(
   }
 }
 
-/* Prints status_print_snapshot for 1, :SYSTem:PRINt?'s, else
- * status_screen_snapshot, without clearing the terminal (0x4f710). */
-void status_screen_print(char which, write_function* write,
+/* Prints the snapshot which chooses, status_print_snapshot,
+ * :SYSTem:PRINt?'s, else status_screen_snapshot, without clearing the
+ * terminal (0x4f710). */
+void status_screen_print(status_snapshot_choice which, write_function* write,
                          printf_function* print) {
-  static const char PRINT_SNAPSHOT = 1;
-
-  status_screen(which == PRINT_SNAPSHOT ? &status_print_snapshot
-                                        : &status_screen_snapshot,
+  status_screen(which == STATUS_SNAPSHOT_PRINT ? &status_print_snapshot
+                                               : &status_screen_snapshot,
                 false, write, print);
 }
 

@@ -1631,8 +1631,9 @@ typedef void hmon_channel_function(adc_channel channel);
 typedef uint8_t hmon_channel_test(adc_channel channel);
 typedef struct hmon_channel_entry {
   hmon_convert_function* convert; /* +0x00: null for an unused channel */
-  hmon_channel_function* add;     /* +0x04: monitor_average_add, or the oven
-                                     current's filter, monitor_filter_add */
+  hmon_channel_function* add;     /* +0x04: monitor_average_add, or the
+                                     Oscillator current's filter,
+                                     monitor_filter_add */
   hmon_channel_test* check;      /* +0x08: whether to report; null for always */
   int32_t field_0c;              /* compared; 0 in every entry;
                                     read by hmon_channel_settled (0x3197a) */
@@ -1641,7 +1642,7 @@ typedef struct hmon_channel_entry {
   float minimum;                 /* +0x14: the tolerance's */
   float maximum;                 /* +0x18 */
   float nominal;                 /* +0x1c: adc_average's default */
-  char* name;                    /* +0x20: "Temperature", "5V", ... */
+  char* name;                    /* +0x20: "Antenna voltage", "5V", ... */
   status_condition_code events[2]; /* +0x24: the happenings out of tolerance
                                       and back within it, 0x16 for none */
   uint16_t bit;                    /* +0x26: 1, 2 or 4 for the supplies */

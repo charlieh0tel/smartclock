@@ -767,11 +767,12 @@ typedef struct efc_gain_values {
 #include "../../common/types/gps_command_mailbox.h"
 
 /* One of the health monitor's eight ADC monitors, adc_monitors at
- * 0x101b72 to 0x101cf1, by hmon_check_supplies' step: temperature,
- * double oven, +15V, oscillator current, 5V, oven, -15V and antenna
- * current.  monitor_average_add keeps a 10-sample moving average in it,
- * monitor_filter_add (the oscillator current's) a 0.9/0.1 filter;
- * adc_average reads it, and monitors_reset clears +0x2c to +0x2f. */
+ * 0x10255e to 0x1026dd, by ADC channel, its hmon_channels entry's:
+ * antenna voltage, 5V, the unused channel 2, oven, 15V, -15V, oscillator
+ * current and antenna current.  monitor_average_add keeps a 10-sample
+ * moving average in it, monitor_filter_add (the oscillator current's) a
+ * 0.9/0.1 filter; adc_average reads it, and monitors_reset clears +0x2c
+ * to +0x2f. */
 typedef struct adc_monitor {
   float
       samples[10]; /* +0x00: the last ten readings; monitor_average_add only */
@@ -780,8 +781,9 @@ typedef struct adc_monitor {
                     adc_average returns a default and monitor_out_of_range false
                     while clear */
   uint8_t sample_index;     /* +0x2d: where the next reading goes, 0 to 9 */
-  uint8_t out_of_tolerance; /* +0x2e: hmon_check_supplies' "is out of tolerance"
-                               state; double oven, +15V, 5V and -15V only */
+  uint8_t out_of_tolerance; /* +0x2e: hmon_report_tolerance's (0x31704) "is out
+                               of tolerance" state; 5V, 15V and -15V only,
+                               the entries with a report routine */
   uint8_t out_of_range_count; /* +0x2f: monitor_out_of_range's run of readings
                                  outside the range, held at its limit */
 } adc_monitor;

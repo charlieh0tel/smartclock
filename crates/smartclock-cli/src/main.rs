@@ -546,6 +546,7 @@ fn main() -> Result<ExitCode> {
             (Some(serial), Reached::Scpi) => {
                 let answered = answering(&found, &config)
                     .with_context(|| format!("no receiver answered on {}", found.path))?;
+                held(&answered.strays);
                 select::check_direct(serial, &answered.identity, &device)?;
             }
             // read-registers checks the serial in the unit's EEPROM.
@@ -563,10 +564,17 @@ fn main() -> Result<ExitCode> {
         if let Some(report) = answered.report {
             eprintln!("{report}");
         }
+        // clear-error prints them as removed, with the rest of the queue.
+        let identified = if matches!(cli.command, Command::ClearError) {
+            answered.strays
+        } else {
+            held(&answered.strays);
+            Vec::new()
+        };
         if let Some(serial) = &cli.serial {
             select::check_direct(serial, &answered.identity, &device)?;
         }
-        (answered.settings, answered.strays)
+        (answered.settings, identified)
     };
     // Long enough for the status screen at the rate found.
     let config = config.at_rate(settings.baud);

@@ -1,30 +1,60 @@
 //! Direct mode has no gate: it sends whatever it is given, including
 //! the dangerous commands the daemon sends only under `--allow-raw`.
+//! What identifying the receiver reads off its error queue is shown.
 
 mod simulator;
 
 use std::process::Command;
+use std::process::Output;
 
+use simulator::simulating;
 use simulator::simulator;
 use simulator::text;
+use smartclock_sim::receiver::Receiver;
 
 /// A command the table marks raw.  The simulator does not know it and
 /// refuses it, so it changes nothing.
 const RAW: &str = ":SYSTem:COMMunicate:SERial1:BAUD 19200";
 
+/// Run `smartclock-cli` with `args`, none of its settings taken from
+/// the environment.
+fn cli(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_smartclock-cli"))
+        .env_remove("SMARTCLOCK_SERIAL")
+        .env_remove("SMARTCLOCK_DEVICE")
+        .args(args)
+        .output()
+        .expect("run the tool")
+}
+
 #[test]
 fn a_command_the_daemon_gates_behind_raw_is_sent_directly() {
     let (device, sent) = simulator();
-    let output = Command::new(env!("CARGO_BIN_EXE_smartclock-cli"))
-        .env_remove("SMARTCLOCK_SERIAL")
-        .env_remove("SMARTCLOCK_DEVICE")
-        .args(["--device", &device, "query", RAW])
-        .output()
-        .expect("run the tool");
+    let output = cli(&["--device", &device, "query", RAW]);
     let sent = text(&sent);
     assert!(
         sent.contains(RAW),
         "{sent:?}: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+#[test]
+fn errors_identifying_the_receiver_read_off_its_queue_are_printed() {
+    let mut receiver = Receiver::default();
+    receiver.queue_error(-113, "Undefined header");
+    receiver.queue_error(-108, "Parameter not allowed");
+    let (device, _) = simulating(receiver);
+    let output = cli(&["--device", &device, "query", "*IDN?"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    for entry in [
+        "-113,\"Undefined header\"",
+        "-108,\"Parameter not allowed\"",
+    ] {
+        assert!(
+            stderr.contains(&format!("the receiver also held: {entry}\n")),
+            "{stderr}"
+        );
+    }
 }

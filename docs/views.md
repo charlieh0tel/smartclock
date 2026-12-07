@@ -128,8 +128,8 @@ refresh as asked, so 5 s chosen on the live page is 5 s again after a
 visit to the stability page; the status and correlation pages pass it
 on unread.  A refresh the picker does not offer on any page, a typo
 or an old link, is the one exception to a page leaving its address
-alone: a page with a range control takes it out of the address, and
-so off the links.  Grafana's
+alone: every page but the kiosk, whose address is fixed, takes it out of
+the address, and so off the links.  Grafana's
 forms are read too: `from=now-6h&to=now` (units s, m, h, d and w; not
 months, years or rounding such as `now/d`), epoch milliseconds, ISO
 times, with `to=now` keeping the range moving; so is the older

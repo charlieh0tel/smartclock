@@ -182,8 +182,8 @@ const settingsKept = (path) => `view:${path}`;
 // A page shows what its address names and nothing else: its own
 // settings, the receiver, the range and the refresh.  Nothing is put
 // into the page or its address from anywhere else, so an address wins
-// by construction.  The one exception: a page with a range takes a
-// refresh it does not know out of its address (`forgetUnknownRefresh`).
+// by construction.  The one exception: a page takes a refresh it does
+// not know out of its address (`forgetUnknownRefresh`).
 // What makes a trip to another page and back keep a choice is the
 // links: the tab keeps each page's own settings as its address last
 // named them, and each link between pages carries the shared settings
@@ -743,7 +743,7 @@ function switchTo(serial) {
 // once, last.
 async function content(spec) {
   page = spec;
-  if (rangeEl) forgetUnknownRefresh();
+  forgetUnknownRefresh();
   // The refresh picker's choices depend on the page's floor.
   drawRangeControl();
   colophon();
@@ -1180,8 +1180,9 @@ function refreshFrom(v) {
 }
 
 // Take a refresh the picker does not know, a typo or an old link, out
-// of the address, and so off the links.  One merely faster than this
-// page's floor is known, and stays.
+// of the address, and so off the links, on every page that writes its
+// address.  One merely faster than this page's floor is known, and
+// stays.
 function forgetUnknownRefresh() {
   const asked = new URLSearchParams(location.search).get("refresh");
   if (asked !== null && !REFRESH_KNOWN.includes(asked)) remember({ refresh: null });

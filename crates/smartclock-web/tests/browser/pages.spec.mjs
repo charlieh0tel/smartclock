@@ -1231,6 +1231,20 @@ test("a known refresh faster than the page's floor stays in the address and is c
   expect((await linked(page, "Live")).get("refresh")).toBe("5s");
 });
 
+test("the status page takes a refresh the picker does not know out of its address, and keeps a known one", async ({ page }) => {
+  const fake = twoUnits();
+  await fake.install(page);
+  await page.goto(`/status?receiver=${B}&last=3600&refresh=7s`);
+  await expect(page.locator("#state")).toContainText("read at");
+  await expect.poll(() => param(page, "refresh")).toBeNull();
+  expect(param(page, "last")).toBe("3600");
+  expect((await linked(page, "Live")).has("refresh")).toBe(false);
+  await page.goto(`/status?receiver=${B}&refresh=5s`);
+  await expect(page.locator("#state")).toContainText("read at");
+  expect(param(page, "refresh")).toBe("5s");
+  expect((await linked(page, "Live")).get("refresh")).toBe("5s");
+});
+
 test("the status page's live box is not switched on by a refresh in the address, nor kept in it", async ({ page }) => {
   const fake = twoUnits();
   await fake.install(page);

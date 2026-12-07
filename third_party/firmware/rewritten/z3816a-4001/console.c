@@ -197,9 +197,9 @@ void diag_pr_pll(void) {
   print_leap_check_state();
 }
 
-/* The word cal: samples the oven current and the EFC every 10 seconds
- * for the given seconds and prints the least-squares slope of the EFC on
- * the current, scaled (0x2bf78). */
+/* The word cal: samples the oscillator current and the EFC every 10
+ * seconds for the given seconds and prints the least-squares slope of the
+ * EFC on the current, scaled (0x2bf78). */
 void diag_cal(uint32_t seconds) {
   static const uint16_t STEP_SECONDS = 10;
   /* About 10 seconds at 1024 ticks a second. */

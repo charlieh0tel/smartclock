@@ -420,7 +420,7 @@ int32_t scpi_query_DIAGnostic_REFerence_GPSystem_QUEStionable_HYSTeresis(
   return 0;
 }
 
-/* :DIAGnostic:ROSCillator:CURRent?: the oven's current (0x3b18c). */
+/* :DIAGnostic:ROSCillator:CURRent?: the oscillator's current (0x3b18c). */
 int32_t scpi_query_DIAGnostic_ROSCillator_CURRent(void* parameters,
                                                   void* response,
                                                   scpi_call* call) {

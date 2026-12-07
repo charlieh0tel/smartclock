@@ -639,7 +639,7 @@ float hmon_convert_minus_12v(uint8_t reading) {
 
 /* hmon_channels' Oscillator current convert routine: the reading times
  * 3.9035797, where the 58503A's is times 250/255 (0x33554). */
-float hmon_convert_oven_current(uint8_t reading) {
+float hmon_convert_oscillator_current(uint8_t reading) {
   static const float SCALE = 3.9035797f;
 
   return monitors_scaled(reading, SCALE);
@@ -905,10 +905,10 @@ uint8_t hmon_check_antenna_current(void) {
  * warm-up test; the 58503A's tests the oven's reading below -2
  * (0x33c74). */
 bool oven_warmed_up(void) {
-  static const float OVEN_CURRENT_WARM = 340.0f;
+  static const float OSCILLATOR_CURRENT_WARM = 340.0f;
 
-  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT), OVEN_CURRENT_WARM) <
-         0;
+  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
+                       OSCILLATOR_CURRENT_WARM) < 0;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the
@@ -2109,12 +2109,13 @@ void backp_task(void) {
   }
 }
 
-/* The oven monitor's reading above which the OCXO is warm, without the
- * puck (0x33c5c). */
+/* The oscillator current monitor's reading above which the OCXO is warm,
+ * without the puck (0x33c5c). */
 static const float MONITORS_OCXO_WARM = 0.9f;
 
 /* Whether the OCXO is warm: the puck's, with the switch word's bit 12
- * set, else the oven current monitor's third sample past 0.9 (0x33c3a). */
+ * set, else the oscillator current monitor's third sample past 0.9
+ * (0x33c3a). */
 uint8_t ocxo_warm(void) {
   if ((switch_word & SWITCH_WORD_BIT_12) != 0) {
     return puck_warm() != 0;

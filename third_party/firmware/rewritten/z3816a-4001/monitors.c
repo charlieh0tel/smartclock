@@ -632,10 +632,10 @@ void hmon_smoothed_add(adc_channel channel) {
  * warm-up test; the 58503A's tests the oven's reading below -2
  * (0x3256e). */
 bool oven_warmed_up(void) {
-  static const float OVEN_CURRENT_WARM = 340.0f;
+  static const float OSCILLATOR_CURRENT_WARM = 340.0f;
 
-  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT), OVEN_CURRENT_WARM) <
-         0;
+  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
+                       OSCILLATOR_CURRENT_WARM) < 0;
 }
 
 /* Clears the GPS 1PPS monitor's state (0x33ab6). */
@@ -782,15 +782,15 @@ void hmon_report_oven_warm(adc_channel channel) {
 }
 
 /* The Oscillator current's scale, the double at 0x31e78. */
-static const double MONITORS_OVEN_CURRENT_SCALE = 0x1.1f4b5e1f4b5e2p+2;
+static const double MONITORS_OSCILLATOR_CURRENT_SCALE = 0x1.1f4b5e1f4b5e2p+2;
 
 /* hmon_channels' Oscillator current convert routine, entry 6's: the
- * reading times MONITORS_OVEN_CURRENT_SCALE in double precision, where
- * the 58503A's takes 250/255 in single (0x31e66). */
-float hmon_convert_oven_current(uint8_t reading) {
+ * reading times MONITORS_OSCILLATOR_CURRENT_SCALE in double precision,
+ * where the 58503A's takes 250/255 in single (0x31e66). */
+float hmon_convert_oscillator_current(uint8_t reading) {
   return double_to_float(
       double_multiply(float_to_double(unsigned_to_float(reading)),
-                      MONITORS_OVEN_CURRENT_SCALE));
+                      MONITORS_OSCILLATOR_CURRENT_SCALE));
 }
 
 /* :DIAG:GPS:ACURrent's alarm while it is enabled: -1 for an antenna
@@ -811,12 +811,12 @@ int8_t hmon_check_antenna_current(void) {
   return float_compare(average, ANTENNA_CURRENT_MOST) > 0;
 }
 
-/* The oven current monitor's settled flag, past which ocxo_warm takes the
- * OCXO for warm. */
+/* The oscillator current monitor's settled flag, past which ocxo_warm
+ * takes the OCXO for warm. */
 static const float MONITORS_OCXO_WARM = 0.9f;
 
-/* Whether the OCXO is warm: the oven current monitor's third sample past
- * 0.9, the Z3815A's ocxo_warm without its puck (0x3254a). */
+/* Whether the OCXO is warm: the oscillator current monitor's third sample
+ * past 0.9, the Z3815A's ocxo_warm without its puck (0x3254a). */
 uint8_t ocxo_warm(void) {
   return float_compare(adc_monitors[ADC_OSCILLATOR_CURRENT].samples[2],
                        MONITORS_OCXO_WARM) > 0;

@@ -793,7 +793,7 @@ primary	function	relocated	masked	0x3164c	deferred_flush	services/spool	58	0x2ff
 primary	function	relocated	masked	0x334d8	hmon_convert_5v	services/monitors	26	0x31dea	26		
 primary	function	relocated	masked	0x334f2	hmon_convert_12v	services/monitors	26	0x31e04	26		
 primary	function	relocated	masked	0x3350c	hmon_convert_minus_12v	services/monitors	72	0x31e1e	72		
-primary	function	changed	fuzzy	0x33554	hmon_convert_oven_current	services/monitors	26	0x31e92	26	1.000	same instructions, device addresses differ; first: #1081726016,%d1 -> #1065024251,%d1
+primary	function	changed	fuzzy	0x33554	hmon_convert_oscillator_current	services/monitors	26	0x31e92	26	1.000	same instructions, device addresses differ; first: #1081726016,%d1 -> #1065024251,%d1
 primary	function	missing		0x3356e	hmon_convert_antenna_current	services/monitors	26				
 primary	function	relocated	masked	0x33588	hmon_channel_read	services/monitors	90	0x31eac	90		
 primary	function	relocated	masked	0x335e2	adc_monitors_reset	services/monitors	42	0x31f06	42		

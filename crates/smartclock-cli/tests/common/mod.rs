@@ -25,6 +25,7 @@ use smartclock::snapshot::Freshness;
 use smartclock::snapshot::Snapshot;
 use smartclock::snapshot::Tier;
 use smartclock::types::ErrorEntry;
+use smartclock::types::HardwareCondition;
 use smartclock::wire::Reading;
 
 /// A run directory of the test's own, removed on drop.
@@ -80,6 +81,9 @@ pub(crate) struct Fake {
     pub(crate) device: Option<&'static str>,
     /// What its receiver's error queue holds for `clear-error`.
     pub(crate) queue: Vec<ErrorEntry>,
+    /// Its latest reading's hardware condition register; `None` for
+    /// one not read yet.
+    pub(crate) hardware: Option<HardwareCondition>,
 }
 
 /// Every request a fake daemon was sent, in order.
@@ -97,6 +101,7 @@ impl Fake {
                 code: -113,
                 message: "Undefined header".to_owned(),
             }],
+            hardware: None,
         }
     }
 
@@ -138,6 +143,7 @@ impl Fake {
             Op::Latest => {
                 let mut snapshot = Snapshot::new(Timestamp::now());
                 snapshot.freshness = self.freshness;
+                snapshot.hardware = self.hardware;
                 if self.freshness != Freshness::Live {
                     snapshot.polled.failed(Tier::Fast, "no prompt within 5s");
                 }

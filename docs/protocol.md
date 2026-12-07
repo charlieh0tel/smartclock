@@ -47,7 +47,8 @@ behaves as an interactive terminal:
   reported as "bit N set", and the receiver reads as not healthy.
   `smartclock-cli diagnose` decodes the register itself with the
   receiver's model, through a daemon too, rather than trusting the
-  daemon's fault list.
+  daemon's fault list, and lists each fault under the register either
+  way.
 
 Error reporting and the status registers do follow the standards:
 `:SYSTem:ERRor?` returns the conventional `<code>,"<description>"`, and

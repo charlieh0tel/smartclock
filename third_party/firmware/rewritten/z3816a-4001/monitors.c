@@ -349,7 +349,7 @@ static void monitors_filter(adc_monitor* monitor, float reading) {
   }
 }
 
-/* hmon_channels' add routine but for the Primary oven current's: puts
+/* hmon_channels' add routine but for the Oscillator current's: puts
  * the channel's reading in its monitor's ring of ten and, once ten are
  * in, keeps their mean (0x31f3e).  The Z3805A's takes a monitor and a
  * reading. */
@@ -585,14 +585,14 @@ void hmon_check_efc(void) {
 /* Starts every ADC monitor afresh (0x3400c). */
 void monitors_reset(void) { adc_monitors_reset(); }
 
-/* The Primary oven current entry's check: 1 while the loop is in holdover
+/* The Oscillator current entry's check: 1 while the loop is in holdover
  * to normal, the stages 3 to 6, else 0 (0x323ce).  The image compares
  * pll.stage as a signed byte, which for an enum of 0 to 9 is the same. */
 uint8_t hmon_check_pll_stage(adc_channel channel) {
   return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL;
 }
 
-/* The Primary oven current's add routine: filters the channel's reading
+/* The Oscillator current's add routine: filters the channel's reading
  * in as monitor_filter_add does, the first
  * kept in samples[0], and every 75th reading keeps the change since in
  * samples[1] and the value in samples[0], and sets samples[2] to 1, but
@@ -628,13 +628,14 @@ void hmon_smoothed_add(adc_channel channel) {
   monitor->samples[2] = 1.0f;
 }
 
-/* Whether the Primary oven current's average is below 340, powerup's
+/* Whether the Oscillator current's average is below 340, powerup's
  * warm-up test; the 58503A's tests the oven's reading below -2
  * (0x3256e). */
 bool oven_warmed_up(void) {
   static const float OVEN_CURRENT_WARM = 340.0f;
 
-  return float_compare(adc_average(ADC_OVEN_CURRENT), OVEN_CURRENT_WARM) < 0;
+  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT), OVEN_CURRENT_WARM) <
+         0;
 }
 
 /* Clears the GPS 1PPS monitor's state (0x33ab6). */
@@ -773,17 +774,17 @@ uint8_t gps_pps_check(void) {
   return 1;
 }
 
-/* The Primary oven current entry's report routine: out of tolerance
+/* The Oscillator current entry's report routine: out of tolerance
  * until oven_warmed_up, where the 58503A's takes double_oven_warmed_up,
  * the same test there (0x323b4). */
 void hmon_report_oven_warm(adc_channel channel) {
   hmon_report_tolerance(channel, !oven_warmed_up());
 }
 
-/* The Primary oven current's scale, the double at 0x31e78. */
+/* The Oscillator current's scale, the double at 0x31e78. */
 static const double MONITORS_OVEN_CURRENT_SCALE = 0x1.1f4b5e1f4b5e2p+2;
 
-/* hmon_channels' Primary oven current convert routine, entry 6's: the
+/* hmon_channels' Oscillator current convert routine, entry 6's: the
  * reading times MONITORS_OVEN_CURRENT_SCALE in double precision, where
  * the 58503A's takes 250/255 in single (0x31e66). */
 float hmon_convert_oven_current(uint8_t reading) {
@@ -817,7 +818,7 @@ static const float MONITORS_OCXO_WARM = 0.9f;
 /* Whether the OCXO is warm: the oven current monitor's third sample past
  * 0.9, the Z3815A's ocxo_warm without its puck (0x3254a). */
 uint8_t ocxo_warm(void) {
-  return float_compare(adc_monitors[ADC_OVEN_CURRENT].samples[2],
+  return float_compare(adc_monitors[ADC_OSCILLATOR_CURRENT].samples[2],
                        MONITORS_OCXO_WARM) > 0;
 }
 

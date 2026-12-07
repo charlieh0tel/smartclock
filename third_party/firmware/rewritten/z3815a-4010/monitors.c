@@ -637,7 +637,7 @@ float hmon_convert_minus_12v(uint8_t reading) {
                                  MONITORS_MINUS_12V_5V_SCALE);
 }
 
-/* hmon_channels' Primary oven current convert routine: the reading times
+/* hmon_channels' Oscillator current convert routine: the reading times
  * 3.9035797, where the 58503A's is times 250/255 (0x33554). */
 float hmon_convert_oven_current(uint8_t reading) {
   static const float SCALE = 3.9035797f;
@@ -695,7 +695,7 @@ static void monitors_filter(adc_monitor* monitor, float reading) {
   }
 }
 
-/* hmon_channels' add routine but for the Primary oven current's: puts
+/* hmon_channels' add routine but for the Oscillator current's: puts
  * the channel's reading in its monitor's ring of ten and, once ten are
  * in, keeps their mean (0x3361a).  The Z3805A's takes a monitor and a
  * reading. */
@@ -732,7 +732,7 @@ void monitor_filter_add(adc_channel channel) {
   monitors_filter(monitor, hmon_channel_read(channel));
 }
 
-/* The Primary oven current's add routine: filters the channel's reading
+/* The Oscillator current's add routine: filters the channel's reading
  * in as monitor_filter_add does, the first
  * kept in samples[0], and every 75th reading keeps the change since in
  * samples[1] and the value in samples[0], and sets samples[2] to 1, but
@@ -849,14 +849,14 @@ void hmon_report_range(adc_channel channel) {
   hmon_report_tolerance(channel, hmon_channel_out_of_range(channel));
 }
 
-/* The Primary oven current entry's report routine: out of tolerance
+/* The Oscillator current entry's report routine: out of tolerance
  * until oven_warmed_up, where the 58503A's waits for
  * double_oven_warmed_up (0x33a90). */
 void hmon_report_oven_warm(adc_channel channel) {
   hmon_report_tolerance(channel, !oven_warmed_up());
 }
 
-/* The Primary oven current entry's check: 1 while the loop is in holdover
+/* The Oscillator current entry's check: 1 while the loop is in holdover
  * to normal, the stages 3 to 7, n3 lock pll among them, else 0
  * (0x33aaa).  The image compares pll.stage as a signed byte, which for an
  * enum of 0 to 10 is the same. */
@@ -901,13 +901,14 @@ uint8_t hmon_check_antenna_current(void) {
           float_compare(average, ANTENNA_CURRENT_MOST) > 0);
 }
 
-/* Whether the Primary oven current's average is below 340, powerup's
+/* Whether the Oscillator current's average is below 340, powerup's
  * warm-up test; the 58503A's tests the oven's reading below -2
  * (0x33c74). */
 bool oven_warmed_up(void) {
   static const float OVEN_CURRENT_WARM = 340.0f;
 
-  return float_compare(adc_average(ADC_OVEN_CURRENT), OVEN_CURRENT_WARM) < 0;
+  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT), OVEN_CURRENT_WARM) <
+         0;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the
@@ -2118,6 +2119,6 @@ uint8_t ocxo_warm(void) {
   if ((switch_word & SWITCH_WORD_BIT_12) != 0) {
     return puck_warm() != 0;
   }
-  return float_compare(adc_monitors[ADC_OVEN_CURRENT].samples[2],
+  return float_compare(adc_monitors[ADC_OSCILLATOR_CURRENT].samples[2],
                        MONITORS_OCXO_WARM) > 0;
 }

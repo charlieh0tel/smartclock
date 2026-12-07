@@ -426,7 +426,7 @@ int32_t scpi_query_DIAGnostic_ROSCillator_CURRent(void* parameters,
                                                   scpi_call* call) {
   scpi_diagnostic_float* current = response;
 
-  current->value = hmon_channel_read(ADC_OVEN_CURRENT);
+  current->value = hmon_channel_read(ADC_OSCILLATOR_CURRENT);
   return 0;
 }
 

@@ -1642,7 +1642,7 @@ pll_stage_result pll_normal(bool same_stage) {
   static const float NORMAL_TFOM = 1e-06f;
   static const float FREQUENCY_TOLERANCE = 1e-07f;
   float ti;
-  float current = adc_average(ADC_OVEN_CURRENT);
+  float current = adc_average(ADC_OSCILLATOR_CURRENT);
 
   if (same_stage == 0 || (int8_t)pll.normal_state > PLL_NORMAL_RUNNING) {
     pll.frequency_adjusted = 0;
@@ -1832,7 +1832,7 @@ pll_stage_result holdover(bool same_stage) {
   pll_stage_result result = PLL_STAGE_RESULT_RUNNING;
   bool full_block = false;
   float ti;
-  float current = adc_average(ADC_OVEN_CURRENT);
+  float current = adc_average(ADC_OSCILLATOR_CURRENT);
 
   if (!same_stage || (int8_t)pll.holdover_state > PLL_HOLDOVER_HOLDING) {
     pll.holdover_state = PLL_HOLDOVER_START;
@@ -2168,7 +2168,7 @@ pll_stage_result startup_pll(bool same_stage) {
   static const float MINUS_TAU_STEP = -5.0f;
   pll_stage_result result = PLL_STAGE_RESULT_RUNNING;
   float ti;
-  float current = adc_average(ADC_OVEN_CURRENT);
+  float current = adc_average(ADC_OSCILLATOR_CURRENT);
 
   if (same_stage == 0 || (int8_t)pll.startup_state > PLL_STARTUP_LENGTHENING) {
     pll.frequency_adjusted = 0;

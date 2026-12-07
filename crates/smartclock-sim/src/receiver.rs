@@ -203,6 +203,12 @@ pub struct Receiver {
     /// lists but whose handler is a stub: the Z3817A's oven current.
     /// Matched ignoring case.
     pub undefined: Vec<String>,
+    /// Commands answered as usual while the receiver raises an error of
+    /// its own, queued as it answers: an error arriving partway through
+    /// a session, after identifying the receiver read the queue empty.
+    /// Each is the command, matched ignoring case, and the error's code
+    /// and message.
+    pub raising: Vec<(String, i32, String)>,
     /// What `:DIAGnostic:REFerence:STATus?` answers, a Z3817A's time
     /// reference as `+r,+m,e,g,p`.  `None` answers -113, as a receiver
     /// without the keyword does.
@@ -269,6 +275,7 @@ impl Default for Receiver {
             garbled: Vec::new(),
             refused: Vec::new(),
             undefined: Vec::new(),
+            raising: Vec::new(),
             reference: None,
             no_fix: false,
             base: Base {
@@ -386,6 +393,14 @@ impl Receiver {
         }
         if self.undefined.iter().any(|u| same_header(command, u)) {
             return self.reject(UNDEFINED_HEADER_CODE, UNDEFINED_HEADER);
+        }
+        if let Some((_, code, message)) = self
+            .raising
+            .iter()
+            .find(|(raised_by, _, _)| same_header(command, raised_by))
+        {
+            let (code, message) = (*code, message.clone());
+            self.queue_error(code, &message);
         }
         if let Some(answer) = self.common(command) {
             return answer;

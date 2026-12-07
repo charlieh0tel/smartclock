@@ -1,6 +1,7 @@
 //! Direct mode has no gate: it sends whatever it is given, including
 //! the dangerous commands the daemon sends only under `--allow-raw`.
-//! What identifying the receiver reads off its error queue is shown.
+//! What identifying the receiver reads off its error queue is shown,
+//! and so is what `diagnose` reads off it.
 
 mod simulator;
 
@@ -57,4 +58,22 @@ fn errors_identifying_the_receiver_read_off_its_queue_are_printed() {
             "{stderr}"
         );
     }
+}
+
+#[test]
+fn errors_diagnose_reads_off_the_queue_are_printed() {
+    let mut receiver = Receiver::default();
+    receiver.raising.push((
+        ":DIAGnostic:LOG:COUNt?".to_owned(),
+        -330,
+        "Self-test failed".to_owned(),
+    ));
+    let (device, _) = simulating(receiver);
+    let output = cli(&["--device", &device, "diagnose"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stderr.contains("the receiver also held: -330,\"Self-test failed\"\n"),
+        "{stderr}"
+    );
 }

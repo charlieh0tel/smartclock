@@ -149,7 +149,8 @@ int32_t scpi_query_SYSTem_PRINt(void* parameters, void* response,
                  scpi_input_source(call->input));
   *answer = 0;
   /* printf returns an int32_t, a long, and printf_function an int */
-  status_screen_print(1, console_write, (printf_function*)printf);
+  status_screen_print(STATUS_SNAPSHOT_PRINT, console_write,
+                      (printf_function*)printf);
   return 0;
 }
 

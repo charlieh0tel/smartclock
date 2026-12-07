@@ -182,10 +182,12 @@ const settingsKept = (path) => `view:${path}`;
 // A page shows what its address names and nothing else: its own
 // settings, the receiver, the range and the refresh.  Nothing is put
 // into the page or its address from anywhere else, so an address wins
-// by construction.  What makes a trip to another page and back keep a
-// choice is the links: the tab keeps each page's own settings as its
-// address last named them, and each link between pages carries the
-// shared settings and the settings its page was kept with.  A bare
+// by construction.  The one exception: a page with a range takes a
+// refresh it does not know out of its address (`forgetUnknownRefresh`).
+// What makes a trip to another page and back keep a choice is the
+// links: the tab keeps each page's own settings as its address last
+// named them, and each link between pages carries the shared settings
+// and the settings its page was kept with.  A bare
 // address shows the defaults, and is kept as that page's settings.
 
 // The settings a page at `path` was kept with, or none.  A name this
@@ -741,6 +743,7 @@ function switchTo(serial) {
 // once, last.
 async function content(spec) {
   page = spec;
+  if (rangeEl) forgetUnknownRefresh();
   // The refresh picker's choices depend on the page's floor.
   drawRangeControl();
   colophon();
@@ -1168,10 +1171,20 @@ const refreshFloor = () => page?.floor ?? null;
 // An interval's length in seconds, by its name; undefined for Off and Auto.
 const refreshSeconds = (name) => REFRESH_INTERVALS.find(([n]) => n === name)?.[1];
 
+// Every refresh the picker knows, on a page of any floor.
+const REFRESH_KNOWN = [REFRESH_OFF, REFRESH_AUTO, ...REFRESH_INTERVALS.map(([name]) => name)];
+
 function refreshFrom(v) {
   const asked = v.get("refresh");
-  const known = [REFRESH_OFF, REFRESH_AUTO, ...REFRESH_INTERVALS.map(([name]) => name)];
-  return known.includes(asked) ? asked : REFRESH_DEFAULT;
+  return REFRESH_KNOWN.includes(asked) ? asked : REFRESH_DEFAULT;
+}
+
+// Take a refresh the picker does not know, a typo or an old link, out
+// of the address, and so off the links.  One merely faster than this
+// page's floor is known, and stays.
+function forgetUnknownRefresh() {
+  const asked = new URLSearchParams(location.search).get("refresh");
+  if (asked !== null && !REFRESH_KNOWN.includes(asked)) remember({ refresh: null });
 }
 
 function rememberRefresh() {

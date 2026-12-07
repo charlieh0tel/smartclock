@@ -224,7 +224,7 @@ typedef enum __attribute__((packed)) adc_channel {
     ADC_MINUS_12V_B=3,
     ADC_MINUS_12V_C=4,
     ADC_MINUS_12V_D=5,
-    ADC_OVEN_CURRENT=6,
+    ADC_OSCILLATOR_CURRENT=6,
     ADC_ANTENNA_CURRENT=7
 } adc_channel;
 

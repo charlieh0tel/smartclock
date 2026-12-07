@@ -1415,11 +1415,10 @@ fn render(info: &serde_json::Value, r: &Reading, facts: &Result<Vec<Fact>>) {
             .map(|v| format!("{v:.2} EFC counts per unit of oven current")),
     );
     show_opt("EFC raw", r.efc_raw.map(|v| v.to_string()));
-    show_opt(
-        "hardware",
-        r.hardware
-            .map(|condition| hardware_text(condition, &daemon_model(info))),
-    );
+    match r.hardware {
+        Some(condition) => show_hardware(condition, &daemon_model(info)),
+        None => show_opt("hardware", None),
+    }
 
     println!("\nStatus");
     show_opt(

@@ -998,12 +998,7 @@ fn diagnose<T: Transport>(session: Session<T>) -> Result<()> {
         device.efc_dac().map(|v| absent_or(v, |v| v.to_string())),
     );
     match device.hardware_condition() {
-        Ok(condition) => {
-            line("hardware", &hardware_text(condition, &id.model));
-            for fault in condition.faults(&id.model) {
-                println!("    - {}", fault.describe());
-            }
-        }
+        Ok(condition) => show_hardware(condition, &id.model),
         Err(e) => line("hardware", &format!("unavailable: {e}")),
     }
 
@@ -1535,6 +1530,15 @@ fn hardware_text(condition: HardwareCondition, model: &str) -> String {
         format!("no faults (register {})", condition.bits())
     } else {
         format!("register {}", condition.bits())
+    }
+}
+
+/// Print the `hardware` line and, under it, each fault a receiver of
+/// `model` reads in the register.
+fn show_hardware(condition: HardwareCondition, model: &str) {
+    line("hardware", &hardware_text(condition, model));
+    for fault in condition.faults(model) {
+        println!("    - {}", fault.describe());
     }
 }
 

@@ -768,13 +768,17 @@ fn run<T: Transport>(
         | Command::Daemons
         | Command::Devices { .. } => Ok(ExitCode::SUCCESS),
     };
-    // Errors read off the queue so that no command was judged by them
-    // (docs/protocol.md, "The error prompt"): the receiver raised them,
-    // so they are shown rather than dropped.
-    for stray in session.take_stray_errors() {
-        eprintln!("the receiver also held: {}", entry_text(&stray));
-    }
+    held(&session.take_stray_errors());
     result
+}
+
+/// Print on stderr errors read off the queue so that no command was
+/// judged by them (docs/protocol.md, "The error prompt"): the receiver
+/// raised them, so they are shown rather than dropped.
+fn held(strays: &[ErrorEntry]) {
+    for stray in strays {
+        eprintln!("the receiver also held: {}", entry_text(stray));
+    }
 }
 
 /// An error queue entry as the receiver gives it: `-113,"Undefined

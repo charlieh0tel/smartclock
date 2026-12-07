@@ -604,7 +604,7 @@ typedef struct sci_driver {
   uint8_t reconfiguring; /* +0x13: set while sci_reconfigure changes the port */
   uint8_t in_transmit_interrupt; /* +0x14: sci_send_async needs it clear */
   uint8_t async_allowed;         /* +0x15: an asynchronous send may start */
-  uint8_t field_16;              /* +0x16: sci_release_for_timecode sets it */
+  uint8_t released_for_timecode; /* +0x16: sci_release_for_timecode sets it */
   uint8_t field_17;              /* the installer's transmitting; nothing in the
                                     primary refers to it */
   uint16_t baud_constant; /* +0x18: a character's time in timer counts at the

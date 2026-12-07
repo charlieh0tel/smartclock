@@ -846,11 +846,12 @@ typedef struct efc_gain_values {
 #include "../../common/types/gps_command_mailbox.h"
 
 /* One of the health monitor's eight ADC monitors, adc_monitors at
- * 0x101b72 to 0x101cf1, by hmon_check_supplies' step: temperature,
- * double oven, +15V, oscillator current, 5V, oven, -15V and antenna
- * current.  monitor_average_add keeps a 10-sample moving average in it,
- * monitor_filter_add (the oscillator current's) a 0.9/0.1 filter;
- * adc_average reads it, and monitors_reset clears +0x2c to +0x2f. */
+ * 0x1025c0 to 0x10273f, by ADC channel, its hmon_channels entry's
+ * (0x235f4): temperature, 5V, secondary oven, oven, 15V, -15V,
+ * oscillator current and antenna current.  monitor_average_add keeps a
+ * 10-sample moving average in it, monitor_filter_add (the oscillator current's)
+ * a 0.9/0.1 filter; adc_average reads it, and monitors_reset clears +0x2c to
+ * +0x2f. */
 typedef struct adc_monitor {
   float
       samples[10]; /* +0x00: the last ten readings; monitor_average_add only */
@@ -1754,8 +1755,9 @@ typedef void hmon_channel_function(adc_channel channel);
 typedef uint8_t hmon_channel_test(adc_channel channel);
 typedef struct hmon_channel_entry {
   hmon_convert_function* convert; /* +0x00: null for an unused channel */
-  hmon_channel_function* add;     /* +0x04: monitor_average_add, or the oven
-                                     current's filter, monitor_filter_add */
+  hmon_channel_function* add;     /* +0x04: monitor_average_add, or the
+                                     Oscillator current's filter,
+                                     monitor_filter_add */
   hmon_channel_test* check;      /* +0x08: whether to report; null for always */
   int32_t field_0c;              /* 100 in the Secondary oven entry, else 0;
                                     read by hmon_channel_settled (0x23462) */

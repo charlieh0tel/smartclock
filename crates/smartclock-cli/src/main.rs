@@ -735,6 +735,7 @@ fn run<T: Transport>(
     if matches!(command, Command::Diagnose) {
         let mut device = Device::open(session).context("identifying the receiver")?;
         diagnose(&mut device);
+        held(&device.session().take_stray_errors());
         return Ok(ExitCode::SUCCESS);
     }
     let session = &mut session;

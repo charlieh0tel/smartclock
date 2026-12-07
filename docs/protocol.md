@@ -81,3 +81,8 @@ what it read as strays; the daemon logs them, and `smartclock-cli`
 prints them on stderr.  An answer to `:SYSTem:ERRor?` leaves the rest
 of the queue for the next read rather than setting it aside.
 
+One known gap: the short sessions `smartclock-cli read-memory`,
+`read-flash` and `read-eeprom` open to return the receiver to SCPI send
+only `:SYSTem:LANGuage?` and `*IDN?` and then give up the port, so
+errors those sessions read off the queue are dropped, not printed.
+

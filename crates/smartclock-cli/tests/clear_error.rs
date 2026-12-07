@@ -64,6 +64,11 @@ fn directly_each_entry_is_printed_and_only_the_queue_is_read() {
         "{}",
         stderr(&output)
     );
+    assert!(
+        !stderr(&output).contains("also held"),
+        "{}",
+        stderr(&output)
+    );
     let sent = text(&sent);
     for command in commands(&sent) {
         assert!(

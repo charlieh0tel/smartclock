@@ -28,6 +28,7 @@ use smartclock::types::ErrorEntry;
 use smartclock::types::Framing;
 use thiserror::Error;
 
+use crate::held;
 use crate::select::Serial;
 
 pub(crate) mod chips;
@@ -438,6 +439,7 @@ fn open(
     if let Some(report) = found.report {
         eprintln!("{report}");
     }
+    held(&found.strays);
     let port = transport::open(&found.settings)?;
     Ok(match capture {
         Some(file) => Box::new(TeeTransport::new(port, file)),

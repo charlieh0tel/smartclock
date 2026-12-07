@@ -1214,6 +1214,23 @@ test("a refresh chosen on the live page goes through a page with a longer floor 
   expect(await page.evaluate("refreshEvery()")).toBe(5);
 });
 
+test("a refresh the picker does not know is taken out of the address, and not carried", async ({ page }) => {
+  await openAt(page, "/", "last=3600&refresh=7s");
+  await expect.poll(() => param(page, "refresh")).toBeNull();
+  expect(param(page, "last")).toBe("3600");
+  await expect(page.locator("#range-refresh")).toHaveValue("auto");
+  for (const tab of ["Stability", "Status"]) {
+    expect((await linked(page, tab)).has("refresh")).toBe(false);
+  }
+});
+
+test("a known refresh faster than the page's floor stays in the address and is carried", async ({ page }) => {
+  await openAt(page, "/adev", "last=3600&refresh=5s");
+  await expect(page.locator("#range-refresh")).toHaveValue("1m");
+  expect(param(page, "refresh")).toBe("5s");
+  expect((await linked(page, "Live")).get("refresh")).toBe("5s");
+});
+
 test("the status page's live box is not switched on by a refresh in the address, nor kept in it", async ({ page }) => {
   const fake = twoUnits();
   await fake.install(page);

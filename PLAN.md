@@ -440,7 +440,11 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   it names; and without storage the pages work as before, links
   carrying only the shared settings.  The refresh rides as asked, and
   each page applies its own floor without writing it back, so a page
-  with a longer floor does not slow the others.  Settings stay plain
+  with a longer floor does not slow the others.  The one exception to
+  never writing into an address: a page with a range control takes out
+  a refresh the picker does not know at all (a typo or an old link),
+  as before this design, so it is not carried on; one merely faster
+  than the page's floor stays.  Settings stay plain
   named parameters in one registry in `common.js`, which a test holds
   to no name meaning two things.  Under the same rule the compare
   page no longer writes its automatic choice into the address: with

@@ -901,14 +901,13 @@ uint8_t hmon_check_antenna_current(void) {
           float_compare(average, ANTENNA_CURRENT_MOST) > 0);
 }
 
-/* Whether the Oscillator current's average is below 340, powerup's
- * warm-up test; the 58503A's tests the oven's reading below -2
- * (0x33c74). */
+/* Whether the Oscillator current's average is below its hmon_channels
+ * entry's maximum, 340, which the image reads from the table (0x33c80),
+ * powerup's warm-up test; the 58503A's tests the oven's reading below
+ * -2 (0x33c74). */
 bool oven_warmed_up(void) {
-  static const float OSCILLATOR_CURRENT_WARM = 340.0f;
-
   return float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
-                       OSCILLATOR_CURRENT_WARM) < 0;
+                       hmon_channels[ADC_OSCILLATOR_CURRENT].maximum) < 0;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the

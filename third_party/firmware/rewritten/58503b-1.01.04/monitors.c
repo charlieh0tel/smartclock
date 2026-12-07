@@ -645,7 +645,8 @@ void hmon_reset(void) {
 
 /* Whether the oven reads below -2, the Primary oven current entry's
  * warm-up test (0x313da), the 58503A 3704's; the Z3815A's and the
- * Z3816A's test the oven current's average below 340. */
+ * Z3816A's test the oscillator current's average below its entry's
+ * maximum, 340 and 650. */
 bool oven_warmed_up(void) {
   static const float OVEN_WARM = -2.0f;
 

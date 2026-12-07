@@ -628,14 +628,13 @@ void hmon_smoothed_add(adc_channel channel) {
   monitor->samples[2] = 1.0f;
 }
 
-/* Whether the Oscillator current's average is below 340, powerup's
- * warm-up test; the 58503A's tests the oven's reading below -2
- * (0x3256e). */
+/* Whether the Oscillator current's average is below its hmon_channels
+ * entry's maximum, 650, which the image reads from the table (0x3257a),
+ * powerup's warm-up test; the 58503A's tests the oven's reading below
+ * -2 (0x3256e). */
 bool oven_warmed_up(void) {
-  static const float OSCILLATOR_CURRENT_WARM = 340.0f;
-
   return float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
-                       OSCILLATOR_CURRENT_WARM) < 0;
+                       hmon_channels[ADC_OSCILLATOR_CURRENT].maximum) < 0;
 }
 
 /* Clears the GPS 1PPS monitor's state (0x33ab6). */

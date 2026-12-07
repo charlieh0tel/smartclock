@@ -643,14 +643,14 @@ void hmon_reset(void) {
   oven_warmup_reset();
 }
 
-/* Whether the oven reads below -2, the Primary oven current entry's
- * warm-up test (0x313da), the 58503A 3704's; the Z3815A's and the
- * Z3816A's test the oscillator current's average below its entry's
- * maximum, 340 and 650. */
+/* Whether the oven reads below its hmon_channels entry's maximum, -2,
+ * which the image reads from the table (0x313e8), the Primary oven
+ * current entry's warm-up test (0x313da), the 58503A 3704's; the
+ * Z3815A's and the Z3816A's test the oscillator current's average below
+ * its entry's maximum, 340 and 650. */
 bool oven_warmed_up(void) {
-  static const float OVEN_WARM = -2.0f;
-
-  return float_compare(adc_average(ADC_OVEN), OVEN_WARM) < 0;
+  return float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
+         0;
 }
 
 /* The Primary oven current entry's report routine: out of tolerance

@@ -392,8 +392,8 @@ as `div`'s does (`libc.md`); a larger one goes through a pointer the
 caller pushes after the arguments, the first then at 12(A6) (pages 66
 and 68), and none has been found in the images.
 
-**The compiler.**  The images are consistent with the B3640, or a
-later release of it, and its libraries.  Their floating-point
+**The compiler.**  The images are consistent with the B3640 and its
+libraries, but the release is unidentified.  Their floating-point
 routines have its run-time library's register interfaces and entries
 (`libc.md`; chapter 11, pages 272 to 289), and every image's
 exception messages name them, `ftoi()` to `uitof()`, in its form
@@ -406,8 +406,8 @@ in the math library's name table; a structure is copied by `MOVE.L
 shows; and a sparse `switch` is a binary search ending in short runs
 of compares, as page 96 says (the Z3817A 3752's `0x21690`).  Against
 it: the name table has float versions of the math functions, `acosf`
-on, which the manual's list of its routines (pages 136 to 140) lacks,
-so the library is likely later; `qsort` keeps its comparator in a
+on, which the manual's list of its routines (pages 136 to 140) lacks;
+`qsort` keeps its comparator in a
 static (`libc.md`), though table 6-1 (page 126) does not list it as
 not reentrant; the 58503A 3704's float divide is not always nearest
 (`softfloat.md`); and where the manual drops LINK only from a function
@@ -416,9 +416,14 @@ figures 4-4 and 4-5, also drop it from some with parameters, which
 they address from A7 (the Z3817A's `0x21690` again), yet keep
 `link A6,#0` in others (`round_shift_right`, `0x12206`).  No image
 holds a version string: the compiler's `MKT:@(#)` line is an
-assembler comment (figure 4-3).  The compiler itself would settle it:
-its libraries against the images' library block, or its code for a
-function against the image's.  Motorola's VP Oncore firmware shows
+assembler comment (figure 4-3).  A check against the
+real A.04.10 compiler confirmed the calling convention: it pushes a
+`char` in the slot's high byte, promotes variadic arguments, returns an
+8-byte structure in D0:D1 and addresses globals by absolute long, all
+as the images do.  Its libraries lack `acosf` and `fremf` too, so the
+images' library is neither the manual's (A.04.00) nor A.04.10's, and
+where A.04.10 saves two registers with two `move.l` the images use
+`movem`.  The images may be a different or customized release.  Motorola's VP Oncore firmware shows
 the same convention, `switch` code and floating-point entries, without
 the library's messages
 ([oncore-vp](https://github.com/charlieh0tel/oncore-vp/blob/main/docs/memory-map.md),

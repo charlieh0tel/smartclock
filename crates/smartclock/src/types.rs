@@ -386,11 +386,11 @@ const Z3817_HARDWARE: &[HardwareBit] = &[
 
 /// The bits a model names its own way, by its `*IDN?` model, compared
 /// without case.  A model not listed names only `HARDWARE_FAULTS`.
-/// The 59551A shares the 58503A's manual (097-59551-02, Figure 5-1);
-/// the 58540A is read as a 58503A, as it was before models differed.
+/// The 59551A shares the 58503A's manual (097-59551-02, Figure 5-1).
+/// The 58540A, with no manual or image here, is not listed.
 fn model_hardware_faults(model: &str) -> &'static [HardwareBit] {
     match model.to_ascii_uppercase().as_str() {
-        "58503A" | "58503B" | "59551A" | "58540A" => HP58503_HARDWARE,
+        "58503A" | "58503B" | "59551A" => HP58503_HARDWARE,
         "Z3801A" | "Z3805A" => Z3801_HARDWARE,
         "Z3815A" => Z3815_HARDWARE,
         "Z3816A" => Z3816_HARDWARE,
@@ -1337,7 +1337,7 @@ mod tests {
 
     #[test]
     fn a_model_it_does_not_know_names_only_the_shared_bits() {
-        for model in ["", "Z3899A"] {
+        for model in ["", "Z3899A", "58540A"] {
             let shared = HardwareCondition::from_bits(1 << 6);
             assert_eq!(
                 shared.faults(model).collect::<Vec<_>>(),
@@ -1358,7 +1358,7 @@ mod tests {
 
     #[test]
     fn the_58503as_kin_read_as_a_58503a() {
-        for model in ["58503B", "59551A", "58540A"] {
+        for model in ["58503B", "59551A"] {
             for bits in 0..=u16::MAX {
                 let condition = HardwareCondition::from_bits(bits);
                 assert!(

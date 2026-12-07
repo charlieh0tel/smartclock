@@ -3483,6 +3483,40 @@ ADC_OVEN_CURRENT = 6
 ADC_ANTENNA_CURRENT = 7
 WARM_OVEN = {f"adc_monitors[{ADC_OVEN}].valid": 1, f"adc_monitors[{ADC_OVEN}].value": -3.0}
 OVEN_CHECK_CASES = [{PRESETS: {"pll.stage": stage}} for stage in PLL_CHECK_STAGES]
+# The Z3815A 4010's and Z3816A 4001's oven test, oven_warmed_up, and
+# the Oscillator current entry's report routine, hmon_report_oven_warm,
+# which takes it: the Oscillator current's monitor (ADC_OSCILLATOR_CURRENT,
+# the same entry as the 58503A's ADC_OVEN_CURRENT) valid with an average
+# below, at and above its hmon_channels entry's maximum, the limit the
+# images read from the table (Z3815A 0x33db0, 340; Z3816A 0x326aa, 650),
+# the report from within tolerance and from out of it.  Zeroed RAM gives
+# the entry's nominal, 250, below either limit, so a limit other than
+# the table's agreed until these.
+ADC_OSCILLATOR_CURRENT = ADC_OVEN_CURRENT
+OSCILLATOR_CURRENT_WARM_Z3815A = 340.0
+OSCILLATOR_CURRENT_WARM_Z3816A = 650.0
+# Each reading's distance from the limit, less than the two limits'
+# difference, so that a reading below either image's lies above the
+# other's.
+OSCILLATOR_CURRENT_STEP = 10.0
+
+
+def oven_warm_cases(limit: float) -> dict:
+    """oven_warmed_up's and hmon_report_oven_warm's cases about limit."""
+    monitor = f"adc_monitors[{ADC_OSCILLATOR_CURRENT}]"
+    readings = [
+        {f"{monitor}.valid": 1, f"{monitor}.value": limit + step}
+        for step in (-OSCILLATOR_CURRENT_STEP, 0.0, OSCILLATOR_CURRENT_STEP)
+    ]
+    return {
+        "oven_warmed_up": [{PRESETS: reading} for reading in readings],
+        "hmon_report_oven_warm": [
+            {0: ADC_OSCILLATOR_CURRENT, PRESETS: {**reading, f"{monitor}.out_of_tolerance": out}}
+            for reading in readings
+            for out in (0, 1)
+        ],
+    }
+
 
 
 def nmea_frame(sentence: str) -> bytes:
@@ -4242,6 +4276,7 @@ IMAGE_GIVEN_CASES = {
         **SCPI_PORT_CASES_Z3815A,
         **SCPI_EITHER_PORT_CASES_Z3815A,
         "es_status": ES_STATUS_CASES_Z3815A,
+        **oven_warm_cases(OSCILLATOR_CURRENT_WARM_Z3815A),
         "diag_pr_pll": PR_PLL_CASES_Z3815A,
         # record_word_or_default on an erased word and others (0x450d8).
         "record_word_or_default": [{0: word, 1: 0x1234} for word in (0xFFFF, 0, 0x7FFF, 0xFFFE)],
@@ -4292,11 +4327,13 @@ IMAGE_GIVEN_CASES = {
     # the Z3816A 4001's host port, the SCI, and its installer's
     # (docs/firmware/z3816a-4001.md, "The host port"), its log_event,
     # the 58503A's, which logs by a code (LOG_EVENT_CASES), and its
-    # messages for gps_request_build (GPS_MESSAGES_Z3816A)
+    # messages for gps_request_build (GPS_MESSAGES_Z3816A), and its oven
+    # test and report about its limit (oven_warm_cases)
     "z3816a-4001": {
         **console_port_read_cases("sci"),
         "log_event": LOG_EVENT_CASES,
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3816A),
+        **oven_warm_cases(OSCILLATOR_CURRENT_WARM_Z3816A),
     },
     # the 58503B 1.01.04's console, the SCI session's line, whose read
     # errors console_read gives from sci.read_errors (0x2e8c4), and its

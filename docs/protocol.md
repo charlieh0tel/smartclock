@@ -38,9 +38,11 @@ behaves as an interactive terminal:
   a Z3816A and Z3817A.  The images' health monitor channel and status
   condition tables, which `HardwareCondition` in
   `crates/smartclock/src/types.rs` cites, give the Z38xx bits; each
-  image's doc in `docs/firmware/` records them.  The 59551A and 58540A
-  are read as a 58503A.  A model the library does not know has only
-  the bits every model shares named.  A set bit the model does not
+  image's doc in `docs/firmware/` records them.  The 59551A is read as
+  a 58503A.  The 58540A, though the library speaks the 58503A's
+  dialect to it, is read as a model the library does not know: there
+  is no manual, image or unit of one here.  A model the library does
+  not know has only the bits every model shares named.  A set bit the model does not
   name -- any bit of an unknown model's but those -- is still a fault,
   reported as "bit N set", and the receiver reads as not healthy.
   `smartclock-cli diagnose` decodes the register itself with the

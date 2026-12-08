@@ -74,13 +74,18 @@ so cargo-audit must be installed where a release is cut
    merge it by rebase.  If `main` moves first, rebase the branch onto
    it.
 
-4. Tag `main`'s "Release x.y.z" commit, check the tag is on `main`, and
-   push it:
+4. Tag `main`'s "Release x.y.z" commit and push the tag:
 
-       git fetch origin
-       git tag -a vx.y.z -m "Release x.y.z" \
-           "$(git log -1 --format=%H --grep='^Release x\.y\.z$' origin/main)"
-       git merge-base --is-ancestor vx.y.z origin/main && git push origin vx.y.z
+       make release-tag
+
+   It fetches `origin`, takes x.y.z from the newest entry of
+   `origin/main`'s changelog (`VERSION=x.y.z` must name the same one),
+   and refuses unless exactly one commit on `origin/main` is "Release
+   x.y.z", `vx.y.z` exists neither locally nor on `origin`, that
+   commit's `Cargo.toml` and changelog name x.y.z, and `cargo audit`
+   passes on that commit's `Cargo.lock`.  It then makes the annotated
+   tag, checks it is on `origin/main`, and pushes the tag alone
+   (`packaging/release-tag.sh`).
 
 
 ## The changelog entry

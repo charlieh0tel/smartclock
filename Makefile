@@ -18,7 +18,7 @@ CARGO ?= cargo
 # identical version as a no-op: the binaries change or they do not, and
 # nothing from the outside says which.
 
-.PHONY: all build windows no-std-targets check-no-std check-engine-vectors engine-vectors hooks ci fmt fmt-check clippy test test-hw web-deps test-web screenshots doc docs pages check-pages clean deb release release-notes install-service
+.PHONY: all build windows no-std-targets check-no-std check-engine-vectors engine-vectors hooks ci fmt fmt-check clippy test test-hw web-deps test-web screenshots doc docs pages check-pages clean deb release release-tag release-notes install-service
 
 all: build
 
@@ -657,8 +657,16 @@ release:
 	@echo
 	@echo "Committed Release $(VERSION) and Open $(NEXT_VERSION) for development."
 	@echo "Open a pull request with both; once it is merged, tag main's"
-	@echo "Release $(VERSION) commit v$(VERSION) and push the tag"
-	@echo "(RELEASING.md, \"Cutting a release\")."
+	@echo "Release $(VERSION) commit v$(VERSION) and push the tag with"
+	@echo "make release-tag (RELEASING.md, \"Cutting a release\")."
+
+# Tag main's merged "Release x.y.z" commit and push the tag, after
+# checking it (packaging/release-tag.sh; RELEASING.md, "Cutting a
+# release").  It tags the newest changelog entry on origin/main, since
+# main's Cargo.toml already names the next patch; a VERSION given must
+# be that one.
+release-tag:
+	CARGO='$(CARGO)' ./packaging/release-tag.sh $(if $(filter command line environment,$(origin VERSION)),'$(VERSION)')
 
 # The GitHub release's notes, as the release workflow sets them from the
 # newest changelog entry; for checking before a tag is pushed.

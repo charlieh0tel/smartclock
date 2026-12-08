@@ -55,8 +55,10 @@ commit.
 The tag's build audits the dependencies against the RustSec advisory
 database, and an advisory against a locked crate blocks the release.
 The pull request's required checks do not include that audit, so a
-release can merge and still fail at the tag.  `cargo audit` beforehand
-shows what the tag's build will find.
+release could merge and still fail at the tag.  `make release` runs
+`cargo audit` first and stops on an advisory before it changes a file,
+so cargo-audit must be installed where a release is cut
+(`cargo install cargo-audit --locked`).
 
 1. Branch from the current `main` and run `make release`.  Write the
    changelog entry (below) when it opens `$EDITOR`.  It commits

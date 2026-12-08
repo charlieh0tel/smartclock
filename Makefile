@@ -616,7 +616,8 @@ deb:
 
 # Make a release's two commits (RELEASING.md, "Cutting a release").
 # Refuses a dirty tree, since the release commit would not hold what was
-# built, and a version already tagged.
+# built, a version already tagged, and a Cargo.lock with an advisory,
+# which the tag's build would refuse after the pull request had merged.
 CARGO_VERSION = $(shell sed -n '0,/^version = "\(.*\)"/s//\1/p' Cargo.toml)
 VERSION ?= $(CARGO_VERSION)
 # The version development continues on once VERSION is released.
@@ -632,6 +633,9 @@ release:
 	@test -z "$$(git status --porcelain)" || { echo "the tree is dirty" >&2; exit 2; }
 	@git rev-parse -q --verify "refs/tags/v$(VERSION)" >/dev/null && \
 	    { echo "v$(VERSION) already exists" >&2; exit 2; } || true
+	@$(CARGO) audit --version >/dev/null 2>&1 || \
+	    { echo "make release audits Cargo.lock and needs cargo-audit: cargo install cargo-audit --locked" >&2; exit 2; }
+	$(CARGO) audit
 	sed -i '0,/^version = ".*"/s//version = "$(VERSION)"/' Cargo.toml
 	printf '%s\n\n  * \n\n -- %s  %s\n\n%s' \
 	    'smartclockmon ($(VERSION)-1) unstable; urgency=low' \

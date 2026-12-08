@@ -28,6 +28,10 @@ export default defineConfig({
   timeout: 60000,
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
+    // A screenshot of each failed test, kept in test-results/ for CI to
+    // upload.  Not a trace: tracing disturbed navigation, and the
+    // history tests' goBack failed, "Not attached to an active page".
+    screenshot: "only-on-failure",
     // Scrollbars that take width, as desktop browsers draw them, where
     // headless Chromium would hide them.
     launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] },

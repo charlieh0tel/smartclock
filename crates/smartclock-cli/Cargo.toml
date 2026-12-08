@@ -38,8 +38,8 @@ serialport = "4.10.1"
 #
 # smartclockmon carried /usr/bin/smartclock-cli until the two were
 # split, so this package takes the file over from any smartclockmon
-# older than itself.  The version is its own, written out and kept in
-# step as smartclockd's Depends is; see there.
+# older than itself.  The version is its own, written out as the
+# release's (RELEASING.md, "Versions").
 [package.metadata.deb]
 name = "smartclock-utils"
 maintainer = "Christopher Hoover <ch@murgatroid.com>"

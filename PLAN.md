@@ -541,22 +541,19 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   devices.
 - systemd is the only Linux-specific piece; porting means a launchd
   plist or a Windows service wrapper, not touching the protocol.
-- `make deb` derives `<version>-0~git<commits>.g<sha>[+dirty]`, so
-  different code never shares a version (dpkg treats reinstalling one
-  as a no-op).
+- Versions, snapshot and release, and how a release is cut:
+  `RELEASING.md`.
 - Two packages: `smartclock-utils` (CLI, simulator) and `smartclockmon`
   (daemon, web view, exporter, sensor service), because the CLI is
   wanted on machines that will never log a receiver.  They depend on
   each other's exact version, not `>=`: they share the socket protocol
   and the command table, and nothing tests one version against another.
   Breaks/Replaces track the package's own version, since a fixed
-  `<< 1.7.0-1` would also break the snapshots that sort below it.
-  cargo-deb has no variable for this, so `make release` moves the
-  relations and a test (`crates/smartclockd/tests/packages.rs`) fails if
-  they and the workspace version part.  Cost: `apt-get upgrade` holds
-  `smartclockmon` back at the first upgrade needing the new package, and
-  relative links between the two packages' documents break in
-  `/usr/share/doc`.
+  `<< 1.7.0-1` would also break the snapshots that sort below it
+  (keeping them in step: `RELEASING.md`, "Versions").  Cost:
+  `apt-get upgrade` holds `smartclockmon` back at the first upgrade
+  needing the new package, and relative links between the two
+  packages' documents break in `/usr/share/doc`.
 - CI calls the fleet's shared `rust-ci.yml`, since one repository doing
   it differently costs more than one definition; `make ci` is stricter
   and is what you run.  The shared workflow does not build the API

@@ -3499,24 +3499,30 @@ OSCILLATOR_CURRENT_WARM_Z3816A = 650.0
 # difference, so that a reading below either image's lies above the
 # other's.
 OSCILLATOR_CURRENT_STEP = 10.0
+# The 58503B 1.01.04's oven test, the 58503A's, the Oven monitor's
+# (ADC_OVEN) average below its hmon_channels entry's maximum, -2.0
+# (0x313e8), and hmon_report_oven_warm, which no entry names, on that
+# channel.  Zeroed RAM gives the entry's nominal, 4.0, above the limit,
+# so the oven was never warm until these.  The readings a step of 1.0
+# about the limit, the one below WARM_OVEN's, -3.0, and the one above
+# still below the nominal.
+OVEN_WARM_58503B = -2.0
+OVEN_STEP = 1.0
 
 
-def oven_warm_cases(limit: float) -> dict:
-    """oven_warmed_up's and hmon_report_oven_warm's cases about limit."""
-    monitor = f"adc_monitors[{ADC_OSCILLATOR_CURRENT}]"
-    readings = [
-        {f"{monitor}.valid": 1, f"{monitor}.value": limit + step}
-        for step in (-OSCILLATOR_CURRENT_STEP, 0.0, OSCILLATOR_CURRENT_STEP)
-    ]
+def oven_warm_cases(channel: int, limit: float, step: float) -> dict:
+    """oven_warmed_up's and hmon_report_oven_warm's cases, channel's
+    monitor valid a step below, at and a step above limit."""
+    monitor = f"adc_monitors[{channel}]"
+    readings = [{f"{monitor}.valid": 1, f"{monitor}.value": limit + offset} for offset in (-step, 0.0, step)]
     return {
         "oven_warmed_up": [{PRESETS: reading} for reading in readings],
         "hmon_report_oven_warm": [
-            {0: ADC_OSCILLATOR_CURRENT, PRESETS: {**reading, f"{monitor}.out_of_tolerance": out}}
+            {0: channel, PRESETS: {**reading, f"{monitor}.out_of_tolerance": out}}
             for reading in readings
             for out in (0, 1)
         ],
     }
-
 
 
 def nmea_frame(sentence: str) -> bytes:
@@ -4276,7 +4282,7 @@ IMAGE_GIVEN_CASES = {
         **SCPI_PORT_CASES_Z3815A,
         **SCPI_EITHER_PORT_CASES_Z3815A,
         "es_status": ES_STATUS_CASES_Z3815A,
-        **oven_warm_cases(OSCILLATOR_CURRENT_WARM_Z3815A),
+        **oven_warm_cases(ADC_OSCILLATOR_CURRENT, OSCILLATOR_CURRENT_WARM_Z3815A, OSCILLATOR_CURRENT_STEP),
         "diag_pr_pll": PR_PLL_CASES_Z3815A,
         # record_word_or_default on an erased word and others (0x450d8).
         "record_word_or_default": [{0: word, 1: 0x1234} for word in (0xFFFF, 0, 0x7FFF, 0xFFFE)],
@@ -4333,7 +4339,7 @@ IMAGE_GIVEN_CASES = {
         **console_port_read_cases("sci"),
         "log_event": LOG_EVENT_CASES,
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3816A),
-        **oven_warm_cases(OSCILLATOR_CURRENT_WARM_Z3816A),
+        **oven_warm_cases(ADC_OSCILLATOR_CURRENT, OSCILLATOR_CURRENT_WARM_Z3816A, OSCILLATOR_CURRENT_STEP),
     },
     # the 58503B 1.01.04's console, the SCI session's line, whose read
     # errors console_read gives from sci.read_errors (0x2e8c4), and its
@@ -4342,8 +4348,9 @@ IMAGE_GIVEN_CASES = {
     # image's (NOT_GIVEN); and its validators' step routines, load_double
     # (0x424fa), load_long (0x43166) and load_long_unit_step (0x4315e);
     # and its messages for gps_request_build (GPS_MESSAGES_58503B); its
-    # log_event, which logs by a code (LOG_EVENT_CASES); and its monitors'
-    # query lists for monitor_query_next (MONITOR_QUERY_CASES_58503B)
+    # log_event, which logs by a code (LOG_EVENT_CASES); its monitors'
+    # query lists for monitor_query_next (MONITOR_QUERY_CASES_58503B);
+    # and its oven test and report about its limit (oven_warm_cases)
     "58503b-1.01.04": {
         "console_port_read": console_port_read_line_cases("sci_scpi_input", "sci.read_errors"),
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
@@ -4351,6 +4358,7 @@ IMAGE_GIVEN_CASES = {
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_58503B),
         "log_event": LOG_EVENT_CASES,
         "monitor_query_next": MONITOR_QUERY_CASES_58503B,
+        **oven_warm_cases(ADC_OVEN, OVEN_WARM_58503B, OVEN_STEP),
         # a DCXO reading there, its readings all zero and its last not,
         # which the status register's paths reach no other way
         "scpi_query_DIAGnostic_GPSystem_DCXO": [

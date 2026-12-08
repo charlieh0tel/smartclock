@@ -194,7 +194,7 @@ Prometheus exporter, the sensor service and the CLI's queries are its
 clients.  [`docs/monitoring.md`](docs/monitoring.md) lists each
 program and library crate and links its document;
 [`PLAN.md`](PLAN.md) holds the design, open questions and known
-defects.
+defects; [`RELEASING.md`](RELEASING.md), how a release is cut.
 
 ### Running it
 

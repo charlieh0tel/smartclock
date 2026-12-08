@@ -1583,7 +1583,7 @@ typedef enum __attribute__((packed)) status_condition_code {
   STATUS_CONDITION_37 = 0x37, /* does nothing; status_happening clears it
                                  entering lock (0x4334e) */
   STATUS_SELFTEST_FAILURE_SET = 0x38, /* :HARDware bit 0, selftest_summary's
-                                         (0x178de) */
+                                         (0x27972) */
   STATUS_SELFTEST_FAILURE_CLEARED = 0x39,
   STATUS_PLUS_15V_SET = 0x3a, /* :HARDware bit 1, +15V supply exceeds
                                  tolerance; hmon_channels' 15V */
@@ -1593,30 +1593,31 @@ typedef enum __attribute__((packed)) status_condition_code {
   STATUS_PLUS_5V_SET = 0x3e, /* :HARDware bit 3, +5V; hmon_channels' */
   STATUS_PLUS_5V_CLEARED = 0x3f,
   STATUS_OVEN_SUPPLY_SET = 0x40, /* :HARDware bit 4, oven supply exceeds
-                                    tolerance; hmon_channels' Primary oven
-                                    current */
+                                    tolerance; no hmon_channels entry
+                                    raises it here (0x31b12) */
   STATUS_OVEN_SUPPLY_CLEARED = 0x41,
   STATUS_EFC_NEAR_LIMIT_SET = 0x46, /* :HARDware bit 6, EFC voltage near
-                                       full-scale; hmon_check_efc's (0x2366c) */
+                                       full-scale; hmon_check_efc's (0x32e76) */
   STATUS_EFC_NEAR_LIMIT_CLEARED = 0x47,
-  STATUS_EFC_AT_LIMIT_SET = 0x48, /* :HARDware bit 7, efc_clamp's (0x235b6) */
+  STATUS_EFC_AT_LIMIT_SET = 0x48, /* :HARDware bit 7, efc_clamp's (0x32d6a,
+                                     0x32dae) */
   STATUS_EFC_AT_LIMIT_CLEARED = 0x49,
   STATUS_GPS_PPS_FAILURE_SET = 0x4a, /* :HARDware bit 8, GPS 1 PPS failure;
-                                        hmon_task's (0x23ca6) */
+                                        hmon_task's (0x335a8) */
   STATUS_GPS_PPS_FAILURE_CLEARED = 0x4b,
   STATUS_GPS_FAILURE_SET = 0x4c,        /* :HARDware bit 9 */
-  STATUS_GPS_FAILURE_CLEARED = 0x4d,    /* command_monitor_init's (0x4bcba) */
+  STATUS_GPS_FAILURE_CLEARED = 0x4d,    /* command_monitor_init's (0x520bc) */
   STATUS_TIME_INTERVAL_ERROR = 0x4e,    /* :HARDware bit 10, an event only
-                                           (0x45166) */
+                                           (0x4a168, 0x4a2e0) */
   STATUS_EEPROM_WRITE_FAILURE = 0x4f,   /* :HARDware bit 11, an event only
-                                           (eeprom_write, 0x3116c) */
+                                           (eeprom_write, 0x4133a) */
   STATUS_INTERNAL_REFERENCE_SET = 0x50, /* :HARDware bit 12, internal reference
-                                           failure; hmon_task's (0x23cf4) */
+                                           failure; hmon_task's (0x335f6) */
   STATUS_INTERNAL_REFERENCE_CLEARED = 0x51,
   STATUS_TIME_SET = 0x5a, /* :QUEStionable bit 0, time reset, an event only
-                             (clock_check_against_gps, 0x43f98) */
+                             (clock_check_against_gps, 0x48e68) */
   STATUS_USER_REPORTED_SET = 0x5b, /* :QUEStionable bit 1
-                                      (questionable_user_done, 0x4348e) */
+                                      (questionable_user_done, 0x48362) */
   STATUS_USER_REPORTED_CLEARED = 0x5c,
 } status_condition_code;
 

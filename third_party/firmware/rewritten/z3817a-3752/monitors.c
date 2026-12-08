@@ -149,9 +149,10 @@ static const float MONITORS_FILTER_TAKE = 0.1f;
 
 static const float MONITORS_FILTER_FLOOR = 1e-20f;
 
-/* A check routine no entry names here, the Z3815A's Primary oven current
- * entry's: 1 while the loop is in holdover to normal, the stages 3 to 6,
- * else 0 (0x32354).  The image compares
+/* A check routine no entry names here, the 58503A 3704's Primary oven
+ * current entry's, where the Z3815A's is its Oscillator current entry's,
+ * taking 3 to 7: 1 while the loop is in holdover to normal, the stages 3
+ * to 6, else 0 (0x32354).  The image compares
  * pll.stage as a signed byte, which for an enum of 0 to 9 is the same. */
 uint8_t hmon_check_pll_stage(adc_channel channel) {
   return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL;
@@ -191,7 +192,7 @@ void monitor_average_add(adc_channel channel) {
   }
 }
 
-/* An add routine no entry names here, the Z3815A's Primary oven
+/* An add routine no entry names here, the 58503A 3704's Primary oven
  * current's: filters the channel's reading into its monitor, the first
  * taken as it is (0x32076). */
 void monitor_filter_add(adc_channel channel) {
@@ -501,8 +502,9 @@ bool double_oven_warmed_up(void) { return oscillator_ready() != 0; }
  * tests the oven current's average (0x32486). */
 bool oven_warmed_up(void) { return oscillator_ready() != 0; }
 
-/* A report routine no entry names here, the Z3815A's Primary oven
- * current entry's: out of tolerance until double_oven_warmed_up
+/* A report routine no entry names here, the 58503A 3704's Primary oven
+ * current entry's, where the Z3815A's is its Oscillator current entry's,
+ * testing oven_warmed_up: out of tolerance until double_oven_warmed_up
  * (0x3233c). */
 void hmon_report_oven_warm(adc_channel channel) {
   hmon_report_tolerance(channel, !double_oven_warmed_up());

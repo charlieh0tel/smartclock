@@ -1,3 +1,21 @@
+smartclockmon (1.10.11-1) unstable; urgency=low
+
+  * smartclock-cli clear-error reads the receiver's error queue empty
+    and prints each entry it removed.  It exits 3 when it removed
+    entries, 0 when the queue was already empty.
+  * The direct commands print on stderr the receiver errors that
+    identifying the receiver, or diagnose's own queries, read off the
+    queue.  Before, only some were shown.
+  * smartclock-cli diagnose through a daemon lists each hardware fault
+    by name, as it does run directly.
+  * A 58540A's hardware condition register names only the bits every
+    model shares; any other set bit is reported as "bit N set".
+  * Every web view but the kiosk takes a refresh= it does not offer
+    out of its address and its links.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Mon, 07 Dec 2026 20:56:14 -0800
+
 smartclockmon (1.10.10-1) unstable; urgency=low
 
   * smartclock-sensord keeps a TEMPer2's inner reading when the stick's

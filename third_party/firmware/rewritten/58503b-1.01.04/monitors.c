@@ -265,10 +265,7 @@ void watchdog_report(void) {
   watchdog_spool = 0;
 }
 
-/* The 58503A 3704's health monitor channels, by channel, as the image
- * has them (hmon_channel_entry), so that hmon_channel_read
- * and the monitor step call the C's routines, with its argument
- * layout.  MONITORS_NO_EVENT is an entry's "none", 0x16, which
+/* MONITORS_NO_EVENT is an hmon_channels entry's "none", 0x16, which
  * hmon_report_tolerance compares with and does not raise (0x317c2,
  * 0x31826); 0x16 is STATUS_INPUT_OVERRUN's code. */
 static const status_condition_code MONITORS_NO_EVENT = STATUS_INPUT_OVERRUN;
@@ -304,7 +301,7 @@ static void monitors_filter(adc_monitor* monitor, float reading) {
   }
 }
 
-/* hmon_channels' add routine but for the Primary oven current's: puts
+/* hmon_channels' add routine but for the Oscillator current's: puts
  * the channel's reading in its monitor's ring of ten and, once ten are
  * in, keeps their mean (0x315fa).  The Z3805A's takes a monitor and a
  * reading. */
@@ -328,8 +325,9 @@ void monitor_average_add(adc_channel channel) {
   }
 }
 
-/* The Primary oven current's add routine: filters the channel's reading
- * into its monitor, the first taken as it is (0x31680). */
+/* The Oscillator current's add routine, entry 6's: filters the
+ * channel's reading into its monitor, the first taken as it is
+ * (0x31680). */
 void monitor_filter_add(adc_channel channel) {
   adc_monitor* monitor = &adc_monitors[channel];
 
@@ -480,9 +478,10 @@ uint8_t portgp_read_steady(uint8_t mask) {
 /* Starts every ADC monitor afresh (0x336c4). */
 void monitors_reset(void) { adc_monitors_reset(); }
 
-/* The Primary oven current entry's check: 1 while the loop is in holdover
- * to normal, the stages 3 to 6, else 0 (0x3195e).  The image compares
- * pll.stage as a signed byte, which for an enum of 0 to 9 is the same. */
+/* The Oscillator current entry's check, entry 6's: 1 while the loop is
+ * in holdover to normal, the stages 3 to 6, else 0 (0x3195e).  The
+ * image compares pll.stage as a signed byte, which for an enum of 0 to 9
+ * is the same. */
 uint8_t hmon_check_pll_stage(adc_channel channel) {
   return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL;
 }
@@ -557,7 +556,8 @@ float hmon_convert_antenna_current(uint8_t reading) {
   return monitors_scaled(reading, MONITORS_CURRENT_SCALE);
 }
 
-/* hmon_channels' Primary oven current convert routine (0x31510). */
+/* hmon_channels' Oscillator current convert routine, entry 6's
+ * (0x31510). */
 float hmon_convert_oscillator_current(uint8_t reading) {
   return monitors_scaled(reading, MONITORS_CURRENT_SCALE);
 }
@@ -644,17 +644,18 @@ void hmon_reset(void) {
 }
 
 /* Whether the oven reads below its hmon_channels entry's maximum, -2,
- * which the image reads from the table (0x313e8), the Primary oven
- * current entry's warm-up test (0x313da), the 58503A 3704's; the
- * Z3815A's and the Z3816A's test the oscillator current's average below
- * its entry's maximum, 340 and 650. */
+ * which the image reads from the table (0x313e8), the 58503A 3704's
+ * warm-up test (0x313da), which hmon_report_oven_warm calls (0x31946);
+ * the Z3815A's and the Z3816A's test the oscillator current's average
+ * below its entry's maximum, 340 and 650. */
 bool oven_warmed_up(void) {
   return float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
          0;
 }
 
-/* The Primary oven current entry's report routine: out of tolerance
- * until oven_warmed_up (0x31946), where the 58503A 3704's takes
+/* A report routine no hmon_channels entry names and nothing calls,
+ * the 58503A 3704's Primary oven current entry's: out of tolerance until
+ * oven_warmed_up (0x31946), where the 58503A's takes
  * double_oven_warmed_up. */
 void hmon_report_oven_warm(adc_channel channel) {
   hmon_report_tolerance(channel, !oven_warmed_up());

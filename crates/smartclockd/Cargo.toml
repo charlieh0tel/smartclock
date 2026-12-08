@@ -37,13 +37,9 @@ signal-hook = "0.4.4"
 # the other binaries ride along as assets, and "make deb" builds the
 # workspace first and then packages without rebuilding.
 #
-# The two packages move in lockstep: this one requires smartclock-utils
-# of exactly its own version.  cargo-deb has no variable for the
-# package's version, so it is written out, as the version plus the
-# revision cargo-deb gives a release, and kept in step three ways:
-# "make release" moves it with the workspace version, "make deb" gives
-# a snapshot its own version in place of it (packaging/retarget-deb.sh),
-# and tests/packages.rs fails if it and the workspace version disagree.
+# This package requires smartclock-utils of exactly its own version,
+# written out as the release's, since cargo-deb has no variable for it
+# (RELEASING.md, "Versions").
 #
 # temper is recommended, not required: without its udev rules a TEMPer
 # stick's hidraw node is root's alone, so smartclock-sensord cannot read

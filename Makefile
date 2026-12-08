@@ -601,14 +601,9 @@ DEB_MANIFESTS := $(DEB_CRATES:%=crates/%/Cargo.toml)
 # built; that is the point, --no-build means they are already there.
 deb:
 	$(CARGO) build --release --workspace
-# -q keeps the output to the artifact paths.
-# A snapshot overrides the version with its own stamp, so two builds of
-# different code cannot share one, and its relations to its sibling are
-# rewritten from the release version Cargo.toml names to that stamp.  A
-# build standing on a release tag does neither: cargo-deb then takes
-# Cargo.toml's version with revision 1, which is what CI does too, so
-# the package built here and the package built from the tag are the
-# same version rather than 0.1.0 against 0.1.0-1.
+# -q keeps the output to the artifact paths.  A snapshot gets its own
+# version, and its relations retargeted to it; a build on a release tag
+# gets cargo-deb's x.y.z-1 (RELEASING.md, "Versions").
 	@v=$$(./target/release/smartclockd --version | awk '{print $$2}'); \
 	for crate in $(DEB_CRATES); do \
 	  case "$$v" in \
@@ -619,27 +614,12 @@ deb:
 	  esac || exit 1; \
 	done
 
-# Cut a release: one version, in both places that must agree, tagged.
-#
-# The package version and the changelog are what apt compares, and the
-# build stamp reads the tag, so all three have to move together.  Doing
-# it by hand means one of them is eventually forgotten and an upgrade
-# silently is not one.  Refuses a dirty tree, since the tag would name a
-# commit that does not contain what was built.
-#
-#     make release
-#
-# The version comes from Cargo.toml, which the previous release already
-# set to the one being prepared -- that is what "Open x.y.z for
-# development" does.  Naming it again on the command line was a second
-# source of truth for a number that is already written down, and
-# nothing checked the two agreed.  `make release VERSION=x.y.z` still
-# works, for releasing something other than the version in hand, and is
-# refused if it disagrees with Cargo.toml.
+# Make a release's two commits (RELEASING.md, "Cutting a release").
+# Refuses a dirty tree, since the release commit would not hold what was
+# built, and a version already tagged.
 CARGO_VERSION = $(shell sed -n '0,/^version = "\(.*\)"/s//\1/p' Cargo.toml)
 VERSION ?= $(CARGO_VERSION)
-# The version development continues on once VERSION is released: the
-# next patch, so a snapshot sorts after the release it follows.
+# The version development continues on once VERSION is released.
 NEXT_VERSION = $(shell echo "$(VERSION)" | awk -F. '{printf "%d.%d.%d", $$1, $$2, $$3 + 1}')
 
 release:
@@ -663,26 +643,18 @@ release:
 	$(CARGO) build --workspace
 	git add Cargo.toml Cargo.lock packaging/debian/changelog
 	git commit -m "Release $(VERSION)"
-	git tag -a "v$(VERSION)" -m "Release $(VERSION)"
-# Open the next patch version straight away.  A snapshot takes its
-# version from Cargo.toml, so while that still names the version just
-# released, every commit after the tag builds as 0.1.1-0~git..., which
-# sorts BELOW 0.1.1-1: apt would offer to replace a newer dev build with
-# the older release.  Moving to the next version means those snapshots
-# read 0.1.2-0~git... and sit where they belong, after the release they
-# follow and before the one they precede.  The changelog is not touched;
-# there is nothing to say about a version nobody has released yet.
-# The packages' relations to each other name the version too, as the
-# release cargo-deb would make of it (crates/smartclockd/Cargo.toml).
+# Open the next patch version at once, the packages' relations with it
+# (RELEASING.md, "Versions").
 	sed -i '0,/^version = ".*"/s//version = "$(NEXT_VERSION)"/' Cargo.toml
 	sed -i 's/(\(=\|<<\) $(subst .,\.,$(VERSION))-1)/(\1 $(NEXT_VERSION)-1)/' $(DEB_MANIFESTS)
 	$(CARGO) build --workspace
 	git add Cargo.toml Cargo.lock $(DEB_MANIFESTS)
 	git commit -m "Open $(NEXT_VERSION) for development"
 	@echo
-	@echo "Tagged v$(VERSION), and Cargo.toml now reads $(NEXT_VERSION)."
-	@echo "Push the tag to build and publish:"
-	@echo "    git push origin main && git push origin v$(VERSION)"
+	@echo "Committed Release $(VERSION) and Open $(NEXT_VERSION) for development."
+	@echo "Open a pull request with both; once it is merged, tag main's"
+	@echo "Release $(VERSION) commit v$(VERSION) and push the tag"
+	@echo "(RELEASING.md, \"Cutting a release\")."
 
 # The GitHub release's notes, as the release workflow sets them from the
 # newest changelog entry; for checking before a tag is pushed.

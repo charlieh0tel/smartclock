@@ -70,9 +70,9 @@ here, where they go stale unnoticed.
   spelling.
 - Keep documentation (.md files) up to date with code changes, in the
   same commit as the change.  This means all of them: `README.md`,
-  `PLAN.md` and everything in `docs/`.  A decision that is reversed, a
-  phase that is finished, or a figure that is retracted is a
-  documentation change as much as a code one.
+  `PLAN.md`, `RELEASING.md` and everything in `docs/`.  A decision
+  that is reversed, a phase that is finished, or a figure that is
+  retracted is a documentation change as much as a code one.
 - Every figure a doc quotes from a tool's output (a count, size,
   percentage or timing) is checked by a `make` target against a fresh
   run, as `make check-report-figures` checks the function check's

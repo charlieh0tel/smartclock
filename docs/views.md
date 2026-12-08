@@ -286,7 +286,9 @@ what was shown before the new one is read, an answer that arrives for
 the last receiver is dropped, and when a daemon goes, what was read
 from it is cleared and read again once it is back.  Playwright tests
 check that in a browser against a faked API: `make test-web`, after
-`make web-deps` once, and in CI (`.github/workflows/web.yml`).
+`make web-deps` once, and in CI (`.github/workflows/web.yml`), which
+uploads a screenshot of each failed test as the `playwright-screenshots`
+artifact, kept seven days.
 
 Pages show only the columns the chosen unit measures: a reading it
 cannot take -- a Z3801A or Z3805A has no internal temperature -- is

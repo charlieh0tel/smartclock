@@ -91,6 +91,14 @@ jobs:
       - run: PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install --with-deps chromium
         working-directory: crates/smartclock-web/tests/browser
       - run: make test-web
+      # Playwright's screenshot of each failed test.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-screenshots
+          path: crates/smartclock-web/tests/browser/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   emulator-web:
     # The emulator's browser build, the 58503A's (make emulator-web), the

@@ -248,7 +248,8 @@ and all, runs in a browser at
 `make ci` runs CI's Rust checks: formatting, clippy, the tests, the
 `no_std` builds of `smartclock-gps`, `smartclock-ubx` and `smartclock-gps-ublox`
 (`make check-no-std`, after `make no-std-targets` once) and the API documentation (`make doc`), in
-which a rustdoc warning is an error.  The tests include
+which a rustdoc warning is an error, and the release tagger's refusals
+(`make test-release-tag`).  The tests include
 `make check-engine-vectors`, the Oncore and Furuno models' recorded exchanges;
 `make engine-vectors` rewrites their answers from the model.
 The firmware's checks are their own CI job.  `make test-web` runs the

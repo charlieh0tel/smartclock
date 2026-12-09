@@ -936,7 +936,8 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   function, so that names inside a reading cannot change the file;
   three bare imports of an image give byte-identical exports.
 - A field's or global's coded values are an enum in the image's
-  `smartclock.h` typing it, never a local enum.
+  `smartclock.h` typing it (shared through `common/types` where
+  identical), never a local enum; so are a SCPI choice index's.
 - Hand-written C must not use a bare literal where an enumerator or
   named constant exists (`make check-magic-numbers`, in CI); whether a
   literal passed as a parameter means the same each time is a reader's

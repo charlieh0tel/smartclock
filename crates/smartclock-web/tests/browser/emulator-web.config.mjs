@@ -12,7 +12,12 @@ export default defineConfig({
   testDir: ".",
   testMatch: "emulator-web.spec.mjs",
   timeout: 60000,
-  use: { baseURL: `http://127.0.0.1:${PORT}` },
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    // A screenshot of each failed test, kept in test-results/ for CI to
+    // upload; not a trace, see playwright.config.mjs.
+    screenshot: "only-on-failure",
+  },
   webServer: {
     command: `node static-server.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,

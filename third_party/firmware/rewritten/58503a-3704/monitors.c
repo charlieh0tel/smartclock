@@ -396,18 +396,19 @@ uint8_t hmon_check_antenna_current(void) {
           float_compare(average, ANTENNA_CURRENT_MOST) > 0);
 }
 
-/* The oven's warm-up threshold, in the reading's volts. */
-static const float MONITORS_OVEN_WARM = -2.0f;
-
-/* Whether the oven reads below -2, powerup's warm-up test (0x2233a). */
+/* Whether the oven reads below its hmon_channels entry's maximum, -2,
+ * powerup's warm-up test (0x2233a).  The image reads the entry
+ * (0x22420); gcc folds it, since this image defines the table in C. */
 bool oven_warmed_up(void) {
-  return float_compare(adc_average(ADC_OVEN), MONITORS_OVEN_WARM) < 0;
+  return float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
+         0;
 }
 
 /* oven_warmed_up's test again: the 58503A's reads the oven, not the
  * Z3805A's double oven (0x22362). */
 bool double_oven_warmed_up(void) {
-  return float_compare(adc_average(ADC_OVEN), MONITORS_OVEN_WARM) < 0;
+  return float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
+         0;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the

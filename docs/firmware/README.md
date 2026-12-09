@@ -405,9 +405,7 @@ in the math library's name table; a structure is copied by `MOVE.L
 (A1)+,(A0)+`, in a `DBF D1` loop or unrolled, as figure 5-1 (page 99)
 shows; and a sparse `switch` is a binary search ending in short runs
 of compares, as page 96 says (the Z3817A 3752's `0x21690`).  Against
-it: the name table has float versions of the math functions, `acosf`
-on, which the manual's list of its routines (pages 136 to 140) lacks;
-`qsort` keeps its comparator in a
+it: `qsort` keeps its comparator in a
 static (`libc.md`), though table 6-1 (page 126) does not list it as
 not reentrant; the 58503A 3704's float divide is not always nearest
 (`softfloat.md`); and where the manual drops LINK only from a function
@@ -420,10 +418,17 @@ assembler comment (figure 4-3).  A check against the
 real A.04.10 compiler confirmed the calling convention: it pushes a
 `char` in the slot's high byte, promotes variadic arguments, returns an
 8-byte structure in D0:D1 and addresses globals by absolute long, all
-as the images do.  Its libraries lack `acosf` and `fremf` too, so the
-images' library is neither the manual's (A.04.00) nor A.04.10's, and
-where A.04.10 saves two registers with two `move.l` the images use
-`movem`.  The images may be a different or customized release.  Motorola's VP Oncore firmware shows
+as the images do.  The float math names in the exception messages,
+`acosf` to `fremf`, are strings in the trap handler's tables, which
+A.04.10 ships too.  That handler's code and the floating-point
+runtime are A.04.10's byte for byte, relocated addresses aside; only
+the handler's three `?????` padding strings are spaced differently.
+Most of the C and math library is not A.04.10's: the images' `memcmp`
+uses the CPU32's `extb.l`, which A.04.10's 68000 library cannot, and
+the images often save two registers with one `movem`, where A.04.10
+uses two `move.l`.  So the images share A.04.10's trap handler and
+floating-point runtime but not its C library, and may be a different
+or customized release.  Motorola's VP Oncore firmware shows
 the same convention, `switch` code and floating-point entries, without
 the library's messages
 ([oncore-vp](https://github.com/charlieh0tel/oncore-vp/blob/main/docs/memory-map.md),

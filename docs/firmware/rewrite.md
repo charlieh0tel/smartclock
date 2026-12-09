@@ -152,8 +152,9 @@ out the image's arguments from it.
   from: a lead, a pairing the seeding finds changed below its carrying
   threshold, takes its base's name, its note saying how it was paired
   ([`PLAN.md`](../../PLAN.md), "Seeding a port's names"), and how a
-  function differs from another image's of its name is its names
-  file note's to say.  `make check-plain-names`
+  function differs from another image's of its name, or runs on other
+  hardware (DUART channel B, the SCI), is its names file note's to say.
+  A routine is named for its role, not its device.  `make check-plain-names`
   (`tools/firmware/plain_names.py`) fails where the hand-written C or a
   names file's name column names a function with an image's suffix,
   `_58503a`, `_z3805a`, `_z3801a`, `_z3815a`, `_58503b` or `_z3816a`;

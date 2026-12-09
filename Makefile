@@ -67,7 +67,7 @@ hooks:
 # core, which builds QEMU from C (cmake, ninja if found, libclang) and
 # stays out of ci and `make windows`; its default core, mc683xx, is in
 # every build.
-ci: fmt-check clippy test check-no-std doc
+ci: fmt-check clippy test check-no-std doc test-release-tag
 
 fmt:
 	$(CARGO) fmt --all

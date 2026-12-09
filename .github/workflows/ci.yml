@@ -94,6 +94,16 @@ jobs:
       - run: make check-citations
         if: ${{ !cancelled() }}
 
+  release-tag:
+    # packaging/release-tag.sh's refusals and its push, against
+    # throwaway repositories, `make test-release-tag`.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make test-release-tag
+
   workflows:
     # The workflows pass actionlint, with shellcheck on their run:
     # steps (the runner image has it).  `make lint-workflows`.

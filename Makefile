@@ -18,7 +18,7 @@ CARGO ?= cargo
 # identical version as a no-op: the binaries change or they do not, and
 # nothing from the outside says which.
 
-.PHONY: all build windows no-std-targets check-no-std check-engine-vectors engine-vectors hooks ci fmt fmt-check clippy test test-hw web-deps test-web screenshots doc docs pages check-pages clean deb release release-tag release-notes install-service
+.PHONY: all build windows no-std-targets check-no-std check-engine-vectors engine-vectors hooks ci fmt fmt-check clippy test test-hw web-deps test-web screenshots doc docs pages check-pages clean deb release release-tag test-release-tag release-notes install-service
 
 all: build
 
@@ -667,6 +667,12 @@ release:
 # be that one.
 release-tag:
 	CARGO='$(CARGO)' ./packaging/release-tag.sh $(if $(filter command line environment,$(origin VERSION)),'$(VERSION)')
+
+# release-tag.sh's refusals and its push, against throwaway repositories
+# and a stand-in cargo audit (packaging/test-release-tag.sh); ci.yml
+# runs it.
+test-release-tag:
+	./packaging/test-release-tag.sh
 
 # The GitHub release's notes, as the release workflow sets them from the
 # newest changelog entry; for checking before a tag is pushed.

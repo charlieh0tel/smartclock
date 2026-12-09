@@ -85,7 +85,8 @@ so cargo-audit must be installed where a release is cut
    commit's `Cargo.toml` and changelog name x.y.z, and `cargo audit`
    passes on that commit's `Cargo.lock`.  It then makes the annotated
    tag, checks it is on `origin/main`, and pushes the tag alone
-   (`packaging/release-tag.sh`).
+   (`packaging/release-tag.sh`; `make test-release-tag` proves its
+   refusals against throwaway repositories, and CI runs it).
 
 
 ## The changelog entry

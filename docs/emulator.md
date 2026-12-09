@@ -1320,8 +1320,9 @@ to `HP 58503A`, its console answering `*IDN?`, the EEPROM kept for
 the next visit and forgotten, and the antenna moved to a location given
 the page); `node --test`'s
 output gives the board time the Node test ran and how long it took.
-web.yml's `emulator-web` job runs it, and `make emulator-wasm` lints the
-crate for wasm32.
+web.yml's `emulator-web` job runs it, uploading a screenshot of each
+failed browser test as `playwright-emulator-web-screenshots`, kept
+seven days, and `make emulator-wasm` lints the crate for wasm32.
 
 ## The controls
 

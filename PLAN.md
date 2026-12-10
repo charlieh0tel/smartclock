@@ -161,7 +161,9 @@ is the safety boundary.
 
 `--allow-raw` is not a permission but a mode, looked at before any
 class: the daemon passes each command through as the client wrote it,
-unchecked and not respelled, at the owner's word that raw means raw.
+unchecked and not respelled, at the owner's word that raw means raw,
+except a `bulk` query the table lists, refused as without raw: raw is
+for commands the table lacks, and an outage is an outage.
 The table then only labels the audit row -- its class, or `unknown`
 for a command it lacks or a chain, which is not its first header with
 the rest as an argument -- and decides the refresh after it: a table
@@ -203,8 +205,10 @@ test pins the entries that ask: as a default it let
 `:SYSTem:LANGuage? "INSTALL"` through a daemon started with no flags.
 `bulk` marks a query whose answer outlasts one exchange's deadline,
 the full log read alone; `probe` skips it rather than time out
-mid-answer and fail the drain that follows.  It is a property of the
-command, not a model, so it stays apart from the `models` lists.
+mid-answer and fail the drain that follows, and the daemon refuses it
+to clients, raw or not, since that failed drain drops its port.  It is
+a property of the command, not a model, so it stays apart from the
+`models` lists.
 
 Two dialects, not four (`097-59551-02` shows the 58503A tree is
 essentially the 58503B's): 58503A/B and 59551A, and Z3801A/Z3816A; the

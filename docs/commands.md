@@ -46,7 +46,8 @@ audit of the model.  The table cites the evidence beside each.
 
 Marked `bulk`: the answer can run far past the status screen, the
 longest reply one exchange's deadline is sized for.  `smartclock-cli
-probe` skips these: `:DIAGnostic:LOG:READ:ALL?`.
+probe` skips these and the daemon refuses them:
+`:DIAGnostic:LOG:READ:ALL?`.
 
 ## Undocumented
 

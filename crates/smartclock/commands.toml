@@ -43,7 +43,8 @@
 # bulk:      true for a query whose answer can run far past the status
 #            screen, the longest reply one exchange's deadline is
 #            sized for (session.rs, LONGEST_REPLY_BYTES).  `probe`
-#            skips it.  Absent means false.  Mark only on evidence of
+#            skips it; the daemon refuses it, --allow-raw or not.
+#            Absent means false.  Mark only on evidence of
 #            the answer's size, a manual's bound or a recorded reply.
 # cite:      page in the dialect's manual: for 097-59551-02, the
 #            printed page of the issue in third_party/hp, not its

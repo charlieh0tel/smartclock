@@ -412,12 +412,14 @@ pub fn spec_for(dialect: Dialect, model: &str, id: CommandId) -> Option<&'static
 /// other model is asked everything its tree has, as it was before the
 /// lists bound anyone, so a receiver nobody has audited is not starved
 /// of what it answers -- except an entry naming only audited models,
-/// which is theirs alone and would draw -113 from the rest.  Compared
-/// without case.
+/// which is theirs alone and would draw -113 from the rest.  No model
+/// is asked an entry whose `not_asked` names it, a handler its
+/// firmware stubs.  Compared without case.
 fn asked(spec: &Spec, model: &str) -> bool {
     let complete = |m: &str| COMPLETE_MODELS.iter().any(|c| c.eq_ignore_ascii_case(m));
-    spec.models.iter().any(|m| m.eq_ignore_ascii_case(model))
-        || (!complete(model) && !spec.models.iter().all(|m| complete(m)))
+    let names = |list: &[&str]| list.iter().any(|m| m.eq_ignore_ascii_case(model));
+    !names(spec.not_asked)
+        && (names(spec.models) || (!complete(model) && !spec.models.iter().all(|m| complete(m))))
 }
 
 /// A satellite count as an unsigned number.
@@ -788,14 +790,35 @@ mod tests {
         for model in ["Z3801A", "Z3805A", "Z3815A", "Z3816A"] {
             for spec in Dialect::Z3801.specs() {
                 let theirs_alone = spec.models.iter().all(|m| COMPLETE_MODELS.contains(m));
-                assert_eq!(asked(spec, model), !theirs_alone, "{model} {:?}", spec.id);
+                let stubbed = spec.not_asked.contains(&model);
+                assert_eq!(
+                    asked(spec, model),
+                    !theirs_alone && !stubbed,
+                    "{model} {:?}",
+                    spec.id
+                );
             }
         }
+        // Less only what an entry's not_asked names.
         for model in ["58503A", "58503B", "59551A", "58540A"] {
             for spec in Dialect::Hp58503.specs() {
-                assert!(asked(spec, model), "{model} {:?}", spec.id);
+                let stubbed = spec.not_asked.contains(&model);
+                assert_eq!(asked(spec, model), !stubbed, "{model} {:?}", spec.id);
             }
         }
+    }
+
+    #[test]
+    fn a_model_is_not_asked_what_its_firmware_stubs() {
+        let asked_of = |model, id| spec_for(Dialect::Hp58503, model, id).is_some();
+        // The 58503B 1.01.04 handler answers -113 and nothing else.
+        assert!(!asked_of("58503B", CommandId::Temperature));
+        assert!(!asked_of("58503b", CommandId::Temperature));
+        // The rest of its oscillator step is still asked.
+        assert!(asked_of("58503B", CommandId::OvenCurrent));
+        assert!(asked_of("58503B", CommandId::EfcAbsolute));
+        // The 58503A answers it.
+        assert!(asked_of("58503A", CommandId::Temperature));
     }
 
     #[test]

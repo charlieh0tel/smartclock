@@ -224,8 +224,12 @@ provenance -- the manual's models, the unit a discovery was swept on
 EFC and registers, which it answers but no list names; a model joins
 `complete` once its lists are audited.  An entry naming none but
 `complete` models is theirs alone, so a command only they have draws
-no -113 from the rest.  Only the polls and the `Device` reads
-are gated: the journal, the typed control handle and a client's own
+no -113 from the rest.  An entry's `not_asked`, beside its
+`models`, names models never asked it, for a handler their firmware
+provably stubs: the 58503B's 1.01.04 temperature query answers only
+-113.  It is per tree, as the models are, and leaves `complete` to mean
+audited: excluding one stub claims nothing about the rest of a model's
+lists.  Only the polls and the `Device` reads are gated: the journal, the typed control handle and a client's own
 command go by dialect, as the operator's choice.
 
 ### Condition registers, never event registers

@@ -108,8 +108,8 @@ pub enum Error {
 
     /// The dialect has a spelling, but the command table's list for it
     /// leaves out this model, whose lists are binding
-    /// ([`COMPLETE_MODELS`]).  Like `Unsupported`, nothing reached the
-    /// receiver.
+    /// ([`COMPLETE_MODELS`]), or its `not_asked` names this model.
+    /// Like `Unsupported`, nothing reached the receiver.
     ///
     /// [`COMPLETE_MODELS`]: crate::command::COMPLETE_MODELS
     #[error("the command table does not list {operation:?} for the {model}")]

@@ -326,6 +326,37 @@ fn a_z3817a_is_not_asked_what_its_lists_leave_out() {
 }
 
 #[test]
+fn a_58503b_is_not_asked_the_temperature_its_firmware_stubs() {
+    // Its 1.01.04 handler answers -113 and nothing else, which cost a
+    // round trip and a queued error on every medium pass.
+    let mut receiver = Receiver::default();
+    receiver.identity = "HEWLETT-PACKARD,58503B,L00000,1.01.04-D".to_owned();
+    receiver
+        .undefined
+        .push(":DIAGnostic:TEMPerature?".to_owned());
+    let mut device = device(receiver);
+    let mut snapshot = Snapshot::new(jiff::Timestamp::now());
+    device
+        .poll(Tier::Medium, &mut snapshot, jiff::Timestamp::now())
+        .expect("the medium tier");
+    assert!(
+        snapshot.polled.medium.failed.is_empty(),
+        "asked something refused: {:?}",
+        snapshot.polled.medium.failed
+    );
+    assert_eq!(snapshot.temperature, None);
+    assert!(snapshot.oven_current.is_some());
+    assert!(snapshot.efc_dac.is_some());
+    // Asked directly, it is absent without reaching the receiver.
+    assert_eq!(device.temperature().expect("not an error"), None);
+    let queue = device
+        .session()
+        .query(":SYSTem:ERRor?")
+        .expect("read the error queue");
+    assert_eq!(queue.lines, vec!["+0,\"No error\"".to_owned()]);
+}
+
+#[test]
 fn only_a_z3817a_is_asked_its_reference_status() {
     // The keyword is the Z3817A's alone in the z3801 tree.  Asked of a
     // Z3801A it would draw -113 on every medium pass; the entry names

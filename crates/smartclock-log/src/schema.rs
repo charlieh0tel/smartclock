@@ -364,6 +364,10 @@ mod tests {
         assert!(!z3805.contains(&"temperature_c"), "{z3805:?}");
         assert!(z3805.contains(&"time_interval_s"), "{z3805:?}");
         assert!(measured("58503A").contains(&"temperature_c"));
+        // Its firmware stubs the temperature, and the table says so.
+        let b58503 = measured("58503B");
+        assert!(!b58503.contains(&"temperature_c"), "{b58503:?}");
+        assert!(b58503.contains(&"oven_current"), "{b58503:?}");
         // Its tree has an oven-current keyword, but the handler is a
         // stub, and its binding lists leave it out.
         let z3817 = measured("Z3817A");

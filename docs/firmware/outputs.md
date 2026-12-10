@@ -589,7 +589,6 @@ and diffs each fixture with the committed one,
 
 The netlist is kept generated, in `target/`, not committed: it is the
 vendor's design re-expressed, and making it needs the viewer, which
-`check` and firmware CI clone at the pin.  When it is committed, it
-belongs beside the bitstreams in `third_party/firmware/images/fpga/`,
-noted in `third_party/NOTICE` as derived from them, as the decompiled
-C is.
+`check` and firmware CI clone at the pin.  The emulator's copy alone is
+committed, `crates/smartclock-emu/src/board/fpga/<image>.netlist`,
+which `check-lca` regenerates and diffs (`fpga-codegen.md`, "Status").

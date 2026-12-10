@@ -530,7 +530,7 @@ text, comments and white space aside, how the others differ, and
 whether the diffs class the same copies identical or relocated.  Same
 text is a candidate, not a move: rule 2 is checked only once the
 function is in `common/`.
-1339 functions are defined in two or more images' own C, 1251 of them the same
+1339 functions are defined in two or more images' own C, 1252 of them the same
 text in two or more, 747 the same in every image defining them, and 156
 with a copy differing from the most images' by a constant or a name alone.
 
@@ -1199,6 +1199,6 @@ name.  The Z3805A 1.01.03's, [`z3805a-1.01.03.md`](z3805a-1.01.03.md),
 seeded from the 58503B's and, for what the 58503B has no counterpart
 of, the Z3815A's, is the eighth image to share `common/`, every C
 function of it written by hand and held to the same standard.  The
-Z3805A 1.01.03's link requires all 2296 of its functions and finds each
-defined: 1808 by hand-written C, 476 by assembly and 12 as another routine's
+Z3805A 1.01.03's link requires all 2297 of its functions and finds each
+defined: 1809 by hand-written C, 476 by assembly and 12 as another routine's
 name.

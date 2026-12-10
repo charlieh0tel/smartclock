@@ -364,10 +364,15 @@ uint8_t oncore_filter_ignored_satellites(void) {
 }
 
 /* A send filter of the Oncore's carried code, which nothing here
- * references: 1 while GPS_ENGINE_SOFTWARE_8_4 is set (0x527fc).  The
- * next routine, unnamed (0x52810), tests GPS_ENGINE_LEAP_STATUS. */
+ * references: 1 while GPS_ENGINE_SOFTWARE_8_4 is set (0x527fc). */
 uint8_t oncore_filter_software_8_4(void) {
   return (gps.engine_low & GPS_ENGINE_SOFTWARE_8_4) != 0;
+}
+
+/* @@Gj's send filter in the Oncore's carried code, which nothing here
+ * references: 1 while GPS_ENGINE_LEAP_STATUS is set (0x52810). */
+uint8_t oncore_filter_leap_status(void) {
+  return (gps.engine_low & GPS_ENGINE_LEAP_STATUS) != 0;
 }
 
 /* The Oncore receiver ID's commit's settings for a "B" receiver, carried:

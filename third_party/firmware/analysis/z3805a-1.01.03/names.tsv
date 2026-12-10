@@ -2707,6 +2707,7 @@ installer::0x1014c0	function	installer_trap_5	context	trap #5's handler in the b
 0x43378	function	mux_set	read	a bare rts: diag_set_mux, the pForth word set_mux, calls it with its argument (0x2c69c), and it sets nothing; row added by hand for the Z3805A 1.01.03	void mux_set(uint8_t mux)	convention=c; confidence=read
 0x1048a8	label	atexit_functions	read	the functions atexit registers, by atexit_count (0x63d42), which call_atexit_functions calls last first (0x63d5c); row added by hand for the Z3805A 1.01.03	atexit_function *[32]
 0x1e0e8	function	duart_output_bit_set	read	sets or clears output port bits, as the Z3805A's duart_op0_set and duart_op1_set do for one bit each, keeping them in duart_shadow.output_reset with interrupts held off, or, while duart_shadow.field_0c is clear, in selftest.lamp_mask; nothing calls it; row added by hand for the Z3805A 1.01.03	void duart_output_bit_set(uint8_t bits, char set)
+0x52810	function	oncore_filter_leap_status	read	a send filter of the Oncore's carried code, which nothing here references: 1 while gps.engine_low's bit 5, GPS_ENGINE_LEAP_STATUS, is set (0x52818), the leap status bit of the 58503B 1.01.04's engine bytes moved down one, where the 58503B's oncore_filter_leap_status (0x58450) tests bit 6; analysis had typed its first word as data; row added by hand for the Z3805A 1.01.03	uint8_t oncore_filter_leap_status(void)	convention=c; confidence=read
 #
 # Rows from the second base, the Z3815A 4010's, for the functions and tables
 # the 58503B has no counterpart of
@@ -2859,7 +2860,6 @@ installer::0x1014c0	function	installer_trap_5	context	trap #5's handler in the b
 0x31cc2	entry		image_diff	88 bytes; 28 instructions, found handler; after scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD; calls: pllc_request_a, scpi_input_source
 0x31f80	entry		image_diff	88 bytes; 28 instructions, found handler; after scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE; calls: pllc_request_a, scpi_input_source
 0x46628	entry		image_diff	46 bytes; 17 instructions, found pointer; after pll_mode
-0x52810	entry		image_diff	20 bytes; 6 instructions, found gap; after oncore_filter_leap_status
 0x55888	entry		image_diff	2 bytes; 1 instructions, found pointer; after primary_unpack_records
 #
 # Leads: functions image_diff pairs with a 58503B (in the installer, Z3805A 3543B) function as changed

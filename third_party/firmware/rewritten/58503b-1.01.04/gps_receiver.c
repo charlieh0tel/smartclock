@@ -988,19 +988,19 @@ void gps_receiver_status_update(gps_receiver_number receiver,
  * averages, as gps_init and the console's clr_satview do (0x52ede,
  * 0x2b83a): the map, the hours seen, the ranges and the last hour, the
  * averages, the average and its count, and the Doppler bins (0x5421c). */
-void sky_statistics_clear(void) {
-  memset(sky_statistics.map, 0, sizeof sky_statistics.map);
-  memset(sky_statistics.used_range, 0,
-         sizeof sky_statistics.used_range + sizeof sky_statistics.hour);
-  memset(sky_statistics.unused_average, 0,
-         sizeof sky_statistics.unused_average);
-  sky_statistics.hours_seen = 0;
-  sky_statistics.samples = 0;
-  sky_statistics.average = 0.0f;
-  memset(sky_statistics.doppler_bins, 0, sizeof sky_statistics.doppler_bins);
+void satellite_view_clear(void) {
+  memset(satellite_view.map, 0, sizeof satellite_view.map);
+  memset(satellite_view.used_range, 0,
+         sizeof satellite_view.used_range + sizeof satellite_view.hour);
+  memset(satellite_view.unused_average, 0,
+         sizeof satellite_view.unused_average);
+  satellite_view.hours_seen = 0;
+  satellite_view.samples = 0;
+  satellite_view.average = 0.0f;
+  memset(satellite_view.doppler_bins, 0, sizeof satellite_view.doppler_bins);
 }
 
-/* The symbols of sky_statistics' map, sky_map_symbols' indexes: none,
+/* The symbols of satellite_view' map, satellite_view_characters' indexes: none,
  * a used satellite's level class 1 to 9 or none, then one tracked but
  * not used, without a Doppler, rising, at its apex or setting, and one
  * seen both rising and setting there. */
@@ -1112,7 +1112,7 @@ static uint16_t sky_doppler_bit(int16_t doppler) {
  * as it changes, the hour's bins, the fewest and most used, and the
  * running average of those tracked but not used, over at most 7201
  * samples (0x54276).  The Z3816A 4001's 0x51f38 is the same. */
-void sky_statistics_update(void) {
+void satellite_view_gather(void) {
   static const uint16_t AZIMUTH_LAST = 359;
   static const uint8_t ELEVATION_LAST = 89;
   static const uint8_t DEGREES_PER_BIN = 5;
@@ -1149,7 +1149,7 @@ void sky_statistics_update(void) {
                             : ELEVATION_LAST;
     uint8_t row = elevation / DEGREES_PER_BYTE;
     bool high = (elevation / DEGREES_PER_BIN) % 2 != 0;
-    uint8_t* cell = &sky_statistics.map[column][(int8_t)row];
+    uint8_t* cell = &satellite_view.map[column][(int8_t)row];
     uint8_t old = high ? *cell >> SKY_HIGH_SHIFT : *cell;
     uint8_t symbol = sky_symbol(entry, old & SKY_LOW_NIBBLE);
 
@@ -1175,18 +1175,18 @@ void sky_statistics_update(void) {
   }
   const uint8_t hour = time.hour;
 
-  if (hour != sky_statistics.hour) {
-    sky_statistics.samples = 0;
-    sky_statistics.used_range[hour] = RANGE_START;
-    sky_statistics.hour = hour;
-    sky_statistics.unused_average[hour] = 0;
-    sky_statistics.average = 0.0f;
-    sky_statistics.doppler_bins[hour].unused = 0;
-    sky_statistics.doppler_bins[hour].used = 0;
+  if (hour != satellite_view.hour) {
+    satellite_view.samples = 0;
+    satellite_view.used_range[hour] = RANGE_START;
+    satellite_view.hour = hour;
+    satellite_view.unused_average[hour] = 0;
+    satellite_view.average = 0.0f;
+    satellite_view.doppler_bins[hour].unused = 0;
+    satellite_view.doppler_bins[hour].used = 0;
   }
-  sky_statistics.doppler_bins[hour].unused |= unused_bins;
-  sky_statistics.doppler_bins[hour].used |= used_bins;
-  uint8_t* range = &sky_statistics.used_range[hour];
+  satellite_view.doppler_bins[hour].unused |= unused_bins;
+  satellite_view.doppler_bins[hour].used |= used_bins;
+  uint8_t* range = &satellite_view.used_range[hour];
 
   if (used < (uint32_t)(*range >> SKY_HIGH_SHIFT)) {
     *range &= SKY_LOW_NIBBLE;
@@ -1195,17 +1195,17 @@ void sky_statistics_update(void) {
     *range &= (uint8_t)~SKY_LOW_NIBBLE;
     *range |= used;
   }
-  sky_statistics.hours_seen |= 1u << hour;
-  if (sky_statistics.samples <= MOST_SAMPLES) {
+  satellite_view.hours_seen |= 1u << hour;
+  if (satellite_view.samples <= MOST_SAMPLES) {
     float total =
         float_add(integer_to_float(count - used),
-                  float_multiply(unsigned_to_float(sky_statistics.samples),
-                                 sky_statistics.average));
+                  float_multiply(unsigned_to_float(satellite_view.samples),
+                                 satellite_view.average));
 
-    sky_statistics.average =
-        float_divide(total, integer_to_float(sky_statistics.samples + 1));
-    sky_statistics.unused_average[hour] = (uint8_t)double_to_unsigned(
-        double_add(ROUNDING, float_to_double(sky_statistics.average)));
-    sky_statistics.samples++;
+    satellite_view.average =
+        float_divide(total, integer_to_float(satellite_view.samples + 1));
+    satellite_view.unused_average[hour] = (uint8_t)double_to_unsigned(
+        double_add(ROUNDING, float_to_double(satellite_view.average)));
+    satellite_view.samples++;
   }
 }

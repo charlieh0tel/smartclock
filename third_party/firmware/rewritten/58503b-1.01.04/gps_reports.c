@@ -1081,10 +1081,10 @@ void gps_print_process_monitor(void) {
          (uint32_t)gps_counts.status_monitor_failures);
 }
 
-/* Prints the Sat View page, from sky_statistics, for the console's
+/* Prints the Sat View page, from satellite_view, for the console's
  * pr_satview (gps_console_request, 0x5367a): the map of the satellites' places,
  * a row for each 5 degrees of elevation from 85 down, its edge ':' below the
- * elevation mask, each place its symbol of sky_map_symbols; then a
+ * elevation mask, each place its symbol of satellite_view_characters; then a
  * histogram of the satellites used in each hour seen, a row for each
  * count from the engine's channels, at least 6, down to 0, '|' within
  * the hour's fewest and most and ':' at the average of those tracked but
@@ -1092,7 +1092,7 @@ void gps_print_process_monitor(void) {
  * seen, '||' for a used satellite's and '..' for another's; and a line
  * marking the hour last sampled (0x4f6d8).  The Z3816A 4001's 0x4d3b2
  * is the same. */
-void gps_print_sat_view(void) {
+void satellite_view_print(void) {
   static const uint8_t COLUMNS = 72;
   static const uint8_t ROWS = 9;
   static const uint8_t DEGREES_PER_ROW = 10;
@@ -1125,10 +1125,10 @@ void gps_print_sat_view(void) {
     uint8_t column;
 
     for (column = 0; column < COLUMNS; column++) {
-      uint8_t cell = sky_statistics.map[column][row];
+      uint8_t cell = satellite_view.map[column][row];
 
-      upper[column] = sky_map_symbols[cell >> SKY_HIGH_SHIFT];
-      lower[column] = sky_map_symbols[cell & SKY_LOW_NIBBLE];
+      upper[column] = satellite_view_characters[cell >> SKY_HIGH_SHIFT];
+      lower[column] = satellite_view_characters[cell & SKY_LOW_NIBBLE];
     }
     upper[column] = 0;
     lower[column] = 0;
@@ -1154,14 +1154,14 @@ void gps_print_sat_view(void) {
     uint8_t hour;
 
     for (hour = 0; hour < SKY_HOURS; hour++) {
-      const bool seen = (sky_statistics.hours_seen & (1u << hour)) != 0;
-      const uint8_t range = sky_statistics.used_range[hour];
+      const bool seen = (satellite_view.hours_seen & (1u << hour)) != 0;
+      const uint8_t range = satellite_view.used_range[hour];
 
       if (seen && used <= (int32_t)(range & SKY_LOW_NIBBLE) &&
           used >= (int32_t)(range >> SKY_HIGH_SHIFT)) {
-        hours[hour] = used == sky_statistics.unused_average[hour] ? ':' : '|';
+        hours[hour] = used == satellite_view.unused_average[hour] ? ':' : '|';
         end = hour + 1;
-      } else if (seen && used == sky_statistics.unused_average[hour]) {
+      } else if (seen && used == satellite_view.unused_average[hour]) {
         hours[hour] = '.';
         end = hour + 1;
       } else {
@@ -1175,8 +1175,8 @@ void gps_print_sat_view(void) {
       uint16_t used_bins = 0;
 
       for (hour = 0; hour < SKY_HOURS; hour++) {
-        unused_bins |= sky_statistics.doppler_bins[hour].unused;
-        used_bins |= sky_statistics.doppler_bins[hour].used;
+        unused_bins |= satellite_view.doppler_bins[hour].unused;
+        used_bins |= satellite_view.doppler_bins[hour].used;
       }
       printf("      ");
       uint16_t bit = 1;
@@ -1191,7 +1191,7 @@ void gps_print_sat_view(void) {
     printf("      %s\r\n", used <= KEY_ROWS ? KEYS[used] : "");
   }
   libc_copy(hours, "========================");
-  hours[sky_statistics.hour] = '-';
+  hours[satellite_view.hour] = '-';
   printf("   %s      ============================\r\n", hours);
   console_write(
       "Hr 0 0 0 0 0 1 1 1 1 1 2 2       +3 2 2 1 1 0 0 0 1 1 2 2 3-\r\n");

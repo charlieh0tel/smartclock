@@ -420,7 +420,7 @@
 0x101b6a	label	gps_status_print_interval	structures.md	abr_stat's argument, through gps_command code 7: oncore_position_message prints gps_debug_status every that many @@Ba, 0 for never	uint8_t
 0x101b6b	label	gps_status_print_count	structures.md	oncore_position_message's count of @@Ba toward gps_status_print_interval	uint8_t
 0x101b6c	label	fpga_programming	structures.md	set while fpga_program runs; gps_pps_check and internal_pps_check skip their checks while it is set	uint8_t
-0x101b71	label	outer_oven_enabled	structures.md	set where powerup and pll_check_reference raise PGP5, the outer oven's enable; hmon_check_supplies checks the double oven only while set; pps_monitors_reset clears it	uint8_t
+0x101b71	label	outer_oven_enabled	structures.md	set where powerup and pll_reference_check raise PGP5, the outer oven's enable; hmon_check_supplies checks the double oven only while set; pps_monitors_reset clears it	uint8_t
 0x101b72	label	adc_monitors	structures.md	the health monitor's eight ADC monitors, by hmon_check_supplies' step: temperature, double oven, +15V, oscillator current, 5V, oven, -15V, antenna current	adc_monitor[8]
 0x101d94	label	log_page_buffer	structures.md	log_read loads a page here and formats its entries	log_page
 0x101dd4	label	log_page_number	structures.md	the page log_page_buffer holds	int16_t
@@ -1171,7 +1171,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x43804	function	holdover_ti_reset	context	clears holdover's TI statistics
 0x4381e	function	holdover_ti_add	context	adds a TI reading to holdover's statistics: a sum, a sum weighted by count, the count and the largest magnitude
 0x43916	function	holdover_ti_max	context	the largest TI magnitude holdover has seen, for holdover_within_limit; a float in D0 (0x43916)	float holdover_ti_max(void)
-0x46188	function	pll_check_reference	context	waits for an interval reading, sets fault bits at pll +0x11 (2 no GPS, 4 no reading, 0x10 internal 1PPS dead) and sets the clock from the reference; 1 if all is well, 2 if faulted	pll_stage_result pll_check_reference(bool same_stage)
+0x46188	function	pll_reference_check	context	waits for an interval reading, sets fault bits at pll +0x11 (2 no GPS, 4 no reading, 0x10 internal 1PPS dead) and sets the clock from the reference; 1 if all is well, 2 if faulted	pll_stage_result pll_reference_check(bool same_stage)
 0x44e8e	function	fine_sync_adjust	context	for a TI beyond 1e-7 requests a sync of one to three steps of 100 ns, and returns the steps, 4 for beyond 3e-7; fine stores it as pll.fine_index
 0x46290	function	clock_set_from_reference	context	takes the seconds from an FPGA count and the uptime, clamped to 0 to 59, adds them to the clock's time and sets it
 0x4173e	function	aging_fit_collect	context	if the curv task has signaled 0x100, copies its fit's results into pll; efc_history_update calls it first

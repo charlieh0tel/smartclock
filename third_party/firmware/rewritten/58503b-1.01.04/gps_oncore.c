@@ -324,7 +324,7 @@ int32_t gps_message_to_text(uint8_t* message, uint8_t length, char* text) {
 
 /* The second @@Fa entry's send filter: 1 for an "R" receiver
  * (0x582ac). */
-uint8_t oncore_filter_signal_cn(void) {
+uint8_t oncore_filter_ut_plus(void) {
   return (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0;
 }
 
@@ -335,7 +335,7 @@ uint8_t oncore_filter_eight_channels(void) {
 }
 
 /* @@Am's send filter: field_608's bit 6 (0x5842c). */
-uint8_t oncore_filter_field_608_bit_6(void) {
+uint8_t oncore_filter_ignored_satellites(void) {
   return (gps.field_608 & GPS_FIELD_608_BIT_6) != 0;
 }
 
@@ -384,7 +384,7 @@ void gps_response_reset(void) {
 }
 
 /* Most queries' send filter: 1 for a "B" receiver (0x582bc). */
-uint8_t oncore_filter_signal_ss(void) {
+uint8_t oncore_filter_vp(void) {
   return (gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0;
 }
 
@@ -399,12 +399,12 @@ uint8_t oncore_filter_traim(int16_t index, oncore_encoder* encoder,
 }
 
 /* The second @@Ar entry's send filter: field_609's bit 7 (0x5843c). */
-uint8_t oncore_filter_field_609_bit_7(void) {
+uint8_t oncore_filter_software_8_4(void) {
   return (gps.field_609 & GPS_FIELD_609_BIT_7) != 0;
 }
 
 /* @@Gj's send filter: field_609's bit 6 (0x58450). */
-uint8_t oncore_filter_field_609_bit_6(void) {
+uint8_t oncore_filter_leap_status(void) {
   return (gps.field_609 & GPS_FIELD_609_BIT_6) != 0;
 }
 
@@ -426,7 +426,7 @@ uint8_t* oncore_user_datum_message(uint8_t* cursor, uint8_t* record) {
  * past it, which leap_event_create tests; the cursor past it (0x56f28).
  * The other images' entry is byte_copy_optional; the Z3816A's is this
  * routine, unnamed. */
-uint8_t* oncore_leap_pending_decode(uint8_t* cursor, uint8_t* record) {
+uint8_t* oncore_leap_pending_message(uint8_t* cursor, uint8_t* record) {
   static const size_t PENDING_COPY = offsetof(gps_state, leap_second_pending) -
                                      offsetof(gps_state, leap_second_reported);
 
@@ -447,7 +447,7 @@ static const uint8_t GPS_FIELD_608_BIT_0 = 0x01;
  * eight channels, whose count gps_channel_count_update takes; no MSL
  * height; bit 0 and Time RAIM; field_609's bit 7 clear; and the position
  * fix mode (0x56f46).  The Z3816A's routine, unnamed. */
-void oncore_receiver_r_setup(void) {
+void gps_engine_ut_plus_set(void) {
   gps.field_608 |= GPS_FIELD_608_EIGHT_CHANNELS;
   gps_channel_count_update();
   gps.field_608 &= ~GPS_FIELD_608_HEIGHT_MSL;
@@ -462,7 +462,7 @@ void oncore_receiver_r_setup(void) {
  * MSL height; bit 6; field_609's bits 7 and 6 clear; the UTC offset
  * marked received, the position fix mode and the antenna normal
  * (0x56f80).  The Z3816A's routine, unnamed, changed. */
-void oncore_receiver_b_setup(void) {
+void gps_engine_vp_set(void) {
   gps.field_608 &= ~GPS_FIELD_608_HEIGHT_MSL;
   gps.field_608 |= GPS_FIELD_608_BIT_6;
   gps.field_609 &= ~GPS_FIELD_609_BIT_7;
@@ -476,7 +476,7 @@ void oncore_receiver_b_setup(void) {
  * "R", or an ID it cannot read (0x581f8): the bits the other two set
  * cleared, field_609's bits 7 and 6 too, the position fix mode and the
  * antenna normal (0x56fb0). */
-void oncore_receiver_other_setup(void) {
+void gps_engine_unknown_set(void) {
   gps.field_608 &= ~GPS_FIELD_608_HEIGHT_MSL;
   gps.field_608 &= ~GPS_FIELD_608_BIT_6;
   gps.field_608 &= ~GPS_FIELD_608_BIT_0;
@@ -488,7 +488,7 @@ void oncore_receiver_other_setup(void) {
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
 }
 
-/* @@Ea's receiver status byte's antenna bits (oncore_antenna_sense_set). */
+/* @@Ea's receiver status byte's antenna bits (gps_antenna_sense_set). */
 static const uint8_t GPS_ONCORE_ANTENNA_OVER_CURRENT = 0x40;
 static const uint8_t GPS_ONCORE_ANTENNA_UNDER_CURRENT = 0x80;
 
@@ -501,7 +501,7 @@ static uint16_t gps_oncore_word(const uint8_t* cursor) {
 /* Takes the antenna's current from @@Ea's receiver status byte into
  * gps.antenna_sense, bit 6 over, else bit 7 under, else normal; the bit
  * it found, or 0 (0x5706c). */
-uint8_t oncore_antenna_sense_set(uint8_t status_high) {
+uint8_t gps_antenna_sense_set(uint8_t status_high) {
   uint8_t bit = status_high & GPS_ONCORE_ANTENNA_OVER_CURRENT;
 
   if (bit != 0) {
@@ -538,7 +538,7 @@ uint16_t oncore_selftest_generic(uint16_t response) {
   static const uint16_t FOLDED_LOW_BIT = 0x0200;
 
   if ((gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0) {
-    oncore_antenna_sense_set((uint8_t)(response >> CPU_BYTE_BITS));
+    gps_antenna_sense_set((uint8_t)(response >> CPU_BYTE_BITS));
     return response & SIGNAL_CN_KEPT;
   }
   if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
@@ -607,7 +607,7 @@ uint8_t* oncore_position_status_8_message(uint8_t* cursor, uint8_t* record) {
   gps.field_608 |= GPS_FIELD_608_EIGHT_CHANNELS;
   gps_channel_count_update();
   oncore_position_message();
-  oncore_antenna_sense_set(gps.status.field_23);
+  gps_antenna_sense_set(gps.status.field_23);
   return cursor;
 }
 
@@ -726,11 +726,11 @@ uint8_t* oncore_receiver_id_message(uint8_t* cursor, uint8_t* record) {
       strncmp(model, MODEL_LABEL, MODEL_KIND) != 0 ||
       (kind != 'B' && kind != 'R')) {
     gps.field_608 &= ~(GPS_FIELD_608_SIGNAL_CN | GPS_FIELD_608_SIGNAL_SS);
-    oncore_receiver_other_setup();
+    gps_engine_unknown_set();
   } else if (kind == 'B') {
     gps.field_608 |= GPS_FIELD_608_SIGNAL_SS;
     gps.field_608 &= ~GPS_FIELD_608_SIGNAL_CN;
-    oncore_receiver_b_setup();
+    gps_engine_vp_set();
     gps.field_608 =
         (gps.field_608 & ~GPS_FIELD_608_BIT_0) |
         (version >= SIGNAL_SS_BIT_0_VERSION ? GPS_FIELD_608_BIT_0 : 0);
@@ -745,7 +745,7 @@ uint8_t* oncore_receiver_id_message(uint8_t* cursor, uint8_t* record) {
   } else {
     gps.field_608 |= GPS_FIELD_608_SIGNAL_CN;
     gps.field_608 &= ~GPS_FIELD_608_SIGNAL_SS;
-    oncore_receiver_r_setup();
+    gps_engine_ut_plus_set();
     gps.field_608 =
         (gps.field_608 & ~GPS_FIELD_608_BIT_6) |
         (version >= SIGNAL_CN_BIT_6_VERSION ? GPS_FIELD_608_BIT_6 : 0);
@@ -766,7 +766,7 @@ uint8_t* oncore_power_on_failure_message(uint8_t* cursor, uint8_t* record) {
 
 /* @@Bo's send filter: 1 unless the engine is a "B" one alone, SS without
  * C/N (0x582cc). */
-uint8_t oncore_filter_not_signal_ss_alone(void) {
+uint8_t oncore_filter_utc_offset(void) {
   return (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0 ||
          (gps.field_608 & GPS_FIELD_608_SIGNAL_SS) == 0;
 }
@@ -821,8 +821,7 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
 
 /* The first argument's high word, high byte first, whatever the index:
  * the image passes long_array_get none (0x56d88). */
-uint8_t* long_array_get_first_high_word(int32_t* array, uint8_t index,
-                                        uint8_t* out) {
+uint8_t* oncore_raw_id_encode(int32_t* array, uint8_t index, uint8_t* out) {
   uint16_t word = (uint16_t)((uint32_t)long_array_get(array, 0) >> 16);
 
   out[0] = (uint8_t)(word >> CPU_BYTE_BITS);
@@ -833,8 +832,7 @@ uint8_t* long_array_get_first_high_word(int32_t* array, uint8_t index,
 /* As many bytes as the first argument's low byte gives, at most
  * MOST_BYTES, from the arguments after it, each long high byte first;
  * the index unread (0x56db4). */
-uint8_t* long_array_get_bytes_counted(int32_t* array, uint8_t index,
-                                      uint8_t* out) {
+uint8_t* oncore_raw_bytes_encode(int32_t* array, uint8_t index, uint8_t* out) {
   static const uint8_t MOST_BYTES = 12;
   static const uint8_t LONG_BYTES = sizeof(int32_t);
   uint8_t count = (uint8_t)long_array_get(array, 0);

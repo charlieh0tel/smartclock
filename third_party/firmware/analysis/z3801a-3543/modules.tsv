@@ -985,7 +985,7 @@
 0x474f2	pllp_task	applications/pll/pllp
 0x45cc6	pllp_start_nothing_a	applications/pll/pllp
 0x45cc8	pllp_start_nothing_b	applications/pll/pllp
-0x461c0	pll_check_reference	applications/pll/pllp
+0x461c0	pll_reference_check	applications/pll/pllp
 0x462c8	clock_set_from_reference	applications/pll/pllp	the loop sets the clock from the FPGA's seconds count
 0x43f44	clock_check_against_gps	applications/pll/pllp	the loop sets the clock from gps.status
 0x464ee	pll_stage_status	applications/pll/pllp

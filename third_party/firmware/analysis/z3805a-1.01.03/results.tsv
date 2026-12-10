@@ -642,7 +642,7 @@ linear_regression	failed	1 with two entries or fewer, or all their x the same
 gpsx_send	sent	1 when gpsx_exchange took the request
 gps_ack_received	received	gps_ack_ready
 gps_diag_sequence	done	true once the self-test has run
-pll_check_reference	result	a stage's: 0 running, 1 done, 2 failed
+pll_reference_check	result	a stage's: 0 running, 1 done, 2 failed
 clock_check_against_gps	matches	1 when the clock's GPS date and time are gps.status's
 pll_mode	mode	the status screen's mode line, 0 none to 5 locked
 pll_powerup_suffix_index	suffix	the power-up mode's suffix, 0 none

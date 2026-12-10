@@ -7267,7 +7267,7 @@ extern int32_t pps_cable_delay_offset; /* 0010221e */
 extern float scpi_value_DIAGnostic_ROSCillator_EFControl_DADC; /* 00102222 */
 extern float scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe; /* 00102226 */
 extern float scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe; /* 0010222a */
-extern uint8_t oscillator_kind; /* 0010222e */
+extern uint8_t oscillator_type; /* 0010222e */
 extern uint8_t efc_calibration_given; /* 0010222f */
 extern klok_entry * lifetime_event; /* 00102230 */
 extern uint32_t eepx_exchange; /* 00102234 */
@@ -8658,7 +8658,7 @@ __asm__(".set opc_response, 0x0003aef6");
 __asm__(".set os_report_comma, 0x00058f29");
 __asm__(".set os_report_format, 0x00058f26");
 __asm__(".set os_report_newline, 0x00058e8a");
-__asm__(".set oscillator_kind, 0x0010222e");
+__asm__(".set oscillator_type, 0x0010222e");
 __asm__(".set output_latch, 0x00300000");
 __asm__(".set oven_warmup_seconds, 0x00102034");
 __asm__(".set pforth_dictionary_end, 0x00100bfe");
@@ -10018,7 +10018,7 @@ void watchdog_report(void);
 void exception_record_clear(void);
 void log_reset_cause(void);
 void gps_pps_monitor_reset(void);
-void gps_pps_pass_update(void);
+void gps_pps_dead_update(void);
 uint8_t gps_pps_check(void);
 void internal_pps_monitor_reset(void);
 uint8_t internal_pps_check(void);
@@ -10599,11 +10599,11 @@ void efc_calibration_defaults(void);
 bool efc_calibration_read(void);
 uint32_t record_float_or_default(uint32_t bits,uint32_t fallback);
 int16_t record_word_or_default(int16_t word,int16_t fallback);
-void oscillator_kind_read(bool use_default);
+void oscillator_type_read(bool use_default);
 bool calibration_block_read(void);
 uint8_t calibration_block_save_reported(int32_t index,int32_t source);
 uint8_t efc_calibration_done(int32_t index,int32_t source);
-void oscillator_kind_done(int32_t index,int32_t source);
+void oscillator_type_done(int32_t index,int32_t source);
 bool save_parameter_record(void);
 uint8_t parameter_record_read(void);
 uint8_t parameter_record_save_reported(request_source source);
@@ -10790,7 +10790,7 @@ pll_stage_result pll_normal(bool same_stage);
 void gps_reference_update(void);
 uint8_t fine_sync_adjust(float ti);
 uint8_t sync_perform(float param_1);
-void interval_wait_tick(void);
+void pps_tick_wait(void);
 uint8_t interval_next_reading(interval_arm_mode arm_mode,float *reading);
 void interval_rearm(interval_arm_mode arm_mode);
 void interval_wait_reading(void);
@@ -10799,9 +10799,9 @@ pll_stage_result fine(void);
 void time_zone_changed(void);
 void time_zone_done(void);
 void time_offset_done(void);
-void loop_time_initial_hold(int32_t index,int32_t source);
-void loop_time_initial_done(void);
-void loop_time_max_done(void);
+void initial_loop_time_hold(int32_t index,int32_t source);
+void initial_loop_time_done(void);
+void max_loop_time_done(void);
 void holdover_recovery_initiate(int32_t index,int32_t source);
 void efc_mode_done(void);
 void efc_mode_expire(void);
@@ -10912,7 +10912,7 @@ void status_screen(status_snapshot_record *snapshot,bool clear,write_function *w
                   printf_function *print);
 void status_screen_print(uint8_t port,write_function *write,printf_function *print);
 uint32_t uptime_elapsed(uint32_t *start,bool restart,int32_t *elapsed);
-uint32_t uptime_marks_expired(uint32_t *last,uint32_t uptime,uint32_t *start,uint32_t seconds);
+uint32_t uptime_interval_passed(uint32_t *last,uint32_t uptime,uint32_t *start,uint32_t seconds);
 void raim_monitor(void);
 void gps_reference_reset(bool external);
 void gps_reference_hysteresis_set(int32_t hysteresis);
@@ -34062,7 +34062,7 @@ __asm__(
 /* gps_pps_monitor_reset: rewritten in monitors.c */
 
 /* 00033c74 */
-/* gps_pps_pass_update: rewritten in monitors.c */
+/* gps_pps_dead_update: rewritten in monitors.c */
 
 /* 00033d08 */
 /* gps_pps_check: rewritten in monitors.c */
@@ -37360,7 +37360,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* record_word_or_default: rewritten in records.c */
 
 /* 000418ec */
-/* oscillator_kind_read: rewritten in records.c */
+/* oscillator_type_read: rewritten in records.c */
 
 /* 00041910 */
 /* calibration_block_read: rewritten in records.c */
@@ -37372,7 +37372,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* efc_calibration_done: rewritten in records.c */
 
 /* 000419f4 */
-/* oscillator_kind_done: rewritten in records.c */
+/* oscillator_type_done: rewritten in records.c */
 
 /* 00041a5e */
 /* save_parameter_record: rewritten in records.c */
@@ -37891,7 +37891,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* sync_perform: rewritten in pll_stages.c */
 
 /* 0004a2f6 */
-/* interval_wait_tick: rewritten in pll_reading.c */
+/* pps_tick_wait: rewritten in pll_reading.c */
 
 /* 0004a338 */
 /* interval_next_reading: rewritten in pll_reading.c */
@@ -37918,13 +37918,13 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* time_offset_done: rewritten in pllc.c */
 
 /* 0004ae34 */
-/* loop_time_initial_hold: rewritten in pllc.c */
+/* initial_loop_time_hold: rewritten in pllc.c */
 
 /* 0004ae46 */
-/* loop_time_initial_done: rewritten in pllc.c */
+/* initial_loop_time_done: rewritten in pllc.c */
 
 /* 0004aeb8 */
-/* loop_time_max_done: rewritten in pllc.c */
+/* max_loop_time_done: rewritten in pllc.c */
 
 /* 0004af16 */
 /* holdover_recovery_initiate: rewritten in scpi_source_roscillator.c */
@@ -38239,7 +38239,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* uptime_elapsed: rewritten in clock.c */
 
 /* 0005179e */
-/* uptime_marks_expired: rewritten in clock.c */
+/* uptime_interval_passed: rewritten in clock.c */
 
 /* 000517d0 */
 /* raim_monitor: rewritten in gps_receiver.c */

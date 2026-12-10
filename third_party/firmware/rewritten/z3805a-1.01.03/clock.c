@@ -100,8 +100,8 @@ uint32_t uptime_elapsed(uint32_t* start, bool restart, int32_t* elapsed) {
 /* Whether both of two marks lie more than limit behind now: 1 when they
  * do, and 1 too, *second now and *first 0, when now lies before either;
  * else 0 (0x4c9fe).  No base has it, and nothing calls it. */
-uint32_t uptime_marks_elapsed(uint32_t* first, uint32_t now, uint32_t* second,
-                              uint32_t limit) {
+uint32_t uptime_interval_passed(uint32_t* first, uint32_t now, uint32_t* second,
+                                uint32_t limit) {
   if (now < *second || now < *first) {
     *second = now;
     *first = 0;

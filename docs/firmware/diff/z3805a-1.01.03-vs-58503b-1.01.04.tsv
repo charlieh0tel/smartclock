@@ -1295,7 +1295,7 @@ primary	function	relocated	masked	0x40c9e	efc_calibration_limits	unassigned/c	82
 primary	function	relocated	masked	0x40cf0	calibration_block_read	services/records	160	0x328e0	160		
 primary	function	relocated	masked	0x40d90	calibration_block_save_reported	services/records	32	0x32980	32		
 primary	function	relocated	masked	0x40db0	efc_calibration_done	unassigned/c	40	0x329a0	40		
-primary	function	relocated	masked	0x40dd8	oscillator_kind_done	unassigned/c	36	0x329c8	36		
+primary	function	relocated	masked	0x40dd8	oscillator_type_done	unassigned/c	36	0x329c8	36		
 primary	function	changed	similar	0x40e5a	save_parameter_record	services/records	156	0x32a4a	166	0.906	32 -> 32 instructions: 6 replaced, 0 inserted, 0 deleted; first: moveb 0x1029a5,%fp@(-13) -> moveb 0x1029ad,%fp@(-13) | clrb %fp@(-11); moveb #1,%fp@(-10) -> moveb 0x1029a7,%fp@(-11); moveb 0x1029b0,%fp@(-10) | beqs L+150 -> beqs L+160
 primary	function	changed	similar	0x40ef6	parameter_record_read	services/records	124	0x32af0	200	0.683	33 -> 49 instructions: 12 replaced, 18 inserted, 2 deleted; calls added: %a4@; calls removed: memcpy; first: movel %a2,%sp@-; movel %d3,%sp@- -> moveml %d3/%a2-%a4,%sp@- | - -> moveal #other:0x102a04,%a3; moveal #memcpy,%a4 | bnes L+34 -> bnes L+46
 primary	function	relocated	masked	0x40f72	parameter_record_save_reported	services/records	32	0x32bb8	32		
@@ -1487,7 +1487,7 @@ primary	function	relocated	masked	0x4a356	fine	applications/pll/stages	102	0x45c
 primary	function	relocated	masked	0x4aa3a	time_zone_changed	applications/scpi/handlers/source_ptime	10	0x46358	10		
 primary	function	relocated	masked	0x4aa44	time_zone_done	applications/scpi/handlers/source_ptime	14	0x46362	14		
 primary	function	relocated	masked	0x4aa52	time_offset_done	applications/pll/pll_scpi	32	0x46370	32		
-primary	function	relocated	masked	0x4aa72	loop_time_initial_hold	unassigned/c	18	0x46390	18		
+primary	function	relocated	masked	0x4aa72	initial_loop_time_hold	unassigned/c	18	0x46390	18		
 primary	function	relocated	masked	0x4aa84	initial_loop_time_done	applications/pll/pll_scpi	114	0x463a2	114		
 primary	function	relocated	masked	0x4aaf6	max_loop_time_done	applications/pll/pll_scpi	94	0x46414	94		
 primary	function	relocated	masked	0x4ab54	holdover_recovery_initiate	applications/scpi/handlers/source_roscillator	60	0x46472	60		
@@ -1571,7 +1571,7 @@ primary	function	changed	similar	0x4f1ce	gps_print_visibility	applications/gps/r
 primary	function	changed	similar	0x4f276	gps_print_status	applications/gps/reports	480	0x4a2b2	448	0.946	135 -> 125 instructions: 9 replaced, 0 inserted, 10 deleted; calls added: console_write; calls removed: %a3@; first: moveq #0,%d0; moveb %a2@(36),%d0 -> - | lea %sp@(76),%sp -> lea %sp@(72),%sp | moveb %a2@(70),%d0 -> moveb %a2@(86),%d0
 primary	function	changed	fuzzy	0x4f456	gps_debug_status	applications/gps/reports	462	0x4a472	462	1.000	139 -> 139 instructions: 5 replaced, 0 inserted, 0 deleted; first: lea %a4@(212),%a2 -> lea %a4@(218),%a2 | btst #4,%a4@(1544) -> btst #3,%a4@(1812) | moveb %a2@(70),%d0 -> moveb %a2@(86),%d0
 primary	function	relocated	masked	0x4f624	gps_print_id	applications/gps/reports	180	0x4a640	180		
-primary	function	changed	similar	0x4f6d8	gps_print_sat_view	unassigned/c	854	0x4a6f4	622	0.792	272 -> 203 instructions: 50 replaced, 49 inserted, 118 deleted; calls added: %a2@; calls removed: %a3@, %a4@; strings removed: '      ', '============================', 'Doppler Range      [x100 Hz]', 'ascent     apex      descent'; first: linkw %fp,#-176; moveml %d2-%d7/%a2-%a4,%sp@- -> linkw %fp,#-172; moveml %d2-%d6/%a2-%a4,%sp@- | moveal #console_write,%a4; movel #gps,%d6 -> moveal #gps,%a4; movel #0x102492,%d6 | jsr %a4@; addql #8,%sp -> jsr %a2@; pea other:0x5063d
+primary	function	changed	similar	0x4f6d8	satellite_view_print	unassigned/c	854	0x4a6f4	622	0.792	272 -> 203 instructions: 50 replaced, 49 inserted, 118 deleted; calls added: %a2@; calls removed: %a3@, %a4@; strings removed: '      ', '============================', 'Doppler Range      [x100 Hz]', 'ascent     apex      descent'; first: linkw %fp,#-176; moveml %d2-%d7/%a2-%a4,%sp@- -> linkw %fp,#-172; moveml %d2-%d6/%a2-%a4,%sp@- | moveal #console_write,%a4; movel #gps,%d6 -> moveal #gps,%a4; movel #0x102492,%d6 | jsr %a4@; addql #8,%sp -> jsr %a2@; pea other:0x5063d
 primary	function	relocated	masked	0x4fa2e	satellite_sets_build	applications/screen	380	0x4a962	380		
 primary	function	identical	exact	0x4fbaa	satellite_in_set	applications/screen	48	0x4aade	48		
 primary	function	changed	similar	0x4fbda	satellite_track_class	applications/screen	34	0x4ab0e	32	0.800	10 -> 10 instructions: 1 replaced, 1 inserted, 1 deleted; first: tstl %sp@(4) -> moveal %sp@(4),%a0; tstl %a0 | moveal %sp@(4),%a0 -> -
@@ -1604,7 +1604,7 @@ primary	function	changed	fuzzy	0x50ee0	status_snapshot	applications/screen	820	0
 primary	function	changed	similar	0x51214	status_screen	applications/screen	198	0x4c1ae	204	0.926	54 -> 54 instructions: 8 replaced, 0 inserted, 0 deleted; first: movel #status_screen_blank,%d2 -> movel #status_screen_blank,%d3 | subql #8,%d0 -> cmpil #9,%d0 | movew %pc@(L+194,%d0:w:2),%d0 -> movew %pc@(L+182,%d0:w:2),%d0
 primary	function	changed	references	0x51a4c	status_screen_print	applications/screen	44	0x4c9aa	28	0.800	12 -> 8 instructions: 0 replaced, 0 inserted, 4 deleted; first: cmpib #1,%sp@(4); bnes L+16 -> -
 primary	function	relocated	masked	0x51a78	uptime_elapsed	services/clock	56	0x4c9c6	56		
-primary	function	identical	exact	0x51ab0	uptime_marks_elapsed	services/clock	50	0x4c9fe	50		
+primary	function	identical	exact	0x51ab0	uptime_interval_passed	services/clock	50	0x4c9fe	50		
 primary	function	changed	similar	0x51ae2	raim_monitor	applications/gps/receiver	108	0x4ca30	96	0.951	32 -> 29 instructions: 3 replaced, 0 inserted, 3 deleted; first: lea %a3@(846),%a0 -> lea %a3@(872),%a0 | tstb %a2@(76) -> tstb %a2@(100) | tstb %a2@(22); bnes L+86 -> moveb %a3@(1764),%d0
 primary	function	relocated	masked	0x51c02	gps_reference_reset	applications/gps/receiver	46	0x4cb44	46		
 primary	function	changed	fuzzy	0x51c30	gps_reference_hysteresis_set	applications/gps/receiver	42	0x4cb72	42	1.000	16 -> 16 instructions: 2 replaced, 0 inserted, 0 deleted; first: subql #1,%d0 -> subql #3,%d0 | moveq #1,%d0 -> moveq #3,%d0
@@ -1654,30 +1654,30 @@ primary	function	changed	fuzzy	0x53f90	gps_track_words_pack	applications/gps/rec
 primary	function	changed	fuzzy	0x54056	gps_channel_word_pack	applications/gps/receiver	126	0x4f1c0	126	1.000	47 -> 47 instructions: 4 replaced, 0 inserted, 0 deleted; first: lea %a3@(250),%a2 -> lea %a3@(256),%a2 | cmpb %a3@(1542),%d5 -> cmpb %a3@(1810),%d5 | movel %d4,%a3@(1560); movew #-1,%a3@(1564) -> movel %d4,%a3@(1828); movew #-1,%a3@(1832)
 primary	function	changed	fuzzy	0x540d4	gps_channel_word_lowest	applications/gps/receiver	116	0x4f23e	116	1.000	47 -> 47 instructions: 3 replaced, 0 inserted, 0 deleted; first: lea %a4@(250),%a3; lea %a4@(1564),%a2 -> lea %a4@(256),%a3; lea %a4@(1832),%a2 | cmpb %a4@(1542),%d4 -> cmpb %a4@(1810),%d4
 primary	function	relocated	masked	0x54148	gps_log_track_change	applications/gps/receiver	102	0x4f2b2	102		
-primary	function	changed	similar	0x5421c	sky_statistics_clear	unassigned/c	90	0x4f386	76	0.864	24 -> 20 instructions: 1 replaced, 1 inserted, 5 deleted; calls removed: %a2@; first: - -> lea %sp@(36),%sp | clrw 0x1024c8 -> clrw gps | pea 0x60; clrl %sp@- -> -
-primary	function	changed	similar	0x54276	sky_statistics_update	unassigned/c	1056	0x4f3d2	968	0.903	340 -> 320 instructions: 100 replaced, 28 inserted, 48 deleted; first: linkw %fp,#-142 -> linkw %fp,#-182 | movel #0x1024c8,%d7 -> - | pea %fp@(-142); pea %a4@(250) -> pea %fp@(-182); pea other:0x1013e8
+primary	function	changed	similar	0x5421c	satellite_view_clear	unassigned/c	90	0x4f386	76	0.864	24 -> 20 instructions: 1 replaced, 1 inserted, 5 deleted; calls removed: %a2@; first: - -> lea %sp@(36),%sp | clrw 0x1024c8 -> clrw gps | pea 0x60; clrl %sp@- -> -
+primary	function	changed	similar	0x54276	satellite_view_gather	unassigned/c	1056	0x4f3d2	968	0.903	340 -> 320 instructions: 100 replaced, 28 inserted, 48 deleted; first: linkw %fp,#-142 -> linkw %fp,#-182 | movel #0x1024c8,%d7 -> - | pea %fp@(-142); pea %a4@(250) -> pea %fp@(-182); pea other:0x1013e8
 primary	function	identical	exact	0x56cb0	long_array_get	applications/gps/oncore	32	0x51908	32		
 primary	function	identical	exact	0x56cd0	long_array_set	applications/gps/oncore	22	0x51928	22		
 primary	function	identical	exact	0x56ce6	long_array_get_byte	applications/gps/oncore	30	0x5193e	30		
 primary	function	identical	exact	0x56d04	long_array_get_word	applications/gps/oncore	34	0x5195c	34		
 primary	function	identical	exact	0x56d26	long_array_get_three_bytes	unassigned/c	42	0x5197e	42		
 primary	function	identical	exact	0x56d50	long_array_get_long	applications/gps/oncore	56	0x519a8	56		
-primary	function	identical	exact	0x56d88	long_array_get_first_high_word	unassigned/c	44	0x519e0	44		
-primary	function	relocated	masked	0x56db4	long_array_get_bytes_counted	unassigned/c	128	0x51a0c	128		
+primary	function	identical	exact	0x56d88	oncore_raw_id_encode	unassigned/c	44	0x519e0	44		
+primary	function	relocated	masked	0x56db4	oncore_raw_bytes_encode	unassigned/c	128	0x51a0c	128		
 primary	function	identical	exact	0x56e34	long_array_get_long_prefixed	applications/gps/oncore	26	0x51a8c	26		
 primary	function	changed	similar	0x56e4e	oncore_atmosphere_encode	unassigned/c	50	0x51aa6	54	0.897	14 -> 15 instructions: 2 replaced, 1 inserted, 0 deleted; first: btst #0,0x1017e8; bnes L+32 -> moveal #0x1017e8,%a0; btst #7,%a0@(1)
 primary	function	relocated	masked	0x56e80	oncore_cable_delay_encode	applications/gps/oncore	72	0x51adc	72		
 primary	function	identical	exact	0x56ec8	byte_copy_optional	applications/gps/oncore	28	0x51b24	28		
 primary	function	identical	exact	0x56ee4	word_copy_advance	applications/gps/oncore	30	0x51b40	30		
 primary	function	identical	exact	0x56f02	bytes_to_long	platform/arithmetic	38	0x51b5e	38		
-primary	function	identical	exact	0x56f28	oncore_leap_pending_decode	unassigned/c	30	0x51b84	30		
-primary	function	changed	similar	0x56f46	oncore_receiver_r_setup	unassigned/c	58	0x51ba2	64	0.880	12 -> 13 instructions: 7 replaced, 1 inserted, 0 deleted; first: bset #7,%a2@(1544) -> andiw #16383,%a2@(1812); oriw #16384,%a2@(1812) | bclr #4,%a2@(1544); bset #0,%a2@(1544) -> bclr #3,%a2@(1812); bset #7,%a2@(1813)
-primary	function	changed	similar	0x56f80	oncore_receiver_b_setup	unassigned/c	48	0x51be2	48	0.889	9 -> 9 instructions: 7 replaced, 0 inserted, 0 deleted; first: bclr #4,%a0@(1544); bset #6,%a0@(1544) -> bset #3,%a0@(1812); bset #5,%a0@(1812)
-primary	function	changed	fuzzy	0x56fb0	oncore_receiver_other_setup	unassigned/c	58	0x51c12	58	1.000	11 -> 11 instructions: 9 replaced, 0 inserted, 0 deleted; first: bclr #4,%a0@(1544); bclr #6,%a0@(1544) -> bclr #3,%a0@(1812); bclr #5,%a0@(1812)
+primary	function	identical	exact	0x56f28	oncore_leap_pending_message	unassigned/c	30	0x51b84	30		
+primary	function	changed	similar	0x56f46	gps_engine_ut_plus_set	unassigned/c	58	0x51ba2	64	0.880	12 -> 13 instructions: 7 replaced, 1 inserted, 0 deleted; first: bset #7,%a2@(1544) -> andiw #16383,%a2@(1812); oriw #16384,%a2@(1812) | bclr #4,%a2@(1544); bset #0,%a2@(1544) -> bclr #3,%a2@(1812); bset #7,%a2@(1813)
+primary	function	changed	similar	0x56f80	gps_engine_vp_set	unassigned/c	48	0x51be2	48	0.889	9 -> 9 instructions: 7 replaced, 0 inserted, 0 deleted; first: bclr #4,%a0@(1544); bset #6,%a0@(1544) -> bset #3,%a0@(1812); bset #5,%a0@(1812)
+primary	function	changed	fuzzy	0x56fb0	gps_engine_unknown_set	unassigned/c	58	0x51c12	58	1.000	11 -> 11 instructions: 9 replaced, 0 inserted, 0 deleted; first: bclr #4,%a0@(1544); bclr #6,%a0@(1544) -> bclr #3,%a0@(1812); bclr #5,%a0@(1812)
 primary	function	relocated	masked	0x56fea	oncore_ai_decode	applications/gps/oncore	46	0x51c4c	46		
 primary	function	relocated	masked	0x57018	oncore_as_height_decode	applications/gps/oncore	34	0x51c7a	34		
 primary	function	relocated	masked	0x5703a	oncore_cable_delay_decode	applications/gps/oncore	50	0x51c9c	50		
-primary	function	changed	fuzzy	0x5706c	oncore_antenna_sense_set	unassigned/c	48	0x51cce	48	1.000	13 -> 13 instructions: 3 replaced, 0 inserted, 0 deleted; first: moveb #2,%a0@(990) -> moveb #2,%a0@(1059) | moveb #1,%a0@(990) -> moveb #1,%a0@(1059) | clrb %a0@(990) -> clrb %a0@(1059)
+primary	function	changed	fuzzy	0x5706c	gps_antenna_sense_set	unassigned/c	48	0x51cce	48	1.000	13 -> 13 instructions: 3 replaced, 0 inserted, 0 deleted; first: moveb #2,%a0@(990) -> moveb #2,%a0@(1059) | moveb #1,%a0@(990) -> moveb #1,%a0@(1059) | clrb %a0@(990) -> clrb %a0@(1059)
 primary	function	changed	similar	0x5709c	oncore_selftest_generic	unassigned/c	164	0x51cfe	166	0.976	61 -> 62 instructions: 12 replaced, 1 inserted, 0 deleted; first: btst #2,%a2@(1544) -> btst #1,%a2@(1812) | bras L+154; btst #1,%a2@(1544) -> bras L+156; btst #0,%a2@(1812) | beqs L+96 -> beqs L+98
 primary	function	missing		0x57140	oncore_selftest_message	unassigned/c	180				
 primary	function	relocated	masked	0x571f4	oncore_utc_offset_message	unassigned/c	48	0x51da4	48		
@@ -1722,18 +1722,18 @@ primary	function	identical	exact	0x58224	oncore_power_on_failure_message	unassig
 primary	function	identical	exact	0x58232	oncore_checksum	applications/gps/oncore	22	0x52738	22		
 primary	function	relocated	masked	0x58248	oncore_receiver_id_value	applications/gps/oncore	76	0x5274e	76		
 primary	function	changed	similar	0x58294	gps_channel_count_update	applications/gps/oncore	24	0x527da	18	0.923	7 -> 6 instructions: 3 replaced, 0 inserted, 1 deleted; first: btst #7,0x1017e8 -> btst #4,0x1017e8 | moveq #8,%d0 -> moveq #1,%d0 | moveq #6,%d0; moveb %d0,0x1017e6 -> moveq #0,%d0
-primary	function	changed	fuzzy	0x582ac	oncore_filter_signal_cn	unassigned/c	16	0x527ec	16	1.000	5 -> 5 instructions: 1 replaced, 0 inserted, 0 deleted; first: btst #2,0x1017e8 -> btst #5,0x1017e8
-primary	function	missing		0x582bc	oncore_filter_signal_ss	unassigned/c	16				
-primary	function	missing		0x582cc	oncore_filter_not_signal_ss_alone	unassigned/c	42				
+primary	function	changed	fuzzy	0x582ac	oncore_filter_ut_plus	unassigned/c	16	0x527ec	16	1.000	5 -> 5 instructions: 1 replaced, 0 inserted, 0 deleted; first: btst #2,0x1017e8 -> btst #5,0x1017e8
+primary	function	missing		0x582bc	oncore_filter_vp	unassigned/c	16				
+primary	function	missing		0x582cc	oncore_filter_utc_offset	unassigned/c	42				
 primary	function	missing		0x582f6	oncore_filter_six_channels	applications/gps/oncore	16				
 primary	function	missing		0x58306	oncore_filter_eight_channels	unassigned/c	16				
 primary	function	missing		0x58316	oncore_filter_channels	applications/gps/oncore	134				
 primary	function	missing		0x5839c	oncore_filter_six_channels_retest	unassigned/c	54				
 primary	function	missing		0x583d2	oncore_filter_eight_channels_retest	unassigned/c	54				
 primary	function	missing		0x58408	oncore_filter_traim	applications/gps/oncore	36				
-primary	function	missing		0x5842c	oncore_filter_field_608_bit_6	applications/gps/oncore	16				
-primary	function	missing		0x5843c	oncore_filter_field_609_bit_7	unassigned/c	20				
-primary	function	relocated	masked	0x58450	oncore_filter_field_609_bit_6	unassigned/c	20	0x527fc	20		
+primary	function	missing		0x5842c	oncore_filter_ignored_satellites	applications/gps/oncore	16				
+primary	function	missing		0x5843c	oncore_filter_software_8_4	unassigned/c	20				
+primary	function	relocated	masked	0x58450	oncore_filter_leap_status	unassigned/c	20	0x527fc	20		
 primary	function	changed	fuzzy	0x58464	gps_message_supported	applications/gps/requests	70	0x52824	70	1.000	23 -> 23 instructions: 4 replaced, 0 inserted, 0 deleted; first: cmpiw #107,%d1 -> cmpiw #135,%d1 | tstb %a1@(1104) -> tstb %a1@(1172) | btst #2,%a1@(1544) -> btst #1,%a1@(1812)
 primary	function	changed	references	0x584aa	oncore_message_entry_at	unassigned/c	22	0x5286a	48	0.417	replaced: its callers call this routine in its place; 8 -> 16 instructions: 2 replaced, 11 inserted, 3 deleted; first: movew %sp@(4),%d0 -> movew %sp@(4),%d1; cmpiw #64,%d1 | movel %d0,%d1; lsll #4,%d0 -> lsll #5,%d0
 primary	function	changed	similar	0x584c0	gps_request_build	applications/gps/requests	426	0x54368	360	0.611	150 -> 125 instructions: 48 replaced, 39 inserted, 64 deleted; calls added: %a0@; calls removed: %pc@(oncore_checksum), strcat; strings added: 'PFEC'; first: moveml %d2-%d7/%a2-%a4,%sp@-; movew %fp@(8),%d2 -> moveml %d2-%d6/%a2-%a4,%sp@-; movew %fp@(8),%d3 | moveal %fp@(16),%a4; movel #gps,%d7 -> moveal %fp@(16),%a2; movel #strcat,%d4 | tstl %a3@(56) -> tstl %a3@(28)
@@ -1937,7 +1937,7 @@ primary	function	new	prologue			applications/gps/task		0x4e56c	192		62 instructi
 primary	function	new	prologue			applications/gps/task		0x4e62c	102		29 instructions, found prologue; after raim_request_arguments; calls: "B'Hy", long_array_get, long_array_set; strings: "B'Hy"
 primary	function	new	gap			applications/gps/task		0x4e692	100		30 instructions, found gap; after raim_request_arguments; calls: long_array_set, other:0x536d8
 primary	function	new	pointer			applications/gps/oncore		0x5279a	64		17 instructions, found pointer; after oncore_receiver_id_value
-primary	function	new	gap			unassigned/c		0x52810	20		6 instructions, found gap; after oncore_filter_field_609_bit_6
+primary	function	new	gap			unassigned/c		0x52810	20		6 instructions, found gap; after oncore_filter_leap_status
 primary	function	new	prologue			unassigned/c		0x5289a	110		39 instructions, found prologue; after oncore_message_entry_at; calls: memcpy, strcat; strings: '<cr><lf>'
 primary	function	new	called			unassigned/c		0x52908	52		15 instructions, found called; after oncore_message_entry_at; calls: sprintf; strings: ' @//', '%+.*0d', '%.*0d'
 primary	function	new	called			unassigned/c		0x5293c	70		27 instructions, found called; after oncore_message_entry_at
@@ -2251,7 +2251,7 @@ primary	label	relocated	references	0x54696	day_names	data	32	0x4f79a	32
 primary	label	identical	references	0x546df	si_prefixes	data	8	0x4f81c	8		
 primary	label	relocated	references	0x546e8	month_names	data	52	0x4f824	52		
 primary	label	identical	references	0x54831	status_screen_blank	data	1	0x4f96d	1		
-primary	label	identical	references	0x54832	sky_map_symbols	data	16	0x4f96e	16		
+primary	label	identical	references	0x54832	satellite_view_characters	data	16	0x4f96e	16		
 primary	label	missing		0x54842	sky_ss_thresholds	data	8				
 primary	label	changed	references	0x55b80	satellite_status_blank_entry	data	2048	0x507e2	2048	0.541	941 of 2048 bytes differ, 941 outside pointers, first at +1
 primary	label	missing		0x58ad4	gps_script_message	data	8				
@@ -2469,7 +2469,7 @@ primary	global	relocated	references	0x101df8	status_snapshots_frozen	data	1	0x10
 primary	global	relocated	references	0x101dfa	status_snapshot_last_time	data	4	0x101e54	0		
 primary	global	relocated	references	0x101dfe	gps_last_command	data	4	0x101e58	0		
 primary	global	relocated	references	0x101e02	command_log	data	1028	0x101e5c	0		
-primary	global	relocated	references	0x102206	sky_statistics	data	804	0x1022c6	0		
+primary	global	relocated	references	0x102206	satellite_view	data	804	0x1022c6	0		
 primary	label	missing		0x10252a	gps_reference_last_state	data	2				
 primary	global	relocated	references	0x10252c	raim_suspect_time	data	4	0x10258c	0		
 primary	global	relocated	references	0x102532	gps_request_step	data	20	0x102592	0		

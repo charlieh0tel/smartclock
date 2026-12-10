@@ -88,7 +88,7 @@ bool efc_calibration_read(void) {
     valid = false;
   }
   /* the kind sign extended, the block's byte not (0x41874 to 0x41882) */
-  if ((int8_t)oscillator_kind != block->oscillator &&
+  if ((int8_t)oscillator_type != block->oscillator &&
       block->oscillator != RECORDS_ERASED_BYTE) {
     valid = false;
   }
@@ -130,7 +130,7 @@ uint32_t save_calibration_block(void) {
     block.efc_a = 0.0f;
   }
   block.efc_b = scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe;
-  block.oscillator = oscillator_kind;
+  block.oscillator = oscillator_type;
   block.checksum = record_checksum(&block, sizeof block);
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
     return 1;
@@ -155,7 +155,7 @@ bool calibration_block_read(void) {
     scpi_value_DIAGnostic_ROSCillator_TCOefficient = 0.0f;
     tc_coefficient_second = 0.0f;
     pps_cable_delay_offset = 0;
-    oscillator_kind_read(true);
+    oscillator_type_read(true);
     efc_calibration_defaults();
     return false;
   }
@@ -169,7 +169,7 @@ bool calibration_block_read(void) {
 
   tc_coefficient_second = second.value;
   pps_cable_delay_offset = (uint16_t)record_word_or_default(block->field_0a, 0);
-  oscillator_kind_read(false);
+  oscillator_type_read(false);
   efc_calibration_given = efc_calibration_read();
   return true;
 }
@@ -226,13 +226,13 @@ uint8_t parameter_record_read(void) {
 
 /* Loads the oscillator's kind from the block, or 0 for an erased byte
  * or when told to (0x418ec). */
-void oscillator_kind_read(bool use_default) {
+void oscillator_type_read(bool use_default) {
   const calibration_block* block = RECORDS_CALIBRATION_BLOCK;
 
   if (!use_default && block->oscillator != RECORDS_ERASED_BYTE) {
-    oscillator_kind = block->oscillator;
+    oscillator_type = block->oscillator;
   } else {
-    oscillator_kind = 0;
+    oscillator_type = 0;
   }
 }
 
@@ -363,7 +363,7 @@ void efc_calibration_defaults(void) {
   static const float DAC_PER_ADC = 16.0f;
 
   scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe = 0.0f;
-  if (oscillator_kind == 0) {
+  if (oscillator_type == 0) {
     scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe = A_KIND_0;
     scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe = B_KIND_0;
   } else {
@@ -377,7 +377,7 @@ void efc_calibration_defaults(void) {
  * error, for the source if the block could not be (0x419f4).  The
  * source is the second argument, as every descriptor's hook's, and the
  * index is not read (0x41a06). */
-void oscillator_kind_done(int32_t index, int32_t source) {
+void oscillator_type_done(int32_t index, int32_t source) {
   efc_calibration_given = 0;
   efc_calibration_defaults();
   if (save_calibration_block() == 0) {

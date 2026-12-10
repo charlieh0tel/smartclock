@@ -474,7 +474,7 @@ void efc_mode_expire(void) {
 
 /* :DIAGnostic:ROSCillator:LTIMe:INIT's action: keeps the initial time
  * constant as it was, for the done hook, and holds the loop (0x4ae34). */
-void loop_time_initial_hold(int32_t index, int32_t source) {
+void initial_loop_time_hold(int32_t index, int32_t source) {
   initial_loop_time_before = initial_loop_time;
   temporary_hold_set(index, source);
 }
@@ -483,7 +483,7 @@ void loop_time_initial_hold(int32_t index, int32_t source) {
  * constant at least the initial; the ramped one restarted at the new
  * initial unless it had passed the old and is not below the new, then
  * kept to the largest; the hold released (0x4ae46). */
-void loop_time_initial_done(void) {
+void initial_loop_time_done(void) {
   if (float_compare(initial_loop_time, max_loop_time) > 0) {
     max_loop_time = initial_loop_time;
   }
@@ -501,7 +501,7 @@ void loop_time_initial_done(void) {
 /* :DIAGnostic:ROSCillator:LTIMe:MAX's done hook: the initial time
  * constant at most the largest, the ramped one kept between them, and
  * the hold released (0x4aeb8). */
-void loop_time_max_done(void) {
+void max_loop_time_done(void) {
   if (float_compare(initial_loop_time, max_loop_time) > 0) {
     initial_loop_time = max_loop_time;
   }

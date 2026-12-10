@@ -1347,7 +1347,7 @@ int32_t scpi_query_DIAGnostic_ROSCillator_TYPE(void* parameters, void* response,
   if (given->kind == SCPI_VALUE_BOUND) {
     *kind = given->bound == SCPI_BOUND_MINIMUM ? 0 : 1;
   } else {
-    *kind = (int8_t)oscillator_kind;
+    *kind = (int8_t)oscillator_type;
   }
   return 0;
 }

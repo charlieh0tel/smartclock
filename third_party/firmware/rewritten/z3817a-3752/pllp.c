@@ -282,7 +282,7 @@ void unit_and_reference_check(void) {
   if (pll.unit_failed == 0) {
     int32_t osc_code = 0;
 
-    if (oscillator_kind == 0) {
+    if (oscillator_type == 0) {
       if (puck_warm() != 0) {
         pll.not_ready_seconds = 0;
         pll.oscillator_was_ready = 1;
@@ -502,7 +502,7 @@ void pll_init(void) {
   static const float FIRST_TOLERANCE = 1e-06f;
   static const uint8_t FIELD_3EB_FIRST = 9;
   static const uint8_t BLOCK_READINGS = 10;
-  static const uint8_t OSCILLATOR_KIND_500 = 1;
+  static const uint8_t OSCILLATOR_TYPE_500 = 1;
   static const float MAX_LOOP_TIME_KIND_500 = 500.0f;
 
   memset(&pll, 0, sizeof pll);
@@ -528,7 +528,7 @@ void pll_init(void) {
   holdover_duration_exceeded = 0;
   pll.frequency_tolerance = FIRST_TOLERANCE;
   pll.field_3e9 = 0;
-  if (oscillator_kind == OSCILLATOR_KIND_500) {
+  if (oscillator_type == OSCILLATOR_TYPE_500) {
     max_loop_time = MAX_LOOP_TIME_KIND_500;
   }
 }

@@ -1250,7 +1250,7 @@
 0x206c4	qspi_queue_setup	devices/qspi	row added by hand for the Z3817A 3752
 0x488bc	efc_calibration_fit_linear	applications/pll/stages	row added by hand for the Z3817A 3752
 0x4687c	tc_coefficient_product	applications/pll/stages	row added by hand for the Z3817A 3752
-0x4c9fe	uptime_marks_elapsed	services/clock	row added by hand for the Z3817A 3752
+0x4c9fe	uptime_interval_passed	services/clock	row added by hand for the Z3817A 3752
 0x52446	oncore_position_message	applications/gps/oncore	row added by hand for the Z3817A 3752
 0x1f59a	hdac_set	devices/dac	QSPI devices 2 (hex DAC) and 7 (EFC DAC), not the ADC
 0x1f54e	hdac_write	devices/dac	QSPI devices 2 (hex DAC) and 7 (EFC DAC), not the ADC

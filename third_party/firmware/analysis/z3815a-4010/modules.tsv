@@ -1268,7 +1268,7 @@
 0x5bf7a	oncore_eight_channels_seen	applications/gps/oncore	row added by hand for the 58503A 3704
 0x5bfa2	oncore_receiver_id_value	applications/gps/oncore	row added by hand for the 58503A 3704
 0x5c08e	gps_time_raim_supported	applications/gps/oncore	row added by hand for the 58503A 3704
-0x5c0a0	oncore_filter_eight_channels	applications/gps/oncore	row added by hand for the 58503A 3704
+0x5c0a0	oncore_filter_software_8_4	applications/gps/oncore	row added by hand for the 58503A 3704
 0x5c9f2	nmea_decode_12_satellites	applications/gps/oncore	row added by hand for the 58503A 3704
 0x56c5c	gps_reference_reset	applications/gps/receiver	row added by hand for the 58503A 3704
 0x56c8a	gps_reference_hysteresis_set	applications/gps/receiver	row added by hand for the 58503A 3704
@@ -1374,7 +1374,7 @@
 0x35f98	puck_alive	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010
 0x35fa0	puck_report	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010
 0x36054	puck_warm	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010
-0x3607c	puck_efc_correct	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010
+0x3607c	efc_adc_correct	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010
 0x3622c	puck_frame_decode	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010
 0x36350	efc_set	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010
 0x36502	puck_byte_done	services/monitors	the OCXO's port E link; row added by hand for the Z3815A 4010

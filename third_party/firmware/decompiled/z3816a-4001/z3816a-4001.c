@@ -10787,7 +10787,7 @@ void pllp_start_nothing_b(void);
 void nv_clear_and_reset(void);
 void power_on_reset(void);
 pll_stage_result powerup(bool same_stage);
-pll_stage_result pll_check_reference(bool same_stage);
+pll_stage_result pll_reference_check(bool same_stage);
 void clock_set_from_reference(void);
 void selftest_request(int32_t index,int32_t source);
 void douglas_state_done(void);
@@ -10864,7 +10864,7 @@ uint8_t bit_4_set(int16_t value);
 uint8_t bits_6_7_any(int16_t value);
 uint8_t bits_8_9_any(int16_t value);
 void status_screen_mode_suffix(status_screen_line line,status_snapshot_record *snapshot,char *text);
-void status_snapshot_time(uint32_t *date,time_of_day *time,uint8_t *from_clock);
+void gps_date_time_local(uint32_t *date,time_of_day *time,uint8_t *from_clock);
 void status_snapshot(status_snapshot_record *snapshot);
 void status_screen(status_snapshot_record *snapshot,bool clear,write_function *write,
                   printf_function *print);
@@ -10930,12 +10930,12 @@ int32_t long_array_get(int32_t *array,uint8_t index);
 void long_array_set(int32_t value,int32_t *array,uint8_t index);
 uint8_t * long_array_get_byte(int32_t *array,uint8_t index,uint8_t *out);
 uint8_t * long_array_get_word(int32_t *array,uint8_t index,uint8_t *out);
-uint8_t * long_array_get_three(int32_t *arguments,uint8_t index,uint8_t *out);
+uint8_t * long_array_get_three_bytes(int32_t *arguments,uint8_t index,uint8_t *out);
 uint8_t * long_array_get_long(int32_t *array,uint8_t index,uint8_t *out);
 uint8_t * oncore_raw_id_encode(int32_t *arguments,uint8_t index,uint8_t *out);
 uint8_t * oncore_raw_bytes_encode(int32_t *arguments,uint8_t index,uint8_t *out);
 uint8_t * long_array_get_long_prefixed(int32_t *array,uint8_t index,uint8_t *out);
-uint8_t * oncore_aq_encode(int32_t *arguments,uint8_t index,uint8_t *out);
+uint8_t * oncore_atmosphere_encode(int32_t *arguments,uint8_t index,uint8_t *out);
 uint8_t * oncore_cable_delay_encode(int32_t *arguments,uint8_t index,uint8_t *out);
 uint8_t * byte_copy_optional(uint8_t *source,uint8_t *destination);
 uint16_t * word_copy_advance(uint16_t *param_1,uint16_t *param_2);
@@ -11000,8 +11000,8 @@ uint8_t oncore_filter_utc_offset(void);
 uint8_t oncore_filter_six_channels(void);
 uint8_t oncore_filter_eight_channels(void);
 uint8_t oncore_filter_channels(int16_t index,oncore_encoder *encoder,int32_t *arguments);
-uint8_t oncore_filter_selftest_again(int16_t index,oncore_encoder *encoder,int32_t *arguments);
-uint8_t oncore_filter_selftest_8_again(int16_t index,oncore_encoder *encoder,int32_t *arguments);
+uint8_t oncore_filter_six_channels_retest(int16_t index,oncore_encoder *encoder,int32_t *arguments);
+uint8_t oncore_filter_eight_channels_retest(int16_t index,oncore_encoder *encoder,int32_t *arguments);
 uint8_t oncore_filter_traim(int16_t index,oncore_encoder *encoder,int32_t *arguments);
 uint8_t oncore_filter_ignored_satellites(void);
 uint8_t oncore_filter_software_8_4(void);
@@ -37430,7 +37430,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* powerup: rewritten in pll_stages.c */
 
 /* 00049bc2 */
-/* pll_check_reference: rewritten in pllp.c */
+/* pll_reference_check: rewritten in pllp.c */
 
 /* 00049cca */
 /* clock_set_from_reference: rewritten in pllp.c */
@@ -37646,7 +37646,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* status_screen_mode_suffix: rewritten in screen.c */
 
 /* 0004eb68 */
-/* status_snapshot_time: rewritten in screen.c */
+/* gps_date_time_local: rewritten in screen.c */
 
 /* 0004ebbc */
 /* status_snapshot: rewritten in screen.c */
@@ -37832,7 +37832,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* long_array_get_word: rewritten in gps_oncore.c */
 
 /* 000549ca */
-/* long_array_get_three: rewritten in gps_oncore.c */
+/* long_array_get_three_bytes: rewritten in gps_oncore.c */
 
 /* 000549f4 */
 /* long_array_get_long: rewritten in gps_oncore.c */
@@ -37847,7 +37847,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* long_array_get_long_prefixed: rewritten in gps_oncore.c */
 
 /* 00054af2 */
-/* oncore_aq_encode: rewritten in gps_oncore.c */
+/* oncore_atmosphere_encode: rewritten in gps_oncore.c */
 
 /* 00054b24 */
 /* oncore_cable_delay_encode: rewritten in gps_oncore.c */
@@ -38033,10 +38033,10 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* oncore_filter_channels: rewritten in gps_requests.c */
 
 /* 00055fee */
-/* oncore_filter_selftest_again: rewritten in gps_requests.c */
+/* oncore_filter_six_channels_retest: rewritten in gps_requests.c */
 
 /* 00056024 */
-/* oncore_filter_selftest_8_again: rewritten in gps_requests.c */
+/* oncore_filter_eight_channels_retest: rewritten in gps_requests.c */
 
 /* 0005605a */
 /* oncore_filter_traim: rewritten in gps_requests.c */

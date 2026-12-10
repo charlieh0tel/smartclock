@@ -1,14 +1,14 @@
 /* The loop's reading of the time-interval counter, once a pass (interval_*,
  * docs/firmware/z3817a-3752.md, "One reading"), the Z3817A 3752's own: the
  * 58503A 3704's rewritten/pll_reading.c, but that with the pulse dead it
- * waits two of the periodic interrupt's ticks in PP2S (interval_wait_tick,
+ * waits two of the periodic interrupt's ticks in PP2S (pps_tick_wait,
  * "The pulse"), and that no arm calibrates an interpolator.  Each keeps its
  * generated prototype. */
 
 /* Waits for the event the periodic interrupt signals 0x199 ticks after the
  * internal 1 PPS (structures.md), up to 0x2800 ticks; in PP2S, a pass two
  * seconds, a second time if the first came (0x4a2f6). */
-void interval_wait_tick(void) {
+void pps_tick_wait(void) {
   static const uint32_t PPS_TICK_EVENT = 0x200;
   static const uint32_t PPS_TICK_TIMEOUT = 0x2800;
   const uint8_t result = psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
@@ -34,7 +34,7 @@ void interval_wait_reading(void) {
   } else {
     interval_tick_wait = 1;
     interval_reading_replaced = 1;
-    interval_wait_tick();
+    pps_tick_wait();
     interval_tick_wait = 0;
     interval_reading.valid = 0;
   }

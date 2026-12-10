@@ -366,7 +366,7 @@ static bool puck_settled(void) {
  * logged, once until one is back in range.  The float tests are the
  * image's: :DADC's bits but its sign (0x360f6), the correction's
  * magnitude through float_absolute_on_stack. */
-void puck_efc_correct(void) {
+void efc_adc_correct(void) {
   int32_t error = puck.efc_adc_expected - efc_adc_reading;
 
   if (abs(error) < PUCK_ERROR_RANGE) {
@@ -466,7 +466,7 @@ void puck_byte_done(void) {
   }
   if (sum == puck.frame[puck.frame_length - 1]) {
     puck_frame_decode();
-    puck_efc_correct();
+    efc_adc_correct();
     puck.alive = 1;
     puck.alive_until = get_uptime() + PUCK_ALIVE_SECONDS;
   }

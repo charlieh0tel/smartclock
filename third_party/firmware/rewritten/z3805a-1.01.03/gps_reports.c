@@ -562,7 +562,7 @@ void gps_debug_status(void) {
 
 /* The Sat View page's sky: cells of SKY_AZIMUTH_STEP degrees of azimuth
  * and SKY_ELEVATION_STEP of elevation, two to a byte of
- * sky_statistics.cells, and the hours of its second half. */
+ * satellite_view.cells, and the hours of its second half. */
 static const uint16_t SKY_AZIMUTH_LAST = 359; /* degrees */
 static const uint8_t SKY_ELEVATION_LAST = 89; /* degrees */
 static const uint8_t SKY_AZIMUTH_STEP = 5;    /* degrees */
@@ -576,13 +576,13 @@ static const int8_t SKY_BANDS = 9;
 static const uint8_t SKY_HOURS = 24;
 
 /* Clears the Sat View page's statistics (0x4f386). */
-void sky_statistics_clear(void) {
-  memset(sky_statistics.cells, 0, sizeof sky_statistics.cells);
-  memset(&sky_statistics.hours, 0, sizeof sky_statistics.hours);
-  memset(sky_statistics.hour_average, 0, sizeof sky_statistics.hour_average);
-  sky_statistics.hours_seen = 0;
-  sky_statistics.samples = 0;
-  sky_statistics.average = 0.0f;
+void satellite_view_clear(void) {
+  memset(satellite_view.cells, 0, sizeof satellite_view.cells);
+  memset(&satellite_view.hours, 0, sizeof satellite_view.hours);
+  memset(satellite_view.hour_average, 0, sizeof satellite_view.hour_average);
+  satellite_view.hours_seen = 0;
+  satellite_view.samples = 0;
+  satellite_view.average = 0.0f;
 }
 
 /* A used satellite's cell: USED with no signal strength, unless the
@@ -642,7 +642,7 @@ static uint8_t sky_cell_attempted(int16_t doppler, uint8_t old) {
  * rounded into the hour's average (0x4f3d2).  The image also gathers
  * each list's Dopplers in bins of 500 into two words of its frame,
  * which nothing reads (0x4f5fc to 0x4f65c). */
-void sky_statistics_update(void) {
+void satellite_view_gather(void) {
   /* satellite_status_list's list of those used or on a channel. */
   static const uint8_t ON_CHANNEL = 2;
   static const uint16_t SAMPLES_MOST = 7200;
@@ -674,7 +674,7 @@ void sky_statistics_update(void) {
     const uint8_t elevation = entry->cell.cell.elevation < SKY_ELEVATION_LAST
                                   ? entry->cell.cell.elevation
                                   : SKY_ELEVATION_LAST;
-    uint8_t* cell = &sky_statistics.cells[(uint8_t)(azimuth / SKY_AZIMUTH_STEP)]
+    uint8_t* cell = &satellite_view.cells[(uint8_t)(azimuth / SKY_AZIMUTH_STEP)]
                                          [elevation / SKY_ELEVATION_BAND];
     const bool upper = (elevation / SKY_ELEVATION_STEP) % 2 != 0;
     const uint8_t old = (upper ? *cell >> SKY_NIBBLE_BITS : *cell) & SKY_NIBBLE;
@@ -697,31 +697,31 @@ void sky_statistics_update(void) {
   if (hour >= SKY_HOURS) {
     return;
   }
-  uint8_t* range = &sky_statistics.hours.range[hour];
+  uint8_t* range = &satellite_view.hours.range[hour];
 
-  if (hour != sky_statistics.hours.current) {
-    sky_statistics.samples = 0;
+  if (hour != satellite_view.hours.current) {
+    satellite_view.samples = 0;
     *range = SKY_HIGH_NIBBLE;
-    sky_statistics.hours.current = hour;
-    sky_statistics.hour_average[hour] = 0;
-    sky_statistics.average = 0.0f;
+    satellite_view.hours.current = hour;
+    satellite_view.hour_average[hour] = 0;
+    satellite_view.average = 0.0f;
   }
   if (used < *range >> SKY_NIBBLE_BITS) {
     *range = (uint8_t)((*range & SKY_NIBBLE) | (used << SKY_NIBBLE_BITS));
   } else if ((*range & SKY_NIBBLE) < used) {
     *range = (*range & SKY_HIGH_NIBBLE) | used;
   }
-  sky_statistics.hours_seen |= 1U << hour;
-  if (sky_statistics.samples > SAMPLES_MOST) {
+  satellite_view.hours_seen |= 1U << hour;
+  if (satellite_view.samples > SAMPLES_MOST) {
     return;
   }
-  sky_statistics.average =
-      ((float)sky_statistics.samples * sky_statistics.average +
+  satellite_view.average =
+      ((float)satellite_view.samples * satellite_view.average +
        (float)(int32_t)(count - used)) /
-      (float)(int32_t)(sky_statistics.samples + 1);
-  sky_statistics.hour_average[hour] =
-      (uint8_t)(uint32_t)(ROUND + (double)sky_statistics.average);
-  sky_statistics.samples++;
+      (float)(int32_t)(satellite_view.samples + 1);
+  satellite_view.hour_average[hour] =
+      (uint8_t)(uint32_t)(ROUND + (double)satellite_view.average);
+  satellite_view.samples++;
 }
 
 /* Prints the Sat View page: the sky's cells, a line for each
@@ -731,7 +731,7 @@ void sky_statistics_update(void) {
  * satellites used takes it in, '|', or ':' where it is the hour's
  * average, which alone is '.', each line cut after its last mark
  * above three; and the current hour marked '-' under them (0x4a6f4). */
-void gps_print_sat_view(void) {
+void satellite_view_print(void) {
   /* A cell's character by its sky_cell_code (0x4f96e). */
   static const char SYMBOLS[] = " 123456789*.^-v+";
   static const uint8_t COUNTS_LEAST = 6;
@@ -750,7 +750,7 @@ void gps_print_sat_view(void) {
       "====:=====:=====\r\n");
   for (int8_t band = SKY_BANDS - 1; band >= 0; band--) {
     for (uint8_t azimuth = 0; azimuth < SKY_AZIMUTHS; azimuth++) {
-      const uint8_t cell = sky_statistics.cells[azimuth][band];
+      const uint8_t cell = satellite_view.cells[azimuth][band];
 
       upper[azimuth] = SYMBOLS[cell >> SKY_NIBBLE_BITS];
       lower[azimuth] = SYMBOLS[cell & SKY_NIBBLE];
@@ -779,9 +779,9 @@ void gps_print_sat_view(void) {
     uint8_t last = 0;
 
     for (uint8_t hour = 0; hour < SKY_HOURS; hour++) {
-      const bool seen = (sky_statistics.hours_seen & (1U << hour)) != 0;
-      const uint8_t range = sky_statistics.hours.range[hour];
-      const bool average = satellites == sky_statistics.hour_average[hour];
+      const bool seen = (satellite_view.hours_seen & (1U << hour)) != 0;
+      const uint8_t range = satellite_view.hours.range[hour];
+      const bool average = satellites == satellite_view.hour_average[hour];
 
       if (seen && (range & SKY_NIBBLE) >= satellites &&
           satellites >= range >> SKY_NIBBLE_BITS) {
@@ -804,7 +804,7 @@ void gps_print_sat_view(void) {
   do {
     *out++ = *rule;
   } while (*rule++ != '\0');
-  line[sky_statistics.hours.current] = '-';
+  line[satellite_view.hours.current] = '-';
   printf("   %s\r\n", line);
   console_write("Hr 0 0 0 0 0 1 1 1 1 1 2 2\r\n");
   console_write("   0 2 4 6 8 0 2 4 6 8 0 2\r\n");

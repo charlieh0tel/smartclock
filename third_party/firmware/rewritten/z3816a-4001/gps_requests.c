@@ -438,15 +438,17 @@ static bool gps_requests_selftest_failed(void) {
 
 /* The second @@Ca's send filter: an engine of six channels whose last
  * self-test failed, to run it again (0x55fee). */
-uint8_t oncore_filter_selftest_again(int16_t index, oncore_encoder* encoder,
-                                     int32_t* arguments) {
+uint8_t oncore_filter_six_channels_retest(int16_t index,
+                                          oncore_encoder* encoder,
+                                          int32_t* arguments) {
   return oncore_filter_six_channels() != 0 && gps_requests_selftest_failed();
 }
 
 /* The second @@Fa's send filter: an engine of eight channels whose last
  * self-test failed (0x56024). */
-uint8_t oncore_filter_selftest_8_again(int16_t index, oncore_encoder* encoder,
-                                       int32_t* arguments) {
+uint8_t oncore_filter_eight_channels_retest(int16_t index,
+                                            oncore_encoder* encoder,
+                                            int32_t* arguments) {
   return oncore_filter_eight_channels() != 0 && gps_requests_selftest_failed();
 }
 

@@ -300,19 +300,19 @@ CHECK_FIELD(gps_command_log, read, 0x1022be - 0x101e5c);
 CHECK_FIELD(gps_command_log, write, 0x1022c2 - 0x101e5c);
 CHECK_SIZE(gps_command_log, 0x1022c6 - 0x101e5c);
 
-/* sky_statistics at 0x1022c6, to raim_suspect_time's alignment
- * (0x10258a): its fields where sky_statistics_clear clears them (0x4f38a
- * to 0x4f3c8) and sky_statistics_update indexes them (0x4f4b6, 0x4f6a0
+/* satellite_view at 0x1022c6, to raim_suspect_time's alignment
+ * (0x10258a): its fields where satellite_view_clear clears them (0x4f38a
+ * to 0x4f3c8) and satellite_view_gather indexes them (0x4f4b6, 0x4f6a0
  * to 0x4f6b2). */
-CHECK_SIZE(sky_statistics_record, 0x10258a - 0x1022c6);
+CHECK_SIZE(satellite_view_state, 0x10258a - 0x1022c6);
 CHECK_SIZE(sky_statistics_hours, 0x19);
-CHECK_FIELD(sky_statistics_record, cells, 0x1022c6 - 0x1022c6);
-CHECK_FIELD(sky_statistics_record, hours_seen, 0x10254e - 0x1022c6);
-CHECK_FIELD(sky_statistics_record, hours, 0x102552 - 0x1022c6);
-CHECK_FIELD(sky_statistics_record, hours.current, 0x10256a - 0x1022c6);
-CHECK_FIELD(sky_statistics_record, hour_average, 0x10256b - 0x1022c6);
-CHECK_FIELD(sky_statistics_record, average, 0x102584 - 0x1022c6);
-CHECK_FIELD(sky_statistics_record, samples, 0x102588 - 0x1022c6);
+CHECK_FIELD(satellite_view_state, cells, 0x1022c6 - 0x1022c6);
+CHECK_FIELD(satellite_view_state, hours_seen, 0x10254e - 0x1022c6);
+CHECK_FIELD(satellite_view_state, hours, 0x102552 - 0x1022c6);
+CHECK_FIELD(satellite_view_state, hours.current, 0x10256a - 0x1022c6);
+CHECK_FIELD(satellite_view_state, hour_average, 0x10256b - 0x1022c6);
+CHECK_FIELD(satellite_view_state, average, 0x102584 - 0x1022c6);
+CHECK_FIELD(satellite_view_state, samples, 0x102588 - 0x1022c6);
 
 /* gps_periodic at 0x101a14, this image's, to status_screen_print_interval
  * (0x101a1c): its fields where gps_init clears them (0x4dc3e to

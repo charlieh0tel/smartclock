@@ -2016,7 +2016,7 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
 
 /* A send filter, which no table names here: field_592's bit 2, where
  * the Z3817A keeps its software 8.4 mark (0x5c0a0). */
-uint8_t oncore_filter_eight_channels(void) {
+uint8_t oncore_filter_software_8_4(void) {
   return (gps.field_592 & GPS_FIELD_592_BIT_2) != 0;
 }
 

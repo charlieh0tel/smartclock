@@ -1452,7 +1452,7 @@ primary	function	changed	fuzzy	0x45c92	nv_clear_and_reset	services/nv	46	0x496ca
 primary	function	missing		0x45cc0	gpt_input_capture_2_interrupt	devices/timers	36				
 primary	function	missing		0x45ce4	pwma_force_level	devices/timers	26				
 primary	function	changed	references	0x45e8e	powerup	applications/pll/stages	762	0x498a8	136	0.000	replaced: its callers call this routine in its place; 208 -> 35 instructions: 13 replaced, 1 inserted, 174 deleted; calls removed: %a4@, clock_check_against_gps, clock_set, coarse, fine, interval_rearm, leap_ack_pending, leap_second_near, log_first_satellite, oncore_date_pack, oven_warmed_up, satellites_in_use, set_interrupt_mask, status_happening; first: moveal #interval_next_reading,%a4; movel #first_satellite_logged,%d5 -> moveal #gps,%a4; movel #interval_next_reading,%d4 | moveal %d7,%a0; lea %a0@(206),%a0 -> lea %a4@(212),%a0; movel %a0,%d6 | beqs L+66 -> beqs L+64
-primary	function	relocated	masked	0x46188	pll_check_reference	applications/pll/pllp	66	0x49bc2	66		
+primary	function	relocated	masked	0x46188	pll_reference_check	applications/pll/pllp	66	0x49bc2	66		
 primary	function	relocated	masked	0x46290	clock_set_from_reference	applications/pll/pllp	150	0x49cca	150		
 primary	function	relocated	masked	0x46326	selftest_request	applications/pll/pll_scpi	26	0x49d60	26		
 primary	function	relocated	masked	0x46340	douglas_state_done	applications/scpi/handlers/douglas	40	0x49d7a	40		

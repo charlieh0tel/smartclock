@@ -159,7 +159,7 @@
       },
       "code": [
         {"at": "0x417fa", "bytes": "42b9 0010 222a 4a39 0010 222e 6616", "what": "efc_calibration_defaults: clr.l BSLOPe; kind 0 or not"},
-        {"at": "0x418ec", "bytes": "4a2f 0004 660a 0c39 00ff 0040 009c", "what": "oscillator_kind_read: the byte at 0x40009c, 0 when 0xff"},
+        {"at": "0x418ec", "bytes": "4a2f 0004 660a 0c39 00ff 0040 009c", "what": "oscillator_type_read: the byte at 0x40009c, 0 when 0xff"},
         {"at": "0x41910", "bytes": "48e7 2030 247c 0040 0080", "what": "calibration_block_read: movea.l #0x400080,a2"},
         {"at": "0x41834", "bytes": "2f0c 2f02 207c 0040 0080 287c 0004 1a18", "what": "efc_calibration_read: movea.l #0x400080,a0; movea.l #0x41a18,a4"},
         {"at": "0x41a18", "bytes": "e800 0000", "what": "the bits all set in an erased float"},

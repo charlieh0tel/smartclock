@@ -558,17 +558,17 @@ CHECK_FIELD(gps_state, track_words, 0x1017ec - 0x1011e0);
 CHECK_FIELD(gps_state, channel_word, 0x1017f8 - 0x1011e0);
 CHECK_FIELD(gps_state, channel_word_lowest, 0x1017fc - 0x1011e0);
 CHECK_FIELD(gps_state, visibility, 0x1012fe - 0x1011e0);
-/* sky_statistics, as sky_statistics_clear clears it (0x5421c to
+/* satellite_view, as satellite_view_clear clears it (0x5421c to
  * 0x5426c): the map, then the hours, the ranges and the last hour, the
  * averages, the average and its count, and the Doppler bins. */
-CHECK_SIZE(sky_statistics_record, 0x10252a - 0x102206);
-CHECK_FIELD(sky_statistics_record, hours_seen, 0x10248e - 0x102206);
-CHECK_FIELD(sky_statistics_record, used_range, 0x102492 - 0x102206);
-CHECK_FIELD(sky_statistics_record, hour, 0x1024aa - 0x102206);
-CHECK_FIELD(sky_statistics_record, unused_average, 0x1024ab - 0x102206);
-CHECK_FIELD(sky_statistics_record, average, 0x1024c4 - 0x102206);
-CHECK_FIELD(sky_statistics_record, samples, 0x1024c8 - 0x102206);
-CHECK_FIELD(sky_statistics_record, doppler_bins, 0x1024ca - 0x102206);
+CHECK_SIZE(satellite_view_state, 0x10252a - 0x102206);
+CHECK_FIELD(satellite_view_state, hours_seen, 0x10248e - 0x102206);
+CHECK_FIELD(satellite_view_state, used_range, 0x102492 - 0x102206);
+CHECK_FIELD(satellite_view_state, hour, 0x1024aa - 0x102206);
+CHECK_FIELD(satellite_view_state, unused_average, 0x1024ab - 0x102206);
+CHECK_FIELD(satellite_view_state, average, 0x1024c4 - 0x102206);
+CHECK_FIELD(satellite_view_state, samples, 0x1024c8 - 0x102206);
+CHECK_FIELD(satellite_view_state, doppler_bins, 0x1024ca - 0x102206);
 /* The message table's records (0x59284 to 0x59770) and their readers
  * and writers (make record-access). */
 CHECK_FIELD(gps_state, xdop_table, 0x10137d - 0x1011e0);

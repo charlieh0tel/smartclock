@@ -43,6 +43,7 @@ use smartclock::parse;
 use smartclock::protocol::Drain;
 use smartclock::protocol::QueueEntry;
 use smartclock::rollover::ReceiverDate;
+use smartclock::screen::Screen;
 use smartclock::session::Config;
 use smartclock::session::QueueEnd;
 use smartclock::session::Session;
@@ -1235,8 +1236,9 @@ const fn served(command: &Command) -> bool {
 ///
 /// Only the subcommands that make sense through another process: a
 /// query is one exchange, and diagnose is a rendering of state the
-/// daemon already holds.  `probe` and `sweep` send hundreds of commands
-/// and belong on a port of their own, with the daemon stopped.
+/// daemon already holds plus one status screen.  `probe` and `sweep`
+/// send hundreds of commands and belong on a port of their own, with
+/// the daemon stopped.
 fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> Result<ExitCode> {
     let mut daemon = Daemon::connect(socket).with_context(|| {
         format!(
@@ -1366,7 +1368,12 @@ fn filed(done: &str, went: &Filed) {
 ///
 /// The ages come from the reading's own per-tier state, so a field the
 /// daemon has not refreshed lately says so rather than looking current.
-fn render(info: &serde_json::Value, r: &Reading, facts: &Result<Vec<Fact>>) {
+fn render(
+    info: &serde_json::Value,
+    r: &Reading,
+    screen: &Result<Screen>,
+    facts: &Result<Vec<Fact>>,
+) {
     let text = |key: &str| {
         info.get(key)
             .and_then(serde_json::Value::as_str)
@@ -1482,8 +1489,8 @@ fn render(info: &serde_json::Value, r: &Reading, facts: &Result<Vec<Fact>>) {
 
     println!("\nGPS");
     show_opt("UTC", r.time.map(|t| t.to_string()));
-    match r.screen.as_ref() {
-        Some(screen) => {
+    match screen {
+        Ok(screen) => {
             show_opt(
                 "satellites",
                 screen
@@ -1494,7 +1501,7 @@ fn render(info: &serde_json::Value, r: &Reading, facts: &Result<Vec<Fact>>) {
                 line("", "the table disagrees with these counts");
             }
         }
-        None => line("satellites", "unavailable: no status screen yet"),
+        Err(e) => line("satellites", &format!("unavailable: {e:#}")),
     }
     match r.date {
         Some(date) => line("date", &date_text(date)),
@@ -1560,19 +1567,22 @@ fn show_opt(label: &str, value: Option<String>) {
     }
 }
 
-/// Report the receiver's health from the daemon's own last reading.
+/// Report the receiver's health from the daemon's own last reading and
+/// one status screen.
 ///
-/// Sends nothing to the receiver.  The daemon polls all of this anyway,
-/// so asking it again would cost link time and tell no one anything
-/// new; the age of each tier is printed instead, so a value that has
-/// not been refreshed says so.
+/// The daemon polls everything but the screen anyway, so asking it
+/// again would cost link time and tell no one anything new; the age of
+/// each tier is printed instead, so a value that has not been refreshed
+/// says so.  No tier polls the screen, so the daemon reads one for the
+/// satellites, as the web view's status screen does.
 fn diagnose_daemon(daemon: &mut Daemon, info: Option<serde_json::Value>) -> Result<()> {
     let info = match info {
         Some(info) => info,
         None => daemon.info()?,
     };
     let reading = daemon.latest()?;
-    render(&info, &reading, &facts(&info));
+    let screen = daemon.status().map_err(anyhow::Error::from);
+    render(&info, &reading, &screen, &facts(&info));
     Ok(())
 }
 

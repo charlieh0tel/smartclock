@@ -22,9 +22,14 @@ includes it.
    body is compiled into its caller, is common/'s too, as is anything
    else of it a hand-written file defines; and each type the export defines from the
    image's smartclock.h is defined in a common/types/ header that each
-   image's smartclock.h includes, or in include/, which each image's
+   sharing image's smartclock.h includes, or in include/, which each image's
    Setup takes as types= too, with the same sizes and offsets in
-   each image's check-layout.c.  An enum may be split: its shared head
+   each image's check-layout.c.  A common/types/ header is included by
+   two or more images; one that some leave out is used by each image
+   including it, a field, global, parameter or return typed with one of
+   its types or one of its enumerators referenced, and no image leaving
+   it out holds one of its types the same under that name (rewrite.md,
+   "Shared C", "A type header for some images").  An enum may be split: its shared head
    of members in a common/types/ header that each image's definition
    includes among its members, the rest the image's own; then it is the
    same to common/ code when its storage is (packed, signed, size) and
@@ -143,6 +148,35 @@ RECORD_QUALIFIERS = re.compile(r'^(?:(?:const|volatile|struct|union)\s+)+')
 # The register blocks include/'s headers define, the board's.
 BOARD_TYPES = {match.group(1) for path in INCLUDE_FOLDER.glob('*.h')
                for match in re.finditer(r'(?m)^\}\s*(\w+)\s*;', path.read_text())}
+
+
+@functools.cache
+def types_included(image):
+    """The common/types/ headers an image's smartclock.h includes, resolved."""
+    header = REWRITTEN / image / TYPES / 'smartclock.h'
+    return frozenset((header.parent / path).resolve() for path in INCLUDE.findall(header.read_text()))
+
+
+def types_headers():
+    return sorted((COMMON / TYPES).glob('*.h'))
+
+
+@functools.cache
+def headers_text(images):
+    """The common/types/ headers every one of the images includes, and
+    include/'s, the CPU's and the DUART's, every image's types= too."""
+    shared = [path for path in types_headers() if all(path.resolve() in types_included(image) for image in images)]
+    return '\n'.join(path.read_text() for path in [*shared, *INCLUDE_FOLDER.glob('*.h')])
+
+
+def defines_type(name, text):
+    """Whether a header's text defines a type of the name."""
+    return bool(re.search(r'}\s*%s\s*;|\b(?:struct|union|enum)\s+%s\s*\{|\btypedef\b[^;{}]*\b%s\s*[(;\[]'
+                          % (name, name, name), text))
+
+
+def defines_enumerator(name, text):
+    return bool(re.search(r'(?m)^\s*%s\s*=' % name, text))
 
 
 @functools.cache
@@ -802,6 +836,61 @@ class Export:
             asserted[type_name].add((field or '', expression))
         return asserted
 
+    def header_names(self, text):
+        """The types a common/types/ header's text defines, as this export
+        declares them, with the enums its enumerators are members of, so
+        that a split enum's head is used through its enum; and its
+        enumerators."""
+        enumerators = {name for name in self.enum_of if defines_enumerator(name, text)}
+        types = {name for name in {*self.typedefs, *self.records, *self.enums} if defines_type(name, text)}
+        return types | {self.enum_of[name].get('name') for name in enumerators} - {None}, enumerators
+
+    @functools.cached_property
+    def field_type_names(self):
+        """Each named record's fields' type names, by the record's name."""
+        return {name: self.type_names(field_types(self.record_fields(node))) for name, node in self.records.items()}
+
+    @functools.cached_property
+    def declared_type_names(self):
+        """The type names a global's type, or a function's return or
+        parameters, names."""
+        return set().union(*(self.type_names(node['type']['qualType']) for node in self.top
+                             if node.get('kind') in ('VarDecl', 'FunctionDecl')))
+
+    @functools.cached_property
+    def referenced_enumerators(self):
+        found, stack = set(), list(self.top)
+        while stack:
+            node = stack.pop()
+            stack.extend(node.get('inner', ()))
+            if node.get('kind') == 'DeclRefExpr' and node['referencedDecl']['kind'] == 'EnumConstantDecl':
+                found.add(node['referencedDecl']['name'])
+        return found
+
+    def uses(self, types, enumerators):
+        """Whether a field of a record not among the types, a global, or a
+        function's return or parameter is typed with one of the types,
+        directly or through the types it names, or code refers to one of
+        the enumerators."""
+        roots = self.declared_type_names.union(
+            *(names for record, names in self.field_type_names.items() if record not in types))
+        return bool(types & self.types(roots).keys()) or bool(enumerators & self.referenced_enumerators)
+
+    def definition(self, name):
+        """A type as two images hold it the same, or None where this export
+        has none of the name: an enum's packing and members, a record's
+        fields, a typedef's type."""
+        if name in self.enums:
+            node = self.enums[name]
+            return ('enum', any(child.get('kind') == 'PackedAttr' for child in node.get('inner', ())),
+                    tuple(self.enum_values(node).items()))
+        if name in self.records:
+            node = self.records[name]
+            return ('record', node.get('tagUsed'), self.record_fields(node))
+        if name in self.typedefs:
+            return ('typedef', self.typedefs[name]['type']['qualType'])
+        return None
+
 
 def split_enum(image, name):
     """Whether the image's smartclock.h defines an enum with a common/types/
@@ -847,18 +936,42 @@ def subset(path, sharers, images, failures):
             failures.append(f'{relative}: {image}\'s export does not include it, and {image} has {name}')
 
 
+def type_header(relative, text, including, left_out, failures):
+    """A common/types/ header, its text without comments, and the exports
+    of the images including it and leaving it out (rewrite.md, "Shared
+    C", "A type header for some images"): two or more include it; if
+    some leave it out, each including it uses it, and none leaving it out
+    holds one of its types as an image including it does."""
+    if len(including) < 2:
+        failures.append(f'{relative}: included by {", ".join(export.image for export in including) or "no image"} '
+                        'alone')
+    if not left_out:
+        return
+    names = {export.image: export.header_names(text) for export in including}
+    for export in including:
+        if not export.uses(*names[export.image]):
+            failures.append(f'{relative}: {export.image} includes it and uses none of its types or enumerators')
+    # each of its types as the images including it hold it
+    held = {(name, export.definition(name)) for export in including for name in names[export.image][0]}
+    for export in left_out:
+        for name in sorted({name for name, _ in held}):
+            if (name, export.definition(name)) in held:
+                failures.append(f'{relative}: {export.image}\'s smartclock.h defines {name} as it does, and does not '
+                                'include it')
+
+
+def type_headers(exports, failures):
+    """Each common/types/ header, by type_header."""
+    for path in types_headers():
+        including = [export for export in exports if path.resolve() in types_included(export.image)]
+        type_header(path.relative_to(ROOT), COMMENT.sub(' ', path.read_text()), including,
+                    [export for export in exports if export not in including], failures)
+
+
 def same_data(images, exports, failures):
     """Rule 2."""
     layouts = [export.layout() for export in exports]
-    types = sorted((COMMON / TYPES).glob('*.h'))
-    # include/'s headers, the CPU's and the DUART's, every image's types= too
-    headers = '\n'.join(path.read_text() for path in [*types, *INCLUDE_FOLDER.glob('*.h')])
-    for image in images:
-        header = REWRITTEN / image / TYPES / 'smartclock.h'
-        included = {(header.parent / path).resolve() for path in INCLUDE.findall(header.read_text())}
-        for path in types:
-            if path.resolve() not in included:
-                failures.append(f'{header.relative_to(ROOT)} does not include {path.relative_to(ROOT)}')
+    type_headers(exports, failures)
     for path in common_files():
         relative = path.relative_to(ROOT)
         sharing = [export for export in exports if path.resolve() in export.included]
@@ -868,6 +981,7 @@ def same_data(images, exports, failures):
         if not found:
             continue
         images_here = [export.image for export in sharing]
+        headers = headers_text(tuple(images_here))
         layouts_here = [layout for export, layout in zip(exports, layouts) if export in sharing]
         for record, field in sorted(set().union(*(export.global_fields(path) for export in sharing))):
             for image, layout in zip(images_here, layouts_here):
@@ -887,16 +1001,14 @@ def same_data(images, exports, failures):
             per_image = [place for place in flatten(signature) if place.startswith('rewritten:')]
             if per_image and kind != 'function':
                 failures.append(f'{relative}: {key} is per image, in {per_image[0]}')
-            if kind == 'enumerator' and signature[-1] == 'export' and not re.search(
-                    r'(?m)^\s*%s\s*=' % name, headers):
+            if kind == 'enumerator' and signature[-1] == 'export' and not defines_enumerator(name, headers):
                 failures.append(f'{relative}: enumerator {name} is not defined in a common/{TYPES}/ header')
             if kind != 'type' or signature[-1] != 'export' or BUILTIN_TYPE.match(name):
                 continue
             named_members = any(key.startswith('enumerator ') and found[0][key][1] == name for key in found[0])
             if signature[0] == 'enum' and (not named_members or all(split_enum(image, name) for image in images_here)):
                 pass  # its storage is the same, and it names none of its members, or the head's
-            elif not re.search(r'}\s*%s\s*;|\b(?:struct|union|enum)\s+%s\s*\{|\btypedef\b[^;{}]*\b%s\s*[(;\[]'
-                             % (name, name, name), headers):
+            elif not defines_type(name, headers):
                 failures.append(f'{relative}: type {name} is not defined in a common/{TYPES}/ header')
             asserted = [layout.get(name, set()) for layout in layouts_here]
             if any(each != asserted[0] for each in asserted):

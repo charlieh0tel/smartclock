@@ -153,7 +153,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
   if (no_status || !position_satellite || !holding ||
       gps.raim_assessment == GPS_RAIM_ALARM) {
     if (gps.status_monitor_failed != 0) {
-      gps.status_code = GPS_SYNC_RECEIVER_ERROR;
+      gps.status_code = GPS_SYNC_RECEIVER_FAILED;
     } else if (position_satellite && gps.status_received != GPS_STATUS_ABSENT) {
       gps.status_code =
           holding ? GPS_SYNC_RAIM_ERROR : GPS_SYNC_INACCURATE_POSITION;
@@ -162,7 +162,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
     }
   } else {
     switch (gps.status_code) {
-      case GPS_SYNC_RECEIVER_ERROR:
+      case GPS_SYNC_RECEIVER_FAILED:
       case GPS_SYNC_ABSENT:
       case GPS_SYNC_NOT_TRACKING:
       case GPS_SYNC_INACCURATE_POSITION:
@@ -184,7 +184,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
 
         if (seconds >= VALIDATION_SECONDS) {
           valid = true;
-          gps.status_code = GPS_SYNC_SYNCHRONIZED;
+          gps.status_code = GPS_SYNC_VALID;
         } else if (seconds >=
                    gps_receiver_validation_mark(VALIDATION_SECONDS, 0.77)) {
           gps.status_code = GPS_SYNC_ASSESSING_77;
@@ -197,7 +197,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
         }
         break;
       }
-      case GPS_SYNC_SYNCHRONIZED:
+      case GPS_SYNC_VALID:
         valid = true;
         break;
       default:

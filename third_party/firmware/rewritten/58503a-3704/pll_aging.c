@@ -481,7 +481,7 @@ void efc_history_update(void) {
       return;
   }
 
-  float current = adc_average(ADC_OVEN_CURRENT);
+  float current = adc_average(ADC_OSCILLATOR_CURRENT);
 
   if (pll.stage == PLL_STAGE_NORMAL_PLL ||
       (pll.stage == PLL_STAGE_STARTUP_PLL &&

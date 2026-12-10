@@ -278,18 +278,18 @@ typedef enum __attribute__((packed)) pll_hold_cause {
  * 7: the same inputs as the Z3805A's readings, numbered otherwise
  * (docs/firmware/58503a-3704.md, "The enums"). */
 typedef enum __attribute__((packed)) adc_channel {
-  ADC_TEMPERATURE = 0,  /* "Temperature"; :DIAG:TEMPerature? */
-  ADC_5V = 1,           /* "5V"; the oven's and -15V's converts subtract it */
-  ADC_CHANNEL_2 = 2,    /* no convert routine and an empty name; the Z3805A's
-                           double oven input */
-  ADC_OVEN = 3,         /* "Oven"; oven_warmed_up and double_oven_warmed_up
-                           (0x2233c, 0x22364) */
-  ADC_PLUS_15V = 4,     /* "15V" */
-  ADC_MINUS_15V = 5,    /* "-15V" */
-  ADC_OVEN_CURRENT = 6, /* "Primary oven current"; :DIAG:ROSC:CURRent?
+  ADC_TEMPERATURE = 0, /* "Temperature"; :DIAG:TEMPerature? */
+  ADC_5V = 1,          /* "5V"; the oven's and -15V's converts subtract it */
+  ADC_CHANNEL_2 = 2,   /* no convert routine and an empty name; the Z3805A's
+                          double oven input */
+  ADC_OVEN = 3,        /* "Oven"; oven_warmed_up and double_oven_warmed_up
+                          (0x2233c, 0x22364) */
+  ADC_PLUS_15V = 4,    /* "15V" */
+  ADC_MINUS_15V = 5,   /* "-15V" */
+  ADC_OSCILLATOR_CURRENT = 6, /* "Primary oven current"; :DIAG:ROSC:CURRent?
                            (0x2b526), diag_cal (0x1bf32), efc_history_update
                            and the loop's stages */
-  ADC_ANTENNA_CURRENT = 7, /* "Antenna current"; :DIAG:GPS:ACURrent? */
+  ADC_ANTENNA_CURRENT = 7,    /* "Antenna current"; :DIAG:GPS:ACURrent? */
 } adc_channel;
 
 #include "../../common/types/satellite_kind.h"

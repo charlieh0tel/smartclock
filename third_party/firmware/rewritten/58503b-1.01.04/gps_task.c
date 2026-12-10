@@ -250,7 +250,7 @@ static void gps_task_send(gps_running_command* command, uint32_t* sent_time,
     command_log_add((int32_t)command, (int32_t)gps_last_program_message);
     kind = oncore_message_entry_at(code)->match_kind;
     if (kind == ONCORE_MATCH_ANY ||
-        (kind == ONCORE_MATCH_SAME_SIGNAL_CN &&
+        (kind == ONCORE_MATCH_UTC_OFFSET &&
          ((gps.engine_high & GPS_ENGINE_VP) != 0 ||
           (gps.engine_high & GPS_ENGINE_UT_PLUS) == 0))) {
       command->script++;

@@ -601,7 +601,7 @@ static void gps_receiver_status_monitor(uint32_t uptime) {
       }
       break;
     case GPS_STATUS_MONITOR_STANDBY:
-    case GPS_STATUS_MONITOR_MISSED: {
+    case GPS_STATUS_MONITOR_WAIT_RECOVER: {
       if (!watching) {
         gps.status_monitor_state = GPS_STATUS_MONITOR_DISABLED;
         break;
@@ -622,7 +622,7 @@ static void gps_receiver_status_monitor(uint32_t uptime) {
       if ((status_late && uptime - gps.status_monitor_start > LATE_SECONDS) ||
           gps.status_repeat_count >= GPS_STATUS_MOST_REPEATS) {
         if (gps.status_monitor_state == GPS_STATUS_MONITOR_STANDBY) {
-          gps.status_monitor_state = GPS_STATUS_MONITOR_MISSED;
+          gps.status_monitor_state = GPS_STATUS_MONITOR_WAIT_RECOVER;
           break;
         }
         gps.status_monitor_failed = 1;
@@ -651,7 +651,7 @@ static void gps_receiver_status_monitor(uint32_t uptime) {
     case GPS_STATUS_MONITOR_RECOVERY:
       if (status_monitor_result != GPS_RESULT_PENDING) {
         gps_receiver_status_watch();
-        gps.status_monitor_state = GPS_STATUS_MONITOR_MISSED;
+        gps.status_monitor_state = GPS_STATUS_MONITOR_WAIT_RECOVER;
       }
       break;
     default:

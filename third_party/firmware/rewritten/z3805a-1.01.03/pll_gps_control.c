@@ -438,7 +438,7 @@ void gps_command_send(void) {
       code = GPS_STEP_PRINT_ID;
       break;
     case GPS_CONSOLE_PRINT_PPS:
-      code = GPS_STEP_PRINT_SAT_VIEW;
+      code = GPS_STEP_PRINT_SATELLITE_VIEW;
       break;
     case GPS_CONSOLE_PRINT_TIME_RAIM:
       code = GPS_STEP_PRINT_TIME_RAIM;

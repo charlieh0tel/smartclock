@@ -36,7 +36,7 @@ void lamps_write(uint8_t blink) {
 /* latch_bits_write of its arguments' heartbeat and bit 4 alone, the
  * latch's bits the board's LEDs are (0x2379e). */
 void board_leds_change(latch_bit set, latch_bit clear) {
-  static const latch_bit BOARD_LEDS = LATCH_BIT_4 | LATCH_HEARTBEAT;
+  static const latch_bit BOARD_LEDS = LATCH_SELFTEST | LATCH_HEARTBEAT;
 
   latch_bits_write(set & BOARD_LEDS, clear & BOARD_LEDS);
 }

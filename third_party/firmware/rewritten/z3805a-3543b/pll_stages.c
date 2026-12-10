@@ -915,7 +915,7 @@ static float pll_stages_predicted_efc(float current) {
  * GPS's 1PPS, dead or lost. */
 static log_event_code pll_stages_gps_holdover_event(void) {
   switch (gps.status_reported) {
-    case GPS_SYNC_RECEIVER_ERROR:
+    case GPS_SYNC_RECEIVER_FAILED:
       return LOG_HOLDOVER_GPS_ALARM;
     case GPS_SYNC_NOT_TRACKING:
     case GPS_SYNC_INACCURATE_POSITION:

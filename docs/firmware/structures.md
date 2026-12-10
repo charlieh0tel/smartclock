@@ -433,7 +433,7 @@ code reports, a `gps_sync_status`: `status_code` is `GPS_SYNC_ABSENT`
 `GPS_SYNC_RAIM_ERROR` (4) while holding or surveying, and once the
 receiver qualifies, `GPS_SYNC_ASSESSING` to `GPS_SYNC_ASSESSING_77`
 (5 to 8) through a 30 s validation, at 27, 53 and 77 % of it, then
-`GPS_SYNC_SYNCHRONIZED` (9), when `reference_valid` is set
+`GPS_SYNC_VALID` (9), when `reference_valid` is set
 (`:GPS:REFerence:VALid?`).  The byte at `0x100c68` overrides it,
 `GPS_REFERENCE_OVERRIDE_VALID` (1) valid and
 `GPS_REFERENCE_OVERRIDE_INVALID` (0xff) invalid; `gps_init` clears it and no code sets it.

@@ -183,8 +183,8 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
   GPS_STATUS_MONITOR_STANDBY = 1,  /* watches the status and Time RAIM come */
   GPS_STATUS_MONITOR_RECOVERY = 2, /* waits for the status monitor's request
                                       (0x52096); nothing sets it */
-  GPS_STATUS_MONITOR_MISSED = 3,   /* watches as in standby after one miss;
-                                      a second fails the monitor (0x5201c) */
+  GPS_STATUS_MONITOR_WAIT_RECOVER = 3, /* watches as in standby after one miss;
+                                    a second fails the monitor (0x5201c) */
 } gps_status_monitor_state;
 
 /* @@AB: the application type, gps.application_type:
@@ -2703,9 +2703,9 @@ typedef struct oncore_decoder {
  * each message). */
 typedef enum __attribute__((packed)) oncore_match_kind {
   ONCORE_MATCH_ANY = 0,        /* answered at once; gpsm_task waits for none */
-  ONCORE_MATCH_PASS = 1,       /* gps_response_match's GPS_MATCH_IGNORED for
-                                  any response, and gpsm_task passes the step
-                                  over at its first timeout (0x52f1a) */
+  ONCORE_MATCH_TIMEOUT = 1,    /* gps_response_match's GPS_MATCH_IGNORED for
+                               any response, and gpsm_task passes the step
+                               over at its first timeout (0x52f1a) */
   ONCORE_MATCH_ECHO = 2,       /* the same message, its bytes the same */
   ONCORE_MATCH_GMT_OFFSET = 3, /* @@Ab: an echo, but a negative offset under
                                   an hour, sign 0xff and hours 0, compared as
@@ -2736,7 +2736,7 @@ typedef enum __attribute__((packed)) oncore_match_kind {
  * on for 0 and 1 (0x52fae to 0x52ff2). */
 typedef enum __attribute__((packed)) gps_match_result {
   GPS_MATCH_OTHER = 0,    /* not the message that answers the command */
-  GPS_MATCH_IGNORED = 1,  /* ONCORE_MATCH_PASS's, for any response */
+  GPS_MATCH_IGNORED = 1,  /* ONCORE_MATCH_TIMEOUT's, for any response */
   GPS_MATCH_DIFFERS = 2,  /* its answer, its values not the command's */
   GPS_MATCH_ANSWERED = 3, /* its answer */
 } gps_match_result;

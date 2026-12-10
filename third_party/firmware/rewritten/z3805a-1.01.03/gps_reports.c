@@ -959,7 +959,7 @@ void gps_print_process_monitor(void) {
     case GPS_STATUS_MONITOR_RECOVERY:
       text = "recovering";
       break;
-    case GPS_STATUS_MONITOR_RECOVERED:
+    case GPS_STATUS_MONITOR_WAIT_RECOVER:
       text = "wait-recover";
       break;
     default:

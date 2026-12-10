@@ -388,7 +388,7 @@ void internal_pps_test(void) {
 uint32_t selftest_qspi_with_lamp(void) {
   selftest_qspi_run();
   if (selftest.qspi != 0) {
-    board_leds_change(LATCH_BIT_4, 0);
+    board_leds_change(LATCH_SELFTEST, 0);
   }
   return (uint16_t)selftest.qspi;
 }
@@ -398,7 +398,7 @@ uint32_t selftest_qspi_with_lamp(void) {
 uint32_t selftest_fpga_with_lamp(void) {
   counter_selftest();
   if (selftest.fpga != 0) {
-    board_leds_change(LATCH_BIT_4, 0);
+    board_leds_change(LATCH_SELFTEST, 0);
   }
   return (uint16_t)selftest.fpga;
 }
@@ -409,7 +409,7 @@ uint32_t selftest_interpolator_with_lamp(void) {
   selftest.interpolator = 0;
   interpolator_selftest();
   if (selftest.interpolator != 0) {
-    board_leds_change(LATCH_BIT_4, 0);
+    board_leds_change(LATCH_SELFTEST, 0);
   }
   return (uint16_t)selftest.interpolator;
 }
@@ -420,7 +420,7 @@ uint32_t selftest_internal_reference_with_lamp(void) {
   selftest.internal_reference = 0;
   internal_pps_test();
   if (selftest.internal_reference != 0) {
-    board_leds_change(LATCH_BIT_4, 0);
+    board_leds_change(LATCH_SELFTEST, 0);
   }
   return (uint16_t)selftest.internal_reference;
 }
@@ -431,7 +431,7 @@ uint32_t selftest_internal_reference_with_lamp(void) {
 uint32_t selftest_gps_with_lamp(void) {
   gps_selftest_run();
   if (selftest.gps != 0) {
-    board_leds_change(LATCH_BIT_4, 0);
+    board_leds_change(LATCH_SELFTEST, 0);
   }
   return selftest.gps;
 }
@@ -441,7 +441,7 @@ uint32_t selftest_gps_with_lamp(void) {
 uint32_t selftest_power_with_lamp(void) {
   supplies_test();
   if (selftest.power != 0) {
-    board_leds_change(LATCH_BIT_4, 0);
+    board_leds_change(LATCH_SELFTEST, 0);
   }
   return (uint16_t)selftest.power;
 }
@@ -451,7 +451,7 @@ uint32_t selftest_power_with_lamp(void) {
 uint32_t selftest_uart_with_lamp(void) {
   duart_test();
   if (selftest.uart != 0) {
-    board_leds_change(LATCH_BIT_4, 0);
+    board_leds_change(LATCH_SELFTEST, 0);
   }
   return (uint16_t)selftest.uart;
 }
@@ -486,7 +486,7 @@ void lamp_test(void) {
 /* Lights the latch's bit 4 and the heartbeat for 512 ticks, the
  * display check's first step (0x2876e), which no base has. */
 void selftest_lamps_flash(void) {
-  static const latch_bit FLASHED = LATCH_BIT_4 | LATCH_HEARTBEAT;
+  static const latch_bit FLASHED = LATCH_SELFTEST | LATCH_HEARTBEAT;
 
   latch_bits_set(FLASHED, 1);
   psos_pause(SELFTEST_FLASH_TICKS);

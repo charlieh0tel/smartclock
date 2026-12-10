@@ -7,10 +7,11 @@ is named.
 
 ## Present and stubbed in every image
 
-`:SOURce:PULSe`, `:SENSe:DATA` and `:SENSe:TST1` to `TST4`,
-`:OUTPut:PIN1` to `PIN8` and `:SOURce:PTIMe:PPS:EDGE` are in all seven
-command trees (`../scpi/`), the Z380x's included, so their presence
-says nothing about a unit's hardware.
+`:SOURce:PULSe`, `:SENSe:DATA`, `:SENSe:TST1` to `TST4` and
+`:SOURce:PTIMe:PPS:EDGE` are in every command tree (`../scpi/`), the
+Z380x's included, and `:OUTPut:PIN1` to `PIN3`, `PIN6` to `PIN8` and
+`PINS` in all but the 58503B's, the Z3805A 1.01.03's and the Z3817A's,
+so their presence says nothing about a unit's hardware.
 
 - The programmable pulse stores its settings and drives nothing.  The
   `PERiod` and `CONTinuous:STATe` setters (`0x2da0a`, `0x2da70`) post

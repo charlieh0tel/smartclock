@@ -7,8 +7,8 @@ where C can, with a comment where it happens, and says where it
 cannot; none of them is fixed, since the C is a reading of the image.
 The harness runs its cases of each, not every input or caller's
 state.  Each is by the routine and the address that shows it.  The
-other images' own faults, where they differ, follow under each image's
-name ("The 58503A 3704").
+other images' own faults, where they differ, are among them, each
+naming its image, but for the 58503A 3704's ("The 58503A 3704").
 
 ## Wrong results
 

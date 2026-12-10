@@ -241,8 +241,8 @@ because the Z3816A's status bits 2 and 3 are not the interpolator's
 
 The testbench arms with the Z3805A's `counter_configuration_init`
 registers: the Z3816A image's own are read only at `interval.md`'s
-grain.  Whether the Z3816A firmware subtracts `0x555555` in its
-`counter_offset_apply`, as the Z3805A's does, is open.
+grain.  The Z3816A firmware subtracts `0x555555` in its
+`counter_offset_apply` (`0x44516`), as the Z3805A's does.
 
 ## Start, stop and status bits
 

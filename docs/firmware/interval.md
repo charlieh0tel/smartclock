@@ -133,5 +133,5 @@ Two differences:
   images (`0x454d4`, `0x4a356`).  What it stores is for the loop to
   say.  The Z3815A's mean has four more writers, not yet identified;
   in the other images the reference search found only the averaging
-  routine, and in the Z3816A a further writer of the flag (`0x4b088`)
-  that did not decompile.
+  routine, and in the Z3816A a further writer of the flag, `pllp_task`
+  (`0x4b088`), which clears it as the task starts.

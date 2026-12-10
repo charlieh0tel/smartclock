@@ -139,8 +139,9 @@ two entries claim the same predecessor.
 records:
 
     +0   u32       the word's code
-    +4   28 bytes  the name, NUL-padded
-    +32  6 bytes   not read here
+    +4   26 bytes  the name, NUL-padded
+    +30  u32       the argument count
+    +34  u32       the result count
 
 It finds the record named `dmessage`, which every image has, and takes
 records before and after it for as long as each has an even code

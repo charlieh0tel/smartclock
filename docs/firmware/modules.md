@@ -2,9 +2,9 @@
 
 <!-- figures modules -->
 
-The plan for regrouping the Z3805A 3543B's hand-written C
+How the Z3805A 3543B's hand-written C
 (`third_party/firmware/rewritten/z3805a-3543b/`, README.md,
-"Hand-written C") by subject.
+"Hand-written C") is grouped by subject.
 `third_party/firmware/analysis/z3805a-3543b/modules.tsv` puts each of 1320
 functions of the exported C
 (`third_party/firmware/decompiled/z3805a-3543b/z3805a-3543b.c`)

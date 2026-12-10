@@ -491,25 +491,55 @@ function readings(s) {
   ].filter((r) => !r.column || measures(r.column));
 }
 
-// The receiver's faults and alarms, as pills; "" with none.
-function alarms(s) {
-  return (
-    (s.hardware_faults?.length
-      ? `<span class="pill down">${s.hardware_faults.map(esc).join(", ")}</span>`
-      : "") +
+// ---------------------------------------------------------------- tones
+//
+// How the snapshot is read: a condition's tone is "bad" (red), "warn"
+// (amber) or "" (nothing wrong), the same on every page.
+
+// The pill class of each tone.
+const TONE_PILLS = { bad: "down", warn: "stale" };
+
+// The frequency figure of merit's meanings (097-59551-02 5-23).
+const FFOM_MEANS = ["stable", "stabilizing", "holdover", "unlocked"];
+// The least TFOM that is a warning.
+const TFOM_WARN = 5;
+
+const tfomTone = (s) => (s.tfom >= TFOM_WARN ? "warn" : "");
+const ffomTone = (s) =>
+  s.ffom >= FFOM_MEANS.indexOf("unlocked") ? "bad" : s.ffom >= FFOM_MEANS.indexOf("holdover") ? "warn" : "";
+const trackingTone = (s) => (s.tracking === 0 ? "bad" : "");
+
+// The mode, as the kiosk's mode word, and its tone.
+function modeOf(s) {
+  if (s.freshness === "Disconnected") return ["no link", "bad"];
+  switch (s.mode) {
+    case "Locked": return ["locked", ""];
+    case "Holdover": return ["holdover", "bad"];
+    case "Recovery": return ["recovering", "warn"];
+    case "Waiting": return ["waiting", "warn"];
+    case "PowerUp": return ["power-up", "warn"];
+    default: return [s.mode ?? "--", "warn"];
+  }
+}
+
+// The receiver's faults and alarms, each { words, tone }.
+function alarmList(s) {
+  return [
+    s.hardware_faults?.length && { words: s.hardware_faults.join(", "), tone: "bad" },
     // The receiver's own alarm, which is latched and stays latched
     // until *CLS, a read of the event register or power-up.  Named
     // separately where it may be a clock step, since that invalidates
     // the measurements either side of it and is not just another
     // fault; the summary bit also covers the user-reported bit.
-    (s.time_reset
-      ? `<span class="pill down">time reset (questionable)</span>`
-      : "") +
-    (s.alarming && !s.time_reset
-      ? `<span class="pill stale">receiver alarm: ${(s.alarm_summary ?? []).map(esc).join(", ")}</span>`
-      : "")
-  );
+    s.time_reset && { words: "time reset (questionable)", tone: "bad" },
+    s.alarming && !s.time_reset &&
+      { words: `receiver alarm: ${(s.alarm_summary ?? []).join(", ")}`, tone: "warn" },
+  ].filter(Boolean);
 }
+
+// The receiver's faults and alarms, as pills; "" with none.
+const alarms = (s) =>
+  alarmList(s).map((a) => `<span class="pill ${TONE_PILLS[a.tone]}">${esc(a.words)}</span>`).join("");
 
 // One reading as a tile: its value over its name.
 const statTile = (r) =>

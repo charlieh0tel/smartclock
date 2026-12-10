@@ -211,9 +211,6 @@ let deviationAt = 0;
 // before the first.
 let clockFrom = null;
 
-// The frequency figure of merit's meanings (097-59551-02 5-23).
-const FFOM_MEANS = ["stable", "stabilizing", "holdover", "unlocked"];
-
 // ------------------------------------------------------------ the state
 
 // A tile: a reading `v` in large type over what it is, `k`, and a line
@@ -238,19 +235,6 @@ function showTiles(list) {
     update(shown.children[0], "textContent", t.v);
     update(shown.children[2], "textContent", t.d);
   });
-}
-
-// The mode, and how it should be read.
-function modeOf(s) {
-  if (s.freshness === "Disconnected") return ["no link", "bad"];
-  switch (s.mode) {
-    case "Locked": return ["locked", ""];
-    case "Holdover": return ["holdover", "bad"];
-    case "Recovery": return ["recovering", "warn"];
-    case "Waiting": return ["waiting", "warn"];
-    case "PowerUp": return ["power-up", "warn"];
-    default: return [s.mode ?? "--", "warn"];
-  }
 }
 
 // Holdover: how long and how far, while in it; why it is not left,
@@ -311,10 +295,10 @@ function renderKiosk(s, cached) {
   const tiles = [
     r.ti && tile("1 PPS TI, time error", r.ti.v, "against GPS, 10 s mean"),
     r.efc && tile("EFC", r.efc.v, s.efc_raw == null ? "" : `${s.efc_raw} raw`),
-    tile("TFOM", s.tfom ?? "--", "1 PPS error decade", s.tfom >= 5 ? "warn" : ""),
-    tile("FFOM", s.ffom ?? "--", FFOM_MEANS[s.ffom] ?? "", s.ffom >= 3 ? "bad" : s.ffom >= 2 ? "warn" : ""),
+    tile("TFOM", s.tfom ?? "--", "1 PPS error decade", tfomTone(s)),
+    tile("FFOM", s.ffom ?? "--", FFOM_MEANS[s.ffom] ?? "", ffomTone(s)),
     r.satellites && tile("satellites tracked", s.tracking ?? "--",
-      s.visible == null ? "" : `of ${s.visible} visible`, s.tracking === 0 ? "bad" : ""),
+      s.visible == null ? "" : `of ${s.visible} visible`, trackingTone(s)),
     r.temperature && tile("internal temperature", r.temperature.v),
     holdover(s),
     ...(sensorsLatest?.readings ?? [])

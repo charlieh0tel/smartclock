@@ -22,6 +22,7 @@
   <div id="kiosk-head"><span class="muted">connecting...</span></div>
   <div class="panel" id="kiosk-mode">
     <div class="mode" id="kiosk-mode-word"></div>
+    <div id="kiosk-problems"></div>
     <div class="clock" id="kiosk-clock"><span id="kiosk-time">--:--:--</span> <span class="muted">UTC</span>
       <span class="age" id="kiosk-age" hidden></span></div>
     <div class="muted" id="kiosk-date"></div>
@@ -276,6 +277,7 @@ function renderKiosk(s, cached) {
   ].filter(Boolean).join(" · "));
   const [mode, tone] = modeOf(s);
   showMode(mode, tone);
+  showProblems(problemsOf(s, cached));
   update($("kiosk-date"), "textContent", `${r.date.v} (${r.date.k})`);
   update($("kiosk-date"), "title", r.date.hint ?? "");
   // Aged from when this page first saw the poll, not from the host's
@@ -315,6 +317,17 @@ function showMode(mode, tone) {
   update($("kiosk-mode-word"), "className", `mode ${tone}`);
 }
 
+// What is wrong, a line each under the mode word, which says the mode's
+// own; the panel edged in the worst one's color, the mode's included.
+function showProblems(problems) {
+  showHtml($("kiosk-problems"), problems.filter((p) => !p.mode)
+    .map((p) => `<div class="problem ${p.tone}">${esc(p.words)}</div>`).join(""));
+  edge($("kiosk-mode"), worstTone(problems.map((p) => p.tone)));
+}
+
+// The snapshot a lost link is shown as.
+const LOST_LINK = { freshness: "Disconnected" };
+
 // The tiles and alarms dimmed, while what they say is the last seen
 // rather than current: kept, so a poll that fails once does not blank
 // them for a second.
@@ -342,7 +355,9 @@ function drawClock() {
 
 function lostKiosk(what, why) {
   showHtml($("kiosk-head"), `<span class="dot down"></span><span class="pill down">${esc(what)}</span>`);
-  showMode("no link", "bad");
+  const [mode, tone] = modeOf(LOST_LINK);
+  showMode(mode, tone);
+  showProblems(problemsOf(LOST_LINK, false));
   update($("kiosk-date"), "textContent", why ?? "");
   if (clockFrom) clockFrom.live = false;
   drawClock();

@@ -434,6 +434,7 @@ function oldestAge(s) {
 //   id    which reading it is, for a page that lays them out itself
 //   k, v  its name and its value as text
 //   hint  hover text, or undefined
+//   tone  "bad", "warn", or "" or undefined
 // What the unit does not measure is left out rather than shown as a
 // permanent "--".
 function readings(s) {
@@ -467,8 +468,13 @@ function readings(s) {
   return [
     { id: "utc", k: "receiver UTC", v: utc },
     { id: "date", k: dateKey, v: s.date_corrected ?? s.date?.raw ?? "--", hint: hinted(s.date?.raw) },
-    { id: "mode", k: "mode", v: s.mode ?? "--" },
-    { id: "fom", k: "TFOM / FFOM", v: `${s.tfom ?? "--"} / ${s.ffom ?? "--"}`, column: "tfom" },
+    // Lost, the link's pill says so, and the mode shown is the last one
+    // read.
+    { id: "mode", k: "mode", v: s.mode ?? "--", tone: s.freshness === "Disconnected" ? "" : modeOf(s)[1] },
+    {
+      id: "fom", k: "TFOM / FFOM", v: `${s.tfom ?? "--"} / ${s.ffom ?? "--"}`, column: "tfom",
+      tone: worstTone([tfomTone(s), ffomTone(s)]),
+    },
     { id: "efc", k: "EFC", v: s.efc == null ? "--" : fmt(s.efc, 3) + "%", column: "efc_percent" },
     { id: "efc_raw", k: "EFC raw", v: s.efc_raw ?? "--", column: "efc_dac" },
     {
@@ -483,7 +489,7 @@ function readings(s) {
     // "tracking" left the second number to be guessed at, and the one
     // that matters when a receiver is struggling is the difference.
     {
-      id: "satellites", k: "satellites", column: "tracking",
+      id: "satellites", k: "satellites", column: "tracking", tone: trackingTone(s),
       v: s.tracking == null ? "--"
         : s.visible == null ? `${s.tracking} tracked`
         : `${s.tracking} tracked / ${s.visible} visible`,
@@ -541,15 +547,47 @@ function alarmList(s) {
 const alarms = (s) =>
   alarmList(s).map((a) => `<span class="pill ${TONE_PILLS[a.tone]}">${esc(a.words)}</span>`).join("");
 
-// One reading as a tile: its value over its name.
+// The tones, worst first.
+const TONES = ["bad", "warn"];
+// The worst of `tones`, or "" for none.
+const worstTone = (tones) => TONES.find((t) => tones.includes(t)) ?? "";
+
+// The link's tone, by its state from `linkState`.  A lost link is not
+// here: it is the mode's own word, "no link".
+const LINK_TONES = { stale: "warn" };
+
+// What the snapshot shows is wrong, worst first, each
+//   words  what it is, as the pages name it
+//   tone   "bad" or "warn"
+//   mode   true for the mode, which the kiosk's mode word says
+// `cached` as for `linkState`.
+function problemsOf(s, cached) {
+  const [link, linkWords] = linkState(s, cached);
+  const [mode, modeTone] = modeOf(s);
+  return [
+    { words: mode, tone: modeTone, mode: true },
+    { words: linkWords, tone: LINK_TONES[link] ?? "" },
+    ...alarmList(s),
+    { words: `TFOM ${s.tfom}`, tone: tfomTone(s) },
+    { words: `FFOM ${s.ffom} ${FFOM_MEANS[s.ffom] ?? ""}`.trim(), tone: ffomTone(s) },
+    { words: "0 satellites tracked", tone: trackingTone(s) },
+  ].filter((p) => p.tone).sort((a, b) => TONES.indexOf(a.tone) - TONES.indexOf(b.tone));
+}
+
+// Edge a panel in a tone's color, or in none.
+const edge = (el, tone) => update(el, "className", `panel ${tone}`.trim());
+
+// One reading as a tile: its value over its name, in its tone's color.
 const statTile = (r) =>
-  `<span class="stat"${r.hint ? ` title="${esc(r.hint)}"` : ""}>` +
+  `<span class="stat${r.tone ? ` ${r.tone}` : ""}"${r.hint ? ` title="${esc(r.hint)}"` : ""}>` +
   `<span class="v">${esc(r.v)}</span><span class="k">${esc(r.k)}</span></span>`;
 
-// Paint the strip.  `cached` as for `linkState`.
+// Paint the strip, edged in the worst problem's color.  `cached` as
+// for `linkState`.
 function render(s, cached) {
   const state = linkState(s, cached);
   const oldest = oldestAge(s);
+  edge($("status"), worstTone(problemsOf(s, cached).map((p) => p.tone)));
   showHtml($("status"),
     `<span class="pill ${state[0]}">${state[1]}</span>` +
     (oldest === null
@@ -566,6 +604,7 @@ const paintLost = (what, why) => (page?.lost ?? lost)(what, why);
 
 // Nothing is known any more.
 function lost(what, why) {
+  edge($("status"), "bad");
   showHtml($("status"),
     `<span class="pill down">${esc(what)}</span>` +
     (why ? ` <span class="muted">${esc(why)}</span>` : "") +
@@ -761,6 +800,7 @@ function switchTo(serial) {
   carryUnit();
   linkUp = null;
   // The strip too: the last unit's numbers are not this one's.
+  edge($("status"), "");
   showHtml($("status"), `<span class="muted">reading ${esc(unitName(unit))}...</span>`);
   paintCached();
   listReceivers();

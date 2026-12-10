@@ -518,6 +518,11 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
   to paint at once on a reload.  Its mode word is a fixed 70 kiosk
   pixels, small enough for "RECOVERING" on one line in a wide default
   font, rather than fitted to each display's font.
+- The strip and the kiosk's mode panel are edged in the color of the
+  worst problem shown, by one function over the
+  tones the pages already gave (the kiosk's mode word and tiles, the
+  link and alarm pills), with no new classification of the receiver's
+  states; the words are always beside the color.  `docs/views.md`.
 - Every page refreshes in place and never blanks a panel: on a
   low-power signage player every replaced element or rebuilt chart is a
   visible repaint.  A chart is rebuilt only when its lines or the kind

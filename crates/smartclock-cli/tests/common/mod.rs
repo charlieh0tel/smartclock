@@ -21,6 +21,7 @@ use smartclock::protocol::Message;
 use smartclock::protocol::Op;
 use smartclock::protocol::QueueEntry;
 use smartclock::protocol::Request;
+use smartclock::screen::Screen;
 use smartclock::snapshot::Freshness;
 use smartclock::snapshot::Snapshot;
 use smartclock::snapshot::Tier;
@@ -84,6 +85,9 @@ pub(crate) struct Fake {
     /// Its latest reading's hardware condition register; `None` for
     /// one not read yet.
     pub(crate) hardware: Option<HardwareCondition>,
+    /// What it answers a status screen read with: the screen, or the
+    /// reason it refuses.
+    pub(crate) screen: Result<Screen, &'static str>,
 }
 
 /// Every request a fake daemon was sent, in order.
@@ -102,6 +106,7 @@ impl Fake {
                 message: "Undefined header".to_owned(),
             }],
             hardware: None,
+            screen: Ok(Screen::default()),
         }
     }
 
@@ -121,7 +126,10 @@ impl Fake {
                         break;
                     };
                     log.lock().expect("log").push(request.op.clone());
-                    let reply = Message::ok(request.id, self.answer(&request.op));
+                    let reply = match self.answer(&request.op) {
+                        Ok(value) => Message::ok(request.id, value),
+                        Err(why) => Message::err(request.id, why),
+                    };
                     let text = serde_json::to_string(&reply).expect("reply");
                     if writeln!(writer, "{text}").is_err() {
                         break;
@@ -132,8 +140,8 @@ impl Fake {
         asked
     }
 
-    fn answer(&self, op: &Op) -> serde_json::Value {
-        match op {
+    fn answer(&self, op: &Op) -> Result<serde_json::Value, &'static str> {
+        Ok(match op {
             Op::Info if self.checks => serde_json::json!({
                 "identity": self.identity,
                 "device": self.device,
@@ -153,14 +161,14 @@ impl Fake {
             Op::Note { .. } | Op::Fact { .. } => {
                 serde_json::json!({ "receiver": self.identity, "written": true })
             }
-            Op::Status => serde_json::json!({}),
+            Op::Status => serde_json::json!({ "screen": self.screen.clone()? }),
             Op::ClearErrors { .. } => serde_json::to_value(Cleared {
                 receiver: self.identity.to_owned(),
                 removed: self.queue.iter().cloned().map(QueueEntry::Entry).collect(),
                 end: Drain::Empty,
             })
             .expect("cleared"),
-        }
+        })
     }
 }
 

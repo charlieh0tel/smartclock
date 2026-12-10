@@ -266,7 +266,9 @@ daemon was away.
 It reads the status screen every `SMARTCLOCKD_SKY` seconds, 300 by
 default, for the satellite table only the screen carries.  A read holds
 the link about 1.5 s, leaving a gap in the once-a-second readings; 0
-reads it only when a client asks.
+reads it only when a client asks.  `smartclock-cli diagnose` through
+a daemon asks for one read, for its satellites line, which says why
+when the read fails.
 
 It does not read the event registers, so it leaves the front-panel
 Alarm LED and the BITE output alone, and reads one for a client only

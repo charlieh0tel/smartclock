@@ -2381,7 +2381,7 @@ fields reordered, the TI reading at `+0x0c`, the satellite sets at
 `+0x36` and lists at `+0x60` and `+0xe0`, the references' at `+0x124`,
 the date and time at `+0x138` with the time zone after them, and six of
 this image's, the two bytes the screen's card heading reads first,
-`gps.field_592` and the byte after it at `+0x134`, the height's type at
+`gps.engine` and the byte after it at `+0x134`, the height's type at
 `+0x164`, and two alarm words and a flag after the hardware condition
 (`+0x170` to `+0x174`).  It keeps four: `status_screen_snapshots`
 (`0x1017c6`), the screen's two, which `status_screen_print` (`0x56b0c`)

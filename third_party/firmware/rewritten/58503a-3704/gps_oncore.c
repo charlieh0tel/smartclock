@@ -235,7 +235,7 @@ uint8_t* oncore_position_status_message(uint8_t* cursor, uint8_t* record) {
  * engine as one of eight channels (0x506e2). */
 uint8_t* oncore_position_status_8_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_status_8_field_codes);
-  gps.field_592 |= GPS_FIELD_592_EA_SEEN;
+  gps.engine |= GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_update();
   oncore_position_message();
   return cursor;
@@ -350,7 +350,7 @@ uint8_t* oncore_traim_8_message(uint8_t* cursor, uint8_t* record) {
 
 /* Marks the engine as one of eight channels, as @@Ea does; 0 (0x5098a). */
 uint32_t oncore_eight_channels_seen(void) {
-  gps.field_592 |= GPS_FIELD_592_EA_SEEN;
+  gps.engine |= GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_update();
   return 0;
 }
@@ -371,7 +371,7 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
 /* gps.channel_count, 8 once @@Ea has come, else 6 (0x509fe;
  * docs/firmware/gps.md, "Six or eight channels"). */
 void gps_channel_count_update(void) {
-  gps.channel_count = (gps.field_592 & GPS_FIELD_592_EA_SEEN) != 0
+  gps.channel_count = (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0
                           ? GPS_CHANNELS
                           : GPS_SIX_CHANNELS;
 }
@@ -386,39 +386,39 @@ void gps_receiver_abilities_update(void) {
 
   gps_channel_count_update();
   if (gps.receiver_id_received == 0) {
-    gps.field_592 &= ~(GPS_FIELD_592_SOFTWARE_8_4 | GPS_FIELD_592_OPTION_I);
+    gps.engine &= ~(GPS_ENGINE_SOFTWARE_8_4 | GPS_ENGINE_TRAIM);
     return;
   }
   bool option_i = strchr(oncore_receiver_id_value(ONCORE_ID_OPTIONS), 'I') != 0;
 
-  gps.field_592 = (gps.field_592 & ~GPS_FIELD_592_OPTION_I) |
-                  (option_i ? GPS_FIELD_592_OPTION_I : 0);
+  gps.engine =
+      (gps.engine & ~GPS_ENGINE_TRAIM) | (option_i ? GPS_ENGINE_TRAIM : 0);
   int16_t version = atoi(oncore_receiver_id_value(ONCORE_ID_SOFTWARE_VERSION)) *
                     VERSION_SCALE;
   int16_t revision =
       atoi(oncore_receiver_id_value(ONCORE_ID_SOFTWARE_REVISION));
 
-  gps.field_592 = (gps.field_592 & ~GPS_FIELD_592_SOFTWARE_8_4) |
-                  ((int16_t)(version + revision) == SOFTWARE_8_4
-                       ? GPS_FIELD_592_SOFTWARE_8_4
-                       : 0);
+  gps.engine =
+      (gps.engine & ~GPS_ENGINE_SOFTWARE_8_4) |
+      ((int16_t)(version + revision) == SOFTWARE_8_4 ? GPS_ENGINE_SOFTWARE_8_4
+                                                     : 0);
 }
 
 /* The six-channel messages' send filter: 1 until @@Ea has come
  * (0x50ab8). */
 uint8_t oncore_filter_six_channels(void) {
-  return (gps.field_592 & GPS_FIELD_592_EA_SEEN) == 0;
+  return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) == 0;
 }
 
 /* The eight-channel messages' send filter: 1 once @@Ea has come
  * (0x50ac8). */
 uint8_t oncore_filter_eight_channels(void) {
-  return (gps.field_592 & GPS_FIELD_592_EA_SEEN) != 0;
+  return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0;
 }
 
 /* The second @@Ar's send filter: 1 for software 8.4 (0x50b6c). */
 uint8_t oncore_filter_software_8_4(void) {
-  return (gps.field_592 & GPS_FIELD_592_SOFTWARE_8_4) != 0;
+  return (gps.engine & GPS_ENGINE_SOFTWARE_8_4) != 0;
 }
 
 /* Runs a decoder of oncore_messages.  The table holds the image's own

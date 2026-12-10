@@ -719,21 +719,20 @@ void gps_pps_monitor_reset(void) {
 
 /* Whether the GPS record's sync state takes the reference pulse for
  * dead: a state but valid, questionable clearing or assessing, unless
- * gps.field_592's GPS_FIELD_592_PPS_CONTINUOUS or gps_pps_unset_flag is set
+ * gps.engine's GPS_ENGINE_PPS_ON or gps_pps_unset_flag is set
  * (0x33cbc, 0x33df8). */
 static bool monitors_gps_unsynchronized(void) {
-  return (gps.field_592 & GPS_FIELD_592_PPS_CONTINUOUS) == 0 &&
-         gps_pps_unset_flag == 0 && gps.references[0].state != GPS_SYNC_VALID &&
+  return (gps.engine & GPS_ENGINE_PPS_ON) == 0 && gps_pps_unset_flag == 0 &&
+         gps.references[0].state != GPS_SYNC_VALID &&
          gps.references[0].state != GPS_SYNC_QUESTIONABLE_CLEARING &&
          gps.references[0].state != GPS_SYNC_ASSESSING;
 }
 
 /* Whether a good short gate brings the pulse back at once: while the
- * GPS record's tests apply, without GPS_FIELD_592_PPS_CONTINUOUS, and the
+ * GPS record's tests apply, without GPS_ENGINE_PPS_ON, and the
  * record is questionable (0x33eee, 0x33f6e). */
 static bool monitors_gps_questionable(void) {
-  return gps_pps_from_engine != 0 &&
-         (gps.field_592 & GPS_FIELD_592_PPS_CONTINUOUS) == 0 &&
+  return gps_pps_from_engine != 0 && (gps.engine & GPS_ENGINE_PPS_ON) == 0 &&
          gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE;
 }
 

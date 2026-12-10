@@ -341,10 +341,10 @@ uint32_t gps_response_decode(uint8_t* response) {
 
 /* Learns the engine's abilities from its receiver ID (0x56e2a): its
  * channels; then, the ID come, for a model number starting with an R
- * Time RAIM and GPS_FIELD_592_MODEL_R whatever its options, else bit 6,
+ * Time RAIM and GPS_ENGINE_UT_PLUS whatever its options, else bit 6,
  * Time RAIM for an I in its options and software 8.4, its version and
  * revision, as the 58503A's; without the ID none of them.  Each time
- * it sets GPS_FIELD_592_PPS_CONTINUOUS.  A line not found gives strchr
+ * it sets GPS_ENGINE_PPS_ON.  A line not found gives strchr
  * and atoi a null text. */
 void gps_receiver_abilities_update(void) {
   static const int32_t SOFTWARE_8_4 = 84;
@@ -353,8 +353,8 @@ void gps_receiver_abilities_update(void) {
 
   gps_channel_count_update();
   if (gps.receiver_id_received == 0) {
-    gps.field_592 &= ~(GPS_FIELD_592_MODEL_R | GPS_FIELD_592_BIT_6 |
-                       GPS_FIELD_592_TIME_RAIM | GPS_FIELD_592_SOFTWARE_8_4);
+    gps.engine &= ~(GPS_ENGINE_UT_PLUS | GPS_ENGINE_HEIGHT_MSL |
+                    GPS_ENGINE_TRAIM | GPS_ENGINE_SOFTWARE_8_4);
   } else {
     int16_t version =
         atoi(oncore_receiver_id_value(ONCORE_ID_SOFTWARE_VERSION)) *
@@ -363,39 +363,36 @@ void gps_receiver_abilities_update(void) {
         atoi(oncore_receiver_id_value(ONCORE_ID_SOFTWARE_REVISION));
 
     if (gps.receiver_id.model_number[0] == MODEL_R) {
-      gps.field_592 = (gps.field_592 &
-                       ~(GPS_FIELD_592_BIT_6 | GPS_FIELD_592_SOFTWARE_8_4)) |
-                      GPS_FIELD_592_MODEL_R | GPS_FIELD_592_TIME_RAIM;
+      gps.engine =
+          (gps.engine & ~(GPS_ENGINE_HEIGHT_MSL | GPS_ENGINE_SOFTWARE_8_4)) |
+          GPS_ENGINE_UT_PLUS | GPS_ENGINE_TRAIM;
     } else {
       bool option_i =
           strchr(oncore_receiver_id_value(ONCORE_ID_OPTIONS), 'I') != 0;
 
-      gps.field_592 =
-          (gps.field_592 & ~GPS_FIELD_592_MODEL_R) | GPS_FIELD_592_BIT_6;
-      gps.field_592 = (gps.field_592 & ~GPS_FIELD_592_TIME_RAIM) |
-                      (option_i ? GPS_FIELD_592_TIME_RAIM : 0);
-      gps.field_592 = (gps.field_592 & ~GPS_FIELD_592_SOFTWARE_8_4) |
-                      ((int16_t)(version + revision) == SOFTWARE_8_4
-                           ? GPS_FIELD_592_SOFTWARE_8_4
-                           : 0);
+      gps.engine = (gps.engine & ~GPS_ENGINE_UT_PLUS) | GPS_ENGINE_HEIGHT_MSL;
+      gps.engine =
+          (gps.engine & ~GPS_ENGINE_TRAIM) | (option_i ? GPS_ENGINE_TRAIM : 0);
+      gps.engine = (gps.engine & ~GPS_ENGINE_SOFTWARE_8_4) |
+                   ((int16_t)(version + revision) == SOFTWARE_8_4
+                        ? GPS_ENGINE_SOFTWARE_8_4
+                        : 0);
     }
   }
-  gps.field_592 |= GPS_FIELD_592_PPS_CONTINUOUS;
+  gps.engine |= GPS_ENGINE_PPS_ON;
 }
 
 /* What @@Bn's and @@En's decoders do after their fields, the same in
  * both: the alarm limit made 10 ns, Time RAIM known and
- * GPS_FIELD_592_PPS_CONTINUOUS by the 1PPS mode, and the time it came
+ * GPS_ENGINE_PPS_ON by the 1PPS mode, and the time it came
  * (0x56c2c to 0x56c6e), where the 58503A's set gps_raim_fresh
  * alone. */
 static void gps_oncore_raim_received(oncore_raim_fields* raim) {
   static const int32_t ALARM_SCALE = 10;
 
   raim->alarm_limit *= ALARM_SCALE;
-  gps.field_592 =
-      (gps.field_592 & ~GPS_FIELD_592_PPS_CONTINUOUS) |
-      GPS_FIELD_592_TIME_RAIM |
-      (gps.raim.pps_mode == ONCORE_PPS_ON ? GPS_FIELD_592_PPS_CONTINUOUS : 0);
+  gps.engine = (gps.engine & ~GPS_ENGINE_PPS_ON) | GPS_ENGINE_TRAIM |
+               (gps.raim.pps_mode == ONCORE_PPS_ON ? GPS_ENGINE_PPS_ON : 0);
   gps.raim_message_time = get_uptime();
   gps.raim_received = 1;
 }
@@ -431,10 +428,10 @@ uint8_t* oncore_power_on_failure_message(uint8_t* cursor, uint8_t* record) {
   return cursor;
 }
 
-/* @@Fa's send filter (oncore_messages entry 0x35): while gps.field_592's
+/* @@Fa's send filter (oncore_messages entry 0x35): while gps.engine's
  * eight channels are set, its bit 7, the 58503A's bit 5 (0x56f18). */
 uint8_t oncore_filter_eight_channels(void) {
-  return (gps.field_592 & GPS_FIELD_592_EIGHT_CHANNELS) != 0;
+  return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0;
 }
 
 /* gps.echo_ages' value for a message not heard since gps_echoes_reset. */
@@ -498,14 +495,14 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
 /* gps.channel_count, 8 while the last status message was @@Ea, else 6
  * (0x56e12). */
 void gps_channel_count_update(void) {
-  gps.channel_count = (gps.field_592 & GPS_FIELD_592_EIGHT_CHANNELS) != 0
+  gps.channel_count = (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0
                           ? GPS_CHANNELS
                           : GPS_SIX_CHANNELS;
 }
 
 /* After @@Ba or @@Ea is decoded: while a survey runs and the fix is 3D,
  * averages the position, its height the GPS one or, for an engine of
- * GPS_FIELD_592_BIT_6, the MSL one; qualifies the GPS reference; while a
+ * GPS_ENGINE_HEIGHT_MSL, the MSL one; qualifies the GPS reference; while a
  * channel tracks a satellite for position, counts the status's time
  * repeating, to GPS_STATUS_MOST_REPEATS; prints the status every
  * gps_status_print_interval messages; and stamps
@@ -521,7 +518,7 @@ void oncore_position_message(void) {
                            gps.average_count);
     running_average_update(gps.status.longitude, &gps.average_longitude,
                            gps.average_count);
-    if ((gps.field_592 & GPS_FIELD_592_BIT_6) != 0) {
+    if ((gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0) {
       running_average_update(gps.status.height_msl, &gps.average_height_msl,
                              gps.average_count);
     } else {
@@ -569,7 +566,7 @@ void oncore_position_message(void) {
  * engine as one of six channels (0x5698e). */
 uint8_t* oncore_position_status_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_status_field_codes);
-  gps.field_592 &= ~GPS_FIELD_592_EIGHT_CHANNELS;
+  gps.engine &= ~GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_update();
   oncore_position_message();
   return cursor;
@@ -579,7 +576,7 @@ uint8_t* oncore_position_status_message(uint8_t* cursor, uint8_t* record) {
  * engine as one of eight channels (0x569c2). */
 uint8_t* oncore_position_status_8_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_status_8_field_codes);
-  gps.field_592 |= GPS_FIELD_592_EIGHT_CHANNELS;
+  gps.engine |= GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_update();
   oncore_position_message();
   return cursor;
@@ -588,7 +585,7 @@ uint8_t* oncore_position_status_8_message(uint8_t* cursor, uint8_t* record) {
 /* The six-channel messages' send filter, @@Ca's: 1 while the last status
  * message was @@Ba (0x56f08). */
 uint8_t oncore_filter_six_channels(void) {
-  return (gps.field_592 & GPS_FIELD_592_EIGHT_CHANNELS) == 0;
+  return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) == 0;
 }
 
 /* Whether a response answers the message sent, by the message's match

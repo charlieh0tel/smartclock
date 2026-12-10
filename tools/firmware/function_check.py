@@ -2064,7 +2064,7 @@ CLOCK_CHECK_STATES_Z3815A = States(
 # angle's, rrs's, which gps_time_raim_supported refuses without time
 # RAIM, clr's, which has none, and an Oncore code's, by its translation;
 # its queries and sends about their bounds; and time RAIM supported or
-# not (GPS_FIELD_592_TIME_RAIM).  tps's commits, which call it first,
+# not (GPS_ENGINE_TRAIM).  tps's commits, which call it first,
 # take the same.
 GPS_PERIODIC_STATES_Z3815A = States(
     presets=(
@@ -2072,7 +2072,7 @@ GPS_PERIODIC_STATES_Z3815A = States(
         Preset("gps_periodic.query_code", (0xFF, 0xFF, 0x39, 0x40, 0x41, 0x4A, 0x34)),
         Preset("gps_periodic.queries", (0, 1, 3, 4, 5)),
         Preset("gps_periodic.sends", (0, 1, 58, 59, 60)),
-        Preset("gps.field_592", (0, 0x20)),
+        Preset("gps.engine", (0, 0x20)),
     ),
     cases=96,
 )
@@ -2409,7 +2409,7 @@ POSITION_MESSAGE_STATES_Z3815A = States(
         Preset("gps.status.receiver_status", (0x20, 0x20, 0)),
         Preset("gps.status.longitude", (0, 400000000, -400000000, 640000000, -640000000, 324000001, -324000001)),
         Preset("gps.average_longitude", (0.0, 500000000.0, -500000000.0, 647000000.0, -647000000.0, -300000000.0)),
-        Preset("gps.field_592", (0, 0x40)),
+        Preset("gps.engine", (0, 0x40)),
         Preset("gps_status_print_interval", (0, 2)),
         Preset("gps_status_print_count", (0, 1, 2)),
     ),
@@ -3416,7 +3416,7 @@ IMAGE_KNOWN = {
 # 0x32e32); the send filters' messages, the six- and eight-channel
 # ones and one of neither, on six and eight channels (gps.md, "Six or
 # eight channels"), with an encoder of the table's, long_array_get_byte
-# (0x4fe5a), and gps.field_592's Time RAIM bit set and clear;
+# (0x4fe5a), and gps.engine's Time RAIM bit set and clear;
 # scpi_task_run and installer_scpi_task_run on port 2, the one their
 # port layers serve, and on another.
 GPS_MESSAGES_58503A = 56
@@ -3451,7 +3451,7 @@ TIME_RAIM = 0x40
 SCPI_TASK_PORTS = (2, 0)
 FILTER_CASES_58503A = [
     {0: message, 1: FILTER_ENCODER_58503A, 2: arguments,
-     PRESETS: {"gps.channel_count": channels, "gps.field_592": TIME_RAIM}}
+     PRESETS: {"gps.channel_count": channels, "gps.engine": TIME_RAIM}}
     for message in FILTERED_MESSAGES
     for channels in CHANNEL_COUNTS
     for arguments in FILTER_ARGUMENTS
@@ -3565,14 +3565,14 @@ MATCH_CASES_Z3815A = [
 # 51; and command_monitor's status monitor watching, the status fresh or
 # not, rrm fresh or not, a time new or repeated, the repeats and the
 # statuses without rrm at their bounds' either side, and rrm due or not
-# (field_592's Time RAIM bit, rrm received before), and its command monitor in each state,
+# (gps.engine's Time RAIM bit, rrm received before), and its command monitor in each state,
 # enabled, a command failed.
 STRENGTHS_Z3815A = (0, 42, 43, 46, 47, 50, 51, 255)
 STATUS_MONITOR_CASES_Z3815A = [
     {PRESETS: {"gps.status_monitor_state": 1, "gps.status_monitor_enabled": 1, "gps.status_rate": 1,
                "gps_status_fresh": fresh, "gps_raim_fresh": raim_fresh, "gps.status.time.hour": hour,
                "gps.status_repeat_count": repeats, "status_without_traim_count": without,
-               "gps.field_592": raim_bit, "gps.raim_received": received, "gps.raim.raim_on": 1,
+               "gps.engine": raim_bit, "gps.raim_received": received, "gps.raim.raim_on": 1,
                "gps.raim.rate": 1}}
     for fresh in (0, 1)
     for raim_fresh in (0, 1)
@@ -4118,7 +4118,7 @@ SCRIPT_CODES_Z3815A = (*range(0x6A, 0x82), 0, 0xFFFF)
 # takes to one of them; a code past them, or one the table takes to
 # none, reads a descriptor beyond its end (gps_request_descriptor,
 # 0x5c0f6), as the generated codes do; each with time RAIM supported
-# and not (GPS_FIELD_592_TIME_RAIM), which rrs', int,rrm's and zzz's
+# and not (GPS_ENGINE_TRAIM), which rrs', int,rrm's and zzz's
 # rrq's test, gps_time_raim_supported (0x5c08e), refuses them without.
 # The cable delay's, set,t and the Oncore's @@Az, which
 # nmea_encode_cable_delay (0x5c4b6) formats "%+07d" into an 8-byte
@@ -4130,11 +4130,11 @@ GPS_CABLE_DELAY_CODES_Z3815A = (0x3F, 0x19)
 GPS_CABLE_DELAYS = (0, 1234, 999999, -999999)
 GPS_ARGUMENT_MODES = (0, 1)
 TIME_RAIM_Z3815A = 0x20
-def sentence_request_build_cases(codes: tuple, cable_delay_codes: tuple, time_raim: int) -> list[dict]:
+def sentence_request_build_cases(codes: tuple, cable_delay_codes: tuple, raim_field: str, time_raim: int) -> list[dict]:
     """gps_request_build's cases on a Furuno image's codes, its cable
-    delay's codes and its time RAIM bit."""
+    delay's codes and its time RAIM bit, in the field raim_field."""
     return [
-        {0: code, 1: mode, 2: arguments, 3: bytes(GPS_MESSAGE_ROOM), PRESETS: {"gps.field_592": raim}}
+        {0: code, 1: mode, 2: arguments, 3: bytes(GPS_MESSAGE_ROOM), PRESETS: {raim_field: raim}}
         for code in codes
         for mode in GPS_ARGUMENT_MODES
         for arguments in (
@@ -4147,7 +4147,7 @@ def sentence_request_build_cases(codes: tuple, cable_delay_codes: tuple, time_ra
 
 
 GPS_REQUEST_BUILD_CASES_Z3815A = sentence_request_build_cases(
-    GPS_SENTENCE_CODES_Z3815A, GPS_CABLE_DELAY_CODES_Z3815A, TIME_RAIM_Z3815A
+    GPS_SENTENCE_CODES_Z3815A, GPS_CABLE_DELAY_CODES_Z3815A, "gps.engine", TIME_RAIM_Z3815A
 )
 # The Z3805A 1.01.03's: its sentences, GPS_NMEA_MASK_ANGLE to
 # GPS_NMEA_SELFTEST, 0x40 to 0x55, whose descriptors are 0x5469e plus
@@ -4156,7 +4156,7 @@ GPS_REQUEST_BUILD_CASES_Z3815A = sentence_request_build_cases(
 # @@Az's cable delays; and its time RAIM bit, 0x10, which
 # gps_time_raim_supported returns (0x527da).
 GPS_REQUEST_BUILD_CASES_Z3805A_1_01_03 = sentence_request_build_cases(
-    (*range(0x40, 0x56), 0x06, 0x0C, 0x05, 0x12, 0x13, 0x19), (0x47, 0x19), 0x10
+    (*range(0x40, 0x56), 0x06, 0x0C, 0x05, 0x12, 0x13, 0x19), (0x47, 0x19), "gps.field_592", 0x10
 )
 # The Z3815A 4010's validators' step routines, load_double (0x46970),
 # load_long (0x475a4) and load_long_unit_step (0x4759c);
@@ -4308,7 +4308,7 @@ IMAGE_GIVEN_CASES = {
         "scpi_format_resolution_array_record": ARRAY_RECORD_CASES_58503A,
         "oncore_filter_channels": FILTER_CASES_58503A,
         "oncore_filter_traim": FILTER_CASES_58503A
-        + [{**case, PRESETS: {**case[PRESETS], "gps.field_592": 0}} for case in FILTER_CASES_58503A],
+        + [{**case, PRESETS: {**case[PRESETS], "gps.engine": 0}} for case in FILTER_CASES_58503A],
         **{name: [{0: port} for port in SCPI_TASK_PORTS] for name in ("scpi_task_run", "installer_scpi_task_run")},
         "log_event": LOG_EVENT_CASES,
         **NOT_GIVEN,

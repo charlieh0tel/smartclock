@@ -39,11 +39,11 @@ static gps_command_log_entry* gps_reports_log_next(
   return entry >= log->entries + ENTRIES ? log->entries : entry;
 }
 
-/* The status' height, the MSL one while field_592's bit 6 is set, else
+/* The status' height, the MSL one while gps.engine's bit 6 is set, else
  * the GPS one. */
 static int32_t gps_reports_height(const oncore_status_fields* status) {
-  return (gps.field_592 & GPS_FIELD_592_BIT_6) != 0 ? status->height_msl
-                                                    : status->height_gps;
+  return (gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0 ? status->height_msl
+                                                   : status->height_gps;
 }
 
 /* Logs a sentence gpsm_task sends, with up to two characters of its
@@ -389,7 +389,7 @@ void gps_print_time_raim(void) {
 
   psos_pause(1);
   console_write("\r\n\r\n");
-  if ((gps.field_592 & GPS_FIELD_592_TIME_RAIM) == 0) {
+  if ((gps.engine & GPS_ENGINE_TRAIM) == 0) {
     console_write("Time RAIM capability is not installed.\r\n");
     return;
   }
@@ -625,7 +625,7 @@ void gps_print_instrument_state(void) {
 }
 
 /* Prints the survey's averaged position and height, the MSL one while
- * field_592's bit 6 is set, else the GPS one, its count while averaging,
+ * gps.engine's bit 6 is set, else the GPS one, its count while averaging,
  * and how many channels' status has bit 7 (0x542e2). */
 void gps_print_average(void) {
   static const double HUNDREDTHS = 100.0;
@@ -639,7 +639,7 @@ void gps_print_average(void) {
   printf("AVG LAT  %+3.6f = %s\r\n", gps.average_latitude, text);
   format_dms_precise(text, gps.average_longitude, false);
   printf("AVG LON  %+3.6f = %s\r\n", gps.average_longitude, text);
-  double* height = (gps.field_592 & GPS_FIELD_592_BIT_6) != 0
+  double* height = (gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0
                        ? &gps.average_height_msl
                        : &gps.average_height_gps;
 

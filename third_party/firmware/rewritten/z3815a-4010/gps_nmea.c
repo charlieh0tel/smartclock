@@ -876,7 +876,7 @@ uint32_t nmea_ssd_commit(char* name, gps_state* record) {
 
 /* tps's: the time, the leap second pending where its date is after the
  * time's, the position hold and, with it, GGA's position as the hold
- * position, its height above the ellipsoid unless field_592's bit 6;
+ * position, its height above the ellipsoid unless gps.engine's bit 6;
  * then the receiver status (0x5bd26), and gps_status_fresh set
  * (0x5d100). */
 uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
@@ -912,7 +912,7 @@ uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
           nmea_hemisphere_sign(gga->latitude_hemisphere) * gga->latitude;
       record->hold_position.longitude =
           nmea_hemisphere_sign(gga->longitude_hemisphere) * gga->longitude;
-      if ((record->field_592 & GPS_FIELD_592_BIT_6) != 0) {
+      if ((record->engine & GPS_ENGINE_HEIGHT_MSL) != 0) {
         record->hold_position.height = gga->height;
         record->hold_height_type = ONCORE_HEIGHT_MSL;
       } else {
@@ -1811,15 +1811,15 @@ void gps_channel_count_update(void) {
   static const uint8_t EIGHT = 8;
   static const uint8_t SIX = 6;
 
-  gps.field_592 |= GPS_FIELD_592_EIGHT_CHANNELS;
+  gps.engine |= GPS_ENGINE_EIGHT_CHANNELS;
   gps.channel_count =
-      (gps.field_592 & GPS_FIELD_592_EIGHT_CHANNELS) != 0 ? EIGHT : SIX;
+      (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0 ? EIGHT : SIX;
 }
 
-/* 1 while the engine has time RAIM, field_592's mark: the test of the
+/* 1 while the engine has time RAIM, gps.engine's mark: the test of the
  * descriptors of rrs, int,rrm and the second zzz (0x5c08e). */
 uint8_t gps_time_raim_supported(void) {
-  return (gps.field_592 & GPS_FIELD_592_TIME_RAIM) != 0;
+  return (gps.engine & GPS_ENGINE_TRAIM) != 0;
 }
 
 /* The engine software, by tst's part number and version, without time
@@ -1838,13 +1838,13 @@ static const int16_t GPS_CABLE_DELAY_CORRECTION = -400;
 void gps_receiver_abilities_update(void) {
   gps_channel_count_update();
   if (gps.receiver_id_received != 0) {
-    gps.field_592 &= ~GPS_FIELD_592_BIT_3;
-    gps.field_592 |= GPS_FIELD_592_BIT_6;
+    gps.engine &= ~GPS_ENGINE_UT_PLUS;
+    gps.engine |= GPS_ENGINE_HEIGHT_MSL;
     if (gps.tst.software_part_number == GPS_SOFTWARE_NO_RAIM &&
         gps.tst.software_version == GPS_SOFTWARE_NO_RAIM_VERSION) {
-      gps.field_592 &= ~GPS_FIELD_592_TIME_RAIM;
+      gps.engine &= ~GPS_ENGINE_TRAIM;
     } else {
-      gps.field_592 |= GPS_FIELD_592_TIME_RAIM;
+      gps.engine |= GPS_ENGINE_TRAIM;
     }
     gps.cable_delay_correction =
         gps.tst.software_part_number == GPS_SOFTWARE_CABLE_DELAY &&
@@ -1852,10 +1852,10 @@ void gps_receiver_abilities_update(void) {
             ? GPS_CABLE_DELAY_CORRECTION
             : 0;
   } else {
-    gps.field_592 &= ~(GPS_FIELD_592_BIT_3 | GPS_FIELD_592_BIT_6 |
-                       GPS_FIELD_592_TIME_RAIM | GPS_FIELD_592_BIT_2);
+    gps.engine &= ~(GPS_ENGINE_UT_PLUS | GPS_ENGINE_HEIGHT_MSL |
+                    GPS_ENGINE_TRAIM | GPS_ENGINE_SOFTWARE_8_4);
   }
-  gps.field_592 |= GPS_FIELD_592_ID_SEEN;
+  gps.engine |= GPS_ENGINE_ID_SEEN;
 }
 
 /* The Oncore's helpers this image carries from the 58503A 3704, which
@@ -1996,7 +1996,7 @@ uint16_t* word_copy_14_bits(uint16_t* source, uint16_t* destination) {
 
 /* Marks the engine as one of eight channels; 0 (0x5bf7a). */
 uint32_t oncore_eight_channels_seen(void) {
-  gps.field_592 |= GPS_FIELD_592_EIGHT_CHANNELS;
+  gps.engine |= GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_update();
   return 0;
 }
@@ -2014,10 +2014,10 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
   return NULL;
 }
 
-/* A send filter, which no table names here: field_592's bit 2, where
+/* A send filter, which no table names here: gps.engine's bit 2, where
  * the Z3817A keeps its software 8.4 mark (0x5c0a0). */
 uint8_t oncore_filter_software_8_4(void) {
-  return (gps.field_592 & GPS_FIELD_592_BIT_2) != 0;
+  return (gps.engine & GPS_ENGINE_SOFTWARE_8_4) != 0;
 }
 
 /* Whether an @@As position hold height sent, four bytes high first, is
@@ -2072,7 +2072,7 @@ uint32_t nmea_leap_second_due(oncore_date_fields date, time_of_day time,
 
 /* After tps' commit: while a survey runs and the fix is 3D, averages the
  * position, the longitude across the date line, and the MSL height while
- * field_592's bit 6 is set, else the GPS height, which the MSL average
+ * gps.engine's bit 6 is set, else the GPS height, which the MSL average
  * then copies; qualifies the reference; prints the status every
  * gps_status_print_interval commits; and marks it fresh (0x5bd26).  The
  * 58503A 3704's oncore_position_message but for the date line
@@ -2113,7 +2113,7 @@ void nmea_position_message(void) {
     } else if (double_compare(-HALF_TURN, gps.average_longitude) < 0) {
       double_add_in_place(&gps.average_longitude, TURN_DOUBLE);
     }
-    if ((gps.field_592 & GPS_FIELD_592_BIT_6) != 0) {
+    if ((gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0) {
       running_average_update(gps.status.height_msl, &gps.average_height_msl,
                              gps.average_count);
     } else {

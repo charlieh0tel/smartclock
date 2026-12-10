@@ -534,7 +534,7 @@ static const uint8_t SELFTEST_GPS_EIGHT_CHANNEL_SHIFT = 2;
  * each bit of selftest.gps while debugging, an eight-channel engine's two
  * more channels and the rest two bits higher while gps.field_608's
  * EIGHT_CHANNELS bit is set (0x27e82), which @@Ea's decoder sets.  The
- * 58503A 3704's, which tests gps.field_592's bit 5. */
+ * 58503A 3704's, which tests gps.engine's bit 5. */
 void selftest_gps(char_slot run) {
   if (run.value == 1) {
     /* its result unused */

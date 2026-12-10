@@ -708,7 +708,7 @@ static const char SCREEN_LIST_TRACKED = 1;
  * the GPS engine's, both references' records, its satellites, twice as
  * many not tracked listed as it has channels, and its position, held,
  * averaged by the survey or as the engine reports it, the height the
- * MSL one where field_592's bit 6 says so (0x55d1e).  The 58503A 3704's
+ * MSL one where gps.engine's bit 6 says so (0x55d1e).  The 58503A 3704's
  * with this image's fields; kenneth_predicted is 0x4bc0e's reading made
  * its absolute value. */
 void status_snapshot(status_snapshot_record* snapshot) {
@@ -767,7 +767,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->redundancy_code = output_state_get();
   set_interrupt_mask(sr);
 
-  snapshot->field_592 = gps.field_592;
+  snapshot->gps_engine = gps.engine;
   snapshot->gps_field_663 = gps.field_663;
   snapshot->fix_mode = gps.fix_mode;
   snapshot->reference_valid = gps_reference->valid;
@@ -804,7 +804,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
                         (gps_visibility_record*)&gps.visibility_received,
                         snapshot->tracked, &snapshot->tracked_count);
 
-  const bool msl = (snapshot->field_592 & GPS_FIELD_592_BIT_6) != 0;
+  const bool msl = (snapshot->gps_engine & GPS_ENGINE_HEIGHT_MSL) != 0;
   if (snapshot->position_hold != 0) {
     snapshot->position_source = "";
     snapshot->position[0] = gps.hold_position.latitude;
@@ -1050,7 +1050,7 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
           second_number, second_cell, "", line);
   }
   words = attempting != 0 ? "*attempting to track" : "";
-  if ((snapshot->field_592 & GPS_FIELD_592_BIT_3) != 0) {
+  if ((snapshot->gps_engine & GPS_ENGINE_UT_PLUS) != 0) {
     label = "";
     libc_copy(line, "");
   } else {

@@ -218,7 +218,7 @@ bool position_settable(void) {
 }
 
 /* The status' latitude, longitude and height, the MSL one while
- * field_592's bit 6 is set, else the GPS one; false before the status
+ * gps.engine's bit 6 is set, else the GPS one; false before the status
  * has come or without position hold or a survey (0x5664e). */
 bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   if (gps.status_received == GPS_STATUS_NONE ||
@@ -227,8 +227,8 @@ bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   }
   *latitude = gps.status.latitude;
   *longitude = gps.status.longitude;
-  *height = (gps.field_592 & GPS_FIELD_592_BIT_6) != 0 ? gps.status.height_msl
-                                                       : gps.status.height_gps;
+  *height = (gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0 ? gps.status.height_msl
+                                                      : gps.status.height_gps;
   return true;
 }
 
@@ -606,10 +606,10 @@ static void gps_receiver_status_monitor(uint32_t uptime) {
         gps.status_monitor_state = GPS_STATUS_MONITOR_DISABLED;
         break;
       }
-      const bool raim_expected =
-          (gps.field_592 & GPS_FIELD_592_TIME_RAIM) != 0 &&
-          gps.raim_received != 0 && gps.raim.raim_on == 1 &&
-          gps.raim.rate != 0 && gps.raim.rate <= RAIM_RATE_MOST;
+      const bool raim_expected = (gps.engine & GPS_ENGINE_TRAIM) != 0 &&
+                                 gps.raim_received != 0 &&
+                                 gps.raim.raim_on == 1 && gps.raim.rate != 0 &&
+                                 gps.raim.rate <= RAIM_RATE_MOST;
 
       if (gps.status_monitor_time == 0) {
         gps.status_received = GPS_STATUS_NONE;
@@ -631,7 +631,7 @@ static void gps_receiver_status_monitor(uint32_t uptime) {
         gps.visibility_received = 0;
         gps.raim_received = 0;
         gps_echoes_reset();
-        gps.field_592 &= ~GPS_FIELD_592_TIME_RAIM;
+        gps.engine &= ~GPS_ENGINE_TRAIM;
         gps.status_monitor_state = GPS_STATUS_MONITOR_STANDBY;
       } else if (uptime - gps.status_monitor_time > FRESH_SECONDS ||
                  (raim_expected &&

@@ -489,7 +489,7 @@ void selftest_gps(char_slot run) {
                        "GPS: Channel 5 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6,
                        "GPS: Channel 6 Correlation", false);
-  if ((gps.field_592 & GPS_FIELD_592_EA_SEEN) != 0) {
+  if ((gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0) {
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 1,
                          "GPS: Channel 7 Correlation", false);
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 2,

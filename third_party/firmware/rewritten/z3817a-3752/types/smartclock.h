@@ -910,7 +910,7 @@ typedef enum __attribute__((packed)) selftest_qspi_failure {
  * 0x4bd54): the engine did not answer, "GPS: SW problem", or timed out,
  * "GPS: Engine timeout" (selftest_gps, 0x27f4c, 0x27f60).  An
  * eight-channel engine's @@Fa result, which selftest_gps reads
- * while gps.field_592 bit 7 is set (0x27dce), has channels 1 to 8 in
+ * while gps.engine bit 7 is set (0x27dce), has channels 1 to 8 in
  * bits 0 to 7 and the rest two bits higher, the RTC at 0x8000: the
  * names are @@Ca's. */
 typedef enum __attribute__((packed)) selftest_gps_failure {
@@ -1902,7 +1902,7 @@ typedef struct gps_reference_record {
   uint16_t hysteresis_margin; /* hysteresis less 1, or 0, 1 (0x5190e) */
 } gps_reference_record;
 
-/* gps.field_592's bits in this image, by what sets and tests them:
+/* gps.engine's bits in this image, by what sets and tests them:
  * gps_receiver_abilities_update (0x56e2a), from the receiver ID, sets
  * the time RAIM's and 0x08 for an engine whose model number starts with
  * an R, and for any other 0x40, the time RAIM's for an I in its options
@@ -1915,9 +1915,9 @@ typedef struct gps_reference_record {
  * oncore_filter_traim (0x56f98), gps_message_supported and
  * gps_print_time_raim test; the 8.4's passes the second @@Ar's filter
  * (0x56fbe); 0x40 makes a height the MSL's (0x4f2a0, 0x5667e). */
-typedef enum __attribute__((packed)) gps_field_592_bit {
-  GPS_FIELD_592_SOFTWARE_8_4 = 0x04,
-  GPS_FIELD_592_MODEL_R = 0x08, /* the model number's first letter an R */
+typedef enum __attribute__((packed)) gps_engine_bit {
+  GPS_ENGINE_SOFTWARE_8_4 = 0x04,
+  GPS_ENGINE_UT_PLUS = 0x08, /* the model number's first letter an R */
   /* While set, the reference pulse's monitor judges the pulse by its
    * count alone: a GPS sync state other than valid, questionable
    * clearing or assessing does not mark it dead (0x33cbc, 0x33df8), and
@@ -1925,11 +1925,11 @@ typedef enum __attribute__((packed)) gps_field_592_bit {
    * it back before the long gate (0x33ef6, 0x33f76).  Inferred: an engine
    * whose 1PPS runs continuously, whatever its sync state; why the
    * abilities update sets it for any engine is not established. */
-  GPS_FIELD_592_PPS_CONTINUOUS = 0x10,
-  GPS_FIELD_592_TIME_RAIM = 0x20,
-  GPS_FIELD_592_BIT_6 = 0x40,
-  GPS_FIELD_592_EIGHT_CHANNELS = 0x80,
-} gps_field_592_bit;
+  GPS_ENGINE_PPS_ON = 0x10,
+  GPS_ENGINE_TRAIM = 0x20,
+  GPS_ENGINE_HEIGHT_MSL = 0x40,
+  GPS_ENGINE_EIGHT_CHANNELS = 0x80,
+} gps_engine_bit;
 
 /* The Z3815A 4010's GT-74 sentences, each as its decoders' table fills
  * it in its gps, field by field: each field's decoder writes the place
@@ -2105,8 +2105,8 @@ typedef struct gps_state {
   uint8_t channel_count; /* the engine's channels, 6 or 8; the channel loops'
                             bound */
   uint8_t field_5a9;
-  gps_field_592_bit field_592; /* set by @@Ea's decoders and from @@Cj
-                                  (gps_field_592_bit) */
+  gps_engine_bit engine; /* set by @@Ea's decoders and from @@Cj
+                                  (gps_engine_bit) */
   uint8_t field_663;
   uint8_t tracking_log; /* nv_settings.tracking_log, copied by gps_init */
   uint8_t tracking_log_active;  /* tracking_log, as the receiver state
@@ -2983,11 +2983,11 @@ typedef struct status_snapshot_record {
   uint8_t external_pps_dead;       /* +0x12b: gps.references[1].pps_dead */
   gps_sync_status external_status_code; /* +0x12c: gps.references[1].state */
   uint8_t field_12d;
-  uint32_t external_elapsed;   /* +0x12e: gps.references[1].elapsed */
-  gps_field_592_bit field_592; /* +0x132: gps', copied with gps_field_663 as
+  uint32_t external_elapsed; /* +0x12e: gps.references[1].elapsed */
+  gps_engine_bit gps_engine; /* +0x132: gps', copied with gps_field_663 as
                                   a word (0x50dae) */
-  uint8_t gps_field_663;       /* +0x133 */
-  uint8_t fix_mode;            /* +0x134: gps' (0x50db4) */
+  uint8_t gps_field_663;     /* +0x133 */
+  uint8_t fix_mode;          /* +0x134: gps' (0x50db4) */
   oncore_receiver_status receiver_status; /* +0x135: gps.status' */
   time_of_day time;     /* +0x136: gps.status' time made local;
                            get_date_time's while from_clock */
@@ -3009,7 +3009,7 @@ typedef struct status_snapshot_record {
   uint8_t field_153;
   char* position_source;          /* +0x154: "" (0x50ea2) */
   int32_t position[3];            /* +0x158: latitude, longitude, height */
-  oncore_height_type height_type; /* +0x164: MSL where field_592's bit 6
+  oncore_height_type height_type; /* +0x164: MSL where gps_engine's bit 6
                                      picks the MSL height (0x50eb6) */
   uint8_t field_165;
   uint32_t average_count;      /* +0x166: gps' */

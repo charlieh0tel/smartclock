@@ -898,14 +898,14 @@ struct gps_echo_entry {
     uint8_t field_3;
 };
 
-typedef enum __attribute__((packed)) gps_field_592_bit {
-    GPS_FIELD_592_SOFTWARE_8_4=4,
-    GPS_FIELD_592_MODEL_R=8,
-    GPS_FIELD_592_PPS_CONTINUOUS=16,
-    GPS_FIELD_592_TIME_RAIM=32,
-    GPS_FIELD_592_BIT_6=64,
-    GPS_FIELD_592_EIGHT_CHANNELS=128
-} gps_field_592_bit;
+typedef enum __attribute__((packed)) gps_engine_bit {
+    GPS_ENGINE_SOFTWARE_8_4=4,
+    GPS_ENGINE_UT_PLUS=8,
+    GPS_ENGINE_PPS_ON=16,
+    GPS_ENGINE_TRAIM=32,
+    GPS_ENGINE_HEIGHT_MSL=64,
+    GPS_ENGINE_EIGHT_CHANNELS=128
+} gps_engine_bit;
 
 typedef enum __attribute__((packed)) gps_framing_state {
     GPS_FRAMING_FIRST_AT=0,
@@ -1607,7 +1607,7 @@ struct gps_state {
     uint8_t echo_ages[6];
     uint8_t channel_count;
     uint8_t field_5a9;
-    enum gps_field_592_bit field_592;
+    enum gps_engine_bit engine;
     uint8_t field_663;
     uint8_t tracking_log;
     uint8_t tracking_log_active;
@@ -3906,7 +3906,7 @@ struct status_snapshot_record {
     enum gps_sync_status external_status_code;
     uint8_t field_12d;
     uint32_t external_elapsed;
-    enum gps_field_592_bit field_592;
+    enum gps_engine_bit gps_engine;
     uint8_t gps_field_663;
     uint8_t fix_mode;
     enum oncore_receiver_status receiver_status;
@@ -4031,7 +4031,7 @@ _Static_assert(sizeof(gps_command_monitor_state) == 1, "gps_command_monitor_stat
 _Static_assert(sizeof(gps_console_command) == 1, "gps_console_command");
 _Static_assert(sizeof(gps_echo) == 1, "gps_echo");
 _Static_assert(sizeof(gps_echo_entry) == 4, "gps_echo_entry");
-_Static_assert(sizeof(gps_field_592_bit) == 1, "gps_field_592_bit");
+_Static_assert(sizeof(gps_engine_bit) == 1, "gps_engine_bit");
 _Static_assert(sizeof(gps_framing_state) == 1, "gps_framing_state");
 _Static_assert(sizeof(gps_match_result) == 1, "gps_match_result");
 _Static_assert(sizeof(gps_process_state) == 1, "gps_process_state");
@@ -7980,10 +7980,10 @@ __asm__(".set eeprom_reset_records, 0x00400200");
 __asm__(".set eeprom_writing, 0x00102250");
 __asm__(".set eepx_exchange, 0x00102234");
 __asm__(".set eepx_token, 0x00102238");
-__asm__(".set efc_compensation_debug, 0x0010204a");
 __asm__(".set efc_adc_reading, 0x00102046");
 __asm__(".set efc_calibration, 0x00102b02");
 __asm__(".set efc_calibration_given, 0x0010222f");
+__asm__(".set efc_compensation_debug, 0x0010204a");
 __asm__(".set efc_gains, 0x00102a9e");
 __asm__(".set efc_range, 0x001021ce");
 __asm__(".set efc_strobe, 0x00306000");
@@ -8453,7 +8453,6 @@ __asm__(".set gpt, 0x00fff900");
 __asm__(".set hmon_channel_index, 0x00102033");
 __asm__(".set hmon_channels, 0x00032498");
 __asm__(".set hmon_tick_countdown, 0x00103e98");
-__asm__(".set outer_oven_checks, 0x00102032");
 __asm__(".set holdover_duration_exceeded, 0x001023d0");
 __asm__(".set holdover_readings, 0x0010258a");
 __asm__(".set holdover_recovery_auto, 0x001023ba");
@@ -8659,6 +8658,8 @@ __asm__(".set os_report_comma, 0x00058f29");
 __asm__(".set os_report_format, 0x00058f26");
 __asm__(".set os_report_newline, 0x00058e8a");
 __asm__(".set oscillator_type, 0x0010222e");
+__asm__(".set outer_oven_checks, 0x00102032");
+__asm__(".set outer_oven_enabled, 0x0010203d");
 __asm__(".set output_latch, 0x00300000");
 __asm__(".set oven_warmup_seconds, 0x00102034");
 __asm__(".set pforth_dictionary_end, 0x00100bfe");
@@ -8709,7 +8710,6 @@ __asm__(".set powers_of_ten_by_25_mantissas, 0x000679f8");
 __asm__(".set powers_of_ten_float_21, 0x000434dc");
 __asm__(".set powers_of_ten_times_five, 0x0002248e");
 __asm__(".set powers_of_ten_times_five_float, 0x00022988");
-__asm__(".set outer_oven_enabled, 0x0010203d");
 __asm__(".set pps_cable_delay_offset, 0x0010221e");
 __asm__(".set pps_exchange, 0x00100dc8");
 __asm__(".set pps_message, 0x00100db0");

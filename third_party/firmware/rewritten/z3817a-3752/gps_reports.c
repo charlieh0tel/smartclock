@@ -514,7 +514,7 @@ void gps_print_pseudorange_corrections(void) {
 }
 
 /* Prints the survey's averaged position and height, the MSL one while
- * field_592's bit 6 is set, else the GPS one, its count while averaging,
+ * gps.engine's bit 6 is set, else the GPS one, its count while averaging,
  * and how many channels' status has bit 7 (0x4f218). */
 void gps_print_average(void) {
   static const double HUNDREDTHS = 100.0;
@@ -528,7 +528,7 @@ void gps_print_average(void) {
   printf("AVG LAT  %+3.6f = %s\r\n", gps.average_latitude, text);
   format_dms_precise(text, gps.average_longitude, false);
   printf("AVG LON  %+3.6f = %s\r\n", gps.average_longitude, text);
-  double* height = (gps.field_592 & GPS_FIELD_592_BIT_6) != 0
+  double* height = (gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0
                        ? &gps.average_height_msl
                        : &gps.average_height_gps;
 
@@ -599,7 +599,7 @@ int32_t gps_print_command(gps_command_log* log, char* line) {
 
 /* Prints gps.status as three "gs: " lines, for the console word
  * abr_stat (0x4f5a0), its height the GPS one or, for an engine of
- * GPS_FIELD_592_BIT_6, the MSL one, where the 58503A 3704's prints the
+ * GPS_ENGINE_HEIGHT_MSL, the MSL one, where the 58503A 3704's prints the
  * MSL one.  It drops the sixth channel's comma, the last of six, so that
  * of eight the sixth has none and the eighth keeps its own; and eight
  * overrun its line of 80 (docs/firmware/quirks.md). */
@@ -618,7 +618,7 @@ void gps_debug_status(void) {
   format_angle(part, gps.status.longitude, 0);
   strcat(line, part);
   printf("%s,%4.2f\r\n", line,
-         gps_reports_scaled((gps.field_592 & GPS_FIELD_592_BIT_6) != 0
+         gps_reports_scaled((gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0
                                 ? gps.status.height_msl
                                 : gps.status.height_gps,
                             GPS_REPORTS_HUNDREDTHS));
@@ -661,7 +661,7 @@ void gps_print_time_raim(void) {
 
   psos_pause(1);
   console_write("\r\n\r\n");
-  if ((gps.field_592 & GPS_FIELD_592_TIME_RAIM) == 0) {
+  if ((gps.engine & GPS_ENGINE_TRAIM) == 0) {
     console_write("Time RAIM capability is not installed.\r\n");
     return;
   }

@@ -998,7 +998,7 @@ typedef enum __attribute__((packed)) selftest_qspi_failure {
  * the engine did not answer, "GPS: SW problem", or timed out, "GPS:
  * Engine timeout" (selftest_gps, 0x1801c, 0x18030).  An
  * eight-channel engine's @@Fa result, which selftest_gps reads
- * while gps.field_592 bit 5 is set (0x17e9e), has channels 1 to 8 in
+ * while gps.engine bit 5 is set (0x17e9e), has channels 1 to 8 in
  * bits 0 to 7 and the rest two bits higher, the RTC at 0x8000: the
  * names are @@Ca's. */
 typedef enum __attribute__((packed)) selftest_gps_failure {
@@ -2246,7 +2246,7 @@ typedef struct gps_state {
   uint8_t channel_count; /* +0x606: the engine's channels; the channel loops'
                             bound */
   uint8_t field_607;
-  gps_field_608_bit field_608; /* +0x608: the 58503A 3704's field_592's bits,
+  gps_field_608_bit field_608; /* +0x608: the 58503A 3704's engine's bits,
                                   set by @@Ea's decoders and from @@Cj */
   uint8_t field_609;
   uint8_t tracking_log;        /* +0x60a: nv_settings.tracking_log, copied by

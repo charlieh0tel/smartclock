@@ -65,7 +65,7 @@ gps_channel_word_lowest	*	*	*	none	gps_channel_word_lowest() reads each channel'
 gps_channel_word_lowest	*	Ba,Ea	channel tracking mode	reported	gps_channel_word_lowest() packs the channels for gps_log_track_change(), whose log_write() entry scpi_query_DIAGnostic_LOG_READ() answers with
 oncore_traim_message	*	Bn,En	alarm limit	none	oncore_traim_message() rescales the alarm limit it has just stored
 oncore_traim_8_message	*	Bn,En	alarm limit	none	oncore_traim_8_message() rescales the alarm limit it has just stored
-*	z3817a-3752	Bn,En	pulse mode	none	the pulse mode's stores include gps.field_592, a bit of which the decoder sets by it; gps_pps_check() and gps_pps_dead_update() alone test that bit, every other reader of the byte another
+*	z3817a-3752	Bn,En	pulse mode	none	the pulse mode's stores include gps.engine, a bit of which the decoder sets by it; gps_pps_check() and gps_pps_dead_update() alone test that bit, every other reader of the byte another
 gps_pps_check	z3817a-3752	Bn,En	pulse mode	control	gps_pps_check() fails the GPS 1PPS only while the pulse is not continuous
 gps_pps_dead_update	z3817a-3752	Bn,En	pulse mode	control	gps_pps_dead_update() passes the GPS 1PPS only while the pulse is not continuous
 gps_print_time_raim	z3817a-3752,58503b-1.01.04,z3816a-4001	Bn,En	pulse mode	console	gps_print_time_raim() prints the pulse mode

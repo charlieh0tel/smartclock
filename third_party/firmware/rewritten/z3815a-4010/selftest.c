@@ -645,7 +645,7 @@ static const uint8_t SELFTEST_GPS_EIGHT_CHANNEL_SHIFT = 2;
 /* The self-test of the GPS engine: runs nothing, since the loop runs
  * the engine's own, and reports each of its bits while debugging, an
  * eight-channel engine's by @@Fa's places, as the 58503A's, whose
- * engine is eight-channel by another of gps.field_592's bits
+ * engine is eight-channel by another of gps.engine's bits
  * (0x28430). */
 void selftest_gps(char_slot run) {
   if (run.value == 1) {
@@ -671,7 +671,7 @@ void selftest_gps(char_slot run) {
                        "GPS: Channel 5 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6,
                        "GPS: Channel 6 Correlation", false);
-  if ((gps.field_592 & GPS_FIELD_592_EIGHT_CHANNELS) != 0) {
+  if ((gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0) {
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 1,
                          "GPS: Channel 7 Correlation", false);
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 2,

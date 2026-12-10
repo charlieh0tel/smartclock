@@ -470,7 +470,7 @@ typedef struct scpi_diagnostic_indexed_numeric {
  * else -241 Hardware missing; unknown only for a request
  * gps_message_supported does not decide, which the descriptors' is not.
  * The image asks gps_message_supported of the descriptor's request,
- * GPS_SCRIPT_TRAIM, which it decides by gps.field_592's bit 3 or Time
+ * GPS_SCRIPT_TRAIM, which it decides by gps.engine's bit 3 or Time
  * RAIM with no wait for the receiver's ID (0x56fe4), where the 58503A's
  * gps_message_supported knows nothing of it (0x3af1c, 0x3aff6). */
 static status_condition_code scpi_diagnostic_raim_missing(

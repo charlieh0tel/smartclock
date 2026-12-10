@@ -194,11 +194,11 @@ bool kenneth_predicted_get(float* value, int8_t* resolution, uint8_t* holding) {
  * a TFOM of 1 s, the first time constant and tolerance (0x475ac).
  * Unlike the Z3805A's it leaves the PWMA output, which system_init and
  * pll_stage_status set, and clears gps_reference_questionable and
- * field_3e5 and sets field_3e6 to 9. */
+ * field_3e5 and sets tfom_digit to 9. */
 void pll_init(void) {
   static const float FIRST_TFOM = 1.0f;
   static const float FIRST_TOLERANCE = 1e-07f;
-  static const uint8_t FIELD_3E6_FIRST = 9;
+  static const uint8_t TFOM_DIGIT_FIRST = 9;
 
   memset(&pll, 0, sizeof pll);
   pll.stage = PLL_STAGE_INVALID;
@@ -213,7 +213,7 @@ void pll_init(void) {
   pll.fpga_configuration = FPGA_CONFIGURATION_LAST;
   leap_recheck_requested = 0;
   pll.tfom = FIRST_TFOM;
-  pll.field_3e6 = FIELD_3E6_FIRST;
+  pll.tfom_digit = TFOM_DIGIT_FIRST;
   pll.sync_requested = 0;
   gps_reference_good = 0;
   gps_reference_questionable = 0;

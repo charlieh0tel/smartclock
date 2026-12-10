@@ -441,7 +441,7 @@ CHECK_FIELD(gps_state, status_repeat_count, 0x1014b6 - 0x100ebc);
 CHECK_FIELD(gps_state, status_monitor_failed, 0x1014b7 - 0x100ebc);
 CHECK_FIELD(gps_state, poll_monitor_enabled, 0x1014b8 - 0x100ebc);
 CHECK_FIELD(gps_state, poll_monitor_state, 0x1014b9 - 0x100ebc);
-CHECK_FIELD(gps_state, poll_monitor_place, 0x1014ba - 0x100ebc);
+CHECK_FIELD(gps_state, poll_monitor_query, 0x1014ba - 0x100ebc);
 CHECK_FIELD(gps_state, poll_monitor_time, 0x1014be - 0x100ebc);
 CHECK_FIELD(gps_state, channel_count, 0x1014c2 - 0x100ebc);
 CHECK_FIELD(gps_state, engine, 0x1014c4 - 0x100ebc);
@@ -652,7 +652,8 @@ CHECK_FIELD(nv_settings_fields, elevation_mask, 0x102550 - 0x10254e);
 CHECK_FIELD(nv_settings_fields, douglas_duration_infinite, 0x10255c - 0x10254e);
 CHECK_FIELD(nv_settings_fields, tracking_log, 0x10255d - 0x10254e);
 CHECK_FIELD(nv_settings_fields, questionable_hysteresis, 0x10255e - 0x10254e);
-CHECK_FIELD(nv_settings_fields, field_14, 0x102562 - 0x10254e);
+CHECK_FIELD(nv_settings_fields, external_questionable_hysteresis,
+            0x102562 - 0x10254e);
 CHECK_FIELD(nv_settings_fields, holdover_status_threshold, 0x102566 - 0x10254e);
 CHECK_FIELD(nv_settings_fields, limit_threshold, 0x10256a - 0x10254e);
 CHECK_FIELD(nv_settings_fields, holdover_limit_state, 0x102572 - 0x10254e);

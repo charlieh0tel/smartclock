@@ -406,10 +406,12 @@ typedef struct loop_steering_state {
                              it clears it */
   uint8_t seconds;        /* +0x0c: the block's seconds, to 10 */
   uint8_t readings;       /* +0x0d: the block's valid readings */
-  uint8_t
-      measurement_failed; /* +0x0e: a reading failed; a block with none valid
-                             then holds for a TI error, not the limit */
-  uint8_t field_0f;
+  uint8_t reference_questionable; /* +0x0e: gps_reference_questionable was set
+                                     at a reading; a block with none valid
+                                     then holds for nothing */
+  uint8_t measurement_failed;     /* +0x0f: a reading failed; a block with none
+                                     valid then holds for a TI error, not the
+                                     limit */
   float
       proportional_gain; /* +0x10: efc_gains.reciprocal_ti over max_loop_time */
   float integral_gain;   /* +0x14: efc_gains.reciprocal_tau over max_loop_time
@@ -2887,8 +2889,8 @@ typedef struct pll_state {
   uint8_t external_reference; /* +0x3ea: the reference the loop takes, 0 the
                                  GPS's 1PPS, else the external; pllp_task's
                                  (0x510da), status_snapshot copies it */
-  uint8_t field_3eb;          /* pll_init sets 9 (0x50bc4), pll_tfom_digit_store
-                                 writes it */
+  uint8_t tfom_digit;         /* pll_init sets 9 (0x50bc4), pll_tfom_digit_store
+                                writes it */
   uint8_t measured_uncertainty_valid; /* +0x3ec: pr_bad_act's "tunc:meas
                                          valid", measured_uncertainty_compute's
                                          result */

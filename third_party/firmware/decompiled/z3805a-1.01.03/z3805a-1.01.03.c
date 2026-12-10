@@ -1858,7 +1858,7 @@ struct gps_state {
     struct time_of_day leap_time;
     enum oncore_leap_pending leap_second_pending;
     enum nmea_time_mode time_mode;
-    uint8_t field_6e2;
+    uint8_t utc_offset_received;
     uint8_t field_6e3;
     enum gps_raim_assessment raim_assessment;
     uint8_t pps_check_disabled;
@@ -1873,7 +1873,7 @@ struct gps_state {
     uint8_t status_monitor_enabled;
     enum gps_status_monitor_state status_monitor_state;
     uint32_t status_monitor_time;
-    uint32_t field_6fa;
+    uint32_t raim_message_time;
     uint32_t field_6fe;
     struct time_of_day status_last_time;
     uint8_t status_repeat_count;
@@ -3012,7 +3012,7 @@ struct pll_state {
     uint8_t sync_requested;
     uint8_t field_6f9;
     uint8_t field_6fa;
-    uint8_t field_6fb;
+    uint8_t tfom_digit;
     uint8_t block_seconds;
     uint8_t measured_uncertainty_valid;
 };

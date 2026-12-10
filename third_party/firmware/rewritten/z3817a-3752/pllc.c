@@ -138,9 +138,9 @@ void ptest_log(float uncertainty, uint8_t valid) {
   log_write(ptest_log_measured, nanoseconds, ptest_efc_average());
 }
 
-/* pll.field_3eb from tfom_code of a TFOM, the 58503A 3704's field_3e6;
+/* pll.tfom_digit from tfom_code of a TFOM, the 58503A 3704's tfom_digit;
  * nothing calls it (0x4b220). */
-void pll_tfom_digit_store(uint32_t tfom) { pll.field_3eb = tfom_code(tfom); }
+void pll_tfom_digit_store(uint32_t tfom) { pll.tfom_digit = tfom_code(tfom); }
 
 /* The pllc task's pass: unless a reply is pending, counts down a signal
  * delay or takes a request from pllc_exchange, sets it up and handles

@@ -2334,8 +2334,8 @@ struct loop_steering_state {
     int32_t settled_blocks;
     uint8_t seconds;
     uint8_t readings;
+    uint8_t reference_questionable;
     uint8_t measurement_failed;
-    uint8_t field_0f;
     float proportional_gain;
     float integral_gain;
     float filter_weight;
@@ -2982,7 +2982,7 @@ struct pll_state {
     uint8_t sync_requested;
     uint8_t field_3e9;
     uint8_t external_reference;
-    uint8_t field_3eb;
+    uint8_t tfom_digit;
     uint8_t measured_uncertainty_valid;
     uint8_t field_3ed;
 };

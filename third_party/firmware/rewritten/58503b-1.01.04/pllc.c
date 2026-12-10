@@ -744,9 +744,9 @@ void power_on_reset_boot(void) {
   __m68k_trap(10);
 }
 
-/* pll.field_6fb from tfom_code of a TFOM; nothing calls it (0x4ae7e), the
- * 58503A 3704's field_3e6. */
-void pll_tfom_digit_store(uint32_t tfom) { pll.field_6fb = tfom_code(tfom); }
+/* pll.tfom_digit from tfom_code of a TFOM; nothing calls it (0x4ae7e), the
+ * 58503A 3704's tfom_digit. */
+void pll_tfom_digit_store(uint32_t tfom) { pll.tfom_digit = tfom_code(tfom); }
 
 /* :DIAGnostic:ROSCillator:LTIMe:INIT's action: keeps the initial time
  * constant as it was, for the done hook, and holds the loop (0x4aa72). */

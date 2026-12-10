@@ -518,7 +518,7 @@ CHECK_FIELD(pll_state, fpga_loaded, 0x102858 - 0x102476);
 CHECK_FIELD(pll_state, loop_running, 0x3e3);
 CHECK_FIELD(pll_state, sync_requested, 0x10285a - 0x102476);
 CHECK_FIELD(pll_state, field_3e5, 0x3e5);
-CHECK_FIELD(pll_state, field_3e6, 0x10285c - 0x102476);
+CHECK_FIELD(pll_state, tfom_digit, 0x10285c - 0x102476);
 
 /* Records the printf calls name; in the 58503A 3704 @@Cj's decoder's
  * table (0x52620) lays the receiver ID out as the Z3805A 3543B's: 34
@@ -625,7 +625,8 @@ CHECK_FIELD(nv_settings_fields, elevation_mask, 0x10219e - 0x10219c);
 CHECK_FIELD(nv_settings_fields, douglas_duration_infinite, 0x1021aa - 0x10219c);
 CHECK_FIELD(nv_settings_fields, tracking_log, 0x1021ab - 0x10219c);
 CHECK_FIELD(nv_settings_fields, questionable_hysteresis, 0x1021ac - 0x10219c);
-CHECK_FIELD(nv_settings_fields, field_14, 0x1021b0 - 0x10219c);
+CHECK_FIELD(nv_settings_fields, external_questionable_hysteresis,
+            0x1021b0 - 0x10219c);
 CHECK_FIELD(nv_settings_fields, holdover_status_threshold, 0x1021b4 - 0x10219c);
 CHECK_FIELD(nv_settings_fields, limit_threshold, 0x1021b8 - 0x10219c);
 CHECK_FIELD(nv_settings_fields, holdover_limit_state, 0x1021c0 - 0x10219c);

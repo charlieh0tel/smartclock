@@ -45,8 +45,8 @@ void gps_init(void) {
   command_monitor_init();
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
   gps.status_monitor_failed = 0;
-  gps.field_5fd = GPS_RECEIVER_POLL_IDLE;
-  gps.field_5fe = (uint32_t)poll_monitor_queries;
+  gps.poll_monitor_state = GPS_POLL_MONITOR_IDLE;
+  gps.poll_monitor_query = poll_monitor_queries;
   gps.tracking_log = nv_settings.tracking_log;
   gps.tracking_log_active = 0;
   satellite_view_clear();

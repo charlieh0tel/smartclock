@@ -25,11 +25,6 @@ static const uint8_t SKY_LOW_NIBBLE = 0x0f;
  * (gps_channel_count_update). */
 static const uint8_t GPS_SIX_CHANNELS = 6;
 
-/* The poll monitor's states, gps.field_5fd, which gps_init starts idle. */
-static const uint8_t GPS_RECEIVER_POLL_IDLE = 0;
-static const uint8_t GPS_RECEIVER_POLL_WAITING = 1;
-static const uint8_t GPS_RECEIVER_POLL_POSTED = 2;
-
 /* An angle in mas, a double, as its hemisphere, N or S for a latitude,
  * E or W, then degrees, minutes and seconds by format, which gives the
  * hemisphere and the three (format_dms_precise). */

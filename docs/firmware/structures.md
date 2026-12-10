@@ -969,7 +969,7 @@ The Z3815A 4010's (`0x102570`, `0xcf` bytes) is its own: its tables
 `:OUTPut:ACTive:HOLDover:DURation:THReshold`'s value after the holdover
 status threshold, so that from `limit_threshold` on each field is four
 bytes further in than the 58503A's, and `:DIAGnostic:LOG:WRAP`'s setting
-where the 58503A's has a pad; the 58503A's `field_14` is
+where the 58503A's has a pad; the 58503A's `external_questionable_hysteresis` is
 `:DIAGnostic:REFerence:EXTernal:QUEStionable:HYSTeresis`'s
 ([`z3815a-4010.md`](z3815a-4010.md); its `check-layout.c`).
 
@@ -1093,7 +1093,7 @@ further in, over the 58503A's `pad_a1`; equally they are the Z3815A's
 without `active_holdover_threshold` (the Z3815A's `+0x1c`), so that from
 `limit_threshold` on each field is four bytes nearer than the Z3815A's.
 As in the 58503A, nothing sets `external_questionable_hysteresis`
-(the 58503A's `field_14`), which the Z3815A's
+(the 58503A's `external_questionable_hysteresis`), which the Z3815A's
 `:DIAGnostic:REFerence:EXTernal:QUEStionable:HYSTeresis` sets.  The
 four tags differ, so none of the four loads another's record.
 

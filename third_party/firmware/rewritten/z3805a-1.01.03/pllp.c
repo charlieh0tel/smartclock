@@ -350,12 +350,12 @@ void pll_stage_status(void) {
 
 /* Clears pll and sets its defaults: the EFC the lifetime record saved,
  * set, a TFOM of 1 s, initial_loop_time for the time constant, the
- * tolerance, the FPGA's last configuration, field_6fb and the loop's
+ * tolerance, the FPGA's last configuration, tfom_digit and the loop's
  * block of 10 seconds (0x47e54). */
 void pll_init(void) {
   static const float FIRST_TFOM = 1.0f;
   static const float FIRST_TOLERANCE = 1e-07f;
-  static const uint8_t FIELD_6FB_FIRST = 9;
+  static const uint8_t TFOM_DIGIT_FIRST = 9;
   static const uint8_t BLOCK_SECONDS = 10;
 
   memset(&pll, 0, sizeof pll);
@@ -372,7 +372,7 @@ void pll_init(void) {
   pll.fpga_configuration = fpga_configurations.last;
   leap_recheck_requested = 0;
   pll.tfom = FIRST_TFOM;
-  pll.field_6fb = FIELD_6FB_FIRST;
+  pll.tfom_digit = TFOM_DIGIT_FIRST;
   pll.block_seconds = BLOCK_SECONDS;
   pll.sync_requested = 0;
   gps_reference_good = 0;

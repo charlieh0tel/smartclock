@@ -496,9 +496,9 @@ void ptest_update(void) {
   }
 }
 
-/* pll.field_3eb from tfom_code of a TFOM, the 58503A 3704's field_3e6;
+/* pll.tfom_digit from tfom_code of a TFOM, the 58503A 3704's tfom_digit;
  * nothing calls it (0x4f548). */
-void pll_tfom_digit_store(uint32_t tfom) { pll.field_3eb = tfom_code(tfom); }
+void pll_tfom_digit_store(uint32_t tfom) { pll.tfom_digit = tfom_code(tfom); }
 
 /* 1 once a GPS month starts, from 00:03:00 of its first valid time away
  * from a leap second, the month kept in gps_month_last, which pllp_task

@@ -1597,7 +1597,7 @@ struct gps_state {
     uint8_t status_monitor_enabled;
     enum gps_status_monitor_state status_monitor_state;
     uint32_t status_monitor_time;
-    uint32_t raim_time;
+    uint32_t raim_message_time;
     uint32_t status_monitor_start;
     uint32_t status_last_time;
     uint8_t status_repeat_count;
@@ -2103,8 +2103,8 @@ struct loop_steering_state {
     int32_t settled_blocks;
     uint8_t seconds;
     uint8_t readings;
+    uint8_t reference_questionable;
     uint8_t measurement_failed;
-    uint8_t field_0f;
     float proportional_gain;
     float integral_gain;
     float filter_weight;
@@ -2595,7 +2595,7 @@ struct pll_state {
     uint8_t sync_requested;
     uint8_t field_3e9;
     enum reference_pulse_mode pulse_mode;
-    uint8_t field_3eb;
+    uint8_t tfom_digit;
     uint8_t block_length;
     uint8_t measured_uncertainty_valid;
 };

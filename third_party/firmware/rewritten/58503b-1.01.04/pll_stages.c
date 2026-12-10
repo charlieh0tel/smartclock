@@ -1339,9 +1339,9 @@ pll_stage_result holdover_recovery(bool same_stage) {
 }
 
 /* A loop's one-second reading, valid or not.  A failed one, while the
- * reference is questionable, marks the block measurement_failed, and with
+ * reference is questionable, marks the block reference_questionable, and with
  * both 1PPS good and the reading not replaced by a wait is a measurement
- * failure (field_0f), its message printed.  A good one with GPS, not
+ * failure (measurement_failed), its message printed.  A good one with GPS, not
  * questionable, is summed into the block within the hold threshold, else
  * printed; questionable, it marks the block.  Then, with GPS, not
  * questionable, pll.field_6f9 clear and no leap second acknowledgment
@@ -1356,18 +1356,18 @@ static void pll_stages_loop_reading(uint8_t valid, float ti,
 
   if (valid == 0) {
     if (gps_reference_questionable != 0) {
-      loop_steering.measurement_failed = 1;
+      loop_steering.reference_questionable = 1;
     }
     if (internal_pps_dead == 0 && gps_pps_dead == 0 &&
         interval_reading_replaced == 0) {
       task_dmessage(failure_message);
-      loop_steering.field_0f = 1;
+      loop_steering.measurement_failed = 1;
     }
     return;
   }
   if (gps_reference_good != 0) {
     if (gps_reference_questionable != 0) {
-      loop_steering.measurement_failed = 1;
+      loop_steering.reference_questionable = 1;
     } else if (float_compare(float_absolute_on_stack(ti),
                              nv_settings.holdover_limit_threshold) < 0 ||
                nv_settings.holdover_limit_state != HOLDOVER_LIMIT_ON) {
@@ -1403,21 +1403,21 @@ static void pll_stages_loop_start(void) {
   loop_steering.ti_sum = 0.0f;
   loop_steering.readings = 0;
   loop_steering.seconds = 0;
+  loop_steering.reference_questionable = 0;
   loop_steering.measurement_failed = 0;
-  loop_steering.field_0f = 0;
 }
 
 /* A loop block's mean into loop_steering.ti_sum and interval_mean;
  * false when no reading was summed, with a hold cause unless the
- * reference was questionable (measurement_failed): a TI error if a
- * reading failed (field_0f), else every one was past the hold
+ * reference was questionable (reference_questionable): a TI error if a
+ * reading failed (measurement_failed), else every one was past the hold
  * threshold. */
 static bool pll_stages_loop_mean(void) {
   if (loop_steering.readings == 0) {
     loop_steering.ti_sum = 0.0f;
     interval_mean_flag = 0;
-    if (loop_steering.measurement_failed == 0) {
-      if (loop_steering.field_0f == 0) {
+    if (loop_steering.reference_questionable == 0) {
+      if (loop_steering.measurement_failed == 0) {
         pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
       } else {
         pll.hold_causes |= HOLD_CAUSE_TI_ERROR;

@@ -2586,9 +2586,12 @@ typedef struct gps_state {
                                               the time's (0x53a86);
                                               leap_event_create reads it
                                               (0x46f6c) */
-  nmea_time_mode time_mode; /* tps's (0x53a1e); gps_init sets it (0x4dc4e);
-                               status_snapshot copies it */
-  uint8_t field_6e2;        /* whether tps's field 9 has a date (0x53b80) */
+  nmea_time_mode time_mode;    /* tps's (0x53a1e); gps_init sets it (0x4dc4e);
+                                  status_snapshot copies it */
+  uint8_t utc_offset_received; /* the UTC offset known: tps's field 9 has a
+                                  date (0x53b80); the carried @@Bo decoder
+                                  and receiver ID setters write it as the
+                                  58503B 1.01.04's */
   uint8_t field_6e3;
   gps_raim_assessment raim_assessment;
   uint8_t pps_check_disabled;
@@ -2604,9 +2607,9 @@ typedef struct gps_state {
   gps_status_monitor_state status_monitor_state;
   uint32_t status_monitor_time; /* uptime at the last tps commit
                                    (0x53b90) */
-  uint32_t field_6fa;           /* uptime of the last rrm commit
-                                   (0x53bd6), which command_monitor
-                                   reads */
+  uint32_t raim_message_time;   /* uptime of the last rrm commit
+                           (0x53bd6), which command_monitor
+                           reads */
   uint32_t field_6fe; /* uptime when command_monitor began to watch the
                          status (0x4d1fc, 0x4d338) */
   time_of_day status_last_time; /* status.time as command_monitor last saw
@@ -3039,7 +3042,7 @@ typedef struct pll_state {
   uint8_t field_6f9;      /* pll_init clears it, pll_stage_status tests it and
                              status_snapshot copies it */
   uint8_t field_6fa;      /* nothing refers to it */
-  uint8_t field_6fb;      /* pll_init sets it, pll_tfom_digit_store writes it */
+  uint8_t tfom_digit;     /* pll_init sets it, pll_tfom_digit_store writes it */
   uint8_t block_seconds;  /* +0x6fc: the seconds in a block of holdover's,
                              startup_pll's and pll_normal's readings; pll_init
                              sets it, 10 */

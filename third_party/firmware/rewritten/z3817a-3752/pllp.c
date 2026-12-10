@@ -500,7 +500,7 @@ void pll_stage_status(void) {
 void pll_init(void) {
   static const float FIRST_TFOM = 1.0f;
   static const float FIRST_TOLERANCE = 1e-06f;
-  static const uint8_t FIELD_3EB_FIRST = 9;
+  static const uint8_t TFOM_DIGIT_FIRST = 9;
   static const uint8_t BLOCK_READINGS = 10;
   static const uint8_t OSCILLATOR_TYPE_500 = 1;
   static const float MAX_LOOP_TIME_KIND_500 = 500.0f;
@@ -519,7 +519,7 @@ void pll_init(void) {
   pll.fpga_configuration = fpga_configurations.last;
   leap_recheck_requested = 0;
   pll.tfom = FIRST_TFOM;
-  pll.field_3eb = FIELD_3EB_FIRST;
+  pll.tfom_digit = TFOM_DIGIT_FIRST;
   pll.block_length = BLOCK_READINGS;
   pll.sync_requested = 0;
   gps_reference_good = 0;

@@ -837,8 +837,8 @@ pll_stage_result powerup(bool same_stage) {
 
 /* A loop's one-second reading, valid or not, as startup_pll and
  * pll_normal take it.  A failed one with both 1PPS good is a
- * measurement failure (field_0f), failure_message printed.  A good one
- * with GPS, not questionable, is summed into the block within the hold
+ * measurement failure (measurement_failed), failure_message printed.  A good
+ * one with GPS, not questionable, is summed into the block within the hold
  * threshold, else printed; questionable, it marks the block.  Then,
  * with GPS, not questionable, and no leap second acknowledgment
  * pending, the clock is checked against GPS at second 14 or after a
@@ -855,13 +855,13 @@ static void pll_stages_loop_reading(uint8_t valid, float ti,
   if (valid == 0) {
     if (internal_pps_dead == 0 && gps_pps_dead == 0) {
       task_dmessage(failure_message);
-      loop_steering.field_0f = 1;
+      loop_steering.measurement_failed = 1;
     }
     return;
   }
   if (gps_reference_good != 0) {
     if (gps_reference_questionable != 0) {
-      loop_steering.measurement_failed = 1;
+      loop_steering.reference_questionable = 1;
     } else if (float_compare(float_absolute_on_stack(ti),
                              nv_settings.holdover_limit_threshold) < 0 ||
                nv_settings.holdover_limit_state != HOLDOVER_LIMIT_ON) {
@@ -893,15 +893,15 @@ static void pll_stages_loop_reading(uint8_t valid, float ti,
 
 /* A loop block's mean into loop_steering.ti_sum and interval_mean;
  * false when no reading was summed, with a hold cause unless the
- * reference was questionable (measurement_failed): a TI error if a
- * reading failed (field_0f), else every one was past the hold
+ * reference was questionable (reference_questionable): a TI error if a
+ * reading failed (measurement_failed), else every one was past the hold
  * threshold. */
 static bool pll_stages_loop_mean(void) {
   if (loop_steering.readings == 0) {
     loop_steering.ti_sum = 0.0f;
     interval_mean_flag = 0;
-    if (loop_steering.measurement_failed == 0) {
-      if (loop_steering.field_0f == 0) {
+    if (loop_steering.reference_questionable == 0) {
+      if (loop_steering.measurement_failed == 0) {
         pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
       } else {
         pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
@@ -985,8 +985,8 @@ static void pll_stages_loop_start(void) {
   loop_steering.ti_sum = 0.0f;
   loop_steering.readings = 0;
   loop_steering.seconds = 0;
+  loop_steering.reference_questionable = 0;
   loop_steering.measurement_failed = 0;
-  loop_steering.field_0f = 0;
 }
 
 /* Ends a loop block: prints the EFC, the block's mean TI, the time

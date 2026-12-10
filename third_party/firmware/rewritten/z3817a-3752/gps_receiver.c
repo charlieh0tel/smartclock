@@ -617,7 +617,7 @@ static void gps_receiver_status_monitor(uint32_t uptime) {
       }
       const bool status_late =
           uptime - gps.status_monitor_time > LATE_SECONDS ||
-          (raim_expected && uptime - gps.raim_time > LATE_SECONDS);
+          (raim_expected && uptime - gps.raim_message_time > LATE_SECONDS);
 
       if ((status_late && uptime - gps.status_monitor_start > LATE_SECONDS) ||
           gps.status_repeat_count >= GPS_STATUS_MOST_REPEATS) {
@@ -634,7 +634,8 @@ static void gps_receiver_status_monitor(uint32_t uptime) {
         gps.field_592 &= ~GPS_FIELD_592_TIME_RAIM;
         gps.status_monitor_state = GPS_STATUS_MONITOR_STANDBY;
       } else if (uptime - gps.status_monitor_time > FRESH_SECONDS ||
-                 (raim_expected && uptime - gps.raim_time > FRESH_SECONDS) ||
+                 (raim_expected &&
+                  uptime - gps.raim_message_time > FRESH_SECONDS) ||
                  gps.status_repeat_count > FRESH_REPEATS) {
         if (gps.status_received == GPS_STATUS_FRESH) {
           gps.status_received = GPS_STATUS_STALE;
@@ -673,10 +674,10 @@ void command_monitor(void) {
   const uint32_t uptime = get_uptime();
 
   if (uptime < gps.status_monitor_start || uptime < gps.status_monitor_time ||
-      uptime < gps.raim_time) {
+      uptime < gps.raim_message_time) {
     gps.status_monitor_start = uptime;
     gps.status_monitor_time = 0;
-    gps.raim_time = 0;
+    gps.raim_message_time = 0;
   }
   gps_receiver_status_monitor(uptime);
   bool failed =

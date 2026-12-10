@@ -310,9 +310,9 @@ void power_on_reset(void) {
   __m68k_trap(12);
 }
 
-/* pll.field_3e6 from tfom_code of a TFOM; nothing calls it (revisions.md,
+/* pll.tfom_digit from tfom_code of a TFOM; nothing calls it (revisions.md,
  * "Not traced") (0x45eb4). */
-void pll_tfom_digit_store(uint32_t tfom) { pll.field_3e6 = tfom_code(tfom); }
+void pll_tfom_digit_store(uint32_t tfom) { pll.tfom_digit = tfom_code(tfom); }
 
 /* :DIAG:TOFFset's and :GPS:ADELay's action: the temporary-mode hold
  * cause, with the TI limit overridden, which the Z3805A's does not

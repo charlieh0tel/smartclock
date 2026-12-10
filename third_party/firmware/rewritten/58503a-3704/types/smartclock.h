@@ -421,10 +421,12 @@ typedef struct loop_steering_state {
                              it clears it */
   uint8_t seconds;        /* +0x0c: the block's seconds, to 10 */
   uint8_t readings;       /* +0x0d: the block's valid readings */
-  uint8_t
-      measurement_failed; /* +0x0e: a reading failed; a block with none valid
-                             then holds for a TI error, not the limit */
-  uint8_t field_0f;
+  uint8_t reference_questionable; /* +0x0e: gps_reference_questionable was set
+                                     at a reading; a block with none valid
+                                     then holds for nothing */
+  uint8_t measurement_failed;     /* +0x0f: a reading failed; a block with none
+                                     valid then holds for a TI error, not the
+                                     limit */
   float
       proportional_gain; /* +0x10: efc_gains.reciprocal_ti over max_loop_time */
   float integral_gain;   /* +0x14: efc_gains.reciprocal_tau over max_loop_time
@@ -1117,14 +1119,15 @@ typedef enum __attribute__((packed)) gps_request_code {
       0x44, /* the GPS reference's hysteresis from its
                argument (0x4b858);
                :DIAG:REF:GPS:QUES:HYSTeresis's (0x34082) */
-  GPS_STEP_EXTERNAL_HYSTERESIS = 0x45, /* the external 1PPS reference's
-                                          (0x4b882); nv_settings.field_14's
-                                          descriptor's (0x340c0) */
-  GPS_STEP_TRACKING_LOG = 0x46,        /* gps.tracking_log, its argument, and
-                                          tracking_log_active cleared with it 0;
-                                          :DIAG:GPS:TRACking:LOG's (0x340ec) */
-  GPS_STEP_SURVEY_START = 0x47,        /* gps.surveying = 1 */
-  GPS_STEP_SURVEY_STOP = 0x48,         /* gps.surveying = 0 */
+  GPS_STEP_EXTERNAL_HYSTERESIS =
+      0x45,                       /* the external 1PPS reference's
+                                     (0x4b882); nv_settings.external_questionable_hysteresis's
+                                     descriptor's (0x340c0) */
+  GPS_STEP_TRACKING_LOG = 0x46,   /* gps.tracking_log, its argument, and
+                                     tracking_log_active cleared with it 0;
+                                     :DIAG:GPS:TRACking:LOG's (0x340ec) */
+  GPS_STEP_SURVEY_START = 0x47,   /* gps.surveying = 1 */
+  GPS_STEP_SURVEY_STOP = 0x48,    /* gps.surveying = 0 */
   GPS_STEP_PPS_CHECK = 0x49,      /* gps.pps_check_disabled, its argument */
   GPS_STEP_RAIM_ARGUMENTS = 0x4a, /* raim_request_arguments */
   GPS_STEP_PARSE_OPTIONS = 0x4d,  /* the @@Cj parse (0x50a16) */
@@ -2277,7 +2280,7 @@ typedef struct pll_state {
                              clears it */
   uint8_t field_3e5;      /* pll_init clears it, pll_stage_status tests it and
                              status_snapshot copies it */
-  uint8_t field_3e6;      /* pll_init sets 9 (0x47612), 0x45eb4 writes it */
+  uint8_t tfom_digit;     /* pll_init sets 9 (0x47612), 0x45eb4 writes it */
   uint8_t field_3e7;
 } pll_state;
 
@@ -2502,11 +2505,11 @@ typedef struct nv_settings_fields {
   uint8_t tracking_log;              /* :DIAG:GPS:TRACking:LOG (0x340ec) */
   int32_t questionable_hysteresis;   /* :DIAG:REF:GPS:QUES:HYSTeresis (0x34082),
                                         10 bits; gps_init passes it to 0x4b858 */
-  int32_t field_14; /* 4 bits (0x340c0); gps_init passes it to 0x4b882; no
-                       handler names its descriptor */
-  int32_t holdover_status_threshold;           /* :ROSC:HOLD:DUR:STAT:THR */
-  float limit_threshold;                       /* :ROSC:LIMit:THReshold */
-  float holdover_limit_threshold;              /* :ROSC:HOLD:LIMit:THReshold */
+  int32_t external_questionable_hysteresis; /* 4 bits (0x340c0); gps_init passes
+                       it to 0x4b882; no handler names its descriptor */
+  int32_t holdover_status_threshold;        /* :ROSC:HOLD:DUR:STAT:THR */
+  float limit_threshold;                    /* :ROSC:LIMit:THReshold */
+  float holdover_limit_threshold;           /* :ROSC:HOLD:LIMit:THReshold */
   holdover_limit_setting holdover_limit_state; /* :ROSC:HOLD:LIMit:STATe */
   uint8_t douglas_state;                       /* :DOUGlas:STATe */
   int32_t position[3];                         /* :GPS:POSition, mas, mas, cm */

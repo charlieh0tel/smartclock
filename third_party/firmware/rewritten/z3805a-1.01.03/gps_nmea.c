@@ -1435,7 +1435,7 @@ uint32_t nmea_rrm_commit(char* name, gps_state* record) {
   record->raim.raim_status = rrm->raim_status;
   record->raim_satellites = rrm->satellites;
   record->raim.sawtooth = rrm->sawtooth;
-  gps.field_6fa = get_uptime();
+  gps.raim_message_time = get_uptime();
   gps.raim_received = 1;
   return 0;
 }
@@ -1603,7 +1603,7 @@ uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
   } else {
     record->status.receiver_status |= ONCORE_STATUS_ACQUIRING;
   }
-  record->field_6e2 = *(uint32_t*)&tps->date_9 >> DAY_SHIFT != 0;
+  record->utc_offset_received = *(uint32_t*)&tps->date_9 >> DAY_SHIFT != 0;
   oncore_position_message();
   gps.status_monitor_time = get_uptime();
   return 0;

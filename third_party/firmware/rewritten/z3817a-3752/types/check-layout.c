@@ -505,7 +505,7 @@ CHECK_FIELD(gps_state, command_monitor_failed, 0x1013ed - 0x100e66);
 CHECK_FIELD(gps_state, status_monitor_enabled, 0x1013ee - 0x100e66);
 CHECK_FIELD(gps_state, status_monitor_state, 0x1013ef - 0x100e66);
 CHECK_FIELD(gps_state, status_monitor_time, 0x1013f0 - 0x100e66);
-CHECK_FIELD(gps_state, raim_time, 0x1013f4 - 0x100e66);
+CHECK_FIELD(gps_state, raim_message_time, 0x1013f4 - 0x100e66);
 CHECK_FIELD(gps_state, status_monitor_start, 0x1013f8 - 0x100e66);
 CHECK_FIELD(gps_state, status_last_time, 0x1013fc - 0x100e66);
 CHECK_FIELD(gps_state, status_repeat_count, 0x101400 - 0x100e66);
@@ -623,7 +623,7 @@ CHECK_FIELD(pll_state, loop_running, 0x102a81 - 0x10269a);
 CHECK_FIELD(pll_state, sync_requested, 0x102a82 - 0x10269a);
 CHECK_FIELD(pll_state, field_3e9, 0x102a83 - 0x10269a);
 CHECK_FIELD(pll_state, pulse_mode, 0x102a84 - 0x10269a);
-CHECK_FIELD(pll_state, field_3eb, 0x102a85 - 0x10269a);
+CHECK_FIELD(pll_state, tfom_digit, 0x102a85 - 0x10269a);
 CHECK_FIELD(pll_state, block_length, 0x102a86 - 0x10269a);
 CHECK_FIELD(pll_state, measured_uncertainty_valid, 0x102a87 - 0x10269a);
 

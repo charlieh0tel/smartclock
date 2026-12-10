@@ -267,12 +267,12 @@ uint8_t* oncore_leap_pending_message(uint8_t* cursor, uint8_t* record) {
 }
 
 /* Copies a message's byte to its place in the record, if it has one,
- * and keeps whether it is nonzero in gps.field_6e2 (0x51da4).  Nothing
+ * and keeps whether it is nonzero in gps.utc_offset_received (0x51da4). Nothing
  * here calls it. */
 uint8_t* oncore_utc_offset_message(uint8_t* cursor, uint8_t* record) {
   cursor = byte_copy_optional(cursor, record);
   if (record != NULL) {
-    gps.field_6e2 = *record != 0;
+    gps.utc_offset_received = *record != 0;
   }
   return cursor;
 }
@@ -309,7 +309,7 @@ void gps_engine_ut_plus_set(void) {
   gps.field_715 |= GPS_FIELD_715_BIT_7;
   gps.field_592 |= GPS_FIELD_592_TIME_RAIM;
   gps.field_715 &= ~GPS_FIELD_715_BIT_6;
-  gps.field_6e2 = 0;
+  gps.utc_offset_received = 0;
   gps.fix_mode = ONCORE_POSITION_FIX;
 }
 
@@ -373,14 +373,14 @@ uint8_t oncore_filter_leap_status(void) {
 
 /* The Oncore receiver ID's commit's settings for a "B" receiver, carried:
  * the MSL height's bit and bit 5 set, field_715's bits 6 and 5 clear,
- * field_6e2 set, the position fix mode and the antenna normal
+ * utc_offset_received set, the position fix mode and the antenna normal
  * (0x51be2).  Nothing calls it. */
 void gps_engine_vp_set(void) {
   gps.field_592 |= GPS_FIELD_592_HEIGHT_MSL;
   gps.field_592 |= GPS_FIELD_592_BIT_5;
   gps.field_715 &= ~GPS_FIELD_715_BIT_6;
   gps.field_715 &= ~GPS_FIELD_715_BIT_5;
-  gps.field_6e2 = 1;
+  gps.utc_offset_received = 1;
   gps.fix_mode = ONCORE_POSITION_FIX;
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
 }
@@ -395,7 +395,7 @@ void gps_engine_unknown_set(void) {
   gps.field_592 &= ~GPS_FIELD_592_TIME_RAIM;
   gps.field_715 &= ~GPS_FIELD_715_BIT_6;
   gps.field_715 &= ~GPS_FIELD_715_BIT_5;
-  gps.field_6e2 = 0;
+  gps.utc_offset_received = 0;
   gps.fix_mode = ONCORE_POSITION_FIX;
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
 }

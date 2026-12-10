@@ -1863,8 +1863,8 @@ Z3815A_LOOP_PRESETS = {
         Preset("pll.normal_state", (0, 1, 1, 2, 0x80)),
         Preset("loop_steering.seconds", (0, 8, 9)),
         Preset("loop_steering.readings", (0, 3)),
+        Preset("loop_steering.reference_questionable", (0, 1)),
         Preset("loop_steering.measurement_failed", (0, 1)),
-        Preset("loop_steering.field_0f", (0, 1)),
         Preset("loop_steering.ti_sum", SMALL),
         Preset("loop_steering.integral", (0.0, 25.0)),
         Preset("loop_steering.proportional_gain", (1e9, 3e8)),
@@ -2574,7 +2574,7 @@ Z3805A_1_01_03_RENAMED = {
     "holdover_steering.readings": "holdover_readings",
     "holdover_steering.ti_largest": "holdover_ti_largest",
 }
-Z3805A_1_01_03_DROPPED = {"loop_steering.field_0f", "ti_setpoint", "pll.external_reference", "DAT_0010218b"}
+Z3805A_1_01_03_DROPPED = {"ti_setpoint", "pll.external_reference", "DAT_0010218b"}
 Z3805A_1_01_03_ADDED = {
     "holdover": (Preset("holdover_ti_sum", SMALL),),
     "holdover_recovery": (

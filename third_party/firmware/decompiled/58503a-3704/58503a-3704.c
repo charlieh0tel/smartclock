@@ -2075,8 +2075,8 @@ struct loop_steering_state {
     int32_t settled_blocks;
     uint8_t seconds;
     uint8_t readings;
+    uint8_t reference_questionable;
     uint8_t measurement_failed;
-    uint8_t field_0f;
     float proportional_gain;
     float integral_gain;
     float filter_weight;
@@ -2119,7 +2119,7 @@ struct nv_settings_fields {
     uint8_t douglas_duration_infinite;
     uint8_t tracking_log;
     int32_t questionable_hysteresis;
-    int32_t field_14;
+    int32_t external_questionable_hysteresis;
     int32_t holdover_status_threshold;
     float limit_threshold;
     float holdover_limit_threshold;
@@ -2528,7 +2528,7 @@ struct pll_state {
     uint8_t loop_running;
     uint8_t sync_requested;
     uint8_t field_3e5;
-    uint8_t field_3e6;
+    uint8_t tfom_digit;
     uint8_t field_3e7;
 };
 

@@ -70,7 +70,7 @@ void gps_init(void) {
   gps_reference_reset(false);
   gps_reference_reset(true);
   gps_reference_hysteresis_set(nv_settings.questionable_hysteresis);
-  ext_reference_hysteresis_set(nv_settings.field_14);
+  ext_reference_hysteresis_set(nv_settings.external_questionable_hysteresis);
   gps.references[0].override = GPS_REFERENCE_OVERRIDE_NONE;
   gps.references[1].override = GPS_REFERENCE_OVERRIDE_NONE;
   status_screen_print_interval = 0;

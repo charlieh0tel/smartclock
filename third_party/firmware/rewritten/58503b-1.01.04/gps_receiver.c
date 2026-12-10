@@ -584,7 +584,7 @@ static void gps_receiver_status_watch(gps_status_monitor_state state) {
 
 /* The status monitor's step, while enabled with the status requested,
  * on the uptimes the decoders stamp, of the last @@Ba
- * (status_monitor_time, 0 for none) and @@Bn (field_5ee), and the
+ * (status_monitor_time, 0 for none) and @@Bn (raim_message_time), and the
  * watch's start (field_5f2), all restarted if the clock goes back:
  * with no @@Ba the status is none; on a miss it requests the outputs
  * again, failing on a miss after that request's answer; else the
@@ -594,10 +594,10 @@ static void gps_receiver_status_monitor(void) {
   uint32_t now = get_uptime();
 
   if (now < gps.field_5f2 || now < gps.status_monitor_time ||
-      now < gps.field_5ee) {
+      now < gps.raim_message_time) {
     gps.field_5f2 = now;
     gps.status_monitor_time = 0;
-    gps.field_5ee = 0;
+    gps.raim_message_time = 0;
   }
   bool watching = gps.status_monitor_enabled == 1 && gps.status_rate != 0;
 
@@ -623,7 +623,7 @@ static void gps_receiver_status_monitor(void) {
         gps.antenna_sense = GPS_ANTENNA_NORMAL;
       } else if (((now - gps.status_monitor_time > GPS_RECEIVER_STATUS_LATE ||
                    (raim_due &&
-                    now - gps.field_5ee > GPS_RECEIVER_STATUS_LATE)) &&
+                    now - gps.raim_message_time > GPS_RECEIVER_STATUS_LATE)) &&
                   now - gps.field_5f2 > GPS_RECEIVER_STATUS_LATE) ||
                  gps.status_repeat_count > GPS_RECEIVER_MOST_REPEATS) {
         if (gps.status_monitor_state == GPS_STATUS_MONITOR_STANDBY) {
@@ -641,7 +641,7 @@ static void gps_receiver_status_monitor(void) {
         }
       } else if (now - gps.status_monitor_time <= GPS_RECEIVER_STATUS_RECENT &&
                  (!raim_due ||
-                  now - gps.field_5ee <= GPS_RECEIVER_STATUS_RECENT) &&
+                  now - gps.raim_message_time <= GPS_RECEIVER_STATUS_RECENT) &&
                  gps.status_repeat_count <= GPS_RECEIVER_MOST_REPEATS_FRESH) {
         gps.status_received = GPS_STATUS_FRESH;
         gps.status_monitor_timed_out = 0;
@@ -690,8 +690,8 @@ void command_monitor(void) {
  * poll_monitor_queries, @@Bo's or @@Ta's, every POLL_INTERVAL seconds,
  * or POLL_INTERVAL_LONG while field_608's C/N bit and field_5c3 are set,
  * taking the next its filter admits after one answered; its query is
- * gps.field_5fe, its time field_602 (0x52440).  The Z3816A 4001's
- * 0x50102 is the same. */
+ * gps.poll_monitor_query, its time poll_monitor_time (0x52440).  The Z3816A
+ * 4001's 0x50102 is the same. */
 void poll_monitor(void) {
   static const uint32_t POLL_INTERVAL = 30;       /* s */
   static const uint32_t POLL_INTERVAL_LONG = 756; /* s */
@@ -699,18 +699,18 @@ void poll_monitor(void) {
       gps.status_monitor_failed != 0 && gps.command_monitor_failed == 0;
   int32_t elapsed;
 
-  switch (gps.field_5fd) {
-    case GPS_RECEIVER_POLL_IDLE:
+  switch (gps.poll_monitor_state) {
+    case GPS_POLL_MONITOR_IDLE:
       if (!active) {
         return;
       }
       break;
-    case GPS_RECEIVER_POLL_WAITING: {
+    case GPS_POLL_MONITOR_WAITING: {
       if (!active) {
-        gps.field_5fd = GPS_RECEIVER_POLL_IDLE;
+        gps.poll_monitor_state = GPS_POLL_MONITOR_IDLE;
         return;
       }
-      bool reached = uptime_elapsed(&gps.field_602,
+      bool reached = uptime_elapsed(&gps.poll_monitor_time,
                                     GPS_RECEIVER_RESTART_AT_UPTIME, &elapsed);
 
       if (reached) {
@@ -721,30 +721,30 @@ void poll_monitor(void) {
 
         if ((uint32_t)elapsed > interval) {
           gps_request_post(GPS_SENDER_POLL_MONITOR, GPS_POST_STEP, NULL,
-                           (gps_script_step**)gps.field_5fe, 1);
-          gps.field_5fd = GPS_RECEIVER_POLL_POSTED;
+                           gps.poll_monitor_query, 1);
+          gps.poll_monitor_state = GPS_POLL_MONITOR_POSTED;
           return;
         }
       }
       if (!reached) {
-        gps.field_602 = get_uptime();
+        gps.poll_monitor_time = get_uptime();
       }
       return;
     }
-    case GPS_RECEIVER_POLL_POSTED:
+    case GPS_POLL_MONITOR_POSTED:
       if (poll_monitor_result == GPS_RESULT_PENDING) {
         return;
       }
       if (poll_monitor_result == GPS_RESULT_SUCCESS) {
-        gps.field_5fe = (uint32_t)monitor_query_next(
-            (gps_script_step**)gps.field_5fe, poll_monitor_queries);
+        gps.poll_monitor_query =
+            monitor_query_next(gps.poll_monitor_query, poll_monitor_queries);
       }
       break;
     default:
       return;
   }
-  gps.field_602 = get_uptime();
-  gps.field_5fd = GPS_RECEIVER_POLL_WAITING;
+  gps.poll_monitor_time = get_uptime();
+  gps.poll_monitor_state = GPS_POLL_MONITOR_WAITING;
 }
 
 /* The place of a monitor's next query in its null-ended list after the

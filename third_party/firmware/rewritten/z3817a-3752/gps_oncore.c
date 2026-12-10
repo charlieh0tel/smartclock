@@ -396,7 +396,7 @@ static void gps_oncore_raim_received(oncore_raim_fields* raim) {
       (gps.field_592 & ~GPS_FIELD_592_PPS_CONTINUOUS) |
       GPS_FIELD_592_TIME_RAIM |
       (gps.raim.pps_mode == ONCORE_PPS_ON ? GPS_FIELD_592_PPS_CONTINUOUS : 0);
-  gps.raim_time = get_uptime();
+  gps.raim_message_time = get_uptime();
   gps.raim_received = 1;
 }
 

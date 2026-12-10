@@ -619,10 +619,10 @@ static void gps_receiver_status_monitor(void) {
   uint32_t uptime = get_uptime();
 
   if (uptime < gps.field_6fe || uptime < gps.status_monitor_time ||
-      uptime < gps.field_6fa) {
+      uptime < gps.raim_message_time) {
     gps.field_6fe = uptime;
     gps.status_monitor_time = 0;
-    gps.field_6fa = 0;
+    gps.raim_message_time = 0;
   }
   bool watching = gps.status_monitor_enabled == 1 && gps.status_rate != 0;
 
@@ -646,7 +646,8 @@ static void gps_receiver_status_monitor(void) {
         break;
       }
       if (((uptime - gps.status_monitor_time > LIMIT_SECONDS ||
-            (raim_expected && uptime - gps.field_6fa > LIMIT_SECONDS)) &&
+            (raim_expected &&
+             uptime - gps.raim_message_time > LIMIT_SECONDS)) &&
            uptime - gps.field_6fe > LIMIT_SECONDS) ||
           gps.status_repeat_count > MOST_REPEATS) {
         if (gps.status_monitor_state == GPS_STATUS_MONITOR_STANDBY) {
@@ -665,7 +666,7 @@ static void gps_receiver_status_monitor(void) {
         break;
       }
       if (uptime - gps.status_monitor_time <= FRESH_SECONDS &&
-          (!raim_expected || uptime - gps.field_6fa <= FRESH_SECONDS) &&
+          (!raim_expected || uptime - gps.raim_message_time <= FRESH_SECONDS) &&
           gps.status_repeat_count <= MOST_FRESH_REPEATS) {
         gps.status_received = GPS_STATUS_FRESH;
         gps.status_monitor_timed_out = 0;
@@ -830,8 +831,8 @@ static void gps_receiver_track_log(gps_sync_status previous,
  * branches the code after it still holds, unreached: they are kept
  * here as the image has them.  With the status fresh, a satellite for
  * position and tps' first field set, position hold or either of
- * field_6cb and field_6cc, tps' ninth field's date (gps.field_6e2) and
- * no Time RAIM alarm, the reference is assessed for 35 seconds and then
+ * field_6cb and field_6cc, tps' ninth field's date (gps.utc_offset_received)
+ * and no Time RAIM alarm, the reference is assessed for 35 seconds and then
  * valid; a fault after that makes it questionable for its hysteresis,
  * while the status is merely stale or there is no such satellite; else
  * it is invalid, with the reason; its 1PPS dead while the hardware
@@ -870,7 +871,7 @@ void gps_receiver_status_update(gps_receiver_number receiver,
     }
     usable = tracking && gps.tps.field_00 != 0;
     held = gps.position_hold == 1 || gps.field_6cb != 0 || gps.field_6cc != 0;
-    dated = gps.field_6e2 != 0;
+    dated = gps.utc_offset_received != 0;
     raim_monitor();
     alarm = gps.raim_assessment == GPS_RAIM_ALARM;
     good = monitor_ok && held && dated && !alarm;

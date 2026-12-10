@@ -408,18 +408,19 @@ typedef struct holdover_steering_state {
 typedef struct loop_steering_state {
   float integral; /* +0x00: the integral term, in EFC counts */
   float ti_sum;   /* +0x04: the block's valid readings, then their mean */
-  int32_t settled_blocks;     /* +0x08: startup_pll's consecutive blocks whose
-                                 |mean| is below 150 ns, to 15; one at or above
-                                 it clears it */
-  uint8_t seconds;            /* +0x0c: the block's seconds, to 10 */
-  uint8_t readings;           /* +0x0d: the block's valid readings */
-  uint8_t measurement_failed; /* +0x0e: a reading came with the GPS reference
-                                 questionable (0x494b8, 0x495e0); a block with
-                                 none summed then sets no hold cause
-                                 (0x49650) */
-  uint8_t field_0f; /* +0x0f: a reading failed with both 1PPS alive and none
-                       replaced (0x4960e); a block with none summed then holds
-                       for a TI error, not the limit (0x4965a) */
+  int32_t settled_blocks; /* +0x08: startup_pll's consecutive blocks whose
+                             |mean| is below 150 ns, to 15; one at or above
+                             it clears it */
+  uint8_t seconds;        /* +0x0c: the block's seconds, to 10 */
+  uint8_t readings;       /* +0x0d: the block's valid readings */
+  uint8_t reference_questionable; /* +0x0e: a reading came with the GPS
+                                     reference questionable (0x494b8,
+                                     0x495e0); a block with none summed then
+                                     sets no hold cause (0x49650) */
+  uint8_t measurement_failed;     /* +0x0f: a reading failed with both 1PPS
+                                     alive and none replaced (0x4960e); a
+                                     block with none summed then holds for a
+                                     TI error, not the limit (0x4965a) */
   float
       proportional_gain; /* +0x10: efc_gains.reciprocal_ti over max_loop_time */
   float integral_gain;   /* +0x14: efc_gains.reciprocal_tau over max_loop_time
@@ -2085,10 +2086,10 @@ typedef struct gps_state {
   uint32_t status_monitor_time;  /* uptime of the last @@Ba or @@Ea, which
                                     oncore_position_message stamps (0x56984);
                                     0 for none since the uptime went back */
-  uint32_t raim_time;            /* uptime of the last @@Bn or @@En, which their
-                                    decoders store (0x56c62, 0x56cd4); command_monitor's
-                                    status monitor wants one within 36 s while the time
-                                    RAIM is expected (0x51ffc) */
+  uint32_t raim_message_time;    /* uptime of the last @@Bn or @@En, which their
+                            decoders store (0x56c62, 0x56cd4); command_monitor's
+                            status monitor wants one within 36 s while the time
+                            RAIM is expected (0x51ffc) */
   uint32_t status_monitor_start; /* uptime command_monitor's status monitor
                                     last started or restarted from */
   uint32_t status_last_time;     /* +0x596: the last @@Ba's time bytes, compared
@@ -2574,8 +2575,8 @@ typedef struct pll_state {
   reference_pulse_mode pulse_mode; /* +0x3ea: unit_and_reference_check's
                                       (0x4d680, 0x4d6ac); status_snapshot
                                       copies it */
-  uint8_t field_3eb;    /* pll_init sets 9 (0x4ca1a), pll_tfom_digit_store
-                           writes it */
+  uint8_t tfom_digit;   /* pll_init sets 9 (0x4ca1a), pll_tfom_digit_store
+                          writes it */
   uint8_t block_length; /* +0x3ec: the readings to a block, 10 from pll_init
                            (0x4ca20) and in 1PPS, 5 in PP2S (0x4d686) */
   uint8_t measured_uncertainty_valid; /* +0x3ed: measured_uncertainty_update's

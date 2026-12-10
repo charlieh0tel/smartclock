@@ -1688,7 +1688,7 @@ struct gps_state {
     uint8_t status_monitor_failed;
     uint8_t poll_monitor_enabled;
     enum gps_poll_monitor_state poll_monitor_state;
-    struct gps_script_step **poll_monitor_place;
+    struct gps_script_step **poll_monitor_query;
     uint32_t poll_monitor_time;
     uint8_t channel_count;
     uint8_t field_607;
@@ -2185,8 +2185,8 @@ struct loop_steering_state {
     int32_t settled_blocks;
     uint8_t seconds;
     uint8_t readings;
+    uint8_t reference_questionable;
     uint8_t measurement_failed;
-    uint8_t field_0f;
     float proportional_gain;
     float integral_gain;
     float filter_weight;
@@ -2229,7 +2229,7 @@ struct nv_settings_fields {
     uint8_t douglas_duration_infinite;
     uint8_t tracking_log;
     int32_t questionable_hysteresis;
-    int32_t field_14;
+    int32_t external_questionable_hysteresis;
     int32_t holdover_status_threshold;
     float limit_threshold;
     float holdover_limit_threshold;

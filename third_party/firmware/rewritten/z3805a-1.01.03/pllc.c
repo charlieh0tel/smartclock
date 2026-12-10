@@ -369,9 +369,9 @@ void power_on_reset_boot(void) {
   __m68k_trap(10);
 }
 
-/* pll.field_6fb from tfom_code of a TFOM; nothing calls it (0x4679e), the
- * 58503A 3704's field_3e6. */
-void pll_tfom_digit_store(uint32_t tfom) { pll.field_6fb = tfom_code(tfom); }
+/* pll.tfom_digit from tfom_code of a TFOM; nothing calls it (0x4679e), the
+ * 58503A 3704's tfom_digit. */
+void pll_tfom_digit_store(uint32_t tfom) { pll.tfom_digit = tfom_code(tfom); }
 
 /* Ends a running time uncertainty test: passed after :PTESt:COUNt passes
  * in a row; failed at the second :PTESt:TTHR's hours, or from the first's

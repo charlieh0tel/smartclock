@@ -441,7 +441,7 @@ void poll_monitor(void) {
 
         if (wait < (uint32_t)elapsed) {
           gps_request_post(GPS_SENDER_POLL_MONITOR, GPS_POST_STEP, NULL,
-                           gps.poll_monitor_place, 1);
+                           gps.poll_monitor_query, 1);
           gps.poll_monitor_state = GPS_POLL_MONITOR_POSTED;
           return;
         }
@@ -456,8 +456,8 @@ void poll_monitor(void) {
         return;
       }
       if (poll_monitor_result == GPS_RESULT_SUCCESS) {
-        gps.poll_monitor_place = gps_script_next_sendable(
-            gps.poll_monitor_place, poll_monitor_queries);
+        gps.poll_monitor_query = gps_script_next_sendable(
+            gps.poll_monitor_query, poll_monitor_queries);
       }
       break;
     default:

@@ -193,6 +193,15 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
                                        "wait-recover" */
 } gps_status_monitor_state;
 
+/* The poll monitor's state, gps.poll_monitor_state: poll_monitor's
+ * switch (0x52440), as the Z3805A 1.01.03's and the Z3816A 4001's.  The
+ * names are inferred from what each state does. */
+typedef enum __attribute__((packed)) gps_poll_monitor_state {
+  GPS_POLL_MONITOR_IDLE = 0,    /* waits for the monitor to be enabled */
+  GPS_POLL_MONITOR_WAITING = 1, /* waits out the interval, then queries */
+  GPS_POLL_MONITOR_POSTED = 2,  /* waits for its query's result */
+} gps_poll_monitor_state;
+
 /* @@AB: the application type, gps.application_type:
  * gps_print_instrument_state's "APPL" strings (0x48a7c's table). */
 typedef enum __attribute__((packed)) oncore_application_type {
@@ -418,10 +427,12 @@ typedef struct loop_steering_state {
                              it clears it */
   uint8_t seconds;        /* +0x0c: the block's seconds, to 10 */
   uint8_t readings;       /* +0x0d: the block's valid readings */
-  uint8_t
-      measurement_failed; /* +0x0e: a reading failed; a block with none valid
-                             then holds for a TI error, not the limit */
-  uint8_t field_0f;
+  uint8_t reference_questionable; /* +0x0e: gps_reference_questionable was set
+                                     at a reading; a block with none valid
+                                     then holds for nothing */
+  uint8_t measurement_failed;     /* +0x0f: a reading failed; a block with none
+                                     valid then holds for a TI error, not the
+                                     limit */
   float
       proportional_gain; /* +0x10: efc_gains.reciprocal_ti over max_loop_time */
   float integral_gain;   /* +0x14: efc_gains.reciprocal_tau over max_loop_time
@@ -2216,17 +2227,22 @@ typedef struct gps_state {
   gps_status_monitor_state
       status_monitor_state;     /* +0x5e9: 0 disabled, 1 standby, 2 recovery */
   uint32_t status_monitor_time; /* +0x5ea: uptime of the last fresh @@Ba */
-  uint32_t field_5ee;           /* command_monitor's, with the next */
+  uint32_t raim_message_time;   /* +0x5ee: uptime of the last @@Bn or @@En
+                                   (0x57fd2), which command_monitor's status
+                                   monitor reads */
   uint32_t field_5f2;
   uint32_t status_last_time; /* +0x5f6: the last @@Ba's time bytes, compared as
                                 one with the next's (0x57b12), as the Z3817A
                                 3752's and the 58503A 3704's */
   uint8_t status_repeat_count; /* +0x5fa: @@Ba with the same time in a row */
-  uint8_t status_monitor_timed_out; /* +0x5fb */
-  uint8_t status_monitor_failed;    /* +0x5fc */
-  uint8_t field_5fd;
-  uint32_t field_5fe; /* poll_monitor's and gps_init's, with the next */
-  uint32_t field_602;
+  uint8_t status_monitor_timed_out;          /* +0x5fb */
+  uint8_t status_monitor_failed;             /* +0x5fc */
+  gps_poll_monitor_state poll_monitor_state; /* +0x5fd: gps_init starts it
+                                                idle */
+  gps_script_step** poll_monitor_query; /* +0x5fe: its next query, a place in
+                                           poll_monitor_queries */
+  uint32_t poll_monitor_time;           /* +0x602: uptime of its last state
+                                           change */
   uint8_t channel_count; /* +0x606: the engine's channels; the channel loops'
                             bound */
   uint8_t field_607;
@@ -2741,7 +2757,7 @@ typedef struct pll_state {
   uint8_t field_6f9;      /* pll_init clears it, pll_stage_status tests it and
                              status_snapshot copies it */
   uint8_t field_6fa;      /* nothing refers to it */
-  uint8_t field_6fb;      /* pll_init sets it, pll_tfom_digit_store writes it */
+  uint8_t tfom_digit;     /* pll_init sets it, pll_tfom_digit_store writes it */
   uint8_t block_seconds;  /* +0x6fc: readings to a block of holdover's and
                              the loops' steering, 10, which pll_init sets
                              (0x4c75e); the other images' constant */

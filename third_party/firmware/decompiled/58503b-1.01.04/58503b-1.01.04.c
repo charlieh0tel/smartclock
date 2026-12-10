@@ -1005,6 +1005,12 @@ typedef enum __attribute__((packed)) gps_match_result {
     GPS_MATCH_ANSWERED=3
 } gps_match_result;
 
+typedef enum __attribute__((packed)) gps_poll_monitor_state {
+    GPS_POLL_MONITOR_IDLE=0,
+    GPS_POLL_MONITOR_WAITING=1,
+    GPS_POLL_MONITOR_POSTED=2
+} gps_poll_monitor_state;
+
 typedef enum __attribute__((packed)) gps_process_state {
     GPS_PROCESS_TASK_IDLE=0,
     GPS_PROCESS_SEND_COMMAND=1,
@@ -1723,15 +1729,15 @@ struct gps_state {
     uint8_t status_monitor_enabled;
     enum gps_status_monitor_state status_monitor_state;
     uint32_t status_monitor_time;
-    uint32_t field_5ee;
+    uint32_t raim_message_time;
     uint32_t field_5f2;
     uint32_t status_last_time;
     uint8_t status_repeat_count;
     uint8_t status_monitor_timed_out;
     uint8_t status_monitor_failed;
-    uint8_t field_5fd;
-    uint32_t field_5fe;
-    uint32_t field_602;
+    enum gps_poll_monitor_state poll_monitor_state;
+    struct gps_script_step **poll_monitor_query;
+    uint32_t poll_monitor_time;
     uint8_t channel_count;
     uint8_t field_607;
     enum gps_field_608_bit field_608;
@@ -2232,8 +2238,8 @@ struct loop_steering_state {
     int32_t settled_blocks;
     uint8_t seconds;
     uint8_t readings;
+    uint8_t reference_questionable;
     uint8_t measurement_failed;
-    uint8_t field_0f;
     float proportional_gain;
     float integral_gain;
     float filter_weight;
@@ -2796,7 +2802,7 @@ struct pll_state {
     uint8_t sync_requested;
     uint8_t field_6f9;
     uint8_t field_6fa;
-    uint8_t field_6fb;
+    uint8_t tfom_digit;
     uint8_t block_seconds;
     uint8_t measured_uncertainty_valid;
 };
@@ -3282,6 +3288,20 @@ struct satellite_sets {
     uint8_t used_count;
     uint8_t pseudolites_used_count;
     uint8_t field_29;
+};
+
+typedef struct satellite_view_state satellite_view_state, *Psatellite_view_state;
+
+struct satellite_view_state {
+    uint8_t map[72][9];
+    uint32_t hours_seen;
+    uint8_t used_range[24];
+    uint8_t hour;
+    uint8_t unused_average[24];
+    uint8_t field_2bd;
+    float average;
+    uint16_t samples;
+    struct _struct_149 doppler_bins[24];
 };
 
 typedef struct sci_driver sci_driver, *Psci_driver;
@@ -4022,20 +4042,6 @@ struct sim_registers {
     struct sim_chip_select cs[11];
 };
 
-typedef struct satellite_view_state satellite_view_state, *Psatellite_view_state;
-
-struct satellite_view_state {
-    uint8_t map[72][9];
-    uint32_t hours_seen;
-    uint8_t used_range[24];
-    uint8_t hour;
-    uint8_t unused_average[24];
-    uint8_t field_2bd;
-    float average;
-    uint16_t samples;
-    struct _struct_149 doppler_bins[24];
-};
-
 typedef struct spoo_request spoo_request, *Pspoo_request;
 
 struct spoo_request {
@@ -4291,6 +4297,7 @@ _Static_assert(sizeof(gps_console_command) == 1, "gps_console_command");
 _Static_assert(sizeof(gps_field_608_bit) == 1, "gps_field_608_bit");
 _Static_assert(sizeof(gps_framing_state) == 1, "gps_framing_state");
 _Static_assert(sizeof(gps_match_result) == 1, "gps_match_result");
+_Static_assert(sizeof(gps_poll_monitor_state) == 1, "gps_poll_monitor_state");
 _Static_assert(sizeof(gps_process_state) == 1, "gps_process_state");
 _Static_assert(sizeof(gps_raim_assessment) == 1, "gps_raim_assessment");
 _Static_assert(sizeof(gps_receiver_number) == 1, "gps_receiver_number");
@@ -4460,6 +4467,7 @@ _Static_assert(sizeof(satellite_list_entry) == 10, "satellite_list_entry");
 _Static_assert(sizeof(satellite_list_kind) == 1, "satellite_list_kind");
 _Static_assert(sizeof(satellite_screen_cell) == 6, "satellite_screen_cell");
 _Static_assert(sizeof(satellite_sets) == 42, "satellite_sets");
+_Static_assert(sizeof(satellite_view_state) == 804, "satellite_view_state");
 _Static_assert(sizeof(sci_driver) == 30, "sci_driver");
 _Static_assert(sizeof(sci_exchange_state) == 56, "sci_exchange_state");
 _Static_assert(sizeof(sci_settings_record) == 6, "sci_settings_record");
@@ -4522,7 +4530,6 @@ _Static_assert(sizeof(serial_parity) == 1, "serial_parity");
 _Static_assert(sizeof(serial_ring) == 258, "serial_ring");
 _Static_assert(sizeof(sim_chip_select) == 4, "sim_chip_select");
 _Static_assert(sizeof(sim_registers) == 120, "sim_registers");
-_Static_assert(sizeof(satellite_view_state) == 804, "satellite_view_state");
 _Static_assert(sizeof(spoo_request) == 24, "spoo_request");
 _Static_assert(sizeof(sprintf_output) == 8, "sprintf_output");
 _Static_assert(sizeof(status_byte_bit) == 1, "status_byte_bit");
@@ -8738,7 +8745,6 @@ __asm__(".set hdac_shadow, 0x00103da6");
 __asm__(".set hmon_channel_index, 0x00102549");
 __asm__(".set hmon_channels, 0x00031b12");
 __asm__(".set hmon_tick_countdown, 0x0010445c");
-__asm__(".set outer_oven_checks, 0x00102548");
 __asm__(".set holdover_duration_exceeded, 0x001028d4");
 __asm__(".set holdover_recovery_auto, 0x001028be");
 __asm__(".set holdover_steering, 0x00102a9e");
@@ -8933,6 +8939,7 @@ __asm__(".set os_report_comma, 0x0005bce5");
 __asm__(".set os_report_format, 0x0005bce2");
 __asm__(".set os_report_newline, 0x0005bc46");
 __asm__(".set oscillator_type, 0x00102726");
+__asm__(".set outer_oven_checks, 0x00102548");
 __asm__(".set outer_oven_enabled, 0x0010255b");
 __asm__(".set output_latch, 0x00300000");
 __asm__(".set oven_warmup_seconds, 0x00102552");
@@ -9024,6 +9031,9 @@ __asm__(".set robin_points, 0x00103b38");
 __asm__(".set sample_values, 0x001027f8");
 __asm__(".set sample_values_defaults, 0x000406f4");
 __asm__(".set satellite_status_blank_entry, 0x00055b80");
+__asm__(".set satellite_view, 0x00102206");
+__asm__(".set satellite_view_characters, 0x00054832");
+__asm__(".set satellite_view_vp_levels, 0x00054842");
 __asm__(".set sci, 0x00103ee6");
 __asm__(".set sci_exchanges, 0x00103dac");
 __asm__(".set sci_ring, 0x00103de4");
@@ -9161,9 +9171,6 @@ __asm__(".set selftest_table, 0x00028662");
 __asm__(".set service_request_enable, 0x00103905");
 __asm__(".set si_prefixes, 0x000546df");
 __asm__(".set sim, 0x00fffa00");
-__asm__(".set satellite_view_characters, 0x00054832");
-__asm__(".set satellite_view_vp_levels, 0x00054842");
-__asm__(".set satellite_view, 0x00102206");
 __asm__(".set spoo_exchange, 0x00103f56");
 __asm__(".set spoo_message, 0x00104360");
 __asm__(".set spoo_name, 0x0002f588");

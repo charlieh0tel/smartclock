@@ -769,7 +769,7 @@ CHECK_FIELD(pll_state, loop_running, 0x102c55 - 0x10286e);
 CHECK_FIELD(pll_state, sync_requested, 0x102c56 - 0x10286e);
 CHECK_FIELD(pll_state, field_3e9, 0x102c57 - 0x10286e);
 CHECK_FIELD(pll_state, external_reference, 0x102c58 - 0x10286e);
-CHECK_FIELD(pll_state, field_3eb, 0x102c59 - 0x10286e);
+CHECK_FIELD(pll_state, tfom_digit, 0x102c59 - 0x10286e);
 CHECK_FIELD(pll_state, measured_uncertainty_valid, 0x102c5a - 0x10286e);
 
 /* the history 0x354 bytes, at 0x1028cc: efc_history_update's (0x4a588)

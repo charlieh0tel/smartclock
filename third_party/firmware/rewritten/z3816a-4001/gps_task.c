@@ -43,7 +43,7 @@ void gps_init(void) {
   gps_reference_reset(false);
   gps_reference_reset(true);
   gps_reference_hysteresis_set(nv_settings.questionable_hysteresis);
-  ext_reference_hysteresis_set(nv_settings.field_14);
+  ext_reference_hysteresis_set(nv_settings.external_questionable_hysteresis);
   gps.references[0].override = GPS_REFERENCE_OVERRIDE_NONE;
   gps.references[1].override = GPS_REFERENCE_OVERRIDE_NONE;
   status_screen_print_interval = 0;
@@ -52,7 +52,7 @@ void gps_init(void) {
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
   gps.poll_monitor_enabled = 0;
   gps.poll_monitor_state = GPS_POLL_MONITOR_IDLE;
-  gps.poll_monitor_place = poll_monitor_queries;
+  gps.poll_monitor_query = poll_monitor_queries;
   gps.tracking_log = nv_settings.tracking_log;
   gps.tracking_log_active = 0;
   satellite_view_clear();

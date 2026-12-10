@@ -676,7 +676,7 @@ static void gps_oncore_raim_commit(oncore_raim_fields* record) {
   gps.field_608 =
       (gps.field_608 & ~GPS_FIELD_608_BIT_3) |
       (gps.raim.pps_mode == ONCORE_PPS_ON ? GPS_FIELD_608_BIT_3 : 0);
-  gps.field_5ee = get_uptime();
+  gps.raim_message_time = get_uptime();
   gps.raim_received = 1;
 }
 

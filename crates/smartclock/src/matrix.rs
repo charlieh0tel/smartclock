@@ -40,6 +40,7 @@ pub fn markdown() -> String {
     );
     summary(&mut out);
     binding(&mut out);
+    not_asked(&mut out);
     bulk(&mut out);
     undocumented(&mut out);
     table(&mut out);
@@ -98,7 +99,7 @@ fn binding(out: &mut String) {
          only for the queries that name it; a typed read of any other\n\
          returns `NotListed` without anything reaching the receiver.  Any\n\
          other model is asked every query its tree has, except one naming\n\
-         none but these.\n\n",
+         none but these and one whose `not_asked` names it.\n\n",
     );
     for model in COMPLETE_MODELS {
         let dialect = dialect_for(model);
@@ -121,6 +122,35 @@ fn binding(out: &mut String) {
             asked.join(", ")
         );
     }
+}
+
+/// The entries some model is never asked, its firmware stubbing them.
+fn not_asked(out: &mut String) {
+    let excluded: Vec<_> = DIALECTS
+        .iter()
+        .flat_map(|(dialect, _)| dialect.specs().iter().map(move |s| (dialect, s)))
+        .filter(|(_, s)| !s.not_asked.is_empty())
+        .collect();
+    if excluded.is_empty() {
+        return;
+    }
+    out.push_str("## Not asked\n\n");
+    out.push_str(
+        "An entry's `not_asked` models are never asked it, whatever its\n\
+         `models` say: their firmware's handler is a stub.  This is not an\n\
+         audit of the model.  The table cites the evidence beside each.\n\n",
+    );
+    out.push_str("| Command | Tree | Not asked of |\n| ------- | ---- | ------------ |\n");
+    for (dialect, spec) in excluded {
+        let _ = writeln!(
+            out,
+            "| `{}` | `{}` | {} |",
+            spec.scpi,
+            dialect.name(),
+            spec.not_asked.join(", ")
+        );
+    }
+    out.push('\n');
 }
 
 /// The queries marked `bulk`, whose answers outlast one exchange.

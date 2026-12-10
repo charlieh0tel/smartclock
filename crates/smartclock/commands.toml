@@ -19,7 +19,12 @@
 #            a model named in `complete` below: one of those is asked
 #            only the entries that name it.  Any other model is asked
 #            every entry its tree has, except those naming none but
-#            `complete` models, which are theirs alone.
+#            `complete` models, which are theirs alone, and those whose
+#            `not_asked` names it.
+# not_asked: models never asked this entry, whatever `models` says:
+#            for a handler its firmware provably stubs.  Not a claim
+#            the model is audited.  Only a model the entry would
+#            otherwise be asked of; a comment cites the evidence.
 # cite:      where the spelling came from -- a manual and page
 #            ("097-..."), a receiver it was swept from ("discovered on
 #            a Z3805A"), or the image whose parser tables list it
@@ -54,7 +59,7 @@
 # The 59551A-only PULSe, SENSe:TSTamp and FORMat subsystems are omitted.
 # We have no such hardware, so entries for them could never be verified.
 
-schema = 6
+schema = 7
 
 # Models whose `models` lists name every command the daemon asks of
 # them, so a list that leaves one out is a command it is not asked.
@@ -2104,12 +2109,17 @@ doc = "Erase flash. Firmware download only."
 [[command]]
 id = "temperature"
 class = "query"
-doc = "Internal temperature, degrees Celsius. Not the oven: this reads 34 to 38 C where a 10811 oven runs at 75 to 85. Undocumented; both the 58503A and Z3801A images answer it with the low byte of ADC channel 0 times 0.273 and no offset (docs/firmware/console.md). The Z3801 dialect leaves it out: the same query on a Z3801A and a Z3805A reads 0 or 1 count, 0.0 or 0.273, which is not a temperature."
+doc = "Internal temperature, degrees Celsius. Not the oven: this reads 34 to 38 C where a 10811 oven runs at 75 to 85. Undocumented; the 58503A and Z3801A images answer it with the low byte of ADC channel 0 times 0.273 and no offset (docs/firmware/console.md), as do both Z3805A images; the 58503B, Z3815A, Z3816A and Z3817A images stub it, answering -113. The Z3801 dialect leaves it out: the same query on a Z3801A and a Z3805A reads 0 or 1 count, 0.0 or 0.273, which is not a temperature."
 
   [command.dialect.hp58503]
   scpi = ":DIAGnostic:TEMPerature?"
   response = "seconds_or_real"
   models = ["58503A"]
+  # The 58503B 1.01.04 handler is a stub: at 0x3b7de it pushes
+  # STATUS_SCPI_UNDEFINED_HEADER and calls scpi_query_failed, with no
+  # branch and no input, so every poll drew -113
+  # (third_party/firmware/rewritten/58503b-1.01.04/scpi_diagnostic.c).
+  not_asked = ["58503B"]
   cite = "discovered on a 58503A"
   evidence = "hardware"
 

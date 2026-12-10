@@ -7,6 +7,7 @@ use smartclock::command::Class;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
 use smartclock::command::Evidence;
+use smartclock::device::dialect_for;
 
 const DIALECTS: [Dialect; 2] = [Dialect::Hp58503, Dialect::Z3801];
 
@@ -259,6 +260,28 @@ fn every_model_whose_lists_bind_is_named_somewhere() {
                 .any(|s| s.models.contains(&model)),
             "{model} binds but no entry names it"
         );
+    }
+}
+
+#[test]
+fn every_model_not_asked_an_entry_would_otherwise_be_asked_it() {
+    // An exclusion of a model on the other tree, of one the entry
+    // names, or of one in COMPLETE_MODELS, whose lists already leave
+    // out what it is not asked, changes nothing and would read as
+    // evidence it is not.
+    let complete = |m: &str| COMPLETE_MODELS.iter().any(|c| c.eq_ignore_ascii_case(m));
+    for dialect in DIALECTS {
+        for spec in dialect.specs() {
+            let theirs_alone = spec.models.iter().all(|m| complete(m));
+            for model in spec.not_asked {
+                let named = spec.models.iter().any(|m| m.eq_ignore_ascii_case(model));
+                assert!(
+                    dialect_for(model) == dialect && !complete(model) && !named && !theirs_alone,
+                    "{dialect:?} {:?} need not exclude the {model}",
+                    spec.id
+                );
+            }
+        }
     }
 }
 

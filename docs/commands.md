@@ -28,9 +28,19 @@ lists have been audited against a receiver.  One of these is polled
 only for the queries that name it; a typed read of any other
 returns `NotListed` without anything reaching the receiver.  Any
 other model is asked every query its tree has, except one naming
-none but these.
+none but these and one whose `not_asked` names it.
 
 The Z3817A is asked 27 of the `z3801` tree's 63 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, oper condition, hardware condition, holdover condition, powerup condition, date, time, efc absolute, oven tempco, reference status.
+
+## Not asked
+
+An entry's `not_asked` models are never asked it, whatever its
+`models` say: their firmware's handler is a stub.  This is not an
+audit of the model.  The table cites the evidence beside each.
+
+| Command | Tree | Not asked of |
+| ------- | ---- | ------------ |
+| `:DIAGnostic:TEMPerature?` | `hp58503` | 58503B |
 
 ## Too long for one exchange
 

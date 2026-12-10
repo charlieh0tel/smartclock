@@ -55,6 +55,9 @@ struct Dialect {
     response: String,
     /// Receivers exposing this command in this dialect.
     models: Vec<String>,
+    /// Receivers never asked this command, whatever `models` says.
+    #[serde(default)]
+    not_asked: Vec<String>,
     /// Manual and page the entry was taken from.
     cite: String,
     /// How far the entry has been confirmed: `manual`, `firmware` or
@@ -72,7 +75,7 @@ struct Table {
 }
 
 /// The schema version this build script understands.
-const SCHEMA: u32 = 6;
+const SCHEMA: u32 = 7;
 
 /// `names` as the items of a Rust string slice literal.
 fn quoted(names: &[String]) -> String {
@@ -248,6 +251,10 @@ fn main() {
         "    /// Receivers exposing this command; binding for a model in\n\
          \x20   /// [`COMPLETE_MODELS`].\n    pub models: &'static [&'static str],\n",
     );
+    out.push_str(
+        "    /// Receivers never asked this command, whatever `models`\n\
+         \x20   /// says: their firmware stubs it.\n    pub not_asked: &'static [&'static str],\n",
+    );
     out.push_str("    /// Manual and page the entry came from.\n    pub cite: &'static str,\n");
     out.push_str("    /// How far the entry has been confirmed.\n    pub evidence: Evidence,\n");
     out.push_str("    /// What the argument may be.\n    pub argument: Argument,\n");
@@ -278,6 +285,7 @@ fn main() {
                 other => panic!("unknown class {other:?} on command {:?}", c.id),
             };
             let models = quoted(&spec.models);
+            let not_asked = quoted(&spec.not_asked);
             let evidence = match spec.evidence.as_str() {
                 "manual" => "Manual",
                 "firmware" => "Firmware",
@@ -317,7 +325,7 @@ fn main() {
             let _ = writeln!(
                 out,
                 "    Spec {{ id: CommandId::{}, class: Class::{class}, scpi: {:?}, \
-                 response: {:?}, models: &[{models}], cite: {:?}, evidence: Evidence::{evidence}, \
+                 response: {:?}, models: &[{models}], not_asked: &[{not_asked}], cite: {:?}, evidence: Evidence::{evidence}, \
                  argument: {argument}, bulk: {} }},",
                 variant(&c.id),
                 spec.scpi,

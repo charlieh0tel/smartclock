@@ -231,7 +231,10 @@ read and logged anyway.  It also asks a Z3817A, and no other model,
 reference input it has selected and what is arriving there
 ([`views.md`](views.md), "A Z3817A's reference").  Every other model is
 asked everything its command tree has, less that
-([`commands.md`](commands.md), "Lists that bind").
+([`commands.md`](commands.md), "Lists that bind"), and less a query
+its firmware provably stubs: a 58503B is not asked
+`:DIAGnostic:TEMPerature?`, whose 1.01.04 handler only answers -113
+([`commands.md`](commands.md), "Not asked").
 
 It drains the receiver's error queue into the journal.  Reading an
 entry removes it, but the queue holds thirty and discards the newest

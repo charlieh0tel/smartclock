@@ -501,14 +501,14 @@ static uint16_t gps_oncore_word(const uint8_t* cursor) {
 /* Takes the antenna's current from @@Ea's DOP type byte, or a self-test
  * word's high byte, into gps.antenna_sense, bit 6 over, else bit 7 under,
  * else normal; the bit it found, or 0 (0x5706c). */
-uint8_t gps_antenna_sense_set(uint8_t status_high) {
-  uint8_t bit = status_high & GPS_ONCORE_ANTENNA_OVER_CURRENT;
+uint8_t gps_antenna_sense_set(uint8_t sense) {
+  uint8_t bit = sense & GPS_ONCORE_ANTENNA_OVER_CURRENT;
 
   if (bit != 0) {
     gps.antenna_sense = GPS_ANTENNA_OVER_CURRENT;
     return bit;
   }
-  bit = status_high & GPS_ONCORE_ANTENNA_UNDER_CURRENT;
+  bit = sense & GPS_ONCORE_ANTENNA_UNDER_CURRENT;
   gps.antenna_sense = bit != 0 ? GPS_ANTENNA_UNDER_CURRENT : GPS_ANTENNA_NORMAL;
   return bit;
 }

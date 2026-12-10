@@ -11304,7 +11304,7 @@ void gps_engine_unknown_set(void);
 uint8_t * oncore_ai_decode(uint8_t *cursor,uint8_t *record);
 uint8_t * oncore_as_height_decode(uint8_t *cursor,uint8_t *record);
 uint8_t * oncore_cable_delay_decode(uint8_t *cursor,int32_t *record);
-uint8_t gps_antenna_sense_set(uint8_t status_high);
+uint8_t gps_antenna_sense_set(uint8_t sense);
 uint16_t oncore_selftest_generic(uint16_t response);
 uint8_t * oncore_selftest_message(uint8_t *cursor,uint16_t *record);
 uint8_t * oncore_utc_offset_message(uint8_t *cursor,uint8_t *record);

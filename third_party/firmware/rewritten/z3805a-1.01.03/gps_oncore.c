@@ -191,22 +191,23 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
   return NULL;
 }
 
-/* @@Ea's receiver status byte's antenna bits (gps_antenna_sense_set). */
+/* The antenna bits of gps_antenna_sense_set's byte. */
 static const uint8_t GPS_ONCORE_ANTENNA_OVER_CURRENT = 0x40;
 
 static const uint8_t GPS_ONCORE_ANTENNA_UNDER_CURRENT = 0x80;
 
-/* Takes the antenna's current from @@Ea's receiver status byte into
+/* Takes the antenna's current from a byte, its one caller's a self-test
+ * word's high byte (oncore_selftest_generic, 0x51d22), into
  * gps.antenna_sense, bit 6 over, else bit 7 under, else normal; the bit
  * it found, or 0 (0x51cce). */
-uint8_t gps_antenna_sense_set(uint8_t status_high) {
-  uint8_t bit = status_high & GPS_ONCORE_ANTENNA_OVER_CURRENT;
+uint8_t gps_antenna_sense_set(uint8_t sense) {
+  uint8_t bit = sense & GPS_ONCORE_ANTENNA_OVER_CURRENT;
 
   if (bit != 0) {
     gps.antenna_sense = GPS_ANTENNA_OVER_CURRENT;
     return bit;
   }
-  bit = status_high & GPS_ONCORE_ANTENNA_UNDER_CURRENT;
+  bit = sense & GPS_ONCORE_ANTENNA_UNDER_CURRENT;
   gps.antenna_sense = bit != 0 ? GPS_ANTENNA_UNDER_CURRENT : GPS_ANTENNA_NORMAL;
   return bit;
 }
@@ -357,17 +358,20 @@ uint16_t oncore_selftest_generic(uint16_t response) {
   return generic;
 }
 
-/* A send filter of the Oncore's carried code: 1 while gps.field_592's
- * bit 5 is set (0x527ec), where the 58503B 1.01.04's oncore_filter_ut_plus
- * tests its field_608 for an "R" receiver. */
-uint8_t oncore_filter_ut_plus(void) {
+/* A send filter of the Oncore's carried code, which nothing here
+ * references: 1 while gps.field_592's bit 5 is set (0x527ec), the
+ * ignored satellites' bit of the 58503B 1.01.04's engine word moved down
+ * one, as this image's word is. */
+uint8_t oncore_filter_ignored_satellites(void) {
   return (gps.field_592 & GPS_FIELD_592_BIT_5) != 0;
 }
 
-/* A send filter of the Oncore's carried code: 1 while gps.field_715's
- * bit 6 is set (0x527fc), where the 58503B 1.01.04's
- * oncore_filter_leap_status, @@Gj's, tests its field_609's. */
-uint8_t oncore_filter_leap_status(void) {
+/* A send filter of the Oncore's carried code, which nothing here
+ * references: 1 while gps.field_715's bit 6 is set (0x527fc), the
+ * software 8.4 bit of the 58503B 1.01.04's engine word moved down one.
+ * The next routine, unnamed (0x52810), tests bit 5, the leap status
+ * bit moved down one. */
+uint8_t oncore_filter_software_8_4(void) {
   return (gps.field_715 & GPS_FIELD_715_BIT_6) != 0;
 }
 

@@ -380,16 +380,8 @@ fn written(
 /// decides.  [`well_formed`] runs for everyone.
 fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: AttachmentId) -> Message {
     let scpi = scpi.trim();
-    if let Err(why) = well_formed(scpi) {
-        return Message::err(id, why);
-    }
-    let checked = if info.policy.raw {
-        passthrough(scpi, info.dialect)
-    } else {
-        gate(scpi, info).map(|(to_send, class)| (to_send, Some(class)))
-    };
-    let (to_send, class) = match checked {
-        Ok(checked) => checked,
+    let (to_send, class) = match admit(scpi, info) {
+        Ok(admitted) => admitted,
         Err(why) => return Message::err(id, why),
     };
 
@@ -410,17 +402,37 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
     }
 }
 
+/// What [`send`] sends for a client's trimmed command and the class
+/// labeling its audit row, or why nothing is sent.
+fn admit(scpi: &str, info: &Info) -> Result<(String, Option<Class>), String> {
+    well_formed(scpi)?;
+    if info.policy.raw {
+        passthrough(scpi, info.dialect)
+    } else {
+        gate(scpi, info).map(|(to_send, class)| (to_send, Some(class)))
+    }
+}
+
 /// What raw sends, the client's string as given, and the class that
 /// labels its audit row.
 ///
 /// One check survives raw: a command the table lists whose answer
 /// [`fits_one_exchange`] refuses is refused here too, alone or as any
-/// part of a chain.  Raw is for commands the table lacks, and the
-/// outage is the same either way.
+/// part of a chain, and spelled with a keyword's suffix of 1 as the
+/// firmware also takes it ([`without_suffix_one`]).  Raw is for
+/// commands the table lacks, and the outage is the same either way.
+/// A spelling the table does not know passes, though the firmware may
+/// read it as a listed command: a header may leave out a default
+/// keyword, so `:DIAG:LOG:ALL?` is the full log read.
 fn passthrough(scpi: &str, dialect: Dialect) -> Result<(String, Option<Class>), String> {
     for part in chained(scpi) {
-        if let Some(spec) = lookup(dialect, &part) {
-            fits_one_exchange(spec, dialect)?;
+        for reading in [Some(part.clone()), without_suffix_one(&part)]
+            .into_iter()
+            .flatten()
+        {
+            if let Some(spec) = lookup(dialect, &reading) {
+                fits_one_exchange(spec, dialect)?;
+            }
         }
     }
     Ok((scpi.to_owned(), label(scpi, dialect).map(|spec| spec.class)))
@@ -471,6 +483,44 @@ fn chained(scpi: &str) -> Vec<String> {
         readings.push(resolved);
     }
     readings
+}
+
+/// `command` with each header keyword's numeric suffix of 1 taken off,
+/// or `None` when no keyword has one.
+///
+/// The firmware reads a keyword it cannot find, and whose trailing
+/// decimal digits have the value 1 -- `1`, `01`, `001` -- as the
+/// keyword without them, so `:DIAG1:LOG:READ:ALL?` is the full log
+/// read; any other suffix fails the lookup unless the node is numbered
+/// (`third_party/firmware/rewritten/common/scpi_tree.h`,
+/// `scpi_tree_node_find_numbered`, which `scpi_tree_header_step` and
+/// `scpi_tree_header_resolve` call for every keyword).  Only the
+/// gate's bulk check reads this; the table's lookup still asks a
+/// suffix to match, so no other caller takes these spellings.
+fn without_suffix_one(command: &str) -> Option<String> {
+    let (header, rest) = command
+        .split_once(char::is_whitespace)
+        .map_or((command, None), |(header, rest)| (header, Some(rest)));
+    let query = if header.ends_with('?') { "?" } else { "" };
+    let mut stripped = false;
+    let keywords: Vec<&str> = header
+        .trim_end_matches('?')
+        .split(':')
+        .map(|keyword| {
+            let letters = keyword.trim_end_matches(|c: char| c.is_ascii_digit());
+            let suffix = &keyword[letters.len()..];
+            if !letters.is_empty() && suffix.trim_start_matches('0') == "1" {
+                stripped = true;
+                letters
+            } else {
+                keyword
+            }
+        })
+        .collect();
+    stripped.then(|| {
+        let header = format!("{}{query}", keywords.join(":"));
+        rest.map_or_else(|| header.clone(), |rest| format!("{header} {rest}"))
+    })
 }
 
 /// `scpi` split at each `;` outside a string quoted with `"` or `'`.
@@ -567,7 +617,26 @@ fn bare_query(scpi: &str) -> bool {
     scpi.ends_with('?') && !scpi.contains(|c: char| c.is_whitespace() || c == ';')
 }
 
-/// Refuse anything that is not one line of ASCII.
+/// The most characters the receiver reads as one message.
+///
+/// The console asks for a line into a 256-byte buffer, room for 255
+/// (`console_port_read`, `sizeof scpi_input_line - 1`), and the line
+/// reader keeps one fewer (`duart_gets`, `length - 1`), so the 255th
+/// character on is read as the next message, from the root: past the
+/// gate as a command of its own.  The same buffer in every image
+/// (`third_party/firmware/rewritten/58503a-3704/scpi_port.c`, `duart.h`).
+const MESSAGE_MOST: usize = 254;
+
+/// The longest command the daemon sends.
+///
+/// One short of [`MESSAGE_MOST`], so the terminator is read with the
+/// command.  A command of exactly [`MESSAGE_MOST`] fills the read, and
+/// its terminator then ends an empty message of its own, which earns a
+/// second prompt the session would take as the next reply's end.
+const COMMAND_MOST: usize = MESSAGE_MOST - 1;
+
+/// Refuse anything that is not one line of ASCII, or longer than the
+/// receiver reads as one message.
 ///
 /// An embedded newline reaches the receiver as a second command even on
 /// firmware that does not chain, and desynchronizes the session, since
@@ -579,6 +648,14 @@ fn well_formed(scpi: &str) -> Result<(), String> {
     }
     if !scpi.is_ascii() {
         return Err(format!("{scpi} is not ASCII"));
+    }
+    if scpi.len() > COMMAND_MOST {
+        return Err(format!(
+            "a command of {} characters is longer than the {COMMAND_MOST} the \
+             receiver reads as one message with its terminator; it would run \
+             the rest as another",
+            scpi.len()
+        ));
     }
     if let Some(bad) = scpi.chars().find(|c| c.is_control()) {
         return Err(format!(
@@ -707,8 +784,11 @@ fn check_argument(scpi: &str, spec: &Spec) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use super::COMMAND_MOST;
     use super::Info;
+    use super::MESSAGE_MOST;
     use super::Policy;
+    use super::admit;
     use super::classify;
     use super::gate;
     use super::one_command;
@@ -794,6 +874,167 @@ mod tests {
                 passthrough(":DIAGnostic:LOG:READ:ALL?", HP),
                 "{chain}: not the single command's text"
             );
+        }
+    }
+
+    /// A daemon's state with or without raw.
+    fn raw(raw: bool) -> Info {
+        info(
+            HP,
+            Policy {
+                raw,
+                ..Policy::default()
+            },
+        )
+    }
+
+    /// The firmware's suffix-of-1 spellings of the full log read.
+    const SUFFIXED: [&str; 3] = [
+        ":DIAG1:LOG:READ:ALL?",
+        ":DIAG:LOG:READ:ALL1?",
+        "DIAG:LOG01:READ:ALL?",
+    ];
+
+    /// Commands the receiver reads as more than one message, the last
+    /// starting the full log read.
+    fn overlong() -> [String; 3] {
+        let open = ":PTIM:TZON \"";
+        [
+            format!("*IDN?{}:DIAG:LOG:READ:ALL?", " ".repeat(249)),
+            format!(":SYST:ERR?{};DIAG:LOG:READ:ALL?", " ".repeat(243)),
+            format!(
+                "{open}{}:DIAG:LOG:READ:ALL?;\"",
+                "x".repeat(MESSAGE_MOST - open.len())
+            ),
+        ]
+    }
+
+    #[test]
+    fn a_suffix_of_one_does_not_hide_a_bulk_query_from_raw() {
+        for scpi in SUFFIXED {
+            for sent in [
+                scpi.to_owned(),
+                format!("*IDN?;{scpi}"),
+                format!("{scpi};*IDN?"),
+            ] {
+                let refused = passthrough(&sent, HP).expect_err(&sent);
+                assert!(refused.contains(OUTLASTS_EXCHANGE), "{sent}: {refused}");
+            }
+        }
+        // Inherited from a suffixed path, and suffixed in the part.
+        for chain in [
+            ":DIAG:LOG01:COUN?;READ:ALL?",
+            ":DIAG:LOG:COUN?;READ:ALL001?",
+        ] {
+            assert!(too_long(&passthrough(chain, HP)), "{chain}");
+        }
+    }
+
+    #[test]
+    fn a_suffix_other_than_one_passes_raw_and_none_passes_the_gate() {
+        // The firmware fails these lookups, so they are not the bulk
+        // read, and raw passes them as it passes any unknown command.
+        for scpi in [
+            ":DIAG2:LOG:READ:ALL?",
+            ":DIAG:LOG:READ:ALL0?",
+            ":DIAG:LOG:READ:ALL10?",
+            ":DIAG:LOG:READ:ALL11?",
+        ] {
+            assert_eq!(passthrough(scpi, HP), Ok((scpi.to_owned(), None)));
+        }
+        // The gate still takes only the table's spellings.
+        for scpi in [":DIAG1:LOG:COUN?", ":DIAG:LOG:COUN1?"] {
+            let refused = gate(scpi, &raw(false)).expect_err(scpi);
+            assert!(refused.contains("not a command"), "{refused}");
+        }
+        assert!(gate(":DIAG:LOG:COUN?", &raw(false)).is_ok());
+    }
+
+    #[test]
+    fn a_command_longer_than_one_message_is_refused_raw_or_not() {
+        for raw_mode in [true, false] {
+            for scpi in overlong() {
+                let refused = admit(&scpi, &raw(raw_mode)).expect_err(&scpi);
+                assert!(
+                    refused.contains(&format!("{COMMAND_MOST}")),
+                    "{raw_mode} {refused}"
+                );
+            }
+        }
+        let unknown = ":SOME:UNKNOWN:THING ";
+        let at_most = format!("{unknown}{}", "x".repeat(COMMAND_MOST - unknown.len()));
+        assert!(admit(&at_most, &raw(true)).is_ok());
+        assert!(admit(&format!("{at_most}x"), &raw(true)).is_err());
+        let position = ":GPS:POSition";
+        let control = Policy {
+            control: true,
+            ..Policy::default()
+        };
+        let at_most = format!(
+            "{position}{}N",
+            " ".repeat(COMMAND_MOST - position.len() - 1)
+        );
+        assert!(admit(&at_most, &info(HP, control)).is_ok());
+        assert!(admit(&format!("{at_most}x"), &info(HP, control)).is_err());
+    }
+
+    #[test]
+    fn a_daemon_without_raw_refuses_every_spelling_raw_lets_through() {
+        let defaulted = [
+            ":DIAG:LOG:ALL?",
+            ":DIAG:LOG:COUN?;ALL?",
+            ":DIAG:LOG:COUN?;*CLS;ALL?",
+        ];
+        let suffixed = SUFFIXED.map(str::to_owned);
+        let cases = [
+            // The default keyword left out: unknown, or a chain.
+            (
+                defaulted.map(str::to_owned),
+                ["not a command", "chains", "chains"],
+            ),
+            // A suffix of 1: unknown.
+            (suffixed, ["not a command"; 3]),
+            // Past one message: too long.
+            (overlong(), ["longer than"; 3]),
+        ];
+        for (commands, rules) in cases {
+            for (scpi, rule) in commands.iter().zip(rules) {
+                let refused = admit(scpi, &raw(false)).expect_err(scpi);
+                assert!(refused.contains(rule), "{scpi}: {refused}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_listed_command_fits_one_message_with_its_longest_argument() {
+        // A free argument's longest known value: every GPS PRN, as
+        // :GPS:SATellite:TRACking:IGNore takes them.
+        let free = (1..=32)
+            .map(|prn: u8| prn.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        for dialect in [Dialect::Hp58503, Dialect::Z3801] {
+            for spec in dialect.specs() {
+                let argument = match spec.argument {
+                    _ if spec.scpi.contains(char::is_whitespace) => String::new(),
+                    Argument::None => String::new(),
+                    Argument::Free => free.clone(),
+                    Argument::Integer { min, max } => [min.to_string(), max.to_string()]
+                        .into_iter()
+                        .max_by_key(String::len)
+                        .unwrap_or_default(),
+                    Argument::Word(words) => words
+                        .iter()
+                        .max_by_key(|w| w.len())
+                        .map_or_else(String::new, |w| (*w).to_owned()),
+                };
+                let longest = if argument.is_empty() {
+                    spec.scpi.to_owned()
+                } else {
+                    format!("{} {argument}", spec.scpi)
+                };
+                assert!(longest.len() <= COMMAND_MOST, "{dialect:?} {longest}");
+            }
         }
     }
 

@@ -391,13 +391,20 @@ spelling, whatever form the client used.
 `--allow-raw` makes the daemon a passthrough: each command goes to the
 receiver as the client wrote it, unchecked, and nothing is refused for
 its class, its argument or a chain; only a `bulk` query the table
-lists is still refused, alone or as any part of a chain.  The table only labels the command in the
-log -- query, control, dangerous, or unknown for one not in it or a
-chain -- and decides whether the snapshots are polled again after it.
+lists is still refused, alone or as any part of a chain, in the
+table's spellings or with a keyword's numeric suffix of 1, which the
+receiver ignores.  Other spellings pass at the operator's risk: the
+receiver also lets a default keyword be left out, so
+`:DIAG:LOG:ALL?` is the full log read, and raw sends it.  The table
+only labels the command in the log -- query, control, dangerous, or
+unknown for one not in it or a chain -- and decides whether the
+snapshots are polled again after it.
 
-Whatever the flags, an empty command, a control character and
-non-ASCII are refused, since an embedded newline is a second command
-the receiver answers into the next one's reply.  Both flags are off by
+Whatever the flags, an empty command, a control character,
+non-ASCII and a command longer than 253 characters are refused, since
+an embedded newline is a second command the receiver answers into the
+next one's reply, and the receiver reads a longer line as more than
+one message.  Both flags are off by
 default, and the log records every command that is not a scheduled
 poll.
 

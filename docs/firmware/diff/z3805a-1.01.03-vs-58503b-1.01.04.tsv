@@ -2252,7 +2252,7 @@ primary	label	identical	references	0x546df	si_prefixes	data	8	0x4f81c	8
 primary	label	relocated	references	0x546e8	month_names	data	52	0x4f824	52		
 primary	label	identical	references	0x54831	status_screen_blank	data	1	0x4f96d	1		
 primary	label	identical	references	0x54832	satellite_view_characters	data	16	0x4f96e	16		
-primary	label	missing		0x54842	sky_ss_thresholds	data	8				
+primary	label	missing		0x54842	satellite_view_vp_levels	data	8				
 primary	label	changed	references	0x55b80	satellite_status_blank_entry	data	2048	0x507e2	2048	0.541	941 of 2048 bytes differ, 941 outside pointers, first at +1
 primary	label	missing		0x58ad4	gps_script_message	data	8				
 primary	label	identical	bytes	0x58adc	gps_script_none	data	4	0x54a4c	4		
@@ -2475,7 +2475,7 @@ primary	global	relocated	references	0x10252c	raim_suspect_time	data	4	0x10258c	0
 primary	global	relocated	references	0x102532	gps_request_step	data	20	0x102592	0		
 primary	global	relocated	references	0x102546	gps_status_print_interval	data	1	0x1025a6	0		
 primary	global	relocated	references	0x102547	gps_status_print_count	data	1	0x1025a7	0		
-primary	global	relocated	references	0x102548	hmon_unread_flag	data	1	0x1025a8	0		
+primary	global	relocated	references	0x102548	outer_oven_checks	data	1	0x1025a8	0		
 primary	global	relocated	references	0x102549	hmon_channel_index	data	1	0x1025a9	0		
 primary	global	relocated	references	0x10254a	oven_warmup_unread_1	data	4	0x1025aa	0		
 primary	global	relocated	references	0x10254e	oven_warmup_unread_2	data	4	0x1025ae	0		
@@ -2590,7 +2590,7 @@ primary	label	missing		0x102b9c	fine_sum_i_ti	data	4
 primary	global	relocated	references	0x102ba0	fine_y0	data	4	0x102c02	0		
 primary	label	missing		0x102ba4	fine_x0	data	4				
 primary	label	missing		0x102ba8	fine_ti_max	data	4				
-primary	global	relocated	references	0x102bac	initial_loop_time_last	data	4	0x102c0e	0		
+primary	global	relocated	references	0x102bac	initial_loop_time_before	data	4	0x102c0e	0		
 primary	global	relocated	references	0x102bb0	first_satellite_logged	data	1	0x102c12	0		
 primary	global	relocated	references	0x102bb1	gps_reference_logged	data	1	0x102c13	0		
 primary	global	relocated	references	0x102bb2	pll	data	1790	0x102c14	0		

@@ -305,7 +305,7 @@ CHECK_SIZE(gps_command_log, 0x1022c6 - 0x101e5c);
  * to 0x4f3c8) and satellite_view_gather indexes them (0x4f4b6, 0x4f6a0
  * to 0x4f6b2). */
 CHECK_SIZE(satellite_view_state, 0x10258a - 0x1022c6);
-CHECK_SIZE(sky_statistics_hours, 0x19);
+CHECK_SIZE(satellite_view_hours, 0x19);
 CHECK_FIELD(satellite_view_state, cells, 0x1022c6 - 0x1022c6);
 CHECK_FIELD(satellite_view_state, hours_seen, 0x10254e - 0x1022c6);
 CHECK_FIELD(satellite_view_state, hours, 0x102552 - 0x1022c6);

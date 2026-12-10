@@ -2373,20 +2373,20 @@ primary	label	missing		0x10200c	gps_post_arguments	data	16
 primary	global	relocated	references	0x10201c	gps_request_step	data	20	0x102532	0		
 primary	global	relocated	references	0x102030	gps_status_print_interval	data	1	0x102546	0		
 primary	global	relocated	references	0x102031	gps_status_print_count	data	1	0x102547	0		
-primary	global	relocated	references	0x102032	hmon_unread_flag	data	1	0x102548	0		
+primary	global	relocated	references	0x102032	outer_oven_checks	data	1	0x102548	0		
 primary	global	relocated	references	0x102033	hmon_channel_index	data	1	0x102549	0		
 primary	global	relocated	references	0x102034	oven_warmup_seconds	data	4	0x102552	0		
 primary	global	relocated	references	0x102038	fpga_programming	data	1	0x102556	0		
 primary	global	relocated	references	0x10203a	gps_pps_dead	data	1	0x102558	0		
 primary	global	relocated	references	0x10203b	internal_pps_dead	data	1	0x102559	0		
 primary	global	relocated	references	0x10203c	internal_pps_count	data	1	0x10255a	0		
-primary	global	relocated	references	0x10203d	powerup_flag	data	1	0x10255b	0		
+primary	global	relocated	references	0x10203d	outer_oven_enabled	data	1	0x10255b	0		
 primary	global	relocated	references	0x10203e	diag_tmode_state	data	1	0x10255c	0		
 primary	global	relocated	references	0x10203f	diag_tmode_data	data	1	0x10255d	0		
 primary	label	missing		0x102040	puck_alive	data	1				
 primary	label	missing		0x102042	puck_alive_until	data	4				
 primary	label	missing		0x102046	efc_adc_reading	data	4				
-primary	label	missing		0x10204a	efc_adc_debug	data	1				
+primary	label	missing		0x10204a	efc_compensation_debug	data	1				
 primary	global	relocated	references	0x10204b	reference_pps_dead	data	1	0x1026ec	0		
 primary	global	relocated	references	0x10204c	reference_pp2s_dead	data	1	0x2d7c2	0		
 primary	global	relocated	references	0x10204e	adc_monitors	data	384	0x10255e	0		

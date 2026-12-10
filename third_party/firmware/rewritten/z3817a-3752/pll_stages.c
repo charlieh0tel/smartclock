@@ -1684,7 +1684,7 @@ static void pll_stages_first_satellite(void) {
  * lost, or while the temporary, 1PPS selection or EFC control mode holds
  * it; done, it ends the TI limit's override.  As the Z3815A's it goes
  * from GPS to the fine setting, leaving coarse to a state nothing sets,
- * and raises powerup_flag; it logs the GPS reference valid once the
+ * and raises outer_oven_enabled; it logs the GPS reference valid once the
  * reference is good, whichever record made it so (0x4b68c). */
 pll_stage_result powerup(bool same_stage) {
   static const float COARSE_TFOM = 0.001f;
@@ -1708,7 +1708,7 @@ pll_stage_result powerup(bool same_stage) {
       interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
       if (oven_warmed_up()) {
         pll.powerup_state = PLL_POWERUP_OUTER_OVEN;
-        powerup_flag = 1;
+        outer_oven_enabled = 1;
       }
       break;
     case PLL_POWERUP_OUTER_OVEN:

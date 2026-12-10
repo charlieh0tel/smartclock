@@ -680,14 +680,14 @@ void pll_scpi_command(uint8_t* reply_pending) {
 
 /* :DIAG:ROSC:LTIMe:INIT's done hook: max_loop_time raised to the new
  * initial time; the loop's time constant set to it, unless above both it
- * and the initial time before the setting (initial_loop_time_last), then
+ * and the initial time before the setting (initial_loop_time_before), then
  * held to max_loop_time; then the temporary-mode hold cause cleared
  * (0x4aa84).  New in this image. */
 void initial_loop_time_done(void) {
   if (float_compare(initial_loop_time, max_loop_time) > 0) {
     max_loop_time = initial_loop_time;
   }
-  if (float_compare(pll.loop_time_constant, initial_loop_time_last) <= 0 ||
+  if (float_compare(pll.loop_time_constant, initial_loop_time_before) <= 0 ||
       float_compare(initial_loop_time, pll.loop_time_constant) > 0) {
     pll.loop_time_constant = initial_loop_time;
   } else if (float_compare(pll.loop_time_constant, max_loop_time) > 0) {
@@ -751,6 +751,6 @@ void pll_tfom_digit_store(uint32_t tfom) { pll.field_6fb = tfom_code(tfom); }
 /* :DIAGnostic:ROSCillator:LTIMe:INIT's action: keeps the initial time
  * constant as it was, for the done hook, and holds the loop (0x4aa72). */
 void initial_loop_time_hold(int32_t index, int32_t source) {
-  initial_loop_time_last = initial_loop_time;
+  initial_loop_time_before = initial_loop_time;
   temporary_hold_set(index, source);
 }

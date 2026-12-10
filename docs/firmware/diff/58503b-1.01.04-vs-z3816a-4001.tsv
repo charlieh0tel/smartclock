@@ -2350,7 +2350,7 @@ primary	global	relocated	references	0x1014db	status_screen_print_interval	data	1
 primary	global	relocated	references	0x1014dc	gps_response_buffer	data	294	0x101800	0		
 primary	global	relocated	references	0x101602	gps_response_cursor	data	4	0x101926	0		
 primary	global	relocated	references	0x101606	gps_counts	data	64	0x10192a	0		
-primary	global	relocated	references	0x101646	gps_tracking_countdown	data	1	0x10196a	0		
+primary	global	relocated	references	0x101646	tracking_log_countdown	data	1	0x10196a	0		
 primary	label	missing		0x101647	gps_command_message	data	80				
 primary	global	relocated	references	0x101697	gps_last_program_message	data	80	0x1019bb	0		
 primary	global	relocated	references	0x1016e7	gps_receive_state	data	1	0x101a0b	0		

@@ -7223,20 +7223,20 @@ extern int32_t gps_post_arguments[4]; /* 0010200c */
 extern gps_script_step gps_request_step; /* 0010201c */
 extern uint8_t gps_status_print_interval; /* 00102030 */
 extern uint8_t gps_status_print_count; /* 00102031 */
-extern uint8_t hmon_unread_flag; /* 00102032 */
+extern uint8_t outer_oven_checks; /* 00102032 */
 extern adc_channel hmon_channel_index; /* 00102033 */
 extern uint32_t oven_warmup_seconds; /* 00102034 */
 extern uint8_t fpga_programming; /* 00102038 */
 extern uint8_t gps_pps_dead; /* 0010203a */
 extern uint8_t internal_pps_dead; /* 0010203b */
 extern uint8_t internal_pps_count; /* 0010203c */
-extern uint8_t powerup_flag; /* 0010203d */
+extern uint8_t outer_oven_enabled; /* 0010203d */
 extern uint8_t diag_tmode_state; /* 0010203e */
 extern uint8_t diag_tmode_data; /* 0010203f */
 extern uint8_t puck_alive; /* 00102040 */
 extern uint32_t puck_alive_until; /* 00102042 */
 extern uint32_t efc_adc_reading; /* 00102046 */
-extern uint8_t efc_adc_debug; /* 0010204a */
+extern uint8_t efc_compensation_debug; /* 0010204a */
 extern uint8_t reference_pps_dead; /* 0010204b */
 extern uint8_t reference_pp2s_dead; /* 0010204c */
 extern adc_monitor adc_monitors[8]; /* 0010204e */
@@ -7980,7 +7980,7 @@ __asm__(".set eeprom_reset_records, 0x00400200");
 __asm__(".set eeprom_writing, 0x00102250");
 __asm__(".set eepx_exchange, 0x00102234");
 __asm__(".set eepx_token, 0x00102238");
-__asm__(".set efc_adc_debug, 0x0010204a");
+__asm__(".set efc_compensation_debug, 0x0010204a");
 __asm__(".set efc_adc_reading, 0x00102046");
 __asm__(".set efc_calibration, 0x00102b02");
 __asm__(".set efc_calibration_given, 0x0010222f");
@@ -8453,7 +8453,7 @@ __asm__(".set gpt, 0x00fff900");
 __asm__(".set hmon_channel_index, 0x00102033");
 __asm__(".set hmon_channels, 0x00032498");
 __asm__(".set hmon_tick_countdown, 0x00103e98");
-__asm__(".set hmon_unread_flag, 0x00102032");
+__asm__(".set outer_oven_checks, 0x00102032");
 __asm__(".set holdover_duration_exceeded, 0x001023d0");
 __asm__(".set holdover_readings, 0x0010258a");
 __asm__(".set holdover_recovery_auto, 0x001023ba");
@@ -8709,7 +8709,7 @@ __asm__(".set powers_of_ten_by_25_mantissas, 0x000679f8");
 __asm__(".set powers_of_ten_float_21, 0x000434dc");
 __asm__(".set powers_of_ten_times_five, 0x0002248e");
 __asm__(".set powers_of_ten_times_five_float, 0x00022988");
-__asm__(".set powerup_flag, 0x0010203d");
+__asm__(".set outer_oven_enabled, 0x0010203d");
 __asm__(".set pps_cable_delay_offset, 0x0010221e");
 __asm__(".set pps_exchange, 0x00100dc8");
 __asm__(".set pps_message, 0x00100db0");

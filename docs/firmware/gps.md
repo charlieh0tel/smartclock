@@ -472,7 +472,7 @@ code, read from the ROM), with no clamp.
 `@@Bn` (pp. 102-106) and `@@En` (pp. 138-142) carry Time RAIM's
 settings and status.  The decoders (3704 `0x50924`, `0x50946`; 3633
 `0x50728`, `0x5074a`, read from the ROM) fill `gps.raim` and set
-`traim_message_arrived`.  By message byte, `@` being 0:
+`gps_raim_fresh`.  By message byte, `@` being 0:
 
 | Byte | Field | Used by |
 | ---- | ----- | ------- |

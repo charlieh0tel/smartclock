@@ -4022,7 +4022,7 @@ struct sim_registers {
     struct sim_chip_select cs[11];
 };
 
-typedef struct satellite_view_state satellite_view_state, *Psky_statistics_record;
+typedef struct satellite_view_state satellite_view_state, *Psatellite_view_state;
 
 struct satellite_view_state {
     uint8_t map[72][9];
@@ -5225,7 +5225,7 @@ extern uint8_t si_prefixes[8]; /* 000546df */
 extern char * month_names[13]; /* 000546e8 */
 extern char status_screen_blank[1]; /* 00054831 */
 extern char satellite_view_characters[16]; /* 00054832 */
-extern uint8_t sky_ss_thresholds[8]; /* 00054842 */
+extern uint8_t satellite_view_vp_levels[8]; /* 00054842 */
 extern satellite_list_entry satellite_status_blank_entry; /* 00055b80 */
 extern gps_script_step * gps_script_message[2]; /* 00058ad4 */
 extern gps_script_step * gps_script_none[1]; /* 00058adc */
@@ -7515,7 +7515,7 @@ extern uint32_t raim_suspect_time; /* 0010252c */
 extern gps_script_step gps_request_step; /* 00102532 */
 extern uint8_t gps_status_print_interval; /* 00102546 */
 extern uint8_t gps_status_print_count; /* 00102547 */
-extern uint8_t hmon_unread_flag; /* 00102548 */
+extern uint8_t outer_oven_checks; /* 00102548 */
 extern adc_channel hmon_channel_index; /* 00102549 */
 extern float oven_warmup_unread_1; /* 0010254a */
 extern float oven_warmup_unread_2; /* 0010254e */
@@ -7628,7 +7628,7 @@ extern float fine_sum_i_ti; /* 00102b9c */
 extern float fine_y0; /* 00102ba0 */
 extern float fine_x0; /* 00102ba4 */
 extern float fine_ti_max; /* 00102ba8 */
-extern float initial_loop_time_last; /* 00102bac */
+extern float initial_loop_time_before; /* 00102bac */
 extern uint8_t first_satellite_logged; /* 00102bb0 */
 extern uint8_t gps_reference_logged; /* 00102bb1 */
 extern pll_state pll; /* 00102bb2 */
@@ -8738,7 +8738,7 @@ __asm__(".set hdac_shadow, 0x00103da6");
 __asm__(".set hmon_channel_index, 0x00102549");
 __asm__(".set hmon_channels, 0x00031b12");
 __asm__(".set hmon_tick_countdown, 0x0010445c");
-__asm__(".set hmon_unread_flag, 0x00102548");
+__asm__(".set outer_oven_checks, 0x00102548");
 __asm__(".set holdover_duration_exceeded, 0x001028d4");
 __asm__(".set holdover_recovery_auto, 0x001028be");
 __asm__(".set holdover_steering, 0x00102a9e");
@@ -8749,7 +8749,7 @@ __asm__(".set idn_model, 0x001029ba");
 __asm__(".set idn_serial, 0x001029cc");
 __asm__(".set idn_suffix, 0x001029de");
 __asm__(".set initial_loop_time, 0x001028cc");
-__asm__(".set initial_loop_time_last, 0x00102bac");
+__asm__(".set initial_loop_time_before, 0x00102bac");
 __asm__(".set installer_atexit_count, 0x0010b130");
 __asm__(".set installer_atexit_functions, 0x0010b0b0");
 __asm__(".set installer_console_port, 0x00107d9a");
@@ -9162,7 +9162,7 @@ __asm__(".set service_request_enable, 0x00103905");
 __asm__(".set si_prefixes, 0x000546df");
 __asm__(".set sim, 0x00fffa00");
 __asm__(".set satellite_view_characters, 0x00054832");
-__asm__(".set sky_ss_thresholds, 0x00054842");
+__asm__(".set satellite_view_vp_levels, 0x00054842");
 __asm__(".set satellite_view, 0x00102206");
 __asm__(".set spoo_exchange, 0x00103f56");
 __asm__(".set spoo_message, 0x00104360");

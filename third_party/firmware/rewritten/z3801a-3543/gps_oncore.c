@@ -181,7 +181,7 @@ uint8_t* oncore_position_message(uint8_t* cursor, uint8_t* record) {
     gps_status_print_count = 0;
     gps_debug_status();
   }
-  status_message_arrived = 1;
+  gps_status_fresh = 1;
   return cursor;
 }
 
@@ -248,7 +248,7 @@ uint8_t* oncore_extension_message(uint8_t* cursor, uint8_t* record) {
  * (0x4f81a). */
 uint8_t* oncore_traim_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_raim_field_codes);
-  traim_message_arrived = 1;
+  gps_raim_fresh = 1;
   return cursor;
 }
 

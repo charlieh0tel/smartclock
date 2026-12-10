@@ -2608,7 +2608,7 @@ primary	global	relocated	references	0x1021ca	fpga_programming	data	1	0x102226	0
 primary	global	relocated	references	0x1021cc	gps_pps_dead	data	1	0x102228	0		
 primary	global	relocated	references	0x1021cd	internal_pps_dead	data	1	0x102229	0		
 primary	global	relocated	references	0x1021ce	internal_pps_count	data	1	0x10222a	0		
-primary	global	relocated	references	0x1021cf	powerup_flag	data	1	0x10222b	0		
+primary	global	relocated	references	0x1021cf	outer_oven_enabled	data	1	0x10222b	0		
 primary	global	relocated	references	0x1021d0	diag_tmode_state	data	1	0x10222c	0		
 primary	global	relocated	references	0x1021d2	diag_tmode_data	data	2	0x10222e	0		
 primary	label	missing		0x1021d4	efc_compensation_debug	data	1				

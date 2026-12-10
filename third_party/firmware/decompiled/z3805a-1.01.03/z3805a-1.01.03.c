@@ -4234,7 +4234,7 @@ struct sim_registers {
     struct sim_chip_select cs[11];
 };
 
-typedef enum __attribute__((packed)) sky_cell_code {
+typedef enum __attribute__((packed)) satellite_view_cell {
     SKY_CELL_NONE=0,
     SKY_CELL_LEVEL_FIRST=1,
     SKY_CELL_LEVEL_LAST=9,
@@ -4244,21 +4244,21 @@ typedef enum __attribute__((packed)) sky_cell_code {
     SKY_CELL_DOPPLER_NEAR_ZERO=13,
     SKY_CELL_DOPPLER_NEGATIVE=14,
     SKY_CELL_DOPPLER_MIXED=15
-} sky_cell_code;
+} satellite_view_cell;
 
-typedef struct sky_statistics_hours sky_statistics_hours, *Psky_statistics_hours;
+typedef struct satellite_view_hours satellite_view_hours, *Psatellite_view_hours;
 
-struct sky_statistics_hours {
+struct satellite_view_hours {
     uint8_t range[24];
     uint8_t current;
 };
 
-typedef struct satellite_view_state satellite_view_state, *Psky_statistics_record;
+typedef struct satellite_view_state satellite_view_state, *Psatellite_view_state;
 
 struct satellite_view_state {
     uint8_t cells[72][9];
     uint32_t hours_seen;
-    struct sky_statistics_hours hours;
+    struct satellite_view_hours hours;
     uint8_t hour_average[24];
     uint8_t pad_2bd;
     float average;
@@ -4778,8 +4778,8 @@ _Static_assert(sizeof(serial_parity) == 1, "serial_parity");
 _Static_assert(sizeof(serial_ring) == 258, "serial_ring");
 _Static_assert(sizeof(sim_chip_select) == 4, "sim_chip_select");
 _Static_assert(sizeof(sim_registers) == 120, "sim_registers");
-_Static_assert(sizeof(sky_cell_code) == 1, "sky_cell_code");
-_Static_assert(sizeof(sky_statistics_hours) == 25, "sky_statistics_hours");
+_Static_assert(sizeof(satellite_view_cell) == 1, "satellite_view_cell");
+_Static_assert(sizeof(satellite_view_hours) == 25, "satellite_view_hours");
 _Static_assert(sizeof(satellite_view_state) == 708, "satellite_view_state");
 _Static_assert(sizeof(spoo_request) == 24, "spoo_request");
 _Static_assert(sizeof(sprintf_output) == 8, "sprintf_output");
@@ -7866,7 +7866,7 @@ extern float fine_sum_i_ti; /* 00102bfe */
 extern float fine_y0; /* 00102c02 */
 extern float fine_x0; /* 00102c06 */
 extern float fine_ti_max; /* 00102c0a */
-extern float initial_loop_time_last; /* 00102c0e */
+extern float initial_loop_time_before; /* 00102c0e */
 extern uint8_t first_satellite_logged; /* 00102c12 */
 extern uint8_t gps_reference_logged; /* 00102c13 */
 extern pll_state pll; /* 00102c14 */
@@ -8963,7 +8963,7 @@ __asm__(".set idn_model, 0x00102a1c");
 __asm__(".set idn_serial, 0x00102a2e");
 __asm__(".set idn_suffix, 0x00102a40");
 __asm__(".set initial_loop_time, 0x0010292e");
-__asm__(".set initial_loop_time_last, 0x00102c0e");
+__asm__(".set initial_loop_time_before, 0x00102c0e");
 __asm__(".set installer_atexit_count, 0x0010b0bc");
 __asm__(".set installer_atexit_functions, 0x0010b03c");
 __asm__(".set installer_console_port, 0x001076d0");

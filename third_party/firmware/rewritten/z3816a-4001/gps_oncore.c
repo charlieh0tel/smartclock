@@ -128,7 +128,7 @@ void oncore_position_message(void) {
     gps_debug_status();
   }
   if (nv_settings.tracking_log != 0) {
-    gps_tracking_countdown = TRACKING_COUNTDOWN;
+    tracking_log_countdown = TRACKING_COUNTDOWN;
   }
   gps.status_message_time = get_uptime();
 }

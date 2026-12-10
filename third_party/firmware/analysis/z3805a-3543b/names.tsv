@@ -413,8 +413,8 @@
 0x101d1c	label	eepx_token	structures.md	the EEPROM lock's token message: eepx's id, the holder and its nested holds	eeprom_lock_token
 0x101d34	label	eeprom_writing	structures.md	set while eeprom_write_byte or eeprom_write_page writes; eeprom_lock fails at interrupt level while it is set	uint8_t
 0x101b4e	label	raim_suspect_time	structures.md	the uptime raim_monitor stamps when gps.raim_assessment becomes 2; 4 seconds on with the solution still not OK makes it 3	uint32_t
-0x101b54	label	status_message_arrived	structures.md	oncore_position_message sets it on each @@Ba; command_monitor's status monitor takes and clears it	uint8_t
-0x101b55	label	traim_message_arrived	structures.md	oncore_traim_message sets it on each @@Bn; command_monitor's status monitor takes it, setting gps.raim_received	uint8_t
+0x101b54	label	gps_status_fresh	structures.md	oncore_position_message sets it on each @@Ba; command_monitor's status monitor takes and clears it	uint8_t
+0x101b55	label	gps_raim_fresh	structures.md	oncore_traim_message sets it on each @@Bn; command_monitor's status monitor takes it, setting gps.raim_received	uint8_t
 0x101b56	label	gps_request_step	structures.md	gps_script_message's step, which gpsm_task fills from a class 0 request; its arguments also a script's	gps_script_step
 0x50cc2	label	gps_script_message	read	the one-step script gpsm_task runs a message request with, gps_request_step and a null (0x4c102)	gps_script_step *[2]
 0x101b6a	label	gps_status_print_interval	structures.md	abr_stat's argument, through gps_command code 7: oncore_position_message prints gps_debug_status every that many @@Ba, 0 for never	uint8_t
@@ -2049,7 +2049,7 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 0x4f6a4	function	oncore_dop_message	docs/firmware/oncore	decodes @@Bc, the xDOP table	uint8_t *oncore_dop_message(uint8_t *cursor, uint8_t *record)
 0x4f6be	function	oncore_almanac_status_message	docs/firmware/oncore	decodes @@Bd, the almanac status	uint8_t *oncore_almanac_status_message(uint8_t *cursor, uint8_t *record)
 0x4f842	function	oncore_extension_message	docs/firmware/oncore	decodes @@Bk, the position/status/data extension	uint8_t *oncore_extension_message(uint8_t *cursor, uint8_t *record)
-0x4f85c	function	oncore_traim_message	docs/firmware/oncore	decodes @@Bn, the Time RAIM setup and status, and sets traim_message_arrived	uint8_t *oncore_traim_message(uint8_t *cursor, uint8_t *record)
+0x4f85c	function	oncore_traim_message	docs/firmware/oncore	decodes @@Bn, the Time RAIM setup and status, and sets gps_raim_fresh	uint8_t *oncore_traim_message(uint8_t *cursor, uint8_t *record)
 0x5112a	function	setjmp	context	saves the registers, return address and stack, and through trap #1 the status register
 0x51158	function	primary_unpack_records	context	the primary's copy of the boot code's record unpacker, pointed at 0, where there is no S: always 1
 #

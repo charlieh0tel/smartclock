@@ -2548,8 +2548,8 @@ primary	global	relocated	references	0x101af6	command_log	data	428	0x101da8	0
 primary	global	relocated	references	0x101ca2	command_log_snapshot	data	428	0x101f7e	0		
 primary	label	missing		0x101e4e	gps_reference_last_state	data	2				
 primary	global	relocated	references	0x101e50	raim_suspect_time	data	4	0x102156	0		
-primary	global	relocated	references	0x101e56	status_message_arrived	data	1	0x10215c	0		
-primary	global	relocated	references	0x101e57	traim_message_arrived	data	1	0x10215d	0		
+primary	global	relocated	references	0x101e56	gps_status_fresh	data	1	0x10215c	0		
+primary	global	relocated	references	0x101e57	gps_raim_fresh	data	1	0x10215d	0		
 primary	global	relocated	references	0x101e58	gps_request_step	data	20	0x10215e	0		
 primary	label	missing		0x101e6c	gps_status_print_interval	data	1				
 primary	label	missing		0x101e6d	gps_status_print_count	data	1				

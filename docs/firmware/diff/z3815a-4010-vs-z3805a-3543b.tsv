@@ -1529,8 +1529,8 @@ primary	function	changed	similar	0x4b01e	raim_monitor	applications/gps/receiver	
 primary	function	missing		0x4b112	gps_receiver_status_reset	applications/gps/receiver	86				
 primary	function	changed	references	0x4b168	gps_receiver_status_update	applications/gps/receiver	306	0x56cd4	756	0.340	replaced: its callers call this routine in its place; 99 -> 254 instructions: 58 replaced, 171 inserted, 16 deleted; calls added: %pc@(bit_is_set), %pc@(uptime_elapsed), get_uptime, status_hardware_condition; first: linkw %fp,#-8 -> linkw %fp,#-10 | moveb %fp@(8),%d7 -> moveb %fp@(8),%d4 | tstb %d7; bnew 0x4b418 -> tstb %d4; bnew L+256
 primary	function	identical	exact	0x4b420	gps_status_alternate	applications/gps/receiver	6	0x54acc	6		
-primary	function	changed	similar	0x4b426	command_monitor_init	applications/gps/receiver	72	0x570ee	72	0.941	17 -> 17 instructions: 10 replaced, 1 inserted, 1 deleted; first: clrb %a2@(1343); clrb %a2@(1355) -> clrb %a2@(1607); clrb %a2@(1619) | moveb #1,%a2@(1342); clrb %a2@(1352) -> clrb traim_message_arrived; moveb #1,%a2@(1606)
-primary	function	changed	fuzzy	0x4b46e	command_monitor	applications/gps/receiver	70	0x57136	70	1.000	17 -> 17 instructions: 9 replaced, 0 inserted, 0 deleted; first: linkw %fp,#-4 -> linkw %fp,#-6 | moveal #gps,%a4; movel #status_message_arrived,%d2 -> moveal #gps,%a3; movel #get_uptime,%d2 | moveb %a3@(1),%d0 -> moveb %a4@(1),%d0
+primary	function	changed	similar	0x4b426	command_monitor_init	applications/gps/receiver	72	0x570ee	72	0.941	17 -> 17 instructions: 10 replaced, 1 inserted, 1 deleted; first: clrb %a2@(1343); clrb %a2@(1355) -> clrb %a2@(1607); clrb %a2@(1619) | moveb #1,%a2@(1342); clrb %a2@(1352) -> clrb gps_raim_fresh; moveb #1,%a2@(1606)
+primary	function	changed	fuzzy	0x4b46e	command_monitor	applications/gps/receiver	70	0x57136	70	1.000	17 -> 17 instructions: 9 replaced, 0 inserted, 0 deleted; first: linkw %fp,#-4 -> linkw %fp,#-6 | moveal #gps,%a4; movel #gps_status_fresh,%d2 -> moveal #gps,%a3; movel #get_uptime,%d2 | moveb %a3@(1),%d0 -> moveb %a4@(1),%d0
 primary	function	relocated	masked	0x4b79a	gps_response_reset	applications/gps/oncore	18	0x574fe	18		
 primary	function	missing		0x4b7ac	gps_response_lookup	applications/gps/oncore	84				
 primary	function	missing		0x4b800	gps_receive_expect	applications/gps/oncore	70				
@@ -2712,8 +2712,8 @@ primary	global	relocated	references	0x1017f2	gps_last_command	data	4	0x101da4	0
 primary	global	relocated	references	0x1017f6	command_log	data	428	0x101da8	0		
 primary	global	relocated	references	0x1019a2	command_log_snapshot	data	428	0x101f7e	0		
 primary	global	relocated	references	0x101b4e	raim_suspect_time	data	4	0x102156	0		
-primary	global	relocated	references	0x101b54	status_message_arrived	data	1	0x239fc	0		
-primary	global	relocated	references	0x101b55	traim_message_arrived	data	1	0x1017c4	0		
+primary	global	relocated	references	0x101b54	gps_status_fresh	data	1	0x239fc	0		
+primary	global	relocated	references	0x101b55	gps_raim_fresh	data	1	0x1017c4	0		
 primary	global	relocated	references	0x101b56	gps_request_step	data	20	0x10215e	0		
 primary	label	missing		0x101b6a	gps_status_print_interval	data	1				
 primary	label	missing		0x101b6b	gps_status_print_count	data	1				

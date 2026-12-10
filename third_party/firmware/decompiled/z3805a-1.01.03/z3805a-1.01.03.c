@@ -11551,6 +11551,7 @@ void gps_channel_count_from_model(void);
 uint8_t gps_time_raim_supported(void);
 uint8_t oncore_filter_ignored_satellites(void);
 uint8_t oncore_filter_software_8_4(void);
+uint8_t oncore_filter_leap_status(void);
 uint32_t gps_message_supported(int16_t code,uint8_t *supported);
 gps_sentence_descriptor * gps_request_descriptor(gps_request_code_word code);
 int32_t nmea_sentence_text(char *sentence,uint8_t length,char *text);
@@ -39346,6 +39347,9 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 
 /* 000527fc */
 /* oncore_filter_software_8_4: rewritten in gps_oncore.c */
+
+/* 00052810 */
+/* oncore_filter_leap_status: rewritten in gps_oncore.c */
 
 /* 00052824 */
 /* gps_message_supported: rewritten in gps_requests.c */

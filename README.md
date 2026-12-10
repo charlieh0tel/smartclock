@@ -74,7 +74,7 @@ fixed.
 | Z3817A 3752 | 1421 and 250 | 473 | [`z3817a-3752.md`](docs/firmware/z3817a-3752.md) |
 | Z3816A 4001 | 1405 and 250 | 473 | [`z3816a-4001.md`](docs/firmware/z3816a-4001.md) |
 | 58503B 1.01.04 | 1473 and 250 | 473 | [`58503b-1.01.04.md`](docs/firmware/58503b-1.01.04.md) |
-| Z3805A 1.01.03 | 1570 and 238 | 476 | [`z3805a-1.01.03.md`](docs/firmware/z3805a-1.01.03.md) |
+| Z3805A 1.01.03 | 1571 and 238 | 476 | [`z3805a-1.01.03.md`](docs/firmware/z3805a-1.01.03.md) |
 
 The Z3805A's came first; its function check finds all agree but six
 whose difference is the firmware's own or one C cannot express, and none

@@ -2766,6 +2766,10 @@ IMAGE_STATES = {
     # target and values the Z3815A's (Z3815A_LOOP_STATES).
     "z3805a-1.01.03": {
         **Z3805A_1_01_03_LOOP_STATES,
+        # The carried leap status filter, on gps.engine_low with its bit
+        # 5 (GPS_ENGINE_LEAP_STATUS) clear and set, alone and among the
+        # rest.
+        "oncore_filter_leap_status": States(presets=(Preset("gps.engine_low", (0, 0x20, 0xDF, 0xFF)),)),
         "pllp_task": PLLP_TASK_STATES_Z3805A_1_01_03,
         **{name: PLLP_STAGE_STATES_UNSWITCHED for name in PLLP_STAGE_READERS},
         **LOG_EVENT_BY_CODE_STATES,

@@ -164,7 +164,11 @@ class: the daemon passes each command through as the client wrote it,
 unchecked and not respelled, at the owner's word that raw means raw,
 except a `bulk` query the table lists, refused as without raw, alone or
 as any part of a chain (each part read from the root by SCPI's path
-rule): raw is for commands the table lacks, and an outage is an outage.
+rule) or spelled with a keyword's suffix of 1, which the firmware
+ignores: raw is for commands the table lacks, and an outage is an
+outage.  The firmware's default keywords (`:DIAG:LOG:ALL?` is the full
+log read) would mean copying its keyword resolution into the gate, so
+raw passes such spellings at the operator's risk.
 The table then only labels the audit row -- its class, or `unknown`
 for a command it lacks or a chain, which is not its first header with
 the rest as an argument -- and decides the refresh after it: a table
@@ -172,7 +176,8 @@ command by its class, an unknown one unless it is a bare `?` query.
 A control character and non-ASCII stay refused for everyone: an
 embedded newline sends a second command whose reply is left in the
 buffer for whatever asks next, which desynchronizes the session rather
-than merely doing something unwise.  A reply
+than merely doing something unwise.  So does a command past 253
+characters, which the receiver reads as more than one message.  A reply
 reports what the device said, not that the operation finished (a
 survey acks in milliseconds).  Every non-poll command is audited in
 the log, so one file answers "what did I do to it, and what did EFC do

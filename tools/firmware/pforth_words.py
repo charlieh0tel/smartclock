@@ -4,7 +4,9 @@
 # ///
 """Writes docs/firmware/pforth/IMAGE-words.md, a table of each firmware
 image's pForth words, for every image in third_party/firmware/images/*.bin, and
-checks them, or with --write rewrites them.
+checks them, or with --write rewrites them; with them the counts of
+words the README beside them quotes (SENTENCES), found wherever they
+live in the documents (tools/documents.py).
 
     uv run -q tools/firmware/pforth_words.py [--write | --sanity | --json]
 
@@ -79,6 +81,7 @@ lengths and operands.
 
 import argparse
 import dataclasses
+import importlib.util
 import json
 import pathlib
 import struct
@@ -101,6 +104,18 @@ SCRIPT = 'tools/firmware/pforth_words.py'
 # the page setting every image's words side by side, from --json
 MODELS_PAGE = 'pforth-models.html'
 MODELS_PAGE_URL = f'https://charlieh0tel.github.io/smartclock/{MODELS_PAGE}'
+spec = importlib.util.spec_from_file_location('diff_figures', ROOT / 'tools/firmware/diff_figures.py')
+diff_figures = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(diff_figures)
+# the sentences of the README beside the tables quoting counts, as
+# diff_figures.py's templates: the kernel words whose effect is read, all
+# of them, and those "?" besides the one that does not return, which
+# every image shares; and the kernel words again with the fewest and
+# most diagnostic words of an image
+SENTENCES = (
+    'In every image # of the # kernel effects are read, `abort` does not return and # are `?`',
+    'Every image has # kernel words, the same names; the diagnostic words number # to #',
+)
 
 # pforth_word_header: link, code, inline_size, flags, then the name
 HEADER = struct.Struct('>IIHH')
@@ -1216,6 +1231,23 @@ def sanity(words):
             for name, standard in STANDARD_EFFECTS.items() if name in by_name]
 
 
+def sentence_figures(images):
+    """SENTENCES with their figures, from each image's words; exits if
+    the images differ in a kernel count the sentences give once."""
+    shared, diagnostic = set(), []
+    for words in images:
+        kernel = [w for w in words if w.table == 'kernel']
+        read = sum(1 for w in kernel if w.effect is not None)
+        unread = sum(1 for w in kernel if w.effect is None and w.reason != NO_RETURN)
+        shared.add((len(kernel), read, unread))
+        diagnostic.append(len(words) - len(kernel))
+    if len(shared) != 1:
+        sys.exit(f'the images differ in their kernel words, read and "?" {sorted(shared)}, '
+                 'which the README gives once')
+    (kernel, read, unread), = shared
+    return list(zip(SENTENCES, ([read, kernel, unread], [kernel, min(diagnostic), max(diagnostic)])))
+
+
 def report(path, words):
     """--sanity's lines for one image."""
     kernel = [w for w in words if w.table == 'kernel']
@@ -1237,6 +1269,7 @@ def main():
     arguments = parser.parse_args()
     drift = []
     images = []
+    checked = []
     for path in sorted(IMAGES.glob('*.bin')):
         try:
             words = image_words(path)
@@ -1248,19 +1281,27 @@ def main():
         if arguments.sanity:
             report(path, words)
             continue
+        checked.append(words)
         text = render(path, words, names_notes(path))
         output = output_path(path)
         if arguments.write:
             output.write_text(text)
         elif not output.exists() or output.read_text() != text:
-            drift.append(output.relative_to(ROOT))
+            drift.append(f'{output.relative_to(ROOT)}: differs from the image; make pforth-words rewrites it')
     if arguments.json:
         print(json.dumps({'images': images}, indent=1))
         return 0
-    for path in drift:
-        print(f'{path}: differs from the image; make pforth-words rewrites it')
+    if arguments.sanity:
+        return 0
+    texts = diff_figures.documents.Documents()
+    sentences = diff_figures.check_figures(texts, sentence_figures(checked), None, SCRIPT)
+    if arguments.write:
+        texts.write()
+        return 0
+    drift += [f'{line}; make pforth-words rewrites it' for line in sentences]
+    for line in drift:
+        print(line)
     return 1 if drift else 0
-
 
 if __name__ == '__main__':
     sys.exit(main())

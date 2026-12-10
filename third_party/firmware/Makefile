@@ -274,9 +274,12 @@ check-seed-names:
 	$(foreach image,$(SEEDED_IMAGES),$(call seed_names_run,$(image)) &&) true
 
 # Fail if a table in docs/firmware/pforth/IMAGE-words.md -- each image's
-# pForth words, their headers, flags and stack effects -- is not what
-# the image gives; pforth-words rewrites them.
+# pForth words, their headers, flags and stack effects -- or a count of
+# words docs/firmware/pforth/README.md quotes is not what the images
+# give, or if pforth_words.py fails its own tests; pforth-words
+# rewrites them.
 check-pforth-words:
+	uv run -q $(ROOT)/tools/firmware/test_pforth_words.py
 	uv run -q $(ROOT)/tools/firmware/pforth_words.py
 
 pforth-words:

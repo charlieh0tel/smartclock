@@ -191,7 +191,7 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
   return NULL;
 }
 
-/* @@Ea's receiver status byte's antenna bits (oncore_antenna_sense_set). */
+/* @@Ea's receiver status byte's antenna bits (gps_antenna_sense_set). */
 static const uint8_t GPS_ONCORE_ANTENNA_OVER_CURRENT = 0x40;
 
 static const uint8_t GPS_ONCORE_ANTENNA_UNDER_CURRENT = 0x80;
@@ -199,7 +199,7 @@ static const uint8_t GPS_ONCORE_ANTENNA_UNDER_CURRENT = 0x80;
 /* Takes the antenna's current from @@Ea's receiver status byte into
  * gps.antenna_sense, bit 6 over, else bit 7 under, else normal; the bit
  * it found, or 0 (0x51cce). */
-uint8_t oncore_antenna_sense_set(uint8_t status_high) {
+uint8_t gps_antenna_sense_set(uint8_t status_high) {
   uint8_t bit = status_high & GPS_ONCORE_ANTENNA_OVER_CURRENT;
 
   if (bit != 0) {
@@ -220,8 +220,7 @@ uint8_t* oncore_power_on_failure_message(uint8_t* cursor, uint8_t* record) {
 
 /* The first argument's high word, high byte first, whatever the index:
  * the image passes long_array_get none (0x519e0). */
-uint8_t* long_array_get_first_high_word(int32_t* array, uint8_t index,
-                                        uint8_t* out) {
+uint8_t* oncore_raw_id_encode(int32_t* array, uint8_t index, uint8_t* out) {
   uint16_t word = (uint16_t)((uint32_t)long_array_get(array, 0) >> 16);
 
   out[0] = (uint8_t)(word >> CPU_BYTE_BITS);
@@ -232,8 +231,7 @@ uint8_t* long_array_get_first_high_word(int32_t* array, uint8_t index,
 /* As many bytes as the first argument's low byte gives, at most
  * MOST_BYTES, from the arguments after it, each long high byte first;
  * the index unread (0x51a0c). */
-uint8_t* long_array_get_bytes_counted(int32_t* array, uint8_t index,
-                                      uint8_t* out) {
+uint8_t* oncore_raw_bytes_encode(int32_t* array, uint8_t index, uint8_t* out) {
   static const uint8_t MOST_BYTES = 12;
   static const uint8_t LONG_BYTES = sizeof(int32_t);
   uint8_t count = (uint8_t)long_array_get(array, 0);
@@ -257,7 +255,7 @@ uint8_t* long_array_get_bytes_counted(int32_t* array, uint8_t index,
 /* Decodes a message's one byte into record's first, and copies it to
  * the byte 0x12 on, which nothing here names: nothing calls it
  * (0x51b84). */
-uint8_t* oncore_leap_pending_decode(uint8_t* cursor, uint8_t* record) {
+uint8_t* oncore_leap_pending_message(uint8_t* cursor, uint8_t* record) {
   /* where the record keeps the byte's copy */
   static const uint8_t COPY_OFFSET = 0x12;
 
@@ -301,7 +299,7 @@ bool satellites_used_list(uint8_t* count, satellite_list_entry* list) {
  * clear and the time RAIM's set, field_715's bit 7 set and bit 6 clear,
  * tps's date flag clear and the fix mode a position fix (0x51ba2).
  * Nothing here calls it. */
-void oncore_receiver_r_setup(void) {
+void gps_engine_ut_plus_set(void) {
   const gps_field_592_bit models =
       GPS_FIELD_592_MODEL_GT77 | GPS_FIELD_592_MODEL_GT80;
 
@@ -335,7 +333,7 @@ uint16_t oncore_selftest_generic(uint16_t response) {
   static const uint8_t BYTE_BITS = 8;
 
   if ((gps.field_592 & GPS_FIELD_592_BIT_1) != 0) {
-    oncore_antenna_sense_set((uint8_t)(response >> BYTE_BITS));
+    gps_antenna_sense_set((uint8_t)(response >> BYTE_BITS));
     return response & GENERIC_BITS;
   }
   if ((gps.field_592 & GPS_FIELD_592_BIT_0) == 0) {
@@ -360,16 +358,16 @@ uint16_t oncore_selftest_generic(uint16_t response) {
 }
 
 /* A send filter of the Oncore's carried code: 1 while gps.field_592's
- * bit 5 is set (0x527ec), where the 58503B 1.01.04's oncore_filter_signal_cn
+ * bit 5 is set (0x527ec), where the 58503B 1.01.04's oncore_filter_ut_plus
  * tests its field_608 for an "R" receiver. */
-uint8_t oncore_filter_field_592_bit_5(void) {
+uint8_t oncore_filter_ut_plus(void) {
   return (gps.field_592 & GPS_FIELD_592_BIT_5) != 0;
 }
 
 /* A send filter of the Oncore's carried code: 1 while gps.field_715's
  * bit 6 is set (0x527fc), where the 58503B 1.01.04's
- * oncore_filter_field_609_bit_6, @@Gj's, tests its field_609's. */
-uint8_t oncore_filter_field_715_bit_6(void) {
+ * oncore_filter_leap_status, @@Gj's, tests its field_609's. */
+uint8_t oncore_filter_leap_status(void) {
   return (gps.field_715 & GPS_FIELD_715_BIT_6) != 0;
 }
 
@@ -377,7 +375,7 @@ uint8_t oncore_filter_field_715_bit_6(void) {
  * the MSL height's bit and bit 5 set, field_715's bits 6 and 5 clear,
  * field_6e2 set, the position fix mode and the antenna normal
  * (0x51be2).  Nothing calls it. */
-void oncore_receiver_b_setup(void) {
+void gps_engine_vp_set(void) {
   gps.field_592 |= GPS_FIELD_592_HEIGHT_MSL;
   gps.field_592 |= GPS_FIELD_592_BIT_5;
   gps.field_715 &= ~GPS_FIELD_715_BIT_6;
@@ -390,7 +388,7 @@ void oncore_receiver_b_setup(void) {
 /* The Oncore receiver ID's commit's settings for a receiver neither "B"
  * nor "R", carried: the bits the other two set cleared, the position fix
  * mode and the antenna normal (0x51c12).  Nothing calls it. */
-void oncore_receiver_other_setup(void) {
+void gps_engine_unknown_set(void) {
   gps.field_592 &= ~GPS_FIELD_592_HEIGHT_MSL;
   gps.field_592 &= ~GPS_FIELD_592_BIT_5;
   gps.field_715 &= ~GPS_FIELD_715_BIT_7;

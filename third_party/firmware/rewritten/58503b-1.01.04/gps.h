@@ -15,7 +15,7 @@ static const uint8_t GPS_CHANNELS = 8;
 static const uint8_t GPS_FIELD_609_BIT_6 = 0x40;
 static const uint8_t GPS_FIELD_609_BIT_7 = 0x80;
 
-/* sky_statistics' hours, and the nibbles of its map's bytes and of its
+/* satellite_view' hours, and the nibbles of its map's bytes and of its
  * hourly ranges: the high one shifted down, the low one masked. */
 static const uint8_t SKY_HOURS = 24;
 static const uint8_t SKY_HIGH_SHIFT = 4;

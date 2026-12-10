@@ -374,7 +374,8 @@ uint8_t* oncore_visibility_message(uint8_t* cursor, uint8_t* record) {
 
 /* An argument's low three bytes, high first (0x549ca); nothing calls
  * it. */
-uint8_t* long_array_get_three(int32_t* arguments, uint8_t index, uint8_t* out) {
+uint8_t* long_array_get_three_bytes(int32_t* arguments, uint8_t index,
+                                    uint8_t* out) {
   const uint32_t value = (uint32_t)long_array_get(arguments, index);
 
   out[0] = (uint8_t)(value >> 16);
@@ -419,7 +420,8 @@ uint8_t* oncore_raw_bytes_encode(int32_t* arguments, uint8_t index,
 
 /* @@Aq's encoder: its mode's byte, bit 1 cleared, so that only modes 0
  * and 1 go, unless the engine takes the others (0x54af2). */
-uint8_t* oncore_aq_encode(int32_t* arguments, uint8_t index, uint8_t* out) {
+uint8_t* oncore_atmosphere_encode(int32_t* arguments, uint8_t index,
+                                  uint8_t* out) {
   static const uint8_t MODE_BIT_1 = 0x02;
   uint8_t mode = (uint8_t)long_array_get(arguments, index);
 

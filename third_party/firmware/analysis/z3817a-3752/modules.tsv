@@ -1277,7 +1277,7 @@
 0x3c65c	flash_test_erase	applications/scpi/handlers/diagnostic	row added by hand for the Z3815A 4010
 0x3c6a4	flash_test_program	applications/scpi/handlers/diagnostic	row added by hand for the Z3815A 4010
 0x3c6fa	flash_test	applications/scpi/handlers/diagnostic	row added by hand for the Z3815A 4010
-0x4a2f6	interval_wait_tick	applications/pll/reading	the loop's one-second TI reading over devices/ti: the wait for the periodic tick, where the seeding gave the Z3815A's backp task; row added by hand for the Z3817A 3752
+0x4a2f6	pps_tick_wait	applications/pll/reading	the loop's one-second TI reading over devices/ti: the wait for the periodic tick, where the seeding gave the Z3815A's backp task; row added by hand for the Z3817A 3752
 0x230e6	console_halt_hook	applications/console	console_init's halt hook; row added by hand for the Z3817A 3752
 0x39d72	scpi_task_create	applications/scpi/engine	row added by hand for the Z3817A 3752
 0x68ac2	exp	platform/math	the C library beside vsprintf; row added by hand for the Z3815A 4010
@@ -1316,7 +1316,7 @@
 0x4d8f8	efc_calibration_fit_linear	applications/pll/stages	row added by hand for the Z3817A 3752
 0x4d4b0	unit_and_reference_check	applications/pll/pllp	row added by hand for the Z3817A 3752
 0x4b234	tc_coefficient_product	applications/pll/stages	row added by hand for the Z3817A 3752
-0x5179e	uptime_marks_expired	services/clock	row added by hand for the Z3817A 3752
+0x5179e	uptime_interval_passed	services/clock	row added by hand for the Z3817A 3752
 0x57280	gps_response_match	applications/gps/oncore	row added by hand for the Z3817A 3752
 0x56858	oncore_position_message	applications/gps/oncore	row added by hand for the Z3817A 3752
 0x5698e	oncore_position_status_message	applications/gps/oncore	row added by hand for the Z3817A 3752

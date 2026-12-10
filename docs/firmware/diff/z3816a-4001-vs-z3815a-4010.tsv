@@ -854,7 +854,7 @@ primary	function	relocated	masked	0x35cee	fpga_verify	devices/fpga	40	0x333c0	40
 primary	function	missing		0x35f98	puck_alive	services/monitors	8				
 primary	function	missing		0x35fa0	puck_report	services/monitors	180				
 primary	function	missing		0x36054	puck_warm	services/monitors	40				
-primary	function	missing		0x3607c	puck_efc_correct	services/monitors	432				
+primary	function	missing		0x3607c	efc_adc_correct	services/monitors	432				
 primary	function	missing		0x3622c	puck_frame_decode	services/monitors	72				
 primary	function	identical	exact	0x36274	porte_read_steady	services/monitors	74	0x3366a	74		
 primary	function	identical	exact	0x362be	portf0_read_steady	services/monitors	74	0x336b4	74		
@@ -1862,7 +1862,7 @@ primary	function	relocated	masked	0x5bfa2	oncore_receiver_id_value	applications/
 primary	function	changed	similar	0x5bfee	gps_channel_count_update	applications/gps/oncore	32	0x55ee6	24	0.625	9 -> 7 instructions: 4 replaced, 0 inserted, 2 deleted; first: moveal #gps,%a0; bset #7,%a0@(1634) -> btst #7,0x10158e; beqs L+14 | bras L+26 -> bras L+16 | moveb %d0,%a0@(1632) -> moveb %d0,0x10158c
 primary	function	missing		0x5c00e	gps_receiver_abilities_update	applications/gps/oncore	128				
 primary	function	missing		0x5c08e	gps_time_raim_supported	applications/gps/oncore	18				
-primary	function	relocated	masked	0x5c0a0	oncore_filter_eight_channels	applications/gps/oncore	16	0x55efe	16		
+primary	function	relocated	masked	0x5c0a0	oncore_filter_software_8_4	applications/gps/oncore	16	0x55efe	16		
 primary	function	changed	fuzzy	0x5c0b0	gps_message_supported	applications/gps/requests	70	0x560b6	70	1.000	23 -> 23 instructions: 5 replaced, 0 inserted, 0 deleted; first: cmpiw #124,%d1 -> cmpiw #107,%d1 | cmpiw #52,%d1 -> cmpiw #53,%d1 | tstb %a1@(1040) -> tstb %a1@(1104)
 primary	function	changed	references	0x5c0f6	gps_request_descriptor	applications/gps/oncore	48	0x560fc	22	0.417	replaced: its callers call this routine in its place; 16 -> 8 instructions: 2 replaced, 3 inserted, 11 deleted; first: movew %sp@(4),%d1; cmpiw #57,%d1 -> movew %sp@(4),%d0 | lsll #5,%d0 -> movel %d0,%d1; lsll #4,%d0
 primary	function	missing		0x5c126	nmea_sentence_text	unassigned/c	110				
@@ -2113,17 +2113,17 @@ primary	function	new	pointer			unassigned/c		0x55cd0	26		7 instructions, found p
 primary	function	new	prologue			unassigned/c		0x55cea	370		105 instructions, found prologue; after nmea_anc_commit; calls: atoi, gps_channel_count_update, other:0x54bea, other:0x54c24, other:0x54c54, other:0x54ec8, strchr, strncmp; strings: 'MODEL #    '
 primary	function	new	pointer			unassigned/c		0x55e5c	26		7 instructions, found pointer; after nmea_anc_commit; calls: other:0x54ec8
 primary	function	new	pointer			unassigned/c		0x55e76	14		4 instructions, found pointer; after nmea_anc_commit
-primary	function	new	pointer			applications/gps/oncore		0x55f0e	16		5 instructions, found pointer; after oncore_filter_eight_channels
-primary	function	new	pointer			applications/gps/oncore		0x55f1e	42		15 instructions, found pointer; after oncore_filter_eight_channels
-primary	function	new	called			applications/gps/oncore		0x55f48	16		5 instructions, found called; after oncore_filter_eight_channels
-primary	function	new	pointer			applications/gps/oncore		0x55f58	16		5 instructions, found pointer; after oncore_filter_eight_channels
-primary	function	new	prologue			applications/gps/oncore		0x55f68	134		43 instructions, found prologue; after oncore_filter_eight_channels
-primary	function	new	pointer			applications/gps/oncore		0x55fee	54		19 instructions, found pointer; after oncore_filter_eight_channels; calls: other:0x55f48; strings: 'Nu//'
-primary	function	new	pointer			applications/gps/oncore		0x56024	54		19 instructions, found pointer; after oncore_filter_eight_channels; calls: other:0x55f58
-primary	function	new	pointer			applications/gps/oncore		0x5605a	36		10 instructions, found pointer; after oncore_filter_eight_channels; calls: other:0x55f68
-primary	function	new	pointer			applications/gps/oncore		0x5607e	16		5 instructions, found pointer; after oncore_filter_eight_channels
-primary	function	new	pointer			applications/gps/oncore		0x5608e	20		6 instructions, found pointer; after oncore_filter_eight_channels
-primary	function	new	pointer			applications/gps/oncore		0x560a2	20		6 instructions, found pointer; after oncore_filter_eight_channels
+primary	function	new	pointer			applications/gps/oncore		0x55f0e	16		5 instructions, found pointer; after oncore_filter_software_8_4
+primary	function	new	pointer			applications/gps/oncore		0x55f1e	42		15 instructions, found pointer; after oncore_filter_software_8_4
+primary	function	new	called			applications/gps/oncore		0x55f48	16		5 instructions, found called; after oncore_filter_software_8_4
+primary	function	new	pointer			applications/gps/oncore		0x55f58	16		5 instructions, found pointer; after oncore_filter_software_8_4
+primary	function	new	prologue			applications/gps/oncore		0x55f68	134		43 instructions, found prologue; after oncore_filter_software_8_4
+primary	function	new	pointer			applications/gps/oncore		0x55fee	54		19 instructions, found pointer; after oncore_filter_software_8_4; calls: other:0x55f48; strings: 'Nu//'
+primary	function	new	pointer			applications/gps/oncore		0x56024	54		19 instructions, found pointer; after oncore_filter_software_8_4; calls: other:0x55f58
+primary	function	new	pointer			applications/gps/oncore		0x5605a	36		10 instructions, found pointer; after oncore_filter_software_8_4; calls: other:0x55f68
+primary	function	new	pointer			applications/gps/oncore		0x5607e	16		5 instructions, found pointer; after oncore_filter_software_8_4
+primary	function	new	pointer			applications/gps/oncore		0x5608e	20		6 instructions, found pointer; after oncore_filter_software_8_4
+primary	function	new	pointer			applications/gps/oncore		0x560a2	20		6 instructions, found pointer; after oncore_filter_software_8_4
 primary	function	new	prologue			applications/gps/requests		0x562bc	208		70 instructions, found prologue; after gps_request_build; calls: gps_request_descriptor, other:0x50286, psos_mode
 primary	function	new	prologue			applications/gps/oncore		0x56622	260		87 instructions, found prologue; after gps_response_match; calls: memcpy, sprintf, strcat; strings: '%s%s<cr><lf>'
 primary	label	missing		0x8000	installer_records	data	2048				

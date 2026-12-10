@@ -854,7 +854,7 @@ primary	function	relocated	masked	0x35cee	fpga_verify	devices/fpga	40	0x2442c	40
 primary	function	missing		0x35f98	puck_alive	services/monitors	8				
 primary	function	missing		0x35fa0	puck_report	services/monitors	180				
 primary	function	missing		0x36054	puck_warm	services/monitors	40				
-primary	function	missing		0x3607c	puck_efc_correct	services/monitors	432				
+primary	function	missing		0x3607c	efc_adc_correct	services/monitors	432				
 primary	function	missing		0x3622c	puck_frame_decode	services/monitors	72				
 primary	function	identical	exact	0x36274	porte_read_steady	services/monitors	74	0x246d6	74		
 primary	function	identical	exact	0x362be	portf0_read_steady	services/monitors	74	0x24720	74		
@@ -1862,7 +1862,7 @@ primary	function	relocated	masked	0x5bfa2	oncore_receiver_id_value	applications/
 primary	function	missing		0x5bfee	gps_channel_count_update	applications/gps/oncore	32				
 primary	function	changed	references	0x5c00e	gps_receiver_abilities_update	applications/gps/oncore	128	0x5279a	64	0.174	replaced: its callers call this routine in its place; 29 -> 17 instructions: 15 replaced, 0 inserted, 12 deleted; calls removed: %pc@(gps_channel_count_update); first: movel %a2,%sp@-; moveal #gps,%a2 -> moveal #gps,%a0; moveb %a0@(1812),%d0 | bset #5,%a2@(1634); cmpil #0x4a01b6,%a2@(1456) -> moveb #8,%a0@(1810); bras L+62
 primary	function	changed	fuzzy	0x5c08e	gps_time_raim_supported	applications/gps/oncore	18	0x527da	18	1.000	6 -> 6 instructions: 1 replaced, 0 inserted, 0 deleted; first: btst #5,0x10158e -> btst #4,0x10158e
-primary	function	changed	fuzzy	0x5c0a0	oncore_filter_eight_channels	applications/gps/oncore	16	0x527ec	16	1.000	5 -> 5 instructions: 1 replaced, 0 inserted, 0 deleted; first: btst #2,0x10158e -> btst #5,0x10158e
+primary	function	changed	fuzzy	0x5c0a0	oncore_filter_software_8_4	applications/gps/oncore	16	0x527ec	16	1.000	5 -> 5 instructions: 1 replaced, 0 inserted, 0 deleted; first: btst #2,0x10158e -> btst #5,0x10158e
 primary	function	changed	fuzzy	0x5c0b0	gps_message_supported	applications/gps/requests	70	0x52824	70	1.000	23 -> 23 instructions: 5 replaced, 0 inserted, 0 deleted; first: cmpiw #124,%d1 -> cmpiw #135,%d1 | cmpiw #52,%d1 -> cmpiw #53,%d1 | tstb %a1@(1040) -> tstb %a1@(1172)
 primary	function	changed	fuzzy	0x5c0f6	gps_request_descriptor	applications/gps/oncore	48	0x5286a	48	1.000	16 -> 16 instructions: 1 replaced, 0 inserted, 0 deleted; first: cmpiw #57,%d1 -> cmpiw #64,%d1
 primary	function	relocated	masked	0x5c126	nmea_sentence_text	unassigned/c	110	0x5289a	110		
@@ -2148,8 +2148,8 @@ primary	function	new	prologue			applications/gps/oncore		0x51cfe	166		62 instruc
 primary	function	new	gap			applications/gps/oncore		0x51da4	48		19 instructions, found gap; after oncore_cable_delay_decode; calls: byte_copy_optional
 primary	function	new	prologue			applications/gps/receiver		0x5214c	82		23 instructions, found prologue; after satellites_in_use; calls: satellite_sets_build, satellite_status_list
 primary	function	new	gap			applications/gps/oncore		0x5272a	14		4 instructions, found gap; after nmea_leap_second_due
-primary	function	new	gap			applications/gps/oncore		0x527fc	20		6 instructions, found gap; after oncore_filter_eight_channels
-primary	function	new	gap			applications/gps/oncore		0x52810	20		6 instructions, found gap; after oncore_filter_eight_channels
+primary	function	new	gap			applications/gps/oncore		0x527fc	20		6 instructions, found gap; after oncore_filter_software_8_4
+primary	function	new	gap			applications/gps/oncore		0x52810	20		6 instructions, found gap; after oncore_filter_software_8_4
 primary	function	new	prologue			unassigned/c		0x53468	86		31 instructions, found prologue; after nmea_decode_anc_date_time; calls: satellite_add_to_set
 primary	function	new	pointer			unassigned/c		0x535ee	30		10 instructions, found pointer; after nmea_decode_ssd_cable_delay; calls: nmea_decode_2_digits; strings: 'Nu o'
 primary	function	new	pointer			unassigned/c		0x536ae	42		13 instructions, found pointer; after nmea_gsv_gather

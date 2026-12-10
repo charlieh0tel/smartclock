@@ -80,9 +80,9 @@ typedef enum __attribute__((packed)) gps_receiver_number {
   GPS_RECEIVER_ALTERNATE = 1,
 } gps_receiver_number;
 
-/* The console's override of the GPS reference's validity,
- * reference_valid_override_request (0x100c68), which force_1pps
- * (diag_force_1pps, 0x1b68c) sets from -1, 0 or 1. */
+/* The console's override of a reference's validity, its record's
+ * override, which force_gps_1pps and force_ext_1pps
+ * (diag_force_gps_1pps, diag_force_ext_1pps) set from -1, 0 or 1. */
 typedef enum __attribute__((packed)) gps_reference_override {
   GPS_REFERENCE_OVERRIDE_NONE = 0x00,
   GPS_REFERENCE_OVERRIDE_VALID = 0x01,
@@ -2002,7 +2002,7 @@ typedef struct gps_reference_record {
  * eight channels'.  gps_print_time_raim tests the time RAIM's (0x53c02),
  * the tps commit 0x40 for the hold height's type (0x5d1e0),
  * gps_message_supported 0x08 and the time RAIM's, and
- * oncore_filter_eight_channels 0x04, which nothing sets. */
+ * oncore_filter_software_8_4 0x04, which nothing sets. */
 typedef enum __attribute__((packed)) gps_field_592_bit {
   GPS_FIELD_592_BIT_2 = 0x04,
   GPS_FIELD_592_BIT_3 = 0x08, /* the ID's commit clears it; nothing sets it */
@@ -2478,7 +2478,7 @@ typedef enum __attribute__((packed)) pll_powerup_state {
   PLL_POWERUP_LEAP_SECONDS = 7,
 } pll_powerup_state;
 
-/* pll_check_reference's states, pll.reference_check_state. */
+/* pll_reference_check's states, pll.reference_check_state. */
 typedef enum __attribute__((packed)) pll_reference_check_state {
   PLL_REFERENCE_START = 0,
   PLL_REFERENCE_FIRST = 1,
@@ -2792,7 +2792,7 @@ typedef struct pll_state {
                                       mode; powerup goes back to state 3 */
   uint8_t field_005;
   pll_reference_check_state
-      reference_check_state; /* +0x06: pll_check_reference's */
+      reference_check_state; /* +0x06: pll_reference_check's */
   uint8_t field_007[5];
   pll_startup_state startup_state; /* +0x0c: startup_pll's, which
                                       efc_history_update tests in stage 5 */

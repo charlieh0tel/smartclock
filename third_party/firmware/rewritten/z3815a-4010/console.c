@@ -247,7 +247,7 @@ void print_leap_check_state(void) {
 }
 
 /* The word efc_comp_debug: efc_compensation_debug, which has
- * puck_efc_correct print its figures while it is 1 (0x2c742). */
+ * efc_adc_correct print its figures while it is 1 (0x2c742). */
 void diag_efc_comp_debug(uint32_t debug) { efc_compensation_debug = debug; }
 
 /* The word puck: puck_report (0x2c74e). */

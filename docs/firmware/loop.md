@@ -692,8 +692,8 @@ but not a power-up.  The same two parameters write them,
 maximum (`0x4ae46`, `0x4aeb8`); neither descriptor (`0x44a58`,
 `0x44a94`) marks its value saved, and the time constant in force is
 `pll` + `0x3c8` (`0x102a62`).  The kind is the calibration block's byte at the
-EEPROM's `0x40009c` (`oscillator_kind`, `0x10222e`, read by
-`oscillator_kind_read`, `0x418ec`, 0 for an erased byte), which
+EEPROM's `0x40009c` (`oscillator_type`, `0x10222e`, read by
+`oscillator_type_read`, `0x418ec`, 0 for an erased byte), which
 `:DIAGnostic:ROSCillator:TYPE` sets to 0 or 1 before a power-on reset
 (`0x3c38a`).  Kind 1 sets τ to 500 s in `pll_init` (`0x4ca4e`), which
 runs after the block's copy and at each restart of the loop; any other

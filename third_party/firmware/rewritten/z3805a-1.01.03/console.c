@@ -382,7 +382,7 @@ void diag_efc_rep(void) {
 }
 
 /* The word clr_satview: clears the Sat View page's statistics (0x1bae8). */
-void diag_clr_satview(void) { sky_statistics_clear(); }
+void diag_clr_satview(void) { satellite_view_clear(); }
 
 /* The console's words ps, mem_rep and s_rep: the kernel's process, memory
  * and stack reports (ps_word, mem_rep_word, s_rep_word).  The console passes

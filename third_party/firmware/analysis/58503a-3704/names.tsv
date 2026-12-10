@@ -2787,4 +2787,4 @@ installer::0x103a20	function	installer_duarta_drain_loop	read	installer_duarta_d
 # 0x23b46	leds_update	references	0.000
 # 0x29032	status_update_rqs	references	0.000
 # 0x45cd6	temporary_hold_clear	references	0.000
-# 0x46388	pll_check_reference	references	0.000
+# 0x46388	pll_reference_check	references	0.000

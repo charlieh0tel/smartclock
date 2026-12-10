@@ -80,9 +80,9 @@ typedef enum __attribute__((packed)) gps_receiver_number {
   GPS_RECEIVER_ALTERNATE = 1,
 } gps_receiver_number;
 
-/* The console's override of the GPS reference's validity,
- * reference_valid_override_request (0x100c68), which force_1pps
- * (diag_force_1pps, 0x1b68c) sets from -1, 0 or 1. */
+/* The console's override of a reference's validity, its record's
+ * override, which force_gps_1pps and force_ext_1pps
+ * (diag_force_gps_1pps, diag_force_ext_1pps) set from -1, 0 or 1. */
 typedef enum __attribute__((packed)) gps_reference_override {
   GPS_REFERENCE_OVERRIDE_NONE = 0x00,
   GPS_REFERENCE_OVERRIDE_VALID = 0x01,
@@ -1349,10 +1349,10 @@ typedef struct gps_command_log_entry {
                                     gps_message_to_text's text, the first byte
                                     after the ID in hex; NUL (0x5142c) */
   gps_argument_mode query;       /* +0x09: the command's; printed q, else c */
-  uint8_t from_clock; /* +0x0a: status_snapshot_time's: 0 when the clock is
+  uint8_t from_clock; /* +0x0a: gps_date_time_local's: 0 when the clock is
                          set, the date and time its; else 1 (0x51442) */
   uint8_t field_0b;   /* never written */
-  uint32_t date;      /* +0x0c: status_snapshot_time's, local */
+  uint32_t date;      /* +0x0c: gps_date_time_local's, local */
   time_of_day
       time; /* +0x10: likewise; gps_print_command passes it to format_time */
 } gps_command_log_entry;
@@ -2176,7 +2176,7 @@ typedef struct gps_state {
   uint8_t field_39b;
   /* raim_monitor's record of the last Time RAIM alarm detected, which
      gps_print_time_raim prints (0x4c2d6 to 0x4c3e2): its date and time
-     (status_snapshot_time, 0x4f842), the sigma before it and the
+     (gps_date_time_local, 0x4f842), the sigma before it and the
      channels' time estimates (0x4f846 to 0x4f858) */
   uint32_t raim_alarm_date;
   time_of_day raim_alarm_time;
@@ -2284,7 +2284,7 @@ typedef struct gps_state {
   /* The tracking log's channels, packed by gps_track_words_pack: 10 bits a
      channel from the top of [0], 5 of satellite (32 as 10), 3 of mode (0;
      1 for 1 and 2; else mode - 1) and 2 of signal strength
-     (gps_receiver_strength_bits), 80 bits in all, as the 58503A's. */
+     (gps_strength_bits), 80 bits in all, as the 58503A's. */
   uint32_t track_words[3];
   /* Each channel's 2-bit mode (gps_receiver_mode_bits) and 2-bit signal
      strength from the top, packed when a track is lost
@@ -2351,7 +2351,7 @@ typedef enum __attribute__((packed)) pll_powerup_state {
   PLL_POWERUP_LEAP_SECONDS = 7,
 } pll_powerup_state;
 
-/* pll_check_reference's states, pll.reference_check_state. */
+/* pll_reference_check's states, pll.reference_check_state. */
 typedef enum __attribute__((packed)) pll_reference_check_state {
   PLL_REFERENCE_START = 0,
   PLL_REFERENCE_FIRST = 1,
@@ -2522,7 +2522,7 @@ typedef struct pll_state {
                                       mode; powerup goes back to state 3 */
   uint8_t field_005;
   pll_reference_check_state
-      reference_check_state; /* +0x06: pll_check_reference's */
+      reference_check_state; /* +0x06: pll_reference_check's */
   uint8_t field_007[5];
   pll_startup_state startup_state; /* +0x0c: startup_pll's */
   uint8_t field_00d;

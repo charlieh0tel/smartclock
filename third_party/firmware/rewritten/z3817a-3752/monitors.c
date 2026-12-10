@@ -488,7 +488,7 @@ void hmon_reset(void) {
  * ready and its link is alive (puck_warm); of any other kind, once the
  * uptime is past oven_warmup_seconds (0x31e16). */
 uint8_t oscillator_ready(void) {
-  if (oscillator_kind == 0) {
+  if (oscillator_type == 0) {
     return puck_warm() != 0;
   }
   return get_uptime() > oven_warmup_seconds;
@@ -545,7 +545,7 @@ static const uint32_t PUCK_ALIVE_SECONDS = 10;
  * 500000; and the EFC written is pll.efc, plus the correction while
  * corrections are on.  While efc_adc_debug is 1 it prints the error, the
  * correction, the EFC written and the reading, whatever the error.  The
- * Z3815A 4010's puck_efc_correct adds a thousandth of each error to the
+ * Z3815A 4010's efc_adc_correct adds a thousandth of each error to the
  * correction, restarts it from the error over :DADC and logs an error out
  * of range. */
 void efc_adc_correct(void) {
@@ -756,7 +756,7 @@ static void monitors_gps_pps_pick(void) {
  * unconfirmed and both verdicts dead, as a sync state that takes the
  * pulse for dead does; then gps_pps_dead is picked afresh.  The 58503A
  * 3704's hmon_task tests gps.pps_check_disabled alone. */
-void gps_pps_pass_update(void) {
+void gps_pps_dead_update(void) {
   if (gps_pps_from_engine == 0 || pll.timeref_select != gps_pps_timeref) {
     return;
   }
@@ -955,7 +955,7 @@ void pps_monitors_reset(void) {
       pll.efc, scpi_value_DIAGnostic_ROSCillator_EFControl_DADC));
   puck.correction = 0.0f;
   puck.error_sum = 0.0f;
-  puck.correction_restart = oscillator_kind == 0;
+  puck.correction_restart = oscillator_type == 0;
   puck_alive = 1;
   puck_alive_until = get_uptime() + PUCK_ALIVE_SECONDS;
   efc_adc_debug = 0;
@@ -978,12 +978,12 @@ static bool monitors_period_up(uint16_t* count, uint16_t period) {
  * (efc_write_dithered, which takes the oscillator's frames first), counts
  * its pass for the watchdog, toggles the heartbeat LED and reports the
  * watchdog, updates the reference pulse's dead flag
- * (gps_pps_pass_update), checks the reference pulse and the internal
+ * (gps_pps_dead_update), checks the reference pulse and the internal
  * 1PPS, reporting each one's failure once it has lasted and its end,
  * steps the health monitor's channels, checks the EFC, and composes and
  * writes the lamps, blinking, their phase stepped each 20th pass, and
  * unstepped when asked (0x34332).  The 58503A 3704's but for
- * gps_pps_pass_update in place of its gps.pps_check_disabled test, the
+ * gps_pps_dead_update in place of its gps.pps_check_disabled test, the
  * heartbeat on OP6, a reference pulse failure after 12289 checks, neither
  * counted nor reported while gps_pps_unset_flag is set, and the lamps' 20
  * passes and phase.  Both pulse tests read one result, D5 in the image:
@@ -1034,7 +1034,7 @@ void hmon_task(void) {
         board_leds_change(0, HEARTBEAT);
       }
     }
-    gps_pps_pass_update();
+    gps_pps_dead_update();
     if (monitors_period_up(&gps_check_ticks, PPS_CHECK_TICKS)) {
       checked = gps_pps_check();
     }

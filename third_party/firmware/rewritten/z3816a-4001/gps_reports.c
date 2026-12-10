@@ -4,7 +4,7 @@
  * command_log_add, whose decompiler's reading writes the entry field by field
  * where the image's builds it in its frame and copies it whole, the 58503A's
  * code but for this image's entry, its sender first, and its date and time,
- * status_snapshot_time's (docs/firmware/z3816a-4001.md, "The function check").
+ * gps_date_time_local's (docs/firmware/z3816a-4001.md, "The function check").
  * Its comments' addresses are the Z3816A's.  Each function keeps its generated
  * prototype. With them, from the 58503A 3704's rewritten/gps_reports.c, of its
  * functions, those the Z3816A's code carries (identical or relocated by
@@ -38,7 +38,7 @@ int32_t command_log_add(gps_running_command* command, char* text) {
   entry.argument_text[1] = text[ARGUMENT_TEXT + 1];
   entry.argument_text[2] = 0;
   entry.query = command->query;
-  status_snapshot_time(&entry.date, &entry.time, &entry.from_clock);
+  gps_date_time_local(&entry.date, &entry.time, &entry.from_clock);
 
   gps_command_log_entry* next =
       gps_reports_log_next(&command_log, command_log.write);
@@ -1373,7 +1373,7 @@ void satellite_view_gather(void) {
   time_of_day time;
   uint8_t from_clock;
 
-  status_snapshot_time(&date, &time, &from_clock);
+  gps_date_time_local(&date, &time, &from_clock);
   if (time.hour >= GPS_REPORTS_VIEW_HOURS) {
     return;
   }

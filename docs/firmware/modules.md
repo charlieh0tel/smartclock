@@ -158,7 +158,7 @@ Where the approved layering named a module and the code says otherwise
 | `scpi/format` | 21 | the response formatters, `scpi_format_response` |
 | `scpi/requests` | 7 | the SCPI task's side of `pllc_exchange`: `pllc_request_a` to `_e` |
 | `scpi/handlers/*` | 305 | a module to a root keyword: `common` (`*` commands, 13), `status` (20), `system` (22), `source_gpsystem` (34), `source_ptime` (23), `source_pulse` (12), `source_roscillator` (26), `output` (10), `led` (11), `format` (2), `sense` (2), `diagnostic` (48), `sample` (24, the test tree), `douglas` (9), `kenneth` (4), `robin` (18, with its parser), `stubs` (24, the four-letter entries that fail, `scpi/undocumented.md`), `misc` (3, `:DANA?`, which reads the error queue, and `:RTCM?`) |
-| `pll/pllp` | 18 | the pllp task and its state: `pll_init`, `pllp_task`, `pll_check_reference`, `pll_stage_status`, `pll_mode`, `get_ffom`; `pll` |
+| `pll/pllp` | 18 | the pllp task and its state: `pll_init`, `pllp_task`, `pll_reference_check`, `pll_stage_status`, `pll_mode`, `get_ffom`; `pll` |
 | `pll/reading` | 3 | `interval_next_reading` (9 callers), the loop's one-second reading |
 | `pll/stages` | 15 | `loop.md`'s stages: `powerup`, `coarse`, `fine`, `startup_pll`, `pll_normal`, `holdover`, `holdover_recovery` |
 | `pll/aging` | 17 | the curv task's aging fit: `efc_history_update`, `curv_task`, `aging_fit` |

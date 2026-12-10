@@ -10503,7 +10503,7 @@ void nv_clear_and_reset(void);
 void gpt_input_capture_2_interrupt(void);
 void pwma_force_level(char param_1);
 pll_stage_result powerup(bool same_stage);
-pll_stage_result pll_check_reference(bool same_stage);
+pll_stage_result pll_reference_check(bool same_stage);
 void clock_set_from_reference(void);
 void selftest_request(int32_t index,int32_t source);
 void douglas_state_done(void);
@@ -37144,7 +37144,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* powerup: rewritten in pll_stages.c */
 
 /* 00046188 */
-/* pll_check_reference: rewritten in pllp.c */
+/* pll_reference_check: rewritten in pllp.c */
 
 /* 00046290 */
 /* clock_set_from_reference: rewritten in pllp.c */

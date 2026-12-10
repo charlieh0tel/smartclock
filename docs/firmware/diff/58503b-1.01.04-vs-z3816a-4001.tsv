@@ -1479,7 +1479,7 @@ primary	function	identical	exact	0x496c8	pllp_start_nothing_b	applications/pll/p
 primary	function	changed	fuzzy	0x496ca	nv_clear_and_reset	services/nv	46	0x4ae10	46	1.000	13 -> 13 instructions: 1 replaced, 0 inserted, 0 deleted; first: movew #2972,%sp@- -> movew #3774,%sp@-
 primary	function	relocated	masked	0x496f8	power_on_reset	applications/pll/pll_scpi	32	0x4ae3e	32		
 primary	function	changed	similar	0x498a8	powerup	unassigned/c	136	0x4b102	138	0.873	35 -> 36 instructions: 14 replaced, 3 inserted, 2 deleted; first: moveal #gps,%a4; movel #interval_next_reading,%d4 -> moveal #interval_next_reading,%a4; movel #gps_reference_good,%d4 | moveq #0,%d3; lea %a3@(2),%a2 -> moveq #0,%d2; lea %a3@(2),%a0 | beqs L+64 -> beqs L+66
-primary	function	changed	references	0x49bc2	pll_check_reference	unassigned/unknown	66	0x4b424	256	0.000	replaced: its callers call this routine in its place; 19 -> 76 instructions: 2 replaced, 57 inserted, 0 deleted; calls added: clock_set_from_reference, counter_reset, interval_next_reading, interval_rearm, interval_wait_reading; first: orib #40,%d6; oriw #57,0x20 -> orib #32,%d6; oriw #5116,%a0@(1,%d0:w)
+primary	function	changed	references	0x49bc2	pll_reference_check	unassigned/unknown	66	0x4b424	256	0.000	replaced: its callers call this routine in its place; 19 -> 76 instructions: 2 replaced, 57 inserted, 0 deleted; calls added: clock_set_from_reference, counter_reset, interval_next_reading, interval_rearm, interval_wait_reading; first: orib #40,%d6; oriw #57,0x20 -> orib #32,%d6; oriw #5116,%a0@(1,%d0:w)
 primary	function	relocated	masked	0x49cca	clock_set_from_reference	applications/pll/pllp	150	0x4b524	150		
 primary	function	changed	similar	0x49d60	selftest_request	applications/pll/pll_scpi	26	0x4b5ba	34	0.909	5 -> 6 instructions: 1 replaced, 1 inserted, 0 deleted; first: bnes L+24 -> bnes L+32 | - -> moveb %sp@(11),other:0x1032fc
 primary	function	relocated	masked	0x49d7a	douglas_state_done	applications/scpi/handlers/douglas	40	0x4b5dc	40		
@@ -1551,7 +1551,7 @@ primary	function	changed	callees	0x4e9d2	bit_4_set	applications/screen	16	0x50cf
 primary	function	changed	similar	0x4e9e2	bits_6_7_any	applications/screen	44	0x50d06	44	0.875	16 -> 16 instructions: 2 replaced, 5 inserted, 5 deleted; first: movew #6,%sp@-; movew %sp@(10),%sp@- -> pea 0x6 | addql #4,%sp -> addql #6,%sp; moveb %d0,%sp@-
 primary	function	changed	similar	0x4ea0e	bits_8_9_any	applications/screen	44	0x50d32	44	0.875	16 -> 16 instructions: 2 replaced, 5 inserted, 5 deleted; first: movew #8,%sp@-; movew %sp@(10),%sp@- -> pea 0x8 | addql #4,%sp -> addql #6,%sp; moveb %d0,%sp@-
 primary	function	identical	exact	0x4ea3a	status_screen_mode_suffix	unassigned/c	90	0x50d5e	90		
-primary	function	relocated	masked	0x4eb68	status_snapshot_time	unassigned/c	84	0x50e8c	84		
+primary	function	relocated	masked	0x4eb68	gps_date_time_local	unassigned/c	84	0x50e8c	84		
 primary	function	changed	fuzzy	0x4ebbc	status_snapshot	applications/screen	820	0x50ee0	820	1.000	185 -> 185 instructions: 3 replaced, 0 inserted, 0 deleted; first: movel %a4@(54),%sp@- -> movel %a4@(66),%sp@- | movel %a4@(970),%a2@(32) -> movel %a4@(1760),%a2@(32) | moveb %a4@(991),%a2@(335) -> moveb %a4@(1785),%a2@(335)
 primary	function	relocated	masked	0x4eef0	status_screen	applications/screen	198	0x51214	198		
 primary	function	relocated	masked	0x4f710	status_screen_print	applications/screen	44	0x51a4c	44		
@@ -1613,12 +1613,12 @@ primary	function	identical	exact	0x54954	long_array_get	applications/gps/oncore	
 primary	function	identical	exact	0x54974	long_array_set	applications/gps/oncore	22	0x56cd0	22		
 primary	function	identical	exact	0x5498a	long_array_get_byte	applications/gps/oncore	30	0x56ce6	30		
 primary	function	identical	exact	0x549a8	long_array_get_word	applications/gps/oncore	34	0x56d04	34		
-primary	function	identical	exact	0x549ca	long_array_get_three	unassigned/unknown	42	0x56d26	42		
+primary	function	identical	exact	0x549ca	long_array_get_three_bytes	unassigned/unknown	42	0x56d26	42		
 primary	function	identical	exact	0x549f4	long_array_get_long	applications/gps/oncore	56	0x56d50	56		
 primary	function	identical	exact	0x54a2c	oncore_raw_id_encode	unassigned/unknown	44	0x56d88	44		
 primary	function	relocated	masked	0x54a58	oncore_raw_bytes_encode	unassigned/unknown	128	0x56db4	128		
 primary	function	identical	exact	0x54ad8	long_array_get_long_prefixed	applications/gps/oncore	26	0x56e34	26		
-primary	function	relocated	masked	0x54af2	oncore_aq_encode	unassigned/unknown	50	0x56e4e	50		
+primary	function	relocated	masked	0x54af2	oncore_atmosphere_encode	unassigned/unknown	50	0x56e4e	50		
 primary	function	relocated	masked	0x54b24	oncore_cable_delay_encode	applications/gps/oncore	72	0x56e80	72		
 primary	function	identical	exact	0x54b6c	byte_copy_optional	applications/gps/oncore	28	0x56ec8	28		
 primary	function	identical	exact	0x54b88	word_copy_advance	applications/gps/oncore	30	0x56ee4	30		
@@ -1680,8 +1680,8 @@ primary	function	relocated	masked	0x55f1e	oncore_filter_utc_offset	unassigned/un
 primary	function	relocated	masked	0x55f48	oncore_filter_six_channels	applications/gps/oncore	16	0x582f6	16		
 primary	function	relocated	masked	0x55f58	oncore_filter_eight_channels	applications/gps/oncore	16	0x58306	16		
 primary	function	relocated	masked	0x55f68	oncore_filter_channels	unassigned/unknown	134	0x58316	134		
-primary	function	relocated	masked	0x55fee	oncore_filter_selftest_again	unassigned/unknown	54	0x5839c	54		
-primary	function	relocated	masked	0x56024	oncore_filter_selftest_8_again	unassigned/unknown	54	0x583d2	54		
+primary	function	relocated	masked	0x55fee	oncore_filter_six_channels_retest	unassigned/unknown	54	0x5839c	54		
+primary	function	relocated	masked	0x56024	oncore_filter_eight_channels_retest	unassigned/unknown	54	0x583d2	54		
 primary	function	relocated	masked	0x5605a	oncore_filter_traim	unassigned/unknown	36	0x58408	36		
 primary	function	relocated	masked	0x5607e	oncore_filter_ignored_satellites	unassigned/unknown	16	0x5842c	16		
 primary	function	relocated	masked	0x5608e	oncore_filter_software_8_4	unassigned/unknown	20	0x5843c	20		

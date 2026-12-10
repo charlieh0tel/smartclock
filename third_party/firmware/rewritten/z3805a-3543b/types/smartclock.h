@@ -1677,7 +1677,7 @@ typedef enum __attribute__((packed)) pll_powerup_state {
   PLL_POWERUP_LEAP_SECONDS = 7,
 } pll_powerup_state;
 
-/* pll_check_reference's states, pll.reference_check_state. */
+/* pll_reference_check's states, pll.reference_check_state. */
 typedef enum __attribute__((packed)) pll_reference_check_state {
   PLL_REFERENCE_START = 0,
   PLL_REFERENCE_FIRST = 1,
@@ -1835,7 +1835,7 @@ typedef struct pll_state {
                                       mode; powerup goes back to state 3 */
   uint8_t field_005;
   pll_reference_check_state
-      reference_check_state; /* +0x06: pll_check_reference's */
+      reference_check_state; /* +0x06: pll_reference_check's */
   uint8_t field_007[5];
   pll_startup_state startup_state; /* +0x0c: startup_pll's */
   uint8_t field_00d;

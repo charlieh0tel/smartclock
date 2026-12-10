@@ -781,7 +781,7 @@ primary	function	changed	similar	0x33a04	watchdog_report	services/monitors	214	0
 primary	function	relocated	masked	0x33ada	exception_record_clear	services/log	20	0x32f5c	20		
 primary	function	relocated	masked	0x33aee	log_reset_cause	services/log	332	0x32f70	332		
 primary	function	changed	similar	0x33c3a	gps_pps_monitor_reset	services/monitors	58	0x330bc	32	0.750	10 -> 6 instructions: 0 replaced, 0 inserted, 4 deleted; first: clrb reference_pps_dead; moveb #1,reference_pp2s_dead -> -
-primary	function	changed	similar	0x33c74	gps_pps_pass_update	unassigned/c	148	0x330dc	78	0.596	39 -> 18 instructions: 14 replaced, 0 inserted, 21 deleted; first: movel %a4,%sp@-; movel %a3,%sp@- -> moveal #gps,%a0; tstb %a0@(1497) | bras L+116; btst #4,%a1@(1450) -> bras L+68; btst #3,%a0@(1544) | bnes L+126; cmpib #9,%a1@(1355) -> bnes L+76; cmpib #9,%a0@(1427)
+primary	function	changed	similar	0x33c74	gps_pps_dead_update	unassigned/c	148	0x330dc	78	0.596	39 -> 18 instructions: 14 replaced, 0 inserted, 21 deleted; first: movel %a4,%sp@-; movel %a3,%sp@- -> moveal #gps,%a0; tstb %a0@(1497) | bras L+116; btst #4,%a1@(1450) -> bras L+68; btst #3,%a0@(1544) | bnes L+126; cmpib #9,%a1@(1355) -> bnes L+76; cmpib #9,%a0@(1427)
 primary	function	changed	similar	0x33d08	gps_pps_check	services/monitors	1088	0x3312a	510	0.561	309 -> 144 instructions: 83 replaced, 17 inserted, 182 deleted; calls removed: %a0@, debug_printf; first: linkw %fp,#-4; moveml %d2-%d7/%a2-%a4,%sp@- -> linkw %fp,#-2; moveml %d3-%d7/%a2-%a3,%sp@- | moveal #gps,%a4; movel #reference_pp2s_dead,%d3 -> moveal #gps,%a1; movel #task_dmessage,%d6 | cmpib #1,%a4@(1376); beqs L+86 -> moveb gps_pps_dead,%d1; tstb %a1@(1497)
 primary	function	relocated	masked	0x34148	internal_pps_monitor_reset	services/monitors	20	0x33328	20		
 primary	function	relocated	masked	0x3415c	internal_pps_check	services/monitors	192	0x3333c	192		
@@ -1291,15 +1291,15 @@ primary	function	relocated	masked	0x4163e	lifetime_efc_save	services/records	16	
 primary	function	relocated	masked	0x4164e	lifetime_event_run	services/records	54	0x409b2	54		
 primary	function	relocated	masked	0x41684	lifetime_update	services/records	184	0x409e8	184		
 primary	function	relocated	masked	0x4173c	save_calibration_block	services/records	190	0x40aa0	190		
-primary	function	changed	references	0x417fa	efc_calibration_defaults	unassigned/c	58	0x40b5e	76	0.200	replaced: its callers call this routine in its place; 9 -> 21 instructions: 2 replaced, 17 inserted, 5 deleted; calls added: other:0x40c62; first: - -> movel %d2,%sp@-; jsr other:0x40c62 | tstb oscillator_kind; bnes L+36 -> movel #0x2b0cbccc,scpi_value_DIAGnostic_ROSCillator_EFControl_DADC; movel %sp@+,%d2
+primary	function	changed	references	0x417fa	efc_calibration_defaults	unassigned/c	58	0x40b5e	76	0.200	replaced: its callers call this routine in its place; 9 -> 21 instructions: 2 replaced, 17 inserted, 5 deleted; calls added: other:0x40c62; first: - -> movel %d2,%sp@-; jsr other:0x40c62 | tstb oscillator_type; bnes L+36 -> movel #0x2b0cbccc,scpi_value_DIAGnostic_ROSCillator_EFControl_DADC; movel %sp@+,%d2
 primary	function	relocated	masked	0x41834	efc_calibration_read	unassigned/c	132	0x40baa	132		
 primary	function	relocated	masked	0x418b8	record_float_or_default	unassigned/c	32	0x40c2e	32		
 primary	function	identical	exact	0x418d8	record_word_or_default	unassigned/c	20	0x40c4e	20		
-primary	function	changed	references	0x418ec	oscillator_kind_read	unassigned/c	36	0x40c66	56	0.444	replaced: its callers call this routine in its place; 8 -> 19 instructions: 5 replaced, 11 inserted, 0 deleted; calls added: %pc@(other:0x40c62); first: tstb %sp@(4); bnes L+16 -> movel %a2,%sp@-; moveal #oscillator_kind,%a2 | bnes L+24; clrb oscillator_kind -> bnes L+28; clrb %a2@ | moveb 0x40009c,oscillator_kind -> moveb 0x40009c,%a2@; jsr %pc@(other:0x40c62)
+primary	function	changed	references	0x418ec	oscillator_type_read	unassigned/c	36	0x40c66	56	0.444	replaced: its callers call this routine in its place; 8 -> 19 instructions: 5 replaced, 11 inserted, 0 deleted; calls added: %pc@(other:0x40c62); first: tstb %sp@(4); bnes L+16 -> movel %a2,%sp@-; moveal #oscillator_type,%a2 | bnes L+24; clrb oscillator_type -> bnes L+28; clrb %a2@ | moveb 0x40009c,oscillator_type -> moveb 0x40009c,%a2@; jsr %pc@(other:0x40c62)
 primary	function	changed	similar	0x41910	calibration_block_read	services/records	156	0x40cf0	160	0.989	44 -> 45 instructions: 0 replaced, 1 inserted, 0 deleted; calls added: %pc@(other:0x40c9e); first: - -> jsr %pc@(other:0x40c9e)
 primary	function	relocated	masked	0x419ac	calibration_block_save_reported	services/records	32	0x40d90	32		
 primary	function	relocated	masked	0x419cc	efc_calibration_done	unassigned/c	40	0x40db0	40		
-primary	function	relocated	masked	0x419f4	oscillator_kind_done	unassigned/c	36	0x40dd8	36		
+primary	function	relocated	masked	0x419f4	oscillator_type_done	unassigned/c	36	0x40dd8	36		
 primary	function	relocated	masked	0x41a5e	save_parameter_record	services/records	156	0x40e5a	156		
 primary	function	changed	similar	0x41afa	parameter_record_read	services/records	122	0x40ef6	124	0.985	32 -> 33 instructions: 4 replaced, 1 inserted, 0 deleted; first: - -> moveq #1,%d3 | bnes L+32 -> bnes L+34 | bras L+34 -> bras L+36
 primary	function	relocated	masked	0x41b74	parameter_record_save_reported	services/records	32	0x40f72	32		
@@ -1472,7 +1472,7 @@ primary	function	changed	similar	0x49b1e	pll_normal	applications/pll/stages	1380
 primary	function	changed	similar	0x4a13a	gps_reference_update	applications/pll/stages	126	0x49f0c	106	0.783	39 -> 30 instructions: 11 replaced, 2 inserted, 11 deleted; first: movel %a4,%sp@- -> - | moveal #gps_reference_questionable,%a1; moveal #gps,%a4 -> moveb 0x1013b0,%d1 | bnes L+48 -> bnes L+22
 primary	function	relocated	masked	0x4a1b8	fine_sync_adjust	applications/pll/stages	218	0x49f76	218		
 primary	function	changed	similar	0x4a292	sync_perform	applications/pll/stages	100	0x4a050	140	0.758	27 -> 39 instructions: 7 replaced, 12 inserted, 0 deleted; calls added: float_absolute_on_stack, float_compare; first: - -> movel %a2,%sp@- | tstb 0x102a82; bnes L+38 -> moveal #pll,%a2; tstb %a2@(1784) | bles L+92 -> bgts L+78; cmpib #1,%a2@
-primary	function	changed	similar	0x4a2f6	interval_wait_tick	applications/pll/reading	66	0x4a0dc	24	0.519	20 -> 7 instructions: 0 replaced, 0 inserted, 13 deleted; calls removed: psos_wait_v; first: movel %d2,%sp@- -> - | moveb %d0,%d2; cmpib #1,0x102a84 -> -
+primary	function	changed	similar	0x4a2f6	pps_tick_wait	applications/pll/reading	66	0x4a0dc	24	0.519	20 -> 7 instructions: 0 replaced, 0 inserted, 13 deleted; calls removed: psos_wait_v; first: movel %d2,%sp@- -> - | moveb %d0,%d2; cmpib #1,0x102a84 -> -
 primary	function	changed	similar	0x4a338	interval_next_reading	applications/pll/reading	246	0x4a0f4	264	0.898	69 -> 78 instructions: 24 replaced, 16 inserted, 7 deleted; calls added: other:0x4568e; first: moveml %d2-%d3/%a2-%a4,%sp@- -> moveml %d2-%d4/%a2-%a4,%sp@- | moveal #gps_pps_dead,%a3; moveal #internal_pps_dead,%a4 -> moveal #counter_configuration,%a3; moveal #gps_pps_dead,%a4 | beqs L+68 -> bnes L+44; moveal %d2,%a0
 primary	function	changed	similar	0x4a42e	interval_rearm	applications/pll/reading	98	0x4a1fc	120	0.731	22 -> 30 instructions: 6 replaced, 10 inserted, 2 deleted; calls added: other:0x4568e; first: - -> movel %a2,%sp@-; moveal #interval_reading,%a2 | clrb 0x1024f3; tstb %sp@(4) -> clrb %a2@(9); tstb %sp@(8) | - -> pea counter_configuration; movel %a2,%sp@-
 primary	function	relocated	masked	0x4a490	interval_wait_reading	applications/pll/reading	134	0x4a274	134		
@@ -1481,9 +1481,9 @@ primary	function	changed	fuzzy	0x4a6f2	fine	applications/pll/stages	102	0x4a356	
 primary	function	relocated	masked	0x4adfc	time_zone_changed	applications/scpi/handlers/source_ptime	10	0x4aa3a	10		
 primary	function	relocated	masked	0x4ae06	time_zone_done	applications/scpi/handlers/source_ptime	14	0x4aa44	14		
 primary	function	relocated	masked	0x4ae14	time_offset_done	applications/pll/pll_scpi	32	0x4aa52	32		
-primary	function	relocated	masked	0x4ae34	loop_time_initial_hold	unassigned/c	18	0x4aa72	18		
-primary	function	changed	fuzzy	0x4ae46	loop_time_initial_done	unassigned/c	114	0x4aa84	114	1.000	33 -> 33 instructions: 5 replaced, 0 inserted, 0 deleted; first: movel %a2@(968),%d0 -> movel %a2@(1752),%d0 | movel %a2@(968),%d1 -> movel %a2@(1752),%d1 | movel %a3@,%a2@(968) -> movel %a3@,%a2@(1752)
-primary	function	changed	fuzzy	0x4aeb8	loop_time_max_done	unassigned/c	94	0x4aaf6	94	1.000	28 -> 28 instructions: 4 replaced, 0 inserted, 0 deleted; first: movel %a2@(968),%d0 -> movel %a2@(1752),%d0 | movel %a4@,%a2@(968) -> movel %a4@,%a2@(1752) | movel %a2@(968),%d1 -> movel %a2@(1752),%d1
+primary	function	relocated	masked	0x4ae34	initial_loop_time_hold	unassigned/c	18	0x4aa72	18		
+primary	function	changed	fuzzy	0x4ae46	initial_loop_time_done	unassigned/c	114	0x4aa84	114	1.000	33 -> 33 instructions: 5 replaced, 0 inserted, 0 deleted; first: movel %a2@(968),%d0 -> movel %a2@(1752),%d0 | movel %a2@(968),%d1 -> movel %a2@(1752),%d1 | movel %a3@,%a2@(968) -> movel %a3@,%a2@(1752)
+primary	function	changed	fuzzy	0x4aeb8	max_loop_time_done	unassigned/c	94	0x4aaf6	94	1.000	28 -> 28 instructions: 4 replaced, 0 inserted, 0 deleted; first: movel %a2@(968),%d0 -> movel %a2@(1752),%d0 | movel %a4@,%a2@(968) -> movel %a4@,%a2@(1752) | movel %a2@(968),%d1 -> movel %a2@(1752),%d1
 primary	function	relocated	masked	0x4af16	holdover_recovery_initiate	applications/scpi/handlers/source_roscillator	60	0x4ab54	60		
 primary	function	changed	fuzzy	0x4af64	efc_mode_done	applications/pll/pll_scpi	78	0x4aba2	78	1.000	18 -> 18 instructions: 2 replaced, 0 inserted, 0 deleted; first: movel %a2@(78),%sp@- -> movel %a2@(62),%sp@- | clrl %a2@(992) -> clrl %a2@(1776)
 primary	function	changed	fuzzy	0x4afb2	efc_mode_expire	applications/pll/pll_scpi	48	0x4abf0	48	1.000	10 -> 10 instructions: 3 replaced, 0 inserted, 0 deleted; first: addql #1,%a0@(992); cmpil #600,%a0@(992) -> addql #1,%a0@(1776); cmpil #600,%a0@(1776) | clrl %a0@(992) -> clrl %a0@(1776)
@@ -1588,7 +1588,7 @@ primary	function	changed	similar	0x50c3c	status_snapshot	applications/screen	674
 primary	function	changed	similar	0x50ede	status_screen	applications/screen	200	0x51214	198	0.954	55 -> 54 instructions: 17 replaced, 0 inserted, 1 deleted; calls added: %a4@; calls removed: %a0@; first: linkw %fp,#-212 -> linkw %fp,#-198 | movel %fp@(18),%d2; moveal #status_screen_blank,%a4 -> moveal %fp@(18),%a4; movel #status_screen_blank,%d2 | bnes L+88 -> bnes L+86
 primary	function	relocated	masked	0x5173a	status_screen_print	applications/screen	44	0x51a4c	44		
 primary	function	relocated	masked	0x51766	uptime_elapsed	services/clock	56	0x51a78	56		
-primary	function	identical	exact	0x5179e	uptime_marks_expired	services/clock	50	0x51ab0	50		
+primary	function	identical	exact	0x5179e	uptime_interval_passed	services/clock	50	0x51ab0	50		
 primary	function	changed	similar	0x517d0	raim_monitor	applications/gps/receiver	108	0x51ae2	108	0.889	31 -> 32 instructions: 15 replaced, 3 inserted, 2 deleted; first: linkw %fp,#-4; moveml %d2-%d4/%a2/%a4,%sp@- -> linkw %fp,#-6; moveml %d2/%a2-%a4,%sp@- | movel #gps_counts,%d2; movel #get_uptime,%d3 -> lea %a3@(846),%a0; moveal %a0,%a2 | cmpib #2,%a1@(22) -> cmpib #2,%a2@(22)
 primary	function	relocated	masked	0x518ce	gps_reference_reset	applications/gps/receiver	46	0x51c02	46		
 primary	function	relocated	masked	0x518fc	gps_reference_hysteresis_set	applications/gps/receiver	42	0x51c30	42		
@@ -1836,7 +1836,7 @@ primary	function	new	pointer			applications/scpi/handlers/diagnostic		0x3b7ae	30
 primary	function	new	pointer			applications/scpi/handlers/diagnostic		0x3b7cc	18		6 instructions, found pointer; after scpi_query_DIAGnostic_SYSTem_PSTartup
 primary	function	new	prologue			applications/scpi/handlers/source_gpsystem		0x3d326	458		152 instructions, found prologue; after scpi_query_SOURce_GPSystem_SATellite_TRACking_COUNt; calls: other:0x57648, scpi_input_source, scpi_query_failed; strings: '%+03d,', '%+04d,%+04d', '%+04d,', '+00,-001,-001,-001', '-001,', '-001,-001'
 primary	function	new	called			unassigned/c		0x40c62	4		2 instructions, found called; after record_word_or_default
-primary	function	new	called			unassigned/c		0x40c9e	82		22 instructions, found called; after oscillator_kind_read; calls: other:0x40c62
+primary	function	new	called			unassigned/c		0x40c9e	82		22 instructions, found called; after oscillator_type_read; calls: other:0x40c62
 primary	function	new	prologue			devices/fpga		0x4479c	96		28 instructions, found prologue; after fpga_bit_test; calls: enter_supervisor_mode, fpga_set_bit, set_interrupt_mask
 primary	function	new	called			devices/ti		0x450a2	48		11 instructions, found called; after counter_selftest
 primary	function	new	called			devices/ti		0x450d2	78		23 instructions, found called; after counter_selftest; calls: counter_wait_ready, interpolator_read
@@ -2417,7 +2417,7 @@ primary	global	relocated	references	0x10221e	pps_cable_delay_offset	data	4	0x102
 primary	global	relocated	references	0x102222	scpi_value_DIAGnostic_ROSCillator_EFControl_DADC	data	4	0x10271a	0		
 primary	global	relocated	references	0x102226	scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe	data	4	0x10271e	0		
 primary	global	relocated	references	0x10222a	scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe	data	4	0x102722	0		
-primary	global	relocated	references	0x10222e	oscillator_kind	data	1	0x102726	0		
+primary	global	relocated	references	0x10222e	oscillator_type	data	1	0x102726	0		
 primary	global	relocated	references	0x10222f	efc_calibration_given	data	1	0x102727	0		
 primary	global	relocated	references	0x102230	lifetime_event	data	4	0x102728	0		
 primary	global	relocated	references	0x102234	eepx_exchange	data	4	0x10272c	0		

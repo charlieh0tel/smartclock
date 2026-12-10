@@ -750,7 +750,7 @@ void pll_tfom_digit_store(uint32_t tfom) { pll.field_6fb = tfom_code(tfom); }
 
 /* :DIAGnostic:ROSCillator:LTIMe:INIT's action: keeps the initial time
  * constant as it was, for the done hook, and holds the loop (0x4aa72). */
-void loop_time_initial_hold(int32_t index, int32_t source) {
+void initial_loop_time_hold(int32_t index, int32_t source) {
   initial_loop_time_last = initial_loop_time;
   temporary_hold_set(index, source);
 }

@@ -82,9 +82,9 @@ typedef enum __attribute__((packed)) gps_receiver_number {
   GPS_RECEIVER_ALTERNATE = 1,
 } gps_receiver_number;
 
-/* The console's override of the GPS reference's validity,
- * reference_valid_override_request (0x100c68), which force_1pps
- * (diag_force_1pps, 0x1b68c) sets from -1, 0 or 1. */
+/* The console's override of a reference's validity, its record's
+ * override, which force_gps_1pps and force_ext_1pps
+ * (diag_force_gps_1pps, diag_force_ext_1pps) set from -1, 0 or 1. */
 typedef enum __attribute__((packed)) gps_reference_override {
   GPS_REFERENCE_OVERRIDE_NONE = 0x00,
   GPS_REFERENCE_OVERRIDE_VALID = 0x01,
@@ -1289,7 +1289,7 @@ typedef enum __attribute__((packed)) gps_request_code {
   GPS_STEP_PRINT_EXTENSION = 0x59,
   GPS_STEP_PRINT_BEST_COMBINATIONS = 0x5a,
   GPS_STEP_PRINT_ID = 0x5b,
-  GPS_STEP_PRINT_SAT_VIEW = 0x5c, /* gps_print_sat_view (0x4e7a4) */
+  GPS_STEP_PRINT_SAT_VIEW = 0x5c, /* satellite_view_print (0x4e7a4) */
   GPS_STEP_PRINT_INSTRUMENT_STATE = 0x5d,
   GPS_STEP_PRINT_TIME_RAIM = 0x5e,
   GPS_STEP_PRINT_AVERAGE = 0x5f,
@@ -2690,7 +2690,7 @@ typedef enum __attribute__((packed)) pll_powerup_state {
   PLL_POWERUP_LEAP_SECONDS = 7,
 } pll_powerup_state;
 
-/* pll_check_reference's states, pll.reference_check_state. */
+/* pll_reference_check's states, pll.reference_check_state. */
 typedef enum __attribute__((packed)) pll_reference_check_state {
   PLL_REFERENCE_START = 0,
   PLL_REFERENCE_FIRST = 1,
@@ -3416,9 +3416,9 @@ typedef struct satellite_list_entry {
   satellite_screen_cell cell; /* +0x04 */
 } satellite_list_entry;
 
-/* What a Sat View cell shows, a nibble of sky_statistics.cells, each the
- * index of its character in gps_print_sat_view's " 123456789*.^-v+"
- * (0x4f96e), as sky_statistics_update leaves it (0x4f4ca to 0x4f5a2). */
+/* What a Sat View cell shows, a nibble of satellite_view.cells, each the
+ * index of its character in satellite_view_print's " 123456789*.^-v+"
+ * (0x4f96e), as satellite_view_gather leaves it (0x4f4ca to 0x4f5a2). */
 typedef enum __attribute__((packed)) sky_cell_code {
   SKY_CELL_NONE = 0,
   SKY_CELL_LEVEL_FIRST = 1, /* a used satellite's scaled signal
@@ -3434,7 +3434,7 @@ typedef enum __attribute__((packed)) sky_cell_code {
   SKY_CELL_DOPPLER_MIXED = 15, /* more than one of the three */
 } sky_cell_code;
 
-/* sky_statistics' hours: sky_statistics_clear clears the 0x19 bytes as
+/* satellite_view' hours: satellite_view_clear clears the 0x19 bytes as
  * one (0x4f39a). */
 typedef struct sky_statistics_hours {
   uint8_t range[24]; /* +0x00: by the local hour, the fewest satellites
@@ -3443,10 +3443,10 @@ typedef struct sky_statistics_hours {
   uint8_t current;   /* +0x18: the hour being gathered */
 } sky_statistics_hours;
 
-/* The Sat View page's statistics, sky_statistics at 0x1022c6:
- * sky_statistics_update gathers them, sky_statistics_clear clears them
- * and gps_print_sat_view prints them. */
-typedef struct sky_statistics_record {
+/* The Sat View page's statistics, satellite_view at 0x1022c6:
+ * satellite_view_gather gathers them, satellite_view_clear clears them
+ * and satellite_view_print prints them. */
+typedef struct satellite_view_state {
   uint8_t cells[72][9];       /* +0x000: by azimuth in 5 degree steps
                                  and elevation in 10 degree steps, two
                                  sky_cell_code, the upper 5 degrees of
@@ -3463,7 +3463,7 @@ typedef struct sky_statistics_record {
                        used (0x4f75e) */
   uint16_t samples; /* +0x2c2: the updates in it, to 7200
                        (0x4f70c, 0x4f790) */
-} sky_statistics_record;
+} satellite_view_state;
 
 /* A card line of the status screen's heading, one of
  * status_screen_card_lines (0x59716): five, and a terminator whose text

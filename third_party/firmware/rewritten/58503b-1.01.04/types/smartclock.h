@@ -71,9 +71,9 @@ typedef enum __attribute__((packed)) gps_receiver_number {
   GPS_RECEIVER_ALTERNATE = 1,
 } gps_receiver_number;
 
-/* The console's override of the GPS reference's validity,
- * reference_valid_override_request (0x100c68), which force_1pps
- * (diag_force_1pps, 0x1b68c) sets from -1, 0 or 1. */
+/* The console's override of a reference's validity, its record's
+ * override, which force_gps_1pps and force_ext_1pps
+ * (diag_force_gps_1pps, diag_force_ext_1pps) set from -1, 0 or 1. */
 typedef enum __attribute__((packed)) gps_reference_override {
   GPS_REFERENCE_OVERRIDE_NONE = 0x00,
   GPS_REFERENCE_OVERRIDE_VALID = 0x01,
@@ -2244,15 +2244,15 @@ typedef struct gps_state {
 } gps_state;
 
 /* The satellites' map and hourly counts the Sat View page prints
- * (gps_print_sat_view), sky_statistics, 0x324 bytes at 0x102206: what
- * sky_statistics_update gathers from the satellites on the channels
- * each time gpsm_task runs it (0x5349e), and sky_statistics_clear
+ * (satellite_view_print), satellite_view, 0x324 bytes at 0x102206: what
+ * satellite_view_gather gathers from the satellites on the channels
+ * each time gpsm_task runs it (0x5349e), and satellite_view_clear
  * clears (0x5421c), the Z3816A 4001's at 0x101ee2, both unnamed there.
  * The map is a nibble for each 5 degrees of elevation, 0 to 85, and of
- * azimuth, 0 to 355: a symbol of sky_map_symbols, the level class of a
- * used satellite last seen there or the Doppler's sign of one tracked
- * but not used (0x54312 to 0x54470). */
-typedef struct sky_statistics_record {
+ * azimuth, 0 to 355: a symbol of satellite_view_characters, the level class of
+ * a used satellite last seen there or the Doppler's sign of one tracked but not
+ * used (0x54312 to 0x54470). */
+typedef struct satellite_view_state {
   uint8_t map[72][9];     /* +0x000: by azimuth / 5, then elevation / 10, the
                              high nibble for the upper 5 degrees */
   uint32_t hours_seen;    /* +0x288: bit h for each hour of the day sampled */
@@ -2272,7 +2272,7 @@ typedef struct sky_statistics_record {
     uint16_t unused;
     uint16_t used;
   } doppler_bins[24];
-} sky_statistics_record;
+} satellite_view_state;
 
 /* An entry of fpga_bit_table (0x45aaa, eight entries), which fpga_set_bit
  * and fpga_set_field take: a register of fconf_regs and its mask.  The
@@ -2335,7 +2335,7 @@ typedef enum __attribute__((packed)) pll_powerup_state {
   PLL_POWERUP_LEAP_SECONDS = 7,
 } pll_powerup_state;
 
-/* pll_check_reference's states, pll.reference_check_state. */
+/* pll_reference_check's states, pll.reference_check_state. */
 typedef enum __attribute__((packed)) pll_reference_check_state {
   PLL_REFERENCE_START = 0,
   PLL_REFERENCE_FIRST = 1,

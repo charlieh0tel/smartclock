@@ -93,8 +93,8 @@ uint32_t uptime_elapsed(uint32_t* start, bool restart, int32_t* elapsed) {
  * else 0 (0x5179e).  The status monitor's test of its marks
  * (command_monitor, 0x51fec to 0x52012) as a routine, which nothing
  * calls. */
-uint32_t uptime_marks_expired(uint32_t* last, uint32_t uptime, uint32_t* start,
-                              uint32_t seconds) {
+uint32_t uptime_interval_passed(uint32_t* last, uint32_t uptime,
+                                uint32_t* start, uint32_t seconds) {
   if (uptime < *start || uptime < *last) {
     *start = uptime;
     *last = 0;

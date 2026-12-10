@@ -3,7 +3,7 @@
  * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
  * link list"). Its comments' addresses are the Z3805A 1.01.03's, but where
  * they name another image. Each keeps its generated prototype. With them
- * initial_loop_time_keep, this image's own, pll_scpi_needs_loop and
+ * initial_loop_time_hold, this image's own, pll_scpi_needs_loop and
  * get_setup_vars, the Z3805A 3543B's C read against this image's code, and
  * pll_scpi_send_to_loop, read from this image's code. */
 
@@ -463,7 +463,7 @@ uint32_t gps_month_changed(void) {
  * before the setting, for initial_loop_time_done, then holds as
  * temporary_hold_set, its two arguments passed on (0x46390).  New in
  * this image. */
-void initial_loop_time_keep(int32_t index, int32_t source) {
+void initial_loop_time_hold(int32_t index, int32_t source) {
   initial_loop_time_last = initial_loop_time;
   temporary_hold_set(index, source);
 }

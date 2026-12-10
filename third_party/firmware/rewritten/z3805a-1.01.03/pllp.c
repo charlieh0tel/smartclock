@@ -239,7 +239,7 @@ pll_screen_mode pll_mode(void) {
 /* The power-up recovery stage: turns the outer oven on, waits for a
  * reading, after a failed one for another, and sets the clock from the
  * reference; done unless a hold cause, failed if one (0x46cee). */
-pll_stage_result pll_check_reference(bool same_stage) {
+pll_stage_result pll_reference_check(bool same_stage) {
   pll_stage_result result = PLL_STAGE_RESULT_RUNNING;
 
   if (!same_stage || (int8_t)pll.reference_check_state > PLL_REFERENCE_AGAIN) {
@@ -475,7 +475,7 @@ static void pllp_step_stage(bool same_stage) {
         task_dmessage("Went into powerup recovery\r\n");
         leap_recheck_requested = 1;
       }
-      pll_stage_result result = pll_check_reference(same_stage);
+      pll_stage_result result = pll_reference_check(same_stage);
 
       if (result == PLL_STAGE_RESULT_DONE) {
         pll.stage = PLL_STAGE_HOLDOVER_RECOVERY;

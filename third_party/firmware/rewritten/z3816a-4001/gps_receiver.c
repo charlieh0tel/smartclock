@@ -494,8 +494,8 @@ void raim_monitor(void) {
         gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
         raim_suspect_time = get_uptime();
         gps_counts.raim_detected++;
-        status_snapshot_time(&gps.raim_alarm_date, &gps.raim_alarm_time,
-                             &from_clock);
+        gps_date_time_local(&gps.raim_alarm_date, &gps.raim_alarm_time,
+                            &from_clock);
         gps.raim_alarm_sigma = gps.raim_sigma;
         memcpy(gps.raim_alarm_channels, raim->channels,
                sizeof gps.raim_alarm_channels);

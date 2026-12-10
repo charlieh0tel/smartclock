@@ -150,7 +150,7 @@ void gps_init(void) {
   gps.poll_monitor_query = poll_monitor_queries;
   gps.tracking_log = nv_settings.tracking_log;
   gps.tracking_log_active = 0;
-  sky_statistics_clear();
+  satellite_view_clear();
 }
 
 /* Runs one of the task's own steps with its arguments, by its jump
@@ -182,7 +182,7 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
       gps_print_id();
       break;
     case GPS_STEP_PRINT_SAT_VIEW:
-      gps_print_sat_view();
+      satellite_view_print();
       break;
     case GPS_STEP_PRINT_INSTRUMENT_STATE:
       gps_print_instrument_state();
@@ -463,14 +463,14 @@ static void gps_task_wait(gps_running_command* command, bool complete,
 }
 
 /* Counts the tracking log's countdown down while the log is on, running
- * sky_statistics_update as it reaches its last; off, clears it. */
+ * satellite_view_gather as it reaches its last; off, clears it. */
 static void gps_task_tracking_log(void) {
   if (nv_settings.tracking_log == 0) {
     tracking_log_countdown = 0;
     return;
   }
   if (tracking_log_countdown == 1) {
-    sky_statistics_update();
+    satellite_view_gather();
   }
   if (tracking_log_countdown != 0) {
     tracking_log_countdown--;

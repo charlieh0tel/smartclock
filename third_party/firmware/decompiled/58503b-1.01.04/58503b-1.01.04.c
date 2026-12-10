@@ -4022,9 +4022,9 @@ struct sim_registers {
     struct sim_chip_select cs[11];
 };
 
-typedef struct sky_statistics_record sky_statistics_record, *Psky_statistics_record;
+typedef struct satellite_view_state satellite_view_state, *Psky_statistics_record;
 
-struct sky_statistics_record {
+struct satellite_view_state {
     uint8_t map[72][9];
     uint32_t hours_seen;
     uint8_t used_range[24];
@@ -4522,7 +4522,7 @@ _Static_assert(sizeof(serial_parity) == 1, "serial_parity");
 _Static_assert(sizeof(serial_ring) == 258, "serial_ring");
 _Static_assert(sizeof(sim_chip_select) == 4, "sim_chip_select");
 _Static_assert(sizeof(sim_registers) == 120, "sim_registers");
-_Static_assert(sizeof(sky_statistics_record) == 804, "sky_statistics_record");
+_Static_assert(sizeof(satellite_view_state) == 804, "satellite_view_state");
 _Static_assert(sizeof(spoo_request) == 24, "spoo_request");
 _Static_assert(sizeof(sprintf_output) == 8, "sprintf_output");
 _Static_assert(sizeof(status_byte_bit) == 1, "status_byte_bit");
@@ -5224,7 +5224,7 @@ extern char * day_names[8]; /* 00054696 */
 extern uint8_t si_prefixes[8]; /* 000546df */
 extern char * month_names[13]; /* 000546e8 */
 extern char status_screen_blank[1]; /* 00054831 */
-extern char sky_map_symbols[16]; /* 00054832 */
+extern char satellite_view_characters[16]; /* 00054832 */
 extern uint8_t sky_ss_thresholds[8]; /* 00054842 */
 extern satellite_list_entry satellite_status_blank_entry; /* 00055b80 */
 extern gps_script_step * gps_script_message[2]; /* 00058ad4 */
@@ -7509,7 +7509,7 @@ extern uint8_t status_snapshots_frozen; /* 00101df8 */
 extern uint32_t status_snapshot_last_time; /* 00101dfa */
 extern gps_running_command * gps_last_command; /* 00101dfe */
 extern gps_command_log command_log; /* 00101e02 */
-extern sky_statistics_record sky_statistics; /* 00102206 */
+extern satellite_view_state satellite_view; /* 00102206 */
 extern gps_sync_status gps_reference_last_state; /* 0010252a */
 extern uint32_t raim_suspect_time; /* 0010252c */
 extern gps_script_step gps_request_step; /* 00102532 */
@@ -9161,9 +9161,9 @@ __asm__(".set selftest_table, 0x00028662");
 __asm__(".set service_request_enable, 0x00103905");
 __asm__(".set si_prefixes, 0x000546df");
 __asm__(".set sim, 0x00fffa00");
-__asm__(".set sky_map_symbols, 0x00054832");
+__asm__(".set satellite_view_characters, 0x00054832");
 __asm__(".set sky_ss_thresholds, 0x00054842");
-__asm__(".set sky_statistics, 0x00102206");
+__asm__(".set satellite_view, 0x00102206");
 __asm__(".set spoo_exchange, 0x00103f56");
 __asm__(".set spoo_message, 0x00104360");
 __asm__(".set spoo_name, 0x0002f588");
@@ -10889,7 +10889,7 @@ void efc_calibration_limits(void);
 bool calibration_block_read(void);
 uint8_t calibration_block_save_reported(int32_t index,int32_t source);
 uint8_t efc_calibration_done(int32_t index,int32_t source);
-void oscillator_kind_done(int32_t index,int32_t source);
+void oscillator_type_done(int32_t index,int32_t source);
 bool save_parameter_record(void);
 uint8_t parameter_record_read(void);
 uint8_t parameter_record_save_reported(request_source source);
@@ -11097,7 +11097,7 @@ pll_stage_result fine(void);
 void time_zone_changed(void);
 void time_zone_done(void);
 void time_offset_done(void);
-void loop_time_initial_hold(int32_t index,int32_t source);
+void initial_loop_time_hold(int32_t index,int32_t source);
 void initial_loop_time_done(void);
 void max_loop_time_done(void);
 void holdover_recovery_initiate(int32_t index,int32_t source);
@@ -11182,7 +11182,7 @@ void gps_print_visibility(void);
 void gps_print_status(oncore_status_fields *status);
 void gps_debug_status(void);
 void gps_print_id(void);
-void gps_print_sat_view(void);
+void satellite_view_print(void);
 void satellite_sets_build(oncore_channel_status *channels,satellite_sets *sets);
 int32_t satellite_in_set(satellite_kind kind,uint8_t id,uint32_t mask);
 satellite_health_class satellite_track_class(oncore_visible_satellite *satellite);
@@ -11221,7 +11221,7 @@ void status_screen(status_snapshot_record *snapshot,bool clear,write_function *w
                   printf_function *print);
 void status_screen_print(uint8_t port,write_function *write,printf_function *print);
 uint32_t uptime_elapsed(uint32_t *start,bool restart,int32_t *elapsed);
-uint32_t uptime_marks_elapsed(uint32_t *first,uint32_t now,uint32_t *second,uint32_t limit);
+uint32_t uptime_interval_passed(uint32_t *first,uint32_t now,uint32_t *second,uint32_t limit);
 void raim_monitor(void);
 void gps_reference_reset(bool external);
 void gps_reference_hysteresis_set(int32_t hysteresis);
@@ -11274,30 +11274,30 @@ void gps_track_words_pack(void);
 void gps_channel_word_pack(void);
 void gps_channel_word_lowest(void);
 void gps_log_track_change(bool lost,char reason,uint32_t first,uint32_t second);
-void sky_statistics_clear(void);
-void sky_statistics_update(void);
+void satellite_view_clear(void);
+void satellite_view_gather(void);
 int32_t long_array_get(int32_t *array,uint8_t index);
 void long_array_set(int32_t value,int32_t *array,uint8_t index);
 uint8_t * long_array_get_byte(int32_t *array,uint8_t index,uint8_t *out);
 uint8_t * long_array_get_word(int32_t *array,uint8_t index,uint8_t *out);
 uint8_t * long_array_get_three_bytes(int32_t *array,uint8_t index,uint8_t *out);
 uint8_t * long_array_get_long(int32_t *array,uint8_t index,uint8_t *out);
-uint8_t * long_array_get_first_high_word(int32_t *array,uint8_t index,uint8_t *out);
-uint8_t * long_array_get_bytes_counted(int32_t *array,uint8_t index,uint8_t *out);
+uint8_t * oncore_raw_id_encode(int32_t *array,uint8_t index,uint8_t *out);
+uint8_t * oncore_raw_bytes_encode(int32_t *array,uint8_t index,uint8_t *out);
 uint8_t * long_array_get_long_prefixed(int32_t *array,uint8_t index,uint8_t *out);
 uint8_t * oncore_atmosphere_encode(int32_t *arguments,uint8_t index,uint8_t *out);
 uint8_t * oncore_cable_delay_encode(int32_t *arguments,uint8_t index,uint8_t *out);
 uint8_t * byte_copy_optional(uint8_t *source,uint8_t *destination);
 uint16_t * word_copy_advance(uint16_t *param_1,uint16_t *param_2);
 uint8_t * bytes_to_long(uint8_t *param_1,uint32_t *param_2);
-uint8_t * oncore_leap_pending_decode(uint8_t *cursor,uint8_t *record);
-void oncore_receiver_r_setup(void);
-void oncore_receiver_b_setup(void);
-void oncore_receiver_other_setup(void);
+uint8_t * oncore_leap_pending_message(uint8_t *cursor,uint8_t *record);
+void gps_engine_ut_plus_set(void);
+void gps_engine_vp_set(void);
+void gps_engine_unknown_set(void);
 uint8_t * oncore_ai_decode(uint8_t *cursor,uint8_t *record);
 uint8_t * oncore_as_height_decode(uint8_t *cursor,uint8_t *record);
 uint8_t * oncore_cable_delay_decode(uint8_t *cursor,int32_t *record);
-uint8_t oncore_antenna_sense_set(uint8_t status_high);
+uint8_t gps_antenna_sense_set(uint8_t status_high);
 uint16_t oncore_selftest_generic(uint16_t response);
 uint8_t * oncore_selftest_message(uint8_t *cursor,uint16_t *record);
 uint8_t * oncore_utc_offset_message(uint8_t *cursor,uint8_t *record);
@@ -11345,9 +11345,9 @@ uint8_t * oncore_power_on_failure_message(uint8_t *cursor,uint8_t *record);
 uint8_t oncore_checksum(uint8_t *param_1,uint8_t *param_2);
 char * oncore_receiver_id_value(oncore_receiver_id_field field);
 void gps_channel_count_update(void);
-uint8_t oncore_filter_signal_cn(void);
-uint8_t oncore_filter_signal_ss(void);
-uint8_t oncore_filter_not_signal_ss_alone(void);
+uint8_t oncore_filter_ut_plus(void);
+uint8_t oncore_filter_vp(void);
+uint8_t oncore_filter_utc_offset(void);
 uint8_t oncore_filter_six_channels(void);
 uint8_t oncore_filter_eight_channels(void);
 uint8_t oncore_filter_channels(int16_t index,oncore_encoder *encoder,int32_t *arguments);
@@ -11355,9 +11355,9 @@ uint8_t oncore_filter_six_channels_retest(int16_t index,oncore_encoder *encoder,
 uint8_t oncore_filter_eight_channels_retest
                   (int16_t index,oncore_encoder *encoder,int32_t *arguments);
 uint8_t oncore_filter_traim(int16_t index,oncore_encoder *encoder,int32_t *arguments);
-uint8_t oncore_filter_field_608_bit_6(void);
-uint8_t oncore_filter_field_609_bit_7(void);
-uint8_t oncore_filter_field_609_bit_6(void);
+uint8_t oncore_filter_ignored_satellites(void);
+uint8_t oncore_filter_software_8_4(void);
+uint8_t oncore_filter_leap_status(void);
 uint32_t gps_message_supported(int16_t code,uint8_t *supported);
 oncore_message_entry * oncore_message_entry_at(int16_t index);
 int16_t gps_request_build(gps_request_code_word message,gps_argument_mode mode,int32_t *arguments,
@@ -37664,7 +37664,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* efc_calibration_done: rewritten in records.c */
 
 /* 00040dd8 */
-/* oscillator_kind_done: rewritten in records.c */
+/* oscillator_type_done: rewritten in records.c */
 
 /* 00040e5a */
 /* save_parameter_record: rewritten in records.c */
@@ -38240,7 +38240,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* time_offset_done: rewritten in pllc.c */
 
 /* 0004aa72 */
-/* loop_time_initial_hold: rewritten in pllc.c */
+/* initial_loop_time_hold: rewritten in pllc.c */
 
 /* 0004aa84 */
 /* initial_loop_time_done: rewritten in pllc.c */
@@ -38492,7 +38492,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* gps_print_id: rewritten in gps_reports.c */
 
 /* 0004f6d8 */
-/* gps_print_sat_view: rewritten in gps_reports.c */
+/* satellite_view_print: rewritten in gps_reports.c */
 
 /* 0004fa2e */
 /* satellite_sets_build: rewritten in screen.c */
@@ -38591,7 +38591,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* uptime_elapsed: rewritten in clock.c */
 
 /* 00051ab0 */
-/* uptime_marks_elapsed: rewritten in clock.c */
+/* uptime_interval_passed: rewritten in clock.c */
 
 /* 00051ae2 */
 /* raim_monitor: rewritten in gps_receiver.c */
@@ -38741,10 +38741,10 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* gps_log_track_change: rewritten in gps_receiver.c */
 
 /* 0005421c */
-/* sky_statistics_clear: rewritten in gps_receiver.c */
+/* satellite_view_clear: rewritten in gps_receiver.c */
 
 /* 00054276 */
-/* sky_statistics_update: rewritten in gps_receiver.c */
+/* satellite_view_gather: rewritten in gps_receiver.c */
 
 /* 00056cb0 */
 /* long_array_get: rewritten in gps_oncore.c */
@@ -38765,10 +38765,10 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* long_array_get_long: rewritten in gps_oncore.c */
 
 /* 00056d88 */
-/* long_array_get_first_high_word: rewritten in gps_oncore.c */
+/* oncore_raw_id_encode: rewritten in gps_oncore.c */
 
 /* 00056db4 */
-/* long_array_get_bytes_counted: rewritten in gps_oncore.c */
+/* oncore_raw_bytes_encode: rewritten in gps_oncore.c */
 
 /* 00056e34 */
 /* long_array_get_long_prefixed: rewritten in gps_oncore.c */
@@ -38789,16 +38789,16 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* bytes_to_long: rewritten in arithmetic.c */
 
 /* 00056f28 */
-/* oncore_leap_pending_decode: rewritten in gps_oncore.c */
+/* oncore_leap_pending_message: rewritten in gps_oncore.c */
 
 /* 00056f46 */
-/* oncore_receiver_r_setup: rewritten in gps_oncore.c */
+/* gps_engine_ut_plus_set: rewritten in gps_oncore.c */
 
 /* 00056f80 */
-/* oncore_receiver_b_setup: rewritten in gps_oncore.c */
+/* gps_engine_vp_set: rewritten in gps_oncore.c */
 
 /* 00056fb0 */
-/* oncore_receiver_other_setup: rewritten in gps_oncore.c */
+/* gps_engine_unknown_set: rewritten in gps_oncore.c */
 
 /* 00056fea */
 /* oncore_ai_decode: rewritten in gps_oncore.c */
@@ -38810,7 +38810,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* oncore_cable_delay_decode: rewritten in gps_oncore.c */
 
 /* 0005706c */
-/* oncore_antenna_sense_set: rewritten in gps_oncore.c */
+/* gps_antenna_sense_set: rewritten in gps_oncore.c */
 
 /* 0005709c */
 /* oncore_selftest_generic: rewritten in gps_oncore.c */
@@ -38945,13 +38945,13 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* gps_channel_count_update: rewritten in gps_oncore.c */
 
 /* 000582ac */
-/* oncore_filter_signal_cn: rewritten in gps_oncore.c */
+/* oncore_filter_ut_plus: rewritten in gps_oncore.c */
 
 /* 000582bc */
-/* oncore_filter_signal_ss: rewritten in gps_oncore.c */
+/* oncore_filter_vp: rewritten in gps_oncore.c */
 
 /* 000582cc */
-/* oncore_filter_not_signal_ss_alone: rewritten in gps_oncore.c */
+/* oncore_filter_utc_offset: rewritten in gps_oncore.c */
 
 /* 000582f6 */
 /* oncore_filter_six_channels: rewritten in gps_oncore.c */
@@ -38972,13 +38972,13 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* oncore_filter_traim: rewritten in gps_oncore.c */
 
 /* 0005842c */
-/* oncore_filter_field_608_bit_6: rewritten in gps_oncore.c */
+/* oncore_filter_ignored_satellites: rewritten in gps_oncore.c */
 
 /* 0005843c */
-/* oncore_filter_field_609_bit_7: rewritten in gps_oncore.c */
+/* oncore_filter_software_8_4: rewritten in gps_oncore.c */
 
 /* 00058450 */
-/* oncore_filter_field_609_bit_6: rewritten in gps_oncore.c */
+/* oncore_filter_leap_status: rewritten in gps_oncore.c */
 
 /* 00058464 */
 /* gps_message_supported: rewritten in gps_requests.c */

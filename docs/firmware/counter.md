@@ -96,7 +96,7 @@ both work states to `COUNTER_WORK_WANTED` (2); `counter_init`
 (`0x40f76`) calls it and arms the reading.
 The registers reach the FPGA two ways: `counter_load_registers`
 (`0x40ea2`), from `counter_reset` (`0x24976`), which `pllp_task`
-(`0x47528`) runs at power-up and `pll_check_reference` (`0x46188`)
+(`0x47528`) runs at power-up and `pll_reference_check` (`0x46188`)
 runs after an invalid first reading, both after reloading the FPGA
 (`fpga_setup`, `0x22d70`); and the first `counter_arm`, which loads them
 while `registers_state` is `COUNTER_WORK_WANTED` (2) and sets it to
@@ -184,7 +184,7 @@ seconds elapsed from it, 0 to 59, to set the clock.  **Inferred**
 (settled for the count: `z3805a-trace.md`, "The 1 PPS divider"): it
 counts the internal 1 PPS, and the FPGA keeps counting across a warm
 restart (the firmware reloads it at power-up, and again only when
-`pll_check_reference` finds its first reading invalid and calls
+`pll_reference_check` finds its first reading invalid and calls
 `counter_reset` (`0x24976`; the call at `0x46222`) before the clock is
 set from it); which
 1 PPS it counts is not in the code; the netlist counts the internal

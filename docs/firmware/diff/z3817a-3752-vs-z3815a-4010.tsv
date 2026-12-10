@@ -854,7 +854,7 @@ primary	function	relocated	masked	0x35cee	fpga_verify	devices/fpga	40	0x33298	40
 primary	function	missing		0x35f98	puck_alive	services/monitors	8				
 primary	function	missing		0x35fa0	puck_report	services/monitors	180				
 primary	function	missing		0x36054	puck_warm	services/monitors	40				
-primary	function	changed	callees	0x3607c	puck_efc_correct	services/monitors	432	0x3355e	274	0.450	127 -> 73 instructions: 38 replaced, 9 inserted, 63 deleted; calls removed: debug_printf, float_divide, float_to_double, integer_to_float, log_write; strings removed: 'EFC ADC out of range (adc= %d)', 'EFC ADC out of range (efc= %f)', 'err= %d corr= %f '; first: moveml %d2-%d6/%a2-%a4,%sp@-; moveal #pll,%a2 -> moveml %d2/%a2-%a4,%sp@-; moveal #0x102378,%a2 | moveal #0x102382,%a4; movel #efc_adc_reading,%d3 -> moveal #0x10237c,%a4; moveal #other:0x1021f4,%a0 | moveal %d3,%a0; subl %a0@,%d2 -> subl %d0,%d2
+primary	function	changed	callees	0x3607c	efc_adc_correct	services/monitors	432	0x3355e	274	0.450	127 -> 73 instructions: 38 replaced, 9 inserted, 63 deleted; calls removed: debug_printf, float_divide, float_to_double, integer_to_float, log_write; strings removed: 'EFC ADC out of range (adc= %d)', 'EFC ADC out of range (efc= %f)', 'err= %d corr= %f '; first: moveml %d2-%d6/%a2-%a4,%sp@-; moveal #pll,%a2 -> moveml %d2/%a2-%a4,%sp@-; moveal #0x102378,%a2 | moveal #0x102382,%a4; movel #efc_adc_reading,%d3 -> moveal #0x10237c,%a4; moveal #other:0x1021f4,%a0 | moveal %d3,%a0; subl %a0@,%d2 -> subl %d0,%d2
 primary	function	missing		0x3622c	puck_frame_decode	services/monitors	72				
 primary	function	identical	exact	0x36274	porte_read_steady	services/monitors	74	0x33670	74		
 primary	function	identical	exact	0x362be	portf0_read_steady	services/monitors	74	0x336ba	74		
@@ -1862,7 +1862,7 @@ primary	function	relocated	masked	0x5bfa2	oncore_receiver_id_value	applications/
 primary	function	changed	similar	0x5bfee	gps_channel_count_update	applications/gps/oncore	32	0x56e12	24	0.625	9 -> 7 instructions: 4 replaced, 0 inserted, 2 deleted; first: moveal #gps,%a0; bset #7,%a0@(1634) -> btst #7,0x10158e; beqs L+14 | bras L+26 -> bras L+16 | moveb %d0,%a0@(1632) -> moveb %d0,0x10158c
 primary	function	missing		0x5c00e	gps_receiver_abilities_update	applications/gps/oncore	128				
 primary	function	missing		0x5c08e	gps_time_raim_supported	applications/gps/oncore	18				
-primary	function	relocated	masked	0x5c0a0	oncore_filter_eight_channels	applications/gps/oncore	16	0x56fbc	16		
+primary	function	relocated	masked	0x5c0a0	oncore_filter_software_8_4	applications/gps/oncore	16	0x56fbc	16		
 primary	function	changed	similar	0x5c0b0	gps_message_supported	applications/gps/requests	70	0x56fcc	72	0.792	23 -> 25 instructions: 9 replaced, 2 inserted, 0 deleted; first: movew %sp@(4),%d1; moveal #gps,%a1 -> movel %d3,%sp@-; movew %sp@(8),%d1 | beqs L+28 -> beqs L+24 | tstb %a1@(1040) -> moveq #1,%d3; tstb %d3
 primary	function	changed	references	0x5c0f6	gps_request_descriptor	applications/gps/oncore	48	0x57014	22	0.417	replaced: its callers call this routine in its place; 16 -> 8 instructions: 2 replaced, 3 inserted, 11 deleted; first: movew %sp@(4),%d1; cmpiw #57,%d1 -> movew %sp@(4),%d0 | lsll #5,%d0 -> movel %d0,%d1; lsll #4,%d0
 primary	function	missing		0x5c126	nmea_sentence_text	unassigned/c	110				
@@ -2067,7 +2067,7 @@ primary	function	new	called			services/spool		0x31e16	46		15 instructions, found
 primary	function	new	called			services/spool		0x31e44	18		8 instructions, found called; after deferred_flush; calls: adc_average
 primary	function	new	pointer			services/monitors		0x31eec	72		18 instructions, found pointer; after hmon_convert_oscillator_current; calls: adc_read, float_add, float_multiply, unsigned_to_float
 primary	function	new	gap			services/monitors		0x31fd2	12		2 instructions, found gap; after adc_monitors_reset
-primary	function	new	prologue			services/monitors		0x3374c	166		57 instructions, found prologue; after portgp_read_steady; calls: drtb_release_for_timecode, get_uptime, other:0x2e064, puck_efc_correct
+primary	function	new	prologue			services/monitors		0x3374c	166		57 instructions, found prologue; after portgp_read_steady; calls: drtb_release_for_timecode, efc_adc_correct, get_uptime, other:0x2e064
 primary	function	new	called			services/monitors		0x33c74	148		39 instructions, found called; after gps_pps_monitor_reset
 primary	function	new	gap			devices/leds		0x34302	48		18 instructions, found gap; after lamps_write
 primary	function	new	handler			applications/scpi/handlers/common		0x3a55a	4		2 instructions, found handler; after scpi_query_common_IDN

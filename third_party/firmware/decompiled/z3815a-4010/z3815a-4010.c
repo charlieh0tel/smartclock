@@ -10987,7 +10987,7 @@ uint8_t fpga_verify(fpga_configuration_index configuration,char with_task_name);
 uint8_t puck_alive(void);
 void puck_report(void);
 uint8_t puck_warm(void);
-void puck_efc_correct(void);
+void efc_adc_correct(void);
 void puck_frame_decode(void);
 uint8_t porte_read_steady(uint8_t mask);
 uint8_t portf0_read_steady(uint8_t mask);
@@ -12098,7 +12098,7 @@ char * oncore_receiver_id_value(oncore_receiver_id_field field);
 void gps_channel_count_update(void);
 void gps_receiver_abilities_update(void);
 uint8_t gps_time_raim_supported(void);
-uint8_t oncore_filter_eight_channels(void);
+uint8_t oncore_filter_software_8_4(void);
 uint32_t gps_message_supported(int16_t param_1,uint8_t *param_2);
 gps_sentence_descriptor * gps_request_descriptor(gps_request_code_word code);
 int32_t nmea_sentence_text(char *sentence,uint8_t length,char *text);
@@ -35801,7 +35801,7 @@ __asm__(
 /* puck_warm: rewritten in monitors.c */
 
 /* 0003607c */
-/* puck_efc_correct: rewritten in monitors.c */
+/* efc_adc_correct: rewritten in monitors.c */
 
 /* 0003622c */
 /* puck_frame_decode: rewritten in monitors.c */
@@ -40577,7 +40577,7 @@ __asm__(".set sci_scpi_write, sci_scpi_write_loop");
 /* gps_time_raim_supported: rewritten in gps_nmea.c */
 
 /* 0005c0a0 */
-/* oncore_filter_eight_channels: rewritten in gps_nmea.c */
+/* oncore_filter_software_8_4: rewritten in gps_nmea.c */
 
 /* 0005c0b0 */
 /* gps_message_supported: rewritten in gps_requests.c */

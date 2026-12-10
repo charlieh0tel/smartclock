@@ -15,7 +15,7 @@
 
 /* The DUART's interrupt vector register tested with two patterns, a
  * failure set in selftest.uart, then its vector set. */
-static void duart_ivr_check(void) {
+static void duart_ivr_test(void) {
   duart.ivr = DUART_IVR_PATTERN_1;
   if (duart.ivr != DUART_IVR_PATTERN_1) {
     selftest.uart |= SELFTEST_UART_REGISTER;
@@ -49,7 +49,7 @@ void duart_test(bool log) {
   selftest.uart = 0;
   uint16_t sr = set_interrupt_mask(CPU_IPL_7);
 
-  duart_ivr_check();
+  duart_ivr_test();
   set_interrupt_mask(sr);
   if (selftest.uart == 0) {
     duart_counter_test();
@@ -112,7 +112,7 @@ uint8_t duart_input_port_read(void) { return duart.ip_opcr; }
  * from channel B's transmitter, and checks it in loopback (0x1eeae). */
 void duart_early_init(void) {
   selftest.uart = 0;
-  duart_ivr_check();
+  duart_ivr_test();
   if (selftest.uart == 0) {
     duart.b.cr = CR_RESET_RECEIVER;
     duart.b.cr = CR_RESET_TRANSMITTER;

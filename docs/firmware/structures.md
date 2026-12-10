@@ -512,7 +512,7 @@ Its other named fields, by the routines that use them:
 | `+0x02` | `powerup_countdown` | readings `powerup` waits before checking the clock against GPS: 25, then 2 more each time the check is not yet decided |
 | `+0x03` | `powerup_state` | `powerup`'s sub-state, the ladder of `../screen-format-strings.md` |
 | `+0x04` | `powerup_reference_lost` | set past state 3 when GPS or its PPS goes or temporary mode starts; `powerup` returns to state 3 |
-| `+0x06` | `reference_check_state` | `pll_check_reference`'s sub-state |
+| `+0x06` | `reference_check_state` | `pll_reference_check`'s sub-state |
 | `+0x0c`, `+0x0e`, `+0x10` | `startup_state`, `normal_state`, `holdover_state` | `startup_pll`'s, `pll_normal`'s and `holdover`'s sub-states |
 | `+0x11` | `hold_causes` | why the loop holds over, a set of `pll_hold_cause` bits as the console's `pr_hold_cause` prints them: `HOLD_CAUSE_MANUAL` (1), `HOLD_CAUSE_GPS` (2), `HOLD_CAUSE_TI_ERROR` (4), `HOLD_CAUSE_TI_LIMIT_EXCEEDED` (8), `HOLD_CAUSE_HARDWARE_FAILURE` (0x10), `HOLD_CAUSE_TEMPORARY_MODE` (0x20), `HOLD_CAUSE_1PPS_SELECTION` (0x40); `HOLD_CAUSE_GPS_COMMAND_MONITOR` (0x80), which `pr_hold_cause` does not print, is set by `holdover_recovery` while `gps.command_monitor_failed` is set and cleared by `holdover` once it is not, and `enter_holdover` logs it as `LOG_HOLDOVER_STARTED` (0x14), a plain "Holdover started" |
 | `+0x13` | `ti_limit_override` | `holdover` checks the TI limit while it is 0; `pll_init` and `holdover` clear it, and `holdover_recovery_limit_ignore` (`0x45b0c`), `:ROSC:HOLDover:RECovery:LIMit:IGNore`'s action, sets it in holdover with no cause but the TI limit's |

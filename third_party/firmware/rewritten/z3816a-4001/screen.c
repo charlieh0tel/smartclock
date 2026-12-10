@@ -808,8 +808,8 @@ static const char SCREEN_LIST_TRACKED = 1;
 /* The snapshot's time and date: the clock's, made local, once
  * get_date_time finds it set, else @@Ba's as from_clock 0 marks
  * (0x4eb68). */
-void status_snapshot_time(uint32_t* date, time_of_day* time,
-                          uint8_t* from_clock) {
+void gps_date_time_local(uint32_t* date, time_of_day* time,
+                         uint8_t* from_clock) {
   if (get_date_time(date, time)) {
     *time = gps.status.time;
     *date = oncore_date_pack(gps.status.date);
@@ -826,7 +826,7 @@ void status_snapshot_time(uint32_t* date, time_of_day* time,
  * listed as it has channels, and its position, held, averaged by the
  * survey or as the engine reports it, its height above mean sea level
  * or the ellipsoid by gps.engine (0x4ebbc).  The 58503A's but for
- * the TFOM, kept as tfom_code's digit, the time, status_snapshot_time's,
+ * the TFOM, kept as tfom_code's digit, the time, gps_date_time_local's,
  * this image's GPS fields, and an initial position's source, "EST "
  * where gps.surveying or field_5c0 is set. */
 void status_snapshot(status_snapshot_record* snapshot) {
@@ -861,7 +861,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->utc_time = gps.utc_time;
   snapshot->time_zone[0] = nv_settings.time_zone[0];
   snapshot->time_zone[1] = nv_settings.time_zone[1];
-  status_snapshot_time(&snapshot->date, &snapshot->time, &snapshot->from_clock);
+  gps_date_time_local(&snapshot->date, &snapshot->time, &snapshot->from_clock);
   snapshot->external_reference = pll.field_3df;
   gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
   gps_receiver_status_update(GPS_RECEIVER_ALTERNATE, gps_status_alternate());

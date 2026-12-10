@@ -1316,7 +1316,7 @@ void gps_reference_update(void) {
 /* The power-up recovery stage: sets outer_oven_enabled, waits for a
  * reading, after a failed one for another, and sets the clock from the
  * reference; done unless a hold cause, failed if one, as a
- * pll_stage_result (0x46388).  Unlike the Z3805A's pll_check_reference it
+ * pll_stage_result (0x46388).  Unlike the Z3805A's pll_reference_check it
  * leaves the oven's enable bit to the GPT's set-up. */
 uint8_t pll_reference_check(bool again) {
   pll_stage_result result = PLL_STAGE_RESULT_RUNNING;

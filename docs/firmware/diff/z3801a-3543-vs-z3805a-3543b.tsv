@@ -1452,7 +1452,7 @@ primary	function	relocated	masked	0x45c92	nv_clear_and_reset	services/nv	46	0x45
 primary	function	identical	exact	0x45cc0	gpt_input_capture_2_interrupt	devices/timers	36	0x45cf8	36		
 primary	function	identical	exact	0x45ce4	pwma_force_level	devices/timers	26	0x45d1c	26		
 primary	function	relocated	masked	0x45e8e	powerup	applications/pll/stages	762	0x45ec6	762		
-primary	function	relocated	masked	0x46188	pll_check_reference	applications/pll/pllp	66	0x461c0	66		
+primary	function	relocated	masked	0x46188	pll_reference_check	applications/pll/pllp	66	0x461c0	66		
 primary	function	relocated	masked	0x46290	clock_set_from_reference	applications/pll/pllp	150	0x462c8	150		
 primary	function	relocated	masked	0x46326	selftest_request	applications/pll/pll_scpi	26	0x4635e	26		
 primary	function	relocated	masked	0x46340	douglas_state_done	applications/scpi/handlers/douglas	40	0x46378	40		

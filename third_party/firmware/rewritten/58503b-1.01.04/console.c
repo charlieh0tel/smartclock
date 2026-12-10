@@ -403,9 +403,9 @@ void diag_efc_rep(void) {
 }
 
 /* The word clr_satview: clears the Sat View page's statistics (0x2b83a). */
-void diag_clr_satview(void) { sky_statistics_clear(); }
+void diag_clr_satview(void) { satellite_view_clear(); }
 
 /* The word pr_satview: asks the GPS task for the Sat View page,
- * gps_print_sat_view, by the console request the other images' pr_1pps
+ * satellite_view_print, by the console request the other images' pr_1pps
  * makes (0x2b842). */
 void diag_pr_satview(void) { gps_command.code = GPS_CONSOLE_PRINT_PPS; }

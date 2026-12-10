@@ -27,7 +27,7 @@ void raim_request_arguments(void) {
 /* Clears gps, its two references' qualification, set to the NV
  * settings' hysteresis, the command monitor and the antenna sense, points
  * the poll monitor at its first step, takes the tracking log from the NV
- * settings and clears sky_statistics, where the 58503A's has no poll monitor
+ * settings and clears satellite_view, where the 58503A's has no poll monitor
  * (0x52e5c). */
 void gps_init(void) {
   memset(&gps, 0, sizeof gps);
@@ -49,7 +49,7 @@ void gps_init(void) {
   gps.field_5fe = (uint32_t)poll_monitor_queries;
   gps.tracking_log = nv_settings.tracking_log;
   gps.tracking_log_active = 0;
-  sky_statistics_clear();
+  satellite_view_clear();
 }
 
 /* Runs one of the task's own steps with its arguments: the status
@@ -82,7 +82,7 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
       gps_print_id();
       break;
     case GPS_STEP_PRINT_PPS:
-      gps_print_sat_view();
+      satellite_view_print();
       break;
     case GPS_STEP_PRINT_INSTRUMENT_STATE:
       gps_print_instrument_state();
@@ -336,7 +336,7 @@ static void gps_task_wait(gps_running_command* command, bool complete,
 /* The GPS task, gpsm: queues each request gpsx_exchange brings, runs
  * the ring's oldest a step at a time, and between them updates the
  * command monitor, the poll monitor and the receiver status, counts the
- * tracking log down to sky_statistics_update, and prints the status screen
+ * tracking log down to satellite_view_gather, and prints the status screen
  * every status_screen_print_interval seconds, once for a negative one
  * (0x52f30).  While it waits for an answer after more than one try, it
  * runs a waiting status snapshot request at once (0x53042).  Its count
@@ -421,7 +421,7 @@ void gpsm_task(void) {
     gps_receiver_status_update(GPS_RECEIVER_ALTERNATE, gps_status_alternate());
     if (nv_settings.tracking_log != 0) {
       if (tracking_log_countdown == TRACKING_LOG_DUE) {
-        sky_statistics_update();
+        satellite_view_gather();
       }
       if (tracking_log_countdown != 0) {
         tracking_log_countdown--;

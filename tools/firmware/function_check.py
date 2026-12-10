@@ -2493,11 +2493,11 @@ ENTER_HOLDOVER_STATES_58503B = States(
     hooks=STATES["enter_holdover"].hooks,
     cases=STATES["enter_holdover"].cases,
 )
-# oscillator_kind_done's report of a failed save (the Z3817A's 0x41a0e),
+# oscillator_type_done's report of a failed save (the Z3817A's 0x41a0e),
 # recorded, not run, so that what is compared is the source it passes,
 # its second argument's low byte (0x41a06): most sources report nothing,
 # and C reading the first agreed
-OSCILLATOR_KIND_DONE_STATES = {"oscillator_kind_done": States(hooks=(Hook("status_report_from"),))}
+OSCILLATOR_TYPE_DONE_STATES = {"oscillator_type_done": States(hooks=(Hook("status_report_from"),))}
 # What the images on the Z3815A 4010's loop code without its card
 # check from it (docs/firmware/z3815a-4010.md): Z3815A_COMMON less the
 # cells of its card alone (DAT_0010218b and the switch word's bits);
@@ -2588,19 +2588,15 @@ Z3805A_1_01_03_LOOP_STATES = unswitched_loop_states(
     Z3805A_1_01_03_RENAMED, Z3805A_1_01_03_DROPPED, Z3805A_1_01_03_ADDED
 )
 # Its pllp_task as the Z3815A's (PLLP_TASK_STATES_Z3815A), each stage's
-# routine answered: its power-up recovery's check is pll_check_reference,
-# it has no n3 lock pll, and a loop it starts, restored with a stage or
-# not, starts from power-up, logged by the preserved region's restore
-# word, each of its three.
+# routine answered, but that it has no n3 lock pll, and a loop it
+# starts, restored with a stage or not, starts from power-up, logged by
+# the preserved region's restore word, each of its three.
 PLLP_TASK_STATES_Z3805A_1_01_03 = States(
     presets=tuple(
         Preset("preserved_region.restore", (0, 1, 2)) if preset.target == "preserved_region.restore" else preset
         for preset in PLLP_TASK_PRESETS_UNSWITCHED
     ),
-    hooks=tuple(
-        Hook("pll_check_reference", results=hook.results) if hook.routine == "pll_reference_check" else hook
-        for hook in PLLP_STAGE_HOOKS_UNSWITCHED
-    ),
+    hooks=PLLP_STAGE_HOOKS_UNSWITCHED,
     cases=PLLP_TASK_STATES_Z3815A.cases,
 )
 # The Z3817A 3752's loop stages and readings, the Z3815A 4010's with
@@ -2657,7 +2653,7 @@ IMAGE_STATES = {
     "z3816a-4001": LOG_EVENT_BY_CODE_STATES,
     "58503b-1.01.04": {
         **LOG_EVENT_BY_CODE_STATES,
-        **OSCILLATOR_KIND_DONE_STATES,
+        **OSCILLATOR_TYPE_DONE_STATES,
         "enter_holdover": ENTER_HOLDOVER_STATES_58503B,
     },
     "z3801a-3543": {
@@ -2734,7 +2730,7 @@ IMAGE_STATES = {
         **Z3817A_3752_LOOP_STATES,
         "pllp_task": PLLP_TASK_STATES_Z3817A_3752,
         **{name: PLLP_STAGE_STATES_UNSWITCHED for name in PLLP_STAGE_READERS},
-        **OSCILLATOR_KIND_DONE_STATES,
+        **OSCILLATOR_TYPE_DONE_STATES,
         **{
             name: States(
                 presets=(Preset("interval_reading.armed", (1, 1, 0)),),
@@ -3621,7 +3617,7 @@ CONSOLE_REQUEST_CASES_Z3815A = [
     for code in range(0x4D, 0x6A)
     for sender in (2, 3)
 ]
-# The Z3815A 4010's port E link (puck_link, 0x102374): puck_efc_correct
+# The Z3815A 4010's port E link (puck_link, 0x102374): efc_adc_correct
 # about each of its tests, the error in range and not, efc_compensation
 # off, on and its 1, the correction's restart, the frames since the EFC
 # was set about its bounds, in n3 lock pll's pll state and not, and the
@@ -4271,7 +4267,7 @@ IMAGE_GIVEN_CASES = {
         "measured_uncertainty_compute": MEASURED_UNCERTAINTY_CASES_Z3815A,
         "measured_uncertainty_update": MEASURED_UPDATE_CASES_Z3815A,
         "efc_calibration_measure": EFC_CALIBRATION_CASES_Z3815A,
-        "puck_efc_correct": PUCK_CORRECT_CASES_Z3815A,
+        "efc_adc_correct": PUCK_CORRECT_CASES_Z3815A,
         "puck_byte_done": PUCK_BYTE_CASES_Z3815A,
         "satellite_track_class": TRACK_CLASS_CASES_Z3815A,
         "gps_console_request": CONSOLE_REQUEST_CASES_Z3815A,

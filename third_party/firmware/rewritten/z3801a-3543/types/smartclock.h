@@ -126,8 +126,8 @@ typedef enum __attribute__((packed)) status_screen_line {
  * status_snapshot_record's copies: status_screen_sync's strings
  * (0x49d6e) by its switch on them. */
 typedef enum __attribute__((packed)) gps_sync_status {
-  GPS_SYNC_RECEIVER_ERROR = 0,      /* "Invalid: GPS rcvr err": the status
-                                       monitor failed */
+  GPS_SYNC_RECEIVER_FAILED = 0,     /* "Invalid: GPS rcvr err": the status
+                                      monitor failed */
   GPS_SYNC_ABSENT = 1,              /* "Absent or freq error": the GPS 1PPS is
                                        dead */
   GPS_SYNC_NOT_TRACKING = 2,        /* "Invalid: not tracking", and after a
@@ -141,8 +141,8 @@ typedef enum __attribute__((packed)) gps_sync_status {
   GPS_SYNC_ASSESSING_27 = 6,        /* " .": 27 % of it */
   GPS_SYNC_ASSESSING_53 = 7,        /* " ..": 53 % */
   GPS_SYNC_ASSESSING_77 = 8,        /* " ...": 77 % */
-  GPS_SYNC_SYNCHRONIZED = 9,        /* "Synchronized to UTC" or "GPS Time":
-                                       reference_valid */
+  GPS_SYNC_VALID = 9,               /* "Synchronized to UTC" or "GPS Time":
+                                              reference_valid */
 } gps_sync_status;
 
 /* raim_monitor's assessment of Time RAIM (0x4afdc), gps.raim_assessment:

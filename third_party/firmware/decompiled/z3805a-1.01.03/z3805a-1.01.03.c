@@ -1176,7 +1176,7 @@ typedef enum __attribute__((packed)) gps_request_code {
     GPS_STEP_PRINT_EXTENSION=89,
     GPS_STEP_PRINT_BEST_COMBINATIONS=90,
     GPS_STEP_PRINT_ID=91,
-    GPS_STEP_PRINT_SAT_VIEW=92,
+    GPS_STEP_PRINT_SATELLITE_VIEW=92,
     GPS_STEP_PRINT_INSTRUMENT_STATE=93,
     GPS_STEP_PRINT_TIME_RAIM=94,
     GPS_STEP_PRINT_AVERAGE=95,
@@ -1441,7 +1441,7 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
     GPS_STATUS_MONITOR_DISABLED=0,
     GPS_STATUS_MONITOR_STANDBY=1,
     GPS_STATUS_MONITOR_RECOVERY=2,
-    GPS_STATUS_MONITOR_RECOVERED=3
+    GPS_STATUS_MONITOR_WAIT_RECOVER=3
 } gps_status_monitor_state;
 
 typedef struct oncore_date_fields oncore_date_fields, *Poncore_date_fields;
@@ -2918,7 +2918,7 @@ typedef enum __attribute__((packed)) pll_stage {
     PLL_STAGE_HOLDOVER=3,
     PLL_STAGE_HOLDOVER_RECOVERY=4,
     PLL_STAGE_STARTUP_PLL=5,
-    PLL_STAGE_UNNAMED=6,
+    PLL_STAGE_N3_LOCK_PLL=6,
     PLL_STAGE_NORMAL_PLL=7,
     PLL_STAGE_DIAG=8,
     PLL_STAGE_IDLE=9,

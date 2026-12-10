@@ -938,7 +938,7 @@ typedef enum __attribute__((packed)) gps_framing_state {
 
 typedef enum __attribute__((packed)) gps_match_result {
     GPS_MATCH_OTHER=0,
-    GPS_MATCH_WAIT=1,
+    GPS_MATCH_IGNORED=1,
     GPS_MATCH_DIFFERS=2,
     GPS_MATCH_ANSWERED=3
 } gps_match_result;
@@ -1306,7 +1306,7 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
     GPS_STATUS_MONITOR_DISABLED=0,
     GPS_STATUS_MONITOR_STANDBY=1,
     GPS_STATUS_MONITOR_RECOVERY=2,
-    GPS_STATUS_MONITOR_RECOVERED=3
+    GPS_STATUS_MONITOR_WAIT_RECOVER=3
 } gps_status_monitor_state;
 
 typedef enum __attribute__((packed)) oncore_dop_type {
@@ -2292,7 +2292,7 @@ typedef enum __attribute__((packed)) oncore_field_code {
 
 typedef enum __attribute__((packed)) oncore_match_kind {
     ONCORE_MATCH_ANY=0,
-    ONCORE_MATCH_WAIT=1,
+    ONCORE_MATCH_TIMEOUT=1,
     ONCORE_MATCH_ECHO=2,
     ONCORE_MATCH_GMT_OFFSET=3,
     ONCORE_MATCH_HEIGHT=4,

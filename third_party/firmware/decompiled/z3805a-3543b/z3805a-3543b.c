@@ -1118,7 +1118,7 @@ typedef enum __attribute__((packed)) gps_status_arrival {
 typedef struct oncore_status_fields oncore_status_fields, *Poncore_status_fields;
 
 typedef enum __attribute__((packed)) gps_sync_status {
-    GPS_SYNC_RECEIVER_ERROR=0,
+    GPS_SYNC_RECEIVER_FAILED=0,
     GPS_SYNC_ABSENT=1,
     GPS_SYNC_NOT_TRACKING=2,
     GPS_SYNC_INACCURATE_POSITION=3,
@@ -1127,7 +1127,7 @@ typedef enum __attribute__((packed)) gps_sync_status {
     GPS_SYNC_ASSESSING_27=6,
     GPS_SYNC_ASSESSING_53=7,
     GPS_SYNC_ASSESSING_77=8,
-    GPS_SYNC_SYNCHRONIZED=9
+    GPS_SYNC_VALID=9
 } gps_sync_status;
 
 typedef struct oncore_visibility_fields oncore_visibility_fields, *Poncore_visibility_fields;

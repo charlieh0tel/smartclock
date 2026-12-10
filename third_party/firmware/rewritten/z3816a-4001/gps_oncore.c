@@ -987,8 +987,8 @@ gps_match_result gps_response_match(gps_request_code_word message,
   switch (kind) {
     case ONCORE_MATCH_ANY:
       return GPS_MATCH_ANSWERED;
-    case ONCORE_MATCH_WAIT:
-      return GPS_MATCH_WAIT;
+    case ONCORE_MATCH_TIMEOUT:
+      return GPS_MATCH_IGNORED;
     case ONCORE_MATCH_SAME:
     case ONCORE_MATCH_UTC_OFFSET:
       return index == message ? GPS_MATCH_ANSWERED : GPS_MATCH_OTHER;

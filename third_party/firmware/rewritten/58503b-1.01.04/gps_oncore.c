@@ -1001,9 +1001,9 @@ gps_match_result gps_response_match(gps_request_code_word message,
     case ONCORE_MATCH_ANY:
       return GPS_MATCH_ANSWERED;
     case ONCORE_MATCH_TIMEOUT:
-      return GPS_MATCH_TIMEOUT;
+      return GPS_MATCH_IGNORED;
     case ONCORE_MATCH_SAME:
-    case ONCORE_MATCH_SAME_SIGNAL_CN:
+    case ONCORE_MATCH_UTC_OFFSET:
       return index == message ? GPS_MATCH_ANSWERED : GPS_MATCH_OTHER;
     case ONCORE_MATCH_USER_DATUM:
       return index == GPS_REQUEST_USER_DATUM ? GPS_MATCH_ANSWERED

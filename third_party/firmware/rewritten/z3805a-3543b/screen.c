@@ -347,7 +347,7 @@ void status_screen_sync(status_snapshot_record* snapshot, char* line) {
   char* words;
 
   switch (snapshot->status_code) {
-    case GPS_SYNC_RECEIVER_ERROR:
+    case GPS_SYNC_RECEIVER_FAILED:
       words = "Invalid: GPS rcvr err";
       break;
     case GPS_SYNC_ABSENT:
@@ -374,7 +374,7 @@ void status_screen_sync(status_snapshot_record* snapshot, char* line) {
     case GPS_SYNC_ASSESSING_77:
       words = "Assessing stability ...";
       break;
-    case GPS_SYNC_SYNCHRONIZED:
+    case GPS_SYNC_VALID:
       words = snapshot->utc_time == ONCORE_TIME_UTC
                   ? "Synchronized to UTC"
                   : "Synchronized to GPS Time";

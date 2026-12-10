@@ -3472,13 +3472,13 @@ ACTION_REQUEST_58503A = struct.pack(">IIBBBBII", 0, 0x413E2, 0, 0, 0, 0, 0, 0)
 # holdover to normal, 3 to 6, which it compares as a signed byte
 # (0x221c4): each stage from powerup recovery to diag, the bounds' either
 # side, and the bytes a signed compare takes as negative; and the
-# health monitor's step at that channel (ADC_OVEN_CURRENT), whose report
+# health monitor's step at that channel (ADC_OSCILLATOR_CURRENT), whose report
 # the check gates (0x2220a), the oven warm and not: the Oven channel's
 # monitor (ADC_OVEN) without a value, its nominal 4.0 not below -2.0,
 # and with one below it (double_oven_warmed_up, adc_average).
 PLL_CHECK_STAGES = (*range(2, 8), 0x80, 0xFF)
 ADC_OVEN = 3
-ADC_OVEN_CURRENT = 6
+ADC_OSCILLATOR_CURRENT = 6
 # The antenna current's, its last (smartclock.h, adc_channel).
 ADC_ANTENNA_CURRENT = 7
 WARM_OVEN = {f"adc_monitors[{ADC_OVEN}].valid": 1, f"adc_monitors[{ADC_OVEN}].value": -3.0}
@@ -3486,13 +3486,12 @@ OVEN_CHECK_CASES = [{PRESETS: {"pll.stage": stage}} for stage in PLL_CHECK_STAGE
 # The Z3815A 4010's and Z3816A 4001's oven test, oven_warmed_up, and
 # the Oscillator current entry's report routine, hmon_report_oven_warm,
 # which takes it: the Oscillator current's monitor (ADC_OSCILLATOR_CURRENT,
-# the same entry as the 58503A's ADC_OVEN_CURRENT) valid with an average
+# the same entry as the 58503A's) valid with an average
 # below, at and above its hmon_channels entry's maximum, the limit the
 # images read from the table (Z3815A 0x33db0, 340; Z3816A 0x326aa, 650),
 # the report from within tolerance and from out of it.  Zeroed RAM gives
 # the entry's nominal, 250, below either limit, so a limit other than
 # the table's agreed until these.
-ADC_OSCILLATOR_CURRENT = ADC_OVEN_CURRENT
 OSCILLATOR_CURRENT_WARM_Z3815A = 340.0
 OSCILLATOR_CURRENT_WARM_Z3816A = 650.0
 # Each reading's distance from the limit, less than the two limits'
@@ -4303,7 +4302,7 @@ IMAGE_GIVEN_CASES = {
     "58503a-3704": {
         "hmon_check_pll_stage": OVEN_CHECK_CASES,
         "hmon_channel_step": [
-            {PRESETS: {**case[PRESETS], "hmon_channel_index": ADC_OVEN_CURRENT, **oven}}
+            {PRESETS: {**case[PRESETS], "hmon_channel_index": ADC_OSCILLATOR_CURRENT, **oven}}
             for case in OVEN_CHECK_CASES
             for oven in ({}, WARM_OVEN)
         ],

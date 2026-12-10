@@ -321,7 +321,7 @@ static void gps_task_send(gps_running_command* command, uint32_t* sent_time,
 
 /* Waits for the answer to the message sent: on it, goes on to the next
  * step; on a response that differs, or a timeout, sends again, up to
- * SEND_TRIES in all.  At a timeout a message of ONCORE_MATCH_PASS is
+ * SEND_TRIES in all.  At a timeout a message of ONCORE_MATCH_TIMEOUT is
  * passed over at once, and the second @@Ea, which an engine may not
  * answer, after its last try (0x52ef4 to 0x52ff6).  The 58503A's ends
  * the request at a second response that differs alike. */
@@ -332,7 +332,7 @@ static void gps_task_wait(gps_running_command* command, bool complete,
 
   if (timed_out == 1) {
     if (oncore_message_entry_at(command->message)->match_kind ==
-            ONCORE_MATCH_PASS ||
+            ONCORE_MATCH_TIMEOUT ||
         (command->message == GPS_REQUEST_POSITION_STATUS_8_SECOND &&
          *tries >= SEND_TRIES)) {
       command->script++;

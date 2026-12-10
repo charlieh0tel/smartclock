@@ -196,9 +196,9 @@ typedef enum __attribute__((packed)) gps_command_monitor_state {
  * (0x4d1c8 to 0x4d1da). */
 typedef enum __attribute__((packed)) gps_status_monitor_state {
   GPS_STATUS_MONITOR_DISABLED = 0,
-  GPS_STATUS_MONITOR_STANDBY = 1,   /* watches the tps and rrm commits come */
-  GPS_STATUS_MONITOR_RECOVERY = 2,  /* waits for the outputs' request */
-  GPS_STATUS_MONITOR_RECOVERED = 3, /* watches after that request, a miss now
+  GPS_STATUS_MONITOR_STANDBY = 1,  /* watches the tps and rrm commits come */
+  GPS_STATUS_MONITOR_RECOVERY = 2, /* waits for the outputs' request */
+  GPS_STATUS_MONITOR_WAIT_RECOVER = 3, /* watches after that request, a miss now
                                        the monitor's failure (0x4d28a to
                                        0x4d2d2) */
 } gps_status_monitor_state;
@@ -241,7 +241,8 @@ typedef enum __attribute__((packed)) pll_stage {
   PLL_STAGE_HOLDOVER = 3,
   PLL_STAGE_HOLDOVER_RECOVERY = 4,
   PLL_STAGE_STARTUP_PLL = 5,
-  PLL_STAGE_UNNAMED = 6, /* "unknown" on the console */
+  PLL_STAGE_N3_LOCK_PLL = 6, /* "unknown" on the console; the Z3815A's
+                                name, inferred */
   PLL_STAGE_NORMAL_PLL = 7,
   PLL_STAGE_DIAG = 8,
   PLL_STAGE_IDLE = 9,
@@ -1283,7 +1284,7 @@ typedef enum __attribute__((packed)) gps_request_code {
   GPS_STEP_PRINT_EXTENSION = 0x59,
   GPS_STEP_PRINT_BEST_COMBINATIONS = 0x5a,
   GPS_STEP_PRINT_ID = 0x5b,
-  GPS_STEP_PRINT_SAT_VIEW = 0x5c, /* satellite_view_print (0x4e7a4) */
+  GPS_STEP_PRINT_SATELLITE_VIEW = 0x5c, /* satellite_view_print (0x4e7a4) */
   GPS_STEP_PRINT_INSTRUMENT_STATE = 0x5d,
   GPS_STEP_PRINT_TIME_RAIM = 0x5e,
   GPS_STEP_PRINT_AVERAGE = 0x5f,

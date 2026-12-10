@@ -1006,7 +1006,7 @@ typedef enum __attribute__((packed)) gps_framing_state {
 
 typedef enum __attribute__((packed)) gps_match_result {
     GPS_MATCH_OTHER=0,
-    GPS_MATCH_TIMEOUT=1,
+    GPS_MATCH_IGNORED=1,
     GPS_MATCH_DIFFERS=2,
     GPS_MATCH_ANSWERED=3
 } gps_match_result;
@@ -1372,7 +1372,7 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
     GPS_STATUS_MONITOR_DISABLED=0,
     GPS_STATUS_MONITOR_STANDBY=1,
     GPS_STATUS_MONITOR_RECOVERY=2,
-    GPS_STATUS_MONITOR_RECOVERED=3
+    GPS_STATUS_MONITOR_WAIT_RECOVER=3
 } gps_status_monitor_state;
 
 typedef enum __attribute__((packed)) oncore_dop_type {
@@ -2164,7 +2164,7 @@ typedef enum __attribute__((packed)) latch_bit {
     LATCH_HOLDOVER=2,
     LATCH_ALARM=4,
     LATCH_HEARTBEAT=8,
-    LATCH_BIT_4=16,
+    LATCH_SELFTEST=16,
     LATCH_FRONT_PANEL_FRAME=64,
     LATCH_FRONT_PANEL_RESET=128
 } latch_bit;
@@ -2391,7 +2391,7 @@ typedef enum __attribute__((packed)) oncore_match_kind {
     ONCORE_MATCH_FIX_MODE=8,
     ONCORE_MATCH_SAME=9,
     ONCORE_MATCH_USER_DATUM=10,
-    ONCORE_MATCH_SAME_SIGNAL_CN=11,
+    ONCORE_MATCH_UTC_OFFSET=11,
     ONCORE_MATCH_SELFTEST=12,
     ONCORE_MATCH_NEVER=13,
     ONCORE_MATCH_CORRECTIONS=14,
@@ -15393,7 +15393,7 @@ __exception void primary_reset(void)
   }
   selftest.cpu = SELFTEST_FAILED;
   __ghidra_piece(uint8_t, output_latch, 0) = 0x10;
-  selftest.latch = LATCH_BIT_4;
+  selftest.latch = LATCH_SELFTEST;
   selftest.ram = ~SELFTEST_RAM_FAILURE_MAX;
   selftest.ram_data_bits = 0;
   selftest.ram_address_lines = 0;
@@ -15520,7 +15520,7 @@ __exception void primary_reset(void)
   selftest.ram = selftest.ram | SELFTEST_RAM_PATTERN;
 LAB_000249b2:
   if (selftest.ram != ~SELFTEST_RAM_FAILURE_MAX) {
-    selftest.latch = selftest.latch | LATCH_BIT_4;
+    selftest.latch = selftest.latch | LATCH_SELFTEST;
     __ghidra_piece(uint8_t, output_latch, 0) = selftest.latch;
   }
   *(uint32_t *)(puVar18 + -1) = 0x249d2;
@@ -15528,7 +15528,7 @@ LAB_000249b2:
   *(uint32_t *)(puVar18 + -1) = 0x249d8;
   duart_early_init();
   if (selftest.uart != 0) {
-    selftest.latch = selftest.latch | LATCH_BIT_4;
+    selftest.latch = selftest.latch | LATCH_SELFTEST;
     __ghidra_piece(uint8_t, output_latch, 0) = selftest.latch;
   }
   *(uint32_t *)(puVar18 + -1) = 0x249f8;
@@ -15999,7 +15999,7 @@ __exception void primary_trap_12(void)
   bcdAdjust(0xaa);
   selftest.cpu = SELFTEST_FAILED;
   __ghidra_piece(uint8_t, output_latch, 0) = 0x10;
-  selftest.latch = LATCH_BIT_4;
+  selftest.latch = LATCH_SELFTEST;
   selftest.ram = ~SELFTEST_RAM_FAILURE_MAX;
   selftest.ram_data_bits = 0;
   selftest.ram_address_lines = 0;
@@ -16126,7 +16126,7 @@ __exception void primary_trap_12(void)
   selftest.ram = selftest.ram | SELFTEST_RAM_PATTERN;
 LAB_000249b2:
   if (selftest.ram != ~SELFTEST_RAM_FAILURE_MAX) {
-    selftest.latch = selftest.latch | LATCH_BIT_4;
+    selftest.latch = selftest.latch | LATCH_SELFTEST;
     __ghidra_piece(uint8_t, output_latch, 0) = selftest.latch;
   }
   *(uint32_t *)(puVar18 + -1) = 0x249d2;
@@ -16134,7 +16134,7 @@ LAB_000249b2:
   *(uint32_t *)(puVar18 + -1) = 0x249d8;
   duart_early_init();
   if (selftest.uart != 0) {
-    selftest.latch = selftest.latch | LATCH_BIT_4;
+    selftest.latch = selftest.latch | LATCH_SELFTEST;
     __ghidra_piece(uint8_t, output_latch, 0) = selftest.latch;
   }
   *(uint32_t *)(puVar18 + -1) = 0x249f8;

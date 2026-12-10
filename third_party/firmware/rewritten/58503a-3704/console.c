@@ -315,7 +315,7 @@ void diag_cal(uint32_t seconds) {
   float count = 0.0f;
 
   for (uint16_t elapsed = 0; elapsed < seconds; elapsed += STEP_SECONDS) {
-    const uint16_t current = (uint8_t)adc_read(ADC_OVEN_CURRENT);
+    const uint16_t current = (uint8_t)adc_read(ADC_OSCILLATOR_CURRENT);
     const float efc = pll.efc;
 
     double_add_in_place(&sum_current, integer_to_double(current));

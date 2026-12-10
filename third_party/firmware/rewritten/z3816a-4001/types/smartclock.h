@@ -194,7 +194,7 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
   GPS_STATUS_MONITOR_STANDBY = 1,  /* watches @@Ba come */
   GPS_STATUS_MONITOR_RECOVERY = 2, /* waits for the outputs' request */
   /* watches again after it, a second miss failing (0x500c0) */
-  GPS_STATUS_MONITOR_RECOVERED = 3,
+  GPS_STATUS_MONITOR_WAIT_RECOVER = 3,
 } gps_status_monitor_state;
 
 #include "../../common/types/gps_poll_monitor_state.h"
@@ -2735,13 +2735,13 @@ typedef struct oncore_decoder {
  * named by the messages oncore_messages gives it.  The kinds that
  * compare take the response as the command's echo, its bytes after the
  * ID the same (VPCommands.pdf for each message).  The Z3816A's own:
- * the 58503A 3704's but for ONCORE_MATCH_WAIT and ONCORE_MATCH_ALTITUDE_HOLD
+ * the 58503A 3704's but for ONCORE_MATCH_TIMEOUT and ONCORE_MATCH_ALTITUDE_HOLD
  * among them, and @@Bo's, the second @@Ca's and the second and third
  * @@Fa's after them. */
 typedef enum __attribute__((packed)) oncore_match_kind {
   ONCORE_MATCH_ANY = 0,        /* answered at once; gpsm_task waits for none */
-  ONCORE_MATCH_WAIT = 1,       /* never answered: gpsm_task passes it at its
-                                  timeout (0x5104a); no message has it */
+  ONCORE_MATCH_TIMEOUT = 1,    /* never answered: gpsm_task passes it at its
+                               timeout (0x5104a); no message has it */
   ONCORE_MATCH_ECHO = 2,       /* the same message, its bytes the same */
   ONCORE_MATCH_GMT_OFFSET = 3, /* @@Ab: an echo, but a negative offset under
                                   an hour, sign 0xff and hours 0, compared as
@@ -2770,10 +2770,10 @@ typedef enum __attribute__((packed)) oncore_match_kind {
 
 /* gps_response_match's verdict on a response, which gpsm_task takes
  * (0x510e4, 0x510f8).  The Z3816A's own: the 58503A 3704's but for
- * GPS_MATCH_WAIT, so that its answers are one higher. */
+ * GPS_MATCH_IGNORED, so that its answers are one higher. */
 typedef enum __attribute__((packed)) gps_match_result {
   GPS_MATCH_OTHER = 0,    /* not the command's answer */
-  GPS_MATCH_WAIT = 1,     /* ONCORE_MATCH_WAIT's: none comes */
+  GPS_MATCH_IGNORED = 1,  /* ONCORE_MATCH_TIMEOUT's: none comes */
   GPS_MATCH_DIFFERS = 2,  /* its answer, its bytes not the command's */
   GPS_MATCH_ANSWERED = 3, /* its answer */
 } gps_match_result;

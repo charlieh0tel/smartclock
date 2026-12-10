@@ -1995,8 +1995,7 @@ with no row is one the engine does not speak.
 | console | `pr_gps_istate` | step `GPS_STEP_PRINT_INSTRUMENT_STATE` | - | - | posts | z3805a-3543b, z3801a-3543, 58503a-3704, z3816a-4001, 58503b-1.01.04, z3815a-4010, z3805a-1.01.03 |
 | console | `pr_gps_istate` | step `GPS_STEP_PRINT_INSTRUMENT_STATE` | - | - | posts, refused | z3817a-3752 |
 | console | `pr_satview` | step `GPS_STEP_PRINT_PPS` | - | - | posts | 58503b-1.01.04 |
-| console | `pr_satview` | step `GPS_STEP_PRINT_SATELLITE_VIEW` | - | - | posts | z3816a-4001 |
-| console | `pr_satview` | step `GPS_STEP_PRINT_SAT_VIEW` | - | - | posts | z3805a-1.01.03 |
+| console | `pr_satview` | step `GPS_STEP_PRINT_SATELLITE_VIEW` | - | - | posts | z3816a-4001, z3805a-1.01.03 |
 | console | `pr_time_raim` | step `GPS_STEP_PRINT_TIME_RAIM` | - | - | posts | z3805a-3543b, z3801a-3543, 58503a-3704, z3817a-3752, z3816a-4001, 58503b-1.01.04, z3815a-4010, z3805a-1.01.03 |
 | console | `print_bc` | step `GPS_STEP_PRINT_BEST_COMBINATIONS` | - | - | posts | z3805a-3543b, z3801a-3543, 58503a-3704, z3817a-3752, z3816a-4001, 58503b-1.01.04, z3815a-4010, z3805a-1.01.03 |
 | console | `print_ext_msg` | step `GPS_STEP_PRINT_EXTENSION` | - | - | posts | z3805a-3543b, z3801a-3543, 58503a-3704, z3816a-4001, 58503b-1.01.04, z3815a-4010, z3805a-1.01.03 |

@@ -186,11 +186,10 @@ typedef enum __attribute__((packed)) gps_command_monitor_state {
  * table). */
 typedef enum __attribute__((packed)) gps_status_monitor_state {
   GPS_STATUS_MONITOR_DISABLED = 0,
-  GPS_STATUS_MONITOR_STANDBY = 1,   /* watches @@Ba come */
-  GPS_STATUS_MONITOR_RECOVERY = 2,  /* waits for the outputs' request */
-  GPS_STATUS_MONITOR_RECOVERED = 3, /* watches again, a miss failing it
-                                       (0x523fe, 0x52378); the page's
-                                       "wait-recover" */
+  GPS_STATUS_MONITOR_STANDBY = 1,      /* watches @@Ba come */
+  GPS_STATUS_MONITOR_RECOVERY = 2,     /* waits for the outputs' request */
+  GPS_STATUS_MONITOR_WAIT_RECOVER = 3, /* watches again, a miss failing it
+                                       (0x523fe, 0x52378) */
 } gps_status_monitor_state;
 
 #include "../../common/types/gps_poll_monitor_state.h"
@@ -490,8 +489,8 @@ typedef enum __attribute__((packed)) latch_bit {
   LATCH_ALARM = 0x04,
   LATCH_HEARTBEAT = 0x08, /* hmon_task's, through board_leds_change (0x3353e;
                              docs/firmware/outputs.md, "The heartbeat") */
-  LATCH_BIT_4 = 0x10,     /* the power-on self-tests', through
-                             board_leds_change (0x28f1c to 0x29014) */
+  LATCH_SELFTEST = 0x10,  /* the power-on self-tests', through
+                          board_leds_change (0x28f1c to 0x29014) */
   LATCH_FRONT_PANEL_FRAME = 0x40,
   LATCH_FRONT_PANEL_RESET = 0x80,
 } latch_bit;
@@ -2950,18 +2949,18 @@ typedef enum __attribute__((packed)) oncore_match_kind {
                                      mode, matched at once */
   ONCORE_MATCH_SAME = 9,          /* the same message, its bytes not compared */
   ONCORE_MATCH_USER_DATUM = 10,   /* @@Ao: answered by @@Ap */
-  ONCORE_MATCH_SAME_SIGNAL_CN = 11, /* @@Bo: as ONCORE_MATCH_SAME, but gpsm_task
-                                       waits for it from an "R" engine alone
-                                       (0x532e8) */
-  ONCORE_MATCH_SELFTEST = 12,       /* the second @@Ca, entry 0x3b: answered by
-                                       the first, entry 0x2b */
-  ONCORE_MATCH_NEVER = 13,          /* never answered; no message has it */
-  ONCORE_MATCH_CORRECTIONS = 14,    /* @@Bh: answered by @@Ce */
-  ONCORE_MATCH_EA = 15,             /* the second @@Ea, entry 0x3a: answered by
-                                       the first, entry 0x33 */
-  ONCORE_MATCH_FA = 16,             /* the second and third @@Fa, entries 0x3c
-                                       and 0x3d: answered by the first, entry
-                                       0x36 */
+  ONCORE_MATCH_UTC_OFFSET = 11,   /* @@Bo: as ONCORE_MATCH_SAME, but gpsm_task
+                                         waits for it from an "R" engine alone
+                                         (0x532e8) */
+  ONCORE_MATCH_SELFTEST = 12,     /* the second @@Ca, entry 0x3b: answered by
+                                     the first, entry 0x2b */
+  ONCORE_MATCH_NEVER = 13,        /* never answered; no message has it */
+  ONCORE_MATCH_CORRECTIONS = 14,  /* @@Bh: answered by @@Ce */
+  ONCORE_MATCH_EA = 15,           /* the second @@Ea, entry 0x3a: answered by
+                                     the first, entry 0x33 */
+  ONCORE_MATCH_FA = 16,           /* the second and third @@Fa, entries 0x3c
+                                     and 0x3d: answered by the first, entry
+                                     0x36 */
 } oncore_match_kind;
 
 /* gps_response_match's verdict on a response, as gpsm_task takes it
@@ -2969,7 +2968,7 @@ typedef enum __attribute__((packed)) oncore_match_kind {
  * 58503A 3704's has no ONCORE_MATCH_TIMEOUT and answers 0 to 2. */
 typedef enum __attribute__((packed)) gps_match_result {
   GPS_MATCH_OTHER = 0,    /* not the command's answer */
-  GPS_MATCH_TIMEOUT = 1,  /* ONCORE_MATCH_TIMEOUT's: none but the timeout */
+  GPS_MATCH_IGNORED = 1,  /* ONCORE_MATCH_TIMEOUT's: none but the timeout */
   GPS_MATCH_DIFFERS = 2,  /* its answer, its bytes not the command's */
   GPS_MATCH_ANSWERED = 3, /* its answer */
 } gps_match_result;

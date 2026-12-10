@@ -1256,7 +1256,7 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
     GPS_STATUS_MONITOR_DISABLED=0,
     GPS_STATUS_MONITOR_STANDBY=1,
     GPS_STATUS_MONITOR_RECOVERY=2,
-    GPS_STATUS_MONITOR_MISSED=3
+    GPS_STATUS_MONITOR_WAIT_RECOVER=3
 } gps_status_monitor_state;
 
 typedef enum __attribute__((packed)) oncore_dop_type {
@@ -2213,7 +2213,7 @@ typedef enum __attribute__((packed)) oncore_field_code {
 
 typedef enum __attribute__((packed)) oncore_match_kind {
     ONCORE_MATCH_ANY=0,
-    ONCORE_MATCH_PASS=1,
+    ONCORE_MATCH_TIMEOUT=1,
     ONCORE_MATCH_ECHO=2,
     ONCORE_MATCH_GMT_OFFSET=3,
     ONCORE_MATCH_HEIGHT=4,

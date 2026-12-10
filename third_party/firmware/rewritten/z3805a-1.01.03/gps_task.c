@@ -181,7 +181,7 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
     case GPS_STEP_PRINT_ID:
       gps_print_id();
       break;
-    case GPS_STEP_PRINT_SAT_VIEW:
+    case GPS_STEP_PRINT_SATELLITE_VIEW:
       satellite_view_print();
       break;
     case GPS_STEP_PRINT_INSTRUMENT_STATE:

@@ -637,7 +637,7 @@ static void gps_receiver_status_monitor(void) {
       }
       break;
     case GPS_STATUS_MONITOR_STANDBY:
-    case GPS_STATUS_MONITOR_RECOVERED: {
+    case GPS_STATUS_MONITOR_WAIT_RECOVER: {
       if (!watching) {
         gps.status_monitor_state = GPS_STATUS_MONITOR_DISABLED;
         break;
@@ -682,7 +682,7 @@ static void gps_receiver_status_monitor(void) {
     }
     case GPS_STATUS_MONITOR_RECOVERY:
       if (status_monitor_result != GPS_RESULT_PENDING) {
-        gps_receiver_status_watch(GPS_STATUS_MONITOR_RECOVERED);
+        gps_receiver_status_watch(GPS_STATUS_MONITOR_WAIT_RECOVER);
       }
       break;
     default:

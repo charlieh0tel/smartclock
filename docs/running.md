@@ -258,16 +258,25 @@ optionally clears it; see `SMARTCLOCKD_ADOPT_LOG` below.
 255 characters, 56,610 (097-59551-02 5-34).  A full log recorded from a
 58503A (3704-C, no later than 2026-09-20) was 12,151 bytes, under
 7.2 s of wire time.  Each pass reads up to sixteen entries with
-`:DIAG:LOG:READ? <n>`, new ones first, then backwards.  `smartclock-cli probe` skips it for
+`:DIAG:LOG:READ? <n>`, the lowest not yet held first.  `smartclock-cli probe` skips it for
 the same reason: the table marks it `bulk` (docs/commands.md), and
 the daemon refuses it from clients.  The receiver's stamps are kept as written but do not order entries: after
 a power cycle its clock runs from a stale midnight until first lock.
 An entry's `at`, host UTC when it was read, is the best time it has.  Clearing the log restarts its
-numbering, so entries are ordered by `(generation, entry)`, where
-`generation` counts clears.  A count below the highest entry held is a
-clear; so is any difference when three held entries are re-read, once
-per attachment, which catches a log cleared and refilled while the
-daemon was away.
+numbering, so each entry is stored with a `generation`, which counts
+clears.  The journal lists entries in the order
+they were stored, newest first.  Before each copy the daemon reads
+entry 1 and the newest entry it holds for the current generation and
+compares them with what it holds: a clear leaves a new first entry, so
+any difference, or a count below the highest entry held, is a clear
+the daemon did not make -- by hand, or the firmware's own when its
+settings fall back to defaults -- and starts a new generation.  Its
+"Log cleared" entry is kept.  On a model whose full log wraps
+(`:DIAG:LOG:WRAP`), each new entry moves every entry down one, so
+without `SMARTCLOCKD_ADOPT_LOG` the daemon does not copy such a log
+while it is full and wrapping, keeps what it holds, and says so once
+per attachment; copying resumes once the log is cleared or wrapping is
+turned off.
 
 It reads the status screen every `SMARTCLOCKD_SKY` seconds, 300 by
 default, for the satellite table only the screen carries.  A read holds
@@ -345,12 +354,23 @@ read as off.
 `SMARTCLOCKD_ADOPT_LOG`, off by default, is the one setting that
 changes the receiver rather than the daemon.  The receiver's
 diagnostic log holds 222 entries and then stops recording, so a
-long-running unit has usually stopped logging.  This setting erases
-that log once every entry is copied here and the receiver reports it
-nearly full, which restarts recording.  The erase is irreversible, and
-on a unit under investigation that log is evidence.  Nothing is erased
-unless the copy is complete and gap-free, and the command carries the
-entry count, so the receiver refuses if an entry arrived in between.
+long-running unit has usually stopped logging.  With this setting the
+daemon clears that log every time it has committed every entry the log
+holds, so the log never fills, and the daemon's database becomes the
+only copy of it.  The clear is irreversible, and on a unit under
+investigation that log is evidence.  Nothing is cleared while an entry
+is missing here, nor a log holding only its "Log cleared" entry.  The
+command carries the entry count, so the receiver refuses (-222) if an
+entry arrived in between; the daemon copies it on the next pass and
+clears then.  A full log that `:DIAG:LOG:WRAP?` says overwrites keeps
+its count, so the count guards nothing: the daemon re-reads the first
+and newest entries and, if both still read as copied, clears without
+the count; an entry arriving between that read and the clear is lost.
+The "Log cleared" entry each of its own clears leaves is not stored.
+Before sending a clear the daemon notes in the database that it is
+going out, and syncs that note and every entry before it to disk, so
+neither a daemon restart nor a host power loss after that point loses
+or duplicates an entry.
 
 The receiver does not signal a full log.  "Log Almost Full" is bit 6
 of the operation group, and the factory default for

@@ -251,7 +251,8 @@ pub struct Journal {
 pub struct Entry {
     /// When it was copied out.
     pub at: String,
-    /// The receiver's own entry number.
+    /// The receiver's own entry number, which restarts at one on every
+    /// clear: a place in the log, not an identity.
     pub entry: i64,
     /// Its own timestamp, as written -- on the receiver's calendar,
     /// which may be behind by whole GPS epochs.  Empty where it had
@@ -777,20 +778,19 @@ impl Log {
     pub fn journal(&self, receiver: i64, limit: usize) -> Result<Journal> {
         let limit = limit.min(MAX_JOURNAL) as i64;
         Ok(Journal {
-            // Ordered by generation and then entry number, which is
-            // the receiver's own sequence.  Not by stamp: before the
-            // first GPS lock the receiver stamps entries with elapsed
-            // time since boot on a stale date, so every power-on sorts
-            // to the start of that day and boot sessions interleave.
-            // Not by copy time either: the backfill walks newest to
-            // oldest, so copy order is reverse chronology.  The entry
-            // number restarts at one on a clear, which is what the
-            // generation counts.
+            // In the order the daemon stored them, newest first.  Not
+            // by stamp: before the first GPS lock the receiver stamps
+            // entries with elapsed time since boot on a stale date, so
+            // every power-on sorts to the start of that day and boot
+            // sessions interleave.  Not by entry number: it restarts at
+            // one on every clear, which an adopted log has after every
+            // copy.  A log copied by a version before 2026-12 was read
+            // newest first, so that part of it reads oldest first here.
             entries: self.stream(
                 receiver,
                 "SELECT at, entry, stamp, message FROM receiver_log
                  WHERE receiver_id = ?1
-                 ORDER BY generation DESC, entry DESC",
+                 ORDER BY id DESC",
                 limit,
                 |row| {
                     Ok(Entry {

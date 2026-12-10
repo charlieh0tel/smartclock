@@ -1223,6 +1223,26 @@ argument = { kind = "integer", min = 1, max = 222 }
   evidence = "firmware"
 
 [[command]]
+id = "log_wrap"
+class = "query"
+doc = """Whether a full diagnostic log overwrites its oldest entry (1) or \
+refuses new ones (0).  Wrapping, its count stays at the most it holds, \
+so a clear's count guard cannot see an entry arrive."""
+
+  [command.dialect.hp58503]
+  scpi = ":DIAGnostic:LOG:WRAP?"
+  response = "int"
+  models = ["58503B"]
+  cite = "firmware image 58503b-1.01.04.bin, command tree"
+  evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":DIAGnostic:LOG:WRAP?"
+  response = "int"
+  models = ["Z3805A", "Z3815A", "Z3817A"]
+  cite = "firmware image z3817a-3752.bin, command tree; also z3805a-1.01.03.bin and z3815a-4010.bin"
+  evidence = "firmware"
+
+[[command]]
 id = "led_alarm"
 class = "query"
 doc = "Front-panel Alarm LED state."

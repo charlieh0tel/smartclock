@@ -96,12 +96,24 @@ const ALARM_ENABLE: u16 = (1 << 3) | (1 << 7);
 /// Where the instrument starts saying its log is nearly full.
 const LOG_ALMOST_FULL_AT: i64 = 200;
 
-/// What the instrument writes as entry one after a clear, in its own
-/// rolled-back calendar.
-const CLEARED_ENTRY: &str = "\"Log 001:20050728.00:00:00: Log cleared\"";
+/// What the instrument writes as entry one after a clear: `log_erase`
+/// appends it when every page write took
+/// (`third_party/firmware/rewritten/58503a-3704/log.c` 111-113).
+const CLEARED_MESSAGE: &str = "Log cleared";
 
-/// One diagnostic log entry in the receiver's own format:
-/// `"Log NNN: YYYYMMDD.HH:MM:SS: <message>"`.  097-59551-02 5-34.
+/// The day the simulated log's own clock starts from, in the
+/// receiver's rolled-back calendar.
+const LOG_CLOCK_DAY: &str = "20050728";
+
+/// One diagnostic log entry: its stamp, in the receiver's calendar,
+/// and its message.  The heading's number is its place in the log.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LogEntry {
+    stamp: String,
+    message: String,
+}
+
+/// One entry of the log the simulated receiver is built with.
 ///
 /// The messages repeat in a short cycle rather than being all the same,
 /// so a reader that keys entries by their text rather than by their
@@ -109,7 +121,7 @@ const CLEARED_ENTRY: &str = "\"Log 001:20050728.00:00:00: Log cleared\"";
 ///
 /// `era` counts refills since the log was built, and moves the date,
 /// so a log cleared and refilled to the same count reads differently.
-fn log_entry(entry: i64, era: i64) -> String {
+fn log_entry(entry: i64, era: i64) -> LogEntry {
     const MESSAGES: [&str; 4] = [
         "Holdover started, not tracking GPS",
         "Holdover ended",
@@ -118,11 +130,17 @@ fn log_entry(entry: i64, era: i64) -> String {
     ];
     let minute = entry % 60;
     let day = 27 + era;
-    // Zero padded to three, as the instrument writes it.
-    format!(
-        "\"Log {entry:03}:200507{day:02}.06:{minute:02}:34: {}\"",
-        MESSAGES[(entry as usize) % MESSAGES.len()]
-    )
+    LogEntry {
+        stamp: format!("200507{day:02}.06:{minute:02}:34"),
+        message: MESSAGES[(entry as usize) % MESSAGES.len()].to_owned(),
+    }
+}
+
+/// A full log as the simulated receiver is built with it.
+fn built_log(era: i64) -> Vec<LogEntry> {
+    (1..=LOG_ENTRIES)
+        .map(|entry| log_entry(entry, era))
+        .collect()
 }
 
 /// A status screen with plausible contents, in the layout firmware
@@ -165,16 +183,28 @@ pub struct Receiver {
     base: Base,
     /// Errors waiting to be read, oldest first.
     errors: VecDeque<(i32, String)>,
-    /// How many diagnostic log entries are held.  Falls to one when
-    /// the log is cleared, as the instrument's does.
-    log_entries: i64,
-    /// Whether the log has been cleared, so entry one reads as the
-    /// receiver's own "Log cleared" marker rather than as history.
-    log_cleared: bool,
+    /// The diagnostic log, oldest first: entry `n` is `log[n - 1]`.
+    /// Cleared, it holds the receiver's own "Log cleared" marker.
+    log: Vec<LogEntry>,
     /// How many times the log has been refilled; see [`log_entry`].
     log_era: i64,
-    /// An entry that reads as it did before the refill.
-    log_unchanged: Option<i64>,
+    /// Seconds the log's clock has run, which stamps each entry written
+    /// while the simulator runs.  A second per entry, so no two read
+    /// alike, unless it is stopped.
+    log_clock: i64,
+    /// Whether the log's clock stands still, as the receiver's
+    /// effectively does within one second, or counting from a stale
+    /// date before first lock: every entry is then stamped alike, and
+    /// two clears leave identical markers.
+    pub log_clock_stopped: bool,
+    /// `:DIAGnostic:LOG:WRAP`, on the images that have it: whether a
+    /// full log overwrites its oldest entry rather than refusing a new
+    /// one (`third_party/firmware/rewritten/58503b-1.01.04/log.c`
+    /// 452-500).  Overwriting, the count stays at the log's size and
+    /// every entry's number moves down by one.  `None` is a receiver
+    /// without the setting, as the 58503A this simulates is, which
+    /// answers the query -113.
+    pub log_wrap: Option<bool>,
     /// Event registers, latched until read.
     ///
     /// Modeled rather than answered from the conditions, because the
@@ -285,10 +315,11 @@ impl Default for Receiver {
             },
             errors: VecDeque::new(),
             events: Events::default(),
-            log_entries: LOG_ENTRIES,
-            log_cleared: false,
+            log: built_log(0),
             log_era: 0,
-            log_unchanged: None,
+            log_clock: 0,
+            log_clock_stopped: false,
+            log_wrap: None,
         }
     }
 }
@@ -489,8 +520,7 @@ impl Receiver {
     /// holds.
     pub fn refill_log(&mut self) {
         self.log_era += 1;
-        self.log_cleared = false;
-        self.log_entries = LOG_ENTRIES;
+        self.log = built_log(self.log_era);
     }
 
     /// As [`Receiver::refill_log`], with entry `same` reading exactly as
@@ -498,12 +528,95 @@ impl Receiver {
     /// so one matching entry is not proof of the same log.
     pub fn refill_log_matching(&mut self, same: i64) {
         self.refill_log();
-        self.log_unchanged = Some(same);
+        if let Some(slot) = usize::try_from(same - 1)
+            .ok()
+            .and_then(|at| self.log.get_mut(at))
+        {
+            *slot = log_entry(same, 0);
+        }
     }
 
     /// How many diagnostic log entries are held.
     pub fn log_entries(&self) -> i64 {
-        self.log_entries
+        self.log.len() as i64
+    }
+
+    /// The diagnostic log's messages, oldest first.
+    pub fn log_messages(&self) -> Vec<String> {
+        self.log.iter().map(|entry| entry.message.clone()).collect()
+    }
+
+    /// Write an entry to the diagnostic log, as the receiver does when
+    /// something happens, stamped by the log's clock.
+    ///
+    /// A full log refuses it unless it wraps: `log_append` returns
+    /// `RECORDS_LOG_FULL` (`third_party/firmware/rewritten/58503a-3704/log.c`
+    /// 287-289), and with `:DIAGnostic:LOG:WRAP` set it overwrites the
+    /// oldest instead.
+    pub fn log_event(&mut self, message: &str) {
+        let full = self.log_entries() >= LOG_ENTRIES;
+        if full && self.log_wrap != Some(true) {
+            return;
+        }
+        if full {
+            self.log.remove(0);
+        }
+        let stamp = self.log_stamp();
+        self.log.push(LogEntry {
+            stamp,
+            message: message.to_owned(),
+        });
+    }
+
+    /// Clear the diagnostic log, as `:DIAGnostic:LOG:CLEar` does, or
+    /// the firmware itself when its settings fall back to defaults: it
+    /// is left holding one "Log cleared" entry, stamped when it was
+    /// cleared (`third_party/firmware/rewritten/58503a-3704/log.c`
+    /// 90-115).
+    pub fn clear_log(&mut self) {
+        self.log.clear();
+        let stamp = self.log_stamp();
+        self.log.push(LogEntry {
+            stamp,
+            message: CLEARED_MESSAGE.to_owned(),
+        });
+    }
+
+    /// Empty the log without its "Log cleared" marker, as a clear
+    /// leaves it when a page write fails or the receiver resets partway
+    /// through: `log_erase` appends the marker only when every write
+    /// took (`third_party/firmware/rewritten/58503a-3704/log.c` 111-113).
+    pub fn erase_log_without_marker(&mut self) {
+        self.log.clear();
+    }
+
+    /// The next stamp from the log's clock, `YYYYMMDD.HH:MM:SS`.
+    fn log_stamp(&mut self) -> String {
+        const SECONDS_PER_MINUTE: i64 = 60;
+        const SECONDS_PER_HOUR: i64 = 60 * SECONDS_PER_MINUTE;
+        if !self.log_clock_stopped {
+            self.log_clock += 1;
+        }
+        let t = self.log_clock;
+        format!(
+            "{LOG_CLOCK_DAY}.{:02}:{:02}:{:02}",
+            t / SECONDS_PER_HOUR,
+            t % SECONDS_PER_HOUR / SECONDS_PER_MINUTE,
+            t % SECONDS_PER_MINUTE
+        )
+    }
+
+    /// Entry `entry` as `:DIAGnostic:LOG:READ?` gives it: the heading,
+    /// `Log NNN:` and the stamp, then a colon, one space and the text,
+    /// quoted (`third_party/firmware/rewritten/common/scpi_diagnostic.c`
+    /// 227-229; 097-59551-02 5-34).  Zero padded to three, as the
+    /// instrument writes it.
+    fn log_line(&self, entry: i64) -> Option<String> {
+        let found = self.log.get(usize::try_from(entry - 1).ok()?)?;
+        Some(format!(
+            "\"Log {entry:03}:{}: {}\"",
+            found.stamp, found.message
+        ))
     }
 
     /// Put an error in the queue that no command of ours caused.
@@ -562,7 +675,7 @@ impl Receiver {
         // changes the bit.  Answering from a constant would let the
         // daemon's clear-when-full logic loop forever against a
         // receiver that never stopped saying it was full.
-        if self.log_entries >= LOG_ALMOST_FULL_AT {
+        if self.log_entries() >= LOG_ALMOST_FULL_AT {
             bits |= LOG_ALMOST_FULL;
         }
         bits
@@ -728,43 +841,45 @@ impl Receiver {
                 let t = utc_now();
                 Answer::line(format!("{:+},{:+},{:+}", t.hour(), t.minute(), t.second()))
             }
-            CommandId::LogCount => Answer::line(format!("{:+}", self.log_entries)),
+            CommandId::LogCount => Answer::line(format!("{:+}", self.log_entries())),
             // The count is a compare-and-swap: the instrument refuses
-            // if it does not match, which is what stops an entry
-            // written since the reader last looked from being erased
-            // unread.
+            // with -222 if it does not match, which is what stops an
+            // entry written since the reader last looked from being
+            // erased unread; without one it erases unchecked
+            // (`third_party/firmware/rewritten/common/scpi_diagnostic.c`
+            // 172-191, `common/log.c` 30-40).
             CommandId::LogClear => {
                 let claimed = argument.parse::<i64>().ok();
-                if claimed.is_some_and(|c| c != self.log_entries) {
+                if claimed.is_some_and(|c| c != self.log_entries()) {
                     self.reject(-222, "Data out of range")
                 } else {
-                    self.log_entries = 1;
-                    self.log_cleared = true;
+                    self.clear_log();
                     Answer::silent()
                 }
             }
             // Without an entry number this is the newest entry, with
-            // one it is that entry; the oldest has its own command.
+            // one it is that entry; the oldest has its own command.  An
+            // empty log has no newest and is refused -300
+            // (`third_party/firmware/rewritten/common/scpi_diagnostic.c`
+            // 213-234).
+            CommandId::LogRead | CommandId::LogOldest if self.log.is_empty() => {
+                self.reject(-300, "Device-specific error")
+            }
             CommandId::LogRead => {
-                let entry = argument.parse::<i64>().unwrap_or(self.log_entries);
-                if !(1..=self.log_entries).contains(&entry) {
-                    self.reject(-222, "Data out of range")
-                } else if self.log_cleared {
-                    Answer::line(CLEARED_ENTRY.to_owned())
-                } else {
-                    let era = if self.log_unchanged == Some(entry) {
-                        0
-                    } else {
-                        self.log_era
-                    };
-                    Answer::line(log_entry(entry, era))
+                let entry = argument.parse::<i64>().unwrap_or(self.log_entries());
+                match self.log_line(entry) {
+                    Some(line) => Answer::line(line),
+                    None => self.reject(-222, "Data out of range"),
                 }
             }
-            CommandId::LogOldest => Answer::line(if self.log_cleared {
-                CLEARED_ENTRY.to_owned()
-            } else {
-                log_entry(1, self.log_era)
-            }),
+            CommandId::LogOldest => Answer::line(self.log_line(1).unwrap_or_default()),
+            // Sign-extended from the setting's byte
+            // (`third_party/firmware/rewritten/58503b-1.01.04/scpi_diagnostic.c`
+            // 543-549).
+            CommandId::LogWrap => match self.log_wrap {
+                Some(wrap) => Answer::line(format!("{:+}", i32::from(wrap))),
+                None => self.reject(-113, "Undefined header"),
+            },
             CommandId::OperCondition => Answer::line(format!("{:+}", self.operation_bits())),
             CommandId::HoldoverCondition => Answer::line(format!("{:+}", u16::from(self.holdover))),
             CommandId::PowerupCondition => Answer::line("+7"),

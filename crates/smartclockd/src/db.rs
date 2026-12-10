@@ -8,6 +8,7 @@
 //! Retention is unbounded for now, so the timestamp index is what keeps
 //! the table queryable as it grows.
 
+use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::path::Path;
@@ -16,6 +17,8 @@ use anyhow::Result;
 use rusqlite::Connection;
 use rusqlite::OptionalExtension as _;
 use rusqlite::params;
+use serde::Deserialize;
+use serde::Serialize;
 use smartclock::snapshot::Freshness;
 use smartclock::snapshot::Snapshot;
 use smartclock::snapshot::Tier;
@@ -53,6 +56,33 @@ impl LogTable {
             Self::Diagnostic => "receiver_log",
         }
     }
+
+    /// The `meta` key holding the marker the daemon's latest clear of
+    /// one receiver's log left.
+    fn marker_key(self, receiver: i64) -> String {
+        format!("{}.marker.{receiver}", self.name())
+    }
+
+    /// The `meta` key holding the generation a clear of one receiver's
+    /// log was sent to begin, until its outcome is known.
+    fn clearing_key(self, receiver: i64) -> String {
+        format!("{}.clearing.{receiver}", self.name())
+    }
+}
+
+/// The entry 1 a clear by the daemon left: the receiver's own "Log
+/// cleared" marker.  It stands for its generation's entry 1, so a later
+/// clear can be told by entry 1 reading differently, but it is not
+/// stored as an entry: it records the daemon's act, not the receiver's.
+/// Kept in `meta`, as JSON, one per log and receiver.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct LogMarker {
+    /// The generation it begins.
+    pub(crate) generation: i64,
+    /// Its stamp, as the receiver wrote it.
+    pub(crate) stamp: Option<String>,
+    /// Its message.
+    pub(crate) message: String,
 }
 
 /// The daemon's write connection.
@@ -771,38 +801,22 @@ impl Log {
             .unwrap_or(0))
     }
 
-    /// The span of log entry numbers already held for one receiver,
-    /// lowest and highest.
-    ///
-    /// Lets a restarted daemon resume a backfill instead of walking the
-    /// whole log again: at sixteen entries a minute a full log takes a
-    /// quarter of an hour, so a daemon restarted more often than that
-    /// re-read the newest entries forever and never reached the
-    /// oldest.
-    ///
-    /// The span is the extremes, not proof that everything between them
-    /// is held: an entry the receiver would not give up leaves a gap
-    /// that only a full re-walk fills.  Those are logged when they
-    /// happen.
-    pub(crate) fn log_span(
+    /// Which entry numbers of one generation of one receiver's log are
+    /// held.
+    pub(crate) fn log_held(
         &self,
         table: LogTable,
         receiver: i64,
         generation: i64,
-    ) -> Result<Option<(i64, i64)>> {
-        Ok(self.conn.query_row(
-            &format!(
-                "SELECT MIN(entry), MAX(entry) FROM {}
-                 WHERE receiver_id = ?1 AND generation = ?2",
-                table.name()
-            ),
-            params![receiver, generation],
-            |row| {
-                Ok(row
-                    .get::<_, Option<i64>>(0)?
-                    .zip(row.get::<_, Option<i64>>(1)?))
-            },
-        )?)
+    ) -> Result<BTreeSet<i64>> {
+        let mut statement = self.conn.prepare(&format!(
+            "SELECT entry FROM {} WHERE receiver_id = ?1 AND generation = ?2",
+            table.name()
+        ))?;
+        let held = statement
+            .query_map(params![receiver, generation], |row| row.get(0))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(held)
     }
 
     /// One held log entry's stamp and message.
@@ -827,29 +841,81 @@ impl Log {
             .optional()?)
     }
 
-    /// Whether every entry from 1 to `count` is held for one receiver.
+    /// The marker the daemon's latest clear of one receiver's log
+    /// left, if it saw one.
+    pub(crate) fn log_marker(&self, table: LogTable, receiver: i64) -> Result<Option<LogMarker>> {
+        self.meta(&table.marker_key(receiver))?
+            .map(|value| Ok(serde_json::from_str(&value)?))
+            .transpose()
+    }
+
+    /// The generation a clear of one receiver's log was sent to begin,
+    /// while what became of it is not known.
+    pub(crate) fn log_clear_pending(&self, table: LogTable, receiver: i64) -> Result<Option<i64>> {
+        self.meta(&table.clearing_key(receiver))?
+            .map(|value| Ok(value.parse()?))
+            .transpose()
+    }
+
+    /// Say that a clear of one receiver's log is about to be sent, to
+    /// begin `generation`.  Written before the clear, so a daemon that
+    /// stops before seeing its outcome knows on restart that the
+    /// marker it then finds may be its own.
     ///
-    /// The precondition for erasing the receiver's copy.  Counting rows
-    /// is not enough: a duplicate could make the total right while a
-    /// gap hides inside it, so this checks that the distinct entry
-    /// numbers run from one to `count` without interruption.
-    pub(crate) fn log_complete(
-        &self,
+    /// Synced, unlike every other write: under `synchronous = NORMAL` a
+    /// WAL commit survives the daemon stopping but not the host losing
+    /// power, and the clear about to go out leaves the database the only
+    /// copy of what it erases.  One FULL commit syncs the WAL, and with
+    /// it every entry committed before it.
+    pub(crate) fn begin_log_clear(
+        &mut self,
         table: LogTable,
         receiver: i64,
         generation: i64,
-        count: i64,
-    ) -> Result<bool> {
-        let (rows, lowest, highest): (i64, Option<i64>, Option<i64>) = self.conn.query_row(
-            &format!(
-                "SELECT COUNT(DISTINCT entry), MIN(entry), MAX(entry)
-                 FROM {} WHERE receiver_id = ?1 AND generation = ?2",
-                table.name()
-            ),
-            params![receiver, generation],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    ) -> Result<()> {
+        self.conn.pragma_update(None, "synchronous", "FULL")?;
+        let written = self.conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)",
+            params![table.clearing_key(receiver), generation.to_string()],
+        );
+        self.conn.pragma_update(None, "synchronous", "NORMAL")?;
+        written?;
+        Ok(())
+    }
+
+    /// Settle a pending clear of one receiver's log: record the marker
+    /// it left, if it left one the daemon can take as its own, and
+    /// forget that it was pending, together.
+    pub(crate) fn settle_log_clear(
+        &mut self,
+        table: LogTable,
+        receiver: i64,
+        marker: Option<&LogMarker>,
+    ) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        if let Some(marker) = marker {
+            tx.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)",
+                params![table.marker_key(receiver), serde_json::to_string(marker)?],
+            )?;
+        }
+        tx.execute(
+            "DELETE FROM meta WHERE key = ?1",
+            params![table.clearing_key(receiver)],
         )?;
-        Ok(rows == count && lowest == Some(1) && highest == Some(count))
+        tx.commit()?;
+        Ok(())
+    }
+
+    fn meta(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT value FROM meta WHERE key = ?1",
+                params![key],
+                |row| row.get(0),
+            )
+            .optional()?)
     }
 
     /// Which receiver rows written now belong to.
@@ -870,6 +936,20 @@ impl Log {
             count("receiver_log")?,
             count("receiver_event")?,
         ))
+    }
+
+    /// Every row of one of the receiver's logs as generation, entry
+    /// and message, in that order.
+    #[cfg(test)]
+    pub(crate) fn log_rows(&self, table: LogTable) -> Result<Vec<(i64, i64, String)>> {
+        let mut statement = self.conn.prepare(&format!(
+            "SELECT generation, entry, message FROM {} ORDER BY generation, entry",
+            table.name()
+        ))?;
+        let rows = statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(rows)
     }
 
     /// The serial each snapshot is filed under, oldest first.
@@ -1216,9 +1296,10 @@ mod tests {
         // issues each entry number once, so a number coming round again
         // is where the clear was.
         //
-        // The rows are written in the order the backfill reads them --
-        // newest down to oldest, then the new log upwards from one --
-        // because that is the order the migration has to cope with.
+        // The rows are written in the order an earlier version's
+        // backfill read them -- newest down to oldest, then the new log
+        // upwards from one -- because that is the order the migration
+        // has to cope with.
         let scratch = Scratch::new("generations");
         let path = scratch.path();
         let old = Connection::open(path).expect("make an old database");
@@ -1267,26 +1348,49 @@ mod tests {
                 .expect("the newest generation"),
             1
         );
-        assert_eq!(
-            log.log_span(LogTable::Diagnostic, 1, 0)
-                .expect("the old span"),
-            Some((1, 3))
-        );
-        assert_eq!(
-            log.log_span(LogTable::Diagnostic, 1, 1)
-                .expect("the new span"),
-            Some((1, 2))
-        );
-        // The old generation's three entries must not make the new
-        // one's two look like a complete log of five.
-        assert!(
-            log.log_complete(LogTable::Diagnostic, 1, 1, 2)
-                .expect("complete")
-        );
-        assert!(
-            !log.log_complete(LogTable::Diagnostic, 1, 1, 3)
-                .expect("not complete")
-        );
+        // Each generation holds its own entries: the old one's three
+        // must not make the new one's two look like a log of five.
+        let held = |generation| {
+            log.log_held(LogTable::Diagnostic, 1, generation)
+                .expect("the held entries")
+                .into_iter()
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(held(0), vec![1, 2, 3]);
+        assert_eq!(held(1), vec![1, 2]);
+    }
+
+    /// `PRAGMA synchronous` as NORMAL reads back.
+    const NORMAL_SYNCHRONOUS: &str = "1";
+
+    #[test]
+    fn a_pending_clear_is_settled_with_its_marker_in_one_step() {
+        let scratch = Scratch::new("marker");
+        let mut log = Log::open(scratch.path()).expect("open the database");
+        let table = LogTable::Diagnostic;
+        assert_eq!(log.log_clear_pending(table, 1).expect("pending"), None);
+        log.begin_log_clear(table, 1, 3).expect("begin");
+        assert_eq!(log.log_clear_pending(table, 1).expect("pending"), Some(3));
+        // Synced for that one write, and back to the writer's setting.
+        let synchronous: String = log
+            .conn
+            .pragma_query_value(None, "synchronous", |row| row.get::<_, i64>(0))
+            .map(|level| level.to_string())
+            .expect("the setting");
+        assert_eq!(synchronous, NORMAL_SYNCHRONOUS);
+        // Another receiver's is its own.
+        assert_eq!(log.log_clear_pending(table, 2).expect("pending"), None);
+        let marker = super::LogMarker {
+            generation: 3,
+            stamp: Some("20050728.00:00:01".to_owned()),
+            message: "Log cleared".to_owned(),
+        };
+        log.settle_log_clear(table, 1, Some(&marker))
+            .expect("settle");
+        assert_eq!(log.log_clear_pending(table, 1).expect("pending"), None);
+        assert_eq!(log.log_marker(table, 1).expect("marker"), Some(marker));
+        // Not an entry: the journal holds none.
+        assert_eq!(log.journal_counts().expect("count").1, 0);
     }
 
     #[test]

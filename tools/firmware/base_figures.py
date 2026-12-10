@@ -15,7 +15,10 @@ matched or new (each function of the image once: image_diff pairs a
 function of the other image with at most one base function), and how
 they match.  Carried is identical or relocated, with changed adding
 those changed at seed_names.THRESHOLD or more; each as a share of the
-functions and of their bytes.  Exits nonzero on drift.
+functions and of their bytes.  New gives the new functions' bytes, in
+KB, or in bytes where under one.  Missing is the base's functions of
+the region that image_diff finds nowhere in the image, which the
+image's count leaves out.  Exits nonzero on drift.
 """
 
 import argparse
@@ -37,6 +40,7 @@ spec.loader.exec_module(seed_names)
 
 # each image with its table's diffs, IMAGE-vs-BASE, in its rows' order
 TABLES = {
+    'z3801a-3543': ('z3801a-3543-vs-z3805a-3543b',),
     'z3815a-4010': ('z3815a-4010-vs-58503a-3704', 'z3815a-4010-vs-z3805a-3543b'),
     'z3817a-3752': ('z3817a-3752-vs-z3815a-4010', 'z3817a-3752-vs-58503a-3704', 'z3817a-3752-vs-z3805a-3543b'),
     'z3816a-4001': ('z3816a-4001-vs-58503a-3704', 'z3816a-4001-vs-z3815a-4010'),
@@ -49,9 +53,9 @@ REGIONS = ('primary', 'installer')
 OPEN = '<!-- base_figures.py %s -->'
 CLOSE = '<!-- end base_figures.py -->'
 BYTES_PER_KB = 1024
-HEADER = ('| Base | Functions | Identical | Relocated | Changed ≥ %.2f | Changed < %.2f | New | Carried '
-          '| With changed |' % (seed_names.THRESHOLD, seed_names.THRESHOLD))
-RULE = '| ---- | ----: | ----: | ----: | ----: | ----: | ----: | ----: | ----: |'
+HEADER = ('| Base | Functions | Identical | Relocated | Changed ≥ %.2f | Changed < %.2f | New | Missing '
+          '| Carried | With changed |' % (seed_names.THRESHOLD, seed_names.THRESHOLD))
+RULE = '| ---- | ----: | ----: | ----: | ----: | ----: | ----: | ----: | ----: | ----: |'
 
 
 def kind(row):
@@ -61,17 +65,26 @@ def kind(row):
     return 'changed' if float(row['similarity']) >= seed_names.THRESHOLD else 'unlike'
 
 
+def size_text(size):
+    """A size in KB, or in bytes where under one."""
+    return '%d B' % size if size < BYTES_PER_KB else '%d KB' % round(size / BYTES_PER_KB)
+
+
 def share(part, whole):
     return '%.1f %%' % (100 * part / whole)
 
 
 def table_row(base, region, rows):
     """A region's row: the image's functions in the diff by class, with
-    their bytes."""
+    their bytes, and the base's functions missing from it."""
     count, size = collections.Counter(), collections.Counter()
     seen = set()
+    missing = 0
     for row in rows:
-        if row['region'] != region or row['kind'] != 'function' or row['status'] == 'missing':
+        if row['region'] != region or row['kind'] != 'function':
+            continue
+        if row['status'] == 'missing':
+            missing += 1
             continue
         if row['other_address'] in seen:
             sys.exit('%s: %s is matched twice' % (base, row['other_address']))
@@ -81,9 +94,9 @@ def table_row(base, region, rows):
     functions, total = sum(count.values()), sum(size.values())
     carried = count['identical'] + count['relocated']
     carried_bytes = size['identical'] + size['relocated']
-    return '| %s, %s | %d | %d | %d | %d | %d | %d (%d KB) | %s, %s of bytes | %s, %s |' % (
+    return '| %s, %s | %d | %d | %d | %d | %d | %d (%s) | %d | %s, %s of bytes | %s, %s |' % (
         base, region, functions, count['identical'], count['relocated'], count['changed'], count['unlike'],
-        count['new'], round(size['new'] / BYTES_PER_KB), share(carried, functions), share(carried_bytes, total),
+        count['new'], size_text(size['new']), missing, share(carried, functions), share(carried_bytes, total),
         share(carried + count['changed'], functions), share(carried_bytes + size['changed'], total))
 
 

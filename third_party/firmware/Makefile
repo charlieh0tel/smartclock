@@ -114,7 +114,8 @@ module-figures:
 # TSVs, docs/firmware/58503a-3704.md's, z3815a-4010.md's,
 # z3817a-3752.md's and z3816a-4001.md's figures and, through
 # seed-names, each seeded image's names;
-# check-image-diff fails if any is not what the images give.  Each
+# check-image-diff fails if any is not what the images give, and if
+# base_figures.py fails its own tests.  Each
 # TSV's counts by status and module go to the image's work folder, as
 # image-diff-vs-BASE.err.
 SEEDED_IMAGES = 58503a-3704 z3815a-4010 z3801a-3543 z3817a-3752 z3816a-4001
@@ -160,9 +161,10 @@ DIFF_FIGURES = python3 -I $(ROOT)/tools/firmware/diff_figures.py $(call image_di
 	--functions $(DECOMPILED_FOLDER)/$(call diff_base,$(FIGURES_DIFF))/$(call diff_base,$(FIGURES_DIFF)).conventions.jsonl
 
 # The candidate bases' tables the image documents give
-# (tools/firmware/base_figures.py): docs/firmware/z3815a-4010.md's,
-# docs/firmware/z3817a-3752.md's, docs/firmware/z3816a-4001.md's and
-# docs/firmware/58503b-1.01.04.md's.
+# (tools/firmware/base_figures.py): docs/firmware/z3801a-3543.md's,
+# docs/firmware/z3815a-4010.md's, docs/firmware/z3817a-3752.md's,
+# docs/firmware/z3816a-4001.md's, docs/firmware/58503b-1.01.04.md's and
+# docs/firmware/z3805a-1.01.03.md's.
 BASE_FIGURES = python3 -I $(ROOT)/tools/firmware/base_figures.py
 
 image-diff: seed-names
@@ -172,6 +174,7 @@ image-diff: seed-names
 	$(BASE_FIGURES) --write
 
 check-image-diff: check-seed-names
+	python3 $(ROOT)/tools/firmware/test_base_figures.py
 	$(foreach diff,$(IMAGE_DIFFS),$(call image_diff_run,$(diff)) && \
 		diff -u $(call image_diff_tsv,$(diff)) $(call image_diff_work,$(diff)).tsv &&) true
 	$(DIFF_FIGURES)

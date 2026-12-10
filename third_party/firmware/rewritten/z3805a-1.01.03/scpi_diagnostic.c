@@ -1206,13 +1206,13 @@ int32_t scpi_query_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
 
 /* :DIAGnostic:GPSystem:DCXO with its three numbers: staged for its
  * source and sent pllc as the parameter's three values while
- * field_592's bit 0 is set, else hardware missing (0x2c798). */
+ * GPS_ENGINE_VP is set, else hardware missing (0x2c798). */
 int32_t scpi_set_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
                                           scpi_call* call) {
   static const uint8_t VALUES = 3;
   const scpi_long_parameter* given = parameters;
 
-  if ((gps.field_592 & GPS_FIELD_592_BIT_0) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
     return scpi_query_failed(STATUS_HARDWARE_MISSING, call);
   }
   const request_source source = scpi_input_source(call->input);

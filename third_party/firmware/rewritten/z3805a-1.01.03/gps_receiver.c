@@ -409,7 +409,7 @@ bool gps_time_local_get(time_of_day* time, uint32_t* fraction, uint32_t* date) {
 }
 
 /* The status' latitude, longitude and height, the MSL one while
- * field_592's HEIGHT_MSL bit is set, else the GPS one; false before it
+ * GPS_ENGINE_HEIGHT_MSL is set, else the GPS one; false before it
  * has come or without position hold, field_6cb or field_6cc
  * (0x5222c). */
 bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
@@ -419,7 +419,7 @@ bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   }
   *latitude = gps.status.latitude;
   *longitude = gps.status.longitude;
-  *height = (gps.field_592 & GPS_FIELD_592_HEIGHT_MSL) != 0
+  *height = (gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0
                 ? gps.status.height_msl
                 : gps.status.height_gps;
   return true;
@@ -595,9 +595,8 @@ static void gps_receiver_status_watch(gps_status_monitor_state state) {
  * Time RAIM, it has reported, is on, and reports at an interval within
  * the limit given. */
 static bool gps_receiver_raim_expected(uint32_t limit) {
-  return (gps.field_592 & GPS_FIELD_592_TIME_RAIM) != 0 &&
-         gps.raim_received != 0 && gps.raim.raim_on == 1 &&
-         gps.raim.rate != 0 && gps.raim.rate <= limit;
+  return (gps.engine_high & GPS_ENGINE_TRAIM) != 0 && gps.raim_received != 0 &&
+         gps.raim.raim_on == 1 && gps.raim.rate != 0 && gps.raim.rate <= limit;
 }
 
 /* The status monitor's step, while enabled with the status requested,
@@ -712,7 +711,7 @@ void command_monitor(void) {
 
 /* The poll monitor's step, while GPS_STEP_POLL_MONITOR has enabled it
  * and the command monitor has not failed: every QUERY_INTERVAL seconds,
- * or LONG_INTERVAL with field_592's bit 1 and a UTC offset, it posts the
+ * or LONG_INTERVAL with GPS_ENGINE_UT_PLUS and a UTC offset, it posts the
  * next query of poll_monitor_queries the receiver takes, as a setting's
  * other sender, and waits for its result (0x4d37e).  The list is empty
  * here. */
@@ -738,7 +737,7 @@ void poll_monitor(void) {
       const uint8_t reached =
           (uint8_t)uptime_elapsed(&gps.poll_monitor_time, true, &elapsed);
       const uint32_t interval =
-          (gps.field_592 & GPS_FIELD_592_BIT_1) != 0 && gps.utc_offset != 0
+          (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 && gps.utc_offset != 0
               ? LONG_INTERVAL
               : QUERY_INTERVAL;
 

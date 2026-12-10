@@ -1198,13 +1198,13 @@ typedef enum __attribute__((packed)) gps_request_code {
   GPS_STEP_SURVEY_START = 0x4f,        /* gps.field_5bf = 1 */
   GPS_STEP_SURVEY_STOP = 0x50,         /* gps.field_5bf and field_5c0 = 0 */
   GPS_STEP_FIELD_5C0_SET = 0x51,       /* gps.field_5c0 = 1 */
-  GPS_STEP_SURVEYING_CLEAR = 0x52,     /* gps.surveying = 0 while field_608's
-                                          bit 9 is set; the scripts send it
-                                          after idling, @@Cg 0 */
-  GPS_STEP_PPS_CHECK = 0x53,      /* gps.pps_check_disabled, its argument, and
-                                     gps.fix_mode its inverse while field_608's
-                                     bit 9 is clear */
-  GPS_STEP_RAIM_ARGUMENTS = 0x54, /* raim_request_arguments */
+  GPS_STEP_SURVEYING_CLEAR = 0x52, /* gps.surveying = 0 while gps.engine_high
+                                      has GPS_ENGINE_VP; the scripts send it
+                                      after idling, @@Cg 0 */
+  GPS_STEP_PPS_CHECK = 0x53,       /* gps.pps_check_disabled, its argument, and
+                                      gps.fix_mode its inverse while
+                                      gps.engine_high lacks GPS_ENGINE_VP */
+  GPS_STEP_RAIM_ARGUMENTS = 0x54,  /* raim_request_arguments */
   GPS_STEP_STATUS_MONITOR = 0x57, /* gps.status_monitor_enabled, its argument */
   GPS_STEP_MONITOR_5FC = 0x58,    /* gps.field_5fc, its argument: the monitor
                                      at 0x50102's */
@@ -1983,28 +1983,53 @@ typedef struct gps_reference_record {
   uint16_t hysteresis_margin; /* hysteresis less 1, or 0, 1 (0x4b86a) */
 } gps_reference_record;
 
-/* gps.field_608's bits in this image, by what sets and tests them, the
- * Z3816A 4001's as the high byte of its word: the receiver ID's commit
- * sets the signal level's kind, "B"'s or "R"'s (0x5813e, 0x581aa), from
- * which status_screen takes the level column's heading and the
- * elevation mask line (0x516d8, 0x518fc), and with "B" bits 0 and 5 by
- * its software (0x5814e to 0x5818c) and bit 6 (0x56f80), with "R" bits
- * 0, 5 and 7 (0x56f46) and bit 6 by its software (0x581ba); the
- * eight-channel decoders set bit 7 (0x57c9a); the @@Bn and @@En decoders
- * clear bit 3 (0x57fc8, 0x58058).  Nothing sets bit 4, the MSL height's
- * (gps.md, "The 58503B's height datum").  Bit 0 has no value here: an
- * enum naming all eight bits makes Ghidra write a test for none as one
- * against all of them complemented, which C takes as nonzero. */
-typedef enum __attribute__((packed)) gps_field_608_bit {
-  GPS_FIELD_608_SIGNAL_SS = 0x02, /* "   SS" */
-  GPS_FIELD_608_SIGNAL_CN = 0x04, /* "  C/N" */
-  GPS_FIELD_608_BIT_3 = 0x08,
-  GPS_FIELD_608_HEIGHT_MSL = 0x10,
-  GPS_FIELD_608_TIME_RAIM = 0x20, /* gps_message_supported's for @@Bn and
-                                     @@En (0x5848e) */
-  GPS_FIELD_608_BIT_6 = 0x40,
-  GPS_FIELD_608_EIGHT_CHANNELS = 0x80,
-} gps_field_608_bit;
+/* gps.engine_high, what the GPS task knows of its Oncore engine: the
+ * high byte of the Z3816A 4001's gps.engine, bit for bit, and
+ * gps.engine_low its low byte, each set and tested with byte
+ * instructions, the two copied together into the status snapshot
+ * (0x51010).  The receiver ID's commit sets them by the model's kind,
+ * "B" for a VP through gps_engine_vp_set (0x56f80), "R" for a UT Plus
+ * through gps_engine_ut_plus_set (0x56f46), any other
+ * gps_engine_unknown_set (0x56fb0), and some by the software (0x5814e
+ * to 0x581e6).  The send filters of oncore_messages test them (0x582ac
+ * to 0x58458). */
+typedef enum __attribute__((packed)) gps_engine_high_bit {
+  /* @@Aq's encoder keeps its mode's bit 1 only while set (0x56e5e): a
+     "B" engine of software 10.0 or later (0x5815a), every "R" (0x56f60) */
+  GPS_ENGINE_AQ_HIGH_MODES = 0x01,
+  /* a VP, "B" (0x5813e): status_screen heads the level column "   SS"
+     (0x518fc) */
+  GPS_ENGINE_VP = 0x02,
+  /* a UT Plus, "R" (0x581aa): status_screen heads it "  C/N" (0x516d8) */
+  GPS_ENGINE_UT_PLUS = 0x04,
+  /* @@Bn's or @@En's 1PPS mode is ONCORE_PPS_ON, as their decoders find
+     it (0x57fc8, 0x58058); gps_pps_dead_update tests it (0x330f8) */
+  GPS_ENGINE_PPS_ON = 0x08,
+  /* the survey averages, and gps_request_build sends, MSL heights;
+     nothing sets it here, every receiver setup clears it (gps.md, "The
+     58503B's height datum") */
+  GPS_ENGINE_HEIGHT_MSL = 0x10,
+  /* @@Bn and @@En are sent (their filter, 0x58408): a "B" engine whose
+     options have an I (0x58186), every "R" (0x56f66) */
+  GPS_ENGINE_TRAIM = 0x20,
+  /* @@Am is sent (its filter, 0x5842e): every "B" engine (0x56f8c), an
+     "R" of software 3.0 or later (0x581c8) */
+  GPS_ENGINE_IGNORED_SATELLITES = 0x40,
+  /* eight channels, gps.channel_count 8 (0x58294): an @@Ea came
+     (0x57c9a), or an "R" engine (0x56f4e) */
+  GPS_ENGINE_EIGHT_CHANNELS = 0x80,
+} gps_engine_high_bit;
+
+/* gps.engine_low's bits, the low byte of the Z3816A 4001's gps.engine
+ * (gps_engine_high_bit); bits 0 to 5 are not used. */
+typedef enum __attribute__((packed)) gps_engine_low_bit {
+  /* @@Gj is sent (its filter, 0x58458): an "R" engine of software 3.0
+     or later (0x581e0) */
+  GPS_ENGINE_LEAP_STATUS = 0x40,
+  /* the second @@Ar entry is sent (its filter, 0x58444): a "B" engine
+     of software 8.4 (0x5819e) */
+  GPS_ENGINE_SOFTWARE_8_4 = 0x80,
+} gps_engine_low_bit;
 
 /* gps_receive_state: where gps_receive is in framing an Oncore message
  * into gps_response_buffer, the 58503A 3704's framer, relocated here
@@ -2239,9 +2264,8 @@ typedef struct gps_state {
   uint8_t channel_count; /* +0x606: the engine's channels; the channel loops'
                             bound */
   uint8_t field_607;
-  gps_field_608_bit field_608; /* +0x608: the 58503A 3704's engine's bits,
-                                  set by @@Ea's decoders and from @@Cj */
-  uint8_t field_609;
+  gps_engine_high_bit engine_high; /* +0x608: gps_engine_high_bit */
+  gps_engine_low_bit engine_low;   /* +0x609: gps_engine_low_bit */
   uint8_t tracking_log;        /* +0x60a: nv_settings.tracking_log, copied by
                                   gps_init */
   uint8_t tracking_log_active; /* +0x60b: tracking_log, as the receiver state
@@ -3304,8 +3328,9 @@ typedef struct status_snapshot_record {
   gps_sync_status external_status_code; /* +0x15a: gps.references[1].state */
   uint8_t field_15b;
   uint32_t external_elapsed; /* +0x15c: gps.references[1].elapsed */
-  uint16_t gps_flags;        /* +0x160: the GPS record's word at +0x608
-                                (0x51010); its bit 4 picks the height */
+  uint16_t gps_engine;       /* +0x160: gps.engine_high and engine_low as a
+                                word (0x51010); the high byte's
+                                GPS_ENGINE_HEIGHT_MSL picks the height */
   uint8_t fix_mode;          /* +0x162: gps' */
   oncore_receiver_status receiver_status; /* +0x163: gps.status' */
   time_of_day time;     /* +0x164: gps.status' time made local;
@@ -3332,7 +3357,7 @@ typedef struct status_snapshot_record {
   char* position_source;             /* +0x182: "", "EST ", "INIT " or "AVG " */
   int32_t position[3];               /* +0x186: latitude, longitude, height */
   oncore_height_type height_type;    /* +0x192: 1 and the averaged height at
-                                        +0x58a where gps_flags' bit 4 is set,
+                                        +0x58a where gps_engine has HEIGHT_MSL,
                                         else 0 and the one at +0x582 (0x511b2) */
   uint8_t field_193;
   uint32_t average_count;      /* +0x194: gps' */

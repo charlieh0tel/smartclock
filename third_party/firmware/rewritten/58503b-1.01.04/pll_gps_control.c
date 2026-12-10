@@ -549,7 +549,7 @@ void gps_leap_ack(void) {
       if (pll.leap_ack_requested != 0) {
         pll.leap_ack_done = 0;
         pll.leap_ack_requested = 0;
-        *state = (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0
+        *state = (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0
                      ? PLL_LEAP_ACK_UTC_OFFSET
                      : PLL_LEAP_ACK_CHECK;
       }

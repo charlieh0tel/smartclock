@@ -163,7 +163,7 @@ void selftest_internal_reference(char_slot run) {
 /* The self-test of the GPS engine: runs nothing, since the loop runs
  * the engine's own, and reports each of its bits while debugging, an
  * eight-channel engine's by @@Fa's places (0x18124).  The Z3815A
- * 4010's, but eight-channel by gps.field_592's model, the GT-77's or
+ * 4010's, but eight-channel by gps.engine_high's model, the GT-77's or
  * the GT-80's (0x181d4). */
 void selftest_gps(char_slot run) {
   /* how far above a six-channel engine's an eight-channel one's bits
@@ -193,8 +193,8 @@ void selftest_gps(char_slot run) {
                        "GPS: Channel 5 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6,
                        "GPS: Channel 6 Correlation", false);
-  if ((gps.field_592 & (GPS_FIELD_592_MODEL_GT77 | GPS_FIELD_592_MODEL_GT80)) !=
-      0) {
+  if ((gps.engine_high &
+       (GPS_ENGINE_EIGHT_CHANNELS | GPS_ENGINE_TWELVE_CHANNELS)) != 0) {
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 1,
                          "GPS: Channel 7 Correlation", false);
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 2,

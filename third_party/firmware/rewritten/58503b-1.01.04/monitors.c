@@ -679,7 +679,7 @@ float adc_average(adc_channel channel) {
 }
 
 /* :DIAG:GPS:ACURrent's alarm while it is enabled: for a "B" receiver
- * (gps.field_608's SIGNAL_SS bit) by the antenna current's average, 1
+ * (gps.engine_high's GPS_ENGINE_VP) by the antenna current's average, 1
  * above 80 and 0xff, -1 as a byte, below 5; for another by @@Ea's
  * antenna sense, 0xff for under current and 1 for over; else 0
  * (0x31aa6).  The Z3816A 4001's tests the average alone, against 10 and
@@ -693,7 +693,7 @@ uint8_t hmon_check_antenna_current(void) {
   if (nv_settings.antenna_current_alarm == 0) {
     return 0;
   }
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
     float average = adc_average(ADC_ANTENNA_CURRENT);
 
     if (float_compare(average, ANTENNA_CURRENT_MOST) > 0) {
@@ -780,11 +780,11 @@ void hmon_check_efc(void) {
   }
 }
 
-/* Whether the GPS record takes its 1PPS for lost: gps.field_608's bit 3
+/* Whether the GPS record takes its 1PPS for lost: GPS_ENGINE_PPS_ON
  * clear and the GPS reference's state neither valid, clearing nor
  * assessing. */
 static bool monitors_gps_pps_lost(void) {
-  return (gps.field_608 & GPS_FIELD_608_BIT_3) == 0 &&
+  return (gps.engine_high & GPS_ENGINE_PPS_ON) == 0 &&
          gps.references[0].state != GPS_SYNC_VALID &&
          gps.references[0].state != GPS_SYNC_QUESTIONABLE_CLEARING &&
          gps.references[0].state != GPS_SYNC_ASSESSING;
@@ -867,7 +867,7 @@ uint8_t gps_pps_check(void) {
         debug_printf("short gate, count %d\r\n", since_last);
         dead = 1;
       }
-    } else if ((gps.field_608 & GPS_FIELD_608_BIT_3) == 0 &&
+    } else if ((gps.engine_high & GPS_ENGINE_PPS_ON) == 0 &&
                gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE) {
       if (dead) {
         task_dmessage("GPS 1pps signal is ok\r\n");

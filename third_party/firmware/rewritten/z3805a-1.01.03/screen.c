@@ -39,20 +39,20 @@ void format_dms(int32_t mas, bool longitude, char* text) {
 static const char SCREEN_LIST_NOT_TRACKED = 0;
 static const char SCREEN_LIST_TRACKED = 1;
 
-/* status_snapshot_record.gps_flags' high byte is gps.field_592, its low
- * the byte after it. */
-static const uint8_t SCREEN_FLAGS_HIGH_SHIFT = 8;
+/* status_snapshot_record.gps_engine's high byte is gps.engine_high, its
+ * low gps.engine_low. */
+static const uint8_t SCREEN_ENGINE_HIGH_SHIFT = 8;
 
 /* Takes the snapshot status_screen prints: the loop's state under a
  * raised interrupt mask, then the GPS engine's, both references'
  * records, its channel count, its satellites, twice as many not tracked
  * listed as it has channels, and its position, held, averaged by the
  * survey or as the engine reports it, its height above mean sea level
- * where the flags' high byte, gps.field_592, has bit 3 set (0x4c14c),
+ * where gps.engine_high has GPS_ENGINE_HEIGHT_MSL (0x4c14c),
  * else the ellipsoid's, and an initial position's source "EST " where
  * gps.field_6cb or field_6cc is set (0x4be7a).  The 58503B 1.01.04's
- * code but for that bit, its bit 4, and for gps.time_mode where the
- * 58503B copies its time status (0x4c01a). */
+ * code but for that bit, its bit 3 here and 4 there, and for gps.time_mode
+ * where the 58503B copies its time status (0x4c01a). */
 void status_snapshot(status_snapshot_record* snapshot) {
   uint8_t holdover; /* kenneth_predicted_get's third output, unused */
   const uint16_t sr = set_interrupt_mask(CPU_IPL_1);
@@ -93,8 +93,8 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->hardware_condition = status_hardware_condition();
   set_interrupt_mask(sr);
 
-  /* The flags and the byte after them, as a word (0x4bfaa). */
-  memcpy(&snapshot->gps_flags, &gps.field_592, sizeof snapshot->gps_flags);
+  /* The engine's two bytes, as a word (0x4bfaa). */
+  memcpy(&snapshot->gps_engine, &gps.engine_high, sizeof snapshot->gps_engine);
   snapshot->fix_mode = gps.fix_mode;
   snapshot->reference_valid = gps_reference->valid;
   snapshot->pps_dead = gps_reference->pps_dead;
@@ -133,8 +133,8 @@ void status_snapshot(status_snapshot_record* snapshot) {
                         (gps_visibility_record*)&gps.visibility_received,
                         snapshot->tracked, &snapshot->tracked_count);
 
-  const bool msl = ((snapshot->gps_flags >> SCREEN_FLAGS_HIGH_SHIFT) &
-                    GPS_FIELD_592_HEIGHT_MSL) != 0;
+  const bool msl = ((snapshot->gps_engine >> SCREEN_ENGINE_HIGH_SHIFT) &
+                    GPS_ENGINE_HEIGHT_MSL) != 0;
 
   if (snapshot->position_hold != 0) {
     snapshot->position_source = "";

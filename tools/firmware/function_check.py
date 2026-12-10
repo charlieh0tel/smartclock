@@ -1028,8 +1028,8 @@ NOT_GIVEN = {name: [] for name in ("save_calibration_block", "installer_console_
 # And the Z3815A's interval_wait_reading, which waits on its own tick
 # (INTERRUPT_CASES' are the base's).
 NOT_GIVEN_Z3815A = {**NOT_GIVEN, "interval_wait_reading": []}
-# The 58503B's gps.field_608 bit of a DCXO reading, GPS_FIELD_608_SIGNAL_SS.
-GPS_SIGNAL_SS_58503B = 0x02
+# The 58503B's gps.engine_high bit of a DCXO reading, GPS_ENGINE_VP.
+GPS_ENGINE_VP_58503B = 0x02
 # The cases that reach what a function's status register's paths reach
 # no other way (status_register.coverage, "arms not reached"): the QSPI
 # lock taken, and a task waiting for it as it is released, signaled or
@@ -4156,7 +4156,7 @@ GPS_REQUEST_BUILD_CASES_Z3815A = sentence_request_build_cases(
 # @@Az's cable delays; and its time RAIM bit, 0x10, which
 # gps_time_raim_supported returns (0x527da).
 GPS_REQUEST_BUILD_CASES_Z3805A_1_01_03 = sentence_request_build_cases(
-    (*range(0x40, 0x56), 0x06, 0x0C, 0x05, 0x12, 0x13, 0x19), (0x47, 0x19), "gps.field_592", 0x10
+    (*range(0x40, 0x56), 0x06, 0x0C, 0x05, 0x12, 0x13, 0x19), (0x47, 0x19), "gps.engine_high", 0x10
 )
 # The Z3815A 4010's validators' step routines, load_double (0x46970),
 # load_long (0x475a4) and load_long_unit_step (0x4759c);
@@ -4358,7 +4358,7 @@ IMAGE_GIVEN_CASES = {
         # a DCXO reading there, its readings all zero and its last not,
         # which the status register's paths reach no other way
         "scpi_query_DIAGnostic_GPSystem_DCXO": [
-            {PRESETS: {"gps.field_608": GPS_SIGNAL_SS_58503B, "gps.dcxo_hz_per_step": last}} for last in (0, 1)
+            {PRESETS: {"gps.engine_high": GPS_ENGINE_VP_58503B, "gps.dcxo_hz_per_step": last}} for last in (0, 1)
         ],
     },
     # the Z3805A 1.01.03's console, the SCPI session's line on channel B,

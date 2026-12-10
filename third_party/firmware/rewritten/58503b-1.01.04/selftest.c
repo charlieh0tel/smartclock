@@ -532,7 +532,7 @@ static const uint8_t SELFTEST_GPS_EIGHT_CHANNEL_SHIFT = 2;
 
 /* The self-test of the GPS engine, entry 10: runs nothing, and reports
  * each bit of selftest.gps while debugging, an eight-channel engine's two
- * more channels and the rest two bits higher while gps.field_608's
+ * more channels and the rest two bits higher while gps.engine_high's
  * EIGHT_CHANNELS bit is set (0x27e82), which @@Ea's decoder sets.  The
  * 58503A 3704's, which tests gps.engine's bit 5. */
 void selftest_gps(char_slot run) {
@@ -559,7 +559,7 @@ void selftest_gps(char_slot run) {
                        "GPS: Channel 5 Correlation", false);
   selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6,
                        "GPS: Channel 6 Correlation", false);
-  if ((gps.field_608 & GPS_FIELD_608_EIGHT_CHANNELS) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) != 0) {
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 1,
                          "GPS: Channel 7 Correlation", false);
     selftest_report_fail(result & SELFTEST_GPS_CHANNEL_6 << 2,

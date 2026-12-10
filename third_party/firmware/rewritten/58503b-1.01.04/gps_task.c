@@ -119,13 +119,13 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
       gps.field_5c0 = 1;
       break;
     case GPS_STEP_SURVEYING_CLEAR:
-      if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
+      if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
         gps.surveying = 0;
       }
       break;
     case GPS_STEP_PPS_CHECK:
       gps.pps_check_disabled = (uint8_t)arguments[0];
-      if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) == 0) {
+      if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
         gps.fix_mode = gps.pps_check_disabled == 0;
       }
       break;
@@ -251,8 +251,8 @@ static void gps_task_send(gps_running_command* command, uint32_t* sent_time,
     kind = oncore_message_entry_at(code)->match_kind;
     if (kind == ONCORE_MATCH_ANY ||
         (kind == ONCORE_MATCH_SAME_SIGNAL_CN &&
-         ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0 ||
-          (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) == 0))) {
+         ((gps.engine_high & GPS_ENGINE_VP) != 0 ||
+          (gps.engine_high & GPS_ENGINE_UT_PLUS) == 0))) {
       command->script++;
       *tries = 0;
     } else {

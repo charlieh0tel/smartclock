@@ -197,13 +197,7 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
   GPS_STATUS_MONITOR_RECOVERED = 3,
 } gps_status_monitor_state;
 
-/* The poll monitor's state, gps.poll_monitor_state (poll_monitor's
- * switch, 0x50148).  The names are inferred from what each state does. */
-typedef enum __attribute__((packed)) gps_poll_monitor_state {
-  GPS_POLL_MONITOR_IDLE = 0,    /* waits for the monitor to be enabled */
-  GPS_POLL_MONITOR_WAITING = 1, /* times the wait to its next step */
-  GPS_POLL_MONITOR_POSTED = 2,  /* waits for its step's result */
-} gps_poll_monitor_state;
+#include "../../common/types/gps_poll_monitor_state.h"
 
 /* @@AB: the application type, gps.application_type:
  * gps_print_instrument_state's "APPL" strings (0x48a7c's table). */

@@ -381,8 +381,10 @@ include; it is not taken.
 **A type header for some images.**  A header of `common/types/` is
 shared by the images whose `smartclock.h` includes it, which need not
 be every image, so that a type several images hold the same is
-defined once, not copied into each.  Until 2026-12-10 every image
-included every one.
+defined once, not copied into each: `gps_poll_monitor_state.h`, the
+poll monitor's states, is the three images' with one, the 58503B
+1.01.04, the Z3805A 1.01.03 and the Z3816A 4001.  Until 2026-12-10
+every image included every one.
 
 - Two or more images include it.
 - If some image leaves it out, each image including it uses it: a
@@ -514,7 +516,7 @@ code reaches through the table's address.
 
 What is shared, counted by `make check-common` from the files:
 `common/` holds 919 functions the exports name and 214
-static helpers, in 231 files; the rest is each image's own:
+static helpers, in 232 files; the rest is each image's own:
 637 functions the Z3805A 3543B's export names, 752 the
 58503A 3704's and 619 the Z3801A 3543's.  Each image's
 hand-written C is the two together, as its link check counts it.

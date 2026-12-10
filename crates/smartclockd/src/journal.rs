@@ -50,6 +50,7 @@ use std::time::Duration;
 use std::time::Instant;
 
 use crate::db::Log;
+use crate::db::LogTable;
 use crate::inbox;
 
 /// The transition filters, read once per connection so the events
@@ -130,6 +131,31 @@ const ENTRIES_PER_PASS: usize = 16;
 /// problem, and the rest of the log is worth more than it is.
 const ATTEMPTS_PER_ENTRY: u32 = 3;
 
+/// One of the receiver's own logs, and how the journal reaches it.
+#[derive(Debug, Clone, Copy)]
+struct LogSource {
+    /// What the daemon's messages call it.
+    name: &'static str,
+    /// Asks how many entries it holds.
+    count: CommandId,
+    /// Reads one entry, by number.
+    read: CommandId,
+    /// Erases it, given the entry count as a guard.
+    clear: CommandId,
+    /// Where its entries are kept.
+    table: LogTable,
+}
+
+/// The diagnostic log: the receiver's account of events it thought
+/// worth keeping.
+const DIAGNOSTIC_LOG: LogSource = LogSource {
+    name: "diagnostic log",
+    count: CommandId::LogCount,
+    read: CommandId::LogRead,
+    clear: CommandId::LogClear,
+    table: LogTable::Diagnostic,
+};
+
 /// The code recorded for an error queue entry that would not parse.
 ///
 /// Zero means "no error" and every real code fits a documented range,
@@ -147,7 +173,7 @@ enum Reader {
 }
 
 /// Copies the error queue and the diagnostic log into the database.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct Journal {
     /// Which connection this state describes.
     ///
@@ -163,29 +189,8 @@ pub(crate) struct Journal {
     /// Re-deriving costs one query against the database and one read
     /// of five filter registers, which a reconnect can afford.
     connection: Option<AttachmentId>,
-    /// The inclusive span of diagnostic log entry numbers already
-    /// copied, or `None` before the first pass for this receiver.
-    ///
-    /// A span rather than a high-water mark because the copy runs in
-    /// both directions: new entries first, since they are why anyone is
-    /// watching, and then backwards through the history that was
-    /// already there.
-    copied: Option<(i64, i64)>,
-    /// Which run of the log's numbering `copied` describes.
-    ///
-    /// Clearing the log restarts the entry numbers at one, so a span
-    /// is only meaningful alongside the generation it was taken in.
-    generation: i64,
-    /// An entry that will not come, and how many times it has not.
-    stuck: Option<(i64, u32)>,
-    /// Whether the receiver's own diagnostic log may be erased once it
-    /// has been copied out.
-    ///
-    /// Off unless asked for.  Erasing is irreversible and non-volatile,
-    /// and a log is evidence on a unit somebody is investigating; a
-    /// daemon that wipes it as a side effect of starting would be a
-    /// nasty surprise.
-    clear_when_full: bool,
+    /// The copy of the diagnostic log.
+    diagnostic: LogCopy,
     /// Whether this receiver's transition filters have been recorded.
     ///
     /// Once per connection rather than once per pass: they are
@@ -199,6 +204,52 @@ pub(crate) struct Journal {
     /// filters, and because an engine can be replaced while the link is
     /// down.
     engine_read: bool,
+    /// The `*IDN?` of the receiver this pass is for, as the daemon had
+    /// it when the pass began.
+    attached: String,
+}
+
+impl Default for Journal {
+    fn default() -> Self {
+        Self {
+            connection: None,
+            diagnostic: LogCopy::new(DIAGNOSTIC_LOG),
+            filters_read: false,
+            engine_read: false,
+            attached: String::new(),
+        }
+    }
+}
+
+/// How far the copy of one of the receiver's logs has got on this
+/// connection.
+#[derive(Debug)]
+struct LogCopy {
+    /// Which log this is.
+    source: LogSource,
+    /// The inclusive span of entry numbers already copied, or `None`
+    /// before the first pass for this receiver.
+    ///
+    /// A span rather than a high-water mark because the copy runs in
+    /// both directions: new entries first, since they are why anyone is
+    /// watching, and then backwards through the history that was
+    /// already there.
+    copied: Option<(i64, i64)>,
+    /// Which run of the log's numbering `copied` describes.
+    ///
+    /// Clearing the log restarts the entry numbers at one, so a span
+    /// is only meaningful alongside the generation it was taken in.
+    generation: i64,
+    /// An entry that will not come, and how many times it has not.
+    stuck: Option<(i64, u32)>,
+    /// Whether the receiver's own log may be erased once it has been
+    /// copied out.
+    ///
+    /// Off unless asked for.  Erasing is irreversible and non-volatile,
+    /// and a log is evidence on a unit somebody is investigating; a
+    /// daemon that wipes it as a side effect of starting would be a
+    /// nasty surprise.
+    clear_when_full: bool,
     /// Whether the held span has been checked against the receiver on
     /// this connection.
     ///
@@ -209,15 +260,12 @@ pub(crate) struct Journal {
     /// repeats a power-on stamp and message, so one entry matching is
     /// not proof of the same log.
     verified: bool,
-    /// The `*IDN?` of the receiver this pass is for, as the daemon had
-    /// it when the pass began.
-    attached: String,
 }
 
 impl Journal {
     /// Permit erasing the receiver's log once it is safely copied.
     pub(crate) fn clearing_when_full(mut self) -> Self {
-        self.clear_when_full = true;
+        self.diagnostic.clear_when_full = true;
         self
     }
 
@@ -251,30 +299,10 @@ impl Journal {
             }
         }
         if self.connection != Some(connection) {
-            // Resume where the database says this receiver got to,
-            // rather than from nothing: at sixteen entries a minute a
-            // full log takes a quarter of an hour, so a daemon
-            // restarted more often than that re-read the newest
-            // entries forever and never reached the oldest.
-            self.generation = match log.log_generation(receiver) {
-                Ok(generation) => generation,
-                Err(e) => {
-                    eprintln!("smartclockd: could not read the log generation: {e:#}");
-                    0
-                }
-            };
-            self.copied = match log.log_span(receiver, self.generation) {
-                Ok(span) => span,
-                Err(e) => {
-                    eprintln!("smartclockd: could not read the copied log span: {e:#}");
-                    None
-                }
-            };
+            self.diagnostic.resume(log, receiver);
             self.connection = Some(connection);
-            self.stuck = None;
             self.filters_read = false;
             self.engine_read = false;
-            self.verified = false;
         }
         let deadline = Instant::now() + PASS_BUDGET;
         if !self.engine_read {
@@ -302,8 +330,12 @@ impl Journal {
         {
             eprintln!("smartclockd: could not read the error queue: {why}");
         }
-        if let Err(e) = self.copy_log(handle, dialect, log, deadline) {
-            eprintln!("smartclockd: could not read the diagnostic log: {e:#}");
+        let name = self.diagnostic.source.name;
+        if let Err(e) = self
+            .diagnostic
+            .copy(handle, dialect, log, deadline, &self.attached)
+        {
+            eprintln!("smartclockd: could not read the {name}: {e:#}");
         }
     }
 
@@ -368,16 +400,55 @@ impl Journal {
             Reader::Client,
         )
     }
+}
 
-    /// Copy any diagnostic log entries not already held.
-    fn copy_log(
+impl LogCopy {
+    fn new(source: LogSource) -> Self {
+        Self {
+            source,
+            copied: None,
+            generation: 0,
+            stuck: None,
+            clear_when_full: false,
+            verified: false,
+        }
+    }
+
+    /// Resume where the database says this receiver got to, rather
+    /// than from nothing: at sixteen entries a minute a full log takes
+    /// a quarter of an hour, so a daemon restarted more often than that
+    /// re-read the newest entries forever and never reached the oldest.
+    fn resume(&mut self, log: &Log, receiver: i64) {
+        let table = self.source.table;
+        self.generation = match log.log_generation(table, receiver) {
+            Ok(generation) => generation,
+            Err(e) => {
+                eprintln!("smartclockd: could not read the log generation: {e:#}");
+                0
+            }
+        };
+        self.copied = match log.log_span(table, receiver, self.generation) {
+            Ok(span) => span,
+            Err(e) => {
+                eprintln!("smartclockd: could not read the copied log span: {e:#}");
+                None
+            }
+        };
+        self.stuck = None;
+        self.verified = false;
+    }
+
+    /// Copy any entries not already held.
+    fn copy(
         &mut self,
         handle: &Handle,
         dialect: Dialect,
         log: &mut Log,
         deadline: Instant,
+        attached: &str,
     ) -> Result<()> {
-        let count = parse::int(&ask(handle, dialect, CommandId::LogCount, None)?)?;
+        let name = self.source.name;
+        let count = parse::int(&ask(handle, dialect, self.source.count, None)?)?;
         if count < 1 {
             return Ok(());
         }
@@ -403,7 +474,7 @@ impl Journal {
             self.generation += 1;
             self.copied = None;
             eprintln!(
-                "smartclockd: the diagnostic log was cleared; \
+                "smartclockd: the {name} was cleared; \
                  recording what follows as generation {}",
                 self.generation
             );
@@ -425,7 +496,7 @@ impl Journal {
                         _ => 1,
                     };
                     eprintln!(
-                        "smartclockd: diagnostic log entry {entry} would not read \
+                        "smartclockd: {name} entry {entry} would not read \
                          (attempt {attempts} of {ATTEMPTS_PER_ENTRY}): {e:#}"
                     );
                     if attempts < ATTEMPTS_PER_ENTRY {
@@ -434,7 +505,7 @@ impl Journal {
                         self.stuck = Some((entry, attempts));
                         break;
                     }
-                    eprintln!("smartclockd: giving up on diagnostic log entry {entry}");
+                    eprintln!("smartclockd: giving up on {name} entry {entry}");
                     self.stuck = None;
                 }
             }
@@ -451,17 +522,17 @@ impl Journal {
         // Committed even when the walk stopped early, so that the work
         // a cut-short pass did is not done again by the next one.
         self.copied = Some((low, high));
-        self.clear_if_full(handle, dialect, log, count);
+        self.clear_if_full(handle, dialect, log, count, attached);
         if fresh > 0 {
             eprintln!(
-                "smartclockd: copied {fresh} diagnostic log entries; {} of {count} now held",
+                "smartclockd: copied {fresh} {name} entries; {} of {count} now held",
                 high - low + 1
             );
         }
         Ok(())
     }
 
-    /// Erase the receiver's diagnostic log, once it is safe to.
+    /// Erase the receiver's log, once it is safe to.
     ///
     /// Triggered by a condition rather than scheduled, which is what
     /// keeps it from happening twice: the receiver's own
@@ -475,7 +546,14 @@ impl Journal {
     /// count passed with the command still matches, or the receiver
     /// refuses with -222 -- which is what stops an entry that arrived
     /// between the copy and the clear from being erased unread.
-    fn clear_if_full(&mut self, handle: &Handle, dialect: Dialect, log: &mut Log, count: i64) {
+    fn clear_if_full(
+        &mut self,
+        handle: &Handle,
+        dialect: Dialect,
+        log: &mut Log,
+        count: i64,
+        attached: &str,
+    ) {
         if !self.clear_when_full {
             return;
         }
@@ -498,7 +576,7 @@ impl Journal {
         if !full {
             return;
         }
-        match log.log_complete(receiver, self.generation, count) {
+        match log.log_complete(self.source.table, receiver, self.generation, count) {
             Ok(true) => {}
             Ok(false) => {
                 eprintln!(
@@ -514,7 +592,7 @@ impl Journal {
         }
         // Asked again here because the erase cannot be undone: a unit
         // swapped in since the pass began would lose a log never copied.
-        if !matches!(still_attached(handle, dialect, &self.attached), Ok(true)) {
+        if !matches!(still_attached(handle, dialect, attached), Ok(true)) {
             eprintln!(
                 "smartclockd: not clearing the receiver's log: it could not be confirmed as the one copied"
             );
@@ -522,17 +600,18 @@ impl Journal {
         }
         // The count is the guard, not a courtesy: without it the clear
         // would take an entry written since the copy finished.
-        match send(handle, dialect, CommandId::LogClear, Some(count)) {
+        match send(handle, dialect, self.source.clear, Some(count)) {
             Ok(()) => eprintln!(
-                "smartclockd: cleared the receiver's diagnostic log; all {count} entries \
-                 are held here and it can record again"
+                "smartclockd: cleared the receiver's {}; all {count} entries \
+                 are held here and it can record again",
+                self.source.name
             ),
             Err(e) => eprintln!("smartclockd: could not clear the receiver's log: {e:#}"),
         }
     }
 
-    /// Read one diagnostic log entry and record it, reporting whether
-    /// the database did not already hold it.
+    /// Read one entry and record it, reporting whether the database
+    /// did not already hold it.
     fn copy_entry(
         &self,
         handle: &Handle,
@@ -540,10 +619,28 @@ impl Journal {
         log: &mut Log,
         entry: i64,
     ) -> Result<bool> {
-        let line = ask(handle, dialect, CommandId::LogRead, Some(entry))?;
+        let (stamp, message) = self.read_entry(handle, dialect, entry)?;
+        log.record_log_entry(
+            self.source.table,
+            self.generation,
+            entry,
+            stamp.as_deref(),
+            &message,
+        )
+    }
+
+    /// One entry as the receiver gives it, split into its stamp and
+    /// its message.
+    fn read_entry(
+        &self,
+        handle: &Handle,
+        dialect: Dialect,
+        entry: i64,
+    ) -> Result<(Option<String>, String)> {
+        let line = ask(handle, dialect, self.source.read, Some(entry))?;
         let text = parse::string(&line).unwrap_or(line.as_str());
         let (stamp, message) = split_entry(text);
-        log.record_log_entry(self.generation, entry, stamp, message)
+        Ok((stamp.map(str::to_owned), message.to_owned()))
     }
 
     /// Whether the receiver's entry reads as the one held in this
@@ -552,13 +649,10 @@ impl Journal {
         let Some(receiver) = log.current_receiver() else {
             return Ok(true);
         };
-        let Some(held) = log.log_entry(receiver, self.generation, entry)? else {
+        let Some(held) = log.log_entry(self.source.table, receiver, self.generation, entry)? else {
             return Ok(true);
         };
-        let line = ask(handle, dialect, CommandId::LogRead, Some(entry))?;
-        let text = parse::string(&line).unwrap_or(line.as_str());
-        let (stamp, message) = split_entry(text);
-        Ok(held == (stamp.map(str::to_owned), message.to_owned()))
+        Ok(held == self.read_entry(handle, dialect, entry)?)
     }
 }
 
@@ -849,6 +943,7 @@ mod tests {
     use super::split_entry;
     use super::wanted;
     use crate::db::Log;
+    use crate::db::LogTable;
     use crate::scratch::Scratch;
     use smartclock::command::Dialect;
     use smartclock::device::Device;
@@ -1060,7 +1155,7 @@ mod tests {
         let (first, identity, dialect) = simulated("A");
         log.note_receiver(&identity).expect("note the first unit");
         let a = log.current_receiver().expect("a receiver");
-        while log.log_complete(a, 0, 222).ok() != Some(true) {
+        while log.log_complete(LogTable::Diagnostic, a, 0, 222).ok() != Some(true) {
             journal.pass(&first, dialect, a, first_attachment, &identity, &mut log);
         }
 
@@ -1075,7 +1170,7 @@ mod tests {
             &identity,
             &mut log,
         );
-        let span = log.log_span(b, 0).expect("the span");
+        let span = log.log_span(LogTable::Diagnostic, b, 0).expect("the span");
         assert_eq!(span.map(|(_, newest)| newest), Some(222), "{span:?}");
     }
 
@@ -1099,7 +1194,10 @@ mod tests {
             &expected,
             &mut log,
         );
-        assert_eq!(log.log_span(a, 0).expect("the span"), None);
+        assert_eq!(
+            log.log_span(LogTable::Diagnostic, a, 0).expect("the span"),
+            None
+        );
     }
 
     #[test]
@@ -1120,7 +1218,7 @@ mod tests {
 
         // Everything copied, with erasing off.
         let mut journal = Journal::default();
-        while log.log_complete(id, 0, 222).ok() != Some(true) {
+        while log.log_complete(LogTable::Diagnostic, id, 0, 222).ok() != Some(true) {
             journal.pass(
                 &handle,
                 dialect,
@@ -1145,7 +1243,11 @@ mod tests {
         );
 
         assert_eq!(receiver.lock().expect("receiver").log_entries(), 222);
-        assert_eq!(log.log_generation(id).expect("generation"), 1);
+        assert_eq!(
+            log.log_generation(LogTable::Diagnostic, id)
+                .expect("generation"),
+            1
+        );
     }
 
     #[test]
@@ -1166,7 +1268,7 @@ mod tests {
 
         // Everything copied, with erasing off.
         let mut journal = Journal::default();
-        while log.log_complete(id, 0, 222).ok() != Some(true) {
+        while log.log_complete(LogTable::Diagnostic, id, 0, 222).ok() != Some(true) {
             journal.pass(
                 &handle,
                 dialect,
@@ -1191,7 +1293,11 @@ mod tests {
         );
 
         assert_eq!(receiver.lock().expect("receiver").log_entries(), 222);
-        assert_eq!(log.log_generation(id).expect("generation"), 1);
+        assert_eq!(
+            log.log_generation(LogTable::Diagnostic, id)
+                .expect("generation"),
+            1
+        );
     }
 
     /// A handle whose requests go straight to a simulated receiver's

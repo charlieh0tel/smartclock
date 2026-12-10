@@ -37,6 +37,24 @@ pub(crate) fn newer_schema(e: &anyhow::Error) -> bool {
 /// The first schema whose timestamps all carry nine fractional digits.
 const FIXED_WIDTH_STAMPS: i64 = 8;
 
+/// The table one of the receiver's own logs is copied into.  Each has
+/// the shape of `receiver_log`: one row per entry, keyed by receiver,
+/// generation and entry number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LogTable {
+    /// The diagnostic (event) log, `:DIAGnostic:LOG`.
+    Diagnostic,
+}
+
+impl LogTable {
+    /// The table's name in the schema.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Diagnostic => "receiver_log",
+        }
+    }
+}
+
 /// The daemon's write connection.
 #[derive(Debug)]
 pub(crate) struct Log {
@@ -703,22 +721,26 @@ impl Log {
         Ok(())
     }
 
-    /// Record one of the receiver's diagnostic log entries.
+    /// Record one entry of one of the receiver's logs.
     ///
     /// Entries are re-read whenever their number is in doubt, so this
     /// ignores one already held and reports whether anything was
     /// written.
     pub(crate) fn record_log_entry(
         &mut self,
+        table: LogTable,
         generation: i64,
         entry: i64,
         stamp: Option<&str>,
         message: &str,
     ) -> Result<bool> {
         let written = self.conn.execute(
-            "INSERT OR IGNORE INTO receiver_log
-                 (at, entry, stamp, message, receiver_id, generation)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            &format!(
+                "INSERT OR IGNORE INTO {}
+                     (at, entry, stamp, message, receiver_id, generation)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                table.name()
+            ),
             params![
                 Stored(jiff::Timestamp::now()),
                 entry,
@@ -735,19 +757,22 @@ impl Log {
     ///
     /// Zero when nothing is held, so a first pass and a log never
     /// cleared agree.
-    pub(crate) fn log_generation(&self, receiver: i64) -> Result<i64> {
+    pub(crate) fn log_generation(&self, table: LogTable, receiver: i64) -> Result<i64> {
         Ok(self
             .conn
             .query_row(
-                "SELECT MAX(generation) FROM receiver_log WHERE receiver_id = ?1",
+                &format!(
+                    "SELECT MAX(generation) FROM {} WHERE receiver_id = ?1",
+                    table.name()
+                ),
                 params![receiver],
                 |row| row.get::<_, Option<i64>>(0),
             )?
             .unwrap_or(0))
     }
 
-    /// The span of diagnostic log entry numbers already held for one
-    /// receiver, lowest and highest.
+    /// The span of log entry numbers already held for one receiver,
+    /// lowest and highest.
     ///
     /// Lets a restarted daemon resume a backfill instead of walking the
     /// whole log again: at sixteen entries a minute a full log takes a
@@ -759,10 +784,18 @@ impl Log {
     /// is held: an entry the receiver would not give up leaves a gap
     /// that only a full re-walk fills.  Those are logged when they
     /// happen.
-    pub(crate) fn log_span(&self, receiver: i64, generation: i64) -> Result<Option<(i64, i64)>> {
+    pub(crate) fn log_span(
+        &self,
+        table: LogTable,
+        receiver: i64,
+        generation: i64,
+    ) -> Result<Option<(i64, i64)>> {
         Ok(self.conn.query_row(
-            "SELECT MIN(entry), MAX(entry) FROM receiver_log
-             WHERE receiver_id = ?1 AND generation = ?2",
+            &format!(
+                "SELECT MIN(entry), MAX(entry) FROM {}
+                 WHERE receiver_id = ?1 AND generation = ?2",
+                table.name()
+            ),
             params![receiver, generation],
             |row| {
                 Ok(row
@@ -772,9 +805,10 @@ impl Log {
         )?)
     }
 
-    /// One held diagnostic log entry's stamp and message.
+    /// One held log entry's stamp and message.
     pub(crate) fn log_entry(
         &self,
+        table: LogTable,
         receiver: i64,
         generation: i64,
         entry: i64,
@@ -782,8 +816,11 @@ impl Log {
         Ok(self
             .conn
             .query_row(
-                "SELECT stamp, message FROM receiver_log
-                 WHERE receiver_id = ?1 AND generation = ?2 AND entry = ?3",
+                &format!(
+                    "SELECT stamp, message FROM {}
+                     WHERE receiver_id = ?1 AND generation = ?2 AND entry = ?3",
+                    table.name()
+                ),
                 params![receiver, generation, entry],
                 |row| Ok((row.get(0)?, row.get(1)?)),
             )
@@ -796,10 +833,19 @@ impl Log {
     /// is not enough: a duplicate could make the total right while a
     /// gap hides inside it, so this checks that the distinct entry
     /// numbers run from one to `count` without interruption.
-    pub(crate) fn log_complete(&self, receiver: i64, generation: i64, count: i64) -> Result<bool> {
+    pub(crate) fn log_complete(
+        &self,
+        table: LogTable,
+        receiver: i64,
+        generation: i64,
+        count: i64,
+    ) -> Result<bool> {
         let (rows, lowest, highest): (i64, Option<i64>, Option<i64>) = self.conn.query_row(
-            "SELECT COUNT(DISTINCT entry), MIN(entry), MAX(entry)
-             FROM receiver_log WHERE receiver_id = ?1 AND generation = ?2",
+            &format!(
+                "SELECT COUNT(DISTINCT entry), MIN(entry), MAX(entry)
+                 FROM {} WHERE receiver_id = ?1 AND generation = ?2",
+                table.name()
+            ),
             params![receiver, generation],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
@@ -851,6 +897,7 @@ impl Log {
 #[cfg(test)]
 mod tests {
     use super::Log;
+    use super::LogTable;
     use super::file_name;
     use crate::scratch::Scratch;
     use rusqlite::Connection;
@@ -1215,13 +1262,31 @@ mod tests {
         assert_eq!(rows, vec![(0, 1), (0, 2), (0, 3), (1, 1), (1, 2)]);
         // Nothing was dropped on the way through.
         assert_eq!(log.journal_counts().expect("count them").1, 5);
-        assert_eq!(log.log_generation(1).expect("the newest generation"), 1);
-        assert_eq!(log.log_span(1, 0).expect("the old span"), Some((1, 3)));
-        assert_eq!(log.log_span(1, 1).expect("the new span"), Some((1, 2)));
+        assert_eq!(
+            log.log_generation(LogTable::Diagnostic, 1)
+                .expect("the newest generation"),
+            1
+        );
+        assert_eq!(
+            log.log_span(LogTable::Diagnostic, 1, 0)
+                .expect("the old span"),
+            Some((1, 3))
+        );
+        assert_eq!(
+            log.log_span(LogTable::Diagnostic, 1, 1)
+                .expect("the new span"),
+            Some((1, 2))
+        );
         // The old generation's three entries must not make the new
         // one's two look like a complete log of five.
-        assert!(log.log_complete(1, 1, 2).expect("complete"));
-        assert!(!log.log_complete(1, 1, 3).expect("not complete"));
+        assert!(
+            log.log_complete(LogTable::Diagnostic, 1, 1, 2)
+                .expect("complete")
+        );
+        assert!(
+            !log.log_complete(LogTable::Diagnostic, 1, 1, 3)
+                .expect("not complete")
+        );
     }
 
     #[test]
@@ -1236,7 +1301,7 @@ mod tests {
         log.note_receiver("HEWLETT-PACKARD,58503A,A,3704-C")
             .expect("note the receiver");
         let entry = |log: &mut Log, generation, n, stamp, message| {
-            log.record_log_entry(generation, n, Some(stamp), message)
+            log.record_log_entry(LogTable::Diagnostic, generation, n, Some(stamp), message)
                 .expect("record an entry")
         };
 

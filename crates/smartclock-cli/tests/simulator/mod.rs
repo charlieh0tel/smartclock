@@ -11,15 +11,31 @@ use smartclock_sim::net::serve;
 use smartclock_sim::receiver::Receiver;
 use smartclock_sim::transport::SimTransport;
 
+/// What a reply that never ends sends, a byte at a time.
+const FILLER: u8 = b'.';
+
 /// A port that keeps everything it is sent.
 struct Recording {
     port: SimTransport,
     sent: Arc<Mutex<Vec<u8>>>,
+    /// A command whose reply, once it is sent, never ends.
+    endless: Option<&'static str>,
 }
 
 impl Read for Recording {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        self.port.read(buf)
+        let sent = self.sent.lock().expect("sent");
+        let endless = self
+            .endless
+            .is_some_and(|command| String::from_utf8_lossy(&sent).contains(command));
+        drop(sent);
+        match buf.first_mut() {
+            Some(slot) if endless => {
+                *slot = FILLER;
+                Ok(1)
+            }
+            _ => self.port.read(buf),
+        }
     }
 }
 
@@ -42,6 +58,16 @@ pub(crate) fn simulator() -> (String, Arc<Mutex<Vec<u8>>>) {
 
 /// [`simulator`], simulating `receiver`.
 pub(crate) fn simulating(receiver: Receiver) -> (String, Arc<Mutex<Vec<u8>>>) {
+    simulating_endless(receiver, None)
+}
+
+/// [`simulating`], where once `endless` is sent the receiver answers
+/// it a byte at a time, without end, as a long reply looks from inside
+/// a deadline it cannot meet.
+pub(crate) fn simulating_endless(
+    receiver: Receiver,
+    endless: Option<&'static str>,
+) -> (String, Arc<Mutex<Vec<u8>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let device = format!("tcp://{}", listener.local_addr().expect("address"));
     let receiver = SimTransport::new(receiver);
@@ -52,6 +78,7 @@ pub(crate) fn simulating(receiver: Receiver) -> (String, Arc<Mutex<Vec<u8>>>) {
             let port = Recording {
                 port: receiver.clone(),
                 sent: Arc::clone(&log),
+                endless,
             };
             std::thread::spawn(move || serve(stream, port));
         }

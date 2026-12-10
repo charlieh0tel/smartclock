@@ -4,6 +4,7 @@
 //! describes.  A test compares the checked-in file against what this
 //! produces, so a command added without regenerating fails CI.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use crate::command::COMPLETE_MODELS;
@@ -39,6 +40,7 @@ pub fn markdown() -> String {
     );
     summary(&mut out);
     binding(&mut out);
+    bulk(&mut out);
     undocumented(&mut out);
     table(&mut out);
     out
@@ -119,6 +121,30 @@ fn binding(out: &mut String) {
             asked.join(", ")
         );
     }
+}
+
+/// The queries marked `bulk`, whose answers outlast one exchange.
+fn bulk(out: &mut String) {
+    let marked: Vec<_> = DIALECTS
+        .iter()
+        .flat_map(|(dialect, _)| dialect.specs())
+        .filter(|s| s.bulk)
+        .map(|s| s.scpi)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(|scpi| format!("`{scpi}`"))
+        .collect();
+    if marked.is_empty() {
+        return;
+    }
+    out.push_str("## Too long for one exchange\n\n");
+    let _ = writeln!(
+        out,
+        "Marked `bulk`: the answer can run far past the status screen, the\n\
+         longest reply one exchange's deadline is sized for.  `smartclock-cli\n\
+         probe` skips these: {}.\n",
+        marked.join(", ")
+    );
 }
 
 /// Commands that appear in no manual, found by sweeping a receiver.

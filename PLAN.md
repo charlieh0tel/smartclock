@@ -201,6 +201,10 @@ the manuals, and a typo in an id is a compile error.  `evidence` is
 known risk.  An argument kind of `free` must be asked for by name, and a
 test pins the entries that ask: as a default it let
 `:SYSTem:LANGuage? "INSTALL"` through a daemon started with no flags.
+`bulk` marks a query whose answer outlasts one exchange's deadline,
+the full log read alone; `probe` skips it rather than time out
+mid-answer and fail the drain that follows.  It is a property of the
+command, not a model, so it stays apart from the `models` lists.
 
 Two dialects, not four (`097-59551-02` shows the 58503A tree is
 essentially the 58503B's): 58503A/B and 59551A, and Z3801A/Z3816A; the

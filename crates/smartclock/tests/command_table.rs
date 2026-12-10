@@ -233,6 +233,21 @@ fn the_commands_that_can_strand_the_link_are_marked_dangerous() {
 }
 
 #[test]
+fn only_the_full_log_read_is_too_long_for_one_exchange() {
+    // `probe` skips what is marked bulk.  Only an answer whose size is
+    // on record may be marked, so a new mark has to be argued here.
+    for dialect in DIALECTS {
+        let bulk: Vec<CommandId> = dialect
+            .specs()
+            .iter()
+            .filter(|s| s.bulk)
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(bulk, [CommandId::LogReadAll], "{dialect:?}");
+    }
+}
+
+#[test]
 fn every_model_whose_lists_bind_is_named_somewhere() {
     // A model in COMPLETE_MODELS named by no entry would be asked
     // nothing at all; a typo there must not starve a receiver.

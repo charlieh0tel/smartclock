@@ -32,6 +32,12 @@ none but these.
 
 The Z3817A is asked 27 of the `z3801` tree's 63 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, oper condition, hardware condition, holdover condition, powerup condition, date, time, efc absolute, oven tempco, reference status.
 
+## Too long for one exchange
+
+Marked `bulk`: the answer can run far past the status screen, the
+longest reply one exchange's deadline is sized for.  `smartclock-cli
+probe` skips these: `:DIAGnostic:LOG:READ:ALL?`.
+
 ## Undocumented
 
 23 commands appear in none of the manuals here.  They were found

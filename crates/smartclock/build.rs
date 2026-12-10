@@ -27,6 +27,10 @@ struct Command {
     dialect: BTreeMap<String, Dialect>,
     /// What the argument may be, when the command takes one.
     argument: Option<Argument>,
+    /// Whether the answer can run far past the longest reply one
+    /// exchange's deadline is sized for.
+    #[serde(default)]
+    bulk: bool,
 }
 
 /// A constraint on a command's argument, as written in the table.
@@ -68,7 +72,7 @@ struct Table {
 }
 
 /// The schema version this build script understands.
-const SCHEMA: u32 = 5;
+const SCHEMA: u32 = 6;
 
 fn variant(id: &str) -> String {
     id.split('_')
@@ -238,6 +242,11 @@ fn main() {
     out.push_str("    /// Manual and page the entry came from.\n    pub cite: &'static str,\n");
     out.push_str("    /// How far the entry has been confirmed.\n    pub evidence: Evidence,\n");
     out.push_str("    /// What the argument may be.\n    pub argument: Argument,\n");
+    out.push_str(
+        "    /// Whether the answer can run far past the longest reply one\n\
+         \x20   /// exchange's deadline is sized for, so a tool sending every\n\
+         \x20   /// query skips it.\n    pub bulk: bool,\n",
+    );
     out.push_str("}\n\n");
 
     for d in &dialects {
@@ -305,11 +314,12 @@ fn main() {
                 out,
                 "    Spec {{ id: CommandId::{}, class: Class::{class}, scpi: {:?}, \
                  response: {:?}, models: &[{models}], cite: {:?}, evidence: Evidence::{evidence}, \
-                 argument: {argument} }},",
+                 argument: {argument}, bulk: {} }},",
                 variant(&c.id),
                 spec.scpi,
                 spec.response,
                 spec.cite,
+                c.bulk,
             );
         }
         out.push_str("];\n\n");

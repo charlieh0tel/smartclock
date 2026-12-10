@@ -162,8 +162,9 @@ is the safety boundary.
 `--allow-raw` is not a permission but a mode, looked at before any
 class: the daemon passes each command through as the client wrote it,
 unchecked and not respelled, at the owner's word that raw means raw,
-except a `bulk` query the table lists, refused as without raw: raw is
-for commands the table lacks, and an outage is an outage.
+except a `bulk` query the table lists, refused as without raw, alone or
+as any part of a chain (each part read from the root by SCPI's path
+rule): raw is for commands the table lacks, and an outage is an outage.
 The table then only labels the audit row -- its class, or `unknown`
 for a command it lacks or a chain, which is not its first header with
 the rest as an argument -- and decides the refresh after it: a table

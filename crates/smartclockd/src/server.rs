@@ -414,19 +414,90 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
 /// labels its audit row.
 ///
 /// One check survives raw: a command the table lists whose answer
-/// [`fits_one_exchange`] refuses is refused here too.  Raw is for
-/// commands the table lacks, and the outage is the same either way.
+/// [`fits_one_exchange`] refuses is refused here too, alone or as any
+/// part of a chain.  Raw is for commands the table lacks, and the
+/// outage is the same either way.
 fn passthrough(scpi: &str, dialect: Dialect) -> Result<(String, Option<Class>), String> {
-    let listed = label(scpi, dialect);
-    if let Some(spec) = listed {
-        fits_one_exchange(spec, dialect)?;
+    for part in chained(scpi) {
+        if let Some(spec) = lookup(dialect, &part) {
+            fits_one_exchange(spec, dialect)?;
+        }
     }
-    Ok((scpi.to_owned(), listed.map(|spec| spec.class)))
+    Ok((scpi.to_owned(), label(scpi, dialect).map(|spec| spec.class)))
+}
+
+/// Each command a raw string may send, spelled from the root, so the
+/// table can be asked about every part of a chain.
+///
+/// Parts split at each `;` outside a quoted string.  A part with no
+/// leading `:` continues the path of the subsystem command before it,
+/// that command's header less its last keyword (097-59551-02 B-9:
+/// `:GPS:INIT:DATE 1994,7,4;TIME 12,34,56` sends `:GPS:INIT:TIME`).
+/// The manual does not say whether a common command between them moves
+/// that path, so a part after one is read both ways; either reading
+/// being refused refuses the chain.
+fn chained(scpi: &str) -> Vec<String> {
+    let mut readings = Vec::new();
+    // The path a relative part continues, once a subsystem command has
+    // set one.
+    let mut path: Option<String> = None;
+    let mut after_common = false;
+    for part in split_unquoted(scpi) {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        if part.starts_with('*') {
+            after_common = true;
+            readings.push(part.to_owned());
+            continue;
+        }
+        let resolved = match &path {
+            Some(path) if !part.starts_with(':') => {
+                if after_common {
+                    readings.push(part.to_owned());
+                }
+                format!("{path}:{part}")
+            }
+            _ => part.to_owned(),
+        };
+        let header = resolved
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches('?');
+        path = header.rsplit_once(':').map(|(path, _)| path.to_owned());
+        after_common = false;
+        readings.push(resolved);
+    }
+    readings
+}
+
+/// `scpi` split at each `;` outside a string quoted with `"` or `'`.
+/// A doubled quote inside a string, its escape, closes and reopens it.
+fn split_unquoted(scpi: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut start = 0;
+    for (at, c) in scpi.char_indices() {
+        match (quote, c) {
+            (Some(open), _) if c == open => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(c),
+            (None, ';') => {
+                parts.push(&scpi[start..at]);
+                start = at + 1;
+            }
+            (None, _) => {}
+        }
+    }
+    parts.push(&scpi[start..]);
+    parts
 }
 
 /// The table's entry for a command passed through under raw, for its
-/// audit row, refresh and [`fits_one_exchange`] alone, or `None` for
-/// one the table does not know.  A chain is one of those: it is not its
+/// audit row and refresh alone, or `None` for one the table does not
+/// know.  A chain is one of those: it is not its
 /// first header with the rest as an argument.
 fn label(scpi: &str, dialect: Dialect) -> Option<&'static Spec> {
     if scpi.contains(';') {
@@ -698,6 +769,51 @@ mod tests {
         }
         // Raw still passes what the table does not list.
         assert!(passthrough(":SOME:UNKNOWN:THING?", HP).is_ok());
+    }
+
+    #[test]
+    fn a_raw_chain_with_a_bulk_part_is_refused_wherever_it_sits() {
+        for chain in [
+            ":DIAG:LOG:READ:ALL?;*IDN?",
+            // The first part starts at the root, colon or not.
+            "DIAG:LOG:READ:ALL?;*IDN?",
+            "*IDN?;:DIAG:LOG:READ:ALL?",
+            "*IDN?; :diag:log:read:all? ;:SYST:STAT?",
+            // The path the part inherits from the command before it.
+            ":DIAG:LOG:COUNT?;READ:ALL?",
+            ":DIAGnostic:LOG:COUNt?;*CLS;READ:ALL?",
+        ] {
+            let refused = passthrough(chain, HP).expect_err(chain);
+            assert!(
+                refused.starts_with(":DIAGnostic:LOG:READ:ALL? refused: ")
+                    && refused.contains(OUTLASTS_EXCHANGE),
+                "{chain}: {refused}"
+            );
+            assert_eq!(
+                Err(refused),
+                passthrough(":DIAGnostic:LOG:READ:ALL?", HP),
+                "{chain}: not the single command's text"
+            );
+        }
+    }
+
+    #[test]
+    fn a_raw_chain_without_a_bulk_part_passes_as_before() {
+        for chain in [
+            "*IDN?;:SYST:STAT?",
+            ":DIAG:LOG:COUNT?;READ? 5",
+            ":SOME:UNKNOWN:THING?;*IDN?",
+            // A root command spelled as a relative part names another
+            // path, which the receiver refuses; it is not the bulk read.
+            ":DIAG:LOG:COUNT?;DIAG:LOG:READ:ALL?",
+            // The separator and the command's text inside a string.
+            ":PTIM:TZON \":DIAG:LOG:READ:ALL?;:DIAG:LOG:READ:ALL?\";*IDN?",
+            ":PTIM:TZON 'x;:DIAG:LOG:READ:ALL?';*IDN?",
+        ] {
+            let (sent, class) = passthrough(chain, HP).expect(chain);
+            assert_eq!(sent, chain);
+            assert_eq!(class, None, "{chain}: a chain is labeled unknown");
+        }
     }
 
     #[test]

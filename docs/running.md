@@ -389,7 +389,7 @@ spelling, whatever form the client used.
 `--allow-raw` makes the daemon a passthrough: each command goes to the
 receiver as the client wrote it, unchecked, and nothing is refused for
 its class, its argument or a chain; only a `bulk` query the table
-lists is still refused.  The table only labels the command in the
+lists is still refused, alone or as any part of a chain.  The table only labels the command in the
 log -- query, control, dangerous, or unknown for one not in it or a
 chain -- and decides whether the snapshots are polled again after it.
 

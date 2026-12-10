@@ -45,8 +45,10 @@ use smartclock::protocol::QueueEntry;
 use smartclock::rollover::ReceiverDate;
 use smartclock::screen::Screen;
 use smartclock::session::Config;
+use smartclock::session::OUTLASTS_EXCHANGE;
 use smartclock::session::QueueEnd;
 use smartclock::session::Session;
+use smartclock::session::outlasts_exchange;
 use smartclock::transport;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
@@ -1197,12 +1199,9 @@ fn probe<T: Transport>(session: &mut Session<T>, dialect: Option<&str>) -> Resul
         if spec.class != Class::Query {
             continue;
         }
-        if spec.bulk {
+        if outlasts_exchange(spec) {
             skipped += 1;
-            println!(
-                "skipped  {:<52} answer too long for one exchange",
-                spec.scpi
-            );
+            println!("skipped  {:<52} {OUTLASTS_EXCHANGE}", spec.scpi);
             continue;
         }
         match session.query(spec.scpi) {

@@ -16,6 +16,7 @@
 use std::time::Duration;
 use std::time::Instant;
 
+use crate::command::Spec;
 use crate::error::Error;
 use crate::error::Result;
 use crate::parse;
@@ -99,6 +100,18 @@ impl Config {
 /// The status screen's size, the longest reply: 1574 bytes from a
 /// 58503A, rounded up.
 const LONGEST_REPLY_BYTES: u32 = 1800;
+
+/// Why a query [`outlasts_exchange`], as a tool that skips or refuses
+/// one says it.
+pub const OUTLASTS_EXCHANGE: &str = "answer too long for one exchange";
+
+/// Whether `spec`'s answer can run far past `LONGEST_REPLY_BYTES`, so
+/// asking it would time out mid-answer and leave the receiver still
+/// sending: the table's `bulk` mark.  Every tool that skips or refuses
+/// such a query asks this, so none can disagree about which they are.
+pub fn outlasts_exchange(spec: &Spec) -> bool {
+    spec.bulk
+}
 
 /// Bytes sent after every command.
 const TERMINATOR: &str = "\r\n";

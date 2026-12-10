@@ -189,13 +189,7 @@ typedef enum __attribute__((packed)) gps_command_monitor_state {
   GPS_COMMAND_MONITOR_QUERY_ACK = 3, /* waits for the query's result */
 } gps_command_monitor_state;
 
-/* The poll monitor's state, gps.poll_monitor_state: poll_monitor's
- * switch (0x4d3ae to 0x4d3c0, its table at 0x4d3c4). */
-typedef enum __attribute__((packed)) gps_poll_monitor_state {
-  GPS_POLL_MONITOR_IDLE = 0,
-  GPS_POLL_MONITOR_WAITING = 1, /* waits out the interval, then queries */
-  GPS_POLL_MONITOR_POSTED = 2,  /* waits for the query's result */
-} gps_poll_monitor_state;
+#include "../../common/types/gps_poll_monitor_state.h"
 
 /* The status monitor's state, gps.status_monitor_state: command_monitor's
  * switch, whose table at 0x4d1de gives the second and the fourth one case

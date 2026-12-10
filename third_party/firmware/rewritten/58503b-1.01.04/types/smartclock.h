@@ -193,14 +193,7 @@ typedef enum __attribute__((packed)) gps_status_monitor_state {
                                        "wait-recover" */
 } gps_status_monitor_state;
 
-/* The poll monitor's state, gps.poll_monitor_state: poll_monitor's
- * switch (0x52440), as the Z3805A 1.01.03's and the Z3816A 4001's.  The
- * names are inferred from what each state does. */
-typedef enum __attribute__((packed)) gps_poll_monitor_state {
-  GPS_POLL_MONITOR_IDLE = 0,    /* waits for the monitor to be enabled */
-  GPS_POLL_MONITOR_WAITING = 1, /* waits out the interval, then queries */
-  GPS_POLL_MONITOR_POSTED = 2,  /* waits for its query's result */
-} gps_poll_monitor_state;
+#include "../../common/types/gps_poll_monitor_state.h"
 
 /* @@AB: the application type, gps.application_type:
  * gps_print_instrument_state's "APPL" strings (0x48a7c's table). */

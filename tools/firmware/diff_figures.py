@@ -213,6 +213,22 @@ def spelled(value):
     return 'none' if value == 0 else str(value)
 
 
+def check_figures(texts, figures, scope, source):
+    """Puts each template's figures, as source gives them, in place of the
+    ones its sentence quotes, found in scope; a line for each sentence
+    that differed."""
+    drift = []
+    for template, values in figures:
+        found = texts.find(pattern(template), scope)
+        want = [spelled(v) if isinstance(v, int) else v for v in values]
+        have = list(found.match.groups())
+        if have == want:
+            continue
+        drift.append(f'{found.place()}: "{template}": {", ".join(have)}; {source} gives {", ".join(want)}')
+        texts.substitute(found, want)
+    return drift
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('diff', type=pathlib.Path)
@@ -234,14 +250,7 @@ def main():
     found = texts.find(TABLE, IMAGE)
     if texts.replace(found, table):
         drift.append(f'{found.place()}: the counts table')
-    for template, values in figures(rows, args.functions):
-        found = texts.find(pattern(template), IMAGE)
-        want = [spelled(v) if isinstance(v, int) else v for v in values]
-        have = list(found.match.groups())
-        if have == want:
-            continue
-        drift.append(f'{found.place()}: "{template}": {", ".join(have)}; the diff gives {", ".join(want)}')
-        texts.substitute(found, want)
+    drift += check_figures(texts, figures(rows, args.functions), IMAGE, 'the diff')
     if not drift:
         return 0
     if args.write:

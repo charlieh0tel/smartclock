@@ -254,9 +254,11 @@ errors, and logs to the journal how many entries it read.
 
 It copies the receiver's diagnostic log out, entry by entry, and
 optionally clears it; see `SMARTCLOCKD_ADOPT_LOG` below.
-`:DIAG:LOG:READ:ALL?` returns about 56 KB, half a minute of wire time,
-so each pass reads up to sixteen entries with `:DIAG:LOG:READ? <n>`,
-new ones first, then backwards.  `smartclock-cli probe` skips it for
+`:DIAG:LOG:READ:ALL?` is bounded by the manual at 222 entries of up to
+255 characters, 56,610 (097-59551-02 5-34).  A full log recorded from a
+58503A (3704-C, no later than 2026-09-20) was 12,151 bytes, under
+7.2 s of wire time.  Each pass reads up to sixteen entries with
+`:DIAG:LOG:READ? <n>`, new ones first, then backwards.  `smartclock-cli probe` skips it for
 the same reason: the table marks it `bulk` (docs/commands.md), and
 the daemon refuses it from clients.  The receiver's stamps are kept as written but do not order entries: after
 a power cycle its clock runs from a stale midnight until first lock.

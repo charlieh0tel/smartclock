@@ -115,10 +115,10 @@ pub(crate) const LOST_TO_OVERFLOW: &str = "smartclockd: the receiver's error que
 
 /// How many diagnostic log entries one pass will read.
 ///
-/// Each is a separate query, and a full log is 222 of them -- about
-/// half a minute of wire time at 19200, which is not something to do
-/// between two snapshots.  Spread over passes the backfill finishes in
-/// a few minutes and nothing else notices.
+/// Each is a separate query, and a full log is up to 222 of them -- 12151
+/// bytes and about 7 s of wire time as recorded from a 58503A, which is
+/// not something to do between two snapshots.  Spread over passes the
+/// backfill finishes in a few minutes and nothing else notices.
 const ENTRIES_PER_PASS: usize = 16;
 
 /// How many times one entry may fail before it is stepped over.

@@ -172,7 +172,7 @@ fn bulk(out: &mut String) {
         out,
         "Marked `bulk`: the answer can run far past the status screen, the\n\
          longest reply one exchange's deadline is sized for.  `smartclock-cli\n\
-         probe` skips these: {}.\n",
+         probe` skips these and the daemon refuses them:\n{}.\n",
         marked.join(", ")
     );
 }

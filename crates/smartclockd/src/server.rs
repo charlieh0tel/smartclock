@@ -21,6 +21,7 @@ use std::time::Duration;
 use jiff::Timestamp;
 use smartclock::command::Argument;
 use smartclock::command::Class;
+use smartclock::command::CommandId;
 use smartclock::command::Dialect;
 use smartclock::command::Spec;
 use smartclock::parse;
@@ -32,6 +33,8 @@ use smartclock::server::Held;
 use smartclock::server::Service;
 use smartclock::server::Writer;
 use smartclock::server::write_line;
+use smartclock::session::OUTLASTS_EXCHANGE;
+use smartclock::session::outlasts_exchange;
 use smartclock::task::AttachmentId;
 use smartclock::task::Cadence;
 use smartclock::task::Handle;
@@ -372,20 +375,22 @@ fn written(
 ///
 /// Under raw the daemon is a passthrough.  The client's string goes to
 /// the receiver as given, unchecked and unrespelled; the table is
-/// consulted only to label the audit row and decide the refresh.
-/// Without raw, [`gate`] decides.  [`well_formed`] runs for everyone.
+/// consulted only to label the audit row, decide the refresh and
+/// refuse what [`fits_one_exchange`] refuses.  Without raw, [`gate`]
+/// decides.  [`well_formed`] runs for everyone.
 fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: AttachmentId) -> Message {
     let scpi = scpi.trim();
     if let Err(why) = well_formed(scpi) {
         return Message::err(id, why);
     }
-    let (to_send, class) = if info.policy.raw {
-        (scpi.to_owned(), label(scpi, info.dialect))
+    let checked = if info.policy.raw {
+        passthrough(scpi, info.dialect)
     } else {
-        match gate(scpi, info) {
-            Ok((to_send, class)) => (to_send, Some(class)),
-            Err(why) => return Message::err(id, why),
-        }
+        gate(scpi, info).map(|(to_send, class)| (to_send, Some(class)))
+    };
+    let (to_send, class) = match checked {
+        Ok(checked) => checked,
+        Err(why) => return Message::err(id, why),
     };
 
     let outcome = handle.request_under(to_send.as_str(), attachment);
@@ -405,15 +410,53 @@ fn send(id: String, scpi: &str, handle: &Handle, info: &Info, attachment: Attach
     }
 }
 
-/// The table's class for a command passed through under raw, for its
-/// audit row and refresh alone, or `None` for one the table does not
-/// know.  A chain is one of those: it is not its first header with the
-/// rest as an argument.
-fn label(scpi: &str, dialect: Dialect) -> Option<Class> {
+/// What raw sends, the client's string as given, and the class that
+/// labels its audit row.
+///
+/// One check survives raw: a command the table lists whose answer
+/// [`fits_one_exchange`] refuses is refused here too.  Raw is for
+/// commands the table lacks, and the outage is the same either way.
+fn passthrough(scpi: &str, dialect: Dialect) -> Result<(String, Option<Class>), String> {
+    let listed = label(scpi, dialect);
+    if let Some(spec) = listed {
+        fits_one_exchange(spec, dialect)?;
+    }
+    Ok((scpi.to_owned(), listed.map(|spec| spec.class)))
+}
+
+/// The table's entry for a command passed through under raw, for its
+/// audit row, refresh and [`fits_one_exchange`] alone, or `None` for
+/// one the table does not know.  A chain is one of those: it is not its
+/// first header with the rest as an argument.
+fn label(scpi: &str, dialect: Dialect) -> Option<&'static Spec> {
     if scpi.contains(';') {
         return None;
     }
-    classify(scpi, dialect).map(|(spec, _)| spec.class)
+    classify(scpi, dialect).map(|(spec, _)| spec)
+}
+
+/// Refuse a query whose answer [`outlasts_exchange`].
+///
+/// Sent, it would time out mid-answer, the drain after it would time
+/// out with the receiver still sending, and the daemon would drop and
+/// reopen its port: an outage in the log with no cause.  Nothing is
+/// sent, so nothing is audited and the session needs no resync.
+fn fits_one_exchange(spec: &Spec, dialect: Dialect) -> Result<(), String> {
+    if !outlasts_exchange(spec) {
+        return Ok(());
+    }
+    let instead = dialect
+        .spec(CommandId::LogRead)
+        .map_or_else(String::new, |read| {
+            format!(
+                "; read the log an entry at a time with {} <entry>",
+                read.scpi
+            )
+        });
+    Err(format!(
+        "{} refused: {OUTLASTS_EXCHANGE}, and waiting it out would cost the daemon its link{instead}",
+        spec.scpi
+    ))
 }
 
 /// Classify, respell, check and permit a command, without raw; return
@@ -430,6 +473,7 @@ fn gate(scpi: &str, info: &Info) -> Result<(String, Class), String> {
             "{scpi} is not a command this dialect knows, and --allow-raw is off"
         ));
     };
+    fits_one_exchange(spec, info.dialect)?;
     check_argument(scpi, spec)?;
     if !info.policy.allows(spec.class) {
         return Err(format!(
@@ -592,15 +636,88 @@ fn check_argument(scpi: &str, spec: &Spec) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use super::Info;
     use super::Policy;
     use super::classify;
+    use super::gate;
     use super::one_command;
+    use super::passthrough;
     use super::well_formed;
+    use crate::inbox::LogInbox;
     use smartclock::command::Argument;
     use smartclock::command::Class;
+    use smartclock::command::CommandId;
     use smartclock::command::Dialect;
+    use smartclock::session::OUTLASTS_EXCHANGE;
+    use smartclock::session::outlasts_exchange;
+    use smartclock::task::Cadence;
+    use std::sync::mpsc::channel;
 
     const HP: Dialect = Dialect::Hp58503;
+
+    /// What [`gate`] reads of a daemon on `dialect` under `policy`.
+    fn info(dialect: Dialect, policy: Policy) -> Info {
+        Info {
+            identity: String::new(),
+            device: String::new(),
+            dialect,
+            database: String::new(),
+            policy,
+            inbox: LogInbox::new(channel().0),
+            cadence: Cadence::default(),
+        }
+    }
+
+    /// Whether `result` is the refusal of a query whose answer
+    /// outlasts one exchange.
+    fn too_long<T>(result: &Result<T, String>) -> bool {
+        result
+            .as_ref()
+            .is_err_and(|why| why.contains(OUTLASTS_EXCHANGE))
+    }
+
+    #[test]
+    fn a_bulk_query_is_refused_with_or_without_raw() {
+        let control = Policy {
+            control: true,
+            ..Policy::default()
+        };
+        let read = HP.spec(CommandId::LogRead).expect("listed").scpi;
+        for scpi in [":DIAGnostic:LOG:READ:ALL?", ":diag:log:read:all?"] {
+            for policy in [Policy::default(), control] {
+                let refused = gate(scpi, &info(HP, policy)).expect_err(scpi);
+                assert!(
+                    refused.contains(":DIAGnostic:LOG:READ:ALL?")
+                        && refused.contains(OUTLASTS_EXCHANGE)
+                        && refused.contains(&format!("{read} <entry>")),
+                    "{refused}"
+                );
+            }
+            let raw = passthrough(scpi, HP).expect_err(scpi);
+            assert!(raw.contains(OUTLASTS_EXCHANGE), "{raw}");
+        }
+        // Raw still passes what the table does not list.
+        assert!(passthrough(":SOME:UNKNOWN:THING?", HP).is_ok());
+    }
+
+    #[test]
+    fn the_gate_refuses_exactly_what_probe_skips() {
+        // probe skips a query when outlasts_exchange says so, and the
+        // gate refuses one on the same word, raw or not.  Driven by the
+        // table's mark rather than a list, so the two cannot drift.
+        let mut marked = 0;
+        for dialect in [Dialect::Hp58503, Dialect::Z3801] {
+            for spec in dialect.specs().iter().filter(|s| s.class == Class::Query) {
+                let skipped = outlasts_exchange(spec);
+                marked += usize::from(skipped);
+                let gated = gate(spec.scpi, &info(dialect, Policy::default()));
+                assert_eq!(too_long(&gated), skipped, "{dialect:?} {}", spec.scpi);
+                let raw = passthrough(spec.scpi, dialect);
+                assert_eq!(too_long(&raw), skipped, "{dialect:?} {}", spec.scpi);
+            }
+        }
+        assert!(marked > 0, "no query is marked bulk");
+    }
 
     /// What `send` does: classify, then check the argument against the
     /// spec classify matched, rather than looking one up a second time.
@@ -1534,5 +1651,139 @@ mod raw_tests {
     fn a_table_command_refreshes_by_its_class() {
         assert!(!refreshed("*IDN?"));
         assert!(refreshed(":GPS:SATellite:TRACking:EMANgle 10"));
+    }
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::Info;
+    use super::Policy;
+    use super::handle_request;
+    use crate::inbox::LogInbox;
+
+    use std::io::Read;
+    use std::io::Write;
+    use std::sync::Arc;
+    use std::sync::Mutex;
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
+
+    use jiff::Timestamp;
+    use smartclock::command::CommandId;
+    use smartclock::command::Dialect;
+    use smartclock::device::Device;
+    use smartclock::protocol::Message;
+    use smartclock::protocol::Op;
+    use smartclock::session::Config;
+    use smartclock::session::OUTLASTS_EXCHANGE;
+    use smartclock::session::Session;
+    use smartclock::snapshot::Freshness;
+    use smartclock::snapshot::Tier;
+    use smartclock::task;
+    use smartclock::task::Cadence;
+    use smartclock::transport::Transport;
+    use smartclock_sim::transport::SimTransport;
+
+    /// How long a test waits for a poll after the refusal.
+    const NEXT_POLL: Duration = Duration::from_secs(10);
+
+    /// The simulated receiver, keeping everything it was sent, so a
+    /// test can show a command never reached it.
+    struct Watched {
+        inner: SimTransport,
+        sent: Arc<Mutex<String>>,
+    }
+
+    impl Read for Watched {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.inner.read(buf)
+        }
+    }
+
+    impl Write for Watched {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.sent
+                .lock()
+                .expect("sent mutex")
+                .push_str(&String::from_utf8_lossy(buf));
+            self.inner.write(buf)
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            self.inner.flush()
+        }
+    }
+
+    impl Transport for Watched {
+        fn describe(&self) -> String {
+            "watched simulated receiver".to_owned()
+        }
+    }
+
+    #[test]
+    fn a_bulk_query_is_refused_before_the_receiver_and_the_link_stays_up() {
+        // The full log read used to be sent, outlast the session's
+        // deadline, fail the drain after it, and cost the daemon its
+        // port.
+        let sent = Arc::new(Mutex::new(String::new()));
+        let transport = Watched {
+            inner: SimTransport::default(),
+            sent: Arc::clone(&sent),
+        };
+        let device =
+            Device::open(Session::new(transport, Config::default())).expect("open the simulator");
+        let (handle, joiner) = task::spawn(device, Cadence::default());
+        let updates = handle.subscribe();
+        let (audit, _audit) = channel();
+        let dialect = Dialect::Hp58503;
+        let info = Info {
+            identity: "HEWLETT-PACKARD,58503A,0000A00000,3704-C".to_owned(),
+            device: "/dev/ttyUSB0".to_owned(),
+            dialect,
+            database: "/nowhere".to_owned(),
+            policy: Policy::default(),
+            inbox: LogInbox::new(audit),
+            cadence: Cadence::default(),
+        };
+        let read_all = dialect.spec(CommandId::LogReadAll).expect("listed").scpi;
+
+        let reply = handle_request(
+            "b".to_owned(),
+            Op::Query {
+                scpi: read_all.to_owned(),
+                receiver_serial: None,
+            },
+            &handle,
+            &info,
+            handle.attachment(),
+        );
+        let Message::Reply { err: Some(err), .. } = reply else {
+            panic!("not refused: {reply:?}");
+        };
+        let read = dialect.spec(CommandId::LogRead).expect("listed").scpi;
+        assert!(
+            err.contains(read_all) && err.contains(OUTLASTS_EXCHANGE) && err.contains(read),
+            "{err}"
+        );
+        assert!(
+            !sent.lock().expect("sent mutex").contains(read_all),
+            "the bulk query reached the receiver"
+        );
+
+        // The next poll after the refusal still reads the receiver,
+        // on the same link.
+        let refused_at = Timestamp::now();
+        let polled = loop {
+            let snapshot = updates
+                .recv_timeout(NEXT_POLL)
+                .expect("a poll after the refusal");
+            let fast = snapshot.polled.get(Tier::Fast);
+            if fast.at.is_some_and(|at| at > refused_at) {
+                break snapshot;
+            }
+        };
+        assert_eq!(polled.polled.get(Tier::Fast).error, None);
+        assert_ne!(polled.freshness, Freshness::Disconnected);
+        assert!(!joiner.is_finished(), "the device task stopped");
     }
 }

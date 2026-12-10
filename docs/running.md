@@ -257,8 +257,8 @@ optionally clears it; see `SMARTCLOCKD_ADOPT_LOG` below.
 `:DIAG:LOG:READ:ALL?` returns about 56 KB, half a minute of wire time,
 so each pass reads up to sixteen entries with `:DIAG:LOG:READ? <n>`,
 new ones first, then backwards.  `smartclock-cli probe` skips it for
-the same reason: the table marks it `bulk` (docs/commands.md).  The
-receiver's stamps are kept as written but do not order entries: after
+the same reason: the table marks it `bulk` (docs/commands.md), and
+the daemon refuses it from clients.  The receiver's stamps are kept as written but do not order entries: after
 a power cycle its clock runs from a stale midnight until first lock.
 An entry's `at`, host UTC when it was read, is the best time it has.  Clearing the log restarts its
 numbering, so entries are ordered by `(generation, entry)`, where
@@ -379,15 +379,19 @@ which can strand the link or wipe the receiver's configuration
 setting).  So is a command that chains a second one with `;`, one
 whose argument holds anything but letters, digits, spaces and
 `, . + - " _`, and one whose argument is outside the table's bounds.
-The daemon sends a command in the table's spelling, whatever form the
-client used.
+A query the table marks `bulk`, `:DIAG:LOG:READ:ALL?`, is refused
+under any flags: its answer outlasts one exchange, and waiting it out
+would cost the daemon its port.  The refusal names
+`:DIAG:LOG:READ? <entry>`, which reads one entry.  Nothing is sent, so
+nothing is logged.  The daemon sends a command in the table's
+spelling, whatever form the client used.
 
 `--allow-raw` makes the daemon a passthrough: each command goes to the
 receiver as the client wrote it, unchecked, and nothing is refused for
-its class, its argument or a chain.  The table only labels the
-command in the log -- query, control, dangerous, or unknown for one
-not in it or a chain -- and decides whether the snapshots are polled
-again after it.
+its class, its argument or a chain; only a `bulk` query the table
+lists is still refused.  The table only labels the command in the
+log -- query, control, dangerous, or unknown for one not in it or a
+chain -- and decides whether the snapshots are polled again after it.
 
 Whatever the flags, an empty command, a control character and
 non-ASCII are refused, since an embedded newline is a second command

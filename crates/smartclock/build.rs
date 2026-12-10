@@ -260,8 +260,8 @@ fn main() {
     out.push_str("    /// What the argument may be.\n    pub argument: Argument,\n");
     out.push_str(
         "    /// Whether the answer can run far past the longest reply one\n\
-         \x20   /// exchange's deadline is sized for, so a tool sending every\n\
-         \x20   /// query skips it.\n    pub bulk: bool,\n",
+         \x20   /// exchange's deadline is sized for, so `probe` skips it and\n\
+         \x20   /// the daemon refuses it.\n    pub bulk: bool,\n",
     );
     out.push_str("}\n\n");
 

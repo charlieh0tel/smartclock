@@ -239,7 +239,7 @@ void gps_print_time_raim(void) {
 
   psos_pause(1);
   console_write("\r\n\r\n");
-  if ((gps.field_608 & GPS_FIELD_608_TIME_RAIM) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_TRAIM) == 0) {
     console_write("Time RAIM capability is not installed.\r\n");
     return;
   }
@@ -389,10 +389,10 @@ static const char* gps_reports_sender_name(gps_request_sender sender) {
  * channels report: VP for SS, UT for C/N, else ?? (0x5396e to
  * 0x53992). */
 static const char* gps_reports_engine(void) {
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
     return "VP";
   }
-  return (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0 ? "UT" : "??";
+  return (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 ? "UT" : "??";
 }
 
 /* Takes a command log's oldest entry and prints it into a line: its
@@ -451,7 +451,7 @@ void gps_print_command_log(gps_command_log* log) {
 }
 
 /* A channel's signal strength in two bits, 0 to 3: for an engine giving
- * C/N (field_608's bit 2) by the Z3815A 4010's thresholds, 43, 47 and
+ * C/N (GPS_ENGINE_UT_PLUS) by the Z3815A 4010's thresholds, 43, 47 and
  * 51, else by the 58503A 3704's, 30, 60 and 120, at most (0x53f48). */
 uint8_t gps_strength_bits(uint8_t strength) {
   static const uint8_t CN_WEAK = 43;
@@ -461,7 +461,7 @@ uint8_t gps_strength_bits(uint8_t strength) {
   static const uint8_t SS_FAIR = 60;
   static const uint8_t SS_GOOD = 120;
 
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_UT_PLUS) != 0) {
     if (strength < CN_WEAK) {
       return 0;
     }
@@ -491,9 +491,9 @@ uint8_t gps_strength_bits(uint8_t strength) {
  * The 58503A 3704's, but that the settings a VP engine (SS) alone has,
  * the application, fix algorithm, satellite selection and DOP lines,
  * the position fix and differential output thresholds and the DCXO,
- * print only for one; the ignored PRNs only while field_608's bit 6 is
- * set; the UTC offset only for a UT engine (C/N), and its fraction and
- * the leap second's offsets while field_609's bit 6 is set too; its fix
+ * print only for one; the ignored PRNs only while IGNORED_SATELLITES
+ * is set; the UTC offset only for a UT engine (C/N), and its fraction and
+ * the leap second's offsets while LEAP_STATUS is set too; its fix
  * algorithm marks the AFC track and the
  * position filter off, and it names the time scale and the atmospheric
  * correction where the 58503A's prints the UTC and ionospheric
@@ -519,10 +519,10 @@ void gps_print_instrument_state(void) {
   const char* operation;
   char sign;
   int8_t minutes;
-  const bool ss = (gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0;
-  const bool cn = (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0;
-  const bool ignoring = (gps.field_608 & GPS_FIELD_608_BIT_6) != 0;
-  const bool field_609_bit_6 = (gps.field_609 & GPS_FIELD_609_BIT_6) != 0;
+  const bool ss = (gps.engine_high & GPS_ENGINE_VP) != 0;
+  const bool cn = (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0;
+  const bool ignoring = (gps.engine_high & GPS_ENGINE_IGNORED_SATELLITES) != 0;
+  const bool leap_status = (gps.engine_low & GPS_ENGINE_LEAP_STATUS) != 0;
 
   psos_pause(1);
   console_write(
@@ -760,7 +760,7 @@ void gps_print_instrument_state(void) {
   if (cn) {
     printf("UTC OFFS %+d s", (int32_t)(int8_t)gps.field_5c3);
   }
-  if (cn && field_609_bit_6 && (gps.field_5ca != 0 || gps.field_5cc != 0)) {
+  if (cn && leap_status && (gps.field_5ca != 0 || gps.field_5cc != 0)) {
     printf("  [%d.%09d s]\r\n", (int32_t)(int8_t)gps.field_5ca, gps.field_5cc);
   } else {
     console_write("\r\n");
@@ -771,7 +771,7 @@ void gps_print_instrument_state(void) {
   } else {
     console_write("                    ");
   }
-  if (cn && field_609_bit_6 && gps.field_5c4 != 0) {
+  if (cn && leap_status && gps.field_5c4 != 0) {
     printf("Tls/Tlsf %+d s/%+d s\r\n", (int32_t)(int8_t)gps.field_5c4,
            (int32_t)(int8_t)gps.field_5c5);
   } else {
@@ -787,7 +787,7 @@ void gps_print_instrument_state(void) {
 }
 
 /* Prints the survey's averaged position and height, the MSL one while
- * field_608's HEIGHT_MSL bit is set, else the GPS one, its count while
+ * GPS_ENGINE_HEIGHT_MSL is set, else the GPS one, its count while
  * averaging, and how many channels' status has bit 7 (0x4f0b2): the
  * Z3815A 4010's on this image's flags. */
 void gps_print_average(void) {
@@ -802,7 +802,7 @@ void gps_print_average(void) {
   printf("AVG LAT  %+3.6f = %s\r\n", gps.average_latitude, text);
   format_dms_precise(text, gps.average_longitude, false);
   printf("AVG LON  %+3.6f = %s\r\n", gps.average_longitude, text);
-  double* height = (gps.field_608 & GPS_FIELD_608_HEIGHT_MSL) != 0
+  double* height = (gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0
                        ? &gps.average_height_msl
                        : &gps.average_height_gps;
 
@@ -853,7 +853,7 @@ void gps_print_status(oncore_status_fields* status) {
   printf(format, gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));
   console_write("\r\n");
   printf("CHN      SVID      MODE      %3s      STATUS\r\n",
-         (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0 ? "C/N" : "SS");
+         (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 ? "C/N" : "SS");
   for (int32_t channel = 0; channel < gps.channel_count; channel++) {
     oncore_channel_status* tracked = &status->channels[channel];
 
@@ -864,11 +864,11 @@ void gps_print_status(oncore_status_fields* status) {
   }
 }
 
-/* A status record's height, the MSL one while field_608's HEIGHT_MSL
- * bit is set, else the GPS one. */
+/* A status record's height, the MSL one while GPS_ENGINE_HEIGHT_MSL
+ * is set, else the GPS one. */
 static int32_t gps_reports_height(const oncore_status_fields* status) {
-  return (gps.field_608 & GPS_FIELD_608_HEIGHT_MSL) != 0 ? status->height_msl
-                                                         : status->height_gps;
+  return (gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0 ? status->height_msl
+                                                        : status->height_gps;
 }
 
 /* Prints gps.status as three "gs: " lines, for the console word
@@ -1116,7 +1116,7 @@ void satellite_view_print(void) {
       "\r\n\r\nS a t   V i e w  "
       "_______________________________________________________ 1.0\r\n\r\n");
   printf("   Scaled %s vs. Satellite Position\r\n",
-         (gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0 ? "SS" : "C/N");
+         (gps.engine_high & GPS_ENGINE_VP) != 0 ? "SS" : "C/N");
   console_write(
       "El n=====:=====:=====e=====:=====:=====s=====:=====:=====w=====:=====:="
       "====\r\n");

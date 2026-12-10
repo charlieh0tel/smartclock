@@ -799,14 +799,14 @@ int8_t hmon_check_antenna_current(void) {
 }
 
 /* Marks the GPS 1PPS dead while its check is off, the check then left
- * unconfirmed with none skipped; else unless gps.field_592's bit 2 is
+ * unconfirmed with none skipped; else unless GPS_ENGINE_PPS_ON is
  * set, the reference was lost, or the GPS reference is valid, clearing
  * or assessing (0x24be2).  hmon_task calls it each pass. */
 void gps_pps_dead_update(void) {
   if (gps.pps_check_disabled != 0) {
     gps_pps_unconfirmed = 1;
     gps_pps_skipped_checks = 0;
-  } else if ((gps.field_592 & GPS_FIELD_592_BIT_2) != 0 ||
+  } else if ((gps.engine_high & GPS_ENGINE_PPS_ON) != 0 ||
              gps_pps_reference_lost != 0 ||
              gps.references[0].state == GPS_SYNC_VALID ||
              gps.references[0].state == GPS_SYNC_QUESTIONABLE_CLEARING ||
@@ -819,7 +819,7 @@ void gps_pps_dead_update(void) {
 /* Checks the GPS 1PPS by the pulses the GPT has counted, reporting it
  * dead, at the wrong frequency, or back, into gps_pps_dead; returns 0
  * when it could not check (0x24c30).  The Z3815A's, less its external
- * 1PPS, and with field_592's bit 2 clear: a GPS reference whose state
+ * 1PPS, and with GPS_ENGINE_PPS_ON clear: a GPS reference whose state
  * is not valid, questionable clearing or assessing marks it dead once,
  * until gps_pps_reference_lost is cleared; and a good short gate while
  * the reference is questionable brings it back at once and sets the gate
@@ -841,7 +841,7 @@ uint8_t gps_pps_check(void) {
   /* The gate a good short gate sets while the reference is questionable
    * (0x24d80). */
   static const uint8_t PPS_GATE_RESTART = 3;
-  const bool by_reference = (gps.field_592 & GPS_FIELD_592_BIT_2) == 0;
+  const bool by_reference = (gps.engine_high & GPS_ENGINE_PPS_ON) == 0;
   uint8_t checked = 1;
   bool short_gate_bad = false;
   uint8_t dead = gps_pps_dead;

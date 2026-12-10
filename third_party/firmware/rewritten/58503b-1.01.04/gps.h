@@ -8,12 +8,10 @@
  * gps.channel_count; the satellite lists' limit (satellite_list_limits). */
 static const uint8_t GPS_CHANNELS = 8;
 
-/* The bits of gps.field_609 the send filters and the instrument state
- * page test (0x5843c, 0x58450; 0x4efc6, 0x4f03e), which
- * oncore_receiver_id_message sets by the engine's software version
- * (0x58190, 0x581d2). */
-static const uint8_t GPS_FIELD_609_BIT_6 = 0x40;
-static const uint8_t GPS_FIELD_609_BIT_7 = 0x80;
+/* Copies of gps_engine_low_bit's two members, which nothing uses: kept,
+ * since removing a constant object changes the compiled data. */
+static const uint8_t GPS_ENGINE_LOW_LEAP_STATUS = GPS_ENGINE_LEAP_STATUS;
+static const uint8_t GPS_ENGINE_LOW_SOFTWARE_8_4 = GPS_ENGINE_SOFTWARE_8_4;
 
 /* satellite_view' hours, and the nibbles of its map's bytes and of its
  * hourly ranges: the high one shifted down, the low one masked. */

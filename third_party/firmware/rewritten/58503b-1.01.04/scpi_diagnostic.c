@@ -1334,12 +1334,12 @@ enum {
 /* :DIAGnostic:GPSystem:DCXO?: the receiver's three DCXO words,
  * gps.dcxo_drift_reference, dcxo_setting and dcxo_hz_per_step, read with
  * interrupts masked to level 1; -241, Hardware missing, but for a "B" receiver
- * (GPS_FIELD_608_SIGNAL_SS), and -230 while all three are 0 (0x3ad38). */
+ * (GPS_ENGINE_VP), and -230 while all three are 0 (0x3ad38). */
 int32_t scpi_query_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
                                             scpi_call* call) {
   scpi_diagnostic_long* words = response;
 
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
     return scpi_query_failed(STATUS_HARDWARE_MISSING, call);
   }
   if (gps.dcxo_drift_reference == 0 && gps.dcxo_setting == 0 &&
@@ -1363,7 +1363,7 @@ int32_t scpi_set_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
                                           scpi_call* call) {
   const scpi_long_parameter* given = parameters;
 
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
     return scpi_query_failed(STATUS_HARDWARE_MISSING, call);
   }
   int32_t* staged = scpi_staged[(uint8_t)scpi_input_source(call->input)];

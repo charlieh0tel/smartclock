@@ -13,16 +13,16 @@
  * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
  * C"); each keeps its generated prototype. */
 
-/* status_snapshot_record.gps_flags' high byte is gps.field_608, its low
- * field_609. */
-static const uint8_t SCREEN_FLAGS_HIGH_SHIFT = 8;
+/* status_snapshot_record.gps_engine's high byte is gps.engine_high, its
+ * low gps.engine_low. */
+static const uint8_t SCREEN_ENGINE_HIGH_SHIFT = 8;
 
 /* Takes the snapshot status_screen prints: the loop's state under a
  * raised interrupt mask, then the GPS engine's, both references'
  * records, its channel count, its satellites, twice as many not tracked
  * listed as it has channels, and its position, held, averaged by the
  * survey or as the engine reports it, its height above mean sea level
- * where the flags' high byte, gps.field_608, has bit 4 set (0x511b2),
+ * where gps.engine_high has GPS_ENGINE_HEIGHT_MSL (0x511b2),
  * else the ellipsoid's, and an initial position's source "EST " where
  * gps.field_5bf or field_5c0 is set (0x50ee0).  The Z3816A's code. */
 void status_snapshot(status_snapshot_record* snapshot) {
@@ -65,8 +65,8 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->hardware_condition = status_hardware_condition();
   set_interrupt_mask(sr);
 
-  /* The flags and the byte after them, as a word (0x51010). */
-  memcpy(&snapshot->gps_flags, &gps.field_608, sizeof snapshot->gps_flags);
+  /* The engine's two bytes, as a word (0x51010). */
+  memcpy(&snapshot->gps_engine, &gps.engine_high, sizeof snapshot->gps_engine);
   snapshot->fix_mode = gps.fix_mode;
   snapshot->reference_valid = gps_reference->valid;
   snapshot->pps_dead = gps_reference->pps_dead;
@@ -105,8 +105,8 @@ void status_snapshot(status_snapshot_record* snapshot) {
                         (gps_visibility_record*)&gps.visibility_received,
                         snapshot->tracked, &snapshot->tracked_count);
 
-  const bool msl = ((snapshot->gps_flags >> SCREEN_FLAGS_HIGH_SHIFT) &
-                    GPS_FIELD_608_HEIGHT_MSL) != 0;
+  const bool msl = ((snapshot->gps_engine >> SCREEN_ENGINE_HIGH_SHIFT) &
+                    GPS_ENGINE_HEIGHT_MSL) != 0;
 
   if (snapshot->position_hold != 0) {
     snapshot->position_source = "";
@@ -279,7 +279,7 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
   const satellite_list_entry* not_tracked = snapshot->not_tracked;
   const screen_health_part* part;
   const status_screen_mode_line* mode_line;
-  const uint8_t gps_bits = snapshot->gps_flags >> SCREEN_FLAGS_HIGH_SHIFT;
+  const uint8_t gps_bits = snapshot->gps_engine >> SCREEN_ENGINE_HIGH_SHIFT;
   status_screen_line current;
   bool locked;
   bool failed;
@@ -416,9 +416,9 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
   print("Time _____%s\r\n", words);
   if (snapshot->tracked_count != 0) {
     label = "PRN  El  Az";
-    if ((gps_bits & GPS_FIELD_608_SIGNAL_CN) != 0) {
+    if ((gps_bits & GPS_ENGINE_UT_PLUS) != 0) {
       level_heading = "  C/N";
-    } else if ((gps_bits & GPS_FIELD_608_SIGNAL_SS) != 0) {
+    } else if ((gps_bits & GPS_ENGINE_VP) != 0) {
       level_heading = "   SS";
     } else {
       level_heading = "   SQ";
@@ -476,7 +476,7 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
           second_number, second_cell, "", line);
   }
   words = attempting != 0 ? "*attempting to track" : "";
-  if ((gps_bits & (GPS_FIELD_608_SIGNAL_SS | GPS_FIELD_608_SIGNAL_CN)) != 0) {
+  if ((gps_bits & (GPS_ENGINE_VP | GPS_ENGINE_UT_PLUS)) != 0) {
     label = "ELEV MASK";
     sprintf(line, "%2d deg", snapshot->mask_angle);
   } else {

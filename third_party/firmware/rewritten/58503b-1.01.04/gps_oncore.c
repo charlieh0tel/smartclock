@@ -66,7 +66,7 @@ void oncore_position_message(void) {
                0) {
       double_add_in_place(&gps.average_longitude, GPS_ONCORE_TURN);
     }
-    if ((gps.field_608 & GPS_FIELD_608_HEIGHT_MSL) != 0) {
+    if ((gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0) {
       running_average_update(gps.status.height_msl, &gps.average_height_msl,
                              gps.average_count);
     } else {
@@ -325,29 +325,29 @@ int32_t gps_message_to_text(uint8_t* message, uint8_t length, char* text) {
 /* The second @@Fa entry's send filter: 1 for an "R" receiver
  * (0x582ac). */
 uint8_t oncore_filter_ut_plus(void) {
-  return (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0;
+  return (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0;
 }
 
 /* @@Fa's send filter: 1 once @@Ea has come, as the 58503A's
  * (0x58306). */
 uint8_t oncore_filter_eight_channels(void) {
-  return (gps.field_608 & GPS_FIELD_608_EIGHT_CHANNELS) != 0;
+  return (gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) != 0;
 }
 
-/* @@Am's send filter: field_608's bit 6 (0x5842c). */
+/* @@Am's send filter: GPS_ENGINE_IGNORED_SATELLITES (0x5842c). */
 uint8_t oncore_filter_ignored_satellites(void) {
-  return (gps.field_608 & GPS_FIELD_608_BIT_6) != 0;
+  return (gps.engine_high & GPS_ENGINE_IGNORED_SATELLITES) != 0;
 }
 
 /* @@Ca's send filter: 1 until @@Ea has come, as the 58503A's
  * (0x582f6). */
 uint8_t oncore_filter_six_channels(void) {
-  return (gps.field_608 & GPS_FIELD_608_EIGHT_CHANNELS) == 0;
+  return (gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) == 0;
 }
 
 /* The channel count by whether @@Ea has come: 8, else 6 (0x58294). */
 void gps_channel_count_update(void) {
-  gps.channel_count = (gps.field_608 & GPS_FIELD_608_EIGHT_CHANNELS) != 0
+  gps.channel_count = (gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) != 0
                           ? GPS_CHANNELS
                           : GPS_SIX_CHANNELS;
 }
@@ -385,27 +385,28 @@ void gps_response_reset(void) {
 
 /* Most queries' send filter: 1 for a "B" receiver (0x582bc). */
 uint8_t oncore_filter_vp(void) {
-  return (gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0;
+  return (gps.engine_high & GPS_ENGINE_VP) != 0;
 }
 
 /* @@Bn's and @@En's send filter: oncore_filter_channels's while the
  * engine gives Time RAIM, else 0 (0x58408). */
 uint8_t oncore_filter_traim(int16_t index, oncore_encoder* encoder,
                             int32_t* arguments) {
-  if ((gps.field_608 & GPS_FIELD_608_TIME_RAIM) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_TRAIM) == 0) {
     return 0;
   }
   return oncore_filter_channels(index, encoder, arguments);
 }
 
-/* The second @@Ar entry's send filter: field_609's bit 7 (0x5843c). */
+/* The second @@Ar entry's send filter: GPS_ENGINE_SOFTWARE_8_4
+ * (0x5843c). */
 uint8_t oncore_filter_software_8_4(void) {
-  return (gps.field_609 & GPS_FIELD_609_BIT_7) != 0;
+  return (gps.engine_low & GPS_ENGINE_SOFTWARE_8_4) != 0;
 }
 
-/* @@Gj's send filter: field_609's bit 6 (0x58450). */
+/* @@Gj's send filter: GPS_ENGINE_LEAP_STATUS (0x58450). */
 uint8_t oncore_filter_leap_status(void) {
-  return (gps.field_609 & GPS_FIELD_609_BIT_6) != 0;
+  return (gps.engine_low & GPS_ENGINE_LEAP_STATUS) != 0;
 }
 
 /* Decodes @@Gj, the leap second pending status, as the Z3816A's
@@ -437,36 +438,34 @@ uint8_t* oncore_leap_pending_message(uint8_t* cursor, uint8_t* record) {
   return cursor + 1;
 }
 
-/* gps.field_608's bit 0, which the enum leaves unnamed (gps_field_608_bit):
- * the receiver ID's commit sets it for an "R" engine and for a "B" engine
- * of software version 10.0 or later (0x5814e), and @@Aq's encoder sends
- * the tropospheric model while it is set. */
-static const uint8_t GPS_FIELD_608_BIT_0 = 0x01;
+/* A copy of GPS_ENGINE_AQ_HIGH_MODES, which nothing uses: kept, since
+ * removing a constant object changes the compiled data. */
+static const uint8_t GPS_ENGINE_HIGH_AQ_HIGH_MODES = GPS_ENGINE_AQ_HIGH_MODES;
 
 /* The receiver ID's commit's settings for an "R" receiver (0x581b6):
  * eight channels, whose count gps_channel_count_update takes; no MSL
- * height; bit 0 and Time RAIM; field_609's bit 7 clear; and the position
+ * height; AQ_HIGH_MODES and TRAIM; SOFTWARE_8_4 clear; and the position
  * fix mode (0x56f46).  The Z3816A's routine, unnamed. */
 void gps_engine_ut_plus_set(void) {
-  gps.field_608 |= GPS_FIELD_608_EIGHT_CHANNELS;
+  gps.engine_high |= GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_update();
-  gps.field_608 &= ~GPS_FIELD_608_HEIGHT_MSL;
-  gps.field_608 |= GPS_FIELD_608_BIT_0;
-  gps.field_608 |= GPS_FIELD_608_TIME_RAIM;
-  gps.field_609 &= ~GPS_FIELD_609_BIT_7;
+  gps.engine_high &= ~GPS_ENGINE_HEIGHT_MSL;
+  gps.engine_high |= GPS_ENGINE_AQ_HIGH_MODES;
+  gps.engine_high |= GPS_ENGINE_TRAIM;
+  gps.engine_low &= ~GPS_ENGINE_SOFTWARE_8_4;
   gps.utc_offset_received = 0;
   gps.fix_mode = ONCORE_POSITION_FIX;
 }
 
 /* The receiver ID's commit's settings for a "B" receiver (0x5814a): no
- * MSL height; bit 6; field_609's bits 7 and 6 clear; the UTC offset
- * marked received, the position fix mode and the antenna normal
+ * MSL height; IGNORED_SATELLITES; SOFTWARE_8_4 and LEAP_STATUS clear; the UTC
+ * offset marked received, the position fix mode and the antenna normal
  * (0x56f80).  The Z3816A's routine, unnamed, changed. */
 void gps_engine_vp_set(void) {
-  gps.field_608 &= ~GPS_FIELD_608_HEIGHT_MSL;
-  gps.field_608 |= GPS_FIELD_608_BIT_6;
-  gps.field_609 &= ~GPS_FIELD_609_BIT_7;
-  gps.field_609 &= ~GPS_FIELD_609_BIT_6;
+  gps.engine_high &= ~GPS_ENGINE_HEIGHT_MSL;
+  gps.engine_high |= GPS_ENGINE_IGNORED_SATELLITES;
+  gps.engine_low &= ~GPS_ENGINE_SOFTWARE_8_4;
+  gps.engine_low &= ~GPS_ENGINE_LEAP_STATUS;
   gps.utc_offset_received = 1;
   gps.fix_mode = ONCORE_POSITION_FIX;
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
@@ -474,15 +473,15 @@ void gps_engine_vp_set(void) {
 
 /* The receiver ID's commit's settings for a receiver neither "B" nor
  * "R", or an ID it cannot read (0x581f8): the bits the other two set
- * cleared, field_609's bits 7 and 6 too, the position fix mode and the
+ * cleared, SOFTWARE_8_4 and LEAP_STATUS too, the position fix mode and the
  * antenna normal (0x56fb0). */
 void gps_engine_unknown_set(void) {
-  gps.field_608 &= ~GPS_FIELD_608_HEIGHT_MSL;
-  gps.field_608 &= ~GPS_FIELD_608_BIT_6;
-  gps.field_608 &= ~GPS_FIELD_608_BIT_0;
-  gps.field_608 &= ~GPS_FIELD_608_TIME_RAIM;
-  gps.field_609 &= ~GPS_FIELD_609_BIT_7;
-  gps.field_609 &= ~GPS_FIELD_609_BIT_6;
+  gps.engine_high &= ~GPS_ENGINE_HEIGHT_MSL;
+  gps.engine_high &= ~GPS_ENGINE_IGNORED_SATELLITES;
+  gps.engine_high &= ~GPS_ENGINE_AQ_HIGH_MODES;
+  gps.engine_high &= ~GPS_ENGINE_TRAIM;
+  gps.engine_low &= ~GPS_ENGINE_SOFTWARE_8_4;
+  gps.engine_low &= ~GPS_ENGINE_LEAP_STATUS;
   gps.utc_offset_received = 0;
   gps.fix_mode = ONCORE_POSITION_FIX;
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
@@ -514,9 +513,9 @@ uint8_t gps_antenna_sense_set(uint8_t sense) {
 }
 
 /* An engine's @@Ca or @@Fa self-test word as the generic bits self_test
- * keeps: an "R" engine's (GPS_FIELD_608_SIGNAL_CN) masked, its high byte's
+ * keeps: an "R" engine's (GPS_ENGINE_UT_PLUS) masked, its high byte's
  * antenna bits taken into gps.antenna_sense; a "B" engine's
- * (GPS_FIELD_608_SIGNAL_SS), a six-channel one's channel bits moved up to
+ * (GPS_ENGINE_VP), a six-channel one's channel bits moved up to
  * an eight-channel one's, folded into bits 9 and 10 and its bits 13 and 15
  * moved down to 11 and 13; another's as it is; each but the "R" engine's
  * with the antenna sense normal (0x5709c). */
@@ -537,12 +536,12 @@ uint16_t oncore_selftest_generic(uint16_t response) {
   static const uint16_t FOLDED_LOW = 0x0600;
   static const uint16_t FOLDED_LOW_BIT = 0x0200;
 
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_UT_PLUS) != 0) {
     gps_antenna_sense_set((uint8_t)(response >> CPU_BYTE_BITS));
     return response & SIGNAL_CN_KEPT;
   }
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
-    if ((gps.field_608 & GPS_FIELD_608_EIGHT_CHANNELS) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
+    if ((gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) == 0) {
       response = (uint16_t)((response & ~SIX_CHANNEL_LOW) << CHANNEL_SHIFT |
                             (response & SIX_CHANNEL_LOW));
     }
@@ -571,9 +570,9 @@ uint8_t* oncore_selftest_message(uint8_t* cursor, uint16_t* record) {
     *record = response;
     generic = oncore_selftest_generic(response);
     gps.self_test = generic & gps.self_test_mask;
-    if ((gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0) {
+    if ((gps.engine_high & GPS_ENGINE_UT_PLUS) != 0) {
       kind = "UT";
-    } else if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
+    } else if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
       kind = "VP";
     } else {
       kind = "??";
@@ -604,7 +603,7 @@ uint8_t* oncore_utc_offset_message(uint8_t* cursor, uint8_t* record) {
  * its DOP type byte, where the 58503A's takes none (0x57c82). */
 uint8_t* oncore_position_status_8_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_status_8_field_codes);
-  gps.field_608 |= GPS_FIELD_608_EIGHT_CHANNELS;
+  gps.engine_high |= GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_update();
   oncore_position_message();
   gps_antenna_sense_set((uint8_t)gps.status.dop_type);
@@ -642,7 +641,7 @@ void oncore_visibility_removed_mark(uint8_t* received) {
 
 /* Decodes @@Bb, the visible satellites, and marks them received; a count
  * past the list's entries is clamped to them; with an "R" engine's
- * GPS_FIELD_608_SIGNAL_CN and GPS_FIELD_608_BIT_6, marks the ignored
+ * GPS_ENGINE_UT_PLUS and GPS_ENGINE_IGNORED_SATELLITES, marks the ignored
  * satellites removed, as the Z3816A's does with its word's bits 10 and 14
  * (0x57d32). */
 uint8_t* oncore_visibility_message(uint8_t* cursor, uint8_t* record) {
@@ -654,8 +653,8 @@ uint8_t* oncore_visibility_message(uint8_t* cursor, uint8_t* record) {
   if (gps.visibility.count > ENTRIES) {
     gps.visibility.count = ENTRIES;
   }
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0 &&
-      (gps.field_608 & GPS_FIELD_608_BIT_6) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 &&
+      (gps.engine_high & GPS_ENGINE_IGNORED_SATELLITES) != 0) {
     oncore_visibility_removed_mark(&gps.visibility_received);
   }
   return cursor;
@@ -663,7 +662,7 @@ uint8_t* oncore_visibility_message(uint8_t* cursor, uint8_t* record) {
 
 /* After @@Bn or @@En is decoded into record, gps.raim: each channel's
  * @@Ea mode copied into its own, the alarm limit multiplied by
- * RAIM_LIMIT_SCALE, gps.field_608's bit 3 set while the 1PPS is on, the
+ * RAIM_LIMIT_SCALE, GPS_ENGINE_PPS_ON set while the 1PPS is on, the
  * time of the message kept and the message marked received (0x57f86 to
  * 0x57fdc). */
 static void gps_oncore_raim_commit(oncore_raim_fields* record) {
@@ -673,9 +672,9 @@ static void gps_oncore_raim_commit(oncore_raim_fields* record) {
     record->channels[i].mode = gps.status.channels[i].mode;
   }
   record->alarm_limit *= RAIM_LIMIT_SCALE;
-  gps.field_608 =
-      (gps.field_608 & ~GPS_FIELD_608_BIT_3) |
-      (gps.raim.pps_mode == ONCORE_PPS_ON ? GPS_FIELD_608_BIT_3 : 0);
+  gps.engine_high =
+      (gps.engine_high & ~GPS_ENGINE_PPS_ON) |
+      (gps.raim.pps_mode == ONCORE_PPS_ON ? GPS_ENGINE_PPS_ON : 0);
   gps.raim_message_time = get_uptime();
   gps.raim_received = 1;
 }
@@ -698,19 +697,19 @@ uint8_t* oncore_traim_8_message(uint8_t* cursor, uint8_t* record) {
 /* Decodes @@Cj, the receiver ID, and takes the engine's kind from its
  * model number, "MODEL #    " then "B" or "R": a "B" engine signals by
  * SS, and from its software version, 10.0 or later, sets
- * GPS_FIELD_608_BIT_0, Time RAIM by its options' "I", and at 8.4
- * field_609's bit 7; an "R" engine signals by C/N, and from 3.0 sets bit
- * 6 of both; another signals by neither.  Then the channel count; the
- * Z3816A's, relocated (0x58098). */
+ * GPS_ENGINE_AQ_HIGH_MODES, Time RAIM by its options' "I", and at 8.4
+ * GPS_ENGINE_SOFTWARE_8_4; an "R" engine signals by C/N, and from 3.0
+ * sets IGNORED_SATELLITES and LEAP_STATUS; another signals by neither.  Then
+ * the channel count; the Z3816A's, relocated (0x58098). */
 uint8_t* oncore_receiver_id_message(uint8_t* cursor, uint8_t* record) {
   /* The model number's label and the kind's letter after it. */
   static const char MODEL_LABEL[] = "MODEL #    ";
   static const uint8_t MODEL_KIND = sizeof MODEL_LABEL - 1;
   /* The software version as tens of its version and its revision. */
   static const int16_t VERSION_SCALE = 10;
-  static const uint16_t SIGNAL_SS_BIT_0_VERSION = 100;
-  static const uint16_t SIGNAL_SS_609_BIT_7_VERSION = 84;
-  static const uint16_t SIGNAL_CN_BIT_6_VERSION = 30;
+  static const uint16_t VP_SOFTWARE_AQ = 100;
+  static const uint16_t VP_SOFTWARE_8_4 = 84;
+  static const uint16_t UT_PLUS_SOFTWARE_3_0 = 30;
   const char* model = gps.receiver_id.model_number;
   uint16_t version;
   char kind;
@@ -725,33 +724,32 @@ uint8_t* oncore_receiver_id_message(uint8_t* cursor, uint8_t* record) {
   if ((uint32_t)libc_length(model) < (uint32_t)MODEL_KIND + 1 ||
       strncmp(model, MODEL_LABEL, MODEL_KIND) != 0 ||
       (kind != 'B' && kind != 'R')) {
-    gps.field_608 &= ~(GPS_FIELD_608_SIGNAL_CN | GPS_FIELD_608_SIGNAL_SS);
+    gps.engine_high &= ~(GPS_ENGINE_UT_PLUS | GPS_ENGINE_VP);
     gps_engine_unknown_set();
   } else if (kind == 'B') {
-    gps.field_608 |= GPS_FIELD_608_SIGNAL_SS;
-    gps.field_608 &= ~GPS_FIELD_608_SIGNAL_CN;
+    gps.engine_high |= GPS_ENGINE_VP;
+    gps.engine_high &= ~GPS_ENGINE_UT_PLUS;
     gps_engine_vp_set();
-    gps.field_608 =
-        (gps.field_608 & ~GPS_FIELD_608_BIT_0) |
-        (version >= SIGNAL_SS_BIT_0_VERSION ? GPS_FIELD_608_BIT_0 : 0);
-    gps.field_608 =
-        (gps.field_608 & ~GPS_FIELD_608_TIME_RAIM) |
+    gps.engine_high =
+        (gps.engine_high & ~GPS_ENGINE_AQ_HIGH_MODES) |
+        (version >= VP_SOFTWARE_AQ ? GPS_ENGINE_AQ_HIGH_MODES : 0);
+    gps.engine_high =
+        (gps.engine_high & ~GPS_ENGINE_TRAIM) |
         (strchr(oncore_receiver_id_value(ONCORE_ID_OPTIONS), 'I') != NULL
-             ? GPS_FIELD_608_TIME_RAIM
+             ? GPS_ENGINE_TRAIM
              : 0);
-    gps.field_609 =
-        (gps.field_609 & ~GPS_FIELD_609_BIT_7) |
-        (version == SIGNAL_SS_609_BIT_7_VERSION ? GPS_FIELD_609_BIT_7 : 0);
+    gps.engine_low = (gps.engine_low & ~GPS_ENGINE_SOFTWARE_8_4) |
+                     (version == VP_SOFTWARE_8_4 ? GPS_ENGINE_SOFTWARE_8_4 : 0);
   } else {
-    gps.field_608 |= GPS_FIELD_608_SIGNAL_CN;
-    gps.field_608 &= ~GPS_FIELD_608_SIGNAL_SS;
+    gps.engine_high |= GPS_ENGINE_UT_PLUS;
+    gps.engine_high &= ~GPS_ENGINE_VP;
     gps_engine_ut_plus_set();
-    gps.field_608 =
-        (gps.field_608 & ~GPS_FIELD_608_BIT_6) |
-        (version >= SIGNAL_CN_BIT_6_VERSION ? GPS_FIELD_608_BIT_6 : 0);
-    gps.field_609 =
-        (gps.field_609 & ~GPS_FIELD_609_BIT_6) |
-        (version >= SIGNAL_CN_BIT_6_VERSION ? GPS_FIELD_609_BIT_6 : 0);
+    gps.engine_high =
+        (gps.engine_high & ~GPS_ENGINE_IGNORED_SATELLITES) |
+        (version >= UT_PLUS_SOFTWARE_3_0 ? GPS_ENGINE_IGNORED_SATELLITES : 0);
+    gps.engine_low =
+        (gps.engine_low & ~GPS_ENGINE_LEAP_STATUS) |
+        (version >= UT_PLUS_SOFTWARE_3_0 ? GPS_ENGINE_LEAP_STATUS : 0);
   }
   gps_channel_count_update();
   return cursor;
@@ -767,8 +765,8 @@ uint8_t* oncore_power_on_failure_message(uint8_t* cursor, uint8_t* record) {
 /* @@Bo's send filter: 1 unless the engine is a "B" one alone, SS without
  * C/N (0x582cc). */
 uint8_t oncore_filter_utc_offset(void) {
-  return (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0 ||
-         (gps.field_608 & GPS_FIELD_608_SIGNAL_SS) == 0;
+  return (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 ||
+         (gps.engine_high & GPS_ENGINE_VP) == 0;
 }
 
 /* The failures self_test can hold, its low 14 bits. */
@@ -795,13 +793,13 @@ uint8_t oncore_filter_eight_channels_retest(int16_t index,
 
 /* @@Aq's encoder: the argument's low byte, the atmospheric correction
  * mode, its bit 1, the tropospheric model, cleared unless
- * GPS_FIELD_608_BIT_0 is set (0x56e4e). */
+ * GPS_ENGINE_AQ_HIGH_MODES is set (0x56e4e). */
 uint8_t* oncore_atmosphere_encode(int32_t* arguments, uint8_t index,
                                   uint8_t* out) {
   static const uint32_t TROPOSPHERE = 0x02;
   uint32_t mode = (uint32_t)long_array_get(arguments, index);
 
-  if ((gps.field_608 & GPS_FIELD_608_BIT_0) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_AQ_HIGH_MODES) == 0) {
     mode &= ~TROPOSPHERE;
   }
   *out++ = (uint8_t)mode;

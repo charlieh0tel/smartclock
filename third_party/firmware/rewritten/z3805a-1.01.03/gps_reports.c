@@ -197,7 +197,7 @@ void gps_print_time_raim(void) {
 
   psos_pause(1);
   console_write("\r\n\r\n");
-  if ((gps.field_592 & GPS_FIELD_592_TIME_RAIM) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_TRAIM) == 0) {
     console_write("Time RAIM capability is not installed.\r\n");
     return;
   }
@@ -305,7 +305,7 @@ void gps_print_time_raim(void) {
 }
 
 /* Prints the survey's averaged position and height, the MSL one while
- * field_592's HEIGHT_MSL bit is set (0x4a184), else the GPS one, its
+ * GPS_ENGINE_HEIGHT_MSL is set (0x4a184), else the GPS one, its
  * count while averaging, and how many channels' status has bit 7
  * (0x4a0fc).  The Z3815A 4010's. */
 void gps_print_average(void) {
@@ -320,7 +320,7 @@ void gps_print_average(void) {
   printf("AVG LAT  %+3.6f = %s\r\n", gps.average_latitude, text);
   format_dms_precise(text, gps.average_longitude, false);
   printf("AVG LON  %+3.6f = %s\r\n", gps.average_longitude, text);
-  double* height = (gps.field_592 & GPS_FIELD_592_HEIGHT_MSL) != 0
+  double* height = (gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0
                        ? &gps.average_height_msl
                        : &gps.average_height_gps;
 
@@ -511,11 +511,11 @@ void gps_print_status(oncore_status_fields* status) {
   }
 }
 
-/* The status' height, the MSL one while field_592 says so, else the GPS
+/* The status' height, the MSL one while gps.engine_high says so, else the GPS
  * one. */
 static int32_t gps_reports_height(const oncore_status_fields* status) {
-  return (gps.field_592 & GPS_FIELD_592_HEIGHT_MSL) != 0 ? status->height_msl
-                                                         : status->height_gps;
+  return (gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0 ? status->height_msl
+                                                        : status->height_gps;
 }
 
 /* Prints gps.status as three "gs: " lines, the first two through printf

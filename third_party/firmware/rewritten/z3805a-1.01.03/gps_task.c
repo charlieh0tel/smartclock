@@ -157,7 +157,7 @@ void gps_init(void) {
  * table (0x4e720): the Z3815A's, but the status snapshot always the
  * screen's one, the Sat View page where that has the PPS's, the
  * survey's start and stop on field_6cb and field_6cc, and this image's
- * two, which go by field_592's bit 0: 0x68 clears gps.surveying while
+ * two, which go by GPS_ENGINE_VP: 0x68 clears gps.surveying while
  * it is set, and the PPS check sets the fix mode while it is clear
  * (0x4e6f6). */
 void gps_console_request(gps_request_code_word code, int32_t* arguments,
@@ -216,13 +216,13 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
       gps.field_6cc = 0;
       break;
     case GPS_STEP_SURVEYING_CLEAR:
-      if ((gps.field_592 & GPS_FIELD_592_BIT_0) != 0) {
+      if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
         gps.surveying = 0;
       }
       break;
     case GPS_STEP_PPS_CHECK:
       gps.pps_check_disabled = (uint8_t)arguments[0];
-      if ((gps.field_592 & GPS_FIELD_592_BIT_0) == 0) {
+      if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
         gps.fix_mode =
             gps.pps_check_disabled == 0 ? ONCORE_POSITION_FIX : ONCORE_IDLE;
       }

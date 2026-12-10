@@ -106,7 +106,7 @@ static char* const LOG_HEIGHT_GPS = (char*)0x33d3d;
 
 /* Logs one of log_event's messages by its code, a holdover's with its
  * reason and the position hold's as two entries, with the held
- * position, its height's datum by gps.field_592's bit 3 (0x33842);
+ * position, its height's datum by GPS_ENGINE_HEIGHT_MSL (0x33842);
  * returns the last log_write's result, or 0xfd for a code past them
  * (0x33794). */
 int32_t log_event(log_event_code code) {
@@ -118,8 +118,8 @@ int32_t log_event(log_event_code code) {
   }
   if (code == LOG_POSITION_HOLD_STARTED) {
     log_write(LOG_POSITION_HOLD_FORMAT,
-              (gps.field_592 & GPS_FIELD_592_HEIGHT_MSL) != 0 ? LOG_HEIGHT_MSL
-                                                              : LOG_HEIGHT_GPS,
+              (gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0 ? LOG_HEIGHT_MSL
+                                                             : LOG_HEIGHT_GPS,
               nv_settings.position[2]);
     return log_write(LOG_POSITION_HOLD_LATITUDE_FORMAT, nv_settings.position[0],
                      nv_settings.position[1]);

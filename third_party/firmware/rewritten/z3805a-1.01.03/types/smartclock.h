@@ -1058,7 +1058,7 @@ typedef enum __attribute__((packed)) selftest_qspi_failure {
  * and 17, gps_selftest_run's (0x47266): the engine did not answer,
  * "GPS: SW problem", or timed out, "GPS: Engine timeout" (selftest_gps,
  * 0x1834c, 0x18360).  An eight-channel engine's @@Fa result, which
- * selftest_gps reads while gps.field_592 has a model bit set (0x181da),
+ * selftest_gps reads while gps.engine_high has a model bit set (0x181da),
  * has channels 1 to 8 in bits 0 to 7 and the rest two bits higher, the
  * RTC at 0x8000: the names are @@Ca's. */
 typedef enum __attribute__((packed)) selftest_gps_failure {
@@ -1300,7 +1300,7 @@ typedef enum __attribute__((packed)) gps_request_code {
                                       sender, the request descriptor
                                       0x355d0, is unreachable */
   GPS_STEP_SURVEYING_CLEAR = 0x68, /* clears gps.surveying while
-                                      gps.field_592's bit 0 is set
+                                      gps.engine_high has GPS_ENGINE_VP
                                       (0x4e7da) */
   GPS_STEP_PPS_CHECK = 0x69,
   GPS_STEP_RAIM_ARGUMENTS = 0x6a, /* raim_request_arguments */
@@ -2106,54 +2106,64 @@ typedef struct gps_reference_record {
                                  (0x4cb7c) */
 } gps_reference_record;
 
-/* gps.field_592's bits in this image, the high byte of the word at
- * +0x714, by what sets and tests them.  The tst commit (0x53c12) puts
- * the engine's model in the top two, by the software part number,
- * 4850266 the GT-80 and 4850207 the GT-77, any other the GT-74, with
- * word operations on +0x714 (0x53c82 to 0x53cc4), and
- * gps_channel_count_from_model makes it the channel count, six, eight or
- * twelve (0x527a0 to 0x527d2); it clears bits 0 and 1 and sets 2 and 3
- * (0x53d14 to 0x53d70) and sets the time RAIM's unless the software is
- * 4850113 at version 2 (0x53d2a to 0x53d4e).  The rsd sentence's table
- * commit sets bit 2 while its PPS mode is 1, else clears it (0x536ce).
- * gps_print_time_raim, command_monitor and gps_message_supported test
- * the time RAIM's (0x499e6, 0x4d216, 0x5284e), gps_pps_check bit 2
- * (0x24c84), the tps commit and log_event bit 3 (0x53b16, 0x33842),
- * gps_message_supported bit 1 and the DCXO setting bit 0 (0x52846,
- * 0x2c7aa).  The Oncore receiver ID's commit, carried (0x51ba2), sets
- * the GT-77's value and the time RAIM's bit and clears the height's.
- * selftest_gps reads the model (0x181d4).  Bits 0 and 1 are only ever cleared
- * in this image, so that what tests them never finds them set: their members
- * are placeholders for the names an image that sets them gives.  The byte
- * after, +0x715, is the Oncore receiver ID's commit's own (gps.field_715): the
- * word is read whole only for the model (0x181d4, 0x51d32) and the status
- * snapshot's flags. */
-typedef enum __attribute__((packed)) gps_field_592_bit {
-  GPS_FIELD_592_BIT_0 = 0x01, /* only ever cleared (0x53d1a); the DCXO
-                                 setting, gps_console_request's steps
-                                 0x68 and 0x69 (0x4e7da, 0x4e7f2) and the
-                                 Oncore self-test test it */
-  GPS_FIELD_592_BIT_1 = 0x02, /* only ever cleared (0x53d14); the message test,
-                                 poll_monitor and the Oncore self-test
-                                 test it */
-  GPS_FIELD_592_BIT_2 = 0x04,
-  GPS_FIELD_592_HEIGHT_MSL = 0x08,
-  GPS_FIELD_592_TIME_RAIM = 0x10,
-  GPS_FIELD_592_BIT_5 = 0x20,      /* 0x527ec returns it (0x527ee) */
-  GPS_FIELD_592_MODEL_GT77 = 0x40, /* eight channels */
-  GPS_FIELD_592_MODEL_GT80 = 0x80, /* twelve channels; neither, the GT-74's
-                                      six */
-} gps_field_592_bit;
+/* gps.engine_high, what the GPS task knows of its engine: the high byte
+ * of a word at +0x714 whose low byte is gps.engine_low, the 58503B
+ * 1.01.04's two bytes moved down one bit, since this image keeps the
+ * engine's model, a two-bit channel count, in the word's top two bits
+ * (0x527a0 to 0x527d2).  The tst commit puts the model there by the
+ * software part number, 4850266 the GT-80 and 4850207 the GT-77, any
+ * other the GT-74, with word operations (0x53c82 to 0x53cc4), clears VP
+ * and UT_PLUS, sets PPS_ON and HEIGHT_MSL (0x53d14 to 0x53d70), and sets
+ * TRAIM unless the software is 4850113 at version 2 (0x53d2a to
+ * 0x53d4e).  Each other access is a byte instruction on one byte or the
+ * other; the word is read whole only for the model (0x181d4, 0x51d32)
+ * and the status snapshot (0x4bfaa).  The Oncore receiver setups,
+ * carried and never called (0x51ba2, 0x51be2, 0x51c12), set and clear
+ * the bits the 58503B's do.  VP and UT_PLUS are only ever cleared, so
+ * that what tests them never finds them set. */
+typedef enum __attribute__((packed)) gps_engine_high_bit {
+  /* a VP: inferred from the 58503B 1.01.04's layout; nothing here sets
+     it (cleared, 0x53d1a); the DCXO setting, gps_console_request's steps
+     0x68 and 0x69 (0x4e7da, 0x4e7f2) and the Oncore self-test test it */
+  GPS_ENGINE_VP = 0x01,
+  /* a UT Plus: inferred from the 58503B 1.01.04's layout; nothing here
+     sets it (cleared, 0x53d14); the message test, poll_monitor and the
+     Oncore self-test test it */
+  GPS_ENGINE_UT_PLUS = 0x02,
+  /* the rsd sentence's 1PPS mode is ONCORE_PPS_ON (0x536b8 to 0x536d2),
+     and set by the tst commit (0x53d70); gps_pps_check tests it
+     (0x24c84) */
+  GPS_ENGINE_PPS_ON = 0x04,
+  /* heights MSL: the tps commit and log_event test it (0x53b16,
+     0x33842) */
+  GPS_ENGINE_HEIGHT_MSL = 0x08,
+  /* time RAIM: gps_print_time_raim, command_monitor and
+     gps_message_supported test it (0x499e6, 0x4d216, 0x5284e) */
+  GPS_ENGINE_TRAIM = 0x10,
+  /* @@Am's: inferred from the 58503B 1.01.04's layout; nothing here sets
+     it but the carried VP setup (0x51bee); 0x527ec tests it */
+  GPS_ENGINE_IGNORED_SATELLITES = 0x20,
+  /* With TWELVE_CHANNELS, the model, a two-bit channel count
+     (gps_channel_count_from_model): neither set the GT-74's six, EIGHT
+     alone the GT-77's eight, TWELVE alone or both the GT-80's twelve */
+  GPS_ENGINE_EIGHT_CHANNELS = 0x40,
+  GPS_ENGINE_TWELVE_CHANNELS = 0x80,
+} gps_engine_high_bit;
 
-/* gps.field_715's bits in this image, the low byte of the word at
- * +0x714.  Only the Oncore receiver ID's commits write them, and nothing
- * calls those here (0x51ba2, 0x51be2, 0x51c12): the members are
- * placeholders, unexplained in this image. */
-typedef enum __attribute__((packed)) gps_field_715_bit {
-  GPS_FIELD_715_BIT_5 = 0x20, /* cleared (0x51bfa, 0x51c36) */
-  GPS_FIELD_715_BIT_6 = 0x40, /* cleared (0x51bce) */
-  GPS_FIELD_715_BIT_7 = 0x80, /* set (0x51bc2) */
-} gps_field_715_bit;
+/* gps.engine_low, the low byte of the word at +0x714
+ * (gps_engine_high_bit): only the carried Oncore receiver setups and
+ * filters, which nothing here calls, write or test it. */
+typedef enum __attribute__((packed)) gps_engine_low_bit {
+  /* @@Gj's: inferred from the 58503B 1.01.04's layout; nothing here sets
+     it (cleared, 0x51bfa, 0x51c36); 0x52810 tests it */
+  GPS_ENGINE_LEAP_STATUS = 0x20,
+  /* the second @@Ar entry's: inferred from the 58503B 1.01.04's layout;
+     nothing here sets it (cleared, 0x51bce); 0x527fc tests it */
+  GPS_ENGINE_SOFTWARE_8_4 = 0x40,
+  /* @@Aq's encoder keeps its mode's bit 1 only while set (0x51aa6); set
+     by the carried UT Plus setup (0x51bc2) */
+  GPS_ENGINE_AQ_HIGH_MODES = 0x80,
+} gps_engine_low_bit;
 
 /* A sentence field decoder's result (nmea_decimal_parse, 0x5c56e, and
  * the decoders a sentence's table names). */
@@ -2623,10 +2633,8 @@ typedef struct gps_state {
                                  (0x4d438, 0x4d46e) */
   uint8_t channel_count;      /* the channel loops' bound */
   uint8_t field_713;
-  gps_field_592_bit field_592; /* +0x714: the high byte of a word the tst
-                                  commit writes whole */
-  gps_field_715_bit field_715; /* the Oncore receiver ID's commit sets
-                                  and clears bits 5 to 7 (0x51bc2 on) */
+  gps_engine_high_bit engine_high; /* +0x714: gps_engine_high_bit */
+  gps_engine_low_bit engine_low;   /* +0x715: gps_engine_low_bit */
   uint8_t tracking_log;
   uint8_t tracking_log_active;
   uint32_t track_words[3];      /* gps_track_words_pack's */
@@ -3631,9 +3639,9 @@ typedef struct status_snapshot_record {
   gps_sync_status external_status_code; /* +0x1d2: gps.references[1].state */
   uint8_t field_1d3;
   uint32_t external_elapsed; /* +0x1d4: gps.references[1].elapsed */
-  uint16_t gps_flags;        /* +0x1d8: gps.field_592 and the byte after it
-                                (0x4bfaa); the high byte's bit 3 picks the
-                                height */
+  uint16_t gps_engine;       /* +0x1d8: gps.engine_high and engine_low as a
+                                word (0x4bfaa); the high byte's
+                                GPS_ENGINE_HEIGHT_MSL picks the height */
   uint8_t fix_mode;          /* +0x1da: gps' */
   oncore_receiver_status receiver_status; /* +0x1db: gps.status' */
   time_of_day time;     /* +0x1dc: gps.status' time made local;
@@ -3662,8 +3670,8 @@ typedef struct status_snapshot_record {
   char* position_source;             /* +0x1fa: "", "EST ", "INIT " or "AVG " */
   int32_t position[3];               /* +0x1fe: latitude, longitude, height */
   oncore_height_type height_type;    /* +0x20a: 1 and the averaged height
-                                        above mean sea level where gps_flags'
-                                        bit 3 is set, else 0 and the
+                                        above mean sea level where gps_engine
+                                        has HEIGHT_MSL, else 0 and the
                                         ellipsoid's (0x4c14c) */
   uint8_t field_20b;
   uint32_t average_count;      /* +0x20c: gps' */

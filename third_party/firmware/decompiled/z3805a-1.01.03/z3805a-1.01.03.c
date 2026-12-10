@@ -975,22 +975,22 @@ typedef enum __attribute__((packed)) gps_command_monitor_state {
     GPS_COMMAND_MONITOR_QUERY_ACK=3
 } gps_command_monitor_state;
 
-typedef enum __attribute__((packed)) gps_field_592_bit {
-    GPS_FIELD_592_BIT_0=1,
-    GPS_FIELD_592_BIT_1=2,
-    GPS_FIELD_592_BIT_2=4,
-    GPS_FIELD_592_HEIGHT_MSL=8,
-    GPS_FIELD_592_TIME_RAIM=16,
-    GPS_FIELD_592_BIT_5=32,
-    GPS_FIELD_592_MODEL_GT77=64,
-    GPS_FIELD_592_MODEL_GT80=128
-} gps_field_592_bit;
+typedef enum __attribute__((packed)) gps_engine_high_bit {
+    GPS_ENGINE_VP=1,
+    GPS_ENGINE_UT_PLUS=2,
+    GPS_ENGINE_PPS_ON=4,
+    GPS_ENGINE_HEIGHT_MSL=8,
+    GPS_ENGINE_TRAIM=16,
+    GPS_ENGINE_IGNORED_SATELLITES=32,
+    GPS_ENGINE_EIGHT_CHANNELS=64,
+    GPS_ENGINE_TWELVE_CHANNELS=128
+} gps_engine_high_bit;
 
-typedef enum __attribute__((packed)) gps_field_715_bit {
-    GPS_FIELD_715_BIT_5=32,
-    GPS_FIELD_715_BIT_6=64,
-    GPS_FIELD_715_BIT_7=128
-} gps_field_715_bit;
+typedef enum __attribute__((packed)) gps_engine_low_bit {
+    GPS_ENGINE_LEAP_STATUS=32,
+    GPS_ENGINE_SOFTWARE_8_4=64,
+    GPS_ENGINE_AQ_HIGH_MODES=128
+} gps_engine_low_bit;
 
 typedef struct gps_fixed_sentence gps_fixed_sentence, *Pgps_fixed_sentence;
 
@@ -1884,8 +1884,8 @@ struct gps_state {
     uint32_t poll_monitor_time;
     uint8_t channel_count;
     uint8_t field_713;
-    enum gps_field_592_bit field_592;
-    enum gps_field_715_bit field_715;
+    enum gps_engine_high_bit engine_high;
+    enum gps_engine_low_bit engine_low;
     uint8_t tracking_log;
     uint8_t tracking_log_active;
     uint32_t track_words[3];
@@ -4386,7 +4386,7 @@ struct status_snapshot_record {
     enum gps_sync_status external_status_code;
     uint8_t field_1d3;
     uint32_t external_elapsed;
-    uint16_t gps_flags;
+    uint16_t gps_engine;
     uint8_t fix_mode;
     enum oncore_receiver_status receiver_status;
     struct time_of_day time;
@@ -4523,8 +4523,8 @@ _Static_assert(sizeof(gps_command_log_entry) == 22, "gps_command_log_entry");
 _Static_assert(sizeof(gps_command_mailbox) == 22, "gps_command_mailbox");
 _Static_assert(sizeof(gps_command_monitor_state) == 1, "gps_command_monitor_state");
 _Static_assert(sizeof(gps_console_command) == 1, "gps_console_command");
-_Static_assert(sizeof(gps_field_592_bit) == 1, "gps_field_592_bit");
-_Static_assert(sizeof(gps_field_715_bit) == 1, "gps_field_715_bit");
+_Static_assert(sizeof(gps_engine_high_bit) == 1, "gps_engine_high_bit");
+_Static_assert(sizeof(gps_engine_low_bit) == 1, "gps_engine_low_bit");
 _Static_assert(sizeof(gps_fixed_sentence) == 6, "gps_fixed_sentence");
 _Static_assert(sizeof(gps_framing_state) == 1, "gps_framing_state");
 _Static_assert(sizeof(gps_match_result) == 1, "gps_match_result");

@@ -369,10 +369,10 @@ void channels_reset(void) {
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
 }
 
-/* @@Ba's latitude, longitude and height, the MSL one while field_608's
- * HEIGHT_MSL bit is set, else the GPS one; false before it has come or
- * without position hold, field_5bf or field_5c0 (0x57728).  The Z3815A
- * 4010's but for those two bytes, where it tests gps.surveying. */
+/* @@Ba's latitude, longitude and height, the MSL one while
+ * gps.engine_high has GPS_ENGINE_HEIGHT_MSL, else the GPS one; false before it
+ * has come or without position hold, field_5bf or field_5c0 (0x57728).  The
+ * Z3815A 4010's but for those two bytes, where it tests gps.surveying. */
 bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   if (gps.status_received == GPS_STATUS_NONE ||
       (gps.position_hold != 1 && gps.field_5bf == 0 && gps.field_5c0 == 0)) {
@@ -380,7 +380,7 @@ bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   }
   *latitude = gps.status.latitude;
   *longitude = gps.status.longitude;
-  *height = (gps.field_608 & GPS_FIELD_608_HEIGHT_MSL) != 0
+  *height = (gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0
                 ? gps.status.height_msl
                 : gps.status.height_gps;
   return true;
@@ -613,7 +613,7 @@ static void gps_receiver_status_monitor(void) {
         gps.status_monitor_state = GPS_STATUS_MONITOR_DISABLED;
         break;
       }
-      bool raim_due = (gps.field_608 & GPS_FIELD_608_TIME_RAIM) != 0 &&
+      bool raim_due = (gps.engine_high & GPS_ENGINE_TRAIM) != 0 &&
                       gps.raim_received != 0 && gps.raim.raim_on == 1 &&
                       gps.raim.rate != 0 &&
                       gps.raim.rate <= GPS_RECEIVER_RAIM_RATE_MOST;
@@ -688,7 +688,7 @@ void command_monitor(void) {
  * gps.status_monitor_failed, which a GPS step sets, is set and the
  * command monitor has not failed, it posts a query of
  * poll_monitor_queries, @@Bo's or @@Ta's, every POLL_INTERVAL seconds,
- * or POLL_INTERVAL_LONG while field_608's C/N bit and field_5c3 are set,
+ * or POLL_INTERVAL_LONG while GPS_ENGINE_UT_PLUS and field_5c3 are set,
  * taking the next its filter admits after one answered; its query is
  * gps.poll_monitor_query, its time poll_monitor_time (0x52440).  The Z3816A
  * 4001's 0x50102 is the same. */
@@ -715,7 +715,7 @@ void poll_monitor(void) {
 
       if (reached) {
         uint32_t interval =
-            (gps.field_608 & GPS_FIELD_608_SIGNAL_CN) != 0 && gps.field_5c3 != 0
+            (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 && gps.field_5c3 != 0
                 ? POLL_INTERVAL_LONG
                 : POLL_INTERVAL;
 
@@ -1025,7 +1025,7 @@ static uint8_t sky_level_class(int16_t level) {
   static const int16_t CN_STEP = 3;
   uint8_t level_class = SKY_LEVEL_LOWEST;
 
-  if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
     while (level_class < SKY_LEVEL_HIGHEST &&
            satellite_view_vp_levels[level_class - 1] < level) {
       level_class++;

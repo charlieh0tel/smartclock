@@ -1158,10 +1158,10 @@ gps_framing_state gps_receive(void) {
   return gps_receive_state;
 }
 
-/* 1 while the engine has time RAIM, field_592's mark: the test of the
+/* 1 while the engine has time RAIM, GPS_ENGINE_TRAIM: the test of the
  * descriptors of rrs, int,rrm and the second zzz (0x527da). */
 uint8_t gps_time_raim_supported(void) {
-  return (gps.field_592 & GPS_FIELD_592_TIME_RAIM) != 0;
+  return (gps.engine_high & GPS_ENGINE_TRAIM) != 0;
 }
 
 /* ssd's mask angle, ignored satellites and cable delay, negated
@@ -1287,12 +1287,12 @@ nmea_field_status nmea_decode_ssd_e(char* field, uint8_t* out) {
 }
 
 /* The rsd and rrm sentences' commit: with a record, rsd's, keeps in
- * gps.field_592's bit 2 whether its PPS mode is on; 0 (0x536ae). */
+ * GPS_ENGINE_PPS_ON whether its PPS mode is on; 0 (0x536ae). */
 uint32_t nmea_pps_mode_commit(char* name, nmea_rsd_fields* record) {
   if (record != NULL) {
-    gps.field_592 =
-        (gps.field_592 & ~GPS_FIELD_592_BIT_2) |
-        (record->pps_mode == ONCORE_PPS_ON ? GPS_FIELD_592_BIT_2 : 0);
+    gps.engine_high =
+        (gps.engine_high & ~GPS_ENGINE_PPS_ON) |
+        (record->pps_mode == ONCORE_PPS_ON ? GPS_ENGINE_PPS_ON : 0);
   }
   return 0;
 }
@@ -1534,7 +1534,7 @@ uint32_t nmea_tps_commit(char* name, gps_state* record) {
  * pending where its date is after the time's, and the leap second tps
  * announces, its date and time, whether due or not; the position hold
  * and, with it, GGA's position as the hold position, its height above
- * the ellipsoid unless field_592 has the height above mean sea level;
+ * the ellipsoid unless gps.engine_high has GPS_ENGINE_HEIGHT_MSL;
  * the receiver status's acquiring bit, clear only out of position hold
  * with GSA's satellites enough for a fix and the geometry good; then
  * the position message's work, and the status monitor's time
@@ -1586,7 +1586,7 @@ uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
           nmea_hemisphere_sign(gga->latitude_hemisphere) * gga->latitude;
       record->hold_position.longitude =
           nmea_hemisphere_sign(gga->longitude_hemisphere) * gga->longitude;
-      if ((record->field_592 & GPS_FIELD_592_HEIGHT_MSL) != 0) {
+      if ((record->engine_high & GPS_ENGINE_HEIGHT_MSL) != 0) {
         record->hold_position.height = gga->height;
         record->hold_height_type = ONCORE_HEIGHT_MSL;
       } else {
@@ -1799,11 +1799,11 @@ uint8_t gps_response_match(gps_request_code_word param_1, nmea_frame* param_2,
 }
 
 /* tst's: the receiver ID's lines, the software's and the model's by the
- * software's part number, the rest "--"; the ID's commit; field_592's
+ * software's part number, the rest "--"; the ID's commit; gps.engine_high's
  * bits and the channel count for the model, the cable delay's correction
  * for one software; and, for a result of 0, the self-test's failures
  * from its bits (0x53c12).  The lines, the commit and the failures are
- * the record's; field_592 and the correction are gps's own. */
+ * the record's; engine_high and the correction are gps's own. */
 uint32_t nmea_tst_commit(char* name, gps_state* record) {
   /* The engines' software part numbers, and the versions that differ. */
   static const uint32_t GT80_SOFTWARE = 4850266;
@@ -1822,8 +1822,8 @@ uint32_t nmea_tst_commit(char* name, gps_state* record) {
   static const char NONE[] = "--";
   const nmea_tst_fields* tst = &gps.tst;
   oncore_receiver_id* id = &record->receiver_id;
-  const gps_field_592_bit models =
-      GPS_FIELD_592_MODEL_GT77 | GPS_FIELD_592_MODEL_GT80;
+  const gps_engine_high_bit models =
+      GPS_ENGINE_EIGHT_CHANNELS | GPS_ENGINE_TWELVE_CHANNELS;
 
   sprintf(id->software_part_number, "SFTW P/N # %-7.7d",
           tst->software_part_number);
@@ -1831,13 +1831,13 @@ uint32_t nmea_tst_commit(char* name, gps_state* record) {
           (uint32_t)tst->software_version);
   if (tst->software_part_number == GT80_SOFTWARE) {
     libc_copy(id->model_number, "MODEL # FURUNO GT-80");
-    gps.field_592 = (gps.field_592 & ~models) | GPS_FIELD_592_MODEL_GT80;
+    gps.engine_high = (gps.engine_high & ~models) | GPS_ENGINE_TWELVE_CHANNELS;
   } else if (tst->software_part_number == GT77_SOFTWARE) {
     libc_copy(id->model_number, "MODEL # FURUNO GT-77");
-    gps.field_592 = (gps.field_592 & ~models) | GPS_FIELD_592_MODEL_GT77;
+    gps.engine_high = (gps.engine_high & ~models) | GPS_ENGINE_EIGHT_CHANNELS;
   } else {
     libc_copy(id->model_number, "MODEL # FURUNO GT-74");
-    gps.field_592 &= ~models;
+    gps.engine_high &= ~models;
   }
   libc_copy(id->copyright, NONE);
   libc_copy(id->software_revision, NONE);
@@ -1847,22 +1847,22 @@ uint32_t nmea_tst_commit(char* name, gps_state* record) {
   libc_copy(id->manufacture_date, NONE);
   libc_copy(id->options, NONE);
   record->receiver_id_received = 1;
-  gps.field_592 &= ~GPS_FIELD_592_BIT_1;
-  gps.field_592 &= ~GPS_FIELD_592_BIT_0;
+  gps.engine_high &= ~GPS_ENGINE_UT_PLUS;
+  gps.engine_high &= ~GPS_ENGINE_VP;
   gps_channel_count_from_model();
-  gps.field_592 |= GPS_FIELD_592_HEIGHT_MSL;
+  gps.engine_high |= GPS_ENGINE_HEIGHT_MSL;
   if (tst->software_part_number == NO_TIME_RAIM_SOFTWARE &&
       tst->software_version == NO_TIME_RAIM_VERSION) {
-    gps.field_592 &= ~GPS_FIELD_592_TIME_RAIM;
+    gps.engine_high &= ~GPS_ENGINE_TRAIM;
   } else {
-    gps.field_592 |= GPS_FIELD_592_TIME_RAIM;
+    gps.engine_high |= GPS_ENGINE_TRAIM;
   }
   gps.cable_delay_correction =
       tst->software_part_number == CORRECTED_SOFTWARE &&
               tst->software_version == CORRECTED_VERSION
           ? CORRECTION
           : 0;
-  gps.field_592 |= GPS_FIELD_592_BIT_2;
+  gps.engine_high |= GPS_ENGINE_PPS_ON;
   if (tst->result == 0) {
     const uint8_t bits = tst->self_test_bits;
 

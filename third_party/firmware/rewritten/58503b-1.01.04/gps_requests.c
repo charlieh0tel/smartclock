@@ -4,7 +4,7 @@
  * in the slots they read, where the decompiler's reading passes them
  * otherwise; the Z3816A's code, relocated in image_diff's matches against it,
  * with its Time RAIM tail, its self-test's result cleared as @@Ca or @@Fa is
- * sent, and a height's type sent as GPS's unless gps.field_608's bit 4 has it
+ * sent, and a height's type sent as GPS's unless GPS_ENGINE_HEIGHT_MSL has it
  * MSL (docs/firmware/58503b-1.01.04.md, "The function check").  Written by
  * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
  * C"); each function keeps its generated prototype.  With them, from other
@@ -89,7 +89,7 @@ int16_t gps_request_build(gps_request_code_word message, gps_argument_mode mode,
     }
     /* A height's last byte is its type, sent as GPS's unless the engine
      * is to give MSL heights (0x585d4 to 0x585f2). */
-    if ((gps.field_608 & GPS_FIELD_608_HEIGHT_MSL) == 0 &&
+    if ((gps.engine_high & GPS_ENGINE_HEIGHT_MSL) == 0 &&
         (message == GPS_REQUEST_HEIGHT ||
          message == GPS_REQUEST_POSITION_HOLD_POSITION ||
          message == GPS_REQUEST_ALTITUDE_HOLD_HEIGHT)) {
@@ -414,8 +414,7 @@ uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
       gps.receiver_id_received == 0) {
     return 0;
   }
-  *supported = (gps.field_608 &
-                (GPS_FIELD_608_SIGNAL_CN | GPS_FIELD_608_TIME_RAIM)) != 0;
+  *supported = (gps.engine_high & (GPS_ENGINE_UT_PLUS | GPS_ENGINE_TRAIM)) != 0;
   return 1;
 }
 
@@ -429,7 +428,7 @@ uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
 uint8_t oncore_filter_channels(int16_t index, oncore_encoder* encoder,
                                int32_t* arguments) {
   const uint8_t channels = gps.channel_count;
-  const bool signal_ss = (gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0;
+  const bool signal_ss = (gps.engine_high & GPS_ENGINE_VP) != 0;
   uint8_t rate;
 
   gps_requests_encode(encoder, arguments, 0, &rate);

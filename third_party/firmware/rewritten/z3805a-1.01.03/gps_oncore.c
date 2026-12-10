@@ -29,7 +29,7 @@ static const int32_t GPS_ONCORE_TURN = 1296000000;
  * satellite in a channel available for position, counts the repeats of
  * the status' time; prints the status every gps_status_print_interval
  * messages; restarts the tracking log's countdown; and keeps the time of
- * this status (0x52446).  The MSL's bit is gps.field_592's bit 3
+ * this status (0x52446).  The MSL's bit is GPS_ENGINE_HEIGHT_MSL
  * (0x52570). */
 void oncore_position_message(void) {
   /* The repeats of one status time it counts to, and the tracking log's
@@ -63,7 +63,7 @@ void oncore_position_message(void) {
                0) {
       double_add_in_place(&gps.average_longitude, GPS_ONCORE_TURN);
     }
-    if ((gps.field_592 & GPS_FIELD_592_HEIGHT_MSL) != 0) {
+    if ((gps.engine_high & GPS_ENGINE_HEIGHT_MSL) != 0) {
       running_average_update(gps.status.height_msl, &gps.average_height_msl,
                              gps.average_count);
     } else {
@@ -296,27 +296,27 @@ bool satellites_used_list(uint8_t* count, satellite_list_entry* list) {
 }
 
 /* The Oncore receiver ID's commit for one model: the GT-77's value in
- * field_592's model bits and the channel count for it, the height's bit
- * clear and the time RAIM's set, field_715's bit 7 set and bit 6 clear,
+ * the model bits and the channel count for it, HEIGHT_MSL clear and
+ * TRAIM set, AQ_HIGH_MODES set and SOFTWARE_8_4 clear,
  * tps's date flag clear and the fix mode a position fix (0x51ba2).
  * Nothing here calls it. */
 void gps_engine_ut_plus_set(void) {
-  const gps_field_592_bit models =
-      GPS_FIELD_592_MODEL_GT77 | GPS_FIELD_592_MODEL_GT80;
+  const gps_engine_high_bit models =
+      GPS_ENGINE_EIGHT_CHANNELS | GPS_ENGINE_TWELVE_CHANNELS;
 
-  gps.field_592 = (gps.field_592 & ~models) | GPS_FIELD_592_MODEL_GT77;
+  gps.engine_high = (gps.engine_high & ~models) | GPS_ENGINE_EIGHT_CHANNELS;
   gps_channel_count_from_model();
-  gps.field_592 &= ~GPS_FIELD_592_HEIGHT_MSL;
-  gps.field_715 |= GPS_FIELD_715_BIT_7;
-  gps.field_592 |= GPS_FIELD_592_TIME_RAIM;
-  gps.field_715 &= ~GPS_FIELD_715_BIT_6;
+  gps.engine_high &= ~GPS_ENGINE_HEIGHT_MSL;
+  gps.engine_low |= GPS_ENGINE_AQ_HIGH_MODES;
+  gps.engine_high |= GPS_ENGINE_TRAIM;
+  gps.engine_low &= ~GPS_ENGINE_SOFTWARE_8_4;
   gps.utc_offset_received = 0;
   gps.fix_mode = ONCORE_POSITION_FIX;
 }
 
 /* An engine's self-test response as the Oncore's generic bits
- * (0x51cfe).  With field_592's bit 1 it keeps GENERIC_BITS and takes the
- * antenna's current from the high byte.  Else with bit 0, the antenna
+ * (0x51cfe).  With GPS_ENGINE_UT_PLUS it keeps GENERIC_BITS and takes the
+ * antenna's current from the high byte.  Else with GPS_ENGINE_VP, the antenna
  * normal, it moves a six-channel engine's bits above the channels' six
  * up two, the model bits both clear, then folds the channels' bits 9
  * and 10 into bit 9 and bits 11 and 12 into bit 10, and moves bits 13
@@ -333,21 +333,20 @@ uint16_t oncore_selftest_generic(uint16_t response) {
   static const uint16_t KEPT_BITS = 0x41ff;
   static const uint8_t BYTE_BITS = 8;
 
-  if ((gps.field_592 & GPS_FIELD_592_BIT_1) != 0) {
+  if ((gps.engine_high & GPS_ENGINE_UT_PLUS) != 0) {
     gps_antenna_sense_set((uint8_t)(response >> BYTE_BITS));
     return response & GENERIC_BITS;
   }
-  if ((gps.field_592 & GPS_FIELD_592_BIT_0) == 0) {
+  if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
     gps.antenna_sense = GPS_ANTENNA_NORMAL;
     return response;
   }
-  const uint16_t eight =
-      (gps.field_592 & (GPS_FIELD_592_MODEL_GT77 | GPS_FIELD_592_MODEL_GT80)) ==
-              0
-          ? (uint16_t)((response & SIX_CHANNELS) |
-                       ((response & (uint16_t)~SIX_CHANNELS)
-                        << EIGHT_CHANNEL_SHIFT))
-          : response;
+  const uint16_t eight = (gps.engine_high & (GPS_ENGINE_EIGHT_CHANNELS |
+                                             GPS_ENGINE_TWELVE_CHANNELS)) == 0
+                             ? (uint16_t)((response & SIX_CHANNELS) |
+                                          ((response & (uint16_t)~SIX_CHANNELS)
+                                           << EIGHT_CHANNEL_SHIFT))
+                             : response;
   const uint16_t generic =
       (uint16_t)((eight & KEPT_BITS) |
                  ((eight & MOVED_BITS) >> EIGHT_CHANNEL_SHIFT) |
@@ -359,31 +358,27 @@ uint16_t oncore_selftest_generic(uint16_t response) {
 }
 
 /* A send filter of the Oncore's carried code, which nothing here
- * references: 1 while gps.field_592's bit 5 is set (0x527ec), the
- * ignored satellites' bit of the 58503B 1.01.04's engine word moved down
- * one, as this image's word is. */
+ * references: 1 while GPS_ENGINE_IGNORED_SATELLITES is set (0x527ec). */
 uint8_t oncore_filter_ignored_satellites(void) {
-  return (gps.field_592 & GPS_FIELD_592_BIT_5) != 0;
+  return (gps.engine_high & GPS_ENGINE_IGNORED_SATELLITES) != 0;
 }
 
 /* A send filter of the Oncore's carried code, which nothing here
- * references: 1 while gps.field_715's bit 6 is set (0x527fc), the
- * software 8.4 bit of the 58503B 1.01.04's engine word moved down one.
- * The next routine, unnamed (0x52810), tests bit 5, the leap status
- * bit moved down one. */
+ * references: 1 while GPS_ENGINE_SOFTWARE_8_4 is set (0x527fc).  The
+ * next routine, unnamed (0x52810), tests GPS_ENGINE_LEAP_STATUS. */
 uint8_t oncore_filter_software_8_4(void) {
-  return (gps.field_715 & GPS_FIELD_715_BIT_6) != 0;
+  return (gps.engine_low & GPS_ENGINE_SOFTWARE_8_4) != 0;
 }
 
 /* The Oncore receiver ID's commit's settings for a "B" receiver, carried:
- * the MSL height's bit and bit 5 set, field_715's bits 6 and 5 clear,
- * utc_offset_received set, the position fix mode and the antenna normal
- * (0x51be2).  Nothing calls it. */
+ * HEIGHT_MSL and IGNORED_SATELLITES set, SOFTWARE_8_4 and LEAP_STATUS
+ * clear, utc_offset_received set, the position fix mode and the antenna
+ * normal (0x51be2).  Nothing calls it. */
 void gps_engine_vp_set(void) {
-  gps.field_592 |= GPS_FIELD_592_HEIGHT_MSL;
-  gps.field_592 |= GPS_FIELD_592_BIT_5;
-  gps.field_715 &= ~GPS_FIELD_715_BIT_6;
-  gps.field_715 &= ~GPS_FIELD_715_BIT_5;
+  gps.engine_high |= GPS_ENGINE_HEIGHT_MSL;
+  gps.engine_high |= GPS_ENGINE_IGNORED_SATELLITES;
+  gps.engine_low &= ~GPS_ENGINE_SOFTWARE_8_4;
+  gps.engine_low &= ~GPS_ENGINE_LEAP_STATUS;
   gps.utc_offset_received = 1;
   gps.fix_mode = ONCORE_POSITION_FIX;
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
@@ -393,12 +388,12 @@ void gps_engine_vp_set(void) {
  * nor "R", carried: the bits the other two set cleared, the position fix
  * mode and the antenna normal (0x51c12).  Nothing calls it. */
 void gps_engine_unknown_set(void) {
-  gps.field_592 &= ~GPS_FIELD_592_HEIGHT_MSL;
-  gps.field_592 &= ~GPS_FIELD_592_BIT_5;
-  gps.field_715 &= ~GPS_FIELD_715_BIT_7;
-  gps.field_592 &= ~GPS_FIELD_592_TIME_RAIM;
-  gps.field_715 &= ~GPS_FIELD_715_BIT_6;
-  gps.field_715 &= ~GPS_FIELD_715_BIT_5;
+  gps.engine_high &= ~GPS_ENGINE_HEIGHT_MSL;
+  gps.engine_high &= ~GPS_ENGINE_IGNORED_SATELLITES;
+  gps.engine_low &= ~GPS_ENGINE_AQ_HIGH_MODES;
+  gps.engine_high &= ~GPS_ENGINE_TRAIM;
+  gps.engine_low &= ~GPS_ENGINE_SOFTWARE_8_4;
+  gps.engine_low &= ~GPS_ENGINE_LEAP_STATUS;
   gps.utc_offset_received = 0;
   gps.fix_mode = ONCORE_POSITION_FIX;
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
@@ -406,13 +401,13 @@ void gps_engine_unknown_set(void) {
 
 /* @@Aq's encoder, carried: the argument's low byte, the atmospheric
  * correction mode, its bit 1, the tropospheric model, cleared unless
- * gps.field_715's bit 7 is set (0x51aa6). */
+ * GPS_ENGINE_AQ_HIGH_MODES is set (0x51aa6). */
 uint8_t* oncore_atmosphere_encode(int32_t* arguments, uint8_t index,
                                   uint8_t* out) {
   static const uint32_t TROPOSPHERE = 0x02;
   uint32_t mode = (uint32_t)long_array_get(arguments, index);
 
-  if ((gps.field_715 & GPS_FIELD_715_BIT_7) == 0) {
+  if ((gps.engine_low & GPS_ENGINE_AQ_HIGH_MODES) == 0) {
     mode &= ~TROPOSPHERE;
   }
   *out++ = (uint8_t)mode;

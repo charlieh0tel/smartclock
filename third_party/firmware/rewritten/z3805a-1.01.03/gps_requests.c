@@ -530,7 +530,7 @@ uint32_t gps_periodic_send(void* unused, void* unused_2) {
   return 0;
 }
 
-/* gps.channel_count from the engine's model, gps.field_592's top two
+/* gps.channel_count from the engine's model, gps.engine_high's top two
  * bits: the GT-74's six, the GT-77's eight, and twelve for the GT-80's
  * or both (0x5279a, the table at 0x527bc). */
 void gps_channel_count_from_model(void) {
@@ -538,12 +538,12 @@ void gps_channel_count_from_model(void) {
   static const uint8_t GT77_CHANNELS = 8;
   static const uint8_t GT80_CHANNELS = 12;
 
-  switch (gps.field_592 &
-          (GPS_FIELD_592_MODEL_GT77 | GPS_FIELD_592_MODEL_GT80)) {
+  switch (gps.engine_high &
+          (GPS_ENGINE_EIGHT_CHANNELS | GPS_ENGINE_TWELVE_CHANNELS)) {
     case 0:
       gps.channel_count = GT74_CHANNELS;
       break;
-    case GPS_FIELD_592_MODEL_GT77:
+    case GPS_ENGINE_EIGHT_CHANNELS:
       gps.channel_count = GT77_CHANNELS;
       break;
     default:
@@ -554,8 +554,8 @@ void gps_channel_count_from_model(void) {
 
 /* Whether the engine's Time RAIM option is known to decide a request:
  * 1 for the TRAIM script, @@Bn or @@En once the receiver's ID has come,
- * with, through supported, whether the engine has the option, field_592's
- * bit 1 or its Time RAIM bit; 0 for any other or before the ID, supported
+ * with, through supported, whether the engine has the option, UT_PLUS or
+ * TRAIM; 0 for any other or before the ID, supported
  * left as it was (0x52824). */
 uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
   if ((code != GPS_SCRIPT_TRAIM && code != GPS_REQUEST_TRAIM &&
@@ -563,7 +563,6 @@ uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
       gps.receiver_id_received == 0) {
     return 0;
   }
-  *supported =
-      (gps.field_592 & (GPS_FIELD_592_BIT_1 | GPS_FIELD_592_TIME_RAIM)) != 0;
+  *supported = (gps.engine_high & (GPS_ENGINE_UT_PLUS | GPS_ENGINE_TRAIM)) != 0;
   return 1;
 }

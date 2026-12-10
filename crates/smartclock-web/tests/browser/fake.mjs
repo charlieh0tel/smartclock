@@ -38,8 +38,10 @@ const FROM_DAEMON = new Set(["snapshot", "info", "status"]);
 //   skew     seconds its history's times move, each kept inside its
 //            bucket as the server's mean times are
 //   gain     what its history's values are multiplied by
+//   snapshot fields its snapshot answers with in place of the
+//            recorded ones, as { field: value }
 export function receiver(serial, mode, present, columns = RECORDED.history.plottable) {
-  return { serial, up: true, mode, present, startup: null, delay: {}, columns, skew: 0, gain: 1 };
+  return { serial, up: true, mode, present, startup: null, delay: {}, columns, skew: 0, gain: 1, snapshot: {} };
 }
 
 // A plot's values multiplied by `gain`.
@@ -103,7 +105,7 @@ export class Fake {
           columns: x.columns,
         }));
       case "snapshot":
-        return { ...body, mode: u.mode, at: new Date().toISOString(),
+        return { ...body, mode: u.mode, ...u.snapshot, at: new Date().toISOString(),
           polled: Object.fromEntries(Object.keys(body.polled ?? {}).map((t) =>
             [t, { ...body.polled[t], at: new Date().toISOString() }])) };
       case "info":

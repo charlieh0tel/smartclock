@@ -297,6 +297,20 @@ left out of the strip and the chart menu, not shown as a permanent
 command table, in `/api/receivers`, so this holds for units only in
 the logs too.
 
+The strip on every page, and the kiosk's mode panel, are edged in the
+color of the worst problem they show, and plain when nothing is
+wrong; one function in `common.js` reads the snapshot for both, by the
+tones the pages already gave: red for holdover, a lost link or no
+daemon, a hardware fault, a time reset, FFOM 3 (unlocked) or no
+satellites tracked; amber for recovery, waiting, power-up or a mode
+the page does not know, a stale link, a receiver alarm, TFOM 5 or
+more, or FFOM 2 (holdover).  The strip's edge is thickened by a
+shadow, so nothing in it moves, and each problem is in words in its
+color too: the mode, figures of merit or satellite reading, or its
+pill.  The kiosk's edge is three of its pixels, with a line per
+problem under the mode word, worst first; the mode word says its own.
+A Z3815A's card state, on the status page alone, does not edge it.
+
 ## The exporter
 
 The exporter answers a scrape from whatever each daemon last polled,

@@ -1469,6 +1469,8 @@ test("every mode word the kiosk shows fits its panel on one line, at full size a
       return snapshots.map((s) => {
         const [mode, tone] = modeOf(s);
         showMode(mode, tone);
+        // Edged as it is shown, which narrows the panel.
+        showProblems(problemsOf(s, false));
         const range = document.createRange();
         range.selectNodeContents(word);
         return { mode, lines: new Set([...range.getClientRects()].map((r) => r.top)).size,
@@ -1635,4 +1637,142 @@ test("a kiosk reloaded paints its last snapshot and journal before the first pol
   await page.waitForFunction(() => $("kiosk-tiles").children.length && $("kiosk-journal-rows").textContent,
     null, { timeout: 2000 });
   expect(await page.locator("#kiosk-head").textContent()).toContain("LAST SEEN");
+});
+
+// ------------------------------------------------------------- problems
+
+// Each condition the pages give a tone, as fields of a snapshot, with
+// that tone and the lines the kiosk puts under its mode word: none for
+// the mode, which the mode word says.  The lost link last, since the
+// status page clears its screen when it goes.
+const PROBLEMS = [
+  { name: "holdover", snapshot: { mode: "Holdover" }, tone: "bad", lines: [] },
+  { name: "recovery", snapshot: { mode: "Recovery" }, tone: "warn", lines: [] },
+  { name: "waiting", snapshot: { mode: "Waiting" }, tone: "warn", lines: [] },
+  { name: "power-up", snapshot: { mode: "PowerUp" }, tone: "warn", lines: [] },
+  { name: "a stale link", snapshot: { freshness: "Stale" }, tone: "warn", lines: ["STALE"] },
+  { name: "a hardware fault", snapshot: { hardware_faults: ["oven", "EFC"] }, tone: "bad", lines: ["oven, EFC"] },
+  { name: "a time reset", snapshot: { alarming: true, time_reset: true }, tone: "bad", lines: ["time reset (questionable)"] },
+  { name: "a receiver alarm", snapshot: { alarming: true, alarm_summary: ["self test"] }, tone: "warn",
+    lines: ["receiver alarm: self test"] },
+  { name: "TFOM 5", snapshot: { tfom: 5 }, tone: "warn", lines: ["TFOM 5"] },
+  { name: "FFOM 2", snapshot: { ffom: 2 }, tone: "warn", lines: ["FFOM 2 holdover"] },
+  { name: "FFOM 3", snapshot: { ffom: 3 }, tone: "bad", lines: ["FFOM 3 unlocked"] },
+  { name: "no satellites tracked", snapshot: { tracking: 0 }, tone: "bad", lines: ["0 satellites tracked"] },
+  { name: "a lost link", snapshot: { freshness: "Disconnected" }, tone: "bad", lines: [] },
+];
+
+// The panel each page edges.
+const EDGED = { "/status": "status", "/kiosk": "kiosk-mode" };
+
+// A panel's edge: its tone, by its class; whether its border is that
+// tone's color, or the plain panel's with none; its border's width and
+// its shadow; and where it is.
+const edgeOf = (page, id) => page.evaluate((id) => {
+  const el = $(id);
+  const tone = ["bad", "warn"].find((t) => el.classList.contains(t)) ?? "";
+  const probe = document.createElement("span");
+  probe.style.color = `var(--${tone || "line"})`;
+  el.append(probe);
+  const want = getComputedStyle(probe).color;
+  probe.remove();
+  const style = getComputedStyle(el);
+  const box = el.getBoundingClientRect();
+  return {
+    tone, colored: style.borderTopColor === want, width: style.borderTopWidth, shadow: style.boxShadow,
+    box: [box.x, box.y, box.width, box.height],
+  };
+}, id);
+
+const lines = (page) => page.locator("#kiosk-problems .problem").evaluateAll((all) =>
+  all.map((l) => [l.textContent, l.className]));
+
+async function healthy(page, path) {
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  const fake = new Fake([receiver(A, "Locked", 111)]);
+  await open(page, fake, path);
+  await expect(page.locator(path === "/kiosk" ? "#kiosk-mode-word" : "#status .stat").first()).not.toBeEmpty();
+  return fake;
+}
+
+for (const path of Object.keys(EDGED)) {
+  test(`${path} is not edged while nothing is wrong`, async ({ page }) => {
+    await healthy(page, path);
+    await page.waitForTimeout(1500);
+    const edge = await edgeOf(page, EDGED[path]);
+    expect(edge).toMatchObject({ tone: "", colored: true, width: "1px", shadow: "none" });
+    expect(await page.locator("#status .stat.warn, #status .stat.bad, .problem").count()).toBe(0);
+    if (path === "/kiosk") await expect(page.locator("#kiosk-problems")).toBeHidden();
+  });
+
+  test(`${path} is edged in the tone of each problem the pages already name`, async ({ page }) => {
+    test.setTimeout(120000);
+    const fake = await healthy(page, path);
+    const id = EDGED[path];
+    const plain = await edgeOf(page, id);
+    for (const p of PROBLEMS) {
+      fake.unit(A).snapshot = p.snapshot;
+      await expect.poll(async () => (await edgeOf(page, id)).tone, p.name).toBe(p.tone);
+      const edge = await edgeOf(page, id);
+      expect(edge.colored, p.name).toBe(true);
+      if (path === "/kiosk") {
+        expect(edge.width, p.name).toBe("3px");
+        expect(await lines(page), p.name).toEqual(p.lines.map((l) => [l, `problem ${p.tone}`]));
+      } else {
+        // Thickened by a shadow, so nothing in the strip moves.
+        expect(edge.shadow, p.name).toContain("2px");
+        expect(edge.box, p.name).toEqual(plain.box);
+        // And said in words, in the same color.
+        const pill = { bad: "down", warn: "stale" }[p.tone];
+        expect(await page.locator(`#status .stat.${p.tone}, #status .pill.${pill}`).count(), p.name)
+          .toBeGreaterThan(0);
+      }
+      fake.unit(A).snapshot = {};
+      await expect.poll(async () => (await edgeOf(page, id)).tone, `${p.name} gone`).toBe("");
+    }
+  });
+
+  test(`${path} is edged in the worst of two problems, and red with the daemon gone`, async ({ page }) => {
+    const fake = await healthy(page, path);
+    const id = EDGED[path];
+    fake.unit(A).snapshot = { mode: "Recovery", tfom: 6, hardware_faults: ["oven"] };
+    await expect.poll(async () => (await edgeOf(page, id)).tone).toBe("bad");
+    if (path === "/kiosk") {
+      // Worst first; the mode in its own word, not a line.
+      expect(await lines(page)).toEqual([["oven", "problem bad"], ["TFOM 6", "problem warn"]]);
+    }
+    fake.unit(A).snapshot = { mode: "Recovery", tfom: 6 };
+    await expect.poll(async () => (await edgeOf(page, id)).tone).toBe("warn");
+    fake.unit(A).up = false;
+    await expect.poll(async () => (await edgeOf(page, id)).tone).toBe("bad");
+    if (path === "/kiosk") expect(await lines(page)).toEqual([]);
+    fake.unit(A).up = true;
+    fake.unit(A).snapshot = {};
+    await expect.poll(async () => (await edgeOf(page, id)).tone).toBe("");
+  });
+}
+
+test("every page with the strip edges it alike", async ({ page }) => {
+  const fake = new Fake([receiver(A, "Holdover", 111)]);
+  await fake.install(page);
+  for (const path of ["/", "/adev", "/compare", "/correlation"]) {
+    await page.goto(`${path}?receiver=${A}`);
+    await expect.poll(async () => (await edgeOf(page, "status")).tone, path).toBe("bad");
+  }
+});
+
+test("a kiosk with every problem at once still fits its screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const fake = new Fake([receiver(A, "Holdover", 111)]);
+  fake.unit(A).snapshot = {
+    freshness: "Stale", hardware_faults: ["oven"], alarming: true, time_reset: true, tfom: 9, ffom: 3, tracking: 0,
+  };
+  await open(page, fake, "/kiosk");
+  await expect.poll(async () => (await lines(page)).length).toBe(6);
+  const fits = await page.evaluate(() => {
+    const column = $("kiosk-state");
+    return Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) <= innerHeight &&
+      column.scrollHeight <= column.clientHeight;
+  });
+  expect(fits).toBe(true);
 });

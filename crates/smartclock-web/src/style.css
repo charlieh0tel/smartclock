@@ -42,6 +42,13 @@ h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--dim);
 .live { background: #14532d; color: var(--ok); }
 .stale { background: #422006; color: var(--warn); }
 .down { background: #450a0a; color: var(--bad); }
+/* What is wrong: a reading in its tone's color, and the strip edged in
+   the worst one's, thickened by a shadow rather than a wider border so
+   nothing in it moves. */
+.stat.warn .v { color: var(--warn); }
+.stat.bad .v { color: var(--bad); }
+#status.warn { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn); }
+#status.bad { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
 
 /* Controls */
 .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
@@ -218,6 +225,23 @@ body.kiosk { --u: 1px; font-size: calc(13 * var(--u));
                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #kiosk-mode .mode.warn { color: var(--warn); }
 #kiosk-mode .mode.bad { color: var(--bad); }
+/* What is wrong besides the mode, under it: a line each, large and
+   barred in its color, and the panel edged in the worst one's, the
+   mode's included, to be seen across a room.  More than the column has room for, once the journal has given up
+   its own, lose the last, least bad, rather than push the panels below
+   off the screen. */
+#kiosk-mode.warn { border: calc(3 * var(--u)) solid var(--warn); }
+#kiosk-mode.bad { border: calc(3 * var(--u)) solid var(--bad); }
+#kiosk-mode.warn, #kiosk-mode.bad { display: flex; flex-direction: column; min-height: 0; }
+#kiosk-mode > * { flex: none; }
+#kiosk-problems:empty { display: none; }
+#kiosk-problems { display: flex; flex-direction: column; gap: calc(6 * var(--u)); margin-top: calc(12 * var(--u));
+                  flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.problem { font-size: calc(30 * var(--u)); font-weight: 700; line-height: 1.15;
+           padding-left: calc(14 * var(--u)); border-left: calc(8 * var(--u)) solid currentColor;
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.problem.warn { color: var(--warn); }
+.problem.bad { color: var(--bad); }
 #kiosk-mode .clock { font-size: calc(64 * var(--u)); line-height: 1.2; margin-top: calc(8 * var(--u));
                      font-variant-numeric: tabular-nums; }
 #kiosk-mode .clock .muted { font-size: calc(24 * var(--u)); }

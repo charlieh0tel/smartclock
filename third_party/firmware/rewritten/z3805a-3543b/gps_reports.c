@@ -341,8 +341,9 @@ void gps_print_id(void) {
 }
 
 /* Prints an @@Ba record: time, position, heights, DOP and the channels
- * (0x49054).  The DOP's type is the byte at +0x22, which the record
- * calls pad_22. */
+ * (0x49054).  It tests pad_22, which the decoders skip, for the DOP's
+ * type (0x49154), so it always prints PDOP (docs/firmware/gps.md,
+ * "Decoding"). */
 void gps_print_status(oncore_status_fields* status) {
   char text[80];
 

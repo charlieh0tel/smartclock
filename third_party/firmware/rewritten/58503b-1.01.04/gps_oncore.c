@@ -498,9 +498,9 @@ static uint16_t gps_oncore_word(const uint8_t* cursor) {
   return (uint16_t)(cursor[0] << CPU_BYTE_BITS | cursor[1]);
 }
 
-/* Takes the antenna's current from @@Ea's receiver status byte into
- * gps.antenna_sense, bit 6 over, else bit 7 under, else normal; the bit
- * it found, or 0 (0x5706c). */
+/* Takes the antenna's current from @@Ea's DOP type byte, or a self-test
+ * word's high byte, into gps.antenna_sense, bit 6 over, else bit 7 under,
+ * else normal; the bit it found, or 0 (0x5706c). */
 uint8_t gps_antenna_sense_set(uint8_t status_high) {
   uint8_t bit = status_high & GPS_ONCORE_ANTENNA_OVER_CURRENT;
 
@@ -601,13 +601,13 @@ uint8_t* oncore_utc_offset_message(uint8_t* cursor, uint8_t* record) {
 
 /* Decodes @@Ea, the eight-channel position and status, which marks the
  * engine as one of eight channels, then takes the antenna's current from
- * its receiver status byte, where the 58503A's takes none (0x57c82). */
+ * its DOP type byte, where the 58503A's takes none (0x57c82). */
 uint8_t* oncore_position_status_8_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_status_8_field_codes);
   gps.field_608 |= GPS_FIELD_608_EIGHT_CHANNELS;
   gps_channel_count_update();
   oncore_position_message();
-  gps_antenna_sense_set(gps.status.field_23);
+  gps_antenna_sense_set((uint8_t)gps.status.dop_type);
   return cursor;
 }
 

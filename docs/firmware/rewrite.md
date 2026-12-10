@@ -355,10 +355,10 @@ lack, never change:
   `common/` holds no file none of the three includes, and rule 1 still reads
   each function's class in each sharing image's diff against the Z3805A
   3543B; two or more images include each file.
-- Rules 1 to 3 hold among the images that include the file; types stay
-  all or nothing, in `common/types/` only when every image's layout is
-  the same; and a comment cites no image's address, as anywhere in
-  `common/`.
+- Rules 1 to 3 hold among the images that include the file; a type is
+  in `common/types/` only when every image including its header lays
+  it out the same (below, "A type header for some images"); and a
+  comment cites no image's address, as anywhere in `common/`.
 
 `make check-common` holds each file to it: each image whose export
 leaves a file out must name none of its functions in its
@@ -377,6 +377,29 @@ export, fails.  The alternative, a file for any set of
 images that share a function, those three lacking it too, would
 leave `common/` with files that only later images
 include; it is not taken.
+
+**A type header for some images.**  A header of `common/types/` is
+shared by the images whose `smartclock.h` includes it, which need not
+be every image, so that a type several images hold the same is
+defined once, not copied into each.  Until 2026-12-10 every image
+included every one.
+
+- Two or more images include it.
+- If some image leaves it out, each image including it uses it: a
+  field, global, parameter or return typed with one of its types, or
+  an enumerator of it referenced.  One every image includes need not
+  be used by each.
+- An image that leaves it out holds none of its types the same under
+  that name in its own `smartclock.h`: the copy goes, the header is
+  included.  A type of that name laid out otherwise is the image's
+  own.
+- Code of `common/` naming one of its types, or an enumerator of it,
+  is shared only by images including it.
+- The first three images to share `common/` need not include it: the
+  rule that they leave no file out is of `common/`'s C, which an
+  export includes, and a type header is none.
+
+`make check-common` holds each header to it.
 
 **How the build uses it.**  `common/` is laid out as `rewritten/` is
 (`bindings/`, `installer/`), and an image that shares it gives the

@@ -238,8 +238,9 @@ check-ghidra-export:
 # the same data in each, and no address (tools/firmware/common_check.py);
 # or if the check-layout.c of a seeded
 # image sharing common/, which rule 2 compares, asserts a layout at its base's addresses rather
-# than its own (tools/firmware/layout_addresses.py).
+# than its own (tools/firmware/layout_addresses.py).  Its tests first.
 check-common:
+	python3 $(ROOT)/tools/firmware/test_common_check.py
 	python3 -I $(ROOT)/tools/firmware/layout_addresses.py
 	python3 -I $(ROOT)/tools/firmware/common_check.py
 

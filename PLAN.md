@@ -1006,7 +1006,10 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   "Shared C", "A file for some images").  A function an image changes
   still goes back to every image's own C.  The alternative, a file for
   any set of images sharing a function, those three lacking it too,
-  is not taken.  Before (the Z3801A 3543, the third to share, sent back
+  is not taken.  Since 2026-12-10 a `common/types/` header may be
+  included by some images, two or more, each using it, and an image
+  leaving it out holds no copy of its types; those three need not
+  include it (`rewrite.md`, "A type header for some images").  Before (the Z3801A 3543, the third to share, sent back
   `counter_set_sync`, the `:LED:ALARm:USER` handlers, and the FPGA bit
   setters with each image's own table; the Z3817A 3752, the fifth,
   sent back, before it joined, each function it lacks, the hex DAC,

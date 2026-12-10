@@ -2221,7 +2221,8 @@ the seeded images' names, the 58503A's document's figures and the
 candidate bases' tables of the later images' documents
 (`tools/firmware/base_figures.py`);
 `check-comment-addresses` checks the addresses their C's comments
-cite; and `check-common` the shared C, `common/`, each function's
+cite; and `check-common`, after its own tests, the shared C, `common/`,
+each `common/types/` header some images leave out, each function's
 callees in each image's code against its C's, and that the
 seeded images' `check-layout.c` assert their layouts at their own
 addresses, which its rule 2 compares, and the figures of what

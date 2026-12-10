@@ -3496,6 +3496,37 @@ struct satellite_sets {
     uint8_t field_29;
 };
 
+typedef enum __attribute__((packed)) satellite_view_cell {
+    SKY_CELL_NONE=0,
+    SKY_CELL_LEVEL_FIRST=1,
+    SKY_CELL_LEVEL_LAST=9,
+    SKY_CELL_USED=10,
+    SKY_CELL_ATTEMPTED=11,
+    SKY_CELL_DOPPLER_POSITIVE=12,
+    SKY_CELL_DOPPLER_NEAR_ZERO=13,
+    SKY_CELL_DOPPLER_NEGATIVE=14,
+    SKY_CELL_DOPPLER_MIXED=15
+} satellite_view_cell;
+
+typedef struct satellite_view_hours satellite_view_hours, *Psatellite_view_hours;
+
+struct satellite_view_hours {
+    uint8_t range[24];
+    uint8_t current;
+};
+
+typedef struct satellite_view_state satellite_view_state, *Psatellite_view_state;
+
+struct satellite_view_state {
+    uint8_t cells[72][9];
+    uint32_t hours_seen;
+    struct satellite_view_hours hours;
+    uint8_t hour_average[24];
+    uint8_t pad_2bd;
+    float average;
+    uint16_t samples;
+};
+
 typedef struct sci_driver sci_driver, *Psci_driver;
 
 struct sci_driver {
@@ -4234,37 +4265,6 @@ struct sim_registers {
     struct sim_chip_select cs[11];
 };
 
-typedef enum __attribute__((packed)) satellite_view_cell {
-    SKY_CELL_NONE=0,
-    SKY_CELL_LEVEL_FIRST=1,
-    SKY_CELL_LEVEL_LAST=9,
-    SKY_CELL_USED=10,
-    SKY_CELL_ATTEMPTED=11,
-    SKY_CELL_DOPPLER_POSITIVE=12,
-    SKY_CELL_DOPPLER_NEAR_ZERO=13,
-    SKY_CELL_DOPPLER_NEGATIVE=14,
-    SKY_CELL_DOPPLER_MIXED=15
-} satellite_view_cell;
-
-typedef struct satellite_view_hours satellite_view_hours, *Psatellite_view_hours;
-
-struct satellite_view_hours {
-    uint8_t range[24];
-    uint8_t current;
-};
-
-typedef struct satellite_view_state satellite_view_state, *Psatellite_view_state;
-
-struct satellite_view_state {
-    uint8_t cells[72][9];
-    uint32_t hours_seen;
-    struct satellite_view_hours hours;
-    uint8_t hour_average[24];
-    uint8_t pad_2bd;
-    float average;
-    uint16_t samples;
-};
-
 typedef struct spoo_request spoo_request, *Pspoo_request;
 
 struct spoo_request {
@@ -4716,6 +4716,9 @@ _Static_assert(sizeof(satellite_list) == 1, "satellite_list");
 _Static_assert(sizeof(satellite_list_entry) == 10, "satellite_list_entry");
 _Static_assert(sizeof(satellite_screen_cell) == 6, "satellite_screen_cell");
 _Static_assert(sizeof(satellite_sets) == 42, "satellite_sets");
+_Static_assert(sizeof(satellite_view_cell) == 1, "satellite_view_cell");
+_Static_assert(sizeof(satellite_view_hours) == 25, "satellite_view_hours");
+_Static_assert(sizeof(satellite_view_state) == 708, "satellite_view_state");
 _Static_assert(sizeof(sci_driver) == 30, "sci_driver");
 _Static_assert(sizeof(sci_exchange_state) == 56, "sci_exchange_state");
 _Static_assert(sizeof(sci_settings_record) == 6, "sci_settings_record");
@@ -4778,9 +4781,6 @@ _Static_assert(sizeof(serial_parity) == 1, "serial_parity");
 _Static_assert(sizeof(serial_ring) == 258, "serial_ring");
 _Static_assert(sizeof(sim_chip_select) == 4, "sim_chip_select");
 _Static_assert(sizeof(sim_registers) == 120, "sim_registers");
-_Static_assert(sizeof(satellite_view_cell) == 1, "satellite_view_cell");
-_Static_assert(sizeof(satellite_view_hours) == 25, "satellite_view_hours");
-_Static_assert(sizeof(satellite_view_state) == 708, "satellite_view_state");
 _Static_assert(sizeof(spoo_request) == 24, "spoo_request");
 _Static_assert(sizeof(sprintf_output) == 8, "sprintf_output");
 _Static_assert(sizeof(status_byte_bit) == 1, "status_byte_bit");
@@ -9239,6 +9239,8 @@ __asm__(".set robin_points, 0x00103b9c");
 __asm__(".set sample_values, 0x0010285a");
 __asm__(".set sample_values_defaults, 0x000322e4");
 __asm__(".set satellite_status_blank_entry, 0x000507d4");
+__asm__(".set satellite_view, 0x001022c6");
+__asm__(".set satellite_view_characters, 0x0004f96e");
 __asm__(".set sci, 0x0010424e");
 __asm__(".set sci_exchanges, 0x00104114");
 __asm__(".set sci_ring, 0x0010414c");
@@ -9386,8 +9388,6 @@ __asm__(".set service_request_enable, 0x00103969");
 __asm__(".set setting_other_result, 0x00101c3a");
 __asm__(".set si_prefixes, 0x0004f81c");
 __asm__(".set sim, 0x00fffa00");
-__asm__(".set satellite_view_characters, 0x0004f96e");
-__asm__(".set satellite_view, 0x001022c6");
 __asm__(".set spoo_exchange, 0x001042be");
 __asm__(".set spoo_message, 0x001046c8");
 __asm__(".set spoo_name, 0x00021024");
@@ -11516,7 +11516,7 @@ void gps_engine_unknown_set(void);
 uint8_t * oncore_ai_decode(uint8_t *cursor,uint8_t *record);
 uint8_t * oncore_as_height_decode(uint8_t *cursor,uint8_t *record);
 uint8_t * oncore_cable_delay_decode(uint8_t *cursor,int32_t *record);
-uint8_t gps_antenna_sense_set(uint8_t status_high);
+uint8_t gps_antenna_sense_set(uint8_t sense);
 uint16_t oncore_selftest_generic(uint16_t response);
 uint8_t * oncore_utc_offset_message(uint8_t *cursor,uint8_t *record);
 uint32_t nmea_field_char(uint8_t c);
@@ -11549,8 +11549,8 @@ uint8_t oncore_checksum(uint8_t *param_1,uint8_t *param_2);
 char * oncore_receiver_id_value(oncore_receiver_id_field field);
 void gps_channel_count_from_model(void);
 uint8_t gps_time_raim_supported(void);
-uint8_t oncore_filter_ut_plus(void);
-uint8_t oncore_filter_leap_status(void);
+uint8_t oncore_filter_ignored_satellites(void);
+uint8_t oncore_filter_software_8_4(void);
 uint32_t gps_message_supported(int16_t code,uint8_t *supported);
 gps_sentence_descriptor * gps_request_descriptor(gps_request_code_word code);
 int32_t nmea_sentence_text(char *sentence,uint8_t length,char *text);
@@ -39342,10 +39342,10 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* gps_time_raim_supported: rewritten in gps_nmea.c */
 
 /* 000527ec */
-/* oncore_filter_ut_plus: rewritten in gps_oncore.c */
+/* oncore_filter_ignored_satellites: rewritten in gps_oncore.c */
 
 /* 000527fc */
-/* oncore_filter_leap_status: rewritten in gps_oncore.c */
+/* oncore_filter_software_8_4: rewritten in gps_oncore.c */
 
 /* 00052824 */
 /* gps_message_supported: rewritten in gps_requests.c */

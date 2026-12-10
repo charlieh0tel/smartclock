@@ -415,7 +415,7 @@ uint8_t gps_request_admitted(gps_request_sender sender,
 
 /* Whether the engine's Time RAIM option decides a request: 1 for the
  * TRAIM script, @@Bn or @@En, with, through supported, whether the engine
- * has the option, gps.field_592's MODEL_R or its Time RAIM; 0 for any
+ * has the option, gps.engine's UT_PLUS or its Time RAIM; 0 for any
  * other, supported left as it was (0x56fcc).  Where the Z3815A's also
  * waits for the receiver's ID, the image tests a constant 1 (0x56fe4). */
 uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
@@ -423,8 +423,7 @@ uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
       code != GPS_REQUEST_TRAIM_8) {
     return 0;
   }
-  *supported =
-      (gps.field_592 & (GPS_FIELD_592_MODEL_R | GPS_FIELD_592_TIME_RAIM)) != 0;
+  *supported = (gps.engine & (GPS_ENGINE_UT_PLUS | GPS_ENGINE_TRAIM)) != 0;
   return 1;
 }
 
@@ -432,7 +431,7 @@ uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
  * has Time RAIM (0x56f98). */
 uint8_t oncore_filter_traim(int16_t index, oncore_encoder* encoder,
                             int32_t* arguments) {
-  if ((gps.field_592 & GPS_FIELD_592_TIME_RAIM) == 0) {
+  if ((gps.engine & GPS_ENGINE_TRAIM) == 0) {
     return 0;
   }
   return oncore_filter_channels(index, encoder, arguments);

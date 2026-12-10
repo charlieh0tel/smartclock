@@ -372,8 +372,8 @@ The Z380x send every message to any engine but `@@Bn`, which
 come and after one without an `I` in its `OPTIONS LIST`
 (`gps_parse_options`, `0x4f8b6`).
 
-The 58503A decides at run time, from three bits of `gps.field_592`
-(`0x1013e2`, `gps_field_592_bit`) and the channel count
+The 58503A decides at run time, from three bits of `gps.engine`
+(`0x1013e2`, `gps_engine_bit`) and the channel count
 `gps.channel_count` (`0x1013e0`):
 
 - **Bit 5**, an `@@Ea` seen, is set only by the `@@Ea` decoders,
@@ -2100,7 +2100,7 @@ specification; in short:
   the other seven, the position propagate bit among them, only the
   console's reports print.  It does too for a
   store that takes bits from several fields, as the Z3817A's
-  `gps.field_592` does.  A use more than one call from the reader is the reading's to
+  `gps.engine` does.  A use more than one call from the reader is the reading's to
   follow.  The run covers the decoders alone, no other task.
 - **Compared is measured**: an image's `gps_response_match` runs on
   each response with a command of the same bytes, and the bytes of the

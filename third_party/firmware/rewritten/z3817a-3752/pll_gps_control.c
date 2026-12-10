@@ -533,7 +533,7 @@ static void pll_gps_control_position_arguments(int32_t* arguments) {
 
 /* The survey state: keeps the average position, its height the MSL
  * one's average (0x4c1c6), which oncore_position_message keeps only for
- * an engine of GPS_FIELD_592_BIT_6, and when the survey is finished or
+ * an engine of GPS_ENGINE_HEIGHT_MSL, and when the survey is finished or
  * has averaged its duration, saves it as the position and holds there
  * (0x4c194 to 0x4c244). */
 static void pll_gps_control_survey(void) {

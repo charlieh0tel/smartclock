@@ -78,7 +78,7 @@ bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
 }
 
 /* The status' latitude, longitude and height, the MSL one while
- * field_592's bit 6 is set, else the GPS one; false before the status
+ * gps.engine's bit 6 is set, else the GPS one; false before the status
  * has come or without position hold or a survey (0x5bb1c). */
 bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   if (gps.status_received == GPS_STATUS_NONE ||
@@ -87,8 +87,8 @@ bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   }
   *latitude = gps.status.latitude;
   *longitude = gps.status.longitude;
-  *height = (gps.field_592 & GPS_FIELD_592_BIT_6) != 0 ? gps.status.height_msl
-                                                       : gps.status.height_gps;
+  *height = (gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0 ? gps.status.height_msl
+                                                      : gps.status.height_gps;
   return true;
 }
 
@@ -579,8 +579,8 @@ static void gps_receiver_status_watch(void) {
 /* Whether Time RAIM's rrm is due with each status: the engine has Time
  * RAIM, it has reported, is on and reports each second. */
 static bool gps_receiver_raim_expected(void) {
-  return (gps.field_592 & GPS_FIELD_592_TIME_RAIM) != 0 &&
-         gps.raim_received != 0 && gps.raim.raim_on == 1 && gps.raim.rate == 1;
+  return (gps.engine & GPS_ENGINE_TRAIM) != 0 && gps.raim_received != 0 &&
+         gps.raim.raim_on == 1 && gps.raim.rate == 1;
 }
 
 /* The status monitor's step, while enabled with the status requested:

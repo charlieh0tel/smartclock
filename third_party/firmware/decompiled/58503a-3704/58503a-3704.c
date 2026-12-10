@@ -906,11 +906,11 @@ typedef enum __attribute__((packed)) gps_command_monitor_state {
     GPS_COMMAND_MONITOR_QUERY_ACK=3
 } gps_command_monitor_state;
 
-typedef enum __attribute__((packed)) gps_field_592_bit {
-    GPS_FIELD_592_EA_SEEN=32,
-    GPS_FIELD_592_OPTION_I=64,
-    GPS_FIELD_592_SOFTWARE_8_4=128
-} gps_field_592_bit;
+typedef enum __attribute__((packed)) gps_engine_bit {
+    GPS_ENGINE_EIGHT_CHANNELS=32,
+    GPS_ENGINE_TRAIM=64,
+    GPS_ENGINE_SOFTWARE_8_4=128
+} gps_engine_bit;
 
 typedef enum __attribute__((packed)) gps_framing_state {
     GPS_FRAMING_FIRST_AT=0,
@@ -1612,7 +1612,7 @@ struct gps_state {
     uint8_t field_58f;
     uint8_t channel_count;
     uint8_t field_591;
-    enum gps_field_592_bit field_592;
+    enum gps_engine_bit engine;
     uint8_t field_593;
     uint8_t tracking_log;
     uint8_t tracking_log_active;
@@ -3921,7 +3921,7 @@ _Static_assert(sizeof(gps_command_log_entry) == 20, "gps_command_log_entry");
 _Static_assert(sizeof(gps_command_mailbox) == 22, "gps_command_mailbox");
 _Static_assert(sizeof(gps_command_monitor_state) == 1, "gps_command_monitor_state");
 _Static_assert(sizeof(gps_console_command) == 1, "gps_console_command");
-_Static_assert(sizeof(gps_field_592_bit) == 1, "gps_field_592_bit");
+_Static_assert(sizeof(gps_engine_bit) == 1, "gps_engine_bit");
 _Static_assert(sizeof(gps_framing_state) == 1, "gps_framing_state");
 _Static_assert(sizeof(gps_match_result) == 1, "gps_match_result");
 _Static_assert(sizeof(gps_process_state) == 1, "gps_process_state");
@@ -8333,6 +8333,7 @@ __asm__(".set gps_pps_last_count, 0x00102005");
 __asm__(".set gps_pps_skipped_checks, 0x00101ffe");
 __asm__(".set gps_pps_unconfirmed, 0x00101fff");
 __asm__(".set gps_pps_unset_flag, 0x00102000");
+__asm__(".set gps_raim_fresh, 0x00101e57");
 __asm__(".set gps_receive_state, 0x001015fc");
 __asm__(".set gps_reference_good, 0x00102873");
 __asm__(".set gps_reference_last_state, 0x00101e4e");
@@ -8366,6 +8367,7 @@ __asm__(".set gps_script_64, 0x00052588");
 __asm__(".set gps_script_65, 0x000525a0");
 __asm__(".set gps_script_message, 0x0005116c");
 __asm__(".set gps_script_none, 0x00051174");
+__asm__(".set gps_status_fresh, 0x00101e56");
 __asm__(".set gps_status_print_count, 0x00101e6d");
 __asm__(".set gps_status_print_interval, 0x00101e6c");
 __asm__(".set gps_step_AB_set, 0x00051fec");
@@ -8825,7 +8827,6 @@ __asm__(".set sqrt_seed_a, 0x00065dc6");
 __asm__(".set sqrt_seed_b, 0x00065dce");
 __asm__(".set status_byte, 0x00102e60");
 __asm__(".set status_conditions, 0x0002f516");
-__asm__(".set gps_status_fresh, 0x00101e56");
 __asm__(".set status_monitor_result, 0x001016ab");
 __asm__(".set status_negative_conditions, 0x000279b6");
 __asm__(".set status_object, 0x001031d6");
@@ -8984,7 +8985,6 @@ __asm__(".set ticks_since_internal_pps, 0x001039aa");
 __asm__(".set ticks_since_pps, 0x001039a8");
 __asm__(".set time_zone_change_pending, 0x00102874");
 __asm__(".set timecode_compare_wraps, 0x00100db0");
-__asm__(".set gps_raim_fresh, 0x00101e57");
 __asm__(".set two_to_32, 0x0004139c");
 __asm__(".set warm_start, 0x001039af");
 __asm__(".set watchdog_clock, 0x00100b92");

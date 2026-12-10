@@ -341,7 +341,7 @@ uint32_t gps_periodic_send(void) {
 
 /* Whether the engine's Time RAIM option is known to decide a request:
  * 1 for the TRAIM script, @@Bn or @@En once the receiver's ID has come,
- * with, through supported, whether the engine has the option, field_592's
+ * with, through supported, whether the engine has the option, gps.engine's
  * bit 3 or its Time RAIM bit; 0 for any other or before the ID, supported
  * left as it was (0x5c0b0). */
 uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
@@ -350,8 +350,7 @@ uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
       gps.receiver_id_received == 0) {
     return 0;
   }
-  *supported =
-      (gps.field_592 & (GPS_FIELD_592_BIT_3 | GPS_FIELD_592_TIME_RAIM)) != 0;
+  *supported = (gps.engine & (GPS_ENGINE_UT_PLUS | GPS_ENGINE_TRAIM)) != 0;
   return 1;
 }
 

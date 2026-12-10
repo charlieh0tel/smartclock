@@ -437,7 +437,7 @@ CHECK_FIELD(gps_state, status_repeat_count, 0x58c);
 CHECK_FIELD(gps_state, status_monitor_timed_out, 0x58d);
 CHECK_FIELD(gps_state, status_monitor_failed, 0x58e);
 CHECK_FIELD(gps_state, channel_count, 0x1013e0 - 0x100e50);
-CHECK_FIELD(gps_state, field_592, 0x1013e2 - 0x100e50);
+CHECK_FIELD(gps_state, engine, 0x1013e2 - 0x100e50);
 CHECK_FIELD(gps_state, tracking_log, 0x594);
 CHECK_FIELD(gps_state, tracking_log_active, 0x595);
 CHECK_FIELD(gps_state, track_words, 0x596);

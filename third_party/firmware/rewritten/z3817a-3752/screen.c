@@ -23,7 +23,7 @@ static const char SCREEN_LIST_TRACKED = 1;
  * raised interrupt mask, then the GPS engine's, both references'
  * records, its satellites, twice as many not tracked listed as it has
  * channels, and its position as the engine reports it, the height the
- * MSL one where field_592's bit 6 says so (0x50c3c). */
+ * MSL one where gps.engine's bit 6 says so (0x50c3c). */
 void status_snapshot(status_snapshot_record* snapshot) {
   uint32_t date;
   time_of_day time;
@@ -76,7 +76,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->hardware_condition = status_hardware_condition();
   set_interrupt_mask(sr);
 
-  snapshot->field_592 = gps.field_592;
+  snapshot->gps_engine = gps.engine;
   snapshot->gps_field_663 = gps.field_663;
   snapshot->fix_mode = gps.fix_mode;
   snapshot->reference_valid = gps_reference->valid;
@@ -117,7 +117,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->position_source = "";
   snapshot->position[0] = gps.status.latitude;
   snapshot->position[1] = gps.status.longitude;
-  if ((snapshot->field_592 & GPS_FIELD_592_BIT_6) != 0) {
+  if ((snapshot->gps_engine & GPS_ENGINE_HEIGHT_MSL) != 0) {
     snapshot->position[2] = gps.status.height_msl;
     snapshot->height_type = ONCORE_HEIGHT_MSL;
   } else {
@@ -589,7 +589,7 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
           second_number, second_cell, "", line);
   }
   words = attempting != 0 ? "*attempting to track" : "";
-  if ((snapshot->field_592 & GPS_FIELD_592_MODEL_R) != 0) {
+  if ((snapshot->gps_engine & GPS_ENGINE_UT_PLUS) != 0) {
     label = "";
     libc_copy(line, "");
   } else {

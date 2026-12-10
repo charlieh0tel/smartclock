@@ -124,10 +124,10 @@ uint16_t* word_copy_14_bits(uint16_t* source, uint16_t* destination) {
 }
 
 /* The second @@Ar entry's send filter (oncore_messages entry 0x38):
- * while gps.field_592's software 8.4 is set, its bit 2, where the
+ * while gps.engine's software 8.4 is set, its bit 2, where the
  * 58503A's is bit 7 (0x56fbc). */
 uint8_t oncore_filter_software_8_4(void) {
-  return (gps.field_592 & GPS_FIELD_592_SOFTWARE_8_4) != 0;
+  return (gps.engine & GPS_ENGINE_SOFTWARE_8_4) != 0;
 }
 
 /* Whether an @@As position hold height sent, four bytes high first, is

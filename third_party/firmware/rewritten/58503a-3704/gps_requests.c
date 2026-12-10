@@ -282,7 +282,7 @@ uint32_t gps_message_supported(gps_request_code_word code, uint8_t* supported) {
       gps.receiver_id_received == 0) {
     return 0;
   }
-  *supported = (gps.field_592 & GPS_FIELD_592_OPTION_I) != 0;
+  *supported = (gps.engine & GPS_ENGINE_TRAIM) != 0;
   return 1;
 }
 
@@ -433,7 +433,7 @@ uint8_t oncore_filter_channels(int16_t index, oncore_encoder* encoder,
  * (0x50b48). */
 uint8_t oncore_filter_traim(int16_t index, oncore_encoder* encoder,
                             int32_t* arguments) {
-  if ((gps.field_592 & GPS_FIELD_592_OPTION_I) == 0) {
+  if ((gps.engine & GPS_ENGINE_TRAIM) == 0) {
     return 0;
   }
   return oncore_filter_channels(index, encoder, arguments);

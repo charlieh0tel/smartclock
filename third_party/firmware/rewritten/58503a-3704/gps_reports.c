@@ -363,7 +363,7 @@ void gps_print_time_raim(void) {
 
   psos_pause(1);
   console_write("\r\n\r\n");
-  if ((gps.field_592 & GPS_FIELD_592_OPTION_I) == 0) {
+  if ((gps.engine & GPS_ENGINE_TRAIM) == 0) {
     console_write("Time RAIM capability is not installed.\r\n");
     return;
   }

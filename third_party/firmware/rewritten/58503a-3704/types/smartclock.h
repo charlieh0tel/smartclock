@@ -933,7 +933,7 @@ typedef enum __attribute__((packed)) selftest_qspi_failure {
  * the engine did not answer, "GPS: SW problem", or timed out, "GPS:
  * Engine timeout" (selftest_gps, 0x1801c, 0x18030).  An
  * eight-channel engine's @@Fa result, which selftest_gps reads
- * while gps.field_592 bit 5 is set (0x17e9e), has channels 1 to 8 in
+ * while gps.engine bit 5 is set (0x17e9e), has channels 1 to 8 in
  * bits 0 to 7 and the rest two bits higher, the RTC at 0x8000: the
  * names are @@Ca's. */
 typedef enum __attribute__((packed)) selftest_gps_failure {
@@ -1828,7 +1828,7 @@ typedef struct gps_reference_record {
   uint16_t hysteresis_margin; /* hysteresis less 1, or 0, 1 (0x4b86a) */
 } gps_reference_record;
 
-/* gps.field_592's bits, by what sets them (gps.md, "Six or eight
+/* gps.engine's bits, by what sets them (gps.md, "Six or eight
  * channels"): an @@Ea came (oncore_position_status_8_message and
  * oncore_eight_channels_seen, 0x506e2, 0x5098a), which makes
  * gps.channel_count 8 (gps_channel_count_update) and passes @@Fa's
@@ -1836,11 +1836,11 @@ typedef struct gps_reference_record {
  * gps_message_supported and gps_print_time_raim test; and @@Cj's
  * software version 8.4, which passes the second @@Ar's filter
  * (gps_receiver_abilities_update, 0x50a16). */
-typedef enum __attribute__((packed)) gps_field_592_bit {
-  GPS_FIELD_592_EA_SEEN = 0x20,
-  GPS_FIELD_592_OPTION_I = 0x40,
-  GPS_FIELD_592_SOFTWARE_8_4 = 0x80,
-} gps_field_592_bit;
+typedef enum __attribute__((packed)) gps_engine_bit {
+  GPS_ENGINE_EIGHT_CHANNELS = 0x20,
+  GPS_ENGINE_TRAIM = 0x40,
+  GPS_ENGINE_SOFTWARE_8_4 = 0x80,
+} gps_engine_bit;
 
 /* The GPS task's state: what its decoders store of each message, in
  * the order of the message table, and its own state after.  Cleared as
@@ -1952,8 +1952,8 @@ typedef struct gps_state {
   uint8_t channel_count; /* the engine's channels, 6 or 8 (0x509fe); the
                             channel loops' bound */
   uint8_t field_591;
-  gps_field_592_bit field_592; /* set by @@Ea's decoders and from @@Cj
-                                  (gps_field_592_bit) */
+  gps_engine_bit engine; /* set by @@Ea's decoders and from @@Cj
+                                  (gps_engine_bit) */
   uint8_t field_593;
   uint8_t tracking_log; /* nv_settings.tracking_log, copied by gps_init */
   uint8_t tracking_log_active; /* tracking_log, as the receiver state

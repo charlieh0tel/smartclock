@@ -1939,7 +1939,7 @@ typedef struct oncore_status_fields {
   uint16_t velocity; /* cm/s */
   uint16_t heading;  /* tenths of a degree */
   uint16_t dop;      /* tenths */
-  uint8_t field_22;
+  uint8_t pad_22;
   oncore_dop_type dop_type; /* +0x23: the GSA commit's (0x53802, 0x5381a);
                                gps_print_status tests its bit 0 (0x4a3aa) */
   uint8_t visible_count;

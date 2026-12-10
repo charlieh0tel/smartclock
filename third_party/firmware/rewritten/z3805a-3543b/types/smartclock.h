@@ -1394,8 +1394,8 @@ typedef struct oncore_channel_status {
 } oncore_channel_status;
 
 /* @@Ba, as its decoder's table (0x50fd2) lays it out: a pad byte
- * before the hour (time_of_day's own), and another before the DOP type, put the
- * longs and words on even addresses. */
+ * before the hour (time_of_day's own) puts the longs and words on even
+ * addresses, and the table skips another, before the DOP type. */
 typedef struct oncore_status_fields {
   oncore_date_fields date;
   time_of_day time;  /* its reserved byte the pad */

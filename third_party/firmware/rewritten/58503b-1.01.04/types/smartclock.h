@@ -1823,8 +1823,8 @@ typedef struct oncore_status_fields {
   uint16_t velocity; /* cm/s */
   uint16_t heading;  /* tenths of a degree */
   uint16_t dop;      /* tenths */
+  uint8_t pad_22;
   oncore_dop_type dop_type;
-  uint8_t field_23;
   uint8_t visible_count;
   uint8_t tracked_count;
   oncore_channel_status channels[8];

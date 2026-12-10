@@ -1606,7 +1606,7 @@ struct oncore_status_fields {
     uint16_t velocity;
     uint16_t heading;
     uint16_t dop;
-    uint8_t field_22;
+    uint8_t pad_22;
     enum oncore_dop_type dop_type;
     uint8_t visible_count;
     uint8_t tracked_count;

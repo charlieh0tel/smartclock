@@ -824,11 +824,10 @@ void gps_print_average(void) {
 
 /* Prints an @@Ba record: time, position, heights, DOP and the channels,
  * their signal headed SS or C/N as the engine gives it (0x4f276).  The
- * 58503A 3704's, but that the DOP is HDOP while the byte after the
- * record's dop_type has bit 0 set, else PDOP (0x4f37a), where the
- * 58503A's reads dop_type. */
+ * 58503A 3704's, but that the DOP is HDOP while dop_type has bit 0 set,
+ * else PDOP (0x4f37a), where the 58503A's tests pad_22. */
 void gps_print_status(oncore_status_fields* status) {
-  /* field_23's bit for an HDOP */
+  /* dop_type's bit for an HDOP */
   static const uint8_t STATUS_HDOP = 0x01;
   char text[80];
 
@@ -848,7 +847,7 @@ void gps_print_status(oncore_status_fields* status) {
   printf("HGT (gps)%18.2f\tRX STATUS   %02X\r\n",
          gps_reports_scaled(status->height_gps, GPS_REPORTS_HUNDREDTHS),
          (uint32_t)status->receiver_status);
-  char* format = (status->field_23 & STATUS_HDOP) != 0 ? "HDOP%23.1f\r\n"
+  char* format = (status->dop_type & STATUS_HDOP) != 0 ? "HDOP%23.1f\r\n"
                                                        : "PDOP%23.1f\r\n";
 
   printf(format, gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));

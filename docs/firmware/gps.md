@@ -318,6 +318,25 @@ no send filter, below), and its power-up script `0x53` polls both
 that with a six-channel engine, which sends no `@@Ek`, those fields
 stay as `gps` was cleared is inference.
 
+**The DOP type.**  `@@Ba` and `@@Ea` carry the DOP at bytes 35 and 36
+and its type at byte 37, bit 0 set for HDOP (VPCommands p. 72; a UT
+Plus adds its antenna sense bits, TRM0003 p. 6.20).  Each Oncore
+image's status program copies the DOP to `oncore_status_fields` +0x20,
+skips +0x22 and copies the type to +0x23: `04 00 1d 00 1b` in the
+58503A 3704 (`0x525cc`), the 58503B 1.01.04 (`0x5a1b0`), the Z3816A
+4001 (`0x57e02`) and the Z3817A 3752 (`0x58a4c`), `04 00 1d 00 1c` in
+the Z3801A 3543 (`0x50f90`) and the Z3805A 3543B (`0x50fd2`).  No
+instruction writes +0x22 (`record_access.py`), which `gps_init`'s
+clear of `gps` leaves zero.  Yet `gps_print_status`, the console's
+`print_stat`, chooses its label by +0x22 in the 58503A 3704
+(`0x49572`), the Z3801A (`0x49112`), the Z3805A 3543B (`0x49154`) and
+the Z3817A (`0x4f4dc`), so these four print the DOP as PDOP whatever
+its type.  The 58503B (`0x4f376`), the Z3816A (`0x4d050`) and the
+Z3805A 1.01.03 (`0x4a3aa`) test bit 0 of +0x23, where the 1.01.03's
+GSA commit writes the type (`0x53802`, `0x5381a`); the Z3815A 4010
+keeps the test of +0x22 (`0x54590`), and its GSA commit writes the
+type there (`0x5cfd8`, `0x5cff0`).  Read from the ROM, not run.
+
 ## Six or eight channels
 
 Which engines each image can take, by the two message pairs the VP

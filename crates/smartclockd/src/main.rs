@@ -153,17 +153,21 @@ struct Cli {
     #[arg(long, env = "SMARTCLOCKD_ALLOW_CONTROL")]
     allow_control: bool,
 
-    /// Erase the receiver's own diagnostic log once every entry has
-    /// been copied into this one.
+    /// Clear the receiver's own diagnostic log each time every entry
+    /// it holds has been copied into this one, which then holds the
+    /// only copy.
     ///
     /// Off by default, and deliberately.  The receiver's log holds 222
     /// entries and then stops recording, so a unit left alone has
-    /// usually stopped logging long ago -- clearing it is the only way
-    /// to get it recording again.  But erasing is irreversible and
-    /// non-volatile, and on a unit somebody is investigating that log
-    /// is evidence.  Nothing is erased until the copy here is complete
-    /// and gap-free, and the count is passed with the command so the
-    /// receiver refuses if an entry arrived in between.
+    /// usually stopped logging long ago; cleared after every copy it
+    /// never fills.  But erasing is irreversible and non-volatile, and
+    /// on a unit somebody is investigating that log is evidence.
+    /// Nothing is cleared while an entry is missing here, nor a log
+    /// holding only its "Log cleared" entry.  The count is passed with
+    /// the command so the receiver refuses if an entry arrived in
+    /// between, except on a full log that overwrites its oldest
+    /// entries, whose count no longer moves: that is cleared without
+    /// it once its first and newest entries read again as copied.
     #[arg(long, env = "SMARTCLOCKD_ADOPT_LOG")]
     adopt_log: bool,
 
@@ -352,8 +356,8 @@ fn main() -> Result<()> {
     let adopt_log = cli.adopt_log;
     if adopt_log {
         eprintln!(
-            "smartclockd: the receiver's diagnostic log will be erased once it is \
-             nearly full and every entry is held here"
+            "smartclockd: the receiver's diagnostic log will be cleared each time \
+             every entry it holds is held here"
         );
     }
     let log_cadence = cadence.clone();
@@ -454,7 +458,7 @@ struct LogThread {
     /// Where the log is, or how to find one per receiver.
     place: Place,
     cadence: Cadence,
-    /// Whether the receiver's diagnostic log may be erased once held.
+    /// Whether the receiver's diagnostic log is cleared once held.
     adopt_log: bool,
     /// Every snapshot, lossless.
     writes: Receiver<Snapshot>,
@@ -481,7 +485,7 @@ fn record(log_thread: LogThread) {
     } = log_thread;
     let mut journal = Journal::default();
     if adopt_log {
-        journal = journal.clearing_when_full();
+        journal = journal.adopting();
     }
     let mut recorder = Recorder::new(place, log_cadence);
     // Soon after startup rather than immediately: the first

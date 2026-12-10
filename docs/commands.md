@@ -7,8 +7,8 @@ to regenerate; a test fails if this file and the table disagree.
 
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
-| 58503A/B, 59551A | 141 | 103 | 1 | 37 |
-| Z3801A, Z3816A | 83 | 63 | 19 | 1 |
+| 58503A/B, 59551A | 142 | 103 | 2 | 37 |
+| Z3801A, Z3816A | 84 | 63 | 20 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
 appears in the firmware's own keyword table, so the spelling is
@@ -17,7 +17,7 @@ it was transcribed from a manual and nothing more.
 
 | Class | Commands | Gate |
 | ----- | -------- | ---- |
-| Query | 102 | none |
+| Query | 103 | none |
 | Control | 31 | `--allow-control` or `--allow-raw` |
 | Dangerous | 8 | refused by the daemon; reachable only through `--allow-raw` passthrough or direct mode |
 
@@ -30,7 +30,7 @@ returns `NotListed` without anything reaching the receiver.  Any
 other model is asked every query its tree has, except one naming
 none but these and one whose `not_asked` names it.
 
-The Z3817A is asked 27 of the `z3801` tree's 63 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, oper condition, hardware condition, holdover condition, powerup condition, date, time, efc absolute, oven tempco, reference status.
+The Z3817A is asked 28 of the `z3801` tree's 64 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, efc absolute, oven tempco, reference status.
 
 ## Not asked
 
@@ -152,6 +152,7 @@ anything reaching the receiver.
 | log count | Query | `:DIAGnostic:LOG:COUNt?` H | `:DIAGnostic:LOG:COUNt?` H |
 | log read | Query | `:DIAGnostic:LOG:READ?` H | `:DIAGnostic:LOG:READ?` H |
 | log clear | Control | `:DIAGnostic:LOG:CLEar` M | `:DIAGnostic:LOG:CLEar` F |
+| log wrap | Query | `:DIAGnostic:LOG:WRAP?` F (58503B) | `:DIAGnostic:LOG:WRAP?` F |
 | led alarm | Query | `:LED:ALARm?` H | `:LED:ALARm?` H |
 | status preset alarm | Control | `:STATus:PRESet:ALARm` M | `:STATus:PRESet:ALARm` F |
 | oper condition | Query | `:STATus:OPERation:CONDition?` H | `:STATus:OPERation:CONDition?` H |

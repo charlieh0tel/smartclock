@@ -337,9 +337,9 @@ fn two_units(name: &str) -> Scratch {
                 (1788307200000000000,'live',1788307200000000000, 90.0, 2),
                 (1788307201000000000,'live',1788307201000000000, 91.0, 2);
 
-            -- Out of entry order on purpose, and with a power-on whose
-            -- stamp is midnight on a stale date: ordering by stamp puts
-            -- entry 2 last, which is the bug this ordering replaced.
+            -- With a power-on whose stamp is midnight on a stale date:
+            -- ordering by stamp puts entry 2 last, and ordering by entry
+            -- number puts both entry 1s together.
             INSERT INTO receiver_log (at, entry, stamp, message, receiver_id, generation) VALUES
                 (1788220800000000000,1,'20050528.00:01:00','one A',        1,0),
                 (1788220801000000000,2,'20050528.00:00:00','Power on',     1,0),
@@ -584,7 +584,7 @@ fn the_extent_is_the_chosen_receivers_own() {
 }
 
 #[test]
-fn the_journal_is_one_receivers_and_in_the_receivers_own_order() {
+fn the_journal_is_one_receivers_and_in_the_order_it_was_stored() {
     let scratch = two_units("journal");
     let log = Log::open(scratch.path()).expect("open");
     let a = log.journal(1, 50).expect("A's journal");
@@ -594,7 +594,7 @@ fn the_journal_is_one_receivers_and_in_the_receivers_own_order() {
             .map(|e| e.message.as_str())
             .collect::<Vec<_>>(),
         vec!["after clear A", "Power on", "one A"],
-        "newest generation first, then by entry number, not by stamp"
+        "newest stored first, not by entry number or stamp"
     );
     assert_eq!(a.events.len(), 1);
     assert_eq!(a.events[0].decoded, "clear A");

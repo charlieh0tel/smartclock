@@ -40,16 +40,18 @@
 use anyhow::Result;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
+use smartclock::device::spec_for;
 use smartclock::parse;
 use smartclock::protocol::Drain;
 use smartclock::protocol::QueueEntry;
 use smartclock::task::AttachmentId;
 use smartclock::task::Handle;
-use smartclock::types::OperationCondition;
+use std::collections::BTreeSet;
 use std::time::Duration;
 use std::time::Instant;
 
 use crate::db::Log;
+use crate::db::LogMarker;
 use crate::db::LogTable;
 use crate::inbox;
 
@@ -118,18 +120,24 @@ pub(crate) const LOST_TO_OVERFLOW: &str = "smartclockd: the receiver's error que
 ///
 /// Each is a separate query, and a full log is up to 222 of them -- 12151
 /// bytes and about 7 s of wire time as recorded from a 58503A, which is
-/// not something to do between two snapshots.  Spread over passes the
-/// backfill finishes in a few minutes and nothing else notices.
+/// not something to do between two snapshots.  Spread over passes a
+/// full log is copied in a few minutes and nothing else notices.
 const ENTRIES_PER_PASS: usize = 16;
 
 /// How many times one entry may fail before it is stepped over.
 ///
 /// Abandoning the pass on any failure meant a single entry the receiver
-/// would not give up stopped the backfill for good: every pass retried
-/// it, failed, and never reached the entries below.  Retrying a few
+/// would not give up stopped the copy for good: every pass retried it,
+/// failed, and never reached the entries past it.  Retrying a few
 /// times covers a link that blipped; past that the entry is the
 /// problem, and the rest of the log is worth more than it is.
 const ATTEMPTS_PER_ENTRY: u32 = 3;
+
+/// The receiver's refusal of a guarded clear, -222 "Data out of range":
+/// the count sent with it was not the log's, so an entry arrived after
+/// the count was read, and nothing was cleared (097-59551-02 5-33;
+/// `third_party/firmware/rewritten/common/scpi_diagnostic.c` 172-191).
+const GUARD_REFUSED: i32 = -222;
 
 /// One of the receiver's own logs, and how the journal reaches it.
 #[derive(Debug, Clone, Copy)]
@@ -144,6 +152,37 @@ struct LogSource {
     clear: CommandId,
     /// Where its entries are kept.
     table: LogTable,
+    /// The message of the entry the receiver writes as entry 1 when the
+    /// log is cleared.
+    marker: &'static str,
+    /// How to tell whether it overwrites its oldest entry once full, on
+    /// the models that can; `None` for a log that never does.
+    wrap: Option<Wrap>,
+}
+
+/// How to tell whether a full log is overwriting its oldest entries,
+/// which leaves a clear's count guard nothing to see.
+#[derive(Debug, Clone, Copy)]
+struct Wrap {
+    /// Asks whether a full log overwrites its oldest entry.
+    query: CommandId,
+    /// The most entries the log holds on every image with the query.
+    capacity: i64,
+}
+
+/// What guards a clear against erasing an entry nobody copied.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Guard {
+    /// The entry count, sent with the clear: the receiver refuses if it
+    /// is not the log's.
+    Count,
+    /// Nothing the receiver checks: the log is full and overwriting, so
+    /// its count no longer moves, and its newest entry read just now as
+    /// it was copied.
+    Unguarded,
+    /// The log is full and overwriting, and its newest entry has
+    /// changed since it was copied: not cleared.
+    Moved,
 }
 
 /// The diagnostic log: the receiver's account of events it thought
@@ -154,6 +193,17 @@ const DIAGNOSTIC_LOG: LogSource = LogSource {
     read: CommandId::LogRead,
     clear: CommandId::LogClear,
     table: LogTable::Diagnostic,
+    // `log_erase` (`third_party/firmware/rewritten/58503a-3704/log.c`
+    // 111-113), every image alike.
+    marker: "Log cleared",
+    wrap: Some(Wrap {
+        query: CommandId::LogWrap,
+        // 74 pages of three on the 58503B 1.01.04, Z3805A 1.01.03,
+        // Z3815A 4010 and Z3817A 3752
+        // (`third_party/firmware/rewritten/58503b-1.01.04/log.c` 17,
+        // 349-353); only the images without the query hold 225.
+        capacity: 222,
+    }),
 };
 
 /// The code recorded for an error queue entry that would not parse.
@@ -227,45 +277,43 @@ impl Default for Journal {
 struct LogCopy {
     /// Which log this is.
     source: LogSource,
-    /// The inclusive span of entry numbers already copied, or `None`
-    /// before the first pass for this receiver.
+    /// Which run of the log's numbering is being copied.
     ///
-    /// A span rather than a high-water mark because the copy runs in
-    /// both directions: new entries first, since they are why anyone is
-    /// watching, and then backwards through the history that was
-    /// already there.
-    copied: Option<(i64, i64)>,
-    /// Which run of the log's numbering `copied` describes.
-    ///
-    /// Clearing the log restarts the entry numbers at one, so a span
-    /// is only meaningful alongside the generation it was taken in.
+    /// Clearing the log restarts the entry numbers at one, so an entry
+    /// number is only meaningful alongside the generation it was read
+    /// in.  One per clear, whoever made it, and one each time a full
+    /// overwriting log moved under the copy.
     generation: i64,
+    /// The marker the daemon's own clear left as this generation's
+    /// entry 1, which stands in for that entry; `None` when the
+    /// generation began some other way.
+    marker: Option<LogMarker>,
     /// An entry that will not come, and how many times it has not.
     stuck: Option<(i64, u32)>,
-    /// Whether the receiver's own log may be erased once it has been
+    /// Entries given up on in this generation on this connection.  Left
+    /// as gaps, which keep the log from being cleared, and asked for
+    /// again after a reconnect.
+    given_up: BTreeSet<i64>,
+    /// Whether the receiver's own log is cleared once what it holds is
     /// copied out.
     ///
     /// Off unless asked for.  Erasing is irreversible and non-volatile,
     /// and a log is evidence on a unit somebody is investigating; a
     /// daemon that wipes it as a side effect of starting would be a
     /// nasty surprise.
-    clear_when_full: bool,
-    /// Whether the held span has been checked against the receiver on
-    /// this connection.
-    ///
-    /// A log cleared and refilled to at least its old count while the
-    /// link was down numbers the same way, so the count cannot show it.
-    /// Held entries reading differently can.  Three are compared --
-    /// the newest, the oldest and one between -- because the receiver
-    /// repeats a power-on stamp and message, so one entry matching is
-    /// not proof of the same log.
-    verified: bool,
+    adopt: bool,
+    /// Whether the receiver refused the wrap query on this connection:
+    /// a model without the setting never wraps, and is not asked again.
+    no_wrap: bool,
+    /// Whether "full and overwriting, not copied" has been said on this
+    /// connection.
+    wrap_reported: bool,
 }
 
 impl Journal {
-    /// Permit erasing the receiver's log once it is safely copied.
-    pub(crate) fn clearing_when_full(mut self) -> Self {
-        self.diagnostic.clear_when_full = true;
+    /// Clear the receiver's log each time what it holds is copied.
+    pub(crate) fn adopting(mut self) -> Self {
+        self.diagnostic.adopt = true;
         self
     }
 
@@ -331,9 +379,9 @@ impl Journal {
             eprintln!("smartclockd: could not read the error queue: {why}");
         }
         let name = self.diagnostic.source.name;
-        if let Err(e) = self
-            .diagnostic
-            .copy(handle, dialect, log, deadline, &self.attached)
+        if let Err(e) =
+            self.diagnostic
+                .copy(handle, dialect, log, receiver, deadline, &self.attached)
         {
             eprintln!("smartclockd: could not read the {name}: {e:#}");
         }
@@ -406,82 +454,109 @@ impl LogCopy {
     fn new(source: LogSource) -> Self {
         Self {
             source,
-            copied: None,
             generation: 0,
+            marker: None,
             stuck: None,
-            clear_when_full: false,
-            verified: false,
+            given_up: BTreeSet::new(),
+            adopt: false,
+            no_wrap: false,
+            wrap_reported: false,
         }
     }
 
     /// Resume where the database says this receiver got to, rather
-    /// than from nothing: at sixteen entries a minute a full log takes
-    /// a quarter of an hour, so a daemon restarted more often than that
-    /// re-read the newest entries forever and never reached the oldest.
+    /// than from nothing, so a restarted daemon does not copy again what
+    /// it holds.  A generation the daemon's own clear began may hold
+    /// nothing yet but its marker.
     fn resume(&mut self, log: &Log, receiver: i64) {
         let table = self.source.table;
-        self.generation = match log.log_generation(table, receiver) {
-            Ok(generation) => generation,
-            Err(e) => {
-                eprintln!("smartclockd: could not read the log generation: {e:#}");
-                0
-            }
-        };
-        self.copied = match log.log_span(table, receiver, self.generation) {
-            Ok(span) => span,
-            Err(e) => {
-                eprintln!("smartclockd: could not read the copied log span: {e:#}");
-                None
-            }
-        };
-        self.stuck = None;
-        self.verified = false;
+        let stored = log.log_generation(table, receiver).unwrap_or_else(|e| {
+            eprintln!("smartclockd: could not read the log generation: {e:#}");
+            0
+        });
+        let marker = log.log_marker(table, receiver).unwrap_or_else(|e| {
+            eprintln!("smartclockd: could not read the log's last marker: {e:#}");
+            None
+        });
+        let generation = marker
+            .as_ref()
+            .map_or(stored, |marker| stored.max(marker.generation));
+        // A generation the daemon's own clear began never stores an
+        // entry 1, so one that does was written by a daemon that did not
+        // know the marker, and the marker is stale.
+        let first_stored = log
+            .log_entry(table, receiver, generation, 1)
+            .map_or(true, |first| first.is_some());
+        self.begin(
+            generation,
+            marker.filter(|marker| marker.generation == generation && !first_stored),
+        );
+        self.no_wrap = false;
+        self.wrap_reported = false;
     }
 
-    /// Copy any entries not already held.
+    /// Start copying `generation`, which begins with `marker` when the
+    /// daemon's own clear began it.
+    fn begin(&mut self, generation: i64, marker: Option<LogMarker>) {
+        self.generation = generation;
+        self.marker = marker;
+        self.stuck = None;
+        self.given_up.clear();
+    }
+
+    /// Copy any entries not already held, and clear the log once all
+    /// it holds is copied, if adopting it.
+    ///
+    /// Before copying, entry 1 and the newest entry held are compared
+    /// with the receiver's.  A clear restarts the log at a new entry 1,
+    /// so a difference is a clear this daemon did not make -- by hand,
+    /// or the firmware's own when its settings fall back to defaults --
+    /// and what follows is a new generation.  So is a count below the
+    /// highest entry held.  Entry 1 alone is not enough: stamps have a
+    /// one-second resolution and a clock not yet set counts from a stale
+    /// date, so two clears can leave identical markers.
+    ///
+    /// Not adopting, a full log that overwrites its oldest entries is
+    /// not copied at all: every new entry renumbers the rest, so the
+    /// numbers say nothing.  What is held stays.
     fn copy(
         &mut self,
         handle: &Handle,
         dialect: Dialect,
         log: &mut Log,
+        receiver: i64,
         deadline: Instant,
         attached: &str,
     ) -> Result<()> {
         let name = self.source.name;
-        let count = parse::int(&ask(handle, dialect, self.source.count, None)?)?;
-        if count < 1 {
+        if let Some(next) = log.log_clear_pending(self.source.table, receiver)? {
+            self.settle(handle, dialect, log, receiver, next)?;
+        }
+        let count = self.count(handle, dialect)?;
+        if !self.adopt && self.wrapping(handle, dialect, count, attached)? {
+            if !self.wrap_reported {
+                self.wrap_reported = true;
+                eprintln!(
+                    "smartclockd: the receiver's {name} is full and overwriting its oldest \
+                     entries, so its entry numbers cannot be trusted; not copying it until \
+                     it is cleared, wrapping is turned off (:DIAGnostic:LOG:WRAP 0), or \
+                     SMARTCLOCKD_ADOPT_LOG is set"
+                );
+            }
             return Ok(());
         }
-        // An entry count below the highest entry held means the log
-        // was cleared: those entries no longer exist and the receiver
-        // is numbering from one again, so what follows belongs to a new
-        // generation rather than overwriting the old one's history.
-        // So does the newest held entry no longer reading as it did.
-        // An error here ends the pass before anything is copied or
-        // erased on the strength of a span nobody checked.
-        let refilled = match self.copied {
-            Some((low, high)) if !self.verified && high <= count => {
-                let mut same = true;
-                for entry in [high, low, low + (high - low) / 2] {
-                    same = same && self.holds(handle, dialect, log, entry)?;
-                }
-                !same
-            }
-            _ => false,
-        };
-        self.verified = true;
-        if cleared(self.copied, count) || refilled {
-            self.generation += 1;
-            self.copied = None;
+        if self.still_held(handle, dialect, log, receiver, count)? == Some(false) {
+            self.begin(self.generation + 1, None);
             eprintln!(
-                "smartclockd: the {name} was cleared; \
-                 recording what follows as generation {}",
+                "smartclockd: the {name} no longer reads as copied: cleared other than by \
+                 this daemon, or overwritten while full; recording what follows as \
+                 generation {}",
                 self.generation
             );
         }
-        let (mut low, mut high) = seed(self.copied, count);
+        let held = self.held(log, receiver)?;
         let mut fresh = 0usize;
-        for entry in wanted(low, high, count, ENTRIES_PER_PASS) {
+        for entry in missing(count, &held, &self.given_up, ENTRIES_PER_PASS) {
             if Instant::now() >= deadline {
                 break;
             }
@@ -500,114 +575,312 @@ impl LogCopy {
                          (attempt {attempts} of {ATTEMPTS_PER_ENTRY}): {e:#}"
                     );
                     if attempts < ATTEMPTS_PER_ENTRY {
-                        // Leave the span short of it, so the next pass
-                        // asks for the same entry again.
+                        // The next pass asks for the same entry again.
                         self.stuck = Some((entry, attempts));
                         break;
                     }
                     eprintln!("smartclockd: giving up on {name} entry {entry}");
                     self.stuck = None;
+                    self.given_up.insert(entry);
                 }
             }
-            // Advanced whether or not the entry arrived, so an entry
-            // given up on cannot stop the walk reaching the ones past
-            // it.  The gap is in the database, and a walk of the whole
-            // log fills it.
-            if entry > high {
-                high = entry;
-            } else {
-                low = entry;
-            }
         }
-        // Committed even when the walk stopped early, so that the work
-        // a cut-short pass did is not done again by the next one.
-        self.copied = Some((low, high));
-        self.clear_if_full(handle, dialect, log, count, attached);
         if fresh > 0 {
             eprintln!(
                 "smartclockd: copied {fresh} {name} entries; {} of {count} now held",
-                high - low + 1
+                held.len() + fresh
             );
+        }
+        if self.adopt {
+            self.clear(handle, dialect, log, receiver, count, attached);
         }
         Ok(())
     }
 
-    /// Erase the receiver's log, once it is safe to.
+    /// Whether the receiver's log still reads as this generation holds
+    /// it: its count reaches the highest entry held, and entry 1 and
+    /// that entry read as held.  `None` with nothing held to compare.
+    fn still_held(
+        &self,
+        handle: &Handle,
+        dialect: Dialect,
+        log: &Log,
+        receiver: i64,
+        count: i64,
+    ) -> Result<Option<bool>> {
+        let Some(&highest) = self.held(log, receiver)?.last() else {
+            return Ok(None);
+        };
+        if count < highest {
+            return Ok(Some(false));
+        }
+        let compared = BTreeSet::from([1, highest]);
+        for entry in compared {
+            // An earlier version's copy, stopped partway, may not hold
+            // entry 1; there is nothing there to contradict.
+            let Some(held) = self.held_entry(log, receiver, entry)? else {
+                continue;
+            };
+            if self.read_entry(handle, dialect, entry)? != held {
+                return Ok(Some(false));
+            }
+        }
+        Ok(Some(true))
+    }
+
+    /// Clear the receiver's log, once all it holds is copied.
     ///
-    /// Triggered by a condition rather than scheduled, which is what
-    /// keeps it from happening twice: the receiver's own
-    /// log-almost-full bit has to be set, and clearing is what unsets
-    /// it.  A link that flaps therefore cannot erase repeatedly, and
-    /// there is no state to remember that it has already happened.
+    /// Nothing is cleared while an entry is missing here, nor when the
+    /// log holds only a "Log cleared" marker: clearing that writes a new
+    /// one, and so would clear again on every pass, an EEPROM write each
+    /// time.  The entry count goes with the command, and the receiver
+    /// refuses (-222) if it is no longer the log's, which stops an entry
+    /// that arrived since the count was read from being erased unread;
+    /// that entry is copied on the next pass and the clear tried again.
+    /// A full log that overwrites is the exception; see [`Self::guard`].
     ///
-    /// Three things have to hold, and the third is the instrument's.
-    /// The operator asked for it.  Every entry from one to `count` is
-    /// in the database, checked for gaps rather than counted.  And the
-    /// count passed with the command still matches, or the receiver
-    /// refuses with -222 -- which is what stops an entry that arrived
-    /// between the copy and the clear from being erased unread.
-    fn clear_if_full(
+    /// That the clear is being sent is recorded first, durably, so a
+    /// daemon or host that stops before seeing its outcome can tell on
+    /// restart whether the marker it then finds is its own.
+    fn clear(
         &mut self,
         handle: &Handle,
         dialect: Dialect,
         log: &mut Log,
+        receiver: i64,
         count: i64,
         attached: &str,
     ) {
-        if !self.clear_when_full {
-            return;
-        }
-        let Some(receiver) = log.current_receiver() else {
-            return;
-        };
+        let name = self.source.name;
         // Nothing here propagates.  Erasing the receiver's log is a
         // side errand of copying it, and a failure to decide whether to
-        // erase must not be reported as a failure to copy -- still less
-        // abandon the pass that was doing the copying.
-        let full = match ask(handle, dialect, CommandId::OperCondition, None)
-            .and_then(|line| Ok(u16::try_from(parse::int(&line)?)?))
-        {
-            Ok(bits) => OperationCondition::from_bits(bits).log_almost_full(),
+        // erase must not be reported as a failure to copy.
+        let held = match self.held(log, receiver) {
+            Ok(held) => held,
             Err(e) => {
-                eprintln!("smartclockd: could not read the operation condition: {e:#}");
+                eprintln!("smartclockd: could not check the copied {name}: {e:#}");
                 return;
             }
         };
-        if !full {
+        if count < 1 || (1..=count).any(|entry| !held.contains(&entry)) {
             return;
         }
-        match log.log_complete(self.source.table, receiver, self.generation, count) {
-            Ok(true) => {}
-            Ok(false) => {
-                eprintln!(
-                    "smartclockd: the receiver's log is nearly full but this one holds \
-                     fewer than its {count} entries; not clearing until the copy is complete"
-                );
-                return;
-            }
-            Err(e) => {
-                eprintln!("smartclockd: could not check the copied log: {e:#}");
-                return;
+        if count == 1 {
+            match self.held_entry(log, receiver, 1) {
+                Ok(Some((_, message))) if message == self.source.marker => return,
+                Ok(_) => {}
+                Err(e) => {
+                    eprintln!("smartclockd: could not check the copied {name}: {e:#}");
+                    return;
+                }
             }
         }
         // Asked again here because the erase cannot be undone: a unit
         // swapped in since the pass began would lose a log never copied.
         if !matches!(still_attached(handle, dialect, attached), Ok(true)) {
             eprintln!(
-                "smartclockd: not clearing the receiver's log: it could not be confirmed as the one copied"
+                "smartclockd: not clearing the receiver's {name}: it could not be confirmed as the one copied"
             );
             return;
         }
-        // The count is the guard, not a courtesy: without it the clear
-        // would take an entry written since the copy finished.
-        match send(handle, dialect, self.source.clear, Some(count)) {
-            Ok(()) => eprintln!(
-                "smartclockd: cleared the receiver's {}; all {count} entries \
-                 are held here and it can record again",
-                self.source.name
-            ),
-            Err(e) => eprintln!("smartclockd: could not clear the receiver's log: {e:#}"),
+        let guard = match self.guard(handle, dialect, log, receiver, count, attached) {
+            Ok(guard) => guard,
+            Err(e) => {
+                eprintln!("smartclockd: not clearing the receiver's {name}: {e:#}");
+                return;
+            }
+        };
+        let argument = match guard {
+            Guard::Count => Some(count),
+            Guard::Unguarded => {
+                eprintln!(
+                    "smartclockd: the receiver's {name} is full and overwriting, so its \
+                     count guards nothing; clearing it without the count"
+                );
+                None
+            }
+            Guard::Moved => {
+                eprintln!(
+                    "smartclockd: the receiver's {name} is full and overwriting, and moved \
+                     while it was copied; copying it again before clearing"
+                );
+                return;
+            }
+        };
+        let table = self.source.table;
+        let next = self.generation + 1;
+        if let Err(e) = log.begin_log_clear(table, receiver, next) {
+            eprintln!("smartclockd: not clearing the receiver's {name}: {e:#}");
+            return;
         }
+        match send(handle, dialect, self.source.clear, argument) {
+            Ok(()) => {
+                if let Err(e) = self.settle(handle, dialect, log, receiver, next) {
+                    eprintln!(
+                        "smartclockd: cleared the receiver's {name}, but could not read \
+                         what it left; settled on the next pass: {e:#}"
+                    );
+                }
+            }
+            Err(e) if guard_refused(&e) => {
+                eprintln!(
+                    "smartclockd: an entry reached the receiver's {name} while it was \
+                     copied; clearing once that is copied too"
+                );
+                if let Err(e) = log.settle_log_clear(table, receiver, None) {
+                    eprintln!("smartclockd: could not record the refused clear: {e:#}");
+                }
+            }
+            Err(e) => eprintln!(
+                "smartclockd: could not clear the receiver's {name}; whether it was \
+                 cleared is settled on the next pass: {e:#}"
+            ),
+        }
+    }
+
+    /// What can guard a clear of a log holding `count` entries, all
+    /// copied.
+    ///
+    /// The count, unless the log is full and overwriting
+    /// (`:DIAGnostic:LOG:WRAP`): then a new entry replaces the oldest
+    /// and the count stays where it was, so the receiver would clear
+    /// whatever arrived.  Instead entry 1 and the newest entry are read
+    /// again, and the log cleared without the count only if both read
+    /// as copied: an entry arriving during the copy moves every entry
+    /// down one, which entry 1 shows even when the newest matches.  An
+    /// entry arriving between that read and the clear is still lost.
+    fn guard(
+        &mut self,
+        handle: &Handle,
+        dialect: Dialect,
+        log: &Log,
+        receiver: i64,
+        count: i64,
+        attached: &str,
+    ) -> Result<Guard> {
+        if !self.wrapping(handle, dialect, count, attached)? {
+            return Ok(Guard::Count);
+        }
+        Ok(
+            if self.still_held(handle, dialect, log, receiver, count)? == Some(true) {
+                Guard::Unguarded
+            } else {
+                Guard::Moved
+            },
+        )
+    }
+
+    /// Whether a log holding `count` entries is full and overwriting
+    /// its oldest.  The setting is asked only of a log at the capacity
+    /// of the images that have it, and a receiver refusing it has none.
+    fn wrapping(
+        &mut self,
+        handle: &Handle,
+        dialect: Dialect,
+        count: i64,
+        attached: &str,
+    ) -> Result<bool> {
+        let Some(wrap) = self.source.wrap else {
+            return Ok(false);
+        };
+        let model = parse::identity(attached)?.model;
+        if self.no_wrap || count != wrap.capacity || spec_for(dialect, &model, wrap.query).is_none()
+        {
+            return Ok(false);
+        }
+        match ask(handle, dialect, wrap.query, None) {
+            Ok(line) => Ok(parse::int(&line)? != 0),
+            Err(e) if refused(&e) => {
+                self.no_wrap = true;
+                Ok(false)
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Settle a clear sent to begin generation `next`: whether it took,
+    /// and the marker it left, which is the daemon's own.
+    ///
+    /// It did not take if the log still reads as held.  It took if the
+    /// count fell below the highest entry held, or entry 1 is a "Log
+    /// cleared" it did not hold.  Otherwise a full overwriting log moved
+    /// and the clear never arrived: the next check starts a generation
+    /// and copies it again.  A clear may leave no marker: a failed page
+    /// write or a reset partway through leaves the log empty, and the
+    /// reset then logs its own entry first.  Anything but a marker in
+    /// entry 1 is the receiver's and is copied.
+    fn settle(
+        &mut self,
+        handle: &Handle,
+        dialect: Dialect,
+        log: &mut Log,
+        receiver: i64,
+        next: i64,
+    ) -> Result<()> {
+        let name = self.source.name;
+        let table = self.source.table;
+        let count = self.count(handle, dialect)?;
+        if self.still_held(handle, dialect, log, receiver, count)? == Some(true) {
+            log.settle_log_clear(table, receiver, None)?;
+            return Ok(());
+        }
+        let first = if count >= 1 {
+            Some(self.read_entry(handle, dialect, 1)?)
+        } else {
+            None
+        };
+        let shrank = self
+            .held(log, receiver)?
+            .last()
+            .is_none_or(|&highest| count < highest);
+        let marker = first
+            .filter(|(_, message)| message == self.source.marker)
+            .map(|(stamp, message)| LogMarker {
+                generation: next,
+                stamp,
+                message,
+            });
+        if !shrank && marker.is_none() {
+            log.settle_log_clear(table, receiver, None)?;
+            eprintln!(
+                "smartclockd: the clear of the receiver's {name} did not take, and the log \
+                 has moved since it was copied"
+            );
+            return Ok(());
+        }
+        log.settle_log_clear(table, receiver, marker.as_ref())?;
+        eprintln!("smartclockd: cleared the receiver's {name}; what follows is generation {next}");
+        self.begin(next, marker);
+        Ok(())
+    }
+
+    /// How many entries the receiver's log holds.
+    fn count(&self, handle: &Handle, dialect: Dialect) -> Result<i64> {
+        Ok(parse::int(&ask(handle, dialect, self.source.count, None)?)?)
+    }
+
+    /// The entry numbers this generation holds, its marker's among
+    /// them.
+    fn held(&self, log: &Log, receiver: i64) -> Result<BTreeSet<i64>> {
+        let mut held = log.log_held(self.source.table, receiver, self.generation)?;
+        if self.marker.is_some() {
+            held.insert(1);
+        }
+        Ok(held)
+    }
+
+    /// One of this generation's entries as held: entry 1 may be its
+    /// marker.
+    fn held_entry(
+        &self,
+        log: &Log,
+        receiver: i64,
+        entry: i64,
+    ) -> Result<Option<(Option<String>, String)>> {
+        if let (1, Some(marker)) = (entry, &self.marker) {
+            return Ok(Some((marker.stamp.clone(), marker.message.clone())));
+        }
+        log.log_entry(self.source.table, receiver, self.generation, entry)
     }
 
     /// Read one entry and record it, reporting whether the database
@@ -641,18 +914,6 @@ impl LogCopy {
         let text = parse::string(&line).unwrap_or(line.as_str());
         let (stamp, message) = split_entry(text);
         Ok((stamp.map(str::to_owned), message.to_owned()))
-    }
-
-    /// Whether the receiver's entry reads as the one held in this
-    /// generation.  An entry not held has nothing to contradict.
-    fn holds(&self, handle: &Handle, dialect: Dialect, log: &Log, entry: i64) -> Result<bool> {
-        let Some(receiver) = log.current_receiver() else {
-            return Ok(true);
-        };
-        let Some(held) = log.log_entry(self.source.table, receiver, self.generation, entry)? else {
-            return Ok(true);
-        };
-        Ok(held == self.read_entry(handle, dialect, entry)?)
     }
 }
 
@@ -736,39 +997,35 @@ fn take_errors(
     Ok(Drain::Unfinished)
 }
 
-/// Whether the log has been cleared since the held span was taken.
-///
-/// An entry count below the highest entry already held is the evidence:
-/// the receiver cannot have lost entries any other way, so it is
-/// numbering from one again and what is held describes entries that no
-/// longer exist.
-fn cleared(copied: Option<(i64, i64)>, count: i64) -> bool {
-    matches!(copied, Some((_, high)) if high > count)
-}
-
-/// The span to start this pass from.
-///
-/// An empty span at the top makes the walk begin at the newest entry
-/// and work down, which is where a cleared log and a first pass both
-/// start.
-fn seed(copied: Option<(i64, i64)>, count: i64) -> (i64, i64) {
-    match copied {
-        Some(span) if !cleared(copied, count) => span,
-        _ => (count + 1, count),
-    }
-}
-
-/// Which entries to read, in order, and no more than `budget` of them.
-///
-/// Upwards from the span first, because a new entry is why anyone is
-/// reading this, and then downwards through whatever was already in the
-/// receiver when the daemon started.  In that order so that taking any
-/// prefix leaves the span contiguous.
-fn wanted(low: i64, high: i64, count: i64, budget: usize) -> Vec<i64> {
-    (high + 1..=count)
-        .chain((1..low).rev())
+/// Which entries to read, in order, and no more than `budget` of them:
+/// those from 1 to `count` not held and not given up, lowest first, so
+/// entry 1, which a later clear is told by, is read first.
+fn missing(count: i64, held: &BTreeSet<i64>, given_up: &BTreeSet<i64>, budget: usize) -> Vec<i64> {
+    (1..=count)
+        .filter(|entry| !held.contains(entry) && !given_up.contains(entry))
         .take(budget)
         .collect()
+}
+
+/// Whether an error is the receiver refusing a command, as one without
+/// it does.
+fn refused(error: &anyhow::Error) -> bool {
+    matches!(
+        error.downcast_ref::<smartclock::error::Error>(),
+        Some(smartclock::error::Error::Device { .. })
+    )
+}
+
+/// Whether an error is the receiver refusing a guarded clear because
+/// the count sent with it was not the log's.
+fn guard_refused(error: &anyhow::Error) -> bool {
+    matches!(
+        error.downcast_ref::<smartclock::error::Error>(),
+        Some(smartclock::error::Error::Device {
+            code: GUARD_REFUSED,
+            ..
+        })
+    )
 }
 
 /// Send one logical command that answers with nothing.
@@ -938,13 +1195,12 @@ fn split_entry(text: &str) -> (Option<&str>, &str) {
 #[cfg(test)]
 mod tests {
     use super::Journal;
-    use super::cleared;
-    use super::seed;
+    use super::missing;
     use super::split_entry;
-    use super::wanted;
     use crate::db::Log;
     use crate::db::LogTable;
     use crate::scratch::Scratch;
+    use smartclock::command::CommandId;
     use smartclock::command::Dialect;
     use smartclock::device::Device;
     use smartclock::protocol::Drain;
@@ -958,88 +1214,43 @@ mod tests {
     use smartclock::types::ErrorEntry;
     use smartclock_sim::receiver::Receiver;
     use smartclock_sim::transport::SimTransport;
+    use std::collections::BTreeSet;
+    use std::sync::Arc;
+    use std::sync::Mutex;
+    use std::time::Duration;
 
-    /// One pass as `copy_log` runs it: seed the span, take a pass
-    /// worth of entries, advance the span the way the loop does.
-    ///
-    /// The arithmetic is where every failure mode of this module lives
-    /// and all of them are silent, so it is worth exercising apart from
-    /// the receiver it would otherwise need.
-    fn pass(copied: Option<(i64, i64)>, count: i64, budget: usize) -> (Vec<i64>, (i64, i64)) {
-        let (mut low, mut high) = seed(copied, count);
-        let entries = wanted(low, high, count, budget);
-        for &entry in &entries {
-            if entry > high {
-                high = entry;
-            } else {
-                low = entry;
-            }
-        }
-        (entries, (low, high))
+    fn set(entries: &[i64]) -> BTreeSet<i64> {
+        entries.iter().copied().collect()
     }
 
     #[test]
-    fn a_first_pass_starts_at_the_newest_entry_and_works_down() {
-        let (entries, span) = pass(None, 222, 4);
-        assert_eq!(entries, vec![222, 221, 220, 219]);
-        assert_eq!(span, (219, 222));
+    fn a_first_pass_starts_at_entry_one_and_works_up() {
+        assert_eq!(missing(222, &set(&[]), &set(&[]), 4), vec![1, 2, 3, 4]);
     }
 
     #[test]
-    fn the_backfill_resumes_where_it_stopped() {
-        let (entries, span) = pass(Some((219, 222)), 222, 4);
-        assert_eq!(entries, vec![218, 217, 216, 215]);
-        assert_eq!(span, (215, 222));
-    }
-
-    #[test]
-    fn new_entries_are_read_before_the_backfill_continues() {
-        // Two arrived while the backfill was still working down.  The
-        // new ones come first: they are why anyone is watching, and the
-        // old ones are not going anywhere.
-        let (entries, span) = pass(Some((100, 222)), 224, 4);
-        assert_eq!(entries, vec![223, 224, 99, 98]);
-        assert_eq!(span, (98, 224));
+    fn the_copy_resumes_at_the_lowest_entry_not_held() {
+        // A log an earlier version copied from its newest entry down,
+        // stopped partway: what it lacks is read from the bottom.
+        assert_eq!(
+            missing(222, &(219..=222).collect(), &set(&[]), 4),
+            vec![1, 2, 3, 4]
+        );
+        assert_eq!(
+            missing(224, &(1..=222).collect(), &set(&[]), 4),
+            vec![223, 224]
+        );
     }
 
     #[test]
     fn a_finished_copy_asks_for_nothing() {
-        let (entries, span) = pass(Some((1, 222)), 222, 16);
-        assert!(entries.is_empty());
-        assert_eq!(span, (1, 222));
+        assert!(missing(222, &(1..=222).collect(), &set(&[]), 16).is_empty());
+        assert!(missing(0, &set(&[]), &set(&[]), 16).is_empty());
     }
 
     #[test]
-    fn a_shorter_log_than_we_hold_is_a_clear() {
-        // What the generation counter turns on.  Nothing else can take
-        // entries away from the receiver, so a count below the highest
-        // entry held is the clear, and everything read after it belongs
-        // to a new run of the numbering.
-        assert!(cleared(Some((1, 222)), 2));
-        assert!(cleared(Some((200, 222)), 199));
-        // Not a clear: the log grew, or stood still, or nothing is held
-        // to compare against.
-        assert!(!cleared(Some((1, 222)), 222));
-        assert!(!cleared(Some((1, 222)), 223));
-        assert!(!cleared(None, 0));
-    }
-
-    #[test]
-    fn a_cleared_log_is_copied_again_from_the_top() {
-        // The count going backwards is the only sign that the log was
-        // cleared: the entry numbers restart at one and would otherwise
-        // read as entries already held.
-        let (entries, span) = pass(Some((1, 222)), 3, 16);
-        assert_eq!(entries, vec![3, 2, 1]);
-        assert_eq!(span, (1, 3));
-    }
-
-    #[test]
-    fn a_log_of_one_entry_is_copied_once_and_not_again() {
-        let (entries, span) = pass(None, 1, 16);
-        assert_eq!(entries, vec![1]);
-        assert_eq!(span, (1, 1));
-        assert!(pass(Some(span), 1, 16).0.is_empty());
+    fn an_entry_given_up_on_is_stepped_over() {
+        assert_eq!(missing(5, &set(&[1]), &set(&[2]), 2), vec![3, 4]);
     }
 
     /// The two ends of a real 58503A's log, read from the instrument.
@@ -1140,10 +1351,17 @@ mod tests {
         (handle, identity, dialect)
     }
 
+    /// How many entries of one generation of a receiver's log are held.
+    fn held(log: &Log, receiver: i64, generation: i64) -> usize {
+        log.log_held(LogTable::Diagnostic, receiver, generation)
+            .expect("the held entries")
+            .len()
+    }
+
     #[test]
-    fn a_unit_swapped_in_is_copied_from_its_own_newest_entry() {
+    fn a_unit_swapped_in_is_copied_from_its_own_first_entry() {
         let first_attachment = AttachmentId::default().next();
-        // The copied span belongs to a connection.  Carried across one,
+        // What is copied belongs to a connection.  Carried across one,
         // a unit swapped in for another whose whole log had been copied
         // would have its entries judged copied on the first unit's
         // progress and never read.
@@ -1155,7 +1373,7 @@ mod tests {
         let (first, identity, dialect) = simulated("A");
         log.note_receiver(&identity).expect("note the first unit");
         let a = log.current_receiver().expect("a receiver");
-        while log.log_complete(LogTable::Diagnostic, a, 0, 222).ok() != Some(true) {
+        while held(&log, a, 0) < 222 {
             journal.pass(&first, dialect, a, first_attachment, &identity, &mut log);
         }
 
@@ -1170,8 +1388,10 @@ mod tests {
             &identity,
             &mut log,
         );
-        let span = log.log_span(LogTable::Diagnostic, b, 0).expect("the span");
-        assert_eq!(span.map(|(_, newest)| newest), Some(222), "{span:?}");
+        let copied = log
+            .log_held(LogTable::Diagnostic, b, 0)
+            .expect("the held entries");
+        assert_eq!(copied.first(), Some(&1), "{copied:?}");
     }
 
     #[test]
@@ -1185,7 +1405,7 @@ mod tests {
         log.note_receiver(&expected).expect("note the unit");
         let a = log.current_receiver().expect("a receiver");
         let (answering, _, dialect) = simulated("B");
-        let mut journal = Journal::default().clearing_when_full();
+        let mut journal = Journal::default().adopting();
         journal.pass(
             &answering,
             dialect,
@@ -1194,132 +1414,921 @@ mod tests {
             &expected,
             &mut log,
         );
-        assert_eq!(
-            log.log_span(LogTable::Diagnostic, a, 0).expect("the span"),
-            None
-        );
+        assert_eq!(held(&log, a, 0), 0);
     }
 
-    #[test]
-    fn a_log_refilled_to_the_same_count_is_a_new_generation_and_not_erased() {
-        let simulated = Receiver::default();
+    /// What the line between the journal and a simulated receiver does
+    /// with one command on its way.
+    enum Line {
+        /// Deliver it and return its answer.
+        Deliver,
+        /// Deliver it and lose the answer, as a daemon stopped just after
+        /// sending it would.
+        LoseReply,
+        /// Lose it, as a daemon stopped just before sending it would.
+        Lose,
+    }
+
+    /// A simulated receiver whose requests go straight to its session,
+    /// each through a [`Line`] first, with no task polling it in
+    /// between.
+    struct Bench {
+        handle: Handle,
+        identity: String,
+        dialect: Dialect,
+        /// The receiver, for a test to act on as the world would.
+        receiver: Arc<Mutex<Receiver>>,
+    }
+
+    fn bench(
+        simulated: Receiver,
+        mut line: impl FnMut(&str, &Mutex<Receiver>) -> Line + Send + 'static,
+    ) -> Bench {
         let identity = simulated.identity.clone();
         let dialect = simulated.dialect;
         let transport = SimTransport::new(simulated);
-        let receiver = transport.receiver().clone();
-        let device = Device::open(Session::new(transport, Config::default()))
-            .expect("open the simulated receiver");
-        let (handle, _joiner) = task::spawn(device, Cadence::default());
-        let scratch = Scratch::new("refilled");
-        let path = scratch.path();
-        let mut log = Log::open(path).expect("open the database");
-        log.note_receiver(&identity).expect("note the receiver");
-        let id = log.current_receiver().expect("a receiver");
-
-        // Everything copied, with erasing off.
-        let mut journal = Journal::default();
-        while log.log_complete(LogTable::Diagnostic, id, 0, 222).ok() != Some(true) {
-            journal.pass(
-                &handle,
-                dialect,
-                id,
-                AttachmentId::default().next(),
-                &identity,
-                &mut log,
-            );
-        }
-
-        // Cleared and refilled while the daemon was away, then a
-        // restart that is allowed to erase.
-        receiver.lock().expect("receiver").refill_log();
-        let mut restarted = Journal::default().clearing_when_full();
-        restarted.pass(
-            &handle,
+        let receiver = Arc::clone(transport.receiver());
+        let shared = Arc::clone(&receiver);
+        let mut session = Session::new(transport, Config::default());
+        let (requests, queue) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            session.sync().expect("a prompt");
+            let lost = || smartclock::error::Error::Timeout {
+                waited: Duration::ZERO,
+                seen: String::new(),
+            };
+            for request in queue {
+                if let task::Request::Command { scpi, answer, .. } = request {
+                    let reply = match line(&scpi, &shared) {
+                        Line::Deliver => session.query(&scpi),
+                        Line::LoseReply => {
+                            let _ = session.query(&scpi);
+                            Err(lost())
+                        }
+                        Line::Lose => Err(lost()),
+                    };
+                    let _ = answer.send(reply);
+                }
+            }
+        });
+        Bench {
+            handle: Handle::new(requests, task::Shared::new()),
+            identity,
             dialect,
-            id,
-            AttachmentId::default().next().next(),
-            &identity,
-            &mut log,
-        );
-
-        assert_eq!(receiver.lock().expect("receiver").log_entries(), 222);
-        assert_eq!(
-            log.log_generation(LogTable::Diagnostic, id)
-                .expect("generation"),
-            1
-        );
-    }
-
-    #[test]
-    fn a_refilled_log_whose_newest_entry_reads_the_same_is_still_caught() {
-        let simulated = Receiver::default();
-        let identity = simulated.identity.clone();
-        let dialect = simulated.dialect;
-        let transport = SimTransport::new(simulated);
-        let receiver = transport.receiver().clone();
-        let device = Device::open(Session::new(transport, Config::default()))
-            .expect("open the simulated receiver");
-        let (handle, _joiner) = task::spawn(device, Cadence::default());
-        let scratch = Scratch::new("matching");
-        let path = scratch.path();
-        let mut log = Log::open(path).expect("open the database");
-        log.note_receiver(&identity).expect("note the receiver");
-        let id = log.current_receiver().expect("a receiver");
-
-        // Everything copied, with erasing off.
-        let mut journal = Journal::default();
-        while log.log_complete(LogTable::Diagnostic, id, 0, 222).ok() != Some(true) {
-            journal.pass(
-                &handle,
-                dialect,
-                id,
-                AttachmentId::default().next(),
-                &identity,
-                &mut log,
-            );
+            receiver,
         }
-
-        // Cleared and refilled while the daemon was away, then a
-        // restart that is allowed to erase.
-        receiver.lock().expect("receiver").refill_log_matching(222);
-        let mut restarted = Journal::default().clearing_when_full();
-        restarted.pass(
-            &handle,
-            dialect,
-            id,
-            AttachmentId::default().next().next(),
-            &identity,
-            &mut log,
-        );
-
-        assert_eq!(receiver.lock().expect("receiver").log_entries(), 222);
-        assert_eq!(
-            log.log_generation(LogTable::Diagnostic, id)
-                .expect("generation"),
-            1
-        );
     }
 
     /// A handle whose requests go straight to a simulated receiver's
     /// session, with no task polling it in between, and the receiver.
     fn served(simulated: Receiver) -> (Handle, String, Dialect) {
-        let identity = simulated.identity.clone();
-        let dialect = simulated.dialect;
-        let mut session = Session::new(SimTransport::new(simulated), Config::default());
-        let (requests, queue) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            session.sync().expect("a prompt");
-            for request in queue {
-                if let task::Request::Command { scpi, answer, .. } = request {
-                    let _ = answer.send(session.query(&scpi));
+        let bench = bench(simulated, |_, _| Line::Deliver);
+        (bench.handle, bench.identity, bench.dialect)
+    }
+
+    /// Whether a command is the diagnostic log's clear.
+    fn is_clear(scpi: &str) -> bool {
+        let clear = Dialect::Hp58503
+            .spec(CommandId::LogClear)
+            .expect("the clear")
+            .scpi;
+        scpi.starts_with(clear)
+    }
+
+    /// A receiver whose log was last cleared by hand and has recorded
+    /// `events` since: a log of their number and one.
+    fn cleared_by_hand(events: &[&str]) -> Receiver {
+        let mut simulated = Receiver::default();
+        simulated.clear_log();
+        for event in events {
+            simulated.log_event(event);
+        }
+        simulated
+    }
+
+    /// The events a small log holds after a clear by hand.
+    const EVENTS: [&str; 2] = ["Power on", "Holdover ended"];
+
+    /// A daemon's journal on a bench: its database and the receiver's
+    /// row in it.
+    struct Daemon {
+        /// Held for its drop, which removes the database.
+        _scratch: Scratch,
+        log: Log,
+        receiver: i64,
+    }
+
+    impl Daemon {
+        fn on(bench: &Bench, name: &str) -> Self {
+            let scratch = Scratch::new(name);
+            let mut log = Log::open(scratch.path()).expect("open the database");
+            log.note_receiver(&bench.identity)
+                .expect("note the receiver");
+            let receiver = log.current_receiver().expect("a receiver");
+            Self {
+                _scratch: scratch,
+                log,
+                receiver,
+            }
+        }
+
+        /// One pass of `journal`, as the attachment `attachment`.
+        fn pass(&mut self, journal: &mut Journal, bench: &Bench, attachment: AttachmentId) {
+            journal.pass(
+                &bench.handle,
+                bench.dialect,
+                self.receiver,
+                attachment,
+                &bench.identity,
+                &mut self.log,
+            );
+        }
+
+        /// Every diagnostic log row held, as generation, entry and
+        /// message.
+        fn rows(&self) -> Vec<(i64, i64, String)> {
+            self.log.log_rows(LogTable::Diagnostic).expect("the rows")
+        }
+    }
+
+    /// The rows of `messages`, numbered from `first`, in `generation`.
+    fn rows_of(generation: i64, first: i64, messages: &[&str]) -> Vec<(i64, i64, String)> {
+        (first..)
+            .zip(messages)
+            .map(|(entry, message)| (generation, entry, (*message).to_owned()))
+            .collect()
+    }
+
+    /// The rows the small log of [`cleared_by_hand`] is copied as: the
+    /// clear by hand is someone else's, so its marker is kept.
+    fn small_rows() -> Vec<(i64, i64, String)> {
+        rows_of(0, 1, &["Log cleared", EVENTS[0], EVENTS[1]])
+    }
+
+    /// Counts the clears sent to the receiver.
+    fn counting(
+        clears: &Arc<Mutex<usize>>,
+    ) -> impl FnMut(&str, &Mutex<Receiver>) -> Line + Send + 'static + use<> {
+        let clears = Arc::clone(clears);
+        move |scpi, _| {
+            if is_clear(scpi) {
+                *clears.lock().expect("clears") += 1;
+            }
+            Line::Deliver
+        }
+    }
+
+    #[test]
+    fn without_adoption_nothing_is_cleared_and_a_clear_by_hand_is_seen_by_entry_one() {
+        let clears = Arc::new(Mutex::new(0));
+        let bench = bench(cleared_by_hand(&EVENTS), counting(&clears));
+        let mut daemon = Daemon::on(&bench, "adopt-off");
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(daemon.rows(), small_rows());
+
+        // Cleared by hand, refilled past the count held: the count
+        // cannot show it, entry 1's new stamp does.
+        {
+            let mut receiver = bench.receiver.lock().expect("receiver");
+            receiver.clear_log();
+            for event in ["Power on", "Re-boot", "Holdover ended"] {
+                receiver.log_event(event);
+            }
+        }
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = small_rows();
+        expected.extend(rows_of(
+            1,
+            1,
+            &["Log cleared", "Power on", "Re-boot", "Holdover ended"],
+        ));
+        assert_eq!(daemon.rows(), expected);
+        assert_eq!(*clears.lock().expect("clears"), 0);
+        assert_eq!(bench.receiver.lock().expect("receiver").log_entries(), 4);
+    }
+
+    #[test]
+    fn adopting_commits_every_entry_before_clearing_and_keeps_no_marker_of_its_own() {
+        let scratch = Scratch::new("adopt-order");
+        let path = scratch.path().to_owned();
+        // What the database held each time a clear went out.
+        let held_at_clear = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&held_at_clear);
+        let bench = bench(cleared_by_hand(&EVENTS), move |scpi, _| {
+            if is_clear(scpi) {
+                let held: i64 = rusqlite::Connection::open(&path)
+                    .and_then(|conn| {
+                        conn.query_row("SELECT COUNT(*) FROM receiver_log", [], |row| row.get(0))
+                    })
+                    .expect("count the rows");
+                seen.lock().expect("held").push(held);
+            }
+            Line::Deliver
+        });
+        let mut log = Log::open(scratch.path()).expect("open the database");
+        log.note_receiver(&bench.identity)
+            .expect("note the receiver");
+        let mut daemon = Daemon {
+            receiver: log.current_receiver().expect("a receiver"),
+            log,
+            _scratch: scratch,
+        };
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(*held_at_clear.lock().expect("held"), vec![3]);
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").log_messages(),
+            vec!["Log cleared"]
+        );
+
+        // The receiver holds only the marker of the daemon's own clear:
+        // nothing stored, nothing to clear.
+        daemon.pass(&mut journal, &bench, attachment);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(daemon.rows(), small_rows());
+        assert_eq!(held_at_clear.lock().expect("held").len(), 1);
+
+        // An event after it is copied, as entry 2 of the next
+        // generation, and then cleared.
+        bench
+            .receiver
+            .lock()
+            .expect("receiver")
+            .log_event("Holdover started");
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = small_rows();
+        expected.extend(rows_of(1, 2, &["Holdover started"]));
+        assert_eq!(daemon.rows(), expected);
+        assert_eq!(*held_at_clear.lock().expect("held"), vec![3, 4]);
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").log_messages(),
+            vec!["Log cleared"]
+        );
+    }
+
+    /// A daemon adopting a small log, after its first clear: what it
+    /// holds and the bench.
+    fn adopted(name: &str, clears: &Arc<Mutex<usize>>) -> (Bench, Daemon, Journal) {
+        let bench = bench(cleared_by_hand(&EVENTS), counting(clears));
+        let mut daemon = Daemon::on(&bench, name);
+        let mut journal = Journal::default().adopting();
+        daemon.pass(&mut journal, &bench, AttachmentId::default().next());
+        assert_eq!(*clears.lock().expect("clears"), 1);
+        (bench, daemon, journal)
+    }
+
+    #[test]
+    fn a_clear_by_hand_or_by_the_firmware_is_kept_and_starts_a_generation() {
+        let clears = Arc::new(Mutex::new(0));
+        let (bench, mut daemon, mut journal) = adopted("adopt-by-hand", &clears);
+        let attachment = AttachmentId::default().next();
+        // The firmware's own clear, when its settings fall back to
+        // defaults, is the same clear as one by hand.
+        bench.receiver.lock().expect("receiver").clear_log();
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = small_rows();
+        expected.extend(rows_of(2, 1, &["Log cleared"]));
+        assert_eq!(daemon.rows(), expected);
+        // A log holding only a marker has nothing to clear, whoever
+        // wrote it.
+        assert_eq!(*clears.lock().expect("clears"), 1);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(daemon.rows(), expected);
+    }
+
+    #[test]
+    fn a_clear_that_left_no_marker_keeps_the_boot_entry_after_it_and_clears_it() {
+        let clears = Arc::new(Mutex::new(0));
+        let (bench, mut daemon, mut journal) = adopted("adopt-reset", &clears);
+        let attachment = AttachmentId::default().next();
+        {
+            // Reset partway through a clear: empty, no marker, then the
+            // boot's own entry.
+            let mut receiver = bench.receiver.lock().expect("receiver");
+            receiver.erase_log_without_marker();
+        }
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(daemon.rows(), small_rows());
+        bench
+            .receiver
+            .lock()
+            .expect("receiver")
+            .log_event("Re-boot");
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = small_rows();
+        expected.extend(rows_of(2, 1, &["Re-boot"]));
+        assert_eq!(daemon.rows(), expected);
+        assert_eq!(*clears.lock().expect("clears"), 2);
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").log_messages(),
+            vec!["Log cleared"]
+        );
+    }
+
+    #[test]
+    fn a_copy_stopped_partway_resumes_without_duplicates_and_then_clears() {
+        let events: Vec<String> = (0..40).map(|n| format!("Event {n}")).collect();
+        let events: Vec<&str> = events.iter().map(String::as_str).collect();
+        let clears = Arc::new(Mutex::new(0));
+        let bench = bench(cleared_by_hand(&events), counting(&clears));
+        let mut daemon = Daemon::on(&bench, "adopt-partway");
+        // One pass, then a restart.
+        daemon.pass(
+            &mut Journal::default().adopting(),
+            &bench,
+            AttachmentId::default().next(),
+        );
+        assert_eq!(held(&daemon.log, daemon.receiver, 0), 16);
+        assert_eq!(*clears.lock().expect("clears"), 0);
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next().next();
+        for _ in 0..3 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        let mut expected = vec![(0, 1, "Log cleared".to_owned())];
+        expected.extend(rows_of(0, 2, &events));
+        assert_eq!(daemon.rows(), expected);
+        assert_eq!(*clears.lock().expect("clears"), 1);
+    }
+
+    #[test]
+    fn a_daemon_stopped_after_committing_and_before_clearing_clears_on_restart() {
+        let clears = Arc::new(Mutex::new(0));
+        let bench = bench(cleared_by_hand(&EVENTS), counting(&clears));
+        let mut daemon = Daemon::on(&bench, "adopt-crash-commit");
+        // Everything committed by a pass that did not clear.
+        daemon.pass(
+            &mut Journal::default(),
+            &bench,
+            AttachmentId::default().next(),
+        );
+        daemon.pass(
+            &mut Journal::default().adopting(),
+            &bench,
+            AttachmentId::default().next().next(),
+        );
+        assert_eq!(daemon.rows(), small_rows());
+        assert_eq!(*clears.lock().expect("clears"), 1);
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").log_messages(),
+            vec!["Log cleared"]
+        );
+    }
+
+    /// A bench whose first clear meets `fate` on the line.
+    fn first_clear(fate: fn() -> Line) -> Bench {
+        let mut sent = false;
+        bench(cleared_by_hand(&EVENTS), move |scpi, _| {
+            if is_clear(scpi) && !sent {
+                sent = true;
+                return fate();
+            }
+            Line::Deliver
+        })
+    }
+
+    #[test]
+    fn a_daemon_stopped_before_its_clear_went_out_clears_on_restart() {
+        let bench = first_clear(|| Line::Lose);
+        let mut daemon = Daemon::on(&bench, "adopt-crash-before");
+        daemon.pass(
+            &mut Journal::default().adopting(),
+            &bench,
+            AttachmentId::default().next(),
+        );
+        assert_eq!(bench.receiver.lock().expect("receiver").log_entries(), 3);
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(daemon.rows(), small_rows());
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").log_messages(),
+            vec!["Log cleared"]
+        );
+    }
+
+    #[test]
+    fn a_daemon_stopped_after_clearing_and_before_recording_it_knows_its_own_marker() {
+        let bench = first_clear(|| Line::LoseReply);
+        let mut daemon = Daemon::on(&bench, "adopt-crash-after");
+        daemon.pass(
+            &mut Journal::default().adopting(),
+            &bench,
+            AttachmentId::default().next(),
+        );
+        // Cleared, and a new event since, while the daemon was down.
+        bench
+            .receiver
+            .lock()
+            .expect("receiver")
+            .log_event("Power on");
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = small_rows();
+        expected.extend(rows_of(1, 2, &["Power on"]));
+        assert_eq!(daemon.rows(), expected);
+        let marker = daemon
+            .log
+            .log_marker(LogTable::Diagnostic, daemon.receiver)
+            .expect("the marker")
+            .expect("one");
+        assert_eq!(marker.generation, 2);
+    }
+
+    #[test]
+    fn a_daemon_restarted_after_recording_its_clear_sends_nothing_and_copies_nothing() {
+        let clears = Arc::new(Mutex::new(0));
+        let (bench, mut daemon, _) = adopted("adopt-crash-recorded", &clears);
+        let mut journal = Journal::default().adopting();
+        daemon.pass(&mut journal, &bench, AttachmentId::default().next().next());
+        assert_eq!(daemon.rows(), small_rows());
+        assert_eq!(*clears.lock().expect("clears"), 1);
+    }
+
+    #[test]
+    fn an_entry_arriving_during_the_copy_is_copied_before_the_clear() {
+        let mut sent = 0usize;
+        let bench = bench(cleared_by_hand(&EVENTS), move |scpi, receiver| {
+            if is_clear(scpi) {
+                sent += 1;
+                if sent == 1 {
+                    receiver
+                        .lock()
+                        .expect("receiver")
+                        .log_event("Holdover started");
                 }
             }
+            Line::Deliver
         });
-        (
-            Handle::new(requests, task::Shared::new()),
-            identity,
-            dialect,
-        )
+        let mut daemon = Daemon::on(&bench, "adopt-guard");
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        // Refused: the newcomer is still there.
+        assert_eq!(bench.receiver.lock().expect("receiver").log_entries(), 4);
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = small_rows();
+        expected.extend(rows_of(0, 4, &["Holdover started"]));
+        assert_eq!(daemon.rows(), expected);
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").log_messages(),
+            vec!["Log cleared"]
+        );
+        // The refusal was the clear's answer, not a fault the receiver
+        // raised: nothing went to the error table.
+        assert_eq!(daemon.log.journal_counts().expect("count").0, 0);
+    }
+
+    /// A bench for a full log whose `:DIAGnostic:LOG:WRAP` reads
+    /// `wrap`, recording each clear sent and how often the setting was
+    /// asked; `arriving` is logged once, as the setting is first asked:
+    /// after the copy, before the newest entry is read again.
+    fn wrapping(
+        simulated: Receiver,
+        arriving: Option<&'static str>,
+        clears: &Arc<Mutex<Vec<String>>>,
+        asked: &Arc<Mutex<usize>>,
+    ) -> Bench {
+        let (clears, asked) = (Arc::clone(clears), Arc::clone(asked));
+        let wrap = Dialect::Hp58503
+            .spec(CommandId::LogWrap)
+            .expect("the query")
+            .scpi;
+        bench(simulated, move |scpi, receiver| {
+            if is_clear(scpi) {
+                clears.lock().expect("clears").push(scpi.to_owned());
+            }
+            if scpi == wrap {
+                let mut asked = asked.lock().expect("asked");
+                if *asked == 0
+                    && let Some(event) = arriving
+                {
+                    receiver.lock().expect("receiver").log_event(event);
+                }
+                *asked += 1;
+            }
+            Line::Deliver
+        })
+    }
+
+    /// The clear with its count, as the guarded clear sends it.
+    fn guarded(count: i64) -> String {
+        let clear = Dialect::Hp58503
+            .spec(CommandId::LogClear)
+            .expect("the clear")
+            .scpi;
+        format!("{clear} {count}")
+    }
+
+    /// A full log, 222 entries, whose wrap setting reads `wrap`.
+    fn full(wrap: Option<bool>) -> Receiver {
+        let mut simulated = Receiver::default();
+        simulated.log_wrap = wrap;
+        simulated
+    }
+
+    /// Passes until the receiver's log holds only a marker, at most
+    /// `passes` of them.
+    fn until_cleared(daemon: &mut Daemon, journal: &mut Journal, bench: &Bench, passes: usize) {
+        let attachment = AttachmentId::default().next();
+        for _ in 0..passes {
+            daemon.pass(journal, bench, attachment);
+            if bench.receiver.lock().expect("receiver").log_entries() == 1 {
+                return;
+            }
+        }
+        panic!("not cleared in {passes} passes");
+    }
+
+    /// Enough passes to copy a full log at sixteen entries a pass.
+    const FULL_COPY_PASSES: usize = 15;
+
+    #[test]
+    fn a_full_overwriting_log_is_copied_and_cleared_without_the_count() {
+        let (clears, asked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)));
+        let bench = wrapping(full(Some(true)), None, &clears, &asked);
+        let mut daemon = Daemon::on(&bench, "wrap-steady");
+        let mut journal = Journal::default().adopting();
+        until_cleared(&mut daemon, &mut journal, &bench, FULL_COPY_PASSES);
+        let clear = Dialect::Hp58503
+            .spec(CommandId::LogClear)
+            .expect("the clear")
+            .scpi;
+        assert_eq!(*clears.lock().expect("clears"), vec![clear.to_owned()]);
+        let rows = daemon.rows();
+        assert_eq!(rows.len(), 222);
+        assert!(rows.iter().all(|(generation, _, _)| *generation == 0));
+        // Its own marker is not stored.
+        daemon.pass(&mut journal, &bench, AttachmentId::default().next());
+        assert_eq!(daemon.rows().len(), 222);
+    }
+
+    #[test]
+    fn a_full_overwriting_log_that_moves_before_the_reread_is_copied_again_first() {
+        let (clears, asked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)));
+        let bench = wrapping(full(Some(true)), Some("Holdover started"), &clears, &asked);
+        let mut daemon = Daemon::on(&bench, "wrap-moved");
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next();
+        while *asked.lock().expect("asked") == 0 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        assert!(clears.lock().expect("clears").is_empty());
+        assert_eq!(bench.receiver.lock().expect("receiver").log_entries(), 222);
+        until_cleared(&mut daemon, &mut journal, &bench, FULL_COPY_PASSES);
+        assert_eq!(clears.lock().expect("clears").len(), 1);
+        let rows = daemon.rows();
+        assert_eq!(rows.len(), 2 * 222);
+        assert!(rows.contains(&(1, 222, "Holdover started".to_owned())));
+    }
+
+    #[test]
+    fn a_full_log_that_does_not_overwrite_is_cleared_with_the_count() {
+        for wrap in [Some(false), None] {
+            let (clears, asked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)));
+            let bench = wrapping(full(wrap), None, &clears, &asked);
+            let mut daemon = Daemon::on(&bench, "wrap-off");
+            let mut journal = Journal::default().adopting();
+            until_cleared(&mut daemon, &mut journal, &bench, FULL_COPY_PASSES);
+            assert_eq!(
+                *clears.lock().expect("clears"),
+                vec![guarded(222)],
+                "{wrap:?}"
+            );
+            assert_eq!(*asked.lock().expect("asked"), 1, "{wrap:?}");
+        }
+    }
+
+    #[test]
+    fn a_log_short_of_full_is_cleared_with_the_count_without_asking_whether_it_wraps() {
+        let (clears, asked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)));
+        let mut simulated = cleared_by_hand(&EVENTS);
+        simulated.log_wrap = Some(true);
+        let bench = wrapping(simulated, None, &clears, &asked);
+        let mut daemon = Daemon::on(&bench, "wrap-short");
+        let mut journal = Journal::default().adopting();
+        until_cleared(&mut daemon, &mut journal, &bench, 1);
+        assert_eq!(*clears.lock().expect("clears"), vec![guarded(3)]);
+        assert_eq!(*asked.lock().expect("asked"), 0);
+    }
+
+    /// A daemon not adopting, holding all of a full log that does not
+    /// overwrite, which then starts to and takes a new entry.
+    fn overwriting_unadopted(name: &str) -> (Bench, Daemon, Journal) {
+        let bench = bench(full(Some(false)), |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, name);
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        while held(&daemon.log, daemon.receiver, 0) < 222 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        {
+            let mut receiver = bench.receiver.lock().expect("receiver");
+            receiver.log_wrap = Some(true);
+            receiver.log_event("Holdover started");
+        }
+        for _ in 0..3 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        assert!(journal.diagnostic.wrap_reported);
+        let rows = daemon.rows();
+        assert_eq!(rows.len(), 222);
+        assert!(rows.iter().all(|(generation, _, _)| *generation == 0));
+        (bench, daemon, journal)
+    }
+
+    #[test]
+    fn without_adoption_a_full_overwriting_log_is_not_copied_until_cleared() {
+        let (bench, mut daemon, mut journal) = overwriting_unadopted("wrap-unadopted-clear");
+        {
+            let mut receiver = bench.receiver.lock().expect("receiver");
+            receiver.clear_log();
+            receiver.log_event("Power on");
+        }
+        daemon.pass(&mut journal, &bench, AttachmentId::default().next());
+        let mut expected = daemon.rows()[..222].to_vec();
+        expected.extend(rows_of(1, 1, &["Log cleared", "Power on"]));
+        assert_eq!(daemon.rows(), expected);
+        assert_eq!(bench.receiver.lock().expect("receiver").log_entries(), 2);
+    }
+
+    #[test]
+    fn without_adoption_a_full_log_is_copied_again_once_it_stops_overwriting() {
+        let (bench, mut daemon, mut journal) = overwriting_unadopted("wrap-unadopted-off");
+        bench.receiver.lock().expect("receiver").log_wrap = Some(false);
+        let attachment = AttachmentId::default().next();
+        while held(&daemon.log, daemon.receiver, 1) < 222 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        let rows = daemon.rows();
+        assert_eq!(rows.len(), 2 * 222);
+        assert_eq!(rows.last(), Some(&(1, 222, "Holdover started".to_owned())));
+    }
+
+    #[test]
+    fn an_overwriting_log_that_moves_during_the_last_pass_is_not_cleared() {
+        // The entry arriving while the last sixteen are read moves every
+        // entry down one: the newest, read after it, matches, but an
+        // entry already read now sits one place lower, unread.
+        let read_last = format!(
+            "{} 222",
+            Dialect::Hp58503
+                .spec(CommandId::LogRead)
+                .expect("the read")
+                .scpi
+        );
+        let clears = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&clears);
+        let mut moved = false;
+        let bench = bench(full(Some(true)), move |scpi, receiver| {
+            if scpi == read_last && !moved {
+                moved = true;
+                receiver
+                    .lock()
+                    .expect("receiver")
+                    .log_event("Holdover started");
+            }
+            if is_clear(scpi) {
+                seen.lock().expect("clears").push(scpi.to_owned());
+            }
+            Line::Deliver
+        });
+        let mut daemon = Daemon::on(&bench, "wrap-last-pass");
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next();
+        while held(&daemon.log, daemon.receiver, 0) < 222 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        assert!(clears.lock().expect("clears").is_empty());
+        until_cleared(&mut daemon, &mut journal, &bench, FULL_COPY_PASSES);
+        assert_eq!(clears.lock().expect("clears").len(), 1);
+        // The log as it stood after the move, copied whole.
+        assert_eq!(held(&daemon.log, daemon.receiver, 1), 222);
+        assert!(
+            daemon
+                .rows()
+                .contains(&(1, 222, "Holdover started".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_lost_unguarded_clear_on_a_log_that_then_moved_is_not_taken_for_done() {
+        let bench = bench(full(Some(true)), {
+            let mut sent = false;
+            move |scpi, _| {
+                if is_clear(scpi) && !sent {
+                    sent = true;
+                    return Line::Lose;
+                }
+                Line::Deliver
+            }
+        });
+        let mut daemon = Daemon::on(&bench, "wrap-lost");
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next();
+        while daemon
+            .log
+            .log_clear_pending(LogTable::Diagnostic, daemon.receiver)
+            .expect("pending")
+            .is_none()
+        {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        bench
+            .receiver
+            .lock()
+            .expect("receiver")
+            .log_event("Holdover started");
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(
+            daemon
+                .log
+                .log_marker(LogTable::Diagnostic, daemon.receiver)
+                .expect("the marker"),
+            None
+        );
+        assert_eq!(
+            daemon
+                .log
+                .log_clear_pending(LogTable::Diagnostic, daemon.receiver)
+                .expect("pending"),
+            None
+        );
+        assert_eq!(bench.receiver.lock().expect("receiver").log_entries(), 222);
+        until_cleared(&mut daemon, &mut journal, &bench, FULL_COPY_PASSES);
+        assert!(
+            daemon
+                .rows()
+                .contains(&(1, 222, "Holdover started".to_owned()))
+        );
+    }
+
+    /// A receiver whose clock stands still, cleared by hand and holding
+    /// `events` since, so every stamp, a later marker's too, is alike.
+    fn stopped_clock(events: &[&str]) -> Receiver {
+        let mut simulated = Receiver::default();
+        simulated.log_clock_stopped = true;
+        simulated.clear_log();
+        for event in events {
+            simulated.log_event(event);
+        }
+        simulated
+    }
+
+    #[test]
+    fn without_adoption_a_clear_leaving_an_identical_marker_is_seen_by_the_newest_entry() {
+        let bench = bench(stopped_clock(&EVENTS), |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, "same-stamp-off");
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        {
+            let mut receiver = bench.receiver.lock().expect("receiver");
+            receiver.clear_log();
+            receiver.log_event("Re-boot");
+            receiver.log_event("Holdover started");
+        }
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = small_rows();
+        expected.extend(rows_of(
+            1,
+            1,
+            &["Log cleared", "Re-boot", "Holdover started"],
+        ));
+        assert_eq!(daemon.rows(), expected);
+    }
+
+    #[test]
+    fn a_lost_reply_and_an_identical_marker_still_settle_as_cleared() {
+        let bench = {
+            let mut sent = false;
+            bench(stopped_clock(&EVENTS), move |scpi, _| {
+                if is_clear(scpi) && !sent {
+                    sent = true;
+                    return Line::LoseReply;
+                }
+                Line::Deliver
+            })
+        };
+        let mut daemon = Daemon::on(&bench, "same-stamp-on");
+        daemon.pass(
+            &mut Journal::default().adopting(),
+            &bench,
+            AttachmentId::default().next(),
+        );
+        // Cleared, marker alike to the one held as entry 1, and refilled
+        // to the count held while the daemon was down.
+        {
+            let mut receiver = bench.receiver.lock().expect("receiver");
+            receiver.log_event("Re-boot");
+            receiver.log_event("Holdover started");
+        }
+        daemon.pass(
+            &mut Journal::default().adopting(),
+            &bench,
+            AttachmentId::default().next().next(),
+        );
+        let mut expected = small_rows();
+        expected.extend(rows_of(1, 2, &["Re-boot", "Holdover started"]));
+        assert_eq!(daemon.rows(), expected);
+    }
+
+    #[test]
+    fn an_older_database_with_no_markers_and_a_partial_copy_is_finished_and_cleared() {
+        let clears = Arc::new(Mutex::new(0));
+        let bench = bench(cleared_by_hand(&EVENTS), counting(&clears));
+        let mut daemon = Daemon::on(&bench, "older");
+        // As an earlier version left it: newest first, stopped before
+        // entry 1, and nothing in meta.  The stamps are the simulated
+        // log clock's, a second an entry.
+        for (entry, stamp, message) in [
+            (3, "20050728.00:00:03", EVENTS[1]),
+            (2, "20050728.00:00:02", EVENTS[0]),
+        ] {
+            daemon
+                .log
+                .record_log_entry(LogTable::Diagnostic, 0, entry, Some(stamp), message)
+                .expect("record");
+        }
+        daemon.pass(
+            &mut Journal::default().adopting(),
+            &bench,
+            AttachmentId::default().next(),
+        );
+        assert_eq!(daemon.rows(), small_rows());
+        assert_eq!(*clears.lock().expect("clears"), 1);
+    }
+
+    #[test]
+    fn a_stale_marker_from_before_a_downgrade_is_ignored() {
+        let bench = bench(cleared_by_hand(&EVENTS), |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, "stale-marker");
+        daemon.pass(
+            &mut Journal::default(),
+            &bench,
+            AttachmentId::default().next(),
+        );
+        // Left by a newer daemon for generation 0, which an older one
+        // then filled from entry 1.
+        let table = LogTable::Diagnostic;
+        daemon
+            .log
+            .begin_log_clear(table, daemon.receiver, 0)
+            .expect("begin");
+        daemon
+            .log
+            .settle_log_clear(
+                table,
+                daemon.receiver,
+                Some(&crate::db::LogMarker {
+                    generation: 0,
+                    stamp: Some("19940101.00:00:00".to_owned()),
+                    message: "Log cleared".to_owned(),
+                }),
+            )
+            .expect("settle");
+        daemon.pass(
+            &mut Journal::default(),
+            &bench,
+            AttachmentId::default().next().next(),
+        );
+        assert_eq!(daemon.rows(), small_rows());
+    }
+
+    #[test]
+    fn a_log_refilled_to_the_same_count_is_a_new_generation() {
+        let bench = bench(Receiver::default(), |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, "refilled");
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        while held(&daemon.log, daemon.receiver, 0) < 222 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        // Cleared and refilled while the daemon was away, every entry
+        // but the newest reading differently.
+        bench
+            .receiver
+            .lock()
+            .expect("receiver")
+            .refill_log_matching(222);
+        daemon.pass(
+            &mut Journal::default(),
+            &bench,
+            AttachmentId::default().next().next(),
+        );
+        assert_eq!(
+            daemon
+                .log
+                .log_generation(LogTable::Diagnostic, daemon.receiver)
+                .expect("generation"),
+            1
+        );
     }
 
     #[test]

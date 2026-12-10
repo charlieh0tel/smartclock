@@ -270,11 +270,43 @@ attachment.  `smartclock-cli clear-error` asks the daemon to read the
 queue now (`Op::ClearErrors`), through the same reading and recording
 on the same thread, so nothing is read or recorded twice; it is open
 without `--allow-control`, since it takes only what the next pass
-would, and its reads are audited, being nobody's schedule.  `--adopt-log` erases the receiver's log once copied, so it
-records again: opt-in because irreversible, and only when the copy is
-complete and gap-free, the log-almost-full bit is set and `*IDN?`
-confirms the unit; the entry count goes with the command so the
-receiver refuses (-222) if an entry arrived in between.
+would, and its reads are audited, being nobody's schedule.
+
+The diagnostic log is copied from entry 1 up.  Before each copy the
+daemon compares the receiver's entry 1 and the newest entry it holds
+for the current generation with the receiver's: a clear leaves a new
+entry 1, so a difference, or a count below the highest entry held,
+starts a new generation.  Two points, not one, because stamps have a
+one-second resolution and a clock not yet set counts from a stale
+date, so two clears can leave identical markers.  This replaced
+re-reading three held entries once per attachment and copying newest
+first, then backwards: two queries a pass catch a clear while attached
+too, and copying upward holds entry 1 from the first pass.  The
+journal lists entries in the order they were stored, since entry
+numbers restart at every clear.
+
+`--adopt-log` clears the log after every committed copy, not only once
+it was nearly full, so it never fills and needs no dedupe (owner,
+2026-12-10: "clear the log if we adopt it so we can drop the dedupe").
+It is opt-in because irreversible, and clears only when every entry is
+held, the log holds more than a "Log cleared" entry (clearing that
+would write another, every pass) and `*IDN?` confirms the unit.  The
+entry count goes with the command so the receiver refuses (-222) if an
+entry arrived in between.  A full log that `:DIAG:LOG:WRAP?` says
+overwrites keeps its count, so there the owner's ruling is "Read the
+wrap setting; copy all, then clear unguarded": the daemon clears
+without the count once entry 1 and the newest entry read again as
+copied.  An entry arriving between that read and the clear is lost.
+Without `--adopt-log` such a log is not copied at all, since its entry
+numbers move with every entry; the daemon says so once per attachment.
+The marker the daemon's own clear leaves is not stored, since it
+records the daemon's act; one it did not cause is, as an event.  It is
+kept in `meta` instead, as that generation's entry 1, with a note
+written before each clear goes out, so a restart between the clear and
+seeing its marker still recognizes the marker as its own.  That note
+is the one write made with `synchronous = FULL`, which syncs the
+entries committed before it, so the copy also survives a host power
+loss.  No schema change: `meta` already holds key-value state.
 
 ### Disconnection is a first-class state
 

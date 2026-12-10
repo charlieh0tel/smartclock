@@ -74,6 +74,15 @@ struct Table {
 /// The schema version this build script understands.
 const SCHEMA: u32 = 6;
 
+/// `names` as the items of a Rust string slice literal.
+fn quoted(names: &[String]) -> String {
+    names
+        .iter()
+        .map(|m| format!("{m:?}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 fn variant(id: &str) -> String {
     id.split('_')
         .map(|part| {
@@ -268,12 +277,7 @@ fn main() {
                 "dangerous" => "Dangerous",
                 other => panic!("unknown class {other:?} on command {:?}", c.id),
             };
-            let models = spec
-                .models
-                .iter()
-                .map(|m| format!("{m:?}"))
-                .collect::<Vec<_>>()
-                .join(", ");
+            let models = quoted(&spec.models);
             let evidence = match spec.evidence.as_str() {
                 "manual" => "Manual",
                 "firmware" => "Firmware",
@@ -325,12 +329,7 @@ fn main() {
         out.push_str("];\n\n");
     }
 
-    let complete = table
-        .complete
-        .iter()
-        .map(|m| format!("{m:?}"))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let complete = quoted(&table.complete);
     out.push_str(
         "/// Models whose lists name every command asked of them, so a\n\
          /// command that leaves one out is not asked of it.\n",

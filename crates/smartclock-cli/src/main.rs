@@ -37,6 +37,7 @@ use smartclock::defaults::DAEMON;
 use smartclock::defaults::RUN_DIR;
 use smartclock::defaults::SENSORD;
 use smartclock::device::Device;
+use smartclock::device::LOG_WRAP_CAPACITY;
 use smartclock::device::dialect_for;
 use smartclock::error::Error;
 use smartclock::parse;
@@ -1098,7 +1099,24 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
     }
 
     println!("\nLog");
-    show("entries", device.log_count().map(|n| n.to_string()));
+    show(
+        "entries",
+        device.log_count().map(|n| {
+            entries_text(
+                n,
+                n == LOG_WRAP_CAPACITY && device.log_wrap().unwrap_or(false),
+            )
+        }),
+    );
+}
+
+/// The `entries` line: a full log that overwrites says so.
+fn entries_text(count: i64, wrapping: bool) -> String {
+    if wrapping {
+        format!("{count}, full and overwriting")
+    } else {
+        count.to_string()
+    }
 }
 
 /// A receiver's date, corrected first: almost every receiver of this

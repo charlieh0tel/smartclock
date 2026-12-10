@@ -12,6 +12,7 @@ use simulator::simulating;
 use simulator::simulating_endless;
 use simulator::simulator;
 use simulator::text;
+use smartclock::device::LOG_WRAP_CAPACITY;
 use smartclock_sim::receiver::Receiver;
 
 /// A command the table marks raw.  The simulator does not know it and
@@ -101,4 +102,69 @@ fn probe_skips_a_query_too_long_for_one_exchange() {
         "{stdout}"
     );
     assert!(stdout.contains(", 1 skipped"), "{stdout}");
+}
+
+/// A query that asks a log whether it overwrites.
+const WRAP: &str = ":DIAGnostic:LOG:WRAP?";
+
+/// A receiver whose table lists the wrap query, answering `wrap`.
+fn wrap_receiver(wrap: bool) -> Receiver {
+    let mut receiver = Receiver::default();
+    receiver.identity = "HEWLETT-PACKARD,58503B,3800A00000,1.01.04".to_owned();
+    receiver.log_wrap = Some(wrap);
+    receiver
+}
+
+/// The `entries` line `diagnose` printed against `receiver`, and
+/// whether it asked the wrap query.
+fn entries_line(receiver: Receiver) -> (String, bool) {
+    let (device, sent) = simulating(receiver);
+    let output = cli(&["--device", &device, "diagnose"]);
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let entries = stdout
+        .lines()
+        .find_map(|line| line.trim_start().strip_prefix("entries"))
+        .expect("entries line")
+        .trim()
+        .to_owned();
+    (entries, text(&sent).contains(WRAP))
+}
+
+#[test]
+fn diagnose_says_a_full_log_that_overwrites_is_not_copied() {
+    let (entries, asked) = entries_line(wrap_receiver(true));
+    assert!(asked);
+    assert_eq!(entries, "222, full and overwriting");
+}
+
+#[test]
+fn diagnose_prints_the_plain_count_of_a_full_log_that_stops() {
+    assert_eq!(entries_line(wrap_receiver(false)), ("222".to_owned(), true));
+}
+
+#[test]
+fn diagnose_does_not_ask_a_log_below_capacity_whether_it_overwrites() {
+    let mut receiver = wrap_receiver(true);
+    receiver.clear_log();
+    assert!(receiver.log_entries() < LOG_WRAP_CAPACITY);
+    let (entries, asked) = entries_line(receiver);
+    assert!(!asked);
+    assert!(!entries.contains("overwriting"), "{entries}");
+}
+
+#[test]
+fn diagnose_prints_the_plain_count_when_the_receiver_refuses_the_query() {
+    let mut receiver = wrap_receiver(true);
+    receiver.log_wrap = None;
+    assert_eq!(receiver.log_entries(), LOG_WRAP_CAPACITY);
+    assert_eq!(entries_line(receiver), ("222".to_owned(), true));
+}
+
+#[test]
+fn diagnose_does_not_ask_a_model_whose_firmware_lacks_the_query() {
+    let mut receiver = Receiver::default();
+    receiver.log_wrap = Some(true);
+    assert_eq!(receiver.log_entries(), LOG_WRAP_CAPACITY);
+    assert_eq!(entries_line(receiver), ("222".to_owned(), false));
 }

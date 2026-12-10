@@ -40,6 +40,7 @@
 use anyhow::Result;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
+use smartclock::device::LOG_WRAP_CAPACITY;
 use smartclock::device::spec_for;
 use smartclock::parse;
 use smartclock::protocol::Drain;
@@ -198,11 +199,7 @@ const DIAGNOSTIC_LOG: LogSource = LogSource {
     marker: "Log cleared",
     wrap: Some(Wrap {
         query: CommandId::LogWrap,
-        // 74 pages of three on the 58503B 1.01.04, Z3805A 1.01.03,
-        // Z3815A 4010 and Z3817A 3752
-        // (`third_party/firmware/rewritten/58503b-1.01.04/log.c` 17,
-        // 349-353); only the images without the query hold 225.
-        capacity: 222,
+        capacity: LOG_WRAP_CAPACITY,
     }),
 };
 
@@ -1926,9 +1923,11 @@ mod tests {
         format!("{clear} {count}")
     }
 
-    /// A full log, 222 entries, whose wrap setting reads `wrap`.
+    /// A full log, 222 entries, whose wrap setting reads `wrap`, on a
+    /// model that has the setting.
     fn full(wrap: Option<bool>) -> Receiver {
         let mut simulated = Receiver::default();
+        simulated.identity = WRAPPING_MODEL.to_owned();
         simulated.log_wrap = wrap;
         simulated
     }
@@ -1945,6 +1944,10 @@ mod tests {
         }
         panic!("not cleared in {passes} passes");
     }
+
+    /// The 58503B 1.01.04 has `:DIAGnostic:LOG:WRAP?`; the 58503A of
+    /// the default simulator does not.
+    const WRAPPING_MODEL: &str = "HEWLETT-PACKARD,58503B,3800A00000,1.01.04";
 
     /// Enough passes to copy a full log at sixteen entries a pass.
     const FULL_COPY_PASSES: usize = 15;
@@ -2009,12 +2012,26 @@ mod tests {
     fn a_log_short_of_full_is_cleared_with_the_count_without_asking_whether_it_wraps() {
         let (clears, asked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)));
         let mut simulated = cleared_by_hand(&EVENTS);
+        simulated.identity = WRAPPING_MODEL.to_owned();
         simulated.log_wrap = Some(true);
         let bench = wrapping(simulated, None, &clears, &asked);
         let mut daemon = Daemon::on(&bench, "wrap-short");
         let mut journal = Journal::default().adopting();
         until_cleared(&mut daemon, &mut journal, &bench, 1);
         assert_eq!(*clears.lock().expect("clears"), vec![guarded(3)]);
+        assert_eq!(*asked.lock().expect("asked"), 0);
+    }
+
+    #[test]
+    fn a_model_without_the_setting_is_not_asked_whether_it_wraps() {
+        let (clears, asked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)));
+        let mut simulated = Receiver::default();
+        simulated.log_wrap = Some(true);
+        let bench = wrapping(simulated, None, &clears, &asked);
+        let mut daemon = Daemon::on(&bench, "wrap-unlisted");
+        let mut journal = Journal::default().adopting();
+        until_cleared(&mut daemon, &mut journal, &bench, FULL_COPY_PASSES);
+        assert_eq!(*clears.lock().expect("clears"), vec![guarded(222)]);
         assert_eq!(*asked.lock().expect("asked"), 0);
     }
 

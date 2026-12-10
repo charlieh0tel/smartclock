@@ -340,6 +340,12 @@ impl<T: Transport> Device<T> {
         parse::int(&line)
     }
 
+    /// Whether a full diagnostic log overwrites its oldest entry.
+    pub fn log_wrap(&mut self) -> Result<bool> {
+        let line = self.ask(CommandId::LogWrap)?;
+        Ok(parse::int(&line)? != 0)
+    }
+
     /// The whole status screen, scraped.
     ///
     /// This is the only source of per-satellite elevation, azimuth and
@@ -397,6 +403,13 @@ pub fn dialect_for(model: &str) -> Dialect {
         Dialect::Hp58503
     }
 }
+
+/// The most entries a diagnostic log that can wrap holds: 74 pages of
+/// three on the 58503B 1.01.04, Z3805A 1.01.03, Z3815A 4010 and Z3817A
+/// 3752 (`third_party/firmware/rewritten/58503b-1.01.04/log.c` 17,
+/// 349-353).  The Z3801A 3543 and Z3805A 3543B hold 225 and cannot
+/// wrap.
+pub const LOG_WRAP_CAPACITY: i64 = 222;
 
 /// How `dialect` spells `id` for a `model`, if that model is asked it
 /// at all (`asked`).

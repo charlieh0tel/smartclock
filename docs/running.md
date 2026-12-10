@@ -370,7 +370,8 @@ The "Log cleared" entry each of its own clears leaves is not stored.
 Before sending a clear the daemon notes in the database that it is
 going out, and syncs that note and every entry before it to disk, so
 neither a daemon restart nor a host power loss after that point loses
-or duplicates an entry.
+or duplicates an entry.  `smartclock-cli diagnose` says on its entries line
+when the log is full and overwriting.
 
 The receiver does not signal a full log.  "Log Almost Full" is bit 6
 of the operation group, and the factory default for

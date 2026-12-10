@@ -19,7 +19,9 @@ own instructions with `m68k-linux-gnu-objdump -D -b binary -m
 m68k:cpu32`.  Every claim is **read** from the code unless it is marked
 **inferred**.  The firmware only writes registers and reads bits; what
 the FPGA's design does between them is never in the code, so every
-statement about which edge starts or stops the count is an inference.
+statement about which edge starts or stops the count is an inference
+from it, marked "settled" with where the netlist settles it
+(`z3805a-trace.md`).
 
 ## The register port
 

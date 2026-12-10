@@ -7,7 +7,7 @@ bitstream.  Its first slices are done: an evaluator that runs the
 six designs' netlists and agrees with each netlist's Icarus
 run, counter fast-forward, which moves it on between events as the
 evaluator would, and the board running it, fast-forwarded, opt-in
-but on the Z3816A's and the 58503B's boards, which have no hand model
+but on the Z3815A's, the Z3816A's and the 58503B's boards, which have no hand model
 ("Status").
 This records the decisions, for review, and the work left.  The decode
 and the gate-level traces it rests on are `docs/firmware/outputs.md`
@@ -137,9 +137,9 @@ the Z3816A's board's clocks too (`z3816a_board`):
   pulse (`board/fpga/pins.rs`), which the Z3817A's design has not, its
   1 PPS on P78 beside a second 1 PPS in on P84, so `netlists.rs` gives
   its netlist no board wiring and its board runs its hand model; the model's time is P7's phase, so the steered oscillator
-  steers it.  `--fpga-design lca` asks for it in a run; the Z3816A's
-  and the 58503B's board files say it (`tests/boot_z3816a.rs` and
-  `tests/boot_58503b.rs` boot them).  The Z3805A
+  steers it.  `--fpga-design lca` asks for it in a run; the Z3815A's,
+  the Z3816A's and the 58503B's board files say it (`tests/boot_z3815a.rs`,
+  `tests/boot_z3816a.rs` and `tests/boot_58503b.rs` boot them).  The Z3805A
   3543B's configuration picks the Z3805A's netlist and the 58503A's
   the 58503A/Z3801A's (`tests/boot_lca.rs`), and the Z3805A boots on it
   and answers as on the hand model, an ignored test.  Between the bus's
@@ -427,9 +427,9 @@ another design's bitstream runs that design or is refused.  A board file may add
 `bitstream = "z3805a"` to assert the netlist it expects, which a board
 test checks against its images, as `each_board_file_names_its_images_design`
 checks the design names now.  The behavioral names stay until the LCA
-model replaces them.  Two board files say `design = "lca"` already,
-with `bitstream` naming their netlists, since neither design is a hand
-model's: `z3816a.toml` and `58503b.toml`, whose images boot and lock on it (`tests/boot_z3816a.rs`,
+model replaces them.  Three board files say `design = "lca"` already,
+with `bitstream` naming their netlists, since none of their designs is a hand
+model's: `z3815a.toml`, `z3816a.toml` and `58503b.toml`, whose images boot and lock on it (`tests/boot_z3815a.rs`, `tests/boot_z3816a.rs`,
 `tests/boot_58503b.rs`, each ignored but when asked; docs/emulator.md,
 "What the boot shows").
 
@@ -669,7 +669,7 @@ once for each reset or configuration of the design, is done once.
 
 - **The decode readout is settled.**  The pipeline pins the viewer to
   the commit `make check-fpga-decoder` validates against XACT; at
-  upstream pull request #3 (`02c1a56`), `netdump.js` decodes the five
+  upstream pull request #3 (`02c1a56`), `netdump.js` decodes the six
   designs to the same netlists as at the pin, and the test designs
   agree with XACT at both (`check-decoder-upstream`;
   `fpga-comparison.md`, "Provenance").

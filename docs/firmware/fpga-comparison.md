@@ -236,7 +236,8 @@ From the read maps (**simulated**) and the netlists (**read**):
   bit 0 the toggle's complement; and the start and stop mechanism.  They
   share neither the divider nor the clocks.
 
-Only the 58503A's and Z3801A's bitstream is shared byte for byte.
+The 58503A's and Z3801A's share one bitstream byte for byte, and the
+Z3805A 3543B's and 1.01.03's another.
 
 ### The Z3815A's and Z3816A's P7 divider and P38, P40
 

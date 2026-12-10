@@ -323,7 +323,7 @@ The bench Z3805A (3625A01487, 3543B-A) also works the same way, at
 `216daf929b293be02bfd92ed61cca8c7e70d577696f2567a12f01905f6998792`:
 the same reset vector, its revision string `3543B` at `0x12eee`, where
 the Z3801A image has `3543`, and 281 of its 512 kilobytes different
-from `z3801a-3543.bin`.  Its console words are the Z3801A's, all 242.
+from `z3801a-3543.bin`.  Its console words are the Z3801A's, all of them (`pforth/models.md`).
 Its EEPROM, `third_party/firmware/images/eeprom/z3805a-3625A01487-eeprom.bin`, opens with
 `Z3805A`, `3625A01487` and `AS` where the Z3801A's has `AQ`; its
 diagnostic log is stamped with calendar dates where the Z3801A's uses
@@ -461,7 +461,7 @@ there.  The unpacker takes the same opcodes.
   to 10⁻⁷ is 10⁻⁸ here (`0x44a3a`).  With no valid reading in ten
   seconds, `pll_normal` sets the mean to 0 and still runs the update
   (`0x44bb4` falls through to `0x44bd2`), where the Z3816A skips it.
-  Its G is the fixed +6.25 × 10⁻¹³ noted above, and `pll_debug`
+  Its G is the fixed +6.25 × 10⁻¹³ (`loop.md`, "In every image"), and `pll_debug`
   (`0x1b4d8`) stores to `0x102539`.
 
 ## Resetting the GPS engine from the console
@@ -562,7 +562,7 @@ the board, not in the image.  The Z3801 dialect does not poll it.
 Hewlett-Packard 1993, assembled from four AM29F010 dumps as
 `third_party/NOTICE` describes.  It enters at `0x550` like the Z3801A's
 image and is 42 % byte-identical to it, the block `0x70000` to
-`0x7ffff` wholly so.  The bench receiver reports 3704-C, a later
+`0x7ffff` all but its boot sum's four bytes at `0x7fffc`.  The bench receiver reports 3704-C, a later
 revision, so what follows is read from 3633 and stated of it.  Its
 SCPI tree has the same node layout, so the paths resolve the same
 way; `scpi/58503a-3633.txt` lists them and `scpi/58503a.md` checks
@@ -617,7 +617,7 @@ them against the command table.
   the +15 V, 5 V and −15 V rails, 3 the oscillator current and 7 the
   antenna current; 1 and 5, at 4.0, are the two oven readings, whose
   tolerance messages call one `Primary oven voltage` (`0x23cb6`) --
-  which of the two is not determined here.
+  channel 5, which their test reads.
 - *The console.*  The diagnostic word table (`pforth/models.md`
   counts it) has, among its words, `cal` where the Z3816A has `xcal`
   -- the same routine, printing
@@ -628,7 +628,7 @@ them against the command table.
   `:SYSTem:PON` (keyword `0x561df`, handler `0x3038e`, action
   `0x45da2`, which zeroes `0x100000` to `0x100bc7` and executes `trap
   #12`), as 3704 does (handler `0x3061a`, action `0x45e94`); only the
-  Z3801A and Z3805A images lack it.
+  Z3801A 3543 and Z3805A 3543B images lack it.
 
 Revision 3704, read from the bench receiver itself
 (`third_party/firmware/images/58503a-3704.bin`), has the same term in the same three

@@ -107,9 +107,10 @@ entry from `0x44c70` to `0x44cb2` is type 2.  The `:GPS:POSition`
 handler `FUN_0003c268` posts the entry at `0x44c9a`, six bytes before
 `:SYSTem:PON`'s, whose function is `FUN_00049da2`.  `PON` is a keyword of the
 Z3816A image (`0x5a280`), both 58503A images (`console.md`, "The
-58503A image"), the Z3815A's and the 58503B's (`../scpi/`); the Z3801A's image has the same `:SYSTem:PRESet` action,
+58503A image"), the Z3815A's, the 58503B's, the Z3805A 1.01.03's and
+the Z3817A's (`../scpi/`); the Z3801A's image has the same `:SYSTem:PRESet` action,
 `FUN_00045cca` (`0x2f66a` passes its list at `0x41392`), and no `PON`,
-nor has the Z3805A's.  Owners report that newer firmware accepts
+nor has the Z3805A 3543B's.  Owners report that newer firmware accepts
 `:SYSTem:PON` and older refuses it, which matches: on 2026-09-27 the
 bench Z3801A (3543) and Z3805A (3543B) both refused it.
 
@@ -253,7 +254,7 @@ invalidates both EEPROM settings records, the first step of
 rewrites the defaults.
 
 What the settings records hold, in the Z3816A, is a table at `0x42648`
-of the parameter structures (above, "Restarting"): 23 numeric records,
+of the parameter structures (above): 23 numeric records,
 then from `0x426a4` 18 toggles.  `FUN_000421a2` packs their cells into
 the record at `0x4000c0` (`Warning: Entire nv register is being
 used` when they fill it), and `FUN_000424a6` reads them back at
@@ -265,7 +266,7 @@ the root task start the console instead of SCPI, is the first toggle
 
 ## The installer
 
-Read from all five images; the bench check of entry and exit is below.
+Read from every image; the bench check of entry and exit is below.
 
 - *Where it lives.*  Below `0x10000` (Z3816A: `0x20000`), in flash the
   installer never erases or writes: the writable range runs from
@@ -284,8 +285,9 @@ record stream "Forced installer entry" describes, at `0x8000` to
 `0x128ea` in those two images (`0x8000` to `0x128ce` in the Z3816A),
 unpacked into `0x100400` to `0x10ac50`.
 - *Which share one.*  Compared byte for byte below `0x10000` (the
-  Z3816A, Z3815A and 58503B: `0x20000`): the Z3801A's and Z3805A's are
-  identical, and the Z3815A's and 58503B's differ only in four bytes at
+  Z3816A, Z3815A, 58503B and Z3817A: `0x20000`): the Z3801A's and both
+  Z3805As' are identical, the Z3817A's and 58503B's are identical, and
+  the Z3815A's and 58503B's differ only in four bytes at
   `0x4000`, `55 55 aa aa` in the Z3815A where the 58503B's are erased,
   outside the record stream, so the two unpack to the same installer.
   The rest differ from each other: 3633 and 3704 share 37 % of their
@@ -331,8 +333,8 @@ unpacked into `0x100400` to `0x10ac50`.
   word at `0x7fffe` (reset code `0x526`--`0x53a`).  The 58503B
   1.01.04 and the Z3815A 4010 carry the same routine, instruction for
   instruction, at `0x45e`.  Its erase handler
-  starts at `0x20000` and erases three 128 KiB blocks.  All five
-  images pass their own sums.
+  starts at `0x20000` and erases three 128 KiB blocks.  Every
+  image passes its own sums.
 - *Erase and download (Peru installer, read).*  A command word goes
   to both parts of a pair at once, the command in both bytes, at the
   pair's base plus twice the parts' unlock addresses: `0xaaaa` and

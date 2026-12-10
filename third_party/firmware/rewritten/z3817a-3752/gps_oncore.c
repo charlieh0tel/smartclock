@@ -386,7 +386,7 @@ void gps_receiver_abilities_update(void) {
 /* What @@Bn's and @@En's decoders do after their fields, the same in
  * both: the alarm limit made 10 ns, Time RAIM known and
  * GPS_FIELD_592_PPS_CONTINUOUS by the 1PPS mode, and the time it came
- * (0x56c2c to 0x56c6e), where the 58503A's set traim_message_arrived
+ * (0x56c2c to 0x56c6e), where the 58503A's set gps_raim_fresh
  * alone. */
 static void gps_oncore_raim_received(oncore_raim_fields* raim) {
   static const int32_t ALARM_SCALE = 10;

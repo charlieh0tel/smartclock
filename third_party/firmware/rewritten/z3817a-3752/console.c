@@ -373,9 +373,9 @@ void console_halt_hook(void) {
  * off (0x2b104). */
 void diag_efc_comp(uint32_t on) { s3_test_mode_set(on); }
 
-/* The word efc_comp_debug: efc_adc_debug, its argument's low byte
+/* The word efc_comp_debug: efc_compensation_debug, its argument's low byte
  * (0x2b114). */
-void diag_efc_comp_debug(uint32_t debug) { efc_adc_debug = debug; }
+void diag_efc_comp_debug(uint32_t debug) { efc_compensation_debug = debug; }
 
 /* The word pll_rep: the EFC history's ends, the loop's largest time
  * constant and the figures of merit; the Z3815A's without the last

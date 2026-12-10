@@ -1530,7 +1530,7 @@ primary	function	missing		0x4b112	gps_receiver_status_reset	applications/gps/rec
 primary	function	changed	references	0x4b168	gps_receiver_status_update	applications/gps/receiver	306	0x4cbbc	766	0.332	replaced: its callers call this routine in its place; 99 -> 256 instructions: 57 replaced, 173 inserted, 16 deleted; calls added: %pc@(bit_is_set), %pc@(uptime_elapsed), get_uptime, status_hardware_condition; first: linkw %fp,#-8 -> linkw %fp,#-10 | moveb %fp@(8),%d7 -> moveb %fp@(8),%d4 | tstb %d7 -> tstb %d4
 primary	function	identical	exact	0x4b420	gps_status_alternate	applications/gps/receiver	6	0x4cfd8	6		
 primary	function	changed	similar	0x4b426	command_monitor_init	applications/gps/receiver	72	0x4cfde	66	0.970	17 -> 16 instructions: 10 replaced, 0 inserted, 1 deleted; first: clrb %a2@(1343); clrb %a2@(1355) -> clrb %a2@(1769); clrb %a2@(1781) | moveb #1,%a2@(1342); clrb %a2@(1352) -> moveb #1,%a2@(1768); clrb %a2@(1778)
-primary	function	changed	similar	0x4b46e	command_monitor	applications/gps/receiver	70	0x4d020	56	0.812	17 -> 15 instructions: 7 replaced, 0 inserted, 2 deleted; first: moveal #gps,%a4; movel #status_message_arrived,%d2 -> moveal #gps,%a3; movel #get_uptime,%d4
+primary	function	changed	similar	0x4b46e	command_monitor	applications/gps/receiver	70	0x4d020	56	0.812	17 -> 15 instructions: 7 replaced, 0 inserted, 2 deleted; first: moveal #gps,%a4; movel #gps_status_fresh,%d2 -> moveal #gps,%a3; movel #get_uptime,%d4
 primary	function	relocated	masked	0x4b79a	gps_response_reset	applications/gps/oncore	18	0x4d4f0	18		
 primary	function	missing		0x4b7ac	gps_response_lookup	applications/gps/oncore	84				
 primary	function	missing		0x4b800	gps_receive_expect	applications/gps/oncore	70				
@@ -2668,8 +2668,8 @@ primary	global	relocated	references	0x1017f2	gps_last_command	data	4	0x1016b6	0
 primary	global	relocated	references	0x1017f6	command_log	data	428	0x101e5c	0		
 primary	label	missing		0x1019a2	command_log_snapshot	data	428				
 primary	global	relocated	references	0x101b4e	raim_suspect_time	data	4	0x10258c	0		
-primary	global	relocated	references	0x101b54	status_message_arrived	data	1	0x139d2	0		
-primary	label	missing		0x101b55	traim_message_arrived	data	1				
+primary	global	relocated	references	0x101b54	gps_status_fresh	data	1	0x139d2	0		
+primary	label	missing		0x101b55	gps_raim_fresh	data	1				
 primary	global	relocated	references	0x101b56	gps_request_step	data	20	0x102592	0		
 primary	label	missing		0x101b6a	gps_status_print_interval	data	1				
 primary	label	missing		0x101b6b	gps_status_print_count	data	1				

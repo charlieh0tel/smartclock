@@ -379,7 +379,7 @@ static void pllp_abandon_ack(void) {
   }
 }
 
-/* The power-up recovery stage: raises powerup_flag, waits for a reading,
+/* The power-up recovery stage: raises outer_oven_enabled, waits for a reading,
  * after a failed one for another, and sets the clock from the reference;
  * done unless a hold cause, failed if one, as a pll_stage_result
  * (0x4b6f6).  The Z3815A's. */
@@ -416,7 +416,7 @@ uint8_t pll_reference_check(bool again) {
       break;
     case PLL_REFERENCE_START:
     default:
-      powerup_flag = 1;
+      outer_oven_enabled = 1;
       interval_rearm(INTERVAL_ARM_CALIBRATE);
       pll.reference_check_state = PLL_REFERENCE_FIRST;
       break;

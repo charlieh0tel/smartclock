@@ -476,10 +476,10 @@ void oven_warmup_reset(void) {
   oven_warmup_seconds = WARM_UP_SECONDS;
 }
 
-/* Clears hmon_unread_flag, starts the health monitor's step at its first
+/* Clears outer_oven_checks, starts the health monitor's step at its first
  * channel and the warm-up time afresh (0x31fde). */
 void hmon_reset(void) {
-  hmon_unread_flag = 0;
+  outer_oven_checks = 0;
   hmon_channel_index = ADC_CHANNEL_0;
   oven_warmup_reset();
 }
@@ -543,8 +543,8 @@ static const uint32_t PUCK_ALIVE_SECONDS = 10;
  * counted to five; after them, with corrections on, the error is added to
  * puck.error_sum, whose thousandth is the correction, back to 0 past
  * 500000; and the EFC written is pll.efc, plus the correction while
- * corrections are on.  While efc_adc_debug is 1 it prints the error, the
- * correction, the EFC written and the reading, whatever the error.  The
+ * corrections are on.  While efc_compensation_debug is 1 it prints the error,
+ * the correction, the EFC written and the reading, whatever the error.  The
  * Z3815A 4010's efc_adc_correct adds a thousandth of each error to the
  * correction, restarts it from the error over :DADC and logs an error out
  * of range. */
@@ -578,7 +578,7 @@ void efc_adc_correct(void) {
       puck.efc_written = pll.efc;
     }
   }
-  if (efc_adc_debug == DEBUG_ON) {
+  if (efc_compensation_debug == DEBUG_ON) {
     debug_printf("err= %d corr= %f efc= %f adc= %d\r\n", error,
                  float_to_double(puck.correction),
                  float_to_double(puck.efc_written), efc_adc_reading);
@@ -934,17 +934,17 @@ uint8_t gps_pps_check(void) {
   return checked;
 }
 
-/* Clears both pulse monitors, powerup_flag, the health monitor's step,
+/* Clears both pulse monitors, outer_oven_enabled, the health monitor's step,
  * :DIAGnostic:TMODe and the lamps' state, and starts the oscillator's
  * link afresh: the ADC reading expected of pll.efc, no correction and no
  * error sum, corrections on for an oscillator of kind 0 and off for any
- * other, the link taken for alive for 10 s, efc_adc_debug off and
+ * other, the link taken for alive for 10 s, efc_compensation_debug off and
  * puck.field_0d set (0x34524).  The Z3815A 4010's starts its port E link,
  * its corrections always on. */
 void pps_monitors_reset(void) {
   gps_pps_monitor_reset();
   internal_pps_monitor_reset();
-  powerup_flag = 0;
+  outer_oven_enabled = 0;
   hmon_reset();
   diag_tmode_state = 0;
   diag_tmode_data = 0;
@@ -958,7 +958,7 @@ void pps_monitors_reset(void) {
   puck.correction_restart = oscillator_type == 0;
   puck_alive = 1;
   puck_alive_until = get_uptime() + PUCK_ALIVE_SECONDS;
-  efc_adc_debug = 0;
+  efc_compensation_debug = 0;
   puck.field_0d = 1;
 }
 

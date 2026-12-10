@@ -221,7 +221,7 @@ void oncore_position_message(void) {
     gps_status_print_count = 0;
     gps_debug_status();
   }
-  status_message_arrived = 1;
+  gps_status_fresh = 1;
 }
 
 /* Decodes @@Ba, the six-channel position and status (0x506bc). */
@@ -336,7 +336,7 @@ uint8_t* oncore_extension_8_message(uint8_t* cursor, uint8_t* record) {
  * (0x50924). */
 uint8_t* oncore_traim_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_raim_field_codes);
-  traim_message_arrived = 1;
+  gps_raim_fresh = 1;
   return cursor;
 }
 
@@ -344,7 +344,7 @@ uint8_t* oncore_traim_message(uint8_t* cursor, uint8_t* record) {
  * (0x50946). */
 uint8_t* oncore_traim_8_message(uint8_t* cursor, uint8_t* record) {
   cursor = oncore_decode_fields(cursor, record, oncore_raim_8_field_codes);
-  traim_message_arrived = 1;
+  gps_raim_fresh = 1;
   return cursor;
 }
 

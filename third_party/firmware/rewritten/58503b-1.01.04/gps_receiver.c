@@ -1017,7 +1017,7 @@ enum {
 };
 
 /* A used satellite's level class, 1 to 9: an SS level past the
- * thresholds sky_ss_thresholds lists, a C/N level in steps of 3 dB-Hz
+ * thresholds satellite_view_vp_levels lists, a C/N level in steps of 3 dB-Hz
  * from 26, below 32 class 1 (0x54378 to 0x543c2). */
 static uint8_t sky_level_class(int16_t level) {
   static const int16_t CN_LOWEST = 32;
@@ -1027,7 +1027,7 @@ static uint8_t sky_level_class(int16_t level) {
 
   if ((gps.field_608 & GPS_FIELD_608_SIGNAL_SS) != 0) {
     while (level_class < SKY_LEVEL_HIGHEST &&
-           sky_ss_thresholds[level_class - 1] < level) {
+           satellite_view_vp_levels[level_class - 1] < level) {
       level_class++;
     }
     return level_class;

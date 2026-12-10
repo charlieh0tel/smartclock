@@ -1858,7 +1858,7 @@ Around it: `raim_suspect_time` (`0x101b4e`) is the uptime at which
 `raim_monitor` (`0x4b01e`) sets `gps.raim_assessment` to
 `GPS_RAIM_ALARM_DETECTED` (2); four seconds on with the solution still
 not OK it makes it `GPS_RAIM_ALARM` (3).
-`status_message_arrived` and `traim_message_arrived` (`0x101b54`,
+`gps_status_fresh` and `gps_raim_fresh` (`0x101b54`,
 `0x101b55`) are set by `oncore_position_message` and
 `oncore_traim_message` (`0x4f85c`) and taken by the status monitor in
 `command_monitor` (`0x4b46e`).  The console word `abr_stat`

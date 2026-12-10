@@ -6993,8 +6993,8 @@ extern gps_running_command * gps_last_command; /* 001017f2 */
 extern gps_command_log command_log; /* 001017f6 */
 extern gps_command_log command_log_snapshot; /* 001019a2 */
 extern uint32_t raim_suspect_time; /* 00101b4e */
-extern uint8_t status_message_arrived; /* 00101b54 */
-extern uint8_t traim_message_arrived; /* 00101b55 */
+extern uint8_t gps_status_fresh; /* 00101b54 */
+extern uint8_t gps_raim_fresh; /* 00101b55 */
 extern gps_script_step gps_request_step; /* 00101b56 */
 extern uint8_t gps_status_print_interval; /* 00101b6a */
 extern uint8_t gps_status_print_count; /* 00101b6b */
@@ -8685,7 +8685,7 @@ __asm__(".set sqrt_seed_a, 0x00061b94");
 __asm__(".set sqrt_seed_b, 0x00061b9c");
 __asm__(".set status_byte, 0x00102b4c");
 __asm__(".set status_conditions, 0x0002f838");
-__asm__(".set status_message_arrived, 0x00101b54");
+__asm__(".set gps_status_fresh, 0x00101b54");
 __asm__(".set status_monitor_result, 0x00101429");
 __asm__(".set status_negative_conditions, 0x00028720");
 __asm__(".set status_object, 0x00102eb8");
@@ -8829,7 +8829,7 @@ __asm__(".set ticks_since_internal_pps, 0x001037da");
 __asm__(".set ticks_since_pps, 0x001037d8");
 __asm__(".set time_zone_change_pending, 0x00102551");
 __asm__(".set timecode_compare_wraps, 0x00100bd2");
-__asm__(".set traim_message_arrived, 0x00101b55");
+__asm__(".set gps_raim_fresh, 0x00101b55");
 __asm__(".set two_to_32, 0x00041300");
 __asm__(".set uint8_t_0010142a, 0x0010142a");
 __asm__(".set warm_start, 0x001037df");

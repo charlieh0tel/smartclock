@@ -400,7 +400,7 @@ void gpsm_task(void) {
   command_log_clear();
   status_snapshots_frozen = 0;
   status_snapshot_last_time = 0;
-  gps_tracking_countdown = 0;
+  tracking_log_countdown = 0;
   for (;;) {
     bool taken = false;
     bool complete;
@@ -459,13 +459,13 @@ void gpsm_task(void) {
     gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
     gps_receiver_status_update(GPS_RECEIVER_ALTERNATE, gps_status_alternate());
     if (nv_settings.tracking_log == 0) {
-      gps_tracking_countdown = 0;
+      tracking_log_countdown = 0;
     } else {
-      if (gps_tracking_countdown == 1) {
+      if (tracking_log_countdown == 1) {
         satellite_view_gather();
       }
-      if (gps_tracking_countdown != 0) {
-        gps_tracking_countdown--;
+      if (tracking_log_countdown != 0) {
+        tracking_log_countdown--;
       }
     }
     if (status_screen_print_interval != 0) {

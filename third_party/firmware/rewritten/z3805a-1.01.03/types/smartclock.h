@@ -3419,7 +3419,7 @@ typedef struct satellite_list_entry {
 /* What a Sat View cell shows, a nibble of satellite_view.cells, each the
  * index of its character in satellite_view_print's " 123456789*.^-v+"
  * (0x4f96e), as satellite_view_gather leaves it (0x4f4ca to 0x4f5a2). */
-typedef enum __attribute__((packed)) sky_cell_code {
+typedef enum __attribute__((packed)) satellite_view_cell {
   SKY_CELL_NONE = 0,
   SKY_CELL_LEVEL_FIRST = 1, /* a used satellite's scaled signal
                                strength, 1 to 9, averaged with the
@@ -3432,16 +3432,16 @@ typedef enum __attribute__((packed)) sky_cell_code {
   SKY_CELL_DOPPLER_NEAR_ZERO = 13,
   SKY_CELL_DOPPLER_NEGATIVE = 14,
   SKY_CELL_DOPPLER_MIXED = 15, /* more than one of the three */
-} sky_cell_code;
+} satellite_view_cell;
 
-/* satellite_view' hours: satellite_view_clear clears the 0x19 bytes as
+/* satellite_view's hours: satellite_view_clear clears the 0x19 bytes as
  * one (0x4f39a). */
-typedef struct sky_statistics_hours {
+typedef struct satellite_view_hours {
   uint8_t range[24]; /* +0x00: by the local hour, the fewest satellites
                         used in its high nibble and the most in its low
                         (0x4f6b8 to 0x4f6fa); 0xf0 at the hour's start */
   uint8_t current;   /* +0x18: the hour being gathered */
-} sky_statistics_hours;
+} satellite_view_hours;
 
 /* The Sat View page's statistics, satellite_view at 0x1022c6:
  * satellite_view_gather gathers them, satellite_view_clear clears them
@@ -3449,12 +3449,12 @@ typedef struct sky_statistics_hours {
 typedef struct satellite_view_state {
   uint8_t cells[72][9];       /* +0x000: by azimuth in 5 degree steps
                                  and elevation in 10 degree steps, two
-                                 sky_cell_code, the upper 5 degrees of
+                                 satellite_view_cell, the upper 5 degrees of
                                  elevation in the high nibble (0x4f45c
                                  to 0x4f4c6) */
   uint32_t hours_seen;        /* +0x288: a bit for each local hour
                                  gathered (0x4f706) */
-  sky_statistics_hours hours; /* +0x28c */
+  satellite_view_hours hours; /* +0x28c */
   uint8_t hour_average[24];   /* +0x2a5: by the hour, average rounded
                                  (0x4f788) */
   uint8_t pad_2bd;

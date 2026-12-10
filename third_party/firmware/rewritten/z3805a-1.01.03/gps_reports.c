@@ -732,7 +732,7 @@ void satellite_view_gather(void) {
  * average, which alone is '.', each line cut after its last mark
  * above three; and the current hour marked '-' under them (0x4a6f4). */
 void satellite_view_print(void) {
-  /* A cell's character by its sky_cell_code (0x4f96e). */
+  /* A cell's character by its satellite_view_cell (0x4f96e). */
   static const char SYMBOLS[] = " 123456789*.^-v+";
   static const uint8_t COUNTS_LEAST = 6;
   static const int8_t CUT_ABOVE = 3;

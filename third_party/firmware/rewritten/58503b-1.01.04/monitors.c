@@ -635,10 +635,10 @@ void oven_warmup_reset(void) {
   oven_warmup_seconds = WARM_UP_SECONDS;
 }
 
-/* Clears hmon_unread_flag, starts the health monitor's step at its first
+/* Clears outer_oven_checks, starts the health monitor's step at its first
  * channel and the warm-up afresh (0x315e8), as the Z3817A 3752's. */
 void hmon_reset(void) {
-  hmon_unread_flag = 0;
+  outer_oven_checks = 0;
   hmon_channel_index = ADC_ANTENNA_VOLTAGE;
   oven_warmup_reset();
 }

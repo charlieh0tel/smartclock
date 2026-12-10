@@ -528,7 +528,7 @@ void puck_link_clock(void) {
 void pps_monitors_reset(void) {
   gps_pps_monitor_reset();
   internal_pps_monitor_reset();
-  powerup_flag = 0;
+  outer_oven_enabled = 0;
   hmon_reset();
   diag_tmode_state = 0;
   diag_tmode_data = 0;

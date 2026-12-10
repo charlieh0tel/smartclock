@@ -7339,7 +7339,7 @@ extern int8_t status_screen_print_interval; /* 001014db */
 extern uint8_t gps_response_buffer[294]; /* 001014dc */
 extern uint8_t * gps_response_cursor; /* 00101602 */
 extern gps_statistics gps_counts; /* 00101606 */
-extern uint8_t gps_tracking_countdown; /* 00101646 */
+extern uint8_t tracking_log_countdown; /* 00101646 */
 extern uint8_t gps_command_message[80]; /* 00101647 */
 extern char gps_last_program_message[80]; /* 00101697 */
 extern gps_framing_state gps_receive_state; /* 001016e7 */
@@ -8466,7 +8466,7 @@ __asm__(".set gps_step_Aw_set, 0x00057782");
 __asm__(".set gps_step_Ax_set, 0x0005778a");
 __asm__(".set gps_step_Ay_set, 0x00057792");
 __asm__(".set gps_task_state, 0x001016ee");
-__asm__(".set gps_tracking_countdown, 0x00101646");
+__asm__(".set tracking_log_countdown, 0x00101646");
 __asm__(".set gpsx_arguments, 0x00102c80");
 __asm__(".set gpsx_exchange, 0x00103d62");
 __asm__(".set gpsx_sent_count, 0x00102c6c");

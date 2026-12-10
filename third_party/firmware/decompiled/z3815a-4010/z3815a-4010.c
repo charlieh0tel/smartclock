@@ -8052,7 +8052,7 @@ extern uint8_t fpga_programming; /* 001021ca */
 extern uint8_t gps_pps_dead; /* 001021cc */
 extern uint8_t internal_pps_dead; /* 001021cd */
 extern uint8_t internal_pps_count; /* 001021ce */
-extern uint8_t powerup_flag; /* 001021cf */
+extern uint8_t outer_oven_enabled; /* 001021cf */
 extern uint8_t diag_tmode_state; /* 001021d0 */
 extern uint16_t diag_tmode_data; /* 001021d2 */
 extern uint8_t efc_compensation_debug; /* 001021d4 */
@@ -9549,7 +9549,7 @@ __asm__(".set powers_of_ten_by_25_mantissas, 0x0006f8e2");
 __asm__(".set powers_of_ten_float_21, 0x00046dc6");
 __asm__(".set powers_of_ten_times_five, 0x000224a6");
 __asm__(".set powers_of_ten_times_five_float, 0x000229a0");
-__asm__(".set powerup_flag, 0x001021cf");
+__asm__(".set outer_oven_enabled, 0x001021cf");
 __asm__(".set pps_cable_delay_offset, 0x001023c0");
 __asm__(".set pps_exchange, 0x00100e7c");
 __asm__(".set pps_message, 0x00100e64");

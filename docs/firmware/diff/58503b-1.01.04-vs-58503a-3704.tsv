@@ -1611,7 +1611,7 @@ primary	function	missing		0x4c80e	gps_script_lookup	applications/gps/requests	36
 primary	function	changed	similar	0x4c90c	gps_init	applications/gps/task	114	0x52e5c	140	0.881	27 -> 32 instructions: 6 replaced, 6 inserted, 1 deleted; calls added: other:0x5421c; first: clrb %a2@(1310); moveb #1,%a2@(1393) -> clrb %a2@(1388) | - -> moveb #1,%a2@(1493) | clrb %a2@(1350); clrb %a2@(1372) -> clrb %a2@(1428); clrb %a2@(1450)
 primary	function	relocated	masked	0x4c97e	gps_link_reset	applications/gps/task	16	0x52ee8	16		
 primary	function	changed	similar	0x4c98e	gps_request_admitted	applications/gps/requests	50	0x52ef8	56	0.811	17 -> 20 instructions: 9 replaced, 3 inserted, 0 deleted; first: - -> moveb %sp@(4),%d1 | beqs L+46; cmpib #1,%sp@(4) -> beqs L+52; cmpib #1,%d1 | beqs L+46 -> beqs L+52
-primary	function	changed	similar	0x4c9c0	gpsm_task	applications/gps/task	346	0x52f30	346	0.990	99 -> 99 instructions: 22 replaced, 1 inserted, 1 deleted; first: linkw %fp,#-222 -> linkw %fp,#-192 | movel #status_screen_print_interval,%d6; movel #gps_response_buffer,%d7 -> movel #status_screen_print_interval,%d7 | - -> clrb status_message_arrived
+primary	function	changed	similar	0x4c9c0	gpsm_task	applications/gps/task	346	0x52f30	346	0.990	99 -> 99 instructions: 22 replaced, 1 inserted, 1 deleted; first: linkw %fp,#-222 -> linkw %fp,#-192 | movel #status_screen_print_interval,%d6; movel #gps_response_buffer,%d7 -> movel #status_screen_print_interval,%d7 | - -> clrb gps_status_fresh
 primary	function	relocated	masked	0x4cfbc	raim_request_arguments	applications/gps/task	138	0x5353a	138		
 primary	function	changed	similar	0x4d046	gps_console_request	applications/gps/task	60	0x535c4	82	0.710	13 -> 18 instructions: 5 replaced, 5 inserted, 0 deleted; first: subal #56,%a0; cmpal #24,%a0 -> subal #64,%a0; cmpal #25,%a0 | orib #82,%a2@(60,%d0:w); oriw #112,%a0@(132) -> orib #102,%a4@(74,%d0:w); oriw #132,%sr
 primary	function	changed	references	0x4d156	command_log_clear	applications/gps/reports	16	0x53722	16	1.000	4 -> 4 instructions: 2 replaced, 0 inserted, 0 deleted; first: movel %a0,%a0@(424); movel %a0,%a0@(420) -> movel %a0,%a0@(1024); movel %a0,%a0@(1020)
@@ -1667,8 +1667,8 @@ primary	function	relocated	masked	0x5076c	oncore_almanac_status_message	applicat
 primary	function	changed	fuzzy	0x50786	oncore_corrections_message	applications/gps/oncore	362	0x57dc0	362	1.000	108 -> 108 instructions: 3 replaced, 0 inserted, 0 deleted; first: lea %a4@(696),%a0 -> lea %a4@(702),%a0 | lea %a4@(756),%a0 -> lea %a4@(762),%a0 | lea %a4@(764),%a0 -> lea %a4@(770),%a0
 primary	function	relocated	masked	0x508f0	oncore_extension_message	applications/gps/oncore	26	0x57f2a	26		
 primary	function	relocated	masked	0x5090a	oncore_extension_8_message	applications/gps/oncore	26	0x57f44	26		
-primary	function	changed	similar	0x50924	oncore_traim_message	applications/gps/oncore	34	0x5807e	26	0.933	8 -> 7 instructions: 0 replaced, 0 inserted, 1 deleted; first: moveb #1,traim_message_arrived -> -
-primary	function	changed	similar	0x50946	oncore_traim_8_message	applications/gps/oncore	34	0x5820a	26	0.933	8 -> 7 instructions: 0 replaced, 0 inserted, 1 deleted; first: moveb #1,traim_message_arrived -> -
+primary	function	changed	similar	0x50924	oncore_traim_message	applications/gps/oncore	34	0x5807e	26	0.933	8 -> 7 instructions: 0 replaced, 0 inserted, 1 deleted; first: moveb #1,gps_raim_fresh -> -
+primary	function	changed	similar	0x50946	oncore_traim_8_message	applications/gps/oncore	34	0x5820a	26	0.933	8 -> 7 instructions: 0 replaced, 0 inserted, 1 deleted; first: moveb #1,gps_raim_fresh -> -
 primary	function	missing		0x50968	oncore_receiver_id_message	applications/gps/oncore	34				
 primary	function	missing		0x5098a	oncore_eight_channels_seen	applications/gps/oncore	18				
 primary	function	identical	exact	0x5099c	oncore_checksum	applications/gps/oncore	22	0x58232	22		
@@ -2400,8 +2400,8 @@ primary	global	relocated	references	0x101af6	command_log	data	428	0x101e02	0
 primary	label	missing		0x101ca2	command_log_snapshot	data	428				
 primary	label	missing		0x101e4e	gps_reference_last_state	data	2				
 primary	global	relocated	references	0x101e50	raim_suspect_time	data	4	0x10252c	0		
-primary	global	relocated	references	0x101e56	status_message_arrived	data	1	0x10196a	0		
-primary	label	missing		0x101e57	traim_message_arrived	data	1				
+primary	global	relocated	references	0x101e56	gps_status_fresh	data	1	0x10196a	0		
+primary	label	missing		0x101e57	gps_raim_fresh	data	1				
 primary	global	relocated	references	0x101e58	gps_request_step	data	20	0x102532	0		
 primary	global	relocated	references	0x101e6c	gps_status_print_interval	data	1	0x102546	0		
 primary	label	missing		0x101e6d	gps_status_print_count	data	1				

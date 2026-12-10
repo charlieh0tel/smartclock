@@ -321,9 +321,9 @@ static void gps_receiver_status_watch(void) {
 
   gps.status_last_time = NO_TIME;
   gps.status_repeat_count = 0;
-  status_message_arrived = 0;
+  gps_status_fresh = 0;
   gps.status_monitor_time = get_uptime();
-  traim_message_arrived = 0;
+  gps_raim_fresh = 0;
 }
 
 /* The status monitor's step, while enabled in fix mode with @@Ba
@@ -368,17 +368,17 @@ static void gps_receiver_status_monitor(void) {
         gps.status_monitor_state = GPS_STATUS_MONITOR_RECOVERY;
         break;
       }
-      if (status_message_arrived == 0 && traim_message_arrived == 0) {
+      if (gps_status_fresh == 0 && gps_raim_fresh == 0) {
         if (!reached) {
-          status_message_arrived = 0;
+          gps_status_fresh = 0;
           gps.status_monitor_time = get_uptime();
         }
         break;
       }
-      if (status_message_arrived != 0) {
+      if (gps_status_fresh != 0) {
         gps.status_monitor_failed = 0;
         gps.status_received = GPS_STATUS_ARRIVED;
-        status_message_arrived = 0;
+        gps_status_fresh = 0;
         gps.status_monitor_time = get_uptime();
         gps.status_monitor_timed_out = 0;
         uint32_t time = clock_time_bits(gps.status.time);
@@ -392,9 +392,9 @@ static void gps_receiver_status_monitor(void) {
               gps.raim.rate == 0 ? 0 : status_without_traim_count + 1;
         }
       }
-      if (traim_message_arrived != 0) {
+      if (gps_raim_fresh != 0) {
         gps.raim_received = 1;
-        traim_message_arrived = 0;
+        gps_raim_fresh = 0;
         status_without_traim_count = 0;
       }
       break;

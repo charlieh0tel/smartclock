@@ -144,7 +144,7 @@ enum Command {
     },
     /// Send every read-only command in the table and report which ones
     /// the receiver actually answers.  This is how table entries earn
-    /// their `verified` flag.  A query the table marks `bulk` is
+    /// their `evidence` of `hardware`.  A query the table marks `bulk` is
     /// skipped: its answer outlasts one exchange's deadline.
     Probe {
         /// Which command tree to probe, `hp58503` or `z3801`.  By default,

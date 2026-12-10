@@ -9,6 +9,7 @@ use std::process::Command;
 use std::process::Output;
 
 use simulator::simulating;
+use simulator::simulating_endless;
 use simulator::simulator;
 use simulator::text;
 use smartclock_sim::receiver::Receiver;
@@ -16,6 +17,10 @@ use smartclock_sim::receiver::Receiver;
 /// A command the table marks raw.  The simulator does not know it and
 /// refuses it, so it changes nothing.
 const RAW: &str = ":SYSTem:COMMunicate:SERial1:BAUD 19200";
+
+/// A query whose answer outlasts one exchange's deadline: a full
+/// diagnostic log.
+const BULK: &str = ":DIAGnostic:LOG:READ:ALL?";
 
 /// Run `smartclock-cli` with `args`, none of its settings taken from
 /// the environment.
@@ -76,4 +81,24 @@ fn errors_diagnose_reads_off_the_queue_are_printed() {
         stderr.contains("the receiver also held: -330,\"Self-test failed\"\n"),
         "{stderr}"
     );
+}
+
+#[test]
+fn probe_skips_a_query_too_long_for_one_exchange() {
+    let (device, sent) = simulating_endless(Receiver::default(), Some(BULK));
+    let output = cli(&["--device", &device, "probe"]);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success(),
+        "{stdout}{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!text(&sent).contains(BULK), "{stdout}");
+    assert!(
+        stdout
+            .lines()
+            .any(|line| line.starts_with("skipped") && line.contains(BULK)),
+        "{stdout}"
+    );
+    assert!(stdout.contains(", 1 skipped"), "{stdout}");
 }

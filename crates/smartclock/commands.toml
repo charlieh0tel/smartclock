@@ -35,6 +35,11 @@
 #            anything the character whitelist allows.  Given, it is checked before
 #            the command reaches the receiver, so the string path
 #            validates what the typed Control handle already does.
+# bulk:      true for a query whose answer can run far past the status
+#            screen, the longest reply one exchange's deadline is
+#            sized for (session.rs, LONGEST_REPLY_BYTES).  `probe`
+#            skips it.  Absent means false.  Mark only on evidence of
+#            the answer's size, a manual's bound or a recorded reply.
 # cite:      page in the dialect's manual: for 097-59551-02, the
 #            printed page of the issue in third_party/hp, not its
 #            index, which numbers the pages differently; for
@@ -49,7 +54,7 @@
 # The 59551A-only PULSe, SENSe:TSTamp and FORMat subsystems are omitted.
 # We have no such hardware, so entries for them could never be verified.
 
-schema = 5
+schema = 6
 
 # Models whose `models` lists name every command the daemon asks of
 # them, so a list that leaves one out is a command it is not asked.
@@ -1128,6 +1133,10 @@ doc = "Oldest error in the queue; removes it."
 id = "log_read_all"
 class = "query"
 doc = "All diagnostic log entries."
+# Up to 222 entries of up to 255 characters each (097-59551-02 5-34).
+# A full log from a 58503A was 12151 bytes, 7.2 s on the wire
+# (tests/fixtures/transcripts/probe-58503a.jsonl).
+bulk = true
 
   [command.dialect.hp58503]
   scpi = ":DIAGnostic:LOG:READ:ALL?"

@@ -142,7 +142,8 @@ enum Command {
     },
     /// Send every read-only command in the table and report which ones
     /// the receiver actually answers.  This is how table entries earn
-    /// their `verified` flag.
+    /// their `verified` flag.  A query the table marks `bulk` is
+    /// skipped: its answer outlasts one exchange's deadline.
     Probe {
         /// Which command tree to probe, `hp58503` or `z3801`.  By default,
         /// the one the receiver's `*IDN?` model names.
@@ -1189,10 +1190,19 @@ fn probe<T: Transport>(session: &mut Session<T>, dialect: Option<&str>) -> Resul
 
     let mut answered = 0usize;
     let mut refused = 0usize;
+    let mut skipped = 0usize;
     let mut failed = 0usize;
 
     for spec in dialect.specs() {
         if spec.class != Class::Query {
+            continue;
+        }
+        if spec.bulk {
+            skipped += 1;
+            println!(
+                "skipped  {:<52} answer too long for one exchange",
+                spec.scpi
+            );
             continue;
         }
         match session.query(spec.scpi) {
@@ -1216,7 +1226,7 @@ fn probe<T: Transport>(session: &mut Session<T>, dialect: Option<&str>) -> Resul
         std::io::stdout().flush().ok();
     }
 
-    println!("\n{answered} answered, {refused} refused, {failed} failed");
+    println!("\n{answered} answered, {refused} refused, {failed} failed, {skipped} skipped");
     Ok(())
 }
 

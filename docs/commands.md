@@ -40,7 +40,9 @@ audit of the model.  The table cites the evidence beside each.
 
 | Command | Tree | Not asked of |
 | ------- | ---- | ------------ |
+| `:DIAGnostic:LOG:WRAP?` | `hp58503` | 58503A |
 | `:DIAGnostic:TEMPerature?` | `hp58503` | 58503B |
+| `:DIAGnostic:LOG:WRAP?` | `z3801` | Z3801A, Z3816A |
 
 ## Too long for one exchange
 

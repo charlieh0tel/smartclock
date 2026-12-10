@@ -1233,12 +1233,21 @@ so a clear's count guard cannot see an entry arrive."""
   scpi = ":DIAGnostic:LOG:WRAP?"
   response = "int"
   models = ["58503B"]
+  # No `:DIAGnostic:LOG:WRAP` node in the 58503A 3704 tree
+  # (`docs/scpi/58503a-3704.txt`).
+  not_asked = ["58503A"]
   cite = "firmware image 58503b-1.01.04.bin, command tree"
   evidence = "firmware"
   [command.dialect.z3801]
   scpi = ":DIAGnostic:LOG:WRAP?"
   response = "int"
   models = ["Z3805A", "Z3815A", "Z3817A"]
+  # No node in the Z3801A 3543 or Z3816A 4001 tree
+  # (`docs/scpi/z3801a-3543.txt`, `docs/scpi/z3816a-4001.txt`).  The
+  # Z3805A 3543B tree lacks it too (`docs/scpi/z3805a-3543b.txt`) but
+  # the 1.01.03 has it, and the table names no firmware, so Z3805A
+  # stays asked.
+  not_asked = ["Z3801A", "Z3816A"]
   cite = "firmware image z3817a-3752.bin, command tree; also z3805a-1.01.03.bin and z3815a-4010.bin"
   evidence = "firmware"
 

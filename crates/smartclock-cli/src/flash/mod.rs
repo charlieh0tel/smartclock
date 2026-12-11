@@ -231,6 +231,36 @@ fn emptied(end: &QueueEnd) -> Result<()> {
     }
 }
 
+/// The firmware field of an identity: its revision and its one-letter
+/// suffix, `3704` and `C` of `3704-C`.  Without such a suffix the
+/// revision is the whole field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Revision<'a> {
+    /// The revision, without its suffix.
+    base: &'a str,
+    /// The one uppercase letter after the last `-`, if there is one.
+    suffix: Option<&'a str>,
+}
+
+impl<'a> Revision<'a> {
+    fn of(firmware: &'a str) -> Self {
+        match firmware.rsplit_once('-') {
+            Some((base, suffix))
+                if suffix.len() == 1 && suffix.bytes().all(|byte| byte.is_ascii_uppercase()) =>
+            {
+                Self {
+                    base,
+                    suffix: Some(suffix),
+                }
+            }
+            _ => Self {
+                base: firmware,
+                suffix: None,
+            },
+        }
+    }
+}
+
 /// A catalog profile of `model`: every one of a model has the same flash
 /// layout.
 fn model_profile(model: &str) -> Option<&'static Profile> {
@@ -285,13 +315,13 @@ fn receiver(
     if id.serial.is_empty() || serial.is_some_and(|serial| serial != id.serial) {
         return Err(CompatibilityError::Serial(id.to_string()).into());
     }
-    let (revision, suffix) = id
-        .firmware
-        .rsplit_once('-')
-        .ok_or_else(|| CompatibilityError::Revision(id.to_string()))?;
-    if suffix.len() != 1 || !suffix.bytes().all(|byte| byte.is_ascii_uppercase()) {
+    let Revision {
+        base: revision,
+        suffix: Some(_),
+    } = Revision::of(&id.firmware)
+    else {
         return Err(CompatibilityError::Revision(id.to_string()).into());
-    }
+    };
     let running = match PROFILES.iter().find(|profile| {
         profile.model == id.model && (profile.revision == revision || profile.installer == revision)
     }) {
@@ -419,11 +449,9 @@ fn flash<'a>(
         link.command(":SYSTem:LANGuage \"INSTALL\"")?;
         link.settle()?;
     }
-    let suffix = before
-        .firmware
-        .rsplit_once('-')
-        .expect("validated revision")
-        .1;
+    let suffix = Revision::of(&before.firmware)
+        .suffix
+        .expect("validated revision");
     // Boot flash survives upgrades, so the installer need not be the one
     // bundled with the running primary. receiver checks its model/layout
     // allowlist membership; here we check the transition and suffix.
@@ -456,11 +484,9 @@ fn flash<'a>(
         }
         return Err(unexpected());
     };
-    let installer_suffix = installer
-        .firmware
-        .rsplit_once('-')
-        .expect("validated revision")
-        .1;
+    let installer_suffix = Revision::of(&installer.firmware)
+        .suffix
+        .expect("validated revision");
     if installer_suffix != suffix {
         overrides.refuse(
             unexpected(),
@@ -490,8 +516,9 @@ fn flash<'a>(
         Some(profile) => {
             let (after, mode, _) =
                 receiver(link, catalog, None, Some(&before.serial), &mut overrides)?;
-            let (revision, after_suffix) =
-                after.firmware.rsplit_once('-').expect("validated revision");
+            let revision = Revision::of(&after.firmware);
+            let after_suffix = revision.suffix.expect("validated revision");
+            let revision = revision.base;
             ensure!(
                 mode == Mode::Primary && revision == profile.revision,
                 "{NOT_BOOTED}: {after}; leave daemon stopped"
@@ -679,24 +706,30 @@ pub(crate) fn run(
     if !args.write || args.no_readback {
         return Ok(());
     }
-    if let Some(after) = &outcome.booted {
-        let primary = match after.firmware.rsplit_once('-') {
-            Some((revision, _)) if !revision.is_empty() => revision,
-            _ => &after.firmware,
-        };
-        if console::exit_for(&after.model, primary).is_none() {
-            println!(
-                "No installer exit is known for {} {primary}: the readback leaves the console \
-                 with halt only, and a power cycle if that fails.",
-                after.model
-            );
-        }
+    if let Some(notice) = outcome.booted.as_ref().and_then(no_exit_notice) {
+        println!("{notice}");
     }
     readback(
         session.into_transport(),
         Target::new(image.bytes(), outcome.layout),
         config,
     )
+}
+
+/// The line saying that no installer exit is known for the primary the
+/// unit reports after the write, `after`; none when one is.
+fn no_exit_notice(after: &Identity) -> Option<String> {
+    let primary = match after.firmware.rsplit_once('-') {
+        Some((revision, _)) if !revision.is_empty() => revision,
+        _ => &after.firmware,
+    };
+    console::exit_for(&after.model, primary).is_none().then(|| {
+        format!(
+            "No installer exit is known for {} {primary}: the readback leaves the console \
+             with halt only, and a power cycle if that fails.",
+            after.model
+        )
+    })
 }
 
 /// Open the receiver at the line settings it answers at -- `settings`,

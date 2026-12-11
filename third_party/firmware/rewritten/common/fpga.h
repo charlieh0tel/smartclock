@@ -11,3 +11,7 @@ static const uint8_t FPGA_PROGRAM = 0x40;
 /* The words a bitstream's last bytes go out in, through the QSPI's FPGA
  * tail (fpga_program, qspi_fpga_tail_write). */
 static const uint16_t FPGA_TAIL_WORDS = 2;
+
+/* A report's text, debug_sprintf's buffer: an array size, so
+ * #define. */
+#define FPGA_TEXT_SIZE 80

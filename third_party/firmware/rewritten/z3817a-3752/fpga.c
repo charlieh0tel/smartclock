@@ -133,7 +133,7 @@ void fpga_fields_to_registers(uint8_t* fields, uint8_t* registers) {
 void fpga_address_sweep_debug(void) {
   static const uint8_t ADDRESSES = 32;
   const uint8_t reg = fpga_bits[FPGA_BIT_ADDRESS].reg;
-  char text[80];
+  char text[FPGA_TEXT_SIZE];
 
   for (uint8_t address = 0; address < ADDRESSES; address++) {
     fpga_field_store(FPGA_BIT_ADDRESS, address << FPGA_ADDRESS_SHIFT);
@@ -297,10 +297,6 @@ typedef struct fpga_readback {
 static const uint16_t FPGA_WORD_BITS = 16;
 
 static const uint8_t FPGA_BYTE_ALL = 0xff;
-
-/* A report's text, debug_sprintf's buffer (0x3298e): an array size, so
- * #define. */
-#define FPGA_TEXT_SIZE 80
 
 /* Starts a frame's readback at its configuration's and mask's bytes;
  * receive is left as the stack has it until a transfer writes it, as

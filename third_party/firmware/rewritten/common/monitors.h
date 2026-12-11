@@ -10,6 +10,10 @@
  * reads: an array size, so #define. */
 #define MONITORS_CRASH_MESSAGE_SIZE 80
 
+/* selftest_power's text, the original's 80 bytes: an array size, so
+ * #define. */
+#define SELFTEST_POWER_TEXT_LENGTH 80
+
 /* The supplies' tolerances, which hmon_check_supplies and supplies_test
  * apply: 10 percent of 5 V, 1 V of 15. */
 static const float MONITORS_PLUS_5V_LEAST = 4.5f;

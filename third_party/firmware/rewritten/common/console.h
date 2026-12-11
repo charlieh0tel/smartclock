@@ -12,3 +12,7 @@ static const uint32_t CONSOLE_PRIORITY = 50;
 static const uint32_t CONSOLE_HALT_PRIORITY = 26;
 
 static const uint32_t CONSOLE_SCPI_CREATOR_PRIORITY = 25;
+
+/* A state's or a name's text, the original's 80 bytes: an array size, so
+ * #define. */
+#define CONSOLE_STATE_SIZE 80

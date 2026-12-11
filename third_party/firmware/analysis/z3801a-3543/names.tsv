@@ -1557,7 +1557,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 #
 # the EEPROM records, the clamps and the counter's self-tests
 0x2fb14	function	calibration_block_read	interval.md's calibration block	reads the time offset and TC from the calibration block at EEPROM 0x400080, or zeros if its checksum fails (from the Z3805A 3543B, by image_diff: relocated)
-0x2fc24	function	parameter_record_read	structures.md	reads DUART channel B's serial settings from the parameter record at EEPROM 0x400000, or sets their defaults if its checksum fails; always sets the SCI's defaults (a char result, 0x30de0) (from the Z3805A 3543B, by image_diff: changed, similar at 0.712)	uint8_t parameter_record_read(void)
+0x2fc24	function	parameter_record_read	structures.md	reads DUART channel B's serial settings from the parameter record at EEPROM 0x400000, or sets their defaults if its checksum fails; always sets the SCI's defaults (a char result, 0x30de0) (from the Z3805A 3543B, by image_diff: changed, similar at 0.712)	bool parameter_record_read(void)
 0x1dc08	function	duartb_settings_done	read	the done hook of DUART channel B's setting descriptors (0x33338 on) and of its PRESet at 0x30ea0: psos_io_control(0, 0, 0) (from the Z3805A 3543B, by image_diff: relocated)	void duartb_settings_done(void)
 0x302e2	function	sign_extend_bits	context	sign-extends a value of so many bits to a long (from the Z3805A 3543B, by image_diff: identical)
 0x304a2	function	log_erase_checked	context	erases the event log under log_mutex if its count is the one given, else 0xff (from the Z3805A 3543B, by image_diff: relocated)	int32_t log_erase_checked(int32_t count, request_source source)

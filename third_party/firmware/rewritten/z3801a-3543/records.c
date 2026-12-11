@@ -106,7 +106,7 @@ uint32_t save_calibration_block(int32_t index, int32_t source) {
 /* Reads DUART channel B's settings from the parameter record, or their
  * defaults; true when its checksum holds.  The Z3805A's also sets the
  * SCI's defaults (0x2fc24). */
-uint8_t parameter_record_read(void) {
+bool parameter_record_read(void) {
   bool valid = record_checksum(&eeprom_parameter_record,
                                sizeof eeprom_parameter_record) ==
                eeprom_parameter_record.checksum;

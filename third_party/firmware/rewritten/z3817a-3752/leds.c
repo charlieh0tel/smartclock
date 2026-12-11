@@ -32,7 +32,7 @@ static bool latch_output(void) {
 /* Sets the bits given in selftest.latch, or clears them, and writes it
  * (0x2364c).  Returns what the image leaves in D0: the bits, or their
  * complement when clearing, or diag_tmode_data in test mode. */
-uint8_t latch_bits_set(latch_bit bits, char set) {
+latch_bit latch_bits_set(latch_bit bits, char set) {
   uint8_t result;
 
   if (set != 0) {
@@ -122,7 +122,7 @@ void lamps_request(void) { lamps_requested = 1; }
 /* Writes lamp_bits to the latch's lamps, those of lamp_blink flipped
  * when blink is set, but not while :DIAGnostic:TMODe:STATe is on or
  * lamp_test runs (0x342ca). */
-void lamps_write(uint8_t blink) {
+void lamps_write(bool blink) {
   if (diag_tmode_state != 0 || selftest.lamp_testing != 0) {
     return;
   }

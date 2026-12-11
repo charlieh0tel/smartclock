@@ -146,14 +146,14 @@ bool save_parameter_record(void) {
 /* Reads DUART channel B's settings from the parameter record and takes
  * the SCI's defaults, returning 1; when its checksum fails, takes both
  * ports' defaults, saves them, and returns 0 (0x32af0). */
-uint8_t parameter_record_read(void) {
+bool parameter_record_read(void) {
   if (record_checksum(&eeprom_parameter_record,
                       sizeof eeprom_parameter_record) !=
       eeprom_parameter_record.checksum) {
     memcpy(&duartb_settings, &duartb_settings_defaults, sizeof duartb_settings);
     memcpy(&sci_settings, &sci_settings_defaults, sizeof sci_settings);
     save_parameter_record();
-    return 0;
+    return false;
   }
   duartb_settings.baud = eeprom_parameter_record.duartb_baud;
   duartb_settings.parity = eeprom_parameter_record.duartb_parity;
@@ -163,7 +163,7 @@ uint8_t parameter_record_read(void) {
   duartb_settings.two_stop_bits = eeprom_parameter_record.duartb_two_stop_bits;
   duartb_settings.echo = eeprom_parameter_record.duartb_echo;
   memcpy(&sci_settings, &sci_settings_defaults, sizeof sci_settings);
-  return 1;
+  return true;
 }
 
 /* save_parameter_record, a memory error for the source when it

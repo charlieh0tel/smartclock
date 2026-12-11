@@ -179,14 +179,14 @@ static const uint16_t RECORDS_NO_CABLE_DELAY = 0xffff;
  * The delay is read back as an unsigned word, so that a negative one
  * that save_calibration_block cut to a word comes back 65536 more
  * (docs/firmware/58503a-3704.md, "The records"). */
-uint8_t calibration_block_read(void) {
+bool calibration_block_read(void) {
   calibration_block* block = RECORDS_CALIBRATION_BLOCK;
 
   if (record_checksum(block, sizeof *block) != block->checksum) {
     scpi_value_DIAGnostic_TOFFset = 0.0f;
     scpi_value_DIAGnostic_ROSCillator_TCOefficient = 0.0f;
     pps_cable_delay_offset = 0;
-    return 0;
+    return false;
   }
   scpi_value_DIAGnostic_TOFFset = block->time_offset;
   scpi_value_DIAGnostic_ROSCillator_TCOefficient = block->tc_coefficient;
@@ -195,24 +195,24 @@ uint8_t calibration_block_read(void) {
   } else {
     pps_cable_delay_offset = (uint16_t)block->field_0a;
   }
-  return 1;
+  return true;
 }
 
 /* Reads the SCI's settings from the parameter record, 1; else takes their
  * defaults and returns 0 (0x40594).  The Z3815A 4010's but that it has
  * no DUART channel B settings to read and saves no defaults. */
-uint8_t parameter_record_read(void) {
+bool parameter_record_read(void) {
   if (record_checksum(&eeprom_parameter_record,
                       sizeof eeprom_parameter_record) !=
       eeprom_parameter_record.checksum) {
     memcpy(&sci_settings, &sci_settings_defaults, sizeof sci_settings);
-    return 0;
+    return false;
   }
   sci_settings.baud = eeprom_parameter_record.sci_baud;
   sci_settings.parity = eeprom_parameter_record.sci_parity;
   sci_settings.xon_xoff = eeprom_parameter_record.sci_xon_xoff;
   sci_settings.echo = eeprom_parameter_record.sci_echo;
-  return 1;
+  return true;
 }
 
 /* :SYSTem:COMMunicate:SER1:PRESet's action, the SCI's: its defaults,

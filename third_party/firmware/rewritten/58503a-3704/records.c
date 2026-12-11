@@ -146,14 +146,14 @@ uint32_t save_calibration_block(void) {
  * The delay is read back as an unsigned word, so that a negative one
  * that save_calibration_block cut to a word comes back 65536 more
  * (docs/firmware/58503a-3704.md, "The records"). */
-uint8_t calibration_block_read(void) {
+bool calibration_block_read(void) {
   calibration_block* block = RECORDS_CALIBRATION_BLOCK;
 
   if (record_checksum(block, sizeof *block) != block->checksum) {
     scpi_value_DIAGnostic_TOFFset = 0.0f;
     scpi_value_DIAGnostic_ROSCillator_TCOefficient = 0.0f;
     pps_cable_delay_offset = 0;
-    return 0;
+    return false;
   }
   scpi_value_DIAGnostic_TOFFset = block->time_offset;
   scpi_value_DIAGnostic_ROSCillator_TCOefficient = block->tc_coefficient;
@@ -162,7 +162,7 @@ uint8_t calibration_block_read(void) {
   } else {
     pps_cable_delay_offset = (uint16_t)block->field_0a;
   }
-  return 1;
+  return true;
 }
 
 /* save_calibration_block as a descriptor's hook, a memory error

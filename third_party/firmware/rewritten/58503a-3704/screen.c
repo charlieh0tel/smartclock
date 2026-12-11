@@ -1081,7 +1081,7 @@ void status_screen_time(status_snapshot_record* snapshot, char* line) {
 
 /* Whether bit bit of a value is set, the value sign-extended, the bit a
  * long (0x4aa5a). */
-uint8_t bit_is_set(int16_t value, int32_t bit) {
+bool bit_is_set(int16_t value, int32_t bit) {
   return (value & cpu_long_bit(bit)) != 0;
 }
 

@@ -1626,7 +1626,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 #
 # the EEPROM records, the clamps and the counter's self-tests
 0x30c1e	function	calibration_block_read	interval.md's calibration block	reads the time offset and TC from the calibration block at EEPROM 0x400080, or zeros if its checksum fails
-0x30d2e	function	parameter_record_read	structures.md	reads DUART channel B's serial settings from the parameter record at EEPROM 0x400000, or sets their defaults if its checksum fails; always sets the SCI's defaults (a char result, 0x30de0)	uint8_t parameter_record_read(void)
+0x30d2e	function	parameter_record_read	structures.md	reads DUART channel B's serial settings from the parameter record at EEPROM 0x400000, or sets their defaults if its checksum fails; always sets the SCI's defaults (a char result, 0x30de0)	bool parameter_record_read(void)
 0x101f50	label	sci_settings	structures.md	the SCI's serial settings, SERial2's; parameter_record_read always sets their defaults	sci_settings_record
 0x101f58	label	duartb_settings	structures.md	DUART channel B's serial settings, SERial1's, from the parameter record at EEPROM 0x400000	duartb_settings_record
 0x1df00	function	duartb_settings_done	read	the done hook of DUART channel B's setting descriptors (0x33338 on) and of its PRESet at 0x30ea0: psos_io_control(0, 0, 0)	void duartb_settings_done(void)

@@ -27,7 +27,7 @@ void lamps_request(void) { lamps_requested = 1; }
 /* Writes lamp_bits to the latch's lamps, those of lamp_blink flipped
  * when blink is set, but not while :DIAGnostic:TMODe:STATe is on or
  * lamp_test runs (0x24f5a). */
-void lamps_write(uint8_t blink) {
+void lamps_write(bool blink) {
   if (diag_tmode_state != 0 || selftest.lamp_testing != 0) {
     return;
   }

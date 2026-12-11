@@ -173,6 +173,35 @@ they carry the same signals (owner, 2026-12-11).  The HP 05071-60219
 (`docs/efc.md`) is pinned for J20, and came with an inline jumper, from
 the instrument it was taken from, that mates to J20.
 
+The owner read the harness of the HP 05071-60219 (`docs/efc.md`) at J21
+and J20 on 2026-12-11, counting pins from the pin 1 the board marks on
+each connector.  J21 is a six-pin connector; J20 has at least eight pins,
+and J20 pin 4 was not stated.  The wire colors are those at J20 and J21,
+which the owner found consistent between the two; the inline jumper that
+came with the oscillator changes colors along its length and is not
+recorded.  The oscillator's terminals, from its label (11 to 13.5 V, + and
+-; 20 to 30 V, + and -), give the supply and oven rows.
+
+| J21 pin | Wire color | J20 pin | Signal |
+| ------- | ---------- | ------- | ------ |
+| 1 | brown | 6 | ground/return |
+| 2 | red | 5 | oscillator supply (the label's 11 to 13.5 V +) |
+| 3 | orange | 1 | ground/return |
+| 4 | yellow | 3 | oven monitor |
+| 5 | green | 7 | oven + (the label's 20 to 30 V +) |
+| 6 | blue | 8 | oven - (the label's 20 to 30 V -) |
+| none | gray, or no wire | 2 | ground/return |
+
+There are three returns: J20 pins 1, 2 and 6 and J21 pins 1 and 3 are all
+board ground (owner, 2026-12-11).  At the 05071-60219 the oscillator supply (red) lands on a
+feedthrough capacitor, and the returns, brown and where fitted gray, on
+a solder-tab washer under that capacitor (owner, 2026-12-11).
+
+The oscillator's two coaxial connections are J22, the EFC, an SMB male
+jack at the board, and J18, the 10 MHz input from the oscillator
+(`58503a-second-10mhz.md`), also an SMB male jack at the board (owner,
+2026-12-11).
+
 With the 58503A's own FPGA design J4 uncabled reads a steady High, the
 alarm line's copy, not a 1 PPS; with the Z3805A's design loaded it
 gives the 1 PPS (`hardware-investigations.md`, item 19).

@@ -23,7 +23,7 @@ Q9 and the 78M12 U45.  All of them are fitted on both.
 
 ![The component side: J17 (10 MHz OUT A, cabled) and J15 (10 MHz OUT B), with their output stages](images/58503A-60001_RevC/58503a-j17-j15-front.jpg)
 
-The 10 MHz comes from the oscillator's jack, at the lower left in
+The 10 MHz comes from the oscillator's jack, J18, at the lower left in
 this view of the other side, through a network of resistors and
 capacitors, to the two stages at the bottom.
 

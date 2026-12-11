@@ -65,6 +65,8 @@ const PLAIN_CHECKED_ONLY: &str = "Check only: no language change, erase or progr
      nothing was written.  --write writes the image.";
 const INSTALL_SENT_IN_INSTALLER: &str = "this run sent :SYSTem:LANGuage \"INSTALL\" and the \
      unit now reports language INSTALL; :SYSTem:LANGuage \"PRIMARY\" returns it to its primary";
+/// How a line names a revision suffix that is not there.
+const NO_SUFFIX: &str = "none";
 /// The manufacturers whose receivers the catalog's images are for.
 const MANUFACTURERS: [&str; 2] = ["HEWLETT-PACKARD", "SYMMETRICOM"];
 const COMPATIBILITY_NOTICE: &str =
@@ -89,7 +91,8 @@ pub(crate) struct FlashArgs {
     /// Also write an image the catalog lacks, as given, in the flash
     /// layout of the receiver's firmware or of the installer a unit
     /// running firmware the catalog lacks enters, and go on past the
-    /// receiver-state checks, printing what they found.
+    /// receiver-state checks and a catalog image's model, printing what
+    /// they found.
     #[arg(long)]
     experimental: bool,
 }
@@ -127,7 +130,8 @@ struct Outcome {
 }
 
 /// Compatibility failures.  No write option goes past them, and
-/// `--experimental` only past those about the receiver's state.
+/// `--experimental` only past those about the receiver's state and a
+/// catalog image's model.
 #[derive(Debug, Error)]
 enum CompatibilityError {
     #[error("image is for {expected}, receiver is {actual}")]
@@ -271,7 +275,8 @@ fn model_profile(model: &str) -> Option<&'static Profile> {
 /// catalog image's profile when there is one; return the profile its
 /// running primary or installer matched.  Under `--experimental` that
 /// is none for a primary the catalog lacks on a unit of a catalog model,
-/// and the receiver-state checks print what they found and go on.  Given
+/// the receiver-state checks and a catalog image's model print what
+/// they found and go on, and the layout is still compared.  Given
 /// `model`, the model the unit reported before INSTALL, it must report
 /// the same.
 fn receiver(
@@ -292,7 +297,7 @@ fn receiver(
     }
     let known = manufacturer || overrides.experimental;
     match catalog {
-        Some(image) if !known || id.model != image.model => {
+        Some(image) if !known || (id.model != image.model && !overrides.experimental) => {
             return Err(CompatibilityError::Model {
                 expected: image.model,
                 actual: id.to_string(),
@@ -312,16 +317,27 @@ fn receiver(
         }
         .into());
     }
+    if let Some(image) = catalog
+        && image.model != id.model
+    {
+        overrides.note(format_args!(
+            "image is for {}, receiver is model {}",
+            image.model, id.model
+        ));
+    }
     if id.serial.is_empty() || serial.is_some_and(|serial| serial != id.serial) {
         return Err(CompatibilityError::Serial(id.to_string()).into());
     }
     let Revision {
         base: revision,
-        suffix: Some(_),
-    } = Revision::of(&id.firmware)
-    else {
-        return Err(CompatibilityError::Revision(id.to_string()).into());
-    };
+        suffix,
+    } = Revision::of(&id.firmware);
+    if suffix.is_none() {
+        overrides.refuse(
+            CompatibilityError::Revision(id.to_string()).into(),
+            format_args!("revision has no one-letter suffix: {id}"),
+        )?;
+    }
     let running = match PROFILES.iter().find(|profile| {
         profile.model == id.model && (profile.revision == revision || profile.installer == revision)
     }) {
@@ -329,8 +345,10 @@ fn receiver(
         None if overrides.experimental && model_profile(&id.model).is_some() => None,
         None => return Err(CompatibilityError::Revision(id.to_string()).into()),
     };
-    if let (Some(image), Some(running)) = (catalog, running)
-        && image.layout != running.layout
+    // A primary the catalog lacks has its model's layout, which every
+    // catalog profile of the model shares.
+    if let (Some(image), Some(unit)) = (catalog, running.or_else(|| model_profile(&id.model)))
+        && image.layout != unit.layout
     {
         return Err(CompatibilityError::Layout.into());
     }
@@ -449,9 +467,7 @@ fn flash<'a>(
         link.command(":SYSTem:LANGuage \"INSTALL\"")?;
         link.settle()?;
     }
-    let suffix = Revision::of(&before.firmware)
-        .suffix
-        .expect("validated revision");
+    let suffix = Revision::of(&before.firmware).suffix;
     // Boot flash survives upgrades, so the installer need not be the one
     // bundled with the running primary. receiver checks its model/layout
     // allowlist membership; here we check the transition and suffix.
@@ -476,7 +492,7 @@ fn flash<'a>(
     };
     let unexpected = || anyhow!("unexpected installer: {installer}");
     let Some(installed) = installed.filter(|_| mode == Mode::Installer) else {
-        if sent_install && overrides.experimental {
+        if sent_install {
             bail!(
                 "this run sent :SYSTem:LANGuage \"INSTALL\" and the unit still reports \
                  language PRIMARY: {installer}; nothing was erased"
@@ -484,15 +500,14 @@ fn flash<'a>(
         }
         return Err(unexpected());
     };
-    let installer_suffix = Revision::of(&installer.firmware)
-        .suffix
-        .expect("validated revision");
+    let installer_suffix = Revision::of(&installer.firmware).suffix;
     if installer_suffix != suffix {
         overrides.refuse(
             unexpected(),
             format_args!(
-                "revision suffix changed from {suffix} to {installer_suffix} on entering the \
-                 installer: {installer}"
+                "revision suffix changed from {} to {} on entering the installer: {installer}",
+                shown(suffix),
+                shown(installer_suffix)
             ),
         )?;
     }
@@ -516,17 +531,20 @@ fn flash<'a>(
         Some(profile) => {
             let (after, mode, _) =
                 receiver(link, catalog, None, Some(&before.serial), &mut overrides)?;
-            let revision = Revision::of(&after.firmware);
-            let after_suffix = revision.suffix.expect("validated revision");
-            let revision = revision.base;
+            let Revision {
+                base: revision,
+                suffix: after_suffix,
+            } = Revision::of(&after.firmware);
             ensure!(
                 mode == Mode::Primary && revision == profile.revision,
                 "{NOT_BOOTED}: {after}; leave daemon stopped"
             );
             if after_suffix != suffix {
                 println!(
-                    "Booted {}; suffix changed from {suffix} to {after_suffix}.",
-                    after.firmware
+                    "Booted {}; suffix changed from {} to {}.",
+                    after.firmware,
+                    shown(suffix),
+                    shown(after_suffix)
                 );
             }
             after
@@ -540,6 +558,11 @@ fn flash<'a>(
         #[cfg(test)]
         overridden: overrides.printed,
     })
+}
+
+/// A revision suffix as a line names it.
+fn shown(suffix: Option<&str>) -> &str {
+    suffix.unwrap_or(NO_SUFFIX)
 }
 
 /// Errors as a refusal or a printed line lists them.
@@ -706,7 +729,11 @@ pub(crate) fn run(
     if !args.write || args.no_readback {
         return Ok(());
     }
-    if let Some(notice) = outcome.booted.as_ref().and_then(no_exit_notice) {
+    if let Some(notice) = outcome
+        .booted
+        .as_ref()
+        .and_then(|after| no_exit_notice(image.catalog(), after))
+    {
         println!("{notice}");
     }
     readback(
@@ -716,18 +743,27 @@ pub(crate) fn run(
     )
 }
 
-/// The line saying that no installer exit is known for the primary the
-/// unit reports after the write, `after`; none when one is.
-fn no_exit_notice(after: &Identity) -> Option<String> {
-    let primary = match after.firmware.rsplit_once('-') {
-        Some((revision, _)) if !revision.is_empty() => revision,
-        _ => &after.firmware,
+/// The line saying that no installer exit is known for the primary
+/// written, a catalog image's by its profile, `catalog`, any other by
+/// what the unit reports after the write, `after`; none when one is.  A
+/// catalog image's primary is the revision the unit reports, which the
+/// write checked, while its model may be the unit's: the console finds
+/// an exit by the code in flash.
+fn no_exit_notice(catalog: Option<&Profile>, after: &Identity) -> Option<String> {
+    let (model, primary) = match catalog {
+        Some(profile) => (profile.model, profile.revision),
+        None => (
+            after.model.as_str(),
+            match after.firmware.rsplit_once('-') {
+                Some((revision, _)) if !revision.is_empty() => revision,
+                _ => &after.firmware,
+            },
+        ),
     };
-    console::exit_for(&after.model, primary).is_none().then(|| {
+    console::exit_for(model, primary).is_none().then(|| {
         format!(
-            "No installer exit is known for {} {primary}: the readback leaves the console \
-             with halt only, and a power cycle if that fails.",
-            after.model
+            "No installer exit is known for {model} {primary}: the readback leaves the console \
+             with halt only, and a power cycle if that fails."
         )
     })
 }

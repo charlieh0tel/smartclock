@@ -297,7 +297,6 @@ uint32_t pll_scpi_needs_loop(void) {
  * (0x45dea).  The Z3815A's, but that it keeps the sum, where the Z3815A's
  * keeps the greatest magnitude the sum reaches. */
 uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
-  static const float ENTRY_SECONDS = 2700.0f;
   const int32_t newest = aging_curve.newest_index;
   uint8_t valid = 1;
   float span;
@@ -345,9 +344,9 @@ uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
               average),
           scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe);
 
-      float_add_in_place(
-          uncertainty,
-          float_multiply(float_multiply(residual, gain), ENTRY_SECONDS));
+      float_add_in_place(uncertainty,
+                         float_multiply(float_multiply(residual, gain),
+                                        PLL_EFC_HISTORY_ENTRY_SECONDS));
     } while (index != newest);
   }
   if (pll_debug_enabled != 0) {

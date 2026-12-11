@@ -1,3 +1,45 @@
+smartclockmon (1.10.12-1) unstable; urgency=low
+
+  * smartclock-cli flash says what it did: with no --device, that the
+    image was only inspected and nothing was sent to a receiver; with
+    a device and no --write, that nothing was written and that --write
+    writes.  Before, it returned to the prompt after its image line.
+  * smartclock-cli flash --experimental writes any full 512 KiB image
+    as given, with no check of its content and no warning, in the
+    flash layout of the receiver's own firmware.  Before, it took
+    only an image that kept a catalog image's boot region, model name
+    and revision string.  The boot region is still never written.
+  * With --experimental, flash sends a receiver running firmware the
+    catalog lacks into its installer, so such a write can be undone
+    with the same command, and prints a line and goes on where it
+    refused: a manufacturer it does not know, a revision suffix that
+    is missing or changes on entering the installer, an identity and
+    language that disagree, errors already in the queue, and a
+    catalog image of another model with the same flash layout.
+    Without the flag nothing is taken that was not before.
+  * flash refuses when the model a receiver reports changes on
+    entering its installer, and says that it sent the receiver to its
+    installer when it refuses after doing so.
+  * smartclock-cli diagnose, run directly, says when the receiver's
+    diagnostic log is full and overwriting.  Through a daemon it now
+    shows the satellites.
+  * smartclock-cli probe skips the read of the whole diagnostic log,
+    which outlasted its deadline on a full log and failed the probe.
+  * smartclockd refuses the read of the whole diagnostic log, alone or
+    in a chain, with or without --allow-raw, and any command longer
+    than 253 characters.  Before, the read cost the daemon its port.
+  * smartclockd no longer asks a 58503B its temperature, which that
+    firmware answers only with an error.
+  * With SMARTCLOCKD_ADOPT_LOG, smartclockd clears the receiver's
+    diagnostic log each time it has committed every entry the log
+    holds, not only when the log is nearly full.  Without it nothing
+    is cleared, as before.
+  * The strip on every web page and the kiosk's mode panel are edged
+    red or amber by the worst problem they show.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Fri, 11 Dec 2026 11:38:08 -0800
+
 smartclockmon (1.10.11-1) unstable; urgency=low
 
   * smartclock-cli clear-error reads the receiver's error queue empty

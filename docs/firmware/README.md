@@ -2232,7 +2232,8 @@ functions two or more images' own C defines, which
 `check-plain-names` that no function is named for an image
 (`rewrite.md`, "The rewrite"); `check-exports` that each export's
 `rewritten in` comments, sidecar and includes are what a fresh export
-would write of the hand-written files, and its sidecar's names and notes
+would write of the hand-written files, its `.set` runs are in name
+order, and its sidecar's names and notes
 what it would write of the names files (`rewrite.md`, "Shared C");
 `check-ghidra-export` the Ghidra export tool's own tests, and each
 image's export block against the command `make ghidra-export` runs

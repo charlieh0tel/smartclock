@@ -5,7 +5,7 @@
 
 import unittest
 
-from export_check import findings, function_rows, names_findings
+from export_check import findings, function_rows, names_findings, set_order_findings
 
 SHARED = '../../rewritten/common/screen.c'
 OWN = '../../rewritten/image/screen.c'
@@ -106,6 +106,33 @@ NAMES_ROWS = [
 def names_rows(changed: dict[str, dict]) -> list[dict]:
     """NAMES_ROWS, the row at each address given replaced by its own."""
     return [changed.get(row['address'], row) for row in NAMES_ROWS]
+
+
+def sets(*names: str) -> str:
+    return ''.join(f'__asm__(".set {name}, 0x1000");\n' for name in names)
+
+
+class SetOrder(unittest.TestCase):
+    def test_sorted_block(self):
+        self.assertEqual(set_order_findings(sets('alpha', 'beta', 'gamma')), [])
+
+    def test_misordered_pair(self):
+        found = set_order_findings(sets('alpha', 'gamma', 'beta'))
+        self.assertEqual(len(found), 1)
+        self.assertIn('line 3', found[0])
+        self.assertIn('.set beta follows .set gamma', found[0])
+
+    def test_blocks_checked_apart(self):
+        self.assertEqual(set_order_findings(sets('gamma') + '\n' + sets('alpha')), [])
+        found = set_order_findings(sets('beta', 'alpha') + 'extern int x;\n' + sets('gamma', 'delta'))
+        self.assertEqual(len(found), 2)
+        self.assertIn('.set alpha follows .set beta', found[0])
+        self.assertIn('.set delta follows .set gamma', found[1])
+
+    def test_findings_includes_it(self):
+        found = findings(sets('beta', 'alpha') + export(*CLEAN), CLEAN_ROWS, FILES.get)
+        self.assertEqual(len(found), 1)
+        self.assertIn('.set alpha follows .set beta', found[0])
 
 
 class NamesFindings(unittest.TestCase):

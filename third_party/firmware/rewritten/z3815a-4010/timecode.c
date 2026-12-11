@@ -135,7 +135,7 @@ void es_error_update(void) {
   if (state == OUTPUT_ALARM) {
     error |= ES_ERROR_ALARM;
   }
-  if (hmon_check_antenna_current() != 0) {
+  if (hmon_check_antenna_current() != ANTENNA_CURRENT_NORMAL) {
     error |= ES_ERROR_ANTENNA_CURRENT;
   }
   if ((hardware & STATUS_HARDWARE_EFC_NEAR_LIMIT) != 0) {

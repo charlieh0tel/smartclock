@@ -284,6 +284,8 @@ typedef enum __attribute__((packed)) adc_channel {
   ADC_CHANNEL_7 = 7,   /* no convert routine and an empty name */
 } adc_channel;
 
+#include "../../common/types/antenna_current_state.h"
+
 #include "../../common/types/satellite_kind.h"
 
 #include "../../common/types/satellite_list.h"

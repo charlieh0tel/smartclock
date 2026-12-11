@@ -890,7 +890,7 @@ static const uint8_t MONITORS_PORTF0_ANTENNA_OK = 0x02;
  * is a fault: below 10 with the switch word's bit 13 set, above 70, or
  * with PORTF0's bit 1 clear.  The 58503A's tests below 10 or above 200
  * alone (0x33bd8). */
-uint8_t hmon_check_antenna_current(void) {
+antenna_current_state hmon_check_antenna_current(void) {
   static const float ANTENNA_CURRENT_LEAST = 10.0f;
   static const float ANTENNA_CURRENT_MOST = 70.0f;
   float average = adc_average(ADC_ANTENNA_CURRENT);
@@ -1525,7 +1525,7 @@ uint8_t alarm_operation_update(void) {
   const uint16_t condition = status_hardware_condition();
   uint16_t alarms = 0;
 
-  if (hmon_check_antenna_current() != 0) {
+  if (hmon_check_antenna_current() != ANTENNA_CURRENT_NORMAL) {
     alarms |= ALARM_OPERATION_ANTENNA;
   }
   if (holdover_duration_exceeded != 0) {

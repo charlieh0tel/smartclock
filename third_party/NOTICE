@@ -3,8 +3,8 @@ Third-party material
 
 The material listed under the headings below -- AMD, Fairchild,
 Furuno, Hewlett-Packard, the firmware images, the 58501A prototype,
-Microchip, Motorola, the Z3801A owner's description, NIST, Philips,
-Texas Instruments and Xilinx -- is
+an experimental image, Microchip, Motorola, the Z3801A owner's
+description, NIST, Philips, Texas Instruments and Xilinx -- is
 not part of this project, and the project's license does not apply to
 any of it.  Each document is the property of its copyright
 holder.  They are included for reference because they are the
@@ -449,6 +449,23 @@ His eight photos of the unit, in `docs/images/58501a-prototype/`, are
 his, not the project's, and the project's license does not apply to
 them either; their EXIF blocks are removed, their image data
 unchanged.
+
+An experimental image
+---------------------
+
+In `firmware/images/experimental/`, apart from the images above.  Not
+a vendor release: the project assembled it from two of them, and it
+is vendor material all the same (`docs/58503a-second-1pps.md`).
+
+  58503a-3704-z3805a-fpga.bin
+                             58503a-3704.bin with its first FPGA
+                             bitstream replaced by the Z3805A's,
+                             fpga/z3805a.bit, the same length, and its
+                             boot checksum bytes, 0x3fffc to 0x3ffff,
+                             recomputed.  Every byte but those four is
+                             Hewlett-Packard's, and the image remains
+                             its copyright holder's.  SHA-256
+                             a9017c7a...2608294b.
 
 Microchip / Atmel
 -----------------

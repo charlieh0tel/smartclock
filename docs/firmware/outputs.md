@@ -361,7 +361,9 @@ On the board (`../hardware-investigations.md`, item 19), pin 14
 drives J4 (OUT A) through U17 and pin 83 drives J5 (OUT B) through
 U18, measured on the Z3805A.  On the 58503A J4 follows PF5, the
 alarm, measured end to end, by way of pin 17's copy on pin 14: J4
-carries the alarm, not a second 1 PPS.  Pin 14 itself was not probed.
+carries the alarm, not a second 1 PPS.  With the Z3805A's design
+loaded in the 58503A, J4 gives the 1 PPS, measured
+(`../58503a-second-1pps.md`).  Pin 14 itself was not probed.
 Where pins 45, 78 and 84 go is open.
 
 The designs are traced one file each: `z3805a-trace.md` (the Z3805A,

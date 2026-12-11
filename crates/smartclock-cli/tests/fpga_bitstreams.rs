@@ -1,9 +1,13 @@
 //! The FPGA bitstreams in `third_party/firmware/images/fpga/` are byte-for-byte
 //! copies of the ones the firmware images load, at the offsets
 //! `docs/firmware/outputs.md` gives, with the hashes and the byte
-//! differences it and `docs/firmware/fpga-comparison.md` quote.
+//! differences it and `docs/firmware/fpga-comparison.md` quote.  The
+//! one image in `third_party/firmware/images/experimental/` is a 58503A
+//! image with the Z3805A's bitstream in place of its own, as
+//! `docs/58503a-second-1pps.md` says.
 
 use std::fs;
+use std::ops::Range;
 use std::path::PathBuf;
 
 use sha2::Digest;
@@ -59,13 +63,46 @@ const DIFFERENCES: [(&str, &str, usize); 7] = [
     ("58503b.bit", "z3817a.bit", 3292),
 ];
 
+/// The 58503A image with the Z3805A's design (`docs/58503a-second-1pps.md`).
+const SECOND_PPS_IMAGE: &str = "experimental/58503a-3704-z3805a-fpga.bin";
+
+/// The catalog image it was made from, and the bitstream file put in
+/// place of that image's first bitstream.
+const SECOND_PPS_BASE: &str = "58503a-3704.bin";
+const SECOND_PPS_DESIGN: &str = "z3805a.bit";
+
+/// Its whole SHA-256, as the docs quote it.
+const SECOND_PPS_HASH: &str = "a9017c7a98ad68f3344f665d9a738bf056a99802f0434371f08eca612608294b";
+
+/// Flash pair 1's bytes under its boot checksum; the four bytes after
+/// them hold it, lane 0's sum in the first and third, lane 1's in the
+/// second and fourth, each high byte first (`docs/firmware/restart.md`,
+/// "The flasher").
+const PAIR_ONE: Range<usize> = 0x10000..0x3fffc;
+
+/// The image's pair 1 checksum bytes, as the docs quote them.
+const SECOND_PPS_CHECKSUM: [u8; 4] = [0x61, 0x47, 0xd4, 0x37];
+
 /// The first four bytes of `data`'s SHA-256, in hex.
 fn hash_prefix(data: &[u8]) -> String {
+    hash(data).chars().take(8).collect()
+}
+
+/// `data`'s SHA-256, in hex.
+fn hash(data: &[u8]) -> String {
     Sha256::digest(data)
         .iter()
-        .take(4)
         .map(|byte| format!("{byte:02x}"))
         .collect()
+}
+
+/// The 16-bit wrapping sum of the bytes of `range` in `lane`, 0 the
+/// even addresses and 1 the odd.
+fn lane_sum(image: &[u8], range: &Range<usize>, lane: usize) -> u16 {
+    image[range.start + lane..range.end]
+        .iter()
+        .step_by(2)
+        .fold(0u16, |sum, &byte| sum.wrapping_add(u16::from(byte)))
 }
 
 fn firmware(name: &str) -> Vec<u8> {
@@ -129,5 +166,36 @@ fn the_bitstreams_differ_as_quoted() {
             .filter(|(a, b)| a != b)
             .count();
         assert_eq!(differing, bytes, "{first} against {second}");
+    }
+}
+
+#[test]
+fn the_second_pps_image_is_its_base_with_the_z3805a_design() {
+    let image = firmware(SECOND_PPS_IMAGE);
+    assert_eq!(hash(&image), SECOND_PPS_HASH);
+    let base = firmware(SECOND_PPS_BASE);
+    assert_eq!(image.len(), base.len());
+    let (_, offset, _) = BITSTREAMS
+        .iter()
+        .find(|(name, _, _)| *name == SECOND_PPS_BASE)
+        .expect("the base image's bitstream");
+    let bitstream = *offset..*offset + LENGTH;
+    assert_eq!(
+        image[bitstream.clone()],
+        firmware(&format!("fpga/{SECOND_PPS_DESIGN}"))
+    );
+    let checksum = PAIR_ONE.end..PAIR_ONE.end + SECOND_PPS_CHECKSUM.len();
+    assert_eq!(image[checksum.clone()], SECOND_PPS_CHECKSUM);
+    let changed: Vec<usize> = (0..image.len())
+        .filter(|&address| image[address] != base[address])
+        .filter(|address| !bitstream.contains(address) && !checksum.contains(address))
+        .collect();
+    assert!(changed.is_empty(), "changed outside both: {changed:x?}");
+    for lane in 0..2 {
+        let stored = u16::from_be_bytes([
+            image[checksum.start + lane],
+            image[checksum.start + 2 + lane],
+        ]);
+        assert_eq!(lane_sum(&image, &PAIR_ONE, lane), stored, "lane {lane}");
     }
 }

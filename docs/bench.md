@@ -163,13 +163,14 @@ operator found them on 2026-10-11:
 | J17 | 10 MHz A | 10 MHz OUT A, cabled to the rear 10 MHz BNC |
 | J15 | 10 MHz B | 10 MHz OUT B; its output stage lacked three resistors (below), fitted 2026-10-11 (`58503a-second-10mhz.md`) |
 | J5 | OUT B | cabled to the 1 PPS BNC |
-| J4 | OUT A | not connected |
+| J4 | OUT A | not connected; a second 1 PPS with the Z3805A's FPGA design loaded, measured 2026-12-11 (`58503a-second-1pps.md`) |
 | J6 | none | cabled to the ALARM BNC |
 | J7 | none | not connected; function not identified |
 | J8 | none | not connected; function not identified |
 
-J4 uncabled reads a steady High, the alarm line's copy, not a 1 PPS
-(`hardware-investigations.md`, item 19).
+With the 58503A's own FPGA design J4 uncabled reads a steady High, the
+alarm line's copy, not a 1 PPS; with the Z3805A's design loaded it
+gives the 1 PPS (`hardware-investigations.md`, item 19).
 
 No 58503A firmware drives a second pulse channel or a time-tag input
 (`firmware/outputs.md`).

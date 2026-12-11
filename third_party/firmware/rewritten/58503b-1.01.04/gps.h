@@ -8,11 +8,6 @@
  * gps.channel_count; the satellite lists' limit (satellite_list_limits). */
 static const uint8_t GPS_CHANNELS = 8;
 
-/* Copies of gps_engine_low_bit's two members, which nothing uses: kept,
- * since removing a constant object changes the compiled data. */
-static const uint8_t GPS_ENGINE_LOW_LEAP_STATUS = GPS_ENGINE_LEAP_STATUS;
-static const uint8_t GPS_ENGINE_LOW_SOFTWARE_8_4 = GPS_ENGINE_SOFTWARE_8_4;
-
 /* satellite_view' hours, and the nibbles of its map's bytes and of its
  * hourly ranges: the high one shifted down, the low one masked. */
 static const uint8_t SKY_HOURS = 24;

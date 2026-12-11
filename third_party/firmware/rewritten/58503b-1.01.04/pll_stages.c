@@ -1033,17 +1033,14 @@ pll_stage_result powerup(bool same_stage) {
   return result;
 }
 
-/* An EFC history entry's seconds, the aging fit's time unit. */
-static const float PLL_STAGES_ENTRY_SECONDS = 2700.0f;
-
 /* The aging fit's age at the uptime, y, in EFC history entries, and half
  * an entry, as a float. */
 static float pll_stages_aging_age(void) {
   static const float HALF_ENTRY = 0.5f;
 
-  return float_add(
-      float_divide(unsigned_to_float(get_uptime()), PLL_STAGES_ENTRY_SECONDS),
-      HALF_ENTRY);
+  return float_add(float_divide(unsigned_to_float(get_uptime()),
+                                PLL_EFC_HISTORY_ENTRY_SECONDS),
+                   HALF_ENTRY);
 }
 
 /* The aging term ln y times the fit's c, the logarithm taken in double. */
@@ -1487,7 +1484,7 @@ static void pll_stages_steer(pll_stages_gains gains, float current) {
     slope = pll_stages_negate(efc_gains.step_limit);
   }
   float drift = float_add(float_divide(float_divide(slope, gains.integral),
-                                       PLL_STAGES_ENTRY_SECONDS),
+                                       PLL_EFC_HISTORY_ENTRY_SECONDS),
                           pll.ti_filtered);
 
   float_add_in_place(

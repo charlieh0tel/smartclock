@@ -10295,7 +10295,7 @@ void lifetime_event_run(void);
 void lifetime_update(int32_t date);
 bool calibration_block_read(void);
 uint32_t save_calibration_block(int32_t index,int32_t source);
-uint8_t parameter_record_read(void);
+bool parameter_record_read(void);
 bool save_parameter_record(request_source source);
 void duartb_settings_preset(int32_t index,int32_t source);
 void sci_settings_preset(int32_t index,int32_t source);

@@ -1012,7 +1012,7 @@ void hmon_task(void) {
   bool gps_failure = false;
   bool internal_failure = false;
   bool heartbeat_on = false;
-  uint8_t blink = 0;
+  bool blink = false;
 
   watchdog_countdown = MONITORS_WATCHDOG_GRACE;
   efc_clamp_reset();

@@ -1137,7 +1137,7 @@ void status_screen_mode_suffix(status_screen_line line,
 
 /* Whether bit bit of a value is set, the value sign-extended, the bit a
  * long (0x4bc00), which its callers push (0x4bc18, 0x4ccd4). */
-uint8_t bit_is_set(int16_t value, int32_t bit) {
+bool bit_is_set(int16_t value, int32_t bit) {
   return (value & cpu_long_bit(bit)) != 0;
 }
 

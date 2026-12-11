@@ -115,7 +115,7 @@ uint32_t save_calibration_block(int32_t index, int32_t source) {
 /* Reads DUART channel B's settings from the parameter record, or their
  * defaults; always the SCI's defaults; true when its checksum holds
  * (0x30d2e). */
-uint8_t parameter_record_read(void) {
+bool parameter_record_read(void) {
   bool valid = record_checksum(&eeprom_parameter_record,
                                sizeof eeprom_parameter_record) ==
                eeprom_parameter_record.checksum;

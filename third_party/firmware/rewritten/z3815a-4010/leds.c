@@ -79,7 +79,7 @@ void lamps_clear(void) {
  * when blink is set, but not while :DIAGnostic:TMODe:STATe is on or
  * lamp_test runs; nothing calls it, where the 58503A's hmon_task calls
  * its lamps_write (0x36c1a). */
-void lamps_write(uint8_t blink) {
+void lamps_write(bool blink) {
   if (diag_tmode_state != 0 || selftest.lamp_testing != 0) {
     return;
   }

@@ -11009,7 +11009,7 @@ uint8_t internal_pps_check(void);
 uint8_t input_debounce_update(input_debounce_reader *reader,input_debounce *record,uint8_t *steady);
 void lamps_clear(void);
 void lamps_request(void);
-void lamps_write(uint8_t blink);
+void lamps_write(bool blink);
 void hmon_task(void);
 void counter_reset(void);
 void pps_monitors_reset(void);
@@ -11987,7 +11987,7 @@ void status_screen_time(status_snapshot_record *snapshot,char *line);
 void status_screen_position
                (uint8_t row,status_snapshot_record *snapshot,char *line,uint8_t *height_shown);
 void status_screen_tfom(uint8_t row,status_snapshot_record *snapshot,char *line);
-uint8_t bit_is_set(int16_t value,int16_t bit);
+bool bit_is_set(int16_t value,int16_t bit);
 uint8_t bit_12_set(int16_t value);
 uint32_t bits_1_to_3_any(int16_t param_1);
 uint8_t bit_4_set(int16_t value);

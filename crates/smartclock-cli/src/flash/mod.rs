@@ -34,10 +34,11 @@ use crate::select::Serial;
 pub(crate) mod chips;
 pub(crate) mod firmware;
 
-use firmware::Firmware;
+use firmware::Candidate;
+use firmware::Image;
+use firmware::Layout;
 use firmware::PROFILES;
 use firmware::Profile;
-use firmware::Provenance;
 use firmware::RECORD_SIZE;
 use firmware::Target;
 
@@ -47,6 +48,12 @@ const PROGRESS_INTERVAL_BYTES: usize = 0x2000;
 const INSPECTED_ONLY: &str = "Image inspected only; nothing was sent to a receiver.  \
      To flash, give --device, --serial and --write.";
 const CHECKED_ONLY: &str = "Compatible. Check only: no language change, erase or programming; \
+     nothing was written.  --write writes the image.";
+const NOT_BOOTED: &str = "primary did not boot after flashing";
+const NO_ANSWER: &str = "the image was written and the primary started, but it did not \
+     answer as a receiver; keep the daemon stopped";
+const GIVEN_NOTICE: &str = "Receiver checks passed; the image's content is not checked.";
+const GIVEN_CHECKED_ONLY: &str = "Check only: no language change, erase or programming; \
      nothing was written.  --write writes the image.";
 const COMPATIBILITY_NOTICE: &str =
     "Compatibility uses a model/layout allowlist; installer/primary pairing is not verified.";
@@ -67,12 +74,8 @@ pub(crate) struct FlashArgs {
     /// after writing.
     #[arg(long)]
     no_readback: bool,
-    /// Also accept an owner-built, unaudited image, behind a warning, if
-    /// it is structurally a known model's: the boot region of an audited
-    /// image of that model, with its model name and revision string
-    /// where that image keeps them, and valid boot checksums.  The
-    /// receiver-compatibility checks are unchanged: this is not a
-    /// `--force` that skips any check.
+    /// Also write an image the catalog lacks, as given, in the flash
+    /// layout of the receiver's firmware.
     #[arg(long)]
     experimental: bool,
 }
@@ -93,14 +96,14 @@ enum Mode {
     Installer,
 }
 
-/// When `receiver` checks the unit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Stage {
-    /// Before anything is written: the unit runs catalog firmware.
-    Before,
-    /// After programming: it may run the image's own revision, which
-    /// an owner-built image may carry and the catalog lack.
-    Flashed,
+/// What `flash` found and did.
+#[derive(Debug)]
+struct Outcome {
+    /// The flash layout of the unit's firmware, which a write uses.
+    layout: Layout,
+    /// The unit's identity once the written image booted; none for a
+    /// check only.
+    booted: Option<Identity>,
 }
 
 /// Compatibility failures must never be bypassed by a write option.
@@ -111,6 +114,8 @@ enum CompatibilityError {
         expected: &'static str,
         actual: String,
     },
+    #[error("not a Hewlett-Packard or Symmetricom receiver: {0}")]
+    Manufacturer(String),
     #[error("receiver serial mismatch or missing serial: {0}")]
     Serial(String),
     #[error("unsupported running firmware or installer: {0}")]
@@ -139,21 +144,26 @@ impl<T: Transport> Link for Session<T> {
     }
 }
 
+/// Check the unit, and its model and layout against `catalog`, the
+/// catalog image's profile when there is one; return the profile its
+/// running primary or installer matched.
 fn receiver(
     link: &mut impl Link,
-    firmware: &Firmware,
+    catalog: Option<&'static Profile>,
     serial: Option<&str>,
-    stage: Stage,
 ) -> Result<(Identity, Mode, &'static Profile)> {
     let id = parse::identity(&link.command("*IDN?")?)?;
-    if !matches!(id.manufacturer.as_str(), "HEWLETT-PACKARD" | "SYMMETRICOM")
-        || id.model != firmware.profile.model
-    {
-        return Err(CompatibilityError::Model {
-            expected: firmware.profile.model,
-            actual: id.to_string(),
+    let known = matches!(id.manufacturer.as_str(), "HEWLETT-PACKARD" | "SYMMETRICOM");
+    match catalog {
+        Some(image) if !known || id.model != image.model => {
+            return Err(CompatibilityError::Model {
+                expected: image.model,
+                actual: id.to_string(),
+            }
+            .into());
         }
-        .into());
+        None if !known => return Err(CompatibilityError::Manufacturer(id.to_string()).into()),
+        _ => {}
     }
     if id.serial.is_empty() || serial.is_some_and(|serial| serial != id.serial) {
         return Err(CompatibilityError::Serial(id.to_string()).into());
@@ -169,12 +179,9 @@ fn receiver(
         profile.model == id.model && (profile.revision == revision || profile.installer == revision)
     }) {
         Some(profile) => (profile.revision, profile.installer, profile),
-        None if stage == Stage::Flashed && revision == firmware.revision => {
-            (revision, firmware.profile.installer, firmware.profile)
-        }
         None => return Err(CompatibilityError::Revision(id.to_string()).into()),
     };
-    if running.layout != firmware.profile.layout {
+    if catalog.is_some_and(|image| image.layout != running.layout) {
         return Err(CompatibilityError::Layout.into());
     }
     let language = link.command(":SYSTem:LANGuage?")?;
@@ -199,17 +206,20 @@ fn no_error(link: &mut impl Link) -> Result<()> {
     Ok(())
 }
 
-fn flash(
+/// Check the unit, and with `write` flash `image`.
+fn flash<'a>(
     link: &mut impl Link,
-    firmware: &Firmware,
+    image: impl Into<Candidate<'a>>,
     write: bool,
     serial: Option<&str>,
-) -> Result<()> {
+) -> Result<Outcome> {
+    let image = image.into();
+    let catalog = image.catalog();
     ensure!(
         !write || serial.is_some(),
         "writing requires an expected serial number"
     );
-    let (before, mode, _) = receiver(link, firmware, serial, Stage::Before)?;
+    let (before, mode, running) = receiver(link, catalog, serial)?;
     println!("Receiver: {before}; mode {mode:?}");
     no_error(link).context("preflight error check failed")?;
     // Errors from before this run are read off the queue as they turn
@@ -228,9 +238,18 @@ fn flash(
             .join("; ")
     );
     if !write {
+        let checked = Outcome {
+            layout: running.layout,
+            booted: None,
+        };
+        if catalog.is_none() {
+            println!("{GIVEN_NOTICE}");
+            println!("{GIVEN_CHECKED_ONLY}");
+            return Ok(checked);
+        }
         println!("{COMPATIBILITY_NOTICE}");
         println!("{CHECKED_ONLY}");
-        return Ok(());
+        return Ok(checked);
     }
     if mode == Mode::Primary {
         link.command(":SYSTem:LANGuage \"INSTALL\"")?;
@@ -244,7 +263,7 @@ fn flash(
     // Boot flash survives upgrades, so the installer need not be the one
     // bundled with the running primary. receiver checks its model/layout
     // allowlist membership; here we check the transition and suffix.
-    let (installer, mode, _) = receiver(link, firmware, Some(&before.serial), Stage::Before)?;
+    let (installer, mode, installed) = receiver(link, catalog, Some(&before.serial))?;
     ensure!(
         mode == Mode::Installer
             && installer
@@ -255,28 +274,77 @@ fn flash(
         "unexpected installer: {installer}"
     );
     no_error(link)?;
-    println!("{COMPATIBILITY_NOTICE}");
-    program(link, Target::from(firmware)).context(
+    if catalog.is_some() {
+        println!("{COMPATIBILITY_NOTICE}");
+    } else {
+        println!("{GIVEN_NOTICE}");
+        if let Some(note) = boot_differs(image.bytes(), installed) {
+            println!("{note}");
+        }
+    }
+    program(link, Target::new(image.bytes(), installed.layout)).context(
         "flash did not complete; keep the daemon stopped. No automatic retry or reboot was attempted. \
          Rerun with the same image and serial from the installer to erase and start again")?;
     // TEST? 1 reads cached boot flags; it cannot verify a new download.
     // PRIMARY reruns the boot lane checks before jumping into the image.
     link.command(":SYSTem:LANGuage \"PRIMARY\"")?;
     link.settle()?;
-    let (after, mode, _) = receiver(link, firmware, Some(&before.serial), Stage::Flashed)?;
-    let (revision, after_suffix) = after.firmware.rsplit_once('-').expect("validated revision");
-    ensure!(
-        mode == Mode::Primary && revision == firmware.revision,
-        "primary did not boot after flashing: {after}; leave daemon stopped"
-    );
-    if after_suffix != suffix {
-        println!(
-            "Booted {}; suffix changed from {suffix} to {after_suffix}.",
-            after.firmware
-        );
-    }
+    let after = match catalog {
+        Some(profile) => {
+            let (after, mode, _) = receiver(link, catalog, Some(&before.serial))?;
+            let (revision, after_suffix) =
+                after.firmware.rsplit_once('-').expect("validated revision");
+            ensure!(
+                mode == Mode::Primary && revision == profile.revision,
+                "{NOT_BOOTED}: {after}; leave daemon stopped"
+            );
+            if after_suffix != suffix {
+                println!(
+                    "Booted {}; suffix changed from {suffix} to {after_suffix}.",
+                    after.firmware
+                );
+            }
+            after
+        }
+        None => booted(link, &before.serial)?,
+    };
     println!("Verified primary boot: {after}");
-    Ok(())
+    Ok(Outcome {
+        layout: installed.layout,
+        booted: Some(after),
+    })
+}
+
+/// The unit after writing an image the catalog lacks: the same serial,
+/// in PRIMARY, whatever revision, if any, its primary reports.
+fn booted(link: &mut impl Link, serial: &str) -> Result<Identity> {
+    let reply = link.command("*IDN?").context(NO_ANSWER)?;
+    let after = parse::identity(&reply).context(NO_ANSWER)?;
+    if after.serial != serial {
+        return Err(CompatibilityError::Serial(after.to_string()).into());
+    }
+    let language = link.command(":SYSTem:LANGuage?").context(NO_ANSWER)?;
+    ensure!(
+        language.trim().trim_matches('"') == "PRIMARY",
+        "{NOT_BOOTED}: {after}, language {language}; leave daemon stopped"
+    );
+    Ok(after)
+}
+
+/// A line saying that the image's boot region, which a write never
+/// touches, differs from the catalog's for the installer the unit
+/// runs; none when it does not.
+fn boot_differs(image: &[u8], installed: &Profile) -> Option<String> {
+    let boot = installed.layout.boot_region();
+    (!installed.has_boot_region(image)).then(|| {
+        format!(
+            "The image's boot region, {:#07x}..{:#07x}, differs from the catalog's for the \
+             unit's {} installer; it is not written.",
+            boot.start,
+            boot.end - 1,
+            installed.installer
+        )
+    })
 }
 
 /// This command line again, for a message that says how to finish what
@@ -345,19 +413,6 @@ fn program(link: &mut impl Link, target: Target) -> Result<()> {
     Ok(())
 }
 
-/// A notice printed before any device is opened when an owner-built
-/// image was accepted under `--experimental`.
-fn warn_experimental(firmware: &Firmware) {
-    let profile = firmware.profile;
-    eprintln!(
-        "WARNING: this is an owner-built, unaudited image, not in the catalog; flash it \
-         at your own risk.  SHA-256 {}; it carries revision {}.  It is taken for a {} \
-         because it keeps the boot region of the audited {} {} image and its model name \
-         and revision string where that image does; nothing checks the rest of its primary.",
-        firmware.sha256, firmware.revision, profile.model, profile.model, profile.revision
-    );
-}
-
 /// Check the image, and with a device the receiver; with `--write`,
 /// flash it.  A transcript, when asked for, is a new file: an existing
 /// one is never overwritten.
@@ -371,18 +426,8 @@ pub(crate) fn run(
 ) -> Result<()> {
     let bytes =
         std::fs::read(&args.image).with_context(|| format!("reading {}", args.image.display()))?;
-    let firmware = if args.experimental {
-        Firmware::validate_experimental(bytes)?
-    } else {
-        Firmware::validate(bytes)?
-    };
-    if firmware.provenance == Provenance::OwnerBuilt {
-        warn_experimental(&firmware);
-    }
-    println!(
-        "Image: {} {}; SHA-256 {}; boot checksums valid",
-        firmware.profile.model, firmware.revision, firmware.sha256
-    );
+    let image = Image::load(bytes, args.experimental)?;
+    println!("Image: {image}");
     let Some(path) = device else {
         ensure!(!args.write, "--write needs --device");
         println!("{INSPECTED_ONLY}");
@@ -410,24 +455,29 @@ pub(crate) fn run(
     let port = open(&settings, &config, capture)?;
     let mut session = Session::new(port, config.clone());
     session.sync()?;
-    flash(
-        &mut session,
-        &firmware,
-        args.write,
-        serial.map(Serial::as_str),
-    )?;
+    let image = Candidate::from(&image);
+    let outcome = flash(&mut session, image, args.write, serial.map(Serial::as_str))?;
     if !args.write || args.no_readback {
         return Ok(());
     }
-    let model = firmware.profile.model;
-    if console::exit_for(model, &firmware.revision).is_none() {
-        println!(
-            "No installer exit is known for {model} {}: the readback leaves the console \
-             with halt only, and a power cycle if that fails.",
-            firmware.revision
-        );
+    if let Some(after) = &outcome.booted {
+        let primary = match after.firmware.rsplit_once('-') {
+            Some((revision, _)) if !revision.is_empty() => revision,
+            _ => &after.firmware,
+        };
+        if console::exit_for(&after.model, primary).is_none() {
+            println!(
+                "No installer exit is known for {} {primary}: the readback leaves the console \
+                 with halt only, and a power cycle if that fails.",
+                after.model
+            );
+        }
     }
-    readback(session.into_transport(), &firmware, config)
+    readback(
+        session.into_transport(),
+        Target::new(image.bytes(), outcome.layout),
+        config,
+    )
 }
 
 /// Open the receiver at the line settings it answers at -- `settings`,

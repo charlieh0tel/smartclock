@@ -830,19 +830,25 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
 ### Flashing is a direct-port command of the CLI
 
 `smartclock-cli flash` reuses the library's session, console and line
-settings code, so there is one tool.  An image must match an audited
-profile, with its own protected regions and checksums: filenames and
-model strings cannot establish compatibility, and there is no force
-override.  `--experimental` takes an owner-built image without a table
-of hashes, which would need a code change per image and could hold
-nothing public: it must keep an audited dump's boot region, byte for
-byte, and that dump's model name and revision string at their places,
-and pass its checksums.  The receiver checks do not change with it.
-It never sends `*CLS`.  It reads back the range it wrote and
-compares it with the image before returning to SCPI; the boot region,
-never written, is not compared, so a unit that keeps another
-installer passes.  `docs/firmware/restart.md`, "The
-flasher".
+settings code, so there is one tool.  Without `--experimental`, an
+image must match an audited profile, with its own protected regions
+and checksums: filenames and model strings cannot establish
+compatibility, and there is no force override.  `--experimental`
+writes the image it is given without judging its content; the owner:
+"experimental should blast whatever bits it is given."  What still
+applies is the write's own mechanics: the image is the full 512 KiB
+address-zero binary, since the write erases and programs the whole
+writable range from it; the flash layout is that of the catalog
+firmware the receiver runs, since the image says nothing reliable
+about itself; the receiver checks other than those against the
+image's model and layout are unchanged, the serial among them; and
+after programming the unit must answer in PRIMARY with that serial,
+its revision printed, not checked.  It never sends `*CLS`.  It reads
+back the range it wrote and compares it with the image before
+returning to SCPI; the boot region, never written, is not compared, so
+a unit that keeps another installer passes, and for an image the
+catalog lacks the tool says when the image's boot region differs.
+`docs/firmware/restart.md`, "The flasher".
 
 ### Flashing over BDM runs a routine from RAM
 

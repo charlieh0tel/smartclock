@@ -3523,6 +3523,8 @@ typedef struct status_snapshot_record {
   uint8_t pad_175; /* to the records' stride; nothing refers to it */
 } status_snapshot_record;
 
+#include "../../common/types/status_snapshot_choice.h"
+
 #include "../../common/types/psos.h"
 
 #include "../../common/types/spoo_request.h"

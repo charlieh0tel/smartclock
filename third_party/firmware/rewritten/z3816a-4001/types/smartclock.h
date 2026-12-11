@@ -3046,15 +3046,7 @@ typedef struct status_snapshot_record {
   uint16_t hardware_condition; /* +0x19c: status_hardware_condition's */
 } status_snapshot_record;
 
-/* Which status snapshot status_screen_print prints, by its first
- * argument: status_print_snapshot for 1, which :SYSTem:PRINt? passes
- * (0x3ffd2), and status_screen_snapshot for any other (0x4f710 to
- * 0x4f720), which no caller passes. */
-typedef enum __attribute__((packed)) status_snapshot_choice {
-  STATUS_SNAPSHOT_SCREEN = 0, /* status_screen_snapshot, gpsm_task's pstat
-                                 print's */
-  STATUS_SNAPSHOT_PRINT = 1,  /* status_print_snapshot, :SYSTem:PRINt?'s */
-} status_snapshot_choice;
+#include "../../common/types/status_snapshot_choice.h"
 
 #include "../../common/types/psos.h"
 

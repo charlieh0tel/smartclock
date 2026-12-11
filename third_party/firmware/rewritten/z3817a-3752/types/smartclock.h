@@ -3017,6 +3017,8 @@ typedef struct status_snapshot_record {
   uint16_t hardware_condition; /* +0x16e: status_hardware_condition's */
 } status_snapshot_record;
 
+#include "../../common/types/status_snapshot_choice.h"
+
 #include "../../common/types/psos.h"
 
 #include "../../common/types/spoo_request.h"

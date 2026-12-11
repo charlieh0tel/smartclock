@@ -209,14 +209,14 @@ int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
  * the first to DUART channel B for source 0. */
 int32_t scpi_query_SYSTem_PRINt(void* parameters, void* response,
                                 scpi_call* call) {
-  static const uint8_t SECOND = 1;
+  static const status_snapshot_choice PRINT = STATUS_SNAPSHOT_PRINT;
   uint16_t* answer = response;
 
   pllc_request_c(&scpi_param_SYSTem_PRINt, 0, 0, 0,
                  scpi_input_source(call->input));
   *answer = 0;
   /* printf returns an int32_t, a long, and printf_function an int */
-  status_screen_print(SECOND, (write_function*)console_write,
+  status_screen_print(PRINT, (write_function*)console_write,
                       (printf_function*)printf);
   return 0;
 }

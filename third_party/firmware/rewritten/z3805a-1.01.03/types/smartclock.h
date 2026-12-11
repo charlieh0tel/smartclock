@@ -1889,7 +1889,7 @@ typedef struct efc_ring {
                                  2700 on each (0x461d4, 0x46282) */
   float efc_sum;              /* +0x656: the samples, less efc_first, summed */
   float efc_first;   /* +0x65a: the entry's first sample, the EFC less its
-                        temperature term (0x4621a), which each sample is summed
+                        current term (0x4621a), which each sample is summed
                         less (0x46234) */
   int32_t field_65e; /* nothing refers to it */
   float fit_a;       /* +0x662: the curv task's aging fit a + b y + c ln y */
@@ -2968,7 +2968,7 @@ typedef struct pll_state {
   uint8_t ti_limit_override; /* +0x14: holdover checks the TI limit while 0;
                                 holdover_recovery_limit_ignore sets it */
   uint8_t field_015;
-  float holdover_efc_offset; /* +0x16: holdover's, from the temperature term,
+  float holdover_efc_offset; /* +0x16: holdover's, from the current term,
                                 the EFC and efc_history.fit_a as it starts
                                 (0x44376) */
   float holdover_efc_step;   /* +0x1a: holdover_efc_offset / 15 (0x44386) */
@@ -3018,7 +3018,7 @@ typedef struct pll_state {
                           present uptime */
   float loop_efc_step; /* +0x6cc: startup_pll's EFC step */
   float ti_filtered;   /* +0x6d0: the TI, filtered */
-  float efc_base;      /* +0x6d4: the EFC less the temperature term */
+  float efc_base;      /* +0x6d4: the EFC less the current term */
   float loop_time_constant; /* +0x6d8: :DIAGnostic:ROSCillator:LTIMe:DATA? */
   uint8_t field_6dc;        /* nothing refers to it */
   uint8_t led_gps_lock;     /* +0x6dd: :LED:GPSLock? */

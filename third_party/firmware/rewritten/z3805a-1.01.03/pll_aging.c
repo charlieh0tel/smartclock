@@ -593,7 +593,7 @@ static float pll_aging_log_term(float time) {
 }
 
 /* Once a second: takes a fit the curv task has done, and while
- * collecting sums the EFC less its temperature correction, in normal
+ * collecting sums the EFC less its current term, in normal
  * PLL or start-up PLL past settling, and each 2700 seconds of uptime
  * stores their average as an entry of the history, the entry it replaces
  * kept, with its weight, time and log term, and signals the curv task
@@ -636,16 +636,16 @@ void efc_history_update(void) {
       (pll.stage == PLL_STAGE_STARTUP_PLL &&
        pll.startup_state != PLL_STARTUP_SETTLING)) {
     if (pll.efc_history.summed_count == 0) {
-      pll.efc_history.efc_first = pll_efc_less_temperature(current);
+      pll.efc_history.efc_first = pll_efc_less_current_term(current);
       pll.efc_history.efc_sum = 0.0f;
     }
     float_add_in_place(&pll.efc_history.efc_sum,
-                       float_subtract(pll_efc_less_temperature(current),
+                       float_subtract(pll_efc_less_current_term(current),
                                       pll.efc_history.efc_first));
     pll.efc_history.summed_count++;
   } else if (pll.efc_history.summed_count == 0) {
     float_add_in_place(&pll.efc_history.efc_sum,
-                       pll_efc_less_temperature(current));
+                       pll_efc_less_current_term(current));
   }
 
   uint32_t uptime = get_uptime();

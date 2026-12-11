@@ -119,7 +119,7 @@ static void monitors_gps_pps_lost(void) {
  * (0x36c52).  The 58503A 3704's but for this image's own: the port E
  * link; the heartbeat on OP6; the GPS reference's 1PPS taken for lost,
  * besides while its check is off, in any state but valid, assessing or
- * clearing a questionable state, unless gps_pps_unset_flag; its failure
+ * clearing a questionable state, unless gps_pps_reference_lost; its failure
  * reported by gps_reference_pps_dead, after 2561 checks; no lamps; and
  * the inputs.  Both 1PPS tests read one result, D4 in the image: the
  * last check's of either, and before any its caller's
@@ -171,7 +171,7 @@ void hmon_task(void) {
       gps_pps_unconfirmed = 1;
       gps_pps_skipped_checks = 0;
       monitors_gps_pps_lost();
-    } else if (gps_pps_unset_flag == 0 &&
+    } else if (gps_pps_reference_lost == 0 &&
                gps.references[0].state != GPS_SYNC_VALID &&
                gps.references[0].state != GPS_SYNC_QUESTIONABLE_CLEARING &&
                gps.references[0].state != GPS_SYNC_ASSESSING) {
@@ -190,7 +190,7 @@ void hmon_task(void) {
         }
       } else if (gps_dead_checks < GPS_PPS_FAILED_CHECKS) {
         gps_dead_checks++;
-      } else if (gps_pps_unconfirmed == 0 && gps_pps_unset_flag == 0 &&
+      } else if (gps_pps_unconfirmed == 0 && gps_pps_reference_lost == 0 &&
                  !gps_failure) {
         status_happening(STATUS_GPS_PPS_FAILURE_SET);
         gps_failure = true;
@@ -667,13 +667,14 @@ void adc_monitors_reset(void) {
 }
 
 /* The byte below hmon_channel_index, which hmon_reset clears and nothing
- * reads; the export declares no object for it. */
-static uint8_t* const MONITORS_UNREAD_FLAG = (uint8_t*)0x102174;
+ * reads; the export declares no object for it.  The Z3805A 1.01.03's
+ * outer_oven_checks, which only that image counts. */
+static uint8_t* const MONITORS_OUTER_OVEN_CHECKS = (uint8_t*)0x102174;
 
-/* Clears MONITORS_UNREAD_FLAG and starts the health monitor's step at its
+/* Clears MONITORS_OUTER_OVEN_CHECKS and starts the health monitor's step at its
  * first channel (0x3360c). */
 void hmon_reset(void) {
-  *MONITORS_UNREAD_FLAG = 0;
+  *MONITORS_OUTER_OVEN_CHECKS = 0;
   hmon_channel_index = ADC_PLUS_12V_A;
 }
 
@@ -1058,7 +1059,7 @@ void internal_pps_monitor_reset(void) {
 void gps_pps_monitor_reset(void) {
   gps_pps_skipped_checks = 0;
   gps_pps_unconfirmed = 0;
-  gps_pps_unset_flag = 0;
+  gps_pps_reference_lost = 0;
   gps_pps_dead = 0;
   gps_reference_pps_dead = 0;
   external_pps_dead = 0;
@@ -1074,7 +1075,7 @@ void gps_pps_monitor_reset(void) {
  * while pll.external_reference.  Returns 0 when it could not check
  * (0x368ca).  Unlike the Z3805A's, a GPS reference whose state is not
  * valid, questionable clearing or assessing marks it dead once, until
- * gps_pps_unset_flag is cleared; and a good short gate while the
+ * gps_pps_reference_lost is cleared; and a good short gate while the
  * reference is questionable (its valid 2) brings it back at once and
  * sets the gate to 3, which the step of 2 then never takes to 10, so
  * that while the reference stays questionable the long gate's frequency
@@ -1105,10 +1106,11 @@ uint32_t gps_pps_check(void) {
     gpt.pacnt = 0;
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
-  } else if (!gps_pps_unset_flag && gps.references[0].state != GPS_SYNC_VALID &&
+  } else if (!gps_pps_reference_lost &&
+             gps.references[0].state != GPS_SYNC_VALID &&
              gps.references[0].state != GPS_SYNC_QUESTIONABLE_CLEARING &&
              gps.references[0].state != GPS_SYNC_ASSESSING) {
-    gps_pps_unset_flag = 1;
+    gps_pps_reference_lost = 1;
     dead = 1;
     gpt.pacnt = 0;
     gps_pps_gate = 0;
@@ -1141,7 +1143,7 @@ uint32_t gps_pps_check(void) {
         dead = 0;
       }
       gps_pps_unconfirmed = 0;
-      gps_pps_unset_flag = 0;
+      gps_pps_reference_lost = 0;
       gps_pps_gate = PPS_GATE_RESTART;
     }
     gps_pps_last_count = pulses;
@@ -1160,7 +1162,7 @@ uint32_t gps_pps_check(void) {
           dead = 0;
         }
         gps_pps_unconfirmed = 0;
-        gps_pps_unset_flag = 0;
+        gps_pps_reference_lost = 0;
       }
       gps_pps_last_count = 0;
       gps_pps_gate = 0;

@@ -7,7 +7,12 @@
 /* The FPGA's mode, fpga_bit_table entry 0, register 0's low two bits,
  * as fpga_set_field is given it: counter_arm's 0 and
  * interpolator_prepare's 3 are its only values
- * (docs/firmware/counter.md, "The register port"). */
+ * (docs/firmware/counter.md, "The register port").  The two bits are one
+ * flip-flop, set only when both are, so modes 1 and 2 act as 0
+ * (docs/firmware/z3805a-trace.md, z3815a-trace.md and z3816a-trace.md,
+ * "Register port"; 58503b-trace.md, "The count"; the 58503A's and
+ * Z3801A's port is the Z3805A's, 58503a-z3801a-trace.md); the Z3817A's
+ * design has no mode field (z3817a-trace.md, "Register port"). */
 typedef enum __attribute__((packed)) fpga_mode {
   FPGA_MODE_COUNT = 0,      /* the count, started by the GPS 1PPS */
   FPGA_MODE_REFERENCES = 3, /* the interpolator's references */

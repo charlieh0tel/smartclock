@@ -708,7 +708,7 @@ void hmon_check_efc(void) {
 void gps_pps_monitor_reset(void) {
   gps_pps_skipped_checks = 0;
   gps_pps_unconfirmed = 0;
-  gps_pps_unset_flag = 0;
+  gps_pps_reference_lost = 0;
   gps_pps_dead = 0;
   gps_pps_counting = 0;
   reference_pps_dead = 0;
@@ -719,10 +719,10 @@ void gps_pps_monitor_reset(void) {
 
 /* Whether the GPS record's sync state takes the reference pulse for
  * dead: a state but valid, questionable clearing or assessing, unless
- * gps.engine's GPS_ENGINE_PPS_ON or gps_pps_unset_flag is set
+ * gps.engine's GPS_ENGINE_PPS_ON or gps_pps_reference_lost is set
  * (0x33cbc, 0x33df8). */
 static bool monitors_gps_unsynchronized(void) {
-  return (gps.engine & GPS_ENGINE_PPS_ON) == 0 && gps_pps_unset_flag == 0 &&
+  return (gps.engine & GPS_ENGINE_PPS_ON) == 0 && gps_pps_reference_lost == 0 &&
          gps.references[0].state != GPS_SYNC_VALID &&
          gps.references[0].state != GPS_SYNC_QUESTIONABLE_CLEARING &&
          gps.references[0].state != GPS_SYNC_ASSESSING;
@@ -803,7 +803,7 @@ static bool monitors_short_gate(int8_t since, uint8_t* dead, char* dead_text,
       *dead = 0;
     }
     gps_pps_unconfirmed = 0;
-    gps_pps_unset_flag = 0;
+    gps_pps_reference_lost = 0;
     gps_pps_gate = PPS_GATE_RESTART;
   }
   return false;
@@ -827,7 +827,7 @@ static void monitors_pps_long_gate(uint8_t pulses, uint8_t least, uint8_t most,
       reference_pps_dead = 0;
     }
     gps_pps_unconfirmed = 0;
-    gps_pps_unset_flag = 0;
+    gps_pps_reference_lost = 0;
   }
 }
 
@@ -876,7 +876,7 @@ uint8_t gps_pps_check(void) {
     monitors_ref_pulses_dead();
     monitors_pps_counts_restart();
   } else if (gps_pps_from_engine != 0 && monitors_gps_unsynchronized()) {
-    gps_pps_unset_flag = 1;
+    gps_pps_reference_lost = 1;
     monitors_ref_pulses_dead();
     monitors_pps_counts_restart();
   } else if (gps_pps_from_engine != 0 && gps_pps_unconfirmed != 0 &&
@@ -984,7 +984,7 @@ static bool monitors_period_up(uint16_t* count, uint16_t period) {
  * unstepped when asked (0x34332).  The 58503A 3704's but for
  * gps_pps_dead_update in place of its gps.pps_check_disabled test, the
  * heartbeat on OP6, a reference pulse failure after 12289 checks, neither
- * counted nor reported while gps_pps_unset_flag is set, and the lamps' 20
+ * counted nor reported while gps_pps_reference_lost is set, and the lamps' 20
  * passes and phase.  Both pulse tests read one result, D5 in the image:
  * the last check's of either, and before any its caller's
  * (docs/firmware/quirks.md). */
@@ -1044,7 +1044,7 @@ void hmon_task(void) {
           status_happening(STATUS_GPS_PPS_FAILURE_CLEARED);
           gps_failure = false;
         }
-      } else if (gps_pps_unset_flag == 0) {
+      } else if (gps_pps_reference_lost == 0) {
         if (gps_dead_checks < GPS_PPS_FAILED_CHECKS) {
           gps_dead_checks++;
         } else if (gps_pps_unconfirmed == 0 && !gps_failure) {

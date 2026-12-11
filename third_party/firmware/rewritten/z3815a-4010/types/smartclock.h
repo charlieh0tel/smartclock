@@ -1786,7 +1786,7 @@ typedef struct efc_ring {
   float fit_c_history[32]; /* +0x2b4: aging_curve.c */
   uint32_t next_entry_uptime; /* +0x334: the uptime the next entry is due at,
                                  2700 on each (0x4a5f6, 0x4a6c6) */
-  float efc_sum; /* +0x338: the EFC, less its temperature correction, summed */
+  float efc_sum;     /* +0x338: the EFC, less its current term, summed */
   int32_t field_33c; /* nothing refers to it */
   float drift;       /* +0x340: pll_rep's current drift */
   int32_t field_344; /* nothing refers to it */
@@ -2861,8 +2861,8 @@ typedef struct pll_state {
   float loop_efc_step; /* +0x3b6: startup_pll's EFC step, filtered and clamped
                           to plus or minus efc_gains.step_limit */
   float ti_filtered;   /* +0x3ba: the TI, filtered with weight 29.75 / tau */
-  float efc_base; /* +0x3be: the EFC less the temperature term, TC times the
-                     current */
+  float efc_base;      /* +0x3be: the EFC less the current term, TC times the
+                          current */
   float loop_time_constant; /* +0x3c2: 150 s at first, at most max_loop_time */
   uint8_t field_3c6[8];     /* nothing refers to it */
   uint8_t led_gps_lock;     /* +0x3ce: :LED:GPSLock? */

@@ -7245,7 +7245,7 @@ extern uint8_t internal_pps_disabled; /* 001021d2 */
 extern uint8_t internal_pps_started; /* 001021d3 */
 extern uint8_t gps_pps_skipped_checks; /* 001021d4 */
 extern uint8_t gps_pps_unconfirmed; /* 001021d5 */
-extern uint8_t gps_pps_unset_flag; /* 001021d6 */
+extern uint8_t gps_pps_reference_lost; /* 001021d6 */
 extern uint8_t gps_pps_from_engine; /* 001021d7 */
 extern uint8_t gps_pps_timeref; /* 001021d8 */
 extern uint8_t gps_pps_counting; /* 001021d9 */
@@ -8370,7 +8370,7 @@ __asm__(".set gps_pps_last_count, 0x00102201");
 __asm__(".set gps_pps_skipped_checks, 0x001021d4");
 __asm__(".set gps_pps_timeref, 0x001021d8");
 __asm__(".set gps_pps_unconfirmed, 0x001021d5");
-__asm__(".set gps_pps_unset_flag, 0x001021d6");
+__asm__(".set gps_pps_reference_lost, 0x001021d6");
 __asm__(".set gps_receive_state, 0x00101632");
 __asm__(".set gps_reference_good, 0x00102a99");
 __asm__(".set gps_reference_last_state, 0x00102004");

@@ -235,7 +235,7 @@ pll_stage_result coarse(void) {
 }
 
 /* :DIAGnostic:ROSCillator:TCOefficient times a value: the loop stages'
- * temperature term (0x4b234). */
+ * current term (0x4b234). */
 float tc_coefficient_product(float value) {
   return float_multiply(scpi_value_DIAGnostic_ROSCillator_TCOefficient, value);
 }
@@ -864,7 +864,7 @@ pll_stage_result fine(void) {
   return result;
 }
 
-/* The current the stages give the temperature correction,
+/* The current the stages give the current term,
  * tc_coefficient_product: 0.0, this image having no oscillator-current
  * channel (docs/firmware/z3817a-3752.md, "The update law"; 0x48bec,
  * 0x49c12). */
@@ -874,8 +874,8 @@ static const float PLL_STAGES_NANOSECONDS = 1e+09f;
 
 static const float PLL_STAGES_ONE = 1.0f;
 
-/* The EFC less its temperature correction, which is 0 here (0x48bec). */
-static float pll_stages_efc_less_temperature(void) {
+/* The EFC less its current term, which is 0 here (0x48bec). */
+static float pll_stages_efc_less_current_term(void) {
   return float_subtract_reversed(tc_coefficient_product(PLL_STAGES_CURRENT),
                                  pll.efc);
 }
@@ -885,9 +885,9 @@ static float pll_stages_efc_less_temperature(void) {
 static float pll_stages_aging_age(void) {
   static const float HALF_ENTRY = 0.5f;
 
-  return float_add(
-      float_divide(unsigned_to_float(get_uptime()), PLL_ENTRY_SECONDS),
-      HALF_ENTRY);
+  return float_add(float_divide(unsigned_to_float(get_uptime()),
+                                PLL_EFC_HISTORY_ENTRY_SECONDS),
+                   HALF_ENTRY);
 }
 
 /* Counts holdover's seconds by the uptime since it started, and reports
@@ -988,24 +988,24 @@ static void pll_stages_holdover_start(void) {
                                 history->efc_sum),
           history->efc_origin);
     } else {
-      history->fit_a = pll_stages_efc_less_temperature();
+      history->fit_a = pll_stages_efc_less_current_term();
     }
   }
   float age = pll_stages_aging_age();
   float efc;
 
   if (float_compare(age, PLL_STAGES_ONE) > 0) {
-    float line = float_subtract(pll_stages_efc_less_temperature(),
+    float line = float_subtract(pll_stages_efc_less_current_term(),
                                 float_multiply(history->fit_b, age));
 
     efc = float_subtract(
         line, float_multiply(double_to_float(log(float_to_double(age))),
                              history->fit_c));
   } else if (float_compare(age, 0.0f) > 0) {
-    efc = float_subtract(pll_stages_efc_less_temperature(),
+    efc = float_subtract(pll_stages_efc_less_current_term(),
                          float_multiply(history->fit_b, age));
   } else {
-    efc = pll_stages_efc_less_temperature();
+    efc = pll_stages_efc_less_current_term();
   }
   pll.holdover_offset = float_subtract(efc, history->fit_a);
   pll.holdover_offset_step = float_divide(pll.holdover_offset, OFFSET_STEPS);
@@ -1013,7 +1013,7 @@ static void pll_stages_holdover_start(void) {
 
 /* The EFC holdover predicts: the aging fit's value at the uptime with the
  * offset, a + offset + b y, and c ln y past the first entry, and the
- * temperature correction (0x48e02 to 0x48ebc). */
+ * current term (0x48e02 to 0x48ebc). */
 static float pll_stages_holdover_efc(void) {
   efc_ring* const history = &pll.efc_history;
   float age = pll_stages_aging_age();
@@ -1407,7 +1407,7 @@ static pll_stages_gains pll_stages_gains_for(float time_constant) {
  * slope now, pll.aging_term, over the ramped time constant, bounded by
  * the step limit, and integrates it with the filtered TI, times the
  * block's length, pll.block_length; and sets the EFC from the filtered
- * TI, the base, the integral and the temperature correction
+ * TI, the base, the integral and the current term
  * (docs/firmware/z3817a-3752.md, "The update law"; 0x49886 to 0x49a2a,
  * 0x49e28 to 0x49f8c).  The Z3815A's subtracts its setpoint and
  * multiplies the integral's step by 10. */
@@ -1436,9 +1436,9 @@ static void pll_stages_steer(pll_stages_gains gains) {
              0) {
     slope = pll_stages_negate(efc_gains.step_limit);
   }
-  float drift = float_add(
-      float_divide(float_divide(slope, gains.integral), PLL_ENTRY_SECONDS),
-      pll.ti_filtered);
+  float drift = float_add(float_divide(float_divide(slope, gains.integral),
+                                       PLL_EFC_HISTORY_ENTRY_SECONDS),
+                          pll.ti_filtered);
 
   float_add_in_place(
       &loop_steering.integral,
@@ -1497,7 +1497,7 @@ static void pll_stages_rescale_integral(float previous_tau) {
 static void pll_stages_startup_restart(void) {
   pll.ti_filtered = 0.0f;
   loop_steering.integral = 0.0f;
-  pll.efc_base = pll_stages_efc_less_temperature();
+  pll.efc_base = pll_stages_efc_less_current_term();
 }
 
 /* The start-up loop, stage 5 (0x493da): a proportional-integral loop on
@@ -1620,7 +1620,7 @@ pll_stage_result pll_normal(bool same_stage) {
     loop_steering.integral_gain = gains.integral;
     loop_steering.filter_weight = gains.filter_weight;
     loop_steering.integral = 0.0f;
-    pll.efc_base = pll_stages_efc_less_temperature();
+    pll.efc_base = pll_stages_efc_less_current_term();
     pll.frequency_tolerance = FREQUENCY_TOLERANCE;
   } else {
     uint8_t valid = interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti);

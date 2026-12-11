@@ -521,15 +521,15 @@ uint8_t gps_antenna_sense_set(uint8_t sense) {
  * with the antenna sense normal (0x5709c). */
 uint16_t oncore_selftest_generic(uint16_t response) {
   /* The bits of an "R" engine's word kept. */
-  static const uint16_t SIGNAL_CN_KEPT = 0x37ff;
+  static const uint16_t UT_PLUS_TESTS = 0x37ff;
   /* A six-channel "B" engine's bits under its channel bits, which move up
    * by CHANNEL_SHIFT. */
   static const uint16_t SIX_CHANNEL_LOW = 0x003f;
   static const uint8_t CHANNEL_SHIFT = 2;
   /* An eight-channel "B" engine's word: the bits kept, those moved down by
    * MOVED_SHIFT, and the two pairs each folded into one bit. */
-  static const uint16_t SIGNAL_SS_KEPT = 0x41ff;
-  static const uint16_t SIGNAL_SS_MOVED = 0xa000;
+  static const uint16_t VP_KEPT = 0x41ff;
+  static const uint16_t VP_RTC_AND_EEPROM = 0xa000;
   static const uint8_t MOVED_SHIFT = 2;
   static const uint16_t FOLDED_HIGH = 0x1800;
   static const uint16_t FOLDED_HIGH_BIT = 0x0400;
@@ -538,7 +538,7 @@ uint16_t oncore_selftest_generic(uint16_t response) {
 
   if ((gps.engine_high & GPS_ENGINE_UT_PLUS) != 0) {
     gps_antenna_sense_set((uint8_t)(response >> CPU_BYTE_BITS));
-    return response & SIGNAL_CN_KEPT;
+    return response & UT_PLUS_TESTS;
   }
   if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
     if ((gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) == 0) {
@@ -547,8 +547,8 @@ uint16_t oncore_selftest_generic(uint16_t response) {
     }
     response = ((response & FOLDED_HIGH) != 0 ? FOLDED_HIGH_BIT : 0) |
                ((response & FOLDED_LOW) != 0 ? FOLDED_LOW_BIT : 0) |
-               (response & SIGNAL_SS_MOVED) >> MOVED_SHIFT |
-               (response & SIGNAL_SS_KEPT);
+               (response & VP_RTC_AND_EEPROM) >> MOVED_SHIFT |
+               (response & VP_KEPT);
   }
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
   return response;

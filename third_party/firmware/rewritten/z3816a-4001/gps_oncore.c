@@ -71,7 +71,7 @@ static bool gps_oncore_channel_usable(const oncore_channel_status* channel) {
  * countdown; and stamps the position (0x55594). */
 void oncore_position_message(void) {
   /* The tracking log's countdown each @@Ba restarts. */
-  static const uint8_t TRACKING_COUNTDOWN = 61;
+  static const uint8_t TRACKING_LOG_PASSES = 61;
   static const uint8_t MOST_REPEATS = 46;
   bool usable = false;
 
@@ -128,7 +128,7 @@ void oncore_position_message(void) {
     gps_debug_status();
   }
   if (nv_settings.tracking_log != 0) {
-    tracking_log_countdown = TRACKING_COUNTDOWN;
+    tracking_log_countdown = TRACKING_LOG_PASSES;
   }
   gps.status_message_time = get_uptime();
 }

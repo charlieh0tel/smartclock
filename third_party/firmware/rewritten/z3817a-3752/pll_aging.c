@@ -579,18 +579,18 @@ static float pll_aging_log_term(float time) {
   return double_to_float(double_add(MINUS_ONE_DOUBLE, sum));
 }
 
-/* The EFC less its temperature term, the term at 0.0
+/* The EFC less its current term, the term at 0.0
  * (tc_coefficient_product), as the history sums it. */
 static float pll_aging_efc_sample(void) {
   return float_subtract_reversed(tc_coefficient_product(0.0f), pll.efc);
 }
 
 /* Once a pass: takes a fit the curv task has done, and while collecting
- * sums the EFC less its temperature term, in normal PLL or in start-up
+ * sums the EFC less its current term, in normal PLL or in start-up
  * PLL past settling, and each 2700 s of uptime stores their average as
  * an entry of the history, the entry it replaces kept, with its weight,
  * time and log term, and signals the curv task (0x46422).  The Z3815A's,
- * but that its temperature term is tc_coefficient_product's at 0.0 where
+ * but that its current term is tc_coefficient_product's at 0.0 where
  * the Z3815A's takes the oven current, that no switch word's standby
  * stops the sum, there being no switch word, that the entry's first sample is
  * kept in the history (efc_origin), and that no sample count is kept; an

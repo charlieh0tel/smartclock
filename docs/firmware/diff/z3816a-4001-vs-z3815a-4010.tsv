@@ -2623,7 +2623,7 @@ primary	global	relocated	references	0x102368	internal_pps_disabled	data	1	0x1023
 primary	global	relocated	references	0x102369	internal_pps_started	data	1	0x1023b5	0		
 primary	global	relocated	references	0x10236a	gps_pps_skipped_checks	data	1	0x1023b6	0		
 primary	global	relocated	references	0x10236b	gps_pps_unconfirmed	data	1	0x1023b7	0		
-primary	global	relocated	references	0x10236c	gps_pps_unset_flag	data	1	0x1023b7	0		
+primary	global	relocated	references	0x10236c	gps_pps_reference_lost	data	1	0x1023b7	0		
 primary	label	missing		0x10236d	gps_pps_checked	data	1				
 primary	global	relocated	references	0x10236e	gps_pps_counting	data	1	0x1023b8	0		
 primary	global	relocated	references	0x10236f	lamps_requested	data	1	0x1023bc	0		

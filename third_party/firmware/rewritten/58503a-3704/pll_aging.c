@@ -448,7 +448,7 @@ void aging_fit_collect(void) {
 }
 
 /* Once a second: takes a fit the curv task has done, and while
- * collecting sums the EFC less its temperature correction, in normal
+ * collecting sums the EFC less its current term, in normal
  * PLL or start-up PLL past settling, and each 2700 seconds of uptime
  * stores their average as an entry of the history, with its weight,
  * time and log term, and signals the curv task (0x41418).  Unlike the
@@ -490,11 +490,11 @@ void efc_history_update(void) {
       pll.efc_history.efc_sum = 0.0f;
     }
     float_add_in_place(&pll.efc_history.efc_sum,
-                       pll_efc_less_temperature(current));
+                       pll_efc_less_current_term(current));
     pll.efc_history.summed_count++;
   } else if (pll.efc_history.summed_count == 0) {
     float_add_in_place(&pll.efc_history.efc_sum,
-                       pll_efc_less_temperature(current));
+                       pll_efc_less_current_term(current));
   }
   pll.efc_history.sample_count++;
 

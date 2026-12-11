@@ -165,15 +165,16 @@ char* nmea_encode_longitude(int32_t* arguments, uint8_t index, char* out) {
  * the next argument is set, in m as "%+08.1f", its + made a 0
  * (0x5c3aa). */
 char* nmea_encode_height(int32_t* arguments, uint8_t index, char* out) {
-  static const double CM_PER_M = 100.0;
+  static const double CENTIMETERS_PER_METER = 100.0;
   char field[10];
   int32_t height = long_array_get(arguments, index);
 
   if ((uint8_t)long_array_get(arguments, index + 1) == 0) {
     height -= gps.gga.height_offset;
   }
-  sprintf(field, "%+08.1f",
-          double_divide_reversed(CM_PER_M, integer_to_double(height)));
+  sprintf(
+      field, "%+08.1f",
+      double_divide_reversed(CENTIMETERS_PER_METER, integer_to_double(height)));
   if (field[0] == '+') {
     field[0] = '0';
   }

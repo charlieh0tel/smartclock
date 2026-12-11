@@ -2395,7 +2395,7 @@ primary	global	relocated	references	0x1021d2	internal_pps_disabled	data	1	0x1026
 primary	global	relocated	references	0x1021d3	internal_pps_started	data	1	0x1026e3	0		
 primary	global	relocated	references	0x1021d4	gps_pps_skipped_checks	data	1	0x1026e4	0		
 primary	global	relocated	references	0x1021d5	gps_pps_unconfirmed	data	1	0x1026e5	0		
-primary	global	relocated	references	0x1021d6	gps_pps_unset_flag	data	1	0x1026e6	0		
+primary	global	relocated	references	0x1021d6	gps_pps_reference_lost	data	1	0x1026e6	0		
 primary	label	missing		0x1021d7	gps_pps_from_engine	data	1				
 primary	label	missing		0x1021d8	gps_pps_timeref	data	1				
 primary	global	relocated	references	0x1021d9	gps_pps_counting	data	1	0x1026e7	0		

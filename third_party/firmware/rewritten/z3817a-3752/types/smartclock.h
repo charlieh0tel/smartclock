@@ -1672,10 +1672,10 @@ typedef struct efc_ring {
   float fit_c_history[32]; /* +0x2b2: aging_curve.c */
   uint32_t next_entry_uptime; /* +0x332: the uptime the next entry is due at,
                                  2700 on each (0x46484, 0x4652c) */
-  float efc_sum;     /* +0x336: the EFC, less its temperature correction and
-                        efc_origin, summed */
+  float efc_sum;              /* +0x336: the EFC, less its current term and
+                                 efc_origin, summed */
   float efc_origin;  /* +0x33a: the entry's first sample, the EFC less its
-                        temperature correction, which each sample is summed
+                        current term, which each sample is summed
                         less (0x464c4, 0x464de); holdover reads it with the sum
                         (0x48be0) */
   int32_t field_33e; /* nothing refers to it */
@@ -2469,7 +2469,7 @@ typedef struct pll_state {
                                 holdover_recovery_limit_ignore sets it */
   uint8_t field_015;
   float holdover_offset; /* +0x16: holdover's, set as it starts: the EFC, less
-                            its temperature correction, less the aging fit's
+                            its current term, less the aging fit's
                             value (0x48cea); added to the fit's prediction and
                             stepped toward 0 each block (0x48f08) */
   float holdover_offset_step; /* +0x1a: holdover_offset / 15 (0x48cfa) */
@@ -2544,8 +2544,8 @@ typedef struct pll_state {
   float loop_efc_step; /* +0x3bc: startup_pll's EFC step, filtered and clamped
                           to plus or minus efc_gains.step_limit */
   float ti_filtered;   /* +0x3c0: the TI, filtered with weight 29.75 / tau */
-  float efc_base; /* +0x3c4: the EFC less the temperature term, TC times the
-                     current */
+  float efc_base;      /* +0x3c4: the EFC less the current term, TC times the
+                          current */
   float loop_time_constant;       /* +0x3c8: the ramped time constant, from the
                                      default block's +0x14 (pll_init) */
   uint8_t field_3cc;              /* nothing refers to it */

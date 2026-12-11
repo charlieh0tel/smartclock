@@ -869,7 +869,7 @@ primary	function	missing		0x3658e	puck_link_clock	services/monitors	214
 primary	function	changed	similar	0x36664	watchdog_report	services/monitors	198	0x33a04	214	0.850	57 -> 63 instructions: 11 replaced, 10 inserted, 4 deleted; first: - -> movel %a3,%sp@- | - -> moveal #watchdog_countdown,%a3 | beqs L+60 -> beqs L+72
 primary	function	relocated	masked	0x3672a	exception_record_clear	services/log	20	0x33ada	20		
 primary	function	changed	similar	0x3673e	log_reset_cause	services/log	340	0x33aee	332	0.985	104 -> 101 instructions: 5 replaced, 0 inserted, 3 deleted; strings added: 'Watchdog timeout: clk %1d gps %4d mon %4d pll %1d spl %1d'; strings removed: 'Watchdog timeout: clk %1d gps %4d mon %4d pll %1d spl %1d bp %4d'; first: bnes L+328 -> bnes L+320 | bnes L+328 -> bnes L+320 | bnes L+328; moveq #0,%d0 -> bnes L+320
-primary	function	changed	similar	0x36892	gps_pps_monitor_reset	services/monitors	56	0x33c3a	58	0.900	10 -> 10 instructions: 2 replaced, 1 inserted, 1 deleted; first: clrb gps_pps_unconfirmed -> clrb gps_pps_unset_flag | clrb gps_reference_pps_dead -> clrb gps_pps_counting | - -> moveb #1,task_dmessage
+primary	function	changed	similar	0x36892	gps_pps_monitor_reset	services/monitors	56	0x33c3a	58	0.900	10 -> 10 instructions: 2 replaced, 1 inserted, 1 deleted; first: clrb gps_pps_unconfirmed -> clrb gps_pps_reference_lost | clrb gps_reference_pps_dead -> clrb gps_pps_counting | - -> moveb #1,task_dmessage
 primary	function	changed	similar	0x368ca	gps_pps_check	services/monitors	540	0x33d08	1088	0.542	152 -> 309 instructions: 70 replaced, 193 inserted, 36 deleted; calls added: %a0@, debug_printf; calls removed: return_one; first: linkw %fp,#-2 -> linkw %fp,#-4 | moveal #gps_pps_gate,%a2 -> moveal #external_pps_dead,%a2 | movel #task_dmessage,%d6; movel #gps_pps_unconfirmed,%d7 -> movel #task_dmessage,%d3; movel #gps_pps_unconfirmed,%d4
 primary	function	relocated	masked	0x36ae6	internal_pps_monitor_reset	services/monitors	20	0x34148	20		
 primary	function	relocated	masked	0x36afa	internal_pps_check	services/monitors	192	0x3415c	192		
@@ -2635,7 +2635,7 @@ primary	global	relocated	references	0x102368	internal_pps_disabled	data	1	0x1021
 primary	global	relocated	references	0x102369	internal_pps_started	data	1	0x1021d3	0		
 primary	global	relocated	references	0x10236a	gps_pps_skipped_checks	data	1	0x1021d4	0		
 primary	global	relocated	references	0x10236b	gps_pps_unconfirmed	data	1	0x1021d5	0		
-primary	global	relocated	references	0x10236c	gps_pps_unset_flag	data	1	0x1021d6	0		
+primary	global	relocated	references	0x10236c	gps_pps_reference_lost	data	1	0x1021d6	0		
 primary	global	relocated	references	0x10236d	gps_pps_checked	data	1	0x1021d7	0		
 primary	global	relocated	references	0x10236e	gps_pps_counting	data	1	0x1021d9	0		
 primary	global	relocated	references	0x10236f	lamps_requested	data	1	0x1021da	0		

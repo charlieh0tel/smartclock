@@ -825,13 +825,13 @@ static float pll_stages_fit_time(void) {
 
 /* The holdover stage, stage 3 (0x441d8).  Starting, it gives the aging
  * fit an a where it has none, the EFC history's mean or, with nothing
- * summed, the EFC less its temperature term, and keeps how far that EFC
+ * summed, the EFC less its current term, and keeps how far that EFC
  * stands off the fit now as pll.holdover_efc_offset, a fifteenth of it
  * as the step.  Then each second it counts the duration, takes a
  * reading into the block while GPS is good, and each block of
  * pll.block_seconds sets the TFOM from the predicted uncertainty a day
  * and the duration squared, no less than 1 us, sets the EFC from the fit
- * at the time now, the offset and the temperature term, steps the offset
+ * at the time now, the offset and the current term, steps the offset
  * toward 0, prints the block's line and weighs the hold causes: a dead
  * internal 1PPS is a hardware failure, no GPS reference is GPS, and a
  * block with every reading clears both and the TI error, checks the
@@ -867,23 +867,23 @@ pll_stage_result holdover(bool same_stage) {
                               unsigned_to_float(pll.efc_history.summed_count),
                               pll.efc_history.efc_sum),
                           pll.efc_history.efc_first)
-              : pll_efc_less_temperature(current);
+              : pll_efc_less_current_term(current);
     }
     float fit_time = pll_stages_fit_time();
 
     if (float_compare(fit_time, ONE) > 0) {
       float line =
-          float_subtract(pll_efc_less_temperature(current),
+          float_subtract(pll_efc_less_current_term(current),
                          float_multiply(pll.efc_history.fit_b, fit_time));
 
       base = float_subtract(
           line, float_multiply(double_to_float(log(float_to_double(fit_time))),
                                pll.efc_history.fit_c));
     } else if (float_compare(fit_time, 0.0f) > 0) {
-      base = float_subtract(pll_efc_less_temperature(current),
+      base = float_subtract(pll_efc_less_current_term(current),
                             float_multiply(pll.efc_history.fit_b, fit_time));
     } else {
-      base = pll_efc_less_temperature(current);
+      base = pll_efc_less_current_term(current);
     }
     pll.holdover_efc_offset = float_subtract(base, pll.efc_history.fit_a);
     pll.holdover_efc_step = float_divide(pll.holdover_efc_offset, OFFSET_STEPS);
@@ -1264,7 +1264,7 @@ static pll_stages_gains pll_stages_gains_for(float time_constant) {
  * slope now, pll.aging_term, 10 s of the time constant a block, bounded
  * by the step limit, and integrates it with the filtered TI over the
  * block's seconds; and sets the EFC from the filtered TI, the base, the
- * integral and the temperature term.  The Z3815A 4010's takes a setpoint
+ * integral and the current term.  The Z3815A 4010's takes a setpoint
  * from the TI first. */
 static void pll_stages_steer(pll_stages_gains gains, float current) {
   static const float ONE = 1.0f;
@@ -1349,7 +1349,7 @@ static void pll_stages_rescale_integral(float previous) {
 static void pll_stages_startup_restart(float current) {
   pll.ti_filtered = 0.0f;
   loop_steering.integral = 0.0f;
-  pll.efc_base = pll_efc_less_temperature(current);
+  pll.efc_base = pll_efc_less_current_term(current);
 }
 
 /* The start-up loop, stage 5 (0x44a78): a proportional-integral loop on
@@ -1481,7 +1481,7 @@ pll_stage_result pll_normal(bool same_stage) {
     loop_steering.integral_gain = gains.integral;
     loop_steering.filter_weight = gains.filter_weight;
     loop_steering.integral = 0.0f;
-    pll.efc_base = pll_efc_less_temperature(current);
+    pll.efc_base = pll_efc_less_current_term(current);
     pll.frequency_tolerance = FREQUENCY_TOLERANCE;
   } else {
     uint8_t valid = interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti);

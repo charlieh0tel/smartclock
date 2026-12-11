@@ -168,6 +168,11 @@ operator found them on 2026-10-11:
 | J7 | none | not connected; function not identified |
 | J8 | none | not connected; function not identified |
 
+The oscillator's connectors are J20, fitted on the 58503A only, and J21;
+they carry the same signals (owner, 2026-12-11).  The HP 05071-60219
+(`docs/efc.md`) is pinned for J20, and came with an inline jumper, from
+the instrument it was taken from, that mates to J20.
+
 With the 58503A's own FPGA design J4 uncabled reads a steady High, the
 alarm line's copy, not a 1 PPS; with the Z3805A's design loaded it
 gives the 1 PPS (`hardware-investigations.md`, item 19).

@@ -931,7 +931,12 @@ fn readback_compares_only_the_written_range() {
         idle: Duration::from_millis(1),
         ..Config::default()
     };
-    readback(Console::new(transport.clone()), &firmware, config.clone()).unwrap();
+    readback(
+        Console::new(transport.clone()),
+        Target::from(&firmware),
+        config.clone(),
+    )
+    .unwrap();
     transport
         .receiver()
         .lock()
@@ -940,7 +945,7 @@ fn readback_compares_only_the_written_range() {
         .as_mut()
         .unwrap()
         .flash[written.start + RECORD_SIZE] ^= 1;
-    let error = readback(Console::new(transport), &firmware, config).unwrap_err();
+    let error = readback(Console::new(transport), Target::from(&firmware), config).unwrap_err();
     let message = format!("{error:#}");
     assert!(
         message.contains("differs") && message.contains(&format!("{:#x}", written.start)),

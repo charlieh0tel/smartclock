@@ -84,15 +84,20 @@ about 2.6 V into 50 Ω, read off the graticule.
 J4's edge led J5's by 1.157 ns, which includes whatever the two paths'
 lengths differ by.
 
+Read through the unit's daemon with `smartclock-cli diagnose` on
+2026-12-11, it was locked in position hold with the reference valid,
+the alarm clear and no hardware faults, TFOM 3, FFOM 1, and the 1 PPS
+time interval reading -0.9 ns (`hardware-investigations.md`, item 19).
+
 ![J5 at the rear 1 PPS (channel 2) and J4 (channel 4), each into 50 Ω, triggered on a reference clock 1 µs ahead of the second (channel 1); channel 3 is not the receiver's](images/58503A-60001_RevC/58503a-j4-j5-scope.png)
 
 ## Not yet known
 
 - Whether the unit's EEPROM settings survived the flash.
-- Whether it came up with no alarm and no self-test failure.
+- Whether the self-test passes.
 - J4's pulse width, beside J5's.
-- Whether the time interval counter and the rest of the Z3805A's
-  design behave under the 58503A's firmware as its own design did.
+- Whether the rest of the Z3805A's design behaves under the 58503A's
+  firmware as its own design did.
 - Whether loading 10 MHz OUT B moves OUT A
   (`hardware-investigations.md`, item 18).
 

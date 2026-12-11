@@ -810,7 +810,8 @@ uint8_t bits_6_7_any(int16_t value) {
 
 /* 1 if bit 8 or 9 is set: the GPS receiver's (0x4bccc). */
 uint8_t bits_8_9_any(int16_t value) {
-  return bit_is_set(value, 8) | bit_is_set(value, 9);
+  return bit_is_set(value, STATUS_HARDWARE_BIT_GPS_PPS_FAILURE) |
+         bit_is_set(value, STATUS_HARDWARE_BIT_GPS_FAILURE);
 }
 
 /* The visibility record's satellite of an ID, by bisection of the

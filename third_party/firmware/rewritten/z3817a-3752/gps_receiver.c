@@ -795,8 +795,9 @@ void gps_receiver_status_update(gps_receiver_number receiver,
     alarm = gps.raim_assessment == GPS_RAIM_ALARM;
     good = monitor_ok && held && qualified && !alarm;
     reference->validation_time = GPS_VALIDATION_SECONDS;
-    reference->pps_dead =
-        bit_is_set(status_hardware_condition(), GPS_HARDWARE_PPS_BIT) && fixing;
+    reference->pps_dead = bit_is_set(status_hardware_condition(),
+                                     STATUS_HARDWARE_BIT_GPS_PPS_FAILURE) &&
+                          fixing;
   } else {
     usable = alternate_status != 0;
     good = true;

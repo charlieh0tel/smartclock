@@ -16,14 +16,13 @@ void sci_echo_none(char c) {}
 /* Waits for the SCI's transmitter at IPL 3 and writes a character, its
  * top bit set for mark parity; returns the word written (0x2e750). */
 uint16_t sci_putc_polled(char c) {
-  static const uint16_t MARK_BIT = 0x80;
   uint16_t sr = cpu_interrupts_at(CPU_IPL_3);
   uint16_t data = c;
 
   while ((qsm.scsr & SCSR_TDRE) == 0) {
   }
   if (sci.mark_bit) {
-    data |= MARK_BIT;
+    data |= SCI_MARK_BIT;
   }
   qsm.scdr = data;
   cpu_sr_write(sr);

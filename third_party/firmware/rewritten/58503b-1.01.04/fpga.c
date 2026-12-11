@@ -74,7 +74,7 @@ uint8_t fpga_read(uint8_t reg) {
 void fpga_address_sweep_debug(void) {
   static const uint8_t ADDRESSES = 32;
   const uint8_t reg = fpga_shared_bits[FPGA_BIT_ADDRESS].reg;
-  char text[80];
+  char text[FPGA_TEXT_SIZE];
 
   for (uint8_t address = 0; address < ADDRESSES; address++) {
     fpga_field_store(FPGA_BIT_ADDRESS, address << FPGA_ADDRESS_SHIFT);
@@ -278,10 +278,6 @@ uint8_t fpga_program(fpga_configuration_index configuration,
   fpga_programming = 0;
   return programmed;
 }
-
-/* A report's text, debug_sprintf's buffer: an array size, so
- * #define. */
-#define FPGA_TEXT_SIZE 80
 
 /* Reads back one chip's configuration and compares it, frame by frame,
  * after a pulse on the readback line, the first chip's whichever chip

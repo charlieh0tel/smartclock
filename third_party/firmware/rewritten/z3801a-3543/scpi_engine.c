@@ -93,4 +93,4 @@ void scpi_session_close(void) { scpi_port_close(); }
 
 /* The source a command's input port gives: always 0, the one port
  * (0x2899e). */
-int32_t scpi_input_source(scpi_port* input) { return 0; }
+int32_t scpi_input_source(scpi_port* input) { return REQUEST_SOURCE_SCPI; }

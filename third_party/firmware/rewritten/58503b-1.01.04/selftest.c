@@ -216,8 +216,6 @@ void supplies_test(void) {
  * set in selftest.power reported while debugging, "POWER: " and the
  * channel's name (0x280da). */
 void selftest_power(char_slot run) {
-  /* selftest_power's text, the original's 80 bytes. */
-  enum { SELFTEST_POWER_TEXT_LENGTH = 80 };
   static const uint32_t CHANNELS =
       sizeof(hmon_channels) / sizeof(hmon_channels[0]);
   char text[SELFTEST_POWER_TEXT_LENGTH];

@@ -190,7 +190,6 @@ static void console_append_diag_state(char* state) {
  * too (0x2c198). */
 void diag_pr_pll(void) {
   /* -0x50(A6), the original's 80 bytes, so #define. */
-  enum { CONSOLE_STATE_SIZE = 80 };
   char state[CONSOLE_STATE_SIZE];
 
   console_write("PLL state: ");
@@ -305,7 +304,6 @@ void diag_force_ext_1pps(int32_t force) {
  * and printed (0x2beba). */
 void print_gps_init_state(void) {
   /* The name's buffer, the original's 80 bytes (link -80), so #define. */
-  enum { CONSOLE_STATE_SIZE = 80 };
   char text[CONSOLE_STATE_SIZE];
   char* name;
 

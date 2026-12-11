@@ -1115,13 +1115,13 @@ oncore_visible_satellite* satellite_find(uint8_t id,
   return NULL;
 }
 
-/* Prints status_screen_snapshots[1] for port 1, else [0], without
- * clearing the terminal, for :SYSTem:PRINt? (0x51a4c). */
-void status_screen_print(uint8_t port, write_function* write,
+/* Prints status_screen_snapshots[1] for STATUS_SNAPSHOT_PRINT, else [0],
+ * without clearing the terminal, for :SYSTem:PRINt? (0x51a4c). */
+void status_screen_print(status_snapshot_choice which, write_function* write,
                          printf_function* print) {
-  static const uint8_t SECOND = 1;
+  static const status_snapshot_choice PRINT = STATUS_SNAPSHOT_PRINT;
 
-  status_screen(port == SECOND ? &status_screen_snapshots[1]
+  status_screen(which == PRINT ? &status_screen_snapshots[1]
                                : &status_screen_snapshots[0],
                 false, write, print);
 }

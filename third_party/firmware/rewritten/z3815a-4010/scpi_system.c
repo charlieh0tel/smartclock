@@ -18,11 +18,12 @@ int32_t scpi_query_SYSTem_PRINt(void* parameters, void* response,
                  scpi_input_source(call->input));
   *answer = 0;
   if (scpi_input_source(call->input) == 0) {
-    status_screen_print(0, (write_function*)duartb_port_write,
+    status_screen_print(STATUS_SNAPSHOT_SCREEN,
+                        (write_function*)duartb_port_write,
                         (printf_function*)duartb_printf);
   } else {
     /* printf returns an int32_t, a long, and printf_function an int */
-    status_screen_print(1, (write_function*)console_write,
+    status_screen_print(STATUS_SNAPSHOT_PRINT, (write_function*)console_write,
                         (printf_function*)printf);
   }
   return 0;

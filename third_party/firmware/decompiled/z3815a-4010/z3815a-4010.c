@@ -4287,6 +4287,11 @@ struct status_screen_mode_line {
     char *text;
 };
 
+typedef enum __attribute__((packed)) status_snapshot_choice {
+    STATUS_SNAPSHOT_SCREEN=0,
+    STATUS_SNAPSHOT_PRINT=1
+} status_snapshot_choice;
+
 typedef struct status_snapshot_record status_snapshot_record, *Pstatus_snapshot_record;
 
 struct status_snapshot_record {
@@ -4754,6 +4759,7 @@ _Static_assert(sizeof(status_replay_mode) == 1, "status_replay_mode");
 _Static_assert(sizeof(status_screen_card_line) == 6, "status_screen_card_line");
 _Static_assert(sizeof(status_screen_line) == 1, "status_screen_line");
 _Static_assert(sizeof(status_screen_mode_line) == 6, "status_screen_mode_line");
+_Static_assert(sizeof(status_snapshot_choice) == 1, "status_snapshot_choice");
 _Static_assert(sizeof(status_snapshot_record) == 374, "status_snapshot_record");
 _Static_assert(sizeof(switch_word_bit) == 2, "switch_word_bit");
 _Static_assert(sizeof(task_debug_flag) == 1, "task_debug_flag");
@@ -11997,7 +12003,7 @@ void status_screen_mode_suffix(status_screen_line line,status_snapshot_record *s
 void status_snapshot(status_snapshot_record *snapshot);
 void status_screen(status_snapshot_record *snapshot,bool clear,write_function *write,
                   printf_function *print);
-void status_screen_print(uint8_t port,write_function *write,printf_function *print);
+void status_screen_print(status_snapshot_choice which,write_function *write,printf_function *print);
 bool uptime_elapsed(uint32_t *param_1,int32_t *param_2);
 void raim_monitor(void);
 void gps_reference_reset(bool external);

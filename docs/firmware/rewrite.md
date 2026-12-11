@@ -517,7 +517,7 @@ code reaches through the table's address.
 
 What is shared, counted by `make check-common` from the files:
 `common/` holds 919 functions the exports name and 214
-static helpers, in 232 files; the rest is each image's own:
+static helpers, in 233 files; the rest is each image's own:
 637 functions the Z3805A 3543B's export names, 752 the
 58503A 3704's and 619 the Z3801A 3543's.  Each image's
 hand-written C is the two together, as its link check counts it.
@@ -532,7 +532,7 @@ whether the diffs class the same copies identical or relocated.  Same
 text is a candidate, not a move: rule 2 is checked only once the
 function is in `common/`.
 1339 functions are defined in two or more images' own C, 1253 of them the same
-text in two or more, 749 the same in every image defining them, and 155
+text in two or more, 749 the same in every image defining them, and 154
 with a copy differing from the most images' by a constant or a name alone.
 
 ## The verification

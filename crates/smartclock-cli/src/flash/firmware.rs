@@ -242,21 +242,33 @@ impl Image {
     }
 }
 
-/// An [`Image`], borrowed, as a run writes it: `flash` takes a catalog
-/// [`Firmware`] or a [`Given`] image alone as well.
+/// An [`Image`], borrowed, as a run writes it, and whether the run was
+/// given `--experimental`: `flash` takes a catalog [`Firmware`], without
+/// the flag, or a [`Given`] image alone as well.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Candidate<'a> {
     /// The whole address-zero image.
     bytes: &'a [u8],
     /// The catalog image's profile; none for an image the catalog lacks.
     catalog: Option<&'static Profile>,
+    /// Whether the run was given `--experimental`, as it always is for
+    /// an image the catalog lacks.
+    experimental: bool,
 }
 
 impl<'a> Candidate<'a> {
-    fn catalog_image(firmware: &'a Firmware) -> Self {
+    pub(super) fn new(image: &'a Image, experimental: bool) -> Self {
+        match image {
+            Image::Catalog(firmware) => Self::catalog_image(firmware, experimental),
+            Image::Given(given) => Self::given_image(given),
+        }
+    }
+
+    fn catalog_image(firmware: &'a Firmware, experimental: bool) -> Self {
         Self {
             bytes: firmware.bytes(),
             catalog: Some(firmware.profile),
+            experimental,
         }
     }
 
@@ -264,6 +276,7 @@ impl<'a> Candidate<'a> {
         Self {
             bytes: given.bytes(),
             catalog: None,
+            experimental: true,
         }
     }
 
@@ -276,21 +289,16 @@ impl<'a> Candidate<'a> {
     pub(super) fn bytes(self) -> &'a [u8] {
         self.bytes
     }
-}
 
-impl<'a> From<&'a Image> for Candidate<'a> {
-    fn from(image: &'a Image) -> Self {
-        match image {
-            Image::Catalog(firmware) => Self::catalog_image(firmware),
-            Image::Given(given) => Self::given_image(given),
-        }
+    pub(super) fn experimental(self) -> bool {
+        self.experimental
     }
 }
 
 #[cfg(test)]
 impl<'a> From<&'a Firmware> for Candidate<'a> {
     fn from(firmware: &'a Firmware) -> Self {
-        Self::catalog_image(firmware)
+        Self::catalog_image(firmware, false)
     }
 }
 

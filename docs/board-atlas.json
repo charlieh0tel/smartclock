@@ -461,7 +461,7 @@
     },
     {
       "58503a": {
-        "note": "fitted",
+        "note": "fitted, carrying the same signals as J21 (owner, 2026-12-11)",
         "status": "differs"
       },
       "at": {
@@ -477,7 +477,7 @@
       "marking_confidence": "board",
       "note": "",
       "ref": "J20",
-      "role": "None fitted.",
+      "role": "None fitted on the Z3805A.  Fitted on the 58503A only, where it carries the same signals as J21, the oscillator's (owner, 2026-12-11); not traced.",
       "role_confidence": "open",
       "type": "Footprint, no part",
       "z3801a": {
@@ -815,7 +815,7 @@
       "marking_confidence": "open",
       "note": "",
       "ref": "J21",
-      "role": "To and from the OCXO, by the board map; not traced.",
+      "role": "To and from the OCXO, by the board map; not traced.  J20 carries the same signals (owner, 2026-12-11).",
       "role_confidence": "open",
       "type": "Connector",
       "z3801a": {

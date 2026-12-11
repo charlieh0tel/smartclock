@@ -2571,8 +2571,9 @@ stands in for one.
   (`docs/58503a-second-1pps.md`).  Left of item 19: the U33 pin U32
   pin 17 reaches on the Z3805A (72 counted, 73 by the powered test),
   probing pin 14, where pin 84 goes, what the Z3805A's design does to
-  the 58503A beyond J4 (its settings after the flash, alarms and
-  self-test, the pulse width, the time interval counter), the
+  the 58503A beyond J4 (its settings after the flash, the self-test,
+  the pulse width, the rest of the design; it came up locked with the
+  alarm clear and the time interval counter reading, 2026-12-11), the
   58503A's back-side photo, and whether its board matches the Z3805A's
   round U17 and U18.
 - **The health monitor's oven-current cadence:** 0.78 s per the

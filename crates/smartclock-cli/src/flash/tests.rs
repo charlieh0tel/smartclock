@@ -22,17 +22,20 @@ use smartclock_sim::transport::SimTransport;
 use super::CHECKED_ONLY;
 use super::Link;
 use super::Mode;
+use super::boot_differs;
 use super::chips::examine;
 use super::chips::join;
 use super::chips::split;
 use super::firmware::A58503_3704;
 use super::firmware::Firmware;
+use super::firmware::Given;
 use super::firmware::IMAGE_SIZE;
+use super::firmware::Image;
 use super::firmware::ImageError;
 use super::firmware::Layout;
 use super::firmware::PROFILES;
-use super::firmware::Provenance;
 use super::firmware::RECORD_SIZE;
+use super::firmware::Target;
 use super::firmware::srecord;
 use super::flash;
 use super::open;
@@ -252,106 +255,58 @@ fn image(name: &str) -> Vec<u8> {
     .unwrap()
 }
 
-/// An image as its owner might build it from an audited one: a byte of
-/// the primary changed, in both layouts' writable range, and the boot
-/// checksums stored again.
-fn owner_built(bytes: &[u8], layout: Layout) -> Vec<u8> {
-    let mut built = bytes.to_vec();
-    built[IMAGE_SIZE / 2 + 0x100] ^= 1;
-    layout.seal(&mut built);
-    built
+/// Bytes that are no catalog image, nor any image at all.
+fn arbitrary() -> Vec<u8> {
+    (0..IMAGE_SIZE)
+        .map(|n| u8::try_from(n * 7 % 251).unwrap())
+        .collect()
 }
 
-/// An owner-built 58503A image carrying a revision the catalog lacks.
-fn a3705() -> Firmware {
-    let mut bytes = image("58503a-3704.bin");
-    bytes[A58503_3704.revision_at..][..4].copy_from_slice(b"3705");
-    Layout::AmdLanes.seal(&mut bytes);
-    Firmware::validate_experimental(bytes).unwrap()
-}
-
-#[test]
-fn experimental_flag_accepts_audited_images_as_audited() {
-    for name in AUDITED {
-        let firmware = Firmware::validate_experimental(image(name)).unwrap();
-        assert_eq!(firmware.provenance, Provenance::Audited, "{name}");
-        assert_eq!(firmware.revision, firmware.profile.revision, "{name}");
+/// `bytes` as an image the catalog lacks, taken under `--experimental`.
+fn given(bytes: Vec<u8>) -> Given {
+    match Image::load(bytes, true).unwrap() {
+        Image::Given(given) => given,
+        Image::Catalog(firmware) => panic!("{} is in the catalog", firmware.sha256),
     }
 }
 
 #[test]
-fn experimental_flag_accepts_an_owner_built_image_of_each_profile_and_only_with_it() {
-    assert_eq!(AUDITED.len(), PROFILES.len());
-    for name in AUDITED {
-        let audited = Firmware::validate(image(name)).unwrap();
-        let built = owner_built(&image(name), audited.profile.layout);
-        assert!(
-            matches!(
-                Firmware::validate(built.clone()),
-                Err(ImageError::Unknown(_))
-            ),
-            "{name}"
-        );
-        let firmware = Firmware::validate_experimental(built).unwrap();
-        assert_eq!(firmware.provenance, Provenance::OwnerBuilt, "{name}");
-        assert_eq!(firmware.profile.model, audited.profile.model, "{name}");
-        assert_eq!(firmware.profile.sha256, audited.profile.sha256, "{name}");
-        assert_eq!(firmware.revision, audited.profile.revision, "{name}");
-        assert_ne!(firmware.sha256, audited.sha256, "{name}");
-    }
-}
-
-#[test]
-fn check_only_says_nothing_was_written_and_what_writes() {
-    assert!(CHECKED_ONLY.contains("nothing was written"));
-    assert!(CHECKED_ONLY.contains("--write writes"));
-}
-
-#[test]
-fn experimental_flag_takes_the_revision_an_owner_built_image_carries() {
-    let firmware = a3705();
-    assert_eq!(firmware.provenance, Provenance::OwnerBuilt);
-    assert_eq!(
-        (firmware.profile.model, firmware.revision.as_str()),
-        ("58503A", "3705")
-    );
-}
-
-#[test]
-fn experimental_flag_never_bypasses_the_checksum_or_the_structure() {
-    let bytes = image("58503a-3704.bin");
-    let mut corrupted = owner_built(&bytes, Layout::AmdLanes);
-    corrupted[IMAGE_SIZE / 2 + 0x200] ^= 1;
-    assert!(matches!(
-        Firmware::validate_experimental(corrupted),
-        Err(ImageError::Checksum { .. })
-    ));
-    // A real image, sound by its own sums, of a model the catalog lacks.
-    let z3815a = image("z3815a-4010.bin");
-    assert!(examine(&z3815a).sound);
-    assert!(matches!(
-        Firmware::validate_experimental(z3815a),
-        Err(ImageError::Unrecognized(_))
-    ));
-    // Another installer's boot region, or a model name or revision
-    // string moved, is no profile's structure.
-    let mut boot = bytes.clone();
-    boot[0x8000] ^= 1;
-    let mut model = bytes.clone();
-    model[A58503_3704.model_at] = b'Z';
-    let mut revision = bytes.clone();
-    revision[A58503_3704.revision_at] = b' ';
-    for mut changed in [boot, model, revision, vec![0; IMAGE_SIZE]] {
-        Layout::AmdLanes.seal(&mut changed);
+fn experimental_flag_takes_any_full_size_image_and_only_with_it() {
+    for bytes in [arbitrary(), vec![0; IMAGE_SIZE], image("z3815a-4010.bin")] {
         assert!(matches!(
-            Firmware::validate_experimental(changed),
-            Err(ImageError::Unrecognized(_))
+            Image::load(bytes.clone(), false),
+            Err(ImageError::Unknown(_))
         ));
+        assert_eq!(given(bytes.clone()).bytes(), bytes);
     }
-    assert!(matches!(
-        Firmware::validate_experimental(bytes[..IMAGE_SIZE / 2].to_vec()),
-        Err(ImageError::Size(_))
-    ));
+}
+
+#[test]
+fn experimental_flag_loads_catalog_images_as_without_it() {
+    for name in AUDITED {
+        let [Image::Catalog(with), Image::Catalog(without)] =
+            [true, false].map(|experimental| Image::load(image(name), experimental).unwrap())
+        else {
+            panic!("{name} is not loaded as a catalog image");
+        };
+        assert!(std::ptr::eq(with.profile, without.profile), "{name}");
+        assert_eq!(with.sha256, without.sha256, "{name}");
+    }
+}
+
+#[test]
+fn an_image_of_another_size_is_refused_with_or_without_the_flag() {
+    for size in [0, IMAGE_SIZE / 2, IMAGE_SIZE + 1] {
+        for experimental in [false, true] {
+            let error = Image::load(vec![0; size], experimental).unwrap_err();
+            assert!(matches!(error, ImageError::Size(got) if got == size));
+            let message = error.to_string();
+            assert!(
+                message.contains("512 KiB") && message.contains(&size.to_string()),
+                "{message}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -766,64 +721,6 @@ fn a_symmetricom_z3805a_on_1_01_03_checks_compatible_with_3543b() {
     assert!(script.replies.is_empty());
 }
 
-#[test]
-fn an_owner_built_image_must_boot_its_own_revision() {
-    let firmware = a3705();
-    for (final_revision, booted) in [("3705-A", true), ("3704-A", false)] {
-        let mut script = full_transfer(&firmware, Mode::Primary, Mode::Primary);
-        for ((_, reply), revision) in script
-            .replies
-            .iter_mut()
-            .filter(|(command, _)| command == "*IDN?")
-            .zip(["3704-A", "USA-A", final_revision])
-        {
-            *reply = format!("HEWLETT-PACKARD,58503A,3542A01548,{revision}");
-        }
-        let result = flash(&mut script, &firmware, true, Some("3542A01548"));
-        assert_eq!(result.is_ok(), booted, "{result:?}");
-        assert!(script.replies.is_empty());
-    }
-}
-
-#[test]
-fn owner_built_images_keep_every_running_unit_check() {
-    // A unit running a revision the catalog lacks is refused before
-    // anything is written, even the image's own.
-    let firmware = a3705();
-    let mut script = Script::start("58503A", "3705-A", "PRIMARY");
-    assert!(flash(&mut script, &firmware, true, Some("3542A01548")).is_err());
-    assert_eq!(script.sent, ["*IDN?"]);
-    // Another model's image is refused by the unit's identity.
-    let z3805a =
-        Firmware::validate_experimental(owner_built(&image("z3805a-3543b.bin"), Layout::AmdLanes))
-            .unwrap();
-    let mut script = Script::start("58503A", "3704-A", "PRIMARY");
-    assert!(flash(&mut script, &z3805a, true, Some("3542A01548")).is_err());
-    assert_eq!(script.sent, ["*IDN?"]);
-}
-
-#[test]
-fn simulator_flashes_an_owner_built_image_and_boots_its_revision() {
-    let original = image("58503a-3704.bin");
-    let original_firmware = Firmware::validate(original.clone()).unwrap();
-    let firmware = a3705();
-    let transport = simulated(&original_firmware, original, FlashLayout::AmdLanes);
-    let mut session = session(transport.clone());
-    flash(&mut session, &firmware, true, Some("3542A01548")).unwrap();
-    assert_eq!(
-        session
-            .query("*IDN?")
-            .unwrap()
-            .one_line("identity")
-            .unwrap(),
-        "HEWLETT-PACKARD,58503A,3542A01548,3705-A"
-    );
-    let receiver = transport.receiver().lock().unwrap();
-    let installer = receiver.installer.as_ref().unwrap();
-    assert!(!installer.active);
-    assert_eq!(installer.flash, firmware.bytes());
-}
-
 /// The debug console of a simulated receiver: it answers `rd` from the
 /// receiver's flash and anything else with a bare prompt, and `halt`
 /// hands the port back to the receiver's SCPI parser.
@@ -951,4 +848,273 @@ fn readback_compares_only_the_written_range() {
         message.contains("differs") && message.contains(&format!("{:#x}", written.start)),
         "{message}"
     );
+}
+
+#[test]
+fn an_image_the_catalog_lacks_passes_any_catalog_unit_but_not_another_serial() {
+    let image = given(arbitrary());
+    for (model, revision) in [("Z3801A", "3543-A"), ("58503A", "3704-A")] {
+        let mut script = Script::start(model, revision, "PRIMARY");
+        flash(&mut script, &image, false, Some("3542A01548")).unwrap();
+        assert!(script.replies.is_empty());
+        let mut script = Script::start(model, revision, "PRIMARY");
+        assert!(flash(&mut script, &image, true, Some("wrong")).is_err());
+        assert_eq!(script.sent, ["*IDN?"]);
+    }
+    // A unit running a revision the catalog lacks is refused still.
+    let mut script = Script::start("58503A", "3705-A", "PRIMARY");
+    assert!(flash(&mut script, &image, true, Some("3542A01548")).is_err());
+    assert_eq!(script.sent, ["*IDN?"]);
+}
+
+#[test]
+fn simulator_writes_an_image_the_catalog_lacks_and_reads_it_back() {
+    let original = image("58503a-3704.bin");
+    let original_firmware = Firmware::validate(original.clone()).unwrap();
+    let mut bytes = arbitrary();
+    // The unit boots only a primary whose boot checksums pass.
+    Layout::AmdLanes.seal(&mut bytes);
+    let written = Target::new(&bytes, Layout::AmdLanes).written();
+    let image = given(bytes.clone());
+    let transport = simulated(&original_firmware, original.clone(), FlashLayout::AmdLanes);
+    let mut session = session(transport.clone());
+    let layout = flash(&mut session, &image, true, Some("3542A01548"))
+        .unwrap()
+        .layout;
+    assert_eq!(layout, Layout::AmdLanes);
+    // No revision string in the image, so none in the identity.
+    assert_eq!(
+        session
+            .query("*IDN?")
+            .unwrap()
+            .one_line("identity")
+            .unwrap(),
+        "HEWLETT-PACKARD,58503A,3542A01548,-A"
+    );
+    {
+        let receiver = transport.receiver().lock().unwrap();
+        let installer = receiver.installer.as_ref().unwrap();
+        assert!(!installer.active);
+        assert_eq!(installer.flash[..written.start], original[..written.start]);
+        assert_eq!(installer.flash[written.clone()], bytes[written.clone()]);
+    }
+    let note = boot_differs(&bytes, &A58503_3704).unwrap();
+    assert!(
+        note.contains("0x00000..0x0ffff") && note.contains("USA") && note.contains("not written"),
+        "{note}"
+    );
+    assert_eq!(boot_differs(&original, &A58503_3704), None);
+    let config = Config {
+        idle: Duration::from_millis(1),
+        ..Config::default()
+    };
+    readback(
+        Console::new(transport.clone()),
+        Target::new(image.bytes(), layout),
+        config.clone(),
+    )
+    .unwrap();
+    transport
+        .receiver()
+        .lock()
+        .unwrap()
+        .installer
+        .as_mut()
+        .unwrap()
+        .flash[written.start + RECORD_SIZE] ^= 1;
+    let error = readback(
+        Console::new(transport),
+        Target::new(image.bytes(), layout),
+        config,
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("differs"), "{error:#}");
+}
+
+#[test]
+fn an_image_the_catalog_lacks_that_does_not_boot_is_written_and_the_run_fails() {
+    let original = image("58503a-3704.bin");
+    let bytes = arbitrary();
+    let transport = simulated(
+        &Firmware::validate(original.clone()).unwrap(),
+        original,
+        FlashLayout::AmdLanes,
+    );
+    let error = flash(
+        &mut session(transport.clone()),
+        &given(bytes.clone()),
+        true,
+        Some("3542A01548"),
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("did not boot"), "{error:#}");
+    let receiver = transport.receiver().lock().unwrap();
+    let installer = receiver.installer.as_ref().unwrap();
+    assert!(installer.active);
+    assert_eq!(installer.flash[PRIMARY_START..], bytes[PRIMARY_START..]);
+}
+
+#[test]
+fn every_catalog_profile_of_a_model_has_one_flash_layout() {
+    for profile in PROFILES {
+        assert!(
+            PROFILES
+                .iter()
+                .filter(|other| other.model == profile.model)
+                .all(|other| other.layout == profile.layout),
+            "{}",
+            profile.model
+        );
+    }
+}
+
+#[test]
+fn simulator_writes_an_image_the_catalog_lacks_above_the_z3816a_writable_start() {
+    let original = image("z3816a-4001.bin");
+    let mut bytes = arbitrary();
+    Layout::IntelWords.seal(&mut bytes);
+    let transport = simulated(
+        &Firmware::validate(original.clone()).unwrap(),
+        original.clone(),
+        FlashLayout::IntelWords,
+    );
+    let outcome = flash(
+        &mut session(transport.clone()),
+        &given(bytes.clone()),
+        true,
+        Some("3542A01548"),
+    )
+    .unwrap();
+    assert_eq!(outcome.layout, Layout::IntelWords);
+    let start = Layout::IntelWords.primary_start();
+    assert!(
+        Target::new(&bytes, outcome.layout)
+            .records()
+            .all(|(address, _)| address >= start)
+    );
+    let receiver = transport.receiver().lock().unwrap();
+    let installer = receiver.installer.as_ref().unwrap();
+    assert!(!installer.active);
+    assert_eq!(installer.flash[..start], original[..start]);
+    assert_eq!(installer.flash[start..], bytes[start..]);
+    let z3816a = PROFILES
+        .iter()
+        .find(|profile| profile.model == "Z3816A")
+        .unwrap();
+    let note = boot_differs(&bytes, z3816a).unwrap();
+    assert!(note.contains("0x00000..0x1ffff"), "{note}");
+}
+
+#[test]
+fn simulator_round_trips_a_changed_58503a_image_and_the_stock_one() {
+    let stock = image("58503a-3704.bin");
+    // A change in the primary, its revision string kept, its boot
+    // checksums sealed again.
+    let mut changed = stock.clone();
+    changed[IMAGE_SIZE / 2 + 0x100] ^= 1;
+    Layout::AmdLanes.seal(&mut changed);
+    assert!(matches!(
+        Image::load(changed.clone(), false),
+        Err(ImageError::Unknown(_))
+    ));
+    let firmware = Firmware::validate(stock.clone()).unwrap();
+    let transport = simulated(&firmware, stock.clone(), FlashLayout::AmdLanes);
+    let config = Config {
+        idle: Duration::from_millis(1),
+        ..Config::default()
+    };
+    let changed_image = given(changed.clone());
+    let outcome = flash(
+        &mut session(transport.clone()),
+        &changed_image,
+        true,
+        Some("3542A01548"),
+    )
+    .unwrap();
+    assert_eq!(
+        outcome.booted.unwrap().to_string(),
+        "HEWLETT-PACKARD,58503A,3542A01548,3704-A"
+    );
+    assert_eq!(boot_differs(&changed, &A58503_3704), None);
+    readback(
+        Console::new(transport.clone()),
+        Target::new(changed_image.bytes(), outcome.layout),
+        config.clone(),
+    )
+    .unwrap();
+    assert_eq!(
+        transport
+            .receiver()
+            .lock()
+            .unwrap()
+            .installer
+            .as_ref()
+            .unwrap()
+            .flash,
+        changed
+    );
+    let Image::Catalog(stock_firmware) = Image::load(stock.clone(), false).unwrap() else {
+        panic!("the stock 3704 image is not in the catalog");
+    };
+    flash(
+        &mut session(transport.clone()),
+        &stock_firmware,
+        true,
+        Some("3542A01548"),
+    )
+    .unwrap();
+    readback(
+        Console::new(transport.clone()),
+        Target::from(&stock_firmware),
+        config,
+    )
+    .unwrap();
+    assert_eq!(
+        transport
+            .receiver()
+            .lock()
+            .unwrap()
+            .installer
+            .as_ref()
+            .unwrap()
+            .flash,
+        stock
+    );
+}
+
+#[test]
+fn a_catalog_image_of_another_model_is_refused_with_or_without_the_flag() {
+    let stock = image("58503a-3704.bin");
+    let transport = simulated(
+        &Firmware::validate(stock.clone()).unwrap(),
+        stock.clone(),
+        FlashLayout::AmdLanes,
+    );
+    for experimental in [false, true] {
+        let Image::Catalog(z3805a) = Image::load(image("z3805a-3543b.bin"), experimental).unwrap()
+        else {
+            panic!("the Z3805A 3543B image is not in the catalog");
+        };
+        let error = flash(
+            &mut session(transport.clone()),
+            &z3805a,
+            true,
+            Some("3542A01548"),
+        )
+        .unwrap_err();
+        assert!(
+            format!("{error:#}").contains("image is for Z3805A"),
+            "{error:#}"
+        );
+    }
+    let receiver = transport.receiver().lock().unwrap();
+    let installer = receiver.installer.as_ref().unwrap();
+    assert!(!installer.active);
+    assert_eq!(installer.flash, stock);
+}
+
+#[test]
+fn check_only_says_nothing_was_written_and_what_writes() {
+    assert!(CHECKED_ONLY.contains("nothing was written"));
+    assert!(CHECKED_ONLY.contains("--write writes"));
 }

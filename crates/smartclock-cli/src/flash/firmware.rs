@@ -1,6 +1,7 @@
-//! Audited image identities, the flash layouts they target, and the
-//! structure an owner-built image must share with one of them.
+//! Audited image identities and the flash layouts they target.
 
+use std::fmt::Display;
+use std::fmt::Formatter;
 use std::fmt::Write as _;
 use std::ops::Range;
 
@@ -17,11 +18,6 @@ pub(super) enum ImageError {
         "unknown or modified firmware (SHA-256 {0}); an audited compatibility profile is required"
     )]
     Unknown(String),
-    #[error(
-        "firmware with SHA-256 {0} is not audited, and it is no known model's image: its boot \
-         region, model name and revision string are not where one audited image's are"
-    )]
-    Unrecognized(String),
     #[error("bad flash checksum at {address:#x}, lane {lane}")]
     Checksum { address: usize, lane: usize },
 }
@@ -38,6 +34,12 @@ pub(super) enum Layout {
 }
 
 impl Layout {
+    /// The boot code and installer, below the primary, which the
+    /// flasher never writes.
+    pub(super) const fn boot_region(self) -> Range<usize> {
+        0..self.primary_start()
+    }
+
     pub(super) const fn primary_start(self) -> usize {
         match self {
             Self::AmdLanes => 0x10000,
@@ -119,10 +121,8 @@ struct Sum {
 }
 
 /// Model provenance comes from the audited dump, never its filename or
-/// an arbitrary model-looking string inside the binary.  An owner-built
-/// image is taken for a profile's model only when it keeps that dump's
-/// boot region and its model name and revision string where the dump
-/// keeps them (`docs/firmware/restart.md`, "The flasher").
+/// an arbitrary model-looking string inside the binary
+/// (`docs/firmware/restart.md`, "The flasher").
 #[derive(Debug)]
 pub(crate) struct Profile {
     pub(crate) model: &'static str,
@@ -133,8 +133,6 @@ pub(crate) struct Profile {
     /// SHA-256 of everything below `layout.primary_start()`: the boot
     /// code and installer, which the flasher never writes.
     boot_sha256: &'static str,
-    /// Where the primary keeps `model`, NUL-terminated.
-    pub(super) model_at: usize,
     /// Where the primary keeps `revision`, NUL-terminated, between an
     /// `unlk a6; rts` and its copyright string.
     pub(crate) revision_at: usize,
@@ -153,7 +151,6 @@ pub(crate) const Z3805A_3543B: Profile = Profile {
     layout: Layout::AmdLanes,
     sha256: "216daf929b293be02bfd92ed61cca8c7e70d577696f2567a12f01905f6998792",
     boot_sha256: PERU_BOOT_SHA256,
-    model_at: 0x32fee,
     revision_at: 0x12eee,
 };
 
@@ -164,7 +161,6 @@ pub(crate) const A58503_3704: Profile = Profile {
     layout: Layout::AmdLanes,
     sha256: "d13b9ff1e4a0a59517aac4d066c60e22b290cf4ff6810c5c2bf01f1bc9491ca3",
     boot_sha256: "a7932df6fd2c737cdf615f9bb9a1834441877737677ae83e1a849704d719696b",
-    model_at: 0x32ffa,
     revision_at: 0x1309c,
 };
 
@@ -175,7 +171,6 @@ const Z3801A_3543: Profile = Profile {
     layout: Layout::AmdLanes,
     sha256: "29e33b6d85b7371cef16cbf68b071f8a4ca047a8ab391d3c1e8087e553199bed",
     boot_sha256: PERU_BOOT_SHA256,
-    model_at: 0x31df2,
     revision_at: 0x12eee,
 };
 
@@ -186,7 +181,6 @@ const Z3805A_1_01_03: Profile = Profile {
     layout: Layout::AmdLanes,
     sha256: "148d9b55a0ed9d043dbab813b90c2b007c6afdd97a7b7e12eb424c4d3da354d7",
     boot_sha256: PERU_BOOT_SHA256,
-    model_at: 0x34f64,
     revision_at: 0x13048,
 };
 
@@ -197,7 +191,6 @@ const A58503_3633: Profile = Profile {
     layout: Layout::AmdLanes,
     sha256: "a8676aae6ce89ee20ad572965cf5b1721f7f0ddb66f19f590cfd4e909e807709",
     boot_sha256: "e91c0f6314c8bfd8a6ecfc1e5135bbaaec5fcc696ef959b6436df4ac9d555f04",
-    model_at: 0x32d38,
     revision_at: 0x12fea,
 };
 
@@ -208,7 +201,6 @@ const Z3816A_4001: Profile = Profile {
     layout: Layout::IntelWords,
     sha256: "5a2e34cdbb2c709340d9578ddf162023653d0c280f42e18caa9a4cb9fd1e0963",
     boot_sha256: "fcd27e1fdae9f71c684fb6066826b9437ef2745f642d8fa01c8893e50ce38a2b",
-    model_at: 0x428e0,
     revision_at: 0x22ff8,
 };
 
@@ -221,32 +213,128 @@ pub(super) const PROFILES: &[Profile] = &[
     Z3816A_4001,
 ];
 
-/// The longest revision string taken from an image, well beyond the
-/// catalog's longest, `1.01.03`.
-const REVISION_MAX: usize = 15;
+impl Profile {
+    /// Whether `bytes`, an address-zero image, has this dump's boot
+    /// region.
+    pub(super) fn has_boot_region(&self, bytes: &[u8]) -> bool {
+        sha256_hex(&bytes[self.layout.boot_region()]) == self.boot_sha256
+    }
+}
 
-/// Where an accepted image's identity comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Provenance {
-    /// Its SHA-256 is a profile's.
-    Audited,
-    /// Built by its owner: no profile's SHA-256, but a profile's
-    /// structure.  Accepted only under `flash --experimental`.
-    OwnerBuilt,
+/// The image `flash` was given.
+#[derive(Debug)]
+pub(super) enum Image {
+    /// A catalog image.
+    Catalog(Firmware),
+    /// Under `--experimental`, any other image of the size written.
+    Given(Given),
+}
+
+impl Image {
+    /// A catalog image, or with `experimental` any image of the size
+    /// the command writes.
+    pub(super) fn load(bytes: Vec<u8>, experimental: bool) -> Result<Self, ImageError> {
+        let sha256 = image_sha256(&bytes)?;
+        match audited(&sha256) {
+            None if experimental => Ok(Self::Given(Given { bytes, sha256 })),
+            _ => Firmware::validate(bytes).map(Self::Catalog),
+        }
+    }
+}
+
+/// An [`Image`], borrowed, as a run writes it: `flash` takes a catalog
+/// [`Firmware`] or a [`Given`] image alone as well.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Candidate<'a> {
+    /// A catalog image.
+    Catalog(&'a Firmware),
+    /// An image the catalog lacks, under `--experimental`.
+    Given(&'a Given),
+}
+
+impl<'a> Candidate<'a> {
+    /// The catalog image's profile; none for an image the catalog lacks.
+    pub(super) fn catalog(self) -> Option<&'static Profile> {
+        match self {
+            Self::Catalog(firmware) => Some(firmware.profile),
+            Self::Given(_) => None,
+        }
+    }
+
+    /// The whole address-zero image.
+    pub(super) fn bytes(self) -> &'a [u8] {
+        match self {
+            Self::Catalog(firmware) => firmware.bytes(),
+            Self::Given(given) => given.bytes(),
+        }
+    }
+}
+
+impl<'a> From<&'a Image> for Candidate<'a> {
+    fn from(image: &'a Image) -> Self {
+        match image {
+            Image::Catalog(firmware) => Self::Catalog(firmware),
+            Image::Given(given) => Self::Given(given),
+        }
+    }
+}
+
+#[cfg(test)]
+impl<'a> From<&'a Firmware> for Candidate<'a> {
+    fn from(firmware: &'a Firmware) -> Self {
+        Self::Catalog(firmware)
+    }
+}
+
+#[cfg(test)]
+impl<'a> From<&'a Given> for Candidate<'a> {
+    fn from(given: &'a Given) -> Self {
+        Self::Given(given)
+    }
+}
+
+impl Display for Image {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Catalog(firmware) => write!(
+                f,
+                "{} {}; SHA-256 {}; boot checksums valid",
+                firmware.profile.model, firmware.profile.revision, firmware.sha256
+            ),
+            Self::Given(given) => write!(
+                f,
+                "not a catalog image; {} bytes; SHA-256 {}",
+                given.bytes.len(),
+                given.sha256
+            ),
+        }
+    }
+}
+
+/// An image the catalog lacks, taken under `--experimental` and written
+/// as given.
+#[derive(Debug)]
+pub(super) struct Given {
+    /// The whole address-zero image.
+    bytes: Vec<u8>,
+    /// Its SHA-256, lowercase hex.
+    sha256: String,
+}
+
+impl Given {
+    pub(super) fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
 }
 
 /// A recognized, checksummed image held in memory before opening a port.
 #[derive(Debug)]
 pub(super) struct Firmware {
     bytes: Vec<u8>,
-    /// The audited image it is, or whose structure an owner-built one
-    /// shares.
+    /// The audited image it is.
     pub(super) profile: &'static Profile,
-    /// The primary revision the image carries.
-    pub(super) revision: String,
     /// Its SHA-256, lowercase hex.
     pub(super) sha256: String,
-    pub(super) provenance: Provenance,
 }
 
 impl Firmware {
@@ -254,40 +342,11 @@ impl Firmware {
     pub(super) fn validate(bytes: Vec<u8>) -> Result<Self, ImageError> {
         let sha256 = image_sha256(&bytes)?;
         let profile = audited(&sha256).ok_or_else(|| ImageError::Unknown(sha256.clone()))?;
-        Self::accept(bytes, profile, profile.revision.to_owned(), sha256)
-    }
-
-    /// As [`Firmware::validate`], but also accept an owner-built image
-    /// that shares an audited image's structure, taking its model,
-    /// layout and revision from that.  The boot checksums still must
-    /// pass.
-    pub(super) fn validate_experimental(bytes: Vec<u8>) -> Result<Self, ImageError> {
-        let sha256 = image_sha256(&bytes)?;
-        let (profile, revision) = match audited(&sha256) {
-            Some(profile) => (profile, profile.revision.to_owned()),
-            None => structure(&bytes).ok_or_else(|| ImageError::Unrecognized(sha256.clone()))?,
-        };
-        Self::accept(bytes, profile, revision, sha256)
-    }
-
-    fn accept(
-        bytes: Vec<u8>,
-        profile: &'static Profile,
-        revision: String,
-        sha256: String,
-    ) -> Result<Self, ImageError> {
         profile.layout.verify(&bytes)?;
-        let provenance = if profile.sha256 == sha256 {
-            Provenance::Audited
-        } else {
-            Provenance::OwnerBuilt
-        };
         Ok(Self {
             bytes,
             profile,
-            revision,
             sha256,
-            provenance,
         })
     }
 
@@ -369,43 +428,6 @@ fn image_sha256(bytes: &[u8]) -> Result<String, ImageError> {
 
 fn audited(sha256: &str) -> Option<&'static Profile> {
     PROFILES.iter().find(|profile| profile.sha256 == sha256)
-}
-
-/// The profile whose structure a full-size image shares, and the
-/// revision it carries: the profile's boot region, byte for byte, and
-/// its model name and a revision string at the profile's places.  None
-/// when no profile fits, or profiles of more than one model do.
-fn structure(bytes: &[u8]) -> Option<(&'static Profile, String)> {
-    let fits: Vec<_> = PROFILES
-        .iter()
-        .filter(|profile| {
-            sha256_hex(&bytes[..profile.layout.primary_start()]) == profile.boot_sha256
-                && string_at(bytes, profile.model_at) == Some(profile.model)
-        })
-        .filter_map(|profile| Some((profile, revision_at(bytes, profile.revision_at)?)))
-        .collect();
-    let &(first, revision) = fits.first()?;
-    fits.iter()
-        .all(|(profile, _)| profile.model == first.model)
-        .then(|| (first, revision.to_owned()))
-}
-
-/// The NUL-terminated ASCII string at `at`, if one starts there.
-fn string_at(bytes: &[u8], at: usize) -> Option<&str> {
-    let tail = bytes.get(at..)?;
-    let length = tail.iter().position(|&byte| byte == 0)?;
-    std::str::from_utf8(&tail[..length]).ok()
-}
-
-/// A revision string at `at`: letters, digits and dots, as `*IDN?`
-/// gives them before its suffix, at most [`REVISION_MAX`] of them.
-fn revision_at(bytes: &[u8], at: usize) -> Option<&str> {
-    string_at(bytes, at).filter(|revision| {
-        (1..=REVISION_MAX).contains(&revision.len())
-            && revision
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'.')
-    })
 }
 
 /// S2 has a 24-bit address. The installers program whole 16-bit words.

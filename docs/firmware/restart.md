@@ -810,12 +810,18 @@ Inspect the file without opening hardware:
 smartclock-cli flash <firmware.bin>
 ```
 
+It prints the image line and says the image was inspected only and
+nothing was sent to a receiver.
+
 Check the connected receiver without changing language or flash:
 
 ```
 smartclock-cli --device <device> flash <firmware.bin> \
   --serial <serial>
 ```
+
+It ends with a line saying the checks passed, nothing was written, and
+`--write` writes the image.
 
 Reinstall that dump:
 

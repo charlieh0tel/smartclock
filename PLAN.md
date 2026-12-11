@@ -843,18 +843,27 @@ catalog lacks is sent into its installer, and the flash layout is
 taken from the installer it reports: the stock image given with the
 flag writes stock back after an image the catalog lacks.  And the
 receiver-state refusals, a manufacturer other than Hewlett-Packard or
-Symmetricom, the revision suffix changing on entering the installer,
-`:SYSTem:LANGuage?` disagreeing with the revision, and errors queued
-before the run, each print one line of what was found, and the run
-goes on.  The owner chose those four and no others: with the flag the
-`--serial` match, the write's own checks (a blank erase, the error
-queue after each record) and, after programming, the unit answering in
-PRIMARY with the same serial still refuse, as do an installer the
-catalog lacks, which leaves no layout, and, for a catalog image, the
-comparison of its model and layout with the unit's, and the unit's
-model after INSTALL, which must be the one it reported before, since
-that is what makes the installer's layout the unit's.  The allowlist
-notice stays, by the owner's choice.  What still applies is the
+Symmetricom, a revision without a one-letter suffix, the revision
+suffix changing on entering the installer, `:SYSTem:LANGuage?`
+disagreeing with the revision, and errors queued before the run, each
+print one line of what was found, and the run goes on; so does a
+catalog image of a model other than the unit's whose flash layout is
+the unit's.  The owner chose those and no others; on 2026-12-11, for
+the suffix, "Print and continue", and for the model, "Override the
+model, keep the layout".  With the flag the `--serial` match, errors
+in the queue once the unit is in its installer ("Keep refusing"), the
+write's own checks (a blank erase, the error queue after each record)
+and, after programming, the unit answering in PRIMARY with the same
+serial still refuse, as do an installer the catalog lacks, which
+leaves no layout, and, for a catalog image, the comparison of its
+layout with the unit's, its running primary's before INSTALL and its
+installer's after, and the unit's model after INSTALL, which must be
+the one it reported before, since that is what makes the installer's
+layout the unit's.  After another model's catalog image is written the
+unit must report the image's revision; the model it reports is not
+compared.  A unit sent INSTALL that still reports PRIMARY is refused
+with a message saying so, with the flag or without, by the owner's
+choice.  The allowlist notice stays, by the owner's choice.  What still applies is the
 write's own mechanics: the image is the full 512 KiB address-zero
 binary, since the write erases and programs the whole writable range
 from it; the flash layout is that of the catalog firmware the receiver

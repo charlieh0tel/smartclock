@@ -37,8 +37,8 @@ here, where they go stale unnoticed.
   the first two discard the receiver's learned state.
 - Exception: `smartclock-cli flash` may send `:DIAGnostic:ERASe` and
   `:SYSTem:LANGuage "INSTALL"` for an explicitly authorized firmware
-  installation, after its receiver compatibility checks and, without
-  `--experimental`, its image catalog check.
+  installation, after the checks it runs; `--experimental` turns some
+  of them into printed lines (`docs/firmware/restart.md`).
   Stop the target port's daemon first.  This exception does not apply
   to monitoring or generic query tools.
 - Exception: `smartclock-cli read-memory` and

@@ -850,7 +850,8 @@ three Peru dumps have the same boot region, byte for byte, below
 It rejects modified files, chip dumps (`join-chips` makes an image of
 them) and S-record input.  Model and
 running primary/installer revision must match an audited profile; the
-candidate's model must match the receiver.  Writing requires the
+candidate's model must match the receiver (with `--experimental`, see
+below).  Writing requires the
 expected serial, and the identity's revision suffix must not change on
 entering the installer.  After programming, a changed suffix is
 reported separately from a successful primary boot; its behavior
@@ -884,32 +885,56 @@ without it.
 
 With `--experimental`, for any image, catalog or not, the receiver
 checks above go as follows.  These still refuse: the unit's serial,
-against `--serial`; a revision without a one-letter suffix; a model the
-catalog lacks; for a catalog image, the unit's model and flash layout
-against the image's; an installer the catalog lacks, which leaves no
-flash layout ("installer not in the catalog, so no flash layout to
-write"); a model after INSTALL other than the one before it; a
-language answer that is neither PRIMARY nor INSTALL; a unit not in its
-installer after INSTALL; an error queue that cannot be read empty; the
-write's own checks, the blank erase and the error queue after each
-record; and after programming, the unit answering in PRIMARY with the
-same serial.  When the command itself sent INSTALL before such a
-refusal, the refusal says so and gives the language the unit reports;
-`:SYSTem:LANGuage "PRIMARY"` returns a unit in its installer to its
-primary, and the command does not send it.  These print one line each,
-starting `--experimental:` and saying what was found, and the run goes
-on: a manufacturer other than HEWLETT-PACKARD or SYMMETRICOM; a
-revision suffix changed on entering the installer; `:SYSTem:LANGuage?`
-disagreeing with the revision; and errors queued before the run, read
-off the queue and listed.  Under the flag the language answer alone
-decides whether the unit is in its installer: a unit answering INSTALL
-is sent no INSTALL and is erased and programmed though its identity
-names a primary.  A unit of a catalog model running a primary the
-catalog lacks, as after writing an image the catalog lacks, is sent
-into its installer, and the flash layout is that of the installer it
-reports; so the stock image, given with `--experimental`, writes stock
-back.  Without the flag such a unit is refused after `*IDN?`, with
-"unsupported running firmware or installer" and its identity.
+against `--serial`; a model the catalog lacks; for a catalog image, its
+flash layout against the unit's, that of the primary the unit runs (or
+of its model, for a primary the catalog lacks) before INSTALL and that
+of the installer it reports after ("incompatible flash layout"); an
+installer the catalog lacks, which leaves no flash layout ("installer
+not in the catalog, so no flash layout to write"); a model after
+INSTALL other than the one before it; a language answer that is
+neither PRIMARY nor INSTALL; a unit not in its installer after
+INSTALL; an error queue that cannot be read empty; an error in the
+queue once the unit is in its installer, before erasing ("receiver
+error:" and the entry); the write's own checks, the blank erase and
+the error queue after each record; and after programming, the unit
+answering in PRIMARY with the same serial.  When the command itself
+sent INSTALL before such a refusal, the refusal says so and gives the
+language the unit reports; `:SYSTem:LANGuage "PRIMARY"` returns a unit
+in its installer to its primary, and the command does not send it.  A
+unit that still reports PRIMARY after the command sent INSTALL is
+refused, with the flag or without, with "this run sent
+:SYSTem:LANGuage "INSTALL" and the unit still reports language
+PRIMARY:", its identity, and "nothing was erased".  These print one
+line each, starting `--experimental:` and saying what was found, and
+the run goes on: a manufacturer other than HEWLETT-PACKARD or
+SYMMETRICOM; a revision without a one-letter suffix ("revision has no
+one-letter suffix:" and the identity); a revision suffix changed on
+entering the installer; `:SYSTem:LANGuage?` disagreeing with the
+revision; errors queued before the run, read off the queue and listed;
+and, for a catalog image, a model other than the unit's when its flash
+layout is the unit's ("image is for Z3805A, receiver is model 58503A",
+for the Z3805A's 3543B image on a 58503A).  A revision without a suffix
+is matched against the catalog whole.  On entering the installer a
+missing suffix differs from a present one and equals another missing
+one; the line names a missing suffix `none`, as does the line after
+programming that says the suffix changed.  Under the flag the language
+answer alone decides whether the unit is in its installer: a unit
+answering INSTALL is sent no INSTALL and is erased and programmed
+though its identity names a primary.  A unit of a catalog model
+running a primary the catalog lacks, as after writing an image the
+catalog lacks, is sent into its installer, and the flash layout is
+that of the installer it reports; so the stock image, given with
+`--experimental`, writes stock back.  Without the flag such a unit is
+refused after `*IDN?`, with "unsupported running firmware or
+installer" and its identity.
+
+Another model's catalog image is written at the unit's layout, from
+the writable start the two share, as any catalog image is.  After
+programming, the unit must answer in PRIMARY with the same serial and
+the image's revision; the model it reports, the unit's or the
+image's, is not compared: `*IDN?` gives the model of the EEPROM's
+identification record, or the image's own when that record is bad
+(`structures.md`, "EEPROM records").  The simulator keeps the unit's.
 
 For an image the catalog lacks, in place of the allowlist notice below,
 the command prints that the receiver's checks passed, but for those
@@ -959,9 +984,12 @@ equal the image, and returns the port to SCPI as `read-flash` does
 below the primary, which the write never touches, is neither read nor
 compared, so a unit keeping another installer than the image's passes.
 That adds several minutes.  For a primary with no known installer
-exit, by the model and revision the unit reports after the write, such
-as the Z3816A's or the Z3805A 1.01.03's, it says so and relies on
-`halt` alone.
+exit, such as the Z3816A's or the Z3805A 1.01.03's, it says so and
+relies on `halt` alone: for a catalog image by the image's model and
+revision, the revision the unit reports after the write; for another
+image by the model and revision the unit reports.  The console finds
+the exit by the code in flash, not by `*IDN?`, so after another
+model's catalog image it is the image's.
 Simulator tests compare all bytes after programming for each catalog
 image, protected boot region included, and run the readback through a
 stand-in for the console over a 58503A that keeps another installer
@@ -978,7 +1006,8 @@ Ctrl-C exits at once.  `read-memory` and its kin stop the same way.
 The tool does not restore settings.
 
 Cross-revision flashing is allowed between catalog images of the same
-model and layout, but has not been tried on hardware.  Simulator tests
+model and layout, and with `--experimental` of another model with the
+same layout, but has not been tried on hardware.  Simulator tests
 cover 58503A 3633 to 3704 and 3704 to 3633, and Z3805A 1.01.03 to
 3543B and 3543B to 1.01.03, comparing the downloaded
 primary bytes and the original protected boot bytes.  097-59551-02

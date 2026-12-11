@@ -24,6 +24,7 @@ use smartclock_sim::transport::SimTransport;
 use super::CHECKED_ONLY;
 use super::Link;
 use super::Mode;
+use super::Revision;
 use super::boot_differs;
 use super::chips::examine;
 use super::chips::join;
@@ -40,8 +41,10 @@ use super::firmware::Layout;
 use super::firmware::PROFILES;
 use super::firmware::RECORD_SIZE;
 use super::firmware::Target;
+use super::firmware::Z3805A_3543B;
 use super::firmware::srecord;
 use super::flash;
+use super::no_exit_notice;
 use super::open;
 use super::readback;
 use super::rerun;
@@ -1098,8 +1101,180 @@ fn simulator_round_trips_a_changed_58503a_image_and_the_stock_one() {
     );
 }
 
+/// The line for the Z3805A's image on a 58503A.
+const Z3805A_ON_58503A: &str = "--experimental: image is for Z3805A, receiver is model 58503A.";
+
 #[test]
-fn a_catalog_image_of_another_model_is_refused_with_or_without_the_flag() {
+fn simulator_writes_a_catalog_image_of_another_model_and_its_layout_only_with_the_flag() {
+    let stock = image("58503a-3704.bin");
+    let other = image("z3805a-3543b.bin");
+    let transport = simulated(
+        &Firmware::validate(stock.clone()).unwrap(),
+        stock.clone(),
+        FlashLayout::AmdLanes,
+    );
+    let z3805a = Firmware::validate(other.clone()).unwrap();
+    let error = flash(&mut session(transport.clone()), &z3805a, true, Some(SERIAL)).unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        "image is for Z3805A, receiver is HEWLETT-PACKARD,58503A,3542A01548,3704-A"
+    );
+    assert_eq!(
+        transport
+            .receiver()
+            .lock()
+            .unwrap()
+            .installer
+            .as_ref()
+            .unwrap()
+            .flash,
+        stock
+    );
+    let flagged_z3805a = flagged(other.clone());
+    let outcome = flash(
+        &mut session(transport.clone()),
+        Candidate::new(&flagged_z3805a, true),
+        true,
+        Some(SERIAL),
+    )
+    .unwrap();
+    assert_eq!(outcome.overridden, [Z3805A_ON_58503A]);
+    assert_eq!(outcome.layout, Layout::AmdLanes);
+    // The simulated unit keeps its model and reports the image's revision.
+    let booted = outcome.booted.unwrap();
+    assert_eq!(
+        booted.to_string(),
+        "HEWLETT-PACKARD,58503A,3542A01548,3543B-A"
+    );
+    // The image's primary has a known exit, whatever model the unit reports.
+    assert_eq!(no_exit_notice(Some(&Z3805A_3543B), &booted), None);
+    assert_eq!(
+        no_exit_notice(None, &booted).unwrap(),
+        "No installer exit is known for 58503A 3543B: the readback leaves the console with \
+         halt only, and a power cycle if that fails."
+    );
+    {
+        let receiver = transport.receiver().lock().unwrap();
+        let installer = receiver.installer.as_ref().unwrap();
+        assert!(!installer.active);
+        assert_eq!(installer.flash[..PRIMARY_START], stock[..PRIMARY_START]);
+        assert_eq!(installer.flash[PRIMARY_START..], other[PRIMARY_START..]);
+    }
+    readback(
+        Console::new(transport),
+        Target::new(&other, outcome.layout),
+        Config {
+            idle: Duration::from_millis(1),
+            ..Config::default()
+        },
+    )
+    .unwrap();
+}
+
+#[test]
+fn with_the_flag_a_unit_reporting_the_other_models_image_after_the_write_is_verified() {
+    let z3805a = Firmware::validate(image("z3805a-3543b.bin")).unwrap();
+    let flagged_z3805a = flagged(image("z3805a-3543b.bin"));
+    for (after, booted) in [("3543B-A", true), ("3704-A", false)] {
+        // The records sent are the Z3805A image's at the unit's layout.
+        let mut script = full_transfer(&z3805a, Mode::Primary, Mode::Primary);
+        answer_identities(
+            &mut script,
+            &[
+                "HEWLETT-PACKARD,58503A,3542A01548,3704-A",
+                "HEWLETT-PACKARD,58503A,3542A01548,USA-A",
+                &format!("HEWLETT-PACKARD,Z3805A,3542A01548,{after}"),
+            ],
+        );
+        let result = flash(
+            &mut script,
+            Candidate::new(&flagged_z3805a, true),
+            true,
+            Some(SERIAL),
+        );
+        assert!(script.replies.is_empty());
+        if booted {
+            let outcome = result.unwrap();
+            assert_eq!(outcome.overridden, [Z3805A_ON_58503A]);
+            assert_eq!(
+                no_exit_notice(Some(&Z3805A_3543B), &outcome.booted.unwrap()),
+                None
+            );
+        } else {
+            assert_eq!(
+                format!("{:#}", result.unwrap_err()),
+                "primary did not boot after flashing: \
+                 HEWLETT-PACKARD,Z3805A,3542A01548,3704-A; leave daemon stopped"
+            );
+        }
+    }
+}
+
+#[test]
+fn with_the_flag_the_model_after_install_must_be_the_one_before_for_another_models_image() {
+    let flagged_z3805a = flagged(image("z3805a-3543b.bin"));
+    let mut script = Script::start("58503A", "3704-A", "PRIMARY");
+    script.add(":SYSTem:LANGuage \"INSTALL\"", "");
+    script.add("*IDN?", "HEWLETT-PACKARD,Z3805A,3542A01548,Peru-A");
+    let error = flash(
+        &mut script,
+        Candidate::new(&flagged_z3805a, true),
+        true,
+        Some(SERIAL),
+    )
+    .unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        "the unit reported model 58503A before INSTALL and Z3805A after: \
+         HEWLETT-PACKARD,Z3805A,3542A01548,Peru-A"
+    );
+    assert!(script.replies.is_empty());
+}
+
+#[test]
+fn a_catalog_image_of_another_layout_is_refused_with_or_without_the_flag_before_install() {
+    for (name, model, revision, refusal) in [
+        (
+            "z3816a-4001.bin",
+            "58503A",
+            "3704-A",
+            "image is for Z3816A, receiver is HEWLETT-PACKARD,58503A,3542A01548,3704-A",
+        ),
+        // A primary the catalog lacks has its model's layout.
+        (
+            "z3816a-4001.bin",
+            "58503A",
+            "3705-A",
+            "image is for Z3816A, receiver is HEWLETT-PACKARD,58503A,3542A01548,3705-A",
+        ),
+        (
+            "58503a-3704.bin",
+            "Z3816A",
+            "4001-A",
+            "image is for 58503A, receiver is HEWLETT-PACKARD,Z3816A,3542A01548,4001-A",
+        ),
+    ] {
+        let firmware = Firmware::validate(image(name)).unwrap();
+        let mut script = Script::start(model, revision, "PRIMARY");
+        let error = flash(&mut script, &firmware, true, Some(SERIAL)).unwrap_err();
+        assert_eq!(format!("{error:#}"), refusal);
+        assert_eq!(script.sent, ["*IDN?"]);
+        let flagged_image = flagged(image(name));
+        let mut script = Script::start(model, revision, "PRIMARY");
+        let error = flash(
+            &mut script,
+            Candidate::new(&flagged_image, true),
+            true,
+            Some(SERIAL),
+        )
+        .unwrap_err();
+        assert_eq!(format!("{error:#}"), "incompatible flash layout");
+        assert_eq!(script.sent, ["*IDN?"]);
+    }
+}
+
+#[test]
+fn simulator_refuses_the_z3816a_image_on_a_58503a_with_or_without_the_flag() {
     let stock = image("58503a-3704.bin");
     let transport = simulated(
         &Firmware::validate(stock.clone()).unwrap(),
@@ -1107,21 +1282,15 @@ fn a_catalog_image_of_another_model_is_refused_with_or_without_the_flag() {
         FlashLayout::AmdLanes,
     );
     for experimental in [false, true] {
-        let z3805a = Image::load(image("z3805a-3543b.bin"), experimental).unwrap();
+        let z3816a = Image::load(image("z3816a-4001.bin"), experimental).unwrap();
         assert!(
-            matches!(z3805a, Image::Catalog(_)),
-            "the Z3805A 3543B image is not in the catalog"
-        );
-        let error = flash(
-            &mut session(transport.clone()),
-            Candidate::new(&z3805a, experimental),
-            true,
-            Some("3542A01548"),
-        )
-        .unwrap_err();
-        assert!(
-            format!("{error:#}").contains("image is for Z3805A"),
-            "{error:#}"
+            flash(
+                &mut session(transport.clone()),
+                Candidate::new(&z3816a, experimental),
+                true,
+                Some(SERIAL),
+            )
+            .is_err()
         );
     }
     let receiver = transport.receiver().lock().unwrap();
@@ -1285,9 +1454,23 @@ fn with_the_flag_an_installer_the_catalog_lacks_leaves_no_layout_and_is_refused(
 
 #[test]
 fn with_the_flag_a_model_the_catalog_lacks_is_refused_still() {
-    let image = given(arbitrary());
+    let given_image = given(arbitrary());
     let mut script = Script::start("Z3815A", "4010-A", "PRIMARY");
-    assert!(flash(&mut script, &image, true, Some(SERIAL)).is_err());
+    assert!(flash(&mut script, &given_image, true, Some(SERIAL)).is_err());
+    assert_eq!(script.sent, ["*IDN?"]);
+    let catalog_image = flagged(image("58503a-3704.bin"));
+    let mut script = Script::start("Z3815A", "4010-A", "PRIMARY");
+    let error = flash(
+        &mut script,
+        Candidate::new(&catalog_image, true),
+        true,
+        Some(SERIAL),
+    )
+    .unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        "unsupported running firmware or installer: HEWLETT-PACKARD,Z3815A,3542A01548,4010-A"
+    );
     assert_eq!(script.sent, ["*IDN?"]);
 }
 
@@ -1494,15 +1677,20 @@ fn with_the_flag_serial_post_write_and_write_time_failures_still_refuse() {
 }
 
 #[test]
-fn with_the_flag_a_unit_that_stays_in_its_primary_after_install_is_refused_as_such() {
-    let image = given(arbitrary());
-    for (model, revision) in [("Z3801A", "3543-A"), ("58503A", "3705-A")] {
+fn a_unit_that_stays_in_its_primary_after_install_is_refused_as_such_with_or_without_the_flag() {
+    let given_image = given(arbitrary());
+    let firmware = Firmware::validate(DUMP.to_vec()).unwrap();
+    for (model, revision, candidate) in [
+        ("Z3801A", "3543-A", Candidate::from(&given_image)),
+        ("58503A", "3705-A", Candidate::from(&given_image)),
+        ("Z3801A", "3543-A", Candidate::from(&firmware)),
+    ] {
         let identity = format!("HEWLETT-PACKARD,{model},3542A01548,{revision}");
         let mut script = Script::start(model, revision, "PRIMARY");
         script.add(":SYSTem:LANGuage \"INSTALL\"", "");
         script.add("*IDN?", &identity);
         script.add(":SYSTem:LANGuage?", "PRIMARY");
-        let error = flash(&mut script, &image, true, Some(SERIAL)).unwrap_err();
+        let error = flash(&mut script, candidate, true, Some(SERIAL)).unwrap_err();
         assert_eq!(
             format!("{error:#}"),
             format!(
@@ -1623,4 +1811,108 @@ fn an_error_queue_that_does_not_read_empty_refuses() {
         emptied(&QueueEnd::Unfinished).unwrap_err().to_string(),
         "the error queue still held errors after as many reads as it has room for"
     );
+}
+
+#[test]
+fn with_the_flag_an_error_found_once_in_the_installer_still_refuses() {
+    let image = flagged(DUMP.to_vec());
+    let mut script = Script::start("Z3801A", "3543-A", "PRIMARY");
+    script.add(":SYSTem:LANGuage \"INSTALL\"", "");
+    script.add("*IDN?", "HEWLETT-PACKARD,Z3801A,3542A01548,Peru-A");
+    script.add(":SYSTem:LANGuage?", "INSTALL");
+    script.add(":SYSTem:ERRor?", "-113,\"Undefined header\"");
+    let error = flash(
+        &mut script,
+        Candidate::new(&image, true),
+        true,
+        Some(SERIAL),
+    )
+    .unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        "receiver error: -113,\"Undefined header\""
+    );
+    assert!(script.replies.is_empty());
+}
+
+#[test]
+fn a_revision_suffix_is_one_uppercase_letter_after_the_last_dash() {
+    for (firmware, base, suffix) in [
+        ("3704-C", "3704", Some("C")),
+        ("1.01.03-A", "1.01.03", Some("A")),
+        ("-A", "", Some("A")),
+        ("3704", "3704", None),
+        ("3704-", "3704-", None),
+        ("3704-AB", "3704-AB", None),
+        ("3704-c", "3704-c", None),
+    ] {
+        assert_eq!(
+            Revision::of(firmware),
+            Revision { base, suffix },
+            "{firmware}"
+        );
+    }
+}
+
+#[test]
+fn without_the_flag_a_revision_without_a_suffix_is_refused_before_anything_is_sent() {
+    let firmware = Firmware::validate(DUMP.to_vec()).unwrap();
+    let mut script = Script::start("Z3801A", "3543", "PRIMARY");
+    let error = flash(&mut script, &firmware, true, Some(SERIAL)).unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        "unsupported running firmware or installer: HEWLETT-PACKARD,Z3801A,3542A01548,3543"
+    );
+    assert_eq!(script.sent, ["*IDN?"]);
+}
+
+#[test]
+fn with_the_flag_a_revision_without_a_suffix_is_printed_and_the_write_goes_on() {
+    let firmware = Firmware::validate(DUMP.to_vec()).unwrap();
+    let image = flagged(DUMP.to_vec());
+    let no_suffix =
+        |identity: &str| format!("--experimental: revision has no one-letter suffix: {identity}.");
+    let changed = |from: &str, to: &str, identity: &str| {
+        format!(
+            "--experimental: revision suffix changed from {from} to {to} on entering the \
+             installer: {identity}."
+        )
+    };
+    let primary = "HEWLETT-PACKARD,Z3801A,3542A01548,3543";
+    let installer = "HEWLETT-PACKARD,Z3801A,3542A01548,Peru";
+    let suffixed_primary = "HEWLETT-PACKARD,Z3801A,3542A01548,3543-A";
+    let suffixed_installer = "HEWLETT-PACKARD,Z3801A,3542A01548,Peru-A";
+    for (identities, expected) in [
+        // Neither has a suffix: the same, so no change is printed.
+        (
+            [primary, installer, primary],
+            vec![no_suffix(primary), no_suffix(installer)],
+        ),
+        // A missing suffix differs from a present one.
+        (
+            [primary, suffixed_installer, suffixed_primary],
+            vec![no_suffix(primary), changed("none", "A", suffixed_installer)],
+        ),
+        (
+            [suffixed_primary, installer, primary],
+            vec![
+                no_suffix(installer),
+                changed("A", "none", installer),
+                no_suffix(primary),
+            ],
+        ),
+    ] {
+        let mut script = full_transfer(&firmware, Mode::Primary, Mode::Primary);
+        answer_identities(&mut script, &identities);
+        let outcome = flash(
+            &mut script,
+            Candidate::new(&image, true),
+            true,
+            Some(SERIAL),
+        )
+        .unwrap();
+        assert!(script.replies.is_empty());
+        assert_eq!(outcome.overridden, expected);
+        assert_eq!(outcome.booted.unwrap().to_string(), identities[2]);
+    }
 }

@@ -36,8 +36,10 @@ pub(crate) mod firmware;
 
 use firmware::Firmware;
 use firmware::PROFILES;
+use firmware::Profile;
 use firmware::Provenance;
 use firmware::RECORD_SIZE;
+use firmware::Target;
 
 const SERIAL_READ_TIMEOUT: Duration = Duration::from_millis(250);
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
@@ -142,7 +144,7 @@ fn receiver(
     firmware: &Firmware,
     serial: Option<&str>,
     stage: Stage,
-) -> Result<(Identity, Mode)> {
+) -> Result<(Identity, Mode, &'static Profile)> {
     let id = parse::identity(&link.command("*IDN?")?)?;
     if !matches!(id.manufacturer.as_str(), "HEWLETT-PACKARD" | "SYMMETRICOM")
         || id.model != firmware.profile.model
@@ -163,18 +165,16 @@ fn receiver(
     if suffix.len() != 1 || !suffix.bytes().all(|byte| byte.is_ascii_uppercase()) {
         return Err(CompatibilityError::Revision(id.to_string()).into());
     }
-    let (primary, installer, layout) = match PROFILES.iter().find(|profile| {
+    let (primary, installer, running) = match PROFILES.iter().find(|profile| {
         profile.model == id.model && (profile.revision == revision || profile.installer == revision)
     }) {
-        Some(profile) => (profile.revision, profile.installer, profile.layout),
-        None if stage == Stage::Flashed && revision == firmware.revision => (
-            revision,
-            firmware.profile.installer,
-            firmware.profile.layout,
-        ),
+        Some(profile) => (profile.revision, profile.installer, profile),
+        None if stage == Stage::Flashed && revision == firmware.revision => {
+            (revision, firmware.profile.installer, firmware.profile)
+        }
         None => return Err(CompatibilityError::Revision(id.to_string()).into()),
     };
-    if layout != firmware.profile.layout {
+    if running.layout != firmware.profile.layout {
         return Err(CompatibilityError::Layout.into());
     }
     let language = link.command(":SYSTem:LANGuage?")?;
@@ -189,7 +189,7 @@ fn receiver(
             .into());
         }
     };
-    Ok((id, mode))
+    Ok((id, mode, running))
 }
 
 fn no_error(link: &mut impl Link) -> Result<()> {
@@ -209,7 +209,7 @@ fn flash(
         !write || serial.is_some(),
         "writing requires an expected serial number"
     );
-    let (before, mode) = receiver(link, firmware, serial, Stage::Before)?;
+    let (before, mode, _) = receiver(link, firmware, serial, Stage::Before)?;
     println!("Receiver: {before}; mode {mode:?}");
     no_error(link).context("preflight error check failed")?;
     // Errors from before this run are read off the queue as they turn
@@ -244,7 +244,7 @@ fn flash(
     // Boot flash survives upgrades, so the installer need not be the one
     // bundled with the running primary. receiver checks its model/layout
     // allowlist membership; here we check the transition and suffix.
-    let (installer, mode) = receiver(link, firmware, Some(&before.serial), Stage::Before)?;
+    let (installer, mode, _) = receiver(link, firmware, Some(&before.serial), Stage::Before)?;
     ensure!(
         mode == Mode::Installer
             && installer
@@ -256,14 +256,14 @@ fn flash(
     );
     no_error(link)?;
     println!("{COMPATIBILITY_NOTICE}");
-    program(link, firmware).context(
+    program(link, Target::from(firmware)).context(
         "flash did not complete; keep the daemon stopped. No automatic retry or reboot was attempted. \
          Rerun with the same image and serial from the installer to erase and start again")?;
     // TEST? 1 reads cached boot flags; it cannot verify a new download.
     // PRIMARY reruns the boot lane checks before jumping into the image.
     link.command(":SYSTem:LANGuage \"PRIMARY\"")?;
     link.settle()?;
-    let (after, mode) = receiver(link, firmware, Some(&before.serial), Stage::Flashed)?;
+    let (after, mode, _) = receiver(link, firmware, Some(&before.serial), Stage::Flashed)?;
     let (revision, after_suffix) = after.firmware.rsplit_once('-').expect("validated revision");
     ensure!(
         mode == Mode::Primary && revision == firmware.revision,
@@ -303,8 +303,8 @@ fn rerun(args: impl Iterator<Item = String>) -> String {
     .join(" ")
 }
 
-fn program(link: &mut impl Link, firmware: &Firmware) -> Result<()> {
-    let written = firmware.written();
+fn program(link: &mut impl Link, target: Target) -> Result<()> {
+    let written = target.written();
     let start = written.start;
     ensure!(
         !crate::stopping(),
@@ -320,7 +320,7 @@ fn program(link: &mut impl Link, firmware: &Firmware) -> Result<()> {
         "erase verification failed; no records sent"
     );
     no_error(link)?;
-    for (address, record) in firmware.records() {
+    for (address, record) in target.records() {
         ensure!(
             !crate::stopping(),
             "stopped on request at {address:#07x}: the unit is in the installer with part of \
@@ -455,14 +455,14 @@ fn open(
 /// Read the written range back through the debug console and compare
 /// it with the image, then return the port to SCPI as `read-flash`
 /// does.  The boot region, which a write never touches, is not read.
-fn readback(port: impl Transport, firmware: &Firmware, config: Config) -> Result<()> {
-    let written = firmware.written();
+fn readback(port: impl Transport, target: Target, config: Config) -> Result<()> {
+    let written = target.written();
     eprintln!("Reading the written flash back through the debug console.");
     let (summary, identity) = console::read_and_return(
         port,
         Region::new(u32::try_from(written.start)?, u32::try_from(written.len())?)?,
         &mut std::io::sink(),
-        Some(&firmware.bytes()[written.clone()]),
+        Some(target.written_bytes()),
         |progress| {
             if let Progress::Read { done, elapsed, .. } = progress {
                 eprintln!("Read back {done:#07x} in {} s", elapsed.as_secs());

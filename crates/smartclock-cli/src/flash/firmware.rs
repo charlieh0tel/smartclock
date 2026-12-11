@@ -296,21 +296,57 @@ impl Firmware {
         &self.bytes
     }
 
-    /// The flash a write erases and programs, and a readback compares:
-    /// the primary, never the boot region below it.
+    #[cfg(test)]
     pub(super) fn written(&self) -> Range<usize> {
-        self.profile.layout.primary_start()..IMAGE_SIZE
+        Target::from(self).written()
     }
 
+    #[cfg(test)]
     pub(super) fn records(&self) -> impl Iterator<Item = (usize, String)> + '_ {
-        let written = self.written();
-        let start = written.start;
-        self.bytes[written]
+        Target::from(self).records()
+    }
+}
+
+/// An image as a write sends it: its bytes and the layout of the flash
+/// they go to.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Target<'a> {
+    /// The whole address-zero image, boot region included.
+    bytes: &'a [u8],
+    pub(super) layout: Layout,
+}
+
+#[cfg(test)]
+impl<'a> From<&'a Firmware> for Target<'a> {
+    fn from(firmware: &'a Firmware) -> Self {
+        Self::new(firmware.bytes(), firmware.profile.layout)
+    }
+}
+
+impl<'a> Target<'a> {
+    pub(super) fn new(bytes: &'a [u8], layout: Layout) -> Self {
+        Self { bytes, layout }
+    }
+
+    /// The flash a write erases and programs, and a readback compares:
+    /// the primary, never the boot region below it.
+    pub(super) fn written(self) -> Range<usize> {
+        self.layout.primary_start()..IMAGE_SIZE
+    }
+
+    /// The bytes of [`Target::written`], as the image has them.
+    pub(super) fn written_bytes(self) -> &'a [u8] {
+        &self.bytes[self.written()]
+    }
+
+    pub(super) fn records(self) -> impl Iterator<Item = (usize, String)> + 'a {
+        let start = self.written().start;
+        self.written_bytes()
             .chunks(RECORD_SIZE)
             .enumerate()
             .map(move |(n, bytes)| {
                 let address = start + n * RECORD_SIZE;
-                (address, srecord(self.profile.layout, address, bytes))
+                (address, srecord(self.layout, address, bytes))
             })
     }
 }

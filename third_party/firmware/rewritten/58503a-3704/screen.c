@@ -1104,7 +1104,8 @@ uint8_t bits_6_7_any(int16_t value) {
 
 /* 1 if bit 8 or 9 is set: the GPS receiver's (0x4ab0c). */
 uint8_t bits_8_9_any(int16_t value) {
-  return bit_is_set(value, 8) | bit_is_set(value, 9);
+  return bit_is_set(value, STATUS_HARDWARE_BIT_GPS_PPS_FAILURE) |
+         bit_is_set(value, STATUS_HARDWARE_BIT_GPS_FAILURE);
 }
 
 /* Prints the status screen from status_screen_snapshot, for

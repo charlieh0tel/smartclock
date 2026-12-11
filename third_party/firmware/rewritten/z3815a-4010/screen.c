@@ -695,7 +695,8 @@ uint8_t bits_6_7_any(int16_t value) {
 
 /* 1 if bit 8 or 9 is set: the GPS receiver's (0x55bc4). */
 uint8_t bits_8_9_any(int16_t value) {
-  return bit_is_set(value, 8) | bit_is_set(value, 9);
+  return bit_is_set(value, STATUS_HARDWARE_BIT_GPS_PPS_FAILURE) |
+         bit_is_set(value, STATUS_HARDWARE_BIT_GPS_FAILURE);
 }
 
 /* satellite_status_list's lists: the satellites not tracked, then the

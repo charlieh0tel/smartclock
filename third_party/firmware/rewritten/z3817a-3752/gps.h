@@ -18,11 +18,6 @@ static const uint8_t GPS_SIX_CHANNELS = 6;
  * (0x56948), past which the status monitor misses (0x52014). */
 static const uint8_t GPS_STATUS_MOST_REPEATS = 46;
 
-/* The hardware condition's bit of the GPS 1 PPS failure, :HARDware bit 8,
- * which gps_receiver_status_update takes as the GPS reference's 1PPS dead
- * (0x51a60) and bits_8_9_any tests (0x50ae2). */
-static const int32_t GPS_HARDWARE_PPS_BIT = 8;
-
 /* An angle in mas, a double, as its hemisphere, N or S for a latitude,
  * E or W, then degrees, minutes and seconds by format, which gives the
  * hemisphere and the three (format_dms_precise, 0x4e2c6). */

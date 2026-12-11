@@ -1,6 +1,7 @@
 /* What the status system shares with the installer's copy of it
  * (status.c, installer_status.c, and each image's own status.c): the
- * error classes, the registers status_create makes, and the bodies of
+ * error classes, the registers status_create makes, the hardware
+ * register's bits, and the bodies of
  * the routines that read and change a status model's registers, which
  * both copies call.  The exported C includes the hand-written headers
  * after its own declarations and before the hand-written .c files, so
@@ -20,6 +21,15 @@ static const int16_t STATUS_ERROR_QUEUE_OVERFLOW = -350;
 
 /* The error queue's room, which status_init gives status_create. */
 static const int32_t STATUS_ERROR_QUEUE_ROOM = 0x1e;
+
+/* The hardware register's bits, by number, as status_hardware_condition
+ * gives the register and bit_is_set takes a bit: the GPS 1 PPS failure
+ * and the GPS failure (097-59551-02, page 5-39; 097-z3801-01, page
+ * 4-17). */
+enum {
+  STATUS_HARDWARE_BIT_GPS_PPS_FAILURE = 8,
+  STATUS_HARDWARE_BIT_GPS_FAILURE = 9,
+};
 
 /* Each sets or clears its parent's summary bit through the other. */
 static void status_model_propagate(status_model* status, status_register* reg);

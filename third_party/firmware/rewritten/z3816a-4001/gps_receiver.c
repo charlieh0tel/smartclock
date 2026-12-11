@@ -829,7 +829,6 @@ static void gps_receiver_track_log(gps_sync_status previous,
 void gps_receiver_status_update(gps_receiver_number receiver,
                                 uint8_t alternate_status) {
   static const uint16_t VALIDATION_SECONDS = 35;
-  static const int16_t PPS_DEAD_CONDITION_BIT = 8;
   gps_reference_record* reference = &gps.references[GPS_RECEIVER_ONCORE];
   const gps_status_freshness received = gps.status_received;
   bool tracking = false;
@@ -857,8 +856,9 @@ void gps_receiver_status_update(gps_receiver_number receiver,
   const bool good = monitor_ok && held && offset_known && !alarm;
 
   reference->validation_time = VALIDATION_SECONDS;
-  reference->pps_dead =
-      bit_is_set(status_hardware_condition(), PPS_DEAD_CONDITION_BIT) && fixing;
+  reference->pps_dead = bit_is_set(status_hardware_condition(),
+                                   STATUS_HARDWARE_BIT_GPS_PPS_FAILURE) &&
+                        fixing;
   const gps_sync_status previous = reference->state;
   gps_sync_status next = previous;
 

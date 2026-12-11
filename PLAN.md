@@ -833,16 +833,34 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
 settings code, so there is one tool.  Without `--experimental`, an
 image must match an audited profile, with its own protected regions
 and checksums: filenames and model strings cannot establish
-compatibility, and there is no force override.  `--experimental`
-writes the image it is given without judging its content; the owner:
-"experimental should blast whatever bits it is given."  What still
-applies is the write's own mechanics: the image is the full 512 KiB
-address-zero binary, since the write erases and programs the whole
-writable range from it; the flash layout is that of the catalog
-firmware the receiver runs, since the image says nothing reliable
-about itself; the receiver checks other than those against the
-image's model and layout are unchanged, the serial among them; and
-after programming the unit must answer in PRIMARY with that serial,
+compatibility, and nothing else overrides it: `--experimental` is the
+override.  It writes the image it is given without judging its
+content; the owner: "experimental should blast whatever bits it is
+given."  On 2026-12-11 the owner added that the flag should in general
+override checks, and might have been named `--force`.  So with the
+flag, for any image, catalog or not, a unit of a catalog model running a primary the
+catalog lacks is sent into its installer, and the flash layout is
+taken from the installer it reports: the stock image given with the
+flag writes stock back after an image the catalog lacks.  And the
+receiver-state refusals, a manufacturer other than Hewlett-Packard or
+Symmetricom, the revision suffix changing on entering the installer,
+`:SYSTem:LANGuage?` disagreeing with the revision, and errors queued
+before the run, each print one line of what was found, and the run
+goes on.  The owner chose those four and no others: with the flag the
+`--serial` match, the write's own checks (a blank erase, the error
+queue after each record) and, after programming, the unit answering in
+PRIMARY with the same serial still refuse, as do an installer the
+catalog lacks, which leaves no layout, and, for a catalog image, the
+comparison of its model and layout with the unit's, and the unit's
+model after INSTALL, which must be the one it reported before, since
+that is what makes the installer's layout the unit's.  The allowlist
+notice stays, by the owner's choice.  What still applies is the
+write's own mechanics: the image is the full 512 KiB address-zero
+binary, since the write erases and programs the whole writable range
+from it; the flash layout is that of the catalog firmware the receiver
+runs, or of the catalog installer it enters, since the image says
+nothing reliable about itself; and after programming the unit must
+answer in PRIMARY with that serial, an image the catalog lacks with
 its revision printed, not checked.  It never sends `*CLS`.  It reads
 back the range it wrote and compares it with the image before
 returning to SCPI; the boot region, never written, is not compared, so

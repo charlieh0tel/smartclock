@@ -874,26 +874,51 @@ whole writable range, from the writable start to the end of the
 bytes at the same addresses.  Nothing in the image names its model,
 layout or revision to the tool: the layout, and so the writable start,
 is that of the catalog firmware the receiver runs, its primary or its
-installer.  The image's bytes below the writable start, its boot
+installer, or, for a unit running a primary the catalog lacks, that of
+the catalog installer it enters.  The image's bytes below the writable start, its boot
 region, are not written, as for any image; when they differ from the
 catalog's boot region for the installer the unit runs, the tool says
 so.  Inspected without a device, such an image is reported by its size
-and SHA-256 only.  A catalog image is handled the same with the flag
-or without it.
+and SHA-256 only.  A catalog image loads the same with the flag or
+without it.
 
-The receiver checks above stand with such an image, except the two
-that compare the unit with the image, its model and its layout: the
-unit's identity and serial, a running primary or installer the catalog
-knows, its language, the installer transition and suffix, and the
-error queue.  In place of the allowlist notice below, it prints that
-the receiver's checks passed and the image's content is not checked.
-A unit running a revision the catalog lacks, as after writing such an
-image, is refused: the command does not send it into its installer,
-and stops after `*IDN?` with "unsupported running firmware or
-installer" and the unit's identity.  After programming, the unit must answer in PRIMARY
-with the same serial; the revision it reports, if any, is printed, not
-checked.  The readback compares the written range with the image as
-for any other.
+With `--experimental`, for any image, catalog or not, the receiver
+checks above go as follows.  These still refuse: the unit's serial,
+against `--serial`; a revision without a one-letter suffix; a model the
+catalog lacks; for a catalog image, the unit's model and flash layout
+against the image's; an installer the catalog lacks, which leaves no
+flash layout ("installer not in the catalog, so no flash layout to
+write"); a model after INSTALL other than the one before it; a
+language answer that is neither PRIMARY nor INSTALL; a unit not in its
+installer after INSTALL; an error queue that cannot be read empty; the
+write's own checks, the blank erase and the error queue after each
+record; and after programming, the unit answering in PRIMARY with the
+same serial.  When the command itself sent INSTALL before such a
+refusal, the refusal says so and gives the language the unit reports;
+`:SYSTem:LANGuage "PRIMARY"` returns a unit in its installer to its
+primary, and the command does not send it.  These print one line each,
+starting `--experimental:` and saying what was found, and the run goes
+on: a manufacturer other than HEWLETT-PACKARD or SYMMETRICOM; a
+revision suffix changed on entering the installer; `:SYSTem:LANGuage?`
+disagreeing with the revision; and errors queued before the run, read
+off the queue and listed.  Under the flag the language answer alone
+decides whether the unit is in its installer: a unit answering INSTALL
+is sent no INSTALL and is erased and programmed though its identity
+names a primary.  A unit of a catalog model running a primary the
+catalog lacks, as after writing an image the catalog lacks, is sent
+into its installer, and the flash layout is that of the installer it
+reports; so the stock image, given with `--experimental`, writes stock
+back.  Without the flag such a unit is refused after `*IDN?`, with
+"unsupported running firmware or installer" and its identity.
+
+For an image the catalog lacks, in place of the allowlist notice below,
+the command prints that the receiver's checks passed, but for those
+printed under `--experimental`, and the image's content is not checked.
+A check only of a catalog image that printed such a line ends without
+the word "Compatible".
+After programming, the unit must answer in PRIMARY with the same
+serial; the revision it reports, if any, is printed, not checked.  The
+readback compares the written range with the image as for any other.
 
 The installer is checked only against the model/layout allowlist, not
 against the primary revision it was entered from: a 58503A running
@@ -902,10 +927,11 @@ table gives the installer bundled in each dump; not every allowlisted
 installer/primary pairing has been tested.  The CLI reports this
 policy in check-only mode and immediately before erase.
 
-Errors the receiver held from before the run stop even check-only
-mode, and all are listed.  The session reads them off the queue as it
-meets them, so no command is judged by an older error (`protocol.md`,
-"The error prompt"); run again once they are understood.  The tool
+Without `--experimental`, errors the receiver held from before the run
+stop even check-only mode, and all are listed.  The session reads them
+off the queue as it meets them, so no command is judged by an older
+error (`protocol.md`, "The error prompt"); run again once they are
+understood.  The tool
 never sends `*CLS`.
 
 Only the model's writable range is downloaded, as word-aligned 64-byte

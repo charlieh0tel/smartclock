@@ -3,12 +3,15 @@
 //! model-specific bounds and checks: docs/firmware/restart.md, "The
 //! flasher".
 
+use std::fmt::Display;
 use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Context as _;
 use anyhow::Result;
+use anyhow::anyhow;
+use anyhow::bail;
 use anyhow::ensure;
 use smartclock::attach::answering;
 use smartclock::console;
@@ -18,6 +21,7 @@ use smartclock::console::Region;
 use smartclock::parse;
 use smartclock::parse::Identity;
 use smartclock::session::Config;
+use smartclock::session::QueueEnd;
 use smartclock::session::Session;
 use smartclock::transport;
 use smartclock::transport::Transport;
@@ -53,8 +57,16 @@ const NOT_BOOTED: &str = "primary did not boot after flashing";
 const NO_ANSWER: &str = "the image was written and the primary started, but it did not \
      answer as a receiver; keep the daemon stopped";
 const GIVEN_NOTICE: &str = "Receiver checks passed; the image's content is not checked.";
-const GIVEN_CHECKED_ONLY: &str = "Check only: no language change, erase or programming; \
+const GIVEN_OVERRIDDEN_NOTICE: &str = "Receiver checks passed but for those printed under \
+     --experimental; the image's content is not checked.";
+/// [`CHECKED_ONLY`] without its verdict: for an image the catalog lacks,
+/// or a run that went on past a check under `--experimental`.
+const PLAIN_CHECKED_ONLY: &str = "Check only: no language change, erase or programming; \
      nothing was written.  --write writes the image.";
+const INSTALL_SENT_IN_INSTALLER: &str = "this run sent :SYSTem:LANGuage \"INSTALL\" and the \
+     unit now reports language INSTALL; :SYSTem:LANGuage \"PRIMARY\" returns it to its primary";
+/// The manufacturers whose receivers the catalog's images are for.
+const MANUFACTURERS: [&str; 2] = ["HEWLETT-PACKARD", "SYMMETRICOM"];
 const COMPATIBILITY_NOTICE: &str =
     "Compatibility uses a model/layout allowlist; installer/primary pairing is not verified.";
 
@@ -75,7 +87,9 @@ pub(crate) struct FlashArgs {
     #[arg(long)]
     no_readback: bool,
     /// Also write an image the catalog lacks, as given, in the flash
-    /// layout of the receiver's firmware.
+    /// layout of the receiver's firmware or of the installer a unit
+    /// running firmware the catalog lacks enters, and go on past the
+    /// receiver-state checks, printing what they found.
     #[arg(long)]
     experimental: bool,
 }
@@ -87,6 +101,8 @@ trait Link {
     /// Errors the receiver held that no command here caused, read off
     /// its queue so they could not be taken for a command's own.
     fn take_strays(&mut self) -> Vec<ErrorEntry>;
+    /// Read the error queue until it is empty, returning what it held.
+    fn take_queued(&mut self) -> Result<Vec<ErrorEntry>>;
 }
 
 /// The two audited interpreters and their corresponding firmware IDs.
@@ -104,9 +120,14 @@ struct Outcome {
     /// The unit's identity once the written image booted; none for a
     /// check only.
     booted: Option<Identity>,
+    /// The lines printed for what the run went on past under
+    /// `--experimental`.
+    #[cfg(test)]
+    overridden: Vec<String>,
 }
 
-/// Compatibility failures must never be bypassed by a write option.
+/// Compatibility failures.  No write option goes past them, and
+/// `--experimental` only past those about the receiver's state.
 #[derive(Debug, Error)]
 enum CompatibilityError {
     #[error("image is for {expected}, receiver is {actual}")]
@@ -124,6 +145,52 @@ enum CompatibilityError {
     Layout,
     #[error("identity and language disagree: {identity}, {language}")]
     Language { identity: String, language: String },
+    #[error("installer not in the catalog, so no flash layout to write: {0}")]
+    Installer(String),
+    #[error("the unit reported model {before} before INSTALL and {after} after: {identity}")]
+    InstallerModel {
+        before: String,
+        after: String,
+        identity: String,
+    },
+}
+
+/// Under `--experimental`, what the receiver-state checks found that the
+/// run went on past, each line printed once, when first found.
+#[derive(Debug)]
+struct Overrides {
+    /// Whether the run was given `--experimental`.
+    experimental: bool,
+    /// The lines printed so far.
+    printed: Vec<String>,
+}
+
+impl Overrides {
+    fn new(experimental: bool) -> Self {
+        Self {
+            experimental,
+            printed: Vec::new(),
+        }
+    }
+
+    /// Print `found`, unless it already was.
+    fn note(&mut self, found: impl Display) {
+        let line = format!("--experimental: {found}.");
+        if !self.printed.contains(&line) {
+            println!("{line}");
+            self.printed.push(line);
+        }
+    }
+
+    /// Refuse with `refusal`, or under `--experimental` print `found`
+    /// and go on.
+    fn refuse(&mut self, refusal: anyhow::Error, found: impl Display) -> Result<()> {
+        if !self.experimental {
+            return Err(refusal);
+        }
+        self.note(found);
+        Ok(())
+    }
 }
 
 impl<T: Transport> Link for Session<T> {
@@ -142,18 +209,58 @@ impl<T: Transport> Link for Session<T> {
     fn take_strays(&mut self) -> Vec<ErrorEntry> {
         self.take_stray_errors()
     }
+
+    fn take_queued(&mut self) -> Result<Vec<ErrorEntry>> {
+        let mut taken = Vec::new();
+        let end = self.empty_errors(|entry| taken.push(entry))?;
+        emptied(&end)?;
+        Ok(taken)
+    }
+}
+
+/// Refuse a reading of the error queue that did not end empty.
+fn emptied(end: &QueueEnd) -> Result<()> {
+    match end {
+        QueueEnd::Empty => Ok(()),
+        QueueEnd::Unreadable(answer) => {
+            bail!("the error queue answered {answer:?}, which is not an error entry")
+        }
+        QueueEnd::Unfinished => {
+            bail!("the error queue still held errors after as many reads as it has room for")
+        }
+    }
+}
+
+/// A catalog profile of `model`: every one of a model has the same flash
+/// layout.
+fn model_profile(model: &str) -> Option<&'static Profile> {
+    PROFILES.iter().find(|profile| profile.model == model)
 }
 
 /// Check the unit, and its model and layout against `catalog`, the
 /// catalog image's profile when there is one; return the profile its
-/// running primary or installer matched.
+/// running primary or installer matched.  Under `--experimental` that
+/// is none for a primary the catalog lacks on a unit of a catalog model,
+/// and the receiver-state checks print what they found and go on.  Given
+/// `model`, the model the unit reported before INSTALL, it must report
+/// the same.
 fn receiver(
     link: &mut impl Link,
     catalog: Option<&'static Profile>,
+    model: Option<&str>,
     serial: Option<&str>,
-) -> Result<(Identity, Mode, &'static Profile)> {
+    overrides: &mut Overrides,
+) -> Result<(Identity, Mode, Option<&'static Profile>)> {
     let id = parse::identity(&link.command("*IDN?")?)?;
-    let known = matches!(id.manufacturer.as_str(), "HEWLETT-PACKARD" | "SYMMETRICOM");
+    let manufacturer = MANUFACTURERS.contains(&id.manufacturer.as_str());
+    if !manufacturer && overrides.experimental {
+        overrides.note(format_args!(
+            "manufacturer {} is not {}",
+            id.manufacturer,
+            MANUFACTURERS.join(" or ")
+        ));
+    }
+    let known = manufacturer || overrides.experimental;
     match catalog {
         Some(image) if !known || id.model != image.model => {
             return Err(CompatibilityError::Model {
@@ -165,6 +272,16 @@ fn receiver(
         None if !known => return Err(CompatibilityError::Manufacturer(id.to_string()).into()),
         _ => {}
     }
+    if let Some(before) = model
+        && before != id.model
+    {
+        return Err(CompatibilityError::InstallerModel {
+            before: before.to_owned(),
+            after: id.model.clone(),
+            identity: id.to_string(),
+        }
+        .into());
+    }
     if id.serial.is_empty() || serial.is_some_and(|serial| serial != id.serial) {
         return Err(CompatibilityError::Serial(id.to_string()).into());
     }
@@ -175,25 +292,42 @@ fn receiver(
     if suffix.len() != 1 || !suffix.bytes().all(|byte| byte.is_ascii_uppercase()) {
         return Err(CompatibilityError::Revision(id.to_string()).into());
     }
-    let (primary, installer, running) = match PROFILES.iter().find(|profile| {
+    let running = match PROFILES.iter().find(|profile| {
         profile.model == id.model && (profile.revision == revision || profile.installer == revision)
     }) {
-        Some(profile) => (profile.revision, profile.installer, profile),
+        Some(profile) => Some(profile),
+        None if overrides.experimental && model_profile(&id.model).is_some() => None,
         None => return Err(CompatibilityError::Revision(id.to_string()).into()),
     };
-    if catalog.is_some_and(|image| image.layout != running.layout) {
+    if let (Some(image), Some(running)) = (catalog, running)
+        && image.layout != running.layout
+    {
         return Err(CompatibilityError::Layout.into());
     }
     let language = link.command(":SYSTem:LANGuage?")?;
-    let mode = match language.trim().trim_matches('"') {
-        "PRIMARY" if revision == primary => Mode::Primary,
-        "INSTALL" if revision == installer => Mode::Installer,
+    let answered = match language.trim().trim_matches('"') {
+        "PRIMARY" => Some(Mode::Primary),
+        "INSTALL" => Some(Mode::Installer),
+        _ => None,
+    };
+    let mode = match (answered, running) {
+        (Some(Mode::Primary), Some(profile)) if revision == profile.revision => Mode::Primary,
+        (Some(Mode::Installer), Some(profile)) if revision == profile.installer => Mode::Installer,
+        (Some(Mode::Primary), None) => Mode::Primary,
+        (Some(Mode::Installer), None) => {
+            return Err(CompatibilityError::Installer(id.to_string()).into());
+        }
         _ => {
-            return Err(CompatibilityError::Language {
+            let refusal = CompatibilityError::Language {
                 identity: id.to_string(),
                 language,
-            }
-            .into());
+            };
+            // The interpreter that answered decides what is sent next.
+            let Some(mode) = answered.filter(|_| overrides.experimental) else {
+                return Err(refusal.into());
+            };
+            overrides.note(refusal);
+            mode
         }
     };
     Ok((id, mode, running))
@@ -219,39 +353,69 @@ fn flash<'a>(
         !write || serial.is_some(),
         "writing requires an expected serial number"
     );
-    let (before, mode, running) = receiver(link, catalog, serial)?;
+    let mut overrides = Overrides::new(image.experimental());
+    let (before, mode, running) = receiver(link, catalog, None, serial, &mut overrides)?;
     println!("Receiver: {before}; mode {mode:?}");
-    no_error(link).context("preflight error check failed")?;
-    // Errors from before this run are read off the queue as they turn
-    // up, so the commands here are judged on their own.  Something
-    // was wrong, or someone else was talking to the unit, so stop and
-    // show them; they are gone from the queue, and a second run goes on.
-    let earlier = link.take_strays();
-    ensure!(
-        earlier.is_empty(),
-        "the receiver held errors from before this run: {}.  They have been read off \
-         its queue; look into them, then run again",
-        earlier
-            .iter()
-            .map(|e| format!("{} {}", e.code, e.message))
-            .collect::<Vec<_>>()
-            .join("; ")
-    );
-    if !write {
-        let checked = Outcome {
-            layout: running.layout,
-            booted: None,
-        };
-        if catalog.is_none() {
-            println!("{GIVEN_NOTICE}");
-            println!("{GIVEN_CHECKED_ONLY}");
-            return Ok(checked);
-        }
-        println!("{COMPATIBILITY_NOTICE}");
-        println!("{CHECKED_ONLY}");
-        return Ok(checked);
+    if running.is_none() {
+        overrides.note(format_args!(
+            "running firmware {} is not in the catalog; a write takes the flash layout from \
+             the installer it enters",
+            before.firmware
+        ));
     }
-    if mode == Mode::Primary {
+    if overrides.experimental {
+        let earlier: Vec<_> = link
+            .take_strays()
+            .into_iter()
+            .chain(link.take_queued()?)
+            .collect();
+        if !earlier.is_empty() {
+            overrides.note(format_args!(
+                "the receiver held errors from before this run: {}",
+                listed(&earlier)
+            ));
+        }
+    } else {
+        no_error(link).context("preflight error check failed")?;
+        // Errors from before this run are read off the queue as they turn
+        // up, so the commands here are judged on their own.  Something
+        // was wrong, or someone else was talking to the unit, so stop and
+        // show them; they are gone from the queue, and a second run goes on.
+        let earlier = link.take_strays();
+        ensure!(
+            earlier.is_empty(),
+            "the receiver held errors from before this run: {}.  They have been read off \
+             its queue; look into them, then run again",
+            listed(&earlier)
+        );
+    }
+    if !write {
+        if catalog.is_none() {
+            println!("{}", given_notice(&overrides));
+            println!("{PLAIN_CHECKED_ONLY}");
+        } else {
+            println!("{COMPATIBILITY_NOTICE}");
+            println!(
+                "{}",
+                if overrides.printed.is_empty() {
+                    CHECKED_ONLY
+                } else {
+                    PLAIN_CHECKED_ONLY
+                }
+            );
+        }
+        return Ok(Outcome {
+            layout: running
+                .or_else(|| model_profile(&before.model))
+                .expect("a catalog model")
+                .layout,
+            booted: None,
+            #[cfg(test)]
+            overridden: overrides.printed,
+        });
+    }
+    let sent_install = mode == Mode::Primary;
+    if sent_install {
         link.command(":SYSTem:LANGuage \"INSTALL\"")?;
         link.settle()?;
     }
@@ -263,21 +427,54 @@ fn flash<'a>(
     // Boot flash survives upgrades, so the installer need not be the one
     // bundled with the running primary. receiver checks its model/layout
     // allowlist membership; here we check the transition and suffix.
-    let (installer, mode, installed) = receiver(link, catalog, Some(&before.serial))?;
-    ensure!(
-        mode == Mode::Installer
-            && installer
-                .firmware
-                .rsplit_once('-')
-                .map(|(_, suffix)| suffix)
-                == Some(suffix),
-        "unexpected installer: {installer}"
+    let found = receiver(
+        link,
+        catalog,
+        Some(&before.model),
+        Some(&before.serial),
+        &mut overrides,
     );
+    let (installer, mode, installed) = match found {
+        Err(error)
+            if sent_install
+                && matches!(
+                    error.downcast_ref::<CompatibilityError>(),
+                    Some(CompatibilityError::Installer(_))
+                ) =>
+        {
+            return Err(error.context(INSTALL_SENT_IN_INSTALLER));
+        }
+        found => found?,
+    };
+    let unexpected = || anyhow!("unexpected installer: {installer}");
+    let Some(installed) = installed.filter(|_| mode == Mode::Installer) else {
+        if sent_install && overrides.experimental {
+            bail!(
+                "this run sent :SYSTem:LANGuage \"INSTALL\" and the unit still reports \
+                 language PRIMARY: {installer}; nothing was erased"
+            );
+        }
+        return Err(unexpected());
+    };
+    let installer_suffix = installer
+        .firmware
+        .rsplit_once('-')
+        .expect("validated revision")
+        .1;
+    if installer_suffix != suffix {
+        overrides.refuse(
+            unexpected(),
+            format_args!(
+                "revision suffix changed from {suffix} to {installer_suffix} on entering the \
+                 installer: {installer}"
+            ),
+        )?;
+    }
     no_error(link)?;
     if catalog.is_some() {
         println!("{COMPATIBILITY_NOTICE}");
     } else {
-        println!("{GIVEN_NOTICE}");
+        println!("{}", given_notice(&overrides));
         if let Some(note) = boot_differs(image.bytes(), installed) {
             println!("{note}");
         }
@@ -291,7 +488,8 @@ fn flash<'a>(
     link.settle()?;
     let after = match catalog {
         Some(profile) => {
-            let (after, mode, _) = receiver(link, catalog, Some(&before.serial))?;
+            let (after, mode, _) =
+                receiver(link, catalog, None, Some(&before.serial), &mut overrides)?;
             let (revision, after_suffix) =
                 after.firmware.rsplit_once('-').expect("validated revision");
             ensure!(
@@ -312,7 +510,28 @@ fn flash<'a>(
     Ok(Outcome {
         layout: installed.layout,
         booted: Some(after),
+        #[cfg(test)]
+        overridden: overrides.printed,
     })
+}
+
+/// Errors as a refusal or a printed line lists them.
+fn listed(errors: &[ErrorEntry]) -> String {
+    errors
+        .iter()
+        .map(|e| format!("{} {}", e.code, e.message))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// The line saying the receiver's checks passed for an image the catalog
+/// lacks, and, when the run went on past any, that it did.
+fn given_notice(overrides: &Overrides) -> &'static str {
+    if overrides.printed.is_empty() {
+        GIVEN_NOTICE
+    } else {
+        GIVEN_OVERRIDDEN_NOTICE
+    }
 }
 
 /// The unit after writing an image the catalog lacks: the same serial,
@@ -455,7 +674,7 @@ pub(crate) fn run(
     let port = open(&settings, &config, capture)?;
     let mut session = Session::new(port, config.clone());
     session.sync()?;
-    let image = Candidate::from(&image);
+    let image = Candidate::new(&image, args.experimental);
     let outcome = flash(&mut session, image, args.write, serial.map(Serial::as_str))?;
     if !args.write || args.no_readback {
         return Ok(());

@@ -778,14 +778,14 @@ uint8_t hmon_check_pll_stage(adc_channel channel) {
 /* While :DIAG:GPS:ACURrent's alarm is enabled, 1 for an antenna current
  * above 90 and -1 for one below 10; else 0 (0x2358e).  The Z3815A
  * 4010's also reads the switch word and PORTF0. */
-int8_t hmon_check_antenna_current(void) {
+antenna_current_state hmon_check_antenna_current(void) {
   static const float ANTENNA_CURRENT_LEAST = 10.0f;
   static const float ANTENNA_CURRENT_MOST = 90.0f;
-  static const int8_t ABOVE = 1;
-  static const int8_t BELOW = -1;
+  static const antenna_current_state ABOVE = ANTENNA_CURRENT_FAULT;
+  static const antenna_current_state BELOW = ANTENNA_CURRENT_LOW;
 
   if (nv_settings.antenna_current_alarm == 0) {
-    return 0;
+    return ANTENNA_CURRENT_NORMAL;
   }
   float average = adc_average(ADC_ANTENNA_CURRENT);
 
@@ -795,7 +795,7 @@ int8_t hmon_check_antenna_current(void) {
   if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
     return BELOW;
   }
-  return 0;
+  return ANTENNA_CURRENT_NORMAL;
 }
 
 /* Marks the GPS 1PPS dead while its check is off, the check then left

@@ -297,6 +297,12 @@ struct alarm_text_entry {
     uint8_t field_09;
 };
 
+typedef enum __attribute__((packed)) antenna_current_state {
+    ANTENNA_CURRENT_LOW=-1,
+    ANTENNA_CURRENT_NORMAL=0,
+    ANTENNA_CURRENT_FAULT=1
+} antenna_current_state;
+
 typedef void (atexit_function)(void);
 
 typedef enum __attribute__((packed)) board_led {
@@ -4062,6 +4068,7 @@ _Static_assert(sizeof(aging_fit_mode) == 1, "aging_fit_mode");
 _Static_assert(sizeof(alarm_text_cursor) == 6, "alarm_text_cursor");
 _Static_assert(sizeof(alarm_text_entry) == 10, "alarm_text_entry");
 _Static_assert(sizeof(alarm_text_node) == 6, "alarm_text_node");
+_Static_assert(sizeof(antenna_current_state) == 1, "antenna_current_state");
 _Static_assert(sizeof(board_led) == 1, "board_led");
 _Static_assert(sizeof(boot_selftest_results) == 16, "boot_selftest_results");
 _Static_assert(sizeof(calendar_date) == 4, "calendar_date");
@@ -9982,7 +9989,7 @@ uint8_t hmon_check_pll_stage(adc_channel channel);
 uint8_t hmon_channel_settled(uint8_t channel);
 void hmon_channel_step(void);
 float adc_average(adc_channel channel);
-int8_t hmon_check_antenna_current(void);
+antenna_current_state hmon_check_antenna_current(void);
 uint8_t ocxo_warm(void);
 bool oven_warmed_up(void);
 void debug_message(char *message,char with_task_name);

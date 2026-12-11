@@ -309,9 +309,9 @@ void status_summary_update(void) {
   if (holdover_duration_exceeded != 0) {
     summary |= SUMMARY_HOLDOVER_EXCEEDED;
   }
-  int8_t antenna = hmon_check_antenna_current();
+  antenna_current_state antenna = hmon_check_antenna_current();
 
-  if (antenna != 0) {
+  if (antenna != ANTENNA_CURRENT_NORMAL) {
     summary |= SUMMARY_ANTENNA;
   }
   uint8_t alarm = alarm_hardware_inputs();
@@ -319,7 +319,9 @@ void status_summary_update(void) {
   if (alarm != 0) {
     summary |= SUMMARY_HARDWARE_ALARM;
   }
-  alarm_hardware = antenna > 0 ? alarm | ALARM_HARDWARE_ANTENNA_HIGH : alarm;
+  alarm_hardware = antenna > ANTENNA_CURRENT_NORMAL
+                       ? alarm | ALARM_HARDWARE_ANTENNA_HIGH
+                       : alarm;
   status_summary = summary;
   led_alarm = summary != 0;
 }

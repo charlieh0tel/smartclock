@@ -387,7 +387,7 @@ float adc_average(adc_channel channel) {
 
 /* 1 while :DIAG:GPS:ACURrent's alarm is enabled and the antenna current
  * is outside 10 to 200; nothing calls it (revisions.md, 0x222f2). */
-uint8_t hmon_check_antenna_current(void) {
+antenna_current_state hmon_check_antenna_current(void) {
   static const float ANTENNA_CURRENT_LEAST = 10.0f;
   static const float ANTENNA_CURRENT_MOST = 200.0f;
   float average = adc_average(ADC_ANTENNA_CURRENT);

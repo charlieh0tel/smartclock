@@ -796,17 +796,17 @@ float hmon_convert_oscillator_current(uint8_t reading) {
 /* :DIAG:GPS:ACURrent's alarm while it is enabled: -1 for an antenna
  * current below 10, 1 above 90, else 0; the 58503A's gives 1 for both
  * outside 10 to 200.  Nothing calls it (0x324fc). */
-int8_t hmon_check_antenna_current(void) {
+antenna_current_state hmon_check_antenna_current(void) {
   static const float ANTENNA_CURRENT_LEAST = 10.0f;
   static const float ANTENNA_CURRENT_MOST = 90.0f;
   float average;
 
   if (nv_settings.antenna_current_alarm == 0) {
-    return 0;
+    return ANTENNA_CURRENT_NORMAL;
   }
   average = adc_average(ADC_ANTENNA_CURRENT);
   if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
-    return -1;
+    return ANTENNA_CURRENT_LOW;
   }
   return float_compare(average, ANTENNA_CURRENT_MOST) > 0;
 }

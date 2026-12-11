@@ -277,6 +277,8 @@ typedef enum __attribute__((packed)) adc_channel {
   ADC_ANTENNA_CURRENT = 7,    /* "Antenna current"; :DIAG:GPS:ACURrent? */
 } adc_channel;
 
+#include "../../common/types/antenna_current_state.h"
+
 #include "../../common/types/satellite_kind.h"
 
 #include "../../common/types/satellite_list.h"

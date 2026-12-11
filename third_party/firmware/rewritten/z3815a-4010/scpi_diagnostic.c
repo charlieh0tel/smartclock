@@ -906,11 +906,14 @@ enum {
 /* The results :DIAGnostic:GPSystem:ACURrent:STATe? tests
  * hmon_check_antenna_current's for: 0 and 1, which it returns, and 0xff,
  * which it never does (0x3eb4e to 0x3eb6e). */
-static const uint8_t SCPI_DIAGNOSTIC_ANTENNA_NORMAL = 0;
+static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_NORMAL =
+    ANTENNA_CURRENT_NORMAL;
 
-static const uint8_t SCPI_DIAGNOSTIC_ANTENNA_FAULT = 1;
+static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_FAULT =
+    ANTENNA_CURRENT_FAULT;
 
-static const uint8_t SCPI_DIAGNOSTIC_ANTENNA_LOW = 0xff;
+static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_LOW =
+    ANTENNA_CURRENT_LOW;
 
 /* :DIAGnostic:GPSystem:ACURrent:STATe?: NORM while
  * hmon_check_antenna_current finds no fault, MAX for a fault; MIN for
@@ -919,7 +922,7 @@ int32_t scpi_query_DIAGnostic_GPSystem_ACURrent_STATe(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
   uint16_t* state = response;
-  const uint8_t result = hmon_check_antenna_current();
+  const antenna_current_state result = hmon_check_antenna_current();
 
   if (result == SCPI_DIAGNOSTIC_ANTENNA_NORMAL) {
     *state = SCPI_DIAGNOSTIC_ACURRENT_NORM;

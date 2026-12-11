@@ -20,4 +20,6 @@ int32_t scpi_query_OUTPut_STATe(void* parameters, void* response,
 
 /* No antenna fault, whatever the settings: the image has no antenna
  * current channel, where the Z3815A's tests the current (0x32482). */
-uint8_t hmon_check_antenna_current(void) { return 0; }
+antenna_current_state hmon_check_antenna_current(void) {
+  return ANTENNA_CURRENT_NORMAL;
+}

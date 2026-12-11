@@ -67,10 +67,29 @@ WRITTEN_IN = re.compile(r'(?m)^/\* (\w+): rewritten in (\S+) \*/$')
 INCLUDE_LINE = r'#include "[^"\n]*"\n'
 EXTRA_BLANK = re.compile(rf'(?m)^({INCLUDE_LINE})\n\n+(?={INCLUDE_LINE})')
 LAST_INCLUDE = re.compile(rf'(?m)^{INCLUDE_LINE}\Z')
+# A `.set` line, as the exporter prints one; the name is a C identifier.
+SET_LINE = re.compile(r'__asm__\("\.set (\w+), ')
 
 
 def line_of(c: str, at: int) -> int:
     return c.count('\n', 0, at) + 1
+
+
+def set_order_findings(c: str) -> list[str]:
+    """The `.set` lines in a run, one line after another, that are not
+    in ascending name order."""
+    failures = []
+    previous = None
+    for number, line in enumerate(c.split('\n'), 1):
+        match = SET_LINE.match(line)
+        if match is None:
+            previous = None
+            continue
+        name = match.group(1)
+        if previous is not None and name < previous:
+            failures.append(f'line {number}: .set {name} follows .set {previous}, out of ascending name order')
+        previous = name
+    return failures
 
 
 def findings(c: str, rows: list[dict], read: Callable[[str], str | None]) -> list[str]:
@@ -90,6 +109,7 @@ def findings(c: str, rows: list[dict], read: Callable[[str], str | None]) -> lis
                         f'after {blank.group(1).strip()}')
     if common_check.INCLUDE.search(c) and not LAST_INCLUDE.search(c):
         failures.append('does not end with its last include, as the exporter prints it')
+    failures += set_order_findings(c)
     comments = dict(WRITTEN_IN.findall(c))
     named = {row['name'] for row in rows}
     for name, file in comments.items():

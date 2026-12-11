@@ -36,3 +36,7 @@ production model, apart so that no check over `images/*.bin` takes
 it: the 58501A, an early prototype relative of the 58503A, its image
 and EEPROM
 ([`docs/firmware/58501a.md`](../../docs/firmware/58501a.md)).
+`images/experimental/` holds an image the project assembled from two
+of the vendors', apart for the same reason: the 58503A's 3704 with the
+Z3805A's FPGA design in place of its own
+([`docs/58503a-second-1pps.md`](../../docs/58503a-second-1pps.md)).

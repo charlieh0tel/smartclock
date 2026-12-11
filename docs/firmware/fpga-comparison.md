@@ -162,7 +162,8 @@ its WR/RDY, P77 its RD, P79 its ramp through 100 Ω and P81 Q2's base
 (measured; `hardware-investigations.md`, item 28), and P14 drives J4
 through U17 and P83 J5 through U18 (measured; item 19).  On the
 58503A's board J4 follows PF5, the alarm, by way of the 58503A/Z3801A
-design's P14 copy of P17 (measured end to end; item 19).  What the
+design's P14 copy of P17 (measured end to end; item 19), and gives the
+1 PPS with the Z3805A's design loaded (measured; item 19).  What the
 board takes from the others, P84 among them, and from any pin on the
 other boards, is open.
 

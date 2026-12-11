@@ -308,6 +308,7 @@ publishes ([`docs/emulator.md`](docs/emulator.md)).
 | [`docs/efc.md`](docs/efc.md) | how the receiver reports its control voltage, measured at the oscillator's EFC pin |
 | [`docs/ocxo.md`](docs/ocxo.md) | the oscillator |
 | [`docs/58503a-second-10mhz.md`](docs/58503a-second-10mhz.md) | enabling the 58503A's 10 MHz OUT B, J15 |
+| [`docs/58503a-second-1pps.md`](docs/58503a-second-1pps.md) | a second 1 PPS from the 58503A's J4, OUT A, with the Z3805A's FPGA design |
 | [`docs/58503a-bdm.md`](docs/58503a-bdm.md) | the 58503A through its MC68331's background debug mode, on J12: the header, the registers at a reset entry and in a halt |
 | [oncore-vp](https://github.com/charlieh0tel/oncore-vp) | the Motorola VP Oncore GPS engine of the 58503A, Z3801A and Z3805A, in a repository of its own: its memory map, clocking, board notes and photos |
 | [`docs/oncore-leap-week.md`](docs/oncore-leap-week.md) | the 58503A's Time Reset at the end of GPS week 2441, and the 256-week leap-parameter bugs it resembles |

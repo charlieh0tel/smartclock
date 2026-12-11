@@ -1326,8 +1326,11 @@ output.
 
 ## 19. The 58503A's second 1 PPS (J4)
 
-*Answer:* the 58503A's J4 (silkscreen OUT A) carries a buffered copy
-of the alarm, not a 1 PPS: PF5 (the alarm output, low while the alarm
+*Answer:* the 58503A's J4 (silkscreen OUT A) gives a second 1 PPS
+with the Z3805A's FPGA design loaded in place of its own, **measured**
+on the bench 58503A on 2026-12-11 (below; `58503a-second-1pps.md`).
+With its own design J4 carries a buffered copy of the alarm, not a
+1 PPS: PF5 (the alarm output, low while the alarm
 is on; `firmware/58503a-3704.md`, "The alarm outputs") to U32 pin 17,
 to U32 pin 14, through U17 and 100 Ω (R32) to J4.  The copy from pin
 17 to pin 14 is the FPGA design's, **read** from its netlist (below);
@@ -1339,11 +1342,14 @@ the 1 PPS, the 58503B's with a pulse on alternate seconds
 (`firmware/fpga-comparison.md`, "Outputs").  P84, the design's
 inverted copy of P17, is not traced on the board.
 
-That the 58503A's J4 stays silent with the Z3805A's FPGA design loaded
-is not established.  No 58503A image carrying the Z3805A's design is
-recorded as built; the hybrid images built in October 2026 carried the
-Z3815A's and the 58503B's designs, and what was seen at the jack then
-was not recorded: which jack, the load, whether the design configured.
+With the Z3805A's FPGA design loaded the 58503A's J4 gives the 1 PPS.
+The image is the 58503A's own 3704 with its first bitstream replaced
+by the Z3805A's and its boot checksum redone
+(`58503a-second-1pps.md`, "The image"), written with
+`smartclock-cli flash --experimental --write`; the bench 58503A runs
+it.  The hybrid images built in October 2026 carried the Z3815A's and
+the 58503B's designs, not the Z3805A's, and what was seen at the jack
+then was not recorded.
 
 *Read from the netlist,* `crates/smartclock-emu/src/board/fpga/58503a-z3801a.netlist`,
 the one design the 58503A and the Z3801A load: P14 (PAD95) is an
@@ -1363,8 +1369,19 @@ a registered copy of EI.Y, and P45 a third (`firmware/outputs.md`,
   (PF6) counted, PF5 (73) by the powered test (below).
 - [ ] TODO: probe U32 pin 14 directly, on both boards.
 - [ ] TODO: trace where U32 pin 84 goes.
-- [ ] TODO: build a 58503A image with the 1 PPS on pin 14, try it, and
-  record the jack, the load and whether the design configured.
+- [x] Build a 58503A image with the 1 PPS on pin 14, try it, and
+  record the jack, the load and whether the design configured: on
+  2026-12-11, 3704 with the Z3805A's design, on the bench 58503A.  J4
+  into 50 Ω gives the 1 PPS, beside J5's (below); that the design
+  configured is **inferred** from it, since the 58503A's own design
+  puts a steady level on J4.
+- [ ] TODO: whether the bench 58503A's EEPROM settings survived that
+  flash.
+- [ ] TODO: whether it came up with no alarm and no self-test failure.
+- [ ] TODO: J4's pulse width, beside J5's.
+- [ ] TODO: whether the time interval counter and the rest of the
+  Z3805A's design behave under the 58503A's firmware as its own design
+  did.
 - [ ] TODO: photograph the 58503A's back side under J4 and J5
   (`bench.md`, "Photos still wanted"; the Z3805A's was photographed on
   2026-10-30, `board-atlas.html`).
@@ -1423,8 +1440,26 @@ answered "PRIMARY" after each.
 | `0xbf`, PF6 low | 3 s, 20 s, 30 s | did not move |
 | `0xdf`, PF5 low | 30 s | fell to 0.148 V, back to 3.9 V when PF5 was restored; J6 followed |
 
+*Measured on the bench 58503A, 3710A01056,* running 3704 with the
+Z3805A's FPGA design (`58503a-second-1pps.md`), on 2026-12-11, on a
+Keysight MSO-X 4054A, each channel into 50 Ω at 1 V per division,
+triggered on a reference clock set 1 µs ahead of the second.  J5 was
+read at the rear 1 PPS BNC through its internal cable, and J4 from its
+SMB through a cable of about that length; the coax from each to the
+scope was of about the same length.  The rise times and edges are the
+scope's measurements; the levels are read off the graticule.
+
+| Jack | Cable | Scope channel | Rise | Rising edge after the reference's | Level |
+| ---- | ----- | ------------- | ---- | --------------------------------- | ----- |
+| J4, OUT A | to the scope | 4 | 18.182 ns | 1.0387 µs | about 2.6 V |
+| J5, OUT B | the rear 1 PPS | 2 | 20.698 ns | 1.0398 µs | about 2.6 V |
+
+J4's rising edge led J5's by 1.157 ns (the scope's Delay from channel
+2's rising edge to channel 4's, −1.157 ns).
+
 *Changes:* the FPGA design an image needs to give the 58503A a second
-1 PPS on J4: one that drives pin 14 with it.
+1 PPS on J4: one that drives pin 14 with it, as the Z3805A's does,
+measured.
 
 ## 20. Where the Z3805A's lamp latch goes
 
@@ -1881,7 +1916,8 @@ FPGA logic (`firmware/58503a-z3801a-trace.md`, "Register port"), and
 the Alarm lamp, latch bit 2.  097-59551-02 gives the 58503A a
 rear-panel Alarm (TTL) output that goes on and off with the lamp
 (1-4).  On the bench 58503A the rear Alarm is J6 and follows PF5,
-measured (below), and PF5 also reaches J4 through the FPGA (item 19).
+measured (below), and PF5 also reaches J4 through the 58503A's own FPGA
+design (item 19).
 The path from PF5 to J6 is not traced.  The Z3805A sets PF5 high at
 reset and never writes it again.
 

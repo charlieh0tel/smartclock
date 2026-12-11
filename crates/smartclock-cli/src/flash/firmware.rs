@@ -245,36 +245,44 @@ impl Image {
 /// An [`Image`], borrowed, as a run writes it: `flash` takes a catalog
 /// [`Firmware`] or a [`Given`] image alone as well.
 #[derive(Debug, Clone, Copy)]
-pub(super) enum Candidate<'a> {
-    /// A catalog image.
-    Catalog(&'a Firmware),
-    /// An image the catalog lacks, under `--experimental`.
-    Given(&'a Given),
+pub(super) struct Candidate<'a> {
+    /// The whole address-zero image.
+    bytes: &'a [u8],
+    /// The catalog image's profile; none for an image the catalog lacks.
+    catalog: Option<&'static Profile>,
 }
 
 impl<'a> Candidate<'a> {
+    fn catalog_image(firmware: &'a Firmware) -> Self {
+        Self {
+            bytes: firmware.bytes(),
+            catalog: Some(firmware.profile),
+        }
+    }
+
+    fn given_image(given: &'a Given) -> Self {
+        Self {
+            bytes: given.bytes(),
+            catalog: None,
+        }
+    }
+
     /// The catalog image's profile; none for an image the catalog lacks.
     pub(super) fn catalog(self) -> Option<&'static Profile> {
-        match self {
-            Self::Catalog(firmware) => Some(firmware.profile),
-            Self::Given(_) => None,
-        }
+        self.catalog
     }
 
     /// The whole address-zero image.
     pub(super) fn bytes(self) -> &'a [u8] {
-        match self {
-            Self::Catalog(firmware) => firmware.bytes(),
-            Self::Given(given) => given.bytes(),
-        }
+        self.bytes
     }
 }
 
 impl<'a> From<&'a Image> for Candidate<'a> {
     fn from(image: &'a Image) -> Self {
         match image {
-            Image::Catalog(firmware) => Self::Catalog(firmware),
-            Image::Given(given) => Self::Given(given),
+            Image::Catalog(firmware) => Self::catalog_image(firmware),
+            Image::Given(given) => Self::given_image(given),
         }
     }
 }
@@ -282,14 +290,14 @@ impl<'a> From<&'a Image> for Candidate<'a> {
 #[cfg(test)]
 impl<'a> From<&'a Firmware> for Candidate<'a> {
     fn from(firmware: &'a Firmware) -> Self {
-        Self::Catalog(firmware)
+        Self::catalog_image(firmware)
     }
 }
 
 #[cfg(test)]
 impl<'a> From<&'a Given> for Candidate<'a> {
     fn from(given: &'a Given) -> Self {
-        Self::Given(given)
+        Self::given_image(given)
     }
 }
 

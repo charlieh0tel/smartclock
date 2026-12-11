@@ -19,6 +19,7 @@ use smartclock_sim::net::serve;
 use smartclock_sim::receiver::Receiver;
 use smartclock_sim::transport::SimTransport;
 
+use super::CHECKED_ONLY;
 use super::Link;
 use super::Mode;
 use super::chips::examine;
@@ -298,6 +299,12 @@ fn experimental_flag_accepts_an_owner_built_image_of_each_profile_and_only_with_
         assert_eq!(firmware.revision, audited.profile.revision, "{name}");
         assert_ne!(firmware.sha256, audited.sha256, "{name}");
     }
+}
+
+#[test]
+fn check_only_says_nothing_was_written_and_what_writes() {
+    assert!(CHECKED_ONLY.contains("nothing was written"));
+    assert!(CHECKED_ONLY.contains("--write writes"));
 }
 
 #[test]

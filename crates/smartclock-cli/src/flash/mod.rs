@@ -42,6 +42,10 @@ use firmware::RECORD_SIZE;
 const SERIAL_READ_TIMEOUT: Duration = Duration::from_millis(250);
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 const PROGRESS_INTERVAL_BYTES: usize = 0x2000;
+const INSPECTED_ONLY: &str = "Image inspected only; nothing was sent to a receiver.  \
+     To flash, give --device, --serial and --write.";
+const CHECKED_ONLY: &str = "Compatible. Check only: no language change, erase or programming; \
+     nothing was written.  --write writes the image.";
 const COMPATIBILITY_NOTICE: &str =
     "Compatibility uses a model/layout allowlist; installer/primary pairing is not verified.";
 
@@ -225,7 +229,7 @@ fn flash(
     );
     if !write {
         println!("{COMPATIBILITY_NOTICE}");
-        println!("Compatible. Check only: no language change, erase or programming.");
+        println!("{CHECKED_ONLY}");
         return Ok(());
     }
     if mode == Mode::Primary {
@@ -381,6 +385,7 @@ pub(crate) fn run(
     );
     let Some(path) = device else {
         ensure!(!args.write, "--write needs --device");
+        println!("{INSPECTED_ONLY}");
         return Ok(());
     };
     // Create the transcript before opening the hardware; an existing file

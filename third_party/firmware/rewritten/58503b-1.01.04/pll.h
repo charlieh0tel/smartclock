@@ -13,9 +13,9 @@ static const uint32_t PLL_AGING_INDEX_MASK = PLL_AGING_ENTRIES - 1;
  * 0x45cd4). */
 static const float PLL_EFC_HISTORY_ENTRY_SECONDS = 2700.0f;
 
-/* The EFC less its temperature correction, the TC times the oscillator
+/* The EFC less its current term, the TC times the oscillator
  * current. */
-static float pll_efc_less_temperature(float current) {
+static float pll_efc_less_current_term(float current) {
   return float_subtract_reversed(
       float_multiply(scpi_value_DIAGnostic_ROSCillator_TCOefficient, current),
       pll.efc);

@@ -785,7 +785,7 @@ uint8_t n3_lock_pll(uint8_t running) {
       if (pll.n3_lock_state == PLL_N3_LOCK_SYNC1) {
         pll.n3_lock_state = PLL_N3_LOCK_LEAPSEC;
       } else {
-        pll.efc_base = pll_efc_less_temperature(current);
+        pll.efc_base = pll_efc_less_current_term(current);
         pll.n3_lock_state = PLL_N3_LOCK_SLEW;
       }
       break;
@@ -860,7 +860,7 @@ uint8_t n3_lock_pll(uint8_t running) {
         n3_lock_efc_set(step);
         pll.n3_lock_state = PLL_N3_LOCK_MEASURE1;
       } else {
-        pll.efc_base = pll_efc_less_temperature(current);
+        pll.efc_base = pll_efc_less_current_term(current);
         if (float_compare(float_absolute_on_stack(pll.ti2),
                           PLL_STAGES_N3_SYNC_BOUND) < 0) {
           pll.n3_lock_state = PLL_N3_LOCK_SLEW;
@@ -883,7 +883,7 @@ uint8_t n3_lock_pll(uint8_t running) {
       }
       pll_stages_n3_floor(&ti);
       if (fine_sync_adjust(ti) == 0) {
-        pll.efc_base = pll_efc_less_temperature(current);
+        pll.efc_base = pll_efc_less_current_term(current);
         n3_lock.averaging = 0;
         pll.n3_lock_state = PLL_N3_LOCK_STATE_11;
       } else if (double_compare(float_to_double(ti), PLL_STAGES_N3_SLEW_BOUND) <
@@ -1656,7 +1656,7 @@ pll_stage_result pll_normal(bool same_stage) {
     loop_steering.integral_gain = gains.integral;
     loop_steering.filter_weight = gains.filter_weight;
     loop_steering.integral = 0.0f;
-    pll.efc_base = pll_efc_less_temperature(current);
+    pll.efc_base = pll_efc_less_current_term(current);
     pll.frequency_tolerance = FREQUENCY_TOLERANCE;
   } else {
     uint8_t valid = interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti);
@@ -1787,7 +1787,7 @@ void enter_holdover(void) {
 
 /* The EFC the aging fit predicts at the uptime, with y in entries and
  * half an entry, a + b y, and c ln y past the first entry, and the
- * temperature correction.  The 58503A's y has no half entry. */
+ * current term.  The 58503A's y has no half entry. */
 static float pll_stages_predicted_efc(float current) {
   static const double ENTRY_SECONDS_DOUBLE = 2700.0;
   static const double HALF_ENTRY = 0.5;
@@ -1840,7 +1840,7 @@ pll_stage_result holdover(bool same_stage) {
   if (pll.holdover_state != PLL_HOLDOVER_HOLDING) {
     holdover_ti_reset();
     if (pll_is_zero(pll.efc_history.fit_a)) {
-      pll.efc_history.fit_a = pll_efc_less_temperature(current);
+      pll.efc_history.fit_a = pll_efc_less_current_term(current);
     }
     holdover_steering.aging_limit = AGING_LIMIT;
     if (pll.aging_state == PLL_AGING_COLLECTING) {
@@ -2146,7 +2146,7 @@ static void pll_stages_rescale_integral(float previous_tau) {
 static void pll_stages_startup_restart(float current) {
   pll.ti_filtered = 0.0f;
   loop_steering.integral = 0.0f;
-  pll.efc_base = pll_efc_less_temperature(current);
+  pll.efc_base = pll_efc_less_current_term(current);
 }
 
 /* The start-up loop, stage 5, the 58503A's startup_pll: a

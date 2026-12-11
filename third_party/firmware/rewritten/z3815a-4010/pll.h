@@ -2,7 +2,7 @@
  * pll_reading.c, pllc.c, pllp.c): the EFC history's entries, its pointers
  * stepped modulo their count, and an entry's 2700 seconds, the aging
  * fit's time unit (docs/firmware/structures.md, "The loop's state"); the
- * flag at 0x10218b, the EFC less its temperature term, and a stage's
+ * flag at 0x10218b, the EFC less its current term, and a stage's
  * result by its hold causes.  The
  * exported C includes the hand-written headers after its own declarations
  * and before the hand-written .c files, so every one of them can use it. */
@@ -34,9 +34,9 @@ static pll_stage_result pll_stages_check_causes(pll_stage_result result) {
   return pll.hold_causes != HOLD_CAUSE_NONE ? PLL_STAGE_RESULT_FAILED : result;
 }
 
-/* The EFC less its temperature correction, the TC times the oscillator
+/* The EFC less its current term, the TC times the oscillator
  * current (efc_history_update, 0x4a63c; n3 lock pll's base). */
-static float pll_efc_less_temperature(float current) {
+static float pll_efc_less_current_term(float current) {
   return float_subtract_reversed(
       float_multiply(scpi_value_DIAGnostic_ROSCillator_TCOefficient, current),
       pll.efc);

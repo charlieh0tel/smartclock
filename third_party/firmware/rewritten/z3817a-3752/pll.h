@@ -14,7 +14,7 @@ static const uint32_t PLL_AGING_INDEX_MASK = PLL_AGING_ENTRIES - 1;
 
 /* An EFC history entry's span, 2700 s, the aging fit's time unit
  * (holdover's age, 0x48c0e; the steering's slope, 0x499aa). */
-static const float PLL_ENTRY_SECONDS = 2700.0f;
+static const float PLL_EFC_HISTORY_ENTRY_SECONDS = 2700.0f;
 
 /* A TI from which the loop's time constant starts again from
  * initial_loop_time: a block's mean, in the start-up loop and the normal

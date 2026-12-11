@@ -1056,9 +1056,9 @@ static float pll_stages_aging_log_term(float age) {
 static const float PLL_STAGES_AGING_LOG_AGE = 1.0f;
 
 /* The holdover stage: as it starts, the offset of the EFC, less its
- * temperature term and the aging fit's b y and c ln y, from the fit's a,
+ * current term and the aging fit's b y and c ln y, from the fit's a,
  * which it then takes off a fifteenth a block; then the EFC set by the
- * aging fit, its offset and the temperature term, and each block the
+ * aging fit, its offset and the current term, and each block the
  * TFOM from the HQ and the holdover's age, and the hold causes from the
  * TI's block: done once none is left and the holdover is not manual
  * (0x488ba).  The block is pll.block_seconds long, and its mean the
@@ -1460,7 +1460,7 @@ static pll_stages_gains pll_stages_gains_for(float time_constant) {
  * slope now, pll.aging_term, over the time constant, bounded by the step
  * limit, and integrates it with the filtered TI over the block's
  * pll.block_seconds; and sets the EFC from the filtered TI, the base, the
- * integral and the temperature term.  The Z3815A's filters the TI less
+ * integral and the current term.  The Z3815A's filters the TI less
  * its setpoint and integrates over a block of 10 s. */
 static void pll_stages_steer(pll_stages_gains gains, float current) {
   static const float ONE = 1.0f;
@@ -1544,7 +1544,7 @@ static void pll_stages_rescale_integral(float previous_tau) {
 }
 
 /* Starts the start-up loop afresh: the filtered TI and the integral
- * cleared, the EFC's base taken, the EFC less its temperature term. */
+ * cleared, the EFC's base taken, the EFC less its current term. */
 static void pll_stages_startup_restart(float current) {
   pll.ti_filtered = 0.0f;
   loop_steering.integral = 0.0f;

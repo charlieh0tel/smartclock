@@ -1363,8 +1363,8 @@ typedef struct efc_ring {
   uint8_t weights[64];   /* +0x10a: weight, 1 to 3 */
   float times[64];       /* +0x14a: time */
   float logs[64];        /* +0x24a: log */
-  float efc_sum; /* +0x34a: the EFC, less its temperature correction, summed */
-  int32_t field_34e; /* nothing refers to it */
+  float efc_sum;         /* +0x34a: the EFC, less its current term, summed */
+  int32_t field_34e;     /* nothing refers to it */
   float drift;       /* +0x352: pll_rep's current drift, times 5.4e-8 per day */
   int32_t field_356; /* nothing refers to it */
   float fit_a;       /* +0x35a: the curv task's aging fit a + b y + c ln y, y =
@@ -1885,7 +1885,7 @@ typedef struct pll_state {
                                 limit per second */
   efc_ring efc_history;
   float ti_filtered; /* +0x3b0: the TI, filtered with weight 29.75 / tau */
-  float efc_base;    /* +0x3b4: the EFC less the temperature term, TC times the
+  float efc_base;    /* +0x3b4: the EFC less the current term, TC times the
                         current */
   float loop_time_constant; /* +0x3b8: 150 s at first, at most max_loop_time */
   uint32_t holdover_start_time; /* +0x3bc: get_date_time's as holdover starts */

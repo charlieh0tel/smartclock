@@ -2077,7 +2077,7 @@ That is the firmware's doing, as on a unit whose oscillator had been
 changed for another without the EEPROM's knowing.  The other images
 take the EFC they have as `a` when it is still zero, at the holdover's
 start (`pll_stages.c`, `pll_is_zero`): the 58503A 3704, the Z3815A
-4010 and the Z3816A 4001 the EFC less its temperature correction, the
+4010 and the Z3816A 4001 the EFC less its current term, the
 58503B 1.01.04, the Z3805A 1.01.03 and the Z3817A 3752 the mean of the
 history's entry being summed, or the EFC.  For them the EEPROM's EFC
 is where the loop starts.

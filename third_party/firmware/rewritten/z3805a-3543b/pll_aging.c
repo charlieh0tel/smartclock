@@ -51,7 +51,7 @@ static float pll_aging_log_term(float time) {
   return double_to_float(double_add(MINUS_ONE_DOUBLE, sum));
 }
 
-/* Sums the EFC, less its temperature correction, while the loop locks,
+/* Sums the EFC, less its current term, while the loop locks,
  * and each 2700 samples stores their average as an entry of the
  * history, with its weight, time and log term, and signals the curv
  * task (0x4137e). */
@@ -93,11 +93,11 @@ void efc_history_update(void) {
       pll.efc_history.efc_sum = 0.0f;
     }
     float_add_in_place(&pll.efc_history.efc_sum,
-                       pll_efc_less_temperature(current));
+                       pll_efc_less_current_term(current));
     pll.efc_history.summed_count++;
   } else if (pll.efc_history.summed_count == 0) {
     float_add_in_place(&pll.efc_history.efc_sum,
-                       pll_efc_less_temperature(current));
+                       pll_efc_less_current_term(current));
   }
   pll.efc_history.sample_count++;
   if (pll.efc_history.sample_count < PLL_AGING_SAMPLES) {

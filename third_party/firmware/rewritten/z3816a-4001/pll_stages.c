@@ -349,7 +349,7 @@ static const uint8_t PLL_STAGES_BLOCK_SECONDS = 10;
 static const float PLL_STAGES_BLOCK_LENGTH = 10.0f;
 
 /* The aging fit's time unit, an EFC history entry's 2700 seconds. */
-static const float PLL_STAGES_ENTRY_SECONDS = 2700.0f;
+static const float PLL_EFC_HISTORY_ENTRY_SECONDS = 2700.0f;
 
 /* The log event for holdover on the GPS's loss, by the GPS reference's
  * state (the jump table at 0x47312); any other state, reading the
@@ -954,7 +954,8 @@ static void pll_stages_steer(pll_stages_gains gains, float current) {
   float now = unsigned_to_float(get_uptime());
   float slope = float_add(
       float_divide(
-          float_multiply(pll.efc_history.fit_c, PLL_STAGES_ENTRY_SECONDS), now),
+          float_multiply(pll.efc_history.fit_c, PLL_EFC_HISTORY_ENTRY_SECONDS),
+          now),
       pll.efc_history.fit_b);
 
   if (float_compare(slope, efc_gains.step_limit) > 0) {
@@ -964,7 +965,7 @@ static void pll_stages_steer(pll_stages_gains gains, float current) {
     slope = pll_stages_negate(efc_gains.step_limit);
   }
   float drift = float_add(float_divide(float_divide(slope, gains.integral),
-                                       PLL_STAGES_ENTRY_SECONDS),
+                                       PLL_EFC_HISTORY_ENTRY_SECONDS),
                           pll.ti_filtered);
 
   float_add_in_place(&loop_steering.integral,
@@ -1050,7 +1051,7 @@ pll_stage_result startup_pll(bool same_stage) {
     pll.frequency_adjusted = 0;
     pll.ti_filtered = 0.0f;
     loop_steering.integral = 0.0f;
-    pll.efc_base = pll_efc_less_temperature(current);
+    pll.efc_base = pll_efc_less_current_term(current);
     pll_stages_loop_start();
     loop_steering.settled_blocks = 0;
     interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL);
@@ -1136,7 +1137,7 @@ pll_stage_result pll_normal(bool same_stage) {
     loop_steering.integral_gain = gains.integral;
     loop_steering.filter_weight = gains.filter_weight;
     loop_steering.integral = 0.0f;
-    pll.efc_base = pll_efc_less_temperature(current);
+    pll.efc_base = pll_efc_less_current_term(current);
     pll.frequency_tolerance = FREQUENCY_TOLERANCE;
   } else {
     uint8_t valid = interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti);
@@ -1160,7 +1161,7 @@ pll_stage_result pll_normal(bool same_stage) {
   return pll_stages_check_causes(PLL_STAGE_RESULT_RUNNING);
 }
 
-/* The EFC the aging fit predicts now, with the temperature correction:
+/* The EFC the aging fit predicts now, with the current term:
  * a + b y while the fit's age y, the uptime in history entries, is 1 or
  * less, else a + b y + c ln y. */
 static float pll_stages_predicted_efc(float current) {
@@ -1212,7 +1213,7 @@ pll_stage_result holdover(bool same_stage) {
   if (pll.holdover_state != PLL_HOLDOVER_HOLDING) {
     holdover_ti_reset();
     if (pll_is_zero(pll.efc_history.fit_a)) {
-      pll.efc_history.fit_a = pll_efc_less_temperature(current);
+      pll.efc_history.fit_a = pll_efc_less_current_term(current);
     }
     holdover_steering.aging_limit = AGING_LIMIT;
     if (pll.aging_state == PLL_AGING_COLLECTING) {

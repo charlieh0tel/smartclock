@@ -452,7 +452,7 @@ void aging_fit_collect(void) {
 }
 
 /* Once a second: takes a fit the curv task has done, and while
- * collecting sums the EFC less its temperature correction, in normal
+ * collecting sums the EFC less its current term, in normal
  * PLL, in start-up PLL past settling, or while standby_from_unlock and the
  * switch word's bit 11 are set, and each 2700 seconds of uptime stores
  * their average as an entry of the history, the entry it replaces kept,
@@ -494,16 +494,16 @@ void efc_history_update(void) {
       (pll.stage == PLL_STAGE_STARTUP_PLL &&
        pll.startup_state != PLL_STARTUP_SETTLING)) {
     if (pll.efc_history.summed_count == 0) {
-      efc_history_base = pll_efc_less_temperature(current);
+      efc_history_base = pll_efc_less_current_term(current);
       pll.efc_history.efc_sum = 0.0f;
     }
     float_add_in_place(
         &pll.efc_history.efc_sum,
-        float_subtract(pll_efc_less_temperature(current), efc_history_base));
+        float_subtract(pll_efc_less_current_term(current), efc_history_base));
     pll.efc_history.summed_count++;
   } else if (pll.efc_history.summed_count == 0) {
     float_add_in_place(&pll.efc_history.efc_sum,
-                       pll_efc_less_temperature(current));
+                       pll_efc_less_current_term(current));
   }
   pll.efc_history.sample_count++;
 

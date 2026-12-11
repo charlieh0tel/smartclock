@@ -17,9 +17,9 @@ static const float PLL_EFC_HISTORY_ENTRY_SECONDS = 2700.0f;
  * back to it (0x4836e). */
 static const float PLL_LOST_TI = 5e-07f;
 
-/* The EFC less its temperature correction, the TC times the oscillator
+/* The EFC less its current term, the TC times the oscillator
  * current. */
-static float pll_efc_less_temperature(float current) {
+static float pll_efc_less_current_term(float current) {
   return float_subtract_reversed(tc_coefficient_product(current), pll.efc);
 }
 

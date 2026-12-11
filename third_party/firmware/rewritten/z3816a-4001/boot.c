@@ -8,8 +8,8 @@
  * place of the decompiler's (docs/firmware/README.md, "Hand-written C"); each
  * keeps its generated prototype. */
 
-/* Copies the installer's records, installer_records' 0xa811 bytes at
- * 0xbc4, into RAM (0xaa8). */
+/* Copies the installer's records, installer_records' 43215 bytes at
+ * 0x8000, into RAM (0x8bc). */
 uint32_t boot_unpack_installer(void) {
   return boot_unpack(installer_records, sizeof installer_records, false);
 }

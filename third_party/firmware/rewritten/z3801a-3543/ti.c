@@ -76,10 +76,10 @@ void counter_configuration_init(counter_configuration_fields* configuration) {
 void counter_set_sync(uint8_t kind) {
   static const uint8_t SYNC_MASK = 0x03;
 
-  fconf_regs[3] &= ~SYNC_MASK;
-  fpga_write(3, fconf_regs[3]);
-  fconf_regs[3] |= kind;
-  fpga_write(3, fconf_regs[3]);
+  fconf_regs[TI_SYNC_REGISTER] &= ~SYNC_MASK;
+  fpga_write(TI_SYNC_REGISTER, fconf_regs[TI_SYNC_REGISTER]);
+  fconf_regs[TI_SYNC_REGISTER] |= kind;
+  fpga_write(TI_SYNC_REGISTER, fconf_regs[TI_SYNC_REGISTER]);
 }
 
 /* Reloads the FPGA's registers if the configuration asks, presets the

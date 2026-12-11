@@ -179,13 +179,14 @@ void adc_monitors_reset(void) {
 }
 
 /* The byte below hmon_channel_index, which hmon_reset clears and nothing
- * reads; the export declares no object for it. */
-static uint8_t* const MONITORS_UNREAD_FLAG = (uint8_t*)0x101e6e;
+ * reads; the export declares no object for it.  The Z3805A 1.01.03's
+ * outer_oven_checks, which only that image counts. */
+static uint8_t* const MONITORS_OUTER_OVEN_CHECKS = (uint8_t*)0x101e6e;
 
-/* Clears MONITORS_UNREAD_FLAG and starts the health monitor's step at its
+/* Clears MONITORS_OUTER_OVEN_CHECKS and starts the health monitor's step at its
  * first channel (0x21d26). */
 void hmon_reset(void) {
-  *MONITORS_UNREAD_FLAG = 0;
+  *MONITORS_OUTER_OVEN_CHECKS = 0;
   hmon_channel_index = ADC_TEMPERATURE;
 }
 

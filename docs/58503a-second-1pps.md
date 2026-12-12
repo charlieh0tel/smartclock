@@ -91,15 +91,5 @@ time interval reading -0.9 ns (`hardware-investigations.md`, item 19).
 
 ![J5 at the rear 1 PPS (channel 2) and J4 (channel 4), each into 50 Ω, triggered on a reference clock 1 µs ahead of the second (channel 1); channel 3 is not the receiver's](images/58503A-60001_RevC/58503a-j4-j5-scope.png)
 
-## Not yet known
-
-- Whether the unit's EEPROM settings survived the flash.
-- Whether the self-test passes.
-- J4's pulse width, beside J5's.
-- Whether the rest of the Z3805A's design behaves under the 58503A's
-  firmware as its own design did.
-- Whether loading 10 MHz OUT B moves OUT A
-  (`hardware-investigations.md`, item 18).
-
 J4 has no panel connector: a cable from it to the rear panel is the
 user's to add.

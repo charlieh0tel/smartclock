@@ -23,6 +23,9 @@ const RAW: &str = ":SYSTem:COMMunicate:SERial1:BAUD 19200";
 /// diagnostic log.
 const BULK: &str = ":DIAGnostic:LOG:READ:ALL?";
 
+/// The reset-cause log's whole read, marked bulk too.
+const RESET_LOG_BULK: &str = ":DIAGnostic:SLOG:READ:ALL?";
+
 /// Run `smartclock-cli` with `args`, none of its settings taken from
 /// the environment.
 fn cli(args: &[&str]) -> Output {
@@ -95,13 +98,15 @@ fn probe_skips_a_query_too_long_for_one_exchange() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(!text(&sent).contains(BULK), "{stdout}");
-    assert!(
-        stdout
-            .lines()
-            .any(|line| line.starts_with("skipped") && line.contains(BULK)),
-        "{stdout}"
-    );
-    assert!(stdout.contains(", 1 skipped"), "{stdout}");
+    for bulk in [BULK, RESET_LOG_BULK] {
+        assert!(
+            stdout
+                .lines()
+                .any(|line| line.starts_with("skipped") && line.contains(bulk)),
+            "{stdout}"
+        );
+    }
+    assert!(stdout.contains(", 2 skipped"), "{stdout}");
 }
 
 /// A query that asks a log whether it overwrites.

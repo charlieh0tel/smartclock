@@ -294,10 +294,20 @@ image that has it.
 ### `:DIAGnostic:SLOG`
 
 - **Images:** all nine.
-- **Read:** 58503A, written up 2026-09-20: `:DIAGnostic:SLOG?` returns
-  the oldest log entry, against `:LOG?` for the newest.  Z3805A,
-  written up 2026-09-22: `:DIAGnostic:SLOG:COUNt?` answers, so the
-  second log is real.
+- **Handler:** the reset-cause log, 32 records that a warm start
+  writes and nothing else but its clear
+  (`third_party/firmware/rewritten/58503a-3704/log.c`,
+  `log_reset_cause`).  `COUNt?`, `READ? <n>` with entry 1 the oldest,
+  `READ:ALL?` and `CLEar` share the event log's handlers
+  (`common/scpi_diagnostic.c`).  `READ` is the node's default child,
+  and with no number reads the newest entry, so the bare
+  `:DIAGnostic:SLOG?` is the newest, not the oldest.  The table's
+  entries are `reset_log_*` (`docs/commands.md`).
+- **Read:** 58503A, written up 2026-09-20: `:DIAGnostic:SLOG?` answers
+  with an entry, written up then as the oldest of the event log; by the
+  handler it is the newest of the reset-cause log.  Z3805A, written up
+  2026-09-22: `:DIAGnostic:SLOG:COUNt?` answers, so the second log is
+  real.
 
 ### `:DIAGnostic:SYSTem:PSTartup`
 

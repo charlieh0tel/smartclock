@@ -566,8 +566,8 @@ fn fits_one_exchange(spec: &Spec, dialect: Dialect) -> Result<(), String> {
     if !outlasts_exchange(spec) {
         return Ok(());
     }
-    let instead = dialect
-        .spec(CommandId::LogRead)
+    let instead = one_entry_read(spec.id)
+        .and_then(|read| dialect.spec(read))
         .map_or_else(String::new, |read| {
             format!(
                 "; read the log an entry at a time with {} <entry>",
@@ -578,6 +578,15 @@ fn fits_one_exchange(spec: &Spec, dialect: Dialect) -> Result<(), String> {
         "{} refused: {OUTLASTS_EXCHANGE}, and waiting it out would cost the daemon its link{instead}",
         spec.scpi
     ))
+}
+
+/// The query that reads one entry of the log a bulk read reads whole.
+fn one_entry_read(bulk: CommandId) -> Option<CommandId> {
+    match bulk {
+        CommandId::LogReadAll => Some(CommandId::LogRead),
+        CommandId::ResetLogReadAll => Some(CommandId::ResetLogRead),
+        _ => None,
+    }
 }
 
 /// Classify, respell, check and permit a command, without raw; return
@@ -802,6 +811,31 @@ mod tests {
         }
         // Raw still passes what the table does not list.
         assert!(passthrough(":SOME:UNKNOWN:THING?", HP).is_ok());
+    }
+
+    #[test]
+    fn the_reset_cause_log_reads_pass_a_default_daemon_and_its_bulk_read_does_not() {
+        for dialect in [HP, Dialect::Z3801] {
+            let info = info(dialect, Policy::default());
+            for scpi in [
+                ":DIAGnostic:SLOG:COUNt?",
+                ":DIAG:SLOG:READ? 32",
+                ":DIAGnostic:SLOG?",
+            ] {
+                let (_, class) = gate(scpi, &info).expect(scpi);
+                assert_eq!(class, Class::Query, "{scpi}");
+            }
+            assert!(gate(":DIAG:SLOG:READ? 33", &info).is_err());
+            let refused = gate(":DIAG:SLOG:CLE", &info).expect_err("the clear");
+            assert!(refused.contains("Control"), "{refused}");
+            let read = dialect.spec(CommandId::ResetLogRead).expect("listed").scpi;
+            let refused = gate(":DIAGnostic:SLOG:READ:ALL?", &info).expect_err("bulk");
+            assert!(
+                refused.contains(OUTLASTS_EXCHANGE) && refused.contains(&format!("{read} <entry>")),
+                "{refused}"
+            );
+            assert!(too_long(&passthrough(":DIAG:SLOG:READ:ALL?", dialect)));
+        }
     }
 
     #[test]

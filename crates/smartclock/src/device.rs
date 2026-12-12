@@ -411,6 +411,12 @@ pub fn dialect_for(model: &str) -> Dialect {
 /// wrap.
 pub const LOG_WRAP_CAPACITY: i64 = 222;
 
+/// The most entries the reset-cause log holds, on every image: once
+/// full it records nothing more until it is cleared; it never wraps
+/// (`third_party/firmware/rewritten/58503a-3704/log.c`,
+/// `reset_record_write`; `eeprom_reset_records`, 32 records).
+pub const RESET_LOG_CAPACITY: i64 = 32;
+
 /// How `dialect` spells `id` for a `model`, if that model is asked it
 /// at all (`asked`).
 pub fn spec_for(dialect: Dialect, model: &str, id: CommandId) -> Option<&'static Spec> {

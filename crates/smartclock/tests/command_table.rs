@@ -234,9 +234,13 @@ fn the_commands_that_can_strand_the_link_are_marked_dangerous() {
 }
 
 #[test]
-fn only_the_full_log_read_is_too_long_for_one_exchange() {
+fn only_the_full_log_reads_are_too_long_for_one_exchange() {
     // `probe` skips what is marked bulk.  Only an answer whose size is
     // on record may be marked, so a new mark has to be argued here.
+    // The diagnostic log's: a full one was recorded from a 58503A at
+    // 12151 bytes.  The reset-cause log's: its firmware bounds it at
+    // 32 records of up to 79 characters under 25-character headings,
+    // about 3.5 kB, twice the status screen.
     for dialect in DIALECTS {
         let bulk: Vec<CommandId> = dialect
             .specs()
@@ -244,7 +248,11 @@ fn only_the_full_log_read_is_too_long_for_one_exchange() {
             .filter(|s| s.bulk)
             .map(|s| s.id)
             .collect();
-        assert_eq!(bulk, [CommandId::LogReadAll], "{dialect:?}");
+        assert_eq!(
+            bulk,
+            [CommandId::LogReadAll, CommandId::ResetLogReadAll],
+            "{dialect:?}"
+        );
     }
 }
 

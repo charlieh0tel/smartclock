@@ -439,9 +439,9 @@ one short.
 | `:DIAGnostic:SERIAL2` |  |  | - | - | - | - | - | - | - | - | - |
 | `:DIAGnostic:SLOG` |  | 58503A, Z3805A, Z3801A | - | - | - | - | - | - | - | - | - |
 | `:DIAGnostic:SLOG:CLEar` |  |  | s | s | s | s | s | s | s | s | s |
-| `:DIAGnostic:SLOG:COUNt` |  |  | q | q | q | q | q | q | q | q | q |
+| `:DIAGnostic:SLOG:COUNt` |  | Z3805A | q | q | q | q | q | q | q | q | q |
 | `:DIAGnostic:SLOG:READ` |  |  | q | q | q | q | q | q | q | q | q |
-| `:DIAGnostic:SLOG:READ:ALL` |  |  | q | q | q | q | q | q | q | q | q |
+| `:DIAGnostic:SLOG:READ:ALL` |  | Z3801A | q | q | q | q | q | q | q | q | q |
 | `:DIAGnostic:STATus` |  |  | - | - | - | - | - | - | - | - | - |
 | `:DIAGnostic:STATus:ERRor` |  |  | s | s | s | s | s | s | s | s | s |
 | `:DIAGnostic:STATus:HAPPening` |  |  | s | s | s | s | s | s | s | s | s |

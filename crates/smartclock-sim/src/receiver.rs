@@ -7,6 +7,7 @@ use crate::settings::SIMULATED_POSITION;
 use crate::settings::Settings;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
+use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::scpi::lookup;
 use smartclock::scpi::same_header;
 use smartclock::types::EfcPercent;
@@ -190,6 +191,10 @@ pub struct Receiver {
     /// while the simulator runs.  A second per entry, so no two read
     /// alike, unless it is stopped.
     log_clock: i64,
+    /// The reset-cause log, `:DIAGnostic:SLOG`, oldest first: entry `n`
+    /// is `reset_log[n - 1]`.  Built holding the "Log cleared" marker a
+    /// cleared one starts with.
+    reset_log: Vec<LogEntry>,
     /// Whether the log's clock stands still, as the receiver's
     /// effectively does within one second, or counting from a stale
     /// date before first lock: every entry is then stamped alike, and
@@ -321,6 +326,10 @@ impl Default for Receiver {
             log_clock: 0,
             log_clock_stopped: false,
             log_wrap: None,
+            reset_log: vec![LogEntry {
+                stamp: format!("{LOG_CLOCK_DAY}.00:00:00"),
+                message: CLEARED_MESSAGE.to_owned(),
+            }],
         }
     }
 }
@@ -601,6 +610,65 @@ impl Receiver {
         self.log.clear();
     }
 
+    /// How many reset-cause log entries are held.
+    pub fn reset_log_entries(&self) -> i64 {
+        self.reset_log.len() as i64
+    }
+
+    /// The reset-cause log's messages, oldest first.
+    pub fn reset_log_messages(&self) -> Vec<String> {
+        self.reset_log
+            .iter()
+            .map(|entry| entry.message.clone())
+            .collect()
+    }
+
+    /// Restart warm, recording `causes` in the reset-cause log, stamped
+    /// alike by the log's clock, as `log_reset_cause` writes an
+    /// exception and a crash message of one reset.  A full log records
+    /// nothing: it never wraps (`third_party/firmware/rewritten/58503a-3704/log.c`
+    /// 405-470).  A cold start records nothing at all, so has no
+    /// counterpart here.
+    pub fn warm_restart(&mut self, causes: &[&str]) {
+        let stamp = self.log_stamp();
+        for cause in causes {
+            if self.reset_log_entries() >= RESET_LOG_CAPACITY {
+                return;
+            }
+            self.reset_log.push(LogEntry {
+                stamp: stamp.clone(),
+                message: (*cause).to_owned(),
+            });
+        }
+    }
+
+    /// Clear the reset-cause log, as `:DIAGnostic:SLOG:CLEar` does, or
+    /// the firmware itself when its settings fall back to defaults: it
+    /// is left holding one "Log cleared" entry
+    /// (`third_party/firmware/rewritten/58503a-3704/log.c` 348-368).
+    pub fn clear_reset_log(&mut self) {
+        let stamp = self.log_stamp();
+        self.reset_log = vec![LogEntry {
+            stamp,
+            message: CLEARED_MESSAGE.to_owned(),
+        }];
+    }
+
+    /// Answer a read of the reset-cause log: entry `argument`, or the
+    /// newest with none; -300 when the log is empty, -222 for a number
+    /// outside it (`third_party/firmware/rewritten/common/scpi_diagnostic.c`
+    /// 199-234).
+    fn read_reset_log(&mut self, argument: &str) -> Answer {
+        if self.reset_log.is_empty() {
+            return self.reject(-300, "Device-specific error");
+        }
+        let entry = argument.parse::<i64>().unwrap_or(self.reset_log_entries());
+        match entry_line(&self.reset_log, entry) {
+            Some(line) => Answer::line(line),
+            None => self.reject(-222, "Data out of range"),
+        }
+    }
+
     /// The next stamp from the log's clock, `YYYYMMDD.HH:MM:SS`.
     fn log_stamp(&mut self) -> String {
         const SECONDS_PER_MINUTE: i64 = 60;
@@ -617,17 +685,9 @@ impl Receiver {
         )
     }
 
-    /// Entry `entry` as `:DIAGnostic:LOG:READ?` gives it: the heading,
-    /// `Log NNN:` and the stamp, then a colon, one space and the text,
-    /// quoted (`third_party/firmware/rewritten/common/scpi_diagnostic.c`
-    /// 227-229; 097-59551-02 5-34).  Zero padded to three, as the
-    /// instrument writes it.
+    /// Entry `entry` of the diagnostic log, as [`entry_line`] gives it.
     fn log_line(&self, entry: i64) -> Option<String> {
-        let found = self.log.get(usize::try_from(entry - 1).ok()?)?;
-        Some(format!(
-            "\"Log {entry:03}:{}: {}\"",
-            found.stamp, found.message
-        ))
+        entry_line(&self.log, entry)
     }
 
     /// Put an error in the queue that no command of ours caused.
@@ -855,13 +915,11 @@ impl Receiver {
                 }
             }
             // Without an entry number this is the newest entry, with
-            // one it is that entry; the oldest has its own command.  An
-            // empty log has no newest and is refused -300
+            // one it is that entry.  An empty log has no newest and is
+            // refused -300
             // (`third_party/firmware/rewritten/common/scpi_diagnostic.c`
             // 213-234).
-            CommandId::LogRead | CommandId::LogOldest if self.log.is_empty() => {
-                self.reject(-300, "Device-specific error")
-            }
+            CommandId::LogRead if self.log.is_empty() => self.reject(-300, "Device-specific error"),
             CommandId::LogRead => {
                 let entry = argument.parse::<i64>().unwrap_or(self.log_entries());
                 match self.log_line(entry) {
@@ -869,7 +927,20 @@ impl Receiver {
                     None => self.reject(-222, "Data out of range"),
                 }
             }
-            CommandId::LogOldest => Answer::line(self.log_line(1).unwrap_or_default()),
+            CommandId::ResetLogCount => Answer::line(format!("{:+}", self.reset_log_entries())),
+            // The bare node is `READ` with no number, its default child.
+            CommandId::ResetLogRead | CommandId::ResetLogNewest => self.read_reset_log(argument),
+            // No argument and so no guard: one is refused -108 and
+            // nothing is cleared
+            // (`third_party/firmware/rewritten/common/scpi_diagnostic.c`
+            // 298-305).
+            CommandId::ResetLogClear if !argument.is_empty() => {
+                self.reject(-108, "Parameter not allowed")
+            }
+            CommandId::ResetLogClear => {
+                self.clear_reset_log();
+                Answer::silent()
+            }
             // Sign-extended from the setting's byte
             // (`third_party/firmware/rewritten/58503b-1.01.04/scpi_diagnostic.c`
             // 543-549).
@@ -930,6 +1001,20 @@ impl Receiver {
     }
 }
 
+/// Entry `entry` of a log as `:DIAGnostic:LOG:READ?` and
+/// `:DIAGnostic:SLOG:READ?` give it: the heading, `Log NNN:` and the
+/// stamp, then a colon, one space and the text, quoted
+/// (`third_party/firmware/rewritten/common/scpi_diagnostic.c` 227-229;
+/// 097-59551-02 5-34).  Zero padded to three, as the instrument writes
+/// it.
+fn entry_line(log: &[LogEntry], entry: i64) -> Option<String> {
+    let found = log.get(usize::try_from(entry - 1).ok()?)?;
+    Some(format!(
+        "\"Log {entry:03}:{}: {}\"",
+        found.stamp, found.message
+    ))
+}
+
 /// Format as the receiver does: signed scientific notation.
 pub(crate) fn real(value: f64) -> String {
     let text = format!("{value:+.5E}");
@@ -953,6 +1038,77 @@ pub(crate) fn split(command: &str) -> (&str, &str) {
 #[cfg(test)]
 mod tests {
     use super::Receiver;
+    use smartclock::device::RESET_LOG_CAPACITY;
+
+    /// The code of the error a refused command queued.
+    fn refusal(receiver: &mut Receiver) -> String {
+        receiver
+            .respond(":SYSTem:ERRor?")
+            .lines
+            .concat()
+            .split(',')
+            .next()
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    #[test]
+    fn the_reset_cause_log_reads_by_number_and_its_bare_node_reads_the_newest() {
+        let mut receiver = Receiver::default();
+        receiver.warm_restart(&["Exception: p4th, vector 2030", "Force crash"]);
+        assert_eq!(
+            receiver.respond(":DIAGnostic:SLOG:COUNt?").lines,
+            vec!["+3".to_owned()]
+        );
+        let first = receiver.respond(":DIAGnostic:SLOG:READ? 1").lines.concat();
+        assert!(first.starts_with("\"Log 001:") && first.ends_with(": Log cleared\""));
+        let newest = receiver.respond(":DIAGnostic:SLOG?").lines.concat();
+        assert!(newest.starts_with("\"Log 003:"), "{newest}");
+        assert!(newest.ends_with(": Force crash\""), "{newest}");
+        assert_eq!(
+            receiver.respond(":DIAGnostic:SLOG:READ?").lines.concat(),
+            newest
+        );
+        for outside in ["0", "4"] {
+            let read = receiver.respond(&format!(":DIAGnostic:SLOG:READ? {outside}"));
+            assert!(!read.accepted);
+            assert_eq!(refusal(&mut receiver), "-222");
+        }
+    }
+
+    #[test]
+    fn a_full_reset_cause_log_records_nothing_more() {
+        let mut receiver = Receiver::default();
+        for n in 0..RESET_LOG_CAPACITY {
+            receiver.warm_restart(&[&format!("Watchdog timeout {n}")]);
+        }
+        assert_eq!(receiver.reset_log_entries(), RESET_LOG_CAPACITY);
+        let last = receiver.reset_log_messages();
+        receiver.warm_restart(&["Exception: too late"]);
+        assert_eq!(receiver.reset_log_messages(), last);
+    }
+
+    #[test]
+    fn a_reset_cause_log_clear_takes_no_argument_and_leaves_its_marker() {
+        let mut receiver = Receiver::default();
+        receiver.warm_restart(&["Force crash"]);
+        assert!(!receiver.respond(":DIAGnostic:SLOG:CLEar 2").accepted);
+        assert_eq!(refusal(&mut receiver), "-108");
+        assert_eq!(receiver.reset_log_entries(), 2);
+        assert!(receiver.respond(":DIAGnostic:SLOG:CLEar").accepted);
+        assert_eq!(
+            receiver.reset_log_messages(),
+            vec!["Log cleared".to_owned()]
+        );
+    }
+
+    #[test]
+    fn an_empty_reset_cause_log_has_no_newest() {
+        let mut receiver = Receiver::default();
+        receiver.reset_log.clear();
+        assert!(!receiver.respond(":DIAGnostic:SLOG?").accepted);
+        assert_eq!(refusal(&mut receiver), "-300");
+    }
 
     /// Reading an event register is what clears it.
     ///

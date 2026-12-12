@@ -517,7 +517,7 @@ code reaches through the table's address.
 
 What is shared, counted by `make check-common` from the files:
 `common/` holds 919 functions the exports name and 214
-static helpers, in 236 files; the rest is each image's own:
+static helpers, in 237 files; the rest is each image's own:
 637 functions the Z3805A 3543B's export names, 752 the
 58503A 3704's and 619 the Z3801A 3543's.  Each image's
 hand-written C is the two together, as its link check counts it.

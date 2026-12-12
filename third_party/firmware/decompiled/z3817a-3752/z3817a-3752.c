@@ -3444,7 +3444,8 @@ typedef enum __attribute__((packed)) scpi_diagnostic_ptest_state_choice {
     SCPI_DIAGNOSTIC_PTEST_FAIL=1,
     SCPI_DIAGNOSTIC_PTEST_OFF=2,
     SCPI_DIAGNOSTIC_PTEST_PASS=3,
-    SCPI_DIAGNOSTIC_PTEST_RUN=4
+    SCPI_DIAGNOSTIC_PTEST_RUN=4,
+    SCPI_DIAGNOSTIC_PTEST_STATE_CHOICE_MAX=65535
 } scpi_diagnostic_ptest_state_choice;
 
 typedef struct scpi_double_step scpi_double_step, *Pscpi_double_step;
@@ -4227,7 +4228,7 @@ _Static_assert(sizeof(scpi_child_list) == 6, "scpi_child_list");
 _Static_assert(sizeof(scpi_choices) == 8, "scpi_choices");
 _Static_assert(sizeof(scpi_context) == 34, "scpi_context");
 _Static_assert(sizeof(scpi_decimal) == 20, "scpi_decimal");
-_Static_assert(sizeof(scpi_diagnostic_ptest_state_choice) == 1, "scpi_diagnostic_ptest_state_choice");
+_Static_assert(sizeof(scpi_diagnostic_ptest_state_choice) == 2, "scpi_diagnostic_ptest_state_choice");
 _Static_assert(sizeof(scpi_double_step) == 12, "scpi_double_step");
 _Static_assert(sizeof(scpi_error_message) == 6, "scpi_error_message");
 _Static_assert(sizeof(scpi_float_resolution) == 6, "scpi_float_resolution");

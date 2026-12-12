@@ -1078,6 +1078,6 @@ void gps_print_instrument_state(void) {
            (uint32_t)gps.leap_year);
   }
   printf("1PPS OFFS  %9d ns%23sUTC OFFS %+d s\r\n", gps.pps_offset, "",
-         (int32_t)(int8_t)gps.utc_offset);
+         (int32_t)gps.utc_offset);
   printf("CABLE DLY     %6d ns\r\n", gps.pps_cable_delay_given);
 }

@@ -1447,8 +1447,8 @@ SMB through a cable of about that length; the coax from each to the
 scope was of about the same length.  The rise times and edges are the
 scope's measurements; the levels are read off the graticule.
 
-| Jack | Cable | Scope channel | Rise | Rising edge after the reference clock's second | Level |
-| ---- | ----- | ------------- | ---- | ---------------------------------------------- | ----- |
+| Jack | Cable | Scope channel | Rise time | Rising edge after the reference clock's second | Level |
+| ---- | ----- | ------------- | --------- | ---------------------------------------------- | ----- |
 | J4, OUT A | to the scope | 4 | 18.182 ns | 38.7 ns | about 2.6 V |
 | J5, OUT B | the rear 1 PPS | 2 | 20.698 ns | 39.8 ns | about 2.6 V |
 

@@ -1,6 +1,7 @@
 //! SCPI command spelling: the long form a table writes against the
 //! short, long or in-between forms a receiver accepts.
 
+use crate::command::Argument;
 use crate::command::Dialect;
 use crate::command::Spec;
 
@@ -90,6 +91,57 @@ pub fn lookup(dialect: Dialect, command: &str) -> Option<&'static Spec> {
                 .iter()
                 .find(|s| argument(s.scpi).is_empty() && same_header(command, s.scpi))
         })
+}
+
+/// An argument the command table does not permit, saying why.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct ArgumentRefused(String);
+
+/// Check a command's argument against what the table permits.
+///
+/// The receiver would refuse an out-of-range value itself, so this is
+/// defense in depth rather than a safety requirement.  What it buys is
+/// a message naming the command and the bound, and an exchange that
+/// never happened rather than one recorded in the audit trail as a
+/// command that was sent and refused.
+/// Takes the spec the command was matched to rather than looking one
+/// up again: two searches with slightly different rules could disagree
+/// about which entry a command is, and a gate must not be the place
+/// that happens.
+pub fn check_argument(scpi: &str, spec: &Spec) -> Result<(), ArgumentRefused> {
+    // An entry that carries its own argument, such as
+    // ":GPS:POSition:SURVey:STATe ONCE", is already complete.  Only
+    // such an entry: the check used to skip any command that matched a
+    // table entry exactly, which let a command that requires a value
+    // through with none -- :GPS:SATellite:TRACking:EMANgle on its own
+    // passed the integer rule by never reaching it.
+    if spec.scpi.contains(char::is_whitespace) {
+        return Ok(());
+    }
+    let argument = argument(scpi);
+
+    let refused = |why: String| Err(ArgumentRefused(why));
+    match spec.argument {
+        Argument::Free => Ok(()),
+        Argument::None if argument.is_empty() => Ok(()),
+        Argument::None => refused(format!("{} takes no argument", spec.scpi)),
+        Argument::Integer { min, max } => match argument.parse::<i64>() {
+            Ok(value) if (min..=max).contains(&value) => Ok(()),
+            Ok(value) => refused(format!(
+                "{value} is outside {min} to {max} for {}",
+                spec.scpi
+            )),
+            Err(_) => refused(format!("{} takes a whole number", spec.scpi)),
+        },
+        Argument::Word(allowed) => {
+            if allowed.iter().any(|w| w.eq_ignore_ascii_case(argument)) {
+                Ok(())
+            } else {
+                refused(format!("{} takes one of {}", spec.scpi, allowed.join(", ")))
+            }
+        }
+    }
 }
 
 #[cfg(test)]

@@ -945,6 +945,9 @@ it takes slot 1; when neither is good it copies `nv_settings_defaults`
 slot 0 is erased or no newer than slot 1, else into slot 1, erases the
 other slot (`0x32898` to `0x328bc`), and reports "Configuration memory
 lost" (status 0x11).  `clear_nv` erases both slots.
+[`nv-settings.tsv`](nv-settings.tsv) says, for each field of the
+58503A 3704's, whether `smartclock-cli restore-settings` sets it back
+([`../running.md`](../running.md), "Saving and restoring settings").
 
 Each value a descriptor in `nv_save`'s two tables points at is a field
 of `nv_settings`; the descriptors are the SCPI setters' own, so each

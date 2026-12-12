@@ -165,6 +165,32 @@ enum Command {
     ClearError,
     /// Print the command table as Markdown.  Sends nothing.
     Commands,
+    /// Read each setting the receiver keeps in its NV register that the
+    /// command table can set, and the serial port's, into a new TOML
+    /// file, for `restore-settings` after a firmware of another revision
+    /// has reset them (docs/running.md, "Saving and restoring
+    /// settings").  Sends only queries.  Directly, or through a daemon
+    /// found by `--serial` or named by `--daemon`.
+    SaveSettings {
+        /// The file to write; an existing one is refused.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Send the settings a `save-settings` file holds to a receiver of
+    /// the same model: each that differs from the file, with its set
+    /// command, in a fixed order, reading it back after.  The serial
+    /// port's are compared and printed, never sent.  Through a daemon,
+    /// its `--allow-control` is needed.  Exits 0 when every setting in
+    /// the file is as saved, 3 when one was left as it is, and 1 when
+    /// one failed.
+    RestoreSettings {
+        /// The file `save-settings` wrote.
+        #[arg(long)]
+        from: PathBuf,
+        /// Send only queries, and print what would be sent.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Try each command in a file and report which the receiver knows.
     ///
     /// For finding commands the manuals do not document.  Only sends
@@ -397,6 +423,7 @@ mod flash;
 mod image;
 mod registers;
 mod select;
+mod settings;
 mod simulate_loop;
 
 /// The command line.  Where there are no Unix sockets there is no run
@@ -763,6 +790,8 @@ fn run<T: Transport>(
         }
         Command::Sweep { .. } => sweep(session, commands).map(|()| ExitCode::SUCCESS),
         Command::ClearError => clear_error(session, identified),
+        Command::SaveSettings { out } => settings::save(session, out),
+        Command::RestoreSettings { from, dry_run } => settings::restore(session, from, *dry_run),
         Command::Diagnose => unreachable!("handled above, since it takes the session"),
         Command::ReadMemory { .. }
         | Command::ReadFlash { .. }
@@ -874,6 +903,8 @@ fn typed(command: &Command) -> Result<Vec<String>> {
         Command::Probe { .. }
         | Command::Diagnose
         | Command::ClearError
+        | Command::SaveSettings { .. }
+        | Command::RestoreSettings { .. }
         | Command::Commands
         | Command::ReadMemory { .. }
         | Command::ReadFlash { .. }
@@ -1254,6 +1285,8 @@ const fn served(command: &Command) -> bool {
         Command::Query { .. }
             | Command::Diagnose
             | Command::ClearError
+            | Command::SaveSettings { .. }
+            | Command::RestoreSettings { .. }
             | Command::Note { .. }
             | Command::Fact { .. }
     )
@@ -1292,6 +1325,10 @@ fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> 
             Ok(())
         }
         Command::Diagnose => diagnose_daemon(&mut daemon, info),
+        Command::SaveSettings { out } => return settings::save(&mut daemon, out),
+        Command::RestoreSettings { from, dry_run } => {
+            return settings::restore(&mut daemon, from, *dry_run);
+        }
         Command::ClearError => {
             let removed = daemon.clear_errors()?;
             return cleared(&removed.removed, removed.end, Some(&removed.receiver));

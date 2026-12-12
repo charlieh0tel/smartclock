@@ -877,6 +877,47 @@ a unit that keeps another installer passes, and for an image the
 catalog lacks the tool says when the image's boot region differs.
 `docs/firmware/restart.md`, "The flasher".
 
+### Settings cross a firmware change over SCPI
+
+A firmware of another revision refuses the NV register, which is
+stamped with the revision that wrote it, and takes its defaults
+(`nv_slot_valid`, `nv_restore`; `docs/firmware/structures.md`, "The NV
+register").  `smartclock-cli save-settings` reads each setting the
+register holds that the command table can set, with its query, into a
+TOML file; `restore-settings` sends back each that differs, with its
+set command, and reads it back.  The owner chose this over carrying
+the EEPROM record across: only documented commands, either direction
+of a revision change, no console and no EEPROM write.  The owner:
+restore needs no write flag; `--dry-run` is an opt-in preview.
+
+Its limits, from the adversarial review before it was built:
+
+- The settings are the 58503A 3704's NV fields that a manual documents
+  a set command for (`docs/firmware/nv-settings.tsv`, held to the C
+  structure and to the tool's list by a test).  The survey's length,
+  RAIM, the limit thresholds and the other undocumented settings are
+  not restored; the leap second and the survey state are state, not
+  settings.  The 58503B shares the tree; its record is not checked
+  field by field.  The `z3801` tree has set commands only for the
+  position and the survey at power-up, and the Z3817A, whose lists
+  bind, has neither, so the rest are reported left.
+- The serial port's settings are saved and compared and never sent:
+  `:SYSTem:COMMunicate` strands the link.  On the 58503A 3704 they are
+  in the parameter record, which carries no revision
+  (`parameter_record_read`), so a firmware change keeps them.
+- A position is saved only while the receiver holds one; sending it
+  holds there and ends any survey.  A position wrong for where the
+  antenna now is would be held; the file is edited, the line deleted,
+  to leave the position alone.  No distance check.
+- A file of another model is refused; another serial or firmware is
+  one line on stderr, since crossing a firmware change is the point.
+  A key or table the tool does not know refuses the file before
+  anything is sent; a value outside the table's argument range is not
+  sent.  Anything else the receiver refuses is reported and the rest
+  go on.
+- Through a daemon it works by the daemon's query, so a restore needs
+  `--allow-control`; nothing was added to the daemon for it.
+
 ### Flashing over BDM runs a routine from RAM
 
 Over a BDM pod each separate memory access is a host round trip, while

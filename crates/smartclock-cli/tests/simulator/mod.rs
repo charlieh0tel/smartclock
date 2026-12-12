@@ -68,9 +68,23 @@ pub(crate) fn simulating_endless(
     receiver: Receiver,
     endless: Option<&'static str>,
 ) -> (String, Arc<Mutex<Vec<u8>>>) {
+    let (device, sent, _) = simulating_shared(receiver, endless);
+    (device, sent)
+}
+
+/// The receiver a simulator serves, shared by its connections.
+pub(crate) type Shared = Arc<Mutex<Receiver>>;
+
+/// [`simulating_endless`], and the receiver itself, to see what was
+/// done to it.
+pub(crate) fn simulating_shared(
+    receiver: Receiver,
+    endless: Option<&'static str>,
+) -> (String, Arc<Mutex<Vec<u8>>>, Shared) {
+    let receiver = SimTransport::new(receiver);
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let device = format!("tcp://{}", listener.local_addr().expect("address"));
-    let receiver = SimTransport::new(receiver);
+    let shared = Arc::clone(receiver.receiver());
     let sent = Arc::new(Mutex::new(Vec::new()));
     let log = Arc::clone(&sent);
     std::thread::spawn(move || {
@@ -83,7 +97,7 @@ pub(crate) fn simulating_endless(
             std::thread::spawn(move || serve(stream, port));
         }
     });
-    (device, sent)
+    (device, sent, shared)
 }
 
 pub(crate) fn text(sent: &Arc<Mutex<Vec<u8>>>) -> String {

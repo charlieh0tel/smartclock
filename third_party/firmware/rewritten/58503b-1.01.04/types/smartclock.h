@@ -2299,13 +2299,15 @@ typedef struct gps_state {
   uint16_t channel_word_lowest; /* +0x61c: gps_channel_word_lowest's */
 } gps_state;
 
+#include "../../common/types/satellite_view_cell.h"
+
 /* The satellites' map and hourly counts the Sat View page prints
  * (satellite_view_print), satellite_view, 0x324 bytes at 0x102206: what
  * satellite_view_gather gathers from the satellites on the channels
  * each time gpsm_task runs it (0x5349e), and satellite_view_clear
  * clears (0x5421c), the Z3816A 4001's at 0x101ee2, both unnamed there.
  * The map is a nibble for each 5 degrees of elevation, 0 to 85, and of
- * azimuth, 0 to 355: a symbol of satellite_view_characters, the level class of
+ * azimuth, 0 to 355: a satellite_view_cell, the level class of
  * a used satellite last seen there or the Doppler's sign of one tracked but not
  * used (0x54312 to 0x54470). */
 typedef struct satellite_view_state {

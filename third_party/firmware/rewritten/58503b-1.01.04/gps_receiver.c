@@ -1000,22 +1000,6 @@ void satellite_view_clear(void) {
   memset(satellite_view.doppler_bins, 0, sizeof satellite_view.doppler_bins);
 }
 
-/* The symbols of satellite_view' map, satellite_view_characters' indexes: none,
- * a used satellite's level class 1 to 9 or none, then one tracked but
- * not used, without a Doppler, rising, at its apex or setting, and one
- * seen both rising and setting there. */
-enum {
-  SKY_NONE = 0,
-  SKY_LEVEL_LOWEST = 1,
-  SKY_LEVEL_HIGHEST = 9,
-  SKY_USED_NO_LEVEL = 10,
-  SKY_UNUSED_NO_DOPPLER = 11,
-  SKY_RISING = 12,
-  SKY_APEX = 13,
-  SKY_SETTING = 14,
-  SKY_MIXED = 15,
-};
-
 /* A used satellite's level class, 1 to 9: an SS level past the
  * thresholds satellite_view_vp_levels lists, a C/N level in steps of 3 dB-Hz
  * from 26, below 32 class 1 (0x54378 to 0x543c2). */
@@ -1023,21 +1007,22 @@ static uint8_t sky_level_class(int16_t level) {
   static const int16_t CN_LOWEST = 32;
   static const int16_t CN_BASE = 26;
   static const int16_t CN_STEP = 3;
-  uint8_t level_class = SKY_LEVEL_LOWEST;
+  uint8_t level_class = SATELLITE_VIEW_LEVEL_LOWEST;
 
   if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
-    while (level_class < SKY_LEVEL_HIGHEST &&
+    while (level_class < SATELLITE_VIEW_LEVEL_HIGHEST &&
            satellite_view_vp_levels[level_class - 1] < level) {
       level_class++;
     }
     return level_class;
   }
   if (level < CN_LOWEST) {
-    return SKY_LEVEL_LOWEST;
+    return SATELLITE_VIEW_LEVEL_LOWEST;
   }
   int32_t steps = (level - CN_BASE) / CN_STEP;
 
-  return steps < SKY_LEVEL_HIGHEST ? (uint8_t)steps : SKY_LEVEL_HIGHEST;
+  return steps < SATELLITE_VIEW_LEVEL_HIGHEST ? (uint8_t)steps
+                                              : SATELLITE_VIEW_LEVEL_HIGHEST;
 }
 
 /* The satellites' Doppler, Hz, the empty entry's none. */
@@ -1045,18 +1030,19 @@ static const int16_t SKY_NO_DOPPLER = -0x8000;
 
 /* What a satellite on a channel puts in its map nibble, which holds
  * old, or 0 for no change (0x5434c to 0x54418): a used one its level
- * class, averaged with an old class, or SKY_USED_NO_LEVEL without a
+ * class, averaged with an old class, or SATELLITE_VIEW_USED without a
  * level where the nibble holds no class; one tracked but not used,
- * where the nibble holds no class and is not mixed, SKY_UNUSED_NO_DOPPLER
+ * where the nibble holds no class and is not mixed, SATELLITE_VIEW_TRACKED
  * without a Doppler on an empty nibble, else its Doppler's sign, within
  * APEX_HZ the apex, mixed where the nibble holds another sign. */
 static uint8_t sky_symbol(const satellite_list_entry* entry, uint8_t old) {
   static const int32_t APEX_HZ = 100;
-  const bool old_level = old != SKY_NONE && old <= SKY_LEVEL_HIGHEST;
+  const bool old_level =
+      old != SATELLITE_VIEW_NONE && old <= SATELLITE_VIEW_LEVEL_HIGHEST;
 
   if (entry->attempting == 0) {
     if (entry->level == -1) {
-      return old_level ? SKY_NONE : SKY_USED_NO_LEVEL;
+      return old_level ? SATELLITE_VIEW_NONE : SATELLITE_VIEW_USED;
     }
     uint8_t level_class = sky_level_class(entry->level);
 
@@ -1065,23 +1051,26 @@ static uint8_t sky_symbol(const satellite_list_entry* entry, uint8_t old) {
     }
     return level_class;
   }
-  if ((old != SKY_NONE && old <= SKY_USED_NO_LEVEL) || old == SKY_MIXED) {
-    return SKY_NONE;
+  if ((old != SATELLITE_VIEW_NONE && old <= SATELLITE_VIEW_USED) ||
+      old == SATELLITE_VIEW_MIXED) {
+    return SATELLITE_VIEW_NONE;
   }
   if (entry->cell.doppler == SKY_NO_DOPPLER) {
-    return old == SKY_NONE ? SKY_UNUSED_NO_DOPPLER : SKY_NONE;
+    return old == SATELLITE_VIEW_NONE ? SATELLITE_VIEW_TRACKED
+                                      : SATELLITE_VIEW_NONE;
   }
   uint8_t sign;
 
   if (abs(entry->cell.doppler) <= APEX_HZ) {
-    sign = SKY_APEX;
+    sign = SATELLITE_VIEW_APEX;
   } else if (entry->cell.doppler < 1) {
-    sign = SKY_SETTING;
+    sign = SATELLITE_VIEW_DESCENT;
   } else {
-    sign = SKY_RISING;
+    sign = SATELLITE_VIEW_ASCENT;
   }
-  if (sign != old && old >= SKY_RISING && old <= SKY_SETTING) {
-    sign = SKY_MIXED;
+  if (sign != old && old >= SATELLITE_VIEW_ASCENT &&
+      old <= SATELLITE_VIEW_DESCENT) {
+    sign = SATELLITE_VIEW_MIXED;
   }
   return sign;
 }
@@ -1153,7 +1142,7 @@ void satellite_view_gather(void) {
     uint8_t old = high ? *cell >> SKY_HIGH_SHIFT : *cell;
     uint8_t symbol = sky_symbol(entry, old & SKY_LOW_NIBBLE);
 
-    if (symbol != SKY_NONE) {
+    if (symbol != SATELLITE_VIEW_NONE) {
       *cell &= high ? SKY_LOW_NIBBLE : (uint8_t)~SKY_LOW_NIBBLE;
       *cell |= high ? (uint8_t)(symbol << SKY_HIGH_SHIFT) : symbol;
     }

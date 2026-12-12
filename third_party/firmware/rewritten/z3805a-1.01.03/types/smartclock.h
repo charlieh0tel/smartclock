@@ -3438,23 +3438,7 @@ typedef struct satellite_list_entry {
   satellite_screen_cell cell; /* +0x04 */
 } satellite_list_entry;
 
-/* What a Sat View cell shows, a nibble of satellite_view.cells, each the
- * index of its character in satellite_view_print's " 123456789*.^-v+"
- * (0x4f96e), as satellite_view_gather leaves it (0x4f4ca to 0x4f5a2). */
-typedef enum __attribute__((packed)) satellite_view_cell {
-  SKY_CELL_NONE = 0,
-  SKY_CELL_LEVEL_FIRST = 1, /* a used satellite's scaled signal
-                               strength, 1 to 9, averaged with the
-                               cell's last */
-  SKY_CELL_LEVEL_LAST = 9,
-  SKY_CELL_USED = 10,      /* used, with no signal strength */
-  SKY_CELL_ATTEMPTED = 11, /* on a channel and not used, with no
-                              Doppler */
-  SKY_CELL_DOPPLER_POSITIVE = 12,
-  SKY_CELL_DOPPLER_NEAR_ZERO = 13,
-  SKY_CELL_DOPPLER_NEGATIVE = 14,
-  SKY_CELL_DOPPLER_MIXED = 15, /* more than one of the three */
-} satellite_view_cell;
+#include "../../common/types/satellite_view_cell.h"
 
 /* satellite_view's hours: satellite_view_clear clears the 0x19 bytes as
  * one (0x4f39a). */

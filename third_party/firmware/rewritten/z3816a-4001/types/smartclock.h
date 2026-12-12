@@ -2048,21 +2048,7 @@ typedef struct oncore_leap_status_fields {
   uint8_t leap_second;
 } oncore_leap_status_fields;
 
-/* A cell of the satellite view's grid, four bits: the index of the
- * character satellite_view_print shows for it in " 123456789*.^-v+"
- * (0x524e6), as satellite_view_gather sets it (0x520cc to 0x52128). */
-typedef enum __attribute__((packed)) satellite_view_cell {
-  SATELLITE_VIEW_NONE = 0,
-  SATELLITE_VIEW_LEVEL_LOWEST = 1, /* used: its signal level, 1 to 9 */
-  SATELLITE_VIEW_LEVEL_HIGHEST = 9,
-  SATELLITE_VIEW_USED = 10,    /* used, its level unknown: '*' */
-  SATELLITE_VIEW_TRACKED = 11, /* tracked, not used, its Doppler unknown:
-                                  '.' */
-  SATELLITE_VIEW_ASCENT = 12,  /* tracked, its Doppler above 100 Hz: '^' */
-  SATELLITE_VIEW_APEX = 13,    /* within 100 Hz: '-' */
-  SATELLITE_VIEW_DESCENT = 14, /* below: 'v' */
-  SATELLITE_VIEW_MIXED = 15,   /* seen two of those ways: '+' */
-} satellite_view_cell;
+#include "../../common/types/satellite_view_cell.h"
 
 /* An hour's Doppler ranges in the satellite view, a bit for each of 14
  * ranges of 500 Hz, from +3000 Hz down, as satellite_view_gather bins

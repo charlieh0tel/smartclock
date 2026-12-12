@@ -594,23 +594,25 @@ static uint8_t sky_cell_used(int16_t level, uint8_t old) {
   static const int16_t LEVEL_BASE = 36;
   static const int16_t LEVEL_STEP = 2;
   const bool leveled =
-      old >= SKY_CELL_LEVEL_FIRST && old <= SKY_CELL_LEVEL_LAST;
+      old >= SATELLITE_VIEW_LEVEL_LOWEST && old <= SATELLITE_VIEW_LEVEL_HIGHEST;
 
   if (level == -1) {
-    return leveled ? SKY_CELL_NONE : SKY_CELL_USED;
+    return leveled ? SATELLITE_VIEW_NONE : SATELLITE_VIEW_USED;
   }
-  uint8_t scaled = SKY_CELL_LEVEL_FIRST;
+  uint8_t scaled = SATELLITE_VIEW_LEVEL_LOWEST;
 
   if (level >= WEAKEST) {
     const int32_t steps = (level - LEVEL_BASE) / LEVEL_STEP;
 
-    scaled = steps < SKY_CELL_LEVEL_LAST ? (uint8_t)steps : SKY_CELL_LEVEL_LAST;
+    scaled = steps < SATELLITE_VIEW_LEVEL_HIGHEST
+                 ? (uint8_t)steps
+                 : SATELLITE_VIEW_LEVEL_HIGHEST;
   }
   return leveled ? (uint8_t)((old + scaled) >> 1) : scaled;
 }
 
 /* A cell of a satellite on a channel and not used, which leaves a
- * cell that has a level, USED or MIXED as it is: ATTEMPTED in an empty
+ * cell that has a level, USED or MIXED as it is: TRACKED in an empty
  * cell with no Doppler, else the Doppler's sign, near zero within
  * NEAR_ZERO, and MIXED where the cell has another of the three
  * (0x4f524 to 0x4f5a2). */
@@ -618,20 +620,21 @@ static uint8_t sky_cell_attempted(int16_t doppler, uint8_t old) {
   static const int16_t NO_DOPPLER = -32768;
   static const int32_t NEAR_ZERO = 100;
 
-  if ((old >= SKY_CELL_LEVEL_FIRST && old <= SKY_CELL_USED) ||
-      old == SKY_CELL_DOPPLER_MIXED) {
-    return SKY_CELL_NONE;
+  if ((old >= SATELLITE_VIEW_LEVEL_LOWEST && old <= SATELLITE_VIEW_USED) ||
+      old == SATELLITE_VIEW_MIXED) {
+    return SATELLITE_VIEW_NONE;
   }
   if (doppler == NO_DOPPLER) {
-    return old == SKY_CELL_NONE ? SKY_CELL_ATTEMPTED : SKY_CELL_NONE;
+    return old == SATELLITE_VIEW_NONE ? SATELLITE_VIEW_TRACKED
+                                      : SATELLITE_VIEW_NONE;
   }
-  const uint8_t sign = abs(doppler) <= NEAR_ZERO ? SKY_CELL_DOPPLER_NEAR_ZERO
-                       : doppler > 0             ? SKY_CELL_DOPPLER_POSITIVE
-                                                 : SKY_CELL_DOPPLER_NEGATIVE;
+  const uint8_t sign = abs(doppler) <= NEAR_ZERO ? SATELLITE_VIEW_APEX
+                       : doppler > 0             ? SATELLITE_VIEW_ASCENT
+                                                 : SATELLITE_VIEW_DESCENT;
 
-  return sign != old && old >= SKY_CELL_DOPPLER_POSITIVE &&
-                 old <= SKY_CELL_DOPPLER_NEGATIVE
-             ? SKY_CELL_DOPPLER_MIXED
+  return sign != old && old >= SATELLITE_VIEW_ASCENT &&
+                 old <= SATELLITE_VIEW_DESCENT
+             ? SATELLITE_VIEW_MIXED
              : sign;
 }
 
@@ -682,7 +685,7 @@ void satellite_view_gather(void) {
                              ? sky_cell_used(entry->level, old)
                              : sky_cell_attempted(entry->cell.doppler, old);
 
-    if (code == SKY_CELL_NONE) {
+    if (code == SATELLITE_VIEW_NONE) {
       continue;
     }
     if (upper) {

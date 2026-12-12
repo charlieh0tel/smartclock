@@ -2763,15 +2763,7 @@ typedef enum __attribute__((packed)) ptest_state {
   PTEST_STATE_FAILED = 4,
 } ptest_state;
 
-/* :DIAGnostic:ROSCillator:PTESt:STATe?'s first item's choices, its
- * response's list (0x58202). */
-typedef enum __attribute__((packed)) scpi_diagnostic_ptest_state_choice {
-  SCPI_DIAGNOSTIC_PTEST_ARM = 0,
-  SCPI_DIAGNOSTIC_PTEST_FAIL = 1,
-  SCPI_DIAGNOSTIC_PTEST_OFF = 2,
-  SCPI_DIAGNOSTIC_PTEST_PASS = 3,
-  SCPI_DIAGNOSTIC_PTEST_RUN = 4,
-} scpi_diagnostic_ptest_state_choice;
+#include "../../common/types/scpi_diagnostic_ptest_state_choice.h"
 
 /* Which time uncertainty the test takes, :PTESt:TYPE's value: its setter
  * stores 0 for PREDicted and 1 for MEASured (0x3f084), pll's

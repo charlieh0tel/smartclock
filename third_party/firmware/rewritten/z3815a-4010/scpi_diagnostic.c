@@ -1146,8 +1146,8 @@ int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_TTHR(void* parameters,
 /* :DIAGnostic:ROSCillator:PTESt:STATe?'s response: the test's state's
  * choice, then its passes. */
 typedef struct scpi_diagnostic_ptest_state {
-  uint16_t state;  /* +0x00 */
-  uint16_t passes; /* +0x02 */
+  scpi_diagnostic_ptest_state_choice state; /* +0x00 */
+  uint16_t passes;                          /* +0x02 */
 } scpi_diagnostic_ptest_state;
 
 /* :DIAGnostic:ROSCillator:PTESt:STATe?: the test's state, OFF for any

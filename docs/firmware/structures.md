@@ -2068,9 +2068,9 @@ overlay: Ghidra made the reference in plain RAM, where nothing is.
 area, `psos_config.data_area`; the code reaches it through the
 configuration and A6, never by its address.
 
-Outside RAM and ROM: `lamp_latch` (`0x300000`), `fpga_port`
-(`0x304000`, the four registers `fpga_write` writes), `efc_strobe`
-(`0x306000`), the EEPROM records above, `nv_records` typed
+Outside RAM and ROM: `lamp_latch` (`0x300000`, a `lamp_latch_bit`),
+`fpga_port` (`0x304000`, the four registers `fpga_write` writes),
+`efc_strobe` (`0x306000`), the EEPROM records above, `nv_records` typed
 `nv_record[2]`.  `crash 0` writes a long to `0x700000`, where no chip
 select answers and Ghidra has no memory to label.
 

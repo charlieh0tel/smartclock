@@ -1738,6 +1738,15 @@ typedef enum __attribute__((packed)) klok_event_class {
     KLOK_EVENT_LIFETIME=2
 } klok_event_class;
 
+typedef enum __attribute__((packed)) lamp_latch_bit {
+    LAMP_LATCH_ENABLED=1,
+    LAMP_LATCH_ACTIVE=2,
+    LAMP_LATCH_ALARM=4,
+    LAMP_LATCH_GPS_LOCK=16,
+    LAMP_LATCH_HOLDOVER=32,
+    LAMP_LATCH_ALL=255
+} lamp_latch_bit;
+
 typedef struct lifetime_record lifetime_record, *Plifetime_record;
 
 struct lifetime_record {
@@ -3720,6 +3729,7 @@ _Static_assert(sizeof(io_jump) == 6, "io_jump");
 _Static_assert(sizeof(io_stub) == 6, "io_stub");
 _Static_assert(sizeof(klok_entry) == 26, "klok_entry");
 _Static_assert(sizeof(klok_event_class) == 1, "klok_event_class");
+_Static_assert(sizeof(lamp_latch_bit) == 1, "lamp_latch_bit");
 _Static_assert(sizeof(lifetime_record) == 32, "lifetime_record");
 _Static_assert(sizeof(lifetime_state) == 12, "lifetime_state");
 _Static_assert(sizeof(log_entry) == 20, "log_entry");
@@ -7146,7 +7156,7 @@ extern uint16_t installer_atexit_count; /* 0010b0bc */
 extern uint32_t installer_rand_seed; /* 0010b0be */
 extern int32_t installer_errno; /* 0010b0c2 */
 extern volatile duart_registers duart; /* 00200000 */
-extern volatile uint8_t lamp_latch; /* 00300000 */
+extern volatile lamp_latch_bit lamp_latch; /* 00300000 */
 extern volatile uint8_t fpga_port[4]; /* 00304000 */
 extern volatile uint8_t efc_strobe; /* 00306000 */
 extern parameter_record eeprom_parameter_record; /* 00400000 */

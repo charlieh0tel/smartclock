@@ -43,13 +43,14 @@ The stock `58503a-3704.bin`, written the same way without
 ## Result
 
 Bench unit 3710A01056, 2026-12-11, both outputs into 50 Ω through
-cables of equal length, about 2.6 V:
+cables of close to the same length, about 2.6 V:
 
 | | J4 | Rear 1 PPS |
 | --- | --- | --- |
 | Rise | 18.182 ns | 20.698 ns |
 | Rising edge after the reference's | 1.0387 µs | 1.0398 µs |
 
-J4 led the rear output by 1.157 ns.  The unit locked, with no alarm.
+J4 led the rear output by 1.157 ns, which may be the cables' lengths.
+The unit locked, with no alarm.
 
 ![The rear 1 PPS (channel 2) and J4 (channel 4), each into 50 Ω, triggered on a reference clock 1 µs ahead of the second (channel 1); channel 3 is not the receiver's](images/58503A-60001_RevC/58503a-j4-j5-scope.png)

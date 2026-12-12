@@ -1,3 +1,21 @@
+smartclockmon (1.10.14-1) unstable; urgency=low
+
+  * smartclockd copies the receiver's reset-cause log
+    (:DIAGnostic:SLOG) into its log: it asks the count once a minute
+    and reads the entries when it grows.  The web view's journal lists
+    them under a "reset log" tab.  The receiver writes an entry only on
+    a warm start (an exception, a crash message or the watchdog), not
+    at power-on.
+  * The command table gains the reset-cause log's count, its
+    per-entry read and its clear.
+  * The receivers' logs move to schema 14: a receiver_reset_log table
+    for the reset-cause log.  The daemon upgrades a log the first time
+    it opens it; a daemon older than this one refuses a log this one
+    has opened, so copy each log first if you may need to go back
+    (docs/running.md, "Upgrading").
+
+ -- Christopher Hoover <ch@murgatroid.com>  Sat, 12 Dec 2026 10:32:22 -0800
+
 smartclockmon (1.10.13-1) unstable; urgency=low
 
   * smartclock-cli save-settings writes a receiver's settings to a

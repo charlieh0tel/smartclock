@@ -1515,8 +1515,6 @@ typedef enum __attribute__((packed)) oncore_raim_status {
     ONCORE_RAIM_NEITHER=2
 } oncore_raim_status;
 
-typedef struct nmea_gsv_satellite nmea_gsv_satellite, *Pnmea_gsv_satellite;
-
 typedef enum __attribute__((packed)) oncore_channel_mode {
     ONCORE_CODE_SEARCH=0,
     ONCORE_CODE_ACQUIRE=1,
@@ -1528,6 +1526,8 @@ typedef enum __attribute__((packed)) oncore_channel_mode {
     ONCORE_EPHEMERIS_ACQUIRE=7,
     ONCORE_AVAILABLE_FOR_POSITION=8
 } oncore_channel_mode;
+
+typedef struct nmea_gsv_satellite nmea_gsv_satellite, *Pnmea_gsv_satellite;
 
 typedef enum __attribute__((packed)) oncore_health {
     ONCORE_HEALTHY=0,
@@ -9937,7 +9937,7 @@ int32_t primary_trap_7();
 uint32_t enter_supervisor(void);
 void busy_wait(uint32_t param_1);
 void sleep_seconds(float param_1);
-latch_bit latch_bits_set(latch_bit param_1,char param_2);
+latch_bit latch_bits_set(latch_bit bits,char set);
 uint8_t latch_bits_write(latch_bit set,latch_bit clear);
 void latch_lamps_write(latch_bit lamps);
 void latch_rewrite(void);
@@ -33607,7 +33607,7 @@ __exception void primary_user_64(void)
         fatal_error("SCI isr signaling SIGINTR");
       }
       if (sci.xon_xoff != 0) {
-        sci.flow = sci.flow & 0x7f;
+        sci.flow = sci.flow & ~DUART_FLOW_XOFF_RECEIVED;
       }
       if (sci.reconfiguring == 0) {
         uVar1 = qsm.sccr1;
@@ -33615,13 +33615,15 @@ __exception void primary_user_64(void)
       }
     }
     else if (local_6 == 0x11) {
-      if ((sci.xon_xoff != 0) && (sci.flow = sci.flow & 0x7f, sci.reconfiguring == 0)) {
+      if ((sci.xon_xoff != 0) &&
+         (sci.flow = sci.flow & ~DUART_FLOW_XOFF_RECEIVED, sci.reconfiguring == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 | 0x80;
       }
     }
     else if (local_6 == 0x13) {
-      if ((sci.xon_xoff != 0) && (sci.flow = sci.flow | 0x80, sci.async_allowed == 0)) {
+      if ((sci.xon_xoff != 0) &&
+         (sci.flow = sci.flow | DUART_FLOW_XOFF_RECEIVED, sci.async_allowed == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 & 0xff7f;
       }
@@ -33634,7 +33636,7 @@ __exception void primary_user_64(void)
         sci.receive_errors = sci.receive_errors | 8;
       }
       if (((uint8_t)(sci_ring.read - sci_ring.write) < 0x40) &&
-         (sci.flow = sci.flow | 0x20, sci.xon_xoff != 0)) {
+         (sci.flow = sci.flow | DUART_FLOW_XOFF_SENT, sci.xon_xoff != 0)) {
         sci_putc_polled(0x13);
       }
       error = psos_signal_v(sci_exchanges.read_token.task,0x40);

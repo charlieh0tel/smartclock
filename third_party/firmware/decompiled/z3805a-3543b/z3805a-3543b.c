@@ -32104,7 +32104,7 @@ __exception void primary_user_64(void)
         fatal_error("SCI isr signaling SIGINTR");
       }
       if (sci.xon_xoff != 0) {
-        sci.flow = sci.flow & 0x7f;
+        sci.flow = sci.flow & ~DUART_FLOW_XOFF_RECEIVED;
       }
       if (sci.reconfiguring == 0) {
         uVar1 = qsm.sccr1;
@@ -32112,13 +32112,15 @@ __exception void primary_user_64(void)
       }
     }
     else if (local_6 == 0x11) {
-      if ((sci.xon_xoff != 0) && (sci.flow = sci.flow & 0x7f, sci.reconfiguring == 0)) {
+      if ((sci.xon_xoff != 0) &&
+         (sci.flow = sci.flow & ~DUART_FLOW_XOFF_RECEIVED, sci.reconfiguring == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 | 0x80;
       }
     }
     else if (local_6 == 0x13) {
-      if ((sci.xon_xoff != 0) && (sci.flow = sci.flow | 0x80, sci.async_allowed == 0)) {
+      if ((sci.xon_xoff != 0) &&
+         (sci.flow = sci.flow | DUART_FLOW_XOFF_RECEIVED, sci.async_allowed == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 & 0xff7f;
       }
@@ -32131,7 +32133,7 @@ __exception void primary_user_64(void)
         sci.receive_errors = sci.receive_errors | 8;
       }
       if (((uint8_t)(sci_ring.read - sci_ring.write) < 0x40) &&
-         (sci.flow = sci.flow | 0x20, sci.xon_xoff != 0)) {
+         (sci.flow = sci.flow | DUART_FLOW_XOFF_SENT, sci.xon_xoff != 0)) {
         sci_putc_polled(0x13);
       }
       error = psos_signal_v(sci_exchanges.read_token.task,0x40);

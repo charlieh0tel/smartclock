@@ -1,3 +1,19 @@
+smartclockmon (1.10.13-1) unstable; urgency=low
+
+  * smartclock-cli save-settings writes a receiver's settings to a
+    TOML file, sending only queries; restore-settings sends those that
+    differ, in an order that suits a survey, and confirms each.  A
+    firmware of another revision refuses the stored settings at
+    power-up and takes its defaults; this carries them across.  The
+    serial port's settings are saved and compared, never sent, and
+    --dry-run only queries.
+  * The command table gains the 58503A's status register enables and
+    transition filters as set commands, so smartclockd takes them
+    with --allow-control.
+  * The logs stay at schema 13.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Fri, 11 Dec 2026 20:39:28 -0800
+
 smartclockmon (1.10.12-1) unstable; urgency=low
 
   * smartclock-cli flash says what it did: with no --device, that the

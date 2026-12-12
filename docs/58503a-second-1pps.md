@@ -6,9 +6,12 @@ output.  The second 10 MHz is `58503a-second-10mhz.md`.
 
 ## Why
 
-J4 is buffered from the FPGA's pin 14.  The 58503A's design puts the
-alarm there; the Z3805A's puts the 1 PPS there
-(`hardware-investigations.md`, item 19).
+J4 is buffered from the FPGA's pin 14, the rear output from pin 83.
+Both designs put the 1 PPS on pin 83 through a registered I/O block.
+On pin 14 the 58503A's design passes the alarm through, unregistered;
+the Z3805A's puts the same 1 PPS there, registered as pin 83's is, so
+the two edges leave on one clock (`firmware/fpga-comparison.md`,
+"Outputs"; `hardware-investigations.md`, item 19).
 
 ## The image
 

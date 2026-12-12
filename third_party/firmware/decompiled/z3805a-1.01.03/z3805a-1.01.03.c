@@ -1576,7 +1576,7 @@ struct oncore_date_fields {
 
 struct oncore_raim_channel {
     uint8_t satellite;
-    uint8_t mode;
+    enum oncore_channel_mode mode;
     uint32_t time_estimate;
 };
 
@@ -1857,7 +1857,7 @@ struct gps_state {
     uint8_t field_6cc;
     uint8_t field_6cd;
     enum oncore_leap_pending leap_second_announced;
-    uint8_t utc_offset;
+    int8_t utc_offset;
     uint8_t field_6d0;
     uint8_t field_6d1;
     uint16_t leap_year;

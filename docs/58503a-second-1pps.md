@@ -48,8 +48,8 @@ cables of close to the same length, about 2.6 V:
 
 | | J4 | Rear 1 PPS |
 | --- | --- | --- |
-| Rise time | 18.182 ns | 20.698 ns |
 | Rising edge | 0 | +1.157 ns |
+| Rise time | 18.182 ns | 20.698 ns |
 
 The two pulses come out together: the rear output's edge was 1.157 ns
 after J4's, which may be the cables' lengths.  The unit locked, with

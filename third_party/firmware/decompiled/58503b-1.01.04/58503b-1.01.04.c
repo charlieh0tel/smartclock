@@ -3301,6 +3301,18 @@ struct satellite_sets {
     uint8_t field_29;
 };
 
+typedef enum __attribute__((packed)) satellite_view_cell {
+    SATELLITE_VIEW_NONE=0,
+    SATELLITE_VIEW_LEVEL_LOWEST=1,
+    SATELLITE_VIEW_LEVEL_HIGHEST=9,
+    SATELLITE_VIEW_USED=10,
+    SATELLITE_VIEW_TRACKED=11,
+    SATELLITE_VIEW_ASCENT=12,
+    SATELLITE_VIEW_APEX=13,
+    SATELLITE_VIEW_DESCENT=14,
+    SATELLITE_VIEW_MIXED=15
+} satellite_view_cell;
+
 typedef struct satellite_view_state satellite_view_state, *Psatellite_view_state;
 
 struct satellite_view_state {
@@ -4547,6 +4559,7 @@ _Static_assert(sizeof(satellite_list_entry) == 10, "satellite_list_entry");
 _Static_assert(sizeof(satellite_list_kind) == 1, "satellite_list_kind");
 _Static_assert(sizeof(satellite_screen_cell) == 6, "satellite_screen_cell");
 _Static_assert(sizeof(satellite_sets) == 42, "satellite_sets");
+_Static_assert(sizeof(satellite_view_cell) == 1, "satellite_view_cell");
 _Static_assert(sizeof(satellite_view_state) == 804, "satellite_view_state");
 _Static_assert(sizeof(sci_driver) == 30, "sci_driver");
 _Static_assert(sizeof(sci_exchange_state) == 56, "sci_exchange_state");

@@ -3508,15 +3508,15 @@ struct satellite_sets {
 };
 
 typedef enum __attribute__((packed)) satellite_view_cell {
-    SKY_CELL_NONE=0,
-    SKY_CELL_LEVEL_FIRST=1,
-    SKY_CELL_LEVEL_LAST=9,
-    SKY_CELL_USED=10,
-    SKY_CELL_ATTEMPTED=11,
-    SKY_CELL_DOPPLER_POSITIVE=12,
-    SKY_CELL_DOPPLER_NEAR_ZERO=13,
-    SKY_CELL_DOPPLER_NEGATIVE=14,
-    SKY_CELL_DOPPLER_MIXED=15
+    SATELLITE_VIEW_NONE=0,
+    SATELLITE_VIEW_LEVEL_LOWEST=1,
+    SATELLITE_VIEW_LEVEL_HIGHEST=9,
+    SATELLITE_VIEW_USED=10,
+    SATELLITE_VIEW_TRACKED=11,
+    SATELLITE_VIEW_ASCENT=12,
+    SATELLITE_VIEW_APEX=13,
+    SATELLITE_VIEW_DESCENT=14,
+    SATELLITE_VIEW_MIXED=15
 } satellite_view_cell;
 
 typedef struct satellite_view_hours satellite_view_hours, *Psatellite_view_hours;

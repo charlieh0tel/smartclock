@@ -119,15 +119,6 @@ void holdover_recovery_limit_ignore(int32_t index, int32_t source) {
   }
 }
 
-/* :HOLDover:WAITing?'s choices, the node's list (0x5e53a). */
-enum {
-  SCPI_SOURCE_ROSCILLATOR_WAITING_ERR = 0,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_GPS = 1,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_HARD = 2,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_LIM = 3,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_NONE = 4,
-};
-
 /* :HOLDover:DURation:STATus:THReshold1, the holdover duration that sets
  * :EXCeeded; another suffix is an undefined header (0x3f97c). */
 int32_t scpi_set_SOURce_ROSCillator_HOLDover_DURation_STATus_THR(
@@ -151,7 +142,7 @@ int32_t scpi_set_SOURce_ROSCillator_HOLDover_DURation_STATus_THR(
 int32_t scpi_query_SOURce_ROSCillator_HOLDover_WAITing(void* parameters,
                                                        void* response,
                                                        scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_source_holdover_waiting_choice* choice = response;
 
   if (scpi_source_roscillator_mode() == PLL_MODE_HOLDOVER) {
     uint16_t sr = set_interrupt_mask(CPU_IPL_1);

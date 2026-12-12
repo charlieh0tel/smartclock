@@ -3439,6 +3439,21 @@ struct scpi_decimal {
     int16_t exponent;
 };
 
+typedef enum __attribute__((packed)) scpi_diagnostic_acurrent_state_choice {
+    SCPI_DIAGNOSTIC_ACURRENT_MAX=0,
+    SCPI_DIAGNOSTIC_ACURRENT_MIN=1,
+    SCPI_DIAGNOSTIC_ACURRENT_NORM=2,
+    SCPI_DIAGNOSTIC_ACURRENT_ERR=3,
+    SCPI_DIAGNOSTIC_ACURRENT_STATE_CHOICE_MAX=65535
+} scpi_diagnostic_acurrent_state_choice;
+
+typedef enum __attribute__((packed)) scpi_diagnostic_efc_mode_choice {
+    SCPI_DIAGNOSTIC_EFC_NORMAL=0,
+    SCPI_DIAGNOSTIC_EFC_TIMED=1,
+    SCPI_DIAGNOSTIC_EFC_USER=2,
+    SCPI_DIAGNOSTIC_EFC_MODE_CHOICE_MAX=65535
+} scpi_diagnostic_efc_mode_choice;
+
 typedef enum __attribute__((packed)) scpi_diagnostic_ptest_state_choice {
     SCPI_DIAGNOSTIC_PTEST_ARM=0,
     SCPI_DIAGNOSTIC_PTEST_FAIL=1,
@@ -3448,6 +3463,12 @@ typedef enum __attribute__((packed)) scpi_diagnostic_ptest_state_choice {
     SCPI_DIAGNOSTIC_PTEST_STATE_CHOICE_MAX=65535
 } scpi_diagnostic_ptest_state_choice;
 
+typedef enum __attribute__((packed)) scpi_diagnostic_ptest_type_choice {
+    SCPI_DIAGNOSTIC_PTEST_MEAS=0,
+    SCPI_DIAGNOSTIC_PTEST_PRED=1,
+    SCPI_DIAGNOSTIC_PTEST_TYPE_CHOICE_MAX=65535
+} scpi_diagnostic_ptest_type_choice;
+
 typedef struct scpi_double_step scpi_double_step, *Pscpi_double_step;
 
 typedef double (scpi_double_step_function)(struct scpi_double_step *, double *, int32_t);
@@ -3456,6 +3477,12 @@ struct scpi_double_step {
     double value;
     scpi_double_step_function *function;
 };
+
+typedef enum __attribute__((packed)) scpi_douglas_duration_choice {
+    SCPI_DOUGLAS_MAXIMUM=0,
+    SCPI_DOUGLAS_MINIMUM=1,
+    SCPI_DOUGLAS_INFINITY=2
+} scpi_douglas_duration_choice;
 
 typedef struct scpi_error_message scpi_error_message, *Pscpi_error_message;
 
@@ -3575,6 +3602,15 @@ struct scpi_setting_param {
     void *group_cell;
 };
 
+typedef enum __attribute__((packed)) scpi_source_holdover_waiting_choice {
+    SCPI_SOURCE_ROSCILLATOR_WAITING_ERR=0,
+    SCPI_SOURCE_ROSCILLATOR_WAITING_GPS=1,
+    SCPI_SOURCE_ROSCILLATOR_WAITING_HARD=2,
+    SCPI_SOURCE_ROSCILLATOR_WAITING_LIM=3,
+    SCPI_SOURCE_ROSCILLATOR_WAITING_NONE=4,
+    SCPI_SOURCE_HOLDOVER_WAITING_CHOICE_MAX=65535
+} scpi_source_holdover_waiting_choice;
+
 typedef int32_t scpi_staged_values[3];
 
 typedef struct scpi_step scpi_step, *Pscpi_step;
@@ -3585,6 +3621,20 @@ struct scpi_step {
     uint32_t value;
     scpi_step_function *function;
 };
+
+typedef enum __attribute__((packed)) scpi_system_communicate_choice {
+    SCPI_SYSTEM_SERIAL1=0,
+    SCPI_SYSTEM_SERIAL2=1,
+    SCPI_SYSTEM_COMMUNICATE_CHOICE_MAX=65535
+} scpi_system_communicate_choice;
+
+typedef enum __attribute__((packed)) scpi_system_parity_choice {
+    SCPI_SYSTEM_PARITY_EVEN=0,
+    SCPI_SYSTEM_PARITY_NONE=1,
+    SCPI_SYSTEM_PARITY_ODD=2,
+    SCPI_SYSTEM_PARITY_ONE=3,
+    SCPI_SYSTEM_PARITY_CHOICE_MAX=65535
+} scpi_system_parity_choice;
 
 typedef int (scpi_task_print_function)(char *, ...);
 
@@ -4228,8 +4278,12 @@ _Static_assert(sizeof(scpi_child_list) == 6, "scpi_child_list");
 _Static_assert(sizeof(scpi_choices) == 8, "scpi_choices");
 _Static_assert(sizeof(scpi_context) == 34, "scpi_context");
 _Static_assert(sizeof(scpi_decimal) == 20, "scpi_decimal");
+_Static_assert(sizeof(scpi_diagnostic_acurrent_state_choice) == 2, "scpi_diagnostic_acurrent_state_choice");
+_Static_assert(sizeof(scpi_diagnostic_efc_mode_choice) == 2, "scpi_diagnostic_efc_mode_choice");
 _Static_assert(sizeof(scpi_diagnostic_ptest_state_choice) == 2, "scpi_diagnostic_ptest_state_choice");
+_Static_assert(sizeof(scpi_diagnostic_ptest_type_choice) == 2, "scpi_diagnostic_ptest_type_choice");
 _Static_assert(sizeof(scpi_double_step) == 12, "scpi_double_step");
+_Static_assert(sizeof(scpi_douglas_duration_choice) == 1, "scpi_douglas_duration_choice");
 _Static_assert(sizeof(scpi_error_message) == 6, "scpi_error_message");
 _Static_assert(sizeof(scpi_float_resolution) == 6, "scpi_float_resolution");
 _Static_assert(sizeof(scpi_handler) == 10, "scpi_handler");
@@ -4251,7 +4305,10 @@ _Static_assert(sizeof(scpi_precise_double) == 12, "scpi_precise_double");
 _Static_assert(sizeof(scpi_resolution_array) == 12, "scpi_resolution_array");
 _Static_assert(sizeof(scpi_response_item) == 10, "scpi_response_item");
 _Static_assert(sizeof(scpi_setting_param) == 28, "scpi_setting_param");
+_Static_assert(sizeof(scpi_source_holdover_waiting_choice) == 2, "scpi_source_holdover_waiting_choice");
 _Static_assert(sizeof(scpi_step) == 8, "scpi_step");
+_Static_assert(sizeof(scpi_system_communicate_choice) == 2, "scpi_system_communicate_choice");
+_Static_assert(sizeof(scpi_system_parity_choice) == 2, "scpi_system_parity_choice");
 _Static_assert(sizeof(scpi_token) == 38, "scpi_token");
 _Static_assert(sizeof(scpi_token_block) == 6, "scpi_token_block");
 _Static_assert(sizeof(scpi_token_non_decimal) == 6, "scpi_token_non_decimal");

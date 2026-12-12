@@ -7,11 +7,6 @@
 /* SCPI's infinity, 9.9E37, which a duration of INF is. */
 static const float SCPI_DOUGLAS_INFINITE = 9.9e37f;
 
-/* :DOUGlas:DURation's keywords, by their indexes in its list: INF's. */
-enum {
-  SCPI_DOUGLAS_INFINITY = 2,
-};
-
 /* The duration :DOUGlas:DURation takes no number past, 2^31 seconds
  * (0x2e7ee). */
 static const float SCPI_DOUGLAS_LONGEST = 2147483648.0f;

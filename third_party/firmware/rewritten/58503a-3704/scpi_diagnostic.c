@@ -478,14 +478,6 @@ int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_DATA(void* parameters,
   return 0;
 }
 
-/* :DIAGnostic:ROSCillator:EFControl:MODE's choices, the node's list
- * (0x569f8). */
-enum {
-  SCPI_DIAGNOSTIC_EFC_NORMAL = 0,
-  SCPI_DIAGNOSTIC_EFC_TIMED = 1,
-  SCPI_DIAGNOSTIC_EFC_USER = 2,
-};
-
 /* :DIAGnostic:ROSCillator:EFControl:MODE NORM, TIM or USER, as
  * diag_efc_mode's EFC_MODE_NORMAL, _TIMED and _USER, by pllc
  * (0x2b5a8). */
@@ -511,7 +503,7 @@ int32_t scpi_set_DIAGnostic_ROSCillator_EFControl_MODE(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_MODE(void* parameters,
                                                          void* response,
                                                          scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_diagnostic_efc_mode_choice* choice = response;
 
   if (diag_efc_mode == EFC_MODE_USER) {
     *choice = SCPI_DIAGNOSTIC_EFC_USER;

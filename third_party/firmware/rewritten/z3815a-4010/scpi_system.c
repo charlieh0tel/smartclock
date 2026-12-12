@@ -64,15 +64,6 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_PROMpt(void* parameters,
  * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
-/* :COMMunicate?'s choices, which :COMMunicate:ALARm? gives for a port:
- * SERial1, DUART channel B, duartb_settings', and SERial2, the SCI,
- * sci_settings'.  A :COMMunicate node's path word is the port layer's
- * number instead, SCPI_PORT_DUART_B or SCPI_PORT_SCI (scpi.h). */
-enum {
-  SCPI_SYSTEM_SERIAL1 = 0,
-  SCPI_SYSTEM_SERIAL2 = 1,
-};
-
 static const int32_t SCPI_SYSTEM_SEVEN_BITS = 7;
 
 static const int32_t SCPI_SYSTEM_EIGHT_BITS = 8;
@@ -94,7 +85,7 @@ typedef struct scpi_system_port_number {
  * console's; else SERial2 (0x4418e). */
 int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
                                       scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_system_communicate_choice* choice = response;
 
   *choice = (int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCPI
                 ? SCPI_SYSTEM_SERIAL1
@@ -224,7 +215,7 @@ static int32_t scpi_system_port_query(int16_t port,
 int32_t scpi_query_SYSTem_COMMunicate_ALARm(void* parameters, void* response,
                                             scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_communicate_choice* choice = response;
 
   if (*port == SCPI_PORT_DUART_B) {
     *choice = SCPI_SYSTEM_SERIAL1;
@@ -308,20 +299,12 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
   return 0;
 }
 
-/* :COMMunicate:SERial:RECeive:PARity:TYPE's choices, the node's list. */
-enum {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-};
-
 /* :COMMunicate:ALARm:RECeive:PARity:TYPE?, either port's; a code out of
  * range answers nothing (0x4478c, its jump table at 0x447d8). */
 int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
   serial_parity parity;
 
   if (*port == SCPI_PORT_DUART_B) {

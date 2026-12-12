@@ -49,15 +49,6 @@ int32_t scpi_set_SYSTem_PON(void* parameters, void* response, scpi_call* call) {
   return 0;
 }
 
-/* :COMMunicate?'s choices, which :COMMunicate:ALARm? gives for a port:
- * SERial1, DUART channel B, duartb_settings', and SERial2, the SCI,
- * sci_settings'.  A :COMMunicate node's path word is the port layer's
- * number instead, SCPI_PORT_DUART_B or SCPI_PORT_SCI (scpi.h). */
-enum {
-  SCPI_SYSTEM_SERIAL1 = 0,
-  SCPI_SYSTEM_SERIAL2 = 1,
-};
-
 static const int32_t SCPI_SYSTEM_SEVEN_BITS = 7;
 
 static const int32_t SCPI_SYSTEM_EIGHT_BITS = 8;
@@ -119,14 +110,6 @@ static const int32_t SCPI_SYSTEM_BAUD_19200 = 19200;
 
 static const int32_t SCPI_SYSTEM_ONE_STOP_BIT = 1;
 
-/* :COMMunicate:SERial:RECeive:PARity:TYPE's choices, the node's list. */
-enum {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-};
-
 /* Sends a setting of the port's to pllc, DUART channel B's or the SCI's
  * descriptor, else reports an undefined header. */
 static void scpi_system_port_set(int16_t port, scpi_setting_param* duartb,
@@ -145,7 +128,7 @@ static void scpi_system_port_set(int16_t port, scpi_setting_param* duartb,
  * console's; else SERial2 (0x31928). */
 int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
                                       scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_system_communicate_choice* choice = response;
 
   *choice = (int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCPI
                 ? SCPI_SYSTEM_SERIAL1
@@ -220,7 +203,7 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_SBITs(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_ALARm(void* parameters, void* response,
                                             scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_communicate_choice* choice = response;
 
   if (*port == SCPI_PORT_DUART_B) {
     *choice = SCPI_SYSTEM_SERIAL1;
@@ -298,7 +281,7 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
   serial_parity parity;
 
   if (*port == SCPI_PORT_DUART_B) {

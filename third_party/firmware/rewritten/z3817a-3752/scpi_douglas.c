@@ -71,14 +71,6 @@ int32_t scpi_set_DOUGlas_STATe(void* parameters, void* response,
   return 0;
 }
 
-/* The keywords :DOUGlas:DURation takes, by their values in its list: MAX,
- * MIN and INF. */
-enum {
-  SCPI_DOUGLAS_MAXIMUM = 0,
-  SCPI_DOUGLAS_MINIMUM = 1,
-  SCPI_DOUGLAS_INFINITY = 2,
-};
-
 /* The largest duration :DOUGlas:DURation converts, 2^31, which a larger
  * number is taken down to before it (0x3dcb8, 0x3dcc8). */
 static const float SCPI_DOUGLAS_LARGEST = 2147483648.0f;

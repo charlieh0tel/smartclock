@@ -36,11 +36,6 @@ int32_t scpi_query_DOUGlas_DURation(void* parameters, void* response,
   return 0;
 }
 
-/* :DOUGlas:DURation's keywords, by their indexes in its list: INF's. */
-enum {
-  SCPI_DOUGLAS_INFINITY = 2,
-};
-
 /* The duration :DOUGlas:DURation takes no number past, 2^31 seconds
  * (0x3ce60). */
 static const float SCPI_DOUGLAS_LONGEST = 2147483648.0f;

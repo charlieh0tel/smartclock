@@ -17,14 +17,6 @@ void douglas_state_done(void) {
   douglas_start_requested = nv_settings.douglas_state == 0;
 }
 
-/* The keywords :DOUGlas:DURation takes, by their values in its list
- * (0x61ec4): MAX, MIN and INF. */
-enum {
-  SCPI_DOUGLAS_MAXIMUM = 0,
-  SCPI_DOUGLAS_MINIMUM = 1,
-  SCPI_DOUGLAS_INFINITY = 2,
-};
-
 /* SCPI's infinity, 9.9E37, which a duration of INF is. */
 static const float SCPI_DOUGLAS_INFINITE = 9.9e37f;
 

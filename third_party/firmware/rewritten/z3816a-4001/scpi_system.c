@@ -350,7 +350,7 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
 
   if (*port != SCPI_PORT_SCI) {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);

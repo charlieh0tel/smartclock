@@ -32,23 +32,6 @@ typedef struct scpi_diagnostic_indexed_numeric {
   scpi_diagnostic_numeric given; /* +0x02 */
 } scpi_diagnostic_indexed_numeric;
 
-/* :DIAGnostic:ROSCillator:EFControl:MODE's choices, the node's list
- * (0x58222). */
-enum {
-  SCPI_DIAGNOSTIC_EFC_NORMAL = 0,
-  SCPI_DIAGNOSTIC_EFC_TIMED = 1,
-  SCPI_DIAGNOSTIC_EFC_USER = 2,
-};
-
-/* :DIAGnostic:GPSystem:ACURrent:STATe?'s choices, its response's list
- * (0x5864a). */
-enum {
-  SCPI_DIAGNOSTIC_ACURRENT_MAX = 0,
-  SCPI_DIAGNOSTIC_ACURRENT_MIN = 1,
-  SCPI_DIAGNOSTIC_ACURRENT_NORM = 2,
-  SCPI_DIAGNOSTIC_ACURRENT_ERR = 3,
-};
-
 /* The results :DIAGnostic:GPSystem:ACURrent:STATe? tests
  * hmon_check_antenna_current's for: 0 and 1, which it returns, and 0xff,
  * which it never does (0x2c766 to 0x2c786). */
@@ -60,12 +43,6 @@ static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_FAULT =
 
 static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_LOW =
     ANTENNA_CURRENT_LOW;
-
-/* :DIAGnostic:ROSCillator:PTESt:TYPE's choices, its list (0x58276). */
-enum {
-  SCPI_DIAGNOSTIC_PTEST_MEAS = 0,
-  SCPI_DIAGNOSTIC_PTEST_PRED = 1,
-};
 
 /* :DIAGnostic:ROSCillator:PTESt:STATe?'s response: the test's state's
  * choice, then its passes. */
@@ -653,7 +630,7 @@ int32_t scpi_set_DIAGnostic_ROSCillator_EFControl_MODE(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_MODE(void* parameters,
                                                          void* response,
                                                          scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_diagnostic_efc_mode_choice* choice = response;
 
   if (diag_efc_mode == EFC_MODE_USER) {
     *choice = SCPI_DIAGNOSTIC_EFC_USER;
@@ -715,7 +692,7 @@ int32_t scpi_set_DIAGnostic_LOG_WRAP(void* parameters, void* response,
 int32_t scpi_query_DIAGnostic_GPSystem_ACURrent_STATe(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
-  uint16_t* state = response;
+  scpi_diagnostic_acurrent_state_choice* state = response;
   const antenna_current_state result = hmon_check_antenna_current();
 
   if (result == SCPI_DIAGNOSTIC_ANTENNA_NORMAL) {
@@ -762,7 +739,7 @@ int32_t scpi_set_DIAGnostic_ROSCillator_PTESt_TYPE(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_TYPE(void* parameters,
                                                      void* response,
                                                      scpi_call* call) {
-  uint16_t* type = response;
+  scpi_diagnostic_ptest_type_choice* type = response;
 
   *type = scpi_value_DIAGnostic_ROSCillator_PTESt_TYPE == PTEST_TYPE_MEASURED
               ? SCPI_DIAGNOSTIC_PTEST_MEAS

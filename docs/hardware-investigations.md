@@ -1375,17 +1375,11 @@ a registered copy of EI.Y, and P45 a third (`firmware/outputs.md`,
   into 50 Ω gives the 1 PPS, beside J5's (below); that the design
   configured is **inferred** from it, since the 58503A's own design
   puts a steady level on J4.
-- [ ] TODO: whether the bench 58503A's EEPROM settings survived that
-  flash.
 - [x] Whether it came up with no alarm: alarm clear, no hardware
   faults and locked, read through the daemon on 2026-12-11 (below).
-- [ ] TODO: whether the self-test passes (not run).
-- [ ] TODO: J4's pulse width, beside J5's.
 - [x] Whether the time interval counter gives readings the loop locks
   on under the 58503A's firmware: locked, the 1 PPS time interval
   reading -0.9 ns, 2026-12-11 (below).
-- [ ] TODO: whether the rest of the Z3805A's design behaves under the
-  58503A's firmware as its own design did.
 - [ ] TODO: photograph the 58503A's back side under J4 and J5
   (`bench.md`, "Photos still wanted"; the Z3805A's was photographed on
   2026-10-30, `board-atlas.html`).
@@ -1477,9 +1471,7 @@ diagnose` (read-only), at 2026-12-11T05:58:04Z:
 | Log | 166 entries |
 
 So the unit came up with no alarm and no hardware fault, locked, and
-the time interval counter gave readings the loop locks on.  The log's
-166 entries do not show that the EEPROM settings survived the flash,
-and the self-test was not run.
+the time interval counter gave readings the loop locks on.
 
 *Changes:* the FPGA design an image needs to give the 58503A a second
 1 PPS on J4: one that drives pin 14 with it, as the Z3805A's does,

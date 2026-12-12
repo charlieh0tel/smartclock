@@ -525,6 +525,116 @@ With `--device`, stop the port's daemon first.  Nothing records what
 is read; what identifying the receiver read off the queue is printed
 with the rest.
 
+## Saving and restoring settings
+
+    smartclock-cli --device /dev/ttyUSB0 save-settings --out 3710A01056.toml
+    smartclock-cli --device /dev/ttyUSB0 restore-settings --from 3710A01056.toml
+
+A receiver keeps its settings in its EEPROM's NV register, stamped with
+the firmware revision that wrote it.  A firmware of another revision
+refuses the record at power-up and takes its defaults
+([`firmware/structures.md`](firmware/structures.md), "The NV
+register"), with nothing in the error queue.  `save-settings` before a
+firmware change and `restore-settings` after it carry the settings
+across, in either direction.
+
+`save-settings` sends only queries: each setting's query, and
+`:GPS:POSition:HOLD:STATe?` before the position.  It writes a new
+file, refusing an existing one, and fails, after writing what it
+read, if a query failed.
+
+What is restored, in this order:
+
+1. The position held, from `:GPS:POSition:HOLD:LAST?`, saved only
+   while the receiver holds one.  Sent first: sending it holds that
+   position and ends any survey (097-59551-02 5-9, 5-10), and an
+   elevation mask above 15 degrees is not for a survey (5-13).
+2. The survey at power-up, answered 0 or 1 and sent OFF or ON.
+3. The elevation mask.
+4. The ignored satellites: the set commands add to their lists, so
+   those ignored now but not saved are sent to `INCLude` and those
+   saved but not ignored now to `IGNore`.
+5. The antenna delay.
+6. The holdover duration threshold.
+7. The time zone.
+8. The time code format.
+9. The status groups' positive transition filters, then their negative
+   ones, then their enables, then `*ESE` and `*SRE`, so that the alarm
+   is the last thing set.
+
+[`firmware/nv-settings.tsv`](firmware/nv-settings.tsv) lists every
+field of the 58503A 3704's NV register and what it is to these
+commands: `restored`; `undocumented`, set only by a command no manual
+gives (the survey's length, RAIM, the limit thresholds, the debug
+switches); `no-query`, the questionable condition's user bit, which
+has no query of its own; `59551a`, the 59551A's pulse, data format and
+time stamp settings, which the command table leaves out; `state`, the
+survey state and the pending leap second; and `unused`.  A test holds
+it to the C structure and to the list above.
+
+The serial port's baud, parity, pacing and duplex are saved, compared
+and printed, never sent: `:SYSTem:COMMunicate` changes the link
+itself.  The 58503A 3704 keeps them in its parameter record, which
+carries no revision, so a firmware change keeps them
+(`parameter_record_read`).
+
+`restore-settings` reads the whole file first and refuses it, sending
+nothing more than identifying the receiver, for a table or key it does
+not know or a model other than the receiver's; another serial or
+firmware is one line on stderr, and it goes on.  For each setting the
+file holds it sends the query; sends the set command only when the
+answer differs, by value, `+10` being `10`; and reads it back.  A value
+outside the command table's range for its command is not sent.  A
+setting the receiver refuses, by the error prompt, is reported with the
+receiver's error and the rest go on.  One line a setting on stdout:
+`unchanged`, `restored` with what it was, `left`, `failed` with why,
+and `note` before one whose set command does more than set it: the
+position, the antenna delay, which can put a locked receiver into
+holdover (097-59551-02 5-17), the time zone, which offsets every time
+the receiver reports (5-60), and the time code format.  The tally goes
+to stderr.  It exits 0 when every setting in the file is as saved, 3
+when one was left (a serial port setting that differs, or a setting
+the receiver's model has no command for in the table), and 1 when one
+failed.  `--dry-run` sends only queries and prints `would` and the
+command for each it would send.
+
+A setting deleted from the file is left alone: delete the position to
+keep a receiver whose antenna has moved from holding the old one.  A
+receiver surveying when saved keeps no position, and restoring leaves
+its position alone.
+
+The file:
+
+    [receiver]
+    manufacturer = "HEWLETT-PACKARD"
+    model = "58503A"
+    serial = "0000A00000"
+    firmware = "3704-C"
+    saved = "2026-12-12T03:17:13Z"
+
+    [settings]
+    position = "N,+45,+0,+0.00000E+000,W,+100,+0,+0.00000E+000,+5.00000E+001"
+    survey_at_powerup = "1"
+    elevation_mask = "+10"
+    ignored_satellites = "+0"
+    ...
+    service_request_enable = "+136"
+
+    [serial_port]
+    baud = "+19200"
+    ...
+
+Each value is the receiver's answer as it gave it.  Other models: the
+58503B answers the same commands.  The `z3801` tree of the Z3801A and
+its kin has set commands in the table only for the position and the
+survey at power-up, and the Z3817A, whose lists are audited, neither;
+the rest are reported `left`.
+
+Through a daemon, found by `--serial` or named by `--daemon`, both
+work by the daemon's `query`, so `restore-settings` needs the daemon's
+`--allow-control`; without it each set is reported failed with the
+daemon's refusal.  With `--device`, stop the port's daemon first.
+
 ## More than one receiver
 
 A second port is a second instance:

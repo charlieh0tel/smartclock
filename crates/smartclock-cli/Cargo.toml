@@ -21,6 +21,7 @@ signal-hook = "0.4.5"
 smartclock = { path = "../smartclock" }
 smartclock-log = { version = "1.0.3", path = "../smartclock-log" }
 thiserror = "2.0.21"
+toml = "1.2.3"
 
 [dev-dependencies]
 smartclock-sim = { path = "../smartclock-sim" }

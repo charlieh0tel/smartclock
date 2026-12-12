@@ -1,0 +1,45 @@
+field	status	settings	command	notes
+field_00	unused	-	-	no code refers to it
+elevation_mask	restored	elevation_mask	:GPS:EMANgle	097-59551-02 5-13
+antenna_delay	restored	antenna_delay	:GPS:ADELay	097-59551-02 5-17
+douglas_duration	undocumented	-	:DOUGlas:DURation	the survey's length, :GPS:POSition:SURVey:DURation in the tree; in no manual
+douglas_duration_infinite	undocumented	-	:DOUGlas:DURation INFinity	as douglas_duration
+tracking_log	undocumented	-	:DIAG:GPS:TRACking:LOG	its query is in the table; its set in no manual
+questionable_hysteresis	undocumented	-	:DIAG:REF:GPS:QUES:HYSTeresis	its query is in the table; its set in no manual
+external_questionable_hysteresis	unused	-	-	no handler names its descriptor
+holdover_status_threshold	restored	holdover_threshold	:ROSC:HOLD:DUR:STAT:THR	097-59551-02 5-26, :SYNChronization:HOLDover:DURation:THReshold
+limit_threshold	undocumented	-	:ROSC:LIMit:THReshold	in no 58503A manual
+holdover_limit_threshold	undocumented	-	:ROSC:HOLD:LIMit:THReshold	in no 58503A manual
+holdover_limit_state	undocumented	-	:ROSC:HOLD:LIMit:STATe	in no 58503A manual
+douglas_state	state	-	:DOUGlas:STATe	surveying or holding; restoring the position holds it
+position	restored	position	:GPS:POSition	097-59551-02 5-9; saved only while held, from :GPS:POSition:HOLD:LAST?
+ignored_satellites	restored	ignored_satellites	:GPS:SAT:TRAC:IGNore	097-59551-02 5-14
+time_zone	restored	time_zone	:PTIMe:TZONe	097-59551-02 5-60
+prediction_duration	undocumented	-	:KENneth:PREDicted:DURation	:SYNChronization:HOLDover:TUNCertainty:PREDicted:DURation in the tree; in no manual
+leap_date	state	-	-	the pending leap second, from the GPS engine
+leap_minute_length	state	-	-	as leap_date
+leap_pending	state	-	-	as leap_date
+raim_state	undocumented	-	:DIAG:GPS:POS:HOLD:RAIM:STATe	in no manual
+pad_4d	unused	-	-	a pad
+raim_threshold	undocumented	-	:DIAG:GPS:POS:HOLD:RAIM:THR	in no manual
+holdover_measurement_threshold	undocumented	-	:ROSC:HOLD:DUR:MEAS:THR	in no 58503A manual
+status_enable	restored	service_request_enable,event_status_enable,operation_enable,questionable_enable,powerup_enable,holdover_enable,hardware_enable	*SRE, *ESE, :STATus ENABle	097-59551-02 5-43, 5-47, 5-50; in that order by nv_restore's defaults
+status_positive_transition	restored	operation_positive_transition,questionable_positive_transition,powerup_positive_transition,holdover_positive_transition,hardware_positive_transition	:STATus PTRansition	097-59551-02 5-48
+status_negative_transition	restored	operation_negative_transition,questionable_negative_transition,powerup_negative_transition,holdover_negative_transition,hardware_negative_transition	:STATus NTRansition	097-59551-02 5-48
+questionable_user	no-query	-	:STAT:QUES:CONDition:USER	set SET or CLEar (097-59551-02 5-51); no query of its own
+serial_restricted	undocumented	-	:DIAG:SER1:RESTricted	in no manual
+pulse_state	59551a	-	:PULSe:CONTinuous:STATe	the 59551A's PULSe subsystem, out of the table
+pad_a1	unused	-	-	a pad
+pulse_period	59551a	-	:PULSe:CONTinuous:PERiod	as pulse_state
+pulse_start_time	59551a	-	:PULSe:STARt:TIME	as pulse_state
+pulse_start_date	59551a	-	:PULSe:STARt:DATE	as pulse_state
+field_be	unused	-	-	only its descriptor refers to it
+output_state	undocumented	-	:OUTPut:STATe	in no 58503A manual
+format_data	59551a	-	:FORMat:DATA	the 59551A's FORMat subsystem, out of the table
+memory_save	59551a	-	:ROBin:MEMory:SAVE	the 59551A's :SENSe:DATA:MEMory:SAVE, out of the table
+antenna_current_alarm	undocumented	-	:DIAG:GPS:ACURrent:ALARm	in no manual
+douglas_state_powerup	restored	survey_at_powerup	:DOUGlas:STATe:POWerup	097-59551-02 5-12
+tcode_format	restored	timecode_format	:PTIMe:TCODe:FORMat	the table's, from the firmware's tree; 097-z3801-01 4-13
+gps_utc	undocumented	-	:DIAG:GPS:UTC	in no manual
+pforth_at_startup	undocumented	-	:DIAG:SYSTem:PSTartup	in no manual
+debug_output	undocumented	-	:DIAG:SYSTem:DOUTput	in no manual

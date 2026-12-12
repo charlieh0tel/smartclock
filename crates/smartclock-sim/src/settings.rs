@@ -73,6 +73,11 @@ pub struct Settings {
     pub positive: Masks,
     /// `:STATus ... NTRansition`.
     pub negative: Masks,
+    /// Port 1's bits per second, which the 58503A keeps in its parameter
+    /// record, not its NV register (`save_parameter_record`); its parity,
+    /// pacing and duplex answer as the bench 58503A's do
+    /// (docs/sessions/58503a-3704-probe-03.txt).
+    pub baud: u32,
 }
 
 impl Default for Settings {
@@ -112,6 +117,7 @@ impl Default for Settings {
                 holdover: 0,
                 powerup: 0,
             },
+            baud: 19_200,
         }
     }
 }
@@ -163,6 +169,9 @@ impl Settings {
             CommandId::HardwareNegativeTransition => mask(self.negative.hardware),
             CommandId::HoldoverNegativeTransition => mask(self.negative.holdover),
             CommandId::PowerupNegativeTransition => mask(self.negative.powerup),
+            CommandId::CommBaud => format!("{:+}", self.baud),
+            CommandId::CommParity | CommandId::CommPace => "NONE".to_owned(),
+            CommandId::CommFduplex => "1".to_owned(),
             _ => return None,
         })
     }

@@ -3,6 +3,8 @@
 use std::collections::VecDeque;
 
 use crate::installer::Installer;
+use crate::settings::SIMULATED_POSITION;
+use crate::settings::Settings;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
 use smartclock::scpi::lookup;
@@ -88,10 +90,6 @@ fn utc_now() -> jiff::civil::DateTime {
 /// How many diagnostic log entries the simulated receiver holds.  The
 /// real one tops out at 222.
 const LOG_ENTRIES: i64 = 222;
-
-/// The alarm enable register as a 58503A reports it: questionable
-/// summary and operation summary, which is the documented preset.
-const ALARM_ENABLE: u16 = (1 << 3) | (1 << 7);
 
 /// Where the instrument starts saying its log is nearly full.
 const LOG_ALMOST_FULL_AT: i64 = 200;
@@ -239,6 +237,8 @@ pub struct Receiver {
     /// Each is the command, matched ignoring case, and the error's code
     /// and message.
     pub raising: Vec<(String, i32, String)>,
+    /// The settings its set commands change and its queries report.
+    pub settings: Settings,
     /// What `:DIAGnostic:REFerence:STATus?` answers, a Z3817A's time
     /// reference as `+r,+m,e,g,p`.  `None` answers -113, as a receiver
     /// without the keyword does.
@@ -307,6 +307,7 @@ impl Default for Receiver {
             undefined: Vec::new(),
             raising: Vec::new(),
             reference: None,
+            settings: Settings::holding(),
             no_fix: false,
             base: Base {
                 efc_raw: 713_587,
@@ -333,6 +334,16 @@ impl Receiver {
             hardware: 1 << 6,
             efc_raw: 1_040_000,
             holdover: true,
+            ..Self::default()
+        }
+        .settle()
+    }
+
+    /// A 58503A whose NV register a firmware of another revision has
+    /// just refused: every setting at the 3704's default, surveying.
+    pub fn wiped() -> Self {
+        Self {
+            settings: Settings::default(),
             ..Self::default()
         }
         .settle()
@@ -485,7 +496,7 @@ impl Receiver {
         {
             bits |= OPERATION;
         }
-        if bits & ALARM_ENABLE != 0 {
+        if bits & self.settings.alarm_enable != 0 {
             bits |= MASTER;
         }
         bits
@@ -717,13 +728,13 @@ impl Receiver {
                 self.errors.clear();
                 Answer::silent()
             }
-            "*TST?" | "*ESR?" | "*ESE?" => Answer::line("+0"),
+            "*TST?" | "*ESR?" => Answer::line("+0"),
             // The alarm enable register, at the value a 58503A reports
             // from the factory: questionable and operation summaries
             // enabled, command errors not -- which is why a receiver
             // does not alarm on the -230 it returns for a value that
             // does not exist in its current state.
-            "*SRE?" => Answer::line(format!("{:+}", ALARM_ENABLE)),
+            "*SRE?" => Answer::line(format!("{:+}", self.settings.alarm_enable)),
             // The alarm condition register.  Derived from the latched
             // events rather than answered as a constant: it is what
             // the front-panel lamp is showing, and a simulator that
@@ -790,18 +801,6 @@ impl Receiver {
             CommandId::PowerupEvent => {
                 Answer::line(format!("{:+}", self.take_event(|e| &mut e.powerup)))
             }
-            // The factory transition filters this 58503A reports: every
-            // condition bit latches on assertion, none on release.
-            CommandId::OperPositiveTransition => Answer::line("+127"),
-            CommandId::QuestPositiveTransition => Answer::line("+2"),
-            CommandId::HardwarePositiveTransition => Answer::line("+5087"),
-            CommandId::HoldoverPositiveTransition => Answer::line("+15"),
-            CommandId::PowerupPositiveTransition => Answer::line("+7"),
-            CommandId::OperNegativeTransition
-            | CommandId::QuestNegativeTransition
-            | CommandId::HardwareNegativeTransition
-            | CommandId::HoldoverNegativeTransition
-            | CommandId::PowerupNegativeTransition => Answer::line("+0"),
             CommandId::HoldoverWaiting => Answer::line(if self.holdover { "GPS" } else { "NONE" }),
             CommandId::HoldoverDuration => Answer::line(format!(
                 "{},{}",
@@ -828,9 +827,7 @@ impl Receiver {
             {
                 self.reject(-230, "Data corrupt or stale")
             }
-            CommandId::PositionAvg | CommandId::PositionActual | CommandId::PositionHoldLast => {
-                Answer::line("N,+45,+0,+0.00000E+000,W,+100,+0,+0.00000E+000,+5.00000E+001")
-            }
+            CommandId::PositionAvg | CommandId::PositionActual => Answer::line(SIMULATED_POSITION),
             CommandId::Date if self.no_fix => self.reject(-230, "Data corrupt or stale"),
             CommandId::Date => {
                 let d = rolled_back_date();
@@ -887,15 +884,13 @@ impl Receiver {
             CommandId::SatTrackingCount => Answer::line("+6"),
             CommandId::SatVisible => Answer::line("+1,+3,+4,+6,+9,+16,+26,+28,+31"),
             CommandId::SatVisibleCount => Answer::line("+9"),
-            CommandId::ElevationMask => Answer::line("+10"),
-            CommandId::AntennaDelay => Answer::line(real(0.0)),
             CommandId::TimeValid | CommandId::LedGpslock => Answer::line("1"),
             CommandId::LedHoldover => Answer::line(u8::from(self.holdover).to_string()),
             // Lit when the alarm condition and the alarm enable
             // register overlap.  097-59551-02 figure 5-2.
-            CommandId::LedAlarm => {
-                Answer::line(u8::from(self.alarm_bits() & ALARM_ENABLE != 0).to_string())
-            }
+            CommandId::LedAlarm => Answer::line(
+                u8::from(self.alarm_bits() & self.settings.alarm_enable != 0).to_string(),
+            ),
             CommandId::LifetimeCount => Answer::line("+36302"),
             CommandId::ReferenceStatus => match self.reference.clone() {
                 Some(status) => Answer::line(status),
@@ -912,23 +907,31 @@ impl Receiver {
                 self.holdover = false;
                 Answer::silent()
             }
-            CommandId::ElevationMaskSet
-            | CommandId::AntennaDelaySet
-            | CommandId::SurveyOnce
-            | CommandId::SyncImmediate
-            | CommandId::HoldoverThreshSet => Answer::silent(),
+            CommandId::SyncImmediate => Answer::silent(),
+            _ => self.setting(id, argument),
+        }
+    }
 
-            // Everything else parses but has no answer here.  -221 is
-            // what the real receiver gives for a value that does not
-            // exist in its current state, which callers already treat
-            // as "absent" rather than as a failure.
-            _ => self.reject(-221, "Settings conflict"),
+    /// Answer or carry out a command on [`Receiver::settings`].  A set
+    /// out of range is refused with -222, leaving the settings as they
+    /// were.  Anything else parses but has no answer here: -221 is
+    /// what the real receiver gives for a value that does not exist in
+    /// its current state, which callers already treat as "absent"
+    /// rather than as a failure.
+    fn setting(&mut self, id: CommandId, argument: &str) -> Answer {
+        if let Some(line) = self.settings.answer(id) {
+            return Answer::line(line);
+        }
+        match self.settings.set(id, argument) {
+            Some(true) => Answer::silent(),
+            Some(false) => self.reject(-222, "Data out of range"),
+            None => self.reject(-221, "Settings conflict"),
         }
     }
 }
 
 /// Format as the receiver does: signed scientific notation.
-fn real(value: f64) -> String {
+pub(crate) fn real(value: f64) -> String {
     let text = format!("{value:+.5E}");
     // The receiver writes a three-digit exponent with a sign.
     match text.split_once('E') {

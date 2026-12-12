@@ -1432,6 +1432,12 @@ typedef enum __attribute__((packed)) scpi_language_choice {
 
 #include "../../common/types/scpi_source_holdover_waiting_choice.h"
 
+/* :PTIMe:TCODe:FORMat's keywords, by their indexes in its list: F1 and
+ * F2. */
+typedef enum __attribute__((packed)) scpi_tcode_format_choice {
+#include "../../common/types/scpi_tcode_format_choice.h"
+} scpi_tcode_format_choice;
+
 #include "../../common/types/scpi_call.h"
 
 #include "../../common/types/scpi_staged_values.h"

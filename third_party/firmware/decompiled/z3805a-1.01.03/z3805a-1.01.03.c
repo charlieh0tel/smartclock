@@ -4081,6 +4081,11 @@ typedef enum __attribute__((packed)) scpi_source_holdover_waiting_choice {
     SCPI_SOURCE_HOLDOVER_WAITING_CHOICE_MAX=65535
 } scpi_source_holdover_waiting_choice;
 
+typedef enum __attribute__((packed)) scpi_source_tdate_path {
+    SCPI_SOURCE_PTIME_TDATE_GPS=1,
+    SCPI_SOURCE_PTIME_TDATE_UTC=2
+} scpi_source_tdate_path;
+
 typedef int32_t scpi_staged_values[3];
 
 typedef struct scpi_step scpi_step, *Pscpi_step;
@@ -4109,6 +4114,13 @@ typedef enum __attribute__((packed)) scpi_system_parity_choice {
 typedef int (scpi_task_print_function)(char *, ...);
 
 typedef ulong (scpi_task_write_function)(char *);
+
+typedef enum __attribute__((packed)) scpi_tcode_format_choice {
+    SCPI_SOURCE_PTIME_F1=0,
+    SCPI_SOURCE_PTIME_F2=1,
+    SCPI_SOURCE_PTIME_FL1=2,
+    SCPI_SOURCE_PTIME_FL2=3
+} scpi_tcode_format_choice;
 
 typedef union scpi_token scpi_token, *Pscpi_token;
 
@@ -4828,9 +4840,11 @@ _Static_assert(sizeof(scpi_resolution_array) == 12, "scpi_resolution_array");
 _Static_assert(sizeof(scpi_response_item) == 10, "scpi_response_item");
 _Static_assert(sizeof(scpi_setting_param) == 28, "scpi_setting_param");
 _Static_assert(sizeof(scpi_source_holdover_waiting_choice) == 2, "scpi_source_holdover_waiting_choice");
+_Static_assert(sizeof(scpi_source_tdate_path) == 1, "scpi_source_tdate_path");
 _Static_assert(sizeof(scpi_step) == 8, "scpi_step");
 _Static_assert(sizeof(scpi_system_communicate_choice) == 2, "scpi_system_communicate_choice");
 _Static_assert(sizeof(scpi_system_parity_choice) == 2, "scpi_system_parity_choice");
+_Static_assert(sizeof(scpi_tcode_format_choice) == 1, "scpi_tcode_format_choice");
 _Static_assert(sizeof(scpi_token) == 38, "scpi_token");
 _Static_assert(sizeof(scpi_token_block) == 6, "scpi_token_block");
 _Static_assert(sizeof(scpi_token_non_decimal) == 6, "scpi_token_non_decimal");

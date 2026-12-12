@@ -3662,6 +3662,11 @@ typedef int (scpi_task_print_function)(char *, ...);
 
 typedef ulong (scpi_task_write_function)(char *);
 
+typedef enum __attribute__((packed)) scpi_tcode_format_choice {
+    SCPI_SOURCE_PTIME_F1=0,
+    SCPI_SOURCE_PTIME_F2=1
+} scpi_tcode_format_choice;
+
 typedef union scpi_token scpi_token, *Pscpi_token;
 
 typedef struct scpi_token_non_decimal scpi_token_non_decimal, *Pscpi_token_non_decimal;
@@ -4351,6 +4356,7 @@ _Static_assert(sizeof(scpi_setting_param) == 28, "scpi_setting_param");
 _Static_assert(sizeof(scpi_source_holdover_waiting_choice) == 2, "scpi_source_holdover_waiting_choice");
 _Static_assert(sizeof(scpi_step) == 8, "scpi_step");
 _Static_assert(sizeof(scpi_system_parity_choice) == 2, "scpi_system_parity_choice");
+_Static_assert(sizeof(scpi_tcode_format_choice) == 1, "scpi_tcode_format_choice");
 _Static_assert(sizeof(scpi_token) == 38, "scpi_token");
 _Static_assert(sizeof(scpi_token_block) == 6, "scpi_token_block");
 _Static_assert(sizeof(scpi_token_non_decimal) == 6, "scpi_token_non_decimal");

@@ -1199,6 +1199,20 @@ test("a journal tab clicked is kept like the columns, and stays chosen with noth
   await expect(tab("errors")).toHaveClass("on");
 });
 
+test("the reset log tab lists the reset-cause log, and a journal without it shows nothing recorded", async ({ page }) => {
+  const fake = await openOwnView(page, "/");
+  const tab = page.locator('#journal-tabs button[data-stream="resets"]');
+  await expect(tab).toContainText("reset log (2)");
+  await tab.click();
+  await expect(page.locator("#journal tr")).toHaveCount(2);
+  await expect(page.locator("#journal tr").first()).toContainText("#2 Force crash from pforth, p4th");
+  // A server older than the stream leaves it out of the answer.
+  fake.unit(B).journal = { resets: null };
+  await page.evaluate(() => renew(true));
+  await expect(tab).toContainText("reset log (0)");
+  await expect(page.locator("#journal")).toHaveText("nothing recorded");
+});
+
 test("a refresh chosen on the live page goes through a page with a longer floor and comes back", async ({ page }) => {
   await openOwnView(page, "/");
   await page.locator("#range-refresh").selectOption("5s");

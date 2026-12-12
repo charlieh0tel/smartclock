@@ -26,7 +26,7 @@ It is `58503a-3704.bin` with:
 - the boot checksum, `0x3fffc` to `0x3ffff`, redone: `61 47 d4 37`
   (`firmware/restart.md`, "The flasher").
 
-The unit still answers 3704.
+The revision string is untouched, so the unit answers 3704.
 
 ## Writing it
 

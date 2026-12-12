@@ -1,8 +1,8 @@
 /* What the SCPI :SOURce:PTIMe tree's files share (scpi_source_ptime.c
  * and each image's own scpi_source_ptime.c): a date's or time's response
- * items and the time code's formats.  The exported C includes the
- * hand-written headers after its own declarations and before the
- * hand-written .c files, so every one of them can use it. */
+ * items.  The exported C includes the hand-written headers after its own
+ * declarations and before the hand-written .c files, so every one of them
+ * can use it. */
 
 /* A date's or time of day's response items. */
 typedef struct scpi_source_ptime_fields {
@@ -22,11 +22,3 @@ static void scpi_source_ptime_date_items(uint32_t date,
   fields->second.value = (date >> MONTH_SHIFT) & CPU_BYTE_MASK;
   fields->third.value = date & CPU_BYTE_MASK;
 }
-
-/* :PTIMe:TCODe:FORMat's keywords, by their indexes in its list
- * (scpi_choices_set_SOURce_PTIMe_TCODe_FORMat_1): F1 and F2, the manual's T1
- * and T2 (097-z3801-01, page 4-12). */
-enum {
-  SCPI_SOURCE_PTIME_F1 = 0,
-  SCPI_SOURCE_PTIME_F2 = 1,
-};

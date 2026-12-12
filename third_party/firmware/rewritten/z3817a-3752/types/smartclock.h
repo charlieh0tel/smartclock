@@ -1390,9 +1390,22 @@ typedef enum __attribute__((packed)) scpi_language_choice {
 
 #include "../../common/types/scpi_source_holdover_waiting_choice.h"
 
+#include "../../common/types/scpi_source_tdate_path.h"
+
 #include "../../common/types/scpi_system_communicate_choice.h"
 
 #include "../../common/types/scpi_system_parity_choice.h"
+
+/* :PTIMe:TCODe:FORMat's keywords, by their indexes in its list: F1 and
+ * F2, and this image's FL1, FL2 and FL3, in the list its query answers from
+ * (scpi_choice_keywords_query_SOURce_PTIMe_TCODe_1), which the setter
+ * does not take. */
+typedef enum __attribute__((packed)) scpi_tcode_format_choice {
+#include "../../common/types/scpi_tcode_format_choice.h"
+  SCPI_SOURCE_PTIME_FL1 = 2,
+  SCPI_SOURCE_PTIME_FL2 = 3,
+  SCPI_SOURCE_PTIME_FL3 = 4,
+} scpi_tcode_format_choice;
 
 #include "../../common/types/scpi_call.h"
 

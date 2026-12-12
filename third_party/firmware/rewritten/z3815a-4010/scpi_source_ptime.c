@@ -4,13 +4,6 @@
  * the decompiler's (docs/firmware/README.md, "Hand-written C"); each
  * keeps its generated prototype. */
 
-/* :PTIMe:TDATe:DEFault?'s path words: its GPS and UTC nodes' (the
- * DEFault node's is the clock's own timescale). */
-enum {
-  SCPI_SOURCE_PTIME_TDATE_GPS = 1,
-  SCPI_SOURCE_PTIME_TDATE_UTC = 2,
-};
-
 /* :PTIMe:TDATe:DEFault?, :TDATe:GPS? and :TDATe:UTC?: the clock's year,
  * month, day, hour, minute and second, in the clock's timescale, or
  * converted to GPS or UTC, by the node's path word, from the one the
@@ -197,13 +190,6 @@ void leap_ack_request(int32_t index, int32_t source) {
     pll.leap_ack_requested = 1;
   }
 }
-
-/* :PTIMe:TCODe:FORMat's keywords past the shared F1 and F2, by their
- * indexes in its list (scpi_keyword_FL1): this image's FL1 and FL2. */
-enum {
-  SCPI_SOURCE_PTIME_FL1 = 2,
-  SCPI_SOURCE_PTIME_FL2 = 3,
-};
 
 /* :PTIMe:TCODe:FORMat F1, F2, FL1 or FL2: T1, T2, FL1 or FL2, to pllc,
  * where the 58503A's takes F1 and F2 alone (0x42052). */

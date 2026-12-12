@@ -215,12 +215,6 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
   return 0;
 }
 
-/* :PTIMe:TDATe's path words, :GPS's and :UTC's; :DEFault's is 0. */
-enum {
-  SCPI_SOURCE_PTIME_TDATE_GPS = 1,
-  SCPI_SOURCE_PTIME_TDATE_UTC = 2,
-};
-
 /* :PTIMe:TDATe:DEFault?, :GPS? and :UTC?: the clock's date and time,
  * year, month, day, hour, minute and second, in the clock's timescale,
  * or converted to GPS or UTC, by the node's path word, from the one
@@ -248,13 +242,6 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
   fields[1].third.value = time.second;
   return 0;
 }
-
-/* :PTIMe:TCODe:FORMat's keywords past the shared F1 and F2, by their
- * indexes in its list (scpi_keyword_FL1): this image's FL1 and FL2. */
-enum {
-  SCPI_SOURCE_PTIME_FL1 = 2,
-  SCPI_SOURCE_PTIME_FL2 = 3,
-};
 
 /* :PTIMe:TCODe:FORMat?: F1 for T1, and for T2 with its test prefix or a
  * format past FL2; F2, FL1 or FL2 for theirs.  The 58503A's leaves the

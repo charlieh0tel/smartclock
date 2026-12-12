@@ -130,13 +130,6 @@ void sync_immediate_request(int32_t index, int32_t source) {
   }
 }
 
-/* :PTIMe:TDATe:DEFault?'s path words: its GPS and UTC nodes' (the
- * DEFault node's is the clock's own timescale). */
-enum {
-  SCPI_SOURCE_PTIME_TDATE_GPS = 1,
-  SCPI_SOURCE_PTIME_TDATE_UTC = 2,
-};
-
 /* :PTIMe:TDATe:DEFault?, :TDATe:GPS? and :TDATe:UTC?: the clock's year,
  * month, day, hour, minute and second, in the clock's timescale, or
  * converted to GPS or UTC, by the node's path word, from the one the
@@ -215,15 +208,6 @@ int32_t scpi_set_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
                  scpi_input_source(call->input));
   return 0;
 }
-
-/* :PTIMe:TCODe:FORMat's keywords past F1 and F2, by their indexes in the
- * list its query answers from (scpi_choice_keywords_query_SOURce_PTIMe_
- * TCODe_1): FL1, FL2 and FL3, which the setter does not take. */
-enum {
-  SCPI_SOURCE_PTIME_FL1 = 2,
-  SCPI_SOURCE_PTIME_FL2 = 3,
-  SCPI_SOURCE_PTIME_FL3 = 4,
-};
 
 /* :PTIMe:TCODe:FORMat?: F1 for T1 and for T2 with its test prefix, F2,
  * FL1, FL2 or FL3 for theirs, and F1 for one out of range (0x3ee20, its

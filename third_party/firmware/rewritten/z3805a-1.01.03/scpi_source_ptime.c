@@ -9,13 +9,6 @@
  * (docs/firmware/z3805a-1.01.03.md, "The link list"), their comments' addresses
  * this image's but where they name another image. */
 
-/* :PTIMe:TDATe:DEFault?'s path words: its GPS and UTC nodes' (the
- * DEFault node's is the clock's own timescale). */
-enum {
-  SCPI_SOURCE_PTIME_TDATE_GPS = 1,
-  SCPI_SOURCE_PTIME_TDATE_UTC = 2,
-};
-
 /* :PTIMe:TDATe:DEFault?, :TDATe:GPS? and :TDATe:UTC?: the clock's year,
  * month, day, hour, minute and second, in the clock's timescale, or
  * converted to GPS or UTC, by the node's path word, from the one the
@@ -46,13 +39,6 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
 /* The SCPI task's event the SCI's transmit interrupt signals at the end
  * of the time code, as pllc does when a request is done (0x2fa9e). */
 static const uint32_t SCPI_SOURCE_PTIME_SENT_EVENT = 0x20;
-
-/* :PTIMe:TCODe:FORMat's keywords past the shared F1 and F2, by their
- * indexes in its list (scpi_keyword_FL1): this image's FL1 and FL2. */
-enum {
-  SCPI_SOURCE_PTIME_FL1 = 2,
-  SCPI_SOURCE_PTIME_FL2 = 3,
-};
 
 /* :PTIMe:LEAPsecond:DATE?: the pending leap second's year, month and
  * day; -230, Data corrupt or stale, with none pending (0x2f8e2). */

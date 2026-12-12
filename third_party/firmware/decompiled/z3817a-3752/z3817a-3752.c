@@ -32616,7 +32616,7 @@ __exception void primary_user_64(void)
         fatal_error("SCI isr signaling SIGINTR");
       }
       if (sci.xon_xoff != 0) {
-        sci.flow = sci.flow & 0x7f;
+        sci.flow = sci.flow & ~DUART_FLOW_XOFF_RECEIVED;
       }
       if (sci.reconfiguring == 0) {
         uVar1 = qsm.sccr1;
@@ -32624,13 +32624,15 @@ __exception void primary_user_64(void)
       }
     }
     else if (local_6 == 0x11) {
-      if ((sci.xon_xoff != 0) && (sci.flow = sci.flow & 0x7f, sci.reconfiguring == 0)) {
+      if ((sci.xon_xoff != 0) &&
+         (sci.flow = sci.flow & ~DUART_FLOW_XOFF_RECEIVED, sci.reconfiguring == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 | 0x80;
       }
     }
     else if (local_6 == 0x13) {
-      if ((sci.xon_xoff != 0) && (sci.flow = sci.flow | 0x80, sci.async_allowed == 0)) {
+      if ((sci.xon_xoff != 0) &&
+         (sci.flow = sci.flow | DUART_FLOW_XOFF_RECEIVED, sci.async_allowed == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 & 0xff7f;
       }
@@ -32643,7 +32645,7 @@ __exception void primary_user_64(void)
         sci.receive_errors = sci.receive_errors | 8;
       }
       if (((uint8_t)(sci_ring.read - sci_ring.write) < 0x40) &&
-         (sci.flow = sci.flow | 0x20, sci.xon_xoff != 0)) {
+         (sci.flow = sci.flow | DUART_FLOW_XOFF_SENT, sci.xon_xoff != 0)) {
         sci_putc_polled(0x13);
       }
       error = psos_signal_v(sci_exchanges.read_token.task,0x40);
@@ -55264,7 +55266,7 @@ __exception void installer_sci_interrupt(void)
         installer_fatal_error(s_SCI_isr_signaling_SIGINTR_installer__00103e42);
       }
       if (installer_sci.xon_xoff != 0) {
-        installer_sci.flow = installer_sci.flow & 0x7f;
+        installer_sci.flow = installer_sci.flow & ~DUART_FLOW_XOFF_RECEIVED;
       }
       if (installer_sci.reconfiguring == 0) {
         uVar1 = qsm.sccr1;
@@ -55273,14 +55275,16 @@ __exception void installer_sci_interrupt(void)
     }
     else if (bVar6 == 0x11) {
       if ((installer_sci.xon_xoff != 0) &&
-         (installer_sci.flow = installer_sci.flow & 0x7f, installer_sci.reconfiguring == 0)) {
+         (installer_sci.flow = installer_sci.flow & ~DUART_FLOW_XOFF_RECEIVED,
+         installer_sci.reconfiguring == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 | 0x80;
       }
     }
     else if (bVar6 == 0x13) {
       if ((installer_sci.xon_xoff != 0) &&
-         (installer_sci.flow = installer_sci.flow | 0x80, installer_sci.async_allowed == 0)) {
+         (installer_sci.flow = installer_sci.flow | DUART_FLOW_XOFF_RECEIVED,
+         installer_sci.async_allowed == 0)) {
         uVar1 = qsm.sccr1;
         qsm.sccr1 = uVar1 & 0xff7f;
         installer_sci_transmit_end_schedule();
@@ -55294,7 +55298,8 @@ __exception void installer_sci_interrupt(void)
         installer_sci.receive_errors = installer_sci.receive_errors | 8;
       }
       if (((uint8_t)(installer_sci_ring.read - installer_sci_ring.write) < 0x40) &&
-         (installer_sci.flow = installer_sci.flow | 0x20, installer_sci.xon_xoff != 0)) {
+         (installer_sci.flow = installer_sci.flow | DUART_FLOW_XOFF_SENT,
+         installer_sci.xon_xoff != 0)) {
         installer_sci_putc_polled(0x13);
       }
       uVar3 = installer_psos_signal_v(__ghidra_piece(uint32_t, installer_duart_shadow, 8),0x40);
@@ -55925,22 +55930,22 @@ LAB_installer__00103b5c:
   uVar1 = qsm.sccr1;
   qsm.sccr1 = uVar1 | 8;
   if (installer_sci_settings.xon_xoff == 0) {
-    if ((installer_sci.xon_xoff != 0) && ((installer_sci.flow & 0x20) != 0)) {
+    if ((installer_sci.xon_xoff != 0) && ((installer_sci.flow & DUART_FLOW_XOFF_SENT) != 0)) {
       installer_sci_putc_polled(0x11);
     }
     installer_sci.xon_xoff = 0;
     bVar2 = false;
-    installer_sci.flow = installer_sci.flow & 0x7f;
+    installer_sci.flow = installer_sci.flow & ~DUART_FLOW_XOFF_RECEIVED;
   }
   else {
-    if ((installer_sci.xon_xoff == 0) && ((installer_sci.flow & 0x20) != 0)) {
+    if ((installer_sci.xon_xoff == 0) && ((installer_sci.flow & DUART_FLOW_XOFF_SENT) != 0)) {
       installer_sci_putc_polled(0x13);
     }
     installer_sci.xon_xoff = 1;
     bVar2 = true;
   }
-  if (((installer_sci.flow & 0x20) != 0) && (!bVar2)) {
-    installer_sci.flow = installer_sci.flow & 0xdf;
+  if (((installer_sci.flow & DUART_FLOW_XOFF_SENT) != 0) && (!bVar2)) {
+    installer_sci.flow = installer_sci.flow & ~DUART_FLOW_XOFF_SENT;
   }
   if (installer_sci_settings.echo == 0) {
     installer_sci.echo = installer_sci_echo_none;

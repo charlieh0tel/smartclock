@@ -7,8 +7,8 @@ to regenerate; a test fails if this file and the table disagree.
 
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
-| 58503A/B, 59551A | 157 | 103 | 2 | 52 |
-| Z3801A, Z3816A | 84 | 63 | 20 | 1 |
+| 58503A/B, 59551A | 161 | 103 | 6 | 52 |
+| Z3801A, Z3816A | 88 | 65 | 22 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
 appears in the firmware's own keyword table, so the spelling is
@@ -17,8 +17,8 @@ it was transcribed from a manual and nothing more.
 
 | Class | Commands | Gate |
 | ----- | -------- | ---- |
-| Query | 103 | none |
-| Control | 46 | `--allow-control` or `--allow-raw` |
+| Query | 106 | none |
+| Control | 47 | `--allow-control` or `--allow-raw` |
 | Dangerous | 8 | refused by the daemon; reachable only through `--allow-raw` passthrough or direct mode |
 
 ## Lists that bind
@@ -30,7 +30,7 @@ returns `NotListed` without anything reaching the receiver.  Any
 other model is asked every query its tree has, except one naming
 none but these and one whose `not_asked` names it.
 
-The Z3817A is asked 28 of the `z3801` tree's 64 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, efc absolute, oven tempco, reference status.
+The Z3817A is asked 32 of the `z3801` tree's 67 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, efc absolute, oven tempco, reset log count, reset log read, reset log newest, reset log read all, reference status.
 
 ## Not asked
 
@@ -49,7 +49,7 @@ audit of the model.  The table cites the evidence beside each.
 Marked `bulk`: the answer can run far past the status screen, the
 longest reply one exchange's deadline is sized for.  `smartclock-cli
 probe` skips these and the daemon refuses them:
-`:DIAGnostic:LOG:READ:ALL?`.
+`:DIAGnostic:LOG:READ:ALL?`, `:DIAGnostic:SLOG:READ:ALL?`.
 
 ## Undocumented
 
@@ -70,8 +70,8 @@ changes nothing, so a sweep is safe and settles the question.
 | `:DIAGnostic:GPSystem:TIME?` | gps engine time | a 58503A |
 | `:DIAGnostic:GPSystem:UTC?` | gps engine utc | a 58503A |
 | `:DIAGnostic:TOFFset?` | time offset | a 58503A |
+| `:DIAGnostic:SLOG?` | reset log newest | a 58503A |
 | `:DIAGnostic:ROSCillator:EFControl:DATA?` | efc data | a 58503A |
-| `:DIAGnostic:SLOG?` | log oldest | a 58503A |
 | `:DIAGnostic:GPSystem:ACURrent?` | gps acurrent | a 58503A |
 | `:DIAGnostic:GPSystem:TRACking:LOG?` | tracking log | a 58503A |
 | `:DIAGnostic:REFerence:GPSystem:QUEStionable:HYSTeresis?` | gps reference hysteresis | a 58503A |
@@ -236,8 +236,12 @@ anything reaching the receiver.
 | gps engine time | Query | `:DIAGnostic:GPSystem:TIME?` H (58503A) |  |
 | gps engine utc | Query | `:DIAGnostic:GPSystem:UTC?` H (58503A) |  |
 | time offset | Query | `:DIAGnostic:TOFFset?` H (58503A) |  |
+| reset log count | Query | `:DIAGnostic:SLOG:COUNt?` F | `:DIAGnostic:SLOG:COUNt?` H |
+| reset log read | Query | `:DIAGnostic:SLOG:READ?` F | `:DIAGnostic:SLOG:READ?` F |
+| reset log newest | Query | `:DIAGnostic:SLOG?` H | `:DIAGnostic:SLOG?` H |
+| reset log read all | Query | `:DIAGnostic:SLOG:READ:ALL?` F | `:DIAGnostic:SLOG:READ:ALL?` H |
+| reset log clear | Control | `:DIAGnostic:SLOG:CLEar` F | `:DIAGnostic:SLOG:CLEar` F |
 | efc data | Query | `:DIAGnostic:ROSCillator:EFControl:DATA?` H (58503A) |  |
-| log oldest | Query | `:DIAGnostic:SLOG?` H (58503A) | `:DIAGnostic:SLOG?` H |
 | gps acurrent | Query | `:DIAGnostic:GPSystem:ACURrent?` H (58503A) |  |
 | tracking log | Query | `:DIAGnostic:GPSystem:TRACking:LOG?` H (58503A) |  |
 | gps reference hysteresis | Query | `:DIAGnostic:REFerence:GPSystem:QUEStionable:HYSTeresis?` H (58503A) |  |

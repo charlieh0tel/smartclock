@@ -2534,6 +2534,107 @@ doc = "Time offset applied to the 1 PPS, in seconds."
   evidence = "hardware"
 
 [[command]]
+id = "reset_log_count"
+class = "query"
+doc = "Number of reset-cause log entries: at most 32, after which nothing more is recorded until it is cleared."
+
+  [command.dialect.hp58503]
+  scpi = ":DIAGnostic:SLOG:COUNt?"
+  response = "int"
+  models = ["58503A", "58503B"]
+  cite = "firmware image 58503a-3704.bin, command tree"
+  evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":DIAGnostic:SLOG:COUNt?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A"]
+  # docs/scpi/undocumented.md, `:DIAGnostic:SLOG`.
+  cite = "discovered on a Z3805A"
+  evidence = "hardware"
+
+[[command]]
+id = "reset_log_read"
+class = "query"
+doc = """One reset-cause log entry, entry 1 the oldest.  Refused -222 for \
+a number outside 1 to the count."""
+argument = { kind = "integer", min = 1, max = 32 }
+
+  [command.dialect.hp58503]
+  scpi = ":DIAGnostic:SLOG:READ?"
+  response = "string"
+  models = ["58503A", "58503B"]
+  cite = "firmware image 58503a-3704.bin, command tree"
+  evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":DIAGnostic:SLOG:READ?"
+  response = "string"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A"]
+  cite = "firmware image z3801a-3543.bin, command tree"
+  evidence = "firmware"
+
+[[command]]
+id = "reset_log_newest"
+class = "query"
+doc = """Newest reset-cause log entry: `READ` is the node's default child, \
+and with no number it reads the newest.  Refused -300 when the log is empty."""
+
+  [command.dialect.hp58503]
+  scpi = ":DIAGnostic:SLOG?"
+  response = "string"
+  models = ["58503A", "58503B"]
+  cite = "discovered on a 58503A"
+  evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":DIAGnostic:SLOG?"
+  response = "string"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A"]
+  cite = "discovered on a Z3805A; answered by a Z3801A, 3543-A, 2026-10-10"
+  evidence = "hardware"
+
+[[command]]
+id = "reset_log_read_all"
+class = "query"
+doc = "All reset-cause log entries."
+# Up to 32 records of up to 79 characters, each under a 25-character
+# heading (`third_party/firmware/rewritten/common/log.c`, `log_print`;
+# `common/types/reset_record.h`): about 3.5 kB, twice the status
+# screen.
+bulk = true
+
+  [command.dialect.hp58503]
+  scpi = ":DIAGnostic:SLOG:READ:ALL?"
+  response = "string_list"
+  models = ["58503A", "58503B"]
+  cite = "firmware image 58503a-3704.bin, command tree"
+  evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":DIAGnostic:SLOG:READ:ALL?"
+  response = "string_list"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A"]
+  # docs/firmware/restart.md, "The watchdog".
+  cite = "firmware image z3801a-3543.bin, command tree; answered by a Z3801A, 3543-A, 2026-10-10"
+  evidence = "hardware"
+
+[[command]]
+id = "reset_log_clear"
+class = "control"
+doc = """Clear the reset-cause log.  Takes no argument, so nothing guards \
+it: it leaves one "Log cleared" entry."""
+
+  [command.dialect.hp58503]
+  scpi = ":DIAGnostic:SLOG:CLEar"
+  response = "none"
+  models = ["58503A", "58503B"]
+  cite = "firmware image 58503a-3704.bin, command tree"
+  evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":DIAGnostic:SLOG:CLEar"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A"]
+  cite = "firmware image z3801a-3543.bin, command tree"
+  evidence = "firmware"
+
+[[command]]
 id = "efc_data"
 class = "query"
 doc = "Undocumented EFC data word. Reads 0 on the development unit."
@@ -2544,25 +2645,6 @@ doc = "Undocumented EFC data word. Reads 0 on the development unit."
   models = ["58503A"]
   cite = "discovered on a 58503A"
   evidence = "hardware"
-
-[[command]]
-id = "log_oldest"
-class = "query"
-doc = "Oldest diagnostic log entry, where :DIAGnostic:LOG:READ? gives the newest."
-
-  [command.dialect.hp58503]
-  scpi = ":DIAGnostic:SLOG?"
-  response = "string"
-  models = ["58503A"]
-  cite = "discovered on a 58503A"
-  evidence = "hardware"
-  [command.dialect.z3801]
-  scpi = ":DIAGnostic:SLOG?"
-  response = "string"
-  models = ["Z3801A", "Z3805A"]
-  cite = "discovered on a Z3805A; answered by a Z3801A, 3543-A, 2026-10-10"
-  evidence = "hardware"
-
 
 [[command]]
 id = "gps_acurrent"

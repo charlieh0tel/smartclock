@@ -402,10 +402,11 @@ which can strand the link or wipe the receiver's configuration
 setting).  So is a command that chains a second one with `;`, one
 whose argument holds anything but letters, digits, spaces and
 `, . + - " _`, and one whose argument is outside the table's bounds.
-A query the table marks `bulk`, `:DIAG:LOG:READ:ALL?`, is refused
-under any flags: its answer outlasts one exchange, and waiting it out
-would cost the daemon its port.  The refusal names
-`:DIAG:LOG:READ? <entry>`, which reads one entry.  Nothing is sent, so
+A query the table marks `bulk`, `:DIAG:LOG:READ:ALL?` or the
+reset-cause log's `:DIAG:SLOG:READ:ALL?`, is refused under any flags:
+its answer outlasts one exchange, and waiting it out would cost the
+daemon its port.  The refusal names `:DIAG:LOG:READ? <entry>` or
+`:DIAG:SLOG:READ? <entry>`, which reads one entry.  Nothing is sent, so
 nothing is logged.  The daemon sends a command in the table's
 spelling, whatever form the client used.
 

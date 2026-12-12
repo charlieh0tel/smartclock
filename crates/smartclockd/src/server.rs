@@ -19,7 +19,6 @@ use std::thread;
 use std::time::Duration;
 
 use jiff::Timestamp;
-use smartclock::command::Argument;
 use smartclock::command::Class;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
@@ -28,6 +27,7 @@ use smartclock::parse;
 use smartclock::protocol::CHECKS_RECEIVER_SERIAL;
 use smartclock::protocol::Message;
 use smartclock::protocol::Op;
+use smartclock::scpi::check_argument;
 use smartclock::scpi::lookup;
 use smartclock::server::Held;
 use smartclock::server::Service;
@@ -595,7 +595,7 @@ fn gate(scpi: &str, info: &Info) -> Result<(String, Class), String> {
         ));
     };
     fits_one_exchange(spec, info.dialect)?;
-    check_argument(scpi, spec)?;
+    check_argument(scpi, spec).map_err(|refused| refused.to_string())?;
     if !info.policy.allows(spec.class) {
         return Err(format!(
             "{scpi} is {:?}; this daemon {}",
@@ -732,53 +732,6 @@ fn classify(scpi: &str, dialect: Dialect) -> Option<(&'static Spec, String)> {
         Some((spec, spec.scpi.to_owned()))
     } else {
         Some((spec, format!("{} {argument}", spec.scpi)))
-    }
-}
-
-/// Check a command's argument against what the table permits.
-///
-/// The receiver would refuse an out-of-range value itself, so this is
-/// defense in depth rather than a safety requirement.  What it buys is
-/// a message naming the command and the bound, and an exchange that
-/// never happened rather than one recorded in the audit trail as a
-/// command that was sent and refused.
-/// Takes the spec [`classify`] matched rather than looking one up
-/// again: two searches with slightly different rules could disagree
-/// about which entry a command is, and the gate must not be the place
-/// that happens.  Not run under raw, which sends what it is given.
-fn check_argument(scpi: &str, spec: &Spec) -> Result<(), String> {
-    // An entry that carries its own argument, such as
-    // ":GPS:POSition:SURVey:STATe ONCE", is already complete.  Only
-    // such an entry: the check used to skip any command that matched a
-    // table entry exactly, which let a command that requires a value
-    // through with none -- :GPS:SATellite:TRACking:EMANgle on its own
-    // passed the integer rule by never reaching it.
-    if spec.scpi.contains(char::is_whitespace) {
-        return Ok(());
-    }
-    let argument = scpi
-        .split_once(char::is_whitespace)
-        .map_or("", |(_, argument)| argument.trim());
-
-    match spec.argument {
-        Argument::Free => Ok(()),
-        Argument::None if argument.is_empty() => Ok(()),
-        Argument::None => Err(format!("{} takes no argument", spec.scpi)),
-        Argument::Integer { min, max } => match argument.parse::<i64>() {
-            Ok(value) if (min..=max).contains(&value) => Ok(()),
-            Ok(value) => Err(format!(
-                "{value} is outside {min} to {max} for {}",
-                spec.scpi
-            )),
-            Err(_) => Err(format!("{} takes a whole number", spec.scpi)),
-        },
-        Argument::Word(allowed) => {
-            if allowed.iter().any(|w| w.eq_ignore_ascii_case(argument)) {
-                Ok(())
-            } else {
-                Err(format!("{} takes one of {}", spec.scpi, allowed.join(", ")))
-            }
-        }
     }
 }
 
@@ -1080,7 +1033,9 @@ mod tests {
     /// spec classify matched, rather than looking one up a second time.
     fn check_argument(scpi: &str, dialect: Dialect) -> Result<(), String> {
         match classify(scpi, dialect) {
-            Some((spec, _)) => super::check_argument(scpi, spec),
+            Some((spec, _)) => {
+                smartclock::scpi::check_argument(scpi, spec).map_err(|refused| refused.to_string())
+            }
             None => Ok(()),
         }
     }

@@ -1447,10 +1447,14 @@ SMB through a cable of about that length; the coax from each to the
 scope was of about the same length.  The rise times and edges are the
 scope's measurements; the levels are read off the graticule.
 
-| Jack | Cable | Scope channel | Rise | Rising edge after the reference's | Level |
-| ---- | ----- | ------------- | ---- | --------------------------------- | ----- |
-| J4, OUT A | to the scope | 4 | 18.182 ns | 1.0387 µs | about 2.6 V |
-| J5, OUT B | the rear 1 PPS | 2 | 20.698 ns | 1.0398 µs | about 2.6 V |
+| Jack | Cable | Scope channel | Rise | Rising edge after the reference clock's second | Level |
+| ---- | ----- | ------------- | ---- | ---------------------------------------------- | ----- |
+| J4, OUT A | to the scope | 4 | 18.182 ns | 38.7 ns | about 2.6 V |
+| J5, OUT B | the rear 1 PPS | 2 | 20.698 ns | 39.8 ns | about 2.6 V |
+
+Both edges are against the one reference clock, with the 1 µs it is
+set ahead taken off: the scope read 1.0387 µs and 1.0398 µs after the
+reference's edge.
 
 J4's rising edge led J5's by 1.157 ns (the scope's Delay from channel
 2's rising edge to channel 4's, −1.157 ns).

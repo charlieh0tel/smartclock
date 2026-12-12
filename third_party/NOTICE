@@ -457,15 +457,15 @@ In `firmware/images/experimental/`, apart from the images above.  Not
 a vendor release: the project assembled it from two of them, and it
 is vendor material all the same (`docs/58503a-second-1pps.md`).
 
-  58503a-3704-z3805a-fpga.bin
-                             58503a-3704.bin with its first FPGA
+  58503a-6650.bin            58503a-3704.bin with its first FPGA
                              bitstream replaced by the Z3805A's,
-                             fpga/z3805a.bit, the same length, and its
-                             boot checksum bytes, 0x3fffc to 0x3ffff,
-                             recomputed.  Every byte but those four is
-                             Hewlett-Packard's, and the image remains
-                             its copyright holder's.  SHA-256
-                             a9017c7a...2608294b.
+                             fpga/z3805a.bit, the same length, its
+                             revision string, 0x1309c, made 6650, and
+                             its boot checksum bytes, 0x3fffc to
+                             0x3ffff, recomputed.  Every byte but those
+                             eight is Hewlett-Packard's, and the image
+                             remains its copyright holder's.  SHA-256
+                             a69009c4...a51d4fa9.
 
 Microchip / Atmel
 -----------------

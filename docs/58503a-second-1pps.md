@@ -16,17 +16,25 @@ the two edges leave on one clock (`firmware/fpga-comparison.md`,
 
 ## The image
 
-[`58503a-3704-z3805a-fpga.bin`](../third_party/firmware/images/experimental/58503a-3704-z3805a-fpga.bin),
+[`58503a-6650.bin`](../third_party/firmware/images/experimental/58503a-6650.bin),
 SHA-256
-`a9017c7a98ad68f3344f665d9a738bf056a99802f0434371f08eca612608294b`.
+`a69009c4b8c71f981270b8dc3c3c258b706253ba5f4d0d1d0014b377a51d4fa9`.
 It is `58503a-3704.bin` with:
 
 - the first bitstream, `0x1fd16` to `0x20c29`, replaced by the
   Z3805A's, `fpga/z3805a.bit`;
-- the boot checksum, `0x3fffc` to `0x3ffff`, redone: `61 47 d4 37`
+- the revision string, `0x1309c`, made `6650`, so that the unit
+  answers `6650-C`, not 3704 (the project's choice of number: 2026,
+  66 years from 1960, week 50);
+- the boot checksum, `0x3fffc` to `0x3ffff`, redone: `61 47 dc 32`
   (`firmware/restart.md`, "The flasher").
 
-The revision string is untouched, so the unit answers 3704.
+The settings the EEPROM keeps carry the revision that saved them, and
+the firmware loads only its own (`firmware/structures.md`, "The NV
+register").  So the image's first boot takes their defaults, with no
+error reported: the held position, the cable delay, the mask angle and
+the other SCPI settings are lost; the serial port's are kept.  Writing
+stock 3704 back does the same.
 
 ## Writing it
 
@@ -34,20 +42,23 @@ Stop the receiver's daemon, then:
 
 ```
 smartclock-cli --device <device> \
-  flash third_party/firmware/images/experimental/58503a-3704-z3805a-fpga.bin \
+  flash third_party/firmware/images/experimental/58503a-6650.bin \
   --serial <serial> --experimental --write
 ```
 
-The stock `58503a-3704.bin`, written the same way without
-`--experimental`, puts it back.
+The stock `58503a-3704.bin` puts it back, written the same way, with
+`--experimental`: the catalog does not know 6650, so without it the
+flasher refuses the unit.
 
 ## Result
 
-Bench unit 3710A01056, 2026-12-11.  Neither is measured at its jack:
-the rear output is at its BNC, past the unit's internal cable, and J4
-is at the end of a cable of about that length.  Both then run to the
-scope through coax of close to the same length, into 50 Ω, about
-2.6 V:
+Bench unit 3710A01056, 2026-12-11, running this image as it was
+before its revision string was changed, answering 3704 (SHA-256
+`a9017c7a...2608294b`): the same code and design.  Neither is measured
+at its jack: the rear output is at its BNC, past the unit's internal
+cable, and J4 is at the end of a cable of about that length.  Both
+then run to the scope through coax of close to the same length, into
+50 Ω, about 2.6 V:
 
 | | J4 | Rear 1 PPS |
 | --- | --- | --- |

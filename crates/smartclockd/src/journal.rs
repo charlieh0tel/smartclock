@@ -14,6 +14,11 @@
 //! is the only way the receiver's own account of its faults outlives
 //! the receiver.
 //!
+//! The reset-cause log, `:DIAGnostic:SLOG`, is a third: 32 entries,
+//! written only when the receiver restarts warm, saying why, and then it
+//! stops recording.  It is copied as the diagnostic log is, looked at
+//! once a minute rather than every pass.
+//!
 //! The event registers are deliberately not among them.  Reading one
 //! clears it, which clears the alarm condition register, which puts the
 //! front-panel lamp out -- and the lamp is the operator's, to be
@@ -41,6 +46,7 @@ use anyhow::Result;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
 use smartclock::device::LOG_WRAP_CAPACITY;
+use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::device::spec_for;
 use smartclock::parse;
 use smartclock::protocol::Drain;
@@ -149,8 +155,10 @@ struct LogSource {
     count: CommandId,
     /// Reads one entry, by number.
     read: CommandId,
-    /// Erases it, given the entry count as a guard.
+    /// Erases it.
     clear: CommandId,
+    /// What stops its clear erasing an entry nobody copied.
+    clear_guard: ClearGuard,
     /// Where its entries are kept.
     table: LogTable,
     /// The message of the entry the receiver writes as entry 1 when the
@@ -159,6 +167,31 @@ struct LogSource {
     /// How to tell whether it overwrites its oldest entry once full, on
     /// the models that can; `None` for a log that never does.
     wrap: Option<Wrap>,
+    /// The most entries it holds, on a log that then records nothing
+    /// more and never wraps: reached and not adopted, that is said
+    /// once per attachment.  `None` where the most differs by image.
+    capacity: Option<i64>,
+    /// How long after one look at it the next is due; `None` for every
+    /// pass.
+    every: Option<Duration>,
+    /// Whether entry 1 and the newest entry held are compared with the
+    /// receiver's at every look, or only when the count differs from
+    /// the last look's: for a log whose count only grows between clears
+    /// and boots, so a clear goes unseen only if as many warm restarts
+    /// refill it to the same count between two looks.
+    compared_every_look: bool,
+}
+
+/// What stops a clear erasing an entry that arrived since the log was
+/// copied.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ClearGuard {
+    /// The entry count, sent with the clear: the receiver refuses if
+    /// it is not the log's.
+    Argument,
+    /// Nothing the receiver checks, since the clear takes no argument:
+    /// the count is asked again just before the clear instead.
+    Recount,
 }
 
 /// How to tell whether a full log is overwriting its oldest entries,
@@ -184,6 +217,12 @@ enum Guard {
     /// The log is full and overwriting, and its newest entry has
     /// changed since it was copied: not cleared.
     Moved,
+    /// Nothing the receiver checks, and the count asked again just
+    /// before the clear is the one copied.
+    Recounted,
+    /// The count asked again just before the clear has moved since
+    /// the copy: not cleared.
+    Grown,
 }
 
 /// The diagnostic log: the receiver's account of events it thought
@@ -193,6 +232,7 @@ const DIAGNOSTIC_LOG: LogSource = LogSource {
     count: CommandId::LogCount,
     read: CommandId::LogRead,
     clear: CommandId::LogClear,
+    clear_guard: ClearGuard::Argument,
     table: LogTable::Diagnostic,
     // `log_erase` (`third_party/firmware/rewritten/58503a-3704/log.c`
     // 111-113), every image alike.
@@ -201,7 +241,38 @@ const DIAGNOSTIC_LOG: LogSource = LogSource {
         query: CommandId::LogWrap,
         capacity: LOG_WRAP_CAPACITY,
     }),
+    capacity: None,
+    every: None,
+    compared_every_look: true,
 };
+
+/// The reset-cause log: why the receiver last restarted warm, as an
+/// exception, a crash message or the watchdog's counts.  A cold start
+/// writes nothing.  Only a warm start and a clear write it, so its count
+/// moves only at a boot or a clear
+/// (`third_party/firmware/rewritten/58503a-3704/log.c` 348-470).
+const RESET_LOG: LogSource = LogSource {
+    name: "reset-cause log",
+    count: CommandId::ResetLogCount,
+    read: CommandId::ResetLogRead,
+    clear: CommandId::ResetLogClear,
+    clear_guard: ClearGuard::Recount,
+    table: LogTable::Reset,
+    // `log_clear` (`third_party/firmware/rewritten/58503a-3704/log.c`
+    // 366), every image alike.
+    marker: "Log cleared",
+    wrap: None,
+    capacity: Some(RESET_LOG_CAPACITY),
+    every: Some(RESET_LOG_EVERY),
+    compared_every_look: false,
+};
+
+/// How often the reset-cause log is looked at.
+///
+/// Slower than the pass: it changes only when the receiver restarts
+/// warm, and holds what it records until cleared, so a minute's delay
+/// loses nothing, and five passes in six spend no query on it.
+const RESET_LOG_EVERY: Duration = Duration::from_secs(60);
 
 /// The code recorded for an error queue entry that would not parse.
 ///
@@ -219,7 +290,8 @@ enum Reader {
     Client,
 }
 
-/// Copies the error queue and the diagnostic log into the database.
+/// Copies the error queue, the diagnostic log and the reset-cause log
+/// into the database.
 #[derive(Debug)]
 pub(crate) struct Journal {
     /// Which connection this state describes.
@@ -238,6 +310,8 @@ pub(crate) struct Journal {
     connection: Option<AttachmentId>,
     /// The copy of the diagnostic log.
     diagnostic: LogCopy,
+    /// The copy of the reset-cause log.
+    reset: LogCopy,
     /// Whether this receiver's transition filters have been recorded.
     ///
     /// Once per connection rather than once per pass: they are
@@ -261,6 +335,7 @@ impl Default for Journal {
         Self {
             connection: None,
             diagnostic: LogCopy::new(DIAGNOSTIC_LOG),
+            reset: LogCopy::new(RESET_LOG),
             filters_read: false,
             engine_read: false,
             attached: String::new(),
@@ -305,12 +380,20 @@ struct LogCopy {
     /// Whether "full and overwriting, not copied" has been said on this
     /// connection.
     wrap_reported: bool,
+    /// Whether "full and no longer recording" has been said on this
+    /// connection.
+    full_reported: bool,
+    /// When the next look is due; `None` for the next pass.
+    due: Option<Instant>,
+    /// The count the last look on this connection read.
+    seen: Option<i64>,
 }
 
 impl Journal {
     /// Clear the receiver's log each time what it holds is copied.
     pub(crate) fn adopting(mut self) -> Self {
         self.diagnostic.adopt = true;
+        self.reset.adopt = true;
         self
     }
 
@@ -345,6 +428,7 @@ impl Journal {
         }
         if self.connection != Some(connection) {
             self.diagnostic.resume(log, receiver);
+            self.reset.resume(log, receiver);
             self.connection = Some(connection);
             self.filters_read = false;
             self.engine_read = false;
@@ -375,12 +459,16 @@ impl Journal {
         {
             eprintln!("smartclockd: could not read the error queue: {why}");
         }
-        let name = self.diagnostic.source.name;
-        if let Err(e) =
-            self.diagnostic
-                .copy(handle, dialect, log, receiver, deadline, &self.attached)
-        {
-            eprintln!("smartclockd: could not read the {name}: {e:#}");
+        for copy in [&mut self.diagnostic, &mut self.reset] {
+            let now = Instant::now();
+            if copy.due.is_some_and(|due| now < due) {
+                continue;
+            }
+            copy.due = copy.source.every.map(|every| now + every);
+            let name = copy.source.name;
+            if let Err(e) = copy.copy(handle, dialect, log, receiver, deadline, &self.attached) {
+                eprintln!("smartclockd: could not read the {name}: {e:#}");
+            }
         }
     }
 
@@ -458,6 +546,9 @@ impl LogCopy {
             adopt: false,
             no_wrap: false,
             wrap_reported: false,
+            full_reported: false,
+            due: None,
+            seen: None,
         }
     }
 
@@ -490,6 +581,9 @@ impl LogCopy {
         );
         self.no_wrap = false;
         self.wrap_reported = false;
+        self.full_reported = false;
+        self.due = None;
+        self.seen = None;
     }
 
     /// Start copying `generation`, which begins with `marker` when the
@@ -526,10 +620,23 @@ impl LogCopy {
         attached: &str,
     ) -> Result<()> {
         let name = self.source.name;
+        let model = parse::identity(attached)?.model;
+        if spec_for(dialect, &model, self.source.count).is_none() {
+            return Ok(());
+        }
         if let Some(next) = log.log_clear_pending(self.source.table, receiver)? {
             self.settle(handle, dialect, log, receiver, next)?;
         }
         let count = self.count(handle, dialect)?;
+        let changed = self.seen != Some(count);
+        self.seen = Some(count);
+        if !self.adopt && self.source.capacity == Some(count) && !self.full_reported {
+            self.full_reported = true;
+            eprintln!(
+                "smartclockd: the receiver's {name} is full ({count} entries) and records \
+                 nothing more until it is cleared, by hand or with SMARTCLOCKD_ADOPT_LOG"
+            );
+        }
         if !self.adopt && self.wrapping(handle, dialect, count, attached)? {
             if !self.wrap_reported {
                 self.wrap_reported = true;
@@ -542,7 +649,9 @@ impl LogCopy {
             }
             return Ok(());
         }
-        if self.still_held(handle, dialect, log, receiver, count)? == Some(false) {
+        if (self.source.compared_every_look || changed)
+            && self.still_held(handle, dialect, log, receiver, count)? == Some(false)
+        {
             self.begin(self.generation + 1, None);
             eprintln!(
                 "smartclockd: the {name} no longer reads as copied: cleared other than by \
@@ -689,6 +798,14 @@ impl LogCopy {
         };
         let argument = match guard {
             Guard::Count => Some(count),
+            Guard::Recounted => None,
+            Guard::Grown => {
+                eprintln!(
+                    "smartclockd: an entry reached the receiver's {name} while it was \
+                     copied; clearing once that is copied too"
+                );
+                return;
+            }
             Guard::Unguarded => {
                 eprintln!(
                     "smartclockd: the receiver's {name} is full and overwriting, so its \
@@ -746,6 +863,11 @@ impl LogCopy {
     /// as copied: an entry arriving during the copy moves every entry
     /// down one, which entry 1 shows even when the newest matches.  An
     /// entry arriving between that read and the clear is still lost.
+    ///
+    /// A clear that takes no count is guarded by asking the count again
+    /// just before it.  Only a warm restart adds to the reset-cause
+    /// log, and one between that question and the clear drops the link
+    /// the clear goes out on.
     fn guard(
         &mut self,
         handle: &Handle,
@@ -755,6 +877,13 @@ impl LogCopy {
         count: i64,
         attached: &str,
     ) -> Result<Guard> {
+        if self.source.clear_guard == ClearGuard::Recount {
+            return Ok(if self.count(handle, dialect)? == count {
+                Guard::Recounted
+            } else {
+                Guard::Grown
+            });
+        }
         if !self.wrapping(handle, dialect, count, attached)? {
             return Ok(Guard::Count);
         }
@@ -1200,6 +1329,7 @@ mod tests {
     use smartclock::command::CommandId;
     use smartclock::command::Dialect;
     use smartclock::device::Device;
+    use smartclock::device::RESET_LOG_CAPACITY;
     use smartclock::protocol::Drain;
     use smartclock::protocol::QueueEntry;
     use smartclock::session::Config;
@@ -2417,5 +2547,355 @@ mod tests {
             started.elapsed() < super::TIMEOUT,
             "asked the receiver with no time left"
         );
+    }
+
+    /// Whether a command is the reset-cause log's `name` command.
+    fn is_reset(id: CommandId, scpi: &str) -> bool {
+        let spelled = Dialect::Hp58503.spec(id).expect("listed").scpi;
+        scpi.split_whitespace().next() == Some(spelled)
+    }
+
+    /// The reset-cause log's rows held, as generation, entry and message.
+    fn reset_rows(daemon: &Daemon) -> Vec<(i64, i64, String)> {
+        daemon.log.log_rows(LogTable::Reset).expect("the rows")
+    }
+
+    /// Make the reset-cause log due on the next pass, as a minute
+    /// passing would.
+    fn due_now(journal: &mut Journal) {
+        journal.reset.due = None;
+    }
+
+    /// Counts each reset-cause log command sent, by its `CommandId`.
+    fn counting_resets(
+        sent: &Arc<Mutex<Vec<CommandId>>>,
+    ) -> impl FnMut(&str, &Mutex<Receiver>) -> Line + Send + 'static + use<> {
+        let sent = Arc::clone(sent);
+        move |scpi, _| {
+            for id in [
+                CommandId::ResetLogCount,
+                CommandId::ResetLogRead,
+                CommandId::ResetLogClear,
+            ] {
+                if is_reset(id, scpi) {
+                    sent.lock().expect("sent").push(id);
+                }
+            }
+            Line::Deliver
+        }
+    }
+
+    /// How many of `sent` are `id`.
+    fn times(sent: &Arc<Mutex<Vec<CommandId>>>, id: CommandId) -> usize {
+        sent.lock()
+            .expect("sent")
+            .iter()
+            .filter(|&&s| s == id)
+            .count()
+    }
+
+    /// What two warm restarts leave in a log holding only its marker.
+    const CAUSES: [&str; 2] = [
+        "Exception: p4th, vector C008, PC = 0001BDB6, SR = 0010, addr = 00700000",
+        "Force crash from pforth, p4th",
+    ];
+
+    /// A receiver whose reset-cause log holds its marker and [`CAUSES`].
+    fn restarted() -> Receiver {
+        let mut simulated = Receiver::default();
+        simulated.warm_restart(&CAUSES);
+        simulated
+    }
+
+    /// The rows [`restarted`]'s reset-cause log is copied as: its
+    /// marker is not the daemon's, so it is kept.
+    fn reset_rows_of_restarted() -> Vec<(i64, i64, String)> {
+        rows_of(0, 1, &["Log cleared", CAUSES[0], CAUSES[1]])
+    }
+
+    #[test]
+    fn the_reset_cause_log_is_copied_once_a_minute_and_read_only_when_it_grew() {
+        let sent = Arc::new(Mutex::new(Vec::new()));
+        let bench = bench(restarted(), counting_resets(&sent));
+        let mut daemon = Daemon::on(&bench, "reset-copy");
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        for _ in 0..3 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        assert_eq!(reset_rows(&daemon), reset_rows_of_restarted());
+        assert_eq!(times(&sent, CommandId::ResetLogCount), 1);
+        let reads = times(&sent, CommandId::ResetLogRead);
+        assert_eq!(reads, 3);
+
+        // Due again, unchanged: the count and nothing else.
+        due_now(&mut journal);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(times(&sent, CommandId::ResetLogCount), 2);
+        assert_eq!(times(&sent, CommandId::ResetLogRead), reads);
+
+        // A warm restart is copied once, at the next look.
+        bench
+            .receiver
+            .lock()
+            .expect("receiver")
+            .warm_restart(&["Watchdog timeout: clk 1 gps    3 mon   52 pll 1 spl 1"]);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(reset_rows(&daemon), reset_rows_of_restarted());
+        for _ in 0..2 {
+            due_now(&mut journal);
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        let mut expected = reset_rows_of_restarted();
+        expected.extend(rows_of(
+            0,
+            4,
+            &["Watchdog timeout: clk 1 gps    3 mon   52 pll 1 spl 1"],
+        ));
+        assert_eq!(reset_rows(&daemon), expected);
+        assert_eq!(times(&sent, CommandId::ResetLogClear), 0);
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").reset_log_entries(),
+            4
+        );
+    }
+
+    #[test]
+    fn adopting_clears_the_reset_cause_log_after_each_committed_copy() {
+        let scratch = Scratch::new("reset-adopt");
+        let path = scratch.path().to_owned();
+        // What the database held each time a clear went out.
+        let held_at_clear = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&held_at_clear);
+        let bench = bench(restarted(), move |scpi, _| {
+            if is_reset(CommandId::ResetLogClear, scpi) {
+                let held: i64 = rusqlite::Connection::open(&path)
+                    .and_then(|conn| {
+                        conn.query_row("SELECT COUNT(*) FROM receiver_reset_log", [], |row| {
+                            row.get(0)
+                        })
+                    })
+                    .expect("count the rows");
+                seen.lock().expect("held").push(held);
+            }
+            Line::Deliver
+        });
+        let mut log = Log::open(scratch.path()).expect("open the database");
+        log.note_receiver(&bench.identity)
+            .expect("note the receiver");
+        let mut daemon = Daemon {
+            receiver: log.current_receiver().expect("a receiver"),
+            log,
+            _scratch: scratch,
+        };
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(*held_at_clear.lock().expect("held"), vec![3]);
+        assert_eq!(
+            bench
+                .receiver
+                .lock()
+                .expect("receiver")
+                .reset_log_messages(),
+            vec!["Log cleared"]
+        );
+        // Only its own marker left: nothing stored, nothing cleared.
+        due_now(&mut journal);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(held_at_clear.lock().expect("held").len(), 1);
+
+        bench
+            .receiver
+            .lock()
+            .expect("receiver")
+            .warm_restart(&[CAUSES[1]]);
+        due_now(&mut journal);
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = reset_rows_of_restarted();
+        expected.extend(rows_of(1, 2, &[CAUSES[1]]));
+        assert_eq!(reset_rows(&daemon), expected);
+        assert_eq!(*held_at_clear.lock().expect("held"), vec![3, 4]);
+        assert_eq!(
+            bench
+                .receiver
+                .lock()
+                .expect("receiver")
+                .reset_log_messages(),
+            vec!["Log cleared"]
+        );
+    }
+
+    #[test]
+    fn a_restart_between_the_copy_and_the_clear_is_copied_before_clearing() {
+        let mut counted = 0usize;
+        let bench = bench(restarted(), move |scpi, receiver| {
+            if is_reset(CommandId::ResetLogCount, scpi) {
+                counted += 1;
+                // The second count of the first look is the one asked
+                // just before the clear.
+                if counted == 2 {
+                    receiver
+                        .lock()
+                        .expect("receiver")
+                        .warm_restart(&["Force crash"]);
+                }
+            }
+            Line::Deliver
+        });
+        let mut daemon = Daemon::on(&bench, "reset-recount");
+        let mut journal = Journal::default().adopting();
+        let attachment = AttachmentId::default().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(
+            bench.receiver.lock().expect("receiver").reset_log_entries(),
+            4
+        );
+        due_now(&mut journal);
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = reset_rows_of_restarted();
+        expected.extend(rows_of(0, 4, &["Force crash"]));
+        assert_eq!(reset_rows(&daemon), expected);
+        assert_eq!(
+            bench
+                .receiver
+                .lock()
+                .expect("receiver")
+                .reset_log_messages(),
+            vec!["Log cleared"]
+        );
+    }
+
+    #[test]
+    fn a_full_reset_cause_log_is_copied_and_said_to_be_full_without_adoption() {
+        let mut simulated = Receiver::default();
+        for n in 1..RESET_LOG_CAPACITY {
+            simulated.warm_restart(&[&format!("Watchdog timeout {n}")]);
+        }
+        let sent = Arc::new(Mutex::new(Vec::new()));
+        let bench = bench(simulated, counting_resets(&sent));
+        let mut daemon = Daemon::on(&bench, "reset-full");
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        while reset_rows(&daemon).len() < 32 {
+            due_now(&mut journal);
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        assert!(journal.reset.full_reported);
+        assert_eq!(times(&sent, CommandId::ResetLogClear), 0);
+        // Reported again on the next attachment, not on every look.
+        due_now(&mut journal);
+        daemon.pass(&mut journal, &bench, attachment);
+        assert!(journal.reset.full_reported);
+        daemon.pass(&mut journal, &bench, attachment.next());
+        assert!(journal.reset.full_reported);
+        assert_eq!(reset_rows(&daemon).len(), 32);
+    }
+
+    #[test]
+    fn a_reset_cause_log_cleared_behind_the_daemon_is_a_new_generation() {
+        let bench = bench(Receiver::default(), |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, "reset-by-hand");
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        daemon.pass(&mut journal, &bench, attachment);
+        assert_eq!(reset_rows(&daemon), rows_of(0, 1, &["Log cleared"]));
+        // Cleared and restarted since: entry 1 is a new marker, which the
+        // count, grown, does not show on its own.
+        {
+            let mut receiver = bench.receiver.lock().expect("receiver");
+            receiver.clear_reset_log();
+            receiver.warm_restart(&[CAUSES[1]]);
+        }
+        due_now(&mut journal);
+        daemon.pass(&mut journal, &bench, attachment);
+        let mut expected = rows_of(0, 1, &["Log cleared"]);
+        expected.extend(rows_of(1, 1, &["Log cleared", CAUSES[1]]));
+        assert_eq!(reset_rows(&daemon), expected);
+    }
+
+    /// A bench whose first reset-cause log clear meets `fate`.
+    fn first_reset_clear(fate: fn() -> Line) -> Bench {
+        let mut sent = false;
+        bench(restarted(), move |scpi, _| {
+            if is_reset(CommandId::ResetLogClear, scpi) && !sent {
+                sent = true;
+                return fate();
+            }
+            Line::Deliver
+        })
+    }
+
+    #[test]
+    fn a_daemon_stopped_around_a_reset_cause_log_clear_loses_and_repeats_nothing() {
+        for (fate, name) in [
+            ((|| Line::Lose) as fn() -> Line, "reset-crash-before"),
+            (|| Line::LoseReply, "reset-crash-after"),
+        ] {
+            let bench = first_reset_clear(fate);
+            let mut daemon = Daemon::on(&bench, name);
+            daemon.pass(
+                &mut Journal::default().adopting(),
+                &bench,
+                AttachmentId::default().next(),
+            );
+            // A restart while the daemon was down.
+            bench
+                .receiver
+                .lock()
+                .expect("receiver")
+                .warm_restart(&["Force crash"]);
+            let mut journal = Journal::default().adopting();
+            let attachment = AttachmentId::default().next().next();
+            daemon.pass(&mut journal, &bench, attachment);
+            due_now(&mut journal);
+            daemon.pass(&mut journal, &bench, attachment);
+            let rows = reset_rows(&daemon);
+            assert_eq!(rows[..3], reset_rows_of_restarted()[..], "{name}");
+            let crashes = rows.iter().filter(|(_, _, m)| m == "Force crash").count();
+            assert_eq!(crashes, 1, "{name}: {rows:?}");
+            assert!(
+                rows.iter().filter(|(_, _, m)| m == "Log cleared").count() == 1,
+                "{name}: the daemon's own marker was stored: {rows:?}"
+            );
+            assert_eq!(
+                bench
+                    .receiver
+                    .lock()
+                    .expect("receiver")
+                    .reset_log_messages(),
+                vec!["Log cleared"],
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_log_the_table_does_not_ask_of_a_model_is_never_asked() {
+        // No image lacks the reset-cause log, so a query the table does
+        // not ask of a 58503A stands in for its count: the wrap setting.
+        let asked = Arc::new(Mutex::new(0usize));
+        let seen = Arc::clone(&asked);
+        let bench = bench(Receiver::default(), move |_, _| {
+            *seen.lock().expect("asked") += 1;
+            Line::Deliver
+        });
+        let mut daemon = Daemon::on(&bench, "reset-unasked");
+        let mut copy = super::LogCopy::new(super::LogSource {
+            count: CommandId::LogWrap,
+            ..super::RESET_LOG
+        });
+        copy.adopt = true;
+        copy.copy(
+            &bench.handle,
+            bench.dialect,
+            &mut daemon.log,
+            daemon.receiver,
+            std::time::Instant::now() + super::PASS_BUDGET,
+            &bench.identity,
+        )
+        .expect("nothing to fail");
+        assert_eq!(*asked.lock().expect("asked"), 0);
+        assert!(reset_rows(&daemon).is_empty());
     }
 }

@@ -334,6 +334,7 @@ function drawPicker() {
 const journalRows = {
   events: (r) => [local(r.at), `${esc(r.decoded)} <span class="muted">(${esc(r.register)} ${r.bits})</span>`],
   entries: (r) => [stamped(r), `<span class="muted">#${r.entry}</span> ${esc(r.message)}`],
+  resets: (r) => journalRows.entries(r),
   errors: (r) => [local(r.at), `<span class="muted">${r.code}</span> ${esc(r.message)}`],
   notes: (r) => [
     local(r.at),

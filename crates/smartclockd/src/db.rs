@@ -47,6 +47,8 @@ const FIXED_WIDTH_STAMPS: i64 = 8;
 pub(crate) enum LogTable {
     /// The diagnostic (event) log, `:DIAGnostic:LOG`.
     Diagnostic,
+    /// The reset-cause log, `:DIAGnostic:SLOG`.
+    Reset,
 }
 
 impl LogTable {
@@ -54,6 +56,7 @@ impl LogTable {
     fn name(self) -> &'static str {
         match self {
             Self::Diagnostic => "receiver_log",
+            Self::Reset => "receiver_reset_log",
         }
     }
 
@@ -923,9 +926,9 @@ impl Log {
         self.current
     }
 
-    /// How many error queue entries, diagnostic log entries and
-    /// register events are held.
-    pub(crate) fn journal_counts(&self) -> Result<(i64, i64, i64)> {
+    /// How many error queue entries, diagnostic log entries, register
+    /// events and reset-cause log entries are held.
+    pub(crate) fn journal_counts(&self) -> Result<(i64, i64, i64, i64)> {
         let count = |table: &str| -> Result<i64> {
             Ok(self
                 .conn
@@ -935,6 +938,7 @@ impl Log {
             count("receiver_error")?,
             count("receiver_log")?,
             count("receiver_event")?,
+            count("receiver_reset_log")?,
         ))
     }
 
@@ -1195,6 +1199,48 @@ mod tests {
                 vec![None; REFERENCE_COLUMNS.len()],
                 vec![Some(2), Some(1), Some(1), Some(0), Some(1)],
             ]
+        );
+    }
+
+    #[test]
+    fn a_schema_13_log_gains_the_reset_cause_log_and_keeps_its_rows() {
+        // Made current, then taken back to 13 by dropping what 14 added.
+        let scratch = Scratch::new("reset-log");
+        let path = scratch.path();
+        let mut log = Log::open(path).expect("open");
+        log.note_receiver("HEWLETT-PACKARD,58503A,A,3704-C")
+            .expect("note the receiver");
+        log.record_log_entry(LogTable::Diagnostic, 0, 1, None, "Power on")
+            .expect("record an entry");
+        log.conn
+            .execute_batch(
+                "DROP TABLE receiver_reset_log;
+                 UPDATE meta SET value = '13' WHERE key = 'schema'",
+            )
+            .expect("take it back to 13");
+        drop(log);
+
+        let mut log = Log::open(path).expect("migrate it");
+        let version: String = log
+            .conn
+            .query_row("SELECT value FROM meta WHERE key = 'schema'", [], |row| {
+                row.get(0)
+            })
+            .expect("the stamp");
+        assert_eq!(version, VERSION.to_string());
+        assert_eq!(
+            log.log_rows(LogTable::Diagnostic).expect("the rows"),
+            vec![(0, 1, "Power on".to_owned())]
+        );
+        log.note_receiver("HEWLETT-PACKARD,58503A,A,3704-C")
+            .expect("note the receiver");
+        assert!(
+            log.record_log_entry(LogTable::Reset, 0, 2, None, "Force crash")
+                .expect("record a reset cause")
+        );
+        assert_eq!(
+            log.log_rows(LogTable::Reset).expect("the rows"),
+            vec![(0, 2, "Force crash".to_owned())]
         );
     }
 

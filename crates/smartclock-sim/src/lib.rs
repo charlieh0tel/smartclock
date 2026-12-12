@@ -15,4 +15,5 @@
 pub mod installer;
 pub mod net;
 pub mod receiver;
+pub mod settings;
 pub mod transport;

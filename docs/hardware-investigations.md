@@ -1343,11 +1343,12 @@ the 1 PPS, the 58503B's with a pulse on alternate seconds
 inverted copy of P17, is not traced on the board.
 
 With the Z3805A's FPGA design loaded the 58503A's J4 gives the 1 PPS.
-The image is the 58503A's own 3704 with its first bitstream replaced
-by the Z3805A's and its boot checksum redone
-(`58503a-second-1pps.md`, "The image"), written with
-`smartclock-cli flash --experimental --write`; the bench 58503A runs
-it.  The hybrid images built in October 2026 carried the Z3815A's and
+The image measured is the 58503A's own 3704 with its first bitstream
+replaced by the Z3805A's and its boot checksum redone, written with
+`smartclock-cli flash --experimental --write`.  The repository's
+image, `58503a-6650.bin` (`58503a-second-1pps.md`, "The image"), is
+that image with its revision string made 6650, so that a unit running
+it does not answer as stock 3704; it has not been written to a unit.  The hybrid images built in October 2026 carried the Z3815A's and
 the 58503B's designs, not the Z3805A's, and what was seen at the jack
 then was not recorded.
 
@@ -1439,7 +1440,10 @@ answered "PRIMARY" after each.
 | `0xdf`, PF5 low | 30 s | fell to 0.148 V, back to 3.9 V when PF5 was restored; J6 followed |
 
 *Measured on the bench 58503A, 3710A01056,* running 3704 with the
-Z3805A's FPGA design (`58503a-second-1pps.md`), on 2026-12-11, on a
+Z3805A's FPGA design, the image before its revision string was
+changed, SHA-256
+`a9017c7a98ad68f3344f665d9a738bf056a99802f0434371f08eca612608294b`
+(`58503a-second-1pps.md`), on 2026-12-11, on a
 Keysight MSO-X 4054A, each channel into 50 Ω at 1 V per division,
 triggered on a reference clock set 1 µs ahead of the second.  J5 was
 read at the rear 1 PPS BNC through its internal cable, and J4 from its

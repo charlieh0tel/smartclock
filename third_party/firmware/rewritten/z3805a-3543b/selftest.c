@@ -75,7 +75,7 @@ void internal_pps_test(void) {
 /* Lights every lamp, then none, then each in turn, then restores them
  * (0x184ee). */
 void lamp_test(void) {
-  static const uint8_t LATCH_LAMPS = 0xff;
+  static const lamp_latch_bit LATCH_LAMPS = LAMP_LATCH_ALL;
   static const uint16_t PAST_LAST_LAMP = 0x100;
   /* how long each step lights its lamps */
   static const uint32_t STEP_TICKS = 307;

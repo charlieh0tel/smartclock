@@ -2297,7 +2297,7 @@ installer::0x10aaa6	local	output	structures.md	installer_vsprintf's record for s
 0xfffa00	label	sim	MC68331UM	the system integration module	sim_registers
 0xfffc00	label	qsm	MC68331UM	the queued serial module: the SCI and the QSPI	qsm_registers
 0x200000	label	duart	MC68681	the 68681 DUART on chip select 8: channel A the GPS receiver's, channel B the host port	duart_registers
-0x300000	label	lamp_latch	outputs.md	the front-panel lamps' latch; leds_update writes it whole, lamp_test walks a bit through it	uint8_t
+0x300000	label	lamp_latch	outputs.md	the front-panel lamps' latch; leds_update writes it whole, lamp_test walks a bit through it	lamp_latch_bit
 0x304000	label	fpga_port	interval.md	the FPGA's registers 0 to 3, which fpga_write writes from fconf_regs; fpga_read reads 0x304000 after selecting a register in register 1	uint8_t[4]
 0x306000	label	efc_strobe	structures.md	efc_write writes 0 here after sending the EFC to QSPI device 7	uint8_t
 0x400000	label	eeprom_parameter_record	structures.md	the EEPROM's parameter record, 16 bytes	parameter_record

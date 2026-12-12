@@ -432,6 +432,8 @@ typedef enum __attribute__((packed)) board_led {
   BOARD_LED_SELFTEST = 0x80,  /* OP7, a power-up self-test failed */
 } board_led;
 
+#include "../../common/types/lamp_latch_bit.h"
+
 #include "../../common/types/io_device.h"
 
 #include "../../common/types/data_format.h"

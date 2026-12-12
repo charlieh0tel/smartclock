@@ -15,7 +15,10 @@ enum {
   DUART_CTRL_X = 0x18, /* cancels the line */
 };
 
-static const uint8_t DUART_FLOW_XOFF_RECEIVED = 0x80;
+/* A copy of DUART_FLOW_XOFF_RECEIVED, which nothing uses: kept, since
+ * removing a constant object changes the compiled data. */
+static const serial_flow_bit DUART_FLOW_BYTE_XOFF_RECEIVED =
+    DUART_FLOW_XOFF_RECEIVED;
 
 /* transmission held */
 

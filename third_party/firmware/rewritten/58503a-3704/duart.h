@@ -13,8 +13,9 @@
  * code sets it (MC68681 Table 4-4; 0x53c). */
 static const uint8_t DUART_ACR_COUNTER_TXCB = 0x20;
 
-/* A driver's flow byte (duartb_driver.flow). */
-static const uint8_t DUART_FLOW_XOFF_SENT = 0x20;
+/* A copy of DUART_FLOW_XOFF_SENT, which nothing uses: kept, since
+ * removing a constant object changes the compiled data. */
+static const serial_flow_bit DUART_FLOW_BYTE_XOFF_SENT = DUART_FLOW_XOFF_SENT;
 
 /* A character as either copy of an echo routine reads it: the image's
  * at the start of a 2-byte slot (drtb_putc, 0x1dc52; installer::0x103840),

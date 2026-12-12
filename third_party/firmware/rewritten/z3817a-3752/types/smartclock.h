@@ -576,6 +576,8 @@ typedef struct sci_exchange_state {
   uint8_t field_34[8];
 } sci_exchange_state;
 
+#include "../../common/types/serial_flow_bit.h"
+
 /* The SCI port's driver, sci at 0x103948, after its receive ring at
  * 0x103846, qspi after it at 0x103968: the installer's layout
  * (installer_sci_driver) rather than the Z3815A 4010's: a byte of its
@@ -594,12 +596,11 @@ typedef struct sci_driver {
   uint8_t async_pending;   /* +0x0b */
   uint8_t puts_pending;    /* +0x0c: set at a character of sci_puts's write,
                               cleared once they are out */
-  uint8_t flow; /* +0x0d: 0x80 an XOFF received, holding transmission; 0x20 one
-                   sent */
-  uint8_t receive_errors; /* +0x0e: SCSR's OR, FE and PF, overrun, framing and
-                             parity (MC68331UM D.4.6) */
-  uint8_t read_errors;    /* +0x0f: receive_errors as the last read left them */
-  uint8_t xon_xoff;       /* +0x10: flow control, from the serial settings */
+  serial_flow_bit flow;    /* +0x0d: serial_flow_bit's */
+  uint8_t receive_errors;  /* +0x0e: SCSR's OR, FE and PF, overrun, framing and
+                              parity (MC68331UM D.4.6) */
+  uint8_t read_errors; /* +0x0f: receive_errors as the last read left them */
+  uint8_t xon_xoff;    /* +0x10: flow control, from the serial settings */
   uint8_t mark_bit; /* +0x11: each character goes out with its top bit set: mark
                        parity, which SCCR1's PE and PT cannot give */
   uint8_t
@@ -636,17 +637,16 @@ typedef struct installer_sci_driver {
   uint8_t puts_pending;    /* +0x0c: set at a character of
                               installer_sci_puts's write, cleared,
                               its task signaled 0x80, once they are out */
-  uint8_t flow; /* +0x0d: 0x80 an XOFF received, holding transmission; 0x20 one
-                   sent */
-  uint8_t receive_errors; /* +0x0e: SCSR's OR, FE and PF */
-  uint8_t read_errors;    /* +0x0f: receive_errors as the last read left them */
-  uint8_t xon_xoff;       /* +0x10: flow control, from the serial settings */
-  uint8_t mark_bit;       /* +0x11: each character goes out with its top bit
-                             set: mark parity */
-  uint8_t seven_bits;     /* +0x12: seven data bits, the top bit received
-                             stripped */
-  uint8_t reconfiguring;  /* +0x13: set while installer_sci_reconfigure
-                             changes the port */
+  serial_flow_bit flow;    /* +0x0d: serial_flow_bit's */
+  uint8_t receive_errors;  /* +0x0e: SCSR's OR, FE and PF */
+  uint8_t read_errors;   /* +0x0f: receive_errors as the last read left them */
+  uint8_t xon_xoff;      /* +0x10: flow control, from the serial settings */
+  uint8_t mark_bit;      /* +0x11: each character goes out with its top bit
+                            set: mark parity */
+  uint8_t seven_bits;    /* +0x12: seven data bits, the top bit received
+                            stripped */
+  uint8_t reconfiguring; /* +0x13: set while installer_sci_reconfigure
+                            changes the port */
   uint8_t in_transmit_interrupt; /* +0x14: set while the transmit interrupt
                                     runs; installer_sci_send_async needs it
                                     clear */

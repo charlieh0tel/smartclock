@@ -549,6 +549,11 @@ struct duartb_applied_settings {
 
 typedef struct duartb_driver duartb_driver, *Pduartb_driver;
 
+typedef enum __attribute__((packed)) serial_flow_bit {
+    DUART_FLOW_XOFF_SENT=32,
+    DUART_FLOW_XOFF_RECEIVED=128
+} serial_flow_bit;
+
 typedef struct exchange_token exchange_token, *Pexchange_token;
 
 typedef void (putc_function)(char);
@@ -567,7 +572,7 @@ struct duartb_driver {
     uint8_t puts_pending;
     uint8_t least_free;
     uint8_t reconfiguring;
-    uint8_t flow;
+    enum serial_flow_bit flow;
     uint8_t xon_xoff;
     uint8_t read_errors;
     uint8_t parity;
@@ -2175,7 +2180,7 @@ struct installer_duartb_driver {
     int16_t transmit_count;
     uint8_t async_count;
     uint8_t async_pending;
-    uint8_t flow;
+    enum serial_flow_bit flow;
     uint8_t receive_errors;
     uint8_t read_errors;
     uint8_t loopback_test;
@@ -2207,7 +2212,7 @@ struct installer_sci_driver {
     uint8_t async_count;
     uint8_t async_pending;
     uint8_t puts_pending;
-    uint8_t flow;
+    enum serial_flow_bit flow;
     uint8_t receive_errors;
     uint8_t read_errors;
     uint8_t xon_xoff;
@@ -3542,7 +3547,7 @@ struct sci_driver {
     uint8_t async_count;
     uint8_t async_pending;
     uint8_t field_0c;
-    uint8_t flow;
+    enum serial_flow_bit flow;
     uint8_t receive_errors;
     uint8_t read_errors;
     uint8_t xon_xoff;
@@ -4784,6 +4789,7 @@ _Static_assert(sizeof(selftest_summary_bit) == 2, "selftest_summary_bit");
 _Static_assert(sizeof(selftest_test_number) == 1, "selftest_test_number");
 _Static_assert(sizeof(selftest_uart_failure) == 2, "selftest_uart_failure");
 _Static_assert(sizeof(serial_baud) == 1, "serial_baud");
+_Static_assert(sizeof(serial_flow_bit) == 1, "serial_flow_bit");
 _Static_assert(sizeof(serial_parity) == 1, "serial_parity");
 _Static_assert(sizeof(serial_ring) == 258, "serial_ring");
 _Static_assert(sizeof(sim_chip_select) == 4, "sim_chip_select");

@@ -2017,6 +2017,11 @@ typedef uint8_t (input_debounce_reader)(void);
 
 typedef struct installer_sci_driver installer_sci_driver, *Pinstaller_sci_driver;
 
+typedef enum __attribute__((packed)) serial_flow_bit {
+    DUART_FLOW_XOFF_SENT=32,
+    DUART_FLOW_XOFF_RECEIVED=128
+} serial_flow_bit;
+
 typedef void (putc_function)(char);
 
 struct installer_sci_driver {
@@ -2026,7 +2031,7 @@ struct installer_sci_driver {
     uint8_t async_count;
     uint8_t async_pending;
     uint8_t puts_pending;
-    uint8_t flow;
+    enum serial_flow_bit flow;
     uint8_t receive_errors;
     uint8_t read_errors;
     uint8_t xon_xoff;
@@ -3319,7 +3324,7 @@ struct sci_driver {
     uint8_t async_count;
     uint8_t async_pending;
     uint8_t field_0c;
-    uint8_t flow;
+    enum serial_flow_bit flow;
     uint8_t receive_errors;
     uint8_t read_errors;
     uint8_t xon_xoff;
@@ -4538,6 +4543,7 @@ _Static_assert(sizeof(selftest_summary_bit) == 2, "selftest_summary_bit");
 _Static_assert(sizeof(selftest_test_number) == 1, "selftest_test_number");
 _Static_assert(sizeof(selftest_uart_failure) == 2, "selftest_uart_failure");
 _Static_assert(sizeof(serial_baud) == 1, "serial_baud");
+_Static_assert(sizeof(serial_flow_bit) == 1, "serial_flow_bit");
 _Static_assert(sizeof(serial_parity) == 1, "serial_parity");
 _Static_assert(sizeof(serial_ring) == 258, "serial_ring");
 _Static_assert(sizeof(sim_chip_select) == 4, "sim_chip_select");

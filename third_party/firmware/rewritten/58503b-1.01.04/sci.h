@@ -20,10 +20,12 @@ enum {
   DUART_CTRL_X = 0x18, /* cancels the line */
 };
 
-/* A driver's flow byte (sci_driver.flow, installer_sci_driver.flow):
- * an XOFF received, holding transmission, and one sent. */
-static const uint8_t DUART_FLOW_XOFF_RECEIVED = 0x80;
-static const uint8_t DUART_FLOW_XOFF_SENT = 0x20;
+/* Copies of DUART_FLOW_XOFF_RECEIVED and DUART_FLOW_XOFF_SENT, which
+ * nothing uses: kept, since removing a constant object changes the
+ * compiled data. */
+static const serial_flow_bit DUART_FLOW_BYTE_XOFF_RECEIVED =
+    DUART_FLOW_XOFF_RECEIVED;
+static const serial_flow_bit DUART_FLOW_BYTE_XOFF_SENT = DUART_FLOW_XOFF_SENT;
 
 /* XON/XOFF threshold, in free bytes of a 256-byte ring: a read sends
  * XON once more are free. */

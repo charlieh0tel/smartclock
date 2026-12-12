@@ -7,7 +7,7 @@ to regenerate; a test fails if this file and the table disagree.
 
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
-| 58503A/B, 59551A | 142 | 103 | 2 | 37 |
+| 58503A/B, 59551A | 157 | 103 | 2 | 52 |
 | Z3801A, Z3816A | 84 | 63 | 20 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
@@ -18,7 +18,7 @@ it was transcribed from a manual and nothing more.
 | Class | Commands | Gate |
 | ----- | -------- | ---- |
 | Query | 103 | none |
-| Control | 31 | `--allow-control` or `--allow-raw` |
+| Control | 46 | `--allow-control` or `--allow-raw` |
 | Dangerous | 8 | refused by the daemon; reachable only through `--allow-raw` passthrough or direct mode |
 
 ## Lists that bind
@@ -182,6 +182,21 @@ anything reaching the receiver.
 | holdover enable | Query | `:STATus:OPERation:HOLDover:ENABle?` M |  |
 | powerup enable | Query | `:STATus:OPERation:POWerup:ENABle?` M |  |
 | quest enable | Query | `:STATus:QUEStionable:ENABle?` M |  |
+| oper positive transition set | Control | `:STATus:OPERation:PTRansition` M |  |
+| quest positive transition set | Control | `:STATus:QUEStionable:PTRansition` M |  |
+| hardware positive transition set | Control | `:STATus:OPERation:HARDware:PTRansition` M |  |
+| holdover positive transition set | Control | `:STATus:OPERation:HOLDover:PTRansition` M |  |
+| powerup positive transition set | Control | `:STATus:OPERation:POWerup:PTRansition` M |  |
+| oper negative transition set | Control | `:STATus:OPERation:NTRansition` M |  |
+| quest negative transition set | Control | `:STATus:QUEStionable:NTRansition` M |  |
+| hardware negative transition set | Control | `:STATus:OPERation:HARDware:NTRansition` M |  |
+| holdover negative transition set | Control | `:STATus:OPERation:HOLDover:NTRansition` M |  |
+| powerup negative transition set | Control | `:STATus:OPERation:POWerup:NTRansition` M |  |
+| oper enable set | Control | `:STATus:OPERation:ENABle` M |  |
+| quest enable set | Control | `:STATus:QUEStionable:ENABle` M |  |
+| hardware enable set | Control | `:STATus:OPERation:HARDware:ENABle` M |  |
+| holdover enable set | Control | `:STATus:OPERation:HOLDover:ENABle` M |  |
+| powerup enable set | Control | `:STATus:OPERation:POWerup:ENABle` M |  |
 | lifetime count | Query | `:DIAGnostic:LIFetime:COUNt?` H | `:DIAGnostic:LIFetime:COUNt?` H |
 | diag test | Control | `:DIAGnostic:TEST?` M |  |
 | diag test result | Query | `:DIAGnostic:TEST:RESult?` H |  |

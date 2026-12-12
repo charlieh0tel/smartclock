@@ -1628,6 +1628,261 @@ doc = "Which questionable events reach the alarm."
   evidence = "manual"
 
 [[command]]
+id = "oper_positive_transition_set"
+class = "control"
+doc = "Set which operation conditions latch an event on a positive transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:PTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "quest_positive_transition_set"
+class = "control"
+doc = "Set which questionable conditions latch an event on a positive transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:QUEStionable:PTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "hardware_positive_transition_set"
+class = "control"
+doc = "Set which hardware conditions latch an event on a positive transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:HARDware:PTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "holdover_positive_transition_set"
+class = "control"
+doc = "Set which holdover conditions latch an event on a positive transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:HOLDover:PTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "powerup_positive_transition_set"
+class = "control"
+doc = "Set which powerup conditions latch an event on a positive transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:POWerup:PTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "oper_negative_transition_set"
+class = "control"
+doc = "Set which operation conditions latch an event on a negative transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:NTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "quest_negative_transition_set"
+class = "control"
+doc = "Set which questionable conditions latch an event on a negative transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:QUEStionable:NTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "hardware_negative_transition_set"
+class = "control"
+doc = "Set which hardware conditions latch an event on a negative transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:HARDware:NTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "holdover_negative_transition_set"
+class = "control"
+doc = "Set which holdover conditions latch an event on a negative transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:HOLDover:NTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "powerup_negative_transition_set"
+class = "control"
+doc = "Set which powerup conditions latch an event on a negative transition."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:POWerup:NTRansition"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-48"
+  evidence = "manual"
+
+[[command]]
+id = "oper_enable_set"
+class = "control"
+doc = "Set which operation events reach the alarm."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:ENABle"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-47"
+  evidence = "manual"
+
+[[command]]
+id = "quest_enable_set"
+class = "control"
+doc = "Set which questionable events reach the alarm."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:QUEStionable:ENABle"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-47"
+  evidence = "manual"
+
+[[command]]
+id = "hardware_enable_set"
+class = "control"
+doc = "Set which hardware events reach the operation summary."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:HARDware:ENABle"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-47"
+  evidence = "manual"
+
+[[command]]
+id = "holdover_enable_set"
+class = "control"
+doc = "Set which holdover events reach the operation summary."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:HOLDover:ENABle"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-47"
+  evidence = "manual"
+
+[[command]]
+id = "powerup_enable_set"
+class = "control"
+doc = "Set which powerup events reach the operation summary."
+
+  [command.argument]
+  kind = "integer"
+  min = 0
+  max = 65535
+
+  [command.dialect.hp58503]
+  scpi = ":STATus:OPERation:POWerup:ENABle"
+  response = "none"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-47"
+  evidence = "manual"
+
+[[command]]
 id = "lifetime_count"
 class = "query"
 doc = "Total powered-on time."

@@ -50,15 +50,6 @@ int32_t scpi_set_SYSTem_PON(void* parameters, void* response, scpi_call* call) {
   return 0;
 }
 
-/* :COMMunicate:SERial:RECeive:PARity:TYPE's choices, as the 58503A's,
- * by the setter's jump table (0x41008). */
-enum {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-};
-
 /* Sends a setting of the SCI, the port layer's one port, to pllc, else
  * reports an undefined header (0x41022), where the 58503A's sends DUART
  * channel B's. */
@@ -185,17 +176,11 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_CONTrol_HPACe(void* parameters,
   return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
 }
 
-/* :COMMunicate?'s choices: SERial1 and SERial2. */
-enum {
-  SCPI_SYSTEM_SERIAL1 = 0,
-  SCPI_SYSTEM_SERIAL2 = 1,
-};
-
 /* :COMMunicate?: SERial1 for the SCI's source, every command's; else
  * SERial2 (0x40c6a).  The Z3815A's gives SERial1 for source 0. */
 int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
                                       scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_system_communicate_choice* choice = response;
 
   *choice = (int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCI
                 ? SCPI_SYSTEM_SERIAL1
@@ -416,7 +401,7 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PACE(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
 
   if (*port != SCPI_PORT_SCI) {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);

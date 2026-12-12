@@ -141,12 +141,6 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_PACE(void* parameters,
  * SCPI_PORT_SCI, where the 58503A's are DUART channel B's, but where
  * a comment says otherwise. */
 
-/* :COMMunicate?'s choices, SERial1 and SERial2. */
-enum {
-  SCPI_SYSTEM_SERIAL1 = 0,
-  SCPI_SYSTEM_SERIAL2 = 1,
-};
-
 /* The rate :BAUD? gives past SCPI_SYSTEM_BAUD_9600. */
 static const int32_t SCPI_SYSTEM_BAUD_19200 = 19200;
 
@@ -156,14 +150,6 @@ static const int32_t SCPI_SYSTEM_SEVEN_BITS = 7;
 static const int32_t SCPI_SYSTEM_EIGHT_BITS = 8;
 
 static const int32_t SCPI_SYSTEM_ONE_STOP_BIT = 1;
-
-/* :COMMunicate:SERial:RECeive:PARity:TYPE's choices, the node's list. */
-enum {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-};
 
 /* A setting of the SCI's, sign-extended as the image reads its byte, else
  * an undefined header. */
@@ -180,7 +166,7 @@ static int32_t scpi_system_sci_query(int16_t port, uint8_t setting,
  * SERial2 (0x3ffc2).  The 58503A's gives SERial1 for source 0. */
 int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
                                       scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_system_communicate_choice* choice = response;
 
   *choice = (int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCI
                 ? SCPI_SYSTEM_SERIAL1
@@ -188,13 +174,13 @@ int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
   return 0;
 }
 
-/* :COMMunicate:ALARm?: 1 for the SCI, where the 58503A's gives 0 for
+/* :COMMunicate:ALARm?: SERial2 for the SCI, where the 58503A's gives 0 for
  * DUART channel B (0x3ffec). */
 int32_t scpi_query_SYSTem_COMMunicate_ALARm(void* parameters, void* response,
                                             scpi_call* call) {
-  static const uint16_t SCI = 1;
+  static const scpi_system_communicate_choice SCI = SCPI_SYSTEM_SERIAL2;
   const int16_t* port = parameters;
-  uint16_t* value = response;
+  scpi_system_communicate_choice* value = response;
 
   if (*port != SCPI_PORT_SCI) {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
@@ -350,7 +336,7 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
 
   if (*port != SCPI_PORT_SCI) {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);

@@ -288,14 +288,6 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PACE(void* parameters,
   return 0;
 }
 
-/* :COMMunicate:SERial:RECeive:PARity:TYPE's choices, the node's list. */
-enum {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-};
-
 /* :COMMunicate:SERial:RECeive:PARity:TYPE: SERial1's parity by its
  * choice; ONE, mark parity, refused with -224 (0x2f36e).  A choice past
  * the list sends D2 as the caller left it (docs/firmware/quirks.md). */
@@ -335,7 +327,7 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
 
   if (*port != SCPI_SYSTEM_SERIAL1) {
     return scpi_system_refuse_port_query(call);

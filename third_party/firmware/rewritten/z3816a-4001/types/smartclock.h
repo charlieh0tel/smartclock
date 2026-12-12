@@ -580,15 +580,7 @@ typedef struct sci_settings_record {
 
 #include "../../common/types/duartb_applied_settings.h"
 
-/* :COMMunicate:ALARm:RECeive:PARity:TYPE's choices, the node's list, as
- * the 58503A 3704's; its handlers map them to and from serial_parity
- * (0x3fd0a, 0x3fd8e). */
-typedef enum __attribute__((packed)) scpi_system_parity_choice {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-} scpi_system_parity_choice;
+#include "../../common/types/scpi_system_parity_choice.h"
 
 /* A routine that writes a character to a port. */
 typedef void putc_function(char c);
@@ -1435,6 +1427,10 @@ typedef enum __attribute__((packed)) scpi_language_choice {
   SCPI_LANGUAGE_PFORTH = 0,  /* the pForth console */
   SCPI_LANGUAGE_INSTALL = 1, /* the installer */
 } scpi_language_choice;
+
+#include "../../common/types/scpi_douglas_duration_choice.h"
+
+#include "../../common/types/scpi_source_holdover_waiting_choice.h"
 
 #include "../../common/types/scpi_call.h"
 

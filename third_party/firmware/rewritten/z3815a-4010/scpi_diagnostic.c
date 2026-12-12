@@ -365,14 +365,6 @@ int32_t scpi_query_DIAGnostic_ROSCillator_CURRent(void* parameters,
   return 0;
 }
 
-/* :DIAGnostic:ROSCillator:EFControl:MODE's choices, the node's list
- * (0x61aa6). */
-enum {
-  SCPI_DIAGNOSTIC_EFC_NORMAL = 0,
-  SCPI_DIAGNOSTIC_EFC_TIMED = 1,
-  SCPI_DIAGNOSTIC_EFC_USER = 2,
-};
-
 /* :DIAGnostic:ROSCillator:EFControl:MODE NORM, TIM or USER, as
  * diag_efc_mode's EFC_MODE_NORMAL, _TIMED and _USER, by pllc
  * (0x3edd8). */
@@ -398,7 +390,7 @@ int32_t scpi_set_DIAGnostic_ROSCillator_EFControl_MODE(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_MODE(void* parameters,
                                                          void* response,
                                                          scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_diagnostic_efc_mode_choice* choice = response;
 
   if (diag_efc_mode == EFC_MODE_USER) {
     *choice = SCPI_DIAGNOSTIC_EFC_USER;
@@ -894,15 +886,6 @@ int32_t scpi_query_DIAGnostic_ADC(void* parameters, void* response,
   return 0;
 }
 
-/* :DIAGnostic:GPSystem:ACURrent:STATe?'s choices, its response's list
- * (0x61e8a). */
-enum {
-  SCPI_DIAGNOSTIC_ACURRENT_MAX = 0,
-  SCPI_DIAGNOSTIC_ACURRENT_MIN = 1,
-  SCPI_DIAGNOSTIC_ACURRENT_NORM = 2,
-  SCPI_DIAGNOSTIC_ACURRENT_ERR = 3,
-};
-
 /* The results :DIAGnostic:GPSystem:ACURrent:STATe? tests
  * hmon_check_antenna_current's for: 0 and 1, which it returns, and 0xff,
  * which it never does (0x3eb4e to 0x3eb6e). */
@@ -921,7 +904,7 @@ static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_LOW =
 int32_t scpi_query_DIAGnostic_GPSystem_ACURrent_STATe(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
-  uint16_t* state = response;
+  scpi_diagnostic_acurrent_state_choice* state = response;
   const antenna_current_state result = hmon_check_antenna_current();
 
   if (result == SCPI_DIAGNOSTIC_ANTENNA_NORMAL) {
@@ -1029,12 +1012,6 @@ int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_MODE(void* parameters,
   return 0;
 }
 
-/* :DIAGnostic:ROSCillator:PTESt:TYPE's choices, its list (0x61afa). */
-enum {
-  SCPI_DIAGNOSTIC_PTEST_MEAS = 0,
-  SCPI_DIAGNOSTIC_PTEST_PRED = 1,
-};
-
 /* :DIAGnostic:ROSCillator:PTESt:TYPE MEAS or PRED: the uncertainty the
  * test takes, PTEST_TYPE_MEASURED for any choice but PRED, by pllc
  * (0x3f078). */
@@ -1055,7 +1032,7 @@ int32_t scpi_set_DIAGnostic_ROSCillator_PTESt_TYPE(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_TYPE(void* parameters,
                                                      void* response,
                                                      scpi_call* call) {
-  uint16_t* type = response;
+  scpi_diagnostic_ptest_type_choice* type = response;
 
   *type = scpi_value_DIAGnostic_ROSCillator_PTESt_TYPE == PTEST_TYPE_MEASURED
               ? SCPI_DIAGNOSTIC_PTEST_MEAS

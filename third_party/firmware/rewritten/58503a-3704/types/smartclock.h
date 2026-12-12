@@ -1342,6 +1342,14 @@ typedef enum __attribute__((packed)) scpi_language_choice {
   SCPI_LANGUAGE_INSTALL = 1, /* the installer */
 } scpi_language_choice;
 
+#include "../../common/types/scpi_diagnostic_efc_mode_choice.h"
+
+#include "../../common/types/scpi_douglas_duration_choice.h"
+
+#include "../../common/types/scpi_source_holdover_waiting_choice.h"
+
+#include "../../common/types/scpi_system_parity_choice.h"
+
 #include "../../common/types/scpi_call.h"
 
 #include "../../common/types/scpi_staged_values.h"

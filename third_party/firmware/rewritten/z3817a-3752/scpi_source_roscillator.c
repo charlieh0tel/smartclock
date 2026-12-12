@@ -136,15 +136,6 @@ int32_t scpi_set_SOURce_ROSCillator_HOLDover_DURation_STATus_THR(
   return 0;
 }
 
-/* :HOLDover:WAITing?'s choices, the node's list (0x5b6e6). */
-enum {
-  SCPI_SOURCE_ROSCILLATOR_WAITING_ERR = 0,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_GPS = 1,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_HARD = 2,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_LIM = 3,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_NONE = 4,
-};
-
 /* :HOLDover:WAITing?: why a holdover, not manual, waits to recover:
  * the hardware, GPS or the TI limit; none otherwise (0x40a28).  It
  * switches on the cause's low byte alone, so that HOLD_CAUSE_EFC_CONTROL,
@@ -152,7 +143,7 @@ enum {
 int32_t scpi_query_SOURce_ROSCillator_HOLDover_WAITing(void* parameters,
                                                        void* response,
                                                        scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_source_holdover_waiting_choice* choice = response;
 
   if (scpi_source_roscillator_mode() == PLL_MODE_HOLDOVER) {
     uint16_t sr = set_interrupt_mask(CPU_IPL_1);

@@ -23,15 +23,6 @@ typedef struct scpi_source_roscillator_threshold {
 /* The one threshold the 58503A has, THReshold1's path word. */
 static const int16_t SCPI_SOURCE_ROSCILLATOR_THRESHOLD_1 = 0;
 
-/* :HOLDover:WAITing?'s choices, the node's list (0x5826e). */
-enum {
-  SCPI_SOURCE_ROSCILLATOR_WAITING_ERR = 0,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_GPS = 1,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_HARD = 2,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_LIM = 3,
-  SCPI_SOURCE_ROSCILLATOR_WAITING_NONE = 4,
-};
-
 /* :HOLDover:DURation?: the time in the present or last holdover, and
  * whether in one (097-z3801-01, table 4-2) (0x3120c). */
 int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation(void* parameters,
@@ -151,7 +142,7 @@ int32_t scpi_set_SOURce_ROSCillator_HOLDover_DURation_STATus_THR(
 int32_t scpi_query_SOURce_ROSCillator_HOLDover_WAITing(void* parameters,
                                                        void* response,
                                                        scpi_call* call) {
-  uint16_t* choice = response;
+  scpi_source_holdover_waiting_choice* choice = response;
 
   if (scpi_source_roscillator_mode() == PLL_MODE_HOLDOVER) {
     uint16_t sr = set_interrupt_mask(CPU_IPL_1);

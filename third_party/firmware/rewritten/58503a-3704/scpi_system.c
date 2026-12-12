@@ -85,15 +85,6 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
   return 0;
 }
 
-/* :COMMunicate:SERial:RECeive:PARity:TYPE's choices, the node's list
- * (0x56a24). */
-enum {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-};
-
 /* The ALARm port's handlers below take its path word, a port number of
  * the port layer's; DUART channel B's, SCPI_PORT_DUART_B, alone has
  * settings, another port's being an undefined header. */
@@ -358,7 +349,7 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
 
   if (*port != SCPI_PORT_DUART_B) {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);

@@ -284,15 +284,6 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PACE(void* parameters,
   return 0;
 }
 
-/* :COMMunicate:SERial:RECeive:PARity:TYPE's choices, the node's list
- * (0x53ab0). */
-enum {
-  SCPI_SYSTEM_PARITY_EVEN = 0,
-  SCPI_SYSTEM_PARITY_NONE = 1,
-  SCPI_SYSTEM_PARITY_ODD = 2,
-  SCPI_SYSTEM_PARITY_ONE = 3,
-};
-
 /* :COMMunicate:SERial:RECeive:PARity:TYPE: the port's parity by its
  * choice; ONE, mark parity, only for SERial2, the SCI, SERial1's
  * refused with -224 (0x30482).  A choice past the list sends D2 as the
@@ -334,7 +325,7 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(void* parameters,
 int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   int16_t* port = parameters;
-  uint16_t* choice = response;
+  scpi_system_parity_choice* choice = response;
   serial_parity parity = *port == SCPI_SYSTEM_SERIAL1 ? duartb_settings.parity
                                                       : sci_settings.parity;
 

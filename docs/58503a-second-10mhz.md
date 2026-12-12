@@ -2,7 +2,7 @@
 
 The 58503A's main board has two spare outputs: a second 10 MHz, J15,
 which takes three resistors fitted, and a second 1 PPS, J4, which
-takes an FPGA design loaded (`58503a-second-1pps.md`).  This is the
+takes an FPGA design loaded ([`58503a-second-1pps.md`](58503a-second-1pps.md)).  This is the
 first.
 
 The 58503A's main board, 58503-60001 (Rev C on the bench unit), has

@@ -2,7 +2,8 @@
 
 J4 (silkscreen OUT A) gives no pulse in a stock 58503A.  With the
 Z3805A's FPGA design loaded it gives the 1 PPS, the same as the rear
-output.  The second 10 MHz is `58503a-second-10mhz.md`.
+output.  The second 10 MHz is
+[`58503a-second-10mhz.md`](58503a-second-10mhz.md).
 
 ## Why
 

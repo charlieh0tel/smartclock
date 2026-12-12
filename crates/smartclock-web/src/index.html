@@ -289,13 +289,15 @@ function pickers(plottable) {
 // ------------------------------------------------- the receiver's journal
 
 // Streams the snapshot table does not carry and no chart can show:
-// what the receiver wrote in its own diagnostic log, the changes in
+// what the receiver wrote in its own diagnostic log and in its
+// reset-cause log, why it last restarted warm, the changes in
 // its alarm condition register, what its error queue held, and the
 // notes a person wrote about it.  Tabbed rather than stacked because they are read one at a
 // time and the panel would otherwise own the page.
 const JOURNAL = [
   ["events", "transitions"],
   ["entries", "receiver log"],
+  ["resets", "reset log"],
   ["errors", "error queue"],
   ["notes", "notes"],
 ];

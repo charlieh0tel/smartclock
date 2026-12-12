@@ -346,6 +346,11 @@ fn two_units(name: &str) -> Scratch {
                 (1788220802000000000,1,'20050530.00:00:00','after clear A',1,1),
                 (1788307200000000000,1,'20050601.00:00:00','one B',        2,0);
 
+            INSERT INTO receiver_reset_log (at, entry, stamp, message, receiver_id, generation) VALUES
+                (1788220800000000000,1,'19940101.00:00:00','Log cleared',1,0),
+                (1788220801000000000,2,'19940101.00:00:09','Force crash',1,0),
+                (1788307200000000000,1,'19940101.00:00:00','Log cleared',2,0);
+
             INSERT INTO receiver_event (at, register, bits, decoded, receiver_id) VALUES
                 (1788220800000000000,'alarm',0,'clear A',1),
                 (1788307200000000000,'alarm',8,'holdover B',2);
@@ -600,6 +605,14 @@ fn the_journal_is_one_receivers_and_in_the_order_it_was_stored() {
     assert_eq!(a.events[0].decoded, "clear A");
     assert_eq!(a.errors.len(), 1);
     assert_eq!(a.errors[0].code, -113);
+    assert_eq!(
+        a.resets
+            .iter()
+            .map(|e| e.message.as_str())
+            .collect::<Vec<_>>(),
+        vec!["Force crash", "Log cleared"],
+        "its own stream, newest stored first"
+    );
 
     let b = log.journal(2, 50).expect("B's journal");
     assert_eq!(
@@ -610,6 +623,20 @@ fn the_journal_is_one_receivers_and_in_the_order_it_was_stored() {
         vec!["one B"]
     );
     assert_eq!(b.errors[0].code, -230);
+    assert_eq!(b.resets.len(), 1);
+}
+
+#[test]
+fn a_log_older_than_the_reset_cause_log_journals_none() {
+    let scratch = two_units("no-resets");
+    scratch
+        .connect()
+        .execute_batch("DROP TABLE receiver_reset_log;")
+        .expect("make it schema 13");
+    let log = Log::open(scratch.path()).expect("open");
+    let journal = log.journal(1, 50).expect("A's journal");
+    assert!(journal.resets.is_empty());
+    assert_eq!(journal.entries.len(), 3);
 }
 
 #[test]

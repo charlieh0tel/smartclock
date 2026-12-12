@@ -278,6 +278,17 @@ while it is full and wrapping, keeps what it holds, and says so once
 per attachment; copying resumes once the log is cleared or wrapping is
 turned off.
 
+It copies the reset-cause log (`:DIAG:SLOG`) the same way, into the
+log's `receiver_reset_log` table: why the receiver last restarted warm,
+an exception, a crash message or the watchdog's counts, one entry
+each.  A cold start, a power cycle, records nothing there.  It holds 32
+entries and then records nothing more; the daemon says once per
+attachment when it is full and not adopted.  It changes only when the
+receiver restarts warm, so the daemon asks its count once a minute, not
+every pass, and reads entries only when the count has changed.  Its
+stamps are the receiver's clock at boot, kept as written.  The web
+view shows it as its own tab, "reset log".
+
 It reads the status screen every `SMARTCLOCKD_SKY` seconds, 300 by
 default, for the satellite table only the screen carries.  A read holds
 the link about 1.5 s, leaving a gap in the once-a-second readings; 0
@@ -352,7 +363,8 @@ Booleans are enabled with `true`; an empty value is refused, not
 read as off.
 
 `SMARTCLOCKD_ADOPT_LOG`, off by default, is the one setting that
-changes the receiver rather than the daemon.  The receiver's
+changes the receiver rather than the daemon.  It covers both of the
+receiver's logs, the diagnostic log and the reset-cause log.  The receiver's
 diagnostic log holds 222 entries and then stops recording, so a
 long-running unit has usually stopped logging.  With this setting the
 daemon clears that log every time it has committed every entry the log
@@ -372,6 +384,13 @@ going out, and syncs that note and every entry before it to disk, so
 neither a daemon restart nor a host power loss after that point loses
 or duplicates an entry.  `smartclock-cli diagnose` says on its entries line
 when the log is full and overwriting.
+
+The reset-cause log is cleared the same way, after every copy that
+left more than its "Log cleared" entry, so in practice after each warm
+restart.  Its clear takes no count, so the daemon asks the count again
+just before clearing and does not clear if it moved; only a warm
+restart adds an entry, and one between that question and the clear
+drops the link the clear goes out on.
 
 The receiver does not signal a full log.  "Log Almost Full" is bit 6
 of the operation group, and the factory default for

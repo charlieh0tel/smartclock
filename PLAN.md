@@ -309,6 +309,46 @@ is the one write made with `synchronous = FULL`, which syncs the
 entries committed before it, so the copy also survives a host power
 loss.  No schema change: `meta` already holds key-value state.
 
+The reset-cause log (`:DIAG:SLOG`) is a second `LogSource` on the same
+copy, cleared only under `--adopt-log` (owner, 2026-12-10: "clearing
+stays behind adopt flag").  It says why the receiver last restarted warm:
+an exception, a crash message or the watchdog's task counts, one reset
+able to leave two entries with one stamp.  It cannot say anything about
+a cold start or a power cycle, which write nothing there; nor when a
+reset happened, beyond the receiver's clock at boot, which may be the
+stale clock of a unit not yet locked.  It holds 32 entries, entry 1
+the oldest, and then records nothing until cleared; it never wraps, and
+its count moves only at a boot or a clear
+(`third_party/firmware/rewritten/58503a-3704/log.c` 348-470).  Hence
+the differences from the event log:
+
+- Its own table, `receiver_reset_log`, the shape of `receiver_log`
+  (schema 14, created by `TABLES` on open), not a column on
+  `receiver_log`: telling the logs apart there needs the `UNIQUE` key
+  changed, a rebuild of the copied history, and a filter in every
+  query, where the copy's bookkeeping is already keyed by table.
+- Looked at once a minute, not every pass, since nothing is lost by
+  waiting; its count only, and entry 1 and the newest held compared
+  only when the count differs from the last look's or on a new
+  attachment.  A clear and as many warm restarts as it held entries
+  between two looks would go unseen; nothing else can.
+- Its clear takes no count (an argument is -108), so the count is
+  asked again just before it.  Only a warm restart adds an entry, and
+  one in between drops the link the clear goes out on.
+- Full and not adopted, the daemon copies it and says once per
+  attachment that it records nothing more.
+
+Adversarial review, 2026-12-11.  The two clears under one flag are
+independent: each is guarded, noted and settled by its own table's
+keys, and a failed one leaves the other alone.  A unit found with a
+full log of old records is copied in two looks of sixteen and, adopted,
+then cleared; not adopted, it is reported full.  EEPROM wear: a clear
+zeroes the checksum of each valid record and writes the marker, so an
+adopted log costs one clear per warm restart, against the record the
+restart itself writes; warm restarts are faults, so this is rare.  Link
+cost: one count a minute, and two reads more when it changed; a first
+copy of 32 entries is 32 single-entry reads spread over two looks.
+
 ### Disconnection is a first-class state
 
 The daemon reconnects rather than exiting, and an outage is a gap, not

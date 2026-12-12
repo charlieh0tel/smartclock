@@ -168,6 +168,9 @@ struct Cli {
     /// between, except on a full log that overwrites its oldest
     /// entries, whose count no longer moves: that is cleared without
     /// it once its first and newest entries read again as copied.
+    ///
+    /// The reset-cause log is cleared the same way.  Its clear takes no
+    /// count, so the count is asked again just before it instead.
     #[arg(long, env = "SMARTCLOCKD_ADOPT_LOG")]
     adopt_log: bool,
 
@@ -356,8 +359,8 @@ fn main() -> Result<()> {
     let adopt_log = cli.adopt_log;
     if adopt_log {
         eprintln!(
-            "smartclockd: the receiver's diagnostic log will be cleared each time \
-             every entry it holds is held here"
+            "smartclockd: the receiver's diagnostic and reset-cause logs will each \
+             be cleared each time every entry it holds is held here"
         );
     }
     let log_cadence = cadence.clone();
@@ -839,7 +842,7 @@ fn queued<T>(writes: &Receiver<T>, wait: Duration) -> Option<Vec<T>> {
 /// any trend out of it, so it is said here rather than left to be
 /// discovered in SQL.
 fn describe(log: &db::Log, path: &Path) -> Result<()> {
-    let (errors, entries, events) = log.journal_counts()?;
+    let (errors, entries, events, resets) = log.journal_counts()?;
     let receivers = log.receivers()?;
     if receivers.len() > 1 {
         eprintln!(
@@ -854,8 +857,8 @@ fn describe(log: &db::Log, path: &Path) -> Result<()> {
     }
     eprintln!(
         "smartclockd: log at {} holds {} snapshots, {} commands, \
-         {errors} receiver errors, {entries} diagnostic log entries \
-         and {events} register events",
+         {errors} receiver errors, {entries} diagnostic log entries, \
+         {resets} reset-cause log entries and {events} register events",
         path.display(),
         log.count()?,
         log.audit_count()?
@@ -1387,7 +1390,7 @@ mod tests {
         let mut log = db::Log::open(path).expect("open the database");
         log.note_receiver(&identity).expect("note the receiver");
         record_strays(&handle, &identity, &mut log);
-        let (errors, _, _) = log.journal_counts().expect("count");
+        let (errors, _, _, _) = log.journal_counts().expect("count");
         assert_eq!(errors, 1);
     }
 

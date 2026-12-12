@@ -13,7 +13,7 @@ use smartclock::snapshot::Tier;
 /// [`INTEGER_TIMES`], newer ones included: a viewer upgraded before
 /// the daemon restarts, or pointed at an archived log, shows what is
 /// there.
-pub const VERSION: i64 = 13;
+pub const VERSION: i64 = 14;
 
 /// The first schema whose timestamps are integer nanoseconds.  The
 /// daemon converts an older log on open; the readers read none older,
@@ -233,6 +233,21 @@ pub const TABLES: &str = r#"
         UNIQUE (receiver_id, generation, entry)
     ) STRICT;
 
+    -- The receiver's reset-cause log, :DIAGnostic:SLOG, copied out
+    -- as receiver_log is, and with its columns meaning the same.  32
+    -- entries, written only by a warm start, and then it stops
+    -- recording.  Schema 14.
+    CREATE TABLE IF NOT EXISTS receiver_reset_log (
+        id      INTEGER PRIMARY KEY,
+        at      INTEGER NOT NULL,
+        entry   INTEGER NOT NULL,
+        stamp   TEXT,
+        message TEXT    NOT NULL,
+        receiver_id INTEGER REFERENCES receiver(id),
+        generation INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (receiver_id, generation, entry)
+    ) STRICT;
+
     -- Every command a client asked for.  Not a complete record
     -- of what was sent: the poll schedule is not audited, and
     -- neither are the journal's own queries, which are polls in
@@ -272,13 +287,14 @@ pub const TABLES: &str = r#"
 "#;
 
 /// Every column of [`TABLES`] holding one of our timestamps, by table.
-pub const TIMES: [(&str, &[&str]); 10] = [
+pub const TIMES: [(&str, &[&str]); 11] = [
     ("snapshot", &["at", "fast_at", "medium_at", "slow_at"]),
     ("receiver", &["first_seen", "last_seen"]),
     ("receiver_event", &["at"]),
     ("receiver_filter", &["at"]),
     ("receiver_error", &["at"]),
     ("receiver_log", &["at"]),
+    ("receiver_reset_log", &["at"]),
     ("audit", &["at"]),
     ("note", &["at"]),
     ("fact", &["since"]),

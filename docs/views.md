@@ -68,8 +68,8 @@ start-up excluded.  `PLAN.md` has the decisions behind it.
 ## The browser
 
 The browser view is read-only.  Its journal is what the receiver has
-recorded about itself -- its diagnostic log, its error queue and its
-alarm changes -- and the notes written about it (`docs/running.md`,
+recorded about itself -- its diagnostic log, its reset-cause log, its
+error queue and its alarm changes -- and the notes written about it (`docs/running.md`,
 "Notes and facts"), a tab each.  It opens on the first tab with
 anything in it; a tab clicked is written into the address
 (`journal=`) and stays chosen, empty or not.

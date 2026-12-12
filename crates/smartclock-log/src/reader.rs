@@ -238,6 +238,9 @@ pub struct Plot {
 pub struct Journal {
     /// Its diagnostic log, as copied out.
     pub entries: Vec<Entry>,
+    /// Its reset-cause log, as copied out; empty on a log older than
+    /// schema 14.
+    pub resets: Vec<Entry>,
     /// Transitions taken from its event registers.
     pub events: Vec<Event>,
     /// Entries taken from its error queue.
@@ -246,7 +249,7 @@ pub struct Journal {
     pub notes: Vec<Note>,
 }
 
-/// One diagnostic log entry.
+/// One entry of the diagnostic log or the reset-cause log.
 #[derive(Debug, Serialize)]
 pub struct Entry {
     /// When it was copied out.
@@ -786,21 +789,9 @@ impl Log {
             // one on every clear, which an adopted log has after every
             // copy.  A log copied by a version before 2026-12 was read
             // newest first, so that part of it reads oldest first here.
-            entries: self.stream(
-                receiver,
-                "SELECT at, entry, stamp, message FROM receiver_log
-                 WHERE receiver_id = ?1
-                 ORDER BY id DESC",
-                limit,
-                |row| {
-                    Ok(Entry {
-                        at: row.get::<_, Stored>(0)?.to_string(),
-                        entry: row.get(1)?,
-                        stamp: row.get::<_, Option<String>>(2)?.unwrap_or_default(),
-                        message: row.get(3)?,
-                    })
-                },
-            )?,
+            entries: self.entries(receiver, "receiver_log", limit)?,
+            // Ordered as the diagnostic log is, for the same reasons.
+            resets: self.entries(receiver, "receiver_reset_log", limit)?,
             events: self.stream(
                 receiver,
                 "SELECT at, register, bits, decoded FROM receiver_event
@@ -888,6 +879,28 @@ impl Log {
                     since: row.get::<_, Stored>(0)?.to_string(),
                     key: row.get(1)?,
                     value: row.get(2)?,
+                })
+            },
+        )
+    }
+
+    /// The entries of one of the receiver's logs copied into `table`,
+    /// newest stored first.
+    fn entries(&self, receiver: i64, table: &str, limit: i64) -> Result<Vec<Entry>> {
+        self.stream(
+            receiver,
+            &format!(
+                "SELECT at, entry, stamp, message FROM {table}
+                 WHERE receiver_id = ?1
+                 ORDER BY id DESC"
+            ),
+            limit,
+            |row| {
+                Ok(Entry {
+                    at: row.get::<_, Stored>(0)?.to_string(),
+                    entry: row.get(1)?,
+                    stamp: row.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                    message: row.get(3)?,
                 })
             },
         )

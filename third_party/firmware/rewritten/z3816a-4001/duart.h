@@ -6,8 +6,9 @@
  * hand-written headers after its own declarations and before the
  * hand-written .c files, so every one of them can use it. */
 
-/* A driver's flow byte (sci_driver.flow, installer_sci_driver.flow). */
-static const uint8_t DUART_FLOW_XOFF_SENT = 0x20;
+/* A copy of DUART_FLOW_XOFF_SENT, which nothing uses: kept, since
+ * removing a constant object changes the compiled data. */
+static const serial_flow_bit DUART_FLOW_BYTE_XOFF_SENT = DUART_FLOW_XOFF_SENT;
 
 /* A character as either copy of an echo routine reads it: the image's
  * at the start of a 2-byte slot (sci_putc, 0x2f180), gcc's at the end of

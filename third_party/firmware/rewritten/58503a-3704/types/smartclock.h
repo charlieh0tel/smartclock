@@ -578,6 +578,8 @@ typedef struct exchange_token {
   uint32_t field_0c;
 } exchange_token;
 
+#include "../../common/types/serial_flow_bit.h"
+
 /* DUART channel B's driver state, duartb at 0x103412 and the
  * installer's at 0x10af0c: in the 58503A 3704 the Z3805A 3543B's fields
  * rearranged in the same 0x56 bytes, each where drtb_puts, drtb_gets,
@@ -592,9 +594,8 @@ typedef struct duartb_driver {
   uint8_t least_free;    /* +0x07: the receive buffer's least free space seen */
   uint8_t reconfiguring; /* +0x08: set while duartb_reconfigure has the port's
                             interrupts off */
-  uint8_t flow; /* +0x09: 0x80 an XOFF received, holding transmission; 0x20 one
-                   sent */
-  uint8_t xon_xoff; /* +0x0a: flow control, from the serial settings */
+  serial_flow_bit flow;  /* +0x09: serial_flow_bit's */
+  uint8_t xon_xoff;      /* +0x0a: flow control, from the serial settings */
   uint8_t in_transmit_interrupt; /* +0x0b */
   uint8_t
       read_errors; /* +0x0c: the receive errors as the last read left them */
@@ -643,10 +644,9 @@ typedef struct sci_driver {
   char*
       transmit_next; /* +0x00: sci_puts's next character; it sends to the NUL */
   char* async_next;  /* +0x04: sci_send_async's */
-  uint8_t async_count;   /* +0x08 */
-  uint8_t async_pending; /* +0x09 */
-  uint8_t flow; /* +0x0a: 0x80 an XOFF received, holding transmission; 0x20 one
-                   sent */
+  uint8_t async_count;    /* +0x08 */
+  uint8_t async_pending;  /* +0x09 */
+  serial_flow_bit flow;   /* +0x0a: serial_flow_bit's */
   uint8_t receive_errors; /* +0x0b: SCSR's OR, FE and PF, overrun, framing and
                              parity (MC68331UM D.4.6) */
   uint8_t read_errors;    /* +0x0c: receive_errors as the last read left them */

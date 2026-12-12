@@ -1342,7 +1342,8 @@ the ring `duartb_ring` (`0x102fea`, `serial_ring`),
 signals the read token's task `0x4000`, or `0x800` for a ctrl-C, and,
 with XON/XOFF on (`+0x10`, from the serial settings), sends XOFF when
 fewer than 64 bytes are free and holds transmission on an XOFF
-received (`+0xc`, bits `0x20` and `0x80`).  The two exchange tokens,
+received (`+0xc`, a `serial_flow_bit`: `DUART_FLOW_XOFF_SENT`
+(`0x20`) and `DUART_FLOW_XOFF_RECEIVED` (`0x80`)).  The two exchange tokens,
 `exchange_token`, are the messages `duart_init` sends `drtR` and `drtW`
 once, so that a task takes the exchange before it uses the port; if
 the send fails, "Unable to initialize drtR: %X" prints its error code.

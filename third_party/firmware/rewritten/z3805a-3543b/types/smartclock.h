@@ -484,6 +484,8 @@ typedef struct exchange_token {
   uint32_t field_0c;
 } exchange_token;
 
+#include "../../common/types/serial_flow_bit.h"
+
 /* DUART channel B's driver, the host port, at 0x1030ec.  Its receive
  * ring is just before it, at 0x102fea. */
 typedef struct duartb_driver {
@@ -493,8 +495,7 @@ typedef struct duartb_driver {
   uint8_t async_count;    /* +0x0a */
   uint8_t async_pending;  /* +0x0b: when the asynchronous send ends, the SCPI
                              task is signaled 0x20 */
-  uint8_t flow; /* +0x0c: 0x80 an XOFF received, holding transmission; 0x20 one
-                   sent */
+  serial_flow_bit flow;   /* +0x0c: serial_flow_bit's */
   uint8_t receive_errors; /* +0x0d: the status register's error bits, 0x10 an
                              overrun */
   uint8_t read_errors;    /* +0x0e: receive_errors as the last read left them */
@@ -543,10 +544,9 @@ typedef struct sci_driver {
   char*
       transmit_next; /* +0x00: sci_puts's next character; it sends to the NUL */
   char* async_next;  /* +0x04: sci_send_async's */
-  uint8_t async_count;   /* +0x08 */
-  uint8_t async_pending; /* +0x09 */
-  uint8_t flow; /* +0x0a: 0x80 an XOFF received, holding transmission; 0x20 one
-                   sent */
+  uint8_t async_count;    /* +0x08 */
+  uint8_t async_pending;  /* +0x09 */
+  serial_flow_bit flow;   /* +0x0a: serial_flow_bit's */
   uint8_t receive_errors; /* +0x0b: SCSR's OR, FE and PF, overrun, framing and
                              parity (MC68331UM D.4.6) */
   uint8_t read_errors;    /* +0x0c: receive_errors as the last read left them */

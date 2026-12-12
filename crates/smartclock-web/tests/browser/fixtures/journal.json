@@ -609,5 +609,19 @@
             "decoded": "clear",
             "register": "alarm"
         }
+    ],
+    "resets": [
+        {
+            "at": "2026-09-27T20:10:09.100000000Z",
+            "entry": 2,
+            "message": "Force crash from pforth, p4th",
+            "stamp": "20050727.06:43:10"
+        },
+        {
+            "at": "2026-09-27T20:10:09.000000000Z",
+            "entry": 1,
+            "message": "Log cleared",
+            "stamp": "20050528.00:00:00"
+        }
     ]
 }

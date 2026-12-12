@@ -40,8 +40,11 @@ const FROM_DAEMON = new Set(["snapshot", "info", "status"]);
 //   gain     what its history's values are multiplied by
 //   snapshot fields its snapshot answers with in place of the
 //            recorded ones, as { field: value }
+//   journal  streams its journal answers with in place of the recorded
+//            ones, as { stream: rows }; null leaves a stream out, as a
+//            server older than it does
 export function receiver(serial, mode, present, columns = RECORDED.history.plottable) {
-  return { serial, up: true, mode, present, startup: null, delay: {}, columns, skew: 0, gain: 1, snapshot: {} };
+  return { serial, up: true, mode, present, startup: null, delay: {}, columns, skew: 0, gain: 1, snapshot: {}, journal: {} };
 }
 
 // A plot's values multiplied by `gain`.
@@ -180,7 +183,9 @@ export class Fake {
         // it is.
         const at = RECORDED.history.at;
         const mid = at[Math.floor(at.length / 2)];
-        return { ...body, notes: [{ at: new Date(mid * 1000).toISOString(), text: `note of ${u.serial}` }] };
+        const journal = { ...body, notes: [{ at: new Date(mid * 1000).toISOString(), text: `note of ${u.serial}` }], ...u.journal };
+        for (const [stream, rows] of Object.entries(u.journal)) if (rows === null) delete journal[stream];
+        return journal;
       }
       default:
         return body;

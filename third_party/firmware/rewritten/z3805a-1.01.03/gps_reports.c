@@ -1,10 +1,11 @@
 /* From the 58503B 1.01.04's rewritten/gps_reports.c, the Z3805A 1.01.03's
  * own beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list").  Its comments' addresses are the Z3805A 1.01.03's, but where
- * they name another image.  Each keeps its generated prototype.  With them
- * gps_print_time_raim and gps_print_average, the Z3815A 4010's read
- * against this image's instructions and changed where they differ. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list").  Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image.  Each keeps its generated prototype.  With them gps_print_time_raim
+ * and gps_print_average, the Z3815A 4010's read against this image's
+ * instructions and changed where they differ. */
 
 /* Prints the command log. */
 void gps_print_commands(void) { gps_print_command_log(&command_log); }

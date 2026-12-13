@@ -2560,8 +2560,8 @@ def unswitched_loop_states(renamed: dict, dropped: set, added: dict) -> dict[str
 
 
 # The Z3805A 1.01.03's loop stages and readings, the Z3815A 4010's code
-# on the 58503B 1.01.04's (docs/firmware/z3805a-1.01.03.md, "The link
-# list"): Z3815A_LOOP_PRESETS' functions with its own cells where the
+# on the 58503B 1.01.04's (docs/records/firmware-z3805a-1.01.03-waves.md,
+# "The link list"): Z3815A_LOOP_PRESETS' functions with its own cells where the
 # Z3815A's differ: holdover's block in separate cells, not a structure
 # (holdover_seconds, holdover_readings, holdover_ti_largest,
 # holdover_ti_sum); no TI setpoint in pll_normal; holdover_recovery's

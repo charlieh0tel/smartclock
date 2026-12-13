@@ -1,13 +1,13 @@
 /* From the 58503B 1.01.04's arithmetic.c, the Z3805A 1.01.03's own beside
  * common/'s: of its functions, those common/ does not hold, each identical
- * or relocated in image_diff's matches (docs/firmware/z3805a-1.01.03.md,
- * "The export and the checks"); their comments' addresses are the Z3805A
- * 1.01.03's. random_dither too, common/'s, its table this image's own
- * bytes (0x12ca4): the decompiler's reading reads dither_table by its
- * offsets from start_nothing and powers_of_ten_float, which gcc's copy
- * lays elsewhere, so that hmon_task's EFC writes differed
- * (docs/firmware/z3805a-1.01.03.md, "The function check").  The 58503B's
- * note follows. */
+ * or relocated in image_diff's matches
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks");
+ * their comments' addresses are the Z3805A 1.01.03's. random_dither too,
+ * common/'s, its table this image's own bytes (0x12ca4): the decompiler's
+ * reading reads dither_table by its offsets from start_nothing and
+ * powers_of_ten_float, which gcc's copy lays elsewhere, so that hmon_task's EFC
+ * writes differed (docs/records/firmware-z3805a-1.01.03-waves.md, "The function
+ * check").  The 58503B's note follows. */
 
 /* The Z3817A 3752's arithmetic.c, copied for the 58503B 1.01.04, each of
  * its functions identical or relocated in image_diff's matches

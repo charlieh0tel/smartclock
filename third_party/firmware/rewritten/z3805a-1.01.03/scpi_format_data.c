@@ -1,9 +1,9 @@
 /* From the 58503B 1.01.04's rewritten/scpi_format_data.c, the Z3805A
  * 1.01.03's own beside common/'s: of its functions, those the Z3805A
  * 1.01.03's code carries identical or relocated
- * (docs/firmware/z3805a-1.01.03.md, "The link list").  Its comments'
- * addresses are the Z3805A 1.01.03's, but where they name another image.
- * Each keeps its generated prototype. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list").  Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image. Each keeps its generated prototype. */
 
 /* :FORMat:DATA?: ASCii, comma-separated shorts, or INTeger, a block
  * (0x30610).  Another format leaves the response as it is. */

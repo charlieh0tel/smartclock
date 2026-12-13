@@ -1,8 +1,9 @@
 /* From the 58503B 1.01.04's rewritten/scpi_kenneth.c, the Z3805A 1.01.03's
  * own beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list").  Its comments' addresses are the Z3805A 1.01.03's, but where
- * they name another image.  Each keeps its generated prototype. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list").  Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image.  Each keeps its generated prototype. */
 
 /* :KENneth:MEASured?: the measured time uncertainty and its resolution,
  * a signed power of ten; -230, Data corrupt or stale, while

@@ -1,11 +1,12 @@
 /* From the 58503B 1.01.04's rewritten/pllc.c, the Z3805A 1.01.03's own
  * beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"). Its comments' addresses are the Z3805A 1.01.03's, but where
- * they name another image. Each keeps its generated prototype. With them
- * initial_loop_time_hold, this image's own, pll_scpi_needs_loop and
- * get_setup_vars, the Z3805A 3543B's C read against this image's code, and
- * pll_scpi_send_to_loop, read from this image's code. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"). Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image. Each keeps its generated prototype. With them initial_loop_time_hold,
+ * this image's own, pll_scpi_needs_loop and get_setup_vars, the Z3805A 3543B's
+ * C read against this image's code, and pll_scpi_send_to_loop, read from this
+ * image's code. */
 
 /* The span a fit is allowed off by, half an EFC history entry; the time
  * uncertainty's nanoseconds, and the most the test logs, a second either way;

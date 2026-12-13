@@ -1,6 +1,6 @@
 /* The 58503B 1.01.04's bindings/clock_record.h, copied for the Z3805A
  * 1.01.03, each of its functions identical or relocated in image_diff's
- * matches (docs/firmware/z3805a-1.01.03.md, "The export and the
+ * matches (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the
  * checks"); its comments' addresses are the Z3805A 1.01.03's.  The
  * 58503B's note follows. */
 

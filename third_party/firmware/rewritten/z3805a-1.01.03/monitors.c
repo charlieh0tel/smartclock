@@ -3,19 +3,18 @@
  * monitor_filter_add, from its monitors.c, copied for the Z3805A
  * 1.01.03, each relocated in image_diff's matches against the 58503B
  * and the Z3815A, their instructions the same but for their addresses
- * (docs/firmware/z3805a-1.01.03.md, "The export and the checks"); its
- * comments' addresses are the Z3805A 1.01.03's.  Written by hand in
- * place of the decompiler's, which drops the convert routine's reading
- * and adc_average's value from the calls it makes
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
- * prototype.  hmon_channels (0x235f4) stays the image's ROM data, typed
- * through names.tsv, so its routines are the image's.  With them
- * the 58503B's hmon_channel_step and watchdog_report, relocated, and
- * hmon_task, the 58503B's but for its heartbeat.
- * With them, from the 58503B 1.01.04's and the Z3815A 4010's C, the functions
- * this image's code carries identical or relocated
- * (docs/firmware/z3805a-1.01.03.md, "The link list"), their comments' addresses
- * this image's but where they name another image. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks");
+ * its comments' addresses are the Z3805A 1.01.03's.  Written by hand in place
+ * of the decompiler's, which drops the convert routine's reading and
+ * adc_average's value from the calls it makes (docs/firmware/README.md,
+ * "Hand-written C"); each keeps its generated prototype.  hmon_channels
+ * (0x235f4) stays the image's ROM data, typed through names.tsv, so its
+ * routines are the image's.  With them the 58503B's hmon_channel_step and
+ * watchdog_report, relocated, and hmon_task, the 58503B's but for its
+ * heartbeat. With them, from the 58503B 1.01.04's and the Z3815A 4010's C, the
+ * functions this image's code carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* hmon_channels' entries, of which hmon_channel_read reads the last for a
  * channel past it: an array size, so #define. */
@@ -218,7 +217,7 @@ void watchdog_report(void) {
  * result, D5 in the image: the last check's of either, and before any
  * its caller's (docs/firmware/quirks.md).  The decompiler's reading
  * tests each check's result where the image tests the last of either
- * (docs/firmware/z3805a-1.01.03.md, "What failed"). */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "What failed"). */
 void hmon_task(void) {
   static const uint32_t TICK_EVENT = 1;
   static const uint16_t HEARTBEAT_TICKS = 112;

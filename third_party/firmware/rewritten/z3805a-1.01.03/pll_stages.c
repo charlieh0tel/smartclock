@@ -1,13 +1,12 @@
 /* The Z3805A 1.01.03's efc_calibration_fit_linear, read from its code:
  * the decompiler's reading keeps each of its sums as two longs, which
  * gcc need not lay side by side, and adds a double to the first
- * (docs/firmware/z3805a-1.01.03.md, "What failed").  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
- * it keeps its generated prototype.
- * With them, from the 58503B 1.01.04's C, the functions this image's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"), their comments' addresses this image's but where they
- * name another image. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "What failed").  Written by
+ * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * C"); it keeps its generated prototype. With them, from the 58503B 1.01.04's
+ * C, the functions this image's code carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* Returns 1: here gps_request_admitted's last instructions, which it
  * branches to (0x4dcda, 0x4dcea, 0x4dcf4), and nothing calls

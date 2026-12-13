@@ -1,9 +1,9 @@
 /* From the 58503B 1.01.04's rewritten/scpi_diagnostic.c and the Z3805A
  * 3543B's rewritten/scpi_diagnostic.c, the Z3805A 1.01.03's own beside
  * common/'s: of its functions, those the Z3805A 1.01.03's code carries
- * identical or relocated (docs/firmware/z3805a-1.01.03.md, "The link
- * list").  Its comments' addresses are the Z3805A 1.01.03's, but where they
- * name another image.  Each keeps its generated prototype. */
+ * identical or relocated (docs/records/firmware-z3805a-1.01.03-waves.md, "The
+ * link list").  Its comments' addresses are the Z3805A 1.01.03's, but where
+ * they name another image.  Each keeps its generated prototype. */
 
 /* The self-tests :TEST? names, by its choice's index, ALL to UART
  * (0x5837a) (the jump tables at 0x2d288 and 0x2d374). */

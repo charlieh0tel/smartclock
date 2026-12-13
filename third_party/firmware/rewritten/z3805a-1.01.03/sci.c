@@ -12,8 +12,8 @@
  * register helpers.
  * With them, from the 58503B 1.01.04's and the Z3815A 4010's C, the functions
  * this image's code carries identical or relocated
- * (docs/firmware/z3805a-1.01.03.md, "The link list"), their comments' addresses
- * this image's but where they name another image. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* The signal sci_puts waits on for its string to be out ("wait_v
  * SIG_SOQ_SCI error in _sci_puts", 0x1f7da), where psos-signals.h's

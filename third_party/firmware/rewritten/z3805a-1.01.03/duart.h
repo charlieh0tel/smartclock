@@ -1,7 +1,7 @@
 /* What the installer's DUART channel B driver and line reader share, from
  * the Z3805A 3543B's duart.h, whose installer this image's is byte for
- * byte (docs/firmware/z3805a-1.01.03.md, "The export and the checks"):
- * the flow byte, the echo and the line reader duart_gets, which
+ * byte (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the
+ * checks"): the flow byte, the echo and the line reader duart_gets, which
  * installer_drtb_gets takes.  The rest of the 3543B's duart.h, its
  * channels' self-tests, is the 3543B's primary's, not this image's: this
  * image's loopback test counts to 1000 with a delay where the 3543B's

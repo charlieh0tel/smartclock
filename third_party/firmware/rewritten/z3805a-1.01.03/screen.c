@@ -1,18 +1,18 @@
 /* From the Z3815A 4010's rewritten/screen.c, the Z3805A 1.01.03's own
  * beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * export and the checks"). Its comments' addresses are the Z3805A
- * 1.01.03's, but where they name another image. Each keeps its generated
- * prototype. With them the status screen, the snapshot it prints and its
- * position column, status_snapshot, status_screen and
- * status_screen_position, the 58503B 1.01.04's on this image's record
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks").
+ * Its comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image. Each keeps its generated prototype. With them the status screen, the
+ * snapshot it prints and its position column, status_snapshot, status_screen
+ * and status_screen_position, the 58503B 1.01.04's on this image's record
  * (status_snapshot_record), written by hand in place of the decompiler's,
  * which read the record as bytes and lost the column's sprintf arguments
  * (docs/firmware/README.md, "Hand-written C"). With them, from the 58503B
  * 1.01.04's, the Z3805A 3543B's and the Z3815A 4010's C, the functions
  * this image's code carries identical or relocated
- * (docs/firmware/z3805a-1.01.03.md, "The link list"), their comments'
- * addresses this image's but where they name another image. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* An angle in mas as its hemisphere, nmea_hemisphere's but blank for
  * zero, then "%4d:%02d:%06.3f" degrees, minutes and seconds; the

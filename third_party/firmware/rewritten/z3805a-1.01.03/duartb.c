@@ -2,18 +2,17 @@
  * routines the decompiler's reading fails, its self-test's loopback,
  * and the console's polled writes, written by hand in place of the
  * decompiler's (docs/firmware/README.md, "Hand-written C";
- * docs/firmware/z3805a-1.01.03.md, "The export and the checks").  Each
- * is read from this image's code: the Z3805A 3543B's and the Z3815A
- * 4010's C where the instructions are theirs, this image's interrupt
- * masks and fields where they differ.  The exported C includes this file
- * after its own, so the types and prototypes it declares are in scope;
- * each function here keeps its generated prototype.  It uses the line
- * reader duart.h defines, common/duart.h's constants and polled write,
- * and cpu.h's status register helpers.
- * With them, from the 58503B 1.01.04's and the Z3815A 4010's C, the functions
- * this image's code carries identical or relocated
- * (docs/firmware/z3805a-1.01.03.md, "The link list"), their comments' addresses
- * this image's but where they name another image. */
+ * docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks").
+ * Each is read from this image's code: the Z3805A 3543B's and the Z3815A 4010's
+ * C where the instructions are theirs, this image's interrupt masks and fields
+ * where they differ.  The exported C includes this file after its own, so the
+ * types and prototypes it declares are in scope; each function here keeps its
+ * generated prototype.  It uses the line reader duart.h defines,
+ * common/duart.h's constants and polled write, and cpu.h's status register
+ * helpers. With them, from the 58503B 1.01.04's and the Z3815A 4010's C, the
+ * functions this image's code carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* Reads a line from DUART channel B, its receive errors the byte
  * before its ring (0x1d888). */

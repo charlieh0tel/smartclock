@@ -7,9 +7,9 @@
  * prototype.  The exported C includes this file after its own, so the
  * types and prototypes it declares are in scope.
  * With them, from the 58503B 1.01.04's C, the functions this image's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"), their comments' addresses this image's but where they
- * name another image. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* Sends a request to gpsx_exchange, its four arguments copied to
  * gpsx_arguments, unless an acknowledgment is awaited; whether it was

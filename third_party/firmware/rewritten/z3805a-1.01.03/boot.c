@@ -1,8 +1,9 @@
 /* From the Z3805A 3543B's rewritten/boot.c, the Z3805A 1.01.03's own
  * beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"). Its comments' addresses are the Z3805A 1.01.03's, but where
- * they name another image. Each keeps its generated prototype. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"). Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image. Each keeps its generated prototype. */
 
 /* Tests the DUART's interrupt vector register with two patterns and sets
  * its vector, then, if it held them, sets channel B up for 9600 8N1 and

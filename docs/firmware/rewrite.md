@@ -1067,6 +1067,11 @@ elsewhere in the repository's work tree):
     make ghidra-export GHIDRA=... PROJECT=... IMAGE=z3805a-3543b
     git diff --stat third_party/firmware/decompiled/z3805a-3543b/
 
+`make check-export-drift`, with the same arguments, does both and
+fails if the export differs from the one committed; it refuses to start
+while the export differs from `HEAD`, and leaves a fresh export that
+differs in the tree.  It is not in CI, which has no Ghidra.
+
 `tools/firmware/ghidra_export.py` runs the image's block, below for
 the Z3805A 3543B and in its own document for every other image, from
 the repository's root, without `IMAGE` every image's, `JOBS` at once:

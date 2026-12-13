@@ -59,7 +59,7 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
 	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
-	check-unchanged check-unchanged-verdicts check-ghidra-export ghidra-export
+	check-unchanged check-unchanged-verdicts check-ghidra-export ghidra-export check-export-drift
 
 # Where an image's checks keep what they make.
 work = $(ROOT)/target/firmware/$(1)
@@ -234,6 +234,20 @@ ghidra-export:
 check-ghidra-export:
 	python3 $(ROOT)/tools/firmware/test_ghidra_export.py
 	python3 -I $(ROOT)/tools/firmware/ghidra_export.py --check
+
+# Fail if IMAGE's committed export, or without it any image's, is not
+# what ghidra-export, under the same GHIDRA, PROJECT and JOBS, gives
+# now.  The exporter writes in place, and its includes are relative to
+# the export's own folder, so the check exports into the work tree and
+# compares with git, refusing to start while the exports differ from
+# HEAD; it leaves a fresh export that differs in the tree, for git diff
+# to show and git checkout to undo.  Not in CI, which has no Ghidra.
+EXPORT_PATHS = third_party/firmware/decompiled/$(IMAGE)
+check-export-drift:
+	@test -z "$$(git -C $(ROOT) status --porcelain -- $(EXPORT_PATHS))" \
+		|| { echo "$(EXPORT_PATHS) differs from HEAD; commit or restore it first" >&2; exit 1; }
+	$(MAKE) ghidra-export
+	git -C $(ROOT) diff --stat --exit-code -- $(EXPORT_PATHS)
 
 # Fail if C in rewritten/common/, which every image whose export includes it
 # compiles as its own, is not what docs/firmware/rewrite.md's "Shared C"

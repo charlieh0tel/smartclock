@@ -1,6 +1,8 @@
 # The oscillator
 
-The development 58503A carries an HP 10811-60159.
+The development 58503A carries an HP 10811-60159, its original.  It
+carried an HP 05071-60219 from 2026-11-22 to 2026-12-04, when the
+owner refitted the 10811-60159.
 
 ## Identification
 

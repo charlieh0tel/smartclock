@@ -2,9 +2,9 @@
  * the same in every image (docs/firmware/rewrite.md, "Shared C").  The queue's
  * set-up and the polled transfer, which masks interrupts in the status
  * register as the decompiler cannot, and the FPGA's writes, the other images'
- * on this image's devices (docs/firmware/z3816a-4001.md, "The function
- * check").  The registers are mc68331.h's.  Its comments' addresses are the
- * Z3816A's.  Each keeps its generated prototype. */
+ * on this image's devices (docs/records/firmware-z3816a-4001-waves.md, "The
+ * function check").  The registers are mc68331.h's.  Its comments' addresses
+ * are the Z3816A's.  Each keeps its generated prototype. */
 
 /* Writes count words to the FPGA's block through qspi_write; nothing
  * calls it. */

@@ -1,7 +1,7 @@
 /* pps.c's functions that are this image's own: the rest are common/pps.c's,
  * the same in every image (docs/firmware/rewrite.md, "Shared C").  The 1PPS
- * interrupt, the image's own (docs/firmware/z3816a-4001.md, "The export and
- * the checks").  Its comments' addresses are the Z3816A's. */
+ * interrupt, the image's own (docs/records/firmware-z3816a-4001-waves.md, "The
+ * export and the checks").  Its comments' addresses are the Z3816A's. */
 
 /* Each 1PPS: ticks the clock and the time code, keeps the GPS time and
  * date at the pulse in the exchange's message and broadcasts it to the

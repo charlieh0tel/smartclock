@@ -1279,8 +1279,9 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   image's copies of what `common/` defines, named what `common/`'s C
   names, and gave the image its own copies of what the Z3817A's join
   had sent back to each image's own C
-  (`docs/firmware/z3816a-4001.md`, "Joining `common/`"); its link
-  check then passed and it joined `REPORTED_IMAGES`, the sixth.
+  (`docs/records/firmware-z3816a-4001-waves.md`, "Joining `common/`");
+  its link check then passed and it joined `REPORTED_IMAGES`, the
+  sixth.
   The 58503B 1.01.04 was one from its first
   export (2026-11-11), seeded from the Z3817A with the 58503A as its
   second base, the Z3816A since its second wave (2026-11-12), its

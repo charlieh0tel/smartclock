@@ -503,9 +503,10 @@ part of what they change.  In order:
    `headers=third_party/firmware/rewritten/common` before its own
    folder: the export includes common/'s headers and bindings and none
    of its C (the Z3817A 3752, the Z3816A 4001 and the 58503B 1.01.04
-   until each joined, `z3817a-3752.md`, `z3816a-4001.md` and
-   `58503b-1.01.04.md`; the Z3816A's installer is
-   entered with `SmartClockInstaller.java 0x8000 0x1013a2`).  `without=NAME`
+   until each joined, `z3817a-3752.md`,
+   `../records/firmware-z3816a-4001-waves.md` and `58503b-1.01.04.md`;
+   the Z3816A's installer is entered with `SmartClockInstaller.java
+   0x8000 0x1013a2`, `z3816a-4001.md`).  `without=NAME`
    leaves out the file of that name from those folders: a header, for
    an image without the device its routines drive, whose registers they
    name, `without=duart.h` for one with no DUART (the 58503B 1.01.04,

@@ -1,8 +1,8 @@
 /* stdio.c's functions that are this image's own: the rest are
  * common/stdio.c's, the same in every image (docs/firmware/rewrite.md, "Shared
  * C").  console_read, which reads the console through this image's own I/O
- * table (docs/firmware/z3816a-4001.md, "The function check").  Each keeps its
- * generated prototype. */
+ * table (docs/records/firmware-z3816a-4001-waves.md, "The function check").
+ * Each keeps its generated prototype. */
 
 /* Reads from the console, device 0, the SCI here, and its last read
  * errors, the SCI's (0x2f25c).  The Z3815A 4010's. */

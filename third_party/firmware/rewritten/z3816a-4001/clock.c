@@ -3,8 +3,8 @@
  * C").  From the Z3815A 4010's rewritten/clock.c, by the Z3817A 3752's copy:
  * of its functions, those the export needs hand-written to compile or the
  * function check finds differ, with the static helpers they use
- * (docs/firmware/z3816a-4001.md, "The export and the checks", "The function
- * check").  Its comments' addresses are the Z3816A's. */
+ * (docs/records/firmware-z3816a-4001-waves.md, "The export and the checks",
+ * "The function check").  Its comments' addresses are the Z3816A's. */
 
 /* Whether the clock record's checksum is good: clock_record_sum
  * (0x235ec) sums the bytes of +0x02 to +0x32 of the record at A6 and

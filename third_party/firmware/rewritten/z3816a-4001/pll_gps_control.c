@@ -6,9 +6,9 @@
  * otherwise, gps_selftest_run, whose reading's reply buffer is shorter than
  * the reply, which overruns gcc's frame, and the static helpers they use; the
  * 58503A's code on this image's request codes and initialization states, but
- * where gps_selftest_run's differs (docs/firmware/z3816a-4001.md, "The
- * function check").  Its comments' addresses are the Z3816A's.  Each function
- * keeps its generated prototype. With them, from the 58503A 3704's
+ * where gps_selftest_run's differs (docs/records/firmware-z3816a-4001-waves.md,
+ * "The function check").  Its comments' addresses are the Z3816A's.  Each
+ * function keeps its generated prototype. With them, from the 58503A 3704's
  * rewritten/pll_gps_control.c, of its functions, those the Z3816A's code
  * carries (identical or relocated by image_diff, or changed with the same
  * instructions), with the static helpers they use, each the same here but

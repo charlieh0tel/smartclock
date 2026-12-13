@@ -1,8 +1,8 @@
 /* cpu.c's functions that are this image's own: the rest are common/cpu.c's,
  * the same in every image (docs/firmware/rewrite.md, "Shared C").  The bodies
  * of C's wrapper of the status register, which the decompiler cannot write,
- * the same in the Z3815A 4010 (docs/firmware/z3816a-4001.md, "The function
- * check").  Its comments' addresses are the Z3816A's.  Each keeps its
+ * the same in the Z3815A 4010 (docs/records/firmware-z3816a-4001-waves.md, "The
+ * function check").  Its comments' addresses are the Z3816A's.  Each keeps its
  * generated prototype. */
 
 /* Masks every interrupt in supervisor mode; returns the status register

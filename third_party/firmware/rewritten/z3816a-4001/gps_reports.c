@@ -4,14 +4,14 @@
  * command_log_add, whose decompiler's reading writes the entry field by field
  * where the image's builds it in its frame and copies it whole, the 58503A's
  * code but for this image's entry, its sender first, and its date and time,
- * gps_date_time_local's (docs/firmware/z3816a-4001.md, "The function check").
- * Its comments' addresses are the Z3816A's.  Each function keeps its generated
- * prototype. With them, from the 58503A 3704's rewritten/gps_reports.c, of its
- * functions, those the Z3816A's code carries (identical or relocated by
- * image_diff, or changed with the same instructions), with the static helpers
- * they use, each the same here but where its comment says otherwise
- * (docs/firmware/z3816a-4001.md, "The link check").  Their comments' addresses
- * are the Z3816A's. */
+ * gps_date_time_local's (docs/records/firmware-z3816a-4001-waves.md, "The
+ * function check"). Its comments' addresses are the Z3816A's.  Each function
+ * keeps its generated prototype. With them, from the 58503A 3704's
+ * rewritten/gps_reports.c, of its functions, those the Z3816A's code carries
+ * (identical or relocated by image_diff, or changed with the same
+ * instructions), with the static helpers they use, each the same here but where
+ * its comment says otherwise (docs/firmware/z3816a-4001.md, "The link check").
+ * Their comments' addresses are the Z3816A's. */
 
 /* The entry after one in a command log's ring. */
 static gps_command_log_entry* gps_reports_log_next(

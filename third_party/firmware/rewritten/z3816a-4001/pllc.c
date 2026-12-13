@@ -3,13 +3,14 @@
  * 58503A 3704's rewritten/pllc.c: pll_scpi_send_to_loop, whose decompiler's
  * reading lays the request it sends over separate locals, the 58503A's code
  * but for this image's request codes, among which a descriptor's @@Cf is not
- * sent (docs/firmware/z3816a-4001.md, "The function check").  Its comments'
- * addresses are the Z3816A's.  Each function keeps its generated prototype.
- * With them, from the 58503A 3704's rewritten/pllc.c, of its functions, those
- * the Z3816A's code carries (identical or relocated by image_diff, or changed
- * with the same instructions), with the static helpers they use, each the same
- * here but where its comment says otherwise (docs/firmware/z3816a-4001.md,
- * "The link check").  Their comments' addresses are the Z3816A's. */
+ * sent (docs/records/firmware-z3816a-4001-waves.md, "The function check").  Its
+ * comments' addresses are the Z3816A's.  Each function keeps its generated
+ * prototype. With them, from the 58503A 3704's rewritten/pllc.c, of its
+ * functions, those the Z3816A's code carries (identical or relocated by
+ * image_diff, or changed with the same instructions), with the static helpers
+ * they use, each the same here but where its comment says otherwise
+ * (docs/firmware/z3816a-4001.md, "The link check").  Their comments' addresses
+ * are the Z3816A's. */
 
 /* The hooks' and actions' shapes, which the descriptors keep as void
  * pointers.  A changed hook is passed its caller's D3 first. */

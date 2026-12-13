@@ -7,9 +7,9 @@
  * height's type sent as GPS's unless gps.engine has it MSL; and
  * gps_request_post, whose decompiler's reading lays the request it sends over
  * separate locals, the 58503A's code but for its step, its arguments and its
- * third monitor (docs/firmware/z3816a-4001.md, "The function check").  Its
- * comments' addresses are the Z3816A's. Each function keeps its generated
- * prototype. With them, from the 58503A 3704's and the Z3815A 4010's
+ * third monitor (docs/records/firmware-z3816a-4001-waves.md, "The function
+ * check").  Its comments' addresses are the Z3816A's. Each function keeps its
+ * generated prototype. With them, from the 58503A 3704's and the Z3815A 4010's
  * rewritten/gps_requests.c, of its functions, those the Z3816A's code carries
  * (identical or relocated by image_diff, or changed with the same
  * instructions), with the static helpers they use, each the same here but

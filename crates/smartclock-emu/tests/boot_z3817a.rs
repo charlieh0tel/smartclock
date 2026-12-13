@@ -38,7 +38,7 @@ use common::script;
 /// The board file, under the repository's root.
 const BOARD: &str = "boards/z3817a.toml";
 /// A model the emulator has, for `--model`: the image names one it has
-/// not (boards/README.md).
+/// not (docs/emulator.md, "The boards").
 const MODEL: &str = "z3805a";
 /// The synthetic engine's UTC at power-up.
 const START: &str = "2026-11-09T12:00:00Z";

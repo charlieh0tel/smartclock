@@ -11,29 +11,14 @@ where it reaches: `[chip] type =
 "mc68331"`, the board's parts as `[[peripheral]]`.  What it could not
 say when written is marked `# schema: draft`; mc683xx-board's loader
 now takes every file as a description (mc683xx's `make
-smartclock-boards`).  `smartclock-emu` runs `z3805a.toml`,
-`58503a.toml`, `z3801a.toml`, `z3816a.toml` and `58503b.toml`, with
-smartclock's peripheral types and mc683xx-peripherals' stock chips
-(docs/emulator.md, "The mc683xx device layer", "The mc683xx backend").  `z3805a-10103.toml` is the Z3805A
-1.01.03's, which its image's revision picks: `z3805a.toml` with the
-Furuno GT-74 the image speaks to (`furuno-gt74`) in place of the
-Oncore and no EEPROM image, a test holding it to `z3805a.toml` but for
-its lines marked `1.01.03` (docs/emulator.md, "The boards").
-`z3815a.toml` builds, its GPS engine `furuno-gt74` written, and runs
-with `--model z3816a --board boards/z3815a.toml`, since the emulator
-has no Z3815A model, as far as its unmodeled FPGA and its ADC with no
-inputs let it: power-up, never locked (docs/emulator.md, "The
-boards").  `z3816a.toml` is the Z3816A model's, its FPGA the
-LCA model (`design = "lca"`), its supplies' monitors mc683xx-board's built-in `dc-source`s,
-levels the board file gives (docs/emulator.md, "The boards").
-`z3817a.toml` builds and its image runs, with `--board
-boards/z3817a.toml` and another model's `--model`, since the emulator
-has no Z3817A model, and `tests/boot_z3817a.rs` checks what it does
-with its references (docs/emulator.md, "The boards").  Every file names its standard chips by
+smartclock-boards`).  `smartclock-emu` runs them with smartclock's
+peripheral types and mc683xx-peripherals' stock chips
+(docs/emulator.md, "The mc683xx device layer", "The mc683xx backend");
+which model each runs as, and what of it is modeled, is
+docs/emulator.md, "The boards".  Every file names its standard chips by
 their stock types (the DUART, the EEPROM, the latch, the switch byte's
 buffer, the ADC, the hex DAC, the EFC's AD569 and the 74HC164s that
-feed it, on the 58503B, the Z3815A and the Z3816A clocked on SCK's
-fall, below) and a part's marking by the `marking` key.  A test loads each file and builds
+feed it) and a part's marking by the `marking` key.  A test loads each file and builds
 its stock chips from their parameters
 (`every_board_files_stock_chips_take_their_parameters`), and another
 checks every net's ends against the ports their devices' types declare,
@@ -141,72 +126,6 @@ Z3805A's so:
 | `host-in`, `host-out`; `sci-in`, `sci-out`; `gps-*` | `Board::new(model, sci, gps, host, eeprom)`'s three `Line`s |
 | the ADC's nets | the channel levels in `adc.rs` |
 | `ten-megahertz`, `efc` | `Ocxo` (`ocxo.rs`), its EFC loaded by the strobe; its clock the FPGA's (`docs/emulator.md`, "The oscillator") |
-
-Each model the emulator boots is a `Model` and a `Profile`
-(`profile.rs`), named as its file is, `NAME.toml`, and picked by the
-model name its image holds (docs/emulator.md, "The boards", "Adding a
-board"); a revision with a board of its own, the Z3805A 1.01.03, is
-the profile's `Variant`, its file `z3805a-10103.toml`, picked by the
-revision string its image holds.  The 58503A's board (`profile.rs`, `front_panel.rs`, the `--model`
-option) is a profile that picks the latch's lamps, the front panel on QSPI code 0 and the alarm
-on PF5, and shares the rest with the Z3805A, the FPGA model included:
-its `fpga`'s `design`, `58503a-z3801a`, the design of the 58503A's
-own bitstream (`58503a-z3801a.bit`), runs as the Z3805A's design,
-unchecked against the 58503A's.  The Z3817A's says `z3817a`, its own
-design, hand-modeled from its trace (`docs/emulator.md`, "The interval
-counter"); the LCA model runs its netlist against its fixture, but the
-board's LCA wiring does not fit its pins (its internal 1 PPS on P78,
-no interval, a second 1 PPS on P84), so its board runs the hand model.
-The Z3815A's says
-`design = "unmodeled"`: the part configures but runs no design
-(`docs/emulator.md`, "The boards", "Not yet").  The Z3816A's and the
-58503B's say `design = "lca"`, with `bitstream = "z3816a"` and
-`bitstream = "58503b"`, their designs being neither hand model's.  `design` names a
-design, one of `z3805a`, `58503a-z3801a`, `z3817a` and `unmodeled`, not a file:
-the hand models read no bitstream, the firmware sending its own at
-boot, and the emulator refuses any other name but `lca`, the LCA model,
-which runs the netlist of the bitstream the firmware sends, picked by
-its hash, and may assert which with `bitstream = "z3805a"`
-(`docs/firmware/fpga-codegen.md`), as `z3816a.toml` and `58503b.toml`
-do.  A test
-(`each_board_file_names_its_images_design`, `fpga_part.rs`) checks that
-each board's images carry the bitstream of the design it names,
-`third_party/firmware/images/fpga/NAME.bit`, and an `unmodeled` board's
-neither.
-`58503a.toml` states those three as the latch's `Q0` to `Q2` and `Q6`,
-`Q7` nets, `front_panel` on `{ qspi = 0 }`, and `alarm-out` from
-`chip.PF5`.  The Z3801A's is a profile with the Z3805A's lamps and
-engine and no panel or alarm; its file has no `sci` endpoint, as the
-58503A's has none, so the emulator refuses `--sci` and `--sci-capture`
-on either, and the
-host port's far end is framed 7O1 on mc683xx (`Model::host_framing`;
-docs/emulator.md, "The boards").  The 58503B's is a profile with the
-58503A's lamps, panel and alarm, the UT Plus Oncore a shipped 58503B
-reports (`--gps-engine b4121` for a VP; docs/firmware/gps.md, "The UT
-Plus"), the
-EFC gain of the oscillator its EEPROM's calibration block describes,
-and no Unicorn board;
-`58503b.toml` is the rest: its ACIA (the stock `mc6850`) on `gps-to-acia` and
-`acia-to-gps`, the host on the SCI, and the nets as the 58503A's file
-states them, each read from its image, the analog side and the
-interpolator inferred from the 58503A's.
-
-The 58503B's, the Z3815A's and the Z3816A's images write the EFC
-chain, QSPI device 7, in SPI mode 2 and read it back in mode 3, as
-every image does the hex DAC, and their EFC tests want the word read
-back a bit early; the Z3801A's, Z3805A's and 58503A's write it in mode
-3, read it in mode 2 and want it as it was (docs/emulator.md, "The
-mc683xx device layer").  So those three files give the chain as
-`type = "74x164"` with `clock = "falling"`: the stock chain with
-SCK inverted to its clock, shifting on SCK's fall (*inferred*: an
-inverter or another part is open).  The Z3815A's FPGA check reads the
-bitstream back after a pulse on PF6, as the others' do, so its file
-has the `fpga-readback` net too.  Both are read from the image and
-were checked on a copy of the file with the Z3816A's Oncore in place
-of the Furuno, before `furuno-gt74` was written, and are now on the
-file itself, run as `--model z3816a --board boards/z3815a.toml`: the
-QSPI's FPGA, EFC and ADC tests pass on it (docs/emulator.md, "The
-mc683xx device layer").
 
 ## What differs between the models
 

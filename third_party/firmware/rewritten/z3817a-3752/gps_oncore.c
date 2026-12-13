@@ -1,10 +1,10 @@
 /* From the 58503A 3704's rewritten/gps_oncore.c, the Z3817A 3752's own beside
  * common/'s: of its functions, those the Z3817A's code carries identical or
- * relocated (docs/firmware/z3817a-3752.md, "The function check"), and, after
- * them, the response's lookup, count and decode, the corrections', Time RAIM's,
- * receiver ID's, @@Sz's and status messages' decoders, the send filters, the
- * echoes, the timeout and the answer's match, each written as this image's
- * where its code differs
+ * relocated (docs/records/firmware-z3817a-3752-waves.md, "The function check"),
+ * and, after them, the response's lookup, count and decode, the corrections',
+ * Time RAIM's, receiver ID's, @@Sz's and status messages' decoders, the send
+ * filters, the echoes, the timeout and the answer's match, each written as this
+ * image's where its code differs
  * ("The export and the checks").  Its comments' addresses are the
  * Z3817A's, but where they name another image.  Each keeps its generated
  * prototype. */

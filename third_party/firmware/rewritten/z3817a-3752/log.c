@@ -1,6 +1,6 @@
 /* The event log's routines the function check finds the decompiler's
  * reading wrong for: log_event and log_erase, whose texts an entry keeps
- * by address, the image's own (docs/firmware/z3817a-3752.md, "The
+ * by address, the image's own (docs/records/firmware-z3817a-3752-waves.md, "The
  * function check"); and the ring's own, log_init, log_append, log_read,
  * log_flush and log_page_free_entry, the Z3815A's and the other images' written
  * as this image's.  The ring's ends are log_oldest and log_newest and

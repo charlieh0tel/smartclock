@@ -6,12 +6,12 @@
  * rewritten/installer/installer_stdio.c, the Z3817A 3752's own beside
  * common/'s: the installer's copies of the formatting routines, whose bodies
  * are libc.h's, the same in both images, whose installers are one byte for
- * byte (docs/firmware/z3817a-3752.md, "The function check").  Each keeps its
- * generated prototype.  With them, from other images' rewritten C, of its
- * functions, those the 58503B's code carries identical or relocated, with the
- * static helpers they use (docs/firmware/58503b-1.01.04.md, "The link list");
- * their comments' addresses are the 58503B's, but where they name another
- * image. */
+ * byte (docs/records/firmware-z3817a-3752-waves.md, "The function check"). Each
+ * keeps its generated prototype.  With them, from other images' rewritten C, of
+ * its functions, those the 58503B's code carries identical or relocated, with
+ * the static helpers they use (docs/firmware/58503b-1.01.04.md, "The link
+ * list"); their comments' addresses are the 58503B's, but where they name
+ * another image. */
 
 /* Formats into a buffer through doprnt and sprintf_put and ends it with
  * a NUL; returns doprnt's count.  44 bytes, the installer's last

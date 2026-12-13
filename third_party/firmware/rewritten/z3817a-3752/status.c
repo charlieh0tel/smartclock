@@ -3,8 +3,8 @@
  * "Shared C").  Of the status system's routines, those the function check
  * finds the decompiler's reading wrong for, from the Z3815A 4010's and the
  * 58503A 3704's, and status_report_from, port_status_model and
- * status_init, this image's own (docs/firmware/z3817a-3752.md, "The
- * function check").  Its comments' addresses are the Z3817A's, but where
+ * status_init, this image's own (docs/records/firmware-z3817a-3752-waves.md,
+ * "The function check").  Its comments' addresses are the Z3817A's, but where
  * they name another image.  Each keeps its generated prototype. */
 
 /* The first register with transition filters, :STATus:OPERation; the

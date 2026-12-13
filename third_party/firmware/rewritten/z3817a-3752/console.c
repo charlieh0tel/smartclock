@@ -4,9 +4,9 @@
  * from the Z3815A 4010's or the 58503A 3704's or this image's own, with
  * the static helpers and code templates they use: efc_wr, pll_rep,
  * efc_rep, efc_comp, efc_comp_debug, puck and duart_debug among them
- * (docs/firmware/z3817a-3752.md, "The export and the checks").  Its
- * comments' addresses are the Z3817A's, but where they name another
- * image. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The export and the checks").
+ * Its comments' addresses are the Z3817A's, but where they name another image.
+ */
 
 /* The words efc_wr and pr_efc: the loop's EFC set by efc_set, with its
  * readback's correction, from the value as it is, where the 58503A's

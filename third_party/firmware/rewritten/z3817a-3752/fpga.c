@@ -2,8 +2,8 @@
  * common/fpga.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  From the Z3815A 4010's rewritten/fpga.c, those the
  * Z3817A's code carries identical or relocated
- * (docs/firmware/z3817a-3752.md, "The function check"), and the loader
- * and readback check, the other images' written as this image's.  Its
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"), and the
+ * loader and readback check, the other images' written as this image's.  Its
  * comments' addresses are the Z3817A's, but where they name another image.
  * Each keeps its generated prototype. */
 

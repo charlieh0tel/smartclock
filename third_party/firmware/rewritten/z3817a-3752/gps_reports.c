@@ -2,12 +2,12 @@
  * common/'s: command_log_add, whose code is the 58503A's but that its entry's
  * sender and code change places (gps_command_log_entry), and whose entry the
  * decompiler copies field by field where the image copies it whole
- * (docs/firmware/z3817a-3752.md, "The function check"); the console's GPS
- * printouts, those the Z3817A's code carries relocated and those it changes;
- * and, last, the command log's line, the status's debug lines, the Time RAIM
- * page and the GPS Process Monitor; each written as this image's where its code
- * differs ("The export and the checks").  Its comments' addresses are the
- * Z3817A's.  Each keeps its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"); the
+ * console's GPS printouts, those the Z3817A's code carries relocated and those
+ * it changes; and, last, the command log's line, the status's debug lines, the
+ * Time RAIM page and the GPS Process Monitor; each written as this image's
+ * where its code differs ("The export and the checks").  Its comments'
+ * addresses are the Z3817A's.  Each keeps its generated prototype. */
 
 /* The entry after one in a command log's ring. */
 static gps_command_log_entry* gps_reports_log_next(

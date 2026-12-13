@@ -938,8 +938,8 @@ Three parts are its own:
   ready bit set once `ready_seconds` of the board's warm-up are behind
   it, without which power-up never leaves its OCXO warm-up: 784 s in
   the board file, which puts the log's "GPS lock started" where the
-  bench unit's log has it (z3817a-3752.md, "The warm-up").  The
-  `skip-warm-up` control and `--skip-warm-up` set it at once, as they
+  bench unit's log has it (`records/firmware-z3817a-3752-waves.md`,
+  "The warm-up").  The `skip-warm-up` control and `--skip-warm-up` set it at once, as they
   settle the oven ("The controls").  The oscillator's own warm-up and
   noise are the board file's `ocxo` terms, none in this one, or the
   command line's (`--ocxo-*`, "The oscillator"), which take their
@@ -956,8 +956,8 @@ unasked from power-up ("The synthetic GPS engine").
 The FPGA runs the Z3817A's own design, `z3817a` ("The interval
 counter"): the counter's and the internal reference's self-tests pass,
 and the loop measures the interval, leaves power-up and locks
-(z3817a-3752.md, "Emulated").  `tests/boot_z3817a.rs` runs the board
-file as it is, its unasked stream, to the GPS record's qualifying; the
+(`records/firmware-z3817a-3752-waves.md`, "Emulated").
+`tests/boot_z3817a.rs` runs the board file as it is, its unasked stream, to the GPS record's qualifying; the
 bench's feed of 2026-11-09, nothing on RXD (the engine without
 `saved`), to the reference the hunt finds, and a variant of it with
 PE7 on TIMEREF2 and no warm-up to lock; and checks that nothing goes

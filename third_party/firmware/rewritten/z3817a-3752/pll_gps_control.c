@@ -1,10 +1,10 @@
 /* From the Z3815A 4010's rewritten/pll_gps_control.c, the Z3817A 3752's own
  * beside common/'s: of its functions, those the Z3817A's code carries identical
- * or relocated (docs/firmware/z3817a-3752.md, "The function check"); and, last,
- * the start-up sequence, from the 58503A 3704's, with its helpers, written as
- * this image's ("The export and the checks"). Its comments' addresses are the
- * Z3817A's, but where they name another image.  Each keeps its generated
- * prototype. */
+ * or relocated (docs/records/firmware-z3817a-3752-waves.md, "The function
+ * check"); and, last, the start-up sequence, from the 58503A 3704's, with its
+ * helpers, written as this image's ("The export and the checks"). Its comments'
+ * addresses are the Z3817A's, but where they name another image.  Each keeps
+ * its generated prototype. */
 
 /* Steps the leap second check: once asked, posts @@Bj, the pending leap
  * second, which the GPS task refuses and answers done

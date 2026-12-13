@@ -2,7 +2,7 @@
  * common/startup.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  From the Z3815A 4010's rewritten/startup.c, those the
  * Z3817A's code carries identical or relocated
- * (docs/firmware/z3817a-3752.md, "The function check"), with
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"), with
  * primary_start, the other images' written as this image's.  Its
  * comments' addresses are the Z3817A's, but where they name another
  * image.  Each keeps its generated prototype. */

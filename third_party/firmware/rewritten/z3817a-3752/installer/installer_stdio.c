@@ -2,8 +2,8 @@
  * common/installer/installer_stdio.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  From the Z3815A 4010's
  * rewritten/installer/installer_stdio.c, whose installer is this image's
- * byte for byte (docs/firmware/z3817a-3752.md, "The function check").
- * Each keeps its generated prototype. */
+ * byte for byte (docs/records/firmware-z3817a-3752-waves.md, "The function
+ * check"). Each keeps its generated prototype. */
 
 /* Formats into a buffer through doprnt and sprintf_put and ends it with
  * a NUL; returns doprnt's count.  44 bytes, the installer's last

@@ -4,8 +4,8 @@
  * polled transfer, which masks interrupts in the status register as the
  * decompiler cannot, the other images' but for this image's readback
  * minor; and the FPGA's writes, the other images' on this image's minors
- * (docs/firmware/z3817a-3752.md, "The function check").  Its comments'
- * addresses are the Z3817A's.  Each keeps its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
+ * comments' addresses are the Z3817A's.  Each keeps its generated prototype. */
 
 /* The queue's longest transfer: its 16 entries of transmit and command
  * RAM (MC68331UM 6.3.4). */

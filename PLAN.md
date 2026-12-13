@@ -1271,8 +1271,8 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   heading, the DUART's overrun message); dropped the image's copies of what `common/` defines; and
   named in its names file what `common/`'s C names, where the seeding
   had left it unnamed or named for the Z3815A's twins
-  (`docs/firmware/z3817a-3752.md`, "Joining `common/`").  Its link
-  check then passed, and it joined `REPORTED_IMAGES` the same day,
+  (`docs/records/firmware-z3817a-3752-waves.md`, "Joining `common/`").
+  Its link check then passed, and it joined `REPORTED_IMAGES` the same day,
   leaving `UNFINISHED_IMAGES` empty again.  The Z3816A 4001 was
   one from its own first export (2026-11-11), its function check at no
   failures since 2026-11-12, the C its code carries from the other

@@ -2,8 +2,8 @@
  * common/clock.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  From the Z3815A 4010's rewritten/clock.c, those the
  * export needs hand-written to compile, the same in both images, with
- * the static helpers they use (docs/firmware/z3817a-3752.md, "The export
- * and the checks"); and, last, the uptime's two timers, this image's own
+ * the static helpers they use (docs/records/firmware-z3817a-3752-waves.md, "The
+ * export and the checks"); and, last, the uptime's two timers, this image's own
  * (uptime_elapsed, which the other images' C defines without its restart
  * argument).  Its comments' addresses are the Z3817A's. */
 

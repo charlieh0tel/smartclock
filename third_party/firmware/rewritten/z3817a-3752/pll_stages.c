@@ -1,8 +1,8 @@
 /* From the Z3815A 4010's rewritten/pll_stages.c, the Z3817A 3752's own beside
  * common/'s: of its functions, those the Z3817A's code carries identical or
- * relocated (docs/firmware/z3817a-3752.md, "The function check"); then the
- * loop's stages as this image changes them, from the Z3815A's and the 58503A
- * 3704's, each written from the image's code: power-up, holdover and its
+ * relocated (docs/records/firmware-z3817a-3752-waves.md, "The function check");
+ * then the loop's stages as this image changes them, from the Z3815A's and the
+ * 58503A 3704's, each written from the image's code: power-up, holdover and its
  * recovery, and the start-up and normal loops on blocks of pll.block_length
  * readings ("The pulse", "The update law").  Its comments' addresses are the
  * Z3817A's, but where they name another image.  Each keeps its generated

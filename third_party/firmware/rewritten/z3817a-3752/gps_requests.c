@@ -3,12 +3,12 @@
  * decompiler's reading wrong for, the same in both images: the request's
  * builder, whose message table entry, encoders and send filter the decompiler
  * called through untyped words, with the two helpers it runs them through
- * (docs/firmware/z3817a-3752.md, "The function check"); the senders' check, the
- * request ring, the scripts' lookup, the channels' send filter, and the
- * request's class, queue and admission and the Time RAIM test; and, last, Time
- * RAIM's send filter and the monitors' poster; each written as this image's
- * where its code differs ("The export and the checks").  Its comments'
- * addresses are the Z3817A's.  Each keeps its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"); the
+ * senders' check, the request ring, the scripts' lookup, the channels' send
+ * filter, and the request's class, queue and admission and the Time RAIM test;
+ * and, last, Time RAIM's send filter and the monitors' poster; each written as
+ * this image's where its code differs ("The export and the checks").  Its
+ * comments' addresses are the Z3817A's.  Each keeps its generated prototype. */
 
 /* Runs an argument encoder of oncore_messages.  The table holds the
  * image's own routines, which return where the next byte goes in D0

@@ -11,8 +11,8 @@
  * its comments' addresses were the 58503B's.  The Z3817A's own: from
  * common/stdio.c, the Z3817A 3752's until it shares common/: the C
  * library's formatting routines, whose bodies are libc.h's, each the same
- * in both images (docs/firmware/z3817a-3752.md, "The function check");
- * not printf or console_write, which write the console through this
+ * in both images (docs/records/firmware-z3817a-3752-waves.md, "The function
+ * check"); not printf or console_write, which write the console through this
  * image's own I/O table. Each keeps its generated prototype. */
 
 /* Reads from the console, device 0, and its last read errors

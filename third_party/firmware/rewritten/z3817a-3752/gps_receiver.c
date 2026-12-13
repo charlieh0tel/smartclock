@@ -1,8 +1,8 @@
 /* From the 58503A 3704's rewritten/gps_receiver.c and the Z3815A 4010's
  * rewritten/gps_receiver.c, the Z3817A 3752's own beside common/'s: of
  * its functions, those the Z3817A's code carries identical or relocated
- * (docs/firmware/z3817a-3752.md, "The function check") and those it
- * changes, the position, the tracking log's channel words, the survey's
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check") and those
+ * it changes, the position, the tracking log's channel words, the survey's
  * progress, the signal strength and the valid line; and, after them, the
  * monitors and the references' qualification; each written as this
  * image's where its code differs ("The export and the checks").  Its comments'

@@ -1,8 +1,8 @@
 /* pps.c's functions that are this image's own: the rest are
  * common/pps.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  The 1PPS interrupt, the Z3815A 4010's but for the FPGA's
- * seconds phase pulse (docs/firmware/z3817a-3752.md, "The export and the
- * checks").  Its comments' addresses are the Z3817A's. */
+ * seconds phase pulse (docs/records/firmware-z3817a-3752-waves.md, "The export
+ * and the checks").  Its comments' addresses are the Z3817A's. */
 
 /* Each 1PPS: ticks the clock and the time code, keeps the GPS time and
  * date at the pulse in the exchange's message and broadcasts it to the

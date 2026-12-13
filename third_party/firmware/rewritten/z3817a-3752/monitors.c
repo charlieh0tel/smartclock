@@ -3,13 +3,14 @@
  * convert call the decompiler drops; and the 58503A 3704's hmon_channel_step,
  * whose channel the decompiler took from a register its caller left, and
  * watchdog_report, which enters supervisor mode and restores the status
- * register as the decompiler cannot (docs/firmware/z3817a-3752.md, "The
- * function check").  hmon_channels (0x32498) stays the image's ROM data, typed
- * through names.tsv, as in the Z3815A.  And this image's own, read beside the
- * Z3815A's and the 58503A's: hmon_task, the EFC's setting, clamp and check, the
- * oscillator's frames on DUART channel B and the EFC correction drawn from
- * them, and the reference pulse's monitor, which counts it as a 1PPS and as a
- * PP2S (docs/firmware/z3817a-3752.md, "The pulse", "DUART channel B: the
+ * register as the decompiler cannot
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").
+ * hmon_channels (0x32498) stays the image's ROM data, typed through names.tsv,
+ * as in the Z3815A.  And this image's own, read beside the Z3815A's and the
+ * 58503A's: hmon_task, the EFC's setting, clamp and check, the oscillator's
+ * frames on DUART channel B and the EFC correction drawn from them, and the
+ * reference pulse's monitor, which counts it as a 1PPS and as a PP2S
+ * (docs/firmware/z3817a-3752.md, "The pulse", "DUART channel B: the
  * oscillator").  Its comments' addresses are the Z3817A's.  Each keeps its
  * generated prototype. */
 

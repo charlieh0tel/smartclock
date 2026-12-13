@@ -4,9 +4,9 @@
  * own, changed or new: :DIAGnostic:ADC?, :TEST:FLASh? and flash_test, which
  * also raises a latch bit for its run, the ROSCillator:LTIMe, :TCO and :TYPE
  * nodes, :REFerence:CPORt and :REFerence:STATus?, among others
- * (docs/firmware/z3817a-3752.md, "The function check").  Its comments'
- * addresses are the Z3817A's, but where they name another image.  Each keeps
- * its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
+ * comments' addresses are the Z3817A's, but where they name another image. Each
+ * keeps its generated prototype. */
 
 /* :DIAGnostic:ADC?'s report: the monitored average of each health monitor
  * channel marked for it, by its name, through the printer its query

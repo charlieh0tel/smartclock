@@ -5,8 +5,8 @@
  * time into locals gcc does not keep together; and the calibration block's EFC
  * calibration, the Z3815A's but for this image's oscillator kind, and the
  * kind's own read, whose erased byte and floats' bits the decompiler compared
- * otherwise (docs/firmware/z3817a-3752.md, "The function check"); and the
- * calibration block's and the parameter record's readers and writers,
+ * otherwise (docs/records/firmware-z3817a-3752-waves.md, "The function check");
+ * and the calibration block's and the parameter record's readers and writers,
  * the Z3815A's written as this image's, with the EFC calibration's
  * defaults, record_float_or_default and the kind's done hook, this
  * image's own.  Its comments' addresses are the Z3817A's, but where they

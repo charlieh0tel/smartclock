@@ -6,8 +6,8 @@
  * common/'s: of its functions, those the export needs hand-written to
  * compile, and set_gps_utc_offset, which writes the status register as the
  * decompiler cannot, each the same in both images, with the static helpers
- * they use (docs/firmware/z3817a-3752.md, "The export and the checks", "The
- * function check"). */
+ * they use (docs/records/firmware-z3817a-3752-waves.md, "The export and the
+ * checks", "The function check"). */
 
 /* Whether the clock record's checksum is good: clock_record_sum
  * (0x23856) sums the bytes of +0x02 to +0x32 of the record at A6 and

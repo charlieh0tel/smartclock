@@ -14,8 +14,8 @@
  * write, and its page write, whose polls of the last byte written the
  * decompiler's C drops, with the byte write and eeprom_write from the
  * Z3815A 4010's eeprom.c, each function the same in both images
- * (docs/firmware/z3817a-3752.md, "The function check"). Each keeps its
- * generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"). Each
+ * keeps its generated prototype. */
 
 /* Writes a byte to the EEPROM and polls until it reads back, five tries,
  * raising STATUS_EEPROM_WRITE_FAILURE on a failure (0x32e60). */

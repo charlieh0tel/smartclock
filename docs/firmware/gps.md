@@ -1137,7 +1137,8 @@ console steps that print or set and never transmit
 Z3815A's builds leave empty), and answers each refusal as done, so it
 sends nothing, its posters never retry, and the gate never closes: an
 `@@Ea` stream no request asked for qualifies the GPS record
-(read; emulated, [`z3817a-3752.md`](z3817a-3752.md), "What it sends",
+(read; emulated, [`z3817a-3752.md`](z3817a-3752.md), "What it sends";
+[`records/firmware-z3817a-3752-waves.md`](../records/firmware-z3817a-3752-waves.md),
 "Emulated").  It differs where
 an engine's answers matter less: fix mode, position hold and a 1 s
 status rate are preset at start, the command monitor never runs, the

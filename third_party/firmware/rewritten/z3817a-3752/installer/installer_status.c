@@ -1,8 +1,9 @@
 /* installer_status.c's functions that are this image's own: the rest are
  * common/installer/installer_status.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  From the Z3815A 4010's, whose
- * installer is this image's byte for byte (docs/firmware/z3817a-3752.md,
- * "The function check").  Each keeps its generated prototype. */
+ * installer is this image's byte for byte
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Each
+ * keeps its generated prototype. */
 
 /* A register's event word, without clearing it; for the Status Byte, the
  * one with no parent bit, the port's status byte (installer::0x10625a). */

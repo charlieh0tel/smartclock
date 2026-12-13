@@ -8,8 +8,8 @@
  * installer_scpi_set_DIAGnostic_DOWNload, installer_flash_erase_block,
  * installer_scpi_set_DIAGnostic_ERASe and
  * installer_scpi_query_DIAGnostic_ERASe, the same in both images, whose
- * installers are one byte for byte (docs/firmware/z3817a-3752.md, "The
- * function check").  Each keeps its generated prototype.  The flash is one
+ * installers are one byte for byte (docs/records/firmware-z3817a-3752-waves.md,
+ * "The function check").  Each keeps its generated prototype.  The flash is one
  * part, 16 bits wide, from 0x0, which takes a command in a word's low byte,
  * Intel's command set as this code gives it, the part not identified
  * (docs/firmware/z3815a-4010.md): 0x50 clears its status register, 0x40 and a

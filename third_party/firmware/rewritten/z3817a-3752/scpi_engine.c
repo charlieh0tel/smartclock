@@ -1,9 +1,9 @@
 /* From the Z3815A 4010's rewritten/scpi_engine.c, the Z3817A 3752's own beside
  * common/'s: of its functions, those the Z3817A's code carries identical or
  * relocated, and scpi_input_source, this image's own
- * (docs/firmware/z3817a-3752.md, "The function check").  Its comments'
- * addresses are the Z3817A's, but where they name another image.  Each keeps
- * its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
+ * comments' addresses are the Z3817A's, but where they name another image. Each
+ * keeps its generated prototype. */
 
 /* The SCPI task's arena, the segment it takes for scpi_interpret, and
  * the priority it gives the console when it hands it to pForth

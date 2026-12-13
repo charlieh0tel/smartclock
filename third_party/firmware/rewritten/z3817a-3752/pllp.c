@@ -1,11 +1,11 @@
 /* From the 58503A 3704's rewritten/pllp.c and the Z3815A 4010's
  * rewritten/pllp.c, the Z3817A 3752's own beside common/'s: of its
  * functions, those the Z3817A's code carries identical or relocated
- * (docs/firmware/z3817a-3752.md, "The function check"); then the pllp task,
- * its set-up and restart and the stages' status as this image changes them,
- * each written from the image's code.  Its comments' addresses are the
- * Z3817A's, but where they name another image.  Each keeps its generated
- * prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"); then the
+ * pllp task, its set-up and restart and the stages' status as this image
+ * changes them, each written from the image's code.  Its comments' addresses
+ * are the Z3817A's, but where they name another image.  Each keeps its
+ * generated prototype. */
 
 /* The status screen's mode, from the stage and pll.manual (0x4b0b0). */
 pll_screen_mode pll_mode(void) {

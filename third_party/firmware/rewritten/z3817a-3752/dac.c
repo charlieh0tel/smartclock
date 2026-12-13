@@ -1,7 +1,7 @@
 /* From the 58503A 3704's rewritten/dac.c, the Z3817A 3752's own beside
  * common/'s: of its functions, those the Z3817A's code carries identical or
- * relocated (docs/firmware/z3817a-3752.md, "The function check"), and
- * efc_write_dithered, this image's own, read beside it.  Its comments'
+ * relocated (docs/records/firmware-z3817a-3752-waves.md, "The function check"),
+ * and efc_write_dithered, this image's own, read beside it.  Its comments'
  * addresses are the Z3817A's, but where they name another image.  Each
  * keeps its generated prototype. */
 

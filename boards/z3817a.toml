@@ -157,7 +157,7 @@ efc_vref_negative = -5.0                                  # inferred: as efc_dac
 efc_vref_positive = 5.0                                   # inferred: as efc_dac's vref_positive_volts
 baud = 19200                                              # read: CSRB 0xcc (0x2ddda)
 period_seconds = 1                                        # inferred: within the ten seconds the firmware allows
-ready_seconds = 784                                       # read: the status byte's bit 0 the ready bit (0x33542) power-up's warm-up waits for (0x31e16); emulated: 784 puts the log's "GPS lock started" at 00:14:11 on the bench's feed, where the bench unit's log has it (z3817a-3752.md, "The warm-up"); open: the oscillator's warm-up
+ready_seconds = 784                                       # read: the status byte's bit 0 the ready bit (0x33542) power-up's warm-up waits for (0x31e16); emulated: 784 puts the log's "GPS lock started" at 00:14:11 on the bench's feed, where the bench unit's log has it (firmware-z3817a-3752-waves.md, "The warm-up"); open: the oscillator's warm-up
 
 [[peripheral]]
 name = "supplies"
@@ -190,7 +190,7 @@ timeref1 = "none"                                         # board: nothing on TI
 timeref1_valid = false                                    # board: as timeref1
 timeref2 = "1pps"                                         # board: a 1 PPS on TIMEREF2, 2026-11-09
 timeref2_valid = true                                     # board: VALID asserted on TIMEREF2, 2026-11-09; inferred: high asserted, PE5 steady high validating the external record
-select_high = 1                                           # inferred: the byte 0 with PE7 high TIMEREF1 (z3817a-3752.md, "TIMEREF1 or TIMEREF2: PE7"); emulated: as the bench unit's log has it ("Emulated"); open on the board (hardware-investigations.md, item 29)
+select_high = 1                                           # inferred: the byte 0 with PE7 high TIMEREF1 (z3817a-3752.md, "TIMEREF1 or TIMEREF2: PE7"); emulated: as the bench unit's log has it (firmware-z3817a-3752-waves.md, "Emulated"); open on the board (hardware-investigations.md, item 29)
 
 # ---------------------------------------------------------------- nets
 

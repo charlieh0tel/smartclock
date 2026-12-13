@@ -241,22 +241,10 @@ which a rustdoc warning is an error, and the release tagger's refusals
 The firmware's checks are their own CI job.  `make test-web` runs the
 browser tests, the web view's pages and the emulator's panel page,
 after `make web-deps` once.  `make hooks`, once per
-clone, sets up the repository's git hooks.  `make pages` builds the
-HTML pages and their landing page into
-`target/pages/` and fails on an error in one: the generated ones from
-their sources, which are not committed, and the hand-written ones from
-`docs/pages/`, each with a breadcrumb back to the landing page and
-the site's icon.  The FPGA explainer's and detail page's need node, Icarus Verilog and
-network access to github.com, for the XC3000 viewer's clone
-(`docs/firmware/fpga-comparison.md`, "Reproduce"); the pForth words
-page's needs uv, for `tools/firmware/pforth_words.py`'s Capstone.  One page is rendered from a
-document, the one source: the 58501A prototype's, from
-`docs/firmware/58501a.md`, by `tools/markdown_page.py`, with uv for its
-markdown-it-py, once `make check-58501a-figures` finds every figure it
-quotes current, which needs cargo, node and the viewer's clone too; it is published at its URL, [`58501a-prototype.html`](https://charlieh0tel.github.io/smartclock/58501a-prototype.html),
-but left off the landing page, apart from the production models, and
-the FPGA explainer links it.  `.github/workflows/pages.yml` publishes them on GitHub
-Pages from main, at <https://charlieh0tel.github.io/smartclock/>.
+clone, sets up the repository's git hooks.  `make pages` builds the HTML pages and their landing page into
+`target/pages/`, which `.github/workflows/pages.yml` publishes at
+<https://charlieh0tel.github.io/smartclock/>; the `Makefile`'s comment
+over `PAGES` says how a page joins, and each page's target what it needs.
 `make board-atlas` builds the board atlas alone, from
 `docs/board-atlas.json`, and fails if the data cites a file or section
 that does not exist; `make block-diagram` the block diagram, from

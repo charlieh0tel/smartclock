@@ -291,7 +291,8 @@ view shows it as its own tab, "reset log".
 
 It reads the status screen every `SMARTCLOCKD_SKY` seconds, 300 by
 default, for the satellite table only the screen carries.  A read holds
-the link about 1.5 s, leaving a gap in the once-a-second readings; 0
+the link about 1.5 s (a 58503A, measured
+2026-09-23), leaving a gap in the once-a-second readings; 0
 reads it only when a client asks.  `smartclock-cli diagnose` through
 a daemon asks for one read, for its satellites line, which says why
 when the read fails.

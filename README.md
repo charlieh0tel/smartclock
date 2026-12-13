@@ -5,7 +5,8 @@ frequency receivers (58503A/B, 59551A, Z3801A, Z3805A, Z3815A, Z3816A,
 Z3817A), taken apart and documented.
 
 **Docs site:** the FPGA explainer and detailed diagrams, the board atlas
-and block diagram, the loop analysis, the pForth words and the SCPI
+and block diagram, the 58503A's power supply parts map, the loop
+analysis, the GPS support architecture, the pForth words and the SCPI
 trees, and how far each image is covered, and the 58503A
 emulated in the browser, at
 <https://charlieh0tel.github.io/smartclock/>.

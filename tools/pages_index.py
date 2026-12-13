@@ -10,7 +10,9 @@ README and the hub document of each of the project's tracks.  Fails if a
 page lacks any
 of the three tags or names a group GROUPS lacks, or if NEW, FEATURED or
 an UNLISTED page is not one of the PAGEs, or NEW and FEATURED are the
-same page or either is unlisted, or a WIP page is not one of the PAGEs.
+same page or either is unlisted, or a WIP page is not one of the PAGEs,
+or if README.md's "Where to start" links other hubs, or in another
+order, than the landing page lists.
 An unlisted page is published at its URL but nowhere on the landing
 page.
 
@@ -217,7 +219,14 @@ DOCUMENTS = (
     (f"{TREE}/docs/firmware", "Firmware notes", "The firmware images read: the loop, the 1 PPS, GPS, pForth, the rewrite."),
     (f"{BLOB}/docs/tooling.md", "Tooling", "The tools that read the firmware, FPGAs and board, and check what is written."),
     (f"{BLOB}/docs/monitoring.md", "Monitoring", "The daemon, the browser view and the exporter, and running them."),
+    (f"{BLOB}/docs/emulation.md", "Emulation", "The receivers' own firmware booted on a modeled board, on the command line and in a browser."),
 )
+
+# README.md's "Where to start" line, whose links name the same hubs as
+# DOCUMENTS after the README, in its order, by name and path.
+README = DOCS.parent / "README.md"
+WHERE_TO_START = re.compile(r"^\*\*Where to start:\*\*\n((?:.+\n)+)", re.MULTILINE)
+MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 # The hero's drawing: the HP 58503A's front panel, in hundredths of an
 # inch, from photographs with a rule laid along it.  Its maker's logo
@@ -665,6 +674,16 @@ def grouped(heads, unlisted, wip):
     return sections
 
 
+def check_where_to_start():
+    found = WHERE_TO_START.search(README.read_text(encoding="utf-8"))
+    if not found:
+        sys.exit("pages_index: README.md has no \"Where to start\" line")
+    linked = [(name, path.removesuffix("/README.md")) for name, path in MARKDOWN_LINK.findall(found.group(1))]
+    hubs = [(name, link.removeprefix(f"{BLOB}/").removeprefix(f"{TREE}/")) for link, name, _ in DOCUMENTS[1:]]
+    if linked != hubs:
+        sys.exit(f"pages_index: README.md's \"Where to start\" links {linked}, not DOCUMENTS' hubs {hubs}")
+
+
 def documents():
     return "\n".join(f'<a href="{html.escape(link)}"><span class="title">{html.escape(name)}</span>'
                      f'<span class="line">{html.escape(what)}</span></a>'
@@ -695,6 +714,7 @@ def main():
     parser.add_argument("directory", type=Path, help="the pages' directory")
     parser.add_argument("pages", nargs="+", help="the pages, by file name")
     args = parser.parse_args()
+    check_where_to_start()
     texts = {name: EARLIER_WIP.sub("", EARLIER_BREADCRUMB.sub("", (args.directory / name).read_text(encoding="utf-8")))
              for name in args.pages}
     heads = {name: head(name, text) for name, text in texts.items()}

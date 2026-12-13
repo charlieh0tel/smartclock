@@ -784,7 +784,8 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   which is which before the README's detail.  A hub lists one line
   per program or tool and links its document, rather than repeating
   it; a new track is one more hub and one more entry, with nothing
-  reordered.  `PLAN.md` is not in the box: it is a record of
+  reordered.  The README's "Where to start" links the same hubs in
+  the same order, and `tools/pages_index.py` fails if they differ.  `PLAN.md` is not in the box: it is a record of
   decisions, not a way in, and the README links it.
 - A group can list a project in another repository beside its pages
   (a `Group`'s `elsewhere` in `tools/pages_index.py`: name, link,

@@ -575,7 +575,7 @@ one pass a second through the daemon with raw commands enabled.  The
 ten-second value is the mean of the ten one-second readings to
 0.15 ns rms; MDEV of the means equals MDEV of the readings to 1 to
 3 % at every tau; ADEV of the means is √10 low at every tau to 500 s.
-The numbers are in `stability.md`.  Plain `:PTIMe:TINTerval?` is
+The numbers are in `records/stability-bench-logs.md`.  Plain `:PTIMe:TINTerval?` is
 the ten-second mean, by the image and by 187 polls.
 
 ## 9. The console, on a spare unit only -- done

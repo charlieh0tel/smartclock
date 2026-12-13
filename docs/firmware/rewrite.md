@@ -163,10 +163,11 @@ out the image's arguments from it.
   RENAMES='[--dry-run] IMAGE OLD NEW'` (`tools/firmware/rename_functions.py`,
   tested by `make check-rename-functions`, which firmware CI runs)
   renames a routine wherever its name lives, names files, exports,
-  sidecars, C, documents and the tools' tables.  It refuses a new name
-  that is already an identifier of an image's code, export or tables;
-  one found only in a comment, a string or a document it prints as a
-  warning, each place named.  It refuses to rename the SCPI handlers,
+  sidecars, C, documents and the tools' tables, but not in the records
+  of `docs/records/`, which keep the names of their date.  It refuses a
+  new name that is already an identifier of an image's code, export or
+  tables; one found only in a comment, a string or a document it prints
+  as a warning, each place named.  It refuses to rename the SCPI handlers,
   console words, boot and pSOS routines and exception entries; the C
   library's routines, every name the B3640's list of its libraries'
   routines gives (`third_party/hp/B3640-97001.pdf`, chapter 7, "List

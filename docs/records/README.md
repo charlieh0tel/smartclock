@@ -2,6 +2,8 @@
 
 Finished work, kept as it was written: what was asked, found or
 measured, and when.  The documents it led to say what holds now.
+A record keeps the names of its date: `make rename-functions` does not
+rename in it.
 
 | File | What |
 | ---- | ---- |

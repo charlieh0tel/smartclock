@@ -2,8 +2,8 @@
 tables, exports and C, their statics, common/'s C and a header's static
 inline, a library file and a soft-float binding, installer files, the
 pForth tables, the compiler's library list, the tables of names and
-files exempt by hand, a document, a generated table, a tool and a
-crate's test.
+files exempt by hand, a document, a record, a generated table, a tool
+and a crate's test.
 
     python3 tools/firmware/test_rename_functions.py
 """
@@ -123,6 +123,7 @@ TREE = {
     ),
     'docs/firmware/log.md': 'helper heads each record.\nplanned_name, later.\n',
     'docs/firmware/notes.md': 'alpha calls beta and delta; alpha.c, harness.alpha.\n',
+    'docs/records/notes.md': 'alpha calls beta.\n',
     'docs/firmware/diff/imga-vs-imgb.tsv': 'alpha\tidentical\n',
     'tools/firmware/function_check.py': 'STATES = {"alpha": 1}  # alpha\nalpha = b"alpha"\n',
     'crates/smartclock/tests/loop_firmware.rs': 'let alpha = names["alpha"]; // alpha\nlet c = \'"\';\n',
@@ -201,7 +202,8 @@ class TestRename(unittest.TestCase):
                              'STATES = {"a_alpha": 1}  # a_alpha\nalpha = b"alpha"\n')
             self.assertEqual(text(root, 'crates/smartclock/tests/loop_firmware.rs'),
                              'let alpha = names["a_alpha"]; // a_alpha\nlet c = \'"\';\n')
-            for path in ('docs/firmware/pforth/58503a-3633-words.md', 'docs/firmware/diff/imga-vs-imgb.tsv'):
+            for path in ('docs/firmware/pforth/58503a-3633-words.md', 'docs/firmware/diff/imga-vs-imgb.tsv',
+                         'docs/records/notes.md'):
                 self.assertEqual(text(root, path), TREE[path])
             self.assertIn('docs/firmware/diff/imga-vs-imgb.tsv: generated, not edited; make image-diff', out)
             self.assertIn('make format-c image-diff', out)

@@ -2882,8 +2882,7 @@ use, and to the 53131A's table but where the photograph differs.
 
 ## Not yet
 
-PLAN.md, "Next", has the open work: the daemon and the CLI logging
-from the emulated receiver, and the other images.  For the 58503A and
+PLAN.md, "Next", has the open work: the other images.  For the 58503A and
 the Z3801A, their FPGA design: the 58503A and Z3801A bitstream differs
 from the Z3805A's (outputs.md, "The FPGA bitstreams"), and the model
 runs it as the Z3805A's design, which the 58503A's boot and self-tests

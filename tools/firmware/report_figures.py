@@ -281,10 +281,6 @@ CHECKS = {
         (ANYWHERE, status_row('installer'), status_figures('installer')),
         (ANYWHERE, paths_row('primary'), paths_figures('primary')),
         (ANYWHERE, paths_row('installer'), paths_figures('installer')),
-        (ANYWHERE, sentence("all agree but {} whose difference is the firmware's own "
-                           "or one C cannot express, and {} the harness cannot run"),
-         lambda f: (word(f['primary_known'] + f['installer_known']),
-                    word(f['primary_skipped'] + f['installer_skipped']))),
         (ANYWHERE, sentence("Hand-written: {} of the primary's functions and {} of the installer's"),
          lambda f: (f['primary_hand'], f['installer_hand'])),
         (ANYWHERE, sentence("byte for byte: {} routines -- the pSOS kernel's"),
@@ -318,13 +314,6 @@ CHECKS = {
         status_sentence('58503a-3704'),
         ('58503a-3704', sentence("*Known.* The {} are `IMAGE_KNOWN`'s"),
          lambda f: (word(f['primary_known'] + f['installer_known']),)),
-        (ANYWHERE, sentence(
-            "of the primary's functions {} agree and {} differ for the firmware's own "
-            "reasons, and the installer's {} agree, {} the harness cannot run; its "
-            "console sessions agree, {} of {}"),
-         lambda f: (f['primary_agree'], f['primary_known'], f['installer_agree'],
-                    word(f['installer_skipped']), f['sessions_agree'],
-                    f['sessions_run'])),
         (ANYWHERE, sentence(
             "the primary's {} agree, {} are known and {} skipped or failed, and the "
             "installer's {} agree, {} skipped; its console sessions agree, {} of {}"),

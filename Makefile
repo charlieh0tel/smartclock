@@ -8,6 +8,8 @@
 # testing nothing.
 
 CARGO ?= cargo
+# Where cargo puts its output, as cargo reads it from the environment.
+CARGO_TARGET_DIR ?= target
 
 # The package version is asked of the binary being packaged rather than
 # derived a second time here.  The binary is stamped at compile time by
@@ -169,11 +171,11 @@ check-citations:
 check-scpi-figures:
 	python3 -I tools/test_scpi_figures.py
 	$(CARGO) build -q -p smartclock-cli
-	python3 -I tools/scpi_figures.py --cli target/debug/smartclock-cli
+	python3 -I tools/scpi_figures.py --cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
 scpi-figures:
 	$(CARGO) build -q -p smartclock-cli
-	python3 -I tools/scpi_figures.py --cli target/debug/smartclock-cli --write
+	python3 -I tools/scpi_figures.py --cli $(CARGO_TARGET_DIR)/debug/smartclock-cli --write
 
 # Lint .github/workflows with actionlint, which reads
 # .github/actionlint.yaml, and runs shellcheck on run: steps if found.
@@ -361,7 +363,7 @@ check-58501a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
 	$(CARGO) build -q -p smartclock-cli
 	uv run -q tools/firmware/figures_58501a.py --viewer $(XC3000_VIEWER)/html \
-		--cli target/debug/smartclock-cli
+		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
 fpga-designs:
 	tools/fpga/xact/build.sh
@@ -535,9 +537,8 @@ emulator-wasm:
 # Playwright (emulator-web.spec.mjs); it needs `make web-deps` once.
 WASM_BINDGEN ?= wasm-bindgen
 EMULATOR_WEB_CRATE := crates/smartclock-emu-web
-EMULATOR_WEB_TARGET = $(or $(CARGO_TARGET_DIR),target)
-EMULATOR_WEB_DIR = $(EMULATOR_WEB_TARGET)/emulator-web
-EMULATOR_WEB_MODULE = $(EMULATOR_WEB_TARGET)/$(WASM_TARGET)/release/smartclock_emu_web.wasm
+EMULATOR_WEB_DIR = $(CARGO_TARGET_DIR)/emulator-web
+EMULATOR_WEB_MODULE = $(CARGO_TARGET_DIR)/$(WASM_TARGET)/release/smartclock_emu_web.wasm
 EMULATOR_WEB_PAGE := crates/smartclock-emu/src/panel/page
 EMULATOR_WEB_IMAGES := third_party/firmware/images
 EMULATOR_WEB_FILES := boards/58503a.toml $(EMULATOR_WEB_IMAGES)/58503a-3704.bin \

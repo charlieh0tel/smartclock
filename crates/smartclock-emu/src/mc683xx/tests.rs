@@ -1078,7 +1078,7 @@ const Z3801A_DUMP: &str = "third_party/firmware/images/eeprom/z3801a-3542A01548-
 
 /// The model a board file's image runs as: its own, or for an image of
 /// a board the emulator has no model for, the one its tests give it
-/// (boards/README.md).
+/// (docs/emulator.md, "The boards").
 fn model_for(image: &[u8], board: &str) -> Model {
     Model::of_image(image).unwrap_or(if board.starts_with("z3815a") {
         Model::Z3816A

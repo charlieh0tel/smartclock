@@ -538,7 +538,8 @@ an `rts`, as the modeled images' are: its is refused only because no
 profile has its name yet.  A test
 (`each_board_files_images_pick_its_model`) holds every board file's
 images to the model its `[board]` name names, or to none where there
-is no such model.
+is no such model.  The files' format and confidence marks are
+`boards/README.md`'s.
 
 A model's profile can also name a board file of its own for the
 images of one revision, a `Variant`, picked by the revision string the
@@ -2882,8 +2883,7 @@ use, and to the 53131A's table but where the photograph differs.
 
 ## Not yet
 
-PLAN.md, "Next", has the open work: the other images.  For the 58503A and
-the Z3801A, their FPGA design: the 58503A and Z3801A bitstream differs
+The open work is in PLAN.md, "Next".  The 58503A and Z3801A bitstream differs
 from the Z3805A's (outputs.md, "The FPGA bitstreams"), and the model
 runs it as the Z3805A's design, which the 58503A's boot and self-tests
 pass on but which nothing yet checks against that design's own

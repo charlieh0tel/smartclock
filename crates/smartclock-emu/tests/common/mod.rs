@@ -62,7 +62,8 @@ pub(crate) struct Receiver {
     /// nor the 58503B's, as its dump's parameter record does.
     echo: bool,
     /// Whether its board file has an SCI, the `sci` endpoint: on
-    /// mc683xx `--sci` is refused without one (boards/README.md).
+    /// mc683xx `--sci` is refused without one
+    /// (docs/emulator.md, "The boards").
     sci: bool,
 }
 
@@ -130,8 +131,8 @@ pub(crate) const Z3801A: Receiver = Receiver {
 };
 
 /// The Z3817A 3752, with the bench unit's EEPROM, on `boards/z3817a.toml`
-/// with another model's `--model` (boards/README.md).  Its host port is
-/// the SCI, which the board file binds to `host`, not `sci`.
+/// with another model's `--model` (docs/emulator.md, "The boards").  Its
+/// host port is the SCI, which the board file binds to `host`, not `sci`.
 pub(crate) const Z3817A: Receiver = Receiver {
     image: "third_party/firmware/images/z3817a-3752.bin",
     dump: "third_party/firmware/images/eeprom/z3817a-3832A03064-eeprom.bin",
@@ -151,8 +152,8 @@ pub(crate) const Z3805A_10103: Receiver = Receiver {
 
 /// The Z3815A 4010, its EEPROM the synthetic image, there being no
 /// dump of one, on `boards/z3815a.toml` with the Z3816A's `--model`, the
-/// emulator having no Z3815A model (boards/README.md).  Its host port is
-/// the SCI, which the board file binds to `host`.
+/// emulator having no Z3815A model (docs/emulator.md, "The boards").  Its
+/// host port is the SCI, which the board file binds to `host`.
 pub(crate) const Z3815A: Receiver = Receiver {
     image: "third_party/firmware/images/z3815a-4010.bin",
     dump: "third_party/firmware/images/eeprom/z3815a-synthetic-eeprom.bin",

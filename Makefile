@@ -161,6 +161,20 @@ check-citations:
 	python3 -I tools/test_citation_check.py
 	python3 -I tools/citation_check.py
 
+# The SCPI trees' figures the documents quote, an image's paths and
+# those with a setter, against a fresh dump-scpi of the image
+# (tools/scpi_figures.py), its tests first; scpi-figures rewrites them.
+# .github/workflows/ci.yml runs it.
+.PHONY: check-scpi-figures scpi-figures
+check-scpi-figures:
+	python3 -I tools/test_scpi_figures.py
+	$(CARGO) build -q -p smartclock-cli
+	python3 -I tools/scpi_figures.py --cli target/debug/smartclock-cli
+
+scpi-figures:
+	$(CARGO) build -q -p smartclock-cli
+	python3 -I tools/scpi_figures.py --cli target/debug/smartclock-cli --write
+
 # Lint .github/workflows with actionlint, which reads
 # .github/actionlint.yaml, and runs shellcheck on run: steps if found.
 # The release's linux_amd64 tarball is fetched into target/tools once

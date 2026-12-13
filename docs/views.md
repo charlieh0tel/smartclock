@@ -30,7 +30,8 @@ The status page, `/status` in the browser, shows the receiver's
 it, drawn as a sky plot.  The screen is read, through the socket op
 `status`, while the page is open, and by the daemon every `--sky`
 seconds (300 by default) to keep the satellite table in the log: a
-read costs about 1.5 s of a 19200 link, four times a whole one-second
+read costs about 1.5 s of a 19200 link (a 58503A, measured
+2026-09-23), four times a whole one-second
 poll, and no tier polls it.  The satellite counts are queried
 directly, on the medium tier.
 A Z3815A's screen opens with its card state, `Active`, `Standby`,

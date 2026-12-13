@@ -67,6 +67,10 @@ jobs:
       # The pin rust-ci.yml carries.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: make doc
+      # The SCPI path counts the documents quote, against a fresh
+      # dump-scpi: here because the job has libudev and the compiler.
+      - run: make check-scpi-figures
+        if: ${{ !cancelled() }}
 
   attribution:
     # No commit credits an AI assistant (AGENTS.md).  The check the

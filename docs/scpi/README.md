@@ -3,7 +3,9 @@
 Every command path each firmware image's parser knows, one file per
 image in `third_party/firmware/images/`, as `smartclock-cli dump-scpi IMAGE`
 prints it.  A test regenerates each and fails if it differs from the
-file here, so the files and the images cannot drift apart.
+file here, so the files and the images cannot drift apart.  `make
+check-scpi-figures` checks the path counts the documents quote against
+a fresh dump.
 
 `dump-scpi --handlers IMAGE` follows each path with its query
 handler's and its setter's addresses, `-` for one it lacks, to name

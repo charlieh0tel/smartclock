@@ -1,12 +1,11 @@
 /* From the 58503B 1.01.04's rewritten/ti.c and the Z3805A 3543B's
  * rewritten/ti.c, the Z3805A 1.01.03's own beside common/'s: of its
  * functions, those the Z3805A 1.01.03's code carries identical or
- * relocated (docs/firmware/z3805a-1.01.03.md, "The link list").  Its
- * comments' addresses are the Z3805A 1.01.03's, but where they name
- * another image.  Each keeps its generated prototype.  With them
- * sync_request, counter_configuration_init, counter_arm, counter_calibrate
- * and counter_read, the Z3805A 3543B's C read against this image's code;
- * counter_arm differs. */
+ * relocated (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list").
+ * Its comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image.  Each keeps its generated prototype.  With them sync_request,
+ * counter_configuration_init, counter_arm, counter_calibrate and counter_read,
+ * the Z3805A 3543B's C read against this image's code; counter_arm differs. */
 
 /* Writes a configuration's registers, as many as fconf_regs holds, to
  * the FPGA and marks them loaded. */

@@ -1,7 +1,7 @@
 /* The Z3805A 3543B's installer/installer_duartb.c, the Z3805A 1.01.03's
  * own beside common/'s, whose installer is the 3543B's byte for byte
- * (docs/firmware/z3805a-1.01.03.md, "The export and the checks"): of its
- * functions, those common/ does not hold, the 3543B's own
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks"):
+ * of its functions, those common/ does not hold, the 3543B's own
  * rewritten/z3805a-3543b/installer/installer_duartb.c's.  Its comments'
  * installer addresses are the 3543B's, which are this image's; a primary
  * address is moved to this image's.  Each keeps its generated prototype. */

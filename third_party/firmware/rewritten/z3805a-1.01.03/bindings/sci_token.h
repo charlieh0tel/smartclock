@@ -1,7 +1,7 @@
 /* The 58503B 1.01.04's bindings/sci_token.h, copied for the Z3805A
  * 1.01.03 less the installer's copies, which this image's installer, the
- * Z3805A 3543B's, does not have (docs/firmware/z3805a-1.01.03.md, "The
- * export and the checks"); its comments' addresses are the Z3805A
+ * Z3805A 3543B's, does not have (docs/records/firmware-z3805a-1.01.03-waves.md,
+ * "The export and the checks"); its comments' addresses are the Z3805A
  * 1.01.03's.  The 58503B's note follows. */
 
 /* The SCI's token routines as C calls them: each a wrapper under the

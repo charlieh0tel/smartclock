@@ -1,10 +1,11 @@
 /* From the 58503B 1.01.04's rewritten/fpga.c, the Z3805A 1.01.03's own
  * beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"). Its comments' addresses are the Z3805A 1.01.03's, but where
- * they name another image. Each keeps its generated prototype. With them
- * fpga_bits, fpga_set_bit, fpga_set_field and fpga_fields_to_registers,
- * the Z3805A 3543B's C read against this image's code. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"). Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image. Each keeps its generated prototype. With them fpga_bits, fpga_set_bit,
+ * fpga_set_field and fpga_fields_to_registers, the Z3805A 3543B's C read
+ * against this image's code. */
 
 /* The entries every image's fpga_bit_table starts with, the same in
  * each (common/types/fpga_bit_index.h): the register and mask of each

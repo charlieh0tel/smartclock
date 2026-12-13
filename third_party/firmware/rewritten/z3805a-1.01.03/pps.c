@@ -2,7 +2,7 @@
  * shares common/: its functions, each the same in both images but
  * pps_init, whose code here enables input capture 1's interrupt through
  * a routine of its own, pps_interrupt_start, and the image's own 1PPS
- * interrupt (docs/firmware/z3805a-1.01.03.md, "The export and the
+ * interrupt (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the
  * checks"). */
 
 /* Clears input capture 1's flag and turns its interrupt on (0x12fb4). */

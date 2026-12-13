@@ -2,9 +2,9 @@
  * rewritten/selftest.c and the Z3815A 4010's rewritten/selftest.c, the
  * Z3805A 1.01.03's own beside common/'s: of its functions, those the
  * Z3805A 1.01.03's code carries identical or relocated
- * (docs/firmware/z3805a-1.01.03.md, "The link list").  Its comments'
- * addresses are the Z3805A 1.01.03's, but where they name another image.
- * Each keeps its generated prototype. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list").  Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image. Each keeps its generated prototype. */
 
 /* The RAM test's lines, D15-D0 and A18-A1, as selftest_ram prints
  * them. */

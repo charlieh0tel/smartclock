@@ -1,10 +1,10 @@
 /* The Z3805A 3543B's installer/installer_scpi_diagnostic.c, copied for the
  * Z3805A 1.01.03, whose installer is the 3543B's byte for byte
- * (docs/firmware/z3805a-1.01.03.md, "The export and the checks"): the 3543B's
- * own rewritten/z3805a-3543b/installer/installer_scpi_diagnostic.c. Each part's
- * first comment is its source's.  Its comments' installer addresses are the
- * 3543B's, which are this image's; a primary address is moved to this image's.
- * Each keeps its generated prototype. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks"):
+ * the 3543B's own rewritten/z3805a-3543b/installer/installer_scpi_diagnostic.c.
+ * Each part's first comment is its source's.  Its comments' installer addresses
+ * are the 3543B's, which are this image's; a primary address is moved to this
+ * image's. Each keeps its generated prototype. */
 
 /* installer_flash_program_word, installer_scpi_set_DIAGnostic_DOWNload,
  * installer_scpi_set_DIAGnostic_ERASe, installer_scpi_query_DIAGnostic_ERASe:

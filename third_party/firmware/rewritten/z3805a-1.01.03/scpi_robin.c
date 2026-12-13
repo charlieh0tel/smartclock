@@ -1,8 +1,9 @@
 /* From the 58503B 1.01.04's rewritten/scpi_robin.c, the Z3805A 1.01.03's
  * own beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list").  Its comments' addresses are the Z3805A 1.01.03's, but where
- * they name another image.  Each keeps its generated prototype. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list").  Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image.  Each keeps its generated prototype. */
 
 /* :ROBin:MEMory:SAVE? (0x30834). */
 int32_t scpi_query_ROBin_MEMory_SAVE(void* parameters, void* response,

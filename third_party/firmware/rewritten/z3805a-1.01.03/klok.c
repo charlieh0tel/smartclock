@@ -1,8 +1,9 @@
 /* From the 58503B 1.01.04's rewritten/klok.c, the Z3805A 1.01.03's own
  * beside common/'s: of its functions, those the Z3805A 1.01.03's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"). Its comments' addresses are the Z3805A 1.01.03's, but where
- * they name another image. Each keeps its generated prototype. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"). Its
+ * comments' addresses are the Z3805A 1.01.03's, but where they name another
+ * image. Each keeps its generated prototype. */
 
 /* A clock entry's time and date, laid out as a packed_datetime is, which
  * datetime_add and datetime_subtract take; the image passes the entry's

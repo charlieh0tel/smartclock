@@ -3,14 +3,14 @@
  * less the time status that one keeps, with this image's bit for the
  * MSL height and its tracking log's countdown, where the decompiler
  * tested the receiver status against ~ of every bit where the image
- * tests for none (docs/firmware/z3805a-1.01.03.md, "What failed").
- * Written by hand in place of the decompiler's
+ * tests for none (docs/records/firmware-z3805a-1.01.03-waves.md, "What
+ * failed"). Written by hand in place of the decompiler's
  * (docs/firmware/README.md, "Hand-written C"); it keeps its generated
  * prototype.
  * With them, from the 58503B 1.01.04's C, the functions this image's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"), their comments' addresses this image's but where they
- * name another image. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* Longitudes in milliarcseconds: a quarter, a half and a whole turn.
  * The survey's average is kept within half a turn of 0 either way, and

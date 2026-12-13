@@ -1306,9 +1306,10 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   ACIA.  The Z3805A 1.01.03, a Furuno engine's Z3805A, was one from its
   first export (2026-11-12) until its join (2026-11-15), the eighth
   image to share `common/` and to be reported
-  (`docs/firmware/z3805a-1.01.03.md`, "Joining `common/`"), seeded
-  from the 58503B with the Z3815A as its second base, its hand-written
-  C the 58503B's copied; its installer, the Z3805A 3543B's byte for
+  (`docs/records/firmware-z3805a-1.01.03-waves.md`, "Joining
+  `common/`"), seeded from the 58503B with the Z3815A as its second
+  base, its hand-written C the 58503B's copied; its installer, the
+  Z3805A 3543B's byte for
   byte, is named from the 3543B and its C is the 3543B's,
   `common/installer/`'s and its own, copied (2026-11-12); its serial
   drivers', GPS requests' and parameter record's C is its own, read

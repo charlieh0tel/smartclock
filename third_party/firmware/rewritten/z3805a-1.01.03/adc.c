@@ -1,8 +1,9 @@
 /* From the 58503B 1.01.04's adc.c, the Z3805A 1.01.03's own beside
  * common/'s: of its functions, those common/ does not hold, each identical
- * or relocated in image_diff's matches (docs/firmware/z3805a-1.01.03.md,
- * "The export and the checks"); their comments' addresses are the Z3805A
- * 1.01.03's.  The 58503B's note follows. */
+ * or relocated in image_diff's matches
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks");
+ * their comments' addresses are the Z3805A 1.01.03's.  The 58503B's note
+ * follows. */
 
 /* The 58503A 3704's adc.c, copied for the 58503B 1.01.04, adc_read
  * relocated in image_diff's matches (docs/firmware/58503b-1.01.04.md,

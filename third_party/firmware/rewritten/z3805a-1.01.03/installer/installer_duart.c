@@ -1,10 +1,10 @@
 /* The Z3805A 3543B's installer/installer_duart.c, copied for the
  * Z3805A 1.01.03, whose installer is the 3543B's byte for byte
- * (docs/firmware/z3805a-1.01.03.md, "The export and the checks"): the 3543B's
- * own rewritten/z3805a-3543b/installer/installer_duart.c. Each part's first
- * comment is its source's.  Its comments' installer addresses are the 3543B's,
- * which are this image's; a primary address is moved to this image's.  Each
- * keeps its generated prototype. */
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks"):
+ * the 3543B's own rewritten/z3805a-3543b/installer/installer_duart.c. Each
+ * part's first comment is its source's.  Its comments' installer addresses are
+ * the 3543B's, which are this image's; a primary address is moved to this
+ * image's.  Each keeps its generated prototype. */
 
 /* The installer's copies of the DUART's shared routine (`devices/duart`;
  * duart.c has the primary's), which keep the installer's driver records and

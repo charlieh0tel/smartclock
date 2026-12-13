@@ -1,12 +1,13 @@
 /* From the 58503B 1.01.04's console.c, the Z3805A 1.01.03's own beside
  * common/'s: of its functions, those common/ does not hold, each identical
- * or relocated in image_diff's matches (docs/firmware/z3805a-1.01.03.md,
- * "The export and the checks"); their comments' addresses are the Z3805A
- * 1.01.03's.  With them, from the 58503B 1.01.04's and the Z3805A 3543B's
- * C, the functions this image's code carries identical or relocated
- * (docs/firmware/z3805a-1.01.03.md, "The link list"), their comments'
- * addresses this image's but where they name another image.  The 58503B's
- * note follows. */
+ * or relocated in image_diff's matches
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks");
+ * their comments' addresses are the Z3805A 1.01.03's.  With them, from the
+ * 58503B 1.01.04's and the Z3805A 3543B's C, the functions this image's code
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image.  The
+ * 58503B's note follows. */
 
 /* The Z3817A 3752's console.c, copied for the 58503B 1.01.04, each of its
  * functions identical or relocated in image_diff's matches

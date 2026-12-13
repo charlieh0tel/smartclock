@@ -1,13 +1,13 @@
 /* The DUART, both channels: its self-test, written by hand in place of
  * the decompiler's (docs/firmware/README.md, "Hand-written C";
- * docs/firmware/z3805a-1.01.03.md, "The export and the checks"), read
- * from this image's code.  The exported C includes this file after its
+ * docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks"),
+ * read from this image's code.  The exported C includes this file after its
  * own, so the types and prototypes it declares are in scope; each
  * function here keeps its generated prototype.
  * With them, from the Z3815A 4010's C, the functions this image's code
- * carries identical or relocated (docs/firmware/z3805a-1.01.03.md, "The
- * link list"), their comments' addresses this image's but where they
- * name another image. */
+ * carries identical or relocated
+ * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their
+ * comments' addresses this image's but where they name another image. */
 
 /* The characters of a loopback string a failure's log entry gives: two
  * longs' worth.  An array size, so #define. */

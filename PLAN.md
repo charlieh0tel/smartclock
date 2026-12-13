@@ -639,7 +639,7 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   plist or a Windows service wrapper, not touching the protocol.
 - Versions, snapshot and release, and how a release is cut:
   `RELEASING.md`.
-- Two packages: `smartclock-utils` (CLI, simulator) and `smartclockmon`
+- Two packages: `smartclock-utils` (CLI, simulator, GPS feed) and `smartclockmon`
   (daemon, web view, exporter, sensor service), because the CLI is
   wanted on machines that will never log a receiver.  They depend on
   each other's exact version, not `>=`: they share the socket protocol
@@ -706,10 +706,9 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   the list is in both places, kept alike by hand.
 - HTML pages are published on GitHub Pages by
   `.github/workflows/pages.yml`, which `make pages` builds.  Generated
-  ones (the board atlas, the block diagram, the SCPI trees, the
-  pForth words and the coverage by model)
-  are built from their sources and not committed; hand-written ones (`loop.html` and the
-  bench records) are copied from their sources in `docs/pages/`.  A
+  ones (the `Makefile`'s `PAGES` but `HAND_PAGES`)
+  are built from their sources and not committed; hand-written ones (`HAND_PAGES`)
+  are copied from their sources in `docs/pages/`.  A
   generated page's committed copy needed a drift check and a
   regeneration commit for every change to its data, and could be viewed only through htmlpreview.github.io;
   a Pages URL is the repository's own and permanent.  The build runs
@@ -773,12 +772,12 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   panel drawn as SVG to scale from photographs, not a photograph: a
   drawing is a few kilobytes, follows the page's fonts, shows UTC live,
   and carries no bench clutter or stickers.  Its intro names the
-  FPGAs' decoding since the FPGA write-up's page joined, set apart as
-  new beside the featured loop page.
+  FPGAs' decoding since the FPGA write-up's page joined.
 - The landing page's last box, "In the repository", points to the
   README and then to each of the project's tracks by its hub
   document (`DOCUMENTS` in `tools/pages_index.py`): the firmware
-  notes, `docs/tooling.md` and `docs/monitoring.md`.  Reverse
+  notes, `docs/tooling.md`, `docs/monitoring.md` and
+  `docs/emulation.md`.  Reverse
   engineering, its tools and the monitoring programs share one
   repository, and a reader arriving from the pages needs to see
   which is which before the README's detail.  A hub lists one line
@@ -795,7 +794,8 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   subject it shares rather than in a box of its own, since a box for
   one entry says less than its group does.  Its line is the README's
   wording for it, not new text.  The hardware group lists the VP
-  Oncore replacement board, `smartclock-oncore-emulator`.
+  Oncore replacement board, `smartclock-oncore-emulator`, the BDM pod,
+  `mc683xx-bdm`, and the VP Oncore's notes, `oncore-vp`.
 - Every other page gets a breadcrumb back to the landing page
   (SmartClock, its group, its title), put in by `tools/pages_index.py`
   as it writes the landing page, from the same head tags, rather than
@@ -1524,9 +1524,9 @@ and their evidence.
 
 ### The emulator's indicators stay observable from outside
 
-A GUI or TUI for the emulated receiver's lamps, LEDs and 58503A display
-is wanted someday, and nothing done before then may foreclose it.  Two
-ways in are kept:
+The emulated receiver's lamps, LEDs and 58503A display have a front
+end, `--panel`'s page (below), and nothing done may foreclose another.
+Two ways in are kept:
 
 - The trace's `indicator` and `display` records (docs/emulator.md,
   "Tracing") are an interface, not debugging output: a front end can
@@ -2734,14 +2734,12 @@ stands in for one.
   bridge.  The primary's own writes to ROM's range are not modeled.
 - **Emulator:** whether the bench 58503A's B4121 runs at eight
   channels, as the synthetic one does (`docs/emulator.md`, "The
-  synthetic GPS engine"); the daemon
-  and the CLI logging from the emulated receiver; the other images
+  synthetic GPS engine"); the other images
   (the Z3801A's boots, on its own board file); the 58503A's and the
   Z3801A's FPGA design, one bitstream, run as the Z3805A's, checked
   against its own netlist; the 58503B, the Z3816A and the Z3815A,
   which boot on their own boards on the LCA model, slower than real
-  time, the 58503B and the Z3815A to lock, the Z3816A to its prompt,
-  its lock not yet reached there; the LCA model's
+  time, the 58503B, the Z3815A and the Z3816A to lock; the LCA model's
   wiring to the board, the Z3817A's (its internal
   1 PPS on P78, a second 1 PPS on P84 and no interval)
   (`docs/firmware/fpga-codegen.md`, "Work left"); snapshots of the
@@ -2823,7 +2821,7 @@ stands in for one.
    reads back a structure a call has just filled, and in some code
    placements that costs memory-ordering machine clears: one release
    build layout in eight ran 0.6 to 0.9% slower.  Parked until after
-   mc683xx 0.9.0, now released: open to revisit.
+   mc683xx 0.9.0, released (0.9.1 in use): open to revisit.
 
 ## Known defects
 

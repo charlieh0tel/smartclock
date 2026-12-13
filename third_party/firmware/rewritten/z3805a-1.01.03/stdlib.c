@@ -15,8 +15,8 @@
  * common/stdlib.c, the Z3817A 3752's until it shares common/: of its
  * functions, those whose decompiled C the function check finds differs
  * from the image, each the same in both images
- * (docs/firmware/z3817a-3752.md, "The function check"). Each keeps its
- * generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"). Each
+ * keeps its generated prototype. */
 
 /* strtol on the primary's ctype table and errno (libc_strtol)
  * (0x64260). */

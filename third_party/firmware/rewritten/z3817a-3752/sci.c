@@ -5,9 +5,9 @@
  * the status register as the decompiler cannot, the line reader, duart.h's
  * duart_gets, the reconfiguration, the SCI device's control, whose error in D7
  * the decompiler cannot set, and the locked write, the Z3815A 4010's with
- * sci_puts' length (docs/firmware/z3817a-3752.md, "The function check"); and
- * sci_puts, read beside the installer's copy.  Its comments' addresses are the
- * Z3817A's.  Each keeps its generated prototype. */
+ * sci_puts' length (docs/records/firmware-z3817a-3752-waves.md, "The function
+ * check"); and sci_puts, read beside the installer's copy.  Its comments'
+ * addresses are the Z3817A's.  Each keeps its generated prototype. */
 
 /* A no-op echo, a bare rts: the SCI's init and sci_reconfigure put it in
  * sci.echo when the settings' echo is off (0x2e6fe). */

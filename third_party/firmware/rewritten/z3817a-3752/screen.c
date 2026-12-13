@@ -5,8 +5,8 @@
  * decompiler read a long; and the screen, the 58503A 3704's with the
  * TIMEREF line selected and the GPS engine's echoes, whose mode texts
  * the decompiler kept in a byte, and its printer
- * (docs/firmware/z3817a-3752.md, "The function check"); the health
- * monitor's tests, the satellites' sets, lists and status, the angles'
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"); the
+ * health monitor's tests, the satellites' sets, lists and status, the angles'
  * formats and the mode lines' column and suffix, from the 58503A's and
  * the Z3815A's, carried or written as this image's where its code
  * differs; and, last, a satellite's cell and the height, time and GPS

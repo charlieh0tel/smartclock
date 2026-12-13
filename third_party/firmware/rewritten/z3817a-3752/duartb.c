@@ -1,7 +1,7 @@
 /* The Z3817A 3752's DUART channel B transmit interrupt, which the export
- * needs hand-written to compile (docs/firmware/z3817a-3752.md, "The
- * export and the checks"), and the loopback test's receive on channel
- * B, which the function check finds the decompiler's reading wrong for
+ * needs hand-written to compile (docs/records/firmware-z3817a-3752-waves.md,
+ * "The export and the checks"), and the loopback test's receive on channel B,
+ * which the function check finds the decompiler's reading wrong for
  * ("The function check"); and the oscillator's link on it, its receive
  * interrupt, ring and send, and its loopback tests, read beside the
  * Z3815A 4010's ("DUART channel B: the oscillator").  Written by hand in

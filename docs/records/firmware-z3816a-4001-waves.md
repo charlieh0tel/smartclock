@@ -40,8 +40,8 @@ until its link check passed ("Joining `common/`"), its function check
 running with no link check, any failures and all.
 
 **What was fixed.**  The C the Z3817A's first function check wave
-copied from `common/` and the Z3815A's `rewritten/` (`z3817a-3752.md`,
-"The function check"), each the same code here, copied again with its
+copied from `common/` and the Z3815A's `rewritten/`
+(`firmware-z3817a-3752-waves.md`, "The function check"), each the same code here, copied again with its
 comments' addresses the Z3816A's:
 
 - The status register.  The decompiler cannot write it, so its
@@ -598,8 +598,8 @@ prototype, and `check-layout.c` checks `duart_shadow_registers`' `csrb`,
 which `duarta_init` clears (`0x2dde2` on).
 
 The functions the Z3817A's join had sent back from `common/` to each
-image's own C (`z3817a-3752.md`, "Joining `common/`") are not
-`common/`'s, so the image has its own copies, the 58503A's with every
+image's own C (`firmware-z3817a-3752-waves.md`, "Joining `common/`")
+are not `common/`'s, so the image has its own copies, the 58503A's with every
 address its comments cite the Z3816A's: the hex DAC's writes and their
 console words, the interpolator's calibration and its self-test, the
 counter's raw read and offset, whose preset is `0x555555` here as the

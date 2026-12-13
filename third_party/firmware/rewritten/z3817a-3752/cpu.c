@@ -2,8 +2,8 @@
  * common/cpu.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  The bodies of C's wrapper of the status register, which
  * the decompiler cannot write, the same in the Z3815A 4010
- * (docs/firmware/z3817a-3752.md, "The function check").  Its comments'
- * addresses are the Z3817A's.  Each keeps its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
+ * comments' addresses are the Z3817A's.  Each keeps its generated prototype. */
 
 /* Masks every interrupt in supervisor mode; returns the status register
  * as it was (0x2350c), its condition codes its caller's: the body of

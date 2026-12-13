@@ -1,8 +1,8 @@
 /* From the Z3815A 4010's rewritten/installer/installer_scpi_common.c, the
  * Z3817A 3752's own beside common/'s: of its functions, those the Z3817A's code
- * carries identical or relocated (docs/firmware/z3817a-3752.md, "The function
- * check").  Its comments' addresses are the Z3817A's, but where they name
- * another image.  Each keeps its generated prototype. */
+ * carries identical or relocated (docs/records/firmware-z3817a-3752-waves.md,
+ * "The function check").  Its comments' addresses are the Z3817A's, but where
+ * they name another image.  Each keeps its generated prototype. */
 
 /* *IDN?: the maker, model, serial number and the installer's name with
  * the hardware suffix, in installer_idn_response, as counted text

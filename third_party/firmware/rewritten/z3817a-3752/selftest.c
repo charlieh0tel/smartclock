@@ -1,8 +1,8 @@
 /* From the Z3805A 3543B's rewritten/selftest.c and the Z3815A 4010's
  * rewritten/selftest.c, the Z3817A 3752's own beside common/'s: of its
  * functions, those the Z3817A's code carries identical or relocated
- * (docs/firmware/z3817a-3752.md, "The function check"), and those this
- * image changes, read beside the Z3815A's: the lamp test, the QSPI tests,
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"), and those
+ * this image changes, read beside the Z3815A's: the lamp test, the QSPI tests,
  * selftest_run and selftest_summary.  Its comments' addresses are the
  * Z3817A's, but where they name another image.  Each keeps its generated
  * prototype. */

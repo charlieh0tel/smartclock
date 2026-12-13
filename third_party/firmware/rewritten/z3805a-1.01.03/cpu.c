@@ -12,8 +12,8 @@
  * common/cpu.c and the Z3815A 4010's rewritten/cpu.c, the Z3817A 3752's
  * until it shares common/: C's wrapper of the status register, which the
  * decompiler cannot write, each function the same in both images
- * (docs/firmware/z3817a-3752.md, "The function check"). Each keeps its
- * generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"). Each
+ * keeps its generated prototype. */
 
 /* Masks every interrupt in supervisor mode; returns the status register
  * as it was (0x134d0), its condition codes its caller's: the body of

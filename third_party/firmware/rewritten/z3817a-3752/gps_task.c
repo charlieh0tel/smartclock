@@ -2,10 +2,10 @@
  * state's start, the steps of its own a request or script runs in place
  * of a message to the engine, and the task, from the 58503A 3704's
  * rewritten/gps_task.c, whose Oncore code this image's is, each written
- * as this image's where its code differs (docs/firmware/z3817a-3752.md,
- * "The export and the checks").  Its comments' addresses are the
- * Z3817A's, but where they name another image.  Each keeps its generated
- * prototype. */
+ * as this image's where its code differs
+ * (docs/records/firmware-z3817a-3752-waves.md, "The export and the checks").
+ * Its comments' addresses are the Z3817A's, but where they name another image.
+ * Each keeps its generated prototype. */
 
 /* Takes a status snapshot at each @@Ba into status_snapshot_latest, or
  * at 03:14:07 and 06:28:15, pi and two pi, into status_snapshot_flagged

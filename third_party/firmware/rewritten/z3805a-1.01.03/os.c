@@ -11,9 +11,9 @@
  * its comments' addresses were the 58503B's.  The Z3817A's own: from
  * common/os.c, the Z3817A 3752's until it shares common/: of its
  * functions, those the export needs hand-written to compile, all of them,
- * each the same in both images (docs/firmware/z3817a-3752.md, "The export
- * and the checks"), but for the region report's heading, whose columns
- * this image spaces wider; and from the 58503A 3704's os.c, the process
+ * each the same in both images (docs/records/firmware-z3817a-3752-waves.md,
+ * "The export and the checks"), but for the region report's heading, whose
+ * columns this image spaces wider; and from the 58503A 3704's os.c, the process
  * and memory reports, which this image's are byte for byte. */
 
 #include <stddef.h>

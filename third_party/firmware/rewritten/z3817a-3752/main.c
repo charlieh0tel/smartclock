@@ -1,8 +1,8 @@
 /* From the 58503A 3704's and the Z3815A 4010's rewritten/main.c, the Z3817A
  * 3752's own beside common/'s: the system's start, root_task, whose idle loop
- * the decompiler dropped (docs/firmware/z3817a-3752.md, "The function check"),
- * and system_init, the Z3815A's written as this image's.  Its comments'
- * addresses are the Z3817A's.  Each keeps its generated prototype. */
+ * the decompiler dropped (docs/records/firmware-z3817a-3752-waves.md, "The
+ * function check"), and system_init, the Z3815A's written as this image's.  Its
+ * comments' addresses are the Z3817A's.  Each keeps its generated prototype. */
 
 /* The root task: sets the kernel and status system up, creates the
  * exchanges and tasks and starts them, then counts its idle loops

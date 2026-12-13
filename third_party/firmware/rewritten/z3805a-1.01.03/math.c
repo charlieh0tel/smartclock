@@ -11,8 +11,8 @@
  * its comments' addresses were the 58503B's.  The Z3817A's own: from
  * common/math.c, the Z3817A 3752's until it shares common/: of its
  * functions, those the export needs hand-written to compile, all of them,
- * each the same in both images (docs/firmware/z3817a-3752.md, "The export
- * and the checks"). */
+ * each the same in both images (docs/records/firmware-z3817a-3752-waves.md,
+ * "The export and the checks"). */
 
 /* e to the x, by Cody and Waite's method: x less n ln 2, n its nearest
  * integer in ln 2s and ln 2 in a high part and a low, g; then 0.5 +

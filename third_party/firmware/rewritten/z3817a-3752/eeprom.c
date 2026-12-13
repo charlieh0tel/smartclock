@@ -1,8 +1,9 @@
 /* eeprom.c's functions that are this image's own: the rest are
  * common/eeprom.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  The byte write and eeprom_write, from the Z3815A 4010's
- * eeprom.c, the same in both images (docs/firmware/z3817a-3752.md, "The
- * function check").  Each keeps its generated prototype. */
+ * eeprom.c, the same in both images
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Each
+ * keeps its generated prototype. */
 
 /* Writes a byte to the EEPROM and polls until it reads back, five tries,
  * raising STATUS_EEPROM_WRITE_FAILURE on a failure (0x41de8). */

@@ -503,7 +503,7 @@ part of what they change.  In order:
    `headers=third_party/firmware/rewritten/common` before its own
    folder: the export includes common/'s headers and bindings and none
    of its C (the Z3817A 3752, the Z3816A 4001 and the 58503B 1.01.04
-   until each joined, `z3817a-3752.md`,
+   until each joined, `../records/firmware-z3817a-3752-waves.md`,
    `../records/firmware-z3816a-4001-waves.md` and
    `../records/firmware-58503b-1.01.04-waves.md`;
    the Z3816A's installer is entered with `SmartClockInstaller.java

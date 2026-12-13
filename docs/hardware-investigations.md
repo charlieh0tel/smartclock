@@ -2203,11 +2203,11 @@ valid and the pulse alive, as `+r,+m,e,g,p`) and
    puts the firmware's debug lines on the SCPI port, among the
    answers: "pllp: Switched to PP2S mode" and "Switched to 1PPS mode"
    here, "pllp: Switched gps ref" in step 2 (*read*; *emulated*,
-   `firmware/z3817a-3752.md`, "Emulated").  It persists: it is saved
-   to the EEPROM's NV register when set and restored at every
-   power-up (*read*; *emulated* through two power cycles,
-   `firmware/z3817a-3752.md`, "The debug output persists"), so a power
-   cycle does not undo it.  Stop the daemon before sending it, as the
+   `records/firmware-z3817a-3752-waves.md`, "Emulated").  It persists:
+   it is saved to the EEPROM's NV register when set and restored at
+   every power-up (*read*; *emulated* through two power cycles,
+   `records/firmware-z3817a-3752-waves.md`, "The debug output
+   persists"), so a power cycle does not undo it.  Stop the daemon before sending it, as the
    lines are no answer it expects; when done, send
    `:DIAGnostic:SYSTem:DOUTput 0`, read `:DIAGnostic:SYSTem:DOUTput?`
    back as 0, and only then start the daemon again.  Not `clear_nv`
@@ -2239,7 +2239,7 @@ Expected:
 | PE7 high selects TIMEREF1 (read; the bench log's timing) | step 2: the bracket settles on TIMEREF1 with PE7 high, on TIMEREF2 with it low |
 | PE5 is the selected reference's VALID, asserted high (inferred) | step 3: Valid, no prefix, in (a) and (b); `(GPS) ` and Invalid in (c), the loop to holdover and the hunt resuming |
 | PE5 is the other reference's VALID | step 3: Valid in (a) and (c), `(GPS) ` Invalid in (b) |
-| PP2S taken as the firmware reads it | step 4: after a minute or so without a good reference the bracket reads PP2S, then Valid; back to 1PPS after the 1 PPS returns, in about a minute if the PP2S was taken for less than 300 s, else after about five minutes on the other TIMEREF and back (emulated, `firmware/z3817a-3752.md`, "Emulated", runs e and e') |
+| PP2S taken as the firmware reads it | step 4: after a minute or so without a good reference the bracket reads PP2S, then Valid; back to 1PPS after the 1 PPS returns, in about a minute if the PP2S was taken for less than 300 s, else after about five minutes on the other TIMEREF and back (emulated, `records/firmware-z3817a-3752-waves.md`, "Emulated", runs e and e') |
 | A stream qualifies the GPS record unasked (emulated) | step 5: the time appears in `:SYSTem:STATus?`; with VALID off, `(GPS) 1PPS Valid` 35 s or so after the stream starts, `:SOURce:GPSystem:REFerence:VALid?` 1, and `GPS reference valid at` the stream's date in the log |
 | A stream is taken but does not qualify | step 5: the time appears; the GPS record stays `Invalid: not tracking` and `:SOURce:GPSystem:REFerence:VALid?` 0 |
 | A mean of ten 100 ns counts | step 7: every value one residue modulo 10 ns, many residues modulo 100 ns |
@@ -2291,6 +2291,6 @@ switches RXD too is *inferred* from this one sample (the TODO above).
 Why the fourth field and `VALid?` part, and why the `[?]` stays away,
 is *read* there.
 
-*Changes:* `firmware/z3817a-3752.md`'s "Feeding it" and "Emulated"
-take the bench's word where it settles them; `firmware/gps.md`'s
+*Changes:* `firmware/z3817a-3752.md`'s "Feeding it" and
+`records/firmware-z3817a-3752-waves.md`'s "Emulated" take the bench's word where it settles them; `firmware/gps.md`'s
 Z3817A paragraph follows.

@@ -1,9 +1,9 @@
 /* From the Z3815A 4010's rewritten/scpi_common.c, the Z3817A 3752's own beside
  * common/'s: of its functions, those the Z3817A's code carries identical or
  * relocated, and *OPC? and *OPC, which image_diff finds changed and new
- * (docs/firmware/z3817a-3752.md, "The function check").  Its comments'
- * addresses are the Z3817A's, but where they name another image. Each keeps its
- * generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
+ * comments' addresses are the Z3817A's, but where they name another image. Each
+ * keeps its generated prototype. */
 
 /* The greatest *ESE or *SRE mask. */
 static const int32_t SCPI_COMMON_MASK_MAXIMUM = 0xff;

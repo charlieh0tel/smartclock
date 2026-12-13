@@ -2,7 +2,7 @@
  * common/'s: of its functions, those the Z3817A's code carries identical or
  * relocated, or changed only in the addresses and strings they take:
  * nv_save, nv_load_slot and nv_clear_and_reset
- * (docs/firmware/z3817a-3752.md, "The function check").  Its
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
  * comments' addresses are the Z3817A's, but where they name another image.
  * Each keeps its generated prototype. */
 

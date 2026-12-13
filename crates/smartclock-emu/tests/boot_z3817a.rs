@@ -1,7 +1,7 @@
 //! The Z3817A 3752's own firmware, booted in the emulator on
 //! `boards/z3817a.toml` (docs/emulator.md, "The boards";
-//! docs/firmware/z3817a-3752.md, "Emulated"): it answers on the SCI,
-//! qualifies a reference from VALID and a pulse alone, hunting between
+//! docs/records/firmware-z3817a-3752-waves.md, "Emulated"): it answers
+//! on the SCI, qualifies a reference from VALID and a pulse alone, hunting between
 //! TIMEREF1 and TIMEREF2 until it finds one, sends the reference
 //! nothing, and qualifies its GPS record from an `@@Ea` stream no
 //! request asked for.  It refuses every request that would transmit,
@@ -282,8 +282,8 @@ stop
 }
 
 /// A PP2S and VALID on TIMEREF2, PE7 high selecting it, the pulse a
-/// 1 PPS from 120 s (run e of z3817a-3752.md, "Emulated"): with the
-/// 1 PPS dead and the PP2S alive the loop switches to PP2S mode
+/// 1 PPS from 120 s (run e of firmware-z3817a-3752-waves.md, "Emulated"):
+/// with the 1 PPS dead and the PP2S alive the loop switches to PP2S mode
 /// (`0x4d670`), says so on the debug output, and takes the reference;
 /// with the PP2S dead and the 1 PPS alive it switches back, each with no
 /// switch of TIMEREF.  The mode byte (`pll` + `0x3ea`) and the count
@@ -345,7 +345,7 @@ stop
     assert_eq!((to_pp2s.len(), to_1pps.len()), (1, 1));
     let change = CHANGE_SECOND * CPU_HZ;
     assert!(to_pp2s[0].cycle < change && change < to_1pps[0].cycle);
-    // the board seconds z3817a-3752.md quotes, run e
+    // the board seconds firmware-z3817a-3752-waves.md quotes, run e
     let tenths = |hit: &CodeHit| (10 * hit.cycle).div_ceil(CPU_HZ);
     assert_eq!((tenths(&to_pp2s[0]), tenths(&to_1pps[0])), (709, 1372));
     assert!(sent_to_reference(&trace).is_empty(), "nothing sent");
@@ -473,15 +473,16 @@ stop
 }
 
 /// The oscillator's compensation, with the console's `efc_comp_debug` on
-/// and the debug output (z3817a-3752.md, "Emulated"): a line a report on
-/// channel B, "err= %d corr= %f efc= %f adc= %d" (`0x3365a`), each `corr`
-/// the last plus `err` times 0.001 (`0x335e2`), each `efc` the EFC
-/// `pr_efc` prints plus `corr`; no line after `0 efc_comp_debug`.
+/// and the debug output (firmware-z3817a-3752-waves.md, "Emulated"): a
+/// line a report on channel B, "err= %d corr= %f efc= %f adc= %d"
+/// (`0x3365a`), each `corr` the last plus `err` times 0.001 (`0x335e2`),
+/// each `efc` the EFC `pr_efc` prints plus `corr`; no line after
+/// `0 efc_comp_debug`.
 #[test]
 fn the_z3817a_integrates_its_oscillators_reports() {
     /// What `0x3355e` integrates `err` by.
     const GAIN: f64 = 0.001;
-    /// The first lines, which z3817a-3752.md quotes.
+    /// The first lines, which firmware-z3817a-3752-waves.md quotes.
     const FIRST_LINES: [&str; 5] = [
         "err= -10 corr= 3.110000 efc= 764562.500000 adc= 12420014",
         "err= 250 corr= 3.360000 efc= 764562.750000 adc= 12419754",
@@ -536,7 +537,7 @@ stop
         .map(|line| (field(line, "err"), field(line, "corr"), field(line, "efc")))
         .collect();
     assert!(reports.len() >= 15, "{transcript}");
-    // the first lines, as z3817a-3752.md quotes them
+    // the first lines, as firmware-z3817a-3752-waves.md quotes them
     let first: Vec<&str> = transcript[..off]
         .lines()
         .filter_map(|line| line.find("err= ").map(|at| line[at..].trim_end()))
@@ -560,10 +561,10 @@ stop
 }
 
 /// `:DIAGnostic:SYSTem:DOUTput` is saved in the NV register and restored
-/// at power-up (z3817a-3752.md, "Emulated"): set to 1, it reads 1 after a
-/// power cycle, the debug lines coming before any command; set to 0 then,
-/// it reads 0 after the next, with no debug line.  The bench unit's dump
-/// holds 0.
+/// at power-up (firmware-z3817a-3752-waves.md, "Emulated"): set to 1, it
+/// reads 1 after a power cycle, the debug lines coming before any
+/// command; set to 0 then, it reads 0 after the next, with no debug
+/// line.  The bench unit's dump holds 0.
 #[test]
 fn the_z3817a_keeps_its_debug_output_across_a_power_cycle() {
     /// The query.
@@ -661,7 +662,7 @@ expect >\\x20 within 5
 /// warm-up, after power-on: the reference valid at 5 min 16 s, from the
 /// hunt, and the lock started at 14 min 11 s, from the warm-up's 784 s.
 /// The bench unit's own, in the dump before them, say 00:05:19 and
-/// 00:14:11 (z3817a-3752.md, "The warm-up").
+/// 00:14:11 (firmware-z3817a-3752-waves.md, "The warm-up").
 const BENCH_LOG: [&str; 2] = [
     ".00:05:16:  GPS reference valid",
     ".00:14:11:  GPS lock started",
@@ -771,8 +772,8 @@ stop
 
 /// A 1 PPS and VALID on TIMEREF2, PE7 high selecting it, the ready bit
 /// from the first report: the bench's feed with no hunt and no warm-up,
-/// so the loop locks within about five minutes (z3817a-3752.md, "The
-/// lock and the interval").  `:DIAGnostic:REFerence:STATus?` answers
+/// so the loop locks within about five minutes
+/// (firmware-z3817a-3752-waves.md, "The lock and the interval").  `:DIAGnostic:REFerence:STATus?` answers
 /// `+1,+1,1,0,1`, TIMEREF1 to the status screen as PE7 high is
 /// (z3817a-3752.md, "TIMEREF1 or TIMEREF2: PE7").
 #[test]
@@ -902,7 +903,7 @@ const READING_TESTED: &str = "4a29c";
 const THRESHOLD_COMPARED: &str = "4a2ae";
 /// `limit_threshold`'s value, seconds: `nv_settings_defaults`' (`0x4148a`)
 /// and the bench unit's NV register's, `:SOURce:ROSCillator:LIMit:THReshold`
-/// (z3817a-3752.md, "The sync on the way to lock").
+/// (firmware-z3817a-3752-waves.md, "The sync on the way to lock").
 const LIMIT_THRESHOLD: f32 = 1e-5;
 /// The returns into `interval_rearm` (`0x4a42e`) from `counter_arm`,
 /// into `fine` (`0x4a6f2`) from `sync_perform` at `0x4a7a2` and from
@@ -955,7 +956,7 @@ fn second(hit: &CodeHit) -> f64 {
 /// every later reading is under; it asks for kind 3 (`sync_request`), and `fine`'s `interval_rearm` then
 /// arms the counter, whose `counter_arm` writes it.  Every later write
 /// is kind 1 or 2, which `fine_sync_adjust` asks for, before the lock starts
-/// (z3817a-3752.md, "The sync on the way to lock").
+/// (firmware-z3817a-3752-waves.md, "The sync on the way to lock").
 #[test]
 #[ignore = "the bench's hunt and warm-up, 860 s of board time"]
 fn the_z3817a_syncs_by_kind_3_once_on_the_way_to_lock() {

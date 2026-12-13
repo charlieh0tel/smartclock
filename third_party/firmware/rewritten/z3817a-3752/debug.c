@@ -1,9 +1,9 @@
 /* debug.c's functions that are this image's own: the rest are
  * common/debug.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  fatal_error and print_exception, the Z3815A 4010's,
- * which print through sci_printf_polled (docs/firmware/z3817a-3752.md,
- * "The function check").  Its comments' addresses are the Z3817A's.  Each
- * keeps its generated prototype. */
+ * which print through sci_printf_polled
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
+ * comments' addresses are the Z3817A's.  Each keeps its generated prototype. */
 
 /* Keeps the message, and the task's name, at crash_message; prints
  * them and "RESET to recover." while debug output is on; then spins

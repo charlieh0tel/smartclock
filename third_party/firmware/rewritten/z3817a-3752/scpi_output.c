@@ -2,9 +2,9 @@
  * rewritten/scpi_output.c, the Z3817A 3752's own beside common/'s: of its
  * functions, those the Z3817A's code carries identical or relocated, and
  * hmon_check_antenna_current, this image's own
- * (docs/firmware/z3817a-3752.md, "The function check").  Its comments'
- * addresses are the Z3817A's, but where they name another image.  Each keeps
- * its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Its
+ * comments' addresses are the Z3817A's, but where they name another image. Each
+ * keeps its generated prototype. */
 
 /* :OUTPut:STATe's done hook (0x47d06). */
 void output_state_done(void) { output_state_program(nv_settings.output_state); }

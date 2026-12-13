@@ -2,8 +2,9 @@
  * rest are common/installer/installer_cpu.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  The bodies of the installer's
  * copies of C's wrapper of the status register, the Z3815A 4010's, whose
- * installer is this image's byte for byte (docs/firmware/z3817a-3752.md,
- * "The function check").  Each keeps its generated prototype. */
+ * installer is this image's byte for byte
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check").  Each
+ * keeps its generated prototype. */
 
 /* Masks every interrupt in supervisor mode; returns the status register
  * as it was (installer::0x100e7e), its condition codes its caller's: the body

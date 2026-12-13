@@ -16,8 +16,8 @@
  * common/arithmetic.c, the Z3817A 3752's until it shares common/: of its
  * functions, those whose decompiled C the function check finds differs
  * from the image, each the same in both images
- * (docs/firmware/z3817a-3752.md, "The function check"), with the static
- * helpers and tables they use. Each keeps its generated prototype. */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"), with the
+ * static helpers and tables they use. Each keeps its generated prototype. */
 
 /* A double as a signed 64-bit number: its
  * magnitude over 2^32 the high long, what remains the low, negated after;

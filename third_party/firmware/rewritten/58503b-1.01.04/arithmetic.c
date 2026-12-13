@@ -4,17 +4,17 @@
  * its comments' addresses are the 58503B's.  The Z3817A's own: from
  * common/arithmetic.c, the Z3817A 3752's own beside common/'s: of its
  * functions, those whose decompiled C the function check finds differs from
- * the image, each the same in both images (docs/firmware/z3817a-3752.md, "The
- * function check"), with the static helpers and tables they use.  Each keeps
- * its generated prototype. random_dither too, common/'s, relocated here: the
- * decompiler's reading reads dither_table's upper half by its offset from
- * powers_of_ten_float, which gcc's copy lays elsewhere, so that hmon_task's
- * EFC writes differed (docs/records/firmware-58503b-1.01.04-waves.md, "The
- * function check").  With them, from other images' rewritten C, of its
- * functions, those the 58503B's code carries identical or relocated, with the
- * static helpers they use (docs/firmware/58503b-1.01.04.md, "The link list");
- * their comments' addresses are the 58503B's, but where they name another
- * image. */
+ * the image, each the same in both images
+ * (docs/records/firmware-z3817a-3752-waves.md, "The function check"), with the
+ * static helpers and tables they use.  Each keeps its generated prototype.
+ * random_dither too, common/'s, relocated here: the decompiler's reading reads
+ * dither_table's upper half by its offset from powers_of_ten_float, which gcc's
+ * copy lays elsewhere, so that hmon_task's EFC writes differed
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").  With
+ * them, from other images' rewritten C, of its functions, those the 58503B's
+ * code carries identical or relocated, with the static helpers they use
+ * (docs/firmware/58503b-1.01.04.md, "The link list"); their comments' addresses
+ * are the 58503B's, but where they name another image. */
 
 /* A double as a signed 64-bit number: its
  * magnitude over 2^32 the high long, what remains the low, negated after;

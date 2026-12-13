@@ -2,9 +2,9 @@
  * common/'s: of its functions, those the Z3817A's code carries identical or
  * relocated, and the port layer's, changed from the Z3815A's, most of them the
  * 58503A's code: console_port_read, status_update_rqs and port_status_report to
- * port_update_rqs (docs/firmware/z3817a-3752.md, "The function check").  Its
- * comments' addresses are the Z3817A's, but where they name another image. Each
- * keeps its generated prototype. */
+ * port_update_rqs (docs/records/firmware-z3817a-3752-waves.md, "The function
+ * check").  Its comments' addresses are the Z3817A's, but where they name
+ * another image. Each keeps its generated prototype. */
 
 /* Sets scpi_prompt_enabled, port_prompt_set's for port 1, the SCI
  * (0x3962c). */

@@ -16,7 +16,7 @@
  * common/console.c, the Z3817A 3752's until it shares common/: of its
  * functions, those the export needs hand-written to compile, each the
  * same in both images, with the static helpers and code templates it uses
- * (docs/firmware/z3817a-3752.md, "The export and the checks"). */
+ * (docs/records/firmware-z3817a-3752-waves.md, "The export and the checks"). */
 
 /* The code runs forth_compile_code copies into a word, each ended by a
  * zero and the last by an empty run, from the image's console_task+0x82 to

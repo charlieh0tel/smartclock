@@ -109,11 +109,6 @@ GROUPS = {
         '<path d="M42 36h8M54 36h8"/>',
         (
             Elsewhere(
-                "smartclock-oncore-emulator",
-                "https://github.com/charlieh0tel/smartclock-oncore-emulator",
-                "A replacement for the VP Oncore: a board with a u-blox LEA-M8T and an STM32C091 that answers the Oncore messages these receivers' firmware sends, built on this project's GPS crates.",
-            ),
-            Elsewhere(
                 "mc683xx-bdm",
                 "https://github.com/charlieh0tel/mc683xx-bdm",
                 "A USB background debug mode (BDM) pod for Motorola CPU32 microcontrollers, such as the MC68331: a Raspberry Pi Pico on a small carrier board that drives the standard 10-pin BDM header.",
@@ -133,6 +128,22 @@ GROUPS = {
         '<rect x="44" y="8" width="24" height="14" rx="1"/>'
         '<path d="M26 15h14M37 12l3 3-3 3"/>'
         '<path d="M56 22v16H15v-12M12 29l3-3 3 3"/>',
+    ),
+    "gps": Group(
+        "GPS",
+        "The GPS crates that stand in for a receiver's own engine, and the board built on them.",
+        # A satellite: a body between two solar panels, its signal's arcs.
+        '<rect x="30" y="14" width="12" height="12" rx="1"/>'
+        '<rect x="6" y="16" width="20" height="8"/><rect x="46" y="16" width="20" height="8"/>'
+        '<path d="M26 20h4M42 20h4M36 26v6"/>'
+        '<path d="M28 38q8 6 16 0M23 43q13 9 26 0"/>',
+        (
+            Elsewhere(
+                "smartclock-oncore-emulator",
+                "https://github.com/charlieh0tel/smartclock-oncore-emulator",
+                "A replacement for the VP Oncore: a board with a u-blox LEA-M8T and an STM32C091 that answers the Oncore messages these receivers' firmware sends, built on this project's GPS crates.",
+            ),
+        ),
     ),
     "fpga": Group(
         "FPGAs",
@@ -220,6 +231,8 @@ DOCUMENTS = (
     (f"{BLOB}/docs/tooling.md", "Tooling", "The tools that read the firmware, FPGAs and board, and check what is written."),
     (f"{BLOB}/docs/monitoring.md", "Monitoring", "The daemon, the browser view and the exporter, and running them."),
     (f"{BLOB}/docs/emulation.md", "Emulation", "The receivers' own firmware booted on a modeled board, on the command line and in a browser."),
+    (f"{BLOB}/docs/hardware.md", "Hardware", "The receivers' boards, oscillators and outputs, as measured on the bench."),
+    (f"{BLOB}/docs/gps-engines.md", "GPS", "The GPS engines inside the receivers, and the crates and programs that stand in for one."),
 )
 
 # README.md's "Where to start" line, whose links name the same hubs as

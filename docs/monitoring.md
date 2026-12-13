@@ -3,7 +3,8 @@
 The programs that watch a receiver: a logging daemon and its clients,
 a browser view and a Prometheus exporter.  Each line names a program
 and links the document that describes it; the tools that take the
-firmware apart are in [`tooling.md`](tooling.md).
+firmware apart are in [`tooling.md`](tooling.md), the GPS crates and
+`smartclock-gps-feed` in [`gps-engines.md`](gps-engines.md).
 [`running.md`](running.md) covers installing, configuring and running
 them; the top [`README.md`](../README.md#running-it) shows them run by
 hand.
@@ -23,7 +24,6 @@ hand.
 | `smartclock-cli daemons` | lists the host's receiver daemons, each with the socket to give `--daemon`, the receiver it is attached to and the port it holds ([`running.md`](running.md#finding-a-daemon)) |
 | `smartclock-cli devices` | lists the host's serial ports, each with the daemon holding it and its receiver, and with `--probe` asks the free ones `*IDN?` ([`running.md`](running.md#listing-the-ports)) |
 | `smartclock-sim` | a simulated receiver, in process for tests and over TCP for the real daemon ([`README.md`](../README.md#running-it)) |
-| `smartclock-gps-feed` | runs a `smartclock-gps` engine on a host and speaks Oncore binary, or the Z3815A's Furuno NMEA, to a `SmartClock`'s engine port, from gpsd, a UBX recording or a made-up sky (`smartclock-gps-feed --help`) |
 
 `smartclock-cli`'s commands that read the firmware or program a
 receiver are in [`tooling.md`](tooling.md).
@@ -34,9 +34,6 @@ receiver are in [`tooling.md`](tooling.md).
 | ----- | ---------- |
 | `smartclock` | transports, SCPI framing, the command table, parsers, the status screen scraper, the polling task, the Allan deviation, and behind its `http` feature the small HTTP server on tiny_http that the exporter, the web view and the emulator's panel page share |
 | `smartclock-log` | the log's schema and readers |
-| `smartclock-gps` | the wire formats of the GPS engines inside the receivers, Oncore binary and NMEA with Furuno's `$PFEC` sentences: IDs, lengths, checksums, encoders and deframers, a record of what an engine knows in one second and sources of it, and models that stand in for an Oncore and for the Z3815A's Furuno, `no_std` ([`firmware/gps.md`](firmware/gps.md)) |
-| `smartclock-ubx` | a u-blox receiver's UBX framing and messages both ways, every field decoded, the messages that configure it encoded, and a GPS satellite's navigation subframes too, for a microcontroller and for hosts alike: a codec alone, depending on no other crate here, `no_std` |
-| `smartclock-gps-ublox` | `smartclock-ubx`'s messages made into `smartclock-gps` records, a source of them from a receiver no `SmartClock` holds, `no_std` |
 
 ## How it works
 

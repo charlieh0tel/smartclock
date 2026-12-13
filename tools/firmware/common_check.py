@@ -397,8 +397,8 @@ class ImageCode:
 # FINDING: in the image, the function's code (any common/ function's,
 #   where none is named) calls the routine, which its C does not name,
 #   and, where another is given, not the other, which its C names: a
-#   finding not yet fixed (docs/firmware/z3815a-4010.md, "The export and
-#   the checks").
+#   finding not yet fixed (docs/records/firmware-z3815a-4010-waves.md,
+#   "The export and the checks").
 REPEATS, DOES, ADDRESS, SOFT_FLOAT, FINDING = 'repeats', 'does', 'address', 'soft-float', 'finding'
 
 

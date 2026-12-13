@@ -3,7 +3,8 @@
  * "Shared C").  The ES message: while :PTIMe:TCODe:CONTinuous is set,
  * timecode_update starts it on even seconds, and output compare 4
  * builds it a delay after the 1PPS capture, sends it on DUART channel B,
- * and a period later takes channel B back (docs/firmware/z3815a-4010.md;
+ * and a period later takes channel B back
+ * (docs/records/firmware-z3815a-4010-waves.md, "The function check";
  * structures.md, "The time code").  Written by hand in place of the
  * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
  * its generated prototype. */

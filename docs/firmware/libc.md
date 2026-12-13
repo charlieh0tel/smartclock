@@ -135,7 +135,8 @@ Every routine named above passes the code of its own name, which
 confirms the names independently of running them.  Of the math
 library, only `fabs`, `frexp`, `log`, `modf`, `pow` and `sqrt` pass a
 code, so only they are linked.  The Z3815A 4010 links `exp` too
-(`z3815a-4010.md`), whose code's routine is `0xce`, its index 14 with
+(`../records/firmware-z3815a-4010-waves.md`, "The function check"),
+whose code's routine is `0xce`, its index 14 with
 bit 6 set, which the low 6 bits' index leaves out.  The codes also name three error tails
 that analysis made functions of: `0x5dbde`, a double divide's operand
 error (0 / 0); `0x5dbee`, a double divide by zero; and `0x5e81c`, a

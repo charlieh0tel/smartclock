@@ -487,7 +487,8 @@ went back to each image's own `installer_scpi_diagnostic.c`.  Nor can it see a c
 masked like any other: the Z3815A 4010's `console_write_polled` polls
 the SCI where the others' poll channel B, the same instructions, so it
 and four more like it went back to each image's own C
-([`z3815a-4010.md`](z3815a-4010.md), "The export and the checks"); the
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
+"The export and the checks"); the
 function check found them.  `check-common` now checks the callees too:
 for each function `common/` defines, the routines each sharing image's
 code refers to -- its calls and jumps, a fall through to the next
@@ -509,8 +510,9 @@ does with an operator (`format_duration_short`'s `ldiv`); takes a
 routine's address as data (`random_dither`, `start_nothing`'s first
 byte); calls the soft-float routines by other entries than the C's
 bindings (`log`, `pow`, `sqrt`); or a finding not yet fixed, the
-Z3815A's ([`z3815a-4010.md`](z3815a-4010.md), "The export and the
-checks").  An exception that no longer matches in each of its images
+Z3815A's
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
+"The export and the checks").  An exception that no longer matches in each of its images
 fails, so that none outlives its cause.  The check reads names: two
 images' routines of one name are the same to it, and a misplaced name
 shows only where the code calls an address no name or another name
@@ -814,7 +816,8 @@ D6 of the clock record); a log text at another image's address, a
 task created under another's name or at another's entry, a flag
 cleared at another's address, each the 58503A's in the Z3815A's
 ported C, which agreed until the check compared them
-([`z3815a-4010.md`](z3815a-4010.md), the first link run); a wrong `Scc`; `volatile` removed from a
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
+the first link run); a wrong `Scc`; `volatile` removed from a
 polled wait; a debounce one read short; a wrong flash unlock address;
 two SCPI root children swapped; a pForth diagnostic word's arguments
 swapped; a wrong RAM write or console line after a known difference
@@ -822,7 +825,8 @@ swapped; a wrong RAM write or console line after a known difference
 the image's (`installer_status_register_setup`); D1 or A0 out of
 `qspi_transfer_raw`'s clobbers, seen only on a completed transfer;
 and, each agreeing before the check's coverage pass
-([`z3815a-4010.md`](z3815a-4010.md), "The function check's gaps"), a
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
+"The function check's gaps"), a
 log text passed through a static helper (the Z3815A's and Z3805A's
 `fine`), two alarm texts logged the other way round
 (`alarm_hardware_update`), a condition's bit, PORTE's and PORTF0's

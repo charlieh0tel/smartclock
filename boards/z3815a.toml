@@ -186,7 +186,8 @@ trim_vdd = 5.0                                            # inferred: as hex_dac
 
 # The supplies' monitors, one ADC channel a rail, as the health
 # monitor's table, hmon_channels, at 0x33c9c reads them (42 bytes an
-# entry, by channel; z3815a-4010.md): each converts the channel's count
+# entry, by channel; docs/records/firmware-z3815a-4010-waves.md, "The
+# function check"): each converts the channel's count
 # c to volts, and checks it against its limits.  Each source gives the
 # level whose count the conversion makes the table's nominal,
 # c x 5 V / 256 at the pin (the ADC's 1 LSB, SNAS531B); open: the

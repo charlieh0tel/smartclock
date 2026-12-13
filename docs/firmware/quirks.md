@@ -182,7 +182,7 @@ naming its image, but for the 58503A 3704's ("The 58503A 3704").
   sum of seven digits or more, past `:GPS:ADELay`'s range,
   overruns it into the frame pointer saved above it.  The C formats
   into an 8-byte array the same way; the harness's delays are from
-  that range (`z3815a-4010.md`, "The skips").
+  that range (`../records/firmware-z3815a-4010-waves.md`, "The skips").
 
 ## Reads of what nothing set
 

@@ -475,7 +475,8 @@ are at `+0x19a`, the xDOP table at `+0x19f`; the time RAIM record, at
 (`+0x358`); the sentences are at `+0x528` to `+0x5ed`, and from
 `field_5ee` on each field is `0xd0` bytes further in, `average_count`
 at `+0x5f0`, the references at `+0x614`, the monitors from `+0x640`
-([`z3815a-4010.md`](z3815a-4010.md); its `check-layout.c`).  Its
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md);
+its `check-layout.c`).  Its
 dispatch, `nmea_sentence_decode`, reads `nmea_sentences` (`0x5e32a`):
 each sentence's name after `GP`, its length and commas, exact where
 positive, and its fields' list, `nmea_field_entry`s of a field's
@@ -556,7 +557,8 @@ The Z3815A 4010's `pll` (`0x10286e`, `0x3ee` bytes, cleared by
 `pll_init`, `0x50b4c`) is its own, each field where its code reaches it
 (`make record-access`) and named as the 58503A 3704's field of the
 instruction `image_diff.py` aligns with it
-([`z3815a-4010.md`](z3815a-4010.md); its `check-layout.c`).  Against the
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md);
+its `check-layout.c`).  Against the
 58503A's: three TIs (`ti0` to `ti2`) and the state of the n3 lock pll stage
 (`n3_lock_state`, `+0x1a`, the states `pr_pll` names "wait1" to
 "exit2") come before the hold causes, which are at `+0x1e`, so that the
@@ -675,7 +677,8 @@ The Z3815A 4010's (`0x10161c`, `0x3c` bytes, its page `0x58cb2`) is the
 same to `commands_sent`, then `responses_read` a long, the rest two
 later, and two more, printed `Addr` and `Data` (`+0x34`, `+0x36`),
 beside `Frame` and `Cksum`, which its NMEA framer counts; its monitors' failures
-are at `+0x38` and `+0x3a` ([`z3815a-4010.md`](z3815a-4010.md)).
+are at `+0x38` and `+0x3a`
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md)).
 
 `gps_last_command` (`0x1017f2`) points at the command `gpsm_task`
 runs, `gps_running_command` on its stack: the request it took from the
@@ -974,7 +977,8 @@ status threshold, so that from `limit_threshold` on each field is four
 bytes further in than the 58503A's, and `:DIAGnostic:LOG:WRAP`'s setting
 where the 58503A's has a pad; the 58503A's `external_questionable_hysteresis` is
 `:DIAGnostic:REFerence:EXTernal:QUEStionable:HYSTeresis`'s
-([`z3815a-4010.md`](z3815a-4010.md); its `check-layout.c`).
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md);
+its `check-layout.c`).
 
 ### The Z3817A 3752's record
 
@@ -1087,7 +1091,8 @@ The units marked inferred are the commands' ranges read as seconds
 "S" and "3543B", 28 longs, its checksum over bytes 8 to `0x7f`, from
 21 and 18 descriptors over `0xc5` bytes of settings (above).  The
 58503A 3704's ("CQ", "3704") and the Z3815A 4010's ("S3", "U-4010.0",
-[`z3815a-4010.md`](z3815a-4010.md)) are `0xa0` bytes, as the Z3817A's,
+[`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md))
+are `0xa0` bytes, as the Z3817A's,
 from 23 and 18 descriptors over `0xcb` bytes and 24 and 19 over `0xcf`
 (their `check-layout.c`).  The Z3817A's settings are the 58503A's with
 `log_wrap` at `+0x9e`, where the 58503A's `questionable_user` is, its
@@ -1653,7 +1658,7 @@ the request's sender (`+0`), its code as received and as translated
 (`+2`, `+4`), the sentence's code (`+6`), up to two characters of the
 sent text after the sentence's address (`+8`), the query flag (`+0xb`),
 `from_clock` (`+0xc`), the date (`+0xe`) and the time (`+0x12`)
-([`z3815a-4010.md`](z3815a-4010.md)).
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md)).
 
 ## A date and time
 
@@ -2391,7 +2396,8 @@ this image's, the two bytes the screen's card heading reads first,
 (`0x1017c6`), the screen's two, which `status_screen_print` (`0x56b0c`)
 picks by its first argument, `status_snapshot_latest` (`0x101ab8`) and
 `status_snapshot_flagged` (`0x101c2e`)
-([`z3815a-4010.md`](z3815a-4010.md); its `check-layout.c`).
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md);
+its `check-layout.c`).
 `gpsx_send` (`0x46636`) copies its four arguments to `gpsx_arguments`
 (`0x1025ac`) and points its message at them.  It copies all four
 whatever the request, so `gps_init_sequence` (`0x46838`) keeps them as
@@ -2534,7 +2540,8 @@ keyword's code, `+0x10` of its entry, in `robin_keyword_code`
 
 The Z3815A 4010 keeps two sessions, each its own task's: the SCPI
 port's, DUART channel B, device 3, and the SCI's, device 0, the
-console (`docs/firmware/z3815a-4010.md`).  Each session's cells are one
+console (`../records/firmware-z3815a-4010-waves.md`, "The function
+check").  Each session's cells are one
 layout: its echo text (256 bytes), its four `port_error_report`
 entries, the prompt setting, the last input at `+0x12`, the repeat, the
 status byte and its enable at `+0x18`, the line at `+0x1a`, its next

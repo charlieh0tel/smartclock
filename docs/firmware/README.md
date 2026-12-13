@@ -2101,7 +2101,8 @@ Analysis off before auto-analysis and `SwitchPass.java` runs it once the
 code is disassembled, one switch at a time in address order; the stock
 analyzer applies its results across threads in a `HashSet`'s order, which
 varies from run to run, and the Z3815A 4010, named only where seeded, let
-that reach its export (`z3815a-4010.md`, "The export and the checks").
+that reach its export (`../records/firmware-z3815a-4010-waves.md`, "The
+export and the checks").
 `make ghidra-export GHIDRA=... PROJECT=... [IMAGE=...]` runs them for
 an image, or every image, each by the command its document gives, the
 Z3805A 3543B's in [`rewrite.md`, "Reproducing"](rewrite.md#reproducing),

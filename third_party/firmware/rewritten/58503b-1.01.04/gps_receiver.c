@@ -1011,7 +1011,8 @@ static uint8_t sky_level_class(int16_t level) {
 
   if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
     while (level_class < SATELLITE_VIEW_LEVEL_HIGHEST &&
-           satellite_view_vp_levels[level_class - 1] < level) {
+           satellite_view_vp_levels[level_class - SATELLITE_VIEW_LEVEL_LOWEST] <
+               level) {
       level_class++;
     }
     return level_class;

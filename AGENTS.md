@@ -196,22 +196,8 @@ here, where they go stale unnoticed.
   `https://htmlpreview.github.io/?` followed by the GitHub URL only for
   HTML in the repository the site does not publish.  A generated
   page is not committed; a hand-written one's source goes in
-  `docs/pages/`.  A new page gets a target of its own name, listed in
-  the `Makefile`'s `PAGES`, and carries in its head a `<title>`, a
-  description meta tag and a `smartclock-group` meta tag naming its
-  group, a key of `GROUPS` in `tools/pages_index.py`; the landing
-  page is built from them, and `make pages` fails on a page lacking
-  one.  Its `<body>` starts with its content column (a `main`, `div`,
-  `header`, `article` or `section`), where `make pages` puts the
-  breadcrumb back to the landing page and, in its `<head>`, a link to
-  the site's icon, `docs/pages/favicon.svg`.  Set a page apart on the landing page by naming it in the
-  `Makefile`'s `NEW_PAGE`, for one just launched, or `FEATURED_PAGE`.
-  Name a page in `UNLISTED_PAGES` to publish it at its URL, with its
-  breadcrumb, but leave it off the landing page, and in `WIP_PAGES` to
-  mark it as a work in progress: a ribbon on the page and a WIP tag on
-  its landing page entry.  A page that leaves the site keeps its URL:
-  put a page forwarding to its new home in `docs/pages/forwarding/`
-  and name it in `FORWARDING_PAGES`.
+  `docs/pages/`.  How a page joins the site, its group, the landing
+  page and its marks: the `Makefile`'s comment over `PAGES`.
 
 ## Working style
 

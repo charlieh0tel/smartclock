@@ -692,10 +692,13 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   the citing document, then from the root, then as the one document
   whose path ends with it, the bare names docs/emulator.md and the C
   give docs/firmware/'s documents.  Built so that the documents'
-  reorganization cannot break a citation silently.  It reads the code's
-  comments too, the C's, the Rust's, the board files' and the tools',
-  which cite the documents the same way, but only their citations with
-  a section: a bare path in code is as often a file it writes.
+  reorganization cannot break a citation silently.  The records of
+  docs/records/ are frozen: their citations are not read, as their
+  figures are not checked, but a citation of a record must resolve.
+  It reads the code's comments too, the C's, the Rust's, the board
+  files' and the tools', which cite the documents the same way, but
+  only their citations with a section: a bare path in code is as often
+  a file it writes.
 - The browser job, `pages` in `web.yml`, is a required check on
   `main`, so its workflow runs on every pull request: one filtered out
   by `paths` never reports, and a required check that never reports
@@ -1015,12 +1018,14 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   generated table by its words, once in all the documents, or once in
   a scope a line `<!-- figures NAME -->` opens where several documents
   give the same words; it fails if the text is found never or twice.
-  Was a fixed file each, so that moving text between documents, as the
-  documents' reorganization does, broke the checks or, worse, left a
-  copy unchecked.  A pull request changing the documents alone does not
-  run `report-decompiled`: `check-figure-anchors`, in `other-checks`,
-  finds every sentence it checks, without a report, and `main`'s full
-  run checks their figures.  Cost: a figure edited by hand in such a
+  The records of docs/records/ are not among the documents: their
+  figures stand as they were written.  Was a fixed file each, so that
+  moving text between documents, as the documents' reorganization
+  does, broke the checks or, worse, left a copy unchecked.  A pull
+  request changing the documents alone does not run
+  `report-decompiled`: `check-figure-anchors`, in `other-checks`, finds
+  every sentence it checks, without a report, and `main`'s full run
+  checks their figures.  Cost: a figure edited by hand in such a
   pull request is caught only on `main`.
 - The function check fails (and CI with it) on any failed function.
   Was a measure that exited zero; changed so that a regression cannot

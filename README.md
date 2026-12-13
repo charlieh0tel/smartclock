@@ -265,6 +265,8 @@ citation in the documents that reaches nothing: a document named by a
 path or name that resolves to none, a section that is no heading or
 lead-in of it, a link's missing file or anchor, in the documents or
 in the code's comments (`tools/citation_check.py`); CI runs it too.
+Neither reads the records of `docs/records/`, kept as they were
+written, but a citation of a record must resolve.
 `make emulator` runs the emulator's clippy and tests; `make
 emulator-wasm` checks it compiles for wasm32, and `make emulator-web`
 builds the browser demo into `target/emulator-web/`, which `make pages`

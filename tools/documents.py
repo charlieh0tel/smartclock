@@ -3,7 +3,10 @@
 The documents are the repository's Markdown files and page sources,
 docs/pages/, tracked or not yet added (but not ignored): all but
 vendor material, third_party/ apart from the README.md each of its
-folders has (third_party/NOTICE), and anything in a dot folder.
+folders has (third_party/NOTICE), the records of docs/records/, kept as
+they were written (docs/records/README.md), and anything in a dot
+folder.  No check reads or rewrites a record's text; paths(records=True)
+gives the records too, for a check that resolves citations of them.
 
 A figure check finds the sentence, table row or generated block that
 quotes its figures by the text around them, wherever in the documents
@@ -45,25 +48,33 @@ DOCUMENTS = ('*.md', 'docs/pages/*.html')
 # vendor material, but for the README.md of each of its folders
 VENDOR = 'third_party'
 VENDOR_README = 'README.md'
+# the records, finished work kept as it was written
+RECORDS = pathlib.PurePosixPath('docs/records')
 # a line opening a scope, or ending one; and one opening a scope, its name
 SCOPE_EDGE = re.compile(r'^<!-- (?:figures (?P<scope>\S+)|end figures) -->$', re.M)
 SCOPE_OPENING = re.compile(r'^<!-- figures (\S+) -->$', re.M)
 
 
-def paths():
-    """The documents' paths, sorted."""
+def paths(records=False):
+    """The documents' paths, sorted, and with records the records'."""
     listed = subprocess.run(
         ['git', '-C', ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', *DOCUMENTS],
         capture_output=True, text=True, check=True).stdout.split('\0')
-    return sorted(ROOT / name for name in set(listed) if name and is_document(pathlib.PurePosixPath(name))
-                  and (ROOT / name).is_file())
+    names = {pathlib.PurePosixPath(name) for name in listed if name}
+    return sorted(ROOT / name for name in names
+                  if (is_document(name) or records and is_record(name)) and (ROOT / name).is_file())
 
 
 def is_document(name):
     """Whether name, a path from the root, is a document's."""
-    if any(part.startswith('.') for part in name.parts):
+    if any(part.startswith('.') for part in name.parts) or is_record(name):
         return False
     return name.parts[0] != VENDOR or (len(name.parts) == 3 and name.name == VENDOR_README)
+
+
+def is_record(name):
+    """Whether name, a path from the root, is a record's."""
+    return name.parts[:len(RECORDS.parts)] == RECORDS.parts
 
 
 @dataclasses.dataclass(frozen=True)

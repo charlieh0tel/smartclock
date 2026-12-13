@@ -2453,7 +2453,8 @@ typedef struct nmea_tps_fields {
   time_of_day time;
   uint16_t week;      /* 10 */
   int32_t seconds;    /* 11: of the week */
-  uint8_t utc_offset; /* 8: GPS less UTC, s, gps_leap_ack's (0x50794) */
+  int8_t utc_offset;  /* 8: GPS less UTC, s, gps_leap_ack's, sign-extended
+                         (0x47a36) */
   int8_t leap_second; /* 7: -1, 0 or 1 */
   oncore_date_fields leap_date; /* 6, with leap_time */
   time_of_day leap_time;

@@ -1587,7 +1587,7 @@ struct nmea_tps_fields {
     struct time_of_day time;
     uint16_t week;
     int32_t seconds;
-    uint8_t utc_offset;
+    int8_t utc_offset;
     int8_t leap_second;
     struct oncore_date_fields leap_date;
     struct time_of_day leap_time;

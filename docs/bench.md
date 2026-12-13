@@ -52,23 +52,11 @@ The two Z380x supplies are substantially the same board, each with a
 Datel UWR-5/4000-D48 converter and an AT&T DC-DC module; their own
 sections below give the details.
 
-The 58503A's is an open-frame quad-output flyback.  Bel's MAP55 data
-sheet (BCD.00564_H, 2024, for the MAP55-4003G7 that succeeds it) rates
-it:
-
-| Output | Rated | Peak | Setting |
-| ------ | ----- | ---- | ------- |
-| +5 V, adjustable 4.7 to 5.6 V | 6 A | 8 A | 5.0 to 5.2 V |
-| +15 V | 2.5 A | 3.5 A | 14.6 to 15.4 V |
-| -5 V | 0.5 A | 1 A | -4.8 to -5.2 V |
-| -15 V | 0.5 A | 1 A | -14.4 to -15.6 V |
-
-55 W continuous, and 90 to 132 or 175 to 264 V AC in.  It needs a
-minimum load of 0.50 A on the main channel, +5 V, "all multiple
-output models, main channel only".  Its
-regulation figures are for loads from 20% to 100%.  So a bench test of the
-supply out of the receiver needs at least 0.50 A drawn from +5 V,
-10 Ω or less.  The -5 V and -15 V outputs come from LM79xx linear
+The 58503A's is an open-frame quad-output flyback.  Its ratings and
+minimum load are on its parts page,
+[`map55-4003.html`](https://charlieh0tel.github.io/smartclock/map55-4003.html).
+A bench test out of the receiver needs at least 0.50 A drawn from +5 V.
+The -5 V and -15 V outputs come from LM79xx linear
 regulators on the output bracket, the -15 V one an LM7915.
 
 ![The 58503A's original power supply, Power-One MAP55-4003, out of the receiver: the outputs at the left, AC input at the right](images/58503A-60001_RevC/58503a-power-supply.jpg)

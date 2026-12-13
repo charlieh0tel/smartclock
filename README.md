@@ -16,6 +16,8 @@ emulated in the browser, at
 · [Tooling](docs/tooling.md)
 · [Monitoring](docs/monitoring.md)
 · [Emulation](docs/emulation.md)
+· [Hardware](docs/hardware.md)
+· [GPS](docs/gps-engines.md)
 
 - **[Firmware](#the-firmware):** nine ROM images read and documented:
   the SCPI trees, the 1 PPS measurement, the disciplining loop, the GPS
@@ -280,6 +282,10 @@ One hub per track, each linking its documents:
   the exporter, and running them.
 - [Emulation](docs/emulation.md): the receivers' own firmware booted on
   a modeled board, on the command line and in a browser.
+- [Hardware](docs/hardware.md): the receivers' boards, oscillators and
+  outputs, as measured on the bench.
+- [GPS](docs/gps-engines.md): the GPS engines inside the receivers, and the
+  crates and programs that stand in for one.
 
 Vendor manuals are in `third_party/`; `097-59551-02` (59551A/58503A)
 and `097-z3801-01` (Z3801A) are the primary references, and

@@ -776,8 +776,8 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
 - The landing page's last box, "In the repository", points to the
   README and then to each of the project's tracks by its hub
   document (`DOCUMENTS` in `tools/pages_index.py`): the firmware
-  notes, `docs/tooling.md`, `docs/monitoring.md` and
-  `docs/emulation.md`.  Reverse
+  notes, `docs/tooling.md`, `docs/monitoring.md`,
+  `docs/emulation.md`, `docs/hardware.md` and `docs/gps-engines.md`.  Reverse
   engineering, its tools and the monitoring programs share one
   repository, and a reader arriving from the pages needs to see
   which is which before the README's detail.  A hub lists one line
@@ -793,9 +793,9 @@ package needs no `Breaks` or `Replaces`, and an upgrade removes
   entry that leaves the site comes last.  It sits in the group whose
   subject it shares rather than in a box of its own, since a box for
   one entry says less than its group does.  Its line is the README's
-  wording for it, not new text.  The hardware group lists the VP
-  Oncore replacement board, `smartclock-oncore-emulator`, the BDM pod,
-  `mc683xx-bdm`, and the VP Oncore's notes, `oncore-vp`.
+  wording for it, not new text.  The hardware group lists the BDM pod,
+  `mc683xx-bdm`, and the VP Oncore's notes, `oncore-vp`; the GPS group
+  the VP Oncore replacement board, `smartclock-oncore-emulator`.
 - Every other page gets a breadcrumb back to the landing page
   (SmartClock, its group, its title), put in by `tools/pages_index.py`
   as it writes the landing page, from the same head tags, rather than

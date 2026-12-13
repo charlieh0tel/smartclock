@@ -197,7 +197,7 @@ def render(netlist_dir):
     lanes = "".join(f"<li>{esc(heading)}</li>" for _, heading in LANES)
     header = f"""<header>
 <p class="eyebrow">SmartClock firmware &middot; FPGA</p>
-<h1>FPGA detail</h1>
+<h1>FPGA Detail</h1>
 <p class="lede">Each of the six SmartClock FPGA designs drawn twice from its decoded netlist: the
 whole chip by function blocks, then the time-interval counter gate by gate, with every element
 listed in full below.  All six come from one generator, in one layout a family, so that the
@@ -249,7 +249,7 @@ tables in <code>tools/fpga/detail_designs.py</code> and the checked references i
 <code>tools/fpga/ref</code>.</footer>
 """ + "\n".join(zoom.dialog("An FPGA drawing, full screen")
                 + ["<script>", zoom.script(ZOOM_MEDIA, ".sheet", *ZOOM_HOME).rstrip("\n"), "</script>"])
-    return document("FPGA detail",
+    return document("FPGA Detail",
                     "Each SmartClock FPGA design's logic in detail: pins, clocks, the count, the divider, "
                     "the register port and the sync logic, drawn from the decoded netlists.",
                     STYLE + EXTRA_STYLE, "detail.py", "fpga-detail", body)

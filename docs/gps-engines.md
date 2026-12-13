@@ -1,0 +1,31 @@
+# GPS
+
+The GPS engines inside the receivers, what their firmware asks of
+them, and the crates and programs that stand in for one.  Each line
+links the page or document that describes it.
+
+- [GPS support architecture](https://charlieh0tel.github.io/smartclock/gps-architecture.html):
+  how the GPS crates fit together, who acts on each setting the
+  receiver sends, and who makes the 1 PPS.
+- [`firmware/gps.md`](firmware/gps.md): how the images talk to their
+  VP Oncore engine, and so what an engine in its place must do.
+- `smartclock-gps`: the wire formats of the GPS engines inside the
+  receivers, Oncore binary and NMEA with Furuno's `$PFEC` sentences:
+  IDs, lengths, checksums, encoders and deframers, a record of what an
+  engine knows in one second and sources of it, and models that stand
+  in for an Oncore and for the Z3815A's Furuno, `no_std`.
+- `smartclock-ubx`: a u-blox receiver's UBX framing and messages both
+  ways, every field decoded, the messages that configure it encoded,
+  and a GPS satellite's navigation subframes too, for a microcontroller
+  and for hosts alike: a codec alone, depending on no other crate here,
+  `no_std`.
+- `smartclock-gps-ublox`: `smartclock-ubx`'s messages made into
+  `smartclock-gps` records, a source of them from a receiver no
+  `SmartClock` holds, `no_std`.
+- `smartclock-gps-feed`: runs a `smartclock-gps` engine on a host and
+  speaks Oncore binary, or the Z3815A's Furuno NMEA, to a
+  `SmartClock`'s engine port, from gpsd, a UBX recording or a made-up
+  sky (`smartclock-gps-feed --help`).
+- [`smartclock-oncore-emulator`](https://github.com/charlieh0tel/smartclock-oncore-emulator):
+  a replacement for the VP Oncore, a board with a u-blox LEA-M8T and an
+  STM32C091, built on these crates.

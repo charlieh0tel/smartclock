@@ -3,11 +3,11 @@
  * written by hand in place of the decompiler's (docs/firmware/README.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/gps/receiver`).
  * The 58503A 3704's over this image's gps record, which the GT-74's
- * sentences' commits fill (docs/firmware/z3815a-4010.md), with this
- * image's own differences where its code has them.  The exported C
- * includes this file after its own, so the types and prototypes it
- * declares are in scope; each function here keeps its generated
- * prototype. */
+ * sentences' commits fill (docs/records/firmware-z3815a-4010-waves.md, "The
+ * function check"), with this image's own differences where its code has them.
+ * The exported C includes this file after its own, so the types and prototypes
+ * it declares are in scope; each function here keeps its generated prototype.
+ */
 
 /* The satellite a channel, 1 to gps.channel_count, tracks, when the
  * status has come fresh and the channel's satellite is available for

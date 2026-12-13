@@ -6,19 +6,19 @@
  *
  * hmon_channels (0x33c9c) is typed through names.tsv as the 58503A's
  * eight-entry hmon_channel_entry table over the Z3815A's own channels
- * (docs/firmware/z3815a-4010.md).  It stays the image's ROM data, as the
- * other typed ROM tables do (status_register_layouts and the rest), and
- * is not a hand-written C object: every reader indexes it in ROM, so a
- * channel past the last -- which the generated cases pass
- * (function_check CHARS) -- reads the same bytes in both copies.  Its
- * convert, add, check and report routines, the monitor averages and the
- * monitor step are written here, with the indirect convert call the
+ * (docs/records/firmware-z3815a-4010-waves.md, "The function check").  It stays
+ * the image's ROM data, as the other typed ROM tables do
+ * (status_register_layouts and the rest), and is not a hand-written C object:
+ * every reader indexes it in ROM, so a channel past the last -- which the
+ * generated cases pass (function_check CHARS) -- reads the same bytes in both
+ * copies.  Its convert, add, check and report routines, the monitor averages
+ * and the monitor step are written here, with the indirect convert call the
  * decompiler drops reconstructed (the function check,
- * docs/firmware/z3815a-4010.md).  hmon_task is the 58503A 3704's with
- * this image's own (below), and the port E link it clocks, the puck's,
- * is this image's own, over its puck record (puck_link, smartclock.h);
- * the GPS 1PPS monitor is the Z3805A's with this image's reference
- * states and its external 1PPS. */
+ * docs/records/firmware-z3815a-4010-waves.md, "The function check").  hmon_task
+ * is the 58503A 3704's with this image's own (below), and the port E link it
+ * clocks, the puck's, is this image's own, over its puck record (puck_link,
+ * smartclock.h); the GPS 1PPS monitor is the Z3805A's with this image's
+ * reference states and its external 1PPS. */
 
 /* hmon_channels' entries, of which hmon_channel_read reads the last for a
  * channel past it: an array size, so #define. */

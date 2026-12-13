@@ -1,8 +1,8 @@
 /* From the 58503A 3704's rewritten/clock.c, the Z3815A 4010's base: of its
  * functions, those the export needs hand-written to compile, each the
- * same in both images (docs/firmware/z3815a-4010.md, "The export and the
- * checks"), with the static helpers they use.  Its comments' addresses are the
- * Z3815A's, moved from the 58503A's through image_diff's matches. */
+ * same in both images (docs/records/firmware-z3815a-4010-waves.md, "The export
+ * and the checks"), with the static helpers they use.  Its comments' addresses
+ * are the Z3815A's, moved from the 58503A's through image_diff's matches. */
 
 /* The clock record, written by hand in place of the decompiler's
  * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,

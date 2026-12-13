@@ -4,11 +4,11 @@
  * The Z3815A runs two SCPI sessions, each its task's: scpi_task's on
  * DUART channel B, device 3, the SCPI port, and sci_scpi_task's on the
  * SCI, device 0, the console, when root_task does not give the console
- * to pForth (docs/firmware/z3815a-4010.md).  Each session's cells are
- * the same layout: its echo text, then port_error_reports, the prompt
- * setting, the last input, the repeat, the status byte and its enable,
- * the line and its pointers and the prompt text (0x103260 and 0x10348c
- * on, structures.md, "The SCPI session"). */
+ * to pForth (docs/records/firmware-z3815a-4010-waves.md, "The function check").
+ * Each session's cells are the same layout: its echo text, then
+ * port_error_reports, the prompt setting, the last input, the repeat, the
+ * status byte and its enable, the line and its pointers and the prompt text
+ * (0x103260 and 0x10348c on, structures.md, "The SCPI session"). */
 
 /* The SCPI port's object in ROM: console_port_read, its method table at
  * 0x3c2cc, then the prompts (structures.md, "The SCPI lexer's token and

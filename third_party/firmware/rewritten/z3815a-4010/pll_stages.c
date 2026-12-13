@@ -3,12 +3,13 @@
  * measures the frequency at each point, and the gain it gives the loop;
  * and the 58503A 3704's stages as this image changes them: coarse and
  * fine, the normal loop, holdover and its recovery, and the GPS
- * reference's view (docs/firmware/loop.md; docs/firmware/z3815a-4010.md).
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
- * "Hand-written C"); each keeps its generated prototype.  The floating
- * arithmetic is calls to the image's soft-float routines
- * (docs/firmware/softfloat.md): float_subtract_reversed(a, b) is b - a,
- * float_divide_reversed(a, b) and double_divide_reversed(a, b) b / a. */
+ * reference's view (docs/firmware/loop.md;
+ * docs/records/firmware-z3815a-4010-waves.md, "The function check"). Written by
+ * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * C"); each keeps its generated prototype.  The floating arithmetic is calls to
+ * the image's soft-float routines (docs/firmware/softfloat.md):
+ * float_subtract_reversed(a, b) is b - a, float_divide_reversed(a, b) and
+ * double_divide_reversed(a, b) b / a. */
 
 /* The EFC's full range, 2^20 DAC counts, as a float; the calibration's
  * nine steps of a ninth of it and its tenth points; and the ADC's two

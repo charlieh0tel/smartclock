@@ -1,9 +1,10 @@
 /* pllc's side of the SCPI settings, the firmware's own "pll_scpi": what of
  * it is this image's own, the rest common/pllc.c's and the decompiler's
- * (docs/firmware/z3815a-4010.md).  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); the exported C
- * includes this file after its own, so the types and prototypes it declares
- * are in scope; each function here keeps its generated prototype. */
+ * (docs/records/firmware-z3815a-4010-waves.md, "The function check").  Written
+ * by hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * C"); the exported C includes this file after its own, so the types and
+ * prototypes it declares are in scope; each function here keeps its generated
+ * prototype. */
 
 /* Sends the descriptor's GPS request to gpsx_exchange, its arguments in
  * pll_scpi_gps_arguments by the request; 1 when sent, else 0 and in

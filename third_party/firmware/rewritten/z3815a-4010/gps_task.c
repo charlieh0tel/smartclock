@@ -2,12 +2,12 @@
  * place of a sentence to the engine, here those that fill
  * gps_request_step's arguments for a ZDA or a GLL from the request and
  * the engine's time or position (docs/firmware/gps.md;
- * docs/firmware/z3815a-4010.md).  common/gps_task.c holds what the
- * images share.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
- * `applications/gps/task`).  The exported C includes this file after its
- * own, so the types and prototypes it declares are in scope; each
- * function here keeps its generated prototype. */
+ * docs/records/firmware-z3815a-4010-waves.md, "The function check").
+ * common/gps_task.c holds what the images share.  Written by hand in place of
+ * the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * docs/firmware/modules.md, `applications/gps/task`).  The exported C includes
+ * this file after its own, so the types and prototypes it declares are in
+ * scope; each function here keeps its generated prototype. */
 
 /* The arguments' places: ZDA's time and its day, month and year; GLL's
  * latitude and longitude. */

@@ -390,7 +390,8 @@ unpacked into `0x100400` to `0x10ac50`.
   tries) answering -200 when the last try's status shows an error.
   The primary's `:DIAGnostic:TEST:FLASh?` erases and programs the block
   at `0x4000` through its own copies of the two in RAM, which its reset
-  unpacks (`z3815a-4010.md`).  The harness models the part
+  unpacks (`../records/firmware-z3815a-4010-waves.md`, "The function
+  check").  The harness models the part
   (`harness.WordFlash`).
 
 On 2026-09-28 the bench Z3801A was taken into the installer and back,

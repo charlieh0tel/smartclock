@@ -3,10 +3,10 @@
  * place of the decompiler's (docs/firmware/README.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/gps/reports`).  The 58503A
  * 3704's over this image's gps record and command log
- * (docs/firmware/z3815a-4010.md), with this image's own texts and
- * columns.  The exported C includes this file after its own, so the types
- * and prototypes it declares are in scope; each function here keeps its
- * generated prototype. */
+ * (docs/records/firmware-z3815a-4010-waves.md, "The function check"), with this
+ * image's own texts and columns.  The exported C includes this file after its
+ * own, so the types and prototypes it declares are in scope; each function here
+ * keeps its generated prototype. */
 
 /* The divisors that make the receiver's integer units printable: tenths
  * (DOPs) and hundredths (cm to m). */

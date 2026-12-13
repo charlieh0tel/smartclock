@@ -270,23 +270,6 @@ emulator-wasm` checks it compiles for wasm32, and `make emulator-web`
 builds the browser demo into `target/emulator-web/`, which `make pages`
 publishes ([`docs/emulator.md`](docs/emulator.md)).
 
-## Documentation
-
-One hub per track, each linking its documents:
-
-- [Firmware notes](docs/firmware/README.md): the firmware images read:
-  the loop, the 1 PPS, GPS, pForth, the rewrite.
-- [Tooling](docs/tooling.md): the tools that read the firmware, FPGAs
-  and board, and check what is written.
-- [Monitoring](docs/monitoring.md): the daemon, the browser view and
-  the exporter, and running them.
-- [Emulation](docs/emulation.md): the receivers' own firmware booted on
-  a modeled board, on the command line and in a browser.
-- [Hardware](docs/hardware.md): the receivers' boards, oscillators and
-  outputs, as measured on the bench.
-- [GPS](docs/gps-engines.md): the GPS engines inside the receivers, and the
-  crates and programs that stand in for one.
-
 Vendor manuals are in `third_party/`; `097-59551-02` (59551A/58503A)
 and `097-z3801-01` (Z3801A) are the primary references, and
 [`third_party/NOTICE`](third_party/NOTICE) lists the rest.

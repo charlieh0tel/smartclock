@@ -23,7 +23,7 @@ fn integers_keep_their_leading_plus() {
 #[test]
 fn the_oven_current_coefficient_is_a_plain_real() {
     // `:DIAGnostic:ROSCillator:TCOefficient?` on the bench 58503A, a
-    // constant held in EEPROM (`docs/efc.md`, "The reported tempco").
+    // constant held in EEPROM (`docs/records/efc-regression.md`, "The reported tempco").
     assert!((parse::real("-3.36500E+001").expect("real") + 33.65).abs() < 1e-9);
 }
 

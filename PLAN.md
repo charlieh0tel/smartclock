@@ -493,7 +493,7 @@ span is the firmware's timing.  Method and checks: `docs/stability.md`.
 - The tempco page, which estimated c from a log, was removed: the
   logged EFC already contains c times the current, so over intervals of
   minutes a regression of the EFC on the current reads back the stored c
-  rather than measuring what the oscillator needs (`docs/efc.md`,
+  rather than measuring what the oscillator needs (`docs/records/efc-regression.md`,
   "The regression").
 - The live page's TI band (the range's locked mean, shaded a standard
   deviation either side, behind the trace) is pooled from each
@@ -2682,7 +2682,7 @@ stands in for one.
   probing pin 14, where pin 84 goes, the 58503A's back-side photo, and
   whether its board matches the Z3805A's round U17 and U18.
 - **The health monitor's oven-current cadence:** 0.78 s per the
-  rewritten 58503A 3704 C (`docs/efc.md`), against two earlier bench
+  rewritten 58503A 3704 C (`docs/records/efc-regression.md`), against two earlier bench
   RAM reads suggesting once per 10 s.  To be read on the bench; not yet
   done.
 - **The rewritten C as a whole:** it was written one image at a time,

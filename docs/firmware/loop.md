@@ -430,7 +430,7 @@ SCPI command.
 
 The 58503A images 3633 and 3704 apply the same term (`console.md`,
 "The 58503A image"), and the bench 58503A does: setting the coefficient
-to 0 moved its DAC word by c·s at the next update (`efc.md`, "The
+to 0 moved its DAC word by c·s at the next update (`../records/efc-regression.md`, "The
 regression").  The Z3805A's loop reads channel 3 of its monitors
 (`adc_average`, `0x2410e`), the oscillator current, and 3704's channel
 6, `Primary oven current` (`0x222a6`); each is the 0.1 / 0.9
@@ -916,7 +916,7 @@ The update's c·s term ("s, the oscillator current") is in: c is
 update, s the oscillator current, `--oven-current` held constant or,
 in a replay, the log's.  s is the health monitor's average,
 s ← 0.1·fresh + 0.9·s, taken once every 0.78 s update of the
-channel, a time constant of about 7.4 s (`../efc.md`, "The
+channel, a time constant of about 7.4 s (`../records/efc-regression.md`, "The
 regression").  B is set to u − c·s at the
 start, as on the loop's entry, so a constant s moves nothing and c
 acts only through changes of s.

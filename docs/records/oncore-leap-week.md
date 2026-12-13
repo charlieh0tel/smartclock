@@ -5,9 +5,9 @@ Time Reset; its time of day ran 1 s slow for about eight minutes.  The
 trigger matches the Oncore's known 256-week leap-week alias at UTC
 midnight, but the eight minutes need more than that alias's documented
 one-second anomaly.
-[`running.md`](running.md#time-reset-at-a-gps-week-boundary) explains
+[`running.md`](../running.md#time-reset-at-a-gps-week-boundary) explains
 Time Reset and how to clear it;
-[`firmware/58503a-3704.md`](firmware/58503a-3704.md#time-reset-and-the-oncores-time)
+[`firmware/58503a-3704.md`](../firmware/58503a-3704.md#time-reset-and-the-oncores-time)
 gives the firmware's check and its addresses.
 
 The unit has firmware 3704-C and a Motorola Oncore B4121P1115 engine, an
@@ -65,7 +65,7 @@ reference time.  After a mismatch, it compares
 every second.  A second mismatch in a row sets the clock from the
 Oncore's time and raises Time Reset.  When the guards allow, the
 reset comes at :15
-([`firmware/58503a-3704.md`](firmware/58503a-3704.md#time-reset-and-the-oncores-time),
+([`firmware/58503a-3704.md`](../firmware/58503a-3704.md#time-reset-and-the-oncores-time),
 from `clock_check_against_gps` and its callers in the decompiled
 C).  Both steps came there.
 
@@ -157,8 +157,8 @@ or something else failed:
 The 58503A's own leap scheduling cannot explain this event.  It decodes
 no leap fields, acts only on the Oncore's pending flag `@@Bj`, and
 books leaps for a quarter's end
-([`firmware/58503a-3704.md`](firmware/58503a-3704.md#time-reset-and-the-oncores-time)).
-The emulator ([`emulator.md`](emulator.md)) ran it with this unit's
+([`firmware/58503a-3704.md`](../firmware/58503a-3704.md#time-reset-and-the-oncores-time)).
+The emulator ([`emulator.md`](../emulator.md)) ran it with this unit's
 EEPROM and a synthetic Oncore (`@@Bj` 0, a correct 2026 date, no WN_LSF model) from 2026-10-24 23:35
 UTC, and `*STB?` stayed 0 through 00:25.  This narrow control says
 nothing about the races or the Oncore.

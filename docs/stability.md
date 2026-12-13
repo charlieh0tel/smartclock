@@ -46,17 +46,8 @@ receiver).
   so a receiver power-cycled and relocked wholly inside a gap is not
   seen.  The rows up to 3 h before a range are read too, to find a
   start just before it.  The curve carries how many starts the range
-  held and how much was left out.  On the bench 58503A's log from 20
-  September to 25 October 2026 that found eight starts, 15.3 h in all:
-  the power cycles of 26 September and 11 October and the power loss
-  of 25 October (locked until 21:20:24 UTC, `PowerUp` from 21:22:28,
-  locked at 21:40:44); its holdovers, the longest 163 s, were not.
-  Over the half day of 25 October the start-up moved MDEV at 1000 s
-  from 3.80 to 4.33 × 10⁻¹², the loop at 150 s having held the phase
-  tighter.  Over the whole log ADEV moved under 2 % and MDEV up to 8 %
-  (lower at 200 s, higher by 5 % from 2000 to 10 000 s), and MTIE at
-  10 to 50 s fell from 2.9 to 14 µs to 100 to 150 ns: those excursions were
-  the phase pulling in after lock.
+  held and how much was left out
+  (`records/stability-bench-logs.md`, "The start-up").
 - **A hole stays a hole.**  Readings go on a time-indexed grid, so a
   missing reading is an empty slot, not a phase step.
 - **A grid point with no reading near it stays empty.**  Nearest wins
@@ -86,9 +77,9 @@ at most the newest 500 000 runs (about two months), and says when a
 range held more.  The receiver updates every ten seconds and is polled
 every second, so a run is normally one update.  Two or three updates
 that land on the same value make one run, though: the 58503A's interval
-is coarse, and a week held 227 such pairs and 3 triples.  Read as one reading, each
-left a hole, and the modified deviation, which needs `3 m` readings in a
-row, stopped at 2000 s where ADEV ran to 50 000.  So a run held for two
+is coarse.  Read as one reading, each leaves a hole, and the modified
+deviation needs `3 m` readings in a row (`records/stability-bench-logs.md`,
+"Updates that land alike").  So a run held for two
 or three update periods is that many readings, if it was measured
 throughout, in one state, polled without a miss and as often as its
 length says, and only on a receiver polled at least three times an
@@ -116,33 +107,9 @@ kept, labeled, because data sheets quote it.  Both are checked against
 allantools' `mdev` and `tdev` and Table 31's modified Allan and time
 deviation columns.
 
-Measured on the bench 58503A, 25 September 2026: one hour of
-`:DIAGnostic:PTIMe:TINTerval?` (the one-second reading) beside
-`:SYNChronization:TINTerval?`, one pass a second through the daemon.
-
-- The ten-second value is the mean of the ten one-second readings
-  ending one poll before it appears, to 0.15 ns rms over 352 holds --
-  the reply's 0.1 ns rounding.
-- The one-second readings run −72.5 to +45 ns, standard deviation
-  30.6 ns, the GPS engine's sawtooth uncorrected.
-- allantools on both series:
-
-  | tau, s | ADEV, 1 s readings | ADEV, 10 s means | MDEV, 1 s readings | MDEV, 10 s means |
-  | ------ | ------------------ | ---------------- | ------------------ | ---------------- |
-  | 10 | 5.34e-9 | 1.68e-9 | 1.69e-9 | 1.68e-9 |
-  | 20 | 2.60e-9 | 7.44e-10 | 5.57e-10 | 5.39e-10 |
-  | 50 | 1.03e-9 | 3.18e-10 | 1.68e-10 | 1.64e-10 |
-  | 100 | 5.25e-10 | 1.67e-10 | 6.89e-11 | 6.72e-11 |
-  | 200 | 2.71e-10 | 8.19e-11 | 2.76e-11 | 2.74e-11 |
-  | 500 | 1.08e-10 | 3.06e-11 | 6.02e-12 | 6.02e-12 |
-
-  MDEV agrees to 1 to 3 % at every tau, the difference being the count
-  of windows.  ADEV from the means is 3.1 to 3.5 times lower at every
-  tau to 500 s (√10 is 3.16), because white phase noise dominates the
-  whole range: the one-second ADEV falls as 1/τ from 5.2 × 10⁻⁸ at 1 s
-  all the way out.  On this receiver the plain Allan deviation of the
-  record is not that of the 1 PPS anywhere measured; MDEV is exact
-  throughout.
+Measured on the bench 58503A on 2026-09-25, MDEV of the ten-second
+means agrees with that of the one-second readings and ADEV does not
+(`records/stability-bench-logs.md`, "The ten-second mean").
 
 The short end of every curve is the receiver's 1 PPS against the GPS
 engine's.  The 58503B specifications (097-58503-12, chapter 4) give
@@ -151,9 +118,10 @@ probability" and 1 PPS edge jitter as "<750 ps rms" (the divided-down
 OCXO, not the interval to GPS).  The engine's pulse carries an
 uncorrected sawtooth the Oncore reports as "-128 .. 127 ns"
 (`VPCommands.pdf`, @@Bn/@@En); no path from that report into the
-interval was found in the firmware.  A locked bench 58503A read -62 to +81 ns
-over six hours, with reading-to-reading jumps up to 94 ns, within the
-110 ns; so an MTIE of ~100 ns at short tau meets the specification,
+interval was found in the firmware.  A locked bench 58503A stayed
+within the 110 ns (`records/stability-bench-logs.md`, "The 1 PPS
+against the specification"); so an MTIE of ~100 ns at short tau meets
+the specification,
 and that jitter is the deviations' short-tau floor.
 
 TDEV has its own chart under the sigma-y chart, sharing tau axis and

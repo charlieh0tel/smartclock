@@ -3,8 +3,8 @@
 # ///
 """Makes a bench trial's image: a whole-flash image with one word
 changed and its lane sums fixed, so that a run writes the word's sector
-pair and the one holding the sums (tools/bdm/README.md, "A bench
-trial").
+pair and the one holding the sums (docs/records/bdm-bench-trial.md, "A
+bench trial").
 
     python3 -I tools/bdm/trial_image.py IMAGE OUT [--address ADDRESS] [--word WORD]
 

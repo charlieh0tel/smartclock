@@ -5,6 +5,7 @@ measured, and when.  The documents it led to say what holds now.
 
 | File | What |
 | ---- | ---- |
+| [`bdm-bench-trial.md`](bdm-bench-trial.md) | `tools/bdm`'s flash trial on a 58503A through the BDM pod, 2026-11-22, and its adversarial review |
 | [`cpu-core-brief.md`](cpu-core-brief.md) | the brief for mc683xx, the emulator's CPU32 core, and what came of each part |
 | [`efc-regression.md`](efc-regression.md) | the 58503A's EFC count against ambient and the oven current, the reported tempco, and why its holdover was not the oscillator |
 | [`oncore-leap-week.md`](oncore-leap-week.md) | the 58503A's Time Reset at the end of GPS week 2441, 2026-10-25, and the 256-week leap-parameter bugs it resembles |

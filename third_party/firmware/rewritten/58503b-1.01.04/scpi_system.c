@@ -411,7 +411,7 @@ int32_t scpi_set_SYSTem_PON(void* parameters, void* response, scpi_call* call) {
 }
 
 /* :PRINt?: requests scpi_param_SYSTem_PRINt with no value, answers 0, and
- * prints the status screen of status_print_snapshot to the console, where
+ * prints the status screen of status_screen_snapshots[1] to the console, where
  * the 58503A's passes 0 (0x405fa). */
 int32_t scpi_query_SYSTem_PRINt(void* parameters, void* response,
                                 scpi_call* call) {

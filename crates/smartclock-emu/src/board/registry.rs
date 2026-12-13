@@ -352,8 +352,8 @@ mod tests {
     const BOARD_FILES: usize = 8;
 
     /// The device types the board files name that neither registry has
-    /// yet: none since the Z3815A's GPS engine, `furuno-gt74`, was
-    /// written (boards/README.md).
+    /// yet, which the net check skips (boards/README.md): none since the
+    /// Z3815A's GPS engine, `furuno-gt74`, was written.
     const UNWRITTEN_TYPES: [&str; 0] = [];
 
     /// The repository's board files, in order.

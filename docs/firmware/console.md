@@ -661,7 +661,7 @@ The bench receiver applies the term.  Read from it with
 average at `0x101fc0` 110.36, then 110.44 twenty seconds later.
 Setting `:DIAGnostic:ROSCillator:TCOefficient` to 0 then moved
 `EFControl:ABSolute?` by +3726 at the next update, against 3728
-predicted, and restoring −33.65 moved it back (`efc.md`, "The
+predicted, and restoring −33.65 moved it back (`../records/efc-regression.md`, "The
 regression").  In the code, of the three sites, `0x44848` is in
 `startup_pll` and `0x44a54` in `pll_normal`'s entry, which sets B to u
 less c·s once when the stage starts; the steady update is `0x44d7c`,

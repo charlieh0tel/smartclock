@@ -197,7 +197,7 @@ impl<T: Transport> Device<T> {
     /// name, not a temperature coefficient: the constant `c` in the
     /// loop's EFC term `c.s`, in EFC counts per unit of oscillator
     /// current, set by a calibration and held in EEPROM; nothing in the
-    /// firmware learns it (`docs/efc.md`, "The reported tempco").
+    /// firmware learns it (`docs/records/efc-regression.md`, "The reported tempco").
     pub fn oven_tempco(&mut self) -> Result<Option<f64>> {
         self.ask_optional(CommandId::OvenTempco)?
             .map(|l| parse::real(&l))

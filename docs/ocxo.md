@@ -75,17 +75,8 @@ The EFC input is a -5 V to +5 V span covering at least ±2.0x10^-7,
 which across the 2^20 counts of the receiver's internal value is about
 3.8x10^-13 per count.
 
-On this unit both ends are measured (`efc.md`).  The receiver drives
-the pin at 6.33 uV per count, crossing 0 V at +37.6 percent and
-reaching 4.568 V at count 0.  The oscillator pulls -6.22x10^-8 per
-volt, 1.55 times the specified minimum, or 3.94x10^-13 per count.
-Since a retrim on 2026-09-26 with the EFC input grounded, the receiver
-locks with the pin within millivolts of 0 V and has 2.84x10^-7 of pull
-below it, measured.
-
-Ground the EFC input, do not leave it floating, when trimming the
-crystal: a trim against a floating input landed 3.7x10^-7 from where
-the receiver needed it, and the receiver drove its EFC to full scale.
+What the bench unit's receiver drives and pulls, measured, and why to
+trim the crystal with the EFC input grounded, are in `efc.md`.
 
 ## The Z3801A's oscillator is a different part
 

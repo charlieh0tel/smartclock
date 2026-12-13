@@ -81,11 +81,11 @@ a time axis by construction: one request buckets them all in the same
 pass, so their x values are identical; separate requests would each
 compute bucket boundaries from their own end time.  The other series
 the receiver logs, such as the oven current, the EFC in raw counts and
-the oven current coefficient (`efc.md`, "The reported tempco"), are
-offered but not drawn until chosen.  The cursor moves across the stack
-together and a drag on any plot zooms all of them.  EFC against
-internal temperature is the most useful pairing; `efc.md` has what
-that comparison showed.
+the oven current coefficient (`records/efc-regression.md`, "The
+reported tempco"), are offered but not drawn until chosen.  The cursor
+moves across the stack together and a drag on any plot zooms all of
+them.  EFC against internal temperature is the most useful pairing;
+`records/efc-regression.md` has what that comparison showed.
 
 The time range works as in Grafana's dashboards.  It is "the last N
 units" up to now -- presets from an hour to thirty days and `all` fill

@@ -600,7 +600,7 @@ has the same term, on the same current renumbered as channel 6.
 setting `:DIAGnostic:ROSCillator:TCOefficient` to 0 moved
 `EFControl:ABSolute?` by +3726 at the next update, 3728 predicted from
 the coefficient and the oven-current average read from its RAM, and
-restoring −33.65 moved it back (`efc.md`, "The regression").
+restoring −33.65 moved it back (`records/efc-regression.md`, "The regression").
 
 ## 11. The two Z380x units that track weakly or not at all
 

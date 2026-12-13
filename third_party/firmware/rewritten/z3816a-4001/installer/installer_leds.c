@@ -1,9 +1,9 @@
 /* From the Z3815A 4010's rewritten/installer/installer_leds.c, the Z3816A
  * 4001's own beside common/'s: the installer's output latch writers, on the
  * latch's shadow in boot_selftest.latch, the same in both images, the USA
- * installer the Z3815A's copies (docs/firmware/z3816a-4001.md, "The function
- * check").  Its comments' addresses are the Z3816A's.  Each keeps its
- * generated prototype. */
+ * installer the Z3815A's copies (docs/records/firmware-z3816a-4001-waves.md,
+ * "The function check").  Its comments' addresses are the Z3816A's.  Each keeps
+ * its generated prototype. */
 
 /* Sets the latch's bits given, or clears them, and writes it
  * (installer::0x100fba). */

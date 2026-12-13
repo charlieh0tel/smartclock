@@ -2,8 +2,8 @@
  * common/eeprom.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  From the 58503A 3704's rewritten/eeprom.c: the EEPROM's byte
  * write and its write a page at a time, the same in both images
- * (docs/firmware/z3816a-4001.md, "The function check").  Each keeps its
- * generated prototype. */
+ * (docs/records/firmware-z3816a-4001-waves.md, "The function check").  Each
+ * keeps its generated prototype. */
 
 /* Writes a byte to the EEPROM and polls until it reads back, five tries,
  * raising STATUS_EEPROM_WRITE_FAILURE on a failure (0x408fe). */

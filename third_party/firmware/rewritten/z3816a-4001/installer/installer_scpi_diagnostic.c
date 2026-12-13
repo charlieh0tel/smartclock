@@ -3,8 +3,8 @@
  * installer_scpi_set_DIAGnostic_DOWNload, installer_flash_erase_block,
  * installer_scpi_set_DIAGnostic_ERASe and
  * installer_scpi_query_DIAGnostic_ERASe, the same in both images, the USA
- * installer the Z3815A's copies (docs/firmware/z3816a-4001.md, "The function
- * check").  Each keeps its generated prototype.
+ * installer the Z3815A's copies (docs/records/firmware-z3816a-4001-waves.md,
+ * "The function check").  Each keeps its generated prototype.
  *
  * The flash is one part, 16 bits wide, from 0x0, which takes a command in a
  * word's low byte, Intel's command set as this code gives it, the part not

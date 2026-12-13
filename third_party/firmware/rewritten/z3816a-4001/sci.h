@@ -2,9 +2,9 @@
  * common/'s: what the SCI driver shares with its installer's copy (sci.c,
  * installer/installer_sci.c), SCCR0's baud divisors and a character's time at
  * each, the mark parity bit, and the counted write's device minor, the same
- * here (docs/firmware/z3816a-4001.md, "The link check").  The exported C
- * includes the hand-written headers after its own declarations and before the
- * hand-written .c files, so every one of them can use it. */
+ * here (docs/records/firmware-z3816a-4001-waves.md, "The link check").  The
+ * exported C includes the hand-written headers after its own declarations and
+ * before the hand-written .c files, so every one of them can use it. */
 
 /* The SCI's baud divisors for SCCR0 (MC68331UM D.4.4), and a character's
  * time at each in timer counts, which the end of transmission waits. */

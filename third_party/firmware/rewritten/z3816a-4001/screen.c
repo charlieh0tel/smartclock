@@ -6,14 +6,14 @@
  * entries, 10 bytes, its TFOM kept as tfom_code's digit, its column headings
  * and elevation mask line and its height, which go by gps.engine, its GPS 1PPS
  * row, its reference states, its time line's marks and its health parts' bits,
- * words (docs/firmware/z3816a-4001.md, "The function check").  Its comments'
- * addresses are the Z3816A's.  Each function keeps its generated prototype.
- * With them, from the 58503A 3704's and the Z3815A 4010's rewritten/screen.c,
- * of its functions, those the Z3816A's code carries (identical or relocated by
- * image_diff, or changed with the same instructions), with the static helpers
- * they use, each the same here but where its comment says otherwise
- * (docs/firmware/z3816a-4001.md, "The link check").  Their comments' addresses
- * are the Z3816A's. */
+ * words (docs/records/firmware-z3816a-4001-waves.md, "The function check"). Its
+ * comments' addresses are the Z3816A's.  Each function keeps its generated
+ * prototype. With them, from the 58503A 3704's and the Z3815A 4010's
+ * rewritten/screen.c, of its functions, those the Z3816A's code carries
+ * (identical or relocated by image_diff, or changed with the same
+ * instructions), with the static helpers they use, each the same here but where
+ * its comment says otherwise (docs/firmware/z3816a-4001.md, "The link check").
+ * Their comments' addresses are the Z3816A's. */
 
 /* The unit format_si appends for seconds. */
 static char* const SCREEN_SECONDS = "s";

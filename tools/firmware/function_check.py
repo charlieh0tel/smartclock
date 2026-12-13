@@ -4877,8 +4877,8 @@ MEANT_ELSEWHERE: dict[str, frozenset[tuple[str, str]]] = {
             *(("fine", f"fine_readings[{index}]") for index in range(3)),
         }
     ),
-    # the Z3816A's, the 58503A's types (docs/firmware/z3816a-4001.md,
-    # "The function check")
+    # the Z3816A's, the 58503A's types
+    # (docs/records/firmware-z3816a-4001-waves.md, "The function check")
     "z3816a-4001": frozenset(
         {
             ("enter_holdover", "gps.status_reported"),

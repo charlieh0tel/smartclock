@@ -3,8 +3,8 @@
  * (docs/firmware/rewrite.md, "Shared C").  The bodies of the installer's
  * copies of C's wrapper of the status register, which the decompiler cannot
  * write, the same in the Z3815A 4010, the USA installer the Z3815A's copies
- * (docs/firmware/z3816a-4001.md, "The function check").  Each keeps its
- * generated prototype. */
+ * (docs/records/firmware-z3816a-4001-waves.md, "The function check").  Each
+ * keeps its generated prototype. */
 
 /* Masks every interrupt in supervisor mode; returns the status register
  * as it was (installer::0x100e7a), its condition codes its caller's: the body

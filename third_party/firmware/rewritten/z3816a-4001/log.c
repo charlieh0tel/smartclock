@@ -2,15 +2,16 @@
  * the same in every image (docs/firmware/rewrite.md, "Shared C").  From the
  * 58503A 3704's rewritten/log.c: log_erase and log_event, which log a format
  * by its address, the image's text at its own address, where the decompiler's
- * reading passes a copy of the text (docs/firmware/z3816a-4001.md, "The
- * function check").  Its comments' addresses are the Z3816A's.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
- * C"); each keeps its generated prototype. With them, from the 58503A 3704's
- * rewritten/log.c, of its functions, those the Z3816A's code carries
- * (identical or relocated by image_diff, or changed with the same
- * instructions), with the static helpers they use, each the same here but
- * where its comment says otherwise (docs/firmware/z3816a-4001.md, "The link
- * check").  Their comments' addresses are the Z3816A's. */
+ * reading passes a copy of the text
+ * (docs/records/firmware-z3816a-4001-waves.md, "The function check").  Its
+ * comments' addresses are the Z3816A's.  Written by hand in place of the
+ * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * generated prototype. With them, from the 58503A 3704's rewritten/log.c, of
+ * its functions, those the Z3816A's code carries (identical or relocated by
+ * image_diff, or changed with the same instructions), with the static helpers
+ * they use, each the same here but where its comment says otherwise
+ * (docs/firmware/z3816a-4001.md, "The link check").  Their comments' addresses
+ * are the Z3816A's. */
 
 /* The event log: LOG_PAGES pages of three entries, 64 bytes each, in the
  * EEPROM from 0x400d80 (log_page_read), as the 58503A's. */

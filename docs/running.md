@@ -203,18 +203,8 @@ start once to convert it.  Converting takes a few seconds per log,
 during which the receiver is not read, and leaves the file smaller.  The same holds for the sensor log and
 `smartclock-sensord`, whose first schema with integer timestamps is 2.
 
-Up to 1.6.11, one package, `smartclockmon`, carried every program but
-the simulator.  From 1.7.0, `smartclock-cli` is in `smartclock-utils`,
-which takes the file over from the older package (`Replaces` and
-`Breaks` on any `smartclockmon` older than itself), and `smartclockmon`
-requires it.  Install both at once, from files or with
-`sudo apt install smartclockmon` from the APT repository.  With
-`dpkg -i` rather than apt, name `smartclockmon` first, or pass
-`--auto-deconfigure`: given `smartclock-utils` first, dpkg refuses it,
-since it breaks the `smartclockmon` still installed.  An upgrade
-that will not add a package keeps `smartclockmon` back at the old
-version instead: `apt-get upgrade` does, and so does
-unattended-upgrades; `apt upgrade` and `apt full-upgrade` add it.
+`smartclock-utils` has `Replaces` and `Breaks` on any `smartclockmon`
+older than itself, which carried `smartclock-cli` up to 1.6.11.
 
 ## What the daemon does to the receiver
 

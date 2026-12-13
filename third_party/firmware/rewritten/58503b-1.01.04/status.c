@@ -1,12 +1,12 @@
 /* From common/status.c, the 58503B 1.01.04's own beside common/'s, as the
  * Z3817A 3752's: of the status system's routines, those the function check
  * finds the decompiler's reading wrong for, each the same in both images
- * (docs/firmware/58503b-1.01.04.md, "The function check").  Each keeps its
- * generated prototype.  With them, from other images' rewritten C, of its
- * functions, those the 58503B's code carries identical or relocated, with the
- * static helpers they use (docs/firmware/58503b-1.01.04.md, "The link list");
- * their comments' addresses are the 58503B's, but where they name another
- * image. */
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").  Each
+ * keeps its generated prototype.  With them, from other images' rewritten C, of
+ * its functions, those the 58503B's code carries identical or relocated, with
+ * the static helpers they use (docs/firmware/58503b-1.01.04.md, "The link
+ * list"); their comments' addresses are the 58503B's, but where they name
+ * another image. */
 
 /* Sets a register's enable from nv_settings, reporting -300 to a source
  * that may not (0x48376). */

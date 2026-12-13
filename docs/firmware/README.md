@@ -504,7 +504,8 @@ part of what they change.  In order:
    folder: the export includes common/'s headers and bindings and none
    of its C (the Z3817A 3752, the Z3816A 4001 and the 58503B 1.01.04
    until each joined, `z3817a-3752.md`,
-   `../records/firmware-z3816a-4001-waves.md` and `58503b-1.01.04.md`;
+   `../records/firmware-z3816a-4001-waves.md` and
+   `../records/firmware-58503b-1.01.04-waves.md`;
    the Z3816A's installer is entered with `SmartClockInstaller.java
    0x8000 0x1013a2`, `z3816a-4001.md`).  `without=NAME`
    leaves out the file of that name from those folders: a header, for

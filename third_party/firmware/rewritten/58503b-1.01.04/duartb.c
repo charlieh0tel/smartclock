@@ -2,8 +2,8 @@
  * common/'s: DUART channel B's settings' restrictions, which the 58503B's
  * code carries relocated, on duartb_settings, the record their code
  * addresses, though this image has no DUART and nothing else refers to it
- * (docs/firmware/58503b-1.01.04.md, "The link list").  Its comments'
- * addresses are the 58503B's.  Each keeps its generated prototype. */
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The link list").  Its
+ * comments' addresses are the 58503B's.  Each keeps its generated prototype. */
 
 /* With the serial port restricted, eight bits and a parity cannot both
  * be: a parity set clears eight bits (0x406a8). */

@@ -7,11 +7,11 @@
  * where the image tests for none; and the response decoder, the Z3816A's
  * (relocated), which finds the message itself in the framing buffer it
  * is given, where the decompiler passed each decoder its arguments in
- * 2-byte slots (docs/firmware/58503b-1.01.04.md, "The function check").
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
- * "Hand-written C"); each keeps its generated prototype.
- * With them, from other images' rewritten C, of its functions, those the
- * 58503B's code carries identical or relocated, with the static helpers
+ * 2-byte slots (docs/records/firmware-58503b-1.01.04-waves.md, "The function
+ * check"). Written by hand in place of the decompiler's
+ * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * prototype. With them, from other images' rewritten C, of its functions, those
+ * the 58503B's code carries identical or relocated, with the static helpers
  * they use (docs/firmware/58503b-1.01.04.md, "The link list"); their
  * comments' addresses are the 58503B's, but where they name another
  * image. */

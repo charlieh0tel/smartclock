@@ -1303,10 +1303,10 @@ figures: `docs/firmware/rewrite.md`; the toolchain:
   them, dropped the image's copies of what `common/` defines, named
   what `common/`'s C names, and gave the image its own copies of what
   the Z3817A's join had sent back to each image's own C
-  (`docs/firmware/58503b-1.01.04.md`, "Joining `common/`"); its link
-  check then passed and it joined `REPORTED_IMAGES`, the seventh,
-  leaving `UNFINISHED_IMAGES` empty.  Having no DUART,
-  its export leaves `common/duart.h` out (`without=duart.h`), where a
+  (`docs/records/firmware-58503b-1.01.04-waves.md`, "Joining
+  `common/`"); its link check then passed and it joined
+  `REPORTED_IMAGES`, the seventh, leaving `UNFINISHED_IMAGES` empty.
+  Having no DUART, its export leaves `common/duart.h` out (`without=duart.h`), where a
   name the header's routines need would otherwise be laid over its
   ACIA.  The Z3805A 1.01.03, a Furuno engine's Z3805A, was one from its
   first export (2026-11-12) until its join (2026-11-15), the eighth

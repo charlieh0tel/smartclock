@@ -2,8 +2,8 @@
  * in the Z3816A 4001's C's shape, and its log_event, this image's own:
  * each logs a message by the text's address, the image's own, where the
  * decompiler's reading passes a copy of the text, so that the entry it
- * wrote kept a stack address (docs/firmware/58503b-1.01.04.md, "The
- * function check").  Written by hand in place of the decompiler's
+ * wrote kept a stack address (docs/records/firmware-58503b-1.01.04-waves.md,
+ * "The function check").  Written by hand in place of the decompiler's
  * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
  * prototype.
  * With them, from other images' rewritten C, of its functions, those the

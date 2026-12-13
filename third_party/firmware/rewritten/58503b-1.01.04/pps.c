@@ -1,9 +1,9 @@
 /* From the Z3817A 3752's pps.c, the 58503B 1.01.04's own beside common/'s:
  * its functions, each the same in both images, but for the image's own 1PPS
- * interrupt (docs/firmware/58503b-1.01.04.md, "The export and the checks").
- * Its comments' addresses are the 58503B's.  With them, from other images'
- * rewritten C, of its functions, those the 58503B's code carries identical or
- * relocated, with the static helpers they use
+ * interrupt (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the
+ * checks"). Its comments' addresses are the 58503B's.  With them, from other
+ * images' rewritten C, of its functions, those the 58503B's code carries
+ * identical or relocated, with the static helpers they use
  * (docs/firmware/58503b-1.01.04.md, "The link list"); their comments'
  * addresses are the 58503B's, but where they name another image. */
 

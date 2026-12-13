@@ -2,8 +2,8 @@
  * 1.01.04's own beside common/'s: the installer's copy of gpt_init, the
  * Z3815A's installer byte for byte, which leaves port GP all inputs where the
  * 58503B's primary makes some of it outputs (startup.h;
- * docs/firmware/58503b-1.01.04.md, "The link list").  It keeps its generated
- * prototype. */
+ * docs/records/firmware-58503b-1.01.04-waves.md, "The link list").  It keeps
+ * its generated prototype. */
 
 /* Sets the GPT up, as gpt_init does but for port GP
  * (installer::0x100c1e). */

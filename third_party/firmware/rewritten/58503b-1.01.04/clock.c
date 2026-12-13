@@ -1,7 +1,7 @@
 /* The Z3817A 3752's clock.c, copied for the 58503B 1.01.04, each of its
  * functions identical or relocated in image_diff's matches
- * (docs/firmware/58503b-1.01.04.md, "The export and the checks"); its
- * comments' addresses are the 58503B's.  The Z3817A's own: from the Z3815A
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the checks");
+ * its comments' addresses are the 58503B's.  The Z3817A's own: from the Z3815A
  * 4010's rewritten/clock.c and common/clock.c, the Z3817A 3752's own beside
  * common/'s: of its functions, those the export needs hand-written to
  * compile, and set_gps_utc_offset, which writes the status register as the

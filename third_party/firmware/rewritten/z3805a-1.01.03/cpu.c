@@ -7,8 +7,8 @@
 
 /* The Z3817A 3752's cpu.c, copied for the 58503B 1.01.04, each of its
  * functions identical or relocated in image_diff's matches
- * (docs/firmware/58503b-1.01.04.md, "The export and the checks"); its
- * comments' addresses were the 58503B's.  The Z3817A's own: from
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the checks");
+ * its comments' addresses were the 58503B's.  The Z3817A's own: from
  * common/cpu.c and the Z3815A 4010's rewritten/cpu.c, the Z3817A 3752's
  * until it shares common/: C's wrapper of the status register, which the
  * decompiler cannot write, each function the same in both images

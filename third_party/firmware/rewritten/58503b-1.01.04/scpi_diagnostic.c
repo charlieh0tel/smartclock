@@ -1,6 +1,6 @@
 /* The Z3815A 4010's flash test, from its scpi_diagnostic.c, copied for
  * the 58503B 1.01.04, each of its functions relocated in image_diff's
- * matches (docs/firmware/58503b-1.01.04.md, "The export and the
+ * matches (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the
  * checks"), which the Z3817A 3752's C has none of.  Written by hand in
  * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
  * each keeps its generated prototype.

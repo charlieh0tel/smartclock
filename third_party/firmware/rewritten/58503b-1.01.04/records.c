@@ -5,15 +5,14 @@
  * block"); and the lifetime record's update, the Z3815A's, as the
  * Z3817A's later C copies it, the same in each image (relocated), whose
  * clock event the decompiler copied from its template a byte at a time
- * into locals gcc does not keep together (docs/firmware/58503b-1.01.04.md,
- * "The function check").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
- * prototype.
- * With them, from other images' rewritten C, of its functions, those the
- * 58503B's code carries identical or relocated, with the static helpers
- * they use (docs/firmware/58503b-1.01.04.md, "The link list"); their
- * comments' addresses are the 58503B's, but where they name another
- * image. */
+ * into locals gcc does not keep together
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").
+ * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * "Hand-written C"); each keeps its generated prototype. With them, from other
+ * images' rewritten C, of its functions, those the 58503B's code carries
+ * identical or relocated, with the static helpers they use
+ * (docs/firmware/58503b-1.01.04.md, "The link list"); their comments' addresses
+ * are the 58503B's, but where they name another image. */
 
 /* The calibration block in the EEPROM (save_calibration_block, 0x40aba). */
 static const calibration_block* const RECORDS_CALIBRATION_BLOCK =

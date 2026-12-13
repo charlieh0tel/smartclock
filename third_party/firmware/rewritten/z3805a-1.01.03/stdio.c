@@ -7,8 +7,8 @@
 
 /* The Z3817A 3752's stdio.c, copied for the 58503B 1.01.04, each of its
  * functions identical or relocated in image_diff's matches
- * (docs/firmware/58503b-1.01.04.md, "The export and the checks"); its
- * comments' addresses were the 58503B's.  The Z3817A's own: from
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the checks");
+ * its comments' addresses were the 58503B's.  The Z3817A's own: from
  * common/stdio.c, the Z3817A 3752's until it shares common/: the C
  * library's formatting routines, whose bodies are libc.h's, each the same
  * in both images (docs/firmware/z3817a-3752.md, "The function check");

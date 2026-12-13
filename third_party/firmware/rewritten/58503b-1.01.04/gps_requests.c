@@ -5,11 +5,11 @@
  * otherwise; the Z3816A's code, relocated in image_diff's matches against it,
  * with its Time RAIM tail, its self-test's result cleared as @@Ca or @@Fa is
  * sent, and a height's type sent as GPS's unless GPS_ENGINE_HEIGHT_MSL has it
- * MSL (docs/firmware/58503b-1.01.04.md, "The function check").  Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
- * C"); each function keeps its generated prototype.  With them, from other
- * images' rewritten C, of its functions, those the 58503B's code carries
- * identical or relocated, with the static helpers they use
+ * MSL (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").
+ * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * "Hand-written C"); each function keeps its generated prototype.  With them,
+ * from other images' rewritten C, of its functions, those the 58503B's code
+ * carries identical or relocated, with the static helpers they use
  * (docs/firmware/58503b-1.01.04.md, "The link list"); their comments'
  * addresses are the 58503B's, but where they name another image. */
 

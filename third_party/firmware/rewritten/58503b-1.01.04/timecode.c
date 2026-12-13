@@ -1,8 +1,9 @@
 /* The 58503B 1.01.04's own time code requests, written by hand in place
- * of the decompiler's reading (docs/firmware/58503b-1.01.04.md, "The link
- * list"): the request is a byte, tcode_format, which timecode_pps_send
- * hands timecode_update each 1PPS while the SCI is released for the time
- * code, where the other images keep a pending flag and a sender. */
+ * of the decompiler's reading (docs/records/firmware-58503b-1.01.04-waves.md,
+ * "The link list"): the request is a byte, tcode_format, which
+ * timecode_pps_send hands timecode_update each 1PPS while the SCI is released
+ * for the time code, where the other images keep a pending flag and a sender.
+ */
 
 /* Asks for a time code of a format unless the SCI is released for one
  * already: the format kept and the SCI released, its result; 0 for a

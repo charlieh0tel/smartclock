@@ -1,11 +1,11 @@
 /* The 58503B 1.01.04's own EFC writes, the 58503A 3704's rewritten/dac.c's
- * in their shape (docs/firmware/58503b-1.01.04.md, "The link list"): the
- * DAC's word goes out through the QSPI, then PE7 is pulsed and the byte at
- * cs7_window read, where the 58503A's writes its strobe; and the dithered
- * write takes the USER mode's EFC while :DIAGnostic:ROSCillator:EFControl:
- * MODE is not NORMal.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
- * prototype. */
+ * in their shape (docs/records/firmware-58503b-1.01.04-waves.md, "The link
+ * list"): the DAC's word goes out through the QSPI, then PE7 is pulsed and the
+ * byte at cs7_window read, where the 58503A's writes its strobe; and the
+ * dithered write takes the USER mode's EFC while
+ * :DIAGnostic:ROSCillator:EFControl: MODE is not NORMal.  Written by hand in
+ * place of the decompiler's (docs/firmware/README.md, "Hand-written C"); each
+ * keeps its generated prototype. */
 
 /* The value to the EFC's DAC through qspi_write, the argument's own slot
  * the buffer; then port E's bit 7 pulsed low and the byte at cs7_window

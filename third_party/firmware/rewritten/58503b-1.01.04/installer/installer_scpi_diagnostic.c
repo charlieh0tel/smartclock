@@ -1,9 +1,10 @@
 /* The Z3817A 3752's installer/installer_scpi_diagnostic.c, copied for the
  * 58503B 1.01.04, each of its functions identical or relocated in
- * image_diff's matches (docs/firmware/58503b-1.01.04.md, "The export and the
- * checks"); its comments' addresses are the 58503B's.  The Z3817A's own: from
- * the Z3815A 4010's rewritten/installer/installer_scpi_diagnostic.c, the
- * Z3817A 3752's own beside common/'s: installer_flash_program_word,
+ * image_diff's matches (docs/records/firmware-58503b-1.01.04-waves.md, "The
+ * export and the checks"); its comments' addresses are the 58503B's.  The
+ * Z3817A's own: from the Z3815A 4010's
+ * rewritten/installer/installer_scpi_diagnostic.c, the Z3817A 3752's own beside
+ * common/'s: installer_flash_program_word,
  * installer_scpi_set_DIAGnostic_DOWNload, installer_flash_erase_block,
  * installer_scpi_set_DIAGnostic_ERASe and
  * installer_scpi_query_DIAGnostic_ERASe, the same in both images, whose

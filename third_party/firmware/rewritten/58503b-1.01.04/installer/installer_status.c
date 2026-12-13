@@ -2,12 +2,12 @@
  * common/'s, as the Z3817A 3752's: the installer's copies of the status
  * system's routines the function check finds the decompiler's reading wrong
  * for, the same in both images, whose installers are one byte for byte
- * (docs/firmware/58503b-1.01.04.md, "The function check").  Each keeps its
- * generated prototype.  With them, from other images' rewritten C, of its
- * functions, those the 58503B's code carries identical or relocated, with the
- * static helpers they use (docs/firmware/58503b-1.01.04.md, "The link list");
- * their comments' addresses are the 58503B's, but where they name another
- * image. */
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").  Each
+ * keeps its generated prototype.  With them, from other images' rewritten C, of
+ * its functions, those the 58503B's code carries identical or relocated, with
+ * the static helpers they use (docs/firmware/58503b-1.01.04.md, "The link
+ * list"); their comments' addresses are the 58503B's, but where they name
+ * another image. */
 
 /* A register's event word, without clearing it; for the Status Byte, the
  * one with no parent bit, the port's status byte (installer::0x10625a). */

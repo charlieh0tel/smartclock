@@ -5,8 +5,8 @@
  * the byte after them, as words, where the decompiler read longs and kept
  * their low words; status_screen is the Z3816A's but for this image's
  * headings while nothing is tracked and its health table's entries, the
- * 58503A 3704's (docs/firmware/58503b-1.01.04.md, "The function check").
- * With them, from the Z3816A's, the Z3815A 4010's and the 58503A's
+ * 58503A 3704's (docs/records/firmware-58503b-1.01.04-waves.md, "The function
+ * check"). With them, from the Z3816A's, the Z3815A 4010's and the 58503A's
  * rewritten/screen.c, of its functions, those the 58503B's code carries
  * identical or relocated, with the static helpers they use.  Its comments'
  * addresses are the 58503B's, but where they name another image.  Written by

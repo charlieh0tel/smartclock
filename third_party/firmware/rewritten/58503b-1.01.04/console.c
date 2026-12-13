@@ -1,7 +1,7 @@
 /* The Z3817A 3752's console.c, copied for the 58503B 1.01.04, each of its
  * functions identical or relocated in image_diff's matches
- * (docs/firmware/58503b-1.01.04.md, "The export and the checks"); its
- * comments' addresses are the 58503B's.  The Z3817A's own: from
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the checks");
+ * its comments' addresses are the 58503B's.  The Z3817A's own: from
  * common/console.c, the Z3817A 3752's own beside common/'s: of its functions,
  * those the export needs hand-written to compile, each the same in both
  * images, with the static helpers and code templates it uses

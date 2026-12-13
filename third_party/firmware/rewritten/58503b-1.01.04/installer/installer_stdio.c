@@ -1,7 +1,7 @@
 /* The Z3817A 3752's installer/installer_stdio.c, copied for the 58503B
  * 1.01.04, each of its functions identical or relocated in image_diff's
- * matches (docs/firmware/58503b-1.01.04.md, "The export and the checks"); its
- * comments' addresses are the 58503B's.  The Z3817A's own: from
+ * matches (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the
+ * checks"); its comments' addresses are the 58503B's.  The Z3817A's own: from
  * common/installer/installer_stdio.c and the Z3815A 4010's
  * rewritten/installer/installer_stdio.c, the Z3817A 3752's own beside
  * common/'s: the installer's copies of the formatting routines, whose bodies

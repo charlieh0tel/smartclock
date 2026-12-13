@@ -2,9 +2,9 @@
  * 1.01.04's own beside common/'s, as the Z3817A 3752's: the installer's
  * console driver, the SCI's, on installer_sci and installer_sci_ring, the
  * same in both images, whose installers are one byte for byte
- * (docs/firmware/58503b-1.01.04.md, "The function check"): its transmitting
- * state, which also sets an output latch bit, its baud rate, its polled and
- * interrupt-driven writes and its reads.  Its two interrupts,
+ * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check"): its
+ * transmitting state, which also sets an output latch bit, its baud rate, its
+ * polled and interrupt-driven writes and its reads.  Its two interrupts,
  * installer_sci_interrupt and installer_sci_transmit_end_interrupt, are
  * assembly.  Each keeps its generated prototype. */
 

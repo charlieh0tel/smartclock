@@ -2,8 +2,8 @@
  * exception's name, which names a vector past the table's last as
  * "unknown vector " and its offset in hexadecimal, where common/'s and
  * the Z3817A 3752's give "Oooh! That tickles."; the decompiler took its
- * table for a string before it (docs/firmware/58503b-1.01.04.md, "The
- * function check").  Written by hand in place of the decompiler's
+ * table for a string before it (docs/records/firmware-58503b-1.01.04-waves.md,
+ * "The function check").  Written by hand in place of the decompiler's
  * (docs/firmware/README.md, "Hand-written C"); it keeps its generated
  * prototype. */
 

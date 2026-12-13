@@ -930,8 +930,9 @@ checked by `make check-report-figures`.
 **Where the figures are found.**  Each figure check finds the
 sentence, table row or generated table that quotes its figures by its
 words, wherever it is in the documents, every Markdown file and page
-source but vendor material (`tools/documents.py`): moved to another
-document, it is still found, and the check unchanged; dropped,
+source but vendor material and the records of `docs/records/`, whose
+figures stand as they were written (`tools/documents.py`): moved to
+another document, it is still found, and the check unchanged; dropped,
 reworded or copied, the check fails, saying where.  Words several
 documents give alike, as each image's document gives its function
 check's table, are found in that image's scope instead, which a line

@@ -38,6 +38,10 @@ that a citation wrapped over lines reads as one, and only a citation
 with a section or an item is read, since a path in code is as often a
 file it writes or installs as one it cites.
 
+A record of docs/records/, kept as it was written, is not read: its
+citations stand as they were.  It is still cited, and a citation of it
+must resolve.
+
 Text in fenced code blocks, HTML comments and other URLs is not read.
 EXCEPTIONS lists the citations this check cannot follow, each with its
 reason; one that no longer occurs is an error too.  Exits nonzero on
@@ -184,7 +188,13 @@ def has_section(path, section):
 
 @functools.cache
 def every_document():
-    return tuple(documents.paths())
+    """The documents and the records: what a citation may name."""
+    return tuple(documents.paths(records=True))
+
+
+def citing_documents():
+    """The documents whose citations are read: all but the records."""
+    return tuple(path for path in every_document() if not documents.is_record(documents.relative(path)))
 
 
 def code_paths():
@@ -323,7 +333,7 @@ def main():
     allowed = exceptions()
     used = set()
     failures = []
-    for path in every_document() + tuple(code_paths()):
+    for path in citing_documents() + tuple(code_paths()):
         for failure in check(path, path.read_text(errors='replace')):
             key = (str(documents.relative(failure.path)), failure.cited)
             if key in allowed:

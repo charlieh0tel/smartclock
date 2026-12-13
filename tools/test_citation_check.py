@@ -1,5 +1,5 @@
 """Tests of citation_check.py: citations, sections and links that it
-must follow and must refuse, in documents written here.
+must follow and must refuse, in documents and records written here.
 
     python3 -I tools/test_citation_check.py
 """
@@ -177,6 +177,27 @@ class Code(Citations):
 
     def test_names_alone_are_not_read(self):
         self.assertFollowed('PATH = "usr/share/doc/gone.md"  # gone.md\n', name='code/x.py')
+
+
+class Records(Citations):
+    def test_cited(self):
+        self.write('docs/records/brief.md', '# Brief\n')
+        self.assertFollowed('(`brief.md`, "Brief"), [it](../records/brief.md#brief).\n')
+
+    def test_broken_citation_of_one(self):
+        self.write('docs/records/brief.md', '# Brief\n')
+        self.assertRefused('(`docs/records/brief.md`, "Missing").\n', 'no section "Missing"')
+
+    def test_citations_in_one_not_read(self):
+        exceptions = self.write('exceptions.tsv', '')
+        self.write('docs/records/brief.md', 'As `gone.md` says, (`loop.md`, "Missing").\n')
+        output = io.StringIO()
+        with mock.patch.object(citation_check, 'EXCEPTIONS', exceptions), \
+                mock.patch.object(citation_check, 'code_paths', lambda: ()), \
+                mock.patch.object(citation_check.documents, 'ROOT', self.folder.resolve()), \
+                contextlib.redirect_stdout(output):
+            status = citation_check.main()
+        self.assertEqual((status, output.getvalue()), (0, ''))
 
 
 class Exceptions(Citations):

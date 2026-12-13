@@ -1,6 +1,6 @@
-"""Tests of documents.py: which files are documents, and finding and
-rewriting text in them, anywhere or in a scope, on documents written
-here.
+"""Tests of documents.py: which files are documents, the records not,
+and finding and rewriting text in them, anywhere or in a scope, on
+documents written here.
 
     python3 -I tools/test_documents.py
 """
@@ -8,8 +8,10 @@ here.
 import importlib.util
 import pathlib
 import re
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location('documents', pathlib.Path(__file__).resolve().parent / 'documents.py')
 documents = importlib.util.module_from_spec(spec)
@@ -46,6 +48,30 @@ class IsDocument(unittest.TestCase):
         for name in ('third_party/vendor/docs/manual.md', 'third_party/README.md', '.claude/notes.md',
                      'docs/.drafts/loop.md'):
             self.assertFalse(documents.is_document(pathlib.PurePosixPath(name)), name)
+
+    def test_records(self):
+        for name in ('docs/records/README.md', 'docs/records/efc-regression.md'):
+            self.assertFalse(documents.is_document(pathlib.PurePosixPath(name)), name)
+            self.assertTrue(documents.is_record(pathlib.PurePosixPath(name)), name)
+        self.assertFalse(documents.is_record(pathlib.PurePosixPath('docs/firmware/records.md')))
+
+
+class Records(Corpus):
+    """A work tree of a document and a record, each quoting a figure."""
+
+    def test_not_found_or_rewritten(self):
+        subprocess.run(['git', 'init', '-q', self.folder], check=True)
+        for name in ('docs/loop.md', 'docs/records/loop.md'):
+            (self.folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / name).write_text('Console sessions 7 of 8.\n')
+        with mock.patch.object(documents, 'ROOT', self.folder):
+            self.assertEqual(documents.paths(), [self.folder / 'docs/loop.md'])
+            self.assertEqual(documents.paths(records=True),
+                             [self.folder / 'docs/loop.md', self.folder / 'docs/records/loop.md'])
+            texts = documents.Documents()
+            texts.substitute(texts.find(SESSIONS), ['8', '8'])
+            self.assertEqual(texts.write(), [self.folder / 'docs/loop.md'])
+        self.assertEqual((self.folder / 'docs/records/loop.md').read_text(), 'Console sessions 7 of 8.\n')
 
 
 class Find(Corpus):

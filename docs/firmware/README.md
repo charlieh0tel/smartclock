@@ -2171,7 +2171,7 @@ CPU32, which has no FPU, and mc683xx has no switch for it.
 eight images on every pull request and push to `main`, and when run by
 hand (`workflow_dispatch`), jobs of their own beside
 the Rust CI so that each fails alone: `make check-format-c`,
-`check-types`, `check-module-figures`, `check-scpi-tree`,
+`check-types`, `check-module-figures`, `check-scpi-tree`, `check-scpi-figures`,
 `check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
 `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-libc`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,

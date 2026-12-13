@@ -208,6 +208,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: make check-scpi-tree IMAGE=z3801a-3543
         if: ${{ !cancelled() }}
+      - run: make check-scpi-figures
+        if: ${{ !cancelled() }}
       - run: make check-pforth-words
         if: ${{ !cancelled() }}
       # Every figure's sentence report-decompiled checks still found

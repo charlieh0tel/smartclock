@@ -453,10 +453,11 @@ $(FIRMWARE_TARGETS):
 	$(MAKE) -C third_party/firmware $@
 
 # Each image's export again with Ghidra (third_party/firmware/Makefile's
-# ghidra-export), GHIDRA and PROJECT given from here made absolute, the
-# sub-make running in third_party/firmware.
-.PHONY: ghidra-export
-ghidra-export:
+# ghidra-export), and that export compared with the committed one
+# (check-export-drift), GHIDRA and PROJECT given from here made
+# absolute, the sub-make running in third_party/firmware.
+.PHONY: ghidra-export check-export-drift
+ghidra-export check-export-drift:
 	$(MAKE) -C third_party/firmware $@ GHIDRA="$(abspath $(GHIDRA))" PROJECT="$(abspath $(PROJECT))"
 
 # smartclock-emu on its default core, mc683xx: clippy and every test,

@@ -2107,6 +2107,9 @@ export and the checks").
 an image, or every image, each by the command its document gives, the
 Z3805A 3543B's in [`rewrite.md`, "Reproducing"](rewrite.md#reproducing),
 which gives the archive's form too, and fails on any script's error.
+`make check-export-drift`, with the same arguments, runs it and fails
+if any committed export, `.c`, sidecar or `.symbols.ld`, differs from
+the fresh one; it is not in CI, which has no Ghidra.
 An exception in a script does not roll
 back what it did, so save the program before each script that changes
 it.

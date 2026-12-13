@@ -78,7 +78,6 @@ assets = [
     ["../../docs/firmware/interval.md", "usr/share/doc/smartclockmon/firmware/interval.md", "644"],
     ["../../docs/firmware/loop.md", "usr/share/doc/smartclockmon/firmware/loop.md", "644"],
     ["../../docs/firmware/ovens.md", "usr/share/doc/smartclockmon/firmware/ovens.md", "644"],
-    ["../../docs/efc.md", "usr/share/doc/smartclockmon/efc.md", "644"],
     ["../../docs/ocxo.md", "usr/share/doc/smartclockmon/ocxo.md", "644"],
     ["../../docs/sensors.md", "usr/share/doc/smartclockmon/sensors.md", "644"],
 ]

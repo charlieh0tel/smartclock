@@ -327,7 +327,7 @@ GPS week 2441 ended, and ran 1 s slow for about eight minutes, lock,
 TI and EFC undisturbed.  This fits a known class of 256-week
 leap-parameter bugs in GPS engines, mechanism unknown, and may recur
 after week 2697, about 2031-09-21:
-[`oncore-leap-week.md`](oncore-leap-week.md).
+[`records/oncore-leap-week.md`](records/oncore-leap-week.md).
 
 ## Configuring
 

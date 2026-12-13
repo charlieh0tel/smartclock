@@ -1416,7 +1416,7 @@ CLI can talk to it as to a receiver.  `docs/emulator.md` has the models
 and their evidence.
 
 - **The cores**: mc683xx, a native MC68331 under MIT or Apache-2.0
-  (docs/cpu-core-brief.md), is the default core and in every build, so
+  (docs/records/cpu-core-brief.md), is the default core and in every build, so
   the emulator can be distributed.  Unicorn, GPL-2.0-only, is a
   development core behind the `unicorn` feature, off by default: a
   build with it is a local tool, never distributed, and ci.yml leaves

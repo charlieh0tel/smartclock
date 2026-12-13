@@ -315,7 +315,7 @@ publishes ([`docs/emulator.md`](docs/emulator.md)).
 | [`docs/58503a-second-1pps.md`](docs/58503a-second-1pps.md) | a second 1 PPS from the 58503A's J4, OUT A, with the Z3805A's FPGA design |
 | [`docs/58503a-bdm.md`](docs/58503a-bdm.md) | the 58503A through its MC68331's background debug mode, on J12: the header, the registers at a reset entry and in a halt |
 | [oncore-vp](https://github.com/charlieh0tel/oncore-vp) | the Motorola VP Oncore GPS engine of the 58503A, Z3801A and Z3805A, in a repository of its own: its memory map, clocking, board notes and photos |
-| [`docs/oncore-leap-week.md`](docs/oncore-leap-week.md) | the 58503A's Time Reset at the end of GPS week 2441, and the 256-week leap-parameter bugs it resembles |
+| [`docs/records/`](docs/records/) | records of finished work: what was asked, found or measured, and when |
 | [`docs/sensors.md`](docs/sensors.md) | logging the host's sensors beside the receivers |
 | [`docs/emulation.md`](docs/emulation.md) | the emulator: what runs, how to start it, and where each model's evidence is |
 | [`docs/emulator.md`](docs/emulator.md) | the emulator in full: options, ports, the board models and their evidence, the panel page, scripts and tracing |

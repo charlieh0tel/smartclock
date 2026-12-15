@@ -31,6 +31,66 @@ listed if any of its paths is.
 
 [^1]: The Z3805A 3543B has no manual of its own.  Its tree is the Z3801A 3543's, path for path and handler for handler, so it is counted against 097-z3801-01.
 
+## Against the command table
+
+Each `commands.toml` entry the daemon asks an image's model, its
+header resolved as the image's parser resolves it (`README.md`, "How
+it is read"): a keyword not in a list is looked for down its
+default children, and a node without a handler of the kind asked
+for, query or setter, resolves down its default children to the
+first with one.  Found counts the entries that reach a handler;
+Through a default, those of them that reach it only by a default
+child below the root, a keyword the entry leaves out that the
+manuals do not bracket as `[:SOURce]` is.
+
+| Image | Dialect | Entries | Found | Through a default | Not found |
+| ----- | ------- | ------- | ----- | ----------------- | --------- |
+| 58503A 3633 | hp58503 | 160 | 152 | 10 | 8 |
+| 58503A 3704 | hp58503 | 160 | 159 | 10 | 1 |
+| 58503B 1.01.04 | hp58503 | 160 | 160 | 10 | 0 |
+| Z3801A 3543 | z3801 | 86 | 84 | 3 | 2 |
+| Z3805A 1.01.03 | z3801 | 87 | 87 | 3 | 0 |
+| Z3805A 3543B | z3801 | 87 | 84 | 3 | 3 |
+| Z3815A 4010 | z3801 | 87 | 86 | 3 | 1 |
+| Z3816A 4001 | z3801 | 86 | 85 | 3 | 1 |
+| Z3817A 3752 | z3801 | 33 | 33 | 1 | 0 |
+
+### Not found
+
+| Entry | Dialect | Images |
+| ----- | ------- | ------ |
+| `:DIAGnostic:ERASe` | hp58503 | 58503A 3633, 58503A 3704 |
+| `:DIAGnostic:ROSCillator:EFControl:DATA?` | hp58503 | 58503A 3633 |
+| `:DIAGnostic:ROSCillator:EFControl:MODE?` | hp58503 | 58503A 3633 |
+| `:DIAGnostic:TCODe:ERRor:AMASk?` | hp58503 | 58503A 3633 |
+| `:DIAGnostic:TCODe:ERRor:OMASk?` | hp58503 | 58503A 3633 |
+| `:DIAGnostic:TCODe:STATus:AMASk?` | hp58503 | 58503A 3633 |
+| `:DIAGnostic:TCODe:STATus:OMASk?` | hp58503 | 58503A 3633 |
+| `:PTIMe:UTC?` | hp58503 | 58503A 3633 |
+| `:DIAGnostic:ERASe` | z3801 | Z3801A 3543, Z3805A 3543B, Z3815A 4010, Z3816A 4001 |
+| `:DIAGnostic:LOG:WRAP?` | z3801 | Z3805A 3543B |
+| `:SYSTem:PON` | z3801 | Z3801A 3543, Z3805A 3543B |
+
+### Found through a default
+
+| Entry | Dialect | Reaches | Images |
+| ----- | ------- | ------- | ------ |
+| `:DIAGnostic:SLOG?` | hp58503 | `:DIAGnostic:SLOG:READ` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYNChronization:HOLDover:DURation:THReshold` | hp58503 | `:SOURce:SYNChronization:HOLDover:DURation:STATus:THRESHOLD` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYNChronization:HOLDover:DURation:THReshold:EXCeeded?` | hp58503 | `:SOURce:SYNChronization:HOLDover:DURation:STATus:THRESHOLD:EXCeeded` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYNChronization:HOLDover:DURation:THReshold?` | hp58503 | `:SOURce:SYNChronization:HOLDover:DURation:STATus:THRESHOLD` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYSTem:COMMunicate:SERial1:BAUD` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:BAUD` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYSTem:COMMunicate:SERial1:BAUD?` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:BAUD` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYSTem:COMMunicate:SERial1:PACE` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PACE` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYSTem:COMMunicate:SERial1:PACE?` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PACE` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYSTem:COMMunicate:SERial1:PARity` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PARity:TYPE` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:SYSTem:COMMunicate:SERial1:PARity?` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PARity:TYPE` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
+| `:DIAGnostic:SLOG?` | z3801 | `:DIAGnostic:SLOG:READ` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
+| `:ROSCillator:HOLDover:DURation:THReshold:EXCeeded?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THRESHOLD:EXCeeded` | Z3805A 1.01.03, Z3815A 4010, Z3816A 4001 |
+| `:ROSCillator:HOLDover:DURation:THReshold:EXCeeded?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold:EXCeeded` | Z3801A 3543, Z3805A 3543B |
+| `:ROSCillator:HOLDover:DURation:THReshold?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THRESHOLD` | Z3805A 1.01.03, Z3815A 4010, Z3816A 4001 |
+| `:ROSCillator:HOLDover:DURation:THReshold?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold` | Z3801A 3543, Z3805A 3543B |
+
 ## Same handlers as a documented path
 
 Each path here is in no manual, and its node has the same query

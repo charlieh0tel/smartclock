@@ -31,10 +31,11 @@ with the manuals that list each path and whether a receiver has
 answered it; `smartclock-cli dump-scpi --models` writes it from the
 images, the `manual-*.txt` lists beside it and the command table, and
 a test checks it as it does the trees.  `make docs` regenerates all of
-them.  It also lists the paths in no manual whose node has the same
-handlers as a documented one, and the stubs: paths whose every handler
-only refuses, which a receiver answers with -113, "Undefined header"
-(`undocumented.md`).
+them.  It also resolves the command table's entries in each tree
+("Against the command table"), and lists the paths in no manual whose
+node has the same handlers as a documented one, and the stubs: paths
+whose every handler only refuses, which a receiver answers with -113,
+"Undefined header" (`undocumented.md`).
 
 Each `manual-*.txt` is the command paths a manual writes from the
 root, one `LANGUAGE PATH` a line, PRIMARY or INSTALL, with a comment
@@ -414,28 +415,25 @@ Counted by path, ignoring handlers.
 
 ## Against the command table
 
-Each `commands.toml` entry, looked for in the images of its models,
-with `:SOURce` optional:
+`models.md`, "Against the command table", takes each `commands.toml`
+entry the daemon asks an image's model and resolves its header in
+that image's tree as the parser would (`scpi_tree_header_resolve`,
+"How it is read"): through the default children, to a node with a
+handler of the kind the entry is, query or setter.  It counts the
+entries found, and lists those not found and those found only through
+a default child below the root.
 
-| Command table entries | Image | Found |
-| --------------------- | ----- | ----- |
-| 58503A/B | 58503A 3633 | 119 of 130 |
-| 58503A/B | 58503A 3704 | 120 of 130 |
-| 58503A/B | Z3815A 4010 | 120 of 130 |
-| 58503A/B | 58503B 1.01.04 | 121 of 130 |
-| Z3801A | Z3801A 3543 | 78 of 82 |
-| Z3801A | Z3816A 4001 | 79 of 82 |
+Not found: `:DIAGnostic:ERASe`, the INSTALL language's, where the
+primary's tree lacks it; `:SYSTem:PON` in the Z3801A 3543 and Z3805A
+3543B, which have no `PON`; `:DIAGnostic:LOG:WRAP?` in the Z3805A
+3543B, which the table asks of every Z3805A; and in the 58503A 3633
+what 3704 adds (above) that the table asks.
 
-Missing from every image checked against the 58503A/B entries: the three
-`:SYNChronization:HOLDover:DURation:THReshold` entries, which the
-parser takes as `:DURation:STATus:THReshold`, `STATus` being
-`:DURation`'s default child, and the six
-`:SYSTem:COMMunicate:SERial1:...` entries, whose settings sit under
-`:SER:RECeive:`; a 58503A answers both table spellings
-(`58503a.md`).  `:DIAGnostic:ERASe` is missing from all but the
-58503B, and `:DIAGnostic:ROSCillator:EFControl:DATA` from 3633 only.
-
-Missing from the images checked against the Z3801A entries: the two
-`:ROSCillator:HOLDover:DURation:THReshold` entries, taken as
-`:DURation:STATus:THReshold` likewise (`z3801a.md`), `:DIAGnostic:ERASe`, and in
-3543 `:SYSTem:PON`.
+Found only through a default child: the `:HOLDover:DURation:THReshold`
+entries of both dialects, which the parser takes as
+`:DURation:STATus:THReshold`, `STATus` being `:DURation`'s default
+child (`z3801a.md`); the 58503A/B `:SYSTem:COMMunicate:SERial1:...`
+entries, whose settings sit under `SERial1`'s default child
+`:RECeive:`; and `:DIAGnostic:SLOG?`, a node with no handler of its
+own, as `:DIAGnostic:SLOG:READ?`.  A 58503A answers the table's
+spellings of the first two (`58503a.md`).

@@ -7,9 +7,12 @@ use std::fmt::Write as _;
 
 use smartclock::command::Dialect;
 use smartclock::command::Evidence;
+use smartclock::device::dialect_for;
+use smartclock::device::spec_for;
 use smartclock::scpi::spells;
 
 use super::Entry;
+use super::resolve::Tree;
 
 /// A manual's command paths, as `docs/scpi/manual-*.txt` lists them.
 struct Manual {
@@ -234,6 +237,7 @@ pub(super) fn markdown(images: &[(String, Vec<Entry>)]) -> String {
          is the same table as a page that filters it.\n\n",
     );
     summary(&mut out, images);
+    against_the_table(&mut out, images);
     aliases(&mut out, images);
     stubs(&mut out, images);
     table(&mut out, images);
@@ -295,6 +299,100 @@ fn header(images: &[(String, Vec<Entry>)], leading: &[&str]) -> String {
         names.join(" | "),
         " --- |".repeat(names.len())
     )
+}
+
+/// An image's model as the receiver names it, by the part of its name
+/// before the first `-`: `z3805a-3543b` is a Z3805A.
+fn model(name: &str) -> String {
+    name.split('-')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_uppercase()
+}
+
+/// The images, by title, where a command table entry was not found or
+/// was found only through a default child, by the entry's dialect and
+/// spelling and, through a default, the path it reaches.
+type ByEntry = BTreeMap<(&'static str, &'static str, String), Vec<String>>;
+
+/// Each command table entry the daemon asks an image's model
+/// (`spec_for`), resolved in the image's tree as its parser would.
+fn against_the_table(out: &mut String, images: &[(String, Vec<Entry>)]) {
+    out.push_str(
+        "## Against the command table\n\n\
+         Each `commands.toml` entry the daemon asks an image's model, its\n\
+         header resolved as the image's parser resolves it (`README.md`, \"How\n\
+         it is read\"): a keyword not in a list is looked for down its\n\
+         default children, and a node without a handler of the kind asked\n\
+         for, query or setter, resolves down its default children to the\n\
+         first with one.  Found counts the entries that reach a handler;\n\
+         Through a default, those of them that reach it only by a default\n\
+         child below the root, a keyword the entry leaves out that the\n\
+         manuals do not bracket as `[:SOURce]` is.\n\n\
+         | Image | Dialect | Entries | Found | Through a default | Not found |\n\
+         | ----- | ------- | ------- | ----- | ----------------- | --------- |\n",
+    );
+    let mut missing = ByEntry::new();
+    let mut through = ByEntry::new();
+    for (name, entries) in images {
+        let tree = Tree::new(entries);
+        let model = model(name);
+        let dialect = dialect_for(&model);
+        let asked: Vec<_> = dialect
+            .specs()
+            .iter()
+            .filter(|spec| spec_for(dialect, &model, spec.id).is_some())
+            .collect();
+        let mut found = 0;
+        let mut defaulted = 0;
+        for spec in &asked {
+            match tree.resolve(spec.scpi) {
+                None => missing
+                    .entry((dialect.name(), spec.scpi, String::new()))
+                    .or_default()
+                    .push(title(name)),
+                Some(resolved) => {
+                    found += 1;
+                    if resolved.through_default() {
+                        defaulted += 1;
+                        through
+                            .entry((dialect.name(), spec.scpi, resolved.entry.path.clone()))
+                            .or_default()
+                            .push(title(name));
+                    }
+                }
+            }
+        }
+        let _ = writeln!(
+            out,
+            "| {} | {} | {} | {found} | {defaulted} | {} |",
+            title(name),
+            dialect.name(),
+            asked.len(),
+            asked.len() - found,
+        );
+    }
+    out.push_str(
+        "\n### Not found\n\n\
+         | Entry | Dialect | Images |\n\
+         | ----- | ------- | ------ |\n",
+    );
+    for ((dialect, scpi, _), titles) in &missing {
+        let _ = writeln!(out, "| `{scpi}` | {dialect} | {} |", titles.join(", "));
+    }
+    out.push_str(
+        "\n### Found through a default\n\n\
+         | Entry | Dialect | Reaches | Images |\n\
+         | ----- | ------- | ------- | ------ |\n",
+    );
+    for ((dialect, scpi, reached), titles) in &through {
+        let _ = writeln!(
+            out,
+            "| `{scpi}` | {dialect} | `{reached}` | {} |",
+            titles.join(", ")
+        );
+    }
+    out.push('\n');
 }
 
 /// Paths in no manual whose node has the very handlers of a path a

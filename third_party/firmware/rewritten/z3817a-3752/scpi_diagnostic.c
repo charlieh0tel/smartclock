@@ -948,7 +948,7 @@ int32_t scpi_set_DIAGnostic_LOG_WRAP(void* parameters, void* response,
 
 /* The results :DIAGnostic:GPSystem:ACURrent:STATe? tests
  * hmon_check_antenna_current's for: 0, which it always returns here, and
- * 1 and 0xff, which it never does (0x3bb92 to 0x3bbb2). */
+ * 1 and -1, which it never does (0x3bb92 to 0x3bbb2). */
 static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_NORMAL =
     ANTENNA_CURRENT_NORMAL;
 
@@ -959,7 +959,7 @@ static const antenna_current_state SCPI_DIAGNOSTIC_ANTENNA_LOW =
     ANTENNA_CURRENT_LOW;
 
 /* :DIAGnostic:GPSystem:ACURrent:STATe?: NORM, hmon_check_antenna_current
- * finding no fault whatever the current; MAX for a fault, MIN for 0xff
+ * finding no fault whatever the current; MAX for a fault, MIN for -1
  * and ERR for any other result, which it never gives (0x3bb8a). */
 int32_t scpi_query_DIAGnostic_GPSystem_ACURrent_STATe(void* parameters,
                                                       void* response,

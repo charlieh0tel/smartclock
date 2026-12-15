@@ -218,15 +218,16 @@ check-exports:
 	python3 $(ROOT)/tools/firmware/test_export_check.py
 	python3 -I $(ROOT)/tools/firmware/export_check.py
 
-# Export IMAGE, or without it every exported image, with Ghidra, each by
-# the command its document gives (tools/firmware/ghidra_export.py):
+# Export IMAGE, or without it every exported image, with Ghidra, by the
+# command rewrite.md gives and each image's values in its document
+# (tools/firmware/ghidra_export.py):
 # GHIDRA the Ghidra install and PROJECT a new or empty directory,
 # outside the repository or in a directory of it git ignores, with no
 # path element starting with '.', which it refuses otherwise, for each
 # image's project and log, JOBS images at once.  Fails, printing them, on a script's error or any other failing
 # line of a log.  Not in CI, which has no Ghidra.  check-ghidra-export
-# fails if the tool fails its own tests, or if an image's export block
-# is missing, out of place or not the command the tool runs.
+# fails if the tool fails its own tests, or if the export command or an
+# image's values are missing, out of place or not in their form.
 JOBS ?= 1
 ghidra-export:
 	python3 -I $(ROOT)/tools/firmware/ghidra_export.py --ghidra "$(GHIDRA)" --project "$(PROJECT)" \

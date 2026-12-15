@@ -45,7 +45,7 @@ common_check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(common_check)
 
 SIDECAR_SUFFIX = '.conventions.jsonl'
-# The names files each image's export block gives SmartClockSetup.java, in its order.
+# The names files the export command gives SmartClockSetup.java, in its order.
 NAMES_FILES = ('names.tsv', 'scpi-tree.tsv', 'installer-scpi-tree.tsv')
 # A names file's columns, as SmartClockSetup.java numbers them.
 KIND_FIELD = 1

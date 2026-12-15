@@ -427,8 +427,8 @@ check-pages: pages
 # image's, each export's "rewritten in" comments, sidecar and includes
 # against the hand-written files and its sidecar's names and notes
 # against the names files, without Ghidra (check-exports), and each
-# image's export block in its document against the command
-# ghidra-export runs (check-ghidra-export), each
+# export command and image's values in the documents against the
+# command ghidra-export runs (check-ghidra-export), each
 # hand-written file compiled alone after its export's
 # declarations, and each image's export compiled the same at BASE, a
 # git ref, origin/main by default, as at the working tree, but for

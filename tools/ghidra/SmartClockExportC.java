@@ -18,7 +18,7 @@
 // register in a comment, then the routine itself as a top-level
 // __asm__ in gas's syntax, translated from Ghidra's operands, which
 // tools/firmware/decompiled_check.py confirms is the image's own bytes.
-// docs/firmware/README.md, "Decompiling with Ghidra", gives the rules.
+// docs/firmware/rewrite.md, "Decompiling with Ghidra", gives the rules.
 //
 //@category SmartClock
 
@@ -4306,7 +4306,7 @@ public class SmartClockExportC extends GhidraScript {
 	 * headers=DIR, given before the rewritten= folders: for an image
 	 * whose hand-written C uses a folder's headers and bindings but does
 	 * not yet share that folder's C, as common/ before the image joins
-	 * it (docs/firmware/README.md, "Decompiling with Ghidra").
+	 * it (docs/firmware/rewrite.md, "Decompiling with Ghidra").
 	 */
 	private static final String HEADERS_ONLY = "headers=";
 	/**
@@ -4316,7 +4316,7 @@ public class SmartClockExportC extends GhidraScript {
 	 * they name, as duart.h for one with no DUART; or a file of common/'s
 	 * C, every function of which the image lacks, as duarta.c for one with
 	 * no DUART (docs/firmware/rewrite.md, "Shared C";
-	 * docs/firmware/README.md, "Decompiling with Ghidra").
+	 * docs/firmware/rewrite.md, "Decompiling with Ghidra").
 	 */
 	private static final String WITHOUT = "without=";
 

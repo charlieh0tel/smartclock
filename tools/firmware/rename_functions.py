@@ -82,7 +82,7 @@ REWRITTEN = FIRMWARE / 'rewritten'
 SHARED_C = (REWRITTEN / 'common', FIRMWARE / 'include')
 PFORTH = pathlib.Path('docs/firmware/pforth')
 # The compiler's manual, of a release close to the images' compiler's
-# (docs/firmware/README.md, "The calling convention"): its "List of All Library
+# (docs/firmware/rewrite.md, "The calling convention"): its "List of All Library
 # Routines" names every routine its libraries define, between these
 # lines, a row's definition name C's name with an underscore before it.
 LIBRARY_MANUAL = pathlib.Path('third_party/hp/B3640-97001.pdf')

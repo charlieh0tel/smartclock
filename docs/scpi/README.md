@@ -9,7 +9,7 @@ a fresh dump.
 
 `dump-scpi --handlers IMAGE` follows each path with its query
 handler's and its setter's addresses, `-` for one it lacks, to name
-them in a disassembler (`docs/firmware/README.md`, "Decompiling with
+them in a disassembler (`docs/firmware/rewrite.md`, "Decompiling with
 Ghidra").  A test checks two against the handlers the firmware notes
 found by reading the code.
 

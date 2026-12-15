@@ -1,7 +1,7 @@
 // Gives functions the stack parameters their instructions read.  This
 // compiler pushes a char or short argument in a 2-byte slot, its value at
 // the slot's start, and the argument after it 2 bytes on
-// (docs/firmware/README.md, "The calling convention"); Ghidra's 68000
+// (docs/firmware/rewrite.md, "The calling convention"); Ghidra's 68000
 // convention puts every argument in a 4-byte slot and a small value at
 // its end, so where a function takes a char or short its parameters are
 // misplaced, and some do not decompile at all ("Cannot properly adjust

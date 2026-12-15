@@ -45,7 +45,8 @@ coefficient (`records/efc-regression.md`, "The reported tempco") was
 the one stored with it.  On 2026-11-22 an HP 05071-60219, S/N
 3212A00483, was fitted in its place; the work on the coefficient since
 (`records/efc-regression.md`, "The regression", its last paragraph) is
-with that one.
+with that one.  The 10811-60159 was back in the unit from 2026-12-04
+to 2026-12-14, when the 05071-60219 was fitted again (`ocxo.md`).
 
 ## The pin follows the count
 

@@ -34,6 +34,9 @@ const QUERY_SLOT: u32 = 18;
 
 /// Where a child list keeps how many children follow.
 const COUNT_SLOT: u32 = 2;
+/// Where a child list keeps the index of the child a header may leave
+/// out, -1 for none.
+const DEFAULT_CHILD_SLOT: u32 = 4;
 /// Where a child list's pointers to its children start.
 const CHILDREN_START: u32 = 6;
 /// No child list in any image holds this many; a larger count is not
@@ -870,7 +873,7 @@ mod tests {
                 list + super::COUNT_SLOT,
                 &u16::try_from(members.len()).expect("small").to_be_bytes(),
             );
-            put(list + super::COUNT_SLOT + 2, &NO_DEFAULT_CHILD);
+            put(list + super::DEFAULT_CHILD_SLOT, &NO_DEFAULT_CHILD);
             for (slot, node) in (0..).zip(*members) {
                 put(
                     list + super::CHILDREN_START + 4 * slot,

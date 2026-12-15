@@ -522,7 +522,7 @@ and `results.tsv`, its export, from a bare import as above with the
 58503A's inputs (`58503a-3704.md`, "The export"), and its
 `rewritten/`, begun as the Z3805A's and written to the 58503A's code,
 with its SCPI trees' C, which `make scpi-tree IMAGE=58503a-3704` writes
-as it does the Z3805A's; the C the two images share lies in
+as it does the Z3805A's; the C the images share lies in
 `third_party/firmware/rewritten/common/` (`rewrite.md`, "Shared C").  `make
 image-diff` regenerates the matches, the TSV `58503a-3704.md`
 describes, that document's figures and, through `make seed-names`
@@ -535,8 +535,7 @@ bindings, its trees' C and the C written by hand, beside
 `common/`, the rest the decompiler's reading; the Z3801A 3543's,
 `third_party/firmware/analysis/z3801a-3543/`, from the Z3805A's
 ([`z3801a-3543.md`](z3801a-3543.md)), its `rewritten/` the Z3805A's
-own C less the SCI's, beside `common/`, which it shares with the other
-two.  The Z3817A 3752's, `third_party/firmware/analysis/z3817a-3752/`, is
+own C less the SCI's, beside `common/`, which it shares.  The Z3817A 3752's, `third_party/firmware/analysis/z3817a-3752/`, is
 seeded from the Z3815A's and, for the Oncore code the Z3815A has no
 counterpart of, from the 58503A's as its second base
 ([`z3817a-3752.md`](z3817a-3752.md)), its `rewritten/` the types, begun

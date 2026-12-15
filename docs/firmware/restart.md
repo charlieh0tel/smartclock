@@ -1,10 +1,15 @@
 # Restarting
 
+Addresses are the Z3816A 4001's, and in "The watchdog" the Z3801A
+3543's, unless another image is named.  Routines and labels are named
+as in each image's `names.tsv`; the tables give each image's address
+for them (`make check-address-tables`).
+
 The image has one way to restart the processor from software: `trap
 #12`, whose handler at `0x24b28` (vector 44 of the ROM table at
-`0x20000`) masks interrupts, runs `FUN_00022172` -- which turns off
+`0x20000`) masks interrupts, runs `shutdown` -- which turns off
 the GPT and QSM interrupt sources at `0xfff920` and `0xfffc1a` to
-`0xfffc1f`, clears SCCR1 so the SCI stops, and calls `FUN_0002dc72` --
+`0xfffc1f`, clears SCCR1 so the SCI stops, and calls `duart_stop` --
 then executes the `RESET` instruction, reloads the VBR, and jumps
 through the primary's own reset vector (`0x20004`) to its reset code
 at `0x2466e`.  It does not go through the boot ROM's vector at address
@@ -25,26 +30,34 @@ through the boot ROM's vector 43:
 | Z3816A 4001 | `0x24b18` | `0x24b28` | `0x22172` | `0x2466e` |
 | Z3815A 4010 | `0x24fe0` | `0x24ff0` | `0x22204` | `0x24b36` |
 | 58503B 1.01.04 | `0x24a4a` | `0x24a5a` | `0x22246` | `0x245ac` |
+| Z3805A 1.01.03 | `0x14cba` | `0x14cca` | `0x1221c` | `0x14820` |
+| Z3817A 3752 | `0x24972` | `0x24982` | `0x221ec` | `0x244d8` |
 
 The 58503B's `trap #12` also reloads the stack pointer from its
 table's first entry (`movea.l (A0),A7`) before jumping through the
 reset vector; the others only jump.
 
-The reset code clears RAM above a preserved region at `0x100000` and
+<!-- address_tables.py shutdown duart_stop -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `shutdown` | `0x121f0` | `0x22246` | `0x120aa` | `0x1221c` | `0x120aa` | `0x22204` | `0x22172` | `0x221ec` |
+| `duart_stop` | `0x1ea30` | `0x2d582` | `0x1e8c4` | `0x1edb2` | `0x1ebbc` | `0x2f30a` | `0x2dc72` | `0x2db00` |
+<!-- end address_tables.py -->
+
+The reset code clears RAM above a preserved region, `preserved_region`, and
 restores it -- the τ block, the loop block, the health records -- only
 when four things hold: the region's checksum is good, RSR shows
 neither an external nor a power-up reset (`RSR & 0xc0` is zero; a
 software, halt-monitor or loss-of-clock reset passes), the flag word at
 `0x100002` is 1, and, on the 58503A, Z3816A, Z3815A and 58503B, a
-settings byte is clear (3633 `0x102270`, 3704 `0x102276`, Z3816A
-`0x10262c`, Z3815A `0x102652`, 58503B `0x1029b4`, each tested just
-after the first read of RSR).  The settings byte records that the
+settings byte, `nv_settings_defaulted`, is clear (3633's `0x102270`;
+each tested just after the first read of RSR).  The settings byte records that the
 last start-up found neither EEPROM settings record good: the Z3816A's
-loader (`0x42080`) clears it, reads the record at `0x4000c0` and then
+loader (`0x42080`) clears it, reads the record at `nv_records` and then
 the second, rewriting the first from the second when only the second
 is good, and sets the byte only when both fail and the ROM defaults
-(`FUN_00042448`) are loaded; each of the other images clears and sets
-its byte the same way beside its `0x4000c0` load (3633 `0x324f0`,
+(`nv_records_valid`) are loaded; each of the other images clears and sets
+its byte the same way beside its `nv_records` load (3633 `0x324f0`,
 `0x3251a`; 3704 `0x327b2`, `0x327dc`; Z3815A `0x46f14`, `0x46f3e`;
 58503B `0x42aae`, `0x42ada`).  So after a start-up that lost its
 settings, the next restart is cold too.  With the checksum good and the flag 0, a
@@ -60,7 +73,7 @@ Measured on the bench 58503A (58503-60001 Rev C, 3704), on 2026-11-21,
 over the BDM header J12
 (`../hardware-investigations.md` item 7, "Measured, resets on the
 58503A"): after an external reset RSR read `0x80`, EXT alone, and
-`warm_start` (`0x1039af`, `structures.md`) `0x00`, a cold start, and
+`warm_start` (`structures.md`) `0x00`, a cold start, and
 the receiver's log recorded `Power on`; after a watchdog reset RSR
 read `0x20`, SW alone, and `warm_start` `0x01`, a warm start, logged
 `Re-boot`, with the region's first four bytes `93 6c 00 01`, its
@@ -75,76 +88,123 @@ function; see below), are:
 
 | Command | Handler | Action | What it does first |
 | ------- | ------- | ------ | ------------------ |
-| `:SYSTem:PON` | `FUN_0003ff52`, list at `0x44ca0` | `FUN_000496f8` | zeroes the whole region `0x100000` to `0x100c3b` that a warm restart would restore -- the loop state, the health records, the τ block -- so the restart loads the defaults, as a power-up does |
-| `:SYSTem:PRESet` | `FUN_0003ff78`, list at `0x44ca6` | `FUN_000496ca` | writes two settings records to the EEPROM at `0x4000c0` (`FUN_0004206a`, twice through `FUN_0004203e` and `FUN_000408fe`), clears the flag word at `0x100002` and recomputes the region's checksum into `0x100000` |
+| `:SYSTem:PON` | `FUN_0003ff52`, list `scpi_action_SYSTem_PON` | `power_on_reset` | zeroes the whole region `0x100000` to `0x100c3b` that a warm restart would restore -- the loop state, the health records, the τ block -- so the restart loads the defaults, as a power-up does |
+| `:SYSTem:PRESet` | `FUN_0003ff78`, list `scpi_action_SYSTem_PRESet` | `nv_clear_and_reset` | writes two settings records to the EEPROM at `nv_records` (`clear_nv`, twice through `nv_slot_erase` and `eeprom_write_byte`), clears the flag word at `0x100002` and recomputes the region's checksum into `0x100000` |
 
-A handler posts one entry, not a list: `FUN_00039524` sends its
-address, an index and a value to the `pllc` queue (id at `0x103d6a`),
-and the loop task checks it in `FUN_00046652`, whose messages name it
-`pll_scpi: validate_or_doaction()`.  The entry's first byte is a type
+A handler posts one entry, not a list: `pllc_request_b` sends its
+address, an index and a value to the `pllc` queue (id in
+`pllc_exchange`), and the loop task checks it in
+`validate_or_doaction`, as its messages name it
+(`pll_scpi: validate_or_doaction()`).  The entry's first byte is a type
 and its second the largest index it takes (`setup index > max index`
 otherwise).  Type 2, an action, calls the entry's function with the
 index and the value.  Type 0 is a numeric parameter record -- the
 records the `:DIAGnostic:ROSCillator:TCOefficient` and antenna-delay
-setters name are of this type -- which `FUN_00046560`, `validate_num`,
-passes to the validator at `+0x0e`, up to four values when `+0x26` is
+setters name are of this type -- which `validate_num` passes to the validator at `+0x0e`, up to four values when `+0x26` is
 2 or 3 (`too many in multiple`), and which `finish_scpi_cmd`
 (`0x46a54` on) then stores into the cells at `+0x16`, calls `+0x12`
-and calls the setter at `+0x1a`.  Type 1, `toggle_change`
-(`FUN_00046514`), takes a value no larger than `+0x06` and marks a
+and calls the setter at `+0x1a`.  Type 1, `toggle_change`,
+takes a value no larger than `+0x06` and marks a
 change when it differs from the current one in the table at `+0x0c`.
 Type 3 does nothing, and any other is `unknown structure type`.
-`FUN_00039552` posts a record as `FUN_00039524` posts an entry, both
-through `FUN_000394ac`, which then waits for event `0x20`.  The loop
-task's drain, `FUN_00046cc8`, run once a pass at the end of its loop
+`pllc_request_c` posts a record as `pllc_request_b` posts an entry,
+both through `request_and_wait`, which then waits for event `0x20`.
+The loop task's drain, `pll_scpi_receive`, run once a pass at the end of its loop
 (`0x4b5ee`), takes one message, handles it and sends that event to
-the waiting task (`0x1026e2`); while the count at `0x102c21` is
-nonzero it instead counts it down a pass at a time and takes no
+the waiting task (`pll_scpi_waiting_task`); while the count
+`pll_scpi_signal_delay` is nonzero it instead counts it down a pass at a time and takes no
 message, so an action that sets it -- a manual holdover's start
-(`0x494da`), bit 5's (`0x49520`) -- holds its sender, and the queue
+(`holdover_initiate`), bit 5's (`temporary_hold_set`) -- holds its sender, and the queue
 behind it, for that many passes.  Every
 entry from `0x44c70` to `0x44cb2` is type 2.  The `:GPS:POSition`
-handler `FUN_0003c268` posts the entry at `0x44c9a`, six bytes before
-`:SYSTem:PON`'s, whose function is `FUN_00049da2`.  `PON` is a keyword of the
+handler `FUN_0003c268` posts `scpi_action_SOURce_GPSystem_POSition`,
+the entry six bytes before `:SYSTem:PON`'s, whose function is
+`douglas_finish_request`.  `PON` is a keyword of the
 Z3816A image (`0x5a280`), both 58503A images (`console.md`, "The
 58503A image"), the Z3815A's, the 58503B's, the Z3805A 1.01.03's and
 the Z3817A's (`../scpi/`); the Z3801A's image has the same `:SYSTem:PRESet` action,
-`FUN_00045cca` (`0x2f66a` passes its list at `0x41392`), and no `PON`,
-nor has the Z3805A 3543B's.  Owners report that newer firmware accepts
-`:SYSTem:PON` and older refuses it, which matches: on 2026-09-27 the
-bench Z3801A (3543) and Z3805A (3543B) both refused it.
+`nv_clear_and_reset` (`0x2f66a` passes its list,
+`scpi_action_SYSTem_PRESet`), and no `PON`, nor has the Z3805A
+3543B's.  Owners report that newer firmware accepts `:SYSTem:PON` and
+older refuses it, which matches: on 2026-09-27 the bench Z3801A (3543)
+and Z3805A (3543B) both refused it.
+
+<!-- address_tables.py preserved_region nv_settings_defaulted nv_records nv_records_valid warm_start scpi_action_SYSTem_PON power_on_reset scpi_action_SYSTem_PRESet nv_clear_and_reset clear_nv nv_slot_erase eeprom_write_byte pllc_request_b pllc_exchange validate_or_doaction validate_num toggle_change pllc_request_c request_and_wait pll_scpi_receive pll_scpi_waiting_task pll_scpi_signal_delay holdover_initiate temporary_hold_set scpi_action_SOURce_GPSystem_POSition douglas_finish_request -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `preserved_region` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` |
+| `nv_settings_defaulted` | `0x102276` | `0x1029b4` | -- | `0x102a16` | -- | `0x102652` | `0x10262c` | `0x1024b0` |
+| `nv_records` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` |
+| `nv_records_valid` | `0x32b62` | `0x42e8a` | -- | `0x34ac8` | -- | `0x472c4` | `0x42448` | `0x439da` |
+| `warm_start` | `0x1039af` | -- | `0x10365b` | -- | `0x1037df` | `0x104355` | `0x103d41` | `0x103ea1` |
+| `scpi_action_SYSTem_PON` | `0x413fa` | `0x45afc` | -- | `0x413aa` | -- | `0x49f00` | `0x44ca0` | `0x45dc0` |
+| `power_on_reset` | `0x45e94` | `0x4ae3e` | -- | `0x4675e` | -- | `0x4f528` | `0x496f8` | `0x4b200` |
+| `scpi_action_SYSTem_PRESet` | `0x41400` | `0x45b08` | `0x41392` | `0x413b6` | `0x41360` | `0x49f06` | `0x44ca6` | `0x45dc6` |
+| `nv_clear_and_reset` | `0x45e66` | `0x4ae10` | `0x45cca` | `0x46730` | `0x45c92` | `0x4f4fa` | `0x496ca` | `0x4b1d2` |
+| `clear_nv` | `0x32784` | `0x42a7a` | `0x3161e` | `0x346ea` | `0x3281a` | `0x46ee6` | `0x4206a` | `0x435fc` |
+| `nv_slot_erase` | `0x32758` | `0x42a44` | `0x315f8` | `0x346be` | `0x327f4` | `0x46eba` | `0x4203e` | `0x435d0` |
+| `eeprom_write_byte` | `0x31018` | `0x411e6` | `0x2ffb0` | `0x32e60` | `0x31128` | `0x45608` | `0x408fe` | `0x41de8` |
+| `pllc_request_b` | `0x292ea` | `0x38c0e` | `0x28dba` | `0x2a71c` | `0x29ef6` | `0x3c902` | `0x39524` | `0x39b64` |
+| `pllc_exchange` | `0x1039d8` | `0x104492` | `0x103680` | `0x1047f2` | `0x103804` | `0x104382` | `0x103d6a` | `0x103ece` |
+| `validate_or_doaction` | `0x42d3a` | `0x47bca` | `0x42d2e` | `0x434f2` | `0x42d02` | `0x4c046` | `0x46652` | `0x47e8c` |
+| `validate_num` | `0x42c48` | `0x47ad8` | `0x42c3c` | `0x43400` | `0x42c10` | `0x4bf54` | `0x46560` | `0x47d9a` |
+| `toggle_change` | `0x42bfc` | `0x47a8c` | `0x42bf0` | `0x433b4` | `0x42bc4` | `0x4bf08` | `0x46514` | `0x47d4e` |
+| `pllc_request_c` | `0x29318` | `0x38c3c` | `0x28de8` | `0x2a74a` | `0x29f24` | `0x3c930` | `0x39552` | `0x39b92` |
+| `request_and_wait` | `0x29272` | `0x38b96` | `0x28d42` | `0x2a6a4` | `0x29e7e` | `0x3c88a` | `0x394ac` | `0x39aec` |
+| `pll_scpi_receive` | `0x4339c` | `0x48270` | `0x4336c` | `0x43b98` | `0x43340` | `0x4c6ba` | `0x46cc8` | `0x48518` |
+| `pll_scpi_waiting_task` | `0x10232a` | `0x102a74` | `0x102010` | `0x102ad6` | `0x102018` | `0x102722` | `0x1026e2` | `0x10255c` |
+| `pll_scpi_signal_delay` | `0x102871` | `0x1032bf` | `0x102545` | `0x103323` | `0x10254f` | `0x102c71` | `0x102c21` | `0x102a97` |
+| `holdover_initiate` | `0x45c76` | `0x4ac20` | `0x45ae2` | `0x4653e` | `0x45aaa` | `0x4f308` | `0x494da` | `0x4afe2` |
+| `temporary_hold_set` | `0x45cbc` | `0x4ac66` | `0x45b28` | `0x46584` | `0x45af0` | `0x4f34e` | `0x49520` | `0x4b028` |
+| `scpi_action_SOURce_GPSystem_POSition` | `0x413f4` | `0x45af6` | `0x4138c` | `0x413a4` | `0x4135a` | `0x49efa` | `0x44c9a` | `0x45dba` |
+| `douglas_finish_request` | `0x46560` | `0x4b604` | `0x463a0` | `0x46ed6` | `0x46368` | `0x4fc9e` | `0x49da2` | `0x4b8ce` |
+<!-- end address_tables.py -->
 
 Owners report that `*TST?` also restarts the receiver, with a minute
 of GPS reacquisition after it.  It restarts the loop, not the
 processor.  A node's handler pointer sits at byte 18 of its record, so
-its node (`0x5cb36`) names `FUN_00039aa8`, which posts the entry at
-`0x44c88` -- `FUN_00049d60` -- to the `pllc` queue (id at `0x103d6a`,
-created at `0x23204`) that the loop task drains through
-`FUN_00046cc8`, and replies with the word at `0x100eae`.  The entry
-sets a request flag at `0x102c61` and stores the argument at
-`0x102c64`; the loop task's pass sees the flag (`0x4b25c`) and moves
-the stage byte to 7, `diag`.  That stage, `FUN_0004ad3e`, is a
+its node (`0x5cb36`) names `FUN_00039aa8`, which posts the entry
+`scpi_action_self_test` -- `selftest_request` -- to the `pllc` queue
+(id in `pllc_exchange`, created at `0x23204`) that the loop task
+drains through `pll_scpi_receive`, and replies with the word at `0x100eae`.  The entry
+sets a request flag, `selftest_requested`, and stores the argument in
+`selftest_number`; the loop task's pass sees the flag (`0x4b25c`) and moves
+the stage byte to 7, `diag`.  That stage, `gps_diag_sequence`, is a
 sub-state machine at `0x102850`: it sends the GPS task a reset and
 waits up to thirty passes for its acknowledgment (`Error in DIAG GPS
 RST ack`, `0x4b806`, otherwise), sends a test message and waits for
 that (`Error in DIAG GPS TST ack`, `0x4b822`), records the results at
-`0x100e88`, runs `FUN_00048b62`, and in its last state compiles the
-self-test result with `FUN_00028c56`, clears the flag and returns 1.
-On that return the loop task runs `FUN_0004afb6`: loop state cleared,
+`0x100e88`, runs `interval_wait_reading`, and in its last state
+compiles the self-test result with `selftest_run`, clears the flag and
+returns 1.  On that return the loop task runs `pll_restart`: loop state cleared,
 events 0x2f and 0x35 posted, and the stage byte set to 1, `powerup`
 (`0x4b016`).  So `*TST?` resets the GPS engine and sends the receiver
 back through warm-up, coarse and fine acquisition -- the "reboot"
 owners see; the loop block, the τ block and the aging fit stay in RAM,
 and RSR is untouched.
 
-`:SYSTem:LANGuage "INSTALL"` takes a different exit: `FUN_00023036`
+`:SYSTem:LANGuage "INSTALL"` takes a different exit: `enter_installer`
 executes `trap #11`, whose handler at `0x24b18` masks interrupts, runs
-the same `FUN_00022172`, and jumps through vector 43 of the table at
+the same `shutdown`, and jumps through vector 43 of the table at
 address 0 -- the boot ROM's own table, not the one at `0x20000` --
 which enters the installer in the low half of the image.  Those
 addresses are the Z3816A's; the Z3801A, Z3805A and 58503A images put
 the primary's table at `0x10000` (Z3801A trap #11 handler `0x1467c`).
 "The installer" below has the rest.
+
+<!-- address_tables.py scpi_action_self_test selftest_request selftest_requested selftest_number gps_diag_sequence interval_wait_reading selftest_run pll_restart enter_installer -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `scpi_action_self_test` | `0x413e2` | `0x45ae4` | `0x4137a` | `0x41392` | `0x41348` | `0x49ee8` | `0x44c88` | `0x45da8` |
+| `selftest_request` | `0x4651e` | `0x4b5ba` | `0x4635e` | `0x46e8c` | `0x46326` | `0x4fc5c` | `0x49d60` | `0x4b88c` |
+| `selftest_requested` | `0x1028b1` | `0x1032fb` | `0x102583` | `0x10335f` | `0x10258d` | `0x102cb1` | `0x102c61` | `0x102ad3` |
+| `selftest_number` | `0x1028b4` | `0x1032fe` | `0x102586` | `0x103362` | `0x102590` | `0x102cb4` | `0x102c64` | `0x102ad6` |
+| `gps_diag_sequence` | `0x473c6` | `0x4c4c6` | `0x471c6` | `0x47bfc` | `0x471fc` | `0x5093a` | `0x4ad3e` | `0x4c78e` |
+| `interval_wait_reading` | `0x45272` | `0x4a274` | `0x45174` | `0x45b92` | `0x4513c` | `0x4e7ba` | `0x48b62` | `0x4a490` |
+| `selftest_run` | `0x18bde` | `0x28cd2` | `0x1877c` | `0x18f44` | `0x18a74` | `0x29218` | `0x28c56` | `0x28982` |
+| `pll_restart` | `0x47644` | `0x4c790` | `0x47430` | `0x47f06` | `0x47466` | `0x50c34` | `0x4afb6` | `0x4ca66` |
+| `enter_installer` | `0x130da` | `0x230c2` | `0x12f2c` | `0x1308e` | `0x12f2c` | `0x230d2` | `0x23036` | `0x230c2` |
+<!-- end address_tables.py -->
 
 The monitoring path never sends `:SYSTem:PRESet`, `:SYSTem:PON` or
 `:SYSTem:LANGuage`; the generic query paths send them only when given
@@ -158,11 +218,9 @@ the daemon calls neither.
 ## The watchdog
 
 The software watchdog is on (SYPCR `0xcc`) and, after start-up, is
-serviced in one place: a routine of the `hmon` task, priority 200, the
-highest of the application's tasks (Z3801A `0x2323e`, Z3805A
-`0x2437a`, 3633 `0x2345a`, 3704 `0x2369e`, Z3816A `0x338a4`, Z3815A
-`0x36664`, 58503B `0x32eaa`; each image's only SWSR writes outside its
-start-up code).  The
+serviced in one place: `watchdog_report`, a routine of the `hmon`
+task, priority 200, the highest of the application's tasks (3633's
+`0x2345a`; each image's only SWSR writes outside its start-up code).  The
 PIT, 1024 ticks a second, signals `hmon` every ten ticks, and every
 112 of those, about 1.1 s, the routine checks heartbeat bytes the
 clock, GPS, loop, monitor and spool tasks set (Z3801A block
@@ -181,20 +239,20 @@ D.3.1), and halted over J12 on 2026-11-21 the CPU reset itself about
 8 s into the halt (`../hardware-investigations.md` item 7).  That reset goes through the boot code and its checksums, and
 with the region good and the flag set it is a warm start, which writes
 the pending exception, fatal message or `Watchdog timeout: clk ... gps
-... mon ... pll ... spl ...` to the EEPROM log at `0x4001c0`
+... mon ... pll ... spl ...` to the EEPROM log, `eeprom_reset_records`
 (`0x23afc`); a `:SYSTem:PRESet` or `PON` restart clears those records
 unlogged.
 
 An exception no handler takes prints `<task>: <name>: PC = ..., SR =
 ...` and `RESET to recover.` and spins with interrupts masked, which
 starves `hmon` and so ends in the watchdog.  The console installs its
-own handler (`0x18b6a`), which prints the exception and returns to the
+own handler (`console_exception_hook`), which prints the exception and returns to the
 prompt.
 
 On the bench 58503A, a halt asked for over J12 while background mode
 was off -- the CPU having come out of reset with BKPT high -- was
 taken as a breakpoint exception, vector 12 (MC68331UM 5.10.2.2.1):
-on 2026-11-20 the EEPROM's reset records (`0x400200` in 3704,
+on 2026-11-20 the EEPROM's reset records (`eeprom_reset_records`,
 `58503a-3704.md`) gained three `Exception: ROOT, vector 2030, PC =
 ...` entries, format/vector word `0x2030`, frame format 2 and vector
 offset `0x030`, and the log recorded each restart as `Re-boot`
@@ -207,14 +265,15 @@ The console word `n crash` is the same code in every image, a jump
 table on n from 0 to 4 (Z3801A `0x1bd84`; above 4 it does nothing):
 0 writes to unmapped `0x700000`, 1 writes a long to an odd address, 2
 divides by zero, 3 computes 3.0 − 3.0 and then 0.0 / 0.0 in the
-floating-point library (`softfloat.md`), and 4 calls the fatal routine
-(Z3801A `0x1ee7e`) with `Force crash from pforth`.  The fatal routine
-records the message and, with the byte at `0x103658` set, prints
+floating-point library (`softfloat.md`), and 4 calls the fatal routine,
+`fatal_error`, with `Force crash from pforth`.  The fatal routine
+records the message and, with `kernel_running` set, prints
 `FATAL ERROR:` and `RESET to recover.` and sets the interrupt mask to
-4 (`FUN_00013378`); then it spins.  The library's invalid-operation
-trap, which the start-up code enables (`0x7480` into `0x10372e`, at
-`0x1463e`), sends 3's 0.0 / 0.0 through `FUN_00013e36`, which names it
-`fp operand error: `, and `0x1ec04` to the same fatal routine.
+4 (`set_interrupt_mask`); then it spins.  The library's
+invalid-operation trap, which the start-up code enables (`0x7480` into
+`float_control`, at `0x1463e`), sends 3's 0.0 / 0.0 through
+`float_exception_report`, which names it `fp operand error: `, and
+`fatal_error_with_code` to the same fatal routine.
 
 On the bench Z3801A (3543-A, 2026-10-10) `8 crash` returned to the
 prompt, and `0 crash` and `4 crash` each restarted the unit: the port
@@ -227,25 +286,25 @@ crash`.
 
 Both end in the watchdog.  An exception no handler claims reaches the
 common entry (`0x11924`, every vector the Z3801A's table at `0x10000`
-names): it asks for the current task's handler (`0x118fe`: the task's
-record at +0x82 when `0x103650` is set, else the default at
-`0x10364c`), and with none records the exception at `0x10099e`, prints
-it when `0x103659` is set, sets the interrupt mask to 7 (`0x11a1a`)
+names): it asks for the current task's handler (`exception_hook_get`: the
+task's record at +0x82 when `exception_hook_per_task` is set, else the
+default, `exception_hook`), and with none records the exception in
+`last_exception`, prints it when `debug_enabled` is set, sets the interrupt mask to 7 (`0x11a1a`)
 and spins.  With the PIT shut out, `hmon` never runs again, so the
 watchdog fires within 8 s of the last kick -- not after the nine-second
 countdown a task that stops reporting would cost.  The console's
 handler did not claim `0 crash`'s bus error.  The logged `SR = 0010`
 has the supervisor bit clear: the console task runs in user mode, so
-the fatal routine's `move.w d1,sr` (`0x13394`, in `FUN_00013378`) is a
+the fatal routine's `move.w d1,sr` (`0x13394`, in `set_interrupt_mask`) is a
 privilege violation and takes the same path -- which fits `4 crash`
 restarting as fast as `0 crash`, though the violation itself was not
 seen: the warm start logged the fatal message, and the SIM registers,
 RSR among them, read as zeros through the console.
 The console is its own task, `p4th`, created at priority 50 in every
-image (Z3816A `0x2b038`, a pSOS `t_create` through `trap #3`, from
-`0x23138`), below every task whose heartbeat `hmon` checks -- in the
+image (`console_task_create`, a pSOS `t_create` through `trap #3`,
+from the Z3816A's `0x23138`), below every task whose heartbeat `hmon` checks -- in the
 Z3816A `spoo` 75, `gpsm` 100, `klok` 150, `pllp` 175 and `hmon` 200
-(`0x2321a` to `0x23288`, `0x2fd36`, `0x209ae`); with the mask raised,
+(`0x2321a` to `0x23288`, `spoo_task_create`, `klok_task_create`); with the mask raised,
 their priority does not save them.
 `master_reset` sends the GPS engine `Cf` in every image (see
 `console.md`, "Resetting the GPS engine from the console"), and `clear_nv`
@@ -253,16 +312,44 @@ invalidates both EEPROM settings records, the first step of
 `:SYSTem:PRESet`, without restarting; the next start-up reloads and
 rewrites the defaults.
 
-What the settings records hold, in the Z3816A, is a table at `0x42648`
-of the parameter structures (above): 23 numeric records,
-then from `0x426a4` 18 toggles.  `FUN_000421a2` packs their cells into
-the record at `0x4000c0` (`Warning: Entire nv register is being
-used` when they fill it), and `FUN_000424a6` reads them back at
-start-up.  The loop task saves after each structure a handler posts
+What the settings records hold, in the Z3816A, is a table,
+`nv_numeric_params`, of the parameter structures (above): 23 numeric
+records, then from `nv_setting_params` 18 toggles.  `nv_save` packs
+their cells into the record at `nv_records` (`Warning: Entire nv
+register is being used` when they fill it), and `nv_load_slot` reads
+them back at start-up.  The loop task saves after each structure a handler posts
 (`0x46b06`, just after `finish_scpi_cmd`), so a setting is written to
 the EEPROM when it is set.  `:DIAGnostic:SYSTem:PSTartup`, which makes
 the root task start the console instead of SCPI, is the first toggle
-(`0x4314c`, cell `0x102617`): it survives a power cycle.
+(`scpi_param_DIAGnostic_SYSTem_PSTartup`, cell `0x102617`): it
+survives a power cycle.
+
+<!-- address_tables.py watchdog_report eeprom_reset_records console_exception_hook fatal_error kernel_running set_interrupt_mask float_control float_exception_report fatal_error_with_code exception_hook_get exception_hook_per_task exception_hook last_exception debug_enabled console_task_create spoo_task_create klok_task_create nv_numeric_params nv_setting_params nv_save nv_load_slot scpi_param_DIAGnostic_SYSTem_PSTartup -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `watchdog_report` | `0x2369e` | `0x32eaa` | `0x2323e` | `0x249b0` | `0x2437a` | `0x36664` | `0x338a4` | `0x33a04` |
+| `eeprom_reset_records` | `0x400200` | `0x400200` | `0x4001c0` | `0x400200` | `0x4001c0` | `0x400200` | `0x400200` | `0x400200` |
+| `console_exception_hook` | `0x18fc6` | `0x290cc` | `0x18b6a` | `0x1937a` | `0x18e62` | `0x29600` | `0x2903e` | `0x28d0c` |
+| `fatal_error` | `0x1efea` | `0x2d8e2` | `0x1ee7e` | `0x1f3e8` | `0x1f176` | `0x2f8c4` | `0x2e266` | `0x2e512` |
+| `kernel_running` | `0x1039ac` | `0x104462` | `0x103658` | `0x1047ca` | `0x1037dc` | `0x104352` | `0x103d3e` | `0x103e9e` |
+| `set_interrupt_mask` | `0x13590` | `0x2358a` | `0x13378` | `0x134e0` | `0x13378` | `0x23584` | `0x23488` | `0x2351c` |
+| `float_control` | `0x103a8e` | `0x104606` | `0x10372e` | `0x1048a6` | `0x1038b2` | `0x1044fe` | `0x103e1a` | `0x10404a` |
+| `float_exception_report` | `0x14198` | `0x24210` | `0x13e36` | `0x14484` | `0x1412e` | `0x2479a` | `0x242d2` | `0x2413c` |
+| `fatal_error_with_code` | `0x1ed70` | `0x2d668` | `0x1ec04` | `0x1f16e` | `0x1eefc` | `0x2f64a` | `0x2dfec` | `0x2e298` |
+| `exception_hook_get` | `0x11a44` | `0x21a6e` | `0x118fe` | `0x11a44` | `0x118fe` | `0x21a38` | `0x219c6` | `0x21a44` |
+| `exception_hook_per_task` | `0x1039a4` | `0x104432` | `0x103650` | `0x10479a` | `0x1037d4` | `0x10434a` | `0x103d36` | `0x103e96` |
+| `exception_hook` | `0x1039a0` | `0x10442e` | `0x10364c` | `0x104796` | `0x1037d0` | `0x104346` | `0x103d32` | `0x103e92` |
+| `last_exception` | `0x100b7e` | `0x100f0e` | `0x10099e` | `0x10101a` | `0x10099e` | `0x100c54` | `0x100bec` | `0x100ba0` |
+| `debug_enabled` | `0x1039ad` | `0x104463` | `0x103659` | `0x1047cb` | `0x1037dd` | `0x104353` | `0x103d3f` | `0x103e9f` |
+| `console_task_create` | `0x1afc0` | `0x2b0c6` | `0x1ab64` | `0x1b374` | `0x1ae5c` | `0x2b5fa` | `0x2b038` | `0x2ad06` |
+| `spoo_task_create` | `0x1fa94` | `0x2f326` | `0x1fb5a` | `0x20dc2` | `0x20c96` | `0x31424` | `0x2fd36` | `0x2fd62` |
+| `klok_task_create` | `0x109ae` | `0x209b0` | `0x109ae` | `0x109ae` | `0x109ae` | `0x209ae` | `0x209ae` | `0x209ae` |
+| `nv_numeric_params` | `0x32d62` | `0x4308a` | `0x31b62` | `0x34cc8` | `0x32d5e` | `0x474c4` | `0x42648` | `0x43bda` |
+| `nv_setting_params` | `0x32dbe` | `0x430e6` | `0x31bb6` | `0x34d24` | `0x32db2` | `0x47524` | `0x426a4` | `0x43c36` |
+| `nv_save` | `0x328bc` | `0x42be4` | `0x3173e` | `0x34822` | `0x3293a` | `0x4701e` | `0x421a2` | `0x43734` |
+| `nv_load_slot` | `0x32bc0` | `0x42ee8` | `0x319c6` | `0x34b26` | `0x32bc2` | `0x47322` | `0x424a6` | `0x43a38` |
+| `scpi_param_DIAGnostic_SYSTem_PSTartup` | `0x33946` | `0x43c5e` | `0x32a16` | `0x35966` | `0x33c8a` | `0x48124` | `0x4314c` | `0x44780` |
+<!-- end address_tables.py -->
 
 ## The installer
 
@@ -273,7 +360,7 @@ Read from every image; the bench check of entry and exit is below.
   `0x10000` (Z3816A: `0x20000`) to `0x7ffff`.  Vector 43 (Z3801A
   `0xa58`) unpacks it into RAM and runs it there, a pSOS system of its
   own with its own SCPI parser, on the host port at the EEPROM's line
-  settings (`0x400000`, checksum at +0), or 9600 8N1 if that record is
+  settings (`eeprom_parameter_record`, checksum at +0), or 9600 8N1 if that record is
   bad.  The Oman installer can then override either with the byte at
   `0x302000`; see "The switch byte at `0x302000`".
 - *Telling it apart.*  `*IDN?` names a place, not a revision: `Peru`
@@ -361,7 +448,7 @@ unpacked into `0x100400` to `0x10ac50`.
   a time, high byte first, from the record's address, refusing,
   -222, an address outside `0x10000` to `0x7ffff`; an odd last byte is
   paired with `0xff`, which leaves its neighbor erased.  The word
-  programmer, `installer_flash_program_word` (`0x107c18`), refuses an
+  programmer, `installer_flash_program_word`, refuses an
   address outside that range, sends program, `0xa0a0`, writes the
   word, reads it back up to 100 times until it reads the word or both
   bytes show DQ5 (`0x2020`), up to five tries, then sends read/reset,
@@ -379,20 +466,28 @@ unpacked into `0x100400` to `0x10ac50`.
   array again; from a program or erase on, a read gives the status, bit
   7 set once done, bits 4 and 3 a program's errors, 5, 4 and 3 an
   erase's.  Each sets the output latch's bit 14 first and clears it
-  after (`installer::0x100fbe`).  `:DIAGnostic:ERASe` (`0x1080f8`)
+  after (`installer_latch_bits_set`).  `:DIAGnostic:ERASe` (`0x1080f8`)
   erases `0x20000`, `0x40000` and `0x60000` in turn
-  (`installer_flash_erase_block`, `0x108086`: up to 12900000 polls,
+  (`installer_flash_erase_block`: up to 12900000 polls,
   five tries while an error shows), answering -200 at the first block
   that fails; `:DIAGnostic:ERASe?` (`0x108124`) reads from `0x20000`;
   `:DIAGnostic:DOWNload` (`0x107eca`) is the Peru installer's over
   `0x20000` to `0x7ffff`, its word programmer
-  (`installer_flash_program_word`, `0x107e3e`: up to 100 polls, five
-  tries) answering -200 when the last try's status shows an error.
+  (`installer_flash_program_word`: up to 100 polls, five tries) answering -200 when the last try's status shows an error.
   The primary's `:DIAGnostic:TEST:FLASh?` erases and programs the block
   at `0x4000` through its own copies of the two in RAM, which its reset
   unpacks (`../records/firmware-z3815a-4010-waves.md`, "The function
   check").  The harness models the part
   (`harness.WordFlash`).
+
+<!-- address_tables.py eeprom_parameter_record installer_flash_program_word installer_latch_bits_set installer_flash_erase_block -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `eeprom_parameter_record` | `0x400000` | `0x400000` | `0x400000` | `0x400000` | `0x400000` | `0x400000` | `0x400000` | `0x400000` |
+| `installer_flash_program_word` | `installer::0x107cec` | `installer::0x107e3e` | `installer::0x107c18` | `installer::0x107c18` | `installer::0x107c18` | `installer::0x107e3e` | `installer::0x107e22` | `installer::0x107e3e` |
+| `installer_latch_bits_set` | -- | `installer::0x100fbe` | -- | -- | -- | `installer::0x100fbe` | `installer::0x100fba` | `installer::0x100fbe` |
+| `installer_flash_erase_block` | -- | `installer::0x108086` | -- | -- | -- | `installer::0x108086` | `installer::0x10806a` | `installer::0x108086` |
+<!-- end address_tables.py -->
 
 On 2026-09-28 the bench Z3801A was taken into the installer and back,
 with queries only: `*IDN?` answered `Peru-A`, `:DIAGnostic:TEST? 1`
@@ -423,9 +518,9 @@ which no 58503A primary reads.
 
 A separate entry in protected flash at `0xa58` is addressed by vector
 43 at `0xac`.  It masks interrupts, resets VBR and SP, unpacks the
-installer through `0xaa0`, copies its vectors to RAM at `0x100000`,
-sets VBR there and jumps to `0x10135c`.  The unpacker at `0xaa0` reads
-records from `0xbbc`: an `S`, then records of a `C`, a 32-bit count, a
+installer through `boot_unpack_installer`, copies its vectors to RAM
+at `0x100000`, sets VBR there and jumps to `installer_entry`.  The
+unpacker reads records from `installer_records`: an `S`, then records of a `C`, a 32-bit count, a
 32-bit RAM destination and that many bytes inline, up to an `E` at
 `0xb328`: 17 records, 42861 bytes in all, the length the unpacker
 loads at `0xaa8` before the address.  So everything it copies comes from below `0x10000`, into
@@ -446,9 +541,9 @@ contains the word `0x0a58`:
 
 The 58503A images have a second `0x4e4b` word (`0x29854`, `0x298fc`),
 but it is inside the string `UNKNOWN`, not code.  In the Z3801A, the
-SCPI task runs the parser and, when the parser returns, tests the
-language byte: 0 starts the pForth console (`0x12faa`), and 1 calls
-`0x12f2c`, which executes `trap #11`.  The `:SYSTem:LANGuage` handler
+SCPI task, `scpi_task`, runs the parser and, when the parser returns,
+tests the language byte, `scpi_language`: 0 starts the pForth console (`console_init`), and 1
+calls `enter_installer`, which executes `trap #11`.  The `:SYSTem:LANGuage` handler
 `0x2f57a` sets the byte to 0 for `PFORTH` and 1 for `INSTALL`.  So
 nothing in the primary diverts to the installer at startup, from an
 EEPROM flag or anything else.  The installer is entered only when the
@@ -487,6 +582,17 @@ starts it (above; `root_task` tests it at `0x131ca` and calls
 `console_init` instead of `scpi_task_start`).  So it helps a primary
 whose parser still runs, or one set to start the console before the
 parser stopped working; either way the primary itself must start.
+
+<!-- address_tables.py boot_unpack_installer installer_entry installer_records scpi_task scpi_language console_init -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `boot_unpack_installer` | `0xaa8` | `0x8f2` | `0xaa0` | `0xaa0` | `0xaa0` | `0x8f2` | `0x8bc` | `0x8f2` |
+| `installer_entry` | `installer::0x10136c` | `installer::0x1013a6` | `installer::0x10135c` | `installer::0x10135c` | `installer::0x10135c` | `installer::0x1013a6` | `installer::0x1013a2` | `installer::0x1013a6` |
+| `installer_records` | `0xbc4` | `0x8000` | `0xbbc` | `0xbbc` | `0xbbc` | `0x8000` | `0x8000` | `0x8000` |
+| `scpi_task` | `0x294cc` | -- | `0x28f0e` | `0x2a8fe` | `0x2a04a` | `0x3cb10` | `0x39706` | -- |
+| `scpi_language` | `0x102f76` | `0x103a1a` | `0x102c34` | `0x103a7e` | `0x102c62` | `0x1036ba` | `0x103326` | `0x1031ce` |
+| `console_init` | `0x1317e` | `0x23178` | `0x12faa` | `0x13112` | `0x12faa` | `0x2317c` | `0x230ba` | `0x23146` |
+<!-- end address_tables.py -->
 
 How S1, a flash-read fault or the CPU's background debug mode might
 reach the installer without a working primary is speculative, but for
@@ -604,7 +710,7 @@ to `0x10ffff` (CSBAR `0x1003`).  No image maps more, and none uses
 more.  Every map of every image gives the three selects that block
 (`chip-selects.md`) but the first run of the Z3815A's and 58503B's
 boot code, which makes them 1 MiB (`0x1007`) only while it sums the
-primary, and writes RAM there once, a flag at `0x10ac50` (`0x458`).
+primary, and writes RAM there once, a flag, `boot_selftest` (`0x458`).
 Inside the block:
 
 | Image | Start-up stack | pSOS configuration: region 1, region 2 | RAM test's end |
@@ -616,6 +722,8 @@ Inside the block:
 | Z3816A 4001 | `0x10fffe` (`0x24ac6`) | `0x103eb0` to `0x10fffe`, none (`0x581bc`) | `0x110000` (`0x738`) |
 | Z3815A 4010 | `0x10fffe` (`0x24f8e`) | `0x104594` to `0x10fffe`, none (`0x5ed0a`) | `0x110000` (`0x78e`) |
 | 58503B 1.01.04 | `0x10fffe` (`0x249f8`) | `0x10469c` to `0x10fffe`, none (`0x5bb8a`) | `0x110000` (`0x78e`) |
+| Z3805A 1.01.03 | `0x10fffe` (`0x14c68`) | `0x10493c` to `0x10fffe`, none (`0x55890`) | `0x110000` (`0x91c`) |
+| Z3817A 3752 | `0x10fffe` (`0x24920`) | `0x1040e0` to `0x10fffe`, none (`0x58dce`) | `0x110000` (`0x78e`) |
 
 The stack is the `lea` into SP before the primary's start; the
 configuration (`structures.md`'s `psos_configuration`) is the ROM
@@ -640,10 +748,10 @@ than one device:
 
 | Address | Name | In the Z3805A image | Device |
 | ------- | ---- | ------------------- | ------ |
-| `0x300000` | `lamp_latch` | written whole by `leds_update` (`0x464de`) and `lamp_test` (`0x184ee`) | the lamp latch (`outputs.md`, "The Z3805A's lamps"); U44 the candidate |
+| `0x300000` | `lamp_latch` | written whole by `leds_update` and `lamp_test` | the lamp latch (`outputs.md`, "The Z3805A's lamps"); U44 the candidate |
 | `0x302000` | -- | never accessed; only 58503A 3633's Oman installer reads it (below) | the switch byte: S1 on the 58503A, measured; on the Z3805A open |
-| `0x304000` | `fpga_port` | read by `fpga_read` (`0x4076a`), written by `fpga_write` (`0x40756`) | U32, the XC3042 FPGA (`interval.md`) |
-| `0x306000` | `efc_strobe` | written 0 by `efc_write` (`0x1f646`) after the EFC goes out to QSPI device 7 | not identified |
+| `0x304000` | `fpga_port` | read by `fpga_read`, written by `fpga_write` | U32, the XC3042 FPGA (`interval.md`) |
+| `0x306000` | `efc_strobe` | written 0 by `efc_write` after the EFC goes out to QSPI device 7 | not identified |
 
 The four lie 8 KiB apart, so an access's device is ADDR13 and ADDR14;
 no access in the image sets ADDR15, so the image does not show
@@ -656,6 +764,17 @@ window takes CS5's 12 wait states.  Nothing in the chip selects says
 what the other '138s decode; the QSPI's PCS0 to PCS3 carry a device
 number the board decodes (`structures.md`, "The QSPI's devices"),
 which wants one too.
+
+<!-- address_tables.py boot_selftest leds_update lamp_test fpga_read fpga_write efc_write -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `boot_selftest` | `0x10ab78` | `0x10ac50` | `0x10ab20` | `0x10ab20` | `0x10ab20` | `0x10ac50` | `0x10ac34` | `0x10ac50` |
+| `leds_update` | -- | -- | `0x464a8` | -- | `0x464de` | -- | -- | -- |
+| `lamp_test` | `0x18664` | `0x286f8` | `0x181f6` | `0x1899c` | `0x184ee` | `0x28ca6` | `0x286d2` | `0x2854a` |
+| `fpga_read` | `0x40798` | `0x4470c` | `0x4076a` | `0x4079a` | `0x4076a` | `0x4929e` | `0x440a6` | `0x451dc` |
+| `fpga_write` | `0x40784` | `0x446f8` | `0x40756` | `0x40786` | `0x40756` | `0x4928a` | `0x44092` | `0x451c8` |
+| `efc_write` | `0x1f2a8` | `0x2dba0` | `0x1f34e` | `0x1f6a6` | `0x1f646` | `0x2fb82` | `0x2e56c` | `0x2e67c` |
+<!-- end address_tables.py -->
 
 ## The switch byte at `0x302000`
 
@@ -707,11 +826,11 @@ memory.  Positions are the 58503A's wiring, assumed:
 | Z3801A 3543, Z3805A 3543B | primary, Peru installer | -- | -- | not read | not read | not read | not read | not read | not read |
 | Z3805A 1.01.03 | primary, Peru installer | -- | -- | not read | not read | not read | not read | not read | not read |
 | Z3817A 3752 | primary, Vatican installer | -- | -- | not read; no select maps the address | not read | not read | not read | not read | not read |
-| 58503B 1.01.04 | primary | byte, `0x2dbc8` in `efc_write` (`0x2dba0`) | at every EFC write, the loop's and the console word `efc_write`'s | read, no bit tested: the byte is stored to the argument's stack slot, which no caller reads (`0x2dbce`) | the same | the same | the same | the same | the same |
+| 58503B 1.01.04 | primary | byte, `0x2dbc8` in `efc_write` | at every EFC write, the loop's and the console word `efc_write`'s | read, no bit tested: the byte is stored to the argument's stack slot, which no caller reads (`0x2dbce`) | the same | the same | the same | the same | the same |
 | 58503B 1.01.04 | Vatican installer | -- | -- | not read | not read | not read | not read | not read | not read |
 | Z3816A 4001 | primary | word bit 8, `0x4b14c` | once, as the pllp task starts | OFF: G −1.25 × 10⁻¹²; ON: G −2.125 × 10⁻¹² (`0x4b156`) | not tested | not tested | not tested | not tested | not tested |
 | Z3816A 4001 | USA installer | -- | -- | not read | not read | not read | not read | not read | not read |
-| Z3815A 4010 | primary | word, ten reads, `0x33c02` to `0x50bf2` | positions 1 to 4 and 7 each tick of the backp task; position 5 at start-up, at each restart of the loop, while the OCXO warms and each tick; position 6 while the antenna current is below 10 | word bit 8.  OFF: the output's active state disabled each tick (`0x3470e`), so the controller blocks it, logging the cause as another card's (`monitors_from_active`, `0x3490c`); bit 5 of `:DIAGnostic:INPut:DATA?` | word bit 9: kept at `0x10217f` (`0x34744`), which nothing reads | word bit 10.  OFF: the ES message's error bit 0 (`0x23f50`) and the status screen's first field (`0x55eaa`); bit 6 of `:DIAGnostic:INPut:DATA?` | word bit 11.  OFF: a holdover past `:OUTPut:ACTive:HOLDover:DURation:THReshold` makes the active output inactive, with word bit 7 clear (`0x3490c`); in n3 lock, with `standby_from_unlock`, `:KENneth:PREDicted?` answers (`0x4bc88`) and the aging fit collects (`0x4a622`); bit 4 of `:DIAGnostic:INPut:DATA?`, with which `n3_lock_efc_set` holds the EFC at its end for 20 passes (`0x51732`) | word bit 12.  OFF: the OCXO's warmth is the puck's (`0x33c4a`), its silence an `OCXO Communication Fail` (`0x3431e`, `0x3434e`), `:ASLOPe`'s default +1.2 × 10⁻¹² (`0x45044`) and τ 1000 s (`0x50bfe`).  ON: warmth from the oven monitor past 0.9 (`0x33c56`), `:ASLOPe` −2.125 × 10⁻¹², `:BSLOPe` 0, τ 500 s and the EFC's compensation off (`0x45050`, `0x50c0a` to `0x50c24`) | 6, word bit 13.  OFF: an antenna current below 10 is an antenna fault, while `:DIAGnostic:GPS:ACURrent`'s alarm is on (`0x33c08`).  7, word bit 14: compared with `power_ok` (`0x1021af`); ON with the power good sets bit 8 of the output's status word, written to the latch at `0x300000` (`0x34db6`, `0x34dfc`); OFF with it good, clear.  8, word bit 15: kept at `0x102185` (`0x3477e`), which nothing reads |
+| Z3815A 4010 | primary | word, ten reads, `0x33c02` to `0x50bf2` | positions 1 to 4 and 7 each tick of the backp task; position 5 at start-up, at each restart of the loop, while the OCXO warms and each tick; position 6 while the antenna current is below 10 | word bit 8.  OFF: the output's active state disabled each tick (`0x3470e`), so the controller blocks it, logging the cause as another card's (`monitors_from_active`, `0x3490c`); bit 5 of `:DIAGnostic:INPut:DATA?` | word bit 9: kept in `switch_word_bit_9` (`0x34744`), which nothing reads | word bit 10.  OFF: the ES message's error bit 0 (`0x23f50`) and the status screen's first field (`0x55eaa`); bit 6 of `:DIAGnostic:INPut:DATA?` | word bit 11.  OFF: a holdover past `:OUTPut:ACTive:HOLDover:DURation:THReshold` makes the active output inactive, with word bit 7 clear (`0x3490c`); in n3 lock, with `standby_from_unlock`, `:KENneth:PREDicted?` answers (`0x4bc88`) and the aging fit collects (`0x4a622`); bit 4 of `:DIAGnostic:INPut:DATA?`, with which `n3_lock_efc_set` holds the EFC at its end for 20 passes | word bit 12.  OFF: the OCXO's warmth is the puck's (`0x33c4a`), its silence an `OCXO Communication Fail` (`0x3431e`, `0x3434e`), `:ASLOPe`'s default +1.2 × 10⁻¹² (`0x45044`) and τ 1000 s (`0x50bfe`).  ON: warmth from the oven monitor past 0.9 (`0x33c56`), `:ASLOPe` −2.125 × 10⁻¹², `:BSLOPe` 0, τ 500 s and the EFC's compensation off (`0x45050`, `0x50c0a` to `0x50c24`) | 6, word bit 13.  OFF: an antenna current below 10 is an antenna fault, while `:DIAGnostic:GPS:ACURrent`'s alarm is on (`0x33c08`).  7, word bit 14: compared with `power_ok`; ON with the power good sets bit 8 of the output's status word, written to the latch at `0x300000` (`0x34db6`, `0x34dfc`); OFF with it good, clear.  8, word bit 15: kept in `switch_word_bit_15` (`0x3477e`), which nothing reads |
 | Z3815A 4010 | Vatican installer | -- | -- | not read | not read | not read | not read | not read | not read |
 
 The Oman installer first loads its host-port settings from the EEPROM
@@ -738,7 +857,7 @@ codes are 1200, 2400, 9600 and 19200 baud at the part's standard
 
 The 58503B's `efc_write` reads the byte after sending the value to the
 DAC over the QSPI and pulsing port E bit 7, and its callers, the
-console word and `efc_write_dithered` (`0x32cd0`), drop it: the value
+console word and `efc_write_dithered`, drop it: the value
 is never used.  Whether the read cycle itself does something on the
 board -- CS7 asserted once after each DAC load -- is not established.
 
@@ -747,15 +866,28 @@ word, the byte at `0x302001`, are not both set: then the decoder
 clears their cells with bits 4 to 7 (`0x346a4`).  The
 `:DIAGnostic:INPut:DATA?` reads take the word afresh (`0x34158`); the
 rest go
-through the cells `switch_word_decode` (`0x34676`) fills from
-`0x102176` each tick of the backp task (`0x34e1e`), or read it where
-they test it.  So a change to positions 1 to 4, 6 and 7 counts within
+through the cells `switch_word_decode` fills from
+`switch_word_bit_0` each tick of the backp task, `backp_task`, or read
+it where they test it.  So a change to positions 1 to 4, 6 and 7 counts within
 a tick, and to position 5 for the alarm and the warm-up at once but
 for τ and G only from the next start or restart of the loop
 (`loop.md`, "In every image").  The 3633 installer and the Z3816A take
 a change only at their next start; the 58503B's read changes nothing
 the firmware keeps.  The byte at `0x302001`'s uses are
 `z3815a-4010.md`'s.
+
+<!-- address_tables.py switch_word_bit_9 power_ok n3_lock_efc_set switch_word_bit_15 efc_write_dithered switch_word_decode switch_word_bit_0 backp_task -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `switch_word_bit_9` | -- | -- | -- | -- | -- | `0x10217f` | -- | -- |
+| `power_ok` | -- | -- | -- | -- | -- | `0x1021af` | -- | -- |
+| `n3_lock_efc_set` | -- | -- | -- | -- | -- | `0x51732` | -- | -- |
+| `switch_word_bit_15` | -- | -- | -- | -- | -- | `0x102185` | -- | -- |
+| `efc_write_dithered` | `0x23540` | `0x32cd0` | `0x230e0` | `0x247bc` | `0x2421c` | `0x363a4` | `0x33746` | `0x33850` |
+| `switch_word_decode` | -- | -- | -- | -- | -- | `0x34676` | -- | -- |
+| `switch_word_bit_0` | -- | -- | -- | -- | -- | `0x102176` | -- | -- |
+| `backp_task` | -- | -- | -- | -- | -- | `0x34e1e` | -- | -- |
+<!-- end address_tables.py -->
 
 *All ON and all OFF*, the byte `0x00` and `0xff`, the states a board
 is most likely found in:
@@ -1039,12 +1171,23 @@ analysis, not a hardware flashing test.
 
 ## `:DIAGnostic:GPSystem:UTC`
 
-The node's handler `FUN_0003a878` passes the record at `0x4322c`,
-whose subject is the byte at `0x102616`, with the same getter and
-setter as the τ-block bytes.  The GPS task reads that byte to choose
-between two paths in `FUN_0002075a` and `FUN_00049dfc`, requires it in
-`FUN_0002130c` when it parses a message, and folds it into bit 0x40 of
-a status byte in `FUN_00023bbc`.  Which Oncore message each path sends
+The node's handler `FUN_0003a878` passes the record
+`scpi_param_DIAGnostic_GPSystem_UTC`, whose subject is the byte at
+`0x102616`, with the same getter and setter as the τ-block bytes.  The
+GPS task reads that byte to choose between two paths in
+`leap_event_schedule` and `leap_event_create`, requires it in
+`time_next_second` when it parses a message, and folds it into bit
+0x40 of a status byte in `es_build`.  Which Oncore message each path sends
 was not traced; the command table already carries the query form as
 `:DIAGnostic:GPSystem:UTC?`, discovered on a 58503A, and the set form
 with 0 or 1 is what owners describe.
+
+<!-- address_tables.py scpi_param_DIAGnostic_GPSystem_UTC leap_event_schedule leap_event_create time_next_second es_build -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `scpi_param_DIAGnostic_GPSystem_UTC` | `0x33a26` | `0x43d40` | `0x32b24` | `0x35a46` | `0x33d98` | `0x48204` | `0x4322c` | `0x44860` |
+| `leap_event_schedule` | `0x1075a` | `0x2075a` | `0x1075a` | `0x1075a` | `0x1075a` | `0x2075a` | `0x2075a` | `0x2075a` |
+| `leap_event_create` | `0x465ba` | `0x4b65e` | `0x463fa` | `0x46f30` | `0x463c2` | `0x4fcf8` | `0x49dfc` | `0x4b928` |
+| `time_next_second` | `0x1138a` | `0x2138c` | `0x11300` | `0x1138a` | `0x11300` | `0x2137e` | `0x2130c` | `0x2138a` |
+| `es_build` | -- | -- | -- | `0x13daa` | `0x13a6a` | `0x24050` | `0x23bbc` | -- |
+<!-- end address_tables.py -->

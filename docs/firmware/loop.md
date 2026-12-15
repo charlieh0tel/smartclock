@@ -677,7 +677,7 @@ ramp at the startup constant after a holdover longer than half of τ,
 taken as an integer and shifted right once (`0x44990`), or with the
 interval past 500 ns: 500 s at τ's default.  Its `pll_normal`
 (`0x4520c`) eases the aging term in as the 58503B's does
-(`../records/firmware-z3805a-1.01.03-waves.md`, "The link list").
+(`pll_stages_steer`, `rewritten/z3805a-1.01.03/pll_stages.c`).
 
 The Z3817A 3752 sets τ and G by its oscillator's kind, where the
 Z3815A goes by the switch word's bit 12 (`z3817a-3752.md`, "The loop's

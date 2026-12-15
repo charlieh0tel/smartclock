@@ -2252,7 +2252,7 @@ marker, a row a name and a column each image's address for it from its
 hand, and fails on drift, on a name no image has and on a marker
 without its end (`tools/firmware/address_tables.py`; `make
 address-tables` rewrites them; `softfloat.md`, `loop.md`, `interval.md`,
-`ovens.md`, `psos.md`, `libc.md`).  None of
+`ovens.md`, `psos.md`, `libc.md`, `restart.md`).  None of
 these targets builds the workspace; the workflow's separate `emulator`
 job builds the emulator.
 `other-checks` also runs `make board-atlas`, `make block-diagram` and `make

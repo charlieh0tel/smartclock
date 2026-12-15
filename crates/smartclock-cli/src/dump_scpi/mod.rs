@@ -22,6 +22,7 @@ use crate::image::Image;
 mod c;
 mod models;
 mod records;
+mod resolve;
 
 /// Where a node keeps the pointer to its keyword pair.
 const KEYWORD_SLOT: u32 = 0;
@@ -286,6 +287,9 @@ pub(crate) struct Entry {
     /// leave out, a list's default child, in square brackets with the
     /// separator before it, as the manuals write `[:SOURce]`.
     listed: String,
+    /// Whether it is its list's default child, a keyword a header may
+    /// leave out.
+    pub(crate) omissible: bool,
     /// Where the node is in the image; a node under a list several
     /// parents share is reached by several paths.
     pub(crate) node: u32,
@@ -433,6 +437,7 @@ impl Walk<'_, '_> {
             self.found.entries.push(Entry {
                 path,
                 listed: shown,
+                omissible,
                 node: *at,
                 query: (node.query != 0).then_some(node.query),
                 setter: (node.setter != 0).then_some(node.setter),

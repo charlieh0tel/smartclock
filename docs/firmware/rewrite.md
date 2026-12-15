@@ -509,10 +509,7 @@ code; the `pps` stubs' kernel calls); calls a routine for what the C
 does with an operator (`format_duration_short`'s `ldiv`); takes a
 routine's address as data (`random_dither`, `start_nothing`'s first
 byte); calls the soft-float routines by other entries than the C's
-bindings (`log`, `pow`, `sqrt`); or a finding not yet fixed, the
-Z3815A's
-([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
-"The export and the checks").  An exception that no longer matches in each of its images
+bindings (`log`, `pow`, `sqrt`).  An exception that no longer matches in each of its images
 fails, so that none outlives its cause.  The check reads names: two
 images' routines of one name are the same to it, and a misplaced name
 shows only where the code calls an address no name or another name

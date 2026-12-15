@@ -1,5 +1,6 @@
 //! The host's side of the run on this command line (`Ports`): the
-//! board's serial ports served over TCP, the host port on standard
+//! board's serial ports served over TCP, raw or RFC 2217 as each
+//! address's scheme says, the host port on standard
 //! input and output, the SCI's capture to a file, and the panel page
 //! on `smartclock::http`.
 
@@ -19,7 +20,10 @@ use smartclock_emu::line::FarEnd;
 use smartclock_emu::panel::routes::Shared;
 use smartclock_emu::run::Alongside;
 use smartclock_emu::trace;
+use smartclock_sim::net::Protocol;
+use smartclock_sim::net::listen_address;
 use smartclock_sim::net::serve;
+use smartclock_sim::net::serve_rfc2217;
 
 use crate::stdio::Stdio;
 
@@ -39,16 +43,26 @@ impl Native {
 }
 
 impl Ports for Native {
-    /// Says where on standard error.
+    /// Says where on standard error.  An RFC 2217 client is heard at
+    /// the line settings the board's UART is at, and only then.
     fn serve(&mut self, address: &str, name: &'static str, attach: Attach) -> std::io::Result<()> {
+        let (protocol, address) = listen_address(address);
         let listener = TcpListener::bind(address)?;
         let bound = listener.local_addr()?;
-        trace::note(format_args!("{name} port on tcp://{bound}"));
+        trace::note(format_args!(
+            "{name} port on {}",
+            protocol.device(bound.to_string())
+        ));
         thread::spawn(move || {
             for stream in listener.incoming() {
                 match stream {
                     Ok(stream) => {
-                        if let Err(error) = serve(stream, attach()) {
+                        let far = attach();
+                        let served = match protocol {
+                            Protocol::Raw => serve(stream, far),
+                            Protocol::Rfc2217 => serve_rfc2217(stream, far, |far| far.settings()),
+                        };
+                        if let Err(error) = served {
                             trace::note(format_args!("{name} client ended: {error}"));
                         }
                     }

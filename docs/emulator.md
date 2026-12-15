@@ -165,6 +165,10 @@ time, for the daemon and the CLI:
     smartclock-cli --device tcp://127.0.0.1:5025 query '*IDN?'
     smartclockd    --device tcp://127.0.0.1:5025 ...
 
+`--host rfc2217://127.0.0.1:5025` serves it over RFC 2217, for a
+client at `--device rfc2217://127.0.0.1:5025`, which is heard only at
+the line settings the firmware programmed ("The ports").
+
 `make emulate` copies a Z3805A's EEPROM dump
 (`third_party/firmware/images/eeprom/z3805a-3625A01487-eeprom.bin`) to a working
 file of the same name under `target/smartclock-emu/` (`EMULATOR_EEPROM`
@@ -193,7 +197,7 @@ EEPROM; the image picks the board ("The boards"):
 | `--fpga-design DESIGN` | on mc683xx, the FPGA's design in place of the board file's, a `bitstream` it asserts dropped but for `lca`: `lca` runs the netlist of the bitstream the firmware sends, exact and far slower | "The boards" |
 | `--gps-engine MODEL` | on mc683xx, the synthetic engine's Oncore in place of the board file's: `b1121`, `b4121` or `r5122`, the UT Plus; `b4121` puts a VP on the 58503B | "The synthetic GPS engine" |
 | `--model z3805a`, `58503a`, `z3801a`, `z3816a`, `58503b` | models that board whatever the image names | "The boards" |
-| `--host ADDR` | serves the host port over TCP in place of standard input and output | "The ports" |
+| `--host ADDR` | serves the host port over TCP in place of standard input and output, raw, or RFC 2217 at `rfc2217://ADDR` | "The ports" |
 | `--script FILE` | runs the host port from a script in place of standard input; refuses `--host` | "Scripts" |
 | `--sci ADDR` | where to serve the SCI, 127.0.0.1:5026 by default; refused on mc683xx, as `--sci-capture` is, where the board file has no `sci` endpoint (the 58503A's and the Z3801A's), rather than ignored | "The ports" |
 | `--sci-capture FILE` | writes every byte the SCI sends to a file, raw, as it is sent | "The ports" |
@@ -226,6 +230,24 @@ GPS engine's link, with the synthetic engine on it, or served with
 `--gps`.  The Z3816A's host port is its SCI, its one port
 (firmware/console.md, "Which port"), quiet but for its time code until
 that is turned off ("The boards").
+
+Each served port, `--host`, `--sci` or `--gps`, speaks raw bytes at
+`HOST:PORT` or `tcp://HOST:PORT`, or RFC 2217 at `rfc2217://HOST:PORT`,
+where the client sets the line.  Over RFC 2217 bytes pass, either way,
+only while the client's settings agree with those of the UART the
+port's line reaches, as the firmware programmed it: a DUART channel's
+MR1, MR2 and receive clock select with ACR's baud-rate set (MC68681
+data sheet, Table 4-5), or the SCI's SCCR0 and SCCR1 (MC68331UM D.4.4,
+D.4.5).  They are read as the run goes, so a change the firmware
+makes, or the client, takes effect at once.  Rates agree within 3%,
+since the SCI's divider puts its rates a little off the nominal ones.
+At any other settings nothing passes, rather than the garbage a real
+line would carry; settings RFC 2217 cannot express (nine data bits, a
+fractional stop bit, multidrop), or a line reaching another part, pass
+nothing at all.  A client's purge of the receive buffer drops what the
+port has yet to send it.  A client that never sets the line is at the
+server's starting settings, 9600 8N1.  Raw TCP passes every byte
+whatever the settings.
 
 Who has the host port, standard input and output, `--host`'s client,
 a script or the panel page's console, is in "Running it" and "The

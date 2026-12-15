@@ -31,6 +31,12 @@
 
 use std::collections::VecDeque;
 
+use rfc2217::DataBits;
+use rfc2217::FlowControl;
+use rfc2217::Parity;
+use rfc2217::PortSettings;
+use rfc2217::StopBits;
+
 use super::select::Selected;
 use super::time::CPU_HZ;
 use super::time::Cycles;
@@ -74,6 +80,21 @@ const ISR_RXRDY: u8 = 0x02;
 const ISR_CHANNEL_B_SHIFT: u8 = 4;
 /// MR1's receive interrupt on a full FIFO rather than on `RxRDY`.
 const MR1_RXIRQ_FFULL: u8 = 0x40;
+/// MR1's parity mode, and its type, odd with parity, high forced
+/// (Table 4-5, MR1).
+const MR1_PARITY_MASK: u8 = 0x18;
+const MR1_PARITY_WITH: u8 = 0x00;
+const MR1_PARITY_FORCE: u8 = 0x08;
+const MR1_PARITY_NONE: u8 = 0x10;
+const MR1_PARITY_ODD: u8 = 0x04;
+/// MR1's bits per character, five to eight as 0 to 3.
+const MR1_BITS_MASK: u8 = 0x03;
+/// MR2's stop bit length (Table 4-5, MR2): 7 one stop bit with six to
+/// eight bits a character, one and a half with five; `0xf` two; the
+/// rest sixteenths between, which RFC 2217 has no value for.
+const MR2_STOP_MASK: u8 = 0x0f;
+const MR2_STOP_ONE: u8 = 0x07;
+const MR2_STOP_TWO: u8 = 0x0f;
 /// MR2's channel mode, and local loopback.
 const MR2_MODE_MASK: u8 = 0xc0;
 const MR2_LOCAL_LOOPBACK: u8 = 0x80;
@@ -89,7 +110,9 @@ const CR_RESET_RECEIVER: u8 = 2;
 const CR_RESET_TRANSMITTER: u8 = 3;
 const CR_RESET_ERROR: u8 = 4;
 /// ACR's baud-rate set 2 (Table 4-5, ACR).
-const ACR_BRG_SET_2: u8 = 0x80;
+pub(crate) const ACR_BRG_SET_2: u8 = 0x80;
+/// CSR's receiver clock select, its high nibble (Table 4-5, CSR).
+pub(crate) const CSR_RECEIVE_SHIFT: u8 = 4;
 /// The receiver's FIFO holds three characters (4.2.3).
 const FIFO_DEPTH: usize = 3;
 /// The IVR as the reset leaves it (Table 4-5).
@@ -114,6 +137,50 @@ const RATES_SET_1: [u64; 13] = [
 const RATES_SET_2: [u64; 13] = [
     75, 110, 134, 150, 300, 600, 1200, 2000, 2400, 4800, 1800, 9600, 19200,
 ];
+
+/// A channel's line settings, from its mode registers, MR1 and MR2,
+/// the receiver's clock-select code, CSR's high nibble, and the
+/// baud-rate set ACR picks, X1 at `crystal_hz`: `None` at settings RFC
+/// 2217 cannot express (multidrop, a stop bit of sixteenths, a clock
+/// from the counter or a pin).  The DUART models no flow control.
+pub(crate) fn line_settings(
+    modes: [u8; 2],
+    receive_clock: u8,
+    set_2: bool,
+    crystal_hz: u64,
+) -> Option<PortSettings> {
+    let rates = if set_2 { &RATES_SET_2 } else { &RATES_SET_1 };
+    let rate = rates.get(usize::from(receive_clock))? * crystal_hz / CRYSTAL_HZ;
+    let [mr1, mr2] = modes;
+    let data_bits = match mr1 & MR1_BITS_MASK {
+        0 => DataBits::Five,
+        1 => DataBits::Six,
+        2 => DataBits::Seven,
+        _ => DataBits::Eight,
+    };
+    let odd = mr1 & MR1_PARITY_ODD != 0;
+    let parity = match (mr1 & MR1_PARITY_MASK, odd) {
+        (MR1_PARITY_WITH, true) => Parity::Odd,
+        (MR1_PARITY_WITH, false) => Parity::Even,
+        (MR1_PARITY_FORCE, true) => Parity::Mark,
+        (MR1_PARITY_FORCE, false) => Parity::Space,
+        (MR1_PARITY_NONE, _) => Parity::None,
+        _ => return None,
+    };
+    let stop_bits = match (mr2 & MR2_STOP_MASK, data_bits) {
+        (MR2_STOP_ONE, DataBits::Five) => StopBits::OnePointFive,
+        (MR2_STOP_ONE, _) => StopBits::One,
+        (MR2_STOP_TWO, _) => StopBits::Two,
+        _ => return None,
+    };
+    Some(PortSettings {
+        baud_rate: u32::try_from(rate).ok()?,
+        data_bits,
+        parity,
+        stop_bits,
+        flow_control: FlowControl::None,
+    })
+}
 
 /// One channel's state.
 #[derive(Debug)]
@@ -557,7 +624,10 @@ impl Duart {
                 self.output &= !value;
                 self.leds.write_reporting(now, self.output);
             }
-            (IPCR_ACR, _) => self.acr = value,
+            (IPCR_ACR, _) => {
+                self.acr = value;
+                self.report_settings();
+            }
             (ISR_IMR, _) => self.imr = value,
             (CUR_CTUR, _) => self.preload = self.preload & 0x00ff | u16::from(value) << 8,
             (CLR_CTLR, _) => self.preload = self.preload & 0xff00 | u16::from(value),
@@ -565,8 +635,12 @@ impl Duart {
                 let channel = &mut self.channels[channel];
                 channel.modes[channel.mode_pointer] = value;
                 channel.mode_pointer = 1;
+                self.report_settings();
             }
-            (_, STATUS_CLOCK) => self.channels[channel].clock = value >> 4,
+            (_, STATUS_CLOCK) => {
+                self.channels[channel].clock = value >> CSR_RECEIVE_SHIFT;
+                self.report_settings();
+            }
             (_, COMMAND) => self.channels[channel].command(value),
             (_, DATA) => {
                 let channel = &mut self.channels[channel];
@@ -576,6 +650,18 @@ impl Duart {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// Each channel's line settings, onto its line.
+    fn report_settings(&self) {
+        for channel in &self.channels {
+            channel.line.set_settings(line_settings(
+                channel.modes,
+                channel.clock,
+                self.set_2(),
+                CRYSTAL_HZ,
+            ));
         }
     }
 
@@ -643,9 +729,17 @@ impl Selected for Duart {
 
 #[cfg(test)]
 mod tests {
+    use rfc2217::DataBits;
+    use rfc2217::FlowControl;
+    use rfc2217::Parity;
+    use rfc2217::PortSettings;
+    use rfc2217::StopBits;
+
     use super::super::time::CPU_HZ;
     use super::super::time::Cycles;
+    use super::CRYSTAL_HZ;
     use super::Duart;
+    use super::line_settings;
     use crate::line::Line;
 
     /// Register n's address offset.
@@ -671,6 +765,62 @@ mod tests {
             duart.write(at(register), value, Cycles(0));
         }
         duart
+    }
+
+    /// `baud_rate` at `data_bits`, `parity`, one stop bit.
+    fn settings(baud_rate: u32, data_bits: DataBits, parity: Parity) -> PortSettings {
+        PortSettings {
+            baud_rate,
+            data_bits,
+            parity,
+            stop_bits: StopBits::One,
+            flow_control: FlowControl::None,
+        }
+    }
+
+    /// The far end of channel B learns the settings the firmware
+    /// programs, and each change of them.
+    #[test]
+    fn the_line_has_the_settings_the_registers_give() {
+        let line = Line::new("console", false);
+        let far = line.attach();
+        let mut duart = console(&line);
+        assert_eq!(
+            far.settings(),
+            Some(settings(9600, DataBits::Eight, Parity::None))
+        );
+        // ACR to set 1, where code 0xb is 9600 as well and 0xc 38400
+        duart.write(at(4), 0x30, Cycles(0));
+        duart.write(at(9), 0xcc, Cycles(0));
+        assert_eq!(
+            far.settings(),
+            Some(settings(38_400, DataBits::Eight, Parity::None))
+        );
+    }
+
+    #[test]
+    fn mode_registers_give_framing_or_nothing_expressible() {
+        let at = |modes| line_settings(modes, 0xc, true, CRYSTAL_HZ);
+        // the Z3801A's MR1B, 7 bits with odd parity
+        assert_eq!(
+            at([0x06, 0x07]),
+            Some(settings(19_200, DataBits::Seven, Parity::Odd))
+        );
+        assert_eq!(
+            at([0x13, 0x0f]).map(|line| line.stop_bits),
+            Some(StopBits::Two)
+        );
+        assert_eq!(
+            at([0x0b, 0x07]).map(|line| line.parity),
+            Some(Parity::Space)
+        );
+        assert_eq!(at([0x18, 0x07]), None, "multidrop");
+        assert_eq!(at([0x13, 0x08]), None, "1.563 stop bits");
+        assert_eq!(line_settings([0x13, 0x07], 0xe, true, CRYSTAL_HZ), None);
+        assert_eq!(
+            line_settings([0x13, 0x07], 0xc, true, 2 * CRYSTAL_HZ).map(|line| line.baud_rate),
+            Some(38_400)
+        );
     }
 
     #[test]

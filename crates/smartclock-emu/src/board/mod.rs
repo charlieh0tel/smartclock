@@ -24,7 +24,7 @@ mod adc;
 pub(crate) mod analog;
 mod clock;
 mod dac;
-mod duart;
+pub(crate) mod duart;
 mod fpga;
 #[cfg(feature = "mc683xx")]
 mod fpga_part;
@@ -38,7 +38,7 @@ pub mod ocxo;
 pub(crate) mod parameters;
 #[cfg(feature = "mc683xx")]
 pub(crate) mod participants;
-mod qsm;
+pub(crate) mod qsm;
 #[cfg(feature = "mc683xx")]
 pub(crate) mod registry;
 mod select;

@@ -20,7 +20,10 @@ use smartclock_emu::run::Pacing;
 /// channel B, where SCPI and the pForth console are spoken, on standard
 /// input and output, or over TCP with `--host`; the SCI, which sends
 /// the ES message, over TCP.  DUART channel A, the GPS engine's port,
-/// has a synthetic Oncore on it, or with `--gps` is served too.
+/// has a synthetic Oncore on it, or with `--gps` is served too.  Each
+/// address is `HOST:PORT` or `tcp://HOST:PORT` for raw bytes, or
+/// `rfc2217://HOST:PORT` for RFC 2217, where a client is heard only at
+/// the line settings the firmware programmed the port's UART to.
 #[derive(Debug, Parser)]
 #[command(version = smartclock::VERSION)]
 pub(crate) struct Cli {

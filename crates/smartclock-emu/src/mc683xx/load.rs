@@ -33,6 +33,7 @@ use super::Error;
 use super::carried::Carried;
 use super::eeprom;
 use super::endpoints::GPS_PPS;
+use super::endpoints::Port;
 use super::overrides::Parts;
 use super::overrides::overrides;
 use crate::board::lifetime::start_efc;
@@ -132,6 +133,23 @@ impl Loaded {
     /// Where the run's files are read from.
     pub(super) fn files(&self) -> &dyn Files {
         &*self.files
+    }
+
+    /// The port the net from the run-time endpoint `name` drives first,
+    /// as the board file has it with `--gps`'s swap.
+    pub(super) fn driven_by(&self, name: &str) -> Option<Port> {
+        let from = format!("external.{name}");
+        self.file
+            .get(NET)?
+            .as_array()?
+            .iter()
+            .filter_map(Value::as_table)
+            .find(|net| net.get("from").and_then(Value::as_str) == Some(from.as_str()))?
+            .get("to")?
+            .as_array()?
+            .first()?
+            .as_str()
+            .and_then(Port::parse)
     }
 
     /// The board `config` asks for, powered up with what `carried`

@@ -13,6 +13,7 @@ use mc683xx_board::BoardRun;
 use mc683xx_board::BoardTracing;
 use mc683xx_board::Chip;
 use mc683xx_board::External;
+use mc683xx_board::inspect::Value;
 use mc683xx_board::pacing::Pacing as BoardPacing;
 use mc683xx_board::signal::Serial;
 use mc683xx_board::signal::Signal;
@@ -26,7 +27,11 @@ use mc683xx_mc68331::Event;
 use mc683xx_mc68331::Mc68331;
 use mc683xx_modules::qsm::sci::Frame;
 use mc683xx_modules::sim::ResetCause;
+use mc683xx_peripherals::Mc68681;
 use mc683xx_target::Address;
+use mc683xx_target::FunctionCode;
+use mc683xx_target::Size;
+use rfc2217::PortSettings;
 
 use super::Error;
 use super::KeptEeprom;
@@ -36,18 +41,21 @@ use super::endpoints::ALARM;
 use super::endpoints::ALARM_BANK;
 use super::endpoints::Bound;
 use super::endpoints::GPS_PPS;
+use super::endpoints::Port;
 use super::endpoints::frame_bits;
 use super::endpoints::frame_byte;
 use super::load::Loaded;
 use super::overrides::Parts;
 use super::pps::PpsTrain;
 use crate::board::analog::Warmth;
+use crate::board::duart;
 use crate::board::front_panel::Key;
 use crate::board::participants::efc_monitor;
 use crate::board::participants::front_panel;
 use crate::board::participants::gps;
 use crate::board::participants::ocxo;
 use crate::board::participants::sources;
+use crate::board::qsm;
 use crate::board::registry;
 use crate::board::system_clock::board_cycles;
 use crate::board::system_clock::mc683xx_cycle;
@@ -66,6 +74,18 @@ use crate::run::Pacing;
 use crate::trace;
 use crate::trace::POSITION_EVERY;
 
+/// The chip's name in a board file's nets, and its SCI's receiver.
+const CHIP: &str = "chip";
+const SCI_RECEIVE: &str = "RXD";
+/// A DUART's receivers, channel A's and B's, and the groups its
+/// inspection shows each channel's registers in.
+const DUART_RECEIVE: [&str; 2] = ["RxDA", "RxDB"];
+const DUART_CHANNELS: [&str; 2] = ["a", "b"];
+/// A DUART channel's mode and clock-select registers, as its inspection
+/// names them.
+const MR1: &str = "mr1";
+const MR2: &str = "mr2";
+const CSR: &str = "csr";
 /// Board time `at` on the two clocks the run's records count: the
 /// chip's system clocks since the power-up, and since the run's start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -325,9 +345,70 @@ impl Live<'_> {
         Ok(())
     }
 
+    /// The line settings of the UART whose receiver is `receiver`: the
+    /// chip's SCI, `chip.RXD`, or a DUART's channel, `RxDA` or `RxDB`;
+    /// `None` for another part or settings RFC 2217 cannot express.
+    fn line_settings(&self, receiver: &Port) -> Option<PortSettings> {
+        if receiver.part == CHIP && receiver.port == SCI_RECEIVE {
+            return self.sci_settings();
+        }
+        let channel = DUART_RECEIVE
+            .iter()
+            .position(|port| *port == receiver.port)?;
+        let (x1, acr) = {
+            let part = self.board.peripheral::<Mc68681>(&receiver.part).ok()?;
+            (part.x1().hz(), part.auxiliary_control())
+        };
+        let shown = self.board.inspect(&receiver.part).ok()?;
+        let Some(Value::Group(channel)) = shown.get(DUART_CHANNELS[channel]) else {
+            return None;
+        };
+        let register = |name| match channel.get(name) {
+            Some(Value::Integer(value)) => u8::try_from(*value).ok(),
+            _ => None,
+        };
+        duart::line_settings(
+            [register(MR1)?, register(MR2)?],
+            register(CSR)? >> duart::CSR_RECEIVE_SHIFT,
+            acr & duart::ACR_BRG_SET_2 != 0,
+            x1,
+        )
+    }
+
+    /// The SCI's line settings, from SCCR0 and SCCR1 as they stand.
+    fn sci_settings(&self) -> Option<PortSettings> {
+        let chip = self.board.chip();
+        let block = chip.sim().module_base().offset(qsm::MODULE_OFFSET);
+        let word = |offset| {
+            let value = chip
+                .peek(
+                    block.offset(offset),
+                    Size::Word,
+                    FunctionCode::SupervisorData,
+                )
+                .ok()?;
+            u16::try_from(value).ok().map(u16::to_be_bytes)
+        };
+        let [sccr1_high, _] = word(qsm::SCCR1_HIGH)?;
+        qsm::line_settings(
+            qsm::divisor(word(qsm::SCCR0_HIGH)?),
+            sccr1_high,
+            chip.sim().system_clock().frequency().hz(),
+        )
+    }
+
     /// What reached the board's endpoint of `bound`, onto its line: the
-    /// bytes sent.
+    /// bytes sent, and while a far end is attached the settings its
+    /// receiver's UART is at, which are read off the board only then;
+    /// `None` otherwise, so that a far end attaching has none until
+    /// they are read.
     pub(super) fn drain(&mut self, bound: &Bound) -> Result<Vec<u8>, Error> {
+        let settings = bound
+            .receiver
+            .as_ref()
+            .filter(|_| bound.line.connected())
+            .and_then(|receiver| self.line_settings(receiver));
+        bound.line.set_settings(settings);
         let mut sent = Vec::new();
         for (_, signal) in self.board.take_received(bound.name)? {
             if let Signal::Serial(Serial {

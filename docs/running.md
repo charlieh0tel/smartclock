@@ -349,7 +349,8 @@ path.  The unit supplies `/dev/<port>` from the instance name.  A
 by-id path from `ls -l /dev/serial/by-id/` stays put when another
 adapter is plugged in; `/dev/ttyUSB0` does not.  `tcp://host:port`
 and `rfc2217://host:port` also work, for a serial server on the
-network ("A receiver on the network"), and `tcp://` for the simulator.
+network ("A receiver on the network"), and `tcp://` or `rfc2217://`
+for the simulator.
 
 Booleans are enabled with `true`; an empty value is refused, not
 read as off.
@@ -739,6 +740,13 @@ connection: &bench
 
 Either port can be reached through an SSH tunnel, `ssh -L
 2000:localhost:2000 host`, as `tcp://127.0.0.1:2000`.
+
+The simulator and the emulator serve RFC 2217 too, for trying a
+client without a serial server: `smartclock-sim rfc2217://127.0.0.1:5025`
+holds the line at the model's factory settings unless given `--baud`
+and `--framing`, and `smartclock-emu --host rfc2217://127.0.0.1:5025`
+at those the firmware programmed (docs/emulator.md, "The ports").
+Nothing passes either way until the client asks for them.
 
 Under systemd the address goes in a drop-in, since the unit takes
 `/dev/<instance>` from its instance name.  The name is then free:

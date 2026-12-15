@@ -25,6 +25,29 @@ pub(super) struct Bound {
     pub(super) line: Line,
     /// How the line's far end frames a character.
     pub(super) framing: Framing,
+    /// The receiver the endpoint drives, whose UART's settings the
+    /// line reports, if the board file wires it to one.
+    pub(super) receiver: Option<Port>,
+}
+
+/// A part's port, as a board file's net names it, `duart.RxDB`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Port {
+    /// The part: a peripheral's name, or the chip's.
+    pub(super) part: String,
+    /// The port.
+    pub(super) port: String,
+}
+
+impl Port {
+    /// `part.port` as a net names it.
+    pub(super) fn parse(endpoint: &str) -> Option<Self> {
+        let (part, port) = endpoint.split_once('.')?;
+        Some(Self {
+            part: part.to_owned(),
+            port: port.to_owned(),
+        })
+    }
 }
 
 /// `byte` as a frame's bits on a line framed `framing`: its data bits,

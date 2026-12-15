@@ -169,8 +169,9 @@ class Code(Citations):
         self.assertFollowed('# (loop.md, "Failing the\n# unit")\n', name='code/board.toml')
 
     def test_wrapped_hyphen(self):
-        self.write('docs/firmware/README.md', '## Hand-written C\n')
-        self.assertFollowed(' * (docs/firmware/README.md, "Hand-\n * written C")\n', name='code/x.c')
+        # a path the repository's root lacks, which resolve tries first
+        self.write('docs/firmware/cited.md', '## Hand-written C\n')
+        self.assertFollowed(' * (docs/firmware/cited.md, "Hand-\n * written C")\n', name='code/x.c')
 
     def test_missing_section(self):
         self.assertRefused('/* (`loop.md`, "The gain") */\n', 'no section "The gain"', name='code/x.h')

@@ -22,13 +22,14 @@ nonsense like `ESHOLDstat`.
 
 ## Against the command table
 
-All but one of the 82 Z3801 entries in `commands.toml` have every
-keyword present here.  The 63 marked `evidence = "firmware"` rest on
-this table alone.  The 18 marked `evidence = "hardware"` were found on
+Every `commands.toml` entry for the Z3801 has all its keywords
+present here, except one.  Those marked `evidence = "firmware"` rest on
+this table alone.  Those marked `evidence = "hardware"` were found on
 a Z3805A (3625A01487, firmware 3543B-A) and cite it; their keywords --
 `TFOMerit`, `TEMPerature`, `TCOefficient`, `CURRent`, `ABSolute`,
 `SLOG`, `LEAPsecond`, `TZONe`, `STRing`, `LENGth`, `GPSystem` -- are
-all here too.
+all here too.  `models.md`, "Against the command table", counts the
+entries per image, checked against a fresh run.
 
 The exception is `:DIAGnostic:ERASe`, which belongs to the INSTALL
 language used for firmware download, not the PRIMARY language this

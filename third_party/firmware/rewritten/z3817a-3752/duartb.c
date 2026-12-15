@@ -6,7 +6,7 @@
  * interrupt, ring and send, and its loopback tests, read beside the
  * Z3815A 4010's ("DUART channel B: the oscillator").  Written by hand in
  * place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* DUART channel B's transmit interrupt: the next of duartb's characters

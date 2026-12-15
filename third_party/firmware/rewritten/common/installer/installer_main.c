@@ -1,6 +1,6 @@
 /* The installer's copy of the system's start (`applications/main`; the
  * primary's system_init, in main.c, does far more).
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); it keeps its generated prototype. */
 
 /* Marks the kernel and the status system not yet running and reads the

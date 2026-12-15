@@ -1,7 +1,7 @@
 /* The installer's copies of the spool task's start and its runner
  * (`services/spool`; spool.c has the primary's), on the installer's
  * spool task, exchange and flag.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype. */
 
 /* Creates the spool task at a priority, unless one is running, with its

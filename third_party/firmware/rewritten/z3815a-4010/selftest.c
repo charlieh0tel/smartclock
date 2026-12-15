@@ -1,6 +1,6 @@
 /* The self-tests, *TST? and :DIAGnostic:TEST? (097-59551-02,
  * "Assessing Receiver Health"), written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/selftest`).  The table at
  * 0x28c10 runs test n, a selftest_test_number, and the list at 0x28776
  * all of them; each leaves its failures in its selftest_results word

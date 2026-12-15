@@ -1,6 +1,6 @@
 /* The SCPI console port object, its method table and the
  * status byte, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/scpi/port`).  The exported C includes this file after
  * its own, so the types and prototypes it declares are in scope; each
  * function here keeps its generated prototype. */

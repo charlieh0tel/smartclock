@@ -11,13 +11,13 @@
  * (`applications/scpi/format`; scpi_format.c has the primary's): the
  * formatters through scpi_format.h's bodies, which both share, the
  * writer on the installer's console port and echoes.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype. */
 
 /* installer/installer_scpi_format.c's functions that are this image's own: the
  * rest are common/installer/installer_scpi_format.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* Writes a query's response items through their formatters, separated

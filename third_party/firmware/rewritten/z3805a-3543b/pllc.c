@@ -6,7 +6,7 @@
  * and "The pllc task's SCPI requests").  A command's own hooks and actions are
  * in its tree's file (scpi_source_ptime.c and the others), and the descriptors'
  * validators scpi_validators.c's.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); the exported C includes this
+ * (docs/firmware/rewrite.md, "Hand-written C"); the exported C includes this
  * file after its own, so the types and prototypes it declares are in scope;
  * each function here keeps its generated prototype. */
 

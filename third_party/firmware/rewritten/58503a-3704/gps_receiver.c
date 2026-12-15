@@ -1,7 +1,7 @@
 /* The GPS receiver's state: its channels and satellites, the receiver
  * status the loop and the screen report, the command and status
  * monitors, and the position and survey the SCPI handlers read, written
- * by hand in place of the decompiler's (docs/firmware/README.md,
+ * by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/gps/receiver`).
  * The exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

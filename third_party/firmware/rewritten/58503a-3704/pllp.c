@@ -4,7 +4,7 @@
  * and the state the status screen, the time code and the SCPI queries
  * read (docs/firmware/loop.md; docs/firmware/structures.md, "The loop's
  * state").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/pll/pllp`).  The exported C includes this file after
  * its own, so the types and prototypes it declares are in scope; each
  * function here keeps its generated prototype. */

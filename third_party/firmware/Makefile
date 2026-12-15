@@ -33,7 +33,7 @@ M68K_CC ?= m68k-linux-gnu-gcc
 
 # The images analyzed: each one with a names file.
 IMAGES = $(patsubst $(ANALYSIS_FOLDER)/%/names.tsv,%,$(wildcard $(ANALYSIS_FOLDER)/*/names.tsv))
-# The image docs/firmware/modules.md and docs/firmware/README.md's
+# The image docs/firmware/modules.md and docs/firmware/rewrite.md's
 # figures describe.
 DOCUMENTED_IMAGE = z3805a-3543b
 
@@ -482,9 +482,9 @@ report_figures = python3 -I $(ROOT)/tools/firmware/report_figures.py --image $(1
 # register's paths are traced -- and from its export -- its
 # functions written by hand, left as the decompiler's reading, assembly
 # and thunks -- and from its link check -- its functions required and
-# how each is defined -- as docs/firmware/README.md,
-# docs/firmware/rewrite.md, docs/firmware/58503a-3704.md,
-# docs/firmware/z3801a-3543.md, docs/firmware/z3815a-4010.md,
+# how each is defined -- as docs/firmware/rewrite.md,
+# docs/firmware/58503a-3704.md, docs/firmware/z3801a-3543.md,
+# docs/firmware/z3815a-4010.md,
 # docs/firmware/z3817a-3752.md, docs/firmware/z3816a-4001.md,
 # docs/firmware/58503b-1.01.04.md, docs/firmware/z3805a-1.01.03.md and
 # README.md quote them -- are not what

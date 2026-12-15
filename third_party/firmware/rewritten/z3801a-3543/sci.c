@@ -1,5 +1,5 @@
 /* What this image keeps of the Z3805A's SCI driver, written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"): the image has no SCI driver (docs/firmware/z3801a-3543.md, "How
  * it differs from the Z3805A"), but its no-op echo is left behind.  The
  * exported C includes this file after its own, so the types and

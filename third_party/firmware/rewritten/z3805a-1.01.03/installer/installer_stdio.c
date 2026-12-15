@@ -11,7 +11,7 @@
  * vsprintf, which differs between the images, and console_read, which
  * reads installer_duartb, each image's own (its
  * rewritten/installer/installer_stdio.c).  Written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C"); each
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each
  * keeps its generated prototype. */
 
 /* The installer's vsprintf and console_read (`platform/stdio`), the
@@ -19,7 +19,7 @@
  * installer_duartb, whose layout differs between the images;
  * common/installer/installer_stdio.c has the installer's other
  * formatting routines.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Formats into a buffer through doprnt and sprintf_put and ends it with

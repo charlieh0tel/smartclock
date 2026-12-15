@@ -1,7 +1,7 @@
 /* The installer's copies of the start-up's path (`platform/startup`;
  * startup.c has the primary's): its start, with the MC68331's modules
  * set up through startup.h's bodies, as the primary's are.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* The installer's start: the exception hook cleared, the watchdog

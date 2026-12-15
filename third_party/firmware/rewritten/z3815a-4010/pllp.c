@@ -6,7 +6,7 @@
  * taken, and the state the status screen, the time code and the SCPI
  * queries read (docs/firmware/loop.md;
  * docs/records/firmware-z3815a-4010-waves.md, "The function check"). Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); each keeps its generated prototype. */
 
 /* Set when pllp_task starts after a reboot and cleared by the first

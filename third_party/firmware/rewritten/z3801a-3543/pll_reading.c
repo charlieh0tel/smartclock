@@ -1,6 +1,6 @@
 /* The loop's one-second reading of the time-interval counter
  * (interval_*, docs/firmware/interval.md's "One reading"), written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-
  * written C"; docs/firmware/modules.md, `applications/pll/reading`).
  * The exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

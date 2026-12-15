@@ -11,7 +11,7 @@
  * decompiler's reading leaves supervisor mode on (0x33938).  The channel table
  * is the image's, hmon_channels at 0x32596 (a hand row), where the 58503A's C
  * defines its own.  Its comments' addresses are the Z3816A's.  Written by hand
- * in place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each function keeps its generated prototype. With them, from the 58503A
  * 3704's, the Z3815A 4010's and the Z3805A 3543B's rewritten/monitors.c, of
  * its functions, those the Z3816A's code carries (identical or relocated by

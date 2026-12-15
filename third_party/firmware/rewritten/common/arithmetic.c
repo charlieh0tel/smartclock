@@ -1,5 +1,5 @@
 /* Small integer and table routines, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"): absolute
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"): absolute
  * value, clamp, CRC-16, rounding shifts and division, the square root,
  * bit and byte helpers, the 64-bit routines, magnitudes and rounding of
  * floats, the powers of ten and the random dither.  Most are called by

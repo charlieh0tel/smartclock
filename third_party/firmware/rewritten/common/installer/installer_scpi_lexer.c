@@ -1,7 +1,7 @@
 /* The installer's copies of the SCPI lexer's routines
  * (`applications/scpi/lexer`; scpi_lexer.c has the primary's), whose
  * bodies, scpi.h's and scpi_lexer.h's, both share.  Written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* Scans a number's exponent, E and a signed integer, after its

@@ -4,7 +4,7 @@
  * encoders a sentence's descriptor names for its arguments, each taking the
  * request's argument longs, an argument's index and where its field goes, and
  * returning past it, and the formatting they share.  Written by hand in place
- * of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/gps/oncore`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

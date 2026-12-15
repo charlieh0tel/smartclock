@@ -9,13 +9,13 @@
 
 /* The installer's copies of the SCPI task's start (`applications/scpi/
  * engine`; scpi_engine.c has the primary's), on the installer's task.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* installer/installer_scpi_engine.c's functions that are this image's own: the
  * rest are common/installer/installer_scpi_engine.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* Creates and starts the SCPI task at a priority; -1 when it exists,

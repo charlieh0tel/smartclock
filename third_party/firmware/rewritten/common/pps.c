@@ -1,6 +1,6 @@
 /* The 1PPS: GPT input capture 1's interrupt, which ticks the clock and
  * the time code and wakes the tasks waiting at the pps exchange,
- * written by hand in place of the decompiler's (docs/firmware/README.md,
+ * written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `services/pps`).  The
  * exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

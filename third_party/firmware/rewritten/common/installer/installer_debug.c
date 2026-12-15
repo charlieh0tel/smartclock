@@ -2,7 +2,7 @@
  * (`platform/debug`; debug.c has the primary's), simpler than the
  * primary's: an exception is reported as the boot code's, "Boot: ",
  * and kept nowhere, and a fatal error only stops.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); each keeps its generated prototype. */
 
 /* Prints an exception, "Boot: " and its name, the PC and SR and, for a

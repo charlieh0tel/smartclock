@@ -3,7 +3,7 @@
  * whose bits 6 and 7 the front panel's commands move, shadowed in
  * selftest.latch (docs/firmware/58503a-3704.md, "The front panel"); and
  * the board's lamps on the DUART's output port.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype. */
 
 /* Writes selftest.latch to the latch, or diag_tmode_data while

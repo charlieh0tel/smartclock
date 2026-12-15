@@ -4,7 +4,7 @@
  * lamp_test walks; and the board's lamps on the DUART's output port.
  * The 58503A's leds.c's latch is a byte (docs/firmware/58503a-3704.md,
  * "The front panel").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* The latch's low byte, which latch_lamps_write replaces and

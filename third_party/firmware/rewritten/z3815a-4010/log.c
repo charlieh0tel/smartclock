@@ -3,7 +3,7 @@
  * "Shared C"), or the decompiler's.  The event log is a ring of entries,
  * its ends log_oldest and log_newest and each entry's first byte
  * log_lap (docs/firmware/structures.md, "What the prints name").
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* The event log: LOG_PAGES pages of three entries in the EEPROM, as the
@@ -206,7 +206,7 @@ uint32_t log_append(char* format, int32_t argument_1, int32_t argument_2) {
 /* log.c's functions that are this image's own: the rest are
  * common/log.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* A log entry's heading, its number and its date and time. */

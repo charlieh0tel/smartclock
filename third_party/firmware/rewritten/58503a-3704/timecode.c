@@ -1,5 +1,5 @@
 /* The time code's checksum and TFOM digit, written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/structures.md, "The time code").  At each 1PPS
  * timecode_update (0x13da8) builds the :PTIMe:TCODe? message
  * (097-z3801-01, "Detailed Description of the Two Time Code Formats") in

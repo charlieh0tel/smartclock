@@ -1,7 +1,7 @@
 /* The root's four-letter SCPI entries that work (docs/scpi/README.md):
  * :DANA?, which reads the error queue, and :RTCM?, which answers that
  * RTCM corrections are not supported, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/scpi/handlers/misc`).  The
  * exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

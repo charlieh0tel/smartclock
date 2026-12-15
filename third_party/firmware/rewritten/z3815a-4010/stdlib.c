@@ -3,7 +3,7 @@
  * (gps_nmea.c); common/stdlib.c has the rest of the general utilities.  strtol
  * is the installer's installer_strtol, the same instructions
  * (installer::0x10932a) on the primary's ctype_table and errno.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); each keeps its generated prototype. */
 
 /* strtol on the primary's ctype table and errno (libc_strtol)

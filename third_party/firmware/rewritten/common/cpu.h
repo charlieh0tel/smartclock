@@ -1,5 +1,5 @@
 /* The MC68331's CPU32 and SIM as the hand-written C uses them, written
- * by hand for the decompiler's C (docs/firmware/README.md, "Hand-written
+ * by hand for the decompiler's C (docs/firmware/rewrite.md, "Hand-written
  * C"): the status register's interrupt levels and the helpers that move
  * to and from it, an exception frame's format and vector word, and the
  * software watchdog's service values; and a byte's, a word's and a

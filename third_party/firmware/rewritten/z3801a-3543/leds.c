@@ -1,5 +1,5 @@
 /* The Z3805A's front-panel lamps, the latch at 0x300000, written by hand
- * in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"; docs/firmware/modules.md, `devices/leds`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

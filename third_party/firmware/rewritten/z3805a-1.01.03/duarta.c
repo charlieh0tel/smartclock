@@ -1,7 +1,7 @@
 /* DUART channel A, the GPS engine's link: its self-test's loopback
  * receive and loopback test, and drta_get_byte, whose overrun message is
  * this image's text, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype.  The rest of the channel's driver is common/'s
  * (docs/firmware/rewrite.md, "Shared C"). */
 

@@ -1,7 +1,7 @@
 /* installer/installer_scpi_format.c's functions that are this image's own:
  * the rest are common/installer/installer_scpi_format.c's, the same in
  * every image (docs/firmware/rewrite.md, "Shared C").  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype. */
 
 /* Formats a response's items to the output port, separated by commas,

@@ -1,5 +1,5 @@
 /* The time code, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/structures.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/structures.md,
  * "The time code").  At each 1PPS timecode_update builds the
  * :PTIMe:TCODe? message (097-z3801-01, "Detailed Description of the Two
  * Time Code Formats") in tcode_message, which goes out a delay after the

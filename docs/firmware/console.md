@@ -141,7 +141,7 @@ one cell on its stack, the string device's number, and `.s` in a fresh
 console prints `512`.  And `.` on an empty stack prints the cell below
 the stack's base before ` ?Stack empty`: `interpret` checks the depth
 only before each word (`0x18f0e`).  Both were read from the code and
-seen in the harness's console sessions (`README.md`, "Hand-written
+seen in the harness's console sessions (`rewrite.md`, "Hand-written
 C"), not tried on a unit.  So the console's port is pSOS device
 0.  Major number 0 is the SCI: the start-up code at `0x57fc4` copies
 the pSOS configuration from `0x581bc` to `0x102cfc` and the I/O switch

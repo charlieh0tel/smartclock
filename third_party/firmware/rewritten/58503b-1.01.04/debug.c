@@ -4,7 +4,7 @@
  * the Z3817A 3752's give "Oooh! That tickles."; the decompiler took its
  * table for a string before it (docs/records/firmware-58503b-1.01.04-waves.md,
  * "The function check").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); it keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); it keeps its generated
  * prototype. */
 
 /* An exception's name, from its frame's format and vector word: the

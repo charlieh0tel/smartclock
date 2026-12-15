@@ -1,6 +1,6 @@
 /* The GPS receiver's state: its channels and satellites, the command and
  * status monitors, and the position and survey the SCPI handlers read,
- * written by hand in place of the decompiler's (docs/firmware/README.md,
+ * written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/gps/receiver`).
  * The 58503A 3704's over this image's gps record, which the GT-74's
  * sentences' commits fill (docs/records/firmware-z3815a-4010-waves.md, "The

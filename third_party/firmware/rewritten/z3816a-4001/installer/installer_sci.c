@@ -2,7 +2,7 @@
  * installer_sci_ring, as sci.c's is on sci and sci_ring: its line
  * reader, the Z3815A 4010's installer's, whose decompiler's reading the
  * function check finds otherwise.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype.
  * With them, from the Z3815A 4010's rewritten/installer/installer_sci.c, of
  * its functions, those the Z3816A's code carries (identical or relocated by

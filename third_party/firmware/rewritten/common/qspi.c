@@ -1,5 +1,5 @@
 /* The QSPI's driver, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"): its lock, its transfers
+ * (docs/firmware/rewrite.md, "Hand-written C"): its lock, its transfers
  * and its interrupt.  The exported C includes this file after its own,
  * so the types and prototypes it declares are in scope; each function
  * here keeps its generated prototype.  The lock is

@@ -2,7 +2,7 @@
  * the front panel's task: the decompiler's reading drops the status
  * register it restores and the count its endless loop keeps
  * (docs/records/firmware-z3805a-1.01.03-waves.md, "What failed").  Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); it keeps its generated prototype. */
 
 /* The root task: sets the kernel and status system up, creates the

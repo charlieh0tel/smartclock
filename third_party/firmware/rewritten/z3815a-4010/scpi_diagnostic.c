@@ -1,7 +1,7 @@
 /* scpi_diagnostic.c's functions that are this image's own: the rest are
  * common/scpi_diagnostic.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C"), and the decompiler's.  Written
- * by hand in place of the decompiler's (docs/firmware/README.md,
+ * by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* :DIAGnostic:ADC?'s report: the monitored average of each health monitor

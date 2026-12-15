@@ -1,6 +1,6 @@
 /* The 58503A's :ALARm subtree, undocumented in 097-59551-02: its text
  * and the ACO and EXTRactor nodes it refuses.  Written by hand in place
- * of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/scpi/handlers/alarm`).  The
  * exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

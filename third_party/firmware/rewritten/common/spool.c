@@ -1,6 +1,6 @@
 /* The spool task, spoo, which runs functions for other tasks, and the
  * deferred messages it flushes, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `services/spool`).  The exported C includes
  * this file after its own, so the types and prototypes it declares are
  * in scope; each function here keeps its generated prototype. */

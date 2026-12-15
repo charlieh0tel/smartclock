@@ -1,6 +1,6 @@
 /* exp (`platform/math`), the image's own: the other images' C library
  * has none; common/math.c has the rest of the mathematics.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); it keeps its generated prototype. */
 
 /* e to the x, by Cody and Waite's method: x less n ln 2, n its nearest

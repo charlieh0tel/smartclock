@@ -1,7 +1,7 @@
 /* qspi.c's functions that are this image's own: the queue set-up, the
  * FPGA writers and the polled transfer; qspi_start and qspi_send are
  * common/qspi.c's.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* The queue set-up, from the 58503A 3704's rewritten/qspi.c, the

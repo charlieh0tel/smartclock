@@ -1,7 +1,7 @@
 /* The installer's copies of SCPI's number conversions
  * (`applications/scpi/convert`; scpi_convert.c has the primary's),
  * whose bodies, scpi_convert.h's, both share.  Written by hand in place
- * of the decompiler's (docs/firmware/README.md, "Hand-written C"); each
+ * of the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each
  * keeps its generated prototype. */
 
 /* A number at a scale as a short, rounded. */

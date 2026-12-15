@@ -4,7 +4,7 @@
  * the text's address, the image's own, where the decompiler's reading
  * passes a copy of the text, so that the entry it wrote kept a stack
  * address (docs/records/firmware-z3805a-1.01.03-waves.md, "What failed").
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype.
  * With them, from the 58503B 1.01.04's C, the functions this image's code
  * carries identical or relocated

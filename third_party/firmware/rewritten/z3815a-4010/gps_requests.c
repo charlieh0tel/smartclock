@@ -1,7 +1,7 @@
 /* The GPS task's requests: how it sorts and checks the ones it receives
  * at gpsx_exchange, the ring it keeps them in until it runs them, and
  * the monitors' side of posting one (docs/firmware/gps.md, "Requests"). Written
- * by hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * by hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"; docs/firmware/modules.md, `applications/gps/requests`).  The exported C
  * includes this file after its own, so the types and prototypes it declares are
  * in scope; each function here keeps its generated prototype. */

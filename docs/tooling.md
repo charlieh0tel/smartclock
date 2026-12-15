@@ -61,7 +61,7 @@ receiver.
 | `tools/ci/report-decompiled-needed` | whether `make report-decompiled IMAGE=` needs to run, in CI and a local run of it: whether anything it reads changed ([`firmware/README.md`](firmware/README.md#the-checks-in-ci)) |
 | `tools/ci/readings-needed` | whether firmware.yml's readings jobs, the FPGA designs' long runs, need to run on a push to main: whether anything they read changed ([`firmware/README.md`](firmware/README.md#the-checks-in-ci)) |
 | `tools/ci/emulator-needed` | whether firmware.yml's emulator jobs need to run on a pull request: whether anything they build or read changed ([`firmware/README.md`](firmware/README.md#the-checks-in-ci)) |
-| the CPU | what the function check runs each image's code on ([`firmware/README.md`](firmware/README.md#the-cpu)) |
+| the CPU | what the function check runs each image's code on ([`firmware/rewrite.md`](firmware/rewrite.md#the-cpu)) |
 | `make -C third_party/firmware help` | lists the firmware's check and generate targets ([`firmware/rewrite.md`](firmware/rewrite.md#reproducing)) |
 
 ## FPGAs

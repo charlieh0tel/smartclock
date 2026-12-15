@@ -1,7 +1,7 @@
 /* pps.c's functions that are this image's own: the rest are
  * common/pps.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Each 1PPS: ticks the clock and the time code, keeps the GPS time and

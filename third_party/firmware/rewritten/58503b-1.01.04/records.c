@@ -7,7 +7,7 @@
  * clock event the decompiler copied from its template a byte at a time
  * into locals gcc does not keep together
  * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. With them, from other
  * images' rewritten C, of its functions, those the 58503B's code carries
  * identical or relocated, with the static helpers they use

@@ -2,7 +2,7 @@
  * common/eeprom.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  These differ from the Z3805A's only in the happening
  * they raise, STATUS_EEPROM_WRITE_FAILURE being another code here.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* Writes a byte to the EEPROM and polls until it reads back, five tries,

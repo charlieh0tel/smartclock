@@ -2,7 +2,7 @@
  * firmware's drta_ and duarta_ routines), its interrupt and its self-
  * tests; its state is docs/firmware/structures.md's "DUART channel A's
  * driver", the registers mc68681.h's, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `devices/duarta`).  The exported C includes
  * this file after its own, so the types and prototypes it declares are
  * in scope; each function here keeps its generated prototype. */

@@ -1,6 +1,6 @@
 /* The SCPI common commands, IEEE 488.2's *CLS to *WAI
  * (docs/scpi/README.md): their handlers, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/scpi/handlers/common`).
  * 097-z3801-01, table 4-2, lists the commands.  The exported C includes
  * this file after its own, so the types and prototypes it declares are

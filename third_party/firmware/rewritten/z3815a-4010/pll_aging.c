@@ -1,6 +1,6 @@
 /* The EFC's history and the curv task's aging fit (docs/firmware/loop.md,
  * "The aging fit"; docs/firmware/structures.md, "The loop's state"),
- * written by hand in place of the decompiler's (docs/firmware/README.md,
+ * written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/pll/aging`):
  * the 58503A 3704's over this image's own pll_state, whose history is a
  * ring of 32 entries.  common/pll_aging.c has the curv task and the log

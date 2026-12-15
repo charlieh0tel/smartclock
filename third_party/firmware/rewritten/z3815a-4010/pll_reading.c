@@ -3,7 +3,7 @@
  * own: the 58503A 3704's, which while PLL_CLOCK_FROM_GPS_HELD is set, outside
  * the n3 lock pll stage, takes no reading but waits for the periodic
  * interrupt's tick and gives a valid one (docs/firmware/z3815a-4010.md).
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/pll/
  * reading`).  The exported C includes this file after its own, so the
  * types and prototypes it declares are in scope; each function here keeps

@@ -1,6 +1,6 @@
 /* The status screen's formatting this image does its own way: an
  * angle's hemisphere from nmea_hemisphere.  Written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/screen`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

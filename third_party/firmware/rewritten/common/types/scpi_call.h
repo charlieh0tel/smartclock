@@ -50,7 +50,7 @@ typedef enum __attribute__((packed)) scpi_handler_action {
 } scpi_handler_action;
 
 /* The call record scpi_interpret builds for a handler, on its stack at
- * -0x78(a6) (docs/firmware/README.md, "Hand-written C"; scpi_interpret+0x4c to
+ * -0x78(a6) (docs/firmware/rewrite.md, "Hand-written C"; scpi_interpret+0x4c to
  * scpi_interpret+0x6e), which every handler is given. */
 typedef struct scpi_call {
   scpi_node* node;   /* +0x00 */

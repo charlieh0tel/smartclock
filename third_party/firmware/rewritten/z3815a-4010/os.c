@@ -4,7 +4,7 @@
  * in a NUL of their own, and the process, memory and stack reports,
  * which print to the console, or to DUART channel B for any source but
  * REQUEST_SOURCE_SILENT_1.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 #include <stddef.h>

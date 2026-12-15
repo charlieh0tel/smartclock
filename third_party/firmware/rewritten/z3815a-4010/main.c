@@ -1,5 +1,5 @@
 /* The system's start, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/main`): root_task, the kernel's first task, which
  * creates and starts the others, and system_init, which sets the system
  * up before it.  The exported C includes this file after its own, so

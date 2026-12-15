@@ -10,13 +10,13 @@
  * records.c has the primary's), older than the primary's: the parameter record
  * gives only channel B's settings, and the identification record's tag is not
  * checked. Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* installer/installer_records.c's functions that are this image's own: the rest
  * are common/installer/installer_records.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* Reads DUART channel B's settings from the parameter record, or their

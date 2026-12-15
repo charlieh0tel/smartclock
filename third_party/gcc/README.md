@@ -3,7 +3,7 @@
 The files `tools/firmware/cpu32_libgcc.py` builds the rebuilt image's
 libgcc from: the CPU32's, with soft float, the members m68k-elf's gcc
 builds for its CPU32 multilib, which Ubuntu's m68k-linux-gnu toolchain
-lacks (`docs/firmware/README.md`, "Hand-written C").  They are GCC's,
+lacks (`docs/firmware/rewrite.md`, "Hand-written C").  They are GCC's,
 not this project's (`third_party/NOTICE`), and only those the build
 reads.
 

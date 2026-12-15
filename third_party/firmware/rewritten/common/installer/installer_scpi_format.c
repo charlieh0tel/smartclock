@@ -2,7 +2,7 @@
  * (`applications/scpi/format`; scpi_format.c has the primary's): the
  * formatters through scpi_format.h's bodies, which both share, the
  * writer on the installer's console port and echoes.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype. */
 
 /* A string in double quotes, each quote doubled. */

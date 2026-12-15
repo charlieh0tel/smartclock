@@ -6,7 +6,7 @@
  * they use, each the same here but where its comment says otherwise
  * (docs/firmware/z3816a-4001.md, "The link check").  Its comments' addresses
  * are the Z3816A's.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* :ROBin?, :SENSe:DATA? "TSTamp 1": an input's points, in the

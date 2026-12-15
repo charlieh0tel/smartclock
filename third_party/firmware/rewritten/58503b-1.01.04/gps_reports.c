@@ -2,7 +2,7 @@
  * written by hand in place of the decompiler's, which copied the entry
  * into the log a field at a time where the image copies five longs
  * (docs/firmware/58503b-1.01.04.md, "The command log";
- * docs/firmware/README.md, "Hand-written C"); it keeps its generated
+ * docs/firmware/rewrite.md, "Hand-written C"); it keeps its generated
  * prototype.
  * With them, from other images' rewritten C, of its functions, those the
  * 58503B's code carries identical or relocated, with the static helpers

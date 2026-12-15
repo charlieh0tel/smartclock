@@ -2,7 +2,7 @@
  * common/'s: the system's start, root_task, the same in both images
  * (relocated), whose idle loop the decompiler dropped
  * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); it keeps its generated prototype. */
 
 /* The root task: sets the kernel and status system up, creates the

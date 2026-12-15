@@ -164,7 +164,7 @@ branches on the Z flag `psos_call` returns, set for no error, and stores
 the service's results from the registers the trap left, saving only D7
 and what it uses of D2 and D3.  Their hand-written C (`os.c`) calls the
 binding the same way, in an asm statement that binds the registers
-(`os.h`, `os_psos_call`; README.md, "Hand-written C"), not through a
+(`os.h`, `os_psos_call`; rewrite.md, "Hand-written C"), not through a
 wrapper that would hand the results on in globals another task's call
 may overwrite.  The function check's model of the kernel
 (`tools/firmware/harness.py`, `KERNEL_SERVICES` and `IO_FUNCTIONS`)

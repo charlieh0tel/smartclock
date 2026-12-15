@@ -1,7 +1,7 @@
 /* scpi_misc.c's functions that are this image's own: the rest are
  * common/scpi_misc.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* :RTCM?, from the console port only: fails with no condition, since

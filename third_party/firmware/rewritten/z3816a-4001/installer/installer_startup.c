@@ -6,7 +6,7 @@
  * startup_gpt_init_both_pwm_gp_inputs, where the primary's gpt_init makes some
  * of port GP outputs (startup.h) (docs/firmware/z3816a-4001.md, "The link
  * check").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Sets the GPT up (MC68331UM D.2): its interrupt arbitration, level and

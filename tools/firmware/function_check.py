@@ -4688,7 +4688,7 @@ def cases(
 # The image's tasks were sized for its own frames, so a deeper copy may
 # overrun a stack whose use the image leaves close to full, as the
 # pForth console's printing did its data stack: 1 KB of return stack,
-# of which the image's mem_rep leaves 58 bytes (docs/firmware/README.md,
+# of which the image's mem_rep leaves 58 bytes (docs/firmware/rewrite.md,
 # "Hand-written C").  gcc's frames and saves go deeper than the image's
 # in most cases, at most the 58503A 3704's float_raise's 204 bytes, its
 # soft-float frames, in the check's link, whose callees are not inlined
@@ -5620,7 +5620,7 @@ def main() -> int:
             f"{label}functions agreeing: {counts['agreeing']}, skipped: {counts['skipped']}, "
             f"known: {counts['known']}, failed: {counts['failed']}; prototypes not laid out: {unrunnable}"
         )
-        # the figures docs/firmware/README.md gives (report_figures.py)
+        # the figures docs/firmware/rewrite.md gives (report_figures.py)
         print(
             f"{label}functions run in "
             + ", ".join(f"{what}: {count}" for what, count in modes.items())

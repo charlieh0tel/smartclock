@@ -1,5 +1,5 @@
 /* What the MC68681 DUART's two channels share, written by hand in place
- * of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `devices/duart`).  The exported C includes
  * this file after its own, so the types and prototypes it declares are
  * in scope; each function here keeps its generated prototype.  It is the

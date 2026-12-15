@@ -1,7 +1,7 @@
 /* The SCI port's driver, the MC68331's serial port, I/O device 3 here
  * (docs/firmware/z3805a-1.01.03.md, "Layout and chip selects"): its
  * init, reconfiguration, interrupt-driven write and line reader, written
- * by hand in place of the decompiler's (docs/firmware/README.md,
+ * by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C").  Each is read from this image's code: the Z3815A
  * 4010's C where the instructions are theirs, this image's own where
  * they differ.  The exported C includes this file after its own, so the

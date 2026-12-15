@@ -1,7 +1,7 @@
 /* The functions of duart.c the images that include this file share, the
  * same in each (docs/firmware/rewrite.md, "Shared C"); each image's own
  * rewritten/duart.c describes the module and holds the rest.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* An input port bit as 0 or 1, read until ten reads in a row after the

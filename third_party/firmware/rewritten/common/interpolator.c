@@ -3,7 +3,7 @@
  * C", "A file for some images"): its calibration's defaults, a reference's
  * reading with its DAC at a value, and the self-tests' two entries that
  * run its tests.  An image without the interpolator leaves the file out.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* The interpolator's calibration's defaults, both DACs in the middle. */

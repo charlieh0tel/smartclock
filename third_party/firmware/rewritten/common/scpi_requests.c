@@ -1,5 +1,5 @@
 /* The SCPI task's side of pllc_exchange, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/scpi/requests`).  The exported
  * C includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

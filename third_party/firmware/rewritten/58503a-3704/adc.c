@@ -1,5 +1,5 @@
 /* The ADC on the QSPI, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `devices/adc`).  The exported C includes this file after its own, so
  * the types and prototypes it declares are in scope; each function here
  * keeps its generated prototype.  The health monitor's convert routines

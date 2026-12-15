@@ -2,7 +2,7 @@
  * gps_request_build, the Z3815A 4010's, whose instructions differ from
  * this image's only in its request codes, and gps_count_response, the
  * Z3815A 4010's with this image's third sender, written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C").  With
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C").  With
  * them, from the 58503B 1.01.04's C, the functions this image's code
  * carries identical or relocated
  * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their

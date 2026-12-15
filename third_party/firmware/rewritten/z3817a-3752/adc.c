@@ -1,6 +1,6 @@
 /* The Z3817A 3752's ADC read, read beside the Z3815A 4010's
  * rewritten/adc.c, which sends one word where this one sends two.  Written
- * by hand in place of the decompiler's (docs/firmware/README.md,
+ * by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); it keeps its generated prototype. */
 
 /* Reads an ADC channel through the QSPI, a word of 0 and then the

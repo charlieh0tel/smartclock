@@ -3,7 +3,7 @@
  * vsprintf, which differs between the images, and console_read, which
  * reads installer_duartb, each image's own (its
  * rewritten/installer/installer_stdio.c).  Written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C"); each
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each
  * keeps its generated prototype. */
 
 /* '0' plus *n % 10, dividing *n by ten. */

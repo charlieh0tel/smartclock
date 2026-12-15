@@ -4,7 +4,7 @@
  * byte at cs7_window read, where the 58503A's writes its strobe; and the
  * dithered write takes the USER mode's EFC while
  * :DIAGnostic:ROSCillator:EFControl: MODE is not NORMal.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C"); each
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each
  * keeps its generated prototype. */
 
 /* The value to the EFC's DAC through qspi_write, the argument's own slot

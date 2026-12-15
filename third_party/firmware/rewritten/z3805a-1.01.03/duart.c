@@ -1,5 +1,5 @@
 /* The DUART, both channels: its self-test, written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks"),
  * read from this image's code.  The exported C includes this file after its
  * own, so the types and prototypes it declares are in scope; each

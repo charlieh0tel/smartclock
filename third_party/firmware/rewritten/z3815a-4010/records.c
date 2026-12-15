@@ -5,7 +5,7 @@
  * after its fields: :DIAG:ROSC:EFC:DADC, the EFC's DAC counts per ADC
  * count, and the OCXO calibration's a and b, :ASLOPe and :BSLOPe
  * (docs/firmware/z3815a-4010.md).  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype. */
 
 /* Counts another lifetime and takes the EFC in normal PLL, then writes
@@ -202,7 +202,7 @@ uint8_t efc_calibration_done(int32_t index, int32_t source) {
 /* records.c's functions that are this image's own: the rest are
  * common/records.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* DUART channel B's settings by default, 9600 baud, no parity, eight

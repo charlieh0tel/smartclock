@@ -2,7 +2,7 @@
  * records.c has the primary's), older than the primary's: the parameter record
  * gives only channel B's settings, and the identification record's tag is not
  * checked. Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* The sum and its complement of a record's bytes after its first two. */

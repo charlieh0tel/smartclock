@@ -2,7 +2,7 @@
  * the 58503B 1.01.04, each of its functions relocated in image_diff's
  * matches (docs/records/firmware-58503b-1.01.04-waves.md, "The export and the
  * checks"), which the Z3817A 3752's C has none of.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype.
  * With them, from other images' rewritten C, of its functions, those the
  * 58503B's code carries identical or relocated, with the static helpers

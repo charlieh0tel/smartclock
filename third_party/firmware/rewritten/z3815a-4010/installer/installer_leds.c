@@ -1,7 +1,7 @@
 /* The installer's output latch writers, on the latch's shadow in
  * boot_selftest.latch, as the primary's leds.c's are on selftest.latch,
  * without its test mode.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Sets the latch's bits given, or clears them, and writes it

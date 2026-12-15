@@ -1,7 +1,7 @@
 /* The SCI port's driver, the MC68331's serial port and this image's
  * console, device 0 (docs/firmware/z3815a-4010.md, "How it differs from
  * the Z3805A"), written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"): the Z3805A's driver, its
+ * (docs/firmware/rewrite.md, "Hand-written C"): the Z3805A's driver, its
  * baud rate, its polled and interrupt-driven writes and its reads, with
  * what this image adds -- a counted write, and a transmitting flag that
  * the output compare 2 interrupt clears a character time after the last

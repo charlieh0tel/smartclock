@@ -1,7 +1,7 @@
 /* console_read (`platform/stdio`), the image's own: it reads duartb,
  * whose layout differs between the images; common/stdio.c has the rest
  * of stdio.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); it keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); it keeps its generated
  * prototype. */
 
 /* Reads from the console, device 0, and its last read errors

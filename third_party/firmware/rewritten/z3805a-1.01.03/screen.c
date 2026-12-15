@@ -8,7 +8,7 @@
  * and status_screen_position, the 58503B 1.01.04's on this image's record
  * (status_snapshot_record), written by hand in place of the decompiler's,
  * which read the record as bytes and lost the column's sprintf arguments
- * (docs/firmware/README.md, "Hand-written C"). With them, from the 58503B
+ * (docs/firmware/rewrite.md, "Hand-written C"). With them, from the 58503B
  * 1.01.04's, the Z3805A 3543B's and the Z3815A 4010's C, the functions
  * this image's code carries identical or relocated
  * (docs/records/firmware-z3805a-1.01.03-waves.md, "The link list"), their

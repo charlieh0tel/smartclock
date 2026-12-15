@@ -4,7 +4,7 @@
  * rewritten/installer/installer_scpi_format.c: installer_scpi_format_response,
  * which the Z3816A's code carries relocated (docs/firmware/z3816a-4001.md,
  * "The link check").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Formats a response's items to the output port, separated by commas,

@@ -224,7 +224,8 @@ image that has it.
   current.
 - **Of note:** the Z3801A image's strings include `Double oven`.  The
   58503A images carry it too (`firmware/console.md`, "The 58503A
-  image"); the bench 58503A's oscillator is a 10811-60159 (`ocxo.md`).
+  image"); the bench 58503A's original oscillator is a 10811-60159
+  (`ocxo.md`).
 
 ### `:DIAGnostic:ROSCillator:EFControl`
 

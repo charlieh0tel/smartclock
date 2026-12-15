@@ -62,6 +62,7 @@ use smartclock::task::Handle;
 use smartclock::task::Request;
 use smartclock::task::Shared;
 use smartclock::task::Stopped;
+use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::types::BaudRate;
@@ -663,7 +664,7 @@ fn supervise(supervisor: Supervisor) -> Result<()> {
         stopping,
     } = supervisor;
     let settings = Settings {
-        path: cli.device.clone(),
+        device: Address::parse(&cli.device),
         baud,
         framing: cli.framing,
         read_timeout: Duration::from_millis(250),

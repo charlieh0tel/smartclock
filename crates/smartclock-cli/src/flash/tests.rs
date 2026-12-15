@@ -12,6 +12,7 @@ use smartclock::parse::error_entry;
 use smartclock::session::Config;
 use smartclock::session::QueueEnd;
 use smartclock::session::Session;
+use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::types::ErrorEntry;
@@ -671,7 +672,7 @@ fn a_receiver_on_the_network_is_opened_checked_and_recorded() {
         }
     });
     let settings = Settings {
-        path: format!("tcp://{address}"),
+        device: Address::Tcp(address.to_string()),
         ..Settings::default()
     };
     let config = Config {

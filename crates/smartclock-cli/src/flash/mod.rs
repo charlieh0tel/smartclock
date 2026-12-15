@@ -24,6 +24,7 @@ use smartclock::session::Config;
 use smartclock::session::QueueEnd;
 use smartclock::session::Session;
 use smartclock::transport;
+use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::transport::tee::TeeTransport;
@@ -716,7 +717,7 @@ pub(crate) fn run(
         ..Config::default()
     };
     let settings = Settings {
-        path: path.to_owned(),
+        device: Address::parse(path),
         baud,
         framing,
         read_timeout: SERIAL_READ_TIMEOUT,
@@ -778,7 +779,7 @@ fn open(
     capture: Option<std::fs::File>,
 ) -> Result<Box<dyn Transport>> {
     let found = answering(settings, config)
-        .with_context(|| format!("no receiver answered on {}", settings.path))?;
+        .with_context(|| format!("no receiver answered on {}", settings.device))?;
     if let Some(report) = found.report {
         eprintln!("{report}");
     }

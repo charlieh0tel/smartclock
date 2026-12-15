@@ -14,6 +14,7 @@ use std::time::Duration;
 use smartclock::attach::attach_with;
 use smartclock::error::Error;
 use smartclock::session::Config;
+use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::types::BaudRate;
@@ -57,7 +58,7 @@ fn quick() -> Config {
 
 fn configured(baud: BaudRate, framing: Framing) -> Settings {
     Settings {
-        path: "/dev/ttyUSB-test".to_owned(),
+        device: Address::parse("/dev/ttyUSB-test"),
         baud,
         framing,
         ..Settings::default()

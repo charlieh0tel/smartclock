@@ -51,6 +51,7 @@ use smartclock::session::QueueEnd;
 use smartclock::session::Session;
 use smartclock::session::outlasts_exchange;
 use smartclock::transport;
+use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::transport::tee::TeeTransport;
@@ -553,7 +554,7 @@ fn main() -> Result<ExitCode> {
              and --serial alone finds the receiver's daemon",
     )?;
     let settings = Settings {
-        path: device.clone(),
+        device: Address::parse(&device),
         baud,
         framing: cli.framing,
         read_timeout: Duration::from_millis(250),
@@ -566,18 +567,18 @@ fn main() -> Result<ExitCode> {
     // What identifying the receiver read off its error queue.
     let (settings, identified) = if at_console {
         let (found, reached) = console::line_settings(&settings, transport::open)
-            .with_context(|| format!("no receiver answered on {}", settings.path))?;
+            .with_context(|| format!("no receiver answered on {}", settings.device))?;
         if (found.baud, found.framing) != (settings.baud, settings.framing) {
             eprintln!(
                 "{} did not answer at {} {}; found it at {} {}",
-                settings.path, settings.baud, settings.framing, found.baud, found.framing
+                settings.device, settings.baud, settings.framing, found.baud, found.framing
             );
         }
         match (&cli.serial, reached) {
             (None, _) => {}
             (Some(serial), Reached::Scpi) => {
                 let answered = answering(&found, &config)
-                    .with_context(|| format!("no receiver answered on {}", found.path))?;
+                    .with_context(|| format!("no receiver answered on {}", found.device))?;
                 held(&answered.strays);
                 select::check_direct(serial, &answered.identity, &device)?;
             }
@@ -592,7 +593,7 @@ fn main() -> Result<ExitCode> {
         (found, Vec::new())
     } else {
         let answered = answering(&settings, &config)
-            .with_context(|| format!("no receiver answered on {}", settings.path))?;
+            .with_context(|| format!("no receiver answered on {}", settings.device))?;
         if let Some(report) = answered.report {
             eprintln!("{report}");
         }

@@ -26,6 +26,7 @@ use std::time::Instant;
 use smartclock::session::Config;
 use smartclock::session::Prompt;
 use smartclock::session::Session;
+use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::open;
 use smartclock::transport::serial::Settings;
@@ -441,7 +442,7 @@ impl Emulator {
         let started = Instant::now();
         loop {
             let settings = Settings {
-                path: self.host.clone(),
+                device: Address::parse(&self.host),
                 ..Settings::default()
             };
             let transport = open(&settings).expect("the host port takes a connection");

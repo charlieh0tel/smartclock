@@ -46,8 +46,9 @@ footnote saying so; none here is the Z3815A's or Z3816A's.
 
 ## Format
 
-One path a line, sorted without regard to case.  Common commands start
-`*`, the rest `:`.  `?` marks a node with a query handler, `(set)` one
+One path a line, sorted without regard to case or brackets.  Common
+commands start `*`, the rest `:`, or `[:` where the first keyword may
+be left out.  `?` marks a node with a query handler, `(set)` one
 with a setter.  A node with neither is a branch the parser walks
 through, or a keyword with no handler of its own (`:DIAGnostic:SLOG`,
 which a 58503A answers as a query nonetheless).
@@ -56,8 +57,11 @@ A keyword the image holds as two alias nodes is listed once, in mixed
 case (`:SYSTem:COMMunicate:SERial1`; "Alias nodes" below).
 
 A keyword a header may leave out, a child list's default child ("How
-it is read"), is listed with the rest: the parser takes `:PTIMe?` for
-`:SOURce:PTIMe:TIME?` (`z3801a.md`).
+it is read"), is in square brackets with the colon before it, as
+`097-z3801-01` 4-10 writes `:STATus:OPERation[:EVENt]?`:
+`[:SOURce]:PTIMe[:TIME]?`, which the parser takes as
+`:PTIMe?` (`z3801a.md`).  `--handlers`, `--models`, `--c` and `--names`
+spell every path without brackets.
 
 ## How it is read
 
@@ -94,6 +98,8 @@ default children, so that the default's keyword may be left out
 no handler of the kind asked for resolves down the default children to
 the first that has one (`scpi_tree_header_resolve`):
 `:STATus:OPERation?` resolves to `:STATus:OPERation:EVENt?`.
+`dump-scpi` refuses a list whose `default_child` is neither -1 nor the
+index of one of its children.
 
 The parser keeps two pointers side by side: one to the common-command
 list (`*CLS` to `*WAI`) and one to the main tree.  `dump-scpi` finds

@@ -1,5 +1,5 @@
 [Unit]
-Description=SmartClock GPS receiver logging daemon on /dev/%I
+Description=SmartClock GPS receiver logging daemon, instance %I
 Documentation=https://github.com/charlieh0tel/smartclock
 # The only daemon unit: one instance per port, even where there is
 # one port, named by the port as getty does it.

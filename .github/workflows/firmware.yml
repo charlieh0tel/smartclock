@@ -2,7 +2,7 @@ name: firmware
 
 # The Z3805A 3543B, 58503A 3704, Z3801A 3543, Z3815A 4010, Z3817A
 # 3752, Z3816A 4001, 58503B 1.01.04 and Z3805A 1.01.03 firmware's
-# checks (docs/firmware/README.md, "The checks in CI"): the C's format,
+# checks (docs/firmware/rewrite.md, "The checks in CI"): the C's format,
 # the layouts, the decompiled C's bytes and bindings, each hand-written
 # file compiled alone, each image's link from its hand-written C and
 # assembly alone, every function required, every decompiled function
@@ -121,7 +121,7 @@ jobs:
   # Each sets up alike.
   image-diff:
     # 26.04, not latest (24.04), for gcc 15, the one the C is developed
-    # with; 24.04's gcc 13 gives the same figures (docs/firmware/README.md,
+    # with; 24.04's gcc 13 gives the same figures (docs/firmware/rewrite.md,
     # "The checks in CI").  A preview image as of 2026-10.
     runs-on: ubuntu-26.04
     timeout-minutes: 90

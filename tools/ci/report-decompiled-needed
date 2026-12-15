@@ -11,7 +11,7 @@
 # fetchable from origin, or no merge base found, it runs.
 # .github/workflows/firmware.yml passes a pull request's base, and runs
 # no guard on a push to main or a run by hand; a local run passes
-# --merge-base origin/main (docs/firmware/README.md, "The checks in CI").
+# --merge-base origin/main (docs/firmware/rewrite.md, "The checks in CI").
 set -euo pipefail
 
 # What report-decompiled reads: the firmware's images, exports, C and

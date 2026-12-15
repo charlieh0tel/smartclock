@@ -1,5 +1,5 @@
 """Assembles flash_routine.S with the m68k binutils the firmware's
-checks use (docs/firmware/README.md) and writes, into a folder, the
+checks use (docs/firmware/rewrite.md) and writes, into a folder, the
 routine's bytes (flash_routine.bin), its symbols (flash_routine.json:
 its labels' offsets and its .equ constants, the one source of the
 operations, statuses and flash geometry the host shares with it) and

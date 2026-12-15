@@ -90,7 +90,7 @@ own C is in `rewritten/IMAGE/`.  The firmware tree is split by kind --
 the vendors' images, Ghidra's exports, our C and our analysis --
 as [`third_party/firmware/README.md`](third_party/firmware/README.md)
 maps.  The checks run in CI (`.github/workflows/firmware.yml`;
-[`docs/firmware/README.md`](docs/firmware/README.md), "The checks in
+[`docs/firmware/rewrite.md`](docs/firmware/rewrite.md), "The checks in
 CI"), and a Ghidra run from the bare image reproduces the checked-in
 export byte for byte.
 

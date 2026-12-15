@@ -144,7 +144,7 @@ UNKNOWN_TARGET = '(the target that generates it)'
 # since a longer name may reflow a line
 REGENERATE_ORDER = ('format-c', 'image-diff', 'common-copies', 'scpi-tree', 'handlers', 'pforth-words',
                     'gps-fields', 'loop-trace', 'loop-gain', 'loop-constants', 'chip-selects')
-# the checks after a rename (docs/firmware/README.md, "The checks in CI"),
+# the checks after a rename (docs/firmware/rewrite.md, "The checks in CI"),
 # check-unchanged first, proving the images' objects differ in names alone
 CHECKS = (
     ['make', 'check-unchanged'], ['make', 'check-format-c'], ['make', 'check-plain-names'],

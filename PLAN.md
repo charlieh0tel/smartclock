@@ -1011,9 +1011,8 @@ The goal is idiomatic C a person can read, proven function by function
 against the original image in an emulator, not a byte-identical rebuild,
 which would need the original compiler, most likely HP's B3640
 (`docs/firmware/rewrite.md`, "The calling convention"), which the
-project does not have.  Method, scope and
-figures: `docs/firmware/rewrite.md`; the toolchain:
-`docs/firmware/README.md`.
+project does not have.  Method, scope, figures and toolchain:
+`docs/firmware/rewrite.md`.
 
 - **A rebuild that runs, in readable C**, narrowed: the hand-written C
   is a proven reading, not a working image.  It compiles as one

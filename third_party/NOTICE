@@ -68,14 +68,14 @@ is the image's, and remains its copyright holder's.
 
 Decompiled C, in `firmware/decompiled/IMAGE/`: Ghidra 12.1.4's
 decompiler output for an image, produced by the scripts in
-`tools/ghidra/` (`docs/firmware/README.md`, "Decompiling with Ghidra"):
+`tools/ghidra/` (`docs/firmware/rewrite.md`, "Decompiling with Ghidra"):
 machine output, named where the project's notes and tables establish a
 name; the decompiler's own text is not reviewed, and each function it
 reads is kept under `#if 0` beside the hand-written C that replaces it,
 which is reviewed and proven against the image (`docs/firmware/
 rewrite.md`).  The exporter rewrites the decompiler's text where
 its C would not compile or would not do what the image does, and names
-what the tables name (`docs/firmware/README.md`, "Decompiling with
+what the tables name (`docs/firmware/rewrite.md`, "Decompiling with
 Ghidra").
 
 Each image's folder holds three files, IMAGE being its folder's name:
@@ -95,7 +95,7 @@ Each image's folder holds three files, IMAGE being its folder's name:
 
 Hand-written C, in `firmware/rewritten/IMAGE/`: an image's functions
 written by hand in place of the decompiled ones, each checked against
-the image's own code (`docs/firmware/README.md`, "Hand-written C"), a
+the image's own code (`docs/firmware/rewrite.md`, "Hand-written C"), a
 file to a module (`docs/firmware/modules.md`).
 
   z3805a-3543b/      Z3805A 3543B.

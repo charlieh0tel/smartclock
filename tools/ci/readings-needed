@@ -10,7 +10,7 @@
 #
 # .github/workflows/firmware.yml passes the push's before; a pull
 # request never runs them and a run by hand always does
-# (docs/firmware/README.md, "The checks in CI").
+# (docs/firmware/rewrite.md, "The checks in CI").
 set -euo pipefail
 
 # What the runs read: the FPGA tools, testbenches, models, references

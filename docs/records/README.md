@@ -10,6 +10,7 @@ rename in it.
 | [`bdm-bench-trial.md`](bdm-bench-trial.md) | `tools/bdm`'s flash trial on a 58503A through the BDM pod, 2026-11-22, and its adversarial review |
 | [`cpu-core-brief.md`](cpu-core-brief.md) | the brief for mc683xx, the emulator's CPU32 core, and what came of each part |
 | [`efc-regression.md`](efc-regression.md) | the 58503A's EFC count against ambient and the oven current, the reported tempco, and why its holdover was not the oscillator |
+| [`firmware-58503a-3704-waves.md`](firmware-58503a-3704-waves.md) | the 58503A 3704's C that the function check found wrong after it had agreed, each since fixed |
 | [`firmware-z3805a-1.01.03-waves.md`](firmware-z3805a-1.01.03-waves.md) | the waves that wrote the Z3805A 1.01.03's C, 2026-11-12 to 2026-11-15: the export's hand rows, the function check's fixes, the copies before the join, and the join |
 | [`firmware-58503b-1.01.04-waves.md`](firmware-58503b-1.01.04-waves.md) | the waves that wrote the 58503B 1.01.04's C, 2026-11-11 to 2026-11-13: the function check's fixes, the copies before the join, the C written by hand from the image's code, and the join |
 | [`firmware-z3815a-4010-waves.md`](firmware-z3815a-4010-waves.md) | the waves and link runs that wrote the Z3815A 4010's C, 2026-10-25 to 2026-11-06: the reproducible export, what went back from `common/`, the function check's fixes, its coverage pass and its skips |

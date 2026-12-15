@@ -17,12 +17,12 @@
 :DIAGnostic:GPSystem:POSition:DEGRees?
 :DIAGnostic:GPSystem:POSition:HOLD
 :DIAGnostic:GPSystem:POSition:HOLD:RAIM
-:DIAGnostic:GPSystem:POSition:HOLD:RAIM:STATe? (set)
+:DIAGnostic:GPSystem:POSition:HOLD:RAIM[:STATe]? (set)
 :DIAGnostic:GPSystem:POSition:HOLD:RAIM:THReshold? (set)
 :DIAGnostic:GPSystem:POSition:MSEConds?
 :DIAGnostic:GPSystem:POSition:SURVey
 :DIAGnostic:GPSystem:POSition:SURVey:RAIM
-:DIAGnostic:GPSystem:POSition:SURVey:RAIM:STATe? (set)
+:DIAGnostic:GPSystem:POSition:SURVey:RAIM[:STATe]? (set)
 :DIAGnostic:GPSystem:POSition:SURVey:RAIM:THReshold? (set)
 :DIAGnostic:GPSystem:TIME?
 :DIAGnostic:GPSystem:UTC? (set)
@@ -37,8 +37,8 @@
 :DIAGnostic:LOG
 :DIAGnostic:LOG:CLEar (set)
 :DIAGnostic:LOG:COUNt?
-:DIAGnostic:LOG:READ?
-:DIAGnostic:LOG:READ:ALL?
+:DIAGnostic:LOG[:READ]?
+:DIAGnostic:LOG[:READ]:ALL?
 :DIAGnostic:LOG:WRITe (set)
 :DIAGnostic:ME? (set)
 :DIAGnostic:OS
@@ -53,7 +53,7 @@
 :DIAGnostic:ROSCillator:CURRent?
 :DIAGnostic:ROSCillator:EFControl
 :DIAGnostic:ROSCillator:EFControl:ABSolute?
-:DIAGnostic:ROSCillator:EFControl:RELative?
+:DIAGnostic:ROSCillator:EFControl[:RELative]?
 :DIAGnostic:ROSCillator:TCOefficient? (set)
 :DIAGnostic:SERial
 :DIAGnostic:SERial1
@@ -67,8 +67,8 @@
 :DIAGnostic:SLOG
 :DIAGnostic:SLOG:CLEar (set)
 :DIAGnostic:SLOG:COUNt?
-:DIAGnostic:SLOG:READ?
-:DIAGnostic:SLOG:READ:ALL?
+:DIAGnostic:SLOG[:READ]?
+:DIAGnostic:SLOG[:READ]:ALL?
 :DIAGnostic:STATus
 :DIAGnostic:STATus:ERRor (set)
 :DIAGnostic:STATus:HAPPening (set)
@@ -82,16 +82,16 @@
 :DOUGlas
 :DOUGlas:DURation? (set)
 :DOUGlas:PROGress?
-:DOUGlas:STATe? (set)
-:DOUGlas:STATe:POWerup? (set)
+:DOUGlas[:STATe]? (set)
+:DOUGlas[:STATe]:POWerup? (set)
 :FMHO?
 :FORMat
-:FORMat:DATA? (set)
+:FORMat[:DATA]? (set)
 :GARY
 :GARY:CLEar (set)
 :GARY:COUNt?
-:GARY:READ?
-:GARY:READ:ALL?
+:GARY[:READ]?
+:GARY[:READ]:ALL?
 :GARY:WRITe (set)
 :IPSU?
 :KENneth
@@ -137,7 +137,7 @@
 :OUTPut:PINS:DELay? (set)
 :OUTPut:PINS:DELay:ALIGnment? (set)
 :OUTPut:PINS:FREQuency? (set)
-:OUTPut:STATe? (set)
+:OUTPut[:STATe]? (set)
 :R1PO?
 :RACD?
 :RAST?
@@ -214,193 +214,193 @@
 :SENSe:TSTamp4
 :SENSe:TSTamp4:EDGE? (set)
 :SENSe:TSTamp:EDGE? (set)
-:SOURce
-:SOURce:GPSystem
-:SOURce:GPSystem:ADELay? (set)
-:SOURce:GPSystem:EMANgle? (set)
-:SOURce:GPSystem:INITial
-:SOURce:GPSystem:INITial:DATE (set)
-:SOURce:GPSystem:INITial:POSition (set)
-:SOURce:GPSystem:INITial:TIME (set)
-:SOURce:GPSystem:POSition? (set)
-:SOURce:GPSystem:POSition:ACTual?
-:SOURce:GPSystem:POSition:HOLD
-:SOURce:GPSystem:POSition:HOLD:LAST?
-:SOURce:GPSystem:POSition:HOLD:STATe?
-:SOURce:GPSystem:POSition:SURVey
-:SOURce:GPSystem:POSition:SURVey:DURation? (set)
-:SOURce:GPSystem:POSition:SURVey:PROGress?
-:SOURce:GPSystem:POSition:SURVey:STATe? (set)
-:SOURce:GPSystem:POSition:SURVey:STATe:POWerup? (set)
-:SOURce:GPSystem:REFerence
-:SOURce:GPSystem:REFerence:ADELay? (set)
-:SOURce:GPSystem:REFerence:VALid?
-:SOURce:GPSystem:SATellite
-:SOURce:GPSystem:SATellite:TRACking?
-:SOURce:GPSystem:SATellite:TRACking:COUNt?
-:SOURce:GPSystem:SATellite:TRACking:EMANgle? (set)
-:SOURce:GPSystem:SATellite:TRACking:IGNore? (set)
-:SOURce:GPSystem:SATellite:TRACking:IGNore:ALL (set)
-:SOURce:GPSystem:SATellite:TRACking:IGNore:COUNt?
-:SOURce:GPSystem:SATellite:TRACking:IGNore:NONE (set)
-:SOURce:GPSystem:SATellite:TRACking:IGNore:STATe?
-:SOURce:GPSystem:SATellite:TRACking:INCLude? (set)
-:SOURce:GPSystem:SATellite:TRACking:INCLude:ALL (set)
-:SOURce:GPSystem:SATellite:TRACking:INCLude:COUNt?
-:SOURce:GPSystem:SATellite:TRACking:INCLude:NONE (set)
-:SOURce:GPSystem:SATellite:TRACking:INCLude:STATe?
-:SOURce:GPSystem:SATellite:VISible
-:SOURce:GPSystem:SATellite:VISible:PREDicted?
-:SOURce:GPSystem:SATellite:VISible:PREDicted:COUNt?
-:SOURce:PTIMe
-:SOURce:PTIMe:DATE?
-:SOURce:PTIMe:FFOMerit?
-:SOURce:PTIMe:GPSystem
-:SOURce:PTIMe:GPSystem:ADELay? (set)
-:SOURce:PTIMe:GPSystem:EMANgle? (set)
-:SOURce:PTIMe:GPSystem:INITial
-:SOURce:PTIMe:GPSystem:INITial:DATE (set)
-:SOURce:PTIMe:GPSystem:INITial:POSition (set)
-:SOURce:PTIMe:GPSystem:INITial:TIME (set)
-:SOURce:PTIMe:GPSystem:POSition? (set)
-:SOURce:PTIMe:GPSystem:POSition:ACTual?
-:SOURce:PTIMe:GPSystem:POSition:HOLD
-:SOURce:PTIMe:GPSystem:POSition:HOLD:LAST?
-:SOURce:PTIMe:GPSystem:POSition:HOLD:STATe?
-:SOURce:PTIMe:GPSystem:POSition:SURVey
-:SOURce:PTIMe:GPSystem:POSition:SURVey:DURation? (set)
-:SOURce:PTIMe:GPSystem:POSition:SURVey:PROGress?
-:SOURce:PTIMe:GPSystem:POSition:SURVey:STATe? (set)
-:SOURce:PTIMe:GPSystem:POSition:SURVey:STATe:POWerup? (set)
-:SOURce:PTIMe:GPSystem:REFerence
-:SOURce:PTIMe:GPSystem:REFerence:ADELay? (set)
-:SOURce:PTIMe:GPSystem:REFerence:VALid?
-:SOURce:PTIMe:GPSystem:SATellite
-:SOURce:PTIMe:GPSystem:SATellite:TRACking?
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:COUNt?
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:EMANgle? (set)
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:IGNore? (set)
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:IGNore:ALL (set)
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:IGNore:COUNt?
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:IGNore:NONE (set)
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:IGNore:STATe?
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:INCLude? (set)
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:INCLude:ALL (set)
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:INCLude:COUNt?
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:INCLude:NONE (set)
-:SOURce:PTIMe:GPSystem:SATellite:TRACking:INCLude:STATe?
-:SOURce:PTIMe:GPSystem:SATellite:VISible
-:SOURce:PTIMe:GPSystem:SATellite:VISible:PREDicted?
-:SOURce:PTIMe:GPSystem:SATellite:VISible:PREDicted:COUNt?
-:SOURce:PTIMe:LEAPsecond
-:SOURce:PTIMe:LEAPsecond:ACCumulated?
-:SOURce:PTIMe:LEAPsecond:ACCumulated:CALCulate (set)
-:SOURce:PTIMe:LEAPsecond:DATE?
-:SOURce:PTIMe:LEAPsecond:DURation?
-:SOURce:PTIMe:LEAPsecond:GPSTime?
-:SOURce:PTIMe:LEAPsecond:STATe?
-:SOURce:PTIMe:PPS
-:SOURce:PTIMe:PPS:EDGE? (set)
-:SOURce:PTIMe:SYNChronization
-:SOURce:PTIMe:SYNChronization:IMMediate (set)
-:SOURce:PTIMe:TCODe?
-:SOURce:PTIMe:TCODe:FORMat? (set)
-:SOURce:PTIMe:TFOMerit?
-:SOURce:PTIMe:TIME?
-:SOURce:PTIMe:TIME:STRing?
-:SOURce:PTIMe:TINTerval?
-:SOURce:PTIMe:TZONe? (set)
-:SOURce:PULSe
-:SOURce:PULSe:CONTinuous
-:SOURce:PULSe:CONTinuous:PERiod? (set)
-:SOURce:PULSe:CONTinuous:STATe? (set)
-:SOURce:PULSe:REFerence
-:SOURce:PULSe:REFerence:EDGE? (set)
-:SOURce:PULSe:STARt
-:SOURce:PULSe:STARt:DATE? (set)
-:SOURce:PULSe:STARt:TIME? (set)
-:SOURce:ROSCillator
-:SOURce:ROSCillator:HOLDover
-:SOURce:ROSCillator:HOLDover:DURation?
-:SOURce:ROSCillator:HOLDover:DURation:MEASurement
-:SOURce:ROSCillator:HOLDover:DURation:MEASurement:THReshold? (set)
-:SOURce:ROSCillator:HOLDover:DURation:STATus
-:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold? (set)
-:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold:ALARm1? (set)
-:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold:ALARm3? (set)
-:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold:EXCeeded?
-:SOURce:ROSCillator:HOLDover:HYSTeresis? (set)
-:SOURce:ROSCillator:HOLDover:INITiate (set)
-:SOURce:ROSCillator:HOLDover:LIMit
-:SOURce:ROSCillator:HOLDover:LIMit:STATe? (set)
-:SOURce:ROSCillator:HOLDover:LIMit:THReshold? (set)
-:SOURce:ROSCillator:HOLDover:RECovery
-:SOURce:ROSCillator:HOLDover:RECovery:AUTO? (set)
-:SOURce:ROSCillator:HOLDover:RECovery:INITiate (set)
-:SOURce:ROSCillator:HOLDover:RECovery:LIMit
-:SOURce:ROSCillator:HOLDover:RECovery:LIMit:IGNore (set)
-:SOURce:ROSCillator:HOLDover:TUNCertainty
-:SOURce:ROSCillator:HOLDover:TUNCertainty:PREDicted?
-:SOURce:ROSCillator:HOLDover:TUNCertainty:PREDicted:DURation? (set)
-:SOURce:ROSCillator:HOLDover:TUNCertainty:PRESent?
-:SOURce:ROSCillator:HOLDover:WAITing?
-:SOURce:ROSCillator:LIMit
-:SOURce:ROSCillator:LIMit:THReshold? (set)
-:SOURce:ROSCillator:STATe?
-:SOURce:SYNChronization
-:SOURce:SYNChronization:FFOMerit?
-:SOURce:SYNChronization:HOLDover
-:SOURce:SYNChronization:HOLDover:DURation?
-:SOURce:SYNChronization:HOLDover:DURation:MEASurement
-:SOURce:SYNChronization:HOLDover:DURation:MEASurement:THReshold? (set)
-:SOURce:SYNChronization:HOLDover:DURation:STATus
-:SOURce:SYNChronization:HOLDover:DURation:STATus:THReshold? (set)
-:SOURce:SYNChronization:HOLDover:DURation:STATus:THReshold:ALARm1? (set)
-:SOURce:SYNChronization:HOLDover:DURation:STATus:THReshold:ALARm3? (set)
-:SOURce:SYNChronization:HOLDover:DURation:STATus:THReshold:EXCeeded?
-:SOURce:SYNChronization:HOLDover:HYSTeresis? (set)
-:SOURce:SYNChronization:HOLDover:INITiate (set)
-:SOURce:SYNChronization:HOLDover:LIMit
-:SOURce:SYNChronization:HOLDover:LIMit:STATe? (set)
-:SOURce:SYNChronization:HOLDover:LIMit:THReshold? (set)
-:SOURce:SYNChronization:HOLDover:RECovery
-:SOURce:SYNChronization:HOLDover:RECovery:AUTO? (set)
-:SOURce:SYNChronization:HOLDover:RECovery:INITiate (set)
-:SOURce:SYNChronization:HOLDover:RECovery:LIMit
-:SOURce:SYNChronization:HOLDover:RECovery:LIMit:IGNore (set)
-:SOURce:SYNChronization:HOLDover:TUNCertainty
-:SOURce:SYNChronization:HOLDover:TUNCertainty:PREDicted?
-:SOURce:SYNChronization:HOLDover:TUNCertainty:PREDicted:DURation? (set)
-:SOURce:SYNChronization:HOLDover:TUNCertainty:PRESent?
-:SOURce:SYNChronization:HOLDover:WAITing?
-:SOURce:SYNChronization:IMMediate (set)
-:SOURce:SYNChronization:LIMit
-:SOURce:SYNChronization:LIMit:THReshold? (set)
-:SOURce:SYNChronization:STATe?
-:SOURce:SYNChronization:TFOMerit?
-:SOURce:SYNChronization:TINTerval?
+[:SOURce]
+[:SOURce]:GPSystem
+[:SOURce]:GPSystem:ADELay? (set)
+[:SOURce]:GPSystem:EMANgle? (set)
+[:SOURce]:GPSystem:INITial
+[:SOURce]:GPSystem:INITial:DATE (set)
+[:SOURce]:GPSystem:INITial:POSition (set)
+[:SOURce]:GPSystem:INITial:TIME (set)
+[:SOURce]:GPSystem:POSition? (set)
+[:SOURce]:GPSystem:POSition:ACTual?
+[:SOURce]:GPSystem:POSition:HOLD
+[:SOURce]:GPSystem:POSition:HOLD:LAST?
+[:SOURce]:GPSystem:POSition:HOLD[:STATe]?
+[:SOURce]:GPSystem:POSition:SURVey
+[:SOURce]:GPSystem:POSition:SURVey:DURation? (set)
+[:SOURce]:GPSystem:POSition:SURVey:PROGress?
+[:SOURce]:GPSystem:POSition:SURVey[:STATe]? (set)
+[:SOURce]:GPSystem:POSition:SURVey[:STATe]:POWerup? (set)
+[:SOURce]:GPSystem:REFerence
+[:SOURce]:GPSystem:REFerence:ADELay? (set)
+[:SOURce]:GPSystem:REFerence:VALid?
+[:SOURce]:GPSystem:SATellite
+[:SOURce]:GPSystem:SATellite:TRACking?
+[:SOURce]:GPSystem:SATellite:TRACking:COUNt?
+[:SOURce]:GPSystem:SATellite:TRACking:EMANgle? (set)
+[:SOURce]:GPSystem:SATellite:TRACking:IGNore? (set)
+[:SOURce]:GPSystem:SATellite:TRACking:IGNore:ALL (set)
+[:SOURce]:GPSystem:SATellite:TRACking:IGNore:COUNt?
+[:SOURce]:GPSystem:SATellite:TRACking:IGNore:NONE (set)
+[:SOURce]:GPSystem:SATellite:TRACking:IGNore:STATe?
+[:SOURce]:GPSystem:SATellite:TRACking:INCLude? (set)
+[:SOURce]:GPSystem:SATellite:TRACking:INCLude:ALL (set)
+[:SOURce]:GPSystem:SATellite:TRACking:INCLude:COUNt?
+[:SOURce]:GPSystem:SATellite:TRACking:INCLude:NONE (set)
+[:SOURce]:GPSystem:SATellite:TRACking:INCLude:STATe?
+[:SOURce]:GPSystem:SATellite:VISible
+[:SOURce]:GPSystem:SATellite:VISible:PREDicted?
+[:SOURce]:GPSystem:SATellite:VISible:PREDicted:COUNt?
+[:SOURce]:PTIMe
+[:SOURce]:PTIMe:DATE?
+[:SOURce]:PTIMe:FFOMerit?
+[:SOURce]:PTIMe:GPSystem
+[:SOURce]:PTIMe:GPSystem:ADELay? (set)
+[:SOURce]:PTIMe:GPSystem:EMANgle? (set)
+[:SOURce]:PTIMe:GPSystem:INITial
+[:SOURce]:PTIMe:GPSystem:INITial:DATE (set)
+[:SOURce]:PTIMe:GPSystem:INITial:POSition (set)
+[:SOURce]:PTIMe:GPSystem:INITial:TIME (set)
+[:SOURce]:PTIMe:GPSystem:POSition? (set)
+[:SOURce]:PTIMe:GPSystem:POSition:ACTual?
+[:SOURce]:PTIMe:GPSystem:POSition:HOLD
+[:SOURce]:PTIMe:GPSystem:POSition:HOLD:LAST?
+[:SOURce]:PTIMe:GPSystem:POSition:HOLD[:STATe]?
+[:SOURce]:PTIMe:GPSystem:POSition:SURVey
+[:SOURce]:PTIMe:GPSystem:POSition:SURVey:DURation? (set)
+[:SOURce]:PTIMe:GPSystem:POSition:SURVey:PROGress?
+[:SOURce]:PTIMe:GPSystem:POSition:SURVey[:STATe]? (set)
+[:SOURce]:PTIMe:GPSystem:POSition:SURVey[:STATe]:POWerup? (set)
+[:SOURce]:PTIMe:GPSystem:REFerence
+[:SOURce]:PTIMe:GPSystem:REFerence:ADELay? (set)
+[:SOURce]:PTIMe:GPSystem:REFerence:VALid?
+[:SOURce]:PTIMe:GPSystem:SATellite
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking?
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:COUNt?
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:EMANgle? (set)
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:IGNore? (set)
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:IGNore:ALL (set)
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:IGNore:COUNt?
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:IGNore:NONE (set)
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:IGNore:STATe?
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:INCLude? (set)
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:INCLude:ALL (set)
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:INCLude:COUNt?
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:INCLude:NONE (set)
+[:SOURce]:PTIMe:GPSystem:SATellite:TRACking:INCLude:STATe?
+[:SOURce]:PTIMe:GPSystem:SATellite:VISible
+[:SOURce]:PTIMe:GPSystem:SATellite:VISible:PREDicted?
+[:SOURce]:PTIMe:GPSystem:SATellite:VISible:PREDicted:COUNt?
+[:SOURce]:PTIMe:LEAPsecond
+[:SOURce]:PTIMe:LEAPsecond:ACCumulated?
+[:SOURce]:PTIMe:LEAPsecond:ACCumulated:CALCulate (set)
+[:SOURce]:PTIMe:LEAPsecond:DATE?
+[:SOURce]:PTIMe:LEAPsecond:DURation?
+[:SOURce]:PTIMe:LEAPsecond:GPSTime?
+[:SOURce]:PTIMe:LEAPsecond[:STATe]?
+[:SOURce]:PTIMe:PPS
+[:SOURce]:PTIMe:PPS:EDGE? (set)
+[:SOURce]:PTIMe:SYNChronization
+[:SOURce]:PTIMe:SYNChronization:IMMediate (set)
+[:SOURce]:PTIMe:TCODe?
+[:SOURce]:PTIMe:TCODe:FORMat? (set)
+[:SOURce]:PTIMe:TFOMerit?
+[:SOURce]:PTIMe[:TIME]?
+[:SOURce]:PTIMe[:TIME]:STRing?
+[:SOURce]:PTIMe:TINTerval?
+[:SOURce]:PTIMe:TZONe? (set)
+[:SOURce]:PULSe
+[:SOURce]:PULSe:CONTinuous
+[:SOURce]:PULSe:CONTinuous:PERiod? (set)
+[:SOURce]:PULSe:CONTinuous:STATe? (set)
+[:SOURce]:PULSe:REFerence
+[:SOURce]:PULSe:REFerence:EDGE? (set)
+[:SOURce]:PULSe:STARt
+[:SOURce]:PULSe:STARt:DATE? (set)
+[:SOURce]:PULSe:STARt:TIME? (set)
+[:SOURce]:ROSCillator
+[:SOURce]:ROSCillator:HOLDover
+[:SOURce]:ROSCillator:HOLDover:DURation?
+[:SOURce]:ROSCillator:HOLDover:DURation:MEASurement
+[:SOURce]:ROSCillator:HOLDover:DURation:MEASurement:THReshold? (set)
+[:SOURce]:ROSCillator:HOLDover:DURation[:STATus]
+[:SOURce]:ROSCillator:HOLDover:DURation[:STATus]:THReshold? (set)
+[:SOURce]:ROSCillator:HOLDover:DURation[:STATus]:THReshold:ALARm1? (set)
+[:SOURce]:ROSCillator:HOLDover:DURation[:STATus]:THReshold:ALARm3? (set)
+[:SOURce]:ROSCillator:HOLDover:DURation[:STATus]:THReshold:EXCeeded?
+[:SOURce]:ROSCillator:HOLDover:HYSTeresis? (set)
+[:SOURce]:ROSCillator:HOLDover:INITiate (set)
+[:SOURce]:ROSCillator:HOLDover:LIMit
+[:SOURce]:ROSCillator:HOLDover:LIMit[:STATe]? (set)
+[:SOURce]:ROSCillator:HOLDover:LIMit:THReshold? (set)
+[:SOURce]:ROSCillator:HOLDover:RECovery
+[:SOURce]:ROSCillator:HOLDover:RECovery:AUTO? (set)
+[:SOURce]:ROSCillator:HOLDover:RECovery:INITiate (set)
+[:SOURce]:ROSCillator:HOLDover:RECovery:LIMit
+[:SOURce]:ROSCillator:HOLDover:RECovery:LIMit:IGNore (set)
+[:SOURce]:ROSCillator:HOLDover:TUNCertainty
+[:SOURce]:ROSCillator:HOLDover:TUNCertainty:PREDicted?
+[:SOURce]:ROSCillator:HOLDover:TUNCertainty:PREDicted:DURation? (set)
+[:SOURce]:ROSCillator:HOLDover:TUNCertainty:PRESent?
+[:SOURce]:ROSCillator:HOLDover:WAITing?
+[:SOURce]:ROSCillator:LIMit
+[:SOURce]:ROSCillator:LIMit:THReshold? (set)
+[:SOURce]:ROSCillator[:STATe]?
+[:SOURce]:SYNChronization
+[:SOURce]:SYNChronization:FFOMerit?
+[:SOURce]:SYNChronization:HOLDover
+[:SOURce]:SYNChronization:HOLDover:DURation?
+[:SOURce]:SYNChronization:HOLDover:DURation:MEASurement
+[:SOURce]:SYNChronization:HOLDover:DURation:MEASurement:THReshold? (set)
+[:SOURce]:SYNChronization:HOLDover:DURation[:STATus]
+[:SOURce]:SYNChronization:HOLDover:DURation[:STATus]:THReshold? (set)
+[:SOURce]:SYNChronization:HOLDover:DURation[:STATus]:THReshold:ALARm1? (set)
+[:SOURce]:SYNChronization:HOLDover:DURation[:STATus]:THReshold:ALARm3? (set)
+[:SOURce]:SYNChronization:HOLDover:DURation[:STATus]:THReshold:EXCeeded?
+[:SOURce]:SYNChronization:HOLDover:HYSTeresis? (set)
+[:SOURce]:SYNChronization:HOLDover:INITiate (set)
+[:SOURce]:SYNChronization:HOLDover:LIMit
+[:SOURce]:SYNChronization:HOLDover:LIMit[:STATe]? (set)
+[:SOURce]:SYNChronization:HOLDover:LIMit:THReshold? (set)
+[:SOURce]:SYNChronization:HOLDover:RECovery
+[:SOURce]:SYNChronization:HOLDover:RECovery:AUTO? (set)
+[:SOURce]:SYNChronization:HOLDover:RECovery:INITiate (set)
+[:SOURce]:SYNChronization:HOLDover:RECovery:LIMit
+[:SOURce]:SYNChronization:HOLDover:RECovery:LIMit:IGNore (set)
+[:SOURce]:SYNChronization:HOLDover:TUNCertainty
+[:SOURce]:SYNChronization:HOLDover:TUNCertainty:PREDicted?
+[:SOURce]:SYNChronization:HOLDover:TUNCertainty:PREDicted:DURation? (set)
+[:SOURce]:SYNChronization:HOLDover:TUNCertainty:PRESent?
+[:SOURce]:SYNChronization:HOLDover:WAITing?
+[:SOURce]:SYNChronization:IMMediate (set)
+[:SOURce]:SYNChronization:LIMit
+[:SOURce]:SYNChronization:LIMit:THReshold? (set)
+[:SOURce]:SYNChronization[:STATe]?
+[:SOURce]:SYNChronization:TFOMerit?
+[:SOURce]:SYNChronization:TINTerval?
 :STATus
 :STATus:OPERation
 :STATus:OPERation:CONDition?
 :STATus:OPERation:ENABle? (set)
-:STATus:OPERation:EVENt?
+:STATus:OPERation[:EVENt]?
 :STATus:OPERation:HARDware
 :STATus:OPERation:HARDware:CONDition?
 :STATus:OPERation:HARDware:ENABle? (set)
-:STATus:OPERation:HARDware:EVENt?
+:STATus:OPERation:HARDware[:EVENt]?
 :STATus:OPERation:HARDware:NTRansition? (set)
 :STATus:OPERation:HARDware:PTRansition? (set)
 :STATus:OPERation:HOLDover
 :STATus:OPERation:HOLDover:CONDition?
 :STATus:OPERation:HOLDover:ENABle? (set)
-:STATus:OPERation:HOLDover:EVENt?
+:STATus:OPERation:HOLDover[:EVENt]?
 :STATus:OPERation:HOLDover:NTRansition? (set)
 :STATus:OPERation:HOLDover:PTRansition? (set)
 :STATus:OPERation:NTRansition? (set)
 :STATus:OPERation:POWerup
 :STATus:OPERation:POWerup:CONDition?
 :STATus:OPERation:POWerup:ENABle? (set)
-:STATus:OPERation:POWerup:EVENt?
+:STATus:OPERation:POWerup[:EVENt]?
 :STATus:OPERation:POWerup:NTRansition? (set)
 :STATus:OPERation:POWerup:PTRansition? (set)
 :STATus:OPERation:PTRansition? (set)
@@ -410,8 +410,8 @@
 :STATus:QUEStionable:CONDition?
 :STATus:QUEStionable:CONDition:USER (set)
 :STATus:QUEStionable:ENABle? (set)
-:STATus:QUEStionable:EVENt?
-:STATus:QUEStionable:EVENt:USER (set)
+:STATus:QUEStionable[:EVENt]?
+:STATus:QUEStionable[:EVENt]:USER (set)
 :STATus:QUEStionable:NTRansition? (set)
 :STATus:QUEStionable:PTRansition? (set)
 :SYSTem
@@ -422,56 +422,56 @@
 :SYSTem:COMMunicate:SERial1:FDUPlex? (set)
 :SYSTem:COMMunicate:SERial1:PRESet (set)
 :SYSTem:COMMunicate:SERial1:PROMpt? (set)
-:SYSTem:COMMunicate:SERial1:RECeive
-:SYSTem:COMMunicate:SERial1:RECeive:BAUD? (set)
-:SYSTem:COMMunicate:SERial1:RECeive:BITS? (set)
-:SYSTem:COMMunicate:SERial1:RECeive:PACE? (set)
-:SYSTem:COMMunicate:SERial1:RECeive:PARity
-:SYSTem:COMMunicate:SERial1:RECeive:PARity:TYPE? (set)
-:SYSTem:COMMunicate:SERial1:RECeive:SBITs? (set)
+:SYSTem:COMMunicate:SERial1[:RECeive]
+:SYSTem:COMMunicate:SERial1[:RECeive]:BAUD? (set)
+:SYSTem:COMMunicate:SERial1[:RECeive]:BITS? (set)
+:SYSTem:COMMunicate:SERial1[:RECeive]:PACE? (set)
+:SYSTem:COMMunicate:SERial1[:RECeive]:PARity
+:SYSTem:COMMunicate:SERial1[:RECeive]:PARity[:TYPE]? (set)
+:SYSTem:COMMunicate:SERial1[:RECeive]:SBITs? (set)
 :SYSTem:COMMunicate:SERial1:TRANsmit
 :SYSTem:COMMunicate:SERial1:TRANsmit:BAUD? (set)
 :SYSTem:COMMunicate:SERial1:TRANsmit:BITS? (set)
 :SYSTem:COMMunicate:SERial1:TRANsmit:PACE? (set)
 :SYSTem:COMMunicate:SERial1:TRANsmit:PARity
-:SYSTem:COMMunicate:SERial1:TRANsmit:PARity:TYPE? (set)
+:SYSTem:COMMunicate:SERial1:TRANsmit:PARity[:TYPE]? (set)
 :SYSTem:COMMunicate:SERial1:TRANsmit:SBITs? (set)
 :SYSTem:COMMunicate:SERial2
 :SYSTem:COMMunicate:SERial2:ADDRess?
 :SYSTem:COMMunicate:SERial2:FDUPlex? (set)
 :SYSTem:COMMunicate:SERial2:PRESet (set)
 :SYSTem:COMMunicate:SERial2:PROMpt? (set)
-:SYSTem:COMMunicate:SERial2:RECeive
-:SYSTem:COMMunicate:SERial2:RECeive:BAUD? (set)
-:SYSTem:COMMunicate:SERial2:RECeive:BITS? (set)
-:SYSTem:COMMunicate:SERial2:RECeive:PACE? (set)
-:SYSTem:COMMunicate:SERial2:RECeive:PARity
-:SYSTem:COMMunicate:SERial2:RECeive:PARity:TYPE? (set)
-:SYSTem:COMMunicate:SERial2:RECeive:SBITs? (set)
+:SYSTem:COMMunicate:SERial2[:RECeive]
+:SYSTem:COMMunicate:SERial2[:RECeive]:BAUD? (set)
+:SYSTem:COMMunicate:SERial2[:RECeive]:BITS? (set)
+:SYSTem:COMMunicate:SERial2[:RECeive]:PACE? (set)
+:SYSTem:COMMunicate:SERial2[:RECeive]:PARity
+:SYSTem:COMMunicate:SERial2[:RECeive]:PARity[:TYPE]? (set)
+:SYSTem:COMMunicate:SERial2[:RECeive]:SBITs? (set)
 :SYSTem:COMMunicate:SERial2:TRANsmit
 :SYSTem:COMMunicate:SERial2:TRANsmit:BAUD? (set)
 :SYSTem:COMMunicate:SERial2:TRANsmit:BITS? (set)
 :SYSTem:COMMunicate:SERial2:TRANsmit:PACE? (set)
 :SYSTem:COMMunicate:SERial2:TRANsmit:PARity
-:SYSTem:COMMunicate:SERial2:TRANsmit:PARity:TYPE? (set)
+:SYSTem:COMMunicate:SERial2:TRANsmit:PARity[:TYPE]? (set)
 :SYSTem:COMMunicate:SERial2:TRANsmit:SBITs? (set)
 :SYSTem:COMMunicate:SERial:ADDRess?
 :SYSTem:COMMunicate:SERial:FDUPlex? (set)
 :SYSTem:COMMunicate:SERial:PRESet (set)
 :SYSTem:COMMunicate:SERial:PROMpt? (set)
-:SYSTem:COMMunicate:SERial:RECeive
-:SYSTem:COMMunicate:SERial:RECeive:BAUD? (set)
-:SYSTem:COMMunicate:SERial:RECeive:BITS? (set)
-:SYSTem:COMMunicate:SERial:RECeive:PACE? (set)
-:SYSTem:COMMunicate:SERial:RECeive:PARity
-:SYSTem:COMMunicate:SERial:RECeive:PARity:TYPE? (set)
-:SYSTem:COMMunicate:SERial:RECeive:SBITs? (set)
+:SYSTem:COMMunicate:SERial[:RECeive]
+:SYSTem:COMMunicate:SERial[:RECeive]:BAUD? (set)
+:SYSTem:COMMunicate:SERial[:RECeive]:BITS? (set)
+:SYSTem:COMMunicate:SERial[:RECeive]:PACE? (set)
+:SYSTem:COMMunicate:SERial[:RECeive]:PARity
+:SYSTem:COMMunicate:SERial[:RECeive]:PARity[:TYPE]? (set)
+:SYSTem:COMMunicate:SERial[:RECeive]:SBITs? (set)
 :SYSTem:COMMunicate:SERial:TRANsmit
 :SYSTem:COMMunicate:SERial:TRANsmit:BAUD? (set)
 :SYSTem:COMMunicate:SERial:TRANsmit:BITS? (set)
 :SYSTem:COMMunicate:SERial:TRANsmit:PACE? (set)
 :SYSTem:COMMunicate:SERial:TRANsmit:PARity
-:SYSTem:COMMunicate:SERial:TRANsmit:PARity:TYPE? (set)
+:SYSTem:COMMunicate:SERial:TRANsmit:PARity[:TYPE]? (set)
 :SYSTem:COMMunicate:SERial:TRANsmit:SBITs? (set)
 :SYSTem:DATE?
 :SYSTem:ERRor?

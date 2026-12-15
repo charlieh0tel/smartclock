@@ -37,6 +37,8 @@ const COUNT_SLOT: u32 = 2;
 /// Where a child list keeps the index of the child a header may leave
 /// out, -1 for none.
 const DEFAULT_CHILD_SLOT: u32 = 4;
+/// What a child list's default-child slot holds when it has none.
+const NO_DEFAULT_CHILD: i16 = -1;
 /// Where a child list's pointers to its children start.
 const CHILDREN_START: u32 = 6;
 /// No child list in any image holds this many; a larger count is not
@@ -280,6 +282,10 @@ fn roots(image: &Image, from: u32) -> Result<Roots> {
 pub(crate) struct Entry {
     /// The path, `*` or `:` first, keywords long form.
     pub(crate) path: String,
+    /// The path as the listing prints it: each keyword a header may
+    /// leave out, a list's default child, in square brackets with the
+    /// separator before it, as the manuals write `[:SOURce]`.
+    listed: String,
     /// Where the node is in the image; a node under a list several
     /// parents share is reached by several paths.
     pub(crate) node: u32,
@@ -293,12 +299,12 @@ pub(crate) struct Entry {
 }
 
 impl Entry {
-    /// The path with `?` where the node has a query handler and
-    /// ` (set)` where it has a setter.
+    /// The path as listed, with `?` where the node has a query handler
+    /// and ` (set)` where it has a setter.
     fn line(&self) -> String {
         format!(
             "{}{}{}",
-            self.path,
+            self.listed,
             if self.query.is_some() { "?" } else { "" },
             if self.setter.is_some() { " (set)" } else { "" }
         )
@@ -353,8 +359,15 @@ struct Walk<'a, 'b> {
     found: Listing,
 }
 
-/// A path relative to a subtree, and its node's query handler and
-/// setter: what two subtrees must share to be equal.
+/// What starts a common command's path.
+const COMMON: &str = "*";
+/// What starts a path of the main tree, and separates its keywords.
+const MAIN: &str = ":";
+/// What starts a path relative to a subtree, for comparing two.
+const RELATIVE: &str = MAIN;
+
+/// A path relative to a subtree as listed, and its node's query handler
+/// and setter: what two subtrees must share to be equal.
 type Shape = (String, Option<u32>, Option<u32>);
 
 impl Walk<'_, '_> {
@@ -368,8 +381,9 @@ impl Walk<'_, '_> {
         }
     }
 
-    /// Every path the tree under `list` holds, prefixed by `prefix`.
-    fn list(&mut self, list: u32, prefix: &str) -> Result<()> {
+    /// Every path the tree under `list` holds, prefixed by `prefix`
+    /// and as listed by `listed`, each ending in the separator.
+    fn list(&mut self, list: u32, prefix: &str, listed: &str) -> Result<()> {
         ensure!(
             !self.above.contains(&list),
             "the tree loops back to the child list at {list:#x}"
@@ -378,6 +392,7 @@ impl Walk<'_, '_> {
             .image
             .children(list)
             .with_context(|| format!("no child list at {list:#x}"))?;
+        let default_child = self.default_child(list, children.len())?;
         self.above.push(list);
         let merges = match self.aliases {
             Aliases::Keep => BTreeMap::new(),
@@ -392,6 +407,16 @@ impl Walk<'_, '_> {
                 .get(&index)
                 .map_or_else(|| node.keyword(), |(_, keyword)| keyword.clone());
             let path = format!("{prefix}{keyword}");
+            let omissible = default_child == Some(index)
+                || merges
+                    .get(&index)
+                    .is_some_and(|(long, _)| default_child == Some(*long));
+            let shown = if omissible {
+                let (parent, separator) = listed.split_at(listed.len() - 1);
+                format!("{parent}[{separator}{keyword}]")
+            } else {
+                format!("{listed}{keyword}")
+            };
             for (slot, handler) in [("setter", node.setter), ("query", node.query)] {
                 ensure!(
                     handler == 0 || (handler % 2 == 0 && self.image.holds(handler)),
@@ -399,10 +424,15 @@ impl Walk<'_, '_> {
                 );
             }
             if node.children != 0 {
-                self.list(node.children, &format!("{path}:"))?;
+                self.list(
+                    node.children,
+                    &format!("{path}{MAIN}"),
+                    &format!("{shown}{MAIN}"),
+                )?;
             }
             self.found.entries.push(Entry {
                 path,
+                listed: shown,
                 node: *at,
                 query: (node.query != 0).then_some(node.query),
                 setter: (node.setter != 0).then_some(node.setter),
@@ -411,6 +441,27 @@ impl Walk<'_, '_> {
         }
         self.above.pop();
         Ok(())
+    }
+
+    /// The index of the child the list at `list`, of `count` children,
+    /// lets a header leave out, if any; a word neither
+    /// `NO_DEFAULT_CHILD` nor one of its children's indexes is refused.
+    fn default_child(&self, list: u32, count: usize) -> Result<Option<usize>> {
+        let word = self
+            .image
+            .u16(list + DEFAULT_CHILD_SLOT)
+            .with_context(|| format!("the child list at {list:#x} runs past the image"))?;
+        let word = i16::from_be_bytes(word.to_be_bytes());
+        if word == NO_DEFAULT_CHILD {
+            return Ok(None);
+        }
+        match usize::try_from(word) {
+            Ok(index) if index < count => Ok(Some(index)),
+            _ => bail!(
+                "the child list at {list:#x} names child {word} as its default, \
+                 not one of its {count}"
+            ),
+        }
     }
 
     /// The alias pairs among `children`, under `prefix`, by the short
@@ -480,12 +531,12 @@ impl Walk<'_, '_> {
         }
         let shape = |list: u32| -> Result<Vec<Shape>> {
             let mut walk = Walk::new(self.image, self.aliases, self.above.clone());
-            walk.list(list, "")?;
+            walk.list(list, RELATIVE, RELATIVE)?;
             Ok(walk
                 .found
                 .entries
                 .into_iter()
-                .map(|entry| (entry.path, entry.query, entry.setter))
+                .map(|entry| (entry.listed, entry.query, entry.setter))
                 .collect())
         };
         Ok((shape(short.children)? != shape(long.children)?).then_some("children"))
@@ -558,8 +609,8 @@ fn tree_entries(image: &Image, roots: Roots) -> Result<Vec<Entry>> {
 /// marked as refusing, and the walk's notes.
 fn tree_listing(image: &Image, roots: Roots, aliases: Aliases) -> Result<Listing> {
     let mut walk = Walk::new(image, aliases, Vec::new());
-    walk.list(roots.common, "*")?;
-    walk.list(roots.main, ":")?;
+    walk.list(roots.common, COMMON, COMMON)?;
+    walk.list(roots.main, MAIN, MAIN)?;
     let mut listing = walk.found;
     listing
         .entries
@@ -831,6 +882,20 @@ mod tests {
         }
     }
 
+    /// Where a synthetic image's child lists start, `LIST_STRIDE` apart.
+    const LISTS: u32 = 0xc00;
+    /// How far apart a synthetic image's child lists are.
+    const LIST_STRIDE: u32 = 0x40;
+
+    /// `image`, a synthetic one, with the default-child word of its
+    /// list `list` set to `word`.
+    fn with_default_child(mut image: Vec<u8>, list: u32, word: i16) -> Vec<u8> {
+        let at = usize::try_from(LISTS + list * LIST_STRIDE + super::DEFAULT_CHILD_SLOT)
+            .expect("in range");
+        image[at..at + 2].copy_from_slice(&word.to_be_bytes());
+        image
+    }
+
     /// A synthetic image: a root pair at 0 naming `lists[0]` as the
     /// common commands' list and `lists[1]` as the main tree's, each
     /// list the indexes in `nodes` of the nodes it holds, and each node
@@ -842,10 +907,7 @@ mod tests {
         const KEYWORD_STRIDE: u32 = 0x10;
         const NODES: u32 = 0x400;
         const NODE_STRIDE: u32 = 0x40;
-        const LISTS: u32 = 0xc00;
-        const LIST_STRIDE: u32 = 0x40;
         const HANDLER: u32 = 0x1800;
-        const NO_DEFAULT_CHILD: [u8; 2] = [0xff, 0xff];
         let list_at = |index: u32| LISTS + index * LIST_STRIDE;
         let mut image = vec![0u8; 0x2000];
         let mut put = |at: u32, bytes: &[u8]| {
@@ -873,7 +935,10 @@ mod tests {
                 list + super::COUNT_SLOT,
                 &u16::try_from(members.len()).expect("small").to_be_bytes(),
             );
-            put(list + super::DEFAULT_CHILD_SLOT, &NO_DEFAULT_CHILD);
+            put(
+                list + super::DEFAULT_CHILD_SLOT,
+                &super::NO_DEFAULT_CHILD.to_be_bytes(),
+            );
             for (slot, node) in (0..).zip(*members) {
                 put(
                     list + super::CHILDREN_START + 4 * slot,
@@ -987,6 +1052,89 @@ mod tests {
         }
         let records = Records::read(&image, Tree::Primary, None).expect("the image has records");
         assert_eq!(records.counts().get("a node"), Some(&15));
+    }
+
+    /// An image whose main tree is `SOURce` and `STATus`, `SOURce` the
+    /// default; under `SOURce`, `PTIMe` with `DATE` and `TIME`, `TIME`
+    /// the default; under `STATus`, `OPERation` with `CONDition` and
+    /// `EVENt`, `EVENt` the default.
+    fn default_child_image() -> Vec<u8> {
+        let image = synthetic(
+            &[
+                (b"IDN\0\0", None),
+                (b"SOUR\0CE\0", Some(2)),
+                (b"STAT\0US\0", Some(3)),
+                (b"PTIM\0E\0", Some(4)),
+                (b"OPER\0ATION\0", Some(5)),
+                (b"DATE\0\0", None),
+                (b"TIME\0\0", None),
+                (b"COND\0ITION\0", None),
+                (b"EVEN\0T\0", None),
+            ],
+            &[&[0], &[1, 2], &[3], &[4], &[5, 6], &[7, 8]],
+        );
+        let image = with_default_child(image, 1, 0);
+        let image = with_default_child(image, 4, 1);
+        with_default_child(image, 5, 1)
+    }
+
+    #[test]
+    fn a_keyword_a_header_may_leave_out_is_listed_in_brackets() {
+        assert_eq!(
+            dump(&default_child_image()).expect("the image has a tree"),
+            [
+                "*IDN?",
+                "[:SOURce]?",
+                "[:SOURce]:PTIMe?",
+                "[:SOURce]:PTIMe:DATE?",
+                "[:SOURce]:PTIMe[:TIME]?",
+                ":STATus?",
+                ":STATus:OPERation?",
+                ":STATus:OPERation:CONDition?",
+                ":STATus:OPERation[:EVENt]?",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_handlers_and_the_records_spell_a_path_without_brackets() {
+        let image = default_child_image();
+        let lines: Vec<String> = entries(&image)
+            .expect("the image has a tree")
+            .iter()
+            .map(Entry::handler_line)
+            .collect();
+        assert!(
+            lines
+                .iter()
+                .any(|line| line == ":SOURce:PTIMe:TIME 0x1800 -"),
+            "{lines:?}"
+        );
+        assert!(lines.iter().all(|line| !line.contains('[')), "{lines:?}");
+    }
+
+    /// A default child that is the long form of an alias pair,
+    /// `CALCULATE`, brackets the pair's one keyword.
+    #[test]
+    fn a_default_alias_pair_is_listed_in_brackets() {
+        let image = with_default_child(alias_image(), 1, 2);
+        let lines = dump(&image).expect("the image has a tree");
+        assert!(
+            lines.iter().any(|line| line == "[:CALCulate]:MATH?"),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn a_default_child_that_is_no_child_is_refused() {
+        for word in [2, i16::MAX, -2, i16::MIN] {
+            let image = with_default_child(default_child_image(), 1, word);
+            assert!(dump(&image).is_err(), "{word}");
+            assert!(
+                Records::read(&image, Tree::Primary, None).is_err(),
+                "{word}"
+            );
+        }
     }
 
     #[test]

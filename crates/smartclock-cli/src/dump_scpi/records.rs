@@ -17,6 +17,7 @@ use anyhow::ensure;
 use super::CHILDREN_SLOT;
 use super::CHILDREN_START;
 use super::COUNT_SLOT;
+use super::DEFAULT_CHILD_SLOT;
 use super::Entry;
 use super::KEYWORD_SLOT;
 use super::QUERY_SLOT;
@@ -43,8 +44,6 @@ const HANDLER_PARAMETERS_SIZE: u32 = 8;
 
 /// Where a child list keeps its id.
 const ID_SLOT: u32 = 0;
-/// Where a child list keeps the child a header may leave out.
-const DEFAULT_CHILD_SLOT: u32 = 4;
 
 /// A parameter's bytes (`scpi_parameter`): the next, then its kinds.
 const PARAMETER_SIZE: u32 = 8;

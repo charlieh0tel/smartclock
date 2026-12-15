@@ -2085,7 +2085,7 @@ select answers and Ghidra has no memory to label.
 ## What is left untyped
 
 `third_party/firmware/analysis/IMAGE/untyped.tsv`, which
-`tools/ghidra/SmartClockUntyped.java` writes (`README.md`, "Decompiling
+`tools/ghidra/SmartClockUntyped.java` writes (`rewrite.md`, "Decompiling
 with Ghidra"), lists every run of ROM, and of the installer's overlay,
 that is neither code nor typed data: its references, the items beside
 it, and whether it is padding, erased, code-like, referenced or

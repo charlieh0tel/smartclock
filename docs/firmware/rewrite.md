@@ -50,8 +50,8 @@ this says what each is and where.
 
 The compiler is not identified; its calling convention, read from the
 image's 5125 calls, matches no documented one (`char` and `short` in
-2-byte stack slots, value at the slot's start;
-[`README.md`, "The calling convention"](README.md#the-calling-convention)).
+2-byte stack slots, value at the slot's start; "The calling
+convention", below).
 Hence the target is C checked by execution, not a byte-identical
 rebuild.
 
@@ -77,54 +77,912 @@ signals) are in
 
 The Ghidra scripts, [`tools/ghidra/`](../../tools/ghidra/), run in
 order over the image imported raw at 0 as `68000:BE:32:CPU32`
-([`README.md`, "Decompiling with Ghidra"](README.md#decompiling-with-ghidra)):
+(below, "Decompiling with Ghidra").
 
-1. `SmartClockSetup.java` -- memory map (ROM read-only so loads fold;
-   devices volatile), vector tables, string tables; recovers the
-   compiler's switch tables, which Ghidra resolves 12 bytes late, and
-   the pSOS service dispatch, which analysis never follows; ends flow
-   at `stop` and at `trap #5`, the kernel's return from interrupt.
-2. `SmartClockInstaller.java` -- unpacks the installer's records into
-   the overlay `installer::`, with its vectors and entry
-   ([`restart.md`](restart.md), "Forced installer entry with an
-   unusable primary").
-3. `SmartClockSetup.java` again, with the types, names, SCPI handlers
-   and pForth words.  A prototype is built only from a convention of
-   confidence `run`, `read` or `documented`; below that a function gets
-   a comment, never guessed arguments.
-4. `SmartClockForth.java` -- the pForth kernel's register convention
-   (A6 data stack, A5 user area, A4 dictionary, A3 input).
-5. `SmartClockStackParameters.java` -- stack parameters in custom
-   storage, from callers' pushes or the callee's reads; Ghidra's 68000
-   language cannot model 2-byte slots.
-6. `SmartClockFormatStrings.java` -- Ghidra's variadic analyzer over
-   the printf family.
-7. `SmartClockExportC.java` -- the export, printed from the
-   decompiler's tokens plus what the p-code carries and the text drops:
-   signedness of pieces, unsigned constants, switch case labels from
-   the real table, float/integer bit reinterpretations (`__ghidra_as`;
-   no FPU, so every such cast, and a literal stored to a float, is bits),
-   shifts and rotates defined for
-   every count, device register bits by name.  A routine that is not C
-   is emitted as the image's instructions in a top-level `__asm__`, its
-   decompiled C under `#if 0`.
+## Note on the disassembly
 
-`SmartClockUntyped.java`, optional, surveys what is left untyped.
-`NoSwitch.java` and `SwitchPass.java` run before and after auto-analysis
-to make it deterministic: the stock Decompiler Switch Analysis applies
-its results in a thread-dependent order, so `NoSwitch.java` turns it off
-and `SwitchPass.java` runs it once the code is disassembled, one switch at
-a time in address order.  With them a bare import reproduces the
-checked-in export byte for byte for every image (Reproducing, below).  The
-project is `third_party/firmware/ghidra/smartclock.gar` (Git LFS).  The
-scripts run under `analyzeHeadless` (Reproducing, below)
-or [ghidra-mcp](https://github.com/bethington/ghidra-mcp)'s
-`run_ghidra_script` (7.0.0, at `cf8b12d`).
+A node of the SCPI tree is a record whose long at +0 points at its
+keyword -- stored as the short form, a NUL, and the rest of the long
+form -- whose long at +4 points at its child list in `0x59000` to
+`0x5b000`, and whose handler is the long at +18 (common commands such
+as `*IDN?` keep theirs there too).  A node's parent is the node whose
+child list holds it, which is how the paths above were resolved.
 
-The sidecar, `z3805a-3543b.conventions.jsonl`, gives every function's
-address, note and convention, and for a stack-argument function each
-argument's offset and size in the original's layout.  The harness lays
-out the image's arguments from it.
+Ghidra resolves the table address of this compiler's switch idiom,
+`move.w (d8,PC,Dn*2),Dn` followed by `jmp (d8,PC,Dn)`, twelve bytes
+late.  The table starts at the `jmp`'s base, and offsets are taken
+from there.  Case bodies reached only through such a table stay
+undisassembled until disassembly is forced at the resolved targets.
+
+## The calling convention
+
+Read from the Z3805A 3543B image's 5125 calls.  No compiler banner is
+in the image, but the convention is the one HP documents for its B3640
+compiler ("The compiler", below).
+
+**Observed.**
+
+- Arguments are pushed right to left and the caller pops them, often
+  two calls' worth at once (`lea (n,SP),SP`).  No `rtd` appears.
+- A long, pointer or float argument takes 4 bytes and a double 8;
+  a `char` is pushed with `move.b` (926 times) and a `short` with
+  `move.w` (337), each in a 2-byte slot, and the argument after it
+  starts 2 bytes on.  The 68000 keeps SP even, so `move.b -(SP)`
+  drops it by 2 and stores the byte at the new, even address: the
+  value is in the slot's first byte, the high byte of the word, and
+  the callee reads it there (`tst.b (0xc,A6)`).
+- Calls to the variadic functions (`printf`, `sprintf`,
+  `debug_printf`, ...) push no byte or word at all: 342 longs and 384
+  addresses.  A float passed to one is first converted to double.
+- Results come back in D0, a double in D0:D1, and a `char` result is
+  used straight from D0's low byte.  A float or double result is in
+  D0 or D0:D1 too: there is no FPU.
+- Functions save D2--D7 and A2--A4 when they use them, and keep A6 as
+  the frame pointer (`link A6`); D0, D1, A0 and A1 are scratch.
+
+**Against the documented conventions.**  The System V m68k ABI, which
+GCC and LLVM follow and Ghidra's 68000 convention models, promotes
+every `char` and `short` argument to a 32-bit `int` in a 4-byte slot
+([M68k LLVM ABI notes](https://m680x0.github.io/doc/abi.html), [LLVM
+M68kCallingConv.td](https://cgit.freebsd.org/src/tree/contrib/llvm-project/llvm/lib/Target/M68k/M68kCallingConv.td),
+[GNUPro m68k calling
+conventions](https://users.informatik.haw-hamburg.de/~krabat/FH-Labor/gnupro/7_GNUPro_Embedded_Development/embCalling_conventions_for_m68k.html)).
+GCC's `-mshort` aligns stack arguments to 2 bytes but makes `int` 16
+bits ([GCC M680x0
+options](https://gcc.gnu.org/onlinedocs/gcc-4.1.2/gcc/M680x0-Options.html)).
+The classic Mac 68K convention also uses 2-byte slots, but puts a
+single byte in the slot's low half, the pad byte most significant
+([Apple, Classic 68K Stack Structure and Calling
+Conventions](https://dev.os9.ca/techpubs/mac/runtimehtml/RTArch-132.html)).
+None of these matches.  HP's own 68000-family C compiler does: its
+manual (`third_party/hp/B3640-97001.pdf`, release A.04.00, 1994;
+pages are its printed numbers) passes a prototyped `char` or `short`
+unwidened (pages 37 and 38), pushes a `char` with `MOVE.B` and pops
+two calls' arguments with one `ADDQ.L #6,A7` (figure 4-5, page 75),
+widens unprototyped arguments (page 67), returns in D0 or D0:D1 with
+D0, D1, A0 and A1 its working registers and A6 its frame pointer
+(table 4-1, page 77), and keeps register variables in D2--D7 and
+A2--A4 (page 78).
+
+**What it must be.**  The rest is inference from the above.  `int` is
+32 bits: the variadic calls promote a `char` to a long, which is the
+default argument promotion to `int`, and a float to double.  A call
+with a prototype in scope does not promote: ANSI C converts a
+prototyped argument as if by assignment to the parameter's type and
+does not require widening it, and this compiler passes the parameter's
+own size, rounded up to the 68000's 2-byte stack granule.  So the
+convention is "ANSI with narrow prototyped arguments": the function's
+declared types decide each slot -- 2 bytes for `char` and `short`, the
+value at the slot's start; 4 for `int`, `long`, pointers and `float`;
+8 for `double` -- and an unprototyped or variadic call falls back to
+the default promotions.  A `char` result is not extended, so the
+caller extends it if it needs to.  The manual copies a structure
+argument onto the stack, its last long first (figure 4-3, page 71), as
+the image passes `oncore_date_pack` its 4-byte one, in one `move.l`
+(`0x43f40`).  A structure result of up to 8 bytes comes back in D0:D1,
+as `div`'s does (`libc.md`); a larger one goes through a pointer the
+caller pushes after the arguments, the first then at 12(A6) (pages 66
+and 68), and none has been found in the images.
+
+**The compiler.**  The images are consistent with the B3640 and its
+libraries, but the release is unidentified.  Their floating-point
+routines have its run-time library's register interfaces and entries
+(`libc.md`; chapter 11, pages 272 to 289), and every image's
+exception messages name them, `ftoi()` to `uitof()`, in its form
+`fp <error>: <function>` (page 267).  The exit message, "Prog end,
+returned ", is its `_exit`'s (page 235); `strlen`, `strcpy` and
+`strcmp` are expanded in line, the three it names (page 104); `atexit`
+holds 32 functions (page 144); `frem`, an HP extension (page 153), is
+in the math library's name table; a structure is copied by `MOVE.L
+(A1)+,(A0)+`, in a `DBF D1` loop or unrolled, as figure 5-1 (page 99)
+shows; and a sparse `switch` is a binary search ending in short runs
+of compares, as page 96 says (the Z3817A 3752's `0x21690`).  Against
+it: `qsort` keeps its comparator in a
+static (`libc.md`), though table 6-1 (page 126) does not list it as
+not reentrant; the 58503A 3704's float divide is not always nearest
+(`softfloat.md`); and where the manual drops LINK only from a function
+without parameters or automatics (page 67), the images, like its
+figures 4-4 and 4-5, also drop it from some with parameters, which
+they address from A7 (the Z3817A's `0x21690` again), yet keep
+`link A6,#0` in others (`round_shift_right`, `0x12206`).  No image
+holds a version string: the compiler's `MKT:@(#)` line is an
+assembler comment (figure 4-3).  A check against the
+real A.04.10 compiler confirmed the calling convention: it pushes a
+`char` in the slot's high byte, promotes variadic arguments, returns an
+8-byte structure in D0:D1 and addresses globals by absolute long, all
+as the images do.  The float math names in the exception messages,
+`acosf` to `fremf`, are strings in the trap handler's tables, which
+A.04.10 ships too.  That handler's code and the floating-point
+runtime are A.04.10's byte for byte, relocated addresses aside; only
+the handler's three `?????` padding strings are spaced differently.
+Most of the C and math library is not A.04.10's: the images' `memcmp`
+uses the CPU32's `extb.l`, which A.04.10's 68000 library cannot, and
+the images often save two registers with one `movem`, where A.04.10
+uses two `move.l`.  So the images share A.04.10's trap handler and
+floating-point runtime but not its C library, and may be a different
+or customized release.  Motorola's VP Oncore firmware shows
+the same convention, `switch` code and floating-point entries, without
+the library's messages
+([oncore-vp](https://github.com/charlieh0tel/oncore-vp/blob/main/docs/memory-map.md),
+"Compiler"), so the compiler was not only HP's own divisions'.
+
+Ghidra cannot model this convention: its 68000 language justifies a
+small value to the end of its slot, a property of the language, not of a
+convention a program can add.  Hence `SmartClockStackParameters.java`,
+below, which pins each argument's bytes in custom storage.  A pointer's
+prototype cannot carry custom storage, so a call through one -- the
+self-test tables at `0x18458` and `0x17fe0`, the measurements
+`dac_search_bisect` and `dac_search_step` are given -- passes its `char`
+as `char_slot` (the image's `smartclock.h`), a 4-byte structure whose
+first byte, its value, lies where this compiler puts a `char`'s, at the
+slot's start, for Ghidra and gcc alike; gcc pads a 2-byte one to the
+slot's end.  The routines called that way take it too, and a `call` row
+gives each such call its callee's prototype.  Where the hand-written C
+calls the image's own routine through a pointer and keeps its
+prototype, it lays the slots itself: the GPS task's argument encoders,
+from `oncore_messages` (`0x4f9c4`), take the index and the output
+pointer as one structure at the 2-byte slot's start
+(`gps_requests_encode`); and a port's echo, which holds the image's
+`drtb_putc` or `sci_putc` where the image's reconfiguration stored it
+(`0x1dd54`) and gcc's where the C's did, is given its character at both
+ends of a 4-byte slot (`duart.h`, `duart_echo_slot`), where either
+copy reads it.
+
+## Decompiling with Ghidra
+
+Six GhidraScripts in `tools/ghidra/` take an image imported raw at
+address zero as `68000:BE:32:CPU32` to C, under `analyzeHeadless
+-postScript` or [ghidra-mcp](https://github.com/bethington/ghidra-mcp)'s
+`run_ghidra_script` (7.0.0, at `cf8b12d`), and a seventh,
+optional, surveys what they leave untyped.  Each is meant to be
+run again over its own earlier output; their dry-run modes cover only
+part of what they change.  In order:
+
+1. `SmartClockSetup.java`.
+2. `SmartClockInstaller.java RECORDS ENTRY`: `0xbbc 0x10135c` for the
+   Z3801A 3543 and Z3805A 3543B (`restart.md`, "Forced installer entry
+   with an unusable primary"); `0xbc4 0x10136c` for the 58503A 3704,
+   whose boot vector 43 is `0xa46`, which calls the unpacker at `0xaa8`
+   (its records at `0xbc4`, 43025 bytes, the count it loads at
+   `0xab0`) and jumps to `0x10136c` (`0xaa2`); its overlay is
+   `installer::0x100000` to `0x10ab75`; and `0x8000 0x1013a6` for the
+   Z3815A 4010, whose boot vector 43 is `0x492`, which unpacks the
+   records at `0x8000` and jumps to `0x1013a6` (`0x8ec`).
+3. `SmartClockSetup.java` again, now over the installer too, with
+   `types=third_party/firmware/rewritten/IMAGE/types/smartclock.h`,
+   `types=third_party/firmware/include/mc68331.h`,
+   `types=third_party/firmware/include/mc68681.h`,
+   `names=third_party/firmware/analysis/IMAGE/names.tsv`, and
+   `names=third_party/firmware/analysis/IMAGE/scpi-tree.tsv` and
+   `names=third_party/firmware/analysis/IMAGE/installer-scpi-tree.tsv`, which
+   `make scpi-tree` makes (the SCPI trees' records, and the
+   installer's handlers),
+   `scpi=third_party/firmware/analysis/IMAGE/handlers.txt`, which `make handlers`
+   writes from `smartclock-cli dump-scpi --handlers IMAGE`, and
+   `pforth=docs/firmware/pforth/IMAGE.txt`.
+4. `SmartClockForth.java`.
+5. `SmartClockStackParameters.java`.
+6. `SmartClockFormatStrings.java`.
+7. `SmartClockExportC.java third_party/firmware/decompiled/IMAGE/IMAGE.c
+   defines=third_party/firmware/include/mc68331.h
+   defines=third_party/firmware/include/mc68681.h
+   defines=third_party/firmware/include/psos-signals.h
+   results=third_party/firmware/analysis/IMAGE/results.tsv
+   rewritten=third_party/firmware/rewritten/common
+   rewritten=third_party/firmware/rewritten/IMAGE`, `common/` for an
+   image that shares it.  An image that does not share it yet but
+   calls the routines its headers bind takes
+   `headers=third_party/firmware/rewritten/common` before its own
+   folder: the export includes common/'s headers and bindings and none
+   of its C (no image takes it now).  `without=NAME`
+   leaves out the file of that name from those folders: a header, for
+   an image without the device its routines drive, whose registers they
+   name, `without=duart.h` for one with no DUART (the 58503B 1.01.04,
+   `58503b-1.01.04.md`); or a file of `common/`'s C every function of
+   which the image lacks (below, "Shared C", "A file for some
+   images").
+
+Each path is from the repository's root, and IMAGE is the image's
+name, `z3805a-3543b`: its folder, `third_party/firmware/analysis/IMAGE/`, beside
+`IMAGE.bin`, holds everything that image's work is.  The 58503A
+3704's folder, `third_party/firmware/analysis/58503a-3704/`, holds the same:
+its `names.tsv` and `modules.tsv`, seeded from the Z3805A's through
+`image_diff.py`'s matches (`58503a-3704.md`, "Method"; the names file's
+header gives the rules) and then named and typed from the 58503A's own
+code, its `handlers.txt`, SCPI trees, `smartclock.h`, `check-layout.c`
+and `results.tsv`, its export, from a bare import as above with the
+58503A's inputs (`58503a-3704.md`, "The export"), and its
+`rewritten/`, begun as the Z3805A's and written to the 58503A's code,
+with its SCPI trees' C, which `make scpi-tree IMAGE=58503a-3704` writes
+as it does the Z3805A's; the C the two images share lies in
+`third_party/firmware/rewritten/common/` (below, "Shared C").  `make
+image-diff` regenerates the matches, the TSV `58503a-3704.md`
+describes, that document's figures and, through `make seed-names`
+(`tools/firmware/seed_names.py`), the 58503A's seeded `names.tsv` and
+`modules.tsv`; `make check-image-diff` fails while any is stale.  The
+Z3815A 4010's folder,
+`third_party/firmware/analysis/z3815a-4010/`, is seeded the same way from the
+58503A's ([`z3815a-4010.md`](z3815a-4010.md)), its `rewritten/` the
+bindings, its trees' C and the C written by hand, beside
+`common/`, the rest the decompiler's reading; the Z3801A 3543's,
+`third_party/firmware/analysis/z3801a-3543/`, from the Z3805A's
+([`z3801a-3543.md`](z3801a-3543.md)), its `rewritten/` the Z3805A's
+own C less the SCI's, beside `common/`, which it shares with the other
+two.  The Z3817A 3752's, `third_party/firmware/analysis/z3817a-3752/`, is
+seeded from the Z3815A's and, for the Oncore code the Z3815A has no
+counterpart of, from the 58503A's as its second base
+([`z3817a-3752.md`](z3817a-3752.md)), its `rewritten/` the types, begun
+as the Z3815A's and corrected where its export shows otherwise, its
+SCPI trees' C and its own C, written from the bases' copies and the
+decompiler's reading, beside `common/`, which it shares.  The Z3816A 4001's,
+`third_party/firmware/analysis/z3816a-4001/`, is seeded from the 58503A's
+and, for what the 58503A has no counterpart of, from the Z3815A's
+([`z3816a-4001.md`](z3816a-4001.md)), its `rewritten/` the
+58503A's types, corrected where its export shows otherwise, its SCPI
+trees' C and its own C, written from the bases' copies and the
+decompiler's reading, beside `common/`, which it shares.  The 58503B
+1.01.04's, `third_party/firmware/analysis/58503b-1.01.04/`, is seeded
+from the Z3817A's and, for what the Z3817A has no counterpart of, from
+the Z3816A's as its second base ([`58503b-1.01.04.md`](58503b-1.01.04.md)),
+its `rewritten/` the Z3817A's types, copied and corrected for the
+records its export needed, its SCPI trees' C and its own C, written
+from the bases' copies and the decompiler's reading, beside
+`common/`, which it shares.  The Z3805A 1.01.03's,
+`third_party/firmware/analysis/z3805a-1.01.03/`, is seeded from the
+58503B's and, for what the 58503B has no counterpart of, its Furuno
+code among it, from the Z3815A's as its second base
+([`z3805a-1.01.03.md`](z3805a-1.01.03.md)), its installer from the
+Z3805A 3543B's, whose installer it is, its `rewritten/` the 58503B's
+types, corrected where its export shows otherwise, its SCPI trees' C
+and its own C, written from the bases' copies and the decompiler's
+reading, beside `common/`, which it shares.  A change to the Z3805A's `names.tsv`,
+`modules.tsv` or export regenerates them with `make image-diff` in the
+same commit, and the 58503A's tree rows, which its names file shapes,
+with `make scpi-tree IMAGE=58503a-3704`; a seeding rule or exception is changed in
+`seed_names.py`, not in a row.  The make targets
+that check and generate it are `third_party/firmware/Makefile`'s, which
+runs alone, `make -C third_party/firmware TARGET IMAGE=z3805a-3543b`,
+for every image without `IMAGE=` (but `check-link` and
+`report-decompiled`, which run for the seven reported images, at once
+under `make -j`; below, "Reproducing"), and to which the top Makefile hands each target by name, so that `make
+check-decompiled` is the same.
+
+Optionally, after step 3 or any later one,
+`SmartClockUntyped.java output=third_party/firmware/analysis/IMAGE/untyped.tsv`
+lists the ROM that is neither code nor typed data, and the installer's
+overlay's: each run of 4 or more undefined bytes (`min=N` for another
+length), with the references into it, the defined item on each side,
+and a class, `padding`, `erased`, `code-like` (a prologue or `rts` that
+decodes cleanly, decoded in memory only), `referenced` or
+`unreferenced`, and at the end, `#` lines, each class's runs and bytes.
+It changes nothing in the program.  The TSV is checked in, rewritten
+after the names change, so its diff shows what a change typed
+(`structures.md`, "What is left untyped").
+
+**Setup** makes the ROM read-only, so values loaded from it fold to
+constants; maps RAM, the DUART, EEPROM, the CS4 and CS5 ranges and the
+GPT, SIM and QSM, the I/O ones volatile; types both
+vector tables, the boot one at `0x0` and the primary's, the first at
+a multiple of `0x10000` above it that starts with the boot table's
+stack pointer (`0x10000` in the Z3801A, Z3805A and 58503A, `0x20000`
+in the Z3816A, Z3815A and 58503B, whose boot code and installer fill
+the first 128 KiB), and makes a function at each handler; and types the string tables,
+removing the code analysis decoded in them (a 0x61, `a`, is a `bsr`, so
+code begun in a string "calls" on through the table), but not text inside
+a table the names file types as an array or structure (the installer's
+records at `0xbbc`).
+
+It recovers the switches.  The bound check before a table is a `cmpi`,
+`cmpa`, `subq` or `subi` and a `bhi`.  After `subq #k` or `subi #k`
+the index runs from -k to 0, so the `move.w` displacement points 2k
+bytes into the table: the "twelve bytes late" above.  Analysis types
+its late copy of the table over the case bodies and decodes code from
+the wrong cases.  Starting from the real cases and following their
+flow, the script clears what overlaps each real instruction and
+disassembles it, rebuilds the owning function's body and records the
+targets as a decompiler jump-table override, and keeps each table's
+address, first index and length for the exporter, which labels the
+cases from them (below).  It labels each table `switchD_JMP` and, in
+the primary image, the entry for index 0 that a late table load points
+at `switchD_JMP_index_zero`, which the decompiler reads the case value
+from.  It removes the case
+labels analysis put at its late reading's targets; one that had become
+a function's name gives the function back its default name rather than
+deleting it, since deleting a function's name deletes the function.  So
+does any other label of the switch's that names a function, a table
+being no function: analysis's reading of the 58503A 3704's switch at
+`0x2eb22` labeled `0x32b62` `switchdataD_00032b62`, and the function
+later made there, which `0x327e4` calls, took it.
+
+It recovers the pSOS kernel's service dispatch, in the primary and in
+the installer: a `jsr (d8,PC,D7.w)` into a table of `bra.w`, one a
+service, bounded by the `cmpi.w` before it (`psos.md`).  Analysis
+follows none of them, so without this the kernel's 39 handlers are
+never disassembled.  It disassembles the table, records the `jsr` as
+calling each handler and makes a function of each.
+
+It ends flow at the two instructions that do not come back, by pointing
+each one's fall-through at itself, which the C shows as a loop with a
+comment: `stop`, which ends failure paths, and `trap #5`, which ends
+every interrupt handler in the primary and the installer in place of
+`rte` -- the pSOS kernel's return from interrupt, read from those
+handlers rather than documented; one an earlier run ended without the
+comment gets it.  It clears word and long data at odd
+addresses, which the 68000 cannot read, and resumes flow such data or
+stray code blocked, clearing only what is in no function.  It removes
+unnamed functions made in data: one at an odd address, or one whose
+own code reaches an odd address or bytes that do not decode, that no
+function calls.  It does this in one pass, since removing one function
+leaves its callees looking stray; `dry-run` reports them and removes
+nothing, and more than 20 is refused as a rule gone wrong.
+
+After the names it removes two more kinds of unnamed function analysis
+makes.  One is a shared tail: code the function before it reaches by a
+conditional branch, which other functions jump into and nothing calls,
+`forth_equal`'s `move.l #-1,(A6)` and `rts` at `0x192c8`, which
+`forth_greater`, `forth_less` and `forth_0_less` branch to.  Analysis's
+shared-return pass makes it a function and marks the jumps to it
+calls; it goes back into `forth_equal`'s body, and the jumps are
+jumps again.  The other is a function in memory with no bytes, at
+`0x10135c` in plain RAM, where the boot code's jump into the
+installer leads, or with no instruction at its entry, where analysis
+typed a string or data over the code it began (the 58503A 3704's
+`0x1c74e`, inside `"Log test message %d"`, and `0x5a634`, called by
+stray code decoded from a table).  Then each unconditional jump from a function to
+another function's entry is marked a call that returns, a tail call,
+as the shared-return pass does only where the target was already a
+function when it ran; the string tables are typed again, since the
+repairs can leave stray code that a table's text ran into; and every
+function's body is recomputed from its entry, so that it is what the
+function's flow reaches, whatever the repairs before it left.
+
+Names come from what the project has established.  `analysis/IMAGE/names.tsv`
+holds those the notes give for that image, each row citing its note:
+the float and C libraries (`softfloat.md`, `libc.md`), the kernel's
+service calls (`psos.md`), the interval's routine and cells
+(`interval.md`), the SCPI task and the installer's entry (`restart.md`),
+the console's hook (`console.md`).  An address a note gives only for
+another image is not carried over.  An address in the installer's
+overlay is written `installer::0x...`.  A row's fields are the address,
+`function` or `label`, the name and its source -- the note it cites,
+with `run` or `read` for how a routine was confirmed, or `context` for a
+name read from its callers -- and then, each optional, a note saying
+what it is or does, a C function's prototype or a label's type, and a
+function's calling convention.  A `local` row instead types a function's
+stack variable, which the decompiler would otherwise split or leave
+untyped: its name, and `TYPE @ OFFSET` in the prototype field, Ghidra's
+offset from the stack pointer at entry (`sprintf_output`,
+`structures.md`).  A `call` row gives the call through a pointer at its
+address the prototype of what it reaches, which the decompiler takes as
+a call to code with no arguments when it loads the pointer from a
+table: the self-tests' `char_slot run`.  It also gives a variadic call
+its arguments' types, `print`'s or `sprintf`'s: the decompiler sizes
+a variadic argument by the stack location it is pushed to, so where a
+`move.b` or `move.w` push for another call writes that location, it
+passes an address's low byte or word (`log_print`, `status_screen`,
+`status_screen_position`).  Every SCPI handler takes what `scpi_call_handler`
+gives it, `int NAME(void *parameters, void *response, scpi_call *call)`,
+unless its row gives a prototype.
+
+An `entry` row, its name field empty, makes a function at its address
+that no row names yet, which keeps Ghidra's name: the 58503A
+3704's new functions, which `image_diff.py` finds and `seed_names.py`
+lists, their note the extent and how each was found, many of them
+reached only through a pointer, which analysis does not follow.  Its
+address is image_diff's reading, not a table's, so nothing in the way
+is cleared as it is for a named entry: one that would be inside an
+instruction, inside typed data such as a string, or inside another
+function's body, or whose bytes do not disassemble, is reported
+skipped, with why.  Undefined bytes are disassembled from it.  The
+removals of unnamed functions above leave the functions entry rows
+give.  A row that names one makes its row a `function` row, or a
+`label` row where image_diff took data for code; an `entry` row that
+gives a name is refused.
+
+The convention is `key=value` pairs, which the names file's header sets
+out: its kind (`c`, `register`, `exception`, `pforth`, `psos-service`,
+`other` or `undetermined`), a confidence (`run`, `read`, `documented`,
+`derived` or `assumed`, strongest first, with `KEY.confidence` for one
+key weaker than the rest), the registers `in` and `out` with their
+types and names, an `in` item without a register a stack argument
+(`console_task_create`'s, which a C caller pushes), the registers a
+result is also left in, `copies=A0:A1`
+for each double routine but the in-place ones (`softfloat.md`; every
+exit of their shared bodies ends `movea.l D0,A0`, `movea.l D1,A1`,
+`rts`, at `0x5d47e`, `0x5d60c`, `0x5db90` and `0x5e7da`), and
+`copies=D0:D1` for `float_raise` and `double_truncate_sixteenths`,
+whose result in D0:D1 the decompiler does not take at `pow`'s calls
+through a register, `returns=ccr` for the condition codes, the `error`
+values, the registers it `preserves` and its `family`.  A function
+without one is unknown.  At `run`, `read` or `documented`, the
+function's prototype is built from `in` and `out`, so its C shows its
+real arguments; below that, it gets only the comment and the tag, so
+the C never shows guessed ones.  A prototype field takes no `@`: the
+registers go in the convention.
+
+A function's note, its convention's line and its source make the
+comment the decompiler prints above its C, `context` left out.  Every
+function that is not C opens that line "Not a C function", with its
+kind and confidence, and carries the Ghidra tag `not-c`.
+`SmartClockForth.java` gives each routine of the pForth kernel that uses
+its registers the convention `pforth`, and `SmartClockSetup.java` each
+exception handler `exception`, naming the vectors that enter it and how
+it returns, unless the names file gives one.  `SmartClockExportC.java`
+writes them all beside the C, in
+`third_party/firmware/decompiled/z3805a-3543b/z3805a-3543b.conventions.jsonl`:
+one JSON object a line for every function, its address, name, note and
+convention, with its lists split into register, type and name, or
+`"convention":"unknown"`, and, for a function whose arguments are all on
+the stack, `"stack"`: each one's offset from the stack pointer at entry
+and its size, from the decompiler's prototype.  The original packs a
+`char` or `short` in 2 bytes, or several into one long (`format_date`
+takes its date so), where gcc gives each 4; the emulator harness lays
+the image's arguments from it.  A function written by hand (`README.md`, "Hand-written
+C") has `"rewritten"`, its file, `"calls"`, the functions its
+decompiled reading calls by name, one entry to a call, and `"passed"`,
+any `[callee, function]` pairs of a function its reading gives a call
+as an argument (`psos_start`'s task entry, `spoo_run`'s function): the
+image's calls, which `tools/firmware/module_figures.py` and the
+function check's user-mode reach read, since the C leaves the reading
+out.  A reading's local and label names vary between bare imports
+(`switchD_` against `override_jmp_`, `local_54` against `acStack_54`);
+its calls do not.
+
+A function that is not C is not written as C.  Its decompiled C stays
+in the file for reading, under `#if 0`, its signature led by a macro
+for its kind (`__pforth`, `__regcall`, `__exception` or `__naked`), each
+parameter's register in a comment, and a comment line before it with
+what C cannot say: its results, condition codes, errors and preserved
+registers.  After it comes the routine itself as a top-level
+`__asm__`, translated from Ghidra's operands into gas's m68k syntax: a
+local label at each address in it an operand names, the routine or
+global at each address outside, and for any other address a symbol
+`__ghidra_ADDRESS` that `z3805a-3543b.symbols.ld` places, since gas
+gives a PC-relative operand its short form only against a symbol it
+does not know.  A short branch to another routine is its opcode byte
+and an explicit `R_68K_PC8` relocation, a few instructions gas cannot
+spell are their bytes, and a routine whose code lies about another's
+is in pieces, each a section `.text.NAME.ADDRESS`.  Each piece carries
+the bytes after it up to the next routine, at most 256, which are its
+tables.  How C calls these routines depends on where they take their
+arguments: one with any on the stack through `int NAME();`; one with
+every argument and its result in registers by a real prototype when it
+is in gcc's convention already (no arguments, the result in D0 or
+D0:D1, gcc's callee-saved registers kept), and otherwise through a
+typed register binding in `rewritten/bindings/`, or not at all where
+none binds it (below, **ExportC**, and `README.md`, "Hand-written C", register-bound
+calls).
+`tools/firmware/decompiled_check.py` (`make check-decompiled`)
+assembles them alone and compares every piece with the image, every
+relocated field resolved at the image's own addresses: all 474
+routines, in 494 pieces, are the image's bytes.  `jq 'select(.convention
+!= "unknown" and .confidence != "run")'` over the sidecar lists what is
+left to confirm.
+
+SCPI handlers are named `scpi_query_PATH` and `scpi_set_PATH`, console
+words `forth_WORD` and `diag_WORD`, and each has a note saying so -- the
+query handler for its path, the setter, the pForth word or diagnostic
+word -- unless the names file gives it one.  A name replaces one Ghidra made
+up, and one from the names file also one these tables gave, but none
+replaces a name given by hand.  A routine on several paths or words
+keeps the first one's name, the rest further labels:
+`scpi_query_STATus_OPERation_EVENt` also answers
+`:STATus:QUEStionable:EVENt?`, and `forth_endif` is `then` too.  A
+table vouches that its entries are code, so the
+script disassembles each, and splits a function whose body ran into
+it.  A string over an entry is cleared first, unless a names-file
+label typed it: the 58503A 3704's `decimal_digit_pairs`, `"00"` to
+`"99"`, runs on to the NUL in `scpi_parse_text`'s first instruction
+at `0x24f9e`, which nothing calls, and the string tables typed it so.
+Nothing an earlier run named outlives its row: each label the
+naming arguments gave (Ghidra's `IMPORTED`) that no row, path, word
+or word header gives now is removed, as `dmes_gpsm`, the old name of
+the `dmes` array, was.
+
+A row may give a C prototype, which types the function's arguments at
+every call.  The float library passes its operands in registers, which
+C cannot say, so a prototype may put a value in registers with `@`:
+`float float_add(float a @ D0, float b @ D1) @ D0`, a double in a pair,
+high register first, `@ D0:D1`.  An argument without `@` goes on the
+stack: in this compiler's slots ("The calling convention", above), or,
+where a prototype has a `char` or `short`, at the offsets the function
+reads, when it reads as many arguments as the prototype has, each of
+its size or a whole long for a narrower one, which then lies at that
+slot's end.  A routine compiled to take its arguments promoted reads
+them that way: the console's diagnostic words, which the code
+`pforth_define_word` compiles calls with the data stack's 4-byte
+cells, `diag_adc_read` its `uint8_t` at `+7`; and `log_status` reads
+its `char` at `+12`, past an argument it ignores.  Ghidra's 68000 convention returns a float or double in the FPU
+register FP0, but these images have no FPU and return one in D0 or
+D0:D1, so every function returning one has its return annotated.
+
+`third_party/firmware/include/psos-signals.h` names, as `#define`s, the
+signals the drivers send their tasks, bits of the events `signal_v` ORs
+into a task's pending word, by the firmware's own messages: `"wait_v
+SIG_SIQ error in getc"` beside `psos_wait_v(0x4000,...)`.  A bit is a
+task's -- 0x800 is `SIGINTR` to the console's and `SIG_SOQA` to the GPS
+task, 0x200 the SCI's output queue and the interpolator's reading -- so
+each name lists the functions of the driver its message comes from, and
+the exporter names a constant signal a call to `signal_v`, `wait_v` or
+`get_v` passes only there: `psos_wait_v(SIG_SIQ,0,0,(ulong *)0x0)`.  1,
+0x20 and 0x100, which no message names, stay numbers.
+
+`third_party/firmware/include/mc68331.h` lays out the CPU's own modules
+as the names file types them: `gpt` (`0xfff900`), `sim` (`0xfffa00`) and
+`qsm` (`0xfffc00`), each register a field at its offset in MC68331UM
+Tables D-2, D-3 and D-13; and it names their bits, `SCCR1_TIE`, from the
+registers' pages in Appendix D, as `#define`s, which Setup leaves out of
+what Ghidra parses and the exporter copies into the C (`defines=`).  The
+exporter then names the constants written to or tested in a register by
+those bits, where every bit has a name, so that the C reads `qsm.sccr1 =
+uVar1 | SCCR1_TIE` and `uVar1 & ~SCCR1_PE`.  A pair of byte registers
+the firmware only ever moves as a word is one field, named for both,
+with bits named across the word: `gpt.tmsk` for TMSK1 and TMSK2, so that
+`gpt.tmsk = uVar2 | TMSK_OCI3`, and `gpt.tflg`.  The ports' bits, the
+board's wiring, stay numbers.  A register the decompiler reads into a
+local first, as it does a volatile one, names the local's tests too,
+`uVar1 = qsm.scsr;` then `(uVar1 & SCSR_TDRE) == 0`, where every copy
+into the local is of that one register or the test is the statement
+after the copy: `duarta_isr` reads `sr_csr` and `rb_tb` into one local.
+`third_party/firmware/include/mc68681.h` does the same for the DUART,
+`duart` (`0x200000`), from Motorola's MC68681 data sheet (Tables 4-1 and
+4-5): a channel's registers are a `duart_channel`, `duart.a` and
+`duart.b`, and a register read and the one written at its address are
+one field, named read then write, `sr_csr`, whose constant a store names
+by the written register's bits and a test by the read one's.  A register
+whose codes are not single bits, the command register's, is named only
+by a code it equals, so that `duart.b.cr = CR_RESET_RECEIVER`, and a
+code is never split into bits that do not mean it.  The code's shadow of
+the DUART's write-only registers, `duart_shadow`, is named by the same
+bits: `duart_shadow.imr & ~IMR_TXRDYB`.
+
+The image's `smartclock.h` declares the structures (`structures.md`), parsed
+into the program before the names so a row may use them: a label's
+row may give its data type, `gps_state` or `uint8_t[6]`.  Parsing adds
+and replaces types, beside Ghidra's own, and a structure, union, enum
+or typedef at the top category that no header declares any more is
+removed, so that a type renamed or dropped from the header leaves the
+project and the exported C: `robin_format`, now `data_format`, and
+`scpi_root_children`, now `scpi_child_list`.  The header and
+the firmware's own prototypes use `<stdint.h>`'s types, the header
+defining them, since Ghidra's C parser reads no includes; a published
+API keeps its own spelling, the C library's and pSOS's.  The script
+then makes `uint8_t` and `int8_t` Ghidra's `byte` and `sbyte`: the
+decompiler prints a char type's constants as characters, so
+`fpga_set_bit('\x01','\b')`, and these two's as numbers,
+`fpga_set_bit(1,8)`; the exporter prints any other that is no text as a number too.  The header's coded values are enums, declared
+`__attribute__((packed))` so gcc makes each the smallest integer that
+holds its values; Ghidra's parser makes every enum 4 bytes, so the
+script resizes each to 1, 2 or 4 bytes the same way, and the packed
+structures lay out again around it.  The parser keeps a value in an
+`int`, so the script takes one above `INT_MAX` and up to `0xffffffff`
+from the header's text, as an unsigned 4-byte enum's sentinel needs,
+and fails on any other value the parser misread or no size holds.  A field or argument with an
+enum's type prints its values by name: `pll.stage ==
+PLL_STAGE_HOLDOVER`, `adc_average(ADC_5V)`.
+
+**Installer** unpacks the records the boot code copies to RAM, after
+its vector table, into an overlay named `installer`, writable so that
+cells the installer changes do not fold, types its copy of the vector
+table as pointers, the initial SP's too, as Setup types the primary's,
+makes a function at its entry and at each vector's handler, and clears
+the code analysis found in the packed records themselves, which never
+run where they lie, so that the overlay is the installer's only copy.
+Boot code jumps into plain RAM,
+which the overlay does not serve; the jump is marked a call, so it
+reads `func_0x0010135c` rather than flowing into RAM with no code.
+The boot vector table at `0x0` is the one the boot code copies to RAM
+for the installer, so Setup, once the overlay exists, refers each of
+its vectors that points into the overlay (`0x10c`'s `0x103d74`,
+`installer_duart_interrupt`) to the overlay, not to plain RAM.  The
+installer's functions are not labeled at their plain addresses: the
+primary keeps its own data there.  Run again over an existing overlay,
+it types the vectors and marks the calls again, leaving the overlay's
+bytes as they are.
+
+**Forth** gives the pForth console's kernel its register convention
+(`console.md`, "The kernel's registers"): each function in the span of
+the `forth_` words that uses A6, A5, A4 or A3, and has no frame,
+takes those registers as parameters -- `sp`, `user`, `dp`, `input` --
+with `user` a pointer to the end of a `forth_user_area` structure, so
+`*(A5 - 0xe)` reads as `ADJ(user)->base`.
+
+Setup last gives every function that is C Ghidra's default convention,
+the stack one the image's compiler used, and leaves one tagged `not-c`
+"unknown", as Forth does the kernel's: Ghidra has no model of theirs.
+A prototype applied from a signature, or laid out in custom storage,
+names none, and the decompiler, which takes the default for it anyway,
+heads its C with "WARNING: Unknown calling convention".
+
+**StackParameters** gives functions the stack parameters their code
+uses, where Ghidra's default convention misplaces them (see "The
+calling convention", above), where the decompiler rejects a function
+("Cannot properly adjust input varnodes"), or where its signature is
+still the analyzer's, with none, though it takes arguments: each
+caller's decompilation would then guess its own from what it pushes
+(`(short, char, char)` for `robin_parse`, which takes three pointers),
+and the C would call it unlike its definition.  The layout comes from the
+callers where their pushes agree and add up to what they pop -- a
+`move.b` or `clr.b` push a 2-byte slot holding a byte at its start --
+and otherwise from the stack references on the function's own
+instructions, sized by each instruction; a lone byte or word read at
+the end of a 4-byte slot is taken as part of a 4-byte `int`.  The
+parameters go into custom storage at those offsets and sizes, which
+pins each value's bytes as no calling convention here can, and the
+decompiler's types for them are committed; the commit would give a
+function that is not C the default convention, so it keeps the unknown
+one Setup gave it.  The decompiler's own list
+of a function's stack inputs is not used: it drops an argument that is
+only copied into a local buffer whose address escapes, as the `pllc`
+requests' are.  A signature from the names file or given by hand is
+kept, but checked: one whose parameters do not match its callers'
+pushes is reported (a double may span two pushed longs; pushes past
+the last parameter, a variadic call's or ones the function ignores,
+are not compared).  "Unchanged (set earlier)" counts the functions an
+earlier run gave parameters that still match.
+
+**FormatStrings** runs Ghidra's own "Variadic Function Signature
+Override" analyzer, which reads the format string at each call to a
+function whose name contains `printf` and that takes a `char *` and
+varargs -- `printf`, `sprintf`, `debug_printf`, `debug_sprintf`,
+`printf_polled` -- and overrides the call's signature with the types
+the format gives.  Without it a variadic argument has no type: an
+address passed to `%s` prints as a number, `printf("Copyright Notice:
+%s", 0x101059)` rather than `gps.receiver_id.copyright`, and a double
+as its two halves.
+
+**ExportC** writes every function's C, in address order, after the
+program's structures (packed, as the image lays them out, enums too,
+each type's size asserted), the decompiler's own vocabulary (its
+`CONCAT`, `SUB`, `ZEXT` and `SEXT` operations, `code`, `undefined3`),
+an `extern` and a `.set` to its address for every global the C names,
+`volatile` in the peripherals' blocks, and a prototype for every
+function, so that the file stands alone for `m68k-linux-gnu-gcc
+-std=gnu17 -mcpu=cpu32 -fno-toplevel-reorder`: top-level order matters,
+since a routine can fall into the next.  A global with a structure's
+type reads as `foo.bar`, a pointer to one as `foo->bar`; a piece of a
+variable the decompiler writes as `x._4_4_` becomes a cast at its
+offset, read signed where its p-code reads it signed -- a signed
+compare, extension, shift or division, so that `datetime_subtract`'s
+`tst.b`, `bmi` reads `__ghidra_piece(signed char, local_8, 2) < '\0'`
+-- or under a signed cast, `(int)x._2_2_`, which is how the decompiler
+writes a sign extension, and unsigned elsewhere.  A thunk is a comment, since the decompiler gives it its
+target's name, and one named otherwise an alias of its target.  A
+routine that is not C and whose prototype has every argument and its
+result in registers has no prototype and no wrapper from gcc's
+convention: a header of `rewritten/bindings/`, which the exported C
+includes after its prototypes, in their place, defines a function under
+the routine's own name and prototype that binds each argument to its
+register with a local register variable and makes the `jsr` in one asm
+statement, naming as outputs or clobbers exactly the registers the
+routine changes, so that gcc keeps its own values in the rest across
+the call, as the image's callers keep theirs (`README.md`, "Hand-written C",
+register-bound calls); the C has a comment naming the header, or saying
+that none binds the routine, and then no C can call it.  `softfloat.h`
+binds the soft-float library, `mutex.h` the mutexes, and `stack.h`,
+`clock_record.h`, `pforth.h`, `sci_token.h` and `scpi_decimal.h` the
+rest the C calls; those and `kernel.h`, `drtb.h`, `string_device.h`
+and `qspi.h` the 25 that no C calls, the kernel's checks and tick
+count, the I/O devices' entries and the like, so that every routine of
+the sidecar's `register` convention has a binding, checked whether
+called or not: 73 of the primary's and 18 of the installer's.  Six have
+none, none of them that convention: `kernel_dispatch_io` and its
+installer copy, trap #4's handler, which returns with `rte`;
+`psos_pack_name` and its copy, which read their caller's first stack
+argument through A6 (`0x16f50`), and which `os.h`'s `OS_PACK_NAME`
+calls in line; and `forth_print_string` and `forth_pack_name`, pForth
+words' routines that work on the console's user area through A5.
+One that takes no argument, gives its result in D0 and keeps gcc's
+callee-saved registers itself is declared and called directly.
+`enter_supervisor` (`0x13422`) and the installer's copy are such:
+called from a task in user mode, they return through trap #7's `rte`
+on the supervisor stack, from which a wrapper would restore the
+registers it saved on the user stack, and pop its own return.  A
+routine whose convention returns in the condition codes
+(`returns=ccr`) or lists `results` in registers beside its result's --
+the pSOS binding's `psos_call` and `psos_io_call`, `clock_record_sum`,
+`pforth_link_word`, the SCPI engine's number routines, and the
+installer's copies -- has a comment saying so: the hand-written C calls
+each in an asm statement of its own, its results staying in its
+caller's registers as in the image (`installer::0x102eda` to
+`0x102eee`), where a wrapper could hand them on only in globals, which
+another task's kernel call may overwrite between the call and its
+caller's reads.  `tools/firmware/bridge_check.py` runs each binding on
+the CPU, through a check function gcc compiles in its own convention,
+against its routine called directly, from the registers the sidecar
+names, the installer's on the installer's machine (below): all 91 give
+the same result, RAM and effects, keep gcc's callee-saved registers,
+and keep the 14 values the check function holds across the call, which
+gcc puts in every register the statement leaves it, so that a register
+the routine changes and the statement does not name loses one.  It
+stores them to an array of their own, zeroed before the call, not back
+where it loaded them: gcc may keep all 14 in its frame and only its
+pointer to the arrays in a register, so that a clobber left out showed
+only as a store through that pointer gone astray
+(`scpi_decimal_to_text_unused` with A2 left out passed until then).
+Its generated cases never complete a `qspi_transfer_raw` transfer: they
+name devices the QSPI's table does not take, or wait for an interrupt
+none takes, so its given cases (`given_cases`) send three words to devices 2,
+7 and 12 and take the QSPI's end of queue after `qspi_start`'s first
+read of `qspi.running`, whose handler copies the received words and
+clears the flag the routine waits on (`0x20aa6`); a given case must
+run, and with D1 or A0 left out of its clobbers it fails.  The
+whole file compiles to an object (`make check-decompiled`, whose flags
+add `-fno-builtin -fno-tree-loop-distribute-patterns`, since the image's
+C library has no `puts`, `strlen` or `strcmp` for gcc to call, and
+`-fwrapv`: the decompiler's C counts on signed arithmetic wrapping, as
+the 68k's does, where C leaves overflow undefined and gcc may make a
+loop that doubles a count, `sqrt`'s and `log`'s on a subnormal, one
+that never ends).  The
+decompiler's views of the stack at entry, `stack0xN`, are macros N + 4
+above gcc's frame pointer, which is how the printf family reaches its
+variable arguments; a view into a routine's own frame, or of a
+register, has no C to stand for, and is an extern at `0xfffff000`, which
+the harness leaves unmapped, so that a use faults there.
+
+The decompiler moves bits where C converts values.  These images have
+no FPU, so it never sees a conversion between a floating type and an
+integer -- the float library makes those by calls -- and every cast it
+writes between them, `(double)CONCAT44(...)`, `(ulonglong)x & mask`,
+means the same bits as the other type.  The exporter writes each as
+`__ghidra_as(type, v)`, an integer's bits as a float or double, or
+`(type)__ghidra_bits(v)`, a floating value's bits as an integer.  A
+cast to a structure, which C has none of, is `__ghidra_as` too: the
+decompiler builds a `char_slot` argument from the bytes pushed.  It
+then asks gcc (`-Wfloat-conversion -Wconversion`, as JSON) for the
+implicit conversions that remain, a double assigned to an `undefined8`
+or an integer passed as a float, and wraps each the same way, leaving a
+literal to convert; it reports any it could not, and without gcc leaves
+them.  A float or double result is in D0 or D0:D1 whatever its
+prototype's source, never FP0.  A shift by a count that is not a
+literal is `__ghidra_shl(x, n)` or `__ghidra_shr(x, n)`: the
+decompiler's shift, like the 68k's by a register (which it writes
+`x << (n & 0x3f)`, modulo 64), gives 0 for a count as wide as `x` or
+wider, or every bit the sign shifting a negative value right, where C
+leaves it undefined and gcc may test the bit modulo 32.
+
+The exporter prints each function from the decompiler's tokens, as the
+decompiler does, and adds there what the p-code says and the text does
+not; a function whose tokens do not print its text is left as the
+decompiler wrote it, and reported.
+
+- An unsigned compare whose other operand is arithmetic printed inline
+  gets an unsigned constant, `param_1 - 1 < 3U`: the decompiler types
+  the expression by the compare, but C types arithmetic on a narrower
+  value int, so that, of a byte, `param_1 - 1 < 3` is true for 0, which
+  the image's `subq`, `bhi` (`status_screen_tfom`,
+  `status_screen_position`) excludes.
+- A call to a routine whose convention has `copies` assigns the
+  variables the C reads those registers from after it, the
+  decompiler's `extraout_A0` and `extraout_A1`, which are otherwise
+  uninitialized: `({ __auto_type __c = call; __ghidra_also(extraout_A0,
+  __c, 4); __c; })` is the call's result and gives the variable its
+  four bytes 4 up from the least significant end.  The call is written
+  out, not a macro's argument, since gcc places a diagnostic inside a
+  macro's argument at the macro, and the conversion pass would wrap the
+  whole call.  `log` and `pow` pass a double routine's result to the
+  next that way.  Where the C reads the pair back only as a `CONCAT44` of the two, the
+  call's result is kept instead in a variable of its own, `result_n =
+  call(...)`, and the `CONCAT` reads it; so too a double the decompiler
+  reads from D0:D1 after a call whose prototype it took to return
+  elsewhere (`sqrt` through `jsr (A4)`).
+- A call to a routine whose convention has `returns=ccr` or lists
+  `results` is left as the decompiler reads it: the flags it tests and
+  the `extraout_` registers it reads after the call are what it took the
+  call to keep, which the routine does not.  Every caller of one is
+  written by hand (above), so the reading is only a reading, under
+  `#if 0`.  A scan of the image for a call followed by a conditional
+  branch found the routines that return flags; those called only from
+  assembly (the kernel's checks, the Forth words, the boot code) need
+  none.
+- A call whose convention has `copies` assigns any variable
+  the C reads a copied register from, a byte piece of it from its own
+  bytes (`format_duration`'s `ldiv`), and one to a routine that
+  `preserves` a register assigns an `extraout_` variable for it the
+  value before the call, where the C names that value.  Where the
+  decompiler made the register's value up, having tracked none, it is
+  what the instruction that last wrote the register gave it, a stack
+  variable or an immediate, or a `dbf`'s counter less one in its low
+  word, found back along every path, through fall-throughs and
+  branches, where all of them reach the same value (`modf`'s A0, the
+  `iptr` it was loaded from, which two branches reach;
+  `pforth_define_word`'s loop count around `forth_compile_code`).  A
+  register a function reads at entry whose declaration names it a
+  pointer is read the same way, and A6, the caller's frame pointer,
+  from where gcc's `link` saved it (`setjmp`, `installer_float_raise`).
+- A rotate of a long by a register, which the decompiler writes as two
+  shifts, `x << (n & 0x3f) | x >> (0x20 - (n & 0x3f))`, is
+  `__ghidra_rotl(x, n)`: the 68k's `rol` rotates by n modulo 32, where
+  the shifts give 0 for a count from 32 to 63 (`rotate_left`).
+- A negative constant an equality test compares with a narrower
+  unsigned operand is that operand's value, `!= 0xff`: the decompiler
+  prints the byte as -1, but C promotes the operand to int
+  (`nv_slot_erase`, on an erased EEPROM).
+- The address of a view of the routine's own frame that ends a local
+  is the local's end, `(void *)((char *)&record + sizeof record)`: the
+  decompiler writes a loop to a stack record's end as
+  `&stack0xfffffffc`, the frame offset where it ends, which has no C
+  (`nv_save`, `nv_restore`, once their record is typed).
+- A local the decompiler reads a register's value at entry from,
+  `unaff_D2b`, is given that value by a register variable at its
+  declaration, before the function's code sets the register: a switch
+  with no case for a value passes its caller's D2 on, which C left
+  unset (the SCPI setters' `setting`).  A6 and A7 are left alone.
+- A local the decompiler reads from the caller's stack above the
+  arguments, `in_stack_N`, is the long N + 4 above gcc's frame pointer,
+  where every argument is a long in its own slot, so that gcc's frame
+  holds the same bytes there (`program_end_report`'s caller's return
+  address).
+- An infinity or NaN assigned to an integer variable becomes its bits,
+  `local_14 = __ghidra_bits(-__builtin_inf())`: the decompiler copies
+  the constant's bits, where C converts its value, undefined for an
+  infinity, and gcc gives no diagnostic for the conversion pass to find
+  (`log` of 0, `pow`).
+- A recovered switch's cases get their own labels.  The override holds
+  only the targets, and the decompiler labels them by trying index
+  values from 0 up, ten misses in a row allowed, until it has seen every
+  target (`JumpBasicOverride::trialNorm`, in the decompiler's
+  `jumptable.cc`; Ghidra's Java writes no starting value).  An index
+  below 0, which every table after `subq #k` has, is never tried, so its
+  case falls to default; an entry after the last new target is not
+  tried either; and code read as entries past the table labels a case with
+  values the guard excludes.  The exporter repeats the trial over the
+  image, and, where it gives the decompiler's labels less a constant,
+  labels each case with every index whose entry targets it, less that
+  constant: `enabled_string` gets `case -1`, "Disabled", for 0, where it
+  had a `case 2`; `leap_opportunity_date` gets November and December,
+  which fell to default.  A target with no case is the default's.
+  Where the trial misses a target, the decompiler switches on the
+  table's entry instead, labeled by its value, as the machine does,
+  and that is left.
+- A local variable a call's result is assigned to is named as
+  `analysis/IMAGE/results.tsv` names the callee's result, `uptime =
+  get_uptime()`, so that a result reads the same at every call: only a
+  variable every value of which is a result so named, whose name is the
+  decompiler's own rather than one given on purpose, and where no other
+  name in the function is the same.  The table is keyed by the
+  functions' names, which the images share.
+- An integer type named by its size on the machine is the
+  `<stdint.h>` type it is on this target, where `int` and `long` are
+  32 bits: the decompiler's `undefined4` and `uint`, and C's `unsigned
+  int` and `long`, are `uint32_t` and `int32_t`.  `char` stays, the
+  type of text, and `bool`; only the odd sizes, `undefined3` and the
+  like, keep their names.
+- A character constant that is no text is an integer: the decompiler
+  prints every constant of a char type as a character, so a flag's 0
+  and 1 read `'\0'` and `'\x01'`.  A printable character and `\n`,
+  `\r`, `\t` stay.
+- A value the code pushes on the stack and pops again gets a variable
+  of its own, `pushed_n`.  Where the slot is also written at other
+  widths, a byte pushed for a call or half a double, the decompiler
+  takes it a piece at a time: the C stores each byte of the value in a
+  variable and reads it back as their `CONCAT`, `holdover`'s
+  `(float)CONCAT31(CONCAT21(CONCAT11(uVar12,uVar13),uVar14),uVar15)`
+  for a float kept while it converts another.  Where the p-code shows
+  every piece is the `SUBPIECE` at its offset of one value, kept across
+  the calls between (`INDIRECT`), and nothing else reads the pieces,
+  the first piece's statement becomes `pushed_1 = fVar2;`, the others
+  go, and the `CONCAT` is `pushed_1` (283 of the 1546 idioms in the
+  file's C).
+- A structure the decompiler reads as an integer, which C has no
+  conversion for, reads its bytes as the integer they make: an operand
+  -- a variable and the members after it -- of a structure type under
+  a cast to another type, or compared or computed with, is
+  `__ghidra_aggregate_bits(operand)`, so that
+  `(uint32_t)__ghidra_aggregate_bits(value.time)` of a `time_of_day`;
+  and a cast of an integer to a structure only to compare it goes.  The
+  tokens give each operand's type, which the text cannot.
+- A double the code moves as its two longs is moved whole: read as
+  `__ghidra_as(double, CONCAT44(...))` of its own two halves it is the
+  double, stored a finite constant's halves the constant
+  (`interval_reading.value = 9.91E37`, SCPI's NaN), and stored another
+  double's, that double.  Only a floating operand, a double where its
+  halves are 4 bytes apart.
+- A sign extension the decompiler builds of `CONCAT`s is a cast:
+  `s = x >> 7` is x's sign, and `CONCAT31(CONCAT21(CONCAT11(s,s),s),x)`
+  is `(int)(signed char)x`, where the p-code shows every high piece is
+  x shifted right signed by its width less one; the sign's statement
+  goes where nothing else reads it.
 
 ## The rewrite
 
@@ -172,7 +1030,7 @@ out the image's arguments from it.
   library's routines, every name the B3640's list of its libraries'
   routines gives (`third_party/hp/B3640-97001.pdf`, chapter 7, "List
   of All Library Routines", read with `pdftotext`), a release close to
-  the images' compiler's (`README.md`, "The calling convention"); every
+  the images' compiler's ("The calling convention", above); every
   routine and static a file of the library defines, in every image and
   `common/`, the files `rename-exempt-files.tsv` gives: `stdlib.c`,
   `string.c`, `stdio.c`, `math.c` and the soft-float bindings
@@ -1112,7 +1970,7 @@ blocks and the boot code's self-test constants, and gives the
 prototypes the hand-written C defines, which the decompiler had
 committed in earlier passes.  `SmartClockStackParameters.java` keeps a
 function that is not C at the unknown convention Setup gives it
-([`README.md`, "Decompiling with Ghidra"](README.md#decompiling-with-ghidra)).
+("Decompiling with Ghidra", above).
 
 ## Provenance and licensing
 

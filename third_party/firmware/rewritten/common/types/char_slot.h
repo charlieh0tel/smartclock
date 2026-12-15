@@ -6,7 +6,7 @@
 
 /* A char argument through a function pointer.  This compiler pushes a
  * char in a 2-byte slot, its value at the slot's start, 4 bytes above
- * the stack pointer at entry (docs/firmware/README.md, "The calling
+ * the stack pointer at entry (docs/firmware/rewrite.md, "The calling
  * convention"), where Ghidra's convention for a pointer's prototype, and
  * gcc, put a char at the end of a 4-byte slot; custom storage, which
  * places a function's own char there, a pointer's prototype cannot

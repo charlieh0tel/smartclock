@@ -16,7 +16,7 @@ the result with what the C routine of that name gives.
 which firmware CI runs.
 
 `strlen`, `strcpy` and `strcmp` are not in the block; the compiler
-expands them in line, as HP's B3640 does (`README.md`, "The calling
+expands them in line, as HP's B3640 does (`rewrite.md`, "The calling
 convention").
 
 Arguments are passed on the stack, first argument lowest, in 4-byte

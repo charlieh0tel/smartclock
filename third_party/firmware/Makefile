@@ -683,7 +683,7 @@ check-rom-pointers:
 	python3 -I $(ROOT)/tools/firmware/rom_pointers.py --image $(IMAGE) --check
 
 # Each SCPI path of the image with its query handler's and setter's
-# addresses, for SmartClockSetup.java's scpi= (docs/firmware/README.md,
+# addresses, for SmartClockSetup.java's scpi= (docs/firmware/rewrite.md,
 # "Decompiling with Ghidra"); cargo test fails while it is stale.
 handlers:
 	$(CARGO) run -q -p smartclock-cli -- dump-scpi --handlers $(IMAGE_BIN) > $(ANALYSIS)/handlers.txt

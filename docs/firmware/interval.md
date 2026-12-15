@@ -14,7 +14,7 @@ Three nodes in the command tree are named `TINTerval`.  Their parents:
 | `0x60dbc` | `:SOURce:PTIMe:TINTerval` | `FUN_0003f8fa` |
 | `0x63fb2` | `:DIAGnostic:PTIMe:TINTerval` | `FUN_0003b052` |
 
-(Parents are resolved as in `README.md`, "Note on the disassembly".)  `:SOURce`
+(Parents are resolved as in `rewrite.md`, "Note on the disassembly".)  `:SOURce`
 is optional, so the first is `:SYNChronization:TINTerval?` and the
 second `:PTIMe:TINTerval?`; they share a handler.  Polled on a 58503A,
 `:PTIM:TINT?` answers with the `:SYNC:TINT?` value, held for ten polls

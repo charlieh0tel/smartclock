@@ -121,6 +121,9 @@ wire; it is not HP's, and its wiring was not traced.
 
     HEWLETT-PACKARD,58503A,3710A01056,3704-C
 
+Since 2026-12-14 it runs the second-1-PPS image and answers `6650-C`
+(`58503a-second-1pps.md`).
+
 Option 001: front-panel display and keypad.  19200 8N1, its fastest:
 asked for 38400 it replies `+0,"No error"` and stays at 19200.
 Oscillator: HP 05071-60219, serial 3212A00483, since 2026-12-14.  The

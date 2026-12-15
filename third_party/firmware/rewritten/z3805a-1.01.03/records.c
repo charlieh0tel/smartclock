@@ -10,7 +10,7 @@
  * (relocated), written by hand in place of the decompiler's, which took
  * the block's floats' bits by their values
  * (docs/firmware/58503b-1.01.04.md, "The calibration block";
- * docs/firmware/README.md, "Hand-written C"); it keeps its generated
+ * docs/firmware/rewrite.md, "Hand-written C"); it keeps its generated
  * prototype. */
 
 /* The calibration block in the EEPROM (save_calibration_block, 0x326aa). */

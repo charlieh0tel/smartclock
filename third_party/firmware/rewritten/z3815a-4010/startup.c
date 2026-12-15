@@ -1,7 +1,7 @@
 /* startup.c's functions that are this image's own: the rest are
  * common/startup.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Sets the GPT up, startup_gpt_init_both_pwm_gp_inputs's body, where the

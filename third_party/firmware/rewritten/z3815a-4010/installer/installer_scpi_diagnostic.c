@@ -6,7 +6,7 @@
  * installer_scpi_query_DIAGnostic_TEST, the same C in each image, which
  * names boot_selftest_results, a record each image's own, since this
  * image lays it out otherwise (rewrite.md, "Shared C").  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C"); each
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each
  * keeps its generated prototype.
  *
  * The flash is one part, 16 bits wide, from 0x0, which takes a command in a

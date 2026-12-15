@@ -11,7 +11,7 @@
  * export and the checks"), where the decompiler's reading drops qspi_send's
  * interrupt mask and status register restore and reads qspi_start's
  * flag once.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* qspi_queue_setup, this image's own: the Z3805A 3543B's but for device

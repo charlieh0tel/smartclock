@@ -3,7 +3,7 @@
  * (docs/firmware/structures.md, "Numeric SCPI parameters"): the clamps
  * to a value's limits and steps, the step loads, and the report of a
  * clamped value, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/scpi/validators`).  The exported C includes this file
  * after its own, so the types and prototypes it declares are in scope;
  * each function here keeps its generated prototype. */

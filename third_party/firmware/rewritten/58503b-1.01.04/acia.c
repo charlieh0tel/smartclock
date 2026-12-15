@@ -5,7 +5,7 @@
  * control register, acia_control.  The routines the matches carry under
  * DUART names, duart_test, duart_stop and the two primary_reset calls,
  * are here too, each acting on the ACIA or on nothing.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype. */
 
 /* The control register's value the routines that stop the ACIA write,

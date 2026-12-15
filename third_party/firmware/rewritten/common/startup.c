@@ -1,5 +1,5 @@
 /* The start-up's path, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"): the QSM's setup,
+ * (docs/firmware/rewrite.md, "Hand-written C"): the QSM's setup,
  * primary_start's no-op hook, the periodic interrupt's enable and the
  * shutdown; primary_start is each image's own startup.c's; startup.h
  * holds the bodies the installer's copies share.  The

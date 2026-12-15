@@ -1,7 +1,7 @@
 /* The installer's copies of the SCPI prompt's routines
  * (`applications/scpi/port`; scpi_port.c has the primary's), on the
  * installer's prompt and status model.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype. */
 
 /* The installer's console port's object. */

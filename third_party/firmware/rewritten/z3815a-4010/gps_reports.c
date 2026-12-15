@@ -1,6 +1,6 @@
 /* The console's GPS reports: the GT-74 Command Log, the GPS Process
  * Monitor and the pages of what the receiver reports, written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/gps/reports`).  The 58503A
  * 3704's over this image's gps record and command log
  * (docs/records/firmware-z3815a-4010-waves.md, "The function check"), with this

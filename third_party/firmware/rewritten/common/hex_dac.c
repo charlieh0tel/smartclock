@@ -4,7 +4,7 @@
  * the interpolator's low reference's DAC and the 36-bit shift its QSPI
  * self-test reads its answer with.  An image without the hex DAC leaves
  * the file out.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 void diag_hdac_write(uint32_t value, uint32_t channel) {

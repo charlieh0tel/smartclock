@@ -10,7 +10,7 @@
  * rewritten/screen.c, of its functions, those the 58503B's code carries
  * identical or relocated, with the static helpers they use.  Its comments'
  * addresses are the 58503B's, but where they name another image.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); each keeps its generated prototype. */
 
 /* status_snapshot_record.gps_engine's high byte is gps.engine_high, its

@@ -3,7 +3,7 @@
  * images"): channel A's transmit interrupt, which it turns off, and
  * channel B's polled write.  An image whose installer speaks through the
  * SCI leaves the file out.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Channel A's transmit interrupt: turns it off, the installer sending

@@ -1,6 +1,6 @@
 /* The installer's copies of the string routines (`platform/string`;
  * string.c has the primary's), whose bodies, libc.h's, both share.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* Copies n bytes. */

@@ -1,6 +1,6 @@
 /* The loop's GPS requests and the sequences pllp_task steps through
  * them, the engine's initialization and survey and the GPS self-test,
- * written by hand in place of the decompiler's (docs/firmware/README.md,
+ * written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"), read from this image's code: the Z3815A 4010's C,
  * its request codes this image's (smartclock.h's gps_request_code),
  * but for the self-test's first reply.  Each keeps its generated

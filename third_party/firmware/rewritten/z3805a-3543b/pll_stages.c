@@ -3,7 +3,7 @@
  * the start-up and normal loops, holdover and its recovery
  * (docs/firmware/loop.md; docs/firmware/structures.md, "The loop's
  * state").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/pll/stages`).  The exported C includes this file after
  * its own, so the types and prototypes it declares are in scope; each
  * function here keeps its generated prototype.  The floating arithmetic

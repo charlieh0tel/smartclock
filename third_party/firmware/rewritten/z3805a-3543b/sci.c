@@ -1,5 +1,5 @@
 /* The SCI port's driver, the MC68331's serial port, written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"): its baud rate, its polled and interrupt-driven writes and its
  * reads.  The exported C includes this file after its own, so the types
  * and prototypes it declares are in scope; each function here keeps its

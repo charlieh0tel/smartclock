@@ -1,6 +1,6 @@
 /* The boot code's routines (reset at 0x550, its own program ahead of the
  * primary), written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `platform/boot`): its DUART self-test and its unpacker of the
  * installer's records, with the primary's copy of that unpacker.  The
  * exported C includes this file after its own, so the types and

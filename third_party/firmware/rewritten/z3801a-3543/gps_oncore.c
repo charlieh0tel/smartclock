@@ -3,7 +3,7 @@
  * the argument encoders a command is built with, and the decoders that
  * unpack a response into gps (docs/firmware/gps.md; Motorola's
  * VPCommands.pdf for the messages).  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/gps/oncore`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

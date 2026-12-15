@@ -1,6 +1,6 @@
 /* The console's GPS reports: the GPS Receiver Command Log, the GPS
  * Process Monitor and the pages of what the Oncore reports, written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/gps/reports`).
  * The exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

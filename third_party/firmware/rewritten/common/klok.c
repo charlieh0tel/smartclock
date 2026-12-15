@@ -1,5 +1,5 @@
 /* The klok task, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"): a list of clock entries,
+ * (docs/firmware/rewrite.md, "Hand-written C"): a list of clock entries,
  * klok_entries, kept in time order, a free list, klok_free, of five in
  * klok_pool, and klok_mutex guarding both (docs/firmware/structures.md,
  * "The clock and the log").  Each second klok_task takes the 1PPS's GPS

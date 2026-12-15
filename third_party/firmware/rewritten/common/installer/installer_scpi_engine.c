@@ -1,6 +1,6 @@
 /* The installer's copies of the SCPI task's start (`applications/scpi/
  * engine`; scpi_engine.c has the primary's), on the installer's task.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* Has the installer's spool create its SCPI task, at priority 0x19, and

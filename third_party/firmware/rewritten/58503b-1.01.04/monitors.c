@@ -8,7 +8,7 @@
  * channel from no register it set; hmon_task, the 58503A 3704's but
  * where this image's differs, and watchdog_report, the 58503A's,
  * relocated, whose decompiler's reading leaves supervisor mode on.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype.  hmon_channels
  * (0x31b12) stays the image's ROM data, typed through names.tsv, so its
  * routines are the image's.

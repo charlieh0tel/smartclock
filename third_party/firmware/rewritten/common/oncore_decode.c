@@ -3,7 +3,7 @@
  * (docs/firmware/rewrite.md, "Shared C", "A file for some images"): the
  * decoder and two messages it decodes whole.  An image that decodes its
  * receiver's messages otherwise leaves the file out.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype. */
 
 /* Unpacks a message into its record by a field program, oncore_field_code

@@ -1,6 +1,6 @@
 /* The leap second: its klok events, the 59- and 61-second minutes and
  * the GPS-UTC offset's step, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `services/leap`).  The exported C includes
  * this file after its own, so the types and prototypes it declares are
  * in scope; each function here keeps its generated prototype. */

@@ -3,7 +3,7 @@
  * for some images"): its baud rate from the settings and its polled
  * write.  An image whose port of that name is the SCI
  * leaves the file out.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* DUART channel B's baud rate from the serial settings, 19200 for a

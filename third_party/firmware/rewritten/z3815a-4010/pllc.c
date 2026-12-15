@@ -1,7 +1,7 @@
 /* pllc's side of the SCPI settings, the firmware's own "pll_scpi": what of
  * it is this image's own, the rest common/pllc.c's and the decompiler's
  * (docs/records/firmware-z3815a-4010-waves.md, "The function check").  Written
- * by hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * by hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); the exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its generated
  * prototype. */
@@ -558,7 +558,7 @@ void efc_mode_expire(void) {
  * and "The pllc task's SCPI requests").  A command's own hooks and actions are
  * in its tree's file (scpi_source_ptime.c and the others), and the descriptors'
  * validators scpi_validators.c's.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); the exported C includes this
+ * (docs/firmware/rewrite.md, "Hand-written C"); the exported C includes this
  * file after its own, so the types and prototypes it declares are in scope;
  * each function here keeps its generated prototype. */
 

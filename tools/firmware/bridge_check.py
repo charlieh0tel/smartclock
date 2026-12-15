@@ -6,7 +6,7 @@
 the hand-written bindings/ headers define under the name and prototype
 of a routine that takes its arguments in registers, which binds them to
 the routine's registers and makes the jsr in one asm statement
-(docs/firmware/README.md, "Hand-written C", register-bound calls), is
+(docs/firmware/rewrite.md, "Hand-written C", register-bound calls), is
 called in the rebuilt image through a check function gcc compiles in
 its own convention, its arguments in 4-byte stack slots, and the
 routine itself is called with the same arguments in the registers the

@@ -3,7 +3,7 @@
  * under the routine's own name and prototype, which binds the
  * arguments to the routine's registers, makes the jsr in one asm
  * statement and takes its result from D0 or D0:D1, naming as changed
- * each register the routine changes (docs/firmware/README.md,
+ * each register the routine changes (docs/firmware/rewrite.md,
  * "Hand-written C", register-bound calls).  The exporter gives these
  * routines no prototype and no bridge, and includes this folder's
  * headers in their place, after its prototypes, so that every function

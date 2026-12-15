@@ -1,7 +1,7 @@
 /* The installer's copies of the small integer and float routines
  * (`platform/arithmetic`; arithmetic.c has the primary's), whose
  * bodies, libc.h's and records.h's, both share.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); each keeps its generated prototype. */
 
 /* A float's magnitude, its sign bit cleared. */

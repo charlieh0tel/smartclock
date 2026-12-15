@@ -1,6 +1,6 @@
 /* DUART channel A, the link to the GPS engine: of its self-tests, the
  * loopback test, whose decompiler's reading the function check finds
- * otherwise, written by hand in place of it (docs/firmware/README.md,
+ * otherwise, written by hand in place of it (docs/firmware/rewrite.md,
  * "Hand-written C") from the Z3815A 4010's duarta.c, its loop the
  * Z3805A 3543B's (duart.h), and the channel's driver and transmit test,
  * the same in each image with a DUART (docs/firmware/rewrite.md, "Shared

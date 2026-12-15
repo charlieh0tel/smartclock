@@ -1,7 +1,7 @@
 /* The functions of pllc.c the images share, the same in each
  * (docs/firmware/rewrite.md, "Shared C"); each image's own
  * rewritten/pllc.c describes the module and holds the rest.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 typedef void pllc_action(int32_t index, int32_t source);

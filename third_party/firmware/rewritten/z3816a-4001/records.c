@@ -5,7 +5,7 @@
  * DUART channel B settings here; docs/firmware/z3816a-4001.md, "The host
  * port").  The decompiler's readings fill each record over separate
  * locals, which gcc lays out otherwise.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype.
  * With them, from the 58503A 3704's rewritten/records.c, of its functions,
  * those the Z3816A's code carries (identical or relocated by image_diff, or

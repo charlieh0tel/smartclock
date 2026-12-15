@@ -1,5 +1,5 @@
 /* The time-interval counter, built on the FPGA, written by hand in place
- * of the decompiler's (docs/firmware/README.md, "Hand-written C"): the
+ * of the decompiler's (docs/firmware/rewrite.md, "Hand-written C"): the
  * counter's reset, its wait, its count's offset and the interpolator's
  * reading; each image's own ti.c holds the rest, the interpolator's
  * calibration among them, and the one-second reading the loop takes from

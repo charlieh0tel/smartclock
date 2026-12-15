@@ -1,7 +1,7 @@
 /* The installer's copies of the SCPI tree's lookups
  * (`applications/scpi/tree`; scpi_tree.c has the primary's), whose
  * bodies, scpi_tree.h's, both share.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype. */
 
 /* A keyword's node in a child list, by bisection; NULL for none *. */

@@ -6,7 +6,7 @@
  * and a period later takes channel B back
  * (docs/records/firmware-z3815a-4010-waves.md, "The function check";
  * structures.md, "The time code").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype. */
 
 /* The binary ES message's bytes: two marks, the time (es_time_seconds'

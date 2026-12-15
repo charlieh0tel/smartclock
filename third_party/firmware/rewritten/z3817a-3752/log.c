@@ -5,7 +5,7 @@
  * log_flush and log_page_free_entry, the Z3815A's and the other images' written
  * as this image's.  The ring's ends are log_oldest and log_newest and
  * each entry's first byte log_lap.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* The event log: LOG_PAGES pages of three entries in the EEPROM

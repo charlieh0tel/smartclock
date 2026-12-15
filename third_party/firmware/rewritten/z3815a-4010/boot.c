@@ -2,7 +2,7 @@
  * primary) that are this image's own: the rest are common/boot.c's
  * (docs/firmware/rewrite.md, "Shared C"), and boot_duart_early_init is
  * left as the decompiler's.  Written by hand
- * in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"; docs/firmware/modules.md, `platform/boot`); each keeps its
  * generated prototype. */
 

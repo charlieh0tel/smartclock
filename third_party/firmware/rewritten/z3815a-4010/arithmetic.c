@@ -1,6 +1,6 @@
 /* double_to_int64: this image's own, split from common/arithmetic.c
  * where it differs between the images (rewrite.md, "Shared C", rule 6).
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); it keeps its generated prototype. */
 
 /* A double as a signed 64-bit number: its magnitude over 2^32 the high

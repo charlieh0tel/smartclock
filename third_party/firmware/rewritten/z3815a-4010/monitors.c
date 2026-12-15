@@ -1,5 +1,5 @@
 /* The Z3815A 4010's health monitor and the OCXO's port E link, written by hand
- * in place of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `services/monitors`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope.
@@ -579,7 +579,7 @@ uint8_t input_debounce_update(input_debounce_reader* reader,
 void monitors_reset(void) { adc_monitors_reset(); }
 
 /* The health monitor and the PPS monitors of the 58503A 3704, written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `services/monitors`).  The
  * exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

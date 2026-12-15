@@ -3,7 +3,7 @@
  * (identical or relocated by image_diff), with the static helpers they use
  * (docs/firmware/z3816a-4001.md, "The link check"). Its comments' addresses
  * are the Z3816A's.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* The DUART output port's OP0, which efc_write pulses, set, clear and

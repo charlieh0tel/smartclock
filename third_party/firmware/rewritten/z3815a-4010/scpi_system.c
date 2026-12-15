@@ -1,7 +1,7 @@
 /* scpi_system.c's functions that are this image's own: the rest are
  * common/scpi_system.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* :PRINt?: requests scpi_param_SYSTem_PRINt with no value, its source
@@ -61,7 +61,7 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_PROMpt(void* parameters,
 /* scpi_system.c's functions that are this image's own: the rest are
  * common/scpi_system.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 static const int32_t SCPI_SYSTEM_SEVEN_BITS = 7;

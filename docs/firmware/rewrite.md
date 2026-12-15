@@ -294,7 +294,7 @@ and `results.tsv`, its export, from a bare import as above with the
 58503A's inputs (`58503a-3704.md`, "The export"), and its
 `rewritten/`, begun as the Z3805A's and written to the 58503A's code,
 with its SCPI trees' C, which `make scpi-tree IMAGE=58503a-3704` writes
-as it does the Z3805A's; the C the two images share lies in
+as it does the Z3805A's; the C the images share lies in
 `third_party/firmware/rewritten/common/` (below, "Shared C").  `make
 image-diff` regenerates the matches, the TSV `58503a-3704.md`
 describes, that document's figures and, through `make seed-names`
@@ -307,8 +307,7 @@ bindings, its trees' C and the C written by hand, beside
 `common/`, the rest the decompiler's reading; the Z3801A 3543's,
 `third_party/firmware/analysis/z3801a-3543/`, from the Z3805A's
 ([`z3801a-3543.md`](z3801a-3543.md)), its `rewritten/` the Z3805A's
-own C less the SCI's, beside `common/`, which it shares with the other
-two.  The Z3817A 3752's, `third_party/firmware/analysis/z3817a-3752/`, is
+own C less the SCI's, beside `common/`, which it shares.  The Z3817A 3752's, `third_party/firmware/analysis/z3817a-3752/`, is
 seeded from the Z3815A's and, for the Oncore code the Z3815A has no
 counterpart of, from the 58503A's as its second base
 ([`z3817a-3752.md`](z3817a-3752.md)), its `rewritten/` the types, begun
@@ -517,8 +516,8 @@ the stack, `"stack"`: each one's offset from the stack pointer at entry
 and its size, from the decompiler's prototype.  The original packs a
 `char` or `short` in 2 bytes, or several into one long (`format_date`
 takes its date so), where gcc gives each 4; the emulator harness lays
-the image's arguments from it.  A function written by hand (`README.md`, "Hand-written
-C") has `"rewritten"`, its file, `"calls"`, the functions its
+the image's arguments from it.  A function written by hand ("Hand-written
+C", below) has `"rewritten"`, its file, `"calls"`, the functions its
 decompiled reading calls by name, one entry to a call, and `"passed"`,
 any `[callee, function]` pairs of a function its reading gives a call
 as an argument (`psos_start`'s task entry, `spoo_run`'s function): the
@@ -550,7 +549,7 @@ every argument and its result in registers by a real prototype when it
 is in gcc's convention already (no arguments, the result in D0 or
 D0:D1, gcc's callee-saved registers kept), and otherwise through a
 typed register binding in `rewritten/bindings/`, or not at all where
-none binds it (below, **ExportC**, and `README.md`, "Hand-written C", register-bound
+none binds it (below, **ExportC**, and "Hand-written C", register-bound
 calls).
 `tools/firmware/decompiled_check.py` (`make check-decompiled`)
 assembles them alone and compares every piece with the image, every
@@ -756,7 +755,7 @@ the routine's own name and prototype that binds each argument to its
 register with a local register variable and makes the `jsr` in one asm
 statement, naming as outputs or clobbers exactly the registers the
 routine changes, so that gcc keeps its own values in the rest across
-the call, as the image's callers keep theirs (`README.md`, "Hand-written C",
+the call, as the image's callers keep theirs ("Hand-written C",
 register-bound calls); the C has a comment naming the header, or saying
 that none binds the routine, and then no C can call it.  `softfloat.h`
 binds the soft-float library, `mutex.h` the mutexes, and `stack.h`,
@@ -986,7 +985,7 @@ decompiler wrote it, and reported.
 
 ## The rewrite
 
-[`README.md`, "Hand-written C"](README.md#hand-written-c);
+(below, "Hand-written C");
 [`modules.md`](modules.md), "The hand-written files".
 
 - One file to a module, in four layers (platform, devices, services,
@@ -1082,6 +1081,900 @@ decompiler wrote it, and reported.
   year as January 0, `gps_to_utc`'s inverted validity test, reads of
   what nothing set.  A register the image reads as its caller left it
   is read by one `cpu.h` helper.
+
+## Hand-written C
+
+A function rewritten by hand lives in
+`third_party/firmware/rewritten/IMAGE/`, apart from the decompiled C in
+`decompiled/IMAGE/`, a file to a subsystem (`clock.c`), or, when
+several images run it, once in `third_party/firmware/rewritten/common/`
+(below, "Shared C"): `common/` holds 919
+functions and 214 static helpers (`make check-common`).  The exporter
+finds the functions those files define (`rewritten=`), leaves the
+decompiler's reading of each out of the exported C, a line
+`/* NAME: rewritten in FILE */` in its place, and includes the files
+after its own C, so that they see
+the types it declares, the image's `smartclock.h`'s, and its globals
+and prototypes, and before them the folder's `.h` files, what the files
+share (`cpu.h`, the status register's helpers), but `bindings/`'s,
+which it includes after its prototypes, in the place of the register
+routines' (register-bound calls, below); a function keeps its
+generated prototype.  The files are
+included in sorted order and compiled as one translation unit, so each
+file-scope name takes its file's name as a prefix (`DUART_`,
+`duart_`), and one that several files share lives in a header
+(`duart.h`'s control characters, which `duartb.c` and `sci.c`
+use), as does a body the installer's copy of a function shares with
+the primary's.  A file is a module's (`docs/firmware/modules.md`, "The
+hand-written files").  The checks run
+the hand-written function as they ran the decompiled one, against the
+image's own.
+
+That every function is written, by hand or as assembly, is a link's
+result, not a count: `make check-link` (`tools/firmware/link_check.py`)
+compiles the export's declarations, everything before its first
+function, with the hand-written C it includes, the decompiled C left
+out whether under `#if 0` or not, assembles the export's assembly and
+links the two with the CPU32's libgcc, `ld --require-defined` naming
+every function of the export's `.conventions.jsonl`, so that one
+missing fails the link, named, whether anything calls it or not.  A
+thunk that a `.set` makes another routine's name requires that
+routine; a thunk the export carries as assembly counts as assembly.
+The link's layout is `rebuild_link.py`'s, each piece at its address,
+since its short branches reach only there, and no byte is compared:
+the function check shows that what is there agrees, this that nothing
+is missing.  Its summary line, each image's functions required and how
+each is defined, saved as `target/firmware/IMAGE/link-check.txt`, is
+the one source of a statement that an image is complete; "Provenance and
+licensing", below, quotes each image's, and `check-report-figures` checks them.
+
+A constant is typed: `static const uint32_t SECONDS_PER_MINUTE = 60;`,
+inside the function that uses it when only one does, at file scope with
+the file's prefix when several do.  A set of coded values, an ADC
+channel or a task's state, is an `enum`, packed, which a field or global
+holding its values is typed with, in the image's `smartclock.h`
+(shared through `common/types` where identical), never a local enum.
+A SCPI choice index, the index into a parameter's keyword list, is such
+a set.  For a field or global two or four bytes wide the enum takes one
+more member, named for it with `_MIN` if negative and `_MAX` if not,
+that names no value but makes it that width with the field's sign:
+`SELFTEST_FAILURE_MIN = -0x8000` for
+`int16_t`, `SELFTEST_RAM_FAILURE_MAX = 0xffff` for `uint16_t`.  An enum
+a byte-wide field or parameter also takes cannot widen, and the wider
+field keeps its integer type.  A `#define` names a constant
+only where C wants a constant expression, a `case` label, an array's
+size or a static initializer, which a `const` object is not before
+C23.  A string used in one place is a literal there.
+
+`make check-magic-numbers` holds the C to that
+(`tools/firmware/magic_check.py`).  It reads the hand-written C as
+clang parses it within the export, its JSON syntax tree for
+`--target=m68k-linux-gnu` and `DECOMPILED_CFLAGS`' parsing flags, the
+generated SCPI trees and the decompiler's `#if 0` readings left out,
+and fails on a literal compared with, assigned to, returned as,
+passed as or a case label of something typed with an enum that has an
+enumerator of it (or none, a missing enumerator), or of an integer
+field or global whose `smartclock.h` comment or `names.tsv` note
+names the enum; a hex literal masking or set into a register where
+`mc68331.h` or `mc68681.h` names that bit; a literal given to a field
+or variable a named constant of its value is given to elsewhere; and
+a constant of one name and value defined in two functions or files,
+which belongs in the header both see (`cpu.h`'s `CPU_BYTE_BITS`,
+`duart.h`'s `DUART_CSR_1200`).  0 for an enum of bits is the empty
+set, and an enum's widening member names no value.  A finding that stays, with its reason, is a row of the image's
+`magic-allow.tsv`, kept without line numbers; a row no finding
+matches fails too.  `make magic-numbers` also prints what it only
+reports: a literal passed as a parameter a constant is passed as
+elsewhere, whose meaning may differ by call (`pllc_request_b`'s
+index), a function's constant of a file-scope constant's value and
+name, and a literal given to the same thing in several functions.
+A table in ROM that only hand-written code reads is a `static const`
+the same way, its values taken from the image and its comment naming
+the image's label and address: `fpga.c`'s `fpga_bits` is
+`fpga_bit_table` (`0x41310`).  A table the decompiler's functions
+read too keeps the image's name and is `const` but not `static`, and
+the exporter, finding the definition in a file of the folder, all of
+which it includes, declares its extern `const` and gives it no `.set`,
+so that they read the C's; a table of pointers is itself `const`,
+`T *const name[n]`, as its definition.  So with the generated
+SCPI tree, `scpi_tree_data.c`, a file of data alone, every record of
+it, and the installer's, `installer/installer_scpi_tree_data.c`
+(docs/scpi/README.md, "As C"): the parser's routines, decompiled
+and hand-written, the installer's copies too, read the C's tree, not
+ROM's or the installer's RAM's (PLAN.md, "The firmware in C").  Not where the
+image reads past the
+table: `clock_days_before_month`'s unchecked month reads the word
+before `days_before_month` and those after it, `exception_name` reads
+`exception_names` by an unchecked, unaligned offset, and
+`status_negative_conditions` is indexed by any negative condition, so
+it keeps the image's, and `status_report_messages` with it; `atoi`
+reads `ctype_table` (`0x5ed98`) and the SCPI lexer `scpi_char_classes`
+(`0x277ec`) by a sign-extended character, a high-bit one before the
+table (`0x5ed0a`, `0x26f02`), so both are the image's; `random_dither` reads the
+byte after `dither_table`, which its copy keeps as a 129th entry.  Not
+where a table's address outlives the call in RAM, which the harness
+compares: the DUART's loopback test leaves pointers into its strings,
+and `status_init` keeps `status_conditions`' in the status model.  A
+returned string is compared by its text, so `error_message_lookup`'s
+table is its own.
+
+A routine that takes its arguments in registers is called in one asm
+statement that binds each argument to its register with a local
+register variable, `register uint32_t d0 __asm__("d0")`, makes the
+`jsr`, and names as outputs or clobbers exactly the registers the
+routine changes, read from its code and its callees' (its entry's and
+exit's `movem`, what it moves aside and back), so that gcc keeps its
+own values in the others across the call, as the image's callers do,
+and what the routine returns stays in its caller's registers and
+locals, not in globals another task's call could overwrite.  One that
+returns only its result is bound under its own name and prototype, a
+function of `rewritten/bindings/` (the exporter, "Decompiling with
+Ghidra"), so that its callers, decompiled or hand-written, call it as
+before: `softfloat.h`'s, a shape macro to each register layout and its
+changed registers as clobbers (`float_add` changes D1 and A1 beside its
+result, `float_multiply` D1 alone, `double_compare` D1 and A0 and keeps
+A1, so `b`'s halves are bound apart), the installer's copies by the
+same macros; `mutex.h`'s, which change D7 alone, saving what their
+kernel calls change; `clock_record.h`'s, with the record in A6, the
+frame pointer, which the statement saves around the call, D6 among the
+clobbers.  One that returns in the condition codes or beside its result
+reads a flag with `Scc` before anything sets the condition codes again.
+`os.h` has the pSOS binding's: `os_psos_call` and `os_psos_io_call`,
+and `os_installer_` copies, take the service's registers as an
+`os_registers` and give back D0 to D3, A0 and A1, D7, and `failed`, D7
+not 0: the stubs branch on Z as set from D7, by the binding's own last
+move to it (`bne` at `0x16fda`) or by their move of it to D0
+(`0x171ea`), so the C reads D7 as they do, not the flag through
+`sne`, whose own data register gcc took from those the stubs leave
+alone, D2, D3 or D4, and saved, in 15 of the 16 stubs whose saves
+differed from the image's (`psos_create_x` at `0x171d2` saves D2 and
+D7 alone; `psos_get_time` still differs, gcc keeping a pointer in A2
+where the image uses D3).  Each service has a shape of its own
+(`OS_SERVICES`, `OS_IO_FUNCTIONS`): a register is loaded only if the
+service reads it and named changed only if its handler changes it, read
+from the handler (the table at `0x14b6e`) and its calls -- its results,
+and A0 where a check gives the running task's record for an id of 0
+(`0x15b68`), D0 where a wait counts ticks down in it (`0x15be2`) -- and
+an I/O function's the union of its four devices' routines (the table
+at `0x5171a`), so that gcc keeps D2 and D3 across a service that keeps
+them and saves them only where it uses them, as the image's stubs do
+(`psos_pause` saves D7 alone).  `os_psos_call` switches on its
+service, always a constant, which folds to the one call.
+`OS_PACK_NAME` calls `psos_pack_name`, which reads the stub's name at
+`8(A6)`, in line in the stub.  `clock.c` calls `clock_record_sum`
+with the record in A6 too, `console.c` `pforth_link_word` with A4, and
+`scpi_convert.c` the engine's number routines, a flag `seq` stores in
+memory where the routine changes every data register.  In the image
+`psos_ident`, `psos_service_21`, `psos_broadcast_x` and
+`scpi_real_to_text` are assembly a C caller calls, their callees' flags
+and registers read in place; they stay hand-written C, which says the
+same.  The harness's kernel sets each register a service returns in,
+and each other register its code changes to a value of its own
+(`harness.Service.changes`), so that a register left out of a shape's
+changed ones shows where gcc keeps a value in it; it keeps the rest, as
+the kernel does: the image's `mutex_acquire` keeps its lock in A1
+across ident (`0x10442` to `0x1044a`), and a model that changed them
+stopped 32 functions there.  A bug planted in each family fails: A1
+left out of `float_add`'s clobbers loses a value the binding check
+keeps in it and fails four of its callers in the function check; D7
+left out of the mutexes' outputs fails `mutex_lock`, `mutex_unlock`,
+`drtb_putc` and `drtb_try_lock_write` by the preserved registers, and
+D6 out of the clock record's clobbers fails `clock_init`,
+`clock_record_refresh` and `clock_tick` so; attach exchange's D2 taken
+as kept fails `psos_service_21`.  An input register taken as kept that
+the routine changes cannot fail where nothing reads the variable after
+the call, as none of the bindings does.
+
+The hand-written C and the Ghidra type headers are in Google's style
+(`.clang-format`), with braces on every control statement's body:
+`make format-c` formats them and `make check-format-c` fails on one
+that is not.  A signal's `#define` in `psos-signals.h` stays on one
+line, which is how the exporter reads it.
+
+`tools/firmware/rebuild_link.py` links it into a rebuilt image: each
+piece of assembly at its own address, where it must be, and is, the
+image's bytes, and gcc's code -- the C, its constants -- at
+`0x600000`, above every chip select the reset code programs, and its
+data at `0x6f0000`, with libgcc for the float comparisons the decompiler wrote
+as operators.  The libgcc is the CPU32's, with soft float, which
+`tools/firmware/cpu32_libgcc.py` builds from GCC's source with the m68k
+gcc, as m68k-elf's gcc builds its CPU32 multilib: the toolchain has no
+such multilib, and its own libgcc is a 68020's with a 68881, whose
+float conversions use the FPU and whose 64-bit division and counts of
+leading zeros use `bfffo`, which a CPU32 traps on and a 68020
+runs.  The source, GCC 15.2.0's files the build reads and no more, is
+vendored in `third_party/gcc/` (its `README.md`), so that the checks
+need no package beyond the m68k gcc; the build warns when that gcc is
+another version.  The build, and `rebuild_link.py`'s link, fail on any
+instruction the CPU32 does not have.  A C function the assembly calls is the image's own copy,
+`__image_NAME`, so that the original's callers keep the original's
+callees and argument layout until a function is replaced; gcc's C calls
+gcc's.  `tools/firmware/function_check.py` (`make report-decompiled`)
+then calls each C function's image copy and gcc's copy on mc683xx's CPU32, from
+the same RAM, and compares result and RAM; any function failing, in
+either image, fails it, and so CI (PLAN.md, "A rebuild that runs, in
+readable C").  Each case lists everything that differs, every run of
+differing memory and every differing effect, not the first alone.  A
+difference whose cause is found and is not the C's is known
+(`KNOWN`): the function counts as known while every difference of each
+failing case matches the difference's pattern, and fails as any does
+otherwise.  A case where both copies stop at what the harness does not
+model is skipped only when they stop for the same reason, the same
+kind of fault, trap and call, or no return; otherwise it fails.  A
+pattern names only what differs: `os_report_process`'s callers print
+its stack share from D5, which `os_report_processes` leaves holding the
+address of `"%s"` (`0x16768`), so their pattern takes a line alike but
+for that column, and its memory column, which D6 starts, is compared.  Both
+checks (`tools/firmware/harness.py`) take a pointer left in RAM, at an
+even address, as the same when the two point at the same place in the
+same text, one in ROM and the other among gcc's constants or an
+overlay's code: gcc keeps its own copy of a literal the image keeps in
+ROM.  Two places in one region are never the same, however alike their
+bytes, so that a changed state byte inside a long that reads as a ROM
+address is seen (`pll.startup_state` 2 and 3 as `0x200` and `0x300`,
+whose vector entries end alike), and an empty text is the same only so
+too: gcc keeps `""` as any literal's end, so nothing before it tells
+(`loopback_expect_next` and `sci.transmit_next` reset to `""`);
+and a pointer to a C
+function's image copy and one to gcc's copy are the same (a driver's
+echo routine); and so are pointers into the same place of an image
+object and its twin among gcc's constants, an object the C defines that
+a names file labels in ROM (`third_party/firmware/analysis/IMAGE/names.tsv`,
+`scpi-tree.tsv` and `installer-scpi-tree.tsv`, the generated trees'
+rows; `harness.Twins`):
+a node `scpi_node_find` returns, a list `scpi_header_step` leaves in
+the path.  So too in a call's pointer result, the memory beside RAM
+compared after it, and its effects, a kernel call's argument or a
+routine's of the harness's recorded as the image's copy would pass it.
+Where the harness gives a call one of the image's objects that has a
+twin, the main tree's root list or a node, as below, gcc's copy is
+given the twin, in its arguments and in the memory it starts with, so
+that it reads the C's tree as the firmware's C does.  Each profile
+gives the parser's objects of its own tree (`harness.ScpiObjects`):
+the installer's functions get its console port, its tree's lists and
+keywords, so that they read the installer's generated tree.  And a call starts with
+A6 at a caller's frame on the harness's stack, its saved frame pointer
+0, its return address the harness's and its first argument a name,
+`"gpsx"` as `root_task` passes it, since the image's code may walk its
+caller's frame (`float_raise` reads the return address there).
+gcc keeps a frame pointer too (`-fno-omit-frame-pointer`), as the
+original compiler did: `psos_pack_name` reads its caller's first
+argument, the task or exchange creator's name, through the caller's A6;
+and it addresses its locals through it, which stay where they are when
+a task's function enters supervisor mode and A7 becomes the supervisor
+stack.  And it pops each call's arguments right after the call
+(`-fno-defer-pop`), where by default it may leave them and pop several
+calls' at once, so that it never pops from one stack what it pushed
+on the other, across `enter_supervisor` or a move back of the status
+register.  The stack is filled with one byte
+at a call's start, and each frame a `link` makes is filled with it
+again, so that a local read before it is written, a message's bytes
+its sender leaves unset among them, reads the same in both copies,
+not what an earlier callee left where each copy's frames happen to
+lie.  The EEPROM, chip select 9's 8 KB at
+`0x400000`, is erased for each call and compared after it as RAM is;
+gcc's code is above every chip select so that a read of the EEPROM
+finds no code, and its data, libgcc's `_fpCCR` among it, apart from
+its code, which the function check keeps
+read-only.  The CPU32's libgcc is not PIC, so the link has no GOT, which
+the toolchain's PIC float routines reached `_fpCCR` through.
+
+gcc does not keep a word or long of its own at an even address
+everywhere, `-mstrict-align` notwithstanding: it stores a packed
+structure of four bytes, or fills a local text, by longs wherever the
+object lies, and accesses a packed table's members by their offsets
+from wherever the table does.  So an object gcc would put at an odd
+address, where the image's is at an even one, is
+`__attribute__((aligned(2)))`: the 58503A's `hmon_channels`, the unit
+multipliers, the OS reports' local texts, `timecode_update`'s next
+time of day, `reset_record_write`'s record, `gpsm_task`'s two
+request entries, `status_screen`'s mode lines and the error messages'
+table.  mc683xx's CPU32, which takes an address error for a
+misaligned word or long, found those before the last; `rebuild_link.py` finds
+an access at an odd offset from the frame or stack pointer in gcc's
+code, as linked and compiled again with no function inlined
+(`-fno-inline`), since where a frame's objects lie changes with what
+is inlined into it, and fails on one; a switch's table of offsets,
+which objdump reads as code, is left out, and the code after it read
+again from the table's end.  `reset_record_write`'s record
+lay at an odd offset beside its `full` flag only where `log_count` was
+not inlined, as where a link calls the image's copy of it.  A static
+table is placed by the link, not the frame: `rebuild_link.py` and
+`make check-link` (`link_check.py`) also fail on a word or long access
+in gcc's code, absolute or through an address register loaded with the
+object's address, to an object of the C's data that lies at an odd
+address or whose alignment, compiled again with each object in a
+section of its own (`-fdata-sections`), is a byte's, so that another
+link could put it at one.  `status_screen`'s mode lines lay at an odd
+address in the 58503A's link, and its `:SYSTem:STATus?` took an address
+error on a CPU32 where a 68020 reads on; the Z3805A's and the
+Z3801A's, and the error messages' table every image shares, lay at
+even ones by luck.
+
+What lies outside memory the harness models, the same for both calls,
+at its boundary rather than routine by routine.  `trap #7`, and
+`trap #1`, which saves or restores a status register for `setjmp` and
+`longjmp`, take the exception through the primary's vector table to
+the image's own handler, on the supervisor stack, which setting the
+supervisor bit makes A7 from a task's user stack, and `rte` returns
+from it; the CPU takes them and returns itself ("The CPU").  A status
+register's path reads what an instruction that sets the status
+register left before the next one, and never SP at a return
+(below, "The status register"), and an interrupt
+is taken between two runs, the first stopped before the instruction
+the interrupt comes before.  The kernel's traps, `#3` and `#4`, are
+answered: for each service and I/O function (`psos.md`) the harness
+knows, from the binding's stubs, the registers it reads and returns
+in; a call records the service and those registers, a message by the
+20 bytes from its `+4` the kernel copies and a write's buffer by its
+contents, since a caller's buffer on its stack lies where its own
+frame puts it, and returns no error and `0x6b000000`, an address
+nothing is mapped at, in each result register, and `0x6a000000` in
+each other register its code changes (`os.h`, the services' shapes:
+A0 for a service that checks an id, D0 for one that may wait, D0, D1,
+A0 and A1 for a device's read, write and control), keeping the
+others; `request_x` fills its
+buffer with that value, a read reads nothing and a write writes all it
+is given.  A write to the QSPI (device 1) is recorded by the transfers
+`qspi_queue_setup` (`0x20578`) queues from its buffer for the minor
+device in D0's low byte, each at its width: a word of the buffer is a
+transmit RAM entry, sent right-justified (MC68331UM 6.3.2.2), its low
+bits as many as the transfer takes, 8, or SPCR0's BITS, 8 to 16, where
+its command byte sets BITSE (6.3.5.1, Table 6-3; D.4.10, D.4.16), and a
+transfer is recorded as those bits in the fewest bytes that hold them
+(`harness.qspi_write_data`), so that bits it does not send are not
+compared: three 12-bit transfers for the hex DAC and device 0, one
+8-bit for device 11, two 16-bit for devices 5 and 9, one 16-bit for the
+others, D2's count of 16-bit ones, up to 16, for the FPGA's block, and
+one of D2's count of bits, 8 to 16, for its readback (`structures.md`,
+"The QSPI's devices").  With the hex DAC's words recorded as 16 bits,
+a planted 0xf000 in an unsent nibble failed `hdac_write_all`; at 12 it
+passes, and a planted 0x0800, a sent bit, fails.  But a case starts with an id, another such address, in
+`spoo_exchange` and `pllc_exchange`, as `root_task`'s creates leave
+one, and `request_x` from either receives the message its receiver
+expects (`structures.md`): a `spoo_request` for `scpi_task_create` at
+priority `0x19`, as `scpi_task_start` sends it, and a `pllc_request`
+setting `:SAMPle:INTeger` (descriptor `0x334de`) to 7.  The write of DUART channel B, the console's string
+device and the SCI (devices 0, 2 and 3: `drtb_write`, `sci_write`)
+sends the string at A0 whatever D2 holds and returns its length in D2,
+as the routines do; service 8, `alloc_seg`, returns a segment of the
+size in D1 from RAM's top quarter, and service 3, `ident`, a task
+record there, one per name, each from the same place in both calls, so
+that a caller uses it and RAM compares it.  RAM starts each case zeroed
+but for the kernel's configuration and I/O table, which
+`psos_config_init` copies from ROM at start-up (`structures.md`, "The
+kernel's configuration"); the data area the configuration names as
+`kernel_init` (`0x15cd8`) makes it, the image's own code run once on
+those tables but for its calls of each device's function 0 and its
+creates of ROOT and IDLE: the supervisor stack, the free lists of
+exchanges, message buffers and task records, regions 0 and 1 and the
+empty queue of tasks waiting on a region at `+0x64`, which
+`os_report_regions` walks; the exchanges `root_task` creates, `gpsx`,
+`plla` and `pllc`, each made by the kernel's own code for service 20,
+`kernel_create_x` (`0x1537e`), on the list at the data area's `+0x14`
+that `os_report_exchanges` walks; and the first long of the data area, the
+running task's record, which is `ident`'s for the name 0.  And as the
+image's own `status_init` (`0x2f480`) makes them, run once as a call
+is, the segments it allocates kept: `status_object` and its seven
+registers, its error queue and `status_ready` (`structures.md`, "The
+status system"), which `root_task` sets up before it creates the tasks.  The devices -- the DUART
+at `0x200000`, `0x300000` to `0x30ffff`, `0x500000` and the MC68331's
+modules from `0xfff000`, the QSPI's RAM and the FPGA's ports behind it
+among them -- are memory zeroed for each call, and each read and each
+write of them is recorded; but the registers the polled routines wait
+on read as the data sheets say the device shows them, by what it has
+done (`harness.Status`): the DUART's SRA and SRB with TxRDY and TxEMT,
+the SCI's SCSR with TDRE and TC, the QSPI's SPSR with SPIF and its
+SPCR1 with SPE clear (MC68681; MC68331UM D.4.6, D.4.13, 6.3.5.1), each
+after the case's busy polls of it since the call's start or the write
+that starts the device again (TB, SCDR, SPCR1), and SRA, SRB and SCSR
+with RxRDY or RDRF for the case's first reads, a framing error beside
+it in some cases; and the DUART's input port reads a case's sequence,
+one that bounces before it settles among them, which
+`duart_input_debounced` reads until ten reads agree; and the Z3815A
+4010's switch word at `0x302000`, which the others never read, a word
+a case, clear, all set, bits 4 and 5 alone and three mixes
+(`harness.SWITCH_WORD`).  The EEPROM's
+write cycle is modeled too, its part not identified: after a write,
+the case's busy reads of the cell give its complement and the next
+its value, or, in a failing case, every read the complement; its
+writes are effects, and its reads from the call's first write on,
+where the routines poll it.  The cases' devices
+(`harness.DEVICE_CASES`), by the case, are ready at once with nothing
+waiting in the first, as before any was modeled, then busy for one to
+five polls, with characters waiting, and failing.  So a poll's count
+and order, `qspi_send`'s reads of SPSR, the debounce's reads and the
+EEPROM's polls, are compared, not only what the routine leaves.  The
+kernel calls and device reads and writes, in order, are a call's
+effects, which the two calls must make alike; a
+service the harness does not model stops a call, as an unmapped
+address does.  A trap whose handler never comes back -- `#5`, the
+kernel's return from interrupt, but from an interrupt the harness has
+the case take, below, and `#11` and `#12`, which restart --
+ends a call, as does a zero divide, which the common exception entry,
+with no task's handler set, records before it spins (`restart.md`,
+"The watchdog"), and a write to code.  On the board the
+boot chip select is read only (CSORBT `0x6870`), but chip select 6
+is write only over the same range, and in the Z3805A chip select 7
+over the upper bank's, which CS1 reads (`restart.md`, "The chip
+selects"), so a stray write by the primary reaches the flash's command decoder rather than raising
+a bus error; with no unlock cycle before it the flash ignores it.  The
+harness ends it as a bus error, which keeps a stray pointer from
+passing unseen.  The installer's
+writes to ROM's range are to the flash, as chip selects 6 and 7,
+write only over the two banks' ranges, make them on the board,
+and the flash is modeled (`harness.Flash`): its two pairs of
+AM29F010s, a pair's parts a word's two bytes, each a command state
+machine as AMD's Am29F010B data sheet gives it
+(`third_party/amd/Am29F010B.pdf`;
+`restart.md`, "The installer", "Erase and download"): the unlock cycles, program,
+sector erase with more sectors in its window, chip erase and
+read/reset, and while a program or erase runs, its status, DQ7's
+data polling, DQ6 toggling, DQ3 for an erase, done after the case's
+busy reads, or timed out, DQ5, in a failing case, until a reset.  So
+`installer_flash_program_word`, `:DIAGnostic:ERASe` and
+`:DIAGnostic:DOWNload` run to their end, the flash's contents compared
+after a call as RAM is and its writes, and its reads from the call's
+first write on, effects; the primary's ROM stays read only.  A write
+the parts ignore, to a part reading its array that starts no command,
+a stray pointer's, ends the call there, as one to the primary's ROM
+does.  The Z3815A 4010's flash is one part, 16 bits wide, modeled as
+its code commands it, Intel's command set, the part not identified
+(`harness.WordFlash`; `restart.md`, "Erase and download (Vatican
+installer, read)"): clear status, program, block erase and its
+confirmation, and read array, and while a program or erase runs, its
+status register, done after the case's busy reads, with an error bit
+in a failing case; only the blocks its code erases and reads back are
+modeled, and any other write ends the call.  Its primary writes it
+too, through the two routines its reset unpacks into RAM, which the
+profile's RAM starts with (`Profile.records`), so that its ROM is the
+flash's model and not read only.  A case may take
+an interrupt part way (`harness.Interrupt`), in both copies at the
+same point of each one's own instructions: after the k'th read or
+write of a variable by the routine itself, not by a handler, and every
+so many after, before the next instruction once the mask lets its
+level in, as the CPU32 takes one (MC68331UM 5.8.2): the status
+register copied, supervisor mode, trace off and the mask at the
+level, a four-word frame of format 0 on the supervisor stack, and the
+handler from the vector table at the profile's vector base, the
+device's own vector; and the kernel's return from interrupt, `trap
+#5`, which the firmware's handlers end with, returns from it as `rte`
+does, as the kernel does when the interrupt readied no task to switch
+to.  The interrupt may present registers to its handler and make a
+status register ready.  The QSPI's end of queue (vector 65, level 4,
+as `qsm_init` sets QILR and QIVR) is taken after the first, second or
+third read of `qspi.running` in `qspi_start`'s wait, its handler
+`primary_user_65` clearing it through `qspi_isr`; the DUART's (vector
+67, `duart_ivr_test`'s IVR, its level, not set by software, taken as
+2, the mask the firmware raises around its DUART accesses) after each
+read of `loopback_expect_next` in the loopback test's wait, ISR
+showing TxRDY and then RxRDY as well, TB and RB one register of the
+harness's memory, as local loopback has them, until the text is all
+back; and the periodic interrupt (vector 66, level 5) after
+`interval_wait_reading` sets `interval_tick_wait`, a tick short of the
+one that signals its wait.  Without the `volatile` in `qspi_start`'s
+wait or the loopback's, gcc reads the variable once and spins, and
+the case fails, as does storing `interval_tick_wait` after the wait.
+A case may also lay its arguments at the stack's edge, the caller's
+frame unmapped, so that a read past those the image reads faults:
+`float_raise`'s, each with only the operands its cause reads.  A case
+may start registers its function reads as its caller left them
+(`cpu.h`'s `CPU_CALLERS_REGISTER`) at values it can use, so that one
+read for another shows, and give an SCPI handler's call record another
+input port than the console's: `:DIAGnostic:QUERy:RESPonse?` from
+another port copies the count at A3 of the text at A4 to A2, each a
+buffer of its own, and `os_report_process` and its callers start D5 and
+D6 a kilobyte and more apart.  With `CPU_CALLERS_REGISTER`'s asm
+statement not `volatile`, as before `90b768e`, gcc reads one register
+for two or three and all four fail; they pass with it.
+
+Each case also measures the stack: a write on a stack is its own when
+it lies at or above the stack pointer less 64 bytes, the most one
+instruction pushes (`movem.l` of sixteen registers), so that a pForth
+push on the data stack through A6 is not, and each copy's depth, from
+where its call started the stack, so that gcc's 4-byte argument slots
+do not count, is taken on its own stack and on the supervisor stack a
+task's exceptions take.  A case differs when gcc's goes more than 192
+bytes deeper than the image's, the next 64 bytes above the deepest it
+goes now (`float_raise`'s soft-float frames, 176), or, on a stack with
+a floor, memory of another use below it, more than 16 bytes deeper or
+past a floor the image's stays above.  A console session's floor is the
+pForth data stack's base, `0x70fbc4`, below its 1 KB return stack: the
+image's `mem_rep` leaves 58 bytes of it, gcc's 56, and with
+`libc_doprnt` called, not in line, 4 (and none under gcc 13), which
+fails; a planted 256-byte frame fails anywhere.  The report counts
+the cases deeper than the image's and lists the ten functions that go
+furthest beyond it, each by its deepest case, and the room each console
+session leaves above its floor.  A
+branch to itself, `fatal_error`'s spin, ends a call halted, since no
+interrupt comes but those a case takes;
+and a call still running at its 1000th kernel call, a task's loop,
+ends there, before making it.  A loop that makes no kernel call ends
+where it counts to a count of the function's (`COUNTED_LOOPS`):
+`root_task`'s idle loop at `idle_loops`' 101st write, odd, so that a
+loop counting by more passes it; and an image's own
+(`IMAGE_COUNTED_LOOPS`), which may make kernel calls: the Z3815A 4010's
+`pllp_task` at its ninth pass, the byte `watchdog_pll`'s eleventh
+write, its set-up counting two, so that a walk through its stages is
+compared where it has got to.  Once the loop has read its counter, a
+write of it by any instruction but the one that read it ends the call
+too, as a split increment: the image's is one instruction, `addq.l #1`
+to memory (`0x131dc`), which no interrupt divides, and a load, an add
+and a store would lose a clear made between them, `klok_take_pending`'s
+from the klok task at each 1PPS.  The C increments with `cpu.h`'s
+`cpu_long_increment`, the same instruction.  Two calls that end the same way are
+compared as if they had returned, but for their result, and both
+leave the status register's system byte, its supervisor bit and
+interrupt mask, the same.  What each did to the register on the way,
+its masking and its restore, the system byte after does not show; the
+check reads that from the image's instructions and the C's source, and
+for a function that touches the register or calls
+`set_interrupt_mask` traces it on each case's two runs, the path each
+takes, and compares them (below, "The status
+register").  Two that return leave its condition codes
+the same too where the function's sidecar row returns in them
+(`returns=ccr`), and nowhere else: no function the harness runs has
+one now, the routines that do being register routines, not C
+(`condition codes compared` in the report).  Two calls that return leave alike the
+registers the function's convention keeps for its caller
+(`harness.preserved_registers`): a C function's, the m68k C
+convention's D2 to D7 and A2 to A6, and those its sidecar row's
+`preserves` adds, `float_raise`'s A0 and A1, which its `movem` saves
+(`0x5e940`) for the soft-float routines that call it; another
+convention's only those its `preserves` names, or every one for
+`all`.  A function that runs in a task starts as a task does, in user mode with its interrupts unmasked
+(`TASK_STATUS`), its exceptions taken on a supervisor stack of the
+harness's, so that its `trap #7` and move back of its status register
+show (`root_task`'s, `0x13082` to `0x13098`).  Every task starts so:
+its status register is its record's `+0x44`, which `kernel_create`
+clears (`0x14e5c`) and the kernel's start, service 2, does not set,
+since it takes no mode (`kernel_start`, `0x14ea0`, reads the task and
+its entry); only IDLE's is set, to supervisor mode (`0x15eb4`).  Which
+functions those are the export's direct calls give (`task_context`):
+those reached from a task's entry -- the configuration's `root_entry`,
+`root_task`, each entry `psos_start` is given, the two the pForth code
+starts with service 2 in line, `console_task` (`0x1aedc`, from
+`console_task_create`'s trap at `0x1aec6`) and `forth_spawned_task`
+(`0x19f42`, from `spawn`'s at `0x1a012`), and each SCPI handler, which
+the engine calls through the tree in the SCPI task.  One that nothing
+else reaches runs every case in user mode; one that code in supervisor
+mode may reach too runs every other case in user mode and the rest in
+supervisor mode: a function that nothing calls, an interrupt handler,
+the reset, a console word or a routine reached only through a table, a
+task that opens with service 33 and runs on in supervisor mode,
+`klok_task` (`0x10b1e`) and `spoo_task` (`0x20e5e`) and the
+installer's `spoo_task`, and a function `spoo_run` (`0x20d66`) is
+given, which it calls in its caller's mode before the spool task
+starts and sends to the spool task after (`console_init`, from
+`root_task` and spooled from `scpi_task`).  A function written by
+hand is reached through its decompiled reading's calls, which the
+sidecar lists ("calls", "passed"), not through the hand's.
+Of the functions run, 606 of the primary's and 69 of
+the installer's run in user mode alone, and 224 and 28 in both, figures the report prints and `make check-report-figures` checks against the last one it saved.  The image refers to a handler only from its node's setter
+or query slot, 499 slots in 459 nodes, which only `scpi_call_handler`
+(`0x29642`) calls through, from `scpi_interpret`, from `scpi_task`: no
+console word, spooled request or timer reaches one.  A case of one whose copies both stop at a
+privilege violation is run again in supervisor mode, as a caller in
+supervisor mode would run it; none does.  One of the kernel's ways the
+harness keeps for such a task: service 33, which `klok_task` and
+`spoo_task` open with, returns in supervisor mode, the old status
+register in D0's low word (`kernel_supervisor`, `0x158f6`).  A kernel call's argument, or a message's long, that is
+a C function's gcc copy is recorded as its image copy, the same
+routine: a task's entry for `psos_start`, `scpi_task_create` in
+`scpi_task_start`'s message.  ident finds every name, but in the
+cases `IDENT_FAILS` gives `root_task`, and in the odd cases of each
+creator, a function whose sidecar's calls ask for a task by name and
+create one (`creators_ident_fails`): there it finds none but the
+running task's, error 1 and no record (`kernel_ident`, `0x14eda` to
+`0x14eec`), so that `root_task` goes on past `spoo_task_create` to
+create and start every task, and a creator's create and start, the
+task's name and entry, are compared.  A creator is found, not named,
+since a twin an image adds (the Z3815A 4010's `sci_scpi_task_create`)
+would otherwise find its task in every case and never create it.  And the stack is filled with `0xa5` at a call's start,
+so that a local read before it is written reads the same in both.
+Each function runs eight cases: in the first six a pointer's buffer
+holds bytes, and in the last two longs that are pointers, so that a
+routine given a record of pointers runs on: into memory of the
+harness's own, 64 KB at each address the fill's longs point into from
+`0x31300000`, filled the same way, each 16 bytes text and a NULL.  The
+seventh case's fill is `1010` over, every long of it `0x31303130`,
+which holds itself, so that a list linked through a record's first
+three longs never ends; the eighth's, `10141018101<`, points each of
+those longs at the next one's place and the third at the NULL, so that
+such a list ends (`list_unlink`, `klok_insert_sorted`,
+`region_segment_containing`, `os_report_process`).  That memory, as
+the EEPROM, is filled for each call, compared after it as RAM is, and
+holds no code, so that a jump into either faults.  Then each case
+runs again, poisoned: the bytes of RAM, in zero longs outside the
+kernel model's segments and an overlay's code, that one copy alone
+read in it, or either wrote and neither read, hold values that differ
+by address (`POISONED`), so that a copy reaching another cell than the
+image's, which zeroed RAM gives the same 0, differs on any path a case
+reaches, a given or a state case's as much as the first's; no cell both copies
+read changes, so that two copies alike take the case's path, and a
+case in which the copies touched the same cells is not run again.  Some parameters are
+given the image's own object their callers pass: by its name, an SCPI
+formatter's `output` and the lexer's `input`, the console port's
+object (`0x29e18`), and a header `path`, a buffer set back to a list
+of the tree, as `scpi_path_reset` does, and a `scpi_child_list *`
+that list; and a header's `keyword`, a `scpi_keyword *`, one looked
+up in it: the list and the keyword drawn from the profile's tree as
+the image holds it, every child list from the root down
+(`harness.tree_lists`), by the function's key and the case
+(`harness.header_target`), the keyword one of the list's nodes', short
+or long, one of the list its default child holds, which a lookup
+reaches through the default, or of none, so that a lookup finds a
+node, directly or through the default, or none, below the root as
+much as at it, and a generated tree that differs from ROM's shows (the
+header resolvers' query, which indexes a node's two handlers, is in
+range, 0 or 1).  `scpi_header_step`, which steps into a node's
+children, and the installer's copy run a case more for every node of
+their tree that has children, its list and its keyword
+(`harness.tree_steps`, `STEPPERS`), so that each node's child list
+pointer is read: 147 in the primary's tree and 2 in the installer's.
+A parameter's token, a `scpi_keyword *` named otherwise, is by the
+case a keyword of the main tree's root, short or long, of `:SOURce`,
+or of neither.  A pointer into an object with a twin is the same only
+as one to its twin's place, never as a literal, so that a list or node
+of the C's that is not the twin of the image's differs, where both
+start with a NUL, an empty text.  And by its
+type, `status_object`'s model, one of its registers by the case, its
+queue for a `status_error_queue *`, `aging_curve` for an
+`aging_curve_state *`, `status_screen_snapshot` for a
+`status_snapshot_record *`, and for a `scpi_step *` the first step of
+`:SAMPle:INTeger`'s descriptor, the request's; and
+`os_report_exchange` an exchange from the kernel's list, the case'th,
+as `os_report_exchanges` passes each.  An SCPI handler,
+named for its path, is given what `scpi_call_handler` (`0x29642`)
+passes from the call record `scpi_interpret` builds: its parameters
+start with the word at `+0x22` of each node of its path that holds
+one, as `scpi_header_resolve` (`0x27d80`) lays them, the register
+indexes of the `:STATus` queries (`:OPERation:HARDware` is 2 and 6);
+and its record holds its node, its index, 0 for the setter or 1 for
+the query, an arena, the parameters, the response, the console port as
+input and output and the status model, as `scpi_task` passes them.
+After the path's words, a parameter the node's handler entry takes
+from a choice list holds its kind word, its converter's index, and an
+index into the list's keywords in range, by the case, as
+`scpi_parse_choice` (`0x26460`) gives it, `:DIAGnostic:TEST?`'s test
+among them; and the installer's `:DIAGnostic:TEST?` one of its five
+tests (`HANDLER_VALUES`).  The installer's handlers get such a record
+too, from its tree, its console port and its status model.
+The parser's own routines get such a record for
+`:STATus:OPERation:HARDware:ENABle?` by the names `call`, `items` (its
+node's response items, for `scpi_format_response`), `response` (the
+record's response slot, for `scpi_call_handler`) and `context` (a parser
+context as `scpi_context_init` fills it, for
+`scpi_parse_message_unit`).  And
+`function_check.py` starts the functions that read what their callers
+set with it: `qsort`'s element size and comparator for its sorts and
+swaps, as its one call gives them (2 and `satellite_compare`), and the
+pllc task's request for those that read it after `get_setup_vars`,
+the image's own run on the request `request_x` receives, or for
+`pll_scpi_do_action` on `*TST?`'s action, and for
+`validate_or_doaction`, which `pll_scpi_command` calls on every
+request, each in turn; and the pForth dictionary for
+`pforth_define_word` and `diag_words_define`, the image's own
+`pforth_dictionary_init` run as `console_init` runs it first, since
+with the dictionary pointer null a definition returns at once.  A
+function's states (`STATES`) are what its zeroed RAM never reaches:
+variables each case starts with at a value drawn for it, from a
+generator seeded by the function's key and the case -- its image, region
+and the address of the image's copy, never its name, so that a rename
+draws the same cases (`function_check.draw_key`) -- an lvalue of the C,
+`pll.fine_state`, whose address and size gcc finds, compiled into the
+link as probes -- and routines both copies' calls of which the harness
+answers in their place, leaving variables at drawn values and each
+call's arguments recorded as an effect: `fine` and `enter_holdover`
+start from the stage's states, the fit's sums and the counter's
+reading, `counter_read` gives a drawn reading and `log_event` records
+its code, over 2000 cases of their own each; `root_task` draws
+`pforth_at_startup`, the SCPI task or the pForth console.  And the
+stack report (`task_stack_report`, its SCPI handler and `s_rep_word`)
+starts with the running task's stacks, in turn both, part used
+against the `0xabcd` fill, a user stack alone in a segment, and none,
+the kernel's own supervisor stack part used or all zero; with a user
+stack alone, each frame a `link` makes is filled with the segment's
+address in place of `0xa5`, so that `task_stack_info`'s two unset
+locals hold it wherever each copy puts them (`quirks.md`).  After
+its eight cases a function may run cases of its own (`GIVEN_CASES`),
+where the generated arguments never reach what its callers pass or
+what its body treats apart: `pforth_define_word`'s argument and result
+counts from `diag_words_define`'s table (`hdac_write` takes 2, which
+found its loop's count read back from a register nothing set),
+`bytes_equal_n`'s two strings of one length, `double_to_digits`'
+digit count and mode as `doprnt` passes them, and a subnormal, an
+infinity and a NaN for `frexp`, `modf`, `sqrt`, `log` and `fabs`.
+And, each found by a bug planted in the hand-written C that the
+generated cases let pass: the suffix matchers', primary's and
+installer's, units from the generated tree's tables in ROM and
+suffixes of each length of multiplier, known and not; the number
+converters' numbers about each type's limits, past the tenths each
+tests and past what its arithmetic wraps to; the parameter parsers'
+numbers with a suffix, with and without units; `scpi_parse_text`'s
+tokens for the installer's copy too; a status model of two registers
+below the top for `status_clear_events`, and an error queue in each
+state, its tail wrapping, for `error_queue_pop`; `:SYSTem:LANGuage`'s
+texts in each case, `:DIAGnostic:TEST?`'s every choice and one past,
+the installer's with the boot code's results set; `longjmp`'s buffer
+and values, the status register it restores from the buffer, in every
+case, its trace bits cleared (`JUMP_FUNCTIONS`), as `setjmp`, untraced,
+would leave them, so that the CPU32 does not trace on from it;
+`atexit`'s NULL and full table, `sign_extend_bits`' every kind of
+width, and `console_port_read`'s read errors; each GPS message
+through `gps_request_build`'s encoders; the line readers' echo as a
+routine reading where the image's do, off and 0; `atoi`'s high-bit
+characters; and SCPI lines with high-bit characters, before and in
+a keyword and after a number.  `setjmp`
+leaves D1, A0 and A1 as it found them too (`KEPT_BESIDE`), and the
+kernel's priority service returns an old priority of `0x40`, so that
+`task_set_priority`'s step from it shows.
+A variadic function runs too, its list after its declared arguments,
+each a 4-byte slot, laid out alike for both copies as its callers push
+it (`VARIADIC_CASES`): the printf family is given `vsprintf`'s
+formats with their arguments, those whose output 80 bytes holds for
+the routines whose buffer is 80, and its output is compared where it
+goes, a kernel write's text, the polled DUART's or SCI's writes, or
+the buffer; `log_write` an entry's format and its two longs, with the
+log's cursor and lock set up; `float_raise` each cause's code, float
+and double, arithmetic and math library, with its operands, NaNs quiet
+and not, and underflows' shift counts and mantissas that round, with
+`float_control`'s enables drawn.  And the parser's loop,
+`scpi_interpret` and the installer's copy, runs SCPI sessions
+(`SCPI_SESSIONS`): the console port as its input and output, an arena,
+the trees, and a line of messages in the console's line buffer, which
+the port reads before an empty read of the console, so that the input
+ends; most end the session with `:SYSTem:LANGuage`, whose handler
+returns, `"PFORTH"` for the primary and `"PRIMARY"` for the installer
+(`installer::0x107f92`), and one runs to the kernel call limit.  Each
+session has lines of its own, the primary's `"PRIMARY"`, which does
+nothing, a query whose handler fails, `:LED:ALARm:MINor?`, and what
+follows it, and `:DIAGnostic:TEST?`, the installer's `"PFORTH"`, an
+execution error, and its `:DIAGnostic:TEST?` in range and out; and
+lines from its tree, a query of a node of every child list below the
+root, one with a query handler where the list has one, each by the
+shortest header that reaches it, short forms and every third long,
+each followed by `:SYSTem:ERRor?`, each a message of its own, so that
+a header the C's tree resolves otherwise shows in what the session
+writes (`tree_lines`).  The installer's tree pair is the image's, the
+C's twin, gcc's copy given the C's.
+And `console_init` runs pForth console sessions (`CONSOLE_SESSIONS`,
+`CONSOLE_LINES`), the real interpreter on lines typed at it: each copy
+runs its own `console_init`, which builds the dictionary with its own
+`pforth_define_word` and `diag_words_define` and creates the console's
+task, then its own copy of that task, `console_task`, entered as the
+kernel starts it, its stack the words the create call gave it, in user
+mode.  The kernel words are the image's assembly in both, and the
+diagnostic words each copy's own C, through the wrappers its
+`pforth_define_word` compiled.  The harness models the two devices the
+console reads as their drivers read (`harness.READ`): the string
+device gives the phrase `console_init` set, `0 !iodev`, and the
+console's port, DUART channel B, then gives the session's lines, one a
+read, as `drtb_read` gives a line; the session ends when the lines run
+out or the task deletes itself, as `halt`'s hook has it do.  The output
+is the trap #4 writes, compared in order as any kernel call is, and the
+port's echo of each line, as `drtb_gets` echoes it through
+`duartb.echo` (`0x10313c`): its characters, then CR and LF where the
+line ends within the read's length, nothing when the echo is
+`duartb_echo_none` (`0x1d570`), the settings' echo off (a session
+starts with it unset, so its lines are echoed); each read records the
+echo, the dictionary pointer, the data stack and the user area
+(`harness.ConsoleLine`), compared as effects; and the dictionary, in
+RAM, is compared as RAM.  The report counts the sessions on a line of
+their own: of the 8 console sessions, 8 agree (`make
+check-report-figures` checks the figures).  The sessions: arithmetic and printing in
+decimal and hex, the stack left, a definition used, an unknown word
+part way along a line and a word on the empty stack after it, hex
+numbers, a negative one, the diagnostic words `adc_read` (1 -- 1),
+`hdac_all` (6 -- 0), `hdac_write` (2 -- 0), `dmes_all` (1 -- 0),
+`pr_efc` and `mem_rep` (0 -- 0) and `wr_eeprom` (2 -- 1), `words`, and
+`halt` with a line after it, never read.  No word that would send to the
+GPS engine, reset the unit or halt it is run.
+And the stack between and above the arguments where the original reads
+them holds the same pointers into the pointees in both calls, the
+seventh case's fill, so that a function whose prototype leaves out an
+argument its body reads, a local `in_stack_N` in gcc's C, differs.
+A parameter that
+points at a routine, of a function typedef whose parameters the C
+declares (`printf_function`, `spoo_function`, `dac_measure`,
+`write_function`), is given a routine of the harness's own at
+`0x31400000`, one for each position, the same in both calls, whose call
+is an effect, compared as kernel calls are: a `printf_function` formats
+its arguments with the image's own `vsprintf` (`0x608fe`) into a buffer
+of its own, records the text and returns its length; any other records
+each argument where the image's routines read it, a char or `char_slot`
+at a 2-byte slot's start and a char pointer by its text, and returns
+`0x6b000000`, as a kernel service does.
+
+The installer's functions (`installer::` in the sidecar) run on a
+machine of their own, a profile of the harness's (`harness.Profile`)
+in place of the primary's constants, and are counted apart.  Its RAM
+starts as the entry at `0xa58` leaves it (`restart.md`, "Forced
+installer entry with an unusable primary"): the records unpacked to
+`0x100400`--`0x10aad2`, `decompiled_check.py`'s `installer_records`,
+and ROM's first `0x400` bytes, the boot vector table, copied to
+`0x100000`, its vector base, so that trap #1 and trap #7 take
+`installer_trap_1` (`0x108466`) and `installer_trap_7` (`0x100f32`).
+Its kernel's tables are as `installer_psos_config_init` (`0x1083b6`)
+copies them, from `0x1084da` and `0x108578` to `0x10ab84` and
+`0x10ab60`, and its data area, from `0x10b0c8`, as
+`installer_kernel_init` (`0x1026de`) makes it, run to the same places
+as `kernel_init`, whose bytes it is; its status object, `0x10ad06`, as
+its root task, `installer_root_task` (`0x100d40`), has `0x107a00` make it, passing its address
+to `status_create`'s copy (`0x105d98`), whose model, a register of it
+and its error queue a parameter is given by type as the primary's
+are.  The root task creates no exchange
+itself; its spool's id, at `0x10afbe`, which `0x103efe` creates as
+`"spoo"`, is a distinct id, from which `request_x` receives the SCPI
+task's creator, `0x107886`, at priority `0x19`, as the root task sends
+it (`0x100d20`), and a call's caller's first argument is that name,
+`0x104088`.  Its one device, DUART channel B, writes through
+`0x10380a`, `drtb_write`'s code, and a `printf_function` formats with
+`installer_vsprintf` (`0x10aaa6`).  The arguments' buffers lie at
+`0x900000`, outside RAM, which the installer's code fills, and are
+compared as RAM is, pointers to the same literal or function the same;
+the unpacked image is a place literals lie, as ROM is, and is kept
+read-only: the harness protects whole 4 KB pages, and the image shares its
+first and last with the vectors and its data, so a write there is
+undone and ends the call as one to ROM does.  The primary's other objects,
+from `aging_curve` to the kernel's exchanges, are not given; an SCPI
+handler's record is, from the installer's tree.
+
+Each image has its two profiles, chosen by the image's name
+(`harness.IMAGE_PROFILES`, `harness.image_profiles`), the addresses
+read from that image's own code: the Z3805A 3543B's above, and the
+58503A 3704's (`58503a-3704.md`, "The function check").  The installer's
+records are found in the image wherever they lie (`image_diff.py`'s
+`installer_records`), not at the Z3805A's `0xbbd`.  The tables of
+`function_check.py` and `bridge_check.py` were written for the Z3805A,
+its `BASE_IMAGE`: another image runs every case with them, its
+profile's objects given in place of the Z3805A's, but for what its C
+does not name -- a Preset, or a field one names, an interrupt's watch,
+a hook's routine, a region, a session's buffers, left out -- and for
+`KNOWN` and
+`SET_UP_REQUESTS`, which name the Z3805A's ROM and are its alone; a
+given case's other ROM addresses are still the Z3805A's, given to both
+copies alike.  Another image's known differences are its own, each
+found in its code (`IMAGE_KNOWN`): the 58503A 3704's are the process
+report's D5 share, as the Z3805A's, and its SCPI session's, which
+reaches `:DIAG:OS:PROC?` and whose memory column also starts from the
+D6 each copy of `scpi_interpret` leaves.
+
+In the Z3805A 3543B image this gives 2042 functions, 1700 the
+primary's and 342 the installer's, and every one but the 12 thunks
+decompiles.  137 switches are recovered; `0x24ff2` and `0x25140`, a
+`jmp (d8,PC,D6.w)` with no table load, are not, and need not be: each
+enters an unrolled run of shifts part way, all of it code already
+(`docs/scpi/README.md`).  Every function is named.  The output
+is `third_party/firmware/decompiled/z3805a-3543b/z3805a-3543b.c`.
+
+The project is kept as `third_party/firmware/ghidra/smartclock.gar`,
+a Ghidra archive in Git LFS (install `git-lfs` to fetch it): restore it (File, Restore Project, or ghidra-mcp's
+`restore_project`) to work on it, and archive it over that file after
+work worth keeping.  The archive is made from a bare import done in a
+neutral directory (`/tmp/smartclock/`), since a program records the path
+it was imported from; `tools/ghidra/ArchiveProject.java` archives a
+project without the GUI, as File, Archive Current Project does, run as
+a pre-script of any headless run with the archive to write, the
+projects directory and the project's name.  Run over the bare image, imported raw at zero
+and analyzed, the scripts reproduce the
+checked-in export, sidecar and `.symbols.ld` byte for byte, for every
+image (`make check-export-drift`, below).  `NoSwitch.java` turns Ghidra's Decompiler Switch
+Analysis off before auto-analysis and `SwitchPass.java` runs it once the
+code is disassembled, one switch at a time in address order; the stock
+analyzer applies its results across threads in a `HashSet`'s order, which
+varies from run to run (`../records/firmware-z3815a-4010-waves.md`, "The
+export and the checks").
+`make ghidra-export GHIDRA=... PROJECT=... [IMAGE=...]` runs them for
+an image, or every image, each by the command its document gives, the
+Z3805A 3543B's (below, "Reproducing"),
+which gives the archive's form too, and fails on any script's error.
+`make check-export-drift`, with the same arguments, runs it and fails
+if any committed export, `.c`, sidecar or `.symbols.ld`, differs from
+the fresh one; it is not in CI, which has no Ghidra.
+An exception in a script does not roll
+back what it did, so save the program before each script that changes
+it.
 
 ## Shared C
 
@@ -1657,7 +2550,7 @@ and the restore moved before the hand-on, of which a run catches the
 second alone and the status register's reading and its paths every
 one; and two its paths alone catch: `ram_pattern_test_locked` giving
 `set_interrupt_mask` level 6 for 7, and `eeprom_write_page` masking
-once around its five tries where the image masks in each.  (README.md,
+once around its five tries where the image masks in each.  (above,
 "Hand-written C"; PLAN.md.)
 
 **Other checks**, in `make check-decompiled`:
@@ -1748,7 +2641,7 @@ different reasons fails.  A function is skipped when all its cases
 are; none is.  `installer_status_register_setup`, whose image copy
 wrote unmapped memory through the generated cases' status models, takes
 `status_register_setup`'s given cases, in every image.  The
-user-mode counts are in [`README.md`](README.md#hand-written-c),
+user-mode counts are in "Hand-written C", above,
 checked by `make check-report-figures`.
 
 **Where the figures are found.**  Each figure check finds the
@@ -1774,6 +2667,63 @@ checked alone, the rest of the system the image's or a model.  Device
 and kernel models, written from data sheets and the image, are shared
 by both copies, so a wrong model hides no difference between them, but
 the check is against the model, not the board.
+
+## The CPU
+
+The harness and its checks (`function_check.py`, `libc_check.py`,
+`app_check.py`), the loop trace (`loop_trace.py`) and the GPS fields
+(`gps_fields.py`, and `gps_paths.py` beneath it) run on mc683xx's bare
+CPU32, `mc683xx.Machine` (its `docs/python.md`, "Bare CPU"), the one
+CPU they have (PLAN.md, "A rebuild that runs"), called directly in
+its own vocabulary.  mc683xx's Python
+module is its PyPI release, `mc683xx==0.9.1`, pinned exactly in each
+script's inline metadata and bumped only on purpose, which `uv run`
+installs.  To try an unreleased mc683xx, build its wheel (its
+`docs/python.md`) and, for the run, change the pin by hand to
+`mc683xx @ file:///PATH/TO/WHEEL`:
+
+    make report-decompiled
+    uv run tools/firmware/libc_check.py \
+        third_party/firmware/images/z3805a-3543b.bin
+
+What the harness leaves to the CPU and what it does itself:
+
+- The status register is read and written as it is, and
+  `move (SP)+,SR`, `rtr` and `rte` are the CPU's own; traps #1 and #7
+  are taken by the CPU through the profile's vector table (VBR); the
+  harness notes an interrupt's `rte` at its return.  The other
+  exceptions an instruction raises are intercepted before anything is
+  stacked, PC at the instruction.
+- The devices, the EEPROM and the installer's flash are the
+  `Machine`'s RAM.  Their models answer each operand read as pre-read
+  hooks, leaving memory as it is, and take each write before it is
+  stored as pre-write hooks, the flash's dropping it; a fetch reaches
+  no model.  The memory hooks run once the instruction
+  has ended, with the registers as it began, an overlay code write's
+  bytes taken from the call's start; a long is one access, to a model
+  and to a hook alike.  The hooks pass over the writes of an
+  exception's frame, flagged as stacking.
+- A fault stops the run (`set_stop_on_fault`); a report gives its
+  cause and cycle, `bus error: write`, as mc683xx names them.
+- The GPS fields' trap #7 is taken by the CPU through the image's
+  vectors, and its `rte` is the CPU's; its memory hooks only note what
+  is read.
+- mc683xx runs as the CPU32 does: a word or long at an odd address is
+  an address error (CPU32RM 6.2.3), and the trace bits trace (6.2.10).
+  So a case that reaches one stops at the same exception in both
+  copies and is skipped (every image's `exception_name`, `diag_crash`
+  and `installer_exception_name`, and the 58503B 1.01.04's
+  `command_log_add`).
+
+There is no second CPU to check mc683xx against: a bug of mc683xx's
+that both copies of a function meet alike passes unseen.
+
+The 58503A 3704's report differed in two functions until the link took the
+CPU32's libgcc ("Hand-written C"): `hmon_check_pll_stage`, then
+decompiled and since written by hand, and `hmon_task`, whose gcc
+copies call `__fixunssfsi`, whose 68881
+`fmove.s` in the toolchain's libgcc is a line F exception on the
+CPU32, which has no FPU, and mc683xx has no switch for it.
 
 ## Limits
 

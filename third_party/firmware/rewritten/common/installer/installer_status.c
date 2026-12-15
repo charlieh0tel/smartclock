@@ -2,7 +2,7 @@
  * (`services/status`; status.c has the primary's), on the installer's
  * status model, through status.h's bodies where they read nothing of the
  * installer's own.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* ORs bits into a register's event word and propagates.

@@ -9,7 +9,7 @@
 /* The installer's copies of the DUART's shared routine (`devices/duart`;
  * duart.c has the primary's), which keep the installer's driver records and
  * call its routines. Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Sets the GP port's bits 2 to 4 to a selection, 0 to 6, and returns

@@ -1,7 +1,7 @@
 /* The installer's copies of the soft-float library's exception and its
  * report (`platform/math`; math.c has the primary's), whose bodies
  * libc.h's both share.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Raises a floating-point exception, as float_raise does, on the

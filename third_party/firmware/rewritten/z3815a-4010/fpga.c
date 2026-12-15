@@ -1,5 +1,5 @@
 /* The FPGA's registers that are this image's own, written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `devices/fpga`): fpga_set_bit and
  * fpga_set_field, through fconf_regs and fpga_bits.  The rest of the
  * module -- the loading, fpga_setup and fpga_program, and the readback,
@@ -79,7 +79,7 @@ void fpga_set_field(fpga_bit_index field, uint8_t value) {
 }
 
 /* The FPGA, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `devices/fpga`).  The exported C includes this file after its own, so
  * the types and prototypes it declares are in scope; each function here
  * keeps its generated prototype.  It is the FPGA's loading, fpga_setup

@@ -8,10 +8,10 @@
  * send and the GPS record's averages
  * (docs/records/firmware-z3815a-4010-waves.md, "The function check"); its own
  * request codes; and a diagnostic state of its own, self-test 15's. Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written C";
- * docs/firmware/modules.md, `applications/pll/gps_control`).  The exported C
- * includes this file after its own, so the types and prototypes it declares are
- * in scope; each function here keeps its generated prototype. */
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
+ * C"; docs/firmware/modules.md, `applications/pll/gps_control`).  The exported
+ * C includes this file after its own, so the types and prototypes it declares
+ * are in scope; each function here keeps its generated prototype. */
 
 /* Ticks the self-test pauses between tries. */
 static const uint32_t PLL_GPS_CONTROL_RETRY_TICKS = 0x400;

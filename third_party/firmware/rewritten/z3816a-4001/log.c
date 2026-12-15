@@ -5,7 +5,7 @@
  * reading passes a copy of the text
  * (docs/records/firmware-z3816a-4001-waves.md, "The function check").  Its
  * comments' addresses are the Z3816A's.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. With them, from the 58503A 3704's rewritten/log.c, of
  * its functions, those the Z3816A's code carries (identical or relocated by
  * image_diff, or changed with the same instructions), with the static helpers

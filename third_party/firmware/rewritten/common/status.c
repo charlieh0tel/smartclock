@@ -1,9 +1,9 @@
 /* The SCPI status system -- the status model's registers and
  * conditions, the event and enable words, and the error queue -- written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written C";
- * docs/firmware/structures.md, "The status system").  The exported C includes
- * this file after its own, so the types and prototypes it declares are in
- * scope; each function here keeps its generated prototype. */
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
+ * C"; docs/firmware/structures.md, "The status system").  The exported C
+ * includes this file after its own, so the types and prototypes it declares are
+ * in scope; each function here keeps its generated prototype. */
 
 /* ORs bits into a register's event word and propagates. */
 void status_event_set(status_model* status, status_register* reg,

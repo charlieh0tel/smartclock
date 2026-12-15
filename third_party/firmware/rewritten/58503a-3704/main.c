@@ -1,5 +1,5 @@
 /* The system's start, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/main`): system_init, which primary_start runs before
  * the kernel, restores the preserved region on a warm start and reads
  * the records, and root_task, the kernel's first task, which creates

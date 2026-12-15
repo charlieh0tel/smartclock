@@ -1,7 +1,7 @@
 /* The installer's copies of DUART channel B's driver (`devices/duartb`;
  * duartb.c has the primary's), which keep the installer's driver records and
  * call its routines. Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Writes a string to DUART channel B by interrupt, waiting until it is

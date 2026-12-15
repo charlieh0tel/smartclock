@@ -1,5 +1,5 @@
 /* The EFC DAC's routines, the Z3805A 1.01.03's own.  Written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C");
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C");
  * each keeps its generated prototype. */
 
 /* The efc_write word's: the value to the EFC's DAC, then its strobe, as

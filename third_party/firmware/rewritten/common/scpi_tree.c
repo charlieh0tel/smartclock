@@ -1,5 +1,5 @@
 /* SCPI keyword lookup and header paths, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/scpi/tree`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

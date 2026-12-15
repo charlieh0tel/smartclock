@@ -674,7 +674,7 @@ public class SmartClockExportC extends GhidraScript {
 	 * call it.  So too one that returns in the condition codes or leaves
 	 * results in registers beside its result's, which the hand-written C
 	 * calls in an asm statement of its own, its results staying in its
-	 * caller's registers as in the image (docs/firmware/README.md,
+	 * caller's registers as in the image (docs/firmware/rewrite.md,
 	 * "Hand-written C", register-bound calls).  Null unless every argument
 	 * and the result are in registers.
 	 */
@@ -4249,7 +4249,7 @@ public class SmartClockExportC extends GhidraScript {
 	 * The globals the rewritten= folder's .c files define, tables in ROM
 	 * that hand-written or generated C keeps for the decompiler's
 	 * functions too: their extern is const, and they get no .set, so that
-	 * the decompiler's functions read the C's (docs/firmware/README.md,
+	 * the decompiler's functions read the C's (docs/firmware/rewrite.md,
 	 * "Hand-written C").  A file of data alone, the generated SCPI tree,
 	 * counts as one that defines functions does.
 	 */
@@ -4404,7 +4404,7 @@ public class SmartClockExportC extends GhidraScript {
 	 * The functions the rewritten= folder's .c files define, by name, and
 	 * the file of each: C written by hand in place of the decompiler's,
 	 * which the exported C leaves out, a marker line in its place, and
-	 * includes the files after its own (docs/firmware/README.md,
+	 * includes the files after its own (docs/firmware/rewrite.md,
 	 * "Hand-written C").
 	 */
 	private Map<String, File> rewritten() throws Exception {

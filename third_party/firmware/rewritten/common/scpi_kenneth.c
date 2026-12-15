@@ -1,5 +1,5 @@
 /* The SCPI :KENneth tree (docs/scpi/README.md): its handlers, written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md,
  * `applications/scpi/handlers/kenneth`).  The exported C includes this
  * file after its own, so the types and prototypes it declares are in

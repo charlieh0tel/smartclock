@@ -1,7 +1,7 @@
 /* scpi_source_ptime.c's functions that are this image's own: the rest are
  * common/scpi_source_ptime.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C"); each
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each
  * keeps its generated prototype. */
 
 /* :PTIMe:TDATe:DEFault?, :TDATe:GPS? and :TDATe:UTC?: the clock's year,
@@ -34,7 +34,7 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
 /* scpi_source_ptime.c's functions that are this image's own: the rest are
  * common/scpi_source_ptime.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* :PTIMe:LEAPsecond:DATE?: the pending leap second's year, month and

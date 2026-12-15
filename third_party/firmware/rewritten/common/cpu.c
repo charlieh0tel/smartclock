@@ -1,5 +1,5 @@
 /* C's wrapper of the status register, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `platform/cpu`): it enters supervisor
  * mode with enter_supervisor, trap #7, which returns the status register
  * as it was, and moves a new one in.  The exported C includes this file

@@ -1,7 +1,7 @@
 /* The installer's copies of the SCPI parameters' parsers and matching
  * (`applications/scpi/parameters`; scpi_parameters.c has the
  * primary's), whose bodies, scpi_parameters.h's, both share.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* A string token's text, through value; STATUS_SCPI_INVALID_STRING if

@@ -1,5 +1,5 @@
 /* The SCPI :STATus tree (docs/scpi/README.md): its handlers, written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-
  * written C"; docs/firmware/modules.md,
  * `applications/scpi/handlers/status`).  097-z3801-01, table 4-2, lists
  * the commands.  A register's handlers are shared by :OPERation,

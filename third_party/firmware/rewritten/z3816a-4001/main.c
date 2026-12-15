@@ -1,7 +1,7 @@
 /* From the 58503A 3704's rewritten/main.c, the Z3816A 4001's own beside
  * common/'s: root_task, the kernel's first task, which creates and starts the
  * others, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"), whose reading drops the idle
+ * (docs/firmware/rewrite.md, "Hand-written C"), whose reading drops the idle
  * loop's count.  Its comments' addresses are the Z3816A's.  The exported C
  * includes this file after its own, so the types and prototypes it declares
  * are in scope; each function here keeps its generated prototype. */

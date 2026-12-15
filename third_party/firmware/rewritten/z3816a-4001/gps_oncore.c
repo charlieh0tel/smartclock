@@ -3,7 +3,7 @@
  * longitude's average and keeps the time's status, and the response
  * decoder, which finds the message itself in the framing buffer it is
  * given (docs/records/firmware-z3816a-4001-waves.md, "The function check").
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype.
  * With them, from the 58503A 3704's rewritten/gps_oncore.c, of its
  * functions, those the Z3816A's code carries (identical or relocated by

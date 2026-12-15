@@ -1,5 +1,5 @@
 /* The operating system, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `platform/os`).  The exported C includes this file after its own, so
  * the types and prototypes it declares are in scope; each function here
  * keeps its generated prototype.  It is the kernel's configuration and

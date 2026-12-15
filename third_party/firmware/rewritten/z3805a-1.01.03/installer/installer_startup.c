@@ -9,13 +9,13 @@
 /* The installer's copies of the start-up's path (`platform/startup`;
  * startup.c has the primary's): its start, with the MC68331's modules
  * set up through startup.h's bodies, as the primary's are.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* installer/installer_startup.c's functions that are this image's own: the rest
  * are common/installer/installer_startup.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* Sets the GPT up (installer::0x100c1e). */

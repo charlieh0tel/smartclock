@@ -1,6 +1,6 @@
 /* The SCPI :DIAGnostic tree (docs/scpi/README.md): its handlers, and the
  * hooks and actions pllc runs for its settings, written by hand in place
- * of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `applications/scpi/handlers/diagnostic`).
  * 097-z3801-01, table 4-2, documents :IDENtification:GPSystem?,
  * :LIFetime:COUNt?, :LOG, :ROSCillator:EFControl and :QUERy:RESPonse?;

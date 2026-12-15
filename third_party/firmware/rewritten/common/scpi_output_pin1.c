@@ -2,7 +2,7 @@
  * in each image that includes this file (docs/firmware/rewrite.md, "Shared
  * C", "A file for some images").  An image whose tree has no :OUTPut:PIN1
  * leaves the file out.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* :OUTPut:PIN1:DELay, refused. */

@@ -10,13 +10,13 @@
 /* The installer's handlers of the SCPI common commands, *CLS and *IDN?
  * (`applications/scpi/handlers/common`; scpi_common.c has the
  * primary's), on the installer's status model and identification.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* installer/installer_scpi_common.c's functions that are this image's own: the
  * rest are common/installer/installer_scpi_common.c's, the same in every image
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps its
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps its
  * generated prototype. */
 
 /* *IDN?: the maker, model, serial number and the installer's name, Peru,

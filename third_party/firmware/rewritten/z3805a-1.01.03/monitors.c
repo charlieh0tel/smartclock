@@ -6,7 +6,7 @@
  * (docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks");
  * its comments' addresses are the Z3805A 1.01.03's.  Written by hand in place
  * of the decompiler's, which drops the convert routine's reading and
- * adc_average's value from the calls it makes (docs/firmware/README.md,
+ * adc_average's value from the calls it makes (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype.  hmon_channels
  * (0x235f4) stays the image's ROM data, typed through names.tsv, so its
  * routines are the image's.  With them the 58503B's hmon_channel_step and

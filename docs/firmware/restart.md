@@ -458,7 +458,7 @@ unpacked into `0x100400` to `0x10ac50`.
   `0x40000` `_interpolator_calibration_init`, the primary's code that
   lies there.  The harness runs both to their end on a model of the
   parts' commands and status, comparing the flash's contents after
-  (README.md, "Hand-written C"; `harness.Flash`).
+  (rewrite.md, "Hand-written C"; `harness.Flash`).
 - *Erase and download (Vatican installer, read).*  The Z3815A 4010's
   writes a command in a word's low byte at the address it acts on:
   `0x50` clears the status register, `0x40` and then the word programs

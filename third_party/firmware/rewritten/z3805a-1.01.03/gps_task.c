@@ -5,7 +5,7 @@
  * (docs/firmware/gps.md; docs/firmware/z3805a-1.01.03.md).
  * common/gps_task.c holds what the images share.  Each is read from this
  * image's code, the Z3815A 4010's C where the instructions are its.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/gps/task`).
  * The exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

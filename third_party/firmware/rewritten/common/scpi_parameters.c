@@ -1,5 +1,5 @@
 /* The SCPI parameter parsers and the numeric get and set, written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-
  * written C"; docs/firmware/modules.md, `applications/scpi/parameters`).
  * The exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

@@ -5,7 +5,7 @@
  * fine, the normal loop, holdover and its recovery, and the GPS
  * reference's view (docs/firmware/loop.md;
  * docs/records/firmware-z3815a-4010-waves.md, "The function check"). Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); each keeps its generated prototype.  The floating arithmetic is calls to
  * the image's soft-float routines (docs/firmware/softfloat.md):
  * float_subtract_reversed(a, b) is b - a, float_divide_reversed(a, b) and

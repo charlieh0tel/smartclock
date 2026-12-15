@@ -2,7 +2,7 @@
  * 097-59551-02 show its layout; docs/screen-format-strings.md has its
  * strings): the snapshot status_snapshot takes of the loop and the GPS
  * engine, and the lines status_screen prints from it.  Written by hand
- * in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"; docs/firmware/modules.md, `applications/screen`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

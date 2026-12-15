@@ -1,7 +1,7 @@
 /* The installer's handlers of the SCPI common commands, *CLS and *IDN?
  * (`applications/scpi/handlers/common`; scpi_common.c has the
  * primary's), on the installer's status model and identification.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* *CLS: clears every event word and empties the error queue, the

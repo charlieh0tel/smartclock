@@ -11,13 +11,13 @@
  * rewritten/installer/installer_duartb.c describes the module and holds the
  * rest, installer_console_write_polled among them, which polls the SCI
  * in the Z3815A 4010 (its installer/installer_sci.c).  Written by hand in place
- * of the decompiler's (docs/firmware/README.md, "Hand-written C"); each keeps
+ * of the decompiler's (docs/firmware/rewrite.md, "Hand-written C"); each keeps
  * its generated prototype. */
 
 /* The installer's copies of DUART channel B's driver (`devices/duartb`;
  * duartb.c has the primary's), which keep the installer's driver records and
  * call its routines. Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* DUART channel B's mode registers from the serial settings: parity,

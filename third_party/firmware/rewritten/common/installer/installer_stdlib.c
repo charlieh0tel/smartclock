@@ -1,6 +1,6 @@
 /* The installer's copies of the program's exit (`platform/stdlib`; stdlib.c has
  * the primary's). Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Runs the atexit functions and reports the exit value with its own

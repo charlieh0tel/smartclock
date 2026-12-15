@@ -3,7 +3,7 @@
  * the function check finds the decompiler's reading wrong for, the
  * Z3817A 3752's own (docs/records/firmware-z3817a-3752-waves.md, "The function
  * check"), and its loopback test, read beside the Z3815A 4010's.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * hand in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"); each keeps its generated prototype. */
 
 /* The loopback test's receive on channel A (0x2d7b2). */

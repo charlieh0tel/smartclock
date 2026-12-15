@@ -1,7 +1,7 @@
 /* ti.c's functions that are this image's own: the rest are
  * common/ti.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype.
  *
  * fpga_bits (fpga_bit_table), the entries fpga_set_bit and fpga_set_field

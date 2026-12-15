@@ -1,7 +1,7 @@
 /* The GPS task, gpsm: its state's start, the link's reset, and the steps
  * of its own a request or script runs in place of a message to the
  * engine (docs/firmware/gps.md; docs/firmware/structures.md).  Written
- * by hand in place of the decompiler's (docs/firmware/README.md,
+ * by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/modules.md, `applications/gps/task`).
  * The exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

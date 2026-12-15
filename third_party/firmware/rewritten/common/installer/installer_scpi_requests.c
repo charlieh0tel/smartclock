@@ -2,7 +2,7 @@
  * (`applications/scpi/requests`; scpi_requests.c has the primary's), on
  * the installer's kernel calls and its installer_pllc_exchange, which
  * nothing in the installer sets; nothing calls the requests.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* send_x, pausing so many ticks between tries until it succeeds. */

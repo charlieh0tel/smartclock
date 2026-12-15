@@ -1,7 +1,7 @@
 /* The 58503A's own of the operating system (`platform/os`; common/os.c
  * has the rest): psos_config_init, whose I/O table has three devices,
  * and task_name and object_name, whose names end in a NUL of their own.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 #include <stddef.h>

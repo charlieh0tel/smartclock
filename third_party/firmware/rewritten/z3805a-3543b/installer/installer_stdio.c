@@ -3,7 +3,7 @@
  * installer_duartb, whose layout differs between the images;
  * common/installer/installer_stdio.c has the installer's other
  * formatting routines.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Formats into a buffer through doprnt and sprintf_put and ends it with

@@ -1,7 +1,7 @@
 /* The installer's copies of DUART channel A's driver (`devices/duarta`;
  * duarta.c has the primary's), which keep the installer's driver records and
  * call its routines. Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
 /* Empties channel A's receiver into its ring, noting the ring's least

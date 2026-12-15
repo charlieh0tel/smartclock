@@ -1,6 +1,6 @@
 /* Date and time arithmetic: packed dates and times, day counts and the
  * Modified Julian Day, local and GPS time, written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `services/calendar`).  The exported C
  * includes this file after its own, so the types and prototypes it
  * declares are in scope; each function here keeps its generated

@@ -1,5 +1,5 @@
 /* The 58503B 1.01.04's NV register slots' erase and restore, written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"; docs/firmware/58503b-1.01.04.md, "The NV records"),
  * each keeping its generated prototype.  The decompiler compared the
  * tag's signed char with an int of 0xf0 to 0xff, which gcc takes as

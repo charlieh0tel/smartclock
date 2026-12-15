@@ -1,7 +1,7 @@
 /* The SCI port's driver, the MC68331's serial port and this image's
  * host port, device 0 (docs/firmware/z3816a-4001.md, "The host port"):
  * the routines whose decompiler's reading the function check finds
- * otherwise, written by hand in place of it (docs/firmware/README.md,
+ * otherwise, written by hand in place of it (docs/firmware/rewrite.md,
  * "Hand-written C") from the Z3815A 4010's sci.c and duartb.c, each
  * this image's code: its polled write keeps no transmitting flag, and
  * its line reader is the 58503A 3704's drtb_gets on the SCI's state.

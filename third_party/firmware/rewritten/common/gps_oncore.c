@@ -3,7 +3,7 @@
  * rewritten/gps_oncore.c describes the module and holds the rest,
  * among them gps_receive, which counts in gps_counts, laid out
  * otherwise in the 58503A.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* The XOR of the bytes from start up to end. */

@@ -1,7 +1,7 @@
 /* The boot code's routines (reset at 0x550, its own program ahead of the
  * primary) that are this image's own: the rest are common/boot.c's
  * (docs/firmware/rewrite.md, "Shared C").  Written by hand in place of
- * the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `platform/boot`); each keeps its generated
  * prototype. */
 

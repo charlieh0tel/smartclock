@@ -1,7 +1,7 @@
 /* DUART channel B, the host port, I/O device 0 here: its driver's
  * routines the decompiler's reading fails, its self-test's loopback,
  * and the console's polled writes, written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C";
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/records/firmware-z3805a-1.01.03-waves.md, "The export and the checks").
  * Each is read from this image's code: the Z3805A 3543B's and the Z3815A 4010's
  * C where the instructions are theirs, this image's interrupt masks and fields

@@ -2,7 +2,7 @@
  * (docs/firmware/58503a-3704.md, "The front panel"): its commands, the
  * lines its modes show, its key handler, its task and the start-up show,
  * demonstration and display test.  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"), which reads
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"), which reads
  * the switches through their tables as cases of the tables' offsets,
  * and the angle's double, in the frame, as no argument.  The exported C
  * includes this file after its own, so the types and prototypes it declares are

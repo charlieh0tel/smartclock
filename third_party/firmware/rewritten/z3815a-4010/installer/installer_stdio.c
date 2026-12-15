@@ -3,7 +3,7 @@
  * Z3805A's, and console_read reads the installer's SCI driver;
  * common/installer/installer_stdio.c has the installer's other
  * formatting routines.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); it keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); it keeps its generated
  * prototype. */
 
 /* Formats into a buffer through doprnt and sprintf_put and ends it with

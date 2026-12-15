@@ -193,7 +193,7 @@ function at any of the installer's.  Setup takes both trees' rows as
 `names=` files after the names file's.  The exporter includes it with the hand-written C and drops the
 `.set` of each global it defines, so that the firmware's C, the
 parser's routines among them, reads the tree it defines, not ROM's
-(`docs/firmware/README.md`, "Hand-written C"); the function check
+(`docs/firmware/rewrite.md`, "Hand-written C"); the function check
 proves them on it.  `make check-scpi-tree` compiles it alone with the
 Makefile's m68k flags and compares every object with the image: each
 byte, and each pointer by the address of what it names, the records'
@@ -377,7 +377,7 @@ The converters, `scpi_real_to_text` and the engine are run on known values by
 
     uv run tools/firmware/app_check.py third_party/firmware/images/z3805a-3543b.bin
 
-on mc683xx's MC68331 (`docs/firmware/README.md`, "The CPU").
+on mc683xx's MC68331 (`docs/firmware/rewrite.md`, "The CPU").
 
 ## Between images
 

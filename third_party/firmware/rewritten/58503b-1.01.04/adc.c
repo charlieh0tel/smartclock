@@ -1,7 +1,7 @@
 /* The 58503A 3704's adc.c, copied for the 58503B 1.01.04, adc_read
  * relocated in image_diff's matches (docs/firmware/58503b-1.01.04.md,
  * "The health monitor's channels").  Written by hand in place of the
- * decompiler's (docs/firmware/README.md, "Hand-written C"), which kept
+ * decompiler's (docs/firmware/rewrite.md, "Hand-written C"), which kept
  * the buffers' two pointers apart; each keeps its generated
  * prototype. */
 

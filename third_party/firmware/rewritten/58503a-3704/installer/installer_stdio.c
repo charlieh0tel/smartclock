@@ -4,7 +4,7 @@
  * differs between the images;
  * common/installer/installer_stdio.c has the installer's other
  * formatting routines.  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); it keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); it keeps its generated
  * prototype. */
 
 /* Reads from the console, device 0, and its last read errors

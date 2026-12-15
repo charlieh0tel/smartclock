@@ -115,12 +115,12 @@ FRAME_CONTENTS = struct.Struct(">III")
 # Each register's value at a call's start.
 STARTING = {name: FRAME if name == "A6" else SENTINEL + i for i, name in enumerate(REGISTERS)}
 REBUILT_SIZE = 0x100000
-# The EEPROM, chip select 9's 8 KB (docs/firmware/README.md), erased at a
+# The EEPROM, chip select 9's 8 KB (docs/firmware/rewrite.md), erased at a
 # call's start and compared after it as RAM is.
 EEPROM = 0x400000
 EEPROM_SIZE = 0x2000
 ERASED = b"\xff" * EEPROM_SIZE
-# The primary's vector table (docs/firmware/README.md), which the
+# The primary's vector table (docs/firmware/rewrite.md), which the
 # harness takes an exception through.
 VECTORS = 0x10000
 # trap #n is vector TRAP_VECTORS + n.
@@ -768,7 +768,7 @@ class DeviceRead:
 
 
 # The EEPROM's write cycle, as the harness models it: the part is not
-# identified (docs/firmware/README.md), so a generic byte-write
+# identified (docs/firmware/rewrite.md), so a generic byte-write
 # EEPROM's, polled by reading the cell back: after a write, the case's
 # busy reads of the cell give its value's complement and the next its
 # value, or, where the case fails, every read the complement.  Its
@@ -2266,7 +2266,7 @@ def overlay(convention: dict) -> str | None:
 class Twins:
     """The objects gcc's C defines that have a twin in the image: a table
     the hand-written C keeps in place of the image's, and every record of
-    the generated SCPI tree (docs/firmware/README.md, "Hand-written C";
+    the generated SCPI tree (docs/firmware/rewrite.md, "Hand-written C";
     docs/scpi/README.md, "As C").  A pointer into a C object at an offset
     is the same as one into its twin at that offset, in a call's result,
     in the memory compared after it and in its effects; and where the

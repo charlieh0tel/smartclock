@@ -5,7 +5,7 @@
  * here, its baud rate, its polled and interrupt-driven writes and its
  * reads.  Its two interrupts, installer_sci_interrupt and
  * installer_sci_transmit_end_interrupt, are assembly.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* The signal installer_sci_puts waits on for its string to be out, 0x80

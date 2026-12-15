@@ -4,7 +4,7 @@
  * engine's initialization and survey, the leap second check and its
  * acknowledgment, the console's GPS commands and the GPS self-test
  * (docs/firmware/structures.md, "The GPS request ring").  Written by hand
- * in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"; docs/firmware/modules.md, `applications/pll/gps_control`).  The
  * exported C includes this file after its own, so the types and
  * prototypes it declares are in scope; each function here keeps its

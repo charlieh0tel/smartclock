@@ -2,7 +2,7 @@
  * drtb_ and duartb_ routines), its interrupt, its settings' hooks and
  * its self-tests; its state is docs/firmware/structures.md's "DUART
  * channel B's driver", the registers mc68681.h's, written by hand in
- * place of the decompiler's (docs/firmware/README.md, "Hand-written C";
+ * place of the decompiler's (docs/firmware/rewrite.md, "Hand-written C";
  * docs/firmware/modules.md, `devices/duartb`).  The exported C includes
  * this file after its own, so the types and prototypes it declares are
  * in scope; each function here keeps its generated prototype. */

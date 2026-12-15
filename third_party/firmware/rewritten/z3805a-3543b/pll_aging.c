@@ -1,7 +1,7 @@
 /* The EFC's history and the curv task's aging fit (docs/firmware/loop.md,
  * "The aging fit"; docs/firmware/structures.md, "The aging fit's
  * curve"), written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/pll/aging`).  The exported C includes this file after
  * its own, so the types and prototypes it declares are in scope; each
  * function here keeps its generated prototype.  The floating arithmetic

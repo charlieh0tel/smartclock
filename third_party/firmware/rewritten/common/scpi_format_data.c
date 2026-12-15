@@ -1,7 +1,7 @@
 /* The SCPI :FORMat tree, :FORMat:DATA, the data format of the :ROBin
  * queries' responses (097-59551-02, "Reading Time Stamps"): its
  * handlers, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `applications/scpi/handlers/format`).  The exported C includes this
  * file after its own, so the types and prototypes it declares are in
  * scope; each function here keeps its generated prototype. */

@@ -1,7 +1,7 @@
 /* The functions of duarta.c the images that include this file share, the
  * same in each (docs/firmware/rewrite.md, "Shared C"); each image's own
  * rewritten/duarta.c describes the module and holds the rest.  Written by
- * hand in place of the decompiler's (docs/firmware/README.md,
+ * hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* The loopback test's transmit on channel A. */

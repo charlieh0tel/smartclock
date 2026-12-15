@@ -3,7 +3,7 @@
  * primary's).  The installer, which the boot code unpacks into RAM
  * (docs/firmware/restart.md), has its own kernel and data, so each copy
  * calls the installer's routines and keeps the installer's globals.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* Clears the exception hook and its per-task switch. */

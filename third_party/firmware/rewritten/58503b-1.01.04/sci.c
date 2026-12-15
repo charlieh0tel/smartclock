@@ -7,7 +7,7 @@
  * control, whose error in D7 the decompiler cannot set, its own, and the
  * locked write, with sci_puts' length (docs/firmware/58503b-1.01.04.md, "The
  * SCI and the ACIA").  Written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
+ * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype.  With them, from other images' rewritten C, of its functions,
  * those the 58503B's code carries identical or relocated, with the static
  * helpers they use (docs/firmware/58503b-1.01.04.md, "The link list"); their

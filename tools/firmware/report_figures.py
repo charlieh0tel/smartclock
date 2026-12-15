@@ -61,7 +61,7 @@ module_figures = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module_figures)
 DECOMPILED = ROOT / 'third_party/firmware/decompiled'
 # a sentence's scope where the documents give it once in all, as
-# docs/firmware/README.md, rewrite.md and the top README.md do theirs;
+# docs/firmware/rewrite.md and the top README.md do theirs;
 # an image's own document gives sentences in the words the others' do,
 # found in its scope, the image's name
 ANYWHERE = None

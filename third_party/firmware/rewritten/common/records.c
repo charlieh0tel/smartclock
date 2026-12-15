@@ -1,6 +1,6 @@
 /* The EEPROM's parameter, identification, lifetime and calibration
  * records, written by hand in place of the decompiler's
- * (docs/firmware/README.md, "Hand-written C"; docs/firmware/modules.md,
+ * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `services/records`).  The exported C includes this file after its own,
  * so the types and prototypes it declares are in scope; each function
  * here keeps its generated prototype.  docs/firmware/structures.md

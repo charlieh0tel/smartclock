@@ -1,7 +1,7 @@
 /* The installer's handlers of its SCPI :SYSTem tree, :ERRor? and
  * :LANGuage (`applications/scpi/handlers/system`; scpi_system.c and
  * scpi_misc.c have the primary's), on the installer's error queue.
- * Written by hand in place of the decompiler's (docs/firmware/README.md,
+ * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* :ERRor?'s response: the next error of the queue. */

@@ -1,6 +1,6 @@
 /* The SCPI :SOURce:ROSCillator tree (docs/scpi/README.md): its handlers,
  * and the hooks and actions pllc runs for its settings, written by hand
- * in place of the decompiler's (docs/firmware/README.md, "Hand-written
+ * in place of the decompiler's (docs/firmware/rewrite.md, "Hand-written
  * C"; docs/firmware/modules.md,
  * `applications/scpi/handlers/source_roscillator`).  The exported C
  * includes this file after its own, so the types and prototypes it

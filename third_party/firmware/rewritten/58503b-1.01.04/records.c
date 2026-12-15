@@ -3,7 +3,7 @@
  * (relocated), where the decompiler took the block's floats' bits by
  * their values (docs/firmware/58503b-1.01.04.md, "The calibration
  * block"); and the lifetime record's update, the Z3815A's, as the
- * Z3817A's later C copies it, the same in each image (relocated), whose
+ * Z3817A's C copies it, the same in each image (relocated), whose
  * clock event the decompiler copied from its template a byte at a time
  * into locals gcc does not keep together
  * (docs/records/firmware-58503b-1.01.04-waves.md, "The function check").

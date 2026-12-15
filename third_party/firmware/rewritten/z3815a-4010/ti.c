@@ -2,10 +2,10 @@
  * common/ti.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C").  Written by hand in place of the decompiler's
  * (docs/firmware/README.md, "Hand-written C"); each keeps its generated
- * prototype.  This wave takes the interpolator's calibration, check and
+ * prototype.  They are the interpolator's calibration, check and
  * sample, the counter's reading, calibration and sync, and the
- * interpolator and counter self-tests, which read the selftest record
- * the types wave types; and the FPGA register loads (counter_arm,
+ * interpolator and counter self-tests, which read the selftest record;
+ * and the FPGA register loads (counter_arm,
  * counter_load_registers, interpolator_prepare,
  * counter_configuration_init), which run over eight registers here, not
  * the 58503A's four, over this image's counter_configuration_fields, and

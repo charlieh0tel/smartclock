@@ -740,6 +740,20 @@ connection: &bench
 Either port can be reached through an SSH tunnel, `ssh -L
 2000:localhost:2000 host`, as `tcp://127.0.0.1:2000`.
 
+Under systemd the address goes in a drop-in, since the unit takes
+`/dev/<instance>` from its instance name.  The name is then free:
+
+    sudo systemctl edit smartclockd@z3801a
+
+    [Service]
+    Environment=SMARTCLOCKD_DEVICE=rfc2217://host:2001
+
+    sudo systemctl enable --now smartclockd@z3801a
+
+The daemon's socket is `/run/smartclockd/z3801a/socket`, and when the
+server drops the connection the daemon connects again and sets the
+line again.
+
 A daemon on the receiver's host started with `--listen HOST:PORT` is
 reached as `--daemon tcp://HOST:PORT` instead, leaving the port to it.
 

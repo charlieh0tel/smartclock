@@ -25,9 +25,7 @@ import importlib.util
 import os
 import pathlib
 import re
-import subprocess
 import sys
-import tempfile
 import textwrap
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -1113,33 +1111,6 @@ def note_with(note, text):
     return (note + ' ' if note else '') + '(' + text + ')'
 
 
-def label_sizes(base_folder, types):
-    """Each label type's size, as m68k gcc lays it out from the base's
-    smartclock.h."""
-    types = sorted(types)
-    with tempfile.TemporaryDirectory() as scratch:
-        source = os.path.join(scratch, 'sizes.c')
-        with open(source, 'w') as c:
-            c.write('#include "third_party/firmware/rewritten/%s/types/smartclock.h"\n'
-                    '#include "third_party/firmware/include/mc68331.h"\n'
-                    '#include "third_party/firmware/include/mc68681.h"\n' % os.path.basename(base_folder))
-            for n, t in enumerate(types):
-                c.write('const unsigned long size_%d = sizeof(%s);\n' % (n, t))
-        asm = subprocess.run(['m68k-linux-gnu-gcc', '-mcpu=cpu32', '-S', '-w', '-I', str(ROOT), '-o', '-', source],
-                             capture_output=True, text=True, check=True).stdout
-    sizes, current = {}, None
-    for line in asm.splitlines():
-        m = re.match(r'^size_(\d+):', line)
-        if m:
-            current = int(m.group(1))
-            continue
-        m = re.match(r'^\s+\.long\s+(\d+)', line)
-        if m and current is not None:
-            sizes[types[current]] = int(m.group(1))
-            current = None
-    return sizes
-
-
 class Seeding:
     """The matches of both regions and what the rules make of them:
     code, the base functions and pieces by (region, address); labels,
@@ -1185,7 +1156,7 @@ class Seeding:
                     self.labels[region, item.address] = item
         self.lines = open(os.path.join(base_folder, 'names.tsv')).read().split('\n')
         self.body_start = next(i for i, l in enumerate(self.lines) if l.startswith(BODY_START))
-        self.sizes = label_sizes(base_folder, {
+        self.sizes = image_diff.label_sizes(base_folder, {
             row.split('\t')[5] for row in self.lines if '\tlabel\t' in row and len(row.split('\t')) > 5})
         self.notes = []
         self.place_labels()

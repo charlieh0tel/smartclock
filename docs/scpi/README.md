@@ -55,8 +55,9 @@ which a 58503A answers as a query nonetheless).
 A keyword the image holds as two alias nodes is listed once, in mixed
 case (`:SYSTem:COMMunicate:SERial1`; "Alias nodes" below).
 
-`:SOURce` is an optional header (`z3801a.md`): a path under it
-also answers without it, though only the form with it is listed.
+A keyword a header may leave out, a child list's default child ("How
+it is read"), is listed with the rest: the parser takes `:PTIMe?` for
+`:SOURce:PTIMe:TIME?` (`z3801a.md`).
 
 ## How it is read
 
@@ -80,8 +81,19 @@ A **child list** is:
 
     +0   u16        an id
     +2   u16        how many children
-    +4   u16        flags
+    +4   i16        default_child: the index of the child a header
+                    may leave out, -1 for none
     +6   u32 x n    pointers to the child nodes
+
+The parser uses `default_child` two ways
+(`third_party/firmware/rewritten/common/scpi_tree.h`).  A keyword not
+in the list is looked for in the default child's list, and on down its
+default children, so that the default's keyword may be left out
+(`scpi_tree_node_find_with_defaults`): `:SOURce` at the root, `STATe`,
+`EVENt`, `READ`, `DATA` and `TIME` below.  And a header whose node has
+no handler of the kind asked for resolves down the default children to
+the first that has one (`scpi_tree_header_resolve`):
+`:STATus:OPERation?` resolves to `:STATus:OPERation:EVENt?`.
 
 The parser keeps two pointers side by side: one to the common-command
 list (`*CLS` to `*WAI`) and one to the main tree.  `dump-scpi` finds

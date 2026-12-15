@@ -9,12 +9,16 @@
 // as well.  Playwright's own Chromium is in node_modules
 // (PLAYWRIGHT_BROWSERS_PATH=0), not the home directory.
 
+import path from "node:path";
+
 import { defineConfig } from "@playwright/test";
 
 import { PANEL_PORT } from "./panel-fake.mjs";
 
 const PORT = 9982;
 const ROOT = "../../../..";
+// Where cargo puts its output, as cargo reads it from the environment.
+const TARGET = path.resolve(ROOT, process.env.CARGO_TARGET_DIR ?? "target");
 const IMAGES = `${ROOT}/third_party/firmware/images`;
 
 export default defineConfig({
@@ -39,14 +43,14 @@ export default defineConfig({
   webServer: [
     {
       command:
-        `sh -c 'd=$(mktemp -d) && exec ${ROOT}/target/debug/smartclock-web ` +
+        `sh -c 'd=$(mktemp -d) && exec ${TARGET}/debug/smartclock-web ` +
         `--listen 127.0.0.1:${PORT} --run-dir "$d" --log-dir "$d"'`,
       url: `http://127.0.0.1:${PORT}/`,
       reuseExistingServer: false,
     },
     {
       command:
-        `sh -c 'd=$(mktemp -d) && exec ${ROOT}/target/debug/smartclock-emu ${IMAGES}/58503a-3704.bin ` +
+        `sh -c 'd=$(mktemp -d) && exec ${TARGET}/debug/smartclock-emu ${IMAGES}/58503a-3704.bin ` +
         `--eeprom "$d/eeprom.bin" --eeprom-dump ${IMAGES}/eeprom/58503a-3710A01056-eeprom.bin ` +
         `--panel 127.0.0.1:${PANEL_PORT}'`,
       url: `http://127.0.0.1:${PANEL_PORT}/`,

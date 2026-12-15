@@ -427,14 +427,15 @@ with `:SOURce` optional:
 | Z3801A | Z3816A 4001 | 79 of 82 |
 
 Missing from every image checked against the 58503A/B entries: the three
-`:SYNChronization:HOLDover:DURation:THReshold` entries, whose node is
-`:ROSCillator:HOLDover:DURation:MEASurement:THReshold`, and the six
+`:SYNChronization:HOLDover:DURation:THReshold` entries, which the
+parser takes as `:DURation:STATus:THReshold`, `STATus` being
+`:DURation`'s default child, and the six
 `:SYSTem:COMMunicate:SERial1:...` entries, whose settings sit under
 `:SER:RECeive:`; a 58503A answers both table spellings
 (`58503a.md`).  `:DIAGnostic:ERASe` is missing from all but the
 58503B, and `:DIAGnostic:ROSCillator:EFControl:DATA` from 3633 only.
 
 Missing from the images checked against the Z3801A entries: the two
-`:ROSCillator:HOLDover:DURation:THReshold` entries, whose node has
-`MEASurement` between (`z3801a.md`), `:DIAGnostic:ERASe`, and in
+`:ROSCillator:HOLDover:DURation:THReshold` entries, taken as
+`:DURation:STATus:THReshold` likewise (`z3801a.md`), `:DIAGnostic:ERASe`, and in
 3543 `:SYSTem:PON`.

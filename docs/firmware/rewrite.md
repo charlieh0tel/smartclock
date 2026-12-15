@@ -236,41 +236,30 @@ address zero as `68000:BE:32:CPU32` to C, under `analyzeHeadless
 `run_ghidra_script` (7.0.0, at `cf8b12d`), and a seventh,
 optional, surveys what they leave untyped.  Each is meant to be
 run again over its own earlier output; their dry-run modes cover only
-part of what they change.  In order:
+part of what they change.  In order, their arguments the export's
+block's (below, "Reproducing"):
 
 1. `SmartClockSetup.java`.
-2. `SmartClockInstaller.java RECORDS ENTRY`: `0xbbc 0x10135c` for the
-   Z3801A 3543 and Z3805A 3543B (`restart.md`, "Forced installer entry
-   with an unusable primary"); `0xbc4 0x10136c` for the 58503A 3704,
-   whose boot vector 43 is `0xa46`, which calls the unpacker at `0xaa8`
-   (its records at `0xbc4`, 43025 bytes, the count it loads at
-   `0xab0`) and jumps to `0x10136c` (`0xaa2`); its overlay is
-   `installer::0x100000` to `0x10ab75`; and `0x8000 0x1013a6` for the
-   Z3815A 4010, whose boot vector 43 is `0x492`, which unpacks the
-   records at `0x8000` and jumps to `0x1013a6` (`0x8ec`).
-3. `SmartClockSetup.java` again, now over the installer too, with
-   `types=third_party/firmware/rewritten/IMAGE/types/smartclock.h`,
-   `types=third_party/firmware/include/mc68331.h`,
-   `types=third_party/firmware/include/mc68681.h`,
-   `names=third_party/firmware/analysis/IMAGE/names.tsv`, and
-   `names=third_party/firmware/analysis/IMAGE/scpi-tree.tsv` and
-   `names=third_party/firmware/analysis/IMAGE/installer-scpi-tree.tsv`, which
+2. `SmartClockInstaller.java RECORDS ENTRY`, the installer's packed
+   records and the entry the boot code jumps to, each image's values;
+   the Z3805A 3543B's (`restart.md`, "Forced installer entry with an
+   unusable primary").
+3. `SmartClockSetup.java` again, now over the installer too, with the
+   image's `smartclock.h`, `mc68331.h` and `mc68681.h` (`types=`), its
+   `names.tsv`, and its `scpi-tree.tsv` and `installer-scpi-tree.tsv`
+   (`names=`), which
    `make scpi-tree` makes (the SCPI trees' records, and the
    installer's handlers),
-   `scpi=third_party/firmware/analysis/IMAGE/handlers.txt`, which `make handlers`
+   its `handlers.txt` (`scpi=`), which `make handlers`
    writes from `smartclock-cli dump-scpi --handlers IMAGE`, and
-   `pforth=docs/firmware/pforth/IMAGE.txt`.
+   `docs/firmware/pforth/IMAGE.txt` (`pforth=`).
 4. `SmartClockForth.java`.
 5. `SmartClockStackParameters.java`.
 6. `SmartClockFormatStrings.java`.
-7. `SmartClockExportC.java third_party/firmware/decompiled/IMAGE/IMAGE.c
-   defines=third_party/firmware/include/mc68331.h
-   defines=third_party/firmware/include/mc68681.h
-   defines=third_party/firmware/include/psos-signals.h
-   results=third_party/firmware/analysis/IMAGE/results.tsv
-   rewritten=third_party/firmware/rewritten/common
-   rewritten=third_party/firmware/rewritten/IMAGE`, `common/` for an
-   image that shares it.  An image that does not share it yet but
+7. `SmartClockExportC.java`, into `decompiled/IMAGE/IMAGE.c`, with the
+   headers whose `#define`s it copies (`defines=`), `results.tsv`
+   (`results=`) and the folders of hand-written C (`rewritten=`),
+   `common/` for an image that shares it.  An image that does not share it yet but
    calls the routines its headers bind takes
    `headers=third_party/firmware/rewritten/common` before its own
    folder: the export includes common/'s headers and bindings and none
@@ -1966,8 +1955,8 @@ analyzer applies its results across threads in a `HashSet`'s order, which
 varies from run to run (`../records/firmware-z3815a-4010-waves.md`, "The
 export and the checks").
 `make ghidra-export GHIDRA=... PROJECT=... [IMAGE=...]` runs them for
-an image, or every image, each by the command its document gives, the
-Z3805A 3543B's (below, "Reproducing"),
+an image, or every image, by the command and each image's values its
+document gives, the Z3805A 3543B's (below, "Reproducing"),
 which gives the archive's form too, and fails on any script's error.
 `make check-export-drift`, with the same arguments, runs it and fails
 if any committed export, `.c`, sidecar or `.symbols.ld`, differs from
@@ -2821,8 +2810,9 @@ functions two or more images' own C defines, which
 would write of the hand-written files, its `.set` runs are in name
 order, and its sidecar's names and notes
 what it would write of the names files (above, "Shared C");
-`check-ghidra-export` the Ghidra export tool's own tests, and each
-image's export block against the command `make ghidra-export` runs
+`check-ghidra-export` the Ghidra export tool's own tests, and the
+export command and each image's values against the command `make
+ghidra-export` runs
 (below, "Reproducing");
 `check-rename-functions` the rename tool's own tests (above,
 "The rewrite"); `check-unchanged-verdicts` the tests of
@@ -3052,9 +3042,9 @@ fails if the export differs from the one committed; it refuses to start
 while the export differs from `HEAD`, and leaves a fresh export that
 differs in the tree.  It is not in CI, which has no Ghidra.
 
-`tools/firmware/ghidra_export.py` runs the image's block, below for
-the Z3805A 3543B and in its own document for every other image, from
-the repository's root, without `IMAGE` every image's, `JOBS` at once:
+`tools/firmware/ghidra_export.py` runs the block below with an image's
+values, the Z3805A 3543B's below it and every other image's in its own
+document, from the repository's root, without `IMAGE` every image's, `JOBS` at once:
 it imports the bare image and runs every script in order, in one
 session, after auto-analysis, the program saved at the end, into a
 project of its own, `PROJECT/IMAGE` (the block's `"$PROJECT"`), its
@@ -3065,40 +3055,47 @@ the tool reads each log and fails, printing them, on its lines that
 fail it: a script error, a line logged as an error, a Java exception,
 the headless analyzer's report of a failure or an abort, a function
 the exporter failed to decompile, or no report of the import
-succeeding.  The block is the one source of what is the image's own,
-the installer's records and entry and the files of `common/` left out
-(`without=`); the rest is the tool's command, word for word, which
-`make check-ghidra-export` holds every block to, and fails on a block
-given anywhere but its image's document:
+succeeding.  An image's values are the one source of what is its own,
+the image, the installer's records and entry and the files of
+`common/` left out (`without=`, one word to a file); the block is the
+tool's command, word for word, `IMAGE`, `RECORDS`, `ENTRY` and
+`WITHOUT` its shell variables.  `make check-ghidra-export` holds the
+block and every image's values to their form, and fails on a block
+given anywhere but here or values anywhere but their image's document:
 
     "$GHIDRA"/support/analyzeHeadless "$PROJECT" smartclock \
-      -import third_party/firmware/images/z3805a-3543b.bin \
+      -import third_party/firmware/images/$IMAGE.bin \
       -loader BinaryLoader -loader-baseAddr 0 -processor 68000:BE:32:CPU32 \
       -scriptPath tools/ghidra \
       -preScript NoSwitch.java \
       -postScript SwitchPass.java \
       -postScript SmartClockSetup.java \
-      -postScript SmartClockInstaller.java 0xbbc 0x10135c \
+      -postScript SmartClockInstaller.java $RECORDS $ENTRY \
       -postScript SmartClockSetup.java \
-        types=third_party/firmware/rewritten/z3805a-3543b/types/smartclock.h \
+        types=third_party/firmware/rewritten/$IMAGE/types/smartclock.h \
         types=third_party/firmware/include/mc68331.h \
         types=third_party/firmware/include/mc68681.h \
-        names=third_party/firmware/analysis/z3805a-3543b/names.tsv \
-        names=third_party/firmware/analysis/z3805a-3543b/scpi-tree.tsv \
-        names=third_party/firmware/analysis/z3805a-3543b/installer-scpi-tree.tsv \
-        scpi=third_party/firmware/analysis/z3805a-3543b/handlers.txt \
-        pforth=docs/firmware/pforth/z3805a-3543b.txt \
+        names=third_party/firmware/analysis/$IMAGE/names.tsv \
+        names=third_party/firmware/analysis/$IMAGE/scpi-tree.tsv \
+        names=third_party/firmware/analysis/$IMAGE/installer-scpi-tree.tsv \
+        scpi=third_party/firmware/analysis/$IMAGE/handlers.txt \
+        pforth=docs/firmware/pforth/$IMAGE.txt \
       -postScript SmartClockForth.java \
       -postScript SmartClockStackParameters.java \
       -postScript SmartClockFormatStrings.java \
       -postScript SmartClockExportC.java \
-        third_party/firmware/decompiled/z3805a-3543b/z3805a-3543b.c \
+        third_party/firmware/decompiled/$IMAGE/$IMAGE.c \
         defines=third_party/firmware/include/mc68331.h \
         defines=third_party/firmware/include/mc68681.h \
         defines=third_party/firmware/include/psos-signals.h \
-        results=third_party/firmware/analysis/z3805a-3543b/results.tsv \
+        results=third_party/firmware/analysis/$IMAGE/results.tsv \
         rewritten=third_party/firmware/rewritten/common \
-        rewritten=third_party/firmware/rewritten/z3805a-3543b
+        $WITHOUT \
+        rewritten=third_party/firmware/rewritten/$IMAGE
+
+The Z3805A 3543B's values:
+
+    IMAGE=z3805a-3543b RECORDS=0xbbc ENTRY=0x10135c
 
 The export is written in place, its `#include`s of `rewritten/` being
 relative to it.  `SmartClockForth.java` prints `kernel span 00018ed6 -
@@ -3113,7 +3110,7 @@ Over the archive instead, unpack it as File, Restore Project would:
     rm "$PROJECT"/smartclock.rep/JAR_FORMAT
 
 and replace the `-import` and `-loader` lines with `-process
-z3805a-3543b.bin -noanalysis` (and, since it skips auto-analysis, the
+$IMAGE.bin -noanalysis` (and, since it skips auto-analysis, the
 `-preScript NoSwitch.java` line).  That export is identical too once the
 archive has been saved from a deterministic bare import, and so is
 one run over the project a bare import left: each script is run again

@@ -1,6 +1,6 @@
-"""Tests of ghidra_export.py: its arguments, its reading of a log and of
-the documents' export blocks, and an export run by a stand-in for
-analyzeHeadless.
+"""Tests of ghidra_export.py: its arguments, its reading of a log, of
+the documents' export command and of each image's values for it, and
+an export run by a stand-in for analyzeHeadless.
 
     python3 tools/firmware/test_ghidra_export.py
 """
@@ -13,7 +13,8 @@ import tempfile
 import unittest
 
 import ghidra_export
-from ghidra_export import BlockError, Parameters, check_location, log_failures, parse, parse_arguments, prepare, render
+from ghidra_export import (BlockError, Parameters, check_command, check_location, log_failures, parse, parse_arguments,
+                           prepare, render, render_values)
 
 IMAGE = 'z3801a-3543'
 PARAMETERS = Parameters('0xbbc', '0x10135c', ('bytes_equal.c', 'pwma.c'))
@@ -42,67 +43,131 @@ def quietly(function, *arguments):
             return exit.code
 
 
-class Blocks(unittest.TestCase):
-    def test_parameters_read(self):
-        self.assertEqual(parse(document(render(IMAGE, PARAMETERS)), IMAGE, 'doc.md'), PARAMETERS)
+class Values(unittest.TestCase):
+    def test_read(self):
+        self.assertEqual(parse(document(render_values(IMAGE, PARAMETERS)), IMAGE, 'doc.md'), PARAMETERS)
 
     def test_no_without(self):
         bare = Parameters('0x8000', '0x1013a6', ())
-        self.assertEqual(parse(document(render(IMAGE, bare)), IMAGE, 'doc.md'), bare)
+        self.assertEqual(render_values(IMAGE, bare), ['    IMAGE=z3801a-3543 RECORDS=0x8000 ENTRY=0x1013a6'])
+        self.assertEqual(parse(document(render_values(IMAGE, bare)), IMAGE, 'doc.md'), bare)
 
-    def test_followed_in_its_code_block(self):
-        block = render(IMAGE, PARAMETERS) + ['    git diff --stat third_party/firmware/decompiled/z3801a-3543/']
-        self.assertEqual(parse(document(block), IMAGE, 'doc.md'), PARAMETERS)
+    def test_form(self):
+        self.assertEqual(render_values(IMAGE, PARAMETERS), [
+            '    IMAGE=z3801a-3543 RECORDS=0xbbc ENTRY=0x10135c',
+            "    WITHOUT='without=bytes_equal.c",
+            "      without=pwma.c'"])
+
+    def test_beside_other_blocks(self):
+        text = document(render_values(IMAGE, PARAMETERS), ['    make ghidra-export IMAGE=z3801a-3543'])
+        self.assertEqual(parse(text, IMAGE, 'doc.md'), PARAMETERS)
 
     def test_missing(self):
-        with self.assertRaisesRegex(BlockError, '0 export blocks'):
-            parse(document(render('z3815a-4010', PARAMETERS)), IMAGE, 'doc.md')
+        with self.assertRaisesRegex(BlockError, '0 export values blocks'):
+            parse(document(render_values('z3815a-4010', PARAMETERS)), IMAGE, 'doc.md')
 
     def test_twice(self):
-        with self.assertRaisesRegex(BlockError, '2 export blocks'):
-            parse(document(render(IMAGE, PARAMETERS), render(IMAGE, PARAMETERS)), IMAGE, 'doc.md')
+        with self.assertRaisesRegex(BlockError, '2 export values blocks'):
+            parse(document(render_values(IMAGE, PARAMETERS), render_values(IMAGE, PARAMETERS)), IMAGE, 'doc.md')
 
-    def test_word_changed(self):
-        block = [line.replace('SwitchPass.java', 'SwitchPasses.java') for line in render(IMAGE, PARAMETERS)]
-        with self.assertRaisesRegex(BlockError, r"doc\.md:8: .*SwitchPasses\.java.* runs '-postScript SwitchPass\.java"):
+    def test_order_changed(self):
+        block = ['    IMAGE=z3801a-3543 ENTRY=0x10135c RECORDS=0xbbc']
+        with self.assertRaisesRegex(BlockError, r'doc\.md:3: .* set IMAGE ENTRY RECORDS'):
+            parse(document(block), IMAGE, 'doc.md')
+
+    def test_unknown_variable(self):
+        block = ['    IMAGE=z3801a-3543 RECORDS=0xbbc ENTRY=0x10135c JOBS=2']
+        with self.assertRaisesRegex(BlockError, 'set IMAGE RECORDS ENTRY JOBS'):
+            parse(document(block), IMAGE, 'doc.md')
+
+    def test_without_word(self):
+        block = render_values(IMAGE, PARAMETERS)
+        block[1] = block[1].replace('without=', '')
+        with self.assertRaisesRegex(BlockError, 'a word not without=NAME'):
+            parse(document(block), IMAGE, 'doc.md')
+
+    def test_unquoted(self):
+        block = render_values(IMAGE, PARAMETERS)
+        block[-1] = block[-1].removesuffix("'")
+        with self.assertRaisesRegex(BlockError, 'do not parse'):
+            parse(document(block), IMAGE, 'doc.md')
+
+    def test_out_of_form(self):
+        block = ["    IMAGE=z3801a-3543 RECORDS=0xbbc ENTRY=0x10135c WITHOUT='without=bytes_equal.c without=pwma.c'"]
+        with self.assertRaisesRegex(BlockError, r"doc\.md:3: .* their form is 'IMAGE=z3801a-3543 RECORDS=0xbbc"):
             parse(document(block), IMAGE, 'doc.md')
 
     def test_line_added(self):
-        block = render(IMAGE, PARAMETERS)
+        block = render_values(IMAGE, PARAMETERS) + ['    # a comment']
+        with self.assertRaises(BlockError):
+            parse(document(block), IMAGE, 'doc.md')
+
+
+class Command(unittest.TestCase):
+    def test_variables(self):
+        block = render()
+        self.assertEqual(block[1], '      -import third_party/firmware/images/$IMAGE.bin \\')
+        self.assertIn('      -postScript SmartClockInstaller.java $RECORDS $ENTRY \\', block)
+        self.assertEqual(block[-2:], ['        $WITHOUT \\', '        rewritten=third_party/firmware/rewritten/$IMAGE'])
+
+    def test_agrees(self):
+        check_command(document(render()), 'doc.md')
+
+    def test_missing(self):
+        with self.assertRaisesRegex(BlockError, '0 export command blocks'):
+            check_command(document(render_values(IMAGE, PARAMETERS)), 'doc.md')
+
+    def test_twice(self):
+        with self.assertRaisesRegex(BlockError, '2 export command blocks'):
+            check_command(document(render(), render()), 'doc.md')
+
+    def test_word_changed(self):
+        block = [line.replace('SwitchPass.java', 'SwitchPasses.java') for line in render()]
+        with self.assertRaisesRegex(BlockError, r"doc\.md:8: .*SwitchPasses\.java.* runs '-postScript SwitchPass\.java"):
+            check_command(document(block), 'doc.md')
+
+    def test_line_added(self):
+        block = render()
         block.insert(4, '      -postScript Extra.java \\')
         with self.assertRaisesRegex(BlockError, 'Extra.java'):
-            parse(document(block), IMAGE, 'doc.md')
+            check_command(document(block), 'doc.md')
 
     def test_line_dropped(self):
-        block = [line for line in render(IMAGE, PARAMETERS) if '-scriptPath' not in line]
+        block = [line for line in render() if '-scriptPath' not in line]
         with self.assertRaisesRegex(BlockError, 'NoSwitch.java'):
-            parse(document(block), IMAGE, 'doc.md')
+            check_command(document(block), 'doc.md')
 
     def test_ended_early(self):
-        block = render(IMAGE, PARAMETERS)
+        block = render()
         block[10] = block[10].removesuffix(' \\')
         with self.assertRaisesRegex(BlockError, r"doc\.md:13: .* has 'types=third_party/firmware/include/mc68331\.h',"):
-            parse(document(block), IMAGE, 'doc.md')
+            check_command(document(block), 'doc.md')
 
     def test_indent_changed(self):
-        block = [line.replace('      types=', '    types=') for line in render(IMAGE, PARAMETERS)]
+        block = [line.replace('      types=', '    types=') for line in render()]
         with self.assertRaises(BlockError):
-            parse(document(block), IMAGE, 'doc.md')
+            check_command(document(block), 'doc.md')
 
     def test_without_after_own_folder(self):
-        block = render(IMAGE, PARAMETERS)
+        block = render()
         block[-1], block[-2] = block[-2].removesuffix(' \\'), block[-1] + ' \\'
         with self.assertRaises(BlockError):
-            parse(document(block), IMAGE, 'doc.md')
+            check_command(document(block), 'doc.md')
+
+    def test_an_image_instead(self):
+        block = [line.replace('$IMAGE', IMAGE) for line in render()]
+        with self.assertRaisesRegex(BlockError, 'z3801a-3543'):
+            check_command(document(block), 'doc.md')
 
     def test_arguments(self):
         words = ghidra_export.arguments(pathlib.Path('/ghidra'), pathlib.Path('/projects/x'), IMAGE, PARAMETERS)
         self.assertEqual(words[:3], ['/ghidra/support/analyzeHeadless', '/projects/x', 'smartclock'])
-        self.assertIn('SmartClockInstaller.java', words)
+        self.assertIn('third_party/firmware/images/z3801a-3543.bin', words)
         at = words.index('SmartClockInstaller.java')
         self.assertEqual(words[at + 1:at + 3], ['0xbbc', '0x10135c'])
         self.assertEqual(words[-3:], ['without=bytes_equal.c', 'without=pwma.c',
                                       'rewritten=third_party/firmware/rewritten/z3801a-3543'])
+        self.assertFalse([word for word in words if '$' in word])
 
 
 class Logs(unittest.TestCase):

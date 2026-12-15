@@ -80,6 +80,16 @@ def read_names(text, label):
     return addresses
 
 
+def named_addresses(path, names):
+    """The addresses, as integers, that the names file at path gives
+    names; exits if it lacks one."""
+    addresses = read_names(path.read_text(), path)
+    missing = [name for name in names if name not in addresses]
+    if missing:
+        sys.exit('%s: %s gives no %s' % (SCRIPT, path, ', '.join(missing)))
+    return {name: int(addresses[name], 16) for name in names}
+
+
 def every_image():
     """Each image with a names file, in its folder's name order."""
     return [Image(chip_selects.image_title(path.parent.name), read_names(path.read_text(), path.relative_to(ROOT)))

@@ -81,7 +81,7 @@ it says instead that the CPU may be running, and that the unit must be
 reset into BDM before anything else.
 
 `make test-bdm` needs the m68k binutils (`m68k-linux-gnu-gcc`, as the
-firmware's checks do; [`docs/firmware/README.md`](../../docs/firmware/README.md))
+firmware's checks do; [`docs/firmware/rewrite.md`](../../docs/firmware/rewrite.md))
 and uv, which takes `mc683xx` from PyPI at the version the firmware's
 checks pin (the `# dependencies` headers of `tools/firmware/*_check.py`).
 

@@ -2753,6 +2753,216 @@ CPU32, which has no FPU, and mc683xx has no switch for it.
 - **Not run.**  The whole system: no rebuilt image has booted on a
   board.
 
+## The checks in CI
+
+`.github/workflows/firmware.yml` runs the firmware's checks for the
+eight images on every pull request and push to `main`, and when run by
+hand (`workflow_dispatch`), jobs of their own beside
+the Rust CI so that each fails alone: `make check-format-c`,
+`check-types`, `check-module-figures`, `check-scpi-tree`, `check-scpi-figures`,
+`check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
+`check-address-tables`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-softfloat`, `check-libc`,
+`check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
+`check-common`, `check-plain-names`, `check-exports`,
+`check-ghidra-export`, `check-rename-functions`, `check-unchanged-verdicts`,
+`check-rom-pointers` and `check-alone`, both without `IMAGE`, the second compiling each
+hand-written `.c` of every image's export alone after the export's
+declarations and headers (above, "Shared C"), `check-decompiled`,
+`check-link`, which fails if an image does not link from its
+hand-written C and assembly alone, every function required (above, "Hand-written
+C"), and `report-decompiled`, which fails if any function fails and checks
+the figures this document, `58503a-3704.md`,
+`z3801a-3543.md`, `z3815a-4010.md`, `z3817a-3752.md`, `z3816a-4001.md`,
+`58503b-1.01.04.md`, `z3805a-1.01.03.md` and the top `README.md` give from each image's
+function check -- the user-mode and console counts, the agreeing,
+known, skipped and failed functions, the agreeing ones' cases and the
+functions touching the status register --
+and from its link check against the report it writes and the link
+check's summary, so that every function agreeing is
+checked in public.  All but `report-decompiled` run in three jobs
+beside it, each set up alike: `image-diff`, `check-image-diff` alone,
+the longest; `common-gps-fields`, `check-common` and
+`check-gps-fields`, the next longest; and `other-checks`, the rest, so
+that the run takes about as long as `check-image-diff`.
+`IMAGE=z3805a-3543b` is set for the three;
+`check-types`, `check-scpi-tree`, `check-magic-numbers` and
+`check-decompiled` run again with `IMAGE=58503a-3704` and
+`IMAGE=z3801a-3543`, `IMAGE=z3815a-4010`, `IMAGE=z3817a-3752`,
+`IMAGE=z3816a-4001`, `IMAGE=58503b-1.01.04` and `IMAGE=z3805a-1.01.03`, and
+`check-link` runs without `IMAGE`, for the eight,
+as many images at once as the runner has CPUs (`make -j"$(nproc)"`;
+below, "Reproducing"), and `report-decompiled` in a job for each
+of them, the firmware Makefile's `REPORTED_IMAGES` (`make
+reported-images`), each failing if any of its functions fails
+(`58503a-3704.md`, `z3801a-3543.md`, `z3815a-4010.md`,
+`z3817a-3752.md`, `z3816a-4001.md`, `58503b-1.01.04.md` and
+`z3805a-1.01.03.md`, "The function check").  An unfinished image (the
+firmware Makefile's `UNFINISHED_IMAGES`, none now) has its function
+check run without a link check, its figures checked any failed
+functions among them (`report_figures.py --unfinished`), until its link
+check passes.  `check-image-diff`
+checks every diff the firmware Makefile's `IMAGE_DIFFS` lists, each
+seeded image's against its base and the others its document reads,
+the seeded images' names, the 58503A's document's figures and the
+candidate bases' tables of the later images' documents
+(`tools/firmware/base_figures.py`);
+`check-comment-addresses` checks the addresses their C's comments
+cite; and `check-common`, after its own tests, the shared C, `common/`,
+each `common/types/` header some images leave out, each function's
+callees in each image's code against its C's, and that the
+seeded images' `check-layout.c` assert their layouts at their own
+addresses, which its rule 2 compares, and the figures of what
+`common/` holds that the documents quote, and `common-copies.tsv`, the
+functions two or more images' own C defines, which
+`check-common-copies` checks alone (above, "Shared C");
+`check-plain-names` that no function is named for an image
+(above, "The rewrite"); `check-exports` that each export's
+`rewritten in` comments, sidecar and includes are what a fresh export
+would write of the hand-written files, its `.set` runs are in name
+order, and its sidecar's names and notes
+what it would write of the names files (above, "Shared C");
+`check-ghidra-export` the Ghidra export tool's own tests, and each
+image's export block against the command `make ghidra-export` runs
+(below, "Reproducing");
+`check-rename-functions` the rename tool's own tests (above,
+"The rewrite"); `check-unchanged-verdicts` the tests of
+`check-unchanged`'s verdicts (below, "Reproducing"); and
+`check-rom-pointers`, for every image with an export, that each ROM pointer of its hand-written C, a
+literal cast to a pointer or an operand where its copy of a function
+differs from a base's, points at what the image holds there, not at
+what the C was copied from, its exceptions each a row of the image's
+`rom-pointer-allow.tsv` (above, "The verification").
+`check-chip-selects` reads every image's reset code (`restart.md`,
+"The chip selects"), and `check-boards`, which needs only Python,
+checks every board file's chip-select attachments, and the FPGA's
+`wait_states`, against the maps its images' reset code programs
+(`boards/README.md`, "Checking").  `check-address-tables` fills each
+table between an `address_tables.py NAME...` marker and its end
+marker, a row a name and a column each image's address for it from its
+`names.tsv`, `--` where it has none, a column past the images' kept by
+hand, and fails on drift, on a name no image has and on a marker
+without its end (`tools/firmware/address_tables.py`; `make
+address-tables` rewrites them; `softfloat.md`, `loop.md`, `interval.md`,
+`ovens.md`, `psos.md`, `libc.md`, `restart.md`).  None of
+these targets builds the workspace; the workflow's separate `emulator`
+job builds the emulator.
+`other-checks` also runs `make board-atlas`, `make block-diagram` and `make
+coverage`, which need only Python: the board atlas, the block diagram
+and the coverage by model built from their data, and every file and
+section that data cites checked.
+`check-loop-trace` runs both images' own
+`startup_pll` and `pll_normal` on synthetic readings, the
+routines that reach outside the loop's arithmetic stood in for
+(`tools/firmware/loop_trace.py`), and fails if the traces
+`crates/smartclock/tests/loop_firmware.rs` replays against `loop.md`'s
+update law are not what the images give.  `check-loop-constants`
+reads each τ, startup constant, G and holdover-recovery threshold
+that `loop-constants.json` cites from its image, and fails if they
+disagree, or if the tables made from that file in `loop.md` and
+`docs/pages/loop.html` are not what it gives
+(`tools/firmware/loop_constants.py`).  `check-loop-gain` does the same
+for where each image's G comes from and whether the EEPROM's
+calibration block can change it, `loop-gain.json`, and decodes every
+unit's EEPROM in `third_party/firmware/images/eeprom/` by its image's
+rules for the tables' last column (`tools/firmware/loop_gain.py`).  `check-gps-fields` runs each
+Oncore image's own message decoders, notes the bytes of
+each message they read and where they store them, scans the image for
+the functions that read them there, and fails if `gps-fields.tsv`, the
+fields of every message the GPS engine model speaks, names other
+images as a field's readers or a command's senders or gives a field
+another use, if `gps-field-uses.tsv` does not say what each such
+function does with the field, if its rows do not tile a
+message, or if the list of gaps in `gps.md` is not what it gives
+(`tools/firmware/gps_fields.py`; `gps.md`, "The fields").
+`make check-fpga-decoder`
+decodes the FPGA test designs' bitstreams, which XACT built from LCAs
+written for the purpose, and checks each decode against XACT's routed
+LCA (`outputs.md`, "Netlists"), and `make -f tools/fpga/Makefile
+check` checks each FPGA design's decode, netlist, structure and fast
+simulation against `tools/fpga/ref`, and that the explainer and detail
+pages render (`fpga-comparison.md`, "Reproduce"); both need node and clone
+the XC3000 viewer at its pinned commit.  `make check-libc` runs each C
+library routine `libc.md` marks run at its Z3805A 3543B address and
+fails if one disagrees with C's (`tools/firmware/libc_check.py`).
+
+A job for each FPGA image, `readings`, runs its long runs, `make
+-f tools/fpga/Makefile check-readings-of-IMAGE`, beside the rest: each
+run's readings against `tools/fpga/ref`, the figures the traces quote
+(`fpga-comparison.md`, "Reproduce").  A run takes minutes a simulated
+second, so a job may take hours, and a pull request never runs them or
+waits on them.  A push to `main` runs them where anything they read
+changed since the commit before it, `tools/fpga/` or a bitstream
+(`tools/ci/readings-needed BASE` decides, and holds their list), and a
+run by hand always.
+
+A further job, `emulator`, runs `make emulator` beside the others:
+smartclock-emu on mc683xx, its clippy and every test
+([`emulator.md`](../emulator.md)); then `make emulator-slow`, the
+tests ignored as too slow unoptimized, the temporary holdovers.  It
+builds the tests in the `checked` profile (`EMULATOR_PROFILE=checked`),
+optimized with the debug assertions and overflow checks kept, and keeps
+the dependencies' build between runs in rust-cache's cache only, never
+as an artifact.  The Unicorn core, frozen, is not built in CI.  On a
+pull request it and `emulator-wasm` run only where anything they build
+or read changed against its base, as `report-decompiled` does (below):
+`tools/ci/emulator-needed BASE` decides, and holds their list.
+
+On an `ubuntu-26.04` runner each of the three installs `gcc-m68k-linux-gnu` (gcc 15),
+`binutils-m68k-linux-gnu`, `clang-21`, which `check-magic-numbers`
+parses the C with, and the FPGA checks' Icarus Verilog, Yosys and
+poppler-utils, from the archive and uv 0.13.2 through
+`astral-sh/setup-uv`, whose cache holds mc683xx 0.9.1 and Capstone
+5.0.9, each tool's inline dependencies, pinned in the scripts, keyed
+on `tools/firmware/*.py`.  26.04,
+not 24.04, for gcc 15, the one the C is developed with; 24.04's gcc 13
+gives the same figures.  It did not until the C stopped depending on
+what gcc happened to do: the condition codes before an asm statement
+(`quirks.md`, `set_interrupt_mask`), a local never set
+(`fit_quality`), and the stack a pForth word's printing takes, which
+reached the console's data stack (`libc.h`'s `libc_doprnt`).  The
+function check measures the C as a given gcc compiles it, so a gcc
+that changes its code can change the figures.  clang-format is
+`clang-format-21`, named through `CLANG_FORMAT`: 19, 20 and 21 format
+the C alike, and 18 formats three of the files otherwise.  `checks`,
+the required check, passes only if `image-diff`, `common-gps-fields`,
+`other-checks`, the emulator's two jobs, every image's
+`report-decompiled` and every FPGA image's `readings` pass, each
+skipped only where its guard said so, as `readings` always is on a
+pull request.
+
+Not on a branch's own pushes: a branch with a pull request ran the job
+twice for each push, once for the push and once for the pull request,
+at once.  A branch without a pull request is checked only when run by
+hand, from the Actions tab or `gh workflow run firmware.yml --ref
+BRANCH`, or once a pull request is opened.
+
+So `report-decompiled` runs on a pull request only where anything it
+reads changed, but always on a push to `main` and when run by hand.
+`tools/ci/report-decompiled-needed BASE` decides, and holds the one
+list of what it reads: `third_party/firmware/`, the vendored gcc
+source of its libgcc (`third_party/gcc/`), `tools/firmware/`, whose
+scripts pin their Python dependencies, `tools/documents.py`, which
+finds the sentences whose figures it checks (above, "Where the
+figures are found"), both Makefiles,
+`firmware.yml`, which pins the toolchain and uv, and the script
+itself; not the documents.  A change to them alone runs
+`check-figure-anchors` in `other-checks`, which finds every sentence
+`report-decompiled` checks once where it looks, and that every scope
+the documents open is one a check reads, without a report; `main`'s
+full run checks the figures.  It prints `run=true` or `run=false`, to `$GITHUB_OUTPUT` too, and why; with
+nothing changed against `BASE`, the images' jobs are skipped, `checks`
+passes, and a notice says so.  The workflow passes a pull request's base,
+whose history the checkout fetches; a base not found runs it.  A push
+to `main` and a run by hand skip the script and run `report-decompiled`
+in full: `main`'s full run is the backstop for an input missing from
+the list, and for what changed outside the repository since the pull
+request's run, the runner image, the archive's toolchain and the Python
+dependencies.  A local run of CI, which replays the
+workflow's steps, guards the step with the same script:
+
+    tools/ci/report-decompiled-needed --merge-base origin/main | grep -qx run=false \
+        || make -j"$(nproc)" report-decompiled IMAGE=
+
 ## Reproducing
 
 Tools: Ghidra 12.1.4 (only to export again), `git-lfs` for the archive;

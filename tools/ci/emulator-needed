@@ -7,7 +7,7 @@
 #     tools/ci/emulator-needed [BASE | --merge-base REF]
 #
 # .github/workflows/firmware.yml passes a pull request's base, and runs
-# no guard on a push to main or a run by hand (docs/firmware/README.md,
+# no guard on a push to main or a run by hand (docs/firmware/rewrite.md,
 # "The checks in CI").
 set -euo pipefail
 

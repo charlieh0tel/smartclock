@@ -4274,8 +4274,8 @@ public class SmartClockExportC extends GhidraScript {
 	 * The rewritten= folders' .c files, which the C includes after its
 	 * own: those that define functions and those of data alone, each
 	 * folder's sorted, the folders in their arguments' order (the shared
-	 * folder, common/, before the image's own; README.md, "Hand-written
-	 * C").
+	 * folder, common/, before the image's own; docs/firmware/rewrite.md,
+	 * "Hand-written C").
 	 */
 	private List<File> rewrittenSources() {
 		List<File> sources = new ArrayList<>();

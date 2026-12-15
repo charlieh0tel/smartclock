@@ -2170,7 +2170,7 @@ hand (`workflow_dispatch`), jobs of their own beside
 the Rust CI so that each fails alone: `make check-format-c`,
 `check-types`, `check-module-figures`, `check-scpi-tree`, `check-scpi-figures`,
 `check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
-`check-address-tables`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-libc`,
+`check-address-tables`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-softfloat`, `check-libc`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-exports`,
 `check-ghidra-export`, `check-rename-functions`, `check-unchanged-verdicts`,

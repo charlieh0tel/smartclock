@@ -1,7 +1,7 @@
 //! Attaching to a receiver behind an RFC 2217 serial server.
 //!
-//! The server here is the `rfc2217` crate's, in front of the simulator,
-//! and it plays a real line: the receiver hears the client, and the
+//! The server here is the simulator's own (`net::serve_rfc2217`), and
+//! it plays a real line: the receiver hears the client, and the
 //! client hears the receiver, only while the client has asked for the
 //! line settings the receiver is at.  At any others nothing passes, so
 //! the attach probe has to find them.
@@ -13,27 +13,19 @@ use std::net::TcpListener;
 use std::net::TcpStream;
 use std::time::Duration;
 
-use rfc2217::DataBits;
-use rfc2217::FlowControl;
-use rfc2217::Parity;
-use rfc2217::PortSettings;
-use rfc2217::Server;
 use rfc2217::Setting;
-use rfc2217::StopBits;
 use smartclock::attach::attach;
 use smartclock::error::Error;
 use smartclock::session::Config;
 use smartclock::transport::Address;
 use smartclock::transport::rfc2217::Rfc2217Error;
+use smartclock::transport::rfc2217::port_settings;
 use smartclock::transport::serial::Settings;
 use smartclock::types::BaudRate;
 use smartclock::types::Framing;
+use smartclock_sim::net::serve_rfc2217;
 use smartclock_sim::receiver::Receiver;
 use smartclock_sim::transport::SimTransport;
-
-/// How long the server waits for the client before turning to the
-/// receiver.
-const POLL: Duration = Duration::from_millis(10);
 
 /// Telnet's interpret-as-command, subnegotiation begin and end, DO and
 /// DONT, and WILL (RFC 854).
@@ -58,61 +50,12 @@ fn quick() -> Config {
     }
 }
 
-/// A rate and framing as RFC 2217 encodes them.
-fn line(baud: BaudRate, framing: Framing) -> PortSettings {
-    PortSettings {
-        baud_rate: baud.get(),
-        data_bits: match framing {
-            Framing::EightNone => DataBits::Eight,
-            Framing::SevenOdd => DataBits::Seven,
-        },
-        parity: match framing {
-            Framing::EightNone => Parity::None,
-            Framing::SevenOdd => Parity::Odd,
-        },
-        stop_bits: StopBits::One,
-        flow_control: FlowControl::None,
-    }
-}
-
-/// Serve one connection: bytes pass between the client and `port` only
-/// while the client's settings are `at`.
-fn bridge(mut stream: TcpStream, mut port: SimTransport, at: PortSettings) -> std::io::Result<()> {
-    stream.set_nodelay(true)?;
-    stream.set_read_timeout(Some(POLL))?;
-    let mut server = Server::new(PortSettings::default());
-    let mut from_client = [0u8; 512];
-    let mut from_port = [0u8; 512];
-    loop {
-        stream.write_all(&server.take_output())?;
-        match stream.read(&mut from_client) {
-            Ok(0) => return Ok(()),
-            Ok(n) => {
-                let payload = server.receive(&from_client[..n]);
-                while server.poll_event().is_some() {}
-                if server.settings() == at {
-                    port.write_all(&payload)?;
-                }
-            }
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
-                ) => {}
-            Err(e) => return Err(e),
-        }
-        let n = port.read(&mut from_port)?;
-        if server.settings() == at {
-            server.write_data(&from_port[..n]);
-        }
-    }
-}
-
 /// A server in front of `receiver`, which is at `baud` and `framing`.
 fn serve(receiver: Receiver, baud: BaudRate, framing: Framing) -> SocketAddr {
     let port = SimTransport::new(receiver);
+    let at = port_settings(baud, framing);
     listen(move |stream| {
-        let _ = bridge(stream, port.clone(), line(baud, framing));
+        let _ = serve_rfc2217(stream, port.clone(), |_| Some(at));
     })
 }
 

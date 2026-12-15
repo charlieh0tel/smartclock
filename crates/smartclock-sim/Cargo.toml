@@ -14,9 +14,9 @@ workspace = true
 [dependencies]
 clap = { version = "4.6.7", features = ["derive"] }
 jiff = "0.2.37"
+rfc2217 = "0.1.0"
 smartclock = { path = "../smartclock" }
 thiserror = "2.0.21"
 
 [dev-dependencies]
 jiff = "0.2.37"
-rfc2217 = "0.1.0"

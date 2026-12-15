@@ -3,11 +3,21 @@
 //! What the `smartclock-sim` binary serves, and what a test serves when
 //! the thing under test opens its receiver by address rather than being
 //! handed a transport.  `smartclock-emu` serves its emulated ports the
-//! same way.
+//! same way.  A connection is raw bytes ([`serve`]) or RFC 2217
+//! ([`serve_rfc2217`]), which plays a real line: bytes pass only while
+//! the client has asked for the line settings the receiver is at.
 
 use std::io::Read;
 use std::io::Write;
 use std::net::TcpStream;
+use std::time::Duration;
+
+use rfc2217::PortSettings;
+use rfc2217::Server;
+
+/// How long a served connection waits for the client before turning to
+/// the port.
+const POLL: Duration = Duration::from_millis(20);
 
 /// Shuttle bytes between the socket and `port` until the client closes
 /// the connection.
@@ -18,7 +28,7 @@ use std::net::TcpStream;
 /// do, for the socket is read in turns with it.
 pub fn serve(mut stream: TcpStream, mut port: impl Read + Write) -> std::io::Result<()> {
     stream.set_nodelay(true)?;
-    stream.set_read_timeout(Some(std::time::Duration::from_millis(20)))?;
+    stream.set_read_timeout(Some(POLL))?;
     let mut from_client = [0u8; 512];
     let mut from_receiver = [0u8; 512];
     loop {
@@ -27,11 +37,7 @@ pub fn serve(mut stream: TcpStream, mut port: impl Read + Write) -> std::io::Res
             Ok(n) => {
                 port.write_all(&from_client[..n])?;
             }
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
-                ) => {}
+            Err(e) if timed_out(&e) => {}
             Err(e) => return Err(e),
         }
         let n = port.read(&mut from_receiver)?;
@@ -40,6 +46,51 @@ pub fn serve(mut stream: TcpStream, mut port: impl Read + Write) -> std::io::Res
             stream.flush()?;
         }
     }
+}
+
+/// Serve `port` to an RFC 2217 client until it closes the connection:
+/// bytes pass between them only while the client's line settings are
+/// those `receiver` says `port` is at.  `None` from `receiver` is a
+/// line no client's settings match, and nothing passes.
+///
+/// `port` reads as [`serve`]'s does.
+pub fn serve_rfc2217<P: Read + Write>(
+    mut stream: TcpStream,
+    mut port: P,
+    receiver: impl Fn(&P) -> Option<PortSettings>,
+) -> std::io::Result<()> {
+    stream.set_nodelay(true)?;
+    stream.set_read_timeout(Some(POLL))?;
+    let mut server = Server::new(PortSettings::default());
+    let mut from_client = [0u8; 512];
+    let mut from_port = [0u8; 512];
+    loop {
+        stream.write_all(&server.take_output())?;
+        match stream.read(&mut from_client) {
+            Ok(0) => return Ok(()),
+            Ok(n) => {
+                let payload = server.receive(&from_client[..n]);
+                while server.poll_event().is_some() {}
+                if receiver(&port) == Some(server.settings()) {
+                    port.write_all(&payload)?;
+                }
+            }
+            Err(e) if timed_out(&e) => {}
+            Err(e) => return Err(e),
+        }
+        let n = port.read(&mut from_port)?;
+        if receiver(&port) == Some(server.settings()) {
+            server.write_data(&from_port[..n]);
+        }
+    }
+}
+
+/// Whether `error` is a read timing out, which is no bytes yet.
+fn timed_out(error: &std::io::Error) -> bool {
+    matches!(
+        error.kind(),
+        std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+    )
 }
 
 #[cfg(test)]

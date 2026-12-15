@@ -225,7 +225,7 @@ impl BinaryWatch {
 /// The RFC 2217 encoding of a rate and framing, with one stop bit and
 /// no flow control, as [`super::serial::SerialTransport`] opens a local
 /// port.
-fn port_settings(baud: BaudRate, framing: Framing) -> PortSettings {
+pub fn port_settings(baud: BaudRate, framing: Framing) -> PortSettings {
     PortSettings {
         baud_rate: baud.get(),
         data_bits: match framing.data_bits() {

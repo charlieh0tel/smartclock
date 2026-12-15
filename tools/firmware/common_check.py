@@ -394,31 +394,23 @@ class ImageCode:
 # SOFT_FLOAT: the function's code calls the soft-float routines, those
 #   bindings/softfloat.h binds, by other entries than its C's bindings do:
 #   any of them, either way.
-# FINDING: in the image, the function's code (any common/ function's,
-#   where none is named) calls the routine, which its C does not name,
-#   and, where another is given, not the other, which its C names: a
-#   finding not yet fixed (docs/records/firmware-z3815a-4010-waves.md,
-#   "The export and the checks").
-REPEATS, DOES, ADDRESS, SOFT_FLOAT, FINDING = 'repeats', 'does', 'address', 'soft-float', 'finding'
+REPEATS, DOES, ADDRESS, SOFT_FLOAT = 'repeats', 'does', 'address', 'soft-float'
 
 
 @dataclasses.dataclass(frozen=True)
 class CalleeException:
     """A mismatch same_callees allows: its kind (above), the common/
-    function (None for any, FINDING's), the routine, the other routine
-    (FINDING's, or None), the images it holds in (None for every sharing
-    image), and why.  It must match in each of them, or it fails as
-    stale."""
+    function, the routine, the images it holds in (None for every
+    sharing image), and why.  It must match in each of them, or it
+    fails as stale."""
     kind: str
-    function: str | None
+    function: str
     routine: str | None
     reason: str
-    other: str | None = None
     images: tuple | None = None
 
 
 SOFT_FLOAT_BINDINGS = COMMON / 'bindings/softfloat.h'
-Z3815A = ('z3815a-4010',)
 CALLEE_EXCEPTIONS = [
     # The C calls a routine whose code the image repeats in place.
     *(CalleeException(REPEATS, function, 'hms_to_seconds', 'the image repeats hms_to_seconds\' code, '
@@ -454,9 +446,6 @@ CALLEE_EXCEPTIONS = [
     *(CalleeException(SOFT_FLOAT, function, None, 'the image passes the operands by pointer or in place, '
                       'the C\'s bindings in register pairs')
       for function in ('log', 'pow', 'sqrt')),
-    # The Z3815A 4010's findings: its copy of the function calls another
-    # routine than the others' (rule 6 splits it), or its names place the
-    # routine the C calls at the wrong address.
 ]
 
 
@@ -487,11 +476,6 @@ def allow(exception, image, code, name, extra, missing):
         extra[:] = [chain for chain in extra if not routines.intersection(chain)]
         missing -= routines
         return len(extra) + len(missing) < before
-    if exception.kind == FINDING and calls(exception.routine) and (
-            exception.other is None or exception.other in missing):
-        extra[:] = [chain for chain in extra if exception.routine not in chain]
-        missing.discard(exception.other)
-        return True
     return False
 
 
@@ -521,8 +505,7 @@ def same_callees(images, exports, failures):
                 extra = [chain for chain in chains if not (named | reached).intersection(chain)]
                 missing = named - {callee for chain in chains for callee in chain}
                 for exception in exceptions:
-                    if exception.function in (None, name) and allow(exception, export.image, code, name, extra,
-                                                                     missing):
+                    if exception.function == name and allow(exception, export.image, code, name, extra, missing):
                         matched.add((exception, export.image))
                 for chain in extra:
                     failures.append(f'{path.relative_to(ROOT)}: {name} in {export.image} calls {chain[0]}, '
@@ -534,7 +517,7 @@ def same_callees(images, exports, failures):
         for image in exception.images or images:
             if (exception, image) not in matched:
                 failures.append(f'common_check.py: CALLEE_EXCEPTIONS\' {exception.kind} '
-                                f'{exception.function or "any"} {exception.routine or ""} matches nothing in {image}')
+                                f'{exception.function} {exception.routine or ""} matches nothing in {image}')
 
 
 def no_address(failures):

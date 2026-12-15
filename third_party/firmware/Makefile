@@ -57,7 +57,7 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-comment-addresses check-common check-common-copies common-copies check-plain-names check-exports \
 	check-seed-names seed-names check-rename-functions rename-functions \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
-	check-chip-selects chip-selects check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
+	check-chip-selects chip-selects check-address-tables address-tables check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
 	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
 	check-unchanged check-unchanged-verdicts check-ghidra-export ghidra-export check-export-drift
 
@@ -315,6 +315,16 @@ check-chip-selects:
 
 chip-selects:
 	python3 -I $(ROOT)/tools/firmware/chip_selects.py --write
+
+# Fail if a table of names' addresses the documents give between
+# markers is not what each image's names.tsv gives them, or if
+# address_tables.py fails its own tests; address-tables rewrites them.
+check-address-tables:
+	python3 $(ROOT)/tools/firmware/test_address_tables.py
+	python3 -I $(ROOT)/tools/firmware/address_tables.py
+
+address-tables:
+	python3 -I $(ROOT)/tools/firmware/address_tables.py --write
 
 # Fail if a board file's chip-select attachments (boards/*.toml) are not
 # what its images' reset code programs (boards/README.md), if a

@@ -502,12 +502,7 @@ part of what they change.  In order:
    calls the routines its headers bind takes
    `headers=third_party/firmware/rewritten/common` before its own
    folder: the export includes common/'s headers and bindings and none
-   of its C (the Z3817A 3752, the Z3816A 4001 and the 58503B 1.01.04
-   until each joined, `../records/firmware-z3817a-3752-waves.md`,
-   `../records/firmware-z3816a-4001-waves.md` and
-   `../records/firmware-58503b-1.01.04-waves.md`;
-   the Z3816A's installer is entered with `SmartClockInstaller.java
-   0x8000 0x1013a2`, `z3816a-4001.md`).  `without=NAME`
+   of its C (no image takes it now).  `without=NAME`
    leaves out the file of that name from those folders: a header, for
    an image without the device its routines drive, whose registers they
    name, `without=duart.h` for one with no DUART (the 58503B 1.01.04,
@@ -536,7 +531,7 @@ describes, that document's figures and, through `make seed-names`
 Z3815A 4010's folder,
 `third_party/firmware/analysis/z3815a-4010/`, is seeded the same way from the
 58503A's ([`z3815a-4010.md`](z3815a-4010.md)), its `rewritten/` the
-bindings, its trees' C and the C its waves have written, beside
+bindings, its trees' C and the C written by hand, beside
 `common/`, the rest the decompiler's reading; the Z3801A 3543's,
 `third_party/firmware/analysis/z3801a-3543/`, from the Z3805A's
 ([`z3801a-3543.md`](z3801a-3543.md)), its `rewritten/` the Z3805A's
@@ -547,22 +542,20 @@ counterpart of, from the 58503A's as its second base
 ([`z3817a-3752.md`](z3817a-3752.md)), its `rewritten/` the types, begun
 as the Z3815A's and corrected where its export shows otherwise, its
 SCPI trees' C and its own C, written from the bases' copies and the
-decompiler's reading, beside `common/`, which it shares since its
-join.  The Z3816A 4001's,
+decompiler's reading, beside `common/`, which it shares.  The Z3816A 4001's,
 `third_party/firmware/analysis/z3816a-4001/`, is seeded from the 58503A's
 and, for what the 58503A has no counterpart of, from the Z3815A's
 ([`z3816a-4001.md`](z3816a-4001.md)), its `rewritten/` the
 58503A's types, corrected where its export shows otherwise, its SCPI
 trees' C and its own C, written from the bases' copies and the
-decompiler's reading, beside `common/`, which it shares since its
-join.  The 58503B
+decompiler's reading, beside `common/`, which it shares.  The 58503B
 1.01.04's, `third_party/firmware/analysis/58503b-1.01.04/`, is seeded
 from the Z3817A's and, for what the Z3817A has no counterpart of, from
 the Z3816A's as its second base ([`58503b-1.01.04.md`](58503b-1.01.04.md)),
 its `rewritten/` the Z3817A's types, copied and corrected for the
 records its export needed, its SCPI trees' C and its own C, written
 from the bases' copies and the decompiler's reading, beside
-`common/`, which it shares since its join.  The Z3805A 1.01.03's,
+`common/`, which it shares.  The Z3805A 1.01.03's,
 `third_party/firmware/analysis/z3805a-1.01.03/`, is seeded from the
 58503B's and, for what the 58503B has no counterpart of, its Furuno
 code among it, from the Z3815A's as its second base
@@ -570,7 +563,7 @@ code among it, from the Z3815A's as its second base
 Z3805A 3543B's, whose installer it is, its `rewritten/` the 58503B's
 types, corrected where its export shows otherwise, its SCPI trees' C
 and its own C, written from the bases' copies and the decompiler's
-reading, beside `common/`, which it shares since its join.  A change to the Z3805A's `names.tsv`,
+reading, beside `common/`, which it shares.  A change to the Z3805A's `names.tsv`,
 `modules.tsv` or export regenerates them with `make image-diff` in the
 same commit, and the 58503A's tree rows, which its names file shapes,
 with `make scpi-tree IMAGE=58503a-3704`; a seeding rule or exception is changed in
@@ -700,7 +693,7 @@ gives it, `int NAME(void *parameters, void *response, scpi_call *call)`,
 unless its row gives a prototype.
 
 An `entry` row, its name field empty, makes a function at its address
-that no wave has named yet, which keeps Ghidra's name: the 58503A
+that no row names yet, which keeps Ghidra's name: the 58503A
 3704's new functions, which `image_diff.py` finds and `seed_names.py`
 lists, their note the extent and how each was found, many of them
 reached only through a pointer, which analysis does not follow.  Its
@@ -710,7 +703,7 @@ instruction, inside typed data such as a string, or inside another
 function's body, or whose bytes do not disassemble, is reported
 skipped, with why.  Undefined bytes are disassembled from it.  The
 removals of unnamed functions above leave the functions entry rows
-give.  A wave that names one makes its row a `function` row, or a
+give.  A row that names one makes its row a `function` row, or a
 `label` row where image_diff took data for code; an `entry` row that
 gives a name is refused.
 
@@ -2095,13 +2088,12 @@ project without the GUI, as File, Archive Current Project does, run as
 a pre-script of any headless run with the archive to write, the
 projects directory and the project's name.  Run over the bare image, imported raw at zero
 and analyzed, the scripts reproduce the
-checked-in export, sidecar and `.symbols.ld` byte for byte, for every one
-of the four images.  `NoSwitch.java` turns Ghidra's Decompiler Switch
+checked-in export, sidecar and `.symbols.ld` byte for byte, for every
+image (`make check-export-drift`, below).  `NoSwitch.java` turns Ghidra's Decompiler Switch
 Analysis off before auto-analysis and `SwitchPass.java` runs it once the
 code is disassembled, one switch at a time in address order; the stock
 analyzer applies its results across threads in a `HashSet`'s order, which
-varies from run to run, and the Z3815A 4010, named only where seeded, let
-that reach its export (`../records/firmware-z3815a-4010-waves.md`, "The
+varies from run to run (`../records/firmware-z3815a-4010-waves.md`, "The
 export and the checks").
 `make ghidra-export GHIDRA=... PROJECT=... [IMAGE=...]` runs them for
 an image, or every image, each by the command its document gives, the
@@ -2218,9 +2210,7 @@ reported-images`), each failing if any of its functions fails
 firmware Makefile's `UNFINISHED_IMAGES`, none now) has its function
 check run without a link check, its figures checked any failed
 functions among them (`report_figures.py --unfinished`), until its link
-check passes, as the Z3815A 4010's did from its fifth link run and the
-Z3817A 3752's, the Z3816A 4001's, the 58503B 1.01.04's and the Z3805A
-1.01.03's from their joins.  `check-image-diff`
+check passes.  `check-image-diff`
 checks every diff the firmware Makefile's `IMAGE_DIFFS` lists, each
 seeded image's against its base and the others its document reads,
 the seeded images' names, the 58503A's document's figures and the

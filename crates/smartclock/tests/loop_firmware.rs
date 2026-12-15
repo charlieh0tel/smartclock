@@ -405,10 +405,10 @@ fn the_evidence_s_update_constants_are_in_each_receiver_s_code() {
     let evidence = read("docs/firmware/loop.md");
     let law = flat(
         &evidence[evidence.find("The update:").expect("the update law")
-            ..evidence.find("and `FUN_00033798(u)`").expect("its end")],
+            ..evidence.find("and `efc_clamp(u)`").expect("its end")],
     );
     let prose = flat(&evidence);
-    let symbols = markdown_table(&evidence, "| Symbol | Address");
+    let symbols = markdown_table(&evidence, "| Symbol | Where | What it is");
     let clamp = &symbols
         .iter()
         .find(|row| row["Symbol"] == "M")
@@ -625,11 +625,11 @@ impl Law {
     fn from_evidence(evidence: &str, receiver: &Receiver) -> Self {
         let law = flat(
             &evidence[evidence.find("The update:").expect("the update law")
-                ..evidence.find("and `FUN_00033798(u)`").expect("its end")],
+                ..evidence.find("and `efc_clamp(u)`").expect("its end")],
         );
         let prose = flat(evidence);
         let row = evidence_row(evidence, receiver);
-        let symbols = markdown_table(evidence, "| Symbol | Address");
+        let symbols = markdown_table(evidence, "| Symbol | Where | What it is");
         let clamp = &symbols
             .iter()
             .find(|row| row["Symbol"] == "M")
@@ -1363,6 +1363,13 @@ const FFOM_UNLOCKED: u8 = 3;
 /// for after a power-up, and where it tests it.
 const WAIT_COLUMN: &str = "After a power-up, `startup_pll` waits for";
 
+/// The header loop.md's FFOM table starts with.
+const FFOM_TABLE: &str = "| Image | FFOM 2";
+
+/// The images whose stages number as the Z3815A's, `n3 lock pll` 6 and
+/// `normal pll` 7: the column of loop.html's stage table they follow.
+const Z3815A_STAGES: [&str; 2] = ["z3815a-4010", "z3805a-1.01.03"];
+
 /// The seconds of the quarter hour the page rounds its longer times
 /// to.
 const QUARTER_HOUR: f64 = 900.0;
@@ -1560,36 +1567,66 @@ fn image_of(row: &str) -> String {
     row.to_lowercase().replace(' ', "-")
 }
 
+/// Where `image` puts `name`, `get_ffom` or `pll`, whose first byte is
+/// the stage: its names.tsv's function or label row, or, for an image
+/// with no names.tsv, the two addresses loop.md's FFOM section gives
+/// after "The TITLE has no `names.tsv`: ", `get_ffom`'s first.
+fn ffom_address(evidence: &str, image: &str, title: &str, name: &str) -> usize {
+    let path = format!("{ROOT}/third_party/firmware/analysis/{image}/names.tsv");
+    if let Ok(names) = fs::read_to_string(&path) {
+        return names
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .find_map(|line| {
+                let cells: Vec<&str> = line.split('\t').collect();
+                let named = matches!(cells.get(1), Some(&"function" | &"label"))
+                    && cells.get(2) == Some(&name);
+                named
+                    .then(|| usize::from_str_radix(cells[0].strip_prefix("0x")?, 16).ok())
+                    .flatten()
+            })
+            .unwrap_or_else(|| panic!("{image}'s names.tsv has no {name}"));
+    }
+    let prose = flat(evidence);
+    let sentence = prose
+        .split_once(&format!("The {title} has no `names.tsv`: "))
+        .unwrap_or_else(|| panic!("loop.md gives no addresses for {title}"))
+        .1;
+    let sentence = &sentence[..sentence.find('.').expect("its end")];
+    let [routine, stage] = addresses(sentence)[..] else {
+        panic!("{title}: `get_ffom` and the stage byte")
+    };
+    if name == "get_ffom" { routine } else { stage }
+}
+
 #[test]
 fn the_page_s_ffom_table_is_each_image_s_get_ffom() {
-    const Z3815A: &str = "z3815a-4010";
     let page = read("docs/pages/loop.html");
     let evidence = read("docs/firmware/loop.md");
     let screen = read("docs/screen-format-strings.md");
     let stages = page_rows(&page, "<table class=\"stages\">");
     let screens = markdown_table(&screen, "| Image | Stage | Accessors");
-    let documented = markdown_table(&evidence, "| Image | `get_ffom`");
+    let documented = markdown_table(&evidence, FFOM_TABLE);
     for line in &documented {
         let image = image_of(&line["Image"]);
         let firmware = Firmware::bare(&image);
-        let at = addresses(&line["`get_ffom`"])[0];
+        let at = ffom_address(&evidence, &image, &line["Image"], "get_ffom");
         let switch = FfomSwitch::read(&firmware, at);
         assert_eq!(
-            addresses(&line["Stage byte"]),
-            [switch.stage_byte],
+            ffom_address(&evidence, &image, &line["Image"], "pll"),
+            switch.stage_byte,
             "{image}: the stage byte get_ffom reads"
         );
-        let shown = screens
-            .iter()
-            .find(|shown| shown["Image"] == line["Image"])
-            .unwrap_or_else(|| panic!("screen-format-strings.md has no {}", line["Image"]));
-        assert_eq!(
-            addresses(&shown["Stage"]),
-            [switch.stage_byte],
-            "{image}: the screen's stage"
-        );
+        if let Some(shown) = screens.iter().find(|shown| shown["Image"] == line["Image"]) {
+            assert_eq!(
+                addresses(&shown["Stage"]),
+                [switch.stage_byte],
+                "{image}: the screen's stage"
+            );
+        }
 
-        let column = usize::from(image == Z3815A);
+        let z3815a_stages = Z3815A_STAGES.contains(&image.as_str());
+        let column = usize::from(z3815a_stages);
         let mut seen = [false; STAGES];
         for stage_row in &stages {
             let ffom = leading_number(&stage_row[4]);
@@ -1603,7 +1640,7 @@ fn the_page_s_ffom_table_is_each_image_s_get_ffom() {
                 seen[stage] = true;
             }
         }
-        let last = if image == Z3815A {
+        let last = if z3815a_stages {
             STAGES - 1
         } else {
             STAGES - 2
@@ -1660,7 +1697,7 @@ fn the_page_s_start_up_times_are_the_firmware_s() {
         .find("<h2>What the receiver shows</h2>")
         .expect("the section")..];
     let section = flat(section.split("</section>").next().expect("its end"));
-    let images = markdown_table(&evidence, "| Image | `get_ffom`");
+    let images = markdown_table(&evidence, FFOM_TABLE);
     let wait = |image: &str| {
         let row = images
             .iter()

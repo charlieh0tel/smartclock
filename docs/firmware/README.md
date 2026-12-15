@@ -2251,7 +2251,7 @@ marker, a row a name and a column each image's address for it from its
 `names.tsv`, `--` where it has none, a column past the images' kept by
 hand, and fails on drift, on a name no image has and on a marker
 without its end (`tools/firmware/address_tables.py`; `make
-address-tables` rewrites them; `softfloat.md`).  None of
+address-tables` rewrites them; `softfloat.md`, `loop.md`).  None of
 these targets builds the workspace; the workflow's separate `emulator`
 job builds the emulator.
 `other-checks` also runs `make board-atlas`, `make block-diagram` and `make

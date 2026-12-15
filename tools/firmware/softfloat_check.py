@@ -33,19 +33,20 @@ import sys
 from fractions import Fraction
 
 import libc_check
+from address_tables import named_addresses
 from libc_check import Machine, float_bits, from_float_bits
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 IMAGE = ROOT / "third_party/firmware/images/58503a-3704.bin"
-# The 3704's routines (softfloat.md's table).
-ROUTINES = {
-    "float_subtract": 0x6129A,
-    "float_add": 0x612BE,
-    "float_multiply": 0x62524,
-    "float_divide": 0x619EA,
-    "float_add_in_place": 0x6128E,
-    "unsigned_to_float": 0x62412,
-}
+NAMES = ROOT / "third_party/firmware/analysis/58503a-3704/names.tsv"
+ROUTINE_NAMES = (
+    "float_subtract",
+    "float_add",
+    "float_multiply",
+    "float_divide",
+    "float_add_in_place",
+    "unsigned_to_float",
+)
 MANTISSA_BITS = 24
 # Random operands per operation, and the seed that picks them.
 RANDOM_CASES = 2000
@@ -167,7 +168,7 @@ def sum_errors(m: Machine, start: float) -> int:
 
 
 def main() -> int:
-    libc_check.ADDRESSES.update(ROUTINES)
+    libc_check.ADDRESSES.update(named_addresses(NAMES, ROUTINE_NAMES))
     with open(IMAGE, "rb") as image:
         m = Machine(image.read())
     if sys.argv[1:2] == ["--sum"]:

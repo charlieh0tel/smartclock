@@ -6,7 +6,10 @@ on names files and documents written here.
 
 import unittest
 
-from address_tables import ABSENT, Image, fill, read_names
+import pathlib
+import tempfile
+
+from address_tables import ABSENT, Image, fill, named_addresses, read_names
 
 PRIMARY = Image('Model 1', {'float_add': '0x100', 'installer_start': 'installer::0x100400'})
 SECOND = Image('Model 2', {'float_add': '0x200'})
@@ -37,6 +40,23 @@ class ReadNames(unittest.TestCase):
     def test_two_addresses(self):
         with self.assertRaises(SystemExit):
             read_names('0x100\tfunction\tf\tread\n0x200\tfunction\tf\tread', 'names.tsv')
+
+
+class NamedAddresses(unittest.TestCase):
+    def names_file(self, text):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = pathlib.Path(directory.name) / 'names.tsv'
+        path.write_text(text)
+        return path
+
+    def test_integers_by_name(self):
+        path = self.names_file('0x100\tfunction\tf\tread\n0x2a\tfunction\tg\tread')
+        self.assertEqual(named_addresses(path, ['g', 'f']), {'g': 0x2A, 'f': 0x100})
+
+    def test_missing_name(self):
+        with self.assertRaises(SystemExit):
+            named_addresses(self.names_file('0x100\tfunction\tf\tread'), ['f', 'g'])
 
 
 class Fill(unittest.TestCase):

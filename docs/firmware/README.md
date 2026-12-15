@@ -2171,7 +2171,7 @@ hand (`workflow_dispatch`), jobs of their own beside
 the Rust CI so that each fails alone: `make check-format-c`,
 `check-types`, `check-module-figures`, `check-scpi-tree`, `check-scpi-figures`,
 `check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
-`check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-libc`,
+`check-address-tables`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-libc`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-exports`,
 `check-ghidra-export`, `check-rename-functions`, `check-unchanged-verdicts`,
@@ -2246,7 +2246,13 @@ what the C was copied from, its exceptions each a row of the image's
 "The chip selects"), and `check-boards`, which needs only Python,
 checks every board file's chip-select attachments, and the FPGA's
 `wait_states`, against the maps its images' reset code programs
-(`boards/README.md`, "Checking").  None of
+(`boards/README.md`, "Checking").  `check-address-tables` fills each
+table between an `address_tables.py NAME...` marker and its end
+marker, a row a name and a column each image's address for it from its
+`names.tsv`, `--` where it has none, a column past the images' kept by
+hand, and fails on drift, on a name no image has and on a marker
+without its end (`tools/firmware/address_tables.py`; `make
+address-tables` rewrites them; `softfloat.md`).  None of
 these targets builds the workspace; the workflow's separate `emulator`
 job builds the emulator.
 `other-checks` also runs `make board-atlas`, `make block-diagram` and `make

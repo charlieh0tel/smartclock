@@ -336,7 +336,7 @@ where
             }
         }
     }
-    Err(ConsoleError::NoLineSettings(settings.path.clone()))
+    Err(ConsoleError::NoLineSettings(settings.device.to_string()))
 }
 
 /// A console on a serial port.
@@ -885,6 +885,7 @@ mod tests {
     use super::read_memory;
     use super::words;
     use crate::session::Config;
+    use crate::transport::Address;
     use crate::transport::Transport;
     use crate::transport::serial::Settings;
     use crate::types::BaudRate;
@@ -1016,7 +1017,7 @@ mod tests {
     /// and garbles everything else, starting from 19200 8N1.
     fn found(reply: &[u8]) -> super::Result<(Settings, Reached)> {
         let settings = Settings {
-            path: "/dev/null".to_owned(),
+            device: Address::parse("/dev/null"),
             baud: BaudRate::B19200,
             framing: Framing::EightNone,
             ..Settings::default()

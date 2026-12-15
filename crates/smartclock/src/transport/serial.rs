@@ -5,6 +5,7 @@ use std::io::Write;
 use std::time::Duration;
 
 use crate::error::Result;
+use crate::transport::Address;
 use crate::transport::Transport;
 use crate::types::BaudRate;
 use crate::types::Framing;
@@ -14,8 +15,8 @@ use crate::types::Framing;
 /// not necessarily the factory default of 9600 8N1.
 #[derive(Debug, Clone)]
 pub struct Settings {
-    /// Device path, such as `/dev/ttyUSB0` or `COM3`.
-    pub path: String,
+    /// Where the receiver is.
+    pub device: Address,
     /// Line rate.  The receiver stores its own, so this is not
     /// necessarily the factory default.
     pub baud: BaudRate,
@@ -29,7 +30,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            path: "/dev/ttyUSB0".to_owned(),
+            device: Address::Serial("/dev/ttyUSB0".to_owned()),
             baud: BaudRate::B19200,
             framing: Framing::EightNone,
             read_timeout: Duration::from_millis(250),
@@ -45,8 +46,9 @@ pub struct SerialTransport {
 }
 
 impl SerialTransport {
-    /// Open the port, at the settings' framing, with no flow control.
-    pub fn open(settings: &Settings) -> Result<Self> {
+    /// Open the port at `path`, at the settings' rate and framing, with
+    /// no flow control.
+    pub fn open(path: &str, settings: &Settings) -> Result<Self> {
         let data_bits = match settings.framing.data_bits() {
             7 => serialport::DataBits::Seven,
             _ => serialport::DataBits::Eight,
@@ -56,7 +58,7 @@ impl SerialTransport {
             Some(true) => serialport::Parity::Odd,
             Some(false) => serialport::Parity::Even,
         };
-        let port = serialport::new(&settings.path, settings.baud.get())
+        let port = serialport::new(path, settings.baud.get())
             .data_bits(data_bits)
             .parity(parity)
             .stop_bits(serialport::StopBits::One)
@@ -65,7 +67,7 @@ impl SerialTransport {
             .open()?;
         Ok(Self {
             port,
-            path: settings.path.clone(),
+            path: path.to_owned(),
         })
     }
 }

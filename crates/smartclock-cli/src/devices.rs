@@ -20,6 +20,7 @@ use smartclock::client::Daemons;
 use smartclock::parse::Identity;
 use smartclock::session::Config;
 use smartclock::transport;
+use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::types::BaudRate;
@@ -345,7 +346,7 @@ where
     F: FnMut(&Settings) -> smartclock::error::Result<T>,
 {
     let settings = Settings {
-        path: path.to_owned(),
+        device: Address::parse(path),
         baud: probe.baud,
         framing: probe.framing,
         ..Settings::default()

@@ -59,7 +59,7 @@ impl<T: Transport> Attached<T> {
             format!(
                 "{} did not answer at {} {}; found it at {} {}, \
                  and read {} entries off its error queue left by the probe",
-                configured.path,
+                configured.device,
                 configured.baud,
                 configured.framing,
                 self.baud,
@@ -162,11 +162,12 @@ fn identify<T: Transport>(mut session: Session<T>, probed: bool) -> Result<(Devi
 }
 
 /// The settings to try: the configured ones, then the fallbacks not
-/// already tried.  Only the configured ones for a receiver on the
-/// network, where the line settings are the bridge's business.
+/// already tried.  Only the configured ones where this end's line
+/// settings do not reach the receiver, as over raw `tcp://`, where they
+/// are the bridge's business.
 pub(crate) fn candidates(settings: &Settings) -> Vec<(BaudRate, Framing)> {
     let configured = (settings.baud, settings.framing);
-    if transport::is_network(&settings.path) {
+    if !settings.device.sets_line() {
         return vec![configured];
     }
     std::iter::once(configured)
@@ -178,6 +179,7 @@ pub(crate) fn candidates(settings: &Settings) -> Vec<(BaudRate, Framing)> {
 mod tests {
     use super::FALLBACKS;
     use super::candidates;
+    use crate::transport::Address;
     use crate::transport::serial::Settings;
     use crate::types::BaudRate;
     use crate::types::Framing;
@@ -213,7 +215,7 @@ mod tests {
     #[test]
     fn a_receiver_on_the_network_is_not_probed() {
         let settings = Settings {
-            path: "tcp://127.0.0.1:5025".to_owned(),
+            device: Address::parse("tcp://127.0.0.1:5025"),
             ..Settings::default()
         };
         assert_eq!(candidates(&settings).len(), 1);

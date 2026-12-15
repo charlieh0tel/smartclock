@@ -36,8 +36,8 @@ this says what each is and where.
   kernel's 183, the exception entries, the soft-float library's
   register routines.  Left as the decompiler's: 12 thunks, each a
   branch Ghidra takes for one.  No C is left as the decompiler's, as
-  the link check finds ("In short"); the last, `installer_cpu_register_test`, an unreferenced `rts` the three
-  images share, is `common/`'s.
+  the link check finds ("In short"); the last, `installer_cpu_register_test`, an unreferenced `rts`, is
+  `common/`'s.
 - Not buildable or flashable.  The C is compiled as one translation
   unit with the export, and the installer's copies share static bodies
   with the primary's through headers, which the real installer, alone
@@ -260,36 +260,7 @@ nothing is taken for common that is not:
    condition.  A function the new image changes leaves `common/` for
    a copy in each sharing image's own C before the new image joins;
    one it lacks may stay, in a file of `common/` its export leaves out
-   (below, "A file for some images").  Until 2026-11-14 an image that
-   shared `common/` took all of it, and a function the new image
-   lacked left too: the
-   Z3817A 3752 sent back the hex DAC, the interpolator and its
-   self-tests, the :OUTPut:PIN1 handlers and the root's unsupported
-   entries, which it lacks, and the FPGA's loader and readback check,
-   the QSPI's FPGA writes, holdover's TI statistics, the self-tests'
-   run over their list, one entry shorter, and the rest its code
-   changes or its data lays otherwise; the Z3816A 4001, the sixth,
-   sent back three, `scpi_query_DIAGnostic_GPSystem_TIME`, whose
-   `gps_time_local_get` gives a fraction too there,
-   `satellite_elevation_azimuth`, whose cell holds a Doppler there,
-   and `diag_pr_1pps`, a console word it lacks, the same code its
-   `pr_satview`; the 58503B 1.01.04, the seventh, sent back
-   the DUART's that it lacks, having an ACIA and the SCI in its place
-   (`duart.c`'s input debounces and `duart_stop`, `duarta.c`'s driver,
-   `drta_send_message` among it, and the two
-   transmit tests, so that `common/duart.c` and `common/duarta.c` went,
-   to come back for the images with a DUART, below), and four its code changes, `exception_name`, which names an
-   unknown vector by its offset, `selftest_request`, which keeps the
-   request's source, `scpi_set_DIAGnostic_GPSystem_UTC`, which takes a
-   number out of range as 1, and `lamp_test_command`, which flashes
-   the lamps first, and with them `holdover_steering_state`, which it
-   lays out without the slope's sums, went from `common/types/` back
-   to each image's `smartclock.h`; the Z3805A 1.01.03, the eighth,
-   sent back three its code changes: `format_level`, which prints a
-   level of none as dashes, `common/screen_level.c` going with it,
-   `pps_init`, which turns the interrupt on through a routine of its
-   own, and `duartb_reconfigure`, which holds the interrupts at level
-   7 (PLAN.md, "a second image is ported by copying the first's work").
+   (below, "A file for some images").
 
 **A file for some images.**  A file of `common/`'s C is shared by every
 image that includes it, which need not be every image: an image's
@@ -385,8 +356,7 @@ shared by the images whose `smartclock.h` includes it, which need not
 be every image, so that a type several images hold the same is
 defined once, not copied into each: `gps_poll_monitor_state.h`, the
 poll monitor's states, is the three images' with one, the 58503B
-1.01.04, the Z3805A 1.01.03 and the Z3816A 4001.  Until 2026-12-10
-every image included every one.
+1.01.04, the Z3805A 1.01.03 and the Z3816A 4001.
 
 - Two or more images include it.
 - If some image leaves it out, each image including it uses it: a
@@ -467,10 +437,8 @@ addresses, which lie in another of the image's globals, fails
 (the Z3815A 4010's `gps_statistics` passed so, asserted at the
 58503A's addresses, inside another of its globals); and a check's record
 may not lie in a label the names leave untyped, unless
-`layout_addresses.py`'s `UNTYPED_HOLDERS` names it with why (none now;
-the Z3815A's `pll` until it was typed), since a check there is as
-unseen (the Z3815A's status snapshots, until typed, held three of the
-base's records' checks).  An aligned instruction counts toward
+`layout_addresses.py`'s `UNTYPED_HOLDERS` names it with why (none
+now), since a check there is as unseen.  An aligned instruction counts toward
 an address only where it names one inside the global the image's
 export declares under the base's global's name: one naming another
 object, the image's routine working on something else or the alignment
@@ -483,13 +451,12 @@ Z3805A's offsets while its `check-layout.c` asserted the Z3805A's
 addresses; nor a constant in ROM's range, which it masks as one: the
 installer's `:DIAGnostic:ERASe?` reads the flash from `0x10000` in the
 three and from `0x20000` in the Z3815A 4010, the same instructions, so it
-went back to each image's own `installer_scpi_diagnostic.c`.  Nor can it see a call to another routine, a callee's address
+is in each image's own `installer_scpi_diagnostic.c`.  Nor can it see a call to another routine, a callee's address
 masked like any other: the Z3815A 4010's `console_write_polled` polls
 the SCI where the others' poll channel B, the same instructions, so it
-and four more like it went back to each image's own C
+and four more like it are each image's own C
 ([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
-"The export and the checks"); the
-function check found them.  `check-common` now checks the callees too:
+"The export and the checks").  `check-common` checks the callees too:
 for each function `common/` defines, the routines each sharing image's
 code refers to -- its calls and jumps, a fall through to the next
 function, an address it takes, the tail of another function it branches
@@ -499,9 +466,7 @@ routines its bindings' and asm statements call, through every static
 function it reaches, and a routine whose C is the body of a static
 function it reaches (`status.h`'s, `scpi_engine.h`'s).  Each way: a
 routine the code calls and the C does not name fails, and one the C
-names and the code does not call.  At the commit before the five went
-back, it fails on all five, and on `installer_system_init`, whose
-`installer_parameter_record_read` the SCI wave's seeding then moved.
+names and the code does not call.
 Where the image and the C differ for a reason, `common_check.py`'s
 `CALLEE_EXCEPTIONS` names the function, the routine and the reason, by
 kind: the code repeats in place a routine the C calls (`labs`, `abs`'s
@@ -812,16 +777,16 @@ clobber left out of a binding (A1 of `float_add`, D7 of the mutexes,
 D6 of the clock record); a log text at another image's address, a
 task created under another's name or at another's entry, a flag
 cleared at another's address, each the 58503A's in the Z3815A's
-ported C, which agreed until the check compared them
-([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
-the first link run); a wrong `Scc`; `volatile` removed from a
+ported C
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md));
+a wrong `Scc`; `volatile` removed from a
 polled wait; a debounce one read short; a wrong flash unlock address;
 two SCPI root children swapped; a pForth diagnostic word's arguments
 swapped; a wrong RAM write or console line after a known difference
 (`log_erase`, `os_process_report`); a copy stopping differently from
 the image's (`installer_status_register_setup`); D1 or A0 out of
 `qspi_transfer_raw`'s clobbers, seen only on a completed transfer;
-and, each agreeing before the check's coverage pass
+and, each caught by the check's coverage pass
 ([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md),
 "The function check's gaps"), a
 log text passed through a static helper (the Z3815A's and Z3805A's
@@ -1173,13 +1138,12 @@ agree, 0 skipped; its console sessions agree, 8 of 8.  The 58503A
 3704's link requires all 2152 of its functions and finds each defined:
 1671 by hand-written C, 468 by assembly and 13 as another routine's
 name.  The Z3815A 4010's, [`z3815a-4010.md`](z3815a-4010.md), seeded
-from the 58503A's, is the fourth image to share `common/`, its own code
-read in its waves and link runs, until every C function of it was
-written by hand, held to the same standard.  The Z3815A 4010's link
+from the 58503A's, shares `common/`, every C function of it written by
+hand and held to the same standard.  The Z3815A 4010's link
 requires all 2404 of its functions and finds each defined: 1913 by
 hand-written C, 478 by assembly and 13 as another routine's name.  The Z3801A
 3543's, [`z3801a-3543.md`](z3801a-3543.md), seeded from the Z3805A's and
-the third image to share `common/`, has its C functions written by
+sharing `common/`, has its C functions written by
 hand too, the primary's 1300 and the installer's 238, none left as the
 decompiler's reading, the rest the image's assembly, and is held to
 the same standard: of its function check, the primary's 1294 agree, 6
@@ -1189,25 +1153,25 @@ console sessions agree, 8 of 8.  The Z3801A 3543's link requires all
 2018 of its functions and finds each defined: 1538 by hand-written C,
 468 by assembly and 12 as another routine's name.  The Z3817A
 3752's, [`z3817a-3752.md`](z3817a-3752.md), seeded from the Z3815A's
-and, for its Oncore code, the 58503A's, is the fifth image to share
+and, for its Oncore code, the 58503A's, shares
 `common/`, every C function of it written by hand and held to the same
 standard.  The Z3817A 3752's link requires all 2156 of its functions and
 finds each defined: 1671 by hand-written C, 473 by assembly and 12 as another
 routine's name.  The Z3816A 4001's, [`z3816a-4001.md`](z3816a-4001.md),
 seeded from the 58503A's and, for what the 58503A has no counterpart
-of, the Z3815A's, is the sixth image to share `common/`, every C
+of, the Z3815A's, shares `common/`, every C
 function of it written by hand and held to the same standard.  The
 Z3816A 4001's link requires all 2140 of its functions and finds each
 defined: 1655 by hand-written C, 473 by assembly and 12 as another routine's
 name.  The 58503B 1.01.04's, [`58503b-1.01.04.md`](58503b-1.01.04.md),
 seeded from the Z3817A's and, for what the Z3817A has no counterpart
-of, the Z3816A's, is the seventh image to share `common/`, every C
+of, the Z3816A's, shares `common/`, every C
 function of it written by hand and held to the same standard.  The
 58503B 1.01.04's link requires all 2208 of its functions and finds each
 defined: 1723 by hand-written C, 473 by assembly and 12 as another routine's
 name.  The Z3805A 1.01.03's, [`z3805a-1.01.03.md`](z3805a-1.01.03.md),
 seeded from the 58503B's and, for what the 58503B has no counterpart
-of, the Z3815A's, is the eighth image to share `common/`, every C
+of, the Z3815A's, shares `common/`, every C
 function of it written by hand and held to the same standard.  The
 Z3805A 1.01.03's link requires all 2297 of its functions and finds each
 defined: 1809 by hand-written C, 476 by assembly and 12 as another routine's

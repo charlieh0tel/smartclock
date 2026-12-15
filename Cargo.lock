@@ -1022,6 +1022,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
+name = "rfc2217"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8391a3fef8fc53b8de539fb91ddac89fdd9df5983a03f98a4fa6b7bb393ef427"
+
+[[package]]
 name = "rsqlite-vfs"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1215,6 +1221,7 @@ version = "1.10.15"
 dependencies = [
  "form_urlencoded",
  "jiff",
+ "rfc2217",
  "serde",
  "serde_json",
  "serialport",
@@ -1354,6 +1361,7 @@ version = "1.10.15"
 dependencies = [
  "clap",
  "jiff",
+ "rfc2217",
  "smartclock",
  "thiserror",
 ]

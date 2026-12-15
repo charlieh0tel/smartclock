@@ -88,8 +88,10 @@ struct Cli {
     #[arg(long, env = "SMARTCLOCK_SERIAL", value_parser = Serial::parse, global = true)]
     serial: Option<Serial>,
 
-    /// Serial device, or `tcp://host:port` for a receiver on the
-    /// network or the simulator.
+    /// Serial device; `tcp://host:port` for a receiver on the network,
+    /// at the line settings its serial server holds, or the simulator;
+    /// or `rfc2217://host:port` for one behind an RFC 2217 serial
+    /// server, which takes --baud and --framing from here.
     ///
     /// Required, and deliberately without a default: guessing at a
     /// path means talking to whatever is on it.

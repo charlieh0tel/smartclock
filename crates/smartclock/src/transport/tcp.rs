@@ -25,26 +25,32 @@ pub struct TcpTransport {
 impl TcpTransport {
     /// Connect, and set the read timeout the session layer expects.
     pub fn connect(address: &str, read_timeout: Duration) -> Result<Self> {
-        let resolved = address
-            .to_socket_addrs()
-            .map_err(crate::error::Error::Io)?
-            .next()
-            .ok_or_else(|| {
-                crate::error::Error::Io(std::io::Error::new(
-                    std::io::ErrorKind::AddrNotAvailable,
-                    format!("{address} resolved to nothing"),
-                ))
-            })?;
-        let stream = TcpStream::connect(resolved)?;
-        stream.set_read_timeout(Some(read_timeout))?;
-        // Replies are short and latency matters more than packing, so
-        // Nagle only delays the prompt the session is waiting for.
-        stream.set_nodelay(true)?;
         Ok(Self {
-            stream,
+            stream: connect(address, read_timeout)?,
             address: address.to_owned(),
         })
     }
+}
+
+/// A connection to `address`, with the read timeout the session layer
+/// expects.  Shared with the RFC 2217 transport, which runs over one.
+pub(super) fn connect(address: &str, read_timeout: Duration) -> Result<TcpStream> {
+    let resolved = address
+        .to_socket_addrs()
+        .map_err(crate::error::Error::Io)?
+        .next()
+        .ok_or_else(|| {
+            crate::error::Error::Io(std::io::Error::new(
+                std::io::ErrorKind::AddrNotAvailable,
+                format!("{address} resolved to nothing"),
+            ))
+        })?;
+    let stream = TcpStream::connect(resolved)?;
+    stream.set_read_timeout(Some(read_timeout))?;
+    // Replies are short and latency matters more than packing, so
+    // Nagle only delays the prompt the session is waiting for.
+    stream.set_nodelay(true)?;
+    Ok(stream)
 }
 
 impl Read for TcpTransport {

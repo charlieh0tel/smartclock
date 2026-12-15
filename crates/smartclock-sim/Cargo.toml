@@ -19,3 +19,4 @@ thiserror = "2.0.21"
 
 [dev-dependencies]
 jiff = "0.2.37"
+rfc2217 = "0.1.0"

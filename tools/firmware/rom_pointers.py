@@ -281,7 +281,7 @@ class Image(comment_addresses.Image):
             if found.instructions:
                 code.append((start, found.end))
         types = {type_text for _, type_text in labels.values() if type_text}
-        self.layout = Layout(data, labels, functions, code, seed_names.label_sizes(str(self.folder), types))
+        self.layout = Layout(data, labels, functions, code, image_diff.label_sizes(str(self.folder), types))
 
 
 @dataclasses.dataclass(frozen=True)

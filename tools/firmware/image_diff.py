@@ -84,6 +84,7 @@ import dataclasses
 import difflib
 import json
 import os
+import pathlib
 import re
 import struct
 import subprocess
@@ -136,6 +137,7 @@ TEXT_CONTROLS = b'\t\n\r'
 PADDING = (b'\0\0', b'\x4e\x71')
 # how the starts that may be rejected as not code were found
 WEAK = ('called', 'pointer', 'gap')
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 # the base image's C type sizes, for a label's extent
 TYPE_SIZES = {'char': 1, 'uint8_t': 1, 'int8_t': 1, 'int16_t': 2,
               'uint16_t': 2, 'int32_t': 4, 'uint32_t': 4, 'float': 4,
@@ -687,6 +689,33 @@ def type_size(text):
     if text.endswith('*'):
         return 4
     return TYPE_SIZES.get(text)
+
+
+def label_sizes(base_folder, types):
+    """Each label type's size, as m68k gcc lays it out from the base's
+    smartclock.h."""
+    types = sorted(types)
+    with tempfile.TemporaryDirectory() as scratch:
+        source = os.path.join(scratch, 'sizes.c')
+        with open(source, 'w') as c:
+            c.write('#include "third_party/firmware/rewritten/%s/types/smartclock.h"\n'
+                    '#include "third_party/firmware/include/mc68331.h"\n'
+                    '#include "third_party/firmware/include/mc68681.h"\n' % os.path.basename(base_folder))
+            for n, t in enumerate(types):
+                c.write('const unsigned long size_%d = sizeof(%s);\n' % (n, t))
+        asm = subprocess.run(['m68k-linux-gnu-gcc', '-mcpu=cpu32', '-S', '-w', '-I', str(ROOT), '-o', '-', source],
+                             capture_output=True, text=True, check=True).stdout
+    sizes, current = {}, None
+    for line in asm.splitlines():
+        m = re.match(r'^size_(\d+):', line)
+        if m:
+            current = int(m.group(1))
+            continue
+        m = re.match(r'^\s+\.long\s+(\d+)', line)
+        if m and current is not None:
+            sizes[types[current]] = int(m.group(1))
+            current = None
+    return sizes
 
 
 class Matcher:

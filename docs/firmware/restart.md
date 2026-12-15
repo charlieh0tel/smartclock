@@ -800,9 +800,11 @@ not discover or probe other ports.  It finds the port's line settings
 as the other commands do (`smartclock::attach`): the given `--baud`
 and `--framing` first, then the others these receivers use, reading
 the probe's errors off the queue before its checks.  `--device` also
-takes `tcp://host:port`.  `--capture` records the exchange to a new
-file, as for every command; an existing transcript is refused, not
-overwritten.  Replace the placeholders below with the image path,
+takes `tcp://host:port`, at the line settings its serial server holds
+and with no probe, and `rfc2217://host:port`, probed as a local port
+([`docs/running.md`](../running.md), "A receiver on the network").
+`--capture` records the exchange to a new file, as for every command;
+an existing transcript is refused, not overwritten.  Replace the placeholders below with the image path,
 device and receiver serial.
 
 Inspect the file without opening hardware:

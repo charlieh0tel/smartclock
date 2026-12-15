@@ -5,6 +5,7 @@
 //! stack is testable without hardware.
 
 pub mod replay;
+pub mod rfc2217;
 pub mod serial;
 pub mod tcp;
 pub mod tee;
@@ -34,9 +35,11 @@ impl<T: Transport + ?Sized> Transport for Box<T> {
     }
 }
 
-/// The scheme that means a receiver on the network rather than a local
-/// serial port.
+/// The scheme for a receiver behind a raw TCP serial server.
 const TCP_SCHEME: &str = "tcp://";
+
+/// The scheme for a receiver behind an RFC 2217 serial server.
+const RFC2217_SCHEME: &str = "rfc2217://";
 
 /// Where a receiver is, as a device string names it: parsed once, so
 /// what kind of far end it is is decided in one place.
@@ -47,15 +50,21 @@ pub enum Address {
     /// `tcp://host:port`: bytes only, with the line settings held by
     /// whatever serves the port, such as ser2net's configuration.
     Tcp(String),
+    /// `rfc2217://host:port`: a serial server speaking RFC 2217, which
+    /// takes its line settings from this end.
+    Rfc2217(String),
 }
 
 impl Address {
     /// Parse a device string.  Anything without a known scheme is a
     /// serial port.
     pub fn parse(device: &str) -> Self {
-        match device.strip_prefix(TCP_SCHEME) {
-            Some(address) => Self::Tcp(address.to_owned()),
-            None => Self::Serial(device.to_owned()),
+        if let Some(address) = device.strip_prefix(TCP_SCHEME) {
+            Self::Tcp(address.to_owned())
+        } else if let Some(address) = device.strip_prefix(RFC2217_SCHEME) {
+            Self::Rfc2217(address.to_owned())
+        } else {
+            Self::Serial(device.to_owned())
         }
     }
 
@@ -63,7 +72,7 @@ impl Address {
     /// line, so that trying others can find a receiver at its own.
     pub fn sets_line(&self) -> bool {
         match self {
-            Self::Serial(_) => true,
+            Self::Serial(_) | Self::Rfc2217(_) => true,
             Self::Tcp(_) => false,
         }
     }
@@ -75,6 +84,7 @@ impl std::fmt::Display for Address {
         match self {
             Self::Serial(path) => f.write_str(path),
             Self::Tcp(address) => write!(f, "{TCP_SCHEME}{address}"),
+            Self::Rfc2217(address) => write!(f, "{RFC2217_SCHEME}{address}"),
         }
     }
 }
@@ -84,8 +94,10 @@ impl std::fmt::Display for Address {
 /// A `tcp://host:port` address reaches a receiver over the network,
 /// which covers both a serial adapter behind ser2net and the simulator;
 /// the simulator listens on TCP rather than offering a pseudo-terminal,
-/// since a PTY would confine it to Unix.  Anything else is a serial
-/// device, and `baud` applies only to that case.
+/// since a PTY would confine it to Unix.  `rfc2217://host:port` reaches
+/// one behind a serial server that takes its rate and framing from
+/// here.  Anything else is a serial device.  The rate and framing apply
+/// to a serial device and to RFC 2217, not to raw TCP.
 ///
 /// Here rather than in each binary so that every tool accepts the same
 /// addresses.  It lived in the daemon alone, which is why the CLI --
@@ -97,6 +109,9 @@ pub fn open(settings: &serial::Settings) -> crate::error::Result<Box<dyn Transpo
         Address::Tcp(address) => Ok(Box::new(tcp::TcpTransport::connect(
             address,
             settings.read_timeout,
+        )?)),
+        Address::Rfc2217(address) => Ok(Box::new(rfc2217::Rfc2217Transport::connect(
+            address, settings,
         )?)),
         Address::Serial(path) => Ok(Box::new(serial::SerialTransport::open(path, settings)?)),
     }
@@ -119,6 +134,11 @@ mod tests {
                 "tcp://127.0.0.1:5025",
                 Address::Tcp("127.0.0.1:5025".to_owned()),
                 false,
+            ),
+            (
+                "rfc2217://127.0.0.1:2217",
+                Address::Rfc2217("127.0.0.1:2217".to_owned()),
+                true,
             ),
         ] {
             let parsed = Address::parse(given);

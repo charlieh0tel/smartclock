@@ -23,6 +23,10 @@ pub enum Error {
     #[error("serial port: {0}")]
     Serial(#[from] serialport::Error),
 
+    /// An RFC 2217 serial server could not set the line.
+    #[error("rfc2217: {0}")]
+    Rfc2217(#[from] crate::transport::rfc2217::Rfc2217Error),
+
     /// A read or write failed.
     #[error("io: {0}")]
     Io(#[from] std::io::Error),

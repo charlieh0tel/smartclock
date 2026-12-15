@@ -23,8 +23,10 @@ jobs:
     #                  smartclock-emu's Unicorn core (make emulator)
     uses: charlieh0tel/deb-workflows/.github/workflows/rust-ci.yml@v1
     with:
-      # serialport needs libudev on Linux.
-      build-deps: "libudev-dev"
+      # serialport needs libudev on Linux; the rest are the RFC 2217
+      # servers the transport's interop tests run against, which skip
+      # without them.
+      build-deps: "libudev-dev ser2net sredird socat python3-serial"
       fmt-toolchain: ""
       audit: false
       check-args: "--workspace --all-targets"

@@ -1,0 +1,220 @@
+use std::collections::VecDeque;
+use std::io::Read;
+use std::io::Write;
+
+use rfc2217::PortSettings;
+use rfc2217::Server;
+
+use super::BINARY;
+use super::DO;
+use super::Direction;
+use super::IAC;
+use super::Rfc2217Error;
+use super::Rfc2217Transport;
+use super::SB;
+use super::SE;
+use super::WILL;
+use super::WONT;
+use crate::error::Error;
+use crate::transport::Transport;
+use crate::types::BaudRate;
+use crate::types::Framing;
+
+/// COM-PORT-OPTION's code (RFC 2217).
+const COM_PORT: u8 = 44;
+/// NOTIFY-MODEMSTATE from a server (RFC 2217: 7, plus 100 server to
+/// client).
+const NOTIFY_MODEMSTATE: u8 = 107;
+
+/// An in-memory connection to an RFC 2217 server, the crate's own,
+/// handing the client at most `chunk` bytes a read so that every Telnet
+/// sequence is split every way.
+#[derive(Debug)]
+struct Wire {
+    /// The server's protocol state.
+    server: Server,
+    /// What the server has sent and the client not yet read.
+    to_client: VecDeque<u8>,
+    /// The most a read returns.
+    chunk: usize,
+    /// The serial bytes that reached the server's port.
+    at_port: Vec<u8>,
+    /// Everything the client wrote, as on the wire.
+    sent: Vec<u8>,
+}
+
+impl Wire {
+    fn new(chunk: usize) -> Self {
+        let mut server = Server::new(PortSettings::default());
+        let to_client = server.take_output().into();
+        Self {
+            server,
+            to_client,
+            chunk,
+            at_port: Vec::new(),
+            sent: Vec::new(),
+        }
+    }
+
+    /// The port sends `bytes` toward the client.
+    fn port_sends(&mut self, bytes: &[u8]) {
+        self.server.write_data(bytes);
+        self.to_client.extend(self.server.take_output());
+    }
+}
+
+impl Read for Wire {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.to_client.is_empty() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        let n = buf.len().min(self.chunk).min(self.to_client.len());
+        buf.iter_mut()
+            .zip(self.to_client.drain(..n))
+            .for_each(|(to, from)| *to = from);
+        Ok(n)
+    }
+}
+
+impl Write for Wire {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.sent.extend(buf);
+        self.at_port.extend(self.server.receive(buf));
+        while self.server.poll_event().is_some() {}
+        self.to_client.extend(self.server.take_output());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Read until `want` bytes have come, or the wire is empty.
+fn read_all(transport: &mut Rfc2217Transport<Wire>, want: usize) -> Vec<u8> {
+    let mut got: Vec<u8> = Vec::new();
+    let mut chunk = [0u8; 64];
+    while got.len() < want && !transport.stream.to_client.is_empty()
+        || !transport.pending.is_empty()
+    {
+        let n = transport.read(&mut chunk).expect("a read");
+        got.extend(&chunk[..n]);
+    }
+    got
+}
+
+fn opened(chunk: usize) -> Rfc2217Transport<Wire> {
+    Rfc2217Transport::over(
+        Wire::new(chunk),
+        "bridge:2217",
+        BaudRate::B19200,
+        Framing::SevenOdd,
+    )
+    .expect("the server takes the settings")
+}
+
+#[test]
+fn the_server_takes_the_settings_however_its_answers_are_split() {
+    for chunk in [1, 2, 3, 7, 1024] {
+        let transport = opened(chunk);
+        let at_server = transport.stream.server.settings();
+        assert_eq!(at_server.baud_rate, 19200);
+        assert_eq!(at_server.data_bits, rfc2217::DataBits::Seven);
+        assert_eq!(at_server.parity, rfc2217::Parity::Odd);
+        assert_eq!(at_server.stop_bits, rfc2217::StopBits::One);
+        assert_eq!(at_server.flow_control, rfc2217::FlowControl::None);
+        assert_eq!(transport.describe(), "rfc2217://bridge:2217 at 19200 7O1");
+    }
+}
+
+#[test]
+fn an_ff_data_byte_passes_each_way_escaped_on_the_wire() {
+    for chunk in [1, 2, 1024] {
+        let mut transport = opened(chunk);
+        let before = transport.stream.sent.len();
+        transport.write_all(b"x\xffy").unwrap();
+        assert_eq!(transport.stream.at_port, b"x\xffy");
+        assert_eq!(&transport.stream.sent[before..], b"x\xff\xffy");
+        transport.stream.port_sends(b"A\xffB");
+        assert_eq!(read_all(&mut transport, 3), b"A\xffB", "chunk {chunk}");
+    }
+}
+
+#[test]
+fn telnet_commands_split_across_reads_never_reach_the_reader() {
+    for chunk in [1, 2, 3, 1024] {
+        let mut transport = opened(chunk);
+        transport.stream.to_client.extend(
+            [
+                b"a".as_slice(),
+                &[IAC, SB, COM_PORT, NOTIFY_MODEMSTATE, 0x30, IAC, SE],
+                b"b",
+                &[IAC, WILL, BINARY],
+                &[IAC, IAC],
+                b"c",
+            ]
+            .concat(),
+        );
+        assert_eq!(read_all(&mut transport, 4), b"ab\xffc", "chunk {chunk}");
+    }
+}
+
+#[test]
+fn bytes_from_before_the_purge_are_not_read() {
+    let mut wire = Wire::new(1024);
+    wire.port_sends(b"sent at the old settings");
+    let mut transport =
+        Rfc2217Transport::over(wire, "bridge:2217", BaudRate::B9600, Framing::EightNone)
+            .expect("the server takes the settings");
+    assert!(read_all(&mut transport, 1).is_empty());
+}
+
+/// A server that answers the client's opening with `answer`, all at
+/// once, and nothing after.
+#[derive(Debug)]
+struct Scripted(VecDeque<u8>);
+
+impl Read for Scripted {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.0.is_empty() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        let n = buf.len().min(self.0.len());
+        buf.iter_mut()
+            .zip(self.0.drain(..n))
+            .for_each(|(to, from)| *to = from);
+        Ok(n)
+    }
+}
+
+impl Write for Scripted {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_server_refusing_binary_is_named_with_the_direction() {
+    let answer = [IAC, WONT, BINARY, IAC, DO, BINARY, IAC, DO, COM_PORT];
+    let error = Rfc2217Transport::over(
+        Scripted(answer.into_iter().collect()),
+        "bridge:2217",
+        BaudRate::B19200,
+        Framing::EightNone,
+    )
+    .expect_err("BINARY refused");
+    assert!(
+        matches!(
+            error,
+            Error::Rfc2217(Rfc2217Error::BinaryRefused {
+                direction: Direction::FromServer,
+                ..
+            })
+        ),
+        "{error:?}"
+    );
+}

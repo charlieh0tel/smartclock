@@ -348,7 +348,8 @@ since a wrong default would send SCPI to whatever else is on that
 path.  The unit supplies `/dev/<port>` from the instance name.  A
 by-id path from `ls -l /dev/serial/by-id/` stays put when another
 adapter is plugged in; `/dev/ttyUSB0` does not.  `tcp://host:port`
-also works, for a serial-to-network adapter or the simulator.
+and `rfc2217://host:port` also work, for a serial server on the
+network ("A receiver on the network"), and `tcp://` for the simulator.
 
 Booleans are enabled with `true`; an empty value is refused, not
 read as off.
@@ -705,6 +706,42 @@ comma-separated, each `[NAME=]ENDPOINT`: a socket's path or
 `tcp://HOST:PORT`, so one collector can ask daemons on other hosts.
 The name is the exporter's `daemon` label; an unnamed one goes by its
 endpoint as written.
+
+## A receiver on the network
+
+A receiver's port can be served on the network by a serial server
+such as ser2net, and reached two ways.
+
+`tcp://host:port` carries the bytes and nothing else.  The rate and
+framing are the server's, set in its configuration, so `--baud` and
+`--framing` do not reach the line and nothing is probed.  A ser2net
+raw port:
+
+```yaml
+connection: &bench
+  accepter: tcp,2000
+  connector: serialdev,/dev/ttyUSB0,19200n81,local
+```
+
+`rfc2217://host:port` speaks RFC 2217, the Telnet Com Port Control
+Option, with which the client sets the far port's rate and framing.
+`--baud` and `--framing` then reach the line as on a local port, and
+a receiver that does not answer at them is probed for as on one.  A
+server that refuses the option, or answers a setting with another
+value, is an error, never a fall back to raw bytes.  The matching
+ser2net port, whose own settings are only where it starts:
+
+```yaml
+connection: &bench
+  accepter: telnet(rfc2217),tcp,2001
+  connector: serialdev,/dev/ttyUSB0,19200n81,local
+```
+
+Either port can be reached through an SSH tunnel, `ssh -L
+2000:localhost:2000 host`, as `tcp://127.0.0.1:2000`.
+
+A daemon on the receiver's host started with `--listen HOST:PORT` is
+reached as `--daemon tcp://HOST:PORT` instead, leaving the port to it.
 
 ## Unplugging the adapter
 

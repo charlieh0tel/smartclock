@@ -133,6 +133,21 @@ client relying on a field asks first, since an older daemon ignores it.
   `unsafe_code` rather than forbidding it, and that one call carries the
   `expect`.  A log closed by anything else loses `-shm`; readers then
   open it immutable, safe because no writer holds it.
+- `rfc2217://HOST:PORT` reaches a receiver behind an RFC 2217 serial
+  server (ser2net, sredird, pyserial's), which takes the rate and
+  framing from the client, so the attach probe runs there as on a
+  local port.  The protocol is the `rfc2217` crate's sans-IO client
+  (MIT or Apache-2.0, no dependencies), driven over a blocking socket
+  in `transport::rfc2217`; it does not report BINARY, which the
+  transport watches itself.  A refused option or setting is an error,
+  never a fall back to raw bytes, which would leave the line at
+  settings nobody chose.  Raw `tcp://` stays as it was, bytes only
+  with no probe: it is what the simulator and emulator serve, and a
+  raw serial server's line settings are its configuration's.  A
+  device string is parsed once into `transport::Address`, which says
+  whether this end's settings reach the line.  The interop tests run
+  ser2net, sredird and pyserial against a pseudo-terminal and skip
+  when one is missing; CI installs them.
 - The simulator is not PTY-backed, which would make it Unix-only:
   tests use the in-process `SimTransport`, end-to-end runs the same
   simulator over the `TcpTransport` ser2net needs anyway.

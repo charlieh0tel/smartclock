@@ -620,7 +620,7 @@ deb:
 # -q keeps the output to the artifact paths.  A snapshot gets its own
 # version, and its relations retargeted to it; a build on a release tag
 # gets cargo-deb's x.y.z-1 (RELEASING.md, "Versions").
-	@v=$$(./target/release/smartclockd --version | awk '{print $$2}'); \
+	@v=$$($(CARGO_TARGET_DIR)/release/smartclockd --version | awk '{print $$2}'); \
 	for crate in $(DEB_CRATES); do \
 	  case "$$v" in \
 	    *~git*) deb=$$($(CARGO) deb -p $$crate --no-build -q --deb-version "$$v") && \

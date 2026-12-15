@@ -4,10 +4,11 @@
 //     node tools/screenshots.mjs --url http://apu-0:9980 --receiver 3710A01056
 //     node tools/screenshots.mjs --log-dir DIR [--log-dir DIR ...] --receiver 3710A01056
 //
-// With --log-dir, a smartclock-web of this tree (target/debug, built
-// first) serves the logs on a spare port, with a sensors.sqlite if one
-// is among them, and no daemon: the history pages only, without the
-// live strip, which would say only that no daemon is attached.  Logs
+// With --log-dir, a smartclock-web of this tree (its debug build under
+// CARGO_TARGET_DIR, target by default, built first) serves the logs on
+// a spare port, with a sensors.sqlite if one is among them, and no
+// daemon: the history pages only, without the live strip, which would
+// say only that no daemon is attached.  Logs
 // in several directories are linked into one scratch directory, not
 // copied.  Each page is shown over the SPAN seconds up to the last
 // reading every receiver has, so logs give the same pictures every
@@ -29,6 +30,8 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+// Where cargo puts its output, as cargo reads it from the environment.
+const TARGET = path.resolve(ROOT, process.env.CARGO_TARGET_DIR ?? "target");
 const TESTS = path.join(ROOT, "crates/smartclock-web/tests/browser");
 // The browser tests' Chromium, which lives beside their node_modules.
 process.env.PLAYWRIGHT_BROWSERS_PATH = "0";
@@ -119,7 +122,7 @@ async function serve(logDirs) {
     }
   }
   const sensors = path.join(logDir, "sensors.sqlite");
-  const server = spawn(path.join(ROOT, "target/debug/smartclock-web"), [
+  const server = spawn(path.join(TARGET, "debug/smartclock-web"), [
     "--listen", `127.0.0.1:${PORT}`, "--log-dir", logDir, "--run-dir", empty,
     "--sensor-log", existsSync(sensors) ? sensors : path.join(empty, "none.sqlite"),
     "--sensord", path.join(empty, "none.socket"),
@@ -150,7 +153,7 @@ async function simulate() {
   const dir = mkdtempSync(path.join(tmpdir(), "screenshots-sim-"));
   const run = path.join(dir, "run");
   mkdirSync(path.join(run, "sim"), { recursive: true });
-  const bin = (name) => path.join(ROOT, "target/debug", name);
+  const bin = (name) => path.join(TARGET, "debug", name);
   const sim = spawn(bin("smartclock-sim"), [`127.0.0.1:${SIM_PORT}`], { stdio: "inherit" });
   await new Promise((r) => setTimeout(r, 500));
   const daemon = spawn(bin("smartclockd"), ["--device", `tcp://127.0.0.1:${SIM_PORT}`,

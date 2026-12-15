@@ -142,12 +142,19 @@ client relying on a field asks first, since an older daemon ignores it.
   transport watches itself.  A refused option or setting is an error,
   never a fall back to raw bytes, which would leave the line at
   settings nobody chose.  Raw `tcp://` stays as it was, bytes only
-  with no probe: it is what the simulator and emulator serve, and a
-  raw serial server's line settings are its configuration's.  A
+  with no probe: it is what the simulator and emulator serve by
+  default, and a raw serial server's line settings are its configuration's.  A
   device string is parsed once into `transport::Address`, which says
   whether this end's settings reach the line.  The interop tests run
   ser2net, sredird and pyserial against a pseudo-terminal and skip
   when one is missing; CI installs them.
+- The simulator and the emulator serve RFC 2217 as well as raw TCP,
+  chosen by a scheme on the listen address, `rfc2217://HOST:PORT`, as
+  the client's `--device` spells it, with the crate's server
+  (`smartclock_sim::net::serve_rfc2217`).  Bytes pass only while the
+  client's settings agree with the receiver's (a flag on the
+  simulator, the registers the firmware programmed on the emulator);
+  otherwise nothing passes either way, rather than modeled garbage.
 - The simulator is not PTY-backed, which would make it Unix-only:
   tests use the in-process `SimTransport`, end-to-end runs the same
   simulator over the `TcpTransport` ser2net needs anyway.

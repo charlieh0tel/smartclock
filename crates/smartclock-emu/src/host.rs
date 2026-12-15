@@ -9,6 +9,7 @@ use std::io::Read;
 use std::io::Write;
 use std::path::Path;
 
+use rfc2217::PortSettings;
 #[cfg(feature = "mc683xx")]
 use smartclock::http::ServeError;
 
@@ -27,12 +28,19 @@ use crate::trace;
 
 /// A far end a server puts on a line for each connection: read and
 /// written as the line's far end is.
-pub trait Duplex: Read + Write {}
+pub trait Duplex: Read + Write {
+    /// The line settings the device's UART is at, if known
+    /// ([`FarEnd::settings`]).
+    fn settings(&self) -> Option<PortSettings>;
+}
 
-impl<T: Read + Write> Duplex for T {}
+impl Duplex for FarEnd {
+    fn settings(&self) -> Option<PortSettings> {
+        FarEnd::settings(self)
+    }
+}
 
-/// Makes a connection's far end: a line's attached afresh, or one
-/// wrapped (the Unicorn core's GPS port, its marks counted).
+/// Makes a connection's far end: a line's attached afresh.
 pub type Attach = Box<dyn Fn() -> Box<dyn Duplex> + Send>;
 
 /// What the host gives a run beyond the board.

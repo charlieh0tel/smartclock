@@ -19,6 +19,8 @@ use mc683xx_board::time::Time;
 use mc683xx_mc68331::Mc68331;
 use mc683xx_peripherals::Ad569;
 use mc683xx_peripherals::At28c64b;
+use rfc2217::DataBits;
+use rfc2217::Parity;
 use smartclock::http::ServeError;
 use smartclock::types::Framing;
 use smartclock_gps::engine::Options;
@@ -608,7 +610,7 @@ fn an_antenna_delay_set_steps_the_external_pulse_on_a_running_board() {
     let start = config.synthetic.start;
     let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
     let powered = Powered::up(&config, &loaded, Carried::default()).expect("powered");
-    let mut ports = GpsClient::default();
+    let mut ports = Keeps::new(GPS);
     let eeprom = working_file(&config).to_owned();
     let mut runner = Runner::new(config, loaded, powered, &mut ports).expect("a runner");
     let mut engine = Synthetic::new(
@@ -707,7 +709,7 @@ fn an_external_engine_gets_a_pulse_on_each_second_without_a_message() {
     config.pacing = crate::run::Pacing::Free;
     let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
     let powered = Powered::up(&config, &loaded, Carried::default()).expect("powered");
-    let mut ports = GpsClient::default();
+    let mut ports = Keeps::new(GPS);
     let eeprom = working_file(&config).to_owned();
     let mut runner = Runner::new(config, loaded, powered, &mut ports).expect("a runner");
     let mut rises = Vec::new();
@@ -733,17 +735,25 @@ fn an_external_engine_gets_a_pulse_on_each_second_without_a_message() {
     remove_eeprom(&eeprom);
 }
 
-/// Ports for a test that keeps the GPS port's far end, as a client
-/// connecting to `--gps` would have it, and serves nothing else.
-#[derive(Default)]
-struct GpsClient {
+/// Ports for a test that keeps one port's far end, as a client
+/// connecting to it would have it, and serves nothing else.
+struct Keeps {
+    /// The port, by its name (`ports`).
+    port: &'static str,
     /// The far end, once the run serves the port.
     far: Option<Box<dyn Duplex>>,
 }
 
-impl Ports for GpsClient {
+impl Keeps {
+    /// Keeping `port`'s far end.
+    fn new(port: &'static str) -> Self {
+        Self { port, far: None }
+    }
+}
+
+impl Ports for Keeps {
     fn serve(&mut self, address: &str, name: &'static str, attach: Attach) -> std::io::Result<()> {
-        if name == GPS {
+        if name == self.port {
             self.far = Some(attach());
         }
         Unserved.serve(address, name, attach)
@@ -760,6 +770,31 @@ impl Ports for GpsClient {
     fn serve_page(&mut self, address: &str, shared: Shared) -> Result<(), ServeError> {
         Unserved.serve_page(address, shared)
     }
+}
+
+/// The SCI's far end has the settings `sci_init` programs, 9600
+/// nominally at SCBR 55, its divisor's 9532 in fact, 8N1, read off the
+/// chip's registers as the run goes.
+#[test]
+fn the_sci_line_has_the_settings_the_firmware_programs() {
+    let config = config("third_party/firmware/images/z3805a-3543b.bin", "sci-line");
+    let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
+    let powered = Powered::up(&config, &loaded, Carried::default()).expect("powered");
+    let mut ports = Keeps::new(SCI);
+    let eeprom = working_file(&config).to_owned();
+    let runner = Runner::new(config, loaded, powered, &mut ports).expect("a runner");
+    let far = ports.far.expect("the SCI served");
+    let (runner, _) = runner
+        .step_until(Some(Time::from_picos(PICOSECONDS_PER_SECOND)))
+        .expect("ran");
+    let settings = far.settings().expect("expressible");
+    assert_eq!(settings.baud_rate, 9532);
+    assert_eq!(
+        (settings.data_bits, settings.parity),
+        (DataBits::Eight, Parity::None)
+    );
+    drop(runner);
+    remove_eeprom(&eeprom);
 }
 
 /// A synthetic engine's port on the far end of `--gps`.
@@ -797,7 +832,7 @@ fn the_58503bs_acia_takes_an_external_engines_answers() {
     let start = config.synthetic.start;
     let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
     let powered = Powered::up(&config, &loaded, Carried::default()).expect("powered");
-    let mut ports = GpsClient::default();
+    let mut ports = Keeps::new(GPS);
     let eeprom = working_file(&config).to_owned();
     let mut runner = Runner::new(config, loaded, powered, &mut ports).expect("a runner");
     let mut engine = Synthetic::new(

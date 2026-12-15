@@ -224,6 +224,11 @@ Without a receiver, use the simulator; every tool takes
     smartclockd     --device tcp://127.0.0.1:5025 ...
     smartclock-cli  --device tcp://127.0.0.1:5025 diagnose
 
+`smartclock-sim rfc2217://127.0.0.1:5025` serves RFC 2217 instead,
+where a client is heard only at the receiver's line settings
+(`--baud`, `--framing`, the model's factory settings by default), so
+the probe for them can be tried without a serial server.
+
 Or boot a receiver's own firmware in the emulator: `make
 emulate` runs the Z3805A 3543B with its host port on the terminal, and
 `make emulate HOST=127.0.0.1:5025` serves it over TCP as the simulator

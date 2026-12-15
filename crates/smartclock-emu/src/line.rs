@@ -3,7 +3,9 @@
 //!
 //! The device side is the emulator's thread; the far end is a
 //! connection's.  Bytes the device sends while nobody is attached are
-//! lost, as on a port with nothing plugged in.
+//! lost, as on a port with nothing plugged in.  The device side says
+//! what line settings its UART is at, for a far end that sets its own
+//! (RFC 2217) to be heard only at them.
 
 use std::collections::VecDeque;
 use std::io::Read;
@@ -11,6 +13,8 @@ use std::io::Write;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
+
+use rfc2217::PortSettings;
 
 use crate::trace;
 
@@ -23,6 +27,9 @@ struct Queues {
     to_far: VecDeque<u8>,
     /// Whether a far end is attached.
     attached: bool,
+    /// The settings the device's UART is at, as it last said: `None`
+    /// before it has, or at settings RFC 2217 cannot express.
+    settings: Option<PortSettings>,
 }
 
 /// One serial line, shared by the device and its far end.
@@ -119,6 +126,11 @@ impl Line {
         }
     }
 
+    /// The device's UART is at `settings` now.
+    pub(crate) fn set_settings(&self, settings: Option<PortSettings>) {
+        self.queues().settings = settings;
+    }
+
     /// The tap: a line of what the device sent, escaped, at its end.
     fn copy(&self, byte: u8) {
         let mut tapped = self
@@ -197,6 +209,12 @@ impl FarEnd {
     /// Whether bytes it wrote wait for the device, not yet on the line.
     pub fn unsent(&self) -> bool {
         self.line.waiting()
+    }
+
+    /// The line settings the device's UART is at, if it has said and
+    /// RFC 2217 can express them.
+    pub fn settings(&self) -> Option<PortSettings> {
+        self.line.queues().settings
     }
 }
 

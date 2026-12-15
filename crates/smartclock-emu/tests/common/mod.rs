@@ -43,6 +43,10 @@ pub(crate) const BOOT_LIMIT: Duration = Duration::from_secs(120);
 /// power-up (pps.c).
 pub(crate) const ANSWER_LIMIT: Duration = Duration::from_secs(60);
 
+/// Where the emulator serves a port: raw TCP on a loopback port the
+/// system picks.
+const HOST: &str = "127.0.0.1:0";
+
 /// The repository's root.
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -356,24 +360,28 @@ impl Emulator {
     /// `eeprom` from the bench unit's dump, flat out, with `options`,
     /// and no GPS engine: channel A served and left unconnected.
     pub(crate) fn start(eeprom: &Path, options: &[&str]) -> Self {
-        Self::start_with_engine(eeprom, &[&["--gps", "127.0.0.1:0"], options].concat())
+        Self::start_on(HOST, eeprom, options)
     }
 
-    /// The same with the synthetic GPS engine on channel A.
+    /// The same, the host port served at `host`.
+    pub(crate) fn start_on(host: &str, eeprom: &Path, options: &[&str]) -> Self {
+        Self::start_with_engine_on(host, eeprom, &[&["--gps", HOST], options].concat())
+    }
+
+    /// The same as `start` with the synthetic GPS engine on channel A.
     pub(crate) fn start_with_engine(eeprom: &Path, options: &[&str]) -> Self {
+        Self::start_with_engine_on(HOST, eeprom, options)
+    }
+
+    /// The same, the host port served at `host`.
+    fn start_with_engine_on(host: &str, eeprom: &Path, options: &[&str]) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_smartclock-emu"))
             .arg(image())
             .arg("--eeprom")
             .arg(eeprom)
             .arg("--eeprom-dump")
             .arg(dump())
-            .args([
-                "--host",
-                "127.0.0.1:0",
-                "--sci",
-                "127.0.0.1:0",
-                "--deterministic",
-            ])
+            .args(["--host", host, "--sci", HOST, "--deterministic"])
             .args(options)
             .stderr(Stdio::piped())
             .spawn()
@@ -406,8 +414,14 @@ impl Emulator {
     /// would have its commands land in them, or not, by how fast the
     /// host runs the board.
     pub(crate) fn start_past_self_test(eeprom: &Path, options: &[&str]) -> Self {
+        Self::start_past_self_test_on(HOST, eeprom, options)
+    }
+
+    /// The same, the host port served at `host`.
+    pub(crate) fn start_past_self_test_on(host: &str, eeprom: &Path, options: &[&str]) -> Self {
         let check = format!("{PAST_HOST_PORT_CHECKS:#010x}");
-        let mut emulator = Self::start(eeprom, &[&["--watch-code", &check], options].concat());
+        let mut emulator =
+            Self::start_on(host, eeprom, &[&["--watch-code", &check], options].concat());
         let pc = format!("pc={check}");
         await_line(
             &emulator.lines,

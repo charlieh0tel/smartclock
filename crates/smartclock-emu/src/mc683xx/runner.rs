@@ -461,10 +461,12 @@ impl Side {
     /// The endpoint `name` bound to `line`, its far end framing as
     /// `framing`.
     fn bind(&mut self, name: &'static str, line: Line, framing: Framing) {
+        let receiver = self.loaded.driven_by(name);
         self.lines.push(Bound {
             name,
             line,
             framing,
+            receiver,
         });
     }
 

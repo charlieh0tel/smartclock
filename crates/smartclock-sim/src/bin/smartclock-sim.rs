@@ -3,7 +3,8 @@
 //! For pointing the real daemon at something that is not hardware.
 //! TCP rather than a pseudo-terminal because a PTY would confine this
 //! to Unix, and the only Linux-specific part of the project is meant to
-//! be the systemd unit.
+//! be the systemd unit.  Raw bytes, or RFC 2217, where the client sets
+//! the line and is heard only at the receiver's settings.
 //!
 //! Most tests do not need this: they use `SimTransport` in process.
 
@@ -12,7 +13,13 @@ use std::thread;
 
 use clap::Parser;
 use clap::ValueEnum;
+use smartclock::transport::rfc2217::port_settings;
+use smartclock::types::BaudRate;
+use smartclock::types::Framing;
+use smartclock_sim::net::Protocol;
+use smartclock_sim::net::listen_address;
 use smartclock_sim::net::serve;
+use smartclock_sim::net::serve_rfc2217;
 use smartclock_sim::receiver::Receiver;
 use smartclock_sim::transport::SimTransport;
 
@@ -21,12 +28,23 @@ use smartclock_sim::transport::SimTransport;
 #[derive(Debug, Parser)]
 #[command(version = smartclock::VERSION)]
 struct Cli {
-    /// Where to listen.
+    /// Where to listen: `HOST:PORT` or `tcp://HOST:PORT` for raw bytes,
+    /// `rfc2217://HOST:PORT` for RFC 2217, where a client is heard only
+    /// at the receiver's line settings, `--baud` and `--framing`.
     #[arg(default_value = "127.0.0.1:5025")]
     address: String,
     /// Which receiver to be.
     #[arg(long, value_enum, default_value_t = Model::Hp58503a)]
     model: Model,
+    /// The receiver's bits per second, for RFC 2217: by default the
+    /// model's factory setting, 9600, or 19200 on the Z3801A and the
+    /// Z3817A.  Raw TCP passes bytes whatever it is.
+    #[arg(long, value_parser = baud)]
+    baud: Option<BaudRate>,
+    /// The receiver's framing, `8N1` or `7O1`, for RFC 2217: by default
+    /// the model's, 8N1, or 7O1 on the Z3801A and the Z3817A.
+    #[arg(long)]
+    framing: Option<Framing>,
     /// Report a fault: EFC near full scale, in holdover.
     #[arg(long)]
     faulty: bool,
@@ -67,9 +85,27 @@ enum Model {
     Z3817a,
 }
 
+impl Model {
+    /// The line settings it leaves the factory at: the 58503A's port 1
+    /// at 9600 8N1 (097-59551-02, Table 2-3); the Z3801A's fixed at
+    /// 19200 7O1 (097-z3801-01, "Powering Up the Receiver"), and the
+    /// Z3817A's taken to be its, as its commands are.
+    fn line(self) -> (BaudRate, Framing) {
+        match self {
+            Self::Hp58503a => (BaudRate::B9600, Framing::EightNone),
+            Self::Z3801a | Self::Z3817a => (BaudRate::B19200, Framing::SevenOdd),
+        }
+    }
+}
+
 fn main() -> std::io::Result<()> {
     let cli = Cli::parse();
-    let listener = TcpListener::bind(&cli.address)?;
+    let (protocol, address) = listen_address(&cli.address);
+    let listener = TcpListener::bind(&address)?;
+    let (factory_baud, factory_framing) = cli.model.line();
+    let baud = cli.baud.unwrap_or(factory_baud);
+    let framing = cli.framing.unwrap_or(factory_framing);
+    let line = port_settings(baud, framing);
     eprintln!(
         "smartclock-sim: a{} {:?} receiver{} on {}",
         if cli.faulty { " faulty" } else { "" },
@@ -81,7 +117,13 @@ fn main() -> std::io::Result<()> {
         },
         cli.address
     );
-    eprintln!("smartclock-sim: smartclockd --device tcp://{}", cli.address);
+    if protocol == Protocol::Rfc2217 {
+        eprintln!("smartclock-sim: the line at {baud} {framing}");
+    }
+    eprintln!(
+        "smartclock-sim: smartclockd --device {}",
+        protocol.device(address.clone())
+    );
 
     for incoming in listener.incoming() {
         let stream = match incoming {
@@ -113,12 +155,24 @@ fn main() -> std::io::Result<()> {
             None => transport,
         };
         thread::spawn(move || {
-            if let Err(e) = serve(stream, transport) {
+            let served = match protocol {
+                Protocol::Raw => serve(stream, transport),
+                Protocol::Rfc2217 => serve_rfc2217(stream, transport, |_| Some(line)),
+            };
+            if let Err(e) = served {
                 eprintln!("smartclock-sim: client ended: {e}");
             }
         });
     }
     Ok(())
+}
+
+/// `--baud`, one of the rates the client can ask for.
+fn baud(argument: &str) -> Result<BaudRate, String> {
+    let rate = argument
+        .parse()
+        .map_err(|e| format!("{argument:?} is not a rate: {e}"))?;
+    BaudRate::new(rate).ok_or_else(|| format!("{rate} is not a rate a client can ask for"))
 }
 
 /// `-313,Calibration memory lost` as a code and a message.

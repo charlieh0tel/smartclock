@@ -11,18 +11,28 @@
 //! later, clearing SPE and setting SPIF, which is what `qspi_send`
 //! polls and the end-of-queue interrupt reports (qspi.c).
 
+use rfc2217::DataBits;
+use rfc2217::FlowControl;
+use rfc2217::Parity;
+use rfc2217::PortSettings;
+use rfc2217::StopBits;
+
+use super::time::CPU_HZ;
 use super::time::Cycles;
 use crate::line::Line;
 
 /// The QSM's register block and its RAM, from `0xfffc00`.
 pub(crate) const SIZE: u32 = 0x150;
+/// Where the block is from the module base, `$YFF000` (Table D-13,
+/// `$YFFC00`).
+pub(crate) const MODULE_OFFSET: u32 = 0xc00;
 
 /// Register offsets (Table D-13).
 const QILR: u32 = 0x04;
 const QIVR: u32 = 0x05;
-const SCCR0_HIGH: u32 = 0x08;
+pub(crate) const SCCR0_HIGH: u32 = 0x08;
 const SCCR0_LOW: u32 = 0x09;
-const SCCR1_HIGH: u32 = 0x0a;
+pub(crate) const SCCR1_HIGH: u32 = 0x0a;
 const SCCR1_LOW: u32 = 0x0b;
 const SCSR_HIGH: u32 = 0x0c;
 const SCSR_LOW: u32 = 0x0d;
@@ -64,8 +74,12 @@ const QSPI_VECTOR_BIT: u8 = 0x01;
 /// clock over 32 times it (6.4.3.3).
 const SCBR_HIGH_MASK: u8 = 0x1f;
 const SCI_CLOCKS_A_BIT: u64 = 32;
-/// SCCR1's bits (D.4.5): the high byte's M, eleven-bit frames; the low
-/// byte's interrupt enables and the transmitter and receiver.
+/// SCCR1's bits (D.4.5): the high byte's PT, odd parity, PE, parity in
+/// the data field's last bit, and M, nine bits in it, an eleven-bit
+/// frame; the low byte's interrupt enables and the transmitter and
+/// receiver.
+const SCCR1_PT: u8 = 0x08;
+const SCCR1_PE: u8 = 0x04;
 const SCCR1_M: u8 = 0x02;
 const SCCR1_TIE: u8 = 0x80;
 const SCCR1_TCIE: u8 = 0x40;
@@ -138,6 +152,40 @@ struct Receiver {
     next: Cycles,
 }
 
+/// The SCI's line settings, from SCCR0's divisor, SCBR, SCCR1's high
+/// byte and the system clock: `None` with its baud rate generator
+/// stopped, SCBR 0 (6.4.3.3), or nine data bits, which RFC 2217 cannot
+/// express.  One stop bit always; no flow control.
+pub(crate) fn line_settings(
+    divisor: u64,
+    sccr1_high: u8,
+    system_clock_hz: u64,
+) -> Option<PortSettings> {
+    let rate = system_clock_hz.checked_div(SCI_CLOCKS_A_BIT * divisor)?;
+    let parity = match (sccr1_high & SCCR1_PE != 0, sccr1_high & SCCR1_PT != 0) {
+        (false, _) => Parity::None,
+        (true, true) => Parity::Odd,
+        (true, false) => Parity::Even,
+    };
+    let data_bits = match (sccr1_high & SCCR1_M != 0, parity) {
+        (true, Parity::None) => return None,
+        (true, _) | (false, Parity::None) => DataBits::Eight,
+        (false, _) => DataBits::Seven,
+    };
+    Some(PortSettings {
+        baud_rate: u32::try_from(rate).ok()?,
+        data_bits,
+        parity,
+        stop_bits: StopBits::One,
+        flow_control: FlowControl::None,
+    })
+}
+
+/// SCCR0's SCBR from its two bytes.
+pub(crate) fn divisor(sccr0: [u8; 2]) -> u64 {
+    u64::from(sccr0[0] & SCBR_HIGH_MASK) << 8 | u64::from(sccr0[1])
+}
+
 /// The QSM's state.
 #[derive(Debug)]
 pub(crate) struct Qsm {
@@ -162,7 +210,7 @@ impl Qsm {
                 .find(|(at, _)| *at as usize == offset)
                 .map_or(0, |(_, value)| *value)
         });
-        Self {
+        let qsm = Self {
             registers,
             transmitter: Transmitter {
                 complete: true,
@@ -171,7 +219,26 @@ impl Qsm {
             receiver: Receiver::default(),
             queue_done: None,
             line,
-        }
+        };
+        qsm.report_settings();
+        qsm
+    }
+
+    /// The SCI's line settings, onto its line.
+    fn report_settings(&self) {
+        self.line.set_settings(line_settings(
+            self.divisor(),
+            self.registers[SCCR1_HIGH as usize],
+            CPU_HZ,
+        ));
+    }
+
+    /// SCCR0's SCBR.
+    fn divisor(&self) -> u64 {
+        divisor([
+            self.registers[SCCR0_HIGH as usize],
+            self.registers[SCCR0_LOW as usize],
+        ])
     }
 
     /// The QSM reset, as MSTRST resets it (MC68331UM 4.6.2), its SCI
@@ -242,6 +309,9 @@ impl Qsm {
                 if let Some(slot) = self.registers.get_mut(offset as usize) {
                     *slot = value;
                 }
+                if matches!(offset, SCCR0_HIGH | SCCR0_LOW | SCCR1_HIGH) {
+                    self.report_settings();
+                }
             }
         }
     }
@@ -252,8 +322,7 @@ impl Qsm {
 
     /// A character time at SCCR0's rate and SCCR1's frame.
     fn character_time(&self) -> Cycles {
-        let divisor = u64::from(self.registers[SCCR0_HIGH as usize] & SCBR_HIGH_MASK) << 8
-            | u64::from(self.registers[SCCR0_LOW as usize]);
+        let divisor = self.divisor();
         let bits = if self.registers[SCCR1_HIGH as usize] & SCCR1_M != 0 {
             FRAME_BITS_LONG
         } else {
@@ -378,15 +447,20 @@ impl Qsm {
 /// The SCI's baud rate for a divisor, for messages and tests.
 #[cfg(test)]
 fn baud(divisor: u64) -> u64 {
-    super::time::CPU_HZ / (SCI_CLOCKS_A_BIT * divisor)
+    CPU_HZ / (SCI_CLOCKS_A_BIT * divisor)
 }
 
 #[cfg(test)]
 mod tests {
+    use rfc2217::DataBits;
+    use rfc2217::Parity;
+
+    use super::super::time::CPU_HZ;
     use super::super::time::Cycles;
     use super::Peripherals;
     use super::Qsm;
     use super::baud;
+    use super::line_settings;
     use crate::line::Line;
 
     /// Devices that answer each word with its complement, and remember
@@ -413,6 +487,33 @@ mod tests {
         qsm.write(0x09, 55, Cycles(0));
         qsm.write(0x0b, 0x2c, Cycles(0));
         qsm
+    }
+
+    /// The far end learns the SCI's settings as `sci_init` leaves them,
+    /// 9600 nominally, its divisor's 9532 in fact.
+    #[test]
+    fn the_line_has_the_settings_the_registers_give() {
+        let line = Line::new("host", false);
+        let far = line.attach();
+        let _qsm = sci(&line);
+        let settings = far.settings().expect("expressible");
+        assert_eq!(settings.baud_rate, 9532);
+        assert_eq!(
+            (settings.data_bits, settings.parity),
+            (DataBits::Eight, Parity::None)
+        );
+    }
+
+    #[test]
+    fn sccr1_gives_framing_or_nothing_expressible() {
+        let framing = |sccr1_high| {
+            line_settings(55, sccr1_high, CPU_HZ).map(|line| (line.data_bits, line.parity))
+        };
+        assert_eq!(framing(0x0c), Some((DataBits::Seven, Parity::Odd)));
+        assert_eq!(framing(0x04), Some((DataBits::Seven, Parity::Even)));
+        assert_eq!(framing(0x0e), Some((DataBits::Eight, Parity::Odd)));
+        assert_eq!(framing(0x02), None, "nine data bits");
+        assert_eq!(line_settings(0, 0, CPU_HZ), None, "the generator stopped");
     }
 
     /// The registers read as D.4 gives them after a reset: QIVR $0F,

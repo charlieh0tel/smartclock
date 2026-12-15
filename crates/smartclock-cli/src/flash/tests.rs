@@ -12,13 +12,15 @@ use smartclock::parse::error_entry;
 use smartclock::session::Config;
 use smartclock::session::QueueEnd;
 use smartclock::session::Session;
-use smartclock::transport::Address;
 use smartclock::transport::Transport;
+use smartclock::transport::rfc2217::port_settings;
 use smartclock::transport::serial::Settings;
 use smartclock::types::ErrorEntry;
 use smartclock_sim::installer::FlashLayout;
 use smartclock_sim::installer::Installer;
+use smartclock_sim::net::Protocol;
 use smartclock_sim::net::serve;
+use smartclock_sim::net::serve_rfc2217;
 use smartclock_sim::receiver::Receiver;
 use smartclock_sim::transport::SimTransport;
 
@@ -660,27 +662,45 @@ fn errors_from_before_stop_the_run_once_and_are_all_shown() {
 
 #[test]
 fn a_receiver_on_the_network_is_opened_checked_and_recorded() {
+    flashed_on_the_network(Protocol::Raw);
+}
+
+#[test]
+fn a_receiver_behind_rfc2217_is_opened_checked_and_recorded() {
+    flashed_on_the_network(Protocol::Rfc2217);
+}
+
+/// A simulated receiver served as `protocol` speaks, at the line
+/// settings the client opens it at, is flashed, and the session is
+/// recorded.
+fn flashed_on_the_network(protocol: Protocol) {
     let firmware = Firmware::validate(DUMP.to_vec()).unwrap();
     let transport = simulated(&firmware, DUMP.to_vec(), FlashLayout::AmdLanes);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
+    let settings = Settings {
+        device: protocol.device(address.to_string()),
+        ..Settings::default()
+    };
+    let line = port_settings(settings.baud, settings.framing);
     let served = transport.clone();
     // One connection to find the settings, one for the session.
     std::thread::spawn(move || {
         for stream in listener.incoming() {
-            serve(stream.unwrap(), served.clone()).unwrap();
+            let stream = stream.unwrap();
+            match protocol {
+                Protocol::Raw => serve(stream, served.clone()),
+                Protocol::Rfc2217 => serve_rfc2217(stream, served.clone(), |_| Some(line)),
+            }
+            .unwrap();
         }
     });
-    let settings = Settings {
-        device: Address::Tcp(address.to_string()),
-        ..Settings::default()
-    };
     let config = Config {
         idle: Duration::from_millis(1),
         ..Config::default()
     };
     let transcript = std::env::temp_dir().join(format!(
-        "smartclock-flash-test-{}.jsonl",
+        "smartclock-flash-test-{protocol:?}-{}.jsonl",
         std::process::id()
     ));
     let file = std::fs::File::create(&transcript).unwrap();

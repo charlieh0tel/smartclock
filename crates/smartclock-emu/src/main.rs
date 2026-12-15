@@ -2,7 +2,8 @@
 //! command line: its host port on standard input and output, or served
 //! over TCP with `--host` as `smartclock-sim` serves its simulated
 //! receiver, so that the daemon and the CLI connect to it by
-//! `tcp://HOST:PORT`, and its SCI over TCP (docs/emulator.md).
+//! `tcp://HOST:PORT`, or `rfc2217://HOST:PORT`, and its SCI over TCP
+//! (docs/emulator.md).
 //!
 //! The command line (`cli`) is checked once into the run it asks for,
 //! `smartclock_emu::config::RunConfig`, which a core of the library

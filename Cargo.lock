@@ -1263,6 +1263,7 @@ dependencies = [
  "mc683xx-target",
  "nix 0.31.3",
  "proptest",
+ "rfc2217",
  "serde",
  "serde_json",
  "sha2",

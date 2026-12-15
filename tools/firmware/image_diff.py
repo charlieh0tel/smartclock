@@ -67,8 +67,10 @@ cleanly from that one's end, unless the end is padding or data, is not
 a function's start either.  Those no base function or piece matched
 are reported as new, but for one inside a ROM table placed there.  A label with a type in the names file is located by the
 addresses that matched instructions use in its place, or by its bytes,
-and compared as a table, pointers masked; a RAM label is only located,
-as a global.
+and compared as a table, pointers masked, over the size its type has as
+m68k gcc lays it out from the base's smartclock.h (so a packed enum is
+as small as its values allow), else to the next named address; a RAM
+label is only located, as a global.
 
 With --installer, the same is done for the installers the boot code
 unpacks from its records into RAM, the base's from the installer::
@@ -682,13 +684,15 @@ def load_base(functions_path, names_path, modules_path):
     return items, starts
 
 
-def type_size(text):
+def type_size(text, sizes=None):
+    """A C type's size: the primitives', else what the compiler gave
+    for it in sizes (label_sizes); None if unknown."""
     array = re.match(r'^(.*?)\s*\[(\d+)\]$', text)
     if array and array.group(1) in TYPE_SIZES:
         return TYPE_SIZES[array.group(1)] * int(array.group(2))
     if text.endswith('*'):
         return 4
-    return TYPE_SIZES.get(text)
+    return TYPE_SIZES.get(text) or (sizes or {}).get(text)
 
 
 def label_sizes(base_folder, types):
@@ -725,8 +729,9 @@ class Matcher:
     correspondence the matched instructions give (votes, base address
     to other address counts)."""
 
-    def __init__(self, base, other, items, starts, handlers, callee_ties=False):
+    def __init__(self, base, other, items, starts, handlers, callee_ties=False, sizes=None):
         self.base, self.other = base, other
+        self.sizes = sizes
         self.callee_ties = callee_ties
         self.items = sorted(items, key=lambda i: (i.address, i.kind))
         self.starts = sorted(starts)
@@ -1053,7 +1058,7 @@ class Matcher:
         at = bisect.bisect_right(self.labels, (address, )) - 1
         if at >= 0:
             start, label = self.labels[at]
-            if address < start + max(label.size, type_size(label.type) or 0):
+            if address < start + max(label.size, type_size(label.type, self.sizes) or 0):
                 return '%s+%d' % (label.name, address - start)
         return None
 
@@ -1143,7 +1148,7 @@ class Matcher:
         """Places each label by the votes for addresses within it, else
         by its bytes, and compares a ROM label's bytes."""
         for label in (i for i in self.items if i.kind == 'label'):
-            size = type_size(label.type)
+            size = type_size(label.type, self.sizes)
             limit = self.next_start(label.address) - label.address
             label.size = min(size or limit, TABLE_LIMIT)
             # a table is in the ROM, or in what the installer's records fill
@@ -1276,6 +1281,8 @@ def main():
     ranges = [(LOWEST_ADDRESS, max(len(base_image), len(other_image))), (RAM, RAM + RAM_SIZE)]
     ADDRESS_RANGES[:] = ranges
     items, starts = load_base(arguments.functions, arguments.names, arguments.modules)
+    sizes = label_sizes(os.path.dirname(arguments.names), {i.type for region in items.values() for i in region if i.kind == 'label' and i.type}) \
+        if arguments.names else None
     ours, theirs = region_memories(base_image), region_memories(other_image)
     regions = [('primary', ours['primary'], theirs['primary'], handler_pairs(arguments.handlers))]
     if arguments.installer:
@@ -1290,7 +1297,7 @@ def main():
                          'other_address', 'other_size', 'similarity', 'summary']) + '\n')
     counts = collections.Counter()
     for region, base, other, pairs in regions:
-        matcher = Matcher(base, other, items[region], starts[region], pairs, arguments.callee_ties)
+        matcher = Matcher(base, other, items[region], starts[region], pairs, arguments.callee_ties, sizes)
         results = matcher.run()
         for item in sorted(results, key=lambda i: (i.kind != 'function', i.status == 'new',
                                                     i.address if i.address >= 0 else i.other)):

@@ -175,6 +175,7 @@ image-diff: seed-names
 
 check-image-diff: check-seed-names
 	python3 $(ROOT)/tools/firmware/test_base_figures.py
+	python3 $(ROOT)/tools/firmware/test_image_diff.py
 	$(foreach diff,$(IMAGE_DIFFS),$(call image_diff_run,$(diff)) && \
 		diff -u $(call image_diff_tsv,$(diff)) $(call image_diff_work,$(diff)).tsv &&) true
 	$(DIFF_FIGURES)

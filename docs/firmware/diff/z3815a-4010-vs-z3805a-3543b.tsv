@@ -2,7 +2,7 @@
 region	kind	status	method	base_address	name	module	base_size	other_address	other_size	similarity	summary
 primary	function	changed	references	0x400	boot_duartb_loopback_check	platform/boot	204	0x400	146	0.071	replaced: its callers call this routine in its place; 56 -> 29 instructions: 29 replaced, 0 inserted, 27 deleted; first: moveml %d2/%a2-%a4,%sp@-; moveal #boot_loopback_send_next,%a2 -> movew #9984,%sr; moveal #0,%a0
 primary	function	missing		0x4cc	boot_duart_early_init	platform/boot	126				
-primary	function	changed	similar	0x550	boot_reset	unassigned/exception	534	0x492	324	0.522	113 -> 44 instructions: 22 replaced, 0 inserted, 69 deleted; first: movew #9984,%sr -> - | movew #11263,0xfffa44; movew #943,0xfffa46 -> movew #12287,0xfffa48; movew #939,0xfffa4a | movew #1029,0xfffa50; movew #26736,0xfffa52 -> movew #12288,0xfffa50; movew #28720,0xfffa52
+primary	function	changed	similar	0x550	boot_reset	unassigned/exception	534	0x492	324	0.522	113 -> 44 instructions: 22 replaced, 0 inserted, 69 deleted; first: movew #9984,%sr -> - | movew #11263,sim+68; movew #943,sim+70 -> movew #12287,sim+72; movew #939,sim+74 | movew #1029,sim+80; movew #26736,sim+82 -> movew #12288,sim+80; movew #28720,sim+82
 primary	function	missing		0xa58	boot_trap_11	unassigned/exception	72				
 primary	function	missing		0xaa0	boot_unpack_installer	platform/boot	254				
 primary	function	identical	exact	0xb9e	boot_memcpy	platform/boot	30	0x9f0	30		
@@ -78,7 +78,7 @@ primary	function	identical	exact	0x11b34	m68000_line_f	unassigned/exception	24	0
 primary	function	changed	similar	0x11f82	primary_user_66	unassigned/exception	130	0x220bc	166	0.741	34 -> 47 instructions: 17 replaced, 13 inserted, 0 deleted; calls added: %a2@; calls removed: psos_signal_v; first: movel %a3,%sp@-; movel %a2,%sp@- -> moveml %d2/%a2-%a4,%sp@-; moveal #psos_signal_v,%a2 | tstb %a2@; bnes L+52 -> tstb %a3@; bnes L+60 | jsr psos_signal_v -> jsr %a2@
 primary	function	identical	exact	0x12004	periodic_interrupt_enable	platform/startup	34	0x22162	34		
 primary	function	identical	exact	0x12026	qsm_init	platform/startup	42	0x22184	42		
-primary	function	changed	similar	0x12050	gpt_init	platform/startup	90	0x221ae	86	0.867	15 -> 15 instructions: 3 replaced, 0 inserted, 0 deleted; first: orib #2,0xfff924; moveb #-68,0xfff906 -> orib #3,0xfff924; clrb other:0xfff906
+primary	function	changed	similar	0x12050	gpt_init	platform/startup	90	0x221ae	86	0.867	15 -> 15 instructions: 3 replaced, 0 inserted, 0 deleted; first: orib #2,gpt+36; moveb #-68,gpt+6 -> orib #3,gpt+36; clrb other:0xfff906
 primary	function	relocated	masked	0x120aa	shutdown	platform/startup	60	0x22204	60		
 primary	function	identical	exact	0x120e6	int_abs	platform/arithmetic	16	0x22240	16		
 primary	function	identical	exact	0x1211a	int_clamp	platform/arithmetic	32	0x22274	32		
@@ -113,7 +113,7 @@ primary	function	changed	callees	0x12f92	mem_rep_word	applications/console	12	0x
 primary	function	changed	callees	0x12f9e	s_rep_word	applications/console	12	0x2316e	14	0.750	4 -> 4 instructions: 1 replaced, 0 inserted, 0 deleted; first: clrb %sp@- -> moveb #1,%sp@-
 primary	function	relocated	masked	0x12faa	console_init	applications/console	146	0x2317c	146		
 primary	function	relocated	masked	0x1303c	klok_take_pending	services/klok	14	0x2320e	14		
-primary	function	changed	similar	0x1304a	root_task	applications/main	410	0x2321c	462	0.928	97 -> 110 instructions: 6 replaced, 13 inserted, 0 deleted; calls added: %a2@, %a3@, %pc@(scpi_task_start), log_init; strings added: 'backp'; first: tstw 0x100c34; beqs L+134 -> jsr log_init; tstb other:0x102652 | - -> pea other:0x104376; clrl %sp@- | lea %sp@(200),%sp -> pea other:0x34e1e; movel other:0x104376,%sp@-
+primary	function	changed	similar	0x1304a	root_task	applications/main	410	0x2321c	462	0.928	97 -> 110 instructions: 6 replaced, 13 inserted, 0 deleted; calls added: %a2@, %a3@, %pc@(scpi_task_start), log_init; strings added: 'backp'; first: tstw selftest+16; beqs L+134 -> jsr log_init; tstb other:0x102652 | - -> pea other:0x104376; clrl %sp@- | lea %sp@(200),%sp -> pea other:0x34e1e; movel other:0x104376,%sp@-
 primary	function	identical	exact	0x1321a	stack_measure	platform/os	62	0x23426	62		
 primary	function	identical	exact	0x13258	stack_fill	unassigned/stack	96	0x23464	96		
 primary	function	identical	exact	0x132b8	region_find_segment	unassigned/stack	34	0x234c4	34		
@@ -161,13 +161,13 @@ primary	function	relocated	masked	0x13a48	tfom_code	services/timecode	34	0x23d9c
 primary	function	changed	similar	0x13a6a	es_build	services/timecode	486	0x23e5c	222	0.507	150 -> 75 instructions: 33 replaced, 0 inserted, 75 deleted; calls removed: day_of_year, es_schedule, get_gps_utc_offset, sprintf, time_valid; first: linkw %fp,#-10; moveml %d2-%d6/%a2-%a3,%sp@- -> moveml %d2-%d3/%a3,%sp@-; moveal %sp@(16),%a1 | divsll %d2,%d2,%d1 -> divull %d2,%d2,%d1 | moveb %d3,%a2@ -> moveb %d3,%a1@
 primary	function	changed	similar	0x13c50	timecode_update	services/timecode	192	0x24212	174	0.916	56 -> 51 instructions: 17 replaced, 0 inserted, 5 deleted; calls added: get_gps_time; calls removed: get_clock_date, get_clock_time; first: linkw %fp,#-16 -> linkw %fp,#-18 | jsr get_clock_date; movel %d0,%fp@(-16) -> moveq #0,%d5 | beqs L+70; moveq #1,%d0 -> beqs L+52; jsr get_gps_time
 primary	function	changed	references	0x13ee4	timecode_init	services/timecode	32	0x24494	60	0.750	6 -> 10 instructions: 0 replaced, 4 inserted, 0 deleted; first: - -> moveb #-1,other:0x1043b4; clrb other:0x1043b5
-primary	function	changed	similar	0x13fa6	timecode_schedule	services/timecode	122	0x246fa	108	0.852	29 -> 25 instructions: 8 replaced, 1 inserted, 5 deleted; calls added: %pc@(other:0x24684); calls removed: drtb_send_async; first: - -> clrw other:0x100e8a | andiw #-8193,0xfff922 -> andiw #-16385,0xfff922 | bccs L+60 -> bccs L+66
-primary	function	changed	similar	0x14020	primary_user_86	unassigned/exception	74	0x24766	52	0.552	16 -> 13 instructions: 8 replaced, 0 inserted, 3 deleted; calls added: %pc@(other:0x2466c), %pc@(other:0x24684); calls removed: drtb_send_async; first: bnes L+54; moveb tcode_length,%d0 -> bnes L+32; tstw other:0x100e8a | andiw #-8193,0xfff922 -> andiw #-16385,0xfff922
+primary	function	changed	similar	0x13fa6	timecode_schedule	services/timecode	122	0x246fa	108	0.852	29 -> 25 instructions: 8 replaced, 1 inserted, 5 deleted; calls added: %pc@(other:0x24684); calls removed: drtb_send_async; first: - -> clrw other:0x100e8a | andiw #-8193,gpt+34 -> andiw #-16385,gpt+34 | bccs L+60 -> bccs L+66
+primary	function	changed	similar	0x14020	primary_user_86	unassigned/exception	74	0x24766	52	0.552	16 -> 13 instructions: 8 replaced, 0 inserted, 3 deleted; calls added: %pc@(other:0x2466c), %pc@(other:0x24684); calls removed: drtb_send_async; first: bnes L+54; moveb tcode_length,%d0 -> bnes L+32; tstw other:0x100e8a | andiw #-8193,gpt+34 -> andiw #-16385,gpt+34
 primary	function	missing		0x1406a	es_schedule	services/timecode	122				
 primary	function	missing		0x140e4	primary_user_87	unassigned/exception	74				
 primary	function	relocated	masked	0x1412e	float_exception_report	platform/math	222	0x2479a	222		
 primary	function	identical	exact	0x144c8	primary_spurious_interrupt	unassigned/exception	2	0x24b34	2		
-primary	function	changed	fuzzy	0x144ca	primary_reset	unassigned/exception	360	0x24b36	360	1.000	59 -> 59 instructions: 22 replaced, 0 inserted, 0 deleted; first: movew #11263,0xfffa44; movew #943,0xfffa46 -> movew #12287,0xfffa48; movew #687,0xfffa4a | movew #1029,0xfffa50; movew #26736,0xfffa52 -> movew #12288,0xfffa50; movew #28720,0xfffa52 | movew #20480,0xfffa5c; movew #30768,0xfffa5e -> movew #-8,0xfffa5c; movew #11204,0xfffa5e
+primary	function	changed	fuzzy	0x144ca	primary_reset	unassigned/exception	360	0x24b36	360	1.000	59 -> 59 instructions: 22 replaced, 0 inserted, 0 deleted; first: movew #11263,sim+68; movew #943,sim+70 -> movew #12287,sim+72; movew #687,sim+74 | movew #1029,sim+80; movew #26736,sim+82 -> movew #12288,sim+80; movew #28720,sim+82 | movew #20480,sim+92; movew #30768,sim+94 -> movew #-8,sim+92; movew #11204,sim+94
 primary	function	relocated	masked	0x14974	primary_trap_11	unassigned/exception	16	0x24fe0	16		
 primary	function	relocated	masked	0x14984	primary_trap_12	unassigned/exception	36	0x24ff0	36		
 primary	function	relocated	masked	0x149a8	program_exit	platform/stdlib	20	0x25014	20		
@@ -310,7 +310,7 @@ primary	function	relocated	masked	0x17628	ram_pattern_test	unassigned/selftest	2
 primary	function	identical	exact	0x17750	rom_lane_checksum	applications/selftest	92	0x27dec	92		
 primary	function	relocated	masked	0x177ac	selftest_run_all	applications/selftest	32	0x27e48	32		
 primary	function	relocated	masked	0x177cc	selftest_run_all_counted	applications/selftest	46	0x27e68	46		
-primary	function	changed	similar	0x177fa	selftest_summary	applications/selftest	152	0x27e96	152	0.975	40 -> 40 instructions: 4 replaced, 0 inserted, 0 deleted; first: tstw 0x100c38 -> tstl 0x100c38 | tstw 0x100c44 -> tstw 0x100c38 | moveb #53,%sp@- -> moveb #57,%sp@-
+primary	function	changed	similar	0x177fa	selftest_summary	applications/selftest	152	0x27e96	152	0.975	40 -> 40 instructions: 4 replaced, 0 inserted, 0 deleted; first: tstw selftest+20 -> tstl selftest+20 | tstw 0x100c44 -> tstw selftest+20 | moveb #53,%sp@- -> moveb #57,%sp@-
 primary	function	relocated	masked	0x17892	selftest_all	applications/selftest	78	0x27f2e	78		
 primary	function	relocated	masked	0x178e0	selftest_interpolator	applications/selftest	102	0x27f7c	102		
 primary	function	relocated	masked	0x17946	selftest_internal_reference	applications/selftest	102	0x27fe2	102		
@@ -614,7 +614,7 @@ primary	function	relocated	masked	0x1b73e	diag_clr_gps_debug	applications/consol
 primary	function	relocated	masked	0x1b746	diag_pr_gps_cmds	applications/console	8	0x2be1a	8		
 primary	function	relocated	masked	0x1b74e	diag_disable_gps_cmds	applications/console	24	0x2be22	24		
 primary	function	relocated	masked	0x1b766	diag_pstat	applications/console	22	0x2be3a	22		
-primary	function	changed	callees	0x1b77c	diag_efc_wr	applications/console	30	0x2be50	22	0.667	6 -> 6 instructions: 2 replaced, 0 inserted, 0 deleted; first: movel #0x41800000,%d1 -> movel %d0,%sp@- | movel %d0,0x102194 -> addql #4,%sp
+primary	function	changed	callees	0x1b77c	diag_efc_wr	applications/console	30	0x2be50	22	0.667	6 -> 6 instructions: 2 replaced, 0 inserted, 0 deleted; first: movel #0x41800000,%d1 -> movel %d0,%sp@- | movel %d0,pll+50 -> addql #4,%sp
 primary	function	relocated	masked	0x1b79a	diag_pr_efc	applications/console	34	0x2be66	34		
 primary	function	relocated	masked	0x1b7bc	diag_lock	applications/console	10	0x2be88	10		
 primary	function	relocated	masked	0x1b7c6	diag_pll_restart	applications/console	10	0x2be92	10		
@@ -648,7 +648,7 @@ primary	function	relocated	masked	0x1c13c	diag_fp_u	applications/console	82	0x2c
 primary	function	relocated	masked	0x1c18e	diag_words_define	applications/console	46	0x2c868	46		
 primary	function	identical	exact	0x1d570	duartb_echo_none	devices/duartb	2	0x2dc4c	2		
 primary	function	missing		0x1d572	gp_port_select	devices/duart	34				
-primary	function	changed	similar	0x1d594	duartb_mode_from_settings	devices/duartb	158	0x2dc4e	178	0.824	30 -> 38 instructions: 9 replaced, 8 inserted, 0 deleted; first: - -> movel %a4,%sp@- | - -> moveal #0x101f5b,%a4 | bnes L+42; clrb 0x1030fe -> bnes L+46; clrb %a4@
+primary	function	changed	similar	0x1d594	duartb_mode_from_settings	devices/duartb	158	0x2dc4e	178	0.824	30 -> 38 instructions: 9 replaced, 8 inserted, 0 deleted; first: - -> movel %a4,%sp@- | - -> moveal #duartb_settings+3,%a4 | bnes L+42; clrb duartb+18 -> bnes L+46; clrb %a4@
 primary	function	relocated	masked	0x1d632	duartb_baud_from_settings	devices/duartb	24	0x2dd00	24		
 primary	function	identical	exact	0x1d680	duartb_putc_polled	devices/duartb	58	0x2dd4e	58		
 primary	function	relocated	masked	0x1d6ba	drtb_puts	devices/duartb	144	0x2dd88	144		
@@ -658,7 +658,7 @@ primary	function	relocated	masked	0x1d906	drtb_unlock	unassigned/drtb	28	0x2dfd4
 primary	function	relocated	masked	0x1d922	drtb_lock	unassigned/drtb	28	0x2dff0	28		
 primary	function	changed	similar	0x1d93e	duart_init	unassigned/device	832	0x2e00c	838	0.987	189 -> 188 instructions: 13 replaced, 2 inserted, 3 deleted; calls removed: %pc@(gp_port_select); first: clrb %sp@-; jsr %pc@(gp_port_select) -> - | bcss L+338; bras L+356 -> bcss L+330; bras L+348 | bnes L+350; bras L+376 -> bnes L+342; bras L+368
 primary	function	relocated	masked	0x1dc7e	duartb_reconfigure	devices/duartb	282	0x2e352	282		
-primary	function	changed	similar	0x1dd98	drtb_write	unassigned/device	62	0x2e46c	54	0.955	23 -> 21 instructions: 1 replaced, 0 inserted, 2 deleted; first: tstb 0x10313a; bnes L+54 -> - | bras L+58 -> bras L+50
+primary	function	changed	similar	0x1dd98	drtb_write	unassigned/device	62	0x2e46c	54	0.955	23 -> 21 instructions: 1 replaced, 0 inserted, 2 deleted; first: tstb duartb+78; bnes L+54 -> - | bras L+58 -> bras L+50
 primary	function	relocated	masked	0x1ddd6	drtb_read	devices/duartb	32	0x2e4a2	32		
 primary	function	relocated	masked	0x1ddf6	drtb_putc	devices/duartb	60	0x2e4c2	60		
 primary	function	relocated	masked	0x1de32	drtb_send_async	devices/duartb	68	0x2e4fe	68		
@@ -671,7 +671,7 @@ primary	function	relocated	masked	0x1df00	duartb_settings_done	devices/duartb	18
 primary	function	relocated	masked	0x1df12	console_write_polled	devices/duartb	54	0x309be	54		
 primary	function	relocated	masked	0x1df48	printf_polled	platform/debug	38	0x2e61e	38		
 primary	function	relocated	masked	0x1df6e	drtb_try_lock_write	devices/duartb	28	0x2e69a	28		
-primary	function	changed	similar	0x1df8a	drtb_release_for_timecode	devices/duartb	50	0x2e6b6	58	0.968	15 -> 16 instructions: 4 replaced, 1 inserted, 0 deleted; first: bnes L+44 -> bnes L+52 | bnes L+44 -> bnes L+52 | pea 0x1 -> moveb #1,0x10313a; pea 0x301
+primary	function	changed	similar	0x1df8a	drtb_release_for_timecode	devices/duartb	50	0x2e6b6	58	0.968	15 -> 16 instructions: 4 replaced, 1 inserted, 0 deleted; first: bnes L+44 -> bnes L+52 | bnes L+44 -> bnes L+52 | pea 0x1 -> moveb #1,duartb+78; pea 0x301
 primary	function	missing		0x1dfe6	duart_op0_set	devices/duart	70				
 primary	function	missing		0x1e02c	duart_op1_set	devices/duart	70				
 primary	function	identical	exact	0x1e072	duart_input_0_debounced	devices/duart	60	0x2e798	60		
@@ -690,9 +690,9 @@ primary	function	relocated	masked	0x1e6e2	duart_test_rx_b	devices/duartb	36	0x2e
 primary	function	relocated	masked	0x1e706	duart_test_tx_a	devices/duarta	48	0x2ee32	48		
 primary	function	relocated	masked	0x1e736	duart_test_tx_b	devices/duartb	48	0x2ee62	48		
 primary	function	relocated	masked	0x1e766	duarta_isr	devices/duarta	144	0x2ee92	144		
-primary	function	changed	fuzzy	0x1e7f6	duartb_isr	devices/duartb	468	0x2ef22	468	1.000	127 -> 127 instructions: 9 replaced, 0 inserted, 0 deleted; first: movel #0x102feb,%d6; movel #0x1030f9,%d7 -> movel #0x1030f9,%d6; movel #0x102feb,%d7 | moveal %d7,%a0 -> moveal %d6,%a0 | moveb %d2,@(102fec,%d0:l) -> moveb %d2,@(103b5d,%d0:l)
+primary	function	changed	fuzzy	0x1e7f6	duartb_isr	devices/duartb	468	0x2ef22	468	1.000	127 -> 127 instructions: 9 replaced, 0 inserted, 0 deleted; first: movel #duartb_ring+1,%d6; movel #duartb+13,%d7 -> movel #duartb+13,%d6; movel #duartb_ring+1,%d7 | moveal %d7,%a0 -> moveal %d6,%a0 | moveb %d2,@(102fec,%d0:l) -> moveb %d2,@(103b5d,%d0:l)
 primary	function	relocated	masked	0x1e9ca	duarta_tx_interrupt	devices/duarta	70	0x2f0f6	70		
-primary	function	changed	similar	0x1ea10	duartb_transmit_interrupt	devices/duartb	228	0x2f13c	262	0.820	56 -> 66 instructions: 17 replaced, 14 inserted, 4 deleted; first: movel %a3,%sp@-; movel %a2,%sp@- -> moveml %a2-%a4,%sp@- | moveal #0x1030f6,%a3 -> moveal #0x1030f4,%a3; moveal #0x1030f6,%a4 | tstb %a3@; beqs L+48 -> tstb %a4@; beqs L+54
+primary	function	changed	similar	0x1ea10	duartb_transmit_interrupt	devices/duartb	228	0x2f13c	262	0.820	56 -> 66 instructions: 17 replaced, 14 inserted, 4 deleted; first: movel %a3,%sp@-; movel %a2,%sp@- -> moveml %a2-%a4,%sp@- | moveal #duartb+10,%a3 -> moveal #duartb+8,%a3; moveal #duartb+10,%a4 | tstb %a3@; beqs L+48 -> tstb %a4@; beqs L+54
 primary	function	relocated	masked	0x1eaf4	primary_user_67	unassigned/exception	200	0x2f242	200		
 primary	function	identical	exact	0x1ebbc	duart_stop	devices/duart	40	0x2f30a	40		
 primary	function	relocated	masked	0x1ebe4	duartb_loopback_check	devices/duartb	202	0x2f332	202		
@@ -730,7 +730,7 @@ primary	function	changed	similar	0x1f71a	sci_putc_polled	devices/sci	82	0x2fd3c	
 primary	function	changed	similar	0x1f76c	sci_puts	devices/sci	100	0x2fda8	106	0.808	27 -> 25 instructions: 8 replaced, 1 inserted, 3 deleted; first: movel %a2,%sp@-; moveal #sci,%a2 -> - | pea 0x200 -> pea 0x80 | movel %sp@(8),%a2@ -> movel %sp@(4),sci; movew %sp@(8),other:0x103e00
 primary	function	relocated	masked	0x1f7d0	sci_getc	devices/sci	152	0x2fe12	152		
 primary	function	changed	similar	0x1f868	sci_gets	devices/sci	288	0x2feaa	290	0.974	97 -> 98 instructions: 20 replaced, 1 inserted, 0 deleted; first: braw L+234 -> braw L+236 | bgew L+220; extbl %d0 -> bccw L+222; moveq #0,%d0 | bhiw L+202; movew %pc@(L+78,%d0:w:2),%d0 -> bhiw L+204; movew %pc@(L+80,%d0:w:2),%d0
-primary	function	changed	similar	0x1f988	primary_user_64	unassigned/exception	664	0x2ffcc	780	0.870	192 -> 222 instructions: 50 replaced, 46 inserted, 16 deleted; calls added: %a4@, %pc@(other:0x2fc24), %pc@(other:0x2fc6e); calls removed: %a0@; first: moveal #0x103297,%a4; movel #fatal_error,%d4 -> moveal #psos_signal_v,%a4; movel #0x103297,%d3 | movel #sci,%d7 -> movel #0x103292,%d7 | movew 0xfffc0e,%d3 -> movew 0xfffc0e,%d4
+primary	function	changed	similar	0x1f988	primary_user_64	unassigned/exception	664	0x2ffcc	780	0.870	192 -> 222 instructions: 50 replaced, 46 inserted, 16 deleted; calls added: %a4@, %pc@(other:0x2fc24), %pc@(other:0x2fc6e); calls removed: %a0@; first: moveal #sci+13,%a4; movel #fatal_error,%d4 -> moveal #psos_signal_v,%a4; movel #sci+13,%d3 | movel #sci,%d7 -> movel #sci+8,%d7 | movew qsm+14,%d3 -> movew qsm+14,%d4
 primary	function	relocated	masked	0x1fc20	sci_unlock	unassigned/device	238	0x302d8	238		
 primary	function	relocated	masked	0x1fd0e	sci_lock	unassigned/device	168	0x303c6	168		
 primary	function	changed	similar	0x1fdb6	sci_init	unassigned/device	580	0x3046e	596	0.984	155 -> 158 instructions: 5 replaced, 3 inserted, 0 deleted; first: - -> clrw other:0x103e00 | beqs L+512 -> beqs L+518 | bras L+518 -> bras L+524
@@ -746,7 +746,7 @@ primary	function	relocated	masked	0x202c0	sci_puts_polled	devices/sci	54	0x2e5e8
 primary	function	relocated	masked	0x202f6	sci_printf_polled	devices/sci	38	0x309f4	38		
 primary	function	relocated	masked	0x2031c	sci_transmit_allowed	devices/sci	26	0x30a1a	26		
 primary	function	relocated	masked	0x2050c	qspi_release	devices/qspi	108	0x30c76	108		
-primary	function	changed	similar	0x20578	qspi_queue_setup	devices/qspi	86	0x30ce2	80	0.974	20 -> 19 instructions: 3 replaced, 0 inserted, 1 deleted; first: moveal #0xfffd20,%a1; moveal #0xfffd40,%a3 -> moveal #0xfffd20,%a3; moveal #0xfffd40,%a1 | orib #86,%a2@+; oriw #590,%a2@(ffffffffffffffb4,%d0:w) -> orib #-30,%a2@+
+primary	function	changed	similar	0x20578	qspi_queue_setup	devices/qspi	86	0x30ce2	80	0.974	20 -> 19 instructions: 3 replaced, 0 inserted, 1 deleted; first: moveal #qsm+288,%a1; moveal #qsm+320,%a3 -> moveal #qsm+288,%a3; moveal #qsm+320,%a1 | orib #86,%a2@+; oriw #590,%a2@(ffffffffffffffb4,%d0:w) -> orib #-30,%a2@+
 primary	function	relocated	masked	0x2081e	qspi_start	devices/qspi	86	0x30fac	86		
 primary	function	relocated	masked	0x20874	qspi_acquire	devices/qspi	134	0x31002	134		
 primary	function	identical	exact	0x208fa	qspi_control	unassigned/device	4	0x31088	4		
@@ -1069,7 +1069,7 @@ primary	function	relocated	masked	0x2d096	scpi_query_IPSU	applications/scpi/hand
 primary	function	relocated	masked	0x2d0a8	scpi_query_DOUGlas_STATe	applications/scpi/handlers/douglas	48	0x4100e	48		
 primary	function	relocated	masked	0x2d0d8	scpi_set_DOUGlas_STATe_POWerup	applications/scpi/handlers/douglas	48	0x4103e	48		
 primary	function	relocated	masked	0x2d108	scpi_query_DOUGlas_STATe_POWerup	applications/scpi/handlers/douglas	26	0x4106e	26		
-primary	function	changed	handler	0x2d122	scpi_query_SOURce_GPSystem_REFerence_VALid	applications/scpi/handlers/source_gpsystem	38	0x41088	48	0.533	14 -> 16 instructions: 6 replaced, 3 inserted, 1 deleted; first: tstb 0x100d78; beqs L+18 -> moveal #gps,%a1; cmpib #1,%a1@(1556) | tstl %d1 -> cmpib #2,%a1@(1556) | - -> tstl %d0; beqs L+38
+primary	function	changed	handler	0x2d122	scpi_query_SOURce_GPSystem_REFerence_VALid	applications/scpi/handlers/source_gpsystem	38	0x41088	48	0.533	14 -> 16 instructions: 6 replaced, 3 inserted, 1 deleted; first: tstb gps+270; beqs L+18 -> moveal #gps,%a1; cmpib #1,%a1@(1556) | tstl %d1 -> cmpib #2,%a1@(1556) | - -> tstl %d0; beqs L+38
 primary	function	identical	exact	0x2d148	satellite_number_valid	applications/scpi/handlers/source_gpsystem	24	0x410b8	24		
 primary	function	identical	exact	0x2d160	satellite_in_mask	applications/scpi/handlers/source_gpsystem	26	0x410d0	26		
 primary	function	identical	exact	0x2d17a	satellite_mask_add	applications/scpi/handlers/source_gpsystem	40	0x410ea	40		
@@ -1259,8 +1259,8 @@ primary	function	relocated	masked	0x30ab4	lifetime_record_write	services/records
 primary	function	changed	fuzzy	0x30b30	lifetime_event_run	services/records	54	0x44e9c	54	1.000	11 -> 11 instructions: 1 replaced, 0 inserted, 0 deleted; first: cmpib #6,pll -> cmpib #7,pll
 primary	function	changed	fuzzy	0x30b66	lifetime_update	services/records	184	0x44ed2	184	1.000	42 -> 42 instructions: 1 replaced, 0 inserted, 0 deleted; first: cmpib #6,pll -> cmpib #7,pll
 primary	function	changed	similar	0x30c1e	calibration_block_read	services/records	66	0x450e6	120	0.706	18 -> 33 instructions: 5 replaced, 15 inserted, 0 deleted; calls added: %pc@(other:0x45038), %pc@(other:0x4506c), %pc@(other:0x450d2); first: - -> movel %d2,%sp@- | - -> clrb other:0x1023d0 | bnes L+46 -> bnes L+88
-primary	function	changed	callees	0x30c60	save_calibration_block	services/records	138	0x451e8	166	0.478	35 -> 32 instructions: 14 replaced, 10 inserted, 13 deleted; calls removed: status_report_from; first: linkw %fp,#-64; movel %a2,%sp@- -> linkw %fp,#-16; pea 0x10 | pea %fp@(-64) -> pea %fp@(-16) | movel scpi_value_DIAGnostic_TOFFset,%fp@(-58); movel scpi_value_DIAGnostic_ROSCillator_TCOefficient,%fp@(-62) -> moveb 0x101f5a,%fp@(-14); moveb 0x101f5b,%fp@(-13)
-primary	function	changed	similar	0x30d2e	parameter_record_read	services/records	188	0x4528e	210	0.622	45 -> 45 instructions: 15 replaced, 7 inserted, 7 deleted; calls added: %pc@(save_calibration_block), memcpy; calls removed: %a4@; first: moveml %a2-%a4,%sp@-; moveal #eeprom_parameter_record,%a2 -> movel %a2,%sp@-; movel %d3,%sp@- | bnes L+124 -> bnes L+32; moveq #0,%d1 | moveal #0x101f56,%a0; subal %a3,%a0 -> moveb %a2@(9),0x101f52; moveb %a2@(10),0x101f53
+primary	function	changed	callees	0x30c60	save_calibration_block	services/records	138	0x451e8	166	0.478	35 -> 32 instructions: 14 replaced, 10 inserted, 13 deleted; calls removed: status_report_from; first: linkw %fp,#-64; movel %a2,%sp@- -> linkw %fp,#-16; pea 0x10 | pea %fp@(-64) -> pea %fp@(-16) | movel scpi_value_DIAGnostic_TOFFset,%fp@(-58); movel scpi_value_DIAGnostic_ROSCillator_TCOefficient,%fp@(-62) -> moveb duartb_settings+2,%fp@(-14); moveb duartb_settings+3,%fp@(-13)
+primary	function	changed	similar	0x30d2e	parameter_record_read	services/records	188	0x4528e	210	0.622	45 -> 45 instructions: 15 replaced, 7 inserted, 7 deleted; calls added: %pc@(save_calibration_block), memcpy; calls removed: %a4@; first: moveml %a2-%a4,%sp@-; moveal #eeprom_parameter_record,%a2 -> movel %a2,%sp@-; movel %d3,%sp@- | bnes L+124 -> bnes L+32; moveq #0,%d1 | moveal #0x101f56,%a0; subal %a3,%a0 -> moveb %a2@(9),sci_settings+2; moveb %a2@(10),sci_settings+3
 primary	function	changed	references	0x30dea	save_parameter_record	services/records	182	0x45360	32	0.000	replaced: its callers call this routine in its place; 36 -> 11 instructions: 4 replaced, 0 inserted, 25 deleted; calls added: %pc@(save_calibration_block); calls removed: eeprom_write, memset, record_checksum; first: linkw %fp,#-16; pea 0x10 -> jsr %pc@(save_calibration_block) | beqs L+160 -> beqs L+12 | bras L+178; moveb %fp@(8),%sp@- -> bras L+30; moveb %sp@(4),%sp@-
 primary	function	relocated	masked	0x30ea0	duartb_settings_preset	services/records	52	0x45380	52		
 primary	function	relocated	masked	0x30ed4	sci_settings_preset	services/records	52	0x453b4	52		
@@ -1373,7 +1373,7 @@ primary	function	changed	similar	0x4137e	efc_history_update	applications/pll/agi
 primary	function	relocated	masked	0x4172a	curv_signal	applications/pll/aging	20	0x4a9c0	20		
 primary	function	changed	similar	0x4173e	aging_fit_collect	applications/pll/aging	70	0x4a9d4	126	0.750	18 -> 30 instructions: 4 replaced, 12 inserted, 0 deleted; calls added: %pc@(other:0x4a4fe), float_add, float_divide, float_multiply, get_uptime, unsigned_to_float; first: bnes L+64; movel %a3@(18),%a2@(858) -> bnes L+120; movel %a3@(18),%a2@(840) | - -> jsr get_uptime; jsr unsigned_to_float
 primary	function	relocated	masked	0x41784	curv_task	applications/pll/aging	64	0x4aa52	64		
-primary	function	changed	similar	0x417c6	aging_fit	applications/pll/aging	636	0x4aa94	596	0.712	183 -> 171 instructions: 49 replaced, 5 inserted, 17 deleted; calls added: %a0@, %pc@(other:0x4a17c); calls removed: %a4@, fit_linear_halves; first: moveal #fit_quality,%a4 -> movel #fit_quality,%d6 | moveq #0,%d3 -> moveq #0,%d2 | movel #0x1021ac,%d6 -> moveal #0x1021ac,%a4
+primary	function	changed	similar	0x417c6	aging_fit	applications/pll/aging	636	0x4aa94	596	0.712	183 -> 171 instructions: 49 replaced, 5 inserted, 17 deleted; calls added: %a0@, %pc@(other:0x4a17c); calls removed: %a4@, fit_linear_halves; first: moveal #fit_quality,%a4 -> movel #fit_quality,%d6 | moveq #0,%d3 -> moveq #0,%d2 | movel #pll+74,%d6 -> moveal #pll+74,%a4
 primary	function	changed	fuzzy	0x41a42	fit_linear_halves	applications/pll/aging	350	0x4ace8	350	1.000	100 -> 100 instructions: 7 replaced, 0 inserted, 0 deleted; first: moveq #63,%d0 -> moveq #31,%d0 | moveq #-32,%d0 -> moveq #-16,%d0 | moveq #63,%d1 -> moveq #31,%d1
 primary	function	changed	fuzzy	0x41ba0	fit_linear	applications/pll/aging	128	0x4ae46	128	1.000	33 -> 33 instructions: 2 replaced, 0 inserted, 0 deleted; first: lea %a3@(330),%a0 -> lea %a3@(176),%a0 | lea %a3@(266),%a0 -> lea %a3@(142),%a0
 primary	function	changed	similar	0x41c20	fit_constant	applications/pll/aging	110	0x4aec6	94	0.769	35 -> 30 instructions: 20 replaced, 2 inserted, 7 deleted; calls added: fit_span; calls removed: float_add, float_divide_reversed, integer_to_float; first: moveml %d2-%d5/%a2-%a3,%sp@-; moveal %sp@(28),%a2 -> moveml %d3-%d4/%a2-%a3,%sp@-; moveal %sp@(20),%a2 | - -> moveq #0,%d4 | moveq #0,%d5; moveq #0,%d4 -> movel %a2,%sp@-; jsr fit_span
@@ -1421,9 +1421,9 @@ primary	function	relocated	masked	0x43916	holdover_ti_max	applications/pll/stage
 primary	function	changed	fuzzy	0x4391e	holdover_within_limit	applications/pll/stages	92	0x4cc30	92	1.000	26 -> 26 instructions: 3 replaced, 0 inserted, 0 deleted; first: movel %a2@(968),%d0 -> movel %a2@(976),%d0 | movel %a2@(70),%d1 -> movel %a2@(90),%d1 | tstb %a2@(24) -> tstb %a2@(40)
 primary	function	changed	similar	0x4397a	enter_holdover	applications/pll/stages	124	0x4cc8c	160	0.684	33 -> 43 instructions: 21 replaced, 10 inserted, 0 deleted; calls added: get_uptime; first: movel %a4,%sp@-; moveal #pll,%a0 -> moveml %a2-%a4,%sp@-; moveal #log_event,%a3 | bnes L+54; moveb #1,%a4@(2) -> bnes L+64; moveb #1,%a2@(3) | moveb %a0@(17),%d0; andib #1,%d0 -> movew %a2@,%d0; andiw #1,%d0
 primary	function	changed	similar	0x43a90	holdover	applications/pll/stages	1160	0x4ce18	1166	0.881	311 -> 318 instructions: 87 replaced, 29 inserted, 22 deleted; calls added: %pc@(other:0x4cde6), double_add, float_multiply, other:0x340ae; calls removed: get_date_time, pwma_force_level, status_happening; first: linkw %fp,#-112 -> linkw %fp,#-114 | moveal #pll,%a2 -> moveal #pll,%a3 | lea %a2@(16),%a3; lea %a2@(74),%a4 -> lea %a3@(30),%a2; lea %a3@(94),%a4
-primary	function	changed	similar	0x43f18	clock_check_against_gps	applications/pll/pllp	130	0x4d2a6	170	0.571	40 -> 51 instructions: 14 replaced, 25 inserted, 14 deleted; calls removed: oncore_date_pack; first: moveml %d2/%a2-%a3,%sp@-; moveal #clock_gps_mismatch,%a3 -> moveml %d2-%d4/%a2,%sp@-; moveal #clock_gps_mismatch,%a2 | - -> moveb %d0,%d4; movel 0x100d3c,%d2 | moveb %d0,%d2; bnes L+66 -> tstb other:0x102c75; beqs L+130
-primary	function	changed	similar	0x43f9a	holdover_recovery	applications/pll/stages	98	0x4d350	92	0.981	27 -> 26 instructions: 8 replaced, 0 inserted, 1 deleted; first: moveml %d2-%d7/%a2-%a4,%sp@- -> moveml %d2-%d6/%a2-%a4,%sp@- | movel #holdover_duration_exceeded,%d5; movel #0x102047,%d6 -> movel #0x102047,%d5 | lea %a2@(20),%a3; lea %a2@(944),%a0 -> lea %a2@(36),%a3; lea %a2@(954),%a0
-primary	function	changed	similar	0x4429e	startup_pll	applications/pll/stages	1630	0x4ddea	1402	0.636	411 -> 359 instructions: 106 replaced, 82 inserted, 134 deleted; calls added: other:0x4f55c, other:0x52872; calls removed: double_compare, float_absolute_on_stack, float_add, float_add_in_place, float_compare, float_divide, float_divide_reversed, float_multiply, float_to_double, get_uptime, unsigned_to_float; first: linkw %fp,#-132 -> linkw %fp,#-126 | moveal #pll,%a3 -> moveal #pll,%a2 | movel #loop_steering,%d5; movel #0x10206b,%d6 -> movel #max_loop_time,%d4; movel #0x10206b,%d5
+primary	function	changed	similar	0x43f18	clock_check_against_gps	applications/pll/pllp	130	0x4d2a6	170	0.571	40 -> 51 instructions: 14 replaced, 25 inserted, 14 deleted; calls removed: oncore_date_pack; first: moveml %d2/%a2-%a3,%sp@-; moveal #clock_gps_mismatch,%a3 -> moveml %d2-%d4/%a2,%sp@-; moveal #clock_gps_mismatch,%a2 | - -> moveb %d0,%d4; movel gps+210,%d2 | moveb %d0,%d2; bnes L+66 -> tstb other:0x102c75; beqs L+130
+primary	function	changed	similar	0x43f9a	holdover_recovery	applications/pll/stages	98	0x4d350	92	0.981	27 -> 26 instructions: 8 replaced, 0 inserted, 1 deleted; first: moveml %d2-%d7/%a2-%a4,%sp@- -> moveml %d2-%d6/%a2-%a4,%sp@- | movel #holdover_duration_exceeded,%d5; movel #holdover_steering+5,%d6 -> movel #holdover_steering+5,%d5 | lea %a2@(20),%a3; lea %a2@(944),%a0 -> lea %a2@(36),%a3; lea %a2@(954),%a0
+primary	function	changed	similar	0x4429e	startup_pll	applications/pll/stages	1630	0x4ddea	1402	0.636	411 -> 359 instructions: 106 replaced, 82 inserted, 134 deleted; calls added: other:0x4f55c, other:0x52872; calls removed: double_compare, float_absolute_on_stack, float_add, float_add_in_place, float_compare, float_divide, float_divide_reversed, float_multiply, float_to_double, get_uptime, unsigned_to_float; first: linkw %fp,#-132 -> linkw %fp,#-126 | moveal #pll,%a3 -> moveal #pll,%a2 | movel #loop_steering,%d5; movel #loop_steering+13,%d6 -> movel #max_loop_time,%d4; movel #loop_steering+13,%d5
 primary	function	missing		0x448fc	pll_normal	applications/pll/stages	1242				
 primary	function	changed	fuzzy	0x44e8e	fine_sync_adjust	applications/pll/stages	208	0x4e48e	208	1.000	65 -> 65 instructions: 2 replaced, 0 inserted, 0 deleted; first: moveq #4,%d2 -> moveq #1,%d2 | moveq #4,%d2 -> moveq #1,%d2
 primary	function	relocated	masked	0x44f5e	sync_perform	applications/pll/stages	94	0x4e55e	94		
@@ -1438,7 +1438,7 @@ primary	function	relocated	masked	0x45a3c	time_offset_done	applications/pll/pll_
 primary	function	changed	similar	0x45a5c	holdover_recovery_initiate	applications/scpi/handlers/source_roscillator	60	0x4f260	60	0.938	16 -> 16 instructions: 3 replaced, 0 inserted, 0 deleted; first: tstb %a0@(18) -> tstb %a0@(33) | clrb %a0@(18); andib #-2,%a0@(17) -> clrb %a0@(33); andiw #-2,%a0@(30)
 primary	function	changed	similar	0x45aaa	holdover_initiate	applications/scpi/handlers/source_roscillator	70	0x4f308	70	0.941	17 -> 17 instructions: 2 replaced, 0 inserted, 0 deleted; first: orib #1,%a0@(17); moveb #1,%a0@(18) -> oriw #1,%a0@(30); moveb #1,%a0@(33)
 primary	function	missing		0x45af0	temporary_hold_set	applications/pll/pll_scpi	18				
-primary	function	changed	references	0x45b02	temporary_hold_clear	applications/scpi/handlers/source_gpsystem	10	0x4f368	8	0.000	replaced: its callers call this routine in its place; 2 -> 1 instructions: 1 replaced, 0 inserted, 1 deleted; first: andib #-33,0x102173; rts -> andiw #-33,other:0x10288c
+primary	function	changed	references	0x45b02	temporary_hold_clear	applications/scpi/handlers/source_gpsystem	10	0x4f368	8	0.000	replaced: its callers call this routine in its place; 2 -> 1 instructions: 1 replaced, 0 inserted, 1 deleted; first: andib #-33,pll+17; rts -> andiw #-33,other:0x10288c
 primary	function	missing		0x45b0c	holdover_recovery_limit_ignore	applications/scpi/handlers/source_roscillator	54				
 primary	function	missing		0x45b42	sync_immediate_request	applications/scpi/handlers/source_ptime	44				
 primary	function	identical	exact	0x45b6e	nv_param_field_b8_done	applications/pll/pll_scpi	2	0x4f370	2		
@@ -1486,7 +1486,7 @@ primary	function	relocated	masked	0x480c2	format_angle	applications/gps/reports	
 primary	function	relocated	masked	0x4816c	format_duration	applications/gps/reports	184	0x5384a	184		
 primary	function	changed	fuzzy	0x48224	gps_print_best_combinations	applications/gps/reports	220	0x53902	220	1.000	70 -> 70 instructions: 6 replaced, 0 inserted, 0 deleted; first: moveb %a2@(399),%d0 -> moveb %a2@(417),%d0 | moveb %a2@(398),%d0 -> moveb %a2@(416),%d0 | moveb %a2@(397),%d0 -> moveb %a2@(415),%d0
 primary	function	changed	fuzzy	0x48300	gps_print_extension	applications/gps/reports	478	0x539de	478	1.000	133 -> 133 instructions: 31 replaced, 0 inserted, 0 deleted; first: movew %a2@(844),%d0 -> movew %a2@(876),%d0 | movew %a2@(842),%d0 -> movew %a2@(874),%d0 | movew %a2@(840),%d0 -> movew %a2@(872),%d0
-primary	function	changed	similar	0x484de	gps_print_time_raim	applications/gps/reports	134	0x53bbc	148	0.822	34 -> 39 instructions: 13 replaced, 5 inserted, 0 deleted; strings added: 'MODE       %-16s', 'On (in Pos Hold)'; strings removed: 'MODE       %-3s'; first: linkw %fp,#-18; moveml %d2-%d7/%a2-%a4,%sp@- -> linkw %fp,#-10; moveml %d2-%d6/%a2-%a4,%sp@- | movel #0x4d434,%d5; moveal #0x100f64,%a3 -> movel #gps,%d4; movel #console_write,%d5 | moveal %d3,%a0 -> moveal %d5,%a0
+primary	function	changed	similar	0x484de	gps_print_time_raim	applications/gps/reports	134	0x53bbc	148	0.822	34 -> 39 instructions: 13 replaced, 5 inserted, 0 deleted; strings added: 'MODE       %-16s', 'On (in Pos Hold)'; strings removed: 'MODE       %-3s'; first: linkw %fp,#-18; moveml %d2-%d7/%a2-%a4,%sp@- -> linkw %fp,#-10; moveml %d2-%d6/%a2-%a4,%sp@- | movel #0x4d434,%d5; moveal #gps+762,%a3 -> movel #gps,%d4; movel #console_write,%d5 | moveal %d3,%a0 -> moveal %d5,%a0
 primary	function	changed	similar	0x487f6	gps_print_pseudorange_corrections	applications/gps/reports	366	0x53e1c	370	0.986	108 -> 109 instructions: 6 replaced, 1 inserted, 0 deleted; first: lea %a4@(680),%a0 -> lea %a4@(698),%a0 | - -> braw L+312 | beqw L+306 -> beqw L+310
 primary	function	relocated	masked	0x48964	enabled_string	applications/gps/reports	60	0x53f8e	60		
 primary	function	missing		0x489a0	gps_print_instrument_state	applications/gps/reports	224				
@@ -1553,7 +1553,7 @@ primary	function	missing		0x4be04	gps_script_lookup	applications/gps/requests	52
 primary	function	changed	similar	0x4bef6	gps_init	applications/gps/task	68	0x57c04	140	0.549	17 -> 34 instructions: 5 replaced, 18 inserted, 1 deleted; calls added: %pc@(other:0x56c5c), %pc@(other:0x56c8a), %pc@(other:0x56cb4); calls removed: %pc@(gps_receiver_status_reset); first: - -> movel %a3,%sp@- | - -> moveal #gps,%a3 | lea %sp@(12),%sp; clrb %a2@(1284) -> clrb %a2@(1518)
 primary	function	relocated	masked	0x4bf3a	gps_link_reset	applications/gps/task	16	0x57c90	16		
 primary	function	changed	similar	0x4bf4a	gpsm_task	applications/gps/task	278	0x57e3c	344	0.841	77 -> 99 instructions: 30 replaced, 23 inserted, 1 deleted; calls added: %a3@, %pc@(other:0x5789a), %pc@(other:0x57ca0), %pc@(request_ring_empty); first: linkw %fp,#-220 -> linkw %fp,#-208 | movel #status_screen_print_interval,%d6; movel #gps_response_buffer,%d7 -> movel #status_screen_print_interval,%d7 | pea %fp@(-218) -> pea %fp@(-206)
-primary	function	changed	similar	0x4c4e8	raim_request_arguments	applications/gps/task	138	0x5843a	126	0.937	41 -> 38 instructions: 5 replaced, 0 inserted, 3 deleted; first: cmpib #1,0x100d1e; seq %d0 -> moveq #1,%d2 | beqs L+66 -> beqs L+54 | bras L+72 -> bras L+60
+primary	function	changed	similar	0x4c4e8	raim_request_arguments	applications/gps/task	138	0x5843a	126	0.937	41 -> 38 instructions: 5 replaced, 0 inserted, 3 deleted; first: cmpib #1,gps+180; seq %d0 -> moveq #1,%d2 | beqs L+66 -> beqs L+54 | bras L+72 -> bras L+60
 primary	function	changed	similar	0x4c572	gps_console_request	applications/gps/task	58	0x58690	42	0.727	12 -> 10 instructions: 6 replaced, 2 inserted, 4 deleted; strings added: '&_Nu |'; strings removed: 'Nu |'; first: - -> movel %a3,%sp@-; moveal %sp@(10),%a3 | moveaw %sp@(4),%a0; subal #49,%a0 -> moveaw %sp@(8),%a0; subal #77,%a0 | jmp %pc@(L+36,%a0:w); orib #74,%a2@(88) -> jmp %pc@(other:0x586ba,%a0:w)
 primary	function	changed	references	0x4c65e	command_log_clear	applications/gps/reports	16	0x587f8	16	1.000	4 -> 4 instructions: 2 replaced, 0 inserted, 0 deleted; first: movel %a0,%a0@(424); movel %a0,%a0@(420) -> movel %a0,%a0@(466); movel %a0,%a0@(462)
 primary	function	changed	similar	0x4c66e	command_log_add	applications/gps/reports	230	0x58808	306	0.680	62 -> 91 instructions: 31 replaced, 32 inserted, 3 deleted; calls added: gps_message_supported, other:0x6eec0; first: linkw %fp,#-28; movel %a4,%sp@- -> linkw %fp,#-30; moveml %d2-%d4/%a2-%a4,%sp@- | moveb %a4@(8),%fp@(-26); movew %a4@(10),%fp@(-28) -> moveb %a4@(8),%fp@(-30); movew %a4@(20),%fp@(-28) | beqs L+134 -> beqs L+210
@@ -1578,14 +1578,14 @@ primary	function	changed	similar	0x4efd6	oncore_ai_decode	applications/gps/oncor
 primary	function	missing		0x4f002	word_copy_14_bits	applications/gps/oncore	40				
 primary	function	missing		0x4f02a	oncore_decode_fields	applications/gps/oncore	172				
 primary	function	identical	exact	0x4f0d6	satellite_id_valid	applications/gps/receiver	66	0x5b82c	66		
-primary	function	changed	similar	0x4f118	channel_position_satellite	applications/gps/receiver	74	0x5b86e	76	0.926	27 -> 27 instructions: 6 replaced, 0 inserted, 0 deleted; first: tstb 0x100d36; beqs L+68 -> cmpib #2,0x100d36; bnes L+70 | bnes L+56 -> bnes L+58 | beqs L+68 -> beqs L+70
+primary	function	changed	similar	0x4f118	channel_position_satellite	applications/gps/receiver	74	0x5b86e	76	0.926	27 -> 27 instructions: 6 replaced, 0 inserted, 0 deleted; first: tstb gps+204; beqs L+68 -> cmpib #2,gps+204; bnes L+70 | bnes L+56 -> bnes L+58 | beqs L+68 -> beqs L+70
 primary	function	changed	similar	0x4f162	satellite_used_for_position	applications/gps/receiver	42	0x5b8ba	46	0.914	17 -> 18 instructions: 5 replaced, 1 inserted, 0 deleted; first: beqs L+36 -> beqs L+40 | - -> bras L+32 | bnes L+28 -> bnes L+30
 primary	function	changed	similar	0x4f18c	channels_reset	applications/gps/receiver	26	0x5b8e8	30	0.842	9 -> 10 instructions: 3 replaced, 1 inserted, 0 deleted; first: - -> bras L+20 | clrb @(100d5b,%d0:l) -> clrb @(101025,%d0:l) | cmpib #6,%d1; blss L+2 -> cmpb other:0x10158c,%d1; blss L+4
 primary	function	identical	exact	0x4f1a6	satellite_add_to_set	applications/gps/receiver	52	0x5b906	52		
 primary	function	identical	exact	0x4f1da	count_bits	platform/arithmetic	30	0x5b93a	30		
 primary	function	relocated	masked	0x4f1f8	visible_satellites	applications/gps/receiver	150	0x5b958	150		
 primary	function	changed	similar	0x4f28e	satellites_in_use	applications/gps/receiver	158	0x5b9ee	160	0.926	54 -> 54 instructions: 9 replaced, 2 inserted, 2 deleted; first: beqw L+148 -> bnes L+22; moveq #0,%d0 | bras L+76 -> bras L+80 | beqs L+74 -> beqs L+78
-primary	function	changed	similar	0x4f32c	satellite_find	applications/screen	110	0x5ba8e	118	0.978	44 -> 46 instructions: 8 replaced, 2 inserted, 0 deleted; first: bras L+98 -> tstb 0x100d7a; beqs L+110 | bpls L+56 -> bpls L+64 | blss L+82 -> blss L+90
+primary	function	changed	similar	0x4f32c	satellite_find	applications/screen	110	0x5ba8e	118	0.978	44 -> 46 instructions: 8 replaced, 2 inserted, 0 deleted; first: bras L+98 -> tstb gps+272; beqs L+110 | bpls L+56 -> bpls L+64 | blss L+82 -> blss L+90
 primary	function	relocated	masked	0x4f39a	position_settable	applications/gps/receiver	24	0x5bb04	24		
 primary	function	changed	similar	0x4f3b2	gps_position_get	applications/gps/receiver	44	0x5bb1c	78	0.629	13 -> 22 instructions: 5 replaced, 11 inserted, 2 deleted; first: tstb %a1@(204); beqs L+40 -> tstb %a1@(212); beqs L+28 | movel %a1@(218),%a0@ -> movel %a1@(226),%a0@ | movel %a1@(222),%a0@ -> movel %a1@(230),%a0@; btst #6,%a1@(1634)
 primary	function	changed	similar	0x4f3de	gps_time_local_get	applications/gps/receiver	80	0x5bb6a	80	0.857	21 -> 21 instructions: 4 replaced, 2 inserted, 2 deleted; first: tstb %a1@(204); beqs L+74 -> tstb %a1@(212); bnes L+20 | bras L+76; moveq #0,%d0 -> -
@@ -1601,7 +1601,7 @@ primary	function	missing		0x4f842	oncore_extension_message	applications/gps/onco
 primary	function	missing		0x4f85c	oncore_traim_message	applications/gps/oncore	34				
 primary	function	missing		0x4f87e	oncore_receiver_id_message	applications/gps/oncore	34				
 primary	function	identical	exact	0x4f8a0	oncore_checksum	applications/gps/oncore	22	0x5bf8c	22		
-primary	function	changed	similar	0x4f8b6	gps_parse_options	applications/gps/requests	70	0x5d7fe	106	0.536	21 -> 35 instructions: 12 replaced, 15 inserted, 1 deleted; calls added: %pc@(byte_copy_optional), strncmp; calls removed: strchr; strings added: 'PFEC'; strings removed: 'OPTIONS LIST '; first: moveal #0x101153,%a2; pea 0xd -> moveal %sp@(8),%a2; addql #1,%a2 | bnes L+58; pea 0x49 -> bnes L+50; tstb %a2@(4) | moveb %d0,0x1011c2 -> -
+primary	function	changed	similar	0x4f8b6	gps_parse_options	applications/gps/requests	70	0x5d7fe	106	0.536	21 -> 35 instructions: 12 replaced, 15 inserted, 1 deleted; calls added: %pc@(byte_copy_optional), strncmp; calls removed: strchr; strings added: 'PFEC'; strings removed: 'OPTIONS LIST '; first: moveal #gps+1257,%a2; pea 0xd -> moveal %sp@(8),%a2; addql #1,%a2 | bnes L+58; pea 0x49 -> bnes L+50; tstb %a2@(4) | moveb %d0,gps+1368 -> -
 primary	function	changed	references	0x4f8fc	gps_message_supported	applications/gps/requests	54	0x5c0b0	70	0.537	18 -> 23 instructions: 5 replaced, 11 inserted, 6 deleted; first: cmpiw #40,%sp@(4); bnes L+42 -> movew %sp@(4),%d1; moveal #gps,%a1 | - -> cmpiw #41,%d1; beqs L+28 | bras L+30 -> bras L+56
 primary	function	changed	similar	0x4f932	gps_request_build	applications/gps/requests	368	0x5d92e	360	0.553	132 -> 125 instructions: 45 replaced, 48 inserted, 55 deleted; calls added: %a0@; calls removed: %pc@(oncore_checksum), strcat; strings added: 'PFEC'; first: linkw %fp,#-4 -> linkw %fp,#-2 | movew %fp@(8),%d4; movel %fp@(12),%d6 -> movew %fp@(8),%d3; movel %fp@(12),%d5 | moveal %a4,%a2; clrb %fp@(-2) -> tstl %a3@(28); beqs L+74
 primary	function	missing		0x4faa2	gps_response_decode	applications/gps/oncore	178				
@@ -2130,7 +2130,7 @@ primary	label	identical	bytes	0x840	boot_cpu_test_relative	data	4	0x7a0	4
 primary	label	changed	references	0xbbc	installer_records	data	2048	0xbbc	2048	0.007	2033 of 2048 bytes differ, 2033 outside pointers, first at +0
 primary	piece	relocated	masked	0x10aea	piece_10aea	services/klok	22	0x20aea	22		
 primary	label	identical	references	0x10cb0	leap_event_gps_template	data	26	0x20cd6	26		
-primary	label	identical	references	0x10cca	leap_event_utc_template	data	236	0x20cf0	236		
+primary	label	identical	references	0x10cca	leap_event_utc_template	data	26	0x20cf0	26		
 primary	label	identical	references	0x1186c	days_before_month	data	24	0x219a6	24		
 primary	piece	identical	exact	0x1186c	piece_1186c	services/calendar	4	0x219a6	4		
 primary	label	identical	references	0x11884	days_before_month_leap	data	24	0x219be	24		
@@ -2154,9 +2154,9 @@ primary	label	identical	references	0x14ada	psos_banner	data	72	0x25146	72
 primary	piece	identical	exact	0x14b6e	piece_14b6e	unassigned/psos	4	0x251da	4		
 primary	piece	identical	exact	0x14c6a	piece_14c6a	unassigned/psos	16	0x252d6	16		
 primary	piece	relocated	masked	0x16efa	piece_16efa	platform/os	20	0x27596	20		
-primary	label	changed	references	0x17fe0	selftest_list	data	740	0x28776	740	0.738	227 of 740 bytes differ, 194 outside pointers, first at +539
+primary	label	relocated	references	0x17fe0	selftest_list	data	48	0x28776	48		
 primary	piece	relocated	masked	0x1844e	piece_1844e	applications/selftest	10	0x28c06	10		
-primary	label	relocated	references	0x18458	selftest_table	data	76	0x28c10	76		
+primary	label	relocated	references	0x18458	selftest_table	data	56	0x28c10	56		
 primary	label	identical	references	0x18dbc	console_first_phrase	data	9	0x2955a	9		
 primary	label	identical	references	0x18de2	forth_character_classes	data	128	0x29580	128		
 primary	piece	relocated	masked	0x18ec8	piece_18ec8	unassigned/pforth	14	0x29666	14		
@@ -2183,7 +2183,7 @@ primary	label	identical	references	0x19dce	forth_code_does	data	34	0x2a56c	34
 primary	piece	identical	exact	0x19dce	piece_19dce	unassigned/pforth	26	0x2a56c	26		
 primary	piece	relocated	masked	0x19f9a	piece_19f9a	unassigned/pforth	12	0x2a738	12		
 primary	label	identical	references	0x1a044	forth_ver_text	data	17	0x2a7e2	17		
-primary	label	relocated	references	0x1ad0e	forth_header_user	data	18	0x2b4ac	18		
+primary	label	relocated	references	0x1ad0e	forth_header_user	data	12	0x2b4ac	12		
 primary	piece	identical	exact	0x1af5e	piece_1af5e	unassigned/pforth	28	0x2b6fc	28		
 primary	label	identical	references	0x1c804	log_text_log_test_message	data	20	0x2ce94	20		
 primary	label	changed	references	0x1c8ac	diag_words	data	2048	0x2cef0	2048	0.754	676 of 2048 bytes differ, 503 outside pointers, first at +4
@@ -2214,14 +2214,14 @@ primary	label	identical	references	0x25b36	scpi_powers_of_ten_64	data	72	0x3800a
 primary	label	identical	references	0x25b7e	bcd_to_binary	data	160	0x38052	160		
 primary	label	identical	bytes	0x25c1e	binary_to_bcd	data	100	0x380f2	100		
 primary	label	identical	references	0x25c82	decimal_digit_pairs	data	200	0x38156	200		
-primary	label	identical	references	0x277ec	scpi_char_classes	data	264	0x39cc0	264		
+primary	label	identical	references	0x277ec	scpi_char_classes	data	262	0x39cc0	262		
 primary	piece	identical	exact	0x277ec	piece_277ec	applications/scpi/lexer	62	0x39cc0	62		
 primary	label	identical	references	0x279ca	scpi_parameter_kind_errors	data	12	0x39e9e	12		
 primary	label	identical	references	0x27b2e	scpi_multipliers	data	52	0x3a002	52		
 primary	label	identical	references	0x27fc4	scpi_trg_keyword	data	5	0x3a498	5		
 primary	piece	identical	exact	0x27fc4	piece_27fc4	applications/scpi/tree	4	0x3a498	4		
 primary	label	identical	references	0x28720	status_negative_conditions	data	378	0x3ac36	378		
-primary	label	relocated	references	0x28910	scpi_error_messages	data	2048	0x3ae26	2048		
+primary	label	relocated	references	0x28910	scpi_error_messages	data	606	0x3ae26	606		
 primary	piece	changed	references	0x28910	piece_28910	services/status	12	0x3ae26	6	0.400	replaced: its callers call this routine in its place; 3 -> 2 instructions: 2 replaced, 0 inserted, 1 deleted; first: orib #2,%d0; orw %d5,%fp@(-100) -> orib #3,%d0; cmpl %d4,%d0
 primary	label	identical	references	0x29636	scpi_response_begin_code	data	4	0x3bb4c	4		
 primary	piece	identical	exact	0x29636	piece_29636	applications/scpi/engine	12	0x3bb4c	12		
@@ -2243,10 +2243,10 @@ primary	label	identical	references	0x30816	error_message_none	data	1	0x44b40	1
 primary	label	identical	references	0x308b6	sample_values_defaults	data	148	0x44bea	148		
 primary	piece	identical	exact	0x308b6	piece_308b6	applications/scpi/handlers/douglas	8	0x44bea	8		
 primary	label	relocated	references	0x3094c	retained_block_defaults	data	25	0x44c9e	25		
-primary	label	changed	references	0x30966	nv_settings_defaults	data	198	0x44cb8	198	0.641	83 of 198 bytes differ, 71 outside pointers, first at +15
-primary	label	identical	references	0x30a2c	sci_settings_defaults	data	8	0x44d88	8		
-primary	label	identical	references	0x30a34	duartb_settings_defaults	data	10	0x44d90	10		
-primary	label	identical	references	0x30cec	lifetime_event_template	data	66	0x451a6	66		
+primary	label	changed	references	0x30966	nv_settings_defaults	data	197	0x44cb8	197	0.640	83 of 197 bytes differ, 71 outside pointers, first at +15
+primary	label	identical	references	0x30a2c	sci_settings_defaults	data	6	0x44d88	6		
+primary	label	identical	references	0x30a34	duartb_settings_defaults	data	9	0x44d90	9		
+primary	label	identical	references	0x30cec	lifetime_event_template	data	26	0x451a6	26		
 primary	piece	identical	exact	0x312a2	piece_312a2	devices/eeprom	74	0x45782	74		
 primary	piece	identical	exact	0x3133e	piece_3133e	devices/eeprom	10	0x4581e	10		
 primary	label	identical	references	0x314b2	low_bit_masks	data	132	0x45992	132		
@@ -2281,82 +2281,82 @@ primary	label	identical	bytes	0x31fe9	log_text_system_preset	data	14	0x466b0	14
 primary	label	identical	references	0x32700	powers_of_ten_float_21	data	172	0x46dc6	172		
 primary	piece	identical	exact	0x32700	piece_32700	applications/scpi/validators	8	0x46dc6	8		
 primary	label	relocated	references	0x32d5e	nv_numeric_params	data	84	0x474c4	84		
-primary	label	changed	references	0x32db2	nv_setting_params	data	116	0x47524	116	0.621	98 of 116 bytes differ, 44 outside pointers, first at +72
+primary	label	relocated	references	0x32db2	nv_setting_params	data	72	0x47524	72		
 primary	label	identical	bytes	0x32ff5	identification_tag	data	2	0x46618	2		
-primary	label	missing		0x33328	scpi_param_SYSTem_COMMunicate_SER1_RECeive_BAUD	data	30				
-primary	label	missing		0x33346	scpi_param_SYSTem_COMMunicate_SER1_RECeive_PACE	data	60				
-primary	label	missing		0x33382	scpi_param_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE	data	30				
-primary	label	relocated	references	0x333a0	scpi_param_SYSTem_COMMunicate_SER1_RECeive_BITS	data	30	0x47b14	30		
-primary	label	changed	references	0x333be	scpi_param_SYSTem_COMMunicate_SER1_RECeive_SBITs	data	30	0x47b32	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x333dc	scpi_param_SYSTem_COMMunicate_SER1_FDUPlex	data	120	0x47b4e	120	0.983	54 of 120 bytes differ, 2 outside pointers, first at +118
-primary	label	missing		0x33454	scpi_param_SAMPle_BOOLean	data	30				
-primary	label	missing		0x33472	scpi_param_SAMPle_BARR	data	30				
-primary	label	missing		0x33490	scpi_param_SAMPle_TOGGle	data	32				
-primary	label	missing		0x334b0	scpi_param_SAMPle_TARR	data	46				
-primary	label	missing		0x334de	scpi_param_SAMPle_INTeger	data	112				
-primary	label	missing		0x3354e	scpi_param_SAMPle_IARR	data	112				
-primary	label	missing		0x335be	scpi_param_SAMPle_IMULtiple	data	54				
-primary	label	missing		0x335f4	scpi_param_SAMPle_unreferenced_integer	data	72				
-primary	label	missing		0x3363c	scpi_param_SAMPle_unreferenced_integers	data	62				
-primary	label	missing		0x3367a	scpi_param_SAMPle_FLOat	data	96				
-primary	label	missing		0x336da	scpi_param_SAMPle_FARR	data	266				
-primary	label	relocated	references	0x337e4	scpi_param_SOURce_GPSystem_INITial_DATE	data	72	0x47c08	72		
-primary	label	changed	references	0x3382c	scpi_param_SOURce_GPSystem_INITial_TIME	data	54	0x47c50	54	0.833	34 of 54 bytes differ, 9 outside pointers, first at +44
-primary	label	changed	references	0x33862	scpi_param_SOURce_GPSystem_INITial_POSition_latitude	data	54	0x47c84	54	0.833	34 of 54 bytes differ, 9 outside pointers, first at +44
-primary	label	changed	references	0x33898	scpi_param_SOURce_GPSystem_INITial_POSition_longitude	data	54	0x47cb8	54	0.833	34 of 54 bytes differ, 9 outside pointers, first at +44
-primary	label	relocated	references	0x338ce	scpi_param_SOURce_GPSystem_INITial_POSition_height	data	54	0x47cec	54		
-primary	label	relocated	references	0x33904	scpi_param_SYSTem_PRINt	data	54	0x47d22	54		
-primary	label	relocated	references	0x3393a	scpi_param_DOUGlas_STATe_request	data	46	0x47d58	46		
-primary	label	missing		0x33968	scpi_param_OUTPut_STATe	data	30				
-primary	label	relocated	references	0x33986	scpi_param_SOURce_PULSe_CONTinuous_STATe	data	46	0x47e28	46		
-primary	label	relocated	references	0x339b4	scpi_param_SOURce_PULSe_CONTinuous_PERiod	data	96	0x47e56	96		
-primary	label	relocated	references	0x33a14	scpi_param_SOURce_PULSe_STARt_TIME	data	96	0x47eb6	96		
-primary	label	changed	references	0x33a74	scpi_param_SOURce_PULSe_STARt_DATE	data	46	0x47f16	46	0.978	25 of 46 bytes differ, 1 outside pointers, first at +44
-primary	label	changed	references	0x33aa2	scpi_param_SYSTem_COMMunicate_SER2_RECeive_BAUD	data	30	0x47aa0	30	0.967	13 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x33ac0	scpi_param_SYSTem_COMMunicate_SER2_RECeive_PACE	data	30	0x47abc	30	0.933	14 of 30 bytes differ, 2 outside pointers, first at +28
-primary	label	missing		0x33ade	scpi_param_SYSTem_COMMunicate_SER2_RECeive_PARity_TYPE	data	30				
-primary	label	changed	references	0x33afc	scpi_param_SYSTem_COMMunicate_SER2_FDUPlex	data	30	0x47b4e	30	0.967	13 of 30 bytes differ, 1 outside pointers, first at +28
-primary	label	changed	references	0x33b1a	scpi_param_STATus_QUEStionable_USER	data	148	0x47fb6	148	0.993	35 of 148 bytes differ, 1 outside pointers, first at +34
-primary	label	changed	references	0x33bae	scpi_param_STATus_ENABle	data	130	0x4804a	130	0.992	42 of 130 bytes differ, 1 outside pointers, first at +48
+primary	label	missing		0x33328	scpi_param_SYSTem_COMMunicate_SER1_RECeive_BAUD	data	28				
+primary	label	missing		0x33346	scpi_param_SYSTem_COMMunicate_SER1_RECeive_PACE	data	28				
+primary	label	missing		0x33382	scpi_param_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE	data	28				
+primary	label	relocated	references	0x333a0	scpi_param_SYSTem_COMMunicate_SER1_RECeive_BITS	data	28	0x47b14	28		
+primary	label	relocated	references	0x333be	scpi_param_SYSTem_COMMunicate_SER1_RECeive_SBITs	data	28	0x47b32	28		
+primary	label	missing		0x333dc	scpi_param_SYSTem_COMMunicate_SER1_FDUPlex	data	28				
+primary	label	missing		0x33454	scpi_param_SAMPle_BOOLean	data	28				
+primary	label	missing		0x33472	scpi_param_SAMPle_BARR	data	28				
+primary	label	missing		0x33490	scpi_param_SAMPle_TOGGle	data	28				
+primary	label	missing		0x334b0	scpi_param_SAMPle_TARR	data	28				
+primary	label	missing		0x334de	scpi_param_SAMPle_INTeger	data	44				
+primary	label	missing		0x3354e	scpi_param_SAMPle_IARR	data	44				
+primary	label	missing		0x335be	scpi_param_SAMPle_IMULtiple	data	44				
+primary	label	missing		0x335f4	scpi_param_SAMPle_unreferenced_integer	data	44				
+primary	label	missing		0x3363c	scpi_param_SAMPle_unreferenced_integers	data	44				
+primary	label	missing		0x3367a	scpi_param_SAMPle_FLOat	data	44				
+primary	label	missing		0x336da	scpi_param_SAMPle_FARR	data	44				
+primary	label	relocated	references	0x337e4	scpi_param_SOURce_GPSystem_INITial_DATE	data	44	0x47c08	44		
+primary	label	relocated	references	0x3382c	scpi_param_SOURce_GPSystem_INITial_TIME	data	44	0x47c50	44		
+primary	label	relocated	references	0x33862	scpi_param_SOURce_GPSystem_INITial_POSition_latitude	data	44	0x47c84	44		
+primary	label	relocated	references	0x33898	scpi_param_SOURce_GPSystem_INITial_POSition_longitude	data	44	0x47cb8	44		
+primary	label	relocated	references	0x338ce	scpi_param_SOURce_GPSystem_INITial_POSition_height	data	44	0x47cec	44		
+primary	label	relocated	references	0x33904	scpi_param_SYSTem_PRINt	data	44	0x47d22	44		
+primary	label	relocated	references	0x3393a	scpi_param_DOUGlas_STATe_request	data	44	0x47d58	44		
+primary	label	missing		0x33968	scpi_param_OUTPut_STATe	data	28				
+primary	label	relocated	references	0x33986	scpi_param_SOURce_PULSe_CONTinuous_STATe	data	28	0x47e28	28		
+primary	label	relocated	references	0x339b4	scpi_param_SOURce_PULSe_CONTinuous_PERiod	data	44	0x47e56	44		
+primary	label	relocated	references	0x33a14	scpi_param_SOURce_PULSe_STARt_TIME	data	44	0x47eb6	44		
+primary	label	relocated	references	0x33a74	scpi_param_SOURce_PULSe_STARt_DATE	data	44	0x47f16	44		
+primary	label	relocated	references	0x33aa2	scpi_param_SYSTem_COMMunicate_SER2_RECeive_BAUD	data	28	0x47aa0	28		
+primary	label	relocated	references	0x33ac0	scpi_param_SYSTem_COMMunicate_SER2_RECeive_PACE	data	28	0x47abc	28		
+primary	label	missing		0x33ade	scpi_param_SYSTem_COMMunicate_SER2_RECeive_PARity_TYPE	data	28				
+primary	label	relocated	references	0x33afc	scpi_param_SYSTem_COMMunicate_SER2_FDUPlex	data	28	0x47b4e	28		
+primary	label	relocated	references	0x33b1a	scpi_param_STATus_QUEStionable_USER	data	28	0x47fb6	28		
+primary	label	relocated	references	0x33bae	scpi_param_STATus_ENABle	data	44	0x4804a	44		
 primary	label	relocated	references	0x33c30	scpi_param_STATus_PTRansition	data	44	0x480cc	44		
-primary	label	changed	references	0x33c5c	scpi_param_STATus_NTRansition	data	46	0x480f8	46	0.978	26 of 46 bytes differ, 1 outside pointers, first at +45
-primary	label	changed	references	0x33c8a	scpi_param_DIAGnostic_SYSTem_PSTartup	data	30	0x48124	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x33ca8	scpi_param_DIAGnostic_SYSTem_DOUTput	data	30	0x48140	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x33cc6	scpi_param_LED_ACTive	data	30	0x4815c	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	missing		0x33ce4	scpi_param_LED_ALARm	data	30				
-primary	label	missing		0x33d02	scpi_param_LED_ALARm_USER	data	30				
-primary	label	changed	references	0x33d20	scpi_param_LED_ENABled	data	30	0x481b0	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x33d3e	scpi_param_SOURce_ROSCillator_HOLDover_RECovery_AUTO	data	30	0x481cc	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x33d5c	scpi_param_DOUGlas_STATe	data	30	0x481e8	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	missing		0x33d7a	nv_param_field_1e	data	30				
-primary	label	changed	references	0x33d98	scpi_param_DIAGnostic_GPSystem_UTC	data	30	0x48204	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	missing		0x33db6	nv_param_leap_pending	data	30				
-primary	label	changed	references	0x33dd4	scpi_param_SOURce_ROSCillator_HOLDover_LIMit_STATe	data	30	0x4823c	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x33df2	scpi_param_DOUGlas_STATe_POWerup	data	46	0x48258	46	0.609	31 of 46 bytes differ, 18 outside pointers, first at +28
-primary	label	changed	references	0x33e20	scpi_param_SOURce_ROSCillator_LIMit_THReshold	data	62	0x48284	62	0.710	43 of 62 bytes differ, 18 outside pointers, first at +44
-primary	label	changed	references	0x33e5e	scpi_param_SOURce_ROSCillator_HOLDover_LIMit_THReshold	data	62	0x482c0	62	0.710	43 of 62 bytes differ, 18 outside pointers, first at +44
-primary	label	changed	references	0x33e9c	scpi_param_DIAGnostic_ROSCillator_TCOefficient	data	62	0x482fc	62	0.823	39 of 62 bytes differ, 11 outside pointers, first at +44
-primary	label	relocated	references	0x33eda	scpi_param_DOUGlas_DURation	data	62	0x48500	62		
-primary	label	missing		0x33f18	scpi_param_SOURce_ROSCillator_HOLDover_DURation_STATus_THReshold	data	62				
-primary	label	changed	references	0x33f56	scpi_param_SOURce_GPSystem_EMANgle	data	62	0x485ba	62	0.984	30 of 62 bytes differ, 1 outside pointers, first at +53
-primary	label	changed	references	0x33f94	scpi_param_SOURce_GPSystem_ADELay	data	62	0x485f8	62	0.710	42 of 62 bytes differ, 18 outside pointers, first at +44
-primary	label	changed	references	0x33fd2	scpi_param_DIAGnostic_TOFFset	data	62	0x48634	62	0.855	36 of 62 bytes differ, 9 outside pointers, first at +44
-primary	label	relocated	references	0x34010	scpi_param_SOURce_GPSystem_SATellite_TRACking_IGNore	data	78	0x486ac	78		
-primary	label	relocated	references	0x3405e	scpi_param_SOURce_PTIMe_TZONe	data	62	0x486fa	62		
-primary	label	relocated	references	0x3409c	scpi_param_KENneth_PREDicted_DURation	data	62	0x48738	62		
-primary	label	missing		0x340da	nv_param_leap_date	data	62				
-primary	label	missing		0x34118	nv_param_leap_minute_length	data	96				
-primary	label	relocated	references	0x34178	scpi_param_SOURce_GPSystem_POSition	data	142	0x48814	142		
-primary	label	missing		0x34206	scpi_param_SOURce_PTIMe_TCODe_FORMat	data	30				
-primary	label	relocated	references	0x34224	scpi_param_FORMat_DATA	data	30	0x488c0	30		
-primary	label	missing		0x34242	nv_param_field_bc	data	30				
-primary	label	changed	references	0x34260	scpi_param_ROBin_MEMory_SAVE	data	30	0x488de	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x3427e	scpi_param_DOUGlas_DURation_INFinity	data	30	0x488fa	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	changed	references	0x3429c	scpi_param_DIAGnostic_SER1_RESTricted	data	30	0x48916	30	0.967	14 of 30 bytes differ, 1 outside pointers, first at +29
-primary	label	relocated	references	0x342ba	scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe	data	62	0x4896c	62		
-primary	label	relocated	references	0x342f8	scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold	data	62	0x489aa	62		
-primary	label	relocated	references	0x34336	scpi_param_SOURce_ROSCillator_HOLDover_DURation_MEASurement_THReshold	data	62	0x489e8	62		
-primary	label	missing		0x34374	nv_param_field_b8	data	2048				
+primary	label	relocated	references	0x33c5c	scpi_param_STATus_NTRansition	data	44	0x480f8	44		
+primary	label	relocated	references	0x33c8a	scpi_param_DIAGnostic_SYSTem_PSTartup	data	28	0x48124	28		
+primary	label	relocated	references	0x33ca8	scpi_param_DIAGnostic_SYSTem_DOUTput	data	28	0x48140	28		
+primary	label	relocated	references	0x33cc6	scpi_param_LED_ACTive	data	28	0x4815c	28		
+primary	label	missing		0x33ce4	scpi_param_LED_ALARm	data	28				
+primary	label	missing		0x33d02	scpi_param_LED_ALARm_USER	data	28				
+primary	label	relocated	references	0x33d20	scpi_param_LED_ENABled	data	28	0x481b0	28		
+primary	label	relocated	references	0x33d3e	scpi_param_SOURce_ROSCillator_HOLDover_RECovery_AUTO	data	28	0x481cc	28		
+primary	label	relocated	references	0x33d5c	scpi_param_DOUGlas_STATe	data	28	0x481e8	28		
+primary	label	missing		0x33d7a	nv_param_field_1e	data	28				
+primary	label	relocated	references	0x33d98	scpi_param_DIAGnostic_GPSystem_UTC	data	28	0x48204	28		
+primary	label	missing		0x33db6	nv_param_leap_pending	data	28				
+primary	label	relocated	references	0x33dd4	scpi_param_SOURce_ROSCillator_HOLDover_LIMit_STATe	data	28	0x4823c	28		
+primary	label	relocated	references	0x33df2	scpi_param_DOUGlas_STATe_POWerup	data	28	0x48258	28		
+primary	label	relocated	references	0x33e20	scpi_param_SOURce_ROSCillator_LIMit_THReshold	data	44	0x48284	44		
+primary	label	relocated	references	0x33e5e	scpi_param_SOURce_ROSCillator_HOLDover_LIMit_THReshold	data	44	0x482c0	44		
+primary	label	relocated	references	0x33e9c	scpi_param_DIAGnostic_ROSCillator_TCOefficient	data	44	0x482fc	44		
+primary	label	relocated	references	0x33eda	scpi_param_DOUGlas_DURation	data	44	0x48500	44		
+primary	label	missing		0x33f18	scpi_param_SOURce_ROSCillator_HOLDover_DURation_STATus_THReshold	data	44				
+primary	label	relocated	references	0x33f56	scpi_param_SOURce_GPSystem_EMANgle	data	44	0x485ba	44		
+primary	label	relocated	references	0x33f94	scpi_param_SOURce_GPSystem_ADELay	data	44	0x485f8	44		
+primary	label	relocated	references	0x33fd2	scpi_param_DIAGnostic_TOFFset	data	44	0x48634	44		
+primary	label	relocated	references	0x34010	scpi_param_SOURce_GPSystem_SATellite_TRACking_IGNore	data	44	0x486ac	44		
+primary	label	relocated	references	0x3405e	scpi_param_SOURce_PTIMe_TZONe	data	44	0x486fa	44		
+primary	label	relocated	references	0x3409c	scpi_param_KENneth_PREDicted_DURation	data	44	0x48738	44		
+primary	label	missing		0x340da	nv_param_leap_date	data	44				
+primary	label	missing		0x34118	nv_param_leap_minute_length	data	44				
+primary	label	relocated	references	0x34178	scpi_param_SOURce_GPSystem_POSition	data	44	0x48814	44		
+primary	label	missing		0x34206	scpi_param_SOURce_PTIMe_TCODe_FORMat	data	28				
+primary	label	relocated	references	0x34224	scpi_param_FORMat_DATA	data	28	0x488c0	28		
+primary	label	missing		0x34242	nv_param_field_bc	data	28				
+primary	label	relocated	references	0x34260	scpi_param_ROBin_MEMory_SAVE	data	28	0x488de	28		
+primary	label	relocated	references	0x3427e	scpi_param_DOUGlas_DURation_INFinity	data	28	0x488fa	28		
+primary	label	relocated	references	0x3429c	scpi_param_DIAGnostic_SER1_RESTricted	data	28	0x48916	28		
+primary	label	relocated	references	0x342ba	scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe	data	28	0x4896c	28		
+primary	label	relocated	references	0x342f8	scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold	data	44	0x489aa	44		
+primary	label	relocated	references	0x34336	scpi_param_SOURce_ROSCillator_HOLDover_DURation_MEASurement_THReshold	data	44	0x489e8	44		
+primary	label	missing		0x34374	nv_param_field_b8	data	44				
 primary	label	missing		0x3fffc	rom_lane_sums_low	data	4				
 primary	label	identical	references	0x41300	two_to_32	data	8	0x49e9e	8		
 primary	label	relocated	references	0x41310	fpga_bit_table	data	24	0x49eae	24		
@@ -2379,9 +2379,9 @@ primary	piece	relocated	masked	0x45a98	piece_45a98	applications/scpi/handlers/so
 primary	label	relocated	references	0x4cf80	day_names	data	32	0x59466	32		
 primary	label	identical	references	0x4cfc5	si_prefixes	data	8	0x594e2	8		
 primary	label	relocated	references	0x4cfce	month_names	data	52	0x594ea	52		
-primary	label	changed	references	0x4d032	status_screen_mode_lines	data	217	0x5954c	217	0.724	116 of 217 bytes differ, 60 outside pointers, first at +0
+primary	label	missing		0x4d032	status_screen_mode_lines	data	30				
 primary	label	identical	references	0x4d10b	status_screen_blank	data	1	0x59625	1		
-primary	label	changed	references	0x4e016	satellite_status_blank_entry	data	2048	0x5a3c1	2048	0.058	1930 of 2048 bytes differ, 1930 outside pointers, first at +1
+primary	label	identical	bytes	0x4e016	satellite_status_blank_entry	data	8	0x5a3ba	8		
 primary	label	missing		0x4fece	oncore_messages	data	2048				
 primary	label	missing		0x50986	oncore_id_Aa	data	3				
 primary	label	missing		0x50989	oncore_query_Aa	data	4				
@@ -2554,7 +2554,7 @@ primary	label	identical	bytes	0x51002	oncore_almanac_field_codes	data	2	0x5c6fc	
 primary	label	missing		0x51004	oncore_receiver_id_field_codes	data	11				
 primary	piece	relocated	masked	0x5106a	piece_5106a	platform/os	36	0x5eb46	36		
 primary	piece	relocated	masked	0x5108e	piece_5108e	platform/os	28	0x5eb6a	28		
-primary	label	relocated	references	0x5122a	psos_config_defaults	data	163	0x5ed0a	163		
+primary	label	relocated	references	0x5122a	psos_config_defaults	data	98	0x5ed0a	98		
 primary	label	missing		0x512cd	os_report_group_text	data	4				
 primary	label	identical	bytes	0x512d2	os_report_any_text	data	4	0x5edb2	4		
 primary	label	identical	references	0x512e6	os_report_newline	data	3	0x5edc6	3		
@@ -2562,10 +2562,10 @@ primary	label	identical	references	0x51382	os_report_format	data	3	0x5ee62	3
 primary	label	identical	references	0x51385	os_report_comma	data	2	0x5ee65	2		
 primary	label	missing		0x516de	dev_tab_header	data	60				
 primary	label	relocated	references	0x5171a	io_table_defaults	data	144	0x5f1be	144		
-primary	label	missing		0x517aa	io_device_unused_stubs	data	2048				
-primary	label	missing		0x526f6	scpi_common_list	data	2048				
-primary	label	missing		0x53034	scpi_main_tree	data	2048				
-primary	label	relocated	references	0x5d014	scpi_trees	data	108	0x6cd16	108		
+primary	label	identical	bytes	0x517aa	io_device_unused_stubs	data	36	0x5f24e	36		
+primary	label	identical	bytes	0x526f6	scpi_common_list	data	6	0x60322	6		
+primary	label	missing		0x53034	scpi_main_tree	data	6				
+primary	label	missing		0x5d014	scpi_trees	data	8				
 primary	piece	identical	exact	0x5d0b4	piece_5d0b4	unassigned/softfloat	6	0x6cdb6	6		
 primary	piece	relocated	masked	0x5d250	piece_5d250	unassigned/softfloat	138	0x6cf52	138		
 primary	piece	identical	exact	0x5d2da	piece_5d2da	unassigned/softfloat	8	0x6cfdc	8		
@@ -2657,7 +2657,7 @@ primary	global	relocated	references	0x1009b3	watchdog_gps	data	1	0x100c69	0
 primary	global	relocated	references	0x1009b4	watchdog_pll	data	1	0x100c6a	0		
 primary	global	relocated	references	0x1009b5	watchdog_monitor	data	1	0x100c6b	0		
 primary	global	relocated	references	0x1009b6	watchdog_spool	data	1	0x100c6c	0		
-primary	global	relocated	references	0x1009b8	clock	data	52	0x100c6e	0		
+primary	global	relocated	references	0x1009b8	clock	data	51	0x100c6e	0		
 primary	global	relocated	references	0x1009ec	reset_cleared_ram	data	1	0x100ca4	0		
 primary	global	relocated	references	0x1009ee	pforth_latest_word	data	4	0x100ca6	0		
 primary	global	relocated	references	0x1009f2	pforth_dictionary_next	data	4	0x100caa	0		
@@ -2682,9 +2682,9 @@ primary	label	missing		0x100bd0	es_compare_wraps	data	2
 primary	global	relocated	references	0x100bd2	timecode_compare_wraps	data	2	0x100e88	0		
 primary	global	relocated	references	0x100bd4	float_exception_message	data	32	0x100e92	0		
 primary	global	relocated	references	0x100bf4	program_end_message	data	46	0x100eb2	0		
-primary	global	relocated	references	0x100c24	selftest	data	30	0x100ee2	0		
+primary	global	relocated	references	0x100c24	selftest	data	68	0x100ee6	0		
 primary	global	relocated	references	0x100c42	selftest_abort	data	1	0x100f04	0		
-primary	global	relocated	references	0x100c68	reference_valid_override_request	data	2	0x100f2c	0		
+primary	global	relocated	references	0x100c68	reference_valid_override_request	data	1	0x100f2c	0		
 primary	global	relocated	references	0x100c6a	gps	data	1370	0x100f2c	0		
 primary	global	relocated	references	0x1011c4	gps_commands_blocked	data	1	0x1015a4	0		
 primary	global	relocated	references	0x1011c5	status_screen_print_interval	data	1	0x1015ae	0		
@@ -2693,11 +2693,11 @@ primary	global	relocated	references	0x101216	gps_last_program_message	data	80	0x
 primary	global	relocated	references	0x101266	gps_response_buffer	data	294	0x1015b0	0		
 primary	global	relocated	references	0x10138c	gps_response_cursor	data	4	0x101602	0		
 primary	global	relocated	references	0x101390	gps_print_cursor	data	4	0x101da4	0		
-primary	global	relocated	references	0x101394	gps_receive_state	data	2	0x10170a	0		
+primary	global	relocated	references	0x101394	gps_receive_state	data	1	0x10170a	0		
 primary	label	missing		0x101396	gps_response_index	data	2				
 primary	label	missing		0x101398	gps_response_length	data	2				
 primary	label	missing		0x10139a	gps_response_remaining	data	2				
-primary	global	relocated	references	0x10139c	gps_task_state	data	2	0x101710	0		
+primary	global	relocated	references	0x10139c	gps_task_state	data	1	0x101710	0		
 primary	global	relocated	references	0x10139e	gps_requests	data	138	0x101712	0		
 primary	global	relocated	references	0x101428	command_monitor_result	data	1	0x1017c2	0		
 primary	global	relocated	references	0x101429	status_monitor_result	data	1	0x1017c3	0		
@@ -2724,7 +2724,7 @@ primary	global	relocated	references	0x101b70	internal_pps_count	data	1	0x1021ce	
 primary	global	relocated	references	0x101b71	outer_oven_enabled	data	1	0x1021cf	0		
 primary	label	missing		0x101b72	adc_monitors	data	384				
 primary	label	missing		0x101cf2	hmon_supply_step	data	1				
-primary	global	relocated	references	0x101cf4	efc_range	data	4	0x102364	0		
+primary	global	relocated	references	0x101cf4	efc_range	data	3	0x102364	0		
 primary	global	relocated	references	0x101cf8	internal_pps_started	data	1	0x102369	0		
 primary	global	relocated	references	0x101cf9	gps_pps_skipped_checks	data	1	0x10236a	0		
 primary	global	relocated	references	0x101cfa	gps_pps_unconfirmed	data	1	0x10236c	0		
@@ -2737,7 +2737,7 @@ primary	global	relocated	references	0x101d0c	scpi_value_DIAGnostic_ROSCillator_T
 primary	global	relocated	references	0x101d10	scpi_value_DIAGnostic_TOFFset	data	4	0x1023bc	0		
 primary	global	relocated	references	0x101d14	lifetime_event	data	4	0x1023d2	0		
 primary	global	relocated	references	0x101d18	eepx_exchange	data	4	0x1023d6	0		
-primary	global	relocated	references	0x101d1c	eepx_token	data	24	0x1023da	0		
+primary	global	relocated	references	0x101d1c	eepx_token	data	16	0x1023da	0		
 primary	global	relocated	references	0x101d34	eeprom_writing	data	1	0x1023f2	0		
 primary	global	relocated	references	0x101d36	log_mutex	data	24	0x1023f4	0		
 primary	global	relocated	references	0x101d4e	log_write_page	data	64	0x10240c	0		
@@ -2777,9 +2777,9 @@ primary	global	relocated	references	0x101e77	survey_position_valid	data	1	0x1025
 primary	global	relocated	references	0x101e78	survey_position	data	12	0x10255e	0		
 primary	global	relocated	references	0x101e84	max_loop_time	data	4	0x10256a	0		
 primary	global	relocated	references	0x101e88	holdover_duration_exceeded	data	1	0x102c74	0		
-primary	global	relocated	references	0x101e8a	nv_settings	data	198	0x10257a	0		
-primary	global	relocated	references	0x101f50	sci_settings	data	8	0x102640	0		
-primary	global	relocated	references	0x101f58	duartb_settings	data	10	0x102648	0		
+primary	global	relocated	references	0x101e8a	nv_settings	data	197	0x10257a	0		
+primary	global	relocated	references	0x101f50	sci_settings	data	6	0x102640	0		
+primary	global	relocated	references	0x101f58	duartb_settings	data	9	0x102648	0		
 primary	global	relocated	references	0x101f62	nv_slot	data	1	0x102653	0		
 primary	global	relocated	references	0x101f64	nv_numeric_bytes_loaded	data	2	0x102654	0		
 primary	global	relocated	references	0x101f66	nv_bytes_loaded	data	2	0x102656	0		
@@ -2791,7 +2791,7 @@ primary	label	missing		0x101f90	scpi_group_cells	data	12
 primary	global	relocated	references	0x101f9c	interval_reading	data	13	0x10268c	0		
 primary	global	relocated	references	0x101fa9	fconf_regs	data	4	0x102699	0		
 primary	global	relocated	references	0x101fae	counter_configuration	data	32	0x1026a2	0		
-primary	global	relocated	references	0x101fce	interpolator_calibration_state	data	10	0x1026ca	0		
+primary	global	relocated	references	0x101fce	interpolator_calibration_state	data	9	0x1026ca	0		
 primary	global	relocated	references	0x101fd8	aging_curve	data	42	0x1026d4	0		
 primary	global	relocated	references	0x102002	pll_scpi_gps_arguments	data	16	0x10270c	0		
 primary	global	relocated	references	0x102012	pll_scpi_param	data	4	0x10271c	0		
@@ -2801,7 +2801,7 @@ primary	global	relocated	references	0x102018	pll_scpi_waiting_task	data	4	0x1027
 primary	label	missing		0x10201c	pll_scpi_setting	data	1				
 primary	label	missing		0x102020	pll_scpi_values	data	16				
 primary	label	missing		0x102030	pll_scpi_validated	data	16				
-primary	global	relocated	references	0x102040	douglas_log_event	data	2	0x10274a	0		
+primary	global	relocated	references	0x102040	douglas_log_event	data	1	0x10274a	0		
 primary	global	relocated	references	0x102042	holdover_steering	data	28	0x10274c	0		
 primary	global	relocated	references	0x10205e	loop_steering	data	28	0x102769	0		
 primary	global	relocated	references	0x10207a	interval_tick_wait	data	1	0x102784	0		
@@ -2893,7 +2893,7 @@ primary	global	relocated	references	0x102ebc	early_status_reports	data	8	0x103a2
 primary	global	relocated	references	0x102ec4	early_status_happenings	data	8	0x103a30	0		
 primary	global	relocated	references	0x102ecc	duartb_applied	data	4	0x103a3c	0		
 primary	global	relocated	references	0x102ed0	duart_shadow	data	13	0x103a40	0		
-primary	global	relocated	references	0x102edd	duarta_ring	data	259	0x103a4d	0		
+primary	global	relocated	references	0x102edd	duarta_ring	data	258	0x103a4d	0		
 primary	global	relocated	references	0x102fe0	duarta	data	10	0x103b50	0		
 primary	global	relocated	references	0x102fea	duartb_ring	data	258	0x103b5b	0		
 primary	global	relocated	references	0x1030ec	duartb	data	86	0x103c5c	0		
@@ -2956,11 +2956,11 @@ primary	global	relocated	references	0x103936	rand_seed	data	4	0x104582	0
 primary	global	relocated	references	0x10393a	errno	data	4	0x104586	0		
 primary	global	relocated	references	0x103940	qsort_compare	data	4	0x10458c	0		
 primary	global	relocated	references	0x103944	qsort_size	data	4	0x104590	0		
-primary	global	identical	references	0x103948	psos_kernel_data	data	2048	0x103948	0		
+primary	label	missing		0x103948	psos_kernel_data	data	104				
 primary	label	missing		0x10aad2	installer_float_exception_message	data	32				
 primary	label	missing		0x10aaf2	installer_program_end_message	data	46				
 primary	global	relocated	references	0x10ab20	boot_selftest	data	16	0x10ac5e	0		
-primary	label	missing		0x10ab30	installer_duartb_settings	data	10				
+primary	label	missing		0x10ab30	installer_duartb_settings	data	9				
 primary	label	missing		0x10ab3a	installer_idn_model	data	18				
 primary	label	missing		0x10ab4c	installer_idn_serial	data	18				
 primary	label	missing		0x10ab5e	installer_idn_suffix	data	1				
@@ -2981,7 +2981,7 @@ primary	label	missing		0x10ad06	installer_status_object	data	4
 primary	label	missing		0x10ad0a	installer_idn_response	data	50				
 primary	label	missing		0x10ad3c	installer_duartb_applied	data	4				
 primary	label	missing		0x10ad40	installer_duart_shadow	data	13				
-primary	label	missing		0x10ad4d	installer_duarta_ring	data	259				
+primary	label	missing		0x10ad4d	installer_duarta_ring	data	258				
 primary	label	missing		0x10ae50	installer_duarta	data	10				
 primary	label	missing		0x10ae5a	installer_duartb_ring	data	258				
 primary	label	missing		0x10af5c	installer_duartb	data	86				
@@ -3006,19 +3006,19 @@ primary	label	missing		0x10b03c	installer_atexit_functions	data	128
 primary	label	missing		0x10b0bc	installer_atexit_count	data	2				
 primary	label	missing		0x10b0be	installer_rand_seed	data	4				
 primary	label	missing		0x10b0c2	installer_errno	data	4				
-primary	global	identical	references	0x200000	duart	data	2048	0x200000	0		
-primary	global	relocated	references	0x300000	lamp_latch	data	2048	0x100f1a	0		
+primary	global	identical	references	0x200000	duart	data	32	0x200000	0		
+primary	global	relocated	references	0x300000	lamp_latch	data	1	0x100f1a	0		
 primary	global	identical	references	0x304000	fpga_port	data	4	0x304000	0		
 primary	label	missing		0x306000	efc_strobe	data	1				
 primary	global	identical	references	0x400000	eeprom_parameter_record	data	16	0x400000	0		
-primary	global	identical	references	0x400010	eeprom_identification_record	data	80	0x400010	0		
+primary	global	identical	references	0x400010	eeprom_identification_record	data	48	0x400010	0		
 primary	global	identical	references	0x400060	eeprom_lifetime_record	data	32	0x400060	0		
 primary	global	identical	references	0x400080	eeprom_calibration_block	data	64	0x400080	0		
 primary	global	identical	references	0x4000c0	nv_records	data	256	0x4000c0	0		
 primary	global	relocated	references	0x4001c0	eeprom_reset_records	data	2048	0x400200	0		
-primary	global	identical	references	0xfff900	gpt	data	256	0xfff900	0		
-primary	global	identical	references	0xfffa00	sim	data	512	0xfffa00	0		
-primary	global	identical	references	0xfffc00	qsm	data	-16251904	0xfffc00	0		
+primary	global	identical	references	0xfff900	gpt	data	46	0xfff900	0		
+primary	global	identical	references	0xfffa00	sim	data	120	0xfffa00	0		
+primary	global	identical	references	0xfffc00	qsm	data	336	0xfffc00	0		
 installer	function	relocated	masked	0x100400	installer_mutex_init	installer	58	0x100400	58		
 installer	function	relocated	masked	0x10043a	installer_mutex_acquire	installer	74	0x10043a	74		
 installer	function	relocated	masked	0x100484	installer_mutex_release	installer	68	0x100484	68		
@@ -3399,15 +3399,15 @@ installer	piece	changed	similar	0x10380a	piece_10380a	installer	62	0x103be0	78	0
 installer	piece	relocated	masked	0x103848	piece_103848	installer	32	0x103c2e	32		
 installer	label	identical	references	0x104088	installer_spoo_name	data	5	0x10412e	5		
 installer	piece	identical	exact	0x1044c8	piece_1044c8	installer	66	0x10456e	66		
-installer	label	identical	references	0x10549a	installer_scpi_char_classes	data	264	0x105540	264		
+installer	label	identical	references	0x10549a	installer_scpi_char_classes	data	262	0x105540	262		
 installer	piece	identical	exact	0x10549a	piece_10549a	installer	62	0x105540	62		
 installer	label	identical	references	0x105678	installer_scpi_parameter_kind_errors	data	12	0x10571e	12		
 installer	label	identical	references	0x1057dc	installer_scpi_multipliers	data	52	0x105882	52		
 installer	label	identical	references	0x105c72	installer_scpi_trg_keyword	data	5	0x105d18	5		
 installer	piece	identical	exact	0x105c72	piece_105c72	installer	4	0x105d18	4		
 installer	label	identical	references	0x1063ce	installer_status_negative_conditions	data	378	0x1064b6	378		
-installer	label	relocated	references	0x10656a	installer_scpi_error_messages	data	2048	0x106652	2048		
-installer	piece	changed	references	0x10656a	piece_10656a	installer	6	0x106652	6	0.500	2 -> 2 instructions: 1 replaced, 0 inserted, 0 deleted; first: beqs 0x106538 -> bvcs other:0x106608
+installer	label	relocated	references	0x10656a	installer_scpi_error_messages	data	606	0x106652	606		
+installer	piece	changed	references	0x10656a	piece_10656a	installer	6	0x106652	6	0.500	2 -> 2 instructions: 1 replaced, 0 inserted, 0 deleted; first: beqs installer_status_negative_conditions+362 -> bvcs other:0x106608
 installer	label	identical	references	0x107290	installer_scpi_response_begin_code	data	4	0x107378	4		
 installer	label	identical	references	0x107290	installer_scpi_response_begin_code	data	4	0x107378	4		
 installer	piece	identical	exact	0x107290	piece_107290	installer	12	0x107378	12		
@@ -3416,13 +3416,13 @@ installer	label	identical	references	0x107294	installer_scpi_message_end_code	da
 installer	label	identical	references	0x107298	installer_scpi_input_end_code	data	4	0x107380	4		
 installer	label	identical	references	0x107298	installer_scpi_input_end_code	data	4	0x107380	4		
 installer	label	missing		0x10768c	installer_console_port_methods	data	68				
-installer	label	relocated	references	0x1076d0	installer_console_port	data	28	0x107d9a	28		
+installer	label	relocated	references	0x1076d0	installer_console_port	data	8	0x107d9a	8		
 installer	label	changed	references	0x1079c2	installer_scpi_task_name	data	5	0x107934	5	0.400	3 of 5 bytes differ, 3 outside pointers, first at +2
 installer	label	identical	references	0x107ad6	installer_status_register_layouts	data	20	0x107a12	20		
 installer	label	identical	references	0x107aea	installer_status_conditions	data	30	0x107a26	30		
 installer	label	relocated	references	0x107b08	installer_status_report_messages	data	20	0x107a44	20		
 installer	label	identical	references	0x108138	installer_idn_format	data	28	0x108300	28		
-installer	label	changed	references	0x1081a2	installer_duartb_settings_defaults	data	10	0x10836a	10	0.500	5 of 10 bytes differ, 5 outside pointers, first at +5
+installer	label	changed	references	0x1081a2	installer_duartb_settings_defaults	data	9	0x10836a	9	0.556	4 of 9 bytes differ, 4 outside pointers, first at +5
 installer	piece	missing		0x1081a2	piece_1081a2	installer	10				
 installer	label	missing		0x1082cf	installer_unknown_text	data	8				
 installer	label	identical	references	0x1082d7	installer_serial_default_text	data	2	0x108491	2		
@@ -3432,12 +3432,12 @@ installer	piece	relocated	masked	0x10840c	piece_10840c	installer	28	0x1085c6	28
 installer	label	relocated	references	0x1084da	installer_psos_config_defaults	data	98	0x108694	98		
 installer	label	missing		0x10853c	installer_dev_tab_header	data	60				
 installer	label	relocated	references	0x108578	installer_io_table_defaults	data	36	0x1086f6	36		
-installer	label	missing		0x10859c	installer_io_device_unused_stubs	data	190				
+installer	label	identical	bytes	0x10859c	installer_io_device_unused_stubs	data	36	0x10871a	36		
 installer	label	identical	bytes	0x10865a	installer_scpi_keyword_MINimum	data	9	0x1087d8	9		
 installer	label	missing		0x108663	installer_scpi_keyword_MAXimum	data	9				
 installer	label	missing		0x10866c	installer_scpi_choice_keywords_bounds	data	12				
-installer	label	missing		0x108678	installer_scpi_choices_bounds	data	696				
-installer	label	missing		0x108930	installer_scpi_trees	data	10				
+installer	label	missing		0x108678	installer_scpi_choices_bounds	data	8				
+installer	label	missing		0x108930	installer_scpi_trees	data	8				
 installer	piece	relocated	masked	0x1089a0	piece_1089a0	installer	52	0x108b1e	52		
 installer	piece	relocated	masked	0x108a34	piece_108a34	installer	50	0x108bb2	50		
 installer	piece	relocated	masked	0x108a9e	piece_108a9e	installer	20	0x108c1c	20		

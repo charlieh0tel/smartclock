@@ -363,7 +363,7 @@
 0x1f988	function	qspi_transfer	context	waits for SPCR1 and SPSR, runs a QSPI transfer, copies the receive RAM at 0xfffd00 out (from the Z3805A 3543B, by image_diff: relocated)	void qspi_transfer(qspi_device device, qspi_buffers *buffers, uint16_t count)
 0x1f0ec	function	adc_read	context	sends 0xc000 | channel << 11 to device 1 minor 1 and returns the reply shifted down 2; diag_adc_read and diag_cal call it (from the Z3805A 3543B, by image_diff: changed, similar at 0.755)	int adc_read(adc_channel channel)
 0x1dd6a	function	console_write_polled	context	in supervisor mode, writes the string a character at a time through 0x1d680; debug_write uses it (from the Z3805A 3543B, by image_diff: relocated)	int console_write_polled(char *s)
-0x1022bb	label	fconf_regs	the firmware's own name, "old_addr, fconf_regs[1] = %x" printing 0x101faa; context: fpga_set_bit's copy of the FPGA registers	fpga_set_bit's copy of the FPGA's configuration registers (from the Z3805A 3543B, by image_diff: moved +0x312 by 12 references at its start)	uint8_t[4]
+0x1022bb	label	fconf_regs	the firmware's own name, "old_addr, fconf_regs[1] = %x"	fpga_set_bit's copy of the FPGA's configuration registers (from the Z3805A 3543B, by image_diff: moved +0x312 by 12 references at its start)	uint8_t[4]
 0x413ac	label	fpga_bit_table	read	fpga_set_bit's register and mask for each bit, seven entries: the Z3805A's six and FPGA_BIT_ALARM, register 3's 0x04 (0x413c4), which fpga_fields_to_registers and counter_configuration_init bound by; row added by hand for the 58503A 3704	fpga_bit[7]
 #
 # structures and the functions they show, docs/firmware/structures.md

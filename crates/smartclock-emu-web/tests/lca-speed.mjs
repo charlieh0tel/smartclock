@@ -1,5 +1,5 @@
 // The LCA model's speed in the browser's module (`make bench-lca`;
-// docs/firmware/fpga-codegen.md, "Performance"): the Z3805A 3543B booted
+// docs/emulator/fpga-codegen.md, "Performance"): the Z3805A 3543B booted
 // in Node, on the hand model and then with `--fpga-design lca`, its
 // files read from the repository, the page's clock the script's, a frame
 // at a time.  Each run's time for the board's seconds from just past the

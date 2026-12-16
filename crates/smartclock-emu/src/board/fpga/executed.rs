@@ -1,6 +1,6 @@
 //! A design's netlist executed on the board: the LCA model (lca.rs)
 //! behind `Logic`'s interface (logic.rs), its pins wired as the board
-//! wires the part (docs/firmware/fpga-codegen.md).
+//! wires the part (docs/emulator/fpga-codegen.md).
 //!
 //! - **Time.**  The model's picoseconds are the board's oscillator's
 //!   own: a tick is its `Wiring`'s `tick` of them (pins.rs), from the

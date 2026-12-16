@@ -325,7 +325,7 @@
 0x1efc8	function	adc_read	context	sends 0xc000 | channel << 11 to device 1 minor 1 and returns the reply shifted down 2; diag_adc_read and diag_cal call it (from the Z3805A 3543B, by image_diff: relocated)	int adc_read(adc_channel channel)
 0x1efc8	local	buffers	read	the transfer adc_read hands qspi_read: its command word and its reply	qspi_buffers @ -0x10
 0x1dc1a	function	console_write_polled	context	in supervisor mode, writes the string a character at a time through 0x1d680; debug_write uses it (from the Z3805A 3543B, by image_diff: identical)	int console_write_polled(char *s)
-0x101fa1	label	fconf_regs	the firmware's own name, "old_addr, fconf_regs[1] = %x" printing 0x101faa; context: fpga_set_bit's copy of the FPGA registers	fpga_set_bit's copy of the FPGA's configuration registers (from the Z3805A 3543B, by image_diff: moved -0x8 by 12 references at its start)	uint8_t[4]
+0x101fa1	label	fconf_regs	the firmware's own name, "old_addr, fconf_regs[1] = %x"	fpga_set_bit's copy of the FPGA's configuration registers (from the Z3805A 3543B, by image_diff: moved -0x8 by 12 references at its start)	uint8_t[4]
 0x41322	label	fpga_bit_table	read	fpga_set_bit's register and mask for each bit, ten entries: the Z3805A's six with four flags in register 2 before sync; fpga_set_bit, fpga_set_field, fpga_fields_to_registers and counter_set_sync load its address (0x409ae, 0x40a18, 0x40b08, 0x40a8a), fpga_read entry 4's (0x4077a), and fpga_fields_to_registers and counter_configuration_init bound it by 10 (0x40b96, 0x40eea); row added by hand for the Z3801A 3543	fpga_bit[10]
 #
 # structures and the functions they show, docs/firmware/structures.md

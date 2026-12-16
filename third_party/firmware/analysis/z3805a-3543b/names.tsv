@@ -279,7 +279,7 @@
 0x1f2c0	function	adc_read	context	sends 0xc000 | channel << 11 to device 1 minor 1 and returns the reply shifted down 2; diag_adc_read and diag_cal call it	int adc_read(adc_channel channel)
 0x1f2c0	local	buffers	read	the transfer adc_read hands qspi_read: its command word and its reply	qspi_buffers @ -0x10
 0x1df12	function	console_write_polled	context	in supervisor mode, writes the string a character at a time through 0x1d680; debug_write uses it	int console_write_polled(char *s)
-0x101fa9	label	fconf_regs	the firmware's own name, "old_addr, fconf_regs[1] = %x" printing 0x101faa; context: fpga_set_bit's copy of the FPGA registers	fpga_set_bit's copy of the FPGA's configuration registers	uint8_t[4]
+0x101fa9	label	fconf_regs	the firmware's own name, "old_addr, fconf_regs[1] = %x"	fpga_set_bit's copy of the FPGA's configuration registers	uint8_t[4]
 0x41310	label	fpga_bit_table	context	fpga_set_bit's register and mask for each bit	fpga_bit[6]
 #
 # structures and the functions they show, docs/firmware/structures.md

@@ -47,7 +47,7 @@ reading is its status screen's, whose scale is not documented.
 | Z3801A 3542A01548 | BSC CV90-15357-2 | 38 to 60 V DC | three RIFA PME271 Y capacitors on its DC input, not yet replaced |
 | Z3805A 3625A01487 | Nortel BTS A0696033, on HP board 58503-60002 Rev D | 19.5 to 30 V DC | its three RIFA capacitors replaced 2026-10-11 |
 | 58503A 3710A01056 | Power-One MAP55-4003, date code 07/97 | AC mains | replaced 2026-10-01 with the same model; the original hiccups at startup |
-| Z3809A PROTO#3 | Power-One MAP55-4003 | AC mains | failed; the unit runs from a bench supply (owner, 2026-12-15) |
+| Z3809-68001 PROTO #3 | Power-One MAP55-4003 | AC mains | failed; the unit runs from a bench supply (owner, 2026-12-15) |
 
 The two Z380x supplies are substantially the same board, each with a
 Datel UWR-5/4000-D48 converter and an AT&T DC-DC module; their own
@@ -414,11 +414,12 @@ turned off so it survives a power cycle.  **Both settings are
 non-volatile.**  If that antenna moves, this receiver will not notice
 and will serve time from a wrong position.
 
-## HP Z3809A, serial PROTO#3
+## HP Z3809-68001, serial PROTO #3
 
     HEWLETT-PACKARD,Z3809A,PROTO#3,ITAL_R_06-A
 
-A prototype, on the bench since 2026-12-15.  Its front panel reads
+A prototype, on the bench since 2026-12-15, named here as its front
+panel names it; `*IDN?` gives its model as Z3809A.  Its front panel reads
 "Z3809-68001 GPS Measurements Synchronization Module", with Power, GPS
 Lock, Holdover and Alarm lamps; its serial plate, "PROTO #3".  The
 rear panel has the antenna's N jack, four DE-9 jacks marked
@@ -444,7 +445,7 @@ the two 15 V supplies, as the images that are read give the bits
 it answers `+0`.
 
 The first session at its prompt is
-[`sessions/z3809a-ital-r-06-first.txt`](sessions/z3809a-ital-r-06-first.txt):
+[`sessions/z3809-68001-ital-r-06-first.txt`](sessions/z3809-68001-ital-r-06-first.txt):
 the status screens, the diagnostic log, full at 225 entries from
 September 1995 to May 2011 and that day's power cycles, and the
 self-test.  The log's entries 220 to 224 are the mis-set supplies.

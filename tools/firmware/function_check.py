@@ -875,15 +875,16 @@ def console_port_read_line_cases(line: str, read_errors: str) -> list[dict]:
     return [{PRESETS: {f"{line}_next": 2, f"{line}_end": 1, read_errors: errors}} for errors in READ_ERRORS]
 
 
-def console_port_read_cases(driver: str) -> dict[str, list]:
+def console_port_read_cases(driver: str, primary_line: str = "scpi_input") -> dict[str, list]:
     """console_port_read's and the installer's cases, the read errors in
     the host port's driver, by its name: duartb, or sci where the SCI is
-    the host port (the Z3816A 4001's)."""
+    the host port (the Z3816A 4001's); the primary's line named from
+    primary_line, the installer's installer_scpi_input."""
     return {
         f"{prefix}console_port_read": console_port_read_line_cases(
-            f"{prefix}scpi_input", f"{prefix}{driver}.read_errors"
+            f"{prefix}{line}", f"{prefix}{driver}.read_errors"
         )
-        for prefix in ("", "installer_")
+        for prefix, line in (("", primary_line), ("installer_", "scpi_input"))
     }
 
 
@@ -1300,17 +1301,26 @@ class ScpiSession:
     by name or, None, the profile's root lists; the arena's size, a segment
     of which it takes from the kernel; the console's line buffer and
     its two pointers, the next character and the line's end, which the
-    port reads from before it reads the console; the language whose
-    :SYSTem:LANGuage ends the session, its handler's -60; and the lines
-    of its own, after SCPI_LINES."""
+    port reads from before it reads the console, named PREFIX_line,
+    PREFIX_next and PREFIX_end by the first of inputs' prefixes whose
+    three the image's link names; the language whose :SYSTem:LANGuage
+    ends the session, its handler's -60; and the lines of its own,
+    after SCPI_LINES."""
 
     trees: str | None
     arena: int
-    line: str
-    next: str
-    end: str
+    inputs: tuple[str, ...]
     language: bytes
     lines: tuple[bytes, ...]
+
+    def input_names(self, linked_symbols: dict[str, int]) -> tuple[str, str, str] | None:
+        """The line buffer's and its two pointers' names, by the first
+        of inputs' prefixes the link names all three of; None if none."""
+        for prefix in self.inputs:
+            names = (f"{prefix}_line", f"{prefix}_next", f"{prefix}_end")
+            if all(name in linked_symbols for name in names):
+                return names
+        return None
 
 
 # The sessions' lines, each read whole as the console's one line, then
@@ -1359,9 +1369,7 @@ SCPI_SESSIONS = {
     "scpi_interpret": ScpiSession(
         None,
         2000,
-        "scpi_input_line",
-        "scpi_input_next",
-        "scpi_input_end",
+        ("scpi_input", "sci_scpi_input"),
         b'"PFORTH"',
         (
             b':SYST:LANG "PRIMARY";:SYST:LANG?\n:SYST:ERR?\n' + ENDING,
@@ -1372,9 +1380,7 @@ SCPI_SESSIONS = {
     "installer_scpi_interpret": ScpiSession(
         "installer_scpi_trees",
         1500,
-        "installer_scpi_input_line",
-        "installer_scpi_input_next",
-        "installer_scpi_input_end",
+        ("installer_scpi_input",),
         b'"PRIMARY"',
         (
             b':SYST:LANG "PFORTH"\n:SYST:ERR?;:SYST:LANG?\n' + ENDING,
@@ -1437,8 +1443,9 @@ def session_cases(m: Machine, function: "Function", linked_symbols: dict[str, in
     session = SCPI_SESSIONS.get(function.name)
     if session is None:
         return []
-    named = (session.line, session.next, session.end) + (() if session.trees is None else (session.trees,))
-    if not all(name in linked_symbols for name in named):
+    if session.input_names(linked_symbols) is None or not (
+        session.trees is None or session.trees in linked_symbols
+    ):
         return []
     return [(f"session case {i}", i % CASES, {SCPI_LINE: i}) for i in range(len(session_lines(m, function)))]
 
@@ -1539,10 +1546,11 @@ def scpi_session(m: Machine, function: "Function", linked_symbols: dict[str, int
     generated case's."""
     session = SCPI_SESSIONS[function.name]
     text = session_lines(m, function)[line]
-    buffer = linked_symbols[session.line]
+    line_name, next_name, end_name = session.input_names(linked_symbols)
+    buffer = linked_symbols[line_name]
     m.machine.poke_bytes(buffer, b"\0" + text + b"\0")
-    m.machine.poke_bytes(linked_symbols[session.next], struct.pack(">I", buffer + 1))
-    m.machine.poke_bytes(linked_symbols[session.end], struct.pack(">I", buffer + 1 + len(text)))
+    m.machine.poke_bytes(linked_symbols[next_name], struct.pack(">I", buffer + 1))
+    m.machine.poke_bytes(linked_symbols[end_name], struct.pack(">I", buffer + 1 + len(text)))
     scpi = m.profile.scpi
     trees = (scpi.main_tree, scpi.common_list)
     if session.trees is not None:

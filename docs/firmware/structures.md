@@ -8,6 +8,11 @@ what it is; `third_party/firmware/analysis/z3805a-3543b/names.tsv` names and
 types their instances and the globals.  The header uses `<stdint.h>`'s
 types.
 
+A bare address is the Z3805A 3543B's unless an image is named.  Where
+the page compares images, a table after the comparison gives each
+image's address for the routines and globals it compares, as each
+image's `names.tsv` gives it (`make check-address-tables`).
+
 `make check-types` compiles
 `third_party/firmware/rewritten/z3805a-3543b/types/check-layout.c` with an m68k compiler
 (`m68k-linux-gnu-gcc`, or `M68K_CC`) and fails if a structure's size or
@@ -234,15 +239,15 @@ settings `+2` to `+8` at `+2`, the SCI's `+2` to `+5` at `+9`),
 `identification_record_write` (`0x32f00`, `identification_record`:
 model at `+2`, serial at `+0x14`, suffix at `+0x26`, "S" at `+0x27`),
 `lifetime_record_write` (`lifetime_record`, "The lifetime record"
-below) and `save_calibration_block` (`0x30c60`, `calibration_block`:
+below) and `save_calibration_block` (`calibration_block`:
 the TC at `+2`, the time offset at `+6`).  The Z3815A 4010's block
 holds its EFC calibration too, `:DIAG:ROSC:EFC:DADC`, `:ASLOPe` and
 `:BSLOPe` at `+0x0c`, `+0x10` and `+0x14` (`save_calibration_block`,
-`0x44f8a`; `efc_calibration_read`, `0x4506c`).  `nv_save` builds an
+`efc_calibration_read`).  `nv_save` builds an
 `nv_record` ("The NV register") and `reset_record_write` (`0x33238`)
 a `reset_record` of `0x5c` bytes: a sequence number, the checksum,
 the time and date, and 80 bytes of text.  The reset records are a log of 32,
-`eeprom_reset_records` (`0x4001c0` to `0x400d40`): `reset_record_count`
+`eeprom_reset_records` (to `0x400d40`): `reset_record_count`
 (`0x33114`) counts the valid ones from the first, at most `0x20`, into
 `log_entry_count`, and `reset_record_write` writes the next.
 
@@ -250,12 +255,12 @@ The 58503B 1.01.04 and the Z3816A 4001, which have no export, keep the
 58503A 3704's layout (58503a-3704.md, "What the 58503A adds",
 "EEPROM"): the same four records,
 the NV register's two 160-byte slots at `0x4000c0` and `0x400160`, the
-reset records from `0x400200` and the log pages from `0x400d80`, each
+reset records, `eeprom_reset_records`, and the log pages from `0x400d80`, each
 checksummed as above.  Their tags are their own: the identification
 record's three bytes at `+0x27` are `CQB` and `S2`, the NV slots' first
 two `CQ` and `S2`, and a slot's revision is `1.01.04` or `4001`; each
 image's `nv_save` packs 23 numeric descriptors and 19 or 18 settings
-(`0x4308a`, `0x430e6`; `0x42648`, `0x426a4`).  What each does with a
+(`nv_numeric_params`, `nv_setting_params`).  What each does with a
 bad record, by its readers: the parameter record's SCI settings take
 their defaults, which the 58503B writes back (`0x40f64`); a bad
 identification record gives the model, serial number `0` and suffix
@@ -263,14 +268,14 @@ identification record gives the model, serial number `0` and suffix
 EFC `0x49000000` (`0x402c2`), its bad calibration block zeros
 (`0x404a6`); neither NV slot good, the
 defaults, saved to slot 0, the EEPROM's self-test failed and the
-configuration reported lost (`nv_restore`, `0x42a8c` and `0x4207c`).
+configuration reported lost (`nv_restore`).
 The 58503B's slot erase writes `0xf0` with a setting's value, the byte
 at `0x10299e`, `nv_settings.gps_utc` (`:DIAGnostic:GPSystem:UTC`'s
 descriptor `0x43d40`, 0 to 3),
 in a slot's first byte, and its `nv_restore`, finding both slots so
 marked alike with 2 or 3, keeps that value over the defaults
-(`0x42a44`; `0x42b18` to `0x42b3e`).  The power-up self-test's EEPROM test is
-whether the current slot is good (`0x28eda`, `0x28e52`).  The emulator's
+(`nv_slot_erase`; `0x42b18` to `0x42b3e`).  The power-up self-test's EEPROM test is
+whether the current slot is good (`selftest_nv_slot`).  The emulator's
 synthetic EEPROMs for the two are built to this (`../emulator.md`, "The
 EEPROM").  A 58503B's EEPROM, read with pForth, confirms it on a real
 unit: the identification record's serial number at `+0x14`, suffix at
@@ -290,7 +295,7 @@ float, into `0x1026fe`, 524288.0 (`0x49000000`) when the bits
 calibration block: `+2` into `0x10270a`, `+6` into `0x102712`, `+0x18`
 into `0x10270e` (0 when erased), the cable delay's word at `+0xa`
 into `0x102716`, and the oscillator type at `+0x1c` into `0x102726`
-(`0x40c66`, 0 when erased); then `0x40baa` takes the three EFC
+(`0x40c66`, 0 when erased); then `efc_calibration_read` takes the three EFC
 calibration floats, `+0xc` the DAC-to-ADC ratio (`0x10271a`), `+0x10`
 G (`0x10271e`) and `+0x14` B (`0x102722`), when none is erased, G is
 not 0, and the block's type is the one in force or erased, else the type's defaults
@@ -302,6 +307,19 @@ boards").
 packed at a slot's `+0x20`, `+0x24` and `+0x28`: latitude and
 longitude in milliarcseconds, 32 bits each, and the ellipsoid height
 in centimeters, 24 bits signed.
+
+<!-- address_tables.py save_calibration_block efc_calibration_read eeprom_reset_records nv_numeric_params nv_setting_params nv_restore nv_slot_erase selftest_nv_slot -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `save_calibration_block` | `0x30b24` | `0x40aa0` | `0x2fb56` | `0x32690` | `0x30c60` | `0x44f8a` | `0x404be` | `0x4173c` |
+| `efc_calibration_read` | -- | `0x40baa` | -- | `0x3279a` | -- | `0x4506c` | -- | `0x41834` |
+| `eeprom_reset_records` | `0x400200` | `0x400200` | `0x4001c0` | `0x400200` | `0x4001c0` | `0x400200` | `0x400200` | `0x400200` |
+| `nv_numeric_params` | `0x32d62` | `0x4308a` | `0x31b62` | `0x34cc8` | `0x32d5e` | `0x474c4` | `0x42648` | `0x43bda` |
+| `nv_setting_params` | `0x32dbe` | `0x430e6` | `0x31bb6` | `0x34d24` | `0x32db2` | `0x47524` | `0x426a4` | `0x43c36` |
+| `nv_restore` | `0x32796` | `0x42a8c` | `0x31630` | `0x346fc` | `0x3282c` | `0x46ef8` | `0x4207c` | `0x4360e` |
+| `nv_slot_erase` | `0x32758` | `0x42a44` | `0x315f8` | `0x346be` | `0x327f4` | `0x46eba` | `0x4203e` | `0x435d0` |
+| `selftest_nv_slot` | `0x18dda` | `0x28eda` | `0x1897c` | `0x1914c` | `0x18c74` | `0x29414` | `0x28e52` | `0x28b08` |
+<!-- end address_tables.py -->
 
 ## The serial settings
 
@@ -360,7 +378,7 @@ evidence.
 
 ### The GPS task's state
 
-`gps` (`0x100c6a`, `gps_state`, `0x55a` bytes) holds what the GPS
+`gps` (`gps_state`, `0x55a` bytes) holds what the GPS
 task's decoders store of each Oncore message and the task's own state
 after them.  It is cleared as one, `memset(&gps, 0, 0x55a)`, and 27
 functions address it through a base register, at offsets `0x1` to
@@ -463,7 +481,7 @@ that a 68000 compiler would pad.  The header packs it, and
 `check-layout.c` checks every member's offset that a decoder or a
 print gives.
 
-The Z3815A 4010's `gps` (`0x100f2c`, `0x678` bytes, cleared by
+The Z3815A 4010's `gps` (`0x678` bytes, cleared by
 `gps_init`) has no Oncore messages to decode: its records are
 the 58503A 3704's, which the code carried from it reads, at its own
 offsets, and the GT-74's NMEA sentences follow the receiver ID, each a
@@ -486,9 +504,15 @@ ending at number 0, the sentence's name, whose decoder is its commit.
 `gps_request_translations` (`0x5e6d4`) gives each Oncore request the
 task still sends its GT-74 one, by code and argument mode.
 
+<!-- address_tables.py gps -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `gps` | `0x100e50` | `0x1011e0` | `0x100c68` | `0x1012e8` | `0x100c6a` | `0x100f2c` | `0x100ebc` | `0x100e66` |
+<!-- end address_tables.py -->
+
 ### The loop's state
 
-`pll` (`0x102162`, `pll_state`, `0x3d6` bytes) is the loop's state
+`pll` (`pll_state`, `0x3d6` bytes) is the loop's state
 block (`../screen-format-strings.md`, "Mode suffixes"): its stage at
 `+0`, the manual flag at `+0x12`, the recovery and fine sub-states at
 `+0x15` and `+0x17`.  It is cleared as one, `memset(&pll, 0, 0x3d6)`,
@@ -554,8 +578,8 @@ Its other named fields, by the routines that use them:
 | `+0x352` | `drift` | `pll_rep`'s `current drift`, times `5.4e-8`, per day |
 | `+0x35a` to `+0x362` | `fit_a`, `fit_b`, `fit_c` | the curv task's aging fit, a + b·y + c·ln y (`loop.md`, "The aging fit"), which `aging_fit_collect` copies in and `holdover` and `startup_pll` predict the EFC from |
 
-The Z3815A 4010's `pll` (`0x10286e`, `0x3ee` bytes, cleared by
-`pll_init`, `0x50b4c`) is its own, each field where its code reaches it
+The Z3815A 4010's `pll` (`0x3ee` bytes, cleared by
+`pll_init`) is its own, each field where its code reaches it
 (`make record-access`) and named as the 58503A 3704's field of the
 instruction `image_diff.py` aligns with it
 ([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md);
@@ -575,10 +599,10 @@ follow it (`+0x3b2`, `+0x3b6`); and the holdover start's uptime
 reference the loop takes, the GPS's 1PPS or the external, is at
 `+0x3ea`.  The normal loop's state is at `+0x1c` (`normal_state`).  The
 fields no code reaches are named by their offsets.  Its `loop_steering`
-(`0x102768`) is the 58503A's `loop_steering_state`, and the readings'
-flags after it, `interval_tick_wait` (`0x102784`), the replaced
-reading's (`0x102785`) and `interval_armed_without_pps`, sit before
-`fine`'s readings (`0x102788`) as the 58503A's do (`0x10238c`).
+is the 58503A's `loop_steering_state`, and the readings' flags after
+it, `interval_tick_wait`, the replaced reading's (`0x102785`) and
+`interval_armed_without_pps`, sit before `fine`'s readings
+(`0x102788`) as the 58503A's do.
 
 The Z3815A 4010's OCXO is on a bit-serial link the code calls the
 puck's, whose record, `puck` (`0x102374`, `0x2c` bytes, `puck_link`), is
@@ -614,6 +638,15 @@ The `:DIAGnostic:ROSCillator:PTESt` time uncertainty test's run is
 off, armed, running, passed, failed, as `:PTESt:STATe?` names them),
 the EFC history entries in a row within its bound (`+0x01`) and the
 uptimes it started and ended at (`+0x02`, `+0x06`).
+
+<!-- address_tables.py pll pll_init loop_steering interval_tick_wait -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `pll` | `0x102476` | `0x102bb2` | `0x10215a` | `0x102c14` | `0x102162` | `0x10286e` | `0x10282c` | `0x10269a` |
+| `pll_init` | `0x475ac` | `0x4c6de` | `0x4739c` | `0x47e54` | `0x473d2` | `0x50b4c` | `0x4af24` | `0x4c9a0` |
+| `loop_steering` | `0x102370` | `0x102aa8` | `0x102056` | `0x102b0a` | `0x10205e` | `0x102768` | `0x102728` | `0x102590` |
+| `interval_tick_wait` | `0x10238c` | `0x102ac4` | `0x102072` | `0x102b26` | `0x10207a` | `0x102784` | `0x102744` | `0x1025ac` |
+<!-- end address_tables.py -->
 
 ### Others
 
@@ -660,9 +693,9 @@ and after it and any string literal a `%s` before it prints.  A value
 computed from cells, such as a difference, does not name them.  There
 is no `scanf`; input is parsed by the SCPI parser and two `atoi` calls.
 
-**The GPS link's counters**, `gps_counts` (`0x1017bc`, `gps_statistics`,
+**The GPS link's counters**, `gps_counts` (`gps_statistics`,
 `0x36` bytes, cleared with one `memset`), all words, are the
-"GPS Process Monitor" page (`gps_print_process_monitor`, `0x4ca6c`):
+"GPS Process Monitor" page (`gps_print_process_monitor`):
 
 | Offset | Fields | Printed as |
 | ------ | ------ | ---------- |
@@ -674,12 +707,19 @@ is no `scanf`; input is parsed by the SCPI parser and two `atoi` calls.
 | `+0x2e`, `+0x30` | `frame_errors`, `checksum_errors` | `Frame`, `Cksum` |
 | `+0x32`, `+0x34` | `command_monitor_failures`, `status_monitor_failures` | `Command Monitor ... %5d failures`, `Status Monitor ...` |
 
-The Z3815A 4010's (`0x10161c`, `0x3c` bytes, its page `0x58cb2`) is the
+The Z3815A 4010's (`0x3c` bytes) is the
 same to `commands_sent`, then `responses_read` a long, the rest two
 later, and two more, printed `Addr` and `Data` (`+0x34`, `+0x36`),
 beside `Frame` and `Cksum`, which its NMEA framer counts; its monitors' failures
 are at `+0x38` and `+0x3a`
 ([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md)).
+
+<!-- address_tables.py gps_counts gps_print_process_monitor -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `gps_counts` | `0x101524` | `0x10192a` | `0x1017ba` | `0x101a8a` | `0x1017bc` | `0x10161c` | `0x101606` | `0x101552` |
+| `gps_print_process_monitor` | `0x4d55e` | `0x53a18` | `0x4ca2a` | `0x4ebc8` | `0x4ca6c` | `0x58cb2` | `0x516da` | `0x53666` |
+<!-- end address_tables.py -->
 
 `gps_last_command` (`0x1017f2`) points at the command `gpsm_task`
 runs, `gps_running_command` on its stack: the request it took from the
@@ -747,16 +787,22 @@ is not 0.  The watchdog's per-task counters are bytes from `0x1009b2`:
 "watchdog: clock: %4d gps: %4d pll: %4d mon: %4d spool %4d";
 `pllp_task` counts `watchdog_pll`.  `watchdog_countdown` (`0x1009b0`,
 a word) is the countdown `restart.md` gives: `watchdog_report`
-(`0x2437a`) sets it to 8 when every counter shows its task ran, else
+sets it to 8 when every counter shows its task ran, else
 prints the line and counts it down, and writes SWSR only while it is
 above 0; `log_reset_cause` (`0x24440`) logs "Watchdog timeout: clk
 ..." when it is 0 and there is no exception or crash message.  The
 Z3815A 4010's line has a sixth counter, "bp" (`watchdog_bp`,
 `0x100c6d`), which a task of its own counts and which must be above 25
-(`watchdog_report`, `0x36664`).
+(`watchdog_report`).
 
-**The MC68000 frame adapters.**  Ten entries from `0x11a58` to
-`0x11b34`, `m68000_bus_error` to `m68000_line_f` (vectors 2 to 11),
+<!-- address_tables.py watchdog_report -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `watchdog_report` | `0x2369e` | `0x32eaa` | `0x2323e` | `0x249b0` | `0x2437a` | `0x36664` | `0x338a4` | `0x33a04` |
+<!-- end address_tables.py -->
+
+**The MC68000 frame adapters.**  Ten entries,
+`m68000_bus_error` to `m68000_line_f` (vectors 2 to 11),
 turn an MC68000's exception frame, which has no format/vector word,
 into the CPU32's four-word frame and branch to
 `primary_default_exception` (`0x11924`), the common entry: each moves
@@ -769,11 +815,18 @@ group 0 frame's status word, access address and instruction register
 them, nor does any call, in this image or any other here: the CPU32
 pushes its own format word, and the primary table sends vectors 2 to
 11 straight to `0x11924`.  The same ten follow each image's
-common entry (the Z3816A 4001 at `0x21b20`, to `0x219ec`), and the
+common entry (the Z3816A 4001's, to `0x219ec`), and the
 installer's copies, `installer_m68000_bus_error` to
 `installer_m68000_line_f`, follow `installer_exception_name`
 (`0x100686` to `0x10077a`), byte for byte but their branches, to
 `installer_default_exception` (`0x1005b4`).
+
+<!-- address_tables.py m68000_bus_error m68000_line_f -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `m68000_bus_error` | `0x11b9e` | `0x21c12` | `0x11a58` | `0x11be8` | `0x11a58` | `0x21b92` | `0x21b20` | `0x21b9e` |
+| `m68000_line_f` | `0x11c7a` | `0x21cee` | `0x11b34` | `0x11cc4` | `0x11b34` | `0x21c6e` | `0x21bfc` | `0x21c7a` |
+<!-- end address_tables.py -->
 
 **The clock and the log.**  The `klok` task's entries (`klok_entry`,
 `0x1a` bytes) are what `print_clk_list` prints (`klok_print_entries`,
@@ -782,15 +835,15 @@ installer's copies, `installer_m68000_bus_error` to
 free list, `klok_pool` (`0x10372a`) five entries, and `klok_mutex`
 (`0x1037b4`) guards them ("Sem_open of clk_msg failed").  A date is
 `year << 16 | month << 8 | day` and a time `hour << 16 | minute << 8 |
-second`, and the event log keeps them so too: `log_read` (`0x31762`)
+second`, and the event log keeps them so too: `log_read`
 loads a page of three `log_entry`s into `log_page_buffer` (`0x101d94`,
 page number at `0x101dd4`) and prints one as "Log
 %03d:%04d%02d%02d.%02d:%02d:%02d" and its format with its two
 arguments, "First satellite tracked at" among them.  The page being
 filled is `log_write_page` (`0x101d4e`, a `log_page`), page
 `log_write_page_number` (`0x101d8e`, 0 to `0x4a`), which `log_init`
-(`0x3167c`) finds as the first with a free entry: `log_append`
-(`0x31c42`) stores an entry at `log_cursor` and writes the page with
+finds as the first with a free entry: `log_append`
+stores an entry at `log_cursor` and writes the page with
 `log_flush` (`0x31bf6`), which copies it into `log_page_buffer` too
 when that holds the same page; after the third entry it moves to the
 next page and empties `log_write_page` with `log_page_clear`.
@@ -800,24 +853,33 @@ past 180 `log_append` and `log_init` report happening `' '`.
 passes page `0x4a`, and `log_append` then returns `0xfc`.
 `log_write_page_open` (`0x101dd7`) is set when an entry leaves room
 on its page; `log_read` flushes first while it is set and it reads
-that page, and `log_flush` clears it.  `log_erase` (`0x31536`) resets
+that page, and `log_flush` clears it.  `log_erase` resets
 them all.
 
 The Z3815A 4010's log is a ring of 222 entries, 74 pages of 3:
 `log_newest` (`0x10249c`), the index of the newest entry, moves on
-before `log_append` (`0x46260`) adds one, from 221 back to 0, and
+before `log_append` adds one, from 221 back to 0, and
 `log_oldest` (`0x102498`) moves on when it reaches it over a used
-entry; `log_read` (`0x45cfc`) numbers entries from `log_oldest`.
+entry; `log_read` numbers entries from `log_oldest`.
 `log_append` writes `log_lap` (`0x1024a0`) as each entry's first byte
 and flips it, 0 or 1, as it wraps from the last page to the first, and
-by it `log_init` (`0x45b72`) finds the ends after a restart: the
+by it `log_init` finds the ends after a restart: the
 lap page 0's first entry has (`log_first_lap`, `0x461f8`), then the
 first page with a free entry, or with one of the lap before, the oldest
 (`log_page_previous_lap_entry`, `0x461ce`); with none, the log is full
 and the next entry the first.  Full, `log_append` goes on over the
 oldest only while `nv_settings.log_wrap` is set (`0x46296`).
-`log_erase` (`0x45a16`) sets `log_oldest` to 0, `log_newest` to 222,
+`log_erase` sets `log_oldest` to 0, `log_newest` to 222,
 so that the first entry is 0, and `log_lap` to 0.
+
+<!-- address_tables.py log_read log_init log_append log_erase -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `log_read` | `0x31652` | `0x418d6` | `0x305ea` | `0x33550` | `0x31762` | `0x45cfc` | `0x40f38` | `0x424d8` |
+| `log_init` | `0x3156c` | `0x41748` | `0x30504` | `0x333c2` | `0x3167c` | `0x45b72` | `0x40e52` | `0x4234a` |
+| `log_append` | `0x31b64` | `0x41e8c` | `0x30a7a` | `0x33b06` | `0x31c42` | `0x46260` | `0x4144a` | `0x42a52` |
+| `log_erase` | `0x31426` | `0x415f4` | `0x303be` | `0x3326e` | `0x31536` | `0x45a16` | `0x40d0c` | `0x421f6` |
+<!-- end address_tables.py -->
 
 **The tasks' stacks.**  `task_stack_report` (`0x16c44`) prints each task
 in `task_table` (`0x1026b6`, `task_table_entry`, six bytes a task,
@@ -929,23 +991,23 @@ of FPGA register `0x10`.
 
 ## The NV register
 
-The settings the SCPI setters keep, `nv_settings` (`0x101e8a`, `0xc5`
+The settings the SCPI setters keep, `nv_settings` (`0xc5`
 bytes, `nv_settings_fields`), are saved to the EEPROM as
 the "NV register": two records of `0x80` bytes, `nv_records` at
-`0x4000c0`, used in turn.  `nv_save` (`0x3293a`) builds a record --
+`0x4000c0`, used in turn.  `nv_save` builds a record --
 `"S"`, a sequence number one past the stored record's at `+4`,
-`"3543B"`, then the fields of 21 settings and 18 more, from descriptor
-tables at `0x32d5e` and `0x32db2`, packed into longs, then `0xff`
+`"3543B"`, then the fields of 21 settings and 18 more, from its two descriptor
+tables, packed into longs, then `0xff`
 ("Warning: Entire nv register is being used" when they do not fit),
-with `nv_checksum` (`0x328e0`) over bytes 8 to `0x7f` -- and writes it
-to slot `nv_slot` (`0x101f62`) when `nv_record_differs` (`0x3290e`)
-says it changed.  `nv_restore` (`0x3282c`) loads slot 0, else slot 1
-(`nv_load_slot`, `0x32bc2`, which leaves the packed bytes it read,
+with `nv_checksum` over bytes 8 to `0x7f` -- and writes it
+to slot `nv_slot` when `nv_record_differs`
+says it changed.  `nv_restore` loads slot 0, else slot 1
+(`nv_load_slot`, which leaves the packed bytes it read,
 counted from `+0x10`, in `nv_numeric_bytes_loaded`, `0x101f64`, after
 the numeric values and in `nv_bytes_loaded`, `0x101f66`, after all;
-nothing reads either), erasing slot 0 (`nv_slot_erase`, `0x327f4`) when
+nothing reads either), erasing slot 0 (`nv_slot_erase`) when
 it takes slot 1; when neither is good it copies `nv_settings_defaults`
-(`0x30966`, 0xc5 bytes) over the settings, saves them into slot 0 when
+(0xc5 bytes) over the settings, saves them into slot 0 when
 slot 0 is erased or no newer than slot 1, else into slot 1, erases the
 other slot (`0x32898` to `0x328bc`), and reports "Configuration memory
 lost" (status 0x11).  `clear_nv` erases both slots.
@@ -956,12 +1018,12 @@ lost" (status 0x11).  `clear_nv` erases both slots.
 Each value a descriptor in `nv_save`'s two tables points at is a field
 of `nv_settings`; the descriptors are the SCPI setters' own, so each
 field is named for the command whose setter is given its descriptor.
-The first table (`nv_numeric_params`, `0x32d5e`) holds 21
+The first table (`nv_numeric_params`) holds 21
 `scpi_numeric_param`s, eleven of them those of "Numeric SCPI
 parameters" above, a long a value; a descriptor's `+1` is its values
 less one and `+2` (`nv_widths`) each value's bits in the record,
-negative for a signed one.  The second (`nv_setting_params`,
-`0x32db2`) holds 18 `scpi_setting_param`s, `0x1c` bytes, for the
+negative for a signed one.  The second (`nv_setting_params`)
+holds 18 `scpi_setting_param`s, `0x1c` bytes, for the
 switches and choices, a byte a value at `+0xc`, mostly one bit wide.
 Among them are the five status registers' transition masks and seven
 enables (`*ESE`, `*SRE`, `:STATus ... ENABle`), the time zone, the
@@ -971,8 +1033,8 @@ the survey's averaging tests.  Four descriptors no setter refers to
 (`nv_param_leap_minute_length`, `_leap_date`, `_leap_pending` and two
 `field_`s) keep the leap second's state and two values not traced.
 
-The Z3815A 4010's (`0x102570`, `0xcf` bytes) is its own: its tables
-(`0x474c4`, 24 descriptors; `0x47524`, 19) add
+The Z3815A 4010's (`0xcf` bytes) is its own: its tables
+(`nv_numeric_params`, 24 descriptors; `nv_setting_params`, 19) add
 `:OUTPut:ACTive:HOLDover:DURation:THReshold`'s value after the holdover
 status threshold, so that from `limit_threshold` on each field is four
 bytes further in than the 58503A's, and `:DIAGnostic:LOG:WRAP`'s setting
@@ -990,15 +1052,15 @@ records of `0xa0` bytes, `nv_records` at EEPROM `0x4000c0` and
 
 | Offset | Field | Value | Shown by |
 | ------ | ----- | ----- | -------- |
-| `+0x00` | `tag` | "M1" (`0x43e7d`, after the model's NUL) | `nv_save` (`0x43734`) writes it; `nv_slot_valid` (`0x4396c`) and `nv_records_valid` (`0x439da`) compare 2 bytes |
-| `+0x02` | `checksum` | the byte sum `s` of bytes 8 to `0x9f`, as `s << 8 \| ~s` | `nv_checksum` (`0x436da`) |
+| `+0x00` | `tag` | "M1" (`0x43e7d`, after the model's NUL) | `nv_save` writes it; `nv_slot_valid` (`0x4396c`) and `nv_records_valid` (`0x439da`) compare 2 bytes |
+| `+0x02` | `checksum` | the byte sum `s` of bytes 8 to `0x9f`, as `s << 8 \| ~s` | `nv_checksum` |
 | `+0x04` | `sequence` | one past that of the record in the slot written | `nv_save` |
 | `+0x08` | `revision` | 8 bytes from `0x23080`: "3752", NULs | `nv_save` copies, `nv_slot_valid` compares, 8 bytes |
-| `+0x10` | `packed` | 36 longs: the settings, then `0xff` | `nv_save`, `nv_load_slot` (`0x43a38`) |
+| `+0x10` | `packed` | 36 longs: the settings, then `0xff` | `nv_save`, `nv_load_slot` |
 
 *Packing.*  `nv_save` walks its first table, `nv_numeric_params`
-(`0x43bda`, 23 numeric descriptors, the loop's bound `0x17`), then its
-second, `nv_setting_params` (`0x43c36`, 19 setting descriptors, `0x13`),
+(23 numeric descriptors, the loop's bound `0x17`), then its
+second, `nv_setting_params` (19 setting descriptors, `0x13`),
 and puts each value in turn in the bits its descriptor's `nv_widths`
 give, the magnitude of the width, from a long's top bit down; a value
 that would not fit in what is left of a long starts the next, the
@@ -1012,20 +1074,20 @@ value's top bit; the last values fall in the long at `+0x64`, so
 
 *Selection.*  A record is good when its tag is "M1", its checksum holds
 and its revision is the image's 8 bytes (`nv_slot_valid`), so a record
-another revision wrote is not loaded.  `nv_restore` (`0x4360e`) loads
+another revision wrote is not loaded.  `nv_restore` loads
 slot 0; failing that, slot 1, and then erases slot 0
-(`nv_slot_erase`, `0x435d0`, writes `0xff` to the tag's first byte).
+(`nv_slot_erase` writes `0xff` to the tag's first byte).
 Failing both, it sets `nv_settings_defaulted`, sets the word at
 `0x100e36`, which `selftest_eeprom` reads (`0x27ad2`), only when
 neither slot has the tag and a good checksum whatever its revision
-(`nv_records_valid`), copies `nv_settings_defaults` (`0x4146e`, `0xcb`
-bytes) over `nv_settings` (`0x1023d2`), picks slot 0 when slot 0's
+(`nv_records_valid`), copies `nv_settings_defaults` (`0xcb`
+bytes) over `nv_settings`, picks slot 0 when slot 0's
 sequence is `0xffffffff` or no greater than slot 1's while slot 1's is
 not `0xffffffff`, else slot 1, erases the other, saves into the one
 picked and reports status 0x11.  `nv_save` writes all `0xa0` bytes to
-slot `nv_slot` (`0x1024b1`) only when `nv_record_differs` (`0x43708`)
+slot `nv_slot` only when `nv_record_differs`
 finds the tag, the checksum or a byte from `+0x08` on changed; the
-sequence is not compared.  `clear_nv` (`0x435fc`) erases both slots.
+sequence is not compared.  `clear_nv` erases both slots.
 
 *The settings.*  `nv_settings`, `0xcb` bytes, ends with
 `debug_output` at `0x10249c` (`nv_restore`'s copy, its length
@@ -1113,6 +1175,23 @@ revision "3752"; its packed longs are the defaults' packed, bit for bit,
 so every setting above has its default value there.  Slot 1 is all
 `0xff`, erased.
 
+<!-- address_tables.py nv_settings nv_save nv_checksum nv_slot nv_record_differs nv_restore nv_load_slot nv_slot_erase nv_settings_defaults nv_numeric_params nv_setting_params clear_nv -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `nv_settings` | `0x10219c` | `0x1028d6` | `0x101e88` | `0x102938` | `0x101e8a` | `0x102570` | `0x10254e` | `0x1023d2` |
+| `nv_save` | `0x328bc` | `0x42be4` | `0x3173e` | `0x34822` | `0x3293a` | `0x4701e` | `0x421a2` | `0x43734` |
+| `nv_checksum` | `0x32862` | `0x42b8a` | `0x316e4` | `0x347c8` | `0x328e0` | `0x46fc4` | `0x42148` | `0x436da` |
+| `nv_slot` | `0x102277` | `0x1029b5` | `0x101f5c` | `0x102a17` | `0x101f62` | `0x102653` | `0x10262d` | `0x1024b1` |
+| `nv_record_differs` | `0x32890` | `0x42bb8` | `0x31712` | `0x347f6` | `0x3290e` | `0x46ff2` | `0x42176` | `0x43708` |
+| `nv_restore` | `0x32796` | `0x42a8c` | `0x31630` | `0x346fc` | `0x3282c` | `0x46ef8` | `0x4207c` | `0x4360e` |
+| `nv_load_slot` | `0x32bc0` | `0x42ee8` | `0x319c6` | `0x34b26` | `0x32bc2` | `0x47322` | `0x424a6` | `0x43a38` |
+| `nv_slot_erase` | `0x32758` | `0x42a44` | `0x315f8` | `0x346be` | `0x327f4` | `0x46eba` | `0x4203e` | `0x435d0` |
+| `nv_settings_defaults` | -- | `0x407d2` | `0x2f860` | `0x323c2` | `0x30966` | `0x44cb8` | `0x4018e` | `0x4146e` |
+| `nv_numeric_params` | `0x32d62` | `0x4308a` | `0x31b62` | `0x34cc8` | `0x32d5e` | `0x474c4` | `0x42648` | `0x43bda` |
+| `nv_setting_params` | `0x32dbe` | `0x430e6` | `0x31bb6` | `0x34d24` | `0x32db2` | `0x47524` | `0x426a4` | `0x43c36` |
+| `clear_nv` | `0x32784` | `0x42a7a` | `0x3161e` | `0x346ea` | `0x3281a` | `0x46ee6` | `0x4206a` | `0x435fc` |
+<!-- end address_tables.py -->
+
 ## The time-interval counter's records
 
 `interval_reading` (`0x101f9c`, `interval_reading_fields`, 13 bytes)
@@ -1125,7 +1204,7 @@ error the reading is SCPI's NaN, 9.91e37 (`0x47d2a37dced46143`), and
 1 "Gate failure", 4 "Result uncomputable", 8 "Measurement aborted",
 `0x10` "Interpolator calibration failure".
 
-`counter_configuration` (`0x101fae`, `counter_configuration_fields`,
+`counter_configuration` (`counter_configuration_fields`,
 `0x20` bytes, `interpolator_calibration_state` right after it) holds
 the four values `counter_arm` loads into `fconf_regs` (`+0`), the
 calibration double `counter_read` subtracts (`+4`), and the
@@ -1139,7 +1218,7 @@ when `registers_mode` is `COUNTER_REGISTERS_WHEN_WANTED` (1) and
 `COUNTER_CALIBRATE_WHEN_WANTED` (1) with `calibrate_state`
 `COUNTER_WORK_WANTED`; a third pair at `+0x10` counts `+0x14` down.
 The 58503A's and the Z3801A's are the same.  The Z3815A 4010's
-(`0x1026a2`, its own `smartclock.h`, `0x28` bytes) holds eight
+(its own `smartclock.h`, `0x28` bytes) holds eight
 registers, which `counter_arm`, `counter_load_registers` and
 `interpolator_prepare` copy into its eight `fconf_regs` (`0x49808`), so
 the calibration is at `+8`, the three pairs at `+0x10` to `+0x15`, the
@@ -1150,6 +1229,12 @@ and scale at `+0x1c` and `+0x20`; and a fourth pair after them,
 as `counter_start_source_request` (`0x494d8`) asks: an `fpga_start_source`,
 the count's start source, register 2's bits 2 and 3
 (`z3815a-trace.md`, "Register port").
+
+<!-- address_tables.py counter_configuration -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `counter_configuration` | `0x1022c0` | `0x102a00` | `0x101fa6` | `0x102a62` | `0x101fae` | `0x1026a2` | `0x102678` | `0x1024fc` |
+<!-- end address_tables.py -->
 
 ## The pllc task's SCPI requests
 
@@ -1382,7 +1467,7 @@ keeps the least free space at `+9`, but nothing in the installer reads
 the ring, and the overrun flag at `+6` is only written.
 
 The boot code uses cells in the same RAM.  Its self-test results are
-`boot_selftest` (`0x10ab20`, `boot_selftest_results`, 16 bytes): a
+`boot_selftest` (`boot_selftest_results`, 16 bytes): a
 checksum word, then the fields of `selftest`'s first 14 bytes in their
 order.  `boot_reset` (`0x550`), once a byte-lane sum fails (`restart.md`,
 "The installer", "Boot check") and it stays out of the primary, ORs 2 and 1 into
@@ -1400,7 +1485,7 @@ path it writes the DUART's reset output port bits command with
 `BOARD_LED_DUART` (`0x10`, `0x20`, `0x40`) for a CPU, RAM or UART
 failure, OP4 to OP6 as the primary lights them, and
 ORs each into `lamp_mask`, which nothing reads.  The Z3815A 4010's
-(`0x10ac50`) keeps the output latch's shadow at `+0x0e`, a word, in
+keeps the output latch's shadow at `+0x0e`, a word, in
 place of `lamp_mask` and its pad: its boot code clears it and the
 latch (`0x5ae`, `0x5b4`) and, for a failure, ORs `0x80` into it and
 writes it to the latch (`0x5c2`, `0x764`, `0x89c`), and its installer's
@@ -1415,6 +1500,12 @@ jump table at `0x1080ac`, in the unpacked installer).  The loopback check's two 
 `loopback_send_next` (`0x103142`) and `loopback_expect_next`
 (`0x103146`), which `duartb_loopback_check` and the DUART self-tests
 step, lie past `duartb`.
+
+<!-- address_tables.py boot_selftest -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `boot_selftest` | `0x10ab78` | `0x10ac50` | `0x10ab20` | `0x10ab20` | `0x10ab20` | `0x10ac50` | `0x10ac34` | `0x10ac50` |
+<!-- end address_tables.py -->
 
 The installer's image ends at `0x10aad2`; past it, before the DUART
 state, its other cells repeat the primary's, used the same way:
@@ -1573,8 +1664,8 @@ prints "FAIL: NAME, error code: %02X" for each nonzero result.
 ## The GPS request ring
 
 `gpsm_task` keeps the GPS requests it has taken from `gpsx_exchange`
-and not yet sent in a ring, `gps_requests` (`0x10139e`,
-`gps_request_ring`): five 26-byte entries to `0x10141f`, then the
+and not yet sent in a ring, `gps_requests`
+(`gps_request_ring`): five 26-byte entries to `0x10141f`, then the
 oldest's address at `0x101420` and the next free one's at `0x101424`.
 It is empty when the two are equal, so it holds four.
 `gps_request_queue` (`0x4bc74`) queues a request unless one from its
@@ -1608,7 +1699,7 @@ Nothing in the GPS task writes `+0x12`, so whether `sent` names what it
 means is open.
 
 The Z3815A 4010's entry is 28 bytes, two more, and its ring six of
-them, `gps_requests` (`0x101712`), the oldest's address at `+0xa8` and
+them, `gps_requests`, the oldest's address at `+0xa8` and
 the next free one's at `+0xac` (`request_ring_put`, `0x576c6`, steps by
 28).  Before it translates a request to the GT-74's
 (`gps_request_translate`), `gpsm_task` keeps its code and argument mode
@@ -1621,9 +1712,15 @@ own, all its fields in each image's `smartclock.h`; the command
 that its fields from `script` on are each two bytes further in
 (`0x5806a` to `0x581be`).
 
+<!-- address_tables.py gps_requests -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `gps_requests` | `0x101606` | `0x101a14` | `0x10139c` | `0x101b88` | `0x10139e` | `0x101712` | `0x1016f0` | `0x10163c` |
+<!-- end address_tables.py -->
+
 ## The GPS command log
 
-`command_log` (`0x1017f6`, `gps_command_log`, `0x1ac` bytes) is the
+`command_log` (`gps_command_log`, `0x1ac` bytes) is the
 "GPS Receiver Command Log": 21 20-byte entries,
 `gps_command_log_entry`, then the oldest's address at `+0x1a4` and the
 next free one's at `+0x1a8`.  It is empty when the two are equal;
@@ -1646,20 +1743,27 @@ commands were issued since last read)".  `gps_print_commands`
 (`0x4c9d4`), the `pr_gps_cmds` word's (`0x1b746`), prints
 `command_log`.
 
-`command_log_snapshot` (`0x1019a2`, the same type) is a copy:
+`command_log_snapshot` (the same type) is a copy:
 `status_snapshot_update` (`0x4c870`) copies `command_log` over it
 when it takes the snapshot at `0x10168e`, and moves the copy's two
 addresses into the copy.  `gps_print_1pps` (`0x4c9e2`) prints it after
 the two snapshots, keeping its `+0x1a4` so it can be printed again.
 
-The Z3815A 4010's is its own, the "GT-74 Command Log" (`command_log`,
-`0x101da8`; its copy `0x101f7e`): 21 entries of `0x16` bytes, the
+The Z3815A 4010's is its own, the "GT-74 Command Log" (`command_log`;
+its copy `command_log_snapshot`): 21 entries of `0x16` bytes, the
 oldest's address at `+0x1ce` and the next free one's at `+0x1d2`, each
 the request's sender (`+0`), its code as received and as translated
 (`+2`, `+4`), the sentence's code (`+6`), up to two characters of the
 sent text after the sentence's address (`+8`), the query flag (`+0xb`),
 `from_clock` (`+0xc`), the date (`+0xe`) and the time (`+0x12`)
 ([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md)).
+
+<!-- address_tables.py command_log command_log_snapshot -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `command_log` | `0x101af6` | `0x101e02` | `0x1017f4` | `0x101e5c` | `0x1017f6` | `0x101da8` | `0x101ade` | `0x101cac` |
+| `command_log_snapshot` | `0x101ca2` | -- | `0x1019a0` | -- | `0x1019a2` | `0x101f7e` | -- | `0x101e58` |
+<!-- end address_tables.py -->
 
 ## A date and time
 
@@ -2193,7 +2297,7 @@ The clock events `leap_minute_59_arm` (`0x13666`) and
 queues, make the minute 59 or 61 seconds
 and set `leap_minute_pending` (`0x100bc8`); at that minute's end
 `clock_record_advance` clears it, sets `clock_change_applied`, calls
-`leap_settings_clear` (`0x4637a`), takes 1 from `gps_utc_offset` after
+`leap_settings_clear`, takes 1 from `gps_utc_offset` after
 59 or adds 1 after 61, and the minute is 60 seconds again.
 `offset_step_down_arm` (`0x136a2`) and `offset_step_up_arm`
 (`0x136bc`), which `leap_event_schedule_utc` queues for a 59- or
@@ -2221,8 +2325,8 @@ asks again only when `leap_recheck_requested` is set or its word
 loop, wraps; the command monitor's query and the console's
 `gps_query_all` ask `@@Bj` too.  So
 the screen can go on announcing a leap second the query no longer
-reports.  The Z3801A 3543 does the same (`leap_settings_clear`
-`0x463b2`, from the same two calls; `nv_settings.leap_pending`
+reports.  The Z3801A 3543 does the same (`leap_settings_clear`,
+from the same two calls; `nv_settings.leap_pending`
 `0x101ecc`; the query `0x2cdbe`; `gps.leap_second_pending` `0x100fa2`,
 copied at `0x4a780`).  The 58503A 3704 and the Z3815A 4010 do not:
 their `clock_record_advance` clears the settings the same way
@@ -2231,6 +2335,12 @@ their `clock_record_advance` clears the settings the same way
 `nv_settings.leap_minute_length` (`0x4adf4`; `0x55f02`), which
 `leap_settings_clear` sets back to 60, so the screen and the query
 change together.
+
+<!-- address_tables.py leap_settings_clear -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `leap_settings_clear` | `0x46572` | `0x4b616` | `0x463b2` | `0x46ee8` | `0x4637a` | `0x4fcb0` | `0x49db4` | `0x4b8e0` |
+<!-- end address_tables.py -->
 
 `pps_message` (`0x100bac`, `pps_exchange_message`, `0x18` bytes) is what
 `pps_interrupt` (`0x12db6`) sends `pps_exchange` each 1PPS, the GPS
@@ -2303,7 +2413,7 @@ RAM.
 (`0x4bf4a`) state, which `gps_print_process_monitor` (`0x4ca6c`)
 prints as "Task Idle" (0), "Send Command" (1) or "Wait for Response"
 (2): idle, it takes a request from `gps_requests`; sending, it builds
-the script's next step into `gps_command_message` (`0x1011c6`, 80
+the script's next step into `gps_command_message` (80
 bytes, to `gps_last_program_message`) with `gps_request_build` and
 sends it with `drta_send_message`; waiting, it matches the response or
 retries.  `gps_link_reset` (`0x4bf3a`) clears it.  `gps_receive`
@@ -2313,18 +2423,17 @@ its index among the 49 IDs at `0x4fece`, `gps_response_index`
 `gps_response_remaining` (`0x10139a`) counts the length less 6 down to
 the checksum byte.
 
-`gps_commands_blocked` (`0x1011c4`), set by `disable_gps_cmds`
+`gps_commands_blocked`, set by `disable_gps_cmds`
 (`diag_disable_gps_cmds`, `0x1b74e`), makes `gpsm_task` answer a class
 0 or 1 request with code 0 instead of running it, and the GPS Process
 Monitor print "GPS receiver commands are blocked".
-`status_screen_print_interval` (`0x1011c5`) is `pstat`'s argument made
+`status_screen_print_interval` is `pstat`'s argument made
 negative (`diag_pstat`, `0x1b766`): while it is not 0 `gpsm_task`
 takes `status_screen_snapshot` and prints it, at once while it is
 negative, which it then makes positive, and then each time that many
 seconds have passed.  `gps_init` (`0x4bef6`) clears both.
-These are the Z3805A 3543B's.  The 58503A 3704's: `0x1013f8`, `0x1013f9`,
-`diag_disable_gps_cmds` `0x1b76e`, `diag_pstat` `0x1b786`.  The Z3801A
-3543's: `0x1011c2`, `0x1011c3`, `0x1b456`, `0x1b46e`.
+The 58503A 3704's `diag_disable_gps_cmds` and `diag_pstat` are at
+`0x1b76e` and `0x1b786`, the Z3801A 3543's at `0x1b456` and `0x1b46e`.
 
 `gps_request_post` (`0x4bd2c`) sets `command_monitor_result`
 (`0x101428`) to `GPS_RESULT_PENDING` (9) for a request from
@@ -2337,7 +2446,7 @@ there in place of sending it to `plla`.  `command_monitor`
 new time since the last `@@Bn`, while `gps.raim.rate` is set; at 7 the
 status monitor requests the messages again.
 
-The Z3815A 4010's `gps_command_message` is at `0x101658`, 89 bytes, after
+The Z3815A 4010's `gps_command_message` is 89 bytes, after
 `gps_counts`, which `gps_request_build` builds into.  Its
 `gps_periodic` (`0x1015a6`, `gps_periodic_state`, 8 bytes, to
 `status_screen_print_interval`) is its own: `gps_periodic_send`
@@ -2352,6 +2461,14 @@ the send clears to `GPS_REQUEST_NONE`, counting the query in `queries`
 counts again from 0.  Each sentence is a `gps_fixed_sentence`, its text
 and length.  `gps_init` sets it up: stage 0, no query
 (`0x57c2c` to `0x57c38`).
+
+<!-- address_tables.py gps_command_message gps_commands_blocked status_screen_print_interval -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `gps_command_message` | `0x10155c` | `0x10196b` | `0x1011c4` | `0x101acf` | `0x1011c6` | `0x101658` | `0x101647` | `0x101592` |
+| `gps_commands_blocked` | `0x1013f8` | `0x1017fe` | `0x1011c2` | `0x101a12` | `0x1011c4` | `0x1015a4` | `0x1014da` | `0x101426` |
+| `status_screen_print_interval` | `0x1013f9` | `0x1017ff` | `0x1011c3` | `0x101a1c` | `0x1011c5` | `0x1015ae` | `0x1014db` | `0x101427` |
+<!-- end address_tables.py -->
 
 ## The status snapshots
 
@@ -2371,13 +2488,15 @@ at `+0xf8` and `+0xfc` are `gps.status`'s made local while
 snapshot's second byte: five 6-byte `status_screen_mode_line`s, a mode
 and its text, "Locked to " for 3, "Recovery" 2, "Holdover" 1 and
 "Power-up" 0, and mode 4 with no text, which ends the table.
-There are three, end to end from `0x10142c` but for two cells:
+There are three, end to end but for two cells:
 
-| Address | Name | Taken by |
-| ------- | ---- | -------- |
-| `0x10142c` | `status_screen_snapshot` | `gpsm_task`'s `pstat` print, `status_screen_print` (`0x4afd6`, `:SYSTem:PRINt?`) and `gps_console_request` (`0x4c572`) |
-| `0x101560` | `status_snapshot_latest` | `status_snapshot_update` (`0x4c870`), at each `@@Ea` but those below |
-| `0x10168e` | `status_snapshot_flagged` | the same, at an `@@Ea` of 03:14:07 or 06:28:15, copying the command log beside it |
+<!-- address_tables.py status_screen_snapshot status_snapshot_latest status_snapshot_flagged -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 | Taken by |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- | -------- |
+| `status_screen_snapshot` | `0x1016ae` | -- | `0x10142a` | `0x101c3c` | `0x10142c` | -- | `0x101798` | -- | `gpsm_task`'s `pstat` print, `status_screen_print` (`:SYSTem:PRINt?`) and `gps_console_request` (`0x4c572`) |
+| `status_snapshot_latest` | `0x10181e` | -- | `0x10155e` | -- | `0x101560` | `0x101ab8` | -- | `0x1019c8` | `status_snapshot_update` (`0x4c870`), at each `@@Ea` but those below |
+| `status_snapshot_flagged` | `0x101988` | -- | `0x10168c` | -- | `0x10168e` | `0x101c2e` | -- | `0x101b38` | the same, at an `@@Ea` of 03:14:07 or 06:28:15, copying the command log beside it |
+<!-- end address_tables.py -->
 
 `status_snapshot_last_time` (`0x10155c`) is the `@@Ea` time
 `status_snapshot_update` was last given; one of those two times twice in
@@ -2394,9 +2513,9 @@ this image's, the two bytes the screen's card heading reads first,
 `gps.engine` and the byte after it at `+0x134`, the height's type at
 `+0x164`, and two alarm words and a flag after the hardware condition
 (`+0x170` to `+0x174`).  It keeps four: `status_screen_snapshots`
-(`0x1017c6`), the screen's two, which `status_screen_print` (`0x56b0c`)
-picks by its first argument, `status_snapshot_latest` (`0x101ab8`) and
-`status_snapshot_flagged` (`0x101c2e`)
+(`0x1017c6`), the screen's two, which `status_screen_print`
+picks by its first argument, `status_snapshot_latest` and
+`status_snapshot_flagged`
 ([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md);
 its `check-layout.c`).
 `gpsx_send` (`0x46636`) copies its four arguments to `gpsx_arguments`
@@ -2433,6 +2552,12 @@ to `0x2800` ticks for event `0x200`, which the periodic interrupt
 and `interval_rearm` (`0x450c4`) set `interval_armed_without_pps`
 (`0x10207b`) when they arm a reading with a 1PPS dead, and the two
 reading routines then raise no happening `'H'` for its being invalid.
+
+<!-- address_tables.py status_screen_print -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `status_screen_print` | `0x4b6ec` | `0x51a4c` | `0x4af94` | `0x4c9aa` | `0x4afd6` | `0x56b0c` | `0x4f710` | `0x5173a` |
+<!-- end address_tables.py -->
 
 ## The kernel's configuration
 
@@ -2512,8 +2637,8 @@ or for a read error, which it reports by the error's bits, `0xc0`,
 `scpi_input_ended` (`0x29cc6`) sets `scpi_input_repeat` (`0x102b4a`),
 and the next call returns it again.  `scpi_session_init` (`0x29b42`)
 clears them.  `scpi_console_putc` (`0x29cd0`) keeps each response
-character it writes in `scpi_echo_text` (`0x102a47`), counting in
-`scpi_echo_length` (`0x102a46`), which `scpi_format_response`
+character it writes in `scpi_echo_text`, counting in
+`scpi_echo_length`, which `scpi_format_response`
 (`0x29690`) clears for the console port; `:DIAGnostic:QUERy:RESPonse?`
 (`0x2b91a`) copies them into `scpi_echo_response` (`0x102c64`),
 NUL-terminated, and returns it.  For another port it copies with A2
@@ -2547,13 +2672,20 @@ layout: its echo text (256 bytes), its four `port_error_report`
 entries, the prompt setting, the last input at `+0x12`, the repeat, the
 status byte and its enable at `+0x18`, the line at `+0x1a`, its next
 and end pointers and the prompt text; the SCPI port's from
-`scpi_echo_text` (`0x103260`, `port_error_reports` `0x103360`), the
+`scpi_echo_text` (its `port_error_reports` at `0x103360`), the
 SCI's from `sci_scpi_echo_text` (`0x10348c`, `sci_scpi_error_reports`
 `0x10358c`), each named a cell at a time as the shared C names the
-first's.  The two echo counts follow, `scpi_echo_length` (`0x1036b8`)
+first's.  The two echo counts follow, `scpi_echo_length`
 and `sci_scpi_echo_length`, which `scpi_format_response` indexes by the
 request source, 0 and 1 (`0x3bbc4`).  The SCI's error entries are its
 SCSR's FE, OR, PF and IDLE bits.
+
+<!-- address_tables.py scpi_echo_text scpi_echo_length -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `scpi_echo_text` | `0x102d48` | `0x1037ec` | `0x102a19` | `0x103850` | `0x102a47` | `0x103260` | `0x1030f8` | `0x102fa0` |
+| `scpi_echo_length` | `0x102f74` | -- | `0x102a18` | `0x103a7c` | `0x102a46` | `0x1036b8` | `0x103325` | `0x1031cd` |
+<!-- end address_tables.py -->
 
 ## The tasks' cells
 

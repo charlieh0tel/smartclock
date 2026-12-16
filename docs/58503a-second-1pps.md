@@ -36,7 +36,7 @@ error reported: the held position, the cable delay, the mask angle and
 the other SCPI settings are lost; the serial port's are kept.  Writing
 stock 3704 back does the same.  `smartclock-cli save-settings` before
 the flash and `restore-settings` after it carry the settings that have
-set commands across (`running.md`, "Saving and restoring settings").
+set commands across (`flasher.md`, "Saving and restoring settings").
 
 ## Writing it
 

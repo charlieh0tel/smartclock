@@ -942,7 +942,7 @@ back the range it wrote and compares it with the image before
 returning to SCPI; the boot region, never written, is not compared, so
 a unit that keeps another installer passes, and for an image the
 catalog lacks the tool says when the image's boot region differs.
-`docs/firmware/restart.md`, "The flasher".
+`docs/flasher.md`.
 
 ### Settings cross a firmware change over SCPI
 

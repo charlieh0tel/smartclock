@@ -122,7 +122,7 @@ struct Sum {
 
 /// Model provenance comes from the audited dump, never its filename or
 /// an arbitrary model-looking string inside the binary
-/// (`docs/firmware/restart.md`, "The flasher").
+/// (`docs/flasher.md`, "The images it accepts").
 #[derive(Debug)]
 pub(crate) struct Profile {
     pub(crate) model: &'static str,

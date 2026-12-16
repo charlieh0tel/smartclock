@@ -21,8 +21,8 @@ so their presence says nothing about a unit's hardware.
   `0x10224e` (start); the record's function `pulse_settings_done`
   gathers them and calls `pulse_program`, a bare `rts`.  The same empty
   routine is in every image, 3633's at `0x47e82`.
-- `:OUTPut:STATe` likewise, in the Z3805A 3543B: the setting is saved
-  in `nv_settings.output_state`, and its descriptor's done hook,
+- `:OUTPut:STATe` likewise, in every image: the setting is saved in
+  `nv_settings.output_state`, and its descriptor's done hook,
   `output_state_done`, hands it to `output_state_program`, a bare `rts`
   beside the pulse's.  Nothing else reads the setting but its query.
 - `:PULSe:REFerence:EDGE`, `:PTIMe:PPS:EDGE` and `:SENSe:TSTn:EDGE`
@@ -271,8 +271,10 @@ and `0x1891c` is the same).  Each entry is a start and an end address
 `0x21e2c`, which is the first bitstream; an index of 1 would read its
 entry from the second block's first bytes.  `fpga_setup`
 loads index 0, `FPGA_CONFIGURATION_COUNTER` (`smartclock.h`), and
-keeps it at `0x102533`, `pll.fpga_configuration`; the only other
-caller, `0x18938`, reloads that stored index.  The loader drives PROGRAM with
+keeps it at `0x102533`, `pll.fpga_configuration`; `counter_reset`
+(`0x24976`) calls it, from `pllp_task` in the power-up stage
+(`0x476a6`) and `pll_reference_check` (`0x46222`).  The loader's only
+other caller, `0x18938`, reloads that stored index.  The loader drives PROGRAM with
 PORTE bit 6, reads INIT on `0xfff90c` bit 3, PACTL's PCLKS, and reads
 DONE on PORTF bit 3 (`0x22e6e`, `0x22f40`), which it drives low while
 it waits for INIT (`0x22dea` to `0x22e44`).  The names file labels

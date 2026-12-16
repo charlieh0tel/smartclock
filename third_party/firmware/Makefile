@@ -145,6 +145,9 @@ DIFF_BASE_z3805a-1.01.03 = 58503b-1.01.04
 IMAGE_DIFFS += z3805a-1.01.03:z3815a-4010 z3805a-1.01.03:z3805a-3543b
 diff_image = $(word 1,$(subst :, ,$(1)))
 diff_base = $(word 2,$(subst :, ,$(1)))
+# The images IMAGE_DIFFS diffs against a base, each once: those
+# check-image-diff holds, a base alone not among them.
+DIFFED_IMAGES = $(sort $(foreach diff,$(IMAGE_DIFFS),$(call diff_image,$(diff))))
 image_diff_tsv = $(ROOT)/docs/firmware/diff/$(call diff_image,$(1))-vs-$(call diff_base,$(1)).tsv
 image_diff_work = $(call work,$(call diff_image,$(1)))/image-diff-vs-$(call diff_base,$(1))
 image_diff_run = mkdir -p $(call work,$(call diff_image,$(1))) && python3 -I $(ROOT)/tools/firmware/image_diff.py \
@@ -187,8 +190,9 @@ check-image-diff: check-seed-names
 # before, nor in a function or label the comment names, nor holding the
 # same bytes or label in both images (tools/firmware/comment_addresses.py).
 # A seeded image with no export yet has no hand-written C to check.
+COMMENT_ADDRESS_IMAGES = $(filter $(EXPORTED_IMAGES),$(SEEDED_IMAGES))
 check-comment-addresses:
-	$(foreach image,$(filter $(EXPORTED_IMAGES),$(SEEDED_IMAGES)),python3 -I $(ROOT)/tools/firmware/comment_addresses.py \
+	$(foreach image,$(COMMENT_ADDRESS_IMAGES),python3 -I $(ROOT)/tools/firmware/comment_addresses.py \
 		--image $(image) --base $(DIFF_BASE_$(image)) &&) true
 
 # Rename firmware routines wherever their names live, RENAMES the

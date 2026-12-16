@@ -167,8 +167,8 @@ module on the bench, stands apart the same way; its page is
   the interval mean; no read of the sawtooth was found in it.
 - A separate task fits a + b·t + c·ln t to 45-minute means of the
   EFC, up to 64 of them (48 hours); the loop adds the fitted slope to
-  its integrator each update as predicted drift.  `startup_pll` sets
-  its first EFC from the same curve.
+  its integrator each update as predicted drift.  In holdover the EFC
+  is set from the same curve (`loop.md`, "Starting up").
 - The firmware switches, not regulates, the outer oven of a
   double-oven oscillator: one port bit, set when the oscillator current
   has stopped falling and cleared only from the console.  No loop in
@@ -176,11 +176,15 @@ module on the bench, stands apart the same way; its page is
 - The firmware carries a Forth interpreter that calls itself pForth,
   whose words include the loop's diagnostics.  It is a shell over
   compiled code: no word in the image is written in Forth.
-- Every image carries the 59551A's pulse, time-tag and output
+- Every image carries the 59551A's pulse and time-tag commands, and
+  all but the 58503B, the Z3805A 1.01.03 and the Z3817A its output-pin
   commands, and stores or ignores their settings: the routine that
   would program the pulse is empty, and no 58503A image drives a
   second pulse channel, a pulse period or a time-tag input
   (`outputs.md`).
+- The console's `current drift = %.1e / day` (`0x2c3bf`) prints zero:
+  the float it scales, at `0x102bcc`, is only ever cleared, with the
+  loop's state (`rewritten/z3816a-4001/console.c`, `diag_pll_rep`).
 
 ## What is not established
 
@@ -206,10 +210,6 @@ following, and how.
 - What the letters HQ stand for.  It is the predicted holdover
   uncertainty, in seconds, that `TUNCertainty:PREDicted?` and the
   status screen report (`loop.md`, "The fit").
-- The console's `current drift = %.1e / day` (`0x2c3bf`) prints the
-  float at `0x102bcc` times 5.4 × 10⁻⁸.  Nothing in the image writes
-  `0x102bcc`, and it lies in the RAM the start-up code clears, so the
-  word prints zero.
 - What a Z380x engine does with `@@Ci` format 0, which the init
   scripts send and `VPCommands.pdf` does not define (`gps.md`,
   "Requests").
@@ -246,9 +246,11 @@ Not pursued further, each with the limit of what was checked.
 
 - The sawtooth is displayed and not applied in every image: the only
   reader of the field is the Time RAIM page (`gps.md`, "Where the
-  sawtooth goes").  A sweep cannot see a reader that steps a pointer
-  through the record or copies it whole.  Recording the 1 PPS
-  interval against the displayed sawtooth would settle it.
+  sawtooth goes").  In every image's rewritten C too, the field's one
+  reader is that page's printer (`gps_reports.c`), and nothing copies
+  the record whole but a warm restart's save and restore of it
+  (`pllp.c`, `main.c`).  Recording the 1 PPS interval against the
+  displayed sawtooth would settle it on a unit.
 - The restarts after `0 crash` and `4 crash` on the bench Z3801A were
   warm, so neither an external nor a power-up reset, and the fault
   path they reach spins with interrupts masked, which starves the

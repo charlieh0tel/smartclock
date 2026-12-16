@@ -2136,21 +2136,6 @@ typedef enum __attribute__((packed)) holdover_limit_setting {
     HOLDOVER_LIMIT_OFF=1
 } holdover_limit_setting;
 
-typedef struct holdover_steering_state holdover_steering_state, *Pholdover_steering_state;
-
-struct holdover_steering_state {
-    float ti_mean;
-    uint8_t readings;
-    uint8_t seconds;
-    uint8_t field_06;
-    uint8_t field_07;
-    float aging_limit;
-    float ti_sum;
-    float ti_weighted_sum;
-    float ti_largest;
-    int32_t ti_count;
-};
-
 typedef struct identification_record identification_record, *Pidentification_record;
 
 struct identification_record {
@@ -4637,7 +4622,6 @@ _Static_assert(sizeof(gps_visibility_record) == 124, "gps_visibility_record");
 _Static_assert(sizeof(gpt_registers) == 46, "gpt_registers");
 _Static_assert(sizeof(hmon_channel_entry) == 42, "hmon_channel_entry");
 _Static_assert(sizeof(holdover_limit_setting) == 1, "holdover_limit_setting");
-_Static_assert(sizeof(holdover_steering_state) == 28, "holdover_steering_state");
 _Static_assert(sizeof(identification_record) == 48, "identification_record");
 _Static_assert(sizeof(input_debounce) == 4, "input_debounce");
 _Static_assert(sizeof(installer_duartb_driver) == 86, "installer_duartb_driver");

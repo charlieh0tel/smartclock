@@ -38,13 +38,13 @@ struct Cli {
     model: Model,
     /// The receiver's bits per second, for RFC 2217, and what the
     /// 58503A's `:SYSTem:COMMunicate:SERial1:BAUD?` answers: by default
-    /// the model's factory setting, 9600, or 19200 on the Z3801A and
-    /// the Z3817A.  Raw TCP passes bytes whatever it is.
+    /// the model's own, 9600, or 19200 on the Z3801A.  Raw TCP passes
+    /// bytes whatever it is.
     #[arg(long, value_parser = baud)]
     baud: Option<BaudRate>,
     /// The receiver's framing, `8N1` or `7O1`, for RFC 2217, and what
     /// the 58503A's `:SYSTem:COMMunicate:SERial1:PARity?` answers: by
-    /// default the model's, 8N1, or 7O1 on the Z3801A and the Z3817A.
+    /// default the model's, 8N1, or 7O1 on the Z3801A.
     #[arg(long)]
     framing: Option<Framing>,
     /// Report a fault: EFC near full scale, in holdover.
@@ -87,15 +87,28 @@ enum Model {
     Z3817a,
 }
 
+/// The 58503A's port 1 as it leaves the factory, 9600 8N1
+/// (097-59551-02, Table 2-3).
+const HP58503A_LINE: (BaudRate, Framing) = (BaudRate::B9600, Framing::EightNone);
+
+/// The Z3801A's port, fixed at 19200 7O1 (097-z3801-01, "Powering Up
+/// the Receiver").
+const Z3801A_LINE: (BaudRate, Framing) = (BaudRate::B19200, Framing::SevenOdd);
+
+/// The Z3817A 3752's control port, its SCI, as `sci_settings_defaults`
+/// (`0x4153a`) holds it, the settings `parameter_record_read`
+/// (`0x41afa`) falls back to: `baud` 2, 9600, and `parity` 0, none,
+/// which is eight data bits (`sci_settings_record`,
+/// third_party/firmware/rewritten/z3817a-3752/types/smartclock.h).
+const Z3817A_LINE: (BaudRate, Framing) = (BaudRate::B9600, Framing::EightNone);
+
 impl Model {
-    /// The line settings it leaves the factory at: the 58503A's port 1
-    /// at 9600 8N1 (097-59551-02, Table 2-3); the Z3801A's fixed at
-    /// 19200 7O1 (097-z3801-01, "Powering Up the Receiver"), and the
-    /// Z3817A's taken to be its, as its commands are.
+    /// The line settings it starts at.
     fn line(self) -> (BaudRate, Framing) {
         match self {
-            Self::Hp58503a => (BaudRate::B9600, Framing::EightNone),
-            Self::Z3801a | Self::Z3817a => (BaudRate::B19200, Framing::SevenOdd),
+            Self::Hp58503a => HP58503A_LINE,
+            Self::Z3801a => Z3801A_LINE,
+            Self::Z3817a => Z3817A_LINE,
         }
     }
 }

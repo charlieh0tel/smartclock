@@ -1,5 +1,5 @@
 //! The receivers' own firmware on the LCA model, the FPGA's bitstream
-//! executed (docs/firmware/fpga-codegen.md): `--fpga-design lca` in
+//! executed (docs/emulator/fpga-codegen.md): `--fpga-design lca` in
 //! place of the board file's hand model.  The configuration the firmware
 //! sends picks the netlist, so the Z3805A 3543B boots on its
 //! bitstream's netlist, and the 58503A 3704's configuration picks the

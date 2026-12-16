@@ -1,5 +1,5 @@
 //! The bitstreams the LCA model knows, and the netlists it runs for
-//! them (docs/firmware/fpga-codegen.md, "The board file names the LCA,
+//! them (docs/emulator/fpga-codegen.md, "The board file names the LCA,
 //! and the configuration picks the netlist"): each of the repository's
 //! `.bit` files (outputs.md, "The FPGA bitstreams") by its name, the
 //! SHA-256 of its configuration as the part takes it, the bits to DONE,

@@ -445,7 +445,7 @@ two steps are:
 | ---- | ----- | ------ | ---------- |
 | `netdump.js` (`netdump.sh` runs it with node, or in headless Chrome through `netdump.html`) | a bitstream, through the viewer's decoder | the design as JSON | `make check-fpga-decoder`, `make check-fpga-xapp`; `check-decoder-upstream`, the same netlists at upstream pull request #3 |
 | `netlist.py` | that JSON | structural Verilog over `xc3000.v` | `make -f tools/fpga/Makefile check` |
-| `lcanet.py` | that JSON and its bitstream | the netlist the emulator's LCA model runs, `xc3000.v`'s options a line a block (`fpga-codegen.md`) | `check-lca`, part of `check`, against `crates/smartclock-emu/src/board/fpga/<image>.netlist` |
+| `lcanet.py` | that JSON and its bitstream | the netlist the emulator's LCA model runs, `xc3000.v`'s options a line a block (`emulator/fpga-codegen.md`) | `check-lca`, part of `check`, against `crates/smartclock-emu/src/board/fpga/<image>.netlist` |
 | `xc3000.v` | | models of the logic block, I/O block, clock buffer and 3-state buffer | the testbenches |
 | `<image>_tb.v`, run under `vvp` | the netlist | the readings, and with `+vcd=FILE` a VCD of the bench, its pins and internal nets | `check` (the read port, `tools/fpga/ref/<image>.readout`), `check-readings` (the long runs) |
 | Icarus Verilog `-Wall`, Yosys `check` | the netlist and its testbench | warnings, and the combinational loops by the nets they pass through | `check` (`tools/fpga/ref/<image>.structure`) |
@@ -616,4 +616,4 @@ The netlist is kept generated, in `target/`, not committed: it is the
 vendor's design re-expressed, and making it needs the viewer, which
 `check` and firmware CI clone at the pin.  The emulator's copy alone is
 committed, `crates/smartclock-emu/src/board/fpga/<image>.netlist`,
-which `check-lca` regenerates and diffs (`fpga-codegen.md`, "Status").
+which `check-lca` regenerates and diffs (`emulator/fpga-codegen.md`, "Status").

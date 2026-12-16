@@ -593,7 +593,7 @@ test-emulator-web: emulator-web
 	cd $(WEB_TESTS) && EMULATOR_WEB=$(abspath $(EMULATOR_WEB_DIR)) npm run test-emulator-web
 
 # The LCA model's speed, the FPGA's bitstream executed, every edge of
-# the 10 MHz clocked (docs/firmware/fpga-codegen.md, "Performance"):
+# the 10 MHz clocked (docs/emulator/fpga-codegen.md, "Performance"):
 # the netlist alone over a second; the Z3805A's boot on it and on the
 # hand model, natively, over the same ten seconds of the board from
 # just past the configuration, the synthetic GPS engine on; and those

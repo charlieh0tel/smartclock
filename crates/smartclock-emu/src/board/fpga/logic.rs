@@ -6,7 +6,7 @@
 //! board's part (`fpga_part.rs`) are the same whatever runs inside:
 //! the hand-written models of the Z3805A's design (z3805a.rs) and the
 //! Z3817A's (z3817a.rs), or the bitstream's own logic executed, its
-//! netlist (executed.rs; docs/firmware/fpga-codegen.md).
+//! netlist (executed.rs; docs/emulator/fpga-codegen.md).
 
 use super::super::clock::Phase;
 use super::super::clock::Tick;

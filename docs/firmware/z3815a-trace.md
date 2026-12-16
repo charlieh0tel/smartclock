@@ -106,9 +106,9 @@ pulsing once per internal 1 PPS, 76 ns before P83, in simulation.
 `tools/fpga/z3815a_stimulus.v` runs the netlist from
 `tools/fpga/differential.py`'s cases, P7 a 10 MHz clock of its own
 rather than P53 halved, for the emulator's LCA model's differential
-test (`fpga-codegen.md`, "Status"); the emulator has no hand-written
+test (`emulator/fpga-codegen.md`, "Status"); the emulator has no hand-written
 Z3815A model, and the Z3815A's board runs this netlist on the LCA
-model, on ACLK alone with P7 held (`fpga-codegen.md`, "The Z3816A's
+model, on ACLK alone with P7 held (`emulator/fpga-codegen.md`, "The Z3816A's
 clocks on the board"; `emulator.md`, "The boards").
 
 ## Clocks

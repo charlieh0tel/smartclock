@@ -1,5 +1,5 @@
 //! Fast-forward's reading of a netlist and of the model's state at a
-//! landing (docs/firmware/fpga-codegen.md, "Counter fast-forward"): the
+//! landing (docs/emulator/fpga-codegen.md, "Counter fast-forward"): the
 //! state split into nodes, each flip-flop, latch, pad and delayed output
 //! one; the nodes that cannot change while the pins hold, found by
 //! three-valued evaluation; the followers, which forget what they held

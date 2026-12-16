@@ -59,7 +59,7 @@
 //! timebase.rs), hand models, the Z3805A's the default; or `lca`, the
 //! bitstream the firmware sends executed, its netlist picked at DONE by
 //! the configuration's hash (netlists.rs, executed.rs), exact and slower
-//! (docs/firmware/fpga-codegen.md).  The interpolator beside the part
+//! (docs/emulator/fpga-codegen.md).  The interpolator beside the part
 //! (interpolator.rs) measures each start the design makes.
 
 mod executed;

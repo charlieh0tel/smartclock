@@ -1482,7 +1482,7 @@ and their evidence.
   (`tools/fpga/differential.py`, a fixture replayed by a unit test).
   Replacing it with the LCA model, which executes each bitstream's
   netlist for every image rather than the Z3805A alone, the counters
-  fast-forwarded between events, is `docs/firmware/fpga-codegen.md`.
+  fast-forwarded between events, is `docs/emulator/fpga-codegen.md`.
 - The LCA model's netlists are decoded at build time and checked in as
   data (`tools/fpga/lcanet.py`, `board/fpga/<image>.netlist`, one for
   each of the six bitstreams,
@@ -1492,7 +1492,7 @@ and their evidence.
   (`board/fpga/lca.rs`), at `tools/fpga/xc3000.v`'s delays, is to run
   every netlist; on each of the six it agrees with Icarus to the
   picosecond, on that image's differential cases
-  (`docs/firmware/fpga-codegen.md`, "Status"); data rather than
+  (`docs/emulator/fpga-codegen.md`, "Status"); data rather than
   generated Rust, so that there is one evaluator to review.  Counter
   fast-forward (`board/fpga/lca/fast_forward.rs`) moves it on between
   events from tables learned by running the evaluator on each stage
@@ -1502,7 +1502,7 @@ and their evidence.
   clocks are both the model's, fast-forwarded together over their joint
   period, each domain's dividers groups of their own and the detector
   that compares them woken where the other's ticks: no orbit of the
-  joint state, and no model per domain (`docs/firmware/fpga-codegen.md`,
+  joint state, and no model per domain (`docs/emulator/fpga-codegen.md`,
   "Two clocks").  `Fpga`
   drives any model of a design through `board/fpga/logic.rs`'s `Logic`,
   the LCA model among them (`board/fpga/executed.rs`), which the board
@@ -1523,7 +1523,7 @@ and their evidence.
   the model takes the length count and the readback.  So the emulator
   reads none, and a test checks each board's name against the
   bitstream its images carry.  The LCA model
-  (`docs/firmware/fpga-codegen.md`) picks its netlist by the hash of
+  (`docs/emulator/fpga-codegen.md`) picks its netlist by the hash of
   the configuration the firmware sends to DONE, the board file saying
   `design = "lca"` and optionally asserting `bitstream = "z3805a"`; it
   refuses a configuration it does not know, stopping the run.  The
@@ -2777,7 +2777,7 @@ stands in for one.
   time, the 58503B, the Z3815A and the Z3816A to lock; the LCA model's
   wiring to the board, the Z3817A's (its internal
   1 PPS on P78, a second 1 PPS on P84 and no interval)
-  (`docs/firmware/fpga-codegen.md`, "Work left"); snapshots of the
+  (`docs/emulator/fpga-codegen.md`, "Work left"); snapshots of the
   ADC, GPS engine, OCXO and FPGA models; what a
   sync field changed from 3 does while it holds the divider (a pick in
   the model), and the interpolator's reading with the reference bit Low

@@ -9,7 +9,7 @@ on the command line, and the 58503A in a browser.
   and ports, each model and its evidence.
 - [`../boards/`](../boards/): the board files, each fact marked with
   how it is known.
-- [`firmware/fpga-codegen.md`](firmware/fpga-codegen.md): the FPGA
+- [`emulator/fpga-codegen.md`](emulator/fpga-codegen.md): the FPGA
   bitstream's netlist executed, for the 58503B, Z3815A and Z3816A.
 
 Quick start: `make emulate` boots the Z3805A 3543B on the terminal;

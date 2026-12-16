@@ -9,7 +9,7 @@ emulator".  Each image runs on its model's board file ("The boards"):
 the Z3805A 3543B and 1.01.03, the 58503A 3704, the Z3801A 3543 and the
 Z3817A 3752 on hand-written FPGA models, and the 58503B 1.01.04, the
 Z3815A 4010 and the Z3816A 4001 on their bitstreams' netlists executed
-(`firmware/fpga-codegen.md`).  The 58503A also runs in a browser ("In a
+(`emulator/fpga-codegen.md`).  The 58503A also runs in a browser ("In a
 browser").
 
 A file this document names alone is found so:
@@ -681,7 +681,7 @@ P35 and P84").  A test, `each_board_file_names_its_images_design`
 carry the bitstream of the design it names,
 `third_party/firmware/images/fpga/NAME.bit`, and an `unmodeled`
 board's carry no modeled design's.  `design = "lca"` runs the
-bitstream itself instead, the LCA model (`firmware/fpga-codegen.md`), as
+bitstream itself instead, the LCA model (`emulator/fpga-codegen.md`), as
 the Z3816A's and the 58503B's boards do:
 the configuration the firmware sends picks the netlist at DONE by its
 hash (`board/fpga/netlists.rs`), a trace line saying which, and is
@@ -691,7 +691,7 @@ and held inputs (`board/fpga/pins.rs`, `Wiring`: not yet the
 Z3817A's, whose internal 1 PPS is on P78, not P83,
 beside a second 1 PPS in on P84 and no interval; the Z3816A's and
 the Z3815A's their ACLK, P53, driven ideally from the OCXO,
-the PLL not modeled, `firmware/fpga-codegen.md`), or it is not
+the PLL not modeled, `emulator/fpga-codegen.md`), or it is not
 the one an optional `bitstream = "z3805a"` asserts.  Every bitstream of the repository's
 has its netlist; fast-forwarded between events, the model is still
 slower than the hand model (`make bench-lca`), so only the board
@@ -705,7 +705,7 @@ says `lca` drops its `bitstream`, which only the LCA model takes
 read-time horizon: sampled by the netlist itself where nothing can
 reach the part before their bus cycle ends, else by a copy of it, the
 same answer either way unless an input lands within the cycle
-(`firmware/fpga-codegen.md`, "A bus access is a bus cycle").
+(`emulator/fpga-codegen.md`, "A bus access is a bus cycle").
 `tests/boot_lca.rs` checks that the Z3805A's configuration picks its
 netlist and the 58503A's the one it shares with the Z3801A, and, ignored but when asked, that
 the Z3805A boots on it and answers `*IDN?` as on the hand model;
@@ -802,7 +802,7 @@ board file marks it.  What the boot needs of it:
   modeled at all, P7 held Low, so its P7 divider and its phase
   detector, P38 and P40, are constant, and its sync steps are
   *inferred* from the firmware's writes of register 3 (`pins::Steps`;
-  `firmware/fpga-codegen.md`, "The Z3816A's clocks on the board").
+  `emulator/fpga-codegen.md`, "The Z3816A's clocks on the board").
 - *The supplies' monitors.*  The health monitor's table (`0x32596`)
   reads eight ADC channels, `adc_read` (`0x2e3b0`) the 58503A's, so
   channel n is the ADC's CHn: 12B, 5V, 12C, -12B, -12C and -12D, each
@@ -866,7 +866,7 @@ steps the internal 1 PPS by the sync field's kinds 1 and 2, a write
 every two seconds, which step the PLL's P7 divider rather than the
 1 PPS divider.  The PLL is not modeled, so the board makes the step
 itself, *inferred* from those writes (`pins::Steps`), moving ACLK and
-so the 1 PPS a tick of the 10 MHz each (`firmware/fpga-codegen.md`, "The Z3816A's
+so the 1 PPS a tick of the 10 MHz each (`emulator/fpga-codegen.md`, "The Z3816A's
 clocks on the board").  With no design the FPGA's tests fail and the
 loop never leaves its power-up's GPS acquisition.
 
@@ -2918,7 +2918,7 @@ netlist.  The Z3817A's design is modeled by hand from its trace
 and its differential fixture.  The Z3815A's, the Z3816A's and the
 58503B's designs run on the LCA model alone ("The boards").  The bitstream itself is for a model
 that executes it, the LCA model, the counter fast-forwarded, in place
-of the hand-written one (`firmware/fpga-codegen.md`): then the board
+of the hand-written one (`emulator/fpga-codegen.md`): then the board
 file says `design = "lca"`, and the model runs the netlist of what the
 firmware sends.  Its evaluator, `board/fpga/lca.rs`, runs each of
 the six designs' netlists (`board/fpga/<image>.netlist`), agreeing

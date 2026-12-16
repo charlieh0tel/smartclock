@@ -1,4 +1,4 @@
-//! Counter fast-forward (docs/firmware/fpga-codegen.md, "Counter
+//! Counter fast-forward (docs/emulator/fpga-codegen.md, "Counter
 //! fast-forward"): the model moved on to a time as `Lca::run_clocked`
 //! moves it, its pins other than the clock's held, without clocking
 //! every edge.

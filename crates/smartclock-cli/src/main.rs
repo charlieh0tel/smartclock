@@ -224,9 +224,8 @@ enum Command {
     },
     /// Check a firmware image and the receiver it is for; with
     /// `--write`, erase and program the receiver's flash through its
-    /// installer, check that the new primary boots, and read the whole
-    /// flash back (docs/flasher.md).  Stop the port's
-    /// daemon first.  The only command that erases or programs.
+    /// installer, check that the new primary boots, and read the range
+    /// it wrote back (docs/flasher.md).  Stop the port's daemon first.  The only command that erases or programs.
     Flash(FlashArgs),
     /// Put a flash image together from the four AM29F010 chip dumps
     /// of a Z3801A, Z3805A or 58503A, named as their labels are

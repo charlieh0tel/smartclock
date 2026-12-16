@@ -41,6 +41,13 @@ impl Answer {
     }
 }
 
+/// Whether the Z3817A 3752's control port, its SCI, echoes by default:
+/// `echo`, `+5` of `sci_settings_defaults` (`0x4153a`), is 1, the
+/// default `parameter_record_read` (`0x41afa`) falls back to
+/// (`sci_settings_record`,
+/// third_party/firmware/rewritten/z3817a-3752/types/smartclock.h).
+const Z3817A_ECHO: bool = true;
+
 /// The prompt, spaced as the receiver spaces it.
 ///
 /// Note the space before the angle bracket.  The manuals print
@@ -172,9 +179,9 @@ pub struct Receiver {
     pub holdover: bool,
     /// Which command tree to answer on.
     pub dialect: Dialect,
-    /// Whether what it is sent comes back.  The 58503A and the Z3805A
-    /// echo; the bench Z3801A does not, so a command with no reply
-    /// arrives as nothing but the next prompt.
+    /// Whether what it is sent comes back.  The 58503A, the Z3805A and
+    /// the Z3817A echo; the bench Z3801A does not, so a command with no
+    /// reply arrives as nothing but the next prompt.
     pub echo: bool,
     /// How many commands have been answered.
     ticks: u64,
@@ -378,7 +385,8 @@ impl Receiver {
 
     /// A Z3817A: the Z3801A's tree under its own identity, with the
     /// oven-current stub its 3752 firmware answers -113, fed a VALID
-    /// record, the GPS records and 1 PPS on TIMEREF2.
+    /// record, the GPS records and 1 PPS on TIMEREF2, echoing as its
+    /// image's default has it (`Z3817A_ECHO`).
     pub fn z3817a() -> Self {
         Self::default().as_z3817a()
     }
@@ -388,6 +396,7 @@ impl Receiver {
         let mut receiver = Self {
             identity: "HEWLETT-PACKARD,Z3817A,0000A00000,3752-A".to_owned(),
             reference: Some("+2,+1,1,1,1".to_owned()),
+            echo: Z3817A_ECHO,
             ..self.as_z3801a()
         };
         receiver

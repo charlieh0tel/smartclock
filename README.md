@@ -220,7 +220,7 @@ started with `--listen HOST:PORT` as `--daemon tcp://HOST:PORT`.
 Without a receiver, use the simulator; every tool takes
 `tcp://host:port` for a device path:
 
-    smartclock-sim 127.0.0.1:5025            # --model z3801a for a Z3801A, which does not echo; z3817a for a Z3817A
+    smartclock-sim 127.0.0.1:5025            # --model z3801a for a Z3801A, which does not echo; z3817a for a Z3817A, which does
     smartclockd     --device tcp://127.0.0.1:5025 ...
     smartclock-cli  --device tcp://127.0.0.1:5025 diagnose
 

@@ -178,5 +178,9 @@ mod tests {
             SimTransport::new(Receiver::z3801a()).with_echo(true),
             "*IDN?\r\n"
         )));
+        assert!(echoed(&exchange(
+            SimTransport::new(Receiver::z3817a()),
+            "*IDN?\r\n"
+        )));
     }
 }

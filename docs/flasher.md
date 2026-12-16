@@ -70,6 +70,7 @@ The image catalog accepts these full 512 KiB dumps by exact SHA-256:
 | Z3801A | 3543 | Peru | `0x10000` | `0x12eee` |
 | Z3805A | 3543B | Peru | `0x10000` | `0x12eee` |
 | Z3805A | 1.01.03 | Peru | `0x10000` | `0x13048` |
+| 58503A | 3633 | Oman | `0x10000` | `0x12fea` |
 | 58503A | 3704 | USA | `0x10000` | `0x1309c` |
 | Z3816A | 4001 | USA | `0x20000` | `0x22ff8` |
 
@@ -93,7 +94,7 @@ flash and installer, never written, always allow.
 Cross-revision flashing is allowed between catalog images of the same
 model and layout, and with `--experimental` of another model with the
 same layout, but has not been tried on hardware.  Simulator tests
-cover Z3805A 1.01.03 to 3543B and 3543B to 1.01.03, comparing the
+cover 58503A 3633 to 3704 and 3704 to 3633, and Z3805A 1.01.03 to 3543B and 3543B to 1.01.03, comparing the
 downloaded primary bytes and the original protected boot bytes.  What
 a revision change does to the settings on hardware:
 [`firmware/restart.md`](firmware/restart.md), "The flasher".
@@ -110,7 +111,8 @@ established.  This relies on the receiver's EEPROM identity, not
 independent board identification.
 
 The installer is checked only against the model/layout allowlist, not
-against the primary revision it was entered from.  The table gives the
+against the primary revision it was entered from: a 58503A running
+3704 can keep the Oman installer from 3633 after an upgrade.  The table gives the
 installer bundled in each dump; not every allowlisted
 installer/primary pairing has been tested.  The CLI reports this
 policy in check-only mode and immediately before erase.

@@ -53,7 +53,7 @@ struct Cli {
     #[arg(long)]
     faulty: bool,
     /// Echo what is received, or not.  By default as the model does:
-    /// the 58503A echoes, the bench Z3801A does not.
+    /// the 58503A and the Z3817A echo, the bench Z3801A does not.
     #[arg(long, value_enum)]
     echo: Option<Echo>,
     /// An error the receiver has raised by itself, as `-313,Calibration

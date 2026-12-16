@@ -226,7 +226,8 @@ Without a receiver, use the simulator; every tool takes
 
 `smartclock-sim rfc2217://127.0.0.1:5025` serves RFC 2217 instead,
 where a client is heard only at the receiver's line settings
-(`--baud`, `--framing`, the model's factory settings by default), so
+(`--baud`, `--framing`; by default the model's own, 9600 8N1, or
+the Z3801A's 19200 7O1), so
 the probe for them can be tried without a serial server.  The
 58503A's port queries, `:SYSTem:COMMunicate:SERial1:BAUD?` and
 `:PARity?`, answer those settings, raw or RFC 2217.

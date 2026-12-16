@@ -11,6 +11,10 @@ In short:
 
 See "Getting to it" and "Leaving it" below.
 
+Addresses are the Z3816A 4001's unless an image is named.  Routines
+and labels are named as in each image's `names.tsv`; the tables give
+each image's address for them (`make check-address-tables`).
+
 The firmware contains a Forth interpreter, identified by
 `pForth $Revision: 1.2 $` at `0x28fa4`.
 
@@ -71,70 +75,110 @@ The words that show each user variable name it:
 | `-0x8` | the data stack's base | `depth` is it less A6, over 4; `abort` reloads A6 from it |
 | `-0x4` | the return stack's base | `abort` reloads SP from it |
 
-`console_task` points `tib` at `forth_terminal_input` (`0x100a04`) and
-`pad` at `forth_pad_buffer` (`0x100a8a`), 134 bytes each, the second
-up to `console_task_id` (`0x100b10`), the p4th task's id, which
-`console_task_create` stores and the word `root` pushes the address
-of.  `forth_build_prompt` writes `forth_prompt` (`0x100b14`, 10
-bytes) from `-0x26` and `forth_base_letters`.
-`-0x26` to `-0x23` are not read by any word.  `0x19150` writes the
-string in D0 to `iodev` with I/O function 4, which is `type`'s work.
+`console_task` points `tib` at `forth_terminal_input` and `pad` at
+`forth_pad_buffer`, 134 bytes each, the second up to
+`console_task_id`, the p4th task's id, which `console_task_create`
+stores and the word `root` pushes the address of.
+`forth_build_prompt` writes `forth_prompt` (10 bytes) from `-0x26`
+and `forth_base_letters`.  `-0x26` to `-0x23` are not read by any
+word.  `forth_print_string` writes the string in D0 to `iodev` with
+I/O function 4, which is `type`'s work.
 
-The words share a few internal routines, named for what they do (Z3805A
-3543B): `forth_refill` (`0x1912a`) skips spaces (`forth_skip_spaces`,
-`forth_is_space`) and, at the end of the input, prints the prompt
-`forth_build_prompt` (`0x19096`) makes -- `p4th`, the base's letter,
-then `>`, or `>>` while compiling -- and reads a line
-(`forth_read_line`); `forth_parse_word` (`0x1910e`) copies the next
-word into `pad`; `forth_find` (`0x18fcc`) looks it up from the latest
-word down, skipping hidden ones; `forth_parse_number` (`0x18f68`)
-converts it in `base` through `forth_digit`, or prints `: not found`.
-Defining and compiling use `forth_create_header` (`0x1968c`),
-`forth_align`, `forth_compile_code`, `forth_compile_constant`,
+The words share a few internal routines, named for what they do:
+`forth_refill` skips spaces (`forth_skip_spaces`, `forth_is_space`)
+and, at the end of the input, prints the prompt `forth_build_prompt`
+makes -- `p4th`, the base's letter, then `>`, or `>>` while compiling
+-- and reads a line (`forth_read_line`); `forth_parse_word` copies the
+next word into `pad`; `forth_find` looks it up from the latest word
+down, skipping hidden ones; `forth_parse_number` converts it in `base`
+through `forth_digit`, or prints `: not found`.  Defining and
+compiling use `forth_create_header`, `forth_align`,
+`forth_compile_code`, `forth_compile_constant`,
 `forth_resolve_branch` and `forth_check_pairs` ("ERROR: Mismatched"),
 `forth_compile_code` copying the control words' code runs,
 `forth_code_do` to `forth_code_repeat` (`0x1939c` to `0x19417`) and
-`forth_code_does` (`0x19dce`);
-the arithmetic, `forth_multiply`, `forth_divide_signed` and
-`_unsigned` and `forth_divide_short`; printing a number,
-`forth_digit_char` and `forth_print_number`; `spawn` pads a task's
-name with spaces through `forth_space_if_zero`.
+`forth_code_does`; the arithmetic, `forth_multiply`,
+`forth_divide_signed`, `forth_divide_unsigned` and
+`forth_divide_short`; printing a number, `forth_digit_char` and
+`forth_print_number`; `spawn` pads a task's name with spaces through
+`forth_space_if_zero`.
+
+<!-- address_tables.py console_task forth_terminal_input forth_pad_buffer console_task_id console_task_create forth_build_prompt forth_prompt forth_base_letters forth_print_string forth_refill forth_skip_spaces forth_is_space forth_read_line forth_parse_word forth_find forth_parse_number forth_digit forth_create_header forth_align forth_compile_code forth_compile_constant forth_resolve_branch forth_check_pairs forth_code_do forth_code_repeat forth_code_does forth_multiply forth_divide_signed forth_divide_unsigned forth_divide_short forth_digit_char forth_print_number forth_space_if_zero -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `console_task` | `0x1b040` | `0x2b146` | `0x1abe4` | `0x1b3f4` | `0x1aedc` | `0x2b67a` | `0x2b0b8` | `0x2ad86` |
+| `forth_terminal_input` | `0x100be4` | -- | `0x100a04` | `0x101080` | `0x100a04` | -- | -- | -- |
+| `forth_pad_buffer` | `0x100c6a` | -- | `0x100a8a` | `0x101106` | `0x100a8a` | -- | -- | -- |
+| `console_task_id` | `0x100cf0` | `0x101080` | `0x100b10` | `0x10118c` | `0x100b10` | `0x100dc8` | `0x100d60` | `0x100d14` |
+| `console_task_create` | `0x1afc0` | `0x2b0c6` | `0x1ab64` | `0x1b374` | `0x1ae5c` | `0x2b5fa` | `0x2b038` | `0x2ad06` |
+| `forth_build_prompt` | `0x191fa` | `0x29300` | `0x18d9e` | `0x195ae` | `0x19096` | `0x29834` | `0x29272` | `0x28f40` |
+| `forth_prompt` | `0x100cf4` | `0x101084` | `0x100b14` | `0x101190` | `0x100b14` | `0x100dcc` | `0x100d64` | `0x100d18` |
+| `forth_base_letters` | `0x191ea` | `0x292f0` | `0x18d8e` | `0x1959e` | `0x19086` | `0x29824` | `0x29262` | `0x28f30` |
+| `forth_print_string` | `0x192b4` | `0x293ba` | `0x18e58` | `0x19668` | `0x19150` | `0x298ee` | `0x2932c` | `0x28ffa` |
+| `forth_refill` | `0x1928e` | `0x29394` | `0x18e32` | `0x19642` | `0x1912a` | `0x298c8` | `0x29306` | `0x28fd4` |
+| `forth_skip_spaces` | `0x191d0` | `0x292d6` | `0x18d74` | `0x19584` | `0x1906c` | `0x2980a` | `0x29248` | `0x28f16` |
+| `forth_is_space` | `0x191a6` | `0x292ac` | `0x18d4a` | `0x1955a` | `0x19042` | `0x297e0` | `0x2921e` | `0x28eec` |
+| `forth_read_line` | `0x1924c` | `0x29352` | `0x18df0` | `0x19600` | `0x190e8` | `0x29886` | `0x292c4` | `0x28f92` |
+| `forth_parse_word` | `0x19272` | `0x29378` | `0x18e16` | `0x19626` | `0x1910e` | `0x298ac` | `0x292ea` | `0x28fb8` |
+| `forth_find` | `0x19130` | `0x29236` | `0x18cd4` | `0x194e4` | `0x18fcc` | `0x2976a` | `0x291a8` | `0x28e76` |
+| `forth_parse_number` | `0x190cc` | `0x291d2` | `0x18c70` | `0x19480` | `0x18f68` | `0x29706` | `0x29144` | `0x28e12` |
+| `forth_digit` | `0x19188` | `0x2928e` | `0x18d2c` | `0x1953c` | `0x19024` | `0x297c2` | `0x29200` | `0x28ece` |
+| `forth_create_header` | `0x197f0` | `0x298f6` | `0x19394` | `0x19ba4` | `0x1968c` | `0x29e2a` | `0x29868` | `0x29536` |
+| `forth_align` | `0x1917c` | `0x29282` | `0x18d20` | `0x19530` | `0x19018` | `0x297b6` | `0x291f4` | `0x28ec2` |
+| `forth_compile_code` | `0x1949c` | `0x295a2` | `0x19040` | `0x19850` | `0x19338` | `0x29ad6` | `0x29514` | `0x291e2` |
+| `forth_compile_constant` | `0x19864` | `0x2996a` | `0x19408` | `0x19c18` | `0x19700` | `0x29e9e` | `0x298dc` | `0x295aa` |
+| `forth_resolve_branch` | `0x194b2` | `0x295b8` | `0x19056` | `0x19866` | `0x1934e` | `0x29aec` | `0x2952a` | `0x291f8` |
+| `forth_check_pairs` | `0x194dc` | `0x295e2` | `0x19080` | `0x19890` | `0x19378` | `0x29b16` | `0x29554` | `0x29222` |
+| `forth_code_do` | `0x19500` | `0x29606` | `0x190a4` | `0x198b4` | `0x1939c` | `0x29b3a` | `0x29578` | `0x29246` |
+| `forth_code_repeat` | `0x19574` | `0x2967a` | `0x19118` | `0x19928` | `0x19410` | `0x29bae` | `0x295ec` | `0x292ba` |
+| `forth_code_does` | `0x19f32` | `0x2a038` | `0x19ad6` | `0x1a2e6` | `0x19dce` | `0x2a56c` | `0x29faa` | `0x29c78` |
+| `forth_multiply` | `0x1993e` | `0x29a44` | `0x194e2` | `0x19cf2` | `0x197da` | `0x29f78` | `0x299b6` | `0x29684` |
+| `forth_divide_signed` | `0x1995e` | `0x29a64` | `0x19502` | `0x19d12` | `0x197fa` | `0x29f98` | `0x299d6` | `0x296a4` |
+| `forth_divide_unsigned` | `0x1998c` | `0x29a92` | `0x19530` | `0x19d40` | `0x19828` | `0x29fc6` | `0x29a04` | `0x296d2` |
+| `forth_divide_short` | `0x199b0` | `0x29ab6` | `0x19554` | `0x19d64` | `0x1984c` | `0x29fea` | `0x29a28` | `0x296f6` |
+| `forth_digit_char` | `0x19abe` | `0x29bc4` | `0x19662` | `0x19e72` | `0x1995a` | `0x2a0f8` | `0x29b36` | `0x29804` |
+| `forth_print_number` | `0x19ad0` | `0x29bd6` | `0x19674` | `0x19e84` | `0x1996c` | `0x2a10a` | `0x29b48` | `0x29816` |
+| `forth_space_if_zero` | `0x1a1a0` | `0x2a2a6` | `0x19d44` | `0x1a554` | `0x1a03c` | `0x2a7da` | `0x2a218` | `0x29ee6` |
+<!-- end address_tables.py -->
 
 ## Getting to it
 
 `:SYSTem:LANGuage` is the way in.  097-59551-02 4-15 documents two
 values, `INSTALL` and `PRIMARY`; the handler, `FUN_0003fe8a`, accepts a
 third.  It upper-cases its argument and compares it with `PFORTH`
-(`0x4003f`) and then `INSTALL`; a match records which at `0x103326` --
-0 for `PFORTH`, 1 for `INSTALL` -- and returns `0xffffffc4`, which ends
-the SCPI parser's loop.  Anything else goes to `FUN_0003b7d8`.
+(`0x4003f`) and then `INSTALL`; a match records which in
+`scpi_language` -- 0 for `PFORTH`, 1 for `INSTALL` -- and returns
+`0xffffffc4`, which ends the SCPI parser's loop.  Anything else goes to `status_report_from`.
 
 The comparison is guarded by a check of the port the command came
-from, `FUN_00039480`: only port 1 may change the language.  That is
+from, `scpi_input_source`: only port 1 may change the language.  That is
 the rule 097-59551-02 states for the 59551A, whose front-panel PORT 2
 is a second SCPI port that "cannot be used to upgrade the Receiver
 firmware".  The `*IDN?` handler keeps a reply buffer per port for the
-same reason.  In this image `FUN_00039480` returns 1 unconditionally,
-so the Z3816A accepts the command on its one port.
+same reason.  In this image `scpi_input_source` returns 1
+unconditionally, so the Z3816A accepts the command on its one port.
 
-`FUN_000395fc`, the SCPI task, runs the parser on its port and, when
-the parser returns, reads `0x103326`: for `PFORTH` it calls `0x2fe06`
-with the code at `0x230ba`; for `INSTALL` it calls `0x23036`; then it
-ends itself through `0x271ac`.  The choice is held only in RAM --
-nothing else writes `0x103326` and nothing reads it at startup -- so a
+`scpi_task_run`, the SCPI task, runs the parser on its port and, when
+the parser returns, reads `scpi_language`: for `PFORTH` it calls
+`spoo_run` with `console_init`; for `INSTALL` it calls
+`enter_installer`; then it ends itself through `psos_delete`.  The
+choice is held only in RAM -- nothing else writes `scpi_language` and
+nothing reads it at startup -- so a
 power cycle starts the SCPI task again.
 
-`0x2fe06` runs the function it is given at once when the byte at
-`0x10385e` is clear, and otherwise queues it to `0x10385a` for another
-task to run.  `0x230ba` is the console's start: it initializes the
-interpreter (`0x2af04`), defines `ps`, `mem_rep` and `s_rep`
-(`0x232f6`), registers the diagnostic words (`0x2c22e`), evaluates the
-phrase `0 !iodev` (`0x28f98`) and prints `pForth $Revision: 1.2 $`
-(`0x28fa2`), then spawns the interpreter (`0x2b038`).  `!iodev`
-(`0x2a454`) closes the current device and opens the new one through
-`trap #4`, the pSOS device supervisor at `0x24dae`, whose device number
-is D0 with the major number in its high byte and whose function code
-is D7, 0 to 5 -- `emit` writes with code 4 (`0x2932c`) and `expect`
+`spoo_run` runs the function it is given at once when the byte
+`spoo_started` is clear, and otherwise queues it to `spoo_exchange`
+for another task to run.  `console_init` is the console's start: it
+initializes the interpreter (`pforth_dictionary_init`), defines `ps`,
+`mem_rep` and `s_rep` (`0x232f6`), registers the diagnostic words
+(`diag_words_define`), evaluates the phrase `0 !iodev`
+(`console_first_phrase`) and prints `pForth $Revision: 1.2 $`
+(`0x28fa2`), then spawns the interpreter (`console_task_create`).
+`!iodev` (`0x2a454`) closes the current device and opens the new one
+through `trap #4`, the pSOS device supervisor `kernel_dispatch_io`,
+whose device number is D0 with the major number in its high byte and
+whose function code is D7, 0 to 5 -- `emit` writes with code 4
+(through `forth_print_string`) and `expect`
 reads with code 3 (`0x29f3a`).  `!iodev` (Z3805A 3543B `0x1a278`)
 pushes the device it replaces (`0x1a28e`), so the console starts with
 one cell on its stack, the string device's number, and `.s` in a fresh
@@ -144,18 +188,20 @@ only before each word (`0x18f0e`).  Both were read from the code and
 seen in the harness's console sessions (`rewrite.md`, "Hand-written
 C"), not tried on a unit.  So the console's port is pSOS device
 0.  Major number 0 is the SCI: the start-up code at `0x57fc4` copies
-the pSOS configuration from `0x581bc` to `0x102cfc` and the I/O switch
-table from `0x58670` to `0x102c90` (the configuration's word at +0x22,
+the pSOS configuration from `psos_config_defaults` to `psos_config` and
+the I/O switch table from `io_table_defaults` to `io_table` (the
+configuration's word at +0x22,
 the highest major, is 2, and its long at +0x24 is `0x102c90`); the
 table is eighteen `jmp` stubs, six per major, and major 0's are the
-SCI driver's -- `FUN_0002ed56`, the initialization that creates
-`sciR` and `sciW`, then `0x2ecae`, `0x2ebc0`, `0x2f15c`, `0x2f10e`
-and `0x2efb6` for open, close, read, write and control.  So the
-console reads and writes the same port as SCPI.  The same
-`de_open(0)` is made at `0x2f286`, and `de_open(1)` at `0x2f34a`.
+SCI driver's -- `sci_init`, the initialization that creates `sciR`
+and `sciW`, then `sci_lock`, `sci_unlock`, `sci_read`, `sci_write`
+and `sci_reconfigure` for open, close, read, write and control.  So
+the console reads and writes the same port as SCPI.  The same
+`de_open(0)` is made in `scpi_port_open`, and `de_open(1)` in
+`sci_release_for_timecode`.
 
 The word list (the 154 kernel words, and the 80 diagnostic words from
-`0x2c86c`; every code pointer in both tables is
+`diag_words`; every code pointer in both tables is
 an even ROM address) is a stock kernel plus pSOS wrappers -- `spawn`,
 `delete`, `suspend`, `resume`, `priority`, `send_x`, `request_x`,
 `signal_v`, `wait_v`, `dev_init`, `dev_open`, `dev_close`, `dev_read`,
@@ -163,20 +209,56 @@ an even ROM address) is a stock kernel plus pSOS wrappers -- `spawn`,
 no `bye`, `quit` or `exit`; the way back to SCPI is `halt` (see
 "Leaving it").
 
+<!-- address_tables.py scpi_language status_report_from scpi_input_source scpi_task_run spoo_run console_init enter_installer psos_delete spoo_started spoo_exchange pforth_dictionary_init diag_words_define console_first_phrase console_task_create kernel_dispatch_io forth_print_string psos_config_defaults psos_config io_table_defaults io_table sci_init sci_lock sci_unlock sci_read sci_write sci_reconfigure scpi_port_open sci_release_for_timecode diag_words -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `scpi_language` | `0x102f76` | `0x103a1a` | `0x102c34` | `0x103a7e` | `0x102c62` | `0x1036ba` | `0x103326` | `0x1031ce` |
+| `status_report_from` | `0x2bcfa` | `0x3bdee` | `0x2adc4` | `0x2d76a` | `0x2bf00` | `0x3fac2` | `0x3b7d8` | `0x3cc46` |
+| `scpi_input_source` | `0x29246` | `0x38b6a` | `0x2899e` | `0x2a678` | `0x29ada` | `0x3c84e` | `0x39480` | `0x39ac0` |
+| `scpi_task_run` | `0x293c2` | `0x38ce6` | -- | `0x2a7f4` | -- | `0x3c9da` | `0x395fc` | `0x39c3c` |
+| `spoo_run` | `0x1fb64` | `0x2f3f6` | `0x1fc2a` | `0x20e92` | `0x20d66` | `0x314f4` | `0x2fe06` | `0x2fe32` |
+| `console_init` | `0x1317e` | `0x23178` | `0x12faa` | `0x13112` | `0x12faa` | `0x2317c` | `0x230ba` | `0x23146` |
+| `enter_installer` | `0x130da` | `0x230c2` | `0x12f2c` | `0x1308e` | `0x12f2c` | `0x230d2` | `0x23036` | `0x230c2` |
+| `psos_delete` | `0x17062` | `0x270f6` | `0x16d10` | `0x17366` | `0x17008` | `0x276a4` | `0x271ac` | `0x27000` |
+| `spoo_started` | `0x1034cc` | `0x103f5a` | `0x103178` | `0x1042c2` | `0x1032fc` | `0x103e72` | `0x10385e` | `0x1039be` |
+| `spoo_exchange` | `0x1034c8` | `0x103f56` | `0x103174` | `0x1042be` | `0x1032f8` | `0x103e6e` | `0x10385a` | `0x1039ba` |
+| `pforth_dictionary_init` | `0x1ae8c` | `0x2af92` | `0x1aa30` | `0x1b240` | `0x1ad28` | `0x2b4c6` | `0x2af04` | `0x2abd2` |
+| `diag_words_define` | `0x1c1b2` | `0x2c0f4` | `0x1be96` | `0x1c3f6` | `0x1c18e` | `0x2c868` | `0x2c22e` | `0x2bda8` |
+| `console_first_phrase` | `0x18f20` | `0x29026` | `0x18ac4` | `0x192d4` | `0x18dbc` | `0x2955a` | `0x28f98` | `0x28c66` |
+| `console_task_create` | `0x1afc0` | `0x2b0c6` | `0x1ab64` | `0x1b374` | `0x1ae5c` | `0x2b5fa` | `0x2b038` | `0x2ad06` |
+| `kernel_dispatch_io` | `0x14c64` | `0x24cf8` | `0x14912` | `0x14f68` | `0x14c0a` | `0x25276` | `0x24dae` | `0x24c02` |
+| `forth_print_string` | `0x192b4` | `0x293ba` | `0x18e58` | `0x19668` | `0x19150` | `0x298ee` | `0x2932c` | `0x28ffa` |
+| `psos_config_defaults` | `0x53f6c` | `0x5bb8a` | `0x511e8` | `0x55890` | `0x5122a` | `0x5ed0a` | `0x581bc` | `0x58dce` |
+| `psos_config` | `0x10294c` | `0x1033f0` | `0x10261e` | `0x103454` | `0x10264c` | `0x102e64` | `0x102cfc` | `0x102ba4` |
+| `io_table_defaults` | `0x54420` | `0x5c042` | `0x516d8` | `0x55d48` | `0x5171a` | `0x5f1be` | `0x58670` | `0x59286` |
+| `io_table` | `0x1028e0` | `0x103360` | `0x1025b2` | `0x1033c4` | `0x1025bc` | `0x102dd4` | `0x102c90` | `0x102b38` |
+| `sci_init` | -- | `0x2e3a8` | -- | `0x1fe7a` | `0x1fdb6` | `0x3046e` | `0x2ed56` | `0x2ee64` |
+| `sci_lock` | -- | `0x2e300` | -- | `0x1fdd2` | `0x1fd0e` | `0x303c6` | `0x2ecae` | `0x2edbc` |
+| `sci_unlock` | -- | `0x2e212` | -- | `0x1fce4` | `0x1fc20` | `0x302d8` | `0x2ebc0` | `0x2ecce` |
+| `sci_read` | -- | `0x2e7ae` | -- | `0x20292` | `0x20190` | `0x30868` | `0x2f15c` | `0x2f25e` |
+| `sci_write` | -- | `0x2e760` | -- | `0x20244` | `0x20152` | `0x3081a` | `0x2f10e` | `0x2f210` |
+| `sci_reconfigure` | -- | `0x2e5f6` | -- | `0x200da` | `0x1fffa` | `0x306c2` | `0x2efb6` | `0x2f0b8` |
+| `scpi_port_open` | `0x1dd3e` | `0x2e8d0` | `0x1dbee` | `0x1dfc8` | `0x1dee6` | `0x30992` | `0x2f286` | `0x2f388` |
+| `sci_release_for_timecode` | -- | `0x2e99c` | -- | -- | -- | `0x30a56` | `0x2f34a` | `0x2f44c` |
+| `diag_words` | -- | `0x2c6ae` | `0x1c5b4` | `0x1ca14` | `0x1c8ac` | -- | `0x2c86c` | `0x2c42c` |
+<!-- end address_tables.py -->
+
 ## Leaving it
 
 `halt`, the console's own exit, is the same in every image (read from
 the images, October 2026; tried on a Z3805A and a 58503A, below).  It
-reads a hook cell and jumps through it, or executes `trap #14` when
-the cell is zero.  The interpreter's setup clears the cell and the
-console's start sets it at once, so in practice the hook runs.  The
-hook sets the console task's priority to 26, down from the 50 it is
-created at (pSOS runs the higher number first), has the deferred-call
-routine run the SCPI task's creator at priority 25 -- the creator the
-root task uses at boot, which looks the task up by name and creates
-and starts it -- clears the console's task id and deletes the console
-task.  The new SCPI task, below the console's 26, cannot run until the
-console is gone.
+reads a hook cell, `console_halt_hook_cell`, and jumps through it, or
+executes `trap #14` when the cell is zero.  The interpreter's setup
+clears the cell and the console's start, `console_init`, sets it at
+once through `console_set_halt_hook`, so in practice the hook runs.
+The hook, `console_halt_hook`, sets the console task's priority to 26,
+down from the 50 it is created at (pSOS runs the higher number first),
+has the deferred-call routine, `spoo_run`, run the SCPI task's creator
+at priority 25 -- the creator the root task uses at boot, which looks
+the task up by name and creates and starts it -- clears the console's
+task id, `console_task_id`, and deletes the console task
+(`psos_delete`).  The new SCPI task, below the console's 26, cannot
+run until the console is gone.
 
 | Image | `halt` | Hook cell | Hook (set at) | Creator |
 | ----- | ------ | --------- | ------------- | ------- |
@@ -213,10 +295,23 @@ plain lines compile nothing.
 close device 0 before deleting itself, whereas the SCPI task frees its
 buffer and closes its stream before handing over (`0x28fac` to
 `0x28fbc`).  The Z3815A's and 58503B's hooks add one call between
-setting the priority and handing back, `0x309a0` and `0x2e8de`: each
+setting the priority and handing back, `scpi_port_close`, which
 passes device 0 and function code 2 to the `trap #4` device
 supervisor, a close (`de_close(0)`), so those two consoles close their
 device before they go.
+
+<!-- address_tables.py console_halt_hook_cell console_init console_set_halt_hook console_halt_hook spoo_run console_task_id psos_delete scpi_port_close -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `console_halt_hook_cell` | `0x100bde` | `0x100f6e` | `0x1009fe` | `0x10107a` | `0x1009fe` | `0x100cb6` | `0x100c4e` | `0x100c02` |
+| `console_init` | `0x1317e` | `0x23178` | `0x12faa` | `0x13112` | `0x12faa` | `0x2317c` | `0x230ba` | `0x23146` |
+| `console_set_halt_hook` | `0x1afaa` | `0x2b0b0` | `0x1ab4e` | `0x1b35e` | `0x1ae46` | `0x2b5e4` | `0x2b022` | `0x2acf0` |
+| `console_halt_hook` | `0x13124` | `0x23112` | `0x12f50` | `0x130b2` | `0x12f50` | `0x23116` | `0x2305a` | `0x230e6` |
+| `spoo_run` | `0x1fb64` | `0x2f3f6` | `0x1fc2a` | `0x20e92` | `0x20d66` | `0x314f4` | `0x2fe06` | `0x2fe32` |
+| `console_task_id` | `0x100cf0` | `0x101080` | `0x100b10` | `0x10118c` | `0x100b10` | `0x100dc8` | `0x100d60` | `0x100d14` |
+| `psos_delete` | `0x17062` | `0x270f6` | `0x16d10` | `0x17366` | `0x17008` | `0x276a4` | `0x271ac` | `0x27000` |
+| `scpi_port_close` | `0x1dd4c` | `0x2e8de` | `0x1dbfc` | `0x1dfd6` | `0x1def4` | `0x309a0` | `0x2f294` | `0x2f396` |
+<!-- end address_tables.py -->
 
 On 2026-10-04 the bench Z3805A (3625A01487, 3543B-A, 19200 8N1) was
 taken into the console and out with `halt` twice.  Each time `halt`
@@ -359,27 +454,29 @@ item 3).  The image cannot show whether channel B is wired to
 a header on the board.
 
 Device 0 is the SCI: the I/O table the kernel's is copied from
-(`0x58670`) gives it init `0x2ed56`, which creates `sciR` and `sciW`,
-read `0x2f15c` and write `0x2f10e`.  That write returns at once,
-writing nothing, while `0x1037fe` is set, and `0x1037fe` follows
-`:SOURce:PTIMe:TCODe:CONTinuous`'s cell, `0x102532` (`0x2ef6e`,
-`0x2f328`).  The continuous time code runs from power-up, a binary
-frame of 17 bytes and a CR each second on the SCI (run in the
+(`io_table_defaults`) gives it init `sci_init`, which creates `sciR`
+and `sciW`, read `sci_read` and write `sci_write`.  That write returns
+at once, writing nothing, while `0x1037fe` is set, and `0x1037fe`
+follows `:SOURce:PTIMe:TCODe:CONTinuous`'s cell, `tcode_continuous`
+(`0x2ef6e`, `sci_async_allowed_update`).  The continuous time code
+runs from power-up, a binary frame of 17 bytes and a CR each second on the SCI (run in the
 emulator), so a host sees its commands echoed, the echo not muted,
 and parsed, and no answer or prompt, until it sends `:PTIMe:TCODe:CONTinuous OFF`
 (`../emulator.md`, "The boards"; the emulator's `--time-code-off`
 sends it as a client would).
 
 The cell is set at power-up from the image, not the EEPROM.  No
-instruction stores to `0x102532` by its address; `system_init`
-(`0x22c7c`) copies `0x95` bytes of initialized data from `0x400de` to
-`0x10249e` (`0x22cc8` to `0x22ce2`), whose last byte is the cell, and
+instruction stores to `tcode_continuous` by its address; `system_init`
+copies `0x95` bytes of initialized data from `sample_values_defaults`
+to `sample_values` (`0x22cc8` to `0x22ce2`), whose last byte is the
+cell, and
 the image's byte there, `0x40172`, is `0x01`.  That copy runs before
 `nv_restore` (`0x22ce4`), and the NV register cannot carry the cell
-over it: the cell's descriptor (`0x43756`, value at `+0xc`) has flags
-0, no `nv_save`, and is not in `nv_save`'s setting table (`0x426a4`,
-18 descriptors), whose values `nv_load_slot` is the only power-up path
-to restore; the parameter record keeps only the SCI's baud, parity,
+over it: the cell's descriptor
+(`scpi_param_SOURce_PTIMe_TCODe_CONTinuous`, value at `+0xc`) has
+flags 0, no `nv_save`, and is not in `nv_save`'s setting table
+(`nv_setting_params`, 18 descriptors), whose values `nv_load_slot` is
+the only power-up path to restore; the parameter record keeps only the SCI's baud, parity,
 pacing and echo.  So every power-up starts the time code, whatever the
 EEPROM holds, and only `:PTIMe:TCODe:CONTinuous OFF` stops it until
 the next.  It agrees with a secondary source,
@@ -394,11 +491,35 @@ and `drtW` (`0x460c`) and the interrupt messages `DUARTB isr signaling
 channel A.  The Z3805A's own `:DIAGnostic:OS` listing names both
 `sciR`/`sciW` and `drtR`/`drtW` (`../scpi/undocumented.md`), and its
 image, 3543B, carries both drivers, but its host port is the Z3801A's,
-DUART channel B: `scpi_port_open` (`0x1dee6`) opens I/O device 0,
-whose entry in the I/O table (`0x5171a`) is `drtb_read` and
-`drtb_write`, and the SCI, device 3, carries only the ES message,
-`sci_write` (`0x20152`) dropping text under the flag `sci_init` sets
-(`0x10329c`, at `0x1ffc8`; `../emulator.md`, "The ports").
+DUART channel B: `scpi_port_open` opens I/O device 0, whose entry in
+the I/O table (`io_table_defaults`) is `drtb_read` and `drtb_write`,
+and the SCI, device 3, carries only the ES message, `sci_write`
+dropping text under the flag `sci_init` sets (`0x10329c`, at
+`0x1ffc8`; `../emulator.md`, "The ports").
+
+<!-- address_tables.py drta_send_message drta_get_byte io_table_defaults sci_init sci_read sci_write tcode_continuous sci_async_allowed_update system_init sample_values_defaults sample_values nv_restore scpi_param_SOURce_PTIMe_TCODe_CONTinuous nv_save nv_setting_params nv_load_slot scpi_port_open drtb_read drtb_write -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `drta_send_message` | `0x1dfd8` | -- | `0x1de92` | `0x1e272` | `0x1e18a` | `0x2e8ac` | `0x2d62e` | `0x2d1aa` |
+| `drta_get_byte` | `0x1e086` | -- | `0x1df40` | `0x1e320` | `0x1e238` | `0x2e95a` | `0x2d6dc` | `0x2d258` |
+| `io_table_defaults` | `0x54420` | `0x5c042` | `0x516d8` | `0x55d48` | `0x5171a` | `0x5f1be` | `0x58670` | `0x59286` |
+| `sci_init` | -- | `0x2e3a8` | -- | `0x1fe7a` | `0x1fdb6` | `0x3046e` | `0x2ed56` | `0x2ee64` |
+| `sci_read` | -- | `0x2e7ae` | -- | `0x20292` | `0x20190` | `0x30868` | `0x2f15c` | `0x2f25e` |
+| `sci_write` | -- | `0x2e760` | -- | `0x20244` | `0x20152` | `0x3081a` | `0x2f10e` | `0x2f210` |
+| `tcode_continuous` | `0x102180` | `0x10289e` | -- | `0x102900` | -- | `0x10253c` | `0x102532` | `0x10239a` |
+| `sci_async_allowed_update` | -- | `0x2e972` | -- | `0x20460` | -- | `0x30a34` | `0x2f328` | -- |
+| `system_init` | `0x12cfa` | `0x22d92` | `0x12bb4` | `0x12d68` | `0x12bb4` | `0x22d0e` | `0x22c7c` | `0x22cf6` |
+| `sample_values_defaults` | `0x307a4` | `0x406f4` | `0x2f7b0` | `0x322e4` | `0x308b6` | `0x44bea` | `0x400de` | `0x4139c` |
+| `sample_values` | `0x1020e6` | `0x1027f8` | `0x101dd8` | `0x10285a` | `0x101dda` | `0x1024a2` | `0x10249e` | `0x102300` |
+| `nv_restore` | `0x32796` | `0x42a8c` | `0x31630` | `0x346fc` | `0x3282c` | `0x46ef8` | `0x4207c` | `0x4360e` |
+| `scpi_param_SOURce_PTIMe_TCODe_CONTinuous` | `0x33f50` | `0x444a8` | -- | `0x361ae` | -- | `0x48932` | `0x43756` | `0x44fd8` |
+| `nv_save` | `0x328bc` | `0x42be4` | `0x3173e` | `0x34822` | `0x3293a` | `0x4701e` | `0x421a2` | `0x43734` |
+| `nv_setting_params` | `0x32dbe` | `0x430e6` | `0x31bb6` | `0x34d24` | `0x32db2` | `0x47524` | `0x426a4` | `0x43c36` |
+| `nv_load_slot` | `0x32bc0` | `0x42ee8` | `0x319c6` | `0x34b26` | `0x32bc2` | `0x47322` | `0x424a6` | `0x43a38` |
+| `scpi_port_open` | `0x1dd3e` | `0x2e8d0` | `0x1dbee` | `0x1dfc8` | `0x1dee6` | `0x30992` | `0x2f286` | `0x2f388` |
+| `drtb_read` | `0x1dc2e` | -- | `0x1dade` | `0x1de90` | `0x1ddd6` | `0x2e4a2` | -- | -- |
+| `drtb_write` | `0x1dbf0` | -- | `0x1daa0` | `0x1de42` | `0x1dd98` | `0x2e46c` | -- | -- |
+<!-- end address_tables.py -->
 
 ## The Z3801A image
 
@@ -415,21 +536,20 @@ messages (`0x44e94`, `0x44e2e`), the fine stage's (`0x45e4a`), the
 loop report (`0x44e6d`), `PFORTH`/`INSTALL`/`PRIMARY` (`0x2f711`), the
 pForth banner (`0x18ad0`), `loop_time` (`0x1d172`), `max loop time`
 (`0x1c0b8`), `SAWT ERR` (`0x4d57a`), and the loop's constants 29.75,
-6.25 × 10⁻¹⁰ and 5.787 × 10⁻¹⁴.  The counter's port routine
-(`0x4076a`) matches the Z3816A's (`0x440a6`) instruction for
-instruction, as does the routine that joins two of its four-bit
-registers into a byte (`0x40ba6`, against `0x444e2`).  The interval
-query's handler (`0x2efb8`) copies a float in seconds from `0x102530`
-with the same `0xfff6` tag, and `pll_normal` stores the float mean
-there.  The unpacker takes the same opcodes.
+6.25 × 10⁻¹⁰ and 5.787 × 10⁻¹⁴.  The counter's port routine,
+`fpga_read`, matches the Z3816A's instruction for instruction, as does
+the routine that joins two of its four-bit registers into a byte,
+`fpga_read_byte`.  The interval query's handler (`0x2efb8`) copies a
+float in seconds from `interval_mean` with the same `0xfff6` tag, and
+`pll_normal` stores the float mean there.  The unpacker takes the same opcodes.
 
 **Different.**
 
 - *GPS messages.*  No `@@En` anywhere: of the two Time RAIM messages it
   handles only the six-channel `@@Bn`.  The message table's entries are
   56 bytes apart, where the Z3816A's are 60; `@@Bn`'s, at `0x5074c`,
-  gives length 59, decoder `0x4f81a` and destination `0x100f63`, and
-  its unpacker program at `0x50fa4` is
+  gives length 59, decoder `oncore_traim_message` and destination
+  `0x100f63`, and its unpacker program, `oncore_raim_field_codes`, is
 
       02 00 03 00 85 03 04 00 0a 00 fa 01 00 04 81 80
 
@@ -448,21 +568,40 @@ there.  The unpacker takes the same opcodes.
   `drtR` and `drtW` and `DUARTB isr` messages; the SCI is off -- the
   one reference to its registers, at `0x120da`, clears SCCR1.
 - *The language command.*  Its handler (`0x2f57a`) compares the port
-  the command came from with the descriptor `0x28a46` returns,
-  `0x28cdc`, before it looks at `PFORTH`: a real check, where the
-  Z3816A's always passes.  `0x28cdc` is the parser's one descriptor --
+  the command came from with the descriptor `scpi_console_port`
+  returns, `0x28cdc`, before it looks at `PFORTH`: a real check, where
+  the Z3816A's always passes.  `0x28cdc` is the parser's one descriptor --
   two function pointers and the prompts `E%+04d> ` and `scpi > ` -- and
-  its reader `FUN_00028a92` fills the buffer at `0x102b20` from stream
-  0 (`FUN_0001dbc4`, `FUN_0001711e`).  The image has no second
-  descriptor: nothing references the other copy of those prompts, at
+  its reader `console_port_read` fills the buffer `scpi_input_line`
+  from stream 0 (`console_read`, `psos_io_read`).  The image has no
+  second descriptor: nothing references the other copy of those prompts, at
   `0x7ee6`.
-- *The loop.*  The term the Z3816A takes from `FUN_000324b0(6)` comes
-  from `FUN_00022fd2(3)` (`0x4496e`).  A field the Z3816A initializes
+- *The loop.*  The term the Z3816A takes from `adc_average(6)` comes
+  from `adc_average(3)` (`0x4496e`).  A field the Z3816A initializes
   to 10⁻⁷ is 10⁻⁸ here (`0x44a3a`).  With no valid reading in ten
   seconds, `pll_normal` sets the mean to 0 and still runs the update
   (`0x44bb4` falls through to `0x44bd2`), where the Z3816A skips it.
   Its G is the fixed +6.25 × 10⁻¹³ (`loop.md`, "In every image"), and `pll_debug`
-  (`0x1b4d8`) stores to `0x102539`.
+  (`0x1b4d8`) stores to `pll_debug_enabled`.
+
+<!-- address_tables.py pll_normal startup_pll fpga_read fpga_read_byte interval_mean oncore_traim_message oncore_raim_field_codes scpi_console_port console_port_read scpi_input_line console_read psos_io_read adc_average pll_debug_enabled -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `pll_normal` | `0x4495a` | `0x498ee` | `0x44928` | `0x4520c` | `0x448fc` | `0x4ddea` | `0x4824a` | `0x49b1e` |
+| `startup_pll` | `0x4429e` | `0x4915a` | `0x442ca` | `0x44a78` | `0x4429e` | `0x4d652` | `0x47bac` | `0x493da` |
+| `fpga_read` | `0x40798` | `0x4470c` | `0x4076a` | `0x4079a` | `0x4076a` | `0x4929e` | `0x440a6` | `0x451dc` |
+| `fpga_read_byte` | `0x40c34` | `0x44ba8` | `0x40ba6` | `0x40bec` | `0x40ba6` | `0x49706` | `0x444e2` | `0x4569c` |
+| `interval_mean` | `0x10285e` | `0x1032b0` | `0x102530` | `0x103312` | `0x102538` | `0x102c5c` | `0x102c0c` | `0x102a88` |
+| `oncore_traim_message` | `0x50924` | `0x57f5e` | `0x4f81a` | -- | `0x4f85c` | -- | `0x55bb0` | `0x56c04` |
+| `oncore_raim_field_codes` | `0x525ef` | `0x5a1d3` | `0x50fa4` | -- | `0x50fe6` | -- | `0x57e25` | `0x58a6f` |
+| `scpi_console_port` | `0x28db4` | `0x386c4` | `0x28a46` | `0x2a1e2` | `0x29b82` | `0x3c034` | `0x38ffe` | `0x3963e` |
+| `console_port_read` | `0x28ea8` | `0x387b8` | `0x28a92` | `0x2a2d6` | `0x29bce` | `0x3c128` | `0x390f2` | `0x39732` |
+| `scpi_input_line` | `0x102e62` | `0x103906` | `0x102b20` | `0x10396a` | `0x102b4e` | `0x10337a` | `0x103212` | `0x1030ba` |
+| `console_read` | `0x1dd14` | `0x2e8a6` | `0x1dbc4` | `0x1df9e` | `0x1debc` | `0x30968` | `0x2f25c` | `0x2f35e` |
+| `psos_io_read` | `0x17470` | `0x27504` | `0x1711e` | `0x17774` | `0x17416` | `0x27ab2` | `0x275ba` | `0x2740e` |
+| `adc_average` | `0x222a6` | `0x31a40` | `0x22fd2` | `0x23528` | `0x2410e` | `0x33b8c` | `0x324b0` | `0x32436` |
+| `pll_debug_enabled` | `0x102865` | `0x1032b7` | `0x102539` | `0x103319` | `0x102541` | `0x102c63` | `0x102c13` | `0x102a8f` |
+<!-- end address_tables.py -->
 
 ## Resetting the GPS engine from the console
 
@@ -514,7 +653,7 @@ been run on a unit.  A word's arguments go to C in the order typed.
 
 - `1 abr_stat` prints a `gs:` line on every `@@Ba`, once a second,
   with each channel's PRN, mode, signal strength and status
-  (`FUN_000491ce`); `0 abr_stat` stops it.
+  (`gps_debug_status`); `0 abr_stat` stops it.
 - `print_ext_msg` (`0x1b23e`, code 0x12) prints the `@@Bk` record,
   including `RECEIVER CLOCK BIAS` and `RECEIVER OSC OFFSET`, raw, in
   the VP reference's 0.1 m and 0.1 m/s (`0x48480`).  The start-up
@@ -532,8 +671,15 @@ been run on a unit.  A word's arguments go to C in the order typed.
   return the loop to power-up; `hex 100c36 w@ u.` reads the last result
   without running it.
 - `code p1 p2 p3 p4 gps_change` sends entry `code` of the Oncore table
-  (`0x4fe8c`): `41 0 0 0 0 gps_change` sends `@@Ca`, which leaves the
-  engine idle until `46 1 0 0 0 gps_change` (`@@Cg 1`).
+  (`oncore_messages`): `41 0 0 0 0 gps_change` sends `@@Ca`, which
+  leaves the engine idle until `46 1 0 0 0 gps_change` (`@@Cg 1`).
+
+<!-- address_tables.py gps_debug_status oncore_messages -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `gps_debug_status` | `0x49636` | `0x4f456` | `0x491ce` | `0x4a472` | `0x49210` | `0x54654` | `0x4d130` | `0x4f5a0` |
+| `oncore_messages` | `0x51178` | `0x58ae0` | `0x4fe8c` | -- | `0x4fece` | -- | `0x56732` | `0x575d8` |
+<!-- end address_tables.py -->
 
 ## `:DIAGnostic:TEMPerature?`
 
@@ -632,12 +778,13 @@ them against the command table.
 
 Revision 3704, read from the bench receiver itself
 (`third_party/firmware/images/58503a-3704.bin`), has the same term in the same three
-places.  Its `pll_normal` is `FUN_0004495a` (message at `0x44f22`); at
-`0x44848`, `0x44a54` and `0x44d7c` it multiplies the float at
-`0x102014` -- the cell its `TCOefficient` record also names -- by the
-oven current held in D6, and the sum goes to the EFC writer
-`FUN_00023592`, which clamps it as 3633's `FUN_0002334e` does.  The
-current comes from channel 6, not 3: 3704's reader, `FUN_000222a6`,
+places.  In its `pll_normal` (message at `0x44f22`), at `0x44848`,
+`0x44a54` and `0x44d7c`, it multiplies the float
+`scpi_value_DIAGnostic_ROSCillator_TCOefficient` -- the cell its
+`TCOefficient` record also names -- by the oven current held in D6,
+and the sum goes to the EFC writer `efc_clamp`, which clamps it as
+3633's `FUN_0002334e` does.  The
+current comes from channel 6, not 3: 3704's reader, `adc_average`,
 takes a channel's filtered value from `0x101ea0` + 0x30·n or, while
 the channel is not live, a default from a table of 42-byte
 descriptors, and that table names the channels Temperature, 5V,
@@ -646,19 +793,20 @@ sixth with the default 250 that 3633 gives its channel 3.  Its
 `EFControl:ABSolute?` handler, `FUN_0002b58a`, returns the cell at
 `0x1024aa`, written from the same places 3633 writes its `0x1024a0`.
 Channel 6 has its own per-call routine in the health monitor,
-`FUN_00021dba` (the others share `FUN_00021d34`), and its own check and
-act routines: on its first call it sets the channel's live flag and
-stores the reading; on every later one it keeps s ← 0.1·fresh + 0.9·s
-(`0x3dcccccd`, `0x3f666666`) and clears s if it falls below
+`monitor_filter_add` (the others share `monitor_average_add`), and
+its own check and act routines: on its first call it sets the
+channel's live flag and stores the reading; on every later one it
+keeps s ← 0.1·fresh + 0.9·s (`0x3dcccccd`, `0x3f666666`) and clears s if it falls below
 `0x1e3ce508`, about 10⁻²⁰.  So once the monitor has reached channel 6
 the loop uses the averaged measurement, not the default.
 `:DIAGnostic:ROSCillator:CURRent?` (`FUN_0002b526`) returns a fresh
-conversion of the same channel 6 (`FUN_00021ca2(6)`).
+conversion of the same channel 6 (`hmon_channel_read(6)`).
 
 The bench receiver applies the term.  Read from it with
-`smartclock-cli read-memory` on 2026-10-10, locked, the coefficient at
-`0x102014` was −33.65, channel 6's live flag at `0x101fc4` set, and its
-average at `0x101fc0` 110.36, then 110.44 twenty seconds later.
+`smartclock-cli read-memory` on 2026-10-10, locked, the coefficient,
+`scpi_value_DIAGnostic_ROSCillator_TCOefficient`, was −33.65, channel
+6's live flag at `0x101fc4` set, and its average at `0x101fc0`
+110.36, then 110.44 twenty seconds later.
 Setting `:DIAGnostic:ROSCillator:TCOefficient` to 0 then moved
 `EFControl:ABSolute?` by +3726 at the next update, against 3728
 predicted, and restoring −33.65 moved it back (`../records/efc-regression.md`, "The
@@ -667,9 +815,22 @@ regression").  In the code, of the three sites, `0x44848` is in
 less c·s once when the stage starts; the steady update is `0x44d7c`,
 once every 10 calls of `pll_normal` (`0x10237c`) and only after a
 window with a measurement (`0x10237d`).  It reads s afresh on every
-call (`0x449a0`), writes u with c·s in it through `FUN_00023592` and
+call (`0x449a0`), writes u with c·s in it through `efc_clamp` and
 to `0x1024aa`, and nothing else writes B (`0x44a6c`, `0x4431c`) or I
 (`0x44a4e`, `0x44d48`).  Updates landed 8 to 12 s apart on the bench.
+
+<!-- address_tables.py pll_normal scpi_value_DIAGnostic_ROSCillator_TCOefficient efc_clamp adc_average monitor_filter_add monitor_average_add hmon_channel_read startup_pll -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `pll_normal` | `0x4495a` | `0x498ee` | `0x44928` | `0x4520c` | `0x448fc` | `0x4ddea` | `0x4824a` | `0x49b1e` |
+| `scpi_value_DIAGnostic_ROSCillator_TCOefficient` | `0x102014` | `0x10270a` | `0x101d0a` | `0x10276c` | `0x101d0c` | `0x1023b8` | `0x1023cc` | `0x102212` |
+| `efc_clamp` | `0x23592` | `0x32d34` | `0x23132` | `0x24820` | `0x2426e` | `0x363f6` | `0x33798` | `0x338b8` |
+| `adc_average` | `0x222a6` | `0x31a40` | `0x22fd2` | `0x23528` | `0x2410e` | `0x33b8c` | `0x324b0` | `0x32436` |
+| `monitor_filter_add` | `0x21dba` | `0x31680` | `0x22b88` | `0x2313c` | `0x23cc4` | `0x336a0` | `0x31fc4` | `0x32076` |
+| `monitor_average_add` | `0x21d34` | `0x315fa` | `0x22b1e` | `0x230b6` | `0x23c5a` | `0x3361a` | `0x31f3e` | `0x31ff0` |
+| `hmon_channel_read` | `0x21ca2` | `0x31544` | -- | `0x22ffa` | -- | `0x33588` | `0x31eac` | `0x31f4e` |
+| `startup_pll` | `0x4429e` | `0x4915a` | `0x442ca` | `0x44a78` | `0x4429e` | `0x4d652` | `0x47bac` | `0x493da` |
+<!-- end address_tables.py -->
 
 ## In every image
 
@@ -697,12 +858,19 @@ answered with the banner; the prompt reads `p4th D >` and, after `hex`,
 of its own, as "Reading memory through it" does; and it left with
 `watch`, after which the port answered `scpi >` and `:SYST:LANG?` gave
 `"PRIMARY"`.  `watch` is a kernel word in every image (`0x2a0fa` in the
-58503B's) that begins by saving every register to a block at
-`0x101098`; what it does after that, and whether the unit restarted on
-the way back to SCPI, was not traced.  In the Z3805A 3543B's
-(`forth_watch`, `0x19e90`) the block is `forth_watch_before`
-(`0x100b28`), D0 to D7 then A0 to A7; it calls the word on the data
-stack, saves the registers again in `forth_watch_after` (`0x100b68`),
-replaces the word with a mask of a bit for each register that changed,
-and loads D0 to A5 back from `forth_watch_before`.
+58503B's) that begins by saving every register to a block,
+`forth_watch_before`; what it does after that, and whether the unit
+restarted on the way back to SCPI, was not traced.  In the Z3805A
+3543B's (`forth_watch`, `0x19e90`) the block holds D0 to D7 then A0 to
+A7; it calls the word on the data stack, saves the registers again in
+`forth_watch_after`, replaces the word with a mask of a bit for each
+register that changed, and loads D0 to A5 back from
+`forth_watch_before`.
+
+<!-- address_tables.py forth_watch_before forth_watch_after -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `forth_watch_before` | `0x100d08` | `0x101098` | `0x100b28` | `0x1011a4` | `0x100b28` | `0x100de0` | `0x100d78` | `0x100d2c` |
+| `forth_watch_after` | `0x100d48` | `0x1010d8` | `0x100b68` | `0x1011e4` | `0x100b68` | `0x100e20` | `0x100db8` | `0x100d6c` |
+<!-- end address_tables.py -->
 

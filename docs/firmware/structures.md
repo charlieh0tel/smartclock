@@ -265,7 +265,8 @@ EFC `0x49000000` (`0x402c2`), its bad calibration block zeros
 defaults, saved to slot 0, the EEPROM's self-test failed and the
 configuration reported lost (`nv_restore`, `0x42a8c` and `0x4207c`).
 The 58503B's slot erase writes `0xf0` with a setting's value, the byte
-at `0x10299e` (descriptor `0x43d40`, 0 to 3, its command not traced),
+at `0x10299e`, `nv_settings.gps_utc` (`:DIAGnostic:GPSystem:UTC`'s
+descriptor `0x43d40`, 0 to 3),
 in a slot's first byte, and its `nv_restore`, finding both slots so
 marked alike with 2 or 3, keeps that value over the defaults
 (`0x42a44`; `0x42b18` to `0x42b3e`).  The power-up self-test's EEPROM test is
@@ -1055,7 +1056,7 @@ The field names are the 58503A 3704's and the Z3815A 4010's.
 | `+0x32` | `ignored_satellites` | `uint32_t` | `:GPS:SAT:TRAC:IGNore` (`0x44d52`) | 1.7 | 32 | `+0x2c`.31 | 0 | |
 | `+0x36` | `time_zone[2]` | `int32_t[2]` | `:PTIMe:TZONe` (`0x44da0`) | 1.0 | -5, -7 | `+0x10`.31, `+0x10`.26 | 0, 0 | hours, minutes |
 | `+0x3e` | `prediction_duration` | `int32_t` | `:KENneth:PREDicted:DURation` (`0x44dde`) | 1.11 | 20 | `+0x3c`.31 | 86400 | s (inferred) |
-| `+0x42` | `leap_date` | `uint32_t` | none: only the table refers to its descriptor (`0x44e1c`) | 1.5 | 28 | `+0x1c`.31 | `0x07ca0101`, 1994-01-01, as `leap_settings_clear` (`0x4b8ee`) leaves it | year `<< 16 \|` month `<< 8 \|` day |
+| `+0x42` | `leap_date` | `uint32_t` | none: only the table refers to its descriptor (`0x44e1c`) | 1.5 | 28 | `+0x1c`.31 | `0x07ca0101`, 1994-01-01, as `leap_settings_clear` (`0x4b8e0`) leaves it (`0x4b8ee`) | year `<< 16 \|` month `<< 8 \|` day |
 | `+0x46` | `leap_minute_length` | `int32_t` | none (`0x44e5a`) | 1.4 | 6 | `+0x18`.11 | 60 | s |
 | `+0x4a` | `leap_pending` | `uint8_t` | none (`0x4487c`) | 2.4 | 1 | `+0x64`.28 | 0 | |
 | `+0x4b` | `raim_state[2]` | `uint8_t[2]` | `:DIAG:GPS:POS:HOLD:RAIM:STATe` (`0x45012`) | 2.15 | 1, 1 | `+0x64`.15, `+0x64`.14 | 1, 0 | |

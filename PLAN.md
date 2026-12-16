@@ -155,6 +155,9 @@ client relying on a field asks first, since an older daemon ignores it.
   client's settings agree with the receiver's (a flag on the
   simulator, the registers the firmware programmed on the emulator);
   otherwise nothing passes either way, rather than modeled garbage.
+  A setting the client has not stated is taken to agree, so a client
+  that never negotiates, as ser2net's and sredird's need not, keeps
+  working.
 - The simulator is not PTY-backed, which would make it Unix-only:
   tests use the in-process `SimTransport`, end-to-end runs the same
   simulator over the `TcpTransport` ser2net needs anyway.

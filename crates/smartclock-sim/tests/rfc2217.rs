@@ -4,7 +4,7 @@
 //! it plays a real line: the receiver hears the client, and the
 //! client hears the receiver, only while the client has asked for the
 //! line settings the receiver is at.  At any others nothing passes, so
-//! the attach probe has to find them.
+//! the attach probe, which states every setting, has to find them.
 
 use std::io::Read;
 use std::io::Write;

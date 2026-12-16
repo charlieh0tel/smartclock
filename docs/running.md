@@ -645,7 +645,9 @@ given `--baud` and `--framing`, which the simulated 58503A's
 `:SYSTem:COMMunicate:SERial1:BAUD?` and `:PARity?` answer, and
 `smartclock-emu --host rfc2217://127.0.0.1:5025` at those the
 firmware programmed (docs/emulator.md, "The ports").
-Nothing passes either way until the client asks for them.
+Nothing passes either way while a setting the client has asked for
+disagrees; one it has not asked for is taken to agree, so a client
+that never sets the line is heard.
 
 Under systemd the address goes in a drop-in, since the unit takes
 `/dev/<instance>` from its instance name.  The name is then free:

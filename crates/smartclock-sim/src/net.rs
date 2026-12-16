@@ -5,17 +5,22 @@
 //! handed a transport.  `smartclock-emu` serves its emulated ports the
 //! same way.  A connection is raw bytes ([`serve`]) or RFC 2217
 //! ([`serve_rfc2217`]), which plays a real line: bytes pass only while
-//! the client has asked for the line settings the receiver is at.
+//! no setting the client has asked for disagrees with the receiver's.
 
 use std::io::Read;
 use std::io::Write;
 use std::net::TcpStream;
 use std::time::Duration;
 
+use rfc2217::DataBits;
+use rfc2217::FlowControl;
+use rfc2217::Parity;
+use rfc2217::PartialSettings;
 use rfc2217::PortSettings;
 use rfc2217::Purge;
 use rfc2217::Server;
 use rfc2217::ServerEvent;
+use rfc2217::StopBits;
 use smartclock::transport::Address;
 
 /// How long a served connection waits for the client before turning to
@@ -52,13 +57,16 @@ pub fn serve(mut stream: TcpStream, mut port: impl Read + Write) -> std::io::Res
 }
 
 /// Serve `port` to an RFC 2217 client until it closes the connection:
-/// bytes pass between them only while the client's line settings agree
-/// with those `receiver` says `port` is at (`agree`), and are lost
-/// otherwise, as on a line whose ends disagree.  Nothing models the
-/// garbage such a line would carry.  `None` from `receiver` is a line
-/// no client's settings agree with.  A change of settings, the
-/// client's or the port's, takes effect at the next byte; a purge of
-/// the receive buffer discards what the port has not yet sent.
+/// bytes pass between them only while the line settings the client has
+/// stated agree with those `receiver` says `port` is at (`agree`), and
+/// are lost otherwise, as on a line whose ends disagree.  A setting
+/// the client has not stated is taken to agree, so a client that never
+/// sets the line, as many of ser2net's and sredird's do not, is heard.
+/// Nothing models the garbage a disagreeing line would carry.  `None`
+/// from `receiver` is a line no client agrees with.  A change of
+/// settings, the client's or the port's, takes effect at the next
+/// byte; a purge of the receive buffer discards what the port has not
+/// yet sent.
 ///
 /// `port` reads as [`serve`]'s does.
 pub fn serve_rfc2217<P: Read + Write>(
@@ -68,11 +76,11 @@ pub fn serve_rfc2217<P: Read + Write>(
 ) -> std::io::Result<()> {
     stream.set_nodelay(true)?;
     stream.set_read_timeout(Some(POLL))?;
-    let mut server = Server::new(PortSettings::default());
+    let mut line = ClientLine::new();
     let mut from_client = [0u8; 512];
     let mut from_port = [0u8; 512];
     loop {
-        stream.write_all(&server.take_output())?;
+        stream.write_all(&line.server.take_output())?;
         match stream.read(&mut from_client) {
             Ok(0) => return Ok(()),
             Ok(n) => {
@@ -81,11 +89,11 @@ pub fn serve_rfc2217<P: Read + Write>(
                 let mut rest = &from_client[..n];
                 while !rest.is_empty() {
                     let mut payload = Vec::new();
-                    rest = &rest[server.receive_until_event(rest, &mut payload)..];
-                    if agree(server.settings(), receiver(&port)) {
+                    rest = &rest[line.receive_until_event(rest, &mut payload)..];
+                    if agree(line.stated(), receiver(&port)) {
                         port.write_all(&payload)?;
                     }
-                    while let Some(event) = server.poll_event() {
+                    while let Some(event) = line.server.poll_event() {
                         if let ServerEvent::Purge(Purge::Receive | Purge::Both) = event {
                             while port.read(&mut from_port)? > 0 {}
                         }
@@ -96,9 +104,68 @@ pub fn serve_rfc2217<P: Read + Write>(
             Err(e) => return Err(e),
         }
         let n = port.read(&mut from_port)?;
-        if agree(server.settings(), receiver(&port)) {
-            server.write_data(&from_port[..n]);
+        if agree(line.stated(), receiver(&port)) {
+            line.server.write_data(&from_port[..n]);
         }
+    }
+}
+
+/// An RFC 2217 client's side of the line: the server that answers it,
+/// and which settings it has stated.
+///
+/// The crate's server keeps the settings in force, not which the client
+/// has stated, and reports a request only when it changes one.  So a
+/// shadow server, started at settings unlike the first's in every
+/// field ([`unlike_default`]), reads the same bytes, and a setting the client
+/// has stated is one on which the two have come to agree, whatever the
+/// value.
+struct ClientLine {
+    /// The server that answers the client.
+    server: Server,
+    /// The shadow, whose payload, events and output are dropped.
+    shadow: Server,
+}
+
+impl ClientLine {
+    fn new() -> Self {
+        Self {
+            server: Server::new(PortSettings::default()),
+            shadow: Server::new(unlike_default()),
+        }
+    }
+
+    /// [`Server::receive_until_event`] on both servers.
+    fn receive_until_event(&mut self, input: &[u8], payload: &mut Vec<u8>) -> usize {
+        let consumed = self.server.receive_until_event(input, payload);
+        drop(self.shadow.receive(&input[..consumed]));
+        while self.shadow.poll_event().is_some() {}
+        drop(self.shadow.take_output());
+        consumed
+    }
+
+    /// The settings the client has stated, `None` for each it has not.
+    fn stated(&self) -> PartialSettings {
+        let (server, shadow) = (self.server.settings(), self.shadow.settings());
+        PartialSettings {
+            baud_rate: (server.baud_rate == shadow.baud_rate).then_some(server.baud_rate),
+            data_bits: (server.data_bits == shadow.data_bits).then_some(server.data_bits),
+            parity: (server.parity == shadow.parity).then_some(server.parity),
+            stop_bits: (server.stop_bits == shadow.stop_bits).then_some(server.stop_bits),
+            flow_control: (server.flow_control == shadow.flow_control)
+                .then_some(server.flow_control),
+        }
+    }
+}
+
+/// Where the shadow starts: unlike `PortSettings::default()`, 9600 8N1
+/// without flow control, where the server starts, in every field.
+fn unlike_default() -> PortSettings {
+    PortSettings {
+        baud_rate: 19_200,
+        data_bits: DataBits::Five,
+        parity: Parity::Mark,
+        stop_bits: StopBits::OnePointFive,
+        flow_control: FlowControl::Dcd,
     }
 }
 
@@ -110,17 +177,25 @@ pub fn serve_rfc2217<P: Read + Write>(
 /// MC68331's SCI at 16.777216 MHz and SCBR 55 runs at 9532 for 9600.
 const RATE_TOLERANCE: f64 = 0.03;
 
-/// Whether a client at `client` hears a receiver at `receiver`, and is
-/// heard: the rates within [`RATE_TOLERANCE`], and the data bits,
-/// parity, stop bits and flow control the same.
-fn agree(client: PortSettings, receiver: Option<PortSettings>) -> bool {
+/// Whether a client that has stated `client` hears a receiver at
+/// `receiver`, and is heard: the rates within [`RATE_TOLERANCE`], and
+/// the data bits, parity, stop bits and flow control the same, each
+/// setting the client has not stated taken to agree.
+fn agree(client: PartialSettings, receiver: Option<PortSettings>) -> bool {
     receiver.is_some_and(|receiver| {
-        let rate = f64::from(client.baud_rate);
-        (f64::from(receiver.baud_rate) - rate).abs() <= rate * RATE_TOLERANCE
-            && PortSettings {
-                baud_rate: client.baud_rate,
-                ..receiver
-            } == client
+        client.baud_rate.is_none_or(|rate| {
+            let rate = f64::from(rate);
+            (f64::from(receiver.baud_rate) - rate).abs() <= rate * RATE_TOLERANCE
+        }) && client
+            .data_bits
+            .is_none_or(|bits| bits == receiver.data_bits)
+            && client.parity.is_none_or(|parity| parity == receiver.parity)
+            && client
+                .stop_bits
+                .is_none_or(|bits| bits == receiver.stop_bits)
+            && client
+                .flow_control
+                .is_none_or(|flow| flow == receiver.flow_control)
     })
 }
 
@@ -178,18 +253,38 @@ mod tests {
     use std::time::Instant;
 
     use rfc2217::Client;
+    use rfc2217::DataBits;
     use rfc2217::Event;
+    use rfc2217::FlowControl;
+    use rfc2217::Parity;
+    use rfc2217::PartialSettings;
     use rfc2217::PortSettings;
     use rfc2217::Purge;
+    use rfc2217::StopBits;
     use smartclock::transport::rfc2217::port_settings;
     use smartclock::types::BaudRate;
     use smartclock::types::Framing;
 
+    use super::ClientLine;
     use super::Protocol;
     use super::agree;
     use super::listen_address;
     use super::serve;
     use super::serve_rfc2217;
+    use super::unlike_default;
+
+    /// Telnet's interpret-as-command, subnegotiation begin and end, and
+    /// WILL (RFC 854).
+    const IAC: u8 = 255;
+    const SB: u8 = 250;
+    const SE: u8 = 240;
+    const WILL: u8 = 251;
+    /// COM-PORT-OPTION, and its SET-BAUDRATE and SET-PARITY (RFC 2217).
+    const COM_PORT: u8 = 44;
+    const SET_BAUDRATE: u8 = 1;
+    const SET_PARITY: u8 = 3;
+    /// SET-PARITY's value for odd parity (RFC 2217).
+    const PARITY_ODD: u8 = 2;
 
     /// How long a client listens for what is not to come.
     const SILENCE: Duration = Duration::from_millis(300);
@@ -414,6 +509,17 @@ mod tests {
         assert!(peer.heard.is_empty(), "{:?}", peer.heard);
     }
 
+    /// Every one of `settings`, stated.
+    fn stated(settings: PortSettings) -> PartialSettings {
+        PartialSettings {
+            baud_rate: Some(settings.baud_rate),
+            data_bits: Some(settings.data_bits),
+            parity: Some(settings.parity),
+            stop_bits: Some(settings.stop_bits),
+            flow_control: Some(settings.flow_control),
+        }
+    }
+
     #[test]
     fn rates_agree_within_the_tolerance_and_framing_exactly() {
         let client = port_settings(BaudRate::B9600, Framing::EightNone);
@@ -423,6 +529,7 @@ mod tests {
                 ..client
             })
         };
+        let client = stated(client);
         assert!(agree(client, at(9532)));
         assert!(agree(client, at(9600)));
         assert!(!agree(client, at(19_200)));
@@ -431,6 +538,114 @@ mod tests {
             client,
             Some(port_settings(BaudRate::B9600, Framing::SevenOdd))
         ));
+    }
+
+    /// Each setting the client has not stated agrees, and each it has
+    /// must agree by itself.
+    #[test]
+    fn an_unstated_setting_agrees_and_a_stated_one_must() {
+        let port = Some(port_settings(BaudRate::B19200, Framing::SevenOdd));
+        assert!(agree(PartialSettings::default(), port));
+        let only = [
+            PartialSettings {
+                baud_rate: Some(9600),
+                ..PartialSettings::default()
+            },
+            PartialSettings {
+                data_bits: Some(DataBits::Eight),
+                ..PartialSettings::default()
+            },
+            PartialSettings {
+                parity: Some(Parity::None),
+                ..PartialSettings::default()
+            },
+            PartialSettings {
+                stop_bits: Some(StopBits::Two),
+                ..PartialSettings::default()
+            },
+            PartialSettings {
+                flow_control: Some(FlowControl::XonXoff),
+                ..PartialSettings::default()
+            },
+        ];
+        for disagreeing in only {
+            assert!(!agree(disagreeing, port), "{disagreeing:?}");
+        }
+        let agreeing = PartialSettings {
+            baud_rate: Some(19_200),
+            parity: Some(Parity::Odd),
+            ..PartialSettings::default()
+        };
+        assert!(agree(agreeing, port));
+        assert!(!agree(PartialSettings::default(), None));
+    }
+
+    /// The shadow starts unlike the server in every setting, so that
+    /// any value the client states shows as stated.
+    #[test]
+    fn the_shadow_starts_unlike_the_server_in_every_setting() {
+        let (server, shadow) = (PortSettings::default(), unlike_default());
+        assert_ne!(server.baud_rate, shadow.baud_rate);
+        assert_ne!(server.data_bits, shadow.data_bits);
+        assert_ne!(server.parity, shadow.parity);
+        assert_ne!(server.stop_bits, shadow.stop_bits);
+        assert_ne!(server.flow_control, shadow.flow_control);
+    }
+
+    /// A setting is stated once the client asks for it, also at the
+    /// value the server starts at, and the others stay unstated.
+    #[test]
+    fn a_setting_is_stated_once_asked_for_whatever_its_value() {
+        let mut line = ClientLine::new();
+        let requests = [
+            [IAC, WILL, COM_PORT].as_slice(),
+            &[
+                IAC,
+                SB,
+                COM_PORT,
+                SET_BAUDRATE,
+                0x00,
+                0x00,
+                0x25,
+                0x80,
+                IAC,
+                SE,
+            ],
+            &[IAC, SB, COM_PORT, SET_PARITY, PARITY_ODD, IAC, SE],
+        ]
+        .concat();
+        let mut rest = requests.as_slice();
+        while !rest.is_empty() {
+            let mut payload = Vec::new();
+            rest = &rest[line.receive_until_event(rest, &mut payload)..];
+            assert!(payload.is_empty(), "{payload:?}");
+        }
+        assert_eq!(
+            line.stated(),
+            PartialSettings {
+                baud_rate: Some(9600),
+                parity: Some(Parity::Odd),
+                ..PartialSettings::default()
+            }
+        );
+    }
+
+    /// A client that never sets the line, plain TCP to an RFC 2217
+    /// port, is heard and hears, whatever the port is at.
+    #[test]
+    fn a_client_that_never_sets_the_line_is_heard() {
+        let port = port_settings(BaudRate::B19200, Framing::SevenOdd);
+        let address = echo_rfc2217(Arc::new(Mutex::new(Some(port))));
+        let mut client = TcpStream::connect(address).expect("connect");
+        client.set_read_timeout(Some(ANSWER)).expect("a timeout");
+        client.write_all(b"heard").expect("sent");
+        let mut heard = Vec::new();
+        let mut chunk = [0u8; 512];
+        while !heard.ends_with(b"heard") {
+            let n = client.read(&mut chunk).expect("an answer");
+            assert!(n > 0, "closed after {heard:?}");
+            heard.extend_from_slice(&chunk[..n]);
+        }
     }
 
     #[test]

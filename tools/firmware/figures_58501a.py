@@ -3,16 +3,16 @@
 # dependencies = ["capstone==5.0.9"]
 # ///
 """Checks the figures docs/firmware/58501a.md quotes against a fresh
-reading of the 58501A's image and EEPROM, the 58503A images and the
+reading of the 58501A prototype's image and EEPROM, the 58503A images and the
 FPGA bitstreams held, and the SHA-256s third_party/NOTICE gives them.
 
     uv run -q tools/firmware/figures_58501a.py --viewer VIEWER_HTML_DIR --cli SMARTCLOCK_CLI
 
 Each figure is computed here, put into the sentence that quotes it, and
 the sentence must be in the document exactly once, its whitespace
-folded; the table of the pins the 58501A's and the 58503A's FPGA
+folded; the table of the pins the 58501A prototype's and the 58503A's FPGA
 designs configure differently and the table of the diagnostic words
-the 58501A's and the 58503A 3704's pForth consoles share and do not,
+the 58501A prototype's and the 58503A 3704's pForth consoles share and do not,
 each between its marker comments, are generated and must match.  It also holds the code the document reads
 to the bytes it cites.  VIEWER_HTML_DIR is the XC3000 viewer's html/
 folder at the pinned commit (tools/fpga/decoder.mk), which
@@ -244,7 +244,7 @@ def check_pforth(document, cli):
                  if any(name in tables['diagnostic'] for tables in production.values())}
     holding = [path for path, tables in production.items() if elsewhere & set(tables['diagnostic'])]
     if any(not elsewhere <= set(production[path]['diagnostic']) for path in holding):
-        fault('the 58501A\'s words found elsewhere are not all in the same images')
+        fault('the 58501A prototype\'s words found elsewhere are not all in the same images')
     holders = [image_name(path) for path in holding]
     if not all(name.startswith('adc_') for name in elsewhere):
         fault(f'not all of {sorted(elsewhere)} are adc_ words')
@@ -252,22 +252,22 @@ def check_pforth(document, cli):
                   if all(name in tables['diagnostic'] for tables in production.values())}
     named = ['loop_time', 'pll_rep', 'pr_time_raim']
     if not set(named) <= everywhere:
-        fault(f'not all of {named} are in every production image and not the 58501A\'s')
+        fault(f'not all of {named} are in every production image and not the 58501A prototype\'s')
     document.need(f'{len(dumped["kernel"])} kernel words and {len(ours_diag)} diagnostic words, where '
                   f'the 58503A 3704 has {len(dumped_3704["kernel"])} and {len(theirs_diag)}.')
     document.need(f'Its diagnostic words are another set: {len(shared)} are the 3704\'s too, '
-                  f'{len(alone)} are the 58501A\'s alone and {len(lacking)} the 3704\'s alone.  Of '
+                  f'{len(alone)} are the 58501A prototype\'s alone and {len(lacking)} the 3704\'s alone.  Of '
                   f'the {len(alone)}, {NUMBERS[len(elsewhere)]} of the `adc_` words are words the '
                   f'{listing(holders)} have too, and {len(alone - elsewhere)} are in no production '
                   f'image held; of the {len(lacking)}, {len(everywhere)} are in every production '
                   'image held, `loop_time`, `pll_rep` and `pr_time_raim` among them.')
     rows = ['| Diagnostic words | Count | Names |', '| --- | --- | --- |']
     rows += [f'| {what} | {len(group)} | {words(group)} |' for what, group in (
-        ('The 58501A\'s and the 3704\'s', shared),
-        (f'The 58501A\'s, not the 3704\'s, and the {listing(holders)}\'s', elsewhere),
-        ('The 58501A\'s, in no production image', alone - elsewhere),
-        ('The 3704\'s, not the 58501A\'s, and every production image\'s', everywhere),
-        ('The 3704\'s, not the 58501A\'s, and some production images\'', lacking - everywhere))]
+        ('The 58501A prototype\'s and the 3704\'s', shared),
+        (f'The 58501A prototype\'s, not the 3704\'s, and the {listing(holders)}\'s', elsewhere),
+        ('The 58501A prototype\'s, in no production image', alone - elsewhere),
+        ('The 3704\'s, not the 58501A prototype\'s, and every production image\'s', everywhere),
+        ('The 3704\'s, not the 58501A prototype\'s, and some production images\'', lacking - everywhere))]
     table = ('<!-- figures_58501a.py pforth -->\n' + '\n'.join(rows)
              + '\n<!-- end figures_58501a.py pforth -->')
     if document.raw.count(table) != 1:

@@ -929,180 +929,13 @@ sense: ON acts.
 
 ## The flasher
 
-`smartclock-cli flash` uses the serial port directly.  Stop the daemon
-for that port first; the flasher has no daemon socket mode and does
-not discover or probe other ports.  It finds the port's line settings
-as the other commands do (`smartclock::attach`): the given `--baud`
-and `--framing` first, then the others these receivers use, reading
-the probe's errors off the queue before its checks.  `--device` also
-takes `tcp://host:port`, at the line settings its serial server holds
-and with no probe, and `rfc2217://host:port`, probed as a local port
-([`docs/running.md`](../running.md), "A receiver on the network").
-`--capture` records the exchange to a new file, as for every command;
-an existing transcript is refused, not overwritten.  Replace the placeholders below with the image path,
-device and receiver serial.
+`smartclock-cli flash` erases and programs the writable range through
+the installer; what it checks and does is in
+[`../flasher.md`](../flasher.md).  What the firmware does across it:
 
-Inspect the file without opening hardware:
-
-```
-smartclock-cli flash <firmware.bin>
-```
-
-It prints the image line and says the image was inspected only and
-nothing was sent to a receiver.
-
-Check the connected receiver without changing language or flash:
-
-```
-smartclock-cli --device <device> flash <firmware.bin> \
-  --serial <serial>
-```
-
-It ends with a line saying the checks passed, nothing was written, and
-`--write` writes the image.
-
-Reinstall that dump:
-
-```
-smartclock-cli --device <device> \
-  flash <firmware.bin> --serial <serial> --write
-```
-
-The image catalog accepts these full 512 KiB dumps by exact SHA-256:
-
-| Model | Primary revision | Installer in the dump | Writable start | Revision string at |
-| --- | --- | --- | --- | --- |
-| Z3801A | 3543 | Peru | `0x10000` | `0x12eee` |
-| Z3805A | 3543B | Peru | `0x10000` | `0x12eee` |
-| Z3805A | 1.01.03 | Peru | `0x10000` | `0x13048` |
-| 58503A | 3633 | Oman | `0x10000` | `0x12fea` |
-| 58503A | 3704 | USA | `0x10000` | `0x1309c` |
-| Z3816A | 4001 | USA | `0x20000` | `0x22ff8` |
-
-The last column is where the primary keeps its revision string,
-NUL-terminated, between an `unlk a6; rts` and the primary's copyright
-string; `read-registers` reads it there.  The
-three Peru dumps have the same boot region, byte for byte, below
-`0x10000`.
-
-It rejects modified files, chip dumps (`join-chips` makes an image of
-them) and S-record input.  Model and
-running primary/installer revision must match an audited profile; the
-candidate's model must match the receiver (with `--experimental`, see
-below).  Writing requires the
-expected serial, and the identity's revision suffix must not change on
-entering the installer.  After programming, a changed suffix is
-reported separately from a successful primary boot; its behavior
-across upgrades is not established.  This relies on the receiver's
-EEPROM identity, not independent board identification.  A model
-without a dump (such as 59551A) is refused until its image and layout
-can be audited.
-
-The flasher does not know the GPS engine.  The Z3805A's 3543B speaks
-to a Motorola Oncore and its 1.01.03 to a Furuno
-([`z3805a-1.01.03.md`](z3805a-1.01.03.md), "The GPS engine"), and
-either flashes onto either board.  An image for the other engine runs
-without GPS until it is reflashed, which the boot flash and installer,
-never written, always allow.
-
-`--experimental` also takes an image the catalog lacks, whatever its
-bytes, and writes it as given.  Only its size is checked: it must be a
-full 512 KiB address-zero image, since the write erases the receiver's
-whole writable range, from the writable start to the end of the
-512 KiB of flash, and programs every record of it from the image's
-bytes at the same addresses.  Nothing in the image names its model,
-layout or revision to the tool: the layout, and so the writable start,
-is that of the catalog firmware the receiver runs, its primary or its
-installer, or, for a unit running a primary the catalog lacks, that of
-the catalog installer it enters.  The image's bytes below the writable start, its boot
-region, are not written, as for any image; when they differ from the
-catalog's boot region for the installer the unit runs, the tool says
-so.  Inspected without a device, such an image is reported by its size
-and SHA-256 only.  A catalog image loads the same with the flag or
-without it.
-
-With `--experimental`, for any image, catalog or not, the receiver
-checks above go as follows.  These still refuse: the unit's serial,
-against `--serial`; a model the catalog lacks; for a catalog image, its
-flash layout against the unit's, that of the primary the unit runs (or
-of its model, for a primary the catalog lacks) before INSTALL and that
-of the installer it reports after ("incompatible flash layout"); an
-installer the catalog lacks, which leaves no flash layout ("installer
-not in the catalog, so no flash layout to write"); a model after
-INSTALL other than the one before it; a language answer that is
-neither PRIMARY nor INSTALL; a unit not in its installer after
-INSTALL; an error queue that cannot be read empty; an error in the
-queue once the unit is in its installer, before erasing ("receiver
-error:" and the entry); the write's own checks, the blank erase and
-the error queue after each record; and after programming, the unit
-answering in PRIMARY with the same serial.  When the command itself
-sent INSTALL before such a refusal, the refusal says so and gives the
-language the unit reports; `:SYSTem:LANGuage "PRIMARY"` returns a unit
-in its installer to its primary, and the command does not send it.  A
-unit that still reports PRIMARY after the command sent INSTALL is
-refused, with the flag or without, with "this run sent
-:SYSTem:LANGuage "INSTALL" and the unit still reports language
-PRIMARY:", its identity, and "nothing was erased".  These print one
-line each, starting `--experimental:` and saying what was found, and
-the run goes on: a manufacturer other than HEWLETT-PACKARD or
-SYMMETRICOM; a revision without a one-letter suffix ("revision has no
-one-letter suffix:" and the identity); a revision suffix changed on
-entering the installer; `:SYSTem:LANGuage?` disagreeing with the
-revision; errors queued before the run, read off the queue and listed;
-and, for a catalog image, a model other than the unit's when its flash
-layout is the unit's ("image is for Z3805A, receiver is model 58503A",
-for the Z3805A's 3543B image on a 58503A).  A revision without a suffix
-is matched against the catalog whole.  On entering the installer a
-missing suffix differs from a present one and equals another missing
-one; the line names a missing suffix `none`, as does the line after
-programming that says the suffix changed.  Under the flag the language
-answer alone decides whether the unit is in its installer: a unit
-answering INSTALL is sent no INSTALL and is erased and programmed
-though its identity names a primary.  A unit of a catalog model
-running a primary the catalog lacks, as after writing an image the
-catalog lacks, is sent into its installer, and the flash layout is
-that of the installer it reports; so the stock image, given with
-`--experimental`, writes stock back.  Without the flag such a unit is
-refused after `*IDN?`, with "unsupported running firmware or
-installer" and its identity.
-
-Another model's catalog image is written at the unit's layout, from
-the writable start the two share, as any catalog image is.  After
-programming, the unit must answer in PRIMARY with the same serial and
-the image's revision; the model it reports, the unit's or the
-image's, is not compared: `*IDN?` gives the model of the EEPROM's
-identification record, or the image's own when that record is bad
-(`structures.md`, "EEPROM records").  The simulator keeps the unit's.
-
-For an image the catalog lacks, in place of the allowlist notice below,
-the command prints that the receiver's checks passed, but for those
-printed under `--experimental`, and the image's content is not checked.
-A check only of a catalog image that printed such a line ends without
-the word "Compatible".
-After programming, the unit must answer in PRIMARY with the same
-serial; the revision it reports, if any, is printed, not checked.  The
-readback compares the written range with the image as for any other.
-
-The installer is checked only against the model/layout allowlist, not
-against the primary revision it was entered from: a 58503A running
-3704 can keep the Oman installer from 3633 after an upgrade.  The
-table gives the installer bundled in each dump; not every allowlisted
-installer/primary pairing has been tested.  The CLI reports this
-policy in check-only mode and immediately before erase.
-
-Without `--experimental`, errors the receiver held from before the run
-stop even check-only mode, and all are listed.  The session reads them
-off the queue as it meets them, so no command is judged by an older
-error (`protocol.md`, "The error prompt"); run again once they are
-understood.  The tool
-never sends `*CLS`.
-
-Only the model's writable range is downloaded, as word-aligned 64-byte
-S2 records, each passed as a quoted SCPI string.  A bare S-record is
+It passes each S2 record as a quoted SCPI string.  A bare S-record is
 parsed as a mnemonic; the bench Z3801A rejects it with -112, "Program
-mnemonic too long".  The tool does not write the boot area or EEPROM.
-It checks for blank flash after erasing, waits for each record's
-prompt and checks the error queue before continuing.  The installer's
+mnemonic too long".  The installer's
 word programmer (`installer_flash_program_word`, `0x107c18` in the
 unpacked Z3801A and Z3805A installer; "The installer" above) compares
 the flash word to the requested word and reports failure if
@@ -1112,44 +945,11 @@ For the AMD-flash models, four lane sums cover `0x10000`--`0x3fffb` and
 `0x40000`--`0x7fffb`, even and odd bytes separately, modulo 65536.
 Each pair's sums are stored interleaved in its last four bytes.
 `:DIAGnostic:TEST? 1` reads the flags saved at boot (`0x1080ec`); it
-does not recompute them after download.  Final verification therefore
-switches to PRIMARY, which runs the model's boot checksum checks, then
-requires the same serial and the candidate revision in PRIMARY.  Then,
-unless given `--no-readback`, it reads the range it wrote back through
-the debug console, as `smartclock-cli read-flash` does, requires it to
-equal the image, and returns the port to SCPI as `read-flash` does
-(see `console.md`, "Reading memory through it").  The boot region
-below the primary, which the write never touches, is neither read nor
-compared, so a unit keeping another installer than the image's passes.
-That adds several minutes.  For a primary with no known installer
-exit, such as the Z3816A's or the Z3805A 1.01.03's, it says so and
-relies on `halt` alone: for a catalog image by the image's model and
-revision, the revision the unit reports after the write; for another
-image by the model and revision the unit reports.  The console finds
-the exit by the code in flash, not by `*IDN?`, so after another
-model's catalog image it is the image's.
-Simulator tests compare all bytes after programming for each catalog
-image, protected boot region included, and run the readback through a
-stand-in for the console over a 58503A that keeps another installer
-under the 3704's primary.
+does not recompute them after download.  `:SYSTem:LANGuage "PRIMARY"`
+runs the model's boot checksum checks, so the flasher's final
+verification switches to PRIMARY.
 
-An error stops the transfer, with no automatic write retries or
-reboot.  Keep the daemon stopped and rerun the same command with a new
-transcript path to restart from erase in the surviving installer.
-Ctrl-C during a write stops before the next record, never inside one,
-and prints that command, with the transcript renamed; before the
-erase it stops with nothing written.  During the readback it stops
-before the next kilobyte and still returns the port to SCPI.  A second
-Ctrl-C exits at once.  `read-memory` and its kin stop the same way.
-The tool does not restore settings.
-
-Cross-revision flashing is allowed between catalog images of the same
-model and layout, and with `--experimental` of another model with the
-same layout, but has not been tried on hardware.  Simulator tests
-cover 58503A 3633 to 3704 and 3704 to 3633, and Z3805A 1.01.03 to
-3543B and 3543B to 1.01.03, comparing the downloaded
-primary bytes and the original protected boot bytes.  097-59551-02
-appendix C, page C-3, says new firmware resets settings to
+097-59551-02 appendix C, page C-3, says new firmware resets settings to
 system-preset defaults; the same-revision Z3801A reinstall below kept
 every setting checked.  Whether a revision change resets settings is
 unverified on hardware.  Record settings before and after the first

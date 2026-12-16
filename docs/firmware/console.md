@@ -348,7 +348,7 @@ returns the port to SCPI, after a failed read as well.  It sends
 ("Leaving it"); a port where an empty line brings no console prompt,
 as after a restart, is already at SCPI and gets only that check,
 without `halt`; `smartclock-cli flash`'s readback returns the same
-way ([`restart.md`](restart.md), "The flasher").  If not, it falls
+way ([`../flasher.md`](../flasher.md), "Writing").  If not, it falls
 back to the installer: it checks that the cell and `trap #11` of
 exactly one known image are where that
 image has them, sends `<cell> execute`, checks that the installer

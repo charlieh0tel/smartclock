@@ -171,7 +171,7 @@ enum Command {
     /// Read each setting the receiver keeps in its NV register that the
     /// command table can set, and the serial port's, into a new TOML
     /// file, for `restore-settings` after a firmware of another revision
-    /// has reset them (docs/running.md, "Saving and restoring
+    /// has reset them (docs/flasher.md, "Saving and restoring
     /// settings").  Sends only queries.  Directly, or through a daemon
     /// found by `--serial` or named by `--daemon`.
     SaveSettings {
@@ -225,7 +225,7 @@ enum Command {
     /// Check a firmware image and the receiver it is for; with
     /// `--write`, erase and program the receiver's flash through its
     /// installer, check that the new primary boots, and read the whole
-    /// flash back (docs/firmware/restart.md, "The flasher").  Stop the port's
+    /// flash back (docs/flasher.md).  Stop the port's
     /// daemon first.  The only command that erases or programs.
     Flash(FlashArgs),
     /// Put a flash image together from the four AM29F010 chip dumps

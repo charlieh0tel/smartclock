@@ -950,7 +950,7 @@ other slot (`0x32898` to `0x328bc`), and reports "Configuration memory
 lost" (status 0x11).  `clear_nv` erases both slots.
 [`nv-settings.tsv`](nv-settings.tsv) says, for each field of the
 58503A 3704's, whether `smartclock-cli restore-settings` sets it back
-([`../running.md`](../running.md), "Saving and restoring settings").
+([`../flasher.md`](../flasher.md), "Saving and restoring settings").
 
 Each value a descriptor in `nv_save`'s two tables points at is a field
 of `nv_settings`; the descriptors are the SCPI setters' own, so each

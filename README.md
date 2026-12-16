@@ -212,7 +212,7 @@ and their receivers, and `smartclock-cli devices` lists the host's
 serial ports with the receiver on each, where that is known.
 `save-settings` and `restore-settings` carry a receiver's settings
 across a firmware change
-([`docs/running.md`](docs/running.md), "Saving and restoring
+([`docs/flasher.md`](docs/flasher.md), "Saving and restoring
 settings").  A client on another host names a daemon
 started with `--listen HOST:PORT` as `--daemon tcp://HOST:PORT`.
 [`docs/views.md`](docs/views.md) says what each view shows and why.

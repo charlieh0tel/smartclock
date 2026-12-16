@@ -1,6 +1,6 @@
 //! `save-settings` and `restore-settings`: the settings a receiver keeps
 //! in its NV register, read with their queries into a TOML file and
-//! sent back with their set commands (docs/running.md, "Saving and
+//! sent back with their set commands (docs/flasher.md, "Saving and
 //! restoring settings").  A firmware of another revision refuses the
 //! NV register and takes its defaults (`nv_slot_valid`, `nv_restore`;
 //! docs/firmware/nv-settings.tsv), so these carry the settings across
@@ -96,7 +96,7 @@ impl Setting {
 }
 
 /// The settings saved and restored, in the order `restore-settings`
-/// sends them (docs/running.md, "Saving and restoring settings"): the
+/// sends them (docs/flasher.md, "Saving and restoring settings"): the
 /// position first, since holding it ends a survey (097-59551-02 5-10)
 /// and an elevation mask above 15 degrees is not for a survey (5-13);
 /// then each status group's transition filters, then their enables,
@@ -355,7 +355,7 @@ pub(crate) fn save(link: &mut impl Link, out: &Path) -> Result<ExitCode> {
         "# Settings of a SmartClock receiver, from smartclock-cli save-settings.\n\
          # Each value is the receiver's answer to its query; restore-settings\n\
          # sends it back with the setting's set command.  Delete a line to\n\
-         # leave that setting alone (docs/running.md, \"Saving and restoring\n\
+         # leave that setting alone (docs/flasher.md, \"Saving and restoring\n\
          # settings\").\n\n\
          [{RECEIVER}]\n\
          {MANUFACTURER} = {}\n{MODEL} = {}\n{SERIAL} = {}\n{FIRMWARE} = {}\n{SAVED} = {}\n\n\

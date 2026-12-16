@@ -703,7 +703,7 @@ the engine swap; settles nothing.
 
 The flasher (now `smartclock-cli flash`) reinstalled the Z3801A's own
 dump on 2026-09-28; PRIMARY boot and the recorded settings were
-verified.  See [the flasher](firmware/restart.md#the-flasher) for the
+verified.  See [`flasher.md`](flasher.md) for the
 procedure, checks and limits.  Other models and revision changes have
 simulator coverage, not hardware validation.  Which flash part holds
 which byte lane is measured on the bench Z3805A's board (3625A01487),

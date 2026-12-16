@@ -19,15 +19,25 @@ Two other places set that bit and nothing else clears it:
 
 Both also set `outer_oven_enabled` to 1, which nothing reads.  The
 status screen's `Oven Pwr` field comes from a different routine,
-`bit_4_set`, not traced.
+`bit_4_set`: bit 4 of `:STATus:OPERation:HARDware`'s condition,
+happening `0x40`.  The health monitor's Oscillator current entry
+raises it while `oven_warmed_up` is false (`hmon_report_oven_warm`),
+checked only in the loop's stages holdover to normal pll
+(`hmon_check_pll_stage`); the Z3815A's entry raises it the same way,
+the 58503A 3704's Primary oven current entry by
+`double_oven_warmed_up`, and in the 58503B and the Z3817A no entry
+raises it (`rewritten/*/monitors.c`, `screen.c`).
 
-<!-- address_tables.py powerup pll_reference_check outer_oven_enabled bit_4_set -->
+<!-- address_tables.py powerup pll_reference_check outer_oven_enabled bit_4_set hmon_report_oven_warm hmon_check_pll_stage double_oven_warmed_up -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `powerup` | `0x46072` | `0x4b102` | `0x45ec6` | `0x469c2` | `0x45e8e` | `0x4f76a` | `0x498a8` | `0x4b3d6` |
 | `pll_reference_check` | `0x46388` | `0x4b424` | `0x461c0` | `0x46cee` | `0x46188` | `0x4fac6` | `0x49bc2` | `0x4b6f6` |
 | `outer_oven_enabled` | `0x101e75` | `0x10255b` | `0x101b6f` | `0x1025bd` | `0x101b71` | `0x1021cf` | `0x10222b` | `0x10203d` |
 | `bit_4_set` | `0x4aad0` | `0x50cf6` | -- | -- | -- | `0x55b88` | `0x4e9d2` | `0x50aa6` |
+| `hmon_report_oven_warm` | `0x221aa` | `0x31946` | -- | `0x23402` | -- | `0x33a90` | `0x323b4` | `0x3233c` |
+| `hmon_check_pll_stage` | `0x221c4` | `0x3195e` | -- | `0x23446` | -- | `0x33aaa` | `0x323ce` | `0x32354` |
+| `double_oven_warmed_up` | `0x22362` | -- | `0x23090` | -- | `0x241cc` | -- | -- | `0x31e44` |
 <!-- end address_tables.py -->
 
 ## When it is switched on
@@ -104,8 +114,10 @@ at `0x461fe`) set the same bit and `outer_oven_enabled`.  Its
 decision, `oven_warmed_up`, reads health-monitor channel 5 -- named
 `Oven` by the console's print word (`0x1adfe`) -- and returns true
 when its 10-sample mean is below −2.0.  That channel's reader, the `adc_oven`
-word's `read_adc_oven`, computes 0.0743·ADC₅ − 0.0472·ADC₄; what the
-two inputs are was not traced.
+word's `read_adc_oven`, computes 0.0743·ADC₅ − 0.0472·ADC₄, ADC₄
+being the channel `read_adc_5v` reads as the 5 V supply
+(`rewritten/z3801a-3543/adc.c`); what ADC₅ measures on the board was
+not traced.
 
 The Z3801A also monitors a "Secondary oven voltage": state 1 of its
 supply monitor `hmon_check_supplies` reads the `adc_doven` word
@@ -114,10 +126,11 @@ set -- once the outer oven is on -- and raises the alarm above 6.8, with no lowe
 limit.  The Z3816A's monitor has no oven channel (`loop.md`, "s, the
 oscillator current").
 
-<!-- address_tables.py read_adc_oven hmon_check_supplies -->
+<!-- address_tables.py read_adc_oven read_adc_5v hmon_check_supplies -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `read_adc_oven` | -- | -- | `0x1f0b6` | -- | `0x1f3ae` | -- | -- | -- |
+| `read_adc_5v` | -- | -- | `0x1f036` | -- | `0x1f32e` | -- | -- | -- |
 | `hmon_check_supplies` | -- | -- | `0x22c44` | -- | `0x23d80` | -- | -- | -- |
 <!-- end address_tables.py -->
 

@@ -43,8 +43,9 @@ impl Native {
 }
 
 impl Ports for Native {
-    /// Says where on standard error.  An RFC 2217 client is heard at
-    /// the line settings the board's UART is at, and only then.
+    /// Says where on standard error.  An RFC 2217 client that sets the
+    /// line is heard at the settings the board's UART is at, and only
+    /// then.
     fn serve(&mut self, address: &str, name: &'static str, attach: Attach) -> std::io::Result<()> {
         let (protocol, address) = listen_address(address);
         let listener = TcpListener::bind(address)?;

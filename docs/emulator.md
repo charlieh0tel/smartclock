@@ -166,8 +166,9 @@ time, for the daemon and the CLI:
     smartclockd    --device tcp://127.0.0.1:5025 ...
 
 `--host rfc2217://127.0.0.1:5025` serves it over RFC 2217, for a
-client at `--device rfc2217://127.0.0.1:5025`, which is heard only at
-the line settings the firmware programmed ("The ports").
+client at `--device rfc2217://127.0.0.1:5025`, which, setting the
+line, is heard only at the settings the firmware programmed ("The
+ports").
 
 `make emulate` copies a Z3805A's EEPROM dump
 (`third_party/firmware/images/eeprom/z3805a-3625A01487-eeprom.bin`) to a working
@@ -234,8 +235,8 @@ that is turned off ("The boards").
 Each served port, `--host`, `--sci` or `--gps`, speaks raw bytes at
 `HOST:PORT` or `tcp://HOST:PORT`, or RFC 2217 at `rfc2217://HOST:PORT`,
 where the client sets the line.  Over RFC 2217 bytes pass, either way,
-only while the client's settings agree with those of the UART the
-port's line reaches, as the firmware programmed it: a DUART channel's
+only while the settings the client has stated agree with those of the
+UART the port's line reaches, as the firmware programmed it: a DUART channel's
 MR1, MR2 and receive clock select with ACR's baud-rate set (MC68681
 data sheet, Table 4-5), or the SCI's SCCR0 and SCCR1 (MC68331UM D.4.4,
 D.4.5).  They are read as the run goes, so a change the firmware
@@ -245,9 +246,12 @@ At any other settings nothing passes, rather than the garbage a real
 line would carry; settings RFC 2217 cannot express (nine data bits, a
 fractional stop bit, multidrop), or a line reaching another part, pass
 nothing at all.  A client's purge of the receive buffer drops what the
-port has yet to send it.  A client that never sets the line is at the
-server's starting settings, 9600 8N1.  Raw TCP passes every byte
-whatever the settings.
+port has yet to send it.  A setting the client has not stated, rate,
+data bits, parity, stop bits or flow control, is taken to agree, each
+by itself: a client that never sets the line, as one of ser2net's or
+sredird's that never negotiates, is heard at any settings, and one
+that states a setting that disagrees is not.  Raw TCP passes every
+byte whatever the settings.
 
 Who has the host port, standard input and output, `--host`'s client,
 a script or the panel page's console, is in "Running it" and "The

@@ -4,7 +4,8 @@
 //! TCP rather than a pseudo-terminal because a PTY would confine this
 //! to Unix, and the only Linux-specific part of the project is meant to
 //! be the systemd unit.  Raw bytes, or RFC 2217, where the client sets
-//! the line and is heard only at the receiver's settings.
+//! the line and is heard only at the receiver's settings.  A client
+//! that sets nothing is heard whatever they are.
 //!
 //! Most tests do not need this: they use `SimTransport` in process.
 
@@ -29,8 +30,9 @@ use smartclock_sim::transport::SimTransport;
 #[command(version = smartclock::VERSION)]
 struct Cli {
     /// Where to listen: `HOST:PORT` or `tcp://HOST:PORT` for raw bytes,
-    /// `rfc2217://HOST:PORT` for RFC 2217, where a client is heard only
-    /// at the receiver's line settings, `--baud` and `--framing`.
+    /// `rfc2217://HOST:PORT` for RFC 2217, where a client that sets the
+    /// line is heard only at the receiver's settings, `--baud` and
+    /// `--framing`.
     #[arg(default_value = "127.0.0.1:5025")]
     address: String,
     /// Which receiver to be.

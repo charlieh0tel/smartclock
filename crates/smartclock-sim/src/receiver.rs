@@ -10,7 +10,9 @@ use smartclock::command::Dialect;
 use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::scpi::lookup;
 use smartclock::scpi::same_header;
+use smartclock::types::BaudRate;
 use smartclock::types::EfcPercent;
+use smartclock::types::Framing;
 
 /// What the receiver sends back, before framing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -392,6 +394,14 @@ impl Receiver {
             .undefined
             .push(":DIAGnostic:ROSCillator:CURRent?".to_owned());
         receiver
+    }
+
+    /// This receiver with its port at `baud` and `framing`, which its
+    /// serial port queries answer: the line `smartclock-sim` serves.
+    pub fn at_line(mut self, baud: BaudRate, framing: Framing) -> Self {
+        self.settings.baud = baud.get();
+        self.settings.framing = framing;
+        self
     }
 
     /// A receiver that has never had a fix, as one is for its first

@@ -640,7 +640,9 @@ Either port can be reached through an SSH tunnel, `ssh -L
 The simulator and the emulator serve RFC 2217 too, for trying a
 client without a serial server: `smartclock-sim rfc2217://127.0.0.1:5025`
 holds the line at the model's factory settings unless given `--baud`
-and `--framing`, and `smartclock-emu --host rfc2217://127.0.0.1:5025`
+and `--framing`, which the simulated 58503A's
+`:SYSTem:COMMunicate:SERial1:BAUD?` and `:PARity?` answer, and
+`smartclock-emu --host rfc2217://127.0.0.1:5025`
 at those the firmware programmed (docs/emulator.md, "The ports").
 Nothing passes either way until the client asks for them.
 

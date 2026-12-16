@@ -102,8 +102,9 @@ naming its image, but for the 58503A 3704's ("The 58503A 3704").
   tries and report failure, -200, when the count reaches five
   (`installer::0x107f4c`, `installer::0x107ca6`), not when the fifth
   try fails, so that a fifth try that succeeds is reported as failed.
-  The Z3815A 4010's (`installer::0x108086`, `installer::0x107e3e`),
-  over another flash part, report the last try's status instead.
+  The Z3815A 4010's (`installer::0x1080f8`, whose tries are its block
+  eraser's, `installer::0x108086`; `installer::0x107e3e`), over another
+  flash part, report the last try's status instead.
 
 - **pForth's `fill` (`0x191fa`)**, `( address count byte -- )`, pops
   the byte and the count, and for a count of 0 or less returns before
@@ -159,9 +160,10 @@ naming its image, but for the 58503A 3704's ("The 58503A 3704").
   is questionable, sets its gate back to 3 on every good short gate
   (`0x36a04`), which its steps of 2 never take to 10, so that the long
   gate's frequency test never runs then.
-- **The Z3815A 4010's `tcode_request` (`0x23d34`)** takes time code
-  formats 3 and 4, releasing the port and marking the request pending,
-  but `timecode_update` builds and sends nothing for them (`0x242ac`).
+- **The Z3815A 4010's `tcode_request` (`0x23d20`)** takes time code
+  formats 3 and 4 (`0x23d34`), releasing the port and marking the
+  request pending, but `timecode_update` builds and sends nothing for
+  them (`0x242ac`).
 
 - **The Z3815A 4010's `output_control_step` (`0x347e4`)** sets the
   output's inactive cause to 5 as it leaves active for a time deviation
@@ -256,9 +258,9 @@ naming its image, but for the 58503A 3704's ("The 58503A 3704").
   copies the count of bytes at A3 from A4 to A2, and ends them with a
   NUL, all three registers as its caller left them (`0x2b92c` to
   `0x2b958`).
-- **`gps_response_lookup` (`0x4b7cc`)** compares a response's ID with
+- **`gps_response_lookup` (`0x4b7ac`)** compares a response's ID with
   each of `oncore_messages`' entries, the seven empty ones too, whose
-  `id` is null, so that it reads ROM 0 and 1 for them; `gps_oncore.c`
+  `id` is null, so that it reads ROM 0 and 1 for them (`0x4b7cc`); `gps_oncore.c`
   does the same.
 - **`time_offset_done`** (`0x45a3c`), `:DIAGnostic:TOFFset`'s done hook,
   passes `save_calibration_block` its two stack arguments' low bytes,
@@ -328,7 +330,7 @@ function, with `cpu.h`'s `CPU_CALLERS_REGISTER`.
   table by a signed character (`installer::0x1091e0`), so that `0x80` to
   `0xfe` read the 127 bytes of code before the table, and `0xff` its EOF
   entry.  The primary's `atoi` (`0x5ecfa`) does the same with
-  `ctype_table` (`0x5ed0a`), reading its own code: `0x90` is a space,
+  `ctype_table` (`0x5ed98`; `0x5ed0a`), reading its own code: `0x90` is a space,
   `0x95` a digit.
 - **The SCPI lexer (`0x26ee0` to `0x277d2`) and its installer copy**
   index `scpi_char_classes` by a port's value as a signed word

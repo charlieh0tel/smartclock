@@ -361,7 +361,7 @@ and finds the oldest and newest y (`fit_span`).  Then, first match wins:
 | Mode | When | Fit |
 | ---- | ---- | --- |
 | 4 | n₂ = 64 and the newest y > 128 | b = (Σe over the newest 32 − Σe over the oldest 32) / 1024, a = ē − b·(y_newest − 32.5), c = 0 (`fit_linear_halves`) |
-| 3 | the oldest y > 128 and n₂ > 2 | a straight line through the weight-2 samples (`linear_regression`), c = 0 |
+| 3 | the oldest y > 128 and n₂ > 2 | a straight line through the weight-2 samples (`fit_linear`, by `linear_regression`), c = 0 |
 | 3 or 2 | n₂ > 5 | the straight line, then the three-term fit (`fit_logarithmic`); the latter is taken, and the mode is 2, when its rms is below 0.75 of the line's or n₂ < 16 |
 | 3 or 2 | n₁ > 9 | the same on the weight-1 samples |
 | 1 | n₁ > 2 | the straight line through the weight-1 samples |
@@ -932,7 +932,9 @@ them.  So the Z3815A is built to work as one of two cards, the standby
 one locking its oscillator to the other's; its console words
 `n3_phase`, `n3_duart_res`, `set_mux` and the `s3_` words
 (`pforth/models.md`) are its alone.  None of the other images has the
-stage or the card states.
+stage or the card states; the Z3805A 1.01.03 numbers its stages as the
+Z3815A does, with 6 unnamed (`z3805a-1.01.03.md`), and nothing in it
+sets stage 6 (`rewritten/z3805a-1.01.03/pllp.c`, `pll_stages.c`).
 
 The Z3815A reads the word at `0x302000` as the Z3816A does, but bit 12
 where the Z3816A reads bit 8, and with it chooses τ as well as G, in

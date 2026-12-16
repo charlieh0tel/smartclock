@@ -182,9 +182,6 @@ module on the bench, stands apart the same way; its page is
   would program the pulse is empty, and no 58503A image drives a
   second pulse channel, a pulse period or a time-tag input
   (`outputs.md`).
-- The console's `current drift = %.1e / day` (`0x2c3bf`) prints zero:
-  the float it scales, at `0x102bcc`, is only ever cleared, with the
-  loop's state (`rewritten/z3816a-4001/console.c`, `diag_pll_rep`).
 
 ## What is not established
 

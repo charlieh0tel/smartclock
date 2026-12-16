@@ -48,6 +48,10 @@ a name followed by the address of its code.  Among them:
     gps_query   gps_query_all         pr_time_raim            pr_satview
     pr_hold_cause         wr_eeprom   clear_nv    master_reset  crash
 
+`pll_rep`'s `current drift = %.1e / day` (`0x2c3bf`) prints zero: the
+float it scales, at `0x102bcc`, is only ever cleared, with the loop's
+state (`rewritten/z3816a-4001/console.c`, `diag_pll_rep`).
+
 ## The kernel's registers
 
 The words run with four registers given over to the interpreter, read

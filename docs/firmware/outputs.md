@@ -3,7 +3,9 @@
 The 59551A of `097-59551-02` adds to the 58503A a programmable pulse
 output, time-tag inputs and an IRIG-B output.  What the firmware does
 with the commands for them, read in 58503A 3704 unless another image
-is named.
+is named.  Where a routine or label goes by its `names.tsv` name
+alone, a table gives every image's address for it
+(`make check-address-tables`).
 
 ## Present and stubbed in every image
 
@@ -16,14 +18,13 @@ so their presence says nothing about a unit's hardware.
 - The programmable pulse stores its settings and drives nothing.  The
   `PERiod` and `CONTinuous:STATe` setters (`0x2da0a`, `0x2da70`) post
   records whose cells are `0x10223e` (period), `0x10223c` (state) and
-  `0x10224e` (start); the record's function `0x47faa` gathers them
-  and calls `0x47fa8`, a bare `rts`.  The same empty routine is in
-  3633 (`0x47e82`), the 58503B (`0x4d126`), the Z3815A (`0x4be5e`), the
-  Z3816A (`0x4646a`) and the Z3801A (`0x42b46`).
+  `0x10224e` (start); the record's function `pulse_settings_done`
+  gathers them and calls `pulse_program`, a bare `rts`.  The same empty
+  routine is in every image, 3633's at `0x47e82`.
 - `:OUTPut:STATe` likewise, in the Z3805A 3543B: the setting is saved
-  in `nv_settings.output_state`, and its descriptor's done hook
-  (`0x42b7c`) hands it to `0x42b18`, a bare `rts` beside the pulse's
-  (`0x42b1a`).  Nothing else reads the setting but its query.
+  in `nv_settings.output_state`, and its descriptor's done hook,
+  `output_state_done`, hands it to `output_state_program`, a bare `rts`
+  beside the pulse's.  Nothing else reads the setting but its query.
 - `:PULSe:REFerence:EDGE`, `:PTIMe:PPS:EDGE` and `:SENSe:TSTn:EDGE`
   store nothing: their queries share the stub `0x28d70`, and their
   setters call `0x2bcfa(3, value)`, which for some values posts
@@ -34,6 +35,15 @@ so their presence says nothing about a unit's hardware.
   to the same stub.
 - `:SENSe:DATA?` (`0x2eb8a`) reads a buffer through `0x2e84a`; where
   that buffer is filled was not traced.
+
+<!-- address_tables.py pulse_settings_done pulse_program output_state_done output_state_program -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `pulse_settings_done` | `0x47faa` | `0x4d128` | `0x42b48` | `0x4330c` | `0x42b1c` | `0x4be60` | `0x4646c` | `0x47ca6` |
+| `pulse_program` | `0x47fa8` | `0x4d126` | `0x42b46` | `0x4330a` | `0x42b1a` | `0x4be5e` | `0x4646a` | `0x47ca4` |
+| `output_state_done` | `0x4800a` | `0x4d188` | `0x42ba8` | `0x4336c` | `0x42b7c` | `0x4bec0` | `0x464cc` | `0x47d06` |
+| `output_state_program` | `0x47fa6` | `0x4d124` | `0x42b44` | `0x43308` | `0x42b18` | `0x4be5c` | `0x46468` | `0x47ca2` |
+<!-- end address_tables.py -->
 
 ## What the 58503A drives
 
@@ -253,13 +263,13 @@ rest red, each lit by a high pin, as inferred above.
 
 Every image carries two 3860-byte blocks, each starting `ff 20 07 86`,
 the header and length count of a Xilinx XC3000-family bitstream.  In
-the Z3805A, the loader `0x22da4` takes an index and reads that entry
-of the table at `0x21e2c`, `fpga_configurations`, after a byte that
+the Z3805A, the loader `fpga_program` takes an index and reads that entry
+of the table `fpga_configurations`, after a byte that
 is the highest index it takes, 1 (`0x22dbc`; the check at `0x23984`
 and `0x1891c` is the same).  Each entry is a start and an end address
 (`0x22e94` to `0x22ea0`).  The table holds one entry, `0x20f18` to
 `0x21e2c`, which is the first bitstream; an index of 1 would read its
-entry from the second block's first bytes.  The boot code at `0x22d70`
+entry from the second block's first bytes.  `fpga_setup`
 loads index 0, `FPGA_CONFIGURATION_COUNTER` (`smartclock.h`), and
 keeps it at `0x102533`, `pll.fpga_configuration`; the only other
 caller, `0x18938`, reloads that stored index.  The loader drives PROGRAM with
@@ -269,7 +279,7 @@ it waits for INIT (`0x22dea` to `0x22e44`).  The names file labels
 the first block `fpga_bitstream`, `uint8_t[3860]`.  The second
 block starts right after the table, at `0x21e36`.  No table entry
 points to it, but `fpga_verify_chip` reads it from 5 bytes in,
-`fpga_readback_mask` (`0x21e3b`), past its 40-bit header
+`fpga_readback_mask`, past its 40-bit header
 (`fpga_readback_mask_header`), as the mask its readback is compared
 under (`structures.md`, "ROM tables").  That it is the same in every
 image fits a mask, which belongs to the part rather than the design.
@@ -301,9 +311,9 @@ designs:
 - The Z3817A's differs from the 58503A's in 3310 bytes and from the
   58503B's, the nearest, in 3292.
 
-The Z3817A's loader, `0x326c0`, is the Z3805A's `fpga_program`
-instruction for instruction, at its own addresses: its table is at
-`0x30ef8`, the count 1 then one entry, `0x2ffe4` to `0x30ef8`, and it
+The Z3817A's `fpga_program` is the Z3805A's instruction for
+instruction, at its own addresses: its `fpga_configurations` holds
+the count 1 then one entry, `0x2ffe4` to `0x30ef8`, and it
 prints the same messages.  It differs in three places: it sets PORTF
 bit 6 alone where the Z3805A sets bits 7 and 6 (`0x326f6`), its
 transfers hand the QSPI routines a first argument of `0xc` and `0x10`
@@ -311,11 +321,20 @@ where the Z3805A's hand 6 and 9 (`0x327d0`, `0x327f4`, `0x3280e`,
 `0x32830`; what the argument selects was not traced), and the flag it
 holds while it loads is at `0x102038`.
 
-The Z3805A 1.01.03's loader, `0x23854`, is the Z3805A 3543B's too, at
-its own addresses: its table is at `0x21f58`, the count 1 then one
-entry, `0x21044` to `0x21f58`.  Its one difference but addresses is
-the Z3817A's: it sets PORTF bit 6 alone (`0x2388a`); its QSPI
+The Z3805A 1.01.03's `fpga_program` is the Z3805A 3543B's too, at
+its own addresses: its `fpga_configurations` holds the count 1 then
+one entry, `0x21044` to `0x21f58`.  Its one difference but addresses
+is the Z3817A's: it sets PORTF bit 6 alone (`0x2388a`); its QSPI
 arguments are the 3543B's 6 and 9.
+
+<!-- address_tables.py fpga_setup fpga_program fpga_configurations fpga_readback_mask -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `fpga_setup` | `0x225aa` | `0x31d34` | `0x21c34` | `0x23820` | `0x22d70` | `0x350de` | `0x327b0` | `0x3268c` |
+| `fpga_program` | `0x225de` | `0x31d68` | `0x21c68` | `0x23854` | `0x22da4` | `0x35112` | `0x327e4` | `0x326c0` |
+| `fpga_configurations` | `0x20c2a` | `0x304bc` | `0x20cf0` | `0x21f58` | `0x21e2c` | `0x325ba` | `0x30ecc` | `0x30ef8` |
+| `fpga_readback_mask` | `0x20c39` | `0x304cb` | `0x20cff` | `0x21f67` | `0x21e3b` | `0x325c9` | `0x30edb` | `0x30f07` |
+<!-- end address_tables.py -->
 
 `cargo test -p smartclock-cli --test fpga_bitstreams` checks the
 offsets, the hashes (their first four bytes) and the byte differences
@@ -511,8 +530,7 @@ not say.
 
 The bus is not on D0 to D7: it has six of them (D1 to D6, P70 to P58)
 and P59 and P71 (RDY/BUSY) in place of D0 (P72) and D7 (P56).  That is
-consistent.  The firmware's loader, `fpga_program`
-(`0x22da4` in the Z3805A), shifts the bitstream out through the QSPI
+consistent.  The firmware's loader, `fpga_program`, shifts the bitstream out through the QSPI
 (devices 6 and 9, `structures.md`, "The QSPI's devices") with PROGRAM,
 INIT and DONE on the CPU's pins ("The FPGA bitstreams", above): slave
 serial mode's interface (**inferred**; the mode pins are the board's),

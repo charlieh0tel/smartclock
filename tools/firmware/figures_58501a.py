@@ -27,15 +27,14 @@ import argparse
 import hashlib
 import pathlib
 import re
-import subprocess
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'tools/firmware'))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import pforth_words  # noqa: E402
+from figures_check import (IMAGES, ROOT, Document, check_notice, dump_pforth, fault, faults,  # noqa: E402
+                           image_name, iob_blocks, listing, u16, u32, words)
 from lane_sums import lane_sums  # noqa: E402
 
-IMAGES = ROOT / 'third_party/firmware/images'
 IMAGE = IMAGES / '58501a-prototype/58501a-fiji_ege.bin'
 EEPROM = IMAGES / '58501a-prototype/58501a-eeprom.bin'
 IMAGE_3633 = IMAGES / '58503a-3633.bin'
@@ -43,8 +42,6 @@ IMAGE_3704 = IMAGES / '58503a-3704.bin'
 BITSTREAMS = IMAGES / 'fpga'
 BITSTREAM_3704 = BITSTREAMS / '58503a-z3801a.bit'
 DOCUMENT = ROOT / 'docs/firmware/58501a.md'
-NOTICE = ROOT / 'third_party/NOTICE'
-IOBDUMP = ROOT / 'tools/fpga/iobdump.js'
 
 BANK = 0x40000
 
@@ -163,21 +160,6 @@ LABELS = [
 
 NUMBERS = {3: 'three', 6: 'six'}
 
-faults = []
-
-
-def fault(text):
-    faults.append(text)
-
-
-def u16(data, offset):
-    return int.from_bytes(data[offset:offset + 2], 'big')
-
-
-def u32(data, offset):
-    return int.from_bytes(data[offset:offset + 4], 'big')
-
-
 def s32(data, offset):
     return int.from_bytes(data[offset:offset + 4], 'big', signed=True)
 
@@ -186,26 +168,6 @@ def sum_and_complement(data):
     """The other images' record_checksum: the byte sum and its complement."""
     total = sum(data) & 0xff
     return total << 8 | (0xff - total)
-
-
-def short_hash(path):
-    """A file's SHA-256 as third_party/NOTICE quotes one: first and last eight."""
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    return f'{digest[:8]}...{digest[-8:]}'
-
-
-class Document:
-    """The document's text, its whitespace folded, and what it must say."""
-
-    def __init__(self, path):
-        self.path = path
-        self.raw = path.read_text()
-        self.text = ' '.join(self.raw.split())
-
-    def need(self, sentence):
-        count = self.text.count(' '.join(sentence.split()))
-        if count != 1:
-            fault(f'{self.path.relative_to(ROOT)}: {count} times, not once: {sentence}')
 
 
 def check_rom(image, document):
@@ -253,29 +215,6 @@ def check_chip_selects(image, document):
     document.need(f'writes the chip selects from `{ours[0][0]:#x}` to `{ours[-1][0]:#x}`; the values it '
                   'writes are the 58503A 3633 boot code\'s, in the same order, the 3704\'s but for '
                   f'CSPAR0, `{here:#06x}` here and `{there:#06x}` there.')
-
-
-def dump_pforth(cli, path):
-    """smartclock-cli dump-pforth's words for an image: each table's names."""
-    run = subprocess.run([str(cli), 'dump-pforth', str(path)], capture_output=True, text=True)
-    if run.returncode != 0:
-        fault(f'dump-pforth {path.name} failed: {run.stderr.strip()}')
-        return None
-    tables = {}
-    for line in run.stdout.splitlines():
-        table, name, code = line.split(' ')
-        tables.setdefault(table, {})[name] = int(code, 16)
-    return tables
-
-
-def image_name(path):
-    """A production image's name as the documents give it: 58503a-3633 is 58503A 3633."""
-    model, revision = path.stem.split('-', 1)
-    return f'{model.upper()} {revision.upper()}'
-
-
-def words(names):
-    return ', '.join(f'`{name}`' for name in sorted(names))
 
 
 def check_pforth(document, cli):
@@ -337,10 +276,6 @@ def check_pforth(document, cli):
     for name, code in READ_WORDS.items():
         if dumped['diagnostic'].get(name) != code:
             fault(f'dump-pforth does not put {name} at {code:#x}')
-
-
-def listing(items):
-    return ', '.join(items[:-1]) + ' and ' + items[-1]
 
 
 def check_oncore(image, document):
@@ -411,20 +346,6 @@ def check_fpga(image, document, viewer):
         fault(f'{DOCUMENT.relative_to(ROOT)}: the pin table is not iobdump.js\'s:\n{table}')
 
 
-def iob_blocks(viewer, path):
-    """iobdump.js's configuration of each pad, by pin."""
-    run = subprocess.run(['node', str(IOBDUMP), str(viewer), str(path)],
-                         capture_output=True, text=True)
-    if run.returncode != 0:
-        fault(f'iobdump.js {path.name} failed: {run.stderr.strip()}')
-        return None
-    blocks = {}
-    for line in run.stdout.splitlines():
-        pin, _, _, configuration = line.split('\t')
-        blocks[pin] = configuration
-    return blocks
-
-
 def slot_sum(slot):
     """The configuration block's checksum: bytes +8 to +0x3f, the low 16 bits."""
     return sum(slot[8:SLOT_LENGTH]) & 0xffff
@@ -488,12 +409,6 @@ def check_code(image):
             fault(f'{IMAGE.name}: {text!r} not at {address:#x}')
 
 
-def check_notice():
-    notice = Document(NOTICE)
-    for path in (IMAGE, EEPROM):
-        notice.need(f'SHA-256 {short_hash(path)}')
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--viewer', type=pathlib.Path, required=True,
@@ -510,7 +425,7 @@ def main():
     check_fpga(image, document, arguments.viewer)
     check_eeprom(eeprom, image, document)
     check_code(image)
-    check_notice()
+    check_notice((IMAGE, EEPROM))
     for text in faults:
         print(f'{sys.argv[0]}: {text}', file=sys.stderr)
     return 1 if faults else 0

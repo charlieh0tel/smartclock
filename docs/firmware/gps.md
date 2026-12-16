@@ -1002,9 +1002,13 @@ the UT alone, ch. 6 pp. 6.80-6.81:
 `@@BomC` asks for the offset once (m 0) or on each update (1), and
 `@@BouC` gives the integer seconds between UTC and GPS time.  Until
 one comes the UTC offset is not known on the UT Plus path, which the
-VP path sets known itself.  UTC time mode appears to need it known
-(Z3816A function `0x4f93e`, its read at `0x4f9f8`; 58503B `0x57b38`):
-inferred.  So a UT Plus must answer `@@Bo`, with a nonzero offset.
+VP path sets known itself.  UTC time mode needs it known:
+`gps_receiver_status_update` takes the GPS reference as good in UTC
+mode only with it (Z3816A `0x4f9f8`, 58503B `0x51d36`), and
+`oncore_position_message` keeps the time's status UTC only with it
+(Z3816A `0x5578a`, 58503B `0x57b38`; `gps_receiver.c`,
+`gps_oncore.c`).  So a UT Plus must answer `@@Bo`, with a nonzero
+offset.
 The emulator's engine, the shared one, answers either mode with GPS
 time less UTC from its record, 18 by default, and in mode 1 sends it
 again at each change of the offset, which the emulator's fixed sky
@@ -2699,8 +2703,7 @@ displacement reaches offset 26, through any address register, indexed
 or not -- finds no other: nothing points into the record but its two
 descriptors (`0x570f0`, `0x573c0`), and the other reads in the GPS
 code at those displacements are of other blocks (`0x4cff0`,
-`0x4d1d2`, `0x4f0c2`, `0x5191c`).  A reader stepping a pointer, or a
-copy of the whole record, would still escape it.
+`0x4d1d2`, `0x4f0c2`, `0x5191c`).
 
 The same sweep over the Z3801A, Z3805A and both 58503A images finds
 the same.  Their programs ("Decoding") put the sawtooth one byte earlier, at
@@ -2712,8 +2715,11 @@ machine (Z3801A `0x4affc`, Z3805A `0x4b03e`, 3633 `0x4b600`, 3704
 `0x4b754`), which reads the flag, T-RAIM on or off, the solution
 status and the T-RAIM status, never the sawtooth; no other long in
 any of the four images points into the record.  So in every image the
-sawtooth is displayed and not applied, with the same caveat for
-stepped pointers and whole-record copies.
+sawtooth is displayed and not applied.  A sweep of displacements cannot
+see a reader that steps a pointer; the rewritten C can: in every
+image's, the field's one reader is the Time RAIM page's printer
+(`gps_reports.c`), and nothing copies the record whole but a warm
+restart's save and restore of it (`pllp.c`, `main.c`).
 
 ## Not known
 

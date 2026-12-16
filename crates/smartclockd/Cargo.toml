@@ -73,6 +73,7 @@ assets = [
     ["../../README.md", "usr/share/doc/smartclockmon/README.md", "644"],
     ["../../docs/screen-format-strings.md", "usr/share/doc/smartclockmon/screen-format-strings.md", "644"],
     ["../../docs/running.md", "usr/share/doc/smartclockmon/running.md", "644"],
+    ["../../docs/flasher.md", "usr/share/doc/smartclockmon/flasher.md", "644"],
     ["../../docs/firmware/README.md", "usr/share/doc/smartclockmon/firmware/README.md", "644"],
     ["../../docs/firmware/gps.md", "usr/share/doc/smartclockmon/firmware/gps.md", "644"],
     ["../../docs/firmware/interval.md", "usr/share/doc/smartclockmon/firmware/interval.md", "644"],

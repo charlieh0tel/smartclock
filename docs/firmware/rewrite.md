@@ -2750,7 +2750,7 @@ hand (`workflow_dispatch`), jobs of their own beside
 the Rust CI so that each fails alone: `make check-format-c`,
 `check-types`, `check-module-figures`, `check-scpi-tree`, `check-scpi-figures`,
 `check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
-`check-address-tables`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-softfloat`, `check-libc`,
+`check-address-tables`, `check-image-checks`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-softfloat`, `check-libc`,
 `check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-exports`,
 `check-ghidra-export`, `check-rename-functions`, `check-unchanged-verdicts`,
@@ -2874,6 +2874,34 @@ pages render (`fpga-comparison.md`, "Reproduce"); both need node and clone
 the XC3000 viewer at its pinned commit.  `make check-libc` runs each C
 library routine `libc.md` marks run at its Z3805A 3543B address and
 fails if one disagrees with C's (`tools/firmware/libc_check.py`).
+
+The checks that hold an image, and which images each runs for, as the
+firmware Makefile runs them without `IMAGE`: a target of an image's
+for its group's images, a target run once for the images its
+variable names, and `check-common` for each image whose export
+includes `common/`.  `check-image-checks` fails while the table is not
+what the Makefile gives, and `make image-checks` rewrites it
+(`tools/firmware/image_checks.py`).
+
+<!-- image_checks.py -->
+| Check | Holds | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ----- | ----- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `check-types` | its records' layouts | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-decompiled` | its export compiles to the image's bytes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-alone` | each hand-written file compiles alone | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-scpi-tree` | the SCPI trees as C are the image's | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-magic-numbers` | its C's magic numbers | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-rom-pointers` | its C's ROM pointers | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-link` | it links from hand-written C and assembly | yes | yes | yes | yes | yes | yes | yes | yes |
+| `report-decompiled` | each function agrees on the CPU | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-report-figures` | the documents' figures of it | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-image-diff` | its diffs against its bases | yes | yes | yes | yes | -- | yes | yes | yes |
+| `check-seed-names` | its names seeded from its base | yes | yes | yes | yes | -- | yes | yes | yes |
+| `check-comment-addresses` | the addresses its C's comments cite | yes | yes | yes | yes | -- | yes | yes | yes |
+| `check-common` | its C shared in `common/` | yes | yes | yes | yes | yes | yes | yes | yes |
+| `check-module-figures` | `modules.md`'s figures | -- | -- | -- | -- | yes | -- | -- | -- |
+| `check-libc` | C library routines against C | -- | -- | -- | -- | yes | -- | -- | -- |
+<!-- end image_checks.py -->
 
 A job for each FPGA image, `readings`, runs its long runs, `make
 -f tools/fpga/Makefile check-readings-of-IMAGE`, beside the rest: each

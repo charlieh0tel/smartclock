@@ -57,7 +57,7 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-comment-addresses check-common check-common-copies common-copies check-plain-names check-exports \
 	check-seed-names seed-names check-rename-functions rename-functions \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
-	check-chip-selects chip-selects check-address-tables address-tables check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
+	check-chip-selects chip-selects check-address-tables address-tables check-image-checks image-checks check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
 	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
 	check-unchanged check-unchanged-verdicts check-ghidra-export ghidra-export check-export-drift
 
@@ -330,6 +330,17 @@ check-address-tables:
 
 address-tables:
 	python3 -I $(ROOT)/tools/firmware/address_tables.py --write
+
+# Fail if docs/firmware/rewrite.md's table of the checks each image has,
+# between its markers, is not what this Makefile runs each check for
+# (tools/firmware/image_checks.py), or if image_checks.py fails its own
+# tests; image-checks rewrites it.
+check-image-checks:
+	python3 $(ROOT)/tools/firmware/test_image_checks.py
+	python3 -I $(ROOT)/tools/firmware/image_checks.py
+
+image-checks:
+	python3 -I $(ROOT)/tools/firmware/image_checks.py --write
 
 # Fail if a board file's chip-select attachments (boards/*.toml) are not
 # what its images' reset code programs (boards/README.md), if a

@@ -253,10 +253,11 @@ clears the cell and the console's start, `console_init`, sets it at
 once through `console_set_halt_hook`, so in practice the hook runs.
 The hook, `console_halt_hook`, sets the console task's priority to 26,
 down from the 50 it is created at (pSOS runs the higher number first),
-has the deferred-call routine, `spoo_run`, run the SCPI task's creator
-at priority 25 -- the creator the root task uses at boot, which looks
-the task up by name and creates and starts it -- clears the console's
-task id, `console_task_id`, and deletes the console task
+has the deferred-call routine, `spoo_run`, run at priority 25 a
+creator the root task uses at boot, which looks its task up by name
+and creates and starts it -- `scpi_task_create`, but in the Z3815A
+`sci_scpi_task_create`, the SCI session's (`0x23132`) -- clears the
+console's task id, `console_task_id`, and deletes the console task
 (`psos_delete`).  The new SCPI task, below the console's 26, cannot
 run until the console is gone.
 
@@ -291,14 +292,15 @@ SR = 2000, addr = 209E4E75`, the address a definition's last `!` and
 `pforth_dictionary_start`'s segment plus `0x1000`.  Stores typed as
 plain lines compile nothing.
 
-`halt` leaves one thing undone.  In the first five images the console does not
-close device 0 before deleting itself, whereas the SCPI task frees its
-buffer and closes its stream before handing over (`0x28fac` to
-`0x28fbc`).  The Z3815A's and 58503B's hooks add one call between
-setting the priority and handing back, `scpi_port_close`, which
+`halt` leaves one thing undone.  In the table's first five images and
+the Z3817A the console does not close device 0 before deleting itself,
+whereas the SCPI task frees its buffer and closes its stream before
+handing over (Z3801A `0x28fac` to `0x28fbc`).  The Z3815A's, 58503B's
+and Z3805A 1.01.03's hooks add one call between setting the priority
+and handing back, `scpi_port_close` (Z3805A 1.01.03 `0x130c0`), which
 passes device 0 and function code 2 to the `trap #4` device
-supervisor, a close (`de_close(0)`), so those two consoles close their
-device before they go.
+supervisor, a close (`de_close(0)`), so those three consoles close
+their device before they go.
 
 <!-- address_tables.py console_halt_hook_cell console_init console_set_halt_hook console_halt_hook spoo_run console_task_id psos_delete scpi_port_close -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
@@ -439,8 +441,9 @@ firmware drives two serial devices:
 
 - the processor's own SCI, with the message exchanges `sciR` and `sciW`
   and the driver strings at `0xba16` and `0x2f395`;
-- channel A of the 68681 DUART, `drta_send_message` and
-  `drta_get_byte` (`0x2df43`), the GPS receiver link described above.
+- channel A of the 68681 DUART, with `drta_send_message` and
+  `drta_get_byte` and the driver string at `0x2df43`, the GPS receiver
+  link described above.
 
 Channel B of the DUART buffers no data (`gps.md`, "The GPS receiver link"), its
 transmit register (`0x200017`) is written only by the loopback

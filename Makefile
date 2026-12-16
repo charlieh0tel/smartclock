@@ -240,10 +240,10 @@ PAGES_DIR ?= target/pages
 PAGES_DATA ?= target/pages-data
 HAND_PAGES := loop gps-architecture map55-4003 bench-sky-2026-10-03
 PAGES := fpga fpga-detail board-atlas block-diagram $(HAND_PAGES) pforth-models scpi-models coverage \
-	58501a-prototype emulator
+	58501a-prototype z3809a-prototype emulator
 NEW_PAGE := gps-architecture
 FEATURED_PAGE := emulator
-UNLISTED_PAGES := bench-sky-2026-10-03 58501a-prototype
+UNLISTED_PAGES := bench-sky-2026-10-03 58501a-prototype z3809a-prototype
 FORWARDING_PAGES := oncore-vp-test-points
 WIP_PAGES := block-diagram
 HERO_IMAGE :=
@@ -329,6 +329,17 @@ pforth-models:
 		--require-link https://www.eevblog.com/forum/testgear/prototype-hpagilent-gps-based-refererence-clocks-generator/ \
 		docs/firmware/58501a.md $(PAGES_DIR)/58501a-prototype.html
 
+# The Z3809A prototype's page, from docs/firmware/z3809a.md, as the
+# 58501A prototype's is: unlisted, its photos shown, and its figures
+# checked first by check-z3809a-figures.  Needs uv and what
+# check-z3809a-figures needs.
+z3809a-prototype: check-z3809a-figures
+	mkdir -p $(PAGES_DIR)
+	uv run -q tools/markdown_page.py --group firmware \
+		--description "The HP Z3809A, a prototype GPS measurements synchronization module of the SmartClock family: its photos, firmware image, FPGA pins and EEPROM, read from the owner's unit." \
+		--photos docs/images/z3809a-prototype \
+		docs/firmware/z3809a.md $(PAGES_DIR)/z3809a-prototype.html
+
 $(HAND_PAGES):
 	mkdir -p $(PAGES_DIR)
 	python3 -I tools/pages_copy.py docs/pages/$@.html $(PAGES_DIR)
@@ -363,6 +374,19 @@ check-58501a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
 	$(CARGO) build -q -p smartclock-cli
 	uv run -q tools/firmware/figures_58501a.py --viewer $(XC3000_VIEWER)/html \
+		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
+
+# The figures docs/firmware/z3809a.md quotes, recomputed as
+# check-58501a-figures recomputes the 58501A's, and its paths table
+# and counts from tools/firmware/image_diff.py against the Z3801A 3543.
+# Needs uv, node, git, cargo and m68k-linux-gnu binutils.  The
+# z3809a-prototype page runs it first, so .github/workflows/pages.yml's
+# build does.
+.PHONY: check-z3809a-figures
+check-z3809a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
+	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
+	$(CARGO) build -q -p smartclock-cli
+	uv run -q tools/firmware/figures_z3809a.py --viewer $(XC3000_VIEWER)/html \
 		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
 fpga-designs:

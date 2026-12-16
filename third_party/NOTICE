@@ -3,7 +3,7 @@ Third-party material
 
 The material listed under the headings below -- AMD, Fairchild,
 Furuno, Hewlett-Packard, the firmware images, the 58501A prototype,
-an experimental image, Microchip, Motorola, the Z3801A owner's
+the Z3809A prototype, an experimental image, Microchip, Motorola, the Z3801A owner's
 description, NIST, Philips, Texas Instruments and Xilinx -- is
 not part of this project, and the project's license does not apply to
 any of it.  Each document is the property of its copyright
@@ -449,6 +449,30 @@ His eight photos of the unit, in `docs/images/58501a-prototype/`, are
 his, not the project's, and the project's license does not apply to
 them either; their EXIF blocks are removed, their image data
 unchanged.
+
+The Z3809A prototype
+--------------------
+
+In `firmware/images/z3809a-prototype/`, apart from the production
+images above (`docs/firmware/z3809a.md`).  A prototype of the family,
+front panel "Z3809-68001 GPS MEASUREMENTS SYNCHRONIZATION MODULE",
+serial plate "PROTO #3", which answers *IDN? with
+HEWLETT-PACKARD,Z3809A,PROTO#3,ITAL_R_06-A.  The unit is the project
+owner's; its flash and EEPROM were read on the bench on 2026-12-15
+with smartclock-cli read-flash and read-eeprom, through the pForth
+console.
+
+  z3809a-ital_r_06.bin       Z3809A firmware, revision ITAL_R_06 (the
+                             string at 0x12e88).  Copyright
+                             Hewlett-Packard 1993.  512 KB from address
+                             0, as read; its lane sums hold.  SHA-256
+                             38558293...5ef355aa.
+  z3809a-eeprom.bin          its EEPROM, 8 KB, exactly as read, with
+                             the settings and log of its earlier life.
+                             SHA-256 d11c3d14...2c0b91c5.
+
+The owner's two photos of the unit, in `docs/images/z3809a-prototype/`,
+have their EXIF blocks removed, their image data unchanged.
 
 An experimental image
 ---------------------

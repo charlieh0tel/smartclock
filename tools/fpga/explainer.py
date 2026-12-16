@@ -222,7 +222,8 @@ the internal 1 PPS's printed period, on P83, or P78 in the Z3817A, over the test
 has every pin, role and difference side by side.  Only the 58503A's and Z3801A's
 bitstream is shared byte for byte.</p>
 <p>The 58501A, an early prototype, loads a design of its own, apart from these and not
-traced; <a href="58501a-prototype.html">its page</a> sets its pins against the 58503A's.</p>
+traced; <a href="58501a-prototype.html">its page</a> sets its pins against the 58503A's.
+So does the Z3809A, a later prototype; <a href="z3809a-prototype.html">its page</a> does the same.</p>
 </section>""")
 
     sections.append(f"""<section id="count">

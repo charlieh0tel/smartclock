@@ -29,17 +29,22 @@ jobs:
       # explainer decodes the bitstreams in node (web.yml's pin), with
       # the viewer cloned at its pinned commit, and runs the fast
       # simulations its waveforms come from in Icarus Verilog; the
-      # detail page draws from the same decodes.
-      - run: sudo apt-get update && sudo apt-get install -y libudev-dev iverilog
+      # detail page draws from the same decodes.  The Z3809A page's
+      # figure check runs tools/firmware/image_diff.py, which disassembles
+      # with the m68k binutils and sizes labels with the m68k gcc.
+      - run: sudo apt-get update && sudo apt-get install -y libudev-dev iverilog gcc-m68k-linux-gnu binutils-m68k-linux-gnu
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       # The pForth words page reads the images with
       # tools/firmware/pforth_words.py, whose Capstone `uv run` installs
       # from the script's inline metadata, as it does the markdown-it-py
-      # of tools/markdown_page.py, which renders the 58501A's page, and
-      # the Capstone of tools/firmware/figures_58501a.py, which checks
-      # that page's figures first; uv is firmware.yml's pin.
+      # of tools/markdown_page.py, which renders the 58501A prototype's and the
+      # Z3809A's pages, and the Capstone of tools/firmware/figures_58501a.py,
+      # which checks the 58501A prototype's page's figures first, as
+      # tools/firmware/figures_z3809a.py checks the Z3809A's, with
+      # tools/firmware/image_diff.py and the m68k binutils above; uv is
+      # firmware.yml's pin.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.2"
@@ -48,6 +53,7 @@ jobs:
             tools/firmware/pforth_words.py
             tools/markdown_page.py
             tools/firmware/figures_58501a.py
+            tools/firmware/figures_z3809a.py
       - run: node --version && iverilog -V | head -n 1 && uv --version
       # The emulator's page builds smartclock-emu-web for wasm32 and binds
       # it with the wasm-bindgen CLI at the crate's exact version, the

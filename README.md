@@ -227,7 +227,9 @@ Without a receiver, use the simulator; every tool takes
 `smartclock-sim rfc2217://127.0.0.1:5025` serves RFC 2217 instead,
 where a client is heard only at the receiver's line settings
 (`--baud`, `--framing`, the model's factory settings by default), so
-the probe for them can be tried without a serial server.
+the probe for them can be tried without a serial server.  The
+58503A's port queries, `:SYSTem:COMMunicate:SERial1:BAUD?` and
+`:PARity?`, answer those settings, raw or RFC 2217.
 
 Or boot a receiver's own firmware in the emulator: `make
 emulate` runs the Z3805A 3543B with its host port on the terminal, and

@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 
 use smartclock::command::CommandId;
+use smartclock::types::Framing;
 
 /// Where the simulated receiver holds and reports itself: 45 N, 100 W,
 /// 50 m, in the 58503A's answer to `:GPS:POSition?`.
@@ -74,10 +75,13 @@ pub struct Settings {
     /// `:STATus ... NTRansition`.
     pub negative: Masks,
     /// Port 1's bits per second, which the 58503A keeps in its parameter
-    /// record, not its NV register (`save_parameter_record`); its parity,
-    /// pacing and duplex answer as the bench 58503A's do
+    /// record, not its NV register (`save_parameter_record`); its pacing
+    /// and duplex answer as the bench 58503A's do
     /// (docs/sessions/58503a-3704-probe-03.txt).
     pub baud: u32,
+    /// Port 1's framing, kept with its rate: `:PARity?` answers `NONE`
+    /// for 8N1 and `ODD` for 7O1 (097-59551-02 5-84).
+    pub framing: Framing,
 }
 
 impl Default for Settings {
@@ -118,6 +122,7 @@ impl Default for Settings {
                 powerup: 0,
             },
             baud: 19_200,
+            framing: Framing::EightNone,
         }
     }
 }
@@ -170,7 +175,13 @@ impl Settings {
             CommandId::HoldoverNegativeTransition => mask(self.negative.holdover),
             CommandId::PowerupNegativeTransition => mask(self.negative.powerup),
             CommandId::CommBaud => format!("{:+}", self.baud),
-            CommandId::CommParity | CommandId::CommPace => "NONE".to_owned(),
+            CommandId::CommParity => match self.framing.odd_parity() {
+                None => "NONE",
+                Some(true) => "ODD",
+                Some(false) => "EVEN",
+            }
+            .to_owned(),
+            CommandId::CommPace => "NONE".to_owned(),
             CommandId::CommFduplex => "1".to_owned(),
             _ => return None,
         })
@@ -348,8 +359,21 @@ fn position(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use smartclock::types::BaudRate;
+    use smartclock::types::Framing;
+
     use super::SIMULATED_POSITION;
     use crate::receiver::Receiver;
+
+    /// The port's queries answer the line the receiver is put at, not
+    /// what it would otherwise keep.
+    #[test]
+    fn the_port_queries_answer_the_line_it_is_at() {
+        let mut receiver = Receiver::default().at_line(BaudRate::B9600, Framing::SevenOdd);
+        let mut answer = |command: &str| receiver.respond(command).lines;
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:BAUD?"), ["+9600"]);
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:PARity?"), ["ODD"]);
+    }
 
     /// Each set lands where its query reads it, a position rewritten as
     /// the receiver answers it, and a set out of range changes nothing.

@@ -36,13 +36,15 @@ struct Cli {
     /// Which receiver to be.
     #[arg(long, value_enum, default_value_t = Model::Hp58503a)]
     model: Model,
-    /// The receiver's bits per second, for RFC 2217: by default the
-    /// model's factory setting, 9600, or 19200 on the Z3801A and the
-    /// Z3817A.  Raw TCP passes bytes whatever it is.
+    /// The receiver's bits per second, for RFC 2217, and what the
+    /// 58503A's `:SYSTem:COMMunicate:SERial1:BAUD?` answers: by default
+    /// the model's factory setting, 9600, or 19200 on the Z3801A and
+    /// the Z3817A.  Raw TCP passes bytes whatever it is.
     #[arg(long, value_parser = baud)]
     baud: Option<BaudRate>,
-    /// The receiver's framing, `8N1` or `7O1`, for RFC 2217: by default
-    /// the model's, 8N1, or 7O1 on the Z3801A and the Z3817A.
+    /// The receiver's framing, `8N1` or `7O1`, for RFC 2217, and what
+    /// the 58503A's `:SYSTem:COMMunicate:SERial1:PARity?` answers: by
+    /// default the model's, 8N1, or 7O1 on the Z3801A and the Z3817A.
     #[arg(long)]
     framing: Option<Framing>,
     /// Report a fault: EFC near full scale, in holdover.
@@ -142,7 +144,8 @@ fn main() -> std::io::Result<()> {
             Model::Hp58503a => receiver,
             Model::Z3801a => receiver.as_z3801a(),
             Model::Z3817a => receiver.as_z3817a(),
-        };
+        }
+        .at_line(baud, framing);
         for (code, message) in &cli.queue_error {
             receiver.queue_error(*code, message);
         }

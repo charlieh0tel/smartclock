@@ -10,11 +10,11 @@ The image has one way to restart the processor from software: `trap
 `0x20000`) masks interrupts, runs `shutdown` -- which turns off
 the GPT and QSM interrupt sources at `0xfff920` and `0xfffc1a` to
 `0xfffc1f`, clears SCCR1 so the SCI stops, and calls `duart_stop` --
-then executes the `RESET` instruction, reloads the VBR, and jumps
-through the primary's own reset vector (`0x20004`) to its reset code
-at `0x2466e`.  It does not go through the boot ROM's vector at address
-4, so the boot code at `0x550`, and the flash checksums it runs, are
-skipped.  RSR then shows SYS alone.
+then executes the `RESET` instruction, reloads the VBR and the stack
+pointer (`0x20000`), and jumps through the primary's own reset vector
+(`0x20004`) to its reset code at `0x2466e`.  It does not go through
+the boot ROM's vector at address 4, so the boot code at `0x550`, and
+the flash checksums it runs, are skipped.  RSR then shows SYS alone.
 
 Every primary's `trap #12` handler has that shape; the shutdown
 routine also stops the PIT (PICR to `0x0042`) and disables both DUART
@@ -33,9 +33,9 @@ through the boot ROM's vector 43:
 | Z3805A 1.01.03 | `0x14cba` | `0x14cca` | `0x1221c` | `0x14820` |
 | Z3817A 3752 | `0x24972` | `0x24982` | `0x221ec` | `0x244d8` |
 
-The 58503B's `trap #12` also reloads the stack pointer from its
-table's first entry (`movea.l (A0),A7`) before jumping through the
-reset vector; the others only jump.
+The 58503B's, the Z3805A 1.01.03's and the Z3817A's handlers read the
+two entries through the VBR's value in A0 (`movea.l (A0),A7`); the others
+read them at their absolute addresses.
 
 <!-- address_tables.py shutdown duart_stop -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
@@ -49,19 +49,21 @@ restores it -- the τ block, the loop block, the health records -- only
 when four things hold: the region's checksum is good, RSR shows
 neither an external nor a power-up reset (`RSR & 0xc0` is zero; a
 software, halt-monitor or loss-of-clock reset passes), the flag word at
-`0x100002` is 1, and, on the 58503A, Z3816A, Z3815A and 58503B, a
-settings byte, `nv_settings_defaulted`, is clear (3633's `0x102270`;
+`0x100002` is 1, and, in every image but the Z3801A's and the Z3805A
+3543B's, a settings byte, `nv_settings_defaulted`, is clear (3633's `0x102270`;
 each tested just after the first read of RSR).  The settings byte records that the
 last start-up found neither EEPROM settings record good: the Z3816A's
-loader (`0x42080`) clears it, reads the record at `nv_records` and then
-the second, rewriting the first from the second when only the second
-is good, and sets the byte only when both fail and the ROM defaults
-(`nv_records_valid`) are loaded; each of the other images clears and sets
-its byte the same way beside its `nv_records` load (3633 `0x324f0`,
-`0x3251a`; 3704 `0x327b2`, `0x327dc`; Z3815A `0x46f14`, `0x46f3e`;
-58503B `0x42aae`, `0x42ada`).  So after a start-up that lost its
-settings, the next restart is cold too.  With the checksum good and the flag 0, a
-second branch loads the ROM defaults; on those four models that branch
+loader, `nv_restore`, clears it (`0x42098`), reads the record at
+`nv_records` and then the second, rewriting the first from the second
+when only the second is good, and sets the byte (`0x420c2`) only when
+both fail and the ROM defaults (`nv_settings_defaults`) are loaded;
+each of the other images clears and sets its byte the same way beside
+its `nv_records` load (3633 `0x324f0`, `0x3251a`; 3704 `0x327b2`,
+`0x327dc`; Z3815A `0x46f14`, `0x46f3e`; 58503B `0x42aae`, `0x42ada`;
+Z3805A 1.01.03 `0x34718`, `0x34742`; Z3817A `0x4362a`, `0x43654`).
+So after a start-up that lost its settings, the next restart is cold
+too.  With the checksum good and the flag 0, a second branch loads the
+ROM defaults; in those images that branch
 also requires RSR to be exactly SYS, which `RESET` gives.  Anything else is a cold start, which also
 pulses PE6, the FPGA's PROGRAM line (`0x22e30`; `outputs.md`, "The FPGA
 bitstreams").  The checksum is an 8-bit sum stored as sum and
@@ -129,13 +131,14 @@ the Z3817A's (`../scpi/`); the Z3801A's image has the same `:SYSTem:PRESet` acti
 older refuses it, which matches: on 2026-09-27 the bench Z3801A (3543)
 and Z3805A (3543B) both refused it.
 
-<!-- address_tables.py preserved_region nv_settings_defaulted nv_records nv_records_valid warm_start scpi_action_SYSTem_PON power_on_reset scpi_action_SYSTem_PRESet nv_clear_and_reset clear_nv nv_slot_erase eeprom_write_byte pllc_request_b pllc_exchange validate_or_doaction validate_num toggle_change pllc_request_c request_and_wait pll_scpi_receive pll_scpi_waiting_task pll_scpi_signal_delay holdover_initiate temporary_hold_set scpi_action_SOURce_GPSystem_POSition douglas_finish_request -->
+<!-- address_tables.py preserved_region nv_settings_defaulted nv_records nv_restore nv_settings_defaults warm_start scpi_action_SYSTem_PON power_on_reset scpi_action_SYSTem_PRESet nv_clear_and_reset clear_nv nv_slot_erase eeprom_write_byte pllc_request_b pllc_exchange validate_or_doaction validate_num toggle_change pllc_request_c request_and_wait pll_scpi_receive pll_scpi_waiting_task pll_scpi_signal_delay holdover_initiate temporary_hold_set scpi_action_SOURce_GPSystem_POSition douglas_finish_request -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `preserved_region` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` | `0x100000` |
 | `nv_settings_defaulted` | `0x102276` | `0x1029b4` | -- | `0x102a16` | -- | `0x102652` | `0x10262c` | `0x1024b0` |
 | `nv_records` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` |
-| `nv_records_valid` | `0x32b62` | `0x42e8a` | -- | `0x34ac8` | -- | `0x472c4` | `0x42448` | `0x439da` |
+| `nv_restore` | `0x32796` | `0x42a8c` | `0x31630` | `0x346fc` | `0x3282c` | `0x46ef8` | `0x4207c` | `0x4360e` |
+| `nv_settings_defaults` | -- | `0x407d2` | `0x2f860` | `0x323c2` | `0x30966` | `0x44cb8` | `0x4018e` | `0x4146e` |
 | `warm_start` | `0x1039af` | -- | `0x10365b` | -- | `0x1037df` | `0x104355` | `0x103d41` | `0x103ea1` |
 | `scpi_action_SYSTem_PON` | `0x413fa` | `0x45afc` | -- | `0x413aa` | -- | `0x49f00` | `0x44ca0` | `0x45dc0` |
 | `power_on_reset` | `0x45e94` | `0x4ae3e` | -- | `0x4675e` | -- | `0x4f528` | `0x496f8` | `0x4b200` |

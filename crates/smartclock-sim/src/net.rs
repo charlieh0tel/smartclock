@@ -53,7 +53,7 @@ pub fn serve(mut stream: TcpStream, mut port: impl Read + Write) -> std::io::Res
 
 /// Serve `port` to an RFC 2217 client until it closes the connection:
 /// bytes pass between them only while the client's line settings agree
-/// with those `receiver` says `port` is at ([`agree`]), and are lost
+/// with those `receiver` says `port` is at (`agree`), and are lost
 /// otherwise, as on a line whose ends disagree.  Nothing models the
 /// garbage such a line would carry.  `None` from `receiver` is a line
 /// no client's settings agree with.  A change of settings, the

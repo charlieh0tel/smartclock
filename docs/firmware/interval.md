@@ -141,13 +141,13 @@ with Ghidra 12.1.3, the `SYNChronization` and `PTIMe` forms share a
 query handler that returns the float mean of ten one-second readings,
 tagged `0xfff6`, while its flag is set; the `DIAGnostic` form has its
 own handler, which returns the latest reading, a double converted to
-float, with the tag stored beside it; one routine counts readings to
-ten and stores the mean.  Each of them also holds the 1.0e-7 tick
-constant (`0x3e7ad7f29abcaf48`) and the FPGA port `0x304000` and
-calibration block `0x400080` addresses.  In each, the mean and its flag
-(`interval_mean`, `interval_mean_flag`) sit four bytes apart, the
-reading and its flag eight (`interval_reading`), and the averaging
-routine is `pll_normal` ("What the query returns").  The Z3805A
+float, with the tag stored beside it; `pll_normal` and `startup_pll`
+each count readings to ten and store the mean.  Each image also holds
+the 1.0e-7 tick constant (`0x3e7ad7f29abcaf48`) and the FPGA port
+`0x304000` and calibration block `0x400080` addresses.  In each, the
+mean and its flag (`interval_mean`, `interval_mean_flag`) sit four
+bytes apart, and the reading and its flag eight (`interval_reading`)
+("What the query returns").  The Z3805A
 1.01.03's and the Z3817A's handlers are not compared here.
 
 | Image | `:SYNC:TINT?` handler | `:DIAG:PTIM:TINT?` handler |
@@ -166,18 +166,22 @@ Two differences:
   the run when the count reaches the byte at `0x1032ae` rather than
   ten; the one routine that writes that byte, an initializer
   (`pll_init`), sets it to 10.  So the mean is still of ten readings.
-- **Fine acquisition writes the mean too in 3704 and the 58503B.**
-  The state machine that prints `i= %d, ti= %.1f, ...` (`loop.md`,
-  "Fine acquisition"), `fine`, stores into the mean and sets its flag
-  in those images.  What it stores is for the loop to say.  The
-  Z3815A's mean has four more writers: `fine`, `startup_pll`,
-  `holdover` and `n3_lock_pll`
-  (`third_party/firmware/rewritten/z3815a-4010/pll_stages.c`); in the
-  other images the reference search found only the averaging routine,
-  and in the Z3816A a further writer of the flag, `pllp_task`, which
-  clears it as the task starts.
+- **Other stages write the mean too.**  In every image `startup_pll`
+  averages its ten-second blocks and stores the mean as `pll_normal`
+  does, and `holdover` stores its own block's mean and sets or clears
+  the flag.  In 3704, the 58503B, the Z3805A 1.01.03, the Z3815A and
+  the Z3817A, `fine`, the state machine that prints
+  `i= %d, ti= %.1f, ...` (`loop.md`, "Fine acquisition"), stores the
+  mean of its fit's readings and sets the flag, and `enter_holdover`
+  and `powerup` clear the flag; the Z3815A's `fine` stores single
+  readings too, and its `n3_lock_pll` writes the mean
+  (`third_party/firmware/rewritten/z3815a-4010/pll_stages.c`).  In
+  every image `pllp_task` clears the flag as the task starts; so do
+  `pll_stage_status` in the Z3801A, the Z3805A 3543B and the Z3816A,
+  and `fine_sync_adjust` and `sync_perform` in the 58503B, the Z3805A
+  1.01.03 and the Z3817A.
 
-<!-- address_tables.py pll_init fine startup_pll holdover n3_lock_pll pllp_task -->
+<!-- address_tables.py pll_init fine startup_pll holdover n3_lock_pll pllp_task pll_stage_status enter_holdover powerup fine_sync_adjust sync_perform -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `pll_init` | `0x475ac` | `0x4c6de` | `0x4739c` | `0x47e54` | `0x473d2` | `0x50b4c` | `0x4af24` | `0x4c9a0` |
@@ -186,4 +190,9 @@ Two differences:
 | `holdover` | `0x43ab8` | `0x488ba` | `0x43abc` | `0x441d8` | `0x43a90` | `0x4ce18` | `0x473de` | `0x48b58` |
 | `n3_lock_pll` | -- | -- | -- | -- | -- | `0x519ce` | -- | -- |
 | `pllp_task` | `0x47716` | `0x4c84e` | `0x474f2` | `0x47fc4` | `0x47528` | `0x50d06` | `0x4b088` | `0x4cb34` |
+| `pll_stage_status` | `0x466c4` | `0x4b76a` | `0x464ee` | `0x470a8` | `0x46524` | `0x4fe02` | `0x4a018` | `0x4ba32` |
+| `enter_holdover` | `0x4396e` | `0x48768` | `0x439a6` | `0x44090` | `0x4397a` | `0x4cc8c` | `0x47296` | `0x48a10` |
+| `powerup` | `0x46072` | `0x4b102` | `0x45ec6` | `0x469c2` | `0x45e8e` | `0x4f76a` | `0x498a8` | `0x4b3d6` |
+| `fine_sync_adjust` | `0x44fb2` | `0x49f76` | `0x44eba` | `0x45894` | `0x44e8e` | `0x4e48e` | `0x48888` | `0x4a1b8` |
+| `sync_perform` | `0x45082` | `0x4a050` | `0x44f8a` | `0x4596e` | `0x44f5e` | `0x4e55e` | `0x48958` | `0x4a292` |
 <!-- end address_tables.py -->

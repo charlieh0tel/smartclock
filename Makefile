@@ -434,7 +434,8 @@ check-pages: pages
 # third_party/firmware/Makefile runs, alone or from here by name, for
 # IMAGE=... or every image: the C's format, the layouts, the
 # decompiled C, each image's link from the hand-written C and assembly
-# alone, the SCPI trees, the module, pForth and report figures,
+# alone, the SCPI trees, the module, pForth and report figures, the
+# table of each image's checks,
 # the 58503A's and Z3801A's diffs against the Z3805A and the names
 # seeded from them, the addresses their C cites from the Z3805A's,
 # the function check's reading of the status
@@ -469,7 +470,7 @@ FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-al
 	scpi-tree check-scpi-tree handlers check-module-figures module-figures check-image-diff image-diff \
 	check-seed-names seed-names check-rename-functions rename-functions check-comment-addresses check-common check-common-copies common-copies check-plain-names check-exports \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
-	check-chip-selects chip-selects check-address-tables address-tables check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
+	check-chip-selects chip-selects check-address-tables address-tables check-image-checks image-checks check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
 	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \
 	check-gps-fields gps-fields check-softfloat check-libc reported-images check-unchanged check-unchanged-verdicts check-ghidra-export
 .PHONY: $(FIRMWARE_TARGETS)

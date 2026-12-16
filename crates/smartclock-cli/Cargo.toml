@@ -65,6 +65,7 @@ assets = [
     ["../../README.md", "usr/share/doc/smartclock-utils/README.md", "644"],
     ["../../docs/commands.md", "usr/share/doc/smartclock-utils/commands.md", "644"],
     ["../../docs/scpi/z3801-keywords.md", "usr/share/doc/smartclock-utils/z3801-keywords.md", "644"],
+    ["../../docs/flasher.md", "usr/share/doc/smartclock-utils/flasher.md", "644"],
     ["../../docs/firmware/console.md", "usr/share/doc/smartclock-utils/firmware/console.md", "644"],
     ["../../docs/firmware/restart.md", "usr/share/doc/smartclock-utils/firmware/restart.md", "644"],
 ]

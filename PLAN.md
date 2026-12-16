@@ -1156,7 +1156,7 @@ project does not have.  Method, scope, figures and toolchain:
   `analysis/` under `third_party/`, though they are derived from the
   vendor images rather than vendor material, is deliberate: they are
   about those images and inseparable from them.  A unit that is not a
-  production model, the contributed 58501A, goes under
+  production model, the contributed 58501A prototype, goes under
   `images/58501a-prototype/`, its photos under
   `docs/images/58501a-prototype/`, with a document of its own and no
   row in any table of the models, so that no tool or check over the

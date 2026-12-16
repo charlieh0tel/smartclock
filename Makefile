@@ -364,7 +364,7 @@ check-fpga-decoder: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 	python3 -I tools/fpga/xact/roundtrip.py $(XC3000_VIEWER)/html
 
 # The figures docs/firmware/58501a.md quotes, recomputed from the
-# 58501A's image and EEPROM, its FPGA pins from tools/fpga/iobdump.js
+# 58501A prototype's image and EEPROM, its FPGA pins from tools/fpga/iobdump.js
 # with the same viewer, and its pForth words from smartclock-cli
 # dump-pforth; and the SHA-256s third_party/NOTICE gives them.  Needs
 # uv, node, git and cargo.  The 58501a-prototype page runs it first,
@@ -377,7 +377,7 @@ check-58501a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
 # The figures docs/firmware/z3809a.md quotes, recomputed as
-# check-58501a-figures recomputes the 58501A's, and its paths table
+# check-58501a-figures recomputes the 58501A prototype's, and its paths table
 # and counts from tools/firmware/image_diff.py against the Z3801A 3543.
 # Needs uv, node, git, cargo and m68k-linux-gnu binutils.  The
 # z3809a-prototype page runs it first, so .github/workflows/pages.yml's

@@ -2879,7 +2879,8 @@ The checks that hold an image, and which images each runs for, as the
 firmware Makefile runs them without `IMAGE`: a target of an image's
 for its group's images, a target run once for the images its
 variable names, and `check-common` for each image whose export
-includes `common/`.  `check-image-checks` fails while the table is not
+includes `common/`.  An image's document cites this table rather than
+list its checks.  `check-image-checks` fails while the table is not
 what the Makefile gives, and `make image-checks` rewrites it
 (`tools/firmware/image_checks.py`).
 

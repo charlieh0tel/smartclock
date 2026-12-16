@@ -1,8 +1,8 @@
-# The Z3805A 3543B in C: method and verification
+# The firmware in C: method and verification
 
-The Z3805A 3543B firmware (CPU32, MC68331) as hand-written C, and how
-that C is checked against the image.  Each step is detailed elsewhere;
-this says what each is and where.
+The firmware (CPU32, MC68331) as hand-written C, and how that C is
+checked against the image; the figures below are the Z3805A 3543B's.
+Each step is detailed elsewhere; this says what each is and where.
 
 ## In short
 

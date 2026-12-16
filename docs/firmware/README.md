@@ -103,7 +103,7 @@ seven Oncore images' message tables and request scripts in `oncore/`.
 
 ## Contents
 
-- [The Z3805A 3543B in C: method and verification](rewrite.md), the
+- [The firmware in C: method and verification](rewrite.md), the
   method: the decompilation, the hand-written C, its checks and CI
 - [The GPS receiver link](gps.md)
 - [Oncore message tables](oncore/README.md)

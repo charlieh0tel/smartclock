@@ -1,0 +1,298 @@
+scpi > *IDN?
+HEWLETT-PACKARD,Z3809A,PROTO#3,ITAL_R_06-A
+scpi > :SYSTEM:STATUS?
+------------------------------- Receiver Status -------------------------------
+ 
+SYNCHRONIZATION ........................................... [ Outputs Invalid ]
+SmartClock Mode ___________________________   Reference Outputs _______________
+   Locked to GPS                              TFOM     9             FFOM     3
+   Recovery                                   1PPS TI  --
+   Holdover                                   HOLD THR 1.000 us
+>> Power-up: GPS acquisition                  Holdover Uncertainty ____________
+                                              Predict  --
+                                                
+ACQUISITION .......................................... [ GPS 1PPS CLK Invalid ]
+Satellite Status __________________________   Time ____________________________
+Tracking: 2        Not Tracking: 4            LOCAL    03:53:13 [?] 04 Jan 1995
+PRN  El  Az   SS   PRN  El  Az                1PPS CLK Invalid: inacc position
+ 21  -- ---   49   *15  -- ---                ANT DLY  270 ns
+ 25  -- ---   38   *20  -- ---                Position ________________________
+                   *26  -- ---                MODE     Survey:      0% complete
+                   *28  -- ---                         Suspended: track <4 sats
+                                              INIT LAT N  37:16:04.211
+                                              INIT LON W 121:58:36.246
+ELEV MASK 10 deg   *attempting to track       INIT HGT          +84.72 m  (MSL)
+HEALTH MONITOR ...................................................... [ ERROR ]
+Self Test: Err | Int Pwr: Err  Oven Pwr: OK   OCXO: OK   EFC: OK   GPS Rcv: OK 
+scpi > scpi > 
+scpi > *IDN?
+HEWLETT-PACKARD,Z3809A,PROTO#3,ITAL_R_06-A
+scpi > :SYSTEM:STATUS?
+------------------------------- Receiver Status -------------------------------
+ 
+SYNCHRONIZATION ........................................... [ Outputs Invalid ]
+SmartClock Mode ___________________________   Reference Outputs _______________
+   Locked to GPS                              TFOM     9             FFOM     3
+   Recovery                                   1PPS TI  --
+   Holdover                                   HOLD THR 1.000 us
+>> Power-up: GPS acquisition                  Holdover Uncertainty ____________
+                                              Predict  --
+                                                
+ACQUISITION .......................................... [ GPS 1PPS CLK Invalid ]
+Satellite Status __________________________   Time ____________________________
+Tracking: 0        Not Tracking: 0            LOCAL    13:59:47 [?] 01 Jan 1995
+                                              1PPS CLK Invalid: not tracking
+                                              ANT DLY  270 ns
+                                              Position ________________________
+                                              MODE     Survey:      0% complete
+                                                       Suspended: track <4 sats
+                                              INIT LAT N  37:16:04.211
+                                              INIT LON W 121:58:36.246
+ELEV MASK 10 deg                              INIT HGT          +84.72 m  (MSL)
+HEALTH MONITOR ...................................................... [ ERROR ]
+Self Test: Err | Int Pwr: OK   Oven Pwr: OK   OCXO: OK   EFC: OK   GPS Rcv: OK 
+scpi > :STATus:OPERation:HARDware:CONDition?
++1
+scpi > :DIAGnostic:LOG:READ:ALL?
+Log status: Full
+
+Log 001:19950909.00:00:18:  Log cleared
+Log 002:19950909.02:48:14:  GPS lock started
+Log 003:19950909.00:00:00:  Power on
+Log 004:19950909.00:00:00:  Power on
+Log 005:19950913.13:20:41:  GPS lock started
+Log 006:19950913.14:45:38:  Holdover started, GPS
+Log 007:19950913.14:46:21:  GPS lock started
+Log 008:19950913.02:00:00:  Power on
+Log 009:19950918.13:38:43:  GPS lock started
+Log 010:19950918.14:44:56:  Holdover started, temporary
+Log 011:19950918.14:45:09:  GPS lock started
+Log 012:19950918.15:39:43:  Position hold mode started
+Log 013:19950920.13:50:07:  Holdover started, temporary
+Log 014:19950920.13:50:20:  GPS lock started
+Log 015:19950920.13:53:03:  Holdover started, temporary
+Log 016:19950920.13:53:29:  GPS lock started
+Log 017:19950920.14:03:06:  Holdover started, temporary
+Log 018:19950920.14:03:19:  GPS lock started
+Log 019:19950920.14:03:34:  Holdover started, temporary
+Log 020:19950920.14:03:47:  GPS lock started
+Log 021:19950920.02:00:00:  Power on
+Log 022:19950920.15:47:19:  GPS lock started
+Log 023:19950920.17:46:18:  Position hold mode started
+Log 024:19950921.16:12:59:  Holdover started, temporary
+Log 025:19950921.16:15:43:  GPS lock started
+Log 026:19950921.16:21:36:  Holdover started, temporary
+Log 027:19950921.16:24:20:  GPS lock started
+Log 028:19950921.17:16:55:  Holdover started, temporary
+Log 029:19950921.17:17:08:  GPS lock started
+Log 030:19951004.12:16:18:  Holdover started, GPS
+Log 031:19951004.02:00:00:  Power on
+Log 032:19951004.02:00:00:  Power on
+Log 033:19960613.15:05:35:  GPS lock started
+Log 034:19960613.17:05:46:  Position hold mode started
+Log 035:19960613.19:33:46:  Holdover started, GPS
+Log 036:19960613.02:00:00:  Power on
+Log 037:19960613.02:00:00:  Power on
+Log 038:19960613.02:00:00:  Power on
+Log 039:19990331.22:41:02:  GPS lock started
+Log 040:19990401.00:29:48:  Holdover started, GPS
+Log 041:19990401.00:31:11:  GPS lock started
+Log 042:19990401.00:40:48:  Position hold mode started
+Log 043:19990331.02:00:00:  Power on
+Log 044:19990401.21:12:32:  GPS lock started
+Log 045:19990401.23:05:19:  Position hold mode started
+Log 046:19990405.17:30:38:  Holdover started, GPS
+Log 047:19990405.02:00:00:  Power on
+Log 048:19990405.17:46:40:  GPS lock started
+Log 049:19990405.17:51:40:  Holdover started, GPS
+Log 050:19990405.17:53:43:  GPS lock started
+Log 051:19990405.19:43:49:  Position hold mode started
+Log 052:19990405.22:16:30:  Holdover started, GPS
+Log 053:19990405.02:00:00:  Power on
+Log 054:19990405.02:00:00:  Power on
+Log 055:19990405.23:13:32:  GPS lock started
+Log 056:19990406.01:12:37:  Position hold mode started
+Log 057:19990406.21:34:53:  Holdover started, GPS
+Log 058:19990406.02:00:00:  Power on
+Log 059:19990406.02:00:00:  Power on
+Log 060:19990503.06:41:03:  GPS lock started
+Log 061:19990503.09:47:40:  Position hold mode started
+Log 062:19990503.02:00:00:  Power on
+Log 063:19990503.02:00:00:  Power on
+Log 064:19990503.18:28:43:  GPS lock started
+Log 065:19990503.19:16:54:  Holdover started, TI limit exceeded
+Log 066:19990503.19:18:22:  GPS lock started
+Log 067:19990503.22:10:12:  Position hold mode started
+Log 068:19990729.02:00:00:  Power on
+Log 069:19990805.07:52:44:  GPS lock started
+Log 070:19990805.08:13:55:  Holdover started, TI limit exceeded
+Log 071:19990805.08:16:19:  GPS lock started
+Log 072:19990805.08:19:00:  Holdover started, TI limit exceeded
+Log 073:19990805.08:20:28:  GPS lock started
+Log 074:19990805.11:13:09:  Position hold mode started
+Log 075:19990805.11:33:55:  Holdover started, GPS
+Log 076:19990805.11:35:08:  GPS lock started
+Log 077:19990806.01:13:39:  Holdover started, GPS
+Log 078:19990806.01:14:32:  GPS lock started
+Log 079:19990806.11:28:05:  Holdover started, GPS
+Log 080:19990806.11:31:38:  GPS lock started
+Log 081:19990807.01:08:32:  Holdover started, GPS
+Log 082:19990807.01:10:15:  GPS lock started
+Log 083:19990809.00:24:05:  Holdover started, GPS
+Log 084:19990808.02:00:00:  Power on
+Log 085:19990809.00:58:59:  GPS lock started
+Log 086:19990809.03:57:21:  Holdover started, TI limit exceeded
+Log 087:19990809.03:58:49:  GPS lock started
+Log 088:19990809.04:04:07:  Position hold mode started
+Log 089:19990814.17:52:10:  Holdover started, GPS
+Log 090:19990814.02:00:00:  Power on
+Log 091:19990814.17:57:45:  GPS lock started
+Log 092:19990814.19:57:20:  Position hold mode started
+Log 093:19990818.05:37:24:  Holdover started, GPS
+Log 094:19990818.05:38:17:  GPS lock started
+Log 095:19990824.17:00:50:  Holdover started, TI limit exceeded
+Log 096:19990824.17:01:03:  GPS lock started
+Log 097:19990908.02:00:00:  Power on
+Log 098:19990909.02:05:08:  GPS lock started
+Log 099:19990909.04:27:06:  Position hold mode started
+Log 100:19990909.02:00:00:  Power on
+Log 101:19990909.12:12:34:  GPS lock started
+Log 102:19990909.02:00:00:  Power on
+Log 103:19990909.13:20:46:  GPS lock started
+Log 104:19990909.16:17:54:  Position hold mode started
+Log 105:19991021.02:00:00:  Power on
+Log 106:19991021.07:31:14:  GPS lock started
+Log 107:19991021.10:02:10:  Position hold mode started
+Log 108:19991029.02:00:00:  Power on
+Log 109:19991030.01:55:46:  GPS lock started
+Log 110:19991030.04:42:52:  Position hold mode started
+Log 111:19991105.10:56:00:  Holdover started, GPS
+Log 112:19991105.10:56:23:  GPS lock started
+Log 113:19991105.10:59:47:  Holdover started, GPS
+Log 114:19991105.11:00:20:  GPS lock started
+Log 115:19991107.02:00:00:  Power on
+Log 116:19991107.05:29:57:  GPS lock started
+Log 117:19991107.08:18:22:  Position hold mode started
+Log 118:19991107.02:00:00:  Power on
+Log 119:19991108.01:47:34:  GPS lock started
+Log 120:19991108.03:40:25:  Holdover started, TI limit exceeded
+Log 121:19991108.03:41:51:  GPS lock started
+Log 122:19991108.06:54:36:  Position hold mode started
+Log 123:19991115.04:38:49:  Holdover started, GPS
+Log 124:19991115.04:39:42:  GPS lock started
+Log 125:19991118.04:26:46:  Holdover started, GPS
+Log 126:19991118.04:28:39:  GPS lock started
+Log 127:19991118.04:29:08:  Holdover started, GPS
+Log 128:19991118.04:31:01:  GPS lock started
+Log 129:19991118.07:17:01:  Holdover started, GPS
+Log 130:19991118.07:24:19:  GPS lock started
+Log 131:19991118.08:08:19:  Holdover started, GPS
+Log 132:19991118.08:09:32:  GPS lock started
+Log 133:19991119.02:00:00:  Power on
+Log 134:19991119.21:54:07:  GPS lock started
+Log 135:19991120.02:52:49:  Position hold mode started
+Log 136:19991120.07:44:54:  Holdover started, GPS
+Log 137:19991120.07:45:57:  GPS lock started
+Log 138:19991122.11:09:09:  Holdover started, GPS
+Log 139:19991122.11:10:02:  GPS lock started
+Log 140:19991203.14:47:26:  Holdover started, GPS
+Log 141:19991203.14:50:09:  GPS lock started
+Log 142:19991210.14:19:54:  Holdover started, GPS
+Log 143:19991210.14:20:37:  GPS lock started
+Log 144:20000105.02:00:00:  Power on
+Log 145:20000105.06:18:30:  GPS lock started
+Log 146:20000105.08:24:39:  Position hold mode started
+Log 147:20000116.02:00:00:  Power on
+Log 148:20000116.02:00:00:  Power on
+Log 149:20000116.02:00:00:  Power on
+Log 150:20000116.10:46:44:  GPS lock started
+Log 151:20000116.16:19:33:  Position hold mode started
+Log 152:20000125.16:00:47:  Holdover started, TI limit exceeded
+Log 153:20000125.16:01:00:  GPS lock started
+Log 154:20000203.02:00:00:  Power on
+Log 155:20000203.21:54:48:  GPS lock started
+Log 156:20000204.00:42:36:  Position hold mode started
+Log 157:20000205.02:00:00:  Power on
+Log 158:20000206.02:48:07:  GPS lock started
+Log 159:20000206.05:09:12:  Position hold mode started
+Log 160:20000227.02:00:00:  Power on
+Log 161:20000227.04:20:45:  GPS lock started
+Log 162:20000227.06:55:00:  Position hold mode started
+Log 163:20000227.18:57:20:  Holdover started, GPS
+Log 164:20000227.18:58:33:  GPS lock started
+Log 165:20000228.02:00:00:  Power on
+Log 166:20000228.02:02:23:  Power on
+Log 167:20000228.02:00:00:  Power on
+Log 168:20000228.02:00:18:  Power on
+Log 169:20000228.02:00:00:  Power on
+Log 170:20110402.01:00:34:  GPS lock started
+Log 171:20110402.01:43:15:  Holdover started, TI limit exceeded
+Log 172:20110402.01:43:38:  GPS lock started
+Log 173:20110402.01:45:19:  Holdover started, TI limit exceeded
+Log 174:20110402.01:49:12:  GPS lock started
+Log 175:20110402.05:04:32:  Position hold mode started
+Log 176:20110415.00:13:41:  Holdover started, GPS
+Log 177:20110415.00:14:24:  GPS lock started
+Log 178:20110417.19:31:10:  Holdover started, GPS
+Log 179:20110417.19:32:43:  GPS lock started
+Log 180:20110418.00:46:16:  Holdover started, GPS
+Log 181:20110418.00:46:59:  GPS lock started
+Log 182:20110418.01:04:19:  Holdover started, GPS
+Log 183:20110418.01:05:02:  GPS lock started
+Log 184:20110426.00:10:00:  Holdover started, GPS
+Log 185:20110426.00:10:53:  GPS lock started
+Log 186:20110502.03:18:28:  Holdover started, GPS
+Log 187:20110502.03:19:21:  GPS lock started
+Log 188:20110503.03:02:15:  Holdover started, GPS
+Log 189:20110503.03:12:23:  GPS lock started
+Log 190:20110503.03:16:22:  Holdover started, GPS
+Log 191:20110503.03:17:15:  GPS lock started
+Log 192:20110505.23:05:47:  Holdover started, TI limit exceeded
+Log 193:20110505.23:06:00:  GPS lock started
+Log 194:20110510.03:04:57:  Holdover started, GPS
+Log 195:20110509.02:00:00:  Power on
+Log 196:20110509.02:00:00:  Power on
+Log 197:20110510.06:13:06:  GPS lock started
+Log 198:20110510.08:20:12:  Position hold mode started
+Log 199:20110511.02:00:00:  Power on
+Log 200:20110511.02:00:00:  Power on
+Log 201:20110511.02:00:00:  Power on
+Log 202:20110511.02:00:00:  Power on
+Log 203:20110511.02:00:00:  Power on
+Log 204:20110511.02:00:00:  Power on
+Log 205:20110511.02:00:00:  Power on
+Log 206:20110511.02:00:00:  Power on
+Log 207:20110511.02:00:00:  Power on
+Log 208:20110511.02:00:00:  Power on
+Log 209:20110511.02:00:00:  Power on
+Log 210:20110511.02:00:00:  Power on
+Log 211:20110511.02:00:00:  Power on
+Log 212:20110511.02:00:00:  Power on
+Log 213:20110511.02:00:00:  Power on
+Log 214:20110511.02:00:00:  Power on
+Log 215:20110511.02:00:00:  Power on
+Log 216:20110511.02:00:00:  Power on
+Log 217:20110511.02:00:00:  Power on
+Log 218:20110511.02:00:00:  Power on
+Log 219:20110511.02:00:00:  Power on
+Log 220:20110511.02:00:12:  15V is out of tolerance, value: 11.90
+Log 221:20110511.02:00:12:  -15V is out of tolerance, value: -10.05
+Log 222:20110511.02:00:13:  Self-test failed
+Log 223:20110511.02:01:01:  15V is out of tolerance, value: 19.46
+Log 224:20110511.02:10:10:  15V is out of tolerance, value: 11.83
+Log 225:20110511.02:00:00:  Power on
+
+
+scpi > 
+scpi > 
+scpi > :DIAGnostic:TEST:RESult?
++0,ALL
+scpi > *TST?
++0
+scpi > :DIAGnostic:TEST:RESult?
++0,ALL
+scpi > *IDN?
+HEWLETT-PACKARD,Z3809A,PROTO#3,ITAL_R_06-A
+scpi > :STATus:OPERation:HARDware:CONDition?
++0
+scpi >

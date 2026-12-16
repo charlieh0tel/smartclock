@@ -145,6 +145,9 @@ Other material: [the 58501A](58501a.md), an early prototype
 relative of the 58503A contributed by its owner, apart from the
 images above; the document is also published as a page,
 [`58501a-prototype.html`](https://charlieh0tel.github.io/smartclock/58501a-prototype.html).
+[The Z3809A](z3809a.md), a prototype GPS measurements synchronization
+module on the bench, stands apart the same way; its page is
+[`z3809a-prototype.html`](https://charlieh0tel.github.io/smartclock/z3809a-prototype.html).
 
 ## Summary
 

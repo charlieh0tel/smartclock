@@ -1164,7 +1164,11 @@ project does not have.  Method, scope, figures and toolchain:
   `58501a-prototype.html`, is rendered from that document by
   `tools/markdown_page.py`, so the document stays the one source, and
   is published unlisted, off the landing page's groups, linked from the
-  FPGA explainer instead.
+  FPGA explainer instead.  The Z3809A prototype follows it:
+  `images/z3809a-prototype/`, `docs/images/z3809a-prototype/`,
+  `docs/firmware/z3809a.md` and `z3809a-prototype.html`, its figure
+  check sharing `tools/firmware/figures_check.py` with the 58501A
+  prototype's.
 - **A second image is ported by copying the first's work**, not by
   sharing it from the start: the 58503A's `rewritten/` and
   `smartclock.h` began as copies of the Z3805A's, seeded from

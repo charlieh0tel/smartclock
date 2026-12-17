@@ -1049,15 +1049,27 @@ one of two modes:
   at the speed, the synthetic engine's UTC with it (`--gps-start` plus
   board seconds, "The synthetic GPS engine"), so after a faster
   stretch the receiver's clock is ahead of the wall clock by the board
-  time gained.  A speed changes nothing the board does at a board
-  time: a unit test in `mc683xx/runner.rs` runs one script paced at
+  time gained.  A speed moves no step of a script that is timed, an
+  `at`, or an `after` with no `expect` before it since the last `at`:
+  a unit test in `mc683xx/runner.rs` runs one such script paced at
   real time, at 4 and at `max`, its frames to a clock the test keeps,
   and finds each in the deterministic run's state at its end; another
   runs a script's faults ("The faults") so, and finds the oscillator
   stepped at the deterministic run's instant at `max`, within a cycle
-  of it paced, and the 1 PPS faulted alike.  Paced
-  at any speed a run is not repeatable, as at real time: what a client
-  sends arrives when the wall clock has it there.  A speed other than
+  of it paced, and the 1 PPS faulted alike.  An `expect` is different:
+  it is met at the end of the slice or the quantum the text came in
+  ("Scripts"), and those end at different board times by speed, a
+  deterministic run's slices being 4096 cycles at most, a paced run's
+  quanta mc683xx's 5 ms, and a paced frame, at any speed but `max`,
+  ending where the host's clock had come to.  So the steps from an
+  `expect` on land at one board time deterministically, at another at
+  `max`, and at others again each paced run.
+  Paced at any speed a run is not repeatable, as at real time: what a
+  client sends arrives when the wall clock has it there, and a
+  script's steps after an `expect` land where the host's frames
+  happened to end.  Runs to compare are run `--deterministic`.  Lining
+  the paced quanta up with the deterministic slices would take a hook
+  in mc683xx's frame to end its quanta where the runner says.  A speed other than
   1 is refused with `--deterministic`, which runs flat out already;
   with `--gps`, whose external engine's 1 PPS keeps to the host's UTC;
   and on Unicorn, which keeps to the wall clock itself.
@@ -1134,6 +1146,10 @@ machine's slices, and a step's time, an `at`'s, an `after`'s or an
 taken at its time, or past it by the block of code the core was then
 running, never the wall clock's; what it sends starts on the line
 then, its first character's start bit at that instant.  An `expect`
+is met at the end of the slice the text came in, not at its byte's
+instant, and the steps after it go from there; paced, a slice is a
+frame's quantum, so they land elsewhere at another speed, and
+elsewhere again each paced run ("Time").  An `expect`
 without `within` waits for good, or until `--stop-after`; one not met
 within its time ends the run with an error naming its line, and the
 emulator exits nonzero.  An `expect-gps` waits on the firmware's
@@ -1936,8 +1952,10 @@ from the code, with its assumption, not a measurement:
 The first record is at the power-up, `time=0 phase=0`, then one at each
 whole second of board time.  They are read from the oscillator's
 history once the board has come to their second (each slice's end,
-"Time"), so they neither end a slice nor move the run, and their times
-and contents are the same paced or `--deterministic`.  A power cycle
+"Time"), so they neither end a slice nor move the run, and a run whose
+board does the same, paced or `--deterministic`, gives the same
+records (a script's steps after an `expect` do not land at the same
+time paced, "Time").  A power cycle
 builds a new oscillator: its records start again at `time=0 phase=0`,
 the crystal's aging, noise and frequency steps carried ("The
 controls").  A `reset` does
@@ -3017,8 +3035,9 @@ frame ends at the next of the run's own times as a slice does: the
 frame is given the host's clock's reading at which that time is due,
 if it has come, so the time is taken at its time and none is dropped
 from the pacing, to within the host's clock's nanosecond (a paced run
-of a script ends in the deterministic run's state, the unit test
-`a_paced_run_takes_a_scripts_steps_at_their_times`).  Between the
+of a script of `at` and `after` steps ends in the deterministic run's
+state, the unit test `a_paced_run_takes_a_scripts_steps_at_their_times`;
+one with an `expect` does not, "Time").  Between the
 board's runs, a slice or a quantum, bytes go in and out of the
 endpoints and the trace is written.  What the page gives (a key, a
 control, a console line) and a TCP client's bytes are taken between

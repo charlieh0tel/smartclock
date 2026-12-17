@@ -1048,7 +1048,10 @@ one of two modes:
   time gained.  A speed changes nothing the board does at a board
   time: a unit test in `mc683xx/runner.rs` runs one script paced at
   real time, at 4 and at `max`, its frames to a clock the test keeps,
-  and finds each in the deterministic run's state at its end.  Paced
+  and finds each in the deterministic run's state at its end; another
+  runs a script's faults ("The faults") so, and finds the oscillator
+  stepped at the deterministic run's instant at `max`, within a cycle
+  of it paced, and the 1 PPS faulted alike.  Paced
   at any speed a run is not repeatable, as at real time: what a client
   sends arrives when the wall clock has it there.  A speed other than
   1 is refused with `--deterministic`, which runs flat out already;

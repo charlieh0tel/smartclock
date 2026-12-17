@@ -98,7 +98,8 @@ pub enum DataBits {
 
 impl DataBits {
     /// A framing's.
-    fn of(framing: Framing) -> Self {
+    #[must_use]
+    pub fn of(framing: Framing) -> Self {
         match framing {
             Framing::EightNone => Self::Eight,
             Framing::SevenOdd => Self::Seven,

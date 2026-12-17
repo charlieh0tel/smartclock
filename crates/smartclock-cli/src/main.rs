@@ -651,9 +651,12 @@ fn main() -> Result<ExitCode> {
             .context("--start needs --serial: the unit's serial number")?;
         let port = SerialTransport::open(passthrough::local_port(&settings.device)?, &settings)
             .with_context(|| format!("opening {device} at {} baud", settings.baud))?;
+        let console = (settings.baud, settings.framing);
         return match capture {
-            Some(file) => passthrough::run(TeeTransport::new(port, file), args, serial, config),
-            None => passthrough::run(port, args, serial, config),
+            Some(file) => {
+                passthrough::run(TeeTransport::new(port, file), args, serial, config, console)
+            }
+            None => passthrough::run(port, args, serial, config, console),
         }
         .map(|()| ExitCode::SUCCESS);
     }

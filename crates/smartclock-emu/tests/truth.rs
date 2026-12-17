@@ -93,8 +93,14 @@ fn truths(trace: &[String]) -> Vec<Truth> {
 
 /// The session's run under `name`, tracing `traced`, with `options`.
 fn session(name: &str, traced: &str, options: &[&str]) -> Output {
+    scripted(name, SESSION, traced, options)
+}
+
+/// The run of the script `text` under `name`, tracing `traced`, with
+/// `options`.
+fn scripted(name: &str, text: &str, traced: &str, options: &[&str]) -> Output {
     let eeprom = Scratch::new(name);
-    let script = script(name, SESSION);
+    let script = script(name, text);
     let path = script.0.to_str().expect("a path");
     let limit = SECONDS.to_string();
     let (transcript, trace) = run_receiver(
@@ -272,4 +278,48 @@ fn the_power_ons_run_time_joins_the_clocks() {
         "{joined:?}"
     );
     assert_eq!(joined.iter().filter(|&&at| at < run_times[1]).count(), 4);
+}
+
+/// A truth record's `y` in the model's units, 1e-18, as it holds it.
+fn attoparts(y: f64) -> i64 {
+    (y * 1e18).round() as i64
+}
+
+/// An `ocxo-step` fault is in `y` from its instant: the first record
+/// after it has `y` moved by exactly the step, and the phase goes on
+/// through it, each second's move that second's `y` integrated, the
+/// step's second split at its instant.
+#[test]
+fn an_ocxo_step_is_in_y_from_its_instant() {
+    /// The step, and its 1e-18s.
+    const STEP: &str = "1e-9";
+    const STEP_PARTS: i64 = 1_000_000_000;
+    /// The step's second and the part of it before the step.
+    const STEPPED_IN: usize = 6;
+    const BEFORE: f64 = 0.5;
+    let (_, trace) = scripted(
+        "truth-ocxo-step",
+        &format!(
+            "at {}\nevent ocxo-step {STEP}\n",
+            STEPPED_IN as f64 + BEFORE
+        ),
+        "truth",
+        &["--ocxo-offset", "1e-8", "--ocxo-efc-gain", "0"],
+    );
+    let records = truths(&trace);
+    assert_eq!(records.len() as u64, SECONDS + 1);
+    let offset = attoparts(OFFSET);
+    for (second, record) in records.iter().enumerate() {
+        let stepped = if second > STEPPED_IN { STEP_PARTS } else { 0 };
+        assert_eq!(attoparts(record.y), offset + stepped, "{record:?}");
+    }
+    for (second, pair) in records.windows(2).enumerate() {
+        let moved = pair[1].phase - pair[0].phase;
+        let integral = if second == STEPPED_IN {
+            (BEFORE * pair[0].y + (1.0 - BEFORE) * pair[1].y) * PICOSECONDS_PER_SECOND as f64
+        } else {
+            pair[0].y * PICOSECONDS_PER_SECOND as f64
+        };
+        assert!((moved as f64 - integral).abs() <= 1.0, "{pair:?}");
+    }
 }

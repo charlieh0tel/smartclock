@@ -1568,7 +1568,10 @@ script's own.
   going, as the engine's own clock keeps it: a run can lose the
   antenna, the pulse, or both.  A step that moves the next pulse to
   before the step's own time puts it out at once, as a change of the
-  cable delay does.  With `--gps`, no synthetic engine, nothing takes
+  cable delay does.  The sky's changes ("Changes to the sky") move the
+  engine's time, not its pulses: a leap second or a step of its clock
+  leaves each pulse, and the jitter's draw for it, where it is without
+  them, as `gps/tests.rs` holds.  With `--gps`, no synthetic engine, nothing takes
   them, and standard error says so.  A power cycle carries them ("The
   controls"):
 
@@ -1798,9 +1801,9 @@ from the code, with its assumption, not a measurement:
   of the model's frequency, its error new each time.  Were every error
   the largest and of one sign, the phases would part by 2^−52 of the
   time elapsed: 19 ps in 24 h.
-- *The change's instant.*  The model takes a new EFC word from the
-  board's next cycle, the net from the word's picosecond, up to a
-  cycle (59.6 ns) earlier: |Δy| × 59.6 ns at most for a change of Δy,
+- *The change's instant.*  The model takes a new EFC word, or a
+  fault's frequency step, from the board's next cycle, the net from
+  its picosecond, up to a cycle (59.6 ns) earlier: |Δy| × 59.6 ns at most for a change of Δy,
   of the change's sign.  A draw of the noise and the drift's
   once-a-second change fall on a cycle, and part them by under a
   picosecond's worth, as board time is in whole picoseconds.
@@ -1811,20 +1814,24 @@ history once the board has come to their second (each slice's end,
 "Time"), so they neither end a slice nor move the run, and their times
 and contents are the same paced or `--deterministic`.  A power cycle
 builds a new oscillator: its records start again at `time=0 phase=0`,
-the crystal's aging and noise carried ("The controls").  A `reset` does
+the crystal's aging, noise and frequency steps carried ("The
+controls").  A `reset` does
 not touch the oscillator, and its records go on, the cycles counting
 the chip's clocks, which the reset slows until SYNCR is set again.
 During the warm-up `y` carries the warm-up's term, which, like aging,
 the mc683xx board moves once a second, on the second, as it does the
-noise's draws.  A board file with no `ocxo` part gives no
+noise's draws.  From a script's `ocxo-step` ("The faults") `y` carries
+the step, from the step's instant, the phase going on through it.  A board file with no `ocxo` part gives no
 records.  The Unicorn core refuses it, as it is not extended.
 
 `tests/truth.rs` runs the 58503A twice with a fixed oscillator and
 compares the traces, checks each record's word against the last QSPI
 transfer to the DAC and against `:DIAGnostic:ROSCillator:EFControl:ABSolute?`
 within its dither, `y` against the offset and gain given, and that the
-phase moves each second by the second's `y`; and that a run without
-`truth` is the same run.
+phase moves each second by the second's `y`; that a run without
+`truth` is the same run; and that an `ocxo-step` moves `y` by exactly
+the step from the first record after it, the phase going on through
+it.
 
 ### The serial record
 

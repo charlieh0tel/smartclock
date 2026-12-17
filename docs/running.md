@@ -515,7 +515,7 @@ whatever came of the one before; the last stops the relay's service
 of the watchdog, which resets the unit 8 s later
 ([`firmware/restart.md`](firmware/restart.md#the-watchdog)).  The port
 then goes back to the console's line and asks `*IDN?` until the unit
-answers at SCPI, for up to 60 s, and the error ends by saying what it
+answers at SCPI, for up to 120 s, and the error ends by saying what it
 found: the unit answering at SCPI again, with its `*IDN?`; on a
 Z3816A, whose port carries its time code again after a reset, the
 unit echoing but answering nothing until `:PTIMe:TCODe:CONTinuous OFF`;

@@ -307,8 +307,9 @@ const BREAK_GAP: Duration = Duration::from_secs(1);
 /// How long the unit is given, after the last break, to answer at SCPI
 /// again: the watchdog's 8 s (`docs/firmware/restart.md`, "The
 /// watchdog") and a boot, which no unit has been timed doing from the
-/// relay, with room to spare.
-const BACK_WAIT: Duration = Duration::from_secs(60);
+/// relay, with room to spare.  With its engine silent, as while the
+/// engine is being flashed, the emulated Z3816A takes over a minute.
+const BACK_WAIT: Duration = Duration::from_secs(120);
 /// How long between tries at SCPI when one fails at once.
 const BACK_RETRY: Duration = Duration::from_secs(1);
 /// What the unit is asked at SCPI once the relay is ended.

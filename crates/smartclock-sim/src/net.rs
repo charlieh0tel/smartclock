@@ -352,6 +352,7 @@ mod tests {
 
     use super::ClientLine;
     use super::Protocol;
+    use super::ServedPort;
     use super::agree;
     use super::listen_address;
     use super::serve;
@@ -582,6 +583,76 @@ mod tests {
         peer.send(b"fresh");
         assert!(peer.until(|peer| peer.heard.ends_with(b"fresh")));
         assert_eq!(peer.heard, b"fresh");
+    }
+
+    /// What a [`ServedPort`] is given, in order.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    enum Given {
+        /// Bytes, with the settings the client had stated.
+        Bytes(Vec<u8>, PartialSettings),
+        /// A break set or cleared.
+        Break(bool),
+    }
+
+    /// A port that keeps what it is given, and sends nothing.
+    struct Keeper(Arc<Mutex<Vec<Given>>>);
+
+    impl ServedPort for Keeper {
+        fn send(&mut self, bytes: &[u8], stated: PartialSettings) -> std::io::Result<()> {
+            if !bytes.is_empty() {
+                let mut given = self.0.lock().expect("kept");
+                given.push(Given::Bytes(bytes.to_vec(), stated));
+            }
+            Ok(())
+        }
+
+        fn heard(&mut self, _: &mut [u8], _: PartialSettings) -> std::io::Result<usize> {
+            Ok(0)
+        }
+
+        fn set_break(&mut self, on: bool) -> std::io::Result<()> {
+            self.0.lock().expect("kept").push(Given::Break(on));
+            Ok(())
+        }
+    }
+
+    /// A port served with `serve_rfc2217_port` is given each byte with
+    /// the settings the client had stated when it sent it, and each
+    /// break, where it came in the data.
+    #[test]
+    fn a_served_port_is_given_bytes_with_their_settings_and_breaks_in_order() {
+        let given = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&given);
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let address = listener.local_addr().expect("an address");
+        thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("a connection");
+            super::serve_rfc2217_port(stream, Keeper(kept))
+        });
+        let slow = port_settings(BaudRate::B9600, Framing::EightNone);
+        let fast = port_settings(BaudRate::B19200, Framing::SevenOdd);
+        let mut peer = Peer::connect(address, slow);
+        peer.client.write_data(b"one");
+        peer.client.set_break(true);
+        peer.client.set_break(false);
+        peer.client.set_port_settings(fast);
+        peer.client.write_data(b"two");
+        peer.flush();
+        let done = Given::Bytes(b"two".to_vec(), stated(fast));
+        let started = Instant::now();
+        while given.lock().expect("kept").last() != Some(&done) {
+            assert!(started.elapsed() < ANSWER, "{:?}", given.lock());
+            peer.pump();
+        }
+        assert_eq!(
+            *given.lock().expect("kept"),
+            [
+                Given::Bytes(b"one".to_vec(), stated(slow)),
+                Given::Break(true),
+                Given::Break(false),
+                done,
+            ]
+        );
     }
 
     /// A port at settings RFC 2217 cannot express passes nothing.

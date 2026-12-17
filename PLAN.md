@@ -157,7 +157,17 @@ client relying on a field asks first, since an older daemon ignores it.
   otherwise nothing passes either way, rather than modeled garbage.
   A setting the client has not stated is taken to agree, so a client
   that never negotiates, as ser2net's and sredird's need not, keeps
-  working.
+  working.  The emulator judges each byte where its UART takes or
+  sends it, not where the server reads it (`serve_rfc2217_port`, a
+  `ServedPort`): the client's bytes carry the settings it had stated
+  and are judged against the UART's at the moment it takes them, framed
+  at those settings, parity included; the UART's carry the settings it
+  was at.  Judging at the server lost the first byte a client sent
+  before the run had read the settings off the board for it, and
+  judged a byte against settings a slice old.  A client's break holds
+  the UART's line low as break frames, given a little ahead of each
+  feed for as long as it is held, so that `smartclock-cli passthrough`
+  can be tested end to end on the images.
 - The simulator is not PTY-backed, which would make it Unix-only:
   tests use the in-process `SimTransport`, end-to-end runs the same
   simulator over the `TcpTransport` ser2net needs anyway.

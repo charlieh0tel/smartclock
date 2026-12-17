@@ -11,6 +11,7 @@
 //! in mc683xx's quanta (`Runner::step_frame`).  Either way a slice's end,
 //! or a quantum's, takes its steps in one order (`Side::slice_end`).
 
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ops::ControlFlow;
@@ -572,6 +573,7 @@ impl Side {
             line,
             framing,
             receiver,
+            held: Cell::new(None),
         });
     }
 

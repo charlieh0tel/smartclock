@@ -23,7 +23,7 @@ use smartclock_emu::trace;
 use smartclock_sim::net::Protocol;
 use smartclock_sim::net::listen_address;
 use smartclock_sim::net::serve;
-use smartclock_sim::net::serve_rfc2217;
+use smartclock_sim::net::serve_rfc2217_port;
 
 use crate::stdio::Stdio;
 
@@ -44,8 +44,8 @@ impl Native {
 
 impl Ports for Native {
     /// Says where on standard error.  An RFC 2217 client that sets the
-    /// line is heard at the settings the board's UART is at, and only
-    /// then.
+    /// line is heard at the settings the board's UART is at when it
+    /// takes each byte, and only then, and its breaks reach the UART.
     fn serve(&mut self, address: &str, name: &'static str, attach: Attach) -> std::io::Result<()> {
         let (protocol, address) = listen_address(address);
         let listener = TcpListener::bind(address)?;
@@ -61,7 +61,7 @@ impl Ports for Native {
                         let far = attach();
                         let served = match protocol {
                             Protocol::Raw => serve(stream, far),
-                            Protocol::Rfc2217 => serve_rfc2217(stream, far, |far| far.settings()),
+                            Protocol::Rfc2217 => serve_rfc2217_port(stream, far),
                         };
                         if let Err(error) = served {
                             trace::note(format_args!("{name} client ended: {error}"));

@@ -242,19 +242,57 @@ only while the settings the client has stated agree with those of the
 UART the port's line reaches, as the firmware programmed it: a DUART channel's
 MR1, MR2 and receive clock select with ACR's baud-rate set (MC68681
 data sheet, Table 4-5), or the SCI's SCCR0 and SCCR1 (MC68331UM D.4.4,
-D.4.5).  They are read as the run goes, so a change the firmware
-makes, or the client, takes effect at once.  Rates agree within 3%,
-since the SCI's divider puts its rates a little off the nominal ones.
-At any other settings nothing passes, rather than the garbage a real
-line would carry; settings RFC 2217 cannot express (nine data bits, a
-fractional stop bit, multidrop), or a line reaching another part, pass
-nothing at all.  A client's purge of the receive buffer drops what the
-port has yet to send it.  A setting the client has not stated, rate,
-data bits, parity, stop bits or flow control, is taken to agree, each
-by itself: a client that never sets the line, as one of ser2net's or
-sredird's that never negotiates, is heard at any settings, and one
-that states a setting that disagrees is not.  Raw TCP passes every
-byte whatever the settings.
+D.4.5).  Each byte the client sends carries the settings it had stated
+when it sent it, and is judged when the board's UART takes it, against
+the settings the firmware has programmed then, read off the board at
+that moment; each byte the board's UART sends carries the settings it
+was at, and is judged when the client is sent it, against the
+settings the client has stated then.  So a change the firmware makes,
+or the client, takes effect at the next byte either way, also when the
+firmware reprograms its UART between bytes a client sent together,
+and a byte sent the moment a client connects is taken, nothing having
+to be read off the board first.  Rates agree within 3%, since the
+SCI's divider puts its rates a little off the nominal ones.  A byte
+that passes is framed at the UART's settings, its parity bit, even,
+odd, mark or space, above its seven or eight data bits, as the UART
+takes it, and one the UART sends is read at them, its parity bit left
+off.  At any other settings nothing passes, rather than the garbage a
+real line would carry; settings RFC 2217 cannot express (nine data
+bits, a fractional stop bit, multidrop), or a line reaching another
+part, pass nothing at all.  A client's purge of the receive buffer
+drops what the port has yet to send it.  A setting the client has not
+stated, rate, data bits, parity, stop bits or flow control, is taken to
+agree, each by itself: a client that never sets the line, as one of
+ser2net's or sredird's that never negotiates, is heard at any settings,
+and one that states a setting that disagrees is not.
+
+A client's break, BREAK-ON to BREAK-OFF, reaches the UART its line
+reaches from the first slice (or paced quantum) after the server takes
+it (`mc683xx/powered.rs`, `Live::feed_line` and `Live::hold`).  A DUART
+channel's line is held low for as long as the client holds it, and at
+most 10 ms of board time past the slice after its release: it is given
+break frames, back to back at the channel's settings, two of a paced
+run's 5 ms quanta ahead of each slice so that the break holds unbroken
+between them, and the channel takes frames that follow a break without
+a gap as one break, one all-zero character with received break set,
+and the change in break in ISR at the break's start and again at its
+end (MC68681 data sheet, 3.2, 4.2.15.2).  The SCI is given one break
+frame where the break starts: a zero with a framing error, as a real
+SCI receives a break however long, needing a one-to-zero transition
+for the next start bit (MC68331UM 6.4.3.1).  Its line is idle a frame
+later, not when the client lets go, as mc683xx-modules' SCI takes a
+frame at a time and has no line level to hold low; a firmware that
+waits for idle after a break, as `smartclock-cli passthrough`'s relay
+does, goes on while the client still holds it.  The Z3805A 3543B and
+the Z3816A 4001 report a line with a break's zero in it as
+`-362, "Framing error in program message"` (097-z3801-01 4-23).  What a client sends while
+it holds a break is lost, and a client that disconnects, or a new one
+that connects, lets the line go.  A DUART channel at settings RFC 2217
+cannot express is given no break.
+
+Raw TCP, standard input and output and a script pass every byte
+whatever the settings, framed as the model's host port frames a
+character: eight data bits, or seven with odd parity on the Z3801A.
 
 Who has the host port, standard input and output, `--host`'s client,
 a script or the panel page's console, is in "Running it" and "The
@@ -1124,6 +1162,9 @@ for has come; a blank line or one starting `#` is nothing:
                     expect-gps
     send TEXT       TEXT and CR LF, as the library's session sends a command
     write TEXT      TEXT alone
+    break SECONDS   the line held in break for SECONDS of board time,
+                    then let go, as an RFC 2217 client's break ("The
+                    ports"); its record is written at the release
     write-gps TEXT  TEXT to the firmware on the GPS engine's line, as
                     though the synthetic engine had sent it, after what
                     it has already sent
@@ -2092,7 +2133,9 @@ byte given together sharing the stamp: the UART takes each whole, its
 frame starting then or when the one before it ends, and has it in its
 FIFO a character time later, which the models keep to themselves and
 the record cannot show.  A byte given while the receiver is disabled
-is recorded though the UART drops it ("What is modeled").  Like the
+is recorded though the UART drops it ("What is modeled"); one from an
+RFC 2217 client at settings that disagree with the UART's, which the
+UART never takes, is not, nor is a break ("The ports").  Like the
 others, the records are written at each slice's end, so they are in
 time order for a port and a direction, not across kinds.  `--tap` is
 unchanged, a line of text at a time with no time, for a person.  The

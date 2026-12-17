@@ -387,6 +387,40 @@ fn a_1_pps_fault_displaces_or_stops_the_pulse_the_firmware_sees() {
     }
 }
 
+/// A fault that moves the next 1 PPS before its own instant puts the
+/// pulse out at that instant, never in the past: a step of 0.9 s early
+/// half way through a second, and a jitter of a millisecond's sigma
+/// whose first draw, the seed's, is 0.45 ms early, given a tenth of a
+/// millisecond before the second.
+#[test]
+fn a_1_pps_fault_puts_no_pulse_before_its_instant() {
+    const SECONDS: u64 = 1_000_000_000_000;
+    let cases = [
+        (
+            "fault-pps-past-step",
+            "at 5.5\nevent pps-step -900000000\n",
+            5.5,
+        ),
+        (
+            "fault-pps-past-jitter",
+            "at 5.9999\nevent pps-jitter 1000000\n",
+            5.9999,
+        ),
+    ];
+    for (name, steps, instant) in cases {
+        let (_, trace) = run(name, steps, "7", &["--trace", "pins", "--seed", "2"]);
+        let instant = (instant * PICOSECONDS_PER_SECOND) as u64;
+        let first = rises(&trace, "PAI")
+            .into_iter()
+            .find(|&at| at > 5 * SECONDS)
+            .expect("a pulse after 5 s");
+        assert!(
+            (instant..6 * SECONDS).contains(&first),
+            "{name}: {first} ps"
+        );
+    }
+}
+
 /// The GPS 1 PPS jittered by a sigma of 1 us from 5 s, and the jitter
 /// off at 60 s.
 const PPS_JITTER: &str = "# a jittered 1 PPS

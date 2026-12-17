@@ -163,6 +163,10 @@ pub(super) struct GpsPart {
     injected: Injected,
     /// When it was given, while it waits: the engine runs then.
     injected_at: Option<Time>,
+    /// When a fault last moved the 1 PPS, until the engine next runs: a
+    /// pulse the fault put before it goes out at it, as one a cable
+    /// delay moves into the past goes out when the engine hears it.
+    faulted_at: Option<Time>,
 }
 
 impl std::fmt::Debug for GpsPart {
@@ -310,6 +314,7 @@ impl GpsPart {
             tapped: tap.then(|| Line::new(GPS, true)),
             injected,
             injected_at: None,
+            faulted_at: None,
         })
     }
 
@@ -334,6 +339,7 @@ impl GpsPart {
     /// each frame at its start bit, back to back.
     fn run(&mut self, now: Time, drive: &mut Drive<'_>) {
         self.injected_at = None;
+        self.faulted_at = None;
         while let Some(&(end, byte)) = self.arriving.front()
             && end <= now
         {
@@ -393,13 +399,21 @@ pub(crate) fn set_changes(
 }
 
 /// `fault` applied to `board`'s synthetic GPS engine's 1 PPS, the part
-/// `name`, from its next pulse on: whether the board has the engine and
-/// the fault is the 1 PPS's.
+/// `name`, from its next pulse on, at the board's time: a next pulse it
+/// moves before then goes out then.  Whether the board has the engine
+/// and the fault is the 1 PPS's.
 pub(crate) fn fault_pulses(board: &mut Board<Mc68331>, name: &str, fault: Fault) -> bool {
+    let now = board.now();
     board
         .peripheral_mut::<GpsPart>(name)
         .ok()
-        .is_some_and(|mut part| part.engine.fault_pulses(fault))
+        .is_some_and(|mut part| {
+            let applied = part.engine.fault_pulses(fault);
+            if applied {
+                part.faulted_at = Some(now);
+            }
+            applied
+        })
 }
 
 /// What faults do to `board`'s synthetic GPS engine's 1 PPS now, the
@@ -445,12 +459,14 @@ impl Peripheral for GpsPart {
             .engine
             .next_pulse()
             .map(|pulse| Time::from_picos(pulse.picoseconds));
-        [due]
+        let next = [due]
             .into_iter()
             .chain(pulse)
             .chain(arriving)
             .chain(self.injected_at)
-            .min()
+            .min();
+        // none before the fault that moved the pulse
+        next.map(|at| self.faulted_at.map_or(at, |faulted| at.max(faulted)))
     }
 
     fn advance(&mut self, drive: &mut Drive<'_>) {

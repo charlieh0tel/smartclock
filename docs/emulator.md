@@ -1665,9 +1665,10 @@ script's own.
   pulse mode withholds stays withheld whatever `pps-on` says.  They are
   independent of `antenna-off` and `antenna-on`, which leave the pulse
   going, as the engine's own clock keeps it: a run can lose the
-  antenna, the pulse, or both.  A step that moves the next pulse to
-  before the step's own time puts it out at once, as a change of the
-  cable delay does.  The sky's changes ("Changes to the sky") move the
+  antenna, the pulse, or both.  A fault that moves the next pulse to
+  before its own time, a step or a jitter's draw, puts it out at the
+  fault's instant, never in the past, as a change of the cable delay
+  does.  The sky's changes ("Changes to the sky") move the
   engine's time, not its pulses: a leap second or a step of its clock
   leaves each pulse, and the jitter's draw for it, where it is without
   them, as `gps/tests.rs` holds.  With `--gps`, no synthetic engine, nothing takes
@@ -1691,7 +1692,9 @@ script's own.
   answering an error instead, until the pulses are back and it locks
   again (`:LED:GPSLock?`).  Its jitter test traces PAI with a sigma of
   1 µs and finds the pulses' spread the sigma's, within four standard
-  errors of the pulses it draws, and none before or after.
+  errors of the pulses it draws, and none before or after; another
+  finds a step of 0.9 s early and a jitter's early draw put the pulse
+  out at their instants.
 
 ## The console
 

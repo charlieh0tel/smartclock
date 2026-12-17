@@ -1024,12 +1024,16 @@ one of two modes:
 
 - *Paced*, the default: on mc683xx the board runs a frame at a time to
   the board time the wall clock has come to (mc683xx's
-  `Board::run_frame_with`), never ahead of it, the binary waiting 5 ms
-  between frames once the board has caught up; on Unicorn it runs no
-  more than 20 ms ahead of the wall clock, waiting when it would.  A
-  host too slow to keep up (a heavy trace) falls behind; past a second
-  behind the emulator says so, once, and the firmware's clock runs
-  slow by as much.  The wall clock is the host's, read by the binary
+  `Board::run_frame_with`), never ahead of it, the binary waiting
+  what is left of 5 ms between frames after the board's lag; on
+  Unicorn it runs no more than 20 ms ahead of the wall clock, waiting
+  when it would.  A host too slow to keep up (a heavy trace, or a
+  `--speed` past what it can run) falls behind; past a second behind
+  the emulator says so, once, and the firmware's clock runs slow by as
+  much.  On mc683xx the lag is taken after each frame, against the
+  wall clock then: how long before it the board time the frame came
+  to was due, whether or not the run has a timed end; never at
+  `max`.  The wall clock is the host's, read by the binary
   and handed to the run each frame, never read by the board.
 
   On mc683xx a paced run has a speed, real time by default:

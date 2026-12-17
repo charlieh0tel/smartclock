@@ -403,7 +403,11 @@ unpacked into `0x100400` to `0x10ac50`.
 - *Boot check.*  The AMD-flash reset code (`0x550`) checks each
   pair's lane sums, and the Z3816A's (`0x526`--`0x53a`) its word sum
   ([`storage.md`](storage.md), "The flash").  A
-  pass boots the primary; a failure stays in the installer.
+  pass boots the primary; a failure stays in the installer.  Under the
+  emulator, a primary not HP's, its stack pointer and entry at
+  `0x10000` and `0x10004` and its lane sums right, boots through the
+  58503A 3704's reset code and answers `*IDN?`; this has not been tried
+  on a unit.
   `LANG "PRIMARY"` re-runs the reset code, so a unit with a bad image
   comes back to the installer.  The 58503B
   1.01.04 and the Z3815A 4010 carry the Z3816A's routine, instruction for

@@ -8,6 +8,7 @@
 
 use std::time::Duration;
 
+use smartclock_emu::fast_forward::EXPECTED_SPEED;
 use smartclock_emu::fast_forward::Phase as Forward;
 use smartclock_emu::fast_forward::Target;
 use smartclock_emu::fast_forward::set_back;
@@ -35,7 +36,7 @@ pub const EXPECTED_SCROLL: Duration = Duration::from_secs(12);
 /// wall's, the scroll shown at real time.
 #[must_use]
 pub fn early(lock: Duration) -> Duration {
-    set_back(lock, EXPECTED_SCROLL)
+    set_back(lock, EXPECTED_SCROLL, EXPECTED_SPEED)
 }
 
 /// Where the sequence stands.

@@ -20,6 +20,7 @@ use mc683xx_target::Size;
 
 use super::powered::Live;
 use crate::board::registry;
+use crate::fast_forward::EXPECTED_SPEED;
 
 /// How long after a reset an indication does not count: past the lamp
 /// test, which ends within 4 s of one on every board with lamps
@@ -50,7 +51,7 @@ pub(super) enum Indication {
 }
 
 /// A board's lock, by its board file's `[board] name`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Definition {
     /// The board file's name.
     pub(super) board: &'static str,
@@ -61,6 +62,15 @@ pub(super) struct Definition {
     /// clock is put early by (`fast_forward::set_back`), held to a run
     /// by each board's test (`fast_forward_tests.rs`).
     pub(super) expected: Duration,
+    /// The board time it is first seen at from a cold oven, the board
+    /// file's warm-up run, held alike; `None` where that run is too slow
+    /// to measure, and `expected` stands in for it.
+    pub(super) expected_cold: Option<Duration>,
+    /// Board seconds a wall second a fast-forward is expected to reach
+    /// on this board: `fast_forward::EXPECTED_SPEED` but where the board
+    /// runs the LCA model, a rough figure from one host, a guess about
+    /// any other (docs/emulator.md, "Fast-forward").
+    pub(super) speed: f64,
 }
 
 /// The GPS Lock lamp on the lamp board.
@@ -75,26 +85,36 @@ pub(super) const DEFINITIONS: [Definition; 8] = [
         board: "58503a",
         indication: LAMP,
         expected: Duration::from_secs(132),
+        expected_cold: Some(Duration::from_secs(551)),
+        speed: EXPECTED_SPEED,
     },
     Definition {
         board: "58503b",
         indication: LAMP,
         expected: Duration::from_secs(124),
+        expected_cold: Some(Duration::from_secs(124)),
+        speed: 1.5,
     },
     Definition {
         board: "z3801a",
         indication: LAMP,
         expected: Duration::from_secs(163),
+        expected_cold: Some(Duration::from_secs(551)),
+        speed: EXPECTED_SPEED,
     },
     Definition {
         board: "z3805a",
         indication: LAMP,
         expected: Duration::from_secs(163),
+        expected_cold: Some(Duration::from_secs(551)),
+        speed: EXPECTED_SPEED,
     },
     Definition {
         board: "z3805a-10103",
         indication: LAMP,
         expected: Duration::from_secs(115),
+        expected_cold: Some(Duration::from_secs(116)),
+        speed: EXPECTED_SPEED,
     },
     // `pll` 0x10286e, `led_gps_lock` +0x3ce
     Definition {
@@ -103,6 +123,8 @@ pub(super) const DEFINITIONS: [Definition; 8] = [
             address: 0x0010_2c3c,
         },
         expected: Duration::from_secs(108),
+        expected_cold: Some(Duration::from_secs(108)),
+        speed: 0.4,
     },
     // `pll` 0x10282c, `led_gps_lock` +0x3c8
     Definition {
@@ -111,6 +133,10 @@ pub(super) const DEFINITIONS: [Definition; 8] = [
             address: 0x0010_2bf4,
         },
         expected: Duration::from_secs(137),
+        // The LCA model slows past its warm lock too far to run on to a
+        // cold one.
+        expected_cold: None,
+        speed: 2.2,
     },
     // `pll` 0x10269a, `led_gps_lock` +0x3cd (z3817a-3752.md, "The lamps")
     Definition {
@@ -119,6 +145,8 @@ pub(super) const DEFINITIONS: [Definition; 8] = [
             address: 0x0010_2a67,
         },
         expected: Duration::from_secs(385),
+        expected_cold: Some(Duration::from_secs(853)),
+        speed: EXPECTED_SPEED,
     },
 ];
 

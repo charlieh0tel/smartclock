@@ -114,11 +114,18 @@ const EXPECTED_WITHIN: Duration = Duration::from_secs(10);
 /// The run of `board`, paced as `pacing` says, its warm-up skipped,
 /// under `name`: its runner, its EEPROM and its script.
 fn started(board: &Board, name: &str, pacing: Pacing) -> (Runner, PathBuf, PathBuf) {
-    scripted(board, name, pacing, WAITING)
+    scripted(board, name, pacing, WAITING, true)
 }
 
-/// The same, its host port run by the script `steps`.
-fn scripted(board: &Board, name: &str, pacing: Pacing, steps: &str) -> (Runner, PathBuf, PathBuf) {
+/// The same, its host port run by the script `steps`, its warm-up
+/// skipped if `skip_warm_up`.
+fn scripted(
+    board: &Board,
+    name: &str,
+    pacing: Pacing,
+    steps: &str,
+    skip_warm_up: bool,
+) -> (Runner, PathBuf, PathBuf) {
     let script = std::env::temp_dir().join(format!(
         "smartclock-emu-fast-forward-{name}-{}.script",
         std::process::id()
@@ -130,7 +137,7 @@ fn scripted(board: &Board, name: &str, pacing: Pacing, steps: &str) -> (Runner, 
     }
     config.host = HostPort::Script(script.clone());
     config.pacing = pacing;
-    config.skip_warm_up = true;
+    config.skip_warm_up = skip_warm_up;
     let eeprom = working_file(&config).to_owned();
     let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
     let powered = Powered::up(&config, &loaded, Carried::default()).expect("built");
@@ -152,8 +159,8 @@ fn slice() -> Span {
 /// The deterministic run of `board` stepped a slice at a time until its
 /// lock shows (`lock::locked`): the board time since its start it first
 /// does, before `LOCK_LIMIT`.
-fn deterministic_lock(board: &Board, name: &str) -> Duration {
-    let (mut runner, eeprom, script) = started(board, name, Pacing::Free);
+fn deterministic_lock(board: &Board, name: &str, skip_warm_up: bool) -> Duration {
+    let (mut runner, eeprom, script) = scripted(board, name, Pacing::Free, WAITING, skip_warm_up);
     let limit = Time::ZERO + Span::from_secs_f64(LOCK_LIMIT.as_secs_f64());
     let locked = loop {
         let now = runner.live().run_time();
@@ -202,7 +209,7 @@ fn reaches_the_lock(board: &Board, name: &str) {
     let expected = lock::definition(board_name(board))
         .expect("a lock definition")
         .expected;
-    let deterministic = deterministic_lock(board, &format!("{name}-free"));
+    let deterministic = deterministic_lock(board, &format!("{name}-free"), true);
     let (at, phase, speed, took) = fast_forwarded(board, &format!("{name}-paced"));
     println!(
         "{name}: locked at {:.3} s deterministic, {:.3} s fast-forwarded in {:.1} s of wall time",
@@ -282,6 +289,64 @@ fn the_z3816a_fast_forwards_to_its_lock() {
 #[ignore = "minutes of board time"]
 fn the_z3817a_fast_forwards_to_its_lock() {
     reaches_the_lock(&Z3817A, "z3817a");
+}
+
+/// `board`'s deterministic run from a cold oven, the warm-up not
+/// skipped, locks near the board's expectation of it
+/// (`lock::Definition::expected_cold`); the figure said.
+fn locks_cold(board: &Board, name: &str) {
+    let expected = lock::definition(board_name(board))
+        .expect("a lock definition")
+        .expected_cold
+        .expect("a cold expectation");
+    let locked = deterministic_lock(board, &format!("{name}-cold"), false);
+    println!("{name}: locked cold at {:.3} s", locked.as_secs_f64());
+    assert!(
+        locked.abs_diff(expected) <= EXPECTED_WITHIN,
+        "{name}: locked cold at {locked:?}, expected {expected:?}"
+    );
+}
+
+#[test]
+#[ignore = "the oven's warm-up and the lock, minutes of board time"]
+fn the_58503a_locks_cold_near_its_expectation() {
+    locks_cold(&HP58503A, "58503a");
+}
+
+#[test]
+#[ignore = "the LCA model's warm-up and lock, many minutes of board time"]
+fn the_58503b_locks_cold_near_its_expectation() {
+    locks_cold(&HP58503B, "58503b");
+}
+
+#[test]
+#[ignore = "the oven's warm-up and the lock, minutes of board time"]
+fn the_z3801a_locks_cold_near_its_expectation() {
+    locks_cold(&Z3801A, "z3801a");
+}
+
+#[test]
+#[ignore = "the oven's warm-up and the lock, minutes of board time"]
+fn the_z3805a_locks_cold_near_its_expectation() {
+    locks_cold(&Z3805A, "z3805a");
+}
+
+#[test]
+#[ignore = "the oven's warm-up and the lock, minutes of board time"]
+fn the_z3805a_10103_locks_cold_near_its_expectation() {
+    locks_cold(&Z3805A_10103, "z3805a-10103");
+}
+
+#[test]
+#[ignore = "the LCA model's warm-up and lock, many minutes of board time"]
+fn the_z3815a_locks_cold_near_its_expectation() {
+    locks_cold(&Z3815A, "z3815a");
+}
+
+#[test]
+#[ignore = "the oven's warm-up and the lock, minutes of board time"]
+fn the_z3817a_locks_cold_near_its_expectation() {
+    locks_cold(&Z3817A, "z3817a");
 }
 
 /// The lamp test lights the GPS Lock lamp at power-up, from 1.56 s to
@@ -469,23 +534,34 @@ fn the_page_sets_the_speed_and_fast_forwards() {
 
 /// A run that fast-forwards from its start on the host's clock has the
 /// synthetic engine start early by what the fast-forward is expected to
-/// gain, `fast_forward::set_back` of the board's expected lock; one
-/// given `--gps-start` keeps it.
+/// gain, `fast_forward::set_back` of the board's expected lock, with
+/// the warm-up skipped or from a cold oven as the run starts; one given
+/// `--gps-start` keeps it.
 #[test]
 fn a_fast_forward_from_the_start_puts_the_engines_start_early() {
-    let mut config = config(HP58503A.image, "early");
-    config.fast_forward = Some(Target::Lock);
-    config.synthetic.start_from_clock = true;
-    let start = config.synthetic.start;
-    let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
-    let expected = lock::definition("58503a").expect("a definition").expected;
-    let early = early_for_fast_forward(config, &loaded).expect("early");
-    let gained = set_back(expected, Duration::ZERO);
-    assert_eq!(
-        start.duration_since(early.synthetic.start),
-        jiff::SignedDuration::from_secs(i64::try_from(gained.as_secs()).expect("seconds"))
-    );
-    assert!(!early.synthetic.start_from_clock);
+    let definition = lock::definition("58503a").expect("a definition");
+    let mut early = None;
+    for (skip_warm_up, expected) in [
+        (true, definition.expected),
+        (false, definition.expected_cold.expect("a cold expectation")),
+    ] {
+        let mut config = config(HP58503A.image, "early");
+        config.fast_forward = Some(Target::Lock);
+        config.synthetic.start_from_clock = true;
+        config.skip_warm_up = skip_warm_up;
+        let start = config.synthetic.start;
+        let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
+        let put = early_for_fast_forward(config, &loaded).expect("early");
+        let gained = set_back(expected, Duration::ZERO, definition.speed);
+        assert_eq!(
+            start.duration_since(put.synthetic.start),
+            jiff::SignedDuration::from_secs(i64::try_from(gained.as_secs()).expect("seconds")),
+            "{skip_warm_up}"
+        );
+        assert!(!put.synthetic.start_from_clock);
+        early = Some((put, start, loaded));
+    }
+    let (early, start, loaded) = early.expect("a run");
     let mut given = config_again(&early);
     given.synthetic.start = start;
     let kept = early_for_fast_forward(given, &loaded).expect("kept");
@@ -513,7 +589,7 @@ fn controls_leave_a_fast_forward_going() {
         "at 0.9\nevent antenna-on\n",
         "at 4000\n",
     );
-    let (mut runner, eeprom, script) = scripted(&HP58503A, "controls", Pacing::Wall, STEPS);
+    let (mut runner, eeprom, script) = scripted(&HP58503A, "controls", Pacing::Wall, STEPS, true);
     runner
         .fast_forward(Target::At(1.5))
         .expect("a fast-forward");

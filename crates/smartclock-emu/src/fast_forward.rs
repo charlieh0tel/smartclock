@@ -70,18 +70,20 @@ pub const LOCK_LIMIT: Duration = Duration::from_secs(1800);
 
 /// Board seconds a wall second a fast-forward is expected to run at:
 /// the 58503A's in a browser, and natively in a release build about
-/// the same (docs/emulator.md, "Fast-forward").
+/// the same, a board's with the hand models of its FPGA
+/// (docs/emulator.md, "Fast-forward").
 pub const EXPECTED_SPEED: f64 = 12.0;
 
 /// How far the synthetic engine's start is put early so that the
 /// receiver's clock, its start plus board time, is the wall's when a
 /// fast-forward ends as expected: at `expected` of board time, after
-/// `shown` of it at real time, the rest at `EXPECTED_SPEED`; the board
-/// time gained on the wall's.
+/// `shown` of it at real time, the rest at `speed` board seconds a wall
+/// second; the board time gained on the wall's, none where `speed` is
+/// not above real time.
 #[must_use]
-pub fn set_back(expected: Duration, shown: Duration) -> Duration {
+pub fn set_back(expected: Duration, shown: Duration, speed: f64) -> Duration {
     let fast = expected.saturating_sub(shown);
-    fast.saturating_sub(fast.div_f64(EXPECTED_SPEED))
+    fast.saturating_sub(fast.div_f64(speed))
 }
 
 /// Where a fast-forward stands.
@@ -162,17 +164,30 @@ mod tests {
     #[test]
     fn the_start_is_put_early_by_the_board_time_gained() {
         assert_eq!(
-            set_back(Duration::from_secs(132), Duration::from_secs(12)),
+            set_back(
+                Duration::from_secs(132),
+                Duration::from_secs(12),
+                EXPECTED_SPEED
+            ),
             Duration::from_secs(110)
         );
         let expected = Duration::from_secs(120);
         assert_eq!(
-            set_back(expected, Duration::ZERO),
+            set_back(expected, Duration::ZERO, EXPECTED_SPEED),
             expected - expected.div_f64(EXPECTED_SPEED)
         );
         assert_eq!(
-            set_back(Duration::from_secs(5), Duration::from_secs(9)),
+            set_back(
+                Duration::from_secs(5),
+                Duration::from_secs(9),
+                EXPECTED_SPEED
+            ),
             Duration::ZERO
+        );
+        assert_eq!(
+            set_back(expected, Duration::ZERO, 0.5),
+            Duration::ZERO,
+            "slower than real time gains nothing"
         );
     }
 }

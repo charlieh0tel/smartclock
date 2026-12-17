@@ -63,6 +63,7 @@ use smartclock::http::ServeError;
 
 use crate::config::ConfigError;
 use crate::config::RunConfig;
+use crate::fast_forward::EXPECTED_SPEED;
 use crate::fast_forward::Report;
 use crate::fast_forward::Target;
 use crate::fast_forward::set_back;
@@ -451,7 +452,9 @@ impl Run {
 /// time its fast-forward from the run's start is expected to gain
 /// (`fast_forward::set_back`), when it has one and the start is the
 /// host's clock's, not `--gps-start`'s: to the lock, by the board's
-/// expected lock (`lock::Definition`), to a board time by that time.
+/// expected lock (`lock::Definition`), with the warm-up skipped or from
+/// a cold oven as the run starts, to a board time by that time; at the
+/// speed the board is expected to reach.
 fn early_for_fast_forward(config: RunConfig, loaded: &Loaded) -> Result<RunConfig, Error> {
     let Some(target) = config
         .fast_forward
@@ -459,14 +462,17 @@ fn early_for_fast_forward(config: RunConfig, loaded: &Loaded) -> Result<RunConfi
     else {
         return Ok(config);
     };
-    let expected = match target {
-        Target::Lock => match lock::definition(loaded.name()) {
-            Some(lock) => lock.expected,
-            None => return Err(ConfigError::NoLock(loaded.name().to_owned()).into()),
-        },
-        Target::At(seconds) => Duration::from_secs_f64(seconds),
+    let lock = lock::definition(loaded.name());
+    let expected = match (target, lock) {
+        (Target::Lock, Some(lock)) if config.skip_warm_up => lock.expected,
+        (Target::Lock, Some(lock)) => lock.expected_cold.unwrap_or(lock.expected),
+        (Target::Lock, None) => {
+            return Err(ConfigError::NoLock(loaded.name().to_owned()).into());
+        }
+        (Target::At(seconds), _) => Duration::from_secs_f64(seconds),
     };
-    let early = set_back(expected, Duration::ZERO);
+    let speed = lock.map_or(EXPECTED_SPEED, |lock| lock.speed);
+    let early = set_back(expected, Duration::ZERO, speed);
     let mut config = config;
     config.synthetic.put_early(early)?;
     trace::note(format_args!(

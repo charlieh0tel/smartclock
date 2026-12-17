@@ -312,13 +312,14 @@ pub(crate) fn stopped(line: &str) -> Option<&str> {
 }
 
 /// Each reset's cause in `trace`, in order: `PowerOn`, `Watchdog` and
-/// the rest, as smartclock-emu's reset records name them.
+/// the rest, as smartclock-emu's reset records name them, without the
+/// fields after it (mc683xx's power-on `run_time`).
 pub(crate) fn reset_causes(trace: &[String]) -> Vec<&str> {
     trace
         .iter()
         .filter_map(|line| line.strip_prefix("smartclock-emu: reset "))
         .filter_map(|fields| fields.split_once(" cause="))
-        .map(|(_, cause)| cause)
+        .map(|(_, rest)| rest.split(' ').next().unwrap_or(rest))
         .collect()
 }
 

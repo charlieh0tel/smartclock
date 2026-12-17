@@ -1,7 +1,7 @@
 //! The panel page as the runner serves it (`--panel`; docs/emulator.md,
-//! "The panel page"): published every `PUBLISH_EVERY` of board time,
-//! its keys, controls and console lines taken at a slice's end, or a
-//! paced frame's quantum's.
+//! "The panel page"): published every `PUBLISH_EVERY` of board time and
+//! as the run's speed changes, its keys, controls and console lines
+//! taken at a slice's end, or a paced frame's quantum's.
 
 use mc683xx_board::time::Time;
 

@@ -4,8 +4,9 @@
 //! run for what it shows, and takes its keys back.
 //!
 //! The run loop owns the board.  It publishes a `Snapshot`, what the
-//! panel shows, into a mutex every `PUBLISH_EVERY` of board time; the
-//! server's threads read that copy and never touch the board.  A key
+//! panel shows, into a mutex every `PUBLISH_EVERY` of board time and as
+//! the run's speed changes; the server's threads read that copy and
+//! never touch the board.  A key
 //! clicked on the page goes into a bounded queue that the run loop
 //! empties at the end of a slice, where a script's keys are pressed, and
 //! traces each as an `Applied` record, which a script replays.  The run

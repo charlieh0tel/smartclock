@@ -1554,7 +1554,9 @@ longest line (`line_limit`) and how much of the port's output is kept
 (`kept`), the controls' names, the speeds offered (`speeds`) and the
 fast-forward's target for the lock (`lock`), the typists' (below), and
 the console's quick lines.  Every 150 ms the page asks `/state` for a JSON
-object, which the run publishes 64 times a board second:
+object, which the run publishes 64 times a board second, and at once
+when its speed changes, so that a fast-forward's end shows with the
+lamp it ended on:
 
     {"drawing":"58503a-option-001","cycle":N,"seconds":S,
      "indicators":[{"bank":"lamp","name":"gps_lock","lit":false},...,

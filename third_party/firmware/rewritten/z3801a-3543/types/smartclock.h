@@ -1067,10 +1067,10 @@ typedef struct calibration_block {
  * builds it (storage.md, "The NV register"); its checksum is
  * nv_checksum's, over bytes 8 to 0x7f. */
 typedef struct nv_record {
-  char tag[2];         /* +0x00: "S" */
+  char tag[2];         /* +0x00: "Q" (identification_tag, 0x31df9) */
   uint16_t checksum;   /* +0x02 */
   int32_t sequence;    /* +0x04: one past the stored record's */
-  char revision[8];    /* +0x08: "3543B" */
+  char revision[8];    /* +0x08: revision_text's, "3543" (0x12eee) */
   uint32_t packed[28]; /* +0x10: the settings packed into longs, then 0xff */
 } nv_record;
 

@@ -32807,10 +32807,12 @@ __asm__(
 /* 0001d9e2 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* the DUART channel B device's init, device 0's function 0: creates drtR and drtW, "Unable to
-   create drtR" (from the Z3805A 3543B, by image_diff: changed, similar at 0.987) (from the 58503A
-   3704, by image_diff: relocated) (from the Z3815A 4010, by image_diff as the second base: changed,
-   similar at 0.995)
+/* the DUART's device init, device 0's function 0: resets both channels (0x2e07c to 0x2e09a), sets
+   channel A's mode and clock select (MR1A and MR2A at 0x200001, CSRA at 0x200003), channel B's
+   through duartb_mode_from_settings and duartb_baud_from_settings, and the shared registers from
+   duart_shadow, enables both channels (0x2e144, 0x2e14c), then creates drtR and drtW, "Unable to
+   create drtR"; row added by hand for the Z3815A 4010 (from the Z3815A 4010, by image_diff as the
+   second base: changed, similar at 0.995)
    Not a C function (register; read): its arguments and results in registers.  Preserves: D0, D1,
    A0, A1.
    structures.md */

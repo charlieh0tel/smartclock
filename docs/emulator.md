@@ -3327,8 +3327,8 @@ each split at the 1e−18 scale, so one frequency held for as long as
 the board's time runs, about 213 days, is as exact as one held for a
 second.  A time past the
 last change is projected at the present frequency; the history is kept
-for 64 s of board time, and a time older than that is extrapolated,
-not exact.  A reset of the CPU does not touch the oscillator.  The
+for 4 s of board time, longer than any read asks back for, and a time
+older than that is extrapolated, not exact.  A reset of the CPU does not touch the oscillator.  The
 `skip-warm-up` control puts its warm-up at its end, with the oven's,
 `--skip-warm-up` starts each power-up there, and a power cycle carries the warm-up's place and the crystal to the
 board it builds ("The controls").

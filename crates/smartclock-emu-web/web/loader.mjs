@@ -7,10 +7,24 @@
 // protection are kept in this browser's storage, and a later visit
 // starts from them; the
 // synthetic engine's place is the firmware's own unless the page is
-// asked to use this browser's, and its start this browser's clock.
-// Nothing leaves the browser.
+// asked to use this browser's, and its start this browser's clock, put
+// early by what the default sequence gains (speed.mjs): the power-up at
+// real time, then flat out to the lock, then real time.  The strip's
+// speed takes over from the sequence.  Nothing leaves the browser.
 
 import init, { Emulator, onPanic } from "./pkg/smartclock_emu_web.js";
+import {
+  FastForward,
+  Gauge,
+  MAX,
+  REAL_TIME,
+  SEQUENCE_EVERY_MS,
+  SPEEDS,
+  ahead,
+  clockNote,
+  gpsStart,
+  runFrames,
+} from "./speed.mjs";
 
 // The run's files, by their paths in the static build, which keeps the
 // repository's: the board file, the image, and the EEPROM's image, the
@@ -32,29 +46,43 @@ const SAVE_EVERY_MS = 10_000;
 const PLACE_DIGITS = 6;
 // How long the browser may take to say where it is, milliseconds.
 const PLACE_TIMEOUT_MS = 30_000;
+// The controls a visitor's click on which ends the default sequence: all
+// but the warm-up's skip, which the sequence takes itself.
+const TAKING_OVER = ["antenna-off", "antenna-on", "power-cycle", "reset"];
 
 const encoder = new TextEncoder();
 
 // What the loader reports, for a test, or a curious console: the
 // frames run, how far the board was behind the page's clock after the
-// last, milliseconds, and why the run stopped, if it has.
-const stats = { frames: 0, behind: 0, stopped: null };
+// last, milliseconds, why the run stopped, if it has, the speed set,
+// the speed achieved, and the default sequence's phase.
+const stats = { frames: 0, stopped: null, speed: REAL_TIME, achieved: null, phase: null };
 globalThis.smartclockWeb = stats;
 
 // The browser's strip, below the simulation's: where the run's state
-// and its storage are said, and the buttons for the place and the
-// EEPROM kept.
+// and its storage are said, the buttons for the place and the EEPROM
+// kept, and the speed with what the default sequence is doing; and, on
+// the status line, the speed achieved and, when the page cannot keep
+// up, that.
 function strip() {
   const group = document.createElement("div");
   group.className = "controls";
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", "This browser's");
+  const speeds = SPEEDS.map((speed) => `<option value="${speed}">${speed === MAX ? speed : `${speed}×`}</option>`);
   group.innerHTML =
     '<span class="heading">browser</span>' +
     '<button type="button" id="web-place">use my location</button>' +
     '<button type="button" id="web-forget">forget the saved EEPROM</button>' +
+    `<label>speed <select id="web-speed">${speeds.join("")}</select></label>` +
+    '<span id="web-sequence"></span>' +
     '<span id="web-status">starting</span>';
   document.querySelector(".controls").after(group);
+  const status = document.querySelector(".status");
+  status.insertAdjacentHTML(
+    "beforeend",
+    '<span>speed <b id="web-achieved">-</b></span><span id="web-behind" class="down" hidden></span>',
+  );
 }
 
 function say(text) {
@@ -123,14 +151,14 @@ function savedEeprom() {
 }
 
 // The run's arguments, as the command line's: the image, the EEPROM's
-// protection `kept` has, if it is kept, and the place, if one was asked
-// for.
-function args(place, kept) {
+// protection `kept` has, if it is kept, the place, if one was asked
+// for, and the synthetic engine's start, `start`.
+function args(place, kept, start) {
   const protection = kept ? ["--eeprom-protected", String(kept.protected)] : [];
   const placed = place
     ? ["--gps-latitude", String(place.latitude), "--gps-longitude", String(place.longitude)]
     : [];
-  return [IMAGE, ...protection, ...placed];
+  return [IMAGE, ...protection, ...placed, "--gps-start", start];
 }
 
 const [, board, image, dump] = await Promise.all([
@@ -167,22 +195,82 @@ onPanic((message) => stop(`panicked: ${message}`));
 
 // The run, from the EEPROM this browser kept, or the bench unit's dump
 // should the kept one not start (cells the part refuses).  What is kept
-// but is not an EEPROM's is dropped.
+// but is not an EEPROM's is dropped.  Its synthetic engine's start, the
+// default sequence's, and how its speed is going.
 let emulator;
+let start;
+let sequence;
+let gauge;
 let place = savedPlace();
+
+// A run the page has started, `started`, its engine's start `from`:
+// the default sequence from its power-up.
+function begin(started, from) {
+  emulator = started;
+  start = from;
+  sequence = new FastForward({ setSpeed: (speed) => setSpeed(speed), post: (name) => post(name) });
+  stats.phase = sequence.phase;
+  setSpeed(REAL_TIME);
+}
+
+// A run started from `kept`, at `place`, the synthetic engine started
+// early for the default sequence.
+function started(kept) {
+  const from = gpsStart(Date.now());
+  return [new Emulator(args(place, kept, from), files(kept), Date.now()), from];
+}
+
 {
   const kept = savedEeprom();
   if (!kept) store(SAVED_EEPROM, null);
   try {
-    emulator = new Emulator(args(place, kept), files(kept), Date.now());
+    begin(...started(kept));
     say(kept ? "started from the EEPROM this browser kept" : "started from the bench unit's EEPROM");
   } catch (error) {
     if (!kept) throw error;
     console.warn(`the kept EEPROM did not start: ${error.message}`);
     store(SAVED_EEPROM, null);
-    emulator = new Emulator(args(place, null), files(null), Date.now());
+    begin(...started(null));
     say("started from the bench unit's EEPROM: the kept one did not start");
   }
+}
+
+// The run at `speed`, as the strip shows it, its gauge started again.
+function setSpeed(speed) {
+  emulator.setSpeed(speed);
+  stats.speed = speed;
+  gauge = new Gauge();
+  document.getElementById("web-speed").value = speed;
+}
+
+// The control `name` given the run, as the simulation's strip posts it.
+function post(name) {
+  emulator.respond("POST", `/event?name=${name}`).free();
+}
+
+// The visitor took over from the default sequence.
+function takeOver() {
+  sequence.cancel();
+  stats.phase = sequence.phase;
+}
+
+// What the default sequence is doing at the board's `seconds`, or how
+// it ended; once it has, where the receiver's clock stands against this
+// browser's.
+function showSequence(seconds) {
+  const note = sequence.note(seconds);
+  const clock = sequence.active ? "" : clockNote(ahead(start, seconds, Date.now()));
+  document.getElementById("web-sequence").textContent = [note, clock].filter(Boolean).join(", ");
+}
+
+// The speed achieved, and whether the page keeps up with the speed set.
+function showSpeed() {
+  const achieved = gauge.achieved;
+  stats.achieved = achieved;
+  document.getElementById("web-achieved").textContent = achieved === null ? "-" : `${achieved.toFixed(1)}×`;
+  const behind = document.getElementById("web-behind");
+  behind.hidden = !(gauge.dropping && stats.speed !== MAX);
+  behind.textContent = `this tab cannot keep up at ${stats.speed}×: board time dropped`;
 }
 
 // The run stopped, `why`: no more frames, and every request refused.
@@ -211,15 +299,22 @@ function save() {
 }
 
 // The run started again from its EEPROM as it stands, the place
-// `next`: what a power cycle with the antenna moved does.  The run
-// before goes on if the new one cannot start.
+// `next`: what a power cycle with the antenna moved does, the default
+// sequence with it.  The run before goes on if the new one cannot
+// start.
 function restart(next) {
   const kept = eeprom();
-  const started = new Emulator(args(next, kept), files(kept), Date.now());
+  const from = gpsStart(Date.now());
+  const again = new Emulator(args(next, kept, from), files(kept), Date.now());
   emulator.free();
-  emulator = started;
   place = next;
+  begin(again, from);
 }
+
+document.getElementById("web-speed").addEventListener("change", (event) => {
+  takeOver();
+  setSpeed(event.target.value);
+});
 
 document.getElementById("web-forget").addEventListener("click", () => {
   keeping = false;
@@ -259,20 +354,39 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") save();
 });
 
+// When the default sequence last looked at the run, the page's clock.
+let looked = -Infinity;
+
+// The default sequence's look at the run, every SEQUENCE_EVERY_MS of
+// the page's clock while it sets the speed, and what it says, the
+// board at `seconds`.
+function look(time, seconds) {
+  if (time - looked < SEQUENCE_EVERY_MS) return;
+  looked = time;
+  if (sequence.active) {
+    const answer = emulator.respond("GET", "/state");
+    try {
+      sequence.look(JSON.parse(answer.body));
+    } finally {
+      answer.free();
+    }
+    stats.phase = sequence.phase;
+  }
+  showSequence(seconds);
+}
+
 function tick(time) {
   if (stats.stopped) return;
   try {
-    const frame = emulator.frame(time);
-    try {
-      stats.frames += 1;
-      stats.behind = frame.behind;
-      if (!frame.running) {
-        stop("its time is up");
-        return;
-      }
-    } finally {
-      frame.free();
+    const frames = runFrames(emulator, time, stats.speed === MAX, () => performance.now());
+    stats.frames += 1;
+    if (!frames.running) {
+      stop("its time is up");
+      return;
     }
+    gauge.add(time, frames.seconds, frames.dropped);
+    showSpeed();
+    look(time, frames.seconds);
   } catch (error) {
     stop(error.message);
     return;
@@ -286,6 +400,11 @@ requestAnimationFrame(tick);
 export function ask(path, options = {}) {
   if (stats.stopped) return Promise.reject(new Error(stats.stopped));
   const method = (options.method ?? "GET").toUpperCase();
+  const control = method === "POST" && new URL(path, "http://page/").searchParams.get("name");
+  if (sequence.active && control && path.startsWith("/event") && TAKING_OVER.includes(control)) {
+    takeOver();
+    setSpeed(REAL_TIME);
+  }
   const body = options.body === undefined ? undefined : encoder.encode(String(options.body));
   const answer = emulator.respond(method, path, body);
   try {

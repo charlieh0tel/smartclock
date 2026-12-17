@@ -1,7 +1,8 @@
 // The emulator's browser build (docs/emulator.md, "In a browser"): the
 // 58503A's panel page from the static build, its run in the page, boots
 // to "HP 58503A" and answers *IDN? on its console, with no server but
-// the files'.
+// the files'; its default sequence fast-forwards to the lock and goes
+// back to real time, and a speed chosen takes over from it.
 
 import { expect, test } from "@playwright/test";
 
@@ -16,6 +17,9 @@ test.beforeEach(({ page }) => {
 test.afterEach(({ page }) => {
   expect(thrown.get(page), "uncaught exceptions in the page").toEqual([]);
 });
+
+// What the loader reports (loader.mjs, `stats`).
+const stats = (page) => page.evaluate(() => ({ ...globalThis.smartclockWeb }));
 
 // The display's text as the run gives the page.
 const display = (page) =>
@@ -71,4 +75,41 @@ test.describe("given this browser's location", () => {
     );
     await expect(page.locator("#console-output")).toContainText("[the emulator started again]", { timeout: 30000 });
   });
+});
+
+test("the power-up shows at real time, then the run fast-forwards to the lock and goes back to real time", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.goto("/");
+  await expect(page.locator("#link")).toHaveText("running", { timeout: 30000 });
+  // the banner at real time
+  await expect.poll(() => display(page), { timeout: 30000 }).toContain("HP 58503A");
+  expect(await stats(page)).toMatchObject({ phase: "boot", speed: "1" });
+  await expect(page.locator("#web-speed")).toHaveValue("1");
+  await expect.poll(async () => (await stats(page)).phase, { timeout: 30000 }).toBe("fast");
+  await expect(page.locator("#web-speed")).toHaveValue("max");
+  await expect(page.locator("#web-sequence")).toContainText("fast-forwarding to lock");
+  await expect.poll(async () => (await stats(page)).phase, { timeout: 90000 }).toBe("locked");
+  expect((await stats(page)).speed).toBe("1");
+  await expect(page.locator("#web-speed")).toHaveValue("1");
+  await expect(page.locator("#web-sequence")).toContainText(/to the lock at board time .*the receiver's clock/);
+  const lamps = await page.evaluate(async () =>
+    (await (await globalThis.smartclockAsk("/state")).json()).indicators
+      .filter((indicator) => indicator.bank === "lamp" && indicator.lit)
+      .map((indicator) => indicator.name),
+  );
+  expect(lamps).toContain("gps_lock");
+});
+
+test("a speed chosen takes over from the default sequence, and the achieved speed is shown", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#link")).toHaveText("running", { timeout: 30000 });
+  await page.locator("#web-speed").selectOption("2");
+  expect(await stats(page)).toMatchObject({ phase: "canceled", speed: "2" });
+  await expect(page.locator("#web-sequence")).toContainText("fast-forward stopped");
+  await expect(page.locator("#web-achieved")).toHaveText(/^[0-9.]+×$/, { timeout: 10000 });
+  // a power cycle keeps the speed chosen
+  await page.locator("#power-cycle").click();
+  await expect.poll(async () => (await stats(page)).speed).toBe("2");
 });

@@ -48,6 +48,8 @@ use mc683xx_cpu32::Frequency;
 
 use mc683xx_cpu32::BusError;
 use mc683xx_cpu32::state::StateError;
+use serde::Deserialize;
+use serde::Serialize;
 
 use super::clock::Clock;
 use super::clock::IDEAL_HZ;
@@ -60,6 +62,7 @@ use super::fpga::Lines;
 use super::fpga::PORT;
 use super::fpga::WaitStates;
 use super::fpga::interpolator::Trims;
+use super::fpga::saved::Saved as SavedFpga;
 use super::parameters::fpga::BITSTREAM;
 use super::parameters::fpga::DESIGN;
 use super::parameters::fpga::LCA;
@@ -227,6 +230,20 @@ struct FpgaPart {
     done: Option<bool>,
 }
 
+/// The part's state, as saved: the model's (`Fpga::save`) and the
+/// part's own fields.
+#[derive(Debug, Serialize, Deserialize)]
+struct Saved {
+    fpga: SavedFpga,
+    lines: Lines,
+    trims: Trims,
+    p7: ClockHistory,
+    pps_in: bool,
+    p84_in: bool,
+    init: Option<bool>,
+    done: Option<bool>,
+}
+
 /// The board file's `wait_states`, the register port's select's, if it
 /// gives them: the LCA model's bus cycles take them, so the design
 /// `lca` needs them; the hand models time no bus cycle and only check
@@ -363,6 +380,34 @@ impl FpgaPart {
 }
 
 impl Peripheral for FpgaPart {
+    /// The model's state, the LCA model's refused, and the part's lines,
+    /// trims and P7's history.
+    fn save(&self) -> Result<Vec<u8>, StateError> {
+        Ok(snapshot::save(&Saved {
+            fpga: self.fpga.save()?,
+            lines: self.lines,
+            trims: self.trims,
+            p7: self.p7.clone(),
+            pps_in: self.pps_in,
+            p84_in: self.p84_in,
+            init: self.init,
+            done: self.done,
+        }))
+    }
+
+    fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
+        let saved: Saved = snapshot::load(snapshot)?;
+        self.fpga = self.fpga.restored(saved.fpga)?;
+        self.lines = saved.lines;
+        self.trims = saved.trims;
+        self.p7 = saved.p7;
+        self.pps_in = saved.pps_in;
+        self.p84_in = saved.p84_in;
+        self.init = saved.init;
+        self.done = saved.done;
+        Ok(())
+    }
+
     fn read(&mut self, access: PeripheralAccess, drive: &mut Drive<'_>) -> Result<u32, BusError> {
         let now = cycles(drive, drive.now());
         let clock = P7::new(&self.p7, drive);
@@ -543,13 +588,18 @@ mod tests {
     use mc683xx_board::registry::Parameters;
     use mc683xx_board::registry::Registry;
     use mc683xx_board::signal::Signal;
+    use mc683xx_board::time::Span as BoardSpan;
     use mc683xx_board::time::Time;
+    use mc683xx_cpu32::state::StateError;
 
+    use super::BYTE;
     use super::DONE;
     use super::INIT;
     use super::INTERPOLATOR;
     use super::INTERPOLATOR_BYTE;
     use super::LCA;
+    use super::P82;
+    use super::P84;
     use super::PPS;
     use super::PPS_WIDTH;
     use super::RESET;
@@ -571,6 +621,8 @@ mod tests {
     use crate::board::clock::Clock;
     use crate::board::clock::IDEAL_HZ;
     use crate::board::clock::Tick;
+    use crate::board::fpga::saved::LCA_MODEL;
+    use crate::board::snapshot;
     use crate::board::system_clock::test_base;
     use crate::board::system_clock::test_drive;
     use crate::board::system_clock::test_moment;
@@ -758,10 +810,10 @@ mod tests {
         }
     }
 
-    /// The part programmed at `now`, its P7 at `nanohertz` from
-    /// power-on: its design starts there.
-    fn running_at(nanohertz: u64, now: Time) -> Box<dyn Peripheral> {
-        let mut fpga = part(XC3042);
+    /// The part running `design`, programmed at `now`, its P7 at
+    /// `nanohertz` from power-on: its design starts there.
+    fn running_at(design: &str, nanohertz: u64, now: Time) -> Box<dyn Peripheral> {
+        let mut fpga = fpga(design);
         let clock = NetClock::new(Frequency::from_nanohertz(nanohertz), Time::ZERO);
         let transfer = Transfer::new(0, 16, test_qspi_clock_in(2))
             .through(1)
@@ -789,7 +841,7 @@ mod tests {
         const START_STEP: u64 = 86_399;
         for index in 0..FREQUENCIES {
             let nanohertz = NOMINAL_NANOHERTZ - STEERED_NANOHERTZ + index * FREQUENCY_STEP;
-            let mut fpga = running_at(nanohertz, Time::from_secs(index * START_STEP));
+            let mut fpga = running_at("z3805a", nanohertz, Time::from_secs(index * START_STEP));
             let mut last = None;
             for _ in 0..PULSES {
                 let due = fpga
@@ -1017,5 +1069,184 @@ mod tests {
         let access = PeripheralAccess::unselected(0, Size::Byte, FunctionCode::SupervisorData);
         let read = fpga.read(access, &mut test_drive(later));
         assert_eq!(read.expect("a byte"), 0);
+    }
+
+    /// The hand-modeled designs and the unmodeled one, which save.
+    const SAVED_DESIGNS: [&str; 4] = ["z3805a", "58503a-z3801a", "z3817a", "unmodeled"];
+
+    /// A P7 a part in 1e8 fast, as a steered OCXO runs.
+    const STEERED: u64 = NOMINAL_NANOHERTZ + STEERED_NANOHERTZ / 10;
+
+    /// The seconds the part runs to before its save, from its
+    /// programming at the first, and to after.
+    const PROGRAMMED: u64 = 1;
+    const SAVED_AT: u64 = 3;
+    const RUN_TO: u64 = 6;
+
+    /// The register writes, one a second in turn: a count started on
+    /// the GPS 1 PPS, its count's low nibble read, a sync a tick early.
+    const WRITES: [(u32, u8); 3] = [(0, 0x00), (1, 0x12 << 3), (3, 0x01)];
+
+    /// The trims on the interpolator's bus: codes 31 and 17.
+    const TRIMS: u32 = 31 | 17 << 8;
+
+    /// What a part did over a run: each value it drove, and each byte
+    /// a read gave.
+    type Ran = (Vec<(usize, Time, Signal)>, Vec<u8>);
+
+    /// What a second of `run_on` gives the part.
+    #[derive(Clone, Copy)]
+    enum Step {
+        /// The GPS 1 PPS on P82 and P84, rising or falling.
+        Pps(bool),
+        /// A write of `WRITES`'.
+        Write(u32, u8),
+        /// The trims on the interpolator's bus.
+        Trims,
+        /// A read of the register port.
+        Read,
+    }
+
+    /// `fpga` run over the seconds `from` to `to`: its events as they
+    /// come, and in each second the GPS 1 PPS rising on P82 and P84 300
+    /// ms in and falling 200 ms on, a write of `WRITES` in turn and the
+    /// trims then, and a read 600 ms in.
+    fn run_on(fpga: &mut dyn Peripheral, from: u64, to: u64) -> Ran {
+        let access = |address| {
+            PeripheralAccess::unselected(address, Size::Byte, FunctionCode::SupervisorData)
+        };
+        let mut ran: Ran = (Vec::new(), Vec::new());
+        for second in from..to {
+            let base = Time::from_secs(second);
+            let (register, value) = WRITES[second as usize % WRITES.len()];
+            for (millis, step) in [
+                (300, Step::Pps(true)),
+                (500, Step::Pps(false)),
+                (500, Step::Write(register, value)),
+                (500, Step::Trims),
+                (600, Step::Read),
+            ] {
+                let at = base + BoardSpan::from_millis(millis);
+                while let Some(due) = fpga.next_event(test_moment(at)).filter(|due| *due <= at) {
+                    ran.0.extend(driving(due, |drive| fpga.advance(drive)));
+                }
+                ran.0.extend(driving(at, |drive| match step {
+                    Step::Pps(high) => {
+                        fpga.input(P82, Signal::Level(high), drive);
+                        fpga.input(P84, Signal::Level(high), drive);
+                    }
+                    Step::Write(register, value) => {
+                        fpga.write(access(register), u32::from(value), drive)
+                            .expect("written");
+                    }
+                    Step::Trims => fpga.input(BYTE, Signal::Bus(TRIMS), drive),
+                    Step::Read => {
+                        let read = fpga.read(access(1), drive).expect("a byte");
+                        // a byte port
+                        ran.1.push(read as u8);
+                    }
+                }));
+            }
+        }
+        ran
+    }
+
+    /// A part running `design`, saved at `SAVED_AT` and restored into a
+    /// fresh one, runs on to `RUN_TO` as the saved one does, driving the
+    /// same and reading the same, and saves the same there; a restored
+    /// snapshot saves as it was.  Returns the snapshot.
+    fn restores_and_runs_on(design: &str) -> Vec<u8> {
+        let mut saved = running_at(design, STEERED, Time::from_secs(PROGRAMMED));
+        run_on(&mut *saved, PROGRAMMED, SAVED_AT);
+        let snapshot = saved.save().expect("saved");
+        let mut restored = fpga(design);
+        restored.restore(&snapshot).expect("restored");
+        assert_eq!(restored.save().expect("saved"), snapshot, "{design}");
+        let ran = run_on(&mut *saved, SAVED_AT, RUN_TO);
+        assert_eq!(run_on(&mut *restored, SAVED_AT, RUN_TO), ran, "{design}");
+        let pulsed = ran
+            .0
+            .iter()
+            .any(|(port, _, signal)| *port == PPS && *signal == Signal::Level(true));
+        assert_eq!(pulsed, design != "unmodeled", "{design}: {ran:?}");
+        assert_eq!(
+            restored.save().expect("saved"),
+            saved.save().expect("saved"),
+            "{design}"
+        );
+        snapshot
+    }
+
+    #[test]
+    fn a_restored_fpga_runs_on_as_the_saved_one() {
+        for design in SAVED_DESIGNS {
+            let snapshot = restores_and_runs_on(design);
+            if let Some(model) = match design {
+                "z3805a" => Some("xc3042 z3805a"),
+                "z3817a" => Some("xc3042 z3817a"),
+                _ => None,
+            } {
+                snapshot::check_shape(model, &snapshot);
+            }
+        }
+    }
+
+    /// A snapshot of one design is refused by a part running another,
+    /// even one the same model runs, and the part is unchanged.
+    #[test]
+    fn an_fpga_refuses_another_designs_snapshot() {
+        for (from, into) in [
+            ("z3805a", "z3817a"),
+            ("z3805a", "58503a-z3801a"),
+            ("z3817a", "unmodeled"),
+        ] {
+            let saved = running_at(from, STEERED, Time::from_secs(PROGRAMMED))
+                .save()
+                .expect("saved");
+            let mut other = fpga(into);
+            let before = other.save().expect("saved");
+            assert!(
+                matches!(other.restore(&saved), Err(StateError::Mismatch(_))),
+                "{from} into {into}"
+            );
+            assert_eq!(other.save().expect("saved"), before);
+        }
+    }
+
+    #[test]
+    fn an_fpga_refuses_a_corrupted_snapshot() {
+        let saved = running_at("z3817a", STEERED, Time::from_secs(PROGRAMMED))
+            .save()
+            .expect("saved");
+        let mut fresh = fpga("z3817a");
+        snapshot::check_refusals(&mut *fresh, &saved);
+    }
+
+    /// The LCA model's state does not save yet: its save and its restore
+    /// refuse, naming it.
+    #[test]
+    fn the_lca_model_refuses_to_save_by_name() {
+        let mut lca = fpga("lca");
+        let refused = lca.save().expect_err("refused");
+        assert!(
+            matches!(&refused, StateError::Unsupported(what) if what == LCA_MODEL),
+            "{refused}"
+        );
+        assert_eq!(refused.to_string(), "the LCA model cannot save its state");
+        let saved = part(XC3042).save().expect("saved");
+        assert!(matches!(
+            lca.restore(&saved),
+            Err(StateError::Unsupported(what)) if what == LCA_MODEL
+        ));
+    }
+
+    /// The interpolator's snapshot keeps its shape.
+    #[test]
+    fn the_interpolators_snapshot_keeps_its_shape() {
+        let mut interpolator = part(INTERPOLATOR);
+        driving(Time::ZERO, |drive| {
+            interpolator.input(TRIM_LOW, Signal::Analog(2.421875), drive);
+        });
+        snapshot::check_shape(INTERPOLATOR, &interpolator.save().expect("saved"));
     }
 }

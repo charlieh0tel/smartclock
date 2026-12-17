@@ -120,6 +120,7 @@ const P19_FALL: u64 = 64;
 /// The registers as the design keeps them, all clear after its reset;
 /// the sync field is the timebase's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 struct Registers {
     /// Register 0's preset (LH).
     preset: bool,
@@ -131,6 +132,7 @@ struct Registers {
 
 /// The design's state.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Z3817a {
     registers: Registers,
     /// The divider, its seconds (JH, JI) and the sync field (IG).

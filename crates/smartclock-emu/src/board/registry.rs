@@ -245,6 +245,7 @@ mod tests {
     use std::path::Path;
     use std::path::PathBuf;
 
+    use mc683xx_board::Board;
     use mc683xx_board::Description;
     use mc683xx_board::Environment;
     use mc683xx_board::Options;
@@ -263,6 +264,8 @@ mod tests {
     use mc683xx_board::signal::Signal;
     use mc683xx_board::time::Time;
     use mc683xx_cpu32::Cycle;
+    use mc683xx_cpu32::state::StateError;
+    use mc683xx_mc68331::Mc68331;
     use mc683xx_modules::chip_select::ChipSelect;
     use mc683xx_modules::chip_select::Number;
     use mc683xx_target::FunctionCode;
@@ -276,6 +279,10 @@ mod tests {
     use super::register;
     use super::register_all;
     use super::register_own;
+    use crate::board::parameters::oncore::START;
+    use crate::board::participants::GPS_TYPES;
+    use crate::board::participants::OCXO;
+    use crate::board::snapshot;
     use crate::board::system_clock::test_base;
     use crate::board::system_clock::test_drive;
 
@@ -618,5 +625,82 @@ mod tests {
             copy.restore(&lamps.save().expect("saved")).is_err(),
             "another bank's size"
         );
+    }
+
+    /// The bus devices' and the sinks' snapshots keep their shapes.
+    #[test]
+    fn the_bus_devices_snapshots_keep_their_shapes() {
+        let mut leds = part(LED_BANK, "");
+        leds.input(1, Signal::Level(true), &mut test_drive(Time::ZERO));
+        let mut strobe = part(EFC_STROBE, "");
+        write(strobe.as_mut(), 0, Time::ZERO);
+        for (kind, part) in [
+            (LED_BANK, leds),
+            (EFC_STROBE, strobe),
+            (PPS_BUFFERS, part(PPS_BUFFERS, "")),
+        ] {
+            snapshot::check_shape(kind, &part.save().expect("saved"));
+        }
+    }
+
+    /// The boards whose FPGA runs a hand model (`fpga.rs`, `Design`).
+    const HAND_MODELED: [&str; 5] = ["58503a", "z3801a", "z3805a", "z3805a-10103", "z3817a"];
+    /// A start for the GPS engine, which the run gives it.
+    const GPS_START: &str = "2026-10-22T12:00:00Z";
+
+    /// On every hand-modeled board each of smartclock's parts saves but
+    /// the OCXO and the GPS engine, so a whole board's save refuses,
+    /// naming the first of them.
+    #[test]
+    fn a_hand_modeled_boards_save_refuses_for_its_ocxo_and_gps_engine() {
+        let mut all = Registry::with_builtins();
+        register_all(&mut all).expect("registered");
+        let mut own = Registry::new();
+        register_own(&mut own).expect("registered");
+        let mut options = Options::default();
+        options.all_enabled = true;
+        for name in HAND_MODELED {
+            let path = PathBuf::from(format!("{BOARDS}/{name}.toml"));
+            let file = board_file(&path);
+            let mut devices = devices(&file);
+            let mut description = Description::read(&path, &options)
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            for (device, kind, table) in &mut devices {
+                if GPS_TYPES.contains(kind) {
+                    table.insert(START.to_owned(), GPS_START.into());
+                    description
+                        .set_parameter(device, START, GPS_START)
+                        .unwrap_or_else(|error| panic!("{name}: {error}"));
+                }
+            }
+            let refusing: Vec<&str> = devices
+                .iter()
+                .filter(|device| own.contains(device.1))
+                .filter(|device| {
+                    let (_, constructed) = build(&path, &own, device);
+                    constructed.peripheral.save().is_err()
+                })
+                .map(|(device, _, _)| *device)
+                .collect();
+            let expected: Vec<&str> = devices
+                .iter()
+                .filter(|(_, kind, _)| *kind == OCXO || GPS_TYPES.contains(kind))
+                .map(|(device, _, _)| *device)
+                .collect();
+            assert_eq!(expected.len(), 2, "{name}: an OCXO and a GPS engine");
+            assert_eq!(refusing, expected, "{name}");
+            let board = Board::<Mc68331>::load(&description, &all, &environment())
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            let refused = board.save().expect_err("refused");
+            assert!(
+                matches!(
+                    &refused,
+                    StateError::Peripheral { name: device, error }
+                        if *device == expected[0]
+                            && matches!(**error, StateError::Unsupported(_))
+                ),
+                "{name}: {refused}"
+            );
+        }
     }
 }

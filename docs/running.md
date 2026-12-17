@@ -501,6 +501,16 @@ unit echoing but answering nothing until `:PTIMe:TCODe:CONTinuous OFF`;
 or no answer, the unit perhaps still relaying, with the firmware's GPS
 commands off, to be power cycled.
 
+The relay is a bare byte pump, and some things it does not do.  It
+reports no overrun: a byte that arrives while its ring and the UART's
+receive buffer are full is lost, silently, so a sender faster than the
+line for long enough loses bytes.  It does not look at the parity it receives:
+a byte with bad parity is passed on and sent with good parity, so the
+far end's parity check cannot catch it.  While the host holds a break
+the relay reads neither port, so the engine's bytes in that time are
+lost.  And "proven" goes by the EEPROM's model alone: the firmware's
+revision is not checked.
+
 ## Where things live
 
 | Path                                             | What                       |

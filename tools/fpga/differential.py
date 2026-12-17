@@ -16,7 +16,7 @@ interpolator's byte.  The script turns each into picoseconds for the
 image's `<image>_stimulus.v` (stimulus.vh; the Z3817A's a harness of
 its own, with its P84 input and its flags), runs it in Icarus Verilog
 over the netlist (--netlist, target/fpga/<image>.v by default;
-docs/firmware/outputs.md, "Netlists", makes it), built into --binary
+docs/firmware/fpga-toolchain.md, "The tools", makes it), built into --binary
 (<image>_stimulus beside the netlist) unless --built says the caller
 built it, and writes the cases with what the netlist read and the
 internal 1 PPS's edges to OUTPUT (standard output by default), the
@@ -540,7 +540,7 @@ def run(case, binary):
 
 def build(image, netlist, binary):
     if not netlist.exists():
-        sys.exit(f"differential.py: no {netlist}; docs/firmware/outputs.md, \"Netlists\", makes it")
+        sys.exit(f"differential.py: no {netlist}; docs/firmware/fpga-toolchain.md, \"The tools\", makes it")
     subprocess.run(
         ["iverilog", "-g2005", "-I", str(HERE), "-o", str(binary), str(HERE / "xc3000.v"),
          str(HERE / "probe.v"), str(netlist), str(HERE / f"{image}_stimulus.v")],

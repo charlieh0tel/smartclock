@@ -462,7 +462,7 @@ mod tests {
     }
 
     /// The same against the netlist run now, where Icarus Verilog and the
-    /// generated netlist are (docs/firmware/outputs.md, "Netlists"):
+    /// generated netlist are (docs/firmware/fpga-toolchain.md, "The tools"):
     /// minutes a simulated second, so only when asked.  `make -f
     /// tools/fpga/Makefile check-differential-z3817a` does the same in
     /// parallel.

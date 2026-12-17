@@ -46,9 +46,9 @@ nothing of it.
 
 ## Method and confidence
 
-How the designs are decoded and simulated, and how far either can be
-trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words ("Glossary").  Every net here is **read** from the
+How the designs are decoded and simulated is `fpga-toolchain.md`; how
+far either can be trusted is `fpga-comparison.md`'s ("Provenance"), as
+are the glossary and the confidence words ("Glossary").  Every net here is **read** from the
 netlist `tools/fpga/netlist.py` writes; statements marked
 **simulated** are printed by Icarus Verilog running it, driven by
 `tools/fpga/z3815a_tb.v`; **inferred** is reasoning from those.
@@ -56,11 +56,8 @@ netlist `tools/fpga/netlist.py` writes; statements marked
     make -f tools/fpga/Makefile z3815a                         # decode, build, the fast run
     make -f tools/fpga/Makefile check-readings-z3815a.<run>    # one run, diffed against its reference
 
-Every simulated figure quoted here is printed by one of the runs
-`make -j16 -f tools/fpga/Makefile check-readings` makes, which diffs
-each against `tools/fpga/ref/<image>.<run>.readings`; each run's flags
-are its `READ_` line in `tools/fpga/Makefile`, always with `+probe`.
-The runs this trace quotes:
+Every simulated figure quoted here is printed by one of the long runs
+(`fpga-toolchain.md`, "The long runs").  The runs this trace quotes:
 
 | Run | Flags | What it shows |
 | --- | ----- | ------------- |
@@ -77,7 +74,7 @@ The runs this trace quotes:
 | `z3815a.p84` | `+seconds=0 +registers +p84=2917` | the read map with P84 a clock: the P84 counter at the odd addresses |
 
 `tools/fpga/probe.v` removes every pulse shorter than 5 ns before it
-measures a net (`outputs.md`, "Simulation").  The nets here that have
+measures a net (`fpga-toolchain.md`, "Hazards and the probe's filter").  The nets here that have
 them: KE.Y and BB.Y, the model's hazards on combinational outputs
 (KE.Y every prescaler cycle; BB.Y, a read-multiplexer term, in the fast
 run), JI.Y, the terminal AND, once a second (`z3815a.three`: 2 removed,
@@ -93,13 +90,13 @@ edges, unfiltered.
 `-Wall` warnings and Yosys `check` loops against
 `tools/fpga/ref/z3815a.structure`, which lists two "found logic loop in
 module z3815a_fpga", one "through \LD.QY" and one "through \LE.QX": LD/LE,
-the phase detector's flip-flop pair, which clears itself (`outputs.md`,
-"Simulation").  There is no unrouted or undriven net, so nothing the
+the phase detector's flip-flop pair, which clears itself
+(`fpga-toolchain.md`, "Simulation").  There is no unrouted or undriven net, so nothing the
 design uses depends on the two bottom-right PIPs the decoder leaves
 undecoded (`tools/fpga/xact/README.md`, "Not covered").  The "bad mux
 111111" on the top-left clock line is GCLK taken straight to P83's
 output flip-flop, and the "111110" on the left-lower line is ACLK to
-P20's (`outputs.md`, "Netlists"), as for the Z3816A: both benign, as
+P20's (`fpga-toolchain.md`, "Die-edge clock lines"), as for the Z3816A: both benign, as
 the Z3805A's, and borne out by P83 carrying the internal 1 PPS and P20
 pulsing once per internal 1 PPS, 76 ns before P83, in simulation.
 

@@ -20,8 +20,8 @@
 # tools/fpga/ref/<image>.stats and .readout, are copied from $(OUT) once
 # reviewed; a long run is a READ_ line below and its reference.  The
 # decode clones the XC3000 viewer and pins it to the validated commit
-# (DECODER_COMMIT, decoder.mk) under $(OUT); see docs/firmware/outputs.md,
-# "Netlists".  `make <image>` runs the fast path, +seconds=0 (VVPFLAGS);
+# (DECODER_COMMIT, decoder.mk) under $(OUT); see docs/firmware/fpga-toolchain.md,
+# "The decoder".  `make <image>` runs the fast path, +seconds=0 (VVPFLAGS);
 # the long runs are check-readings-<image>.<run>.
 
 PACKAGE ?= PLCC84

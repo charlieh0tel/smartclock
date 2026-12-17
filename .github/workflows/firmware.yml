@@ -252,7 +252,7 @@ jobs:
         if: ${{ !cancelled() }}
       # Each FPGA image's decode, netlist, structure and fast simulation
       # against tools/fpga/ref, and the explainer and detail pages built
-      # (docs/firmware/fpga-comparison.md, "Reproduce"); the long runs,
+      # (docs/firmware/fpga-toolchain.md, "Reproducing the figures"); the long runs,
       # check-readings, are the readings jobs'.
       - run: make -f tools/fpga/Makefile check
         if: ${{ !cancelled() }}
@@ -368,8 +368,8 @@ jobs:
 
   # Each FPGA image's long runs, check-readings-of-IMAGE: its netlist
   # simulated for each run's seconds, the readings the documents quote
-  # diffed against tools/fpga/ref (docs/firmware/fpga-comparison.md,
-  # "Reproduce").  A job an image, beside the rest, since a run takes
+  # diffed against tools/fpga/ref (docs/firmware/fpga-toolchain.md,
+  # "The long runs").  A job an image, beside the rest, since a run takes
   # minutes a simulated second; the decode needs node and the XC3000
   # viewer's clone, the runs Icarus Verilog.  Skipped on a pull request,
   # and on a push to main where plan found nothing they read changed.

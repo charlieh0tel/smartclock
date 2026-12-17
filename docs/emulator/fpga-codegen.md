@@ -10,8 +10,8 @@ evaluator would, and the board running it, fast-forwarded, opt-in
 but on the Z3815A's, the Z3816A's and the 58503B's boards, which have no hand model
 ("Status").
 This records the decisions, for review, and the work left.  The decode
-and the gate-level traces it rests on are `docs/firmware/outputs.md`
-("Netlists") and the per-image `*-trace.md`; the emulator is
+and the gate-level traces it rests on are
+`docs/firmware/fpga-toolchain.md` and the per-image `*-trace.md`; the emulator is
 `docs/emulator.md`.
 
 ## Why
@@ -158,7 +158,7 @@ the Z3816A's board's clocks too (`z3816a_board`):
 
 The emulator cannot decode a bitstream at run time: the only decoder is
 the XC3000 viewer, which has no license, so none of its tables can be
-copied into the project (`third_party/NOTICE`; outputs.md, "Netlists"),
+copied into the project (`third_party/NOTICE`; `../firmware/fpga-toolchain.md`, "The decoder"),
 and its JavaScript runs under node or headless Chrome, which neither the
 emulator nor its browser build has.  So the decode happens where it
 already does, in `tools/fpga/`, at the pinned commit, and its result is
@@ -672,7 +672,7 @@ once for each reset or configuration of the design, is done once.
   upstream pull request #3 (`02c1a56`), `netdump.js` decodes the six
   designs to the same netlists as at the pin, and the test designs
   agree with XACT at both (`check-decoder-upstream`;
-  `fpga-comparison.md`, "Provenance").
+  `fpga-toolchain.md`, "The decoder").
   A model that executes the decode is only as right as the decode.
 - **Unknown values.**  Icarus starts every net unknown and reads an
   undriven pad as unknown; the evaluator starts Low and reads an

@@ -1619,7 +1619,7 @@ records a script's `send` replays.
 `tools/fpga/` decodes the XC3042 bitstreams through the XC3000 viewer
 (<https://github.com/Arisotura/xc3000>), in node or headless Chrome, and
 writes structural Verilog over our own models of the data sheet
-(`docs/firmware/outputs.md`, "Netlists").  The viewer has no license,
+(`docs/firmware/fpga-toolchain.md`, "The tools").  The viewer has no license,
 so it is never copied into the project; the tools load it from the
 clone `tools/fpga/Makefile` makes at the pinned commit
 (`tools/fpga/decoder.mk`); `netdump.js` corrects the viewer's faults.  The netlist

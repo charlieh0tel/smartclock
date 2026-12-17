@@ -2216,7 +2216,7 @@ EF.D=DB.X`); since the decoder was checked against XACT, the netlist
 reads that from the bitstream alone, Yosys proved the two the same (a
 one-off proof: the option is gone, so it cannot be rerun), and
 the fixture made again from it is the same byte for byte
-(`docs/firmware/outputs.md`, "Netlists").
+(`docs/firmware/fpga-toolchain.md`, "Decoder corrections").
 
 The Z3817A's design (`design = "z3817a"`) is a second model at the
 same level, `board/fpga/z3817a.rs`, as `docs/firmware/z3817a-trace.md`

@@ -24,8 +24,8 @@ that makes the count's offset 4,000,003; the count is a 24-bit ripple
 counter whose preset reads `0x555555`; status bit 1 sets at the start
 and bit 0 at the stop; register 3's sync field steps the internal
 1 PPS by a clock either way or restarts it on the GPS 1 PPS.  The
-design is decoded with the corrections in `fpga-comparison.md`,
-"Decoder faults":
+design is decoded with the corrections in `fpga-toolchain.md`,
+"Decoder corrections":
 
 - 86 of the XC3042's 144 logic blocks, 62 as two functions of four
   inputs and 24 as one of five, with 99 flip-flops; 36 I/O blocks, all
@@ -34,9 +34,9 @@ design is decoded with the corrections in `fpga-comparison.md`,
 
 ## Method and confidence
 
-How the designs are decoded and simulated, and how far either can be
-trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words ("Glossary").  Every statement here is **simulated** unless it is marked
+How the designs are decoded and simulated is `fpga-toolchain.md`; how
+far either can be trusted is `fpga-comparison.md`'s ("Provenance"), as
+are the glossary and the confidence words ("Glossary").  Every statement here is **simulated** unless it is marked
 **read** or **inferred**: printed by Icarus Verilog running the netlist
 `tools/fpga/netlist.py` writes, with `tools/fpga/z3805a_tb.v` driving
 it as the firmware does.
@@ -45,11 +45,8 @@ it as the firmware does.
     make -f tools/fpga/Makefile check-readings-z3805a.three
     vvp -n target/fpga/z3805a_tb +seconds=3 +interpolator +probe   # the same run by hand
 
-Every simulated figure quoted here is printed by one of the runs
-`make -j16 -f tools/fpga/Makefile check-readings` makes, which diffs
-each against `tools/fpga/ref/<image>.<run>.readings`; the runs and their
-flags are the Makefile's `READ_` variables, each run with `+probe`.
-The Z3805A's are `z3805a.fast`, `.byte_1c`, `.three`, `.late`, `.sync1`, `.sync2`,
+Every simulated figure quoted here is printed by one of the long runs
+(`fpga-toolchain.md`, "The long runs").  The Z3805A's are `z3805a.fast`, `.byte_1c`, `.three`, `.late`, `.sync1`, `.sync2`,
 `.sync3`, `.low`, `.wide`, `.later` and `.nogps`, and `.sync_3_late`,
 on `tools/fpga/differential.py`'s stimulus; a figure below names its
 run, `make -f tools/fpga/Makefile check-readings-z3805a.<run>`.  The
@@ -58,12 +55,12 @@ regenerated and diffed by
 `make -j16 -f tools/fpga/Makefile check-differential-z3805a`.
 
 The probe removes every pulse under 5 ns, the models' hazards
-(`outputs.md`, "Simulation"); of the nets quoted here, JI.X and HH.X
+(`fpga-toolchain.md`, "Hazards and the probe's filter"); of the nets quoted here, JI.X and HH.X
 have them ("The 1 PPS divider"), and GJ.X and GJ.Y one each in
 `z3805a.sync_3_late` ("The sync field").  Times within a clock, such
 as the stop bit 2 ns after the tap or a pulse's nanoseconds, are under
-the models' nominal 1 ns a block, not the part's timing (`outputs.md`,
-"Simulation").
+the models' nominal 1 ns a block, not the part's timing
+(`fpga-toolchain.md`, "Timing").
 
 The other designs are compared in `fpga-comparison.md`.
 
@@ -163,12 +160,12 @@ gives `01` for that state.  The status reads `0x04`: bits 0 and 1
 clear, and bits 2 and 3 from the interpolator's byte (below).  Bits 14
 and 15 reach the port through EF's E input (**read**): EF ORs four of
 the counter's read outputs, DC, EE, BE and DB, the last through its E.
-The decoder's fault that once hid this is in `fpga-comparison.md`,
-"Decoder faults".
+The decoder's fault that once hid this is in `fpga-toolchain.md`,
+"Decoder corrections".
 
 Three logic-block outputs reach no enabled pin (DL.Y, EH.Y, GL.Y;
 **read**): MakeBits's tie-down routes them, and nothing loads them
-(`outputs.md`, "Netlists").
+(`fpga-toolchain.md`, "Tie-down routing").
 
 ## Start, stop and status bits
 
@@ -314,7 +311,7 @@ under 5 ns removed), HH.X once a second, at the top
 decade's carry 0.1 s before each terminal count
 (`z3805a.three`: 2 pulses under 5 ns removed, the first at
 0.900000953 s).
-They are the model's, not the design's (`outputs.md`, "Simulation"):
+They are the model's, not the design's (`fpga-toolchain.md`, "Hazards and the probe's filter"):
 every load of either samples on a GCLK edge after it settles (JI.X
 loads HJ and JK; HH.X loads EK, IK's and IL's enables, and EI, which
 feeds P83's output flip-flop), and the probe removes them before it

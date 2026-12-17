@@ -1,6 +1,7 @@
 // A smoke test of the 58503A/Z3801A's FPGA netlist, fpga_58503a_z3801a,
 // which netlist.py writes from the decoded bitstream
-// (docs/firmware/outputs.md, "Netlists"); docs/firmware/58503a-z3801a-trace.md
+// (docs/firmware/fpga-toolchain.md, "The tools");
+// docs/firmware/58503a-z3801a-trace.md
 // reads what it prints.  It is z3805a_tb.v with two pins changed: P45 is
 // unused here (one fewer I/O block, so no port), and P14 carries P17's
 // input straight through (unregistered), not the divider's 1 PPS.  The
@@ -67,7 +68,7 @@ module fpga_58503a_z3801a_tb;
     reg data_drive = 1'b0;
     reg gps_pps = 1'b0;
     // The data bus, High where neither side drives it.  The bus pads have
-    // no pull-ups (outputs.md, "Netlists"), and an undriven input is
+    // no pull-ups (fpga-toolchain.md, "Undriven inputs and unknown values"), and an undriven input is
     // Verilog's x, which the models' tables pass on whatever they read;
     // the results are the same with the bus held Low.  What the board's
     // bus does between cycles is not established.

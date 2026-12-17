@@ -44,7 +44,7 @@
     reg gps_pps = 1'b0;
     reg [7:0] pins = 8'h00;
     // The data bus, High where neither side drives it.  The designs' pads
-    // have no pull-ups (outputs.md, "Netlists"), and an undriven input is
+    // have no pull-ups (fpga-toolchain.md, "Undriven inputs and unknown values"), and an undriven input is
     // Verilog's x, which the models' tables pass on whatever they read;
     // the results are the same with the bus held Low.  What the board's
     // bus does between cycles is not established.

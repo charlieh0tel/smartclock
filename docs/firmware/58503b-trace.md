@@ -34,9 +34,9 @@ in the tables.
 
 ## Method and confidence
 
-How the designs are decoded and simulated, and how far either can be
-trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words ("Glossary").  Every net here is **read** from the
+How the designs are decoded and simulated is `fpga-toolchain.md`; how
+far either can be trusted is `fpga-comparison.md`'s ("Provenance"), as
+are the glossary and the confidence words ("Glossary").  Every net here is **read** from the
 netlist `tools/fpga/netlist.py` writes (`make -f tools/fpga/Makefile
 target/fpga/58503b.v`); statements marked **simulated** are printed by
 Icarus Verilog running it, driven by `tools/fpga/58503b_tb.v`;
@@ -51,10 +51,8 @@ Icarus Verilog running it, driven by `tools/fpga/58503b_tb.v`;
     make -f tools/fpga/Makefile check-readings-58503b.polarity_1  # +freerun=2000000000 +polarity=1 +probe: address 6's DATA0 (also .polarity_2, DATA1)
     make -f tools/fpga/Makefile check-readings-58503b.phase       # +freerun=3500000000 +phase=1500000000 +probe: register 2's bit 0 pulsed at 1.5 s
 
-Every simulated figure quoted here is printed by one of the runs
-`make -j16 -f tools/fpga/Makefile check-readings` makes, which diffs
-each against `tools/fpga/ref/<image>.<run>.readings`; the runs and their
-flags are the Makefile's `READ_` variables, and each run adds +probe.
+Every simulated figure quoted here is printed by one of the long runs
+(`fpga-toolchain.md`, "The long runs").
 
 ## Clocks
 

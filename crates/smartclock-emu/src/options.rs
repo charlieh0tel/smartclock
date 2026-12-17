@@ -147,8 +147,8 @@ pub struct RunOptions {
     indicators: bool,
     /// Trace, on standard error, a record a line: where the CPU is ten
     /// times a second of the board's time, every device access, every
-    /// exception, the oscillator each second; comma-separated, or given
-    /// more than once.
+    /// exception, the oscillator each second, the client ports' bytes;
+    /// comma-separated, or given more than once.
     #[arg(long, value_enum, value_delimiter = ',')]
     trace: Vec<Traced>,
     /// Trace each access to a device address, hexadecimal; may be given

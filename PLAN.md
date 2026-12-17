@@ -1643,6 +1643,13 @@ indicators' (docs/emulator.md, "Tracing").
   made by ending a slice there, so turning them on moves nothing in
   the run and pacing does not move them.  mc683xx alone: Unicorn is
   frozen.
+- `--trace serial` gives each byte on the host port and the SCI with
+  its board time.  A trace kind, not a timed `--tap`: the tap is text
+  for a person, a line at a time, and keeps that; the consumer wants
+  records.  `tx` is the frame's start on the line, which the board
+  hands back with each frame; `rx` is when the run gives the byte to
+  the board, since the UART's receive-ready instant is inside the
+  pinned mc683xx-peripherals model and nothing reports it.
 
 ### The FPGA designs as netlists
 

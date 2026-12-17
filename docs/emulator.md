@@ -1594,7 +1594,7 @@ record's kind, then `key=value` fields, ASCII, separated by single
 spaces; addresses and registers are hexadecimal with `0x`.  Other lines
 on standard error (the ports' addresses, the board file's, `--tap`,
 warnings) are not of this form.  The records of the emulator itself,
-`indicator`, `display`, `script`, `key`, `event`, `console`, `reset` and `truth`, are `smartclock-emu: `
+`indicator`, `display`, `script`, `key`, `event`, `console`, `reset`, `truth` and `serial`, are `smartclock-emu: `
 on either core, a reset's the same on both, its cause named as
 mc683xx's are, the power-on reset's at cycle 0 among them:
 
@@ -1609,7 +1609,8 @@ and `cycle` is the chip's system clocks since power-on.  On Unicorn
 they are smartclock-emu's own ("The Unicorn core").
 
 `--trace` takes `position`, `devices` and `exceptions`, comma-separated
-or given more than once (on mc683xx `qspi`, `pins` and `truth` too):
+or given more than once (on mc683xx `qspi`, `pins`, `truth` and
+`serial` too):
 
 - `position`: where the CPU is, ten times a second of the board's time.
 - `devices`: every access to a device region, read or write; on
@@ -1620,6 +1621,8 @@ or given more than once (on mc683xx `qspi`, `pins` and `truth` too):
 - `exceptions`: every exception the core takes.
 - `truth`: the oscillator each second of board time ("The truth
   record"); refused on Unicorn.
+- `serial`: every byte on the host port and the SCI, either way, with
+  its board time ("The serial record"); refused on Unicorn.
 
 `--watch-code ADDR` traces each time the instruction at an address
 runs, on mc683xx the board's code watch.  `--count-instructions`
@@ -1691,6 +1694,49 @@ transfer to the DAC and against `:DIAGnostic:ROSCillator:EFControl:ABSolute?`
 within its dither, `y` against the offset and gain given, and that the
 phase moves each second by the second's `y`; and that a run without
 `truth` is the same run.
+
+### The serial record
+
+`--trace serial` gives each byte on the ports a client reaches, the
+host port and the SCI, either way, with the board time the port's UART
+sent it or was given it, a record of the emulator's own, its fields in
+this order:
+
+    smartclock-emu: serial cycle=N time=PS port=host dir=tx byte=0x2a
+
+- `cycle` and `time`: the chip's system clocks and board time in
+  picoseconds since the power-up, as the truth record's.
+- `port`: the board file's endpoint, `host` or `sci` (on the Z3817A and
+  the Z3815A the SCI is bound to `host`, "The boards").
+- `dir`: `tx`, sent by the board's UART, or `rx`, given it.
+- `byte`: the character's data bits, two hexadecimal digits.
+
+A `tx` byte is stamped at its start bit's leading edge on the line, as
+the UART drives the frame (mc683xx-peripherals' MC68681 for DUART
+channel B, the chip's SCI): when the firmware writes the transmit
+holding register with the transmitter idle, the write's time, else the
+end of the character before it.  On mc683xx a device access is timed
+at its own bus cycle, on the chip's system clock (59.6 ns), not at the
+end of a block of code as on Unicorn ("Its tracing"), so a write's
+stamp is the write's clock; a frame after another starts on the UART's
+own clock, so the stamps of a burst are a character time apart.  An `rx` byte is stamped when the run gives it to the
+board, at the start of a slice (or a paced frame's quantum), where a
+script's step, a client's bytes or the page's console put it, every
+byte given together sharing the stamp: the UART takes each whole, its
+frame starting then or when the one before it ends, and has it in its
+FIFO a character time later, which the models keep to themselves and
+the record cannot show.  A byte given while the receiver is disabled
+is recorded though the UART drops it ("What is modeled").  Like the
+others, the records are written at each slice's end, so they are in
+time order for a port and a direction, not across kinds.  `--tap` is
+unchanged, a line of text at a time with no time, for a person.  The
+synthetic GPS engine's line is left out, as it is no client's, and the
+Unicorn core refuses it.
+
+`tests/serial.rs` runs the 58503A with a script twice and compares the
+traces, checks the bytes sent against the transcript and those given
+against the script's `send`, at its step; and that a run without
+`serial` is the same run.
 
 ## The synthetic GPS engine
 

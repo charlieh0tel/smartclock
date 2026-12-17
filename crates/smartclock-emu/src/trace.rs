@@ -300,6 +300,37 @@ impl fmt::Display for Truth {
     }
 }
 
+/// A byte on a serial port a client reaches.
+#[cfg(feature = "mc683xx")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct SerialByte {
+    /// When, on the chip's clocks.
+    pub(crate) at: Cycles,
+    /// When, board time since the power-up, picoseconds.
+    pub(crate) time: u64,
+    /// The port, as the board file's endpoint names it.
+    pub(crate) port: &'static str,
+    /// Sent by the board, else given it.
+    pub(crate) sent: bool,
+    /// The byte.
+    pub(crate) byte: u8,
+}
+
+#[cfg(feature = "mc683xx")]
+impl fmt::Display for SerialByte {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "serial cycle={} time={} port={} dir={} byte={:#04x}",
+            self.at.0,
+            self.time,
+            self.port,
+            if self.sent { "tx" } else { "rx" },
+            self.byte
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
@@ -309,6 +340,8 @@ mod tests {
     use super::Exception;
     use super::Position;
     use super::Restart;
+    #[cfg(feature = "mc683xx")]
+    use super::SerialByte;
     use super::Stopped;
     #[cfg(feature = "mc683xx")]
     use super::Truth;
@@ -438,6 +471,28 @@ mod tests {
         assert!(truth(0).contains(" y=0e0 "));
         assert!(truth(-1).contains(" y=-1e-18 "));
         assert!(truth(-123_456).contains(" y=-1.23456e-13 "));
+    }
+
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn a_serial_record_names_its_port_and_direction() {
+        let byte = SerialByte {
+            at: Cycles(9),
+            time: 536_441,
+            port: "host",
+            sent: true,
+            byte: 0x0a,
+        };
+        assert_eq!(
+            byte.to_string(),
+            "serial cycle=9 time=536441 port=host dir=tx byte=0x0a"
+        );
+        let byte = SerialByte {
+            port: "sci",
+            sent: false,
+            ..byte
+        };
+        assert!(byte.to_string().ends_with(" port=sci dir=rx byte=0x0a"));
     }
 
     #[test]

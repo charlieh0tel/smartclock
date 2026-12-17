@@ -2745,7 +2745,12 @@ format version for all of them:
 A restore that refuses leaves the part as it was; one of a part whose
 state no run comes to (a bit past a report's, a warm-up of negative
 seconds, a design's logic on another design's part) is refused as
-inconsistent.  What a run chooses, whether a sink reports its
+inconsistent, and so is one holding a count no run reaches: a tick
+more than a second past the last edge P7's history gives in board
+time, a cycle past those board time holds at twice the chip's clock
+rate, a second or report past board time's last, a P7 history whose frequency is more than twice off 10 MHz or
+whose phase its frequencies cannot reach from power-on.  So no
+snapshot a part takes overflows its arithmetic later.  What a run chooses, whether a sink reports its
 indicators, stays out.  So a whole board's `save` still refuses,
 naming its OCXO or its GPS engine, whichever the board file has first.
 A change to what a part saves bumps the format version: a test holds

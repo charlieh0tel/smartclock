@@ -1139,7 +1139,9 @@ fn restores_and_runs_on(
         "{kind}"
     );
     let mut fresh = part(kind, table);
-    snapshot::check_refusals(&mut *fresh, &snapshot);
+    snapshot::check_refusals(&mut *fresh, &snapshot, &|part| {
+        run_on(part, SAVED_AT, RUN_TO, input);
+    });
 }
 
 /// The selector, switched to TIMEREF2 between its saved and its

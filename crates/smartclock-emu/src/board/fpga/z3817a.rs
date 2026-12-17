@@ -144,6 +144,14 @@ pub(super) struct Z3817a {
 }
 
 impl Z3817a {
+    /// Its ticks, which a snapshot bounds.
+    #[cfg(feature = "mc683xx")]
+    pub(super) fn ticks(&self) -> impl Iterator<Item = Tick> {
+        self.timebase
+            .ticks()
+            .chain(self.start.iter().flat_map(Start::ticks))
+    }
+
     /// The design as its reset at the phase `at` leaves it, or holds it
     /// while RESET is Low: every register clear, nothing started.
     pub(super) fn reset(at: Phase) -> Self {

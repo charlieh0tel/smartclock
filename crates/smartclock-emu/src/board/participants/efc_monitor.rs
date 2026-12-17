@@ -209,7 +209,7 @@ impl EfcMonitorPart {
 
     /// When report `n` goes out.
     fn report_at(&self, n: u64) -> Time {
-        self.origin + BoardSpan::from_secs(n * self.period)
+        self.origin + BoardSpan::from_secs(n.saturating_mul(self.period))
     }
 }
 
@@ -233,11 +233,9 @@ impl Reports {
     }
 
     /// The reporter `reporter` takes, if a run could come to these
-    /// reports, each `period` seconds.
-    fn checked(&self, reporter: &Reporter, period: u64) -> Result<Reporter, StateError> {
-        if self.next.checked_mul(period).is_none() {
-            return Err(StateError::invalid(format!("report {}", self.next)));
-        }
+    /// reports: the next no later than board time's last second's.
+    fn checked(&self, reporter: &Reporter) -> Result<Reporter, StateError> {
+        snapshot::at_most(self.next, snapshot::RUN_SECONDS + 1, "report")?;
         reporter.checked(self.reporter)
     }
 }
@@ -262,7 +260,7 @@ impl Peripheral for EfcMonitorPart {
 
     fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
         let saved: Reports = snapshot::load(snapshot)?;
-        self.reporter = saved.checked(&self.reporter, self.period)?;
+        self.reporter = saved.checked(&self.reporter)?;
         self.origin = saved.origin;
         self.next = saved.next;
         Ok(())
@@ -286,7 +284,7 @@ impl Peripheral for EfcMonitorPart {
         let now = drive.now();
         while self.report_at(self.next) <= now {
             let mut at = self.report_at(self.next);
-            for byte in self.reporter.report(self.next * self.period) {
+            for byte in self.reporter.report(self.next.saturating_mul(self.period)) {
                 let serial = Serial::new(
                     Frame::Data(u16::from(byte)),
                     Frequency::from_hz(self.baud),
@@ -364,7 +362,7 @@ impl ClockedEfcMonitorPart {
 
     /// When report `n` goes out.
     fn report_at(&self, n: u64) -> Time {
-        self.origin + BoardSpan::from_secs(n * self.period)
+        self.origin + BoardSpan::from_secs(n.saturating_mul(self.period))
     }
 
     /// Bit `bit` of `report`, the first byte's most significant first.
@@ -390,7 +388,7 @@ impl Peripheral for ClockedEfcMonitorPart {
         if sending.is_some_and(|(_, bit)| bit >= REPORT_BITS) {
             return Err(StateError::invalid("a bit past the report's"));
         }
-        self.reporter = saved.checked(&self.reporter, self.period)?;
+        self.reporter = saved.checked(&self.reporter)?;
         self.origin = saved.origin;
         self.next = saved.next;
         self.sending = sending;
@@ -440,7 +438,7 @@ impl Peripheral for ClockedEfcMonitorPart {
             return;
         }
         if self.sending.is_none() {
-            let report = self.reporter.report(self.next * self.period);
+            let report = self.reporter.report(self.next.saturating_mul(self.period));
             self.sending = Some((report, 0));
             drive.drive(Self::DATA, Signal::Level(Self::bit(&report, 0)));
             drive.drive(Self::FRAMED, Signal::Level(true));

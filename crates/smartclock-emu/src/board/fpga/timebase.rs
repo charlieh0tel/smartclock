@@ -118,6 +118,19 @@ pub(super) struct Start {
 }
 
 impl Start {
+    /// Its ticks, which a snapshot bounds.
+    #[cfg(feature = "mc683xx")]
+    pub(super) fn ticks(&self) -> impl Iterator<Item = Tick> {
+        [
+            Some(self.at.tick),
+            Some(self.open),
+            Some(self.gate),
+            self.stop,
+        ]
+        .into_iter()
+        .flatten()
+    }
+
     /// The interval the interpolator measures, seconds.
     pub(super) fn interval(&self) -> f64 {
         self.at.until(self.open) * TICK_SECONDS
@@ -161,6 +174,20 @@ pub(super) struct Timebase {
 }
 
 impl Timebase {
+    /// Its ticks, which a snapshot bounds.
+    #[cfg(feature = "mc683xx")]
+    pub(super) fn ticks(&self) -> impl Iterator<Item = Tick> {
+        [
+            Some(self.divider.from),
+            self.divider.pulse,
+            self.divider.tap,
+            Some(self.reset),
+            self.last_pulse,
+        ]
+        .into_iter()
+        .flatten()
+    }
+
     /// As the design's reset at the tick `at` leaves it: the field
     /// clear, the divider started there; a full sync's restart `restart`.
     pub(super) fn reset(at: Tick, restart: Restart) -> Self {

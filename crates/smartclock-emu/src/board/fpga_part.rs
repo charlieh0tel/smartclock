@@ -71,6 +71,7 @@ use super::participants::Span;
 use super::participants::span;
 use super::registry::XC3042;
 use super::snapshot;
+use super::snapshot::RATE_MARGIN;
 use super::spi;
 use super::system_clock::cycles;
 use super::system_clock::mc683xx_cycle;
@@ -244,6 +245,42 @@ struct Saved {
     done: Option<bool>,
 }
 
+/// `ClockHistory`'s fields as its serde gives them (mc683xx-board's
+/// time.rs), which a restore checks: its own are private.
+#[derive(Debug, Deserialize)]
+struct HistoryFields {
+    segments: Vec<NetClock>,
+    span: BoardSpan,
+}
+
+/// P7's last edge in board time on `history`, a snapshot's, if a run
+/// could have given it: its span the part's, each segment after the one
+/// before, its frequency within `RATE_MARGIN` of 10 MHz, and its phase
+/// no more than that frequency gives from power-on, so that no phase on
+/// it overflows.
+fn p7_last(history: &ClockHistory) -> Result<Tick, StateError> {
+    let fields: HistoryFields = snapshot::load(&snapshot::save(history))?;
+    if fields.span != P7_HISTORY {
+        return Err(StateError::invalid("P7's history's span"));
+    }
+    let nominal = IDEAL_HZ * Frequency::from_hz(1).nanohertz();
+    let (least, most) = (nominal / RATE_MARGIN, nominal * RATE_MARGIN);
+    let ordered = fields
+        .segments
+        .windows(2)
+        .all(|pair| pair[0].at < pair[1].at);
+    let possible = |segment: &NetClock| {
+        (least..=most).contains(&segment.frequency.nanohertz())
+            && segment.phase.units() <= u128::from(most) * u128::from(segment.at.picos())
+    };
+    if fields.segments.is_empty() || !ordered || !fields.segments.iter().all(possible) {
+        return Err(StateError::invalid("P7's history"));
+    }
+    let last = history.phase(Time::MAX).unwrap_or_default().cycles();
+    // within u64, from the frequencies and phases checked
+    Ok(Tick(last as u64))
+}
+
 /// The board file's `wait_states`, the register port's select's, if it
 /// gives them: the LCA model's bus cycles take them, so the design
 /// `lca` needs them; the hand models time no bus cycle and only check
@@ -397,7 +434,8 @@ impl Peripheral for FpgaPart {
 
     fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
         let saved: Saved = snapshot::load(snapshot)?;
-        self.fpga = self.fpga.restored(saved.fpga)?;
+        let last = p7_last(&saved.p7)?;
+        self.fpga = self.fpga.restored(saved.fpga, last)?;
         self.lines = saved.lines;
         self.trims = saved.trims;
         self.p7 = saved.p7;
@@ -618,16 +656,19 @@ mod tests {
     use super::P7;
     use super::P7_CLOCK;
     use super::P7_HISTORY;
+    use super::Saved;
     use crate::board::clock::Clock;
     use crate::board::clock::IDEAL_HZ;
     use crate::board::clock::Tick;
     use crate::board::fpga::saved::LCA_MODEL;
     use crate::board::snapshot;
+    use crate::board::snapshot::RATE_MARGIN;
     use crate::board::system_clock::test_base;
     use crate::board::system_clock::test_drive;
     use crate::board::system_clock::test_moment;
     use crate::board::system_clock::test_qspi_clock_in;
     use crate::board::time::Cycles;
+    use mc683xx_board::time::Phase;
 
     /// The repository's FPGA bitstreams (outputs.md, "The FPGA
     /// bitstreams"), and its board files.
@@ -1215,11 +1256,40 @@ mod tests {
 
     #[test]
     fn an_fpga_refuses_a_corrupted_snapshot() {
-        let saved = running_at("z3817a", STEERED, Time::from_secs(PROGRAMMED))
-            .save()
-            .expect("saved");
-        let mut fresh = fpga("z3817a");
-        snapshot::check_refusals(&mut *fresh, &saved);
+        for design in ["z3805a", "z3817a"] {
+            let mut running = running_at(design, STEERED, Time::from_secs(PROGRAMMED));
+            run_on(&mut *running, PROGRAMMED, SAVED_AT);
+            let saved = running.save().expect("saved");
+            let mut fresh = fpga(design);
+            snapshot::check_refusals(&mut *fresh, &saved, &|part| {
+                run_on(part, SAVED_AT, SAVED_AT + 1);
+            });
+        }
+    }
+
+    /// A snapshot whose P7 history runs far off 10 MHz, or reaches a
+    /// phase its frequencies cannot from power-on, is refused.
+    #[test]
+    fn an_fpga_refuses_a_p7_history_no_run_gives() {
+        let running = running_at("z3805a", STEERED, Time::from_secs(PROGRAMMED));
+        let saved: Saved = snapshot::load(&running.save().expect("saved")).expect("loaded");
+        let later = Time::from_secs(PROGRAMMED + 1);
+        let fast = NetClock::new(Frequency::from_hz(IDEAL_HZ * (RATE_MARGIN + 1)), later);
+        let mut ahead = NetClock::new(Frequency::from_hz(IDEAL_HZ), later);
+        ahead.phase = Phase::from_units(u128::MAX / 2);
+        for clock in [fast, ahead] {
+            let mut p7 = saved.p7.clone();
+            p7.push(clock);
+            let altered = Saved {
+                p7,
+                ..snapshot::load(&running.save().expect("saved")).expect("loaded")
+            };
+            let mut fresh = fpga("z3805a");
+            assert!(matches!(
+                fresh.restore(&snapshot::save(&altered)),
+                Err(StateError::Invalid(_))
+            ));
+        }
     }
 
     /// The LCA model's state does not save yet: its save and its restore

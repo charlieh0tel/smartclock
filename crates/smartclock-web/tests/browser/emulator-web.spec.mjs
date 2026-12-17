@@ -86,9 +86,10 @@ test("the power-up shows at real time, then the run fast-forwards to the lock an
   // the banner at real time
   await expect.poll(() => display(page), { timeout: 30000 }).toContain("HP 58503A");
   expect(await stats(page)).toMatchObject({ phase: "boot", speed: "1" });
-  await expect(page.locator("#web-speed")).toHaveValue("1");
+  await expect(page.locator("#web-speed")).toHaveValue("auto");
   await expect.poll(async () => (await stats(page)).phase, { timeout: 30000 }).toBe("fast");
-  await expect(page.locator("#web-speed")).toHaveValue("max");
+  expect((await stats(page)).speed).toBe("max");
+  await expect(page.locator("#web-speed")).toHaveValue("auto");
   await expect(page.locator("#web-sequence")).toContainText("fast-forwarding to lock");
   await expect.poll(async () => (await stats(page)).phase, { timeout: 90000 }).toBe("locked");
   expect((await stats(page)).speed).toBe("1");
@@ -112,4 +113,14 @@ test("a speed chosen takes over from the default sequence, and the achieved spee
   // a power cycle keeps the speed chosen
   await page.locator("#power-cycle").click();
   await expect.poll(async () => (await stats(page)).speed).toBe("2");
+});
+
+test("choosing the speed the default sequence is running at ends it", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#link")).toHaveText("running", { timeout: 30000 });
+  expect(await stats(page)).toMatchObject({ phase: "boot", speed: "1" });
+  await page.locator("#web-speed").selectOption("1");
+  expect(await stats(page)).toMatchObject({ phase: "canceled", speed: "1" });
+  await expect(page.locator("#web-speed")).toHaveValue("1");
+  await expect(page.locator('#web-speed option[value="auto"]')).toHaveJSProperty("disabled", true);
 });

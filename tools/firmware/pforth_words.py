@@ -224,6 +224,9 @@ CONSOLE_DESCRIPTIONS = {
     'wr_eeprom': 'a raw one-byte EEPROM write',
     'disable_gps_cmds': 'sets one flag',
     'gps_change': 'code p1 p2 p3 p4: sends entry code of the Oncore table',
+    'gps_date': 'month day year: sends the GPS engine its date, the year '
+                'unchecked',
+    'gps_time': 'hour minute second: sends the GPS engine its time of day',
     'abr_stat': '1 prints a gs: line on every @@Ba, 0 stops it',
     'print_ext_msg': 'prints the @@Bk extension record',
     'print_bc': 'prints the xDOP best-combinations page',

@@ -2910,7 +2910,11 @@ move it, quantized to 1e−18, and the phase kept as whole parts and a
 remainder, so that no rounding accumulates and the edges over any span
 are the integral's, though the board's cycle, 59.6 ns, is coarser than
 the oscillator's 100 ns.  `ocxo.rs`'s tests count 1e10 + 100 edges in
-1000 s at 1e−8, however finely the history is cut.  A time past the
+1000 s at 1e−8, however finely the history is cut.  The integral is
+taken without a product that could pass 128 bits, the rate and the span
+each split at the 1e−18 scale, so one frequency held for as long as
+the board's time runs, about 213 days, is as exact as one held for a
+second.  A time past the
 last change is projected at the present frequency; the history is kept
 for 64 s of board time, and a time older than that is extrapolated,
 not exact.  A reset of the CPU does not touch the oscillator.  The

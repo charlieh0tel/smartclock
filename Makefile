@@ -541,12 +541,12 @@ emulator-unicorn: emulator-tools
 
 # The emulator's tests too slow for every `cargo test`, ignored there:
 # the temporary holdovers, 520 s of board time each (docs/emulator.md,
-# "The oscillator the EEPROM describes"), and the 58503A's reactions to
-# the synthetic sky's changes, up to 700 s ("Changes to the sky").
-# firmware.yml's emulator job runs them in the checked profile, as it
-# runs the rest.
+# "The oscillator the EEPROM describes"), the 58503A's reactions to the
+# synthetic sky's changes, up to 700 s ("Changes to the sky"), and the
+# faults a locked loop is given ("The faults").  firmware.yml's emulator
+# job runs them in the checked profile, as it runs the rest.
 emulator-slow:
-	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes -- --ignored
+	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes --test faults -- --ignored
 
 # The emulator's library, the board's side, compiled for the browser's
 # target, wasm32-unknown-unknown, on its default core: checked, not

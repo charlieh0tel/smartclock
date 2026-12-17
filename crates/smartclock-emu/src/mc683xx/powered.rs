@@ -64,6 +64,8 @@ use crate::config::RunConfig;
 use crate::config::TraceConfig;
 use crate::config::Traced;
 use crate::control::Control;
+use crate::control::Stimulus;
+use crate::fault::Fault;
 use crate::gps::external::PulseClock;
 use crate::indicators::Change;
 use crate::panel::state::Controls;
@@ -567,9 +569,38 @@ impl Live<'_> {
             .is_some_and(|name| front_panel::press(self.board, name, key))
     }
 
-    /// `control` applied to the board, but for a power cycle, which
-    /// the run gives; what it carries kept as the control leaves it.
-    pub(super) fn apply(&mut self, control: Control) -> Applied {
+    /// `stimulus` applied to the board, a control or a fault, but for a
+    /// power cycle, which the run gives; what it carries kept as the
+    /// control leaves it.
+    pub(super) fn apply(&mut self, stimulus: Stimulus) -> Applied {
+        let applied = match stimulus {
+            Stimulus::Control(control) => self.control(control),
+            Stimulus::Fault(fault) => Some(self.inject(fault)),
+        };
+        match applied {
+            Some(true) => Applied::Yes,
+            Some(false) => Applied::Not,
+            None => Applied::PowerCycle,
+        }
+    }
+
+    /// `fault` injected: whether the board has what it acts on.  What a
+    /// fault leaves the oscillator, its crystal carries through a power
+    /// cycle.
+    fn inject(&mut self, fault: Fault) -> bool {
+        match fault {
+            Fault::OcxoStep(step) => self
+                .up
+                .parts
+                .ocxo
+                .as_deref()
+                .is_some_and(|name| ocxo::step(self.board, name, step)),
+        }
+    }
+
+    /// `control` applied: whether something on the board takes it,
+    /// `None` for a power cycle, which the run gives.
+    fn control(&mut self, control: Control) -> Option<bool> {
         let applied = match control {
             Control::AntennaOff | Control::AntennaOn => {
                 let connected = control == Control::AntennaOn;
@@ -610,9 +641,9 @@ impl Live<'_> {
                 settled
             }
             Control::Reset => self.reset(),
-            Control::PowerCycle => return Applied::PowerCycle,
+            Control::PowerCycle => return None,
         };
-        if applied { Applied::Yes } else { Applied::Not }
+        Some(applied)
     }
 
     /// A warm restart, as the SIM's software watchdog's time-out gives

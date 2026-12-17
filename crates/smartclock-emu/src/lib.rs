@@ -29,6 +29,7 @@ pub mod config;
 mod control;
 #[cfg(not(target_family = "wasm"))]
 mod cpu;
+mod fault;
 pub mod files;
 pub mod gps;
 pub mod host;

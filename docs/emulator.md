@@ -1086,6 +1086,8 @@ for has come; a blank line or one starting `#` is nothing:
                     skip-warm-up, power-cycle or reset ("The
                     controls"); with `at`, one clicked on the panel
                     page replayed
+    event NAME VALUE
+                    a fault injected: ocxo-step ("The faults")
     stop            the end of the run, with its stop record
 
 TEXT is the rest of the line, spaces and all, with `\r`, `\n`, `\t`,
@@ -1455,8 +1457,9 @@ with them.
     ovens start as warm as they were.  Its place is carried on the
     board's own clock, as the oscillator and the temperature count it,
     not the chip's, which runs slower until the reset code sets SYNCR;
-  - the oscillator's crystal (`ocxo.rs`, `Crystal`), whose aging and
-    noise are its own, not the power's: the aging goes on from the
+  - the oscillator's crystal (`ocxo.rs`, `Crystal`), whose aging,
+    noise and frequency steps ("The faults") are its own, not the
+    power's: the steps stay, the aging goes on from the
     seconds it had come to, and the noise's generator from the draws it
     had taken, with the random walk's sum, so that a seeded run's draws
     go on rather than repeat ("The oscillator").  So across a power
@@ -1490,6 +1493,47 @@ with them.
   mc683xx's SIM records the reset, `reset cycle=N cause=Watchdog`, with
   the models as a watchdog leaves them ("The LEDs", "Across a warm
   restart").
+
+## The faults
+
+A fault is what goes wrong outside the firmware, which a test of the
+firmware wants at an instant of its own choosing.  A script injects
+one with an `event` step, its name and its value after the step's
+keyword as a control's name is ("Scripts"); the step takes the
+controls' path, queued with them in order and taken at the end of the
+slice its time ends, so a fault after a `power-cycle` reaches the
+board it builds.  A value that is not a number, or is past the fault's
+limit, refuses the script, naming its line.  Faults are the mc683xx
+core's, as the controls are: on Unicorn the step injects nothing, and
+standard error says so.  The panel page has none: its control strip's
+controls are buttons, which give no value.  The step's record is the
+script's, `script cycle=N line=L step=event`; the value is the
+script's own.
+
+- `ocxo-step Y`: the oscillator's fractional frequency stepped by `Y`,
+  either way, at most 1e−6 (three times the EFC's whole range, 6.25e−13
+  a count over 524288 counts either side of the middle):
+
+      at 400
+      event ocxo-step 1e-9
+
+  It is a change of the oscillator's offset, from the step's board
+  time on, the phase going on through it ("The oscillator": the
+  frequency held between changes, the step one more), and its clock
+  output is driven at once; steps sum, so `ocxo-step -1e-9` after it
+  undoes it.  It is the crystal's, carried through a `power-cycle` as
+  its aging and noise are ("The controls"); a `reset` does not touch
+  the oscillator.  `tests/faults.rs` steps a locked 58503A's oscillator
+  1e−9 fast: the firmware's TI (`:PTIMe:TINTerval?`), which it updates
+  every ten seconds, runs at the step's rate, the internal 1 PPS
+  gaining on the GPS 1 PPS, and the loop pulls it back, the EFC
+  (`:DIAGnostic:ROSCillator:EFControl:ABSolute?`) falling by about the
+  step over the firmware's G, without leaving lock: 1000 s of board
+  time, ignored but in `make emulator-slow`.  Its quicker tests find
+  the FPGA's internal 1 PPS, divided from the oscillator, early by the
+  step each second from the step's instant, a run with faults the same
+  each time, and faults of nothing, `ocxo-step 0`, leaving the run as
+  one without them.
 
 ## The console
 
@@ -2569,7 +2613,7 @@ GPS engine's, which is true time, and the firmware reads it as TI.
 Its fractional frequency offset is
 
     y = offset + gain × 16 × (word − 0x8000)
-          + aging × days + warm-up × heating + noise
+          + aging × days + warm-up × heating + noise + steps
 
 - *The EFC.*  `efc_write_dithered` (`dac.c`) sends the loop's 20-bit
   EFC, dithered, as its top 16 bits to the AD569 on QSPI device 7, and
@@ -2609,6 +2653,8 @@ Its fractional frequency offset is
   frequency noise, a random walk of phase), and
   `--ocxo-random-walk-fm`, the spread of each second's step of a
   random walk of frequency; both 0, off, by default.
+- *Steps,* the frequency steps a script's `ocxo-step` faults give,
+  summed ("The faults"); none by default.
 
 On `--core mc683xx` each term is also the board file's `ocxo` part's
 parameter of the same name (`offset`, `aging`, `warm_up`, `efc_gain`,

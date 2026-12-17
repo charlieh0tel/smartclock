@@ -5,6 +5,7 @@
 //! strip gives one; the run loop applies it at the end of a slice, as a
 //! key, and traces it, so that it replays.
 
+use crate::fault::Fault;
 use crate::names::Named;
 
 /// A control, as a script's `event` step and its record name it.
@@ -35,6 +36,26 @@ impl Named for Control {
         (Self::PowerCycle, "power-cycle"),
         (Self::Reset, "reset"),
     ];
+}
+
+/// What an `event` step gives: a control, by its name, or a fault, by
+/// its name and its value (`fault.rs`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Stimulus {
+    /// A control.
+    Control(Control),
+    /// A fault.
+    Fault(Fault),
+}
+
+impl Stimulus {
+    /// Its name, as the script gives it.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Control(control) => control.name(),
+            Self::Fault(fault) => fault.kind().name(),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -59,8 +59,8 @@ pub(super) fn efc_word(efc: Span, volts: f64) -> u16 {
 /// `offset`, `aging` (a day), `warm_up`, `efc_gain` (the firmware's G),
 /// `white_fm`, `random_walk_fm`, each 0 unless given but the gain;
 /// `warm_up_seconds` and `warm_up_settled`, its warm-up's place at
-/// power-up (`warmth`); `aging_seconds`, `noise_draws` and
-/// `random_walk`, its crystal's (`crystal`); `hz`,
+/// power-up (`warmth`); `aging_seconds`, `noise_draws`, `random_walk`
+/// and `frequency_steps`, its crystal's (`crystal`); `hz`,
 /// which must be the model's 10 MHz; `efc_vref_negative` and
 /// `efc_vref_positive`, the EFC DAC's span, and `adc_vref_volts`, the
 /// ADC's, volts; and `part`.  Its noise is from the
@@ -69,9 +69,10 @@ pub(super) fn efc_word(efc: Span, volts: f64) -> u16 {
 /// `out` is mc683xx-board's clock net: the frequency in nanohertz from
 /// a time on, its phase carried across each change.  The model's
 /// frequency is constant between its changes (ocxo.rs), and the part
-/// drives each: the EFC's strobe, a draw of the noise, and, while aging
-/// or warm-up move it, a retune every `RETUNE` of board time, the
-/// event-level approximation of a frequency that drifts between.
+/// drives each: the EFC's strobe, a draw of the noise, a fault's
+/// frequency step at once, and, while aging or warm-up move it, a
+/// retune every `RETUNE` of board time, the event-level approximation
+/// of a frequency that drifts between.
 #[derive(Debug)]
 pub(super) struct OcxoPart {
     /// The model.
@@ -80,7 +81,8 @@ pub(super) struct OcxoPart {
     oven: Oven,
     /// The clock last driven on `out`, none before power-on.
     driven: Option<NetClock>,
-    /// When it next retunes for its drift, while it drifts.
+    /// When it next retunes: for its drift, while it drifts, or at once
+    /// for a frequency step.
     retune: Option<Time>,
     /// The EFC DAC's span, which its input is taken back over.
     efc: Span,
@@ -209,10 +211,8 @@ impl Peripheral for OcxoPart {
     fn advance(&mut self, drive: &mut Drive<'_>) {
         let now = drive.now();
         self.ocxo.advance(board_cycles(now));
-        if let Some(retune) = &mut self.retune
-            && *retune <= now
-        {
-            *retune = now + RETUNE;
+        if self.retune.is_some_and(|retune| retune <= now) {
+            self.retune = self.ocxo.drifts().then_some(now + RETUNE);
         }
         self.drive_clock(now, drive);
     }
@@ -228,6 +228,21 @@ pub(crate) fn settle(board: &mut Board<Mc68331>, name: &str) -> bool {
         .map(|mut part| {
             part.oven.warmth = Warmth::Settled;
             part.ocxo.set_warmth(Warmth::Settled, now);
+        })
+        .is_some()
+}
+
+/// `board`'s oscillator, the part `name`, its frequency stepped by
+/// `step` now, its clock output driven at once: whether the board has
+/// the part.
+pub(crate) fn step(board: &mut Board<Mc68331>, name: &str, step: f64) -> bool {
+    let now = board.now();
+    board
+        .peripheral_mut::<OcxoPart>(name)
+        .ok()
+        .map(|mut part| {
+            part.ocxo.step(step, board_cycles(now));
+            part.retune = Some(part.retune.map_or(now, |retune| retune.min(now)));
         })
         .is_some()
 }

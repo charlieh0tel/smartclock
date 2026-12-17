@@ -1544,6 +1544,16 @@ and their evidence.
   due at, which keeps the pacing's line rather than starting it again
   and dropping time; `run_until_paced`, which reads `Instant` and
   sleeps, is not used, nor a copy of mc683xx's own pacer.
+- Faults (docs/emulator.md, "The faults") are what goes wrong outside
+  the firmware, injected by a script at an instant of its own, so that
+  two firmware images can be run under one fault: an oscillator's
+  frequency step first.  A fault is an `event` step with a value,
+  `event ocxo-step 1e-9`, not a keyword of its own: it takes the
+  controls' queue, so it keeps its order with a power cycle, and the
+  parser has one more form rather than a second syntax.  Scripts only:
+  the panel's controls are buttons, which give no value.  A frequency
+  step is a change of the crystal's offset, so the crystal carries it
+  through a power cycle with its aging and noise, and steps sum.
 - The command line is checked once, into the run it asks for
   (`config.rs`, `RunConfig`), before either core runs; nothing after
   reads it.  A run starts from the command line's defaults

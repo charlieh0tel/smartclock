@@ -40,13 +40,12 @@ use super::time_code::TimeCodeOff;
 use crate::board::front_panel::Key;
 use crate::config::GpsSource;
 use crate::config::RunConfig;
-use crate::control::Control;
+use crate::control::Stimulus;
 use crate::host::Ports;
 use crate::host::host_side;
 use crate::host::sci_line;
 use crate::host::serve;
 use crate::line::Line;
-use crate::names::Named as _;
 use crate::panel::state::Drawing;
 use crate::ports::GPS;
 use crate::ports::HOST;
@@ -108,11 +107,11 @@ struct Side {
     alongside: Alongsides,
     /// The keys a script pressed, for the front panel.
     keys: Rc<RefCell<Vec<Key>>>,
-    /// The controls a script gave, for the run.
-    controls: Rc<RefCell<Vec<Control>>>,
-    /// The controls given and not yet applied: those after a power
-    /// cycle wait for the board it builds.
-    pending: VecDeque<Control>,
+    /// The controls and faults a script gave, for the run.
+    controls: Rc<RefCell<Vec<Stimulus>>>,
+    /// The controls and faults given and not yet applied: those after a
+    /// power cycle wait for the board it builds.
+    pending: VecDeque<Stimulus>,
     /// What the GPS engine was sent, for a script's expect-gps steps:
     /// none without a script, which nothing would read.
     gps_heard: Option<Heard>,
@@ -643,15 +642,19 @@ impl Side {
         self.pending.extend(self.controls.borrow_mut().drain(..));
         if let Some(page) = &self.page {
             let clocks = live.clocks();
-            self.pending
-                .extend(page.panel.take_controls(clocks.cycle, clocks.run));
+            self.pending.extend(
+                page.panel
+                    .take_controls(clocks.cycle, clocks.run)
+                    .into_iter()
+                    .map(Stimulus::Control),
+            );
         }
-        while let Some(control) = self.pending.pop_front() {
-            match live.apply(control) {
+        while let Some(stimulus) = self.pending.pop_front() {
+            match live.apply(stimulus) {
                 Applied::Yes => {}
                 Applied::Not => trace::note(format_args!(
                     "nothing on this board takes event {}; not applied",
-                    control.name()
+                    stimulus.name()
                 )),
                 Applied::PowerCycle => return true,
             }

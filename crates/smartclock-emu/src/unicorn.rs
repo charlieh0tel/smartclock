@@ -13,7 +13,7 @@ use crate::config::ConfigError;
 use crate::config::Eeprom as ConfigEeprom;
 use crate::config::GpsSource;
 use crate::config::RunConfig;
-use crate::control::Control;
+use crate::control::Stimulus;
 use crate::cpu;
 use crate::files::Files;
 use crate::gps::engine::EngineError;
@@ -30,7 +30,6 @@ use crate::host::serve;
 use crate::line::Line;
 use crate::machine::Machine;
 use crate::machine::Options;
-use crate::names::Named as _;
 use crate::ports::GPS;
 use crate::ports::HOST;
 use crate::run::no_front_panel;
@@ -151,10 +150,11 @@ pub fn run(config: &RunConfig, ports: &mut dyn Ports, files: &dyn Files) -> Resu
     Ok(())
 }
 
-/// Says that the Unicorn core applies no simulation control.
-fn not_on_unicorn(control: Control) {
+/// Says that the Unicorn core applies no simulation control and injects
+/// no fault.
+fn not_on_unicorn(stimulus: Stimulus) {
     trace::note(format_args!(
         "the Unicorn core takes no controls; event {} not applied",
-        control.name()
+        stimulus.name()
     ));
 }

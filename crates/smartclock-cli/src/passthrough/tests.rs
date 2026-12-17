@@ -189,6 +189,8 @@ struct Fake {
     links: HashMap<u32, u32>,
     /// Whether the port is at SCPI rather than the console.
     at_scpi: bool,
+    /// The dictionary pointer before the relay is defined.
+    here: u32,
     /// Where the code is compiled.
     code_at: u32,
     /// The code compiled so far.
@@ -222,6 +224,7 @@ impl Fake {
                 .chain([(FIRST_ENTRY, 0x1_ae72)])
                 .collect(),
             at_scpi: false,
+            here: HERE,
             code_at: CODE_AT,
             compiled: Vec::new(),
             corrupt: 0,
@@ -268,7 +271,7 @@ impl Fake {
                 self.reply.extend_from_slice(b"\r\nscpi > ");
                 return;
             }
-            ["hex", "here", "@", "u."] => Some(HERE),
+            ["hex", "here", "@", "u."] => Some(self.here),
             ["here", "4", "-", "@", "u."] | ["hex", "here", "4", "-", "@", "u."] => {
                 Some(if self.compiled.is_empty() {
                     LATEST
@@ -465,6 +468,19 @@ fn a_difference_is_found_wherever_the_relay_is() {
             .to_string();
         assert!(why.contains(&format!("{code_at:#08x}")), "{why}");
         assert!(unit.at_scpi);
+    }
+}
+
+#[test]
+fn a_dictionary_without_room_for_the_relay_and_rd_is_left_untouched() {
+    // The code, its rings, its entry and rd: 784 + 64 + 20 + 92.
+    for (free, room) in [(959, false), (960, true)] {
+        let mut unit = Fake::new("Z3801A", "3542A01548");
+        unit.here = FIRST_ENTRY + 0x1000 - free;
+        let args = parse(&[]).expect("arguments");
+        let started = run(&mut unit, &args, &serial("3542A01548"), quick());
+        assert_eq!(started.is_ok(), room, "{free}: {started:?}");
+        assert_eq!(unit.compiled.is_empty(), !room, "{free}");
     }
 }
 

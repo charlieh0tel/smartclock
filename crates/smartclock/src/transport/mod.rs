@@ -13,6 +13,10 @@ pub mod transcript;
 
 use std::io::Read;
 use std::io::Write;
+use std::time::Duration;
+
+use crate::types::BaudRate;
+use crate::types::Framing;
 
 /// A bidirectional byte stream to a receiver.
 ///
@@ -40,6 +44,48 @@ impl<T: Transport + ?Sized> Transport for Box<T> {
 impl<T: Transport + ?Sized> Transport for &mut T {
     fn describe(&self) -> String {
         (**self).describe()
+    }
+}
+
+/// A transport whose far line this end changes while it is open: a
+/// local serial port.  Raw TCP has no line to change.
+pub trait LineControl: Transport {
+    /// Return once what was written has left the far end's UART,
+    /// allowing `fifo` for a buffer past the last one this end can see
+    /// empty, such as a USB adapter's FIFO.
+    fn drain(&mut self, fifo: Duration) -> crate::error::Result<()>;
+    /// Move the line to `baud` and `framing`, which may be one no
+    /// receiver's port uses, and drop what it has received.
+    fn set_line(&mut self, baud: BaudRate, framing: Framing) -> crate::error::Result<()>;
+    /// Hold the line in a break for at least `length`.
+    fn send_break(&mut self, length: Duration) -> crate::error::Result<()>;
+}
+
+impl<T: LineControl + ?Sized> LineControl for Box<T> {
+    fn drain(&mut self, fifo: Duration) -> crate::error::Result<()> {
+        (**self).drain(fifo)
+    }
+
+    fn set_line(&mut self, baud: BaudRate, framing: Framing) -> crate::error::Result<()> {
+        (**self).set_line(baud, framing)
+    }
+
+    fn send_break(&mut self, length: Duration) -> crate::error::Result<()> {
+        (**self).send_break(length)
+    }
+}
+
+impl<T: LineControl + ?Sized> LineControl for &mut T {
+    fn drain(&mut self, fifo: Duration) -> crate::error::Result<()> {
+        (**self).drain(fifo)
+    }
+
+    fn set_line(&mut self, baud: BaudRate, framing: Framing) -> crate::error::Result<()> {
+        (**self).set_line(baud, framing)
+    }
+
+    fn send_break(&mut self, length: Duration) -> crate::error::Result<()> {
+        (**self).send_break(length)
     }
 }
 

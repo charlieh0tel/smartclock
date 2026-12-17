@@ -31,10 +31,8 @@ use smartclock::console::WayBack;
 use smartclock::session::Config;
 use smartclock::session::Session;
 use smartclock::transport::Address;
+use smartclock::transport::LineControl;
 use smartclock::transport::Transport;
-use smartclock::transport::serial::DataBits;
-use smartclock::transport::serial::SerialTransport;
-use smartclock::transport::tee::TeeTransport;
 use smartclock::types::BaudRate;
 use smartclock::types::Framing;
 
@@ -130,22 +128,12 @@ impl RelayFraming {
         }
     }
 
-    /// Whether a parity bit is sent, and if so whether odd, as
-    /// [`smartclock::types::Framing::odd_parity`] says it.
-    const fn odd_parity(self) -> Option<bool> {
+    /// The framing it is, as a port is set to it.
+    const fn framing(self) -> Framing {
         match self {
-            Self::EightNone => None,
-            Self::EightEven => Some(false),
+            Self::EightNone => Framing::EightNone,
+            Self::EightEven => Framing::EightEven,
         }
-    }
-}
-
-impl std::fmt::Display for RelayFraming {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::EightNone => "8N1",
-            Self::EightEven => "8E1",
-        })
     }
 }
 
@@ -216,66 +204,7 @@ impl Setting {
 
 impl std::fmt::Display for Setting {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} {}", self.baud, self.framing)
-    }
-}
-
-/// A port whose line settings the run changes once the relay starts: a
-/// local serial port, recorded or not.
-pub(crate) trait Line: Transport {
-    /// Move the port to `setting` and drop what it has received.
-    fn set_line(&mut self, setting: Setting) -> smartclock::error::Result<()>;
-    /// Move the port back to the console's line, `baud` and `framing`,
-    /// and drop what it has received.
-    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()>;
-    /// Hold the line in a break for `length`.
-    fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()>;
-}
-
-impl Line for SerialTransport {
-    fn set_line(&mut self, setting: Setting) -> smartclock::error::Result<()> {
-        SerialTransport::set_line(
-            self,
-            setting.baud,
-            DataBits::Eight,
-            setting.framing.odd_parity(),
-        )
-    }
-
-    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
-        SerialTransport::set_line(self, baud, DataBits::of(framing), framing.odd_parity())
-    }
-
-    fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()> {
-        SerialTransport::send_break(self, length)
-    }
-}
-
-impl<W: Write> Line for TeeTransport<SerialTransport, W> {
-    fn set_line(&mut self, setting: Setting) -> smartclock::error::Result<()> {
-        Line::set_line(self.inner_mut(), setting)
-    }
-
-    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
-        Line::set_framing(self.inner_mut(), baud, framing)
-    }
-
-    fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()> {
-        Line::send_break(self.inner_mut(), length)
-    }
-}
-
-impl<L: Line + ?Sized> Line for &mut L {
-    fn set_line(&mut self, setting: Setting) -> smartclock::error::Result<()> {
-        (**self).set_line(setting)
-    }
-
-    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
-        (**self).set_framing(baud, framing)
-    }
-
-    fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()> {
-        (**self).send_break(length)
+        write!(f, "{} {}", self.baud, self.framing.framing())
     }
 }
 
@@ -641,10 +570,11 @@ fn stage<T: Transport>(port: &mut T, plan: &Plan, config: &Config) -> Result<()>
 /// Send the carriage return that runs the relay and listen at the
 /// console's line for [`CALL_WAIT`]: what the console answered, if its
 /// prompt came, which says it did not run the call.
-fn call<T: Transport>(port: &mut T) -> Result<Option<String>> {
+fn call<P: LineControl>(port: &mut P) -> Result<Option<String>> {
     port.write_all(b"\r")?;
-    port.flush()?;
     let heard = listen(port, CALL_WAIT, None)?;
+    // The wait covers an adapter's FIFO.
+    port.drain(Duration::ZERO)?;
     Ok(heard
         .windows(CONSOLE_PROMPT.len())
         .any(|window| window == CONSOLE_PROMPT)
@@ -718,7 +648,7 @@ fn dry_run_text(plan: &Plan) -> String {
 /// Check the unit, define the relay, start it and latch the port.  The
 /// relay keeps running after the command exits.  `console` is the line
 /// the console was found at, which the unit answers at after a reset.
-pub(crate) fn run<P: Line>(
+pub(crate) fn run<P: LineControl>(
     port: P,
     args: &PassthroughArgs,
     serial: &Serial,
@@ -730,7 +660,7 @@ pub(crate) fn run<P: Line>(
 
 /// [`run`], giving the unit `back_wait` to answer at SCPI once a relay
 /// that failed is ended.
-fn run_within<P: Line>(
+fn run_within<P: LineControl>(
     mut port: P,
     args: &PassthroughArgs,
     serial: &Serial,
@@ -801,21 +731,20 @@ fn run_within<P: Line>(
 
 /// Move the port to the relay's first setting and, at its `!`, latch
 /// it; whether the `!` came.
-fn latch<P: Line>(port: &mut P, first: Setting) -> Result<bool> {
-    port.set_line(first)?;
+fn latch<P: LineControl>(port: &mut P, first: Setting) -> Result<bool> {
+    port.set_line(first.baud, first.framing.framing())?;
     if !ready(port)? {
         return Ok(false);
     }
     port.write_all(&[LATCH])?;
-    port.flush()?;
-    std::thread::sleep(LATCH_DRAIN);
+    port.drain(LATCH_DRAIN)?;
     Ok(true)
 }
 
 /// End a relay with `breaks` breaks, the last of which stops its
 /// service of the watchdog, sending each whether or not one before it
 /// failed: what was sent, and what failed.
-fn end_relay<P: Line>(port: &mut P, breaks: usize) -> String {
+fn end_relay<P: LineControl>(port: &mut P, breaks: usize) -> String {
     let failed: Vec<String> = (0..breaks)
         .filter_map(|_| {
             let sent = port.send_break(BREAK);
@@ -865,14 +794,14 @@ impl std::fmt::Display for Back {
 
 /// Move the port back to the console's line and ask the unit `*IDN?`
 /// until it answers at SCPI or `wait` has passed.
-fn back_at_scpi<P: Line>(
+fn back_at_scpi<P: LineControl>(
     port: &mut P,
     console: (BaudRate, Framing),
     model: &str,
     config: &Config,
     wait: Duration,
 ) -> Back {
-    if let Err(e) = port.set_framing(console.0, console.1) {
+    if let Err(e) = port.set_line(console.0, console.1) {
         return Back::Silent(format!(
             "moving the port back to {} {}: {e}",
             console.0, console.1

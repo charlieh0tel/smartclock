@@ -1077,7 +1077,9 @@ impl fmt::Display for BaudRate {
 /// (`097-z3801-01` 1-8: "Parity: Odd, Data Bits: 7/char"; 2-10: the
 /// port "has a fixed configuration").  Opened at the wrong framing a
 /// port does not fail, it exchanges garbage, so the setting is named
-/// rather than guessed.
+/// rather than guessed.  Eight data bits with even parity is no
+/// receiver's own: `smartclock-cli passthrough`'s relay and an Oncore
+/// emulator board's bootloader speak it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Framing {
     /// Eight data bits, no parity, one stop bit.
@@ -1085,14 +1087,16 @@ pub enum Framing {
     EightNone,
     /// Seven data bits, odd parity, one stop bit: the Z3801A's.
     SevenOdd,
+    /// Eight data bits, even parity, one stop bit.
+    EightEven,
 }
 
 impl Framing {
     /// Every framing a port can be opened with.
-    pub const ALL: [Framing; 2] = [Self::EightNone, Self::SevenOdd];
+    pub const ALL: [Framing; 3] = [Self::EightNone, Self::SevenOdd, Self::EightEven];
 
-    /// Recognize a framing by its usual name, `8N1` or `7O1`, in either
-    /// case.
+    /// Recognize a framing by its usual name, `8N1`, `7O1` or `8E1`, in
+    /// either case.
     pub fn new(name: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
@@ -1102,7 +1106,7 @@ impl Framing {
     /// Data bits per character.
     pub fn data_bits(self) -> u8 {
         match self {
-            Self::EightNone => 8,
+            Self::EightNone | Self::EightEven => 8,
             Self::SevenOdd => 7,
         }
     }
@@ -1110,7 +1114,7 @@ impl Framing {
     /// Stop bits per character.
     pub fn stop_bits(self) -> u8 {
         match self {
-            Self::EightNone | Self::SevenOdd => 1,
+            Self::EightNone | Self::SevenOdd | Self::EightEven => 1,
         }
     }
 
@@ -1119,13 +1123,14 @@ impl Framing {
         match self {
             Self::EightNone => None,
             Self::SevenOdd => Some(true),
+            Self::EightEven => Some(false),
         }
     }
 }
 
 /// A framing name that is not one a port can be opened with.
 #[derive(Debug, thiserror::Error)]
-#[error("{0} is not a framing these tools can open (8N1, 7O1)")]
+#[error("{0} is not a framing these tools can open (8N1, 7O1, 8E1)")]
 pub struct UnknownFraming(String);
 
 impl std::str::FromStr for Framing {
@@ -1141,6 +1146,7 @@ impl fmt::Display for Framing {
         f.write_str(match self {
             Self::EightNone => "8N1",
             Self::SevenOdd => "7O1",
+            Self::EightEven => "8E1",
         })
     }
 }
@@ -1170,11 +1176,12 @@ mod tests {
     fn a_framing_is_known_by_its_usual_name_in_either_case() {
         assert_eq!(Framing::new("7o1"), Some(Framing::SevenOdd));
         assert_eq!(Framing::new("8N1"), Some(Framing::EightNone));
+        assert_eq!(Framing::new("8e1"), Some(Framing::EightEven));
         assert_eq!(Framing::new("7E1"), None);
         assert!(
             "7E1"
                 .parse::<Framing>()
-                .is_err_and(|e| e.to_string().contains("8N1, 7O1")),
+                .is_err_and(|e| e.to_string().contains("8N1, 7O1, 8E1")),
             "the refusal names what is accepted"
         );
         for framing in Framing::ALL {

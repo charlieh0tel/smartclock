@@ -62,7 +62,7 @@ naming its image, but for the 58503A 3704's ("The 58503A 3704").
   reports no communication error, where the SCPI port's reports the
   DUART read's own bit 0.
 - **`kernel_init_checked` (`0x15caa`)** compares the kernel's word
-  sum from `0x14acc` to `psos_call`, `0x028d24cc`, with
+  sum from `0x14acc` to `os_report_cpu`, `0x028d24cc`, with
   `kernel_checksum` (`0x14ac8`), `0x028a9b53`, which no image's kernel
   matches, so that it would halt the CPU (`0x15cd2`, `kernel_halt`).
   Trap #6 enters `kernel_init` past it (`0x14ab6`) and nothing refers

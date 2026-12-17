@@ -128,6 +128,9 @@ seven Oncore images' message tables and request scripts in `oncore/`.
   [Z3805A](z3805a-trace.md), [58503A/Z3801A](58503a-z3801a-trace.md),
   [58503B](58503b-trace.md), [Z3815A](z3815a-trace.md),
   [Z3816A](z3816a-trace.md), [Z3817A](z3817a-trace.md)
+- [The FPGA toolchain](fpga-toolchain.md): how a bitstream becomes a
+  netlist and a simulation, how each figure is made again, and what the
+  models do not show
 - [58503A 3633 against 3704](revisions.md)
 - [58503A 3704 against Z3805A 3543B](58503a-3704.md)
 - [Z3815A 4010 against 58503A 3704 and Z3805A 3543B](z3815a-4010.md)

@@ -71,6 +71,16 @@ const PARTS_PER_CYCLE: i128 = IDEAL_HZ as i128;
 const PARTS_PER_TICK: i128 = CPU_HZ as i128;
 /// The unit of `y` in the phase's rate: 1e-18.
 const RATE_SCALE: i128 = 1_000_000_000_000_000_000;
+/// `RATE_SCALE`'s power of ten, the exponent of `y`'s unit.
+#[cfg(feature = "mc683xx")]
+pub(crate) const RATE_EXPONENT: i32 = -18;
+/// Picoseconds a second.
+#[cfg(feature = "mc683xx")]
+const PICOSECONDS_PER_SECOND: i128 = 1_000_000_000_000;
+/// A picosecond in the phase's parts, in `RATE_SCALE`ths: a second is
+/// `CPU_HZ` cycles of `PARTS_PER_CYCLE`, a whole number of picoseconds'.
+#[cfg(feature = "mc683xx")]
+const PICOSECOND: i128 = RATE_SCALE * PARTS_PER_CYCLE * CPU_HZ as i128 / PICOSECONDS_PER_SECOND;
 
 /// The firmware's G: fractional frequency an EFC count
 /// (structures.md, "The EFC's gain").
@@ -220,9 +230,10 @@ pub(crate) struct Crystal {
     pub(crate) walk: f64,
 }
 
-/// A span over which the frequency is constant: from `start`, a time in
-/// the board's parts (`PARTS_PER_CYCLE` a cycle), the phase is
-/// `phase + floor(((t - start) x rate + remainder) / RATE_SCALE)`.
+/// A span over which the frequency and the DAC's word are constant: from
+/// `start`, a time in the board's parts (`PARTS_PER_CYCLE` a cycle), the
+/// phase is `phase + floor(((t - start) x rate + remainder) /
+/// RATE_SCALE)`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Segment {
     /// Where it starts, in the board's parts.
@@ -234,6 +245,8 @@ struct Segment {
     /// Phase parts a board part, in `RATE_SCALE`ths: `RATE_SCALE` x
     /// (1 + y).
     rate: i128,
+    /// The DAC's word.
+    word: u16,
 }
 
 impl Segment {
@@ -320,6 +333,7 @@ impl Ocxo {
             phase: 0,
             remainder: 0,
             rate,
+            word: MIDDLE,
         });
         Ok(ocxo)
     }
@@ -402,16 +416,20 @@ impl Ocxo {
         RATE_SCALE.saturating_add(y).max(1)
     }
 
-    /// A new segment from `at` at the frequency there, if it changed.
+    /// A new segment from `at` at the frequency and the word there, if
+    /// either changed.
     fn retune(&mut self, at: Cycles) {
         let rate = self.rate(at);
+        let word = self.word;
         let last = *self.segments.back().expect("never empty");
-        if rate == last.rate {
+        if rate == last.rate && word == last.word {
             return;
         }
         let start = parts(at).max(last.start);
         if start == last.start {
-            self.segments.back_mut().expect("never empty").rate = rate;
+            let last = self.segments.back_mut().expect("never empty");
+            last.rate = rate;
+            last.word = word;
         } else {
             let (phase, remainder) = last.phase_at(start);
             self.segments.push_back(Segment {
@@ -419,6 +437,7 @@ impl Ocxo {
                 phase,
                 remainder,
                 rate,
+                word,
             });
         }
         let oldest = start - RETAIN_SECONDS * i128::from(CPU_HZ) * PARTS_PER_CYCLE;
@@ -437,6 +456,38 @@ impl Ocxo {
         let after = self.segments.partition_point(|segment| segment.start <= at);
         &self.segments[after.saturating_sub(1)]
     }
+
+    /// Where it stands at `at`, exactly, as the history has it: within
+    /// `RETAIN_SECONDS` of its last change, and past every change the
+    /// board has made by then.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn truth(&self, at: Cycles) -> Truth {
+        let parts = parts(at);
+        let segment = self.segment_at(parts);
+        let (phase, remainder) = segment.phase_at(parts);
+        let ahead = (phase - parts) * RATE_SCALE + remainder;
+        Truth {
+            phase: (2 * ahead + PICOSECOND).div_euclid(2 * PICOSECOND),
+            y: segment.rate - RATE_SCALE,
+            word: segment.word,
+        }
+    }
+}
+
+/// The oscillator at a board time: the truth record's (docs/emulator.md,
+/// "Tracing").
+#[cfg(feature = "mc683xx")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Truth {
+    /// Its phase less the board's time, picoseconds, the nearest, a half
+    /// rounded up: positive when it is ahead.
+    pub(crate) phase: i128,
+    /// Its fractional frequency offset from then, the one the phase
+    /// integrates, in units of 10^`RATE_EXPONENT`: positive when it is
+    /// fast.
+    pub(crate) y: i128,
+    /// The DAC's word it is following.
+    pub(crate) word: u16,
 }
 
 /// A time on the board's clock in seconds.
@@ -616,6 +667,45 @@ mod tests {
         assert_eq!(ocxo.edges(seconds(60), seconds(90)), 300_000_006);
         // the history before the changes stays as it was
         assert_eq!(ocxo.edges(seconds(0), seconds(30)), 300_000_003);
+    }
+
+    /// 1e-8 fast, the phase is 10 ns a second ahead of the board's time,
+    /// and a step of the DAC moves y by 1e-11 from the strobe on, the
+    /// history before it kept.
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn the_truth_is_the_integral_to_the_picosecond() {
+        let mut ocxo = offset(1e-8);
+        let before = ocxo.truth(seconds(1000));
+        assert_eq!(before.phase, 10_000_000);
+        assert_eq!(before.y, 10_000_000_000);
+        assert_eq!(before.word, super::MIDDLE);
+        ocxo.set_efc(super::MIDDLE + 1, seconds(1000));
+        assert_eq!(ocxo.truth(seconds(999)).word, super::MIDDLE);
+        let after = ocxo.truth(seconds(1000));
+        assert_eq!(after.phase, before.phase);
+        assert_eq!(after.y, 10_010_000_000);
+        assert_eq!(after.word, super::MIDDLE + 1);
+        assert_eq!(ocxo.truth(seconds(1001)).phase, 10_010_010);
+        // half a picosecond is rounded up, either side of zero
+        assert_eq!(offset(5e-13).truth(seconds(1)).phase, 1);
+        assert_eq!(offset(-5e-13).truth(seconds(1)).phase, 0);
+        assert_eq!(offset(-6e-13).truth(seconds(1)).phase, -1);
+    }
+
+    /// The word is kept though it leaves the frequency as it was, with
+    /// no gain.
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn the_word_is_kept_without_a_gain() {
+        let mut ocxo = with(Config {
+            efc_gain: 0.0,
+            ..Config::default()
+        });
+        ocxo.set_efc(0x1234, seconds(2));
+        assert_eq!(ocxo.truth(seconds(1)).word, super::MIDDLE);
+        assert_eq!(ocxo.truth(seconds(3)).word, 0x1234);
+        assert_eq!(ocxo.truth(seconds(3)).y, 0);
     }
 
     #[test]

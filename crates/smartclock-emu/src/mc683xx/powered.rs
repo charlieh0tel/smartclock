@@ -73,6 +73,7 @@ use crate::ports::GPS;
 use crate::run::Pacing;
 use crate::trace;
 use crate::trace::POSITION_EVERY;
+use crate::trace::Truth;
 
 /// The chip's name in a board file's nets, and its SCI's receiver.
 const CHIP: &str = "chip";
@@ -86,6 +87,9 @@ const DUART_CHANNELS: [&str; 2] = ["a", "b"];
 const MR1: &str = "mr1";
 const MR2: &str = "mr2";
 const CSR: &str = "csr";
+/// How often a truth record is made: each second of board time, on the
+/// second.
+const TRUTH_EVERY: Span = Span::from_secs(1);
 /// Board time `at` on the two clocks the run's records count: the
 /// chip's system clocks since the power-up, and since the run's start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +136,9 @@ struct PowerUp {
     gps_pps: Option<PpsTrain>,
     /// Where the CPU is, traced every `POSITION_EVERY` from this.
     next_position: Option<Time>,
+    /// The next truth record's time, while traced on a board with an
+    /// oscillator.
+    next_truth: Option<Time>,
 }
 
 /// A power-up's board and the rest of it, borrowed apart: the board as
@@ -183,6 +190,7 @@ impl Powered {
                 alarm: None,
                 gps_pps: None,
                 next_position: None,
+                next_truth: None,
             },
         };
         powered.live().trace(&config.trace);
@@ -658,6 +666,9 @@ impl Live<'_> {
         if trace.traces(Traced::Position) {
             self.up.next_position = Some(self.board.now());
         }
+        if trace.traces(Traced::Truth) && self.up.parts.ocxo.is_some() {
+            self.up.next_truth = Some(Time::ZERO);
+        }
     }
 
     /// What the board traced, on standard error, its device accesses
@@ -685,6 +696,27 @@ impl Live<'_> {
             trace_line(&self.board.position_record());
             let next = self.cycles(self.board.now()) + POSITION_EVERY;
             self.up.next_position = Some(self.time(next));
+        }
+        self.write_truth();
+    }
+
+    /// The truth records due by now: each second of board time the board
+    /// has come to, from the oscillator's history, so that they do not
+    /// depend on where the slices end.
+    fn write_truth(&mut self) {
+        let Some(name) = &self.up.parts.ocxo else {
+            return;
+        };
+        let now = self.board.now();
+        while let Some(at) = self.up.next_truth.filter(|&at| at <= now) {
+            if let Some(truth) = ocxo::truth_at(self.board, name, at) {
+                trace::emit(&Truth {
+                    at: self.cycles(at),
+                    time: at.picos(),
+                    truth,
+                });
+            }
+            self.up.next_truth = Some(at + TRUTH_EVERY);
         }
     }
 }

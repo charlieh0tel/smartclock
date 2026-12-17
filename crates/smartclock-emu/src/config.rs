@@ -252,6 +252,16 @@ impl TraceConfig {
         Traced::tracing(&self.traced)
     }
 
+    /// What `--trace` names that the Unicorn core refuses, as the option
+    /// names it, if anything.
+    fn mc683xx_only(&self) -> Option<&'static str> {
+        #[cfg(feature = "mc683xx")]
+        if self.traces(Traced::Truth) {
+            return Some("truth");
+        }
+        None
+    }
+
     /// Whether anything is traced at all.
     pub(crate) fn any(&self) -> bool {
         !self.traced.is_empty() || !self.watch.is_empty() || !self.watch_code.is_empty()
@@ -346,6 +356,9 @@ impl RunConfig {
             if !self.synthetic.changes.is_empty() {
                 return Err(ConfigError::GpsChangeOnUnicorn);
             }
+            if let Some(traced) = self.trace.mc683xx_only() {
+                return Err(ConfigError::TraceOnUnicorn(traced));
+            }
         } else if self.trace.count_instructions {
             return Err(ConfigError::CountOnMc683xx);
         }
@@ -419,6 +432,10 @@ pub enum Traced {
     /// only.
     #[cfg(feature = "mc683xx")]
     Pins,
+    /// The oscillator's phase, frequency and EFC word each second of
+    /// the board's time; the mc683xx core only.
+    #[cfg(feature = "mc683xx")]
+    Truth,
 }
 
 impl Traced {
@@ -477,6 +494,9 @@ pub enum ConfigError {
     /// The synthetic engine's sky changed with no synthetic engine.
     #[error("--gps-change changes the synthetic engine's sky, and --gps puts an engine elsewhere")]
     GpsChangeWithoutEngine,
+    /// A trace the Unicorn core does not make, as `--trace` names it.
+    #[error("--trace {0} needs the mc683xx core")]
+    TraceOnUnicorn(&'static str),
     /// A model whose board the Unicorn core does not have, or an image
     /// of a revision with a board of its own.
     #[error(
@@ -547,6 +567,34 @@ mod tests {
             config.check(),
             Err(ConfigError::FpgaDesignOnUnicorn)
         ));
+    }
+
+    /// The truth record is mc683xx's alone: the Unicorn core is not
+    /// extended.
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn the_truth_is_mc683xxs_alone() {
+        let mut config = RunConfig::new(
+            PathBuf::from("image.bin"),
+            vec![0; FLASH_SIZE as usize],
+            Some(Model::Z3805A),
+            Eeprom::File {
+                path: PathBuf::from("eeprom.bin"),
+                dump: None,
+            },
+            jiff::Timestamp::UNIX_EPOCH + jiff::SignedDuration::from_hours(500_000),
+        )
+        .expect("a run");
+        config.trace.traced = vec![super::Traced::Truth];
+        config.core = Core::Mc683xx;
+        assert!(config.check().is_ok());
+        config.core = Core::Unicorn;
+        let refused = config.check().expect_err("refused");
+        assert!(
+            matches!(refused, ConfigError::TraceOnUnicorn("truth")),
+            "{refused}"
+        );
+        assert_eq!(refused.to_string(), "--trace truth needs the mc683xx core");
     }
 
     /// The GPS engine's model is the mc683xx board file's to choose:

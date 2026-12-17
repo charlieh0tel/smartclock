@@ -1594,7 +1594,7 @@ record's kind, then `key=value` fields, ASCII, separated by single
 spaces; addresses and registers are hexadecimal with `0x`.  Other lines
 on standard error (the ports' addresses, the board file's, `--tap`,
 warnings) are not of this form.  The records of the emulator itself,
-`indicator`, `display`, `script`, `key`, `event`, `console` and `reset`, are `smartclock-emu: `
+`indicator`, `display`, `script`, `key`, `event`, `console`, `reset` and `truth`, are `smartclock-emu: `
 on either core, a reset's the same on both, its cause named as
 mc683xx's are, the power-on reset's at cycle 0 among them:
 
@@ -1609,7 +1609,7 @@ and `cycle` is the chip's system clocks since power-on.  On Unicorn
 they are smartclock-emu's own ("The Unicorn core").
 
 `--trace` takes `position`, `devices` and `exceptions`, comma-separated
-or given more than once (on mc683xx `qspi` and `pins` too):
+or given more than once (on mc683xx `qspi`, `pins` and `truth` too):
 
 - `position`: where the CPU is, ten times a second of the board's time.
 - `devices`: every access to a device region, read or write; on
@@ -1618,6 +1618,8 @@ or given more than once (on mc683xx `qspi` and `pins` too):
   touch an address, keeping on mc683xx the `bus-cycle` records at its
   addresses, and may be given more than once.
 - `exceptions`: every exception the core takes.
+- `truth`: the oscillator each second of board time ("The truth
+  record"); refused on Unicorn.
 
 `--watch-code ADDR` traces each time the instruction at an address
 runs, on mc683xx the board's code watch.  `--count-instructions`
@@ -1631,6 +1633,64 @@ start instead, across a power cycle, as the `key`, `event` and
 `console` records' `at` does ("The controls").
 The chip's resets and its DSACK faults (`Event::Dsack`, the board
 file's `dsack` checked against PEPAR) are reported a line each.
+
+### The truth record
+
+`--trace truth` gives, each second of board time, where the oscillator
+model (`board/ocxo.rs`, "The oscillator") stands, a record of the
+emulator's own, its fields in this order:
+
+    smartclock-emu: truth cycle=N time=PS phase=PS y=Y dac=0xWORD
+
+- `cycle`: the chip's system clocks since the power-up, as the other
+  records count them.
+- `time`: board time since the power-up, picoseconds, a whole second:
+  0, 1000000000000, and so on.  Board time is true time in the model:
+  the GPS engine's and the oscillator's reference, which nothing
+  disciplines.
+- `phase`: the oscillator's phase less board time, picoseconds, an
+  integer, the nearest, a half rounded up: positive when the
+  oscillator is ahead.  It is the model's integral, exact before the
+  rounding ("The oscillator"), not an edge's time: the edges the board
+  sees fall on its cycles, 59.6 ns apart.  Each record is rounded on
+  its own, so the change from one to the next is within a picosecond
+  of the integral.
+- `y`: the fractional frequency offset in force from that instant,
+  the one the phase integrates, positive when the oscillator is fast:
+  exactly, in e-notation, as the model holds it, a multiple of 1e−18,
+  its trailing zeros dropped (`1.001e-8`, `0e0`), so two runs compare
+  as text and a step of 1e−13 shows.
+- `dac`: the EFC DAC's word the oscillator follows at that instant,
+  four hexadecimal digits: `0x8000`, the DAC's mid-scale, before the
+  firmware first writes it ("The oscillator"); on mc683xx the AD569's
+  output taken back to its word, so a word's high byte shows as it is
+  shifted in and its low byte from its strobe.  The firmware writes the
+  EFC dithered (`efc_write_dithered`, `dac.c`) and often, so the word
+  at a second is the last write's, a dither's steps from the EFC.
+
+The first record is at the power-up, `time=0 phase=0`, then one at each
+whole second of board time.  They are read from the oscillator's
+history once the board has come to their second (each slice's end,
+"Time"), so they neither end a slice nor move the run, and their times
+and contents are the same paced or `--deterministic`.  A power cycle
+builds a new oscillator: its records start again at `time=0 phase=0`,
+the crystal's aging and noise carried ("The controls").  A `reset` does
+not touch the oscillator, and its records go on, the cycles counting
+the chip's clocks, which the reset slows until SYNCR is set again.
+During the warm-up `y` carries the warm-up's term, which, like aging,
+the mc683xx board moves once a second, on the second, as it does the
+noise's draws.  On mc683xx the FPGA counts mc683xx-board's clock net,
+which carries the model's frequency rounded to the nanohertz
+(`participants/ocxo.rs`), so its edges can depart from this phase by
+that rounding integrated.  A board file with no `ocxo` part gives no
+records.  The Unicorn core refuses it, as it is not extended.
+
+`tests/truth.rs` runs the 58503A twice with a fixed oscillator and
+compares the traces, checks each record's word against the last QSPI
+transfer to the DAC and against `:DIAGnostic:ROSCillator:EFControl:ABSolute?`
+within its dither, `y` against the offset and gain given, and that the
+phase moves each second by the second's `y`; and that a run without
+`truth` is the same run.
 
 ## The synthetic GPS engine
 

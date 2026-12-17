@@ -34,6 +34,7 @@ use crate::board::ocxo::Config as OcxoConfig;
 use crate::board::ocxo::Crystal;
 use crate::board::ocxo::Ocxo;
 use crate::board::ocxo::Terms as OcxoTerms;
+use crate::board::ocxo::Truth;
 use crate::board::parameters::ocxo as keys;
 use crate::board::system_clock::board_cycles;
 use crate::board::system_clock::board_time;
@@ -239,6 +240,15 @@ pub(crate) fn crystal_now(board: &Board<Mc68331>, name: &str) -> Option<Crystal>
         .peripheral::<OcxoPart>(name)
         .ok()
         .map(|part| part.ocxo.crystal(now))
+}
+
+/// `board`'s oscillator, the part `name`, where it stood at `at`, which
+/// the board has come to, if the board has the part (`Ocxo::truth`).
+pub(crate) fn truth_at(board: &Board<Mc68331>, name: &str, at: Time) -> Option<Truth> {
+    board
+        .peripheral::<OcxoPart>(name)
+        .ok()
+        .map(|part| part.ocxo.truth(board_cycles(at)))
 }
 
 /// `board`'s oscillator's fractional frequency offset now, the part

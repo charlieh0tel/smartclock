@@ -157,17 +157,25 @@ impl OcxoError {
 }
 
 impl Config {
-    /// The parameters, if every term is a finite number.
-    fn checked(self) -> Result<Self, OcxoError> {
-        let terms = [
+    /// Its terms, each with its name.
+    fn terms(self) -> [(&'static str, f64); 6] {
+        [
             ("offset", self.offset),
             ("aging", self.aging),
             ("warm_up", self.warm_up),
             ("efc_gain", self.efc_gain),
             ("white_fm", self.white_fm),
             ("random_walk_fm", self.random_walk_fm),
-        ];
-        match terms.into_iter().find(|(_, value)| !value.is_finite()) {
+        ]
+    }
+
+    /// The parameters, if every term is a finite number.
+    fn checked(self) -> Result<Self, OcxoError> {
+        match self
+            .terms()
+            .into_iter()
+            .find(|(_, value)| !value.is_finite())
+        {
             Some((term, value)) => Err(OcxoError::NotFinite { term, value }),
             None => Ok(self),
         }

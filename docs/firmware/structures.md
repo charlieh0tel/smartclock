@@ -2456,13 +2456,15 @@ SCI's from `sci_scpi_echo_text` (`0x10348c`, `sci_scpi_error_reports`
 first's.  The two echo counts follow, `scpi_echo_length`
 and `sci_scpi_echo_length`, which `scpi_format_response` indexes by the
 request source, 0 and 1 (`0x3bbc4`).  The SCI's error entries are its
-SCSR's FE, OR, PF and IDLE bits.
+SCSR's FE, OR, PF and IDLE bits.  The 58503B's, Z3816A's and Z3817A's
+one echo count is `sci_scpi_echo_length`.
 
-<!-- address_tables.py scpi_echo_text scpi_echo_length -->
+<!-- address_tables.py scpi_echo_text scpi_echo_length sci_scpi_echo_length -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `scpi_echo_text` | `0x102d48` | `0x1037ec` | `0x102a19` | `0x103850` | `0x102a47` | `0x103260` | `0x1030f8` | `0x102fa0` |
 | `scpi_echo_length` | `0x102f74` | -- | `0x102a18` | `0x103a7c` | `0x102a46` | `0x1036b8` | -- | -- |
+| `sci_scpi_echo_length` | -- | `0x103a19` | -- | -- | -- | `0x1036b9` | `0x103325` | `0x1031cd` |
 <!-- end address_tables.py -->
 
 ## The tasks' cells

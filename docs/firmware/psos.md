@@ -296,7 +296,9 @@ The SCPI task's creator, `scpi_task_create` (`console.md`, "Leaving
 it"), shows three of them together: it looks the task up by name
 with service 3, and if there is none creates it with service 1, at
 the priority it is given and with `0x300` and `0x400` for the two
-sizes, and starts it at `scpi_task` with service 2.
+sizes, and starts it at `scpi_task` with service 2 (`sci_scpi_task` in
+the 58503B, Z3816A and Z3817A; the Z3815A's `sci_scpi_task` is its SCI
+session's).
 
 The pForth console's words call the kernel directly (`console.md`),
 and name the services they call; `forth_psos_call` is their caller, which
@@ -337,11 +339,12 @@ reports an error.  A service no word calls keeps its number.
 | 37 | `psos_get_block` | get block | the partition, its block size; a block, from A1, through the last; error 1 a size not the partition's, 2 none free |
 | 38 | `psos_return_block` | return block | the partition, the block; error 1 a block not out from that partition |
 
-<!-- address_tables.py scpi_task_create scpi_task forth_psos_call psos_start kernel_start psos_my_pid psos_delete psos_suspend psos_resume psos_priority psos_service_8 psos_free_segment psos_assign_segment psos_reclaim_segment psos_jam_x psos_create_x psos_delete_x psos_send_x psos_request_x psos_signal_v psos_wait_v psos_get_v psos_pause psos_announce_tick psos_get_time psos_set_time klok_task_create psos_mode psos_supervisor klok_task spoo_task psos_create_partition psos_delete_partition psos_get_block psos_return_block -->
+<!-- address_tables.py scpi_task_create scpi_task sci_scpi_task forth_psos_call psos_start kernel_start psos_my_pid psos_delete psos_suspend psos_resume psos_priority psos_service_8 psos_free_segment psos_assign_segment psos_reclaim_segment psos_jam_x psos_create_x psos_delete_x psos_send_x psos_request_x psos_signal_v psos_wait_v psos_get_v psos_pause psos_announce_tick psos_get_time psos_set_time klok_task_create psos_mode psos_supervisor klok_task spoo_task psos_create_partition psos_delete_partition psos_get_block psos_return_block -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `scpi_task_create` | `0x294f8` | `0x38e1c` | `0x28e92` | `0x2a92a` | `0x29fce` | `0x3cbb6` | `0x39732` | `0x39d72` |
 | `scpi_task` | `0x294cc` | -- | `0x28f0e` | `0x2a8fe` | `0x2a04a` | `0x3cb10` | -- | -- |
+| `sci_scpi_task` | -- | `0x38df0` | -- | -- | -- | `0x3cae4` | `0x39706` | `0x39d46` |
 | `forth_psos_call` | `0x1a034` | `0x2a13a` | `0x19bd8` | `0x1a3e8` | `0x19ed0` | `0x2a66e` | `0x2a0ac` | `0x29d7a` |
 | `psos_start` | `0x17008` | `0x2709c` | `0x16cb6` | `0x1730c` | `0x16fae` | `0x2764a` | `0x27152` | `0x26fa6` |
 | `kernel_start` | `0x14efa` | `0x24f8e` | `0x14ba8` | `0x151fe` | `0x14ea0` | `0x2550c` | `0x25044` | `0x24e98` |

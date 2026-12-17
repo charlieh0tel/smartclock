@@ -22,10 +22,9 @@ and with no probe, and `rfc2217://host:port`, probed as a local port
 `--capture` records the exchange to a new file, as for every command;
 an existing transcript is refused, not overwritten.
 
-A firmware of another revision takes its settings' defaults:
-`save-settings` before the flash and `restore-settings` after it carry
-them across ("Saving and restoring settings", below).  The tool does
-not restore settings.
+A firmware of another revision starts from its settings' defaults
+("Saving and restoring settings", below).  The tool does not restore
+settings.
 
 ## Running it
 
@@ -96,8 +95,8 @@ model and layout, and with `--experimental` of another model with the
 same layout, but has not been tried on hardware.  Simulator tests
 cover 58503A 3633 to 3704 and 3704 to 3633, and Z3805A 1.01.03 to 3543B and 3543B to 1.01.03, comparing the
 downloaded primary bytes and the original protected boot bytes.  What
-a revision change does to the settings on hardware:
-[`firmware/restart.md`](firmware/restart.md), "The flasher".
+a revision change does to the settings: "Saving and restoring
+settings", below.
 
 ## What it checks
 
@@ -258,12 +257,15 @@ installer entry with an unusable primary" there.
     smartclock-cli --device /dev/ttyUSB0 restore-settings --from 3710A01056.toml
 
 A receiver keeps its settings in its EEPROM's NV register, stamped with
-the firmware revision that wrote it.  A firmware of another revision
-refuses the record at power-up and takes its defaults
-([`firmware/structures.md`](firmware/structures.md), "The NV
+the firmware revision that wrote it.  Read from the firmware, in every
+image: at power-up a record another revision wrote is not loaded
+(`nv_slot_valid` compares the revision), so the settings take their
+defaults, which are saved and reported as configuration lost
+(`nv_restore`;
+[`firmware/structures.md`](firmware/structures.md), "The NV
 register"), with nothing in the error queue.  `save-settings` before a
-firmware change and `restore-settings` after it carry the settings
-across, in either direction.
+firmware change and `restore-settings` after it, in either direction,
+exist for that, and assume it.
 
 `save-settings` sends only queries: each setting's query, and
 `:GPS:POSition:HOLD:STATe?` before the position.  It writes a new

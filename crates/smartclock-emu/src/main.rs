@@ -68,7 +68,8 @@ fn main() -> Result<()> {
 /// rather than drop the time.  After each frame the board is measured
 /// against the wall clock (`Run::behind`), and the wait before the next
 /// is what is left of a `FRAME` past how far behind it is: none while
-/// the host cannot keep up, and none ever at `--speed max`.
+/// the host cannot keep up, and none while the run's speed is `max`,
+/// read each frame, as a fast-forward or the page changes it.
 #[cfg(feature = "mc683xx")]
 fn run(config: RunConfig, ports: &mut dyn Ports) -> Result<()> {
     let mut run = Run::start(config, ports, Rc::new(Disk), jiff::Timestamp::now())?;
@@ -78,10 +79,9 @@ fn run(config: RunConfig, ports: &mut dyn Ports) -> Result<()> {
         }
         Pacing::Wall => {
             let origin = Instant::now();
-            let waits = run.speed() != Speed::Max;
             while let Step::Running { .. } = run.step_frame(origin.elapsed(), u64::MAX)? {
                 let behind = run.behind(origin.elapsed());
-                if waits {
+                if run.speed() != Speed::Max {
                     thread::sleep(FRAME.saturating_sub(behind));
                 }
             }

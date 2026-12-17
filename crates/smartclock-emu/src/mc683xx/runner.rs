@@ -494,10 +494,15 @@ impl Runner {
     /// starts again from where it is.
     pub(super) fn set_speed(&mut self, speed: Speed) -> Result<(), ConfigError> {
         self.side.config.check_speed(speed)?;
+        self.pace_at(speed);
+        Ok(())
+    }
+
+    /// The board paced at `speed` from its next frame, from where it is.
+    fn pace_at(&mut self, speed: Speed) {
         self.side.config.speed = speed;
         self.side.paced = None;
         self.powered.pace(self.side.config.pacing, speed);
-        Ok(())
     }
 
     /// The run's speed.

@@ -2573,7 +2573,7 @@ primary	global	relocated	references	0x103430	status_object	data	4	0x103c7c	0
 primary	global	relocated	references	0x103434	sci_scpi_status_model	data	4	0x103c80	0		
 primary	global	relocated	references	0x103438	early_status_reports	data	8	0x103c84	0		
 primary	global	relocated	references	0x103440	early_status_happenings	data	8	0x103c8c	0		
-primary	label	missing		0x103448	duart_counter_count	data	2				
+primary	label	missing		0x103448	duart_counter_reading	data	2				
 primary	label	missing		0x10344a	duarta_loopback_received	data	200				
 primary	label	missing		0x103512	duartb_loopback_received	data	200				
 primary	global	relocated	references	0x1035da	duart_shadow	data	13	0x103c94	0		

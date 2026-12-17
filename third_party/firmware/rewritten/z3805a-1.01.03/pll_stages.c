@@ -888,7 +888,7 @@ pll_stage_result holdover(bool same_stage) {
     pll.holdover_efc_step = float_divide(pll.holdover_efc_offset, OFFSET_STEPS);
     interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL);
     pll.holdover_state = PLL_HOLDOVER_HOLDING;
-    holdover_ti_sum = 0.0f;
+    holdover_ti_mean = 0.0f;
     holdover_seconds = 0;
     holdover_readings = 0;
     return result;
@@ -897,7 +897,7 @@ pll_stage_result holdover(bool same_stage) {
   if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti) != 0) {
     if (gps_reference_good != 0) {
       holdover_ti_add(ti);
-      float_add_in_place(&holdover_ti_sum, ti);
+      float_add_in_place(&holdover_ti_mean, ti);
       holdover_readings++;
     }
   } else if (gps_pps_dead == 0 && internal_pps_dead == 0 &&
@@ -948,7 +948,7 @@ pll_stage_result holdover(bool same_stage) {
     }
   }
   if (holdover_readings != 0) {
-    float_divide_in_place(&holdover_ti_sum,
+    float_divide_in_place(&holdover_ti_mean,
                           unsigned_to_float(holdover_readings));
   }
   if (pll_debug_enabled != 0) {
@@ -964,7 +964,7 @@ pll_stage_result holdover(bool same_stage) {
         (uint32_t)clock_year(date), (uint32_t)time.hour, (uint32_t)time.minute,
         (uint32_t)time.second, float_to_integer(pll.efc),
         float_to_double(
-            float_multiply(holdover_ti_sum, PLL_STAGES_NANOSECONDS)),
+            float_multiply(holdover_ti_mean, PLL_STAGES_NANOSECONDS)),
         float_to_double(current));
     task_dmessage(message);
   }
@@ -991,12 +991,12 @@ pll_stage_result holdover(bool same_stage) {
     result = PLL_STAGE_RESULT_DONE;
   }
   if (full_block) {
-    interval_mean = holdover_ti_sum;
+    interval_mean = holdover_ti_mean;
     interval_mean_flag = 1;
   } else {
     interval_mean_flag = 0;
   }
-  holdover_ti_sum = 0.0f;
+  holdover_ti_mean = 0.0f;
   holdover_seconds = 0;
   holdover_readings = 0;
   holdover_ti_reset();

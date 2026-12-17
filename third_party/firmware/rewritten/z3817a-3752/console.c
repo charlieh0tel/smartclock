@@ -421,7 +421,7 @@ void diag_puck(void) {
  * loopback strings, each ended at its last byte (0x2bd5e). */
 void diag_duart_debug(void) {
   printf("DUART counter test count (high F8CC, low F532): %04X\r\n",
-         (uint32_t)duart_counter_count);
+         (uint32_t)duart_counter_reading);
   duarta_loopback_received[sizeof(duarta_loopback_received) - 1] = 0;
   printf("DUARTA in string: %s\r\n", duarta_loopback_received);
   duartb_loopback_received[sizeof(duartb_loopback_received) - 1] = 0;

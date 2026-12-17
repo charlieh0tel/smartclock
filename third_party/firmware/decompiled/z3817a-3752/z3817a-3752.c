@@ -7499,7 +7499,7 @@ extern status_model * status_object; /* 00103430 */
 extern status_model * sci_scpi_status_model; /* 00103434 */
 extern early_status_events early_status_reports; /* 00103438 */
 extern early_status_events early_status_happenings; /* 00103440 */
-extern uint16_t duart_counter_count; /* 00103448 */
+extern uint16_t duart_counter_reading; /* 00103448 */
 extern char duarta_loopback_received[200]; /* 0010344a */
 extern char duartb_loopback_received[200]; /* 00103512 */
 extern duart_shadow_registers duart_shadow; /* 001035da */
@@ -8035,7 +8035,7 @@ __asm__(".set douglas_state_text_0, 0x0003e696");
 __asm__(".set douglas_state_text_once, 0x0003e698");
 __asm__(".set douglas_stop_requested, 0x00102acf");
 __asm__(".set duart, 0x00200000");
-__asm__(".set duart_counter_count, 0x00103448");
+__asm__(".set duart_counter_reading, 0x00103448");
 __asm__(".set duart_shadow, 0x001035da");
 __asm__(".set duarta, 0x001036ea");
 __asm__(".set duarta_loopback_received, 0x0010344a");

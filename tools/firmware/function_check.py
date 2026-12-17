@@ -2572,7 +2572,7 @@ def unswitched_loop_states(renamed: dict, dropped: set, added: dict) -> dict[str
 # "The link list"): Z3815A_LOOP_PRESETS' functions with its own cells where the
 # Z3815A's differ: holdover's block in separate cells, not a structure
 # (holdover_seconds, holdover_readings, holdover_ti_largest,
-# holdover_ti_sum); no TI setpoint in pll_normal; holdover_recovery's
+# holdover_ti_mean); no TI setpoint in pll_normal; holdover_recovery's
 # restart of the ramp after more holdover than half of max_loop_time
 # (0x44990), about each half; startup_pll's ramp from
 # initial_loop_time; and powerup without an external reference.  Its
@@ -2584,7 +2584,7 @@ Z3805A_1_01_03_RENAMED = {
 }
 Z3805A_1_01_03_DROPPED = {"ti_setpoint", "pll.external_reference", "DAT_0010218b"}
 Z3805A_1_01_03_ADDED = {
-    "holdover": (Preset("holdover_ti_sum", SMALL),),
+    "holdover": (Preset("holdover_ti_mean", SMALL),),
     "holdover_recovery": (
         Preset("pll.holdover_duration", (0, 150, 151, 500, 501, 100000)),
         Preset("max_loop_time", (1000.0, 300.0)),

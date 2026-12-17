@@ -528,6 +528,15 @@ fn quit_console<T: Transport>(port: &mut T, config: &Config) -> Result<()> {
     Ok(())
 }
 
+/// Leave the console with `halt` before anything was defined, saying
+/// where the port ended up.
+fn halt<T: Transport>(port: &mut T, config: &Config) {
+    match console::leave(port, config.clone(), WayBack::Halt) {
+        Ok(back) => eprintln!("back at SCPI: {back}"),
+        Err(e) => eprintln!("returning to SCPI failed: {e}; halt by hand, or power cycle"),
+    }
+}
+
 /// Whether the relay's `!` arrives within [`READY_WAIT`].
 fn ready<T: Read>(port: &mut T) -> Result<bool> {
     let deadline = Instant::now() + READY_WAIT;
@@ -593,13 +602,16 @@ pub(crate) fn run<P: Line>(
     config: Config,
 ) -> Result<()> {
     let plan = Plan::new(args)?;
-    let values = console::fetch_each(&mut port, &EepromIdentity::fetches()?, crate::report)?;
+    let values = match console::fetch_each(&mut port, &EepromIdentity::fetches()?, crate::report) {
+        Ok(values) => values,
+        Err(e) => {
+            halt(&mut port, &config);
+            bail!("reading the unit's EEPROM failed: {e}; nothing was defined");
+        }
+    };
     let (identity, _) = EepromIdentity::split(&values);
     if let Some(why) = refusal(&identity, serial) {
-        match console::leave(&mut port, config, WayBack::Halt) {
-            Ok(back) => eprintln!("back at SCPI: {back}"),
-            Err(e) => eprintln!("returning to SCPI failed: {e}; halt by hand, or power cycle"),
-        }
+        halt(&mut port, &config);
         bail!(why);
     }
     for attempt in 1..=ATTEMPTS {

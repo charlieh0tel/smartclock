@@ -197,6 +197,9 @@ struct Fake {
     compiled: Vec<u8>,
     /// How many more definitions compile a wrong first long.
     corrupt: usize,
+    /// Whether the EEPROM's reads answer with something other than a
+    /// number.
+    eeprom_fails: bool,
     /// Whether the relay answers its call with `!`.
     answers: bool,
     /// Whether moving the port to the relay's setting fails.
@@ -228,6 +231,7 @@ impl Fake {
             code_at: CODE_AT,
             compiled: Vec::new(),
             corrupt: 0,
+            eeprom_fails: false,
             answers: true,
             line_fails: false,
             pending: Vec::new(),
@@ -280,6 +284,10 @@ impl Fake {
                 })
             }
             [entry, "4", "+", "@", "u."] if number(entry) == HERE => Some(self.code_at),
+            [_, "c@", "u."] if self.eeprom_fails => {
+                self.reply.extend_from_slice(b"c@ ?");
+                None
+            }
             [address, "c@", "u."] => Some(u32::from(
                 self.eeprom.get(&number(address)).copied().unwrap_or(0),
             )),
@@ -430,6 +438,19 @@ fn another_serial_or_an_unproven_model_is_returned_to_scpi_with_nothing_defined(
         assert!(unit.sent.iter().any(|line| line == "halt"), "{model}");
         assert!(!unit.sent.iter().any(|line| line.ends_with("relay")));
     }
+}
+
+#[test]
+fn a_failed_eeprom_read_is_left_with_halt() {
+    let mut unit = Fake::new("Z3801A", "3542A01548");
+    unit.eeprom_fails = true;
+    let args = parse(&[]).expect("arguments");
+    let why = run(&mut unit, &args, &serial("3542A01548"), quick())
+        .expect_err("no EEPROM")
+        .to_string();
+    assert!(why.contains("nothing was defined"), "{why}");
+    assert!(unit.at_scpi, "halt");
+    assert!(unit.compiled.is_empty());
 }
 
 #[test]

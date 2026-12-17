@@ -450,10 +450,16 @@ stop
             REFUSED,
         ],
     );
-    let after_console = |hit: &&CodeHit| hit.cycle >= CONSOLE_SECOND * CPU_HZ;
-    let checked: Vec<(u32, u32)> = code_hits(&trace, ADMISSION)
+    // the hits from the console's entry, the script's third step, on
+    let entered = trace
         .iter()
-        .filter(after_console)
+        .position(|line| {
+            line.starts_with("smartclock-emu: script ") && line.ends_with(" line=3 step=send")
+        })
+        .expect("the console entered");
+    let trace = &trace[entered..];
+    let checked: Vec<(u32, u32)> = code_hits(trace, ADMISSION)
+        .iter()
         .map(|hit| (hit.data[1] & 0xff, hit.stack[1] & 0xffff))
         .collect();
     assert_eq!(
@@ -464,12 +470,10 @@ stop
             (SENDER_LOOP, 0x54)
         ]
     );
-    let admitted = code_hits(&trace, ADMITTED);
-    let refused = code_hits(&trace, REFUSED);
-    assert_eq!(admitted.iter().filter(after_console).count(), 1);
-    assert_eq!(refused.iter().filter(after_console).count(), 2);
+    assert_eq!(code_hits(trace, ADMITTED).len(), 1);
+    assert_eq!(code_hits(trace, REFUSED).len(), 2);
     assert!(transcript.contains("CHN      SVID"), "{transcript}");
-    assert!(sent_to_reference(&trace).is_empty(), "nothing sent");
+    assert!(sent_to_reference(trace).is_empty(), "nothing sent");
 }
 
 /// The oscillator's compensation, with the console's `efc_comp_debug` on
@@ -495,16 +499,19 @@ fn the_z3817a_integrates_its_oscillators_reports() {
     /// The resolution of a single-precision float near the EFC, which
     /// the line's `efc` is.
     const EFC_RESOLUTION: f64 = 0.0625;
+    // the board times the record's run took these steps at, when a
+    // script counted the chip's clocks, which the Z3817A's power-up
+    // leaves 0.27 s behind board time: 30 s and so on of them
     let steps = format!(
-        "{DEBUG_ON}at 30
+        "{DEBUG_ON}at 30.27
 send :SYSTem:LANGuage \"PFORTH\"
 expect >\\x20 within 10
 send pr_efc
-at 32
+at 32.27
 send 1 efc_comp_debug
-at 52
+at 52.27
 send 0 efc_comp_debug
-at 56
+at 56.27
 send halt
 expect scpi >\\x20 within 10
 stop

@@ -1019,8 +1019,9 @@ mc683xx board time in picoseconds, on which the chip's system clocks
 run at 16.777216 MHz once the reset code sets SYNCR, and at the
 reset's slower default before ("Tracing"); on Unicorn the core's
 estimate in CPU cycles ("Its board and its time").  The firmware's
-periodic timer ticks 1024 times a second of it.  The run keeps it in
-one of two modes:
+periodic timer ticks 1024 times a second of it.  A script's steps
+are timed on board time, not on the chip's clocks ("Scripts").  The
+run keeps it in one of two modes:
 
 - *Paced*, the default: on mc683xx the board runs a frame at a time to
   the board time the wall clock has come to (mc683xx's
@@ -1145,7 +1146,19 @@ for has come; a blank line or one starting `#` is nothing:
 TEXT is the rest of the line, spaces and all, with `\r`, `\n`, `\t`,
 `\\` and `\xHH` for what a line cannot hold (`\x20` for a trailing
 space); an `expect`'s TEXT ends before its last ` within ` when what
-follows is a number of seconds.  A step is looked at after each of the
+follows is a number of seconds.
+
+A script's times are on the run's clock: board time since the run's
+start, going on across a power cycle, counted in the board's own
+cycles of 16.777216 MHz (SECONDS × 16777216, the fraction dropped).
+A step is taken at the first instant the board reaches at or after its
+time, deterministically and at every speed alike.  The chip's own
+clock, which runs at the reset's slower default from each power-up
+and each reset until the firmware writes SYNCR, does not move it, so
+one script reaches two firmwares, or one reset more or less, at the
+same board times; the `script` records' `cycle`, and the `key`,
+`event` and `console` records' `at`, count the same clock.  On
+Unicorn the core's cycles are already its board time.  A step is looked at after each of the
 machine's slices, and a step's time, an `at`'s, an `after`'s or an
 `expect`'s limit, ends a slice, as a device's event does, so it is
 taken at its time, or past it by the block of code the core was then
@@ -1604,7 +1617,8 @@ with them.
   The synthetic engine starts again idle, its UTC at the
   whole seconds of board time the run has come to, not of the chip's
   clocks, which run slow from each power-up until the reset code sets
-  SYNCR.  The run's clock goes on: a script's `at` steps and its
+  SYNCR.  The run's clock, board time since the run's start
+  ("Scripts"), goes on: a script's `at` steps and its
   `script` records' `cycle`, the `key` and `event` records' `at`,
   `--stop-after`, the pacing and `/state`'s `seconds` count from the
   run's start, not the power-up.  The host port's, the SCI's and
@@ -1892,9 +1906,10 @@ lower than the reset record's.  Their `time`, board time in
 picoseconds, is exact, and is the field to compare and to order them
 by.  Setting `cycle` right needs the chip's clock rate at each past
 instant, which mc683xx-board does not keep: the run sees only the rate
-in force at each slice's end.  A script's records count the same clocks from the run's
-start instead, across a power cycle, as the `key`, `event` and
-`console` records' `at` does ("The controls").
+in force at each slice's end.  A script's records' `cycle`, and the
+`key`, `event` and `console` records' `at`, count the run's clock
+instead, board time since the run's start in the board's own cycles,
+not the chip's ("Scripts").
 The chip's resets and its DSACK faults (`Event::Dsack`, the board
 file's `dsack` checked against PEPAR) are reported a line each.
 

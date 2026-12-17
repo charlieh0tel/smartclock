@@ -155,7 +155,6 @@ bytes apart, and the reading and its flag eight (`interval_reading`)
 | Z3816A 4001 | `0x3f8fa` | `0x3b052` |
 | Z3801A 3543 | `0x2efb8` | `0x2a75a` |
 | Z3805A 3543B | `0x300b2` | `0x2b896` |
-| 58503A 3633 | `0x2fbf6` | `0x2b344` |
 | 58503A 3704 | `0x2fe82` | `0x2b3ec` |
 | Z3815A 4010 | `0x44112` | `0x3ec0a` |
 | 58503B 1.01.04 | `0x3ff46` | `0x3ae28` |

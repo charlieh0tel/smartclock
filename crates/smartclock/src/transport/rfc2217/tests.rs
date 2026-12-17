@@ -133,8 +133,13 @@ fn answer(code: u8, value: u8) -> Vec<u8> {
 
 /// What a server adds to a command's code in its answer (RFC 2217).
 const SERVER_CODE: u8 = 100;
-/// SET-CONTROL, and its BREAK-ON (RFC 2217).
+/// SET-DATASIZE, SET-PARITY and SET-CONTROL (RFC 2217).
+const SET_DATASIZE: u8 = 2;
+const SET_PARITY: u8 = 3;
 const SET_CONTROL: u8 = 5;
+/// SET-PARITY's NONE and ODD, and SET-CONTROL's BREAK-ON (RFC 2217).
+const PARITY_NONE: u8 = 1;
+const PARITY_ODD: u8 = 2;
 const BREAK_ON: u8 = 5;
 
 /// Read until `want` bytes have come, or the wire is empty.
@@ -309,6 +314,30 @@ fn a_break_is_set_held_and_cleared_at_the_server() {
     );
     assert!(breaks[1].1 - breaks[0].1 >= length);
     assert_eq!(transport.breaks, [true, false], "the server's answers");
+}
+
+#[test]
+fn a_mismatch_names_every_setting_the_server_answered_otherwise() {
+    // Answered a byte at a time, the data size's answer is whole while
+    // the parity's is still on its way.
+    let mut wire = Wire::new(1);
+    wire.rewrite = vec![
+        (answer(SET_DATASIZE, 7), answer(SET_DATASIZE, 8)),
+        (
+            answer(SET_PARITY, PARITY_ODD),
+            answer(SET_PARITY, PARITY_NONE),
+        ),
+    ];
+    let error = Rfc2217Transport::over(wire, "bridge:2217", BaudRate::B19200, Framing::SevenOdd)
+        .expect_err("8N for 7O");
+    let Error::Rfc2217(Rfc2217Error::Mismatched { answers, .. }) = error else {
+        panic!("{error:?}");
+    };
+    let refused: Vec<_> = answers.iter().map(|answer| answer.setting).collect();
+    assert_eq!(
+        refused,
+        [rfc2217::Setting::DataBits, rfc2217::Setting::Parity]
+    );
 }
 
 #[test]

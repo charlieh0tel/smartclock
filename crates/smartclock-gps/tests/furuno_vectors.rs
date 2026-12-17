@@ -100,8 +100,16 @@ fn bytes(kind: &str, text: &str) -> Vec<u8> {
     }
 }
 
-/// Runs one vector's events and gives the file they make.
-fn run(text: &str) -> String {
+/// A vector's head and the events it sends, by second.
+struct Vector {
+    head: Head,
+    events: BTreeMap<u64, Vec<Event>>,
+    /// The second of the last event.
+    last: u64,
+}
+
+/// Reads a vector's head and the events it sends.
+fn parse(text: &str) -> Vector {
     let mut head = Head::of("");
     let mut events: BTreeMap<u64, Vec<Event>> = BTreeMap::new();
     let mut last = 0;
@@ -138,6 +146,12 @@ fn run(text: &str) -> String {
         together = true;
     }
     assert_eq!(head.field("format"), FORMAT);
+    Vector { head, events, last }
+}
+
+/// Runs one vector's events and gives the file they make.
+fn run(text: &str) -> String {
+    let Vector { head, events, last } = parse(text);
 
     let receiver = FakeReceiver::new(&head);
     let known_from = u64::try_from(head.number("known-from")).expect("a second");

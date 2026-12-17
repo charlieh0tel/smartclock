@@ -699,6 +699,18 @@ impl Fpga {
     }
 }
 
+/// `bits` packed in bytes, the first highest, the last byte's bits past
+/// them clear.
+fn pack(bits: &[bool]) -> Vec<u8> {
+    bits.chunks(u8::BITS as usize)
+        .map(|byte| {
+            byte.iter().enumerate().fold(0, |packed, (bit, high)| {
+                packed | u8::from(*high) << (u8::BITS as usize - 1 - bit)
+            })
+        })
+        .collect()
+}
+
 /// The length count of a bitstream's header, once its bits have come:
 /// after the leading ones, the preamble, then 24 bits.
 fn length_count(bits: &[bool]) -> Option<usize> {

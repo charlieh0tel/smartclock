@@ -19,6 +19,7 @@ use sha2::Digest;
 use sha2::Sha256;
 
 use super::lca::Netlist;
+use super::pack;
 use super::pins::ACLK_ALONE;
 use super::pins::ACLK_Z3815A;
 use super::pins::TEN_MHZ_ALONE;
@@ -122,15 +123,7 @@ pub(super) fn named() -> impl Iterator<Item = &'static str> {
 /// The bitstream whose configuration's bits to DONE are `bits`, the
 /// first first, if the model knows it.
 pub(super) fn configured(bits: &[bool]) -> Result<Known, String> {
-    let packed: Vec<u8> = bits
-        .chunks(u8::BITS as usize)
-        .map(|byte| {
-            byte.iter().enumerate().fold(0, |packed, (bit, high)| {
-                packed | u8::from(*high) << (u8::BITS as usize - 1 - bit)
-            })
-        })
-        .collect();
-    let hash: Hash = Sha256::digest(&packed).into();
+    let hash: Hash = Sha256::digest(pack(bits)).into();
     let hex = hex(&hash);
     BITSTREAMS
         .iter()

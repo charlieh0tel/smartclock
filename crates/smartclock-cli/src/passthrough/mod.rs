@@ -262,10 +262,13 @@ impl<L: Line + ?Sized> Line for &mut L {
     }
 }
 
+/// Bytes in a long word, which `rd` reads at a time.
+const LONG: u32 = 4;
+
 /// The relay's machine code.
 const CODE: &[u8] = include_bytes!("relay.bin");
 const _: () = assert!(
-    CODE.len().is_multiple_of(4),
+    CODE.len().is_multiple_of(LONG as usize),
     "the definition compiles the code a long word at a time"
 );
 
@@ -484,19 +487,32 @@ fn define<T: Transport>(port: &mut T, plan: &Plan) -> Result<()> {
         let entry = console.number(LATEST_IN_HEX)?;
         console.number(&format!("{entry:X} {CODE_SLOT} + {FETCH}"))?
     };
-    let length = u32::try_from(CODE.len()).context("the relay's length")?;
+    compare(address, &read_back(&mut *port, address, CODE.len())?)?;
+    eprintln!("relay defined at {address:#x} and read back");
+    Ok(())
+}
+
+/// The `length` bytes at `address`, wherever the dictionary put them:
+/// `rd` reads whole long words, so the long words that cover them are
+/// read and the bytes cut out.
+fn read_back<T: Read + Write>(port: T, address: u32, length: usize) -> Result<Vec<u8>> {
+    let skew = address % LONG;
+    let covered = (skew as usize + length).next_multiple_of(LONG as usize);
     let mut found = Vec::new();
     console::read_memory(
-        &mut *port,
-        Region::new(address, length)?,
+        port,
+        Region::new(
+            address - skew,
+            u32::try_from(covered).context("the read's length")?,
+        )?,
         &mut found,
         None,
         crate::report,
         &AtomicBool::new(false),
     )?;
-    compare(address, &found)?;
-    eprintln!("relay defined at {address:#x} and read back");
-    Ok(())
+    found.drain(..skew as usize);
+    found.truncate(length);
+    Ok(found)
 }
 
 /// Give the firmware back its engine commands and return to SCPI with

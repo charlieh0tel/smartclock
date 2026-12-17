@@ -176,8 +176,10 @@ fn the_dry_run_names_every_line_it_would_send() {
 const FIRST_ENTRY: u32 = 0x10_a72e;
 const HERE: u32 = 0x10_b22a;
 const LATEST: u32 = 0x10_b210;
-/// Where the fake compiles the relay's code.
+/// Where the fake compiles the relay's code unless told otherwise.
 const CODE_AT: u32 = 0x10_b23c;
+/// What the fake's memory holds around the code.
+const FILL: u8 = 0xa5;
 
 /// A unit's console, as far as a run uses it, then its relay.
 struct Fake {
@@ -187,6 +189,8 @@ struct Fake {
     links: HashMap<u32, u32>,
     /// Whether the port is at SCPI rather than the console.
     at_scpi: bool,
+    /// Where the code is compiled.
+    code_at: u32,
     /// The code compiled so far.
     compiled: Vec<u8>,
     /// How many more definitions compile a wrong first long.
@@ -218,6 +222,7 @@ impl Fake {
                 .chain([(FIRST_ENTRY, 0x1_ae72)])
                 .collect(),
             at_scpi: false,
+            code_at: CODE_AT,
             compiled: Vec::new(),
             corrupt: 0,
             answers: true,
@@ -229,6 +234,14 @@ impl Fake {
             settings: Vec::new(),
             breaks: 0,
         }
+    }
+
+    /// The byte the fake's memory holds at `at`.
+    fn byte(&self, at: u32) -> u8 {
+        at.checked_sub(self.code_at)
+            .and_then(|offset| self.compiled.get(offset as usize))
+            .copied()
+            .unwrap_or(FILL)
     }
 
     fn scpi(&mut self, line: &str) {
@@ -263,16 +276,17 @@ impl Fake {
                     HERE
                 })
             }
-            [entry, "4", "+", "@", "u."] if number(entry) == HERE => Some(CODE_AT),
+            [entry, "4", "+", "@", "u."] if number(entry) == HERE => Some(self.code_at),
             [address, "c@", "u."] => Some(u32::from(
                 self.eeprom.get(&number(address)).copied().unwrap_or(0),
             )),
             [address, "@", "u."] => Some(self.links.get(&number(address)).copied().unwrap_or(0)),
             [address, length, "rd"] => {
-                let from = (number(address) - CODE_AT) as usize;
-                let to = from + number(length) as usize;
-                for long in self.compiled[from..to].chunks(4) {
-                    let word = u32::from_be_bytes([long[0], long[1], long[2], long[3]]);
+                let from = number(address);
+                assert!(from.is_multiple_of(4), "rd at {from:#x}");
+                for at in (from..from + number(length)).step_by(4) {
+                    let word =
+                        u32::from_be_bytes(std::array::from_fn(|n| self.byte(at + n as u32)));
                     self.reply
                         .extend_from_slice(format!(" {word:X}").as_bytes());
                 }
@@ -422,6 +436,35 @@ fn each_proven_model_is_started() {
         let args = parse(&[]).expect("arguments");
         run(&mut unit, &args, &serial("3542A01548"), quick()).expect(model);
         assert_eq!(unit.compiled, CODE, "{model}");
+    }
+}
+
+#[test]
+fn the_relay_is_read_back_wherever_the_dictionary_puts_it() {
+    // The Z3816A 4001's and Z3805A 1.01.03's in the emulator, two past a
+    // long word, and odd ones, which `,` would fault on but `rd` reads.
+    for code_at in [CODE_AT, 0x10_ba72, 0x10_ba7e, 0x10_ba73, 0x10_ba7f] {
+        let mut unit = Fake::new("Z3816A", "0000A00000");
+        unit.code_at = code_at;
+        let args = parse(&[]).expect("arguments");
+        run(&mut unit, &args, &serial("0000A00000"), quick()).expect("started");
+        assert_eq!(unit.compiled, CODE, "{code_at:#x}");
+        assert!(!unit.sent.iter().any(|line| line == "halt"), "{code_at:#x}");
+    }
+}
+
+#[test]
+fn a_difference_is_found_wherever_the_relay_is() {
+    for code_at in [0x10_ba72, 0x10_ba73] {
+        let mut unit = Fake::new("Z3816A", "0000A00000");
+        unit.code_at = code_at;
+        unit.corrupt = 2;
+        let args = parse(&[]).expect("arguments");
+        let why = run(&mut unit, &args, &serial("0000A00000"), quick())
+            .expect_err("differs")
+            .to_string();
+        assert!(why.contains(&format!("{code_at:#08x}")), "{why}");
+        assert!(unit.at_scpi);
     }
 }
 

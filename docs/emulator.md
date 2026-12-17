@@ -1851,7 +1851,21 @@ refused, the board's position and `stopped` records counting them
 always.  On mc683xx the run ends with a `stopped`
 record.  Its cycles are the chip's system clocks since power-on, which
 run at the reset's 8.4 MHz until SYNCR is written, and so are the
-indicators'.  A script's records count the same clocks from the run's
+indicators'.
+
+The emulator's own records that stamp an instant already past, the
+truth record, a `tx` serial record and the alarm's indicator record,
+take their `cycle` from that instant at the chip's clock rate as it
+stands when they are written, at the slice's end (a paced frame's
+quantum's, 5 ms of board time).  A reset or a SYNCR write later in the
+same slice changes the rate, so such a record's `cycle` can be off,
+even below a record before it: a truth record just after a `reset`,
+written once the firmware has set SYNCR again, can carry a `cycle`
+lower than the reset record's.  Their `time`, board time in
+picoseconds, is exact, and is the field to compare and to order them
+by.  Setting `cycle` right needs the chip's clock rate at each past
+instant, which mc683xx-board does not keep: the run sees only the rate
+in force at each slice's end.  A script's records count the same clocks from the run's
 start instead, across a power cycle, as the `key`, `event` and
 `console` records' `at` does ("The controls").
 The chip's resets and its DSACK faults (`Event::Dsack`, the board
@@ -1866,7 +1880,8 @@ emulator's own, its fields in this order:
     smartclock-emu: truth cycle=N time=PS phase=PS y=Y dac=0xWORD
 
 - `cycle`: the chip's system clocks since the power-up, as the other
-  records count them.
+  records count them, but for one written in the slice before a change
+  of the chip's clock rate ("Tracing": `time` is exact).
 - `time`: board time since the power-up, picoseconds, a whole second:
   0, 1000000000000, and so on.  The power-up's `reset ... cause=PowerOn`
   record's `run_time` is where that power-up starts on the run's board
@@ -1950,7 +1965,8 @@ this order:
     smartclock-emu: serial cycle=N time=PS port=host dir=tx byte=0x2a
 
 - `cycle` and `time`: the chip's system clocks and board time in
-  picoseconds since the power-up, as the truth record's.
+  picoseconds since the power-up, as the truth record's: a `tx`
+  byte's `cycle` can be off as its can ("Tracing"), its `time` exact.
 - `port`: the board file's endpoint, `host` or `sci` (on the Z3817A and
   the Z3815A the SCI is bound to `host`, "The boards").
 - `dir`: `tx`, sent by the board's UART, or `rx`, given it.

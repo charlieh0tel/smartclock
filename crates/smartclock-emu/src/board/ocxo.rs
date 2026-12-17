@@ -53,7 +53,8 @@
 //! warm-up or noise move it), quantized to 1e-18, and the phase is kept
 //! as whole parts and a remainder, so that no rounding accumulates and
 //! the edges over any span are the integral's, whatever the board's
-//! cycles are.  A time after the last change is projected at the
+//! cycles are, with no product that passes i128 however long a
+//! frequency is held.  A time after the last change is projected at the
 //! present frequency: the board asks again once it has moved on.  The
 //! history is kept for `RETAIN_SECONDS`, 64 s; a time older than that is
 //! extrapolated from the oldest kept, not exact.
@@ -85,6 +86,27 @@ const PICOSECONDS_PER_SECOND: i128 = 1_000_000_000_000;
 /// `CPU_HZ` cycles of `PARTS_PER_CYCLE`, a whole number of picoseconds'.
 #[cfg(feature = "mc683xx")]
 const PICOSECOND: i128 = RATE_SCALE * PARTS_PER_CYCLE * CPU_HZ as i128 / PICOSECONDS_PER_SECOND;
+/// `RATE_SCALE` and `PICOSECOND` over their greatest common divisor, the
+/// truth's rounding reduced so that its product stays within i128.
+#[cfg(feature = "mc683xx")]
+const SCALE_COMMON: i128 = greatest_common_divisor(RATE_SCALE, PICOSECOND);
+#[cfg(feature = "mc683xx")]
+const SCALE_REDUCED: i128 = RATE_SCALE / SCALE_COMMON;
+#[cfg(feature = "mc683xx")]
+const PICOSECOND_REDUCED: i128 = PICOSECOND / SCALE_COMMON;
+// the truth rounds a half up as `PICOSECOND / 2` added
+#[cfg(feature = "mc683xx")]
+const _: () = assert!(PICOSECOND % 2 == 0);
+
+/// The greatest common divisor of `a` and `b`, both positive.
+#[cfg(feature = "mc683xx")]
+const fn greatest_common_divisor(a: i128, b: i128) -> i128 {
+    if b == 0 {
+        a
+    } else {
+        greatest_common_divisor(b, a % b)
+    }
+}
 
 /// The firmware's G: fractional frequency an EFC count
 /// (structures.md, "The EFC's gain").
@@ -267,19 +289,37 @@ struct Segment {
 impl Segment {
     /// The phase at `at`, the board's parts, at this segment's rate.
     fn phase_at(&self, at: i128) -> (i128, i128) {
-        let total = (at - self.start) * self.rate + self.remainder;
-        (
-            self.phase + total.div_euclid(RATE_SCALE),
-            total.rem_euclid(RATE_SCALE),
-        )
+        let (whole, remainder) = integrated(at - self.start, self.rate, self.remainder);
+        (self.phase + whole, remainder)
     }
 
     /// The first time, the board's parts, at which the phase reaches
     /// `phase`, at this segment's rate.
     fn reaching(&self, phase: i128) -> i128 {
-        let wanted = (phase - self.phase) * RATE_SCALE - self.remainder;
-        self.start + ceiling(wanted, self.rate)
+        // (phase - self.phase) x RATE_SCALE - remainder over the rate,
+        // rounded up, whole rates of the phase's parts taken first so
+        // that no product passes i128
+        let parts = phase - self.phase;
+        let (rates, rest) = (parts.div_euclid(self.rate), parts.rem_euclid(self.rate));
+        self.start + rates * RATE_SCALE + ceiling(rest * RATE_SCALE - self.remainder, self.rate)
     }
+}
+
+/// `span` of the board's parts at `rate` from `remainder`: the whole
+/// phase parts and the remainder, in `RATE_SCALE`ths, of `span x rate +
+/// remainder` over `RATE_SCALE`, exactly, the rate and the span each
+/// split at `RATE_SCALE` so that no product passes i128 however long
+/// the span.
+fn integrated(span: i128, rate: i128, remainder: i128) -> (i128, i128) {
+    let (rate_whole, rate_fraction) = (rate.div_euclid(RATE_SCALE), rate.rem_euclid(RATE_SCALE));
+    let (span_high, span_low) = (span.div_euclid(RATE_SCALE), span.rem_euclid(RATE_SCALE));
+    // span x rate = (span x rate_whole + span_high x rate_fraction) x
+    // RATE_SCALE + span_low x rate_fraction
+    let below = span_low * rate_fraction + remainder;
+    (
+        span * rate_whole + span_high * rate_fraction + below.div_euclid(RATE_SCALE),
+        below.rem_euclid(RATE_SCALE),
+    )
 }
 
 /// `value` over `divisor`, positive, rounded up.
@@ -493,13 +533,23 @@ impl Ocxo {
         let parts = parts(at);
         let segment = self.segment_at(parts);
         let (phase, remainder) = segment.phase_at(parts);
-        let ahead = (phase - parts) * RATE_SCALE + remainder;
         Truth {
-            phase: (2 * ahead + PICOSECOND).div_euclid(2 * PICOSECOND),
+            phase: picoseconds(phase - parts, remainder),
             y: segment.rate - RATE_SCALE,
             word: segment.word,
         }
     }
+}
+
+/// A phase of `ahead` whole parts and `remainder` `RATE_SCALE`ths in
+/// picoseconds, the nearest, a half rounded up: `(ahead x RATE_SCALE +
+/// remainder + PICOSECOND / 2)` over `PICOSECOND`, rounded down, both
+/// scales reduced by their common factor so that the product stays
+/// within i128.
+#[cfg(feature = "mc683xx")]
+fn picoseconds(ahead: i128, remainder: i128) -> i128 {
+    let carried = (remainder + PICOSECOND / 2).div_euclid(SCALE_COMMON);
+    (ahead * SCALE_REDUCED + carried).div_euclid(PICOSECOND_REDUCED)
 }
 
 /// The oscillator at a board time: the truth record's (docs/emulator.md,
@@ -603,8 +653,12 @@ mod tests {
     use super::super::time::CPU_HZ;
     use super::super::time::Cycles;
     use super::Config;
+    use proptest::prop_assert_eq;
+    use proptest::proptest;
+
     use super::Ocxo;
     use super::OcxoError;
+    use super::Segment;
 
     fn seconds(seconds: u64) -> Cycles {
         Cycles(seconds * CPU_HZ)
@@ -814,6 +868,193 @@ mod tests {
         assert_eq!(at.phase - before.phase, 10_000);
         assert_eq!(ocxo.truth(seconds(101)).phase - at.phase, 11_000);
         assert_eq!(at.word, before.word);
+    }
+
+    /// A 256-bit two's complement integer, four limbs, the lowest
+    /// first: the long segments' tests' wide reckoning, independent of
+    /// the model's split arithmetic.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    struct Wide([u64; 4]);
+
+    impl Wide {
+        fn from(value: i128) -> Self {
+            let fill = if value < 0 { u64::MAX } else { 0 };
+            Self([value as u64, (value >> 64) as u64, fill, fill])
+        }
+
+        fn negative(self) -> bool {
+            (self.0[3] as i64) < 0
+        }
+
+        fn plus(self, other: Self) -> Self {
+            let mut sum = [0; 4];
+            let mut carry = 0;
+            for ((limb, mine), theirs) in sum.iter_mut().zip(self.0).zip(other.0) {
+                let wide = u128::from(mine) + u128::from(theirs) + carry;
+                *limb = wide as u64;
+                carry = wide >> 64;
+            }
+            Self(sum)
+        }
+
+        fn negated(self) -> Self {
+            Self(self.0.map(|limb| !limb)).plus(Self::from(1))
+        }
+
+        fn times(self, other: Self) -> Self {
+            let mut product = [0u64; 4];
+            for i in 0..4 {
+                let mut carry = 0u128;
+                for j in 0..4 - i {
+                    let wide = u128::from(self.0[i]) * u128::from(other.0[j])
+                        + u128::from(product[i + j])
+                        + carry;
+                    product[i + j] = wide as u64;
+                    carry = wide >> 64;
+                }
+            }
+            Self(product)
+        }
+
+        /// Over `divisor`, positive, rounded down, the quotient within
+        /// i128.
+        fn floor_over(self, divisor: i128) -> i128 {
+            let divisor = divisor as u128;
+            let magnitude = if self.negative() {
+                self.negated()
+            } else {
+                self
+            };
+            let (mut quotient, mut rest) = (0u128, 0u128);
+            for bit in (0..256).rev() {
+                rest = rest << 1 | u128::from(magnitude.0[bit / 64] >> (bit % 64) & 1);
+                quotient <<= 1;
+                if rest >= divisor {
+                    rest -= divisor;
+                    quotient |= 1;
+                }
+            }
+            let quotient = quotient as i128;
+            match (self.negative(), rest) {
+                (false, _) => quotient,
+                (true, 0) => -quotient,
+                (true, _) => -quotient - 1,
+            }
+        }
+    }
+
+    /// `Segment::phase_at`'s whole parts, reckoned wide.
+    fn wide_phase_at(segment: &Segment, at: i128) -> i128 {
+        let total = Wide::from(at - segment.start)
+            .times(Wide::from(segment.rate))
+            .plus(Wide::from(segment.remainder));
+        segment.phase + total.floor_over(super::RATE_SCALE)
+    }
+
+    /// `Segment::reaching`, reckoned wide.
+    fn wide_reaching(segment: &Segment, phase: i128) -> i128 {
+        let wanted = Wide::from(phase - segment.phase)
+            .times(Wide::from(super::RATE_SCALE))
+            .plus(Wide::from(-segment.remainder));
+        segment.start - wanted.negated().floor_over(segment.rate)
+    }
+
+    /// `picoseconds`, reckoned wide, as the truth rounded before.
+    #[cfg(feature = "mc683xx")]
+    fn wide_picoseconds(ahead: i128, remainder: i128) -> i128 {
+        let twice = Wide::from(ahead)
+            .times(Wide::from(2 * super::RATE_SCALE))
+            .plus(Wide::from(2 * remainder + super::PICOSECOND));
+        twice.floor_over(2 * super::PICOSECOND)
+    }
+
+    /// The board's last cycle, mc683xx's last picosecond's.
+    const LONGEST: Cycles = Cycles((u64::MAX as u128 * CPU_HZ as u128 / 1_000_000_000_000) as u64);
+
+    /// One segment held 12 days, 100 days and as long as the board's
+    /// time runs, fast, slow and on frequency, from a change at an odd
+    /// cycle: its phase, the cycle it reaches a tick at and its truth
+    /// are the wide reckoning's.
+    #[test]
+    fn a_long_segment_is_exact() {
+        const DAY: u64 = 86_400;
+        for y in [1e-8, -3.3e-7, 0.0] {
+            let mut ocxo = offset(y);
+            ocxo.set_efc(super::MIDDLE + 77, Cycles(12_345));
+            assert_eq!(ocxo.segments.len(), 2, "{y}");
+            let segment = *ocxo.segments.back().expect("never empty");
+            // a remainder carried in, but on frequency before the change
+            assert!(y == 0.0 || segment.remainder != 0, "{y}");
+            for at in [seconds(12 * DAY), seconds(100 * DAY), LONGEST] {
+                let parts = super::parts(at);
+                let (phase, remainder) = segment.phase_at(parts);
+                assert_eq!(phase, wide_phase_at(&segment, parts), "{y} {at:?}");
+                assert!((0..super::RATE_SCALE).contains(&remainder));
+                for ahead in [0, 1, 10_000_000, 123_456_789_012] {
+                    let target = phase + ahead;
+                    assert_eq!(
+                        segment.reaching(target),
+                        wide_reaching(&segment, target),
+                        "{y} {at:?} {ahead}"
+                    );
+                }
+                #[cfg(feature = "mc683xx")]
+                assert_eq!(
+                    ocxo.truth(at).phase,
+                    wide_picoseconds(phase - parts, remainder),
+                    "{y} {at:?}"
+                );
+                let tick = ocxo.phase(at).tick;
+                assert!(ocxo.reaching(tick) <= at, "{y} {at:?}");
+            }
+        }
+    }
+
+    proptest! {
+        /// The split arithmetic gives the wide reckoning's integers, and
+        /// the products it replaced theirs wherever those stay within
+        /// i128.
+        #[test]
+        fn the_split_arithmetic_is_the_wide_reckoning(
+            start in 0i128..1_000_000_000_000_000_000_000,
+            phase in 0i128..2_000_000_000_000_000_000_000,
+            remainder in 0..super::RATE_SCALE,
+            rate in super::RATE_SCALE / 2..2 * super::RATE_SCALE,
+            span in -1_000_000_000_000_000_000_000i128..4_000_000_000_000_000_000_000,
+            ahead in -1_000_000_000_000_000_000_000i128..4_000_000_000_000_000_000_000,
+        ) {
+            let segment = Segment { start, phase, remainder, rate, word: super::MIDDLE };
+            let at = start + span;
+            let (whole, below) = segment.phase_at(at);
+            prop_assert_eq!(whole, wide_phase_at(&segment, at));
+            let product = span.checked_mul(rate).and_then(|total| total.checked_add(remainder));
+            if let Some(total) = product {
+                prop_assert_eq!(
+                    (whole, below),
+                    (phase + total.div_euclid(super::RATE_SCALE), total.rem_euclid(super::RATE_SCALE))
+                );
+            }
+            let target = phase + ahead;
+            let reached = segment.reaching(target);
+            prop_assert_eq!(reached, wide_reaching(&segment, target));
+            let wanted = ahead
+                .checked_mul(super::RATE_SCALE)
+                .and_then(|wanted| wanted.checked_sub(remainder));
+            if let Some(wanted) = wanted {
+                prop_assert_eq!(reached, start + super::ceiling(wanted, rate));
+            }
+            #[cfg(feature = "mc683xx")]
+            {
+                let picoseconds = super::picoseconds(ahead, remainder);
+                prop_assert_eq!(picoseconds, wide_picoseconds(ahead, remainder));
+                let before = ahead
+                    .checked_mul(2 * super::RATE_SCALE)
+                    .and_then(|twice| twice.checked_add(2 * remainder + super::PICOSECOND));
+                if let Some(twice) = before {
+                    prop_assert_eq!(picoseconds, twice.div_euclid(2 * super::PICOSECOND));
+                }
+            }
+        }
     }
 
     #[test]

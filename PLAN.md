@@ -1544,6 +1544,14 @@ and their evidence.
   due at, which keeps the pacing's line rather than starting it again
   and dropping time; `run_until_paced`, which reads `Instant` and
   sleeps, is not used, nor a copy of mc683xx's own pacer.
+- The GPS engine's line is traced as the client ports are, `serial`
+  records with `port=gps`, so a reader parses one format; but by a trace
+  kind of its own, `gps-serial`, which `serial` does not include, so
+  that `serial`'s output is the same as before and its readers are not
+  swamped by the engine's steady messages.  The synthetic engine's
+  part records both directions at their start bits, the engine's
+  frames once the board has come to them, so the records are board
+  time alone and repeat.
 - Faults (docs/emulator.md, "The faults") are what goes wrong outside
   the firmware, injected by a script at an instant of its own, so that
   two firmware images can be run under one fault: an oscillator's

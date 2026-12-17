@@ -110,6 +110,48 @@ impl Port for Frames {
     }
 }
 
+/// A byte on the engine's line, for the trace: when its start bit
+/// began, whether the firmware sent it (else the engine), and the byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LineByte {
+    /// Its start bit's leading edge.
+    pub(crate) at: Time,
+    /// Sent by the firmware, DUART channel A's transmitter, else by the
+    /// engine.
+    pub(crate) sent: bool,
+    /// The byte.
+    pub(crate) byte: u8,
+}
+
+/// The line's bytes while it is traced, not yet taken: each direction
+/// in the order of its start bits, the engine's put on the line ahead of
+/// their time, back to back.
+#[derive(Debug, Default)]
+struct LineTrace {
+    /// From the firmware.
+    sent: VecDeque<(Time, u8)>,
+    /// From the engine.
+    received: VecDeque<(Time, u8)>,
+}
+
+impl LineTrace {
+    /// The bytes whose start bits are at or before `now`, in their
+    /// order, the firmware's first at one instant.
+    fn take(&mut self, now: Time) -> Vec<LineByte> {
+        let due = |queue: &mut VecDeque<(Time, u8)>, sent| {
+            let count = queue.iter().take_while(|&&(at, _)| at <= now).count();
+            queue
+                .drain(..count)
+                .map(move |(at, byte)| LineByte { at, sent, byte })
+                .collect::<Vec<_>>()
+        };
+        let mut bytes = due(&mut self.sent, true);
+        bytes.extend(due(&mut self.received, false));
+        bytes.sort_by_key(|byte| byte.at);
+        bytes
+    }
+}
+
 /// `oncore` and `furuno-gt74`: the synthetic GPS engine, its serial
 /// ports `rx` (from the DUART's channel A transmitter) and `tx` (to its
 /// receiver), and its 1 PPS, `pps`, an edge output high 200 ms from each
@@ -167,6 +209,8 @@ pub(super) struct GpsPart {
     /// pulse the fault put before it goes out at it, as one a cable
     /// delay moves into the past goes out when the engine hears it.
     faulted_at: Option<Time>,
+    /// The line's bytes, while it is traced.
+    traced: Option<LineTrace>,
 }
 
 impl std::fmt::Debug for GpsPart {
@@ -315,6 +359,7 @@ impl GpsPart {
             injected,
             injected_at: None,
             faulted_at: None,
+            traced: None,
         })
     }
 
@@ -356,6 +401,9 @@ impl GpsPart {
             let serial = self.serial(byte);
             let start = self.free.max(now);
             drive.drive_at(start, Self::TX, Signal::Serial(serial));
+            if let Some(traced) = &mut self.traced {
+                traced.received.push_back((start, byte));
+            }
             self.free = serial.end(start);
         }
     }
@@ -368,6 +416,28 @@ pub(crate) fn take_heard(board: &mut Board<Mc68331>, name: &str) -> Vec<u8> {
         .peripheral_mut::<GpsPart>(name)
         .ok()
         .map(|part| std::mem::take(&mut *part.heard.borrow_mut()))
+        .unwrap_or_default()
+}
+
+/// `board`'s synthetic GPS engine's line, the part `name`'s, traced from
+/// now on: whether the board has the engine.
+pub(crate) fn trace_line(board: &mut Board<Mc68331>, name: &str) -> bool {
+    board
+        .peripheral_mut::<GpsPart>(name)
+        .ok()
+        .map(|mut part| part.traced = Some(LineTrace::default()))
+        .is_some()
+}
+
+/// The bytes on `board`'s synthetic GPS engine's line, the part `name`'s,
+/// whose start bits the board has come to and that were not taken
+/// before, while it is traced: in time order.
+pub(crate) fn take_line(board: &mut Board<Mc68331>, name: &str) -> Vec<LineByte> {
+    let now = board.now();
+    board
+        .peripheral_mut::<GpsPart>(name)
+        .ok()
+        .and_then(|mut part| part.traced.as_mut().map(|traced| traced.take(now)))
         .unwrap_or_default()
 }
 
@@ -445,6 +515,9 @@ impl Peripheral for GpsPart {
             let byte = data as u8;
             if let Some(line) = &self.tapped {
                 line.transmit(byte);
+            }
+            if let Some(traced) = &mut self.traced {
+                traced.sent.push_back((now, byte));
             }
             self.arriving.push_back((serial.end(now), byte));
             self.run(now, drive);

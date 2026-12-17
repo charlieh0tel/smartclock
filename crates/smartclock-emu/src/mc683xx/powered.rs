@@ -155,6 +155,8 @@ struct PowerUp {
     next_truth: Option<Time>,
     /// Whether the bytes on `SERIAL_PORTS` are traced.
     serial: bool,
+    /// Whether the bytes on the GPS engine's line are traced.
+    gps_serial: bool,
 }
 
 /// A power-up's board and the rest of it, borrowed apart: the board as
@@ -205,6 +207,7 @@ impl Powered {
                 next_position: None,
                 next_truth: None,
                 serial: false,
+                gps_serial: false,
             },
         };
         powered.pace(config.pacing, config.speed);
@@ -518,7 +521,12 @@ impl Live<'_> {
     /// `byte` on the port `port` at `at`, sent by the board if `sent`,
     /// else given it: its serial record, when traced on that port.
     fn trace_serial(&self, port: &'static str, at: Time, sent: bool, byte: u8) {
-        if self.up.serial && SERIAL_PORTS.contains(&port) {
+        let traced = if port == GPS {
+            self.up.gps_serial
+        } else {
+            self.up.serial && SERIAL_PORTS.contains(&port)
+        };
+        if traced {
             trace::emit(&SerialByte {
                 at: self.cycles(at),
                 time: at.picos(),
@@ -793,6 +801,12 @@ impl Live<'_> {
             self.up.next_position = Some(self.board.now());
         }
         self.up.serial = trace.traces(Traced::Serial);
+        self.up.gps_serial = trace.traces(Traced::GpsSerial);
+        if self.up.gps_serial
+            && let Some(name) = &self.up.parts.gps
+        {
+            gps::trace_line(self.board, name);
+        }
         if trace.traces(Traced::Truth) && self.up.parts.ocxo.is_some() {
             self.up.next_truth = Some(Time::ZERO);
         }
@@ -825,6 +839,18 @@ impl Live<'_> {
             self.up.next_position = Some(self.time(next));
         }
         self.write_truth();
+        self.write_gps_line();
+    }
+
+    /// The synthetic GPS engine's line's serial records due by now, while
+    /// traced: its bytes whose start bits the board has come to.
+    fn write_gps_line(&mut self) {
+        let Some(name) = self.up.parts.gps.as_deref().filter(|_| self.up.gps_serial) else {
+            return;
+        };
+        for byte in gps::take_line(self.board, name) {
+            self.trace_serial(GPS, byte.at, byte.sent, byte.byte);
+        }
     }
 
     /// The truth records due by now: each second of board time the board

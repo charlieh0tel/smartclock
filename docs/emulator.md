@@ -1870,8 +1870,8 @@ and `cycle` is the chip's system clocks since power-on.  On Unicorn
 they are smartclock-emu's own ("The Unicorn core").
 
 `--trace` takes `position`, `devices` and `exceptions`, comma-separated
-or given more than once (on mc683xx `qspi`, `pins`, `truth` and
-`serial` too):
+or given more than once (on mc683xx `qspi`, `pins`, `truth`, `serial`
+and `gps-serial` too):
 
 - `position`: where the CPU is, ten times a second of the board's time.
 - `devices`: every access to a device region, read or write; on
@@ -1884,6 +1884,9 @@ or given more than once (on mc683xx `qspi`, `pins`, `truth` and
   record"); refused on Unicorn.
 - `serial`: every byte on the host port and the SCI, either way, with
   its board time ("The serial record"); refused on Unicorn.
+- `gps-serial`: every byte on the GPS engine's line, DUART channel A,
+  either way, with its board time, as `serial` records them ("The
+  serial record"); refused on Unicorn.
 
 `--watch-code ADDR` traces each time the instruction at an address
 runs, on mc683xx the board's code watch.  `--count-instructions`
@@ -2035,13 +2038,46 @@ is recorded though the UART drops it ("What is modeled").  Like the
 others, the records are written at each slice's end, so they are in
 time order for a port and a direction, not across kinds.  `--tap` is
 unchanged, a line of text at a time with no time, for a person.  The
-synthetic GPS engine's line is left out, as it is no client's, and the
-Unicorn core refuses it.
+GPS engine's line is left out, as it is no client's, unless
+`--trace gps-serial` asks for it, which the Unicorn core refuses as it
+does `serial`.
+
+`--trace gps-serial` gives the same records for the GPS engine's line,
+DUART channel A, `port=gps`, and nothing else; `serial` leaves them
+out, so that its records are the same with it or without it, and the
+engine's steady messages, hundreds of bytes a second, do not swamp
+them.  The two may be given together.  With the synthetic engine:
+
+    smartclock-emu: serial cycle=80635691 time=4806315958499 port=gps dir=tx byte=0x40
+
+- `dir=tx`, a byte the firmware sent the engine, is stamped at its
+  start bit's leading edge, as the host port's `tx` is, DUART
+  channel A's transmitter being the same MC68681's; the engine reads
+  it at its stop bit's end, a character time later (ten bits at 9600
+  baud, 1.04 ms), and answers then.
+- `dir=rx`, a byte the engine sent the firmware, is stamped at its start
+  bit's leading edge too, as the engine's part drives the frame: the
+  instant the engine sends it if the line is idle, else the end of the
+  frame before it, so a message's bytes are a character time apart.
+  A frame is recorded once the board has come to its start bit, so a
+  run's last record is not a frame still to start.  A script's
+  `write-gps` bytes are among them, from the engine's side.
+
+So both directions on the synthetic engine's line are stamped alike,
+start bit to start bit, where the host port's `rx` is stamped when
+given.  With `--gps`, an engine elsewhere, the line is a client's, and
+its records are the host port's kind: `tx` at the start bit, `rx` when
+the run gives the byte to the board.
 
 `tests/serial.rs` runs the 58503A with a script twice and compares the
 traces, checks the bytes sent against the transcript and those given
 against the script's `send`, at its step; and that a run without
-`serial` is the same run.
+`serial` is the same run.  With `gps-serial` too, it runs the 58503A
+twice with the synthetic engine and compares the traces, deframes each
+direction's bytes into whole Oncore messages, a character time or more
+apart, the engine's first answer starting after the command it answers
+has been read, and finds the run, its host port's records among it,
+the same as with `serial` alone.
 
 ## The synthetic GPS engine
 

@@ -63,6 +63,7 @@ use super::fpga::PORT;
 use super::fpga::WaitStates;
 use super::fpga::interpolator::Trims;
 use super::fpga::saved::Saved as SavedFpga;
+use super::ocxo::RETAIN_SECONDS;
 use super::parameters::fpga::BITSTREAM;
 use super::parameters::fpga::DESIGN;
 use super::parameters::fpga::LCA;
@@ -298,8 +299,8 @@ fn wait_states(context: &Context<'_>) -> Result<Option<WaitStates>, ParameterErr
 }
 
 /// How long P7's history is kept: the oscillator model's own span
-/// (ocxo.rs, `RETAIN_SECONDS`), far past what the model asks back for.
-const P7_HISTORY: BoardSpan = BoardSpan::from_secs(64);
+/// (ocxo.rs, `RETAIN_SECONDS`), past what the model asks back for.
+const P7_HISTORY: BoardSpan = BoardSpan::from_secs(RETAIN_SECONDS);
 
 impl FpgaPart {
     /// The FPGA as power-up leaves it, running the design its board

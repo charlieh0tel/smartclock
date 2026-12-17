@@ -264,6 +264,7 @@ mod tests {
     use mc683xx_board::signal::Signal;
     use mc683xx_board::time::Time;
     use mc683xx_cpu32::Cycle;
+    use mc683xx_cpu32::state::Save;
     use mc683xx_cpu32::state::StateError;
     use mc683xx_mc68331::Mc68331;
     use mc683xx_modules::chip_select::ChipSelect;
@@ -276,6 +277,7 @@ mod tests {
     use super::LAMP_BOARD;
     use super::LED_BANK;
     use super::PPS_BUFFERS;
+    use super::Strobe;
     use super::XC3042;
     use super::register;
     use super::register_all;
@@ -285,9 +287,11 @@ mod tests {
     use crate::board::participants::GPS_TYPES;
     use crate::board::participants::gps::snapshot_of_another_version;
     use crate::board::participants::gps::take_heard;
+    use crate::board::select::Selected as _;
     use crate::board::snapshot;
     use crate::board::system_clock::test_base;
     use crate::board::system_clock::test_drive;
+    use crate::board::time::Cycles;
     use smartclock_gps::engine::state::STATE_VERSION;
 
     /// The strobe's select, chip select 5's.
@@ -636,15 +640,14 @@ mod tests {
     fn the_bus_devices_snapshots_keep_their_shapes() {
         let mut leds = part(LED_BANK, "");
         leds.input(1, Signal::Level(true), &mut test_drive(Time::ZERO));
-        let mut strobe = part(EFC_STROBE, "");
-        write(strobe.as_mut(), 0, Time::ZERO);
-        for (kind, part) in [
-            (LED_BANK, leds),
-            (EFC_STROBE, strobe),
-            (PPS_BUFFERS, part(PPS_BUFFERS, "")),
-        ] {
+        for (kind, part) in [(LED_BANK, leds), (PPS_BUFFERS, part(PPS_BUFFERS, ""))] {
             snapshot::check_shape(kind, &part.save().expect("saved"));
         }
+        // the strobe's own snapshot, not mc683xx's adapter's around it,
+        // whose format is mc683xx's
+        let mut strobe = Strobe::default();
+        strobe.write_byte(0, 0, Cycles(0));
+        snapshot::check_shape(EFC_STROBE, &Save::save(&strobe).expect("saved"));
     }
 
     /// The boards whose FPGA runs a hand model (`fpga.rs`, `Design`).

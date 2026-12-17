@@ -56,7 +56,7 @@
 //! cycles are, with no product that passes i128 however long a
 //! frequency is held.  A time after the last change is projected at the
 //! present frequency: the board asks again once it has moved on.  The
-//! history is kept for `RETAIN_SECONDS`, 64 s; a time older than that is
+//! history is kept for `RETAIN_SECONDS`; a time older than that is
 //! extrapolated from the oldest kept, not exact.
 
 use std::collections::VecDeque;
@@ -153,8 +153,13 @@ pub(crate) const fn on_frequency_at(efc_gain: f64, efc: f64) -> f64 {
 const SECONDS_PER_DAY: f64 = 86_400.0;
 /// The noise's interval: a draw each second of the board's time.
 const NOISE_INTERVAL: Cycles = Cycles(CPU_HZ);
-/// How long the history is kept, seconds of the board's time.
-const RETAIN_SECONDS: i128 = 64;
+/// How long the history is kept, seconds of the board's time.  The
+/// board's reads never ask before the newest change (measured on the
+/// hand-modeled boards); a check of when a fault landed asks back across
+/// a short run, `runner.rs`'s 2 s.  Kept longer, the history holds a
+/// segment a slice while aging or warm-up move the frequency, which
+/// nothing reads.
+pub(crate) const RETAIN_SECONDS: u64 = 4;
 /// What the noise's seed is mixed with, so that the oscillator's draws
 /// are not the ADC's.
 const NOISE_STREAM: u64 = 0x0c40_0c40_0c40_0c40;
@@ -538,7 +543,7 @@ impl Ocxo {
                 word,
             });
         }
-        let oldest = start - RETAIN_SECONDS * i128::from(CPU_HZ) * PARTS_PER_CYCLE;
+        let oldest = start - i128::from(RETAIN_SECONDS) * i128::from(CPU_HZ) * PARTS_PER_CYCLE;
         while self
             .segments
             .get(1)
@@ -953,8 +958,8 @@ mod tests {
         assert!(ocxo.frequency(seconds(30)).abs() < 1e-20);
         ocxo.set_efc(super::MIDDLE + 1000, seconds(60));
         assert_eq!(ocxo.edges(seconds(60), seconds(90)), 300_000_006);
-        // the history before the changes stays as it was
-        assert_eq!(ocxo.edges(seconds(0), seconds(30)), 300_000_003);
+        // the history kept before the change stays as it was
+        assert_eq!(ocxo.edges(seconds(59), seconds(60)), 10_000_000);
     }
 
     /// 1e-8 fast, the phase is 10 ns a second ahead of the board's time,

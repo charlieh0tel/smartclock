@@ -22,7 +22,7 @@ use std::fmt::Debug;
 /// The format of smartclock's models' snapshots.  A change to what a
 /// model saves, its shape or its meaning, changes it, and appends the
 /// model's entry to `SHAPES`.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// `state` as a snapshot.
 pub(crate) fn save<T: Serialize>(state: &T) -> Vec<u8> {
@@ -66,9 +66,10 @@ pub(crate) fn at_most<T: PartialOrd + Debug>(
 
 /// Each model's snapshot's shape from a version on, oldest first: the
 /// model, the version, and the SHA-256 of its fixed state's snapshot
-/// after the version (`check_shape`).  Entries are only appended: a
-/// model's later entry has a version past every entry before it, so a
-/// change of shape cannot keep `VERSION`, which is the last's.
+/// after the version (`check_shape`).  Entries are only appended, their
+/// versions never going down: a model's later entry has a version past
+/// its own entries before it, so a change of shape cannot keep
+/// `VERSION`, which is the last's, and one version may change several.
 #[cfg(test)]
 const SHAPES: &[(&str, u32, &str)] = &[
     (
@@ -151,6 +152,26 @@ const SHAPES: &[(&str, u32, &str)] = &[
         1,
         "11d2aa46ae1128cd9e2bf0d6dd69de49dc0371dec2adbec49a59199de54f3dd2",
     ),
+    (
+        "hp58503a-front-panel",
+        2,
+        "3ac46efb820d3b799f25ce5f5355b617b928be0fa19599ffbc8c9774adaa662e",
+    ),
+    (
+        "xc3042 z3805a",
+        2,
+        "1c5db3a8aa7991cf819e0ed41d30770f6000f2100883561b1780c03a613e5f3f",
+    ),
+    (
+        "xc3042 z3817a",
+        2,
+        "4aedc1dbbb07f6f4f23198a5f7e32293fc6cdbdd0de15ff05d0850268cabdb0e",
+    ),
+    (
+        "efc-strobe",
+        2,
+        "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254",
+    ),
 ];
 
 /// `saved`, the snapshot of `model`'s fixed state, as `SHAPES` last
@@ -226,9 +247,12 @@ mod tests {
             let before = &SHAPES[..index];
             let newest = before.iter().map(|(_, version, _)| *version).max();
             assert!(newest.is_none_or(|newest| *version >= newest), "{model}");
-            if before.iter().any(|(earlier, _, _)| earlier == model) {
-                assert!(newest.is_some_and(|newest| *version > newest), "{model}");
-            }
+            let own = before
+                .iter()
+                .filter(|(earlier, _, _)| earlier == model)
+                .map(|(_, version, _)| *version)
+                .max();
+            assert!(own.is_none_or(|own| *version > own), "{model}");
         }
         assert_eq!(SHAPES.last().map(|(_, version, _)| *version), Some(VERSION));
     }

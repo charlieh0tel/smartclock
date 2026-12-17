@@ -1630,6 +1630,12 @@ and their evidence.
   range, so that a snapshot it takes cannot panic the run on; an
   oscillator about 170 times its frequency or faster, which no option means,
   does not save.
+- The oscillator's history, and P7's, keep 4 s of board time.  The
+  board's reads never ask before the newest change; at 64 s, while
+  aging or warm-up moved the frequency a slice at a time, the two held
+  about 300 KB that nothing read, in the run's memory and in every
+  snapshot.  4 s covers a test's check, after a short run, of when a
+  fault landed.
 - The synthetic GPS engine's snapshot holds the shared engine's own
   state, taken and restored through smartclock-gps's `serde` feature
   (`engine::state`, its `STATE_VERSION` checked by the engine), not a

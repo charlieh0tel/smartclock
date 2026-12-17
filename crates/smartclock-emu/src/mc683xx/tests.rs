@@ -58,6 +58,7 @@ use crate::board::ocxo::EFC_GAIN;
 use crate::board::ocxo::MIDDLE_COUNTS;
 use crate::board::ocxo::on_frequency_at;
 use crate::board::participants::gps::PPS_HIGH;
+use crate::board::participants::gps::take_heard;
 use crate::board::participants::ocxo::frequency_now;
 use crate::board::participants::ocxo::oven_level_now;
 use crate::board::profile::Model;
@@ -336,6 +337,33 @@ fn a_power_cycle_keeps_the_oscillators_aging() {
     let after = frequency_now(&board, &ocxo).expect("its frequency");
     assert!(before > AGING * 2.0 / 86_400.0 * 0.99, "{before}");
     assert!((after - before).abs() < 1e-20, "{before} then {after}");
+    drop(board);
+    remove_eeprom(working_file(&config));
+}
+
+/// The board's state does not grow with the run: the oscillator's and
+/// P7's histories hold only `RETAIN_SECONDS`, not a segment for each
+/// slice of a minute while the warm-up moves the frequency, so the
+/// 58503A's snapshot 70 s in, past the 64 s they once held, is within
+/// `SETTLED_GROWTH` of its snapshot 10 s in.
+#[test]
+fn the_boards_state_stays_bounded_as_it_runs() {
+    /// How much more a snapshot may hold later, bytes: the parts' own
+    /// state as the run moves on, far short of a minute's segments.
+    const SETTLED_GROWTH: usize = 16 * 1024;
+    let config = config(HP58503A, "bounded");
+    let (mut board, parts) = build(&config, &carried()).expect("built");
+    let gps = parts.gps.expect("a GPS engine");
+    let mut size_at = |seconds| {
+        board
+            .run_until(Time::from_secs(seconds))
+            .expect("no part stalls");
+        // what the firmware sent the engine, which a save refuses
+        take_heard(&mut board, &gps);
+        board.save().expect("saved").len()
+    };
+    let (early, late) = (size_at(10), size_at(70));
+    assert!(late <= early + SETTLED_GROWTH, "{early} bytes, then {late}");
     drop(board);
     remove_eeprom(working_file(&config));
 }

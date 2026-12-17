@@ -20,7 +20,7 @@ so their presence says nothing about a unit's hardware.
   records whose cells are `0x10223e` (period), `0x10223c` (state) and
   `0x10224e` (start); the record's function `pulse_settings_done`
   gathers them and calls `pulse_program`, a bare `rts`.  The same empty
-  routine is in every image, 3633's at `0x47e82`.
+  routine is in every image.
 - `:OUTPut:STATe` likewise, in every image: the setting is saved in
   `nv_settings.output_state`, and its descriptor's done hook,
   `output_state_done`, hands it to `output_state_program`, a bare `rts`
@@ -198,7 +198,7 @@ set, the byte at `0x10255d`).  The bit differs by generation:
 
 | Images | Bit | Toggle |
 | ------ | --- | ------ |
-| 58503A 3633, 3704; Z3801A 3543; Z3805A 3543B | OP2 (mask 4) | `0x239c6`, `0x23c22`, `0x2372e`, `0x2486a` |
+| 58503A 3704; Z3801A 3543; Z3805A 3543B | OP2 (mask 4) | `0x23c22`, `0x2372e`, `0x2486a` |
 | 58503B 1.01.04 | latch `0x300000` bit 3 (mask 8) | `0x3353e` |
 | Z3815A 4010, Z3816A 4001 | OP6 (mask `0x40`) | `0x36cfc`, `0x33e5e` |
 
@@ -293,7 +293,6 @@ the XC3000 viewer ("Netlists", below).
 
 | Image | First bitstream | SHA-256 | Second block |
 | ----- | ------------ | ---- | ------------- |
-| 58503A 3633 | `0x1ff84` | `b9fcb082` | `0x20ea2`, `d64b97e1` |
 | 58503A 3704 | `0x1fd16` | `b9fcb082` | `0x20c34`, `d64b97e1` |
 | Z3801A 3543 | `0x1fddc` | `b9fcb082` | `0x20cfa`, `d64b97e1` |
 | Z3805A 3543B | `0x20f18` | `aa4750d3` | `0x21e36`, `d64b97e1` |

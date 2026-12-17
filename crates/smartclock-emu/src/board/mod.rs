@@ -32,7 +32,7 @@ mod gpt;
 mod latch;
 #[cfg(feature = "mc683xx")]
 pub(crate) mod lifetime;
-mod noise;
+pub(crate) mod noise;
 pub mod ocxo;
 #[cfg(feature = "mc683xx")]
 pub(crate) mod parameters;

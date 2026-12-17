@@ -99,8 +99,11 @@ pub(crate) mod oncore {
     /// Whether its antenna is connected, which a power cycle carries.
     pub(crate) const ANTENNA: &str = "antenna";
     /// What a script's faults do to its 1 PPS, which a power cycle
-    /// carries: every pulse's displacement, nanoseconds, and whether
-    /// the pulses are stopped.
+    /// carries: every pulse's displacement, nanoseconds, whether the
+    /// pulses are stopped, the jitter's sigma, nanoseconds, and its draws
+    /// taken.
     pub(crate) const PPS_STEP: &str = "pps_step";
     pub(crate) const PPS_ABSENT: &str = "pps_absent";
+    pub(crate) const PPS_JITTER: &str = "pps_jitter";
+    pub(crate) const PPS_JITTER_DRAWS: &str = "pps_jitter_draws";
 }

@@ -1087,8 +1087,8 @@ for has come; a blank line or one starting `#` is nothing:
                     controls"); with `at`, one clicked on the panel
                     page replayed
     event NAME VALUE
-                    a fault injected: ocxo-step, pps-step, pps-off
-                    or pps-on ("The faults")
+                    a fault injected: ocxo-step, pps-step, pps-off,
+                    pps-on or pps-jitter ("The faults")
     stop            the end of the run, with its stop record
 
 TEXT is the rest of the line, spaces and all, with `\r`, `\n`, `\t`,
@@ -1543,6 +1543,14 @@ script's own.
 - `pps-off`, `pps-on`: the GPS 1 PPS stopped from the next pulse on,
   and back.  It models a dead 1 PPS line, not a dead engine: the
   engine's messages go on, its fix and its time with them.
+- `pps-jitter SIGMA`: each GPS 1 PPS from the next on displaced by a
+  normal value of sigma `SIGMA` nanoseconds, at most a millisecond,
+  to the picosecond, a draw for each pulse's time whether the pulse
+  goes out or not, on top of any `pps-step`; `pps-jitter 0` ends it.
+  The draws are the run's `--seed`'s, the engine part's own stream
+  (`board/noise.rs`, as the oscillator's noise draws its), so a run
+  repeats; a power cycle carries the draws taken, so the sequence goes
+  on rather than repeats, as the oscillator's noise does.
 
   The 1 PPS faults act on the synthetic engine's pulse output, what the
   firmware's 1 PPS input sees (`gps/pulse_faults.rs`), after the
@@ -1574,7 +1582,9 @@ script's own.
   falling by most of the step and the loop staying locked; and stops
   it, which puts the loop in holdover (`:LED:HOLDover?`), its TI query
   answering an error instead, until the pulses are back and it locks
-  again (`:LED:GPSLock?`).
+  again (`:LED:GPSLock?`).  Its jitter test traces PAI with a sigma of
+  1 µs and finds the pulses' spread the sigma's, within four standard
+  errors of the pulses it draws, and none before or after.
 
 ## The console
 

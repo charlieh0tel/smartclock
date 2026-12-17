@@ -596,7 +596,7 @@ impl Live<'_> {
                 .ocxo
                 .as_deref()
                 .is_some_and(|name| ocxo::step(self.board, name, step)),
-            Fault::PpsStep(_) | Fault::PpsOff | Fault::PpsOn => self
+            Fault::PpsStep(_) | Fault::PpsOff | Fault::PpsOn | Fault::PpsJitter(_) => self
                 .up
                 .parts
                 .gps

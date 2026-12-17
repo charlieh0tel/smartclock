@@ -29,6 +29,8 @@ use super::PICOSECONDS_PER_SECOND;
 use super::Port;
 use super::Pulse;
 use super::PulseHook;
+use super::pulse_faults::Faulted;
+#[cfg(feature = "mc683xx")]
 use super::pulse_faults::PulseFaults;
 use super::scenario::ChangeError;
 use super::scenario::GpsChange;
@@ -218,7 +220,7 @@ pub(crate) struct Synthetic<P = FarEnd> {
     /// messages: a script's write-gps steps.
     injected: Option<Injected>,
     /// What a script's faults do to its 1 PPS.
-    faults: PulseFaults,
+    faults: Faulted,
 }
 
 impl<P> std::fmt::Debug for Synthetic<P> {
@@ -249,7 +251,7 @@ impl<P: Port> Synthetic<P> {
             heard: Vec::new(),
             tap,
             injected: None,
-            faults: PulseFaults::default(),
+            faults: Faulted::default(),
         })
     }
 
@@ -275,16 +277,24 @@ impl<P: Port> Synthetic<P> {
         Ok(())
     }
 
-    /// What faults do to its 1 PPS, from its next pulse on.
+    /// The faults on its 1 PPS at power-up, `faults`, the jitter drawn
+    /// from `seed`.
     #[cfg(feature = "mc683xx")]
-    pub(crate) fn faults(&mut self) -> &mut PulseFaults {
-        &mut self.faults
+    pub(crate) fn set_pulse_faults(&mut self, faults: PulseFaults, seed: u64) {
+        self.faults = Faulted::new(faults, seed);
+    }
+
+    /// `fault` applied to its 1 PPS, from its next pulse on: whether it
+    /// is one of the 1 PPS's.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn fault_pulses(&mut self, fault: crate::fault::Fault) -> bool {
+        self.faults.apply(fault)
     }
 
     /// What faults do to its 1 PPS, as a power cycle carries them.
     #[cfg(feature = "mc683xx")]
     pub(crate) fn pulse_faults(&self) -> PulseFaults {
-        self.faults
+        self.faults.faults()
     }
 
     /// Gives each pulse to `hook`, as it passes.
@@ -367,15 +377,19 @@ impl<P: Port> Synthetic<P> {
             let pulse = self.pulse_at(self.next_pulse);
             match pulse {
                 Some(pulse) if pulse.cycles() <= now && pulse.cycles() < second => {
-                    if self.engine.pulses(&self.record) && !self.faults.absent {
+                    if self.engine.pulses(&self.record) && !self.faults.absent() {
                         for hook in &mut self.hooks {
                             hook(&pulse);
                         }
                     }
                     self.next_pulse += 1;
+                    self.faults.passed();
                 }
                 // a pulse moved before power-up is none
-                None if self.next_pulse < self.next_second => self.next_pulse += 1,
+                None if self.next_pulse < self.next_second => {
+                    self.next_pulse += 1;
+                    self.faults.passed();
+                }
                 _ if second <= now => {
                     let n = self.next_second;
                     self.record = self.sky.record(n, &self.engine.settings());

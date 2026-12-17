@@ -4,7 +4,7 @@
 /// A generator of noise: splitmix64 for uniforms, Box-Muller for
 /// normals.
 #[derive(Debug)]
-pub(super) struct Noise {
+pub(crate) struct Noise {
     /// splitmix64's state.
     state: u64,
 }
@@ -16,20 +16,20 @@ const UNIFORMS_PER_NORMAL: u64 = 2;
 
 impl Noise {
     /// The generator from `seed`.
-    pub(super) fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         Self { state: seed }
     }
 
     /// The generator moved on past `normals` normals, as though drawn:
     /// splitmix64's state is a count.
-    pub(super) fn skip(&mut self, normals: u64) {
+    pub(crate) fn skip(&mut self, normals: u64) {
         self.state = self
             .state
             .wrapping_add(GAMMA.wrapping_mul(normals.wrapping_mul(UNIFORMS_PER_NORMAL)));
     }
 
     /// A normal value, mean 0 and spread 1.
-    pub(super) fn normal(&mut self) -> f64 {
+    pub(crate) fn normal(&mut self) -> f64 {
         // Box-Muller from two uniforms in (0, 1]
         let first = self.uniform();
         let second = self.uniform();

@@ -276,14 +276,19 @@ mod tests {
     use super::LAMP_BOARD;
     use super::LED_BANK;
     use super::PPS_BUFFERS;
+    use super::XC3042;
     use super::register;
     use super::register_all;
     use super::register_own;
+    use crate::board::fpga::saved::LCA_MODEL;
     use crate::board::parameters::oncore::START;
     use crate::board::participants::GPS_TYPES;
+    use crate::board::participants::gps::snapshot_of_another_version;
+    use crate::board::participants::gps::take_heard;
     use crate::board::snapshot;
     use crate::board::system_clock::test_base;
     use crate::board::system_clock::test_drive;
+    use smartclock_gps::engine::state::STATE_VERSION;
 
     /// The strobe's select, chip select 5's.
     const CS5: u8 = 5;
@@ -647,55 +652,114 @@ mod tests {
     /// A start for the GPS engine, which the run gives it.
     const GPS_START: &str = "2026-10-22T12:00:00Z";
 
-    /// On every hand-modeled board each of smartclock's parts saves but
-    /// the GPS engine, so a whole board's save refuses, naming it.
-    #[test]
-    fn a_hand_modeled_boards_save_refuses_for_its_gps_engine() {
+    /// The boards whose FPGA runs the LCA model, which does not save yet.
+    const LCA_MODELED: [&str; 3] = ["58503b", "z3815a", "z3816a"];
+    /// Where a board is run to before its save, and on to after.
+    const SAVED_AT: Time = Time::from_secs(12);
+    const RUN_TO: Time = Time::from_secs(18);
+
+    /// Board `name` as a run loads it, its GPS engine given its start,
+    /// and the name of its device of `kind`, if it has one.
+    fn loaded(name: &str, kind: &[&str]) -> (Board<Mc68331>, Option<String>) {
         let mut all = Registry::with_builtins();
         register_all(&mut all).expect("registered");
-        let mut own = Registry::new();
-        register_own(&mut own).expect("registered");
         let mut options = Options::default();
         options.all_enabled = true;
-        for name in HAND_MODELED {
-            let path = PathBuf::from(format!("{BOARDS}/{name}.toml"));
-            let file = board_file(&path);
-            let mut devices = devices(&file);
-            let mut description = Description::read(&path, &options)
-                .unwrap_or_else(|error| panic!("{name}: {error}"));
-            for (device, kind, table) in &mut devices {
-                if GPS_TYPES.contains(kind) {
-                    table.insert(START.to_owned(), GPS_START.into());
-                    description
-                        .set_parameter(device, START, GPS_START)
-                        .unwrap_or_else(|error| panic!("{name}: {error}"));
-                }
+        let path = PathBuf::from(format!("{BOARDS}/{name}.toml"));
+        let file = board_file(&path);
+        let mut description =
+            Description::read(&path, &options).unwrap_or_else(|error| panic!("{name}: {error}"));
+        let mut found = None;
+        for (device, device_kind, _) in devices(&file) {
+            if GPS_TYPES.contains(&device_kind) {
+                description
+                    .set_parameter(device, START, GPS_START)
+                    .unwrap_or_else(|error| panic!("{name}: {error}"));
             }
-            let refusing: Vec<&str> = devices
-                .iter()
-                .filter(|device| own.contains(device.1))
-                .filter(|device| {
-                    let (_, constructed) = build(&path, &own, device);
-                    constructed.peripheral.save().is_err()
-                })
-                .map(|(device, _, _)| *device)
-                .collect();
-            let expected: Vec<&str> = devices
-                .iter()
-                .filter(|(_, kind, _)| GPS_TYPES.contains(kind))
-                .map(|(device, _, _)| *device)
-                .collect();
-            assert_eq!(expected.len(), 1, "{name}: a GPS engine");
-            assert_eq!(refusing, expected, "{name}");
-            let board = Board::<Mc68331>::load(&description, &all, &environment())
+            if kind.contains(&device_kind) {
+                found = Some(device.to_owned());
+            }
+        }
+        let board = Board::<Mc68331>::load(&description, &all, &environment())
+            .unwrap_or_else(|error| panic!("{name}: {error}"));
+        (board, found)
+    }
+
+    /// Every hand-modeled board saves, its firmware run partway, and a
+    /// board of the same file restored from the snapshot saves it back;
+    /// both run on alike to the same snapshot.
+    #[test]
+    fn a_hand_modeled_board_saves_and_restores_whole() {
+        for name in HAND_MODELED {
+            let (mut first, engine) = loaded(name, &GPS_TYPES);
+            let engine = engine.expect("a GPS engine");
+            // what the firmware sent the engine, taken as a run takes it
+            let run_to = |board: &mut Board<Mc68331>, to| {
+                board.run_until(to).expect(name);
+                take_heard(board, &engine)
+            };
+            run_to(&mut first, SAVED_AT);
+            let snapshot = first
+                .save()
                 .unwrap_or_else(|error| panic!("{name}: {error}"));
+            let (mut restored, _) = loaded(name, &[]);
+            restored
+                .restore(&snapshot)
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            assert_eq!(restored.save().expect(name), snapshot, "{name}");
+            let heard = run_to(&mut first, RUN_TO);
+            assert_eq!(run_to(&mut restored, RUN_TO), heard, "{name}");
+            assert_eq!(
+                restored.save().expect(name),
+                first.save().expect(name),
+                "{name}"
+            );
+        }
+    }
+
+    /// A board whose GPS engine's state is of another `STATE_VERSION`
+    /// refuses it, naming the engine, and is left as it was.
+    #[test]
+    fn a_board_refuses_an_engine_state_of_another_version() {
+        let (board, engine) = loaded("58503a", &GPS_TYPES);
+        let engine = engine.expect("a GPS engine");
+        let snapshot = board.save().expect("saved");
+        let (part, other) = snapshot_of_another_version(&board, &engine);
+        assert_eq!(other.len(), part.len(), "a one-byte version");
+        let at = snapshot
+            .windows(part.len())
+            .position(|window| window == part)
+            .expect("the engine's snapshot in the board's");
+        let mut altered = snapshot.clone();
+        altered[at..at + part.len()].copy_from_slice(&other);
+        let (mut target, _) = loaded("58503a", &[]);
+        let before = target.save().expect("saved");
+        let refused = target.restore(&altered).expect_err("refused");
+        assert!(
+            matches!(
+                &refused,
+                StateError::Peripheral { name, error }
+                    if *name == engine
+                        && matches!(**error, StateError::Version { found, .. }
+                            if found == STATE_VERSION + 1)
+            ),
+            "{refused}"
+        );
+        assert_eq!(target.save().expect("saved"), before);
+    }
+
+    /// A board whose FPGA runs the LCA model refuses to save, naming it.
+    #[test]
+    fn an_lca_boards_save_refuses_for_its_fpga() {
+        for name in LCA_MODELED {
+            let (board, fpga) = loaded(name, &[XC3042]);
             let refused = board.save().expect_err("refused");
             assert!(
                 matches!(
                     &refused,
                     StateError::Peripheral { name: device, error }
-                        if *device == expected[0]
-                            && matches!(**error, StateError::Unsupported(_))
+                        if Some(device) == fpga.as_ref()
+                            && matches!(&**error, StateError::Unsupported(what) if what == LCA_MODEL)
                 ),
                 "{name}: {refused}"
             );

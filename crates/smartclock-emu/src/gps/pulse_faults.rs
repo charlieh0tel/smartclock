@@ -14,6 +14,7 @@ const JITTER_STREAM: u64 = 0x1f05_1f05_1f05_1f05;
 /// The faults on the 1 PPS, as a power cycle carries them: none by
 /// default.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct PulseFaults {
     /// Every pulse's displacement, nanoseconds, later for a positive one.
     pub(crate) step: i64,
@@ -31,6 +32,8 @@ pub(crate) struct PulseFaults {
 pub(crate) struct Faulted {
     /// The faults.
     faults: PulseFaults,
+    /// The run's seed the jitter is drawn from.
+    seed: u64,
     /// The jitter's generator, from the run's seed.
     noise: Noise,
     /// The next pulse's jitter, picoseconds, later for a positive one.
@@ -51,6 +54,7 @@ impl Faulted {
         noise.skip(faults.draws);
         let mut faulted = Self {
             faults,
+            seed,
             noise,
             drawn: 0,
         };
@@ -61,6 +65,23 @@ impl Faulted {
     /// The faults, as a power cycle carries them.
     pub(crate) fn faults(&self) -> PulseFaults {
         self.faults
+    }
+
+    /// The run's seed the jitter is drawn from.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn seed(&self) -> u64 {
+        self.seed
+    }
+
+    /// `faults` as they stood when saved, the jitter drawn from `seed`:
+    /// the next pulse's jitter the last of their draws, as it was drawn
+    /// under their sigma, which only a draw changes.  `None` for faults
+    /// no run comes to: jitter with none of its draws taken.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn resumed(faults: PulseFaults, seed: u64) -> Option<Self> {
+        let drawing = faults.jitter > 0.0;
+        let draws = faults.draws.checked_sub(u64::from(drawing))?;
+        Some(Self::new(PulseFaults { draws, ..faults }, seed))
     }
 
     /// Whether the pulses are stopped.
@@ -152,5 +173,24 @@ mod tests {
         assert_eq!(jitters(&mut resumed, 3), jitters(&mut faulted, 4)[1..]);
         faulted.apply(Fault::PpsJitter(0.0));
         assert_eq!(jitters(&mut faulted, 2), [0, 0]);
+    }
+
+    /// Faults resumed from what a save keeps of them go on as the ones
+    /// saved: the same next pulse's jitter, the same draws after; jitter
+    /// with none of its draws taken is none a run comes to.
+    #[test]
+    fn resumed_faults_go_on_as_the_ones_saved() {
+        let mut faulted = Faulted::new(PulseFaults::default(), 7);
+        let mut resumed = Faulted::resumed(faulted.faults(), 7).expect("resumed");
+        assert_eq!(jitters(&mut resumed, 3), jitters(&mut faulted, 3));
+        faulted.apply(Fault::PpsJitter(100.0));
+        jitters(&mut faulted, 5);
+        let mut resumed = Faulted::resumed(faulted.faults(), 7).expect("resumed");
+        assert_eq!(jitters(&mut resumed, 10), jitters(&mut faulted, 10));
+        let undrawn = PulseFaults {
+            jitter: 1.0,
+            ..PulseFaults::default()
+        };
+        assert!(Faulted::resumed(undrawn, 7).is_none());
     }
 }

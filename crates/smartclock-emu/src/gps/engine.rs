@@ -47,6 +47,9 @@ use crate::run::Flow;
 use crate::script::Injected;
 use crate::trace;
 
+#[cfg(feature = "mc683xx")]
+pub(crate) mod state;
+
 /// Milliseconds a second, the engine's clock's unit.
 const MILLISECONDS_PER_SECOND: u128 = 1000;
 /// The CR LF each frame ends with, which the tap leaves out.
@@ -199,16 +202,31 @@ fn tracking(engine: &OncoreEngine, record: &Record) -> bool {
         })
 }
 
+/// What the current second's record was made under, which it keeps
+/// until a second or a setting makes it again: an antenna taken off
+/// mid-second leaves it as it was.
+#[derive(Debug, Clone, Copy)]
+struct Recorded {
+    /// The engine's settings.
+    settings: Settings,
+    /// Whether the antenna was connected.
+    antenna: bool,
+}
+
 /// The synthetic engine.
 pub(crate) struct Synthetic<P = FarEnd> {
     /// Its end of DUART channel A.
     far: P,
+    /// How it was set up.
+    config: Config,
     /// The engine.
     engine: Held,
     /// What it is told each second.
     sky: Sky,
     /// The current second's record.
     record: Record,
+    /// What `record` was made under.
+    recorded: Recorded,
     /// The next second to begin, counted from power-up.
     next_second: u64,
     /// The second whose 1 PPS is next, counted from power-up.
@@ -245,12 +263,18 @@ impl<P: Port> Synthetic<P> {
     pub(crate) fn new(far: P, config: Config, tap: bool) -> Result<Self, EngineError> {
         let engine = Held::new(&config)?;
         let sky = Sky::new(config.position, config.start, config.leap_seconds)?;
-        let record = sky.record(0, &engine.settings());
+        let recorded = Recorded {
+            settings: engine.settings(),
+            antenna: sky.antenna(),
+        };
+        let record = sky.record(0, &recorded.settings);
         Ok(Self {
             far,
+            config,
             engine,
             sky,
             record,
+            recorded,
             next_second: 1,
             next_pulse: 1,
             hooks: Vec::new(),
@@ -441,7 +465,11 @@ impl<P: Port> Synthetic<P> {
     /// The record of second `n` from power-up made, under the engine's
     /// settings and the antenna now.
     fn make_record(&mut self, n: u64) {
-        self.record = self.sky.record(n, &self.engine.settings());
+        self.recorded = Recorded {
+            settings: self.engine.settings(),
+            antenna: self.sky.antenna(),
+        };
+        self.record = self.sky.record(n, &self.recorded.settings);
     }
 
     /// Sends a frame to the firmware.
@@ -459,6 +487,18 @@ impl<P: Port> Synthetic<P> {
     #[cfg(feature = "mc683xx")]
     pub(crate) fn port(&mut self) -> &mut P {
         &mut self.far
+    }
+
+    /// Its port, as it stands.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn far(&self) -> &P {
+        &self.far
+    }
+
+    /// The current second's record.
+    #[cfg(test)]
+    pub(crate) fn record(&self) -> &Record {
+        &self.record
     }
 
     /// Second `n`'s 1 PPS as the pulse settings place it: its start,

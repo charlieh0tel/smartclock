@@ -3448,7 +3448,7 @@ start would read as a TI past its holdover limit, and wait in holdover
 for good.
 
 Every peripheral on the board saves its state for the board's
-snapshot but the GPS engine: the stock chips their own
+snapshot but an FPGA running the LCA model: the stock chips their own
 (mc683xx's `docs/peripherals.md`); ours through
 `mc683xx_cpu32::cpu::state::Save` (`board/snapshot.rs`), under one
 format version for all of them:
@@ -3467,20 +3467,28 @@ format version for all of them:
 | `timeref-selector` | saves | the selector's input, power-up and the next second | the references |
 | `efc-monitor`, `clocked-efc-monitor` | saves | the EFC's volts, the warm-up's place, power-up and the next report; the clocked one's report going out and its clock | the rate, the period, `counts_per_efc` and the span |
 | `ocxo` | saves | its warm-up's place, the DAC's word, its aging, the noise's place, draws, white term, walk and next draw, the `ocxo-step` faults' steps, its history (each span's frequency and DAC word, which the truth record reads); the clock last driven on `out`, the next retune, a step not yet driven, the ovens' warm-up | its terms and its EFC DAC's and ADC's spans, which a restore checks, naming the one that differs; an oscillator about 170 times its frequency or faster does not save |
-| `oncore`, `furuno-gt74` | refuses | | |
+| `oncore`, `furuno-gt74` | saves, between a run's steps | the shared engine's own state (smartclock-gps's `serde` feature, under its `STATE_VERSION`); the next second and the next pulse; the antenna; what the current second's record was made under, the antenna then and the settings the record reads, from which a restore makes it again as it stood, not as the antenna now has it; the 1 PPS faults, the jitter's draws and the step, and when a fault last moved the pulse; silence; the line: when it is next free, the frames arriving, a write-gps not yet sent, and what a traced line has still to report, which a restore takes only into a traced part | the engine, its options, place, start, leap seconds and `--gps-change` changes, the position noise and the seed, the line's rate and frame, which a restore checks, naming the one that differs; a save refuses while what the firmware sent waits for the run to take it (`take_heard`) |
 
 A restore that refuses leaves the part as it was; one of a part whose
 state no run comes to (a bit past a report's, a warm-up of negative
 seconds, a design's logic on another design's part, an oscillator's
-history that is not continuous) is refused as
+history that is not continuous, a GPS engine's second 0, jitter none of
+whose draws are taken, its line's bytes out of order, an engine state of
+another `STATE_VERSION`) is refused as
 inconsistent, and so is one holding a count no run reaches: a tick
 more than a second past the last edge P7's history gives in board
 time, a cycle past those board time holds at twice the chip's clock
-rate, a second or report past board time's last, a P7 history whose frequency is more than twice off 10 MHz or
+rate, a second or report past board time's last, a GPS engine's second or
+pulse past it, a pulse step or jitter past a fault's, a P7 history whose frequency is more than twice off 10 MHz or
 whose phase its frequencies cannot reach from power-on.  So no
 snapshot a part takes overflows its arithmetic later.  What a run chooses, whether a sink reports its
-indicators, stays out.  So a whole board's `save` still refuses,
-naming its GPS engine.  The 1 PPS faults' jitter is the GPS engine
+indicators, stays out, as do the GPS engine's hooks, rebuilt with the
+part, and its tap.  So a hand-modeled board's whole `save` succeeds,
+and a board loaded from the same file and restored from it saves the
+same bytes and runs on alike; an LCA board's refuses, naming the LCA
+model.  An external engine (`--gps`) is the run's, not a part: the
+board saves without it, and the run's own save, not yet written, is to
+refuse it by name.  The 1 PPS faults' jitter is the GPS engine
 part's, not the oscillator's.
 A change to what a part saves bumps the format version: a test holds
 each part's snapshot of a fixed state to the digest recorded with the
@@ -3537,7 +3545,7 @@ answer goes out from there, each frame at its start bit.
 | Type | Parameters | Ports | Does |
 | ---- | ---------- | ----- | ---- |
 | `hp58503a-front-panel` | `report` (false) | `run`, `frame`, `key-time` to `key-shift` logic in | one 8-bit transfer a byte; `run` low holds it in reset, `frame` low frames a command (the latch's bits 7 and 6; "The boards"); a key pressed as its input goes low; the display traced with `report`, no port; a byte in flight while it is selected and has not had it |
-| `oncore` | `start` (RFC 3339), `protocol` (`motorola-binary`), `engine` (`b1121`, the six-channel VP B1121, `b4121`, the eight-channel VP B4121, `b4121-no-time-raim`, the B4121 with no `I` in its options, or `r5122`, the eight-channel UT Plus; `b1121`), which `--gps-engine` gives in place of the file's, `baud` (9600), `frame_bits` (10), `latitude`, `longitude`, `height` (within the Oncore's ranges, as `--gps-latitude` and the rest), `leap_seconds` (18), `tap` (false), `antenna` (true), whether its antenna is connected, which a power cycle carries; `answers` (true); `saved` (none), `58503a`, the configuration it powers up in | `rx` serial in, `tx` serial out, `pps` edge out | the synthetic engine: frames on `rx` answered on `tx` back to back at the line's rate; `pps` high 200 ms from each second (VP Oncore Engineering Notes, 6) |
+| `oncore` | `start` (RFC 3339), `protocol` (`motorola-binary`), `engine` (`b1121`, the six-channel VP B1121, `b4121`, the eight-channel VP B4121, `b4121-no-time-raim`, the B4121 with no `I` in its options, or `r5122`, the eight-channel UT Plus; `b1121`), which `--gps-engine` gives in place of the file's, `baud` (9600), `frame_bits` (10), `latitude`, `longitude`, `height` (within the Oncore's ranges, as `--gps-latitude` and the rest), `leap_seconds` (18), `tap` (false), `antenna` (true), whether its antenna is connected, which a power cycle carries; `answers` (true); `saved` (none), `58503a`, the configuration it powers up in | `rx` serial in, `tx` serial out, `pps` edge out | the synthetic engine: frames on `rx` answered on `tx` back to back at the line's rate; `pps` high 200 ms from each second (VP Oncore Engineering Notes, 6); saved and restored, its configuration checked |
 | `ocxo` | `hz` (10 MHz, the model's), `offset`, `aging`, `warm_up`, `efc_gain`, `white_fm`, `random_walk_fm` (where the file gives none, the model's firmware's G, the offset that puts it on frequency at the EFC the EEPROM's lifetime record holds ("The oscillator the EEPROM describes"), the others 0; the `--ocxo-*` given take their place), `warm_up_seconds` (0) and `warm_up_settled` (false), the warm-up's place at power-up, which a power cycle carries, `aging_seconds`, `noise_draws`, `random_walk` (each 0, the crystal a power cycle carries), `efc_vref_negative` (-5 V), `efc_vref_positive` (5 V), `adc_vref_volts` (5 V) | `efc` analog in, volts, `out` clock out, `outer_oven` logic in, `oven_current`, `oven_monitor`, `outer_oven_monitor` analog out, volts | "The oscillator"; `out` a clock net, the frequency in nanohertz from power-on and at each change, the EFC's, a noise draw, and each second while aging or warm-up move it; `outer_oven` not acted on; the ovens' monitors sampled as they warm; saved and restored, its configuration checked |
 | `temperature-sensor` | `adc_vref_volts` (5 V), `warm_up_seconds` (0) and `warm_up_settled` (false), the warm-up's place at power-up, which a power cycle carries | `out` analog out, volts | the temperature inside |
 | `supply-monitor` | `adc_vref_volts` (5 V) | `plus_15v`, `plus_5v`, `minus_15v`, and the Z3817A's `plus_12v_b` and `minus_12v_b`, analog out, volts | the supplies' monitors |

@@ -92,6 +92,11 @@ const SHAPES: &[(&str, u32, &str)] = &[
         "ba3327ea7e5267137cfa487efbf342bf75f042fb9214f3c73c960487d9f2517a",
     ),
     (
+        "furuno-gt74",
+        1,
+        "6703f47b70af75183161b9c26a9cea30e5931e5ed2e37014976d3bac8dad496f",
+    ),
+    (
         "hp58503a-front-panel",
         1,
         "000718ea4b88c28ec4750159b90b8b33f6effca66fbbd2ccf87fee50459d4675",
@@ -105,6 +110,11 @@ const SHAPES: &[(&str, u32, &str)] = &[
         "ocxo",
         1,
         "d7fcd827ba0908e02f4302ac69786cac842f734f51b3467102472de4f42d7c64",
+    ),
+    (
+        "oncore",
+        1,
+        "3a6044176db98261fd466417d60d131ab8ed9d0e52030c83a32cd2427a338fb1",
     ),
     (
         "pps-buffers",

@@ -1619,6 +1619,23 @@ and their evidence.
   range, so that a snapshot it takes cannot panic the run on; an
   oscillator about 170 times its frequency or faster, which no option means,
   does not save.
+- The synthetic GPS engine's snapshot holds the shared engine's own
+  state, taken and restored through smartclock-gps's `serde` feature
+  (`engine::state`, its `STATE_VERSION` checked by the engine), not a
+  replay of its inputs: a replay's log grows with the run, and a
+  partial one is unsafe.  The current second's record is not saved, as
+  smartclock-gps's `Record` has no `serde`, nor made again from the
+  engine and antenna as they stand, which an antenna taken off
+  mid-second leaves behind it; it is made again from what it was made
+  under, the antenna then and the settings the sky reads, and a save
+  that would not make it so refuses, so that a setting the sky comes
+  to read, or one changed without the record made again, cannot slip
+  by.  The engine's hooks are rebuilt with the part; what
+  they pass on is empty between a run's steps but what the firmware
+  sent, which a save refuses until the run has taken it, so that the
+  run's save takes it first.  Configuration, as the oscillator's, is
+  compared by name: the engine, its options, the place, start, leap
+  seconds, changes, position noise and seed.
 - The command line is checked once, into the run it asks for
   (`config.rs`, `RunConfig`), before either core runs; nothing after
   reads it.  A run starts from the command line's defaults
@@ -2969,9 +2986,9 @@ stands in for one.
   time, the 58503B, the Z3815A and the Z3816A to lock; the LCA model's
   wiring to the board, the Z3817A's (its internal
   1 PPS on P78, a second 1 PPS on P84 and no interval)
-  (`docs/emulator/fpga-codegen.md`, "Work left"); snapshots of the
-  GPS engine and the LCA model, and the run's own save and
-  restore around a board's (`docs/emulator.md`, "The mc683xx device
+  (`docs/emulator/fpga-codegen.md`, "Work left"); the LCA model's
+  snapshot, and the run's own save and
+  restore around a board's, which refuses an external engine (`--gps`) (`docs/emulator.md`, "The mc683xx device
   layer"); what a
   sync field changed from 3 does while it holds the divider (a pick in
   the model), and the interpolator's reading with the reference bit Low

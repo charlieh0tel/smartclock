@@ -274,9 +274,7 @@ impl<P: Port> Synthetic<P> {
     #[cfg(feature = "mc683xx")]
     pub(crate) fn set_position_noise(&mut self, noise: Option<PositionNoise>) {
         self.sky.set_position_noise(noise);
-        self.record = self
-            .sky
-            .record(self.next_second - 1, &self.engine.settings());
+        self.make_record(self.next_second - 1);
     }
 
     /// Its sky changed by `changes`, on a run that started at UTC
@@ -288,9 +286,7 @@ impl<P: Port> Synthetic<P> {
         changes: &[GpsChange],
     ) -> Result<(), ChangeError> {
         self.sky.set_changes(run_start, changes)?;
-        self.record = self
-            .sky
-            .record(self.next_second - 1, &self.engine.settings());
+        self.make_record(self.next_second - 1);
         Ok(())
     }
 
@@ -393,9 +389,7 @@ impl<P: Port> Synthetic<P> {
             let events = self.engine.receive(bytes, &self.record, at, &mut frames);
             if !events.is_empty() {
                 // a setting the sky acts on, from this second on
-                self.record = self
-                    .sky
-                    .record(self.next_second - 1, &self.engine.settings());
+                self.make_record(self.next_second - 1);
             }
         }
         // the seconds and the pulses passed, in their order, so that a
@@ -419,8 +413,7 @@ impl<P: Port> Synthetic<P> {
                     self.faults.passed();
                 }
                 _ if second <= now => {
-                    let n = self.next_second;
-                    self.record = self.sky.record(n, &self.engine.settings());
+                    self.make_record(self.next_second);
                     self.engine
                         .second(&self.record, Self::milliseconds(second), &mut frames);
                     self.next_second += 1;
@@ -443,6 +436,12 @@ impl<P: Port> Synthetic<P> {
         if !injected.is_empty() {
             self.inject(&injected);
         }
+    }
+
+    /// The record of second `n` from power-up made, under the engine's
+    /// settings and the antenna now.
+    fn make_record(&mut self, n: u64) {
+        self.record = self.sky.record(n, &self.engine.settings());
     }
 
     /// Sends a frame to the firmware.

@@ -30,7 +30,7 @@ pub(crate) struct Bounds {
 }
 
 /// @@Ad's latitude, -324,000,000 to 324,000,000 mas.
-const LATITUDE: Bounds = Bounds {
+pub(super) const LATITUDE: Bounds = Bounds {
     what: "latitude",
     unit: "degrees",
     least: -90.0,
@@ -39,7 +39,7 @@ const LATITUDE: Bounds = Bounds {
 };
 
 /// @@Ae's longitude, -648,000,000 to 648,000,000 mas.
-const LONGITUDE: Bounds = Bounds {
+pub(super) const LONGITUDE: Bounds = Bounds {
     what: "longitude",
     unit: "degrees",
     least: -180.0,
@@ -49,13 +49,19 @@ const LONGITUDE: Bounds = Bounds {
 
 /// @@Af's heights, the ellipsoid's and MSL, -100,000 to 1,800,000 cm
 /// each.
-const HEIGHT: Bounds = Bounds {
+pub(super) const HEIGHT: Bounds = Bounds {
     what: "height",
     unit: "m",
     least: -1000.0,
     greatest: 18_000.0,
     message: "@@Af",
 };
+
+/// The largest sigma of the synthetic engine's position noise, meters,
+/// either axis: a bound on a mistyped value, far past any receiver's
+/// spread, under which a draw leaves the ranges only at a pole or a
+/// range's end (`position_noise`).
+pub const MAX_POSITION_NOISE: f64 = 1000.0;
 
 /// The last power-up second the engine takes: the end of 2077, the
 /// last year @@Ac's date carries (VPCommands.pdf, Date, 1980 to 2077),
@@ -102,6 +108,9 @@ pub enum RangeError {
     /// A coordinate outside its range.
     #[error(transparent)]
     Outside(#[from] OutsideError),
+    /// A position noise's sigma that is not one.
+    #[error("{0} m is not a sigma of 0 to {MAX_POSITION_NOISE} m")]
+    Sigma(f64),
     /// A power-up time outside the engine's dates.
     #[error(
         "{start} is outside the Oncore's dates, from the GPS epoch {first} to {last} \
@@ -118,6 +127,27 @@ pub enum RangeError {
 }
 
 impl Bounds {
+    /// Its least.
+    pub(super) const fn least(&self) -> f64 {
+        self.least
+    }
+
+    /// Its greatest.
+    pub(super) const fn greatest(&self) -> f64 {
+        self.greatest
+    }
+
+    /// `value` held to the bounds.
+    pub(super) fn clamp(&self, value: f64) -> f64 {
+        value.clamp(self.least, self.greatest)
+    }
+
+    /// `value` taken round the bounds, as an angle is: their span added
+    /// or taken away until it is within them.
+    pub(super) fn wrap(&self, value: f64) -> f64 {
+        (value - self.least).rem_euclid(self.greatest - self.least) + self.least
+    }
+
     /// `value`, if within the bounds, `what` naming it if not.
     fn check(&'static self, what: &'static str, value: f64) -> Result<f64, OutsideError> {
         if (self.least..=self.greatest).contains(&value) {
@@ -197,6 +227,20 @@ pub fn parse_longitude(text: &str) -> Result<f64, RangeError> {
 /// `--gps-height`'s.
 pub fn parse_height(text: &str) -> Result<f64, RangeError> {
     Ok(height(text.parse()?)?)
+}
+
+/// A position noise's sigma, meters: 0 to `MAX_POSITION_NOISE`.
+pub(crate) fn sigma(meters: f64) -> Result<f64, RangeError> {
+    if (0.0..=MAX_POSITION_NOISE).contains(&meters) {
+        Ok(meters)
+    } else {
+        Err(RangeError::Sigma(meters))
+    }
+}
+
+/// `--gps-horizontal-noise`'s and `--gps-vertical-noise`'s.
+pub fn parse_sigma(text: &str) -> Result<f64, RangeError> {
+    sigma(text.parse()?)
 }
 
 /// `--gps-start`'s.

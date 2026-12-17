@@ -22,11 +22,13 @@
 //!
 //! `engine` holds the shared engine on the board's clock, `sky` is
 //! what it is told, `range` the position and power-up time it can be
-//! given, `scenario` the changes to the sky `--gps-change` gives, and
-//! `external` an engine elsewhere, `--gps`'s.
+//! given, `scenario` the changes to the sky `--gps-change` gives,
+//! `position_noise` the noise on its position, and `external` an engine
+//! elsewhere, `--gps`'s.
 
 pub mod engine;
 pub(crate) mod external;
+pub(crate) mod position_noise;
 pub(crate) mod pulse_faults;
 pub mod range;
 pub mod scenario;

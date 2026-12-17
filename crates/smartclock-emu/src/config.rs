@@ -183,6 +183,12 @@ pub struct SyntheticGps {
     pub leap_seconds: i8,
     /// The changes to its sky, `--gps-change`'s, in their order.
     pub changes: Vec<GpsChange>,
+    /// The sigma of the noise on its position's north and east, meters,
+    /// each: `--gps-horizontal-noise`'s, 0 for none.
+    pub horizontal_noise: f64,
+    /// The sigma of the noise on its heights, meters:
+    /// `--gps-vertical-noise`'s, 0 for none.
+    pub vertical_noise: f64,
 }
 
 impl SyntheticGps {
@@ -195,6 +201,11 @@ impl SyntheticGps {
             engine: model.gps_engine(),
             options: Options::DEFAULT,
         })
+    }
+
+    /// Whether its position is given noise.
+    fn noisy(&self) -> bool {
+        self.horizontal_noise != 0.0 || self.vertical_noise != 0.0
     }
 
     /// Whether its sky can be changed by its changes, as the engine
@@ -326,6 +337,8 @@ impl RunConfig {
                 start: range::start(start)?,
                 leap_seconds: GPS_LESS_UTC,
                 changes: Vec::new(),
+                horizontal_noise: 0.0,
+                vertical_noise: 0.0,
             },
             tap: false,
             indicators: false,
@@ -372,6 +385,9 @@ impl RunConfig {
             if !self.synthetic.changes.is_empty() {
                 return Err(ConfigError::GpsChangeOnUnicorn);
             }
+            if self.synthetic.noisy() {
+                return Err(ConfigError::GpsNoiseOnUnicorn);
+            }
             if let Some(traced) = self.trace.mc683xx_only() {
                 return Err(ConfigError::TraceOnUnicorn(traced));
             }
@@ -388,6 +404,15 @@ impl RunConfig {
                 return Err(ConfigError::GpsChangeWithoutEngine);
             }
             self.synthetic.check_changes(self.model)?;
+        }
+        if self.synthetic.noisy() && self.gps != GpsSource::Synthetic {
+            return Err(ConfigError::GpsNoiseWithoutEngine);
+        }
+        for sigma in [
+            self.synthetic.horizontal_noise,
+            self.synthetic.vertical_noise,
+        ] {
+            range::sigma(sigma)?;
         }
         Ok(())
     }
@@ -536,6 +561,16 @@ pub enum ConfigError {
     /// The synthetic engine's sky changed with no synthetic engine.
     #[error("--gps-change changes the synthetic engine's sky, and --gps puts an engine elsewhere")]
     GpsChangeWithoutEngine,
+    /// Noise on the synthetic engine's position on the Unicorn core,
+    /// whose engine takes none.
+    #[error("--gps-horizontal-noise and --gps-vertical-noise need the mc683xx core")]
+    GpsNoiseOnUnicorn,
+    /// Noise on the synthetic engine's position with no synthetic
+    /// engine.
+    #[error(
+        "--gps-horizontal-noise and --gps-vertical-noise move the synthetic engine's position, and --gps puts an engine elsewhere"
+    )]
+    GpsNoiseWithoutEngine,
     /// A trace the Unicorn core does not make, as `--trace` names it.
     #[error("--trace {0} needs the mc683xx core")]
     TraceOnUnicorn(&'static str),
@@ -701,6 +736,40 @@ mod tests {
         assert!(matches!(config.check(), Err(ConfigError::SpeedOnUnicorn)));
         config.speed = Speed::REAL_TIME;
         assert!(config.check().is_ok());
+    }
+
+    /// Noise on the synthetic engine's position is the mc683xx synthetic
+    /// engine's, each sigma 0 to the most.
+    #[test]
+    fn position_noise_is_the_mc683xx_synthetic_engines() {
+        let mut config = RunConfig::new(
+            PathBuf::from("image.bin"),
+            vec![0; FLASH_SIZE as usize],
+            Some(Model::Z3805A),
+            Eeprom::File {
+                path: PathBuf::from("eeprom.bin"),
+                dump: None,
+            },
+            jiff::Timestamp::UNIX_EPOCH + jiff::SignedDuration::from_hours(500_000),
+        )
+        .expect("a run");
+        config.core = Core::Mc683xx;
+        config.synthetic.vertical_noise = 10.0;
+        assert!(config.check().is_ok());
+        config.gps = GpsSource::External("127.0.0.1:0".to_owned());
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::GpsNoiseWithoutEngine)
+        ));
+        config.gps = GpsSource::Synthetic;
+        config.synthetic.horizontal_noise = -1.0;
+        assert!(config.check().is_err());
+        config.synthetic.horizontal_noise = 5.0;
+        config.core = Core::Unicorn;
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::GpsNoiseOnUnicorn)
+        ));
     }
 
     /// The GPS engine's model is the mc683xx board file's to choose:

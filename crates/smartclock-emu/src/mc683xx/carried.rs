@@ -102,7 +102,12 @@ impl Carried {
     /// not the chip's clocks, which run slow from each power-up and
     /// reset until the reset code sets SYNCR.
     pub(super) fn gps_start(&self, start: jiff::Timestamp) -> Result<jiff::Timestamp, Error> {
-        let seconds = self.epoch / Span::from_secs(1);
-        Ok(start.checked_add(jiff::SignedDuration::from_secs(i64::try_from(seconds)?))?)
+        Ok(start.checked_add(jiff::SignedDuration::from_secs(self.run_second()?))?)
+    }
+
+    /// The whole seconds of board time the run has come to at this
+    /// power-up, at which the synthetic engine's seconds start again.
+    pub(super) fn run_second(&self) -> Result<i64, Error> {
+        Ok(i64::try_from(self.epoch / Span::from_secs(1))?)
     }
 }

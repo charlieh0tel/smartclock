@@ -580,3 +580,46 @@ impl Drop for Emulator {
         let _ = self.child.wait();
     }
 }
+
+/// A byte on the GPS engine's line, as `--trace gps-serial` records it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LineByte {
+    /// Sent by the firmware, `dir=tx`, else by the engine.
+    pub(crate) sent: bool,
+    /// Its start bit on the run's board time, picoseconds.
+    pub(crate) at: u64,
+    /// The byte.
+    pub(crate) byte: u8,
+}
+
+/// The GPS engine's line's records in `trace`, in their order, each on
+/// the run's board time: a power-up's records' time since it, plus where
+/// its power-on reset's record puts it on the run's (docs/emulator.md,
+/// "Tracing").
+pub(crate) fn gps_line(trace: &[String]) -> Vec<LineByte> {
+    let field = |line: &str, key: &str| -> u64 {
+        line.split(' ')
+            .find_map(|field| field.strip_prefix(key)?.strip_prefix('='))
+            .and_then(|value| {
+                value.strip_prefix("0x").map_or_else(
+                    || value.parse().ok(),
+                    |hex| u64::from_str_radix(hex, 16).ok(),
+                )
+            })
+            .unwrap_or_else(|| panic!("{key} in {line}"))
+    };
+    let mut power_up = 0;
+    let mut bytes = Vec::new();
+    for line in trace {
+        if line.contains(" cause=PowerOn ") {
+            power_up = field(line, "run_time");
+        } else if line.starts_with("smartclock-emu: serial ") && line.contains(" port=gps ") {
+            bytes.push(LineByte {
+                sent: line.contains(" dir=tx "),
+                at: power_up + field(line, "time"),
+                byte: u8::try_from(field(line, "byte")).expect("a byte"),
+            });
+        }
+    }
+    bytes
+}

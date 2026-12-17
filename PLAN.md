@@ -1607,6 +1607,15 @@ and their evidence.
   so a power cycle keeps it; the script parser is untouched.  The
   antenna control stays a control, acting over the table.  mc683xx
   alone, as the controls are.
+- Position noise, `--gps-horizontal-noise` and `--gps-vertical-noise`,
+  is put on the sky's record, the one place every message of a second
+  takes its position from, before position hold replaces it, and in
+  smartclock-emu, not the shared engine or its fake receiver, which
+  other projects sign off.  Its draws are a fix's, numbered by the
+  engine's second from the run's start, at the fix's place in a
+  sequence of the run's seed (splitmix64 is a counter, so the place is
+  a skip), so the noise is the same for any image at a fix, and
+  turning it on moves no other stream.
 
 ### The emulator's indicators stay observable from outside
 

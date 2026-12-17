@@ -99,6 +99,16 @@ pub struct RunOptions {
     /// than once.
     #[arg(long, value_name = "CHANGE")]
     gps_change: Vec<GpsChange>,
+    /// With `--core mc683xx`, the sigma of white Gaussian noise on the
+    /// synthetic engine's latitude and on its longitude, each, meters on
+    /// the ground, drawn for each fix from `--seed`; none in position
+    /// hold (docs/emulator.md, "Position noise").
+    #[arg(long, value_name = "SIGMA", default_value_t = 0.0, value_parser = range::parse_sigma)]
+    gps_horizontal_noise: f64,
+    /// With `--core mc683xx`, the same on its height, meters, one draw
+    /// moving both its heights.
+    #[arg(long, value_name = "SIGMA", default_value_t = 0.0, value_parser = range::parse_sigma)]
+    gps_vertical_noise: f64,
     /// The seed of the board's modeled noise, the ADC's readings and the
     /// oscillator's: the same seed gives the same noise.
     #[arg(long, default_value_t = NOISE_SEED)]
@@ -204,6 +214,8 @@ impl RunOptions {
         config.synthetic.height = self.gps_height;
         config.synthetic.leap_seconds = self.gps_leap_seconds;
         config.synthetic.changes = self.gps_change;
+        config.synthetic.horizontal_noise = self.gps_horizontal_noise;
+        config.synthetic.vertical_noise = self.gps_vertical_noise;
         config.indicators = self.indicators;
         config.seed = self.seed;
         config.ocxo = OcxoTerms {

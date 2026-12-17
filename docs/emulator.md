@@ -16,7 +16,8 @@ A file this document names alone is found so:
 
 - Docs: `efc.md`, `ocxo.md`, `protocol.md`, `bench.md`,
   `hardware-investigations.md` and `board-atlas.html` are in `docs/`;
-  `scpi/NAME` is in `docs/scpi/`; the rest (`restart.md`,
+  `scpi/NAME` is in `docs/scpi/` and `emulator/NAME` in
+  `docs/emulator/`; the rest (`restart.md`,
   `structures.md`, `outputs.md`, `console.md`, `counter.md`,
   `interval.md`, `chip-selects.md`, `gps.md`, `58503a-3704.md`,
   `z3801a-3543.md`, `z3817a-3752.md`), with or without a leading

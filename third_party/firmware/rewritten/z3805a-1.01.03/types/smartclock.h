@@ -1538,10 +1538,10 @@ typedef struct efc_calibration_type {
  * slots' stride (nv_slot_valid, 0x43976 to 0x43980), its checksum
  * nv_checksum's (0x436da) over bytes 8 to 0x9f. */
 typedef struct nv_record {
-  char tag[2];         /* +0x00: "M1" (identification_tag, 0x43e7d) */
+  char tag[2];         /* +0x00: "S" (identification_tag, 0x34f6b) */
   uint16_t checksum;   /* +0x02 */
   int32_t sequence;    /* +0x04: one past the stored record's */
-  char revision[8];    /* +0x08: revision_text's, "3752" and NULs */
+  char revision[8];    /* +0x08: revision_text's, "1.01.03" (0x13048) */
   uint32_t packed[36]; /* +0x10: the settings packed into longs, then 0xff */
 } nv_record;
 

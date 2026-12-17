@@ -33487,9 +33487,11 @@ __asm__(
 /* 0002e00c */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* the DUART channel B device's init, device 0's function 0: creates drtR and drtW, "Unable to
-   create drtR" (from the Z3805A 3543B, by image_diff: changed, similar at 0.987) (from the 58503A
-   3704, by image_diff: relocated)
+/* the DUART's device init, device 0's function 0: resets both channels (0x2e07c to 0x2e09a), sets
+   channel A's mode and clock select (MR1A and MR2A at 0x200001, CSRA at 0x200003), channel B's
+   through duartb_mode_from_settings and duartb_baud_from_settings, and the shared registers from
+   duart_shadow, enables both channels (0x2e144, 0x2e14c), then creates drtR and drtW, "Unable to
+   create drtR"; row added by hand for the Z3815A 4010
    Not a C function (register; read): its arguments and results in registers.  Preserves: D0, D1,
    A0, A1.
    structures.md */
@@ -56110,9 +56112,9 @@ __asm__(
 
 /* WARNING: Removing unreachable block (ram,0x001028f6) */
 /* the installer's copy of kernel_init_checked, at 0x26316 plus 0xdc3e4 in this image, byte for
-   byte: sums the words from installer::0x1014d2 to installer_psos_call against
-   installer_kernel_checksum, then falls into installer_kernel_init (from the Z3805A 3543B, by
-   image_diff: identical) (from the 58503A 3704, by image_diff: identical)
+   byte: sums the words from installer::0x10151c to installer_psos_call (installer::0x102abc)
+   against installer_kernel_checksum, then falls into installer_kernel_init; row added by hand for
+   the Z3815A 4010
    Not a C function (exception; read): entered by the processor, not called. */
 
 __exception void installer_kernel_init_checked(void)

@@ -2212,7 +2212,7 @@ primary	piece	changed	fuzzy	0x2f434	piece_2f434	services/status	32	0x43510	24	1.
 primary	label	relocated	references	0x2f47c	status_register_layouts	data	154	0x43606	154		
 primary	label	changed	references	0x2f516	status_conditions	data	576	0x436a0	576	0.990	18 of 576 bytes differ, 6 outside pointers, first at +413
 primary	label	identical	references	0x30704	error_message_none	data	1	0x44b40	1		
-primary	label	identical	references	0x307a4	sample_values_defaults	data	148	0x44bea	148		
+primary	label	changed	references	0x307a4	sample_values_defaults	data	155	0x44bea	155	0.994	1 of 155 bytes differ, 1 outside pointers, first at +154
 primary	piece	identical	exact	0x307a4	piece_307a4	applications/scpi/handlers/douglas	8	0x44bea	8		
 primary	label	identical	bytes	0x307d4	gps_step_pps_check_0	data	8	0x44c1a	8		
 primary	label	identical	bytes	0x30826	gps_step_Cj_set	data	8	0x44c6c	8		

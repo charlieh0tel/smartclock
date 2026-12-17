@@ -53273,9 +53273,9 @@ __asm__(
 
 /* WARNING: Removing unreachable block (ram,0x001028f2) */
 /* the installer's copy of kernel_init_checked, at 0x25e4e plus 0xdc8a8 in this image, byte for
-   byte: sums the words from installer::0x1014d2 to installer_psos_call against
-   installer_kernel_checksum, then falls into installer_kernel_init (from the Z3805A 3543B, by
-   image_diff: identical) (from the 58503A 3704, by image_diff: identical)
+   byte: sums the words from installer::0x101518 to installer_psos_call (installer::0x102ab8)
+   against installer_kernel_checksum, then falls into installer_kernel_init; row added by hand for
+   the Z3816A 4001
    Not a C function (exception; read): entered by the processor, not called. */
 
 __exception void installer_kernel_init_checked(void)

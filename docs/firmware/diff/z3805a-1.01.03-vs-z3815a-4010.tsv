@@ -2265,7 +2265,7 @@ primary	label	changed	references	0x436a0	status_conditions	data	576	0x30fcc	576	
 primary	label	missing		0x438e0	sci_status_register_layouts	data	44				
 primary	label	identical	bytes	0x4390c	sci_status_conditions	data	156	0x30fcc	156		
 primary	label	identical	references	0x44b40	error_message_none	data	1	0x32244	1		
-primary	label	identical	references	0x44bea	sample_values_defaults	data	148	0x322e4	148		
+primary	label	changed	references	0x44bea	sample_values_defaults	data	178	0x322e4	178	0.927	15 of 178 bytes differ, 13 outside pointers, first at +154
 primary	piece	identical	exact	0x44bea	piece_44bea	applications/scpi/handlers/douglas	8	0x322e4	8		
 primary	label	missing		0x44c9e	retained_block_defaults	data	25				
 primary	label	changed	references	0x44cb8	nv_settings_defaults	data	207	0x323c2	207	0.705	66 of 207 bytes differ, 61 outside pointers, first at +28

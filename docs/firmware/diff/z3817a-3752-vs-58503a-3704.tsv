@@ -2045,7 +2045,7 @@ primary	piece	relocated	masked	0x2f434	piece_2f434	services/status	32	0x4022c	32
 primary	label	relocated	references	0x2f47c	status_register_layouts	data	154	0x40274	154		
 primary	label	changed	references	0x2f516	status_conditions	data	576	0x4030e	576	0.993	12 of 576 bytes differ, 4 outside pointers, first at +521
 primary	label	identical	references	0x30704	error_message_none	data	1	0x412fc	1		
-primary	label	identical	references	0x307a4	sample_values_defaults	data	148	0x4139c	148		
+primary	label	identical	references	0x307a4	sample_values_defaults	data	155	0x4139c	155		
 primary	piece	identical	exact	0x307a4	piece_307a4	applications/scpi/handlers/douglas	8	0x4139c	8		
 primary	label	identical	bytes	0x307d4	gps_step_pps_check_0	data	8	0x413cc	8		
 primary	label	identical	bytes	0x30826	gps_step_Cj_set	data	8	0x4141e	8		

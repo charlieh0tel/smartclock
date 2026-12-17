@@ -5,6 +5,7 @@ use std::error::Error as _;
 use std::path::PathBuf;
 
 use smartclock_emu::config::ConfigError;
+use smartclock_emu::run::SpeedError;
 use wasm_bindgen::JsError;
 use wasm_bindgen::JsValue;
 
@@ -48,6 +49,9 @@ pub enum Error {
     /// A clock reading that is no time.
     #[error("{0} ms is no clock reading: give a finite time, 0 or more")]
     Wall(f64),
+    /// A speed that is none.
+    #[error(transparent)]
+    Speed(#[from] SpeedError),
     /// A UTC reading that is no time jiff takes.
     #[error("{0} ms since 1970 is no UTC reading")]
     Utc(f64),

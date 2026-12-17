@@ -1,6 +1,7 @@
 //! The emulator's JavaScript API, through wasm-bindgen: an `Emulator`
 //! started from its arguments, its files and UTC now, stepped by
-//! `frame` from `requestAnimationFrame`, the panel page's requests
+//! `frame` from `requestAnimationFrame` at the speed `setSpeed` sets,
+//! the panel page's requests
 //! answered by `respond`, and the EEPROM's cells and protection given
 //! by `eeprom`;
 //! `onPanic`, where a panic is reported.  The trace's lines go to the
@@ -114,15 +115,44 @@ impl Emulator {
 
     /// A frame of the run, to the board time due by the page's clock
     /// reading `wall`, milliseconds (`performance.now()`, or the time
-    /// `requestAnimationFrame` gives), but no more than 50 ms of board
-    /// time, so that a tab hidden a while drops the time it missed.
-    /// The first frame runs nothing: it starts the pacing.
+    /// `requestAnimationFrame` gives), at the run's speed, but no more
+    /// than 50 ms of the clock's worth of board time, so that a tab
+    /// hidden a while drops the time it missed, and says how much; at
+    /// `max`, 20 ms of board time flat out, for the page to call again
+    /// while its frame has time left.  The first frame, and the first
+    /// after `setSpeed`, runs nothing: it starts the pacing.
     ///
     /// # Errors
     ///
     /// A reading that is no time, or a board that stalled or halted.
     pub fn frame(&mut self, wall: f64) -> Result<Frame, Error> {
-        Ok(self.emulator.frame(wall_of(wall)?)?.into())
+        let step = self.emulator.frame(wall_of(wall)?)?;
+        let seconds = self
+            .emulator
+            .run_time()
+            .map_or(0.0, |time| time.as_secs_f64());
+        Ok(Frame::of(step, seconds))
+    }
+
+    /// The run at `speed` from its next frame, kept across power cycles
+    /// and resets: `"max"`, as fast as the page runs it, or a number of
+    /// board seconds a second of the page's clock, as a string (`"1"`,
+    /// `"2.5"`), as `--speed` takes it.  The pacing starts again from
+    /// where the board is, so a slower speed does not catch up.
+    ///
+    /// # Errors
+    ///
+    /// A speed that is none.
+    #[wasm_bindgen(js_name = setSpeed)]
+    pub fn set_speed(&mut self, speed: &str) -> Result<(), Error> {
+        self.emulator.set_speed(speed.parse()?)
+    }
+
+    /// The run's speed, as `setSpeed` takes it.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn speed(&self) -> String {
+        self.emulator.speed().to_string()
     }
 
     /// The answer to the panel page's request: `method` (`GET`, `HEAD`,
@@ -184,7 +214,8 @@ impl Eeprom {
     }
 }
 
-/// What a frame left (Rust's `Step`).
+/// What a frame left (Rust's `Step`), and the board time it left the
+/// run at.
 #[wasm_bindgen]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Frame {
@@ -192,6 +223,10 @@ pub struct Frame {
     running: bool,
     /// How far the board is behind the page's clock, milliseconds.
     behind: f64,
+    /// The board time the frame's bound dropped, milliseconds.
+    dropped: f64,
+    /// Board time since the run's start, seconds.
+    seconds: f64,
 }
 
 #[wasm_bindgen]
@@ -211,18 +246,42 @@ impl Frame {
     pub fn behind(&self) -> f64 {
         self.behind
     }
+
+    /// The board time due by the page's clock that the frame's bound
+    /// dropped, milliseconds: zero but for a frame that ran its most
+    /// and had more due, a page that cannot keep up at the run's speed
+    /// or that was hidden.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn dropped(&self) -> f64 {
+        self.dropped
+    }
+
+    /// Board time since the run's start, seconds, as `/state`'s
+    /// `seconds`.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn seconds(&self) -> f64 {
+        self.seconds
+    }
 }
 
-impl From<Step> for Frame {
-    fn from(step: Step) -> Self {
+impl Frame {
+    /// What `step` left, the run at `seconds` of board time.
+    fn of(step: Step, seconds: f64) -> Self {
+        let milliseconds = |time: Duration| time.as_secs_f64() * MILLISECONDS_PER_SECOND;
         match step {
-            Step::Running { behind } => Self {
+            Step::Running { behind, dropped } => Self {
                 running: true,
-                behind: behind.as_secs_f64() * MILLISECONDS_PER_SECOND,
+                behind: milliseconds(behind),
+                dropped: milliseconds(dropped),
+                seconds,
             },
             Step::Ended => Self {
                 running: false,
                 behind: 0.0,
+                dropped: 0.0,
+                seconds,
             },
         }
     }

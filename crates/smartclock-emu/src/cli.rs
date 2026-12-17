@@ -15,6 +15,7 @@ use smartclock_emu::config::REPOSITORY_BOARDS;
 use smartclock_emu::config::RunConfig;
 use smartclock_emu::options::RunOptions;
 use smartclock_emu::run::Pacing;
+use smartclock_emu::run::Speed;
 
 /// Boot a SmartClock flash image in an emulator: the host port, DUART
 /// channel B, where SCPI and the pForth console are spoken, on standard
@@ -71,6 +72,12 @@ pub(crate) struct Cli {
     /// back to the wall clock's.
     #[arg(long)]
     deterministic: bool,
+    /// How fast the board's time goes against the wall clock's: a
+    /// number of board seconds a wall second, 1 by default, or `max`,
+    /// as fast as the host runs it; on mc683xx with the synthetic
+    /// engine (docs/emulator.md, "Time").
+    #[arg(long, value_name = "N|max", conflicts_with = "deterministic")]
+    speed: Option<Speed>,
     /// Copy what each port sends to standard error, a line at a time.
     #[arg(long)]
     tap: bool,
@@ -129,6 +136,7 @@ pub(crate) fn config(cli: Cli) -> Result<RunConfig> {
     } else {
         Pacing::Wall
     };
+    config.speed = cli.speed.unwrap_or_default();
     config.panel = cli.panel;
     config.trace.count_instructions = cli.count_instructions;
     config.check()?;
@@ -142,6 +150,7 @@ mod tests {
     use smartclock_emu::config::GpsSource;
     use smartclock_emu::config::HostPort;
     use smartclock_emu::config::RunConfig;
+    use smartclock_emu::run::Speed;
 
     use super::Cli;
 
@@ -200,6 +209,27 @@ mod tests {
                 .trace
                 .count_instructions
         );
+    }
+
+    #[test]
+    fn a_speed_is_a_paced_runs_with_the_synthetic_engine() {
+        assert_eq!(config(&[]).expect("a run").speed, Speed::REAL_TIME);
+        assert_eq!(
+            config(&["--speed", "max"]).expect("a run").speed,
+            Speed::Max
+        );
+        let error = config(&["--speed", "4", "--gps", "127.0.0.1:0"]).expect_err("refused");
+        assert!(error.to_string().contains("synthetic engine"), "{error}");
+        let refused = Cli::try_parse_from([
+            "smartclock-emu",
+            IMAGE,
+            "--eeprom",
+            "unused.bin",
+            "--speed",
+            "2",
+            "--deterministic",
+        ]);
+        assert!(refused.is_err(), "--speed with --deterministic");
     }
 
     #[test]

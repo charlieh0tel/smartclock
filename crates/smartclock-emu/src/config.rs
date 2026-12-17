@@ -30,6 +30,7 @@ use crate::gps::sky::FIRMWARE_DEFAULT;
 use crate::gps::sky::Sky;
 use crate::gps::sky::StartError;
 use crate::run::Pacing;
+use crate::run::Speed;
 use crate::trace::Tracing;
 
 /// Where the SCI is served unless `--sci` says.
@@ -70,6 +71,11 @@ pub struct RunConfig {
     pub indicators: bool,
     /// How the board's time keeps to the wall clock's.
     pub pacing: Pacing,
+    /// How fast a paced run's board time goes against the host's clock,
+    /// `--speed`, which the host may change as the run goes
+    /// (`mc683xx::Run::set_speed`); the mc683xx core only, with the
+    /// synthetic engine.
+    pub speed: Speed,
     /// The seed of the board's modeled noise.
     pub seed: u64,
     /// The oscillator's terms the run gives, over the board file's,
@@ -320,6 +326,7 @@ impl RunConfig {
             tap: false,
             indicators: false,
             pacing: Pacing::Wall,
+            speed: Speed::REAL_TIME,
             seed: NOISE_SEED,
             ocxo: OcxoTerms::default(),
             skip_warm_up: false,
@@ -334,7 +341,8 @@ impl RunConfig {
 
     /// The run, if its choices go together: the panel page, the EEPROM
     /// in memory, the skipped warm-up, the FPGA's design, the GPS
-    /// engine's model and the instruction count each on its own core, the time code turned off on a model that starts it, and
+    /// engine's model and the instruction count each on its own core, the time code turned off on a model that starts it, the
+    /// speed (`check_speed`), and
     /// the synthetic engine's position checked as a whole, its ellipsoid
     /// height too.
     pub fn check(&self) -> Result<(), ConfigError> {
@@ -369,6 +377,7 @@ impl RunConfig {
         if self.time_code_off && !self.model.starts_time_code() {
             return Err(ConfigError::TimeCodeNotStarted(self.model.name()));
         }
+        self.check_speed(self.speed)?;
         self.synthetic.config(self.model)?;
         if !self.synthetic.changes.is_empty() {
             if self.gps != GpsSource::Synthetic {
@@ -377,6 +386,23 @@ impl RunConfig {
             self.synthetic.check_changes(self.model)?;
         }
         Ok(())
+    }
+
+    /// Whether the run may go at `speed`: real time always; another
+    /// only paced, on mc683xx, with the synthetic engine, since the
+    /// external engine's 1 PPS keeps to the host's UTC.
+    pub(crate) fn check_speed(&self, speed: Speed) -> Result<(), ConfigError> {
+        if speed == Speed::REAL_TIME {
+            Ok(())
+        } else if self.core == Core::Unicorn {
+            Err(ConfigError::SpeedOnUnicorn)
+        } else if self.pacing == Pacing::Free {
+            Err(ConfigError::SpeedDeterministic)
+        } else if matches!(self.gps, GpsSource::External(_)) {
+            Err(ConfigError::SpeedWithExternalGps)
+        } else {
+            Ok(())
+        }
     }
 
     /// Where the SCI is served.
@@ -505,6 +531,20 @@ pub enum ConfigError {
     /// A trace the Unicorn core does not make, as `--trace` names it.
     #[error("--trace {0} needs the mc683xx core")]
     TraceOnUnicorn(&'static str),
+    /// A speed other than real time on the Unicorn core, which keeps to
+    /// the wall clock itself.
+    #[error("a speed other than 1 needs the mc683xx core")]
+    SpeedOnUnicorn,
+    /// A speed other than real time in the deterministic mode, which
+    /// runs flat out.
+    #[error("a speed other than 1 is a paced run's: --deterministic runs flat out")]
+    SpeedDeterministic,
+    /// A speed other than real time with the external engine, whose 1
+    /// PPS keeps to the host's UTC.
+    #[error(
+        "a speed other than 1 needs the synthetic engine: --gps's 1 PPS keeps to the host's clock"
+    )]
+    SpeedWithExternalGps,
     /// A model whose board the Unicorn core does not have, or an image
     /// of a revision with a board of its own.
     #[error(
@@ -551,6 +591,8 @@ mod tests {
     use crate::board::profile::Model;
     use crate::board::time::CPU_HZ;
     use crate::board::time::Cycles;
+    use crate::run::Pacing;
+    use crate::run::Speed;
 
     /// The FPGA's design is the mc683xx board file's to choose: Unicorn's
     /// board runs the hand model alone.
@@ -608,6 +650,44 @@ mod tests {
             config.check(),
             Err(ConfigError::TraceOnUnicorn("serial"))
         ));
+    }
+
+    /// A speed other than real time is a paced mc683xx run's with the
+    /// synthetic engine: refused on Unicorn, deterministic, and with
+    /// `--gps`, whose 1 PPS keeps to the host's UTC.
+    #[test]
+    fn a_speed_is_a_paced_mc683xx_runs_with_the_synthetic_engine() {
+        let mut config = RunConfig::new(
+            PathBuf::from("image.bin"),
+            vec![0; FLASH_SIZE as usize],
+            Some(Model::Z3805A),
+            Eeprom::File {
+                path: PathBuf::from("eeprom.bin"),
+                dump: None,
+            },
+            jiff::Timestamp::UNIX_EPOCH + jiff::SignedDuration::from_hours(500_000),
+        )
+        .expect("a run");
+        config.speed = Speed::Max;
+        config.core = Core::Mc683xx;
+        assert!(config.check().is_ok());
+        config.gps = GpsSource::External("127.0.0.1:0".to_owned());
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::SpeedWithExternalGps)
+        ));
+        assert!(config.check_speed(Speed::REAL_TIME).is_ok());
+        config.gps = GpsSource::Synthetic;
+        config.pacing = Pacing::Free;
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::SpeedDeterministic)
+        ));
+        config.pacing = Pacing::Wall;
+        config.core = Core::Unicorn;
+        assert!(matches!(config.check(), Err(ConfigError::SpeedOnUnicorn)));
+        config.speed = Speed::REAL_TIME;
+        assert!(config.check().is_ok());
     }
 
     /// The GPS engine's model is the mc683xx board file's to choose:

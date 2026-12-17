@@ -1757,8 +1757,22 @@ and Chromium.
   options every host takes parsed by clap from the library
   (`options::RunOptions`).  The page is the native panel page, its
   `ask` handed to the run by `smartclockAsk`, not a page of its own.
-- A frame runs at most 50 ms of board time: a tab that was hidden
-  drops the time it missed, where the native binary catches up.
+- A frame runs at most 50 ms of the page's clock's worth of board
+  time at the run's speed: a tab that was hidden drops the time it
+  missed, where the native binary catches up, and the frame says how
+  much it dropped, so the page can show a tab that cannot keep up
+  rather than run slow in silence.
+- The speed is the run's (`mc683xx::Run::set_speed`, `--speed`),
+  mc683xx's own pacing factor (`Pacing::Scaled`, `Unpaced` for
+  `max`), not a scaled clock in the page: the page's clock stays the
+  wall's, which the console's typist lease and the pacing both read,
+  and mc683xx's pacer starts again at a change of factor, so real time
+  after a fast stretch does not catch up.  The board crate re-anchors
+  on every change, so no pacing of our own was written.  At `max` a
+  frame is bounded by board time, not wall time, which the run cannot
+  read; the page calls again while its display frame has time left.
+  Refused with the external engine, whose 1 PPS keeps to the host's
+  UTC, and on Unicorn, which is frozen.
 - The EEPROM's cells and protection are kept in the browser's storage
   and the next visit starts from them; a location is asked for only on a click.
 - The page is the 58503A's alone for now: the loader names its files.

@@ -23,6 +23,7 @@ use smartclock_emu::mc683xx::Run;
 use smartclock_emu::mc683xx::Step;
 use smartclock_emu::options::RunOptions;
 use smartclock_emu::panel::routes::Shared;
+use smartclock_emu::run::Speed;
 
 use crate::error::Error;
 use crate::host::Browser;
@@ -35,14 +36,19 @@ const BOARDS: &str = "boards";
 /// the page's requests are answered in the page.
 const PAGE: &str = "page";
 
-/// The most board time a frame runs, milliseconds: three of a 60 Hz
-/// display's frames, so that a board fallen behind catches up, but a
-/// tab that was hidden, whose frames stopped, drops the time it missed
-/// rather than running it all at once.
-const FRAME_LIMIT_MS: u64 = 50;
+/// The most a frame runs, milliseconds of the page's clock at the run's
+/// speed: three of a 60 Hz display's frames, so that a board fallen
+/// behind catches up, but a tab that was hidden, whose frames stopped,
+/// drops the time it missed rather than running it all at once.
+const FRAME_LIMIT_MS: f64 = 50.0;
+
+/// The board time a frame runs at `Speed::Max`, milliseconds: a slice
+/// of a display's frame's work, the page calling again while its frame
+/// has time left.
+const FLAT_OUT_FRAME_MS: f64 = 20.0;
 
 /// Picoseconds a millisecond, as the board counts its time.
-const PICOSECONDS_PER_MILLISECOND: u64 = 1_000_000_000;
+const PICOSECONDS_PER_MILLISECOND: f64 = 1e9;
 
 /// The command line a browser's run takes: the image by its path among
 /// the files given, the EEPROM's protection kept, and the options every
@@ -125,19 +131,45 @@ impl Emulator {
     }
 
     /// A frame of the run, to the board time due by the page's clock
-    /// reading `wall`, from its own origin, but no more than
-    /// `FRAME_LIMIT_MS` of board time.  A reading before the last is
-    /// taken as the last.  The first frame runs nothing: it starts the
-    /// pacing.
+    /// reading `wall`, from its own origin, at the run's speed, but no
+    /// more than `FRAME_LIMIT_MS` of the clock's worth of board time; at
+    /// `Speed::Max`, `FLAT_OUT_FRAME_MS` of board time flat out.  A
+    /// reading before the last is taken as the last.  The first frame,
+    /// and the first after a change of speed, runs nothing: it starts
+    /// the pacing.
     ///
     /// # Errors
     ///
     /// The board stalled or halted.
     pub fn frame(&mut self, wall: Duration) -> Result<Step, Error> {
         self.wall = self.wall.max(wall);
-        Ok(self
-            .run
-            .step_frame(self.wall, FRAME_LIMIT_MS * PICOSECONDS_PER_MILLISECOND)?)
+        let most = match self.run.speed() {
+            Speed::Times(factor) => FRAME_LIMIT_MS * f64::from(factor),
+            Speed::Max => FLAT_OUT_FRAME_MS,
+        };
+        // a frame's board time, whole picoseconds; past u64's, all of them
+        let picoseconds = (most * PICOSECONDS_PER_MILLISECOND) as u64;
+        Ok(self.run.step_frame(self.wall, picoseconds)?)
+    }
+
+    /// The run at `speed` from its next frame (`Run::set_speed`).
+    ///
+    /// # Errors
+    ///
+    /// A speed the run cannot go at.
+    pub fn set_speed(&mut self, speed: Speed) -> Result<(), Error> {
+        Ok(self.run.set_speed(speed)?)
+    }
+
+    /// The run's speed.
+    #[must_use]
+    pub fn speed(&self) -> Speed {
+        self.run.speed()
+    }
+
+    /// Board time since the run's start; none once the run has failed.
+    pub fn run_time(&mut self) -> Option<Duration> {
+        self.run.run_time()
     }
 
     /// The answer to the page's `request`, at the page's clock's latest

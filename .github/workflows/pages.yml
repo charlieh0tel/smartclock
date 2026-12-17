@@ -43,7 +43,8 @@ jobs:
       # Z3809A's pages, and the Capstone of tools/firmware/figures_58501a.py,
       # which checks the 58501A prototype's page's figures first, as
       # tools/firmware/figures_z3809a.py checks the Z3809A's, with
-      # tools/firmware/image_diff.py and the m68k binutils above; uv is
+      # tools/firmware/image_diff.py and the m68k binutils above, and
+      # Icarus Verilog for the Z3809A's FPGA; uv is
       # firmware.yml's pin.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:

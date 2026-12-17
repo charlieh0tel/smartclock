@@ -378,10 +378,11 @@ check-58501a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 
 # The figures docs/firmware/z3809a.md quotes, recomputed as
 # check-58501a-figures recomputes the 58501A prototype's, and its paths table
-# and counts from tools/firmware/image_diff.py against the Z3801A 3543.
-# Needs uv, node, git, cargo and m68k-linux-gnu binutils.  The
-# z3809a-prototype page runs it first, so .github/workflows/pages.yml's
-# build does.
+# and counts from tools/firmware/image_diff.py against the Z3801A 3543,
+# and its FPGA's simulated figures from Icarus Verilog, a few minutes'
+# run.  Needs uv, node, git, cargo, m68k-linux-gnu binutils and
+# iverilog.  The z3809a-prototype page runs it first, so
+# .github/workflows/pages.yml's build does.
 .PHONY: check-z3809a-figures
 check-z3809a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))

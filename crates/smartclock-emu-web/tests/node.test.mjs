@@ -147,6 +147,7 @@ test("the speed the page sets is the run's, a frame's bound scaled with it and w
     assert.equal(emulator.speed, "1");
     assert.throws(() => emulator.setSpeed("fast"), /no speed "fast"/);
     assert.throws(() => emulator.setSpeed("0"), /above 0/);
+    assert.throws(() => emulator.setSpeed("1000000"), /at most 59/);
     emulator.setSpeed("2");
     assert.equal(emulator.speed, "2");
     const frame = (wall) => {

@@ -73,9 +73,9 @@ pub(crate) struct Cli {
     #[arg(long)]
     deterministic: bool,
     /// How fast the board's time goes against the wall clock's: a
-    /// number of board seconds a wall second, 1 by default, or `max`,
-    /// as fast as the host runs it; on mc683xx with the synthetic
-    /// engine (docs/emulator.md, "Time").
+    /// number of board seconds a wall second, 1 by default, at most 59,
+    /// or `max`, as fast as the host runs it; on mc683xx with the
+    /// synthetic engine (docs/emulator.md, "Time").
     #[arg(long, value_name = "N|max", conflicts_with = "deterministic")]
     speed: Option<Speed>,
     /// Copy what each port sends to standard error, a line at a time.

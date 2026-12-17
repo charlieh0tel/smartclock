@@ -53,9 +53,8 @@ const TAKING_OVER = ["antenna-off", "antenna-on", "power-cycle", "reset"];
 const encoder = new TextEncoder();
 
 // What the loader reports, for a test, or a curious console: the
-// frames run, how far the board was behind the page's clock after the
-// last, milliseconds, why the run stopped, if it has, the speed set,
-// the speed achieved, and the default sequence's phase.
+// frames run, why the run stopped, if it has, the speed set, the speed
+// achieved, and the default sequence's phase.
 const stats = { frames: 0, stopped: null, speed: REAL_TIME, achieved: null, phase: null };
 globalThis.smartclockWeb = stats;
 

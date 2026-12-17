@@ -26,7 +26,6 @@ use std::time::Duration;
 use std::time::Instant;
 
 use crate::board::front_panel::Key;
-#[cfg(not(target_family = "wasm"))]
 use crate::board::time::CPU_HZ;
 use crate::board::time::Cycles;
 use crate::names::Named as _;
@@ -43,7 +42,6 @@ const AHEAD: Duration = Duration::from_millis(20);
 /// says so.
 pub(crate) const BEHIND: Duration = Duration::from_secs(1);
 /// Nanoseconds a second.
-#[cfg(not(target_family = "wasm"))]
 const NANOSECONDS_PER_SECOND: u128 = 1_000_000_000;
 
 /// Something that runs off the board on its clock.
@@ -139,20 +137,29 @@ pub enum Pacing {
     Free,
 }
 
-/// Board seconds a wall second, for `Speed::Times`: finite and above 0.
+/// Board seconds a wall second, for `Speed::Times`: above 0 and at
+/// most `Factor::MOST`.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Factor(f64);
 
 impl Factor {
     /// A board second a wall second.
     pub const REAL_TIME: Self = Self(1.0);
+
+    /// The fastest factor: the whole nanoseconds of a cycle of the
+    /// chip's system clock, 59.  A paced frame ends at a script's step
+    /// on the host's clock, to its nanosecond, which is as many
+    /// nanoseconds of board time as the factor, so up to this a step is
+    /// taken within a cycle of its time, and past it later still, the
+    /// run no longer the deterministic one's.  `Speed::Max` goes faster.
+    pub const MOST: f64 = (NANOSECONDS_PER_SECOND / CPU_HZ as u128) as f64;
 }
 
 impl TryFrom<f64> for Factor {
     type Error = SpeedError;
 
     fn try_from(factor: f64) -> Result<Self, SpeedError> {
-        if factor.is_finite() && factor > 0.0 {
+        if factor > 0.0 && factor <= Self::MOST {
             Ok(Self(factor))
         } else {
             Err(SpeedError::Factor(factor))
@@ -221,8 +228,12 @@ pub enum SpeedError {
     /// Neither `max` nor a number.
     #[error("no speed {0:?}: give max or a number of board seconds a wall second")]
     Text(String),
-    /// A number not finite, or not above 0.
-    #[error("speed {0}: give a finite number of board seconds a wall second, above 0")]
+    /// A number not above 0, or past `Factor::MOST`.
+    #[error(
+        "speed {0}: give a number of board seconds a wall second, above 0 and at most {most}, \
+         or max",
+        most = Factor::MOST
+    )]
     Factor(f64),
 }
 
@@ -337,7 +348,13 @@ mod tests {
             "fast".parse::<Speed>(),
             Err(SpeedError::Text("fast".to_owned()))
         );
-        for text in ["0", "-1", "inf", "NaN"] {
+        assert_eq!(
+            "59".parse(),
+            Ok(Speed::Times(
+                Factor::try_from(Factor::MOST).expect("the most")
+            ))
+        );
+        for text in ["0", "-1", "inf", "NaN", "60", "1e6"] {
             assert!(
                 matches!(text.parse::<Speed>(), Err(SpeedError::Factor(_))),
                 "{text}"

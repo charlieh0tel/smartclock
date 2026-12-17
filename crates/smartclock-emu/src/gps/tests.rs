@@ -976,6 +976,18 @@ fn changes_that_cannot_be_are_refused_naming_the_change() {
             &["signal=4:none at=20", "set=4 at=10"],
             ChangeError::AfterSet { change: 1, prn: 4 },
         ),
+        (
+            &["step=9223372036854775807"],
+            ChangeError::StepOutOfRange { change: 1 },
+        ),
+        (
+            &["step=-2000000000"],
+            ChangeError::StepOutOfRange { change: 1 },
+        ),
+        (
+            &["step=1000000000 at=20", "step=1000000000 at=10"],
+            ChangeError::StepOutOfRange { change: 1 },
+        ),
     ] {
         assert_eq!(changed_sky(0, texts).err(), Some(expected), "{texts:?}");
     }

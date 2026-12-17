@@ -151,13 +151,29 @@ pub(crate) fn height(meters: f64) -> Result<f64, OutsideError> {
     Ok(meters)
 }
 
-/// A power-up time: to the second, from the GPS epoch to `LAST_START`.
-pub(crate) fn start(time: Timestamp) -> Result<Timestamp, RangeError> {
+/// The engine's dates, UTC: the GPS epoch to `LAST_START`.
+fn dates() -> Result<(Timestamp, Timestamp), jiff::Error> {
     let epoch = GpsSeconds::EPOCH
         .to_utc(Seconds(0))
         .map_or(0, |utc| utc.since_epoch().0);
-    let first = Timestamp::from_second(epoch)?;
-    let last: Timestamp = LAST_START.parse()?;
+    Ok((Timestamp::from_second(epoch)?, LAST_START.parse()?))
+}
+
+/// Whether GPS time `time`, GPS time `leap_seconds` ahead of UTC, is
+/// within the engine's dates, as a power-up time must be (`start`).
+pub(crate) fn within_dates(time: GpsSeconds, leap_seconds: Seconds<i8>) -> bool {
+    let utc = time
+        .to_utc(leap_seconds)
+        .and_then(|utc| Timestamp::from_second(utc.since_epoch().0).ok());
+    match (utc, dates()) {
+        (Some(utc), Ok((first, last))) => (first..=last).contains(&utc),
+        _ => false,
+    }
+}
+
+/// A power-up time: to the second, from the GPS epoch to `LAST_START`.
+pub(crate) fn start(time: Timestamp) -> Result<Timestamp, RangeError> {
+    let (first, last) = dates()?;
     if !(first..=last).contains(&time) {
         return Err(RangeError::Start {
             start: time,

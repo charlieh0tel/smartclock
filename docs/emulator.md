@@ -1038,10 +1038,15 @@ one of two modes:
 
   On mc683xx a paced run has a speed, real time by default:
   `--speed N` keeps the board to N board seconds a wall second
-  (mc683xx's `Pacing::Scaled`), and `--speed max` runs it as fast as
+  (mc683xx's `Pacing::Scaled`), N above 0 and at most 59, and
+  `--speed max` runs it as fast as
   the host can, never waiting (`Pacing::Unpaced`), a frame then ending
   at the run's next own time (a script's step, the run's end) as a
-  deterministic slice does.  A browser's page sets it as the run goes
+  deterministic slice does.  The bound is the chip's cycle: a paced
+  frame ends at a script's step on the host's clock, to its
+  nanosecond, so the step is taken up to N ns of board time late, and
+  59, the whole nanoseconds of a 59.6 ns cycle, keeps it within one;
+  a faster run is `max`'s.  A browser's page sets it as the run goes
   ("In a browser").  The speed is the run's, kept across a power cycle
   and a reset; a change starts the pacing again from where the board
   is, so going back to real time after a faster speed does not catch
@@ -2567,8 +2572,12 @@ Each change is checked with the others before the run starts, and the
 command line refused naming the change by its place among the options
 (`--gps-change 2: ...`): an instant before `--gps-start`; a leap second
 whose midnight is not after its announcement, or a second leap second,
-which the shared scenario refuses (`TableError`); a PRN not in the sky,
-or one changed after it has set.  The changes are mc683xx's, as the
+which the shared scenario refuses (`TableError`); a step that, with
+the steps before it, puts the engine's clock at its instant outside
+the dates a power-up may be given, the GPS epoch to the end of 2077
+(`--gps-start`), which @@Ac's date carries, and short of GPS time's
+count's end, past which the scenario falls silent and every change
+with it; a PRN not in the sky, or one changed after it has set.  The changes are mc683xx's, as the
 controls are: Unicorn refuses them, as it does `--gps-engine`, and so
 does `--gps`, which has no synthetic engine.
 

@@ -2242,6 +2242,12 @@ doc = "Port 1 data bits."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-81"
   evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":SYSTem:COMMunicate:SERial1:BITS?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A"]
+  cite = "firmware image z3801a-3543.bin, command tree; also z3805a-3543b.bin, z3805a-1.01.03.bin, z3815a-4010.bin, z3816a-4001.bin and z3817a-3752.bin"
+  evidence = "firmware"
 
 [[command]]
 id = "comm_stop_bits"
@@ -2253,6 +2259,12 @@ doc = "Port 1 stop bits."
   response = "int"
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-84"
+  evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":SYSTem:COMMunicate:SERial1:SBITs?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A"]
+  cite = "firmware image z3801a-3543.bin, command tree; also z3805a-3543b.bin, z3805a-1.01.03.bin, z3815a-4010.bin, z3816a-4001.bin and z3817a-3752.bin"
   evidence = "firmware"
 
 [[command]]

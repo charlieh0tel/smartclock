@@ -39,7 +39,7 @@ uint32_t scpi_task_create(uint32_t priority) {
 
 /* Closes the SCPI port; sci_scpi_task calls it when scpi_interpret returns
  * (0x390ae). */
-void scpi_session_close(void) { scpi_port_close(); }
+void sci_scpi_session_close(void) { scpi_port_close(); }
 
 /* The source a command's input port gives: always the SCI's, where the
  * 58503A's gives 0 (0x39480). */

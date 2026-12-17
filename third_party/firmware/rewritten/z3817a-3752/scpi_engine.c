@@ -77,7 +77,7 @@ uint32_t scpi_task_create(uint32_t priority) {
 
 /* Closes the session's port, the SCI, device 0, here (0x396ee), the
  * Z3815A's DUART channel B. */
-void scpi_session_close(void) { scpi_port_close(); }
+void sci_scpi_session_close(void) { scpi_port_close(); }
 
 /* Reports a query's failure, the condition code, for the source its
  * input gives, and clears its query word, so that scpi_interpret

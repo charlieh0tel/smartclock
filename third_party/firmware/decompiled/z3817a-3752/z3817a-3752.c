@@ -7477,10 +7477,10 @@ extern robin_overflow_counts robin_overflows[2]; /* 00102f38 */
 extern scpi_staged_values scpi_staged[2]; /* 00102f68 */
 extern scpi_block robin_blocks[2]; /* 00102f80 */
 extern scpi_array robin_arrays[2]; /* 00102f90 */
-extern char scpi_echo_text[255]; /* 00102fa0 */
+extern char sci_scpi_echo_text[255]; /* 00102fa0 */
 extern port_error_report sci_scpi_error_reports[4]; /* 001030a0 */
-extern uint8_t scpi_prompt_enabled; /* 001030b0 */
-extern int32_t scpi_last_input; /* 001030b2 */
+extern uint8_t sci_scpi_prompt_enabled; /* 001030b0 */
+extern int32_t sci_scpi_last_input; /* 001030b2 */
 extern int16_t scpi_input_repeat; /* 001030b6 */
 extern uint8_t status_byte; /* 001030b8 */
 extern uint8_t service_request_enable; /* 001030b9 */
@@ -7491,7 +7491,7 @@ extern char scpi_prompt_text[10]; /* 001031c2 */
 extern uint8_t sci_scpi_echo_length; /* 001031cd */
 extern scpi_language_choice scpi_language; /* 001031ce */
 extern char scpi_alarm_text[26]; /* 001031d0 */
-extern char scpi_echo_response[255]; /* 001031ea */
+extern char sci_scpi_echo_response[255]; /* 001031ea */
 extern uint8_t robin_keyword_code; /* 001032ea */
 extern robin_point_record robin_points[2]; /* 001032ec */
 extern uint8_t status_request_service; /* 0010342c */
@@ -8833,10 +8833,14 @@ __asm__(".set sci, 0x00103948");
 __asm__(".set sci_exchanges, 0x0010380e");
 __asm__(".set sci_ring, 0x00103846");
 __asm__(".set sci_scpi_echo_length, 0x001031cd");
+__asm__(".set sci_scpi_echo_response, 0x001031ea");
+__asm__(".set sci_scpi_echo_text, 0x00102fa0");
 __asm__(".set sci_scpi_error_reports, 0x001030a0");
 __asm__(".set sci_scpi_input_end, 0x001031be");
 __asm__(".set sci_scpi_input_line, 0x001030ba");
 __asm__(".set sci_scpi_input_next, 0x001031ba");
+__asm__(".set sci_scpi_last_input, 0x001030b2");
+__asm__(".set sci_scpi_prompt_enabled, 0x001030b0");
 __asm__(".set sci_scpi_status_model, 0x00103434");
 __asm__(".set sci_settings, 0x0010249e");
 __asm__(".set sci_settings_defaults, 0x0004153a");
@@ -8858,13 +8862,10 @@ __asm__(".set scpi_action_self_test, 0x00045da8");
 __asm__(".set scpi_action_temporary_hold, 0x00045da2");
 __asm__(".set scpi_alarm_text, 0x001031d0");
 __asm__(".set scpi_char_classes, 0x000372ca");
-__asm__(".set scpi_echo_response, 0x001031ea");
-__asm__(".set scpi_echo_text, 0x00102fa0");
 __asm__(".set scpi_error_messages, 0x00038430");
 __asm__(".set scpi_input_end_code, 0x0003915e");
 __asm__(".set scpi_input_repeat, 0x001030b6");
 __asm__(".set scpi_language, 0x001031ce");
-__asm__(".set scpi_last_input, 0x001030b2");
 __asm__(".set scpi_message_end_code, 0x0003915a");
 __asm__(".set scpi_multipliers, 0x0003760c");
 __asm__(".set scpi_normalize_exponents, 0x00034c22");
@@ -8940,7 +8941,6 @@ __asm__(".set scpi_param_field_577_set, 0x000443ea");
 __asm__(".set scpi_parameter_kind_errors, 0x000374a8");
 __asm__(".set scpi_powers_of_ten, 0x0003518c");
 __asm__(".set scpi_powers_of_ten_64, 0x00035614");
-__asm__(".set scpi_prompt_enabled, 0x001030b0");
 __asm__(".set scpi_prompt_text, 0x001031c2");
 __asm__(".set scpi_response_begin_code, 0x00039156");
 __asm__(".set scpi_response_lists, 0x00102eb8");
@@ -10237,13 +10237,13 @@ void robin_store(scpi_array_record *response,int16_t *points,int32_t count,data_
                 request_source source);
 int32_t scpi_query_failed(status_condition_code code,scpi_call *call);
 uint8_t rtcm_supported(void);
-void scpi_prompt_set(uint8_t enabled);
-uint8_t scpi_prompt_get(void);
+void sci_scpi_prompt_set(uint8_t enabled);
+uint8_t sci_scpi_prompt_get(void);
 scpi_port * scpi_console_port(void);
 void scpi_prompt(int32_t param_1);
 scpi_port * sci_scpi_session_init(void);
 scpi_port * sci_scpi_port(void);
-void scpi_session_close(void);
+void sci_scpi_session_close(void);
 int32_t scpi_console_return_zero(void);
 int32_t scpi_console_read(scpi_port *port,uint8_t *buffer,int32_t length);
 int16_t console_port_read(void);
@@ -36292,10 +36292,10 @@ __asm__(
 /* rtcm_supported: rewritten in scpi_misc.c */
 
 /* 0003962c */
-/* scpi_prompt_set: rewritten in scpi_port.c */
+/* sci_scpi_prompt_set: rewritten in scpi_port.c */
 
 /* 00039636 */
-/* scpi_prompt_get: rewritten in scpi_port.c */
+/* sci_scpi_prompt_get: rewritten in scpi_port.c */
 
 /* 0003963e */
 /* scpi_console_port: rewritten in scpi_port.c */
@@ -36310,7 +36310,7 @@ __asm__(
 /* sci_scpi_port: rewritten in scpi_port.c */
 
 /* 000396ee */
-/* scpi_session_close: rewritten in scpi_engine.c */
+/* sci_scpi_session_close: rewritten in scpi_engine.c */
 
 /* 000396f6 */
 /* scpi_console_return_zero: rewritten in scpi_port.c */

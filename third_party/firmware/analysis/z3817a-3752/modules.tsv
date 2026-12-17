@@ -515,7 +515,7 @@
 0x2864a	selftest_print_failure	applications/selftest
 0x230c6	scpi_task_start	applications/scpi/engine	root_task starts the SCPI task through spoo_run
 0xf4d4	scpi_task_create	applications/scpi/engine
-0x396ee	scpi_session_close	applications/scpi/engine
+0x396ee	sci_scpi_session_close	applications/scpi/engine
 0x3655e	scpi_context_init	applications/scpi/engine
 0x38df6	scpi_interpret	applications/scpi/engine
 0x36594	scpi_parse_message_unit	applications/scpi/engine
@@ -1236,8 +1236,8 @@
 0x40de0	scpi_query_SYSTem_COMMunicate_ALARm_PROMpt	applications/scpi/handlers/system	row added by hand for the 58503A 3704
 0x40f64	scpi_set_SYSTem_COMMunicate_ALARm_RECeive_PACE	applications/scpi/handlers/system	row added by hand for the 58503A 3704
 0x41222	scpi_set_SYSTem_PON	applications/scpi/handlers/system	row added by hand for the 58503A 3704
-0x3962c	scpi_prompt_set	applications/scpi/port	row added by hand for the 58503A 3704
-0x39636	scpi_prompt_get	applications/scpi/port	row added by hand for the 58503A 3704
+0x3962c	sci_scpi_prompt_set	applications/scpi/port	row added by hand for the 58503A 3704
+0x39636	sci_scpi_prompt_get	applications/scpi/port	row added by hand for the 58503A 3704
 0x398bc	status_update_rqs	applications/scpi/port	IEEE 488.2's status byte; row added by hand for the 58503A 3704
 0x39958	port_status_report	applications/scpi/port	the port layer; row added by hand for the 58503A 3704
 0x39982	port_report_errors	applications/scpi/port	the port layer; row added by hand for the 58503A 3704

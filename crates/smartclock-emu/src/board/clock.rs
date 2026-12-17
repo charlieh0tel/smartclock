@@ -22,6 +22,7 @@ pub(crate) const IDEAL_HZ: u64 = 10_000_000;
 
 /// A clock's rising edge: the periods it has run since power-up, whole.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct Tick(pub(crate) u64);
 
 impl Add<u64> for Tick {
@@ -43,6 +44,7 @@ impl Sub<u64> for Tick {
 /// A clock's phase at a time: the last rising edge at or before it, and
 /// the part of a period run since.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct Phase {
     /// The last rising edge at or before it.
     pub(crate) tick: Tick,

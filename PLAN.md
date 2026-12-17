@@ -2805,7 +2805,9 @@ stands in for one.
   wiring to the board, the Z3817A's (its internal
   1 PPS on P78, a second 1 PPS on P84 and no interval)
   (`docs/emulator/fpga-codegen.md`, "Work left"); snapshots of the
-  ADC, GPS engine, OCXO and FPGA models; what a
+  GPS engine, the OCXO and the LCA model, and the run's own save and
+  restore around a board's (`docs/emulator.md`, "The mc683xx device
+  layer"); what a
   sync field changed from 3 does while it holds the divider (a pick in
   the model), and the interpolator's reading with the reference bit Low
   in count mode.

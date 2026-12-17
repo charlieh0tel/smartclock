@@ -70,6 +70,8 @@ mod lca;
 mod logic;
 mod netlists;
 mod pins;
+#[cfg(feature = "mc683xx")]
+pub(super) mod saved;
 mod timebase;
 mod z3805a;
 mod z3817a;
@@ -269,6 +271,7 @@ pub(crate) enum Refusal {
 
 /// The configuration lines as port E and port F drive them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct Lines {
     /// PROGRAM, port E's bit 6: the part's RESET, active low.
     pub(crate) program: bool,
@@ -446,7 +449,7 @@ impl Fpga {
                 self.configure(word, width);
             }
         } else if let Some(start) = self.readback {
-            self.readback = Some(start + width);
+            self.readback = Some(start.saturating_add(width));
         }
         back
     }
@@ -458,7 +461,7 @@ impl Fpga {
         let Some(start) = self.readback.filter(|_| self.configured) else {
             return 0;
         };
-        let read = (start..start + width).fold(0u16, |read, at| {
+        let read = (start..start.saturating_add(width)).fold(0u16, |read, at| {
             read << 1 | u16::from(self.readback_bit(at))
         });
         // the part shifts its readback out inverted
@@ -476,7 +479,7 @@ impl Fpga {
         if let Some(length) = self.length_count
             && !self.refused
         {
-            let done = (length + START_UP_LEAST).next_multiple_of(START_UP_ROUNDING);
+            let done = done_bits(length);
             if self.bits.len() >= done {
                 match self.pick(done) {
                     Ok(picked) => {
@@ -534,8 +537,11 @@ impl Fpga {
             return true;
         };
         let frame = offset / READBACK_FRAME_BITS;
-        let bit = HEADER_BITS + frame * FRAME_BITS + offset % READBACK_FRAME_BITS;
-        self.bits.get(bit).copied().unwrap_or(true)
+        frame
+            .checked_mul(FRAME_BITS)
+            .and_then(|start| start.checked_add(HEADER_BITS + offset % READBACK_FRAME_BITS))
+            .and_then(|bit| self.bits.get(bit).copied())
+            .unwrap_or(true)
     }
 
     /// The design moved on to `now` on `clock`'s phase, once
@@ -697,6 +703,12 @@ impl Fpga {
             self.interpolator.measure(interval, trims);
         }
     }
+}
+
+/// The configuration's bits at which DONE rises, after the length count
+/// `length` and the start-up's clocks.
+fn done_bits(length: usize) -> usize {
+    (length + START_UP_LEAST).next_multiple_of(START_UP_ROUNDING)
 }
 
 /// `bits` packed in bytes, the first highest, the last byte's bits past

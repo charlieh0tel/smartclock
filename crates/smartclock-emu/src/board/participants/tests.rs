@@ -26,6 +26,7 @@ use mc683xx_board::time::Phase;
 use mc683xx_board::time::Span as BoardSpan;
 use mc683xx_board::time::Time;
 use mc683xx_cpu32::Frequency;
+use mc683xx_cpu32::state::StateError;
 use mc683xx_modules::qsm::sci::Frame;
 use smartclock_gps::oncore::AZ_CABLE_DELAY;
 use smartclock_gps::oncore::OVERHEAD;
@@ -1072,4 +1073,159 @@ fn the_efc_shift_register_reads_back_a_bit_early() {
     let mut back = 0;
     driving(Time::ZERO, |drive| back = chain.transfer(read, drive));
     assert_eq!(back >> 1, 0x5555);
+}
+
+/// What a part drove over a run.
+type Ran = Vec<(usize, Time, Signal)>;
+
+/// `part` run over the seconds `from` to `to`: its events as they come,
+/// and `input` each second 500 ms in.
+fn run_on(
+    part: &mut dyn Peripheral,
+    from: u64,
+    to: u64,
+    input: fn(u64, &mut dyn Peripheral, &mut Drive<'_>),
+) -> Ran {
+    let mut ran = Ran::new();
+    for second in from..to {
+        let at = seconds(second) + BoardSpan::from_millis(500);
+        while let Some(due) = part.next_event(test_moment(at)).filter(|due| *due <= at) {
+            ran.extend(
+                driving(due, |drive| part.advance(drive))
+                    .into_iter()
+                    .map(|driven| (driven.port, driven.at, driven.signal)),
+            );
+        }
+        ran.extend(
+            driving(at, |drive| input(second, &mut *part, drive))
+                .into_iter()
+                .map(|driven| (driven.port, driven.at, driven.signal)),
+        );
+    }
+    ran
+}
+
+/// The seconds a part runs to before its save, and to after.
+const SAVED_AT: u64 = 3;
+const RUN_TO: u64 = 7;
+
+/// A part of `kind` from `table`, powered up and run with `input` to
+/// `SAVED_AT`, saved and restored into a fresh one: both run on to
+/// `RUN_TO` alike, driving the same and saving the same there; its
+/// snapshot keeps its shape, round-trips, and is refused truncated.
+fn restores_and_runs_on(
+    kind: &str,
+    table: &str,
+    input: fn(u64, &mut dyn Peripheral, &mut Drive<'_>),
+) {
+    let mut saved = part(kind, table);
+    driving(Time::ZERO, |drive| saved.power_on(drive));
+    run_on(&mut *saved, 0, SAVED_AT, input);
+    let snapshot = saved.save().expect("saved");
+    snapshot::check_shape(kind, &snapshot);
+    let mut restored = part(kind, table);
+    restored.restore(&snapshot).expect("restored");
+    assert_eq!(restored.save().expect("saved"), snapshot, "{kind}");
+    let ran = run_on(&mut *saved, SAVED_AT, RUN_TO, input);
+    assert!(!ran.is_empty(), "{kind}");
+    assert_eq!(
+        run_on(&mut *restored, SAVED_AT, RUN_TO, input),
+        ran,
+        "{kind}"
+    );
+    assert_eq!(
+        restored.save().expect("saved"),
+        saved.save().expect("saved"),
+        "{kind}"
+    );
+    let mut fresh = part(kind, table);
+    snapshot::check_refusals(&mut *fresh, &snapshot);
+}
+
+/// The selector, switched to TIMEREF2 between its saved and its
+/// restored run, passes the same pulses after a restore.
+#[test]
+fn a_restored_selector_runs_on_as_the_saved_one() {
+    restores_and_runs_on(
+        TIME_REFERENCES,
+        "timeref1 = \"pp2s\"\ntimeref2 = \"1pps\"\ntimeref2_valid = true",
+        |second, selector, drive| {
+            selector.input(0, Signal::Level(second < 4), drive);
+        },
+    );
+}
+
+/// The oscillator's report, its EFC moving each second and its warm-up
+/// settled before the save, reports the same after a restore.
+#[test]
+fn a_restored_efc_monitor_runs_on_as_the_saved_one() {
+    restores_and_runs_on(
+        EFC_MONITOR,
+        "counts_per_efc = 16.0\nready_seconds = 5",
+        |second, monitor, drive| {
+            monitor.input(0, Signal::Analog(second as f64 / 10.0), drive);
+        },
+    );
+}
+
+/// The puck's report, clocked a bit each 500 ms, its saved run ending
+/// partway through a report, clocks out the same after a restore.
+#[test]
+fn a_restored_puck_runs_on_as_the_saved_one() {
+    const CLOCK: usize = 1;
+    restores_and_runs_on(
+        CLOCKED_EFC_MONITOR,
+        "counts_per_efc = 16.0",
+        |second, puck, drive| {
+            puck.input(0, Signal::Analog(second as f64 / 10.0), drive);
+            puck.input(CLOCK, Signal::Level(false), drive);
+            puck.input(CLOCK, Signal::Level(true), drive);
+        },
+    );
+}
+
+/// A monitor's report going past its last bit, or a warm-up no run
+/// comes to, is refused.
+#[test]
+fn a_monitor_refuses_a_state_no_run_comes_to() {
+    let mut puck = part(CLOCKED_EFC_MONITOR, "counts_per_efc = 16.0");
+    let before = puck.save().expect("saved");
+    for (warmth, bit) in [
+        (Warmth::Settled, 48),
+        (Warmth::Warming { head_start: -1.0 }, 0),
+    ] {
+        let impossible = snapshot::save(&(
+            ((0.0, warmth), Time::ZERO, 1_u64),
+            Some(([0_u8; 6], bit)),
+            false,
+        ));
+        assert!(
+            matches!(puck.restore(&impossible), Err(StateError::Invalid(_))),
+            "{warmth:?}, bit {bit}"
+        );
+        assert_eq!(puck.save().expect("saved"), before);
+    }
+}
+
+/// The front panel's, the sources', and the EFC shift register's
+/// snapshots keep their shapes.
+#[test]
+fn the_other_parts_snapshots_keep_their_shapes() {
+    let mut panel = part(FRONT_PANEL, "");
+    panel_command(&mut *panel, &[0x00], Time::ZERO);
+    let mut chain = part(EFC_SHIFT, "initial = 0x8000");
+    driving(Time::ZERO, |drive| {
+        chain.transfer(
+            Transfer::new(0x5555, 16, test_qspi_clock_in(2)).selecting(5),
+            drive,
+        );
+    });
+    for (kind, part) in [
+        (FRONT_PANEL, panel),
+        (TEMPERATURE, part(TEMPERATURE, "warm_up_seconds = 30.0")),
+        (SUPPLIES, part(SUPPLIES, "")),
+        (EFC_SHIFT, chain),
+    ] {
+        snapshot::check_shape(kind, &part.save().expect("saved"));
+    }
 }

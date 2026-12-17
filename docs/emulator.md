@@ -2724,14 +2724,35 @@ start would read as a TI past its holdover limit, and wait in holdover
 for good.
 
 Every peripheral on the board saves its state for the board's
-snapshot but the GPS engine, the OCXO and the FPGA: the stock chips
-their own (mc683xx's `docs/peripherals.md`); ours through
-`mc683xx_cpu32::cpu::state::Save` (`board/snapshot.rs`): the strobe,
-the front panel, the interpolator, the sinks' levels, the temperature,
-its warm-up's place, which the `skip-warm-up` control moves, and the
-supplies, which hold nothing.  What a run chooses, whether a sink
-reports its indicators, stays out.  So a whole board's `save` still
-refuses.
+snapshot but the GPS engine and the OCXO: the stock chips their own
+(mc683xx's `docs/peripherals.md`); ours through
+`mc683xx_cpu32::cpu::state::Save` (`board/snapshot.rs`), under one
+format version for all of them:
+
+| Part | Saves or refuses | Saved | Built from the board file, not saved |
+|---|---|---|---|
+| `efc-strobe` | saves | a strobe not yet taken | |
+| `hp58503a-front-panel` | saves | the panel, its latch, keys and select | |
+| `lamp-board`, `led-bank` | saves | each net's last level | whether it reports |
+| `pps-buffers`, `supply-monitor` | saves | nothing | |
+| `temperature-sensor` | saves | its warm-up's place, which the `skip-warm-up` control moves | its span |
+| `efc-shift-register` | saves | its stages | |
+| `smartclock-interpolator` | saves | the trims and the value last driven | its span |
+| `xc3042`, a hand-modeled or unmodeled design | saves | the configuration's bits, packed; the lines, the length count, DONE, the readback's place; the design's registers, divider, sync and count; the pulse not yet driven; the interpolator's byte and the trims; P7's history; P82's, P84's, INIT's and DONE's levels | the design, which a snapshot names and a restore checks |
+| `xc3042`, `design = "lca"` | refuses, "the LCA model cannot save its state" | | |
+| `timeref-selector` | saves | the selector's input, power-up and the next second | the references |
+| `efc-monitor`, `clocked-efc-monitor` | saves | the EFC's volts, the warm-up's place, power-up and the next report; the clocked one's report going out and its clock | the rate, the period, `counts_per_efc` and the span |
+| `ocxo`, `oncore`, `furuno-gt74` | refuses | | |
+
+A restore that refuses leaves the part as it was; one of a part whose
+state no run comes to (a bit past a report's, a warm-up of negative
+seconds, a design's logic on another design's part) is refused as
+inconsistent.  What a run chooses, whether a sink reports its
+indicators, stays out.  So a whole board's `save` still refuses,
+naming its OCXO or its GPS engine, whichever the board file has first.
+A change to what a part saves bumps the format version: a test holds
+each part's snapshot of a fixed state to the digest recorded with the
+version it last changed in (`SHAPES`).
 
 ### The QSPI's front panel and the models off the bus
 

@@ -31,6 +31,7 @@ const REFERENCE_HIGH_SECONDS: f64 = 200e-9;
 /// The hex DAC's trims of the interpolator's references: each
 /// reference's six-bit code, as `hdac_set` (dac.c) puts it in its slot.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct Trims {
     /// The low reference's, slot 2.
     low: u8,
@@ -63,6 +64,7 @@ impl Trims {
 
 /// The external interpolator: the byte it holds on P3 to P11.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Interpolator {
     pub(super) byte: u8,
 }

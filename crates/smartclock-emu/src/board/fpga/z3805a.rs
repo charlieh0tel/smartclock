@@ -98,6 +98,7 @@ const REFERENCE_COUNT: u64 = 6;
 /// The registers as the design keeps them (counter.md, "What the netlist
 /// shows"), all clear after its reset; the sync field is the timebase's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 struct Registers {
     /// Register 0's mode is not 3 (FH.X): Low, mode 3, after a reset.
     counting: bool,
@@ -112,6 +113,7 @@ struct Registers {
 
 /// The design's state.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Z3805a {
     registers: Registers,
     /// The divider, its seconds (IK, IL) and the sync field (DI, EK).

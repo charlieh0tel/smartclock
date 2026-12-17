@@ -13,9 +13,11 @@ use mc683xx_board::signal::Signal;
 use mc683xx_board::time::Moment;
 use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
+use mc683xx_cpu32::state::StateError;
 
 use super::gps::PPS_HIGH;
 use super::invalid;
+use crate::board::snapshot;
 
 /// A reference's pulse, by the name a board file gives it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -200,6 +202,21 @@ impl TimeReferencesPart {
 }
 
 impl Peripheral for TimeReferencesPart {
+    /// The selector's input, power-up and the next second: the
+    /// references are the board file's.
+    fn save(&self) -> Result<Vec<u8>, StateError> {
+        Ok(snapshot::save(&(
+            self.select,
+            self.origin,
+            self.next_second,
+        )))
+    }
+
+    fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
+        (self.select, self.origin, self.next_second) = snapshot::load(snapshot)?;
+        Ok(())
+    }
+
     fn power_on(&mut self, drive: &mut Drive<'_>) {
         self.origin = drive.now();
         drive.drive(Self::VALID, Signal::Level(self.selected().valid));

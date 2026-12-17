@@ -17,8 +17,11 @@ use mc683xx_board::time::Moment;
 use mc683xx_board::time::Span as BoardSpan;
 use mc683xx_board::time::Time;
 use mc683xx_cpu32::Frequency;
+use mc683xx_cpu32::state::StateError;
 use mc683xx_mc68331::Mc68331;
 use mc683xx_modules::qsm::sci::Frame;
+use serde::Deserialize;
+use serde::Serialize;
 
 use super::EFC_VREF_NEGATIVE;
 use super::EFC_VREF_POSITIVE;
@@ -28,6 +31,7 @@ use super::ocxo::efc_word;
 use super::span;
 use super::warmth;
 use crate::board::analog::Warmth;
+use crate::board::snapshot;
 
 /// A report's first byte (0x3374c frames from it).
 const SYNC: u8 = 0x55;
@@ -63,7 +67,7 @@ const READY: (&str, u64) = ("ready_seconds", 0);
 /// Its other parameters: `efc_vref_negative` and `efc_vref_positive`,
 /// the EFC DAC's span (-5 V, +5 V).  What the status byte's other bits
 /// carry is not read: the firmware tests bit 0 alone.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 struct Reporter {
     /// The EFC DAC's span.
     efc: Span,
@@ -93,6 +97,24 @@ impl Reporter {
             ready: parameters.integer(READY.0)?.unwrap_or(READY.1),
             warmth: warmth(context)?,
             volts: 0.0,
+        })
+    }
+
+    /// What a run changes: the EFC's volts and the warm-up, which the
+    /// skip warm-up control moves.
+    fn state(&self) -> (f64, Warmth) {
+        (self.volts, self.warmth)
+    }
+
+    /// `state` (`Reporter::state`) taken, if a run could come to it.
+    fn checked(&self, (volts, warmth): (f64, Warmth)) -> Result<Self, StateError> {
+        if !warmth.possible() {
+            return Err(StateError::invalid(format!("a warm-up of {warmth:?}")));
+        }
+        Ok(Self {
+            volts,
+            warmth,
+            ..*self
         })
     }
 
@@ -191,6 +213,35 @@ impl EfcMonitorPart {
     }
 }
 
+/// A monitor's reports' state, as saved: its report's
+/// (`Reporter::state`), power-up and its next report.
+#[derive(Debug, Serialize, Deserialize)]
+struct Reports {
+    reporter: (f64, Warmth),
+    origin: Time,
+    next: u64,
+}
+
+impl Reports {
+    /// `reporter`'s, from `origin`, report `next` the next.
+    fn new(reporter: &Reporter, origin: Time, next: u64) -> Self {
+        Self {
+            reporter: reporter.state(),
+            origin,
+            next,
+        }
+    }
+
+    /// The reporter `reporter` takes, if a run could come to these
+    /// reports, each `period` seconds.
+    fn checked(&self, reporter: &Reporter, period: u64) -> Result<Reporter, StateError> {
+        if self.next.checked_mul(period).is_none() {
+            return Err(StateError::invalid(format!("report {}", self.next)));
+        }
+        reporter.checked(self.reporter)
+    }
+}
+
 /// The reports' period `context`'s parameters give, seconds, at least 1.
 fn period(context: &Context<'_>) -> Result<u64, ParameterError> {
     let period = context.parameters.integer(PERIOD.0)?.unwrap_or(PERIOD.1);
@@ -201,6 +252,22 @@ fn period(context: &Context<'_>) -> Result<u64, ParameterError> {
 }
 
 impl Peripheral for EfcMonitorPart {
+    fn save(&self) -> Result<Vec<u8>, StateError> {
+        Ok(snapshot::save(&Reports::new(
+            &self.reporter,
+            self.origin,
+            self.next,
+        )))
+    }
+
+    fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
+        let saved: Reports = snapshot::load(snapshot)?;
+        self.reporter = saved.checked(&self.reporter, self.period)?;
+        self.origin = saved.origin;
+        self.next = saved.next;
+        Ok(())
+    }
+
     fn power_on(&mut self, drive: &mut Drive<'_>) {
         self.origin = drive.now();
     }
@@ -308,6 +375,29 @@ impl ClockedEfcMonitorPart {
 }
 
 impl Peripheral for ClockedEfcMonitorPart {
+    /// Its reports' state, the report going out and the clock's level.
+    fn save(&self) -> Result<Vec<u8>, StateError> {
+        Ok(snapshot::save(&(
+            Reports::new(&self.reporter, self.origin, self.next),
+            self.sending,
+            self.clock,
+        )))
+    }
+
+    fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
+        let (saved, sending, clock): (Reports, Option<([u8; REPORT_BYTES], usize)>, bool) =
+            snapshot::load(snapshot)?;
+        if sending.is_some_and(|(_, bit)| bit >= REPORT_BITS) {
+            return Err(StateError::invalid("a bit past the report's"));
+        }
+        self.reporter = saved.checked(&self.reporter, self.period)?;
+        self.origin = saved.origin;
+        self.next = saved.next;
+        self.sending = sending;
+        self.clock = clock;
+        Ok(())
+    }
+
     fn power_on(&mut self, drive: &mut Drive<'_>) {
         self.origin = drive.now();
         self.next = 1;

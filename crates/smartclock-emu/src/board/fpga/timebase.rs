@@ -56,6 +56,7 @@ const TICK_SECONDS: f64 = 1.0 / IDEAL_HZ as f64;
 /// What a design's full sync makes of its restart (z3817a-trace.md, "The
 /// sync field").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(super) enum Restart {
     /// No pulse: the first internal 1 PPS a second on, the Z3805A's.
     Silent,
@@ -67,6 +68,7 @@ pub(super) enum Restart {
 /// The divider: its next pulse and the stop's tap, the oscillator's
 /// rising edges.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 struct Divider {
     /// The edge it last started on: the reset's, a pulse's or a full
     /// sync's restart.  Its stages count from it.
@@ -102,6 +104,7 @@ impl Divider {
 
 /// A count started (status bit 1), on the oscillator's phase.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Start {
     /// When it started: the 1 PPS, or the Z3805A's mode 3 strobe.
     pub(super) at: Phase,
@@ -139,6 +142,7 @@ impl Start {
 
 /// The divider, its seconds and the sync field.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(super) struct Timebase {
     divider: Divider,
     /// The edge of the design's reset, from which its other counters,

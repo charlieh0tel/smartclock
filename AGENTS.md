@@ -38,7 +38,7 @@ here, where they go stale unnoticed.
 - Exception: `smartclock-cli flash` may send `:DIAGnostic:ERASe` and
   `:SYSTem:LANGuage "INSTALL"` for an explicitly authorized firmware
   installation, after the checks it runs; `--experimental` turns some
-  of them into printed lines (`docs/firmware/restart.md`).
+  of them into printed lines (`docs/flasher.md`).
   Stop the target port's daemon first.  This exception does not apply
   to monitoring or generic query tools.
 - Exception: `smartclock-cli read-memory` and

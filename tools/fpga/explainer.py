@@ -391,16 +391,10 @@ bitstreams is {link('docs/firmware/outputs.md', 'outputs.md')}.</p>
 
     sections.append(f"""<section id="reproduce">
 <h2>Reproduce it</h2>
-<p>You need git and network access to GitHub for the viewer's clone, node or headless
-Chrome, Python 3, Icarus Verilog 12, Yosys 0.52 and <code>pdftotext</code> (poppler-utils).
-From the repository root:</p>
-<pre data-scroll="x">make -f tools/fpga/Makefile all        # decode, build and run every design's fast path
-make -f tools/fpga/Makefile check      # the same, failing on drift from tools/fpga/ref
-make -f tools/fpga/Makefile figures    # the waveform figures
-make -j16 -f tools/fpga/Makefile check-readings   # the long runs behind every simulated figure</pre>
-<p><code>check-readings</code> takes a while; <code>time make</code> tells you how long on
-your machine.  <code>make fpga</code> builds this page from the references and the
-figures (<code>tools/fpga/explainer.py</code>).</p>
+<p>From the repository root, <code>make -f tools/fpga/Makefile check</code> decodes, builds and
+runs every design's fast path against <code>tools/fpga/ref</code>, and <code>make fpga</code>
+builds this page.  What each needs, and the runs behind every other figure:
+{link('docs/firmware/fpga-toolchain.md', 'fpga-toolchain.md')}, "Reproducing the figures".</p>
 </section>""")
 
     body = "\n\n".join(sections) + """

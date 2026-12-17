@@ -15,6 +15,8 @@ use crate::panel::PUBLISH_EVERY;
 use crate::panel::Panel;
 use crate::panel::console::Port;
 use crate::panel::state::Drawing;
+use crate::panel::state::Running;
+use crate::panel::state::Snapshot;
 
 /// The page, served.
 #[derive(Debug)]
@@ -28,15 +30,14 @@ pub(super) struct Page {
 }
 
 impl Page {
-    /// The page served at `address`, `--panel`'s, by `ports`, the board
-    /// `powered` drawn as its model's, its console on `host`, the host
+    /// The page served at `address`, `--panel`'s, by `ports`, showing
+    /// `first` until the run publishes, its console on `host`, the host
     /// port's line as `port` puts its far end, named for `started`, UTC
     /// as the run started.
     pub(super) fn serve(
         address: &str,
         ports: &mut dyn Ports,
-        powered: &Live<'_>,
-        drawing: Drawing,
+        first: Snapshot,
         port: &HostPort,
         host: Option<&Line>,
         started: jiff::Timestamp,
@@ -47,7 +48,8 @@ impl Page {
             HostPort::Tcp(_) => host.map_or(Port::Script, |line| Port::Tcp(line.clone())),
             HostPort::Panel | HostPort::Stdio => Port::Page,
         };
-        let (panel, page) = Panel::new(powered.snapshot(drawing), port, started);
+        let drawing = first.drawing;
+        let (panel, page) = Panel::new(first, port, started);
         ports
             .serve_page(&address, page)
             .map_err(|source| Error::Panel {
@@ -57,18 +59,19 @@ impl Page {
         Ok(Self {
             panel,
             drawing,
-            due: powered.now(),
+            due: Time::ZERO,
         })
     }
 
-    /// `powered`'s snapshot published, when it is due or when `forced`.
-    pub(super) fn publish(&mut self, powered: &Live<'_>, forced: bool) {
+    /// `powered`'s snapshot published, the run doing as `run` says,
+    /// when it is due or when `forced`.
+    pub(super) fn publish(&mut self, powered: &Live<'_>, run: Running, forced: bool) {
         let at = powered.now();
         if !forced && at < self.due {
             return;
         }
         self.due = at + PUBLISH_EVERY;
-        self.panel.publish(powered.snapshot(self.drawing));
+        self.panel.publish(powered.snapshot(self.drawing, run));
     }
 
     /// Published at the next chance: the board was built again, its

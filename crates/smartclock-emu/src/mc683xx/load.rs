@@ -54,6 +54,9 @@ pub(super) const PERIPHERAL: &str = "peripheral";
 pub(super) const PARAMETERS: &str = "parameters";
 /// Its array of nets.
 const NET: &str = "net";
+/// Its `[board]` table, and the board's name there.
+const BOARD: &str = "board";
+const BOARD_NAME: &str = "name";
 
 /// The board file as the run read it at its start, and the types its
 /// parts are built from.
@@ -133,6 +136,16 @@ impl Loaded {
     /// Where the run's files are read from.
     pub(super) fn files(&self) -> &dyn Files {
         &*self.files
+    }
+
+    /// The board's name, `[board]`'s, empty without one.
+    pub(super) fn name(&self) -> &str {
+        self.file
+            .get(BOARD)
+            .and_then(Value::as_table)
+            .and_then(|board| board.get(BOARD_NAME))
+            .and_then(Value::as_str)
+            .unwrap_or("")
     }
 
     /// The port the net from the run-time endpoint `name` drives first,

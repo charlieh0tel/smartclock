@@ -74,6 +74,7 @@ use crate::gps::pulse_faults::PulseFaults;
 use crate::indicators::Change;
 use crate::panel::state::Controls;
 use crate::panel::state::Drawing;
+use crate::panel::state::Running;
 use crate::panel::state::Snapshot;
 use crate::ports::GPS;
 use crate::ports::HOST;
@@ -738,8 +739,9 @@ impl Live<'_> {
         true
     }
 
-    /// What the panel shows now, drawn as `drawing`.
-    pub(super) fn snapshot(&self, drawing: Drawing) -> Snapshot {
+    /// What the panel shows now, drawn as `drawing`, the run doing as
+    /// `run` says.
+    pub(super) fn snapshot(&self, drawing: Drawing, run: Running) -> Snapshot {
         let now = self.board.now();
         let cycle = self.cycles(now);
         let indicators = self
@@ -775,6 +777,7 @@ impl Live<'_> {
                 .front_panel
                 .as_deref()
                 .and_then(|name| front_panel::display(self.board, name)),
+            run,
         }
     }
 
@@ -789,8 +792,7 @@ impl Live<'_> {
         )
     }
 
-    /// The board, for a test to look at.
-    #[cfg(test)]
+    /// The board, to look at.
     pub(super) fn board(&self) -> &Board<Mc68331> {
         self.board
     }

@@ -34,7 +34,10 @@
 mod carried;
 mod eeprom;
 mod endpoints;
+#[cfg(test)]
+mod fast_forward_tests;
 mod load;
+mod lock;
 mod overrides;
 mod page;
 mod powered;
@@ -60,6 +63,9 @@ use smartclock::http::ServeError;
 
 use crate::config::ConfigError;
 use crate::config::RunConfig;
+use crate::fast_forward::Report;
+use crate::fast_forward::Target;
+use crate::fast_forward::set_back;
 use crate::files::Files;
 use crate::gps::range::OutsideError;
 use crate::gps::scenario::ChangeError;
@@ -69,6 +75,7 @@ use crate::panel::state::Drawing;
 use crate::run::Halted;
 use crate::run::Pacing;
 use crate::run::Speed;
+use crate::trace;
 use carried::Carried;
 use load::Loaded;
 use powered::Powered;
@@ -204,6 +211,9 @@ pub enum Error {
     /// time.
     #[error("{0}")]
     Failed(String),
+    /// A fast-forward the run cannot make.
+    #[error(transparent)]
+    Config(#[from] ConfigError),
 }
 
 /// The EEPROM in memory as a run leaves it, for its host to keep and
@@ -266,14 +276,35 @@ impl Run {
     ) -> Result<Self, Error> {
         let pacing = config.pacing;
         let loaded = Loaded::new(&config, files)?;
+        let config = early_for_fast_forward(config, &loaded)?;
+        let fast_forward = config.fast_forward;
         let mut powered = Powered::up(&config, &loaded, Carried::default())?;
         let drawing = Drawing::of(config.model, powered.live().has_front_panel());
-        let runner =
+        let mut runner =
             Runner::new(config, loaded, powered, ports)?.with_panel(drawing, ports, started)?;
+        if let Some(target) = fast_forward {
+            runner.fast_forward(target)?;
+        }
         Ok(Self {
             runner: Some(runner),
             pacing,
         })
+    }
+
+    /// The board time `config`'s board is expected to lock at, from a
+    /// power-up with the warm-up skipped, its board file read from
+    /// `files`: none if the emulator knows no lock of it
+    /// (docs/emulator.md, "Fast-forward").
+    ///
+    /// # Errors
+    ///
+    /// The board file not read.
+    pub fn expected_lock(
+        config: &RunConfig,
+        files: Rc<dyn Files>,
+    ) -> Result<Option<Duration>, Error> {
+        let loaded = Loaded::new(config, files)?;
+        Ok(lock::definition(loaded.name()).map(|lock| lock.expected))
     }
 
     /// How the run's board time keeps to the host's clock: a host steps
@@ -348,6 +379,46 @@ impl Run {
             .map_or(Duration::ZERO, |runner| runner.behind(wall))
     }
 
+    /// The run flat out from its next frame until `target` holds, then
+    /// at the speed set before it (docs/emulator.md, "Fast-forward");
+    /// one going takes the new target.  Setting a speed cancels it.
+    /// Nothing once a step has failed.
+    ///
+    /// # Errors
+    ///
+    /// A run that cannot fast-forward (`RunConfig::check_fast_forward`):
+    /// deterministic, or with `--gps`; or the lock asked of a board
+    /// whose lock the emulator does not know.
+    pub fn fast_forward(&mut self, target: Target) -> Result<(), ConfigError> {
+        self.runner
+            .as_mut()
+            .map_or(Ok(()), |runner| runner.fast_forward(target))
+    }
+
+    /// The fast-forward going canceled, the run back at the speed set
+    /// before it; nothing if none is going.
+    pub fn cancel_fast_forward(&mut self) {
+        if let Some(runner) = self.runner.as_mut() {
+            runner.cancel_fast_forward();
+        }
+    }
+
+    /// The run's last fast-forward, going or ended, if it has had one.
+    #[must_use]
+    pub fn fast_forward_report(&self) -> Option<Report> {
+        self.runner.as_ref().and_then(Runner::fast_forward_report)
+    }
+
+    /// Whether a host's own sequence sets the run's speed, as the browser
+    /// page's default sequence does: the page shows the speed as
+    /// automatic, so that choosing any speed, the one going too, takes
+    /// over (docs/emulator.md, "The panel page").
+    pub fn set_automatic(&mut self, automatic: bool) {
+        if let Some(runner) = self.runner.as_mut() {
+            runner.set_automatic(automatic);
+        }
+    }
+
     /// The run's speed: real time once a step has failed.
     #[must_use]
     pub fn speed(&self) -> Speed {
@@ -374,4 +445,34 @@ impl Run {
         self.runner = Some(runner);
         Ok(stepped)
     }
+}
+
+/// `config` with the synthetic engine's start put early by the board
+/// time its fast-forward from the run's start is expected to gain
+/// (`fast_forward::set_back`), when it has one and the start is the
+/// host's clock's, not `--gps-start`'s: to the lock, by the board's
+/// expected lock (`lock::Definition`), to a board time by that time.
+fn early_for_fast_forward(config: RunConfig, loaded: &Loaded) -> Result<RunConfig, Error> {
+    let Some(target) = config
+        .fast_forward
+        .filter(|_| config.synthetic.start_from_clock)
+    else {
+        return Ok(config);
+    };
+    let expected = match target {
+        Target::Lock => match lock::definition(loaded.name()) {
+            Some(lock) => lock.expected,
+            None => return Err(ConfigError::NoLock(loaded.name().to_owned()).into()),
+        },
+        Target::At(seconds) => Duration::from_secs_f64(seconds),
+    };
+    let early = set_back(expected, Duration::ZERO);
+    let mut config = config;
+    config.synthetic.put_early(early)?;
+    trace::note(format_args!(
+        "fast-forward to {target}: the synthetic engine starts at {}, {} s before the host's clock",
+        config.synthetic.start,
+        early.as_secs()
+    ));
+    Ok(config)
 }

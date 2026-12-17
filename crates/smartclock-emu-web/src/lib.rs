@@ -9,12 +9,13 @@
 //! bench unit's dump or the cells and protection the page keeps.
 //!
 //! `emulator` is the host, its Rust API the one the tests call natively;
-//! `bindings` is its JavaScript API; `host` the ports a browser has;
-//! `values` the checks on what JavaScript passes; `error` what a call
-//! refuses.
+//! `bindings` is its JavaScript API; `sequence` the page's default
+//! sequence; `host` the ports a browser has; `values` the checks on what
+//! JavaScript passes; `error` what a call refuses.
 
 pub mod bindings;
 pub mod emulator;
 pub mod error;
 mod host;
+pub mod sequence;
 mod values;

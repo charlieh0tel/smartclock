@@ -31,6 +31,8 @@ use super::endpoints::ALARM;
 use super::endpoints::Bound;
 use super::endpoints::GPS_PPS;
 use super::load::Loaded;
+use super::lock;
+use super::lock::Definition;
 use super::page::Page;
 use super::powered::Applied;
 use super::powered::Live;
@@ -42,12 +44,19 @@ use crate::config::ConfigError;
 use crate::config::GpsSource;
 use crate::config::RunConfig;
 use crate::control::Stimulus;
+use crate::fast_forward::LOCK_LIMIT;
+use crate::fast_forward::Phase;
+use crate::fast_forward::Report;
+use crate::fast_forward::Target;
 use crate::host::Ports;
 use crate::host::host_side;
 use crate::host::sci_line;
 use crate::host::serve;
 use crate::line::Line;
+use crate::names::Named as _;
+use crate::panel::RunRequest;
 use crate::panel::state::Drawing;
+use crate::panel::state::Running;
 use crate::ports::GPS;
 use crate::ports::HOST;
 use crate::ports::SCI;
@@ -161,6 +170,35 @@ struct Side {
     behind: bool,
     /// Whether the run has ended.
     ended: bool,
+    /// The board's lock, if the emulator knows how it shows
+    /// (`lock::DEFINITIONS`).
+    lock: Option<Definition>,
+    /// When this power-up last reset, on its board time: the power-on,
+    /// a watchdog's or the reset control's.
+    last_reset: Time,
+    /// The fast-forward going, if one is.
+    forwarding: Option<Forwarding>,
+    /// The run's last fast-forward, as a host is told of it.
+    report: Option<Report>,
+    /// What the page asked of the run, taken at a slice's end and given
+    /// at the frame's.
+    requests: Vec<RunRequest>,
+    /// Whether a host's own sequence sets the run's speed, for the page.
+    automatic: bool,
+}
+
+/// A fast-forward going.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Forwarding {
+    /// What it runs to.
+    target: Target,
+    /// The speed set before it, which the run goes back to.
+    resume: Speed,
+    /// Board time since the run's start it started at.
+    from: Time,
+    /// Board time since the run's start it ends at: its target's, or
+    /// the lock's limit.
+    until: Time,
 }
 
 /// What the end of a slice, or of a frame's quantum, leaves the run.
@@ -171,6 +209,11 @@ struct SliceEnd {
     /// Whether a control given is a power cycle, the controls after it
     /// left for the board it builds.
     power_cycle: bool,
+    /// How the fast-forward going ended at it, if it did.
+    forwarded: Option<Phase>,
+    /// Whether the page asked something of the run, which the frame
+    /// ends for.
+    asked: bool,
 }
 
 impl Runner {
@@ -189,6 +232,7 @@ impl Runner {
         let until = config
             .until
             .map(|until| Time::from_secs_f64(until.seconds()));
+        let lock = lock::definition(loaded.name());
         let mut runner = Self {
             powered,
             side: Side {
@@ -206,6 +250,12 @@ impl Runner {
                 paced: None,
                 behind: false,
                 ended: false,
+                lock,
+                last_reset: Time::ZERO,
+                forwarding: None,
+                report: None,
+                requests: Vec::new(),
+                automatic: false,
                 config,
                 loaded,
             },
@@ -286,6 +336,16 @@ impl Runner {
         self.powered.live().eeprom()
     }
 
+    /// Whether the board shows its lock now (`lock::locked`), for a
+    /// test.
+    #[cfg(test)]
+    pub(super) fn lock_shown(&mut self) -> bool {
+        let reset = self.side.last_reset;
+        self.side
+            .lock
+            .is_some_and(|lock| lock::locked(lock.indication, &self.powered.live(), reset))
+    }
+
     /// The board, for a test to look at.
     #[cfg(test)]
     pub(super) fn live(&mut self) -> Live<'_> {
@@ -302,11 +362,11 @@ impl Runner {
         started: jiff::Timestamp,
     ) -> Result<Self, Error> {
         if let Some(address) = &self.side.config.panel {
+            let first = self.powered.live().snapshot(drawing, self.side.running());
             self.side.page = Some(Page::serve(
                 address,
                 ports,
-                &self.powered.live(),
-                drawing,
+                first,
                 &self.side.config.host,
                 self.side.host(),
                 started,
@@ -350,6 +410,7 @@ impl Runner {
             let end = self.side.slice_end(&mut live, &outcome.stop)?;
             let (runner, flow) = self.finish_slice(end)?;
             self = runner;
+            self.give_requests();
             match outcome.stop {
                 Stop::Budget | Stop::Stopped => {}
                 // a hook, a stop asked, or one this runner does not
@@ -423,7 +484,11 @@ impl Runner {
                 };
                 match side.slice_end(live, &Stop::Budget) {
                     Ok(end)
-                        if end.power_cycle || end.flow != Flow::Continue || sooner(side, live) =>
+                        if end.power_cycle
+                            || end.forwarded.is_some()
+                            || end.asked
+                            || end.flow != Flow::Continue
+                            || sooner(side, live) =>
                     {
                         cut = Some(Ok(end));
                         return ControlFlow::Break(());
@@ -453,8 +518,13 @@ impl Runner {
                 .slice_end(&mut self.powered.live(), &outcome.stop)?,
         };
         let power_cycle = end.power_cycle;
+        let forwarded = end.forwarded;
         let (mut runner, flow) = self.finish_slice(end)?;
         runner.side.paced = (!power_cycle).then(|| (given, runner.powered.live().now()));
+        if let Some(phase) = forwarded {
+            runner.end_fast_forward(phase);
+        }
+        runner.give_requests();
         if !cut_short && !matches!(outcome.stop, Stop::Budget | Stop::Stopped) {
             return Ok((runner.end(Some(outcome)), Step::Ended));
         }
@@ -493,15 +563,119 @@ impl Runner {
     /// starts again from where it is.
     pub(super) fn set_speed(&mut self, speed: Speed) -> Result<(), ConfigError> {
         self.side.config.check_speed(speed)?;
+        if self.side.forwarding.is_some() {
+            self.end_fast_forward(Phase::Canceled);
+        }
         self.pace_at(speed);
         Ok(())
     }
 
-    /// The board paced at `speed` from its next frame, from where it is.
+    /// The run flat out from its next frame until `target` holds, then
+    /// at the speed set before; one going takes the new target, the
+    /// speed set before it kept.
+    pub(super) fn fast_forward(&mut self, target: Target) -> Result<(), ConfigError> {
+        self.side.config.check_fast_forward()?;
+        if target == Target::Lock && self.side.lock.is_none() {
+            return Err(ConfigError::NoLock(self.side.loaded.name().to_owned()));
+        }
+        let from = self.powered.live().run_time();
+        let until = match target {
+            Target::Lock => from + Span::from_secs_f64(LOCK_LIMIT.as_secs_f64()),
+            Target::At(seconds) => Time::from_secs_f64(seconds),
+        };
+        let resume = self
+            .side
+            .forwarding
+            .map_or(self.side.config.speed, |forwarding| forwarding.resume);
+        let forwarding = Forwarding {
+            target,
+            resume,
+            from,
+            until,
+        };
+        self.side.forwarding = Some(forwarding);
+        self.report(forwarding, Phase::Running, None);
+        self.pace_at(Speed::Max);
+        Ok(())
+    }
+
+    /// What the page asked of the run, given it in order; one it cannot
+    /// take said, and dropped.
+    fn give_requests(&mut self) {
+        for request in std::mem::take(&mut self.side.requests) {
+            let refused = match request {
+                RunRequest::Speed(speed) => self.set_speed(speed),
+                RunRequest::FastForward(target) => self.fast_forward(target),
+                RunRequest::CancelFastForward => {
+                    self.cancel_fast_forward();
+                    Ok(())
+                }
+            };
+            if let Err(why) = refused {
+                trace::note(format_args!("the page's request not taken: {why}"));
+            }
+        }
+    }
+
+    /// The fast-forward going canceled, the run back at the speed set
+    /// before it; nothing if none is going.
+    pub(super) fn cancel_fast_forward(&mut self) {
+        if self.side.forwarding.is_some() {
+            self.end_fast_forward(Phase::Canceled);
+        }
+    }
+
+    /// The run's last fast-forward, if it has had one.
+    pub(super) fn fast_forward_report(&self) -> Option<Report> {
+        self.side.report
+    }
+
+    /// Whether a host's own sequence sets the run's speed, as the page
+    /// shows it.
+    pub(super) fn set_automatic(&mut self, automatic: bool) {
+        self.side.automatic = automatic;
+    }
+
+    /// The fast-forward going ended as `phase` says, now, the run back
+    /// at the speed set before it.
+    fn end_fast_forward(&mut self, phase: Phase) {
+        let Some(forwarding) = self.side.forwarding.take() else {
+            return;
+        };
+        let to = self.powered.live().run_time();
+        self.report(forwarding, phase, Some(to));
+        self.pace_at(forwarding.resume);
+    }
+
+    /// `forwarding`'s report kept as `phase`, ended `to` if it has, and
+    /// its note.
+    fn report(&mut self, forwarding: Forwarding, phase: Phase, to: Option<Time>) {
+        let live = self.powered.live();
+        let at = to.unwrap_or(forwarding.from);
+        trace::note(format_args!(
+            "fast-forward cycle={} at={} to={} state={}",
+            live.clocks().cycle.0,
+            at.secs_f64(),
+            forwarding.target,
+            phase.name()
+        ));
+        self.side.report = Some(Report {
+            target: forwarding.target,
+            phase,
+            from: duration(forwarding.from.since_power_on()),
+            to: to.map(|to| duration(to.since_power_on())),
+        });
+    }
+
+    /// The board paced at `speed` from its next frame, from where it is,
+    /// and the page published at the next chance, to show it.
     fn pace_at(&mut self, speed: Speed) {
         self.side.config.speed = speed;
         self.side.paced = None;
         self.powered.pace(self.side.config.pacing, speed);
+        if let Some(page) = &mut self.side.page {
+            page.due_now();
+        }
     }
 
     /// The run's speed.
@@ -544,6 +718,7 @@ impl Runner {
     fn power_cycled(self) -> Result<Self, Error> {
         let Self { powered, mut side } = self;
         let powered = powered.power_cycled(&side.config, &side.loaded)?;
+        side.last_reset = Time::ZERO;
         if let Some(page) = &mut side.page {
             page.due_now();
         }
@@ -590,13 +765,17 @@ impl Side {
 
     /// The run's own times on `live`'s board time, which a slice or a
     /// frame ends at: what runs alongside's next step, the run's end,
-    /// the external 1 PPS's next edge.
+    /// the fast-forward's end, the external 1 PPS's next edge.
     fn events(&self, live: &Live<'_>) -> impl Iterator<Item = Time> {
         self.alongside
             .next_event()
             .map(|at| live.time_of_run(at))
             .into_iter()
             .chain(self.until.map(|until| live.since_power_up(until)))
+            .chain(
+                self.forwarding
+                    .map(|forwarding| live.since_power_up(forwarding.until)),
+            )
             .chain(live.next_pps())
     }
 
@@ -636,16 +815,26 @@ impl Side {
     /// 9. The controls the same way as the keys, in order, up to a
     ///    power cycle, which the run gives (`Runner::finish_slice`),
     ///    building the board again before those after it.
-    /// 10. The page, published when due, the board built again or not
+    /// 10. The fast-forward going, ended if its target holds
+    ///     (`Side::forwarded`), which the run ends after the slice or
+    ///     the frame.
+    /// 11. What the page asked of the run, its speed or a fast-forward,
+    ///     kept for the run to give after the slice or the frame
+    ///     (`Runner::give_requests`).
+    /// 12. The page, published when due, the board built again or not
     ///     (`Side::publish`).
     ///
-    /// Whether the run goes on, as 5 says, and whether a power cycle is
-    /// due, as 9 does.
+    /// Whether the run goes on, as 5 says, whether a power cycle is
+    /// due, as 9 does, how the fast-forward ended, as 10 does, and
+    /// whether the page asked anything, as 11 does.
     fn slice_end(&mut self, live: &mut Live<'_>, stop: &Stop) -> Result<SliceEnd, Error> {
         let host_sent = self.drain(live)?;
         self.hear_gps(live);
         live.write_trace(&self.config.trace.watch);
         let reset = live.report_events();
+        if reset {
+            self.last_reset = live.now();
+        }
         if let Stop::Halted(halt) = stop {
             return Err(Halted {
                 pc: live.pc(),
@@ -659,14 +848,55 @@ impl Side {
         self.press(live);
         self.type_lines(live);
         let power_cycle = self.apply_controls(live);
-        Ok(SliceEnd { flow, power_cycle })
+        let forwarded = self.forwarded(live);
+        if let Some(page) = &self.page {
+            self.requests.extend(page.panel.take_requests());
+        }
+        Ok(SliceEnd {
+            flow,
+            power_cycle,
+            forwarded,
+            asked: !self.requests.is_empty(),
+        })
+    }
+
+    /// What the run itself is doing, for the page.
+    fn running(&self) -> Running {
+        Running {
+            speed: self.config.speed,
+            fast: self.config.check_fast_forward().is_ok(),
+            lock: self.lock.is_some(),
+            automatic: self.automatic,
+            fast_forward: self.report,
+        }
+    }
+
+    /// How the fast-forward going ends now, on `live`, if it does: its
+    /// target held, or the lock's limit come.
+    fn forwarded(&self, live: &Live<'_>) -> Option<Phase> {
+        let forwarding = self.forwarding?;
+        let past = live.run_time() >= forwarding.until;
+        match forwarding.target {
+            Target::At(_) => past.then_some(Phase::Reached),
+            Target::Lock => {
+                let locked = self
+                    .lock
+                    .is_some_and(|lock| lock::locked(lock.indication, live, self.last_reset));
+                if locked {
+                    Some(Phase::Reached)
+                } else {
+                    past.then_some(Phase::GaveUp)
+                }
+            }
+        }
     }
 
     /// The page, `live`'s snapshot published when it is due or when
     /// `forced`.
     fn publish(&mut self, live: &Live<'_>, forced: bool) {
+        let running = self.running();
         if let Some(page) = &mut self.page {
-            page.publish(live, forced);
+            page.publish(live, running, forced);
         }
     }
 

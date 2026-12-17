@@ -1843,18 +1843,36 @@ and Chromium.
   `--deterministic`; lining the grids up would need mc683xx's frame
   to end its quanta where the runner says, not done.
 - The page's default is the power-up at real time (the lamp test and
-  the banner's scroll), then the warm-up skipped and the run at `max`
-  to the GPS Lock lamp, then real time (owner, 2026-12): a visitor
-  otherwise waits minutes for the lock.  Each step is an observable
-  of `/state` (the display leaving the banner, the lamp), each with a
-  bound of board time, not a fixed delay.  The synthetic engine's start
-  is put early by the expected gain, never stepped mid-run, so the
-  receiver's clock ends near the browser's; how near depends on the
-  device's speed, and the strip says where it stands.  A visitor's
-  speed or control during it ends it; a fresh run by the page repeats
-  it, a power cycle or reset does not.  The sequence and the gauge are
-  their own module (`web/speed.mjs`), so Node's test runs them on the
-  module without a browser.
+  the banner's scroll), then the warm-up skipped and the run
+  fast-forwarded to the lock, then real time (owner, 2026-12): a
+  visitor otherwise waits minutes for the lock.  The banner's end is an
+  observable of the display, with a bound of board time, not a fixed
+  delay.  The synthetic engine's start is put early by the expected
+  gain, never stepped mid-run, so the receiver's clock ends near the
+  browser's; how near depends on the device's speed, and the strip says
+  where it stands.  A visitor's speed, fast-forward or control during
+  it ends it, the speed it runs at too, which the selector shows as
+  `auto`; a fresh run by the page repeats it, a power cycle or reset
+  does not.  The sequence is the browser crate's Rust
+  (`src/sequence.rs`, `--fast-forward-after-boot`); the gauge is
+  JavaScript (`web/speed.mjs`), so Node's test runs it on the module.
+- The fast-forward is the run's, not the page's (owner, 2026-12: "make
+  it work across the board"): `mc683xx::Run::fast_forward`, flat out
+  to the lock or a board time and back to the speed before, checked at
+  each slice or quantum's end and the frame cut there, so it ends at
+  the lock's quantum; the command line's `--fast-forward`, the panel
+  page's button and `/fast-forward`, and the browser's sequence all
+  call it.  A setting of the speed cancels it; controls do not, the
+  target being the receiver's state, though the panel page stops one
+  before posting a control so that a visitor sees what it does.
+  "Locked" is one definition a board (`mc683xx/lock.rs`): the GPS Lock
+  lamp where the board file wires it, else the firmware's own lock
+  flag read off the bus, never the firmware asked, each counted only
+  10 s after a reset, past the lamp test.  The board files cannot carry
+  it: mc683xx-board refuses keys it does not know.  A fast-forward
+  from the run's start puts the engine's start early by the board's
+  expected lock, as the page's did; it does not skip the warm-up,
+  `--skip-warm-up` does.
 - The EEPROM's cells and protection are kept in the browser's storage
   and the next visit starts from them; a location is asked for only on a click.
 - The page is the 58503A's alone for now: the loader names its files.

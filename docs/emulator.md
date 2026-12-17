@@ -210,6 +210,7 @@ EEPROM; the image picks the board ("The boards"):
 | `--gps-change CHANGE` | on mc683xx, changes the synthetic engine's sky at a second of the run: a leap second, a step of its clock, its fix, a satellite's signal, a satellite setting; may be given more than once; refused on Unicorn and with `--gps` | "Changes to the sky" |
 | `--deterministic` | runs flat out instead of keeping the board's time to the wall clock's | "Time" |
 | `--speed N`, `--speed max` | keeps the board's time to N times the wall clock's, or runs it as fast as the host can, not repeatably; mc683xx's with the synthetic engine, refused with `--deterministic`, `--gps` and on Unicorn | "Time" |
+| `--fast-forward lock`, `--fast-forward SECONDS` | on a paced run, runs flat out from the start until the receiver is locked to GPS, or the board's time has come to SECONDS, then at `--speed`; without `--gps-start` puts the synthetic engine's start early by what it is expected to gain; mc683xx's with the synthetic engine, refused with `--deterministic`, `--gps` and on Unicorn | "Fast-forward" |
 | `--stop-after SECONDS` | stops after that much of the board's time | "Time" |
 | `--seed N` | seeds the board's modeled noise, the ADC's readings and the oscillator's, from a fixed default, so that a deterministic run repeats | "Time" |
 | `--ocxo-offset`, `--ocxo-aging`, `--ocxo-warm-up`, `--ocxo-efc-gain`, `--ocxo-white-fm`, `--ocxo-random-walk-fm` | set the oscillator's terms, each over the board file's; one not given keeps the board file's, or with none the model's, the offset with none the EEPROM's | "The oscillator", "The oscillator the EEPROM describes" |
@@ -1078,7 +1079,8 @@ run keeps it in one of two modes:
   in mc683xx's frame to end its quanta where the runner says.  A speed other than
   1 is refused with `--deterministic`, which runs flat out already;
   with `--gps`, whose external engine's 1 PPS keeps to the host's UTC;
-  and on Unicorn, which keeps to the wall clock itself.
+  and on Unicorn, which keeps to the wall clock itself.  A paced run
+also fast-forwards, flat out to a target and back ("Fast-forward").
 - *Deterministic*, `--deterministic`: flat out, never waiting.  A run
   is the same each time, to the cycle and the instruction, given the
   same image, the same working EEPROM, the same `--seed` and the same
@@ -1099,6 +1101,138 @@ exiting nonzero, in one form on either core, the address in its 32
 bits:
 
     Error: the CPU halted at 0xNNNNNNNN: a double bus fault
+
+## Fast-forward
+
+A paced mc683xx run fast-forwards: it goes flat out, as at `--speed
+max`, until a target holds, then back to the speed set before.  The
+target is the receiver locked to GPS, `lock`, as its board shows it
+(below), or a board time, seconds since the run's start.  The run owns
+it (`mc683xx::Run::fast_forward`, `fast_forward.rs`), so every host
+has the one: the command line's `--fast-forward lock|SECONDS`, from
+the run's start, whatever carries the host port (standard input and
+output, `--host` raw or RFC 2217, a script, `--panel`); the panel
+page's button and `/fast-forward` ("The panel page"); and the
+browser's default sequence ("In a browser").  Standard error says
+when one starts and how it ends, at the run's clock as the page's
+records give it:
+
+    smartclock-emu: fast-forward cycle=0 at=0 to=lock state=running
+    smartclock-emu: fast-forward cycle=N at=S to=lock state=reached
+
+It is checked at the end of each slice, or each of a paced frame's 5
+ms quanta, after the controls and the board's resets, and ends at the
+first at which its target holds: the frame is cut there, so that no
+more board time runs flat out, and the next frame starts the pacing
+again at the speed set before.  A board time is one of the run's own
+times, which a frame ends at, so a fast-forward to one ends at it to
+the picosecond.  One to the lock that sees none within 30 min of board
+time from its start (`LOCK_LIMIT`) gives up, `state=gave-up`, back at
+the speed set before.  Setting a speed cancels one, `state=canceled`,
+the speed set the run's; so does canceling it, the speed before back.
+A second fast-forward while one goes takes its target and keeps the
+speed set before the first.  The antenna pulled and put back, a power
+cycle and a reset, from a script or the page's controls, leave one
+going: the target is the receiver's state, and a fast-forward to the
+lock across a power cycle ends at the lock after it.  The panel page
+stops one itself before posting such a control ("The panel page").
+
+`--fast-forward` is refused with `--deterministic`, which runs flat out
+already; with `--gps`, whose external engine's 1 PPS keeps to the
+host's clock; on Unicorn; and `lock` on a board whose lock the
+emulator does not know (below), each by name.  It does not skip the
+oven's warm-up: `--skip-warm-up` does, separately, and the two
+together are the quick way to a locked receiver,
+
+    smartclock-emu third_party/firmware/images/58503a-3704.bin \
+        --eeprom target/smartclock-emu/58503a.bin \
+        --eeprom-dump third_party/firmware/images/eeprom/58503a-3710A01056-eeprom.bin \
+        --skip-warm-up --fast-forward lock --panel 8080
+
+where without `--skip-warm-up` the fast-forward runs the warm-up too,
+flat out, and ends at its lock after it.
+
+The receiver's clock is the synthetic engine's, its start plus board
+seconds, so a fast-forward puts it ahead of the wall's by the board
+time gained.  A run that fast-forwards from its start, its engine's
+start the host's clock's, puts the start early by what it is expected
+to gain, once, at its start; the engine's time is never stepped in a
+run.  The gain is the board time the fast-forward is expected to end
+at, the board's expected lock (`lock.rs`, `Definition::expected`, with
+the warm-up skipped) or the time given, less the wall time it is
+expected to take at `EXPECTED_SPEED`, 12 board seconds a wall second,
+the browser's 58503A's (`fast_forward::set_back`); standard error says
+where the engine starts.  `--gps-start` given is kept as given.  Where
+the run goes as expected the receiver's clock ends on the host's;
+where it is faster it ends ahead by at most the expected wall time;
+where slower, the LCA model's boards and a debug build much slower,
+behind by the wall time past the expected; a lock at another board
+time than expected moves it by the difference, less that difference's
+wall time; and without `--skip-warm-up` the warm-up's board time is
+not expected, so the clock ends ahead by most of it.  A fast-forward
+started later, by the page or a host, moves no start: the clock ends
+ahead by the board time it gained.
+
+### What locked is on each board
+
+"Locked" is one definition a board, `lock.rs`'s `DEFINITIONS`, keyed
+by the board file's `[board]` name; the board files cannot carry it,
+their format being mc683xx-board's, which refuses keys it does not
+know, and mc683xx's own checks load them.  A board that wires its
+GPS Lock lamp shows the lamp lit: the firmware lights it on entering
+startup PLL or normal PLL and puts it out on leaving them
+(firmware/outputs.md, "The Z3805A's lamps"; 58503a-3704.md, "The four
+lamps").  Where the board file wires no lamp, the run reads the
+firmware's own GPS Lock flag, the byte the lamp follows and
+`:LED:GPSLock?` answers, `pll.led_gps_lock`, at `pll`'s address in the
+image's `names.tsv` plus the field's offset in its `smartclock.h`:
+read off the bus, never written, nothing sent to the firmware, the run
+unchanged.
+
+| Board file | Locked when | From |
+| ---------- | ----------- | ---- |
+| `58503a` | lamp `gps_lock` lit | latch bit 0 (58503a-3704.md, "The four lamps") |
+| `58503b` | lamp `gps_lock` lit | latch bit 0 (`boards/58503b.toml`) |
+| `z3801a`, `z3805a`, `z3805a-10103` | lamp `gps_lock` lit | latch bit 4 (outputs.md, "The Z3805A's lamps") |
+| `z3815a` | `pll.led_gps_lock`, `0x102c3c`, not 0 | `pll` `0x10286e`, offset `0x3ce` |
+| `z3816a` | `pll.led_gps_lock`, `0x102bf4`, not 0 | `pll` `0x10282c`, offset `0x3c8` |
+| `z3817a` | `pll.led_gps_lock`, `0x102a67`, not 0 | `pll` `0x10269a`, offset `0x3cd` (firmware/z3817a-3752.md, "The lamps") |
+
+The three without lamps drive lamps of a kind, but on latch bits their
+board files leave unwired, the lanes open: the Z3816A's GPS Lock on bit
+2 of the latch's high byte (firmware/z3816a-4001.md, `lamp_bit`), the
+Z3815A's latch's bits not traced (firmware/z3815a-4010.md, "Not
+established"), and the Z3817A's bit 1 lit while locked but blinking
+while the loop acquires (firmware/z3817a-3752.md, "The lamps"), which
+no one instant tells from a lock.  None has an alarm output or a
+status line the board file names, and the Z3816A's continuous time
+code, a binary frame of 17 bytes a second on its port
+(firmware/console.md), is not traced field by field; reading it would
+also need the port's output, which a client may have.
+
+Either counts only 10 s after a reset, the power-on's and a power
+cycle's among them (`lock::SETTLE`): the power-up's lamp test lights
+every lamp, GPS Lock among them, in its first seconds (`--indicators`
+shows when, "The lamps"), and a warm restart may find the flag left
+from before.  So the lamp test ends no fast-forward, and a fast-forward
+across a reset ends at the lock after it.
+
+`mc683xx/fast_forward_tests.rs` runs each board from a power-up with
+the warm-up skipped, deterministically a slice at a time to the first
+slice at which its lock shows, and paced at real time fast-forwarded to
+the lock, and checks that the fast-forward ends at the deterministic
+lock or within one 5 ms quantum after it, near the board's expected
+lock, back at real time; and that the lamp test is no lock, that a
+fast-forward to a board time ends at it across a power cycle, a reset
+and the antenna, that a speed and a cancel end one, that the panel
+page's requests reach the run, that the engine's start is put early,
+and the refusals.  The 58503A's run is in every `cargo test`; the other
+boards' take minutes of board time, the LCA model's boards longer, and
+are ignored but in `make emulator-slow`, whose output gives each
+board's lock time, deterministic and fast-forwarded, and the wall time
+the fast-forward took:
+
+    cargo test --release -p smartclock-emu --lib mc683xx::fast_forward_tests -- --ignored --nocapture
 
 ## Scripts
 
@@ -1229,8 +1363,9 @@ display's font `font.json`, and its script `panel.js`.  What the page
 shares with the run it takes from the run rather than keeping a copy:
 `/constants.json` gives how often it polls (`poll_ms`), the console's
 longest line (`line_limit`) and how much of the port's output is kept
-(`kept`), the controls' names, the typists' (below), and the
-console's quick lines.  Every 150 ms the page asks `/state` for a JSON
+(`kept`), the controls' names, the speeds offered (`speeds`) and the
+fast-forward's target for the lock (`lock`), the typists' (below), and
+the console's quick lines.  Every 150 ms the page asks `/state` for a JSON
 object, which the run publishes 64 times a board second:
 
     {"drawing":"58503a-option-001","cycle":N,"seconds":S,
@@ -1240,7 +1375,9 @@ object, which the run publishes 64 times a board second:
      "keys":["time","long","lat","alt","sat","status","serial","shift"],
      "controls":{"names":["antenna-off","antenna-on","skip-warm-up",
                           "power-cycle","reset"],
-                 "antenna":true,"warming":true}}
+                 "antenna":true,"warming":true},
+     "run":{"speed":"1","fast":true,"lock":true,"automatic":false,
+            "fast_forward":null}}
 
 - `drawing`: which panel to draw, by the board's model (below).
 - `cycle`: the chip's system clocks, as the trace counts them;
@@ -1260,6 +1397,29 @@ object, which the run publishes 64 times a board second:
   its end, each `null` where its control does not apply.  The page's
   control strip, under the status line and apart from the drawing,
   shows those and posts them.
+- `run`: the run's own ("Fast-forward"): `speed`, as `--speed` names
+  it; `fast`, whether it may go at another speed and fast-forward, a
+  paced run with the synthetic engine; `lock`, whether its board's lock
+  is known; `automatic`, whether a host's own sequence sets the speed,
+  the browser's default sequence; and `fast_forward`, its last, `null`
+  without one: `to`, its target as `/fast-forward` takes it, `state`,
+  `running`, `reached`, `canceled` or `gave-up`, and `from` and `at`,
+  the board seconds it started and ended at, `at` `null` while it runs.
+  The strip shows the speed, 1×, 2×, 5×, 10× or `max` (`speeds` in
+  `/constants.json`), and posts `/speed?value=SPEED` when one is
+  chosen; while a fast-forward goes or `automatic` is set it shows
+  `auto`, an entry not itself chosen, so that choosing any speed then,
+  the one going too, is a choice that ends them.  Where `lock` is set
+  it has `fast-forward to lock`, which posts `/fast-forward?to=lock`
+  and, while one goes, `stop fast-forward`, which posts
+  `/fast-forward/cancel`; beside it the fast-forward's progress or how
+  it ended, `fast-forwarding to lock: board time 1:23`.  A click of
+  any control but `skip warm-up` while a fast-forward goes posts the
+  cancel first, so that what the control does is seen at the speed set
+  before; a script's control does not.  The page's speed and
+  fast-forward go into a queue of 16, which the run takes at a slice's
+  end, cutting a paced frame there, and gives after it; one it refuses,
+  a speed on a deterministic run, is said on standard error.
 
 Power is not the firmware's (58503a-3704.md, "The front panel"), so the
 page lights it while `/state` answers and puts the panel out when it
@@ -1305,7 +1465,9 @@ deterministically and compares the displays):
 ### The page's requests
 
 Each path takes its own methods: the page's files, `/constants.json`
-and `/state` a GET; `/key` and `/event` a POST; `/console` either.
+and `/state` a GET; `/key`, `/event`, `/speed`, `/fast-forward` and
+`/fast-forward/cancel` a POST; `/console` either.  A speed or a target
+that is none is refused 400, saying why.
 Any other is refused 405, with `Allow` naming those it takes.  A
 request's body past 64 KiB is refused 413, as by the exporter and the
 web view, which share the server.
@@ -1374,13 +1536,14 @@ page's requests"), which `loader.mjs` answers from the run.
 
 The loader fetches the files and starts the run with command-line
 arguments, the image, from a kept EEPROM `--eeprom-protected`, and
-`--gps-start`, put early for the default sequence (below),
-parsed by the native
+`--fast-forward-after-boot`, the default sequence (below), the
+browser's own, parsed by the native
 command line's rules for the options every host takes
 (`options::RunOptions`: `--model`, `--board`, `--fpga-design`, `--gps-*`, `--seed`,
-`--ocxo-*`, `--skip-warm-up`, `--time-code-off`, `--stop-after`, `--indicators`, `--trace`, `--watch`,
-`--watch-code`); without `--gps-start` the synthetic engine's start
-would be the browser's clock, `Date.now()`.  It steps the run a frame at a
+`--ocxo-*`, `--skip-warm-up`, `--time-code-off`, `--fast-forward`, `--stop-after`, `--indicators`, `--trace`, `--watch`,
+`--watch-code`); the synthetic engine's start is the browser's clock,
+`Date.now()`, put early for the sequence, unless `--gps-start` gives
+one.  It steps the run a frame at a
 time from `requestAnimationFrame`, to the page's clock at the run's
 speed, a frame running no more than 50 ms of the clock's worth of board
 time (at 2, 100 ms of it), so that a tab hidden a while drops the time
@@ -1409,60 +1572,62 @@ default, a browser's being the ellipsoid's), as a power cycle with the
 antenna moved, and keeps the place for the next visit.  A panic is
 written to the console and stops the run, said on the strip.
 
-The strip's `speed` sets the run's ("Time"): 1×, 2×, 5×, 10× or
-`max`.  The status line gives the speed achieved, board seconds a
-second of the page's clock over the last second, and, when a frame's
-bound drops board time at a speed other than `max`, says the tab
-cannot keep up, in the status line's red, rather than run slow in
-silence; a gap of a second between frames, a page hidden a while, is
-not counted.  The page's own part of all this is `speed.mjs`, beside
-the loader.
+The panel page's `speed` sets the run's ("Time", "The panel page"):
+1×, 2×, 5×, 10× or `max`.  The status line gives the speed achieved,
+board seconds a second of the page's clock over the last second, and,
+when a frame's bound drops board time at a speed other than `max`,
+says the tab cannot keep up, in the status line's red, rather than run
+slow in silence; a gap of a second between frames, a page hidden a
+while, is not counted.  The page's own part of all this is
+`speed.mjs`, beside the loader.
 
-By default the loader plays the power-up at real time and then
+By default the page plays the power-up at real time and then
 fast-forwards to the lock, since the 58503A takes minutes of board
-time to lock even with the warm-up skipped:
+time to lock even with the warm-up skipped.  The sequence is the
+run's, `--fast-forward-after-boot` (`src/sequence.rs`), which looks at
+the run after each frame:
 
 1. At 1×, the lamp test (every lamp lit, then out) and the banner's
-   scroll ("What the boot shows").  The scroll is over when `/state`'s
-   display text, having been the banner, `HP 58503A`, is something
+   scroll ("What the boot shows").  The scroll is over when the
+   display's text, having been the banner, `HP 58503A`, is something
    else, `OCXO WARM UP`; should it never be, after 30 s of board time.
-2. `skip-warm-up` taken, if `/state`'s `warming` says it applies, and
-   the run at `max` until the GPS Lock lamp, `/state`'s lamp
-   `gps_lock`, is lit; the lamp test lit it before, but the sequence
-   only looks for it after the scroll.  The strip says
-   `fast-forwarding to lock` with the board time; should the lamp not
-   light by 30 min of board time, the run goes back to real time and
-   says so.
-3. 1× from there; the strip says at what board time it locked.
+2. `skip-warm-up` taken, if the warm-up applies, and the run's own
+   fast-forward to the lock ("Fast-forward"), which the panel page's
+   strip shows, `fast-forwarding to lock` with the board time; should
+   it give up, the run goes back to 1× and the strip says so.
+3. 1× from there, the fast-forward having ended at the lock's quantum;
+   the strip says at what board time it locked.
 
-The sequence looks at `/state` every 100 ms of the page's clock, so it
-runs on past the lamp by that much of `max`.  While it runs the speed
-selector shows `auto`, an entry of its own, so choosing any speed,
-the one it is running at included, ends it, the speed chosen; the
-entry is gone once it has ended; so does a click of `disconnect antenna`,
-`power cycle` or `reset` while it runs, at 1×, the visitor having
-taken over.  A power cycle or a reset after it has ended does not
-start it again, and the speed set is kept across both ("Time"); `use
-my location`, which starts a new run, starts it again from that run's
-power-up.  The page boots the 58503A alone, so no other model's
-power-up is looked for.
+While the sequence goes the speed shows `auto` ("The panel page").
+Choosing a speed ends it, the one it runs at too, the speed chosen; so
+does the page's fast-forward button, the fast-forward asked for going
+on, and a click of `disconnect antenna`, `power cycle` or `reset`, at
+1×, the visitor having taken over (`routes::takes_over`).  A power
+cycle or a reset after it has ended does not start it again, and the
+speed set is kept across both ("Time"); the page's `fast-forward to
+lock` fast-forwards by hand, after a power cycle as at any time.  `use
+my location`, which starts a new run, starts the sequence again from
+that run's power-up.  The page boots the 58503A alone, so no other
+model's power-up is looked for.
 
 The receiver's clock is the synthetic engine's, its start plus board
-seconds ("Time"), so a fast-forward puts it ahead of the wall's.  The
-loader puts the start early by what the sequence is expected to gain:
-the board time it is expected to end at less the wall time it is
-expected to take, the scroll at real time and the rest at the speed
-`max` is expected to reach (`EXPECTED_SCROLL_S`, `EXPECTED_LOCK_S`
-and `EXPECTED_MAX_SPEED` in `speed.mjs`, the first two held to a run
-by the Node test).  It is not stepped in the run.  Where `max` goes as
-expected the receiver's clock ends on the browser's; faster, it ends
-ahead, by no more than the expected flat-out wall time, the lock's
-board time less the scroll's over the expected speed; slower, behind,
-by the flat-out stretch's board time over the speed reached less the
-expected wall time, more the slower the device; a run whose lock comes
-at another board time is off by the difference less its flat-out
-wall time.  A fast-forward ended early leaves the clock behind by up
-to the whole lead.  Once the sequence has ended the strip says where
+seconds ("Time"), so a fast-forward puts it ahead of the wall's.  With
+`--fast-forward-after-boot` and no `--gps-start`, the run puts the
+start early by what the sequence is expected to gain
+(`fast_forward::set_back`): the board's expected lock less the wall
+time the sequence is expected to take, the scroll at real time
+(`EXPECTED_SCROLL` in `src/sequence.rs`) and the rest at
+`EXPECTED_SPEED` ("Fast-forward"), the scroll's end and the lock held
+to a run by the Node test.  It is not stepped in the run.  Where `max`
+goes as expected the receiver's clock ends on the browser's; faster,
+it ends ahead, by no more than the expected flat-out wall time, the
+lock's board time less the scroll's over the expected speed; slower,
+behind, by the flat-out stretch's board time over the speed reached
+less the expected wall time, more the slower the device; a run whose
+lock comes at another board time is off by the difference less its
+flat-out wall time.  A fast-forward ended early leaves the clock
+behind by up to the whole lead, and one by hand puts it ahead by what
+it gains.  Once the sequence has ended the browser's strip says where
 the receiver's clock stands against the browser's, live, so a speed
 chosen after it shows there too.  The page shows no other clock of its
 own but the time the EEPROM was last kept, this browser's, named so.
@@ -1474,7 +1639,12 @@ run goes on, how far it is behind, the board time its bound dropped
 (`dropped`, milliseconds) and the board time since the run's start
 (`seconds`); `setSpeed(speed)`, `"max"` or a number of board seconds a
 second of the page's clock as a string, as `--speed` takes it ("Time"),
-and `speed`, the run's; `respond(method, target, body)`,
+and `speed`, the run's; `fastForward(target)`, `"lock"` or board
+seconds as a string, `cancelFastForward()` and `fastForwardState`, the
+last one's `running`, `reached`, `canceled` or `gave-up`
+("Fast-forward"); `sequence`, the default sequence's `boot`, `fast`,
+`locked`, `gave up` or `canceled`, and `gpsStart`, the engine's start
+in milliseconds since 1970; `respond(method, target, body)`,
 an answer's `status`, `kind`, `body` and `allow`; `eeprom()`, the
 EEPROM's `cells` and whether it is `protected`; and
 `onPanic(report)`.  Its Rust API (`src/emulator.rs`) is the one its
@@ -1487,11 +1657,15 @@ the browser tests' Chromium (`emulator-web.spec.mjs`, the panel booting
 to `HP 58503A`, its console answering `*IDN?`, the EEPROM kept for
 the next visit and forgotten, the antenna moved to a location given
 the page, the default sequence through the banner at 1× to the lock
-and back to 1×, and a speed chosen taking over from it and kept across
-a power cycle).  The Node test also sets speeds through the bindings,
+and back to 1×, a speed chosen taking over from it and kept across
+a power cycle, the speed it runs at chosen taking over too, and a
+fast-forward by hand after a power cycle, stopped by its button).  The
+Node test also sets speeds through the bindings,
 measures the gauge, and runs the default sequence on the wall's clock
 as a page does, on display frames 60 a second, to the lock and back
 to 1×, the receiver's displayed UTC then held within the bound above;
+a speed posted taking over from the sequence, the speed it shows; and
+a fast-forward asked by hand after a power cycle, until a speed is set;
 `node --test`'s output gives the board time the boot test ran and how
 long it took, and the sequence's board and wall times, the speed `max`
 reached and where the receiver's clock ended.

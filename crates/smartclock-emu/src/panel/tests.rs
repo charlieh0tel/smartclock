@@ -18,6 +18,7 @@ use super::record::take_typed;
 use super::routes::Shared;
 use super::state::Controls;
 use super::state::Drawing;
+use super::state::Running;
 use super::state::Snapshot;
 use crate::board::front_panel::Display;
 use crate::board::front_panel::Key;
@@ -168,6 +169,7 @@ fn snapshot() -> Snapshot {
             antenna: Some(true),
             warming: Some(false),
         },
+        run: Running::default(),
     }
 }
 
@@ -227,7 +229,8 @@ fn a_snapshot_is_one_json_object() {
             "\"display\":{\"lamps\":32,\"text\":\"HP 58503A\"},",
             "\"keys\":[\"time\",\"long\",\"lat\",\"alt\",\"sat\",\"status\",\"serial\",\"shift\"],",
             "\"controls\":{\"names\":[\"antenna-off\",\"antenna-on\",\"skip-warm-up\",",
-            "\"power-cycle\",\"reset\"],\"antenna\":true,\"warming\":false}}"
+            "\"power-cycle\",\"reset\"],\"antenna\":true,\"warming\":false},",
+            "\"run\":{\"speed\":\"1\",\"fast\":false,\"lock\":false,\"automatic\":false,\"fast_forward\":null}}"
         )
     );
 }
@@ -249,7 +252,8 @@ fn a_board_without_a_panel_has_no_display_and_no_keys() {
         json.ends_with(concat!(
             "\"indicators\":[],\"display\":null,\"keys\":[],",
             "\"controls\":{\"names\":[\"skip-warm-up\",\"power-cycle\",\"reset\"],",
-            "\"antenna\":null,\"warming\":true}}"
+            "\"antenna\":null,\"warming\":true},",
+            "\"run\":{\"speed\":\"1\",\"fast\":false,\"lock\":false,\"automatic\":false,\"fast_forward\":null}}"
         )),
         "{json}"
     );

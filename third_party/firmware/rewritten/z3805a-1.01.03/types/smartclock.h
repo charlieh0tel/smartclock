@@ -1665,8 +1665,8 @@ typedef enum __attribute__((packed)) installer_status_condition {
  * error_queue_push reports, and the rest queue their SCPI error.  0x17,
  * 0x18, 0x30 to 0x37, 0x42 to 0x45, 0x52 to 0x59, 0x5d to 0x5f, -29 and
  * -58 to -62 do nothing, as 0 does, and but for 0x35, which code raises,
- * have no name; nor have -25 and -26, -171, and -57, -224, which no code
- * shows the cause of. */
+ * and 0x5f, the last, have no name; nor have -25 and -26, -171, and -57, -224,
+ * which no code shows the cause of. */
 typedef enum __attribute__((packed)) status_condition_code {
 #include "../../common/types/status_scpi.h"
   STATUS_POWER_ON = 0x19,   /* *ESR? bit 7 */
@@ -1741,6 +1741,8 @@ typedef enum __attribute__((packed)) status_condition_code {
   STATUS_USER_REPORTED_SET = 0x5b, /* :QUEStionable bit 1
                                       (questionable_user_done, 0x4348e) */
   STATUS_USER_REPORTED_CLEARED = 0x5c,
+  STATUS_LAST_CONDITION = 0x5f, /* does nothing; the table's last entry, the
+                                   highest :DIAG:STAT:HAPP raises (0x2d122) */
 } status_condition_code;
 
 /* The health monitor's channel table, hmon_channels (0x235f4), by ADC

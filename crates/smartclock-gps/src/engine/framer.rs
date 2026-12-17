@@ -15,6 +15,10 @@ use crate::oncore::OVERHEAD;
 use crate::oncore::TRAILER;
 use crate::oncore::checksum;
 use crate::oncore::command_length;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// What starts a frame.
 const START: [u8; 2] = *b"@@";
@@ -50,10 +54,15 @@ enum Examined {
 
 /// Finds commands in a stream of bytes.
 #[derive(Debug)]
+#[cfg_attr(
+    feature = "serde",
+    derive(Clone, PartialEq, Eq, Serialize, Deserialize)
+)]
 pub(super) struct Framer {
     /// The first `filled` are the bytes not yet taken: a command not
     /// yet whole, from its `@`, or, after a broken one, the bytes that
     /// may still hold commands.
+    #[cfg_attr(feature = "serde", serde(with = "crate::byte_array"))]
     pending: [u8; MAX_COMMAND],
     /// How many they are.
     filled: usize,
@@ -64,6 +73,22 @@ impl Framer {
         Self {
             pending: [0; MAX_COMMAND],
             filled: 0,
+        }
+    }
+
+    /// Whether it holds no more bytes than it has room for, as a framer
+    /// restored from a saved state must.
+    #[cfg(feature = "serde")]
+    pub(super) const fn consistent(&self) -> bool {
+        self.filled <= self.pending.len()
+    }
+
+    /// One holding more bytes than it has room for.
+    #[cfg(all(test, feature = "serde"))]
+    pub(super) const fn overfull() -> Self {
+        Self {
+            pending: [0; MAX_COMMAND],
+            filled: MAX_COMMAND + 1,
         }
     }
 

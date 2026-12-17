@@ -62,6 +62,10 @@ use crate::Direction;
 use crate::NoRoom;
 use crate::framing::Step;
 use crate::framing::feed;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// A frame's first two bytes.
 const START: [u8; 2] = *b"@@";
@@ -78,6 +82,7 @@ pub const OVERHEAD: usize = HEADER + TRAILER;
 
 /// A message's two-character ID, the bytes after `@@`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct MessageId([u8; ID_BYTES]);
 
 impl MessageId {

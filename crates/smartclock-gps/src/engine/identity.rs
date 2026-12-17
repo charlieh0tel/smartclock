@@ -3,6 +3,10 @@
 use crate::Direction;
 use crate::oncore::CJ_RECEIVER_ID;
 use crate::oncore::data_length;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// The lines of an Oncore's receiver ID (`@@Cj`,
 /// `third_party/motorola/VPCommands.pdf` p. 122 as printed).
@@ -29,6 +33,7 @@ pub(super) struct Software {
 /// The kind of Oncore, which fixes the commands it answers and the
 /// layout of what it sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum Model {
     /// A six-channel VP, as the B1121P1114.
     VpSix,

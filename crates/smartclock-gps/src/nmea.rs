@@ -45,6 +45,10 @@ use crate::Direction;
 use crate::NoRoom;
 use crate::framing::Step;
 use crate::framing::feed;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// A sentence's first byte.
 const START: u8 = b'$';
@@ -301,6 +305,7 @@ pub enum SentenceError {
 
 /// Where a [`Deframer`] is in a sentence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 enum State {
     /// Outside a sentence.
     Idle,
@@ -446,6 +451,67 @@ impl Deframer {
         self.store(byte);
         self.state = next;
         None
+    }
+}
+
+/// A [`Deframer`] as an engine's saved state holds it.
+#[cfg(feature = "serde")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct DeframerState {
+    /// Where it is in a sentence.
+    state: State,
+    /// The sentence so far.
+    #[serde(with = "crate::byte_array")]
+    buffer: [u8; MAX_SENTENCE],
+    /// The bytes of `buffer` in use.
+    filled: usize,
+}
+
+#[cfg(all(test, feature = "serde"))]
+impl DeframerState {
+    /// One holding more bytes than a deframer has room for.
+    pub(crate) const fn overfull() -> Self {
+        Self {
+            state: State::Body,
+            buffer: [START; MAX_SENTENCE],
+            filled: MAX_SENTENCE + 1,
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl Deframer {
+    /// Its state, to be restored by [`Deframer::restore`].
+    pub(crate) const fn state(&self) -> DeframerState {
+        DeframerState {
+            state: self.state,
+            buffer: self.buffer,
+            filled: self.filled,
+        }
+    }
+
+    /// The deframer `state` was taken of.  `None` if none can be in it:
+    /// more bytes than its buffer holds, a sentence begun that does
+    /// not start with `$`, or more checksum digits than there are.
+    pub(crate) fn restore(state: &DeframerState) -> Option<Self> {
+        let DeframerState {
+            state,
+            buffer,
+            filled,
+        } = *state;
+        let consistent = filled <= MAX_SENTENCE
+            && match state {
+                State::Idle => true,
+                State::Checksum { digits } if digits > CHECKSUM_DIGITS => false,
+                State::Body | State::Checksum { .. } | State::LineFeed => {
+                    filled > 0 && buffer[0] == START
+                }
+            };
+        consistent.then_some(Self {
+            state,
+            buffer,
+            filled,
+        })
     }
 }
 
@@ -599,13 +665,19 @@ mod tests {
     use std::vec::Vec;
 
     use super::Address;
+    #[cfg(feature = "serde")]
+    use super::CHECKSUM_DIGITS;
     use super::Checksum;
     use super::Class;
     use super::Deframer;
+    #[cfg(feature = "serde")]
+    use super::DeframerState;
     use super::EncodeError;
     use super::MAX_SENTENCE;
     use super::SENTENCES;
     use super::SentenceError;
+    #[cfg(feature = "serde")]
+    use super::State;
     use super::checksum;
     use super::encode;
     use super::sentence_type;
@@ -1130,5 +1202,48 @@ mod tests {
             .map(|row| row.name)
             .collect();
         assert_eq!(ours, sent.iter().map(String::as_str).collect());
+    }
+
+    /// A deframer restored mid-sentence finishes it as the one it was
+    /// taken of does, and one no deframer can be in is refused.
+    #[cfg(feature = "serde")]
+    #[test]
+    fn a_deframer_restores_only_what_one_can_be_in() {
+        let mut deframer = Deframer::new();
+        for byte in b"noise$PFEC,GPint,GG" {
+            assert!(deframer.push(*byte).is_none());
+        }
+        let state = deframer.state();
+        let mut restored = Deframer::restore(&state).expect("a deframer mid-sentence");
+        for byte in b"A00\r" {
+            assert!(deframer.push(*byte).is_none());
+            assert!(restored.push(*byte).is_none());
+        }
+        let finished = |deframer: &mut Deframer| {
+            deframer
+                .push(b'\n')
+                .map(|found| found.map(|sentence| sentence.bytes().to_vec()))
+        };
+        let straight = finished(&mut deframer);
+        assert_eq!(straight, Some(Ok(b"$PFEC,GPint,GGA00\r\n".to_vec())));
+        assert_eq!(finished(&mut restored), straight);
+
+        let refused = |change: fn(&mut DeframerState)| {
+            let mut state = state.clone();
+            change(&mut state);
+            Deframer::restore(&state).is_none()
+        };
+        assert!(refused(|state| state.filled = MAX_SENTENCE + 1));
+        assert!(refused(|state| state.filled = 0));
+        assert!(refused(|state| state.buffer[0] = b'x'));
+        assert!(refused(|state| {
+            state.state = State::Checksum {
+                digits: CHECKSUM_DIGITS + 1,
+            };
+        }));
+        assert!(!refused(|state| {
+            state.state = State::Idle;
+            state.filled = 0;
+        }));
     }
 }

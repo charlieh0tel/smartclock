@@ -12,4 +12,17 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+# Only for the `serde` feature, off by default: an engine's saved state
+# (`engine::state`).  No default features and derive alone, so the
+# crate stays no_std and does not allocate.
+serde = { version = "1.0.230", default-features = false, features = ["derive"], optional = true }
 thiserror = { version = "2.0.21", default-features = false }
+
+[features]
+# An engine's state, to save and start another engine from.
+serde = ["dep:serde"]
+
+[dev-dependencies]
+# The saved states' tests: an encoding to check, and broken ones.
+postcard = { version = "1.1.3", default-features = false }
+proptest = "1.12.0"

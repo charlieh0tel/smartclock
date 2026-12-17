@@ -2055,6 +2055,32 @@ stands in for one.
   up, and their position is the one the firmware's own script sets
   (`docs/firmware/gps.md`, "Requests") or one a command of theirs
   sets.
+- **A model's state can be saved, behind a feature** (2026-12-17), so
+  that the emulator can start a run from a saved one.  The `serde`
+  feature, off by default, brings in `serde` without its default
+  features, for its derive alone: `no_std`, no allocation.  The Oncore
+  board project, which builds this crate for a Cortex-M0, agreed on
+  the condition that with the feature off nothing changes for it.
+  The state is opaque (`engine::state::EngineState`, and
+  `engine::furuno::state`'s), its fields private: `Engine::state`
+  takes it and `Engine::restore` makes an engine of it, given the
+  identity and options `Engine::new` was given.  Identities are
+  `'static` and not in the state; it holds a fingerprint of the
+  identity made with and of `Options::eight_on_ea`'s (model, `@@Gj`,
+  receiver ID), which of the two the engine is now, and the other
+  options, and a restore refuses a state of another engine.  What the
+  types do not guarantee (channels, partial frames, lengths, the
+  answers waiting, values only a command's range keeps in bounds) is
+  checked on restore: a bad state is a `StateError`, never a later
+  panic.  `STATE_VERSION` is bumped for a change of shape or of
+  meaning; another version is refused, with no migration, as a saved
+  state is a cache.  A populated state's encoding is kept per engine
+  and version (`tests/vectors/state/`) and never written over, so a
+  change of shape without a bump fails.  The shared CI workflow tests
+  default features alone, so `make check-engine-state` runs these,
+  in a job of its own.  Not chosen: a hand-written encoding, which
+  drifts as fields are added, and replaying a run's recorded inputs,
+  whose log grows with the run.
 - **The model's fields are held to what the images read.**
   `docs/firmware/gps-fields.tsv` has a row for every field of every
   message the model speaks, with the manual page, the images that read

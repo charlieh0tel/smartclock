@@ -32,6 +32,13 @@
 //! each frame out of it, and a record is of fixed size, built in a
 //! `static` and filled in place by a source that is itself built in
 //! one.
+//!
+//! Its `serde` feature, off by default, saves an engine's state and
+//! starts another engine from it: `engine::state` for an Oncore,
+//! `engine::furuno::state` for a GT-74.  The feature brings in `serde`
+//! without its default features, for its derive alone, so the crate
+//! stays `no_std` and does not allocate; without the feature neither
+//! the dependency nor any of that code is built.
 
 #![no_std]
 
@@ -40,6 +47,8 @@ extern crate std;
 
 use thiserror::Error;
 
+#[cfg(feature = "serde")]
+mod byte_array;
 pub mod engine;
 pub mod framing;
 pub mod nmea;

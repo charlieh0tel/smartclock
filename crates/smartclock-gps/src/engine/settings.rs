@@ -45,6 +45,10 @@ use crate::units::Nanoseconds;
 use crate::units::PrnSet;
 use crate::units::Seconds;
 use crate::units::Tenths;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// The channels the most an engine has, each of which `@@Ai` can put a
 /// satellite on (p. 32).
@@ -52,6 +56,7 @@ pub const CHANNELS_MOST: usize = 8;
 
 /// What a height is measured from (`@@Af`'s height type, p. 26).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum HeightKind {
     /// The GPS reference ellipsoid.
     #[default]
@@ -63,6 +68,7 @@ pub enum HeightKind {
 /// A height as a command gives one: one figure and what it is measured
 /// from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Height {
     /// The height.
     pub height: Centimeters,
@@ -72,6 +78,7 @@ pub struct Height {
 
 /// A position as commands give one (`@@As`, p. 55).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Location {
     /// North positive.
     pub latitude: MilliArcSeconds,
@@ -94,6 +101,7 @@ pub enum TimeBase {
 /// When an engine puts out its 1 PPS: the 1PPS control mode of `@@Bn`
 /// and `@@En` (pp. 102, 104 and 140).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum PulseMode {
     /// Never.
     Off,
@@ -168,6 +176,7 @@ pub struct CorrectionThresholds {
 
 /// What an engine's port speaks (`@@Ci`, pp. 120 and 121).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum OutputFormat {
     /// Motorola binary, which is all an [`Engine`](crate::engine::Engine)
     /// speaks.

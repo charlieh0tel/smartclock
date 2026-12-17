@@ -31,6 +31,10 @@ use core::ops::Add;
 use core::ops::AddAssign;
 use core::ops::Sub;
 use core::ops::SubAssign;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 pub(crate) const SECONDS_PER_MINUTE: i64 = 60;
 const MINUTES_PER_HOUR: i64 = 60;
@@ -73,6 +77,7 @@ pub struct UnixSeconds(i64);
 /// Seconds of GPS time since its start, with no leap seconds and no
 /// rollover.  Negative before its start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct GpsSeconds(i64);
 
 /// What a count of seconds from a start can do, the same for each.
@@ -392,6 +397,7 @@ impl GpsSeconds {
 
 /// Which way a leap second moves UTC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum LeapChange {
     /// A second is inserted, 23:59:60, and GPS less UTC grows by one.
     Insert,
@@ -401,6 +407,7 @@ pub enum LeapChange {
 
 /// A leap second, pending or past.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct LeapEvent {
     /// The first second counted with the new offset.  For
     /// [`LeapChange::Insert`] that is the inserted second itself,

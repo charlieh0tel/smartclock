@@ -46,6 +46,10 @@ use crate::units::PrnSet;
 use crate::units::Seconds;
 use crate::units::Tenths;
 use core::ops::RangeInclusive;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// The byte that asks for a value in place of setting it (as `@@Ag`'s,
 /// p. 27).
@@ -89,7 +93,7 @@ const CORRECTION_TROPOSPHERIC: u8 = 2;
 const IGNORE_LIST_CONSTANT: u8 = 0;
 /// The heights a command takes, in centimeters (`@@Af`, p. 25, UT
 /// p. 6.16; `@@As`, p. 54, UT p. 6.88; `@@Au`, p. 58, UT p. 6.50).
-const HEIGHTS: RangeInclusive<i32> = -100_000..=1_800_000;
+pub(super) const HEIGHTS: RangeInclusive<i32> = -100_000..=1_800_000;
 /// The most a latitude and a longitude may be from 0, in
 /// milliarcseconds (`@@Ad`, p. 17, UT p. 6.12; `@@Ae`, p. 21, UT
 /// p. 6.14; `@@As`, p. 54, UT p. 6.88).
@@ -405,8 +409,10 @@ impl Place {
 /// Every setting's value, each as its command carries it, one after
 /// another in the table's order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub(super) struct Store {
     /// The values.
+    #[cfg_attr(feature = "serde", serde(with = "crate::byte_array"))]
     bytes: [u8; SETTINGS_BYTES],
     /// Bit `n` set if the table's setting `n` has been set by its
     /// command since power-up or `@@Cf`.
@@ -465,6 +471,37 @@ impl Store {
         {
             held.copy_from_slice(data);
             self.told |= 1 << index;
+        }
+    }
+
+    /// Whether each value is one its setting can have, its default on
+    /// some Oncore or a value its command takes on one, and no setting
+    /// past the table is marked set: as a store restored from a saved
+    /// state must be.
+    #[cfg(feature = "serde")]
+    pub(super) fn consistent(&self) -> bool {
+        const MODELS: [Model; 3] = [Model::VpSix, Model::VpEight, Model::UtPlus];
+        self.told >> SETTINGS.len() == 0
+            && SETTINGS.iter().enumerate().all(|(index, setting)| {
+                let value = &self.bytes[start(index)..start(index) + setting.default.len()];
+                MODELS.into_iter().any(|model| {
+                    value == setting.default_of(model) || setting.takes.takes(value, model)
+                })
+            })
+    }
+
+    /// This store with `told` marking the settings set.
+    #[cfg(all(test, feature = "serde"))]
+    pub(super) const fn with_told(self, told: u32) -> Self {
+        Self { told, ..self }
+    }
+
+    /// This store with every byte of its values `byte`.
+    #[cfg(all(test, feature = "serde"))]
+    pub(super) const fn filled_with(self, byte: u8) -> Self {
+        Self {
+            bytes: [byte; SETTINGS_BYTES],
+            ..self
         }
     }
 

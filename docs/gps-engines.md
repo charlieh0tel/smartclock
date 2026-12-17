@@ -13,7 +13,9 @@ links the page or document that describes it.
   receivers, Oncore binary and NMEA with Furuno's `$PFEC` sentences:
   IDs, lengths, checksums, encoders and deframers, a record of what an
   engine knows in one second and sources of it, and models that stand
-  in for an Oncore and for the Z3815A's Furuno, `no_std`.
+  in for an Oncore and for the Z3815A's Furuno, `no_std`.  Its `serde`
+  feature, off by default, saves a model's state to start another
+  from.
 - `smartclock-ubx`: a u-blox receiver's UBX framing and messages both
   ways, every field decoded, the messages that configure it encoded,
   and a GPS satellite's navigation subframes too, for a microcontroller

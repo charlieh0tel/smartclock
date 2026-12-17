@@ -1374,7 +1374,7 @@ three are 0; both send it to a VP alone.
 ## Where the sawtooth is read
 
 In the Z3816A, the one reader of offset 26 found is
-`gps_print_time_raim`, at `0x4c2b4`, which sign-extends it and prints it on a Time RAIM status page whose
+`gps_print_time_raim`, which reads it at `0x4c2b4`, sign-extends it and prints it on a Time RAIM status page whose
 format strings are:
 
     ALARM LIM  %-24s   TIME REF  %s

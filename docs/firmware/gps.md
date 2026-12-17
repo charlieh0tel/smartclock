@@ -175,7 +175,7 @@ last sent, not what the firmware commanded.
 ## The message table
 
 Each image's GPS task holds one table of the messages it sends and
-takes, `oncore_messages` (3633 `0x50f82`).  `oncore/README.md` gives
+takes, `oncore_messages`.  `oncore/README.md` gives
 an entry's layout, `oncore/models.md` the tables' sizes, and
 `oncore/IMAGE.txt` each table, from `smartclock-cli dump-oncore`.
 
@@ -228,8 +228,7 @@ addresses.
 
 After sending a message the task waits for its answer
 (`gps_task_wait`, 3704 `0x4cdda`, Z3805A `0x4c31a`).
-`gps_response_match` (jump table `0x50e54`; 3633 `0x50c1a`, read
-from the ROM) and the Z380x's `gps_response_match` judge each
+`gps_response_match` (jump table `0x50e54`) and the Z380x's `gps_response_match` judge each
 complete message by the sent message's kind (`oncore_match_kind`).
 The 58503A adds kinds 4 and 11, so the Z380x's 4 to 9 are its 5 to 10:
 
@@ -259,8 +258,7 @@ bytes differ; or 0, not the answer.  The task then:
 - On 0, keeps waiting.
 - When uptime seconds since the send exceed the timeout, sends again;
   after 3 sends, TIMEOUT, ending the request.  The second `@@Ea` is the
-  exception: after 3 sends the script passes it over (3704 `0x4ce02`;
-  3633 `0x4cc82`, read from the ROM).
+  exception: after 3 sends the script passes it over (3704 `0x4ce02`).
 
 Kind 4 sets the response's index to `0x37` before comparing whatever
 it is (`0x50e6c`).  So while it waits on the second `@@Ar`, any other
@@ -400,7 +398,6 @@ its ID:
 | ----- | ---- | ---- | ---- | ---- |
 | Z3801A 3543 | yes | no | yes | no |
 | Z3805A 3543B | yes | no | yes | no |
-| 58503A 3633 | yes | yes | yes | yes |
 | 58503A 3704 | yes | yes | yes | yes |
 | Z3816A 4001 | yes | yes | yes | yes |
 | 58503B 1.01.04 | yes | yes | yes | yes |
@@ -504,10 +501,7 @@ rest: the echo is what the images need to finish the script, and that
 a real 8.4 answers so is inferred.  On any other identity 65 is out
 of range and answered with the algorithm held, as before.
 
-3633 has the same selector at `0x50802`, the same two `bset` sites at
-`0x5051c` and `0x5078e`, the same identity tests at `0x50834` and
-`0x5088e`, and filters at `0x508dc`, `0x508bc`, `0x508cc` and
-`0x5094c` (read from the ROM).  The three bench engines all report
+The three bench engines all report
 options `IB`; the two Z380x engines report software 8.4 and the
 58503A's 8.8.  None of this has been run with an engine other than
 the one each unit came with.
@@ -523,15 +517,13 @@ takes no delay past that range, a negative one included, and answers
 with the delay it holds, as it does any setting out of range; that a
 real Oncore refuses one so is inferred from the range.  The Z380x send
 the `:GPS:ADELay` setting as given.  The 58503A adds `pps_cable_delay_offset` (`0x10201c`) in
-`oncore_cable_delay_encode` (3633 `0x4fd64`, the same
-code, read from the ROM), with no clamp.
+`oncore_cable_delay_encode`, with no clamp.
 
 - The offset is `:GPS:REFerence:BIAS`, 0 to 999 ns: the descriptor at
   `0x33c8e` holds its value there, and its done hook,
   `calibration_block_save_reported` (`0x30c0a`), writes it to the
   EEPROM calibration block (`save_calibration_block`,
-  `0x30b24`).  3633 has a pointer to the same address at `0x3395a`
-  (read from the ROM).  The Z3805A has no such command
+  `0x30b24`).  The Z3805A has no such command
   (`58503a-3704.md`, "The SCPI trees").
 - `calibration_block_read` (`0x30ba8`) loads it from the block's word
   at `0x40008a`, unsigned, so 0 to 65534; `0xffff` or a bad checksum
@@ -557,8 +549,7 @@ code, read from the ROM), with no clamp.
 
 `@@Bn` (pp. 102-106) and `@@En` (pp. 138-142) carry Time RAIM's
 settings and status.  The decoders, `oncore_traim_message` and
-`oncore_traim_8_message` (3633 `0x50728`, `0x5074a`, read from the
-ROM), fill `gps.raim` and set
+`oncore_traim_8_message`, fill `gps.raim` and set
 `gps_raim_fresh`.  By message byte, `@` being 0:
 
 | Byte | Field | Used by |
@@ -575,7 +566,7 @@ ROM), fill `gps.raim` and set
 | 25 | negative sawtooth, ns | display ("Where the sawtooth is read") |
 | 26 on | per channel: satellite, time estimate | display |
 
-`raim_monitor` (3633 `0x4b5e0` read from the ROM) is the same in
+`raim_monitor` is the same in
 the 3704, the 3633, the Z3805A and the Z3801A:
 
 - Inactive unless Time RAIM is on (1), a `Bn` or `En` has been
@@ -1388,7 +1379,7 @@ write through a computed pointer would escape this search.
 `oncore/` holds each Oncore image's message table, request scripts and
 polling lists, read by `smartclock-cli dump-oncore`, and `oncore/models.md`
 sets the messages side by side.  The GPS task reads requests from a
-queue, `gpsx_exchange` (3633 `0x1039be`), and three places post to it
+queue, `gpsx_exchange`, and three places post to it
 in each image.
 
 A helper, `gpsx_send`, copies four argument longs and posts an index
@@ -2847,9 +2838,9 @@ The same sweep over the Z3801A, Z3805A and both 58503A images finds
 the same.  Their programs ("Decoding") put the sawtooth one byte earlier, at
 record + 25, which the display reaches
 as offset `0x1a` from the T-RAIM-present flag just below the record:
-Z3801A `0x486ec`, Z3805A `0x4872e`, 3633 `0x489c0`, 3704 `0x48ae6`.
+Z3801A `0x486ec`, Z3805A `0x4872e`, 3704 `0x48ae6`.
 The only other code that points into the record is the Time RAIM alarm
-machine (Z3801A `0x4affc`, Z3805A `0x4b03e`, 3633 `0x4b600`, 3704
+machine (Z3801A `0x4affc`, Z3805A `0x4b03e`, 3704
 `0x4b754`), which reads the flag, T-RAIM on or off, the solution
 status and the T-RAIM status, never the sawtooth; no other long in
 any of the four images points into the record.  So in every image the

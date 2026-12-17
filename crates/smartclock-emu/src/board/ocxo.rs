@@ -107,6 +107,30 @@ const fn greatest_common_divisor(a: i128, b: i128) -> i128 {
         greatest_common_divisor(b, a % b)
     }
 }
+/// The fastest rate a snapshot holds: under it `Segment::reaching`'s
+/// product, a part of a rate times `RATE_SCALE`, stays within i128.
+#[cfg(feature = "mc683xx")]
+const MOST_RATE: i128 = i128::MAX / RATE_SCALE;
+/// `MOST_RATE` as times its own frequency, rounded up: 171.
+#[cfg(feature = "mc683xx")]
+pub(crate) const FASTEST: u64 = (MOST_RATE / RATE_SCALE + 1) as u64;
+/// The board's last time, cycles: past mc683xx's last picosecond, the
+/// latest a snapshot's times may be.
+#[cfg(feature = "mc683xx")]
+const LAST_CYCLE: u64 = (u64::MAX / PICOSECONDS_PER_SECOND as u64 + 1) * CPU_HZ;
+/// The largest offset a snapshot's noise or steps may hold, each: a
+/// whole frequency, past any oscillator's, so that the rate they give
+/// stays under `MOST_RATE`.
+#[cfg(feature = "mc683xx")]
+const MOST_OFFSET: f64 = 1.0;
+/// The most aging a snapshot's crystal may have behind it, seconds:
+/// tens of thousands of years, past any run's power-ups.
+#[cfg(feature = "mc683xx")]
+const MOST_AGED_SECONDS: f64 = 1e12;
+/// The most draws a snapshot's noise may have taken: far past any
+/// run's, so that drawing on cannot overflow.
+#[cfg(feature = "mc683xx")]
+const MOST_DRAWS: u64 = u64::MAX / 2;
 
 /// The firmware's G: fractional frequency an EFC count
 /// (structures.md, "The EFC's gain").
@@ -139,6 +163,7 @@ const NORMALS_PER_DRAW: u64 = 2;
 
 /// The oscillator's parameters, fractional frequencies.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub struct Config {
     /// The offset at the EFC's middle, past the warm-up and before any
     /// aging.
@@ -189,6 +214,11 @@ impl Config {
             ("white_fm", self.white_fm),
             ("random_walk_fm", self.random_walk_fm),
         ]
+    }
+
+    /// Whether it has noise to draw.
+    fn noisy(self) -> bool {
+        self.white_fm != 0.0 || self.random_walk_fm != 0.0
     }
 
     /// The parameters, if every term is a finite number.
@@ -272,6 +302,7 @@ pub(crate) struct Crystal {
 /// phase is `phase + floor(((t - start) x rate + remainder) /
 /// RATE_SCALE)`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 struct Segment {
     /// Where it starts, in the board's parts.
     start: i128,
@@ -368,7 +399,6 @@ impl Ocxo {
     /// refused for a term not a finite number.
     pub(crate) fn resumed(config: Config, seed: u64, crystal: Crystal) -> Result<Self, OcxoError> {
         let config = config.checked()?;
-        let noisy = config.white_fm != 0.0 || config.random_walk_fm != 0.0;
         let mut noise = Noise::new(seed ^ NOISE_STREAM);
         noise.skip(crystal.draws.wrapping_mul(NORMALS_PER_DRAW));
         let mut ocxo = Self {
@@ -380,7 +410,7 @@ impl Ocxo {
             draws: crystal.draws,
             white: 0.0,
             walk: crystal.walk,
-            next_draw: noisy.then_some(Cycles(0)),
+            next_draw: config.noisy().then_some(Cycles(0)),
             steps: crystal.steps,
             segments: VecDeque::new(),
         };
@@ -552,6 +582,176 @@ fn picoseconds(ahead: i128, remainder: i128) -> i128 {
     (ahead * SCALE_REDUCED + carried).div_euclid(PICOSECOND_REDUCED)
 }
 
+/// The oscillator's snapshot: all its future depends on, and the
+/// configuration it ran with, which a restore checks against its own
+/// rather than takes (docs/emulator.md, "The mc683xx device layer").
+#[cfg(feature = "mc683xx")]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct State {
+    /// The configuration it ran with.
+    config: Config,
+    /// `Ocxo`'s fields of the same names.
+    warmth: Warmth,
+    word: u16,
+    aged: f64,
+    noise: Noise,
+    draws: u64,
+    white: f64,
+    walk: f64,
+    next_draw: Option<Cycles>,
+    steps: f64,
+    segments: VecDeque<Segment>,
+}
+
+/// Why an oscillator refused a snapshot.
+#[cfg(feature = "mc683xx")]
+#[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
+pub(crate) enum RestoreError {
+    /// One saved with another configuration.
+    #[error("the oscillator's {term} is {built}, the snapshot's {saved}")]
+    Config {
+        /// The term, as `Config` names it.
+        term: &'static str,
+        /// The snapshot's.
+        saved: f64,
+        /// The oscillator's.
+        built: f64,
+    },
+    /// One that no run could have saved.
+    #[error("the oscillator's {0}")]
+    Inconsistent(&'static str),
+}
+
+#[cfg(feature = "mc683xx")]
+impl From<RestoreError> for mc683xx_cpu32::state::StateError {
+    fn from(error: RestoreError) -> Self {
+        match error {
+            RestoreError::Config { .. } => Self::mismatch(error.to_string()),
+            RestoreError::Inconsistent(_) => Self::invalid(error.to_string()),
+        }
+    }
+}
+
+#[cfg(feature = "mc683xx")]
+impl State {
+    /// Whether a run could have saved it, with its configuration.
+    fn check(&self) -> Result<(), RestoreError> {
+        let inconsistent = |what| Err(RestoreError::Inconsistent(what));
+        if !self.warmth.possible() {
+            return inconsistent("warm-up");
+        }
+        // NaN is in neither range
+        let offsets = [self.white, self.walk, self.steps];
+        if !offsets.iter().all(|offset| offset.abs() <= MOST_OFFSET)
+            || !(0.0..=MOST_AGED_SECONDS).contains(&self.aged)
+        {
+            return inconsistent("aging, noise or steps, past any oscillator's");
+        }
+        if self.next_draw.is_some() != self.config.noisy() {
+            return inconsistent("next draw, against its noise");
+        }
+        if self.next_draw.is_some_and(|at| at.0 > LAST_CYCLE) || self.draws > MOST_DRAWS {
+            return inconsistent("next draw or draws, past any run's");
+        }
+        let Some(last) = self.segments.back() else {
+            return inconsistent("empty history");
+        };
+        if last.word != self.word {
+            return inconsistent("DAC word, against its history's");
+        }
+        let last_part = parts(Cycles(LAST_CYCLE));
+        let fastest = i128::from(FASTEST);
+        let valid = |segment: &Segment| {
+            (0..=last_part).contains(&segment.start)
+                && (0..=fastest * last_part).contains(&segment.phase)
+                && (1..MOST_RATE).contains(&segment.rate)
+                && (0..RATE_SCALE).contains(&segment.remainder)
+        };
+        if !self.segments.iter().all(valid) {
+            return inconsistent("history segment");
+        }
+        // each segment starts after the last, where its phase had come to
+        let continuous =
+            self.segments
+                .iter()
+                .zip(self.segments.iter().skip(1))
+                .all(|(before, after)| {
+                    after.start > before.start
+                        && before.phase_at(after.start) == (after.phase, after.remainder)
+                });
+        if !continuous {
+            return inconsistent("history, not continuous");
+        }
+        Ok(())
+    }
+}
+
+#[cfg(feature = "mc683xx")]
+impl Ocxo {
+    /// Its snapshot: refused for one its restore would refuse, an
+    /// oscillator at `MOST_RATE`, about 170 times its frequency, or
+    /// faster.
+    pub(crate) fn state(&self) -> Result<State, RestoreError> {
+        let state = State {
+            config: self.config,
+            warmth: self.warmth,
+            word: self.word,
+            aged: self.aged,
+            noise: self.noise.clone(),
+            draws: self.draws,
+            white: self.white,
+            walk: self.walk,
+            next_draw: self.next_draw,
+            steps: self.steps,
+            segments: self.segments.clone(),
+        };
+        state.check()?;
+        Ok(state)
+    }
+
+    /// Where `state` stood: refused, the oscillator unchanged, for
+    /// another configuration or a state no run could have saved.
+    pub(crate) fn restore(&mut self, state: State) -> Result<(), RestoreError> {
+        if let Some(((term, saved), (_, built))) = state
+            .config
+            .terms()
+            .into_iter()
+            .zip(self.config.terms())
+            .find(|((_, saved), (_, built))| saved != built)
+        {
+            return Err(RestoreError::Config { term, saved, built });
+        }
+        state.check()?;
+        let State {
+            config: _,
+            warmth,
+            word,
+            aged,
+            noise,
+            draws,
+            white,
+            walk,
+            next_draw,
+            steps,
+            segments,
+        } = state;
+        *self = Self {
+            config: self.config,
+            warmth,
+            word,
+            aged,
+            noise,
+            draws,
+            white,
+            walk,
+            next_draw,
+            steps,
+            segments,
+        };
+        Ok(())
+    }
+}
+
 /// The oscillator at a board time: the truth record's (docs/emulator.md,
 /// "Tracing").
 #[cfg(feature = "mc683xx")]
@@ -647,6 +847,8 @@ impl Clock for Ocxo {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "mc683xx")]
+    use super::super::analog::Warmth;
     use super::super::clock::Clock;
     use super::super::clock::Ideal;
     use super::super::clock::Tick;
@@ -658,7 +860,11 @@ mod tests {
 
     use super::Ocxo;
     use super::OcxoError;
+    #[cfg(feature = "mc683xx")]
+    use super::RestoreError;
     use super::Segment;
+    #[cfg(feature = "mc683xx")]
+    use super::State;
 
     fn seconds(seconds: u64) -> Cycles {
         Cycles(seconds * CPU_HZ)
@@ -1055,6 +1261,89 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A configuration that differs is refused, naming its term, and a
+    /// state no run could have saved, naming what is wrong; either way
+    /// the oscillator is left as it was.
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn a_restore_refuses_another_configuration_or_an_impossible_state() {
+        let config = Config {
+            white_fm: 1e-11,
+            ..Config::default()
+        };
+        let mut ocxo = with(config);
+        ocxo.set_efc(0x8100, seconds(2));
+        ocxo.advance(seconds(3));
+        ocxo.set_efc(0x8200, seconds(4));
+        let state = ocxo.state().expect("saved");
+        let mut other = with(Config {
+            efc_gain: 4e-13,
+            ..config
+        });
+        assert_eq!(
+            other.restore(state.clone()),
+            Err(RestoreError::Config {
+                term: "efc_gain",
+                saved: super::EFC_GAIN,
+                built: 4e-13,
+            })
+        );
+        /// What is wrong with a state, and the change that makes it so.
+        type Impossible = (&'static str, fn(&mut State));
+        let impossible: [Impossible; 12] = [
+            ("warm-up", |state| {
+                state.warmth = Warmth::Warming {
+                    head_start: f64::NAN,
+                }
+            }),
+            ("aging, noise or steps, past any oscillator's", |state| {
+                state.walk = f64::INFINITY
+            }),
+            ("next draw, against its noise", |state| {
+                state.next_draw = None
+            }),
+            ("empty history", |state| state.segments.clear()),
+            ("DAC word, against its history's", |state| {
+                state.word = 0x8000
+            }),
+            ("history segment", |state| state.segments[0].remainder = -1),
+            ("history, not continuous", |state| {
+                state.segments[1].phase += 1
+            }),
+            ("history, not continuous", |state| {
+                state.segments[1].start += 1;
+            }),
+            ("history segment", |state| {
+                state.segments[1].start = i128::MAX
+            }),
+            ("history segment", |state| {
+                state.segments[1].rate = super::MOST_RATE
+            }),
+            ("next draw or draws, past any run's", |state| {
+                state.next_draw = Some(Cycles(u64::MAX))
+            }),
+            ("next draw or draws, past any run's", |state| {
+                state.draws = u64::MAX
+            }),
+        ];
+        for (what, change) in impossible {
+            let mut changed = state.clone();
+            change(&mut changed);
+            let mut target = with(config);
+            target.advance(seconds(1));
+            let before = target.state().expect("saved");
+            assert_eq!(
+                target.restore(changed),
+                Err(RestoreError::Inconsistent(what)),
+                "{what}"
+            );
+            assert_eq!(target.state(), Ok(before), "{what}: unchanged");
+        }
+        let mut target = with(config);
+        target.restore(state.clone()).expect("its own");
+        assert_eq!(target.state(), Ok(state));
     }
 
     #[test]

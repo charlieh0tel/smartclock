@@ -3249,7 +3249,7 @@ start would read as a TI past its holdover limit, and wait in holdover
 for good.
 
 Every peripheral on the board saves its state for the board's
-snapshot but the GPS engine and the OCXO: the stock chips their own
+snapshot but the GPS engine: the stock chips their own
 (mc683xx's `docs/peripherals.md`); ours through
 `mc683xx_cpu32::cpu::state::Save` (`board/snapshot.rs`), under one
 format version for all of them:
@@ -3267,11 +3267,13 @@ format version for all of them:
 | `xc3042`, `design = "lca"` | refuses, "the LCA model cannot save its state" | | |
 | `timeref-selector` | saves | the selector's input, power-up and the next second | the references |
 | `efc-monitor`, `clocked-efc-monitor` | saves | the EFC's volts, the warm-up's place, power-up and the next report; the clocked one's report going out and its clock | the rate, the period, `counts_per_efc` and the span |
-| `ocxo`, `oncore`, `furuno-gt74` | refuses | | |
+| `ocxo` | saves | its warm-up's place, the DAC's word, its aging, the noise's place, draws, white term, walk and next draw, the `ocxo-step` faults' steps, its history (each span's frequency and DAC word, which the truth record reads); the clock last driven on `out`, the next retune, a step not yet driven, the ovens' warm-up | its terms and its EFC DAC's and ADC's spans, which a restore checks, naming the one that differs; an oscillator about 170 times its frequency or faster does not save |
+| `oncore`, `furuno-gt74` | refuses | | |
 
 A restore that refuses leaves the part as it was; one of a part whose
 state no run comes to (a bit past a report's, a warm-up of negative
-seconds, a design's logic on another design's part) is refused as
+seconds, a design's logic on another design's part, an oscillator's
+history that is not continuous) is refused as
 inconsistent, and so is one holding a count no run reaches: a tick
 more than a second past the last edge P7's history gives in board
 time, a cycle past those board time holds at twice the chip's clock
@@ -3279,7 +3281,8 @@ rate, a second or report past board time's last, a P7 history whose frequency is
 whose phase its frequencies cannot reach from power-on.  So no
 snapshot a part takes overflows its arithmetic later.  What a run chooses, whether a sink reports its
 indicators, stays out.  So a whole board's `save` still refuses,
-naming its OCXO or its GPS engine, whichever the board file has first.
+naming its GPS engine.  The 1 PPS faults' jitter is the GPS engine
+part's, not the oscillator's.
 A change to what a part saves bumps the format version: a test holds
 each part's snapshot of a fixed state to the digest recorded with the
 version it last changed in (`SHAPES`).
@@ -3336,7 +3339,7 @@ answer goes out from there, each frame at its start bit.
 | ---- | ---------- | ----- | ---- |
 | `hp58503a-front-panel` | `report` (false) | `run`, `frame`, `key-time` to `key-shift` logic in | one 8-bit transfer a byte; `run` low holds it in reset, `frame` low frames a command (the latch's bits 7 and 6; "The boards"); a key pressed as its input goes low; the display traced with `report`, no port; a byte in flight while it is selected and has not had it |
 | `oncore` | `start` (RFC 3339), `protocol` (`motorola-binary`), `engine` (`b1121`, the six-channel VP B1121, `b4121`, the eight-channel VP B4121, `b4121-no-time-raim`, the B4121 with no `I` in its options, or `r5122`, the eight-channel UT Plus; `b1121`), which `--gps-engine` gives in place of the file's, `baud` (9600), `frame_bits` (10), `latitude`, `longitude`, `height` (within the Oncore's ranges, as `--gps-latitude` and the rest), `leap_seconds` (18), `tap` (false), `antenna` (true), whether its antenna is connected, which a power cycle carries; `answers` (true); `saved` (none), `58503a`, the configuration it powers up in | `rx` serial in, `tx` serial out, `pps` edge out | the synthetic engine: frames on `rx` answered on `tx` back to back at the line's rate; `pps` high 200 ms from each second (VP Oncore Engineering Notes, 6) |
-| `ocxo` | `hz` (10 MHz, the model's), `offset`, `aging`, `warm_up`, `efc_gain`, `white_fm`, `random_walk_fm` (where the file gives none, the model's firmware's G, the offset that puts it on frequency at the EFC the EEPROM's lifetime record holds ("The oscillator the EEPROM describes"), the others 0; the `--ocxo-*` given take their place), `warm_up_seconds` (0) and `warm_up_settled` (false), the warm-up's place at power-up, which a power cycle carries, `aging_seconds`, `noise_draws`, `random_walk` (each 0, the crystal a power cycle carries), `efc_vref_negative` (-5 V), `efc_vref_positive` (5 V), `adc_vref_volts` (5 V) | `efc` analog in, volts, `out` clock out, `outer_oven` logic in, `oven_current`, `oven_monitor`, `outer_oven_monitor` analog out, volts | "The oscillator"; `out` a clock net, the frequency in nanohertz from power-on and at each change, the EFC's, a noise draw, and each second while aging or warm-up move it; `outer_oven` not acted on; the ovens' monitors sampled as they warm |
+| `ocxo` | `hz` (10 MHz, the model's), `offset`, `aging`, `warm_up`, `efc_gain`, `white_fm`, `random_walk_fm` (where the file gives none, the model's firmware's G, the offset that puts it on frequency at the EFC the EEPROM's lifetime record holds ("The oscillator the EEPROM describes"), the others 0; the `--ocxo-*` given take their place), `warm_up_seconds` (0) and `warm_up_settled` (false), the warm-up's place at power-up, which a power cycle carries, `aging_seconds`, `noise_draws`, `random_walk` (each 0, the crystal a power cycle carries), `efc_vref_negative` (-5 V), `efc_vref_positive` (5 V), `adc_vref_volts` (5 V) | `efc` analog in, volts, `out` clock out, `outer_oven` logic in, `oven_current`, `oven_monitor`, `outer_oven_monitor` analog out, volts | "The oscillator"; `out` a clock net, the frequency in nanohertz from power-on and at each change, the EFC's, a noise draw, and each second while aging or warm-up move it; `outer_oven` not acted on; the ovens' monitors sampled as they warm; saved and restored, its configuration checked |
 | `temperature-sensor` | `adc_vref_volts` (5 V), `warm_up_seconds` (0) and `warm_up_settled` (false), the warm-up's place at power-up, which a power cycle carries | `out` analog out, volts | the temperature inside |
 | `supply-monitor` | `adc_vref_volts` (5 V) | `plus_15v`, `plus_5v`, `minus_15v`, and the Z3817A's `plus_12v_b` and `minus_12v_b`, analog out, volts | the supplies' monitors |
 | `timeref-selector` | `timeref1`, `timeref2` (`none`, `1pps` or `pp2s`; `none`), `timeref1_valid`, `timeref2_valid` (false), `timeref1_change`, `timeref2_change` (a pulse the reference changes to; none) with `timeref1_change_second`, `timeref2_change_second` (the second from power-up it changes at; both or neither), `select_high` (1 or 2; 1) | `select` logic in, `pulse` edge out, `valid` logic out | the Z3817A's two references and the selector between them: the selected one's pulse, 200 ms high from each second of board time, or each even one for PP2S, and its VALID; the selector's input high until driven |

@@ -3,7 +3,8 @@
 
 /// A generator of noise: splitmix64 for uniforms, Box-Muller for
 /// normals.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct Noise {
     /// splitmix64's state.
     state: u64,

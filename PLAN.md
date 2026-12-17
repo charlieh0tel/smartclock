@@ -1561,6 +1561,15 @@ and their evidence.
   them, as it does the antenna.  The jitter is Gaussian from the run's
   seed, the oscillator noise's generator on a stream of its own, one
   draw a pulse's time, so a run repeats and no dependency is added.
+- A model's snapshot saves its state and checks its configuration
+  rather than taking it: the oscillator's terms and spans are the part
+  the board file and command line built, and a snapshot of another is
+  refused, naming the term, rather than run on parameters no option
+  shows.  What it restores is bounded, its times by the board's last,
+  its draws, noise, steps, aging, rates and phases by what keeps the arithmetic in
+  range, so that a snapshot it takes cannot panic the run on; an
+  oscillator about 170 times its frequency or faster, which no option means,
+  does not save.
 - The command line is checked once, into the run it asks for
   (`config.rs`, `RunConfig`), before either core runs; nothing after
   reads it.  A run starts from the command line's defaults
@@ -2903,7 +2912,7 @@ stands in for one.
   wiring to the board, the Z3817A's (its internal
   1 PPS on P78, a second 1 PPS on P84 and no interval)
   (`docs/emulator/fpga-codegen.md`, "Work left"); snapshots of the
-  GPS engine, the OCXO and the LCA model, and the run's own save and
+  GPS engine and the LCA model, and the run's own save and
   restore around a board's (`docs/emulator.md`, "The mc683xx device
   layer"); what a
   sync field changed from 3 does while it holds the divider (a pick in

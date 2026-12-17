@@ -499,7 +499,9 @@ identical from `0x550` through `0x745`.  All 502 bytes were
 disassembled: register setup, four flash lane checksum comparisons,
 then the primary-vector loads at `0x738` and `0x73e` and jump at
 `0x744`.  The failure branches enter the installer startup at
-`0x746`.  The path has no switch input read, serial-break poll or
+`0x746`.  The 58503A 3704's path takes the same steps, its loads at
+`0x724` and `0x72a`, its jump at `0x730` and its installer startup at
+`0x732`.  Neither path has a switch input read, serial-break poll or
 separate force-INSTALL test.  This does not establish what the board's
 eight-position S1 does; on the 58503A it is the switch byte (below),
 which no 58503A primary reads.

@@ -4917,6 +4917,7 @@ extern scpi_error_message scpi_error_messages[101]; /* 00038430 */
 extern uint32_t scpi_response_begin_code; /* 00039156 */
 extern uint32_t scpi_message_end_code; /* 0003915a */
 extern uint32_t scpi_input_end_code; /* 0003915e */
+extern scpi_port_methods console_port_methods; /* 000398d6 */
 extern scpi_port console_port; /* 0003991a */
 extern alarm_text_node alarm_text_root; /* 0003a3ba */
 extern char opc_response[2]; /* 0003aef6 */
@@ -4926,7 +4927,7 @@ extern char * status_report_messages[23]; /* 0003cc76 */
 extern char douglas_state_text_0[2]; /* 0003e696 */
 extern char douglas_state_text_once[5]; /* 0003e698 */
 extern status_register_layout status_register_layouts[7]; /* 00040274 */
-extern status_condition status_conditions[26]; /* 0004030e */
+extern status_condition status_conditions[96]; /* 0004030e */
 extern char error_message_none[1]; /* 000412fc */
 extern gps_script_step_1_argument gps_step_Cj_set; /* 0004141e */
 extern uint8_t retained_block_defaults[29]; /* 00041450 */
@@ -8007,6 +8008,7 @@ __asm__(".set console_device, 0x00100c06");
 __asm__(".set console_first_phrase, 0x00028c66");
 __asm__(".set console_halt_hook_cell, 0x00100c02");
 __asm__(".set console_port, 0x0003991a");
+__asm__(".set console_port_methods, 0x000398d6");
 __asm__(".set console_task_id, 0x00100d14");
 __asm__(".set copyright_text, 0x00023085");
 __asm__(".set counter_configuration, 0x001024fc");
@@ -21270,10 +21272,9 @@ __asm__(
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
 /* WARNING: Removing unreachable block (ram,0x00025e9e) */
-/* kernel_init with a check of the kernel's code first: sums its words from 0x14acc to psos_call
-   (0x1606c) and, unless kernel_checksum is 0 or the sum, fails with error 4 (0x15cd4); then falls
-   into kernel_init.  Nothing refers to it (from the Z3805A 3543B, by image_diff: identical) (from
-   the 58503A 3704, by image_diff: identical) (from the Z3815A 4010, by image_diff: identical)
+/* kernel_init with a check of the kernel's code first: sums its words from 0x24ac4 to os_report_cpu
+   (0x26064) and, unless kernel_checksum is 0 or the sum, fails with error 4 (0x25ccc); then falls
+   into kernel_init.  Nothing refers to it; row added by hand for the Z3817A 3752
    Not a C function (exception; read): entered by the processor, not called.
    read */
 
@@ -30015,7 +30016,7 @@ __asm__(
    A3.
    console.md */
 
-__pforth uint64_t forth_watch(forth_user_end user,int32_t *sp,void *dp,char *input)
+__pforth uint64_t forth_watch(forth_user_end user /* a5 */,int32_t *sp /* a6 */,void *dp /* a4 */,char *input /* a3 */)
 
 {
   uint16_t uVar1;
@@ -31427,7 +31428,7 @@ __asm__(
    A3.
    structures.md */
 
-__pforth void forth_user(int32_t *sp)
+__pforth void forth_user(int32_t *sp /* a6 */)
 
 {
   sp[-1] = (int32_t)&forth_header_user;

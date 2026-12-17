@@ -4512,6 +4512,7 @@ extern scpi_error_message scpi_error_messages[101]; /* 000277d4 */
 extern uint32_t scpi_response_begin_code; /* 000284fa */
 extern uint32_t scpi_message_end_code; /* 000284fe */
 extern uint32_t scpi_input_end_code; /* 00028502 */
+extern scpi_port_methods console_port_methods; /* 00028c98 */
 extern char opc_response[2]; /* 00029b7a */
 extern char log_print_newline[3]; /* 0002ad41 */
 extern char log_text_diag_entry[14]; /* 0002ad51 */
@@ -7509,6 +7510,7 @@ __asm__(".set command_monitor_result, 0x00101426");
 __asm__(".set console_device, 0x00100a02");
 __asm__(".set console_first_phrase, 0x00018ac4");
 __asm__(".set console_halt_hook_cell, 0x001009fe");
+__asm__(".set console_port_methods, 0x00028c98");
 __asm__(".set console_task_id, 0x00100b10");
 __asm__(".set copyright_text, 0x00012ef3");
 __asm__(".set counter_configuration, 0x00101fa6");
@@ -20018,9 +20020,9 @@ __asm__(
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
 /* WARNING: Removing unreachable block (ram,0x00015bae) */
-/* kernel_init with a check of the kernel's code first: sums its words from 0x14acc to psos_call
-   (0x1606c) and, unless kernel_checksum is 0 or the sum, fails with error 4 (0x15cd4); then falls
-   into kernel_init.  Nothing refers to it (from the Z3805A 3543B, by image_diff: identical)
+/* kernel_init with a check of the kernel's code first: sums its words from 0x147d4 to os_report_cpu
+   (0x15d74) and, unless kernel_checksum is 0 or the sum, fails with error 4 (0x159dc); then falls
+   into kernel_init.  Nothing refers to it; row added by hand for the Z3801A 3543
    Not a C function (exception; read): entered by the processor, not called.
    read */
 
@@ -28733,7 +28735,7 @@ __asm__(
    A3.
    console.md */
 
-__pforth uint64_t forth_watch(forth_user_end user,int32_t *sp,void *dp,char *input)
+__pforth uint64_t forth_watch(forth_user_end user /* a5 */,int32_t *sp /* a6 */,void *dp /* a4 */,char *input /* a3 */)
 
 {
   uint16_t uVar1;
@@ -30139,7 +30141,7 @@ __asm__(
    A3.
    structures.md */
 
-__pforth void forth_user(int32_t *sp)
+__pforth void forth_user(int32_t *sp /* a6 */)
 
 {
   sp[-1] = (int32_t)&forth_header_user;

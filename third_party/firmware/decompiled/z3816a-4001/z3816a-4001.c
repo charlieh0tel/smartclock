@@ -4965,6 +4965,7 @@ extern scpi_error_message scpi_error_messages[101]; /* 00037df0 */
 extern uint32_t scpi_response_begin_code; /* 00038b16 */
 extern uint32_t scpi_message_end_code; /* 00038b1a */
 extern uint32_t scpi_input_end_code; /* 00038b1e */
+extern scpi_port_methods console_port_methods; /* 00039296 */
 extern char opc_response[2]; /* 0003a3f0 */
 extern char log_print_newline[3]; /* 0003b769 */
 extern char log_text_diag_entry[14]; /* 0003b779 */
@@ -4972,9 +4973,9 @@ extern char * status_report_messages[23]; /* 0003b808 */
 extern char douglas_state_text_0[2]; /* 0003d37e */
 extern char douglas_state_text_once[5]; /* 0003d380 */
 extern status_register_layout status_register_layouts[7]; /* 0003eef4 */
-extern status_condition status_conditions[26]; /* 0003ef8e */
+extern status_condition status_conditions[96]; /* 0003ef8e */
 extern char error_message_none[1]; /* 0004003e */
-extern uint8_t sample_values_defaults[148]; /* 000400de */
+extern uint8_t sample_values_defaults[149]; /* 000400de */
 extern uint8_t retained_block_defaults[25]; /* 00040174 */
 extern nv_settings_fields nv_settings_defaults; /* 0004018e */
 extern sci_settings_record sci_settings_defaults; /* 0004025a */
@@ -8017,6 +8018,7 @@ __asm__(".set command_monitor_result, 0x00101794");
 __asm__(".set console_device, 0x00100c52");
 __asm__(".set console_first_phrase, 0x00028f98");
 __asm__(".set console_halt_hook_cell, 0x00100c4e");
+__asm__(".set console_port_methods, 0x00039296");
 __asm__(".set console_task_id, 0x00100d60");
 __asm__(".set counter_configuration, 0x00102678");
 __asm__(".set crash_message, 0x00100b9c");
@@ -20748,10 +20750,9 @@ __asm__(
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
 /* WARNING: Removing unreachable block (ram,0x0002604a) */
-/* kernel_init with a check of the kernel's code first: sums its words from 0x14acc to psos_call
-   (0x1606c) and, unless kernel_checksum is 0 or the sum, fails with error 4 (0x15cd4); then falls
-   into kernel_init.  Nothing refers to it (from the Z3805A 3543B, by image_diff: identical) (from
-   the 58503A 3704, by image_diff: identical)
+/* kernel_init with a check of the kernel's code first: sums its words from 0x24c70 to os_report_cpu
+   (0x26210) and, unless kernel_checksum is 0 or the sum, fails with error 4 (0x25e78); then falls
+   into kernel_init.  Nothing refers to it; row added by hand for the Z3816A 4001
    Not a C function (exception; read): entered by the processor, not called.
    read */
 
@@ -29485,7 +29486,7 @@ __asm__(
    A3.
    console.md */
 
-__pforth uint64_t forth_watch(forth_user_end user,int32_t *sp,void *dp,char *input)
+__pforth uint64_t forth_watch(forth_user_end user /* a5 */,int32_t *sp /* a6 */,void *dp /* a4 */,char *input /* a3 */)
 
 {
   uint16_t uVar1;
@@ -30895,7 +30896,7 @@ __asm__(
    A3.
    structures.md */
 
-__pforth void forth_user(int32_t *sp)
+__pforth void forth_user(int32_t *sp /* a6 */)
 
 {
   sp[-1] = (int32_t)&forth_header_user;

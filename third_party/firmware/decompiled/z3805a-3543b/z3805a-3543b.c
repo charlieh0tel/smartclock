@@ -4561,6 +4561,7 @@ extern scpi_error_message scpi_error_messages[101]; /* 00028910 */
 extern uint32_t scpi_response_begin_code; /* 00029636 */
 extern uint32_t scpi_message_end_code; /* 0002963a */
 extern uint32_t scpi_input_end_code; /* 0002963e */
+extern scpi_port_methods console_port_methods; /* 00029dd4 */
 extern char opc_response[2]; /* 0002acb6 */
 extern char log_print_newline[3]; /* 0002be7d */
 extern char log_text_diag_entry[14]; /* 0002be8d */
@@ -7652,6 +7653,7 @@ __asm__(".set command_monitor_result, 0x00101428");
 __asm__(".set console_device, 0x00100a02");
 __asm__(".set console_first_phrase, 0x00018dbc");
 __asm__(".set console_halt_hook_cell, 0x001009fe");
+__asm__(".set console_port_methods, 0x00029dd4");
 __asm__(".set console_task_id, 0x00100b10");
 __asm__(".set copyright_text, 0x00012ef4");
 __asm__(".set counter_configuration, 0x00101fae");
@@ -20353,7 +20355,7 @@ __asm__(
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
 /* WARNING: Removing unreachable block (ram,0x00015ea6) */
-/* kernel_init with a check of the kernel's code first: sums its words from 0x14acc to psos_call
+/* kernel_init with a check of the kernel's code first: sums its words from 0x14acc to os_report_cpu
    (0x1606c) and, unless kernel_checksum is 0 or the sum, fails with error 4 (0x15cd4); then falls
    into kernel_init.  Nothing refers to it
    Not a C function (exception; read): entered by the processor, not called.
@@ -29048,7 +29050,7 @@ __asm__(
    A3.
    console.md */
 
-__pforth uint64_t forth_watch(forth_user_end user,int32_t *sp,void *dp,char *input)
+__pforth uint64_t forth_watch(forth_user_end user /* a5 */,int32_t *sp /* a6 */,void *dp /* a4 */,char *input /* a3 */)
 
 {
   uint16_t uVar1;
@@ -30451,7 +30453,7 @@ __asm__(
    A3.
    structures.md */
 
-__pforth void forth_user(int32_t *sp)
+__pforth void forth_user(int32_t *sp /* a6 */)
 
 {
   sp[-1] = (int32_t)&forth_header_user;

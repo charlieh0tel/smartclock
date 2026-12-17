@@ -481,8 +481,8 @@ uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
  * the list's start again past its end, whose message's send filter
  * passes it; the place itself where none does, or where it holds the
  * null (0x50204). */
-gps_script_step** gps_script_next_sendable(gps_script_step** place,
-                                           gps_script_step** list) {
+gps_script_step** monitor_query_next(gps_script_step** place,
+                                     gps_script_step** list) {
   gps_script_step** next = place;
 
   if (*place == NULL) {

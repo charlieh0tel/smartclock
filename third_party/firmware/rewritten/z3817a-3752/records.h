@@ -3,7 +3,7 @@
  * model is model_default_text's (0x43e76). */
 
 /* The tag the NV register's and the identification record's writers
- * store and their readers compare, nv_tag_text's "M1" (0x43e7d). */
+ * store and their readers compare, identification_tag's "M1" (0x43e7d). */
 static const char RECORDS_TAG[] = "M1";
 
 /* The firmware revision the NV register's must match, revision_text's

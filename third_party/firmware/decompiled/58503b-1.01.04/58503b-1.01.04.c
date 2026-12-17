@@ -34104,13 +34104,13 @@ __asm__(
 /* the QSPI device's read, device 1's function 3 (the I/O table, from 0x5c042, at 0x5c078): queues
    for the QSPI (0x2f0f6), then transfers D2's words from the buffer pair at A1, transmit at +0 and
    receive at +4 (0x2f0fe), one received for minor 0xc, the readback (0x2f106), and spins while
-   qspi.copy_pending is set (0x2f136); the Z3817A 3752's qspi_device_read (0x2fb2e); row added by
+   qspi.copy_pending is set (0x2f136); the Z3817A 3752's qspi_transfer_raw (0x2fb2e); row added by
    hand for the 58503B 1.01.04
    Not a C function (register; read): its arguments and results in registers.  In: D0 char device,
    A1 void *buffers, D2 short count.
    read */
 
-__regcall void qspi_device_read(char device /* d0 */,void *buffers /* a1 */,int16_t count /* d2 */)
+__regcall void qspi_transfer_raw(char device /* d0 */,void *buffers /* a1 */,int16_t count /* d2 */)
 
 {
   qspi_acquire();
@@ -34129,10 +34129,10 @@ __regcall void qspi_device_read(char device /* d0 */,void *buffers /* a1 */,int1
 
 #endif
 __asm__(
-	"	.globl qspi_device_read\n"
-	"	.type qspi_device_read, @function\n"
-	"	.pushsection .text.qspi_device_read.2f0f2,\"ax\",@progbits\n"
-	"qspi_device_read:\n"
+	"	.globl qspi_transfer_raw\n"
+	"	.type qspi_transfer_raw, @function\n"
+	"	.pushsection .text.qspi_transfer_raw.2f0f2,\"ax\",@progbits\n"
+	"qspi_transfer_raw:\n"
 	"	movem.l %a1/%d0,-(%sp)\n"
 	"	jsr (qspi_acquire:w,%pc)\n"
 	"	movem.l (%sp)+,%d0/%a1\n"
@@ -34155,10 +34155,10 @@ __asm__(
 	"	tst.b (__ghidra_103f50).l\n"
 	"	bne.b .Lg_2f136\n"
 	"	rts\n"
-	"	.size qspi_device_read, .-qspi_device_read\n"
+	"	.size qspi_transfer_raw, .-qspi_transfer_raw\n"
 	"	.popsection\n"
 );
-/* qspi_device_read takes its arguments in registers: no binding, so C cannot call it */
+/* qspi_transfer_raw takes its arguments in registers: no binding, so C cannot call it */
 
 /* 0002f140 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */

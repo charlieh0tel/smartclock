@@ -8019,8 +8019,8 @@ extern early_status_events early_status_reports; /* 00103ce6 */
 extern early_status_events early_status_happenings; /* 00103cee */
 extern duartb_applied_settings duartb_applied; /* 00103cf8 */
 extern uint16_t duart_counter_reading; /* 00103cfc */
-extern char loopback_received_a[200]; /* 00103cfe */
-extern char loopback_received_b[200]; /* 00103dc6 */
+extern char duarta_loopback_received[200]; /* 00103cfe */
+extern char duartb_loopback_received[200]; /* 00103dc6 */
 extern duart_shadow_registers duart_shadow; /* 00103e8e */
 extern serial_ring duarta_ring; /* 00103e9b */
 extern duarta_driver duarta; /* 00103f9e */
@@ -8561,9 +8561,11 @@ __asm__(".set duart, 0x00200000");
 __asm__(".set duart_counter_reading, 0x00103cfc");
 __asm__(".set duart_shadow, 0x00103e8e");
 __asm__(".set duarta, 0x00103f9e");
+__asm__(".set duarta_loopback_received, 0x00103cfe");
 __asm__(".set duarta_ring, 0x00103e9b");
 __asm__(".set duartb, 0x001040ac");
 __asm__(".set duartb_applied, 0x00103cf8");
+__asm__(".set duartb_loopback_received, 0x00103dc6");
 __asm__(".set duartb_receive_errors, 0x00103fa8");
 __asm__(".set duartb_ring, 0x00103fa9");
 __asm__(".set duartb_settings, 0x00102a0c");
@@ -9186,8 +9188,6 @@ __asm__(".set loop_steering, 0x00102b0a");
 __asm__(".set loopback_expect_next, 0x0010410a");
 __asm__(".set loopback_idle_text, 0x0001ef2c");
 __asm__(".set loopback_receive_next, 0x00104102");
-__asm__(".set loopback_received_a, 0x00103cfe");
-__asm__(".set loopback_received_b, 0x00103dc6");
 __asm__(".set loopback_send_next, 0x00104106");
 __asm__(".set loopback_test_text, 0x0001f06f");
 __asm__(".set low_bit_masks, 0x000331ea");

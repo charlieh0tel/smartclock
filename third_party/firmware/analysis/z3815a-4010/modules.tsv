@@ -1394,7 +1394,7 @@
 0x4b062	fit_evaluate_latest	applications/pll/aging	row added by hand for the Z3815A 4010
 0x4bc0e	kenneth_measured_get	applications/pll/aging	row added by hand for the Z3815A 4010
 0x56b0c	status_screen_print	applications/screen	row added by hand for the Z3815A 4010
-0x54ece	format_carrier_to_noise	applications/screen	row added by hand for the Z3815A 4010
+0x54ece	format_level	applications/screen	row added by hand for the Z3815A 4010
 0x5527a	status_screen_sync	applications/screen	row added by hand for the Z3815A 4010
 0x5bfee	gps_channel_count_update	applications/gps/oncore	row added by hand for the Z3815A 4010
 0x5c00e	gps_receiver_abilities_update	applications/gps/oncore	row added by hand for the Z3815A 4010

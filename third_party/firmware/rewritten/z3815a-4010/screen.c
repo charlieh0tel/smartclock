@@ -198,7 +198,7 @@ static const uint8_t SCREEN_EVERY_DIGIT = 0;
 
 /* A channel's C/N, " %2d", " --" for none, or blanks when negative
  * (0x54ece). */
-void format_carrier_to_noise(int16_t level, char* text) {
+void format_level(int16_t level, char* text) {
   if (level > 0) {
     sprintf(text, " %2d", (int32_t)level);
   } else if (level == 0) {
@@ -1024,7 +1024,7 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
 
       format_satellite_number(tracked->satellite, tracked_number);
       format_satellite_cell(tracked->cell, tracked_cell);
-      format_carrier_to_noise(tracked->level, tracked_level);
+      format_level(tracked->level, tracked_level);
       format_satellite_number(not_tracked->satellite, first_number);
       attempting |= mark_flag(not_tracked->attempting, first_number);
       format_satellite_cell(not_tracked->cell, first_cell);

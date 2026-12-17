@@ -92,7 +92,7 @@ void printf_polled(char* format, ...) {
 }
 
 /* The loopback test on channel B, the host port, what comes back kept
- * at loopback_received_b (0x1e5b8). */
+ * at duartb_loopback_received (0x1e5b8). */
 void duart_loopback_test_b(void) {
   const duart_loopback_channel channel = {
       &duart.b,
@@ -103,7 +103,7 @@ void duart_loopback_test_b(void) {
       SELFTEST_UART_CHANNEL_B_TIMEOUT,
   };
 
-  duart_loopback_test(&channel, loopback_received_b);
+  duart_loopback_test(&channel, duartb_loopback_received);
 }
 
 /* The loopback test's receive on channel B (0x1e8ac). */
@@ -400,14 +400,14 @@ void drtb_putc(char c) {
 
 /* At reset, before interrupts: sends "DUART" through channel B in local
  * loopback by polling and checks each character back (0x1edda).  It
- * points loopback_receive_next at loopback_received_b and keeps nothing
+ * points loopback_receive_next at duartb_loopback_received and keeps nothing
  * there. */
 void duartb_loopback_check(void) {
   char* text = "DUART";
 
   (void)duart.b.mr;
   duart.b.mr = MR2_MODE_LOCAL_LOOPBACK | DUART_MR2_ONE_STOP_BIT;
-  loopback_receive_next = loopback_received_b;
+  loopback_receive_next = duartb_loopback_received;
   loopback_send_next = text;
   loopback_expect_next = text;
   duart.b.cr = CR_TX_ENABLE | CR_RX_ENABLE;

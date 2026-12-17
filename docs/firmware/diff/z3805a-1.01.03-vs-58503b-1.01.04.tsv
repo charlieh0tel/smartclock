@@ -716,7 +716,7 @@ primary	function	identical	exact	0x2ef8e	qspi_open	unassigned/device	4	0x20a2a	4
 primary	function	relocated	masked	0x2ef92	qspi_init	unassigned/device	112	0x20a2e	112		
 primary	function	relocated	masked	0x2f002	qspi_isr	devices/qspi	158	0x20a9e	158		
 primary	function	relocated	masked	0x2f0a0	primary_user_65	unassigned/exception	82	0x20b3c	82		
-primary	function	relocated	masked	0x2f0f2	qspi_device_read	unassigned/device	78	0x20b8e	78		
+primary	function	relocated	masked	0x2f0f2	qspi_transfer_raw	unassigned/device	78	0x20b8e	78		
 primary	function	relocated	masked	0x2f140	qspi_device_write	unassigned/device	28	0x20bdc	28		
 primary	function	relocated	masked	0x2f15c	qspi_write	devices/qspi	32	0x20bf8	32		
 primary	function	relocated	masked	0x2f17c	qspi_read	devices/qspi	32	0x20c18	32		

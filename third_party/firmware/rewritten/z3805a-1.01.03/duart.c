@@ -65,11 +65,11 @@ void duart_test(bool log) {
   }
   if ((selftest.uart & SELFTEST_UART_CHANNEL_A_DATA) != 0) {
     duart_test_log_received("DUARTA string fail, %08X%08X",
-                            loopback_received_a);
+                            duarta_loopback_received);
   }
   if ((selftest.uart & SELFTEST_UART_CHANNEL_B_DATA) != 0) {
     duart_test_log_received("DUARTB string fail, %08X%08X",
-                            loopback_received_b);
+                            duartb_loopback_received);
   }
 }
 

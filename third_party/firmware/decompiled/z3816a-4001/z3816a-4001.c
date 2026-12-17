@@ -5137,7 +5137,7 @@ extern uint8_t oncore_extension_8_field_codes[2]; /* 00057e23 */
 extern uint8_t oncore_raim_field_codes[20]; /* 00057e25 */
 extern uint8_t oncore_raim_8_field_codes[17]; /* 00057e39 */
 extern uint8_t oncore_corrections_field_codes[12]; /* 00057e4a */
-extern uint8_t oncore_leap_status_field_codes[6]; /* 00057e56 */
+extern uint8_t oncore_leap_second_field_codes[6]; /* 00057e56 */
 extern uint8_t oncore_user_datum_field_codes[6]; /* 00057e5c */
 extern uint8_t oncore_almanac_field_codes[2]; /* 00057e62 */
 extern uint8_t oncore_receiver_id_field_codes[11]; /* 00057e64 */
@@ -8695,7 +8695,7 @@ __asm__(".set oncore_almanac_field_codes, 0x00057e62");
 __asm__(".set oncore_corrections_field_codes, 0x00057e4a");
 __asm__(".set oncore_extension_8_field_codes, 0x00057e23");
 __asm__(".set oncore_extension_field_codes, 0x00057e1e");
-__asm__(".set oncore_leap_status_field_codes, 0x00057e56");
+__asm__(".set oncore_leap_second_field_codes, 0x00057e56");
 __asm__(".set oncore_messages, 0x00056732");
 __asm__(".set oncore_query_As, 0x0005768a");
 __asm__(".set oncore_query_Bn, 0x000576d6");
@@ -10917,7 +10917,7 @@ uint8_t gps_status_alternate(void);
 void command_monitor_init(void);
 void command_monitor(void);
 void poll_monitor(void);
-gps_script_step ** gps_script_next_sendable(gps_script_step **place,gps_script_step **list);
+gps_script_step ** monitor_query_next(gps_script_step **place,gps_script_step **list);
 void gps_debug_print(char *text);
 void gps_response_reset(void);
 uint32_t gps_response_lookup(char first,char second,int16_t *length,gps_request_code_word *index);
@@ -37731,7 +37731,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* poll_monitor: rewritten in gps_receiver.c */
 
 /* 00050204 */
-/* gps_script_next_sendable: rewritten in gps_requests.c */
+/* monitor_query_next: rewritten in gps_requests.c */
 
 /* 0005025e */
 /* gps_debug_print: rewritten in gps_task.c */

@@ -52,6 +52,18 @@ jobs:
       - run: make no-std-targets
       - run: make check-no-std
 
+  engine-state:
+    # The GPS engines' saved states, smartclock-gps's serde feature: off
+    # by default, so the shared workflow's tests leave it out.
+    # `make check-engine-state`.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      # The pin audit.yml carries; moved by hand to match it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make check-engine-state
+
   doc:
     # The API documentation builds without a rustdoc warning: `make doc`
     # makes one an error.  A job here because the shared workflow has

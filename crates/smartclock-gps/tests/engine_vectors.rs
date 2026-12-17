@@ -41,6 +41,8 @@ use smartclock_gps::engine::identity::VP_SIX;
 use smartclock_gps::engine::saved::CONFIGURATION_58503A;
 use smartclock_gps::engine::saved::ChannelCount;
 use smartclock_gps::engine::saved::SavedConfiguration;
+#[cfg(feature = "serde")]
+use smartclock_gps::engine::state::EngineState;
 use smartclock_gps::record::Fix;
 use smartclock_gps::record::Position;
 use smartclock_gps::record::ReceiverMode;
@@ -56,6 +58,8 @@ use smartclock_gps::units::Milliseconds;
 use smartclock_gps::units::Nanoseconds;
 use smartclock_gps::units::Seconds;
 use std::collections::BTreeMap;
+#[cfg(feature = "serde")]
+use std::collections::VecDeque;
 use std::env;
 use std::fmt::Write as _;
 use std::fs;
@@ -377,5 +381,186 @@ fn the_engine_sends_every_vectors_bytes() {
         "{} vectors differ:\n{}",
         differing.len(),
         differing.join("\n")
+    );
+}
+
+/// Room for an engine's encoded state.
+#[cfg(feature = "serde")]
+const ENCODED_MOST: usize = 4096;
+/// The points each vector is stopped at, as fractions of its run's
+/// steps: this many, evenly spaced.
+#[cfg(feature = "serde")]
+const STOPS: usize = 6;
+
+/// Where a run of `steps` steps is stopped: at evenly spaced points,
+/// and a few bytes into the first frame sent, if any is, so that it is
+/// stopped mid-frame.
+#[cfg(feature = "serde")]
+fn stops(steps: usize, first_byte: Option<usize>) -> Vec<usize> {
+    const INTO_FRAME: usize = 3;
+    (1..=STOPS)
+        .map(|stop| steps * stop / (STOPS + 1))
+        .chain(first_byte.map(|first| first + INTO_FRAME))
+        .collect()
+}
+
+/// One thing a vector's run does, cut fine enough that a run can stop
+/// between any two: each byte sent is one.
+#[cfg(feature = "serde")]
+enum Step {
+    /// A second starts.
+    Second,
+    /// The answers due are sent.
+    Poll,
+    /// A byte from the receiver.
+    Byte(u8),
+    /// The antenna put on or taken off.
+    Antenna(bool),
+}
+
+/// A vector's run, a step at a time, and what the engine did in it.
+#[cfg(feature = "serde")]
+struct Run<'a> {
+    vector: &'a Vector,
+    receiver: FakeReceiver,
+    antenna: bool,
+    steps: VecDeque<Step>,
+    /// The steps taken, and the first that was a byte.
+    taken: usize,
+    first_byte: Option<usize>,
+    /// Each frame sent and each command's events, by second.
+    lines: Lines,
+}
+
+#[cfg(feature = "serde")]
+impl<'a> Run<'a> {
+    fn new(vector: &'a Vector) -> Self {
+        Self {
+            vector,
+            receiver: FakeReceiver::new(&vector.head),
+            antenna: vector.head.field("antenna") == "on",
+            steps: VecDeque::new(),
+            taken: 0,
+            first_byte: None,
+            lines: Lines {
+                text: String::new(),
+                second: 0,
+            },
+        }
+    }
+
+    /// Takes the next step, as [`run`] does: `false` once it is done.
+    fn step(&mut self, engine: &mut Engine) -> bool {
+        if self.steps.is_empty() {
+            if self.lines.second >= self.vector.last && engine.deadline().is_none() {
+                return false;
+            }
+            self.lines.second += 1;
+            self.steps.extend([Step::Second, Step::Poll]);
+            for event in self
+                .vector
+                .events
+                .get(&self.lines.second)
+                .into_iter()
+                .flatten()
+            {
+                match event {
+                    Event::To(run) => {
+                        let bytes = run.iter().flat_map(|(_, bytes)| bytes.iter().copied());
+                        self.steps.extend(bytes.map(Step::Byte));
+                    }
+                    Event::Antenna(on) => self.steps.push_back(Step::Antenna(*on)),
+                }
+            }
+        }
+        let second = self.lines.second;
+        let record = self
+            .receiver
+            .record(second, self.antenna, &engine.settings());
+        let at = Milliseconds(second * MILLISECONDS_PER_SECOND);
+        let now = Milliseconds(second * MILLISECONDS_PER_SECOND + EVENTS_AT);
+        match self.steps.pop_front() {
+            Some(Step::Second) => engine.second(&record, at, &mut self.lines),
+            Some(Step::Poll) => engine.poll(now, &mut self.lines),
+            Some(Step::Byte(byte)) => {
+                self.first_byte.get_or_insert(self.taken);
+                let events = engine.receive(&[byte], &record, now, &mut self.lines);
+                if !events.is_empty() {
+                    writeln!(self.lines.text, "{second} events {events:?}")
+                        .expect("a string takes it");
+                }
+            }
+            Some(Step::Antenna(on)) => self.antenna = on,
+            None => {}
+        }
+        self.taken += 1;
+        true
+    }
+}
+
+/// An engine's state through an encoding and back.
+#[cfg(feature = "serde")]
+fn through_encoding(state: &EngineState) -> EngineState {
+    let mut buffer = [0; ENCODED_MOST];
+    let bytes = postcard::to_slice(state, &mut buffer).expect("a state encodes");
+    postcard::from_bytes(bytes).expect("a state decodes")
+}
+
+/// An engine stopped anywhere in a vector, its state taken, encoded,
+/// decoded and restored into a new engine, goes on as one never
+/// stopped: every frame and every event in the same second, and the
+/// same state at the end.  The six-channel vectors run again with an
+/// engine that turns eight-channel at its first `@@Ea`, as each
+/// eight-channel identity, so that some stop before the turn and some
+/// after it.
+#[cfg(feature = "serde")]
+#[test]
+fn an_engine_restored_anywhere_goes_on_as_one_never_stopped() {
+    let mut turned = (false, false);
+    for path in vectors() {
+        let text = fs::read_to_string(&path).expect("a vector");
+        let vector = parse(&text);
+        let identity = identity(&vector.head);
+        let mut variants = vec![options(&vector.head)];
+        if identity.model() == Model::VpSix {
+            for eight in [&VP_EIGHT, &UT_PLUS_2_2] {
+                let mut options = options(&vector.head);
+                options.eight_on_ea = Some(eight);
+                variants.push(options);
+            }
+        }
+        for options in variants {
+            let mut straight = Engine::new(identity, options).expect("an engine that powers up");
+            let mut run = Run::new(&vector);
+            while run.step(&mut straight) {}
+            for stop in stops(run.taken, run.first_byte) {
+                let mut stopped = Engine::new(identity, options).expect("an engine that powers up");
+                let mut restored_run = Run::new(&vector);
+                for _ in 0..stop {
+                    restored_run.step(&mut stopped);
+                }
+                let before = !core::ptr::eq(stopped.identity(), identity);
+                let state = through_encoding(&stopped.state());
+                let mut restored =
+                    Engine::restore(identity, options, &state).expect("a state restores");
+                while restored_run.step(&mut restored) {}
+                let after = !core::ptr::eq(restored.identity(), identity);
+                turned.0 |= before;
+                turned.1 |= after && !before;
+                let name = path.display();
+                assert_eq!(
+                    restored_run.lines.text,
+                    run.lines.text,
+                    "{name} stopped after step {stop}, eight-channel as {:?}",
+                    options.eight_on_ea.map(|eight| eight.lines()[5]),
+                );
+                assert_eq!(restored.state(), straight.state(), "{name} at {stop}");
+            }
+        }
+    }
+    assert_eq!(
+        turned,
+        (true, true),
+        "turned eight-channel before a stop, and after one"
     );
 }

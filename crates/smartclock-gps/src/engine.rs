@@ -118,6 +118,8 @@ pub mod furuno;
 pub mod identity;
 pub mod saved;
 pub mod settings;
+#[cfg(feature = "serde")]
+pub mod state;
 mod store;
 
 use crate::engine::data::Data;
@@ -225,6 +227,10 @@ use crate::units::PRNS;
 use crate::units::Prn;
 use crate::units::PrnSet;
 use crate::units::Seconds;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// Where an engine's frames go: the serial link to the receiver.
 pub trait Output {
@@ -276,6 +282,7 @@ impl Options {
 /// hold goes by ([module](self)).  An Oncore's [`Options::receiver`],
 /// a GT-74's [`furuno::Engine::with_receiver`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum ReceiverControl {
     /// The source does not command its receiver, as one listened to, a
     /// recording or the fake receiver: the status holds the position
@@ -665,8 +672,10 @@ const STATUS_DATE_TIME: usize = STATUS_DATE + 3;
 
 /// A position status's data, kept to answer a poll while idle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct KeptStatus {
     /// The first `length` are the data.
+    #[cfg_attr(feature = "serde", serde(with = "crate::byte_array"))]
     bytes: [u8; STATUS_MOST],
     /// How many there are.
     length: usize,
@@ -813,6 +822,7 @@ fn family_of(id: MessageId) -> Option<(&'static Family, Member)> {
 
 /// How often a continuous message is sent, in seconds; zero is never.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct Rate(u8);
 
 impl Rate {
@@ -829,6 +839,7 @@ impl Rate {
 
 /// The rates of one family's continuous messages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct Rates {
     /// The position status.
     status: Rate,
@@ -840,6 +851,7 @@ struct Rates {
 
 /// Time RAIM as it is set up, one setup for both families.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct TraimSetup {
     /// Whether the algorithm is on.
     algorithm: bool,
@@ -897,6 +909,7 @@ impl TraimSetup {
 
 /// What commands have made of an engine, all of it put back by `@@Cf`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct State {
     /// Whether it is fixing, not idle.
     fixing: bool,
@@ -983,6 +996,7 @@ impl State {
 
 /// A self-test's answer, waiting to be sent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct Deferred {
     /// When it is due.
     due: Milliseconds<u64>,
@@ -998,6 +1012,10 @@ pub struct Engine {
     /// Which Oncore it is now: the one it was made as, or the one
     /// [`Options::eight_on_ea`] made of it.
     identity: &'static Identity,
+    /// The one it was made as, which its saved state is checked
+    /// against ([`state`]).
+    #[cfg(feature = "serde")]
+    made: &'static Identity,
     /// How it departs from it.
     options: Options,
     /// The receiver channels it has now, which `@@Cf` leaves with the
@@ -1062,6 +1080,8 @@ impl Engine {
         };
         Ok(Self {
             identity,
+            #[cfg(feature = "serde")]
+            made: identity,
             options,
             channels: model.channels(),
             framer: Framer::new(),

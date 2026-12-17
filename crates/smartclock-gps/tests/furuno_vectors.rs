@@ -36,6 +36,8 @@ use smartclock_gps::engine::furuno::GT_74;
 use smartclock_gps::engine::furuno::GT_74_PULSE_EARLY;
 use smartclock_gps::engine::furuno::GT_74_WITHOUT_TIME_RAIM;
 use smartclock_gps::engine::furuno::Identity;
+#[cfg(feature = "serde")]
+use smartclock_gps::engine::furuno::state::EngineState;
 use smartclock_gps::record::Fix;
 use smartclock_gps::record::ReceiverMode;
 use smartclock_gps::record::Record;
@@ -44,6 +46,8 @@ use smartclock_gps::source::fake_receiver::DECLARATION;
 use smartclock_gps::units::Centimeters;
 use smartclock_gps::units::MilliArcSeconds;
 use std::collections::BTreeMap;
+#[cfg(feature = "serde")]
+use std::collections::VecDeque;
 use std::env;
 use std::fmt::Write as _;
 use std::fs;
@@ -282,4 +286,161 @@ fn the_engine_sends_every_vectors_sentences() {
         differing.len(),
         differing.join("\n")
     );
+}
+
+/// Room for an engine's encoded state.
+#[cfg(feature = "serde")]
+const ENCODED_MOST: usize = 4096;
+/// The points each vector is stopped at, as fractions of its run's
+/// steps: this many, evenly spaced.
+#[cfg(feature = "serde")]
+const STOPS: usize = 6;
+
+/// Where a run of `steps` steps is stopped: at evenly spaced points,
+/// and a few bytes into the first frame sent, if any is, so that it is
+/// stopped mid-frame.
+#[cfg(feature = "serde")]
+fn stops(steps: usize, first_byte: Option<usize>) -> Vec<usize> {
+    const INTO_FRAME: usize = 3;
+    (1..=STOPS)
+        .map(|stop| steps * stop / (STOPS + 1))
+        .chain(first_byte.map(|first| first + INTO_FRAME))
+        .collect()
+}
+
+/// One thing a vector's run does, cut fine enough that a run can stop
+/// between any two: each byte sent is one.
+#[cfg(feature = "serde")]
+enum Step {
+    /// A second's sentences are due.
+    Second,
+    /// A byte from the receiver.
+    Byte(u8),
+    /// The antenna put on or taken off.
+    Antenna(bool),
+}
+
+/// A vector's run, a step at a time, and what the engine did in it.
+#[cfg(feature = "serde")]
+struct Run<'a> {
+    vector: &'a Vector,
+    receiver: FakeReceiver,
+    known_from: u64,
+    antenna: bool,
+    steps: VecDeque<Step>,
+    /// The steps taken, and the first that was a byte.
+    taken: usize,
+    first_byte: Option<usize>,
+    /// Each sentence sent and each sentence's events, by second.
+    lines: Lines,
+}
+
+#[cfg(feature = "serde")]
+impl<'a> Run<'a> {
+    fn new(vector: &'a Vector) -> Self {
+        Self {
+            vector,
+            receiver: FakeReceiver::new(&vector.head),
+            known_from: u64::try_from(vector.head.number("known-from")).expect("a second"),
+            antenna: vector.head.field("antenna") == "on",
+            steps: VecDeque::new(),
+            taken: 0,
+            first_byte: None,
+            lines: Lines {
+                text: String::new(),
+                second: 0,
+            },
+        }
+    }
+
+    /// Takes the next step, as [`run`] does: `false` once it is done.
+    fn step(&mut self, engine: &mut Engine) -> bool {
+        if self.steps.is_empty() {
+            if self.lines.second >= self.vector.last {
+                return false;
+            }
+            self.lines.second += 1;
+            self.steps.push_back(Step::Second);
+            for event in self
+                .vector
+                .events
+                .get(&self.lines.second)
+                .into_iter()
+                .flatten()
+            {
+                match event {
+                    Event::To(run) => {
+                        for (kind, text) in run {
+                            self.steps
+                                .extend(bytes(kind, text).into_iter().map(Step::Byte));
+                        }
+                    }
+                    Event::Antenna(on) => self.steps.push_back(Step::Antenna(*on)),
+                }
+            }
+        }
+        let second = self.lines.second;
+        let record = if second < self.known_from {
+            Record::EMPTY
+        } else {
+            self.receiver
+                .record(second, self.antenna, &engine.settings())
+        };
+        match self.steps.pop_front() {
+            Some(Step::Second) => engine.second(&record, &mut self.lines),
+            Some(Step::Byte(byte)) => {
+                self.first_byte.get_or_insert(self.taken);
+                let events = engine.receive(&[byte], &record, &mut self.lines);
+                if !events.is_empty() {
+                    writeln!(self.lines.text, "{second} events {events:?}")
+                        .expect("a string takes it");
+                }
+            }
+            Some(Step::Antenna(on)) => self.antenna = on,
+            None => {}
+        }
+        self.taken += 1;
+        true
+    }
+}
+
+/// An engine's state through an encoding and back.
+#[cfg(feature = "serde")]
+fn through_encoding(state: &EngineState) -> EngineState {
+    let mut buffer = [0; ENCODED_MOST];
+    let bytes = postcard::to_slice(state, &mut buffer).expect("a state encodes");
+    postcard::from_bytes(bytes).expect("a state decodes")
+}
+
+/// An engine stopped anywhere in a vector, its state taken, encoded,
+/// decoded and restored into a new engine, goes on as one never
+/// stopped: every sentence and every event in the same second, and the
+/// same state at the end.
+#[cfg(feature = "serde")]
+#[test]
+fn an_engine_restored_anywhere_goes_on_as_one_never_stopped() {
+    for path in vectors() {
+        let text = fs::read_to_string(&path).expect("a vector");
+        let vector = parse(&text);
+        let identity = identity(&vector.head);
+        let mut straight = Engine::new(identity);
+        let mut run = Run::new(&vector);
+        while run.step(&mut straight) {}
+        for stop in stops(run.taken, run.first_byte) {
+            let mut stopped = Engine::new(identity);
+            let mut restored_run = Run::new(&vector);
+            for _ in 0..stop {
+                restored_run.step(&mut stopped);
+            }
+            let state = through_encoding(&stopped.state());
+            let mut restored = Engine::restore(identity, &state).expect("a state restores");
+            while restored_run.step(&mut restored) {}
+            let name = path.display();
+            assert_eq!(
+                restored_run.lines.text, run.lines.text,
+                "{name} stopped after step {stop}"
+            );
+            assert_eq!(restored.state(), straight.state(), "{name} at {stop}");
+        }
+    }
 }

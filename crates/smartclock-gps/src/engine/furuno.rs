@@ -266,6 +266,10 @@ use crate::units::Prn;
 use crate::units::PrnSet;
 use crate::units::Seconds;
 use crate::units::Tenths;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// The digits of `tst`'s program number and of its version (GT p. 31).
 const PROGRAM_DIGITS: u32 = 7;
@@ -453,6 +457,7 @@ const INTERVAL_DIGITS: usize = 2;
 
 /// `set`'s parameters (GT p. 11), each as the engine keeps it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct Parameters {
     /// `A`: 1 almanacs expire, 2 they do not.
     almanac_validity: u8,
@@ -496,6 +501,8 @@ const ALMANAC_VALIDITY: RangeInclusive<u8> = 1..=2;
 const PDOP_THRESHOLD: RangeInclusive<u8> = 0..=10;
 const DATUM: RangeInclusive<u8> = 1..=254;
 const HEIGHT_TENTHS: RangeInclusive<i32> = -9999..=400_000;
+/// The centimeters in a tenth of a meter, `H`'s unit.
+const CENTIMETERS_PER_TENTH: i32 = 10;
 const MASK_ANGLE: RangeInclusive<u8> = 5..=90;
 const SIGNAL_MASK: RangeInclusive<u8> = 1..=99;
 const SMOOTHING: RangeInclusive<u8> = 1..=3;
@@ -545,6 +552,7 @@ impl Parameters {
 
 /// Time RAIM's setup, as `rrs` sets it (GT p. 15).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct Traim {
     /// The switch.
     on: bool,
@@ -570,6 +578,7 @@ const LIMIT_PER_SETTING: u16 = 10;
 
 /// The local zone time `ZDA` gives (GT p. 8): local time is UTC less it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 struct Zone {
     /// Its hours and minutes in minutes, of the sign its hours field
     /// gives, `-00` among them: -13:59 to 13:59.
@@ -1129,7 +1138,7 @@ impl State {
                 if let Some(height) =
                     signed_tenths(value).filter(|tenths| HEIGHT_TENTHS.contains(tenths))
                 {
-                    parameters.height = Centimeters(height * 10);
+                    parameters.height = Centimeters(height * CENTIMETERS_PER_TENTH);
                 }
             }
             b'M' => {
@@ -1883,7 +1892,6 @@ impl State {
     /// `ssd` (GT p. 32): `set`'s parameters, in one sentence
     /// ("Assumptions").
     fn ssd<O: Output + ?Sized>(&self, out: &mut O) {
-        const HEIGHT_TENTHS_PER_CENTIMETER: i32 = 10;
         let parameters = &self.parameters;
         let mut body = Body::new("PFEC,GPssd");
         body.field(format_args!("A{}", parameters.almanac_validity));
@@ -1893,7 +1901,7 @@ impl State {
         body.field(format_args!(
             "H{}",
             SignedTenths {
-                tenths: parameters.height.0 / HEIGHT_TENTHS_PER_CENTIMETER,
+                tenths: parameters.height.0 / CENTIMETERS_PER_TENTH,
                 width: 8
             }
         ));
@@ -2026,5 +2034,7 @@ fn angle(
     }
 }
 
+#[cfg(feature = "serde")]
+pub mod state;
 #[cfg(test)]
 mod tests;

@@ -20,7 +20,7 @@ CARGO_TARGET_DIR ?= target
 # identical version as a no-op: the binaries change or they do not, and
 # nothing from the outside says which.
 
-.PHONY: all build windows no-std-targets check-no-std check-engine-vectors engine-vectors hooks ci fmt fmt-check clippy test test-hw web-deps test-web screenshots doc docs pages check-pages clean deb release release-tag test-release-tag release-notes install-service
+.PHONY: all build windows no-std-targets check-no-std check-engine-vectors engine-vectors check-engine-state hooks ci fmt fmt-check clippy test test-hw web-deps test-web screenshots doc docs pages check-pages clean deb release release-tag test-release-tag release-notes install-service
 
 all: build
 
@@ -47,6 +47,7 @@ no-std-targets:
 check-no-std:
 	set -e; for target in $(NO_STD_TARGETS); do \
 		$(CARGO) build --locked -p smartclock-gps -p smartclock-ubx -p smartclock-gps-ublox --target $$target; \
+		$(CARGO) build --locked -p smartclock-gps --features serde --target $$target; \
 	done
 
 # The Oncore and Furuno models against their recorded exchanges, byte
@@ -59,6 +60,16 @@ check-engine-vectors:
 engine-vectors:
 	ENGINE_VECTORS=write $(CARGO) test --locked -p smartclock-gps --test engine_vectors --test furuno_vectors
 
+# The GPS engines' saved states, smartclock-gps's serde feature, which
+# is off by default and so out of "make test": each engine's encoding
+# against the one kept for its STATE_VERSION
+# (crates/smartclock-gps/tests/vectors/state), what a restore refuses,
+# broken states, and each vector stopped, saved and restored.  With
+# ENGINE_VECTORS=write it writes a version's encoding where none is
+# kept; one kept is never written over.
+check-engine-state:
+	$(CARGO) test --locked -p smartclock-gps --features serde
+
 # What CI runs.  Keep this the whole of it.
 # Use the repository's git hooks, once per clone: commit-msg refuses a
 # message crediting an AI assistant (AGENTS.md).
@@ -69,7 +80,7 @@ hooks:
 # core, which builds QEMU from C (cmake, ninja if found, libclang) and
 # stays out of ci and `make windows`; its default core, mc683xx, is in
 # every build.
-ci: fmt-check clippy test check-no-std doc test-release-tag
+ci: fmt-check clippy test check-no-std check-engine-state doc test-release-tag
 
 fmt:
 	$(CARGO) fmt --all
@@ -123,6 +134,7 @@ screenshots:
 # or from public documentation to a private item -- an error.
 doc:
 	RUSTDOCFLAGS="-D warnings" $(CARGO) doc --workspace --no-deps
+	RUSTDOCFLAGS="-D warnings" $(CARGO) doc -p smartclock-gps --features serde --no-deps
 
 # Regenerate the documentation that is derived from the command table.
 # A test fails if docs/commands.md and the table disagree.

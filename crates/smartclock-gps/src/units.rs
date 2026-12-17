@@ -11,9 +11,14 @@ use core::num::NonZeroU8;
 use core::ops::Add;
 use core::ops::Neg;
 use core::ops::Sub;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// A count of seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Seconds<T>(pub T);
 
 impl Seconds<i8> {
@@ -92,19 +97,23 @@ pub struct Deciseconds(pub u32);
 
 /// A count of milliseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Milliseconds<T>(pub T);
 
 /// A count of nanoseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Nanoseconds<T>(pub T);
 
 /// A time in hundreds of nanoseconds: Time RAIM's alarm limit (`@@Bn`,
 /// p. 104).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct HundredNanoseconds(pub u16);
 
 /// An angle in whole degrees.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Degrees<T>(pub T);
 
 /// An angle in tenths of a degree: a heading, 0 to 3599 (p. 72).
@@ -119,10 +128,12 @@ pub struct TenthDegreesEast(pub i16);
 /// An angle in milliarcseconds: a latitude, north positive, or a
 /// longitude, east positive (p. 71).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct MilliArcSeconds(pub i32);
 
 /// A length in centimeters: a height (p. 71).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Centimeters(pub i32);
 
 /// A length in tenths of a meter: a receiver's clock bias (p. 98).
@@ -194,6 +205,7 @@ impl Prn {
 /// A set of satellites, a bit each: bit 0 is satellite 1 and bit 31
 /// satellite 32, as `@@Bd` sends an almanac's (p. 79).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct PrnSet(u32);
 
 impl PrnSet {

@@ -1304,6 +1304,9 @@ dependencies = [
 name = "smartclock-gps"
 version = "1.10.15"
 dependencies = [
+ "postcard",
+ "proptest",
+ "serde",
  "thiserror",
 ]
 

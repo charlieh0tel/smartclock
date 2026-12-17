@@ -46,11 +46,16 @@ use crate::engine::identity::Model;
 use crate::engine::settings::PulseMode;
 use crate::units::HundredNanoseconds;
 use crate::units::Seconds;
+#[cfg(feature = "serde")]
+use serde::Deserialize;
+#[cfg(feature = "serde")]
+use serde::Serialize;
 
 /// How many receiver channels an engine has, which picks the form of
 /// the messages that come in a six-channel and an eight-channel form:
 /// `@@Ba` or `@@Ea`, `@@Bn` or `@@En` (pp. 70, 102, 124 and 138).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum ChannelCount {
     /// Six, as a six-channel VP.
     Six,
@@ -80,6 +85,7 @@ impl ChannelCount {
 
 /// What an engine powers up configured to.  See the [module](self).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct SavedConfiguration {
     /// The channels it has from power-up, which must be those of the
     /// identity the engine is made with: with eight, an eight-channel

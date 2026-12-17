@@ -357,8 +357,8 @@ Each value is the receiver's answer as it gave it.  Other models: the
 58503B answers the same commands.  The `z3801` tree of the Z3801A and
 its kin has set commands in the table only for the position and the
 survey at power-up, and the Z3817A, whose lists are audited, neither;
-the rest are reported `left`.  Of its serial port it has queries only
-for the data and stop bits.
+the rest are reported `left`.  Its serial port's baud, parity, data
+and stop bits are saved and compared as the 58503A's are.
 
 Through a daemon, found by `--serial` or named by `--daemon`, both
 work by the daemon's `query`, so `restore-settings` needs the daemon's

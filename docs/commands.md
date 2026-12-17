@@ -8,7 +8,7 @@ to regenerate; a test fails if this file and the table disagree.
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
 | 58503A/B, 59551A | 163 | 103 | 8 | 52 |
-| Z3801A, Z3816A | 90 | 65 | 24 | 1 |
+| Z3801A, Z3816A | 92 | 65 | 26 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
 appears in the firmware's own keyword table, so the spelling is
@@ -30,7 +30,7 @@ returns `NotListed` without anything reaching the receiver.  Any
 other model is asked every query its tree has, except one naming
 none but these and one whose `not_asked` names it.
 
-The Z3817A is asked 34 of the `z3801` tree's 69 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, comm data bits, comm stop bits, efc absolute, oven tempco, reset log count, reset log read, reset log newest, reset log read all, reference status.
+The Z3817A is asked 36 of the `z3801` tree's 71 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, comm baud, comm parity, comm data bits, comm stop bits, efc absolute, oven tempco, reset log count, reset log read, reset log newest, reset log read all, reference status.
 
 ## Not asked
 
@@ -214,9 +214,9 @@ anything reaching the receiver.
 | leap duration | Query | `:PTIMe:LEAPsecond:DURation?` H | `:PTIMe:LEAPsecond:DURation?` H |
 | leap state | Query | `:PTIMe:LEAPsecond:STATe?` H | `:PTIMe:LEAPsecond:STATe?` H |
 | comm settings | Query | `:SYSTem:COMMunicate?` H |  |
-| comm baud | Query | `:SYSTem:COMMunicate:SERial1:BAUD?` H |  |
+| comm baud | Query | `:SYSTem:COMMunicate:SERial1:BAUD?` H | `:SYSTem:COMMunicate:SERial1:BAUD?` F |
 | comm baud set | Dangerous | `:SYSTem:COMMunicate:SERial1:BAUD` M |  |
-| comm parity | Query | `:SYSTem:COMMunicate:SERial1:PARity?` H |  |
+| comm parity | Query | `:SYSTem:COMMunicate:SERial1:PARity?` H | `:SYSTem:COMMunicate:SERial1:PARity?` F |
 | comm parity set | Dangerous | `:SYSTem:COMMunicate:SERial1:PARity` M |  |
 | comm data bits | Query | `:SYSTem:COMMunicate:SERial1:BITS?` F | `:SYSTem:COMMunicate:SERial1:BITS?` F |
 | comm stop bits | Query | `:SYSTem:COMMunicate:SERial1:SBITs?` F | `:SYSTem:COMMunicate:SERial1:SBITs?` F |

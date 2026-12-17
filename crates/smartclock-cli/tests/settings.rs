@@ -24,6 +24,7 @@ use simulator::text;
 use smartclock::command::Class;
 use smartclock::command::Dialect;
 use smartclock::scpi::lookup;
+use smartclock::types::BaudRate;
 use smartclock::types::Framing;
 use smartclock_sim::receiver::Receiver;
 use smartclock_sim::settings::Masks;
@@ -220,6 +221,37 @@ fn a_file_without_the_data_and_stop_bits_still_restores() {
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(after.settings, configured());
     assert!(!stdout(&output).contains("_bits"), "{}", stdout(&output));
+}
+
+/// A Z3801A's serial port is saved, all four of its queries, and on
+/// restore compared and never sent.
+#[test]
+fn a_z3801as_serial_port_is_saved_and_never_sent() {
+    let dir = RunDir::new("settings-z3801a-serial-port");
+    let file = saved(
+        &dir,
+        Receiver::z3801a().at_line(BaudRate::B19200, Framing::SevenOdd),
+    );
+    let text = std::fs::read_to_string(&file).expect("the file");
+    for line in [
+        "baud = \"+19200\"",
+        "parity = \"ODD\"",
+        "data_bits = \"+7\"",
+        "stop_bits = \"+1\"",
+    ] {
+        assert!(text.contains(line), "{text}");
+    }
+    let (output, sent, _) = restored(
+        &file,
+        Receiver::z3801a().at_line(BaudRate::B9600, Framing::EightNone),
+        &[],
+    );
+    for line in ["left      baud", "left      parity", "left      data_bits"] {
+        assert!(stdout(&output).contains(line), "{}", stdout(&output));
+    }
+    for command in sets(&sent) {
+        assert!(!command.contains("COMM"), "sent {command}");
+    }
 }
 
 #[test]

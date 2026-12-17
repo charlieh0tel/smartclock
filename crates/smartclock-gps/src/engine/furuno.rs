@@ -223,6 +223,7 @@
 use core::fmt::Arguments;
 use core::fmt::Result as FmtResult;
 use core::fmt::Write;
+use core::ops::RangeInclusive;
 
 use crate::engine::Output;
 use crate::engine::ReceiverControl;
@@ -487,8 +488,24 @@ const AUTOMATIC: u8 = 3;
 const BACK_TO_FIXED: u8 = 4;
 /// `Z3`'s averaging time when none is given, and its range (GT p. 12).
 const AVERAGING_DEFAULT: u8 = 8;
-const AVERAGING_LEAST: u8 = 1;
-const AVERAGING_MOST: u8 = 48;
+const AVERAGING: RangeInclusive<u8> = 1..=48;
+
+/// What `set` takes of each parameter (GT p. 11): `A`, `D`, `G`, `H`
+/// in tenths of a meter, `M`, `S`, `W`, `X` and `Z`.
+const ALMANAC_VALIDITY: RangeInclusive<u8> = 1..=2;
+const PDOP_THRESHOLD: RangeInclusive<u8> = 0..=10;
+const DATUM: RangeInclusive<u8> = 1..=254;
+const HEIGHT_TENTHS: RangeInclusive<i32> = -9999..=400_000;
+const MASK_ANGLE: RangeInclusive<u8> = 5..=90;
+const SIGNAL_MASK: RangeInclusive<u8> = 1..=99;
+const SMOOTHING: RangeInclusive<u8> = 1..=3;
+const DYNAMIC: RangeInclusive<u8> = 1..=3;
+const OBSERVATION: RangeInclusive<u8> = ESTIMATED..=BACK_TO_FIXED;
+/// The digits of `T`, in hundreds of nanoseconds, and of `t`, in
+/// nanoseconds, after their sign (GT p. 11).
+const CORRECTION_HUNDREDS_DIGITS: usize = 4;
+const CORRECTION_DIGITS: usize = 6;
+const NANOSECONDS_PER_HUNDRED: i32 = 100;
 
 impl Parameters {
     /// Each at its default (GT pp. 5 and 11).
@@ -570,8 +587,8 @@ impl Zone {
     /// hours, and two of minutes, the hours' sign theirs (GT p. 8).
     fn of(hours: &[u8], minutes: &[u8]) -> Option<Self> {
         let (&sign, hours) = hours.split_first()?;
-        let hours = digits_in(hours, 2, 0, Self::HOURS_MOST)?;
-        let minutes = digits_in(minutes, 2, 0, Self::MINUTES_MOST)?;
+        let hours = digits_in(hours, 2, 0..=Self::HOURS_MOST)?;
+        let minutes = digits_in(minutes, 2, 0..=Self::MINUTES_MOST)?;
         Some(Self {
             minutes: sign_of(sign)? * (i32::from(hours) * MINUTES_PER_HOUR + i32::from(minutes)),
         })
@@ -1094,44 +1111,44 @@ impl State {
         let parameters = &mut self.parameters;
         match letter {
             b'A' => {
-                if let Some(validity) = digits_in(value, 1, 1, 2) {
+                if let Some(validity) = digits_in(value, 1, ALMANAC_VALIDITY) {
                     parameters.almanac_validity = validity;
                 }
             }
             b'D' => {
-                if let Some(threshold) = digits_in(value, 2, 0, 10) {
+                if let Some(threshold) = digits_in(value, 2, PDOP_THRESHOLD) {
                     parameters.pdop_threshold = threshold;
                 }
             }
             b'G' => {
-                if let Some(datum) = number(value, 3).filter(|datum| (1..=254).contains(datum)) {
-                    parameters.datum = u8::try_from(datum).unwrap_or(1);
+                if let Some(datum) = digits_in(value, 3, DATUM) {
+                    parameters.datum = datum;
                 }
             }
             b'H' => {
                 if let Some(height) =
-                    signed_tenths(value).filter(|tenths| (-9999..=400_000).contains(tenths))
+                    signed_tenths(value).filter(|tenths| HEIGHT_TENTHS.contains(tenths))
                 {
                     parameters.height = Centimeters(height * 10);
                 }
             }
             b'M' => {
-                if let Some(mask) = digits_in(value, 2, 5, 90) {
+                if let Some(mask) = digits_in(value, 2, MASK_ANGLE) {
                     parameters.mask_angle = Degrees(mask);
                 }
             }
             b'S' => {
-                if let Some(mask) = digits_in(value, 2, 1, 99) {
+                if let Some(mask) = digits_in(value, 2, SIGNAL_MASK) {
                     parameters.signal_mask = mask;
                 }
             }
             b'T' => {
-                if let Some(tenths) = signed(value, 4) {
-                    parameters.correction = Nanoseconds(tenths * 100);
+                if let Some(hundreds) = signed(value, CORRECTION_HUNDREDS_DIGITS) {
+                    parameters.correction = Nanoseconds(hundreds * NANOSECONDS_PER_HUNDRED);
                 }
             }
             b't' => {
-                if let Some(nanoseconds) = signed(value, 6) {
+                if let Some(nanoseconds) = signed(value, CORRECTION_DIGITS) {
                     parameters.correction = Nanoseconds(nanoseconds);
                 }
             }
@@ -1141,12 +1158,12 @@ impl State {
                 }
             }
             b'W' => {
-                if let Some(index) = digits_in(value, 1, 1, 3) {
+                if let Some(index) = digits_in(value, 1, SMOOTHING) {
                     parameters.smoothing = index;
                 }
             }
             b'X' => {
-                if let Some(index) = digits_in(value, 1, 1, 3) {
+                if let Some(index) = digits_in(value, 1, DYNAMIC) {
                     parameters.dynamic = index;
                 }
             }
@@ -1158,12 +1175,12 @@ impl State {
     /// `set`'s `Z`: a mode, and for 3 its averaging time (GT p. 12).
     fn observation(&mut self, value: &[u8]) {
         let (mode, hours) = value.split_at(value.len().min(1));
-        let Some(mode) = digits_in(mode, 1, ESTIMATED, BACK_TO_FIXED) else {
+        let Some(mode) = digits_in(mode, 1, OBSERVATION) else {
             return;
         };
         let averaging = match (mode, hours) {
             (_, []) => AVERAGING_DEFAULT,
-            (AUTOMATIC, hours) => match digits_in(hours, 2, AVERAGING_LEAST, AVERAGING_MOST) {
+            (AUTOMATIC, hours) => match digits_in(hours, 2, AVERAGING) {
                 Some(hours) => hours,
                 None => return,
             },
@@ -1191,7 +1208,7 @@ impl State {
         if periodic == Periodic::Rrm && !self.identity.time_raim {
             return;
         }
-        let Some(interval) = digits_in(interval, INTERVAL_DIGITS, 0, INTERVAL_MOST) else {
+        let Some(interval) = digits_in(interval, INTERVAL_DIGITS, 0..=INTERVAL_MOST) else {
             return;
         };
         self.intervals[periodic.index()] = interval;
@@ -1204,7 +1221,7 @@ impl State {
     /// p. 15).
     fn rrs(&mut self, sentence: &Sentence<'_>) {
         let mut fields = sentence.data();
-        if let Some(on) = fields.next().and_then(|field| digits_in(field, 1, 0, 1)) {
+        if let Some(on) = fields.next().and_then(|field| digits_in(field, 1, 0..=1)) {
             self.traim.on = on == 1;
         }
         if let Some(limit) = fields
@@ -1214,7 +1231,7 @@ impl State {
         {
             self.traim.limit = u16::try_from(limit).unwrap_or(LIMIT_MOST);
         }
-        if let Some(mode) = fields.next().and_then(|field| digits_in(field, 1, 0, 3)) {
+        if let Some(mode) = fields.next().and_then(|field| digits_in(field, 1, 0..=3)) {
             self.traim.pulse = match mode {
                 0 => PulseMode::Off,
                 1 => PulseMode::Always,
@@ -1231,7 +1248,7 @@ impl State {
         let Some(mode) = sentence
             .data()
             .next()
-            .and_then(|field| digits_in(field, 1, DEFAULTS, ALMANAC_DELETED))
+            .and_then(|field| digits_in(field, 1, DEFAULTS..=ALMANAC_DELETED))
         else {
             return false;
         };
@@ -1269,9 +1286,9 @@ impl State {
             return;
         };
         let (Some(hour), Some(minute), Some(second)) = (
-            time.get(0..2).and_then(|text| digits_in(text, 2, 0, 23)),
-            time.get(2..4).and_then(|text| digits_in(text, 2, 0, 59)),
-            time.get(4..).and_then(|text| digits_in(text, 2, 0, 59)),
+            time.get(0..2).and_then(|text| digits_in(text, 2, 0..=23)),
+            time.get(2..4).and_then(|text| digits_in(text, 2, 0..=59)),
+            time.get(4..).and_then(|text| digits_in(text, 2, 0..=59)),
         ) else {
             return;
         };
@@ -1279,7 +1296,7 @@ impl State {
             .and_then(|year| u16::try_from(year).ok())
             .filter(|year| (ZDA_YEAR_LEAST..=ZDA_YEAR_MOST).contains(year));
         let (Some(year), Some(day), Some(month)) =
-            (year, digits_in(day, 2, 1, 31), digits_in(month, 2, 1, 12))
+            (year, digits_in(day, 2, 1..=31), digits_in(month, 2, 1..=12))
         else {
             return;
         };
@@ -1867,7 +1884,6 @@ impl State {
     /// ("Assumptions").
     fn ssd<O: Output + ?Sized>(&self, out: &mut O) {
         const HEIGHT_TENTHS_PER_CENTIMETER: i32 = 10;
-        const T_UNIT: i32 = 100;
         let parameters = &self.parameters;
         let mut body = Body::new("PFEC,GPssd");
         body.field(format_args!("A{}", parameters.almanac_validity));
@@ -1883,7 +1899,10 @@ impl State {
         ));
         body.field(format_args!("M{:02}", parameters.mask_angle.0));
         body.field(format_args!("S{:02}", parameters.signal_mask));
-        body.field(format_args!("T{:+05}", parameters.correction.0 / T_UNIT));
+        body.field(format_args!(
+            "T{:+05}",
+            parameters.correction.0 / NANOSECONDS_PER_HUNDRED
+        ));
         body.field(format_args!("U{:08X}", parameters.ignored.bits()));
         body.field(format_args!("W{}", parameters.smoothing));
         body.field(format_args!("X{}", parameters.dynamic));
@@ -1914,11 +1933,11 @@ fn number(field: &[u8], length: usize) -> Option<u32> {
     })
 }
 
-/// A field of exactly `length` digits whose value is `least` to `most`.
-fn digits_in(field: &[u8], length: usize, least: u8, most: u8) -> Option<u8> {
+/// A field of exactly `length` digits whose value is in `range`.
+fn digits_in(field: &[u8], length: usize, range: RangeInclusive<u8>) -> Option<u8> {
     number(field, length)
         .and_then(|value| u8::try_from(value).ok())
-        .filter(|value| (least..=most).contains(value))
+        .filter(|value| range.contains(value))
 }
 
 /// A sign's value, its `+` perhaps a `0`.

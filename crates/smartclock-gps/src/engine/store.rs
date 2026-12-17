@@ -45,6 +45,7 @@ use crate::units::Nanoseconds;
 use crate::units::PrnSet;
 use crate::units::Seconds;
 use crate::units::Tenths;
+use core::ops::RangeInclusive;
 
 /// The byte that asks for a value in place of setting it (as `@@Ag`'s,
 /// p. 27).
@@ -88,8 +89,7 @@ const CORRECTION_TROPOSPHERIC: u8 = 2;
 const IGNORE_LIST_CONSTANT: u8 = 0;
 /// The heights a command takes, in centimeters (`@@Af`, p. 25, UT
 /// p. 6.16; `@@As`, p. 54, UT p. 6.88; `@@Au`, p. 58, UT p. 6.50).
-const HEIGHT_LEAST: i32 = -100_000;
-const HEIGHT_MOST: i32 = 1_800_000;
+const HEIGHTS: RangeInclusive<i32> = -100_000..=1_800_000;
 /// The most a latitude and a longitude may be from 0, in
 /// milliarcseconds (`@@Ad`, p. 17, UT p. 6.12; `@@Ae`, p. 21, UT
 /// p. 6.14; `@@As`, p. 54, UT p. 6.88).
@@ -117,7 +117,7 @@ pub(super) fn height_takes(data: &[u8], model: Model) -> bool {
         Model::VpSix | Model::VpEight => HEIGHT_MEAN_SEA_LEVEL,
         Model::UtPlus => HEIGHT_ELLIPSOID,
     };
-    (HEIGHT_LEAST..=HEIGHT_MOST).contains(&i32::from_be_bytes([a, b, c, d])) && kind <= kind_most
+    HEIGHTS.contains(&i32::from_be_bytes([a, b, c, d])) && kind <= kind_most
 }
 /// The most cable delay `@@Az` takes, in nanoseconds: its range is 0
 /// to 999,999, with no sign (p. 69; UT p. 6.82).  A delay with its top

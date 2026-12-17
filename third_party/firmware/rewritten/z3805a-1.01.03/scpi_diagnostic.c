@@ -589,14 +589,14 @@ int32_t scpi_set_DIAGnostic_REFerence_GPSystem_QUEStionable_HYSTeresis(
 }
 
 /* :DIAGnostic:STATus:HAPPening n: the nth happening, the condition n
- * past the last error, 0 to STATUS_USER_REPORTED_CLEARED's; -222 for
+ * past the last error, 0 to STATUS_LAST_CONDITION's; -222 for
  * another (0x2d118). */
 int32_t scpi_set_DIAGnostic_STATus_HAPPening(void* parameters, void* response,
                                              scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
   if (given->value < 0 ||
-      given->value > STATUS_USER_REPORTED_CLEARED - STATUS_INPUT_OVERRUN) {
+      given->value > STATUS_LAST_CONDITION - STATUS_INPUT_OVERRUN) {
     status_report_from(STATUS_DATA_OUT_OF_RANGE,
                        scpi_input_source(call->input));
   } else {

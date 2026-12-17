@@ -1923,7 +1923,8 @@ typedef enum __attribute__((packed)) status_condition_code {
     STATUS_MINUS_12V_B_CLEARED=89,
     STATUS_TIME_SET=90,
     STATUS_USER_REPORTED_SET=91,
-    STATUS_USER_REPORTED_CLEARED=92
+    STATUS_USER_REPORTED_CLEARED=92,
+    STATUS_LAST_CONDITION=95
 } status_condition_code;
 
 struct hmon_channel_entry {

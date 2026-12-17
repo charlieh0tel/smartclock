@@ -781,6 +781,11 @@ STATUS_CASES = {
 # installer; another; and the longest a byte index reaches, 127
 # characters (0x30680, installer::0x107f92).
 LANGUAGES = [b"pforth", b"Install", b"primary", b"PRIMARY", b"INSTALL", b"bogus", b"a" * 127]
+# :DIAGnostic:STATus:HAPPening's n, a word after its kind (0x2b740): at
+# and one past each image's highest, 56 in the Z3801A's and Z3805A
+# 3543B's and 73 in the others', n + 0x16 the status table's last
+# entry, where no generated case's word lies.
+HAPPENING_LIMITS = (56, 73)
 # :DIAGnostic:TEST?'s choices, a choice word after its kind (0x2bc2e):
 # each of the primary's 14 and one past them, which the parser never
 # gives; the installer's test, a short, each of its five, one past and
@@ -829,6 +834,9 @@ HANDLER_CASES = {
         for name in ("scpi_set_SYSTem_LANGuage", "installer_scpi_set_SYSTem_LANGuage")
     },
     "scpi_query_DIAGnostic_TEST": [{0: struct.pack(">hH", 0, choice)} for choice in range(PRIMARY_TESTS + 1)],
+    "scpi_set_DIAGnostic_STATus_HAPPening": [
+        {0: struct.pack(">hh", 0, n)} for limit in HAPPENING_LIMITS for n in (limit, limit + 1)
+    ],
     "installer_scpi_query_DIAGnostic_TEST": [
         {0: struct.pack(">hhh", 0, test, 0), PRESETS: BOOT_RESULTS} for test in (*range(INSTALLER_TESTS + 1), -1)
     ],

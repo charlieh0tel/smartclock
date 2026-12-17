@@ -14,6 +14,7 @@ use mc683xx_board::BoardTracing;
 use mc683xx_board::Chip;
 use mc683xx_board::External;
 use mc683xx_board::inspect::Value;
+use mc683xx_board::pacing::Factor as BoardFactor;
 use mc683xx_board::pacing::Pacing as BoardPacing;
 use mc683xx_board::signal::Serial;
 use mc683xx_board::signal::Signal;
@@ -74,7 +75,9 @@ use crate::panel::state::Snapshot;
 use crate::ports::GPS;
 use crate::ports::HOST;
 use crate::ports::SCI;
+use crate::run::Factor;
 use crate::run::Pacing;
+use crate::run::Speed;
 use crate::trace;
 use crate::trace::POSITION_EVERY;
 use crate::trace::SerialByte;
@@ -165,8 +168,8 @@ pub(super) struct Live<'a> {
 impl Powered {
     /// The board `config` asks for, built from `loaded`, powered up
     /// with what `carried` carries, its tracing as `config` asks, paced
-    /// to the host's clock unless `--deterministic`; with
-    /// `--skip-warm-up` its warm-up at the curve's settled end; with
+    /// to the host's clock at `config`'s speed unless `--deterministic`;
+    /// with `--skip-warm-up` its warm-up at the curve's settled end; with
     /// `--gps-change` its synthetic engine's sky changed.
     pub(super) fn up(config: &RunConfig, loaded: &Loaded, carried: Carried) -> Result<Self, Error> {
         let carried = if config.skip_warm_up {
@@ -189,9 +192,6 @@ impl Powered {
                 ));
             }
         }
-        if config.pacing == Pacing::Wall {
-            board.control().set_pacing(BoardPacing::RealTime);
-        }
         let mut powered = Self {
             board,
             up: PowerUp {
@@ -204,8 +204,19 @@ impl Powered {
                 serial: false,
             },
         };
+        powered.pace(config.pacing, config.speed);
         powered.live().trace(&config.trace);
         Ok(powered)
+    }
+
+    /// The board's frames paced to the host's clock at `speed`, when
+    /// `pacing` keeps it to the wall clock: the board's pacing starts
+    /// again at the next frame, from where the board is, so a slower
+    /// speed after a faster one does not catch up.
+    pub(super) fn pace(&self, pacing: Pacing, speed: Speed) {
+        if pacing == Pacing::Wall {
+            self.board.control().set_pacing(board_pacing(speed));
+        }
     }
 
     /// The board powered off and on: built again from `loaded`, its file
@@ -264,6 +275,19 @@ impl Powered {
         board
             .run_frame_with(wall, most, |board| before(&mut Live { board, up }))
             .map_err(Error::Stalled)
+    }
+}
+
+/// The board's pacing at `speed`: real time as mc683xx names it, so
+/// that a run at the default paces as before there was a speed.
+fn board_pacing(speed: Speed) -> BoardPacing {
+    match speed {
+        Speed::Times(factor) if factor == Factor::REAL_TIME => BoardPacing::RealTime,
+        Speed::Times(factor) => BoardPacing::Scaled(
+            BoardFactor::try_from(f64::from(factor))
+                .expect("a speed's factor is finite and above 0"),
+        ),
+        Speed::Max => BoardPacing::Unpaced,
     }
 }
 

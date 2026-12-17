@@ -10,7 +10,8 @@
 //! The board's time is counted, never read from the wall clock, so a
 //! run is the same each time given the same input at the same board
 //! times: with `Pacing::Free`, the deterministic mode, it runs flat out;
-//! with `Pacing::Wall`, the default, it is held back to the wall clock.
+//! with `Pacing::Wall`, the default, it is held back to the wall clock,
+//! on mc683xx at its `Speed`, real time unless the host sets another.
 //! The Unicorn machine keeps it so itself, never ahead of the wall
 //! clock by more than `AHEAD` (`Pace`); an mc683xx run's host steps it a
 //! frame at a time to the host's clock (`mc683xx::Run::step_frame`),
@@ -18,6 +19,8 @@
 //! does the board fall behind the wall clock, and that is reported once
 //! it is `BEHIND`.
 
+use std::fmt;
+use std::str::FromStr;
 use std::time::Duration;
 #[cfg(not(target_family = "wasm"))]
 use std::time::Instant;
@@ -136,6 +139,93 @@ pub enum Pacing {
     Free,
 }
 
+/// Board seconds a wall second, for `Speed::Times`: finite and above 0.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Factor(f64);
+
+impl Factor {
+    /// A board second a wall second.
+    pub const REAL_TIME: Self = Self(1.0);
+}
+
+impl TryFrom<f64> for Factor {
+    type Error = SpeedError;
+
+    fn try_from(factor: f64) -> Result<Self, SpeedError> {
+        if factor.is_finite() && factor > 0.0 {
+            Ok(Self(factor))
+        } else {
+            Err(SpeedError::Factor(factor))
+        }
+    }
+}
+
+impl From<Factor> for f64 {
+    fn from(factor: Factor) -> Self {
+        factor.0
+    }
+}
+
+/// How fast a paced run's board time goes against the host's clock
+/// (`--speed`, the browser page's speed): a deterministic run's goes
+/// flat out whatever this says.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Speed {
+    /// This many board seconds a wall second.
+    Times(Factor),
+    /// As fast as the host runs it, never waiting.
+    Max,
+}
+
+/// `Speed::Max`'s name.
+const MAX: &str = "max";
+
+impl Speed {
+    /// A board second a wall second, the default.
+    pub const REAL_TIME: Self = Self::Times(Factor::REAL_TIME);
+}
+
+impl Default for Speed {
+    fn default() -> Self {
+        Self::REAL_TIME
+    }
+}
+
+impl fmt::Display for Speed {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Times(factor) => write!(formatter, "{}", factor.0),
+            Self::Max => formatter.write_str(MAX),
+        }
+    }
+}
+
+/// `max`, or a factor, board seconds a wall second: `1`, `2.5`.
+impl FromStr for Speed {
+    type Err = SpeedError;
+
+    fn from_str(text: &str) -> Result<Self, SpeedError> {
+        if text == MAX {
+            return Ok(Self::Max);
+        }
+        let factor: f64 = text
+            .parse()
+            .map_err(|_| SpeedError::Text(text.to_owned()))?;
+        Factor::try_from(factor).map(Self::Times)
+    }
+}
+
+/// Text or a number that gives no speed.
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum SpeedError {
+    /// Neither `max` nor a number.
+    #[error("no speed {0:?}: give max or a number of board seconds a wall second")]
+    Text(String),
+    /// A number not finite, or not above 0.
+    #[error("speed {0}: give a finite number of board seconds a wall second, above 0")]
+    Factor(f64),
+}
+
 /// The board's time kept to the wall clock's, as `Pacing` says: the
 /// Unicorn machine's, native alone, which reads `Instant` and sleeps.
 #[cfg(not(target_family = "wasm"))]
@@ -208,10 +298,13 @@ pub(crate) fn no_front_panel(key: Key) {
 mod tests {
     use super::Alongside;
     use super::Alongsides;
+    use super::Factor;
     use super::Flow;
     use super::NANOSECONDS_PER_SECOND;
     use super::Pace;
     use super::Pacing;
+    use super::Speed;
+    use super::SpeedError;
     use super::nanoseconds;
     use crate::board::time::CPU_HZ;
     use crate::board::time::Cycles;
@@ -228,6 +321,28 @@ mod tests {
             u128::from(nanoseconds(Cycles(seconds * CPU_HZ))),
             u128::from(seconds) * NANOSECONDS_PER_SECOND
         );
+    }
+
+    #[test]
+    fn a_speed_is_max_or_a_factor_above_0_and_reads_as_it_prints() {
+        assert_eq!("max".parse(), Ok(Speed::Max));
+        assert_eq!("1".parse(), Ok(Speed::REAL_TIME));
+        assert_eq!(Speed::default(), Speed::REAL_TIME);
+        let speed = Speed::Times(Factor::try_from(2.5).expect("a factor"));
+        assert_eq!("2.5".parse(), Ok(speed));
+        for speed in [Speed::Max, Speed::REAL_TIME, speed] {
+            assert_eq!(speed.to_string().parse(), Ok(speed));
+        }
+        assert_eq!(
+            "fast".parse::<Speed>(),
+            Err(SpeedError::Text("fast".to_owned()))
+        );
+        for text in ["0", "-1", "inf", "NaN"] {
+            assert!(
+                matches!(text.parse::<Speed>(), Err(SpeedError::Factor(_))),
+                "{text}"
+            );
+        }
     }
 
     #[test]

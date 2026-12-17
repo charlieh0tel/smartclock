@@ -34,6 +34,7 @@ use smartclock_emu::mc683xx::Run;
 #[cfg(feature = "mc683xx")]
 use smartclock_emu::mc683xx::Step;
 use smartclock_emu::run::Pacing;
+use smartclock_emu::run::Speed;
 
 use crate::cli::Cli;
 use crate::serve::Native;
@@ -62,9 +63,10 @@ fn main() -> Result<()> {
 }
 
 /// Runs `config` on mc683xx, its ports `ports`: flat out with
-/// `--deterministic`, else a frame at a time to the wall clock, never
-/// bounded, so that a board fallen behind catches up rather than drop
-/// the time, and with a wait between frames once it has.
+/// `--deterministic`, else a frame at a time to the wall clock at
+/// `--speed`, never bounded, so that a board fallen behind catches up
+/// rather than drop the time, and with a wait between frames once it
+/// has, but for `--speed max`, which never waits.
 #[cfg(feature = "mc683xx")]
 fn run(config: RunConfig, ports: &mut dyn Ports) -> Result<()> {
     let mut run = Run::start(config, ports, Rc::new(Disk), jiff::Timestamp::now())?;
@@ -74,8 +76,9 @@ fn run(config: RunConfig, ports: &mut dyn Ports) -> Result<()> {
         }
         Pacing::Wall => {
             let origin = Instant::now();
-            while let Step::Running { behind } = run.step_frame(origin.elapsed(), u64::MAX)? {
-                if behind.is_zero() {
+            let waits = run.speed() != Speed::Max;
+            while let Step::Running { behind, .. } = run.step_frame(origin.elapsed(), u64::MAX)? {
+                if waits && behind.is_zero() {
                     thread::sleep(FRAME);
                 }
             }

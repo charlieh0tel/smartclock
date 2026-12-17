@@ -38,6 +38,7 @@ use super::powered::Powered;
 use super::powered::trace_header;
 use super::time_code::TimeCodeOff;
 use crate::board::front_panel::Key;
+use crate::config::ConfigError;
 use crate::config::GpsSource;
 use crate::config::RunConfig;
 use crate::control::Stimulus;
@@ -52,9 +53,11 @@ use crate::ports::HOST;
 use crate::ports::SCI;
 use crate::run::Alongsides;
 use crate::run::BEHIND;
+use crate::run::Factor;
 use crate::run::Flow;
 use crate::run::Halted;
 use crate::run::SLICE;
+use crate::run::Speed;
 use crate::run::no_front_panel;
 use crate::script::Heard;
 use crate::script::Injected;
@@ -79,6 +82,30 @@ const PICOSECONDS_PER_NANOSECOND: u64 = 1000;
 /// another's runs at least that far.
 fn wall_of(picoseconds: u64) -> Duration {
     Duration::from_nanos(picoseconds.div_ceil(PICOSECONDS_PER_NANOSECOND))
+}
+
+/// `picoseconds` of board time as the host's clock counts it at
+/// `factor` board seconds a wall second, rounded up to its nanosecond
+/// as `wall_of` rounds; exact, in integers, at real time.
+fn wall_at(picoseconds: u64, factor: Factor) -> Duration {
+    if factor == Factor::REAL_TIME {
+        return wall_of(picoseconds);
+    }
+    // a frame's span, far inside f64's exact integers
+    let nanoseconds =
+        (picoseconds as f64 / PICOSECONDS_PER_NANOSECOND as f64 / f64::from(factor)).ceil();
+    Duration::from_nanos(nanoseconds as u64)
+}
+
+/// `span` of board time as a `Duration`, to its nanosecond.
+fn duration(span: Span) -> Duration {
+    Duration::from_nanos(span.picos() / PICOSECONDS_PER_NANOSECOND)
+}
+
+/// `wall` on the host's clock as board time at `factor` board seconds a
+/// wall second, as mc683xx's pacer counts it.
+fn board_at(wall: Duration, factor: Factor) -> Span {
+    Span::from_secs_f64(wall.as_secs_f64() * f64::from(factor))
 }
 
 /// The run.
@@ -125,10 +152,10 @@ struct Side {
     /// does: `--stop-after`'s.
     until: Option<Time>,
     /// The host's clock reading the last frame was given and the board
-    /// time it ended at, a point on the board's pacing, which runs a
-    /// board second a wall second from it: none before this power-up's
-    /// first frame, or after a deterministic step, either of which
-    /// starts the pacing again.
+    /// time it ended at, a point on the board's pacing, which runs at
+    /// the run's speed from it: none before this power-up's first
+    /// frame, or after a deterministic step or a change of speed, each
+    /// of which starts the pacing again.
     paced: Option<(Duration, Time)>,
     /// Whether the board has been reported behind the host's clock.
     behind: bool,
@@ -298,6 +325,7 @@ impl Runner {
                     self,
                     Step::Running {
                         behind: Duration::ZERO,
+                        dropped: Duration::ZERO,
                     },
                 ));
             }
@@ -334,12 +362,17 @@ impl Runner {
     /// so that it is taken at its time.  Before each quantum, the last
     /// one's end (`Side::slice_end`) and the lines' bytes onto the
     /// board; a power cycle given ends the frame there, for the board
-    /// built again.
+    /// built again.  At `Speed::Max` the board goes flat out, `most`
+    /// of it, to the next of those times at the latest.  The frame
+    /// says how much board time `most` dropped: what was due by `wall`
+    /// past it.
     pub(super) fn step_frame(mut self, wall: Duration, most: Span) -> Result<(Self, Step), Error> {
         if self.side.ended {
             return Ok((self, Step::Ended));
         }
-        let given = {
+        let speed = self.side.config.speed;
+        let paced = self.side.paced;
+        let (given, most, flat_out_end) = {
             let mut live = self.powered.live();
             let now = live.now();
             let until = self.side.until.map(|until| live.since_power_up(until));
@@ -349,11 +382,22 @@ impl Runner {
             // the edges due now out first, so that the next is the next
             self.side.feed(&mut live)?;
             let event = self.side.events(&live).filter(|&at| at > now).min();
-            match (self.side.paced, event) {
-                (Some((at, from)), Some(event)) => {
-                    wall.min(at + wall_of(event.since(from).picos()))
+            match (speed, paced, event) {
+                // as a deterministic slice ends: at the next time, or a
+                // picosecond on for one due now and not yet taken
+                (Speed::Max, _, _) => {
+                    let next = self.side.events(&live).min();
+                    let most = next
+                        .map_or(most, |next| most.min(next.since(now)))
+                        .max(Span::from_picos(1));
+                    (wall, most, Some(now + most))
                 }
-                _ => wall,
+                (Speed::Times(factor), Some((at, from)), Some(event)) => (
+                    wall.min(at + wall_at(event.since(from).picos(), factor)),
+                    most,
+                    None,
+                ),
+                _ => (wall, most, None),
             }
         };
         let Self { powered, side } = &mut self;
@@ -361,8 +405,16 @@ impl Runner {
         let mut cut: Option<Result<SliceEnd, Error>> = None;
         let outcome = powered.run_frame(given, most, |live| {
             if !first {
+                // flat out, a time a quantum's end brought before the
+                // frame's end, a script's next step, ends the frame
+                // there, for the next to end at it
+                let sooner = |side: &Side, live: &Live<'_>| {
+                    flat_out_end.is_some_and(|end| side.events(live).any(|at| at < end))
+                };
                 match side.slice_end(live, &Stop::Budget) {
-                    Ok(end) if end.power_cycle || end.flow != Flow::Continue => {
+                    Ok(end)
+                        if end.power_cycle || end.flow != Flow::Continue || sooner(side, live) =>
+                    {
                         cut = Some(Ok(end));
                         return ControlFlow::Break(());
                     }
@@ -406,7 +458,34 @@ impl Runner {
             runner.side.behind = true;
             behind_note(behind);
         }
-        Ok((runner, Step::Running { behind }))
+        let dropped = match (speed, paced) {
+            (Speed::Times(factor), Some((at, from))) if !cut_short && !power_cycle => {
+                let due = from + board_at(given.saturating_sub(at), factor);
+                duration(due.since(from + most))
+            }
+            _ => Duration::ZERO,
+        };
+        Ok((runner, Step::Running { behind, dropped }))
+    }
+
+    /// The run at `speed` from its next frame: the board's pacing
+    /// starts again from where it is.
+    pub(super) fn set_speed(&mut self, speed: Speed) -> Result<(), ConfigError> {
+        self.side.config.check_speed(speed)?;
+        self.side.config.speed = speed;
+        self.side.paced = None;
+        self.powered.pace(self.side.config.pacing, speed);
+        Ok(())
+    }
+
+    /// The run's speed.
+    pub(super) fn speed(&self) -> Speed {
+        self.side.config.speed
+    }
+
+    /// Board time since the run's start.
+    pub(super) fn run_time(&mut self) -> Duration {
+        duration(self.powered.live().run_time().since_power_on())
     }
 
     /// A slice's end, `end`, finished: each power cycle given, the board
@@ -684,11 +763,14 @@ mod tests {
     use super::Runner;
     use super::Step;
     use super::wall_of;
+    use crate::config::ConfigError;
     use crate::config::HostPort;
     use crate::config::StopAfter;
     use crate::host::Unserved;
+    use crate::run::Factor;
     use crate::run::Flow;
     use crate::run::Pacing;
+    use crate::run::Speed;
 
     /// A write-gps step's bytes leave the run for the engine at the end
     /// of the slice the step is taken in, not the next one's.
@@ -739,9 +821,9 @@ mod tests {
     /// multiple of a quantum or of a slice.
     const FRAME: Duration = Duration::from_micros(7_321);
 
-    /// The 58503A run of `STEPS`, paced as `pacing` says, under `name`:
-    /// its runner and its EEPROM, its script.
-    fn stepped(name: &str, pacing: Pacing) -> (Runner, PathBuf, PathBuf) {
+    /// The 58503A run of `STEPS`, paced as `pacing` says at `speed`,
+    /// under `name`: its runner and its EEPROM, its script.
+    fn stepped(name: &str, pacing: Pacing, speed: Speed) -> (Runner, PathBuf, PathBuf) {
         let script = std::env::temp_dir().join(format!(
             "smartclock-emu-runner-{name}-{}.script",
             std::process::id()
@@ -750,6 +832,7 @@ mod tests {
         let mut config = config("third_party/firmware/images/58503a-3704.bin", name);
         config.host = HostPort::Script(script.clone());
         config.pacing = pacing;
+        config.speed = speed;
         config.until = Some(StopAfter::new(STEPS_SECONDS).expect("a span"));
         let eeprom = working_file(&config).to_owned();
         let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
@@ -758,41 +841,142 @@ mod tests {
         (runner, eeprom, script)
     }
 
-    /// A paced run takes a script's steps at their times, as a
-    /// deterministic run does, though its frames end where the host's
-    /// clock had come to and its quanta are mc683xx's 5 ms, not the
-    /// slices': the two runs of one script, a power cycle among its
+    /// Four board seconds a wall second.
+    fn four_times() -> Speed {
+        Speed::Times(Factor::try_from(4.0).expect("a factor"))
+    }
+
+    /// A paced run, at any speed, takes a script's steps at their times,
+    /// as a deterministic run does, though its frames end where the
+    /// host's clock had come to and its quanta are mc683xx's 5 ms, not
+    /// the slices': the runs of one script, a power cycle among its
     /// steps, end in the same state, at the same time on the run's
-    /// clock.  A frame ends at a step's time on the host's clock, a
+    /// clock, so a speed changes no record a run writes at a board
+    /// time.  A frame ends at a step's time on the host's clock, a
     /// nanosecond's resolution, so the power cycle comes within a
-    /// nanosecond after the deterministic run's.
+    /// nanosecond of the host's clock after the deterministic run's,
+    /// as many of the board's as the speed's factor; at `Speed::Max`, at
+    /// it.
     #[test]
     fn a_paced_run_takes_a_scripts_steps_at_their_times() {
-        let (free, free_eeprom, free_script) = stepped("steps-free", Pacing::Free);
+        let (free, free_eeprom, free_script) =
+            stepped("steps-free", Pacing::Free, Speed::REAL_TIME);
         let (mut free, step) = free.step_until(None).expect("run");
         assert_eq!(step, Step::Ended);
-        let (mut paced, paced_eeprom, paced_script) = stepped("steps-paced", Pacing::Wall);
-        let mut wall = Duration::ZERO;
-        loop {
-            let (runner, step) = paced.step_frame(wall, Span::MAX).expect("a frame");
-            paced = runner;
-            if step == Step::Ended {
-                break;
+        let mut files = vec![(free_eeprom, free_script)];
+        let speeds = [
+            ("steps-paced", Speed::REAL_TIME, 1),
+            ("steps-four", four_times(), 4),
+            ("steps-max", Speed::Max, 1),
+        ];
+        for (name, speed, factor) in speeds {
+            let (mut paced, paced_eeprom, paced_script) = stepped(name, Pacing::Wall, speed);
+            let mut wall = Duration::ZERO;
+            loop {
+                let (runner, step) = paced.step_frame(wall, Span::MAX).expect("a frame");
+                paced = runner;
+                if step == Step::Ended {
+                    break;
+                }
+                wall += FRAME;
             }
-            wall += FRAME;
-        }
-        {
             let (paced_live, free_live) = (paced.powered.live(), free.powered.live());
-            assert_eq!(paced_live.fingerprint(), free_live.fingerprint());
-            assert_eq!(paced_live.run_time(), free_live.run_time());
+            assert_eq!(paced_live.fingerprint(), free_live.fingerprint(), "{speed}");
+            assert_eq!(paced_live.run_time(), free_live.run_time(), "{speed}");
             let late = (free_live.now() - paced_live.now()).picos();
-            assert!(late < PICOSECONDS_PER_NANOSECOND, "{late} ps");
+            assert!(
+                late < factor * PICOSECONDS_PER_NANOSECOND,
+                "{speed}: {late} ps"
+            );
+            files.push((paced_eeprom, paced_script));
         }
-        drop((free, paced));
-        for (eeprom, script) in [(free_eeprom, free_script), (paced_eeprom, paced_script)] {
+        drop(free);
+        for (eeprom, script) in files {
             remove_eeprom(&eeprom);
             let _ = std::fs::remove_file(&script);
         }
+    }
+
+    /// The board time `runner`'s frame to the host's clock reading
+    /// `wall` ran, no more than `most`, and how much it dropped.
+    fn frame(runner: Runner, wall: Duration, most: Span) -> (Runner, Duration, Duration) {
+        let mut runner = runner;
+        let before = runner.run_time();
+        let (mut runner, step) = runner.step_frame(wall, most).expect("a frame");
+        let Step::Running { dropped, .. } = step else {
+            panic!("the run ended");
+        };
+        let ran = runner.run_time() - before;
+        (runner, ran, dropped)
+    }
+
+    /// A frame runs the board time the host's clock has come to at the
+    /// run's speed; a change of speed starts the pacing again from where
+    /// the board is, its next frame running nothing, so that real time
+    /// after a faster speed does not catch up; and a frame's most drops
+    /// what was due past it, and says how much.  The speed is the run's,
+    /// kept across the power cycle and the reset `STEPS` gives.
+    #[test]
+    fn a_frame_runs_at_the_runs_speed_and_a_change_starts_the_pacing_again() {
+        let (runner, eeprom, script) = stepped("speed", Pacing::Wall, four_times());
+        let step = Duration::from_millis(50);
+        let (runner, ran, _) = frame(runner, Duration::ZERO, Span::MAX);
+        assert_eq!(ran, Duration::ZERO, "the first frame starts the pacing");
+        let (runner, ran, dropped) = frame(runner, step, Span::MAX);
+        assert_eq!((ran, dropped), (4 * step, Duration::ZERO));
+        // past the steps, the power cycle at 0.3 s, the reset at 0.71 s,
+        // the key and the antenna: frames end at a step's time, so each
+        // goes on from where the last ended
+        let mut runner = runner;
+        let mut wall = step;
+        while runner.run_time() < Duration::from_millis(1500) {
+            wall += FRAME;
+            (runner, _, _) = frame(runner, wall, Span::MAX);
+        }
+        assert_eq!(runner.speed(), four_times());
+        let (runner, ran, _) = frame(runner, wall + step, Span::MAX);
+        assert_eq!(
+            ran,
+            4 * step,
+            "the speed kept across a power cycle and a reset"
+        );
+        let mut runner = runner;
+        runner.set_speed(Speed::REAL_TIME).expect("real time");
+        let (runner, ran, _) = frame(runner, wall + 3 * step, Span::MAX);
+        assert_eq!(
+            ran,
+            Duration::ZERO,
+            "a change of speed starts the pacing again"
+        );
+        let (runner, ran, _) = frame(runner, wall + 4 * step, Span::MAX);
+        assert_eq!(ran, step, "no catching up");
+        let most = Span::from_millis(20);
+        let (runner, ran, dropped) = frame(runner, wall + 6 * step, most);
+        assert_eq!(
+            (ran, dropped),
+            (
+                Duration::from_millis(20),
+                2 * step - Duration::from_millis(20)
+            )
+        );
+        drop(runner);
+        remove_eeprom(&eeprom);
+        let _ = std::fs::remove_file(&script);
+    }
+
+    /// A deterministic run goes flat out whatever its speed: one other
+    /// than real time is refused.
+    #[test]
+    fn a_deterministic_run_refuses_a_speed() {
+        let (mut runner, eeprom, script) = stepped("speed-free", Pacing::Free, Speed::REAL_TIME);
+        assert!(matches!(
+            runner.set_speed(Speed::Max),
+            Err(ConfigError::SpeedDeterministic)
+        ));
+        assert!(runner.set_speed(Speed::REAL_TIME).is_ok());
+        drop(runner);
+        remove_eeprom(&eeprom);
+        let _ = std::fs::remove_file(&script);
     }
 
     /// The deterministic Z3805A run of the script `steps`, under `name`,

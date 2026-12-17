@@ -209,6 +209,7 @@ EEPROM; the image picks the board ("The boards"):
 | `--gps-leap-seconds N` | GPS time less UTC at the run's start, 0 to 127, 18 by default, as since 2017 | "The synthetic GPS engine" |
 | `--gps-change CHANGE` | on mc683xx, changes the synthetic engine's sky at a second of the run: a leap second, a step of its clock, its fix, a satellite's signal, a satellite setting; may be given more than once; refused on Unicorn and with `--gps` | "Changes to the sky" |
 | `--deterministic` | runs flat out instead of keeping the board's time to the wall clock's | "Time" |
+| `--speed N`, `--speed max` | keeps the board's time to N times the wall clock's, or runs it as fast as the host can, not repeatably; mc683xx's with the synthetic engine, refused with `--deterministic`, `--gps` and on Unicorn | "Time" |
 | `--stop-after SECONDS` | stops after that much of the board's time | "Time" |
 | `--seed N` | seeds the board's modeled noise, the ADC's readings and the oscillator's, from a fixed default, so that a deterministic run repeats | "Time" |
 | `--ocxo-offset`, `--ocxo-aging`, `--ocxo-warm-up`, `--ocxo-efc-gain`, `--ocxo-white-fm`, `--ocxo-random-walk-fm` | set the oscillator's terms, each over the board file's; one not given keeps the board file's, or with none the model's, the offset with none the EEPROM's | "The oscillator", "The oscillator the EEPROM describes" |
@@ -1030,6 +1031,29 @@ one of two modes:
   behind the emulator says so, once, and the firmware's clock runs
   slow by as much.  The wall clock is the host's, read by the binary
   and handed to the run each frame, never read by the board.
+
+  On mc683xx a paced run has a speed, real time by default:
+  `--speed N` keeps the board to N board seconds a wall second
+  (mc683xx's `Pacing::Scaled`), and `--speed max` runs it as fast as
+  the host can, never waiting (`Pacing::Unpaced`), a frame then ending
+  at the run's next own time (a script's step, the run's end) as a
+  deterministic slice does.  A browser's page sets it as the run goes
+  ("In a browser").  The speed is the run's, kept across a power cycle
+  and a reset; a change starts the pacing again from where the board
+  is, so going back to real time after a faster speed does not catch
+  up, and the time a frame was due is not run.  The board's time goes
+  at the speed, the synthetic engine's UTC with it (`--gps-start` plus
+  board seconds, "The synthetic GPS engine"), so after a faster
+  stretch the receiver's clock is ahead of the wall clock by the board
+  time gained.  A speed changes nothing the board does at a board
+  time: a unit test in `mc683xx/runner.rs` runs one script paced at
+  real time, at 4 and at `max`, its frames to a clock the test keeps,
+  and finds each in the deterministic run's state at its end.  Paced
+  at any speed a run is not repeatable, as at real time: what a client
+  sends arrives when the wall clock has it there.  A speed other than
+  1 is refused with `--deterministic`, which runs flat out already;
+  with `--gps`, whose external engine's 1 PPS keeps to the host's UTC;
+  and on Unicorn, which keeps to the wall clock itself.
 - *Deterministic*, `--deterministic`: flat out, never waiting.  A run
   is the same each time, to the cycle and the instruction, given the
   same image, the same working EEPROM, the same `--seed` and the same
@@ -1313,9 +1337,12 @@ command line's rules for the options every host takes
 `--ocxo-*`, `--skip-warm-up`, `--time-code-off`, `--stop-after`, `--indicators`, `--trace`, `--watch`,
 `--watch-code`); the synthetic engine's start, without `--gps-start`,
 is the browser's clock, `Date.now()`.  It steps the run a frame at a
-time from `requestAnimationFrame`, to the page's clock, a frame running
-no more than 50 ms of board time, so that a tab hidden a while drops
-the time it missed rather than run it all at once.  The host port is
+time from `requestAnimationFrame`, to the page's clock at the run's
+speed, a frame running no more than 50 ms of the clock's worth of board
+time (at 2, 100 ms of it), so that a tab hidden a while drops the time
+it missed rather than run it all at once, and says how much; at `max`
+a frame runs 20 ms of board time flat out, and the loader calls again
+while its display frame has time left.  The host port is
 the page's console; no port is served over TCP, which a browser has
 none of, and none is asked for but by a board file's own (the
 Z3805A's SCI), which is then not served, and said so.  The trace's
@@ -1341,7 +1368,11 @@ written to the console and stops the run, said on the strip.
 The JavaScript API (`src/bindings.rs`) is small: `new Emulator(args,
 files, now)`, its files a `Map` or an object of `Uint8Array`s by path;
 `frame(wall)`, the page's clock in milliseconds, which gives whether the
-run goes on and how far it is behind; `respond(method, target, body)`,
+run goes on, how far it is behind, the board time its bound dropped
+(`dropped`, milliseconds) and the board time since the run's start
+(`seconds`); `setSpeed(speed)`, `"max"` or a number of board seconds a
+second of the page's clock as a string, as `--speed` takes it ("Time"),
+and `speed`, the run's; `respond(method, target, body)`,
 an answer's `status`, `kind`, `body` and `allow`; `eeprom()`, the
 EEPROM's `cells` and whether it is `protected`; and
 `onPanic(report)`.  Its Rust API (`src/emulator.rs`) is the one its

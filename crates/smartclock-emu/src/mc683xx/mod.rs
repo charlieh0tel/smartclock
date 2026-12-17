@@ -58,6 +58,7 @@ use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
 use smartclock::http::ServeError;
 
+use crate::config::ConfigError;
 use crate::config::RunConfig;
 use crate::files::Files;
 use crate::gps::range::OutsideError;
@@ -67,6 +68,7 @@ use crate::host::Ports;
 use crate::panel::state::Drawing;
 use crate::run::Halted;
 use crate::run::Pacing;
+use crate::run::Speed;
 use carried::Carried;
 use load::Loaded;
 use powered::Powered;
@@ -225,6 +227,10 @@ pub enum Step {
     Running {
         /// How far behind.
         behind: Duration,
+        /// The board time the frame's bound dropped, due by the host's
+        /// clock but not run: zero but for a paced frame that ran its
+        /// most and had more due.
+        dropped: Duration,
     },
     /// The run has ended: its time is up, what runs alongside stopped
     /// it, or the board did.
@@ -300,16 +306,48 @@ impl Run {
 
     /// A frame of the run, to the board time due by the host's clock
     /// reading `wall`, from any origin the host keeps for the run's
-    /// life, never going back, but no more than `picoseconds` of board
-    /// time (`Board::run_frame_with`): a frame so bounded drops the time
-    /// it missed.  The first frame, and the first after a power cycle or
-    /// a deterministic step, runs nothing: it starts the pacing.
+    /// life, never going back, at the run's speed, but no more than
+    /// `picoseconds` of board time (`Board::run_frame_with`): a frame so
+    /// bounded drops the time it missed, and says how much.  At
+    /// `Speed::Max` it runs `picoseconds` flat out.  The first frame,
+    /// and the first after a power cycle, a change of speed or a
+    /// deterministic step, runs nothing: it starts the pacing.
     ///
     /// # Errors
     ///
     /// As `step_until`.
     pub fn step_frame(&mut self, wall: Duration, picoseconds: u64) -> Result<Step, Error> {
         self.step(|runner| runner.step_frame(wall, Span::from_picos(picoseconds)))
+    }
+
+    /// The run at `speed` from its next frame, kept across power cycles
+    /// and resets: the pacing starts again from where the board is, so
+    /// that a slower speed after a faster one does not catch up, and
+    /// the time a faster one would have run is not run.  Nothing once a
+    /// step has failed.
+    ///
+    /// # Errors
+    ///
+    /// A speed the run cannot go at (`RunConfig::check_speed`): other
+    /// than real time on a deterministic run or with `--gps`.
+    pub fn set_speed(&mut self, speed: Speed) -> Result<(), ConfigError> {
+        self.runner
+            .as_mut()
+            .map_or(Ok(()), |runner| runner.set_speed(speed))
+    }
+
+    /// The run's speed: real time once a step has failed.
+    #[must_use]
+    pub fn speed(&self) -> Speed {
+        self.runner
+            .as_ref()
+            .map_or_else(Speed::default, Runner::speed)
+    }
+
+    /// Board time since the run's start, as the panel page's `seconds`
+    /// counts it; none once a step has failed.
+    pub fn run_time(&mut self) -> Option<Duration> {
+        self.runner.as_mut().map(Runner::run_time)
     }
 
     /// A step `step` of the run, which ends with its failure.

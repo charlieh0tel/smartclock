@@ -1,7 +1,7 @@
 //! The browser's run, natively: the 58503A booted from files in memory,
 //! its EEPROM's the bench unit's dump, stepped a frame at a time
 //! to a clock the test keeps, its panel page answered, its console
-//! typed at and answering `*IDN?`.
+//! typed at and answering `*IDN?`, and at the speeds the page sets.
 
 use std::path::Path;
 use std::time::Duration;
@@ -11,6 +11,7 @@ use smartclock::http::Request;
 use smartclock::http::Status;
 use smartclock_emu::files::InMemory;
 use smartclock_emu::mc683xx::Step;
+use smartclock_emu::run::Speed;
 use smartclock_emu_web::emulator::Emulator;
 
 /// The repository's root.
@@ -168,5 +169,46 @@ fn the_runs_arguments_and_files_are_checked() {
         )),
         "{}",
         no_dump.chain()
+    );
+}
+
+/// The board time `emulator`'s frame to `wall` ran, and how much it
+/// dropped.
+fn ran(emulator: &mut Emulator, wall: Duration) -> (Duration, Duration) {
+    let before = emulator.run_time().expect("a run");
+    let Step::Running { dropped, .. } = emulator.frame(wall).expect("a frame") else {
+        panic!("the run ended");
+    };
+    (emulator.run_time().expect("a run") - before, dropped)
+}
+
+/// A frame runs the page's clock's worth of board time at the run's
+/// speed, no more than 50 ms of the clock's worth, the rest dropped and
+/// said; at max, 20 ms of board time a call, whatever the clock says.
+#[test]
+fn a_frame_runs_at_the_speed_the_page_sets() {
+    let mut emulator = started();
+    let mut wall = Duration::ZERO;
+    assert_eq!(emulator.speed(), Speed::REAL_TIME);
+    emulator
+        .set_speed("2".parse().expect("a speed"))
+        .expect("set");
+    assert_eq!(ran(&mut emulator, wall), (Duration::ZERO, Duration::ZERO));
+    wall += Duration::from_millis(10);
+    assert_eq!(
+        ran(&mut emulator, wall),
+        (Duration::from_millis(20), Duration::ZERO)
+    );
+    wall += Duration::from_millis(80);
+    assert_eq!(
+        ran(&mut emulator, wall),
+        (Duration::from_millis(100), Duration::from_millis(60)),
+        "50 ms of the clock's worth, the rest dropped"
+    );
+    emulator.set_speed(Speed::Max).expect("set");
+    assert_eq!(
+        ran(&mut emulator, wall),
+        (Duration::from_millis(20), Duration::ZERO),
+        "flat out, the clock standing still"
     );
 }

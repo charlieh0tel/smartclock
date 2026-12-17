@@ -181,6 +181,18 @@ pub(crate) fn line_settings(
     })
 }
 
+/// A frame's length in system clocks at SCCR0's divisor, SCBR, and
+/// SCCR1's high byte, whose M makes it eleven bits, not ten (6.4.3.2,
+/// 6.4.3.3).
+pub(crate) fn frame_clocks(divisor: u64, sccr1_high: u8) -> u64 {
+    let bits = if sccr1_high & SCCR1_M != 0 {
+        FRAME_BITS_LONG
+    } else {
+        FRAME_BITS
+    };
+    bits * SCI_CLOCKS_A_BIT * divisor
+}
+
 /// SCCR0's SCBR from its two bytes.
 pub(crate) fn divisor(sccr0: [u8; 2]) -> u64 {
     u64::from(sccr0[0] & SCBR_HIGH_MASK) << 8 | u64::from(sccr0[1])
@@ -322,13 +334,10 @@ impl Qsm {
 
     /// A character time at SCCR0's rate and SCCR1's frame.
     fn character_time(&self) -> Cycles {
-        let divisor = self.divisor();
-        let bits = if self.registers[SCCR1_HIGH as usize] & SCCR1_M != 0 {
-            FRAME_BITS_LONG
-        } else {
-            FRAME_BITS
-        };
-        Cycles(bits * SCI_CLOCKS_A_BIT * divisor.max(1))
+        Cycles(frame_clocks(
+            self.divisor().max(1),
+            self.registers[SCCR1_HIGH as usize],
+        ))
     }
 
     /// Moves the held character to an idle shifter.

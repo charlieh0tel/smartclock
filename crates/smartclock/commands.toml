@@ -2232,6 +2232,30 @@ doc = "Set port 1 parity. Persists across power cycles."
   evidence = "manual"
 
 [[command]]
+id = "comm_data_bits"
+class = "query"
+doc = "Port 1 data bits."
+
+  [command.dialect.hp58503]
+  scpi = ":SYSTem:COMMunicate:SERial1:BITS?"
+  response = "int"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-81"
+  evidence = "firmware"
+
+[[command]]
+id = "comm_stop_bits"
+class = "query"
+doc = "Port 1 stop bits."
+
+  [command.dialect.hp58503]
+  scpi = ":SYSTem:COMMunicate:SERial1:SBITs?"
+  response = "int"
+  models = ["58503A", "58503B", "59551A"]
+  cite = "097-59551-02 5-84"
+  evidence = "firmware"
+
+[[command]]
 id = "comm_pace"
 class = "query"
 doc = "Port 1 software pacing."

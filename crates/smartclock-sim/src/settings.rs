@@ -80,7 +80,8 @@ pub struct Settings {
     /// (docs/sessions/58503a-3704-probe-03.txt).
     pub baud: u32,
     /// Port 1's framing, kept with its rate: `:PARity?` answers `NONE`
-    /// for 8N1 and `ODD` for 7O1 (097-59551-02 5-84).
+    /// for 8N1 and `ODD` for 7O1 (097-59551-02 5-84), and `:BITS?` and
+    /// `:SBITs?` its data and stop bits (5-81, 5-84).
     pub framing: Framing,
 }
 
@@ -181,6 +182,8 @@ impl Settings {
                 Some(false) => "EVEN",
             }
             .to_owned(),
+            CommandId::CommDataBits => format!("{:+}", self.framing.data_bits()),
+            CommandId::CommStopBits => format!("{:+}", self.framing.stop_bits()),
             CommandId::CommPace => "NONE".to_owned(),
             CommandId::CommFduplex => "1".to_owned(),
             _ => return None,
@@ -373,6 +376,18 @@ mod tests {
         let mut answer = |command: &str| receiver.respond(command).lines;
         assert_eq!(answer(":SYSTem:COMMunicate:SERial1:BAUD?"), ["+9600"]);
         assert_eq!(answer(":SYSTem:COMMunicate:SERial1:PARity?"), ["ODD"]);
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:BITS?"), ["+7"]);
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:SBITs?"), ["+1"]);
+    }
+
+    /// At 8N1, the 58503A's default: eight data bits, one stop bit.
+    #[test]
+    fn the_port_queries_answer_8n1() {
+        let mut receiver = Receiver::default().at_line(BaudRate::B9600, Framing::EightNone);
+        let mut answer = |command: &str| receiver.respond(command).lines;
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:PARity?"), ["NONE"]);
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:BITS?"), ["+8"]);
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:SBITs?"), ["+1"]);
     }
 
     /// Each set lands where its query reads it, a position rewritten as

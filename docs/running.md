@@ -642,7 +642,8 @@ client without a serial server: `smartclock-sim rfc2217://127.0.0.1:5025`
 holds the line at the model's own settings, 9600 8N1, or the
 Z3801A's 19200 7O1 (the Z3817A's are its image's defaults), unless
 given `--baud` and `--framing`, which the simulated 58503A's
-`:SYSTem:COMMunicate:SERial1:BAUD?` and `:PARity?` answer, and
+`:SYSTem:COMMunicate:SERial1:BAUD?`, `:PARity?`, `:BITS?` and
+`:SBITs?` answer, and
 `smartclock-emu --host rfc2217://127.0.0.1:5025` at those the
 firmware programmed (docs/emulator.md, "The ports").
 Nothing passes either way while a setting the client has asked for

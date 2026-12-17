@@ -7,7 +7,7 @@ to regenerate; a test fails if this file and the table disagree.
 
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
-| 58503A/B, 59551A | 161 | 103 | 6 | 52 |
+| 58503A/B, 59551A | 163 | 103 | 8 | 52 |
 | Z3801A, Z3816A | 88 | 65 | 22 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
@@ -17,7 +17,7 @@ it was transcribed from a manual and nothing more.
 
 | Class | Commands | Gate |
 | ----- | -------- | ---- |
-| Query | 106 | none |
+| Query | 108 | none |
 | Control | 47 | `--allow-control` or `--allow-raw` |
 | Dangerous | 8 | refused by the daemon; reachable only through `--allow-raw` passthrough or direct mode |
 
@@ -218,6 +218,8 @@ anything reaching the receiver.
 | comm baud set | Dangerous | `:SYSTem:COMMunicate:SERial1:BAUD` M |  |
 | comm parity | Query | `:SYSTem:COMMunicate:SERial1:PARity?` H |  |
 | comm parity set | Dangerous | `:SYSTem:COMMunicate:SERial1:PARity` M |  |
+| comm data bits | Query | `:SYSTem:COMMunicate:SERial1:BITS?` F |  |
+| comm stop bits | Query | `:SYSTem:COMMunicate:SERial1:SBITs?` F |  |
 | comm pace | Query | `:SYSTem:COMMunicate:SERial1:PACE?` H |  |
 | comm pace set | Dangerous | `:SYSTem:COMMunicate:SERial1:PACE` M |  |
 | comm fduplex | Query | `:SYSTem:COMMunicate:SERial1:FDUPlex?` H |  |

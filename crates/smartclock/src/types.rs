@@ -1107,6 +1107,13 @@ impl Framing {
         }
     }
 
+    /// Stop bits per character.
+    pub fn stop_bits(self) -> u8 {
+        match self {
+            Self::EightNone | Self::SevenOdd => 1,
+        }
+    }
+
     /// Whether a parity bit is sent, and which.
     pub fn odd_parity(self) -> Option<bool> {
         match self {

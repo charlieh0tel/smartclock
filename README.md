@@ -229,8 +229,8 @@ where a client that sets the line is heard only at the receiver's
 settings (`--baud`, `--framing`; by default the model's own, 9600
 8N1, or the Z3801A's 19200 7O1), so the probe for them can be tried
 without a serial server.  The 58503A's port queries,
-`:SYSTem:COMMunicate:SERial1:BAUD?` and `:PARity?`, answer those
-settings, raw or RFC 2217.
+`:SYSTem:COMMunicate:SERial1:BAUD?`, `:PARity?`, `:BITS?` and
+`:SBITs?`, answer those settings, raw or RFC 2217.
 
 Or boot a receiver's own firmware in the emulator: `make
 emulate` runs the Z3805A 3543B with its host port on the terminal, and

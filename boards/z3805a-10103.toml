@@ -19,10 +19,10 @@
 #
 # Docs by file and section: README.md, restart.md, chip-selects.md,
 # structures.md, counter.md, interval.md, loop.md, outputs.md,
-# ovens.md, console.md, gps.md, 58503a-3704.md, z3801a-3543.md are
-# docs/firmware/*; hardware-investigations.md, bench.md,
-# board-atlas.html, emulator.md, efc.md, ocxo.md are docs/*.  C files
-# and headers (adc.c, fpga.h) are the image's hand-written C in
+# ovens.md, health-monitor.md, console.md, gps.md, 58503a-3704.md,
+# z3801a-3543.md are docs/firmware/*; hardware-investigations.md,
+# bench.md, board-atlas.html, emulator.md, efc.md, ocxo.md are docs/*.
+# C files and headers (adc.c, fpga.h) are the image's hand-written C in
 # third_party/firmware/rewritten/IMAGE/ or rewritten/common/; *.rs are
 # crates/smartclock-emu/src/board/*.  mc683xx's docs are
 # https://github.com/charlieh0tel/mc683xx's.
@@ -369,7 +369,7 @@ to = ["adc.CH0"]                                          # read: ADC_TEMPERATUR
 name = "adc-double-oven"
 type = "analog"
 from = "ocxo.outer_oven_monitor"
-to = ["adc.CH2"]                                          # read: ADC_DOUBLE_OVEN 1, 0.0743 ADC1 - 0.0472 ADC4 (ovens.md); open: what it measures
+to = ["adc.CH2"]                                          # read: ADC_DOUBLE_OVEN 1, 0.0743 ADC1 - 0.0472 ADC4 (health-monitor.md); open: what it measures
 
 [[net]]
 name = "adc-plus-15v"
@@ -381,7 +381,7 @@ to = ["adc.CH4"]                                          # read: ADC_PLUS_15V 2
 name = "adc-current"
 type = "analog"
 from = "ocxo.oven_current"
-to = ["adc.CH6"]                                          # read: ADC_CURRENT 3, the oscillator current (ovens.md); open: its unit (item 6)
+to = ["adc.CH6"]                                          # read: ADC_CURRENT 3, the oscillator current (health-monitor.md); open: its unit (item 6)
 
 [[net]]
 name = "adc-5v"
@@ -393,7 +393,7 @@ to = ["adc.CH1"]                                          # read: ADC_5V 4
 name = "adc-oven"
 type = "analog"
 from = "ocxo.oven_monitor"
-to = ["adc.CH3"]                                          # read: ADC_OVEN 5, 0.0743 ADC5 - 0.0472 ADC4 (ovens.md); open: what it measures
+to = ["adc.CH3"]                                          # read: ADC_OVEN 5, 0.0743 ADC5 - 0.0472 ADC4 (health-monitor.md); open: what it measures
 
 [[net]]
 name = "adc-minus-15v"

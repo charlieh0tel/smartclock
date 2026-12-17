@@ -44,7 +44,7 @@ left.  "Not traced" marks what was seen but not followed.
   5V 4.5 to 5.5 (events 0x3e/0x3f), 15V 14 to 16 (0x3a/0x3b), −15V
   −16 to −14 (0x3c/0x3d).  3633's message per rail becomes one format
   with the channel's name (`0x21f68`).  The channel table is in
-  `console.md`.
+  `health-monitor.md`.
   - The oven alarm, events 0x40/0x41 in both, is named `Primary oven
     voltage` in 3633 and `Primary oven current` in 3704.  The test is
     the same, a reading below −2.0 while the stage byte (`0x10246e` →

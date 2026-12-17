@@ -335,7 +335,7 @@ to = ["adc.CH0"]                                          # read: ADC_TEMPERATUR
 name = "adc-double-oven"
 type = "analog"
 from = "ocxo.outer_oven_monitor"
-to = ["adc.CH2"]                                          # read: ADC_DOUBLE_OVEN 1, adc_doven 0.0743 ADC1 - 0.0472 ADC4 (ovens.md, "The Z3801A")
+to = ["adc.CH2"]                                          # read: ADC_DOUBLE_OVEN 1, adc_doven 0.0743 ADC1 - 0.0472 ADC4 (health-monitor.md, "The conversions")
 
 [[net]]
 name = "adc-plus-15v"
@@ -347,7 +347,7 @@ to = ["adc.CH4"]                                          # read: ADC_PLUS_15V 2
 name = "adc-current"
 type = "analog"
 from = "ocxo.oven_current"
-to = ["adc.CH6"]                                          # read: ADC_CURRENT 3, the oscillator current (ovens.md)
+to = ["adc.CH6"]                                          # read: ADC_CURRENT 3, the oscillator current (health-monitor.md)
 
 [[net]]
 name = "adc-5v"
@@ -359,7 +359,7 @@ to = ["adc.CH1"]                                          # read: ADC_5V 4
 name = "adc-oven"
 type = "analog"
 from = "ocxo.oven_monitor"
-to = ["adc.CH3"]                                          # read: ADC_OVEN 5, adc_oven 0.0743 ADC5 - 0.0472 ADC4 (ovens.md, "The Z3801A"); open: what it measures
+to = ["adc.CH3"]                                          # read: ADC_OVEN 5, adc_oven 0.0743 ADC5 - 0.0472 ADC4 (health-monitor.md, "The conversions"); open: what it measures
 
 [[net]]
 name = "adc-minus-15v"

@@ -473,27 +473,12 @@ the same names; `fit_linear` fits its line through
 
 ## s, the oscillator current
 
-`adc_average(n)` returns channel n of eight measured channels, each a
-48-byte record at `0x102258` + 0x30·n: the live value when the flag at
-`0x10225c` + 0x30·n is set, otherwise a default from a ROM table at
-`0x325b2` + 0x2a·n.  The channels' names follow that table at
-`0x326e6`, in order:
-
-    12B  5V  12C  -12B  -12C  -12D  Oscillator current  Antenna current
-
-and their defaults are 12, 5, 12, −11.5, −11.5, −11.5, 250 and 50.  The
-loop reads channel 6, so c·s is a stored constant times the oscillator
-current.
-
-The record does not hold the latest reading.  Each channel's descriptor
-at `hmon_channels` + 0x2a·n names a conversion
-(`hmon_convert_oscillator_current` for channel 6) that
-`hmon_channel_read(n)` applies to a fresh ADC read, and a writer that
-files the result: `monitor_average_add` for most channels, which
-averages ten readings; `monitor_filter_add` and, for channel 6,
-`hmon_smoothed_add`, which keep an exponential average, s ← 0.1·fresh +
-0.9·s (`0x3dcccccd`, `0x3f666666`) on each of the health monitor's
-passes.  So the loop's s lags the current by about ten passes, and a
+`adc_average(6)` returns the health monitor's value for channel 6, the
+oscillator current, or its nominal 250 until it has one; the channels,
+their records and their filters are in `health-monitor.md`.  The loop
+reads channel 6, so c·s is a stored constant times the oscillator
+current.  That value is an exponential average, s ← 0.1·fresh +
+0.9·s, so the loop's s lags the current by about ten readings, and a
 reading flickering between two ADC levels barely moves it.  The SCPI
 queries read different cells: `:DIAGnostic:ROSCillator:CURRent?`
 (handler `0x3b18c`) returns `hmon_channel_read(6)`, a fresh conversion,
@@ -528,37 +513,22 @@ SCPI command.
 The 58503A images 3633 and 3704 apply the same term (`console.md`, "The
 58503A image"), and the bench 58503A does: setting the coefficient to 0
 moved its DAC word by c·s at the next update
-(`../records/efc-regression.md`, "The regression").  The Z3805A's loop
-reads channel 3 of its monitors (`adc_average`), the oscillator current,
-and 3704's channel 6, `Primary oven current`; each is the 0.1 / 0.9
-exponential average, 250 until the first reading.  In 3704 each channel
-is filtered every 0.78 s, a time constant of about 7.4 s: `hmon_task`,
-signaled every ten ticks of the 1024 Hz interrupt (`structures.md`, "The
-tasks' cells"), calls `hmon_channel_step` every `CHANNEL_TICKS`, 10, of
-those, round robin through `MONITORS_CHANNELS`, 8, and
-`monitor_filter_add` keeps `MONITORS_FILTER_KEEP`, 0.9
-(`rewritten/58503a-3704/monitors.c`).  The Z3801A's image reads channel
-3 of its own `adc_average`; its report strings list Temperature, 5V,
-+15V, −15V, Oven, Double oven and Antenna current, but which is its
-channel 3 was not traced.
+(`../records/efc-regression.md`, "The regression").  The Z3805A
+3543B's and the Z3801A's loops read their channel 3 and 3704's its
+channel 6, `Primary oven current`: the same filtered current, 250
+until the first reading (`health-monitor.md`, which also gives how
+often the monitor reads it).
 
-<!-- address_tables.py adc_average hmon_channels hmon_convert_oscillator_current hmon_channel_read monitor_average_add monitor_filter_add hmon_smoothed_add scpi_param_DIAGnostic_ROSCillator_TCOefficient scpi_value_DIAGnostic_ROSCillator_TCOefficient scpi_param_hook_nothing save_calibration_block adc_read hmon_task hmon_channel_step -->
+<!-- address_tables.py adc_average hmon_channel_read scpi_param_DIAGnostic_ROSCillator_TCOefficient scpi_value_DIAGnostic_ROSCillator_TCOefficient scpi_param_hook_nothing save_calibration_block adc_read -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `adc_average` | `0x222a6` | `0x31a40` | `0x22fd2` | `0x23528` | `0x2410e` | `0x33b8c` | `0x324b0` | `0x32436` |
-| `hmon_channels` | `0x2238a` | `0x31b12` | -- | `0x235f4` | -- | `0x33c9c` | `0x32596` | `0x32498` |
-| `hmon_convert_oscillator_current` | -- | `0x31510` | -- | `0x22fc6` | -- | `0x33554` | `0x31e66` | -- |
 | `hmon_channel_read` | `0x21ca2` | `0x31544` | -- | `0x22ffa` | -- | `0x33588` | `0x31eac` | `0x31f4e` |
-| `monitor_average_add` | `0x21d34` | `0x315fa` | `0x22b1e` | `0x230b6` | `0x23c5a` | `0x3361a` | `0x31f3e` | `0x31ff0` |
-| `monitor_filter_add` | `0x21dba` | `0x31680` | `0x22b88` | `0x2313c` | `0x23cc4` | `0x336a0` | `0x31fc4` | `0x32076` |
-| `hmon_smoothed_add` | `0x21e3e` | -- | -- | -- | -- | `0x33724` | `0x32048` | -- |
 | `scpi_param_DIAGnostic_ROSCillator_TCOefficient` | `0x33b1e` | `0x43e48` | `0x32c28` | `0x35b4e` | `0x33e9c` | `0x482fc` | `0x43324` | `0x44968` |
 | `scpi_value_DIAGnostic_ROSCillator_TCOefficient` | `0x102014` | `0x10270a` | `0x101d0a` | `0x10276c` | `0x101d0c` | `0x1023b8` | `0x1023cc` | `0x102212` |
 | `scpi_param_hook_nothing` | `0x12c36` | `0x22c8c` | `0x12af0` | `0x12c62` | `0x12af0` | `0x22c4a` | `0x22bb8` | `0x22c32` |
 | `save_calibration_block` | `0x30b24` | `0x40aa0` | `0x2fb56` | `0x32690` | `0x30c60` | `0x44f8a` | `0x404be` | `0x4173c` |
 | `adc_read` | `0x1f0ec` | `0x2d9e4` | `0x1efc8` | `0x1f4ea` | `0x1f2c0` | `0x2f9c6` | `0x2e3b0` | `0x2e614` |
-| `hmon_task` | `0x23b88` | `0x334a4` | `0x23698` | `0x24fc2` | `0x247d4` | `0x36c52` | `0x33dc4` | `0x34332` |
-| `hmon_channel_step` | `0x2220a` | `0x319a4` | -- | `0x2348c` | -- | `0x33af0` | `0x32414` | `0x3239a` |
 <!-- end address_tables.py -->
 
 ## τ and G
@@ -961,9 +931,7 @@ a warm start to the loop's next restart.  The loop takes G from
 `:ASLOPe` as `pllp_task` starts (`0x50dd4`) and then as A + B·u² at the
 EFC in force u (`efc_gain_from_calibration`).
 
-Channel names differ.  The `Oscillator current` table of "s, the
-oscillator current" is in the Z3816A, Z3815A and 58503B; the Z3801A,
-Z3805A and 58503A 3633 name `Double oven` instead, and 3704 neither.
+Channel names differ: every image's are in `health-monitor.md`.
 The console word `xcal` is in the Z3816A only, and its `tempco = `
 message in all but the Z3815A and 58503B.
 

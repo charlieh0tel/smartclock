@@ -2718,7 +2718,8 @@ stands in for one.
   probing pin 14, where pin 84 goes, the 58503A's back-side photo, and
   whether its board matches the Z3805A's round U17 and U18.
 - **The health monitor's oven-current cadence:** 0.78 s per the
-  rewritten 58503A 3704 C (`docs/records/efc-regression.md`), against two earlier bench
+  rewritten C (`docs/firmware/health-monitor.md`, "When it runs";
+  `docs/records/efc-regression.md`), against two earlier bench
   RAM reads suggesting once per 10 s.  To be read on the bench; not yet
   done.
 - **The rewritten C as a whole:** it was written one image at a time,

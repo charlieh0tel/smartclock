@@ -1069,3 +1069,46 @@ fn the_skys_changes_leave_the_faulted_pulses_where_they_are() {
         "the jitter moves the pulses: {changed:?}"
     );
 }
+
+/// Silent, the engine sends nothing and acts on nothing it is sent,
+/// though it is heard; its seconds and its pulses go on.  Back, it
+/// sends what is due from then on as it was set before the silence:
+/// `@@Ba` still each second, though `@@Ba` 0 was sent meanwhile, no
+/// answer to the self-test asked meanwhile, and its pulse where it was,
+/// though a cable delay was sent meanwhile.
+#[cfg(feature = "mc683xx")]
+#[test]
+fn a_silent_engine_sends_nothing_acts_on_nothing_and_runs_on() {
+    const CABLE_DELAY: u32 = 250_000;
+    let mut bench = fixing();
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let hearing = Rc::clone(&heard);
+    bench.engine.on_heard(Box::new(move |bytes| {
+        hearing.borrow_mut().extend_from_slice(bytes)
+    }));
+    bench.engine.set_silent(true);
+    assert!(bench.exchange(b"Ca", &[], SELF_TEST).is_empty());
+    assert!(bench.exchange(b"Ba", &[0], Cycles(1)).is_empty());
+    assert!(
+        bench
+            .exchange(b"Az", &CABLE_DELAY.to_be_bytes(), Cycles(1))
+            .is_empty()
+    );
+    assert!(heard.borrow().starts_with(b"@@Ca"), "heard all the same");
+    let silent = pulses(&mut bench, Cycles(2 * CPU_HZ));
+    assert_eq!(silent.len(), 2, "{silent:?}");
+    assert!(
+        silent.iter().all(|at| at % PICOSECONDS_PER_SECOND == 0),
+        "{silent:?}"
+    );
+    bench.engine.set_silent(false);
+    let back = split(&bench.wait(Cycles(CPU_HZ)));
+    assert_eq!(ids(&back), [b"Ba", b"Bn"]);
+    assert_eq!(
+        pulses(&mut bench, Cycles(CPU_HZ))
+            .iter()
+            .map(|at| at % PICOSECONDS_PER_SECOND)
+            .collect::<Vec<_>>(),
+        [0]
+    );
+}

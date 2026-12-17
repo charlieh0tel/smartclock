@@ -106,4 +106,7 @@ pub(crate) mod oncore {
     pub(crate) const PPS_ABSENT: &str = "pps_absent";
     pub(crate) const PPS_JITTER: &str = "pps_jitter";
     pub(crate) const PPS_JITTER_DRAWS: &str = "pps_jitter_draws";
+    /// Whether a script's fault has it silent, which a power cycle
+    /// carries.
+    pub(crate) const SILENT: &str = "silent";
 }

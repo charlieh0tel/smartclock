@@ -79,7 +79,7 @@ impl Faulted {
                 self.faults.jitter = sigma;
                 self.draw();
             }
-            Fault::OcxoStep(_) => return false,
+            Fault::OcxoStep(_) | Fault::GpsSilent | Fault::GpsBack => return false,
         }
         true
     }

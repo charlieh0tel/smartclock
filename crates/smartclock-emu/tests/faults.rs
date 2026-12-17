@@ -470,3 +470,137 @@ fn a_jittered_1_pps_spreads_by_its_sigma() {
         "{mean} ns: {pulses:?}"
     );
 }
+
+/// The GPS engine silent at 12 s, the receiver's power cycled at 16 s
+/// with it silent, and back at 24 s: the engine's line and its 1 PPS.
+const GPS_SILENT: &str = "# a silent GPS engine across a power cycle
+at 12
+event gps-silent
+at 16
+event power-cycle
+at 24
+event gps-back
+at 32
+stop
+";
+
+/// `GPS_SILENT`'s times, picoseconds of the run's board time: the
+/// silence, the power cycle and the engine back.
+const SILENT_AT: u64 = 12_000_000_000_000;
+const CYCLED_AT: u64 = 16_000_000_000_000;
+const BACK_AT: u64 = 24_000_000_000_000;
+/// A second of board time, picoseconds.
+const SECOND: u64 = 1_000_000_000_000;
+
+/// The GPS engine's line's records in `trace`, each byte's direction,
+/// `tx` from the firmware, and its start bit on the run's board time,
+/// picoseconds: each power-up's records' time since it, plus where its
+/// power-on reset's record puts it on the run's.
+fn gps_line(trace: &[String]) -> Vec<(bool, u64)> {
+    let field = |line: &str, key: &str| -> u64 {
+        line.split(' ')
+            .find_map(|field| field.strip_prefix(key)?.strip_prefix('='))
+            .and_then(|value| value.parse().ok())
+            .unwrap_or_else(|| panic!("{key} in {line}"))
+    };
+    let mut power_up = 0;
+    let mut bytes = Vec::new();
+    for line in trace {
+        if line.contains(" cause=PowerOn ") || line.ends_with(" cause=PowerOn") {
+            power_up = field(line, "run_time");
+        } else if line.contains(" port=gps ") {
+            bytes.push((line.contains(" dir=tx "), power_up + field(line, "time")));
+        }
+    }
+    bytes
+}
+
+/// Silent, the engine sends nothing after its messages of the second
+/// the step is at, through a power cycle, which carries the silence,
+/// until the second after it is back, though the firmware sends it
+/// commands; its 1 PPS goes on, which `pps-off` stops apart.  The run
+/// replays the same.
+#[test]
+fn a_silent_gps_engine_sends_nothing_until_it_is_back_its_pulse_going_on() {
+    let options = ["--trace", "gps-serial,pins"];
+    let (transcript, trace) = run("fault-gps-silent-1", GPS_SILENT, "34", &options);
+    let line = gps_line(&trace);
+    let engine = |from: u64, to: u64| {
+        line.iter()
+            .filter(|&&(sent, at)| !sent && (from..to).contains(&at))
+            .count()
+    };
+    let firmware = |from: u64, to: u64| {
+        line.iter()
+            .filter(|&&(sent, at)| sent && (from..to).contains(&at))
+            .count()
+    };
+    assert!(engine(0, SILENT_AT) > 0, "the engine before");
+    assert!(
+        engine(SILENT_AT, SILENT_AT + SECOND) > 0,
+        "the second's own"
+    );
+    assert_eq!(engine(SILENT_AT + SECOND, BACK_AT + SECOND), 0, "silent");
+    assert!(engine(BACK_AT + SECOND, u64::MAX) > 0, "the engine back");
+    assert!(
+        firmware(SILENT_AT, CYCLED_AT) > 0,
+        "the firmware's commands"
+    );
+    assert!(
+        firmware(CYCLED_AT, BACK_AT) > 0,
+        "the firmware's after the cycle"
+    );
+    let pulses = gps_pulses(&trace);
+    for second in 13..=15 {
+        assert!(
+            pulses.iter().any(|&(of, _)| of == second),
+            "{second}: {pulses:?}"
+        );
+    }
+    let (transcript_again, trace_again) = run("fault-gps-silent-2", GPS_SILENT, "34", &options);
+    assert!(transcript == transcript_again, "the transcripts differ");
+    assert!(trace == trace_again, "the traces differ");
+}
+
+/// The GPS engine silent at 300 s, the loop locked, and back at 400 s:
+/// the tracked count and the lamps' flags before, 30 s and 80 s into
+/// the silence and 200 s after it, and the error queue.
+const GPS_SILENT_LOCKED: &str = "# a silent GPS engine on a locked loop
+expect scpi >\\x20 within 10
+at 298
+send :GPS:SATellite:TRACking:COUNt?;:LED:GPSLock?;:LED:HOLDover?
+at 300
+event gps-silent
+at 330
+send :GPS:SATellite:TRACking:COUNt?;:LED:GPSLock?;:LED:HOLDover?
+at 380
+send :GPS:SATellite:TRACking:COUNt?;:LED:GPSLock?;:LED:HOLDover?
+at 400
+event gps-back
+at 600
+send :GPS:SATellite:TRACking:COUNt?;:LED:GPSLock?;:LED:HOLDover?
+at 601
+send :SYSTem:ERRor?
+at 603
+stop
+";
+
+#[test]
+#[ignore = "600 s of board time: minutes unoptimized; make emulator-slow runs it optimized"]
+fn a_silent_gps_engine_puts_the_loop_in_holdover_and_back_locks_it_again() {
+    let (transcript, _) = run("fault-gps-silent-locked", GPS_SILENT_LOCKED, "610", &[]);
+    assert_eq!(
+        answers(&transcript)[..12],
+        [
+            "+6", "1", "0", // locked
+            "+0", "1", "0", // nothing heard, still locked on the 1 PPS
+            "+0", "0", "1", // in holdover
+            "+6", "1", "0", // locked again
+        ],
+        "{transcript}"
+    );
+    assert!(
+        transcript.contains("+0,\"No error\""),
+        "no error queued: {transcript}"
+    );
+}

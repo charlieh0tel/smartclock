@@ -1137,7 +1137,9 @@ for has come; a blank line or one starting `#` is nothing:
                     page replayed
     event NAME VALUE
                     a fault injected: ocxo-step, pps-step, pps-off,
-                    pps-on or pps-jitter ("The faults"); ocxo-step
+                    pps-on, pps-jitter, gps-silent or gps-back ("The
+                    faults"), the last two and pps-off and pps-on
+                    with no VALUE; ocxo-step
                     sums with the steps before, a change of the
                     crystal, where pps-step replaces the one before,
                     an offset of the line, 0 ending it
@@ -1738,6 +1740,62 @@ script's own.
   errors of the pulses it draws, and none before or after; another
   finds a step of 0.9 s early and a jitter's early draw put the pulse
   out at their instants.
+
+- `gps-silent`, `gps-back`: the synthetic GPS engine silent from the
+  step on, and back.  Silent, it sends the firmware nothing and acts on
+  nothing the firmware sends it, as a cut line or a dead engine would,
+  and runs on unseen: its seconds, its settings and its 1 PPS go on as
+  they were.
+
+      at 300
+      event gps-silent
+      at 400
+      event gps-back
+
+  - *The 1 PPS* goes on: it is its own line, which `pps-off` stops, so
+    the two compose, `gps-silent` alone a cut data line, `gps-silent`
+    with `pps-off` a dead engine, and either can be had.  While silent
+    the pulse is still put out as the engine's settings say, which the
+    commands sent meanwhile do not change.
+  - *What the firmware sends meanwhile* is lost, not queued: the engine
+    hears it, so `expect-gps` and `--trace gps-serial` see it, and acts
+    on none of it, setting nothing and answering nothing.  What it would
+    send meanwhile, its messages each second, an answer it held back
+    (a self-test's) falling due, a script's `write-gps` bytes, goes
+    nowhere.  A frame already on the line at the step's time finishes:
+    the engine puts a second's messages on the line at the second's
+    start, back to back, so a step taken during them lets the rest of
+    that second's out.  A step at a whole second is taken after that
+    second's messages, at `gps-silent` and at `gps-back` alike, so the
+    first messages back are the next second's.
+  - *Back*, it resumes as it stands: the engine kept running, its
+    clock, its output rates, its mode and every setting what they were
+    before the silence, and it sends what falls due from then on.  That
+    is the real interruption these model, a cut or loose data line,
+    which the engine never sees; an engine that lost its power would
+    come back as at a power-up, its settings the defaults or its saved
+    configuration's, which is not modeled: the engine's model is built
+    at the board's power-up alone, with its seconds counted from it, and
+    building it again in mid-run is not a step this change makes.
+  - *A power cycle* carries the silence, as it does the antenna and the
+    1 PPS faults: it is outside the receiver.  The engine built at the
+    power-up is silent until `gps-back`, its own power-up's state
+    otherwise.  A `reset` does not touch the engine.
+
+  With `--gps`, no synthetic engine, nothing takes them, and standard
+  error says so.  `tests/faults.rs` traces the 58503A's engine line and
+  PAI with the engine silent at 12 s, the power cycled at 16 s and the
+  engine back at 24 s: second 12's messages and then no byte from the
+  engine until second 25's, the firmware's commands through it, before
+  the cycle and after, the 1 PPS on PAI on, and the run the same twice; and, ignored
+  but in `make emulator-slow`, silences a locked loop at 300 s for 100 s
+  and reads the 58503A 3704's tracked count and lamps' flags: the count
+  0 within seconds, the loop still locked, on the 1 PPS, 30 s in, in
+  holdover 80 s in (its log's "Holdover started, not tracking GPS"),
+  and locked again 200 s after the engine is back, with no error
+  queued.  `gps/tests.rs` holds the engine itself: silent, it answers
+  neither a self-test nor `@@Ba` 0 nor a cable delay, and back it sends
+  `@@Ba` each second and its pulse on the second, as before.
 
 ## The console
 

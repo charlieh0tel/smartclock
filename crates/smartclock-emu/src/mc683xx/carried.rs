@@ -31,6 +31,9 @@ pub(super) struct Carried {
     /// What a script's faults do to the synthetic engine's 1 PPS: they
     /// are outside the receiver, as the antenna is.
     pub(super) pulse_faults: PulseFaults,
+    /// Whether a script's fault has the synthetic engine silent: it is
+    /// outside the receiver, as the antenna is.
+    pub(super) gps_silent: bool,
     /// The warm-up at this power-up: a short power cycle does not cool
     /// the ovens.
     pub(super) warmth: Warmth,
@@ -50,6 +53,7 @@ impl Default for Carried {
             epoch: Time::ZERO,
             antenna: true,
             pulse_faults: PulseFaults::default(),
+            gps_silent: false,
             warmth: Warmth::default(),
             crystal: Crystal::default(),
             eeprom: None,

@@ -1358,6 +1358,8 @@ for has come; a blank line or one starting `#` is nothing:
                     sums with the steps before, a change of the
                     crystal, where pps-step replaces the one before,
                     an offset of the line, 0 ending it
+    save FILE       the run's state saved to FILE, as `--save-at`
+                    saves at the step's time ("Snapshots")
     stop            the end of the run, with its stop record
 
 TEXT is the rest of the line, spaces and all, with `\r`, `\n`, `\t`,
@@ -1486,6 +1488,15 @@ record on standard error:
 
     smartclock-emu: snapshot cycle=N at=S step=save file=PATH
     smartclock-emu: snapshot cycle=N at=S step=restore
+
+A script's `save FILE` step saves the same way at the step's time,
+so that one run leaves snapshots at several points of a scenario: at
+the first quiet slice end from the step on, a paced frame ending at
+the step for it, and one just before a `stop` taken before the run
+ends.  FILE is a path as the command line takes one.  A script with a
+save step the run can never take, on Unicorn, with `--gps` or
+`--eeprom`, or on the LCA model, is refused as the run starts, naming
+the step's line.
 
 A restored run's script starts at its first step: an `at` already
 past is taken at once, and an `after` counts from the restore.  What

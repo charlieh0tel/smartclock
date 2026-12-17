@@ -300,8 +300,8 @@ fn the_z3817a_goes_on() {
 /// Where the refusals' snapshot is saved: the firmware booting.
 const EARLY: &str = "1";
 
-/// The emulator on the 58503A's image with `options` refused: the last
-/// line of its standard error.
+/// The emulator on `image` with `options` refused: its standard error,
+/// the error and its causes last.
 fn refused(image: &Path, options: &[&str]) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_smartclock-emu"))
         .arg(image)
@@ -311,9 +311,7 @@ fn refused(image: &Path, options: &[&str]) -> String {
         .expect("the emulator runs");
     assert!(!output.status.success(), "taken: {options:?}");
     String::from_utf8_lossy(&output.stderr)
-        .lines()
-        .last()
-        .unwrap_or_default()
+        .trim_end()
         .to_owned()
 }
 
@@ -405,5 +403,96 @@ fn a_save_that_cannot_be_made_is_refused() {
         &["--save-state", path, "--save-at", "100"],
     );
     assert!(late.contains("before --save-at"), "{late}");
+    assert!(!saved.0.exists(), "nothing written");
+}
+
+/// A script's `save` step saves as `--save-at` does at its time, and
+/// one just before a `stop` is taken before the run ends; paced, it
+/// ends the frame and saves there.
+#[test]
+fn a_scripts_save_step_is_save_at() {
+    let by_option = Scratch::new("snapshot-step-option");
+    let options = |path: &Path| {
+        [
+            "--gps-start",
+            GPS_START,
+            "--script",
+            path.to_str().expect("a path"),
+            "--stop-after",
+            "5",
+        ]
+        .map(str::to_owned)
+    };
+    let empty = script("snapshot-step-empty", "");
+    emulate(HP58503A, &options(&empty.0), &by_option.0, "2.5");
+    let by_step = Scratch::new("snapshot-step-step");
+    let at_end = Scratch::new("snapshot-step-end");
+    let steps = script(
+        "snapshot-step",
+        &format!(
+            "at 2.5\nsave {}\nat 4\nsave {}\nstop\n",
+            by_step.0.display(),
+            at_end.0.display()
+        ),
+    );
+    // the option's own save, beside the steps'
+    let between = Scratch::new("snapshot-step-between");
+    let ran = emulate(HP58503A, &options(&steps.0), &between.0, "3");
+    assert_eq!(
+        std::fs::read(&by_step.0).expect("the step's snapshot"),
+        std::fs::read(&by_option.0).expect("the option's snapshot")
+    );
+    assert!(
+        ran.trace.iter().any(|line| line.contains("at=4 step=save")),
+        "the save before the stop"
+    );
+    let paced = Scratch::new("snapshot-step-paced");
+    let paced_script = script(
+        "snapshot-step-paced-script",
+        &format!("at 1\nsave {}\nstop\n", paced.0.display()),
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_smartclock-emu"))
+        .arg(HP58503A.image())
+        .args(["--speed", "max", "--script"])
+        .arg(&paced_script.0)
+        .output()
+        .expect("the emulator runs");
+    assert!(output.status.success(), "{output:?}");
+    let restored = Command::new(env!("CARGO_BIN_EXE_smartclock-emu"))
+        .arg(HP58503A.image())
+        .args(["--deterministic", "--stop-after", "2", "--restore-state"])
+        .arg(&paced.0)
+        .output()
+        .expect("the emulator runs");
+    assert!(restored.status.success(), "{restored:?}");
+}
+
+/// A script's save step the run can never take is refused as the run
+/// starts, naming the step's line: with an external engine, an EEPROM
+/// working file, or on the LCA model.
+#[test]
+fn a_save_step_that_cannot_be_taken_is_refused_at_the_start() {
+    let saved = Scratch::new("snapshot-step-unsavable");
+    let steps = script(
+        "snapshot-step-unsavable-script",
+        &format!("at 100\nsave {}\n", saved.0.display()),
+    );
+    let path = steps.0.to_str().expect("a path");
+    let eeprom = Scratch::new("snapshot-step-unsavable-eeprom");
+    let eeprom = eeprom.0.to_str().expect("a path");
+    for (options, why) in [
+        (&["--gps", ANY_PORT][..], "--gps's engine"),
+        (&["--eeprom", eeprom][..], "leave --eeprom out"),
+        (&["--fpga-design", "lca"][..], "the LCA model"),
+    ] {
+        let refusal = refused(
+            &HP58503A.image(),
+            &[&["--script", path][..], options].concat(),
+        );
+        assert!(
+            refusal.contains("the script's line 2: ") && refusal.contains(why),
+            "{options:?}: {refusal}"
+        );
+    }
     assert!(!saved.0.exists(), "nothing written");
 }

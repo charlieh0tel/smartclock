@@ -290,9 +290,15 @@ impl Run {
         let config = early_for_fast_forward(config, &loaded)?;
         let powered = Powered::up(&config, &loaded, Carried::default())?;
         let mut runner = Runner::new(config, loaded, powered, ports)?;
+        // a board that cannot save refuses now, not at --save-at or the
+        // script's save step
         if runner.config().save_state.is_some() {
-            // a board that cannot save refuses now, not at --save-at
             runner.save()?;
+        } else if let Some(line) = runner.save_line() {
+            runner.save().map_err(|source| SnapshotError::Step {
+                line,
+                source: Box::new(source),
+            })?;
         }
         Self::begin(runner, ports, started)
     }

@@ -31,6 +31,7 @@
 //! event NAME VALUE
 //!                 a fault injected (`fault.rs`): ocxo-step, pps-step,
 //!                 pps-off, pps-on or pps-jitter
+//! save FILE       the run's state saved to FILE (mc683xx)
 //! stop            the end of the run
 //! ```
 //!
@@ -55,6 +56,7 @@ use std::fmt;
 use std::io::Read;
 use std::io::Write;
 use std::path::Path;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::board::front_panel::Key;
@@ -148,6 +150,8 @@ enum Action {
     Key(Key),
     /// Applies a simulation control, or injects a fault.
     Event(Stimulus),
+    /// Saves the run's state to a file.
+    Save(PathBuf),
     /// Ends the run.
     Stop,
 }
@@ -171,6 +175,7 @@ impl Action {
             Self::Break(_) => "break",
             Self::Key(_) => "key",
             Self::Event(_) => "event",
+            Self::Save(_) => "save",
             Self::Stop => "stop",
         }
     }
@@ -191,6 +196,10 @@ fn key(argument: &str) -> Result<Action, String> {
 /// fault, through: the run.
 pub(crate) type ControlHook = Box<dyn FnMut(Stimulus)>;
 
+/// What a script's `save` step asks for its snapshot through: the run,
+/// which saves at the step's time by `--save-at`'s rule.
+pub(crate) type SaveHook = Box<dyn FnMut(PathBuf)>;
+
 /// What a script reaches beyond the host port, each through whoever
 /// runs it: without one, the steps that would reach it do nothing, an
 /// expect-gps is never met.
@@ -206,6 +215,8 @@ pub(crate) struct ScriptWiring {
     pub(crate) gps_heard: Option<Heard>,
     /// Where write-gps steps put their bytes.
     pub(crate) gps_injected: Option<Injected>,
+    /// What a save step asks for its snapshot through: the run.
+    pub(crate) saves: Option<SaveHook>,
 }
 
 /// An event step's argument: the control's name, or the fault's and
@@ -342,6 +353,8 @@ fn parse(text: &str) -> Result<Vec<Step>, Error> {
             "break" => seconds(argument).map(Action::Break),
             "key" => key(argument),
             "event" => event(argument),
+            "save" if !argument.trim().is_empty() => Ok(Action::Save(argument.trim().into())),
+            "save" => Err("save wants a file".to_owned()),
             "stop" if argument.trim().is_empty() => Ok(Action::Stop),
             "stop" => Err("stop takes nothing".to_owned()),
             _ => Err(format!("{keyword:?} is no step")),
@@ -429,6 +442,14 @@ impl Script {
     /// Whether an expect on `source` is still to be taken.
     fn expects(&self, source: Source) -> bool {
         self.last_expects[source as usize].is_some_and(|last| last >= self.next)
+    }
+
+    /// The line of its first save step, if it has one.
+    pub(crate) fn save_line(&self) -> Option<usize> {
+        self.steps
+            .iter()
+            .find(|step| matches!(step.action, Action::Save(_)))
+            .map(|step| step.line)
     }
 
     /// The script reaching beyond the port through `wiring`.
@@ -535,6 +556,11 @@ impl Script {
                         apply(*stimulus);
                     }
                 }
+                Action::Save(path) => {
+                    if let Some(save) = &mut self.wiring.saves {
+                        save(path.clone());
+                    }
+                }
                 Action::Stop => {}
             }
             trace::emit(&Taken {
@@ -574,6 +600,7 @@ impl Alongside for Script {
             | Action::WriteGps(_)
             | Action::Key(_)
             | Action::Event(_)
+            | Action::Save(_)
             | Action::Stop => None,
         }
     }
@@ -613,7 +640,7 @@ mod tests {
     fn each_step_reads_as_its_action() {
         assert_eq!(
             actions(
-                "# a session\n\nat 1.5\nafter 0.25\nexpect scpi >\\x20\nsend *IDN?\nwrite a\\tb\\\\\nstop\n"
+                "# a session\n\nat 1.5\nafter 0.25\nexpect scpi >\\x20\nsend *IDN?\nwrite a\\tb\\\\\nsave run.snapshot\nstop\n"
             ),
             [
                 Action::At(Cycles(CPU_HZ * 3 / 2)),
@@ -625,6 +652,7 @@ mod tests {
                 },
                 Action::Write(b"*IDN?\r\n".to_vec()),
                 Action::Write(b"a\tb\\".to_vec()),
+                Action::Save("run.snapshot".into()),
                 Action::Stop,
             ]
         );
@@ -644,6 +672,7 @@ mod tests {
             ("event antenna-off now\n", 1),
             ("event ocxo-step\n", 1),
             ("event ocxo-step 1\n", 1),
+            ("save\n", 1),
         ] {
             let error = parse(text).expect_err(text);
             assert!(

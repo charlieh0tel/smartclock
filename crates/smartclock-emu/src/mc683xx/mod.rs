@@ -61,6 +61,8 @@ use mc683xx_board::SendError;
 use mc683xx_board::registry::RegistryError;
 use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
+use serde::Deserialize;
+use serde::Serialize;
 use smartclock::http::ServeError;
 
 use crate::config::ConfigError;
@@ -74,7 +76,6 @@ use crate::gps::range::OutsideError;
 use crate::gps::scenario::ChangeError;
 use crate::host::HostError;
 use crate::host::Ports;
-use crate::panel::state::Drawing;
 use crate::run::Halted;
 use crate::run::Pacing;
 use crate::run::Speed;
@@ -222,7 +223,7 @@ pub enum Error {
 /// The EEPROM in memory as a run leaves it, for its host to keep and
 /// give a later run (`config::Eeprom::Memory`): what a power cycle
 /// carries of it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeptEeprom {
     /// Its cells, the part's 8 KiB, which the later run is given as the
     /// board file's EEPROM image's bytes.
@@ -277,14 +278,24 @@ impl Run {
         files: Rc<dyn Files>,
         started: jiff::Timestamp,
     ) -> Result<Self, Error> {
-        let pacing = config.pacing;
         let loaded = Loaded::new(&config, files)?;
         let config = early_for_fast_forward(config, &loaded)?;
-        let fast_forward = config.fast_forward;
-        let mut powered = Powered::up(&config, &loaded, Carried::default())?;
-        let drawing = Drawing::of(config.model, powered.live().has_front_panel());
-        let mut runner =
-            Runner::new(config, loaded, powered, ports)?.with_panel(drawing, ports, started)?;
+        let powered = Powered::up(&config, &loaded, Carried::default())?;
+        let runner = Runner::new(config, loaded, powered, ports)?;
+        Self::begin(runner, ports, started)
+    }
+
+    /// The run `runner` goes on to be: serving the panel page as its
+    /// `--panel` asks, by `ports`, its console named for `started`, and
+    /// fast-forwarding as its `--fast-forward` does.
+    fn begin(
+        runner: Runner,
+        ports: &mut dyn Ports,
+        started: jiff::Timestamp,
+    ) -> Result<Self, Error> {
+        let config = runner.config();
+        let (pacing, fast_forward) = (config.pacing, config.fast_forward);
+        let mut runner = runner.with_panel(ports, started)?;
         if let Some(target) = fast_forward {
             runner.fast_forward(target)?;
         }

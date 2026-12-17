@@ -5,6 +5,8 @@ use mc683xx_board::Board;
 use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
 use mc683xx_mc68331::Mc68331;
+use serde::Deserialize;
+use serde::Serialize;
 
 use super::Error;
 use super::KeptEeprom;
@@ -18,7 +20,7 @@ use crate::board::system_clock::board_cycles;
 use crate::gps::pulse_faults::PulseFaults;
 
 /// What a power cycle carries to the board it builds.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(super) struct Carried {
     /// The run's clock at this power-up, board time since the run's
     /// start: zero at the run's start, and at each power cycle where it

@@ -206,7 +206,8 @@ EEPROM; the image picks the board ("The boards"):
 | `--gps ADDR` | serves DUART channel A, the GPS engine's port, at an address, in place of the synthetic engine, for an external engine or a recording | "The ports" |
 | `--gps-latitude`, `--gps-longitude`, `--gps-height` | place the synthetic engine's antenna | "The synthetic GPS engine" |
 | `--gps-start` | UTC at power-up, RFC 3339, else the host's clock, to the second | "The synthetic GPS engine" |
-| `--gps-leap-seconds N` | GPS time less UTC, 0 to 127, 18 by default, as since 2017 | "The synthetic GPS engine" |
+| `--gps-leap-seconds N` | GPS time less UTC at the run's start, 0 to 127, 18 by default, as since 2017 | "The synthetic GPS engine" |
+| `--gps-change CHANGE` | on mc683xx, changes the synthetic engine's sky at a second of the run: a leap second, a step of its clock, its fix, a satellite's signal, a satellite setting; may be given more than once; refused on Unicorn and with `--gps` | "Changes to the sky" |
 | `--deterministic` | runs flat out instead of keeping the board's time to the wall clock's | "Time" |
 | `--stop-after SECONDS` | stops after that much of the board's time | "Time" |
 | `--seed N` | seeds the board's modeled noise, the ADC's readings and the oscillator's, from a fixed default, so that a deterministic run repeats | "Time" |
@@ -1380,7 +1381,8 @@ with them.
   tracks nothing from its next message on: `@@Ba`'s and `@@Ea`'s
   tracked count 0, every channel empty, no fix and the receiver status
   0, `@@Bn`'s and `@@En`'s channels empty and Time RAIM's solution
-  unknown; reconnected, the fixed sky's tracked satellites come back.  The
+  unknown; reconnected, the sky's tracked satellites come back, as
+  `--gps-change` has left the sky by then ("Changes to the sky").  The
   satellites in view, `@@Bb` and the visible count, are the almanac's
   and stay.  Its 1 PPS goes on, as the engine's own clock keeps it.  No
   antenna-sense bit changes: the VP's `@@Ba` has none (VPCommands.pdf,
@@ -1762,7 +1764,8 @@ what the fake receiver's `Declaration` declares, and a test holds it to that,
 to the fields the images use and to the settings they set, the
 exceptions tables' `fake receiver` rows being its own
 (firmware/gps-field-exceptions.tsv, firmware/gps-setting-exceptions.tsv).
-Nothing models acquisition or moving satellites.
+`--gps-change` changes it at given seconds ("Changes to the sky");
+nothing models acquisition or moving satellites.
 
 The machine advances the engine to the board's time after each slice
 (`Machine::run_alongside`), so it keeps to `--deterministic`,
@@ -1868,7 +1871,8 @@ pp. 17, 21 and 25; UT pp. 6.12, 6.14 and 6.16) are not taken and are
 answered as their queries are; a UT Plus engine takes `@@Af` above the
 ellipsoid alone.  It answers `@@Bo` in either mode with GPS time less
 UTC from its record, 18 by default, and in mode 1 sends it again at
-each change of the offset, which the emulator's fixed sky never makes
+each change of the offset, which the emulator's sky makes only at a
+leap second `--gps-change` gives ("Changes to the sky")
 (firmware/gps.md, "The UT Plus").  `UT_PLUS_2_2`'s hardware part
 number, serial number and manufacture date are a unit's published in
 an `ntpd` clock log.  No behavior of the model or a tool depends on
@@ -2121,6 +2125,93 @@ sends.  Its recorded exchanges are `tests/vectors/furuno/`.
 `gt-74-pulse-early`) runs it on a host in front of a Z3815A's engine
 port, as it runs the Oncore model in front of the others', at 9600
 8N1, the line the image sets.
+
+### Changes to the sky
+
+`--gps-change CHANGE` changes the synthetic engine's sky from a second
+of the run on, so that a deterministic run shows the firmware a leap
+second, a step of the engine's clock, a satellite's signal lost or
+changed, a satellite setting, or the fix lost and back, at the same
+board time each run.  Each change is one of smartclock-gps's
+scenario changes (`source::scenario::Change`), the sky the shared
+scenario's (`scenario::Scenario`), which the provider then completes as
+above (`gps/scenario.rs` reads them, `Sky::set_changes` places them).
+The option is given once a change, in any number:
+
+    CHANGE [at=INSTANT]
+
+    leap=MIDNIGHT[,insert|,remove]
+                    a leap second at the end of the UTC day before
+                    MIDNIGHT (RFC 3339), inserted unless `remove`,
+                    announced from INSTANT: smartclock-gps-feed's
+                    `fake:leap=`
+    step=SECONDS    the engine's clock stepped by SECONDS, a whole
+                    number, not 0, either way
+    fix=none|2d|3d  the fix
+    signal=PRN:DBHZ, signal=PRN:none, signal=PRN:sky
+                    the satellite PRN's signal, in dB-Hz, tracked and
+                    used; none, searched for and not used; or the one
+                    the sky gives it; PRN `all` for every satellite
+                    still in the sky
+    set=PRN         the satellite PRN leaves the sky
+    at=SECONDS      from the engine's second SECONDS of the run, a
+                    whole number: GPS time `--gps-start` plus SECONDS
+    at=RFC3339      from the second the run's clock reads this UTC,
+                    counted from `--gps-start` as `at=SECONDS` is, a
+                    leap second between not counted
+
+Without `at=` a change shows from the run's start.  Its words may come
+in either order, and the record of each second from INSTANT on is the
+sky with every change that has come, made in the order of their seconds
+and, at one second, of the command line, so that a later one has the
+last word; a leap second is worked out after the rest, as the shared
+scenario does.  Second *n* is the engine's *n*th from the run's start,
+which on mc683xx goes on across a power cycle: the engine built again
+at a power-up *k* seconds in is told second *n* + *k* as its *n*th, a
+change before then showing from its power-up ("The controls").  A leap
+second's offset before it is `--gps-leap-seconds`, which stays the
+offset at the run's start.  The PRNs are the sky's, 3, 4, 6, 9, 16,
+26, 28 and 31, of which 6 and 9 are under the default mask.
+
+Each change is checked with the others before the run starts, and the
+command line refused naming the change by its place among the options
+(`--gps-change 2: ...`): an instant before `--gps-start`; a leap second
+whose midnight is not after its announcement, or a second leap second,
+which the shared scenario refuses (`TableError`); a PRN not in the sky,
+or one changed after it has set.  The changes are mc683xx's, as the
+controls are: Unicorn refuses them, as it does `--gps-engine`, and so
+does `--gps`, which has no synthetic engine.
+
+The `antenna-off` control acts over them: while it is off nothing is
+heard, whatever the changes say, and when it is on again the sky is
+what they have made it by then, a satellite set meanwhile gone.  Two
+things the changes do are the receiver's to undo.  In position hold,
+the receiver's normal operation once it has surveyed, the fake receiver's
+fix is time alone whatever `fix=` says (`fake_receiver::act`), and the
+Oncore's position status reports hold whatever the record's fix
+(`Engine::solution`): there the loss of the fix the firmware sees is the
+satellites', `signal=all:none`, and `signal=all:sky` gives them back.
+And the firmware learns of a leap second when it asks `@@Bj`, which
+the engine answers and does not send unasked (VP p. 94): the 58503A
+3704's leap check asks once its loop locks, and again only when its
+counter of the loop's passes wraps or a power-up recovery asks for it
+(firmware/structures.md, `leap_check_timer`; `gps_leap_sequence`), so a
+leap second announced after that first `@@Bj` is not seen until the
+next.  Announce one from the run's start to have the firmware see it.
+An example of each:
+
+    # a leap second at the end of 2026, announced from power-up
+    --gps-start 2026-12-31T23:50:00Z --gps-change 'leap=2027-01-01T00:00:00Z'
+    # the engine's clock 5 s ahead from second 400
+    --gps-change 'step=5 at=400'
+    # PRN 4's signal lost at 75 s and back at 90 s
+    --gps-change 'signal=4:none at=75' --gps-change 'signal=4:sky at=90'
+    # PRN 3 sets at 12:01:00 UTC
+    --gps-start 2026-10-22T12:00:00Z --gps-change 'set=3 at=2026-10-22T12:01:00Z'
+    # the fix lost at 300 s and back at 420 s, in position hold
+    --gps-change 'signal=all:none at=300' --gps-change 'signal=all:sky at=420'
+    # the fix 2D from the start, before the receiver holds its position
+    --gps-change 'fix=2d'
 
 ## The interval counter
 

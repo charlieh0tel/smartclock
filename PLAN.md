@@ -1556,6 +1556,17 @@ and their evidence.
   mc683xx's is a board side, a power-up's board, and a run side, what
   outlives a power cycle, its slice's end in one documented order
   (docs/emulator.md, "The mc683xx backend").
+- The synthetic sky changes over a run by `--gps-change`, one change
+  an option, each smartclock-gps's `scenario::Change` at a second of
+  the run, built into the shared `scenario::Scenario`: one model of a
+  changing sky for the feed's fake provider and the emulator, the leap
+  second spelled as the feed's `fake:leap=`.  A command-line table, not
+  script steps: it is known before power-up, so a run repeats and every
+  change is checked against the others, the past and the sky before
+  anything runs, and placed on the run's seconds, not the power-up's,
+  so a power cycle keeps it; the script parser is untouched.  The
+  antenna control stays a control, acting over the table.  mc683xx
+  alone, as the controls are.
 
 ### The emulator's indicators stay observable from outside
 

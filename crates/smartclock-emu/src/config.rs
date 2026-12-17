@@ -23,8 +23,12 @@ use crate::gps::GPS_LESS_UTC;
 use crate::gps::range;
 use crate::gps::range::OutsideError;
 use crate::gps::range::RangeError;
+use crate::gps::scenario::ChangeError;
+use crate::gps::scenario::GpsChange;
 use crate::gps::sky;
 use crate::gps::sky::FIRMWARE_DEFAULT;
+use crate::gps::sky::Sky;
+use crate::gps::sky::StartError;
 use crate::run::Pacing;
 use crate::trace::Tracing;
 
@@ -158,7 +162,7 @@ pub enum GpsSource {
 
 /// The synthetic engine's settings, each within the Oncore's ranges
 /// (`gps::range`).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SyntheticGps {
     /// Its antenna's latitude, degrees, north positive.
     pub latitude: f64,
@@ -171,6 +175,8 @@ pub struct SyntheticGps {
     pub start: jiff::Timestamp,
     /// GPS time less UTC, seconds.
     pub leap_seconds: i8,
+    /// The changes to its sky, `--gps-change`'s, in their order.
+    pub changes: Vec<GpsChange>,
 }
 
 impl SyntheticGps {
@@ -183,6 +189,15 @@ impl SyntheticGps {
             engine: model.gps_engine(),
             options: Options::DEFAULT,
         })
+    }
+
+    /// Whether its sky can be changed by its changes, as the engine
+    /// `model` has it (`Sky::set_changes`).
+    fn check_changes(&self, model: Model) -> Result<(), ConfigError> {
+        let config = self.config(model)?;
+        Sky::new(config.position, config.start, config.leap_seconds)?
+            .set_changes(self.start, &self.changes)?;
+        Ok(())
     }
 }
 
@@ -286,6 +301,7 @@ impl RunConfig {
                 height,
                 start: range::start(start)?,
                 leap_seconds: GPS_LESS_UTC,
+                changes: Vec::new(),
             },
             tap: false,
             indicators: false,
@@ -327,6 +343,9 @@ impl RunConfig {
             if self.gps_engine.is_some() {
                 return Err(ConfigError::GpsEngineOnUnicorn);
             }
+            if !self.synthetic.changes.is_empty() {
+                return Err(ConfigError::GpsChangeOnUnicorn);
+            }
         } else if self.trace.count_instructions {
             return Err(ConfigError::CountOnMc683xx);
         }
@@ -334,6 +353,12 @@ impl RunConfig {
             return Err(ConfigError::TimeCodeNotStarted(self.model.name()));
         }
         self.synthetic.config(self.model)?;
+        if !self.synthetic.changes.is_empty() {
+            if self.gps != GpsSource::Synthetic {
+                return Err(ConfigError::GpsChangeWithoutEngine);
+            }
+            self.synthetic.check_changes(self.model)?;
+        }
         Ok(())
     }
 
@@ -445,6 +470,13 @@ pub enum ConfigError {
     /// takes the model's engine alone.
     #[error("--gps-engine needs the mc683xx core")]
     GpsEngineOnUnicorn,
+    /// The synthetic engine's sky changed on the Unicorn core, which
+    /// takes no controls.
+    #[error("--gps-change needs the mc683xx core")]
+    GpsChangeOnUnicorn,
+    /// The synthetic engine's sky changed with no synthetic engine.
+    #[error("--gps-change changes the synthetic engine's sky, and --gps puts an engine elsewhere")]
+    GpsChangeWithoutEngine,
     /// A model whose board the Unicorn core does not have, or an image
     /// of a revision with a board of its own.
     #[error(
@@ -469,6 +501,12 @@ pub enum ConfigError {
     /// A position the engine does not take.
     #[error(transparent)]
     Position(#[from] OutsideError),
+    /// A power-up time the fake receiver cannot start at.
+    #[error(transparent)]
+    GpsStart(#[from] StartError),
+    /// Changes to the synthetic engine's sky that cannot be made.
+    #[error(transparent)]
+    GpsChange(#[from] ChangeError),
 }
 
 #[cfg(test)]
@@ -478,6 +516,7 @@ mod tests {
     use super::ConfigError;
     use super::Core;
     use super::Eeprom;
+    use super::GpsSource;
     use super::RunConfig;
     use super::StopAfter;
     use crate::board::FLASH_SIZE;
@@ -533,6 +572,46 @@ mod tests {
             config.check(),
             Err(ConfigError::GpsEngineOnUnicorn)
         ));
+    }
+
+    /// The synthetic engine's sky is changed on mc683xx alone, with the
+    /// synthetic engine, and only as it can be.
+    #[test]
+    fn the_skys_changes_are_mc683xxs_with_the_synthetic_engine_alone() {
+        let mut config = RunConfig::new(
+            PathBuf::from("image.bin"),
+            vec![0; FLASH_SIZE as usize],
+            Some(Model::Z3805A),
+            Eeprom::File {
+                path: PathBuf::from("eeprom.bin"),
+                dump: None,
+            },
+            jiff::Timestamp::UNIX_EPOCH + jiff::SignedDuration::from_hours(500_000),
+        )
+        .expect("a run");
+        config.synthetic.changes = vec!["set=3 at=60".parse().expect("a change")];
+        config.core = Core::Mc683xx;
+        assert!(config.check().is_ok());
+        config.core = Core::Unicorn;
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::GpsChangeOnUnicorn)
+        ));
+        config.core = Core::Mc683xx;
+        config.gps = GpsSource::External("127.0.0.1:0".to_owned());
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::GpsChangeWithoutEngine)
+        ));
+        config.gps = GpsSource::Synthetic;
+        config.synthetic.changes = vec!["set=12".parse().expect("a change")];
+        let refused = config.check().expect_err("refused");
+        assert!(
+            refused
+                .to_string()
+                .starts_with("--gps-change 1: PRN 12 is not in the sky"),
+            "{refused}"
+        );
     }
 
     /// The 58503B's board is its board file's: Unicorn's board in code

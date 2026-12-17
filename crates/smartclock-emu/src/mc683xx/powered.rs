@@ -149,7 +149,8 @@ impl Powered {
     /// The board `config` asks for, built from `loaded`, powered up
     /// with what `carried` carries, its tracing as `config` asks, paced
     /// to the host's clock unless `--deterministic`; with
-    /// `--skip-warm-up` its warm-up at the curve's settled end.
+    /// `--skip-warm-up` its warm-up at the curve's settled end; with
+    /// `--gps-change` its synthetic engine's sky changed.
     pub(super) fn up(config: &RunConfig, loaded: &Loaded, carried: Carried) -> Result<Self, Error> {
         let carried = if config.skip_warm_up {
             Carried {
@@ -159,7 +160,18 @@ impl Powered {
         } else {
             carried
         };
-        let (board, parts) = loaded.build(config, &carried)?;
+        let (mut board, parts) = loaded.build(config, &carried)?;
+        let changes = &config.synthetic.changes;
+        if !changes.is_empty() {
+            let changed = parts.gps.as_deref().map_or(Ok(false), |name| {
+                gps::set_changes(&mut board, name, config.synthetic.start, changes)
+            })?;
+            if !changed {
+                trace::note(format_args!(
+                    "the board has no synthetic GPS engine: --gps-change is not applied"
+                ));
+            }
+        }
         if config.pacing == Pacing::Wall {
             board.control().set_pacing(BoardPacing::RealTime);
         }

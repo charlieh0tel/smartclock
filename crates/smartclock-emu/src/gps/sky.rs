@@ -4,11 +4,13 @@
 //! (docs/emulator.md, "The synthetic GPS engine").
 //!
 //! The record of second *n* is the fake receiver's sky at *n* seconds
-//! past the power-up time, by `scenario::Fixed`, changed by a table
-//! (`scenario::Scenario`), empty unless set; position hold, which
-//! the fake receiver acts on, put on it from the engine's settings
-//! (`fake_receiver::act`); the antenna taken off by the `antenna-off`
-//! control (`fake_receiver::unplug`); and the position in
+//! past the power-up time, by `scenario::Fixed`, changed by
+//! `--gps-change`'s changes (`scenario::Scenario`, `Sky::set_changes`);
+//! position hold, which the fake receiver acts on, put on it from the
+//! engine's settings (`fake_receiver::act`), over what the changes did
+//! to its fix; the antenna taken off by the `antenna-off` control
+//! (`fake_receiver::unplug`), over what they did to its signals; and
+//! the position in
 //! Earth-centered coordinates worked out, which the fake receiver
 //! leaves to its holder.  Its epoch's part of a second is its holder's
 //! to give too, as the fake receiver's is: on the second unless the sky
@@ -26,19 +28,28 @@ use smartclock_gps::source::Presence;
 use smartclock_gps::source::Source;
 use smartclock_gps::source::Tick;
 use smartclock_gps::source::fake_receiver;
+use smartclock_gps::source::scenario::Change;
 use smartclock_gps::source::scenario::Fixed;
 use smartclock_gps::source::scenario::Scenario;
 use smartclock_gps::source::scenario::Step;
 use smartclock_gps::time::GpsSeconds;
+use smartclock_gps::time::LeapEvent;
 use smartclock_gps::time::UnixSeconds;
 use smartclock_gps::units::Centimeters;
 use smartclock_gps::units::MilliArcSeconds;
 use smartclock_gps::units::Nanoseconds;
+use smartclock_gps::units::Prn;
+use smartclock_gps::units::PrnSet;
 use smartclock_gps::units::Seconds;
 use thiserror::Error;
 
 use super::range;
 use super::range::OutsideError;
+use super::scenario::ChangeError;
+use super::scenario::GpsChange;
+use super::scenario::Satellites;
+use super::scenario::Signal;
+use super::scenario::What;
 
 /// Milliarcseconds a degree.
 pub const MAS_PER_DEGREE: f64 = 3_600_000.0;
@@ -95,6 +106,8 @@ pub struct StartError(Timestamp);
 pub(crate) struct Sky {
     /// GPS time at power-up.
     start: GpsSeconds,
+    /// GPS time less UTC at power-up.
+    leap_seconds: Seconds<i8>,
     /// The fake receiver's record at the place, less its time.
     sky: Record,
     /// How far into each second its epoch lies.
@@ -132,6 +145,7 @@ impl Sky {
         let week = gps.week().ok_or(StartError(start))?;
         Ok(Self {
             start: gps,
+            leap_seconds,
             sky: fake_receiver::sky(place, leap_seconds, week),
             after_second,
             antenna: true,
@@ -142,6 +156,120 @@ impl Sky {
     /// The antenna connected, or not, from the next record on.
     pub(crate) fn set_antenna(&mut self, connected: bool) {
         self.antenna = connected;
+    }
+
+    /// The sky changed by `changes`, `--gps-change`'s in their order, on
+    /// a run that started at UTC `run_start`: each placed on the second
+    /// it first shows in, one before this power-up showing from its
+    /// start, and checked against the others and the sky.  A change at a
+    /// later second has the last word over an earlier one, and between
+    /// two at one second the later on the command line.
+    pub(crate) fn set_changes(
+        &mut self,
+        run_start: Timestamp,
+        changes: &[GpsChange],
+    ) -> Result<(), ChangeError> {
+        let mut placed = Vec::with_capacity(changes.len());
+        for (index, change) in changes.iter().enumerate() {
+            let number = index + 1;
+            let second = change
+                .second(run_start)
+                .ok_or(ChangeError::BeforeStart { change: number })?;
+            let at = GpsSeconds::from_utc(
+                UnixSeconds::from_epoch(Seconds(run_start.as_second())),
+                self.leap_seconds,
+            )
+            .zip(i64::try_from(second).ok())
+            .and_then(|(first, second)| first.checked_add(Seconds(second)))
+            .ok_or(ChangeError::OutOfRange { change: number })?;
+            placed.push((at, number, change.what));
+        }
+        placed.sort_by_key(|&(at, number, _)| (at, number));
+        let mut steps = Vec::new();
+        let mut leap = None;
+        let mut set = PrnSet::EMPTY;
+        for (at, number, what) in placed {
+            let from = Tick(
+                at.checked_since(self.start)
+                    .and_then(|since| u64::try_from(since.0).ok())
+                    .unwrap_or(0),
+            );
+            let mut row = |change| steps.push(Step { from, change });
+            match what {
+                What::Leap { midnight, change } => {
+                    if let Some(first) = leap {
+                        return Err(ChangeError::TwoLeaps {
+                            first,
+                            change: number,
+                        });
+                    }
+                    leap = Some(number);
+                    let event = LeapEvent::at_day_end(midnight, self.leap_seconds, change)
+                        .ok_or(ChangeError::OutOfRange { change: number })?;
+                    if event.at <= at {
+                        return Err(ChangeError::LeapNotAhead { change: number });
+                    }
+                    row(Change::Leap(event));
+                }
+                What::TimeStep(shift) => row(Change::TimeStep(shift)),
+                What::Fix(fix) => row(Change::Fix(fix)),
+                What::Signal { satellites, signal } => {
+                    let prns: Vec<Prn> = match satellites {
+                        Satellites::One(prn) => vec![self.in_sky(prn, set, number)?],
+                        Satellites::All => self
+                            .sky
+                            .satellites
+                            .iter()
+                            .map(|satellite| satellite.prn)
+                            .filter(|prn| !set.contains(*prn))
+                            .collect(),
+                    };
+                    for prn in prns {
+                        let signal = match signal {
+                            Signal::Lost => None,
+                            Signal::Sky => self
+                                .sky
+                                .satellites
+                                .get(prn)
+                                .and_then(|satellite| satellite.signal),
+                            Signal::Level(level) => Some(level),
+                        };
+                        row(Change::Signal { prn, signal });
+                    }
+                }
+                What::Set(prn) => {
+                    set = set.with(self.in_sky(prn, set, number)?);
+                    row(Change::Set { prn });
+                }
+            }
+        }
+        Scenario::new(Fixed::new(self.start, &self.sky), &steps)?;
+        self.steps = steps;
+        Ok(())
+    }
+
+    /// `prn`, if the sky has it and it is not among those `set`, for
+    /// the change `number`.
+    fn in_sky(&self, prn: Prn, set: PrnSet, number: usize) -> Result<Prn, ChangeError> {
+        if set.contains(prn) {
+            return Err(ChangeError::AfterSet {
+                change: number,
+                prn: prn.get(),
+            });
+        }
+        self.sky.satellites.get(prn).map(|_| prn).ok_or_else(|| {
+            let sky: Vec<String> = self
+                .sky
+                .satellites
+                .iter()
+                .map(|satellite| satellite.prn.get().to_string())
+                .collect();
+            ChangeError::NotInSky {
+                change: number,
+                prn: prn.get(),
+                sky: sky.join(", "),
+            }
+        })
     }
 
     /// The record of second `n` from power-up, under `settings`.

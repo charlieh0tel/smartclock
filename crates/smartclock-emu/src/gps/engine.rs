@@ -28,6 +28,8 @@ use super::PICOSECONDS_PER_SECOND;
 use super::Port;
 use super::Pulse;
 use super::PulseHook;
+use super::scenario::ChangeError;
+use super::scenario::GpsChange;
 use super::sky::Sky;
 use super::sky::StartError;
 use crate::board::time::CPU_HZ;
@@ -251,6 +253,21 @@ impl<P: Port> Synthetic<P> {
     #[cfg(feature = "mc683xx")]
     pub(crate) fn set_antenna(&mut self, connected: bool) {
         self.sky.set_antenna(connected);
+    }
+
+    /// Its sky changed by `changes`, on a run that started at UTC
+    /// `run_start` (`Sky::set_changes`), from the current second on.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn set_changes(
+        &mut self,
+        run_start: jiff::Timestamp,
+        changes: &[GpsChange],
+    ) -> Result<(), ChangeError> {
+        self.sky.set_changes(run_start, changes)?;
+        self.record = self
+            .sky
+            .record(self.next_second - 1, &self.engine.settings());
+        Ok(())
     }
 
     /// Gives each pulse to `hook`, as it passes.

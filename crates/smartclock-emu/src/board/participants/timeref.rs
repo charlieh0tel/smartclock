@@ -213,7 +213,9 @@ impl Peripheral for TimeReferencesPart {
     }
 
     fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
-        (self.select, self.origin, self.next_second) = snapshot::load(snapshot)?;
+        let (select, origin, next_second) = snapshot::load(snapshot)?;
+        self.next_second = snapshot::at_most(next_second, snapshot::RUN_SECONDS + 1, "second")?;
+        (self.select, self.origin) = (select, origin);
         Ok(())
     }
 

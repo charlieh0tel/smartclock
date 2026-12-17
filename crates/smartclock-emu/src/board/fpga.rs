@@ -385,7 +385,7 @@ impl Fpga {
     fn reprogram_at(&self) -> Option<Cycles> {
         self.done_fell
             .filter(|_| self.lines.done_held_low)
-            .map(|fell| fell + REPROGRAM_LOW)
+            .map(|fell| fell.saturating_add(REPROGRAM_LOW))
     }
 
     /// The configuration cleared at `now` if DONE/PROG alone has been

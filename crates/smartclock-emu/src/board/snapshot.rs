@@ -6,6 +6,8 @@
 
 #[cfg(test)]
 use mc683xx_board::peripheral::Peripheral;
+use mc683xx_board::time::Span;
+use mc683xx_board::time::Time;
 use mc683xx_cpu32::state::StateError;
 use mc683xx_cpu32::state::decode;
 use mc683xx_cpu32::state::encode;
@@ -15,6 +17,7 @@ use serde::de::DeserializeOwned;
 use sha2::Digest;
 #[cfg(test)]
 use sha2::Sha256;
+use std::fmt::Debug;
 
 /// The format of smartclock's models' snapshots.  A change to what a
 /// model saves, its shape or its meaning, changes it, and appends the
@@ -29,6 +32,36 @@ pub(crate) fn save<T: Serialize>(state: &T) -> Vec<u8> {
 /// The state `snapshot` holds.
 pub(crate) fn load<T: DeserializeOwned>(snapshot: &[u8]) -> Result<T, StateError> {
     decode(VERSION, snapshot)
+}
+
+/// Board time's whole seconds: no run passes them.
+pub(crate) const RUN_SECONDS: u64 = Time::MAX.picos() / Span::from_secs(1).picos();
+
+/// How many times its nominal rate a clock may run before a count of
+/// its periods is no run's: a sanity margin, not a part's limit.
+pub(crate) const RATE_MARGIN: u64 = 2;
+
+/// The most periods of a clock of nominal `hz` a run holds: a count a
+/// snapshot holds past them is no run's.  Every model's arithmetic on
+/// such counts stays far inside its integers below it.
+pub(crate) const fn most_periods(hz: u64) -> u64 {
+    hz.saturating_mul(RATE_MARGIN)
+        .saturating_mul(RUN_SECONDS + 1)
+}
+
+/// `value`, a snapshot's `what`, unless it is past `most`.
+pub(crate) fn at_most<T: PartialOrd + Debug>(
+    value: T,
+    most: T,
+    what: &str,
+) -> Result<T, StateError> {
+    if value <= most {
+        Ok(value)
+    } else {
+        Err(StateError::invalid(format!(
+            "{what} {value:?}, past {most:?}"
+        )))
+    }
 }
 
 /// Each model's snapshot's shape from a version on, oldest first: the
@@ -132,9 +165,14 @@ pub(crate) fn check_shape(model: &str, saved: &[u8]) {
 
 /// `part` refuses every truncation of `saved`, its snapshot, and the
 /// snapshot with a byte after it, and takes each with a byte altered
-/// without a panic: a refusal leaves it as it was.
+/// without a panic: a refusal leaves it as it was, and one it takes
+/// runs on through `run_on` without a panic.
 #[cfg(test)]
-pub(crate) fn check_refusals(part: &mut dyn Peripheral, saved: &[u8]) {
+pub(crate) fn check_refusals(
+    part: &mut dyn Peripheral,
+    saved: &[u8],
+    run_on: &dyn Fn(&mut dyn Peripheral),
+) {
     let before = part.save().expect("saved");
     let unchanged = |part: &dyn Peripheral, what: &str| {
         assert_eq!(part.save().expect("saved"), before, "{what}");
@@ -153,6 +191,7 @@ pub(crate) fn check_refusals(part: &mut dyn Peripheral, saved: &[u8]) {
             if part.restore(&altered).is_err() {
                 unchanged(part, &format!("byte {index} ^ {change:#x}"));
             } else {
+                run_on(part);
                 part.restore(&before).expect("restored");
             }
         }

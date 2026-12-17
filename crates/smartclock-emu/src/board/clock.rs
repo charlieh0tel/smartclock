@@ -36,8 +36,9 @@ impl Add<u64> for Tick {
 impl Sub<u64> for Tick {
     type Output = Self;
 
+    /// Never before the first edge.
     fn sub(self, ticks: u64) -> Self {
-        Self(self.0 - ticks)
+        Self(self.0.saturating_sub(ticks))
     }
 }
 
@@ -61,7 +62,7 @@ impl Phase {
     /// The periods from it to the rising edge `later`, not before it.
     pub(crate) fn until(self, later: Tick) -> f64 {
         // a span of ticks far inside f64's whole numbers
-        (later.0 - self.tick.0) as f64 - self.fraction
+        later.0.saturating_sub(self.tick.0) as f64 - self.fraction
     }
 
     /// Its seconds of the clock's own time, its ticks at the nominal

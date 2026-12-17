@@ -7,6 +7,8 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use super::super::clock::Tick;
+use super::super::snapshot;
+use super::super::time::CPU_HZ;
 use super::super::time::Cycles;
 use super::Design;
 use super::Fpga;
@@ -23,6 +25,7 @@ use super::length_count;
 use super::logic::Logic;
 use super::logic::Model;
 use super::pack;
+use super::timebase::DIVIDE;
 use super::z3805a::Z3805a;
 use super::z3817a::Z3817a;
 
@@ -98,9 +101,11 @@ impl Fpga {
         })
     }
 
-    /// The part `saved` holds, running this one's design: refused if it
-    /// runs another, or the LCA model, or if no run could have saved it.
-    pub(crate) fn restored(&self, saved: Saved) -> Result<Self, StateError> {
+    /// The part `saved` holds, running this one's design, its P7's last
+    /// edge in board time at `last`: refused if it runs another, or the
+    /// LCA model, or if no run could have saved it, a tick past a second
+    /// beyond `last` or a cycle past board time's.
+    pub(crate) fn restored(&self, saved: Saved, last: Tick) -> Result<Self, StateError> {
         if self.runs_netlist() {
             return Err(StateError::unsupported(LCA_MODEL));
         }
@@ -126,6 +131,21 @@ impl Fpga {
                 )));
             }
         };
+        let most = last + DIVIDE;
+        let ticks = logic
+            .iter()
+            .flat_map(|logic| match logic {
+                Logic::Z3805a(design) => design.ticks().collect::<Vec<_>>(),
+                Logic::Z3817a(design) => design.ticks().collect(),
+                Logic::Lca(_) => Vec::new(),
+            })
+            .chain(saved.unreported);
+        for tick in ticks {
+            snapshot::at_most(tick, most, "the FPGA's tick")?;
+        }
+        if let Some(fell) = saved.done_fell {
+            snapshot::at_most(fell, Cycles(snapshot::most_periods(CPU_HZ)), "DONE's fall")?;
+        }
         let configured = saved
             .length_count
             .is_some_and(|length| bits.len() >= done_bits(length));
@@ -166,4 +186,51 @@ fn unpack(packed: &[u8], count: usize) -> Option<Vec<bool>> {
     let (kept, past) = bits.split_at_checked(count)?;
     (packed.len() == count.div_ceil(u8::BITS as usize) && !past.contains(&true))
         .then(|| kept.to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use mc683xx_cpu32::state::StateError;
+
+    use super::super::super::clock::Tick;
+    use super::super::super::time::CPU_HZ;
+    use super::super::super::time::Cycles;
+    use super::super::tests::CLOCK;
+    use super::super::tests::configured;
+    use super::DIVIDE;
+    use super::Hand;
+    use super::Z3805a;
+
+    /// The last edge the tests' P7 gives: ten seconds of it.
+    const LAST: Tick = Tick(10 * DIVIDE);
+
+    /// A tick past a second beyond P7's last edge, or a fall of DONE past
+    /// board time's cycles, is refused: arithmetic on it could overflow.
+    #[test]
+    fn an_fpga_refuses_a_tick_or_cycle_no_run_reaches() {
+        let mut fpga = configured();
+        fpga.advance(Cycles(CPU_HZ), &CLOCK);
+        assert!(fpga.restored(fpga.save().expect("saved"), LAST).is_ok());
+        let mut late = fpga.save().expect("saved");
+        late.unreported = Some(LAST + DIVIDE + 1);
+        assert!(matches!(
+            fpga.restored(late, LAST),
+            Err(StateError::Invalid(_))
+        ));
+        let mut fell = fpga.save().expect("saved");
+        fell.done_fell = Some(Cycles(u64::MAX));
+        assert!(matches!(
+            fpga.restored(fell, LAST),
+            Err(StateError::Invalid(_))
+        ));
+        let mut ticks = fpga.save().expect("saved");
+        assert!(ticks.logic.is_some(), "running");
+        if let Some(Hand::Z3805a(design)) = &mut ticks.logic {
+            *design = Z3805a::held((LAST + 2 * DIVIDE).into());
+        }
+        assert!(matches!(
+            fpga.restored(ticks, LAST),
+            Err(StateError::Invalid(_))
+        ));
+    }
 }

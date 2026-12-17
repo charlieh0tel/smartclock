@@ -12,10 +12,7 @@ Routines and labels go by the names each image's `names.tsv` gives
 them, and each section's table gives every image's address for the
 names it uses (`make check-address-tables`).  Other addresses -- an
 instruction, a string, a constant, a cell without a name -- are the
-Z3805A 3543B's unless an image is named.  
-
-
-
+Z3805A 3543B's unless an image is named.
 
 `make check-types` compiles
 `third_party/firmware/rewritten/z3805a-3543b/types/check-layout.c` with an m68k compiler
@@ -1218,7 +1215,7 @@ The field names are the 58503A 3704's and the Z3815A 4010's.
 | `+0x0e` | `douglas_duration_infinite` | `uint8_t` | `:DOUGlas:DURation INFinity` (`scpi_param_DOUGlas_DURation_INFinity`) | 2.9 | 1 | `+0x64`.21 | 0 | |
 | `+0x0f` | `tracking_log` | `uint8_t` | `:DIAG:GPS:TRACking:LOG` (`scpi_param_DIAGnostic_GPSystem_TRACking_LOG`) | 2.17 | 1 | `+0x64`.12 | 0 | |
 | `+0x10` | `questionable_hysteresis` | `int32_t` | `:DIAG:REF:GPS:QUES:HYSTeresis` (`scpi_param_DIAGnostic_REFerence_GPSystem_QUEStionable_HYSTeresis`) | 1.21 | 10 | `+0x60`.14 | 60 | open |
-| `+0x14` | `external_questionable_hysteresis` | `int32_t` | none: only the table refers to its descriptor (`nv_param_external_questionable_hysteresis`); `gps_init` passes it to `ext_reference_hysteresis_set` (`0x52a54`) | 1.22 | 4 | `+0x60`.4 | 0 | open |
+| `+0x14` | `external_questionable_hysteresis` | `int32_t` | none: only the table refers to its descriptor (`nv_param_external_questionable_hysteresis`); `gps_init` passes it to `ext_reference_hysteresis_set` (`0x51926`), reading it at `0x52a54` | 1.22 | 4 | `+0x60`.4 | 0 | open |
 | `+0x18` | `holdover_status_threshold` | `int32_t` | `:ROSC:HOLD:DUR:STAT:THR` (`scpi_param_SOURce_ROSCillator_HOLDover_DURation_STATus_THR`) | 1.10 | 22 | `+0x38`.31 | 86400 | s (inferred) |
 | `+0x1c` | `limit_threshold` | `float` | `:ROSC:LIMit:THReshold` (`scpi_param_SOURce_ROSCillator_LIMit_THReshold`) | 1.8 | 32 | `+0x30`.31 | 1.0e-5 | open |
 | `+0x20` | `holdover_limit_threshold` | `float` | `:ROSC:HOLD:LIMit:THReshold` (`scpi_param_SOURce_ROSCillator_HOLDover_LIMit_THReshold`; its setter `0x407c4`) | 1.9 | 32 | `+0x34`.31 | 1.0e-6 | open |
@@ -2655,8 +2652,7 @@ Left unnamed: `0x7a120` is `os_report_cpu`'s 500000 and `0x61c0f`
 `status_snapshot_update`'s 06:28:15, constants the decompiler took for
 addresses; the 36 `UNK_` addresses from `0x100b84` to `0x10aa6c` are
 installer-overlay references Ghidra also made in plain RAM, whose
-targets carry the overlay's names; `0x10253e`, `0x10253f` and
-`0x102c60` are only cleared; `0x10ffd0` to `0x10fffe` (below) are
+targets carry the overlay's names; `0x10ffd0` to `0x10fffe` (below) are
 bounds and stack, not cells.  `reset_cleared_ram`, the first byte
 `primary_reset` and `primary_trap_12` zero, through `0x10ffff`, is a
 bound too, labeled so that the decompiled C

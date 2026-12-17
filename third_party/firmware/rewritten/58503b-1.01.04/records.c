@@ -396,7 +396,7 @@ bool parameter_record_read(void) {
 
 /* :SYSTem:COMMunicate:SER1:PRESet's action, for the SCI here: its
  * defaults, taken and saved; the index is not read (0x40f92). */
-void duartb_settings_preset(int32_t index, int32_t source) {
+void sci_settings_preset(int32_t index, int32_t source) {
   memcpy(&sci_settings, &sci_settings_defaults, sizeof sci_settings);
   duartb_settings_done();
   parameter_record_save_reported((request_source)source);

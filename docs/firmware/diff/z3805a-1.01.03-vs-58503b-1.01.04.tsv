@@ -1299,7 +1299,7 @@ primary	function	relocated	masked	0x40dd8	oscillator_type_done	unassigned/c	36	0
 primary	function	changed	similar	0x40e5a	save_parameter_record	services/records	156	0x32a4a	166	0.906	32 -> 32 instructions: 6 replaced, 0 inserted, 0 deleted; first: moveb sci_settings+3,%fp@(-13) -> moveb duartb_settings+3,%fp@(-13) | clrb %fp@(-11); moveb #1,%fp@(-10) -> moveb sci_settings+5,%fp@(-11); moveb duartb_settings+6,%fp@(-10) | beqs L+150 -> beqs L+160
 primary	function	changed	similar	0x40ef6	parameter_record_read	services/records	124	0x32af0	200	0.683	33 -> 49 instructions: 12 replaced, 18 inserted, 2 deleted; calls added: %a4@; calls removed: memcpy; first: movel %a2,%sp@-; movel %d3,%sp@- -> moveml %d3/%a2-%a4,%sp@- | - -> moveal #other:0x102a04,%a3; moveal #memcpy,%a4 | bnes L+34 -> bnes L+46
 primary	function	relocated	masked	0x40f72	parameter_record_save_reported	services/records	32	0x32bb8	32		
-primary	function	relocated	masked	0x40f92	duartb_settings_preset	services/records	52	0x32bd8	52		
+primary	function	relocated	masked	0x40f92	sci_settings_preset	services/records	52	0x32bd8	52		
 primary	function	relocated	masked	0x40fc6	eeprom_lock_init	devices/eeprom	8	0x32c40	8		
 primary	function	relocated	masked	0x40fce	eeprom_init	devices/eeprom	158	0x32c48	158		
 primary	function	relocated	masked	0x4106c	eeprom_lock	devices/eeprom	176	0x32ce6	176		
@@ -1923,7 +1923,7 @@ primary	function	new	handler			applications/scpi/handlers/system		0x31a06	26		8 
 primary	function	new	handler			applications/scpi/handlers/system		0x31cc2	88		28 instructions, found handler; after scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD; calls: pllc_request_a, scpi_input_source
 primary	function	new	handler			applications/scpi/handlers/system		0x31f80	88		28 instructions, found handler; after scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE; calls: pllc_request_a, scpi_input_source
 primary	function	new	pointer			unassigned/c		0x32a04	30		2 instructions, found pointer; after oscillator_type_done
-primary	function	new	pointer			services/records		0x32c0c	52		11 instructions, found pointer; after duartb_settings_preset; calls: memcpy, other:0x203d6, parameter_record_save_reported
+primary	function	new	pointer			services/records		0x32c0c	52		11 instructions, found pointer; after sci_settings_preset; calls: memcpy, other:0x203d6, parameter_record_save_reported
 primary	function	new	pointer			applications/pll/pll_scpi		0x413c2	24		7 instructions, found pointer; after piece_45ade
 primary	function	new	called			applications/pll/pllp		0x43308	2		1 instructions, found called; after get_ffom
 primary	function	new	called			applications/pll/pllp		0x4330a	2		1 instructions, found called; after get_ffom

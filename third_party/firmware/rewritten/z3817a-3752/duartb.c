@@ -191,7 +191,7 @@ void duartb_eight_bits_restrict(void) {
 /* Allows the SCI's asynchronous sends while time codes are sent
  * continuously, else forbids them once none is pending (0x2f42a): the
  * Z3815A's code for channel B's, on the SCI's driver here. */
-void drtb_async_allowed_update(void) {
+void sci_async_allowed_update(void) {
   if (tcode_continuous) {
     sci.async_allowed = 1;
   } else if (!sci.async_pending) {

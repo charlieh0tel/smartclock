@@ -346,7 +346,7 @@ uint32_t identification_record_write(void) {
 /* :SYSTem:COMMunicate:SER1:PRESet's action for the SCI, the SCPI port:
  * its defaults, applied and saved; the index is not read (0x41b94), the
  * Z3815A's for DUART channel B. */
-void duartb_settings_preset(int32_t index, int32_t source) {
+void sci_settings_preset(int32_t index, int32_t source) {
   memcpy(&sci_settings, &sci_settings_defaults, sizeof sci_settings);
   duartb_settings_done();
   parameter_record_save_reported((request_source)source);

@@ -66,7 +66,7 @@ CHECK_FIELD(sci_settings_record, echo, 0x10acb5 - 0x10acb0);
 /* DUART channel B's settings at 0x1024a6: the only code that reaches
  * them, the restricted-serial check (0x41358 to 0x4138c), tests parity
  * at 0x1024a9 and eight_bits at 0x1024ac; parameter_record_read, the
- * SER1 setting descriptors and duartb_settings_preset address
+ * SER1 setting descriptors and sci_settings_preset address
  * sci_settings instead.  The installer's applied settings at 0x10aecc;
  * the primary has none. */
 CHECK_FIELD(duartb_settings_record, eight_bits, 0x1024ac - 0x1024a6);

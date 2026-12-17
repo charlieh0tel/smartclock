@@ -345,7 +345,7 @@
 0x41314	record_checksum	services/records
 0x41afa	parameter_record_read	services/records
 0x41a5e	save_parameter_record	services/records
-0x41b94	duartb_settings_preset	services/records
+0x41b94	sci_settings_preset	services/records
 0x43ce4	identification_record_read	services/records
 0x43d88	identification_record_write	services/records
 0x43cc8	idn_model_default	services/records

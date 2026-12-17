@@ -48,6 +48,7 @@ use crate::board::snapshot;
 use crate::board::system_clock::test_drive;
 use crate::board::system_clock::test_moment;
 use crate::fault::Fault;
+use crate::gps::engine::state::ENGINE_STATE;
 use crate::gps::scenario::GpsChange;
 
 /// The part's name and its run's seed.
@@ -462,9 +463,11 @@ fn an_engine_state_of_another_version_is_refused() {
     let refused = target.restore(&another_engine_version(&saved(&part)));
     assert!(
         matches!(
-            refused,
-            Err(StateError::Version { found, expected })
-                if found == STATE_VERSION + 1 && expected == STATE_VERSION
+            &refused,
+            Err(StateError::Peripheral { name, error })
+                if name == ENGINE_STATE
+                    && matches!(**error, StateError::Version { found, expected }
+                        if found == STATE_VERSION + 1 && expected == STATE_VERSION)
         ),
         "{refused:?}"
     );

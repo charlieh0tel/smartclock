@@ -216,9 +216,7 @@ impl RunOptions {
         let mut config = RunConfig::new(image_path, image, self.model, eeprom, start)?;
         config.synthetic.start_from_clock = self.gps_start.is_none();
         config.fast_forward = self.fast_forward;
-        config.board = self
-            .board
-            .unwrap_or_else(|| boards.join(config.model.board_file_for(&config.image)));
+        config.board = self.board.unwrap_or_else(|| config.models_board(boards));
         config.synthetic.latitude = self.gps_latitude;
         config.synthetic.longitude = self.gps_longitude;
         config.synthetic.height = self.gps_height;

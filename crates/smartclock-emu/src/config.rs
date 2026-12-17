@@ -109,6 +109,22 @@ pub struct RunConfig {
     /// `--time-code-off`: a client's first command, not the board's; a
     /// model whose image starts the time code at power-up only.
     pub time_code_off: bool,
+    /// Where and when the run saves its state, `--save-state` and
+    /// `--save-at`, if it does (docs/emulator.md, "Snapshots"); the
+    /// mc683xx core only.
+    pub save_state: Option<SaveAt>,
+}
+
+/// A snapshot a run saves at a time of its own, `--save-state FILE
+/// --save-at SECONDS`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SaveAt {
+    /// The file it is written to.
+    pub path: PathBuf,
+    /// Board time since the run's start, seconds: the snapshot is taken
+    /// at the first step's end at or past it where nothing is in
+    /// flight between the host and the board.
+    pub at: f64,
 }
 
 /// Where the EEPROM's cells are kept.
@@ -382,6 +398,7 @@ impl RunConfig {
             fpga_design: None,
             gps_engine: None,
             time_code_off: false,
+            save_state: None,
         })
     }
 
@@ -427,6 +444,12 @@ impl RunConfig {
             return Err(ConfigError::TimeCodeNotStarted(self.model.name()));
         }
         self.check_speed(self.speed)?;
+        if let Some(save) = &self.save_state {
+            self.check_savable()?;
+            if !save.at.is_finite() || save.at < 0.0 {
+                return Err(ConfigError::SaveAt(save.at));
+            }
+        }
         if self.fast_forward.is_some() {
             self.check_fast_forward()?;
         }
@@ -475,6 +498,31 @@ impl RunConfig {
             Err(ConfigError::FastForwardDeterministic)
         } else if matches!(self.gps, GpsSource::External(_)) {
             Err(ConfigError::FastForwardWithExternalGps)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// The board file of the run's model for its image, in `boards`.
+    #[must_use]
+    pub fn models_board(&self, boards: &Path) -> PathBuf {
+        boards.join(self.model.board_file_for(&self.image))
+    }
+
+    /// Whether the run's state may be saved or restored: on mc683xx,
+    /// with the synthetic engine, whose state the board holds, and the
+    /// EEPROM in memory, whose cells the snapshot holds.
+    ///
+    /// # Errors
+    ///
+    /// The Unicorn core, `--gps` or the EEPROM in a working file.
+    pub fn check_savable(&self) -> Result<(), ConfigError> {
+        if self.core == Core::Unicorn {
+            Err(ConfigError::SnapshotOnUnicorn)
+        } else if matches!(self.gps, GpsSource::External(_)) {
+            Err(ConfigError::SnapshotWithExternalGps)
+        } else if let Some(path) = self.eeprom.working_file() {
+            Err(ConfigError::SnapshotWithWorkingFile(path.to_owned()))
         } else {
             Ok(())
         }
@@ -667,6 +715,23 @@ pub enum ConfigError {
     /// A stop that is not a span of time.
     #[error("--stop-after takes a number of seconds, not {0}")]
     StopAfter(f64),
+    /// A save at no time a run comes to.
+    #[error("--save-at takes a number of seconds, not {0}")]
+    SaveAt(f64),
+    /// A snapshot on the Unicorn core, whose machine does not save.
+    #[error("a snapshot needs the mc683xx core")]
+    SnapshotOnUnicorn,
+    /// A snapshot with the external engine, which is not the run's to
+    /// save.
+    #[error("a snapshot needs the synthetic engine: --gps's engine is not the run's to save")]
+    SnapshotWithExternalGps,
+    /// A snapshot with the EEPROM in a working file, which would
+    /// disagree with the cells the snapshot holds.
+    #[error(
+        "a snapshot holds the EEPROM's cells, and --eeprom keeps them in {}: leave --eeprom out to keep them in memory",
+        .0.display()
+    )]
+    SnapshotWithWorkingFile(PathBuf),
     /// A power-up time the engine does not take.
     #[error(transparent)]
     Start(#[from] RangeError),

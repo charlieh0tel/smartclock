@@ -21,6 +21,7 @@
 //! changes are read (`GpsChange`); the sky places them on its seconds
 //! and checks them together (`Sky::set_changes`).
 
+use std::fmt;
 use std::str::FromStr;
 
 use jiff::Timestamp;
@@ -315,6 +316,49 @@ impl FromStr for GpsChange {
     }
 }
 
+/// The change as `--gps-change` gives it, which reads back as itself: a
+/// snapshot holds the run's changes so (docs/emulator.md, "Snapshots").
+impl fmt::Display for GpsChange {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.what {
+            What::Leap { midnight, change } => {
+                let midnight =
+                    Timestamp::from_second(midnight.since_epoch().0).map_err(|_| fmt::Error)?;
+                let way = match change {
+                    LeapChange::Insert => INSERT,
+                    LeapChange::Remove => REMOVE,
+                };
+                write!(formatter, "{LEAP}={midnight},{way}")?;
+            }
+            What::TimeStep(Seconds(seconds)) => write!(formatter, "{STEP}={seconds}")?,
+            What::Fix(fix) => {
+                let name = FIXES
+                    .iter()
+                    .find(|(_, named)| *named == fix)
+                    .map_or(NONE, |(name, _)| *name);
+                write!(formatter, "{FIX}={name}")?;
+            }
+            What::Signal { satellites, signal } => {
+                match satellites {
+                    Satellites::One(prn) => write!(formatter, "{SIGNAL}={}:", prn.get())?,
+                    Satellites::All => write!(formatter, "{SIGNAL}={ALL}:")?,
+                }
+                match signal {
+                    Signal::Lost => formatter.write_str(NONE)?,
+                    Signal::Sky => formatter.write_str(SKY)?,
+                    Signal::Level(DecibelHertz(level)) => write!(formatter, "{level}")?,
+                }
+            }
+            What::Set(prn) => write!(formatter, "{SET}={}", prn.get())?,
+        }
+        match self.at {
+            None => Ok(()),
+            Some(Instant::Second(seconds)) => write!(formatter, " {AT}={seconds}"),
+            Some(Instant::Utc(at)) => write!(formatter, " {AT}={at}"),
+        }
+    }
+}
+
 impl GpsChange {
     /// The seconds after the run's start, UTC `start`, it first shows
     /// in, if that is not before the start.
@@ -398,6 +442,26 @@ mod tests {
             ("set=28", What::Set(prn(28))),
         ] {
             assert_eq!(change(text), GpsChange { what, at: None }, "{text}");
+        }
+    }
+
+    /// Each change written reads back as itself.
+    #[test]
+    fn each_change_written_reads_back_as_itself() {
+        for text in [
+            "leap=2027-01-01T00:00:00Z",
+            "leap=2027-01-01T00:00:00Z,remove at=60",
+            "step=-5",
+            "fix=none",
+            "fix=2d",
+            "fix=3d at=2026-12-31T23:55:00Z",
+            "signal=3:none",
+            "signal=all:sky",
+            "signal=16:35 at=600",
+            "set=28",
+        ] {
+            let written = change(text).to_string();
+            assert_eq!(change(&written), change(text), "{text}: {written}");
         }
     }
 

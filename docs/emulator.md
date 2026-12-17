@@ -193,7 +193,7 @@ EEPROM; the image picks the board ("The boards"):
 | Option | What it does | Where |
 | ------ | ------------ | ----- |
 | `IMAGE` | the flash image to boot; it picks the board | "The boards" |
-| `--eeprom FILE`, `--eeprom-dump FILE` | the EEPROM's working file, and the dump it is made from when it does not exist | "The EEPROM" |
+| `--eeprom FILE`, `--eeprom-dump FILE` | the EEPROM's working file, and the dump it is made from when it does not exist; on mc683xx without `--eeprom` the EEPROM is in memory, from the board file's dump, and nothing keeps what the run writes | "The EEPROM" |
 | `--core mc683xx`, `--core unicorn` | picks the core, mc683xx by default | "The cores" |
 | `--board FILE` | the board file mc683xx runs in place of the model's in `boards/` | "The mc683xx backend" |
 | `--fpga-design DESIGN` | on mc683xx, the FPGA's design in place of the board file's, a `bitstream` it asserts dropped but for `lca`: `lca` runs the netlist of the bitstream the firmware sends, exact and far slower | "The boards" |
@@ -220,6 +220,8 @@ EEPROM; the image picks the board ("The boards"):
 | `--indicators` | reports the lamps and the LEDs | "The lamps", "The LEDs" |
 | `--panel ADDR` | serves a page that draws the front panel live and takes its keys; without `--host` or `--script` its console has the host port in place of standard input and output | "The panel page", "The console" |
 | `--trace`, `--count-instructions`, `--watch ADDR`, `--watch-code ADDR` | trace what the CPU does; `--count-instructions` is Unicorn's, refused on mc683xx, which counts the instructions always | "Tracing" |
+| `--save-state FILE --save-at SECONDS` | saves the run's whole state to FILE at SECONDS of the run's clock; mc683xx's, with the synthetic engine and the EEPROM in memory | "Snapshots" |
+| `--restore-state FILE` | starts the run from a snapshot, its board time going on from it, its options that shape the board the snapshot's | "Snapshots" |
 
 ## The ports
 
@@ -510,8 +512,10 @@ smartclock's own model, the same part but for how it makes and locks
 the file ("The Unicorn core").
 
 A host with no files, a browser, keeps the EEPROM in memory instead
-(`Eeprom::Memory`, the run's `eeprom`; the mc683xx core only, and not on
-the command line).  The board file is the same: the part keeps its
+(`Eeprom::Memory`, the run's `eeprom`; the mc683xx core only), and so
+does the command line without `--eeprom`, from the board file's dump
+(`--eeprom-dump` needs `--eeprom`), as a snapshot needs it
+("Snapshots").  The board file is the same: the part keeps its
 `image`, which it reads through the host's files (mc683xx's
 `Board::load_with`, `Context::contents`), but any `file` is taken off
 it and the run gives it no work directory, so it opens no file.  A
@@ -1413,6 +1417,97 @@ and the traces.  `tests/gps_framer.rs` gives the 58503A an `@@Bh`
 with `write-gps`, whose table length of 0 overruns the firmware's
 framer into a bus error and the watchdog's restart (firmware/gps.md,
 "Framing"); on mc683xx alone, since Unicorn halts at the stray store.
+
+## Snapshots
+
+On mc683xx a run's whole state can be saved to a file and a later run
+started from it, so that a board brought once to a state, booted,
+surveyed or locked, starts many scenarios from there:
+
+    smartclock-emu IMAGE --deterministic --gps-start 2026-10-22T12:00:00Z \
+        --script settle.script --stop-after 150 \
+        --save-state locked.snapshot --save-at 150
+    smartclock-emu IMAGE --deterministic --restore-state locked.snapshot \
+        --script scenario.script --stop-after 400
+
+The snapshot holds the state every part of the board saves ("The
+mc683xx device layer"), the run's side of it, and a header saying what
+it is of.  The run's side is what a power cycle carries and what the
+power-up was built with ("The controls"), the EFC the oscillator was
+put on frequency at, the alarm's level last reported, when the next
+`position` and `truth` records are due, where `--time-code-off`'s
+command stands, and the power-up's last reset.  It carries the
+EEPROM's cells, so the unit's serial number and the position it
+stored: a snapshot of a unit's dump is that unit's.  It holds no
+firmware: each run of the image's bytes 64 long or longer in the
+board's state, the memories the image fills and the copies the
+firmware makes of it, is cut out and its place noted, and the
+restoring run's image puts it back.  A memory the image fills that the
+firmware has rewritten is kept as it stands, and standard error says
+so:
+
+    smartclock-emu: the firmware rewrote memory flash_low: the snapshot holds the bytes it wrote
+
+A snapshot is tied to the build, the image and the board file that
+made it, and is refused by any other, never migrated: the header holds
+the build's version, which names its commit, the format of each part's
+state (smartclock-emu's models', smartclock-gps's engine's, mc683xx's
+board's, chip's and CPU's), and the image's and the board file's
+SHA-256.  A refusal names what differs and both values:
+
+    Error: the snapshot's board file's SHA-256 is 6f..., this run's 0a...
+
+The options that shape the board are the snapshot's: `--model`,
+`--seed`, the `--ocxo-` terms, the `--gps-` place, start, leap seconds,
+changes and noise, `--gps-engine`, `--fpga-design`, `--skip-warm-up`
+and `--time-code-off`.  A restore takes them from it, and one given
+otherwise is refused by name; `--board`, if given, must be the same
+text, and without it the board file is the model's.  The rest are the
+restoring run's own, from the restore on: the pacing, `--speed`,
+`--fast-forward`, `--stop-after`, the ports, the script, the page and
+the tracing.
+
+A save needs the synthetic engine, whose state the board holds, and
+the EEPROM in memory, whose cells the snapshot holds: `--gps` and
+`--eeprom` are refused, and so is the Unicorn core.  The LCA model
+does not save its state, so a run on it given `--save-state` is
+refused as it starts, naming the model, not at `--save-at`.
+
+`--save-at` is on the run's clock ("The controls"): board time since
+the run's start, a restored run's counted from the start of the run
+the snapshot was saved from, as its `--stop-after` and its script's
+`at` steps are.  The save is taken at the first end of a slice at or
+past it where nothing is in flight between the host and the board: no
+line's bytes waiting to go in, no break held, no key, control or page
+request queued, no `write-gps` waiting; a run that ends first is an
+error, and nothing is written.  The file is written whole or not at
+all, through a sibling renamed over it.  Each save and restore is a
+record on standard error:
+
+    smartclock-emu: snapshot cycle=N at=S step=save file=PATH
+    smartclock-emu: snapshot cycle=N at=S step=restore
+
+A restored run's script starts at its first step: an `at` already
+past is taken at once, and an `after` counts from the restore.  What
+is the host's, not the board's, is not saved: the speed and a
+fast-forward's progress, keys and controls clicked on the page and
+not yet taken, and bytes the board sent that a TCP client has not
+read.
+
+A run saved, and one restored from its snapshot in a fresh process,
+go on alike: from the save on their traces, their transcripts and a
+snapshot at the end are the same to the byte, and a run that saves is
+the run that does not, on each hand-modeled board (`tests/snapshot.rs`);
+and a 58503A saved locked, by the lock's definition ("What locked is
+on each board"), goes on as it was (`mc683xx/snapshot_tests.rs`, slow,
+in `make emulator-slow`).  One trace
+differs: the `position` record is written at the end of the slice
+that reaches its time and the next is due a period on from there, so
+the slice a save ends moves the `position` records after it, though
+not the run.  `mc683xx/snapshot_tests.rs` restores in the same process,
+finds none of the image's bytes in a snapshot, and alters each byte of
+a snapshot's header and run's side, and a sample of the board's, and
+cuts it short, each refused or taken without a panic.
 
 ## The panel page
 
@@ -3699,8 +3794,8 @@ part, and its tap.  So a hand-modeled board's whole `save` succeeds,
 and a board loaded from the same file and restored from it saves the
 same bytes and runs on alike; an LCA board's refuses, naming the LCA
 model.  An external engine (`--gps`) is the run's, not a part: the
-board saves without it, and the run's own save, not yet written, is to
-refuse it by name.  The 1 PPS faults' jitter is the GPS engine
+board saves without it, and the run's own save refuses it by name
+("Snapshots").  The 1 PPS faults' jitter is the GPS engine
 part's, not the oscillator's.
 A change to what a part saves bumps the format version: a test holds
 each part's snapshot of a fixed state to the digest recorded with the

@@ -25,6 +25,7 @@ use mc683xx_board::trace::Line as TraceLine;
 use mc683xx_board::trace::Record;
 use mc683xx_board::trace::header;
 use mc683xx_cpu32::Stop;
+use mc683xx_cpu32::state::StateError;
 use mc683xx_mc68331::Event;
 use mc683xx_mc68331::Mc68331;
 use mc683xx_modules::qsm::sci::Frame;
@@ -53,6 +54,9 @@ use super::endpoints::frame_byte;
 use super::load::Loaded;
 use super::overrides::Parts;
 use super::pps::PpsTrain;
+use super::snapshot::RunSide;
+use super::snapshot::SnapshotError;
+use super::time_code::TimeCodeOff;
 use crate::board::analog::Warmth;
 use crate::board::duart;
 use crate::board::front_panel::Key;
@@ -155,6 +159,9 @@ struct PowerUp {
     parts: Parts,
     /// What it carries to the next, as it stands.
     carried: Carried,
+    /// What it was built with, which a restore builds its board with
+    /// again.
+    built: Carried,
     /// The alarm output's level as last reported, reported with
     /// `--indicators`.
     alarm: Option<bool>,
@@ -214,6 +221,7 @@ impl Powered {
             board,
             up: PowerUp {
                 parts,
+                built: carried.clone(),
                 carried,
                 alarm: None,
                 gps_pps: None,
@@ -904,6 +912,90 @@ impl Live<'_> {
     /// The board, to look at.
     pub(super) fn board(&self) -> &Board<Mc68331> {
         self.board
+    }
+
+    /// The memory `name`'s bytes, if the board has it.
+    pub(super) fn memory(&self, name: &str) -> Option<&[u8]> {
+        self.board.memory(name).ok()
+    }
+
+    /// The memory `name`'s bytes to change, if the board has it.
+    #[cfg(test)]
+    pub(super) fn memory_mut(&mut self, name: &str) -> Option<&mut [u8]> {
+        self.board.memory_mut(name).ok()
+    }
+
+    /// The board's snapshot (`Board::save`).
+    pub(super) fn save_board(&self) -> Result<Vec<u8>, StateError> {
+        self.board.save()
+    }
+
+    /// The board restored from `snapshot` (`Board::restore`), unchanged
+    /// if it refuses.
+    pub(super) fn restore_board(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
+        self.board.restore(snapshot)
+    }
+
+    /// What the power-up keeps off the board, as a snapshot holds it,
+    /// beside what the run gives: `start_efc`, `time_code_off` and
+    /// `last_reset`.
+    pub(super) fn run_side(
+        &self,
+        start_efc: f64,
+        time_code_off: TimeCodeOff,
+        last_reset: Time,
+    ) -> RunSide {
+        RunSide {
+            carried: self.up.carried.clone(),
+            built: self.up.built.clone(),
+            start_efc,
+            alarm: self.up.alarm,
+            next_position: self.up.next_position,
+            next_truth: self.up.next_truth,
+            time_code_off,
+            last_reset,
+        }
+    }
+
+    /// What the power-up keeps off the board taken from `run`, a
+    /// snapshot's, the board restored to its time: the records traced
+    /// now go on from where its run's were, or start as a power-up's
+    /// would from now where its run did not trace them.  Refused unless
+    /// the board's time and `run`'s start of the power-up come to
+    /// `at`, the snapshot's time, and the times it keeps are no later
+    /// than the next record's.
+    pub(super) fn take_run_side(&mut self, run: RunSide, at: Time) -> Result<(), SnapshotError> {
+        let now = self.board.now();
+        let inconsistent = |what: &str| SnapshotError::Inconsistent(what.to_owned());
+        if self.up.built != run.built {
+            return Err(inconsistent("the power-up's start, not the board's"));
+        }
+        if run.carried.epoch.picos().checked_add(now.picos()) != Some(at.picos()) {
+            return Err(inconsistent("the board's time, not the save's"));
+        }
+        let next_position = self.time(self.cycles(now) + POSITION_EVERY);
+        let next_truth = Time::from_picos(now.picos().saturating_add(TRUTH_EVERY.picos()));
+        if run.next_position.is_some_and(|at| at > next_position)
+            || run.next_truth.is_some_and(|at| at > next_truth)
+            || run.last_reset > now
+        {
+            return Err(inconsistent(
+                "a record's or a reset's time past the board's",
+            ));
+        }
+        if self.up.next_position.is_some() {
+            self.up.next_position = Some(run.next_position.unwrap_or(now));
+        }
+        if self.up.next_truth.is_some() {
+            let second = TRUTH_EVERY.picos();
+            self.up.next_truth = Some(
+                run.next_truth
+                    .unwrap_or_else(|| Time::from_picos(now.picos().div_ceil(second) * second)),
+            );
+        }
+        self.up.carried = run.carried;
+        self.up.alarm = run.alarm;
+        Ok(())
     }
 
     /// Whether the board has a front panel.

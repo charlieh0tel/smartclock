@@ -8,13 +8,16 @@
 //! cycle's, a watchdog's or one asked for, waits for the next frame
 //! again.
 
+use serde::Deserialize;
+use serde::Serialize;
+
 /// The command, ended as a script's `send` ends a line.
 const COMMAND: &[u8] = b":PTIMe:TCODe:CONTinuous OFF\r\n";
 /// What ends a time code frame: 17 bytes and a CR (console.md).
 const FRAME_END: u8 = b'\r';
 
 /// Where the command stands in the power-up the board is in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) enum TimeCodeOff {
     /// Not asked for: the port as a real unit's.
     Unasked,

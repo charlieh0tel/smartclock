@@ -558,6 +558,11 @@ impl Alongside for Script {
         self.take(now)
     }
 
+    /// An `after` first counts from `now`.
+    fn started(&mut self, now: Cycles) {
+        self.since = now;
+    }
+
     /// The next step's time, if it waits for one.
     fn next_event(&self) -> Option<Cycles> {
         match &self.steps.get(self.next)?.action {

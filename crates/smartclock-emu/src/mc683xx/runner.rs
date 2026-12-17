@@ -268,7 +268,17 @@ impl Runner {
             });
         }
         trace_header(&side.config.trace);
+        runner.powered_on();
         Ok(runner)
+    }
+
+    /// The power-up's reset reported as the board is built, before
+    /// anything is fed to it or traced from it, so that its power-on
+    /// record, whose `run_time` places the power-up on the run's clock,
+    /// precedes every other record of the power-up.
+    fn powered_on(&mut self) {
+        let reset = self.powered.live().report_events();
+        self.side.time_code_off.after(&[], reset);
     }
 
     /// The EEPROM as it stands, when it is in memory.
@@ -522,7 +532,9 @@ impl Runner {
             page.due_now();
         }
         side.paced = None;
-        Ok(Self { powered, side })
+        let mut runner = Self { powered, side };
+        runner.powered_on();
+        Ok(runner)
     }
 }
 

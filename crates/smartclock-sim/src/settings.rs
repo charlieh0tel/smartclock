@@ -390,6 +390,18 @@ mod tests {
         assert_eq!(answer(":SYSTem:COMMunicate:SERial1:SBITs?"), ["+1"]);
     }
 
+    /// The Z3801A and Z3817A answer the data and stop bits of the line
+    /// they are at too; their trees have no baud or parity query.
+    #[test]
+    fn the_z3801_trees_answer_the_data_and_stop_bits() {
+        for receiver in [Receiver::z3801a(), Receiver::z3817a()] {
+            let mut receiver = receiver.at_line(BaudRate::B19200, Framing::SevenOdd);
+            let mut answer = |command: &str| receiver.respond(command).lines;
+            assert_eq!(answer(":SYSTem:COMMunicate:SERial1:BITS?"), ["+7"]);
+            assert_eq!(answer(":SYSTem:COMMunicate:SERial1:SBITs?"), ["+1"]);
+        }
+    }
+
     /// Each set lands where its query reads it, a position rewritten as
     /// the receiver answers it, and a set out of range changes nothing.
     #[test]

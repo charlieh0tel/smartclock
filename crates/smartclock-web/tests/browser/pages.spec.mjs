@@ -1039,6 +1039,13 @@ async function follow(page, tab) {
   await page.waitForFunction("unit !== null");
 }
 
+// Back to another page, once that page runs: a second Back while the
+// browser still swaps pages fails, "Not attached to an active page".
+async function back(page) {
+  await page.goBack();
+  await page.waitForFunction("unit !== null");
+}
+
 async function openOwnView(page, path) {
   const fake = twoUnits();
   fake.everyColumn = true;
@@ -1120,11 +1127,10 @@ test("Back to a page shows its own earlier address, not the settings kept since"
   await page.locator('#columns input[data-col="tfom"]').uncheck();
   await expect.poll(() => param(page, "columns")).not.toContain("tfom");
   await follow(page, "Stability");
-  await page.goBack();
+  await back(page);
   await expect.poll(() => param(page, "columns")).not.toContain("tfom");
-  await page.goBack();
-  await page.goBack();
-  await page.waitForFunction("unit !== null");
+  await back(page);
+  await back(page);
   expect(param(page, "columns")).toBe(first);
   await expect(page.locator('#columns input[data-col="tfom"]')).toBeChecked();
 });

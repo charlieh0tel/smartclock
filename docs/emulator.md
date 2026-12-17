@@ -1673,10 +1673,12 @@ Z3805A's board, whose 3543B then hears nothing it decodes.  A GT-74
 has no options, neither `answers = false` nor `saved`.  It is told the
 same fake receiver's sky as an Oncore.  It holds nothing back, so has no
 deadline, and counts seconds, not the board's milliseconds.  Its
-sentences for a second go out at the second's start, as an Oncore's
-do, where a GT-8031 sends them about 500 ms after its pulse
+sentences for a second go out `furuno::SENTENCES_AFTER_PULSE` after
+the pulse before it, of the second the next pulse marks, as a GT-8031
+sends them
 (`third_party/furuno/Furuno_GT8031_Hardware_Specification_2005.04.28.pdf`,
-Fig. 2.2.2.4), which the two images' boots do not show they mind.  Its
+Fig. 2.2.2.4; `engine::furuno`, "Timing"), where an Oncore's go out at
+the second's start.  Its
 1 PPS goes out as its own `tps` reports it available
 (`furuno::Engine::pulses`): never in `rrs`'s control mode 0, always in
 mode 1, and in modes 2, the default, and 3 once the record holds the
@@ -1685,9 +1687,9 @@ observation point mode, a first fix of four satellites under a PDOP of
 6 made (GT p. 47), mode 3 dropping it at a Time RAIM alarm; `set,t`'s
 correction moves it, a negative one earlier as a cable delay does,
 less the 400 ns `gt-74-pulse-early`'s software is taken to put it
-early.  A pulse that falls before its second's start, an early one,
-is decided on the second before's record, so the first such pulse
-after power-up is second 2's.
+early.  An early pulse still falls after its second's sentences, so
+is decided on its own second's record, the first after power-up
+second 1's.
 
 On mc683xx a board file can also make it deaf (`answers = false`: it
 hears the firmware, for `expect-gps`, and answers nothing,

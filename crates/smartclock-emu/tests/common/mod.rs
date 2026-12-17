@@ -196,7 +196,7 @@ impl Receiver {
 
     /// `--sci` on a port the system picks, where the emulator serves
     /// its SCI on the core `options` name.
-    fn sci_options(self, options: &[&str]) -> &'static [&'static str] {
+    pub(crate) fn sci_options(self, options: &[&str]) -> &'static [&'static str] {
         let core = options
             .windows(2)
             .find(|pair| pair[0] == "--core")
@@ -480,7 +480,7 @@ impl Emulator {
 /// What `pick` takes from the first line of `lines` it takes anything
 /// from, within `BOOT_LIMIT`, the lines before it kept in `early`;
 /// `what` says what the emulator failed to give.
-fn await_line<T>(
+pub(crate) fn await_line<T>(
     lines: &mpsc::Receiver<String>,
     early: &mut Vec<String>,
     what: &str,

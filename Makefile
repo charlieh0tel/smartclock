@@ -513,6 +513,9 @@ ghidra-export check-export-drift:
 EMULATOR = $(CARGO) $(1) -p smartclock-emu $(2)
 EMULATOR_UNICORN = --features unicorn
 EMULATOR_PROFILE ?= dev
+# smartclock-cli in the tests' profile, beside the emulator's binary,
+# for tests/passthrough.rs, which runs it.
+EMULATOR_CLI = $(CARGO) build -p smartclock-cli --profile $(EMULATOR_PROFILE)
 EMULATOR_EEPROM ?= target/smartclock-emu/z3805a-3625A01487-eeprom.bin
 BINDGEN_EXTRA_CLANG_ARGS ?= -I$(shell gcc -print-file-name=include)
 export BINDGEN_EXTRA_CLANG_ARGS
@@ -533,10 +536,12 @@ emulator-tools:
 
 emulator:
 	$(call EMULATOR,clippy) --all-targets -- -D warnings
+	$(EMULATOR_CLI)
 	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE)
 
 emulator-unicorn: emulator-tools
 	$(call EMULATOR,clippy,$(EMULATOR_UNICORN)) --all-targets -- -D warnings
+	$(EMULATOR_CLI)
 	$(call EMULATOR,test,$(EMULATOR_UNICORN)) --profile $(EMULATOR_PROFILE)
 
 # The emulator's tests too slow for every `cargo test`, ignored there:
@@ -544,11 +549,14 @@ emulator-unicorn: emulator-tools
 # "The oscillator the EEPROM describes"), the 58503A's reactions to the
 # synthetic sky's changes, up to 700 s ("Changes to the sky"), the
 # faults a locked loop is given ("The faults"), the 58503A's survey
-# under position noise, 700 s twice ("Position noise"), and each board's
-# fast-forward to its lock ("Fast-forward").  firmware.yml's emulator
-# job runs them in the checked profile, as it runs the rest.
+# under position noise, 700 s twice ("Position noise"), `smartclock-cli
+# passthrough` end to end on the Z3801A, the two Z3805A images and the
+# Z3816A ("Passthrough"), and each board's fast-forward to its lock
+# ("Fast-forward").  firmware.yml's emulator job runs them in the
+# checked profile, as it runs the rest.
 emulator-slow:
-	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes --test faults --test position_noise -- --ignored
+	$(EMULATOR_CLI)
+	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes --test faults --test position_noise --test passthrough -- --ignored
 	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --lib -- --ignored --nocapture mc683xx::fast_forward_tests
 
 # The emulator's library, the board's side, compiled for the browser's

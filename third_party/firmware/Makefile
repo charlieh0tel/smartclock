@@ -489,6 +489,13 @@ unfinished = $(filter $(1),$(UNFINISHED_IMAGES))
 LINK_SUMMARY = link-check.txt
 report_figures = python3 -I $(ROOT)/tools/firmware/report_figures.py --image $(1) \
 	$(if $(call unfinished,$(1)),--unfinished,--link $(call work,$(1))/$(LINK_SUMMARY)) $(call work,$(1))/$(REPORT)
+# RUN_BY_CHECK, for a check run once, names the target of an image's
+# whose recipe runs the check for its image too:
+# report-decompiled checks the image's figures with report_figures right
+# after writing its report, as check-report-figures checks every figured
+# image's.  tools/firmware/image_checks.py reads it: a step running the
+# target for an image runs the check for it.
+RUN_BY_check-report-figures = report-decompiled
 
 # Fail if the documents' figures from each reported or unfinished
 # image's function check -- its functions agreeing, known, skipped and

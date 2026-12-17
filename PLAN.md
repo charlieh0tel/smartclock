@@ -1041,7 +1041,18 @@ a reset: the host's break with no setting left stops the watchdog's
 service.  A failure from the call's carriage return on is treated as
 a relay that may be running, whatever failed: every break is sent,
 and the unit is reported back only once it answers at SCPI, never on
-the strength of the breaks having gone out.  `docs/running.md`, "Passthrough to the GPS engine".
+the strength of the breaks having gone out.  It runs on a local port
+or over RFC 2217, through the transport layer's `LineControl`, and
+refuses raw TCP, which carries no line settings or break.  RFC 2217 has no drain, so before a change of
+line the transport reckons when the bytes written have left the
+server's UART, from their time on the line, a PURGE-DATA round trip
+and a stated allowance, rather than trusting NOTIFY-LINESTATE's
+transmitter-empty bit, which neither ser2net nor sredird sent on a
+pseudo-terminal; a break is timed from SET-CONTROL's answer, since
+ser2net answers a purge before it sets the break.  Neither server
+keeps the line across connections, so the tool that follows
+`passthrough` sets it itself.  `docs/running.md`, "Passthrough to the
+GPS engine".
 
 ### The firmware in C
 

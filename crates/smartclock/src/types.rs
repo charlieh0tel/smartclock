@@ -1118,6 +1118,12 @@ impl Framing {
         }
     }
 
+    /// Bits a character takes on the line: a start bit, its data bits,
+    /// its parity bit if any, and its stop bits.
+    pub fn character_bits(self) -> u8 {
+        1 + self.data_bits() + u8::from(self.odd_parity().is_some()) + self.stop_bits()
+    }
+
     /// Whether a parity bit is sent, and which.
     pub fn odd_parity(self) -> Option<bool> {
         match self {
@@ -1187,6 +1193,8 @@ mod tests {
         for framing in Framing::ALL {
             assert_eq!(Framing::new(&framing.to_string()), Some(framing));
         }
+        let bits = Framing::ALL.map(Framing::character_bits);
+        assert_eq!(bits, [10, 10, 11], "8N1, 7O1, 8E1");
     }
 
     #[test]

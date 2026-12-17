@@ -12,6 +12,19 @@
 //! eight-bit transparent whatever BINARY's state, but a server that
 //! refuses BINARY may translate line ends in the data, so its answer is
 //! watched here, the crate not reporting it.
+//!
+//! RFC 2217 has no drain: nothing says when the bytes written have
+//! left the server's UART.  So [`LineControl::drain`] reckons it, from
+//! the bytes' time on the line and a round trip to the server:
+//! PURGE-DATA for the receive buffer, which ser2net, sredird and
+//! pyserial's server all answer, and which a server reads in turn with
+//! the data before it (the signature request would drop nothing, but
+//! pyserial's server does not answer it).  A break is held from the
+//! server's answer to SET-CONTROL's break, which all three send:
+//! ser2net 4.6.5 answered a purge asked after a break before the break,
+//! so a purge cannot stand in for that answer.  Neither ser2net nor
+//! sredird sent NOTIFY-LINESTATE's transmitter-empty bit when asked, on
+//! a pseudo-terminal, so it is not relied on.
 
 use std::collections::VecDeque;
 use std::fmt;
@@ -34,6 +47,7 @@ use rfc2217::Setting;
 use rfc2217::StopBits;
 
 use crate::error::Result;
+use crate::transport::LineControl;
 use crate::transport::Transport;
 use crate::transport::serial::Settings;
 use crate::transport::tcp;
@@ -44,6 +58,14 @@ use crate::types::Framing;
 /// negotiation with the settings round, then the purge.  pyserial waits
 /// the same per step.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// What [`LineControl::drain`] allows beyond the bytes' time on the
+/// line, the round trip and the caller's FIFO: the server's own delay
+/// between reading bytes off its socket and its driver's sending them,
+/// which the round trip does not show, since the server answers a
+/// purge as it reads it.  A server's poll loop and a loaded host's
+/// scheduler are a few milliseconds each; this is ten times that.
+const SERVER_ALLOWANCE: Duration = Duration::from_millis(50);
 
 /// Bytes read from the socket at a time.
 const READ_CHUNK: usize = 1024;
@@ -284,6 +306,14 @@ pub struct Rfc2217Transport<S> {
     baud: BaudRate,
     /// The framing in force.
     framing: Framing,
+    /// When the far UART will have sent all that was written, had each
+    /// write reached it as it was made.
+    sent_by: Instant,
+    /// The server's answers to SET-CONTROL's break, in turn: the
+    /// state each reported, which ser2net 4.3.11 gets wrong for the
+    /// break's end (the `rfc2217` crate's notes), so only their number
+    /// is relied on.
+    breaks: Vec<bool>,
 }
 
 impl Rfc2217Transport<TcpStream> {
@@ -308,27 +338,20 @@ impl<S: Read + Write> Rfc2217Transport<S> {
             address: address.to_owned(),
             baud,
             framing,
+            sent_by: Instant::now(),
+            breaks: Vec::new(),
         };
         transport.flush_client()?;
-        transport.settle()?;
+        transport.settle(Purge::Both)?;
         Ok(transport)
     }
 
-    /// Set the far port to `baud` and `framing` on this connection.
-    #[cfg(test)]
-    pub(crate) fn reconfigure(&mut self, baud: BaudRate, framing: Framing) -> Result<()> {
-        self.client.set_port_settings(port_settings(baud, framing));
-        self.baud = baud;
-        self.framing = framing;
-        self.flush_client()?;
-        self.settle()
-    }
-
-    /// Wait for the server to take the settings asked for, then purge
-    /// its buffers, so that bytes queued at the old settings are not
-    /// read as the receiver's.  Serial bytes read before the purge is
-    /// acknowledged are dropped for the same reason ([`Self::pump`]).
-    fn settle(&mut self) -> Result<()> {
+    /// Wait for the server to take the settings asked for, then
+    /// `purge` its buffers, so that bytes queued at the old settings
+    /// are not read as the receiver's.  Serial bytes read before the
+    /// purge is acknowledged are dropped for the same reason
+    /// ([`Self::pump`]).
+    fn settle(&mut self, purge: Purge) -> Result<()> {
         let deadline = Instant::now() + ANSWER_TIMEOUT;
         loop {
             if let Some(direction) = self.binary.refused() {
@@ -371,10 +394,20 @@ impl<S: Read + Write> Rfc2217Transport<S> {
             }
             self.pump()?;
         }
+        self.purge(purge)?;
+        Ok(())
+    }
+
+    /// Ask the server to purge `purge` and wait for its answer, which
+    /// it gives once it has read everything written before the request:
+    /// how long that took.  Serial bytes read before the answer are
+    /// dropped ([`Self::pump`]).
+    fn purge(&mut self, purge: Purge) -> Result<Duration> {
+        let asked = Instant::now();
         self.purged = false;
-        self.client.purge(Purge::Both);
+        self.client.purge(purge);
         self.flush_client()?;
-        let deadline = Instant::now() + ANSWER_TIMEOUT;
+        let deadline = asked + ANSWER_TIMEOUT;
         while !self.purged {
             if Instant::now() >= deadline {
                 return Err(Rfc2217Error::NoAnswer {
@@ -386,7 +419,37 @@ impl<S: Read + Write> Rfc2217Transport<S> {
             }
             self.pump()?;
         }
+        if purge != Purge::Receive {
+            self.sent_by = Instant::now();
+        }
+        Ok(asked.elapsed())
+    }
+
+    /// Set or clear a break, as `on`, and wait for the server to
+    /// answer.
+    fn set_break(&mut self, on: bool) -> Result<()> {
+        let answers = self.breaks.len();
+        self.client.set_break(on);
+        self.flush_client()?;
+        let deadline = Instant::now() + ANSWER_TIMEOUT;
+        while self.breaks.len() == answers {
+            if Instant::now() >= deadline {
+                return Err(Rfc2217Error::NoAnswer {
+                    address: self.address.clone(),
+                    what: format!("SET-CONTROL BREAK-{}", if on { "ON" } else { "OFF" }),
+                    waited: ANSWER_TIMEOUT,
+                }
+                .into());
+            }
+            self.pump()?;
+        }
         Ok(())
+    }
+
+    /// How long `bytes` characters take on the line in force.
+    fn line_time(&self, bytes: usize) -> Duration {
+        let bits = bytes as f64 * f64::from(self.framing.character_bits());
+        Duration::from_secs_f64(bits / f64::from(self.baud.get()))
     }
 
     /// The timeout error for a server not yet ready for `reason`.
@@ -451,9 +514,13 @@ impl<S: Read + Write> Rfc2217Transport<S> {
             while let Some(event) = self.client.poll_event() {
                 // Whatever arrived before the purge took effect was sent
                 // at the settings it replaced.
-                if let Event::Purged(_) = event {
-                    self.purged = true;
-                    self.pending.clear();
+                match event {
+                    Event::Purged(_) => {
+                        self.purged = true;
+                        self.pending.clear();
+                    }
+                    Event::Break(on) => self.breaks.push(on),
+                    _ => {}
                 }
             }
         }
@@ -481,11 +548,48 @@ impl<S: Read + Write> Write for Rfc2217Transport<S> {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         self.client.write_data(buf);
         self.flush_client()?;
+        self.sent_by = self.sent_by.max(Instant::now()) + self.line_time(buf.len());
         Ok(buf.len())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
         self.flush_client()
+    }
+}
+
+/// Each step waits for the server's answer.  A drain's and a line
+/// change's drop the serial bytes read before them, as a local port's
+/// change of line drops what it has received.
+impl<S: Read + Write> LineControl for Rfc2217Transport<S> {
+    /// Waits until the bytes' time on the line, from their writing, has
+    /// passed by the round trip to the server, an allowance for the
+    /// server's own delay and `fifo` more.  A byte reaches the server's driver at most a round
+    /// trip after it was written, so later than reckoned by no more
+    /// than that, while the server keeps up.  While it does not, the
+    /// UART is never idle, and the reckoning, chained from write to
+    /// write, still ends no sooner than the line.
+    fn drain(&mut self, fifo: Duration) -> Result<()> {
+        let round_trip = self.purge(Purge::Receive)?;
+        let drained = self.sent_by + round_trip + SERVER_ALLOWANCE + fifo;
+        std::thread::sleep(drained.saturating_duration_since(Instant::now()));
+        Ok(())
+    }
+
+    fn set_line(&mut self, baud: BaudRate, framing: Framing) -> Result<()> {
+        self.client.set_port_settings(port_settings(baud, framing));
+        self.baud = baud;
+        self.framing = framing;
+        self.flush_client()?;
+        self.settle(Purge::Receive)
+    }
+
+    /// The break is held for `length` from the server's answer that it
+    /// set it, and the call returns at its answer that it cleared it.
+    /// Serial bytes are not dropped.
+    fn send_break(&mut self, length: Duration) -> Result<()> {
+        self.set_break(true)?;
+        std::thread::sleep(length);
+        self.set_break(false)
     }
 }
 

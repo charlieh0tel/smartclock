@@ -483,9 +483,27 @@ Oncore emulator board's bootloader takes.  Only a reset, a power
 cycle, or a break from the host with no setting left ends the relay;
 that break resets the unit.  Only the models it is proven on, the
 58503A, Z3801A, Z3805A and Z3816A, are started; any other is refused.
-It needs a local serial port, since it changes the port's rate and
-framing and may end with a break: a `tcp://` or `rfc2217://` device
-is refused before anything is sent.
+It changes the port's rate and framing and may end with a break, so
+it needs a port whose line it can change: a local serial port, or one
+behind an RFC 2217 server (`rfc2217://host:port`), such as ser2net's
+`telnet(rfc2217)` accepter or sredird.  The server must take the
+relay's settings, 8E1 among them, and answer each setting, PURGE-DATA
+and SET-CONTROL's break on and off, as ser2net and sredird do.  A
+`tcp://` device is refused before anything is sent: raw TCP carries
+bytes alone, at whatever settings its server was configured with.
+RFC 2217 cannot say when what was written has left the server's UART,
+so before each change of line `passthrough` waits out the bytes' time
+on the line, a round trip to the server and an allowance; a break is
+held from the server's answer that it set it.
+
+After `ready` the tool that talks to the engine opens the port itself,
+and a serial server does not keep the line from one connection to the
+next: ser2net sets its configured settings for each, and sredird, one
+process a connection, puts the device back as it found it.  So that
+tool sets the relay's setting itself, and sends the break that moves
+both ports to a second one; an RFC 2217 client does both, pyserial's
+`rfc2217://` URLs among them.  A plain TCP connection, or a local
+pseudo-terminal bridged to the server by socat, carries neither.
 
 From the call's carriage return on, the relay may be running, so a
 failure there, the relay's `!` not coming among them, is handled the

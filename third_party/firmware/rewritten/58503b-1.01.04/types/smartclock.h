@@ -1552,7 +1552,7 @@ typedef enum __attribute__((packed)) installer_status_condition {
 
 /* A condition of the status system, the code status_happening,
  * status_report and the SCPI engine raise.  From 0, an index of the
- * 58503A 3704's sci_status_conditions (0x2f516, 0x60 entries): 1 to 0x16
+ * 58503A 3704's status_conditions (0x2f516, 0x60 entries): 1 to 0x16
  * queue the SCPI error beside each (kind 3); from 0x19 each sets (_SET)
  * or clears (_CLEARED) a register's condition bit, or is an event only,
  * as the entry's kind says (1, 2 and 0).  Those names are the bits' in

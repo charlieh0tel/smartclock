@@ -4972,7 +4972,7 @@ extern char * status_report_messages[23]; /* 0003b808 */
 extern char douglas_state_text_0[2]; /* 0003d37e */
 extern char douglas_state_text_once[5]; /* 0003d380 */
 extern status_register_layout status_register_layouts[7]; /* 0003eef4 */
-extern status_condition sci_status_conditions[26]; /* 0003ef8e */
+extern status_condition status_conditions[26]; /* 0003ef8e */
 extern char error_message_none[1]; /* 0004003e */
 extern uint8_t sample_values_defaults[148]; /* 000400de */
 extern uint8_t retained_block_defaults[25]; /* 00040174 */
@@ -8812,7 +8812,6 @@ __asm__(".set sci_scpi_prompt_enabled, 0x00103208");
 __asm__(".set sci_scpi_status_model, 0x00103572");
 __asm__(".set sci_settings, 0x0010261a");
 __asm__(".set sci_settings_defaults, 0x0004025a");
-__asm__(".set sci_status_conditions, 0x0003ef8e");
 __asm__(".set scpi_action_DIAGnostic_PTIMe_TINTerval, 0x00044c70");
 __asm__(".set scpi_action_SER1_PRESet, 0x00044cac");
 __asm__(".set scpi_action_SOURce_GPSystem_POSition, 0x00044c9a");
@@ -8918,6 +8917,7 @@ __asm__(".set sqrt_half_low, 0x00069680");
 __asm__(".set sqrt_seed_a, 0x00069668");
 __asm__(".set sqrt_seed_b, 0x00069670");
 __asm__(".set status_byte, 0x00103210");
+__asm__(".set status_conditions, 0x0003ef8e");
 __asm__(".set status_monitor_result, 0x00101795");
 __asm__(".set status_negative_conditions, 0x00037c00");
 __asm__(".set status_object, 0x0010356e");

@@ -209,11 +209,9 @@ range: past five in a row it logs and prints "%s is out of tolerance,
 value: %.2f" and raises the first condition, once; back inside, it
 prints "%s is now within tolerance" and raises the second.  The
 conditions set and clear a bit of `:STATus:OPERation:HARDware`
-(`status_conditions`, or the table the 58503B's, Z3805A 1.01.03's,
-Z3816A's and Z3817A's names files call `sci_status_conditions`).  The
-power-on self-test, `supplies_test`, reads each channel with a
-self-test bit once, fresh, against the same range, and `selftest_power`
-prints `POWER: ` and the name of each that failed.
+(`status_conditions`).  The power-on self-test, `supplies_test`, reads
+each channel with a self-test bit once, fresh, against the same range,
+and `selftest_power` prints `POWER: ` and the name of each that failed.
 
 | Supply | Images, channel | Range (nominal) | Conditions | Hardware bit | Self-test bit |
 | ------ | --------------- | --------------- | ---------- | -----------: | ------------: |
@@ -233,15 +231,14 @@ prints `POWER: ` and the name of each that failed.
 The Z3816A's -12D is logged and printed and sets no bit: its
 conditions table maps `0x44` and `0x45` to none.
 
-<!-- address_tables.py hmon_report_range hmon_report_tolerance hmon_channel_out_of_range monitor_out_of_range status_conditions sci_status_conditions supplies_test selftest_power -->
+<!-- address_tables.py hmon_report_range hmon_report_tolerance hmon_channel_out_of_range monitor_out_of_range status_conditions supplies_test selftest_power -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `hmon_report_range` | `0x22194` | `0x31930` | -- | `0x233ec` | -- | `0x33a7a` | `0x3239e` | `0x32326` |
 | `hmon_report_tolerance` | `0x21f68` | `0x31704` | -- | `0x231c0` | -- | `0x3384e` | `0x32172` | `0x320fa` |
 | `hmon_channel_out_of_range` | `0x22104` | `0x318a0` | -- | `0x2335c` | -- | `0x339ea` | `0x3230e` | `0x32296` |
 | `monitor_out_of_range` | `0x220ae` | `0x3184a` | `0x22bec` | `0x23306` | `0x23d28` | `0x33994` | `0x322b8` | `0x32240` |
-| `status_conditions` | `0x2f516` | -- | `0x2e73e` | -- | `0x2f838` | `0x436a0` | -- | -- |
-| `sci_status_conditions` | -- | `0x3f666` | -- | `0x30fcc` | -- | `0x4390c` | `0x3ef8e` | `0x4030e` |
+| `status_conditions` | `0x2f516` | `0x3f666` | `0x2e73e` | `0x30fcc` | `0x2f838` | `0x436a0` | `0x3ef8e` | `0x4030e` |
 | `supplies_test` | `0x186da` | `0x28798` | `0x1824e` | `0x18a12` | `0x18546` | `0x28d1a` | `0x2874e` | `0x285c0` |
 | `selftest_power` | `0x18046` | `0x280da` | `0x17c34` | `0x1837e` | `0x17f2c` | `0x28688` | `0x280c8` | `0x27f76` |
 <!-- end address_tables.py -->

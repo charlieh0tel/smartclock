@@ -366,7 +366,7 @@ static const uint32_t STATUS_STANDARD_EVENT_POSITIVE = 0xbc;
  * (0x30bd4). */
 static const char STATUS_CONSOLE_PORT = 2;
 
-/* Builds the status model over sci_status_conditions, keeps it as
+/* Builds the status model over status_conditions, keeps it as
  * scpi_status_model too, sets its registers up from
  * status_register_layouts and the saved enables, and marks the status
  * system ready; status_create's error (0x30b8e).  The Z3815A 4010's but
@@ -378,7 +378,7 @@ uint32_t status_init(void) {
   status_request_service = 0;
   const uint32_t error =
       status_create(&status_object, STATUS_REGISTERS, STATUS_ERROR_QUEUE_ROOM,
-                    sci_status_conditions, 0);
+                    status_conditions, 0);
 
   scpi_status_model = status_object;
   if (error != 0) {

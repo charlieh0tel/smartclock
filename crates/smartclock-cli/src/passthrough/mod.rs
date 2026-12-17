@@ -278,13 +278,16 @@ const RINGS: usize = 2 * 32;
 /// Dictionary bytes the relay's entry takes besides its code and rings,
 /// as the emulator measured them.
 const ENTRY_BYTES: usize = 20;
-/// Dictionary bytes left for `read-memory`'s `rd`, which reads the
-/// code back.
-const READ_WORD_BYTES: usize = 80;
+/// Dictionary bytes `read-memory`'s `rd` takes, which reads the code
+/// back: `here` moved by 92 as it was defined, in the emulator, on each
+/// proven model's image.
+const READ_WORD_BYTES: usize = 92;
 /// Dictionary bytes a run needs free.
 const NEEDED: usize = CODE.len() + RINGS + ENTRY_BYTES + READ_WORD_BYTES;
 
-/// The console's dictionary segment, from its first RAM entry.
+/// The console's dictionary segment, from its first RAM entry, which
+/// is its start (`pforth_dictionary_start`, and `pforth_dictionary_end`
+/// this much past it, in each proven model's image in the emulator).
 const SEGMENT: u32 = 0x1000;
 /// Dictionary links below this are the ROM kernel's.
 const ROM_END: u32 = 0x10_0000;

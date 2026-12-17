@@ -68,6 +68,8 @@ use crate::control::Control;
 use crate::control::Stimulus;
 use crate::fault::Fault;
 use crate::gps::external::PulseClock;
+#[cfg(test)]
+use crate::gps::pulse_faults::PulseFaults;
 use crate::indicators::Change;
 use crate::panel::state::Controls;
 use crate::panel::state::Drawing;
@@ -337,6 +339,23 @@ impl Live<'_> {
     /// Board time since the run's start, `at`, on this power-up's.
     pub(super) fn since_power_up(&self, at: Time) -> Time {
         Time::ZERO + (at - self.up.carried.epoch.time)
+    }
+
+    /// The oscillator's `y` at `at`, which the board has come to, and
+    /// what faults do to the synthetic engine's 1 PPS now, for a test.
+    #[cfg(test)]
+    pub(super) fn faulted(&self, at: Time) -> (Option<i128>, Option<PulseFaults>) {
+        let parts = &self.up.parts;
+        let y = parts
+            .ocxo
+            .as_deref()
+            .and_then(|name| ocxo::truth_at(self.board, name, at))
+            .map(|truth| truth.y);
+        let pulses = parts
+            .gps
+            .as_deref()
+            .and_then(|name| gps::pulse_faults_now(self.board, name));
+        (y, pulses)
     }
 
     /// Board time now since the run's start.

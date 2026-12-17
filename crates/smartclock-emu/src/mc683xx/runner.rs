@@ -751,6 +751,7 @@ mod tests {
     use std::time::Duration;
 
     use mc683xx_board::time::Span;
+    use mc683xx_board::time::Time;
     use mc683xx_cpu32::Stop;
 
     use super::super::carried::Carried;
@@ -766,6 +767,7 @@ mod tests {
     use crate::config::ConfigError;
     use crate::config::HostPort;
     use crate::config::StopAfter;
+    use crate::gps::pulse_faults::PulseFaults;
     use crate::host::Unserved;
     use crate::run::Factor;
     use crate::run::Flow;
@@ -824,11 +826,23 @@ mod tests {
     /// The 58503A run of `STEPS`, paced as `pacing` says at `speed`,
     /// under `name`: its runner and its EEPROM, its script.
     fn stepped(name: &str, pacing: Pacing, speed: Speed) -> (Runner, PathBuf, PathBuf) {
+        scripted(name, STEPS, pacing, speed)
+    }
+
+    /// The 58503A run of the script `text` for `STEPS_SECONDS`, paced as
+    /// `pacing` says at `speed`, under `name`: its runner and its
+    /// EEPROM, its script.
+    fn scripted(
+        name: &str,
+        text: &str,
+        pacing: Pacing,
+        speed: Speed,
+    ) -> (Runner, PathBuf, PathBuf) {
         let script = std::env::temp_dir().join(format!(
             "smartclock-emu-runner-{name}-{}.script",
             std::process::id()
         ));
-        std::fs::write(&script, STEPS).expect("the script written");
+        std::fs::write(&script, text).expect("the script written");
         let mut config = config("third_party/firmware/images/58503a-3704.bin", name);
         config.host = HostPort::Script(script.clone());
         config.pacing = pacing;
@@ -888,6 +902,101 @@ mod tests {
                 late < factor * PICOSECONDS_PER_NANOSECOND,
                 "{speed}: {late} ps"
             );
+            files.push((paced_eeprom, paced_script));
+        }
+        drop(free);
+        for (eeprom, script) in files {
+            remove_eeprom(&eeprom);
+            let _ = std::fs::remove_file(&script);
+        }
+    }
+
+    /// A script's faults after a power cycle, the oscillator's
+    /// frequency stepped, the GPS 1 PPS stepped and jittered.
+    const FAULTS: &str = concat!(
+        "at 0.3\nevent power-cycle\n",
+        "at 0.5\nevent ocxo-step 1e-7\n",
+        "at 0.9\nevent pps-step 100\n",
+        "at 1.2\nevent pps-jitter 50\n",
+    );
+
+    /// The run's time `FAULTS` steps the oscillator at, picoseconds,
+    /// and the step in the model's units, 1e-18.
+    const OCXO_STEP_AT: u64 = 500_000_000_000;
+    const OCXO_STEP: i128 = 100_000_000_000;
+
+    /// A board cycle, picoseconds, rounded up: how far apart two
+    /// instants within a cycle of each other may fall on the model.
+    const CYCLE_PICOSECONDS: u64 = 59_605;
+
+    /// The first picosecond of the run, within a millisecond of
+    /// `OCXO_STEP_AT`, at which `runner`'s oscillator has `FAULTS`'s
+    /// step, and what faults do to its 1 PPS at the end.
+    fn faulted(runner: &mut Runner) -> (u64, Option<PulseFaults>) {
+        const WITHIN: u64 = 1_000_000_000;
+        let live = runner.powered.live();
+        let at = |run: u64| live.since_power_up(Time::ZERO + Span::from_picos(run));
+        let y = |run: u64| live.faulted(at(run)).0.expect("an oscillator");
+        let before = y(OCXO_STEP_AT - WITHIN);
+        assert_eq!(y(OCXO_STEP_AT + WITHIN) - before, OCXO_STEP);
+        let (mut low, mut high) = (OCXO_STEP_AT - WITHIN, OCXO_STEP_AT + WITHIN);
+        while high - low > 1 {
+            let middle = low + (high - low) / 2;
+            if y(middle) == before {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        (high, live.faulted(live.now()).1)
+    }
+
+    /// A script's faults are taken at their times at any speed, as a
+    /// deterministic run takes them: the oscillator stepped at the
+    /// deterministic run's instant at `Speed::Max`, within a cycle of
+    /// it paced, the GPS 1 PPS faulted alike, and the runs in the same
+    /// state at their end.
+    #[test]
+    fn a_scripts_faults_are_taken_at_their_times_at_any_speed() {
+        let (free, free_eeprom, free_script) =
+            scripted("faults-free", FAULTS, Pacing::Free, Speed::REAL_TIME);
+        let (mut free, step) = free.step_until(None).expect("run");
+        assert_eq!(step, Step::Ended);
+        let (free_at, free_pulses) = faulted(&mut free);
+        assert!(
+            free_pulses.is_some_and(|pulses| pulses.step == 100 && pulses.draws > 0),
+            "{free_pulses:?}"
+        );
+        let mut files = vec![(free_eeprom, free_script)];
+        let speeds = [
+            ("faults-paced", Speed::REAL_TIME),
+            ("faults-four", four_times()),
+            ("faults-max", Speed::Max),
+        ];
+        for (name, speed) in speeds {
+            let (mut paced, paced_eeprom, paced_script) =
+                scripted(name, FAULTS, Pacing::Wall, speed);
+            let mut wall = Duration::ZERO;
+            loop {
+                let (runner, step) = paced.step_frame(wall, Span::MAX).expect("a frame");
+                paced = runner;
+                if step == Step::Ended {
+                    break;
+                }
+                wall += FRAME;
+            }
+            let (paced_at, paced_pulses) = faulted(&mut paced);
+            assert_eq!(paced_pulses, free_pulses, "{speed}");
+            if matches!(speed, Speed::Max) {
+                assert_eq!(paced_at, free_at, "{speed}");
+            } else {
+                assert!(
+                    paced_at.abs_diff(free_at) <= CYCLE_PICOSECONDS,
+                    "{speed}: {paced_at} and {free_at}"
+                );
+            }
+            let (paced_live, free_live) = (paced.powered.live(), free.powered.live());
+            assert_eq!(paced_live.fingerprint(), free_live.fingerprint(), "{speed}");
             files.push((paced_eeprom, paced_script));
         }
         drop(free);

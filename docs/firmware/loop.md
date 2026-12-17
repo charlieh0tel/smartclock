@@ -367,6 +367,10 @@ and finds the oldest and newest y (`fit_span`).  Then, first match wins:
 | 1 | n₁ > 2 | the straight line through the weight-1 samples |
 | 0 | otherwise | a = ē, b = c = 0 (`fit_constant`) |
 
+Mode 4 is the Z3801A's, the Z3805A 3543B's, the 58503A 3704's and the
+Z3816A's: in the 58503B, the Z3805A 1.01.03, the Z3815A and the Z3817A
+nothing calls `fit_linear_halves`.
+
 `linear_regression` is an unweighted least-squares line of e on y,
 returning the slope, the intercept and the rms of the residuals over n −
 2; with fewer than three points or no spread in y it fails and clears
@@ -580,7 +584,8 @@ initialization routine `system_init` fills that block one of two ways:
   1961, 8, 22), `:GPS:INITial:TIME` (`0x10251a`, 10, 48, 0) and
   `:GPS:INITial:POSition` (`0x102526` to `0x102531`, 0, 0, 0) set; the
   rest -- small integers, single and double floats -- no structure
-  names, and a sweep for any access through an address register loaded
+  names here, where in the Z3801A and Z3805A 3543B they are the
+  `:SAMPle` test tree's values (`scpi_value_SAMPle_*`), and a sweep for any access through an address register loaded
   with an address in the block finds only the copy itself (`0x22cdc`)
   and the survey state's readers;
 - or from `preserved_region`, `0x100000` to `0x100c3b`, which the

@@ -135,7 +135,11 @@ test.describe("against a faked run", () => {
     await expect(page.locator("#fast-forward-state")).toHaveText("fast-forwarding to lock: board time 0:07");
     // shown as automatic, so that choosing the speed going is a change
     await expect(page.locator("#speed")).toHaveValue("auto");
+    await expect(page.locator('#speed option[value="auto"]')).toHaveJSProperty("disabled", true);
     await expect(page.locator("#fast-forward")).toHaveText("stop fast-forward");
+    // the speed going chosen: posted as chosen, not the one shown before
+    await page.locator("#speed").selectOption("max");
+    await expect.poll(() => fake.requests("/speed").map((r) => r.query.get("value"))).toEqual(["5", "max"]);
     await page.locator("#fast-forward").click();
     await expect.poll(() => fake.requests("/fast-forward/cancel").length).toBe(1);
     // a control but the warm-up's skip stops it first

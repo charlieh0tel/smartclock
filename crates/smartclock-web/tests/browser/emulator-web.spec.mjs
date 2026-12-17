@@ -140,3 +140,17 @@ test("after a power cycle the run fast-forwards to the lock again by hand", asyn
   await expect(page.locator("#fast-forward-state")).toHaveText("fast-forward stopped");
   await expect.poll(async () => (await stats(page)).speed).toBe("1");
 });
+
+test("each speed chosen during the fast-forward is the run's, the selector showing it", async ({ page }) => {
+  test.setTimeout(120000);
+  for (const value of ["2", "1", "max"]) {
+    await page.goto("/");
+    await expect.poll(async () => (await stats(page)).phase, { timeout: 40000 }).toBe("fast");
+    await expect(page.locator("#speed")).toHaveValue("auto");
+    await expect(page.locator('#speed option[value="auto"]')).toHaveJSProperty("disabled", true);
+    await page.locator("#speed").selectOption(value);
+    await expect.poll(async () => (await stats(page)).speed).toBe(value);
+    expect((await stats(page)).phase).toBe("canceled");
+    await expect(page.locator("#speed")).toHaveValue(value);
+  }
+});

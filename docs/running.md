@@ -487,6 +487,20 @@ It needs a local serial port, since it changes the port's rate and
 framing and may end with a break: a `tcp://` or `rfc2217://` device
 is refused before anything is sent.
 
+From the call's carriage return on, the relay may be running, so a
+failure there, the relay's `!` not coming among them, is handled the
+same way whatever it was.  A break goes out for each setting, each
+whatever came of the one before; the last stops the relay's service
+of the watchdog, which resets the unit 8 s later
+([`firmware/restart.md`](firmware/restart.md#the-watchdog)).  The port
+then goes back to the console's line and asks `*IDN?` until the unit
+answers at SCPI, for up to 60 s, and the error ends by saying what it
+found: the unit answering at SCPI again, with its `*IDN?`; on a
+Z3816A, whose port carries its time code again after a reset, the
+unit echoing but answering nothing until `:PTIMe:TCODe:CONTinuous OFF`;
+or no answer, the unit perhaps still relaying, with the firmware's GPS
+commands off, to be power cycled.
+
 ## Where things live
 
 | Path                                             | What                       |

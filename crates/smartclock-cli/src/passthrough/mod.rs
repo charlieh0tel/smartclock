@@ -29,12 +29,14 @@ use smartclock::console::Console;
 use smartclock::console::Region;
 use smartclock::console::WayBack;
 use smartclock::session::Config;
+use smartclock::session::Session;
 use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::DataBits;
 use smartclock::transport::serial::SerialTransport;
 use smartclock::transport::tee::TeeTransport;
 use smartclock::types::BaudRate;
+use smartclock::types::Framing;
 
 use crate::select::EEPROM_MODEL;
 use crate::select::EEPROM_SERIAL;
@@ -223,6 +225,9 @@ impl std::fmt::Display for Setting {
 pub(crate) trait Line: Transport {
     /// Move the port to `setting` and drop what it has received.
     fn set_line(&mut self, setting: Setting) -> smartclock::error::Result<()>;
+    /// Move the port back to the console's line, `baud` and `framing`,
+    /// and drop what it has received.
+    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()>;
     /// Hold the line in a break for `length`.
     fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()>;
 }
@@ -237,6 +242,10 @@ impl Line for SerialTransport {
         )
     }
 
+    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
+        SerialTransport::set_line(self, baud, DataBits::of(framing), framing.odd_parity())
+    }
+
     fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()> {
         SerialTransport::send_break(self, length)
     }
@@ -247,6 +256,10 @@ impl<W: Write> Line for TeeTransport<SerialTransport, W> {
         Line::set_line(self.inner_mut(), setting)
     }
 
+    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
+        Line::set_framing(self.inner_mut(), baud, framing)
+    }
+
     fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()> {
         Line::send_break(self.inner_mut(), length)
     }
@@ -255,6 +268,10 @@ impl<W: Write> Line for TeeTransport<SerialTransport, W> {
 impl<L: Line + ?Sized> Line for &mut L {
     fn set_line(&mut self, setting: Setting) -> smartclock::error::Result<()> {
         (**self).set_line(setting)
+    }
+
+    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
+        (**self).set_framing(baud, framing)
     }
 
     fn send_break(&mut self, length: Duration) -> smartclock::error::Result<()> {
@@ -355,6 +372,20 @@ const LATCH_DRAIN: Duration = Duration::from_millis(50);
 /// not answer.
 const BREAK: Duration = Duration::from_millis(20);
 const BREAK_GAP: Duration = Duration::from_secs(1);
+/// How long the unit is given, after the last break, to answer at SCPI
+/// again: the watchdog's 8 s (`docs/firmware/restart.md`, "The
+/// watchdog") and a boot, which no unit has been timed doing from the
+/// relay, with room to spare.
+const BACK_WAIT: Duration = Duration::from_secs(60);
+/// How long between tries at SCPI when one fails at once.
+const BACK_RETRY: Duration = Duration::from_secs(1);
+/// What the unit is asked at SCPI once the relay is ended.
+const IDENTITY: &str = "*IDN?";
+/// The models, as the EEPROM names them, whose host port carries the
+/// continuous time code after each reset, which echoes what it is sent
+/// and holds every answer until `:PTIMe:TCODe:CONTinuous OFF`
+/// (`docs/firmware/console.md`, "Which port").
+const TIME_CODE_AT_RESET: [&str; 1] = ["Z3816A"];
 
 /// What a run sends: the relay's definition and its call.
 #[derive(Debug)]
@@ -663,8 +694,10 @@ fn dry_run_text(plan: &Plan) -> String {
          return that runs it; an echo that differs is erased, then as in 6.  A console prompt \
          after the carriage return means it did not run: as in 6.\n\
          8. The relay never returns.  The port then moves to {}, and at the relay's `!` a \
-         0x00 latches it, `ready` is printed and the command exits.  With no `!`, a break for \
-         each setting ends the relay, the last resetting the unit.\n\n\
+         0x00 latches it, `ready` is printed and the command exits.  Any failure from the \
+         carriage return on: a break for each setting, each sent whatever came of the one \
+         before, the last stopping the relay's service of the watchdog; then, at the \
+         console's line, `{IDENTITY}` until the unit answers at SCPI, for up to {} s.\n\n\
          The relay runs at {} on the GPS engine's port and the host's; {then}.  Otherwise only \
          a reset or a power cycle ends it.\n",
         EEPROM_MODEL.0,
@@ -677,17 +710,33 @@ fn dry_run_text(plan: &Plan) -> String {
             .join("\n"),
         plan.arguments,
         plan.first,
+        BACK_WAIT.as_secs(),
         plan.first,
     )
 }
 
 /// Check the unit, define the relay, start it and latch the port.  The
-/// relay keeps running after the command exits.
+/// relay keeps running after the command exits.  `console` is the line
+/// the console was found at, which the unit answers at after a reset.
 pub(crate) fn run<P: Line>(
+    port: P,
+    args: &PassthroughArgs,
+    serial: &Serial,
+    config: Config,
+    console: (BaudRate, Framing),
+) -> Result<()> {
+    run_within(port, args, serial, config, console, BACK_WAIT)
+}
+
+/// [`run`], giving the unit `back_wait` to answer at SCPI once a relay
+/// that failed is ended.
+fn run_within<P: Line>(
     mut port: P,
     args: &PassthroughArgs,
     serial: &Serial,
     config: Config,
+    console: (BaudRate, Framing),
+    back_wait: Duration,
 ) -> Result<()> {
     let plan = Plan::new(args)?;
     let values = match console::fetch_each(&mut port, &EepromIdentity::fetches()?, crate::report) {
@@ -718,8 +767,8 @@ pub(crate) fn run<P: Line>(
             .with_context(|| format!("after the call was not made: {e:#}"))?;
         bail!("the relay's call was not made: {e:#}; nothing was started");
     }
-    // Once the call's carriage return is out the relay may be running,
-    // so any failure from here ends it.
+    // Once the call's carriage return may be out the relay may be
+    // running, so every failure from here is ended and reported alike.
     let latched = match call(&mut port) {
         Ok(Some(answer)) => {
             quit_console(&mut port, &config)
@@ -742,16 +791,9 @@ pub(crate) fn run<P: Line>(
         Ok(())
     });
     if let Err(e) = latched {
-        let ended = end_relay(&mut port, plan.breaks()).map_or_else(
-            |broke| format!("ending it with breaks failed too: {broke}; power cycle the unit"),
-            |()| {
-                format!(
-                    "sent {} break(s) to end it, the last resetting the unit",
-                    plan.breaks()
-                )
-            },
-        );
-        bail!("{e:#}; {ended}");
+        let ended = end_relay(&mut port, plan.breaks());
+        let back = back_at_scpi(&mut port, console, &identity.model, &config, back_wait);
+        bail!("{e:#}; the relay may be running, so {ended}; {back}");
     }
     println!("ready");
     Ok(())
@@ -770,13 +812,93 @@ fn latch<P: Line>(port: &mut P, first: Setting) -> Result<bool> {
     Ok(true)
 }
 
-/// End a relay with `breaks` breaks, the last of which resets the unit.
-fn end_relay<P: Line>(port: &mut P, breaks: usize) -> Result<()> {
-    for _ in 0..breaks {
-        port.send_break(BREAK)?;
-        std::thread::sleep(BREAK_GAP);
+/// End a relay with `breaks` breaks, the last of which stops its
+/// service of the watchdog, sending each whether or not one before it
+/// failed: what was sent, and what failed.
+fn end_relay<P: Line>(port: &mut P, breaks: usize) -> String {
+    let failed: Vec<String> = (0..breaks)
+        .filter_map(|_| {
+            let sent = port.send_break(BREAK);
+            std::thread::sleep(BREAK_GAP);
+            sent.err().map(|e| e.to_string())
+        })
+        .collect();
+    if failed.is_empty() {
+        format!("{breaks} break(s) were sent to end it")
+    } else {
+        format!(
+            "{breaks} break(s) were sent to end it, {} failing: {}",
+            failed.len(),
+            failed.join("; ")
+        )
     }
-    Ok(())
+}
+
+/// Where the unit was found after the relay's last break.
+#[derive(Debug, PartialEq, Eq)]
+enum Back {
+    /// At SCPI, answering `*IDN?` so.
+    Scpi(String),
+    /// Echoing at SCPI, its answers held by the time code its reset
+    /// started.
+    TimeCode,
+    /// Not answering at SCPI, for the reason given.
+    Silent(String),
+}
+
+impl std::fmt::Display for Back {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Scpi(identity) => write!(f, "the unit answers at SCPI again: {identity}"),
+            Self::TimeCode => f.write_str(
+                "the unit echoes at SCPI again, but answers nothing while the time code it \
+                 starts at each reset runs; send :PTIMe:TCODe:CONTinuous OFF before using it",
+            ),
+            Self::Silent(why) => write!(
+                f,
+                "the unit did not answer at SCPI ({why}): it may still be relaying, with the \
+                 firmware's GPS commands off, or at the console; power cycle it"
+            ),
+        }
+    }
+}
+
+/// Move the port back to the console's line and ask the unit `*IDN?`
+/// until it answers at SCPI or `wait` has passed.
+fn back_at_scpi<P: Line>(
+    port: &mut P,
+    console: (BaudRate, Framing),
+    model: &str,
+    config: &Config,
+    wait: Duration,
+) -> Back {
+    if let Err(e) = port.set_framing(console.0, console.1) {
+        return Back::Silent(format!(
+            "moving the port back to {} {}: {e}",
+            console.0, console.1
+        ));
+    }
+    let deadline = Instant::now() + wait;
+    let mut last = "no answer".to_owned();
+    while Instant::now() < deadline {
+        match Session::new(&mut *port, config.clone()).query(IDENTITY) {
+            Ok(reply) => match reply.lines.last() {
+                Some(identity) => return Back::Scpi(identity.clone()),
+                None => last = "an empty answer to *IDN?".to_owned(),
+            },
+            Err(smartclock::error::Error::Timeout { seen, .. })
+                if TIME_CODE_AT_RESET.contains(&model) && seen.contains(IDENTITY) =>
+            {
+                return Back::TimeCode;
+            }
+            Err(e @ smartclock::error::Error::Timeout { .. }) => last = e.to_string(),
+            Err(e) => {
+                last = e.to_string();
+                std::thread::sleep(BACK_RETRY);
+            }
+        }
+    }
+    Back::Silent(format!("within {wait:?}: {last}"))
 }
 
 #[cfg(test)]

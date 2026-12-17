@@ -1028,7 +1028,10 @@ them, is refused until it is proven.  It is gated as
 `read-registers --read` and `flash --write` are: a dry run unless
 given `--start` and a `--serial` the EEPROM matches.  It ends only by
 a reset: the host's break with no setting left stops the watchdog's
-service.  `docs/running.md`, "Passthrough to the GPS engine".
+service.  A failure from the call's carriage return on is treated as
+a relay that may be running, whatever failed: every break is sent,
+and the unit is reported back only once it answers at SCPI, never on
+the strength of the breaks having gone out.  `docs/running.md`, "Passthrough to the GPS engine".
 
 ### The firmware in C
 

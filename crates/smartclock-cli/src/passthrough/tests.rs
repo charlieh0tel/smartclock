@@ -7,6 +7,8 @@ use clap::Parser;
 use smartclock::session::Config;
 use smartclock::transport::Address;
 use smartclock::transport::Transport;
+use smartclock::types::BaudRate;
+use smartclock::types::Framing;
 
 use super::CODE;
 use super::Line;
@@ -20,6 +22,7 @@ use super::dry_run_text;
 use super::local_port;
 use super::prompt_alone;
 use super::run;
+use super::run_within;
 use crate::select::EEPROM_MODEL;
 use crate::select::EEPROM_SERIAL;
 use crate::select::Serial;
@@ -218,11 +221,22 @@ struct Fake {
     answers: bool,
     /// Whether moving the port to the relay's setting fails.
     line_fails: bool,
+    /// Whether the write of the call's carriage return fails, though
+    /// it reached the unit.
+    call_return_fails: bool,
+    /// How many of the first breaks fail.
+    breaks_fail: usize,
+    /// Whether a running relay takes no notice of breaks.
+    ignores_breaks: bool,
+    /// Whether the unit's SCPI port carries the time code after a
+    /// reset, echoing and answering nothing.
+    time_code: bool,
     pending: Vec<u8>,
     reply: Vec<u8>,
     sent: Vec<String>,
     lines: Vec<String>,
-    settings: Vec<Setting>,
+    /// The lines the port was moved to, as `9600 8N1`.
+    settings: Vec<String>,
     breaks: usize,
 }
 
@@ -253,6 +267,10 @@ impl Fake {
             relay: None,
             answers: true,
             line_fails: false,
+            call_return_fails: false,
+            breaks_fail: 0,
+            ignores_breaks: false,
+            time_code: false,
             pending: Vec::new(),
             reply: Vec::new(),
             sent: Vec::new(),
@@ -271,6 +289,11 @@ impl Fake {
     }
 
     fn scpi(&mut self, line: &str) {
+        if self.time_code {
+            self.reply
+                .extend_from_slice(format!("{line}\r\n\x09\x04\x01\r").as_bytes());
+            return;
+        }
         let answer = match line {
             "*IDN?" => "HEWLETT-PACKARD,Z3801A,3542A01548,3543\r\n",
             ":SYSTem:LANGuage?" => "\"PRIMARY\"\r\n",
@@ -396,6 +419,7 @@ impl Write for Fake {
                 self.reply.push(byte);
             }
         }
+        let fails = self.call_return_fails && bytes == b"\r" && self.pending == b"relay\r";
         while let Some(end) = self.pending.iter().position(|&b| b == b'\r') {
             let line = String::from_utf8_lossy(&self.pending[..end])
                 .trim_start_matches('\n')
@@ -411,6 +435,9 @@ impl Write for Fake {
                 self.lines.push(line.clone());
                 self.console(&line);
             }
+        }
+        if fails {
+            return Err(std::io::Error::other("the link dropped"));
         }
         Ok(bytes.len())
     }
@@ -440,7 +467,7 @@ impl Line for Fake {
         if self.line_fails {
             return Err(std::io::Error::other("the adapter went away").into());
         }
-        self.settings.push(setting);
+        self.settings.push(setting.to_string());
         self.reply.clear();
         if self.answers {
             self.reply.extend_from_slice(b"!");
@@ -448,9 +475,19 @@ impl Line for Fake {
         Ok(())
     }
 
+    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
+        self.settings.push(format!("{baud} {framing}"));
+        self.reply.clear();
+        Ok(())
+    }
+
     fn send_break(&mut self, _: Duration) -> smartclock::error::Result<()> {
         self.breaks += 1;
-        if let Some(left) = self.relay.as_mut() {
+        if self.breaks_fail > 0 {
+            self.breaks_fail -= 1;
+            return Err(std::io::Error::other("no break").into());
+        }
+        if let Some(left) = self.relay.as_mut().filter(|_| !self.ignores_breaks) {
             *left -= 1;
             if *left == 0 {
                 self.relay = None;
@@ -473,6 +510,9 @@ fn quick() -> Config {
     }
 }
 
+/// The console's line in the fake's runs: the Z3801A's.
+const CONSOLE: (BaudRate, Framing) = (BaudRate::B19200, Framing::SevenOdd);
+
 fn serial(text: &str) -> Serial {
     Serial::parse(text).expect("serial")
 }
@@ -481,7 +521,7 @@ fn serial(text: &str) -> Serial {
 fn a_run_defines_reads_back_calls_and_latches() {
     let mut unit = Fake::new("Z3801A", "3542A01548");
     let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
-    run(&mut unit, &args, &serial("3542A01548"), quick()).expect("started");
+    run(&mut unit, &args, &serial("3542A01548"), quick(), CONSOLE).expect("started");
     assert_eq!(unit.compiled, CODE);
     assert_eq!(
         unit.sent[unit.sent.len() - 3..],
@@ -492,8 +532,7 @@ fn a_run_defines_reads_back_calls_and_latches() {
         [0],
         "the latch, after the call's carriage return"
     );
-    assert_eq!(unit.settings.len(), 1);
-    assert_eq!(unit.settings[0].to_string(), "9600 8N1");
+    assert_eq!(unit.settings, ["9600 8N1"]);
     assert!(unit.sent.iter().any(|line| line == "1 disable_gps_cmds"));
     assert!(!unit.sent.iter().any(|line| line == "halt"));
     assert_eq!(unit.breaks, 0);
@@ -510,7 +549,7 @@ fn another_serial_or_an_unproven_model_is_returned_to_scpi_with_nothing_defined(
     ] {
         let mut unit = Fake::new(model, found);
         let args = parse(&[]).expect("arguments");
-        assert!(run(&mut unit, &args, &serial(asked), quick()).is_err());
+        assert!(run(&mut unit, &args, &serial(asked), quick(), CONSOLE).is_err());
         assert!(unit.compiled.is_empty(), "{model}");
         assert!(unit.sent.iter().any(|line| line == "halt"), "{model}");
         assert!(!unit.sent.iter().any(|line| line == "relay"));
@@ -522,7 +561,7 @@ fn a_failed_eeprom_read_is_left_with_halt() {
     let mut unit = Fake::new("Z3801A", "3542A01548");
     unit.eeprom_fails = true;
     let args = parse(&[]).expect("arguments");
-    let why = run(&mut unit, &args, &serial("3542A01548"), quick())
+    let why = run(&mut unit, &args, &serial("3542A01548"), quick(), CONSOLE)
         .expect_err("no EEPROM")
         .to_string();
     assert!(why.contains("nothing was defined"), "{why}");
@@ -535,7 +574,7 @@ fn each_proven_model_is_started() {
     for model in super::PROVEN {
         let mut unit = Fake::new(model, "3542A01548");
         let args = parse(&[]).expect("arguments");
-        run(&mut unit, &args, &serial("3542A01548"), quick()).expect(model);
+        run(&mut unit, &args, &serial("3542A01548"), quick(), CONSOLE).expect(model);
         assert_eq!(unit.compiled, CODE, "{model}");
     }
 }
@@ -548,7 +587,7 @@ fn the_relay_is_read_back_wherever_the_dictionary_puts_it() {
         let mut unit = Fake::new("Z3816A", "0000A00000");
         unit.code_at = code_at;
         let args = parse(&[]).expect("arguments");
-        run(&mut unit, &args, &serial("0000A00000"), quick()).expect("started");
+        run(&mut unit, &args, &serial("0000A00000"), quick(), CONSOLE).expect("started");
         assert_eq!(unit.compiled, CODE, "{code_at:#x}");
         assert!(!unit.sent.iter().any(|line| line == "halt"), "{code_at:#x}");
     }
@@ -561,7 +600,7 @@ fn a_difference_is_found_wherever_the_relay_is() {
         unit.code_at = code_at;
         unit.corrupt = 2;
         let args = parse(&[]).expect("arguments");
-        let why = run(&mut unit, &args, &serial("0000A00000"), quick())
+        let why = run(&mut unit, &args, &serial("0000A00000"), quick(), CONSOLE)
             .expect_err("differs")
             .to_string();
         assert!(why.contains(&format!("{code_at:#08x}")), "{why}");
@@ -576,7 +615,7 @@ fn a_dictionary_without_room_for_the_relay_and_rd_is_left_untouched() {
         let mut unit = Fake::new("Z3801A", "3542A01548");
         unit.here = FIRST_ENTRY + 0x1000 - free;
         let args = parse(&[]).expect("arguments");
-        let started = run(&mut unit, &args, &serial("3542A01548"), quick());
+        let started = run(&mut unit, &args, &serial("3542A01548"), quick(), CONSOLE);
         assert_eq!(started.is_ok(), room, "{free}: {started:?}");
         assert_eq!(unit.compiled.is_empty(), !room, "{free}");
     }
@@ -586,7 +625,7 @@ fn a_dictionary_without_room_for_the_relay_and_rd_is_left_untouched() {
 /// with the engine's commands given back: why it stopped.
 fn stopped_before_the_call(unit: &mut Fake) -> String {
     let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
-    let why = run(&mut *unit, &args, &serial("3542A01548"), quick())
+    let why = run(&mut *unit, &args, &serial("3542A01548"), quick(), CONSOLE)
         .expect_err("stopped")
         .to_string();
     assert!(why.contains("nothing was started"), "{why}");
@@ -634,7 +673,7 @@ fn a_console_that_echoes_is_started_too() {
     let mut unit = Fake::new("58503A", "3542A01548");
     unit.echoes = true;
     let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
-    run(&mut unit, &args, &serial("3542A01548"), quick()).expect("started");
+    run(&mut unit, &args, &serial("3542A01548"), quick(), CONSOLE).expect("started");
     assert_eq!(unit.relay, Some(2));
     assert_eq!(unit.pending, [0], "latched");
 }
@@ -644,7 +683,7 @@ fn a_read_back_that_differs_is_defined_once_more_after_halt() {
     let mut unit = Fake::new("Z3801A", "3542A01548");
     unit.corrupt = 1;
     let args = parse(&[]).expect("arguments");
-    run(&mut unit, &args, &serial("3542A01548"), quick()).expect("started");
+    run(&mut unit, &args, &serial("3542A01548"), quick(), CONSOLE).expect("started");
     assert_eq!(unit.compiled, CODE);
     let halt = unit
         .sent
@@ -663,30 +702,111 @@ fn a_second_difference_stops_the_run_back_at_scpi() {
     let mut unit = Fake::new("Z3801A", "3542A01548");
     unit.corrupt = 2;
     let args = parse(&[]).expect("arguments");
-    assert!(run(&mut unit, &args, &serial("3542A01548"), quick()).is_err());
+    assert!(run(&mut unit, &args, &serial("3542A01548"), quick(), CONSOLE).is_err());
     assert!(unit.at_scpi);
     assert!(!unit.sent.iter().any(|line| line == "relay"));
 }
+
+/// A run on `unit` that fails after the call, giving the unit `wait`
+/// to answer at SCPI again: why it failed, which must say the relay may
+/// be running.
+fn failed_after_the_call(unit: &mut Fake, args: &[&str], wait: Duration) -> String {
+    let args = parse(args).expect("arguments");
+    let why = run_within(
+        &mut *unit,
+        &args,
+        &serial("3542A01548"),
+        quick(),
+        CONSOLE,
+        wait,
+    )
+    .expect_err("failed")
+    .to_string();
+    assert!(why.contains("the relay may be running, so "), "{why}");
+    assert!(!unit.pending.contains(&0), "no latch: {why}");
+    why
+}
+
+/// Long enough for the fake, which answers at once.
+const BACK: Duration = Duration::from_secs(2);
 
 #[test]
 fn a_relay_that_does_not_answer_is_ended_by_a_break_for_each_setting() {
     let mut unit = Fake::new("Z3801A", "3542A01548");
     unit.answers = false;
-    let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
-    assert!(run(&mut unit, &args, &serial("3542A01548"), quick()).is_err());
+    let why = failed_after_the_call(&mut unit, &["--oncore-emu-bootloader"], BACK);
     assert_eq!(unit.breaks, 2);
-    assert!(unit.pending.is_empty(), "no latch");
+    assert!(why.contains("2 break(s) were sent to end it;"), "{why}");
+    assert!(
+        why.ends_with("the unit answers at SCPI again: HEWLETT-PACKARD,Z3801A,3542A01548,3543"),
+        "{why}"
+    );
+    assert_eq!(
+        unit.settings,
+        ["9600 8N1", "19200 7O1"],
+        "back at the console's line"
+    );
 }
 
 #[test]
 fn a_failure_after_the_call_still_ends_the_relay_with_its_breaks() {
     let mut unit = Fake::new("Z3801A", "3542A01548");
     unit.line_fails = true;
-    let args = parse(&[]).expect("arguments");
-    let why = run(&mut unit, &args, &serial("3542A01548"), quick())
-        .expect_err("failed")
-        .to_string();
+    let why = failed_after_the_call(&mut unit, &[], BACK);
     assert!(why.contains("the adapter went away"), "{why}");
     assert_eq!(unit.breaks, 1);
-    assert!(unit.pending.is_empty(), "no latch");
+    assert!(why.contains("answers at SCPI again"), "{why}");
+}
+
+#[test]
+fn a_call_whose_carriage_return_failed_to_write_is_ended_as_one_that_ran() {
+    let mut unit = Fake::new("Z3801A", "3542A01548");
+    unit.call_return_fails = true;
+    let why = failed_after_the_call(&mut unit, &["--oncore-emu-bootloader"], BACK);
+    assert!(why.starts_with("the link dropped"), "{why}");
+    assert_eq!(unit.breaks, 2);
+    assert!(why.contains("answers at SCPI again"), "{why}");
+}
+
+#[test]
+fn every_break_is_sent_though_one_fails() {
+    let mut unit = Fake::new("Z3801A", "3542A01548");
+    unit.answers = false;
+    unit.breaks_fail = 1;
+    let why = failed_after_the_call(
+        &mut unit,
+        &["--oncore-emu-bootloader"],
+        Duration::from_millis(500),
+    );
+    assert_eq!(unit.breaks, 2, "{why}");
+    assert!(
+        why.contains("2 break(s) were sent to end it, 1 failing: "),
+        "{why}"
+    );
+}
+
+#[test]
+fn a_unit_that_does_not_answer_after_the_breaks_is_not_called_reset() {
+    let mut unit = Fake::new("Z3801A", "3542A01548");
+    unit.answers = false;
+    unit.ignores_breaks = true;
+    let why = failed_after_the_call(&mut unit, &[], Duration::from_millis(500));
+    assert!(
+        why.contains("the unit did not answer at SCPI (within 500ms: ")
+            && why.ends_with("power cycle it"),
+        "{why}"
+    );
+    assert!(!why.contains("reset"), "{why}");
+}
+
+#[test]
+fn a_z3816a_whose_time_code_holds_its_answers_is_seen_by_its_echo() {
+    let mut unit = Fake::new("Z3816A", "3542A01548");
+    unit.answers = false;
+    unit.time_code = true;
+    let why = failed_after_the_call(&mut unit, &[], BACK);
+    assert!(
+        why.ends_with("send :PTIMe:TCODe:CONTinuous OFF before using it"),
+        "{why}"
+    );
 }

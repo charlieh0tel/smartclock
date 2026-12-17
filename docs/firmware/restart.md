@@ -25,7 +25,6 @@ through the boot ROM's vector 43:
 | ----- | ---------- | ---------- | -------- | ------------------ |
 | Z3801A 3543 | `0x1467c` | `0x1468c` | `0x120aa` | `0x141d2` |
 | Z3805A 3543B | `0x14974` | `0x14984` | `0x120aa` | `0x144ca` |
-| 58503A 3633 | `0x14856` | `0x14866` | `0x12166` | `0x143bc` |
 | 58503A 3704 | `0x149ce` | `0x149de` | `0x121f0` | `0x14534` |
 | Z3816A 4001 | `0x24b18` | `0x24b28` | `0x22172` | `0x2466e` |
 | Z3815A 4010 | `0x24fe0` | `0x24ff0` | `0x22204` | `0x24b36` |
@@ -50,15 +49,14 @@ when four things hold: the region's checksum is good, RSR shows
 neither an external nor a power-up reset (`RSR & 0xc0` is zero; a
 software, halt-monitor or loss-of-clock reset passes), the flag word at
 `0x100002` is 1, and, in every image but the Z3801A's and the Z3805A
-3543B's, a settings byte, `nv_settings_defaulted`, is clear (3633's `0x102270`;
-each tested just after the first read of RSR).  The settings byte records that the
+3543B's, a settings byte, `nv_settings_defaulted`, is clear (each tested just after the first read of RSR).  The settings byte records that the
 last start-up found neither EEPROM settings record good: the Z3816A's
 loader, `nv_restore`, clears it (`0x42098`), reads the record at
 `nv_records` and then the second, rewriting the first from the second
 when only the second is good, and sets the byte (`0x420c2`) only when
 both fail and the ROM defaults (`nv_settings_defaults`) are loaded;
 each of the other images clears and sets its byte the same way beside
-its `nv_records` load (3633 `0x324f0`, `0x3251a`; 3704 `0x327b2`,
+its `nv_records` load (3704 `0x327b2`,
 `0x327dc`; Z3815A `0x46f14`, `0x46f3e`; 58503B `0x42aae`, `0x42ada`;
 Z3805A 1.01.03 `0x34718`, `0x34742`; Z3817A `0x4362a`, `0x43654`).
 So after a start-up that lost its settings, the next restart is cold
@@ -222,8 +220,7 @@ the daemon calls neither.
 
 The software watchdog is on (SYPCR `0xcc`) and, after start-up, is
 serviced in one place: `watchdog_report`, a routine of the `hmon`
-task, priority 200, the highest of the application's tasks (3633's
-`0x2345a`; each image's only SWSR writes outside its start-up code).  The
+task, priority 200, the highest of the application's tasks (each image's only SWSR writes outside its start-up code).  The
 PIT, 1024 ticks a second, signals `hmon` every ten ticks, and every
 112 of those, about 1.1 s, the routine checks heartbeat bytes the
 clock, GPS, loop, monitor and spool tasks set (Z3801A block
@@ -540,10 +537,9 @@ contains the word `0x0a58`:
 | ----- | --------- | ------------- | ---- | ---------- |
 | Z3801A 3543 | `0x28f0e` | `0x102c34` | `0x28ffa` | `0x12f2c` |
 | Z3805A 3543B | `0x2a04a` | `0x102c62` | `0x2a136` | `0x12f2c` |
-| 58503A 3633 | `0x2931a` | `0x102f66` | `0x2940c` to `0x13028` | `0x1304e` |
 | 58503A 3704 | `0x293c2` | `0x102f76` | `0x294b4` to `0x130da` | `0x13100` |
 
-The 58503A images have a second `0x4e4b` word (`0x29854`, `0x298fc`),
+The 58503A 3704 has a second `0x4e4b` word (`0x298fc`),
 but it is inside the string `UNKNOWN`, not code.  In the Z3801A, the
 SCPI task, `scpi_task`, runs the parser and, when the parser returns,
 tests the language byte, `scpi_language`: 0 starts the pForth console (`console_init`), and 1
@@ -563,7 +559,6 @@ is given.  The operand of each call in the table above is such a cell:
 | ----- | ---- | ----- | -------------- |
 | Z3801A 3543 | `0x28ffc` | `0x12f2c` | `167932 execute` |
 | Z3805A 3543B | `0x2a138` | `0x12f2c` | `172344 execute` |
-| 58503A 3633 | `0x2940e` | `0x13028` | `168974 execute` |
 | 58503A 3704 | `0x294b6` | `0x130da` | `169142 execute` |
 
 On 2026-09-28 the bench Z3801A (3542A01548, 3543-A) was taken this
@@ -721,7 +716,6 @@ Inside the block:
 | ----- | -------------- | -------------------------------------- | -------------- |
 | Z3801A 3543 | `0x10fffe` (`0x1462a`) | `0x1037c4` to `0x10fffe`, none (`0x511e8`) | `0x110000` (`0x91c`) |
 | Z3805A 3543B | `0x10fffe` (`0x14922`) | `0x103948` to `0x10fffe`, none (`0x5122a`) | `0x110000` (`0x91c`, `0x1461c`) |
-| 58503A 3633 | `0x10fffe` (`0x14804`) | `0x103b0c` to `0x10fffe`, none (`0x540dc`) | `0x110000` (`0x90c`) |
 | 58503A 3704 | `0x10fffe` (`0x1497c`) | `0x103b24` to `0x10fffe`, none (`0x53f6c`) | `0x110000` (`0x908`) |
 | Z3816A 4001 | `0x10fffe` (`0x24ac6`) | `0x103eb0` to `0x10fffe`, none (`0x581bc`) | `0x110000` (`0x738`) |
 | Z3815A 4010 | `0x10fffe` (`0x24f8e`) | `0x104594` to `0x10fffe`, none (`0x5ed0a`) | `0x110000` (`0x78e`) |

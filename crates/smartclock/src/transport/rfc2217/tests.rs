@@ -47,6 +47,9 @@ struct Wire {
     sent: Vec<u8>,
     /// The breaks the server was asked for, set and cleared, and when.
     breaks: Vec<(bool, Instant)>,
+    /// Sequences in the server's answers replaced by others, as a
+    /// server that answers otherwise, or not at all, would send them.
+    rewrite: Vec<(Vec<u8>, Vec<u8>)>,
 }
 
 impl Wire {
@@ -60,6 +63,7 @@ impl Wire {
             at_port: Vec::new(),
             sent: Vec::new(),
             breaks: Vec::new(),
+            rewrite: Vec::new(),
         }
     }
 
@@ -92,7 +96,11 @@ impl Write for Wire {
                 self.breaks.push((on, Instant::now()));
             }
         }
-        self.to_client.extend(self.server.take_output());
+        let mut output = self.server.take_output();
+        for (from, to) in &self.rewrite {
+            output = replace(&output, from, to);
+        }
+        self.to_client.extend(output);
         Ok(buf.len())
     }
 
@@ -100,6 +108,34 @@ impl Write for Wire {
         Ok(())
     }
 }
+
+/// `bytes` with each `from` in it replaced by `to`.
+fn replace(bytes: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut rest = bytes;
+    while !rest.is_empty() {
+        if rest.starts_with(from) {
+            out.extend_from_slice(to);
+            rest = &rest[from.len()..];
+        } else {
+            out.push(rest[0]);
+            rest = &rest[1..];
+        }
+    }
+    out
+}
+
+/// A server's answer to a COM-PORT-OPTION command, `code` plus 100
+/// (RFC 2217), with `value`.
+fn answer(code: u8, value: u8) -> Vec<u8> {
+    vec![IAC, SB, COM_PORT, code + SERVER_CODE, value, IAC, SE]
+}
+
+/// What a server adds to a command's code in its answer (RFC 2217).
+const SERVER_CODE: u8 = 100;
+/// SET-CONTROL, and its BREAK-ON (RFC 2217).
+const SET_CONTROL: u8 = 5;
+const BREAK_ON: u8 = 5;
 
 /// Read until `want` bytes have come, or the wire is empty.
 fn read_all(transport: &mut Rfc2217Transport<Wire>, want: usize) -> Vec<u8> {
@@ -273,4 +309,24 @@ fn a_break_is_set_held_and_cleared_at_the_server() {
     );
     assert!(breaks[1].1 - breaks[0].1 >= length);
     assert_eq!(transport.breaks, [true, false], "the server's answers");
+}
+
+#[test]
+fn a_break_whose_setting_goes_unanswered_is_cleared_all_the_same() {
+    let mut transport = opened(1024);
+    transport.stream.rewrite = vec![(answer(SET_CONTROL, BREAK_ON), Vec::new())];
+    let error = transport
+        .send_break(Duration::from_millis(20))
+        .expect_err("no answer to BREAK-ON");
+    assert!(error.to_string().contains("BREAK-ON"), "{error}");
+    assert_eq!(
+        transport
+            .stream
+            .breaks
+            .iter()
+            .map(|&(on, _)| on)
+            .collect::<Vec<_>>(),
+        [true, false],
+        "set and cleared at the server"
+    );
 }

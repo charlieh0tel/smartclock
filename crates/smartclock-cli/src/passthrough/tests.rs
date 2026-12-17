@@ -75,14 +75,14 @@ fn a_rate_the_duart_or_the_sci_would_miss_is_refused() {
 #[test]
 fn the_bootloader_shorthand_is_its_two_settings_and_excludes_the_explicit_four() {
     assert_eq!(
-        plan(&["--oncore-emu-bootloader"]).call,
-        "hex 13BB0037 3CC061B relay"
+        plan(&["--oncore-emu-bootloader"]).arguments,
+        "hex 13BB0037 3CC061B"
     );
     assert_eq!(
-        plan(&["--relay-baud", "9600", "--then-baud", "19200"]).call,
-        "hex 13BB0037 3CC061B relay"
+        plan(&["--relay-baud", "9600", "--then-baud", "19200"]).arguments,
+        "hex 13BB0037 3CC061B"
     );
-    assert_eq!(plan(&[]).call, "hex 13BB0037 0 relay");
+    assert_eq!(plan(&[]).arguments, "hex 13BB0037 0");
     for explicit in [
         &["--relay-baud", "4800"][..],
         &["--relay-framing", "8E1"],
@@ -160,7 +160,7 @@ fn the_dry_run_names_every_line_it_would_send() {
         assert!(text.contains(&line), "{line}");
     }
     for part in [
-        "hex 13BB0037 3CC061B relay",
+        "hex 13BB0037 3CC061B",
         "1 disable_gps_cmds",
         "9600 8N1",
         "19200 8E1",
@@ -180,6 +180,8 @@ const LATEST: u32 = 0x10_b210;
 const CODE_AT: u32 = 0x10_b23c;
 /// What the fake's memory holds around the code.
 const FILL: u8 = 0xa5;
+/// The cell a fresh console's stack holds (console.md, "Which port").
+const CONSOLE_STACK: u32 = 0x200;
 
 /// A unit's console, as far as a run uses it, then its relay.
 struct Fake {
@@ -200,6 +202,18 @@ struct Fake {
     /// Whether the EEPROM's reads answer with something other than a
     /// number.
     eeprom_fails: bool,
+    /// Whether the console echoes what it is sent, as on the 58503A
+    /// and the Z3805A; the Z3801A's does not.
+    echoes: bool,
+    /// The console's stack, as `.s` prints it.
+    stack: Vec<u32>,
+    /// Whether the call's arguments arrive with a digit lost.
+    garble_arguments: bool,
+    /// What the relay's word arrives as, if not itself.
+    garble_word: Option<&'static str>,
+    /// The breaks still to come before a running relay resets the
+    /// unit; `None` while it is not running.
+    relay: Option<usize>,
     /// Whether the relay answers its call with `!`.
     answers: bool,
     /// Whether moving the port to the relay's setting fails.
@@ -232,6 +246,11 @@ impl Fake {
             compiled: Vec::new(),
             corrupt: 0,
             eeprom_fails: false,
+            echoes: false,
+            stack: vec![CONSOLE_STACK],
+            garble_arguments: false,
+            garble_word: None,
+            relay: None,
             answers: true,
             line_fails: false,
             pending: Vec::new(),
@@ -303,8 +322,35 @@ impl Fake {
                 }
                 None
             }
-            ["hex", _, _, "relay"] => {
+            ["hex", first, second] => {
+                let first = number(first);
+                let first = if self.garble_arguments {
+                    first >> 4
+                } else {
+                    first
+                };
+                self.stack.extend([first, number(second)]);
+                None
+            }
+            [".s"] => {
+                for cell in &self.stack {
+                    self.reply
+                        .extend_from_slice(format!(" {cell:X}").as_bytes());
+                }
+                self.reply.extend_from_slice(b"\r\n");
+                None
+            }
+            ["relay"] => {
+                let second = self.stack.pop().expect("a second setting");
+                self.stack.pop().expect("a first setting");
+                self.relay = Some(1 + usize::from(second != 0));
                 self.reply.extend_from_slice(b"garbled at the old setting");
+                return;
+            }
+            [word] if word.starts_with("rel") => {
+                self.stack.truncate(1);
+                self.reply
+                    .extend_from_slice(format!("{word}: not found\r\n\r\np4th D > ").as_bytes());
                 return;
             }
             _ if line.ends_with(" ,") => {
@@ -332,13 +378,33 @@ impl Fake {
 
 impl Write for Fake {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.pending.extend_from_slice(bytes);
+        if self.relay.is_some() {
+            self.pending.extend_from_slice(bytes);
+            return Ok(bytes.len());
+        }
+        let arrived = match self.garble_word {
+            Some(garbled) if bytes == super::RELAY.as_bytes() => garbled.as_bytes(),
+            _ => bytes,
+        };
+        for &byte in arrived {
+            if byte == super::BACKSPACE {
+                self.pending.pop();
+            } else {
+                self.pending.push(byte);
+            }
+            if self.echoes && !self.at_scpi {
+                self.reply.push(byte);
+            }
+        }
         while let Some(end) = self.pending.iter().position(|&b| b == b'\r') {
             let line = String::from_utf8_lossy(&self.pending[..end])
                 .trim_start_matches('\n')
                 .to_owned();
             self.pending.drain(..=end);
             self.sent.push(line.clone());
+            if self.echoes && !self.at_scpi {
+                self.reply.push(b'\n');
+            }
             if self.at_scpi {
                 self.scpi(&line);
             } else {
@@ -384,6 +450,17 @@ impl Line for Fake {
 
     fn send_break(&mut self, _: Duration) -> smartclock::error::Result<()> {
         self.breaks += 1;
+        if let Some(left) = self.relay.as_mut() {
+            *left -= 1;
+            if *left == 0 {
+                self.relay = None;
+                self.at_scpi = true;
+                self.compiled.clear();
+                self.stack = vec![CONSOLE_STACK];
+                self.pending.clear();
+                self.reply.clear();
+            }
+        }
         Ok(())
     }
 }
@@ -407,8 +484,8 @@ fn a_run_defines_reads_back_calls_and_latches() {
     run(&mut unit, &args, &serial("3542A01548"), quick()).expect("started");
     assert_eq!(unit.compiled, CODE);
     assert_eq!(
-        unit.sent.last().map(String::as_str),
-        Some("hex 13BB0037 3CC061B relay")
+        unit.sent[unit.sent.len() - 3..],
+        ["hex 13BB0037 3CC061B", ".s", "relay"]
     );
     assert_eq!(
         unit.pending,
@@ -436,7 +513,7 @@ fn another_serial_or_an_unproven_model_is_returned_to_scpi_with_nothing_defined(
         assert!(run(&mut unit, &args, &serial(asked), quick()).is_err());
         assert!(unit.compiled.is_empty(), "{model}");
         assert!(unit.sent.iter().any(|line| line == "halt"), "{model}");
-        assert!(!unit.sent.iter().any(|line| line.ends_with("relay")));
+        assert!(!unit.sent.iter().any(|line| line == "relay"));
     }
 }
 
@@ -505,6 +582,63 @@ fn a_dictionary_without_room_for_the_relay_and_rd_is_left_untouched() {
     }
 }
 
+/// A run on `unit` that must stop before the relay runs, back at SCPI
+/// with the engine's commands given back: why it stopped.
+fn stopped_before_the_call(unit: &mut Fake) -> String {
+    let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
+    let why = run(&mut *unit, &args, &serial("3542A01548"), quick())
+        .expect_err("stopped")
+        .to_string();
+    assert!(why.contains("nothing was started"), "{why}");
+    assert_eq!(unit.relay, None, "{why}");
+    assert!(unit.at_scpi, "halt: {why}");
+    assert!(unit.lines.contains(&"0 disable_gps_cmds".to_owned()));
+    assert!(unit.settings.is_empty() && unit.breaks == 0, "{why}");
+    why
+}
+
+#[test]
+fn arguments_that_reach_the_stack_otherwise_stop_the_run_before_the_call() {
+    for echoes in [false, true] {
+        let mut unit = Fake::new("Z3801A", "3542A01548");
+        unit.echoes = echoes;
+        unit.garble_arguments = true;
+        let why = stopped_before_the_call(&mut unit);
+        assert!(why.contains("not the call's 13BB0037 3CC061B"), "{why}");
+    }
+}
+
+#[test]
+fn a_call_echoed_otherwise_is_erased_before_its_carriage_return() {
+    let mut unit = Fake::new("58503A", "3542A01548");
+    unit.echoes = true;
+    unit.garble_word = Some("relsy");
+    let why = stopped_before_the_call(&mut unit);
+    assert!(why.contains("echoed \"relay\" as \"relsy\""), "{why}");
+    assert!(
+        !unit.sent.iter().any(|line| line.contains("rels")),
+        "erased"
+    );
+}
+
+#[test]
+fn a_call_the_console_answers_did_not_run_and_is_left_with_halt() {
+    let mut unit = Fake::new("Z3801A", "3542A01548");
+    unit.garble_word = Some("rela");
+    let why = stopped_before_the_call(&mut unit);
+    assert!(why.contains("rela: not found"), "{why}");
+}
+
+#[test]
+fn a_console_that_echoes_is_started_too() {
+    let mut unit = Fake::new("58503A", "3542A01548");
+    unit.echoes = true;
+    let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
+    run(&mut unit, &args, &serial("3542A01548"), quick()).expect("started");
+    assert_eq!(unit.relay, Some(2));
+    assert_eq!(unit.pending, [0], "latched");
+}
+
 #[test]
 fn a_read_back_that_differs_is_defined_once_more_after_halt() {
     let mut unit = Fake::new("Z3801A", "3542A01548");
@@ -519,8 +653,8 @@ fn a_read_back_that_differs_is_defined_once_more_after_halt() {
         .expect("halt");
     assert!(unit.sent[..halt].contains(&"0 disable_gps_cmds".to_owned()));
     assert_eq!(
-        unit.sent.last().map(String::as_str),
-        Some("hex 13BB0037 0 relay")
+        unit.sent[unit.sent.len() - 3..],
+        ["hex 13BB0037 0", ".s", "relay"]
     );
 }
 
@@ -531,7 +665,7 @@ fn a_second_difference_stops_the_run_back_at_scpi() {
     let args = parse(&[]).expect("arguments");
     assert!(run(&mut unit, &args, &serial("3542A01548"), quick()).is_err());
     assert!(unit.at_scpi);
-    assert!(!unit.sent.iter().any(|line| line.ends_with("relay")));
+    assert!(!unit.sent.iter().any(|line| line == "relay"));
 }
 
 #[test]

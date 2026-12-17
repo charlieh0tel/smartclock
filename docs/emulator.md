@@ -1810,7 +1810,9 @@ field, `run_time`, board time since the run's start at which that
 power-up began, picoseconds: 0 at the run's start, and after a power
 cycle where the run's clock had come to, so that a record's board time
 since the power-up (the truth record's `time`) plus it is the run's
-board time:
+board time.  It is written as the board is built, before anything is
+given to it, so it comes before every other record of its power-up,
+the run's first's included:
 
     smartclock-emu: reset cycle=0 cause=PowerOn run_time=PS
 

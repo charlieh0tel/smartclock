@@ -280,6 +280,51 @@ fn the_power_ons_run_time_joins_the_clocks() {
     assert_eq!(joined.iter().filter(|&&at| at < run_times[1]).count(), 4);
 }
 
+/// Each power-up's power-on record comes before every other record of
+/// the power-up, the run's first's and a power cycle's, so that a
+/// reader adding the latest `run_time` to a record's `time` puts it on
+/// the run's clock: the truth records, and the bytes a script sends at
+/// the power cycle's instant, which the new board is given first.
+#[test]
+fn the_power_on_record_leads_its_power_up() {
+    const POWER_ON: &str = "smartclock-emu: reset cycle=0 cause=PowerOn ";
+    let eeprom = Scratch::new("truth-power-on-first");
+    let script = script(
+        "truth-power-on-first",
+        "at 3.5\nevent power-cycle\nsend *IDN?\n",
+    );
+    let path = script.0.to_str().expect("a path");
+    let (_, trace) = run_receiver(
+        HP58503A,
+        &eeprom.0,
+        &[
+            "--script",
+            path,
+            "--stop-after",
+            "6",
+            "--trace",
+            "truth,serial",
+        ],
+    );
+    let time = |line: &str| {
+        line.split(' ')
+            .find_map(|field| field.strip_prefix("time="))
+            .map(|time| time.parse::<u64>().expect("a time"))
+    };
+    let mut power_ons = 0;
+    let mut last = None;
+    for line in &trace {
+        if line.starts_with(POWER_ON) {
+            power_ons += 1;
+            last = Some(0);
+        } else if let Some(at) = time(line) {
+            assert!(last.is_some_and(|last| at >= last), "{line}");
+            last = Some(at);
+        }
+    }
+    assert_eq!(power_ons, 2);
+}
+
 /// A truth record's `y` in the model's units, 1e-18, as it holds it.
 fn attoparts(y: f64) -> i64 {
     (y * 1e18).round() as i64

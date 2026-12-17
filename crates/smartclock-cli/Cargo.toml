@@ -24,6 +24,7 @@ thiserror = "2.0.21"
 toml = "1.2.3"
 
 [dev-dependencies]
+rfc2217 = "0.1.0"
 smartclock-sim = { path = "../smartclock-sim" }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]

@@ -48,7 +48,8 @@ impl<T: Transport + ?Sized> Transport for &mut T {
 }
 
 /// A transport whose far line this end changes while it is open: a
-/// local serial port.  Raw TCP has no line to change.
+/// local serial port, or one behind an RFC 2217 server.  Raw TCP has no
+/// line to change.
 pub trait LineControl: Transport {
     /// Return once what was written has left the far end's UART,
     /// allowing `fifo` for a buffer past the last one this end can see

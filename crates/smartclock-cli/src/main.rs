@@ -53,7 +53,6 @@ use smartclock::session::outlasts_exchange;
 use smartclock::transport;
 use smartclock::transport::Address;
 use smartclock::transport::Transport;
-use smartclock::transport::serial::SerialTransport;
 use smartclock::transport::serial::Settings;
 use smartclock::transport::tee::TeeTransport;
 use smartclock::types::BaudRate;
@@ -286,7 +285,8 @@ enum Command {
     /// and exits.  The relay runs until the unit is reset or power
     /// cycled, or until a break from the host with no setting left
     /// resets it (docs/running.md, "Passthrough to the GPS engine").
-    /// Needs a local serial port.
+    /// Needs a local serial port or an RFC 2217 server's
+    /// (`rfc2217://`), not raw `tcp://`.
     Passthrough(PassthroughArgs),
     /// Read the whole flash, 512 KiB from address 0, as `read-memory`
     /// does.
@@ -588,7 +588,7 @@ fn main() -> Result<ExitCode> {
     };
     // Before the line-settings probe sends anything.
     if matches!(cli.command, Command::Passthrough(_)) {
-        passthrough::local_port(&settings.device)?;
+        passthrough::controls_line(&settings.device)?;
     }
     let config = config(cli.timeout);
     // The console has its own prompt, where `*IDN?` means nothing, so a
@@ -649,7 +649,7 @@ fn main() -> Result<ExitCode> {
             .serial
             .as_ref()
             .context("--start needs --serial: the unit's serial number")?;
-        let port = SerialTransport::open(passthrough::local_port(&settings.device)?, &settings)
+        let port = passthrough::open(&settings)
             .with_context(|| format!("opening {device} at {} baud", settings.baud))?;
         let console = (settings.baud, settings.framing);
         return match capture {

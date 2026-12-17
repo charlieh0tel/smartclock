@@ -1,9 +1,12 @@
 use std::collections::VecDeque;
 use std::io::Read;
 use std::io::Write;
+use std::time::Duration;
+use std::time::Instant;
 
 use rfc2217::PortSettings;
 use rfc2217::Server;
+use rfc2217::ServerEvent;
 
 use super::BINARY;
 use super::DO;
@@ -16,6 +19,7 @@ use super::SE;
 use super::WILL;
 use super::WONT;
 use crate::error::Error;
+use crate::transport::LineControl;
 use crate::transport::Transport;
 use crate::types::BaudRate;
 use crate::types::Framing;
@@ -41,6 +45,8 @@ struct Wire {
     at_port: Vec<u8>,
     /// Everything the client wrote, as on the wire.
     sent: Vec<u8>,
+    /// The breaks the server was asked for, set and cleared, and when.
+    breaks: Vec<(bool, Instant)>,
 }
 
 impl Wire {
@@ -53,6 +59,7 @@ impl Wire {
             chunk,
             at_port: Vec::new(),
             sent: Vec::new(),
+            breaks: Vec::new(),
         }
     }
 
@@ -80,7 +87,11 @@ impl Write for Wire {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         self.sent.extend(buf);
         self.at_port.extend(self.server.receive(buf));
-        while self.server.poll_event().is_some() {}
+        while let Some(event) = self.server.poll_event() {
+            if let ServerEvent::Break(on) = event {
+                self.breaks.push((on, Instant::now()));
+            }
+        }
         self.to_client.extend(self.server.take_output());
         Ok(buf.len())
     }
@@ -217,4 +228,49 @@ fn a_server_refusing_binary_is_named_with_the_direction() {
         ),
         "{error:?}"
     );
+}
+
+#[test]
+fn a_line_change_reaches_the_server_and_drops_what_came_before() {
+    let mut transport = opened(1024);
+    transport.stream.port_sends(b"sent at 7O1");
+    transport
+        .set_line(BaudRate::B9600, Framing::EightEven)
+        .expect("the server takes 8E1");
+    let at_server = transport.stream.server.settings();
+    assert_eq!(at_server.baud_rate, 9600);
+    assert_eq!(at_server.data_bits, rfc2217::DataBits::Eight);
+    assert_eq!(at_server.parity, rfc2217::Parity::Even);
+    assert!(read_all(&mut transport, 1).is_empty());
+    assert_eq!(transport.describe(), "rfc2217://bridge:2217 at 9600 8E1");
+}
+
+#[test]
+fn a_drain_waits_for_the_bytes_time_on_the_line_and_the_fifo() {
+    let mut transport = opened(1024);
+    // 192 characters of ten bits at 19200: a tenth of a second.
+    let line = Duration::from_millis(100);
+    let fifo = Duration::from_millis(30);
+    let written = Instant::now();
+    transport.write_all(&[b'x'; 192]).expect("written");
+    transport.drain(fifo).expect("drained");
+    assert!(written.elapsed() >= line + super::SERVER_ALLOWANCE + fifo);
+    // Nothing more written: nothing more to wait for but the FIFO.
+    let again = Instant::now();
+    transport.drain(Duration::ZERO).expect("drained");
+    assert!(again.elapsed() < line, "{:?}", again.elapsed());
+}
+
+#[test]
+fn a_break_is_set_held_and_cleared_at_the_server() {
+    let mut transport = opened(1024);
+    let length = Duration::from_millis(20);
+    transport.send_break(length).expect("a break");
+    let breaks = &transport.stream.breaks;
+    assert_eq!(
+        breaks.iter().map(|&(on, _)| on).collect::<Vec<_>>(),
+        [true, false]
+    );
+    assert!(breaks[1].1 - breaks[0].1 >= length);
+    assert_eq!(transport.breaks, [true, false], "the server's answers");
 }

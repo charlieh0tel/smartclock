@@ -33,6 +33,9 @@ use smartclock::session::Session;
 use smartclock::transport::Address;
 use smartclock::transport::LineControl;
 use smartclock::transport::Transport;
+use smartclock::transport::rfc2217::Rfc2217Transport;
+use smartclock::transport::serial::SerialTransport;
+use smartclock::transport::serial::Settings;
 use smartclock::types::BaudRate;
 use smartclock::types::Framing;
 
@@ -384,18 +387,36 @@ fn refusal(identity: &EepromIdentity, serial: &Serial) -> Option<String> {
     })
 }
 
-/// The local serial port `device` names, or why the relay cannot run
-/// on it: it changes the port's rate and framing, to 8E1 among others,
-/// and may end with a break, none of which a raw TCP server carries and
-/// the RFC 2217 client does not send.
-pub(crate) fn local_port(device: &Address) -> Result<&str> {
+/// Why the relay cannot run on `device`: raw TCP carries bytes alone,
+/// at whatever settings its server was configured with, and the run
+/// changes the line's rate and framing, to 8E1 among others, and may
+/// end it with a break.
+fn no_line_control(device: &Address) -> anyhow::Error {
+    anyhow::anyhow!(
+        "passthrough changes the port's rate and framing and may send a break, which raw \
+         TCP cannot carry; {device} needs its server's RFC 2217 port (rfc2217://) or a \
+         local serial port; nothing was sent"
+    )
+}
+
+/// Fails, before anything is sent, if the run cannot change `device`'s
+/// line.
+pub(crate) fn controls_line(device: &Address) -> Result<()> {
     match device {
-        Address::Serial(path) => Ok(path),
-        Address::Tcp(_) | Address::Rfc2217(_) => bail!(
-            "passthrough changes the port's rate and framing and may send a break, so needs \
-             a local serial port, not {device}; nothing was sent"
-        ),
+        Address::Serial(_) | Address::Rfc2217(_) => Ok(()),
+        Address::Tcp(_) => Err(no_line_control(device)),
     }
+}
+
+/// Open the port `settings` name, at their rate and framing, for a run
+/// that changes its line: a local serial port, or one behind an RFC
+/// 2217 server.
+pub(crate) fn open(settings: &Settings) -> Result<Box<dyn LineControl + Send>> {
+    Ok(match &settings.device {
+        Address::Serial(path) => Box::new(SerialTransport::open(path, settings)?),
+        Address::Rfc2217(address) => Box::new(Rfc2217Transport::connect(address, settings)?),
+        Address::Tcp(_) => return Err(no_line_control(&settings.device)),
+    })
 }
 
 /// Fails unless `reply` to `line` is its echo, if any, and nothing else.

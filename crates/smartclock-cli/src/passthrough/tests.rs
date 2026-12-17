@@ -1,25 +1,41 @@
 use std::collections::HashMap;
 use std::io::Read;
 use std::io::Write;
+use std::net::TcpListener;
+use std::net::TcpStream;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::MutexGuard;
+use std::thread;
 use std::time::Duration;
+use std::time::Instant;
 
 use clap::Parser;
+use rfc2217::PartialSettings;
 use smartclock::session::Config;
 use smartclock::transport::Address;
 use smartclock::transport::LineControl;
 use smartclock::transport::Transport;
+use smartclock::transport::rfc2217::Rfc2217Transport;
+use smartclock::transport::rfc2217::port_settings;
+use smartclock::transport::serial::Settings;
 use smartclock::types::BaudRate;
 use smartclock::types::Framing;
+
+use smartclock_sim::net::ServedPort;
+use smartclock_sim::net::agree;
+use smartclock_sim::net::serve_rfc2217_port;
 
 use super::CODE;
 use super::PassthroughArgs;
 use super::Plan;
+use super::READY;
 use super::RelayFraming;
 use super::Setting;
 use super::compare;
+use super::controls_line;
 use super::definition;
 use super::dry_run_text;
-use super::local_port;
 use super::prompt_alone;
 use super::run;
 use super::run_within;
@@ -131,17 +147,15 @@ fn a_definition_line_is_answered_by_the_prompt_alone() {
 }
 
 #[test]
-fn only_a_local_serial_port_is_taken() {
-    assert_eq!(
-        local_port(&Address::parse("/dev/ttyUSB0")).expect("local"),
-        "/dev/ttyUSB0"
-    );
-    for device in ["tcp://127.0.0.1:2000", "rfc2217://127.0.0.1:2001"] {
-        let why = local_port(&Address::parse(device))
-            .expect_err(device)
-            .to_string();
-        assert!(why.contains(device), "{why}");
+fn a_local_port_or_rfc2217_is_taken_and_raw_tcp_refused() {
+    for device in ["/dev/ttyUSB0", "rfc2217://127.0.0.1:2001"] {
+        assert!(controls_line(&Address::parse(device)).is_ok(), "{device}");
     }
+    let device = "tcp://127.0.0.1:2000";
+    let why = controls_line(&Address::parse(device))
+        .expect_err(device)
+        .to_string();
+    assert!(why.contains(device) && why.contains("rfc2217://"), "{why}");
 }
 
 #[test]
@@ -238,7 +252,37 @@ struct Fake {
     /// The settings the port was moved to, as `9600 8N1`.
     settings: Vec<String>,
     breaks: usize,
+    /// Over RFC 2217: the line the unit's port is at, the console's and
+    /// then the relay's, and the relay's state.  `None` for a fake
+    /// handed to the run directly.
+    served: Option<Served>,
 }
+
+/// A served fake's line and relay.
+struct Served {
+    /// The console's rate and framing, which a reset brings back.
+    console: (BaudRate, Framing),
+    /// The port's rate and framing now.
+    line: (BaudRate, Framing),
+    /// Those the relay's call moves it to.
+    relay_line: (BaudRate, Framing),
+    /// Where the relay is.
+    relay: Relay,
+}
+
+/// A served fake's relay.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Relay {
+    /// Not called.
+    Idle,
+    /// Called, sending `!` every [`RESEND`], when it last did.
+    Running(Option<Instant>),
+    /// Latched by a 0x00.
+    Latched,
+}
+
+/// How often a served relay sends its `!`.
+const RESEND: Duration = Duration::from_millis(50);
 
 impl Fake {
     fn new(model: &str, serial: &str) -> Self {
@@ -277,6 +321,27 @@ impl Fake {
             lines: Vec::new(),
             settings: Vec::new(),
             breaks: 0,
+            served: None,
+        }
+    }
+
+    /// A break has ended: a running relay's last resets the unit, back
+    /// at SCPI on the console's line.
+    fn broke(&mut self) {
+        if let Some(left) = self.relay.as_mut().filter(|_| !self.ignores_breaks) {
+            *left -= 1;
+            if *left == 0 {
+                self.relay = None;
+                self.at_scpi = true;
+                self.compiled.clear();
+                self.stack = vec![CONSOLE_STACK];
+                self.pending.clear();
+                self.reply.clear();
+                if let Some(served) = &mut self.served {
+                    served.line = served.console;
+                    served.relay = Relay::Idle;
+                }
+            }
         }
     }
 
@@ -286,6 +351,18 @@ impl Fake {
             .and_then(|offset| self.compiled.get(offset as usize))
             .copied()
             .unwrap_or(FILL)
+    }
+
+    /// The unit served over RFC 2217, its console at `console` and its
+    /// relay moving the port to `relay`.
+    fn served(mut self, console: (BaudRate, Framing), relay: (BaudRate, Framing)) -> Self {
+        self.served = Some(Served {
+            console,
+            line: console,
+            relay_line: relay,
+            relay: Relay::Idle,
+        });
+        self
     }
 
     fn scpi(&mut self, line: &str) {
@@ -367,7 +444,13 @@ impl Fake {
                 let second = self.stack.pop().expect("a second setting");
                 self.stack.pop().expect("a first setting");
                 self.relay = Some(1 + usize::from(second != 0));
-                self.reply.extend_from_slice(b"garbled at the old setting");
+                match &mut self.served {
+                    Some(served) => {
+                        served.line = served.relay_line;
+                        served.relay = Relay::Running(None);
+                    }
+                    None => self.reply.extend_from_slice(b"garbled at the old setting"),
+                }
                 return;
             }
             [word] if word.starts_with("rel") => {
@@ -401,6 +484,12 @@ impl Fake {
 
 impl Write for Fake {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if let Some(served) = &mut self.served
+            && served.relay != Relay::Idle
+            && bytes.contains(&0)
+        {
+            served.relay = Relay::Latched;
+        }
         if self.relay.is_some() {
             self.pending.extend_from_slice(bytes);
             return Ok(bytes.len());
@@ -449,6 +538,16 @@ impl Write for Fake {
 
 impl Read for Fake {
     fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        if let Some(served) = &mut self.served
+            && let Relay::Running(last) = served.relay
+            && self.answers
+            && last.is_none_or(|last| last.elapsed() >= RESEND)
+            && !out.is_empty()
+        {
+            served.relay = Relay::Running(Some(Instant::now()));
+            out[0] = READY;
+            return Ok(1);
+        }
         let n = out.len().min(self.reply.len());
         out[..n].copy_from_slice(&self.reply[..n]);
         self.reply.drain(..n);
@@ -488,17 +587,7 @@ impl LineControl for Fake {
             self.breaks_fail -= 1;
             return Err(std::io::Error::other("no break").into());
         }
-        if let Some(left) = self.relay.as_mut().filter(|_| !self.ignores_breaks) {
-            *left -= 1;
-            if *left == 0 {
-                self.relay = None;
-                self.at_scpi = true;
-                self.compiled.clear();
-                self.stack = vec![CONSOLE_STACK];
-                self.pending.clear();
-                self.reply.clear();
-            }
-        }
+        self.broke();
         Ok(())
     }
 }
@@ -810,4 +899,139 @@ fn a_z3816a_whose_time_code_holds_its_answers_is_seen_by_its_echo() {
         why.ends_with("send :PTIMe:TCODe:CONTinuous OFF before using it"),
         "{why}"
     );
+}
+
+/// A served fake, shared with the test that looks at it after: bytes
+/// pass only while the client's line agrees with the unit's, and each
+/// break the client sets is counted.
+struct Shared(Arc<Mutex<Fake>>);
+
+impl Shared {
+    /// The fake, and whether the client's `stated` line agrees with its
+    /// own.
+    fn agreeing(&self, stated: PartialSettings) -> (MutexGuard<'_, Fake>, bool) {
+        let fake = self.0.lock().expect("the fake");
+        let (baud, framing) = fake.served.as_ref().expect("served").line;
+        let agrees = agree(stated, Some(port_settings(baud, framing)));
+        (fake, agrees)
+    }
+}
+
+impl ServedPort for Shared {
+    fn send(&mut self, bytes: &[u8], stated: PartialSettings) -> std::io::Result<()> {
+        let (mut fake, agrees) = self.agreeing(stated);
+        if agrees {
+            fake.write_all(bytes)?;
+        }
+        Ok(())
+    }
+
+    fn heard(&mut self, buffer: &mut [u8], stated: PartialSettings) -> std::io::Result<usize> {
+        let (mut fake, agrees) = self.agreeing(stated);
+        if agrees {
+            return fake.read(buffer);
+        }
+        while fake.read(buffer)? > 0 {}
+        Ok(0)
+    }
+
+    fn set_break(&mut self, on: bool) -> std::io::Result<()> {
+        let mut fake = self.0.lock().expect("the fake");
+        if on {
+            fake.breaks += 1;
+        } else {
+            fake.broke();
+        }
+        Ok(())
+    }
+}
+
+/// The 9600 8N1 and 19200 7O1 of the tests over RFC 2217.
+const AT_9600_8N1: (BaudRate, Framing) = (BaudRate::B9600, Framing::EightNone);
+const AT_19200_7O1: (BaudRate, Framing) = (BaudRate::B19200, Framing::SevenOdd);
+
+/// `unit` served over RFC 2217 on a loopback port, as the simulator
+/// serves a receiver: bytes pass only while the client's line agrees
+/// with the unit's, and each break the client sets is counted.  The
+/// run's transport, connected at the console's line.
+fn serve(unit: &Arc<Mutex<Fake>>) -> Rfc2217Transport<TcpStream> {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = listener.local_addr().expect("an address").to_string();
+    let served = Arc::clone(unit);
+    thread::spawn(move || {
+        let (stream, _) = listener.accept().expect("a connection");
+        serve_rfc2217_port(stream, Shared(served))
+    });
+    let console = unit
+        .lock()
+        .expect("the fake")
+        .served
+        .as_ref()
+        .expect("served")
+        .line;
+    let settings = Settings {
+        device: Address::Rfc2217(address.clone()),
+        baud: console.0,
+        framing: console.1,
+        read_timeout: SERVED_READ,
+    };
+    Rfc2217Transport::connect(&address, &settings).expect("connected")
+}
+
+/// The transport's read timeout over RFC 2217 here.
+const SERVED_READ: Duration = Duration::from_millis(20);
+
+/// A run's timings over the loopback, where the server polls.
+fn served_config() -> Config {
+    Config {
+        timeout: Duration::from_secs(2),
+        idle: Duration::from_millis(50),
+        ..Config::default()
+    }
+}
+
+#[test]
+fn over_rfc2217_a_run_moves_the_servers_line_to_the_relays_and_latches() {
+    let unit = Arc::new(Mutex::new(
+        Fake::new("Z3801A", "3542A01548").served(AT_19200_7O1, AT_9600_8N1),
+    ));
+    let port = serve(&unit);
+    let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
+    run(
+        port,
+        &args,
+        &serial("3542A01548"),
+        served_config(),
+        AT_19200_7O1,
+    )
+    .expect("started");
+    let unit = unit.lock().expect("the fake");
+    assert_eq!(unit.compiled, CODE);
+    let served = unit.served.as_ref().expect("served");
+    assert_eq!(served.relay, Relay::Latched, "the latch got through");
+    assert_eq!(served.line, AT_9600_8N1);
+    assert_eq!(unit.breaks, 0);
+}
+
+#[test]
+fn over_rfc2217_a_relay_that_does_not_answer_is_ended_by_breaks() {
+    let unit = Arc::new(Mutex::new(
+        Fake::new("Z3801A", "3542A01548").served(AT_19200_7O1, AT_9600_8N1),
+    ));
+    unit.lock().expect("the fake").answers = false;
+    let port = serve(&unit);
+    let args = parse(&["--oncore-emu-bootloader"]).expect("arguments");
+    let why = run(
+        port,
+        &args,
+        &serial("3542A01548"),
+        served_config(),
+        AT_19200_7O1,
+    )
+    .expect_err("no answer")
+    .to_string();
+    let unit = unit.lock().expect("the fake");
+    assert_eq!(unit.breaks, 2);
+    assert!(why.contains("the unit answers at SCPI again"), "{why}");
+    assert_ne!(unit.served.as_ref().expect("served").relay, Relay::Latched);
 }

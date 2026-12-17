@@ -7,6 +7,9 @@
 //! terminal.  So each test checks what the client asked for against
 //! what the server did with the terminal, not against what it answered.
 //!
+//! A pseudo-terminal cannot carry a break, nor keep a framing, so
+//! what a break and 8E1 do there is checked by the server's answers.
+//!
 //! These servers are not this project's dependencies: a test whose
 //! server, or Python, is not installed says so and passes.  CI installs
 //! them (`.github/workflows/ci.yml`).
@@ -30,6 +33,7 @@ use rfc2217::Setting;
 use super::Rfc2217Error;
 use super::Rfc2217Transport;
 use crate::error::Error;
+use crate::transport::LineControl;
 use crate::transport::serial::Settings;
 use crate::types::BaudRate;
 use crate::types::Framing;
@@ -41,6 +45,13 @@ const SBIN: &str = "/usr/sbin";
 const START: Duration = Duration::from_secs(5);
 /// How long an echo has to come back.
 const ECHO: Duration = Duration::from_secs(2);
+/// A break's length here, passthrough's.
+const BREAK: Duration = Duration::from_millis(20);
+/// Telnet's interpret-as-command and WILL (RFC 854), and
+/// COM-PORT-OPTION (RFC 2217).
+const IAC: u8 = 255;
+const WILL: u8 = 251;
+const COM_PORT: u8 = 44;
 /// The transport's read timeout here.
 const READ_TIMEOUT: Duration = Duration::from_millis(50);
 /// The rate the client asks for first, at 8N1.
@@ -220,11 +231,33 @@ fn exercise(port: u16, terminal: &mut Terminal, framing: Framing) -> Rfc2217Tran
     terminal.expect(&format!("{FIRST} {PTY_FRAMING}"));
     echo(&mut transport, b"*IDN?\r\n\xff\x00\xfe");
     transport
-        .reconfigure(SECOND, framing)
+        .set_line(SECOND, framing)
         .expect("the server takes the new settings");
     terminal.expect(&format!("{SECOND} {PTY_FRAMING}"));
     echo(&mut transport, b"*IDN?\r\n");
     transport
+}
+
+/// The line's changes passthrough makes, on the open `transport`: a
+/// drain, and a break the server answers set and cleared.
+fn drain_and_break(transport: &mut Rfc2217Transport<TcpStream>) {
+    transport.write_all(b"*IDN?\r\n").expect("write");
+    transport.drain(Duration::ZERO).expect("a drain");
+    transport.send_break(BREAK).expect("a break");
+    assert_eq!(transport.breaks, [true, false], "the server's answers");
+}
+
+/// Connect to the server on `port` and offer COM-PORT-OPTION, setting
+/// nothing, and wait for its answer: a client that takes the line as
+/// the server gives it.
+fn connect_unset(port: u16) -> TcpStream {
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect");
+    stream.set_read_timeout(Some(ECHO)).expect("a timeout");
+    stream.write_all(&[IAC, WILL, COM_PORT]).expect("the offer");
+    let mut answer = [0u8; 64];
+    let n = stream.read(&mut answer).expect("an answer");
+    assert!(n > 0, "the server closed the connection");
+    stream
 }
 
 /// Say why a test did nothing.
@@ -264,6 +297,46 @@ fn ser2net_sets_the_line_and_passes_bytes() {
 }
 
 #[test]
+fn ser2net_takes_8e1_and_a_break_and_starts_each_connection_at_its_configuration() {
+    let Some(ser2net) = find("ser2net") else {
+        return skip("ser2net");
+    };
+    if !python(false) {
+        return skip("python3");
+    }
+    let mut terminal = Terminal::new();
+    let port = free_port();
+    let pid = Scratch::new("ser2net-8e1.pid");
+    let configuration = format!(
+        "connection: &test#  accepter: telnet(rfc2217),tcp,127.0.0.1,{port}#  \
+         connector: serialdev,{},9600n81,local",
+        terminal.path
+    );
+    let _server = Child(
+        Command::new(ser2net)
+            .args(["-n", "-u", "-P"])
+            .arg(&pid.0)
+            .arg("-Y")
+            .arg(configuration)
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("ser2net starts"),
+    );
+    let mut transport = connect(port, FIRST, Framing::EightNone);
+    transport
+        .set_line(FIRST, Framing::EightEven)
+        .expect("ser2net answers 8E1 as asked");
+    terminal.expect(&format!("{FIRST} {PTY_FRAMING}"));
+    echo(&mut transport, b"*IDN?\r\n");
+    drain_and_break(&mut transport);
+    drop(transport);
+    // The next client is at the configuration's 9600, not the last
+    // client's 19200.
+    let _next = connect_unset(port);
+    terminal.expect(&format!("{SECOND} {PTY_FRAMING}"));
+}
+
+#[test]
 fn sredird_sets_the_line_and_passes_bytes() {
     let (Some(sredird), Some(socat)) = (find("sredird"), find("socat")) else {
         return skip("sredird or socat");
@@ -293,13 +366,56 @@ fn sredird_sets_the_line_and_passes_bytes() {
     // sredird answers with what the terminal reports, and so 7O1 with
     // the pseudo-terminal's 8N: the transport refuses that, naming both.
     let error = transport
-        .reconfigure(SECOND, Framing::SevenOdd)
+        .set_line(SECOND, Framing::SevenOdd)
         .expect_err("a pseudo-terminal cannot take 7O1");
     let Error::Rfc2217(Rfc2217Error::Mismatched { answers, .. }) = error else {
         panic!("{error:?}");
     };
     let refused: Vec<_> = answers.iter().map(|answer| answer.setting).collect();
     assert_eq!(refused, [Setting::DataBits, Setting::Parity], "{answers:?}");
+}
+
+#[test]
+fn sredird_takes_a_break_and_starts_each_connection_at_the_devices_own() {
+    let (Some(sredird), Some(socat)) = (find("sredird"), find("socat")) else {
+        return skip("sredird or socat");
+    };
+    if !python(false) {
+        return skip("python3");
+    }
+    let mut terminal = Terminal::new();
+    let before = terminal.settings();
+    let port = free_port();
+    let lock = Scratch::new("sredird-break.lock");
+    let _server = Child(
+        Command::new(socat)
+            .arg(format!("TCP-LISTEN:{port},bind=127.0.0.1,reuseaddr,fork"))
+            .arg(format!(
+                "EXEC:{} 0 {} {}",
+                sredird.display(),
+                terminal.path,
+                lock.0.display()
+            ))
+            .spawn()
+            .expect("socat starts"),
+    );
+    let mut transport = connect(port, SECOND, Framing::EightNone);
+    terminal.expect(&format!("{SECOND} {PTY_FRAMING}"));
+    drain_and_break(&mut transport);
+    // sredird answers parity with what the terminal reports, so 8E1 on
+    // a pseudo-terminal is refused as 7O1 is.
+    let error = transport
+        .set_line(SECOND, Framing::EightEven)
+        .expect_err("a pseudo-terminal cannot take 8E1");
+    assert!(
+        matches!(error, Error::Rfc2217(Rfc2217Error::Mismatched { .. })),
+        "{error:?}"
+    );
+    drop(transport);
+    // Each connection is its own sredird, which puts the device back as
+    // it found it.
+    let _next = connect_unset(port);
+    terminal.expect(&before);
 }
 
 #[test]
@@ -324,5 +440,6 @@ fn pyserial_sets_the_line_and_passes_bytes() {
     let _server = Child(child);
     // 8N1 throughout: pyserial fails to set seven data bits on a
     // pseudo-terminal (tcsetattr refuses it) and drops the connection.
-    exercise(port, &mut terminal, Framing::EightNone);
+    let mut transport = exercise(port, &mut terminal, Framing::EightNone);
+    drain_and_break(&mut transport);
 }

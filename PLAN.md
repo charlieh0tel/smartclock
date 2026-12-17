@@ -1625,6 +1625,25 @@ it beside the page.  Its lines take the keys' path, queued whole and
 put on the port at the end of a slice, and are traced as `console`
 records a script's `send` replays.
 
+### The emulator as an equivalence oracle
+
+A firmware written anew for a receiver is compared with HP's by running
+both under the emulator from one script and seed, a program parsing
+the records on standard error, so what it compares is records: ASCII
+`key=value` lines of a fixed field order, an interface like the
+indicators' (docs/emulator.md, "Tracing").
+
+- `--trace truth` gives the oscillator's phase against board time,
+  its `y` and its DAC word each board second, since the edges the
+  board shows fall on its 59.6 ns cycles and cannot show a loop's
+  picoseconds.  The phase is the model's exact integral, rounded once
+  to the picosecond; `y` is printed exactly, from the model's 1e-18
+  units, so two runs compare as text.  The records are read from the
+  oscillator's history after the board has passed their second, not
+  made by ending a slice there, so turning them on moves nothing in
+  the run and pacing does not move them.  mc683xx alone: Unicorn is
+  frozen.
+
 ### The FPGA designs as netlists
 
 `tools/fpga/` decodes the XC3042 bitstreams through the XC3000 viewer

@@ -13,6 +13,10 @@ use std::io::Write;
 use std::sync::OnceLock;
 
 use crate::board::Reset;
+#[cfg(feature = "mc683xx")]
+use crate::board::ocxo::RATE_EXPONENT;
+#[cfg(feature = "mc683xx")]
+use crate::board::ocxo::Truth as Oscillator;
 use crate::board::time::CPU_HZ;
 use crate::board::time::Cycles;
 
@@ -251,6 +255,51 @@ impl fmt::Display for Restart {
     }
 }
 
+/// `units` x 10^`exponent` exactly in e-notation: its digits, the point
+/// after the first, trailing zeros dropped; `0e0` for none.
+#[cfg(feature = "mc683xx")]
+fn scientific(units: i128, exponent: i32) -> String {
+    if units == 0 {
+        return "0e0".to_owned();
+    }
+    let sign = if units < 0 { "-" } else { "" };
+    let digits = units.unsigned_abs().to_string();
+    let (first, rest) = digits.split_at(1);
+    let rest = rest.trim_end_matches('0');
+    let point = if rest.is_empty() { "" } else { "." };
+    // an i128's digits are far fewer than i32's
+    let exponent = exponent + (digits.len() - 1) as i32;
+    format!("{sign}{first}{point}{rest}e{exponent}")
+}
+
+/// The oscillator on a second of the board's time (`board/ocxo.rs`,
+/// `Truth`).
+#[cfg(feature = "mc683xx")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Truth {
+    /// When, on the chip's clocks.
+    pub(crate) at: Cycles,
+    /// When, board time since the power-up, picoseconds.
+    pub(crate) time: u64,
+    /// The oscillator there.
+    pub(crate) truth: Oscillator,
+}
+
+#[cfg(feature = "mc683xx")]
+impl fmt::Display for Truth {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "truth cycle={} time={} phase={} y={} dac={:#06x}",
+            self.at.0,
+            self.time,
+            self.truth.phase,
+            scientific(self.truth.y, RATE_EXPONENT),
+            self.truth.word
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
@@ -261,7 +310,11 @@ mod tests {
     use super::Position;
     use super::Restart;
     use super::Stopped;
+    #[cfg(feature = "mc683xx")]
+    use super::Truth;
     use crate::board::Reset;
+    #[cfg(feature = "mc683xx")]
+    use crate::board::ocxo::Truth as Oscillator;
     use crate::board::time::Cycles;
 
     /// The lines the sink was given, in the test that gives it.
@@ -361,6 +414,30 @@ mod tests {
             cause: Reset::Watchdog,
         };
         assert_eq!(reset.to_string(), "reset cycle=5 cause=Watchdog");
+    }
+
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn a_truth_record_gives_y_exactly() {
+        let truth = |y| {
+            Truth {
+                at: Cycles(16_777_216),
+                time: 1_000_000_000_000,
+                truth: Oscillator {
+                    phase: -42,
+                    y,
+                    word: 0x8000,
+                },
+            }
+            .to_string()
+        };
+        assert_eq!(
+            truth(10_010_000_000),
+            "truth cycle=16777216 time=1000000000000 phase=-42 y=1.001e-8 dac=0x8000"
+        );
+        assert!(truth(0).contains(" y=0e0 "));
+        assert!(truth(-1).contains(" y=-1e-18 "));
+        assert!(truth(-123_456).contains(" y=-1.23456e-13 "));
     }
 
     #[test]

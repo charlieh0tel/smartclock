@@ -1,0 +1,225 @@
+//! The truth record (docs/emulator.md, "Tracing"): the oscillator's
+//! phase against the board's time, its frequency and its EFC DAC's
+//! word, each second of board time, on the 58503A 3704 run
+//! deterministically.  On the default core, so only with `mc683xx`.
+
+#![cfg(feature = "mc683xx")]
+
+mod common;
+
+use common::CPU_HZ;
+use common::HP58503A;
+use common::Output;
+use common::Scratch;
+use common::answer;
+use common::run_receiver;
+use common::script;
+
+/// The session: the EFC asked for once the boot has set it.
+const SESSION: &str = "# the EFC
+at 12
+send :DIAGnostic:ROSCillator:EFControl:ABSolute?
+expect scpi >\\x20 within 5
+";
+
+/// The run's length, board seconds.
+const SECONDS: u64 = 20;
+
+/// The oscillator's offset at the EFC's middle and its gain, an EFC
+/// count, the run's own, so that `y` is known from the word.
+const OFFSET: f64 = 1e-8;
+const GAIN: f64 = 4e-13;
+const OSCILLATOR: [&str; 4] = ["--ocxo-offset", "1e-8", "--ocxo-efc-gain", "4e-13"];
+
+/// The EFC's counts a DAC step, and the DAC's middle.
+const COUNTS_PER_STEP: f64 = 16.0;
+const MIDDLE: u16 = 0x8000;
+
+/// The dither `efc_write_dithered` adds to the EFC before its top 16 bits
+/// go to the DAC, counts: up to 39 up and, from the byte past its table,
+/// 78 down (firmware/quirks.md, "Reads past a table").
+const DITHER_UP: i64 = 39;
+const DITHER_DOWN: i64 = 78;
+
+/// Picoseconds a second.
+const PICOSECONDS_PER_SECOND: u64 = 1_000_000_000_000;
+
+/// How long before a record the last EFC transfer must be for the
+/// record's word to be that transfer's: a millisecond, far past a
+/// transfer and its strobe, far short of the firmware's 10 ms between
+/// writes.
+const QUIET: u64 = CPU_HZ / 1000;
+
+/// A truth record's fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Truth {
+    cycle: u64,
+    time: u64,
+    phase: i64,
+    y: f64,
+    dac: u16,
+}
+
+/// The truth record `line` holds, if it is one, its fields checked in
+/// their order.
+fn truth(line: &str) -> Option<Truth> {
+    let fields = line.strip_prefix("smartclock-emu: truth ")?;
+    let values: Vec<&str> = fields
+        .split(' ')
+        .zip(["cycle", "time", "phase", "y", "dac"])
+        .map(|(field, key)| {
+            field
+                .strip_prefix(key)
+                .and_then(|rest| rest.strip_prefix('='))
+                .unwrap_or_else(|| panic!("{key} in its place: {line}"))
+        })
+        .collect();
+    assert_eq!(values.len(), 5, "{line}");
+    let dac = values[4].strip_prefix("0x").expect("a hexadecimal word");
+    assert_eq!(dac.len(), 4, "{line}");
+    Some(Truth {
+        cycle: values[0].parse().expect("a cycle"),
+        time: values[1].parse().expect("a time"),
+        phase: values[2].parse().expect("a phase"),
+        y: values[3].parse().expect("a frequency"),
+        dac: u16::from_str_radix(dac, 16).expect("a word"),
+    })
+}
+
+/// The truth records in `trace`.
+fn truths(trace: &[String]) -> Vec<Truth> {
+    trace.iter().filter_map(|line| truth(line)).collect()
+}
+
+/// The session's run under `name`, tracing `traced`, with `options`.
+fn session(name: &str, traced: &str, options: &[&str]) -> Output {
+    let eeprom = Scratch::new(name);
+    let script = script(name, SESSION);
+    let path = script.0.to_str().expect("a path");
+    let limit = SECONDS.to_string();
+    let (transcript, trace) = run_receiver(
+        HP58503A,
+        &eeprom.0,
+        &[
+            &["--script", path, "--stop-after", &limit, "--trace", traced],
+            options,
+        ]
+        .concat(),
+    );
+    // the ports' lines name the ports the system chose
+    let trace = trace
+        .into_iter()
+        .filter(|line| !line.contains(" port on "))
+        .collect();
+    (transcript, trace)
+}
+
+/// A record each second from the power-up, on the second, the first
+/// before the firmware has written the DAC; its word the EFC's the
+/// firmware asked for, and the one the last QSPI transfer to the DAC
+/// gave; `y` the configured offset and gain's at that word.  The run
+/// is the same twice, and the records move nothing else in it.
+#[test]
+fn the_truth_is_the_oscillators_each_second() {
+    let (transcript, trace) = session("truth-1", "truth,qspi", &OSCILLATOR);
+    let records = truths(&trace);
+    let times: Vec<u64> = records.iter().map(|record| record.time).collect();
+    let seconds: Vec<u64> = (0..=SECONDS)
+        .map(|second| second * PICOSECONDS_PER_SECOND)
+        .collect();
+    assert_eq!(times, seconds);
+    let first = records[0];
+    assert_eq!((first.cycle, first.phase, first.dac), (0, 0, MIDDLE));
+
+    for record in &records {
+        let efc = GAIN * COUNTS_PER_STEP * (f64::from(record.dac) - f64::from(MIDDLE));
+        assert!((record.y - (OFFSET + efc)).abs() < 1e-17, "{record:?}");
+    }
+    assert!(
+        records.iter().any(|record| record.dac != MIDDLE),
+        "the firmware moves the EFC"
+    );
+
+    let transfers: Vec<(u64, u16)> = trace
+        .iter()
+        .filter_map(|line| line.strip_prefix("mc68331: qspi cycle="))
+        .filter(|fields| fields.contains(" pcs=0x7 "))
+        .map(|fields| {
+            let (cycle, rest) = fields.split_once(' ').expect("fields");
+            let out = rest
+                .split(' ')
+                .find_map(|field| field.strip_prefix("out=0x"))
+                .expect("a word out");
+            (
+                cycle.parse().expect("a cycle"),
+                u16::from_str_radix(out, 16).expect("a word"),
+            )
+        })
+        .collect();
+    let quiet = records
+        .iter()
+        .filter_map(|record| {
+            let last = transfers
+                .iter()
+                .rev()
+                .find(|(cycle, _)| *cycle < record.cycle)?;
+            (record.cycle - last.0 > QUIET).then_some((record, last.1))
+        })
+        .inspect(|(record, word)| assert_eq!(record.dac, *word, "{record:?}"))
+        .count();
+    assert!(quiet >= 10, "{quiet} records at a quiet moment");
+
+    let transcript = String::from_utf8_lossy(&transcript);
+    let efc: i64 = answer(&transcript, ":DIAGnostic:ROSCillator:EFControl:ABSolute?")
+        .trim_start_matches('+')
+        .parse()
+        .expect("the EFC");
+    let at_query = records[12];
+    let word = i64::from(at_query.dac) * COUNTS_PER_STEP as i64;
+    assert!(
+        (efc - DITHER_DOWN - (COUNTS_PER_STEP as i64 - 1)..=efc + DITHER_UP).contains(&word),
+        "{efc} and {at_query:?}"
+    );
+
+    let (transcript_again, trace_again) = session("truth-2", "truth,qspi", &OSCILLATOR);
+    assert!(transcript == String::from_utf8_lossy(&transcript_again));
+    assert!(trace == trace_again, "the traces differ");
+
+    let (untraced_transcript, untraced) = session("truth-3", "qspi", &OSCILLATOR);
+    assert!(transcript == String::from_utf8_lossy(&untraced_transcript));
+    let without: Vec<&String> = trace.iter().filter(|line| truth(line).is_none()).collect();
+    assert!(
+        without == untraced.iter().collect::<Vec<_>>(),
+        "the truth records moved the run"
+    );
+}
+
+/// The phase is `y` integrated: with no gain, the word moves nothing,
+/// and the white noise's draws change `y` only on the second, so that
+/// each second's phase moves by that second's `y`, to its rounding.
+#[test]
+fn the_phase_integrates_y() {
+    let (_, trace) = session(
+        "truth-integral",
+        "truth",
+        &[
+            "--ocxo-offset",
+            "1e-8",
+            "--ocxo-efc-gain",
+            "0",
+            "--ocxo-white-fm",
+            "1e-10",
+        ],
+    );
+    let records = truths(&trace);
+    assert_eq!(records.len() as u64, SECONDS + 1);
+    for pair in records.windows(2) {
+        let moved = pair[1].phase - pair[0].phase;
+        let integral = pair[0].y * PICOSECONDS_PER_SECOND as f64;
+        assert!((moved as f64 - integral).abs() <= 1.0, "{pair:?}");
+    }
+    assert!(
+        records.windows(2).all(|pair| pair[0].y != pair[1].y),
+        "the noise moves y each second"
+    );
+}

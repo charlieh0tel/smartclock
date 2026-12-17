@@ -13,9 +13,14 @@ the sentence must be in the document exactly once, its whitespace
 folded; the table of the pins the Z3809A's and the 58503A's FPGA designs
 configure differently and the table of the time-stamp paths, each
 between its marker comments, are generated and must match.  It also
-holds the code the document reads to the bytes it cites.  VIEWER_HTML_DIR
+holds the code the document reads to the bytes it cites, and the FPGA
+logic it reads to the netlist tools/fpga/netlist.py writes from the
+decode, whose counts are tools/fpga/netstats.py's; and it runs that
+netlist in Icarus Verilog under tools/firmware/figures_z3809a_tb.v for
+the figures the document marks simulated.  VIEWER_HTML_DIR
 is the XC3000 viewer's html/ folder at the pinned commit
-(tools/fpga/decoder.mk), which tools/fpga/iobdump.js reads; SMARTCLOCK_CLI
+(tools/fpga/decoder.mk), which tools/fpga/iobdump.js and
+tools/fpga/netdump.sh read; SMARTCLOCK_CLI
 is the built smartclock-cli, whose dump-pforth and dump-scpi read the
 images; tools/firmware/image_diff.py, which needs m68k-linux-gnu
 binutils, matches the Z3801A 3543 to this image.  `make
@@ -78,6 +83,67 @@ DESIGNS = {
     'z3817a.bit': "Z3817A's",
 }
 NUMBERS = {6: 'six', 9: 'nine', 10: 'ten', 12: 'twelve'}
+
+# The decode, the netlist and its simulation: the tools, the model, the
+# testbench and the module name it instantiates.
+NETDUMP = ROOT / 'tools/fpga/netdump.sh'
+NETLIST = ROOT / 'tools/fpga/netlist.py'
+NETSTATS = ROOT / 'tools/fpga/netstats.py'
+MODEL = ROOT / 'tools/fpga/xc3000.v'
+TESTBENCH = ROOT / 'tools/firmware/figures_z3809a_tb.v'
+MODULE = 'z3809a_fpga'
+PACKAGE = 'PLCC84'
+# The logic blocks the document reads: each one's equations as
+# netlist.py's comment gives them, its whitespace folded, and the nets on
+# the inputs the document names and the settings it relies on.  FL.X is register 2's write strobe (the
+# select's strobe, EK.X, with ADDR1, PAD33, High and ADDR0 and ADDR2,
+# PAD32 and PAD35, Low); PAD29, PAD34, PAD36, PAD38 and PAD40 are DATA
+# bits 0, 2, 3, 4 and 5 (P71, P67, P65, P62, P60).
+LOGIC = {
+    'FL': ('mode FG, F = A * B * ~C * ~E G = A * ~B * ~C * E',
+           {'A': 'EK_X', 'B': 'PAD33_I', 'C': 'PAD35_I', 'E': 'PAD32_I'}),
+    'FC': ('mode F, F = A * B + A * QY + ~B * QY', {'A': 'PAD29_I', 'B': 'FL_X'}),
+    'GC': ('mode FG, F = B * QX + QX * ~D + B * D G = A * QY + A * D + QY * ~D',
+           {'A': 'PAD36_I', 'B': 'PAD34_I', 'D': 'FL_X'}),
+    'HC': ('mode F, F = ~A * QY + A * D', {'A': 'FL_X', 'D': 'PAD38_I'}),
+    'JE': ('mode FG, F = A * QX + A * E + QX * ~E G = B * QX + QX * D',
+           {'A': 'PAD40_I', 'B': 'JD_X', 'D': 'HG_Y', 'E': 'FL_X'}),
+    # KD.QX is HI.X a clock late, KD.Y the first clock of FC.QY.
+    'KD': ('mode FG, F = B G = B * ~QY', {'B': 'FC_Y', 'DI': 'HI_X', 'X_DATA': '"DI"', 'Y_DATA': '"F"'}),
+    'LC': ('mode FG, F = QX * ~QY + ~QX * QY G = ~QY', {'EC': 'LE_Y', 'RD': 'KD_Y', 'USE_EC': '1', 'USE_RD': '1'}),
+    'LD': ('mode F, F = ~B * ~C', {'B': 'LC_X', 'C': 'LC_Y'}),
+    'LE': ('mode F, F = A * ~B', {'A': 'HI_X', 'B': 'KD_X'}),
+    'KF': ('mode F, F = A * B + A * ~C * D * E',
+           {'A': 'JE_X', 'B': 'KE_X', 'C': 'KD_X', 'D': 'LD_Y', 'E': 'HI_X'}),
+    'KB': ('mode FG, F = ~QX G = QX * ~QY + ~QX * QY', {'EC': 'HG_Y', 'RD': 'KE_X', 'USE_EC': '1', 'USE_RD': '1'}),
+    'KC': ('mode FG, F = ~A * QX + QX * ~E + A * ~QX * E '
+           'G = ~A * QY + ~QX * QY + QY * ~E + A * QX * ~QY * E',
+           {'A': 'KB_X', 'E': 'KB_Y', 'EC': 'HG_Y', 'RD': 'KE_X', 'USE_EC': '1', 'USE_RD': '1'}),
+    'JC': ('mode F, F = A * C + B * C + C * D + C * E',
+           {'A': 'KB_X', 'B': 'KB_Y', 'D': 'KC_Y', 'E': 'KC_X'}),
+    'JD': ('mode F, F = ~QX * E + ~A * ~B * QX + ~B * QX * ~D', {'B': 'JC_X', 'E': 'HG_Y'}),
+}
+# Register 2's write strobe, and the nets no logic block may read with it:
+# DATA bit 1 (P70), the image's flag 6.
+STROBE_2 = 'FL_X'
+UNLOADED_WITH_STROBE = 'PAD30_I'
+# The output pins the document reads: each one's source net, whether its
+# I/O block registers it and whether it inverts it.
+OUTPUTS = {
+    'P35': ('PAD91_I', 0, 1), 'P37': ('GC_X', 0, 0), 'P38': ('GC_Y', 0, 0), 'P39': ('HC_Y', 0, 0),
+    'P41': ('JE_Y', 1, 0), 'P45': ('KF_X', 1, 0), 'P72': ('HJ_Y', 0, 0),
+    'P78': ('HI_X', 1, 0), 'P83': ('HI_X', 1, 0),
+}
+# What the testbench prints: an edge, its time in ns, the pin and level;
+# a read, its time, the register and the byte.
+EDGE = re.compile(r'^([0-9.]+) (P41|P72) ([01])$')
+READ = re.compile(r'^([0-9.]+) read ([0-9a-f]{2}) ([0-9a-f]{2})$')
+# Registers 0x11 to 0x13: the units, tens and hundreds of the number
+# 0x47a12 makes, each in a high nibble.
+DIGITS = {0x11: 1, 0x12: 10, 0x13: 100}
+MILLISECOND = 1e6
+# P41's long pulse: one in this many.
+FRAMES = 16
 
 # fpga_bit_table in each image: four bytes an entry, the register and
 # its mask first (docs/firmware/counter.md).
@@ -395,6 +461,7 @@ def check_fpga(image, document, viewer):
         bitstream_file = pathlib.Path(folder) / 'z3809a.bit'
         bitstream_file.write_bytes(bitstream)
         ours = iob_blocks(viewer, bitstream_file)
+        check_netlist(document, viewer, bitstream_file)
     theirs = iob_blocks(viewer, BITSTREAM_3704)
     if ours is None or theirs is None:
         return
@@ -411,6 +478,139 @@ def check_fpga(image, document, viewer):
     document.need(f'the design drives {NUMBERS[len(driven)]} pins the 58503A\'s leaves unused, '
                   f'{", ".join(driven[:-1])} and {driven[-1]}, and leaves undriven '
                   f'{" and ".join(undriven)}, which the 58503A\'s drives')
+
+
+def run(command, what):
+    """A tool's standard output, or None and a fault."""
+    result = subprocess.run([str(part) for part in command], capture_output=True, text=True)
+    if result.returncode != 0:
+        fault(f'{what} failed: {result.stderr.strip()}')
+        return None
+    return result.stdout
+
+
+def netlist_blocks(verilog):
+    """Each logic block's equations, folded, and its settings and the net
+    on each input."""
+    blocks = {}
+    for match in re.finditer(r'^ {4}// ([A-L]{2}): (mode .*?)\n {4}xc3000_clb #\((.*?)\) \1 \((.*?)\);',
+                             verilog, re.S | re.M):
+        name, equations, settings, ports = match.groups()
+        blocks[name] = (' '.join(equations.replace('//', ' ').split()),
+                        dict(re.findall(r'\.(\w+)\(([^)]*)\)', settings + ports)))
+    return blocks
+
+
+def netlist_outputs(verilog):
+    """Each output pin's source net and its I/O block's register and inversion."""
+    outputs = {}
+    for match in re.finditer(r'// PAD\d+: pin (P\d+).*?\n(.*?)\);', verilog, re.S):
+        pin, body = match.groups()
+        settings = dict(re.findall(r'\.(\w+)\(([^)]*)\)', body))
+        if settings.get('OUT_ENABLE') == '1':
+            outputs[pin] = (settings['O'], int(settings['OUT_REGISTERED']), int(settings['OUT_INVERT']))
+    return outputs
+
+
+def check_logic(verilog):
+    blocks = netlist_blocks(verilog)
+    for name, (equations, inputs) in LOGIC.items():
+        if name not in blocks:
+            fault(f'the netlist has no logic block {name}')
+            continue
+        theirs, ports = blocks[name]
+        if theirs != equations or any(ports.get(pin) != net for pin, net in inputs.items()):
+            fault(f'{name} is not as the document reads it: {theirs}, {ports}')
+    if any(UNLOADED_WITH_STROBE in ports.values() for _, ports in blocks.values()
+           if STROBE_2 in ports.values()):
+        fault(f'a block reads {UNLOADED_WITH_STROBE} with register 2\'s strobe')
+    outputs = netlist_outputs(verilog)
+    for pin, source in OUTPUTS.items():
+        if outputs.get(pin) != source:
+            fault(f'{pin} is driven by {outputs.get(pin)}, not {source}')
+
+
+def edges(lines, pin):
+    """A pin's rising edges and each pulse's length, in ns."""
+    rises, lengths = [], []
+    for time, name, level in lines:
+        if name != pin:
+            continue
+        if level == '1':
+            rises.append(time)
+        elif rises:
+            lengths.append(time - rises[-1])
+    return rises, lengths
+
+
+def one_period(rises, pin):
+    periods = {round(later - earlier) for earlier, later in zip(rises, rises[1:])}
+    if len(periods) != 1:
+        fault(f'{pin}\'s periods vary: {sorted(periods)}')
+        return 0
+    return periods.pop()
+
+
+def check_simulation(document, verilog_file):
+    with tempfile.TemporaryDirectory() as folder:
+        bench = pathlib.Path(folder) / 'bench'
+        if run(['iverilog', '-g2005', '-Wall', '-o', bench, MODEL, verilog_file, TESTBENCH],
+               'iverilog') is None:
+            return
+        output = run(['vvp', '-n', bench], 'the simulation')
+    if output is None:
+        return
+    lines = [(float(time), pin, level) for time, pin, level in
+             (match.groups() for match in map(EDGE.match, output.splitlines()) if match)]
+    rises, lengths = edges(lines, 'P41')
+    period = one_period(rises, 'P41')
+    if len(lengths) < FRAMES or len({round(length) for length in lengths}) != 2:
+        fault(f'P41\'s pulses are not of two lengths over {FRAMES}: {lengths}')
+        return
+    short, long = round(lengths[0]), round(lengths[FRAMES - 1])
+    if [index for index, length in enumerate(lengths) if round(length) == long] != [FRAMES - 1]:
+        fault(f'P41\'s long pulse is not the {FRAMES}th alone')
+    document.need(f'P41 rises every {period:,} ns, its pulses {short:,} ns long, but the sixteenth\'s, '
+                  f'at {round(rises[FRAMES - 1] / MILLISECOND)} ms, {long:,} ns')
+    p72 = one_period(edges(lines, 'P72')[0], 'P72')
+    document.need(f'P72 rises every {p72:,} ns')
+    # The millisecond count's phase: P72 rises as it steps.
+    phase = edges(lines, 'P72')[0][0] % p72
+    # Each pass of the three reads: when each took its byte, and the number.
+    passes = []
+    for match in map(READ.match, output.splitlines()):
+        if match:
+            time, register, value = match.groups()
+            if int(register, 16) == min(DIGITS):
+                passes.append(([], 0))
+            times, number = passes[-1]
+            times.append(float(time))
+            passes[-1] = (times, number + (int(value, 16) >> 4) * DIGITS[int(register, 16)])
+    if not passes or any(int((time - phase) // MILLISECOND) != number
+                         for times, number in passes for time in times):
+        fault(f'registers 0x11 to 0x13 do not read the milliseconds: {passes}')
+    document.need('in their high nibbles, the units, tens and hundreds of the milliseconds the divider '
+                  'has counted')
+
+
+def check_netlist(document, viewer, bitstream_file):
+    """The decode's counts, the logic the document reads, and its simulation."""
+    decode = run([NETDUMP, viewer, bitstream_file, PACKAGE], 'netdump.sh')
+    if decode is None:
+        return
+    decode_file = bitstream_file.with_suffix('.json')
+    decode_file.write_text(decode)
+    stats = run(['python3', '-I', NETSTATS, decode_file], 'netstats.py')
+    verilog = run(['python3', '-I', NETLIST, decode_file, '--module', MODULE], 'netlist.py')
+    if stats is None or verilog is None:
+        return
+    counts = dict(line.split(' ', 1) for line in stats.splitlines())
+    document.need(f'the design uses {counts["clb_used"]} of the XC3042\'s {counts["clb_total"]} logic '
+                  f'blocks, with {counts["flipflops"]} flip-flops, and {counts["iob_used"]} I/O blocks')
+    check_logic(verilog)
+    verilog_file = bitstream_file.with_suffix('.v')
+    verilog_file.write_text(verilog)
+    check_simulation(document, verilog_file)
 
 
 def check_eeprom(eeprom, document):

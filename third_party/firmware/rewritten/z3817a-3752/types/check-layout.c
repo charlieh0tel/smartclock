@@ -1113,7 +1113,7 @@ CHECK_FIELD(alarm_text_cursor, severity, -2 - -6);
 
 CHECK_FIELD(alarm_text_node, entries, 0x3a3bc - 0x3a3ba);
 
-/* port_error_reports at 0x1030a0, as sci_scpi_session_init fills it:
+/* sci_scpi_error_reports at 0x1030a0, as sci_scpi_session_init fills it:
  * the masks at +0, +4, +8 and +0xc, the conditions at +2 to +0xe
  * (0x39686 to 0x396ae) */
 CHECK_SIZE(port_error_report, 4);

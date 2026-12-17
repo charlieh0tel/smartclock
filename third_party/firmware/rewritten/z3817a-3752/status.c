@@ -264,7 +264,7 @@ uint32_t sci_scpi_status_report(int16_t code) {
     message = 0;
   }
   /* The message is the error queue entry's value. */
-  status_set_bit(scpi_status_model, code, (int32_t)message);
+  status_set_bit(sci_scpi_status_model, code, (int32_t)message);
   return 0;
 }
 
@@ -330,11 +330,11 @@ void status_report_from(int16_t code, request_source source) {
 static const char STATUS_DUART_B_PORT = 2;
 
 /* The status model of the SCI, port 1, and of port 2, the Z3815A's
- * DUART channel B, both scpi_status_model; for another port the port
+ * DUART channel B, both sci_scpi_status_model; for another port the port
  * less 2, what the switch leaves in D0 (0x3fde8). */
 status_model* port_status_model(char port) {
   if (port == SCPI_PORT_SCI || port == STATUS_DUART_B_PORT) {
-    return scpi_status_model;
+    return sci_scpi_status_model;
   }
   return (status_model*)(int32_t)(port - STATUS_DUART_B_PORT);
 }
@@ -342,10 +342,10 @@ status_model* port_status_model(char port) {
 /* The Standard Event register's positive filter (0x3ff44). */
 static const uint32_t STATUS_STANDARD_EVENT_POSITIVE = 0xbc;
 
-/* Builds the status model, keeps it as scpi_status_model too, sets its
+/* Builds the status model, keeps it as sci_scpi_status_model too, sets its
  * registers up from status_register_layouts and the saved enables, and
  * marks the status system ready; status_create's error (0x3fed0).  The
- * 58503A's, the session's port object the SCI's.  scpi_status_model is
+ * 58503A's, the session's port object the SCI's.  sci_scpi_status_model is
  * set even when status_create fails. */
 uint32_t status_init(void) {
   static const uint8_t STANDARD_EVENT_REGISTER = 1;
@@ -355,7 +355,7 @@ uint32_t status_init(void) {
       status_create(&status_object, STATUS_REGISTERS, STATUS_ERROR_QUEUE_ROOM,
                     sci_status_conditions, 0);
 
-  scpi_status_model = status_object;
+  sci_scpi_status_model = status_object;
   if (error != 0) {
     return error;
   }

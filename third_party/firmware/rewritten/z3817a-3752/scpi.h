@@ -5,9 +5,9 @@
  * with the pForth console, one at a time (docs/firmware/z3817a-3752.md,
  * "The ports"), where the Z3815A runs two, on DUART channel B and the SCI.
  * Its session's cells are the Z3815A's sessions' layout: the echo text
- * (scpi_echo_text, 0x102fa0), port_error_reports, the prompt setting,
+ * (scpi_echo_text, 0x102fa0), sci_scpi_error_reports, the prompt setting,
  * the last input, the repeat, the status byte and its enable, the line and
- * its pointers, the prompt text and the echo's length (scpi_echo_length,
+ * its pointers, the prompt text and the echo's length (sci_scpi_echo_length,
  * 0x1031cd).  The installer is the Z3815A's byte for byte, its port layer
  * the SCI's alone too. */
 

@@ -4332,7 +4332,7 @@ IMAGE_GIVEN_CASES = {
     # the console; and its installer's copy none of the base's, as the
     # Z3815A's, whose installer it is byte for byte
     "z3817a-3752": {
-        "console_port_read": [{PRESETS: {"scpi_input_next": 2, "scpi_input_end": 1}}],
+        "console_port_read": [{PRESETS: {"sci_scpi_input_next": 2, "sci_scpi_input_end": 1}}],
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3817A),
         "log_event": LOG_EVENT_CASES,
@@ -4343,7 +4343,7 @@ IMAGE_GIVEN_CASES = {
     # messages for gps_request_build (GPS_MESSAGES_Z3816A), and its oven
     # test and report about its limit (oven_warm_cases)
     "z3816a-4001": {
-        **console_port_read_cases("sci"),
+        **console_port_read_cases("sci", "sci_scpi_input"),
         "log_event": LOG_EVENT_CASES,
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3816A),
         **oven_warm_cases(ADC_OSCILLATOR_CURRENT, OSCILLATOR_CURRENT_WARM_Z3816A, OSCILLATOR_CURRENT_STEP),

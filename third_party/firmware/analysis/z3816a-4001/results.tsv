@@ -271,7 +271,7 @@ error_message_lookup	message	NULL for none
 # services/status's setup, presets, reports and summary (rewritten/status.c)
 status_init	error	0, or status_create's
 status_preset_register	accepted	1, or 0 for a source other than 0
-status_report	error	always 0
+sci_scpi_status_report	error	always 0
 status_hardware_condition	condition	:STATus:OPERation:HARDware's condition word
 scpi_interpret	error
 scpi_call_handler	error	the handler's, or -56 for no room for the response
@@ -290,7 +290,7 @@ float_identity	value
 scpi_input_source	zero
 scpi_query_failed	error	always 0
 rtcm_supported	supported	0
-scpi_session_init	port	the console port's object
+sci_scpi_session_init	port	the console port's object
 scpi_console_port	port	the console port's object, 0x29e18
 scpi_console_return_zero	zero
 scpi_console_read	count	the characters read

@@ -912,7 +912,7 @@ primary	function	relocated	masked	0x38fec	scpi_prompt_set	applications/scpi/port
 primary	function	relocated	masked	0x38ff6	scpi_prompt_get	applications/scpi/port	8	0x386bc	8		
 primary	function	relocated	masked	0x38ffe	scpi_console_port	applications/scpi/port	8	0x386c4	8		
 primary	function	relocated	masked	0x39006	scpi_prompt	applications/scpi/port	52	0x386cc	52		
-primary	function	relocated	masked	0x3903a	scpi_session_init	applications/scpi/engine	116	0x38700	116		
+primary	function	relocated	masked	0x3903a	sci_scpi_session_init	applications/scpi/engine	116	0x38700	116		
 primary	function	relocated	masked	0x390ae	scpi_session_close	applications/scpi/engine	8	0x38774	8		
 primary	function	identical	exact	0x390b6	scpi_console_return_zero	applications/scpi/port	4	0x3877c	4		
 primary	function	relocated	masked	0x390ba	scpi_console_read	applications/scpi/port	56	0x38780	56		
@@ -946,7 +946,7 @@ primary	function	relocated	masked	0x39552	pllc_request_c	applications/scpi/reque
 primary	function	relocated	masked	0x3958e	pllc_request_d	applications/scpi/requests	52	0x38c78	52		
 primary	function	relocated	masked	0x395c2	pllc_request_e	applications/scpi/requests	58	0x38cac	58		
 primary	function	relocated	masked	0x395fc	scpi_task_run	applications/scpi/engine	266	0x38ce6	266		
-primary	function	relocated	masked	0x39706	scpi_task	applications/scpi/engine	44	0x38df0	44		
+primary	function	relocated	masked	0x39706	sci_scpi_task	applications/scpi/engine	44	0x38df0	44		
 primary	function	relocated	masked	0x39732	scpi_task_create	applications/scpi/engine	122	0x38e1c	122		
 primary	function	relocated	masked	0x397e8	scpi_set_common_CLS	applications/scpi/handlers/common	50	0x39470	50		
 primary	function	missing		0x3981a	scpi_query_CALA	applications/scpi/handlers/stubs	18				
@@ -1062,7 +1062,7 @@ primary	function	relocated	masked	0x3b69a	scpi_set_DIAGnostic_GPSystem_TRACking_
 primary	function	relocated	masked	0x3b6ca	scpi_query_DIAGnostic_GPSystem_TRACking_LOG	applications/scpi/handlers/diagnostic	26	0x3bcdc	26		
 primary	function	relocated	masked	0x3b6e4	scpi_set_DIAGnostic_TVALid_NOW	applications/scpi/handlers/diagnostic	10	0x3bcf6	10		
 primary	function	missing		0x3b6ee	scpi_query_ALARm_HARDware	unassigned/unknown	18				
-primary	function	relocated	masked	0x3b788	status_report	unassigned/unknown	80	0x3bd9e	80		
+primary	function	relocated	masked	0x3b788	sci_scpi_status_report	unassigned/unknown	80	0x3bd9e	80		
 primary	function	identical	exact	0x3b7d8	status_report_from	services/status	24	0x3bdee	24		
 primary	function	missing		0x3ba20	scpi_set_OUTPut_PIN1_DELay	applications/scpi/handlers/output	4				
 primary	function	missing		0x3ba24	scpi_query_OUTPut_PIN1_DELay	applications/scpi/handlers/output	18				
@@ -2519,17 +2519,17 @@ primary	global	relocated	references	0x1030c0	scpi_staged	data	24	0x1037b4	0
 primary	global	relocated	references	0x1030d8	robin_blocks	data	16	0x1037cc	0		
 primary	global	relocated	references	0x1030e8	robin_arrays	data	16	0x1037dc	0		
 primary	global	relocated	references	0x1030f8	scpi_echo_text	data	255	0x1037ec	0		
-primary	global	relocated	references	0x1031f8	port_error_reports	data	16	0x1038ec	0		
+primary	global	relocated	references	0x1031f8	sci_scpi_error_reports	data	16	0x1038ec	0		
 primary	global	relocated	references	0x103208	scpi_prompt_enabled	data	1	0x1038fc	0		
 primary	global	relocated	references	0x10320a	scpi_last_input	data	4	0x1038fe	0		
 primary	global	relocated	references	0x10320e	scpi_input_repeat	data	2	0x103902	0		
 primary	global	relocated	references	0x103210	status_byte	data	1	0x103904	0		
 primary	global	relocated	references	0x103211	service_request_enable	data	1	0x103905	0		
-primary	global	relocated	references	0x103212	scpi_input_line	data	256	0x103906	0		
-primary	global	relocated	references	0x103312	scpi_input_next	data	4	0x103a06	0		
-primary	global	relocated	references	0x103316	scpi_input_end	data	4	0x103a0a	0		
+primary	global	relocated	references	0x103212	sci_scpi_input_line	data	256	0x103906	0		
+primary	global	relocated	references	0x103312	sci_scpi_input_next	data	4	0x103a06	0		
+primary	global	relocated	references	0x103316	sci_scpi_input_end	data	4	0x103a0a	0		
 primary	global	relocated	references	0x10331a	scpi_prompt_text	data	10	0x103a0e	0		
-primary	global	relocated	references	0x103325	scpi_echo_length	data	1	0x103a19	0		
+primary	global	relocated	references	0x103325	sci_scpi_echo_length	data	1	0x103a19	0		
 primary	global	relocated	references	0x103326	scpi_language	data	1	0x103a1a	0		
 primary	global	relocated	references	0x103328	scpi_echo_response	data	256	0x103a36	0		
 primary	global	relocated	references	0x103428	robin_keyword_code	data	1	0x103b36	0		
@@ -2537,7 +2537,7 @@ primary	global	relocated	references	0x10342a	robin_points	data	320	0x103b38	0
 primary	global	relocated	references	0x10356a	status_request_service	data	1	0x103c78	0		
 primary	global	relocated	references	0x10356b	status_ready	data	1	0x103c79	0		
 primary	global	relocated	references	0x10356e	status_object	data	4	0x103c7c	0		
-primary	global	relocated	references	0x103572	scpi_status_model	data	4	0x103c80	0		
+primary	global	relocated	references	0x103572	sci_scpi_status_model	data	4	0x103c80	0		
 primary	global	relocated	references	0x103576	early_status_reports	data	8	0x103c84	0		
 primary	global	relocated	references	0x10357e	early_status_happenings	data	8	0x103c8c	0		
 primary	global	relocated	references	0x103586	duart_shadow	data	13	0x103c94	0		

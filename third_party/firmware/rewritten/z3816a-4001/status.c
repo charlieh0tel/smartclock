@@ -98,7 +98,7 @@ void status_happening(status_condition_code condition) {
 
 /* Replays a buffer's happenings from first to last (0x3ede8).  A
  * buffer of reports replays nothing: the 58503A's drops the Z3805A's
- * call of status_report (0x3ee1a). */
+ * call of sci_scpi_status_report (0x3ee1a). */
 void happening_replay(char* events, status_replay_mode mode, char first,
                       char last) {
   for (int8_t index = first; index <= last; index++) {
@@ -178,7 +178,7 @@ uint32_t status_preset_register(status_register_mask mask,
  * message: SCPI's for 0 and a negative code, status_report_messages'
  * from 1 to 0x16; 0 (0x3b788).  The 58503A 3704's but with no early
  * buffer before it is ready, as the Z3815A 4010's sci_scpi_status_report. */
-uint32_t status_report(int16_t code) {
+uint32_t sci_scpi_status_report(int16_t code) {
   if (status_ready == 0) {
     return 0;
   }
@@ -193,17 +193,17 @@ uint32_t status_report(int16_t code) {
     message = 0;
   }
   /* The message is the error queue entry's value. */
-  status_set_bit(scpi_status_model, code, (int32_t)message);
+  status_set_bit(sci_scpi_status_model, code, (int32_t)message);
   return 0;
 }
 
-/* status_report for a source that reports, the SCI's or startup; the
+/* sci_scpi_status_report for a source that reports, the SCI's or startup; the
  * others do not (0x3b7d8, its jump table at 0x3b7f0).  The 58503A
  * 3704's reports for SCPI's source, 0, where this image's SCPI is the
  * SCI's, 1. */
 void status_report_from(int16_t code, request_source source) {
   if (source == REQUEST_SOURCE_SCI || source == REQUEST_SOURCE_STARTUP) {
-    status_report(code);
+    sci_scpi_status_report(code);
   }
 }
 
@@ -215,21 +215,21 @@ static const uint32_t STATUS_STANDARD_EVENT_POSITIVE = 0xbc;
  * console port (0x3ea94). */
 static const char STATUS_CONSOLE_PORT = 2;
 
-/* The status model a port's requests report into: scpi_status_model for
+/* The status model a port's requests report into: sci_scpi_status_model for
  * ports 1, the SCI's, and 2 (0x3ea78).  For another the image returns
  * what its switch leaves in D0, the port less 2.  The 58503A 3704's
  * takes ports 0 and 2. */
 status_model* port_status_model(char port) {
   if (port == SCPI_PORT_SCI || port == STATUS_CONSOLE_PORT) {
-    return scpi_status_model;
+    return sci_scpi_status_model;
   }
   return (status_model*)(int32_t)(port - STATUS_CONSOLE_PORT);
 }
 
-/* Builds the status model, keeps it as scpi_status_model too, sets its
+/* Builds the status model, keeps it as sci_scpi_status_model too, sets its
  * registers up from status_register_layouts and the saved enables, and
  * marks the status system ready; status_create's error (0x3eb60).
- * scpi_status_model is set even when status_create fails.  The 58503A
+ * sci_scpi_status_model is set even when status_create fails.  The 58503A
  * 3704's but that the model's first register reports to the SCI's port
  * object (0x3eba6). */
 uint32_t status_init(void) {
@@ -240,7 +240,7 @@ uint32_t status_init(void) {
       status_create(&status_object, STATUS_REGISTERS, STATUS_ERROR_QUEUE_ROOM,
                     sci_status_conditions, 0);
 
-  scpi_status_model = status_object;
+  sci_scpi_status_model = status_object;
   if (error != 0) {
     return error;
   }

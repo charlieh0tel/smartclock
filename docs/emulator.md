@@ -333,6 +333,30 @@ the timed pulse always rises.  The built-in engine, which the emulator
 holds, applies all three (`gps/external.rs`, whose `Rises` schedules
 the pulse for both cores; `mc683xx/pps.rs`).
 
+### Passthrough
+
+`tests/passthrough.rs` runs `smartclock-cli passthrough`
+([`running.md`](running.md#passthrough-to-the-gps-engine)) against a
+paced run, the host port and the GPS engine's both served over RFC
+2217, the test the engine.  The command starts the relay with
+`--oncore-emu-bootloader` and exits at `ready`; then bytes cross both
+ways at once at 9600 8N1, a break moves both ports to 19200 8E1, bytes
+cross again, and a second break stops the relay's service of the
+watchdog, whose reset brings the unit back to SCPI, where `*IDN?`
+answers at the port's own setting.  Each way every byte must arrive,
+in order, and nothing else; the blocks are short, since the Z3816A's
+SCI runs a little faster than its DUART here and a long block at once
+would overrun the relay's ring.  The 58503A 3704's run is in every
+`cargo test`; the Z3801A 3543's, the Z3805A 3543B's, the Z3805A
+1.01.03's and the Z3816A 4001's, with `--time-code-off` and
+`--fpga-design unmodeled`, are in `make emulator-slow`.  The tests run
+`smartclock-cli`'s binary beside the emulator's, which `make emulator`
+and `make emulator-slow` build first in the tests' profile.  The
+Z3816A's first prompt, at power-up and after the watchdog's reset
+alike, comes far later with its engine's port served and silent than
+with the synthetic engine, so the test waits for it as long as for a
+boot; a script under `--deterministic` gives when.
+
 ## The EEPROM
 
 `--eeprom` names the working file and `--eeprom-dump` the dump it is

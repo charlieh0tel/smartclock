@@ -12,7 +12,8 @@
 set -euo pipefail
 
 # What the emulator builds and reads: its crates and the workspace
-# crates they depend on, with the manifest, lock and compiler pin; the
+# crates they depend on, and smartclock-cli with its own, which
+# tests/passthrough.rs runs, with the manifest, lock and compiler pin; the
 # board files, the firmware images and bitstreams, and the GPS tables
 # its sky is held to; the FPGA tools that regenerate its netlists and
 # fixtures; the Makefile, whose targets the jobs run; the workflow; and
@@ -23,6 +24,8 @@ INPUTS=(
   crates/smartclock/
   crates/smartclock-gps/
   crates/smartclock-sim/
+  crates/smartclock-cli/
+  crates/smartclock-log/
   Cargo.toml
   Cargo.lock
   rust-toolchain.toml

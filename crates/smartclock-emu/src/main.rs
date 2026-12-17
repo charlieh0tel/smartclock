@@ -23,7 +23,9 @@ use std::time::Instant;
 
 use anyhow::Context as _;
 use anyhow::Result;
-use clap::Parser;
+use clap::CommandFactory as _;
+use clap::FromArgMatches as _;
+use clap::parser::ValueSource;
 use smartclock_emu::config::Core;
 use smartclock_emu::config::HostPort;
 use smartclock_emu::config::RunConfig;
@@ -36,6 +38,7 @@ use smartclock_emu::mc683xx::Step;
 use smartclock_emu::run::Pacing;
 use smartclock_emu::run::Speed;
 
+use crate::cli::Asked;
 use crate::cli::Cli;
 use crate::serve::Native;
 use crate::stdio::terminal;
@@ -46,7 +49,9 @@ use crate::stdio::terminal;
 const FRAME: Duration = Duration::from_millis(5);
 
 fn main() -> Result<()> {
-    let config = cli::config(Cli::parse())?;
+    let matches = Cli::command().get_matches();
+    let given = |id: &str| matches.value_source(id) == Some(ValueSource::CommandLine);
+    let Asked { config, snapshot } = cli::config(Cli::from_arg_matches(&matches)?, &given)?;
     // the terminal, raw only when the host port is on it, put back as
     // main returns, whichever way
     let raw = if config.host == HostPort::Stdio {
@@ -58,7 +63,7 @@ fn main() -> Result<()> {
     match config.core {
         Core::Unicorn => Ok(smartclock_emu::unicorn::run(&config, &mut ports, &Disk)?),
         #[cfg(feature = "mc683xx")]
-        Core::Mc683xx => run(config, &mut ports),
+        Core::Mc683xx => run(config, snapshot, &mut ports),
     }
 }
 
@@ -70,9 +75,14 @@ fn main() -> Result<()> {
 /// is what is left of a `FRAME` past how far behind it is: none while
 /// the host cannot keep up, and none while the run's speed is `max`,
 /// read each frame, as a fast-forward or the page changes it.
+/// With `snapshot`, `--restore-state`'s, the run starts from it.
 #[cfg(feature = "mc683xx")]
-fn run(config: RunConfig, ports: &mut dyn Ports) -> Result<()> {
-    let mut run = Run::start(config, ports, Rc::new(Disk), jiff::Timestamp::now())?;
+fn run(config: RunConfig, snapshot: Option<Vec<u8>>, ports: &mut dyn Ports) -> Result<()> {
+    let now = jiff::Timestamp::now();
+    let mut run = match snapshot {
+        Some(snapshot) => Run::restore(config, ports, Rc::new(Disk), now, &snapshot)?,
+        None => Run::start(config, ports, Rc::new(Disk), now)?,
+    };
     match run.pacing() {
         Pacing::Free => {
             run.step_until(None)?;

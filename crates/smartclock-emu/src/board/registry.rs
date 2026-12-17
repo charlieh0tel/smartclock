@@ -292,6 +292,7 @@ mod tests {
     use crate::board::system_clock::test_base;
     use crate::board::system_clock::test_drive;
     use crate::board::time::Cycles;
+    use crate::gps::engine::state::ENGINE_STATE;
     use smartclock_gps::engine::state::STATE_VERSION;
 
     /// The strobe's select, chip select 5's.
@@ -743,10 +744,16 @@ mod tests {
                 &refused,
                 StateError::Peripheral { name, error }
                     if *name == engine
-                        && matches!(**error, StateError::Version { found, .. }
-                            if found == STATE_VERSION + 1)
+                        && matches!(&**error, StateError::Peripheral { name, error }
+                            if name == ENGINE_STATE
+                                && matches!(**error, StateError::Version { found, .. }
+                                    if found == STATE_VERSION + 1))
             ),
             "{refused}"
+        );
+        assert!(
+            refused.to_string().contains(ENGINE_STATE),
+            "says whose format: {refused}"
         );
         assert_eq!(target.save().expect("saved"), before);
     }

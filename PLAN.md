@@ -1653,6 +1653,20 @@ and their evidence.
   run's save takes it first.  Configuration, as the oscillator's, is
   compared by name: the engine, its options, the place, start, leap
   seconds, changes, position noise and seed.
+- A run's snapshot (`docs/emulator.md`, "Snapshots") is the board's
+  state with the run's side beside it, behind a header, and is tied to
+  the build, image and board file that made it: another is refused by
+  name, never migrated, since the parts' formats change with the
+  models and a migration would have to know every past one.  It holds
+  no firmware, the image's runs cut out and put back from the
+  restoring run's image, so that a snapshot is no copy of a vendor's
+  image; it holds the EEPROM's cells, so a unit's serial and position,
+  and the EEPROM must be in memory for it, since a working file is
+  the run's to keep outside it.  The options that shape the board are
+  the snapshot's, and the host's (pacing, tracing, ports, script) the
+  restoring run's.  The save waits for a slice's end with nothing in
+  flight between host and board, since what a host has queued is not
+  the board's to save.
 - The command line is checked once, into the run it asks for
   (`config.rs`, `RunConfig`), before either core runs; nothing after
   reads it.  A run starts from the command line's defaults
@@ -3022,9 +3036,8 @@ stands in for one.
   wiring to the board, the Z3817A's (its internal
   1 PPS on P78, a second 1 PPS on P84 and no interval)
   (`docs/emulator/fpga-codegen.md`, "Work left"); the LCA model's
-  snapshot, and the run's own save and
-  restore around a board's, which refuses an external engine (`--gps`) (`docs/emulator.md`, "The mc683xx device
-  layer"); what a
+  snapshot (`docs/emulator.md`, "The mc683xx device layer"); a
+  snapshot from the panel page; what a
   sync field changed from 3 does while it holds the divider (a pick in
   the model), and the interpolator's reading with the reference bit Low
   in count mode.

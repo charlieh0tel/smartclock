@@ -218,13 +218,20 @@ fn record_under(sky: &Sky, engine: &Held, n: u64, recorded: RecordedState) -> (R
     )
 }
 
-/// The shared engine's refusal of a state, as the board's.
+/// What a refusal of the shared engine's state's format names: its
+/// version is smartclock-gps's `STATE_VERSION`, not the part's.
+pub(crate) const ENGINE_STATE: &str = "smartclock-gps's engine state";
+
+/// The shared engine's refusal of a state, as the board's: one of
+/// another format named as the shared engine's, so that it is not read
+/// as the part's own.
 fn refused(error: EngineStateError) -> StateError {
     match error {
         EngineStateError::Version { found } => StateError::Version {
             found,
             expected: STATE_VERSION,
-        },
+        }
+        .of_peripheral(ENGINE_STATE),
         EngineStateError::Engine(_) => StateError::mismatch(error.to_string()),
         _ => StateError::invalid(error.to_string()),
     }

@@ -26,6 +26,8 @@ use mc683xx_board::Environment;
 use mc683xx_board::Options;
 use mc683xx_board::registry::Registry;
 use mc683xx_mc68331::Mc68331;
+use sha2::Digest;
+use sha2::Sha256;
 use toml::Table;
 use toml::Value;
 
@@ -54,6 +56,9 @@ pub(super) const PERIPHERAL: &str = "peripheral";
 pub(super) const PARAMETERS: &str = "parameters";
 /// Its array of nets.
 const NET: &str = "net";
+/// Its array of memories, and a memory's image.
+const MEMORY: &str = "memory";
+const IMAGE: &str = "image";
 /// Its `[board]` table, and the board's name there.
 const BOARD: &str = "board";
 const BOARD_NAME: &str = "name";
@@ -78,8 +83,11 @@ pub(super) struct Loaded {
     /// oscillator is on frequency unless the board file or the run
     /// gives its offset (`overrides`).  Worked out once, at the run's
     /// start, as the oscillator is the same one through each power
-    /// cycle.
+    /// cycle; a restored run's is its snapshot's.
     start_efc: f64,
+    /// The SHA-256 of the file's text as read, which a snapshot is tied
+    /// to.
+    digest: [u8; 32],
 }
 
 impl Loaded {
@@ -91,6 +99,7 @@ impl Loaded {
             path: path.clone(),
             source,
         })?;
+        let digest = Sha256::digest(text.as_bytes()).into();
         let mut file: Table = toml::from_str(&text).map_err(|source| Error::Parse {
             path: path.clone(),
             source,
@@ -130,7 +139,36 @@ impl Loaded {
             files,
             directory,
             start_efc,
+            digest,
         })
+    }
+
+    /// The SHA-256 of the board file's text as read.
+    pub(super) fn digest(&self) -> [u8; 32] {
+        self.digest
+    }
+
+    /// The EFC the oscillator is put on frequency at.
+    pub(super) fn start_efc(&self) -> f64 {
+        self.start_efc
+    }
+
+    /// The oscillator put on frequency at `start_efc`, a restored run's.
+    pub(super) fn set_start_efc(&mut self, start_efc: f64) {
+        self.start_efc = start_efc;
+    }
+
+    /// The memories whose bytes an image gives, by name, in file order.
+    pub(super) fn imaged_memories(&self) -> Vec<String> {
+        self.file
+            .get(MEMORY)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_table)
+            .filter(|memory| memory.contains_key(IMAGE))
+            .filter_map(|memory| name(memory).map(str::to_owned))
+            .collect()
     }
 
     /// Where the run's files are read from.

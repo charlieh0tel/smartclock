@@ -256,6 +256,7 @@ impl Default for Config {
 /// `None` to keep the board file's or, on a board without one, the
 /// default (`Config::default`): the command line's `--ocxo-*`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub struct Terms {
     /// `Config::offset`.
     pub offset: Option<f64>,

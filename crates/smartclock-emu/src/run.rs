@@ -54,6 +54,10 @@ pub trait Alongside {
     fn next_event(&self) -> Option<Cycles> {
         None
     }
+
+    /// It starts at the run's time `now`, not at the run's start: a
+    /// restored run's (docs/emulator.md, "Snapshots").
+    fn started(&mut self, _now: Cycles) {}
 }
 
 /// A closure advanced alongside, with no events of its own.
@@ -101,6 +105,14 @@ impl Alongsides {
             .iter()
             .filter_map(|alongside| alongside.next_event())
             .min()
+    }
+
+    /// Each started at the run's time `now` (`Alongside::started`).
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn started(&mut self, now: Cycles) {
+        for alongside in &mut self.0 {
+            alongside.started(now);
+        }
     }
 
     /// Each advanced to `now`: whether the run goes on, a failure first,

@@ -45,6 +45,9 @@ mod pps;
 #[cfg(test)]
 mod rfc2217_tests;
 mod runner;
+pub mod snapshot;
+#[cfg(test)]
+mod snapshot_tests;
 #[cfg(test)]
 mod tests;
 mod time_code;
@@ -84,6 +87,8 @@ use carried::Carried;
 use load::Loaded;
 use powered::Powered;
 use runner::Runner;
+use snapshot::Opened;
+use snapshot::SnapshotError;
 
 /// Why an mc683xx run could not start, or stopped short.
 #[derive(Debug, thiserror::Error)]
@@ -218,6 +223,9 @@ pub enum Error {
     /// A fast-forward the run cannot make.
     #[error(transparent)]
     Config(#[from] ConfigError),
+    /// A snapshot not saved or not restored.
+    #[error(transparent)]
+    Snapshot(#[from] SnapshotError),
 }
 
 /// The EEPROM in memory as a run leaves it, for its host to keep and
@@ -281,8 +289,75 @@ impl Run {
         let loaded = Loaded::new(&config, files)?;
         let config = early_for_fast_forward(config, &loaded)?;
         let powered = Powered::up(&config, &loaded, Carried::default())?;
-        let runner = Runner::new(config, loaded, powered, ports)?;
+        let mut runner = Runner::new(config, loaded, powered, ports)?;
+        if runner.config().save_state.is_some() {
+            // a board that cannot save refuses now, not at --save-at
+            runner.save()?;
+        }
         Self::begin(runner, ports, started)
+    }
+
+    /// The run `snapshot` holds, restored, on with `config`'s host-side
+    /// choices, its lines' far ends and the page's server `ports`', its
+    /// files read from `files`, the page's console named for `started`
+    /// (docs/emulator.md, "Snapshots").  `config` must be the snapshot's
+    /// run's in what shapes the board (`Run::shape_from` makes it so),
+    /// its image and board file the same; its script starts at its
+    /// first step, on the run's clock.
+    ///
+    /// # Errors
+    ///
+    /// A snapshot of another build, image, board file or options, or
+    /// one the board refuses, each named; a run whose state is not
+    /// saved; and `start`'s.
+    pub fn restore(
+        config: RunConfig,
+        ports: &mut dyn Ports,
+        files: Rc<dyn Files>,
+        started: jiff::Timestamp,
+        snapshot: &[u8],
+    ) -> Result<Self, Error> {
+        config.check_savable().map_err(SnapshotError::from)?;
+        let opened = Opened::read(snapshot)?;
+        let mut loaded = Loaded::new(&config, files)?;
+        opened.header.check_run(&config, loaded.digest())?;
+        let run = opened.run_side()?;
+        loaded.set_start_efc(run.start_efc);
+        let powered = Powered::up(&config, &loaded, run.built.clone())?;
+        let runner = Runner::restore(config, loaded, powered, ports, &opened, run)?;
+        Self::begin(runner, ports, started)
+    }
+
+    /// `config` with the options that shape the board taken from
+    /// `snapshot`'s run, but those `given` says its host was given: each
+    /// of those must be the snapshot's.  `given` takes an option's clap
+    /// id, its long name with `_` for `-`: `gps_latitude`.
+    ///
+    /// # Errors
+    ///
+    /// A snapshot of another build, or one given option not the
+    /// snapshot's, named with both values.
+    pub fn shape_from(
+        config: &mut RunConfig,
+        snapshot: &[u8],
+        given: &dyn Fn(&str) -> bool,
+    ) -> Result<(), SnapshotError> {
+        snapshot::shape_from(config, snapshot, given)
+    }
+
+    /// The run's state now, as a snapshot `Run::restore` takes
+    /// (docs/emulator.md, "Snapshots").
+    ///
+    /// # Errors
+    ///
+    /// The run failed, its state is not saved (the Unicorn core, `--gps`,
+    /// the EEPROM in a working file, the LCA model), or something is in
+    /// flight between the host and the board.
+    pub fn save(&mut self) -> Result<Vec<u8>, SnapshotError> {
+        self.runner
+            .as_mut()
+            .ok_or(SnapshotError::Failed)
+            .and_then(Runner::save)
     }
 
     /// The run `runner` goes on to be: serving the panel page as its
@@ -455,7 +530,15 @@ impl Run {
         let Some(runner) = self.runner.take() else {
             return Ok(Step::Ended);
         };
-        let (runner, stepped) = step(runner)?;
+        let (mut runner, stepped) = step(runner)?;
+        let unsaved = (stepped == Step::Ended).then(|| runner.unsaved()).flatten();
+        if let Some(at) = unsaved {
+            return Err(SnapshotError::NotReached {
+                at: at.secs_f64(),
+                ended: runner.run_time().as_secs_f64(),
+            }
+            .into());
+        }
         self.runner = Some(runner);
         Ok(stepped)
     }

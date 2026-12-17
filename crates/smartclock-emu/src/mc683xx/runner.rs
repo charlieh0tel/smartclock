@@ -15,6 +15,7 @@ use std::cell::Cell;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ops::ControlFlow;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -39,6 +40,11 @@ use super::powered::Applied;
 use super::powered::Live;
 use super::powered::Powered;
 use super::powered::trace_header;
+use super::snapshot;
+use super::snapshot::Header;
+use super::snapshot::Opened;
+use super::snapshot::RunSide;
+use super::snapshot::SnapshotError;
 use super::time_code::TimeCodeOff;
 use crate::board::front_panel::Key;
 use crate::config::ConfigError;
@@ -186,6 +192,21 @@ struct Side {
     requests: Vec<RunRequest>,
     /// Whether a host's own sequence sets the run's speed, for the page.
     automatic: bool,
+    /// The snapshots asked for and not yet taken: `--save-state`'s.
+    saves: Vec<Due>,
+    /// The bytes the image fills each memory with that it fills, by
+    /// name, as a power-up's board has them: a memory whose bytes
+    /// differ when a snapshot is saved, the firmware rewrote.
+    pristine: Vec<(String, Vec<u8>)>,
+}
+
+/// A snapshot asked for and not yet taken.
+#[derive(Debug, Clone, PartialEq)]
+struct Due {
+    /// The file it is written to.
+    path: PathBuf,
+    /// Board time since the run's start it is due at.
+    at: Time,
 }
 
 /// A fast-forward going.
@@ -272,10 +293,33 @@ impl Runner {
                 report: None,
                 requests: Vec::new(),
                 automatic: false,
+                saves: config
+                    .save_state
+                    .iter()
+                    .map(|save| Due {
+                        path: save.path.clone(),
+                        at: Time::from_secs_f64(save.at),
+                    })
+                    .collect(),
+                pristine: Vec::new(),
                 config,
                 loaded,
             },
         };
+        let pristine = {
+            let live = runner.powered.live();
+            runner
+                .side
+                .loaded
+                .imaged_memories()
+                .into_iter()
+                .filter_map(|name| {
+                    live.memory(&name)
+                        .map(|bytes| (name.clone(), bytes.to_vec()))
+                })
+                .collect()
+        };
+        runner.side.pristine = pristine;
         for external in runner.powered.live().externals() {
             let side = &mut runner.side;
             let serial = external.kind == Kind::Serial;
@@ -335,6 +379,118 @@ impl Runner {
         }
         trace_header(&side.config.trace);
         Ok(runner)
+    }
+
+    /// The run of `config` on `powered`, built from `loaded`, its lines
+    /// bound as `new` binds them, then its board restored from
+    /// `opened`'s and what the run keeps off the board from `run`, its
+    /// run's side, as the snapshot's run had them: a script goes on
+    /// from now (docs/emulator.md, "Snapshots").
+    pub(super) fn restore(
+        config: RunConfig,
+        loaded: Loaded,
+        powered: Powered,
+        ports: &mut dyn Ports,
+        opened: &Opened<'_>,
+        run: RunSide,
+    ) -> Result<Self, Error> {
+        let mut runner = Self::bind(config, loaded, powered, ports)?;
+        let side = &mut runner.side;
+        let board = snapshot::splice(opened.board, &opened.header.elided, &side.config.image)?;
+        let mut live = runner.powered.live();
+        live.restore_board(&board).map_err(SnapshotError::Board)?;
+        side.time_code_off = run.time_code_off;
+        side.last_reset = run.last_reset;
+        live.take_run_side(run, opened.header.at)?;
+        let clocks = live.clocks();
+        side.alongside.started(clocks.run);
+        trace::note(format_args!(
+            "snapshot cycle={} at={} step=restore",
+            clocks.cycle.0,
+            live.run_time().secs_f64()
+        ));
+        Ok(runner)
+    }
+
+    /// The run's state as a snapshot (docs/emulator.md, "Snapshots"):
+    /// refused for a run whose state is not saved, or while something
+    /// is in flight between the host and the board.  What the firmware
+    /// sent the synthetic engine is taken for the script first, as the
+    /// next step's end would take it.
+    pub(super) fn save(&mut self) -> Result<Vec<u8>, SnapshotError> {
+        self.side.config.check_savable()?;
+        if let Some(busy) = self.side.busy() {
+            return Err(SnapshotError::Busy(busy));
+        }
+        let mut live = self.powered.live();
+        self.side.hear_gps(&mut live);
+        let blob = live.save_board().map_err(SnapshotError::Board)?;
+        let (board, elided) = snapshot::elide(&blob, &self.side.config.image);
+        let kept: Vec<String> = self
+            .side
+            .pristine
+            .iter()
+            .filter(|(name, image)| live.memory(name).is_some_and(|now| now != image.as_slice()))
+            .map(|(name, _)| name.clone())
+            .collect();
+        for memory in &kept {
+            trace::note(format_args!(
+                "the firmware rewrote memory {memory}: the snapshot holds the bytes it wrote"
+            ));
+        }
+        let at = live.run_time();
+        let loaded = &self.side.loaded;
+        let header = Header::new(&self.side.config, loaded.digest(), at, elided, kept);
+        let run = live.run_side(
+            loaded.start_efc(),
+            self.side.time_code_off,
+            self.side.last_reset,
+        );
+        Ok(snapshot::write(&header, &run, &board))
+    }
+
+    /// The snapshots due by now taken, once nothing is in flight
+    /// between the host and the board, the lines' bytes given it first,
+    /// and each written to its file: one waits on otherwise, for the
+    /// next step's end.
+    fn save_due(&mut self) -> Result<(), Error> {
+        let now = self.powered.live().run_time();
+        if !self.side.saves.iter().any(|due| due.at <= now) {
+            return Ok(());
+        }
+        self.side.feed(&mut self.powered.live())?;
+        if self.side.busy().is_some() {
+            return Ok(());
+        }
+        let bytes = self.save()?;
+        let (due, later) = std::mem::take(&mut self.side.saves)
+            .into_iter()
+            .partition(|due| due.at <= now);
+        self.side.saves = later;
+        let cycle = self.powered.live().clocks().cycle;
+        for Due { path, .. } in due {
+            self.side
+                .loaded
+                .files()
+                .write(&path, &bytes)
+                .map_err(|source| SnapshotError::Write {
+                    path: path.clone(),
+                    source,
+                })?;
+            trace::note(format_args!(
+                "snapshot cycle={} at={} step=save file={}",
+                cycle.0,
+                now.secs_f64(),
+                path.display()
+            ));
+        }
+        Ok(())
+    }
+
+    /// The first snapshot asked for and not taken, board time since the
+    /// run's start, if any is.
+    pub(super) fn unsaved(&self) -> Option<Time> {
+        self.side.saves.iter().map(|due| due.at).min()
     }
 
     /// The power-up's reset reported as the board is built, before
@@ -404,6 +560,7 @@ impl Runner {
         }
         self.side.paced = None;
         loop {
+            self.save_due()?;
             let mut live = self.powered.live();
             let now = live.now();
             let until = self.side.until.map(|until| live.since_power_up(until));
@@ -462,6 +619,7 @@ impl Runner {
         if self.side.ended {
             return Ok((self, Step::Ended));
         }
+        self.save_due()?;
         let speed = self.side.config.speed;
         let paced = self.side.paced;
         let (given, most, flat_out_end) = {
@@ -789,6 +947,12 @@ impl Side {
     /// frame ends at: what runs alongside's next step, the run's end,
     /// the fast-forward's end, the external 1 PPS's next edge.
     fn events(&self, live: &Live<'_>) -> impl Iterator<Item = Time> {
+        let run = live.run_time();
+        let saves = self
+            .saves
+            .iter()
+            .filter(move |due| due.at > run)
+            .map(|due| live.since_power_up(due.at));
         self.alongside
             .next_event()
             .map(|at| live.time_of_run(at))
@@ -799,6 +963,30 @@ impl Side {
                     .map(|forwarding| live.since_power_up(forwarding.until)),
             )
             .chain(live.next_pps())
+            .chain(saves)
+    }
+
+    /// What is in flight between the host and the board, which a
+    /// snapshot would lose, if anything: bytes from a line's far end
+    /// not yet given the board, a break held, keys, controls, a
+    /// write-gps's bytes or the page's requests not yet taken.
+    fn busy(&self) -> Option<&'static str> {
+        if self.lines.iter().any(|bound| bound.line.waiting()) {
+            Some("bytes from a line's far end wait for the board")
+        } else if self.lines.iter().any(|bound| bound.held.get().is_some()) {
+            Some("a line is held in break")
+        } else if !self.pending.is_empty()
+            || !self.keys.borrow().is_empty()
+            || !self.controls.borrow().is_empty()
+        {
+            Some("a key or a control waits for the board")
+        } else if !self.gps_injected.borrow().is_empty() {
+            Some("a write-gps's bytes wait for the engine")
+        } else if !self.requests.is_empty() {
+            Some("the page's requests wait for the run")
+        } else {
+            None
+        }
     }
 
     /// What the lines' far ends sent, onto the board.

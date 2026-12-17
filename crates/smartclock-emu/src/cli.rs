@@ -13,6 +13,9 @@ use smartclock_emu::config::GpsSource;
 use smartclock_emu::config::HostPort;
 use smartclock_emu::config::REPOSITORY_BOARDS;
 use smartclock_emu::config::RunConfig;
+use smartclock_emu::config::SaveAt;
+#[cfg(feature = "mc683xx")]
+use smartclock_emu::mc683xx::Run;
 use smartclock_emu::options::RunOptions;
 use smartclock_emu::run::Pacing;
 use smartclock_emu::run::Speed;
@@ -38,14 +41,33 @@ pub(crate) struct Cli {
     core: Core,
     /// The EEPROM's working file, which every write goes through to;
     /// made from `--eeprom-dump` if it does not exist, its directory
-    /// too.
+    /// too.  Without it, on mc683xx, the EEPROM is in memory, from the
+    /// board file's dump, and no file keeps what the run writes; a
+    /// snapshot needs it so (docs/emulator.md, "Snapshots").
     #[arg(long)]
-    eeprom: PathBuf,
+    eeprom: Option<PathBuf>,
     /// A dump of a real EEPROM to start the working file from; without
     /// it, a missing working file starts erased, or with `--core
     /// mc683xx` from the board file's dump.
-    #[arg(long)]
+    #[arg(long, requires = "eeprom")]
     eeprom_dump: Option<PathBuf>,
+    /// With `--save-at`, save the run's state to this file
+    /// (docs/emulator.md, "Snapshots"); the mc683xx core, with the
+    /// synthetic engine and the EEPROM in memory.
+    #[arg(long, value_name = "FILE", requires = "save_at")]
+    save_state: Option<PathBuf>,
+    /// When `--save-state` saves: board time since the run's start,
+    /// seconds, a restored run's counted from its snapshot's run's
+    /// start; at the first step's end at or past it where nothing is in
+    /// flight between the host and the board.
+    #[arg(long, value_name = "SECONDS", requires = "save_state")]
+    save_at: Option<f64>,
+    /// Start from the run this snapshot holds, its board time going on
+    /// from there, in place of a power-up: the options that shape the
+    /// board are the snapshot's, and one given otherwise is refused
+    /// (docs/emulator.md, "Snapshots").
+    #[arg(long, value_name = "FILE")]
+    restore_state: Option<PathBuf>,
     /// Serve the host port, DUART channel B (SCPI, and the console after
     /// `:SYSTem:LANGuage "PFORTH"`), over TCP here, in place of standard
     /// input and output, or with `--panel` of the page's console alone.
@@ -100,14 +122,30 @@ pub(crate) struct Cli {
     run: RunOptions,
 }
 
+/// The run a command line asks for, and the snapshot it starts from,
+/// if it does.
+#[derive(Debug)]
+pub(crate) struct Asked {
+    /// The run.
+    pub(crate) config: RunConfig,
+    /// `--restore-state`'s snapshot's bytes.
+    pub(crate) snapshot: Option<Vec<u8>>,
+}
+
 /// The run `cli` asks for: the image read, a full flash's, its model
-/// the one it names unless `--model` gives one, checked as a whole.
-pub(crate) fn config(cli: Cli) -> Result<RunConfig> {
+/// the one it names unless `--model` gives one, checked as a whole;
+/// with `--restore-state` the options that shape the board are its
+/// snapshot's but those `given` says, by their clap ids, the command
+/// line gave.
+pub(crate) fn config(cli: Cli, given: &dyn Fn(&str) -> bool) -> Result<Asked> {
     let image =
         std::fs::read(&cli.image).with_context(|| format!("reading {}", cli.image.display()))?;
-    let eeprom = Eeprom::File {
-        path: cli.eeprom,
-        dump: cli.eeprom_dump,
+    let eeprom = match cli.eeprom {
+        Some(path) => Eeprom::File {
+            path,
+            dump: cli.eeprom_dump,
+        },
+        None => Eeprom::Memory { protected: None },
     };
     let board = cli.run.board().map(Path::to_owned);
     let mut config = cli.run.config(
@@ -139,9 +177,42 @@ pub(crate) fn config(cli: Cli) -> Result<RunConfig> {
     config.speed = cli.speed.unwrap_or_default();
     config.panel = cli.panel;
     config.trace.count_instructions = cli.count_instructions;
+    config.save_state = cli
+        .save_state
+        .zip(cli.save_at)
+        .map(|(path, at)| SaveAt { path, at });
+    let snapshot = cli
+        .restore_state
+        .map(|path| restored(&mut config, &path, given))
+        .transpose()?;
     config.check()?;
-    Ok(config)
+    Ok(Asked { config, snapshot })
 }
+
+/// The snapshot at `path`, read, and `config` with the options that
+/// shape the board taken from it but those `given`, its board file the
+/// model's unless `--board` is given.
+#[cfg(feature = "mc683xx")]
+fn restored(config: &mut RunConfig, path: &Path, given: &dyn Fn(&str) -> bool) -> Result<Vec<u8>> {
+    config.check_savable()?;
+    let snapshot = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+    Run::shape_from(config, &snapshot, given)
+        .with_context(|| format!("restoring {}", path.display()))?;
+    if !given(BOARD) {
+        config.board = config.models_board(Path::new(REPOSITORY_BOARDS));
+    }
+    Ok(snapshot)
+}
+
+/// Refused: a snapshot is the mc683xx core's.
+#[cfg(not(feature = "mc683xx"))]
+fn restored(_: &mut RunConfig, _: &Path, _: &dyn Fn(&str) -> bool) -> Result<Vec<u8>> {
+    Err(smartclock_emu::config::ConfigError::SnapshotOnUnicorn.into())
+}
+
+/// `--board`'s clap id.
+#[cfg(feature = "mc683xx")]
+const BOARD: &str = "board";
 
 #[cfg(test)]
 mod tests {
@@ -164,7 +235,8 @@ mod tests {
     /// The run of `arguments` after the image and an EEPROM.
     fn config(arguments: &[&str]) -> anyhow::Result<RunConfig> {
         let fixed = ["smartclock-emu", IMAGE, "--eeprom", "unused.bin"];
-        super::config(Cli::parse_from(fixed.iter().chain(arguments)))
+        super::config(Cli::parse_from(fixed.iter().chain(arguments)), &|_| false)
+            .map(|asked| asked.config)
     }
 
     #[test]
@@ -319,5 +391,22 @@ mod tests {
         };
         let default = RunConfig::new(IMAGE.into(), image, None, eeprom, start).expect("a run");
         assert_eq!(format!("{given:?}"), format!("{default:?}"));
+    }
+
+    /// Without `--eeprom` the EEPROM is in memory, and `--eeprom-dump`
+    /// needs it; `--save-state` and `--save-at` each need the other.
+    #[test]
+    fn a_snapshots_options_come_together() {
+        let parsed = |arguments: &[&str]| {
+            Cli::try_parse_from(["smartclock-emu", IMAGE].iter().chain(arguments)).map(|_| ())
+        };
+        let config = super::config(Cli::parse_from(["smartclock-emu", IMAGE]), &|_| false)
+            .expect("a run")
+            .config;
+        assert_eq!(config.eeprom, Eeprom::Memory { protected: None });
+        assert!(parsed(&["--eeprom-dump", "dump.bin"]).is_err());
+        assert!(parsed(&["--save-state", "run.snapshot"]).is_err());
+        assert!(parsed(&["--save-at", "1"]).is_err());
+        assert!(parsed(&["--save-state", "run.snapshot", "--save-at", "1"]).is_ok());
     }
 }

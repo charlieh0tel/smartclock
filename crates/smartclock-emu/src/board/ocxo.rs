@@ -291,6 +291,7 @@ impl Terms {
 /// (docs/emulator.md, "The controls").  The warm-up is the
 /// oven's (`Warmth`), carried beside it.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct Crystal {
     /// Seconds of aging behind it at power-up.
     pub(crate) aged: f64,

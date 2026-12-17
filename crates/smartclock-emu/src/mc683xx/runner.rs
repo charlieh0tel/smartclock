@@ -220,8 +220,23 @@ struct SliceEnd {
 impl Runner {
     /// The run of `config` on `powered`, built from `loaded`, the board's
     /// endpoints bound to the lines `config` serves, their far ends
-    /// `ports`'.
+    /// `ports`', and its power-up's reset reported.
     pub(super) fn new(
+        config: RunConfig,
+        loaded: Loaded,
+        powered: Powered,
+        ports: &mut dyn Ports,
+    ) -> Result<Self, Error> {
+        let mut runner = Self::bind(config, loaded, powered, ports)?;
+        runner.powered_on();
+        Ok(runner)
+    }
+
+    /// The run of `config` on `powered`, built from `loaded`, the board's
+    /// endpoints bound to the lines `config` serves, their far ends
+    /// `ports`', the trace's header written: nothing reported of the
+    /// board yet.
+    fn bind(
         config: RunConfig,
         loaded: Loaded,
         powered: Powered,
@@ -319,7 +334,6 @@ impl Runner {
             });
         }
         trace_header(&side.config.trace);
-        runner.powered_on();
         Ok(runner)
     }
 
@@ -353,17 +367,23 @@ impl Runner {
         self.powered.live()
     }
 
-    /// The run serving the panel page as `--panel` asks, by `ports`,
-    /// `drawing` drawn, its console named for the run's start,
-    /// `started`.
+    /// What the run is.
+    pub(super) fn config(&self) -> &RunConfig {
+        &self.side.config
+    }
+
+    /// The run serving the panel page as `--panel` asks, by `ports`, the
+    /// model's front panel drawn, its console named for the run's
+    /// start, `started`.
     pub(super) fn with_panel(
         mut self,
-        drawing: Drawing,
         ports: &mut dyn Ports,
         started: jiff::Timestamp,
     ) -> Result<Self, Error> {
         if let Some(address) = &self.side.config.panel {
-            let first = self.powered.live().snapshot(drawing, self.side.running());
+            let live = self.powered.live();
+            let drawing = Drawing::of(self.side.config.model, live.has_front_panel());
+            let first = live.snapshot(drawing, self.side.running());
             self.side.page = Some(Page::serve(
                 address,
                 ports,

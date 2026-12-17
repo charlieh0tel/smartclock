@@ -2,8 +2,10 @@
 a serial device, for the interop test: the loop of pyserial's
 `examples/rfc2217_server.py`, cut to what the test needs.
 
-Usage: pyserial_server.py DEVICE PORT.  Listens on 127.0.0.1:PORT, one
-connection at a time, and prints `listening` once it is.
+Usage: pyserial_server.py DEVICE.  Listens on a free port of 127.0.0.1,
+one connection at a time, and prints `listening PORT` once it is: a port
+chosen by the test and freed for the server to take could be taken by
+another process first.
 """
 
 import socket
@@ -58,13 +60,13 @@ def serve(port, sock):
 
 
 def main():
-    device, number = sys.argv[1], int(sys.argv[2])
+    device = sys.argv[1]
     port = Terminal(device, timeout=POLL)
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    listener.bind(("127.0.0.1", number))
+    listener.bind(("127.0.0.1", 0))
     listener.listen(1)
-    print("listening", flush=True)
+    print("listening", listener.getsockname()[1], flush=True)
     while True:
         sock, _ = listener.accept()
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)

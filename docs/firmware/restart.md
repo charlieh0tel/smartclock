@@ -504,8 +504,9 @@ run or accept the command to enter INSTALL; that case is below.  A
 dump written back a lane per part carries its own valid sums.
 `:DIAGnostic:TEST? 1` names the failing lane, and the lane names the
 part: the high byte of the lower bank is U14, measured ("The chip
-selects", below).  Not established: how the new primary resets the
-settings after an upgrade, which 097-59551-02 appendix C says it does.
+selects", below).  What the new primary does with the settings after
+an upgrade, which 097-59551-02 appendix C says it resets:
+[`../flasher.md`](../flasher.md), "Saving and restoring settings".
 
 ## Forced installer entry with an unusable primary
 
@@ -951,9 +952,8 @@ verification switches to PRIMARY.
 
 097-59551-02 appendix C, page C-3, says new firmware resets settings to
 system-preset defaults; the same-revision Z3801A reinstall below kept
-every setting checked.  Whether a revision change resets settings is
-unverified on hardware.  Record settings before and after the first
-real upgrade.
+every setting checked.  What a revision change does to them:
+[`../flasher.md`](../flasher.md), "Saving and restoring settings".
 
 Bench validation on 2026-09-28: the Z3801A `3542A01548` was reflashed
 with its own `z3801a-3543.bin` dump at 19200 7O1.  All 7,168 quoted

@@ -246,7 +246,9 @@ leaves the packed bytes it read, counted from `+0x10`, in
 `nv_bytes_loaded` after all; nothing reads either.  Every
 width is fixed, so each value has a fixed place; the Z3817A's are
 `structures.md`'s, "The Z3817A 3752's record".  The 58503B's
-`:PTIMe:GPSystem:POSition` three values (descriptor `scpi_param_SOURce_GPSystem_POSition`) are
+`[:SOURce]:GPSystem:POSition` three values (descriptor
+`scpi_param_SOURce_GPSystem_POSition`; its setter, `0x3c76a`, is
+`[:SOURce]:PTIMe:GPSystem:POSition`'s too, `docs/scpi/58503b-1.01.04.txt`) are
 packed at a slot's `+0x20`, `+0x24` and `+0x28`: latitude and
 longitude in milliarcseconds, 32 bits each, and the ellipsoid height in
 centimeters, 24 bits signed.

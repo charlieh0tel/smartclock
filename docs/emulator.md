@@ -1330,13 +1330,14 @@ page's scripts: it sets the `smartclockAsk` the page's `ask` calls ("The
 page's requests"), which `loader.mjs` answers from the run.
 
 The loader fetches the files and starts the run with command-line
-arguments, the image and, from a kept EEPROM, `--eeprom-protected`,
+arguments, the image, from a kept EEPROM `--eeprom-protected`, and
+`--gps-start`, put early for the default sequence (below),
 parsed by the native
 command line's rules for the options every host takes
 (`options::RunOptions`: `--model`, `--board`, `--fpga-design`, `--gps-*`, `--seed`,
 `--ocxo-*`, `--skip-warm-up`, `--time-code-off`, `--stop-after`, `--indicators`, `--trace`, `--watch`,
-`--watch-code`); the synthetic engine's start, without `--gps-start`,
-is the browser's clock, `Date.now()`.  It steps the run a frame at a
+`--watch-code`); without `--gps-start` the synthetic engine's start
+would be the browser's clock, `Date.now()`.  It steps the run a frame at a
 time from `requestAnimationFrame`, to the page's clock at the run's
 speed, a frame running no more than 50 ms of the clock's worth of board
 time (at 2, 100 ms of it), so that a tab hidden a while drops the time
@@ -1365,6 +1366,62 @@ default, a browser's being the ellipsoid's), as a power cycle with the
 antenna moved, and keeps the place for the next visit.  A panic is
 written to the console and stops the run, said on the strip.
 
+The strip's `speed` sets the run's ("Time"): 1×, 2×, 5×, 10× or
+`max`.  The status line gives the speed achieved, board seconds a
+second of the page's clock over the last second, and, when a frame's
+bound drops board time at a speed other than `max`, says the tab
+cannot keep up, in the status line's red, rather than run slow in
+silence; a gap of a second between frames, a page hidden a while, is
+not counted.  The page's own part of all this is `speed.mjs`, beside
+the loader.
+
+By default the loader plays the power-up at real time and then
+fast-forwards to the lock, since the 58503A takes minutes of board
+time to lock even with the warm-up skipped:
+
+1. At 1×, the lamp test (every lamp lit, then out) and the banner's
+   scroll ("What the boot shows").  The scroll is over when `/state`'s
+   display text, having been the banner, `HP 58503A`, is something
+   else, `OCXO WARM UP`; should it never be, after 30 s of board time.
+2. `skip-warm-up` taken, if `/state`'s `warming` says it applies, and
+   the run at `max` until the GPS Lock lamp, `/state`'s lamp
+   `gps_lock`, is lit; the lamp test lit it before, but the sequence
+   only looks for it after the scroll.  The strip says
+   `fast-forwarding to lock` with the board time; should the lamp not
+   light by 30 min of board time, the run goes back to real time and
+   says so.
+3. 1× from there; the strip says at what board time it locked.
+
+The sequence looks at `/state` every 100 ms of the page's clock, so it
+runs on past the lamp by that much of `max`.  Choosing a speed ends
+it, the speed chosen; so does a click of `disconnect antenna`,
+`power cycle` or `reset` while it runs, at 1×, the visitor having
+taken over.  A power cycle or a reset after it has ended does not
+start it again, and the speed set is kept across both ("Time"); `use
+my location`, which starts a new run, starts it again from that run's
+power-up.  The page boots the 58503A alone, so no other model's
+power-up is looked for.
+
+The receiver's clock is the synthetic engine's, its start plus board
+seconds ("Time"), so a fast-forward puts it ahead of the wall's.  The
+loader puts the start early by what the sequence is expected to gain:
+the board time it is expected to end at less the wall time it is
+expected to take, the scroll at real time and the rest at the speed
+`max` is expected to reach (`EXPECTED_SCROLL_S`, `EXPECTED_LOCK_S`
+and `EXPECTED_MAX_SPEED` in `speed.mjs`, the first two held to a run
+by the Node test).  It is not stepped in the run.  Where `max` goes as
+expected the receiver's clock ends on the browser's; faster, it ends
+ahead, by no more than the expected flat-out wall time, the lock's
+board time less the scroll's over the expected speed; slower, behind,
+by the flat-out stretch's board time over the speed reached less the
+expected wall time, more the slower the device; a run whose lock comes
+at another board time is off by the difference less its flat-out
+wall time.  A fast-forward ended early leaves the clock behind by up
+to the whole lead.  Once the sequence has ended the strip says where
+the receiver's clock stands against the browser's, live, so a speed
+chosen after it shows there too.  The page shows no other clock of its
+own but the time the EEPROM was last kept, this browser's, named so.
+
 The JavaScript API (`src/bindings.rs`) is small: `new Emulator(args,
 files, now)`, its files a `Map` or an object of `Uint8Array`s by path;
 `frame(wall)`, the page's clock in milliseconds, which gives whether the
@@ -1383,9 +1440,16 @@ test-emulator-web` builds the directory and runs it in Node
 `pkg/node.mjs`, which instantiates the module a browser loads) and in
 the browser tests' Chromium (`emulator-web.spec.mjs`, the panel booting
 to `HP 58503A`, its console answering `*IDN?`, the EEPROM kept for
-the next visit and forgotten, and the antenna moved to a location given
-the page); `node --test`'s
-output gives the board time the Node test ran and how long it took.
+the next visit and forgotten, the antenna moved to a location given
+the page, the default sequence through the banner at 1× to the lock
+and back to 1×, and a speed chosen taking over from it and kept across
+a power cycle).  The Node test also sets speeds through the bindings,
+measures the gauge, and runs the default sequence on the wall's clock
+as a page does, on display frames 60 a second, to the lock and back
+to 1×, the receiver's displayed UTC then held within the bound above;
+`node --test`'s output gives the board time the boot test ran and how
+long it took, and the sequence's board and wall times, the speed `max`
+reached and where the receiver's clock ended.
 web.yml's `emulator-web` job runs it, uploading a screenshot of each
 failed browser test as `playwright-emulator-web-screenshots`, kept
 seven days, and `make emulator-wasm` lints the crate for wasm32.
@@ -1397,7 +1461,8 @@ outside, not on its panel.  A script gives one with an `event` step
 ("Scripts"), the panel page's control strip with a POST to
 `/event?name=NAME`, beside `/key`: a name that is no control is
 refused 400, and a full queue or a run that has ended 503, as `/key`
-refuses a key.  Either way it goes into a queue of 16 of its own, as the page's
+refuses a key (in a browser one clicked while the page fast-forwards
+to the lock ends the fast-forward, "In a browser").  Either way it goes into a queue of 16 of its own, as the page's
 keys do, and the run takes it at the end of a slice, after the
 keys, in order; one clicked on the page is traced as a key is, and
 replays as a key's record does ("Replaying a run"):

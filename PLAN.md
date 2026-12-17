@@ -1773,6 +1773,19 @@ and Chromium.
   read; the page calls again while its display frame has time left.
   Refused with the external engine, whose 1 PPS keeps to the host's
   UTC, and on Unicorn, which is frozen.
+- The page's default is the power-up at real time (the lamp test and
+  the banner's scroll), then the warm-up skipped and the run at `max`
+  to the GPS Lock lamp, then real time (owner, 2026-12): a visitor
+  otherwise waits minutes for the lock.  Each step is an observable
+  of `/state` (the display leaving the banner, the lamp), each with a
+  bound of board time, not a fixed delay.  The synthetic engine's start
+  is put early by the expected gain, never stepped mid-run, so the
+  receiver's clock ends near the browser's; how near depends on the
+  device's speed, and the strip says where it stands.  A visitor's
+  speed or control during it ends it; a fresh run by the page repeats
+  it, a power cycle or reset does not.  The sequence and the gauge are
+  their own module (`web/speed.mjs`), so Node's test runs them on the
+  module without a browser.
 - The EEPROM's cells and protection are kept in the browser's storage
   and the next visit starts from them; a location is asked for only on a click.
 - The page is the 58503A's alone for now: the loader names its files.

@@ -395,6 +395,8 @@ fn a_1_pps_fault_displaces_or_stops_the_pulse_the_firmware_sees() {
 #[test]
 fn a_1_pps_fault_puts_no_pulse_before_its_instant() {
     const SECONDS: u64 = 1_000_000_000_000;
+    /// A cycle of the board's own clock, picoseconds, rounded up.
+    const CYCLE_PICOSECONDS: u64 = 59_605;
     let cases = [
         (
             "fault-pps-past-step",
@@ -409,7 +411,8 @@ fn a_1_pps_fault_puts_no_pulse_before_its_instant() {
     ];
     for (name, steps, instant) in cases {
         let (_, trace) = run(name, steps, "7", &["--trace", "pins", "--seed", "2"]);
-        let instant = (instant * PICOSECONDS_PER_SECOND) as u64;
+        // the step's time on the board's cycles, the fraction dropped
+        let instant = (instant * PICOSECONDS_PER_SECOND) as u64 - CYCLE_PICOSECONDS;
         let first = rises(&trace, "PAI")
             .into_iter()
             .find(|&at| at > 5 * SECONDS)

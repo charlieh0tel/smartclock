@@ -31,7 +31,6 @@ use super::Error;
 use super::KeptEeprom;
 use super::Step;
 use super::carried::Carried;
-use super::carried::Epoch;
 use super::eeprom;
 use super::endpoints::ALARM;
 use super::endpoints::GPS_PPS;
@@ -948,10 +947,7 @@ fn a_power_cycle_builds_the_board_from_what_was_read_at_the_start() {
 fn the_engines_start_after_a_power_cycle_counts_board_time() {
     let start = jiff::Timestamp::from_second(START_SECONDS).expect("a time");
     let carried = Carried {
-        epoch: Epoch {
-            cycles: Cycles(CPU_HZ),
-            time: Time::ZERO + Span::from_millis(2500),
-        },
+        epoch: Time::ZERO + Span::from_millis(2500),
         ..Carried::default()
     };
     let expected = jiff::Timestamp::from_second(START_SECONDS + 2).expect("a time");

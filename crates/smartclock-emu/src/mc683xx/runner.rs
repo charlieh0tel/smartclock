@@ -791,6 +791,8 @@ mod tests {
     use super::Runner;
     use super::Step;
     use super::wall_of;
+    use crate::board::system_clock::board_time;
+    use crate::board::time::Cycles;
     use crate::config::ConfigError;
     use crate::config::HostPort;
     use crate::config::StopAfter;
@@ -1032,6 +1034,84 @@ mod tests {
             remove_eeprom(&eeprom);
             let _ = std::fs::remove_file(&script);
         }
+    }
+
+    /// A script's step is timed on board time since the run's start,
+    /// not on the chip's clocks, which run slow from each power-up and
+    /// reset until the firmware sets SYNCR, by as long as the firmware
+    /// takes to set it: an oscillator step at 10.2 s lands within a
+    /// cycle of 10.2 s of board time on the 58503A and the 58503B, which
+    /// set SYNCR at different times, with two resets before it or none.
+    #[test]
+    fn a_scripts_step_is_timed_on_board_time_whatever_the_chips_clock_does() {
+        const STEP_SECONDS: f64 = 10.2;
+        const STEP_AT: u64 = 10_200_000_000_000;
+        const WITHIN: u64 = 1_000_000_000;
+        let images = [
+            ("58503a", "third_party/firmware/images/58503a-3704.bin"),
+            ("58503b", "third_party/firmware/images/58503b-1.01.04.bin"),
+        ];
+        let scripts = [
+            ("plain", "at 10.2\nevent ocxo-step 1e-6\n"),
+            (
+                "resets",
+                "at 3\nevent reset\nat 6\nevent reset\nat 10.2\nevent ocxo-step 1e-6\n",
+            ),
+        ];
+        let mut instants = Vec::new();
+        for (model, image) in images {
+            for (kind, text) in scripts {
+                let name = format!("board-time-{model}-{kind}");
+                let script = std::env::temp_dir().join(format!(
+                    "smartclock-emu-runner-{name}-{}.script",
+                    std::process::id()
+                ));
+                std::fs::write(&script, text).expect("the script written");
+                let mut config = config(image, &name);
+                config.host = HostPort::Script(script.clone());
+                config.pacing = Pacing::Free;
+                config.until = Some(StopAfter::new(10.5).expect("a span"));
+                let eeprom = working_file(&config).to_owned();
+                let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
+                let powered = Powered::up(&config, &loaded, Carried::default()).expect("built");
+                let runner = Runner::new(config, loaded, powered, &mut Unserved).expect("bound");
+                let (mut runner, step) = runner.step_until(None).expect("run");
+                assert_eq!(step, Step::Ended);
+                let live = runner.powered.live();
+                let y = |run: u64| {
+                    live.faulted(live.since_power_up(Time::ZERO + Span::from_picos(run)))
+                        .0
+                        .expect("an oscillator")
+                };
+                let before = y(STEP_AT - WITHIN);
+                let (mut low, mut high) = (STEP_AT - WITHIN, STEP_AT + WITHIN);
+                while high - low > 1 {
+                    let middle = low + (high - low) / 2;
+                    if y(middle) == before {
+                        low = middle;
+                    } else {
+                        high = middle;
+                    }
+                }
+                instants.push((model, kind, high));
+                drop(runner);
+                remove_eeprom(&eeprom);
+                let _ = std::fs::remove_file(&script);
+            }
+        }
+        // the step's cycle, the script's 10.2 s, on which the model takes
+        // it: the instant found is past the cycle before, at most its own
+        let cycle = Cycles::from_seconds(STEP_SECONDS).expect("a time");
+        let (after, at) = (
+            board_time(Cycles(cycle.0 - 1)).picos(),
+            board_time(cycle).picos(),
+        );
+        assert!(
+            instants
+                .iter()
+                .all(|&(_, _, instant)| instant > after && instant <= at),
+            "{instants:?}, {after} to {at} ps"
+        );
     }
 
     /// The board time `runner`'s frame to the host's clock reading

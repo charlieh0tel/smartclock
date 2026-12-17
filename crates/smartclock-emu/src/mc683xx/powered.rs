@@ -59,6 +59,7 @@ use crate::board::participants::sources;
 use crate::board::qsm;
 use crate::board::registry;
 use crate::board::system_clock::board_cycles;
+use crate::board::system_clock::board_time;
 use crate::board::system_clock::mc683xx_cycle;
 use crate::board::time::Cycles;
 use crate::config::RunConfig;
@@ -104,12 +105,12 @@ const TRUTH_EVERY: Span = Span::from_secs(1);
 /// reaches.
 const SERIAL_PORTS: [&str; 2] = [HOST, SCI];
 /// Board time `at` on the two clocks the run's records count: the
-/// chip's system clocks since the power-up, and since the run's start.
+/// chip's system clocks since the power-up, and the run's clock.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Clocks {
     /// Since the power-up, as the models count it.
     pub(super) cycle: Cycles,
-    /// Since the run's start, as a script counts it.
+    /// Since the run's start, as a script counts it (`Live::run_cycles`).
     pub(super) run: Cycles,
 }
 
@@ -310,10 +311,19 @@ impl Live<'_> {
         Cycles(self.board.system_clock().cycle(at).clocks())
     }
 
-    /// Board time `at` on the run's clock, as a script counts it: the
-    /// chip's system clocks since the run's start.
+    /// Board time `at` on the run's clock, as a script counts it: board
+    /// time since the run's start in the board's own cycles, at the
+    /// chip's 16.777216 MHz throughout, whatever the chip's clock does
+    /// after a power-up or a reset: the last at or before it, so that a
+    /// step is due only once its instant has come (`time_of_run`).
     pub(super) fn run_cycles(&self, at: Time) -> Cycles {
-        self.up.carried.epoch.cycles + self.cycles(at)
+        let run = self.up.carried.epoch + at.since_power_on();
+        let first = board_cycles(run);
+        if board_time(first) > run {
+            Cycles(first.0 - 1)
+        } else {
+            first
+        }
     }
 
     /// Now on both clocks.
@@ -330,15 +340,15 @@ impl Live<'_> {
         self.board.system_clock().time(mc683xx_cycle(at))
     }
 
-    /// The run's time `at`, the chip's clocks since the run's start, on
-    /// this power-up's board time: its start if it is before it.
+    /// The run's time `at` (`run_cycles`) on this power-up's board time:
+    /// its start if it is before it.
     pub(super) fn time_of_run(&self, at: Cycles) -> Time {
-        self.time(Cycles(at.0.saturating_sub(self.up.carried.epoch.cycles.0)))
+        self.since_power_up(board_time(at).max(self.up.carried.epoch))
     }
 
     /// Board time since the run's start, `at`, on this power-up's.
     pub(super) fn since_power_up(&self, at: Time) -> Time {
-        Time::ZERO + (at - self.up.carried.epoch.time)
+        Time::ZERO + (at - self.up.carried.epoch)
     }
 
     /// The oscillator's `y` at `at`, which the board has come to, and
@@ -360,7 +370,7 @@ impl Live<'_> {
 
     /// Board time now since the run's start.
     pub(super) fn run_time(&self) -> Time {
-        self.now() + self.up.carried.epoch.time.since_power_on()
+        self.now() + self.up.carried.epoch.since_power_on()
     }
 
     /// The external 1 PPS's next edge, if it has one due.
@@ -547,7 +557,7 @@ impl Live<'_> {
     /// run's board time at the power-up, picoseconds, which joins the
     /// power-up's clocks to the run's.  Whether the chip reset.
     pub(super) fn report_events(&mut self) -> bool {
-        let run_time = self.up.carried.epoch.time.picos();
+        let run_time = self.up.carried.epoch.picos();
         self.board
             .take_events()
             .into_iter()

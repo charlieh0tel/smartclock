@@ -1625,7 +1625,13 @@ rather than resetting each part by hand, so that every part is at its
 own power-up as at the run's start;
 what is not the board's to lose (the EEPROM's file, the antenna, the
 warm-up's place, the oscillator crystal's aging and noise) is carried, and the run's clock, which scripts and
-records count, goes on while the chip's starts again.  The reset is
+records count, goes on while the chip's starts again.  The run's
+clock is board time since the run's start, in the board's own
+16.777216 MHz cycles, not the chip's clocks (owner, 2026-12): those
+run at the reset's slower default from each power-up and reset until
+the firmware writes SYNCR, so on them one script's fault reached two
+firmwares, or one reset more, at different board times, and the
+purpose of a fault script is to compare firmwares under one fault.  The reset is
 the watchdog's own, since a reset from outside is a cold start to the
 firmware: mc683xx 0.3.0's `Board::reset_for(ResetCause::Watchdog)`,
 the software watchdog's reset given at once.  It replaced hanging the

@@ -124,10 +124,11 @@ fn the_58503b_boots_on_a_vp_oncore() {
     assert_boots("boot-58503b-vp", &VP);
 }
 
-/// The boot's first 3 s, in which the image loads the FPGA twice, its
-/// loader (0x31d68) called from 0x31d4a and again from 0x28b8e.
+/// The boot's first 3.5 s of board time, in which the image loads the
+/// FPGA twice, its loader (0x31d68) called from 0x31d4a and again from
+/// 0x28b8e, the second a little after 3 s.
 const RELOAD_SESSION: &str = "# the boot's two loads
-at 3
+at 3.5
 stop
 ";
 

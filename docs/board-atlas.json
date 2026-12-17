@@ -2310,7 +2310,7 @@
           "y": 58.59
         }
       },
-      "firmware": "CS5's `0x300000`, `lamp_latch`, written whole by `leds_update` and `lamp_test`: [[docs/firmware/restart.md|The chip selects]]; its bits: [[docs/firmware/outputs.md|The Z3805A's lamps]]; the procedure: [[docs/hardware-investigations.md|item 20]].",
+      "firmware": "CS5's `0x300000`, `output_latch`, written whole by `leds_update` and `lamp_test`: [[docs/firmware/restart.md|The chip selects]]; its bits: [[docs/firmware/outputs.md|The Z3805A's lamps]]; the procedure: [[docs/hardware-investigations.md|item 20]].",
       "group": "mcu",
       "id_confidence": "board",
       "marking": "Philips 74ABT574AD FV19713 9605",

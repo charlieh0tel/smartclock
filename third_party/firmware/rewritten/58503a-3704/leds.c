@@ -10,10 +10,10 @@
  * :DIAGnostic:TMODe:STATe is on; true for the latter. */
 static bool latch_output(void) {
   if (diag_tmode_state != 0) {
-    lamp_latch = diag_tmode_data;
+    output_latch = diag_tmode_data;
     return true;
   }
-  lamp_latch = selftest.latch;
+  output_latch = selftest.latch;
   return false;
 }
 

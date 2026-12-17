@@ -103,7 +103,7 @@ name = "latch"
 type = "74x374"                                           # inferred: a '574, the '374's edge-triggered register in a flow-through pinout
 reset = []                                                # inferred: a '574 has no clear (hardware-investigations.md, item 20); the emulator keeps it through a reset
 attach = [
-  { decoder = "cs5_decoder", output = 0, role = "write", lines = 0 },  # read: lamp_latch 0x300000, written by leds_update 0x464de and lamp_test 0x184ee
+  { decoder = "cs5_decoder", output = 0, role = "write", lines = 0 },  # read: output_latch 0x300000, written by leds_update 0x464de and lamp_test 0x184ee
 ]
 marking = "74ABT574A"                                     # inferred: U44 the candidate (hardware-investigations.md, item 20)
 

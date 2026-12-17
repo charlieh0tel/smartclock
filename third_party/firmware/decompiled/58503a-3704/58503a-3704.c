@@ -7594,7 +7594,7 @@ extern uint16_t installer_atexit_count; /* 0010b070 */
 extern uint32_t installer_rand_seed; /* 0010b072 */
 extern int32_t installer_errno; /* 0010b076 */
 extern volatile duart_registers duart; /* 00200000 */
-extern volatile latch_bit lamp_latch; /* 00300000 */
+extern volatile latch_bit output_latch; /* 00300000 */
 extern volatile uint8_t fpga_port[4]; /* 00304000 */
 extern volatile uint8_t efc_strobe; /* 00306000 */
 extern parameter_record eeprom_parameter_record; /* 00400000 */
@@ -8589,7 +8589,6 @@ __asm__(".set klok_now, 0x0010397c");
 __asm__(".set klok_pool, 0x001038fa");
 __asm__(".set lamp_bits, 0x00102003");
 __asm__(".set lamp_blink, 0x00102004");
-__asm__(".set lamp_latch, 0x00300000");
 __asm__(".set lamps_requested, 0x00102002");
 __asm__(".set last_exception, 0x00100b7e");
 __asm__(".set leap_event_gps_template, 0x00010cd6");
@@ -8679,6 +8678,7 @@ __asm__(".set os_report_comma, 0x000540c7");
 __asm__(".set os_report_format, 0x000540c4");
 __asm__(".set os_report_newline, 0x00054028");
 __asm__(".set outer_oven_enabled, 0x00101e75");
+__asm__(".set output_latch, 0x00300000");
 __asm__(".set pforth_dictionary_end, 0x00100bda");
 __asm__(".set pforth_dictionary_next, 0x00100bd2");
 __asm__(".set pforth_dictionary_start, 0x00100bd6");

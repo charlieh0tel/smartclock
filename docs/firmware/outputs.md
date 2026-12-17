@@ -105,7 +105,7 @@ pass, about once a second; Power is not the firmware's.
 | 5 | Holdover | `pll.led_holdover` | `:LED:HOLDover?` |
 
 Bits 3, 6 and 7 drive nothing the firmware names.  The C types
-`lamp_latch` with `lamp_latch_bit` (`common/types/lamp_latch_bit.h`,
+`output_latch` with `lamp_latch_bit` (`common/types/lamp_latch_bit.h`,
 the Z3801A 3543's and the Z3805A 3543B's), a member a lamp and
 `LAMP_LATCH_ALL` (`0xff`).  The self-test's
 `lamp_test` (`0x184ee`) writes `0xff`, then 0, then each bit in turn,

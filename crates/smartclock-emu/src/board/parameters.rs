@@ -42,10 +42,12 @@ pub(crate) mod ocxo {
     pub(crate) const RANDOM_WALK_FM: &str = "random_walk_fm";
 
     /// Its crystal's, as a power cycle carries it: its seconds of aging,
-    /// its noise's draws taken, and its random walk's sum.
+    /// its noise's draws taken, its random walk's sum, and the sum of
+    /// the frequency steps faults gave it.
     pub(crate) const AGING_SECONDS: &str = "aging_seconds";
     pub(crate) const NOISE_DRAWS: &str = "noise_draws";
     pub(crate) const RANDOM_WALK: &str = "random_walk";
+    pub(crate) const FREQUENCY_STEPS: &str = "frequency_steps";
 
     /// The terms `terms` gives, each by its key.
     pub(crate) fn given(terms: &Terms) -> impl Iterator<Item = (&'static str, f64)> {

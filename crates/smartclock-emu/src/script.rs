@@ -26,6 +26,8 @@
 //!                 sat, status, serial or shift (the 58503A's)
 //! event NAME      a simulation control applied: antenna-off,
 //!                 antenna-on, skip-warm-up, power-cycle or reset
+//! event NAME VALUE
+//!                 a fault injected (`fault.rs`): ocxo-step
 //! stop            the end of the run
 //! ```
 //!
@@ -56,6 +58,9 @@ use crate::board::front_panel::Key;
 use crate::board::time::CPU_HZ;
 use crate::board::time::Cycles;
 use crate::control::Control;
+use crate::control::Stimulus;
+use crate::fault::Fault;
+use crate::fault::Kind as FaultKind;
 use crate::files::Files;
 use crate::files::read_text;
 use crate::line::FarEnd;
@@ -135,8 +140,8 @@ enum Action {
     WriteGps(Vec<u8>),
     /// Presses a front-panel key.
     Key(Key),
-    /// Applies a simulation control.
-    Event(Control),
+    /// Applies a simulation control, or injects a fault.
+    Event(Stimulus),
     /// Ends the run.
     Stop,
 }
@@ -175,8 +180,9 @@ fn key(argument: &str) -> Result<Action, String> {
         .ok_or_else(|| format!("{argument:?} is no key; the keys are {}", Key::names()))
 }
 
-/// What a script's `event` step applies its control through: the run.
-pub(crate) type ControlHook = Box<dyn FnMut(Control)>;
+/// What a script's `event` step applies its control, or injects its
+/// fault, through: the run.
+pub(crate) type ControlHook = Box<dyn FnMut(Stimulus)>;
 
 /// What a script reaches beyond the host port, each through whoever
 /// runs it: without one, the steps that would reach it do nothing, an
@@ -185,7 +191,8 @@ pub(crate) type ControlHook = Box<dyn FnMut(Control)>;
 pub(crate) struct ScriptWiring {
     /// What a key step presses its key through: the front panel.
     pub(crate) keys: Option<KeyHook>,
-    /// What an event step applies its control through: the run.
+    /// What an event step applies its control or injects its fault
+    /// through: the run.
     pub(crate) controls: Option<ControlHook>,
     /// What the firmware sent the GPS engine, which expect-gps steps
     /// look in.
@@ -194,16 +201,26 @@ pub(crate) struct ScriptWiring {
     pub(crate) gps_injected: Option<Injected>,
 }
 
-/// An event step's argument: the control's name.
+/// An event step's argument: the control's name, or the fault's and
+/// its value.
 fn event(argument: &str) -> Result<Action, String> {
-    Control::from_name(argument.trim())
-        .map(Action::Event)
-        .ok_or_else(|| {
-            format!(
-                "{argument:?} is no control; the controls are {}",
-                Control::names()
-            )
-        })
+    let argument = argument.trim();
+    let (name, value) = argument.split_once(' ').unwrap_or((argument, ""));
+    if let Some(control) = Control::from_name(name) {
+        return if value.trim().is_empty() {
+            Ok(Action::Event(Stimulus::Control(control)))
+        } else {
+            Err(format!("{name} takes nothing"))
+        };
+    }
+    let kind = FaultKind::from_name(name).ok_or_else(|| {
+        format!(
+            "{name:?} is no control or fault; the controls are {}, the faults {}",
+            Control::names(),
+            FaultKind::names()
+        )
+    })?;
+    Fault::parse(kind, value).map(|fault| Action::Event(Stimulus::Fault(fault)))
 }
 
 /// A step: what it does, and the line of the script it is on.
@@ -490,9 +507,9 @@ impl Script {
                         press(*key);
                     }
                 }
-                Action::Event(control) => {
+                Action::Event(stimulus) => {
                     if let Some(apply) = &mut self.wiring.controls {
-                        apply(*control);
+                        apply(*stimulus);
                     }
                 }
                 Action::Stop => {}
@@ -548,6 +565,8 @@ mod tests {
     use crate::board::time::CPU_HZ;
     use crate::board::time::Cycles;
     use crate::control::Control;
+    use crate::control::Stimulus;
+    use crate::fault::Fault;
     use crate::line::Line;
     use crate::run::Alongside;
     use crate::run::Flow;
@@ -592,6 +611,9 @@ mod tests {
             ("stop now\n", 1),
             ("key enter\n", 1),
             ("event antenna\n", 1),
+            ("event antenna-off now\n", 1),
+            ("event ocxo-step\n", 1),
+            ("event ocxo-step 1\n", 1),
         ] {
             let error = parse(text).expect_err(text);
             assert!(
@@ -700,7 +722,8 @@ mod tests {
     #[test]
     fn an_event_step_applies_its_control_through_the_hook() {
         let line = Line::new("host", false);
-        let script = parse("event antenna-off\nevent power-cycle\nstop\n").expect("a script");
+        let script = parse("event antenna-off\nevent power-cycle\nevent ocxo-step -1e-9\nstop\n")
+            .expect("a script");
         let applied = Rc::new(RefCell::new(Vec::new()));
         let into = Rc::clone(&applied);
         let mut script = Script::new(script, line.attach()).wired(ScriptWiring {
@@ -710,7 +733,11 @@ mod tests {
         assert_eq!(script.advance(Cycles(1)), Flow::Stop);
         assert_eq!(
             *applied.borrow(),
-            [Control::AntennaOff, Control::PowerCycle]
+            [
+                Stimulus::Control(Control::AntennaOff),
+                Stimulus::Control(Control::PowerCycle),
+                Stimulus::Fault(Fault::OcxoStep(-1e-9)),
+            ]
         );
     }
 

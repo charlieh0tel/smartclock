@@ -192,6 +192,7 @@ pub(super) fn overrides(
                     ParameterValue::Integer(i64::try_from(crystal.draws)?),
                 );
                 set(ocxo::RANDOM_WALK, ParameterValue::Float(crystal.walk));
+                set(ocxo::FREQUENCY_STEPS, ParameterValue::Float(crystal.steps));
                 parts.ocxo = Some(name.to_owned());
             }
             participants::TEMPERATURE => {

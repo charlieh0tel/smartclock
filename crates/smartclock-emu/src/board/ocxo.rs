@@ -6,7 +6,7 @@
 //! Its fractional frequency offset, `y`, is
 //!
 //!     y = offset + gain x 16 x (word - 0x8000)
-//!           + aging x days + warm_up x heating + noise
+//!           + aging x days + warm_up x heating + noise + steps
 //!
 //! - *The EFC.*  `efc_write_dithered` (dac.c) writes the loop's 20-bit
 //!   EFC, dithered, as its top 16 bits (`EFC_DAC_SHIFT`, 4) to the
@@ -40,6 +40,10 @@
 //!   a random walk of frequency, each second's step of the spread
 //!   given.  A power cycle carries the generator's place and the walk's
 //!   sum, so that a seeded run's draws go on rather than repeat.
+//! - *Steps,* the frequency steps a script's `ocxo-step` faults give
+//!   (docs/emulator.md, "The faults"), summed, each from its instant,
+//!   the phase going on through it; a change of the crystal, which a
+//!   power cycle carries.
 //!
 //! Every term defaults to 0 but the gain: an oscillator exactly on
 //! frequency at the EFC's middle.
@@ -217,8 +221,9 @@ impl Terms {
 }
 
 /// What the crystal keeps through a power cycle, which belongs to it and
-/// not to the power: its aging, and its noise's place, so that neither
-/// starts again (docs/emulator.md, "The controls").  The warm-up is the
+/// not to the power: its aging, its noise's place, so that neither
+/// starts again, and the frequency steps it has been given
+/// (docs/emulator.md, "The controls").  The warm-up is the
 /// oven's (`Warmth`), carried beside it.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(crate) struct Crystal {
@@ -228,6 +233,8 @@ pub(crate) struct Crystal {
     pub(crate) draws: u64,
     /// The random walk of frequency's sum.
     pub(crate) walk: f64,
+    /// The frequency steps' sum.
+    pub(crate) steps: f64,
 }
 
 /// A span over which the frequency and the DAC's word are constant: from
@@ -290,6 +297,8 @@ pub(crate) struct Ocxo {
     white: f64,
     walk: f64,
     next_draw: Option<Cycles>,
+    /// The frequency steps given, summed.
+    steps: f64,
     /// The frequency's history, oldest first, never empty.
     segments: VecDeque<Segment>,
 }
@@ -324,6 +333,7 @@ impl Ocxo {
             white: 0.0,
             walk: crystal.walk,
             next_draw: noisy.then_some(Cycles(0)),
+            steps: crystal.steps,
             segments: VecDeque::new(),
         };
         ocxo.draw_due(Cycles(0));
@@ -351,6 +361,14 @@ impl Ocxo {
         self.retune(at);
     }
 
+    /// Its frequency stepped by `step` at `at`, from there on, the phase
+    /// going on through it.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn step(&mut self, step: f64, at: Cycles) {
+        self.steps += step;
+        self.retune(at);
+    }
+
     /// Time moves on to `now`: the noise's draws due, and the frequency
     /// as aging and warm-up have moved it.
     pub(crate) fn advance(&mut self, now: Cycles) {
@@ -372,6 +390,7 @@ impl Ocxo {
             aged: self.aged + seconds(now),
             draws: self.draws,
             walk: self.walk,
+            steps: self.steps,
         }
     }
 
@@ -397,6 +416,7 @@ impl Ocxo {
             + warm_up * self.warmth.heating(at)
             + self.white
             + self.walk
+            + self.steps
     }
 
     /// The noise's draws due by `now`.
@@ -752,6 +772,25 @@ mod tests {
             let resumed_noise = resumed.frequency(seconds(second)) - aging(5.5 + second as f64);
             assert!((first_noise - resumed_noise).abs() < 1e-24, "{second}");
         }
+    }
+
+    /// A step at 10 s moves the frequency from there, the phase going on
+    /// through it, and a second sums with it; the crystal carries the
+    /// sum to the next power-up.
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn a_step_moves_the_frequency_from_its_instant_and_sums() {
+        let mut ocxo = Ocxo::default();
+        ocxo.step(1e-8, seconds(10));
+        assert_eq!(ocxo.edges(seconds(0), seconds(10)), 100_000_000);
+        assert_eq!(ocxo.edges(seconds(10), seconds(20)), 100_000_001);
+        assert!((ocxo.phase(seconds(110)).seconds() - 110.000_001).abs() < 1e-12);
+        ocxo.step(-3e-8, seconds(110));
+        assert!((ocxo.frequency(seconds(110)) + 2e-8).abs() < 1e-20);
+        assert_eq!(ocxo.edges(seconds(110), seconds(160)), 499_999_990);
+        let resumed =
+            Ocxo::resumed(Config::default(), 1, ocxo.crystal(seconds(160))).expect("finite");
+        assert!((resumed.frequency(Cycles(0)) + 2e-8).abs() < 1e-20);
     }
 
     #[test]

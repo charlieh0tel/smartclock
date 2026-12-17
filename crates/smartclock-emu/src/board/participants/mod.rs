@@ -221,8 +221,9 @@ fn warmth(context: &Context<'_>) -> Result<Warmth, ParameterError> {
 }
 
 /// The crystal at power-up `context`'s parameters give: `aging_seconds`
-/// (0) of aging behind it, `noise_draws` (0) of its noise's draws taken
-/// and `random_walk` (0) its walk's sum, as a power cycle carries them
+/// (0) of aging behind it, `noise_draws` (0) of its noise's draws taken,
+/// `random_walk` (0) its walk's sum and `frequency_steps` (0) its
+/// frequency steps' sum, as a power cycle carries them
 /// (docs/emulator.md, "The controls").
 fn crystal(context: &Context<'_>) -> Result<Crystal, ParameterError> {
     let aged = context
@@ -236,10 +237,18 @@ fn crystal(context: &Context<'_>) -> Result<Crystal, ParameterError> {
     if !walk.is_finite() {
         return Err(invalid(keys::RANDOM_WALK, "not a number"));
     }
+    let steps = context
+        .parameters
+        .float(keys::FREQUENCY_STEPS)?
+        .unwrap_or(0.0);
+    if !steps.is_finite() {
+        return Err(invalid(keys::FREQUENCY_STEPS, "not a number"));
+    }
     Ok(Crystal {
         aged,
         draws: context.parameters.integer(keys::NOISE_DRAWS)?.unwrap_or(0),
         walk,
+        steps,
     })
 }
 

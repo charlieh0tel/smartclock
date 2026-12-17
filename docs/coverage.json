@@ -121,7 +121,7 @@
       "image": "z3805a-1.01.03", "name": "Z3805A 1.01.03", "model": "Z3805A",
       "design": "z3805a", "design_name": "Z3805A", "dialect": "Z3801",
       "gps": "Furuno GT-74, GT-77 or GT-80 (native $PFEC)",
-      "gps_channels": "6, 8 or 12 by the model (`gps_channel_count_from_model`, `0x5279a`)",
+      "gps_channels": "6, 8 or 12 by the model (`gps_channel_count_from_model`)",
       "rewrite": "docs/firmware/z3805a-1.01.03.md",
       "cells": {
         "gps": {

@@ -63,7 +63,7 @@ time into `gps_response_buffer`, 294 bytes:
 | ----- | ----- |
 | 0, 1 | `@` |
 | 2 | first ID character, an upper-case letter |
-| 3 | second ID character, a letter; then looks the ID up in the message table for its length (`gps_response_lookup`, `0x4c090`) |
+| 3 | second ID character, a letter; then looks the ID up in the message table for its length (`gps_response_lookup`) |
 | 4 | the body, to the table's length; the last byte is the checksum, the XOR of every byte from the ID on (`oncore_checksum`) |
 | 5, 6 | CR, then LF |
 
@@ -85,7 +85,7 @@ once-a-second `@@Ea` and `@@En`, was run against the ROM's code and
 against the hand-written C, with the same outcome; the times are the
 ROM's.  Nothing more is framed.  The buffer's 294 bytes fill; the
 295th and 296th bytes from the message's first `@` land on the top
-half of `gps_response_cursor` (`0x101520`), which the framer steps in
+half of `gps_response_cursor`, which the framer steps in
 memory before each store (`0x4c234`), so the stores go on from
 `0x1522` plus the 296th byte times `0x10000`, the 295th lying above
 the 24-bit bus, wherever the traffic puts them:
@@ -110,15 +110,18 @@ low half, `gps_counts` and the framer's state first; that was not
 seen.
 
 A complete message is decoded at once, whatever the task is waiting
-for (`gps_response_decode`, `0x50d3e`): its decoders unpack it into
+for (`gps_response_decode`): its decoders unpack it into
 the task's records.  So the firmware's view of the engine, its fix
 mode (`@@Cg`) and position hold (`@@At`) among it, is what the engine
 last sent, not what the firmware commanded.
 
-<!-- address_tables.py gps_receive_state -->
+<!-- address_tables.py gps_receive_state gps_response_lookup gps_response_cursor gps_response_decode -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `gps_receive_state` | `0x1015fc` | `0x101a0b` | `0x101392` | `0x101b81` | `0x101394` | `0x10170a` | `0x1016e7` | `0x101632` |
+| `gps_response_lookup` | `0x4c090` | `0x525c4` | `0x4b76a` | -- | `0x4b7ac` | -- | `0x50286` | `0x5216a` |
+| `gps_response_cursor` | `0x101520` | `0x101926` | `0x10138a` | `0x101a70` | `0x10138c` | `0x101602` | `0x101602` | `0x10154e` |
+| `gps_response_decode` | `0x50d3e` | `0x5866a` | `0x4fa60` | -- | `0x4faa2` | -- | `0x562bc` | `0x571a0` |
 <!-- end address_tables.py -->
 
 ## The message table
@@ -230,7 +233,7 @@ length and checksum matter.
 
 Decoders unpack a message through a byte program rather than code, so
 no instruction reads a field of the raw message directly.  In the
-Z3816A, through `FUN_00054ec8`; the opcodes:
+Z3816A, through `oncore_decode_fields`; the opcodes:
 
 | Byte | Meaning |
 | ---- | ------- |
@@ -269,11 +272,12 @@ Z380x sign-extends it, and its `Bn` zero-fills channels 7 and 8, so
 one record serves both messages.  The `Bn` programs are
 `oncore_raim_field_codes`, the `En` `oncore_raim_8_field_codes`.
 
-<!-- address_tables.py oncore_raim_field_codes oncore_raim_8_field_codes -->
+<!-- address_tables.py oncore_raim_field_codes oncore_raim_8_field_codes oncore_decode_fields -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `oncore_raim_field_codes` | `0x525ef` | `0x5a1d3` | `0x50fa4` | -- | `0x50fe6` | -- | `0x57e25` | `0x58a6f` |
 | `oncore_raim_8_field_codes` | `0x52602` | `0x5a1e7` | -- | -- | -- | -- | `0x57e39` | `0x58a83` |
+| `oncore_decode_fields` | `0x50094` | `0x57224` | `0x4efe8` | -- | `0x4f02a` | -- | `0x54ec8` | `0x56182` |
 <!-- end address_tables.py -->
 
 **The extension messages.**  `@@Bk` and `@@Ek` (VPCommands pp. 95-98,
@@ -365,32 +369,32 @@ part number the engine reports
 ([`z3805a-1.01.03.md`](z3805a-1.01.03.md), "The GPS engine").
 
 The Z380x send every message to any engine but `@@Bn`, which
-`gps_message_supported` (Z3805A `0x4f8fc`) refuses before `@@Cj` has
+`gps_message_supported` refuses before `@@Cj` has
 come and after one without an `I` in its `OPTIONS LIST`
-(`gps_parse_options`, `0x4f8b6`).
+(`gps_parse_options`).
 
 The 58503A decides at run time, from three bits of `gps.engine`
 (`0x1013e2`, `gps_engine_bit`) and the channel count
 `gps.channel_count` (`0x1013e0`):
 
 - **Bit 5**, an `@@Ea` seen, is set only by the `@@Ea` decoders,
-  `oncore_position_status_8_message` (`0x506e2`) and
-  `oncore_eight_channels_seen` (`0x5098a`), and cleared only when `gps`
-  is.  `gps_channel_count_update` (`0x509fe`) makes the count 8 with
+  `oncore_position_status_8_message` and
+  `oncore_eight_channels_seen`, and cleared only when `gps`
+  is.  `gps_channel_count_update` makes the count 8 with
   it and 6 without.
 - **Bit 6**, the Time RAIM option, and **bit 7**, software 8.4, come
-  from `@@Cj` in `gps_receiver_abilities_update` (`0x50a16`), step
+  from `@@Cj` in `gps_receiver_abilities_update`, step
   `0x4d` of the scripts: bit 6 when the line starting `OPTIONS LIST `
   contains an `I`, bit 7 when the `SOFTWARE VER #` value × 10 plus the
   `SOFTWARE REV #` value is 84.  Before a `@@Cj` it clears both.  The
-  labels are matched from the table at `0x5262c`; a line without its
-  label gives `strchr` and `atoi` a null pointer.
+  labels are matched from the table `oncore_receiver_id_lines`; a line
+  without its label gives `strchr` and `atoi` a null pointer.
 - `gps` is cleared at start (`main`) and by the master reset script
   `0x52` (`gps_script_lookup` calls `gps_init`).  The count is
   then 0, which refuses `Ba`, `Bn`, `Ea`, `Ek` and `En`, until step
   `0x4d` after `@@Cj` makes it 6.
 
-`gps_request_build` (`0x50bc8`) sends nothing when an entry's send
+`gps_request_build` sends nothing when an entry's send
 filter, at `+0x38`, returns 0:
 
 | Entry | Filter | Passes |
@@ -402,16 +406,6 @@ filter, at `+0x38`, returns 0:
 | `En` `0x34` | `oncore_filter_traim` | bit 6 and count 8 |
 | `Fa` `0x35` | `oncore_filter_eight_channels` | bit 5 set |
 | second `Ar` `0x37` | `oncore_filter_software_8_4` | bit 7 |
-
-<!-- address_tables.py oncore_filter_channels oncore_filter_traim oncore_filter_six_channels oncore_filter_eight_channels oncore_filter_software_8_4 -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `oncore_filter_channels` | `0x50ad8` | `0x58316` | -- | -- | -- | -- | `0x55f68` | `0x56f28` |
-| `oncore_filter_traim` | `0x50b48` | `0x58408` | -- | -- | -- | -- | `0x5605a` | `0x56f98` |
-| `oncore_filter_six_channels` | `0x50ab8` | `0x582f6` | -- | -- | -- | -- | `0x55f48` | `0x56f08` |
-| `oncore_filter_eight_channels` | `0x50ac8` | `0x58306` | -- | -- | -- | -- | `0x55f58` | `0x56f18` |
-| `oncore_filter_software_8_4` | `0x50b6c` | `0x5843c` | -- | `0x527fc` | -- | `0x5c0a0` | `0x5608e` | `0x56fbc` |
-<!-- end address_tables.py -->
 
 `@@Bk` (`0x27`) has no filter, so goes to every engine:
 `oncore_filter_channels` tests for it, but no entry gives it that
@@ -429,11 +423,11 @@ entry `0x36`'s own decoder never runs.  After 3 unanswered sends the
 script goes on, so a six-channel engine costs it about 3 × (timeout +
 1) seconds.  The script then runs whichever self-test the count
 passes and, with eight channels, turns `Ea` on.  It runs at every
-power-up: `pllp_task` (`0x47716`), in the power-up stage, calls the
-power-up self-test `selftest_print_failure` (`0x18764`), whose `GPS`
-check, `selftest_gps_with_lamp` (`0x18ed6`), calls `gps_selftest_run`
-(`0x4687e`).  A requested self-test runs it too (`gps_diag_sequence`,
-`0x473c6`; the console's).  So an eight-channel engine is found at
+power-up: `pllp_task`, in the power-up stage, calls the
+power-up self-test `selftest_print_failure`, whose `GPS`
+check, `selftest_gps_with_lamp`, calls `gps_selftest_run`.
+A requested self-test runs it too (`gps_diag_sequence`, the
+console's).  So an eight-channel engine is found at
 power-up, and a six-channel one costs the boot the three unanswered
 sends before the init script, and its `@@Bk`, can run.  That this script is how the firmware means to find an
 eight-channel engine is inference.
@@ -450,6 +444,29 @@ options `IB`; the two Z380x engines report software 8.4 and the
 58503A's 8.8.  None of this has been run with an engine other than
 the one each unit came with.
 
+<!-- address_tables.py oncore_filter_channels oncore_filter_traim oncore_filter_six_channels oncore_filter_eight_channels oncore_filter_software_8_4 gps_message_supported gps_parse_options oncore_position_status_8_message oncore_eight_channels_seen gps_channel_count_update gps_receiver_abilities_update oncore_receiver_id_lines gps_request_build pllp_task selftest_print_failure selftest_gps_with_lamp gps_selftest_run gps_diag_sequence -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `oncore_filter_channels` | `0x50ad8` | `0x58316` | -- | -- | -- | -- | `0x55f68` | `0x56f28` |
+| `oncore_filter_traim` | `0x50b48` | `0x58408` | -- | -- | -- | -- | `0x5605a` | `0x56f98` |
+| `oncore_filter_six_channels` | `0x50ab8` | `0x582f6` | -- | -- | -- | -- | `0x55f48` | `0x56f08` |
+| `oncore_filter_eight_channels` | `0x50ac8` | `0x58306` | -- | -- | -- | -- | `0x55f58` | `0x56f18` |
+| `oncore_filter_software_8_4` | `0x50b6c` | `0x5843c` | -- | `0x527fc` | -- | `0x5c0a0` | `0x5608e` | `0x56fbc` |
+| `gps_message_supported` | `0x50b7c` | `0x58464` | `0x4f8ba` | `0x52824` | `0x4f8fc` | `0x5c0b0` | `0x560b6` | `0x56fcc` |
+| `gps_parse_options` | -- | -- | `0x4f874` | -- | `0x4f8b6` | -- | -- | -- |
+| `oncore_position_status_8_message` | `0x506e2` | `0x57c82` | -- | -- | -- | -- | `0x558d4` | `0x569c2` |
+| `oncore_eight_channels_seen` | `0x5098a` | -- | -- | -- | -- | `0x5bf7a` | -- | -- |
+| `gps_channel_count_update` | `0x509fe` | `0x58294` | -- | -- | -- | `0x5bfee` | `0x55ee6` | `0x56e12` |
+| `gps_receiver_abilities_update` | `0x50a16` | -- | -- | -- | -- | `0x5c00e` | -- | `0x56e2a` |
+| `oncore_receiver_id_lines` | `0x5262c` | `0x5a21e` | -- | `0x554f0` | -- | `0x5e994` | `0x57e70` | `0x58aae` |
+| `gps_request_build` | `0x50bc8` | `0x584c0` | `0x4f8f0` | `0x54368` | `0x4f932` | `0x5d92e` | `0x56112` | `0x5702a` |
+| `pllp_task` | `0x47716` | `0x4c84e` | `0x474f2` | `0x47fc4` | `0x47528` | `0x50d06` | `0x4b088` | `0x4cb34` |
+| `selftest_print_failure` | `0x18764` | `0x28822` | `0x18308` | `0x18a9c` | `0x18600` | `0x28da4` | `0x287d8` | `0x2864a` |
+| `selftest_gps_with_lamp` | `0x18ed6` | `0x28fdc` | `0x18a78` | `0x1926a` | `0x18d70` | `0x29510` | `0x28f4e` | `0x28bfc` |
+| `gps_selftest_run` | `0x4687e` | `0x4b924` | `0x46694` | `0x47266` | `0x466ca` | `0x4ffc0` | `0x4a1d0` | `0x4bbe4` |
+| `gps_diag_sequence` | `0x473c6` | `0x4c4c6` | `0x471c6` | `0x47bfc` | `0x471fc` | `0x5093a` | `0x4ad3e` | `0x4c78e` |
+<!-- end address_tables.py -->
+
 ## The cable delay
 
 `@@Az` sets the 1PPS cable delay, `tttt`, a 32-bit count of ns, 0 to
@@ -457,33 +474,40 @@ the one each unit came with.
 puts the pulse earlier.  The images hold the delay as a signed long,
 but `:GPS:REFerence:ADELay`'s range is 0 to 999999 ns too
 (`097-59551-02`, p. 5-17).  The Z380x send
-the `:GPS:ADELay` setting as given.  The 58503A adds `pps_cable_delay_offset` (`0x10201c`) in
+the `:GPS:ADELay` setting as given.  The 58503A adds `pps_cable_delay_offset` in
 `oncore_cable_delay_encode`, with no clamp.
 
-- The offset is `:GPS:REFerence:BIAS`, 0 to 999 ns: the descriptor at
-  `0x33c8e` holds its value there, and its done hook,
-  `calibration_block_save_reported` (`0x30c0a`), writes it to the
-  EEPROM calibration block (`save_calibration_block`,
-  `0x30b24`).  The Z3805A has no such command
+- The offset is `:GPS:REFerence:BIAS`, 0 to 999 ns: the descriptor
+  `scpi_param_SOURce_GPSystem_REFerence_BIAS` holds its value there,
+  and its done hook, `calibration_block_save_reported`, writes it to
+  the EEPROM calibration block (`save_calibration_block`).  The Z3805A
+  has no such command
   (`58503a-3704.md`, "The SCPI trees").
-- `calibration_block_read` (`0x30ba8`) loads it from the block's word
+- `calibration_block_read` loads it from the block's word
   at `0x40008a`, unsigned, so 0 to 65534; `0xffff` or a bad checksum
   gives 0.
-- The decoder, `oncore_cable_delay_decode` (`0x5003e`), keeps the
+- The decoder, `oncore_cable_delay_decode`, keeps the
   engine's value in `gps.pps_cable_delay_given` and, less the offset,
   in `gps.pps_cable_delay`, which the status screen shows as
   `ANT DLY`.  The instrument state print, `gps_print_instrument_state`,
   shows the engine's value as `CABLE DLY` (`0x492a4`).
 - `@@Az` is an echo: the engine must return `tttt` exactly.  Start-up
-  sends it from `gps_init_sequence` (`0x46a00`), which on any failure
+  sends it from `gps_init_sequence`, which on any failure
   logs `ant delay ack failure` and sends it again, without end.  So a
   setting and offset whose sum is past 999999 ns, which nothing
   clamps, would hold start-up there with an engine that refuses it.
 
-<!-- address_tables.py oncore_cable_delay_encode -->
+<!-- address_tables.py oncore_cable_delay_encode pps_cable_delay_offset scpi_param_SOURce_GPSystem_REFerence_BIAS calibration_block_save_reported save_calibration_block calibration_block_read oncore_cable_delay_decode gps_init_sequence -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `oncore_cable_delay_encode` | `0x4feec` | `0x56e80` | -- | `0x51adc` | -- | `0x5b5ce` | `0x54b24` | `0x56034` |
+| `pps_cable_delay_offset` | `0x10201c` | `0x102716` | -- | `0x102778` | -- | `0x1023c0` | `0x1023d4` | `0x10221e` |
+| `scpi_param_SOURce_GPSystem_REFerence_BIAS` | `0x33c8e` | `0x441e6` | -- | `0x35eec` | -- | `0x48670` | `0x43494` | `0x44d16` |
+| `calibration_block_save_reported` | `0x30c0a` | `0x40d90` | -- | `0x32980` | -- | `0x4515e` | -- | `0x419ac` |
+| `save_calibration_block` | `0x30b24` | `0x40aa0` | `0x2fb56` | `0x32690` | `0x30c60` | `0x44f8a` | `0x404be` | `0x4173c` |
+| `calibration_block_read` | `0x30ba8` | `0x40cf0` | `0x2fb14` | `0x328e0` | `0x30c1e` | `0x450e6` | `0x4045c` | `0x41910` |
+| `oncore_cable_delay_decode` | `0x5003e` | `0x5703a` | -- | `0x51c9c` | -- | `0x5b6c6` | `0x54cde` | `0x5612c` |
+| `gps_init_sequence` | `0x46a00` | `0x4ba9e` | `0x46802` | `0x473e0` | `0x46838` | `0x50142` | `0x4a34a` | `0x4bd66` |
 <!-- end address_tables.py -->
 
 ## Time RAIM
@@ -520,10 +544,10 @@ the 3704, the 3633, the Z3805A and the Z3801A:
   `GPS_SYNC_RAIM_ERROR`, "Invalid: Time RAIM error", when the unit
   holds position or surveys; the loop then enters holdover, logged as
   the RAIM alarm (`pll_stages_gps_holdover_event`).  In the 58503A
-  (`gps_receiver_status_update`, `0x4b8a2`) it goes there
+  (`gps_receiver_status_update`) it goes there
   directly, not through questionable.
 
-What the firmware sends: `raim_request_arguments` (`0x4cfbc`), step
+What the firmware sends: `raim_request_arguments`, step
 `0x4a`, gives rate 1, Time RAIM on or off from
 `nv_settings.raim_state` and the alarm limit from
 `nv_settings.raim_threshold`, each the in-hold setting `[0]` or the
@@ -558,21 +582,24 @@ The SCPI Time RAIM commands (`:DIAG:GPS:POS:HOLD:RAIM:STATe` and
 with an execution error, or for a query data stale; without the
 option, with -241, hardware missing.  The 58503A's ask of their
 descriptors' request, `GPS_SCRIPT_TRAIM` (`0x62`), not `@@Bn`
-(`0x2a7aa`, `0x2a884`), which its `gps_message_supported` (`0x50b7c`)
+(`0x2a7aa`, `0x2a884`), which its `gps_message_supported`
 knows nothing of, so that they always fail as before `@@Cj`.
 
-<!-- address_tables.py oncore_traim_message oncore_traim_8_message raim_monitor -->
+<!-- address_tables.py oncore_traim_message oncore_traim_8_message raim_monitor gps_receiver_status_update raim_request_arguments gps_message_supported -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `oncore_traim_message` | `0x50924` | `0x57f5e` | `0x4f81a` | -- | `0x4f85c` | -- | `0x55bb0` | `0x56c04` |
 | `oncore_traim_8_message` | `0x50946` | `0x57fee` | -- | -- | -- | -- | `0x55c40` | `0x56c76` |
 | `raim_monitor` | `0x4b734` | `0x51ae2` | `0x4afdc` | `0x4ca30` | `0x4b01e` | `0x56b64` | `0x4f7a6` | `0x517d0` |
+| `gps_receiver_status_update` | `0x4b8a2` | `0x51c7a` | `0x4b126` | `0x4cbbc` | `0x4b168` | `0x56cd4` | `0x4f93e` | `0x51946` |
+| `raim_request_arguments` | `0x4cfbc` | `0x5353a` | `0x4c4a6` | `0x4e4a0` | `0x4c4e8` | `0x5843a` | `0x511fc` | `0x5309e` |
+| `gps_message_supported` | `0x50b7c` | `0x58464` | `0x4f8ba` | `0x52824` | `0x4f8fc` | `0x5c0b0` | `0x560b6` | `0x56fcc` |
 <!-- end address_tables.py -->
 
 ## The monitors
 
-Both run on each pass of the GPS task (`command_monitor`, 3704
-`0x4bce6`); while either has failed, the receiver's health is failed.
+Both run on each pass of the GPS task (`command_monitor`); while
+either has failed, the receiver's health is failed.
 
 **The status monitor** (3704 `0x4be5c` to `0x4c02a`) watches while
 script step `0x4e` has enabled it and the last `Ba` or `Ea` sent asked
@@ -596,8 +623,15 @@ Time RAIM output on, `Bn` or `En` must keep coming.
 
 **The command monitor** (3704 `0x4bd16` to `0x4be4a`), after a
 command times out or is rejected, fails and every 20 s posts the
-next query of `command_monitor_queries` (3704 list `0x523d0`: `Cj`,
+next query of `command_monitor_queries` (`Cj`,
 step `0x4d`, then the queries of `Aa` to `Cg`) until one is answered.
+
+<!-- address_tables.py command_monitor command_monitor_queries -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `command_monitor` | `0x4bce6` | `0x520e2` | `0x4b42c` | `0x4d020` | `0x4b46e` | `0x57136` | `0x4fda4` | `0x51db4` |
+| `command_monitor_queries` | `0x523d0` | `0x59f90` | `0x50e1c` | `0x554e0` | `0x50e5e` | `0x5e988` | `0x57be2` | `0x58858` |
+<!-- end address_tables.py -->
 
 ## Channel mode and signal strength
 
@@ -633,8 +667,7 @@ alone.  Its users:
 - `satellites_in_use`: the used sets and counts, so
   `:GPS:SATellite:TRACking?` and `:COUNt?` (`common/scpi_source_gpsystem.c`), the screen's
   tracked list, the first-satellite event (`pll_stages.c`) and the
-  58503A front panel's `N TRACKED` (`front_panel_satellites`,
-  `0x528be`).
+  58503A front panel's `N TRACKED` (`front_panel_satellites`).
 - `satellite_used_for_position`: the `@@Ce` corrections' mean
   (`oncore_corrections_message`) and the
   `*` by a used satellite on the Time RAIM page
@@ -643,14 +676,14 @@ alone.  Its users:
   position-fix mode, or the GPS reference is not tracking
   (`gps_receiver_status_update`).
 
-**The status screen.**  `satellite_sets_build` (3704 `0x498a2`) puts
+**The status screen.**  `satellite_sets_build` puts
 each tracked satellite in a band by its channel's mode,
 `screen_band_add` (3704 `0x4991e` to `0x4994a`, Z3805A `0x494f0` to
 `0x4951a`, Z3801A `0x494ae` to `0x494d8`), in each image's
 `screen.c`; the mode is compared signed, as an `int8_t`.  The bands
 are kept only for satellites tracked and not used for position, and
 `satellite_status` (`common/screen.c`) marks those cells by them, in
-`format_satellite_cell` (3704 `0x49eb8`):
+`format_satellite_cell`:
 
 | Mode | Cell |
 | ---- | ---- |
@@ -664,27 +697,27 @@ shows its elevation and azimuth.
 
 **The 58503A's tracking log.**  With `:DIAGnostic:GPSystem:TRACking:LOG`
 on, the 58503A logs each track lost or resumed to the event log
-(`gps_log_track_change`, `0x4dc5c`) as `Track lost    [SY] %08X %08X`
+(`gps_log_track_change`) as `Track lost    [SY] %08X %08X`
 and the like, the bracket the reference state left, the two longs
 packed channel words, from `gps_receiver_status_update`
 (`0x4bb5c` to `0x4bc16`).  The Z380x have no such log.  Three fields
 of `gps`, all in `gps_receiver.c`:
 
 - `gps.track_words[3]` (`gps + 0x596`, `0x1013e6`), packed by
-  `gps_track_words_pack` (`0x4da70`) at each update that leaves the
+  `gps_track_words_pack` at each update that leaves the
   reference valid, assessing or clearing.  10 bits a channel from the
   top of `[0]`, run on across the longs, 80 bits for eight channels:
   - 5 bits of satellite, 32 packed as 10 (below);
   - 3 bits of mode: 0 stays 0, 1 and 2 become 1, 3 to 8 become 2 to 7;
   - 2 bits of signal strength (below).
 - `gps.channel_word` (`gps + 0x5a2`), packed by
-  `gps_channel_word_pack` (`0x4db52`) when a track is lost: per
+  `gps_channel_word_pack` when a track is lost: per
   channel from the top, 2 bits of mode (`gps_receiver_mode_bits`: 0
   is 0, 1 to 4 is 1, 5 is 2, 6 to 8 is 3), then 2 of strength.
 - `gps.channel_word_lowest` (`gps + 0x5a6`, 16 bits): each channel's
   lowest 2-bit mode since the loss, 2 bits a channel from the top, set
   to `0xffff` at the loss and lowered at each update while the track is
-  out (`gps_channel_word_lowest`, `0x4dbe8`).
+  out (`gps_channel_word_lowest`).
 
 `Track lost` logs `track_words[0]` and `[1]`, as the last good update
 packed them: channels 1 to 6 and the top 4 bits of channel 7's
@@ -730,16 +763,16 @@ the others, so a decoder cannot tell them apart.
 proportional to SNR", with no scale (p. 72, and p. 126 for `@@Ea`); it
 is meaningless at mode 0 (p. 70).  The firmware prints it raw, without
 units: the screen's `SS` column for used satellites (`format_level`,
-`common/screen.c`; 3704 `0x49e86`), the console's `CHN SVID MODE SS
+`common/screen.c`), the console's `CHN SVID MODE SS
 STATUS` table (`gps_print_status`)
-and `abr_stat`'s `gs:` line (`gps_debug_status`, 3704 `0x49636`).  The only arithmetic
+and `abr_stat`'s `gs:` line (`gps_debug_status`).  The only arithmetic
 is the 58503A's 2-bit bucket for the tracking log,
 `gps_receiver_strength_bits` (inline in each packer): 0 up to 30, 1 up
 to 60, 2 up to 120, else 3, each cut point double the last.  The C
 calls the cut points `WEAK`, `FAIR` and `GOOD`; the names are ours, not
 HP's.
 
-<!-- address_tables.py channels_reset channel_position_satellite satellites_in_use satellite_used_for_position gps_receiver_status_update gps_print_status -->
+<!-- address_tables.py channels_reset channel_position_satellite satellites_in_use satellite_used_for_position gps_receiver_status_update gps_print_status front_panel_satellites satellite_sets_build format_satellite_cell gps_log_track_change gps_track_words_pack gps_channel_word_pack gps_channel_word_lowest format_level gps_debug_status -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `channels_reset` | `0x501fc` | `0x5749c` | `0x4f14a` | `0x51fa0` | `0x4f18c` | `0x5b8e8` | `0x55140` | `0x563fa` |
@@ -748,6 +781,15 @@ HP's.
 | `satellite_used_for_position` | `0x501ce` | `0x5746e` | `0x4f120` | `0x51f72` | `0x4f162` | `0x5b8ba` | `0x55112` | `0x563cc` |
 | `gps_receiver_status_update` | `0x4b8a2` | `0x51c7a` | `0x4b126` | `0x4cbbc` | `0x4b168` | `0x56cd4` | `0x4f93e` | `0x51946` |
 | `gps_print_status` | `0x49472` | `0x4f276` | `0x49012` | `0x4a2b2` | `0x49054` | `0x54498` | `0x4cf50` | `0x4f3dc` |
+| `front_panel_satellites` | `0x528be` | `0x5a500` | -- | -- | -- | -- | -- | -- |
+| `satellite_sets_build` | `0x498a2` | `0x4fa2e` | `0x49432` | `0x4a962` | `0x49474` | `0x548d6` | `0x4d708` | `0x4f824` |
+| `format_satellite_cell` | `0x49eb8` | `0x50082` | `0x49a2c` | `0x4aff6` | `0x49a6e` | `0x54f12` | `0x4dd5c` | `0x4fe2c` |
+| `gps_log_track_change` | `0x4dc5c` | `0x54148` | -- | `0x4f2b2` | -- | `0x59392` | `0x51e0a` | `0x53d70` |
+| `gps_track_words_pack` | `0x4da70` | `0x53f90` | -- | `0x4f0fa` | -- | `0x591da` | `0x51c52` | `0x53bb8` |
+| `gps_channel_word_pack` | `0x4db52` | `0x54056` | -- | `0x4f1c0` | -- | `0x592a0` | `0x51d18` | `0x53c7e` |
+| `gps_channel_word_lowest` | `0x4dbe8` | `0x540d4` | -- | `0x4f23e` | -- | `0x5931e` | `0x51d96` | `0x53cfc` |
+| `format_level` | `0x49e86` | `0x50050` | `0x499fa` | `0x4afb2` | `0x49a3c` | `0x54ece` | `0x4dd2a` | `0x4fdfa` |
+| `gps_debug_status` | `0x49636` | `0x4f456` | `0x491ce` | `0x4a472` | `0x49210` | `0x54654` | `0x4d130` | `0x4f5a0` |
 <!-- end address_tables.py -->
 
 ### The scale against C/N0
@@ -825,20 +867,20 @@ filters and table entries are in `oncore/IMAGE.txt`.
 | Image | Family | Accepts | Tells them apart by | Version gates | Channels | Time RAIM from | A feeder must answer |
 | ----- | ------ | ------- | ------------------- | ------------- | -------- | -------------- | -------------------- |
 | Z3801A 3543 | Oncore | VP, six-channel | nothing: no model check | none | 6: `Ba`, `Bn` | `I` in `OPTIONS LIST` | init script `0x48`, `Cg` and `Ak` among it, and the queries and polls ("Emulating the engine") |
-| Z3805A 3543B | Oncore | VP, six-channel | nothing: no model check; of `@@Cj` reads only the `OPTIONS LIST` `I` (`gps_parse_options`, `0x4f8b6`) | none | 6: `Ba`, `Bn` | `I` in `OPTIONS LIST` | as the Z3801A |
+| Z3805A 3543B | Oncore | VP, six-channel | nothing: no model check; of `@@Cj` reads only the `OPTIONS LIST` `I` (`gps_parse_options`) | none | 6: `Ba`, `Bn` | `I` in `OPTIONS LIST` | as the Z3801A |
 | 58503A 3633 | Oncore | VP, six- or eight-channel | nothing: no model check | software 8.4: the second `Ar`(65) | 6, or 8 once an `@@Ea` is seen | `I` in `OPTIONS LIST` | init script `0x53`, `Cg` unfiltered; `Ar`(65) at 8.4 |
-| 58503A 3704 | Oncore | VP, six- or eight-channel | nothing: of `@@Cj` reads `OPTIONS LIST` and the version (`gps_receiver_abilities_update`, `0x50a16`) | software 8.4: the second `Ar`(65) | 6, or 8 once an `@@Ea` is seen | `I` in `OPTIONS LIST` | as the 3633 |
+| 58503A 3704 | Oncore | VP, six- or eight-channel | nothing: of `@@Cj` reads `OPTIONS LIST` and the version (`gps_receiver_abilities_update`) | software 8.4: the second `Ar`(65) | 6, or 8 once an `@@Ea` is seen | `I` in `OPTIONS LIST` | as the 3633 |
 | 58503B 1.01.04 | Oncore | VP or UT Plus | the 12th character of the `MODEL #` line: `B` a VP, `R` a UT Plus (`oncore_receiver_id_message`) | VP: 8.4, second `Ar`(65); 10.0, bit 0.  UT Plus: 3.0, `Am` and `Gj` | VP: 6 or 8; UT Plus: 8 | VP: `I` in `OPTIONS LIST`; UT Plus: always | VP: as the 58503A; UT Plus: "The UT Plus" |
 | Z3816A 4001 | Oncore | VP or UT Plus | as the 58503B | as the 58503B | as the 58503B | as the 58503B | as the 58503B |
 | Z3815A 4010 | Furuno | GT-74, its own protocol: NMEA framing with Furuno's `$PFEC` sentences | no Oncore code; its identification template reads `MODEL # FURUNO GT-74` (`0x5eae5`) | -- | -- | its engine's sentences ("In every image") | its sentences ("In every image") |
-| Z3805A 1.01.03 | Furuno | GT-74, GT-77 or GT-80, on the Z3815A's protocol | the software part number of its `tst` answer: 4850266 a GT-80, 4850207 a GT-77, any other a GT-74 (`0x53c12`; `z3805a-1.01.03.md`, "The GPS engine") | -- | 6, 8 or 12 by the model (`gps_channel_count_from_model`, `0x5279a`) | its engine's sentences | its sentences, the Z3815A's with `acc`, `set,X` and `int,acc` |
+| Z3805A 1.01.03 | Furuno | GT-74, GT-77 or GT-80, on the Z3815A's protocol | the software part number of its `tst` answer: 4850266 a GT-80, 4850207 a GT-77, any other a GT-74 (`nmea_tst_commit`; `z3805a-1.01.03.md`, "The GPS engine") | -- | 6, 8 or 12 by the model (`gps_channel_count_from_model`) | its engine's sentences | its sentences, the Z3815A's with `acc`, `set,X` and `int,acc` |
 | Z3817A 3752 | Oncore | an engine sending eight-channel `@@Ea` | nothing that works: `0x56e74` compares `gps+0x49d` with `R`, which can never match (below) | none | 8: `Ea` | not read | nothing: it sends nothing; it needs only an unsolicited `@@Ea` stream |
 
 **The Z380x and 58503A take a VP alone.**  They have no model check:
 of `@@Cj` the Z380x read only the `I` of `OPTIONS LIST`
-(`gps_parse_options`, Z3805A `0x4f8b6`), and the 58503A that and the
+(`gps_parse_options`), and the 58503A that and the
 version, which brings the second `Ar`(65) at exactly 8.4
-(`gps_receiver_abilities_update`, 3704 `0x50a16`; "Six or eight
+(`gps_receiver_abilities_update`; "Six or eight
 channels").  Their init scripts send `@@Cg`(0) before `@@Cj` and then
 `@@Ak`; neither is in the UT Plus's commands
 (`third_party/motorola/ut-engg-notes.pdf` p. 11), and `@@Cg` is a VP's
@@ -862,15 +904,6 @@ model number's first, chooses the path:
 | `R`, a UT Plus (`R5122U115x`, ut-engg-notes.pdf p. 3) | `gps_engine_ut_plus_set` | bit 2, a UT Plus; bit 7, eight channels; bits 0 and 5, Time RAIM, whatever the options; the UTC offset not known until `@@Bo`; bit 6 and the second byte's bit 6 at 3.0 or later |
 | anything else | `gps_engine_unknown_set` | clears bits 1 and 2, and so neither path's messages go |
 
-<!-- address_tables.py oncore_receiver_id_message gps_engine_vp_set gps_engine_ut_plus_set gps_engine_unknown_set -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `oncore_receiver_id_message` | `0x50968` | `0x58098` | `0x4f83c` | -- | `0x4f87e` | -- | `0x55cea` | `0x56cf6` |
-| `gps_engine_vp_set` | -- | `0x56f80` | -- | `0x51be2` | -- | -- | `0x54c24` | -- |
-| `gps_engine_ut_plus_set` | -- | `0x56f46` | -- | `0x51ba2` | -- | -- | `0x54bea` | -- |
-| `gps_engine_unknown_set` | -- | `0x56fb0` | -- | `0x51c12` | -- | -- | `0x54c54` | -- |
-<!-- end address_tables.py -->
-
 Nothing else of the identity is checked: not the part number's
 prefix (`R5122`, `B4121`), its `U11xx` suffix, the software date or
 the hardware line.
@@ -879,15 +912,31 @@ the hardware line.
 image: its table has `@@Ea`, `@@Ek`, `@@En` and `@@Fa`, and of the UT
 Plus's own messages only `@@Sz` (entry `0x36`), no `@@Bo` or `@@Gj`.
 The compare at `0x56e74` of `gps+0x49d` with `R` chooses which bits
-of `gps+0x5aa` to set, but the `@@Cj` field table at
-`0x58aae` puts the start of the model line, its label included, at
-`gps+0x49d`, so the byte there is `M` and never matches: a wrong
+of `gps+0x5aa` to set, but the `@@Cj` field table
+`oncore_receiver_id_lines` puts the start of the model line, its label
+included, at `gps+0x49d`, so the byte there is `M` and never matches: a wrong
 offset, inferred.  The image never sends to its engine:
-`gps_request_admitted` (`0x52abc`) admits a request from senders 1 to
-3 only when its code is one of the nine steps in its list at
-`0x53e84`, and none of those sends a message.  So it needs only an
+`gps_request_admitted` admits a request from senders 1 to
+3 only when its code is one of the nine steps in its list
+`gps_admitted_requests`, and none of those sends a message.  So it needs only an
 unsolicited `@@Ea` stream, which on the bench on 2026-11-11, fed at
 5 V TTL, was enough.
+
+<!-- address_tables.py oncore_receiver_id_message gps_engine_vp_set gps_engine_ut_plus_set gps_engine_unknown_set gps_parse_options gps_receiver_abilities_update nmea_tst_commit gps_channel_count_from_model oncore_receiver_id_lines gps_request_admitted gps_admitted_requests -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `oncore_receiver_id_message` | `0x50968` | `0x58098` | `0x4f83c` | -- | `0x4f87e` | -- | `0x55cea` | `0x56cf6` |
+| `gps_engine_vp_set` | -- | `0x56f80` | -- | `0x51be2` | -- | -- | `0x54c24` | -- |
+| `gps_engine_ut_plus_set` | -- | `0x56f46` | -- | `0x51ba2` | -- | -- | `0x54bea` | -- |
+| `gps_engine_unknown_set` | -- | `0x56fb0` | -- | `0x51c12` | -- | -- | `0x54c54` | -- |
+| `gps_parse_options` | -- | -- | `0x4f874` | -- | `0x4f8b6` | -- | -- | -- |
+| `gps_receiver_abilities_update` | `0x50a16` | -- | -- | -- | -- | `0x5c00e` | -- | `0x56e2a` |
+| `nmea_tst_commit` | -- | -- | -- | `0x53c12` | -- | `0x5d298` | -- | -- |
+| `gps_channel_count_from_model` | -- | -- | -- | `0x5279a` | -- | -- | -- | -- |
+| `oncore_receiver_id_lines` | `0x5262c` | `0x5a21e` | -- | `0x554f0` | -- | `0x5e994` | `0x57e70` | `0x58aae` |
+| `gps_request_admitted` | `0x4c98e` | `0x52ef8` | -- | `0x4dcd2` | -- | `0x57ca0` | `0x50bba` | `0x52abc` |
+| `gps_admitted_requests` | -- | -- | -- | -- | -- | -- | -- | `0x53e84` |
+<!-- end address_tables.py -->
 
 ### The UT Plus
 
@@ -938,8 +987,8 @@ no value.  The hardware part number, serial number and manufacture
 date are the unit's own and are not given here.
 
 **Telling them apart.**  The 58503B 1.01.04's `@@Cj` decoder
-(`0x58098`) finds each line's value by its label (the table at
-`0x5a21e`), then reads the model's: when it starts `MODEL #    `
+(`oncore_receiver_id_message`) finds each line's value by its label (the
+table `oncore_receiver_id_lines`), then reads the model's: when it starts `MODEL #    `
 (`0x5a353`), its next character, the model number's first, chooses
 the engine's path; and the version × 10 plus the revision (`atoi` of
 `SOFTWARE VER #` and `SOFTWARE REV #`) its abilities.  Bits of
@@ -948,7 +997,7 @@ the engine's path; and the version × 10 plus the revision (`atoi` of
 | Model | Path | Sets | By software |
 | ----- | ---- | ---- | ----------- |
 | `B...`, a VP | `gps_engine_vp_set` | `0x1017e8` bit 1; bit 6; `0x1017b6` = 1 | bit 0 at 10.0 or later; bit 5 with an `I` in `OPTIONS LIST`; `0x1017e9` bit 7 at 8.4 |
-| `R...`, a UT Plus | `gps_engine_ut_plus_set` | `0x1017e8` bit 2; bit 7, so 8 channels (`0x58294`, `0x1017e6`); bits 0 and 5; `0x1017b6` = 0 | `0x1017e8` bit 6 and `0x1017e9` bit 6 at 3.0 or later |
+| `R...`, a UT Plus | `gps_engine_ut_plus_set` | `0x1017e8` bit 2; bit 7, so 8 channels (`gps_channel_count_update`, `0x1017e6`); bits 0 and 5; `0x1017b6` = 0 | `0x1017e8` bit 6 and `0x1017e9` bit 6 at 3.0 or later |
 | anything else | `gps_engine_unknown_set` | neither, both cleared | -- |
 
 The send filters (`docs/firmware/oncore/58503b-1.01.04.txt`) then pass:
@@ -991,10 +1040,10 @@ list; `@@Ao` it matches by `@@Ap`, which the list has too.  Before
 `OPTIONS LIST` only on the VP path: its `I` sets bit 5 there
 (`0x58164` to `0x5818c`, `strchr` of the line's value), while the UT
 Plus path sets bit 5 whatever the line holds (`0x56f66`).  The
-decoder's only label lookup is `0x58248`, which returns null for a
+decoder's only label lookup is `oncore_receiver_id_value`, which returns null for a
 line without its label; the UT path asks it for the model, the version
 and the revision alone, so the blank options line and the `HWDR`
-label are never looked up.  `gps_message_supported` (`0x58464`)
+label are never looked up.  `gps_message_supported`
 passes Time RAIM, script `0x6b`, `Bn` and `En`, after `@@Cj` on a UT
 Plus or with bit 5 (`0x58486` to `0x58494`).  So the reply's blank
 options do not stop `@@En`: in the emulator the 58503B sends the UT
@@ -1035,15 +1084,6 @@ alone:
 | `@@Gj` | `0x37` | `oncore_leap_second_message` | a record at `0x101480` / `0x1017a4` |
 | `@@Sz` | `0x38` | `oncore_power_on_failure_message` | a byte no reader of which was found |
 
-<!-- address_tables.py poll_monitor_queries oncore_utc_offset_message oncore_leap_second_message oncore_power_on_failure_message -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `poll_monitor_queries` | -- | `0x59ff4` | -- | `0x554ec` | -- | -- | `0x57c46` | -- |
-| `oncore_utc_offset_message` | -- | `0x571f4` | -- | `0x51da4` | -- | -- | `0x54e98` | -- |
-| `oncore_leap_second_message` | -- | `0x5820a` | -- | -- | -- | -- | `0x55e5c` | -- |
-| `oncore_power_on_failure_message` | -- | `0x58224` | -- | `0x5272a` | -- | -- | `0x55e76` | `0x56ce8` |
-<!-- end address_tables.py -->
-
 **`@@Bo`.**  TRM0003, Motorola's Oncore User's Guide revision 3.2
 (`third_party/motorola/oncore-ut-users-guide/ch6.pdf`), defines it for
 the UT alone, ch. 6 pp. 6.80-6.81:
@@ -1069,11 +1109,26 @@ byte each; the year, in two bytes, month and day the future one
 applies; the current UTC offset, a byte of integer seconds and four
 of nanoseconds; and the hour, minute and second it applies.  A UT Plus
 of 3.0 or later must answer it and `@@Am`.  The
-Z3816A's console page at `0x4c5d8` prints, for a UT Plus of 3.0 or
+Z3816A's console page `gps_print_instrument_state` prints, for a UT Plus of 3.0 or
 later, the `@@Bo` byte as `UTC OFFS`, the record's bytes 0 and 1 as
 `Tls/Tlsf` (`0x4cd10` to `0x4cd44`), and its byte 6 and long 8 as
 seconds and nanoseconds (`0x4cca0` to `0x4ccd0`): from those names,
 the leap second's count before and after, and when; inferred.
+
+<!-- address_tables.py poll_monitor_queries oncore_utc_offset_message oncore_leap_second_message oncore_power_on_failure_message oncore_receiver_id_message oncore_receiver_id_lines gps_channel_count_update oncore_receiver_id_value gps_message_supported gps_print_instrument_state -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `poll_monitor_queries` | -- | `0x59ff4` | -- | `0x554ec` | -- | -- | `0x57c46` | -- |
+| `oncore_utc_offset_message` | -- | `0x571f4` | -- | `0x51da4` | -- | -- | `0x54e98` | -- |
+| `oncore_leap_second_message` | -- | `0x5820a` | -- | -- | -- | -- | `0x55e5c` | -- |
+| `oncore_power_on_failure_message` | -- | `0x58224` | -- | `0x5272a` | -- | -- | `0x55e76` | `0x56ce8` |
+| `oncore_receiver_id_message` | `0x50968` | `0x58098` | `0x4f83c` | -- | `0x4f87e` | -- | `0x55cea` | `0x56cf6` |
+| `oncore_receiver_id_lines` | `0x5262c` | `0x5a21e` | -- | `0x554f0` | -- | `0x5e994` | `0x57e70` | `0x58aae` |
+| `gps_channel_count_update` | `0x509fe` | `0x58294` | -- | -- | -- | `0x5bfee` | `0x55ee6` | `0x56e12` |
+| `oncore_receiver_id_value` | `0x509b2` | `0x58248` | -- | `0x5274e` | -- | `0x5bfa2` | `0x55e9a` | `0x56dc6` |
+| `gps_message_supported` | `0x50b7c` | `0x58464` | `0x4f8ba` | `0x52824` | `0x4f8fc` | `0x5c0b0` | `0x560b6` | `0x56fcc` |
+| `gps_print_instrument_state` | `0x48d68` | `0x4e8fe` | `0x4895e` | `0x49dea` | `0x489a0` | `0x53fca` | `0x4c5d8` | `0x4ecc4` |
+<!-- end address_tables.py -->
 
 ## Emulating the engine
 
@@ -1151,7 +1206,7 @@ The start-up the engine sees: the init script (Z380x `0x48`, 58503A
 send any message in the table.
 
 **Why the script must finish.**  The 58503A's init script opens with
-step `0x49` 1 (`0x5227c`'s first record), `gps.pps_check_disabled`,
+step `0x49` 1 (`gps_script_53`'s first record), `gps.pps_check_disabled`,
 and turns the check on again only at its next to last step; while it
 is off, `gps_receiver_status_update` counts the engine as not fixing,
 so no channel counts as tracking and the reference cannot qualify.
@@ -1164,7 +1219,7 @@ and the C, not run.
 and closing with its step `0x4b`, the same flag, but the task refuses
 the script and every message the loop, the console or SCPI posts, keeping nine
 console steps that print or set and never transmit
-(`gps_request_admitted`, `0x52abc`, whose list the 58503A's and the
+(`gps_request_admitted`, whose list the 58503A's and the
 Z3815A's builds leave empty), and answers each refusal as done, so it
 sends nothing, its posters never retry, and the gate never closes: an
 `@@Ea` stream no request asked for qualifies the GPS record
@@ -1199,11 +1254,13 @@ The two scans ran with a stand-in function list, every call target
 (neither image has a conventions file), which can add a spurious
 access but not hide one.
 
-<!-- address_tables.py oncore_power_on_failure_message gps -->
+<!-- address_tables.py oncore_power_on_failure_message gps gps_script_53 gps_request_admitted -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `oncore_power_on_failure_message` | -- | `0x58224` | -- | `0x5272a` | -- | -- | `0x55e76` | `0x56ce8` |
 | `gps` | `0x100e50` | `0x1011e0` | `0x100c68` | `0x1012e8` | `0x100c6a` | `0x100f2c` | `0x100ebc` | `0x100e66` |
+| `gps_script_53` | `0x5227c` | -- | `0x50ed0` | -- | `0x50f12` | -- | -- | `0x5868c` |
+| `gps_request_admitted` | `0x4c98e` | `0x52ef8` | -- | `0x4dcd2` | -- | `0x57ca0` | `0x50bba` | `0x52abc` |
 <!-- end address_tables.py -->
 
 ## The engines on the bench
@@ -1306,7 +1363,7 @@ saves a set at once, its EEPROM's default being 20625, `0x67` and 350,
 and once a power-up, after more than ten steady fixes, updates the
 record from the drift it measures and saves it.  The 58503B 1.01.04
 sets the three by `:DIAGnostic:GPSystem:DCXO`, clamped to 32767, 215
-and 65535 (`scpi_param_DIAGnostic_GPSystem_DCXO`, `0x446cc`), so a
+and 65535 (`scpi_param_DIAGnostic_GPSystem_DCXO`), so a
 step above 32767 is sent and the whole set ignored.  It and the Z3816A
 4001 ask for the record and decode it to `gps.dcxo_drift_reference`,
 `dcxo_setting` and `dcxo_hz_per_step` (`0x101746` / `0x101422` on),
@@ -1339,35 +1396,53 @@ the console asks for.
 ## The 58503B's height datum
 
 The `@@Ba` and `@@Ea` descriptors (`0x591e8`, `0x596d4`) unpack into
-`0x1012b4` through the byte programs at `0x5a1b0` and `0x5a1ba`
+`0x1012b4` through the byte programs `oncore_status_field_codes` and
+`oncore_status_8_field_codes`
 (`04 00 1d 00 ...`): month, day and year, a skipped byte, then 29
 message bytes from the hour on.  Against the layout in
 `VPCommands.pdf`, the GPS-ellipsoid height `hhhh` lands at `0x1012c8`
 and the MSL height `mmmm` at `0x1012cc`.
 
-Bit 4 of `0x1017e8` (`0x608` off `0x1011e0`) chooses between them:
+Bit 4 of `0x1017e8` (`0x608` off `gps`) chooses between them:
 
 | Clear | Set | Where |
 | ----- | --- | ----- |
-| averages `0x1012c8` into `0x101762` and copies it to `0x10176a` | averages `0x1012cc` into `0x10176a` | survey, `FUN_00057942` |
-| zeroes the last byte, the height type (0 = GPS ellipsoid), of `@@Af`, `@@As` and `@@Au` (commands 5, 18 and 20) | leaves it as encoded | sender, `FUN_000584c0` |
-| `%+9.2f m  (GPS)` | `%+9.2f m  (MSL)` | status screen, `0x51160` and `FUN_0005011a` |
+| averages `0x1012c8` into `0x101762` and copies it to `0x10176a` | averages `0x1012cc` into `0x10176a` | survey, `oncore_position_message` |
+| zeroes the last byte, the height type (0 = GPS ellipsoid), of `@@Af`, `@@As` and `@@Au` (commands 5, 18 and 20) | leaves it as encoded | sender, `gps_request_build` |
+| `%+9.2f m  (GPS)` | `%+9.2f m  (MSL)` | status screen, `0x51160` and `status_screen_height` |
 | `GPS` | `MSL` | `Position hold started.  [%s Hgt = %+8d cm]`, `0x41bc8` |
 
 The held position comes from the survey average, `0x101762`
-(`FUN_0004ba9e`, `0x4bea2`), into `0x1028c0` and `0x1028fc`, which
+(`gps_init_sequence`, `0x4bea2`), into `survey_position` and `0x1028fc`, which
 `:GPS:POSition?` (`FUN_0003cbae`) returns.  Two diagnostic reports
-print both heights regardless: `GPS HGT` and `MSL HGT` (`0x4e8fe`),
-`HGT (msl)` and `HGT (gps)` (`0x4f276`).
+print both heights regardless: `GPS HGT` and `MSL HGT`
+(`gps_print_instrument_state`),
+`HGT (msl)` and `HGT (gps)` (`gps_print_status`).
 
 No code found sets the bit.  The only writes to it are clears
 (`0x56f5a`, `0x56f86`, `0x56fb6`), one on each engine-type path of
-`FUN_00058098`.  A scan of every disassembled store whose operand can
+`oncore_receiver_id_message`.  A scan of every disassembled store whose operand can
 reach `0x1017e8` and a byte search for set, OR and move encodings by
-absolute address or displacement from `0x1011e0` found no other, and
+absolute address or displacement from `gps` found no other, and
 cold start zeroes the byte.  So 1.01.04 surveys, holds, reports and
 commands the ellipsoid height, as 097-58503-13 (3-17, 4-5) says.  A
 write through a computed pointer would escape this search.
+
+<!-- address_tables.py oncore_status_field_codes oncore_status_8_field_codes gps oncore_position_message gps_request_build status_screen_height gps_init_sequence survey_position gps_print_instrument_state gps_print_status oncore_receiver_id_message -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `oncore_status_field_codes` | `0x525cc` | `0x5a1b0` | `0x50f90` | -- | `0x50fd2` | -- | `0x57e02` | `0x58a4c` |
+| `oncore_status_8_field_codes` | `0x525d6` | `0x5a1ba` | -- | -- | -- | -- | `0x57e0c` | `0x58a56` |
+| `gps` | `0x100e50` | `0x1011e0` | `0x100c68` | `0x1012e8` | `0x100c6a` | `0x100f2c` | `0x100ebc` | `0x100e66` |
+| `oncore_position_message` | `0x50610` | `0x57942` | `0x4f558` | `0x52446` | `0x4f59a` | -- | `0x55594` | `0x56858` |
+| `gps_request_build` | `0x50bc8` | `0x584c0` | `0x4f8f0` | `0x54368` | `0x4f932` | `0x5d92e` | `0x56112` | `0x5702a` |
+| `status_screen_height` | `0x49f50` | `0x5011a` | `0x49ac4` | `0x4b098` | `0x49b06` | `0x54fb4` | `0x4ddf4` | `0x4fec4` |
+| `gps_init_sequence` | `0x46a00` | `0x4ba9e` | `0x46802` | `0x473e0` | `0x46838` | `0x50142` | `0x4a34a` | `0x4bd66` |
+| `survey_position` | `0x10218a` | `0x1028c0` | `0x101e76` | `0x102922` | `0x101e78` | `0x10255e` | `0x10253c` | `0x1023bc` |
+| `gps_print_instrument_state` | `0x48d68` | `0x4e8fe` | `0x4895e` | `0x49dea` | `0x489a0` | `0x53fca` | `0x4c5d8` | `0x4ecc4` |
+| `gps_print_status` | `0x49472` | `0x4f276` | `0x49012` | `0x4a2b2` | `0x49054` | `0x54498` | `0x4cf50` | `0x4f3dc` |
+| `oncore_receiver_id_message` | `0x50968` | `0x58098` | `0x4f83c` | -- | `0x4f87e` | -- | `0x55cea` | `0x56cf6` |
+<!-- end address_tables.py -->
 
 ## Requests
 
@@ -1387,31 +1462,24 @@ and a mode.  Its calls:
 | `0x46dac` | `0x4a8f4` | `0x26` | `@@Bj`, mode 0 |
 | `0x471ae` | `0x4ad26` | from a switch | in the Z3801A, the console's `gps_` words |
 
-In the Z3801A the console words leave a code at `0x102562` and
+In the Z3801A the console words leave a code in `gps_command` and
 arguments at `0x102564` -- `gps_php` (`0x1b352`) code 5 and four
-longs -- which `FUN_00047074` maps to an index: code 5 to `0x12`,
+longs -- which `gps_command_send` maps to an index: code 5 to `0x12`,
 `@@As`.  In the Z3816A, step `0x59` goes through the step jump table
-at `0x512b0` to `0x513dc`, which clears `0x1016ee` and calls
-`FUN_00050274`, which points `0x101602` back at `0x1014dc` and clears
-`0x1016e7`, and `FUN_0005059e`, which empties the task's ring of
-pending requests: six 26-byte messages at `0x1016f0`, filled from the
-queue by `FUN_00050710` and emptied by `0x505f6`.  So the `diag`
-stage's request discards whatever requests were waiting.
+at `0x512b0` to `0x513dc`, which clears `gps_task_state` and calls
+`gps_response_reset`, which points `gps_response_cursor` back at
+`gps_response_buffer` and clears `gps_receive_state`, and
+`request_ring_clear`, which empties the task's ring of pending
+requests: six 26-byte messages, `gps_requests`, filled from the queue
+by `request_ring_newest_replaceable` and emptied by `request_ring_get`.
+So the `diag` stage's request discards whatever requests were waiting.
 
 The third poster, `pll_scpi_send_to_loop`, maps an index read from a
-request record (the Z3801A's through `0x10200a`) and copies arguments
+request record (the Z3801A's through `pll_scpi_param`) and copies arguments
 out of the record.  For `@@As`
 and the scripts that set it (Z3801A `0x12`, `0x4f`, `0x56`) it copies
 the record's `+0x1e`, `+0x22` and `+0x26` as the first three
 arguments and a constant as the fourth, the height type.
-
-<!-- address_tables.py gpsx_exchange gpsx_send pll_scpi_send_to_loop -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `gpsx_exchange` | `0x1039d0` | `0x10448a` | `0x103678` | `0x1047ea` | `0x1037fc` | `0x10437a` | `0x103d62` | `0x103ec6` |
-| `gpsx_send` | `0x467ea` | `0x4b890` | `0x46600` | `0x471d2` | `0x46636` | `0x4ff2c` | `0x4a13c` | `0x4bb50` |
-| `pll_scpi_send_to_loop` | `0x42dfc` | `0x47c8c` | `0x42df0` | `0x435b4` | `0x42dc4` | `0x4c108` | `0x46714` | `0x47f4e` |
-<!-- end address_tables.py -->
 
 **The `@@As` height type.**  `@@As` sets the position-hold position;
 its last byte is the height type, 0 for GPS-ellipsoid height and 1 for
@@ -1420,8 +1488,8 @@ low byte of its argument long (`oncore/README.md`).
 
 | Image | `master_reset`'s `@@As` | Third poster's type | Sender |
 | ----- | ----------------------- | ------------------- | ------ |
-| Z3801A 3543 | 37.3255833° N, 121.9978333° W, 55 m, type 1 (script `0x47`, record `0x50a20`) | 1 (`0x42f60`) | as given |
-| Z3805A 3543B | the same (record `0x50a62`) | 1 (`0x42f34`) | as given |
+| Z3801A 3543 | 37.3255833° N, 121.9978333° W, 55 m, type 1 (script `0x47`, record `gps_step_As_set`) | 1 (`0x42f60`) | as given |
+| Z3805A 3543B | the same (record `gps_step_As_set`) | 1 (`0x42f34`) | as given |
 | 58503A 3633 | the same (script `0x52`, record `0x51d92`) | 1 (`0x42f88`) | as given |
 | 58503A 3704 | none | 1 (`0x42f90`) | as given |
 | Z3816A 4001 | none | 1 (`0x468a0`) | 0 unless bit 4 of `+0x608` in its state block is set (`0x56228`) |
@@ -1470,9 +1538,31 @@ longitude agree by datum.
 **`@@Ci`.**  The Z3801A's and Z3805A's `master_reset` and power-up
 scripts (`0x47`, `0x48`)
 open with `@@Ci`, switch I/O format, with an argument long of 0
-(Z3801A record `0x50ae8`), so format 0.  `VPCommands.pdf` defines 1,
+(Z3801A record `gps_step_Ci_set`), so format 0.  `VPCommands.pdf` defines 1,
 NMEA, and 2, Loran emulation, and no other.  No other image's scripts
 send `@@Ci`.
+
+<!-- address_tables.py gpsx_exchange gpsx_send pll_scpi_send_to_loop gps_command gps_command_send gps_task_state gps_response_reset gps_response_cursor gps_response_buffer gps_receive_state request_ring_clear gps_requests request_ring_newest_replaceable request_ring_get pll_scpi_param gps_step_As_set gps_step_Ci_set -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `gpsx_exchange` | `0x1039d0` | `0x10448a` | `0x103678` | `0x1047ea` | `0x1037fc` | `0x10437a` | `0x103d62` | `0x103ec6` |
+| `gpsx_send` | `0x467ea` | `0x4b890` | `0x46600` | `0x471d2` | `0x46636` | `0x4ff2c` | `0x4a13c` | `0x4bb50` |
+| `pll_scpi_send_to_loop` | `0x42dfc` | `0x47c8c` | `0x42df0` | `0x435b4` | `0x42dc4` | `0x4c108` | `0x46714` | `0x47f4e` |
+| `gps_command` | `0x102890` | `0x1032da` | `0x102562` | `0x10333e` | `0x10256c` | `0x102c90` | `0x102c40` | `0x102ab2` |
+| `gps_command_send` | `0x47274` | `0x4c374` | `0x47074` | `0x47aaa` | `0x470aa` | `0x507e8` | `0x4abec` | `0x4c63c` |
+| `gps_task_state` | `0x101604` | `0x101a12` | `0x10139a` | `0x101b86` | `0x10139c` | `0x101710` | `0x1016ee` | `0x10163a` |
+| `gps_response_reset` | `0x4c07e` | `0x525b2` | `0x4b758` | `0x4d4f0` | `0x4b79a` | `0x574fe` | `0x50274` | `0x52158` |
+| `gps_response_cursor` | `0x101520` | `0x101926` | `0x10138a` | `0x101a70` | `0x10138c` | `0x101602` | `0x101602` | `0x10154e` |
+| `gps_response_buffer` | `0x1013fa` | `0x101800` | `0x101264` | `0x101a1e` | `0x101266` | `0x1015b0` | `0x1014dc` | `0x101428` |
+| `gps_receive_state` | `0x1015fc` | `0x101a0b` | `0x101392` | `0x101b81` | `0x101394` | `0x10170a` | `0x1016e7` | `0x101632` |
+| `request_ring_clear` | `0x4c39a` | `0x528dc` | `0x4ba68` | `0x4d6ba` | `0x4baaa` | `0x576b6` | `0x5059e` | `0x52476` |
+| `gps_requests` | `0x101606` | `0x101a14` | `0x10139c` | `0x101b88` | `0x10139e` | `0x101712` | `0x1016f0` | `0x10163c` |
+| `request_ring_newest_replaceable` | `0x4c50c` | `0x52a4e` | `0x4bbda` | `0x4d82c` | `0x4bc1c` | `0x57828` | `0x50710` | `0x525e8` |
+| `request_ring_get` | `0x4c3f2` | `0x52934` | `0x4bac0` | `0x4d712` | `0x4bb02` | `0x5770e` | `0x505f6` | `0x524ce` |
+| `pll_scpi_param` | `0x102324` | `0x102a6e` | `0x10200a` | `0x102ad0` | `0x102012` | `0x10271c` | `0x1026dc` | `0x102556` |
+| `gps_step_As_set` | -- | -- | `0x50a20` | -- | `0x50a62` | -- | -- | -- |
+| `gps_step_Ci_set` | `0x52148` | -- | `0x50ae8` | -- | `0x50b2a` | -- | -- | `0x585e0` |
+<!-- end address_tables.py -->
 
 ## Every path to a setting
 
@@ -2279,7 +2369,7 @@ specification; in short:
   not bytes: a row's offset is the field's index as the images number
   it, the address's fields first, and its length one field.  They tile
   each sentence's fields after the address, a response's to the end
-  each image's table counts (`0x5e32a`, `0x54dee`); `set`'s and
+  each image's table counts (`nmea_sentences`); `set`'s and
   `int`'s are by parameter, each at field 2, where the images send it,
   the parameters coming in any order.  Each image's tables and records
   are where its exported C's globals and its `check-layout.c` place
@@ -2306,7 +2396,7 @@ specification; in short:
   `nmea_position_message`, the 58503A's `oncore_position_message`,
   which the 1.01.03 keeps under that name.  A measure is blind to what
   a commit does itself: the 1.01.03's `tst` commit takes the engine's
-  model from its software (`0x53c12`), which none of the field's
+  model from its software (`nmea_tst_commit`), which none of the field's
   changes makes another, so its program and version come out as only
   the console shows them.
   `gps_periodic_send`, which `tps`'s commit calls to send the engine a
@@ -2320,6 +2410,14 @@ specification; in short:
   of mode 0 or 2 its paths send ("Every path to a setting"), the
   Oncore's requests translated first, a parameter of `set` or `int` by
   its letter or name.
+
+<!-- address_tables.py scpi_param_DIAGnostic_GPSystem_DCXO nmea_sentences nmea_tst_commit -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `scpi_param_DIAGnostic_GPSystem_DCXO` | -- | `0x446cc` | -- | `0x363d2` | -- | -- | -- | -- |
+| `nmea_sentences` | -- | -- | -- | `0x54dee` | -- | `0x5e32a` | -- | -- |
+| `nmea_tst_commit` | -- | -- | -- | `0x53c12` | -- | `0x5d298` | -- | -- |
+<!-- end address_tables.py -->
 
 What the decoders skip: `@@Am`'s first byte; each line's CR LF in
 `@@Cj`, of which they read the text alone; and in `@@Bk`, on the 58503A
@@ -2505,17 +2603,17 @@ the date and time (p. 8).  The GT-74's internal week rollover was
 GNSS_Receiver_WeekNumberRollover_SE18-100-034-00_en.pdf` p. 5).
 
 **What the Z3815A sends its engine.**  Its requests are the Oncore's,
-translated (`gps_request_translate`, `0x5d7a8`, its table `0x5e6d4`):
+translated (`gps_request_translate`, its table `gps_request_translations`):
 `@@Ag` to `set,M`, `@@Am` to `set,U`, `@@Af` to `set,H`, `@@As` to
 `GLL`, `@@At` to `set,Z`, `@@Az` to `set,t`, and `@@Aw` to a step of
 its own, the engine having no time mode to set.  Its start-up script
-`0x6b` (`0x5e82c`) sends `clr,1`, `int,tst00` and waits for `tst`, then
+`0x6b` (`gps_script_6b`) sends `clr,1`, `int,tst00` and waits for `tst`, then
 `int,VTG00`, `int,ZDA00`, `int,GSV00`, `int,anc00`, `int,GGA01`,
 `int,GSA01`, `int,tps01`, `int,rrm01` and `rrs` with the Time RAIM
 arguments; `0x6c` is the same without the `clr`, `0x6d` sends `clr,2`,
 and the hold scripts `0x74`, `0x79` and `0x7b` send `set,Z2`, `GLL` and
 `set,H`.  At each `tps` it sends one sentence more
-(`gps_periodic_send`, `0x57cd8`): the query of the setting it last sent,
+(`gps_periodic_send`): the query of the setting it last sent,
 up to four times, else `int,GSV00`, and `int,anc00` after 59, so that
 `GSV` and `anc` come once each time they are asked for.  Its command
 monitor's steps (`0x5e824`, `0x5e828`) send `$PFEC,GPzzz` in mode 0,
@@ -2526,21 +2624,22 @@ three fields of `rrs`; `GLL` by a `GGA` within 12 mas while the position
 is held (`gps_response_match`, `gps_nmea.c`).
 
 The images take each sentence's length, count of fields and each
-decoded field's length exactly, by their tables, the Z3815A's at
-`0x5e32a` and the 1.01.03's at `0x54dee`.  The 1.01.03 decodes one
+decoded field's length exactly, by their tables, the Z3815A's and
+the 1.01.03's `nmea_sentences`.  The 1.01.03 decodes one
 sentence more than the Z3815A, `acc` (GT p. 28), each satellite's
 accuracy as a hex digit or `X`, and asks for it with `int,acc`.  A
 GT-8031 starts a second's sentences 500 ms after a pulse, give or take
 2 ms, and they are of the second the next pulse marks
 (`third_party/furuno/Furuno_GT8031_Hardware_Specification_2005.04.28.pdf`
 p. 9, Fig. 2.2.2.4; `tps`'s 1 PPS flag, GT p. 36).  The image sets its
-engine's DUART channel A to 9600 8N1: `duart_init` (`0x2e00c`) writes
+engine's DUART channel A to 9600 8N1: `duart_init` writes
 CSRA `0xbb`, MR1A `0x13` and MR2A `0x07`, the Oncore's own line
 (TRM0003 table 3.7).  The model of the GT-74 is in
 [`../emulator.md`](../emulator.md), "The engine model".
 
 **Time RAIM.**  The 58503B carries the Z3816A's `@@En` program, byte
-for byte, at `0x5a1e7`.  The Z3815A, with no `@@` messages, fills a
+for byte, as its `oncore_raim_8_field_codes`.  The Z3815A, with no `@@`
+messages, fills a
 record of the same layout from its engine's sentences: its Time RAIM
 page reads the sawtooth as `move.b (0x1a,A3)` at `0x53df0`, offset 26
 as in the others, and prints it on the same `SAWT ERR  %+d ns` line;
@@ -2577,6 +2676,18 @@ see a reader that steps a pointer; the rewritten C can: in every
 image's, the field's one reader is the Time RAIM page's printer
 (`gps_reports.c`), and nothing copies the record whole but a warm
 restart's save and restore of it (`pllp.c`, `main.c`).
+
+<!-- address_tables.py gps_request_translate gps_request_translations gps_script_6b gps_periodic_send nmea_sentences duart_init oncore_raim_8_field_codes -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `gps_request_translate` | -- | -- | -- | `0x541e2` | -- | `0x5d7a8` | -- | -- |
+| `gps_request_translations` | -- | -- | -- | `0x551f4` | -- | `0x5e6d4` | -- | -- |
+| `gps_script_6b` | -- | `0x5a140` | -- | -- | -- | `0x5e82c` | `0x57d92` | -- |
+| `gps_periodic_send` | -- | -- | -- | `0x4dd04` | -- | `0x57cd8` | -- | -- |
+| `nmea_sentences` | -- | -- | -- | `0x54dee` | -- | `0x5e32a` | -- | -- |
+| `duart_init` | `0x1d790` | -- | `0x1d646` | `0x1d9e2` | `0x1d93e` | `0x2e00c` | -- | -- |
+| `oncore_raim_8_field_codes` | `0x52602` | `0x5a1e7` | -- | -- | -- | -- | `0x57e39` | `0x58a83` |
+<!-- end address_tables.py -->
 
 ## Not known
 

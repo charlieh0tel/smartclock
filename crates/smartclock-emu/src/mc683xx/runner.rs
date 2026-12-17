@@ -879,14 +879,13 @@ impl Runner {
     }
 
     /// The board paced at `speed` from its next frame, from where it is,
-    /// and the page published at the next chance, to show it.
+    /// and the page published now, to show it with the board as it
+    /// stands: a fast-forward's end with the lamp it ended on.
     fn pace_at(&mut self, speed: Speed) {
         self.side.config.speed = speed;
         self.side.paced = None;
         self.powered.pace(self.side.config.pacing, speed);
-        if let Some(page) = &mut self.side.page {
-            page.due_now();
-        }
+        self.side.publish(&self.powered.live(), true);
     }
 
     /// The run's speed.

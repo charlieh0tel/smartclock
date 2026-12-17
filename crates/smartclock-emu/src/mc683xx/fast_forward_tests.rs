@@ -458,8 +458,8 @@ fn post(page: &Shared, target: &str) {
     assert_eq!(response.status, Status::Ok, "{target}: {}", response.body);
 }
 
-/// The page's state's `run`.
-fn shown(page: &Shared) -> serde_json::Value {
+/// The page's state.
+fn state(page: &Shared) -> serde_json::Value {
     let response = page.respond(
         &Request {
             method: Method::Get,
@@ -468,8 +468,12 @@ fn shown(page: &Shared) -> serde_json::Value {
         },
         Duration::ZERO,
     );
-    let state: serde_json::Value = serde_json::from_str(&response.body).expect("JSON");
-    state["run"].clone()
+    serde_json::from_str(&response.body).expect("JSON")
+}
+
+/// The page's state's `run`.
+fn shown(page: &Shared) -> serde_json::Value {
+    state(page)["run"].clone()
 }
 
 /// The panel page's speed, fast-forward and cancel reach the run at the
@@ -511,11 +515,10 @@ fn the_page_sets_the_speed_and_fast_forwards() {
         run.fast_forward_report().map(|report| report.phase),
         Some(Phase::Running)
     );
-    // the page's state is published at the next frame's end
+    // the page's state published as the frame's end gives the request
     post(&page, "/fast-forward/cancel");
     frame(&mut run);
     assert_eq!(run.speed().to_string(), "2", "the speed before");
-    frame(&mut run);
     let run_shown = shown(&page);
     assert_eq!(run_shown["fast_forward"]["state"], "canceled");
     assert_eq!(run_shown["fast_forward"]["to"], "lock");
@@ -528,6 +531,48 @@ fn the_page_sets_the_speed_and_fast_forwards() {
         Duration::ZERO,
     );
     assert_eq!(refused.status, Status::BadRequest);
+    drop(run);
+    remove_eeprom(&eeprom);
+}
+
+/// The panel page's state after the frame a fast-forward to the lock
+/// reaches it in shows it reached and the lock's lamp lit, as the run
+/// does: no frame after is needed to publish it.
+#[test]
+fn the_page_shows_the_lock_the_fast_forward_reached() {
+    let mut config = config(HP58503A.image, "page-lock");
+    config.panel = Some("127.0.0.1:0".to_owned());
+    config.host = HostPort::Panel;
+    config.skip_warm_up = true;
+    let eeprom = working_file(&config).to_owned();
+    let mut ports = KeepsPage::default();
+    let mut run = Run::start(
+        config,
+        &mut ports,
+        Rc::new(Disk),
+        jiff::Timestamp::UNIX_EPOCH,
+    )
+    .expect("started");
+    let page = ports.0.expect("the page served");
+    run.fast_forward(Target::Lock).expect("a fast-forward");
+    let mut wall = Duration::ZERO;
+    while run.fast_forward_report().map(|report| report.phase) == Some(Phase::Running) {
+        wall += Duration::from_millis(1);
+        run.step_frame(wall, u64::MAX).expect("a frame");
+    }
+    assert_eq!(
+        run.fast_forward_report().map(|report| report.phase),
+        Some(Phase::Reached)
+    );
+    let state = state(&page);
+    assert_eq!(state["run"]["fast_forward"]["state"], "reached");
+    assert_eq!(state["run"]["speed"], "1");
+    let lock_lit = state["indicators"].as_array().is_some_and(|indicators| {
+        indicators
+            .iter()
+            .any(|indicator| indicator["name"] == "gps_lock" && indicator["lit"] == true)
+    });
+    assert!(lock_lit, "{}", state["indicators"]);
     drop(run);
     remove_eeprom(&eeprom);
 }

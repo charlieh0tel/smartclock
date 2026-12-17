@@ -195,7 +195,7 @@ C"), not tried on a unit.  So the console's port is pSOS device
 the pSOS configuration from `psos_config_defaults` to `psos_config` and
 the I/O switch table from `io_table_defaults` to `io_table` (the
 configuration's word at +0x22,
-the highest major, is 2, and its long at +0x24 is `0x102c90`); the
+the highest major, is 2, and its long at +0x24 points to `io_table`); the
 table is eighteen `jmp` stubs, six per major, and major 0's are the
 SCI driver's -- `sci_init`, the initialization that creates `sciR`
 and `sciW`, then `sci_lock`, `sci_unlock`, `sci_read`, `sci_write`
@@ -265,14 +265,14 @@ console's task id, `console_task_id`, and deletes the console task
 (`psos_delete`).  The new SCPI task, below the console's 26, cannot
 run until the console is gone.
 
-| Image | `halt` | Hook cell | Hook (set at) | Creator |
-| ----- | ------ | --------- | ------------- | ------- |
-| Z3801A 3543 | `0x18f94` | `0x1009fe` | `0x12f50` (`0x12fc0`) | `0x28e92` |
-| Z3805A 3543B | `0x1928c` | `0x1009fe` | `0x12f50` (`0x12fc0`) | `0x29fce` |
-| 58503A 3704 | `0x193f0` | `0x100bde` | `0x13124` (`0x13194`) | `0x294f8` |
-| Z3816A 4001 | `0x29468` | `0x100c4e` | `0x2305a` (`0x230d0`) | `0x39732` |
-| Z3815A 4010 | `0x29a2a` | `0x100cb6` | `0x23116` (`0x23192`) | `0x3cb3c` |
-| 58503B 1.01.04 | `0x294f6` | `0x100f6e` | `0x23112` (`0x2318e`) | `0x38e1c` |
+| Image | `halt` | Hook set at |
+| ----- | ------ | ----------- |
+| Z3801A 3543 | `0x18f94` | `0x12fc0` |
+| Z3805A 3543B | `0x1928c` | `0x12fc0` |
+| 58503A 3704 | `0x193f0` | `0x13194` |
+| Z3816A 4001 | `0x29468` | `0x230d0` |
+| Z3815A 4010 | `0x29a2a` | `0x23192` |
+| 58503B 1.01.04 | `0x294f6` | `0x2318e` |
 
 So `halt` returns the port to SCPI without restarting the processor,
 without the installer, without an EEPROM write and without the
@@ -305,7 +305,7 @@ passes device 0 and function code 2 to the `trap #4` device
 supervisor, a close (`de_close(0)`), so those three consoles close
 their device before they go.
 
-<!-- address_tables.py console_halt_hook_cell console_init console_set_halt_hook console_halt_hook spoo_run console_task_id psos_delete scpi_port_close -->
+<!-- address_tables.py console_halt_hook_cell console_init console_set_halt_hook console_halt_hook spoo_run scpi_task_create sci_scpi_task_create console_task_id psos_delete scpi_port_close -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `console_halt_hook_cell` | `0x100bde` | `0x100f6e` | `0x1009fe` | `0x10107a` | `0x1009fe` | `0x100cb6` | `0x100c4e` | `0x100c02` |
@@ -313,6 +313,8 @@ their device before they go.
 | `console_set_halt_hook` | `0x1afaa` | `0x2b0b0` | `0x1ab4e` | `0x1b35e` | `0x1ae46` | `0x2b5e4` | `0x2b022` | `0x2acf0` |
 | `console_halt_hook` | `0x13124` | `0x23112` | `0x12f50` | `0x130b2` | `0x12f50` | `0x23116` | `0x2305a` | `0x230e6` |
 | `spoo_run` | `0x1fb64` | `0x2f3f6` | `0x1fc2a` | `0x20e92` | `0x20d66` | `0x314f4` | `0x2fe06` | `0x2fe32` |
+| `scpi_task_create` | `0x294f8` | `0x38e1c` | `0x28e92` | `0x2a92a` | `0x29fce` | `0x3cbb6` | `0x39732` | `0x39d72` |
+| `sci_scpi_task_create` | -- | -- | -- | -- | -- | `0x3cb3c` | -- | -- |
 | `console_task_id` | `0x100cf0` | `0x101080` | `0x100b10` | `0x10118c` | `0x100b10` | `0x100dc8` | `0x100d60` | `0x100d14` |
 | `psos_delete` | `0x17062` | `0x270f6` | `0x16d10` | `0x17366` | `0x17008` | `0x276a4` | `0x271ac` | `0x27000` |
 | `scpi_port_close` | `0x1dd4c` | `0x2e8de` | `0x1dbfc` | `0x1dfd6` | `0x1def4` | `0x309a0` | `0x2f294` | `0x2f396` |
@@ -621,12 +623,13 @@ search the sky afresh.  In 3543 only the console word `master_reset`
 sends it; nothing reachable from SCPI does, nor does a power cycle or
 `:SYSTem:PRESet`.
 
-- *The send path.*  The Oncore descriptor table is at `0x4fe8c`, 56
-  bytes an entry; `Cf` is entry 45 (`0x50864`), sent bare.  The one
-  builder, `0x4f8f0`, is called only by the GPS task `FUN_0004bf08`,
-  which takes request codes from the queue at `0x103678`: 0 to 0x30 one
-  command, 0x47 to 0x59 a script of commands (selector `0x4bdc2`).  The
-  one script holding `Cf` is `0x50c88`, run for code 0x47 only.
+- *The send path.*  The Oncore descriptor table is `oncore_messages`,
+  56 bytes an entry; `Cf` is entry 45 (`0x50864`), sent bare.  The one
+  builder, `gps_request_build`, is called only by the GPS task
+  `gpsm_task`, which takes request codes from the queue
+  `gpsx_exchange`: 0 to 0x30 one command, 0x47 to 0x59 a script of
+  commands (selector `gps_script_lookup`).  The one script holding `Cf`
+  is `gps_script_47`, run for code 0x47 only.
 - *`master_reset`* (code `0x1b26c`) stores 25 in the mailbox
   `0x102562`; the loop task's dispatcher `FUN_00047074` turns that into
   code 0x47.  The GPS task first clears its own state (`0x4beb4`,
@@ -655,6 +658,17 @@ ROM's position, and started a blind search.  The Z3801A's 2016 almanac
 was gone.  Not established: whether the engine accepts `Ci` 0, which
 the VP Oncore reference does not list, and whether anything re-sends
 the unit's settings before the next start-up sequence.
+
+<!-- address_tables.py oncore_messages gps_request_build gpsm_task gpsx_exchange gps_script_lookup gps_script_47 -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `oncore_messages` | `0x51178` | `0x58ae0` | `0x4fe8c` | -- | `0x4fece` | -- | `0x56732` | `0x575d8` |
+| `gps_request_build` | `0x50bc8` | `0x584c0` | `0x4f8f0` | `0x54368` | `0x4f932` | `0x5d92e` | `0x56112` | `0x5702a` |
+| `gpsm_task` | `0x4c9c0` | `0x52f30` | `0x4bf08` | `0x4de70` | `0x4bf4a` | `0x57e3c` | `0x50bf2` | `0x52af8` |
+| `gpsx_exchange` | `0x1039d0` | `0x10448a` | `0x103678` | `0x1047ea` | `0x1037fc` | `0x10437a` | `0x103d62` | `0x103ec6` |
+| `gps_script_lookup` | `0x4c80e` | `0x52d5e` | `0x4bdc2` | `0x4db3c` | `0x4be04` | `0x57b2a` | `0x50a20` | `0x52918` |
+| `gps_script_47` | -- | -- | `0x50c88` | -- | `0x50cca` | -- | -- | -- |
+<!-- end address_tables.py -->
 
 ## Reading the GPS engine from the console
 
@@ -695,8 +709,9 @@ been run on a unit.  A word's arguments go to C in the order typed.
 
 Undocumented, and the same code in both images.  The query handler
 (`FUN_0002aae2` in the Z3801A image, `FUN_0002b6a0` in the 58503A's)
-calls a routine (`0x1f010`, `0x1f1f0`) that reads ADC channel 0
-through the converter routine (`0x1efc8`, `0x1f1a8`: command word
+calls a routine (`read_adc_temp`; the 58503A's `0x1f1f0`) that reads
+ADC channel 0 through the converter routine (`adc_read`; `0x1f1a8`:
+command word
 `channel << 11 | 0xc000`, result shifted right by two), keeps the low
 byte, converts it to a float and multiplies by 0.273
 (`0x3e8bc6a8`), with no offset.  So the answer is 0.273 °C per count
@@ -711,6 +726,13 @@ Z3801A (3543-A) and the Z3805A read 0 or 1 count on every poll logged
 -- 1,422 and 36,867 of them -- so on those boards channel 0 is at or
 near 0 V.  Whether a sensor is absent there or wired elsewhere is on
 the board, not in the image.  The Z3801 dialect does not poll it.
+
+<!-- address_tables.py read_adc_temp adc_read -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `read_adc_temp` | -- | -- | `0x1f010` | -- | `0x1f308` | -- | -- | -- |
+| `adc_read` | `0x1f0ec` | `0x2d9e4` | `0x1efc8` | `0x1f4ea` | `0x1f2c0` | `0x2f9c6` | `0x2e3b0` | `0x2e614` |
+<!-- end address_tables.py -->
 
 ## The 58503A image
 

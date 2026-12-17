@@ -107,7 +107,7 @@ struct Cli {
     #[arg(long, default_value_t = 19200, global = true)]
     baud: u32,
 
-    /// Character framing, `8N1` or `7O1`.  The Z3801A's is fixed at 7O1.
+    /// Character framing, `8N1`, `7O1` or `8E1`.  The Z3801A's is fixed at 7O1.
     #[arg(long, default_value = "8N1", global = true)]
     framing: Framing,
 

@@ -403,6 +403,15 @@ mod tests {
         }
     }
 
+    /// At 8E1: eight data bits and even parity.
+    #[test]
+    fn the_port_queries_answer_8e1() {
+        let mut receiver = Receiver::default().at_line(BaudRate::B19200, Framing::EightEven);
+        let mut answer = |command: &str| receiver.respond(command).lines;
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:PARity?"), ["EVEN"]);
+        assert_eq!(answer(":SYSTem:COMMunicate:SERial1:BITS?"), ["+8"]);
+    }
+
     /// Each set lands where its query reads it, a position rewritten as
     /// the receiver answers it, and a set out of range changes nothing.
     #[test]

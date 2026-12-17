@@ -44,9 +44,10 @@ struct Cli {
     /// bytes whatever it is.
     #[arg(long, value_parser = baud)]
     baud: Option<BaudRate>,
-    /// The receiver's framing, `8N1` or `7O1`, for RFC 2217, and what
-    /// its `:SYSTem:COMMunicate:SERial1:PARity?`, `:BITS?` and `:SBITs?`
-    /// answer: by default the model's, 8N1, or 7O1 on the Z3801A.
+    /// The receiver's framing, `8N1`, `7O1` or `8E1`, for RFC 2217, and
+    /// what its `:SYSTem:COMMunicate:SERial1:PARity?`, `:BITS?` and
+    /// `:SBITs?` answer: by default the model's, 8N1, or 7O1 on the
+    /// Z3801A.
     #[arg(long)]
     framing: Option<Framing>,
     /// Report a fault: EFC near full scale, in holdover.

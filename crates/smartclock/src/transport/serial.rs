@@ -101,7 +101,7 @@ impl DataBits {
     #[must_use]
     pub fn of(framing: Framing) -> Self {
         match framing {
-            Framing::EightNone => Self::Eight,
+            Framing::EightNone | Framing::EightEven => Self::Eight,
             Framing::SevenOdd => Self::Seven,
         }
     }

@@ -88,7 +88,7 @@ struct Cli {
     #[arg(long, env = "SMARTCLOCKD_BAUD", default_value_t = 19200)]
     baud: u32,
 
-    /// Character framing, `8N1` or `7O1`.  The 58503A's is settable
+    /// Character framing, `8N1`, `7O1` or `8E1`.  The 58503A's is settable
     /// and 8N1 here; the Z3801A's is fixed at 7O1.  With --baud, the
     /// settings tried first: a receiver that does not answer at them is
     /// looked for at 19200 and 9600, 8N1 and 7O1.

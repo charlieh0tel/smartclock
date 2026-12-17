@@ -54,7 +54,7 @@ The 58501A prototype's EEPROM is laid out otherwise
 
 ## Checksums and writes
 
-`record_checksum` (`0x3082e`) sums a record's bytes after its first two
+`record_checksum` sums a record's bytes after its first two
 and returns the sum and its complement, which a record keeps in those
 two bytes: the 8-bit sum in the high byte, its complement in the low
 (`common/records.h`).  It is called on the parameter, identification
@@ -87,7 +87,7 @@ The parameter record at EEPROM `0x400000` is 16 bytes: the checksum at
 `+0`, channel B's `+2` to `+8` at `+2` to `+8`, the SCI's `+2` to `+5`
 at `+9` to `+0xc`, and `0xff` to the end (the settings' records:
 `structures.md`, "The serial settings").  `save_parameter_record`
-(`0x30dea`) builds and writes it.  `parameter_record_read` (`0x30d2e`)
+builds and writes it.  `parameter_record_read`
 loads only channel B's settings from it, or copies their defaults when
 the checksum fails, and always copies the SCI's defaults: its saved
 settings are never read back, though the manual has every setting
@@ -106,7 +106,7 @@ The installer reads it too (`restart.md`, "The installer").
 
 ## The identification record
 
-`identification_record_write` (`0x32f00`, `identification_record`)
+`identification_record_write` (`identification_record`)
 writes the model at `+2` and the serial number at `+0x14`, 18 bytes
 each, the revision's suffix at `+0x26` and the image's tag, three
 bytes, at `+0x27`.  `identification_record_read` gives `*IDN?` the
@@ -137,16 +137,16 @@ carry too ("The NV register"):
 
 `lifetime_record_write` builds a `lifetime_record`: the date at `+2`,
 the count at `+6` and the EFC at `+0xa`, a float.
-`lifetime_record_read` (`0x30a3e`) loads its date, count and EFC into
+`lifetime_record_read` loads its date, count and EFC into
 `lifetime` when the checksum is good, the EFC as mid-scale, 524288,
 when it has the bits `0xe8000000` set; else it sets 1994-01-01
-(`0x7ca0101`), 0 and 524288.  `lifetime_record_write` (`0x30ab4`)
+(`0x7ca0101`), 0 and 524288.  `lifetime_record_write`
 writes them back in that order when they differ from the EEPROM's.
 What keeps them, and when they are written: `structures.md`, "The
 lifetime record".
 
 The 58503B's lifetime record and calibration block differ from the
-58503A's.  `0x408b0` reads the lifetime record: the date at `+2` and
+58503A's.  `lifetime_record_read` reads the lifetime record: the date at `+2` and
 count at `+6` into `0x102702` and `0x102706`, and the EFC at `+0xa`, a
 float, into `0x1026fe`, 524288.0 (`0x49000000`) when the bits
 `0xe8000000` are all set or the checksum fails.  The Z3816A's bad
@@ -172,25 +172,35 @@ holds its EFC calibration too, `:DIAG:ROSC:EFC:DADC`, `:ASLOPe` and
 in a word at `+0xa` (`58503a-3704.md`, "The records").  The Z3816A's
 bad calibration block gives zeros (`0x404a6`).
 
-The 58503B's: `0x40cf0` reads the calibration block: `+2` into
-`0x10270a`, `+6` into `0x102712`, `+0x18` into `0x10270e` (0 when
-erased), the cable delay's word at `+0xa` into `0x102716`, and the
-oscillator type at `+0x1c` into `0x102726` (`0x40c66`, 0 when erased);
+The 58503B's: `calibration_block_read` reads the calibration block: `+2` into
+`scpi_value_DIAGnostic_ROSCillator_TCOefficient`, `+6` into `scpi_value_DIAGnostic_TOFFset`, `+0x18` into `tc_coefficient_second` (0 when
+erased), the cable delay's word at `+0xa` into `pps_cable_delay_offset`, and the
+oscillator type at `+0x1c` into `oscillator_type` (`oscillator_type_read`, 0 when erased);
 then `efc_calibration_read` takes the three EFC calibration floats,
-`+0xc` the DAC-to-ADC ratio (`0x10271a`), `+0x10` G (`0x10271e`) and
-`+0x14` B (`0x102722`), when none is erased, G is not 0, and the
+`+0xc` the DAC-to-ADC ratio (`scpi_value_DIAGnostic_ROSCillator_EFControl_DADC`), `+0x10` G (`scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe`) and
+`+0x14` B (`scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe`), when none is erased, G is not 0, and the
 block's type is the one in force or erased, else the type's defaults
-(`0x40b5e`: G from `0x40dfc`, B 0, the ratio 16.0; loop.md, "In every
+(`efc_calibration_defaults`: G from `efc_oscillators`, B 0, the ratio 16.0; loop.md, "In every
 image").  The Z3817A's block is the same layout (`58503b-1.01.04.md`,
 "The calibration block").
 
-<!-- address_tables.py save_calibration_block calibration_block_read efc_calibration_read oscillator_type_read -->
+<!-- address_tables.py save_calibration_block calibration_block_read efc_calibration_read oscillator_type_read scpi_value_DIAGnostic_ROSCillator_TCOefficient scpi_value_DIAGnostic_TOFFset tc_coefficient_second pps_cable_delay_offset oscillator_type scpi_value_DIAGnostic_ROSCillator_EFControl_DADC scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe efc_calibration_defaults efc_oscillators -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `save_calibration_block` | `0x30b24` | `0x40aa0` | `0x2fb56` | `0x32690` | `0x30c60` | `0x44f8a` | `0x404be` | `0x4173c` |
 | `calibration_block_read` | `0x30ba8` | `0x40cf0` | `0x2fb14` | `0x328e0` | `0x30c1e` | `0x450e6` | `0x4045c` | `0x41910` |
 | `efc_calibration_read` | -- | `0x40baa` | -- | `0x3279a` | -- | `0x4506c` | -- | `0x41834` |
 | `oscillator_type_read` | -- | `0x40c66` | -- | `0x32856` | -- | -- | -- | `0x418ec` |
+| `scpi_value_DIAGnostic_ROSCillator_TCOefficient` | `0x102014` | `0x10270a` | `0x101d0a` | `0x10276c` | `0x101d0c` | `0x1023b8` | `0x1023cc` | `0x102212` |
+| `scpi_value_DIAGnostic_TOFFset` | `0x102018` | `0x102712` | `0x101d0e` | `0x102774` | `0x101d10` | `0x1023bc` | `0x1023d0` | `0x10221a` |
+| `tc_coefficient_second` | -- | `0x10270e` | -- | `0x102770` | -- | -- | -- | `0x102216` |
+| `pps_cable_delay_offset` | `0x10201c` | `0x102716` | -- | `0x102778` | -- | `0x1023c0` | `0x1023d4` | `0x10221e` |
+| `oscillator_type` | -- | `0x102726` | -- | `0x102788` | -- | -- | -- | `0x10222e` |
+| `scpi_value_DIAGnostic_ROSCillator_EFControl_DADC` | -- | `0x10271a` | -- | `0x10277c` | -- | `0x1023c4` | -- | `0x102222` |
+| `scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe` | -- | `0x10271e` | -- | `0x102780` | -- | `0x1023c8` | -- | `0x102226` |
+| `scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe` | -- | `0x102722` | -- | `0x102784` | -- | `0x1023cc` | -- | `0x10222a` |
+| `efc_calibration_defaults` | -- | `0x40b5e` | -- | `0x3274e` | -- | `0x45038` | -- | `0x417fa` |
+| `efc_oscillators` | -- | `0x40dfc` | -- | -- | -- | -- | -- | -- |
 <!-- end address_tables.py -->
 
 ## The NV register
@@ -232,11 +242,11 @@ value is copied whole.  The longs after the last are `0xff` ("Warning:
 Entire nv register is being used" if none are left).  `nv_load_slot`
 reverses it, sign-extending a value whose width is negative, and
 leaves the packed bytes it read, counted from `+0x10`, in
-`nv_numeric_bytes_loaded` (`0x101f64`) after the numeric values and in
-`nv_bytes_loaded` (`0x101f66`) after all; nothing reads either.  Every
+`nv_numeric_bytes_loaded` after the numeric values and in
+`nv_bytes_loaded` after all; nothing reads either.  Every
 width is fixed, so each value has a fixed place; the Z3817A's are
 `structures.md`'s, "The Z3817A 3752's record".  The 58503B's
-`:PTIMe:GPSystem:POSition` three values (descriptor `0x4438a`) are
+`:PTIMe:GPSystem:POSition` three values (descriptor `scpi_param_SOURce_GPSystem_POSition`) are
 packed at a slot's `+0x20`, `+0x24` and `+0x28`: latitude and
 longitude in milliarcseconds, 32 bits each, and the ellipsoid height in
 centimeters, 24 bits signed.
@@ -270,12 +280,12 @@ test is whether the current slot is good (`selftest_nv_slot`).
 
 The 58503B's slot erase writes `0xf0` with a setting's value, the byte
 at `0x10299e`, `nv_settings.gps_utc` (`:DIAGnostic:GPSystem:UTC`'s
-descriptor `0x43d40`, 0 to 3), in a slot's first byte, and its
+descriptor `scpi_param_DIAGnostic_GPSystem_UTC`, 0 to 3), in a slot's first byte, and its
 `nv_restore`, finding both slots so marked alike with 2 or 3, keeps
 that value over the defaults (`nv_slot_erase`; `0x42b18` to
 `0x42b3e`; `58503b-1.01.04.md`, "The NV records").
 
-<!-- address_tables.py nv_records nv_save nv_checksum nv_slot nv_record_differs nv_restore nv_load_slot nv_slot_valid nv_records_valid nv_slot_erase clear_nv selftest_nv_slot -->
+<!-- address_tables.py nv_records nv_save nv_checksum nv_slot nv_record_differs nv_restore nv_load_slot nv_slot_valid nv_records_valid nv_slot_erase clear_nv selftest_nv_slot nv_numeric_bytes_loaded nv_bytes_loaded scpi_param_SOURce_GPSystem_POSition nv_settings scpi_param_DIAGnostic_GPSystem_UTC -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `nv_records` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` | `0x4000c0` |
@@ -290,16 +300,21 @@ that value over the defaults (`nv_slot_erase`; `0x42b18` to
 | `nv_slot_erase` | `0x32758` | `0x42a44` | `0x315f8` | `0x346be` | `0x327f4` | `0x46eba` | `0x4203e` | `0x435d0` |
 | `clear_nv` | `0x32784` | `0x42a7a` | `0x3161e` | `0x346ea` | `0x3281a` | `0x46ee6` | `0x4206a` | `0x435fc` |
 | `selftest_nv_slot` | `0x18dda` | `0x28eda` | `0x1897c` | `0x1914c` | `0x18c74` | `0x29414` | `0x28e52` | `0x28b08` |
+| `nv_numeric_bytes_loaded` | `0x102278` | `0x1029b6` | `0x101f5e` | `0x102a18` | `0x101f64` | `0x102654` | `0x10262e` | `0x1024b2` |
+| `nv_bytes_loaded` | `0x10227a` | `0x1029b8` | `0x101f60` | `0x102a1a` | `0x101f66` | `0x102656` | `0x102630` | `0x1024b4` |
+| `scpi_param_SOURce_GPSystem_POSition` | `0x33e32` | `0x4438a` | `0x32f04` | `0x36090` | `0x34178` | `0x48814` | `0x43638` | `0x44eba` |
+| `nv_settings` | `0x10219c` | `0x1028d6` | `0x101e88` | `0x102938` | `0x101e8a` | `0x102570` | `0x10254e` | `0x1023d2` |
+| `scpi_param_DIAGnostic_GPSystem_UTC` | `0x33a26` | `0x43d40` | `0x32b24` | `0x35a46` | `0x33d98` | `0x48204` | `0x4322c` | `0x44860` |
 <!-- end address_tables.py -->
 
 ## The reset records
 
-`reset_record_write` (`0x33238`) writes a `reset_record` of `0x5c`
+`reset_record_write` writes a `reset_record` of `0x5c`
 bytes: a sequence number, one past the record's it replaces, the
 checksum over `+4` on (`reset_record_checksum`), the time and date,
 and 80 bytes of text.  The reset records are a log of 32,
 `eeprom_reset_records` (to `0x400d40`): `reset_record_count`
-(`0x33114`) counts the valid ones from the first, at most `0x20`, into
+counts the valid ones from the first, at most `0x20`, into
 `log_entry_count`, and `reset_record_write` writes the next, none once
 the 32 are used.  `log_clear` zeroes each valid record's checksum
 (`z3805a-3543b/log.c`).  What a restart writes there:
@@ -324,37 +339,37 @@ are 64 bytes: a write count at `+0`, one more at each
 time, date, the address of its format and two arguments
 (`common/types/log_entry.h`).  An entry keeps its format by address,
 the image's own text (`z3805a-3543b/log.c`).  `log_read`
-loads a page of three `log_entry`s into `log_page_buffer` (`0x101d94`,
-page number at `0x101dd4`) and prints one as "Log
+loads a page of three `log_entry`s into `log_page_buffer` (page
+number in `log_page_number`) and prints one as "Log
 %03d:%04d%02d%02d.%02d:%02d:%02d" and its format with its two
 arguments, "First satellite tracked at" among them.  The page being
-filled is `log_write_page` (`0x101d4e`, a `log_page`), page
-`log_write_page_number` (`0x101d8e`, 0 to `0x4a`), which `log_init`
+filled is `log_write_page` (a `log_page`), page
+`log_write_page_number` (0 to `0x4a`), which `log_init`
 finds as the first with a free entry: `log_append`
 stores an entry at `log_cursor` and writes the page with
-`log_flush` (`0x31bf6`), which copies it into `log_page_buffer` too
+`log_flush`, which copies it into `log_page_buffer` too
 when that holds the same page; after the third entry it moves to the
 next page and empties `log_write_page` with `log_page_clear`.
-`log_entries` (`0x101dd8`) counts them, page times 3 plus the page's;
+`log_entries` counts them, page times 3 plus the page's;
 past 180 `log_append` and `log_init` report happening `' '`.
-`log_full` (`0x101dd6`) is set when no page is free or `log_append`
+`log_full` is set when no page is free or `log_append`
 passes page `0x4a`, and `log_append` then returns `0xfc`.
-`log_write_page_open` (`0x101dd7`) is set when an entry leaves room
+`log_write_page_open` is set when an entry leaves room
 on its page; `log_read` flushes first while it is set and it reads
 that page, and `log_flush` clears it.  `log_erase` resets
 them all.
 
 The Z3815A 4010's log is a ring of 222 entries, 74 pages of 3:
-`log_newest` (`0x10249c`), the index of the newest entry, moves on
+`log_newest`, the index of the newest entry, moves on
 before `log_append` adds one, from 221 back to 0, and
-`log_oldest` (`0x102498`) moves on when it reaches it over a used
+`log_oldest` moves on when it reaches it over a used
 entry; `log_read` numbers entries from `log_oldest`.
-`log_append` writes `log_lap` (`0x1024a0`) as each entry's first byte
+`log_append` writes `log_lap` as each entry's first byte
 and flips it, 0 or 1, as it wraps from the last page to the first, and
 by it `log_init` finds the ends after a restart: the
-lap page 0's first entry has (`log_first_lap`, `0x461f8`), then the
+lap page 0's first entry has (`log_first_lap`), then the
 first page with a free entry, or with one of the lap before, the oldest
-(`log_page_previous_lap_entry`, `0x461ce`); with none, the log is full
+(`log_page_previous_lap_entry`); with none, the log is full
 and the next entry the first.  Full, `log_append` goes on over the
 oldest only while `nv_settings.log_wrap` is set (`0x46296`).
 `log_erase` sets `log_oldest` to 0, `log_newest` to 222,
@@ -362,7 +377,7 @@ so that the first entry is 0, and `log_lap` to 0.  The 58503B 1.01.04,
 the Z3805A 1.01.03 and the Z3817A 3752 keep the ring too (their
 `log.c`).
 
-<!-- address_tables.py log_page_read log_page_write log_page_checksum log_read log_init log_append log_erase -->
+<!-- address_tables.py log_page_read log_page_write log_page_checksum log_read log_init log_append log_erase log_page_buffer log_page_number log_write_page log_write_page_number log_flush log_page_clear log_entries log_full log_write_page_open log_newest log_oldest log_lap log_first_lap log_page_previous_lap_entry -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `log_page_read` | `0x3130a` | `0x414d8` | `0x302a2` | `0x33152` | `0x3141a` | `0x458fa` | `0x40bf0` | `0x420da` |
@@ -372,6 +387,20 @@ the Z3805A 1.01.03 and the Z3817A 3752 keep the ring too (their
 | `log_init` | `0x3156c` | `0x41748` | `0x30504` | `0x333c2` | `0x3167c` | `0x45b72` | `0x40e52` | `0x4234a` |
 | `log_append` | `0x31b64` | `0x41e8c` | `0x30a7a` | `0x33b06` | `0x31c42` | `0x46260` | `0x4144a` | `0x42a52` |
 | `log_erase` | `0x31426` | `0x415f4` | `0x303be` | `0x3326e` | `0x31536` | `0x45a16` | `0x40d0c` | `0x421f6` |
+| `log_page_buffer` | `0x1020a0` | `0x1027a8` | `0x101d92` | `0x10280a` | `0x101d94` | `0x102452` | `0x102458` | `0x1022b0` |
+| `log_page_number` | `0x1020e0` | `0x1027e8` | `0x101dd2` | `0x10284a` | `0x101dd4` | `0x102492` | `0x102498` | `0x1022f0` |
+| `log_write_page` | `0x10205a` | `0x102762` | `0x101d4c` | `0x1027c4` | `0x101d4e` | `0x10240c` | `0x102412` | `0x10226a` |
+| `log_write_page_number` | `0x10209a` | `0x1027a2` | `0x101d8c` | `0x102804` | `0x101d8e` | `0x10244c` | `0x102452` | `0x1022aa` |
+| `log_flush` | `0x31b18` | `0x41e46` | `0x30a2e` | `0x33ac0` | `0x31bf6` | `0x46214` | `0x413fe` | `0x42a0c` |
+| `log_page_clear` | `0x31adc` | `0x41db8` | `0x309f2` | `0x33a32` | `0x31bba` | `0x46192` | `0x413c2` | `0x4297e` |
+| `log_entries` | `0x1020e4` | `0x1027ec` | `0x101dd6` | `0x10284e` | `0x101dd8` | `0x102496` | `0x10249c` | `0x1022f4` |
+| `log_full` | `0x1020e2` | `0x1027ea` | `0x101dd4` | `0x10284c` | `0x101dd6` | `0x102494` | `0x10249a` | `0x1022f2` |
+| `log_write_page_open` | `0x1020e3` | -- | `0x101dd5` | -- | `0x101dd7` | `0x102495` | `0x10249b` | -- |
+| `log_newest` | -- | `0x1027f2` | -- | `0x102854` | -- | `0x10249c` | -- | `0x1022fa` |
+| `log_oldest` | -- | `0x1027ee` | -- | `0x102850` | -- | `0x102498` | -- | `0x1022f6` |
+| `log_lap` | -- | `0x1027f6` | -- | `0x102858` | -- | `0x1024a0` | -- | `0x1022fe` |
+| `log_first_lap` | -- | `0x41e2a` | -- | `0x33aa4` | -- | `0x461f8` | -- | `0x429f0` |
+| `log_page_previous_lap_entry` | -- | `0x41e00` | -- | `0x33a7a` | -- | `0x461ce` | -- | `0x429c6` |
 <!-- end address_tables.py -->
 
 ## The flash

@@ -1558,7 +1558,9 @@ and their evidence.
   after the firmware's own cable delay and offset, so the two compose
   and the engine's messages go on: a dead 1 PPS line, not a dead
   engine.  They are outside the receiver, so a power cycle carries
-  them, as it does the antenna.
+  them, as it does the antenna.  The jitter is Gaussian from the run's
+  seed, the oscillator noise's generator on a stream of its own, one
+  draw a pulse's time, so a run repeats and no dependency is added.
 - The command line is checked once, into the run it asks for
   (`config.rs`, `RunConfig`), before either core runs; nothing after
   reads it.  A run starts from the command line's defaults

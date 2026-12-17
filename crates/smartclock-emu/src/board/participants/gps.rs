@@ -33,6 +33,8 @@ use crate::board::parameters::oncore::LATITUDE;
 use crate::board::parameters::oncore::LEAP_SECONDS;
 use crate::board::parameters::oncore::LONGITUDE;
 use crate::board::parameters::oncore::PPS_ABSENT;
+use crate::board::parameters::oncore::PPS_JITTER;
+use crate::board::parameters::oncore::PPS_JITTER_DRAWS;
 use crate::board::parameters::oncore::PPS_STEP;
 use crate::board::parameters::oncore::PROTOCOL;
 use crate::board::parameters::oncore::START;
@@ -40,6 +42,7 @@ use crate::board::parameters::oncore::TAP;
 use crate::board::system_clock::board_cycles;
 use crate::board::system_clock::board_time;
 use crate::fault::Fault;
+use crate::fault::MAX_PULSE_JITTER;
 use crate::fault::MAX_PULSE_STEP;
 use crate::gps::Config as GpsConfig;
 use crate::gps::ENGINES;
@@ -125,9 +128,11 @@ impl Port for Frames {
 /// (`gps::range`); `leap_seconds` (18);
 /// `tap` (false), as `--tap`; `antenna` (true), whether its antenna is
 /// connected, which a power cycle carries; `pps_step` (0), every 1 PPS's
-/// displacement, nanoseconds, and `pps_absent` (false), whether the
-/// pulses are stopped, a script's faults' (`gps::pulse_faults`), which a
-/// power cycle carries; `answers` (true), whether it answers what the
+/// displacement, nanoseconds, `pps_absent` (false), whether the pulses
+/// are stopped, `pps_jitter` (0), the jitter's sigma, nanoseconds, and
+/// `pps_jitter_draws` (0), its draws taken, a script's faults'
+/// (`gps::pulse_faults`), which a power cycle carries, the jitter drawn
+/// from the part's own seed; `answers` (true), whether it answers what the
 /// firmware sends, which it hears either way; `saved` (none), the
 /// configuration it powers up in, fixing and sending unasked, as a
 /// receiver left it (`smartclock_gps::engine::saved`): `58503a`, as a
@@ -268,10 +273,22 @@ impl GpsPart {
                 format!("past {MAX_PULSE_STEP} ns either way"),
             ));
         }
-        *engine.faults() = PulseFaults {
-            step,
-            absent: parameters.boolean(PPS_ABSENT)?.unwrap_or(false),
-        };
+        let jitter = parameters.float(PPS_JITTER)?.unwrap_or(0.0);
+        if !(0.0..=MAX_PULSE_JITTER).contains(&jitter) {
+            return Err(invalid(
+                PPS_JITTER,
+                format!("not a sigma of 0 to {MAX_PULSE_JITTER} ns"),
+            ));
+        }
+        engine.set_pulse_faults(
+            PulseFaults {
+                step,
+                absent: parameters.boolean(PPS_ABSENT)?.unwrap_or(false),
+                jitter,
+                draws: parameters.integer(PPS_JITTER_DRAWS)?.unwrap_or(0),
+            },
+            context.environment.seed_for(context.name),
+        );
         let pulses = Rc::new(RefCell::new(Vec::new()));
         let begun = Rc::clone(&pulses);
         engine.on_pulse(Box::new(move |pulse| begun.borrow_mut().push(*pulse)));
@@ -382,7 +399,7 @@ pub(crate) fn fault_pulses(board: &mut Board<Mc68331>, name: &str, fault: Fault)
     board
         .peripheral_mut::<GpsPart>(name)
         .ok()
-        .is_some_and(|mut part| part.engine.faults().apply(fault))
+        .is_some_and(|mut part| part.engine.fault_pulses(fault))
 }
 
 /// What faults do to `board`'s synthetic GPS engine's 1 PPS now, the

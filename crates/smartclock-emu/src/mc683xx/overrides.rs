@@ -217,6 +217,11 @@ pub(super) fn overrides(
                 let faults = carried.pulse_faults;
                 set(oncore::PPS_STEP, ParameterValue::Integer(faults.step));
                 set(oncore::PPS_ABSENT, ParameterValue::Boolean(faults.absent));
+                set(oncore::PPS_JITTER, ParameterValue::Float(faults.jitter));
+                set(
+                    oncore::PPS_JITTER_DRAWS,
+                    ParameterValue::Integer(i64::try_from(faults.draws)?),
+                );
                 if let Some(engine) = &config.gps_engine {
                     set(oncore::ENGINE, ParameterValue::String(engine.clone()));
                     // its protocol with it, whichever the file's part

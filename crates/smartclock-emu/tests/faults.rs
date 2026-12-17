@@ -236,6 +236,7 @@ at 20
 event ocxo-step -5e-7
 at 25
 event pps-step 300
+event pps-jitter 50
 at 30
 stop
 ";
@@ -250,6 +251,7 @@ at 12
 event pps-on
 at 20
 event ocxo-step 0
+event pps-jitter 0
 at 30
 stop
 ";
@@ -383,4 +385,51 @@ fn a_1_pps_fault_displaces_or_stops_the_pulse_the_firmware_sees() {
     for second in 27..=30 {
         assert_eq!(at(second), Some(300 - 500), "{second}: {pulses:?}");
     }
+}
+
+/// The GPS 1 PPS jittered by a sigma of 1 us from 5 s, and the jitter
+/// off at 60 s.
+const PPS_JITTER: &str = "# a jittered 1 PPS
+at 5
+event pps-jitter 1000
+at 60
+event pps-jitter 0
+at 70
+stop
+";
+
+/// `PPS_JITTER`'s sigma, nanoseconds, and how far the pulses' measured
+/// spread and mean may be from it and from nothing, a fraction of it:
+/// about four standard errors over its 55 pulses.
+const JITTER_SIGMA: f64 = 1000.0;
+const JITTER_SPREAD_TOLERANCE: f64 = 0.4;
+const JITTER_MEAN_TOLERANCE: f64 = 0.55;
+
+/// The GPS 1 PPS on PAI jittered: on the second before and after, and
+/// between spread about the sigma, each pulse its own draw.
+#[test]
+fn a_jittered_1_pps_spreads_by_its_sigma() {
+    let pulses = gps_pulses(&traced("fault-pps-jitter", PPS_JITTER));
+    let displaced = |from: i64, to: i64| -> Vec<f64> {
+        pulses
+            .iter()
+            .filter(|(second, _)| (from..=to).contains(second))
+            .map(|(_, displacement)| *displacement as f64)
+            .collect()
+    };
+    assert!(displaced(1, 5).iter().all(|at| *at == 0.0), "{pulses:?}");
+    assert!(displaced(61, 70).iter().all(|at| *at == 0.0), "{pulses:?}");
+    let jittered = displaced(6, 60);
+    let count = jittered.len() as f64;
+    let mean = jittered.iter().sum::<f64>() / count;
+    let spread =
+        (jittered.iter().map(|at| (at - mean).powi(2)).sum::<f64>() / (count - 1.0)).sqrt();
+    assert!(
+        (spread - JITTER_SIGMA).abs() < JITTER_SPREAD_TOLERANCE * JITTER_SIGMA,
+        "{spread} ns: {pulses:?}"
+    );
+    assert!(
+        mean.abs() < JITTER_MEAN_TOLERANCE * JITTER_SIGMA,
+        "{mean} ns: {pulses:?}"
+    );
 }

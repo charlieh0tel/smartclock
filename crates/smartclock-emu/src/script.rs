@@ -28,7 +28,7 @@
 //!                 antenna-on, skip-warm-up, power-cycle or reset
 //! event NAME VALUE
 //!                 a fault injected (`fault.rs`): ocxo-step, pps-step,
-//!                 pps-off or pps-on
+//!                 pps-off, pps-on or pps-jitter
 //! stop            the end of the run
 //! ```
 //!

@@ -70,9 +70,12 @@ use crate::panel::state::Controls;
 use crate::panel::state::Drawing;
 use crate::panel::state::Snapshot;
 use crate::ports::GPS;
+use crate::ports::HOST;
+use crate::ports::SCI;
 use crate::run::Pacing;
 use crate::trace;
 use crate::trace::POSITION_EVERY;
+use crate::trace::SerialByte;
 use crate::trace::Truth;
 
 /// The chip's name in a board file's nets, and its SCI's receiver.
@@ -90,6 +93,9 @@ const CSR: &str = "csr";
 /// How often a truth record is made: each second of board time, on the
 /// second.
 const TRUTH_EVERY: Span = Span::from_secs(1);
+/// The ports whose bytes the serial records give: those a client
+/// reaches.
+const SERIAL_PORTS: [&str; 2] = [HOST, SCI];
 /// Board time `at` on the two clocks the run's records count: the
 /// chip's system clocks since the power-up, and since the run's start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +145,8 @@ struct PowerUp {
     /// The next truth record's time, while traced on a board with an
     /// oscillator.
     next_truth: Option<Time>,
+    /// Whether the bytes on `SERIAL_PORTS` are traced.
+    serial: bool,
 }
 
 /// A power-up's board and the rest of it, borrowed apart: the board as
@@ -191,6 +199,7 @@ impl Powered {
                 gps_pps: None,
                 next_position: None,
                 next_truth: None,
+                serial: false,
             },
         };
         powered.live().trace(&config.trace);
@@ -338,6 +347,7 @@ impl Live<'_> {
         let now = self.board.now();
         for bound in lines {
             while let Some(byte) = bound.line.receive() {
+                self.trace_serial(bound.name, now, false, byte);
                 self.board
                     .send(
                         bound.name,
@@ -430,13 +440,14 @@ impl Live<'_> {
             .and_then(|receiver| self.line_settings(receiver));
         bound.line.set_settings(settings);
         let mut sent = Vec::new();
-        for (_, signal) in self.board.take_received(bound.name)? {
+        for (at, signal) in self.board.take_received(bound.name)? {
             if let Signal::Serial(Serial {
                 frame: Frame::Data(data),
                 ..
             }) = signal
             {
                 let byte = frame_byte(bound.framing, data);
+                self.trace_serial(bound.name, at, true, byte);
                 bound.line.transmit(byte);
                 sent.push(byte);
             }
@@ -447,6 +458,20 @@ impl Live<'_> {
             train.heard(&sent);
         }
         Ok(sent)
+    }
+
+    /// `byte` on the port `port` at `at`, sent by the board if `sent`,
+    /// else given it: its serial record, when traced on that port.
+    fn trace_serial(&self, port: &'static str, at: Time, sent: bool, byte: u8) {
+        if self.up.serial && SERIAL_PORTS.contains(&port) {
+            trace::emit(&SerialByte {
+                at: self.cycles(at),
+                time: at.picos(),
+                port,
+                sent,
+                byte,
+            });
+        }
     }
 
     /// The alarm output's changes, reported when `indicators`.
@@ -666,6 +691,7 @@ impl Live<'_> {
         if trace.traces(Traced::Position) {
             self.up.next_position = Some(self.board.now());
         }
+        self.up.serial = trace.traces(Traced::Serial);
         if trace.traces(Traced::Truth) && self.up.parts.ocxo.is_some() {
             self.up.next_truth = Some(Time::ZERO);
         }

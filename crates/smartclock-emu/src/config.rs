@@ -259,6 +259,10 @@ impl TraceConfig {
         if self.traces(Traced::Truth) {
             return Some("truth");
         }
+        #[cfg(feature = "mc683xx")]
+        if self.traces(Traced::Serial) {
+            return Some("serial");
+        }
         None
     }
 
@@ -436,6 +440,10 @@ pub enum Traced {
     /// the board's time; the mc683xx core only.
     #[cfg(feature = "mc683xx")]
     Truth,
+    /// Every byte on the host port and the SCI, either way, with its
+    /// board time; the mc683xx core only.
+    #[cfg(feature = "mc683xx")]
+    Serial,
 }
 
 impl Traced {
@@ -569,8 +577,8 @@ mod tests {
         ));
     }
 
-    /// The truth record is mc683xx's alone: the Unicorn core is not
-    /// extended.
+    /// The truth and serial records are mc683xx's alone: the Unicorn
+    /// core is not extended.
     #[cfg(feature = "mc683xx")]
     #[test]
     fn the_truth_is_mc683xxs_alone() {
@@ -595,6 +603,11 @@ mod tests {
             "{refused}"
         );
         assert_eq!(refused.to_string(), "--trace truth needs the mc683xx core");
+        config.trace.traced = vec![super::Traced::Serial];
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::TraceOnUnicorn("serial"))
+        ));
     }
 
     /// The GPS engine's model is the mc683xx board file's to choose:

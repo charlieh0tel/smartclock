@@ -585,11 +585,16 @@ impl<S: Read + Write> LineControl for Rfc2217Transport<S> {
 
     /// The break is held for `length` from the server's answer that it
     /// set it, and the call returns at its answer that it cleared it.
-    /// Serial bytes are not dropped.
+    /// The break is cleared even when its setting went unanswered, since
+    /// the server may have set it all the same, and the first failure is
+    /// returned.  Serial bytes are not dropped.
     fn send_break(&mut self, length: Duration) -> Result<()> {
-        self.set_break(true)?;
-        std::thread::sleep(length);
-        self.set_break(false)
+        let set = self.set_break(true);
+        if set.is_ok() {
+            std::thread::sleep(length);
+        }
+        let cleared = self.set_break(false);
+        set.and(cleared)
     }
 }
 

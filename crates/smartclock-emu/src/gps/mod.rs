@@ -27,6 +27,7 @@
 
 pub mod engine;
 pub(crate) mod external;
+pub(crate) mod pulse_faults;
 pub mod range;
 pub mod scenario;
 pub mod sky;

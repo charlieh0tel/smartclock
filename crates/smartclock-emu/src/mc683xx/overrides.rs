@@ -214,6 +214,9 @@ pub(super) fn overrides(
                 );
                 set(oncore::TAP, ParameterValue::Boolean(config.tap));
                 set(oncore::ANTENNA, ParameterValue::Boolean(carried.antenna));
+                let faults = carried.pulse_faults;
+                set(oncore::PPS_STEP, ParameterValue::Integer(faults.step));
+                set(oncore::PPS_ABSENT, ParameterValue::Boolean(faults.absent));
                 if let Some(engine) = &config.gps_engine {
                     set(oncore::ENGINE, ParameterValue::String(engine.clone()));
                     // its protocol with it, whichever the file's part

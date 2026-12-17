@@ -98,4 +98,9 @@ pub(crate) mod oncore {
     pub(crate) const TAP: &str = "tap";
     /// Whether its antenna is connected, which a power cycle carries.
     pub(crate) const ANTENNA: &str = "antenna";
+    /// What a script's faults do to its 1 PPS, which a power cycle
+    /// carries: every pulse's displacement, nanoseconds, and whether
+    /// the pulses are stopped.
+    pub(crate) const PPS_STEP: &str = "pps_step";
+    pub(crate) const PPS_ABSENT: &str = "pps_absent";
 }

@@ -32,11 +32,15 @@ use crate::board::parameters::oncore::HEIGHT;
 use crate::board::parameters::oncore::LATITUDE;
 use crate::board::parameters::oncore::LEAP_SECONDS;
 use crate::board::parameters::oncore::LONGITUDE;
+use crate::board::parameters::oncore::PPS_ABSENT;
+use crate::board::parameters::oncore::PPS_STEP;
 use crate::board::parameters::oncore::PROTOCOL;
 use crate::board::parameters::oncore::START;
 use crate::board::parameters::oncore::TAP;
 use crate::board::system_clock::board_cycles;
 use crate::board::system_clock::board_time;
+use crate::fault::Fault;
+use crate::fault::MAX_PULSE_STEP;
 use crate::gps::Config as GpsConfig;
 use crate::gps::ENGINES;
 use crate::gps::Engine;
@@ -45,6 +49,7 @@ use crate::gps::Port;
 use crate::gps::Pulse;
 use crate::gps::engine::EngineError;
 use crate::gps::engine::Synthetic;
+use crate::gps::pulse_faults::PulseFaults;
 use crate::gps::range;
 use crate::gps::range::RangeError;
 use crate::gps::scenario::ChangeError;
@@ -119,7 +124,10 @@ impl Port for Frames {
 /// firmware's default position unless given, within the Oncore's ranges
 /// (`gps::range`); `leap_seconds` (18);
 /// `tap` (false), as `--tap`; `antenna` (true), whether its antenna is
-/// connected, which a power cycle carries; `answers` (true), whether it answers what the
+/// connected, which a power cycle carries; `pps_step` (0), every 1 PPS's
+/// displacement, nanoseconds, and `pps_absent` (false), whether the
+/// pulses are stopped, a script's faults' (`gps::pulse_faults`), which a
+/// power cycle carries; `answers` (true), whether it answers what the
 /// firmware sends, which it hears either way; `saved` (none), the
 /// configuration it powers up in, fixing and sending unasked, as a
 /// receiver left it (`smartclock_gps::engine::saved`): `58503a`, as a
@@ -253,6 +261,17 @@ impl GpsPart {
             invalid(key, error.to_string())
         })?;
         engine.set_antenna(parameters.boolean(ANTENNA)?.unwrap_or(true));
+        let step: i64 = parameters.integer(PPS_STEP)?.unwrap_or(0);
+        if step.abs() > MAX_PULSE_STEP {
+            return Err(invalid(
+                PPS_STEP,
+                format!("past {MAX_PULSE_STEP} ns either way"),
+            ));
+        }
+        *engine.faults() = PulseFaults {
+            step,
+            absent: parameters.boolean(PPS_ABSENT)?.unwrap_or(false),
+        };
         let pulses = Rc::new(RefCell::new(Vec::new()));
         let begun = Rc::clone(&pulses);
         engine.on_pulse(Box::new(move |pulse| begun.borrow_mut().push(*pulse)));
@@ -354,6 +373,25 @@ pub(crate) fn set_changes(
         .map(|mut part| part.engine.set_changes(run_start, changes))
         .transpose()
         .map(|set| set.is_some())
+}
+
+/// `fault` applied to `board`'s synthetic GPS engine's 1 PPS, the part
+/// `name`, from its next pulse on: whether the board has the engine and
+/// the fault is the 1 PPS's.
+pub(crate) fn fault_pulses(board: &mut Board<Mc68331>, name: &str, fault: Fault) -> bool {
+    board
+        .peripheral_mut::<GpsPart>(name)
+        .ok()
+        .is_some_and(|mut part| part.engine.faults().apply(fault))
+}
+
+/// What faults do to `board`'s synthetic GPS engine's 1 PPS now, the
+/// part `name`, if the board has it.
+pub(crate) fn pulse_faults_now(board: &Board<Mc68331>, name: &str) -> Option<PulseFaults> {
+    board
+        .peripheral::<GpsPart>(name)
+        .ok()
+        .map(|part| part.engine.pulse_faults())
 }
 
 /// Puts `bytes` on `board`'s synthetic GPS engine's line to the

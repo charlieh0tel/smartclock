@@ -27,7 +27,8 @@
 //! event NAME      a simulation control applied: antenna-off,
 //!                 antenna-on, skip-warm-up, power-cycle or reset
 //! event NAME VALUE
-//!                 a fault injected (`fault.rs`): ocxo-step
+//!                 a fault injected (`fault.rs`): ocxo-step, pps-step,
+//!                 pps-off or pps-on
 //! stop            the end of the run
 //! ```
 //!

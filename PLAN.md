@@ -1553,7 +1553,12 @@ and their evidence.
   parser has one more form rather than a second syntax.  Scripts only:
   the panel's controls are buttons, which give no value.  A frequency
   step is a change of the crystal's offset, so the crystal carries it
-  through a power cycle with its aging and noise, and steps sum.
+  through a power cycle with its aging and noise, and steps sum.  The
+  1 PPS faults, a step and a stop, act at the engine's pulse output,
+  after the firmware's own cable delay and offset, so the two compose
+  and the engine's messages go on: a dead 1 PPS line, not a dead
+  engine.  They are outside the receiver, so a power cycle carries
+  them, as it does the antenna.
 - The command line is checked once, into the run it asks for
   (`config.rs`, `RunConfig`), before either core runs; nothing after
   reads it.  A run starts from the command line's defaults

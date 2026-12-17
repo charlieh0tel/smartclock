@@ -5,7 +5,8 @@
 //! holds back, goes out when due (`Engine::poll`).  It makes the 1 PPS,
 //! and so acts on the engine's pulse settings (`Engine::settings`): the
 //! cable delay puts the pulse earlier, the pulse offset later, and the
-//! pulse mode says whether it is put out at all.
+//! pulse mode says whether it is put out at all.  A script's faults
+//! displace or stop it after that (`pulse_faults`).
 
 use smartclock_gps::engine::Engine as OncoreEngine;
 use smartclock_gps::engine::Options;
@@ -28,6 +29,7 @@ use super::PICOSECONDS_PER_SECOND;
 use super::Port;
 use super::Pulse;
 use super::PulseHook;
+use super::pulse_faults::PulseFaults;
 use super::scenario::ChangeError;
 use super::scenario::GpsChange;
 use super::sky::Sky;
@@ -215,6 +217,8 @@ pub(crate) struct Synthetic<P = FarEnd> {
     /// Bytes to put on the line as they come, past the engine's own
     /// messages: a script's write-gps steps.
     injected: Option<Injected>,
+    /// What a script's faults do to its 1 PPS.
+    faults: PulseFaults,
 }
 
 impl<P> std::fmt::Debug for Synthetic<P> {
@@ -245,6 +249,7 @@ impl<P: Port> Synthetic<P> {
             heard: Vec::new(),
             tap,
             injected: None,
+            faults: PulseFaults::default(),
         })
     }
 
@@ -268,6 +273,18 @@ impl<P: Port> Synthetic<P> {
             .sky
             .record(self.next_second - 1, &self.engine.settings());
         Ok(())
+    }
+
+    /// What faults do to its 1 PPS, from its next pulse on.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn faults(&mut self) -> &mut PulseFaults {
+        &mut self.faults
+    }
+
+    /// What faults do to its 1 PPS, as a power cycle carries them.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn pulse_faults(&self) -> PulseFaults {
+        self.faults
     }
 
     /// Gives each pulse to `hook`, as it passes.
@@ -350,7 +367,7 @@ impl<P: Port> Synthetic<P> {
             let pulse = self.pulse_at(self.next_pulse);
             match pulse {
                 Some(pulse) if pulse.cycles() <= now && pulse.cycles() < second => {
-                    if self.engine.pulses(&self.record) {
+                    if self.engine.pulses(&self.record) && !self.faults.absent {
                         for hook in &mut self.hooks {
                             hook(&pulse);
                         }
@@ -402,12 +419,18 @@ impl<P: Port> Synthetic<P> {
 
     /// Second `n`'s 1 PPS as the pulse settings place it: its start,
     /// less the cable delay (`@@Az`, VP p. 68), plus the pulse offset
-    /// (`@@Ay`, VP p. 66).  `None` for one before power-up.
+    /// (`@@Ay`, VP p. 66), and displaced as the faults say.  `None` for
+    /// one before power-up.
     fn pulse_at(&self, n: u64) -> Option<Pulse> {
         let settings = self.engine.settings();
-        let picoseconds = |nanoseconds: u32| u64::from(nanoseconds) * PICOSECONDS_PER_NANOSECOND;
-        (n * PICOSECONDS_PER_SECOND + picoseconds(settings.pulse_offset.0))
-            .checked_sub(picoseconds(settings.cable_delay.0))
+        let picoseconds =
+            |nanoseconds: u32| i128::from(nanoseconds) * i128::from(PICOSECONDS_PER_NANOSECOND);
+        let at = i128::from(n) * i128::from(PICOSECONDS_PER_SECOND)
+            + picoseconds(settings.pulse_offset.0)
+            - picoseconds(settings.cable_delay.0)
+            + self.faults.displacement();
+        u64::try_from(at)
+            .ok()
             .map(|picoseconds| Pulse { picoseconds })
     }
 

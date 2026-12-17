@@ -1087,7 +1087,8 @@ for has come; a blank line or one starting `#` is nothing:
                     controls"); with `at`, one clicked on the panel
                     page replayed
     event NAME VALUE
-                    a fault injected: ocxo-step ("The faults")
+                    a fault injected: ocxo-step, pps-step, pps-off
+                    or pps-on ("The faults")
     stop            the end of the run, with its stop record
 
 TEXT is the rest of the line, spaces and all, with `\r`, `\n`, `\t`,
@@ -1451,7 +1452,8 @@ with them.
   - the EEPROM, its working file, which the old board's part lets go of
     first, a write cycle in flight lost as a power cut loses it ("The
     EEPROM");
-  - the antenna;
+  - the antenna, and the faults on the synthetic engine's 1 PPS ("The
+    faults"), which are outside the receiver as it is;
   - the warm-up, where the curve had come to: a power cycle cools the
     ovens only if it lasts, and this one takes no board time, so the
     ovens start as warm as they were.  Its place is carried on the
@@ -1534,6 +1536,45 @@ script's own.
   step each second from the step's instant, a run with faults the same
   each time, and faults of nothing, `ocxo-step 0`, leaving the run as
   one without them.
+- `pps-step NS`: every GPS 1 PPS from the next on displaced by `NS`
+  nanoseconds, whole, later for a positive one, under a second either
+  way, until another `pps-step` replaces it (`pps-step 0` ends it);
+  steps do not sum, as the oscillator's do.
+- `pps-off`, `pps-on`: the GPS 1 PPS stopped from the next pulse on,
+  and back.  It models a dead 1 PPS line, not a dead engine: the
+  engine's messages go on, its fix and its time with them.
+
+  The 1 PPS faults act on the synthetic engine's pulse output, what the
+  firmware's 1 PPS input sees (`gps/pulse_faults.rs`), after the
+  engine has placed each pulse as the firmware's own commands say
+  ("The synthetic GPS engine"): the step is added to the cable delay's
+  and the pulse offset's place, so `@@Az`, `@@Ay` and `set,t` go on
+  moving the pulse as they would, the step on top; and a pulse the
+  pulse mode withholds stays withheld whatever `pps-on` says.  They are
+  independent of `antenna-off` and `antenna-on`, which leave the pulse
+  going, as the engine's own clock keeps it: a run can lose the
+  antenna, the pulse, or both.  A step that moves the next pulse to
+  before the step's own time puts it out at once, as a change of the
+  cable delay does.  With `--gps`, no synthetic engine, nothing takes
+  them, and standard error says so.  A power cycle carries them ("The
+  controls"):
+
+      at 400
+      event pps-step 100
+      at 600
+      event pps-off
+      at 700
+      event pps-on
+
+  `tests/faults.rs` traces the 58503A's PAI, the pulse accumulator the
+  engine's 1 PPS reaches, with a step, a stop and a start, and the
+  firmware's own 500 ns antenna delay (`:GPS:REFerence:ADELay`) summed
+  with a step; and, ignored but in `make emulator-slow`, steps a locked
+  loop's 1 PPS 100 ns late, which the firmware's TI shows, filtered,
+  falling by most of the step and the loop staying locked; and stops
+  it, which puts the loop in holdover (`:LED:HOLDover?`), its TI query
+  answering an error instead, until the pulses are back and it locks
+  again (`:LED:GPSLock?`).
 
 ## The console
 
@@ -1968,7 +2009,8 @@ before power-up; and the pulse mode (`@@Bn`, `@@En`, VP p. 104) says
 whether it goes out at all: never, always (the default), while a
 satellite is tracked (the engine fixing, its antenna heard, one at or
 above the mask and not ignored), or while Time RAIM also finds the
-solution within its limit; a GT-74's as above.  `Synthetic::on_pulse` gives each pulse put
+solution within its limit; a GT-74's as above.  A script's 1 PPS faults
+then displace or stop it ("The faults").  `Synthetic::on_pulse` gives each pulse put
 out to a hook: on mc683xx the engine's part drives its `pps` port
 high there for 200 ms, the VP's width, a GT-74's too, for which the
 GT-8031's hardware specification gives none (*inferred*), and

@@ -126,9 +126,74 @@ fn a_frequency_step_runs_the_ti_off_and_the_loop_steers_the_efc_back() {
     assert_eq!((lock, holdover), ("1", "0"), "{transcript}");
 }
 
-/// The faults early, before the loop does anything with them, and the
-/// pins traced: the internal 1 PPS on PGP0 moves with the oscillator.
-const EARLY_FAULTS: &str = "# faults early
+/// The GPS 1 PPS stepped 100 ns late at 400 s, the loop locked: the TI
+/// before, and 25 s on, and the lamps' flags.
+const PPS_STEP: &str = "# a 1 PPS step on a locked loop
+expect scpi >\\x20 within 10
+at 398
+send :PTIMe:TINTerval?
+at 400
+event pps-step 100
+at 425
+send :PTIMe:TINTerval?;:LED:GPSLock?;:LED:HOLDover?
+at 427
+stop
+";
+
+/// `PPS_STEP`'s step, seconds.
+const PULSE_STEP: f64 = 100e-9;
+/// How much of the step the TI shows 25 s on, at least and at most: the
+/// firmware filters it and its loop starts to steer the phase back.
+const PULSE_STEP_SHOWN: [f64; 2] = [0.4, 1.1];
+
+#[test]
+#[ignore = "430 s of board time: minutes unoptimized; make emulator-slow runs it optimized"]
+fn a_1_pps_step_shows_in_the_ti() {
+    let (transcript, _) = run("fault-pps-step", PPS_STEP, "430", &[]);
+    let [before, after, lock, holdover] = answers(&transcript)[..] else {
+        panic!("four answers: {transcript}");
+    };
+    // later, the GPS 1 PPS falls behind the internal one: the TI falls
+    let shown = (number(before) - number(after)) / PULSE_STEP;
+    assert!(
+        (PULSE_STEP_SHOWN[0]..=PULSE_STEP_SHOWN[1]).contains(&shown),
+        "{shown} of the step: {transcript}"
+    );
+    assert_eq!((lock, holdover), ("1", "0"), "{transcript}");
+}
+
+/// The GPS 1 PPS stopped at 400 s, the loop locked, and back at 500 s:
+/// the lamps' flags at 450 s and at 700 s.
+const PPS_ABSENT: &str = "# a dead 1 PPS line on a locked loop
+expect scpi >\\x20 within 10
+at 398
+send :LED:GPSLock?;:LED:HOLDover?
+at 400
+event pps-off
+at 450
+send :LED:GPSLock?;:LED:HOLDover?
+at 500
+event pps-on
+at 700
+send :LED:GPSLock?;:LED:HOLDover?
+at 702
+stop
+";
+
+#[test]
+#[ignore = "700 s of board time: minutes unoptimized; make emulator-slow runs it optimized"]
+fn a_1_pps_stopped_puts_the_loop_in_holdover_and_back_locks_it_again() {
+    let (transcript, _) = run("fault-pps-absent", PPS_ABSENT, "710", &[]);
+    assert_eq!(
+        answers(&transcript),
+        ["1", "0", "0", "1", "1", "0"],
+        "locked, in holdover, locked again: {transcript}"
+    );
+}
+
+/// Frequency steps early, before the loop does anything with them: the
+/// internal 1 PPS on PGP0 moves with the oscillator.
+const EARLY_OCXO_STEPS: &str = "# frequency steps early
 at 5
 event ocxo-step 1e-6
 at 20
@@ -137,10 +202,52 @@ at 30
 stop
 ";
 
+/// 1 PPS faults early, and the firmware's own antenna delay between
+/// them: the GPS 1 PPS on PAI displaced, stopped and back, the delay
+/// and the step summed.
+const EARLY_PPS_FAULTS: &str = "# 1 PPS faults early
+expect scpi >\\x20 within 10
+at 8
+event pps-step -250
+at 12
+event pps-off
+at 15
+event pps-on
+at 20
+send :GPS:REFerence:ADELay 500E-9
+at 25
+event pps-step 300
+at 30
+stop
+";
+
+/// Every fault early: `EARLY_OCXO_STEPS` and `EARLY_PPS_FAULTS`
+/// together.
+const EARLY_FAULTS: &str = "# faults early
+at 5
+event ocxo-step 1e-6
+at 8
+event pps-step -250
+at 12
+event pps-off
+at 15
+event pps-on
+at 20
+event ocxo-step -5e-7
+at 25
+event pps-step 300
+at 30
+stop
+";
+
 /// The same steps at nothing: no fault at all.
 const NULL_FAULTS: &str = "# faults of nothing
 at 5
 event ocxo-step 0
+at 8
+event pps-step 0
+at 12
+event pps-on
 at 20
 event ocxo-step 0
 at 30
@@ -150,6 +257,8 @@ stop
 /// No faults: the steps' times, and nothing at them.
 const NO_FAULTS: &str = "# no faults
 at 5
+at 8
+at 12
 at 20
 at 30
 stop
@@ -208,7 +317,7 @@ fn faults_of_nothing_leave_the_run_as_it_was() {
 /// board's cycle.
 #[test]
 fn a_frequency_step_moves_the_internal_1_pps_from_its_instant() {
-    let pulses = rises(&traced("fault-internal-pps", EARLY_FAULTS), "PGP0");
+    let pulses = rises(&traced("fault-internal-pps", EARLY_OCXO_STEPS), "PGP0");
     let intervals: Vec<f64> = pulses
         .windows(2)
         .map(|pair| (pair[1] - pair[0]) as f64 / PICOSECONDS_PER_SECOND)
@@ -227,4 +336,51 @@ fn a_frequency_step_moves_the_internal_1_pps_from_its_instant() {
     assert!(within(1.0, 2.5, 4.0), "{intervals:?}");
     assert!(within(1.0 - 1e-6, 5.5, 19.0), "{intervals:?}");
     assert!(within(1.0 - 5e-7, 20.5, 29.0), "{intervals:?}");
+}
+
+/// Nanoseconds a second.
+const NANOSECONDS_PER_SECOND: i64 = 1_000_000_000;
+/// Picoseconds a nanosecond.
+const PICOSECONDS_PER_NANOSECOND: u64 = 1000;
+
+/// The GPS 1 PPS on PAI, each rise as its second and its displacement
+/// from it, nanoseconds, the engine's pulses being on whole seconds of
+/// board time.
+fn gps_pulses(trace: &[String]) -> Vec<(i64, i64)> {
+    rises(trace, "PAI")
+        .into_iter()
+        .map(|picoseconds| {
+            let nanoseconds =
+                i64::try_from(picoseconds / PICOSECONDS_PER_NANOSECOND).expect("nanoseconds");
+            let second = (nanoseconds + NANOSECONDS_PER_SECOND / 2) / NANOSECONDS_PER_SECOND;
+            (second, nanoseconds - second * NANOSECONDS_PER_SECOND)
+        })
+        .collect()
+}
+
+/// The GPS 1 PPS as the firmware's input sees it: on the second until
+/// the step at 8 s, 250 ns early after it, none from the stop at 12 s
+/// to the start at 15 s, and at the end the step of 300 ns late summed
+/// with the firmware's 500 ns antenna delay, which moves it earlier.
+#[test]
+fn a_1_pps_fault_displaces_or_stops_the_pulse_the_firmware_sees() {
+    let pulses = gps_pulses(&traced("fault-gps-pps", EARLY_PPS_FAULTS));
+    let at = |second: i64| {
+        pulses
+            .iter()
+            .find(|(of, _)| *of == second)
+            .map(|(_, displacement)| *displacement)
+    };
+    for second in 1..=8 {
+        assert_eq!(at(second), Some(0), "{second}: {pulses:?}");
+    }
+    for second in (9..=12).chain(16..=20) {
+        assert_eq!(at(second), Some(-250), "{second}: {pulses:?}");
+    }
+    for second in 13..=15 {
+        assert_eq!(at(second), None, "{second}: {pulses:?}");
+    }
+    for second in 27..=30 {
+        assert_eq!(at(second), Some(300 - 500), "{second}: {pulses:?}");
+    }
 }

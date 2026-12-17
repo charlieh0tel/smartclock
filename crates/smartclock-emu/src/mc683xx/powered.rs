@@ -580,6 +580,16 @@ impl Live<'_> {
 
     /// The SCI's line settings, from SCCR0 and SCCR1 as they stand.
     fn sci_settings(&self) -> Option<PortSettings> {
+        let (divisor, sccr1_high) = self.sci_registers()?;
+        qsm::line_settings(
+            divisor,
+            sccr1_high,
+            self.board.chip().sim().system_clock().frequency().hz(),
+        )
+    }
+
+    /// SCCR0's divisor, SCBR, and SCCR1's high byte, as they stand.
+    fn sci_registers(&self) -> Option<(u64, u8)> {
         let chip = self.board.chip();
         let block = chip.sim().module_base().offset(qsm::MODULE_OFFSET);
         let word = |offset| {
@@ -593,11 +603,7 @@ impl Live<'_> {
             u16::try_from(value).ok().map(u16::to_be_bytes)
         };
         let [sccr1_high, _] = word(qsm::SCCR1_HIGH)?;
-        qsm::line_settings(
-            qsm::divisor(word(qsm::SCCR0_HIGH)?),
-            sccr1_high,
-            chip.sim().system_clock().frequency().hz(),
-        )
+        Some((qsm::divisor(word(qsm::SCCR0_HIGH)?), sccr1_high))
     }
 
     /// What reached the board's endpoint of `bound`, onto its line: the

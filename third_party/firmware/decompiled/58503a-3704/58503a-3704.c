@@ -11447,7 +11447,11 @@ int32_t installer_vsprintf(char *s,char *format,void *arg);
 
 /* WARNING: Removing unreachable block (ram,0x000008c0) */
 /* WARNING: Removing unreachable block (ram,0x000008c8) */
-/* Not a C function: an exception handler, entered by the processor through the boot table's vectors
+/* the boot table's reset, vector 1, and trap #12, vector 44: masks the interrupts, sets the VBR to
+   0, takes the stack pointer from vector 0 and programs the SIM's chip selects (0x550 to 0x55e,
+   0x560 on) (from the Z3805A 3543B, by image_diff: changed, similar at 0.938)
+   structures.md
+   Not a C function: an exception handler, entered by the processor through the boot table's vectors
    1 (reset), 44 (trap_12), not called. */
 
 __exception void boot_reset(void)
@@ -12893,7 +12897,12 @@ __asm__(
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
 /* WARNING: Unknown calling convention -- yet parameter storage is locked */
-/* Not a C function: an exception handler, entered by the processor through every vector of the
+/* the common entry, the primary table's handler for every vector without one of its own, where the
+   MC68000 frame adapters branch: enters the exception hook exception_hook_get gives (0x1192a to
+   0x11938), or, with none, calls print_exception (0x1193c) (from the Z3805A 3543B, by image_diff:
+   identical)
+   structures.md
+   Not a C function: an exception handler, entered by the processor through every vector of the
    primary table without a handler of its own, not called. */
 
 __exception uint64_t primary_default_exception(void)
@@ -13337,7 +13346,13 @@ __asm__(
 /* 000120c8 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* Not a C function: an exception handler, entered by the processor through the primary table's
+/* the periodic interrupt, vector 66, at 1024 ticks a second: psos_announce_tick, then counts down
+   hmon_tick_countdown, signaling task_hmon event 1 at 0 and reloading 10 (0x11f9c to 0x11fb6);
+   counts ticks_since_internal_pps, calling pps_interrupt at 1024 while internal_pps_dead (0x11fb8
+   to 0x11fce); counts ticks_since_pps and at 0x199 signals task_pllp event 0x200 while
+   interval_tick_wait (0x11fd0 to 0x11ff8) (from the Z3805A 3543B, by image_diff: relocated)
+   structures.md
+   Not a C function: an exception handler, entered by the processor through the primary table's
    vector 66 (user_66), not called; returns through trap #5, the kernel's return from interrupt. */
 
 __exception void primary_user_66(void)
@@ -13493,7 +13508,11 @@ __asm__(
 /* 00012fb2 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* Not a C function: an exception handler, entered by the processor through the primary table's
+/* the internal 1PPS's interrupt, vector 81, the GPT's input capture 1: clears ICF1 (0x12e04),
+   counts internal_pps_count, clears ticks_since_internal_pps and calls pps_interrupt while
+   internal_pps_dead is clear (0x12e0c to 0x12e20) (from the Z3805A 3543B, by image_diff: relocated)
+   structures.md
+   Not a C function: an exception handler, entered by the processor through the primary table's
    vector 81 (user_81), not called; returns through trap #5, the kernel's return from interrupt. */
 
 __exception void primary_user_81(void)
@@ -29640,10 +29659,14 @@ __asm__(
 /* 00019ff4 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* the pForth word watch
-   Not a C function: a routine of the pForth console's kernel, which runs with the data stack in A6,
-   the end of the user area in A5, the dictionary pointer in A4 and the input in A3, and passes
-   anything else in other registers (docs/firmware/console.md, "The kernel's registers"). */
+/* the word watch: pops a word's address, saves D0 to A7 in forth_watch_before, calls the word,
+   saves them again in forth_watch_after, pushes a mask of a bit for each register that changed and
+   loads D0 to A5 back from forth_watch_before (0x19e90 to 0x19ece); the 58503B's session left the
+   console with it (from the Z3805A 3543B, by image_diff: relocated)
+   Not a C function (pforth; read): a routine of the pForth console's kernel, which runs with the
+   data stack in A6, the end of the user area in A5, the dictionary pointer in A4 and the input in
+   A3.
+   console.md */
 
 __pforth uint64_t forth_watch(forth_user_end user,int32_t *sp,void *dp,char *input)
 
@@ -31044,10 +31067,12 @@ __asm__(
 /* 0001ae84 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* the pForth word user
-   Not a C function: a routine of the pForth console's kernel, which runs with the data stack in A6,
-   the end of the user area in A5, the dictionary pointer in A4 and the input in A3, and passes
-   anything else in other registers (docs/firmware/console.md, "The kernel's registers"). */
+/* the word user: pushes the address of forth_header_user (0x1ad0e), the kernel's latest word's
+   header, where the dictionary's links begin (from the Z3805A 3543B, by image_diff: relocated)
+   Not a C function (pforth; read): a routine of the pForth console's kernel, which runs with the
+   data stack in A6, the end of the user area in A5, the dictionary pointer in A4 and the input in
+   A3.
+   structures.md */
 
 __pforth void forth_user(int32_t *sp)
 

@@ -1939,6 +1939,7 @@ primary	label	identical	references	0x19dce	forth_code_does	data	34	0x19f32	34
 primary	piece	identical	exact	0x19dce	piece_19dce	unassigned/pforth	26	0x19f32	26		
 primary	piece	relocated	masked	0x19f9a	piece_19f9a	unassigned/pforth	12	0x1a0fe	12		
 primary	label	identical	references	0x1a044	forth_ver_text	data	17	0x1a1a8	17		
+primary	label	missing		0x1a296	forth_header_over	data	12				
 primary	label	relocated	references	0x1ad0e	forth_header_user	data	12	0x1ae72	12		
 primary	piece	identical	exact	0x1af5e	piece_1af5e	unassigned/pforth	28	0x1b0c2	28		
 primary	label	identical	references	0x1c804	log_text_log_test_message	data	20	0x1c748	20		
@@ -1983,6 +1984,7 @@ primary	label	identical	references	0x29636	scpi_response_begin_code	data	4	0x288
 primary	piece	identical	exact	0x29636	piece_29636	applications/scpi/engine	12	0x288cc	12		
 primary	label	identical	references	0x2963a	scpi_message_end_code	data	4	0x288d0	4		
 primary	label	identical	references	0x2963e	scpi_input_end_code	data	4	0x288d4	4		
+primary	label	missing		0x29dd4	console_port_methods	data	68				
 primary	label	identical	references	0x2acb6	opc_response	data	2	0x2a784	2		
 primary	label	identical	references	0x2be7d	log_print_newline	data	3	0x2bc77	3		
 primary	label	identical	references	0x2be8d	log_text_diag_entry	data	14	0x2bc87	14		

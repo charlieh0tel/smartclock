@@ -320,7 +320,7 @@ console instead of SCPI, is the first toggle of `nv_setting_params`
 (`scpi_param_DIAGnostic_SYSTem_PSTartup`, cell `0x102617`): it
 survives a power cycle.
 
-<!-- address_tables.py watchdog_report eeprom_reset_records console_exception_hook fatal_error kernel_running set_interrupt_mask float_control float_exception_report fatal_error_with_code exception_hook_get exception_hook_per_task exception_hook last_exception debug_enabled console_task_create spoo_task_create klok_task_create scpi_param_DIAGnostic_SYSTem_PSTartup -->
+<!-- address_tables.py watchdog_report eeprom_reset_records console_exception_hook fatal_error kernel_running set_interrupt_mask float_control float_exception_report fatal_error_with_code exception_hook_get exception_hook_per_task exception_hook last_exception debug_enabled console_task_create spoo_task_create klok_task_create scpi_param_DIAGnostic_SYSTem_PSTartup primary_default_exception -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `watchdog_report` | `0x2369e` | `0x32eaa` | `0x2323e` | `0x249b0` | `0x2437a` | `0x36664` | `0x338a4` | `0x33a04` |
@@ -341,6 +341,7 @@ survives a power cycle.
 | `spoo_task_create` | `0x1fa94` | `0x2f326` | `0x1fb5a` | `0x20dc2` | `0x20c96` | `0x31424` | `0x2fd36` | `0x2fd62` |
 | `klok_task_create` | `0x109ae` | `0x209b0` | `0x109ae` | `0x109ae` | `0x109ae` | `0x209ae` | `0x209ae` | `0x209ae` |
 | `scpi_param_DIAGnostic_SYSTem_PSTartup` | `0x33946` | `0x43c5e` | `0x32a16` | `0x35966` | `0x33c8a` | `0x48124` | `0x4314c` | `0x44780` |
+| `primary_default_exception` | `0x11a6a` | `0x21a94` | `0x11924` | `0x11a6a` | `0x11924` | `0x21a5e` | `0x219ec` | `0x21a6a` |
 <!-- end address_tables.py -->
 
 ## The installer

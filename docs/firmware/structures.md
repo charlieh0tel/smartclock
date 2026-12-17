@@ -977,11 +977,12 @@ installer's copies, `installer_m68000_bus_error` to
 (`0x100686` to `0x10077a`), byte for byte but their branches, to
 `installer_default_exception`.
 
-<!-- address_tables.py m68000_bus_error m68000_line_f -->
+<!-- address_tables.py m68000_bus_error m68000_line_f primary_default_exception -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `m68000_bus_error` | `0x11b9e` | `0x21c12` | `0x11a58` | `0x11be8` | `0x11a58` | `0x21b92` | `0x21b20` | `0x21b9e` |
 | `m68000_line_f` | `0x11c7a` | `0x21cee` | `0x11b34` | `0x11cc4` | `0x11b34` | `0x21c6e` | `0x21bfc` | `0x21c7a` |
+| `primary_default_exception` | `0x11a6a` | `0x21a94` | `0x11924` | `0x11a6a` | `0x11924` | `0x21a5e` | `0x219ec` | `0x21a6a` |
 <!-- end address_tables.py -->
 
 **The clock.**  The `klok` task's entries (`klok_entry`,
@@ -2206,8 +2207,8 @@ keeps the length beside the text.
 
 `scpi_scan_token` reads a command through a port,
 `scpi_port` -- the console's at `0x29e18`, its read routine and its
-method table, `scpi_port_methods`, at `0x29dd4` -- and fills a token,
-`scpi_token`, by kind: a keyword, a number, a non-decimal number, a
+method table, `console_port_methods`, a `scpi_port_methods` at
+`0x29dd4` -- and fills a token, `scpi_token`, by kind: a keyword, a number, a non-decimal number, a
 string, a block or a `$` digit.  A number, `scpi_number` (`0x26`
 bytes, the token's frame in `scpi_parse_message_unit`), holds its sign,
 16 digit values, its exponent and units suffix, and the suffix's scale
@@ -2215,10 +2216,11 @@ and unit index that `scpi_apply_suffix` stores; the converters
 `scpi_number_to_short` to `_double` read it.  The status system writes
 the status byte through the port's methods at `+0x30` to `+0x40`.
 
-<!-- address_tables.py scpi_scan_token -->
+<!-- address_tables.py scpi_scan_token console_port_methods -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `scpi_scan_token` | `0x26134` | `0x35a44` | `0x25da4` | `0x27562` | `0x26ee0` | `0x393b4` | `0x3637e` | `0x369be` |
+| `console_port_methods` | `0x2904c` | `0x38970` | `0x28c98` | `0x2a48e` | `0x29dd4` | `0x3c2cc` | `0x39296` | `0x398d6` |
 <!-- end address_tables.py -->
 
 ## The snapshot's satellite sets
@@ -3111,7 +3113,7 @@ name and the argument and result counts that `diag_words_define`
 passes `pforth_define_word`, which builds each a header in
 RAM.
 
-<!-- address_tables.py pforth_dictionary_init pforth_dictionary_next pforth_dictionary_start pforth_dictionary_end forth_header_user pforth_latest_word pforth_define_word pforth_link_word console_task_create console_task console_exception_hook exception_hook_set_task exception_hook_per_task exception_hook_enable_per_task exception_hook_set exception_hook_clear_task diag_words diag_words_define -->
+<!-- address_tables.py pforth_dictionary_init pforth_dictionary_next pforth_dictionary_start pforth_dictionary_end forth_header_user forth_header_over pforth_latest_word pforth_define_word pforth_link_word console_task_create console_task console_exception_hook exception_hook_set_task exception_hook_per_task exception_hook_enable_per_task exception_hook_set exception_hook_clear_task diag_words diag_words_define -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `pforth_dictionary_init` | `0x1ae8c` | `0x2af92` | `0x1aa30` | `0x1b240` | `0x1ad28` | `0x2b4c6` | `0x2af04` | `0x2abd2` |
@@ -3119,6 +3121,7 @@ RAM.
 | `pforth_dictionary_start` | `0x100bd6` | `0x100f66` | `0x1009f6` | `0x101072` | `0x1009f6` | `0x100cae` | `0x100c46` | `0x100bfa` |
 | `pforth_dictionary_end` | `0x100bda` | `0x100f6a` | `0x1009fa` | `0x101076` | `0x1009fa` | `0x100cb2` | `0x100c4a` | `0x100bfe` |
 | `forth_header_user` | `0x1ae72` | `0x2af78` | `0x1aa16` | `0x1b226` | `0x1ad0e` | `0x2b4ac` | `0x2aeea` | `0x2abb8` |
+| `forth_header_over` | -- | -- | -- | -- | `0x1a296` | -- | -- | -- |
 | `pforth_latest_word` | `0x100bce` | `0x100f5e` | `0x1009ee` | `0x10106a` | `0x1009ee` | `0x100ca6` | `0x100c3e` | `0x100bf2` |
 | `pforth_define_word` | `0x1aeee` | `0x2aff4` | `0x1aa92` | `0x1b2a2` | `0x1ad8a` | `0x2b528` | `0x2af66` | `0x2ac34` |
 | `pforth_link_word` | `0x1af9a` | `0x2b0a0` | `0x1ab3e` | `0x1b34e` | `0x1ae36` | `0x2b5d4` | `0x2b012` | `0x2ace0` |
@@ -3189,7 +3192,7 @@ counts again from 0.  Each sentence is a `gps_fixed_sentence`, its text
 and length.  `gps_init` sets it up: stage 0, no query
 (`0x57c2c` to `0x57c38`).
 
-<!-- address_tables.py gps_command_message gps_commands_blocked status_screen_print_interval gps_task_state gpsm_task gps_print_process_monitor gps_link_reset gps_receive gps_response_lookup oncore_messages gps_response_index gps_response_length gps_response_remaining gps_init gps_request_post command_monitor_result status_monitor_result gps_count_response command_monitor status_without_traim_count gps_periodic gps_periodic_send gps_periodic_gsv gps_periodic_anc -->
+<!-- address_tables.py gps_command_message gps_commands_blocked status_screen_print_interval gps_task_state gpsm_task gps_print_process_monitor gps_link_reset gps_receive gps_response_lookup oncore_messages gps_response_index gps_response_length gps_response_remaining gps_init gps_request_post command_monitor_result status_monitor_result gps_count_response command_monitor status_without_traim_count gps_periodic gps_periodic_send gps_periodic_gsv gps_periodic_anc diag_disable_gps_cmds diag_pstat -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `gps_command_message` | `0x10155c` | `0x10196b` | `0x1011c4` | `0x101acf` | `0x1011c6` | `0x101658` | `0x101647` | `0x101592` |
@@ -3216,6 +3219,8 @@ and length.  `gps_init` sets it up: stage 0, no query
 | `gps_periodic_send` | -- | -- | -- | `0x4dd04` | -- | `0x57cd8` | -- | -- |
 | `gps_periodic_gsv` | -- | -- | -- | `0x4f7da` | -- | `0x594a6` | -- | -- |
 | `gps_periodic_anc` | -- | -- | -- | `0x4f7f4` | -- | `0x594c0` | -- | -- |
+| `diag_disable_gps_cmds` | `0x1b76e` | `0x2b86e` | `0x1b456` | `0x1bb1c` | `0x1b74e` | `0x2be22` | `0x2b7ee` | `0x2b4f6` |
+| `diag_pstat` | `0x1b786` | `0x2b886` | `0x1b46e` | `0x1bb34` | `0x1b766` | `0x2be3a` | `0x2b806` | `0x2b50e` |
 <!-- end address_tables.py -->
 
 ## The status snapshots
@@ -3508,7 +3513,7 @@ and `scpi_session_init` are `sci_scpi_input_line`,
 `sci_scpi_session_init`; the Z3805A 1.01.03 names its pointers and
 routine so too but keeps `scpi_input_line` and `scpi_echo_length`.
 
-<!-- address_tables.py scpi_echo_text scpi_echo_length sci_scpi_echo_length console_port_read scpi_input_next sci_scpi_input_next scpi_input_end sci_scpi_input_end scpi_prompt_text scpi_prompt_enabled sci_scpi_prompt_enabled scpi_input_line sci_scpi_input_line status_report scpi_last_input sci_scpi_last_input scpi_input_ended scpi_input_repeat scpi_session_init sci_scpi_session_init scpi_console_putc scpi_format_response scpi_echo_response sci_scpi_echo_response scpi_port_echo_length status_byte service_request_enable status_byte_set_bits status_sre_set status_update_rqs status_happening early_status_reports early_status_happenings status_event_hook happening_flush happening_buffers_clear scpi_values_SAMPle_IMULtiple robin_parse robin_keyword_code port_error_reports sci_scpi_echo_text sci_scpi_error_reports scpi_prompt status_ready pllc_request_d -->
+<!-- address_tables.py scpi_echo_text scpi_echo_length sci_scpi_echo_length console_port_read scpi_input_next sci_scpi_input_next scpi_input_end sci_scpi_input_end scpi_prompt_text scpi_prompt_enabled sci_scpi_prompt_enabled scpi_input_line sci_scpi_input_line status_report scpi_last_input sci_scpi_last_input scpi_input_ended scpi_input_repeat scpi_session_init sci_scpi_session_init scpi_console_putc scpi_format_response scpi_echo_response sci_scpi_echo_response scpi_port_echo_length status_byte service_request_enable status_byte_set_bits status_sre_set status_update_rqs status_happening early_status_reports early_status_happenings status_event_hook happening_flush happening_buffers_clear scpi_values_SAMPle_IMULtiple robin_parse robin_keyword_code port_error_reports sci_scpi_echo_text sci_scpi_error_reports scpi_prompt status_ready pllc_request_d scpi_set_SAMPle_IMULtiple -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `scpi_echo_text` | `0x102d48` | -- | `0x102a19` | `0x103850` | `0x102a47` | `0x103260` | -- | -- |
@@ -3556,6 +3561,7 @@ routine so too but keeps `scpi_input_line` and `scpi_echo_length`.
 | `scpi_prompt` | `0x28dbc` | `0x386cc` | `0x289d2` | `0x2a1ea` | `0x29b0e` | `0x3c03c` | `0x39006` | `0x39646` |
 | `status_ready` | `0x1031d5` | `0x103c79` | `0x102e89` | `0x103cdd` | `0x102eb7` | `0x103a17` | `0x10356b` | `0x10342d` |
 | `pllc_request_d` | `0x29354` | `0x38c78` | `0x28e24` | `0x2a786` | `0x29f60` | `0x3c96c` | `0x3958e` | `0x39bce` |
+| `scpi_set_SAMPle_IMULtiple` | -- | -- | `0x2d472` | -- | `0x2e56c` | -- | -- | -- |
 <!-- end address_tables.py -->
 
 ## The tasks' cells

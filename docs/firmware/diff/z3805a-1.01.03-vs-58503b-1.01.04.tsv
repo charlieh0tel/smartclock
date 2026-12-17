@@ -2123,6 +2123,7 @@ primary	label	identical	references	0x381dc	scpi_response_begin_code	data	4	0x29c
 primary	piece	identical	exact	0x381dc	piece_381dc	applications/scpi/engine	12	0x29cfa	12		
 primary	label	identical	references	0x381e0	scpi_message_end_code	data	4	0x29cfe	4		
 primary	label	identical	references	0x381e4	scpi_input_end_code	data	4	0x29d02	4		
+primary	label	missing		0x38970	console_port_methods	data	68				
 primary	label	relocated	references	0x389b4	console_port	data	8	0x2a4d2	8		
 primary	label	relocated	references	0x39464	alarm_text_root	data	6	0x2af74	6		
 primary	label	identical	references	0x39fa0	opc_response	data	2	0x2baac	2		

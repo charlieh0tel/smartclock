@@ -48,12 +48,12 @@ manuals do not bracket as `[:SOURce]` is.
 | 58503A 3633 | hp58503 | 162 | 154 | 12 | 8 |
 | 58503A 3704 | hp58503 | 162 | 161 | 12 | 1 |
 | 58503B 1.01.04 | hp58503 | 162 | 162 | 12 | 0 |
-| Z3801A 3543 | z3801 | 88 | 86 | 5 | 2 |
-| Z3805A 1.01.03 | z3801 | 89 | 89 | 5 | 0 |
-| Z3805A 3543B | z3801 | 89 | 86 | 5 | 3 |
-| Z3815A 4010 | z3801 | 89 | 88 | 5 | 1 |
-| Z3816A 4001 | z3801 | 88 | 87 | 5 | 1 |
-| Z3817A 3752 | z3801 | 35 | 35 | 3 | 0 |
+| Z3801A 3543 | z3801 | 90 | 88 | 7 | 2 |
+| Z3805A 1.01.03 | z3801 | 91 | 91 | 7 | 0 |
+| Z3805A 3543B | z3801 | 91 | 88 | 7 | 3 |
+| Z3815A 4010 | z3801 | 91 | 90 | 7 | 1 |
+| Z3816A 4001 | z3801 | 90 | 89 | 7 | 1 |
+| Z3817A 3752 | z3801 | 37 | 37 | 5 | 0 |
 
 ### Not found
 
@@ -92,7 +92,9 @@ manuals do not bracket as `[:SOURce]` is.
 | `:ROSCillator:HOLDover:DURation:THReshold:EXCeeded?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold:EXCeeded` | Z3801A 3543, Z3805A 3543B |
 | `:ROSCillator:HOLDover:DURation:THReshold?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THRESHOLD` | Z3805A 1.01.03, Z3815A 4010, Z3816A 4001 |
 | `:ROSCillator:HOLDover:DURation:THReshold?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold` | Z3801A 3543, Z3805A 3543B |
+| `:SYSTem:COMMunicate:SERial1:BAUD?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:BAUD` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
 | `:SYSTem:COMMunicate:SERial1:BITS?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:BITS` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
+| `:SYSTem:COMMunicate:SERial1:PARity?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PARity:TYPE` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
 | `:SYSTem:COMMunicate:SERial1:SBITs?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:SBITs` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
 
 ## Same handlers as a documented path

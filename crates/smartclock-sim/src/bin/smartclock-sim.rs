@@ -38,15 +38,15 @@ struct Cli {
     /// Which receiver to be.
     #[arg(long, value_enum, default_value_t = Model::Hp58503a)]
     model: Model,
-    /// The receiver's bits per second, for RFC 2217, and what the
-    /// 58503A's `:SYSTem:COMMunicate:SERial1:BAUD?` answers: by default
+    /// The receiver's bits per second, for RFC 2217, and what its
+    /// `:SYSTem:COMMunicate:SERial1:BAUD?` answers: by default
     /// the model's own, 9600, or 19200 on the Z3801A.  Raw TCP passes
     /// bytes whatever it is.
     #[arg(long, value_parser = baud)]
     baud: Option<BaudRate>,
     /// The receiver's framing, `8N1` or `7O1`, for RFC 2217, and what
-    /// the 58503A's `:SYSTem:COMMunicate:SERial1:PARity?` and every
-    /// model's `:BITS?` and `:SBITs?` answer: by default the model's, 8N1, or 7O1 on the Z3801A.
+    /// its `:SYSTem:COMMunicate:SERial1:PARity?`, `:BITS?` and `:SBITs?`
+    /// answer: by default the model's, 8N1, or 7O1 on the Z3801A.
     #[arg(long)]
     framing: Option<Framing>,
     /// Report a fault: EFC near full scale, in holdover.

@@ -1088,7 +1088,10 @@ for has come; a blank line or one starting `#` is nothing:
                     page replayed
     event NAME VALUE
                     a fault injected: ocxo-step, pps-step, pps-off,
-                    pps-on or pps-jitter ("The faults")
+                    pps-on or pps-jitter ("The faults"); ocxo-step
+                    sums with the steps before, a change of the
+                    crystal, where pps-step replaces the one before,
+                    an offset of the line, 0 ending it
     stop            the end of the run, with its stop record
 
 TEXT is the rest of the line, spaces and all, with `\r`, `\n`, `\t`,
@@ -1522,8 +1525,9 @@ script's own.
   It is a change of the oscillator's offset, from the step's board
   time on, the phase going on through it ("The oscillator": the
   frequency held between changes, the step one more), and its clock
-  output is driven at once; steps sum, so `ocxo-step -1e-9` after it
-  undoes it.  It is the crystal's, carried through a `power-cycle` as
+  output is driven at once; steps sum, a change of the crystal, so
+  `ocxo-step -1e-9` after it undoes it, where a `pps-step` replaces
+  the one before.  It is the crystal's, carried through a `power-cycle` as
   its aging and noise are ("The controls"); a `reset` does not touch
   the oscillator.  `tests/faults.rs` steps a locked 58503A's oscillator
   1e−9 fast: the firmware's TI (`:PTIMe:TINTerval?`), which it updates
@@ -1539,7 +1543,8 @@ script's own.
 - `pps-step NS`: every GPS 1 PPS from the next on displaced by `NS`
   nanoseconds, whole, later for a positive one, under a second either
   way, until another `pps-step` replaces it (`pps-step 0` ends it);
-  steps do not sum, as the oscillator's do.
+  an offset of the line, steps replace, where the oscillator's, a
+  change of the crystal, sum.
 - `pps-off`, `pps-on`: the GPS 1 PPS stopped from the next pulse on,
   and back.  It models a dead 1 PPS line, not a dead engine: the
   engine's messages go on, its fix and its time with them.

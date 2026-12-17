@@ -4,7 +4,7 @@
  * The 58503A 3704's latch at the same address is another's, its own
  * latch_bit's. */
 
-/* The front-panel lamps' latch's bits, lamp_latch's, at 0x300000
+/* The front-panel lamps' latch's bits, output_latch's, at 0x300000
  * (docs/firmware/outputs.md, "The Z3805A's lamps"): leds_update writes
  * the lamps lit, whole; bits 3, 6 and 7 drive nothing the firmware
  * names. */

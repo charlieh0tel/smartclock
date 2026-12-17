@@ -93,7 +93,7 @@ name = "latch"
 type = "74x374"                                           # inferred: as z3805a.toml
 reset = []                                                # inferred: a '574 has no clear (hardware-investigations.md, item 20)
 attach = [
-  { decoder = "cs5_decoder", output = 0, role = "write", lines = 0 },  # read: lamp_latch 0x300000, written by leds_update 0x464a8 and lamp_test 0x181f6
+  { decoder = "cs5_decoder", output = 0, role = "write", lines = 0 },  # read: output_latch 0x300000, written by leds_update 0x464a8 and lamp_test 0x181f6
 ]
 marking = "74ABT574AD"                                    # board: U44 beside J13 (item 20); inferred: that it is the latch
 

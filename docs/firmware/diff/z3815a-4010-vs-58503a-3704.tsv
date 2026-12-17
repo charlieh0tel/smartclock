@@ -135,7 +135,7 @@ primary	function	relocated	masked	0x13660	sleep_seconds	platform/os	96	0x23654	9
 primary	function	changed	similar	0x136c0	latch_bits_set	devices/leds	66	0x236b4	66	0.550	20 -> 20 instructions: 9 replaced, 0 inserted, 0 deleted; first: moveb %sp@(4),%d0; orb %d0,%a0@ -> movew %sp@(4),%d0; orw %d0,%a0@ | moveb %sp@(4),%d0 -> movew %sp@(4),%d0 | andb %d0,%a0@ -> andw %d0,%a0@
 primary	function	missing		0x13702	latch_bits_write	devices/leds	58				
 primary	function	changed	references	0x1373c	latch_lamps_write	devices/leds	60	0x23730	64	0.389	replaced: its callers call this routine in its place; 17 -> 19 instructions: 14 replaced, 2 inserted, 0 deleted; first: moveal #selftest+12,%a0; moveq #-8,%d0 -> moveal #selftest+12,%a1; lea other:0xffffff00,%a0 | beqs L+52; moveb %a0@,%d0 -> beqs L+56; movew %a1@,%d0 | moveb diag_tmode_data,%d0; orb %d1,%d0 -> movew other:0x1021d2,%d0; orw %d1,%d0
-primary	function	changed	similar	0x13778	latch_rewrite	devices/leds	44	0x23770	44	0.500	10 -> 10 instructions: 5 replaced, 0 inserted, 0 deleted; first: moveb selftest+12,%d0 -> movew selftest+12,%d0 | moveb diag_tmode_data,%d0; orb %d1,%d0 -> movew other:0x1021d2,%d0; orw %d1,%d0 | moveb selftest+12,lamp_latch -> movew selftest+12,other:0x300000
+primary	function	changed	similar	0x13778	latch_rewrite	devices/leds	44	0x23770	44	0.500	10 -> 10 instructions: 5 replaced, 0 inserted, 0 deleted; first: moveb selftest+12,%d0 -> movew selftest+12,%d0 | moveb diag_tmode_data,%d0; orb %d1,%d0 -> movew other:0x1021d2,%d0; orw %d1,%d0 | moveb selftest+12,output_latch -> movew selftest+12,other:0x300000
 primary	function	relocated	masked	0x137a4	board_leds_change	devices/leds	18	0x2379c	18		
 primary	function	identical	exact	0x137b6	clock_record_checksum	unassigned/clock	34	0x237ae	34		
 primary	function	identical	exact	0x137d8	clock_record_sum	unassigned/clock	30	0x237d0	30		
@@ -2836,7 +2836,7 @@ primary	label	missing		0x10b070	installer_atexit_count	data	2
 primary	label	missing		0x10b072	installer_rand_seed	data	4				
 primary	label	missing		0x10b076	installer_errno	data	4				
 primary	global	identical	references	0x200000	duart	data	32	0x200000	0		
-primary	label	missing		0x300000	lamp_latch	data	1				
+primary	label	missing		0x300000	output_latch	data	1				
 primary	global	identical	references	0x304000	fpga_port	data	4	0x304000	0		
 primary	label	missing		0x306000	efc_strobe	data	1				
 primary	global	identical	references	0x400000	eeprom_parameter_record	data	16	0x400000	0		

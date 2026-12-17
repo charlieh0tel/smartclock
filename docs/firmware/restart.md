@@ -752,7 +752,7 @@ than one device:
 
 | Address | Name | In the Z3805A image | Device |
 | ------- | ---- | ------------------- | ------ |
-| `0x300000` | `lamp_latch` | written whole by `leds_update` and `lamp_test` | the lamp latch (`outputs.md`, "The Z3805A's lamps"); U44 the candidate |
+| `0x300000` | `output_latch` | written whole by `leds_update` and `lamp_test` | the lamp latch (`outputs.md`, "The Z3805A's lamps"); U44 the candidate |
 | `0x302000` | -- | never accessed; only 58503A 3633's Oman installer reads it (below) | the switch byte: S1 on the 58503A, measured; on the Z3805A open |
 | `0x304000` | `fpga_port` | read by `fpga_read`, written by `fpga_write` | U32, the XC3042 FPGA (`interval.md`) |
 | `0x306000` | `efc_strobe` | written 0 by `efc_write` after the EFC goes out to QSPI device 7 | not identified |

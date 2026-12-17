@@ -31,6 +31,6 @@ uint8_t leds_update(void) {
   if (pll.led_holdover) {
     lamps |= HOLDOVER;
   }
-  lamp_latch = lamps;
+  output_latch = lamps;
   return lamps;
 }

@@ -337,7 +337,7 @@ primary	function	relocated	masked	0x183de	selftest_delay	applications/selftest	3
 primary	function	relocated	masked	0x18404	selftest_init	applications/selftest	22	0x1857a	22		
 primary	function	relocated	masked	0x1841a	selftest_abort_wait	applications/selftest	52	0x18590	52		
 primary	function	relocated	masked	0x184a4	internal_pps_test	applications/selftest	74	0x1861a	74		
-primary	function	changed	similar	0x184ee	lamp_test	applications/selftest	88	0x18664	118	0.737	25 -> 32 instructions: 7 replaced, 7 inserted, 0 deleted; calls added: other:0x136c0, other:0x1373c; first: moveb #-1,lamp_latch -> moveb #1,0x100c43; moveb #1,%sp@- | clrb lamp_latch -> clrb %sp@-; moveb #7,%sp@- | addql #8,%sp -> lea %sp@(16),%sp
+primary	function	changed	similar	0x184ee	lamp_test	applications/selftest	88	0x18664	118	0.737	25 -> 32 instructions: 7 replaced, 7 inserted, 0 deleted; calls added: other:0x136c0, other:0x1373c; first: moveb #-1,output_latch -> moveb #1,0x100c43; moveb #1,%sp@- | clrb output_latch -> clrb %sp@-; moveb #7,%sp@- | addql #8,%sp -> lea %sp@(16),%sp
 primary	function	missing		0x18546	supplies_test	applications/selftest	156				
 primary	function	relocated	masked	0x185e2	selftest_cpu_result	applications/selftest	10	0x1875a	10		
 primary	function	missing		0x185ec	selftest_ram_result	applications/selftest	10				
@@ -2763,7 +2763,7 @@ primary	label	missing		0x10b0bc	installer_atexit_count	data	2
 primary	label	missing		0x10b0be	installer_rand_seed	data	4				
 primary	label	missing		0x10b0c2	installer_errno	data	4				
 primary	global	identical	references	0x200000	duart	data	32	0x200000	0		
-primary	global	relocated	references	0x300000	lamp_latch	data	1	0x100e38	0		
+primary	global	relocated	references	0x300000	output_latch	data	1	0x100e38	0		
 primary	global	identical	references	0x304000	fpga_port	data	4	0x304000	0		
 primary	global	identical	references	0x306000	efc_strobe	data	1	0x306000	0		
 primary	global	identical	references	0x400000	eeprom_parameter_record	data	16	0x400000	0		

@@ -80,13 +80,13 @@ void lamp_test(void) {
   /* how long each step lights its lamps */
   static const uint32_t STEP_TICKS = 307;
 
-  lamp_latch = LATCH_LAMPS;
+  output_latch = LATCH_LAMPS;
   psos_pause(STEP_TICKS);
-  lamp_latch = 0;
+  output_latch = 0;
   psos_pause(STEP_TICKS);
   watchdog_pll++;
   for (uint16_t lamp = 1; lamp < PAST_LAST_LAMP; lamp <<= 1) {
-    lamp_latch = (uint8_t)lamp;
+    output_latch = (uint8_t)lamp;
     psos_pause(STEP_TICKS);
     watchdog_pll++;
   }

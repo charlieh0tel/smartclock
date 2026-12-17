@@ -43,6 +43,7 @@ use smartclock_gps::units::PrnSet;
 use smartclock_gps::units::Seconds;
 use thiserror::Error;
 
+use super::position_noise::PositionNoise;
 use super::range;
 use super::range::OutsideError;
 use super::scenario::ChangeError;
@@ -57,7 +58,7 @@ pub const MAS_PER_DEGREE: f64 = 3_600_000.0;
 pub const CENTIMETERS_PER_METER: f64 = 100.0;
 /// WGS-84's semi-major axis, meters, and its inverse flattening (NIMA
 /// TR8350.2, 3.2).
-const SEMI_MAJOR_AXIS: f64 = 6_378_137.0;
+pub(super) const SEMI_MAJOR_AXIS: f64 = 6_378_137.0;
 const INVERSE_FLATTENING: f64 = 298.257_223_563;
 /// The sky's epoch unless placed elsewhere: on the second, as the
 /// vectors' and the host feed's are.
@@ -117,6 +118,8 @@ pub(crate) struct Sky {
     /// The changes to the sky, by the seconds from power-up they show
     /// from (`scenario::Scenario`).
     steps: Vec<Step>,
+    /// The noise on its position, if any.
+    noise: Option<PositionNoise>,
 }
 
 impl Sky {
@@ -150,7 +153,14 @@ impl Sky {
             after_second,
             antenna: true,
             steps: Vec::new(),
+            noise: None,
         })
+    }
+
+    /// The noise on its position, from the next record on.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn set_position_noise(&mut self, noise: Option<PositionNoise>) {
+        self.noise = noise;
     }
 
     /// The antenna connected, or not, from the next record on.
@@ -299,6 +309,10 @@ impl Sky {
         if let Some(time) = record.time.as_mut() {
             time.subsecond = self.after_second;
         }
+        // before position hold, which puts the held position in its place
+        if let (Some(noise), Some(place)) = (&self.noise, record.position.as_mut()) {
+            noise.apply(place, n);
+        }
         fake_receiver::act(&mut record, settings);
         if !self.antenna {
             fake_receiver::unplug(&mut record);
@@ -308,11 +322,17 @@ impl Sky {
     }
 }
 
+/// WGS-84's first eccentricity, squared, from its flattening f:
+/// f (2 - f).
+pub(super) fn eccentricity_squared() -> f64 {
+    let flattening = 1.0 / INVERSE_FLATTENING;
+    flattening * (2.0 - flattening)
+}
+
 /// A place in WGS-84's Earth-centered, Earth-fixed frame (NIMA
 /// TR8350.2, 4.1 and 4.2).
 fn earth_centered(place: Position) -> Ecef {
-    let flattening = 1.0 / INVERSE_FLATTENING;
-    let eccentricity_squared = flattening * (2.0 - flattening);
+    let eccentricity_squared = eccentricity_squared();
     let latitude = (f64::from(place.latitude.0) / MAS_PER_DEGREE).to_radians();
     let longitude = (f64::from(place.longitude.0) / MAS_PER_DEGREE).to_radians();
     let height = f64::from(place.ellipsoid.0) / CENTIMETERS_PER_METER;

@@ -30,6 +30,8 @@ use super::PICOSECONDS_PER_SECOND;
 use super::Port;
 use super::Pulse;
 use super::PulseHook;
+#[cfg(feature = "mc683xx")]
+use super::position_noise::PositionNoise;
 use super::pulse_faults::Faulted;
 #[cfg(feature = "mc683xx")]
 use super::pulse_faults::PulseFaults;
@@ -265,6 +267,16 @@ impl<P: Port> Synthetic<P> {
     #[cfg(feature = "mc683xx")]
     pub(crate) fn set_antenna(&mut self, connected: bool) {
         self.sky.set_antenna(connected);
+    }
+
+    /// The noise on its position, from the current second on
+    /// (`Sky::set_position_noise`).
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn set_position_noise(&mut self, noise: Option<PositionNoise>) {
+        self.sky.set_position_noise(noise);
+        self.record = self
+            .sky
+            .record(self.next_second - 1, &self.engine.settings());
     }
 
     /// Its sky changed by `changes`, on a run that started at UTC

@@ -2269,8 +2269,10 @@ what the fake receiver's `Declaration` declares, and a test holds it to that,
 to the fields the images use and to the settings they set, the
 exceptions tables' `fake receiver` rows being its own
 (firmware/gps-field-exceptions.tsv, firmware/gps-setting-exceptions.tsv).
-`--gps-change` changes it at given seconds ("Changes to the sky");
-nothing models acquisition or moving satellites.
+`--gps-change` changes it at given seconds ("Changes to the sky"),
+and `--gps-horizontal-noise` and `--gps-vertical-noise` put noise on
+its position ("Position noise"); nothing models acquisition or moving
+satellites.
 
 The machine advances the engine to the board's time after each slice
 (`Machine::run_alongside`), so it keeps to `--deterministic`,
@@ -2733,6 +2735,66 @@ one more after it; every signal lost putting it in holdover and their
 return taking it out; and a step of the engine's clock taken into its
 own `:PTIMe:TIME?`, its alarm lamp lit and its display showing
 `TIME RESET ?`.
+
+### Position noise
+
+`--gps-horizontal-noise SIGMA` and `--gps-vertical-noise SIGMA` put
+white Gaussian noise on the synthetic engine's position, off by
+default, each a sigma in meters, 0 to 1000:
+
+    --seed 7 --gps-horizontal-noise 5 --gps-vertical-noise 10
+
+- *Horizontal*: the latitude and the longitude each moved by a draw of
+  their own of that sigma, in meters on the ground, north and east,
+  turned to milliarcseconds by WGS-84's radii of curvature at the
+  place (`gps/position_noise.rs`).
+- *Vertical*: one draw of its sigma, added to both heights, the
+  ellipsoid's and mean sea level's, so that they move together and
+  their difference, the geoid's separation, stays.
+- *A fix* is the record of one of the engine's seconds, and its number
+  is that second counted from the run's start: second *n* of a
+  power-up *k* whole seconds into the run is fix *n* + *k*, so a power
+  cycle goes on numbering where the run is, as the sky's changes do.
+  It is board time alone, whatever the firmware asks for or when: a
+  position status the engine answers or sends at any time in a second
+  carries that second's fix, and an idle engine, which reports the last
+  status it kept while fixing, the fix it kept.
+- *Its draws* are the fix number's: three normals, north, east and up,
+  at the fix's place in a sequence of the run's `--seed`'s, the engine
+  part's own seed on a stream of its own (`board/noise.rs`'s generator,
+  as the oscillator's noise and the 1 PPS jitter draw theirs).  Each
+  fix is drawn where it falls in the sequence, not after the fix
+  before, so turning the noise on draws from no other stream, and
+  every board names its engine's part `gps`, so two images run with
+  the same seed see the same position at the same fix.
+- *Where*: on the record the engine takes each second's position from,
+  before position hold, so every message of one second carries the
+  same position, its Earth-centered one among them, worked out after.
+  In position hold the engine reports the position held and the
+  noise shows nowhere; `@@As`'s and `@@At`'s answers are the held
+  position's too.  A draw that would take the place out of the
+  Oncore's ranges is held to them, the latitude at a pole, the
+  longitude taken round, the height's draw cut so that both heights
+  stay in theirs.
+
+The options are mc683xx's, as `--gps-change` is: Unicorn refuses them,
+and so does `--gps`, which has no synthetic engine.  With
+`--deterministic`, a fixed `--gps-start`, the same seed, image, EEPROM
+and script, a run repeats to the byte.  `gps/position_noise.rs`'s tests
+hold a fix to its number across a power-up's offset, both heights
+moving alike, and each axis's spread to its sigma.
+`tests/position_noise.rs` traces the engine's line
+(`--trace gps-serial`) of the 58503A 3704 and of the Z3801A 3543, each
+booting with the noise on, and finds the position statuses each
+second the same on both until either commands position hold, each
+second's another and none the place, and the 3704's line the same
+twice; and, ignored but in
+`make emulator-slow`, runs the 3704's survey, shortened to 600 s
+(`:DOUGlas:DURation`), with the noise and without: without, the
+position it then holds (`@@As`) is the place to the milliarcsecond and
+centimeter; with, it is moved, by about a sigma over the root of the
+fixes averaged, and each `@@Ea` in the hold after reports the position
+held.
 
 ## The interval counter
 

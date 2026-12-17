@@ -215,6 +215,18 @@ pub(super) fn overrides(
                 set(oncore::TAP, ParameterValue::Boolean(config.tap));
                 set(oncore::ANTENNA, ParameterValue::Boolean(carried.antenna));
                 set(oncore::SILENT, ParameterValue::Boolean(carried.gps_silent));
+                set(
+                    oncore::HORIZONTAL_NOISE,
+                    ParameterValue::Float(gps.horizontal_noise),
+                );
+                set(
+                    oncore::VERTICAL_NOISE,
+                    ParameterValue::Float(gps.vertical_noise),
+                );
+                set(
+                    oncore::RUN_SECOND,
+                    ParameterValue::Integer(carried.run_second()?),
+                );
                 let faults = carried.pulse_faults;
                 set(oncore::PPS_STEP, ParameterValue::Integer(faults.step));
                 set(oncore::PPS_ABSENT, ParameterValue::Boolean(faults.absent));

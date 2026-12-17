@@ -109,4 +109,11 @@ pub(crate) mod oncore {
     /// Whether a script's fault has it silent, which a power cycle
     /// carries.
     pub(crate) const SILENT: &str = "silent";
+    /// The sigmas of the noise on its position, meters: each horizontal
+    /// axis's and the height's.
+    pub(crate) const HORIZONTAL_NOISE: &str = "horizontal_noise";
+    pub(crate) const VERTICAL_NOISE: &str = "vertical_noise";
+    /// The run's whole seconds at its power-up, which number its fixes
+    /// from the run's start.
+    pub(crate) const RUN_SECOND: &str = "run_second";
 }

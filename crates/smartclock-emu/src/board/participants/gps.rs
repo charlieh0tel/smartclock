@@ -29,6 +29,7 @@ use super::invalid;
 use crate::board::parameters::oncore::ANTENNA;
 use crate::board::parameters::oncore::ENGINE;
 use crate::board::parameters::oncore::HEIGHT;
+use crate::board::parameters::oncore::HORIZONTAL_NOISE;
 use crate::board::parameters::oncore::LATITUDE;
 use crate::board::parameters::oncore::LEAP_SECONDS;
 use crate::board::parameters::oncore::LONGITUDE;
@@ -37,9 +38,11 @@ use crate::board::parameters::oncore::PPS_JITTER;
 use crate::board::parameters::oncore::PPS_JITTER_DRAWS;
 use crate::board::parameters::oncore::PPS_STEP;
 use crate::board::parameters::oncore::PROTOCOL;
+use crate::board::parameters::oncore::RUN_SECOND;
 use crate::board::parameters::oncore::SILENT;
 use crate::board::parameters::oncore::START;
 use crate::board::parameters::oncore::TAP;
+use crate::board::parameters::oncore::VERTICAL_NOISE;
 use crate::board::system_clock::board_cycles;
 use crate::board::system_clock::board_time;
 use crate::fault::Fault;
@@ -53,6 +56,7 @@ use crate::gps::Port;
 use crate::gps::Pulse;
 use crate::gps::engine::EngineError;
 use crate::gps::engine::Synthetic;
+use crate::gps::position_noise::PositionNoise;
 use crate::gps::pulse_faults::PulseFaults;
 use crate::gps::range;
 use crate::gps::range::RangeError;
@@ -176,7 +180,11 @@ impl LineTrace {
 /// `pps_jitter_draws` (0), its draws taken, a script's faults'
 /// (`gps::pulse_faults`), which a power cycle carries, the jitter drawn
 /// from the part's own seed; `silent` (false), whether a script's fault
-/// has it silent, which a power cycle carries; `answers` (true), whether it answers what the
+/// has it silent, which a power cycle carries; `horizontal_noise` and
+/// `vertical_noise` (0), the sigmas of the noise on its position, meters,
+/// 0 to `range::MAX_POSITION_NOISE`, drawn from the part's own seed for
+/// its fixes numbered from the run's start, `run_second` (0) seconds
+/// before its power-up (`gps::position_noise`); `answers` (true), whether it answers what the
 /// firmware sends, which it hears either way; `saved` (none), the
 /// configuration it powers up in, fixing and sending unasked, as a
 /// receiver left it (`smartclock_gps::engine::saved`): `58503a`, as a
@@ -317,6 +325,16 @@ impl GpsPart {
         })?;
         engine.set_antenna(parameters.boolean(ANTENNA)?.unwrap_or(true));
         engine.set_silent(parameters.boolean(SILENT)?.unwrap_or(false));
+        let sigma = |key| -> Result<f64, ParameterError> {
+            range::sigma(parameters.float(key)?.unwrap_or(0.0))
+                .map_err(|error| invalid(key, error.to_string()))
+        };
+        engine.set_position_noise(PositionNoise::new(
+            sigma(HORIZONTAL_NOISE)?,
+            sigma(VERTICAL_NOISE)?,
+            context.environment.seed_for(context.name),
+            parameters.integer(RUN_SECOND)?.unwrap_or(0),
+        ));
         let step: i64 = parameters.integer(PPS_STEP)?.unwrap_or(0);
         if step.abs() > MAX_PULSE_STEP {
             return Err(invalid(

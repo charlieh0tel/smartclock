@@ -12,6 +12,7 @@ mod common;
 use common::HP58503A;
 use common::Scratch;
 use common::assert_stopped;
+use common::gps_line;
 use common::run_receiver_with_engine;
 use common::script;
 
@@ -492,29 +493,6 @@ const BACK_AT: u64 = 24_000_000_000_000;
 /// A second of board time, picoseconds.
 const SECOND: u64 = 1_000_000_000_000;
 
-/// The GPS engine's line's records in `trace`, each byte's direction,
-/// `tx` from the firmware, and its start bit on the run's board time,
-/// picoseconds: each power-up's records' time since it, plus where its
-/// power-on reset's record puts it on the run's.
-fn gps_line(trace: &[String]) -> Vec<(bool, u64)> {
-    let field = |line: &str, key: &str| -> u64 {
-        line.split(' ')
-            .find_map(|field| field.strip_prefix(key)?.strip_prefix('='))
-            .and_then(|value| value.parse().ok())
-            .unwrap_or_else(|| panic!("{key} in {line}"))
-    };
-    let mut power_up = 0;
-    let mut bytes = Vec::new();
-    for line in trace {
-        if line.contains(" cause=PowerOn ") || line.ends_with(" cause=PowerOn") {
-            power_up = field(line, "run_time");
-        } else if line.contains(" port=gps ") {
-            bytes.push((line.contains(" dir=tx "), power_up + field(line, "time")));
-        }
-    }
-    bytes
-}
-
 /// Silent, the engine sends nothing after its messages of the second
 /// the step is at, through a power cycle, which carries the silence,
 /// until the second after it is back, though the firmware sends it
@@ -525,16 +503,13 @@ fn a_silent_gps_engine_sends_nothing_until_it_is_back_its_pulse_going_on() {
     let options = ["--trace", "gps-serial,pins"];
     let (transcript, trace) = run("fault-gps-silent-1", GPS_SILENT, "34", &options);
     let line = gps_line(&trace);
-    let engine = |from: u64, to: u64| {
+    let count = |sent: bool, from: u64, to: u64| {
         line.iter()
-            .filter(|&&(sent, at)| !sent && (from..to).contains(&at))
+            .filter(|byte| byte.sent == sent && (from..to).contains(&byte.at))
             .count()
     };
-    let firmware = |from: u64, to: u64| {
-        line.iter()
-            .filter(|&&(sent, at)| sent && (from..to).contains(&at))
-            .count()
-    };
+    let engine = |from, to| count(false, from, to);
+    let firmware = |from, to| count(true, from, to);
     assert!(engine(0, SILENT_AT) > 0, "the engine before");
     assert!(
         engine(SILENT_AT, SILENT_AT + SECOND) > 0,

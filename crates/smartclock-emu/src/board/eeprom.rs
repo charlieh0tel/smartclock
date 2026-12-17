@@ -1,6 +1,6 @@
 //! The EEPROM on chip select 9 at `0x400000`, 8 KiB: the settings
 //! records, the NV register at `0x4000c0`, the calibration block at
-//! `0x400080` and the logs (restart.md; interval.md; structures.md,
+//! `0x400080` and the logs (restart.md; interval.md; storage.md,
 //! "The NV register").  It starts from a dump of a real one, copied to
 //! a working file that every write goes through to, so a run's
 //! settings carry to the next and the dump itself is never touched.

@@ -72,7 +72,7 @@ ROUTINE_SYMBOLS = HERE.parents[1] / "target" / "bdm" / "flash_routine.json"
 # a unit that only BDM, or pulling the socketed parts, can recover.
 BOOT_REGION_END = 0x10000
 # The spans each pair's lane sums cover, the sums in each span's last
-# four bytes (docs/firmware/restart.md, "The installer", Boot check;
+# four bytes (docs/firmware/storage.md, "The flash";
 # firmware.rs Layout::AmdLanes).
 LANE_SUM_SPANS = ((BOOT_REGION_END, PAIR_SIZE), (PAIR_SIZE, FLASH_SIZE))
 # The floor the host passes the routine in D2: none, the whole flash

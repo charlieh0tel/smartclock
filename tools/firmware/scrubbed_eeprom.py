@@ -7,7 +7,7 @@ Santa Clara Division (docs/emulator.md, "The synthetic GPS engine";
 docs/firmware/gps.md, "Requests"), every other byte as read.
 
 The layout is synthetic_eeprom.py's, the 58503A 3704's
-(docs/firmware/structures.md, "EEPROM records").  The serial number
+(docs/firmware/storage.md, "The EEPROM's map").  The serial number
 is the identification record's at +0x14, NUL padded; the new one is
 as long as the dump's, so the padding stays as read, and the record's
 checksum is made again.  The dump holds it nowhere else.  The position is
@@ -92,12 +92,12 @@ SYNTHETIC = IMAGES / "eeprom" / LAYOUT.output
 # The NV register's two slots, slot 1 right after slot 0.
 NV_SLOTS = (NV_SLOT_0, NV_SLOT_0 + NV_RECORD_SIZE)
 # The 58503B's slot erase: 0xf0 with a setting's value in the slot's
-# first byte (structures.md, "EEPROM records"; 0x42a44).
+# first byte (storage.md, "The NV register"; 0x42a44).
 ERASE_MARK = 0xF0
 ERASE_MARK_MASK = 0xF0
 
 # The other records record_checksum keeps, each (address, size): the
-# lifetime record and the calibration block (structures.md).
+# lifetime record and the calibration block (storage.md).
 LIFETIME_RECORD = (0x400060, 0x20)
 CALIBRATION_BLOCK = (0x400080, 0x40)
 

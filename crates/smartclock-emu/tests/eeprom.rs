@@ -27,11 +27,11 @@ use smartclock::transport::Transport;
 
 /// A setting `nv_save` keeps, harmless to change: the holdover
 /// duration past which the status reports it, 1000 to 3888000 s
-/// (structures.md, "Numeric SCPI parameters" and "The NV register"),
+/// (structures.md, "Numeric SCPI parameters"; storage.md, "The NV register"),
 /// `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold`.
 const THRESHOLD: &str = ":SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold";
 
-/// The NV register's two slots in the EEPROM (structures.md, "The NV
+/// The NV register's two slots in the EEPROM (storage.md, "The NV
 /// register"): `0x4000c0`, two records of `0x80` bytes.
 const NV_RECORDS: std::ops::Range<usize> = 0xc0..0x1c0;
 
@@ -128,7 +128,7 @@ const PARAMETER_RECORD: std::ops::Range<usize> = 0x00..0x10;
 
 /// The reset records, 32 of `0x5c` bytes from `0x400200`, which the
 /// first power-up's `log_clear` leaves holding "Log cleared" in the
-/// first (structures.md, "EEPROM records").
+/// first (storage.md, "The reset records").
 const RESET_RECORDS: std::ops::Range<usize> = 0x200..0xd80;
 
 /// The first entry of the event log's page 0, from `0x400d80` past its

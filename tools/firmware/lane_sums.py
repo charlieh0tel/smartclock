@@ -3,7 +3,7 @@ word-interleaved pairs: two 16-bit sums over a span of a bank, one of
 its even-address bytes and one of its odd, each modulo 65536, stored in
 the bank's last four bytes interleaved as the lanes hold them: the even
 sum's high byte, the odd sum's, the even sum's low byte, the odd sum's
-(docs/firmware/restart.md, "The installer", Boot check;
+(docs/firmware/storage.md, "The flash";
 crates/smartclock-cli/src/flash/firmware.rs, Layout::AmdLanes).
 """
 

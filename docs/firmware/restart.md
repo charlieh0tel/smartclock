@@ -52,9 +52,10 @@ software, halt-monitor or loss-of-clock reset passes), the flag word at
 3543B's, a settings byte, `nv_settings_defaulted`, is clear (each tested just after the first read of RSR).  The settings byte records that the
 last start-up found neither EEPROM settings record good: the Z3816A's
 loader, `nv_restore`, clears it (`0x42098`), reads the record at
-`nv_records` and then the second, rewriting the first from the second
-when only the second is good, and sets the byte (`0x420c2`) only when
-both fail and the ROM defaults (`nv_settings_defaults`) are loaded;
+`nv_records` and then the second, erasing the first when only the
+second is good, and sets the byte (`0x420c2`) only when
+both fail and the ROM defaults (`nv_settings_defaults`) are loaded
+([`storage.md`](storage.md), "The NV register");
 each of the other images clears and sets its byte the same way beside
 its `nv_records` load (3704 `0x327b2`,
 `0x327dc`; Z3815A `0x46f14`, `0x46f3e`; 58503B `0x42aae`, `0x42ada`;
@@ -312,19 +313,14 @@ invalidates both EEPROM settings records, the first step of
 `:SYSTem:PRESet`, without restarting; the next start-up reloads and
 rewrites the defaults.
 
-What the settings records hold, in the Z3816A, is a table,
-`nv_numeric_params`, of the parameter structures (above): 23 numeric
-records, then from `nv_setting_params` 18 toggles.  `nv_save` packs
-their cells into the record at `nv_records` (`Warning: Entire nv
-register is being used` when they fill it), and `nv_load_slot` reads
-them back at start-up.  The loop task saves after each structure a handler posts
-(`0x46b06`, just after `finish_scpi_cmd`), so a setting is written to
-the EEPROM when it is set.  `:DIAGnostic:SYSTem:PSTartup`, which makes
-the root task start the console instead of SCPI, is the first toggle
+The settings records, what they hold and when they are written:
+[`storage.md`](storage.md), "The NV register".
+`:DIAGnostic:SYSTem:PSTartup`, which makes the root task start the
+console instead of SCPI, is the first toggle of `nv_setting_params`
 (`scpi_param_DIAGnostic_SYSTem_PSTartup`, cell `0x102617`): it
 survives a power cycle.
 
-<!-- address_tables.py watchdog_report eeprom_reset_records console_exception_hook fatal_error kernel_running set_interrupt_mask float_control float_exception_report fatal_error_with_code exception_hook_get exception_hook_per_task exception_hook last_exception debug_enabled console_task_create spoo_task_create klok_task_create nv_numeric_params nv_setting_params nv_save nv_load_slot scpi_param_DIAGnostic_SYSTem_PSTartup -->
+<!-- address_tables.py watchdog_report eeprom_reset_records console_exception_hook fatal_error kernel_running set_interrupt_mask float_control float_exception_report fatal_error_with_code exception_hook_get exception_hook_per_task exception_hook last_exception debug_enabled console_task_create spoo_task_create klok_task_create scpi_param_DIAGnostic_SYSTem_PSTartup -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `watchdog_report` | `0x2369e` | `0x32eaa` | `0x2323e` | `0x249b0` | `0x2437a` | `0x36664` | `0x338a4` | `0x33a04` |
@@ -344,10 +340,6 @@ survives a power cycle.
 | `console_task_create` | `0x1afc0` | `0x2b0c6` | `0x1ab64` | `0x1b374` | `0x1ae5c` | `0x2b5fa` | `0x2b038` | `0x2ad06` |
 | `spoo_task_create` | `0x1fa94` | `0x2f326` | `0x1fb5a` | `0x20dc2` | `0x20c96` | `0x31424` | `0x2fd36` | `0x2fd62` |
 | `klok_task_create` | `0x109ae` | `0x209b0` | `0x109ae` | `0x109ae` | `0x109ae` | `0x209ae` | `0x209ae` | `0x209ae` |
-| `nv_numeric_params` | `0x32d62` | `0x4308a` | `0x31b62` | `0x34cc8` | `0x32d5e` | `0x474c4` | `0x42648` | `0x43bda` |
-| `nv_setting_params` | `0x32dbe` | `0x430e6` | `0x31bb6` | `0x34d24` | `0x32db2` | `0x47524` | `0x426a4` | `0x43c36` |
-| `nv_save` | `0x328bc` | `0x42be4` | `0x3173e` | `0x34822` | `0x3293a` | `0x4701e` | `0x421a2` | `0x43734` |
-| `nv_load_slot` | `0x32bc0` | `0x42ee8` | `0x319c6` | `0x34b26` | `0x32bc2` | `0x47322` | `0x424a6` | `0x43a38` |
 | `scpi_param_DIAGnostic_SYSTem_PSTartup` | `0x33946` | `0x43c5e` | `0x32a16` | `0x35966` | `0x33c8a` | `0x48124` | `0x4314c` | `0x44780` |
 <!-- end address_tables.py -->
 
@@ -355,12 +347,12 @@ survives a power cycle.
 
 Read from every image; the bench check of entry and exit is below.
 
-- *Where it lives.*  Below `0x10000` (Z3816A: `0x20000`), in flash the
-  installer never erases or writes: the writable range runs from
-  `0x10000` (Z3816A: `0x20000`) to `0x7ffff`.  Vector 43 (Z3801A
+- *Where it lives.*  In the boot region, below the writable range
+  ([`storage.md`](storage.md), "The flash").  Vector 43 (Z3801A
   `0xa58`) unpacks it into RAM and runs it there, a pSOS system of its
   own with its own SCPI parser, on the host port at the EEPROM's line
-  settings (`eeprom_parameter_record`, checksum at +0), or 9600 8N1 if that record is
+  settings (`eeprom_parameter_record`, checksum at +0; `storage.md`,
+  "The parameter record"), or 9600 8N1 if that record is
   bad.  The Oman installer can then override either with the byte at
   `0x302000`; see "The switch byte at `0x302000`".
 - *Telling it apart.*  `*IDN?` names a place, not a revision: `Peru`
@@ -403,25 +395,20 @@ unpacked into `0x100400` to `0x10ac50`.
   `split-chips` takes an image apart, whatever the bytes hold, and
   each then says what it finds rather than refusing: whose reset vector
   the image starts with, which boot checksum below holds, and, when
-  neither does, which chips look swapped.  Lanes swapped within a pair
-  keep the lane sums, since the stored sums swap with the bytes they
-  cover, but byte-swap the reset vector; pairs swapped fail the sums.
-  Nor do the lane sums notice bytes shifted by an even count within a
-  bank, which keeps each byte in its lane.  Z3816A: an Intel-style
+  neither does, which chips look swapped (what the lane sums catch:
+  `storage.md`, "The flash").  Z3816A: an Intel-style
   part, one 16-bit wide.  Z3815A 4010: its code commands one part, 16
   bits wide, with Intel's command set (below), the part not
   identified.
-- *Boot check.*  The AMD-flash reset code (`0x550`) sums each byte
-  lane of each pair against the bytes at `0x3fffc` and `0x7fffc`.  A
+- *Boot check.*  The AMD-flash reset code (`0x550`) checks each
+  pair's lane sums, and the Z3816A's (`0x526`--`0x53a`) its word sum
+  ([`storage.md`](storage.md), "The flash").  A
   pass boots the primary; a failure stays in the installer.
   `LANG "PRIMARY"` re-runs the reset code, so a unit with a bad image
-  comes back to the installer.  The Z3816A instead sums big-endian
-  words from `0x20000` through `0x7fffc`, modulo 65536, against the
-  word at `0x7fffe` (reset code `0x526`--`0x53a`).  The 58503B
-  1.01.04 and the Z3815A 4010 carry the same routine, instruction for
+  comes back to the installer.  The 58503B
+  1.01.04 and the Z3815A 4010 carry the Z3816A's routine, instruction for
   instruction, at `0x45e`.  Its erase handler
-  starts at `0x20000` and erases three 128 KiB blocks.  Every
-  image passes its own sums.
+  starts at `0x20000` and erases three 128 KiB blocks.
 - *Erase and download (Peru installer, read).*  A command word goes
   to both parts of a pair at once, the command in both bytes, at the
   pair's base plus twice the parts' unlock addresses: `0xaaaa` and
@@ -936,9 +923,7 @@ unpacked Z3801A and Z3805A installer; "The installer" above) compares
 the flash word to the requested word and reports failure if
 programming fails.
 
-For the AMD-flash models, four lane sums cover `0x10000`--`0x3fffb` and
-`0x40000`--`0x7fffb`, even and odd bytes separately, modulo 65536.
-Each pair's sums are stored interleaved in its last four bytes.
+The lane sums are [`storage.md`](storage.md)'s, "The flash".
 `:DIAGnostic:TEST? 1` reads the flags saved at boot (`0x1080ec`); it
 does not recompute them after download.  `:SYSTem:LANGuage "PRIMARY"`
 runs the model's boot checksum checks, so the flasher's final

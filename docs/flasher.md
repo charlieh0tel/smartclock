@@ -222,8 +222,8 @@ programming, the unit must answer in PRIMARY with the same serial and
 the image's revision; the model it reports, the unit's or the
 image's, is not compared: `*IDN?` gives the model of the EEPROM's
 identification record, or the image's own when that record is bad
-([`firmware/structures.md`](firmware/structures.md), "EEPROM
-records").  The simulator keeps the unit's.
+([`firmware/storage.md`](firmware/storage.md), "The identification
+record").  The simulator keeps the unit's.
 
 For an image the catalog lacks, in place of the allowlist notice, the
 command prints that the receiver's checks passed, but for those
@@ -262,7 +262,7 @@ image: at power-up a record another revision wrote is not loaded
 (`nv_slot_valid` compares the revision), so the settings take their
 defaults, which are saved and reported as configuration lost
 (`nv_restore`;
-[`firmware/structures.md`](firmware/structures.md), "The NV
+[`firmware/storage.md`](firmware/storage.md), "The NV
 register"), with nothing in the error queue.  `save-settings` before a
 firmware change and `restore-settings` after it, in either direction,
 exist for that, and assume it.

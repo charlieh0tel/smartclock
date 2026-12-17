@@ -7,7 +7,7 @@ read out of the image itself.  Nothing here was dumped from a
 receiver; the files are named synthetic for that.
 
 Each image's layout is the 58503A 3704's (docs/firmware/58503a-3704.md,
-"EEPROM"; docs/firmware/structures.md, "EEPROM records"), every address
+"EEPROM"; docs/firmware/storage.md, "The EEPROM's map"), every address
 below read from its image.  Each record's values, marked as the board
 files mark theirs (boards/README.md, "Confidence"):
 
@@ -71,7 +71,7 @@ ERASED = 0xFF
 SERIAL_NUMBER = b"0000A00000"
 
 # The checksummed records' word at +0: record_checksum's sum of the
-# bytes after it and its complement (structures.md, "EEPROM records").
+# bytes after it and its complement (storage.md, "Checksums and writes").
 CHECKSUM = slice(0, 2)
 BYTE_MASK = 0xFF
 LONG_BITS = 32

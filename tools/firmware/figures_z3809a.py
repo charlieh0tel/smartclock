@@ -159,7 +159,7 @@ LACKED = [
 # The Z3809A's paths the 3543 lacks.
 ADDED = r'(:DIAGnostic:GPSystem:POSition:ACTual|:SOURce:(ROSCillator|SYNChronization):HOLDover:DURation:THReshold(:.*)?)'
 
-# The EEPROM's records (structures.md, "EEPROM records"): offsets,
+# The EEPROM's records (storage.md, "The EEPROM's map"): offsets,
 # lengths and fields.
 EEPROM_SIZE = 0x2000
 IDENTIFICATION = (0x10, 48)

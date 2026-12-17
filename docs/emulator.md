@@ -334,7 +334,7 @@ checked in, and `make check-boards` holds it to its checksums, tags,
 revision, serial number and position (`scrubbed_eeprom.py --check`).
 
 The dump confirms the layout the synthetic images are built to
-(structures.md, "EEPROM records") on a real unit: the identification
+(storage.md, "The EEPROM's map") on a real unit: the identification
 record's model, serial number at `+0x14`, suffix at `+0x26` (`D` on
 this unit) and tag `CQB` at `+0x27`; the NV slots' tag `CQ` and the
 checksum over `+8` to the slot's end; the checksum convention of every
@@ -363,7 +363,7 @@ are what `make synthetic-eeprom`
 writes from the images (`tools/firmware/synthetic_eeprom.py`) and
 `make check-boards` holds to them.  Each is the records the image's
 own power-up reads, in the 58503A 3704's layout, which every one of
-the images keeps (structures.md, "EEPROM records"), the Z3815A 4010's
+the images keeps (storage.md, "The EEPROM's map"), the Z3815A 4010's
 at its own addresses (its `nv_save`, `0x4701e`, packs 24 numeric
 descriptors and 19 settings into the same 160-byte slot), every value
 marked as the board files mark theirs (`boards/README.md`, "Synthetic
@@ -414,7 +414,7 @@ image's bytes; the Z3815A's and the Z3805A 1.01.03's boot tests read
 the log back with no reset.
 The bytes of each of the part's write cycles are
 written to the file as the cycle ends, each by itself, so the settings
-the SCPI setters keep in the NV register (structures.md, "The NV
+the SCPI setters keep in the NV register (storage.md, "The NV
 register") are there the next time it starts.  The file cannot be left
 part written:
 
@@ -2341,7 +2341,7 @@ Its fractional frequency offset is
   units differ (efc.md: 3.94e−13 on a 58503A; ocxo.md: 6.0e−13 on the
   bench Z3801A), so `--ocxo-efc-gain` sets it.  Without it the gain is
   the model's firmware's G (`Profile`, `efc_gain`).  The EFC adds nothing at
-  its middle, 524288 counts (structures.md, "The lifetime record"), the
+  its middle, 524288 counts (storage.md, "The lifetime record"), the
   DAC's `0x8000`, which the DAC holds before its first strobe, a pick.
   On `--core mc683xx` the DAC is mc683xx-peripherals' AD569 wired as
   the board files infer ("The mc683xx backend"): a word's high

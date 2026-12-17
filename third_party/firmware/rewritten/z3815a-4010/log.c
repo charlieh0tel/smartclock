@@ -2,7 +2,7 @@
  * common/log.c's, the same in every image (docs/firmware/rewrite.md,
  * "Shared C"), or the decompiler's.  The event log is a ring of entries,
  * its ends log_oldest and log_newest and each entry's first byte
- * log_lap (docs/firmware/structures.md, "What the prints name").
+ * log_lap (docs/firmware/storage.md, "The event log").
  * Written by hand in place of the decompiler's (docs/firmware/rewrite.md,
  * "Hand-written C"); each keeps its generated prototype. */
 

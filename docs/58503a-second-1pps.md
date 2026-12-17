@@ -30,7 +30,7 @@ It is `58503a-3704.bin` with:
   (`firmware/restart.md`, "The flasher").
 
 The settings the EEPROM keeps carry the revision that saved them, and
-the firmware loads only its own (`firmware/structures.md`, "The NV
+the firmware loads only its own (`firmware/storage.md`, "The NV
 register").  So the image's first boot takes their defaults, with no
 error reported: the held position, the cable delay, the mask angle and
 the other SCPI settings are lost; the serial port's are kept.  Writing

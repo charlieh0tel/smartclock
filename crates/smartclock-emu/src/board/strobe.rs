@@ -107,14 +107,22 @@ mod save {
 
     use super::Strobe;
     use crate::board::snapshot;
+    use crate::board::time::CPU_HZ;
+    use crate::board::time::Cycles;
 
     impl Save for Strobe {
         fn save(&self) -> Result<Vec<u8>, StateError> {
             Ok(snapshot::save(self))
         }
 
+        /// Refused with a strobe past board time's cycles, whose end
+        /// would overflow.
         fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
-            *self = snapshot::load(snapshot)?;
+            let strobe: Strobe = snapshot::load(snapshot)?;
+            if let Some(strobed) = strobe.strobed {
+                snapshot::at_most(strobed, Cycles(snapshot::most_periods(CPU_HZ)), "a strobe")?;
+            }
+            *self = strobe;
             Ok(())
         }
     }
@@ -122,9 +130,40 @@ mod save {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "mc683xx")]
+    use mc683xx_board::adapter::MappedAdapter;
+    #[cfg(feature = "mc683xx")]
+    use mc683xx_board::peripheral::Peripheral;
+    #[cfg(feature = "mc683xx")]
+    use mc683xx_board::time::Time;
+    #[cfg(feature = "mc683xx")]
+    use mc683xx_cpu32::state::Save;
+
     use super::Strobe;
     use crate::board::select::Selected;
+    #[cfg(feature = "mc683xx")]
+    use crate::board::snapshot;
+    #[cfg(feature = "mc683xx")]
+    use crate::board::system_clock::test_drive;
     use crate::board::time::Cycles;
+
+    /// A strobe not yet taken, saved, is refused corrupted or past
+    /// board time's cycles; one taken drives on without a panic.
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn the_strobe_refuses_a_snapshot_no_run_gives() {
+        let pending = Strobe {
+            strobed: Some(Cycles(7)),
+        };
+        let mut part = MappedAdapter::new(Strobe::default()).driving();
+        snapshot::check_refusals(&mut part, &Save::save(&pending).expect("saved"), &|part| {
+            part.advance(&mut test_drive(Time::from_secs(1)));
+        });
+        let late = Strobe {
+            strobed: Some(Cycles(u64::MAX)),
+        };
+        assert!(part.restore(&Save::save(&late).expect("saved")).is_err());
+    }
 
     #[test]
     fn a_write_strobes_and_a_read_does_not() {

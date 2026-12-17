@@ -1231,3 +1231,43 @@ fn the_other_parts_snapshots_keep_their_shapes() {
         snapshot::check_shape(kind, &part.save().expect("saved"));
     }
 }
+
+/// A part's run on from a snapshot it took.
+type RunOn<'a> = &'a dyn Fn(&mut dyn Peripheral);
+
+/// The parts that saved before the FPGA refuse corrupted snapshots, and
+/// run on from any they take without a panic.
+#[test]
+fn the_other_parts_refuse_corrupted_snapshots() {
+    let mut panel = part(FRONT_PANEL, "");
+    panel_command(&mut *panel, &[0x00], Time::ZERO);
+    let mut chain = part(EFC_SHIFT, "initial = 0x8000");
+    let write = Transfer::new(0x5555, 16, test_qspi_clock_in(2)).selecting(5);
+    driving(Time::ZERO, |drive| {
+        chain.transfer(write, drive);
+    });
+    let analog = |part: &mut dyn Peripheral| {
+        part.analog_output(0, test_moment(seconds(60)));
+    };
+    let cases: [(&str, Box<dyn Peripheral>, RunOn<'_>); 4] = [
+        (FRONT_PANEL, panel, &|part| {
+            panel_command(part, &[0x08, 0x10], seconds(1));
+        }),
+        (
+            TEMPERATURE,
+            part(TEMPERATURE, "warm_up_seconds = 30.0"),
+            &analog,
+        ),
+        (SUPPLIES, part(SUPPLIES, ""), &analog),
+        (EFC_SHIFT, chain, &|part| {
+            driving(seconds(1), |drive| {
+                part.power_on(drive);
+                part.transfer(write, drive);
+            });
+        }),
+    ];
+    for (kind, saved, run_on) in cases {
+        let snapshot = saved.save().expect("saved");
+        snapshot::check_refusals(&mut *part(kind, ""), &snapshot, run_on);
+    }
+}

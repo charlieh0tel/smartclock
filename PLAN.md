@@ -951,7 +951,7 @@ catalog lacks the tool says when the image's boot region differs.
 
 A firmware of another revision refuses the NV register, which is
 stamped with the revision that wrote it, and takes its defaults
-(`nv_slot_valid`, `nv_restore`; `docs/firmware/structures.md`, "The NV
+(`nv_slot_valid`, `nv_restore`; `docs/firmware/storage.md`, "The NV
 register").  `smartclock-cli save-settings` reads each setting the
 register holds that the command table can set, with its query, into a
 TOML file; `restore-settings` sends back each that differs, with its

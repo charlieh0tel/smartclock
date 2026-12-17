@@ -26,6 +26,9 @@ byte a compiler would add after `nv_settings_fields`,
 they are what a 68000 compiler lays out, not byte layouts that happen to
 fit.  The GPS task's are not ("The GPS task's state", below).
 
+Where the EEPROM's records and the flash's sums lie, and how each is
+checked: [`storage.md`](storage.md).
+
 ## The tasks and exchanges
 
 `0x1304a` is the root task.  It stores its own id (`psos_my_pid`) in
@@ -165,7 +168,7 @@ and the position setters send.
 | ------ | ----- | -------- |
 | `+0x00` | `type`, `SCPI_PARAM_NUMERIC` (0) | `finish_scpi_cmd` switches on it (below) |
 | `+0x01` | `last_index`, the values less one | `validate_num`, `nv_save` |
-| `+0x02` | `nv_widths`, each value's bits in the NV register | `nv_save` ("The NV register") |
+| `+0x02` | `nv_widths`, each value's bits in the NV register | `nv_save` (`storage.md`, "The NV register") |
 | `+0x06` | `minimum` | the queries' `MINimum` reads through it; `:GPS:EMANgle`'s is 0 |
 | `+0x0a` | `maximum` | `MAXimum` reads through it; `:GPS:EMANgle`'s is 89 |
 | `+0x0e` | `validate` | `validate_num` checks each new value with it, given the minimum and maximum; `clamp_to_limits` for most; `scpi_numeric_get` passes it the bounds for `MINimum` and `MAXimum` |
@@ -224,103 +227,6 @@ filled with 63, and `scpi_param_SAMPle_unreferenced_integers`, three,
 0 to 100, whose `scpi_value_SAMPle_unreferenced_integers`
 (`0x101e0c`) are filled with 0; no command of the tree is theirs.
 
-## EEPROM records
-
-`record_checksum` (`0x3082e`) sums a record's bytes after its first two
-and returns the sum and its complement, which a record keeps in those
-two bytes.  It is called on the EEPROM's records at `0x400000` (16
-bytes), `0x400010` (48), `0x400060` (32) and `0x400080` (64), labeled `eeprom_parameter_record`,
-`eeprom_identification_record`, `eeprom_lifetime_record` and
-`eeprom_calibration_block` with their writers' types, and on
-`0x94e` bytes of RAM from `0x100000`.  Each writer builds its record
-on its stack, erased to `0xff` and filled, then checksummed:
-`save_parameter_record` (`0x30dea`, `parameter_record`: channel B's
-settings `+2` to `+8` at `+2`, the SCI's `+2` to `+5` at `+9`),
-`identification_record_write` (`0x32f00`, `identification_record`:
-model at `+2`, serial at `+0x14`, suffix at `+0x26`, "S" at `+0x27`),
-`lifetime_record_write` (`lifetime_record`, "The lifetime record"
-below) and `save_calibration_block` (`calibration_block`:
-the TC at `+2`, the time offset at `+6`).  The Z3815A 4010's block
-holds its EFC calibration too, `:DIAG:ROSC:EFC:DADC`, `:ASLOPe` and
-`:BSLOPe` at `+0x0c`, `+0x10` and `+0x14` (`save_calibration_block`,
-`efc_calibration_read`).  `nv_save` builds an
-`nv_record` ("The NV register") and `reset_record_write` (`0x33238`)
-a `reset_record` of `0x5c` bytes: a sequence number, the checksum,
-the time and date, and 80 bytes of text.  The reset records are a log of 32,
-`eeprom_reset_records` (to `0x400d40`): `reset_record_count`
-(`0x33114`) counts the valid ones from the first, at most `0x20`, into
-`log_entry_count`, and `reset_record_write` writes the next.
-
-The 58503B 1.01.04 and the Z3816A 4001, which have no export, keep the
-58503A 3704's layout (58503a-3704.md, "What the 58503A adds",
-"EEPROM"): the same four records,
-the NV register's two 160-byte slots at `0x4000c0` and `0x400160`, the
-reset records, `eeprom_reset_records`, and the log pages from `0x400d80`, each
-checksummed as above.  Their tags are their own: the identification
-record's three bytes at `+0x27` are `CQB` and `S2`, the NV slots' first
-two `CQ` and `S2`, and a slot's revision is `1.01.04` or `4001`; each
-image's `nv_save` packs 23 numeric descriptors and 19 or 18 settings
-(`nv_numeric_params`, `nv_setting_params`).  What each does with a
-bad record, by its readers: the parameter record's SCI settings take
-their defaults, which the 58503B writes back (`0x40f64`); a bad
-identification record gives the model, serial number `0` and suffix
-`A`; the Z3816A's bad lifetime record the date 1994-01-01, count 0 and
-EFC `0x49000000` (`0x402c2`), its bad calibration block zeros
-(`0x404a6`); neither NV slot good, the
-defaults, saved to slot 0, the EEPROM's self-test failed and the
-configuration reported lost (`nv_restore`).
-The 58503B's slot erase writes `0xf0` with a setting's value, the byte
-at `0x10299e`, `nv_settings.gps_utc` (`:DIAGnostic:GPSystem:UTC`'s
-descriptor `0x43d40`, 0 to 3),
-in a slot's first byte, and its `nv_restore`, finding both slots so
-marked alike with 2 or 3, keeps that value over the defaults
-(`nv_slot_erase`; `0x42b18` to `0x42b3e`).  The power-up self-test's EEPROM test is
-whether the current slot is good (`selftest_nv_slot`).  The emulator's
-synthetic EEPROMs for the two are built to this (`../emulator.md`, "The
-EEPROM").  A 58503B's EEPROM, read with pForth, confirms it on a real
-unit: the identification record's serial number at `+0x14`, suffix at
-`+0x26` and `CQB` at `+0x27`; the slots' `CQ` and their checksum over
-`+8` to the end; every record's checksum good; slot 0 holding the
-defaults, byte for byte the synthetic image's slot but for its first
-byte and sequence number, and invalidated with `0xf1` in its first
-byte, the erase mark with the setting's value 1.  Its parameter
-record differs from the ROM's defaults at `+8` and `+0xc`, the echo
-bytes, 0 where the defaults have 1: the unit's settings, echo off,
-which its port keeps in the emulator.
-The 58503B's lifetime record and calibration block differ from the
-58503A's.  `0x408b0` reads the lifetime record: the date at `+2` and
-count at `+6` into `0x102702` and `0x102706`, and the EFC at `+0xa`, a
-float, into `0x1026fe`, 524288.0 (`0x49000000`) when the bits
-`0xe8000000` are all set or the checksum fails.  `0x40cf0` reads the
-calibration block: `+2` into `0x10270a`, `+6` into `0x102712`, `+0x18`
-into `0x10270e` (0 when erased), the cable delay's word at `+0xa`
-into `0x102716`, and the oscillator type at `+0x1c` into `0x102726`
-(`0x40c66`, 0 when erased); then `efc_calibration_read` takes the three EFC
-calibration floats, `+0xc` the DAC-to-ADC ratio (`0x10271a`), `+0x10`
-G (`0x10271e`) and `+0x14` B (`0x102722`), when none is erased, G is
-not 0, and the block's type is the one in force or erased, else the type's defaults
-(`0x40b5e`: G from `0x40dfc`, B 0, the ratio 16.0; loop.md, "In every
-image").  The dump's calibration block holds a G of its own, which
-the emulator's 58503B oscillator takes (`../emulator.md`, "The
-boards").
-`:PTIMe:GPSystem:POSition`'s three values (descriptor `0x4438a`) are
-packed at a slot's `+0x20`, `+0x24` and `+0x28`: latitude and
-longitude in milliarcseconds, 32 bits each, and the ellipsoid height
-in centimeters, 24 bits signed.
-
-<!-- address_tables.py save_calibration_block efc_calibration_read eeprom_reset_records nv_numeric_params nv_setting_params nv_restore nv_slot_erase selftest_nv_slot -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `save_calibration_block` | `0x30b24` | `0x40aa0` | `0x2fb56` | `0x32690` | `0x30c60` | `0x44f8a` | `0x404be` | `0x4173c` |
-| `efc_calibration_read` | -- | `0x40baa` | -- | `0x3279a` | -- | `0x4506c` | -- | `0x41834` |
-| `eeprom_reset_records` | `0x400200` | `0x400200` | `0x4001c0` | `0x400200` | `0x4001c0` | `0x400200` | `0x400200` | `0x400200` |
-| `nv_numeric_params` | `0x32d62` | `0x4308a` | `0x31b62` | `0x34cc8` | `0x32d5e` | `0x474c4` | `0x42648` | `0x43bda` |
-| `nv_setting_params` | `0x32dbe` | `0x430e6` | `0x31bb6` | `0x34d24` | `0x32db2` | `0x47524` | `0x426a4` | `0x43c36` |
-| `nv_restore` | `0x32796` | `0x42a8c` | `0x31630` | `0x346fc` | `0x3282c` | `0x46ef8` | `0x4207c` | `0x4360e` |
-| `nv_slot_erase` | `0x32758` | `0x42a44` | `0x315f8` | `0x346be` | `0x327f4` | `0x46eba` | `0x4203e` | `0x435d0` |
-| `selftest_nv_slot` | `0x18dda` | `0x28eda` | `0x1897c` | `0x1914c` | `0x18c74` | `0x29414` | `0x28e52` | `0x28b08` |
-<!-- end address_tables.py -->
-
 ## The serial settings
 
 Each serial port's settings are a record in RAM: `duartb_settings`
@@ -335,7 +241,8 @@ setters refuse any other port, and `:PARity ONE` is refused on port 0
 `duartb_settings_preset` (`0x30ea0`) and `sci_settings_preset`
 (`0x30ed4`), copy channel B's and the SCI's defaults.  The setters
 store each value through a setting descriptor (`0x33328` to `0x333dc`, and
-`0x33aa2` to `0x33afc`) whose flags write the EEPROM record.
+`0x33aa2` to `0x33afc`) whose flags write the EEPROM record
+(`storage.md`, "The parameter record").
 
 | Field | Values | Read by |
 | --- | --- | --- |
@@ -360,15 +267,6 @@ and a bare `rts` with it off, `duartb_echo_none` (`0x1d570`) or
 `sci_echo_none` (`0x1f6c8`).  Channel B's `field_05` is
 saved and restored, and has a descriptor (`0x33364`) no setter uses;
 the two `field_00` bytes only the defaults' copy writes.
-
-The parameter record at EEPROM `0x400000` is 16 bytes: the checksum at
-`+0`, channel B's `+2` to `+8` at `+2` to `+8`, the SCI's `+2` to `+5`
-at `+9` to `+0xc`, and `0xff` to the end.  `save_parameter_record`
-(`0x30dea`) builds and writes it.  `parameter_record_read` (`0x30d2e`)
-loads only channel B's settings from it, or copies their defaults when
-the checksum fails, and always copies the SCI's defaults: its saved
-settings are never read back, though the manual has every setting
-survive power-up (pp. 5-80 to 5-84).
 
 ## Globals the console prints
 
@@ -828,58 +726,15 @@ installer's copies, `installer_m68000_bus_error` to
 | `m68000_line_f` | `0x11c7a` | `0x21cee` | `0x11b34` | `0x11cc4` | `0x11b34` | `0x21c6e` | `0x21bfc` | `0x21c7a` |
 <!-- end address_tables.py -->
 
-**The clock and the log.**  The `klok` task's entries (`klok_entry`,
+**The clock.**  The `klok` task's entries (`klok_entry`,
 `0x1a` bytes) are what `print_clk_list` prints (`klok_print_entries`,
 `0x107ee`): "at:", "period:", "function address:" and "event class:".
 `klok_entries` (`0x103722`) is the list, `klok_free` (`0x103726`) the
 free list, `klok_pool` (`0x10372a`) five entries, and `klok_mutex`
 (`0x1037b4`) guards them ("Sem_open of clk_msg failed").  A date is
 `year << 16 | month << 8 | day` and a time `hour << 16 | minute << 8 |
-second`, and the event log keeps them so too: `log_read`
-loads a page of three `log_entry`s into `log_page_buffer` (`0x101d94`,
-page number at `0x101dd4`) and prints one as "Log
-%03d:%04d%02d%02d.%02d:%02d:%02d" and its format with its two
-arguments, "First satellite tracked at" among them.  The page being
-filled is `log_write_page` (`0x101d4e`, a `log_page`), page
-`log_write_page_number` (`0x101d8e`, 0 to `0x4a`), which `log_init`
-finds as the first with a free entry: `log_append`
-stores an entry at `log_cursor` and writes the page with
-`log_flush` (`0x31bf6`), which copies it into `log_page_buffer` too
-when that holds the same page; after the third entry it moves to the
-next page and empties `log_write_page` with `log_page_clear`.
-`log_entries` (`0x101dd8`) counts them, page times 3 plus the page's;
-past 180 `log_append` and `log_init` report happening `' '`.
-`log_full` (`0x101dd6`) is set when no page is free or `log_append`
-passes page `0x4a`, and `log_append` then returns `0xfc`.
-`log_write_page_open` (`0x101dd7`) is set when an entry leaves room
-on its page; `log_read` flushes first while it is set and it reads
-that page, and `log_flush` clears it.  `log_erase` resets
-them all.
-
-The Z3815A 4010's log is a ring of 222 entries, 74 pages of 3:
-`log_newest` (`0x10249c`), the index of the newest entry, moves on
-before `log_append` adds one, from 221 back to 0, and
-`log_oldest` (`0x102498`) moves on when it reaches it over a used
-entry; `log_read` numbers entries from `log_oldest`.
-`log_append` writes `log_lap` (`0x1024a0`) as each entry's first byte
-and flips it, 0 or 1, as it wraps from the last page to the first, and
-by it `log_init` finds the ends after a restart: the
-lap page 0's first entry has (`log_first_lap`, `0x461f8`), then the
-first page with a free entry, or with one of the lap before, the oldest
-(`log_page_previous_lap_entry`, `0x461ce`); with none, the log is full
-and the next entry the first.  Full, `log_append` goes on over the
-oldest only while `nv_settings.log_wrap` is set (`0x46296`).
-`log_erase` sets `log_oldest` to 0, `log_newest` to 222,
-so that the first entry is 0, and `log_lap` to 0.
-
-<!-- address_tables.py log_read log_init log_append log_erase -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `log_read` | `0x31652` | `0x418d6` | `0x305ea` | `0x33550` | `0x31762` | `0x45cfc` | `0x40f38` | `0x424d8` |
-| `log_init` | `0x3156c` | `0x41748` | `0x30504` | `0x333c2` | `0x3167c` | `0x45b72` | `0x40e52` | `0x4234a` |
-| `log_append` | `0x31b64` | `0x41e8c` | `0x30a7a` | `0x33b06` | `0x31c42` | `0x46260` | `0x4144a` | `0x42a52` |
-| `log_erase` | `0x31426` | `0x415f4` | `0x303be` | `0x3326e` | `0x31536` | `0x45a16` | `0x40d0c` | `0x421f6` |
-<!-- end address_tables.py -->
+second`, and the event log keeps them so too (`storage.md`, "The
+event log").
 
 **The tasks' stacks.**  `task_stack_report` (`0x16c44`) prints each task
 in `task_table` (`0x1026b6`, `task_table_entry`, six bytes a task,
@@ -989,28 +844,14 @@ one caller's stack:
 measurement and returns `interpolator_read` (`0x40c56`), the complement
 of FPGA register `0x10`.
 
-## The NV register
+## The NV settings
 
 The settings the SCPI setters keep, `nv_settings` (`0xc5`
 bytes, `nv_settings_fields`), are saved to the EEPROM as
-the "NV register": two records of `0x80` bytes, `nv_records` at
-`0x4000c0`, used in turn.  `nv_save` builds a record --
-`"S"`, a sequence number one past the stored record's at `+4`,
-`"3543B"`, then the fields of 21 settings and 18 more, from its two descriptor
-tables, packed into longs, then `0xff`
-("Warning: Entire nv register is being used" when they do not fit),
-with `nv_checksum` over bytes 8 to `0x7f` -- and writes it
-to slot `nv_slot` when `nv_record_differs`
-says it changed.  `nv_restore` loads slot 0, else slot 1
-(`nv_load_slot`, which leaves the packed bytes it read,
-counted from `+0x10`, in `nv_numeric_bytes_loaded`, `0x101f64`, after
-the numeric values and in `nv_bytes_loaded`, `0x101f66`, after all;
-nothing reads either), erasing slot 0 (`nv_slot_erase`) when
-it takes slot 1; when neither is good it copies `nv_settings_defaults`
-(0xc5 bytes) over the settings, saves them into slot 0 when
-slot 0 is erased or no newer than slot 1, else into slot 1, erases the
-other slot (`0x32898` to `0x328bc`), and reports "Configuration memory
-lost" (status 0x11).  `clear_nv` erases both slots.
+the "NV register", whose slots, packing and checks are
+[`storage.md`](storage.md)'s ("The NV register"); `nv_restore`
+copies `nv_settings_defaults`, as many bytes, over them when neither
+slot is good.
 [`nv-settings.tsv`](nv-settings.tsv) says, for each field of the
 58503A 3704's, whether `smartclock-cli restore-settings` sets it back
 ([`../flasher.md`](../flasher.md), "Saving and restoring settings").
@@ -1045,49 +886,13 @@ its `check-layout.c`).
 
 ### The Z3817A 3752's record
 
-**Read** from the image's code and bytes, but where marked.  Two
-records of `0xa0` bytes, `nv_records` at EEPROM `0x4000c0` and
-`0x400160` (the stride `nv_slot_valid` computes, `0x43976` to
-`0x43980`), the 58503A's shape with the Z3817A's tag and revision:
-
-| Offset | Field | Value | Shown by |
-| ------ | ----- | ----- | -------- |
-| `+0x00` | `tag` | "M1" (`0x43e7d`, after the model's NUL) | `nv_save` writes it; `nv_slot_valid` (`0x4396c`) and `nv_records_valid` (`0x439da`) compare 2 bytes |
-| `+0x02` | `checksum` | the byte sum `s` of bytes 8 to `0x9f`, as `s << 8 \| ~s` | `nv_checksum` |
-| `+0x04` | `sequence` | one past that of the record in the slot written | `nv_save` |
-| `+0x08` | `revision` | 8 bytes from `0x23080`: "3752", NULs | `nv_save` copies, `nv_slot_valid` compares, 8 bytes |
-| `+0x10` | `packed` | 36 longs: the settings, then `0xff` | `nv_save`, `nv_load_slot` |
-
-*Packing.*  `nv_save` walks its first table, `nv_numeric_params`
-(23 numeric descriptors, the loop's bound `0x17`), then its
-second, `nv_setting_params` (19 setting descriptors, `0x13`),
-and puts each value in turn in the bits its descriptor's `nv_widths`
-give, the magnitude of the width, from a long's top bit down; a value
-that would not fit in what is left of a long starts the next, the
-long's unused low bits 0; a 32-bit value is copied whole.  The longs
-after the last are `0xff` ("Warning: Entire nv register is being used"
-if none are left).  `nv_load_slot` reverses it, sign-extending a value
-whose width is negative.  Every width is fixed, so each value has a
-fixed place, given below as the long's offset in the record and the
-value's top bit; the last values fall in the long at `+0x64`, so
-`+0x68` to `+0x9f` are always `0xff`.
-
-*Selection.*  A record is good when its tag is "M1", its checksum holds
-and its revision is the image's 8 bytes (`nv_slot_valid`), so a record
-another revision wrote is not loaded.  `nv_restore` loads
-slot 0; failing that, slot 1, and then erases slot 0
-(`nv_slot_erase` writes `0xff` to the tag's first byte).
-Failing both, it sets `nv_settings_defaulted`, sets the word at
-`0x100e36`, which `selftest_eeprom` reads (`0x27ad2`), only when
-neither slot has the tag and a good checksum whatever its revision
-(`nv_records_valid`), copies `nv_settings_defaults` (`0xcb`
-bytes) over `nv_settings`, picks slot 0 when slot 0's
-sequence is `0xffffffff` or no greater than slot 1's while slot 1's is
-not `0xffffffff`, else slot 1, erases the other, saves into the one
-picked and reports status 0x11.  `nv_save` writes all `0xa0` bytes to
-slot `nv_slot` only when `nv_record_differs`
-finds the tag, the checksum or a byte from `+0x08` on changed; the
-sequence is not compared.  `clear_nv` erases both slots.
+**Read** from the image's code and bytes, but where marked.  The
+record, its packing and its selection are [`storage.md`](storage.md)'s
+("The NV register").  The Z3817A's packs, into 36 longs, the values of
+its 23 numeric descriptors (the loop's bound `0x17`) and then its 19
+setting descriptors (`0x13`), each at a fixed place, given below as the
+long's offset in the record and the value's top bit; the last values
+fall in the long at `+0x64`, so `+0x68` to `+0x9f` are always `0xff`.
 
 *The settings.*  `nv_settings`, `0xcb` bytes, ends with
 `debug_output` at `0x10249c` (`nv_restore`'s copy, its length
@@ -1150,14 +955,11 @@ The units marked inferred are the commands' ranges read as seconds
 (`:DOUGlas:DURation` 600 to 864000), not traced through a handler.
 `position`'s and `time_zone`'s are the Z3805A's (above).
 
-*Against the others.*  The Z3805A 3543B's record is `0x80` bytes,
-"S" and "3543B", 28 longs, its checksum over bytes 8 to `0x7f`, from
-21 and 18 descriptors over `0xc5` bytes of settings (above).  The
-58503A 3704's ("CQ", "3704") and the Z3815A 4010's ("S3", "U-4010.0",
-[`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md))
-are `0xa0` bytes, as the Z3817A's,
-from 23 and 18 descriptors over `0xcb` bytes and 24 and 19 over `0xcf`
-(their `check-layout.c`).  The Z3817A's settings are the 58503A's with
+*Against the others.*  The Z3805A 3543B's settings are `0xc5` bytes
+(above); the 58503A 3704's and the Z3815A 4010's
+([`records/firmware-z3815a-4010-waves.md`](../records/firmware-z3815a-4010-waves.md))
+are `0xcb` and `0xcf` (their `check-layout.c`); their records are
+`storage.md`'s, "The NV register".  The Z3817A's settings are the 58503A's with
 `log_wrap` at `+0x9e`, where the 58503A's `questionable_user` is, its
 `questionable_user`, `serial_restricted` and `pulse_state` a byte
 further in, over the 58503A's `pad_a1`; equally they are the Z3815A's
@@ -1165,31 +967,15 @@ without `active_holdover_threshold` (the Z3815A's `+0x1c`), so that from
 `limit_threshold` on each field is four bytes nearer than the Z3815A's.
 As in the 58503A, nothing sets `external_questionable_hysteresis`
 (the 58503A's `external_questionable_hysteresis`), which the Z3815A's
-`:DIAGnostic:REFerence:EXTernal:QUEStionable:HYSTeresis` sets.  The
-four tags differ, so none of the four loads another's record.
+`:DIAGnostic:REFerence:EXTernal:QUEStionable:HYSTeresis` sets.
 
-*The bench unit's.*  The EEPROM image
-(`images/eeprom/z3817a-3832A03064-eeprom.bin`) holds a good record in
-slot 0: "M1", checksum `0x8a75`, which holds, sequence `0xf5000000`,
-revision "3752"; its packed longs are the defaults' packed, bit for bit,
-so every setting above has its default value there.  Slot 1 is all
-`0xff`, erased.
-
-<!-- address_tables.py nv_settings nv_save nv_checksum nv_slot nv_record_differs nv_restore nv_load_slot nv_slot_erase nv_settings_defaults nv_numeric_params nv_setting_params clear_nv -->
+<!-- address_tables.py nv_settings nv_settings_defaults nv_numeric_params nv_setting_params -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `nv_settings` | `0x10219c` | `0x1028d6` | `0x101e88` | `0x102938` | `0x101e8a` | `0x102570` | `0x10254e` | `0x1023d2` |
-| `nv_save` | `0x328bc` | `0x42be4` | `0x3173e` | `0x34822` | `0x3293a` | `0x4701e` | `0x421a2` | `0x43734` |
-| `nv_checksum` | `0x32862` | `0x42b8a` | `0x316e4` | `0x347c8` | `0x328e0` | `0x46fc4` | `0x42148` | `0x436da` |
-| `nv_slot` | `0x102277` | `0x1029b5` | `0x101f5c` | `0x102a17` | `0x101f62` | `0x102653` | `0x10262d` | `0x1024b1` |
-| `nv_record_differs` | `0x32890` | `0x42bb8` | `0x31712` | `0x347f6` | `0x3290e` | `0x46ff2` | `0x42176` | `0x43708` |
-| `nv_restore` | `0x32796` | `0x42a8c` | `0x31630` | `0x346fc` | `0x3282c` | `0x46ef8` | `0x4207c` | `0x4360e` |
-| `nv_load_slot` | `0x32bc0` | `0x42ee8` | `0x319c6` | `0x34b26` | `0x32bc2` | `0x47322` | `0x424a6` | `0x43a38` |
-| `nv_slot_erase` | `0x32758` | `0x42a44` | `0x315f8` | `0x346be` | `0x327f4` | `0x46eba` | `0x4203e` | `0x435d0` |
 | `nv_settings_defaults` | -- | `0x407d2` | `0x2f860` | `0x323c2` | `0x30966` | `0x44cb8` | `0x4018e` | `0x4146e` |
 | `nv_numeric_params` | `0x32d62` | `0x4308a` | `0x31b62` | `0x34cc8` | `0x32d5e` | `0x474c4` | `0x42648` | `0x43bda` |
 | `nv_setting_params` | `0x32dbe` | `0x430e6` | `0x31bb6` | `0x34d24` | `0x32db2` | `0x47524` | `0x426a4` | `0x43c36` |
-| `clear_nv` | `0x32784` | `0x42a7a` | `0x3161e` | `0x346ea` | `0x3281a` | `0x46ee6` | `0x4206a` | `0x435fc` |
 <!-- end address_tables.py -->
 
 ## The time-interval counter's records
@@ -1907,12 +1693,9 @@ and poll, and clear it before `eeprom_unlock`; `eeprom_lock_init`
 ## The lifetime record
 
 `lifetime` (`0x101d00`, `lifetime_state`, 12 bytes) is the EEPROM's
-lifetime record at `0x400060` (32 bytes, "EEPROM records" above) in
-RAM: `lifetime_record_read` (`0x30a3e`) loads its date (`+2`), count
-(`+6`) and EFC (`+0xa`) when the checksum is good, the EFC as mid-scale,
-524288, when it has the bits `0xe8000000` set; else it sets 1994-01-01
-(`0x7ca0101`), 0 and 524288.  `lifetime_record_write` (`0x30ab4`) writes
-them back in that order when they differ from the EEPROM's.
+lifetime record in RAM, its `date`, `count` and `efc`, which
+`lifetime_record_read` loads and `lifetime_record_write` writes back
+(`storage.md`, "The lifetime record").
 `lifetime_update` (`0x30b66`), given a date unlike `date`, stores it,
 adds one to `count`, takes `pll.efc` as `efc` in normal PLL, and writes
 the record; it then cancels the clock event of class 2 and schedules
@@ -1921,6 +1704,7 @@ another with `clk_do`, keeping its return in `lifetime_event`
 `klok_task_create` (`0x109ae`) passes it to pSOS service 31; `pll_init`
 (`0x473d2`) starts the EFC from `efc` through `efc_clamp`, and
 `:DIAGnostic:LIFetime:COUNt?` (`0x2b3b6`) returns `count`.
+
 ## The health monitor's ADC monitors
 
 `adc_monitors` (`0x101b72`, `adc_monitor[8]`, 48 bytes each, to
@@ -2144,7 +1928,7 @@ call by offset: `+0` `scpi_session_init`, `+4` `scpi_session_close`
 | `diag_words` (`0x1c8ac`) | `diag_word_entry[86]` | `diag_words_define`'s, to the entry of zeros at `0x1d54a`; code at `0x1d570` |
 | `forth_header_user` (`0x1ad0e`) | `pforth_word_header` | the kernel's latest word; "The console's dictionary" below |
 | `fpga_bitstream` (`0x20f18`), `fpga_readback_mask_header` (`0x21e36`) | `uint8_t[3860]`, `uint8_t[5]` | `outputs.md`, "The FPGA bitstreams" |
-| `rom_lane_sums_low`, `_high` (`0x3fffc`, `0x7fffc`) | `uint8_t[4]` | the boot check's (`restart.md`); `0x36be8` to `0x3fffb` is erased |
+| `rom_lane_sums_low`, `_high` (`0x3fffc`, `0x7fffc`) | `uint8_t[4]` | the boot check's (`storage.md`, "The flash"); `0x36be8` to `0x3fffb` is erased |
 | `scpi_main_tree` (`0x53034`) | `scpi_child_list` | the main tree's root list, 49 nodes, typed by `scpi_main_tree_children` at `+6`, as every child list's are (docs/scpi/README.md, "As C"); `0x5d014` points at it |
 | `pow_two_powers`, `pow_two_power_tails` (`0x6184c`, `0x618d4`) | `double[17]`, `double[9]` | 2 to -k/16, k 0 to 16, and the even entries' low parts; code at `0x6191c` |
 

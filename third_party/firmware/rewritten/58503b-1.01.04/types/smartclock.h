@@ -1348,7 +1348,7 @@ typedef struct gps_command_log {
 
 #include "../../common/types/lifetime_state.h"
 
-/* The EEPROM's records ("EEPROM records" in structures.md), each
+/* The EEPROM's records ("The EEPROM's map" in storage.md), each
  * checksummed by record_checksum in its first two bytes, as their
  * writers build them on their stacks: erased to 0xff, then filled. */
 

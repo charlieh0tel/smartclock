@@ -5,8 +5,7 @@
  * sizes; the image's own records.h has its tag and firmware revision.  The
  * exported C includes the hand-written headers after its own declarations and
  * before the hand-written .c files, so every one of them can use it.
- * docs/firmware/structures.md describes the records ("EEPROM records", "The NV
- * register", "The lifetime record"). */
+ * docs/firmware/storage.md describes the records. */
 
 /* An erased EEPROM byte, which every writer fills its record with
  * before it fills the fields. */

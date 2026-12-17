@@ -2,7 +2,7 @@
  * (docs/firmware/rewrite.md, "Hand-written C"): a list of clock entries,
  * klok_entries, kept in time order, a free list, klok_free, of five in
  * klok_pool, and klok_mutex guarding both (docs/firmware/structures.md,
- * "The clock and the log").  Each second klok_task takes the 1PPS's GPS
+ * "The clock").  Each second klok_task takes the 1PPS's GPS
  * time and runs the entries due.  The exported C includes this file
  * after its own, so the types and prototypes it declares are in scope;
  * each function here keeps its generated prototype. */

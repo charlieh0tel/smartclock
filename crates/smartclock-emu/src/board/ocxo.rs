@@ -23,7 +23,7 @@
 //!   Real units differ from G: 3.94e-13 measured on a 58503A (efc.md),
 //!   6.0e-13 on the bench Z3801A (ocxo.md), so the gain is an option.
 //!   The middle, where the EFC adds nothing, is the 20-bit range's,
-//!   524288 (structures.md, "The lifetime record": the EFC "as
+//!   524288 (storage.md, "The lifetime record": the EFC "as
 //!   mid-scale"), the DAC's `0x8000`; before the first strobe the DAC
 //!   holds that, a pick.
 //! - *Aging,* fractional frequency a day, linear from the run's first

@@ -1103,7 +1103,7 @@ typedef struct gps_command_log {
 
 #include "../../common/types/lifetime_state.h"
 
-/* The EEPROM's records ("EEPROM records" in structures.md), each
+/* The EEPROM's records ("The EEPROM's map" in storage.md), each
  * checksummed by record_checksum in its first two bytes, as their
  * writers build them on their stacks: erased to 0xff, then filled. */
 
@@ -1122,7 +1122,7 @@ typedef struct calibration_block {
 } calibration_block;
 
 /* An NV register record, one of nv_records at 0x4000c0, as nv_save
- * builds it (structures.md, "The NV register"); its checksum is
+ * builds it (storage.md, "The NV register"); its checksum is
  * nv_checksum's, over bytes 8 to 0x7f. */
 typedef struct nv_record {
   char tag[2];         /* +0x00: "S" */

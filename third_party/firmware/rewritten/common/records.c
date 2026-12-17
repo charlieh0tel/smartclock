@@ -3,8 +3,8 @@
  * (docs/firmware/rewrite.md, "Hand-written C"; docs/firmware/modules.md,
  * `services/records`).  The exported C includes this file after its own,
  * so the types and prototypes it declares are in scope; each function
- * here keeps its generated prototype.  docs/firmware/structures.md
- * describes the records ("EEPROM records", "The lifetime record"). */
+ * here keeps its generated prototype.  docs/firmware/storage.md
+ * describes the records. */
 
 /* The sum and its complement of a record's bytes after its first two. */
 uint16_t record_checksum(void* record, uint16_t length) {

@@ -67,7 +67,8 @@ take the same sum and complement over their own spans (below).
 
 A write goes through `eeprom_write`, which writes within the part's
 pages of 64 bytes (`eeprom_write_page`), each with interrupts masked,
-reads it back, and tries five times (`common/eeprom.c`); the lock it
+reads it back, and tries five times (`common/eeprom.c`,
+`z3805a-3543b/eeprom.c`); the lock it
 takes is `structures.md`'s, "The EEPROM's lock".  A failed write of the
 parameter record, the calibration block or the NV register reports a
 memory error for the command that caused it.
@@ -90,7 +91,7 @@ at `+9` to `+0xc`, and `0xff` to the end (the settings' records:
 loads only channel B's settings from it, or copies their defaults when
 the checksum fails, and always copies the SCI's defaults: its saved
 settings are never read back, though the manual has every setting
-survive power-up (pp. 5-80 to 5-84).  The 58503B writes the defaults
+survive power-up (097-59551-02, pp. 5-80 to 5-84).  The 58503B writes the defaults
 back when the record is bad (`0x40f64`).  The record carries no
 firmware revision, so a firmware change keeps it
 ([`../flasher.md`](../flasher.md), "Saving and restoring settings").
@@ -195,7 +196,7 @@ image").  The Z3817A's block is the same layout (`58503b-1.01.04.md`,
 ## The NV register
 
 The settings the SCPI setters keep, `nv_settings`
-(`structures.md`, "The NV register"), are saved to the EEPROM as the
+(`structures.md`, "The NV settings"), are saved to the EEPROM as the
 "NV register": two records, `nv_records` at `0x4000c0`, its slots.
 Each record:
 
@@ -236,8 +237,9 @@ leaves the packed bytes it read, counted from `+0x10`, in
 width is fixed, so each value has a fixed place; the Z3817A's are
 `structures.md`'s, "The Z3817A 3752's record".  The 58503B's
 `:PTIMe:GPSystem:POSition` three values (descriptor `0x4438a`) are
-packed at a slot's `+0x20`, `+0x24` and `+0x28`: latitude and longitude in milliarcseconds, 32 bits each, and
-the ellipsoid height in centimeters, 24 bits signed.
+packed at a slot's `+0x20`, `+0x24` and `+0x28`: latitude and
+longitude in milliarcseconds, 32 bits each, and the ellipsoid height in
+centimeters, 24 bits signed.
 
 *Saving.*  `nv_save` builds a record and writes all of it to slot
 `nv_slot` only when `nv_record_differs` finds the tag, the checksum or
@@ -257,8 +259,8 @@ what that does across a firmware change is
 already).  Failing both, it copies `nv_settings_defaults` over
 `nv_settings`, picks slot 0 when slot 0's sequence is `0xffffffff` or
 no greater than slot 1's while slot 1's is not `0xffffffff`, else slot
-1, erases the other, saves into the one picked and reports
-"Configuration memory lost" (status 0x11).  In every image but the
+1, erases the other (`0x32898` to `0x328bc`), saves into the one
+picked and reports "Configuration memory lost" (status 0x11).  In every image but the
 Z3801A's and the Z3805A 3543B's it also sets `nv_settings_defaulted`,
 and fails the EEPROM's self-test only when neither slot has the tag and
 a good checksum whatever its revision (`nv_records_valid`); those two
@@ -272,10 +274,6 @@ descriptor `0x43d40`, 0 to 3), in a slot's first byte, and its
 `nv_restore`, finding both slots so marked alike with 2 or 3, keeps
 that value over the defaults (`nv_slot_erase`; `0x42b18` to
 `0x42b3e`; `58503b-1.01.04.md`, "The NV records").
-
-[`nv-settings.tsv`](nv-settings.tsv) says, for each field of the
-58503A 3704's, whether `smartclock-cli restore-settings` sets it back
-([`../flasher.md`](../flasher.md), "Saving and restoring settings").
 
 <!-- address_tables.py nv_records nv_save nv_checksum nv_slot nv_record_differs nv_restore nv_load_slot nv_slot_valid nv_records_valid nv_slot_erase clear_nv selftest_nv_slot -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
@@ -318,8 +316,8 @@ the 32 are used.  `log_clear` zeroes each valid record's checksum
 
 ## The event log
 
-A date is `year << 16 | month << 8 | day` and a time `hour << 16 |
-minute << 8 | second`, and the event log keeps them so too.  Its pages
+An entry's date and time are packed as the clock's (`structures.md`,
+"The clock").  The log's pages
 are 64 bytes: a write count at `+0`, one more at each
 `log_page_write`, the checksum at `+2` over the three entries
 (`log_page_checksum`), and three `log_entry`s of 20 bytes, each its

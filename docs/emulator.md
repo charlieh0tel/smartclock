@@ -2213,6 +2213,17 @@ An example of each:
     # the fix 2D from the start, before the receiver holds its position
     --gps-change 'fix=2d'
 
+`tests/gps_changes.rs` runs the 58503A 3704 under them with
+`--skip-warm-up`: its tracked count drops by one as a satellite sets
+and as one loses its signal, and comes back with the signal, and a
+second run is the same to the record; and, ignored but in
+`make emulator-slow`, the leap second pending in its
+`:PTIMe:LEAPsecond` queries and taken, `:PTIMe:LEAPsecond:ACCumulated?`
+one more after it; every signal lost putting it in holdover and their
+return taking it out; and a step of the engine's clock taken into its
+own `:PTIMe:TIME?`, its alarm lamp lit and its display showing
+`TIME RESET ?`.
+
 ## The interval counter
 
 The FPGA's design is the Z3805A bitstream's, as

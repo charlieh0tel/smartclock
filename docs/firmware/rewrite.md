@@ -2773,16 +2773,16 @@ beside it, each set up alike: `image-diff`, `check-image-diff` alone,
 the longest; `common-gps-fields`, `check-common` and
 `check-gps-fields`, the next longest; and `other-checks`, the rest, so
 that the run takes about as long as `check-image-diff`.
-`IMAGE=z3805a-3543b` is set for the three;
-`check-types`, `check-scpi-tree`, `check-magic-numbers` and
-`check-decompiled` run again with `IMAGE=58503a-3704` and
-`IMAGE=z3801a-3543`, `IMAGE=z3815a-4010`, `IMAGE=z3817a-3752`,
-`IMAGE=z3816a-4001`, `IMAGE=58503b-1.01.04` and `IMAGE=z3805a-1.01.03`, and
-`check-link` runs without `IMAGE`, for the eight,
-as many images at once as the runner has CPUs (`make -j"$(nproc)"`;
-below, "Reproducing"), and `report-decompiled` in a job for each
-of them, the firmware Makefile's `REPORTED_IMAGES` (`make
-reported-images`), each failing if any of its functions fails
+`IMAGE=z3805a-3543b` is set for the three, and a check run for one
+image a step, as `check-types` is, has a step for each other image
+too, its `IMAGE` set: the table below gives the images each check
+holds, and `check-image-checks` fails where `firmware.yml` lacks a
+step for one.
+`check-link` runs without `IMAGE`, as many images at once as the
+runner has CPUs (`make -j"$(nproc)"`; below, "Reproducing"), and
+`report-decompiled` in a job for each image of the firmware Makefile's
+`REPORTED_IMAGES`, the `plan` job's matrix (`make reported-images`),
+each failing if any of its functions fails
 (`58503a-3704.md`, `z3801a-3543.md`, `z3815a-4010.md`,
 `z3817a-3752.md`, `z3816a-4001.md`, `58503b-1.01.04.md` and
 `z3805a-1.01.03.md`, "The function check").  An unfinished image (the

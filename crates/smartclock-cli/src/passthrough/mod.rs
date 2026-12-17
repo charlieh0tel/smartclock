@@ -308,8 +308,14 @@ const LATEST_IN_HEX: &str = "hex here 4 - @ u.";
 const FETCH: &str = "@ u.";
 /// Switches the console to hex, as every number sent is.
 const HEX: &str = "hex";
+/// Prints the console's stack, deepest first, in the current base.
+const STACK: &str = ".s";
 /// The word the relay is defined as.
 const RELAY: &str = "relay";
+/// How the console's prompt starts (`console::at_prompt`).
+const CONSOLE_PROMPT: &[u8] = b"p4th ";
+/// Erases the last character typed at the console.
+const BACKSPACE: u8 = 0x08;
 /// How its definition opens, compiling what follows, and closes, after
 /// the rings' length.
 const DEFINITION_START: &str = "hex : relay [";
@@ -329,11 +335,13 @@ const GPS_COMMANDS_ON: &str = "0 disable_gps_cmds";
 /// gives up.
 const ATTEMPTS: usize = 2;
 
-/// How long after the call the host port changes: a USB adapter's FIFO
-/// can still be sending the call when the write returns, and a change
-/// sooner garbles it.  The relay repeats its `!`, so waiting costs
-/// nothing.
-const CALL_DRAIN: Duration = Duration::from_millis(100);
+/// How long after the call's carriage return the port is listened to
+/// at the console's line before it changes: a console prompt in that
+/// time says the console did not run the call.  It also lets a USB
+/// adapter's FIFO, which can still be sending the call when the write
+/// returns, empty before the change, which would garble it.  The relay
+/// repeats its `!`, so waiting costs nothing.
+const CALL_WAIT: Duration = Duration::from_millis(500);
 /// How long the relay is given to send its `!`.
 const READY_WAIT: Duration = Duration::from_secs(3);
 /// What the relay sends until it is latched.
@@ -357,22 +365,23 @@ struct Plan {
     second: Option<Setting>,
     /// The definition, line by line.
     definition: Vec<String>,
-    /// The call, which never returns.
-    call: String,
+    /// The call's arguments, the first setting's cell and the second's
+    /// or 0, which the line before the call puts on the console's stack.
+    cells: [u32; 2],
+    /// That line.
+    arguments: String,
 }
 
 impl Plan {
     fn new(args: &PassthroughArgs) -> Result<Self> {
         let (first, second) = args.settings()?;
+        let cells = [first.cell, second.map_or(0, |second| second.cell)];
         Ok(Self {
             first,
             second,
             definition: definition(CODE),
-            call: format!(
-                "{HEX} {:X} {:X} {RELAY}",
-                first.cell,
-                second.map_or(0, |second| second.cell)
-            ),
+            cells,
+            arguments: format!("{HEX} {:X} {:X}", cells[0], cells[1]),
         })
     }
 
@@ -435,6 +444,26 @@ fn prompt_alone(line: &str, reply: &str) -> Result<()> {
     ensure!(
         rest.trim().is_empty(),
         "the console answered {line:?} with {reply:?}"
+    );
+    Ok(())
+}
+
+/// Fails unless the console's `stack`, as [`STACK`] printed it, ends with
+/// `cells`.
+fn check_stack(stack: &str, cells: [u32; 2]) -> Result<()> {
+    let body = stack.trim_start().strip_prefix(STACK).unwrap_or(stack);
+    let top: Vec<Option<u32>> = body
+        .split_whitespace()
+        .rev()
+        .take(cells.len())
+        .map(|cell| u32::from_str_radix(cell, 16).ok())
+        .collect();
+    ensure!(
+        top == [Some(cells[1]), Some(cells[0])],
+        "the console's stack ends {:?}, not the call's {:X} {:X}",
+        body.trim(),
+        cells[0],
+        cells[1]
     );
     Ok(())
 }
@@ -537,6 +566,60 @@ fn halt<T: Transport>(port: &mut T, config: &Config) {
     }
 }
 
+/// What the port sends in `wait`, or until `enough` bytes have come.
+fn listen<T: Read>(port: &mut T, wait: Duration, enough: Option<usize>) -> Result<Vec<u8>> {
+    let deadline = Instant::now() + wait;
+    let mut heard = Vec::new();
+    let mut chunk = [0u8; 256];
+    while Instant::now() < deadline && enough.is_none_or(|enough| heard.len() < enough) {
+        let n = port.read(&mut chunk)?;
+        heard.extend_from_slice(&chunk[..n]);
+    }
+    Ok(heard)
+}
+
+/// Put the call's arguments on the console's stack and check them
+/// there, then type the word that runs the relay without the carriage
+/// return that would, and check its echo where the console echoes.
+/// Nothing is run: a word echoed otherwise is erased.
+fn stage<T: Transport>(port: &mut T, plan: &Plan, config: &Config) -> Result<()> {
+    let echoes = {
+        let mut console = Console::reach(&mut *port, &mut crate::report)?;
+        prompt_alone(&plan.arguments, &console.send(&plan.arguments)?)?;
+        let stack = console.send(STACK)?;
+        check_stack(&stack, plan.cells)?;
+        stack.trim_start().starts_with(STACK)
+    };
+    port.write_all(RELAY.as_bytes())?;
+    port.flush()?;
+    if !echoes {
+        return Ok(());
+    }
+    let echo = listen(port, config.timeout, Some(RELAY.len()))?;
+    if echo != RELAY.as_bytes() {
+        port.write_all(&vec![BACKSPACE; RELAY.len().max(echo.len())])?;
+        port.flush()?;
+        bail!(
+            "the console echoed {RELAY:?} as {:?}; erased it",
+            String::from_utf8_lossy(&echo)
+        );
+    }
+    Ok(())
+}
+
+/// Send the carriage return that runs the relay and listen at the
+/// console's line for [`CALL_WAIT`]: what the console answered, if its
+/// prompt came, which says it did not run the call.
+fn call<T: Transport>(port: &mut T) -> Result<Option<String>> {
+    port.write_all(b"\r")?;
+    port.flush()?;
+    let heard = listen(port, CALL_WAIT, None)?;
+    Ok(heard
+        .windows(CONSOLE_PROMPT.len())
+        .any(|window| window == CONSOLE_PROMPT)
+        .then(|| String::from_utf8_lossy(&heard).trim().to_owned()))
+}
+
 /// Whether the relay's `!` arrives within [`READY_WAIT`].
 fn ready<T: Read>(port: &mut T) -> Result<bool> {
     let deadline = Instant::now() + READY_WAIT;
@@ -574,7 +657,12 @@ fn dry_run_text(plan: &Plan) -> String {
          5. `{LATEST_IN_HEX}` and `<entry> {CODE_SLOT} + {FETCH}` for its code, read back with \
          `rd` as read-memory reads.  A bad reply or a difference: `{GPS_COMMANDS_ON}`, `halt`, \
          and once more from 1; a second failure stops the run.\n\
-         6. `{}`, which never returns.  The port then moves to {}, and at the relay's `!` a \
+         6. `{}`, answered by the prompt alone, then `{STACK}`, whose last two numbers must be \
+         those.  Otherwise `{GPS_COMMANDS_ON}`, `halt`, and the run stops.\n\
+         7. `{RELAY}`, and where the console echoes, its echo checked before the carriage \
+         return that runs it; an echo that differs is erased, then as in 6.  A console prompt \
+         after the carriage return means it did not run: as in 6.\n\
+         8. The relay never returns.  The port then moves to {}, and at the relay's `!` a \
          0x00 latches it, `ready` is printed and the command exits.  With no `!`, a break for \
          each setting ends the relay, the last resetting the unit.\n\n\
          The relay runs at {} on the GPS engine's port and the host's; {then}.  Otherwise only \
@@ -587,7 +675,7 @@ fn dry_run_text(plan: &Plan) -> String {
             .map(|line| format!("    {line}"))
             .collect::<Vec<_>>()
             .join("\n"),
-        plan.call,
+        plan.arguments,
         plan.first,
         plan.first,
     )
@@ -625,13 +713,26 @@ pub(crate) fn run<P: Line>(
             bail!("the relay was not defined: {e:#}; nothing was started");
         }
     }
-    port.write_all(plan.call.as_bytes())?;
-    port.write_all(b"\r")?;
-    port.flush()?;
-    std::thread::sleep(CALL_DRAIN);
-    // Once the call is out the relay may be running, so any failure from
-    // here ends it.
-    let latched = latch(&mut port, plan.first).and_then(|answered| {
+    if let Err(e) = stage(&mut port, &plan, &config) {
+        quit_console(&mut port, &config)
+            .with_context(|| format!("after the call was not made: {e:#}"))?;
+        bail!("the relay's call was not made: {e:#}; nothing was started");
+    }
+    // Once the call's carriage return is out the relay may be running,
+    // so any failure from here ends it.
+    let latched = match call(&mut port) {
+        Ok(Some(answer)) => {
+            quit_console(&mut port, &config)
+                .with_context(|| format!("after the console answered the call: {answer:?}"))?;
+            bail!(
+                "the console answered the relay's call with {answer:?}, so did not run it; \
+                 nothing was started"
+            );
+        }
+        Ok(None) => latch(&mut port, plan.first),
+        Err(e) => Err(e),
+    }
+    .and_then(|answered| {
         ensure!(
             answered,
             "no {:?} from the relay at {}",

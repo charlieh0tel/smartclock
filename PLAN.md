@@ -1017,7 +1017,10 @@ is written outside the dictionary, and a reset undoes it.  The source,
 `crates/smartclock-cli/src/passthrough/relay.s`, is checked in beside
 the bytes the CLI embeds, and `make check-relay` holds them together;
 the Forth definition is generated from the bytes and read back before
-the call.  The relay finds the host port at run time (DUART channel B,
+the call, and the call is checked before the carriage return that runs
+it: its arguments on the console's stack, its word by its echo where
+the console echoes, since a call garbled on the line can run the relay
+at a setting the host never asked for.  The relay finds the host port at run time (DUART channel B,
 or the SCI) instead of by model, but only the models it is proven on,
 by the EEPROM's model, are started: the 58503A, Z3801A, Z3805A and
 Z3816A.  Any other, the 58503B, whose engine port is an MC6850, among

@@ -461,7 +461,14 @@ its GPS engine's port, so a tool on the host can talk to the engine
 through the closed unit.  It defines a small machine-code word,
 `relay`, in the pForth console, checks it by reading it back, and
 calls it; at the relay's first answer it prints `ready` and exits,
-and the port is the engine's.  Stop the port's daemon first.  Without
+and the port is the engine's.  The call is checked before the
+carriage return that runs it: its two arguments on the console's
+stack, with `.s`, and the word `relay` by its echo where the console
+echoes (the 58503A's, the Z3805A's and the Z3816A's; not the
+Z3801A's).  A console prompt after the carriage return means the
+console did not run it.  Each of these stops the run with nothing
+started, a mistyped word erased first, and leaves the console with
+`halt`.  Stop the port's daemon first.  Without
 `--start` and `--serial` it is a dry run that prints what it would
 send:
 

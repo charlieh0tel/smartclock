@@ -333,14 +333,15 @@ address-tables:
 
 # Fail if docs/firmware/rewrite.md's table of the checks each image has,
 # between its markers, is not what this Makefile runs each check for
-# (tools/firmware/image_checks.py), or if image_checks.py fails its own
-# tests; image-checks rewrites it.
+# (tools/firmware/image_checks.py), if .github/workflows/firmware.yml
+# does not run a check for an image the table marks, or if
+# image_checks.py fails its own tests; image-checks rewrites it.
 check-image-checks:
-	python3 $(ROOT)/tools/firmware/test_image_checks.py
-	python3 -I $(ROOT)/tools/firmware/image_checks.py
+	uv run -q $(ROOT)/tools/firmware/test_image_checks.py
+	uv run -q $(ROOT)/tools/firmware/image_checks.py
 
 image-checks:
-	python3 -I $(ROOT)/tools/firmware/image_checks.py --write
+	uv run -q $(ROOT)/tools/firmware/image_checks.py --write
 
 # Fail if a board file's chip-select attachments (boards/*.toml) are not
 # what its images' reset code programs (boards/README.md), if a

@@ -2882,7 +2882,8 @@ for its group's images, a target run once for the images its
 variable names, and `check-common` for each image whose export
 includes `common/`.  An image's document cites this table rather than
 list its checks.  `check-image-checks` fails while the table is not
-what the Makefile gives, and `make image-checks` rewrites it
+what the Makefile gives, or while `firmware.yml` does not run a check
+for an image the table marks, and `make image-checks` rewrites it
 (`tools/firmware/image_checks.py`).
 
 <!-- image_checks.py -->
@@ -2931,9 +2932,9 @@ On an `ubuntu-26.04` runner each of the three installs `gcc-m68k-linux-gnu` (gcc
 `binutils-m68k-linux-gnu`, `clang-21`, which `check-magic-numbers`
 parses the C with, and the FPGA checks' Icarus Verilog, Yosys and
 poppler-utils, from the archive and uv 0.13.2 through
-`astral-sh/setup-uv`, whose cache holds mc683xx 0.9.1 and Capstone
-5.0.9, each tool's inline dependencies, pinned in the scripts, keyed
-on `tools/firmware/*.py`.  26.04,
+`astral-sh/setup-uv`, whose cache holds mc683xx 0.9.1, Capstone
+5.0.9 and PyYAML 6.0.3, each tool's inline dependencies, pinned in
+the scripts, keyed on `tools/firmware/*.py`.  26.04,
 not 24.04, for gcc 15, the one the C is developed with; 24.04's gcc 13
 gives the same figures.  It did not until the C stopped depending on
 what gcc happened to do: the condition codes before an asm statement
@@ -2987,7 +2988,7 @@ workflow's steps, guards the step with the same script:
 
 Tools: Ghidra 12.1.4 (only to export again), `git-lfs` for the archive;
 `m68k-linux-gnu-gcc` and binutils; `clang-format`; Python 3.12+ with uv
-(mc683xx, Capstone); Rust (`cargo`, for `smartclock-cli dump-scpi`).
+(mc683xx, Capstone, PyYAML); Rust (`cargo`, for `smartclock-cli dump-scpi`).
 The checks need no Ghidra: the export is checked in.
 
     make -C third_party/firmware check-types IMAGE=z3805a-3543b

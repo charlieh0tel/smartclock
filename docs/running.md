@@ -499,7 +499,10 @@ held from the server's answer that it set it.
 After `ready` the tool that talks to the engine opens the port itself,
 and a serial server does not keep the line from one connection to the
 next: ser2net sets its configured settings for each, and sredird, one
-process a connection, puts the device back as it found it.  So that
+process a connection, puts the device back as it found it.  A sredird
+started while the last connection's still holds its lock file exits
+at once, closing the new connection, so a tool that connects the
+moment `passthrough` exits may have to connect again.  So that
 tool sets the relay's setting itself, and sends the break that moves
 both ports to a second one; an RFC 2217 client does both, pyserial's
 `rfc2217://` URLs among them.  A plain TCP connection, or a local

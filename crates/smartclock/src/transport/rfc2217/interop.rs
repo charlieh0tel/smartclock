@@ -260,6 +260,15 @@ fn connect_unset(port: u16) -> TcpStream {
     stream
 }
 
+/// Wait for a server to remove its lock file at `path`.
+fn gone(path: &Path) {
+    let deadline = Instant::now() + START;
+    while path.exists() && Instant::now() < deadline {
+        std::thread::sleep(READ_TIMEOUT);
+    }
+    assert!(!path.exists(), "{} is still there", path.display());
+}
+
 /// Say why a test did nothing.
 fn skip(missing: &str) {
     eprintln!("skipped: {missing} is not installed");
@@ -413,7 +422,9 @@ fn sredird_takes_a_break_and_starts_each_connection_at_the_devices_own() {
     );
     drop(transport);
     // Each connection is its own sredird, which puts the device back as
-    // it found it.
+    // it found it, and one started while the last still holds the lock
+    // file exits at once, closing its connection.
+    gone(&lock.0);
     let _next = connect_unset(port);
     terminal.expect(&before);
 }
@@ -424,12 +435,10 @@ fn pyserial_sets_the_line_and_passes_bytes() {
         return skip("python3 with pyserial");
     }
     let mut terminal = Terminal::new();
-    let port = free_port();
     let mut child = Command::new("python3")
         .arg("-I")
         .arg(script("pyserial_server.py"))
         .arg(&terminal.path)
-        .arg(port.to_string())
         .stdout(Stdio::piped())
         .spawn()
         .expect("python3 runs");
@@ -438,6 +447,12 @@ fn pyserial_sets_the_line_and_passes_bytes() {
         .read_line(&mut listening)
         .expect("the server starts");
     let _server = Child(child);
+    // The server picks its own port: one picked here and freed for it
+    // could be taken by another process before it bound it.
+    let port: u16 = listening
+        .strip_prefix("listening ")
+        .and_then(|port| port.trim().parse().ok())
+        .unwrap_or_else(|| panic!("the server did not start: {listening:?}"));
     // 8N1 throughout: pyserial fails to set seven data bits on a
     // pseudo-terminal (tcsetattr refuses it) and drops the connection.
     let mut transport = exercise(port, &mut terminal, Framing::EightNone);

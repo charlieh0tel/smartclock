@@ -456,8 +456,8 @@ void poll_monitor(void) {
         return;
       }
       if (poll_monitor_result == GPS_RESULT_SUCCESS) {
-        gps.poll_monitor_query = gps_script_next_sendable(
-            gps.poll_monitor_query, poll_monitor_queries);
+        gps.poll_monitor_query =
+            monitor_query_next(gps.poll_monitor_query, poll_monitor_queries);
       }
       break;
     default:
@@ -581,7 +581,7 @@ static void gps_receiver_command_monitor(void) {
         case GPS_RESULT_SUCCESS:
         case GPS_RESULT_REJECT:
         case GPS_RESULT_TIMEOUT:
-          gps.command_monitor_query = gps_script_next_sendable(
+          gps.command_monitor_query = monitor_query_next(
               gps.command_monitor_query, command_monitor_queries);
           break;
         default:

@@ -102,7 +102,7 @@ static bool monitors_period_up(uint16_t* count, uint16_t period) {
  * (0x33dc4).  The 58503A 3704's but for the heartbeat on OP6, as the
  * Z3815A 4010's (0x33e5e); the GPS 1PPS's failure reported after 12289
  * checks (0x33ec0), where the 58503A's waits 513; and no
- * gps_pps_unset_flag to withhold it (0x33ece).  Both 1PPS tests read one
+ * gps_pps_reference_lost to withhold it (0x33ece).  Both 1PPS tests read one
  * result, D5 in the image: the last check's of either, and before any
  * its caller's (docs/firmware/quirks.md). */
 void hmon_task(void) {

@@ -11,14 +11,14 @@ void duart_test_rx_a(void) {
 }
 
 /* The loopback test on channel A, the GPS engine's, what comes back
- * kept at loopback_received_a (0x1e3a8). */
+ * kept at duarta_loopback_received (0x1e3a8). */
 void duart_loopback_test_a(void) {
   const duart_loopback_channel channel = {
       &duart.a,     &duart_shadow.mr2a,    IMR_RXRDYA | IMR_TXRDYA,
       &duarta.held, &duarta.loopback_test, SELFTEST_UART_CHANNEL_A_TIMEOUT,
   };
 
-  duart_loopback_test(&channel, loopback_received_a);
+  duart_loopback_test(&channel, duarta_loopback_received);
 }
 
 /* Reads a byte from the GPS receiver's ring on DUART channel A, waiting

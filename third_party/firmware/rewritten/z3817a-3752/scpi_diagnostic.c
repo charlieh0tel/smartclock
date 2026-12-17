@@ -1185,7 +1185,7 @@ int32_t scpi_set_DIAGnostic_ROSCillator_LTIMe_INIT(void* parameters,
                                                    scpi_call* call) {
   const scpi_diagnostic_numeric* given = parameters;
 
-  pllc_request_b(&scpi_action_DIAGnostic_ROSCillator_LTIMe_INIT, 0,
+  pllc_request_b(&scpi_action_loop_time_init, 0,
                  scpi_input_source(call->input));
   scpi_numeric_set(&scpi_param_DIAGnostic_ROSCillator_LTIMe_INIT, 0,
                    given->kind, given->bound, given->real_bits, 0,
@@ -1279,8 +1279,8 @@ int32_t scpi_set_DIAGnostic_ROSCillator_TCO(void* parameters, void* response,
                                             scpi_call* call) {
   const scpi_diagnostic_indexed_numeric* given = parameters;
 
-  scpi_numeric_set(&scpi_param_DIAGnostic_ROSCillator_TCO, given->index,
-                   given->given.kind, given->given.bound,
+  scpi_numeric_set(&scpi_param_DIAGnostic_ROSCillator_TCOefficient,
+                   given->index, given->given.kind, given->given.bound,
                    given->given.real_bits, 0, scpi_input_source(call->input));
   return 0;
 }
@@ -1292,8 +1292,8 @@ int32_t scpi_query_DIAGnostic_ROSCillator_TCO(void* parameters, void* response,
   float* coefficient = response;
 
   *coefficient =
-      scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_TCO, given->index,
-                       given->given.kind, given->given.bound);
+      scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_TCOefficient,
+                       given->index, given->given.kind, given->given.bound);
   return 0;
 }
 

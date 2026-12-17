@@ -1566,7 +1566,7 @@ primary	function	identical	exact	0x4fd5c	gps_status_alternate	applications/gps/r
 primary	function	relocated	masked	0x4fd62	command_monitor_init	applications/gps/receiver	66	0x520a0	66		
 primary	function	relocated	masked	0x4fda4	command_monitor	applications/gps/receiver	56	0x520e2	56		
 primary	function	relocated	masked	0x50102	poll_monitor	unassigned/unknown	258	0x52440	258		
-primary	function	relocated	masked	0x50204	gps_script_next_sendable	unassigned/unknown	90	0x52542	90		
+primary	function	relocated	masked	0x50204	monitor_query_next	unassigned/unknown	90	0x52542	90		
 primary	function	relocated	masked	0x5025e	gps_debug_print	unassigned/unknown	22	0x5259c	22		
 primary	function	relocated	masked	0x50274	gps_response_reset	applications/gps/oncore	18	0x525b2	18		
 primary	function	relocated	masked	0x50286	gps_response_lookup	applications/gps/oncore	70	0x525c4	70		
@@ -2218,7 +2218,7 @@ primary	label	identical	references	0x57e23	oncore_extension_8_field_codes	data	2
 primary	label	identical	references	0x57e25	oncore_raim_field_codes	data	20	0x5a1d3	20		
 primary	label	identical	references	0x57e39	oncore_raim_8_field_codes	data	17	0x5a1e7	17		
 primary	label	identical	references	0x57e4a	oncore_corrections_field_codes	data	12	0x5a1f8	12		
-primary	label	identical	references	0x57e56	oncore_leap_status_field_codes	data	6	0x5a204	6		
+primary	label	identical	references	0x57e56	oncore_leap_second_field_codes	data	6	0x5a204	6		
 primary	label	identical	references	0x57e5c	oncore_user_datum_field_codes	data	6	0x5a20a	6		
 primary	label	identical	references	0x57e62	oncore_almanac_field_codes	data	2	0x5a210	2		
 primary	label	identical	references	0x57e64	oncore_receiver_id_field_codes	data	11	0x5a212	11		

@@ -414,10 +414,10 @@ void diag_bypass_oven_warmup(void) { oven_warmup_bypass(); }
 void diag_duart_debug(void) {
   printf("DUART counter test count (high F8CC, low F532): %04X\r\n",
          duart_counter_reading);
-  loopback_received_a[sizeof loopback_received_a - 1] = 0;
-  printf("DUARTA in string: %s\r\n", loopback_received_a);
-  loopback_received_b[sizeof loopback_received_b - 1] = 0;
-  printf("DUARTB in string: %s\r\n", loopback_received_b);
+  duarta_loopback_received[sizeof duarta_loopback_received - 1] = 0;
+  printf("DUARTA in string: %s\r\n", duarta_loopback_received);
+  duartb_loopback_received[sizeof duartb_loopback_received - 1] = 0;
+  printf("DUARTB in string: %s\r\n", duartb_loopback_received);
 }
 
 /* Defines every diagnostic word, diag_words' entries up to the one

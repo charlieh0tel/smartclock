@@ -517,7 +517,7 @@ static bool monitors_pps_checkable(void) {
 
 /* Checks the GPS 1PPS by the pulses the GPT has counted, reporting it
  * dead, at the wrong frequency, or back; returns 0 when it could not
- * check (0x238d0).  A gate found good clears gps_pps_unset_flag too. */
+ * check (0x238d0).  A gate found good clears gps_pps_reference_lost too. */
 uint8_t gps_pps_check(void) {
   /* The GPS 1PPS monitor: the GPT's pulse accumulator counts its
    * rising edges (PACTL's PAEN and PEDGE, MC68331UM D.2.7); each check
@@ -584,7 +584,7 @@ uint8_t gps_pps_check(void) {
         dead = 0;
       }
       gps_pps_unconfirmed = 0;
-      gps_pps_unset_flag = 0;
+      gps_pps_reference_lost = 0;
     }
   } else if (gps_pps_gate < PPS_GATE) {
     gps_pps_dead = dead;
@@ -694,7 +694,7 @@ void hmon_channel_step(void) {
 void gps_pps_monitor_reset(void) {
   gps_pps_skipped_checks = 0;
   gps_pps_unconfirmed = 0;
-  gps_pps_unset_flag = 0;
+  gps_pps_reference_lost = 0;
   gps_pps_dead = 0;
   gps_pps_counting = 0;
 }
@@ -726,7 +726,7 @@ static bool monitors_period_up(uint16_t* count, uint16_t period) {
  * checks the EFC and writes the lamps, blinking, and when asked
  * (0x23b88).  The GPS 1PPS's failure is the GPS reference's, while its
  * record is valid (gps.references[0].valid 1), and is withheld while
- * gps_pps_unset_flag, which nothing sets, is.  Both 1PPS tests read one
+ * gps_pps_reference_lost, which nothing sets, is.  Both 1PPS tests read one
  * result, D5 in the image: the last check's of either, and before any
  * its caller's (docs/firmware/quirks.md). */
 void hmon_task(void) {
@@ -789,7 +789,7 @@ void hmon_task(void) {
         }
       } else if (gps_dead_checks < GPS_PPS_FAILED_CHECKS) {
         gps_dead_checks++;
-      } else if (gps_pps_unconfirmed == 0 && gps_pps_unset_flag == 0 &&
+      } else if (gps_pps_unconfirmed == 0 && gps_pps_reference_lost == 0 &&
                  !gps_failure) {
         status_happening(STATUS_GPS_PPS_FAILURE_SET);
         gps_failure = true;

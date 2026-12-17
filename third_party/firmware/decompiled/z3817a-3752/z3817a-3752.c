@@ -4939,7 +4939,7 @@ extern float powers_of_ten_float_21[43]; /* 000434dc */
 extern scpi_numeric_param * nv_numeric_params[23]; /* 00043bda */
 extern scpi_setting_param * nv_setting_params[19]; /* 00043c36 */
 extern char model_default_text[7]; /* 00043e76 */
-extern char nv_tag_text[3]; /* 00043e7d */
+extern char identification_tag[3]; /* 00043e7d */
 extern scpi_numeric_param scpi_param_SOURce_GPSystem_INITial_DATE; /* 00044256 */
 extern scpi_numeric_param scpi_param_SOURce_GPSystem_INITial_TIME; /* 0004429e */
 extern scpi_numeric_param scpi_param_SOURce_GPSystem_INITial_POSition_latitude; /* 000442d2 */
@@ -4975,7 +4975,7 @@ extern scpi_setting_param scpi_param_SOURce_ROSCillator_HOLDover_LIMit_STATe; /*
 extern scpi_setting_param scpi_param_DOUGlas_STATe_POWerup; /* 000448b4 */
 extern scpi_numeric_param scpi_param_SOURce_ROSCillator_LIMit_THReshold; /* 000448e0 */
 extern scpi_numeric_param scpi_param_SOURce_ROSCillator_HOLDover_LIMit_THReshold; /* 0004491c */
-extern scpi_numeric_param scpi_param_DIAGnostic_ROSCillator_TCO; /* 00044968 */
+extern scpi_numeric_param scpi_param_DIAGnostic_ROSCillator_TCOefficient; /* 00044968 */
 extern scpi_numeric_param scpi_param_DIAGnostic_ROSCillator_EFControl_DADC; /* 000449a4 */
 extern scpi_numeric_param scpi_param_DIAGnostic_ROSCillator_EFControl_ASLOPe; /* 000449e0 */
 extern scpi_numeric_param scpi_param_DIAGnostic_ROSCillator_EFControl_BSLOPe; /* 00044a1c */
@@ -5029,7 +5029,7 @@ extern scpi_action_param scpi_action_SYSTem_PRESet; /* 00045dc6 */
 extern scpi_action_param scpi_action_SER1_PRESet; /* 00045dcc */
 extern scpi_action_param scpi_action_STATus_PRESet; /* 00045dd2 */
 extern scpi_action_param scpi_action_SOURce_PTIMe_LEAPsecond_ACCumulated_CALCulate; /* 00045dd8 */
-extern scpi_action_param scpi_action_DIAGnostic_ROSCillator_LTIMe_INIT; /* 00045dde */
+extern scpi_action_param scpi_action_loop_time_init; /* 00045dde */
 extern scpi_action_param scpi_action_DIAGnostic_REFerence_CPORt; /* 00045de4 */
 extern char ptest_log_predicted_unavailable[30]; /* 00047b69 */
 extern char ptest_log_measured_unavailable[30]; /* 00047b87 */
@@ -8536,6 +8536,7 @@ __asm__(".set holdover_seconds, 0x0010258b");
 __asm__(".set holdover_ti_largest, 0x0010258c");
 __asm__(".set holdover_ti_mean, 0x00102586");
 __asm__(".set huge_value, 0x00067032");
+__asm__(".set identification_tag, 0x00043e7d");
 __asm__(".set idle_loops, 0x00103ef6");
 __asm__(".set idle_loops_last_second, 0x00103e8e");
 __asm__(".set idn_model, 0x001024b6");
@@ -8709,7 +8710,6 @@ __asm__(".set nv_settings, 0x001023d2");
 __asm__(".set nv_settings_defaulted, 0x001024b0");
 __asm__(".set nv_settings_defaults, 0x0004146e");
 __asm__(".set nv_slot, 0x001024b1");
-__asm__(".set nv_tag_text, 0x00043e7d");
 __asm__(".set object_name_text, 0x00102c0b");
 __asm__(".set offset_step, 0x00100dd2");
 __asm__(".set offset_step_pending, 0x00100dcd");
@@ -8842,7 +8842,6 @@ __asm__(".set sci_settings_defaults, 0x0004153a");
 __asm__(".set sci_status_conditions, 0x0004030e");
 __asm__(".set scpi_action_DIAGnostic_PTIMe_TINTerval, 0x00045d90");
 __asm__(".set scpi_action_DIAGnostic_REFerence_CPORt, 0x00045de4");
-__asm__(".set scpi_action_DIAGnostic_ROSCillator_LTIMe_INIT, 0x00045dde");
 __asm__(".set scpi_action_SER1_PRESet, 0x00045dcc");
 __asm__(".set scpi_action_SOURce_GPSystem_POSition, 0x00045dba");
 __asm__(".set scpi_action_SOURce_PTIMe_LEAPsecond_ACCumulated_CALCulate, 0x00045dd8");
@@ -8853,6 +8852,7 @@ __asm__(".set scpi_action_SOURce_ROSCillator_HOLDover_RECovery_LIMit_IGNore, 0x0
 __asm__(".set scpi_action_STATus_PRESet, 0x00045dd2");
 __asm__(".set scpi_action_SYSTem_PON, 0x00045dc0");
 __asm__(".set scpi_action_SYSTem_PRESet, 0x00045dc6");
+__asm__(".set scpi_action_loop_time_init, 0x00045dde");
 __asm__(".set scpi_action_self_test, 0x00045da8");
 __asm__(".set scpi_action_temporary_hold, 0x00045da2");
 __asm__(".set scpi_alarm_text, 0x001031d0");
@@ -8886,7 +8886,7 @@ __asm__(".set scpi_param_DIAGnostic_ROSCillator_PTESt_MODE, 0x00044ac0");
 __asm__(".set scpi_param_DIAGnostic_ROSCillator_PTESt_PTHR, 0x00044ba6");
 __asm__(".set scpi_param_DIAGnostic_ROSCillator_PTESt_TTHR, 0x00044b5a");
 __asm__(".set scpi_param_DIAGnostic_ROSCillator_PTESt_TYPE, 0x00044ade");
-__asm__(".set scpi_param_DIAGnostic_ROSCillator_TCO, 0x00044968");
+__asm__(".set scpi_param_DIAGnostic_ROSCillator_TCOefficient, 0x00044968");
 __asm__(".set scpi_param_DIAGnostic_ROSCillator_TYPE, 0x000451ac");
 __asm__(".set scpi_param_DIAGnostic_SER1_RESTricted, 0x00044fbc");
 __asm__(".set scpi_param_DIAGnostic_SYSTem_DOUTput, 0x0004479c");
@@ -33872,7 +33872,7 @@ __asm__(
    A1 void *buffers, D2 short count.
    read */
 
-__regcall void qspi_device_read(char device /* d0 */,void *buffers /* a1 */,int16_t count /* d2 */)
+__regcall void qspi_transfer_raw(char device /* d0 */,void *buffers /* a1 */,int16_t count /* d2 */)
 
 {
   qspi_acquire();
@@ -33891,10 +33891,10 @@ __regcall void qspi_device_read(char device /* d0 */,void *buffers /* a1 */,int1
 
 #endif
 __asm__(
-	"	.globl qspi_device_read\n"
-	"	.type qspi_device_read, @function\n"
-	"	.pushsection .text.qspi_device_read.2fb2e,\"ax\",@progbits\n"
-	"qspi_device_read:\n"
+	"	.globl qspi_transfer_raw\n"
+	"	.type qspi_transfer_raw, @function\n"
+	"	.pushsection .text.qspi_transfer_raw.2fb2e,\"ax\",@progbits\n"
+	"qspi_transfer_raw:\n"
 	"	movem.l %a1/%d0,-(%sp)\n"
 	"	jsr (qspi_acquire:w,%pc)\n"
 	"	movem.l (%sp)+,%d0/%a1\n"
@@ -33917,10 +33917,10 @@ __asm__(
 	"	tst.b (__ghidra_1039b4).l\n"
 	"	bne.b .Lg_2fb72\n"
 	"	rts\n"
-	"	.size qspi_device_read, .-qspi_device_read\n"
+	"	.size qspi_transfer_raw, .-qspi_transfer_raw\n"
 	"	.popsection\n"
 );
-/* qspi_device_read takes its arguments in registers: no binding, so C cannot call it */
+/* qspi_transfer_raw takes its arguments in registers: no binding, so C cannot call it */
 
 /* 0002fb7c */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */

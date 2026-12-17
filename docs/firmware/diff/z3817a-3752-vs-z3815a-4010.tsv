@@ -1747,7 +1747,7 @@ primary	function	identical	exact	0x54c28	satellite_compare	applications/screen	5
 primary	function	relocated	masked	0x54c5c	satellite_status_list	applications/screen	552	0x4fb88	552		
 primary	function	relocated	masked	0x54e84	format_satellite_number	applications/screen	52	0x4fdb0	52		
 primary	function	identical	exact	0x54eb8	mark_flag	applications/screen	22	0x4fde4	22		
-primary	function	missing		0x54ece	format_carrier_to_noise	applications/screen	68				
+primary	function	missing		0x54ece	format_level	applications/screen	68				
 primary	function	changed	similar	0x54f12	format_satellite_cell	applications/screen	162	0x4fe2c	152	0.953	44 -> 42 instructions: 16 replaced, 0 inserted, 2 deleted; strings removed: '      ', 'Isolat'; first: braw L+160 -> braw L+150 | subql #8,%d0; bhiw L+88 -> subql #7,%d0; bhiw L+86 | orib #18,%a2@; orib #34,%a2@+ -> orib #16,%a0@; orib #32,%a0@+
 primary	function	changed	similar	0x54fb4	status_screen_height	applications/screen	158	0x4fec4	208	0.878	43 -> 55 instructions: 11 replaced, 12 inserted, 0 deleted; calls added: %a2@, sprintf; calls removed: %a3@; strings added: '%-8s %s'; first: moveal %fp@(8),%a2; moveal #sprintf,%a3 -> moveal %fp@(8),%a3; moveal #sprintf,%a2 | moveal %a2@(340),%a0 -> moveal %a3@(340),%a0 | bnes L+50 -> bnes L+96
 primary	function	relocated	masked	0x55052	format_si	applications/screen	396	0x4ff94	396		

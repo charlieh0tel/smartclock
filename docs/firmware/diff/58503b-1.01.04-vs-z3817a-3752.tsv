@@ -721,7 +721,7 @@ primary	function	identical	exact	0x2f9ca	qspi_open	unassigned/device	4	0x2ef8e	4
 primary	function	relocated	masked	0x2f9ce	qspi_init	unassigned/device	112	0x2ef92	112		
 primary	function	relocated	masked	0x2fa3e	qspi_isr	devices/qspi	158	0x2f002	158		
 primary	function	relocated	masked	0x2fadc	primary_user_65	unassigned/exception	82	0x2f0a0	82		
-primary	function	missing		0x2fb2e	qspi_device_read	unassigned/device	78				
+primary	function	missing		0x2fb2e	qspi_transfer_raw	unassigned/device	78				
 primary	function	relocated	masked	0x2fb7c	qspi_device_write	unassigned/device	28	0x2f140	28		
 primary	function	relocated	masked	0x2fb98	qspi_write	devices/qspi	32	0x2f15c	32		
 primary	function	relocated	masked	0x2fbb8	qspi_read	devices/qspi	32	0x2f17c	32		
@@ -2038,7 +2038,7 @@ primary	piece	identical	exact	0x434dc	piece_434dc	applications/scpi/validators	8
 primary	label	relocated	references	0x43bda	nv_numeric_params	data	92	0x4308a	92		
 primary	label	relocated	references	0x43c36	nv_setting_params	data	76	0x430e6	76		
 primary	label	changed	references	0x43e76	model_default_text	data	7	0x43326	7	0.143	6 of 7 bytes differ, 6 outside pointers, first at +0
-primary	label	changed	references	0x43e7d	nv_tag_text	data	3	0x4332d	3	0.000	3 of 3 bytes differ, 3 outside pointers, first at +0
+primary	label	changed	references	0x43e7d	identification_tag	data	3	0x4332d	3	0.000	3 of 3 bytes differ, 3 outside pointers, first at +0
 primary	label	relocated	references	0x44256	scpi_param_SOURce_GPSystem_INITial_DATE	data	44	0x43708	44		
 primary	label	relocated	references	0x4429e	scpi_param_SOURce_GPSystem_INITial_TIME	data	44	0x43750	44		
 primary	label	relocated	references	0x442d2	scpi_param_SOURce_GPSystem_INITial_POSition_latitude	data	44	0x43784	44		
@@ -2074,7 +2074,7 @@ primary	label	relocated	references	0x44898	scpi_param_SOURce_ROSCillator_HOLDove
 primary	label	relocated	references	0x448b4	scpi_param_DOUGlas_STATe_POWerup	data	28	0x43d94	28		
 primary	label	relocated	references	0x448e0	scpi_param_SOURce_ROSCillator_LIMit_THReshold	data	44	0x43dc0	44		
 primary	label	relocated	references	0x4491c	scpi_param_SOURce_ROSCillator_HOLDover_LIMit_THReshold	data	44	0x43dfc	44		
-primary	label	relocated	references	0x44968	scpi_param_DIAGnostic_ROSCillator_TCO	data	44	0x43e48	44		
+primary	label	relocated	references	0x44968	scpi_param_DIAGnostic_ROSCillator_TCOefficient	data	44	0x43e48	44		
 primary	label	relocated	references	0x449a4	scpi_param_DIAGnostic_ROSCillator_EFControl_DADC	data	44	0x43e84	44		
 primary	label	relocated	references	0x449e0	scpi_param_DIAGnostic_ROSCillator_EFControl_ASLOPe	data	44	0x43eb8	44		
 primary	label	relocated	references	0x44a1c	scpi_param_DIAGnostic_ROSCillator_EFControl_BSLOPe	data	44	0x43eec	44		
@@ -2131,7 +2131,7 @@ primary	label	relocated	references	0x45dc6	scpi_action_SYSTem_PRESet	data	6	0x45
 primary	label	relocated	references	0x45dcc	scpi_action_SER1_PRESet	data	6	0x45b0e	6		
 primary	label	relocated	references	0x45dd2	scpi_action_STATus_PRESet	data	6	0x45b14	6		
 primary	label	relocated	references	0x45dd8	scpi_action_SOURce_PTIMe_LEAPsecond_ACCumulated_CALCulate	data	6	0x45b1a	6		
-primary	label	relocated	references	0x45dde	scpi_action_DIAGnostic_ROSCillator_LTIMe_INIT	data	6	0x45b20	6		
+primary	label	relocated	references	0x45dde	scpi_action_loop_time_init	data	6	0x45b20	6		
 primary	label	missing		0x45de4	scpi_action_DIAGnostic_REFerence_CPORt	data	6				
 primary	piece	missing		0x45de4	piece_45de4	applications/pll/pll_scpi	6				
 primary	label	identical	references	0x47b69	ptest_log_predicted_unavailable	data	30	0x47919	30		

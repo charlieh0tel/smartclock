@@ -12066,7 +12066,7 @@ void satellite_status_list
                ,gps_visibility_record *visibility,satellite_list_entry *list,uint8_t *count);
 void format_satellite_number(char satellite,char *text);
 bool mark_flag(char flag,char *text);
-void format_carrier_to_noise(int16_t level,char *text);
+void format_level(int16_t level,char *text);
 void format_satellite_cell(satellite_cell cell,char *text);
 void status_screen_height(status_snapshot_record *snapshot,char *line);
 void format_si(double value,char resolution,uint8_t digits,char *unit,char *text);
@@ -40325,7 +40325,7 @@ __asm__(".set sci_scpi_write, sci_scpi_write_loop");
 /* mark_flag: rewritten in screen.c */
 
 /* 00054ece */
-/* format_carrier_to_noise: rewritten in screen.c */
+/* format_level: rewritten in screen.c */
 
 /* 00054f12 */
 /* format_satellite_cell: rewritten in screen.c */

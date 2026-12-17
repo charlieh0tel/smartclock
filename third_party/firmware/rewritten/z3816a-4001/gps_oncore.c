@@ -624,7 +624,7 @@ uint8_t* oncore_user_datum_message(uint8_t* cursor, uint8_t* record) {
 
 /* Decodes @@Gj, the leap second pending status (0x55e5c). */
 uint8_t* oncore_leap_second_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_leap_status_field_codes);
+  return oncore_decode_fields(cursor, record, oncore_leap_second_field_codes);
 }
 
 /* Decodes @@Ea, the eight-channel @@Ba: the engine has eight channels,

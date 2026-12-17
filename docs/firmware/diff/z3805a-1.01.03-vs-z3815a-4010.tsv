@@ -1747,7 +1747,7 @@ primary	function	identical	exact	0x54c28	satellite_compare	applications/screen	5
 primary	function	changed	similar	0x54c5c	satellite_status_list	applications/screen	552	0x4acfe	618	0.882	196 -> 210 instructions: 52 replaced, 20 inserted, 6 deleted; calls added: count_bits; calls removed: %a0@; first: moveal %fp@(12),%a3 -> moveb %fp@(8),%d7; moveal %fp@(12),%a2 | moveal %fp@(24),%a2; movel #count_bits,%d7 -> moveal %fp@(24),%a3 | lsll #3,%d0; addl %a2,%d0 -> movel %d0,%d1; lsll #2,%d0
 primary	function	relocated	masked	0x54e84	format_satellite_number	applications/screen	52	0x4af68	52		
 primary	function	identical	exact	0x54eb8	mark_flag	applications/screen	22	0x4af9c	22		
-primary	function	relocated	masked	0x54ece	format_carrier_to_noise	applications/screen	68	0x4afb2	68		
+primary	function	relocated	masked	0x54ece	format_level	applications/screen	68	0x4afb2	68		
 primary	function	changed	fuzzy	0x54f12	format_satellite_cell	applications/screen	162	0x4aff6	162	1.000	44 -> 44 instructions: 2 replaced, 0 inserted, 0 deleted; first: movel %sp@(20),%sp@- -> movel %sp@(22),%sp@- | moveal %sp@(8),%a1 -> moveal %sp@(10),%a1
 primary	function	changed	fuzzy	0x54fb4	status_screen_height	applications/screen	158	0x4b098	158	1.000	43 -> 43 instructions: 3 replaced, 0 inserted, 0 deleted; first: movel %a2@(352),%d0 -> movel %a2@(518),%d0 | moveal %a2@(340),%a0 -> moveal %a2@(506),%a0 | cmpib #1,%a2@(356) -> cmpib #1,%a2@(522)
 primary	function	relocated	masked	0x55052	format_si	applications/screen	396	0x4b136	396		

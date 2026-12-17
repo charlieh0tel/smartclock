@@ -20,6 +20,8 @@
 //!                 GPS engine since the last expect-gps
 //! send TEXT       TEXT and CR LF, as the library's session sends
 //! write TEXT      TEXT alone
+//! break SECONDS   the line held in break for SECONDS of board time,
+//!                 then let go
 //! write-gps TEXT  TEXT to the firmware on the GPS engine's line, as
 //!                 though the synthetic engine had sent it
 //! key NAME        a front-panel key pressed: time, long, lat, alt,
@@ -139,6 +141,9 @@ enum Action {
     /// Sends this to the firmware on the GPS engine's line, as though
     /// the engine had.
     WriteGps(Vec<u8>),
+    /// Holds the line in break for a span of the board's time, then
+    /// lets it go.
+    Break(Cycles),
     /// Presses a front-panel key.
     Key(Key),
     /// Applies a simulation control, or injects a fault.
@@ -163,6 +168,7 @@ impl Action {
             } => "expect-gps",
             Self::Write(_) => "write",
             Self::WriteGps(_) => "write-gps",
+            Self::Break(_) => "break",
             Self::Key(_) => "key",
             Self::Event(_) => "event",
             Self::Stop => "stop",
@@ -333,6 +339,7 @@ fn parse(text: &str) -> Result<Vec<Step>, Error> {
             "send" => unescape(argument).map(|text| Action::Write([&text, TERMINATOR].concat())),
             "write" => unescape(argument).map(Action::Write),
             "write-gps" => unescape(argument).map(Action::WriteGps),
+            "break" => seconds(argument).map(Action::Break),
             "key" => key(argument),
             "event" => event(argument),
             "stop" if argument.trim().is_empty() => Ok(Action::Stop),
@@ -373,6 +380,8 @@ pub(crate) struct Script {
     /// The last expect step's index for each source, the host's and the
     /// engine's: past it, what that source sends is kept for nothing.
     last_expects: [Option<usize>; 2],
+    /// While a break step holds the line, when it lets it go.
+    released_at: Option<Cycles>,
 }
 
 impl std::fmt::Debug for Script {
@@ -413,6 +422,7 @@ impl Script {
             wiring: ScriptWiring::default(),
             scanned: 0,
             last_expects,
+            released_at: None,
         }
     }
 
@@ -498,6 +508,18 @@ impl Script {
                     // the line takes everything; a write cannot fail
                     let _ = self.far.write_all(bytes);
                 }
+                Action::Break(span) => match self.released_at {
+                    None => {
+                        self.far.set_break(true);
+                        self.released_at = Some(now.saturating_add(*span));
+                        break;
+                    }
+                    Some(at) if now < at => break,
+                    Some(_) => {
+                        self.far.set_break(false);
+                        self.released_at = None;
+                    }
+                },
                 Action::WriteGps(bytes) => {
                     if let Some(injected) = &self.wiring.gps_injected {
                         injected.borrow_mut().extend_from_slice(bytes);
@@ -542,6 +564,7 @@ impl Alongside for Script {
             Action::At(at) => Some(*at),
             Action::After(span) => Some(self.since.saturating_add(*span)),
             Action::Expect { within, .. } => within.map(|within| self.since.saturating_add(within)),
+            Action::Break(_) => self.released_at,
             Action::Write(_)
             | Action::WriteGps(_)
             | Action::Key(_)
@@ -569,6 +592,7 @@ mod tests {
     use crate::control::Stimulus;
     use crate::fault::Fault;
     use crate::line::Line;
+    use crate::line::ToDevice;
     use crate::run::Alongside;
     use crate::run::Flow;
 
@@ -637,6 +661,24 @@ mod tests {
         assert_eq!(script.advance(Cycles(20)), Flow::Continue);
         assert_eq!(line.receive(), None, "a second after the prompt");
         assert_eq!(script.advance(Cycles(20 + CPU_HZ)), Flow::Stop);
+        let sent: Vec<u8> = std::iter::from_fn(|| line.receive()).collect();
+        assert_eq!(sent, b"x\r\n");
+    }
+
+    /// A break step holds the line for its span, then lets it go and
+    /// goes on.
+    #[test]
+    fn a_break_holds_the_line_for_its_span() {
+        let line = Line::new("host", false);
+        let script = parse("break 0.5\nsend x\nstop\n").expect("a script");
+        let mut script = Script::new(script, line.attach());
+        assert_eq!(script.advance(Cycles(10)), Flow::Continue);
+        assert_eq!(line.take(), Some(ToDevice::Break(true)));
+        assert_eq!(script.next_event(), Some(Cycles(10 + CPU_HZ / 2)));
+        assert_eq!(script.advance(Cycles(9 + CPU_HZ / 2)), Flow::Continue);
+        assert_eq!(line.take(), None, "still held");
+        assert_eq!(script.advance(Cycles(10 + CPU_HZ / 2)), Flow::Stop);
+        assert_eq!(line.take(), Some(ToDevice::Break(false)));
         let sent: Vec<u8> = std::iter::from_fn(|| line.receive()).collect();
         assert_eq!(sent, b"x\r\n");
     }

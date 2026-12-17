@@ -12,6 +12,7 @@ use std::path::Path;
 use rfc2217::PortSettings;
 #[cfg(feature = "mc683xx")]
 use smartclock::http::ServeError;
+use smartclock_sim::net::ServedPort;
 
 use crate::config::HostPort;
 use crate::config::RunConfig;
@@ -27,8 +28,9 @@ use crate::script::ScriptWiring;
 use crate::trace;
 
 /// A far end a server puts on a line for each connection: read and
-/// written as the line's far end is.
-pub trait Duplex: Read + Write {
+/// written as the line's far end is, raw, or served to an RFC 2217
+/// client, whose bytes and breaks the device judges.
+pub trait Duplex: Read + Write + ServedPort {
     /// The line settings the device's UART is at, if known
     /// ([`FarEnd::settings`]).
     fn settings(&self) -> Option<PortSettings>;

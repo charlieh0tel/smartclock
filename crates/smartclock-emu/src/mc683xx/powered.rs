@@ -16,6 +16,7 @@ use mc683xx_board::External;
 use mc683xx_board::inspect::Value;
 use mc683xx_board::pacing::Factor as BoardFactor;
 use mc683xx_board::pacing::Pacing as BoardPacing;
+use mc683xx_board::pacing::QUANTUM;
 use mc683xx_board::signal::Serial;
 use mc683xx_board::signal::Signal;
 use mc683xx_board::time::Span;
@@ -33,6 +34,7 @@ use mc683xx_target::Address;
 use mc683xx_target::FunctionCode;
 use mc683xx_target::Size;
 use rfc2217::PortSettings;
+use smartclock_sim::net::agree;
 
 use super::Error;
 use super::KeptEeprom;
@@ -43,6 +45,9 @@ use super::endpoints::ALARM_BANK;
 use super::endpoints::Bound;
 use super::endpoints::GPS_PPS;
 use super::endpoints::Port;
+use super::endpoints::character_bits;
+use super::endpoints::character_byte;
+use super::endpoints::character_time;
 use super::endpoints::frame_bits;
 use super::endpoints::frame_byte;
 use super::load::Loaded;
@@ -72,6 +77,7 @@ use crate::gps::external::PulseClock;
 #[cfg(test)]
 use crate::gps::pulse_faults::PulseFaults;
 use crate::indicators::Change;
+use crate::line::ToDevice;
 use crate::panel::state::Controls;
 use crate::panel::state::Drawing;
 use crate::panel::state::Snapshot;
@@ -101,6 +107,12 @@ const CSR: &str = "csr";
 /// How often a truth record is made: each second of board time, on the
 /// second.
 const TRUTH_EVERY: Span = Span::from_secs(1);
+
+/// How far past a feed a held break is given (`Live::hold`): two of a
+/// paced run's quanta, between whose starts the lines are fed, so that
+/// the break lasts unbroken to the next feed; a deterministic run feeds
+/// them more often.  A break ends this much after its release at most.
+const BREAK_AHEAD: Span = Span::from_picos(2 * QUANTUM.get().picos());
 /// The ports whose bytes the serial records give: those a client
 /// reaches.
 const SERIAL_PORTS: [&str; 2] = [HOST, SCI];
@@ -284,6 +296,11 @@ impl Powered {
     }
 }
 
+/// Whether `receiver` is the chip's SCI's.
+fn is_sci(receiver: &Port) -> bool {
+    receiver.part == CHIP && receiver.port == SCI_RECEIVE
+}
+
 /// The board's pacing at `speed`: real time as mc683xx names it, so
 /// that a run at the default paces as before there was a speed.
 fn board_pacing(speed: Speed) -> BoardPacing {
@@ -294,6 +311,14 @@ fn board_pacing(speed: Speed) -> BoardPacing {
                 .expect("a speed's factor is finite and above 0"),
         ),
         Speed::Max => BoardPacing::Unpaced,
+    }
+}
+
+#[cfg(test)]
+impl<'a> Live<'a> {
+    /// The board, for a test to write to as the firmware would.
+    pub(super) fn into_board(self) -> &'a mut Board<Mc68331> {
+        self.board
     }
 }
 
@@ -404,21 +429,7 @@ impl Live<'_> {
     pub(super) fn feed(&mut self, lines: &[Bound]) -> Result<(), Error> {
         let now = self.board.now();
         for bound in lines {
-            while let Some(byte) = bound.line.receive() {
-                self.trace_serial(bound.name, now, false, byte);
-                self.board
-                    .send(
-                        bound.name,
-                        Signal::Serial(Serial::untimed(Frame::Data(frame_bits(
-                            bound.framing,
-                            byte,
-                        )))),
-                    )
-                    .map_err(|source| Error::Send {
-                        name: bound.name,
-                        source,
-                    })?;
-            }
+            self.feed_line(bound, now)?;
         }
         if let Some(train) = &mut self.up.gps_pps {
             for high in train.edges(now) {
@@ -433,11 +444,106 @@ impl Live<'_> {
         Ok(())
     }
 
+    /// What `bound`'s far end sent, in order, onto its endpoint at
+    /// `now`.  A character from a far end that does not set the line is
+    /// framed as `bound` frames one; one from a far end that does, at
+    /// the settings its receiver's UART is at now, if they agree with
+    /// those it had stated when it sent it, and is lost otherwise, as on
+    /// a line whose ends disagree.  While the far end holds the line in
+    /// break, it is given break frames (`hold`), and what it sends
+    /// meanwhile is lost: a line held low carries nothing else.
+    fn feed_line(&mut self, bound: &Bound, now: Time) -> Result<(), Error> {
+        if !bound.line.waiting() && bound.held.get().is_none() {
+            return Ok(());
+        }
+        let settings = bound
+            .receiver
+            .as_ref()
+            .and_then(|receiver| self.line_settings(receiver));
+        while let Some(sent) = bound.line.take() {
+            let (byte, bits) = match sent {
+                ToDevice::Character { byte, stated: None } => {
+                    (byte, frame_bits(bound.framing, byte))
+                }
+                ToDevice::Character {
+                    byte,
+                    stated: Some(stated),
+                } => match settings {
+                    Some(settings)
+                        if bound.held.get().is_none() && agree(stated, Some(settings)) =>
+                    {
+                        (byte, character_bits(settings, byte))
+                    }
+                    _ => continue,
+                },
+                ToDevice::Break(true) => {
+                    if bound.held.get().is_none() {
+                        bound.held.set(Some(now));
+                        if bound.receiver.as_ref().is_some_and(is_sci) {
+                            self.send_frame(bound.name, Frame::Break)?;
+                        }
+                    }
+                    self.hold(bound, settings, now)?;
+                    continue;
+                }
+                ToDevice::Break(false) => {
+                    bound.held.set(None);
+                    continue;
+                }
+            };
+            self.trace_serial(bound.name, now, false, byte);
+            self.send_frame(bound.name, Frame::Data(bits))?;
+        }
+        self.hold(bound, settings, now)
+    }
+
+    /// While `bound`'s far end holds a DUART channel's line in break,
+    /// break frames onto its endpoint, back to back at `settings`,
+    /// those of the channel, until the break given reaches
+    /// `BREAK_AHEAD` past `now`, so that it lasts until the next feed's.
+    /// The DUART takes frames that follow a break on without a gap as
+    /// the one break: one all-zero character with received break, and
+    /// a change in break at its start and its end (MC68681 3.2,
+    /// 4.2.15.2).  At settings RFC 2217 cannot express nothing is
+    /// given.  The SCI is given its one break frame where the break
+    /// starts (`feed_line`) and nothing more: it takes a frame at a
+    /// time, each a framing error and a zero, where a real one takes
+    /// one for a break however long, needing a one-to-zero transition
+    /// for the next start bit (MC68331UM 6.4.3.1).
+    fn hold(
+        &mut self,
+        bound: &Bound,
+        settings: Option<PortSettings>,
+        now: Time,
+    ) -> Result<(), Error> {
+        if bound.receiver.as_ref().is_some_and(is_sci) {
+            return Ok(());
+        }
+        let (Some(given), Some(settings)) = (bound.held.get(), settings) else {
+            return Ok(());
+        };
+        let frame = character_time(settings);
+        let mut given = given.max(now);
+        while given < now + BREAK_AHEAD {
+            self.send_frame(bound.name, Frame::Break)?;
+            given += frame;
+        }
+        bound.held.set(Some(given));
+        Ok(())
+    }
+
+    /// `frame` onto the endpoint `name`, at once.
+    fn send_frame(&mut self, name: &'static str, frame: Frame) -> Result<(), Error> {
+        self.board
+            .send(name, Signal::Serial(Serial::untimed(frame)))
+            .map_err(|source| Error::Send { name, source })
+    }
+
     /// The line settings of the UART whose receiver is `receiver`: the
     /// chip's SCI, `chip.RXD`, or a DUART's channel, `RxDA` or `RxDB`;
     /// `None` for another part or settings RFC 2217 cannot express.
     fn line_settings(&self, receiver: &Port) -> Option<PortSettings> {
-        if receiver.part == CHIP && receiver.port == SCI_RECEIVE {
+        if is_sci(receiver) {
             return self.sci_settings();
         }
         let channel = DUART_RECEIVE
@@ -506,7 +612,10 @@ impl Live<'_> {
             {
                 let byte = frame_byte(bound.framing, data);
                 self.trace_serial(bound.name, at, true, byte);
-                bound.line.transmit(byte);
+                bound.line.transmit_at(
+                    byte,
+                    settings.map(|settings| (settings, character_byte(settings, data))),
+                );
                 sent.push(byte);
             }
         }

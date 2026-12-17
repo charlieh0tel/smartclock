@@ -21,7 +21,10 @@ use mc683xx_peripherals::Ad569;
 use mc683xx_peripherals::At28c64b;
 use rfc2217::DataBits;
 use rfc2217::Parity;
+use rfc2217::PortSettings;
 use smartclock::http::ServeError;
+use smartclock::transport::rfc2217::port_settings;
+use smartclock::types::BaudRate;
 use smartclock::types::Framing;
 use smartclock_gps::engine::Options;
 use smartclock_gps::units::Seconds;
@@ -34,6 +37,9 @@ use super::carried::Carried;
 use super::eeprom;
 use super::endpoints::ALARM;
 use super::endpoints::GPS_PPS;
+use super::endpoints::character_bits;
+use super::endpoints::character_byte;
+use super::endpoints::character_time;
 use super::endpoints::frame_bits;
 use super::endpoints::frame_byte;
 use super::load::Loaded;
@@ -464,6 +470,37 @@ fn a_seven_odd_line_carries_odd_parity_above_seven_data_bits() {
     assert_eq!(frame_byte(Framing::SevenOdd, 0xe3), b'c');
     assert_eq!(frame_bits(Framing::EightNone, 0xe3), 0xe3);
     assert_eq!(frame_byte(Framing::EightNone, 0xe3), 0xe3);
+}
+
+/// A character at the settings a UART is at carries its parity bit
+/// above its data bits as that UART takes it, and takes a character
+/// time of its start, data, parity and stop bits.
+#[test]
+fn a_character_at_a_uarts_settings_carries_its_parity_and_takes_its_time() {
+    let eight_even = PortSettings {
+        parity: Parity::Even,
+        ..port_settings(BaudRate::B19200, Framing::EightNone)
+    };
+    // 'I' 0x49 has three ones, so even parity sets bit 8; 'c' 0x63 four
+    assert_eq!(character_bits(eight_even, b'I'), 0x149);
+    assert_eq!(character_bits(eight_even, b'c'), 0x63);
+    assert_eq!(character_byte(eight_even, 0x149), b'I');
+    let seven_odd = port_settings(BaudRate::B9600, Framing::SevenOdd);
+    for byte in [b's', b'c', 0xe3] {
+        assert_eq!(
+            character_bits(seven_odd, byte),
+            frame_bits(Framing::SevenOdd, byte)
+        );
+    }
+    let mark = PortSettings {
+        parity: Parity::Mark,
+        ..eight_even
+    };
+    assert_eq!(character_bits(mark, b'c'), 0x163);
+    assert_eq!(
+        character_time(eight_even),
+        Span::from_picos(11 * PICOSECONDS_PER_SECOND / 19_200)
+    );
 }
 
 /// On the emulator's own clock the external pulse rises on the run's

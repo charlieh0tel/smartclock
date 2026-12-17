@@ -39,6 +39,8 @@ mod overrides;
 mod page;
 mod powered;
 mod pps;
+#[cfg(test)]
+mod rfc2217_tests;
 mod runner;
 #[cfg(test)]
 mod tests;

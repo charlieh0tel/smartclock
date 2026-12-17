@@ -5,8 +5,8 @@ bitstreams from LCA designs, so that what `../netdump.js` decodes from
 a bitstream can be checked against the design XACT built it from.  The
 SmartClock bitstreams' own designs are lost; these are designs written
 to test the decoder.  "The viewer's faults", below, has what the checks
-found and fixed, and `../../../docs/firmware/fpga-comparison.md`,
-"Decoder faults", which SmartClock designs each touches.
+found and fixed, and `../../../docs/firmware/fpga-toolchain.md`,
+"Decoder corrections", which SmartClock designs each touches.
 
 XACT is not ours.  It is fetched from archive.org into `target/xact/`,
 which git ignores, and runs only inside DOSBox-X: nothing from the
@@ -133,7 +133,7 @@ and `netdump.js` corrects each:
   reading D, and with it whatever net reached D's routing.  In the
   SmartClock designs the bit is E in a few used blocks in each, which
   changes their nets; the Z3805A's is EF, which reads DB.X.  Taken
-  for D, EF read DL.Y, which the tie-down (`../../../docs/firmware/outputs.md`, "Netlists") routes there, and the
+  for D, EF read DL.Y, which the tie-down (`../../../docs/firmware/fpga-toolchain.md`, "Tie-down routing") routes there, and the
   count under the preset read `0x551555`; read as E, it reads
   `0x555555`, as `counter_selftest` requires, and Yosys proved the
   decode the same as the hand-repaired netlist that stood in before

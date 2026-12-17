@@ -122,7 +122,7 @@ seven Oncore images' message tables and request scripts in `oncore/`.
   emulator's mc683xx core, its attachments checked against those maps
   (`make check-boards`)
 - [Pulse, time-tag and output commands](outputs.md), and the FPGA
-  bitstreams and their decode pipeline
+  bitstreams
 - [The FPGA designs](fpga-comparison.md), decoded and simulated: the
   front door, comparing the six, then one file each:
   [Z3805A](z3805a-trace.md), [58503A/Z3801A](58503a-z3801a-trace.md),

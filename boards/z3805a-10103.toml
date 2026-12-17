@@ -283,7 +283,7 @@ to = ["fpga.P82", "chip.PAI"]                             # inferred: P82 starts
 name = "ten-megahertz"
 type = "clock"
 from = "ocxo.out"
-to = ["fpga.P7"]                                          # inferred: P7 drives the global clock buffer (outputs.md, "Netlists", decoded and simulated)
+to = ["fpga.P7"]                                          # inferred: P7 drives the global clock buffer (z3805a-trace.md, "Clocks", decoded and simulated)
 
 [[net]]
 name = "fpga-pps"

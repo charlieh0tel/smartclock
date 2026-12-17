@@ -1,10 +1,11 @@
 # The SmartClock FPGA designs
 
 The front door to the FPGA write-up: what was done, how far it can be
-trusted, the designs side by side, and how to reproduce it.  Each
-design has its own trace with the same sections; `counter.md` is how the
-firmware drives the counter, and `outputs.md`, "The FPGA bitstreams",
-is how the firmware loads the designs and how they are decoded.
+trusted and the designs side by side.  Each design has its own trace
+with the same sections; `counter.md` is how the firmware drives the
+counter, `outputs.md`, "The FPGA bitstreams", is how the firmware loads
+the designs, and `fpga-toolchain.md` how they are decoded and
+simulated and how every figure here is made again.
 
 ## Provenance
 
@@ -13,25 +14,14 @@ The nine firmware images carry six XC3042 bitstreams between them
 are lost.  Each bitstream is decoded with a third-party viewer, the
 XC3000 viewer by Arisotura (<https://github.com/Arisotura/xc3000>),
 which has no license and is unfinished.  Its faults that XACT's own
-designs exposed are corrected in `tools/fpga/netdump.js` ("Decoder
-faults", below), and the decode is turned into structural Verilog over
-the project's own models of the data sheet's blocks, which model
-function, not timing.  Nothing here has been checked on a board, and
+designs exposed are corrected in `tools/fpga/netdump.js`
+(`fpga-toolchain.md`, "Decoder corrections"), and the decode is turned
+into structural Verilog over the project's own models of the data
+sheet's blocks, which model function, not timing.  Nothing here has been checked on a board, and
 every pin's role is read from the logic, not traced on one.
 
-The pipeline pins the viewer to commit `8563397`, the commit `make
-check-fpga-decoder` validates against XACT (`tools/fpga/decoder.mk`).
-At upstream pull request #3 (`02c1a56`), `netdump.js` decodes the
-six designs to the same netlists as at the pin, and XACT's test
-designs agree with XACT's LCAs at both commits
-(`make -f tools/fpga/Makefile check-decoder-upstream`, which clones
-the viewer again at that commit, compares every decode and runs
-`check-fpga-decoder`'s comparison there).
-
-Since the viewer has no license, none of its code, formulas or tables
-is copied into the project, and the netlists, which are the vendor's designs
-re-expressed and need the viewer to make, stay generated in `target/`
-(`third_party/NOTICE`).
+The viewer is pinned to a commit checked against XACT, and its code
+stays out of the project (`fpga-toolchain.md`, "The decoder").
 
 ## Reading order
 
@@ -324,113 +314,6 @@ holds and where it does not).  The design's count resolves 100 ns at the 10 MHz 
 implies, which does not by itself give the bench unit's 10 ns
 `:SYNC:TINT?` steps (`z3817a-trace.md`, "The 10 ns steps of `:SYNC:TINT?`").
 
-## Decoder faults
-
-The viewer's faults that `netdump.js` corrects; the detail is in
-`tools/fpga/xact/README.md`, "The viewer's faults".  `make
-check-fpga-decoder` decodes the test designs XACT built
-(`tools/fpga/xact/designs`) and compares them with XACT's routed LCAs;
-`make check-fpga-xapp` does the same for XACT's XAPP003 designs, built
-locally (`tools/fpga/xact/README.md`).
-
-| Fault | Symptom | SmartClock designs affected | Correction in `netdump.js` | Checked by |
-| --- | --- | --- | --- | --- |
-| Input routing cleared before a later block shows it is used | a flip-flop with no clock (CI.K) | the five designs before the Z3817A's (CI), and HJ in the 58503B; the Z3817A not established | keep every input's configured routing, EC and RD | not stated |
-| Two drivers on a horizontal Longline | loads read both X and Y of one block | none (XC3042 has no input select) | enable the local line's PIP only with the input select at 1 | `check-fpga-xapp` |
-| Fourth input of modes F and FGM taken as D | a block reads the wrong net, and the Z3805A's preset read wrong | the five designs before the Z3817A's, a few blocks each; the Z3805A's EF; the Z3817A not established | read the configuration bit that selects D or E | `check-fpga-decoder`; `check`'s read port |
-| Trace stopped 300 steps deep | a large net loses its far loads | not established | a record of switch-matrix pins passed, no limit | `check-fpga-decoder` |
-| Left-edge I/O block's output clock read from the wrong bit | wrong output clock line | not established | read bit 1 of the tile's first row | `check-fpga-decoder` |
-| col.A.local.13's PIPs numbered the other way | P20's output register with no clock | Z3815A, Z3816A | swap the line's two PIPs | `check-fpga-decoder` |
-| A clock buffer that clocks only I/O blocks dropped | its nets missing | not established | keep the buffer and its die-edge lines | `check-fpga-decoder` |
-| Pull-up read where the output is used | pull-ups on the bus pins | the bus pins of every design | read the bit as the 3-state control's | `check-fpga-decoder` |
-| Die-edge polarity for input flip-flops | inputs registered inverted | none (no design registers an input) | read the bit the other way for inputs | `check-fpga-decoder` |
-
-## Reproduce
-
-Prerequisites: git and network access to github.com, for the viewer's
-clone; node, or headless Chrome; Python 3; Icarus Verilog 12; Yosys 0.52
-for `check`'s structure diff (`outputs.md`, "Simulation"); and
-`pdftotext`, from poppler-utils, for `check`'s pad tables against the
-data sheet (`outputs.md`, "The pins").  From the
-repository root:
-
-    make -f tools/fpga/Makefile all       # decode, build and run every image's fast path
-    make -f tools/fpga/Makefile check     # the same, failing on drift from tools/fpga/ref
-    make -f tools/fpga/Makefile figures   # the waveform figures
-    make fpga                             # the explainer page, target/pages/fpga.html
-    make fpga-detail                      # the detailed diagrams, target/pages/fpga-detail.html
-    make check-fpga-decoder               # the decoder against XACT's test designs
-    make -f tools/fpga/Makefile check-decoder-upstream  # the six decodes at upstream PR #3
-    make -j16 -f tools/fpga/Makefile check-readings      # the long runs
-    make -j16 -f tools/fpga/Makefile check-differential  # the emulator's differential fixtures
-    make -f tools/fpga/Makefile check-lca                # the emulator's LCA netlists
-    cargo test -p smartclock-cli --test fpga_bitstreams   # the bitstreams' offsets, hashes, differences
-
-`make -f tools/fpga/Makefile <image>` and `check` run each testbench's
-fast path, `+seconds=0 +registers +interpolator`: the preset, every
-address's read and the interpolator's references.  `check` covers
-the viewer's clone, at the pin with no local change, and each design's
-size, modes, flip-flops and clock loads (`.stats`), its
-read port with the preset on (`.readout`), its Icarus and Yosys
-diagnostics (`.structure`), the viewer's pad tables (`pins.txt`) and
-the 58503A/Z3801A's logic and I/O blocks against the Z3805A's
-(`58503a-z3801a.tilediff`), the 58503B's blocks the trace pairs with
-the Z3805A's and the 58503A's, and the Z3817A's with the Z3805A's, as
-functions (`check-blocks`, `tools/fpga/*.match`), the netlists the
-emulator's LCA model runs (`check-lca`), that the explainer
-page renders from the references and figures (`check-explainer`), and
-that the detail page renders from the decodes, every pin in use with a
-role, every output an element's, every section cited a heading of its
-document and neither drawing colliding with itself, with its own test
-that each such error is
-refused (`check-detail`); firmware CI runs it
-(`.github/workflows/firmware.yml`).  It does not cover anything that
-waits on the divider: the 1 PPS periods, the readings, the taps, the
-sync steps, P19, P38 and P40.  `check-readings` runs them all, each trace naming its runs as
-`check-readings-<image>.<run>` (the flags are the Makefile's `READ_`
-lines), with the nets `tools/fpga/probe.v` measures, and diffs each
-run's output against `tools/fpga/ref/<image>.<run>.readings`;
-`check-readings-of-<image>` runs one image's, as firmware CI does, a
-job an image.  It
-checks the docs' figures alone; `check-differential` regenerates the
-emulator's differential fixtures, one an image (`tools/fpga/differential.py`),
-and diffs each with the committed one.  Neither is part of `check` or CI, and
-both want `-j`: they are run by hand, whenever a testbench, the models
-(`xc3000.v`, `probe.v`), the netlist generator or the decoder pin
-changes, and before a doc quotes a new figure.  `time make` gives how long it takes on a machine.  `check-decoder-upstream` is run by hand
-too, when `netdump.js` or the pin changes: it needs the network for its
-second clone.
-
-The models give every block output the same 1 ns, so a combinational
-net whose inputs change on one edge by paths of different depth can
-pulse for a nanosecond or two; `probe.v` removes every pulse under
-5 ns before it measures and says how many it removed (`outputs.md`,
-"Simulation").  Before the filter the probes showed them on the
-Z3805A's and 58503A's HH.X, one 0.1 s before each terminal count, the
-Z3805A's JI.X and, in the sync runs, GJ.X and GJ.Y, the 58503B's HK.X,
-the Z3815A's and Z3816A's JI.Y and KE.Y, the Z3815A's JG.Y and JD.X in
-its sync runs, and BB.Y, the Z3815A's and the Z3816A's.  The runs now
-report removed pulses on just those nets, and in `z3815a.p35` on P29,
-the XNOR of two unrelated clocks, and on the three probes that compare
-a pin with its complement, which are the pads' one-delay skews
-(`z3815a-trace.md`, "The P35 counter"): the Z3805A's and
-58503A's HH.X, once a second; the Z3805A's JI.X, between its
-terminals; the Z3805A's GJ.X and GJ.Y, once, in `z3805a.sync_3_late`,
-and the 58503A's and 58503B's, once, in their `sync1` (GJ.Y) and
-`sync2` (GJ.X) runs; the 58503B's HK.X, once a second; the Z3815A's and Z3816A's
-JI.Y, once a second, and KE.Y, once each prescaler cycle; the Z3817A's
-GE.X, once a second, ID.Y, between its terminals, and its HE.Y and
-HE.X, once each, in its `sync1` and `sync2` runs; the
-Z3815A's JG.Y, once, in `z3815a.sync1`, and its JG.Y and JD.X, once
-each, in `z3815a.sync3`; and BB.Y, a read-multiplexer term, the
-Z3815A's under the register sweep and in its `three` and sync runs,
-and the Z3816A's once in `z3816a.sync3`.  The filter also
-removes short pulses that are the design's own: the Z3815A's and
-Z3816A's LE.X or LD.Y, whichever lags, at any phase, since the side
-that sets second clears both within two block delays, which the
-testbenches' unfiltered P38 and P40 edges show.  Each trace names the
-nets it quotes that had them.
-
 ## Glossary
 
 - **Image, design.**  An image is one of the nine firmware builds
@@ -455,8 +338,8 @@ nets it quotes that had them.
   output through its flip-flop or not; its fast output edge.
 - **Die-edge clock line, "bad mux 111111".**  The clock lines along the
   die's edges that clock I/O blocks; the viewer's report of a line taken
-  straight from a clock buffer, which is not a fault (`outputs.md`,
-  "Netlists").
+  straight from a clock buffer, which is not a fault
+  (`fpga-toolchain.md`, "Die-edge clock lines").
 - **GCLK, ACLK, TCLKIN, BCLKIN.**  The global and alternate clock
   buffers, and their dedicated input pads.  In the 585xx, Z3805A and
   Z3817A designs P7 drives GCLK through general routing, not TCLKIN; in the

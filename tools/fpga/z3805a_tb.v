@@ -1,6 +1,6 @@
 // A smoke test of the Z3805A's FPGA netlist, z3805a_fpga, which
-// netlist.py writes from the decoded bitstream (docs/firmware/outputs.md,
-// "Netlists"); docs/firmware/z3805a-trace.md reads what it prints:
+// netlist.py writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
+// "The tools"); docs/firmware/z3805a-trace.md reads what it prints:
 //
 //     make -f tools/fpga/Makefile target/fpga/z3805a_tb
 //     vvp -n target/fpga/z3805a_tb +seconds=3
@@ -62,7 +62,7 @@ module z3805a_tb;
     reg data_drive = 1'b0;
     reg gps_pps = 1'b0;
     // The data bus, High where neither side drives it.  The bus pads have
-    // no pull-ups (outputs.md, "Netlists"), and an undriven input is
+    // no pull-ups (fpga-toolchain.md, "Undriven inputs and unknown values"), and an undriven input is
     // Verilog's x, which the models' tables pass on whatever they read;
     // the results are the same with the bus held Low.  What the board's
     // bus does between cycles is not established.

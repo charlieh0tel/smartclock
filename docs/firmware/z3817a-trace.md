@@ -27,9 +27,9 @@ Johnson stages.  What it lacks is the interpolator.
 
 ## Method and confidence
 
-How the designs are decoded and simulated, and how far either can be
-trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words ("Glossary").  Every net here is **read** from the netlist
+How the designs are decoded and simulated is `fpga-toolchain.md`; how
+far either can be trusted is `fpga-comparison.md`'s ("Provenance"), as
+are the glossary and the confidence words ("Glossary").  Every net here is **read** from the netlist
 `tools/fpga/netlist.py` writes (`make -f tools/fpga/Makefile
 target/fpga/z3817a.v`).  Statements marked **simulated** are printed by
 Icarus Verilog running it, driven by `tools/fpga/z3817a_tb.v`, which
@@ -46,10 +46,10 @@ by disassembly; no decompiled C or names file exists for it.
     make -f tools/fpga/Makefile check-readings-z3817a.sync2    # (sync2, sync3 likewise)
     make -f tools/fpga/Makefile check-readings-z3817a.sync3
 
-Every simulated figure quoted here is printed by one of those runs,
-which diff against `tools/fpga/ref/z3817a.<run>.readings`.  Times
-within a clock are under the models' nominal 1 ns a block, not the
-part's timing (`outputs.md`, "Simulation").
+Every simulated figure quoted here is printed by one of those runs
+(`fpga-toolchain.md`, "The long runs").  Times within a clock are
+under the models' nominal 1 ns a block, not the part's timing
+(`fpga-toolchain.md`, "Timing").
 
 ## Clocks
 
@@ -242,7 +242,7 @@ nibble counts GE.X: 0, 1, 2 at the three stops.
 carry 0.1 s before each terminal count (`z3817a.three`: 2 pulses under
 5 ns removed, the first at 0.900000953 s), and ID.Y between its
 terminals, as the Z3805A's HH.X and JI.X do; every load samples them
-on a later GCLK edge (`fpga-comparison.md`, "Reproduce").
+on a later GCLK edge (`fpga-toolchain.md`, "Hazards and the probe's filter").
 
 ## The sync field
 

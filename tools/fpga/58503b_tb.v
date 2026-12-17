@@ -1,6 +1,6 @@
 // A smoke test of the 58503B's FPGA netlist, fpga_58503b, which
-// netlist.py writes from the decoded bitstream (docs/firmware/outputs.md,
-// "Netlists"); docs/firmware/58503b-trace.md reads what it prints:
+// netlist.py writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
+// "The tools"); docs/firmware/58503b-trace.md reads what it prints:
 //
 //     make -f tools/fpga/Makefile target/fpga/58503b_tb
 //     vvp -n target/fpga/58503b_tb +seconds=3
@@ -72,7 +72,7 @@ module fpga_58503b_tb;
     reg data_drive = 1'b0;
     reg gps_pps = 1'b0;
     // The data bus, High where neither side drives it.  The bus pads have
-    // no pull-ups (outputs.md, "Netlists"), and an undriven input is
+    // no pull-ups (fpga-toolchain.md, "Undriven inputs and unknown values"), and an undriven input is
     // Verilog's x, which the models' tables pass on whatever they read;
     // the results are the same with the bus held Low.  What the board's
     // bus does between cycles is not established.

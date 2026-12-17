@@ -2868,10 +2868,10 @@ message, or if the list of gaps in `gps.md` is not what it gives
 `make check-fpga-decoder`
 decodes the FPGA test designs' bitstreams, which XACT built from LCAs
 written for the purpose, and checks each decode against XACT's routed
-LCA (`outputs.md`, "Netlists"), and `make -f tools/fpga/Makefile
+LCA (`fpga-toolchain.md`, "Decoder corrections"), and `make -f tools/fpga/Makefile
 check` checks each FPGA design's decode, netlist, structure and fast
 simulation against `tools/fpga/ref`, and that the explainer and detail
-pages render (`fpga-comparison.md`, "Reproduce"); both need node and clone
+pages render (`fpga-toolchain.md`, "Reproducing the figures"); both need node and clone
 the XC3000 viewer at its pinned commit.  `make check-libc` runs each C
 library routine `libc.md` marks run at its Z3805A 3543B address and
 fails if one disagrees with C's (`tools/firmware/libc_check.py`).
@@ -2909,7 +2909,7 @@ for an image the table marks, and `make image-checks` rewrites it
 A job for each FPGA image, `readings`, runs its long runs, `make
 -f tools/fpga/Makefile check-readings-of-IMAGE`, beside the rest: each
 run's readings against `tools/fpga/ref`, the figures the traces quote
-(`fpga-comparison.md`, "Reproduce").  A run takes minutes a simulated
+(`fpga-toolchain.md`, "The long runs").  A run takes minutes a simulated
 second, so a job may take hours, and a pull request never runs them or
 waits on them.  A push to `main` runs them where anything they read
 changed since the commit before it, `tools/fpga/` or a bitstream

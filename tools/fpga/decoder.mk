@@ -1,6 +1,6 @@
 # The XC3000 viewer whose decoder the FPGA tools read, pinned to the
 # commit `make check-fpga-decoder` validates against XACT
-# (docs/firmware/outputs.md, "Netlists").  The top Makefile,
+# (docs/firmware/fpga-toolchain.md, "The decoder").  The top Makefile,
 # tools/fpga/Makefile and tools/fpga/xact/build.sh (the Dockerfile's
 # build arguments) read the pin here, so it is in one place.
 DECODER_REPO   ?= https://github.com/Arisotura/xc3000

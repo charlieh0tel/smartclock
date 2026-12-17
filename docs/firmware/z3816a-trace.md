@@ -34,9 +34,9 @@ P38 and P40: a PLL's, locking the oscillator on P53 to P7
 
 ## Method and confidence
 
-How the designs are decoded and simulated, and how far either can be
-trusted, is `fpga-comparison.md`'s ("Provenance"), as are the glossary
-and the confidence words ("Glossary").  Every net here is **read** from the
+How the designs are decoded and simulated is `fpga-toolchain.md`; how
+far either can be trusted is `fpga-comparison.md`'s ("Provenance"), as
+are the glossary and the confidence words ("Glossary").  Every net here is **read** from the
 netlist `tools/fpga/netlist.py` writes (`make -f tools/fpga/Makefile
 target/fpga/z3816a.v`), each logic block an instance with its F and G
 equations as comments and its inputs named by net (`BA_X` is the net
@@ -56,17 +56,14 @@ Icarus Verilog running it, driven by `tools/fpga/z3816a_tb.v`;
     make -f tools/fpga/Makefile check-readings-z3816a.freerun_4s # +freerun=4000000000 +edges: P14 and P28, P38 and P40
     make -f tools/fpga/Makefile check-readings-z3816a.sync1      # +seconds=2 +sync=1: the sync field (also .sync2, .sync3)
 
-Each `check-readings-z3816a.<run>` runs `vvp -n
-target/fpga/z3816a_tb <the run's READ_ flags> +probe` and diffs what it
-prints against `tools/fpga/ref/z3816a.<run>.readings`; the flags are
-the Makefile's `READ_z3816a.<run>` lines.  Every simulated figure
-quoted here is printed by one of these runs.  `+freerun=NS` resets,
+Every simulated figure quoted here is printed by one of these runs
+(`fpga-toolchain.md`, "The long runs").  `+freerun=NS` resets,
 then runs NS with no bus traffic, registers at their reset 0; `+p7=NS`
 and `+osc=NS` set the P7 and P53 periods (100 and 50 ns, 10 and 20 MHz,
 by default); `+edges` prints each P38 and P40 rise.
 
 **Model pulses.**  `probe.v` removes every pulse under 5 ns before it
-measures a net, and says how many (`outputs.md`, "Simulation").  Here
+measures a net, and says how many (`fpga-toolchain.md`, "Hazards and the probe's filter").  Here
 that touches KE.Y, whose 1 ns hazard comes once each prescaler cycle
 (`check-readings-z3816a.freerun`: "4000 pulses under 5.0 ns removed" in
 2 ms, one per rise); JI.Y, the 1 PPS terminal, whose hazard comes

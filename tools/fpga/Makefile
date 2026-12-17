@@ -285,9 +285,12 @@ check-decoder-upstream-%: $(OUT)/%.json $(UPSTREAM)/%.json
 
 # The long runs: every figure the FPGA docs quote from a simulation that
 # `check` does not run, each run's output diffed against
-# tools/fpga/ref/<image>.<run>.readings.  Not part of `check` or CI: each
-# run waits on the divider, at minutes a simulated second, so run it with
-# -j, when a change could move a figure (`time` it for the duration).  A
+# tools/fpga/ref/<image>.<run>.readings.  Not part of `check`: each run
+# waits on the divider, at minutes a simulated second, so run it with -j,
+# when a change could move a figure (`time` it for the duration).
+# firmware.yml's readings jobs run check-readings-of-<image>, a job an
+# image, on a push to main that changes what they read and when run by
+# hand, never on a pull request (tools/ci/readings-needed).  A
 # run is <image>.<name>, its testbench's flags READ_<run>, always with
 # +probe (probe.v).
 READ_z3805a.fast        := +seconds=0 +registers +interpolator

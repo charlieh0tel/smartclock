@@ -47,8 +47,8 @@ silently is not one.
 ## Cutting a release
 
 `main` changes only through a pull request, merged by rebase once its
-required checks pass on a branch up to date with `main`; nobody
-bypasses this.  A rebase merge gives each commit a new id, so the tag
+required checks pass; nobody bypasses this.  The branch need not be up
+to date with `main`.  A rebase merge gives each commit a new id, so the tag
 can only be made after the merge, on `main`'s own "Release x.y.z"
 commit.
 

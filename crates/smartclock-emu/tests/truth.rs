@@ -325,6 +325,24 @@ fn the_power_on_record_leads_its_power_up() {
     assert_eq!(power_ons, 2);
 }
 
+/// An `ocxo-step 0` part way through a second leaves the run's records
+/// as they are without it while the oscillator drifts: its aging and
+/// warm-up go on moving its frequency on the whole second.
+#[test]
+fn a_zero_ocxo_step_leaves_a_drifting_run_as_it_was() {
+    let drifting = ["--ocxo-aging", "1e-8", "--ocxo-warm-up", "1e-8"];
+    let records = |name: &str, text: &str| -> Vec<String> {
+        scripted(name, text, "truth", &drifting)
+            .1
+            .into_iter()
+            .filter(|line| !line.starts_with("smartclock-emu: script "))
+            .collect()
+    };
+    let stepped = records("truth-zero-step", "at 5.3\nevent ocxo-step 0\n");
+    let unstepped = records("truth-no-step", "at 5.3\n");
+    assert!(stepped == unstepped, "the records differ");
+}
+
 /// A truth record's `y` in the model's units, 1e-18, as it holds it.
 fn attoparts(y: f64) -> i64 {
     (y * 1e18).round() as i64

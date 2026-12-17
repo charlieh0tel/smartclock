@@ -149,8 +149,8 @@ test("each speed chosen during the fast-forward is the run's, the selector showi
     await expect(page.locator("#speed")).toHaveValue("auto");
     await expect(page.locator('#speed option[value="auto"]')).toHaveJSProperty("disabled", true);
     await page.locator("#speed").selectOption(value);
+    await expect.poll(async () => (await stats(page)).phase).toBe("canceled");
     await expect.poll(async () => (await stats(page)).speed).toBe(value);
-    expect((await stats(page)).phase).toBe("canceled");
     await expect(page.locator("#speed")).toHaveValue(value);
   }
 });

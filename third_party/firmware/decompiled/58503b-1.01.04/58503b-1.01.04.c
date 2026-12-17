@@ -11004,7 +11004,7 @@ void oscillator_type_done(int32_t index,int32_t source);
 bool save_parameter_record(void);
 bool parameter_record_read(void);
 uint8_t parameter_record_save_reported(request_source source);
-void duartb_settings_preset(int32_t index,int32_t source);
+void sci_settings_preset(int32_t index,int32_t source);
 void eeprom_lock_init(void);
 void eeprom_init(void);
 char eeprom_lock(void);
@@ -37789,7 +37789,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* parameter_record_save_reported: rewritten in records.c */
 
 /* 00040f92 */
-/* duartb_settings_preset: rewritten in records.c */
+/* sci_settings_preset: rewritten in records.c */
 
 /* 00040fc6 */
 /* eeprom_lock_init: rewritten in eeprom.c */

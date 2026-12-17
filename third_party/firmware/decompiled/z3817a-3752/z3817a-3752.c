@@ -9984,7 +9984,7 @@ int32_t primary_user_67();
 void duart_stop(void);
 void duartb_loopback_check(void);
 void duart_early_init(void);
-int32_t duart_init();
+int32_t duarta_init();
 void duart_channels_init(void);
 uint8_t drtb_send_message(char *text,int16_t count);
 uint8_t duartb_receive_ready(void);
@@ -10026,7 +10026,7 @@ void duartb_settings_done(void);
 int32_t console_write_polled(char *text);
 void sci_printf_polled(char *format,...);
 int32_t sci_transmit_allowed(void);
-void drtb_async_allowed_update(void);
+void sci_async_allowed_update(void);
 uint8_t sci_release_for_timecode(void);
 void qspi_release(void);
 uint8_t qspi_queue_setup(qspi_device device,uint16_t *transmit,uint16_t count,uint8_t read,
@@ -10683,7 +10683,7 @@ void oscillator_type_done(int32_t index,int32_t source);
 bool save_parameter_record(void);
 uint8_t parameter_record_read(void);
 uint8_t parameter_record_save_reported(request_source source);
-void duartb_settings_preset(int32_t index,int32_t source);
+void sci_settings_preset(int32_t index,int32_t source);
 void eeprom_lock_init(void);
 void eeprom_init(void);
 char eeprom_lock(void);
@@ -32363,7 +32363,7 @@ __asm__(
    read */
 
 /* preserves D0, D1, A0, A1 */
-__regcall uint64_t duart_init(void)
+__regcall uint64_t duarta_init(void)
 
 {
   uint8_t uVar1;
@@ -32423,10 +32423,10 @@ __regcall uint64_t duart_init(void)
 
 #endif
 __asm__(
-	"	.globl duart_init\n"
-	"	.type duart_init, @function\n"
-	"	.pushsection .text.duart_init.2dc7a,\"ax\",@progbits\n"
-	"duart_init:\n"
+	"	.globl duarta_init\n"
+	"	.type duarta_init, @function\n"
+	"	.pushsection .text.duarta_init.2dc7a,\"ax\",@progbits\n"
+	"duarta_init:\n"
 	"	movem.l %a1/%a0/%d1/%d0,-(%sp)\n"
 	"	movem.l %a2/%d3/%d2,-(%sp)\n"
 	"	movea.l #0x1035da,%a2\n"
@@ -32495,7 +32495,7 @@ __asm__(
 	"	movea.l (%sp)+,%a2\n"
 	"	movem.l (%sp)+,%d0/%d1/%a0/%a1\n"
 	"	rts\n"
-	"	.size duart_init, .-duart_init\n"
+	"	.size duarta_init, .-duarta_init\n"
 	"	.popsection\n"
 );
 
@@ -33645,7 +33645,7 @@ __asm__(
 /* sci_transmit_allowed: rewritten in sci.c */
 
 /* 0002f42a */
-/* drtb_async_allowed_update: rewritten in duartb.c */
+/* sci_async_allowed_update: rewritten in duartb.c */
 
 /* 0002f44c */
 /* sci_release_for_timecode: rewritten in sci.c */
@@ -37462,7 +37462,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* parameter_record_save_reported: rewritten in records.c */
 
 /* 00041b94 */
-/* duartb_settings_preset: rewritten in records.c */
+/* sci_settings_preset: rewritten in records.c */
 
 /* 00041bc8 */
 /* eeprom_lock_init: rewritten in eeprom.c */

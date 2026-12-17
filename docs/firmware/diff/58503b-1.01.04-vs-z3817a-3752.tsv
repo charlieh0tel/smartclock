@@ -666,7 +666,7 @@ primary	function	missing		0x2da38	primary_user_67	unassigned/exception	200
 primary	function	changed	references	0x2db00	duart_stop	devices/duart	40	0x2d582	10	0.500	6 -> 2 instructions: 1 replaced, 0 inserted, 4 deleted; first: moveb #2,duart+5; moveb #8,duart+5 -> moveb #3,duart+11
 primary	function	missing		0x2db28	duartb_loopback_check	devices/duartb	212				
 primary	function	missing		0x2dbfc	duart_early_init	devices/duart	126				
-primary	function	missing		0x2dc7a	duart_init	unassigned/device	352				
+primary	function	missing		0x2dc7a	duarta_init	unassigned/device	352				
 primary	function	changed	references	0x2ddda	duart_channels_init	unassigned/c	476	0x2d268	140	0.407	replaced: its callers call this routine in its place; 83 -> 30 instructions: 17 replaced, 2 inserted, 55 deleted; first: movel %d3,%sp@-; moveal #duart_shadow,%a0 -> moveml %d0-%d1/%a0-%a1,%sp@-; moveml %d2-%d3/%a2,%sp@- | moveb duart+3,%d0 -> moveb duart+11,%d0 | bnes L+324; bras L+350 -> bnes L+56
 primary	function	missing		0x2dfb6	drtb_send_message	unassigned/c	152				
 primary	function	missing		0x2e04e	duartb_receive_ready	devices/duartb	22				
@@ -710,7 +710,7 @@ primary	function	relocated	masked	0x2f3a2	duartb_settings_done	devices/duartb	18
 primary	function	relocated	masked	0x2f3b4	console_write_polled	devices/sci	54	0x2e8fc	54		
 primary	function	relocated	masked	0x2f3ea	sci_printf_polled	unassigned/unknown	38	0x2e932	38		
 primary	function	relocated	masked	0x2f410	sci_transmit_allowed	unassigned/unknown	26	0x2e958	26		
-primary	function	relocated	masked	0x2f42a	drtb_async_allowed_update	unassigned/c	34	0x2e972	34		
+primary	function	relocated	masked	0x2f42a	sci_async_allowed_update	unassigned/c	34	0x2e972	34		
 primary	function	relocated	masked	0x2f44c	sci_release_for_timecode	unassigned/unknown	74	0x2e99c	74		
 primary	function	relocated	masked	0x2f66c	qspi_release	devices/qspi	108	0x2ebbc	108		
 primary	function	changed	similar	0x2f6d8	qspi_queue_setup	devices/qspi	530	0x2ec28	646	0.864	176 -> 213 instructions: 59 replaced, 97 inserted, 60 deleted; first: movel %fp@(10),%d3; movew %fp@(14),%d2 -> movel %fp@(10),%d2; movew %fp@(14),%d5 | movel %fp@(18),%d5 -> movel %fp@(18),%d4 | movel #qsm+28,%d4 -> movel #qsm+28,%d3
@@ -1303,7 +1303,7 @@ primary	function	relocated	masked	0x419f4	oscillator_type_done	unassigned/c	36	0
 primary	function	relocated	masked	0x41a5e	save_parameter_record	services/records	156	0x40e5a	156		
 primary	function	changed	similar	0x41afa	parameter_record_read	services/records	122	0x40ef6	124	0.985	32 -> 33 instructions: 4 replaced, 1 inserted, 0 deleted; first: - -> moveq #1,%d3 | bnes L+32 -> bnes L+34 | bras L+34 -> bras L+36
 primary	function	relocated	masked	0x41b74	parameter_record_save_reported	services/records	32	0x40f72	32		
-primary	function	relocated	masked	0x41b94	duartb_settings_preset	services/records	52	0x40f92	52		
+primary	function	relocated	masked	0x41b94	sci_settings_preset	services/records	52	0x40f92	52		
 primary	function	relocated	masked	0x41bc8	eeprom_lock_init	devices/eeprom	8	0x40fc6	8		
 primary	function	relocated	masked	0x41bd0	eeprom_init	devices/eeprom	158	0x40fce	158		
 primary	function	relocated	masked	0x41c6e	eeprom_lock	devices/eeprom	176	0x4106c	176		
@@ -1826,7 +1826,7 @@ primary	function	new	called			devices/sci		0x2da94	32		10 instructions, found ca
 primary	function	new	called			devices/sci		0x2db88	24		6 instructions, found called; after sci_echo_none; calls: qspi_send
 primary	function	new	pointer			unassigned/c		0x2dc38	2		1 instructions, found pointer; after efc_write
 primary	function	new	prologue			unassigned/device		0x2e5f6	4		1 instructions, found prologue; after sci_init
-primary	function	new	pointer			unassigned/c		0x2e994	8		2 instructions, found pointer; after drtb_async_allowed_update
+primary	function	new	pointer			unassigned/c		0x2e994	8		2 instructions, found pointer; after sci_async_allowed_update
 primary	function	new	gap			services/monitors		0x3141e	72		18 instructions, found gap; after hmon_convert_5v; calls: adc_read, float_add, float_multiply, unsigned_to_float
 primary	function	new	called			services/monitors		0x31aa6	104		33 instructions, found called; after adc_average; calls: adc_average, float_compare
 primary	function	new	pointer			applications/scpi/port		0x388fa	20		6 instructions, found pointer; after scpi_console_write_loop; calls: sci_port_write_counted

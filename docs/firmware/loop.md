@@ -240,14 +240,10 @@ gives `get_ffom`:
 | Z3815A 4010 | 3, 4 | 5 | 7 | 7200 s of uptime, `0x4d9e2` |
 | Z3801A 3543 | 3, 4 | 5 | 6 | three samples of the aging fit, `0x4459e` |
 | Z3805A 3543B | 3, 4 | 5 | 6 | three samples of the aging fit, `0x44572` |
-| 58503A 3633 | 3, 4 | 5 | 6 | three samples of the aging fit, `0x4458e` |
 | 58503A 3704 | 3, 4 | 5 | 6 | three samples of the aging fit, `0x445c8` |
 | 58503B 1.01.04 | 3, 4 | 5 | 6 | 7200 s of uptime, `0x494ec` |
 | Z3805A 1.01.03 | 3, 4 | 5 | 7 | 7200 s of uptime, `0x44e0a` |
 | Z3817A 3752 | 3, 4 | 5 | 6 | three samples of the aging fit, `0x49724` |
-
-The 58503A 3633 has no `names.tsv`: its `get_ffom` is at `0x42ac2`
-and its stage byte at `0x10246e`.
 
 <!-- address_tables.py get_ffom pll startup_pll -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
@@ -319,7 +315,7 @@ whole, in the Z3816A above and in the Z3805A 3543B, Z3801A and 58503A
 3704 (3704 `efc_history_update`, `0x414b2` to `0x414d0`, sum at
 `0x102810`); the Z3815A, Z3817A, 58503B and Z3805A 1.01.03 sum each
 less the window's first and add that back to the mean
-(`rewritten/*/pll_aging.c`); the 58503A 3633's was not checked.  A
+(`rewritten/*/pll_aging.c`).  A
 float carries 24 bits, so from 2³⁰ to 2³¹ the sum is a multiple of
 128: an EFC of u counts takes it there after 2³⁰ / u additions, 1534
 at u = 7 × 10⁵, and each addition after rounds to the nearest 128

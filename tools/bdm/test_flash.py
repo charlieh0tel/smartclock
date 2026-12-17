@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mc683xx==0.9.1"]
+# dependencies = ["mc683xx==0.9.4"]
 # ///
 """Tests of the BDM flash routine and its host on the model target:
 the routine as CPU32 code on mc683xx's MC68331, its BDM and SIM, the

@@ -63,7 +63,7 @@ host port is the terminal's, where `*IDN?` and Enter do the same, and
 ## The cores
 
 The CPU core is [mc683xx](https://github.com/charlieh0tel/mc683xx)'s
-MC68331, under MIT or Apache-2.0, its 0.9.1 release from crates.io,
+MC68331, under MIT or Apache-2.0, its 0.9.4 release from crates.io,
 pinned in `crates/smartclock-emu/Cargo.toml`
 and bumped only on purpose.  It is behind the `mc683xx` feature, on by default, so a plain
 `cargo build` has it, and it runs the receiver's board file,
@@ -3632,7 +3632,7 @@ prompt and asks `*IDN?` at 2 s of board time.
 
 With the `mc683xx` feature, the default (mc683xx-cpu32,
 mc683xx-modules, mc683xx-mc68331, mc683xx-board and
-mc683xx-peripherals from crates.io, pinned to their 0.9.1 release
+mc683xx-peripherals from crates.io, pinned to their 0.9.4 release
 and bumped only on purpose, with mc683xx-target's bus types at the
 same version), the board files
 (`boards/*.toml`, `boards/README.md`) name the board's standard chips

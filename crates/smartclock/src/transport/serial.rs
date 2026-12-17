@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use crate::error::Result;
 use crate::transport::Address;
+use crate::transport::LineControl;
 use crate::transport::Transport;
 use crate::types::BaudRate;
 use crate::types::Framing;
@@ -50,8 +51,8 @@ impl SerialTransport {
     /// no flow control.
     pub fn open(path: &str, settings: &Settings) -> Result<Self> {
         let port = serialport::new(path, settings.baud.get())
-            .data_bits(DataBits::of(settings.framing).port())
-            .parity(parity(settings.framing.odd_parity()))
+            .data_bits(data_bits(settings.framing))
+            .parity(parity(settings.framing))
             .stop_bits(serialport::StopBits::One)
             .flow_control(serialport::FlowControl::None)
             .timeout(settings.read_timeout)
@@ -61,64 +62,47 @@ impl SerialTransport {
             path: path.to_owned(),
         })
     }
+}
 
-    /// Move the open port to `baud`, `bits` and the parity
-    /// `odd_parity` names as [`Framing::odd_parity`] does, which may be
-    /// one no receiver's port uses, and drop what it has received.
-    pub fn set_line(
-        &mut self,
-        baud: BaudRate,
-        bits: DataBits,
-        odd_parity: Option<bool>,
-    ) -> Result<()> {
+/// The data bits a character takes at `framing`.
+fn data_bits(framing: Framing) -> serialport::DataBits {
+    match framing.data_bits() {
+        7 => serialport::DataBits::Seven,
+        _ => serialport::DataBits::Eight,
+    }
+}
+
+/// The parity `framing` sends, if any.
+fn parity(framing: Framing) -> serialport::Parity {
+    match framing.odd_parity() {
+        None => serialport::Parity::None,
+        Some(true) => serialport::Parity::Odd,
+        Some(false) => serialport::Parity::Even,
+    }
+}
+
+impl LineControl for SerialTransport {
+    /// The kernel's buffer empties by `tcdrain`; `fifo` is slept for
+    /// the adapter's.
+    fn drain(&mut self, fifo: Duration) -> Result<()> {
+        self.port.flush()?;
+        std::thread::sleep(fifo);
+        Ok(())
+    }
+
+    fn set_line(&mut self, baud: BaudRate, framing: Framing) -> Result<()> {
         self.port.set_baud_rate(baud.get())?;
-        self.port.set_data_bits(bits.port())?;
-        self.port.set_parity(parity(odd_parity))?;
+        self.port.set_data_bits(data_bits(framing))?;
+        self.port.set_parity(parity(framing))?;
         self.port.clear(serialport::ClearBuffer::Input)?;
         Ok(())
     }
 
-    /// Hold the line in a break for `length`.
-    pub fn send_break(&mut self, length: Duration) -> Result<()> {
+    fn send_break(&mut self, length: Duration) -> Result<()> {
         self.port.set_break()?;
         std::thread::sleep(length);
         self.port.clear_break()?;
         Ok(())
-    }
-}
-
-/// Data bits a character, as a port can be set to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DataBits {
-    /// Seven.
-    Seven,
-    /// Eight.
-    Eight,
-}
-
-impl DataBits {
-    /// A framing's.
-    #[must_use]
-    pub fn of(framing: Framing) -> Self {
-        match framing {
-            Framing::EightNone | Framing::EightEven => Self::Eight,
-            Framing::SevenOdd => Self::Seven,
-        }
-    }
-
-    fn port(self) -> serialport::DataBits {
-        match self {
-            Self::Seven => serialport::DataBits::Seven,
-            Self::Eight => serialport::DataBits::Eight,
-        }
-    }
-}
-
-fn parity(odd_parity: Option<bool>) -> serialport::Parity {
-    match odd_parity {
-        None => serialport::Parity::None,
-        Some(true) => serialport::Parity::Odd,
-        Some(false) => serialport::Parity::Even,
     }
 }
 

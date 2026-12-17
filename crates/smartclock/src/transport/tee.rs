@@ -6,12 +6,16 @@
 use std::io::BufWriter;
 use std::io::Read;
 use std::io::Write;
+use std::time::Duration;
 use std::time::Instant;
 
 use crate::error::Result;
+use crate::transport::LineControl;
 use crate::transport::Transport;
 use crate::transport::transcript::Direction;
 use crate::transport::transcript::Record;
+use crate::types::BaudRate;
+use crate::types::Framing;
 
 /// How many bytes a coalesced run may hold before it is written out.
 ///
@@ -45,11 +49,6 @@ impl<T: Transport, W: Write> TeeTransport<T, W> {
             started: Instant::now(),
             run: None,
         }
-    }
-
-    /// The transport recorded, for what its own type offers.
-    pub fn inner_mut(&mut self) -> &mut T {
-        &mut self.inner
     }
 
     /// Write out any pending run and flush.  Dropping the tee does this
@@ -134,5 +133,20 @@ impl<T: Transport, W: Write> Write for TeeTransport<T, W> {
 impl<T: Transport, W: Write> Transport for TeeTransport<T, W> {
     fn describe(&self) -> String {
         format!("{} (recording)", self.inner.describe())
+    }
+}
+
+/// The line's changes are not recorded: a transcript holds bytes.
+impl<T: LineControl, W: Write> LineControl for TeeTransport<T, W> {
+    fn drain(&mut self, fifo: Duration) -> Result<()> {
+        self.inner.drain(fifo)
+    }
+
+    fn set_line(&mut self, baud: BaudRate, framing: Framing) -> Result<()> {
+        self.inner.set_line(baud, framing)
+    }
+
+    fn send_break(&mut self, length: Duration) -> Result<()> {
+        self.inner.send_break(length)
     }
 }

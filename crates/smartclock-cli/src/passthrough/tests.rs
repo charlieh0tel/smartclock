@@ -6,12 +6,12 @@ use std::time::Duration;
 use clap::Parser;
 use smartclock::session::Config;
 use smartclock::transport::Address;
+use smartclock::transport::LineControl;
 use smartclock::transport::Transport;
 use smartclock::types::BaudRate;
 use smartclock::types::Framing;
 
 use super::CODE;
-use super::Line;
 use super::PassthroughArgs;
 use super::Plan;
 use super::RelayFraming;
@@ -235,7 +235,7 @@ struct Fake {
     reply: Vec<u8>,
     sent: Vec<String>,
     lines: Vec<String>,
-    /// The lines the port was moved to, as `9600 8N1`.
+    /// The settings the port was moved to, as `9600 8N1`.
     settings: Vec<String>,
     breaks: usize,
 }
@@ -462,22 +462,23 @@ impl Transport for Fake {
     }
 }
 
-impl Line for Fake {
-    fn set_line(&mut self, setting: Setting) -> smartclock::error::Result<()> {
-        if self.line_fails {
-            return Err(std::io::Error::other("the adapter went away").into());
-        }
-        self.settings.push(setting.to_string());
-        self.reply.clear();
-        if self.answers {
-            self.reply.extend_from_slice(b"!");
-        }
+impl LineControl for Fake {
+    fn drain(&mut self, _: Duration) -> smartclock::error::Result<()> {
         Ok(())
     }
 
-    fn set_framing(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
+    /// To the relay's line, the relay's `!` answers; back to the
+    /// console's, nothing until asked.
+    fn set_line(&mut self, baud: BaudRate, framing: Framing) -> smartclock::error::Result<()> {
+        let to_relay = (baud, framing) != CONSOLE;
+        if self.line_fails && to_relay {
+            return Err(std::io::Error::other("the adapter went away").into());
+        }
         self.settings.push(format!("{baud} {framing}"));
         self.reply.clear();
+        if self.answers && to_relay {
+            self.reply.extend_from_slice(b"!");
+        }
         Ok(())
     }
 

@@ -513,7 +513,7 @@
 {"address":"00019e32","name":"forth_number","convention":"pforth","confidence":"assumed","family":"pforth"}
 {"address":"00019e4c","name":"forth_0x","convention":"pforth","confidence":"assumed","family":"pforth"}
 {"address":"00019e88","name":"forth_execute","convention":"pforth","confidence":"assumed","family":"pforth"}
-{"address":"00019e90","name":"forth_watch","convention":"pforth","confidence":"assumed","family":"pforth"}
+{"address":"00019e90","name":"forth_watch","note":"the word watch: pops a word's address, saves D0 to A7 in forth_watch_before, calls the word, saves them again in forth_watch_after, pushes a mask of a bit for each register that changed and loads D0 to A5 back from forth_watch_before (0x19e90 to 0x19ece); the 58503B's session left the console with it","convention":"pforth","confidence":"read","family":"pforth"}
 {"address":"00019ed0","name":"forth_psos_call","note":"the console words' service call, reporting an error","convention":"pforth","confidence":"assumed","family":"pforth"}
 {"address":"00019f42","name":"forth_spawned_task","note":"the code spawn starts its task at: takes its arguments from the stack, builds the interpreter's frame at A5 and jumps to the word in D2","convention":"other","confidence":"read","family":"pforth"}
 {"address":"00019fa6","name":"forth_spawn","convention":"pforth","confidence":"assumed","family":"pforth"}
@@ -543,7 +543,7 @@
 {"address":"0001a250","name":"forth_dev_write","convention":"pforth","confidence":"assumed","family":"pforth"}
 {"address":"0001a26a","name":"forth_dev_ctrl","convention":"pforth","confidence":"assumed","family":"pforth"}
 {"address":"0001a278","name":"forth_store_iodev","convention":"pforth","confidence":"assumed","family":"pforth"}
-{"address":"0001ad20","name":"forth_user","convention":"pforth","confidence":"assumed","family":"pforth"}
+{"address":"0001ad20","name":"forth_user","note":"the word user: pushes the address of forth_header_user (0x1ad0e), the kernel's latest word's header, where the dictionary's links begin","convention":"pforth","confidence":"read","family":"pforth"}
 {"address":"0001ad28","name":"pforth_dictionary_init","note":"allocates the dictionary's segment through trap #3, service 8 in line with the size in D1 and its segment back in A0, which C cannot say, and clears its pointers","convention":"other","confidence":"read","in":[{"type":"int32_t","name":"size"}],"family":"pforth"}
 {"address":"0001ad8a","name":"pforth_define_word","note":"adds a word to the dictionary: links it, copies its name and compiles its code","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}],"rewritten":"console.c","calls":["pforth_link_word","forth_compile_code","forth_compile_code","forth_compile_code","forth_compile_code","forth_compile_code"]}
 {"address":"0001ae36","name":"pforth_link_word","note":"links the word at A4 to the latest in the dictionary, leaving A4 past the link and the word in D0","convention":"register","confidence":"read","in":[{"register":"A4","type":"void *","name":"word"}],"out":[{"register":"A4","type":"void *","name":"dp"}],"results":["D0"],"family":"pforth"}
@@ -581,7 +581,7 @@
 {"address":"0001b522","name":"diag_pr_gps_istate","convention":"unknown","rewritten":"console.c","calls":[]}
 {"address":"0001b52c","name":"diag_print_bc","convention":"unknown","rewritten":"console.c","calls":[]}
 {"address":"0001b536","name":"diag_print_ext_msg","convention":"unknown","rewritten":"console.c","calls":[]}
-{"address":"0001b540","name":"diag_abr_stat","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
+{"address":"0001b540","name":"diag_abr_stat","note":"the word abr_stat: its argument to gps_command's argument and gps command 7 to gps_command (0x1b540 to 0x1b548), which gps_command_send stores in gps_status_print_interval: 1 prints a gs: line on every @@Ba, 0 stops it","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001b552","name":"diag_avg","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001b564","name":"diag_master_reset","convention":"unknown","rewritten":"console.c","calls":[]}
 {"address":"0001b56e","name":"diag_quiet_status","convention":"unknown","rewritten":"console.c","calls":[]}
@@ -596,7 +596,7 @@
 {"address":"0001b60e","name":"diag_eman","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001b620","name":"diag_q_eman","convention":"unknown","rewritten":"console.c","calls":[]}
 {"address":"0001b62a","name":"diag_gps_date","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"console.c","calls":[]}
-{"address":"0001b64a","name":"diag_gps_php","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}],"rewritten":"console.c","calls":[]}
+{"address":"0001b64a","name":"diag_gps_php","note":"the word gps_php: its four longs to gps_command's arguments and gps command 5 to gps_command (0x1b64a to 0x1b666), the position hold position's","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001b670","name":"diag_q_gps_php","convention":"unknown","rewritten":"console.c","calls":[]}
 {"address":"0001b67a","name":"diag_gps_ph","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001b68c","name":"diag_force_1pps","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
@@ -610,13 +610,13 @@
 {"address":"0001b736","name":"diag_pr_gps_debug","convention":"unknown","rewritten":"console.c","calls":["gps_print_process_monitor"]}
 {"address":"0001b73e","name":"diag_clr_gps_debug","convention":"unknown","rewritten":"console.c","calls":["clear_gps_debug"]}
 {"address":"0001b746","name":"diag_pr_gps_cmds","convention":"unknown","rewritten":"console.c","calls":["gps_print_commands"]}
-{"address":"0001b74e","name":"diag_disable_gps_cmds","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
-{"address":"0001b766","name":"diag_pstat","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
+{"address":"0001b74e","name":"diag_disable_gps_cmds","note":"the word disable_gps_cmds: gps_commands_blocked, 1 for a nonzero argument, else 0","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
+{"address":"0001b766","name":"diag_pstat","note":"the word pstat: its argument's low byte, made negative where it is positive, to status_screen_print_interval","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001b77c","name":"diag_efc_wr","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":["unsigned_to_float","float_multiply"]}
 {"address":"0001b79a","name":"diag_pr_efc","convention":"unknown","rewritten":"console.c","calls":["float_to_double","printf"]}
 {"address":"0001b7bc","name":"diag_lock","convention":"unknown","rewritten":"console.c","calls":[]}
-{"address":"0001b7c6","name":"diag_pll_restart","convention":"unknown","rewritten":"console.c","calls":[]}
-{"address":"0001b7d0","name":"diag_pll_debug","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
+{"address":"0001b7c6","name":"diag_pll_restart","note":"the word pll_restart: sets pll_restart_requested, which pllp_task takes","convention":"unknown","rewritten":"console.c","calls":[]}
+{"address":"0001b7d0","name":"diag_pll_debug","note":"the word pll_debug: its argument's low byte to pll_debug_enabled","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001b7dc","name":"diag_phase_off","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console_phase_off.c","calls":["integer_to_float"]}
 {"address":"0001b7ee","name":"print_gps_init_state","note":"prints the GPS initialization sequence's state","convention":"unknown","rewritten":"console.c","calls":["console_write","printf"]}
 {"address":"0001b99c","name":"print_leap_check_state","note":"prints the leap second check's state","convention":"unknown","rewritten":"console.c","calls":["console_write","printf"]}
@@ -638,9 +638,9 @@
 {"address":"0001be9e","name":"diag_clear_nv","convention":"unknown","rewritten":"console.c","calls":["clear_nv"]}
 {"address":"0001bea6","name":"diag_debug_psos","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":["psos_debug_output"]}
 {"address":"0001bebe","name":"diag_doven","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"outer_oven.c","calls":[]}
-{"address":"0001bed8","name":"diag_cal","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":["adc_read","integer_to_double","double_add_in_place","float_to_double","double_add_in_place","unsigned_to_float","float_multiply","float_to_double","double_add_in_place","integer_to_double","double_add_in_place","float_add","float_to_double","printf","psos_pause","printf","float_to_double","double_multiply_pointer","double_multiply_pointers","double_subtract_reversed","float_to_double","double_multiply_pointer","double_multiply_pointers","double_subtract_reversed","double_divide_reversed","double_to_float","float_multiply","float_to_double","printf"]}
+{"address":"0001bed8","name":"diag_cal","note":"the word cal: reads an ADC channel through adc_read (0x1bf0e) and prints curr= efc= and tempco =, storing nothing","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":["adc_read","integer_to_double","double_add_in_place","float_to_double","double_add_in_place","unsigned_to_float","float_multiply","float_to_double","double_add_in_place","integer_to_double","double_add_in_place","float_add","float_to_double","printf","psos_pause","printf","float_to_double","double_multiply_pointer","double_multiply_pointers","double_subtract_reversed","float_to_double","double_multiply_pointer","double_multiply_pointers","double_subtract_reversed","double_divide_reversed","double_to_float","float_multiply","float_to_double","printf"]}
 {"address":"0001c07c","name":"diag_crash","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":["unsigned_to_double","double_subtract_reversed_pointers","double_divide_in_place","fatal_error"]}
-{"address":"0001c108","name":"diag_leapsec","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}],"rewritten":"console.c","calls":[]}
+{"address":"0001c108","name":"diag_leapsec","note":"the word leapsec: its first argument's low byte to diag_leapsec_argument_1, its second to diag_leapsec_argument_2, and sets leap_recheck_requested","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001c124","name":"diag_es_ascii","convention":"unknown","stack":[{"offset":4,"size":4}],"rewritten":"console.c","calls":[]}
 {"address":"0001c13c","name":"diag_fp_u","convention":"unknown","rewritten":"console.c","calls":["float_multiply","float_to_double","float_to_double","float_to_double","printf"]}
 {"address":"0001c18e","name":"diag_words_define","note":"defines every diagnostic word in the table at 0x1c8ac","convention":"unknown","rewritten":"console.c","calls":["pforth_define_word"]}
@@ -1144,7 +1144,7 @@
 {"address":"0002e50a","name":"scpi_query_SAMPle_INTeger","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":[]}
 {"address":"0002e518","name":"scpi_set_SAMPle_IARR","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":["scpi_input_source","scpi_numeric_set"]}
 {"address":"0002e556","name":"scpi_query_SAMPle_IARR","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":[]}
-{"address":"0002e56c","name":"scpi_set_SAMPle_IMULtiple","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":["scpi_input_source","pllc_request_d"]}
+{"address":"0002e56c","name":"scpi_set_SAMPle_IMULtiple","note":":SAMPle:IMULtiple's setter: copies its four values to scpi_values_SAMPle_IMULtiple and passes their address, the request's source and request 3 to pllc_request_d (0x2e572 to 0x2e5aa)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":["scpi_input_source","pllc_request_d"]}
 {"address":"0002e5ba","name":"scpi_query_SAMPle_IMULtiple","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":[]}
 {"address":"0002e5dc","name":"scpi_set_SAMPle_FLOat","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":["scpi_input_source","scpi_numeric_set"]}
 {"address":"0002e616","name":"scpi_query_SAMPle_FLOat","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}],"rewritten":"scpi_sample.c","calls":[]}

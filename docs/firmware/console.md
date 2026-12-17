@@ -595,7 +595,7 @@ float in seconds from `interval_mean` with the same `0xfff6` tag, and
 The line is `sci_scpi_input_line` in the 58503B, Z3816A and Z3817A;
 the Z3815A's `sci_scpi_input_line` is its SCI session's.
 
-<!-- address_tables.py pll_normal startup_pll fpga_read fpga_read_byte interval_mean oncore_traim_message oncore_raim_field_codes scpi_console_port console_port_read scpi_input_line sci_scpi_input_line console_read psos_io_read adc_average pll_debug_enabled -->
+<!-- address_tables.py pll_normal startup_pll fpga_read fpga_read_byte interval_mean oncore_traim_message oncore_raim_field_codes scpi_console_port console_port_read scpi_input_line sci_scpi_input_line console_read psos_io_read adc_average pll_debug_enabled boot_reset -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `pll_normal` | `0x4495a` | `0x498ee` | `0x44928` | `0x4520c` | `0x448fc` | `0x4ddea` | `0x4824a` | `0x49b1e` |
@@ -613,6 +613,7 @@ the Z3815A's `sci_scpi_input_line` is its SCI session's.
 | `psos_io_read` | `0x17470` | `0x27504` | `0x1711e` | `0x17774` | `0x17416` | `0x27ab2` | `0x275ba` | `0x2740e` |
 | `adc_average` | `0x222a6` | `0x31a40` | `0x22fd2` | `0x23528` | `0x2410e` | `0x33b8c` | `0x324b0` | `0x32436` |
 | `pll_debug_enabled` | `0x102865` | `0x1032b7` | `0x102539` | `0x103319` | `0x102541` | `0x102c63` | `0x102c13` | `0x102a8f` |
+| `boot_reset` | `0x550` | -- | `0x550` | -- | `0x550` | -- | `0x400` | -- |
 <!-- end address_tables.py -->
 
 ## Resetting the GPS engine from the console
@@ -911,9 +912,10 @@ A7; it calls the word on the data stack, saves the registers again in
 register that changed, and loads D0 to A5 back from
 `forth_watch_before`.
 
-<!-- address_tables.py forth_watch_before forth_watch_after -->
+<!-- address_tables.py forth_watch forth_watch_before forth_watch_after -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `forth_watch` | `0x19ff4` | `0x2a0fa` | `0x19b98` | `0x1a3a8` | `0x19e90` | `0x2a62e` | `0x2a06c` | `0x29d3a` |
 | `forth_watch_before` | `0x100d08` | `0x101098` | `0x100b28` | `0x1011a4` | `0x100b28` | `0x100de0` | `0x100d78` | `0x100d2c` |
 | `forth_watch_after` | `0x100d48` | `0x1010d8` | `0x100b68` | `0x1011e4` | `0x100b68` | `0x100e20` | `0x100db8` | `0x100d6c` |
 <!-- end address_tables.py -->

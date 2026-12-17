@@ -1963,6 +1963,7 @@ primary	label	identical	references	0x288cc	scpi_response_begin_code	data	4	0x38b
 primary	piece	identical	exact	0x288cc	piece_288cc	applications/scpi/engine	12	0x38b16	12		
 primary	label	identical	references	0x288d0	scpi_message_end_code	data	4	0x38b1a	4		
 primary	label	identical	references	0x288d4	scpi_input_end_code	data	4	0x38b1e	4		
+primary	label	missing		0x2904c	console_port_methods	data	68				
 primary	label	missing		0x29ac2	alarm_text_entries	data	90				
 primary	label	missing		0x29b42	alarm_text_root	data	6				
 primary	label	identical	references	0x2a784	opc_response	data	2	0x3a3f0	2		

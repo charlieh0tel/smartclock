@@ -155,11 +155,12 @@ that reason.  The Z3817A's "12B" and "-12B" are a second pair of ±12 V
 supplies, read through the same scales as its ±15 V pair; what the
 letters name is not established.
 
-<!-- address_tables.py hmon_convert_oven hmon_convert_minus_15v -->
+<!-- address_tables.py hmon_convert_oven hmon_convert_minus_15v diag_cal -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `hmon_convert_oven` | `0x21bc4` | `0x31466` | -- | `0x22f1c` | -- | -- | -- | -- |
 | `hmon_convert_minus_15v` | `0x21c26` | `0x314c8` | -- | `0x22f7e` | -- | -- | -- | `0x31eec` |
+| `diag_cal` | `0x1befc` | -- | `0x1bbe0` | -- | `0x1bed8` | -- | `0x2bf78` | -- |
 <!-- end address_tables.py -->
 
 ## The conversions

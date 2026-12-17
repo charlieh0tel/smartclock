@@ -90,7 +90,7 @@ from and return to a partition of fixed blocks, as `pt_create`,
 puts the caller in supervisor mode, as trap #7 does (below), which pSOS+
 does with a `t_mode` bit instead.
 
-<!-- address_tables.py psos_name kernel_service_0 kernel_create pforth_dictionary_init console_task_create kernel_free_segment kernel_assign_segment kernel_reclaim_segment kernel_announce_tick kernel_switch_task kernel_get_time kernel_set_time kernel_return_from_interrupt kernel_broadcast_x kernel_mode kernel_create_partition kernel_return_block kernel_supervisor -->
+<!-- address_tables.py psos_name kernel_service_0 kernel_create pforth_dictionary_init console_task_create kernel_free_segment kernel_assign_segment kernel_reclaim_segment kernel_announce_tick kernel_switch_task kernel_get_time kernel_set_time kernel_return_from_interrupt kernel_broadcast_x kernel_mode kernel_create_partition kernel_return_block kernel_supervisor primary_user_66 -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `psos_name` | `0x14b28` | `0x24bbc` | `0x147d6` | `0x14e2c` | `0x14ace` | `0x2513a` | `0x24c72` | `0x24ac6` |
@@ -111,6 +111,7 @@ does with a `t_mode` bit instead.
 | `kernel_create_partition` | `0x15a6a` | `0x25afe` | `0x15718` | `0x15d6e` | `0x15a10` | `0x2607c` | `0x25bb4` | `0x25a08` |
 | `kernel_return_block` | `0x15afc` | `0x25b90` | `0x157aa` | `0x15e00` | `0x15aa2` | `0x2610e` | `0x25c46` | `0x25a9a` |
 | `kernel_supervisor` | `0x15950` | `0x259e4` | `0x155fe` | `0x15c54` | `0x158f6` | `0x25f62` | `0x25a9a` | `0x258ee` |
+| `primary_user_66` | `0x120c8` | `0x2211e` | `0x11f82` | `0x120f4` | `0x11f82` | `0x220bc` | `0x2204a` | `0x220c8` |
 <!-- end address_tables.py -->
 
 ## Calls

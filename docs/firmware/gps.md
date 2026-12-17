@@ -1542,7 +1542,7 @@ open with `@@Ci`, switch I/O format, with an argument long of 0
 NMEA, and 2, Loran emulation, and no other.  No other image's scripts
 send `@@Ci`.
 
-<!-- address_tables.py gpsx_exchange gpsx_send pll_scpi_send_to_loop gps_command gps_command_send gps_task_state gps_response_reset gps_response_cursor gps_response_buffer gps_receive_state request_ring_clear gps_requests request_ring_newest_replaceable request_ring_get pll_scpi_param gps_step_As_set gps_step_Ci_set -->
+<!-- address_tables.py gpsx_exchange gpsx_send pll_scpi_send_to_loop gps_command gps_command_send gps_task_state gps_response_reset gps_response_cursor gps_response_buffer gps_receive_state request_ring_clear gps_requests request_ring_newest_replaceable request_ring_get pll_scpi_param gps_step_As_set gps_step_Ci_set diag_gps_php -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `gpsx_exchange` | `0x1039d0` | `0x10448a` | `0x103678` | `0x1047ea` | `0x1037fc` | `0x10437a` | `0x103d62` | `0x103ec6` |
@@ -1562,6 +1562,7 @@ send `@@Ci`.
 | `pll_scpi_param` | `0x102324` | `0x102a6e` | `0x10200a` | `0x102ad0` | `0x102012` | `0x10271c` | `0x1026dc` | `0x102556` |
 | `gps_step_As_set` | -- | -- | `0x50a20` | -- | `0x50a62` | -- | -- | -- |
 | `gps_step_Ci_set` | `0x52148` | -- | `0x50ae8` | -- | `0x50b2a` | -- | -- | `0x585e0` |
+| `diag_gps_php` | `0x1b62c` | `0x2b724` | `0x1b352` | `0x1b9d2` | `0x1b64a` | `0x2bce0` | `0x2b6a4` | `0x2b3b4` |
 <!-- end address_tables.py -->
 
 ## Every path to a setting

@@ -2247,6 +2247,7 @@ primary	label	identical	references	0x3bb4c	scpi_response_begin_code	data	4	0x29c
 primary	piece	identical	exact	0x3bb4c	piece_3bb4c	applications/scpi/engine	12	0x29cfa	12		
 primary	label	identical	references	0x3bb50	scpi_message_end_code	data	4	0x29cfe	4		
 primary	label	identical	references	0x3bb54	scpi_input_end_code	data	4	0x29d02	4		
+primary	label	missing		0x3c2cc	console_port_methods	data	68				
 primary	piece	identical	exact	0x3c3f6	piece_3c3f6	unassigned/c	4	0x2a5ba	4		
 primary	label	relocated	references	0x3d204	alarm_text_root	data	6	0x2af74	6		
 primary	label	identical	references	0x3de46	opc_response	data	2	0x2baac	2		

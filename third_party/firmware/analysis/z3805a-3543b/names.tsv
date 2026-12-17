@@ -534,9 +534,13 @@
 0x11b04	function	m68000_trace	structures.md	an MC68000 exception frame's adapter for vector 9: moves the SR and PC down a word and puts the format/vector word 0x0024 (format 0) at +6, the CPU32 four-word frame print_exception reads, and branches to primary_default_exception (0x11924); no vector table or call names it in any image		convention=exception; confidence=read; family=exception
 0x11b1c	function	m68000_line_a	structures.md	an MC68000 exception frame's adapter for vector 10: moves the SR and PC down a word and puts the format/vector word 0x0028 (format 0) at +6, the CPU32 four-word frame print_exception reads, and branches to primary_default_exception (0x11924); no vector table or call names it in any image		convention=exception; confidence=read; family=exception
 0x11b34	function	m68000_line_f	structures.md	an MC68000 exception frame's adapter for vector 11: moves the SR and PC down a word and puts the format/vector word 0x002c (format 0) at +6, the CPU32 four-word frame print_exception reads, and branches to primary_default_exception (0x11924); no vector table or call names it in any image		convention=exception; confidence=read; family=exception
+0x11924	function	primary_default_exception	structures.md	the common entry, the primary table's handler for every vector without one of its own, where the MC68000 frame adapters branch: enters the exception hook exception_hook_get gives (0x1192a to 0x11938), or, with none, calls print_exception (0x1193c)
+0x11f82	function	primary_user_66	structures.md	the periodic interrupt, vector 66, at 1024 ticks a second: psos_announce_tick, then counts down hmon_tick_countdown, signaling task_hmon event 1 at 0 and reloading 10 (0x11f9c to 0x11fb6); counts ticks_since_internal_pps, calling pps_interrupt at 1024 while internal_pps_dead (0x11fb8 to 0x11fce); counts ticks_since_pps and at 0x199 signals task_pllp event 0x200 while interval_tick_wait (0x11fd0 to 0x11ff8)
+0x12e04	function	primary_user_81	structures.md	the internal 1PPS's interrupt, vector 81, the GPT's input capture 1: clears ICF1 (0x12e04), counts internal_pps_count, clears ticks_since_internal_pps and calls pps_interrupt while internal_pps_dead is clear (0x12e0c to 0x12e20)
 #
 # batch 3, the most-called unnamed functions, by their code and callers
 0x29ade	function	scpi_query_failed	context	72 SCPI queries call it, most with STATUS_UNDEFINED_HEADER or STATUS_DATA_CORRUPT_OR_STALE; reports it through status_report_from and clears the call's query word, so that scpi_interpret formats no response	int32_t scpi_query_failed(status_condition_code code, scpi_call *call)
+0x2e56c	function	scpi_set_SAMPle_IMULtiple	structures.md	:SAMPle:IMULtiple's setter: copies its four values to scpi_values_SAMPle_IMULtiple and passes their address, the request's source and request 3 to pllc_request_d (0x2e572 to 0x2e5aa)
 0x2bf00	function	status_report_from	context	status_report(code) for a request_source that reports, REQUEST_SOURCE_SCPI or REQUEST_SOURCE_STARTUP; silent for the others	void status_report_from(int16_t code, request_source source)
 0x2e6fc	function	skip_spaces	context	advances a char ** past spaces	void skip_spaces(char **cursor)
 0x136f6	function	get_uptime	context	returns uptime; efc_history_update divides it by 2700 for an entry's time	uint32_t get_uptime(void)
@@ -1707,6 +1711,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 # the boot code
 0x400	function	boot_duartb_loopback_check	context	the boot code's duartb_loopback_check: sends "DUART" through channel B in local loopback; 0x10 at 0x10ab2c if a character comes back wrong, 0x20 if none comes
 0x4cc	function	boot_duart_early_init	context	the boot code's duart_early_init: writes and reads back the DUART's IVR, then sets channel B up and runs the loopback test; 1 at 0x10ab2c if the IVR fails
+0x550	function	boot_reset	structures.md	the boot table's reset, vector 1, and trap #12, vector 44: masks the interrupts, sets the VBR to 0, takes the stack pointer from vector 0 and programs the SIM's chip selects (0x550 to 0x55e, 0x560 on)
 0xaa0	function	boot_unpack_installer	restart.md	copies the installer's records from 0xbbc into RAM; 0, or 1 without the S, 2 at a bad record
 0xb9e	function	boot_memcpy	context	copies so many bytes, returning the destination
 #
@@ -2062,6 +2067,8 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 0x19688	function	forth_parse_create_header	console.md	forth_parse_word, then falls into forth_create_header, four bytes on		convention=pforth; confidence=read; in=D3; family=pforth
 0x1a01c	function	forth_pack_name	console.md	the first four characters of the word in pad, a NUL made a space, packed into D0 for the kernel		convention=pforth; confidence=read; out=D0 int name; family=pforth
 0x19f42	function	forth_spawned_task	console.md	the code spawn starts its task at: takes its arguments from the stack, builds the interpreter's frame at A5 and jumps to the word in D2		convention=other; confidence=read; family=pforth
+0x19e90	function	forth_watch	console.md	the word watch: pops a word's address, saves D0 to A7 in forth_watch_before, calls the word, saves them again in forth_watch_after, pushes a mask of a bit for each register that changed and loads D0 to A5 back from forth_watch_before (0x19e90 to 0x19ece); the 58503B's session left the console with it		convention=pforth; confidence=read; family=pforth
+0x1ad20	function	forth_user	structures.md	the word user: pushes the address of forth_header_user (0x1ad0e), the kernel's latest word's header, where the dictionary's links begin		convention=pforth; confidence=read; family=pforth
 #
 # the code runs the kernel's control words hand forth_compile_code, each
 # run of instructions ended by a zero and the last by an empty run; a
@@ -2084,6 +2091,14 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 0x1afd6	function	diag_adc_read	context	an ADC channel's raw byte; the number's low bit is the channel's bit 2, its others the channel's low bits	uint32_t diag_adc_read(uint8_t number)
 0x1b2d8	function	diag_clk_synch	context	a counter step or sync, through sync_request	void diag_clk_synch(counter_sync_kind kind, int32_t count)
 0x1b4a0	function	diag_set_time	context	sets the clock's date and time, printing set_timedate's error	void diag_set_time(uint32_t year, uint32_t month, uint32_t day, uint32_t hour, uint32_t minute, uint32_t second)
+0x1b540	function	diag_abr_stat	structures.md	the word abr_stat: its argument to gps_command's argument and gps command 7 to gps_command (0x1b540 to 0x1b548), which gps_command_send stores in gps_status_print_interval: 1 prints a gs: line on every @@Ba, 0 stops it
+0x1b64a	function	diag_gps_php	gps.md	the word gps_php: its four longs to gps_command's arguments and gps command 5 to gps_command (0x1b64a to 0x1b666), the position hold position's
+0x1b74e	function	diag_disable_gps_cmds	structures.md	the word disable_gps_cmds: gps_commands_blocked, 1 for a nonzero argument, else 0
+0x1b766	function	diag_pstat	structures.md	the word pstat: its argument's low byte, made negative where it is positive, to status_screen_print_interval
+0x1b7c6	function	diag_pll_restart	structures.md	the word pll_restart: sets pll_restart_requested, which pllp_task takes
+0x1b7d0	function	diag_pll_debug	structures.md	the word pll_debug: its argument's low byte to pll_debug_enabled
+0x1c108	function	diag_leapsec	structures.md	the word leapsec: its first argument's low byte to diag_leapsec_argument_1, its second to diag_leapsec_argument_2, and sets leap_recheck_requested
+0x1bed8	function	diag_cal	health-monitor.md	the word cal: reads an ADC channel through adc_read (0x1bf0e) and prints curr= efc= and tempco =, storing nothing
 0x100b28	label	forth_watch_before	read	watch's registers, D0 to D7 then A0 to A7, as it saves them before it calls the word on the data stack and loads D0 to A5 back from after	uint32_t[16]
 0x100b68	label	forth_watch_after	read	the same as the word leaves them, which watch compares with forth_watch_before to push a bit for each register the word changed	uint32_t[16]
 0x1a044	label	forth_ver_text	read	ver's "pSOS version ID:", which it prints before the kernel's version in hex	char[17]
@@ -2350,6 +2365,8 @@ installer::0x10aaa6	local	output	structures.md	installer_vsprintf's record for s
 0x20f18	label	fpga_bitstream	outputs.md	the FPGA's configuration, an XC3000-family bitstream, ff 20 07 86 on; fpga_configurations' one entry, to 0x21e2c	uint8_t[3860]
 0x21e36	label	fpga_readback_mask_header	outputs.md	the second 3860-byte block's 40-bit header, ff 20 07 86 ef; fpga_verify_chip reads the block from fpga_readback_mask, 5 bytes on	uint8_t[5]
 0x1ad0e	label	forth_header_user	structures.md	the header of the kernel's latest word, user, which links the other 153 down to 0x1a296; pforth_dictionary_init stores it in pforth_latest_word and user pushes it	pforth_word_header
+0x1a296	label	forth_header_over	structures.md	the header of the kernel's oldest word, over: a null link, its code 0x19182, 4 bytes inline, the inline flag and its name; the run of the kernel's headers begins here	pforth_word_header
+0x29dd4	label	console_port_methods	structures.md	the console port's method table, 17 longs, which the port object at 0x29e18 points at (+4): scpi_session_init, scpi_session_close, console_port_read, scpi_input_ended and the rest, which scpi_interpret, scpi_task and the status system call by offset	scpi_port_methods
 0x1c8ac	label	diag_words	structures.md	the diagnostic words diag_words_define defines, 85 and an entry of zeros, its NULL code ending them	diag_word_entry[86]
 0x195f6	label	forth_until_tag	console.md	"\"until\"\r\n": until pushes it for forth_check_pairs (0x19600)	char[10]
 0x11b59	label	exception_newline	read	"\r\n", which print_exception prints first (0x119b0)	char[3]

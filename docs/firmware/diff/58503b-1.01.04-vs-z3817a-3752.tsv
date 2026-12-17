@@ -2006,6 +2006,7 @@ primary	label	identical	references	0x39156	scpi_response_begin_code	data	4	0x381
 primary	piece	identical	exact	0x39156	piece_39156	applications/scpi/engine	12	0x381dc	12		
 primary	label	identical	references	0x3915a	scpi_message_end_code	data	4	0x381e0	4		
 primary	label	identical	references	0x3915e	scpi_input_end_code	data	4	0x381e4	4		
+primary	label	missing		0x398d6	console_port_methods	data	68				
 primary	label	relocated	references	0x3991a	console_port	data	8	0x389b4	8		
 primary	label	relocated	references	0x3a3ba	alarm_text_root	data	6	0x39464	6		
 primary	label	identical	references	0x3aef6	opc_response	data	2	0x39fa0	2		

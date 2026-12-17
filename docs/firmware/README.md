@@ -143,6 +143,7 @@ seven Oncore images' message tables and request scripts in `oncore/`.
 - [The C library](libc.md)
 - [The real-time kernel](psos.md)
 - [Structures](structures.md)
+- [Storage](storage.md), the EEPROM's records and the flash's layout
 - [Modules](modules.md)
 - [The firmware's own faults](quirks.md)
 

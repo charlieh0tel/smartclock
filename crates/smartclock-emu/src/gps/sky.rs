@@ -4,7 +4,8 @@
 //! (docs/emulator.md, "The synthetic GPS engine").
 //!
 //! The record of second *n* is the fake receiver's sky at *n* seconds
-//! past the power-up time, by `scenario::Fixed`; position hold, which
+//! past the power-up time, by `scenario::Fixed`, changed by a table
+//! (`scenario::Scenario`), empty unless set; position hold, which
 //! the fake receiver acts on, put on it from the engine's settings
 //! (`fake_receiver::act`); the antenna taken off by the `antenna-off`
 //! control (`fake_receiver::unplug`); and the position in
@@ -26,6 +27,8 @@ use smartclock_gps::source::Source;
 use smartclock_gps::source::Tick;
 use smartclock_gps::source::fake_receiver;
 use smartclock_gps::source::scenario::Fixed;
+use smartclock_gps::source::scenario::Scenario;
+use smartclock_gps::source::scenario::Step;
 use smartclock_gps::time::GpsSeconds;
 use smartclock_gps::time::UnixSeconds;
 use smartclock_gps::units::Centimeters;
@@ -98,6 +101,9 @@ pub(crate) struct Sky {
     after_second: Nanoseconds<u32>,
     /// Whether the antenna is connected.
     antenna: bool,
+    /// The changes to the sky, by the seconds from power-up they show
+    /// from (`scenario::Scenario`).
+    steps: Vec<Step>,
 }
 
 impl Sky {
@@ -129,6 +135,7 @@ impl Sky {
             sky: fake_receiver::sky(place, leap_seconds, week),
             after_second,
             antenna: true,
+            steps: Vec::new(),
         })
     }
 
@@ -140,7 +147,12 @@ impl Sky {
     /// The record of second `n` from power-up, under `settings`.
     pub(crate) fn record(&self, n: u64, settings: &Settings) -> Record {
         let mut record = Record::EMPTY;
-        if Fixed::new(self.start, &self.sky).record(Tick(n), &mut record) == Presence::Silent {
+        let base = Fixed::new(self.start, &self.sky);
+        let presence = match Scenario::new(base, &self.steps) {
+            Ok(mut scenario) => scenario.record(Tick(n), &mut record),
+            Err(_) => unreachable!("the table is checked when it is set"),
+        };
+        if presence == Presence::Silent {
             // past GPS time's count: no time, the engine's clock runs on
             record = self.sky;
         }

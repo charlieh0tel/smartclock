@@ -141,7 +141,7 @@ does not return.
 
 Besides the monitor, in the 58503A 3704: `:DIAGnostic:TEMPerature?`
 reads channel 0; the Oven's and -15V's conversions channel 1
-(`0x21bc4`, `0x21c26`); `oven_warmed_up` and `double_oven_warmed_up`
+(`hmon_convert_oven`, `hmon_convert_minus_15v`); `oven_warmed_up` and `double_oven_warmed_up`
 channel 3 (`0x2233c`, `0x22364`); `:DIAGnostic:ROSCillator:CURRent?`
 (`0x2b526`), `diag_cal` (`0x1bf32`), `efc_history_update` (`0x41486`),
 `holdover`, `startup_pll` and `pll_normal` (`0x43ae2`, `0x442d8`,
@@ -154,6 +154,13 @@ Z3801A and Z3805A read as the double oven.
 that reason.  The Z3817A's "12B" and "-12B" are a second pair of ±12 V
 supplies, read through the same scales as its ±15 V pair; what the
 letters name is not established.
+
+<!-- address_tables.py hmon_convert_oven hmon_convert_minus_15v -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `hmon_convert_oven` | `0x21bc4` | `0x31466` | -- | `0x22f1c` | -- | -- | -- | -- |
+| `hmon_convert_minus_15v` | `0x21c26` | `0x314c8` | -- | `0x22f7e` | -- | -- | -- | `0x31eec` |
+<!-- end address_tables.py -->
 
 ## The conversions
 

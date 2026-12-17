@@ -721,22 +721,21 @@ an unusable primary is item 13.
 
 *Open item:* what each of the eight positions on S1 controls, and
 whether any forces INSTALL without a working primary interpreter.
-On the 58503A each is a bit of the switch byte at `0x302000`, which
-its 3704 firmware never reads ("Measured, S1 on the 58503A", below);
-the Z3805A's and Z3801A's are not checked.  The Z3801A 3543 and Z3805A 3543B reset-to-primary paths contain no
-switch test, and a running primary enters the installer only through
-the SCPI task (`firmware/restart.md`, "Forced installer entry with an unusable
-primary").  The pForth console's `execute` reaches that same exit,
-verified on the Z3801A and Z3805A on 2026-09-28.  This does not exclude
-a hardware effect on booting.  The hypotheses below model flash read
+On the 58503A each is a bit of the switch byte at `0x302000`
+("Measured, S1 on the 58503A", below); the Z3805A's and Z3801A's are
+not checked.  What the firmware reads of S1, and what each position
+selects in each image, is `firmware/restart.md`, "The switch byte at
+`0x302000`"; how a primary reaches the installer, with no switch
+test, is `firmware/restart.md`, "Forced installer entry with an
+unusable primary".  This does not exclude a hardware effect on
+booting.  The hypotheses below model flash read
 faults that preserve the installer while failing primary checks.
 
 - [x] The byte at `0x302000` against each S1 position on the 58503A
   (58503-60001 Rev C), 2026-11-21: S1 is the byte, position n bit
-  n − 1, ON 0 ("Measured, S1 on the 58503A", below).  The Oman
-  installer reads that byte for its host-port settings
-  (`firmware/restart.md`, "The switch byte at `0x302000`").  See
-  hypothesis 4 below.
+  n − 1, ON 0 ("Measured, S1 on the 58503A", below).  What the
+  firmware does with that byte is `firmware/restart.md`, "The switch
+  byte at `0x302000`".  See hypothesis 4 below.
 - [ ] TODO: the same on the Z3805A, from the pForth console
   (`3153920 c@ .`) or over J12 once its J12 is checked.
 - [ ] TODO: on an unpowered board, map S1's connections to buffers,
@@ -881,11 +880,10 @@ SYPCR `0x80`, CSPAR0 `0x3fff`, CSPAR1 `0x03ff`, CSBARBT `0x0007`,
 CSORBT `0x7b70`), RPC `0x550`, the vectors and the whole flash read as
 with all ON (`58503a-bdm.md`, "At a reset entry").  The byte shows
 only at `0x302000`, which needs CS5 set (CSPAR0 `0x2bff`, CSBAR5
-`0x3003`, CSOR5 `0x7b30`): `0xff` all OFF, `0x00` all ON.  The 3704 primary
-and its USA installer never read the byte, so on that unit S1 has no
-effect; what it would set under
-3633's Oman installer is in `firmware/restart.md`, "The switch byte
-at `0x302000`".  The Z3805A's and Z3801A's S1 are not checked.
+`0x3003`, CSOR5 `0x7b30`): `0xff` all OFF, `0x00` all ON.  What the
+byte does under each image, nothing under the 3704 this unit runs, is
+`firmware/restart.md`, "The switch byte at `0x302000`".  The Z3805A's
+and Z3801A's S1 are not checked.
 
 *Changes:* a verified switch map and, if the board supports it, a
 recovery procedure for a primary whose checksums pass but which cannot
@@ -915,12 +913,12 @@ receiver was accessed.  Results recorded on 2026-09-28.
 | 1. Alter primary flash reads | Address aliasing or select gating makes primary checksums fail while protected boot code remains readable. | Fits the reset code; modeled against both dumps below.  Rejected on the 58503A: no S1 position changes the flash's reads, and S1 has no effect at reset.  The Z3801A's and Z3805A's S1 wiring is unknown. |
 | 2. Enable background debugging | A contact enables BDM through BKPT at reset; a debugger redirects execution to the protected installer. | MCU support and installer entry are established; BDM access through J12 is established on the 58503A, not checked on the Z3801A and Z3805A.  Recovery over BDM is established on the 58503A by erasing and programming the flash directly; redirecting execution to the installer is untested.  A switch alone does not select INSTALL. |
 | 3. Select alternate boot storage | Bank selection changes the reset vectors or startup code presented to the CPU. | No alternate recovery image or selection circuit identified. |
-| 4. S1 is the byte at `0x302000` | An 8-bit input in CS5's window that software reads. | Only the Oman installer reads it, to override host-port settings; no firmware on the bench units reads it.  Holds on the 58503A: position n is bit n − 1, ON 0.  Not checked on the Z3801A and Z3805A. |
+| 4. S1 is the byte at `0x302000` | An 8-bit input in CS5's window that software reads. | Who reads it and to what end: `firmware/restart.md`, "The switch byte at `0x302000`".  Holds on the 58503A: position n is bit n − 1, ON 0.  Not checked on the Z3801A and Z3805A. |
 
-The related 55300A manual assigns S1 B1 to "Preset All Serial Ports at
-Powerup" and B2 to "Password Required" (097-55300-01, figures 3-14 and
-3-15A; `third_party/hp/097-55300-01-iss-1.pdf`).  Those assignments are
-not established for these boards.  The reset path and installer entry
+What the related 55300A manual assigns its S1 is in
+`firmware/restart.md`, "The switch byte at `0x302000`"
+(`third_party/hp/097-55300-01-iss-1.pdf`); those assignments are not
+established for these boards.  The reset path and installer entry
 the hypotheses rely on are in
 [`firmware/restart.md`](firmware/restart.md#forced-installer-entry-with-an-unusable-primary).
 
@@ -928,10 +926,11 @@ the hypotheses rely on are in
 
 #### What the firmware establishes
 
-The Z3801A 3543 and Z3805A 3543B dumps have identical reset code from
-`0x550` through `0x745`; all 502 bytes were disassembled.  The path has
-no switch-byte test: four lane checksum comparisons decide whether to enter installer startup at `0x746` or jump to PRIMARY at
-`0x744`.
+The Z3801A 3543 and Z3805A 3543B reset code has no switch-byte test:
+four lane checksum comparisons decide whether to enter installer
+startup at `0x746` or jump to PRIMARY at `0x744`
+(`firmware/restart.md`, "Forced installer entry with an unusable
+primary").
 
 Both configure two separate 256 KiB flash banks.  Addresses below are
 CPU byte addresses, not individual flash-chip addresses.
@@ -1066,13 +1065,9 @@ Z3805A's and Z3801A's J12 are not checked.
 
 ### 4. S1 is the byte at `0x302000`
 
-The facts are in `firmware/restart.md`, "The switch byte at `0x302000`": the
-Oman installer (58503A 3633) reads that byte at every start and, when
-bit 0 is clear, takes the host port's baud, framing and pacing from
-bits 1 to 4.  That matches the 55300A's S1 B1, "Preset All Serial
-Ports at Powerup", in kind.  If S1 drives this byte, it sets the
-installer's line settings; it does not force INSTALL, and on the
-bench units' Peru and USA installers it does nothing at all.
+What the firmware does with that byte, per image, is in
+`firmware/restart.md`, "The switch byte at `0x302000`".  If S1 drives
+this byte, it does not force INSTALL.
 
 It can be tested without firmware that uses it.  From the pForth
 console, `3153920 c@ .` reads the byte (`0x302000` is 3153920).  Read
@@ -1086,10 +1081,7 @@ of `0x302000` does on the Z3801A and Z3805A boards is unknown.
 On the 58503A the hypothesis holds, measured on 2026-11-21 over J12
 instead, with the power on ("Measured, S1 on the 58503A", above):
 position n is bit n − 1, ON reads 0 and OFF 1, and with every
-position ON the byte is `0x00`.  Position 1 is bit 0, the bit that
-enables the Oman installer's override: the place of the 55300A's S1
-B1, "Preset All Serial Ports at Powerup".  The bench unit runs 3704, whose primary and
-installer never read the byte.
+position ON the byte is `0x00`.
 
 ## 14. Leaving the console with `halt` -- done
 

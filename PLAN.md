@@ -2805,6 +2805,10 @@ stands in for one.
   1 PPS is reported on the tick before its rise, so it reaches IC1 up
   to a tick early, since the board takes pulses as ticks
   (`Ran::pulse`, `Clock::reaching`).
+- **Port 2's line queries:** the manual lists
+  `:SYSTem:COMMunicate:SERial2:BITS?`, `SBITs?` and the like beside
+  port 1's (097-59551-02 5-80 to 5-84); the command table carries
+  port 1's only.
 
 ## Open questions
 

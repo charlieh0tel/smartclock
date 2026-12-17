@@ -2,7 +2,7 @@
 //! goes wrong outside the firmware, each given with its value by an
 //! `event` step, as a control is given by its name: the oscillator's
 //! frequency stepped; the GPS engine's 1 PPS displaced, stopped and
-//! restored, or jittered.
+//! restored, or jittered; the GPS engine's line silent and back.
 
 use crate::names::Named;
 
@@ -35,6 +35,11 @@ pub(crate) enum Fault {
     /// Each GPS 1 PPS from the next on displaced by a normal value of
     /// this sigma, nanoseconds, drawn from the run's seed; 0 for none.
     PpsJitter(f64),
+    /// The GPS engine silent: it sends nothing and acts on nothing it is
+    /// sent, running on, its 1 PPS too.
+    GpsSilent,
+    /// The GPS engine's line back.
+    GpsBack,
 }
 
 /// A fault's kind: its name, without its value.
@@ -50,6 +55,10 @@ pub(crate) enum Kind {
     PpsOn,
     /// `Fault::PpsJitter`.
     PpsJitter,
+    /// `Fault::GpsSilent`.
+    GpsSilent,
+    /// `Fault::GpsBack`.
+    GpsBack,
 }
 
 impl Named for Kind {
@@ -60,6 +69,8 @@ impl Named for Kind {
         (Self::PpsOff, "pps-off"),
         (Self::PpsOn, "pps-on"),
         (Self::PpsJitter, "pps-jitter"),
+        (Self::GpsSilent, "gps-silent"),
+        (Self::GpsBack, "gps-back"),
     ];
 }
 
@@ -72,6 +83,8 @@ impl Fault {
             Self::PpsOff => Kind::PpsOff,
             Self::PpsOn => Kind::PpsOn,
             Self::PpsJitter(_) => Kind::PpsJitter,
+            Self::GpsSilent => Kind::GpsSilent,
+            Self::GpsBack => Kind::GpsBack,
         }
     }
 
@@ -115,9 +128,13 @@ impl Fault {
                 }
                 Ok(Self::PpsJitter(sigma))
             }
-            Kind::PpsOff | Kind::PpsOn if !value.is_empty() => Err(format!("{name} takes nothing")),
+            Kind::PpsOff | Kind::PpsOn | Kind::GpsSilent | Kind::GpsBack if !value.is_empty() => {
+                Err(format!("{name} takes nothing"))
+            }
             Kind::PpsOff => Ok(Self::PpsOff),
             Kind::PpsOn => Ok(Self::PpsOn),
+            Kind::GpsSilent => Ok(Self::GpsSilent),
+            Kind::GpsBack => Ok(Self::GpsBack),
         }
     }
 }
@@ -144,6 +161,8 @@ mod tests {
         assert_eq!(read("pps-on", " "), Ok(Fault::PpsOn));
         assert_eq!(read("pps-jitter", "20"), Ok(Fault::PpsJitter(20.0)));
         assert_eq!(read("pps-jitter", "0"), Ok(Fault::PpsJitter(0.0)));
+        assert_eq!(read("gps-silent", ""), Ok(Fault::GpsSilent));
+        assert_eq!(read("gps-back", ""), Ok(Fault::GpsBack));
     }
 
     /// Each fault's kind is the one its name reads as.
@@ -155,6 +174,8 @@ mod tests {
             Fault::PpsOff,
             Fault::PpsOn,
             Fault::PpsJitter(0.0),
+            Fault::GpsSilent,
+            Fault::GpsBack,
         ];
         assert_eq!(
             faults.map(|fault| Kind::from_name(fault.kind().name())),
@@ -181,6 +202,8 @@ mod tests {
             ("pps-jitter", ""),
             ("pps-jitter", "-1"),
             ("pps-jitter", "2e6"),
+            ("gps-silent", "1"),
+            ("gps-back", "now"),
         ] {
             assert!(read(name, value).is_err(), "{name} {value:?}");
         }

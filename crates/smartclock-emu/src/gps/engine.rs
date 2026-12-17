@@ -6,7 +6,8 @@
 //! and so acts on the engine's pulse settings (`Engine::settings`): the
 //! cable delay puts the pulse earlier, the pulse offset later, and the
 //! pulse mode says whether it is put out at all.  A script's faults
-//! displace or stop it after that (`pulse_faults`).
+//! displace or stop it after that (`pulse_faults`), and can silence it:
+//! it then sends nothing and acts on nothing it is sent, running on.
 
 use smartclock_gps::engine::Engine as OncoreEngine;
 use smartclock_gps::engine::Options;
@@ -221,6 +222,9 @@ pub(crate) struct Synthetic<P = FarEnd> {
     injected: Option<Injected>,
     /// What a script's faults do to its 1 PPS.
     faults: Faulted,
+    /// Silent, by a script's fault: what it is sent goes to the hooks
+    /// that hear it and no further, and what it sends nowhere.
+    silent: bool,
 }
 
 impl<P> std::fmt::Debug for Synthetic<P> {
@@ -252,6 +256,7 @@ impl<P: Port> Synthetic<P> {
             tap,
             injected: None,
             faults: Faulted::default(),
+            silent: false,
         })
     }
 
@@ -289,6 +294,14 @@ impl<P: Port> Synthetic<P> {
     #[cfg(feature = "mc683xx")]
     pub(crate) fn fault_pulses(&mut self, fault: crate::fault::Fault) -> bool {
         self.faults.apply(fault)
+    }
+
+    /// Silent, or not: silent, from now on what the firmware sends it is
+    /// heard and not acted on, and what it would send goes nowhere, its
+    /// seconds, its pulses and its held-back answers going on.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn set_silent(&mut self, silent: bool) {
+        self.silent = silent;
     }
 
     /// What faults do to its 1 PPS, as a power cycle carries them.
@@ -362,6 +375,9 @@ impl<P: Port> Synthetic<P> {
             for hook in &mut self.heard {
                 hook(bytes);
             }
+            if self.silent {
+                continue;
+            }
             let events = self.engine.receive(bytes, &self.record, at, &mut frames);
             if !events.is_empty() {
                 // a setting the sky acts on, from this second on
@@ -401,14 +417,17 @@ impl<P: Port> Synthetic<P> {
             }
         }
         self.engine.poll(at, &mut frames);
-        for frame in frames.0 {
-            self.send(&frame);
-        }
         let injected = self
             .injected
             .as_ref()
             .map(|injected| std::mem::take(&mut *injected.borrow_mut()))
             .unwrap_or_default();
+        if self.silent {
+            return;
+        }
+        for frame in frames.0 {
+            self.send(&frame);
+        }
         if !injected.is_empty() {
             self.inject(&injected);
         }

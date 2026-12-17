@@ -648,7 +648,8 @@ impl Live<'_> {
     /// `fault` injected: whether the board has what it acts on.  What a
     /// fault leaves the oscillator, its crystal carries through a power
     /// cycle, and what it leaves the synthetic engine's 1 PPS, the power
-    /// cycle reads off the engine (`Carried::through_power_cycle`).
+    /// cycle reads off the engine (`Carried::through_power_cycle`); the
+    /// engine's silence it carries as it does the antenna.
     fn inject(&mut self, fault: Fault) -> bool {
         match fault {
             Fault::OcxoStep(step) => self
@@ -663,6 +664,19 @@ impl Live<'_> {
                 .gps
                 .as_deref()
                 .is_some_and(|name| gps::fault_pulses(self.board, name, fault)),
+            Fault::GpsSilent | Fault::GpsBack => {
+                let silent = fault == Fault::GpsSilent;
+                let applied = self
+                    .up
+                    .parts
+                    .gps
+                    .as_deref()
+                    .is_some_and(|name| gps::set_silent(self.board, name, silent));
+                if applied {
+                    self.up.carried.gps_silent = silent;
+                }
+                applied
+            }
         }
     }
 

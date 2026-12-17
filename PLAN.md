@@ -1569,6 +1569,12 @@ and their evidence.
   them, as it does the antenna.  The jitter is Gaussian from the run's
   seed, the oscillator noise's generator on a stream of its own, one
   draw a pulse's time, so a run repeats and no dependency is added.
+  The engine silent, `gps-silent` and `gps-back`, is a cut data line:
+  the engine runs on unseen and resumes as it stands, its pulse going
+  on, so that it composes with `pps-off` into a dead engine.  An engine
+  that comes back as after a power-up is not modeled, since the
+  engine's model is built with the board, its seconds counted from the
+  power-up, and rebuilding it mid-run is a change of its own.
 - A model's snapshot saves its state and checks its configuration
   rather than taking it: the oscillator's terms and spans are the part
   the board file and command line built, and a snapshot of another is

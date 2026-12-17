@@ -37,6 +37,7 @@ use crate::board::parameters::oncore::PPS_JITTER;
 use crate::board::parameters::oncore::PPS_JITTER_DRAWS;
 use crate::board::parameters::oncore::PPS_STEP;
 use crate::board::parameters::oncore::PROTOCOL;
+use crate::board::parameters::oncore::SILENT;
 use crate::board::parameters::oncore::START;
 use crate::board::parameters::oncore::TAP;
 use crate::board::system_clock::board_cycles;
@@ -174,7 +175,8 @@ impl LineTrace {
 /// are stopped, `pps_jitter` (0), the jitter's sigma, nanoseconds, and
 /// `pps_jitter_draws` (0), its draws taken, a script's faults'
 /// (`gps::pulse_faults`), which a power cycle carries, the jitter drawn
-/// from the part's own seed; `answers` (true), whether it answers what the
+/// from the part's own seed; `silent` (false), whether a script's fault
+/// has it silent, which a power cycle carries; `answers` (true), whether it answers what the
 /// firmware sends, which it hears either way; `saved` (none), the
 /// configuration it powers up in, fixing and sending unasked, as a
 /// receiver left it (`smartclock_gps::engine::saved`): `58503a`, as a
@@ -314,6 +316,7 @@ impl GpsPart {
             invalid(key, error.to_string())
         })?;
         engine.set_antenna(parameters.boolean(ANTENNA)?.unwrap_or(true));
+        engine.set_silent(parameters.boolean(SILENT)?.unwrap_or(false));
         let step: i64 = parameters.integer(PPS_STEP)?.unwrap_or(0);
         if step.abs() > MAX_PULSE_STEP {
             return Err(invalid(
@@ -448,6 +451,16 @@ pub(crate) fn set_antenna(board: &mut Board<Mc68331>, name: &str, connected: boo
         .peripheral_mut::<GpsPart>(name)
         .ok()
         .map(|mut part| part.engine.set_antenna(connected))
+        .is_some()
+}
+
+/// `board`'s synthetic GPS engine, the part `name`, silent or not
+/// (`Synthetic::set_silent`): whether the board has the engine.
+pub(crate) fn set_silent(board: &mut Board<Mc68331>, name: &str, silent: bool) -> bool {
+    board
+        .peripheral_mut::<GpsPart>(name)
+        .ok()
+        .map(|mut part| part.engine.set_silent(silent))
         .is_some()
 }
 

@@ -214,6 +214,7 @@ pub(super) fn overrides(
                 );
                 set(oncore::TAP, ParameterValue::Boolean(config.tap));
                 set(oncore::ANTENNA, ParameterValue::Boolean(carried.antenna));
+                set(oncore::SILENT, ParameterValue::Boolean(carried.gps_silent));
                 let faults = carried.pulse_faults;
                 set(oncore::PPS_STEP, ParameterValue::Integer(faults.step));
                 set(oncore::PPS_ABSENT, ParameterValue::Boolean(faults.absent));

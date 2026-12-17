@@ -107,7 +107,7 @@ static void duart_counter_preload(void) {
 }
 
 /* The DUART self-test's counter test: counts ten ticks, fails if the
- * count left is out of range, and keeps it in duart_counter_count
+ * count left is out of range, and keeps it in duart_counter_reading
  * (0x2d5c0).  The Z3815A 4010's but for that store. */
 void duart_counter_test(void) {
   /* The counter test: the 68681's counter, preloaded with 0xffff,
@@ -142,7 +142,7 @@ void duart_counter_test(void) {
   if (count > COUNTER_MOST || count < COUNTER_LEAST) {
     selftest.uart |= SELFTEST_UART_COUNTER;
   }
-  duart_counter_count = count;
+  duart_counter_reading = count;
 }
 
 /* Logs a loopback string's failure with the first 8 bytes of what came
@@ -182,7 +182,8 @@ void duart_test(void) {
   }
   log_write("DUART fail, code = %04X", (uint16_t)selftest.uart);
   if ((selftest.uart & SELFTEST_UART_COUNTER) != 0) {
-    log_write("DUART counter fail, count = %d", (uint32_t)duart_counter_count);
+    log_write("DUART counter fail, count = %d",
+              (uint32_t)duart_counter_reading);
   }
   if ((selftest.uart & SELFTEST_UART_CHANNEL_A_DATA) != 0) {
     duart_test_log_received("DUARTA string fail, %08X%08X",

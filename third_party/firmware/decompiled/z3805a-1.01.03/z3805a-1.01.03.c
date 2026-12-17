@@ -7919,7 +7919,7 @@ extern uint8_t pll_scpi_setting; /* 00102ada */
 extern uint32_t pll_scpi_values[4]; /* 00102ade */
 extern uint32_t pll_scpi_validated[4]; /* 00102aee */
 extern log_event_code douglas_log_event; /* 00102afe */
-extern float holdover_ti_sum; /* 00102b00 */
+extern float holdover_ti_mean; /* 00102b00 */
 extern uint8_t holdover_readings; /* 00102b04 */
 extern uint8_t holdover_seconds; /* 00102b05 */
 extern float holdover_ti_largest; /* 00102b06 */
@@ -9025,7 +9025,7 @@ __asm__(".set holdover_readings, 0x00102b04");
 __asm__(".set holdover_recovery_auto, 0x00102920");
 __asm__(".set holdover_seconds, 0x00102b05");
 __asm__(".set holdover_ti_largest, 0x00102b06");
-__asm__(".set holdover_ti_sum, 0x00102b00");
+__asm__(".set holdover_ti_mean, 0x00102b00");
 __asm__(".set huge_value, 0x00063f10");
 __asm__(".set identification_tag, 0x00034f6b");
 __asm__(".set idle_loops, 0x0010481a");

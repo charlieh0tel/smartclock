@@ -22,7 +22,8 @@ name: firmware
 # and the coverage page built from their data, every citation in them
 # checked; the FPGA decoder against XACT's test designs; and the FPGA
 # netlists' fast path against their references, and the explainer and
-# detail pages built; the C library routines run against C's; and, on
+# detail pages built; the C library routines run against C's;
+# smartclock-cli passthrough's relay against its source; and, on
 # a push to main that changes the FPGA tools or a bitstream and when run
 # by hand, each FPGA netlist's long runs against their references, a
 # job an image.
@@ -210,6 +211,9 @@ jobs:
       - run: make check-scpi-tree IMAGE=z3801a-3543
         if: ${{ !cancelled() }}
       - run: make check-pforth-words
+        if: ${{ !cancelled() }}
+      # smartclock-cli passthrough's relay against its source.
+      - run: make check-relay
         if: ${{ !cancelled() }}
       # Every figure's sentence report-decompiled checks still found
       # once, without its function checks, which run only where their

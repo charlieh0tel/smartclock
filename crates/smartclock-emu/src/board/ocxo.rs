@@ -793,6 +793,21 @@ mod tests {
         assert!((resumed.frequency(Cycles(0)) + 2e-8).abs() < 1e-20);
     }
 
+    /// The truth carries a step from its instant, `y` by exactly the
+    /// step, the phase going on through it and the word kept.
+    #[cfg(feature = "mc683xx")]
+    #[test]
+    fn the_truth_carries_a_step_from_its_instant() {
+        let mut ocxo = offset(1e-8);
+        ocxo.step(1e-9, seconds(100));
+        let before = ocxo.truth(seconds(99));
+        let at = ocxo.truth(seconds(100));
+        assert_eq!(at.y - before.y, 1_000_000_000);
+        assert_eq!(at.phase - before.phase, 10_000);
+        assert_eq!(ocxo.truth(seconds(101)).phase - at.phase, 11_000);
+        assert_eq!(at.word, before.word);
+    }
+
     #[test]
     fn the_noise_is_the_seeds_and_off_by_default() {
         assert_eq!(Ocxo::default().next_event(), None);

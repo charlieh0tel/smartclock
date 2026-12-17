@@ -53,12 +53,16 @@ use super::Pulse;
 use super::UT_PLUS;
 use super::engine::EngineError;
 use super::engine::Synthetic;
+#[cfg(feature = "mc683xx")]
+use super::pulse_faults::PulseFaults;
 use super::scenario::ChangeError;
 use super::scenario::GpsChange;
 use super::sky::FIRMWARE_DEFAULT;
 use super::sky::Sky;
 use crate::board::time::CPU_HZ;
 use crate::board::time::Cycles;
+#[cfg(feature = "mc683xx")]
+use crate::fault::Fault;
 use crate::line::Line;
 
 /// The engine on a line, as the firmware's end of the line sees it.
@@ -1008,4 +1012,48 @@ fn the_antenna_control_acts_over_the_changes() {
     }
     bench.engine.set_antenna(true);
     assert_eq!(tracked(&mut bench), 5, "PRN 3 has set meanwhile");
+}
+
+/// The sky's changes move the engine's time, not its 1 PPS: across a
+/// leap second inserted and a step of its clock, each pulse a script's
+/// faults step and jitter falls where it does without them, the
+/// jitter's draws one for each pulse's second either way.
+#[cfg(feature = "mc683xx")]
+#[test]
+fn the_skys_changes_leave_the_faulted_pulses_where_they_are() {
+    /// 2026-10-22T23:59:55Z, five seconds before the leap second's
+    /// midnight.
+    const BEFORE_MIDNIGHT: i64 = START + 12 * 3600 - 5;
+    /// The seconds each engine runs, past the midnight and the step.
+    const SECONDS: u64 = 12;
+    const SEED: u64 = 7;
+    const STEP_NS: i64 = 100;
+    const JITTER_NS: f64 = 50.0;
+    let run = |texts: &[&str]| {
+        let mut config = config(GPS_LESS_UTC, &B4121);
+        config.start = Timestamp::from_second(BEFORE_MIDNIGHT).expect("a time");
+        let start = config.start;
+        let mut bench = set_going(Bench::of(config));
+        bench
+            .engine
+            .set_changes(start, &changes(texts))
+            .expect("changed");
+        bench.engine.set_pulse_faults(PulseFaults::default(), SEED);
+        assert!(bench.engine.fault_pulses(Fault::PpsStep(STEP_NS)));
+        assert!(bench.engine.fault_pulses(Fault::PpsJitter(JITTER_NS)));
+        let seen = pulses(&mut bench, Cycles(SECONDS * CPU_HZ));
+        (seen, bench.engine.pulse_faults())
+    };
+    let (changed, changed_faults) = run(&["leap=2026-10-23T00:00:00Z", "step=3 at=8"]);
+    let (fixed, fixed_faults) = run(&[]);
+    assert_eq!(changed.len() as u64, SECONDS, "{changed:?}");
+    assert_eq!(changed, fixed);
+    assert_eq!(changed_faults, fixed_faults);
+    let stepped = STEP_NS.unsigned_abs() * PICOSECONDS_PER_NANOSECOND;
+    assert!(
+        changed
+            .iter()
+            .any(|&at| at % PICOSECONDS_PER_SECOND != stepped),
+        "the jitter moves the pulses: {changed:?}"
+    );
 }

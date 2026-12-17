@@ -526,7 +526,7 @@ limits, a getter and a setter -- and the limits given are the record's.
 - **Parameters:** a VP engine's drift reference in Hz at L1, the
   setting of its DCXO and Hz at L1 per step of the setting; the engine
   takes none of them unless all three are in its range, the third
-  below 32768 ([`../firmware/gps.md`](../firmware/gps.md), "The fields").
+  below 32768 ([`../firmware/gps.md`](../firmware/gps.md), "What a real VP does").
 
 ### `:SOURce:PTIMe:TDATe:GPS`
 

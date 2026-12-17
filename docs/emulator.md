@@ -1633,7 +1633,7 @@ file's `dsack` checked against PEPAR) are reported a line each.
 
 The engine on the far end of channel A is `smartclock-gps`'s, the one
 engine the project's tools share (`smartclock_gps::engine::Engine`;
-firmware/gps.md, the engine and its messages): the emulator holds it
+"The engine model" below): the emulator holds it
 on the board's clock and tells it each second what the sky shows.  It
 is the Oncore each model carries (firmware/gps.md, "The engines on the
 bench"): on the Z3805A and the Z3801A the six-channel VP B1121P1114,
@@ -1702,8 +1702,9 @@ nothing on RXD, take `saved` away, which leaves the engine idle and
 silent.
 
 What it answers, and how, is the shared engine's and its own
-documentation's (`crates/smartclock-gps/src/engine.rs`; firmware/gps.md,
-the messages' table): every message the images send, implemented
+documentation's (`crates/smartclock-gps/src/engine.rs`; "The engine
+model" below; firmware/gps.md, "The message table"): every message the
+images send, implemented
 whole, field by field, from VPCommands.pdf and TRM0003, with
 `smartclock-gps`'s tests and recorded vectors holding it.  Among what
 the boot turns on: `@@Ao` answered with `@@Ap`, as the firmware's table
@@ -1789,6 +1790,334 @@ engine's 1 PPS (`Board::gps_pps`), which the GPT's pulse accumulator
 counts and which starts the FPGA's interval count ("The interval
 counter").  Each pulse ends a slice, so it reaches the board at its
 own time.
+
+### The engine model
+
+What the shared engine and its crates implement, and how the model
+answers, schedules and simplifies.  What the images send, expect and
+do, and what a real engine does, is firmware/gps.md's; this follows it
+("Emulating the engine", "What a real VP does").
+
+`crates/smartclock-gps` holds the link's framing as code, for a tool
+that talks to an engine or stands in for one: the Oncore IDs and
+lengths of firmware/gps.md's "Framing" and "The message table" with an
+encoder and a deframer, and the same for the Z3815A's NMEA sentences
+(firmware/gps.md, "In every image").  Its tables hold only what an
+image sends or decodes, and its tests check them against the images'
+own.  Beside the framing it has a record of what an engine knows in
+one second -- time, leap second, fix, satellites, almanac, antenna --
+holding only what the messages carry, in their units, and sources
+that give one each second: a fixed sky, a scripted one, a recording.
+A crate beside it, `crates/smartclock-gps-ublox`, makes those records
+of a u-blox receiver's UBX output, as `crates/smartclock-ubx` decodes
+it (that crate encodes the receiver's configuration messages too),
+which is no receiver's link and is not described here.  Its `engine`
+module is a model that stands in for an Oncore, a VP of six or eight
+channels or a UT Plus: it answers the commands of the message table
+and sends the continuous messages from each second's record, to the
+rules firmware/gps.md lists for what an engine in a receiver must do
+("Emulating the engine").  One made six-channel can be set to become
+an eight-channel Oncore at its first `@@Ea` (`Options::eight_on_ea`,
+which holds the identity it becomes): from then on it answers `@@Cj`
+as that one, through a `@@Cf` too, until it is made again, as at a
+power-up; it turns with that one's defaults for the settings no
+command has set, and fixing if that one is a UT Plus, which is never
+idle (firmware/gps.md, "Six or eight channels", has when a 58503A
+sends that `@@Ea`).  One can be made configured, as an engine that
+keeps its output rates and setup through a power cycle comes up
+sending unasked (`Options::saved`, a `SavedConfiguration`;
+firmware/gps.md, "What a real VP does").  A caller makes a
+configuration from `SavedConfiguration::starting`, how the model
+powers up with nothing saved, changed by its `with_` methods, and
+checks it as `Engine::new` does (`SavedConfiguration::check`).  One
+configuration is built in, `CONFIGURATION_58503A`: how the 58503A's
+power-up script `0x53` and its Time RAIM request leave an
+eight-channel engine (firmware/gps.md, "Time RAIM"), fixing, with
+`@@Ea` and `@@En` each second and `@@Bb` at each change.  It is for a
+receiver that cannot command its engine, as the Z3817A, whose 3752
+refuses every engine request internally and so sends nothing
+(firmware/gps.md, "Which engines each image accepts" and "The Z3817A
+takes an `@@Ea` stream").  `@@Cf` puts such an engine back to the
+defaults, not to the configuration.  What the commands set it to --
+mask angle, position and altitude hold, time base, the 1 PPS's cable
+delay, offset and mode, application type, initial position -- it gives
+as types (`Engine::settings`), and `Engine::receive` returns whether a
+command reset it (`@@Cf`) and which settings changed, for a tool that
+has something else to set the same way.  Its `engine::furuno` module
+stands in for the Z3815A's GT-74 the same way (below).
+
+**Answers the images need.**  The model answers the second `@@Ar`,
+argument 65, on an identity whose `SOFTWARE VER #` and
+`SOFTWARE REV #` are 8 and 4, by echoing it and changing nothing, the
+fix algorithm held among the rest: the echo is what the images need to
+finish the script, and that a real 8.4 answers so is inferred
+(firmware/gps.md, "Six or eight channels").  On any other identity 65
+is out of range and answered with the algorithm held, as before.  It
+takes no `@@Az` cable delay past 0 to 999999 ns, a negative one
+included, and answers with the delay it holds, as it does any setting
+out of range; that a real Oncore refuses one so is inferred from the
+range (firmware/gps.md, "The cable delay").  While position hold is
+on it does not take `@@As` and answers with the position held, as a
+real Oncore does; so it does to one out of p. 54's ranges, and a UT
+Plus engine to height type 1, as the UT guide gives the ellipsoid
+alone (UT p. 6.88).  `@@Ad`, `@@Ae` and `@@Af` out of their ranges (VP
+pp. 17, 21 and 25; UT pp. 6.12, 6.14 and 6.16) are not taken and are
+answered as their queries are; a UT Plus engine takes `@@Af` above the
+ellipsoid alone.  It answers `@@Bo` in either mode with GPS time less
+UTC from its record, 18 by default, and in mode 1 sends it again at
+each change of the offset, which the emulator's fixed sky never makes
+(firmware/gps.md, "The UT Plus").  `UT_PLUS_2_2`'s hardware part
+number, serial number and manufacture date are a unit's published in
+an `ntpd` clock log.  No behavior of the model or a tool depends on
+the Z380x's Time RAIM state before their survey and hold scripts run
+(firmware/gps.md, "Time RAIM").
+
+**Position hold by the source.**  The receiver status (VP p. 73: the
+3D fix bit and the acquiring or position hold bit), its DOP and Time
+RAIM's ability to isolate (p. 106) go, from a source whose receiver is
+not commanded (one listened to, a recording, the fake receiver), by
+`@@At` as set, at `@@As`'s position.  From a source whose receiver is
+commanded, its owner passing the image's commands on to it, they go by
+the receiver's own mode (`Record::receiver_mode`), one not known
+navigating, at the receiver's position: a hold commanded is shown once
+the receiver holds, and `@@At` 0 or `@@Cf`, which puts position hold
+off, once it navigates (`ReceiverControl`, set when the engine is
+made).  A time-only fix the status does not hold for is a 3D one.  The
+GT-74 model goes by the same rule with `set,Z` and `clr` 1 for its
+`tps` mode, fix, 1 PPS and Time RAIM.  From a commanded source its
+`GGA` gives the receiver's position, which the images check a `GLL`
+by (firmware/gps.md, "Emulating the engine").
+
+**A provider declares what it fills.**  Its `Declaration` gives its
+name, the fields it fills and the engine's settings it acts on, and
+its tests hold it: what `IMAGE_USES` has that it does not fill must be
+excused it by a row of `gps-field-exceptions.tsv`, which is the
+owner's alone to add to; a fill from data made to give every field a
+value must change every field declared and no other, seen against the
+crate's `UNFILLED`, an empty record whose self-test fails, so that a
+fill of a pass shows.  The vectors' fake receiver, the crate's
+`source::fake_receiver`, and the u-blox crate declare theirs, and both
+fill all the images use but one field, the u-blox crate's almanac from
+`RXM-SFRBX` among them, and the u-blox crate the Time RAIM solution as
+well.  The one is the satellites Time RAIM isolated, which the
+Z3815A's status screen shows from `rrm`: the owner granted both a row
+for it (2026-11-16), the fake receiver's sky having no bad satellite
+to isolate and `TIM-TP` not saying which a receiver removed.  The part
+of a second is where in its second the epoch lies, nonzero on a real
+VP while it runs (firmware/gps.md, "What a real VP does").  The u-blox
+crate gives how far the epoch, `NAV-TIMEGPS`'s `iTOW` plus `fTOW`,
+lies after the second its time is rounded to, the nearest, and zero
+where it lies before it, so that the second is the same as without
+it: measurements of a NEO-M8T at one epoch a second put `fTOW` between
+-464 and +294 us, negative in about three epochs of five, so the part
+given understates the epoch's place by at most about 0.5 ms and is
+never negative, as a VP's is not.  The fake receiver's is its
+holder's, on the second unless the holder puts it elsewhere.  The
+u-blox crate writes the solution as unknown, the manual's value for
+not known, `TIM-TP` giving no RAIM result or alarm, and the owner
+granted it a row for that too (2026-11-16).  A solution of unknown is
+taken as none when a fill is seen, so writing it is not filling it.
+Both exceptions tables, this and `gps-setting-exceptions.tsv`, are for
+the providers this repository carries: a provider kept elsewhere keeps
+tables of its own and gives their text to `Declaration::shortfall`,
+`Declaration::unacted` and `Declaration::needless`, and shows its
+fills against the same `UNFILLED`.  Both fill the self-test as a pass,
+neither having a part to fail.  The fake receiver's Time RAIM result
+is its sky's: eight satellites, the solution good and a bad one
+isolable, and with the antenna off unknown and neither.  The u-blox
+crate's is `TIM-TP`'s `raim` (UBX-13003221 R28, p. 433), which says
+only whether the receiver's (T)RAIM is active; what a record makes of
+that is the crate's reading, in its documentation: whether a bad
+satellite can be detected, with the solution always unknown, the
+message giving no RAIM result or alarm.
+
+**A record's Time RAIM result goes no further than the model's own.**
+With Time RAIM off, the alarm limit too low for the satellites tracked
+or none tracked, the solution is unknown and nothing can be detected
+(VP pp. 105 and 106), whatever the record has: a record knows neither
+the limit nor the mask, the ignore list and the idle mode that say
+which satellites the model tracks.  Else the solution is the record's,
+and what can be done the less of the record's and the model's.  The
+model checks no time solution itself: a record with no result gives
+the solution unknown and neither detection nor isolation possible, in
+`@@Bn` and `@@En` as in `rrm`, the model's count of the satellites
+tracked being a bound on a record's result and not a result.  An
+image's `raim_monitor` is then inactive (firmware/gps.md, "Time
+RAIM").  The 1PPS control mode 3, the pulse on only while Time RAIM
+confirms the time solution (VP p. 102), which no image sets, has no
+pulse on a solution unknown: `Engine::pulsing` and the pulse status of
+`@@Bn` and `@@En` are off.  With the antenna off the model, tracking
+none, sends the solution status 2 while none is heard and the record's
+result again as soon as enough are, without the seven seconds a real
+VP takes (firmware/gps.md, "What a real VP does").
+
+**A self-test tells the record's faults.**  A record names the parts a
+self-test would fail and the channels whose correlation would, and the
+model sets the bits the message has for them: `@@Ca`'s (VP p. 108), a
+VP's `@@Fa` (VP p. 143) or a UT Plus's (UT p. 6.43).  A part the
+manual gives two tests, a VP's RAM and ROM, fails both: a record has
+one fault for the RAM and one for the ROM, not one for each of a VP's
+bits, and that stays.  A part an engine has no test of sets nothing.
+A self-test answers six seconds after its command, between the two
+times captured from a real VP (firmware/gps.md, "What a real VP
+does").
+
+**`@@Ta`.**  The model takes and answers the VP's DCXO record as a VP
+does (firmware/gps.md, "What a real VP does"), from the defaults at
+power-up and after `@@Cf`, so that the 58503B's
+`:DIAGnostic:GPSystem:DCXO?` answers 20625, 103 and 350 until
+something sets them.  It has no DCXO to tune and does not trim, and
+keeps the record through a power cycle no more than it keeps the other
+settings (`saved.rs`); a VP keeps it in EEPROM.
+
+**Every field of a message the model speaks is the record's, the
+model's own state or the manual's value for not known.**  A record has
+all nine tracking modes (VP p. 72), each satellite's momentum alert,
+anti-spoof, inaccurate and parity error flags (VP p. 73) and its URA,
+and for an extension the magnetic variation, the velocity along each
+axis, the age of the differential data and the solution's matrix,
+clock bias and oscillator offset (VP pp. 97 and 98).  Each is typed as
+the manual has it: the variation, the velocities and the clock bias
+signed and sent within the manual's ranges, the age and the oscillator
+offset unsigned, a URA an index of 0 to 15 or none.  The matrix's
+elements are signed by our reading alone: the manual gives them two
+bytes and a resolution, and no range or sign (VP p. 98).  The manual
+has the oscillator offset as "0 to 65535 (in m/s)" (VP p. 98), and a
+record has it unsigned too.  The ECEF position is sent in position
+hold as out of it, the manual making no exception.  What a record
+lacks goes out as zero, the manual giving no other value, but for a
+channel's URA: with none decoded, or no satellite on the channel, it
+is 63 (VP p. 98), and those are the two rows firmware/gps.md's gap
+lists keep ("The fields").  A Time RAIM status's pulse rate is one a
+second, the model's own: the manual has no command that sets it (VP
+pp. 104 and 105).
+
+**A command is the engine's to act on, or its holder's.**  The acts
+column of `gps-fields.tsv` (firmware/gps.md, "The fields") gives each
+command field one of three classes.  *engine*: what the field changes
+is in the bytes the model builds, and the model does it.  *holder*: it
+changes how a receiver tracks, fixes or puts out its pulse, which a
+record shows and the model cannot; the model keeps the value in
+`Engine::settings()`, answers with it, and returns a change event for
+whatever holds the model to apply.  *gap*: neither.  A field can be
+both the first two: position hold changes the position the model
+reports and is the receiver's fix mode besides.  So with all Time
+RAIM's setup (`@@Bn` and `@@En`, VP pp. 104 and 140),
+`raim_algorithm` and `raim_alarm_limit` beside `pulse_mode`: the model
+reports the solution unknown and neither detection nor isolation
+possible with the algorithm off, and with it on what can be done, of
+what a record's result says can be, by the limit and the satellites
+tracked (VP pp. 103, 105 and 106), and whether a receiver checks its
+time solution, and against what limit, is its holder's to set.  Two
+engine fields are in the `Settings` all the same (`given:`).  One is
+the kind of DOP `@@Aj` asks for, `dop_kind`: the model acts on it,
+sending a record's xDOP table of another kind as none (VP pp. 34 and
+77), and whatever makes that table has to know which kind to make.
+The other is the satellites `@@Am` says to ignore, `ignore_list`: the
+model acts on it, putting none of them on a channel and marking each
+removed in `@@Bb` (VP pp. 41, 42 and 75), and whatever chooses the
+satellites a record is made from may leave them out.  Each has its
+change event as the rest have.  Every field of the `Settings` is named
+by some row, the check holds.  `dop_kind` and `ignore_list`, given and
+not held, are of `IMAGE_SETS` and not `IMAGE_HOLDS`, and no provider
+is held to either.  A provider's `Declaration` gives the settings it
+acts on, and its test holds that each of `IMAGE_HOLDS` is one of those
+or has a row of `gps-setting-exceptions.tsv`, one for each setting it
+is excused with the reason, and that no row is for nothing:
+`Declaration::unacted` and `Declaration::needless` are empty, so a row
+goes when its setting is acted on or no image's holder is to act on it
+any longer.  A provider may act on more than the images set; that
+needs no row and fails nothing.  A row names a setting by its field of
+the `Settings`, and is the owner's to grant.  The vectors' fake
+receiver acts on position hold and the position to hold: held, its
+record is at that position with a fix of time alone and its receiver
+holding (VP pp. 56 and 73).  A record carries the receiver's mode,
+navigating, holding or unknown, apart from its fix
+(`Record::receiver_mode`): the fake receiver's is the one the engine's
+settings give, and the u-blox crate's is `NAV-PVT`'s, kept through a
+loss of the fix.  An engine reports position hold by it only from a
+source whose receiver is commanded ("Position hold by the source",
+above).  It and the u-blox crate act on the mask angle and the
+satellites to ignore: their records mark not used the satellites below
+the mask, at or above it being within it as the model takes it, and
+those ignored (`Settings::leave_out`; VP pp. 28 and 42), their fix and
+DOPs left as their source has them.  Whoever makes the pulse acts on
+the pulse settings, the crate's `PULSE_SETTINGS`: `@@Az`'s cable delay
+and `@@Ay`'s offset, which move the 1 PPS alone (VP pp. 66 and 68),
+and `@@Bn`'s 1PPS control mode, which only turns it on or off (VP
+p. 102).  The models say whether the pulse is on this second by the
+mode (`Engine::pulsing`, and the Furuno model's by GT p. 47), as their
+Time RAIM message or `tps` reports it, and `Engine::tracking` whether
+the Oncore tracks a satellite, the mode's own condition, so whoever
+makes the pulse gates it by the model's rule and does not copy it.  A
+`Declaration` says whether its provider makes the pulse; one that does
+is held to them, one that does not to none of them, and a row excusing
+it one is needless.  Neither the fake receiver nor the u-blox crate
+makes a pulse, a record carrying none: where the holder puts out a
+receiver's pulse, the receiver makes it and the holder shifts it, and
+where a pulse is timed from records, what times it acts.  The fake
+receiver is excused the rest, having no search, choice of satellites
+or 2D fix for them to change, and for Time RAIM one result, the same
+every second, with no time solution checked.  The u-blox crate is
+excused the rest: each would be a configuration sent to the receiver,
+and the crate only reads one, Time RAIM's setup with the rest, the
+receiver's own being what it reports.
+
+**What the model does of its own for a command.**  `@@Aa` and `@@Ac`
+set its clocks unless the record tells the time: an Oncore tracking a
+satellite ignores them (VP pp. 5 and 13), and a record that tells the
+time is the model's satellite.  So a record's time always stands, and
+the commands count only from power-up to the first record with a time,
+and through a record that loses it.  A value out of the manual's range
+sets nothing (VP pp. 6 and 14).  A VP model has a real VP's two clocks
+(firmware/gps.md, "What a real VP does"): the first is the record's
+time when it has one; the second stands while idle, by `@@Cf`, `@@Cg`
+0 or a self-test.  It stands through a record's time too: an idle
+model given a timed record is its holder's doing, a real idle VP
+tracking nothing, and the label the record's offset of GPS time from
+UTC then puts on the standing time is not measured.  An idle position
+status is otherwise the last kept while fixing.  The model starts the
+counting clock at the power-up time, where a VP's is out of range
+before `@@Aa` or `@@Ac` sets it, and, its clock always valid, does not
+fall back to 12:00:00 on January 1 at `@@Cf` as a VP may.  Both clocks
+are read with GPS less UTC as zero until a record gives the offset, so
+`@@Aw`'s GPS time and UTC read alike.  A UT Plus model is always
+fixing, so has in effect the one clock, at 12:00:00 on the day GPS
+time starts, running, until a capture of one says otherwise; its
+`@@Ac` sets the date alone.  Its `@@Ag` mask angle is 0 at power-up
+and after `@@Cf` (UT p. 6.21), where a VP's is 10 (VP p. 27).  The
+position `@@Ad`, `@@Ae` and `@@Af` give to start from is the one
+reported while the record has none (VP pp. 17, 21 and 25).  `@@Bc` and
+`@@Bd` in mode 1 are sent again in each second their data differs from
+what was last sent (VP pp. 77 and 79).  `@@Bj` is polled only (VP
+p. 94), so its mode asks nothing more.  `@@Ci` 1 and 2 switch the port
+to NMEA and to Loran (VP pp. 120 and 121), neither of which the model
+speaks: it keeps the value in `output_format`, returns the change
+event and goes on in binary, sending and taking as before.  Another
+format is the holder's to speak or to pass over.  The images send
+`@@Ci` 0, which the manual does not define and the model keeps nothing
+for.  A satellite `@@Am` ignores is `@@Bb`'s removed (VP p. 75), and a
+fix a record gives as propagated sets the receiver status's position
+propagate bit with a DOP of zero (VP pp. 70, 72 and 73; UT p. 6.20).
+
+**The GT-74 model.**  `crates/smartclock-gps`'s `engine::furuno`
+stands in for the GT-74, from the GT-8031's specification and the
+image's tables, the image deciding where they part (its documentation
+lists each such assumption): it sends `GGA`, `GSA`, `GSV`, `RMC`,
+`anc`, `acc`, `tst`, `tps` and `rrm` at the intervals `int` sets, once
+at an interval of 0, and `ssd` and `rsd` in answer, and gives what
+`set`, `GLL` and `rrs` set as the Oncore model's `Settings`.  A test
+holds each sentence it sends to the table of each image that decodes
+it: its length, its count of fields and each decoded field's length
+(firmware/gps.md, "In every image").  For the 1.01.03's `acc` the
+model gives each satellite's URA index, `X` where the record has none.
+Its holder calls it `SENTENCES_AFTER_PULSE`, 500 ms, after a pulse,
+with the record of the second the next pulse marks, as a GT-8031
+sends.  Its recorded exchanges are `tests/vectors/furuno/`.
+`smartclock-gps-feed --engine gt-74` (or `gt-74-without-time-raim`,
+`gt-74-pulse-early`) runs it on a host in front of a Z3815A's engine
+port, as it runs the Oncore model in front of the others', at 9600
+8N1, the line the image sets.
 
 ## The interval counter
 

@@ -1425,7 +1425,7 @@
           870
         ]
       ],
-      "source": "`adc_read` reads QSPI device 1, an ADC0838 ([[docs/firmware/structures.md|The QSPI's devices]]); U35 is marked ADC0838CCV ([[docs/hardware-investigations.md|item 5]]).  What its eight inputs measure is in [[docs/firmware/ovens.md|The health monitor]].",
+      "source": "`adc_read` reads QSPI device 1, an ADC0838 ([[docs/firmware/structures.md|The QSPI's devices]]); U35 is marked ADC0838CCV ([[docs/hardware-investigations.md|item 5]]).  What its eight inputs measure is in [[docs/firmware/health-monitor.md|The channels in every image]].",
       "to": "cpu"
     }
   ],

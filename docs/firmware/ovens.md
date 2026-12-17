@@ -23,12 +23,10 @@ status screen's `Oven Pwr` field comes from a different routine,
 happening `0x40`.  The health monitor's Oscillator current entry
 raises it while `oven_warmed_up` is false (`hmon_report_oven_warm`),
 checked only in the loop's stages holdover to normal pll
-(`hmon_check_pll_stage`); the Z3815A's entry raises it the same way,
-the 58503A 3704's Primary oven current entry by
-`double_oven_warmed_up`, and in the 58503B and the Z3817A no entry
-raises it (`rewritten/*/monitors.c`, `screen.c`).
+(`hmon_check_pll_stage`); which entry raises it in the other images
+is in `health-monitor.md`, "The ovens' and the oscillator's channels".
 
-<!-- address_tables.py powerup pll_reference_check outer_oven_enabled bit_4_set hmon_report_oven_warm hmon_check_pll_stage double_oven_warmed_up -->
+<!-- address_tables.py powerup pll_reference_check outer_oven_enabled bit_4_set hmon_report_oven_warm hmon_check_pll_stage -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `powerup` | `0x46072` | `0x4b102` | `0x45ec6` | `0x469c2` | `0x45e8e` | `0x4f76a` | `0x498a8` | `0x4b3d6` |
@@ -37,7 +35,6 @@ raises it (`rewritten/*/monitors.c`, `screen.c`).
 | `bit_4_set` | `0x4aad0` | `0x50cf6` | -- | -- | -- | `0x55b88` | `0x4e9d2` | `0x50aa6` |
 | `hmon_report_oven_warm` | `0x221aa` | `0x31946` | -- | `0x23402` | -- | `0x33a90` | `0x323b4` | `0x3233c` |
 | `hmon_check_pll_stage` | `0x221c4` | `0x3195e` | -- | `0x23446` | -- | `0x33aaa` | `0x323ce` | `0x32354` |
-| `double_oven_warmed_up` | `0x22362` | -- | `0x23090` | -- | `0x241cc` | -- | -- | `0x31e44` |
 <!-- end address_tables.py -->
 
 ## When it is switched on
@@ -57,7 +54,7 @@ The power-up machine's states, named by the print switch at `0x2bbe8`:
 `ocxo_warm` makes the decision alone: it returns true when the
 float at `0x102358` exceeds 0.9.  That float is field `+0x08` of
 health-monitor record 6, the oscillator current's (records are 48
-bytes at `adc_monitors`; see below), and the channel's own routine
+bytes at `adc_monitors`; `health-monitor.md`), and the channel's own routine
 `hmon_smoothed_add` sets it to 1.0 when the current has settled: every
 75th call it takes the change in the filtered current since the last such
 call and marks the channel settled if the change is greater than −10
@@ -87,7 +84,7 @@ EFC term enters any of them:
 
 The Oven-channel tests have no timer: until ten readings are in,
 `adc_average` gives the channel's default, 4.0, and after that the
-mean alone decides.  Where a stub is the test, state 1 lasts one
+mean alone decides (the channel in each image: `health-monitor.md`).  Where a stub is the test, state 1 lasts one
 interval reading.  Oven readings from running units are in
 `../sessions/z3801a-3543-pforth.txt` and
 `../sessions/z3805a-3543b-pforth.txt` (`adc_oven`, and `pr_adc_avg`'s
@@ -111,28 +108,15 @@ interval reading.  Oven readings from running units are in
 
 The same two machines (`powerup` at `0x45f84`, `pll_reference_check`
 at `0x461fe`) set the same bit and `outer_oven_enabled`.  Its
-decision, `oven_warmed_up`, reads health-monitor channel 5 -- named
-`Oven` by the console's print word (`0x1adfe`) -- and returns true
-when its 10-sample mean is below −2.0.  That channel's reader, the `adc_oven`
-word's `read_adc_oven`, computes 0.0743·ADC₅ − 0.0472·ADC₄, ADC₄
-being the channel `read_adc_5v` reads as the 5 V supply
-(`rewritten/z3801a-3543/adc.c`); what ADC₅ measures on the board was
-not traced.
+decision, `oven_warmed_up`, returns true when the health monitor's
+Oven channel's 10-sample mean is below −2.0; what that channel
+measures on the board was not traced.
 
-The Z3801A also monitors a "Secondary oven voltage": state 1 of its
-supply monitor `hmon_check_supplies` reads the `adc_doven` word
-(0.0743·ADC₁ − 0.0472·ADC₄), but only while `outer_oven_enabled` is
-set -- once the outer oven is on -- and raises the alarm above 6.8, with no lower
-limit.  The Z3816A's monitor has no oven channel (`loop.md`, "s, the
-oscillator current").
-
-<!-- address_tables.py read_adc_oven read_adc_5v hmon_check_supplies -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `read_adc_oven` | -- | -- | `0x1f0b6` | -- | `0x1f3ae` | -- | -- | -- |
-| `read_adc_5v` | -- | -- | `0x1f036` | -- | `0x1f32e` | -- | -- | -- |
-| `hmon_check_supplies` | -- | -- | `0x22c44` | -- | `0x23d80` | -- | -- | -- |
-<!-- end address_tables.py -->
+The Z3801A also monitors a "Secondary oven voltage", the double oven
+channel, but only while `outer_oven_enabled` is set -- once the outer
+oven is on.  The channels, their conversions and that alarm's limit
+are in `health-monitor.md`, "The ovens' and the oscillator's
+channels"; the Z3816A's monitor has no oven channel.
 
 ## What others have measured
 
@@ -238,44 +222,9 @@ or Q6 Out, and whether one leaves Q2 Out is uncertain.
 
 ## The health monitor
 
-Task `hmon`'s loop is `FUN_00033dc8`.  Every tenth pass it advances
-`hmon_channel_step` one channel through eight descriptors of 42 bytes,
-`hmon_channels`:
-
-| Offset | Holds |
-| ------ | ----- |
-| +0 | raw-to-value routine: supplies are ADC × 0.0763; the oscillator current is ADC × 4.489 |
-| +4 | per-call routine; `monitor_average_add` for most, `hmon_smoothed_add` for the oscillator current |
-| +8, +0x10 | check and act routines, present for the oscillator current only |
-| +0x14, +0x18 | low and high limits: 11..13, 4.5..5.5, 11..13, −12.5..−10.5 ×3, −10..650, 0..0 |
-| +0x1c | the value reported while the channel is disabled: 12, 5, 12, −11.5 ×3, 250, 50 |
-| +0x20 | name |
-| +0x24, +0x25 | event codes posted on leaving and re-entering tolerance |
-
-Each channel keeps a 48-byte record at `adc_monitors` + 48·n: the
-filtered value at +0x28 (0.9 of the old, 0.1 of the new, per
-`hmon_smoothed_add` and the Z3801A's `monitor_filter_add`), an enabled flag at +0x2c, an
-out-of-tolerance flag at +0x2e, and for the oscillator current the
-previous value at +0, its change at +4 and the settled flag at +8.
-`adc_average(n)` returns the filtered value or the default; it is
-what `pll_normal` reads for its oscillator-current term.  The same
-loop counts 1 PPS edges through the `0xfff90c`/`0xfff90d` counter
-every 0xcc passes (`gps_pps_check`: `GPS 1pps signal is dead`, `...
-frequency is incorrect`, expecting 8 to 12 in ten samples) and does
-the same for an internal 1 PPS (`internal_pps_check`, setting
-`internal_pps_dead`, which the loop treats as an error).
-
-<!-- address_tables.py hmon_channel_step hmon_channels monitor_average_add monitor_filter_add adc_average gps_pps_check internal_pps_check -->
-| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
-| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
-| `hmon_channel_step` | `0x2220a` | `0x319a4` | -- | `0x2348c` | -- | `0x33af0` | `0x32414` | `0x3239a` |
-| `hmon_channels` | `0x2238a` | `0x31b12` | -- | `0x235f4` | -- | `0x33c9c` | `0x32596` | `0x32498` |
-| `monitor_average_add` | `0x21d34` | `0x315fa` | `0x22b1e` | `0x230b6` | `0x23c5a` | `0x3361a` | `0x31f3e` | `0x31ff0` |
-| `monitor_filter_add` | `0x21dba` | `0x31680` | `0x22b88` | `0x2313c` | `0x23cc4` | `0x336a0` | `0x31fc4` | `0x32076` |
-| `adc_average` | `0x222a6` | `0x31a40` | `0x22fd2` | `0x23528` | `0x2410e` | `0x33b8c` | `0x324b0` | `0x32436` |
-| `gps_pps_check` | `0x238d0` | `0x3312a` | `0x2346a` | `0x24c30` | `0x245a6` | `0x368ca` | `0x33ad0` | `0x33d08` |
-| `internal_pps_check` | `0x23a50` | `0x3333c` | `0x235de` | `0x24e42` | `0x2471a` | `0x36afa` | `0x33c4a` | `0x3415c` |
-<!-- end address_tables.py -->
+The health monitor's channels, among them the Oven, double oven and
+oscillator current channels the warm-up tests read, their conversions,
+limits and the conditions they raise, are in `health-monitor.md`.
 
 ## In every image
 
@@ -320,7 +269,6 @@ jump table is eight bytes, that instruction, shorter; a status byte at
 nothing in its image changes DDRGP afterwards, so its `doven` writes a
 pin that does not drive.
 
-The Z3801A's "Secondary oven voltage" monitor is in the Z3801A and
-Z3805A images only; 58503A 3633 has the `adc_doven` word that reads
-it, but not the message.  The channel names are in `loop.md`, "In
-every image".
+58503A 3633 has the `adc_doven` word, but not the "Secondary oven
+voltage" message.  Which images monitor a secondary oven, and every
+image's channel names, are in `health-monitor.md`.

@@ -37,8 +37,8 @@ behaves as an interactive terminal:
   and 14 are the 12A and -12A supplies on a Z3815A and 12B and -12B on
   a Z3816A and Z3817A.  The images' health monitor channel and status
   condition tables, which `HardwareCondition` in
-  `crates/smartclock/src/types.rs` cites, give the Z38xx bits; each
-  image's doc in `docs/firmware/` records them.  The 59551A is read as
+  `crates/smartclock/src/types.rs` cites, give the Z38xx bits;
+  `docs/firmware/health-monitor.md` sets them side by side.  The 59551A is read as
   a 58503A.  The 58540A, though the library speaks the 58503A's
   dialect to it, is read as a model the library does not know: there
   is no manual, image or unit of one here.  A model the library does

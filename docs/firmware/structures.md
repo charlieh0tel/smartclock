@@ -1863,23 +1863,22 @@ read from the modes; the firmware names none.
 
 ## The health monitor's supplies and EFC
 
-`hmon_task` (`0x247d4`) calls `hmon_check_supplies` (`0x23d80`) every
-tenth pass, and each call takes one reading, `hmon_supply_step`
-(`0x101cf2`) choosing it through the jump table at `0x23dca` and then
-advancing, 0 to 7: the temperature, the double oven, +15 V, the
-oscillator current, 5 V, the oven, -15 V and the antenna current.  Each
-goes to its 0x30-byte monitor, eight from `0x101b72` to `0x101cf1`,
-which the step follows.  `monitors_reset` (`0x23c2a`) zeroes it.
+`hmon_check_supplies` (`0x23d80`) takes one reading a call,
+`hmon_supply_step` (`0x101cf2`) choosing it through the jump table at
+`0x23dca` and then advancing, 0 to 7, each to its 0x30-byte monitor,
+eight from `0x101b72` to `0x101cf1`, which the step follows; the
+readings, their order and when the task calls it are in
+`health-monitor.md`.  `monitors_reset` (`0x23c2a`) zeroes the step.
 
 `efc_range` (`0x101cf4`, `efc_range_state`, 3 bytes) is what the code
 reaches through `0x101cf4` in A0 or A2.  `efc_clamp` (`0x2426e`) sets
 `clamped` with happening `'B'` when it clamps the EFC to 0 or 1048560,
 and clears it with `'C'` when a value is back in range.
-`hmon_check_efc` (`0x242f0`), every 1024th pass, counts in
-`near_end_checks` the consecutive checks with `pll.efc` outside 52428
-to 996132, held at 5; past 5 it prints "EFC near end of range" and sets
-`near_end` with `'@'`, and a check inside clears the count and `near_end`
-with `'A'`.  `efc_clamp_reset` (`0x242de`) zeroes the three.
+`hmon_check_efc` (`0x242f0`) counts in `near_end_checks` the
+consecutive checks with `pll.efc` near the end of its range, held at
+5, and sets `near_end` with `'@'` past 5 and clears both with `'A'`
+(`health-monitor.md`, "The 1 PPS and the EFC").  `efc_clamp_reset`
+(`0x242de`) zeroes the three.
 
 ## The EEPROM's lock
 
@@ -1925,21 +1924,16 @@ another with `clk_do`, keeping its return in `lifetime_event`
 ## The health monitor's ADC monitors
 
 `adc_monitors` (`0x101b72`, `adc_monitor[8]`, 48 bytes each, to
-`0x101cf1`) are the health monitor's: `hmon_check_supplies`
-(`0x23d80`) takes one ADC reading a call, stepping `hmon_supply_step`
-(`0x101cf2`) through 0 to 7 by its jump table at `0x23dca`: temperature,
-double oven, +15V, oscillator current, 5V, oven, -15V and antenna
-current, that order in the array.  `monitor_average_add` (`0x23c5a`)
+`0x101cf1`) are the health monitor's, one for each step of
+`hmon_check_supplies` (`0x23d80`), in the steps' order
+(`health-monitor.md`).  `monitor_average_add` (`0x23c5a`)
 puts a reading in `samples` at `sample_index` and, once ten are in,
-sets `valid` and keeps their mean in `value`; the oscillator current
-goes through `monitor_filter_add` (`0x23cc4`) instead, 0.9 of the old
-`value` and 0.1 of the new, `valid` from the first.
+sets `valid` and keeps their mean in `value`; `monitor_filter_add`
+(`0x23cc4`) keeps a filtered `value` instead, `valid` from the first.
 `monitor_out_of_range` (`0x23d28`) counts readings outside a range in
-`out_of_range_count`, held at its limit, true once past it; for the
-double oven (above 6.8, only while `outer_oven_enabled`, `0x101b71`),
-+15V (14 to 16), 5V (4.5 to 5.5) and -15V (-16 to -14), each limit 5,
-`hmon_check_supplies` keeps `out_of_tolerance` and reports "... is out
-of tolerance" and "... is now within tolerance" as it changes.
+`out_of_range_count`, held at its limit, true once past it;
+`hmon_check_supplies` keeps `out_of_tolerance` for the channels it
+reports (`outer_oven_enabled`, `0x101b71`, gating the double oven's).
 `adc_average` (`0x2410e`) returns a channel's `value`, or a default
 while it is not `valid`.  `monitors_reset` (`0x23c2a`) clears `+0x2c`
 to `+0x2f` of all eight, its loop running 0 to 7, and the step.

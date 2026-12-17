@@ -458,8 +458,9 @@ reading.
 
 ## 6. The oscillator-current channel's unit
 
-*Open item:* channel 6 (`Oscillator current`) has a nominal 250 and a
-limit 650 after 4.489 per ADC count, unit unknown.
+*Open item:* channel 6 (`Oscillator current`), unit unknown; its
+scales, nominal values and limits by image are in
+`firmware/health-monitor.md`.
 
 - [ ] TODO: measure across the oven supply's sense resistor against
   channel 6.

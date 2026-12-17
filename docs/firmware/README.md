@@ -213,9 +213,10 @@ following, and how.
   scripts send and `VPCommands.pdf` does not define (`gps.md`,
   "Requests").
 - What the Z3801A's `Oven` and `Secondary oven voltage` channels
-  measure, beyond the ADC inputs and coefficients above.
-- The units of the oscillator current: nominal 250 and limit 650 after
-  a scale of 4.489 per ADC count.
+  measure, beyond the ADC inputs and coefficients `health-monitor.md`
+  gives.
+- The units of the oscillator current, whose nominal values, limits
+  and scales are in `health-monitor.md`.
 - That `0xfff907` bit 5 reaches P2/8 is an owner's report of a Z3801A
   board, not traced here; how the Z3801A firmware's "Oven" and
   "Secondary oven voltage" values relate to the volts at P2/9 was not

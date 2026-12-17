@@ -353,9 +353,9 @@ void internal_pps_monitor_reset(void) {
 }
 
 /* The supplies' scales, by the convert routines' constants
- * (docs/firmware/z3817a-3752.md, "The health monitor's channels"): the
- * +15V's serves the 12B channel too, and the -15V's and the 5V
- * channel's part of it the -12B's. */
+ * (docs/firmware/health-monitor.md, "The conversions"): the +15V's
+ * serves the 12B channel too, and the -15V's and the 5V channel's part
+ * of it the -12B's. */
 static const float MONITORS_5V_SCALE = 0.0242f;
 
 static const float MONITORS_15V_SCALE = 0.0763f;

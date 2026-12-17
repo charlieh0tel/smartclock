@@ -700,7 +700,8 @@ byte, converts it to a float and multiplies by 0.273
 from a 0 V zero, at most 69.6.  In the Z3801A image nothing else reads
 channel 0: the other eleven calls to the converter pass channels 1 to
 6, or one from a register.  Both images carry the same
-`Temperature: %f` and `Temperature: %.2f` strings.
+`Temperature: %f` and `Temperature: %.2f` strings.  Which channel is
+the temperature in each image is in `health-monitor.md`.
 
 The bench 58503A reads 34 to 38 °C, about 130 counts.  The bench
 Z3801A (3543-A) and the Z3805A read 0 or 1 count on every poll logged
@@ -792,20 +793,14 @@ places.  In its `pll_normal` (message at `0x44f22`), at `0x44848`,
 and the sum goes to the EFC writer `efc_clamp`, which clamps it as
 3633's `FUN_0002334e` does.  The
 current comes from channel 6, not 3: 3704's reader, `adc_average`,
-takes a channel's filtered value from `0x101ea0` + 0x30·n or, while
-the channel is not live, a default from a table of 42-byte
-descriptors, and that table names the channels Temperature, 5V,
-(none), Oven, 15V, −15V, Primary oven current and Antenna current, the
-sixth with the default 250 that 3633 gives its channel 3.  Its
+gives channel 6, `Primary oven current`, with the default 250 that
+3633 gives its channel 3 (3704's channels: `health-monitor.md`).  Its
 `EFControl:ABSolute?` handler, `FUN_0002b58a`, returns the cell at
 `0x1024aa`, written from the same places 3633 writes its `0x1024a0`.
-Channel 6 has its own per-call routine in the health monitor,
-`monitor_filter_add` (the others share `monitor_average_add`), and
-its own check and act routines: on its first call it sets the
-channel's live flag and stores the reading; on every later one it
-keeps s ← 0.1·fresh + 0.9·s (`0x3dcccccd`, `0x3f666666`) and clears s if it falls below
-`0x1e3ce508`, about 10⁻²⁰.  So once the monitor has reached channel 6
-the loop uses the averaged measurement, not the default.
+Channel 6 is filtered, s ← 0.1·fresh + 0.9·s (`monitor_filter_add`;
+`health-monitor.md`, "The channel step"), so once the monitor has
+reached channel 6 the loop uses the averaged measurement, not the
+default.
 `:DIAGnostic:ROSCillator:CURRent?` (`FUN_0002b526`) returns a fresh
 conversion of the same channel 6 (`hmon_channel_read(6)`).
 
@@ -826,7 +821,7 @@ call (`0x449a0`), writes u with c·s in it through `efc_clamp` and
 to `0x1024aa`, and nothing else writes B (`0x44a6c`, `0x4431c`) or I
 (`0x44a4e`, `0x44d48`).  Updates landed 8 to 12 s apart on the bench.
 
-<!-- address_tables.py pll_normal scpi_value_DIAGnostic_ROSCillator_TCOefficient efc_clamp adc_average monitor_filter_add monitor_average_add hmon_channel_read startup_pll -->
+<!-- address_tables.py pll_normal scpi_value_DIAGnostic_ROSCillator_TCOefficient efc_clamp adc_average monitor_filter_add hmon_channel_read startup_pll -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `pll_normal` | `0x4495a` | `0x498ee` | `0x44928` | `0x4520c` | `0x448fc` | `0x4ddea` | `0x4824a` | `0x49b1e` |
@@ -834,7 +829,6 @@ to `0x1024aa`, and nothing else writes B (`0x44a6c`, `0x4431c`) or I
 | `efc_clamp` | `0x23592` | `0x32d34` | `0x23132` | `0x24820` | `0x2426e` | `0x363f6` | `0x33798` | `0x338b8` |
 | `adc_average` | `0x222a6` | `0x31a40` | `0x22fd2` | `0x23528` | `0x2410e` | `0x33b8c` | `0x324b0` | `0x32436` |
 | `monitor_filter_add` | `0x21dba` | `0x31680` | `0x22b88` | `0x2313c` | `0x23cc4` | `0x336a0` | `0x31fc4` | `0x32076` |
-| `monitor_average_add` | `0x21d34` | `0x315fa` | `0x22b1e` | `0x230b6` | `0x23c5a` | `0x3361a` | `0x31f3e` | `0x31ff0` |
 | `hmon_channel_read` | `0x21ca2` | `0x31544` | -- | `0x22ffa` | -- | `0x33588` | `0x31eac` | `0x31f4e` |
 | `startup_pll` | `0x4429e` | `0x4915a` | `0x442ca` | `0x44a78` | `0x4429e` | `0x4d652` | `0x47bac` | `0x493da` |
 <!-- end address_tables.py -->

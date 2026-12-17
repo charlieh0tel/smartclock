@@ -375,8 +375,8 @@ const Z3816_HARDWARE: &[HardwareBit] = &[
     (14, HardwareFault::Supply12BNegative),
 ];
 
-/// The Z3817A's own bits (`docs/firmware/z3817a-3752.md`, "The health
-/// monitor's channels").
+/// The Z3817A's own bits (`docs/firmware/health-monitor.md`, "The
+/// supplies").
 const Z3817_HARDWARE: &[HardwareBit] = &[
     (1, HardwareFault::Supply15VPositive),
     (2, HardwareFault::Supply15VNegative),

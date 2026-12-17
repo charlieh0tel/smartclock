@@ -568,14 +568,17 @@ starts it (above; `root_task` tests it at `0x131ca` and calls
 `console_init` instead of `scpi_task_start`).  So it helps a primary
 whose parser still runs, or one set to start the console before the
 parser stopped working; either way the primary itself must start.
+The SCPI task is `sci_scpi_task` in the 58503B, Z3816A and Z3817A; the
+Z3815A's `sci_scpi_task` is its SCI session's.
 
-<!-- address_tables.py boot_unpack_installer installer_entry installer_records scpi_task scpi_language console_init -->
+<!-- address_tables.py boot_unpack_installer installer_entry installer_records scpi_task sci_scpi_task scpi_language console_init -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `boot_unpack_installer` | `0xaa8` | `0x8f2` | `0xaa0` | `0xaa0` | `0xaa0` | `0x8f2` | `0x8bc` | `0x8f2` |
 | `installer_entry` | `installer::0x10136c` | `installer::0x1013a6` | `installer::0x10135c` | `installer::0x10135c` | `installer::0x10135c` | `installer::0x1013a6` | `installer::0x1013a2` | `installer::0x1013a6` |
 | `installer_records` | `0xbc4` | `0x8000` | `0xbbc` | `0xbbc` | `0xbbc` | `0x8000` | `0x8000` | `0x8000` |
 | `scpi_task` | `0x294cc` | -- | `0x28f0e` | `0x2a8fe` | `0x2a04a` | `0x3cb10` | -- | -- |
+| `sci_scpi_task` | -- | `0x38df0` | -- | -- | -- | `0x3cae4` | `0x39706` | `0x39d46` |
 | `scpi_language` | `0x102f76` | `0x103a1a` | `0x102c34` | `0x103a7e` | `0x102c62` | `0x1036ba` | `0x103326` | `0x1031ce` |
 | `console_init` | `0x1317e` | `0x23178` | `0x12faa` | `0x13112` | `0x12faa` | `0x2317c` | `0x230ba` | `0x23146` |
 <!-- end address_tables.py -->

@@ -35,11 +35,13 @@ The pSOS tasks are created at `0x231f0` to `0x232d4`: `gpsm` (entry
 `gpsm_task`), `hmon` (`hmon_task`), `pllp` (`pllp_task`, task id in
 `task_pllp`) and `curv` (`curv_task`, task id in `task_curv`); the
 SCPI task, `sci` (entry `scpi_task`, task id in `task_scpi`), is
-created by `scpi_task_create`.  The Z3805A's `:DIAGnostic:OS:PROCess?`
+created by `scpi_task_create`; its entry is `sci_scpi_task` in the
+58503B, Z3816A and Z3817A, and the Z3815A's `sci_scpi_task` is its SCI
+session's.  The Z3805A's `:DIAGnostic:OS:PROCess?`
 lists the same names (see `../scpi/undocumented.md`).  The loop below
 runs in `pllp`; the fit in "The aging fit" runs in `curv`.
 
-<!-- address_tables.py pll gpsm_task hmon_task pllp_task task_pllp curv_task task_curv scpi_task task_scpi scpi_task_create -->
+<!-- address_tables.py pll gpsm_task hmon_task pllp_task task_pllp curv_task task_curv scpi_task sci_scpi_task task_scpi scpi_task_create -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `pll` | `0x102476` | `0x102bb2` | `0x10215a` | `0x102c14` | `0x102162` | `0x10286e` | `0x10282c` | `0x10269a` |
@@ -50,6 +52,7 @@ runs in `pllp`; the fit in "The aging fit" runs in `curv`.
 | `curv_task` | `0x4182e` | `0x4660a` | `0x417b0` | `0x41ebe` | `0x41784` | `0x4aa52` | `0x450d4` | `0x468b4` |
 | `task_curv` | `0x1039c8` | `0x104482` | `0x103674` | `0x1047e6` | `0x1037f8` | `0x104372` | `0x103d5e` | `0x103ebe` |
 | `scpi_task` | `0x294cc` | -- | `0x28f0e` | `0x2a8fe` | `0x2a04a` | `0x3cb10` | -- | -- |
+| `sci_scpi_task` | -- | `0x38df0` | -- | -- | -- | `0x3cae4` | `0x39706` | `0x39d46` |
 | `task_scpi` | `0x1039c4` | `0x10447a` | `0x103670` | `0x1047e2` | `0x1037f4` | `0x10436a` | `0x103d5a` | `0x103eb6` |
 | `scpi_task_create` | `0x294f8` | `0x38e1c` | `0x28e92` | `0x2a92a` | `0x29fce` | `0x3cbb6` | `0x39732` | `0x39d72` |
 <!-- end address_tables.py -->

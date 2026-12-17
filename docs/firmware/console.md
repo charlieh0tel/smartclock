@@ -590,7 +590,10 @@ float in seconds from `interval_mean` with the same `0xfff6` tag, and
   Its G is the fixed +6.25 × 10⁻¹³ (`loop.md`, "In every image"), and `pll_debug`
   (`0x1b4d8`) stores to `pll_debug_enabled`.
 
-<!-- address_tables.py pll_normal startup_pll fpga_read fpga_read_byte interval_mean oncore_traim_message oncore_raim_field_codes scpi_console_port console_port_read scpi_input_line console_read psos_io_read adc_average pll_debug_enabled -->
+The line is `sci_scpi_input_line` in the 58503B, Z3816A and Z3817A;
+the Z3815A's `sci_scpi_input_line` is its SCI session's.
+
+<!-- address_tables.py pll_normal startup_pll fpga_read fpga_read_byte interval_mean oncore_traim_message oncore_raim_field_codes scpi_console_port console_port_read scpi_input_line sci_scpi_input_line console_read psos_io_read adc_average pll_debug_enabled -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `pll_normal` | `0x4495a` | `0x498ee` | `0x44928` | `0x4520c` | `0x448fc` | `0x4ddea` | `0x4824a` | `0x49b1e` |
@@ -603,6 +606,7 @@ float in seconds from `interval_mean` with the same `0xfff6` tag, and
 | `scpi_console_port` | `0x28db4` | `0x386c4` | `0x28a46` | `0x2a1e2` | `0x29b82` | `0x3c034` | `0x38ffe` | `0x3963e` |
 | `console_port_read` | `0x28ea8` | `0x387b8` | `0x28a92` | `0x2a2d6` | `0x29bce` | `0x3c128` | `0x390f2` | `0x39732` |
 | `scpi_input_line` | `0x102e62` | -- | `0x102b20` | `0x10396a` | `0x102b4e` | `0x10337a` | -- | -- |
+| `sci_scpi_input_line` | -- | `0x103906` | -- | -- | -- | `0x1035a6` | `0x103212` | `0x1030ba` |
 | `console_read` | `0x1dd14` | `0x2e8a6` | `0x1dbc4` | `0x1df9e` | `0x1debc` | `0x30968` | `0x2f25c` | `0x2f35e` |
 | `psos_io_read` | `0x17470` | `0x27504` | `0x1711e` | `0x17774` | `0x17416` | `0x27ab2` | `0x275ba` | `0x2740e` |
 | `adc_average` | `0x222a6` | `0x31a40` | `0x22fd2` | `0x23528` | `0x2410e` | `0x33b8c` | `0x324b0` | `0x32436` |

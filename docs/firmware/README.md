@@ -112,6 +112,8 @@ seven Oncore images' message tables and request scripts in `oncore/`.
   as the firmware drives it
 - [The disciplining loop](loop.md)
 - [The ovens](ovens.md)
+- [The health monitor](health-monitor.md), its ADC channels in every
+  image
 - [The debug console](console.md)
 - [Restarting](restart.md)
 - [Chip selects](chip-selects.md), every image's, generated from its

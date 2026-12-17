@@ -1196,20 +1196,28 @@ time gained.  A run that fast-forwards from its start, its engine's
 start the host's clock's, puts the start early by what it is expected
 to gain, once, at its start; the engine's time is never stepped in a
 run.  The gain is the board time the fast-forward is expected to end
-at, the board's expected lock (`lock.rs`, `Definition::expected`, with
-the warm-up skipped) or the time given, less the wall time it is
-expected to take at `EXPECTED_SPEED`, 12 board seconds a wall second,
-the browser's 58503A's (`fast_forward::set_back`); standard error says
-where the engine starts.  `--gps-start` given is kept as given.  Where
-the run goes as expected the receiver's clock ends on the host's;
-where it is faster it ends ahead by at most the expected wall time;
-where slower, the LCA model's boards and a debug build much slower,
-behind by the wall time past the expected; a lock at another board
-time than expected moves it by the difference, less that difference's
-wall time; and without `--skip-warm-up` the warm-up's board time is
-not expected, so the clock ends ahead by most of it.  A fast-forward
-started later, by the page or a host, moves no start: the clock ends
-ahead by the board time it gained.
+at less the wall time it is expected to take.  The board time is the
+board's expected lock (`lock.rs`, `Definition`): `expected` with
+`--skip-warm-up`, `expected_cold` without, the lock after the board
+file's warm-up from a cold oven, `expected` where that is not known;
+or the time given.  The wall time is
+that over the board's expected speed, `speed`: `EXPECTED_SPEED`, 12
+board seconds a wall second, the browser's 58503A's and a release
+build's about the same, for the boards whose FPGA is a hand model, and
+a rough figure from one host for those that run the LCA model, a guess
+about any other host (`fast_forward::set_back`).  Standard error says
+where the engine starts; `--gps-start` given is kept as given.  Where
+the run goes at the expected speed the receiver's clock ends on the
+host's; faster, ahead by at most the expected wall time; slower, a
+debug build, a busy host, behind by the wall time past the expected;
+a lock at another board time than expected moves it by the difference,
+less that difference's wall time.  The cold expectation holds for the
+board file's oscillator and the run's start from a cold oven: an
+`--ocxo-warm-up` or a board file changed from the repository's moves
+the lock by what it moves the warm-up, which cannot be known before the
+run, and the clock with it.  A fast-forward started later, by the page
+or a host, moves no start: the clock ends ahead by the board time it
+gained.
 
 ### What locked is on each board
 
@@ -1255,9 +1263,13 @@ shows when, "The lamps"), and a warm restart may find the flag left
 from before.  So the lamp test ends no fast-forward, and a fast-forward
 across a reset ends at the lock after it.
 
-`mc683xx/fast_forward_tests.rs` runs each board from a power-up with
-the warm-up skipped, deterministically a slice at a time to the first
-slice at which its lock shows, and paced at real time fast-forwarded to
+`mc683xx/fast_forward_tests.rs` runs each board deterministically
+from a cold oven to its lock, near `expected_cold`, but the Z3816A,
+whose LCA model slows past its warm lock too far to run on to a cold
+one, which has no `expected_cold` and whose cold fast-forward is set
+back as for its warm lock; and from a power-up
+with the warm-up skipped, deterministically a slice at a time to the
+first slice at which its lock shows, and paced at real time fast-forwarded to
 the lock, and checks that the fast-forward ends at the deterministic
 lock or within one 5 ms quantum after it, near the board's expected
 lock, back at real time; and that the lamp test is no lock, that a
@@ -1265,10 +1277,10 @@ fast-forward to a board time ends at it across a power cycle, a reset
 and the antenna, that a speed and a cancel end one, that the panel
 page's requests reach the run, that the engine's start is put early,
 and the refusals.  The 58503A's run is in every `cargo test`; the other
-boards' take minutes of board time, the LCA model's boards longer, and
-are ignored but in `make emulator-slow`, whose output gives each
-board's lock time, deterministic and fast-forwarded, and the wall time
-the fast-forward took:
+boards' and every cold run take minutes of board time, the LCA model's
+boards longer, and are ignored but in `make emulator-slow`, whose
+output gives each board's lock times, cold, deterministic and
+fast-forwarded, and the wall time the fast-forward took:
 
     cargo test --release -p smartclock-emu --lib mc683xx::fast_forward_tests -- --ignored --nocapture
 
@@ -1704,7 +1716,9 @@ fast-forward by hand after a power cycle, stopped by its button).  The
 Node test also sets speeds through the bindings,
 measures the gauge, and runs the default sequence on the wall's clock
 as a page does, on display frames 60 a second, to the lock and back
-to 1×, the receiver's displayed UTC then held within the bound above;
+to 1×, the start put early by the expected gain and the receiver's
+displayed UTC where that start and the board time run put it, whatever
+speed the host reached;
 a speed posted taking over from the sequence, the speed it shows; and
 a fast-forward asked by hand after a power cycle, until a speed is set;
 `node --test`'s output gives the board time the boot test ran and how

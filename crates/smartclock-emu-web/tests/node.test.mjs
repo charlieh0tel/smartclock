@@ -7,8 +7,8 @@
 // the page sets is honored, and the page's default sequence
 // (`--fast-forward-after-boot`, src/sequence.rs), on the wall's clock as
 // a page runs it, boots at real time through the banner, fast-forwards
-// to the lock, and goes back to real time, the receiver's clock near
-// Node's; a speed the page posts, the one going too, takes over from it,
+// to the lock, and goes back to real time, the receiver's clock where
+// the start put early and the board time run put it; a speed the page posts, the one going too, takes over from it,
 // and a fast-forward asked by hand after a power cycle runs until a
 // speed is set.  EMULATOR_WEB names the static build.
 
@@ -52,8 +52,9 @@ const LOCK_TOLERANCE_S = 10;
 const BANNER = "HP 58503A";
 // The lamp that says the receiver has locked, as /state names it.
 const LOCK_LAMP = "gps_lock";
-// How far past its bounds the receiver's clock may end, seconds: the
-// start's second and the last look's.
+// How far the receiver's displayed UTC may be from where the set-back
+// and the board time it ran put it, seconds: the display's whole second,
+// a second's update, and a frame.
 const CLOCK_SLACK_S = 2;
 // As the page's display frames come, 60 a second, milliseconds.
 const DISPLAY_FRAME_MS = 1000 / 60;
@@ -243,9 +244,11 @@ test("the default sequence boots at real time, fast-forwards to the lock, and go
     assert.ok(lamps.some((lamp) => lamp.name === LOCK_LAMP), JSON.stringify(lamps));
     // the receiver's display after the lock: UTC, hh:mm:ss, against Node's
     let shown;
+    let shownAt;
     for (let frames = 0; !shown; frames += 1) {
       assert.ok(frames < SHOWN_FRAMES, "the display shows UTC");
       const frame = emulator.frame(performance.now() - origin);
+      shownAt = frame.seconds;
       frame.free();
       shown = /^UTC (\d\d):(\d\d):(\d\d)$/.exec(stateOf(emulator).display?.text ?? "");
       if (!shown) await displayFrame(origin);
@@ -270,11 +273,19 @@ test("the default sequence boots at real time, fast-forwards to the lock, and go
     // the expectations the engine's start is put early by, to a run
     assert.ok(Math.abs(fast.board - EXPECTED_SCROLL_S) < SCROLL_TOLERANCE_S, `scroll over at ${fast.board}`);
     assert.ok(Math.abs(locked.board - EXPECTED_LOCK_S) < LOCK_TOLERANCE_S, `locked at ${locked.board}`);
-    // ahead by no more than the sequence's expected flat-out wall time,
-    // behind by no more than half the expected speed would leave
-    const flatOut = (EXPECTED_LOCK_S - EXPECTED_SCROLL_S) / EXPECTED_MAX_SPEED;
-    assert.ok(Math.abs(ahead) < flatOut + CLOCK_SLACK_S, `${ahead} s`);
-    assert.ok(Math.abs(off / MILLISECONDS_PER_SECOND) < flatOut + CLOCK_SLACK_S, `the display ${off} ms off`);
+    // the start put early by the expected gain, to the second
+    const early = (started - start) / MILLISECONDS_PER_SECOND;
+    const expectedEarly =
+      EXPECTED_LOCK_S - (EXPECTED_SCROLL_S + (EXPECTED_LOCK_S - EXPECTED_SCROLL_S) / EXPECTED_MAX_SPEED);
+    assert.ok(Math.abs(early - expectedEarly) <= 1, `put early by ${early} s`);
+    // the receiver's clock where the set-back and the board time it ran
+    // in the wall time measured put it, whatever speed the host reached:
+    // its displayed UTC against the engine's at the board time shown
+    const predicted = speed.ahead(start, shownAt, now.getTime()) / MILLISECONDS_PER_SECOND;
+    assert.ok(
+      Math.abs(off / MILLISECONDS_PER_SECOND - predicted) < CLOCK_SLACK_S,
+      `the display ${off} ms off, ${predicted} s predicted`,
+    );
   } finally {
     emulator.free();
   }

@@ -1319,4 +1319,20 @@ mod tests {
         });
         snapshot::check_shape(INTERPOLATOR, &interpolator.save().expect("saved"));
     }
+
+    /// The interpolator refuses a corrupted snapshot, and runs on from
+    /// any it takes without a panic.
+    #[test]
+    fn the_interpolator_refuses_a_corrupted_snapshot() {
+        let mut interpolator = part(INTERPOLATOR);
+        driving(Time::ZERO, |drive| {
+            interpolator.input(TRIM_LOW, Signal::Analog(2.421875), drive);
+        });
+        let snapshot = interpolator.save().expect("saved");
+        snapshot::check_refusals(&mut *part(INTERPOLATOR), &snapshot, &|part| {
+            driving(Time::from_secs(1), |drive| {
+                part.input(TRIM_HIGH, Signal::Analog(1.328125), drive);
+            });
+        });
+    }
 }

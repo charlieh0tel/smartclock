@@ -703,4 +703,21 @@ mod tests {
             );
         }
     }
+
+    /// The bus devices and the sinks refuse corrupted snapshots, and run
+    /// on from any they take without a panic.
+    #[test]
+    fn the_bus_devices_refuse_corrupted_snapshots() {
+        let mut leds = part(LED_BANK, "");
+        leds.input(1, Signal::Level(true), &mut test_drive(Time::ZERO));
+        let flip = |part: &mut dyn Peripheral| {
+            for level in [false, true] {
+                part.input(1, Signal::Level(level), &mut test_drive(Time::from_secs(1)));
+            }
+        };
+        for (kind, saved) in [(LED_BANK, leds), (PPS_BUFFERS, part(PPS_BUFFERS, ""))] {
+            let snapshot = saved.save().expect("saved");
+            snapshot::check_refusals(&mut *part(kind, ""), &snapshot, &flip);
+        }
+    }
 }

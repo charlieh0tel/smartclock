@@ -2047,7 +2047,7 @@ primary	piece	relocated	masked	0x3eeac	piece_3eeac	services/status	32	0x3f584	32
 primary	label	relocated	references	0x3eef4	status_register_layouts	data	154	0x3f5cc	154		
 primary	label	identical	references	0x3ef8e	sci_status_conditions	data	156	0x3f666	156		
 primary	label	identical	references	0x4003e	error_message_none	data	1	0x40654	1		
-primary	label	identical	references	0x400de	sample_values_defaults	data	148	0x406f4	148		
+primary	label	changed	references	0x400de	sample_values_defaults	data	149	0x406f4	149	0.993	1 of 149 bytes differ, 1 outside pointers, first at +148
 primary	piece	identical	exact	0x400de	piece_400de	applications/scpi/handlers/douglas	8	0x406f4	8		
 primary	label	missing		0x40174	retained_block_defaults	data	25				
 primary	label	changed	references	0x4018e	nv_settings_defaults	data	203	0x407d2	203	0.975	8 of 203 bytes differ, 5 outside pointers, first at +158

@@ -661,7 +661,7 @@ pll_normal	result	a stage's: 0 running, 2 failed
 holdover	result	a stage's: 0 running, 1 done
 holdover_recovery	result	a stage's: 0 running, 1 done, 2 failed
 holdover_correction_valid	valid	1 when the TI's slope leaves the EFC in range
-holdover_ti_max	ti_max	holdover_steering.ti_largest
+holdover_ti_max	ti_max	the largest TI magnitude holdover has seen
 holdover_within_limit	within_limit	0 when the TI has reached the hold limit
 # The numeric validators and step routines
 clamp_to_step_and_limits	clamped	the unsigned value on its step, within its limits

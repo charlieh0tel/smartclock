@@ -485,7 +485,13 @@ code reports, a `gps_sync_status`: `status_code` is `GPS_SYNC_ABSENT`
 receiver qualifies, `GPS_SYNC_ASSESSING` to `GPS_SYNC_ASSESSING_77`
 (5 to 8) through a 30 s validation, at 27, 53 and 77 % of it, then
 `GPS_SYNC_VALID` (9), when `reference_valid` is set
-(`:GPS:REFerence:VALid?`).  `reference_valid_override_request` overrides it,
+(`:GPS:REFerence:VALid?`).  The Z3801A 3543's validation is the same
+30 s; the other six images' is 35 s (`gps_receiver.c`,
+`VALIDATION_SECONDS` or `GPS_VALIDATION_SECONDS`), and the Z3805A
+1.01.03's, Z3815A's and Z3817A's 1 s for an external reference
+(`EXTERNAL_VALIDATION_SECONDS`).  Their status has one assessing state,
+and only the screen marks 27, 53 and 77 % of the 35 s, with dots
+(`screen.c`, `screen_progress_text`).  `reference_valid_override_request` overrides it,
 `GPS_REFERENCE_OVERRIDE_VALID` (1) valid and
 `GPS_REFERENCE_OVERRIDE_INVALID` (0xff) invalid; `gps_init` clears it and no code sets it.
 The command monitor queries the receiver from the list `command_monitor_queries`

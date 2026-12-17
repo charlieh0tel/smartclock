@@ -369,6 +369,10 @@ impl<S: Read + Write> Rfc2217Transport<S> {
                     }
                     .into());
                 }
+                // Reported once nothing is still to be answered, so the
+                // error names every setting the server did not take.
+                Err(NotReady::Mismatched(_))
+                    if !self.client.pending_settings().is_empty() && Instant::now() < deadline => {}
                 Err(NotReady::Mismatched(settings)) => {
                     let asked = asked(&self.client.requested_settings());
                     let reported = self.client.reported_settings();

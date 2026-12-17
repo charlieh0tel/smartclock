@@ -6,6 +6,8 @@
 //! same way.  A connection is raw bytes ([`serve`]) or RFC 2217
 //! ([`serve_rfc2217`]), which plays a real line: bytes pass only while
 //! no setting the client has asked for disagrees with the receiver's.
+//! A port that judges that for itself, where its UART takes each byte,
+//! is served with [`serve_rfc2217_port`].
 
 use std::io::Read;
 use std::io::Write;
@@ -66,14 +68,97 @@ pub fn serve(mut stream: TcpStream, mut port: impl Read + Write) -> std::io::Res
 /// from `receiver` is a line no client agrees with.  A change of
 /// settings, the client's or the port's, takes effect at the next
 /// byte; a purge of the receive buffer discards what the port has not
-/// yet sent.
+/// yet sent; a break is ignored.
 ///
 /// `port` reads as [`serve`]'s does.
 pub fn serve_rfc2217<P: Read + Write>(
-    mut stream: TcpStream,
-    mut port: P,
+    stream: TcpStream,
+    port: P,
     receiver: impl Fn(&P) -> Option<PortSettings>,
 ) -> std::io::Result<()> {
+    serve_rfc2217_port(stream, Judged { port, receiver })
+}
+
+/// A port an RFC 2217 client is served ([`serve_rfc2217_port`]), which
+/// judges for itself which bytes the line carries, by the settings the
+/// client has stated when each was sent: as [`serve_rfc2217`] judges
+/// them for a port that reads and writes, or where its own UART takes
+/// each.
+pub trait ServedPort {
+    /// `bytes` from the client, sent at the settings it has `stated`.
+    ///
+    /// # Errors
+    ///
+    /// The port's.
+    fn send(&mut self, bytes: &[u8], stated: PartialSettings) -> std::io::Result<()>;
+
+    /// What the port has sent that a client at the settings it has
+    /// `stated` hears, without waiting: zero bytes when it has sent
+    /// nothing.  What such a client would not hear is dropped.
+    ///
+    /// # Errors
+    ///
+    /// The port's.
+    fn heard(&mut self, buffer: &mut [u8], stated: PartialSettings) -> std::io::Result<usize>;
+
+    /// The client holds the line in break, or lets it go.
+    ///
+    /// # Errors
+    ///
+    /// The port's.
+    fn set_break(&mut self, on: bool) -> std::io::Result<()>;
+}
+
+impl<P: ServedPort + ?Sized> ServedPort for Box<P> {
+    fn send(&mut self, bytes: &[u8], stated: PartialSettings) -> std::io::Result<()> {
+        (**self).send(bytes, stated)
+    }
+
+    fn heard(&mut self, buffer: &mut [u8], stated: PartialSettings) -> std::io::Result<usize> {
+        (**self).heard(buffer, stated)
+    }
+
+    fn set_break(&mut self, on: bool) -> std::io::Result<()> {
+        (**self).set_break(on)
+    }
+}
+
+/// A port that reads and writes, judged by the settings `receiver`
+/// says it is at ([`serve_rfc2217`]).
+struct Judged<P, R> {
+    /// The port.
+    port: P,
+    /// The settings it is at.
+    receiver: R,
+}
+
+impl<P: Read + Write, R: Fn(&P) -> Option<PortSettings>> ServedPort for Judged<P, R> {
+    fn send(&mut self, bytes: &[u8], stated: PartialSettings) -> std::io::Result<()> {
+        if agree(stated, (self.receiver)(&self.port)) {
+            self.port.write_all(bytes)?;
+        }
+        Ok(())
+    }
+
+    fn heard(&mut self, buffer: &mut [u8], stated: PartialSettings) -> std::io::Result<usize> {
+        if agree(stated, (self.receiver)(&self.port)) {
+            return self.port.read(buffer);
+        }
+        while self.port.read(buffer)? > 0 {}
+        Ok(0)
+    }
+
+    fn set_break(&mut self, _: bool) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Serve `port` to an RFC 2217 client until it closes the connection:
+/// what the client sends, with the settings it has stated then, and
+/// its breaks, each where it came in the data; what the port sends
+/// that the client hears at the settings it has stated; a purge of the
+/// receive buffer discards what the port has not yet sent.
+pub fn serve_rfc2217_port(mut stream: TcpStream, mut port: impl ServedPort) -> std::io::Result<()> {
     stream.set_nodelay(true)?;
     stream.set_read_timeout(Some(POLL))?;
     let mut line = ClientLine::new();
@@ -84,18 +169,20 @@ pub fn serve_rfc2217<P: Read + Write>(
         match stream.read(&mut from_client) {
             Ok(0) => return Ok(()),
             Ok(n) => {
-                // up to each event, so that a change of settings or a
-                // purge applies where it came in the data
+                // up to each event, so that a change of settings, a
+                // purge or a break applies where it came in the data
                 let mut rest = &from_client[..n];
                 while !rest.is_empty() {
                     let mut payload = Vec::new();
                     rest = &rest[line.receive_until_event(rest, &mut payload)..];
-                    if agree(line.stated(), receiver(&port)) {
-                        port.write_all(&payload)?;
-                    }
+                    port.send(&payload, line.stated())?;
                     while let Some(event) = line.server.poll_event() {
-                        if let ServerEvent::Purge(Purge::Receive | Purge::Both) = event {
-                            while port.read(&mut from_port)? > 0 {}
+                        match event {
+                            ServerEvent::Purge(Purge::Receive | Purge::Both) => {
+                                while port.heard(&mut from_port, line.stated())? > 0 {}
+                            }
+                            ServerEvent::Break(on) => port.set_break(on)?,
+                            _ => {}
                         }
                     }
                 }
@@ -103,10 +190,8 @@ pub fn serve_rfc2217<P: Read + Write>(
             Err(e) if timed_out(&e) => {}
             Err(e) => return Err(e),
         }
-        let n = port.read(&mut from_port)?;
-        if agree(line.stated(), receiver(&port)) {
-            line.server.write_data(&from_port[..n]);
-        }
+        let n = port.heard(&mut from_port, line.stated())?;
+        line.server.write_data(&from_port[..n]);
     }
 }
 
@@ -178,10 +263,10 @@ fn unlike_default() -> PortSettings {
 const RATE_TOLERANCE: f64 = 0.03;
 
 /// Whether a client that has stated `client` hears a receiver at
-/// `receiver`, and is heard: the rates within [`RATE_TOLERANCE`], and
+/// `receiver`, and is heard: the rates within `RATE_TOLERANCE`, and
 /// the data bits, parity, stop bits and flow control the same, each
 /// setting the client has not stated taken to agree.
-fn agree(client: PartialSettings, receiver: Option<PortSettings>) -> bool {
+pub fn agree(client: PartialSettings, receiver: Option<PortSettings>) -> bool {
     receiver.is_some_and(|receiver| {
         client.baud_rate.is_none_or(|rate| {
             let rate = f64::from(rate);

@@ -21,9 +21,11 @@ use mc683xx_board::signal::Serial;
 use mc683xx_board::signal::Signal;
 use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
+use mc683xx_board::time::TimeBase;
 use mc683xx_board::trace::Line as TraceLine;
 use mc683xx_board::trace::Record;
 use mc683xx_board::trace::header;
+use mc683xx_cpu32::Cycle;
 use mc683xx_cpu32::Stop;
 use mc683xx_cpu32::state::StateError;
 use mc683xx_mc68331::Event;
@@ -488,9 +490,6 @@ impl Live<'_> {
                 ToDevice::Break(true) => {
                     if bound.held.get().is_none() {
                         bound.held.set(Some(now));
-                        if bound.receiver.as_ref().is_some_and(is_sci) {
-                            self.send_frame(bound.name, Frame::Break)?;
-                        }
                     }
                     self.hold(bound, settings, now)?;
                     continue;
@@ -506,32 +505,34 @@ impl Live<'_> {
         self.hold(bound, settings, now)
     }
 
-    /// While `bound`'s far end holds a DUART channel's line in break,
-    /// break frames onto its endpoint, back to back at `settings`,
-    /// those of the channel, until the break given reaches
-    /// `BREAK_AHEAD` past `now`, so that it lasts until the next feed's.
-    /// The DUART takes frames that follow a break on without a gap as
-    /// the one break: one all-zero character with received break, and
-    /// a change in break at its start and its end (MC68681 3.2,
-    /// 4.2.15.2).  At settings RFC 2217 cannot express nothing is
-    /// given.  The SCI is given its one break frame where the break
-    /// starts (`feed_line`) and nothing more: it takes a frame at a
-    /// time, each a framing error and a zero, where a real one takes
-    /// one for a break however long, needing a one-to-zero transition
-    /// for the next start bit (MC68331UM 6.4.3.1).
+    /// While `bound`'s far end holds its UART's line in break, break
+    /// frames onto its endpoint, back to back, each a frame time of the
+    /// UART's, until the break given reaches `BREAK_AHEAD` past `now`,
+    /// so that it lasts until the next feed's.  Each UART takes frames
+    /// that follow a break on without a gap as the one break: the
+    /// DUART one all-zero character with received break, and a change
+    /// in break at its start and its end (MC68681 3.2, 4.2.15.2); the
+    /// SCI one zero with a framing error, and the line idle only once
+    /// it is let go (MC68331UM 6.4.3.6, 6.4.3.7).  A DUART channel at
+    /// settings RFC 2217 cannot express, and an SCI whose baud rate
+    /// generator is stopped, are given nothing.
     fn hold(
         &mut self,
         bound: &Bound,
         settings: Option<PortSettings>,
         now: Time,
     ) -> Result<(), Error> {
-        if bound.receiver.as_ref().is_some_and(is_sci) {
-            return Ok(());
-        }
-        let (Some(given), Some(settings)) = (bound.held.get(), settings) else {
+        let Some(given) = bound.held.get() else {
             return Ok(());
         };
-        let frame = character_time(settings);
+        let frame = if bound.receiver.as_ref().is_some_and(is_sci) {
+            self.sci_frame_time()
+        } else {
+            settings.map(character_time)
+        };
+        let Some(frame) = frame else {
+            return Ok(());
+        };
         let mut given = given.max(now);
         while given < now + BREAK_AHEAD {
             self.send_frame(bound.name, Frame::Break)?;
@@ -576,6 +577,19 @@ impl Live<'_> {
             acr & duart::ACR_BRG_SET_2 != 0,
             x1,
         )
+    }
+
+    /// The SCI's frame time, from SCCR0 and SCCR1 as they stand and
+    /// the system clock, as the SCI times a frame: `None` with its baud
+    /// rate generator stopped, SCBR 0 (MC68331UM 6.4.3.3).
+    fn sci_frame_time(&self) -> Option<Span> {
+        let (divisor, sccr1_high) = self.sci_registers()?;
+        if divisor == 0 {
+            return None;
+        }
+        let clock = TimeBase::steady(self.board.chip().sim().system_clock().frequency());
+        let clocks = qsm::frame_clocks(divisor, sccr1_high);
+        Some(clock.time(Cycle::from_clocks(clocks)).since(Time::ZERO))
     }
 
     /// The SCI's line settings, from SCCR0 and SCCR1 as they stand.

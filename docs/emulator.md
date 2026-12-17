@@ -271,27 +271,29 @@ and one that states a setting that disagrees is not.
 
 A client's break, BREAK-ON to BREAK-OFF, reaches the UART its line
 reaches from the first slice (or paced quantum) after the server takes
-it (`mc683xx/powered.rs`, `Live::feed_line` and `Live::hold`).  A DUART
-channel's line is held low for as long as the client holds it, and at
-most 10 ms of board time past the slice after its release: it is given
-break frames, back to back at the channel's settings, two of a paced
-run's 5 ms quanta ahead of each slice so that the break holds unbroken
-between them, and the channel takes frames that follow a break without
-a gap as one break, one all-zero character with received break set,
-and the change in break in ISR at the break's start and again at its
-end (MC68681 data sheet, 3.2, 4.2.15.2).  The SCI is given one break
-frame where the break starts: a zero with a framing error, as a real
-SCI receives a break however long, needing a one-to-zero transition
-for the next start bit (MC68331UM 6.4.3.1).  Its line is idle a frame
-later, not when the client lets go, as mc683xx-modules' SCI takes a
-frame at a time and has no line level to hold low; a firmware that
-waits for idle after a break, as `smartclock-cli passthrough`'s relay
-does, goes on while the client still holds it.  The Z3805A 3543B and
+it (`mc683xx/powered.rs`, `Live::feed_line` and `Live::hold`).  The
+line is held low for as long as the client holds it, and at most 10 ms
+of board time past the slice after its release: the UART is given
+break frames, back to back, each a frame time of its own (a DUART
+channel's at its settings, the SCI's at SCCR0 and SCCR1), two of a
+paced run's 5 ms quanta ahead of each slice so that the break holds
+unbroken between them, and it takes frames that follow a break without
+a gap as one break.  A DUART channel sees one all-zero character with
+received break set, and the change in break in ISR at the break's
+start and again at its end (MC68681 data sheet, 3.2, 4.2.15.2).  The
+SCI sees one zero with a framing error, as a real SCI receives a break
+however long, needing a one-to-zero transition for the next start bit
+(MC68331UM 6.4.3.1, 6.4.3.6), its RAF set until the line goes high, and
+IDLE only once the line has been high a frame after the release
+(6.4.3.7): a firmware that waits for idle after a break, as
+`smartclock-cli passthrough`'s relay does, waits for the client to let
+it go.  The Z3805A 3543B and
 the Z3816A 4001 report a line with a break's zero in it as
 `-362, "Framing error in program message"` (097-z3801-01 4-23).  What a client sends while
 it holds a break is lost, and a client that disconnects, or a new one
 that connects, lets the line go.  A DUART channel at settings RFC 2217
-cannot express is given no break.
+cannot express, and an SCI whose baud rate generator is stopped, are
+given no break.
 
 Raw TCP, standard input and output and a script pass every byte
 whatever the settings, framed as the model's host port frames a
@@ -1515,7 +1517,10 @@ in `make emulator-slow`).  One trace
 differs: the `position` record is written at the end of the slice
 that reaches its time and the next is due a period on from there, so
 the slice a save ends moves the `position` records after it, though
-not the run.  `mc683xx/snapshot_tests.rs` restores in the same process,
+not the run.  A save asked while a break is held waits for its
+release, and one taken there, the SCI still receiving the break given
+ahead of it, goes on as it was too (`mc683xx/snapshot_tests.rs`, the
+Z3816A's).  `mc683xx/snapshot_tests.rs` restores in the same process,
 finds none of the image's bytes in a snapshot, and alters each byte of
 a snapshot's header and run's side, and a sample of the board's, and
 cuts it short, each refused or taken without a panic.

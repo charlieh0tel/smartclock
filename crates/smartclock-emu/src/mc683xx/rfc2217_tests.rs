@@ -81,6 +81,13 @@ const SCCR1: u32 = 0xc0a;
 /// and even parity (MC68331UM D.4.5).
 const SCCR1_FRAMING: u16 = 0x0e00;
 const SCCR1_EVEN_EIGHT: u16 = 0x0600;
+/// SCSR, from the chip's module base, and its RAF and IDLE (MC68331UM
+/// D.4.6).
+const SCSR: u32 = 0xc0c;
+const SCSR_RAF: u16 = 1 << 5;
+const SCSR_IDLE: u16 = 1 << 4;
+/// A zero as the Z3816A's console echoes it, in caret notation.
+const ZERO_ECHOED: &str = "^@";
 /// SCBR for 19200 nominally, as `smartclock-cli passthrough` sets it:
 /// 19418 at 16.777216 MHz (MC68331UM 6.4.3.3).
 const SCBR_19200: u16 = 27;
@@ -427,42 +434,79 @@ fn a_break_and_eight_even_reach_the_duart() {
     assert_eq!(bench.errors(Z3805A_ERRORS) & SR_PARITY_ERROR, 0);
 }
 
-/// The same on the Z3816A's host port, its SCI: a framing error with a
-/// zero where the break starts, and characters at 19200 8E1 taken
-/// without a parity error and answered at it.
-#[test]
-fn a_break_and_eight_even_reach_the_sci() {
-    let host = |bench: &mut Bench| {
-        let base = bench.board().chip().sim().module_base().0;
-        let word = |bench: &mut Bench, offset: u32| {
-            let value = bench
-                .board()
-                .chip()
-                .peek(
-                    Address(base + offset),
-                    Size::Word,
-                    FunctionCode::SupervisorData,
-                )
-                .expect("peeked");
-            u16::try_from(value).expect("a word").to_be_bytes()
-        };
-        let sccr0 = word(bench, SCCR0);
-        let [sccr1_high, _] = word(bench, SCCR1);
-        let clock = bench.board().chip().sim().system_clock().frequency().hz();
-        qsm::line_settings(qsm::divisor(sccr0), sccr1_high, clock).expect("expressible")
-    };
+/// The Z3816A's SCI, its line at the settings `bench` has set to the
+/// SCI's.
+fn sci_host(bench: &mut Bench) -> PortSettings {
+    let sccr0 = sci_word(bench, SCCR0).to_be_bytes();
+    let [sccr1_high, _] = sci_word(bench, SCCR1).to_be_bytes();
+    let clock = bench.board().chip().sim().system_clock().frequency().hz();
+    qsm::line_settings(qsm::divisor(sccr0), sccr1_high, clock).expect("expressible")
+}
+
+/// The QSM's word at `offset` from the chip's module base, as the
+/// firmware reads it.
+fn sci_word(bench: &mut Bench, offset: u32) -> u16 {
+    let base = bench.board().chip().sim().module_base().0;
+    let value = bench
+        .board()
+        .chip()
+        .peek(
+            Address(base + offset),
+            Size::Word,
+            FunctionCode::SupervisorData,
+        )
+        .expect("peeked");
+    u16::try_from(value).expect("a word")
+}
+
+/// The Z3816A booted with a client on its SCI at the SCI's settings,
+/// at its prompt.
+fn z3816a_bench(name: &str) -> Bench {
     let mut bench = Bench::new(
         "third_party/firmware/images/z3816a-4001.bin",
-        "rfc2217-sci",
+        name,
         |config| config.time_code_off = true,
         Z3816A_BOOTED,
         port_settings(BaudRate::B9600, Framing::EightNone),
         b"",
     );
-    let at = host(&mut bench);
+    let at = sci_host(&mut bench);
     bench.set(at);
     bench.send(b"\r");
     bench.expect("scpi > ");
+    bench
+}
+
+/// A break held on the Z3816A's SCI for many frame times is one break:
+/// the SCI's receiver active and its line not idle for as long as it is
+/// held, idle once it is let go, and one zero, which the firmware
+/// echoes once, in the line it reports as a framing error.
+#[test]
+fn a_held_break_is_one_zero_on_the_sci() {
+    let mut bench = z3816a_bench("rfc2217-sci-held");
+    bench.hold(true);
+    for span in [SETTLE, HELD] {
+        bench.run(span);
+        let status = sci_word(&mut bench, SCSR);
+        assert_ne!(status & SCSR_RAF, 0, "receiving the break: {status:#06x}");
+        assert_eq!(status & SCSR_IDLE, 0, "idle while held: {status:#06x}");
+    }
+    bench.hold(false);
+    bench.run(SETTLE);
+    let status = sci_word(&mut bench, SCSR);
+    assert_ne!(status & SCSR_IDLE, 0, "idle once let go: {status:#06x}");
+    assert_eq!(status & SCSR_RAF, 0, "{status:#06x}");
+    assert_eq!(bench.heard.escape_ascii().to_string(), ZERO_ECHOED);
+    bench.send(b"\r");
+    bench.expect("E-362> ");
+}
+
+/// The same on the Z3816A's host port, its SCI: a framing error with a
+/// zero where the break starts, and characters at 19200 8E1 taken
+/// without a parity error and answered at it.
+#[test]
+fn a_break_and_eight_even_reach_the_sci() {
+    let mut bench = z3816a_bench("rfc2217-sci");
 
     bench.hold(true);
     bench.run(SETTLE);
@@ -478,25 +522,14 @@ fn a_break_and_eight_even_reach_the_sci() {
     bench.expect("E-362> ");
 
     let base = bench.board().chip().sim().module_base().0;
-    let sccr1 = u16::from_be_bytes({
-        let value = bench
-            .board()
-            .chip()
-            .peek(
-                Address(base + SCCR1),
-                Size::Word,
-                FunctionCode::SupervisorData,
-            )
-            .expect("peeked");
-        u16::try_from(value).expect("a word").to_be_bytes()
-    });
+    let sccr1 = sci_word(&mut bench, SCCR1);
     bench.write(base + SCCR0, Size::Word, u32::from(SCBR_19200));
     bench.write(
         base + SCCR1,
         Size::Word,
         u32::from(sccr1 & !SCCR1_FRAMING | SCCR1_EVEN_EIGHT),
     );
-    let even = host(&mut bench);
+    let even = sci_host(&mut bench);
     assert_eq!(even.parity, rfc2217::Parity::Even);
     bench.set(even);
     bench.send(b"*IDN?\r\n");

@@ -78,7 +78,7 @@ int32_t installer_scpi_input_source(scpi_port* input) {
 
 /* Clears the SCPI input, sets the receive errors
  * installer_port_report_errors reports, the SCI's SCSR bits, as
- * scpi_session_init's, opens the port and prompts; the console port
+ * sci_scpi_session_init's, opens the port and prompts; the console port
  * (installer::0x107afe).  The Z3815A 4010's. */
 scpi_port* installer_scpi_session_init(void) {
   installer_scpi_echo_length[REQUEST_SOURCE_SCI] = 0;

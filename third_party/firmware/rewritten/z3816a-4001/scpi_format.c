@@ -12,12 +12,12 @@
 /* Writes a query's response items through their formatters, separated
  * by commas, first emptying the echo of the output's source, its count
  * the byte by the source of those from 0x103324, scpi_input_source's
- * REQUEST_SOURCE_SCI, the SCI's, scpi_echo_length, where the Z3805A's
+ * REQUEST_SOURCE_SCI, the SCI's, sci_scpi_echo_length, where the Z3805A's
  * compares the port with the console's (0x38b8e). */
 int32_t scpi_format_response(scpi_port* output, scpi_response_item* item,
                              scpi_call* call) {
-  (&scpi_echo_length - REQUEST_SOURCE_SCI)[(uint8_t)scpi_input_source(output)] =
-      0;
+  (&sci_scpi_echo_length -
+   REQUEST_SOURCE_SCI)[(uint8_t)scpi_input_source(output)] = 0;
   for (int16_t offset = 0;; item++) {
     int32_t error =
         item->format(output, call->response + offset, item->choices, call);

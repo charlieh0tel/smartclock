@@ -25,17 +25,17 @@ void scpi_console_putc(scpi_port* port, int32_t character) {
   char text[2] = {character, 0};
 
   console_write(text);
-  scpi_echo_text[scpi_echo_length++] = character;
+  scpi_echo_text[sci_scpi_echo_length++] = character;
 }
 
 /* The session's object, port_object's for port 1 (0x3963e). */
 scpi_port* scpi_console_port(void) { return SCPI_CONSOLE_PORT; }
 
 /* Prompts again when the status model that changed is the session's,
- * scpi_status_model, where the Z3805A's compares status_object
+ * sci_scpi_status_model, where the Z3805A's compares status_object
  * (0x39942). */
 void status_prompt_refresh(status_model* status, int32_t error) {
-  if (status == scpi_status_model) {
+  if (status == sci_scpi_status_model) {
     scpi_prompt(error);
   }
 }
@@ -56,26 +56,26 @@ int16_t console_port_read(void) {
   }
   uint8_t errors = 0;
 
-  if (scpi_input_next > scpi_input_end) {
+  if (sci_scpi_input_next > sci_scpi_input_end) {
     if (scpi_prompt_enabled != 0) {
       console_write(scpi_prompt_text);
     }
-    scpi_input_next = scpi_input_line;
-    scpi_input_end =
-        scpi_input_line +
-        console_read(scpi_input_line, sizeof scpi_input_line - 1, &errors);
+    sci_scpi_input_next = sci_scpi_input_line;
+    sci_scpi_input_end = sci_scpi_input_line +
+                         console_read(sci_scpi_input_line,
+                                      sizeof sci_scpi_input_line - 1, &errors);
   }
   int16_t character;
 
   if (errors == 0) {
-    character = *scpi_input_next++;
+    character = *sci_scpi_input_next++;
     if (character == 0) {
       character = SCPI_PORT_END;
     }
   } else {
-    scpi_input_end = scpi_input_line;
-    scpi_input_next = scpi_input_line + 1;
-    scpi_input_line[0] = 0;
+    sci_scpi_input_end = sci_scpi_input_line;
+    sci_scpi_input_next = sci_scpi_input_line + 1;
+    sci_scpi_input_line[0] = 0;
     character = SCPI_PORT_END;
     port_report_errors(SCPI_PORT_SCI, errors);
   }
@@ -98,7 +98,7 @@ uint32_t port_status_report(char port, int16_t code) {
   return sci_scpi_status_report(code);
 }
 
-/* For the SCI, reports the condition of each of port_error_reports'
+/* For the SCI, reports the condition of each of sci_scpi_error_reports'
  * entries whose mask the receive status has a bit of; the last entry's
  * report's result, or 0 when it has none of its bits, or for another
  * port the port less 1, as port_status_report (0x39982), as the
@@ -110,11 +110,12 @@ uint32_t port_report_errors(char port, uint8_t status) {
     return result;
   }
   for (uint8_t index = 0;
-       index < sizeof port_error_reports / sizeof *port_error_reports;
+       index < sizeof sci_scpi_error_reports / sizeof *sci_scpi_error_reports;
        index++) {
     result = 0;
-    if ((port_error_reports[index].mask & status) != 0) {
-      result = port_status_report(port, port_error_reports[index].condition);
+    if ((sci_scpi_error_reports[index].mask & status) != 0) {
+      result =
+          port_status_report(port, sci_scpi_error_reports[index].condition);
     }
   }
   return result;

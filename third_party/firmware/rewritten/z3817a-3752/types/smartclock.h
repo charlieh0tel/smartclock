@@ -1397,7 +1397,7 @@ typedef enum __attribute__((packed)) scpi_tcode_format_choice {
 
 #include "../../common/types/status_register.h"
 
-/* One of port_error_reports' four entries, which sci_scpi_session_init
+/* One of sci_scpi_error_reports' four entries, which sci_scpi_session_init
  * fills (0x39686 to 0x396ae) and port_report_errors reads: receive status
  * bits, the SCI's SCSR's, and the condition reported for them, FE 0x15,
  * OR 0x16, PF 0x14 and IDLE 0x13, where the DUART sessions of the other

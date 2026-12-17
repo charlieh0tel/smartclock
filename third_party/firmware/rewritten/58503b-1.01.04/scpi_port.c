@@ -34,10 +34,10 @@ int16_t console_port_read(void) {
     if (scpi_prompt_enabled != 0) {
       console_write(scpi_prompt_text);
     }
-    sci_scpi_input_next = scpi_input_line;
-    sci_scpi_input_end =
-        scpi_input_line +
-        console_read(scpi_input_line, sizeof scpi_input_line - 1, &errors);
+    sci_scpi_input_next = sci_scpi_input_line;
+    sci_scpi_input_end = sci_scpi_input_line +
+                         console_read(sci_scpi_input_line,
+                                      sizeof sci_scpi_input_line - 1, &errors);
   }
   int16_t character;
 
@@ -47,9 +47,9 @@ int16_t console_port_read(void) {
       character = SCPI_PORT_END;
     }
   } else {
-    sci_scpi_input_end = scpi_input_line;
-    sci_scpi_input_next = scpi_input_line + 1;
-    scpi_input_line[0] = 0;
+    sci_scpi_input_end = sci_scpi_input_line;
+    sci_scpi_input_next = sci_scpi_input_line + 1;
+    sci_scpi_input_line[0] = 0;
     character = SCPI_PORT_END;
     port_report_errors(SCPI_PORT_SCI, errors);
   }

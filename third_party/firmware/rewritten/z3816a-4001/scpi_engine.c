@@ -34,10 +34,10 @@ uint32_t scpi_task_create(uint32_t priority) {
   if (error != 0) {
     return error;
   }
-  return psos_start(task_scpi, scpi_task) & OS_ERROR_BITS;
+  return psos_start(task_scpi, sci_scpi_task) & OS_ERROR_BITS;
 }
 
-/* Closes the SCPI port; scpi_task calls it when scpi_interpret returns
+/* Closes the SCPI port; sci_scpi_task calls it when scpi_interpret returns
  * (0x390ae). */
 void scpi_session_close(void) { scpi_port_close(); }
 
@@ -50,30 +50,30 @@ int32_t scpi_input_source(scpi_port* input) { return REQUEST_SOURCE_SCI; }
  * receive errors never hold), opens the port and prompts; the console
  * port (0x3903a).  The 58503A 3704's but for the SCI's bits, as the
  * Z3815A 4010's sci_scpi_session_init. */
-scpi_port* scpi_session_init(void) {
-  scpi_echo_length = 0;
-  port_error_reports[0].mask = SCSR_FE;
-  port_error_reports[1].mask = SCSR_OR;
-  port_error_reports[2].mask = SCSR_PF;
-  port_error_reports[3].mask = SCSR_IDLE;
-  port_error_reports[0].condition = STATUS_FRAMING_ERROR;
-  port_error_reports[1].condition = STATUS_INPUT_OVERRUN;
-  port_error_reports[2].condition = STATUS_PARITY_ERROR;
-  port_error_reports[3].condition = STATUS_COMMUNICATION_ERROR;
+scpi_port* sci_scpi_session_init(void) {
+  sci_scpi_echo_length = 0;
+  sci_scpi_error_reports[0].mask = SCSR_FE;
+  sci_scpi_error_reports[1].mask = SCSR_OR;
+  sci_scpi_error_reports[2].mask = SCSR_PF;
+  sci_scpi_error_reports[3].mask = SCSR_IDLE;
+  sci_scpi_error_reports[0].condition = STATUS_FRAMING_ERROR;
+  sci_scpi_error_reports[1].condition = STATUS_INPUT_OVERRUN;
+  sci_scpi_error_reports[2].condition = STATUS_PARITY_ERROR;
+  sci_scpi_error_reports[3].condition = STATUS_COMMUNICATION_ERROR;
   scpi_input_repeat = 0;
-  scpi_input_end = scpi_input_line;
-  scpi_input_next = scpi_input_line;
-  scpi_input_line[0] = 0;
+  sci_scpi_input_end = sci_scpi_input_line;
+  sci_scpi_input_next = sci_scpi_input_line;
+  sci_scpi_input_line[0] = 0;
   scpi_port_open();
   scpi_prompt(0);
   status_update_rqs();
   return SCPI_CONSOLE_PORT;
 }
 
-/* The SCPI task, "sci": the SCI's port's, on scpi_status_model
+/* The SCPI task, "sci": the SCI's port's, on sci_scpi_status_model
  * (0x39706). */
-void scpi_task(void) {
-  scpi_task_run(SCPI_PORT_SCI, scpi_status_model, scpi_trees.main,
+void sci_scpi_task(void) {
+  scpi_task_run(SCPI_PORT_SCI, sci_scpi_status_model, scpi_trees.main,
                 scpi_trees.common, console_write, printf);
 }
 

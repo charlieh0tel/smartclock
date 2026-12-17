@@ -1406,7 +1406,7 @@ typedef struct nv_record {
 
 #include "../../common/types/scpi.h"
 
-/* The two command trees scpi_task gives scpi_task_run, a pair in ROM at
+/* The two command trees sci_scpi_task gives scpi_task_run, a pair in ROM at
  * 0x61218 (0x294d8), and the installer's at installer::0x1089d4, which
  * installer_scpi_task gives installer_scpi_task_run. */
 typedef struct scpi_tree_pair {
@@ -1414,7 +1414,7 @@ typedef struct scpi_tree_pair {
   scpi_child_list* main;   /* +0x04: the main tree's root list */
 } scpi_tree_pair;
 
-/* scpi_task_run's routines for its two messages, which scpi_task and
+/* scpi_task_run's routines for its two messages, which sci_scpi_task and
  * installer_scpi_task pass: console_write's shape, for "scpi: error
  * opening stream\n" (0x2943c), and printf's, for "scpi: alloc_seg error
  * %#0x\n" (0x2940a). */
@@ -1422,7 +1422,7 @@ typedef unsigned long scpi_task_write_function(char* text);
 typedef int scpi_task_print_function(char* format, ...);
 
 /* :SYSTem:LANGuage's choice of what follows the SCPI session
- * (scpi_language), which scpi_task acts on (0x2a0fe to 0x2a136). */
+ * (scpi_language), which sci_scpi_task acts on (0x2a0fe to 0x2a136). */
 typedef enum __attribute__((packed)) scpi_language_choice {
   SCPI_LANGUAGE_PFORTH = 0,  /* the pForth console */
   SCPI_LANGUAGE_INSTALL = 1, /* the installer */
@@ -1448,7 +1448,7 @@ typedef enum __attribute__((packed)) scpi_tcode_format_choice {
 
 #include "../../common/types/status_register.h"
 
-/* One of port_error_reports' four entries, which scpi_session_init
+/* One of sci_scpi_error_reports' four entries, which sci_scpi_session_init
  * fills (0x28dfc to 0x28e24) and port_report_errors reads: receive status
  * bits and the condition reported for them, 0xc0 0x15, 0x10 0x16, 0x20
  * 0x14 and 0x01 0x13; the installer's likewise. */
@@ -1478,7 +1478,7 @@ typedef enum __attribute__((packed)) installer_status_condition {
 #include "../../common/types/status_condition.h"
 
 /* A condition of the status system, the code status_happening,
- * status_report and the SCPI engine raise.  From 0, an index of the
+ * sci_scpi_status_report and the SCPI engine raise.  From 0, an index of the
  * 58503A 3704's status_conditions (0x2f516, 0x60 entries): 1 to 0x16
  * queue the SCPI error beside each (kind 3); from 0x19 each sets (_SET)
  * or clears (_CLEARED) a register's condition bit, or is an event only,

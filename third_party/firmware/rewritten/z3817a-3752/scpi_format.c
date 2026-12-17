@@ -7,11 +7,11 @@
 /* Writes a query's response items through their formatters, separated
  * by commas, first emptying the echo of the output's source: the
  * Z3815A's echo counts by source, the SCPI port's and the SCI session's,
- * indexed from the byte before scpi_echo_length, which scpi_input_source's
+ * indexed from the byte before sci_scpi_echo_length, which scpi_input_source's
  * 1, this image's every source, reaches (0x391ce). */
 int32_t scpi_format_response(scpi_port* output, scpi_response_item* item,
                              scpi_call* call) {
-  ((uint8_t*)&scpi_echo_length -
+  ((uint8_t*)&sci_scpi_echo_length -
    REQUEST_SOURCE_SCI)[(uint8_t)scpi_input_source(output)] = 0;
   for (int16_t offset = 0;; item++) {
     int32_t error =

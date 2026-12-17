@@ -341,7 +341,7 @@ reports an error.  A service no word calls keeps its number.
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `scpi_task_create` | `0x294f8` | `0x38e1c` | `0x28e92` | `0x2a92a` | `0x29fce` | `0x3cbb6` | `0x39732` | `0x39d72` |
-| `scpi_task` | `0x294cc` | -- | `0x28f0e` | `0x2a8fe` | `0x2a04a` | `0x3cb10` | `0x39706` | -- |
+| `scpi_task` | `0x294cc` | -- | `0x28f0e` | `0x2a8fe` | `0x2a04a` | `0x3cb10` | -- | -- |
 | `forth_psos_call` | `0x1a034` | `0x2a13a` | `0x19bd8` | `0x1a3e8` | `0x19ed0` | `0x2a66e` | `0x2a0ac` | `0x29d7a` |
 | `psos_start` | `0x17008` | `0x2709c` | `0x16cb6` | `0x1730c` | `0x16fae` | `0x2764a` | `0x27152` | `0x26fa6` |
 | `kernel_start` | `0x14efa` | `0x24f8e` | `0x14ba8` | `0x151fe` | `0x14ea0` | `0x2550c` | `0x25044` | `0x24e98` |

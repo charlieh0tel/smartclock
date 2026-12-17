@@ -7545,17 +7545,17 @@ extern scpi_staged_values scpi_staged[2]; /* 001030c0 */
 extern scpi_block robin_blocks[2]; /* 001030d8 */
 extern scpi_array robin_arrays[2]; /* 001030e8 */
 extern char scpi_echo_text[255]; /* 001030f8 */
-extern port_error_report port_error_reports[4]; /* 001031f8 */
+extern port_error_report sci_scpi_error_reports[4]; /* 001031f8 */
 extern uint8_t scpi_prompt_enabled; /* 00103208 */
 extern int32_t scpi_last_input; /* 0010320a */
 extern int16_t scpi_input_repeat; /* 0010320e */
 extern uint8_t status_byte; /* 00103210 */
 extern uint8_t service_request_enable; /* 00103211 */
-extern char scpi_input_line[256]; /* 00103212 */
-extern char * scpi_input_next; /* 00103312 */
-extern char * scpi_input_end; /* 00103316 */
+extern char sci_scpi_input_line[256]; /* 00103212 */
+extern char * sci_scpi_input_next; /* 00103312 */
+extern char * sci_scpi_input_end; /* 00103316 */
 extern char scpi_prompt_text[10]; /* 0010331a */
-extern uint8_t scpi_echo_length; /* 00103325 */
+extern uint8_t sci_scpi_echo_length; /* 00103325 */
 extern scpi_language_choice scpi_language; /* 00103326 */
 extern char scpi_echo_response[256]; /* 00103328 */
 extern uint8_t robin_keyword_code; /* 00103428 */
@@ -7563,7 +7563,7 @@ extern robin_point_record robin_points[2]; /* 0010342a */
 extern uint8_t status_request_service; /* 0010356a */
 extern char status_ready; /* 0010356b */
 extern status_model * status_object; /* 0010356e */
-extern status_model * scpi_status_model; /* 00103572 */
+extern status_model * sci_scpi_status_model; /* 00103572 */
 extern early_status_events early_status_reports; /* 00103576 */
 extern early_status_events early_status_happenings; /* 0010357e */
 extern duart_shadow_registers duart_shadow; /* 00103586 */
@@ -8740,7 +8740,6 @@ __asm__(".set plla_unknown_count, 0x00102c74");
 __asm__(".set pllc_exchange, 0x00103d6a");
 __asm__(".set poll_monitor_queries, 0x00057c46");
 __asm__(".set poll_monitor_result, 0x00101796");
-__asm__(".set port_error_reports, 0x001031f8");
 __asm__(".set pow_error_result, 0x0006885c");
 __asm__(".set pow_exp2_q1, 0x000692d8");
 __asm__(".set pow_exp2_q2, 0x000692e0");
@@ -8800,6 +8799,12 @@ __asm__(".set satellite_view_vp_levels, 0x000524f6");
 __asm__(".set sci, 0x001037ea");
 __asm__(".set sci_exchanges, 0x001036b0");
 __asm__(".set sci_ring, 0x001036e8");
+__asm__(".set sci_scpi_echo_length, 0x00103325");
+__asm__(".set sci_scpi_error_reports, 0x001031f8");
+__asm__(".set sci_scpi_input_end, 0x00103316");
+__asm__(".set sci_scpi_input_line, 0x00103212");
+__asm__(".set sci_scpi_input_next, 0x00103312");
+__asm__(".set sci_scpi_status_model, 0x00103572");
 __asm__(".set sci_settings, 0x0010261a");
 __asm__(".set sci_settings_defaults, 0x0004025a");
 __asm__(".set sci_status_conditions, 0x0003ef8e");
@@ -8817,15 +8822,11 @@ __asm__(".set scpi_action_SYSTem_PRESet, 0x00044ca6");
 __asm__(".set scpi_action_self_test, 0x00044c88");
 __asm__(".set scpi_action_temporary_hold, 0x00044c82");
 __asm__(".set scpi_char_classes, 0x00036c8a");
-__asm__(".set scpi_echo_length, 0x00103325");
 __asm__(".set scpi_echo_response, 0x00103328");
 __asm__(".set scpi_echo_text, 0x001030f8");
 __asm__(".set scpi_error_messages, 0x00037df0");
 __asm__(".set scpi_group_cells, 0x0010265a");
-__asm__(".set scpi_input_end, 0x00103316");
 __asm__(".set scpi_input_end_code, 0x00038b1e");
-__asm__(".set scpi_input_line, 0x00103212");
-__asm__(".set scpi_input_next, 0x00103312");
 __asm__(".set scpi_input_repeat, 0x0010320e");
 __asm__(".set scpi_language, 0x00103326");
 __asm__(".set scpi_last_input, 0x0010320a");
@@ -8895,7 +8896,6 @@ __asm__(".set scpi_response_begin_code, 0x00038b16");
 __asm__(".set scpi_response_lists, 0x00103010");
 __asm__(".set scpi_response_texts, 0x00102ddc");
 __asm__(".set scpi_staged, 0x001030c0");
-__asm__(".set scpi_status_model, 0x00103572");
 __asm__(".set scpi_trg_keyword, 0x00037462");
 __asm__(".set scpi_value_DIAGnostic_ROSCillator_TCOefficient, 0x001023cc");
 __asm__(".set scpi_value_DIAGnostic_TOFFset, 0x001023d0");
@@ -10186,7 +10186,7 @@ void scpi_prompt_set(uint8_t enabled);
 uint8_t scpi_prompt_get(void);
 scpi_port * scpi_console_port(void);
 void scpi_prompt(int32_t param_1);
-scpi_port * scpi_session_init(void);
+scpi_port * sci_scpi_session_init(void);
 void scpi_session_close(void);
 int32_t scpi_console_return_zero(void);
 int32_t scpi_console_read(scpi_port *port,uint8_t *buffer,int32_t length);
@@ -10221,7 +10221,7 @@ void pllc_request_d(void *param,uint8_t index,uint32_t value,request_source sour
 void pllc_request_e(void *param,uint8_t index,uint32_t *values,request_source source);
 void scpi_task_run(char port,status_model *status,scpi_child_list *main,scpi_child_list *common,
                   scpi_task_write_function *write,scpi_task_print_function *print);
-void scpi_task(void);
+void sci_scpi_task(void);
 uint32_t scpi_task_create(uint32_t param_1);
 int32_t scpi_set_common_CLS(void *parameters,void *response,scpi_call *call);
 int32_t scpi_query_CALA(void *parameters,void *response,scpi_call *call);
@@ -10351,7 +10351,7 @@ int32_t scpi_set_DIAGnostic_GPSystem_TRACking_LOG(void *parameters,void *respons
 int32_t scpi_query_DIAGnostic_GPSystem_TRACking_LOG(void *parameters,void *response,scpi_call *call);
 int32_t scpi_set_DIAGnostic_TVALid_NOW(void *parameters,void *response,scpi_call *call);
 int32_t scpi_query_ALARm_HARDware(void *parameters,void *response,scpi_call *call);
-uint32_t status_report(int16_t code);
+uint32_t sci_scpi_status_report(int16_t code);
 void status_report_from(int16_t code,request_source source);
 int32_t scpi_set_OUTPut_PIN1_DELay(void *parameters,void *response,scpi_call *call);
 int32_t scpi_query_OUTPut_PIN1_DELay(void *parameters,void *response,scpi_call *call);
@@ -35768,7 +35768,7 @@ __asm__(
 /* scpi_prompt: rewritten in scpi_port.c */
 
 /* 0003903a */
-/* scpi_session_init: rewritten in scpi_engine.c */
+/* sci_scpi_session_init: rewritten in scpi_engine.c */
 
 /* 000390ae */
 /* scpi_session_close: rewritten in scpi_engine.c */
@@ -35871,7 +35871,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* scpi_task_run: rewritten in scpi_engine.c */
 
 /* 00039706 */
-/* scpi_task: rewritten in scpi_engine.c */
+/* sci_scpi_task: rewritten in scpi_engine.c */
 
 /* 00039732 */
 /* scpi_task_create: rewritten in scpi_engine.c */
@@ -36219,7 +36219,7 @@ __asm__(".set scpi_console_write, scpi_console_write_loop");
 /* scpi_query_ALARm_HARDware: rewritten in scpi_alarm.c */
 
 /* 0003b788 */
-/* status_report: rewritten in status.c */
+/* sci_scpi_status_report: rewritten in status.c */
 
 /* 0003b7d8 */
 /* status_report_from: rewritten in status.c */

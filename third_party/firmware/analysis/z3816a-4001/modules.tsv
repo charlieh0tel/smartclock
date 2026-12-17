@@ -549,8 +549,8 @@
 0x287d8	selftest_print_failure	applications/selftest
 0x2303a	scpi_task_start	applications/scpi/engine	root_task starts the SCPI task through spoo_run
 0x39732	scpi_task_create	applications/scpi/engine
-0x39706	scpi_task	applications/scpi/engine
-0x3903a	scpi_session_init	applications/scpi/engine
+0x39706	sci_scpi_task	applications/scpi/engine
+0x3903a	sci_scpi_session_init	applications/scpi/engine
 0x390ae	scpi_session_close	applications/scpi/engine
 0x35f1e	scpi_context_init	applications/scpi/engine
 0x387b6	scpi_interpret	applications/scpi/engine

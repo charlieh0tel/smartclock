@@ -7477,17 +7477,17 @@ extern scpi_staged_values scpi_staged[2]; /* 00102f68 */
 extern scpi_block robin_blocks[2]; /* 00102f80 */
 extern scpi_array robin_arrays[2]; /* 00102f90 */
 extern char scpi_echo_text[255]; /* 00102fa0 */
-extern port_error_report port_error_reports[4]; /* 001030a0 */
+extern port_error_report sci_scpi_error_reports[4]; /* 001030a0 */
 extern uint8_t scpi_prompt_enabled; /* 001030b0 */
 extern int32_t scpi_last_input; /* 001030b2 */
 extern int16_t scpi_input_repeat; /* 001030b6 */
 extern uint8_t status_byte; /* 001030b8 */
 extern uint8_t service_request_enable; /* 001030b9 */
-extern char scpi_input_line[256]; /* 001030ba */
-extern char * scpi_input_next; /* 001031ba */
-extern char * scpi_input_end; /* 001031be */
+extern char sci_scpi_input_line[256]; /* 001030ba */
+extern char * sci_scpi_input_next; /* 001031ba */
+extern char * sci_scpi_input_end; /* 001031be */
 extern char scpi_prompt_text[10]; /* 001031c2 */
-extern uint8_t scpi_echo_length; /* 001031cd */
+extern uint8_t sci_scpi_echo_length; /* 001031cd */
 extern scpi_language_choice scpi_language; /* 001031ce */
 extern char scpi_alarm_text[26]; /* 001031d0 */
 extern char scpi_echo_response[255]; /* 001031ea */
@@ -7496,7 +7496,7 @@ extern robin_point_record robin_points[2]; /* 001032ec */
 extern uint8_t status_request_service; /* 0010342c */
 extern char status_ready; /* 0010342d */
 extern status_model * status_object; /* 00103430 */
-extern status_model * scpi_status_model; /* 00103434 */
+extern status_model * sci_scpi_status_model; /* 00103434 */
 extern early_status_events early_status_reports; /* 00103438 */
 extern early_status_events early_status_happenings; /* 00103440 */
 extern uint16_t duart_counter_count; /* 00103448 */
@@ -8763,7 +8763,6 @@ __asm__(".set plla_unexpected_count, 0x00102aea");
 __asm__(".set plla_unknown_count, 0x00102ae6");
 __asm__(".set pllc_exchange, 0x00103ece");
 __asm__(".set pllp_rebooted, 0x00102a9c");
-__asm__(".set port_error_reports, 0x001030a0");
 __asm__(".set pow_error_result, 0x00069248");
 __asm__(".set pow_exp2_q1, 0x00069cc4");
 __asm__(".set pow_exp2_q2, 0x00069ccc");
@@ -8832,6 +8831,12 @@ __asm__(".set satellite_status_blank_entry, 0x00054ebe");
 __asm__(".set sci, 0x00103948");
 __asm__(".set sci_exchanges, 0x0010380e");
 __asm__(".set sci_ring, 0x00103846");
+__asm__(".set sci_scpi_echo_length, 0x001031cd");
+__asm__(".set sci_scpi_error_reports, 0x001030a0");
+__asm__(".set sci_scpi_input_end, 0x001031be");
+__asm__(".set sci_scpi_input_line, 0x001030ba");
+__asm__(".set sci_scpi_input_next, 0x001031ba");
+__asm__(".set sci_scpi_status_model, 0x00103434");
 __asm__(".set sci_settings, 0x0010249e");
 __asm__(".set sci_settings_defaults, 0x0004153a");
 __asm__(".set sci_status_conditions, 0x0004030e");
@@ -8852,14 +8857,10 @@ __asm__(".set scpi_action_self_test, 0x00045da8");
 __asm__(".set scpi_action_temporary_hold, 0x00045da2");
 __asm__(".set scpi_alarm_text, 0x001031d0");
 __asm__(".set scpi_char_classes, 0x000372ca");
-__asm__(".set scpi_echo_length, 0x001031cd");
 __asm__(".set scpi_echo_response, 0x001031ea");
 __asm__(".set scpi_echo_text, 0x00102fa0");
 __asm__(".set scpi_error_messages, 0x00038430");
-__asm__(".set scpi_input_end, 0x001031be");
 __asm__(".set scpi_input_end_code, 0x0003915e");
-__asm__(".set scpi_input_line, 0x001030ba");
-__asm__(".set scpi_input_next, 0x001031ba");
 __asm__(".set scpi_input_repeat, 0x001030b6");
 __asm__(".set scpi_language, 0x001031ce");
 __asm__(".set scpi_last_input, 0x001030b2");
@@ -8944,7 +8945,6 @@ __asm__(".set scpi_response_begin_code, 0x00039156");
 __asm__(".set scpi_response_lists, 0x00102eb8");
 __asm__(".set scpi_response_texts, 0x00102c84");
 __asm__(".set scpi_staged, 0x00102f68");
-__asm__(".set scpi_status_model, 0x00103434");
 __asm__(".set scpi_trg_keyword, 0x00037aa2");
 __asm__(".set scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe, 0x00102226");
 __asm__(".set scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe, 0x0010222a");

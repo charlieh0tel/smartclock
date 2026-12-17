@@ -4,10 +4,13 @@
 // prompt, and its console, asked through `respond` as the panel page
 // asks, answers `*IDN?`.  The page's clock is the test's, going a frame's
 // most at a time, so the board runs as fast as Node runs it.  The speed
-// the page sets is honored, and the page's default sequence (speed.mjs),
-// on the wall's clock as a page runs it, boots at real time through the
-// banner, fast-forwards to the lock, and goes back to real time, the
-// receiver's clock near Node's.  EMULATOR_WEB names the static build.
+// the page sets is honored, and the page's default sequence
+// (`--fast-forward-after-boot`, src/sequence.rs), on the wall's clock as
+// a page runs it, boots at real time through the banner, fast-forwards
+// to the lock, and goes back to real time, the receiver's clock near
+// Node's; a speed the page posts, the one going too, takes over from it,
+// and a fast-forward asked by hand after a power cycle runs until a
+// speed is set.  EMULATOR_WEB names the static build.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -33,11 +36,22 @@ const FRAME_MS = 50;
 // The most board time the test waits for anything, milliseconds.
 const LIMIT_MS = 20_000;
 const CLIENT = "node";
-// How far from the expectations speed.mjs puts the engine's start early
-// by a run may lock, board seconds: the scroll's end, a look's worth at
-// real time; the lock, the looks' worth flat out and the sky's.
+// What the run puts the engine's start early by: the board time the
+// banner's scroll is expected to end at (src/sequence.rs,
+// EXPECTED_SCROLL), the 58503A's expected lock (smartclock-emu's
+// mc683xx/lock.rs) and the speed a fast-forward is expected to reach
+// (fast_forward.rs, EXPECTED_SPEED); and how far from the first two a
+// run may end them, board seconds: the scroll's end, a frame's worth at
+// real time; the lock, the sky's.
+const EXPECTED_SCROLL_S = 12;
+const EXPECTED_LOCK_S = 132;
+const EXPECTED_MAX_SPEED = 12;
 const SCROLL_TOLERANCE_S = 2;
 const LOCK_TOLERANCE_S = 10;
+// The 58503A's banner, as the display shows it.
+const BANNER = "HP 58503A";
+// The lamp that says the receiver has locked, as /state names it.
+const LOCK_LAMP = "gps_lock";
 // How far past its bounds the receiver's clock may end, seconds: the
 // start's second and the last look's.
 const CLOCK_SLACK_S = 2;
@@ -190,56 +204,50 @@ function displayFrame(origin) {
   return new Promise((resolve) => setTimeout(resolve, next - time));
 }
 
+// The run's /state.
+function stateOf(emulator) {
+  const answer = emulator.respond("GET", "/state");
+  try {
+    return JSON.parse(answer.body);
+  } finally {
+    answer.free();
+  }
+}
+
 test("the default sequence boots at real time, fast-forwards to the lock, and goes back to real time", async () => {
   const started = Date.now();
-  const start = speed.gpsStart(started);
-  const emulator = new Emulator([IMAGE, "--gps-start", start], files(), started);
-  const state = () => {
-    const answer = emulator.respond("GET", "/state");
-    try {
-      return JSON.parse(answer.body);
-    } finally {
-      answer.free();
-    }
-  };
+  const emulator = new Emulator([IMAGE, "--fast-forward-after-boot"], files(), started);
+  const start = emulator.gpsStart;
   // the board time each phase was first seen at, and the wall's
   const seen = {};
-  const sequence = new speed.FastForward({
-    setSpeed: (to) => emulator.setSpeed(to),
-    post: (name) => emulator.respond("POST", `/event?name=${name}`).free(),
-  });
   const origin = performance.now();
   try {
-    let looked = -Infinity;
-    for (let seconds = 0; sequence.active; ) {
+    assert.equal(emulator.sequence, speed.BOOT);
+    for (let seconds = 0; speed.active(emulator.sequence); ) {
       const time = performance.now() - origin;
-      assert.ok(time < SEQUENCE_LIMIT_MS, `the sequence still ${sequence.phase} at board time ${seconds} s`);
+      assert.ok(time < SEQUENCE_LIMIT_MS, `the sequence still ${emulator.sequence} at board time ${seconds} s`);
+      const before = emulator.sequence;
       const frames = speed.runFrames(emulator, time, emulator.speed === speed.MAX, () => performance.now());
       assert.ok(frames.running, "the run goes on");
       seconds = frames.seconds;
-      if (time - looked >= speed.SEQUENCE_EVERY_MS) {
-        looked = time;
-        const before = sequence.phase;
-        const now = state();
-        if (before === speed.BOOT && now.display?.text === speed.BANNER) seen.banner ??= now.seconds;
-        sequence.look(now);
-        if (sequence.phase !== before) {
-          seen[sequence.phase] = { board: now.seconds, wall: time / MILLISECONDS_PER_SECOND };
-        }
+      if (before === speed.BOOT && stateOf(emulator).display?.text === BANNER) seen.banner ??= seconds;
+      if (emulator.sequence !== before) {
+        seen[emulator.sequence] = { board: seconds, wall: time / MILLISECONDS_PER_SECOND };
       }
       await displayFrame(origin);
     }
-    assert.equal(sequence.phase, speed.LOCKED);
-    assert.equal(emulator.speed, speed.REAL_TIME, "real time after the lock");
-    const lamps = state().indicators.filter((indicator) => indicator.bank === "lamp" && indicator.lit);
-    assert.ok(lamps.some((lamp) => lamp.name === speed.LOCK_LAMP), JSON.stringify(lamps));
+    assert.equal(emulator.sequence, speed.LOCKED);
+    assert.equal(emulator.fastForwardState, "reached");
+    assert.equal(emulator.speed, "1", "real time after the lock");
+    const lamps = stateOf(emulator).indicators.filter((indicator) => indicator.bank === "lamp" && indicator.lit);
+    assert.ok(lamps.some((lamp) => lamp.name === LOCK_LAMP), JSON.stringify(lamps));
     // the receiver's display after the lock: UTC, hh:mm:ss, against Node's
     let shown;
     for (let frames = 0; !shown; frames += 1) {
       assert.ok(frames < SHOWN_FRAMES, "the display shows UTC");
       const frame = emulator.frame(performance.now() - origin);
       frame.free();
-      shown = /^UTC (\d\d):(\d\d):(\d\d)$/.exec(state().display?.text ?? "");
+      shown = /^UTC (\d\d):(\d\d):(\d\d)$/.exec(stateOf(emulator).display?.text ?? "");
       if (!shown) await displayFrame(origin);
     }
     const now = new Date();
@@ -260,13 +268,56 @@ test("the default sequence boots at real time, fast-forwards to the lock, and go
         `its display ${(off / MILLISECONDS_PER_SECOND).toFixed(1)} s after`,
     );
     // the expectations the engine's start is put early by, to a run
-    assert.ok(Math.abs(fast.board - speed.EXPECTED_SCROLL_S) < SCROLL_TOLERANCE_S, `scroll over at ${fast.board}`);
-    assert.ok(Math.abs(locked.board - speed.EXPECTED_LOCK_S) < LOCK_TOLERANCE_S, `locked at ${locked.board}`);
+    assert.ok(Math.abs(fast.board - EXPECTED_SCROLL_S) < SCROLL_TOLERANCE_S, `scroll over at ${fast.board}`);
+    assert.ok(Math.abs(locked.board - EXPECTED_LOCK_S) < LOCK_TOLERANCE_S, `locked at ${locked.board}`);
     // ahead by no more than the sequence's expected flat-out wall time,
     // behind by no more than half the expected speed would leave
-    const flatOut = (speed.EXPECTED_LOCK_S - speed.EXPECTED_SCROLL_S) / speed.EXPECTED_MAX_SPEED;
+    const flatOut = (EXPECTED_LOCK_S - EXPECTED_SCROLL_S) / EXPECTED_MAX_SPEED;
     assert.ok(Math.abs(ahead) < flatOut + CLOCK_SLACK_S, `${ahead} s`);
     assert.ok(Math.abs(off / MILLISECONDS_PER_SECOND) < flatOut + CLOCK_SLACK_S, `the display ${off} ms off`);
+  } finally {
+    emulator.free();
+  }
+});
+
+test("a speed the page posts takes over from the default sequence, the one it shows too", () => {
+  const emulator = new Emulator([IMAGE, "--fast-forward-after-boot"], files(), START);
+  try {
+    assert.equal(emulator.sequence, speed.BOOT);
+    emulator.frame(0).free();
+    assert.equal(stateOf(emulator).run.automatic, true, "the speed shown as automatic");
+    assert.equal(ask(emulator, "POST", "/speed?value=1"), "queued\n");
+    assert.equal(emulator.sequence, speed.CANCELED);
+    emulator.frame(FRAME_MS).free();
+    assert.equal(emulator.speed, "1");
+    assert.equal(emulator.fastForwardState, undefined, "no fast-forward started");
+  } finally {
+    emulator.free();
+  }
+});
+
+test("a fast-forward asked by hand after a power cycle runs until a speed is set", () => {
+  const emulator = new Emulator([IMAGE], files(), START);
+  try {
+    assert.equal(emulator.sequence, undefined, "no default sequence without the option");
+    let wall = 0;
+    const frame = () => {
+      wall += FRAME_MS;
+      emulator.frame(wall).free();
+    };
+    frame();
+    assert.equal(ask(emulator, "POST", "/event?name=power-cycle"), "queued\n");
+    frame();
+    assert.equal(ask(emulator, "POST", "/fast-forward?to=lock"), "queued\n");
+    frame();
+    assert.equal(emulator.fastForwardState, "running");
+    assert.equal(emulator.speed, speed.MAX);
+    frame();
+    assert.equal(stateOf(emulator).run.fast_forward.state, "running");
+    emulator.setSpeed("2");
+    assert.equal(emulator.fastForwardState, "canceled");
+    assert.equal(emulator.speed, "2");
+    assert.throws(() => emulator.fastForward("soon"), /no fast-forward to "soon"/);
   } finally {
     emulator.free();
   }

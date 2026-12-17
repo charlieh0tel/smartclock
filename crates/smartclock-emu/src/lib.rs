@@ -29,6 +29,7 @@ pub mod config;
 mod control;
 #[cfg(not(target_family = "wasm"))]
 mod cpu;
+pub mod fast_forward;
 mod fault;
 pub mod files;
 pub mod gps;

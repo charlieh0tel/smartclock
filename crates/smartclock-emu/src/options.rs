@@ -19,6 +19,7 @@ use crate::config::RunConfig;
 use crate::config::StopAfter;
 use crate::config::TraceConfig;
 use crate::config::Traced;
+use crate::fast_forward::Target;
 use crate::gps::GPS_LESS_UTC;
 use crate::gps::range;
 use crate::gps::scenario::GpsChange;
@@ -147,6 +148,13 @@ pub struct RunOptions {
     /// code at every power-up (docs/emulator.md, "The boards").
     #[arg(long)]
     time_code_off: bool,
+    /// Run flat out from the start until the receiver is locked to GPS,
+    /// `lock`, or this many seconds of board time have run, then at
+    /// `--speed`: a paced mc683xx run's, with the synthetic engine.
+    /// Without `--gps-start` the engine's start is put early by what it
+    /// is expected to gain (docs/emulator.md, "Fast-forward").
+    #[arg(long, value_name = "lock|SECONDS")]
+    fast_forward: Option<Target>,
     /// Stop once this many seconds of the board's time have run, and
     /// say when and, if counted, after how many instructions.
     #[arg(long, value_name = "SECONDS")]
@@ -206,6 +214,8 @@ impl RunOptions {
     ) -> Result<RunConfig, ConfigError> {
         let start = self.gps_start.unwrap_or(now);
         let mut config = RunConfig::new(image_path, image, self.model, eeprom, start)?;
+        config.synthetic.start_from_clock = self.gps_start.is_none();
+        config.fast_forward = self.fast_forward;
         config.board = self
             .board
             .unwrap_or_else(|| boards.join(config.model.board_file_for(&config.image)));

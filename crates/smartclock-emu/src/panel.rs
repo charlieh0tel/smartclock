@@ -29,7 +29,9 @@ use mc683xx_board::time::Span;
 use crate::board::front_panel::Key;
 use crate::board::time::Cycles;
 use crate::control::Control;
+use crate::fast_forward::Target;
 use crate::line::Line;
+use crate::run::Speed;
 
 use self::console::Console;
 use self::console::Port;
@@ -57,10 +59,25 @@ pub(crate) struct Panel {
     keys: Receiver<Key>,
     /// The clicked controls.
     controls: Receiver<Control>,
+    /// What the page asked of the run itself.
+    requests: Receiver<RunRequest>,
     /// The console, whose output the run loop keeps.
     console: Arc<Console>,
     /// The lines typed on the console.
     typed: Receiver<Vec<u8>>,
+}
+
+/// What the page asks of the run itself, not of the board: a speed, a
+/// fast-forward, or the fast-forward going canceled (docs/emulator.md,
+/// "Fast-forward").  Taken at a slice's end, given at the frame's.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum RunRequest {
+    /// The run at a speed.
+    Speed(Speed),
+    /// A fast-forward to a target.
+    FastForward(Target),
+    /// The fast-forward going canceled.
+    CancelFastForward,
 }
 
 /// How often the run loop publishes, of board time: 64
@@ -86,12 +103,14 @@ impl Panel {
         let snapshot = Arc::new(Mutex::new(first));
         let (key_sender, keys) = sync_channel(CLICKS_QUEUED);
         let (control_sender, controls) = sync_channel(CLICKS_QUEUED);
+        let (request_sender, requests) = sync_channel(CLICKS_QUEUED);
         let (console, typed) = Console::new(port, started);
         let console = Arc::new(console);
         let shared = Shared {
             snapshot: Arc::clone(&snapshot),
             keys: key_sender,
             controls: control_sender,
+            requests: request_sender,
             console: Arc::clone(&console),
         };
         (
@@ -99,6 +118,7 @@ impl Panel {
                 snapshot,
                 keys,
                 controls,
+                requests,
                 console,
                 typed,
             },
@@ -138,6 +158,11 @@ impl Panel {
     /// as applied at `cycle`, `at` on the run's clock.
     pub(crate) fn take_controls(&self, cycle: Cycles, at: Cycles) -> Vec<Control> {
         record::take(&self.controls, cycle, at)
+    }
+
+    /// What the page asked of the run since the last call, in order.
+    pub(crate) fn take_requests(&self) -> Vec<RunRequest> {
+        self.requests.try_iter().collect()
     }
 }
 

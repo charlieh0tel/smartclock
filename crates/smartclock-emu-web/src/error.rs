@@ -5,6 +5,7 @@ use std::error::Error as _;
 use std::path::PathBuf;
 
 use smartclock_emu::config::ConfigError;
+use smartclock_emu::fast_forward::TargetError;
 use smartclock_emu::run::SpeedError;
 use wasm_bindgen::JsError;
 use wasm_bindgen::JsValue;
@@ -52,6 +53,9 @@ pub enum Error {
     /// A speed that is none.
     #[error(transparent)]
     Speed(#[from] SpeedError),
+    /// A fast-forward's target that is none.
+    #[error(transparent)]
+    Target(#[from] TargetError),
     /// A UTC reading that is no time jiff takes.
     #[error("{0} ms since 1970 is no UTC reading")]
     Utc(f64),

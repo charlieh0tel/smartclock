@@ -150,6 +150,7 @@ mod tests {
     use smartclock_emu::config::GpsSource;
     use smartclock_emu::config::HostPort;
     use smartclock_emu::config::RunConfig;
+    use smartclock_emu::fast_forward::Target;
     use smartclock_emu::run::Speed;
 
     use super::Cli;
@@ -230,6 +231,42 @@ mod tests {
             "--deterministic",
         ]);
         assert!(refused.is_err(), "--speed with --deterministic");
+    }
+
+    /// `--fast-forward` is a paced mc683xx run's with the synthetic
+    /// engine, each refusal saying so by name; without `--gps-start` the
+    /// start is the host's clock's, for the run to put early.
+    #[test]
+    fn a_fast_forward_is_a_paced_mc683xx_runs_with_the_synthetic_engine() {
+        let given = config(&["--fast-forward", "lock"]).expect("a run");
+        assert_eq!(given.fast_forward, Some(Target::Lock));
+        assert!(given.synthetic.start_from_clock);
+        assert_eq!(
+            config(&["--fast-forward", "600"])
+                .expect("a run")
+                .fast_forward,
+            Some(Target::At(600.0))
+        );
+        for (arguments, refusal) in [
+            (
+                &["--fast-forward", "lock", "--deterministic"][..],
+                "--deterministic runs flat out already",
+            ),
+            (
+                &["--fast-forward", "lock", "--gps", "127.0.0.1:0"],
+                "--fast-forward needs the synthetic engine",
+            ),
+            (
+                &["--fast-forward", "lock", "--core", "unicorn"],
+                "--fast-forward needs the mc683xx core",
+            ),
+        ] {
+            let error = config(arguments).expect_err("refused");
+            assert!(error.to_string().contains(refusal), "{error}");
+        }
+        let parsed = Cli::try_parse_from(["smartclock-emu", IMAGE, "--fast-forward", "soon"]);
+        let error = parsed.map(|_| ()).expect_err("refused").to_string();
+        assert!(error.contains("give lock or a board time"), "{error}");
     }
 
     #[test]

@@ -121,6 +121,44 @@ test.describe("against a faked run", () => {
       .toEqual(["power-cycle", "reset"]);
   });
 
+  test("the speed chosen posts it, and the fast-forward's button posts lock and its stop", async ({ page }) => {
+    const fake = await open(page);
+    await expect(page.locator("#speed")).toHaveValue("1");
+    await page.locator("#speed").selectOption("5");
+    await expect.poll(() => fake.requests("/speed").map((r) => r.query.get("value"))).toEqual(["5"]);
+    await page.locator("#fast-forward").click();
+    await expect.poll(() => fake.requests("/fast-forward").map((r) => r.query.get("to"))).toEqual(["lock"]);
+    fake.state = {
+      ...fake.state,
+      run: { ...fake.state.run, speed: "max", fast_forward: { to: "lock", state: "running", from: 1, at: null } },
+    };
+    await expect(page.locator("#fast-forward-state")).toHaveText("fast-forwarding to lock: board time 0:07");
+    // shown as automatic, so that choosing the speed going is a change
+    await expect(page.locator("#speed")).toHaveValue("auto");
+    await expect(page.locator("#fast-forward")).toHaveText("stop fast-forward");
+    await page.locator("#fast-forward").click();
+    await expect.poll(() => fake.requests("/fast-forward/cancel").length).toBe(1);
+    // a control but the warm-up's skip stops it first
+    await page.locator("#reset").click();
+    await expect.poll(() => fake.requests("/fast-forward/cancel").length).toBe(2);
+    await expect.poll(() => fake.requests("/event").map((r) => r.query.get("name"))).toEqual(["reset"]);
+    fake.state = {
+      ...fake.state,
+      run: { ...fake.state.run, speed: "1", fast_forward: { to: "lock", state: "reached", from: 1, at: 132.4 } },
+    };
+    await expect(page.locator("#fast-forward-state")).toHaveText("fast-forwarded to the lock at board time 2:12");
+    await expect(page.locator("#speed")).toHaveValue("1");
+  });
+
+  test("a run that cannot go fast offers no speed, and one whose lock is unknown no fast-forward", async ({ page }) => {
+    const fake = await open(page);
+    fake.state = { ...fake.state, run: { ...fake.state.run, lock: false } };
+    await expect(page.locator("#fast-forward")).toBeHidden();
+    await expect(page.locator("#speed-control")).toBeVisible();
+    fake.state = { ...fake.state, run: { ...fake.state.run, fast: false } };
+    await expect(page.locator("#speed-control")).toBeHidden();
+  });
+
   test("a control that does not apply is not offered", async ({ page }) => {
     const fake = new PanelFake();
     fake.state = { ...fake.state, controls: { names: ["skip-warm-up", "power-cycle", "reset"], antenna: null, warming: true } };
@@ -151,7 +189,7 @@ test.describe("against a faked run", () => {
     await expect(page.locator("#link")).toHaveText("not answering");
     await expect(page.locator("#link")).toHaveClass("down");
     await expect(page.locator("#panel .lamp.on")).toHaveCount(0);
-    await expect(page.locator(".controls button:visible")).toHaveCount(4);
+    await expect(page.locator(".controls button:visible")).toHaveCount(5);
     for (const button of await page.locator(".controls button").all()) await expect(button).toBeDisabled();
     fake.answering = true;
     await expect(page.locator("#link")).toHaveText("running");

@@ -155,6 +155,57 @@ impl Emulator {
         self.emulator.speed().to_string()
     }
 
+    /// The run flat out from its next frame until `target` holds, then
+    /// at the speed set before: `"lock"`, the receiver locked to GPS, or
+    /// a board time since the run's start, seconds, as a string, as
+    /// `--fast-forward` takes it.  `setSpeed` cancels it.
+    ///
+    /// # Errors
+    ///
+    /// A target that is none, or a fast-forward the run cannot make.
+    #[wasm_bindgen(js_name = fastForward)]
+    pub fn fast_forward(&mut self, target: &str) -> Result<(), Error> {
+        self.emulator.fast_forward(target.parse()?)
+    }
+
+    /// The fast-forward going canceled, the run back at the speed set
+    /// before it.
+    #[wasm_bindgen(js_name = cancelFastForward)]
+    pub fn cancel_fast_forward(&mut self) {
+        self.emulator.cancel_fast_forward();
+    }
+
+    /// Where the run's last fast-forward stands, `running`, `reached`,
+    /// `canceled` or `gave-up`; undefined without one.
+    #[wasm_bindgen(getter, js_name = fastForwardState)]
+    #[must_use]
+    pub fn fast_forward_state(&self) -> Option<String> {
+        self.emulator
+            .fast_forward_report()
+            .map(|report| report.phase.as_str().to_owned())
+    }
+
+    /// Where the page's default sequence stands, with
+    /// `--fast-forward-after-boot`: `boot`, `fast`, `locked`, `gave up`
+    /// or `canceled`; undefined without it.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn sequence(&self) -> Option<String> {
+        self.emulator
+            .sequence()
+            .map(|phase| phase.name().to_owned())
+    }
+
+    /// The synthetic engine's UTC at the run's start, milliseconds since
+    /// 1970: `--gps-start`, or `now`, put early with
+    /// `--fast-forward-after-boot`.
+    #[wasm_bindgen(getter, js_name = gpsStart)]
+    #[must_use]
+    pub fn gps_start(&self) -> f64 {
+        // milliseconds since 1970, far inside f64's exact integers
+        self.emulator.gps_start().as_millisecond() as f64
+    }
+
     /// The answer to the panel page's request: `method` (`GET`, `HEAD`,
     /// `POST`, or any other), `target`, its path and query, and `body`,
     /// a `Uint8Array` or nothing.
@@ -163,7 +214,7 @@ impl Emulator {
     ///
     /// A body that is not a `Uint8Array`.
     pub fn respond(
-        &self,
+        &mut self,
         method: &str,
         target: &str,
         #[wasm_bindgen(unchecked_param_type = "Uint8Array | null | undefined")] body: &JsValue,

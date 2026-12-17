@@ -1,9 +1,11 @@
 // smartclock-emu's panel page's script (docs/emulator.md, "The panel
 // page"): it polls /state and posts a clicked key to /key?name=NAME, and
 // a simulation control from the strip below the panel to
-// /event?name=NAME ("The controls"); its console polls /console and
-// posts a typed line there ("The console").  What it shares with the run
-// it reads from /constants.json, and the display's font from font.json.
+// /event?name=NAME ("The controls"), the run's speed to
+// /speed?value=SPEED and a fast-forward to /fast-forward?to=lock
+// ("Fast-forward"); its console polls /console and posts a typed line
+// there ("The console").  What it shares with the run it reads from
+// /constants.json, and the display's font from font.json.
 "use strict";
 
 // How long a key looks pressed after a click, milliseconds.
@@ -113,8 +115,18 @@ function setLit(name, lit) {
 // buttons' ids are the page's own.
 const controls = { antenna: null };
 
-function postEvent(name) {
-  ask(`/event?name=${encodeURIComponent(name)}`, { method: "POST" }).catch(() => {});
+function post(path) {
+  return ask(path, { method: "POST" }).catch(() => {});
+}
+
+// Whether the run's last state showed a fast-forward going.
+let fastForwarding = false;
+
+// A control posted; one but the warm-up's skip stops a fast-forward
+// going first, so that what it does is seen at the speed set before.
+async function postEvent(name) {
+  if (fastForwarding && name !== CONSTANTS.controls.skip_warm_up) await post("/fast-forward/cancel");
+  post(`/event?name=${encodeURIComponent(name)}`);
 }
 
 // The strip's buttons other than the antenna's, each by its id and the
@@ -132,6 +144,80 @@ function wireControls() {
   for (const [id, name] of plainControls()) {
     document.getElementById(id).addEventListener("click", () => postEvent(name));
   }
+  const speed = document.getElementById("speed");
+  // shown while a fast-forward or a host's sequence sets the speed, and
+  // never chosen, so that choosing any speed then, the one going too,
+  // is a change that takes over
+  const automatic = document.createElement("option");
+  automatic.value = AUTOMATIC;
+  automatic.textContent = "auto";
+  automatic.disabled = true;
+  speed.append(automatic);
+  for (const value of CONSTANTS.speeds) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = Number.isNaN(Number(value)) ? value : `${value}×`;
+    speed.append(option);
+  }
+  speed.addEventListener("change", () => {
+    if (speed.value !== AUTOMATIC) post(`/speed?value=${encodeURIComponent(speed.value)}`);
+  });
+  document.getElementById("fast-forward").addEventListener("click", () =>
+    post(fastForwarding ? "/fast-forward/cancel" : `/fast-forward?to=${encodeURIComponent(CONSTANTS.lock)}`),
+  );
+}
+
+// The speed selector's entry for a speed a fast-forward or a host's
+// sequence sets.
+const AUTOMATIC = "auto";
+
+// Seconds per minute, for board time as minutes and seconds.
+const SECONDS_PER_MINUTE = 60;
+
+// `seconds` as minutes and seconds, `2:12`.
+function clock(seconds) {
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / SECONDS_PER_MINUTE)}:${String(whole % SECONDS_PER_MINUTE).padStart(2, "0")}`;
+}
+
+// What a fast-forward runs to, in words: the lock, or a board time.
+function target(to) {
+  return to === CONSTANTS.lock ? to : `board time ${clock(Number(to))}`;
+}
+
+// What the strip says of the run's last fast-forward, `forward`, the
+// board at `seconds`.
+function forwardNote(forward, seconds) {
+  if (!forward) return "";
+  switch (forward.state) {
+    case "running":
+      return `fast-forwarding to ${target(forward.to)}: board time ${clock(seconds)}`;
+    case "reached":
+      return forward.to === CONSTANTS.lock
+        ? `fast-forwarded to the lock at board time ${clock(forward.at)}`
+        : `fast-forwarded to board time ${clock(forward.at)}`;
+    case "gave-up":
+      return `no lock by board time ${clock(forward.at)}: fast-forward stopped`;
+    default:
+      return "fast-forward stopped";
+  }
+}
+
+// The run's speed and its fast-forward, as `run`, /state's, says, the
+// board at `seconds`: shown where the run may go at another speed, the
+// fast-forward's button where its board's lock is known.
+function showRun(run, seconds) {
+  fastForwarding = run.fast_forward?.state === "running";
+  document.getElementById("speed-control").hidden = !run.fast;
+  const speed = document.getElementById("speed");
+  speed.disabled = false;
+  speed.value = run.automatic || fastForwarding ? AUTOMATIC : run.speed;
+  const button = document.getElementById("fast-forward");
+  button.hidden = !(run.fast && run.lock);
+  button.disabled = false;
+  button.textContent = fastForwarding ? "stop fast-forward" : "fast-forward to lock";
+  button.setAttribute("aria-pressed", String(fastForwarding));
+  document.getElementById("fast-forward-state").textContent = forwardNote(run.fast_forward, seconds);
 }
 
 function showControls(state) {
@@ -187,6 +273,7 @@ function show(state) {
     return span;
   }));
   showControls(state.controls);
+  showRun(state.run, state.seconds);
   document.getElementById("cycle").textContent = state.cycle.toLocaleString("en-US");
   document.getElementById("seconds").textContent = state.seconds.toFixed(3);
   const link = document.getElementById("link");
@@ -206,7 +293,7 @@ function down() {
   for (const node of shown.keyLamps) node.classList.remove("on");
   for (const [name] of shown.lamps) setLit(name, false);
   if (shown.cells.length) showText("");
-  for (const button of document.querySelectorAll(".controls button")) button.disabled = true;
+  for (const control of document.querySelectorAll(".controls button, .controls select")) control.disabled = true;
   const link = document.getElementById("link");
   link.textContent = "not answering";
   link.className = "down";

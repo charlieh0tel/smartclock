@@ -543,11 +543,13 @@ emulator-unicorn: emulator-tools
 # the temporary holdovers, 520 s of board time each (docs/emulator.md,
 # "The oscillator the EEPROM describes"), the 58503A's reactions to the
 # synthetic sky's changes, up to 700 s ("Changes to the sky"), the
-# faults a locked loop is given ("The faults"), and the 58503A's survey
-# under position noise, 700 s twice ("Position noise").  firmware.yml's emulator
+# faults a locked loop is given ("The faults"), the 58503A's survey
+# under position noise, 700 s twice ("Position noise"), and each board's
+# fast-forward to its lock ("Fast-forward").  firmware.yml's emulator
 # job runs them in the checked profile, as it runs the rest.
 emulator-slow:
 	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes --test faults --test position_noise -- --ignored
+	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --lib -- --ignored --nocapture mc683xx::fast_forward_tests
 
 # The emulator's library, the board's side, compiled for the browser's
 # target, wasm32-unknown-unknown, on its default core: checked, not

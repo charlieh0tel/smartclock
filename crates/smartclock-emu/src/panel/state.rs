@@ -8,8 +8,10 @@ use crate::board::front_panel::Key;
 use crate::board::profile::Model;
 use crate::board::time::Cycles;
 use crate::control::Control;
+use crate::fast_forward::Report;
 use crate::indicators::Change;
 use crate::names::Named;
+use crate::run::Speed;
 
 use super::json;
 use super::json::Bytes;
@@ -80,6 +82,38 @@ pub(crate) struct Snapshot {
     pub(crate) display: Option<Display>,
     /// The simulation's controls' state.
     pub(crate) controls: Controls,
+    /// What the run itself is doing.
+    pub(crate) run: Running,
+}
+
+/// What the run itself is doing, not its board (docs/emulator.md,
+/// "Fast-forward").
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Running {
+    /// Its speed.
+    pub(crate) speed: Speed,
+    /// Whether it may go at another speed and fast-forward: paced, with
+    /// the synthetic engine.
+    pub(crate) fast: bool,
+    /// Whether the emulator knows how its board shows the lock.
+    pub(crate) lock: bool,
+    /// Whether a host's own sequence sets its speed, the browser page's
+    /// default sequence (`mc683xx::Run::set_automatic`).
+    pub(crate) automatic: bool,
+    /// Its last fast-forward, if it has had one.
+    pub(crate) fast_forward: Option<Report>,
+}
+
+impl Default for Running {
+    fn default() -> Self {
+        Self {
+            speed: Speed::REAL_TIME,
+            fast: false,
+            lock: false,
+            automatic: false,
+            fast_forward: None,
+        }
+    }
 }
 
 /// What the page's control strip shows of the simulation's controls
@@ -123,6 +157,36 @@ struct StateJson<'a> {
     keys: Vec<&'static str>,
     /// The simulation's controls.
     controls: ControlsJson,
+    /// The run's.
+    run: RunJson,
+}
+
+/// The run in `/state`.
+#[derive(Debug, Serialize)]
+struct RunJson {
+    /// Its speed, as `/speed` takes it.
+    speed: String,
+    /// Whether it may go at another speed and fast-forward.
+    fast: bool,
+    /// Whether its board's lock is known.
+    lock: bool,
+    /// Whether a host's sequence sets its speed.
+    automatic: bool,
+    /// Its last fast-forward, null without one.
+    fast_forward: Option<FastForwardJson>,
+}
+
+/// A fast-forward in `/state`.
+#[derive(Debug, Serialize)]
+struct FastForwardJson {
+    /// Its target, as `/fast-forward` takes it.
+    to: String,
+    /// Where it stands: `running`, `reached`, `canceled`, `gave-up`.
+    state: &'static str,
+    /// Board seconds since the run's start it started at.
+    from: f64,
+    /// Board seconds it ended at, null while it runs.
+    at: Option<f64>,
 }
 
 /// A lamp or an LED in `/state`.
@@ -164,7 +228,11 @@ impl Snapshot {
     /// lamp byte's bits, empty without a panel; and `controls`, the
     /// simulation's: `names`, those that apply, `antenna`, whether it is
     /// connected, and `warming`, whether the warm-up is short of its end,
-    /// each null where it does not apply.
+    /// each null where it does not apply; and `run`, the run's own:
+    /// `speed`, `fast`, whether it may go at another and fast-forward,
+    /// `lock`, whether its board's lock is known, `automatic`, whether
+    /// a host's own sequence sets its speed, and `fast_forward`,
+    /// its last (`to`, `state`, `from` and `at`), null without one.
     pub(super) fn json(&self) -> String {
         json::to_string(&StateJson {
             drawing: self.drawing.name(),
@@ -192,6 +260,18 @@ impl Snapshot {
                 names: self.controls.applying().map(Control::name).collect(),
                 antenna: self.controls.antenna,
                 warming: self.controls.warming,
+            },
+            run: RunJson {
+                speed: self.run.speed.to_string(),
+                fast: self.run.fast,
+                lock: self.run.lock,
+                automatic: self.run.automatic,
+                fast_forward: self.run.fast_forward.map(|report| FastForwardJson {
+                    to: report.target.to_string(),
+                    state: report.phase.as_str(),
+                    from: report.from.as_secs_f64(),
+                    at: report.to.map(|to| to.as_secs_f64()),
+                }),
             },
         })
     }

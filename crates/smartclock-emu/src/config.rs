@@ -18,6 +18,7 @@ use crate::board::ocxo::Terms as OcxoTerms;
 use crate::board::profile::Model;
 use crate::board::time::CPU_HZ;
 use crate::board::time::Cycles;
+use crate::fast_forward::Target;
 use crate::gps::Config as GpsConfig;
 use crate::gps::GPS_LESS_UTC;
 use crate::gps::range;
@@ -76,6 +77,9 @@ pub struct RunConfig {
     /// (`mc683xx::Run::set_speed`); the mc683xx core only, with the
     /// synthetic engine.
     pub speed: Speed,
+    /// What the run fast-forwards to from its start, `--fast-forward`,
+    /// if anything: a paced mc683xx run's, with the synthetic engine.
+    pub fast_forward: Option<Target>,
     /// The seed of the board's modeled noise.
     pub seed: u64,
     /// The oscillator's terms the run gives, over the board file's,
@@ -179,6 +183,10 @@ pub struct SyntheticGps {
     /// UTC at the run's start, a whole second: `--gps-start`, or the
     /// host's clock.
     pub start: jiff::Timestamp,
+    /// Whether `start` is the host's clock's, not `--gps-start`'s: a
+    /// run that fast-forwards from its start puts it early by what the
+    /// fast-forward is expected to gain (`fast_forward::set_back`).
+    pub start_from_clock: bool,
     /// GPS time less UTC, seconds.
     pub leap_seconds: i8,
     /// The changes to its sky, `--gps-change`'s, in their order.
@@ -192,6 +200,25 @@ pub struct SyntheticGps {
 }
 
 impl SyntheticGps {
+    /// Its start put `early` earlier, to the second, as a run that
+    /// fast-forwards puts it (`fast_forward::set_back`), no longer the
+    /// host's clock's.
+    ///
+    /// # Errors
+    ///
+    /// A start before the engine's dates.
+    pub fn put_early(&mut self, early: std::time::Duration) -> Result<(), ConfigError> {
+        let early =
+            jiff::SignedDuration::from_secs(i64::try_from(early.as_secs()).unwrap_or(i64::MAX));
+        self.start = range::start(
+            self.start
+                .saturating_sub(early)
+                .map_err(ConfigError::Early)?,
+        )?;
+        self.start_from_clock = false;
+        Ok(())
+    }
+
     /// The engine `model` has, set up as these say.
     pub(crate) fn config(&self, model: Model) -> Result<GpsConfig, OutsideError> {
         Ok(GpsConfig {
@@ -335,6 +362,7 @@ impl RunConfig {
                 longitude,
                 height,
                 start: range::start(start)?,
+                start_from_clock: false,
                 leap_seconds: GPS_LESS_UTC,
                 changes: Vec::new(),
                 horizontal_noise: 0.0,
@@ -344,6 +372,7 @@ impl RunConfig {
             indicators: false,
             pacing: Pacing::Wall,
             speed: Speed::REAL_TIME,
+            fast_forward: None,
             seed: NOISE_SEED,
             ocxo: OcxoTerms::default(),
             skip_warm_up: false,
@@ -398,6 +427,9 @@ impl RunConfig {
             return Err(ConfigError::TimeCodeNotStarted(self.model.name()));
         }
         self.check_speed(self.speed)?;
+        if self.fast_forward.is_some() {
+            self.check_fast_forward()?;
+        }
         self.synthetic.config(self.model)?;
         if !self.synthetic.changes.is_empty() {
             if self.gps != GpsSource::Synthetic {
@@ -429,6 +461,20 @@ impl RunConfig {
             Err(ConfigError::SpeedDeterministic)
         } else if matches!(self.gps, GpsSource::External(_)) {
             Err(ConfigError::SpeedWithExternalGps)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Whether the run may fast-forward: paced, on mc683xx, with the
+    /// synthetic engine, as a speed other than real time.
+    pub(crate) fn check_fast_forward(&self) -> Result<(), ConfigError> {
+        if self.core == Core::Unicorn {
+            Err(ConfigError::FastForwardOnUnicorn)
+        } else if self.pacing == Pacing::Free {
+            Err(ConfigError::FastForwardDeterministic)
+        } else if matches!(self.gps, GpsSource::External(_)) {
+            Err(ConfigError::FastForwardWithExternalGps)
         } else {
             Ok(())
         }
@@ -588,6 +634,21 @@ pub enum ConfigError {
         "a speed other than 1 needs the synthetic engine: --gps's 1 PPS keeps to the host's clock"
     )]
     SpeedWithExternalGps,
+    /// A fast-forward on the Unicorn core, which keeps to the wall clock
+    /// itself.
+    #[error("--fast-forward needs the mc683xx core")]
+    FastForwardOnUnicorn,
+    /// A fast-forward in the deterministic mode, which runs flat out.
+    #[error("--fast-forward is a paced run's: --deterministic runs flat out already")]
+    FastForwardDeterministic,
+    /// A fast-forward with the external engine, whose 1 PPS keeps to the
+    /// host's UTC.
+    #[error("--fast-forward needs the synthetic engine: --gps's 1 PPS keeps to the host's clock")]
+    FastForwardWithExternalGps,
+    /// A fast-forward to the lock on a board whose lock the emulator
+    /// does not know, by its board file's name.
+    #[error("no fast-forward to lock on board {0:?}: the emulator knows no lock indication of it")]
+    NoLock(String),
     /// A model whose board the Unicorn core does not have, or an image
     /// of a revision with a board of its own.
     #[error(
@@ -609,6 +670,9 @@ pub enum ConfigError {
     /// A power-up time the engine does not take.
     #[error(transparent)]
     Start(#[from] RangeError),
+    /// A power-up time put early past what a time holds.
+    #[error("putting the synthetic engine's start early: {0}")]
+    Early(jiff::Error),
     /// A position the engine does not take.
     #[error(transparent)]
     Position(#[from] OutsideError),

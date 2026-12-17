@@ -2,8 +2,8 @@
 // page.
 //
 // The page, its script, its drawings, its font and /constants.json come
-// from a real emulator, built by cargo; /state, /console, /key and
-// /event are answered here, so a test decides what the run shows, who
+// from a real emulator, built by cargo; /state, /console, /key, /event,
+// /speed and /fast-forward are answered here, so a test decides what the run shows, who
 // holds the host port, and when the run stops answering -- the states a
 // running emulator cannot be made to show on demand.
 
@@ -31,6 +31,7 @@ export function snapshot() {
     display: { lamps: 0x01, text: "UTC 01:34:43" },
     keys: KEYS,
     controls: { names: ["antenna-off", "antenna-on", "skip-warm-up", "power-cycle", "reset"], antenna: true, warming: true },
+    run: { speed: "1", fast: true, lock: true, automatic: false, fast_forward: null },
   };
 }
 
@@ -51,7 +52,8 @@ export class PanelFake {
     // Whether the run answers at all; a hung one never does.
     this.answering = true;
     this.hung = false;
-    // The status a POST to /key, /event or /console is answered with,
+    // The status a POST to /key, /event, /speed, /fast-forward or
+    // /console is answered with,
     // and its text.
     this.refusal = null;
     // Every request seen, { method, path, query, body }, in order.
@@ -64,7 +66,7 @@ export class PanelFake {
   }
 
   async install(page) {
-    await page.route(/\/(state|console|key|event)(\?|$)/, async (route) => {
+    await page.route(/\/(state|console|key|event|speed|fast-forward(\/cancel)?)(\?|$)/, async (route) => {
       const request = route.request();
       const url = new URL(request.url());
       this.seen.push({ method: request.method(), path: url.pathname, query: url.searchParams, body: request.postData() });

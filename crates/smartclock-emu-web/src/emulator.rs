@@ -2,8 +2,9 @@
 //! command-line-style arguments, parsed by the native command line's
 //! rules for the options every host takes (`options::RunOptions`), and
 //! from files given as bytes; stepped a frame at a time to the page's
-//! clock; the panel page's requests answered; the EEPROM's cells and
-//! protection given back to keep.
+//! clock, the page's default sequence (`sequence`) looking at it after
+//! each frame; the panel page's requests answered; the EEPROM's cells
+//! and protection given back to keep.
 
 use std::path::Path;
 use std::path::PathBuf;
@@ -16,17 +17,23 @@ use smartclock::http::Response;
 use smartclock_emu::config::Eeprom;
 use smartclock_emu::config::HostPort;
 use smartclock_emu::config::RunConfig;
-use smartclock_emu::files::Files as _;
+use smartclock_emu::fast_forward::Report;
+use smartclock_emu::fast_forward::Target;
+use smartclock_emu::files::Files;
 use smartclock_emu::files::InMemory;
 use smartclock_emu::mc683xx::KeptEeprom;
 use smartclock_emu::mc683xx::Run;
 use smartclock_emu::mc683xx::Step;
 use smartclock_emu::options::RunOptions;
 use smartclock_emu::panel::routes::Shared;
+use smartclock_emu::panel::routes::takes_over;
 use smartclock_emu::run::Speed;
 
 use crate::error::Error;
 use crate::host::Browser;
+use crate::sequence::Phase;
+use crate::sequence::Sequence;
+use crate::sequence::early;
 
 /// The directory the model's board file is in, among the files given,
 /// without `--board`: the static build's, as the repository's.
@@ -64,6 +71,13 @@ struct WebCli {
     /// file's.
     #[arg(long, value_name = "BOOL")]
     eeprom_protected: Option<bool>,
+    /// The page's default sequence: the 58503A's power-up shown at the
+    /// run's speed through its banner's scroll, then the warm-up skipped
+    /// and the run fast-forwarded to the lock; without `--gps-start` the
+    /// synthetic engine's start put early by what it is expected to gain
+    /// (docs/emulator.md, "In a browser").
+    #[arg(long, conflicts_with = "fast_forward")]
+    fast_forward_after_boot: bool,
     /// The options every host takes.
     #[command(flatten)]
     run: RunOptions,
@@ -79,6 +93,10 @@ pub struct Emulator {
     /// The page's clock's latest reading, from its own origin: the
     /// frames are stepped to it and the page's requests answered at it.
     wall: Duration,
+    /// The page's default sequence, with `--fast-forward-after-boot`.
+    sequence: Option<Sequence>,
+    /// The synthetic engine's UTC at the run's start.
+    gps_start: jiff::Timestamp,
 }
 
 impl Emulator {
@@ -114,19 +132,31 @@ impl Emulator {
             Path::new(BOARDS),
             now,
         )?;
-        let config = RunConfig {
+        let mut config = RunConfig {
             host: HostPort::Panel,
             panel: Some(PAGE.to_owned()),
             ..config
         };
         config.check()?;
+        let files: Rc<dyn Files> = Rc::new(files);
+        if cli.fast_forward_after_boot
+            && config.synthetic.start_from_clock
+            && let Some(lock) = Run::expected_lock(&config, Rc::clone(&files))?
+        {
+            config.synthetic.put_early(early(lock))?;
+        }
+        let gps_start = config.synthetic.start;
         let mut ports = Browser::default();
-        let run = Run::start(config, &mut ports, Rc::new(files), now)?;
+        let mut run = Run::start(config, &mut ports, files, now)?;
         let page = ports.page.ok_or(Error::NoPage)?;
+        let sequence = cli.fast_forward_after_boot.then(Sequence::new);
+        run.set_automatic(sequence.is_some());
         Ok(Self {
             run,
             page,
             wall: Duration::ZERO,
+            sequence,
+            gps_start,
         })
     }
 
@@ -149,7 +179,12 @@ impl Emulator {
         };
         // a frame's board time, whole picoseconds; past u64's, all of them
         let picoseconds = (most * PICOSECONDS_PER_MILLISECOND) as u64;
-        Ok(self.run.step_frame(self.wall, picoseconds)?)
+        let step = self.run.step_frame(self.wall, picoseconds)?;
+        if let Some(sequence) = &mut self.sequence {
+            sequence.look(&mut self.run, &self.page, self.wall);
+            self.run.set_automatic(sequence.phase().active());
+        }
+        Ok(step)
     }
 
     /// The run at `speed` from its next frame (`Run::set_speed`).
@@ -167,15 +202,58 @@ impl Emulator {
         self.run.speed()
     }
 
+    /// The run fast-forwarded to `target` (`Run::fast_forward`).
+    ///
+    /// # Errors
+    ///
+    /// A fast-forward the run cannot make.
+    pub fn fast_forward(&mut self, target: Target) -> Result<(), Error> {
+        Ok(self.run.fast_forward(target)?)
+    }
+
+    /// The fast-forward going canceled (`Run::cancel_fast_forward`).
+    pub fn cancel_fast_forward(&mut self) {
+        self.run.cancel_fast_forward();
+    }
+
+    /// The run's last fast-forward, if it has had one.
+    #[must_use]
+    pub fn fast_forward_report(&self) -> Option<Report> {
+        self.run.fast_forward_report()
+    }
+
+    /// Where the default sequence stands, with
+    /// `--fast-forward-after-boot`.
+    #[must_use]
+    pub fn sequence(&self) -> Option<Phase> {
+        self.sequence.map(Sequence::phase)
+    }
+
+    /// The synthetic engine's UTC at the run's start: `--gps-start`, or
+    /// the host's clock, put early with `--fast-forward-after-boot`.
+    #[must_use]
+    pub fn gps_start(&self) -> jiff::Timestamp {
+        self.gps_start
+    }
+
     /// Board time since the run's start; none once the run has failed.
     pub fn run_time(&mut self) -> Option<Duration> {
         self.run.run_time()
     }
 
     /// The answer to the page's `request`, at the page's clock's latest
-    /// reading.
-    #[must_use]
-    pub fn respond(&self, request: &Request) -> Response {
+    /// reading.  One that takes over from the default sequence
+    /// (`routes::takes_over`) ends it, and its fast-forward, the run back
+    /// at the speed before, before the request itself is queued.
+    pub fn respond(&mut self, request: &Request) -> Response {
+        if let Some(sequence) = &mut self.sequence
+            && sequence.phase().active()
+            && takes_over(request)
+        {
+            sequence.take_over();
+            self.run.cancel_fast_forward();
+            self.run.set_automatic(false);
+        }
         self.page.respond(request, self.wall)
     }
 

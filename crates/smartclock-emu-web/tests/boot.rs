@@ -13,6 +13,7 @@ use smartclock_emu::files::InMemory;
 use smartclock_emu::mc683xx::Step;
 use smartclock_emu::run::Speed;
 use smartclock_emu_web::emulator::Emulator;
+use smartclock_emu_web::sequence::Phase;
 
 /// The repository's root.
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -66,7 +67,7 @@ fn started() -> Emulator {
 
 /// The answer to `method` on `target`, its body `body`, which must be a
 /// 200, as text.
-fn ask(emulator: &Emulator, method: Method, target: &str, body: &[u8]) -> String {
+fn ask(emulator: &mut Emulator, method: Method, target: &str, body: &[u8]) -> String {
     let response = emulator.respond(&Request {
         method,
         target: target.to_owned(),
@@ -77,7 +78,7 @@ fn ask(emulator: &Emulator, method: Method, target: &str, body: &[u8]) -> String
 }
 
 /// The console's output since its start, as JSON.
-fn console(emulator: &Emulator) -> String {
+fn console(emulator: &mut Emulator) -> String {
     ask(
         emulator,
         Method::Get,
@@ -104,12 +105,12 @@ fn frames_until(emulator: &mut Emulator, wall: &mut Duration, text: &str) {
 fn the_58503a_boots_in_memory_and_answers_its_identity_on_the_pages_console() {
     let mut emulator = started();
     let mut wall = Duration::ZERO;
-    assert!(ask(&emulator, Method::Get, "/", &[]).contains("<title>"));
-    assert!(ask(&emulator, Method::Get, "/state", &[]).contains("\"display\""));
+    assert!(ask(&mut emulator, Method::Get, "/", &[]).contains("<title>"));
+    assert!(ask(&mut emulator, Method::Get, "/state", &[]).contains("\"display\""));
     frames_until(&mut emulator, &mut wall, "scpi > ");
     assert_eq!(
         ask(
-            &emulator,
+            &mut emulator,
             Method::Post,
             &format!("/console?client={CLIENT}"),
             b"*IDN?"
@@ -211,4 +212,29 @@ fn a_frame_runs_at_the_speed_the_page_sets() {
         (Duration::from_millis(20), Duration::ZERO),
         "flat out, the clock standing still"
     );
+}
+
+/// The page's default sequence puts the synthetic engine's start early
+/// by what it is expected to gain, 132 s of board time to the 58503A's
+/// lock less the 12 s scroll at real time and the rest at 12 times;
+/// `--gps-start` keeps the start given.  A speed the page posts during
+/// it, the one it runs at too, takes over.
+#[test]
+fn the_default_sequence_starts_the_engine_early_and_a_speed_takes_over() {
+    let early = started_with(&["--fast-forward-after-boot"], files());
+    let start: jiff::Timestamp = START.parse().expect("a time");
+    assert_eq!(
+        start.duration_since(early.gps_start()),
+        jiff::SignedDuration::from_secs(110)
+    );
+    let given = started_with(
+        &["--fast-forward-after-boot", "--gps-start", START],
+        files(),
+    );
+    assert_eq!(given.gps_start(), start);
+    let mut emulator = early;
+    assert_eq!(emulator.sequence(), Some(Phase::Boot));
+    ask(&mut emulator, Method::Post, "/speed?value=1", &[]);
+    assert_eq!(emulator.sequence(), Some(Phase::Canceled));
+    assert_eq!(started().sequence(), None, "none without the option");
 }

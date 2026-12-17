@@ -87,6 +87,7 @@ use crate::host::Unserved;
 use crate::line::FarEnd;
 use crate::panel::routes::Shared;
 use crate::panel::state::Drawing;
+use crate::panel::state::Running;
 use crate::ports::GPS;
 use crate::ports::HOST;
 use crate::ports::SCI;
@@ -101,6 +102,11 @@ pub(super) const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 /// make it, its EEPROM working file in the temporary directory under
 /// `name`, the engine's start fixed.
 pub(super) fn config(image: &str, name: &str) -> RunConfig {
+    config_as(image, name, None)
+}
+
+/// The same, run as `model`, if given, whatever the image names.
+pub(super) fn config_as(image: &str, name: &str, model: Option<Model>) -> RunConfig {
     let eeprom = std::env::temp_dir().join(format!(
         "smartclock-emu-board-file-{name}-{}.bin",
         std::process::id()
@@ -113,7 +119,7 @@ pub(super) fn config(image: &str, name: &str) -> RunConfig {
         path: eeprom,
         dump: None,
     };
-    let mut config = RunConfig::new(path, bytes, None, eeprom, start).expect("a run");
+    let mut config = RunConfig::new(path, bytes, model, eeprom, start).expect("a run");
     config.core = Core::Mc683xx;
     config
 }
@@ -398,13 +404,22 @@ fn skip_warm_up_settles_every_power_up() {
     );
     let loaded = Loaded::new(&config, Rc::new(Disk)).expect("loaded");
     let mut cold = Powered::up(&config, &loaded, Carried::default()).expect("built");
-    let warming = cold.live().snapshot(Drawing::Z3805A).controls.warming;
+    let warming = cold
+        .live()
+        .snapshot(Drawing::Z3805A, Running::default())
+        .controls
+        .warming;
     assert_eq!(warming, Some(true), "warming without the option");
     drop(cold);
     config.skip_warm_up = true;
     let settled = |powered: &mut Powered| {
         let live = powered.live();
-        assert_eq!(live.snapshot(Drawing::Z3805A).controls.warming, Some(false));
+        assert_eq!(
+            live.snapshot(Drawing::Z3805A, Running::default())
+                .controls
+                .warming,
+            Some(false)
+        );
         let board = live.board();
         for output in [OvenOutput::Current, OvenOutput::Oven] {
             let level = oven_level_now(board, "ocxo", output).expect("an oscillator");

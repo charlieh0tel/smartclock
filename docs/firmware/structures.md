@@ -2801,7 +2801,7 @@ select answers and Ghidra has no memory to label.
 | `pll` | `0x102476` | `0x102bb2` | `0x10215a` | `0x102c14` | `0x102162` | `0x10286e` | `0x10282c` | `0x10269a` |
 | `nv_clear_and_reset` | `0x45e66` | `0x4ae10` | `0x45cca` | `0x46730` | `0x45c92` | `0x4f4fa` | `0x496ca` | `0x4b1d2` |
 | `status_preset_done` | `0x43566` | `0x4843a` | `0x43572` | `0x43d62` | `0x43546` | `0x4c884` | `0x46e8e` | `0x486e2` |
-| `scpi_session_init` | `0x28df0` | -- | `0x28a06` | -- | `0x29b42` | `0x3c070` | -- | -- |
+| `scpi_session_init` | `0x28df0` | -- | `0x28a06` | `0x2a21e` | `0x29b42` | `0x3c070` | -- | -- |
 | `status_byte_set_bits` | `0x28fea` | `0x3890e` | `0x28c14` | `0x2a42c` | `0x29d50` | `0x3c26a` | `0x39234` | `0x39874` |
 | `status_byte_clear_bits` | `0x28ffc` | `0x38920` | `0x28c26` | `0x2a43e` | `0x29d62` | `0x3c27c` | `0x39246` | `0x39886` |
 | `status_sre_set` | `0x29010` | `0x38934` | `0x28c3a` | `0x2a452` | `0x29d76` | `0x3c290` | `0x3925a` | `0x3989a` |
@@ -3515,10 +3515,10 @@ routine so too but keeps `scpi_input_line` and `scpi_echo_length`.
 | `scpi_echo_length` | `0x102f74` | -- | `0x102a18` | `0x103a7c` | `0x102a46` | `0x1036b8` | -- | -- |
 | `sci_scpi_echo_length` | -- | `0x103a19` | -- | -- | -- | `0x1036b9` | `0x103325` | `0x1031cd` |
 | `console_port_read` | `0x28ea8` | `0x387b8` | `0x28a92` | `0x2a2d6` | `0x29bce` | `0x3c128` | `0x390f2` | `0x39732` |
-| `scpi_input_next` | `0x102f62` | -- | `0x102c20` | -- | `0x102c4e` | `0x10347a` | -- | -- |
-| `sci_scpi_input_next` | -- | `0x103a06` | -- | `0x103a6a` | -- | `0x1036a6` | `0x103312` | `0x1031ba` |
-| `scpi_input_end` | `0x102f66` | -- | `0x102c24` | -- | `0x102c52` | `0x10347e` | -- | -- |
-| `sci_scpi_input_end` | -- | `0x103a0a` | -- | `0x103a6e` | -- | `0x1036aa` | `0x103316` | `0x1031be` |
+| `scpi_input_next` | `0x102f62` | -- | `0x102c20` | `0x103a6a` | `0x102c4e` | `0x10347a` | -- | -- |
+| `sci_scpi_input_next` | -- | `0x103a06` | -- | -- | -- | `0x1036a6` | `0x103312` | `0x1031ba` |
+| `scpi_input_end` | `0x102f66` | -- | `0x102c24` | `0x103a6e` | `0x102c52` | `0x10347e` | -- | -- |
+| `sci_scpi_input_end` | -- | `0x103a0a` | -- | -- | -- | `0x1036aa` | `0x103316` | `0x1031be` |
 | `scpi_prompt_text` | `0x102f6a` | `0x103a0e` | `0x102c28` | `0x103a72` | `0x102c56` | `0x103482` | `0x10331a` | `0x1031c2` |
 | `scpi_prompt_enabled` | `0x102e58` | -- | `0x102c35` | `0x103960` | `0x102c63` | `0x103370` | -- | -- |
 | `sci_scpi_prompt_enabled` | -- | `0x1038fc` | -- | -- | -- | `0x10359c` | `0x103208` | `0x1030b0` |
@@ -3529,8 +3529,8 @@ routine so too but keeps `scpi_input_line` and `scpi_echo_length`.
 | `sci_scpi_last_input` | -- | `0x1038fe` | -- | -- | -- | `0x10359e` | `0x10320a` | `0x1030b2` |
 | `scpi_input_ended` | `0x28f60` | `0x38870` | `0x28b8a` | `0x2a38e` | `0x29cc6` | `0x3c1e0` | `0x391aa` | `0x397ea` |
 | `scpi_input_repeat` | `0x102e5e` | `0x103902` | `0x102b1c` | `0x103966` | `0x102b4a` | `0x103376` | `0x10320e` | `0x1030b6` |
-| `scpi_session_init` | `0x28df0` | -- | `0x28a06` | -- | `0x29b42` | `0x3c070` | -- | -- |
-| `sci_scpi_session_init` | -- | `0x38700` | -- | `0x2a21e` | -- | `0x3c37a` | `0x3903a` | `0x3967a` |
+| `scpi_session_init` | `0x28df0` | -- | `0x28a06` | `0x2a21e` | `0x29b42` | `0x3c070` | -- | -- |
+| `sci_scpi_session_init` | -- | `0x38700` | -- | -- | -- | `0x3c37a` | `0x3903a` | `0x3967a` |
 | `scpi_console_putc` | `0x28f6a` | `0x3887a` | `0x28b94` | `0x2a398` | `0x29cd0` | `0x3c1ea` | `0x391b4` | `0x397f4` |
 | `scpi_format_response` | `0x28926` | `0x38236` | `0x28554` | `0x29d54` | `0x29690` | `0x3bba6` | `0x38b70` | `0x391b0` |
 | `scpi_echo_response` | `0x102f92` | -- | `0x102c36` | `0x103a9a` | `0x102c64` | `0x1036d6` | -- | -- |
@@ -3550,9 +3550,9 @@ routine so too but keeps `scpi_input_line` and `scpi_echo_length`.
 | `scpi_values_SAMPle_IMULtiple` | -- | -- | `0x102d36` | -- | `0x102d64` | -- | -- | -- |
 | `robin_parse` | `0x2e84a` | `0x3e99a` | `0x2daae` | `0x30300` | `0x2eba8` | `0x4291c` | `0x3e2d2` | `0x3f642` |
 | `robin_keyword_code` | `0x103092` | `0x103b36` | `0x102d46` | `0x103b9a` | `0x102d74` | `0x1038d4` | `0x103428` | `0x1032ea` |
-| `port_error_reports` | `0x102e48` | -- | -- | -- | -- | `0x103360` | -- | -- |
+| `port_error_reports` | `0x102e48` | -- | -- | `0x103950` | -- | `0x103360` | -- | -- |
 | `sci_scpi_echo_text` | -- | `0x1037ec` | -- | -- | -- | `0x10348c` | `0x1030f8` | `0x102fa0` |
-| `sci_scpi_error_reports` | -- | `0x1038ec` | -- | `0x103950` | -- | `0x10358c` | `0x1031f8` | `0x1030a0` |
+| `sci_scpi_error_reports` | -- | `0x1038ec` | -- | -- | -- | `0x10358c` | `0x1031f8` | `0x1030a0` |
 | `scpi_prompt` | `0x28dbc` | `0x386cc` | `0x289d2` | `0x2a1ea` | `0x29b0e` | `0x3c03c` | `0x39006` | `0x39646` |
 | `status_ready` | `0x1031d5` | `0x103c79` | `0x102e89` | `0x103cdd` | `0x102eb7` | `0x103a17` | `0x10356b` | `0x10342d` |
 | `pllc_request_d` | `0x29354` | `0x38c78` | `0x28e24` | `0x2a786` | `0x29f60` | `0x3c96c` | `0x3958e` | `0x39bce` |

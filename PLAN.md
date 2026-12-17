@@ -1773,6 +1773,12 @@ and Chromium.
   read; the page calls again while its display frame has time left.
   Refused with the external engine, whose 1 PPS keeps to the host's
   UTC, and on Unicorn, which is frozen.
+- A speed keeps a script's timed steps at their board times, not the
+  steps after an `expect`, which is met at a slice's end: paced
+  quanta are mc683xx's 5 ms and frames end at the host's clock, not
+  on the deterministic 4096-cycle slices.  Comparisons run
+  `--deterministic`; lining the grids up would need mc683xx's frame
+  to end its quanta where the runner says, not done.
 - The page's default is the power-up at real time (the lamp test and
   the banner's scroll), then the warm-up skipped and the run at `max`
   to the GPS Lock lamp, then real time (owner, 2026-12): a visitor

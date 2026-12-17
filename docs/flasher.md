@@ -301,9 +301,9 @@ time stamp settings, which the command table leaves out; `state`, the
 survey state and the pending leap second; and `unused`.  A test holds
 it to the C structure and to the list above.
 
-The serial port's baud, parity, pacing and duplex are saved, compared
-and printed, never sent: `:SYSTem:COMMunicate` changes the link
-itself.  The 58503A 3704 keeps them in its parameter record, which
+The serial port's baud, parity, data and stop bits, pacing and duplex
+are saved, compared and printed, never sent: `:SYSTem:COMMunicate`
+changes the link itself.  The 58503A 3704 keeps them in its parameter record, which
 carries no revision, so a firmware change keeps them
 (`parameter_record_read`).
 

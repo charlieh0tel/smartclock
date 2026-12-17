@@ -24,6 +24,7 @@ use simulator::text;
 use smartclock::command::Class;
 use smartclock::command::Dialect;
 use smartclock::scpi::lookup;
+use smartclock::types::Framing;
 use smartclock_sim::receiver::Receiver;
 use smartclock_sim::settings::Masks;
 use smartclock_sim::settings::Settings;
@@ -176,22 +177,49 @@ fn the_serial_port_is_printed_and_never_sent() {
         &dir,
         holding(Settings {
             baud: 9600,
+            framing: Framing::SevenOdd,
             ..configured()
         }),
     );
+    let text = std::fs::read_to_string(&file).expect("the file");
+    for line in ["data_bits = \"+7\"", "stop_bits = \"+1\""] {
+        assert!(text.contains(line), "{text}");
+    }
     let (output, sent, after) = restored(&file, Receiver::wiped(), &[]);
     assert_eq!(output.status.code(), Some(LEFT), "{}", stderr(&output));
     assert_eq!(after.settings.baud, Settings::default().baud);
-    assert!(
-        stdout(&output).contains("left      baud"),
-        "{}",
-        stdout(&output)
-    );
+    assert_eq!(after.settings.framing, Settings::default().framing);
+    for line in [
+        "left      baud",
+        "left      data_bits",
+        "unchanged stop_bits",
+    ] {
+        assert!(stdout(&output).contains(line), "{}", stdout(&output));
+    }
     for command in sets(&sent) {
         let class = lookup(Dialect::Hp58503, &command).map(|spec| spec.class);
         assert_eq!(class, Some(Class::Control), "sent {command}");
         assert!(!command.contains("COMM"), "sent {command}");
     }
+}
+
+/// A file saved before the data and stop bits were recorded restores
+/// as it did, leaving them alone.
+#[test]
+fn a_file_without_the_data_and_stop_bits_still_restores() {
+    let dir = RunDir::new("settings-older-file");
+    let file = saved(&dir, holding(configured()));
+    let older: String = std::fs::read_to_string(&file)
+        .expect("the file")
+        .lines()
+        .filter(|line| !line.starts_with("data_bits") && !line.starts_with("stop_bits"))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    std::fs::write(&file, older).expect("edited");
+    let (output, _, after) = restored(&file, Receiver::wiped(), &[]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(after.settings, configured());
+    assert!(!stdout(&output).contains("_bits"), "{}", stdout(&output));
 }
 
 #[test]

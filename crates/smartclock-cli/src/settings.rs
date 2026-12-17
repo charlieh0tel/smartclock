@@ -243,6 +243,8 @@ const SETTINGS: &[Setting] = &[
 const SERIAL_PORT: &[(&str, CommandId)] = &[
     ("baud", CommandId::CommBaud),
     ("parity", CommandId::CommParity),
+    ("data_bits", CommandId::CommDataBits),
+    ("stop_bits", CommandId::CommStopBits),
     ("pace", CommandId::CommPace),
     ("full_duplex", CommandId::CommFduplex),
 ];

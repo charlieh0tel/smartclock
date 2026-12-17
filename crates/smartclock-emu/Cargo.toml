@@ -32,7 +32,8 @@ doctest = false
 # of the configuration the firmware sends, with `sha2`.  Its
 # synthetic GPS engine, on every core, is `smartclock-gps`'s, the one
 # the project's tools share (docs/emulator.md, "The synthetic GPS
-# engine").
+# engine"), whose state the board's snapshot saves with the crate's
+# `serde` feature.
 #
 # Unicorn, a development core, is behind `unicorn`, off by default: it
 # builds QEMU's m68k target from C, which needs cmake and libclang and
@@ -51,6 +52,7 @@ mc683xx = [
   "dep:serde",
   "dep:serde_json",
   "smartclock/http",
+  "smartclock-gps/serde",
   "dep:toml",
 ]
 

@@ -44,7 +44,7 @@ pub(crate) mod registry;
 mod select;
 mod sim;
 #[cfg(feature = "mc683xx")]
-mod snapshot;
+pub(crate) mod snapshot;
 #[cfg(feature = "mc683xx")]
 mod spi;
 mod strobe;

@@ -17,6 +17,7 @@ use mc683xx_board::time::Moment;
 use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
 use mc683xx_cpu32::Frequency;
+use mc683xx_cpu32::state::StateError;
 use mc683xx_mc68331::Mc68331;
 use mc683xx_modules::qsm::sci::Frame;
 
@@ -43,6 +44,7 @@ use crate::board::parameters::oncore::SILENT;
 use crate::board::parameters::oncore::START;
 use crate::board::parameters::oncore::TAP;
 use crate::board::parameters::oncore::VERTICAL_NOISE;
+use crate::board::snapshot;
 use crate::board::system_clock::board_cycles;
 use crate::board::system_clock::board_time;
 use crate::fault::Fault;
@@ -56,6 +58,7 @@ use crate::gps::Port;
 use crate::gps::Pulse;
 use crate::gps::engine::EngineError;
 use crate::gps::engine::Synthetic;
+use crate::gps::engine::state::State as EngineState;
 use crate::gps::position_noise::PositionNoise;
 use crate::gps::pulse_faults::PulseFaults;
 use crate::gps::range;
@@ -131,7 +134,7 @@ pub(crate) struct LineByte {
 /// The line's bytes while it is traced, not yet taken: each direction
 /// in the order of its start bits, the engine's put on the line ahead of
 /// their time, back to back.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 struct LineTrace {
     /// From the firmware.
     sent: VecDeque<(Time, u8)>,
@@ -140,6 +143,12 @@ struct LineTrace {
 }
 
 impl LineTrace {
+    /// Whether each direction is in the order of its start bits, as a
+    /// run puts it.
+    fn ordered(&self) -> bool {
+        [&self.sent, &self.received].into_iter().all(in_order)
+    }
+
     /// The bytes whose start bits are at or before `now`, in their
     /// order, the firmware's first at one instant.
     fn take(&mut self, now: Time) -> Vec<LineByte> {
@@ -155,6 +164,37 @@ impl LineTrace {
         bytes.sort_by_key(|byte| byte.at);
         bytes
     }
+}
+
+/// Whether `queue`'s bytes are in the order of their times.
+fn in_order(queue: &VecDeque<(Time, u8)>) -> bool {
+    queue
+        .iter()
+        .zip(queue.iter().skip(1))
+        .all(|((earlier, _), (later, _))| earlier <= later)
+}
+
+/// The part's snapshot: the engine's, and the line's.  The line's rate
+/// and frame are its configuration, which a restore checks against the
+/// part's own rather than takes.  What the engine's hooks pass on, the
+/// pulses and what it heard, is passed on by a step's end, and a save
+/// refuses until it is.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct PartState {
+    /// The engine's.
+    engine: EngineState,
+    /// `GpsPart`'s fields of the same names, `injected` its bytes.
+    baud: u64,
+    frame_bits: u32,
+    free: Time,
+    arriving: VecDeque<(Time, u8)>,
+    injected: Vec<u8>,
+    injected_at: Option<Time>,
+    faulted_at: Option<Time>,
+    /// What a traced line has still to report, none if it was not
+    /// traced: a restore takes it only into a part that is, whose run
+    /// traces it.
+    traced: Option<LineTrace>,
 }
 
 /// `oncore` and `furuno-gt74`: the synthetic GPS engine, its serial
@@ -441,12 +481,14 @@ pub(crate) fn take_heard(board: &mut Board<Mc68331>, name: &str) -> Vec<u8> {
 }
 
 /// `board`'s synthetic GPS engine's line, the part `name`'s, traced from
-/// now on: whether the board has the engine.
+/// now on, or on as it was: whether the board has the engine.
 pub(crate) fn trace_line(board: &mut Board<Mc68331>, name: &str) -> bool {
     board
         .peripheral_mut::<GpsPart>(name)
         .ok()
-        .map(|mut part| part.traced = Some(LineTrace::default()))
+        .map(|mut part| {
+            part.traced.get_or_insert_default();
+        })
         .is_some()
 }
 
@@ -536,7 +578,105 @@ pub(crate) fn inject(board: &mut Board<Mc68331>, name: &str, bytes: &[u8]) {
     }
 }
 
+/// The part's snapshot `saved` with its engine's state of the next
+/// `STATE_VERSION`.
+#[cfg(test)]
+fn another_engine_version(saved: &[u8]) -> Vec<u8> {
+    let state: PartState = snapshot::load(saved).expect("a GPS engine's snapshot");
+    let engine = state
+        .engine
+        .of_version(smartclock_gps::engine::state::STATE_VERSION + 1);
+    snapshot::save(&PartState { engine, ..state })
+}
+
+/// `board`'s synthetic GPS engine's snapshot, the part `name`'s, and
+/// the same with its engine's state of the next `STATE_VERSION`.
+#[cfg(test)]
+pub(crate) fn snapshot_of_another_version(
+    board: &Board<Mc68331>,
+    name: &str,
+) -> (Vec<u8>, Vec<u8>) {
+    let saved = board
+        .peripheral::<GpsPart>(name)
+        .expect("the engine")
+        .save()
+        .expect("saved");
+    let other = another_engine_version(&saved);
+    (saved, other)
+}
+
 impl Peripheral for GpsPart {
+    /// Refused while a hook holds what it has not passed on: what the
+    /// firmware sent, until the run takes it (`take_heard`).
+    fn save(&self) -> Result<Vec<u8>, StateError> {
+        if !self.heard.borrow().is_empty() {
+            return Err(StateError::unsupported(
+                "the GPS engine, with what the firmware sent it not yet taken,",
+            ));
+        }
+        let port = self.engine.far();
+        if !self.pulses.borrow().is_empty() || !port.received.is_empty() || !port.sent.is_empty() {
+            return Err(StateError::unsupported(
+                "the GPS engine, partway through a step,",
+            ));
+        }
+        Ok(snapshot::save(&PartState {
+            engine: self.engine.state()?,
+            baud: self.baud,
+            frame_bits: self.frame_bits,
+            free: self.free,
+            arriving: self.arriving.clone(),
+            injected: self.injected.borrow().clone(),
+            injected_at: self.injected_at,
+            faulted_at: self.faulted_at,
+            traced: self.traced.clone(),
+        }))
+    }
+
+    fn restore(&mut self, snapshot: &[u8]) -> Result<(), StateError> {
+        let state: PartState = snapshot::load(snapshot)?;
+        for (name, built, saved) in [
+            (BAUD_KEY, self.baud, state.baud),
+            (
+                FRAME_BITS_KEY,
+                u64::from(self.frame_bits),
+                u64::from(state.frame_bits),
+            ),
+        ] {
+            if built != saved {
+                return Err(StateError::mismatch(format!(
+                    "the GPS engine's {name} is {built}, the snapshot's {saved}"
+                )));
+            }
+        }
+        if !in_order(&state.arriving)
+            || state
+                .traced
+                .as_ref()
+                .is_some_and(|traced| !traced.ordered())
+        {
+            return Err(StateError::invalid(
+                "the GPS engine's line, its bytes out of order",
+            ));
+        }
+        // the engine last: it checks before it changes
+        self.engine.restore(state.engine)?;
+        self.free = state.free;
+        self.arriving = state.arriving;
+        *self.injected.borrow_mut() = state.injected;
+        self.injected_at = state.injected_at;
+        self.faulted_at = state.faulted_at;
+        if let Some(traced) = &mut self.traced {
+            *traced = state.traced.unwrap_or_default();
+        }
+        self.pulses.borrow_mut().clear();
+        self.heard.borrow_mut().clear();
+        let port = self.engine.port();
+        port.received.clear();
+        port.sent.clear();
+        Ok(())
+    }
+
     fn input(&mut self, port: usize, signal: Signal, drive: &mut Drive<'_>) {
         let now = drive.now();
         if let (Self::RX, Signal::Serial(serial)) = (port, signal)
@@ -578,3 +718,6 @@ impl Peripheral for GpsPart {
         self.run(now, drive);
     }
 }
+
+#[cfg(test)]
+mod tests;

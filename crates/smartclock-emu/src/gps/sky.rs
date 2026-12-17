@@ -168,6 +168,30 @@ impl Sky {
         self.antenna = connected;
     }
 
+    /// Whether the antenna is connected.
+    pub(crate) fn antenna(&self) -> bool {
+        self.antenna
+    }
+
+    /// The noise on its position, if any.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn position_noise(&self) -> Option<PositionNoise> {
+        self.noise
+    }
+
+    /// How far into each second its epoch lies.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn after_second(&self) -> Nanoseconds<u32> {
+        self.after_second
+    }
+
+    /// Its changes as they are placed (`set_changes`), written out: the
+    /// same text for the same changes on the same sky.
+    #[cfg(feature = "mc683xx")]
+    pub(crate) fn changes(&self) -> String {
+        format!("{:?}", self.steps)
+    }
+
     /// The sky changed by `changes`, `--gps-change`'s in their order, on
     /// a run that started at UTC `run_start`: each placed on the second
     /// it first shows in, one before this power-up showing from its

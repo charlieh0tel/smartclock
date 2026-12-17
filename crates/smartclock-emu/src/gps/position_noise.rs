@@ -28,6 +28,7 @@ const DRAWS_PER_FIX: u64 = 3;
 
 /// The noise as a power-up's engine applies it.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "mc683xx", derive(serde::Serialize, serde::Deserialize))]
 pub(crate) struct PositionNoise {
     /// The sigma of the north and of the east error, meters.
     horizontal: f64,

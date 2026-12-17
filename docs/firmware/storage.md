@@ -250,8 +250,15 @@ width is fixed, so each value has a fixed place; the Z3817A's are
 `scpi_param_SOURce_GPSystem_POSition`; its setter, `0x3c76a`, is
 `[:SOURce]:PTIMe:GPSystem:POSition`'s too, `docs/scpi/58503b-1.01.04.txt`) are
 packed at a slot's `+0x20`, `+0x24` and `+0x28`: latitude and
-longitude in milliarcseconds, 32 bits each, and the ellipsoid height in
-centimeters, 24 bits signed.
+longitude in milliarcseconds, 32 bits each, and the height in
+centimeters, 24 bits signed.  The 58503B's survey saves its ellipsoid
+height average there (`pll_gps_control.c`, `average_height_gps`).  The
+other images' save `average_height_msl`: in the 58503A 3704, the
+Z3801A and the Z3805A 3543B always the mean-sea-level average; in the
+Z3805A 1.01.03, the Z3815A, the Z3816A and the Z3817A the
+mean-sea-level average while the engine's heights are
+(`GPS_ENGINE_HEIGHT_MSL`), else, but in the Z3817A, the ellipsoid
+average copied into it (`gps_oncore.c`, the Z3815A's `gps_nmea.c`).
 
 *Saving.*  `nv_save` builds a record and writes all of it to slot
 `nv_slot` only when `nv_record_differs` finds the tag, the checksum or

@@ -1,8 +1,12 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pyyaml==6.0.3"]
+# ///
 """Checks the table of which images each of the firmware's checks runs
 for against third_party/firmware/Makefile, or with --write rewrites it
 in place.
 
-    python3 -I tools/firmware/image_checks.py [--write]
+    uv run -q tools/firmware/image_checks.py [--write]
 
 The table sits between the markers
 
@@ -21,20 +25,35 @@ names gives; and check-common, run once for every image whose export
 includes common/, common_check.py's sharing images.  Exits nonzero on
 drift, on a target the Makefile does not run, on an image not among
 IMAGES, on a marker without its other half and on no table at all.
+
+And exits nonzero where .github/workflows/firmware.yml does not run a
+check for an image the table marks: a target of an image's must run
+for each of its images, from a step without IMAGE, or with IMAGE
+empty, which runs the Makefile's list, or from a step for each image,
+IMAGE named on its command line, in its job's or its own env, or
+taken from its job's matrix, whose list a make command of another job
+gives; a target run once must run in a step, or be a prerequisite of
+one's, the Makefile's database says which, or, for an image, run in a
+step running the target of an image's its RUN_BY variable names.
 """
 
 import argparse
 import dataclasses
 import importlib.util
+import json
 import os
 import pathlib
 import re
+import shlex
 import subprocess
 import sys
+
+import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIRMWARE = ROOT / 'third_party/firmware'
 SCRIPT = 'tools/firmware/image_checks.py'
+WORKFLOW = '.github/workflows/firmware.yml'
 
 
 def load(name, path):
@@ -75,6 +94,33 @@ PRINT_RULE = ('%s: ; @$(foreach variable,$(%s),printf "%%s\\t%%s\\n" "$(variable
 # without its jobserver.
 MAKE_ENVIRONMENT = {'MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'MAKEOVERRIDES'}
 
+# The variable naming the image a target of an image's runs for.
+IMAGE = 'IMAGE'
+# The prefix of the variable naming, for a check run once, the target
+# of an image's whose recipe runs the check for its image too.
+RUN_BY = 'RUN_BY_'
+# A workflow's run commands' separators, and a make command's options
+# naming another Makefile or folder, whose steps are not the firmware's.
+COMMAND_SEPARATORS = re.compile(r'&&|\|\||;')
+OTHER_MAKEFILE_OPTIONS = {'-f', '-C', '--file', '--directory'}
+# A make command's reference to IMAGE in its environment.
+IMAGE_REFERENCE = re.compile(r'^\$\{?%s\}?$' % IMAGE)
+# An image's name, a workflow's matrix key, a job's matrix list from
+# another job's output, a job output from a step's, and a run's output
+# KEY given by a make command.
+IMAGE_NAME = re.compile(r'^[\w.-]+$')
+MATRIX_VALUE = re.compile(r'^\$\{\{ *matrix\.([\w-]+) *\}\}$')
+NEEDS_OUTPUT = re.compile(r'^\$\{\{ *fromJSON\(needs\.([\w-]+)\.outputs\.([\w-]+)\) *\}\}$')
+STEP_OUTPUT = re.compile(r'^\$\{\{ *steps\.([\w-]+)\.outputs\.([\w-]+) *\}\}$')
+MAKE_OUTPUT = r'\b%s=\$\((make [^()]*)\)'
+# A rule's line in make's database: a target, its prerequisites.
+RULE = re.compile(r'^([^#\s:=][^:=]*?):(?![:=])[ \t]*([^=]*)$')
+# make -q's exit statuses for a database printed: targets up to date or
+# not.
+DATABASE_STATUSES = {0, 1}
+# Every image of a list, a step running the Makefile's own.
+EVERY = 'every'
+
 # How a row's images are found: the target's group's, a variable's, or
 # common_check.py's sharing images.
 GROUP = 'group'
@@ -114,6 +160,7 @@ def wanted(checks):
     """The Makefile's variables the rows need, each once."""
     names = [IMAGES, ONCE_TARGETS, *GROUPS, *GROUPS.values()]
     names += [check.images for check in checks if check.images not in (GROUP, SHARING)]
+    names += [RUN_BY + check.target for check in checks if check.images != GROUP]
     return list(dict.fromkeys(names))
 
 
@@ -154,6 +201,10 @@ def coverage(checks, variables, sharing):
         else:
             if check.target not in variables[ONCE_TARGETS]:
                 faults.append('%s: not among the Makefile\'s %s' % (check.target, ONCE_TARGETS))
+            run_by = variables.get(RUN_BY + check.target, [])
+            if run_by and (len(run_by) != 1 or not any(run_by[0] in variables[group] for group in GROUPS)):
+                faults.append('%s%s: not one target of an image\'s: %s'
+                              % (RUN_BY, check.target, ' '.join(run_by)))
             found = sharing() if check.images == SHARING else variables[check.images]
         unknown = sorted(set(found) - images)
         if unknown:
@@ -203,6 +254,136 @@ def fill(text, body):
     return '\n'.join(out), drifted, tables, faults
 
 
+class WorkflowError(Exception):
+    """A step of the workflow whose images are not read."""
+
+
+def make_environment():
+    return {key: value for key, value in os.environ.items() if key not in MAKE_ENVIRONMENT}
+
+
+def run_make(arguments):
+    """The output of make with arguments, run at the repository's root."""
+    run = subprocess.run(['make', *arguments], cwd=ROOT, capture_output=True, text=True, env=make_environment())
+    if run.returncode:
+        sys.exit('%s: make %s failed:\n%s' % (SCRIPT, ' '.join(arguments), run.stderr))
+    return run.stdout
+
+
+def prerequisites(database):
+    """Each target's prerequisites, by target, from make's database."""
+    rules = {}
+    for line in database.splitlines():
+        match = RULE.match(line)
+        if match:
+            rules.setdefault(match.group(1), set()).update(match.group(2).split())
+    return rules
+
+
+def makefile_prerequisites():
+    run = subprocess.run(['make', '-pq', '-C', FIRMWARE, '%s=' % IMAGE], capture_output=True, text=True,
+                         env=make_environment())
+    if run.returncode not in DATABASE_STATUSES:
+        sys.exit('%s: make -pq failed:\n%s' % (SCRIPT, run.stderr))
+    return prerequisites(run.stdout)
+
+
+def make_commands(run):
+    """The make commands of a step's run, each its options, targets and
+    variables; none naming another Makefile or folder."""
+    for command in COMMAND_SEPARATORS.split(run):
+        words = shlex.split(command)
+        if not words or words[0] != 'make' or OTHER_MAKEFILE_OPTIONS & set(words):
+            continue
+        assignments = dict(word.split('=', 1) for word in words[1:] if '=' in word and not word.startswith('-'))
+        targets = [word for word in words[1:] if '=' not in word and not word.startswith('-')]
+        yield targets, assignments
+
+
+def matrix_images(key, job, jobs, make):
+    """The images of a job's matrix key, from the make command that gives
+    the job output it reads."""
+    source = ((job.get('strategy') or {}).get('matrix') or {}).get(key, '')
+    needs = NEEDS_OUTPUT.match(source)
+    if not needs:
+        raise WorkflowError('matrix %s: not another job\'s output: %s' % (key, source))
+    other = jobs.get(needs.group(1)) or {}
+    output = STEP_OUTPUT.match((other.get('outputs') or {}).get(needs.group(2), ''))
+    if not output:
+        raise WorkflowError('job %s output %s: not a step\'s' % (needs.group(1), needs.group(2)))
+    steps = [step for step in other.get('steps') or [] if isinstance(step, dict) and step.get('id') == output.group(1)]
+    found = [re.search(MAKE_OUTPUT % re.escape(output.group(2)), step.get('run') or '') for step in steps]
+    found = [match for match in found if match]
+    if len(found) != 1:
+        raise WorkflowError('job %s step %s: no one make command giving %s'
+                        % (needs.group(1), output.group(1), output.group(2)))
+    return set(json.loads(make(shlex.split(found[0].group(1))[1:])))
+
+
+def step_images(value, job, jobs, make):
+    """The images an IMAGE value of a step runs for: EVERY where empty."""
+    if not value:
+        return EVERY
+    matrix = MATRIX_VALUE.match(value)
+    if matrix:
+        return matrix_images(matrix.group(1), job, jobs, make)
+    if not IMAGE_NAME.match(value):
+        raise WorkflowError('%s=%s: not an image, empty or a matrix value' % (IMAGE, value))
+    return {value}
+
+
+def merge(held, images):
+    """Two sets of images run, either EVERY, as one."""
+    return EVERY if EVERY in (held, images) else held | images
+
+
+def workflow_runs(workflow, make):
+    """The targets the workflow's steps run, each with the images it runs
+    for, EVERY where a step runs the Makefile's list."""
+    jobs = (workflow or {}).get('jobs') or {}
+    runs = {}
+    for job in jobs.values():
+        job_environment = job.get('env') or {}
+        for step in job.get('steps') or []:
+            if not isinstance(step, dict) or not step.get('run'):
+                continue
+            environment = {**job_environment, **(step.get('env') or {})}
+            for targets, assignments in make_commands(step['run']):
+                image = assignments.get(IMAGE, environment.get(IMAGE, ''))
+                if IMAGE_REFERENCE.match(image):
+                    image = environment.get(IMAGE, '')
+                images = step_images(image, job, jobs, make)
+                for target in targets:
+                    runs[target] = merge(runs.get(target, set()), images)
+    return runs
+
+
+def unrun(checks, covered, runs, rules, variables):
+    """Each image a check holds that the workflow does not run it for,
+    as (target, image): a check run once is run by a step running it or
+    a target it is a prerequisite of, or for an image by a step running
+    the target its RUN_BY variable names for the image."""
+    reached, pending = set(), [target for target in runs]
+    while pending:
+        target = pending.pop()
+        if target not in reached:
+            reached.add(target)
+            pending += rules.get(target, ())
+    missing = []
+    for check, images in zip(checks, covered):
+        if check.images == GROUP:
+            held = runs.get(check.target, set())
+        elif check.target in reached:
+            held = EVERY
+        else:
+            held = set()
+            for target in variables.get(RUN_BY + check.target, []):
+                held = merge(held, runs.get(target, set()))
+        left = set() if held == EVERY else images - held
+        missing += [(check.target, image) for image in sorted(left)]
+    return missing
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--write', action='store_true', help='rewrite the table in the documents')
@@ -211,6 +392,12 @@ def main():
     covered, faults = coverage(CHECKS, variables, sharing_images)
     if faults:
         sys.exit('\n'.join('%s: %s' % (SCRIPT, fault) for fault in faults))
+    try:
+        runs = workflow_runs(yaml.safe_load((ROOT / WORKFLOW).read_text()), run_make)
+    except WorkflowError as error:
+        sys.exit('%s: %s: %s' % (SCRIPT, WORKFLOW, error))
+    faults += ['%s: no step runs %s for %s' % (WORKFLOW, target, image)
+               for target, image in unrun(CHECKS, covered, runs, makefile_prerequisites(), variables)]
     body = table(CHECKS, covered, sorted(variables[IMAGES]))
     texts = documents.Documents()
     drifted, tables = [], 0

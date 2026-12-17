@@ -105,8 +105,8 @@ pub const PLACE: Position = position(
 /// its second the epoch lies, is its holder's to give with the time, as
 /// the time is: the vectors' and the host feed's put the epoch on the
 /// second, at zero, unless they are told another place in it.  A real
-/// VP's is not zero (`docs/firmware/gps.md`, "The fields"); a made-up
-/// sky's epoch is where its holder says.  The exceptions tables name it
+/// VP's is not zero (`docs/firmware/gps.md`, "What a real VP does"); a
+/// made-up sky's epoch is where its holder says.  The exceptions tables name it
 /// `fake receiver`, for the vectors and the host feed alike.
 pub const DECLARATION: Declaration = Declaration {
     name: "fake receiver",

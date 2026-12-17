@@ -4387,7 +4387,7 @@ IMAGE_GIVEN_CASES = {
     # gps_request_build on its own codes; and its log_event, which logs
     # by a code (LOG_EVENT_CASES)
     "z3805a-1.01.03": {
-        "console_port_read": console_port_read_line_cases("sci_scpi_input", "duartb.read_errors"),
+        "console_port_read": console_port_read_line_cases("scpi_input", "duartb.read_errors"),
         **validator_cases(0x34174, 0x34DA4, 0x34D9C),
         "gps_request_build": GPS_REQUEST_BUILD_CASES_Z3805A_1_01_03,
         "log_event": LOG_EVENT_CASES,

@@ -42,25 +42,25 @@ int16_t console_port_read(void) {
   }
   uint8_t errors = 0;
 
-  if (sci_scpi_input_next > sci_scpi_input_end) {
+  if (scpi_input_next > scpi_input_end) {
     if (scpi_prompt_enabled != 0) {
       console_write(scpi_prompt_text);
     }
-    sci_scpi_input_next = scpi_input_line;
-    sci_scpi_input_end =
+    scpi_input_next = scpi_input_line;
+    scpi_input_end =
         scpi_input_line +
         console_read(scpi_input_line, sizeof scpi_input_line - 1, &errors);
   }
   int16_t character;
 
   if (errors == 0) {
-    character = *sci_scpi_input_next++;
+    character = *scpi_input_next++;
     if (character == 0) {
       character = SCPI_PORT_END;
     }
   } else {
-    sci_scpi_input_end = scpi_input_line;
-    sci_scpi_input_next = scpi_input_line + 1;
+    scpi_input_end = scpi_input_line;
+    scpi_input_next = scpi_input_line + 1;
     scpi_input_line[0] = 0;
     character = SCPI_PORT_END;
     port_report_errors(SCPI_PORT_DUART_B, errors);
@@ -95,7 +95,7 @@ void port_update_rqs(uint8_t* status_byte, uint8_t enable, char port) {
 /* Opens the port's session; its port object, or null for another port
  * (0x2a5e8). */
 scpi_port* port_session_init(char port) {
-  return port == SCPI_PORT_DUART_B ? sci_scpi_session_init() : NULL;
+  return port == SCPI_PORT_DUART_B ? scpi_session_init() : NULL;
 }
 
 /* The port's object, the console's for port 2, DUART B's, or null for
@@ -153,19 +153,19 @@ int32_t scpi_format_response(scpi_port* output, scpi_response_item* items,
 /* Clears the session's input and the console's echo count, sets the
  * receive errors port_report_errors reports, channel B's status bits,
  * opens the port and prompts; the console's port object (0x2a21e). */
-scpi_port* sci_scpi_session_init(void) {
+scpi_port* scpi_session_init(void) {
   scpi_echo_length[0] = 0;
-  sci_scpi_error_reports[0].mask = SCPI_CONSOLE_BREAK_OR_FRAMING;
-  sci_scpi_error_reports[1].mask = SCPI_CONSOLE_OVERRUN;
-  sci_scpi_error_reports[2].mask = SCPI_CONSOLE_PARITY;
-  sci_scpi_error_reports[3].mask = SCPI_CONSOLE_COMMUNICATION;
-  sci_scpi_error_reports[0].condition = STATUS_FRAMING_ERROR;
-  sci_scpi_error_reports[1].condition = STATUS_INPUT_OVERRUN;
-  sci_scpi_error_reports[2].condition = STATUS_PARITY_ERROR;
-  sci_scpi_error_reports[3].condition = STATUS_COMMUNICATION_ERROR;
+  port_error_reports[0].mask = SCPI_CONSOLE_BREAK_OR_FRAMING;
+  port_error_reports[1].mask = SCPI_CONSOLE_OVERRUN;
+  port_error_reports[2].mask = SCPI_CONSOLE_PARITY;
+  port_error_reports[3].mask = SCPI_CONSOLE_COMMUNICATION;
+  port_error_reports[0].condition = STATUS_FRAMING_ERROR;
+  port_error_reports[1].condition = STATUS_INPUT_OVERRUN;
+  port_error_reports[2].condition = STATUS_PARITY_ERROR;
+  port_error_reports[3].condition = STATUS_COMMUNICATION_ERROR;
   scpi_input_repeat = 0;
-  sci_scpi_input_end = scpi_input_line;
-  sci_scpi_input_next = scpi_input_line;
+  scpi_input_end = scpi_input_line;
+  scpi_input_next = scpi_input_line;
   scpi_input_line[0] = 0;
   scpi_port_open();
   scpi_prompt(0);
@@ -183,7 +183,7 @@ uint32_t port_status_report(char port, int16_t code) {
   return port - SCPI_PORT_DUART_B;
 }
 
-/* For port 2, reports the condition of each of sci_scpi_error_reports'
+/* For port 2, reports the condition of each of port_error_reports'
  * entries whose mask the receive status has a bit of; returns what the
  * last entry leaves in D0, its report's result or 0, and for another
  * port the port less 2, as port_status_report (0x2a53a). */
@@ -192,12 +192,11 @@ uint32_t port_report_errors(char port, uint8_t status) {
 
   if (port == SCPI_PORT_DUART_B) {
     for (uint8_t index = 0;
-         index < sizeof sci_scpi_error_reports / sizeof *sci_scpi_error_reports;
+         index < sizeof port_error_reports / sizeof *port_error_reports;
          index++) {
       result = 0;
-      if ((sci_scpi_error_reports[index].mask & status) != 0) {
-        result =
-            port_status_report(port, sci_scpi_error_reports[index].condition);
+      if ((port_error_reports[index].mask & status) != 0) {
+        result = port_status_report(port, port_error_reports[index].condition);
       }
     }
   }

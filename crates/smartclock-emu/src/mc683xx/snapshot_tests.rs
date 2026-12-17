@@ -9,6 +9,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use mc683xx_board::time::Time;
+use mc683xx_target::Address;
+use mc683xx_target::FunctionCode;
+use mc683xx_target::Size;
 
 use super::Error;
 use super::Run;
@@ -27,6 +30,8 @@ use crate::host::Unserved;
 
 /// The 58503A's image, whose board file has no SCI.
 const HP58503A: &str = "third_party/firmware/images/58503a-3704.bin";
+/// The Z3816A's image, whose host port is the SCI.
+const Z3816A: &str = "third_party/firmware/images/z3816a-4001.bin";
 
 /// Where the runs save, board seconds since the run's start: the
 /// firmware booted and the synthetic engine heard, and later.
@@ -264,4 +269,63 @@ fn the_58503a_saved_locked_goes_on_as_it_was() {
     for path in [saved_script, restored_script] {
         let _ = std::fs::remove_file(path);
     }
+}
+
+/// The Z3816A's SCI held in break by a script, the hand-modeled design
+/// in place of its board file's LCA model, which does not save: a save
+/// is refused while the break is held, and one taken at its release,
+/// the SCI still receiving the break given ahead of it, goes on in a
+/// fresh `Run` as the run saved does, to the byte at the end.
+#[test]
+fn a_run_saved_in_a_break_on_the_sci_goes_on_as_it_was() {
+    const BREAK: &str = "at 16\nbreak 0.2\n";
+    const AFTER: &str = "at 18\nsend *IDN?\n";
+    const HELD: f64 = 16.1;
+    const RELEASED: f64 = 16.201;
+    const END: f64 = 20.0;
+    let held = |name: &str, steps: &str| {
+        let mut config = savable(Z3816A, name);
+        config.fpga_design = Some("unmodeled".to_owned());
+        config.time_code_off = true;
+        scripted(config, name, steps)
+    };
+    let (config, saved_script) = held("snapshot-break", &format!("{BREAK}{AFTER}"));
+    let mut run = start(config);
+    run.step_until(Some(Time::from_secs_f64(HELD)))
+        .expect("a step");
+    assert!(
+        matches!(run.save(), Err(SnapshotError::Busy(_))),
+        "saved while held"
+    );
+    run.step_until(Some(Time::from_secs_f64(RELEASED)))
+        .expect("a step");
+    let status = sci_status(&mut run);
+    assert_ne!(status & SCSR_RAF, 0, "the break over: {status:#06x}");
+    assert_eq!(status & SCSR_IDLE, 0, "idle: {status:#06x}");
+    let at_save = run.save().expect("saved");
+    let at_end = saved_at(&mut run, END);
+    let (config, restored_script) = held("snapshot-break-restored", AFTER);
+    let mut restored = restore(config, &at_save).expect("restored");
+    assert_eq!(sci_status(&mut restored), status);
+    assert_eq!(saved_at(&mut restored, END), at_end);
+    for path in [saved_script, restored_script] {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// SCSR, from the chip's module base, and its RAF and IDLE (MC68331UM
+/// D.4.6).
+const SCSR: u32 = 0xc0c;
+const SCSR_RAF: u16 = 1 << 5;
+const SCSR_IDLE: u16 = 1 << 4;
+
+/// `run`'s SCSR as the firmware would read it.
+fn sci_status(run: &mut Run) -> u16 {
+    let live = run.runner.as_mut().expect("running").live();
+    let chip = live.board().chip();
+    let address = Address(chip.sim().module_base().0 + SCSR);
+    let value = chip
+        .peek(address, Size::Word, FunctionCode::SupervisorData)
+        .expect("peeked");
+    u16::try_from(value).expect("a word")
 }

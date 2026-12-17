@@ -102,6 +102,11 @@ const SHAPES: &[(&str, u32, &str)] = &[
         "caf9f95b57c7ecb82b6f66036af528db264a89b746cd976725c0fbf3d05cd9f4",
     ),
     (
+        "ocxo",
+        1,
+        "d7fcd827ba0908e02f4302ac69786cac842f734f51b3467102472de4f42d7c64",
+    ),
+    (
         "pps-buffers",
         1,
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

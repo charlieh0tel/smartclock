@@ -281,7 +281,6 @@ mod tests {
     use super::register_own;
     use crate::board::parameters::oncore::START;
     use crate::board::participants::GPS_TYPES;
-    use crate::board::participants::OCXO;
     use crate::board::snapshot;
     use crate::board::system_clock::test_base;
     use crate::board::system_clock::test_drive;
@@ -649,10 +648,9 @@ mod tests {
     const GPS_START: &str = "2026-10-22T12:00:00Z";
 
     /// On every hand-modeled board each of smartclock's parts saves but
-    /// the OCXO and the GPS engine, so a whole board's save refuses,
-    /// naming the first of them.
+    /// the GPS engine, so a whole board's save refuses, naming it.
     #[test]
-    fn a_hand_modeled_boards_save_refuses_for_its_ocxo_and_gps_engine() {
+    fn a_hand_modeled_boards_save_refuses_for_its_gps_engine() {
         let mut all = Registry::with_builtins();
         register_all(&mut all).expect("registered");
         let mut own = Registry::new();
@@ -684,10 +682,10 @@ mod tests {
                 .collect();
             let expected: Vec<&str> = devices
                 .iter()
-                .filter(|(_, kind, _)| *kind == OCXO || GPS_TYPES.contains(kind))
+                .filter(|(_, kind, _)| GPS_TYPES.contains(kind))
                 .map(|(device, _, _)| *device)
                 .collect();
-            assert_eq!(expected.len(), 2, "{name}: an OCXO and a GPS engine");
+            assert_eq!(expected.len(), 1, "{name}: a GPS engine");
             assert_eq!(refusing, expected, "{name}");
             let board = Board::<Mc68331>::load(&description, &all, &environment())
                 .unwrap_or_else(|error| panic!("{name}: {error}"));

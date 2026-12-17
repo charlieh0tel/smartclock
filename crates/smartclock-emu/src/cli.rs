@@ -225,6 +225,21 @@ mod tests {
         }
     }
 
+    /// `--gps-change` is given once a change, in order; one it cannot
+    /// read is refused by name.
+    #[test]
+    fn gps_change_gives_the_changes_in_order() {
+        let given =
+            config(&["--gps-change", "set=3 at=60", "--gps-change", "fix=none"]).expect("a run");
+        assert_eq!(
+            given.synthetic.changes,
+            ["set=3 at=60", "fix=none"].map(|text| text.parse().expect("a change"))
+        );
+        let parsed = Cli::try_parse_from(["smartclock-emu", "image.bin", "--gps-change", "set=33"]);
+        let error = parsed.map(|_| ()).expect_err("refused").to_string();
+        assert!(error.contains("--gps-change"), "{error}");
+    }
+
     /// The command line's defaults are a run's own.
     #[test]
     fn the_command_lines_defaults_are_a_runs() {

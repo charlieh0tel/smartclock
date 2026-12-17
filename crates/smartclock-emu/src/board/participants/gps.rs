@@ -47,6 +47,8 @@ use crate::gps::engine::EngineError;
 use crate::gps::engine::Synthetic;
 use crate::gps::range;
 use crate::gps::range::RangeError;
+use crate::gps::scenario::ChangeError;
+use crate::gps::scenario::GpsChange;
 use crate::gps::sky;
 use crate::gps::sky::FIRMWARE_DEFAULT;
 use crate::line::Line;
@@ -335,6 +337,23 @@ pub(crate) fn set_antenna(board: &mut Board<Mc68331>, name: &str, connected: boo
         .ok()
         .map(|mut part| part.engine.set_antenna(connected))
         .is_some()
+}
+
+/// `board`'s synthetic GPS engine's sky, the part `name`'s, changed by
+/// `changes` on a run that started at UTC `run_start`
+/// (`Synthetic::set_changes`): whether the board has the engine.
+pub(crate) fn set_changes(
+    board: &mut Board<Mc68331>,
+    name: &str,
+    run_start: jiff::Timestamp,
+    changes: &[GpsChange],
+) -> Result<bool, ChangeError> {
+    board
+        .peripheral_mut::<GpsPart>(name)
+        .ok()
+        .map(|mut part| part.engine.set_changes(run_start, changes))
+        .transpose()
+        .map(|set| set.is_some())
 }
 
 /// Puts `bytes` on `board`'s synthetic GPS engine's line to the

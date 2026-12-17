@@ -61,6 +61,7 @@ use smartclock::http::ServeError;
 use crate::config::RunConfig;
 use crate::files::Files;
 use crate::gps::range::OutsideError;
+use crate::gps::scenario::ChangeError;
 use crate::host::HostError;
 use crate::host::Ports;
 use crate::panel::state::Drawing;
@@ -188,6 +189,9 @@ pub enum Error {
     /// The synthetic engine's start, a power cycle on, past its dates.
     #[error(transparent)]
     Start(#[from] jiff::Error),
+    /// The synthetic engine's sky's changes not ones it takes.
+    #[error(transparent)]
+    GpsChange(#[from] ChangeError),
     /// A count past what a parameter holds.
     #[error(transparent)]
     Count(#[from] std::num::TryFromIntError),

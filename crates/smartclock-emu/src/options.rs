@@ -21,6 +21,7 @@ use crate::config::TraceConfig;
 use crate::config::Traced;
 use crate::gps::GPS_LESS_UTC;
 use crate::gps::range;
+use crate::gps::scenario::GpsChange;
 use crate::gps::sky::CENTIMETERS_PER_METER;
 use crate::gps::sky::FIRMWARE_DEFAULT;
 use crate::gps::sky::MAS_PER_DEGREE;
@@ -88,6 +89,16 @@ pub struct RunOptions {
         value_parser = clap::value_parser!(i8).range(0..)
     )]
     gps_leap_seconds: i8,
+    /// With `--core mc683xx`, a change to the synthetic engine's sky
+    /// and when it first shows, `CHANGE [at=SECONDS|at=RFC3339]`: a
+    /// leap second, `leap=MIDNIGHT[,insert|,remove]`, announced then; a
+    /// step of its clock, `step=SECONDS`; its fix, `fix=none|2d|3d`; a
+    /// satellite's signal, `signal=PRN|all:DBHZ|none|sky`; a satellite
+    /// setting, `set=PRN`; from the run's start without `at=`
+    /// (docs/emulator.md, "Changes to the sky").  May be given more
+    /// than once.
+    #[arg(long, value_name = "CHANGE")]
+    gps_change: Vec<GpsChange>,
     /// The seed of the board's modeled noise, the ADC's readings and the
     /// oscillator's: the same seed gives the same noise.
     #[arg(long, default_value_t = NOISE_SEED)]
@@ -190,6 +201,7 @@ impl RunOptions {
         config.synthetic.longitude = self.gps_longitude;
         config.synthetic.height = self.gps_height;
         config.synthetic.leap_seconds = self.gps_leap_seconds;
+        config.synthetic.changes = self.gps_change;
         config.indicators = self.indicators;
         config.seed = self.seed;
         config.ocxo = OcxoTerms {

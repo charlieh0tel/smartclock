@@ -19,12 +19,17 @@ use smartclock_gps::engine::saved::CONFIGURATION_58503A;
 use smartclock_gps::oncore::MessageId;
 use smartclock_gps::oncore::OVERHEAD;
 use smartclock_gps::oncore::encode as encode_into;
+use smartclock_gps::record::Record;
 use smartclock_gps::record::field::FieldSet;
 use smartclock_gps::record::field::RecordField;
 use smartclock_gps::record::field::UNFILLED;
 use smartclock_gps::record::field::changed;
 use smartclock_gps::source::fake_receiver::DECLARATION;
+use smartclock_gps::time::GpsSeconds;
+use smartclock_gps::time::UnixSeconds;
+use smartclock_gps::units::DecibelHertz;
 use smartclock_gps::units::Nanoseconds;
+use smartclock_gps::units::Prn;
 use smartclock_gps::units::Seconds;
 
 use super::B1121;
@@ -48,6 +53,8 @@ use super::Pulse;
 use super::UT_PLUS;
 use super::engine::EngineError;
 use super::engine::Synthetic;
+use super::scenario::ChangeError;
+use super::scenario::GpsChange;
 use super::sky::FIRMWARE_DEFAULT;
 use super::sky::Sky;
 use crate::board::time::CPU_HZ;
@@ -805,4 +812,200 @@ fn each_engine_names_its_family_and_its_protocol() {
             if furuno { NMEA } else { MOTOROLA_BINARY }
         );
     }
+}
+
+/// `--gps-change`'s, each read as the option reads it.
+fn changes(texts: &[&str]) -> Vec<GpsChange> {
+    texts
+        .iter()
+        .map(|text| {
+            text.parse()
+                .unwrap_or_else(|error| panic!("{text}: {error}"))
+        })
+        .collect()
+}
+
+/// The 58503A's engine's sky from `seconds` after `START`, the run's
+/// start, as a power cycle then makes it, changed by `texts`.
+fn changed_sky(seconds: i64, texts: &[&str]) -> Result<Sky, ChangeError> {
+    let config = config(GPS_LESS_UTC, &B4121);
+    let mut sky = Sky::new(
+        config.position,
+        Timestamp::from_second(START + seconds).expect("a time"),
+        config.leap_seconds,
+    )
+    .expect("a sky");
+    sky.set_changes(config.start, &changes(texts))?;
+    Ok(sky)
+}
+
+/// Second `n`'s record of `sky`, under an eight-channel VP's settings
+/// at power-up: navigating, not holding its position.
+fn record_of(sky: &Sky, n: u64) -> Record {
+    let settings = Engine::new(&VP_EIGHT, Options::DEFAULT)
+        .expect("an engine")
+        .settings();
+    sky.record(n, &settings)
+}
+
+fn prn(id: u8) -> Prn {
+    Prn::new(id).expect("a PRN")
+}
+
+/// With no change the sky is the fixed one; a change shows from its
+/// second, and not before.
+#[test]
+fn a_change_shows_from_its_second_and_not_before() {
+    let fixed = changed_sky(0, &[]).expect("a sky");
+    let changed = changed_sky(0, &["set=3 at=10", "signal=4:none at=20"]).expect("a sky");
+    for n in 0..10 {
+        assert_eq!(record_of(&changed, n), record_of(&fixed, n), "{n}");
+    }
+    assert!(record_of(&changed, 10).satellites.get(prn(3)).is_none());
+    assert!(
+        record_of(&changed, 19)
+            .satellites
+            .get(prn(4))
+            .is_some_and(|satellite| satellite.used)
+    );
+    let lost = record_of(&changed, 20);
+    let four = lost.satellites.get(prn(4)).expect("PRN 4");
+    assert_eq!((four.signal, four.used), (None, false));
+}
+
+/// A change is placed on the run's seconds, not the power-up's: after
+/// a power cycle 100 s in, the sky is the one the run would have had.
+#[test]
+fn a_change_is_placed_on_the_runs_seconds_across_a_power_cycle() {
+    const POWER_CYCLE: u64 = 100;
+    let texts = ["set=3 at=50", "step=-5 at=120", "signal=all:none at=130"];
+    let run = changed_sky(0, &texts).expect("a sky");
+    let later = changed_sky(POWER_CYCLE.cast_signed(), &texts).expect("a sky");
+    for n in 0..60 {
+        assert_eq!(
+            record_of(&later, n),
+            record_of(&run, POWER_CYCLE + n),
+            "{n}"
+        );
+    }
+}
+
+/// A leap second announced at its second and inserted at the end of
+/// the day; a step of the engine's clock moves its time.
+#[test]
+fn a_leap_second_and_a_step_change_the_engines_time() {
+    /// START, 2026-10-22T12:00:00Z, to the next midnight, where the
+    /// leap second ends the day.
+    const MIDNIGHT: u64 = 12 * 3600;
+    /// The step's second, after the leap's.
+    const STEP: u64 = MIDNIGHT + 10;
+    let step = format!("step=7 at={STEP}");
+    let sky = changed_sky(0, &["leap=2026-10-23T00:00:00Z at=30", &step]).expect("a sky");
+    assert_eq!(record_of(&sky, 29).leap, None);
+    let announced = record_of(&sky, 30);
+    let leap = announced.leap.expect("the leap second");
+    assert!(leap.pending(announced.time.expect("a time").seconds));
+    assert_eq!(announced.utc_offset, Some(Seconds(GPS_LESS_UTC)));
+    let after = record_of(&sky, MIDNIGHT + 1);
+    assert_eq!(after.utc_offset, Some(Seconds(GPS_LESS_UTC + 1)));
+    let start = GpsSeconds::from_utc(
+        UnixSeconds::from_epoch(Seconds(START)),
+        Seconds(GPS_LESS_UTC),
+    )
+    .expect("a GPS time");
+    let gps = |n: u64| record_of(&sky, n).time.expect("a time").seconds;
+    assert_eq!(
+        gps(MIDNIGHT + 9),
+        start + Seconds((MIDNIGHT + 9).cast_signed())
+    );
+    assert_eq!(
+        gps(MIDNIGHT + 10),
+        start + Seconds((MIDNIGHT + 17).cast_signed())
+    );
+}
+
+/// A later second has the last word, whatever the command line's order.
+#[test]
+fn a_later_change_has_the_last_word_whatever_the_order_given() {
+    let sky = changed_sky(0, &["signal=3:none at=20", "signal=3:30 at=10"]).expect("a sky");
+    let signal = |n| {
+        record_of(&sky, n)
+            .satellites
+            .get(prn(3))
+            .expect("PRN 3")
+            .signal
+    };
+    assert_eq!(signal(15), Some(DecibelHertz(30)));
+    assert_eq!(signal(20), None);
+    let back = changed_sky(0, &["signal=all:none at=10", "signal=all:sky at=20"]).expect("a sky");
+    assert_eq!(
+        record_of(&back, 20),
+        record_of(&changed_sky(0, &[]).expect("a sky"), 20)
+    );
+}
+
+/// Changes that cannot be made together are refused, naming the one at
+/// fault by its place among the options.
+#[test]
+fn changes_that_cannot_be_are_refused_naming_the_change() {
+    for (texts, expected) in [
+        (
+            &["set=3", "set=4 at=2026-10-22T11:59:59Z"][..],
+            ChangeError::BeforeStart { change: 2 },
+        ),
+        (
+            &["leap=2026-10-23T00:00:00Z at=2026-10-23T00:00:00Z"],
+            ChangeError::LeapNotAhead { change: 1 },
+        ),
+        (
+            &["leap=2026-10-21T00:00:00Z"],
+            ChangeError::LeapNotAhead { change: 1 },
+        ),
+        (
+            &["leap=2026-10-23T00:00:00Z", "leap=2026-10-24T00:00:00Z"],
+            ChangeError::TwoLeaps {
+                first: 1,
+                change: 2,
+            },
+        ),
+        (
+            &["signal=4:none at=20", "set=4 at=10"],
+            ChangeError::AfterSet { change: 1, prn: 4 },
+        ),
+    ] {
+        assert_eq!(changed_sky(0, texts).err(), Some(expected), "{texts:?}");
+    }
+    let Err(ChangeError::NotInSky { change, prn, sky }) = changed_sky(0, &["set=12"]) else {
+        panic!("not refused");
+    };
+    assert_eq!((change, prn), (1, 12));
+    assert_eq!(sky, "3, 4, 31, 26, 16, 28, 6, 9");
+}
+
+/// The antenna control acts over the changes: off, nothing is heard,
+/// whatever they say; on again, the sky is what they make it then.
+#[cfg(feature = "mc683xx")]
+#[test]
+fn the_antenna_control_acts_over_the_changes() {
+    // @@Ba's tracked count, as `a_disconnected_antenna_...` reads it
+    const TRACKED: usize = 4 + 3 + 4 + 16 + 6 + 2;
+    let tracked = |bench: &mut Bench| {
+        let messages = split(&bench.wait(Cycles(CPU_HZ)));
+        body(&messages[0])[TRACKED]
+    };
+    let mut bench = fixing();
+    bench
+        .engine
+        .set_changes(
+            Timestamp::from_second(START).expect("a time"),
+            &changes(&["set=3 at=5"]),
+        )
+        .expect("changed");
+    assert_eq!(tracked(&mut bench), 6);
+    bench.engine.set_antenna(false);
+    for _ in 0..5 {
+        assert_eq!(tracked(&mut bench), 0);
+    }
+    bench.engine.set_antenna(true);
+    assert_eq!(tracked(&mut bench), 5, "PRN 3 has set meanwhile");
 }

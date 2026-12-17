@@ -16,9 +16,9 @@ import unittest
 import yaml
 
 from image_checks import WORKFLOW as WORKFLOW_PATH
-from image_checks import (ABSENT, CHECKS, EVERY, GROUPS, IMAGES, ONCE_TARGETS, ROOT, SHARING, YES, Check, WorkflowError,
-                          coverage, fill, makefile_variables, prerequisites, read_variables, run_make, table, unrun,
-                          wanted, workflow_runs)
+from image_checks import (ABSENT, CHECKS, EVERY, GROUPS, IMAGE, IMAGES, ONCE_TARGETS, ROOT, RUN_BY, SHARING, YES,
+                          Check, WorkflowError, coverage, dry_run, fill, makefile_variables, prerequisites,
+                          read_variables, run_by_unheld, run_make, table, unrun, wanted, workflow_runs)
 
 FIRST, SECOND = 'z3805a-3543b', '58503a-3704'
 VARIABLES = {
@@ -114,6 +114,14 @@ class Makefile(unittest.TestCase):
     def test_workflow_runs(self):
         runs = workflow_runs(yaml.safe_load((ROOT / WORKFLOW_PATH).read_text()), run_make)
         self.assertIn('check-types', runs)
+
+    def test_run_by_held(self):
+        variables = makefile_variables(wanted(CHECKS))
+        covered, _ = coverage(CHECKS, variables, no_sharing)
+        for check, images in zip(CHECKS, covered):
+            for by in variables.get(RUN_BY + check.target, []):
+                outputs = {image: dry_run(['%s=%s' % (IMAGE, image), by]) for image in images}
+                self.assertEqual(run_by_unheld(dry_run(['%s=' % IMAGE, check.target]), outputs), [])
 
 
 WORKFLOW = """
@@ -217,6 +225,35 @@ class Unrun(unittest.TestCase):
         variables = {**VARIABLES, 'RUN_BY_check-libc': ['check-common']}
         _, faults = coverage((Check('check-libc', 'libc', 'LIBC_IMAGE'),), variables, no_sharing)
         self.assertEqual(len(faults), 1)
+
+
+CHECK_OUTPUT = ('status=0; python3 figures.py --image %s work/%s/report.txt || status=1; '
+                'python3 figures.py --image %s work/%s/report.txt || status=1; \\\nexit $status\n'
+                % (FIRST, FIRST, SECOND, SECOND))
+
+
+def by_output(image):
+    """A target's make -n output for image: the figures' command
+    continued on a second line."""
+    return ('mkdir -p work/{0}\nfunction_check.py {0} | tee work/{0}/report.txt\n'
+            'python3 figures.py --image {0} \\\n\twork/{0}/report.txt\n').format(image)
+
+
+class RunByUnheld(unittest.TestCase):
+    def test_held(self):
+        self.assertEqual(run_by_unheld(CHECK_OUTPUT, {FIRST: by_output(FIRST), SECOND: by_output(SECOND)}), [])
+
+    def test_command_missing(self):
+        lacking = by_output(SECOND).replace('python3 figures.py', 'python3 other.py')
+        self.assertEqual(run_by_unheld(CHECK_OUTPUT, {SECOND: lacking}),
+                         [(SECOND, 'python3 figures.py --image %s work/%s/report.txt' % (SECOND, SECOND))])
+
+    def test_another_image_command(self):
+        self.assertEqual(len(run_by_unheld(CHECK_OUTPUT, {FIRST: by_output(SECOND)})), 1)
+
+    def test_check_names_none(self):
+        self.assertEqual(run_by_unheld(CHECK_OUTPUT, {'z3816a-4001': by_output('z3816a-4001')}),
+                         [('z3816a-4001', None)])
 
 
 if __name__ == '__main__':

@@ -34,7 +34,9 @@ IMAGE named on its command line, in its job's or its own env, or
 taken from its job's matrix, whose list a make command of another job
 gives; a target run once must run in a step, or be a prerequisite of
 one's, the Makefile's database says which, or, for an image, run in a
-step running the target of an image's its RUN_BY variable names.
+step running the target of an image's its RUN_BY variable names, whose
+make -n for each image must print every command make -n of the check
+prints naming the image.
 """
 
 import argparse
@@ -99,6 +101,8 @@ IMAGE = 'IMAGE'
 # The prefix of the variable naming, for a check run once, the target
 # of an image's whose recipe runs the check for its image too.
 RUN_BY = 'RUN_BY_'
+# make -n's printed line continued on the next.
+CONTINUATION = re.compile(r'\\\n')
 # A workflow's run commands' separators, and a make command's options
 # naming another Makefile or folder, whose steps are not the firmware's.
 COMMAND_SEPARATORS = re.compile(r'&&|\|\||;')
@@ -288,6 +292,41 @@ def makefile_prerequisites():
     return prerequisites(run.stdout)
 
 
+def dry_run(arguments):
+    """What the firmware Makefile's recipes for arguments would run,
+    printed by make -n."""
+    return run_make(['-n', '-s', '--no-print-directory', '-C', str(FIRMWARE), *arguments])
+
+
+def shell_commands(output):
+    """make -n's output as commands, each split at the shell's
+    separators, its whitespace collapsed."""
+    return [' '.join(command.split()) for line in CONTINUATION.sub(' ', output).splitlines()
+            for command in COMMAND_SEPARATORS.split(line) if command.strip()]
+
+
+def naming(commands, image):
+    """The commands naming image as a word of its own."""
+    pattern = re.compile(r'(?<![\w.-])%s(?![\w.-])' % re.escape(image))
+    return [command for command in commands if pattern.search(command)]
+
+
+def run_by_unheld(check_output, by_outputs):
+    """What a RUN_BY variable's target does not run of its check, for
+    each image of by_outputs, its target's make -n output by image: the
+    image and each command of check_output naming it that its output
+    lacks, or None where check_output names none."""
+    commands = shell_commands(check_output)
+    unheld = []
+    for image, output in by_outputs.items():
+        wanted_commands = naming(commands, image)
+        held = set(shell_commands(output))
+        unheld += [(image, command) for command in wanted_commands if command not in held]
+        if not wanted_commands:
+            unheld.append((image, None))
+    return unheld
+
+
 def make_commands(run):
     """The make commands of a step's run, each its options, targets and
     variables; none naming another Makefile or folder."""
@@ -398,6 +437,15 @@ def main():
         sys.exit('%s: %s: %s' % (SCRIPT, WORKFLOW, error))
     faults += ['%s: no step runs %s for %s' % (WORKFLOW, target, image)
                for target, image in unrun(CHECKS, covered, runs, makefile_prerequisites(), variables)]
+    for check, images in zip(CHECKS, covered):
+        for by in variables.get(RUN_BY + check.target, []):
+            check_output = dry_run(['%s=' % IMAGE, check.target])
+            outputs = {image: dry_run(['%s=%s' % (IMAGE, image), by]) for image in sorted(images)}
+            faults += ['%s%s: make -n %s %s=%s %s' % (RUN_BY, check.target, by, IMAGE, image,
+                                                     'lacks: %s' % command if command else
+                                                     'checked against nothing: make -n %s names no command for it'
+                                                     % check.target)
+                       for image, command in run_by_unheld(check_output, outputs)]
     body = table(CHECKS, covered, sorted(variables[IMAGES]))
     texts = documents.Documents()
     drifted, tables = [], 0

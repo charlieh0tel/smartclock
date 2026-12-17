@@ -495,7 +495,9 @@ report_figures = python3 -I $(ROOT)/tools/firmware/report_figures.py --image $(1
 # report-decompiled checks the image's figures with report_figures right
 # after writing its report, as check-report-figures checks every figured
 # image's.  tools/firmware/image_checks.py reads it: a step running the
-# target for an image runs the check for it.
+# target for an image runs the check for it; and fails unless make -n of
+# the target for each image prints each command make -n of the check
+# prints naming the image.
 RUN_BY_check-report-figures = report-decompiled
 
 # Fail if the documents' figures from each reported or unfinished

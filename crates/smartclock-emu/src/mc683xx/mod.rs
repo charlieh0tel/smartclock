@@ -336,6 +336,18 @@ impl Run {
             .map_or(Ok(()), |runner| runner.set_speed(speed))
     }
 
+    /// How far the board is behind the host's clock reading `wall`, from
+    /// the origin `step_frame`'s readings count from, taken after a
+    /// frame: how long before `wall` the board time the run has come to
+    /// was due at its speed; zero at `Speed::Max`, before the pacing
+    /// starts, and once a step has failed.  Past a second it says so on
+    /// standard error, once a run.
+    pub fn behind(&mut self, wall: Duration) -> Duration {
+        self.runner
+            .as_mut()
+            .map_or(Duration::ZERO, |runner| runner.behind(wall))
+    }
+
     /// The run's speed: real time once a step has failed.
     #[must_use]
     pub fn speed(&self) -> Speed {

@@ -464,10 +464,7 @@ impl Runner {
             Flow::Fail(why) => return Err(Error::Failed(why)),
         }
         let behind = wall.saturating_sub(given);
-        if !runner.side.behind && behind > BEHIND {
-            runner.side.behind = true;
-            behind_note(behind);
-        }
+        runner.side.note_behind(behind);
         let dropped = match (speed, paced) {
             (Speed::Times(factor), Some((at, from))) if !cut_short && !power_cycle => {
                 let due = from + board_at(given.saturating_sub(at), factor);
@@ -476,6 +473,20 @@ impl Runner {
             _ => Duration::ZERO,
         };
         Ok((runner, Step::Running { behind, dropped }))
+    }
+
+    /// How far the board is behind the host's clock reading `wall`,
+    /// taken after a frame: how long before `wall` the board time it
+    /// has come to was due at the run's speed; zero at `Speed::Max`,
+    /// which keeps to no clock, and before the pacing starts.  Said
+    /// once a run, past `BEHIND`.
+    pub(super) fn behind(&mut self, wall: Duration) -> Duration {
+        let behind = match (self.side.config.speed, self.side.paced) {
+            (Speed::Times(_), Some((given, _))) => wall.saturating_sub(given),
+            _ => Duration::ZERO,
+        };
+        self.side.note_behind(behind);
+        behind
     }
 
     /// The run at `speed` from its next frame: the board's pacing
@@ -538,16 +549,20 @@ impl Runner {
     }
 }
 
-/// Says the board is `behind` the host's clock.
-fn behind_note(behind: Duration) {
-    trace::note(format_args!(
-        "the board is {:.1} s behind the wall clock: the host cannot \
-         keep up, and the periodic ticks come late",
-        behind.as_secs_f64()
-    ));
-}
-
 impl Side {
+    /// Says the board is `behind` the host's clock, the first time it is
+    /// past `BEHIND`.
+    fn note_behind(&mut self, behind: Duration) {
+        if !self.behind && behind > BEHIND {
+            self.behind = true;
+            trace::note(format_args!(
+                "the board is {:.1} s behind the wall clock: the host cannot \
+                 keep up, and the periodic ticks come late",
+                behind.as_secs_f64()
+            ));
+        }
+    }
+
     /// The endpoint `name` bound to `line`, its far end framing as
     /// `framing`.
     fn bind(&mut self, name: &'static str, line: Line, framing: Framing) {
@@ -781,6 +796,7 @@ mod tests {
     use crate::config::StopAfter;
     use crate::gps::pulse_faults::PulseFaults;
     use crate::host::Unserved;
+    use crate::run::BEHIND;
     use crate::run::Factor;
     use crate::run::Flow;
     use crate::run::Pacing;
@@ -1080,6 +1096,32 @@ mod tests {
                 2 * step - Duration::from_millis(20)
             )
         );
+        drop(runner);
+        remove_eeprom(&eeprom);
+        let _ = std::fs::remove_file(&script);
+    }
+
+    /// After a frame the board is behind the host's clock by how long
+    /// ago the board time it came to was due, timed end or none, and
+    /// says so once past `BEHIND`; at `Speed::Max` never.
+    #[test]
+    fn a_frame_measures_the_board_behind_the_hosts_clock_after_it() {
+        let (runner, eeprom, script) = scripted("behind", "", Pacing::Wall, four_times());
+        let mut runner = runner;
+        runner.side.until = None;
+        let step = Duration::from_millis(50);
+        assert_eq!(runner.behind(step), Duration::ZERO, "before the pacing");
+        let (runner, _, _) = frame(runner, Duration::ZERO, Span::MAX);
+        let (mut runner, _, _) = frame(runner, step, Span::MAX);
+        assert_eq!(runner.behind(step + FRAME), FRAME);
+        assert!(!runner.side.behind);
+        let late = step + BEHIND + FRAME;
+        assert_eq!(runner.behind(late), BEHIND + FRAME);
+        assert!(runner.side.behind, "said");
+        runner.set_speed(Speed::Max).expect("max");
+        let (runner, _, _) = frame(runner, late, Span::from_millis(1));
+        let (mut runner, _, _) = frame(runner, late, Span::from_millis(1));
+        assert_eq!(runner.behind(late + BEHIND + FRAME), Duration::ZERO);
         drop(runner);
         remove_eeprom(&eeprom);
         let _ = std::fs::remove_file(&script);

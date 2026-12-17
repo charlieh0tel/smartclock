@@ -12,11 +12,13 @@
 /* The console port's object, port_object's for port 2 (0x38ffe). */
 scpi_port* scpi_console_port(void) { return SCPI_CONSOLE_PORT; }
 
-/* Sets scpi_prompt_enabled, port_prompt_set's for port 2 (0x38fec). */
-void scpi_prompt_set(uint8_t enabled) { scpi_prompt_enabled = enabled; }
+/* Sets sci_scpi_prompt_enabled, port_prompt_set's for port 1, the SCI
+ * (0x38fec). */
+void sci_scpi_prompt_set(uint8_t enabled) { sci_scpi_prompt_enabled = enabled; }
 
-/* scpi_prompt_enabled, port_prompt_get's for port 2 (0x38ff6). */
-uint8_t scpi_prompt_get(void) { return scpi_prompt_enabled; }
+/* sci_scpi_prompt_enabled, port_prompt_get's for port 1, the SCI
+ * (0x38ff6). */
+uint8_t sci_scpi_prompt_get(void) { return sci_scpi_prompt_enabled; }
 
 /* The console port's read: the next character of the line, reading a
  * line once the last is used, SCPI_PORT_END for its end or a read
@@ -25,12 +27,12 @@ uint8_t scpi_prompt_get(void) { return scpi_prompt_enabled; }
 int16_t console_port_read(void) {
   if (scpi_input_repeat != 0) {
     scpi_input_repeat = 0;
-    return scpi_last_input;
+    return sci_scpi_last_input;
   }
   uint8_t errors = 0;
 
   if (sci_scpi_input_next > sci_scpi_input_end) {
-    if (scpi_prompt_enabled != 0) {
+    if (sci_scpi_prompt_enabled != 0) {
       console_write(scpi_prompt_text);
     }
     sci_scpi_input_next = sci_scpi_input_line;
@@ -52,7 +54,7 @@ int16_t console_port_read(void) {
     character = SCPI_PORT_END;
     port_report_errors(SCPI_PORT_SCI, errors);
   }
-  scpi_last_input = character;
+  sci_scpi_last_input = character;
   return character;
 }
 
@@ -81,13 +83,13 @@ uint32_t port_report_errors(char port, uint8_t status) {
 
 /* The port's prompt setting; 0 for another port (0x3939e). */
 uint8_t port_prompt_get(char port) {
-  return port == SCPI_PORT_SCI ? scpi_prompt_get() : 0;
+  return port == SCPI_PORT_SCI ? sci_scpi_prompt_get() : 0;
 }
 
 /* Sets the port's prompt setting (0x393c6). */
 void port_prompt_set(char port, uint8_t enabled) {
   if (port == SCPI_PORT_SCI) {
-    scpi_prompt_set(enabled);
+    sci_scpi_prompt_set(enabled);
   }
 }
 
@@ -107,7 +109,7 @@ void scpi_console_putc(scpi_port* port, int32_t character) {
   char text[2] = {character, 0};
 
   console_write(text);
-  scpi_echo_text[sci_scpi_echo_length++] = character;
+  sci_scpi_echo_text[sci_scpi_echo_length++] = character;
 }
 
 /* Prompts again when the status model that changed is the SCPI port's,

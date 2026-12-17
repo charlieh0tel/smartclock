@@ -1134,7 +1134,7 @@ int32_t scpi_query_DIAGnostic_ROSCillator_CURRent(void* parameters,
 
 /* :DIAGnostic:QUERy:RESPonse?: from a source other than 0, the SCI's,
  * which scpi_input_source always gives, the responses echoed since the
- * last command, scpi_echo_text, copied into scpi_echo_response and
+ * last command, sci_scpi_echo_text, copied into sci_scpi_echo_response and
  * NUL-terminated (0x3aeac).  The 58503A 3704's with its test turned
  * round: from source 0 the count, the text and the copy would be A3's,
  * A4's and A2's as the caller left them (docs/firmware/quirks.md). */
@@ -1148,8 +1148,8 @@ int32_t scpi_query_DIAGnostic_QUERy_RESPonse(void* parameters, void* response,
 
   if ((int8_t)scpi_input_source(call->input) != REQUEST_SOURCE_SCPI) {
     length = &sci_scpi_echo_length;
-    echo = scpi_echo_text;
-    copy = scpi_echo_response;
+    echo = sci_scpi_echo_text;
+    copy = sci_scpi_echo_response;
   }
   for (index = 0; index < *length; index++) {
     copy[index] = echo[index];

@@ -192,8 +192,14 @@ struct Side {
     requests: Vec<RunRequest>,
     /// Whether a host's own sequence sets the run's speed, for the page.
     automatic: bool,
-    /// The snapshots asked for and not yet taken: `--save-state`'s.
+    /// The snapshots asked for and not yet taken: `--save-state`'s and
+    /// the script's save steps' taken into it.
     saves: Vec<Due>,
+    /// The script's save steps' files, taken into `saves` at their
+    /// steps' time.
+    asked_saves: Rc<RefCell<Vec<PathBuf>>>,
+    /// The line of the script's first save step, if it has one.
+    save_line: Option<usize>,
     /// The bytes the image fills each memory with that it fills, by
     /// name, as a power-up's board has them: a memory whose bytes
     /// differ when a snapshot is saved, the firmware rewrote.
@@ -265,6 +271,7 @@ impl Runner {
     ) -> Result<Self, Error> {
         let keys = Rc::new(RefCell::new(Vec::new()));
         let controls = Rc::new(RefCell::new(Vec::new()));
+        let asked_saves = Rc::new(RefCell::new(Vec::new()));
         // seconds of board time, to the picosecond
         let until = config
             .until
@@ -278,6 +285,8 @@ impl Runner {
                 alongside: Alongsides::default(),
                 keys: Rc::clone(&keys),
                 controls: Rc::clone(&controls),
+                asked_saves: Rc::clone(&asked_saves),
+                save_line: None,
                 pending: VecDeque::new(),
                 gps_heard: config.scripted().then(Heard::default),
                 gps_injected: Injected::default(),
@@ -328,6 +337,7 @@ impl Runner {
                     let host = Line::new(HOST, side.config.tap);
                     let keys = Rc::clone(&keys);
                     let controls = Rc::clone(&controls);
+                    let asked_saves = Rc::clone(&asked_saves);
                     let wiring = ScriptWiring {
                         keys: Some(Box::new(move |key| keys.borrow_mut().push(key))),
                         controls: Some(Box::new(move |control| {
@@ -335,12 +345,14 @@ impl Runner {
                         })),
                         gps_heard: side.gps_heard.as_ref().map(Rc::clone),
                         gps_injected: Some(Rc::clone(&side.gps_injected)),
+                        saves: Some(Box::new(move |path| asked_saves.borrow_mut().push(path))),
                     };
-                    if let Some(alongside) =
-                        host_side(&side.config, ports, side.loaded.files(), &host, wiring)?
-                    {
+                    let host_side =
+                        host_side(&side.config, ports, side.loaded.files(), &host, wiring)?;
+                    if let Some(alongside) = host_side.alongside {
                         side.alongside.push(alongside);
                     }
+                    side.save_line = host_side.save_line;
                     side.bind(HOST, host, side.config.model.host_framing());
                 }
                 SCI if serial => {
@@ -455,6 +467,10 @@ impl Runner {
     /// next step's end.
     fn save_due(&mut self) -> Result<(), Error> {
         let now = self.powered.live().run_time();
+        let asked: Vec<PathBuf> = self.side.asked_saves.borrow_mut().drain(..).collect();
+        self.side
+            .saves
+            .extend(asked.into_iter().map(|path| Due { path, at: now }));
         if !self.side.saves.iter().any(|due| due.at <= now) {
             return Ok(());
         }
@@ -489,8 +505,10 @@ impl Runner {
 
     /// The first snapshot asked for and not taken, board time since the
     /// run's start, if any is.
-    pub(super) fn unsaved(&self) -> Option<Time> {
-        self.side.saves.iter().map(|due| due.at).min()
+    pub(super) fn unsaved(&mut self) -> Option<Time> {
+        let asked =
+            (!self.side.asked_saves.borrow().is_empty()).then(|| self.powered.live().run_time());
+        self.side.saves.iter().map(|due| due.at).chain(asked).min()
     }
 
     /// The power-up's reset reported as the board is built, before
@@ -521,6 +539,11 @@ impl Runner {
     #[cfg(test)]
     pub(super) fn live(&mut self) -> Live<'_> {
         self.powered.live()
+    }
+
+    /// The line of the script's first save step, if it has one.
+    pub(super) fn save_line(&self) -> Option<usize> {
+        self.side.save_line
     }
 
     /// What the run is.
@@ -597,7 +620,11 @@ impl Runner {
             }
             match flow {
                 Flow::Continue => {}
-                Flow::Stop => return Ok((self.end(Some(outcome)), Step::Ended)),
+                Flow::Stop => {
+                    // a save step just before the stop
+                    self.save_due()?;
+                    return Ok((self.end(Some(outcome)), Step::Ended));
+                }
                 Flow::Fail(why) => return Err(Error::Failed(why)),
             }
         }
@@ -666,6 +693,7 @@ impl Runner {
                         if end.power_cycle
                             || end.forwarded.is_some()
                             || end.asked
+                            || !side.asked_saves.borrow().is_empty()
                             || end.flow != Flow::Continue
                             || sooner(side, live) =>
                     {
@@ -709,7 +737,11 @@ impl Runner {
         }
         match flow {
             Flow::Continue => {}
-            Flow::Stop => return Ok((runner.end(Some(outcome)), Step::Ended)),
+            Flow::Stop => {
+                // a save step just before the stop
+                runner.save_due()?;
+                return Ok((runner.end(Some(outcome)), Step::Ended));
+            }
             Flow::Fail(why) => return Err(Error::Failed(why)),
         }
         let behind = wall.saturating_sub(given);

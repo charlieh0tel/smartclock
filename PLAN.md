@@ -1666,7 +1666,9 @@ and their evidence.
   the snapshot's, and the host's (pacing, tracing, ports, script) the
   restoring run's.  The save waits for a slice's end with nothing in
   flight between host and board, since what a host has queued is not
-  the board's to save.
+  the board's to save.  A script's `save` step asks for one at its
+  time by the same rule, so that one run leaves a snapshot at each
+  point of a scenario that later runs start from.
 - The command line is checked once, into the run it asks for
   (`config.rs`, `RunConfig`), before either core runs; nothing after
   reads it.  A run starts from the command line's defaults

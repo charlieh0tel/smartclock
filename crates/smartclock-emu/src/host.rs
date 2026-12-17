@@ -130,24 +130,49 @@ pub(crate) fn host_side(
     files: &dyn Files,
     host: &Line,
     wiring: ScriptWiring,
-) -> Result<Option<Box<dyn Alongside>>, HostError> {
+) -> Result<HostSide, HostError> {
+    let alongside = |alongside: Box<dyn Alongside>| HostSide {
+        alongside: Some(alongside),
+        save_line: None,
+    };
     match &config.host {
         HostPort::Script(path) => {
             let script = Script::open(path, files, host.attach())?.wired(wiring);
+            let save_line = script.save_line();
+            if let Some(line) = save_line {
+                config.check_savable().map_err(|error| ScriptError::Step {
+                    line,
+                    message: error.to_string(),
+                })?;
+            }
             trace::note(format_args!("host port on script {}", path.display()));
-            Ok(Some(Box::new(script)))
+            Ok(HostSide {
+                save_line,
+                ..alongside(Box::new(script))
+            })
         }
         HostPort::Tcp(address) => {
             serve(ports, address, host.clone())?;
-            Ok(None)
+            Ok(HostSide::default())
         }
         // the page's console types, at the end of a slice (`mc683xx`)
         HostPort::Panel => {
             trace::note(format_args!("host port on the panel page's console"));
-            Ok(None)
+            Ok(HostSide::default())
         }
-        HostPort::Stdio => Ok(Some(ports.console(host.attach()))),
+        HostPort::Stdio => Ok(alongside(ports.console(host.attach()))),
     }
+}
+
+/// What runs on the host port's far end, if anything does, and the
+/// line of its script's first save step, if it has one, which the run
+/// checks it can take as it starts.
+#[derive(Default)]
+pub(crate) struct HostSide {
+    /// What runs alongside the board on the port.
+    pub(crate) alongside: Option<Box<dyn Alongside>>,
+    /// The script's first save step's line.
+    pub(crate) save_line: Option<usize>,
 }
 
 /// The SCI's line, tapped with `--tap` and captured with

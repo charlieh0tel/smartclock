@@ -106,8 +106,10 @@ pub fn run(config: &RunConfig, ports: &mut dyn Ports, files: &dyn Files) -> Resu
         controls: Some(Box::new(not_on_unicorn)),
         gps_heard: heard.as_ref().map(Rc::clone),
         gps_injected: Some(Rc::clone(&injected)),
+        // refused as the run starts (`host_side`)
+        saves: None,
     };
-    if let Some(alongside) = host_side(config, ports, files, &host, wiring)? {
+    if let Some(alongside) = host_side(config, ports, files, &host, wiring)?.alongside {
         machine.run_alongside(alongside);
     }
     serve(ports, config.sci_address(), sci)?;

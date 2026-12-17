@@ -101,6 +101,14 @@ pub enum SnapshotError {
     /// the board.
     #[error("nothing saved while {0}")]
     Busy(&'static str),
+    /// A script's save step the run cannot take, refused as it starts.
+    #[error("the script's line {line}: {source}")]
+    Step {
+        /// The save step's line.
+        line: usize,
+        /// Why it cannot be taken.
+        source: Box<SnapshotError>,
+    },
     /// A save asked of a run that has failed.
     #[error("nothing saved: the run has failed")]
     Failed,

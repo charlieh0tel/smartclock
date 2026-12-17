@@ -2018,7 +2018,7 @@ primary	label	identical	references	0x3e698	douglas_state_text_once	data	5	0x3da0
 primary	piece	identical	exact	0x3fd7c	piece_3fd7c	applications/scpi/handlers/sense	8	0x3f0d4	8		
 primary	piece	relocated	masked	0x4022c	piece_4022c	services/status	32	0x3f584	32		
 primary	label	relocated	references	0x40274	status_register_layouts	data	154	0x3f5cc	154		
-primary	label	identical	references	0x4030e	sci_status_conditions	data	156	0x3f666	156		
+primary	label	changed	references	0x4030e	status_conditions	data	576	0x3f666	576	0.993	12 of 576 bytes differ, 4 outside pointers, first at +521
 primary	label	identical	references	0x412fc	error_message_none	data	1	0x40654	1		
 primary	label	identical	references	0x4139c	sample_values_defaults	data	148	0x406f4	148		
 primary	piece	identical	exact	0x4139c	piece_4139c	applications/scpi/handlers/douglas	8	0x406f4	8		

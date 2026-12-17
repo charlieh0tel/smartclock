@@ -353,7 +353,7 @@ uint32_t status_init(void) {
   status_request_service = 0;
   const uint32_t error =
       status_create(&status_object, STATUS_REGISTERS, STATUS_ERROR_QUEUE_ROOM,
-                    sci_status_conditions, 0);
+                    status_conditions, 0);
 
   sci_scpi_status_model = status_object;
   if (error != 0) {

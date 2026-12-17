@@ -2135,7 +2135,7 @@ primary	label	identical	references	0x3da0a	douglas_state_text_once	data	5	0x2f39
 primary	piece	identical	exact	0x3f0d4	piece_3f0d4	applications/scpi/handlers/sense	8	0x30a3a	8		
 primary	piece	relocated	masked	0x3f584	piece_3f584	services/status	32	0x30eea	32		
 primary	label	relocated	references	0x3f5cc	status_register_layouts	data	154	0x30f32	154		
-primary	label	changed	references	0x3f666	sci_status_conditions	data	576	0x30fcc	576	0.997	6 of 576 bytes differ, 2 outside pointers, first at +401
+primary	label	changed	references	0x3f666	status_conditions	data	576	0x30fcc	576	0.997	6 of 576 bytes differ, 2 outside pointers, first at +401
 primary	label	identical	references	0x40654	error_message_none	data	1	0x32244	1		
 primary	label	identical	references	0x406f4	sample_values_defaults	data	148	0x322e4	148		
 primary	piece	identical	exact	0x406f4	piece_406f4	applications/scpi/handlers/douglas	8	0x322e4	8		

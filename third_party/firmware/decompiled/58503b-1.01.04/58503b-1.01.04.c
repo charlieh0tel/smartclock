@@ -5228,7 +5228,7 @@ extern char * status_report_messages[23]; /* 0003be1e */
 extern char douglas_state_text_0[2]; /* 0003da08 */
 extern char douglas_state_text_once[5]; /* 0003da0a */
 extern status_register_layout status_register_layouts[7]; /* 0003f5cc */
-extern status_condition sci_status_conditions[96]; /* 0003f666 */
+extern status_condition status_conditions[96]; /* 0003f666 */
 extern char error_message_none[1]; /* 00040654 */
 extern gps_script_step_1_argument gps_step_Cj_set; /* 00040776 */
 extern uint8_t retained_block_defaults[29]; /* 000407b4 */
@@ -9154,7 +9154,6 @@ __asm__(".set sci_scpi_prompt_enabled, 0x001038fc");
 __asm__(".set sci_scpi_status_model, 0x00103c80");
 __asm__(".set sci_settings, 0x001029a2");
 __asm__(".set sci_settings_defaults, 0x0004089e");
-__asm__(".set sci_status_conditions, 0x0003f666");
 __asm__(".set scpi_action_DIAGnostic_PTIMe_TINTerval, 0x00045acc");
 __asm__(".set scpi_action_SER1_PRESet, 0x00045b0e");
 __asm__(".set scpi_action_SOURce_GPSystem_POSition, 0x00045af6");
@@ -9287,6 +9286,7 @@ __asm__(".set sqrt_half_low, 0x0006d204");
 __asm__(".set sqrt_seed_a, 0x0006d1ec");
 __asm__(".set sqrt_seed_b, 0x0006d1f4");
 __asm__(".set status_byte, 0x00103904");
+__asm__(".set status_conditions, 0x0003f666");
 __asm__(".set status_monitor_result, 0x00101ab9");
 __asm__(".set status_negative_conditions, 0x000372c6");
 __asm__(".set status_object, 0x00103c7c");

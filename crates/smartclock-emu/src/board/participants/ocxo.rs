@@ -81,9 +81,12 @@ pub(super) struct OcxoPart {
     oven: Oven,
     /// The clock last driven on `out`, none before power-on.
     driven: Option<NetClock>,
-    /// When it next retunes: for its drift, while it drifts, or at once
-    /// for a frequency step.
+    /// When it next retunes for its drift, while it drifts: on the
+    /// whole second of board time, whatever else drives `out`.
     retune: Option<Time>,
+    /// When a fault's frequency step was given, until it is driven onto
+    /// `out`, at once.
+    stepped: Option<Time>,
     /// The EFC DAC's span, which its input is taken back over.
     efc: Span,
     /// The ADC's span, which its monitors are given over.
@@ -160,6 +163,7 @@ impl OcxoPart {
             oven: Oven { warmth },
             driven: None,
             retune,
+            stepped: None,
             efc: span(context, EFC_VREF_NEGATIVE, EFC_VREF_POSITIVE)?,
             adc: adc_span(context)?,
         })
@@ -205,7 +209,11 @@ impl Peripheral for OcxoPart {
 
     fn next_event(&self, _: Moment) -> Option<Time> {
         let noise = self.ocxo.next_event().map(board_time);
-        noise.into_iter().chain(self.retune).min()
+        noise
+            .into_iter()
+            .chain(self.retune)
+            .chain(self.stepped)
+            .min()
     }
 
     fn advance(&mut self, drive: &mut Drive<'_>) {
@@ -214,6 +222,7 @@ impl Peripheral for OcxoPart {
         if self.retune.is_some_and(|retune| retune <= now) {
             self.retune = self.ocxo.drifts().then_some(now + RETUNE);
         }
+        self.stepped = None;
         self.drive_clock(now, drive);
     }
 }
@@ -242,7 +251,7 @@ pub(crate) fn step(board: &mut Board<Mc68331>, name: &str, step: f64) -> bool {
         .ok()
         .map(|mut part| {
             part.ocxo.step(step, board_cycles(now));
-            part.retune = Some(part.retune.map_or(now, |retune| retune.min(now)));
+            part.stepped = Some(now);
         })
         .is_some()
 }

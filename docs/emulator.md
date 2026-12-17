@@ -1638,7 +1638,9 @@ script's own.
   the FPGA's internal 1 PPS, divided from the oscillator, early by the
   step each second from the step's instant, a run with faults the same
   each time, and faults of nothing, `ocxo-step 0`, leaving the run as
-  one without them.
+  one without them; `tests/truth.rs` finds the same of an `ocxo-step 0`
+  part way through a second while aging and warm-up drift the
+  oscillator.
 - `pps-step NS`: every GPS 1 PPS from the next on displaced by `NS`
   nanoseconds, whole, later for a positive one, under a second either
   way, until another `pps-step` replaces it (`pps-step 0` ends it);
@@ -1924,8 +1926,9 @@ not touch the oscillator, and its records go on, the cycles counting
 the chip's clocks, which the reset slows until SYNCR is set again.
 During the warm-up `y` carries the warm-up's term, which, like aging,
 the mc683xx board moves once a second, on the second, as it does the
-noise's draws.  From a script's `ocxo-step` ("The faults") `y` carries
-the step, from the step's instant, the phase going on through it.  A board file with no `ocxo` part gives no
+noise's draws, a step between leaving that second where it is.  From
+a script's `ocxo-step` ("The faults") `y` carries the step, from the
+step's instant, the phase going on through it.  A board file with no `ocxo` part gives no
 records.  The Unicorn core refuses it, as it is not extended.
 
 `tests/truth.rs` runs the 58503A twice with a fixed oscillator and

@@ -68,9 +68,9 @@ receiver.
 
 | Tool | What it is |
 | ---- | ---------- |
-| `tools/fpga/` | decodes the bitstreams, simulates and traces the designs, and compares them ([`firmware/fpga-comparison.md`](firmware/fpga-comparison.md#reproduce)) |
+| `tools/fpga/` | decodes the bitstreams, simulates and traces the designs, and compares them ([`firmware/fpga-toolchain.md`](firmware/fpga-toolchain.md)) |
 | `tools/fpga/xact/` | checks the decoder against XACT's own routed designs ([`README.md`](../tools/fpga/xact/README.md)) |
-| `make fpga` | the FPGA explainer, [`fpga.html`](https://charlieh0tel.github.io/smartclock/fpga.html) ([`firmware/fpga-comparison.md`](firmware/fpga-comparison.md#reproduce)) |
+| `make fpga` | the FPGA explainer, [`fpga.html`](https://charlieh0tel.github.io/smartclock/fpga.html) ([`firmware/fpga-toolchain.md`](firmware/fpga-toolchain.md#reproducing-the-figures)) |
 
 ## The board and the pages
 

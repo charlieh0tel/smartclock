@@ -1421,8 +1421,10 @@ time to lock even with the warm-up skipped:
 3. 1× from there; the strip says at what board time it locked.
 
 The sequence looks at `/state` every 100 ms of the page's clock, so it
-runs on past the lamp by that much of `max`.  Choosing a speed ends
-it, the speed chosen; so does a click of `disconnect antenna`,
+runs on past the lamp by that much of `max`.  While it runs the speed
+selector shows `auto`, an entry of its own, so choosing any speed,
+the one it is running at included, ends it, the speed chosen; the
+entry is gone once it has ended; so does a click of `disconnect antenna`,
 `power cycle` or `reset` while it runs, at 1×, the visitor having
 taken over.  A power cycle or a reset after it has ended does not
 start it again, and the speed set is kept across both ("Time"); `use

@@ -50,6 +50,11 @@ const PLACE_TIMEOUT_MS = 30_000;
 // but the warm-up's skip, which the sequence takes itself.
 const TAKING_OVER = ["antenna-off", "antenna-on", "power-cycle", "reset"];
 
+// The speed selector's entry for the default sequence, which it shows
+// while the sequence sets the speed: any speed chosen then is a change,
+// and ends it, the one already running included.
+const SEQUENCE_ENTRY = "auto";
+
 const encoder = new TextEncoder();
 
 // What the loader reports, for a test, or a curious console: the
@@ -73,7 +78,7 @@ function strip() {
     '<span class="heading">browser</span>' +
     '<button type="button" id="web-place">use my location</button>' +
     '<button type="button" id="web-forget">forget the saved EEPROM</button>' +
-    `<label>speed <select id="web-speed">${speeds.join("")}</select></label>` +
+    `<label>speed <select id="web-speed"><option value="${SEQUENCE_ENTRY}">${SEQUENCE_ENTRY}</option>${speeds.join("")}</select></label>` +
     '<span id="web-sequence"></span>' +
     '<span id="web-status">starting</span>';
   document.querySelector(".controls").after(group);
@@ -239,7 +244,18 @@ function setSpeed(speed) {
   emulator.setSpeed(speed);
   stats.speed = speed;
   gauge = new Gauge();
-  document.getElementById("web-speed").value = speed;
+  showSelector();
+}
+
+// The speed selector: the sequence's entry while it sets the speed, and
+// only then, else the speed set.
+function showSelector() {
+  const select = document.getElementById("web-speed");
+  const active = Boolean(sequence?.active);
+  const entry = select.querySelector(`option[value="${SEQUENCE_ENTRY}"]`);
+  entry.disabled = !active;
+  entry.hidden = !active;
+  select.value = active ? SEQUENCE_ENTRY : stats.speed;
 }
 
 // The control `name` given the run, as the simulation's strip posts it.
@@ -251,6 +267,7 @@ function post(name) {
 function takeOver() {
   sequence.cancel();
   stats.phase = sequence.phase;
+  showSelector();
 }
 
 // What the default sequence is doing at the board's `seconds`, or how
@@ -311,8 +328,11 @@ function restart(next) {
 }
 
 document.getElementById("web-speed").addEventListener("change", (event) => {
+  // Read first: takeOver sets the selector to the speed running.
+  const chosen = event.target.value;
+  if (chosen === SEQUENCE_ENTRY) return;
   takeOver();
-  setSpeed(event.target.value);
+  setSpeed(chosen);
 });
 
 document.getElementById("web-forget").addEventListener("click", () => {
@@ -370,6 +390,7 @@ function look(time, seconds) {
       answer.free();
     }
     stats.phase = sequence.phase;
+    showSelector();
   }
   showSequence(seconds);
 }

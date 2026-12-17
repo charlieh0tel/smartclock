@@ -158,6 +158,15 @@ pub enum ChangeError {
         /// The change with the second.
         change: usize,
     },
+    /// A step of the engine's clock past its dates.
+    #[error(
+        "--gps-change {change}: its step puts the engine's clock outside the Oncore's dates, \
+         from the GPS epoch to the end of 2077 (VPCommands.pdf, @@Ac)"
+    )]
+    StepOutOfRange {
+        /// The change.
+        change: usize,
+    },
     /// A satellite the sky does not have.
     #[error("--gps-change {change}: PRN {prn} is not in the sky; its satellites are {sky}")]
     NotInSky {

@@ -187,6 +187,9 @@ impl Sky {
         placed.sort_by_key(|&(at, number, _)| (at, number));
         let mut steps = Vec::new();
         let mut leap = None;
+        // the engine's clock stepped by every step so far, which a
+        // later one adds to
+        let mut stepped = Seconds(0_i64);
         let mut set = PrnSet::EMPTY;
         for (at, number, what) in placed {
             let from = Tick(
@@ -211,7 +214,16 @@ impl Sky {
                     }
                     row(Change::Leap(event));
                 }
-                What::TimeStep(shift) => row(Change::TimeStep(shift)),
+                What::TimeStep(shift) => {
+                    stepped = Seconds(stepped.0.checked_add(shift.0).unwrap_or(i64::MAX));
+                    let in_range = at
+                        .checked_add(stepped)
+                        .is_some_and(|time| range::within_dates(time, self.leap_seconds));
+                    if !in_range {
+                        return Err(ChangeError::StepOutOfRange { change: number });
+                    }
+                    row(Change::TimeStep(shift));
+                }
                 What::Fix(fix) => row(Change::Fix(fix)),
                 What::Signal { satellites, signal } => {
                     let prns: Vec<Prn> = match satellites {

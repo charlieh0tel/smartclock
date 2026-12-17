@@ -1,7 +1,8 @@
 //! The faults a script injects (docs/emulator.md, "The faults"): what
 //! goes wrong outside the firmware, each given with its value by an
 //! `event` step, as a control is given by its name: the oscillator's
-//! frequency stepped.
+//! frequency stepped; the GPS engine's 1 PPS displaced, or stopped and
+//! restored.
 
 use crate::names::Named;
 
@@ -10,6 +11,10 @@ use crate::names::Named;
 /// counts either side of its middle (docs/emulator.md, "The
 /// oscillator"); a step past it is no OCXO's.
 pub(crate) const MAX_FREQUENCY_STEP: f64 = 1e-6;
+/// The largest 1 PPS step, nanoseconds, either way: under a second, a
+/// displacement of a second or more being another second, not a
+/// displaced one.
+pub(crate) const MAX_PULSE_STEP: i64 = 999_999_999;
 
 /// A fault, as a script's `event` step gives it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -17,6 +22,13 @@ pub(crate) enum Fault {
     /// The oscillator's frequency stepped by this fractional frequency,
     /// from now on, summed with the steps before.
     OcxoStep(f64),
+    /// Every GPS 1 PPS from now on displaced by this, nanoseconds, later
+    /// for a positive one, in place of the step before.
+    PpsStep(i64),
+    /// The GPS 1 PPS stopped, the engine's messages going on.
+    PpsOff,
+    /// The GPS 1 PPS back.
+    PpsOn,
 }
 
 /// A fault's kind: its name, without its value.
@@ -24,11 +36,22 @@ pub(crate) enum Fault {
 pub(crate) enum Kind {
     /// `Fault::OcxoStep`.
     OcxoStep,
+    /// `Fault::PpsStep`.
+    PpsStep,
+    /// `Fault::PpsOff`.
+    PpsOff,
+    /// `Fault::PpsOn`.
+    PpsOn,
 }
 
 impl Named for Kind {
     /// The kinds, each with the name a script gives it.
-    const NAMES: &'static [(Self, &'static str)] = &[(Self::OcxoStep, "ocxo-step")];
+    const NAMES: &'static [(Self, &'static str)] = &[
+        (Self::OcxoStep, "ocxo-step"),
+        (Self::PpsStep, "pps-step"),
+        (Self::PpsOff, "pps-off"),
+        (Self::PpsOn, "pps-on"),
+    ];
 }
 
 impl Fault {
@@ -36,6 +59,9 @@ impl Fault {
     pub(crate) fn kind(self) -> Kind {
         match self {
             Self::OcxoStep(_) => Kind::OcxoStep,
+            Self::PpsStep(_) => Kind::PpsStep,
+            Self::PpsOff => Kind::PpsOff,
+            Self::PpsOn => Kind::PpsOn,
         }
     }
 
@@ -61,6 +87,18 @@ impl Fault {
                 }
                 Ok(Self::OcxoStep(step))
             }
+            Kind::PpsStep => {
+                let step = value
+                    .parse::<i64>()
+                    .map_err(|_| format!("{name} takes whole nanoseconds, not {value:?}"))?;
+                if step.abs() > MAX_PULSE_STEP {
+                    return Err(format!("{name} {step} is past {MAX_PULSE_STEP} ns"));
+                }
+                Ok(Self::PpsStep(step))
+            }
+            Kind::PpsOff | Kind::PpsOn if !value.is_empty() => Err(format!("{name} takes nothing")),
+            Kind::PpsOff => Ok(Self::PpsOff),
+            Kind::PpsOn => Ok(Self::PpsOn),
         }
     }
 }
@@ -82,12 +120,20 @@ mod tests {
             read("ocxo-step", " -2.5e-10 "),
             Ok(Fault::OcxoStep(-2.5e-10))
         );
+        assert_eq!(read("pps-step", "-250"), Ok(Fault::PpsStep(-250)));
+        assert_eq!(read("pps-off", ""), Ok(Fault::PpsOff));
+        assert_eq!(read("pps-on", " "), Ok(Fault::PpsOn));
     }
 
     /// Each fault's kind is the one its name reads as.
     #[test]
     fn each_fault_is_its_names_kind() {
-        let faults = [Fault::OcxoStep(0.0)];
+        let faults = [
+            Fault::OcxoStep(0.0),
+            Fault::PpsStep(0),
+            Fault::PpsOff,
+            Fault::PpsOn,
+        ];
         assert_eq!(
             faults.map(|fault| Kind::from_name(fault.kind().name())),
             faults.map(|fault| Some(fault.kind()))
@@ -104,6 +150,12 @@ mod tests {
             ("ocxo-step", "2e-6"),
             ("ocxo-step", "-1.5e-6"),
             ("ocxo-step", "1e-9 2e-9"),
+            ("pps-step", ""),
+            ("pps-step", "1.5"),
+            ("pps-step", "1000000000"),
+            ("pps-step", "-1000000000"),
+            ("pps-off", "1"),
+            ("pps-on", "now"),
         ] {
             assert!(read(name, value).is_err(), "{name} {value:?}");
         }

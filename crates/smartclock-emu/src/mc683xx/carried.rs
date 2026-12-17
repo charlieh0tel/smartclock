@@ -12,9 +12,11 @@ use super::eeprom;
 use super::overrides::Parts;
 use crate::board::analog::Warmth;
 use crate::board::ocxo::Crystal;
+use crate::board::participants::gps;
 use crate::board::participants::ocxo;
 use crate::board::system_clock::board_cycles;
 use crate::board::time::Cycles;
+use crate::gps::pulse_faults::PulseFaults;
 
 /// The run's clock at a power-up: zero at the run's start, and at each
 /// power cycle where the clock had come to.  The board's own clock, and
@@ -35,6 +37,9 @@ pub(super) struct Carried {
     pub(super) epoch: Epoch,
     /// Whether the antenna is connected.
     pub(super) antenna: bool,
+    /// What a script's faults do to the synthetic engine's 1 PPS: they
+    /// are outside the receiver, as the antenna is.
+    pub(super) pulse_faults: PulseFaults,
     /// The warm-up at this power-up: a short power cycle does not cool
     /// the ovens.
     pub(super) warmth: Warmth,
@@ -53,6 +58,7 @@ impl Default for Carried {
         Self {
             epoch: Epoch::default(),
             antenna: true,
+            pulse_faults: PulseFaults::default(),
             warmth: Warmth::default(),
             crystal: Crystal::default(),
             eeprom: None,
@@ -64,9 +70,9 @@ impl Carried {
     /// What a power cycle of `board`, whose parts are `parts`, carries to
     /// the board it builds, now: the run's clock where it has come to,
     /// the warm-up's place, on the board's own clock as the oscillator
-    /// and the temperature count it, the oscillator's crystal, and the
-    /// EEPROM's cells and protection as they stand, when it is in
-    /// memory.
+    /// and the temperature count it, the oscillator's crystal, the
+    /// faults on the synthetic engine's 1 PPS, and the EEPROM's cells
+    /// and protection as they stand, when it is in memory.
     pub(super) fn through_power_cycle(
         self,
         board: &Board<Mc68331>,
@@ -89,6 +95,11 @@ impl Carried {
                 .as_deref()
                 .and_then(|name| ocxo::crystal_now(board, name))
                 .unwrap_or(self.crystal),
+            pulse_faults: parts
+                .gps
+                .as_deref()
+                .and_then(|name| gps::pulse_faults_now(board, name))
+                .unwrap_or(self.pulse_faults),
             eeprom,
             ..self
         })

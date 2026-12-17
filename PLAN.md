@@ -1642,7 +1642,12 @@ indicators' (docs/emulator.md, "Tracing").
   oscillator's history after the board has passed their second, not
   made by ending a slice there, so turning them on moves nothing in
   the run and pacing does not move them.  mc683xx alone: Unicorn is
-  frozen.
+  frozen.  Their time is the power-up's, the oscillator's own zero;
+  the power-on reset's record gained a trailing `run_time`, the run's
+  board time at the power-up, to join the two clocks, rather than a
+  new record: it is the record that marks a power-up.  The model, not
+  the FPGA's clock net, is the truth; docs/emulator.md bounds how far
+  the net's rounding takes the two apart.
 - `--trace serial` gives each byte on the host port and the SCI with
   its board time.  A trace kind, not a timed `--tap`: the tap is text
   for a person, a line at a time, and keeps that; the consumer wants

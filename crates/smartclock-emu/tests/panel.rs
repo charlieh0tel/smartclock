@@ -258,7 +258,7 @@ fn a_clicked_control_is_applied_and_replays_from_its_record() {
     let controlled = shown(&trace);
     let power_ons = trace
         .iter()
-        .filter(|line| line.as_str() == "smartclock-emu: reset cycle=0 cause=PowerOn")
+        .filter(|line| line.starts_with("smartclock-emu: reset cycle=0 cause=PowerOn "))
         .count();
     assert_eq!(power_ons, 2, "the power cycle's power-up");
     let steps = replayed(&trace, "event", "event");

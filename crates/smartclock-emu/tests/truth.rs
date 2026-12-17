@@ -223,3 +223,53 @@ fn the_phase_integrates_y() {
         "the noise moves y each second"
     );
 }
+
+/// A power cycle part way through a second: the power-on reset's
+/// `run_time` joins each power-up's truth records to the run's clock,
+/// on which they go on in order, the new power-up's from where the
+/// power cycle came.
+#[test]
+fn the_power_ons_run_time_joins_the_clocks() {
+    const CYCLED_AT: u64 = 3_500_000_000_000;
+    let eeprom = Scratch::new("truth-power-cycle");
+    let script = script("truth-power-cycle", "at 3.5\nevent power-cycle\n");
+    let path = script.0.to_str().expect("a path");
+    let (_, trace) = run_receiver(
+        HP58503A,
+        &eeprom.0,
+        &["--script", path, "--stop-after", "7", "--trace", "truth"],
+    );
+    let run_times: Vec<u64> = trace
+        .iter()
+        .filter_map(|line| {
+            line.strip_prefix("smartclock-emu: reset cycle=0 cause=PowerOn run_time=")
+        })
+        .map(|run_time| run_time.parse().expect("a time"))
+        .collect();
+    assert_eq!(run_times.len(), 2, "{run_times:?}");
+    assert_eq!(run_times[0], 0);
+    // the power cycle is taken at the end of the slice its step is in
+    let slice = PICOSECONDS_PER_SECOND / 1000;
+    assert!(
+        (CYCLED_AT..CYCLED_AT + slice).contains(&run_times[1]),
+        "{run_times:?}"
+    );
+    let records = truths(&trace);
+    let mut power_up = 0;
+    let joined: Vec<u64> = records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| {
+            if index > 0 && record.time == 0 {
+                power_up += 1;
+            }
+            run_times[power_up] + record.time
+        })
+        .collect();
+    assert_eq!(power_up, 1, "one power cycle");
+    assert!(
+        joined.windows(2).all(|pair| pair[0] < pair[1]),
+        "{joined:?}"
+    );
+    assert_eq!(joined.iter().filter(|&&at| at < run_times[1]).count(), 4);
+}

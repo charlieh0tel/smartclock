@@ -498,14 +498,24 @@ impl Live<'_> {
 
     /// The chip's events worth a line: a reset, and a device's DSACK
     /// pins disagreeing with PEPAR or its select (the board file's
-    /// `dsack`).  Whether the chip reset.
+    /// `dsack`).  The power-on reset's line ends with `run_time`, the
+    /// run's board time at the power-up, picoseconds, which joins the
+    /// power-up's clocks to the run's.  Whether the chip reset.
     pub(super) fn report_events(&mut self) -> bool {
+        let run_time = self.up.carried.epoch.time.picos();
         self.board
             .take_events()
             .into_iter()
             .fold(false, |reset, event| match event {
                 Event::Reset { now, cause, .. } => {
-                    trace::note(format_args!("reset cycle={} cause={cause:?}", now.clocks()));
+                    if cause == ResetCause::PowerOn {
+                        trace::note(format_args!(
+                            "reset cycle={} cause={cause:?} run_time={run_time}",
+                            now.clocks()
+                        ));
+                    } else {
+                        trace::note(format_args!("reset cycle={} cause={cause:?}", now.clocks()));
+                    }
                     true
                 }
                 Event::Dsack { now, fault, .. } => {

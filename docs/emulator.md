@@ -1436,8 +1436,10 @@ with them.
 - `power-cycle`: power off and on, a cold restart.  The board is built
   again from its file as the run read it at its start, every part at
   its power-up, the CPU at its power-on reset, as at the run's start:
-  a record `reset cycle=0 cause=PowerOn`, the chip's clock, and the
-  trace's `cycle`, from 0 again.  The board file and the images are
+  a record `reset cycle=0 cause=PowerOn run_time=PS`, the chip's clock,
+  and the trace's `cycle`, from 0 again, `run_time` the run's board
+  time, picoseconds, at which the new power-up's board time starts
+  ("Tracing").  The board file and the images are
   not read from the disk again, so that one
   changed or removed since does not change the board; the EEPROM's part
   opens its working file again, and reads the dump a missing one starts
@@ -1601,6 +1603,15 @@ mc683xx's are, the power-on reset's at cycle 0 among them:
     smartclock-emu: reset cycle=0 cause=PowerOn
     smartclock-emu: reset cycle=N cause=Watchdog
 
+but that on mc683xx a power-on reset's record ends with one more
+field, `run_time`, board time since the run's start at which that
+power-up began, picoseconds: 0 at the run's start, and after a power
+cycle where the run's clock had come to, so that a record's board time
+since the power-up (the truth record's `time`) plus it is the run's
+board time:
+
+    smartclock-emu: reset cycle=0 cause=PowerOn run_time=PS
+
 The CPU's records are each core's own.  On mc683xx, the default, they
 are mc683xx-board's, `mc68331: ` and the kind, after a
 `# mc683xx trace 4 chip=mc68331` header line (mc683xx's
@@ -1648,7 +1659,9 @@ emulator's own, its fields in this order:
 - `cycle`: the chip's system clocks since the power-up, as the other
   records count them.
 - `time`: board time since the power-up, picoseconds, a whole second:
-  0, 1000000000000, and so on.  Board time is true time in the model:
+  0, 1000000000000, and so on.  The power-up's `reset ... cause=PowerOn`
+  record's `run_time` is where that power-up starts on the run's board
+  time, so `time` plus it is the run's.  Board time is true time in the model:
   the GPS engine's and the oscillator's reference, which nothing
   disciplines.
 - `phase`: the oscillator's phase less board time, picoseconds, an
@@ -1671,6 +1684,27 @@ emulator's own, its fields in this order:
   EFC dithered (`efc_write_dithered`, `dac.c`) and often, so the word
   at a second is the last write's, a dither's steps from the EFC.
 
+The record is the model's phase, not the FPGA's clock.  On mc683xx the
+FPGA counts mc683xx-board's clock net, which `participants/ocxo.rs`
+drives with the model's frequency in whole nanohertz, computed in f64
+as `1e16 × (1 + y)`, then rounded.  The net's phase is exact between
+its changes, so the two part only by what each change does; a bound
+from the code, with its assumption, not a measurement:
+
+- *The frequency's rounding.*  Forming `1 + y` rounds to 2^−53, and the
+  product, near 1e16 where an f64's step is 2 nHz, to 2^−53 again, so
+  the net's frequency is within about 2^−52, 2.2e−16, of the model's
+  `y`, itself held to 1e−18.  The net is driven again at each change
+  of the model's frequency, its error new each time.  Were every error
+  the largest and of one sign, the phases would part by 2^−52 of the
+  time elapsed: 19 ps in 24 h.
+- *The change's instant.*  The model takes a new EFC word from the
+  board's next cycle, the net from the word's picosecond, up to a
+  cycle (59.6 ns) earlier: |Δy| × 59.6 ns at most for a change of Δy,
+  of the change's sign.  A draw of the noise and the drift's
+  once-a-second change fall on a cycle, and part them by under a
+  picosecond's worth, as board time is in whole picoseconds.
+
 The first record is at the power-up, `time=0 phase=0`, then one at each
 whole second of board time.  They are read from the oscillator's
 history once the board has come to their second (each slice's end,
@@ -1682,10 +1716,7 @@ not touch the oscillator, and its records go on, the cycles counting
 the chip's clocks, which the reset slows until SYNCR is set again.
 During the warm-up `y` carries the warm-up's term, which, like aging,
 the mc683xx board moves once a second, on the second, as it does the
-noise's draws.  On mc683xx the FPGA counts mc683xx-board's clock net,
-which carries the model's frequency rounded to the nanohertz
-(`participants/ocxo.rs`), so its edges can depart from this phase by
-that rounding integrated.  A board file with no `ocxo` part gives no
+noise's draws.  A board file with no `ocxo` part gives no
 records.  The Unicorn core refuses it, as it is not extended.
 
 `tests/truth.rs` runs the 58503A twice with a fixed oscillator and

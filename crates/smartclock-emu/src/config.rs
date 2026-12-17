@@ -269,6 +269,10 @@ impl TraceConfig {
         if self.traces(Traced::Serial) {
             return Some("serial");
         }
+        #[cfg(feature = "mc683xx")]
+        if self.traces(Traced::GpsSerial) {
+            return Some("gps-serial");
+        }
         None
     }
 
@@ -470,6 +474,10 @@ pub enum Traced {
     /// board time; the mc683xx core only.
     #[cfg(feature = "mc683xx")]
     Serial,
+    /// Every byte on the GPS engine's line, DUART channel A, either
+    /// way, with its board time; the mc683xx core only.
+    #[cfg(feature = "mc683xx")]
+    GpsSerial,
 }
 
 impl Traced {
@@ -649,6 +657,11 @@ mod tests {
         assert!(matches!(
             config.check(),
             Err(ConfigError::TraceOnUnicorn("serial"))
+        ));
+        config.trace.traced = vec![super::Traced::GpsSerial];
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::TraceOnUnicorn("gps-serial"))
         ));
     }
 

@@ -1,8 +1,8 @@
 # Status screen fixtures
 
 Sample `:SYSTem:STATus?` screens, used as goldens for the scraper:
-transcriptions from the vendor manuals, one capture from hardware and
-a Z3815A screen (below).
+transcriptions from the vendor manuals, one capture from hardware, a
+Z3815A screen and two from the Z3809A prototype (below).
 
 - `58503a-*` from `097-59551-02` chapter 3.
 - `58503b-*` from `097-58503-13` and `097-58503-12`.
@@ -52,3 +52,16 @@ surveying.  It differs from the others:
 - The prediction reads `Predict: --`, with a colon, while there is
   none.
 - The screen carries no trailing newline.
+
+## Z3809A prototype
+
+`z3809a-ital-r-06-01.txt` and `-02.txt` are the Z3809A prototype's
+screens, firmware ITAL_R_06-A, at power-up with no fix
+(`docs/sessions/z3809a-ital-r-06-first.txt`).  They differ from the
+others:
+
+- The time is local, `LOCAL   03:53:13 [?] 04 Jan 1995`.
+- The 1 PPS line reads `1PPS CLK Invalid: inacc position` or
+  `1PPS CLK Invalid: not tracking`.
+- The second tracks and predicts nothing, `Tracking: 0  Not Tracking:
+  0`, so its table is empty.

@@ -92,7 +92,8 @@ pub struct Screen {
     pub date: Option<String>,
     /// Whether the screen marked the time suspect with `[?]`.
     pub time_suspect: bool,
-    /// Which scale the displayed time is on: `UTC`, `GPS` or `LOCL`.
+    /// Which scale the displayed time is on: `UTC`, `GPS`, `LOCAL`, or
+    /// `LOCL` for `LOCL GPS`.
     pub time_scale: Option<String>,
     /// The 1 PPS synchronization line, such as `Synchronized to UTC` or
     /// `Invalid: not tracking`.

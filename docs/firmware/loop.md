@@ -506,17 +506,22 @@ every ten seconds for that long -- the raw current from the ADC
 (`adc_read`, the reading shifted right by two) and the EFC in
 force at `0x10285e` -- then `now do a least square line fit to
 data...` and `tempco = %f` (`0x2c803`, `0x2c82f`), the slope of EFC on
-current.  It stores nothing; the value is entered afterwards with the
-SCPI command.
+current times 0.98039, 250/255 (the image's float `0x3f7afafb`).  It
+stores nothing; the value is entered afterwards with the SCPI command.
+`cal` in the 58503A 3704, Z3801A 3543 and Z3805A 3543B is the same
+routine with the same factor (`diag_cal` in each one's rewritten
+`console.c`).
 
 The 58503A images 3633 and 3704 apply the same term (`console.md`, "The
 58503A image"), and the bench 58503A does: setting the coefficient to 0
 moved its DAC word by c·s at the next update
 (`../records/efc-regression.md`, "The regression").  The Z3805A
 3543B's and the Z3801A's loops read their channel 3 and 3704's its
-channel 6, `Primary oven current`: the same filtered current, 250
-until the first reading (`health-monitor.md`, which also gives how
-often the monitor reads it).
+channel 6, `Primary oven current`: the same converter input, 3,
+numbered differently (`adc_read` in each one's rewritten `adc.c`;
+`health-monitor.md`, "The channels in every image"), and the same
+filtered current, 250 until the first reading (`health-monitor.md`,
+which also gives how often the monitor reads it).
 
 <!-- address_tables.py adc_average hmon_channel_read scpi_param_DIAGnostic_ROSCillator_TCOefficient scpi_value_DIAGnostic_ROSCillator_TCOefficient scpi_param_hook_nothing save_calibration_block adc_read -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |

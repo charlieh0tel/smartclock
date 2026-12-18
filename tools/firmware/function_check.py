@@ -1723,41 +1723,43 @@ INTERPOLATOR_PREPARE_STATES = States(
         Preset("counter_configuration.registers_state", (2, 2, 1)),
     ),
 )
+# fine's states: its stage and state, its counts and the fit's sums.
+FINE_PRESETS = (
+    Preset("pll.stage", (1, 2, 3, 4)),
+    Preset("pll.fine_state", tuple(range(11)) + (0x80, 0xFF)),
+    Preset("pll.fine_index", (0, 1, 2, 3, 4, 49, 50, 51, 200)),
+    Preset("pll.fine_retries", (0, 5, 8, 9, 10)),
+    Preset("pll.fine_d", SMALL),
+    Preset("pll.sync_requested", (0, 0, 1)),
+    Preset("pll.holdover_duration", (0, 10, 100000)),
+    Preset("pll.frequency_tolerance", (1e-8, 0.0, 1e-9)),
+    Preset("pll.efc", (0.0, 12345.0, -500.0)),
+    Preset("interval_reading.value", READINGS),
+    Preset("interval_reading.valid", (0, 1, 1)),
+    Preset("pll_debug_enabled", (0, 1)),
+    Preset("nv_settings.holdover_limit_threshold", (1e-6, 1e-9)),
+    Preset("nv_settings.holdover_limit_state", (0, 1)),
+    Preset("nv_settings.holdover_measurement_threshold", (0, 50, 1000000)),
+    Preset("efc_gains.reciprocal_fine", (1e10, -3e9)),
+    *(
+        Preset(name, FIT_SUMS)
+        for name in (
+            "fine_sum_i",
+            "fine_sum_i_squared",
+            "fine_sum_ti",
+            "fine_sum_i_ti",
+            "fine_y0",
+            "fine_x0",
+            "fine_ti_max",
+        )
+    ),
+    *(Preset(f"fine_readings[{index}]", SMALL) for index in range(3)),
+)
 STATES = {
     **{name: COUNTER_STATES for name in ("counter_read", "counter_calibrate", "counter_arm")},
     "interpolator_prepare": INTERPOLATOR_PREPARE_STATES,
     "fine": States(
-        presets=(
-            Preset("pll.stage", (1, 2, 3, 4)),
-            Preset("pll.fine_state", tuple(range(11)) + (0x80, 0xFF)),
-            Preset("pll.fine_index", (0, 1, 2, 3, 4, 49, 50, 51, 200)),
-            Preset("pll.fine_retries", (0, 5, 8, 9, 10)),
-            Preset("pll.fine_d", SMALL),
-            Preset("pll.sync_requested", (0, 0, 1)),
-            Preset("pll.holdover_duration", (0, 10, 100000)),
-            Preset("pll.frequency_tolerance", (1e-8, 0.0, 1e-9)),
-            Preset("pll.efc", (0.0, 12345.0, -500.0)),
-            Preset("interval_reading.value", READINGS),
-            Preset("interval_reading.valid", (0, 1, 1)),
-            Preset("pll_debug_enabled", (0, 1)),
-            Preset("nv_settings.holdover_limit_threshold", (1e-6, 1e-9)),
-            Preset("nv_settings.holdover_limit_state", (0, 1)),
-            Preset("nv_settings.holdover_measurement_threshold", (0, 50, 1000000)),
-            Preset("efc_gains.reciprocal_fine", (1e10, -3e9)),
-            *(
-                Preset(name, FIT_SUMS)
-                for name in (
-                    "fine_sum_i",
-                    "fine_sum_i_squared",
-                    "fine_sum_ti",
-                    "fine_sum_i_ti",
-                    "fine_y0",
-                    "fine_x0",
-                    "fine_ti_max",
-                )
-            ),
-            *(Preset(f"fine_readings[{index}]", SMALL) for index in range(3)),
-        ),
+        presets=FINE_PRESETS,
         hooks=PLL_HOOKS,
         cases=PLL_CASES,
     ),

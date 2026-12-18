@@ -3096,6 +3096,12 @@ stands in for one.
   `:SYSTem:COMMunicate:SERial2:BITS?`, `SBITs?` and the like beside
   port 1's (097-59551-02 5-80 to 5-84); the command table carries
   port 1's only.
+- **`time_utc` is misnamed:** the snapshot column holds the
+  receiver's time as `:PTIMe:TIME?` gives it, local on a zoned unit;
+  renaming it needs a migration.
+- **`image_diff.py` on the Z3809A prototype:**
+  `tools/firmware/image_diff.py` misidentifies two loop stages on its
+  image.
 
 ## Open questions
 

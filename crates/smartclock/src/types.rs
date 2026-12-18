@@ -354,6 +354,17 @@ const Z3801_HARDWARE: &[HardwareBit] = &[
     (5, HardwareFault::SecondaryOven),
 ];
 
+/// The Z3809A prototype's own bits: its `ITAL_R_06` image's
+/// `status_conditions` (`0x2e274`) is the Z3801A 3543's (`0x2e73e`),
+/// byte for byte, and its `hmon_check_supplies` (`0x22bb2`) reports the
+/// +15 V and -15 V supplies as the 3543's (`0x22c44`) does.  Not bit 5,
+/// which nothing in the image sets (`docs/firmware/z3809a.md`, "The
+/// hardware status bits").
+const Z3809_HARDWARE: &[HardwareBit] = &[
+    (1, HardwareFault::Supply15VPositive),
+    (2, HardwareFault::Supply15VNegative),
+];
+
 /// The Z3815A's own bits, by the 4010 image's health monitor channels
 /// (`hmon_channels`, `0x33c9c`) and the bits their conditions set
 /// (`status_conditions`, `0x436a0`).
@@ -392,6 +403,7 @@ fn model_hardware_faults(model: &str) -> &'static [HardwareBit] {
     match model.to_ascii_uppercase().as_str() {
         "58503A" | "58503B" | "59551A" => HP58503_HARDWARE,
         "Z3801A" | "Z3805A" => Z3801_HARDWARE,
+        "Z3809A" => Z3809_HARDWARE,
         "Z3815A" => Z3815_HARDWARE,
         "Z3816A" => Z3816_HARDWARE,
         "Z3817A" => Z3817_HARDWARE,
@@ -1174,8 +1186,8 @@ mod tests {
     use super::model_hardware_faults;
 
     /// Every model whose hardware bits differ, and the 58503A's.
-    const MODELS: [&str; 7] = [
-        "58503A", "58503B", "Z3801A", "Z3805A", "Z3815A", "Z3816A", "Z3817A",
+    const MODELS: [&str; 8] = [
+        "58503A", "58503B", "Z3801A", "Z3805A", "Z3809A", "Z3815A", "Z3816A", "Z3817A",
     ];
 
     #[test]
@@ -1333,11 +1345,18 @@ mod tests {
             ]
         );
         assert_eq!(faults("Z3805A", 1 << 5), [HardwareFault::SecondaryOven]);
+        assert_eq!(
+            faults("Z3809A", 0b110),
+            [
+                HardwareFault::Supply15VPositive,
+                HardwareFault::Supply15VNegative
+            ]
+        );
     }
 
     #[test]
     fn a_bit_the_model_does_not_name_is_a_fault_by_its_number() {
-        for model in ["58503A", "58503B", "Z3816A", "Z3817A"] {
+        for model in ["58503A", "58503B", "Z3809A", "Z3816A", "Z3817A"] {
             let condition = HardwareCondition::from_bits(1 << 5);
             assert!(!condition.is_healthy(model), "{model} bit 5");
             assert_eq!(

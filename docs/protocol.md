@@ -33,7 +33,9 @@ behaves as an interactive terminal:
   and 2 are the +15 V and -15 V supplies, but the 12C and -12C supplies
   on a Z3815A and Z3816A.  Bit 5 is unused on a 58503A, 58503B, Z3816A
   and Z3817A; it is the secondary oven voltage on a Z3801A and Z3805A
-  (097-z3801-01, page 4-17) and the -12E supply on a Z3815A.  Bits 13
+  (097-z3801-01, page 4-17) and the -12E supply on a Z3815A.  The
+  Z3809A prototype's bits 1 and 2 are the Z3801A's; its health monitor
+  never sets bit 5, which it leaves unnamed.  Bits 13
   and 14 are the 12A and -12A supplies on a Z3815A and 12B and -12B on
   a Z3816A and Z3817A.  The images' health monitor channel and status
   condition tables, which `HardwareCondition` in

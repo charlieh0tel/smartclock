@@ -2796,6 +2796,34 @@ Z3817A_3752_LOOP_STATES = unswitched_loop_states(Z3805A_1_01_03_RENAMED, Z3817A_
 PLLP_TASK_STATES_Z3817A_3752 = States(
     presets=PLLP_TASK_PRESETS_UNSWITCHED, hooks=PLLP_STAGE_HOOKS_UNSWITCHED, cases=PLLP_TASK_STATES_Z3815A.cases
 )
+# The Z3805A 1.01.03's satellite_view_gather, whose running mean of the
+# satellites on a channel and not used, and its rounding into the
+# hour's average, a generated case's zeroed RAM leaves at zero: the
+# engine's status and visibility records come, each channel's satellite
+# none or one of a few, used for position (ONCORE_AVAILABLE_FOR_POSITION)
+# or not, and the hour's stored mean and its updates about their most
+# (SAMPLES_MOST), the hour the current one, as zeroed RAM's clock gives.
+SATELLITE_VIEW_CHANNELS = 8
+GPS_STATUS_FRESH = 2
+ONCORE_AVAILABLE_FOR_POSITION = 8
+SATELLITE_VIEW_STATES_Z3805A_1_01_03 = States(
+    presets=(
+        Preset("gps.visibility_received", (1,)),
+        Preset("gps.status_received", (GPS_STATUS_FRESH,)),
+        Preset("gps.channel_count", (SATELLITE_VIEW_CHANNELS,)),
+        *(
+            Preset(f"gps.status.channels[{channel}].satellite", (0, 3, 7, 12, 25, 31))
+            for channel in range(SATELLITE_VIEW_CHANNELS)
+        ),
+        *(
+            Preset(f"gps.status.channels[{channel}].mode", (ONCORE_AVAILABLE_FOR_POSITION, 0, 2, 6))
+            for channel in range(SATELLITE_VIEW_CHANNELS)
+        ),
+        Preset("satellite_view.average", (0.0, 1.3, 2.5, 4.75, 6.4999, 11.0)),
+        Preset("satellite_view.samples", (0, 1, 2, 9, 3599, 7199, 7200, 7201)),
+    ),
+    cases=200,
+)
 IMAGE_STATES = {
     "58503a-3704": LOG_EVENT_BY_CODE_STATES,
     "z3816a-4001": LOG_EVENT_BY_CODE_STATES,
@@ -2918,6 +2946,7 @@ IMAGE_STATES = {
         # 5 (GPS_ENGINE_LEAP_STATUS) clear and set, alone and among the
         # rest.
         "oncore_filter_leap_status": States(presets=(Preset("gps.engine_low", (0, 0x20, 0xDF, 0xFF)),)),
+        "satellite_view_gather": SATELLITE_VIEW_STATES_Z3805A_1_01_03,
         "pllp_task": PLLP_TASK_STATES_Z3805A_1_01_03,
         **{name: PLLP_STAGE_STATES_UNSWITCHED for name in PLLP_STAGE_READERS},
         **LOG_EVENT_BY_CODE_STATES,

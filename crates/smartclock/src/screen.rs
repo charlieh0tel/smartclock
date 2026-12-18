@@ -266,12 +266,26 @@ fn panel_fields(lines: &[&str], boundary: usize, out: &mut Screen) {
         }
         parse_time_line(panel, &mut *out, absent);
         parse_position_line(panel, out);
-        if panel.contains("Synchronized to") || panel.starts_with("GPS 1PPS") {
-            let text = collapse(panel.trim_start().trim_start_matches("GPS 1PPS"));
-            if !text.is_empty() {
-                out.sync_status = Some(text);
-            }
-        }
+        parse_sync_line(panel, out);
+    }
+}
+
+/// The 1 PPS synchronization line, labeled `GPS 1PPS`, or on the
+/// Z3801A family `1PPS CLK` (097-z3801-01 chapter 3, "1PPS CLK can
+/// indicate several possible advisory messages"), which prints `GPS
+/// 1PPS` there only with an external reference (the line's print in
+/// `third_party/firmware/rewritten/z3801a-3543/screen.c`).
+fn parse_sync_line(panel: &str, out: &mut Screen) {
+    /// The labels the line can open with.
+    const LABELS: [&str; 2] = ["GPS 1PPS", "1PPS CLK"];
+    let trimmed = panel.trim_start();
+    let text = match LABELS.iter().find_map(|l| trimmed.strip_prefix(l)) {
+        Some(rest) => collapse(rest),
+        None if trimmed.contains("Synchronized to") => collapse(trimmed),
+        None => return,
+    };
+    if !text.is_empty() {
+        out.sync_status = Some(text);
     }
 }
 

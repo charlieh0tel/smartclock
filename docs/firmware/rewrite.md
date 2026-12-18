@@ -1759,7 +1759,14 @@ answers in their place, leaving variables at drawn values and each
 call's arguments recorded as an effect: `fine` and `enter_holdover`
 start from the stage's states, the fit's sums and the counter's
 reading, `counter_read` gives a drawn reading and `log_event` records
-its code, over 2000 cases of their own each; `root_task` draws
+its code, over 2000 cases of their own each; `coarse`, `powerup` and
+`holdover` start so too, from their states, `powerup` from `coarse`'s
+and `fine`'s as well, so that their float arithmetic runs, which
+bugs planted in it found the cases before never reached: `coarse`'s
+EFC step, the TFOMs, and `holdover`'s TFOM and the EFC its aging fit
+predicts, at uptimes about the fit's first entry and past it, with
+given cases of their own that print `coarse`'s and `holdover`'s debug
+lines; `root_task` draws
 `pforth_at_startup`, the SCPI task or the pForth console.  And the
 stack report (`task_stack_report`, its SCPI handler and `s_rep_word`)
 starts with the running task's stacks, in turn both, part used
@@ -2621,7 +2628,7 @@ check-link`, `make check-scpi-tree`):
 | status register's paths, primary | 59 functions traced: 59 reach every event and arm; 59 agree, 0 known, 0 failed, 0 not run |
 | status register's paths, installer | 10 functions traced: 9 reach every event and arm; 10 agree, 0 known, 0 failed, 0 not run |
 | pForth console sessions | 8 of 8 agree |
-| cases, in the agreeing functions | 26,141 of 26,807 compared, the rest skipped |
+| cases, in the agreeing functions | 38,165 of 38,831 compared, the rest skipped |
 | stack headroom | no case deeper than the image's by more than 256 bytes, or 16 above a floor; the console's data stack 56 bytes clear, the image's 58 |
 
 A case is skipped where both copies stop at something the harness does

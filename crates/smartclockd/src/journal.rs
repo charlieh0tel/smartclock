@@ -205,6 +205,17 @@ struct Wrap {
     capacity: i64,
 }
 
+/// Whether a log is full, as far as the daemon can tell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Fullness {
+    /// Not full, or not known to be.
+    Open,
+    /// Full, and recording nothing more until it is cleared.
+    Stopped,
+    /// Full and overwriting its oldest entries.
+    Overwriting,
+}
+
 /// What guards a clear against erasing an entry nobody copied.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Guard {
@@ -632,24 +643,32 @@ impl LogCopy {
         let count = self.count(handle, dialect)?;
         let changed = self.seen != Some(count);
         self.seen = Some(count);
-        if !self.adopt && self.source.capacity == Some(count) && !self.full_reported {
-            self.full_reported = true;
-            eprintln!(
-                "smartclockd: the receiver's {name} is full ({count} entries) and records \
-                 nothing more until it is cleared, by hand or with SMARTCLOCKD_ADOPT_LOG"
-            );
-        }
-        if !self.adopt && self.wrapping(handle, dialect, count, attached)? {
-            if !self.wrap_reported {
-                self.wrap_reported = true;
-                eprintln!(
-                    "smartclockd: the receiver's {name} is full and overwriting its oldest \
-                     entries, so its entry numbers cannot be trusted; not copying it until \
-                     it is cleared, wrapping is turned off (:DIAGnostic:LOG:WRAP 0), or \
-                     SMARTCLOCKD_ADOPT_LOG is set"
-                );
+        if !self.adopt {
+            match self.fullness(handle, dialect, count, attached)? {
+                Fullness::Open => {}
+                Fullness::Stopped => {
+                    if !self.full_reported {
+                        self.full_reported = true;
+                        eprintln!(
+                            "smartclockd: the receiver's {name} is full ({count} entries) and \
+                             records nothing more until it is cleared, by hand or with \
+                             SMARTCLOCKD_ADOPT_LOG"
+                        );
+                    }
+                }
+                Fullness::Overwriting => {
+                    if !self.wrap_reported {
+                        self.wrap_reported = true;
+                        eprintln!(
+                            "smartclockd: the receiver's {name} is full and overwriting its \
+                             oldest entries, so its entry numbers cannot be trusted; not \
+                             copying it until it is cleared, wrapping is turned off \
+                             (:DIAGnostic:LOG:WRAP 0), or SMARTCLOCKD_ADOPT_LOG is set"
+                        );
+                    }
+                    return Ok(());
+                }
             }
-            return Ok(());
         }
         if (self.source.compared_every_look || changed)
             && self.still_held(handle, dialect, log, receiver, count)? == Some(false)
@@ -886,7 +905,7 @@ impl LogCopy {
                 Guard::Grown
             });
         }
-        if !self.wrapping(handle, dialect, count, attached)? {
+        if self.fullness(handle, dialect, count, attached)? != Fullness::Overwriting {
             return Ok(Guard::Count);
         }
         Ok(
@@ -898,29 +917,34 @@ impl LogCopy {
         )
     }
 
-    /// Whether a log holding `count` entries is full and overwriting
-    /// its oldest.  The setting is asked only of a log at the capacity
-    /// of the images that have it, and a receiver refusing it has none.
-    fn wrapping(
+    /// Whether a log holding `count` entries is full, and if so whether
+    /// it is overwriting its oldest.  The wrap setting is asked only of
+    /// a log at the capacity of the images that have it, and a receiver
+    /// refusing it has none.
+    fn fullness(
         &mut self,
         handle: &Handle,
         dialect: Dialect,
         count: i64,
         attached: &str,
-    ) -> Result<bool> {
+    ) -> Result<Fullness> {
+        if self.source.capacity == Some(count) {
+            return Ok(Fullness::Stopped);
+        }
         let Some(wrap) = self.source.wrap else {
-            return Ok(false);
+            return Ok(Fullness::Open);
         };
         let model = parse::identity(attached)?.model;
         if self.no_wrap || count != wrap.capacity || spec_for(dialect, &model, wrap.query).is_none()
         {
-            return Ok(false);
+            return Ok(Fullness::Open);
         }
         match ask(handle, dialect, wrap.query, None) {
-            Ok(line) => Ok(parse::int(&line)? != 0),
+            Ok(line) if parse::int(&line)? != 0 => Ok(Fullness::Overwriting),
+            Ok(_) => Ok(Fullness::Open),
             Err(e) if refused(&e) => {
                 self.no_wrap = true;
-                Ok(false)
+                Ok(Fullness::Open)
             }
             Err(e) => Err(e),
         }

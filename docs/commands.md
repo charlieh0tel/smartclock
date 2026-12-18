@@ -35,9 +35,9 @@ The Z3817A is asked 36 of the `z3801` tree's 72 queries: idn, stb, position avg,
 ## Not asked
 
 An entry's `not_asked` models are never asked it, whatever its
-`models` say: their firmware's handler is a stub, or answers what
-is not a reading.  This is not an
-audit of the model.  The table cites the evidence beside each.
+`models` say: their firmware's handler is a stub, their tree
+lacks the path, or it answers what is not a reading.  This is
+not an audit of the model.  The table cites the evidence beside each.
 
 | Command | Tree | Not asked of |
 | ------- | ---- | ------------ |
@@ -45,6 +45,7 @@ audit of the model.  The table cites the evidence beside each.
 | `:DIAGnostic:TEMPerature?` | `hp58503` | 58503B |
 | `:DIAGnostic:LOG:WRAP?` | `z3801` | Z3801A, Z3816A |
 | `:DIAGnostic:TEMPerature?` | `z3801` | Z3801A, Z3805A, Z3815A, Z3816A |
+| `:DIAGnostic:IDENtification:GPSystem?` | `z3801` | Z3809A |
 
 ## Too long for one exchange
 

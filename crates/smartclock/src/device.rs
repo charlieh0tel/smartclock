@@ -432,8 +432,9 @@ pub fn spec_for(dialect: Dialect, model: &str, id: CommandId) -> Option<&'static
 /// lists bound anyone, so a receiver nobody has audited is not starved
 /// of what it answers -- except an entry naming only audited models,
 /// which is theirs alone and would draw -113 from the rest.  No model
-/// is asked an entry whose `not_asked` names it, a handler its
-/// firmware stubs or one whose answer is not a reading.  Compared without case.
+/// is asked an entry whose `not_asked` names it: a handler its
+/// firmware stubs, a path its tree lacks, or one whose answer is not a
+/// reading.  Compared without case.
 fn asked(spec: &Spec, model: &str) -> bool {
     let complete = |m: &str| COMPLETE_MODELS.iter().any(|c| c.eq_ignore_ascii_case(m));
     let names = |list: &[&str]| list.iter().any(|m| m.eq_ignore_ascii_case(model));
@@ -838,6 +839,15 @@ mod tests {
         assert!(asked_of("58503B", CommandId::EfcAbsolute));
         // The 58503A answers it.
         assert!(asked_of("58503A", CommandId::Temperature));
+    }
+
+    #[test]
+    fn a_model_is_not_asked_a_path_its_tree_lacks() {
+        // The Z3809A prototype's tree has no engine identity query.
+        let asked_of =
+            |model| spec_for(Dialect::Z3801, model, CommandId::GpsEngineIdentity).is_some();
+        assert!(!asked_of("Z3809A"));
+        assert!(asked_of("Z3801A"));
     }
 
     #[test]

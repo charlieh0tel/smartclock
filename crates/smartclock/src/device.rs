@@ -411,6 +411,14 @@ pub fn dialect_for(model: &str) -> Dialect {
 /// [`LOG_3543_CAPACITY`] and cannot wrap.
 pub const LOG_WRAP_CAPACITY: i64 = 222;
 
+/// The models whose diagnostic log holds [`LOG_WRAP_CAPACITY`] entries
+/// and has no wrap setting: once full it records nothing more until it
+/// is cleared.  The 58503A 3704 and the Z3816A 4001, 74 pages of three
+/// whose `log_append` returns at once when full
+/// (`third_party/firmware/rewritten/58503a-3704/log.c` 31, 286-288;
+/// `third_party/firmware/rewritten/z3816a-4001/log.c` 18, 295-297).
+pub const LOG_NEVER_WRAPS_MODELS: [&str; 2] = ["58503A", "Z3816A"];
+
 /// The most entries the diagnostic log holds on the Z3801A 3543, the
 /// Z3805A 3543B and the Z3809A prototype's `ITAL_R_06`, whose `log_append`
 /// is the 3543's: 75 pages of three, and once full it records nothing

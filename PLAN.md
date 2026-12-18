@@ -340,9 +340,13 @@ copied.  An entry arriving between that read and the clear is lost.
 Without `--adopt-log` such a log is not copied at all, since its entry
 numbers move with every entry; the daemon says so once per attachment.
 The 3543's generation (the Z3801A 3543, Z3805A 3543B and Z3809A
-prototype) holds 225 entries and cannot wrap; at 225 and not adopted,
-the daemon says once per attachment that the log records nothing more,
-as it does for a full reset-cause log.
+prototype) holds 225 entries and cannot wrap; the 58503A and Z3816A
+hold 222 and cannot wrap; a log whose wrap setting reads 0 stops at
+222 too.  Full and not adopted, the daemon says once per attachment
+that the log records nothing more, as it does for a full reset-cause
+log.  It knows the 58503A and Z3816A by model, since neither has the
+setting to ask, and asks the setting only where it already did, at
+222.
 The marker the daemon's own clear leaves is not stored, since it
 records the daemon's act; one it did not cause is, as an event.  It is
 kept in `meta` instead, as that generation's entry 1, with a note

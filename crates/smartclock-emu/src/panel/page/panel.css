@@ -68,10 +68,13 @@ main { max-width: 1100px; margin: 0 auto; }
   font: 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 .status b { color: var(--ink); font-weight: 600; }
-/* Fixed widths, so the strip does not shift as the numbers grow. */
-#link { display: inline-block; min-width: 13ch; }
-#cycle { display: inline-block; min-width: 14ch; text-align: right; }
-#seconds { display: inline-block; min-width: 10ch; text-align: right; }
+/* Fixed widths, so the strip does not shift as the numbers grow: a
+   width, not a least one, which a text a fraction of a pixel wider than
+   its characters' count would stretch, and a character's room past the
+   longest text for the font's rounding of its glyphs' advances. */
+#link { display: inline-block; width: 14ch; white-space: nowrap; }
+#cycle { display: inline-block; width: 15ch; text-align: right; white-space: nowrap; }
+#seconds { display: inline-block; width: 11ch; text-align: right; white-space: nowrap; }
 .status .down { color: #e0604e; }
 .board-leds { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .board-leds span::before {
@@ -116,7 +119,8 @@ main { max-width: 1100px; margin: 0 auto; }
 /* Text that changes as the run goes keeps a place of its size, so
    nothing moves when it does: a note on a line of its own, cut short
    rather than wrapped; a button with two labels as wide as the longer,
-   its padding and border counted; a figure as wide as its widest; a
+   its padding and border counted; a figure as wide as its widest, each
+   a width with a character's room, as the status line's figures; a
    warning that comes and goes kept in its place, unseen. */
 .controls .note {
   flex-basis: 100%;
@@ -125,11 +129,12 @@ main { max-width: 1100px; margin: 0 auto; }
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-#antenna { min-width: calc(18ch + 22px); }
-#skip-warm-up { min-width: calc(12ch + 22px); }
-#fast-forward { min-width: calc(20ch + 22px); }
-#web-achieved { display: inline-block; min-width: 6ch; text-align: right; }
-#web-owed { display: inline-block; min-width: 7ch; text-align: right; }
+#antenna, #skip-warm-up, #fast-forward { white-space: nowrap; }
+#antenna { width: calc(19ch + 22px); }
+#skip-warm-up { width: calc(13ch + 22px); }
+#fast-forward { width: calc(21ch + 22px); }
+#web-achieved { display: inline-block; width: 7ch; text-align: right; white-space: nowrap; }
+#web-owed { display: inline-block; width: 8ch; text-align: right; white-space: nowrap; }
 #web-behind {
   display: inline-block;
   max-width: 100%;

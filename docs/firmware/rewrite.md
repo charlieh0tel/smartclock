@@ -1264,8 +1264,11 @@ line, which is how the exporter reads it.
 piece of assembly at its own address, where it must be, and is, the
 image's bytes, and gcc's code -- the C, its constants -- at
 `0x600000`, above every chip select the reset code programs, and its
-data at `0x6f0000`, with libgcc for the float comparisons the decompiler wrote
-as operators.  The libgcc is the CPU32's, with soft float, which
+data at `0x6f0000`, with libgcc for the 64-bit division that
+`int64_divide` and `uint64_divide` write as an operator.  The C does
+its float arithmetic, conversions and comparisons through the image's
+own routines (the bindings), never C's operators, so the link takes no
+float routine of libgcc's.  The libgcc is the CPU32's, with soft float, which
 `tools/firmware/cpu32_libgcc.py` builds from GCC's source with the m68k
 gcc, as m68k-elf's gcc builds its CPU32 multilib: the toolchain has no
 such multilib, and its own libgcc is a 68020's with a 68881, whose
@@ -1343,8 +1346,7 @@ not what an earlier callee left where each copy's frames happen to
 lie.  The EEPROM, chip select 9's 8 KB at
 `0x400000`, is erased for each call and compared after it as RAM is;
 gcc's code is above every chip select so that a read of the EEPROM
-finds no code, and its data, libgcc's `_fpCCR` among it, apart from
-its code, which the function check keeps
+finds no code, and its data apart from its code, which the function check keeps
 read-only.  The CPU32's libgcc is not PIC, so the link has no GOT, which
 the toolchain's PIC float routines reached `_fpCCR` through.
 

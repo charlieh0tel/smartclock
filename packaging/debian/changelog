@@ -1,3 +1,107 @@
+smartclockmon (1.11.0-1) unstable; urgency=low
+
+  * smartclockd and smartclock-cli reach a receiver behind an RFC 2217
+    serial server, such as ser2net's telnet(rfc2217) port or sredird,
+    as rfc2217://host:port.  --baud and --framing then set the far
+    port's line, as on a local port, and a receiver that does not
+    answer at them is probed for.  A server that refuses the option,
+    answers a setting with another value or does not answer is an
+    error, never a fall back to raw bytes.  tcp:// is unchanged: the
+    line is whatever the server was configured with, and nothing is
+    probed.  docs/running.md, "A receiver on the network", gives the
+    ser2net ports and the systemd drop-in for either.
+  * The smartclockd@ unit's description names its instance, where it
+    said /dev/<instance>, since a drop-in may give the instance a
+    tcp:// or rfc2217:// device.
+  * smartclock-sim serves RFC 2217 at rfc2217://HOST:PORT, beside raw
+    TCP at HOST:PORT or tcp://HOST:PORT.  New --baud and --framing set
+    the receiver's line, by default the model's own: 9600 8N1 for the
+    58503A and the Z3817A, 19200 7O1 for the Z3801A.  Bytes pass only
+    while each setting the client has stated agrees with the
+    receiver's, rates within 3%; a setting it has not stated is taken
+    to agree, so a client that never sets the line is heard.
+  * The simulator's serial port queries answer the line it serves:
+    the 58503A's :SYSTem:COMMunicate:SERial1:BAUD? gives +9600 by
+    default, where it gave +19200 whatever the line.  The simulated
+    Z3817A echoes, as its 3752 image's defaults have it; before, it
+    was silent, as the Z3801A is.
+  * The command table gains :SYSTem:COMMunicate:SERial1:BITS? and
+    :SBITs?, the port's data and stop bits, for every model, and
+    :BAUD? and :PARity? for the Z3801A, Z3805A, Z3815A, Z3816A and
+    Z3817A, every image of which has them in its command tree.  The
+    sets stay out of the table.
+  * smartclock-cli save-settings records the serial port's data_bits
+    and stop_bits in [serial_port], and a Z3801A family receiver's
+    baud and parity, which it did not before.  restore-settings
+    compares and prints them as it does the 58503A's baud and parity,
+    and still sends none of them.  A file saved by an older version
+    restores as before.  An older restore-settings refuses a file
+    this one wrote, naming the new keys; delete those lines to use
+    it.  The comment at the head of the file points to
+    docs/flasher.md, where it pointed to docs/running.md.
+  * smartclock-cli passthrough makes a unit's host port a byte relay
+    to its GPS engine's port, so a tool on the host can talk to the
+    engine through the closed unit.  It defines a small machine-code
+    word in the pForth console, reads it back, calls it, prints
+    "ready" at the relay's first answer and exits; the relay runs
+    until a reset, a power cycle, or a break from the host with no
+    setting left, which resets the unit.  A dry run unless given
+    --start and a --serial that the unit's EEPROM matches; started
+    only on the 58503A, Z3801A, Z3805A and Z3816A.  --relay-baud and
+    --relay-framing set the relay's line, 9600 8N1 by default;
+    --then-baud and --then-framing a second, which the host's first
+    break moves both ports to; --oncore-emu-bootloader is 9600 8N1,
+    then 19200 8E1.  It needs a local serial port or rfc2217://, and
+    refuses tcp:// before anything is sent (docs/running.md,
+    "Passthrough to the GPS engine").
+  * --framing takes 8E1 beside 8N1 and 7O1, for passthrough's relay.
+    No receiver uses it, and the probe does not try it.
+  * smartclock-cli dump-scpi prints a keyword a header may leave out
+    in square brackets, as the manuals do: [:SOURce]:PTIMe[:TIME]?.
+    --handlers, --models, --c and --names spell every path as before.
+    --models gains "Against the command table": each image's command
+    table entries found, found only through a default child, and not
+    found, resolved as the image's parser resolves a header.
+  * Firmware flashing has a page of its own, docs/flasher.md, which
+    both packages install.  smartclockmon no longer installs
+    docs/efc.md, the bench 58503A's EFC measurements.  flash's help
+    says it reads back the range it wrote, where it said the whole
+    flash; the boot region below that range is never written, read
+    or compared.
+  * The emulator, built from the source tree, can be used to compare
+    firmware.  On mc683xx, --gps-change changes the synthetic engine's
+    sky during a run; a script's event steps step the oscillator and
+    the 1 PPS, jitter or stop the 1 PPS, and silence the engine;
+    --gps-horizontal-noise and --gps-vertical-noise move its position
+    about; and --trace truth, serial and gps-serial record the
+    oscillator and every byte on the ports and the engine's line.
+  * The emulator runs a paced board faster with --speed N or max, and
+    --fast-forward goes to the GPS lock, or to a given second, as fast
+    as the host can.  The panel page has both as controls.  The
+    browser demo shows the power-up at real time, fast-forwards to
+    the lock, and stays fast until the receiver's clock has reached
+    the browser's.  A display frame that comes late no longer loses
+    board time: it is made up, and dropped only past a second.
+  * The emulator saves a run's whole state with --save-state and
+    --save-at, or a script's save step, and starts from one with
+    --restore-state, on the 58503A, Z3801A, Z3805A and Z3817A.  A
+    file holds the EEPROM's contents and no firmware, and is refused
+    by any other build, image or board file.  --eeprom is optional on
+    mc683xx: without it the EEPROM is in memory.
+  * The emulator's --host and --gps take rfc2217://HOST:PORT, at the
+    line the firmware programmed, breaks included; a script has a
+    break step.  A held break is one break on the SCI too, with
+    mc683xx 0.9.4.  Its step times are board time: before, they lagged
+    by the part of each power-up the firmware runs at the slower
+    reset clock.  The power-on reset's record ends with a new field,
+    run_time=, the run's board time at the power-up, in picoseconds.
+  * The firmware documents name routines across more pages from the
+    names files, with generated address tables, and gain the Z3809A
+    prototype, read as a DECT synchronization source.
+  * The logs stay at schema 14.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Thu, 17 Dec 2026 18:03:03 -0800
+
 smartclockmon (1.10.14-1) unstable; urgency=low
 
   * smartclockd copies the receiver's reset-cause log

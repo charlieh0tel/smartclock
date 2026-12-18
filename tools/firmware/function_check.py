@@ -1112,27 +1112,68 @@ PATH_CASES = {
         {0: EEPROM, 1: EEPROM_PAGE_BYTES, 2: len(EEPROM_PAGE_BYTES), DEVICES: EEPROM_FAILING},
     ],
 }
-# The loop stages' given cases (LOOP_CASES).  Their debug lines, whose
-# floats coarse and holdover format from their arithmetic (pll_stages.c): debug output on for the pllp
-# task, the running one, and its dmes flag set (task_dmessage), coarse
-# at its second measurement and holdover at its block's last second,
-# its readings full, short or none, each reading good and, for coarse
-# from a TI of 0, past its 100 ns.
+# Uptimes about the aging fit's first entry, 2700 s, and spread past it
+# (holdover's states and LOOP_CASES).
+FIT_ENTRY_SECONDS = 2700
+EARLY_UPTIME_STEP = 113
+LATE_UPTIME_STEP = 16381
+LATE_UPTIME_END = 1 << 20
+UPTIMES = (
+    tuple(range(0, FIT_ENTRY_SECONDS, EARLY_UPTIME_STEP))
+    + (FIT_ENTRY_SECONDS, FIT_ENTRY_SECONDS + 1)
+    + tuple(range(2 * FIT_ENTRY_SECONDS, LATE_UPTIME_END, LATE_UPTIME_STEP))
+)
+# The loop stages' given cases (LOOP_CASES), for the float arithmetic
+# their drawn states reach only now and then (pll_stages.c).  First the
+# debug lines, whose floats coarse and holdover format from their
+# arithmetic: debug output on for the pllp task, the running one, and
+# its dmes flag set (task_dmessage), both 1PPS alive, coarse at its
+# second measurement and holdover at its block's last second, its
+# readings full, short, by each half, or none, each reading good and,
+# for coarse from a TI of 0, past its 100 ns, and holdover's mean so far
+# not 0, so that its scale to a short block shows.
 PLLP_DEBUG = {
     "debug_enabled": 1,
     "dmes[DMES_PLLP]": 1,
     "task_pllp": lambda m, types: m.tasks[RUNNING_TASK],
     "pll_debug_enabled": 1,
 }
+PPS_ALIVE = {"gps_pps_dead": 0, "internal_pps_dead": 0}
 DEBUG_READINGS = (2.5e-7, -1.5e-7, 5e-6)
 COARSE_SECOND = 4
 HOLDOVER_HOLDING = 1
 HOLDOVER_LAST_SECOND = 9
-HOLDOVER_READINGS = (0, 5, 9)
+HOLDOVER_READINGS = (0, 1, 4, 5, 8, 9)
+HOLDOVER_TI_MEAN = 1.5e-7
+# powerup's TFOMs, which it sets as coarse or fine finishes inside it:
+# coarse at its last state, SETTLE where it only syncs (the 58503B's,
+# the Z3805A 1.01.03's) and SECOND, a reading within its 100 ns, and
+# fine at its fine slew's last second; the GPS reference good or not,
+# lost before or not.
+POWERUP_COARSE = 4
+POWERUP_FINE = 5
+COARSE_SETTLE = 1
+FINE_SLEW_MEASURE = 8
+FINE_FINE_SLEW = 9
+FINISHING_READING = 5e-9
+POWERUP_FINISHING = (
+    {"pll.powerup_state": POWERUP_COARSE, "pll.coarse_state": COARSE_SETTLE},
+    {"pll.powerup_state": POWERUP_COARSE, "pll.coarse_state": COARSE_SECOND, "pll.fine_d": 0.0},
+    {"pll.powerup_state": POWERUP_FINE, "pll.fine_state": FINE_SLEW_MEASURE, "pll.sync_requested": 0},
+    {"pll.powerup_state": POWERUP_FINE, "pll.fine_state": FINE_FINE_SLEW, "pll.fine_index": 1, "pll.sync_requested": 0},
+)
+# holdover's EFC as its aging fit predicts it, at its block's last
+# second, collecting the EFC history: the fit's a 0, beside which a
+# 1-ulp difference in its age would round away, its b y alone and with
+# c ln y, the temperature coefficient off, at uptimes before the fit's
+# first entry and past it.
+AGING_COLLECTING = 3
+FITS = ("aging_curve.", "pll.efc_history.fit_")
+FIT_TERMS = ((3.0, 0.0), (1000.0, 700.0))
 LOOP_CASES = {
     "coarse": [
         {
-            PRESETS: {**PLLP_DEBUG, "pll.coarse_state": COARSE_SECOND, "pll.fine_d": 0.0},
+            PRESETS: {**PLLP_DEBUG, **PPS_ALIVE, "pll.coarse_state": COARSE_SECOND, "pll.fine_d": 0.0},
             HOOK_LEAVES: {"counter_read": {"interval_reading.valid": 1, "interval_reading.value": reading}},
         }
         for reading in DEBUG_READINGS
@@ -1145,11 +1186,47 @@ LOOP_CASES = {
                 "pll.holdover_state": HOLDOVER_HOLDING,
                 "holdover_steering.seconds": HOLDOVER_LAST_SECOND,
                 "holdover_steering.readings": readings,
+                "holdover_steering.ti_mean": HOLDOVER_TI_MEAN,
+                **PPS_ALIVE,
+                "gps_reference_good": 1,
             },
             HOOK_LEAVES: {"counter_read": {"interval_reading.valid": 1, "interval_reading.value": reading}},
         }
         for readings in HOLDOVER_READINGS
         for reading in DEBUG_READINGS
+    ]
+    + [
+        {
+            0: 1,
+            PRESETS: {
+                "pll.holdover_state": HOLDOVER_HOLDING,
+                "holdover_steering.seconds": HOLDOVER_LAST_SECOND,
+                "pll.aging_state": AGING_COLLECTING,
+                **{f"{fit}a": 0.0 for fit in FITS},
+                **{f"{fit}b": b for fit in FITS},
+                **{f"{fit}c": c for fit in FITS},
+                "scpi_value_DIAGnostic_ROSCillator_TCOefficient": 0.0,
+                "clock.uptime": uptime,
+            },
+        }
+        for b, c in FIT_TERMS
+        for uptime in UPTIMES
+    ],
+    "powerup": [
+        {
+            0: 1,
+            PRESETS: {
+                **finishing,
+                "gps_reference_good": good,
+                "internal_pps_dead": dead,
+                "pll.powerup_reference_lost": lost,
+            },
+            HOOK_LEAVES: {"counter_read": {"interval_reading.valid": 1, "interval_reading.value": FINISHING_READING}},
+        }
+        for finishing in POWERUP_FINISHING
+        for good in (0, 1)
+        for dead in (0, 1)
+        for lost in (0, 1)
     ],
 }
 GIVEN_CASES = {
@@ -1812,15 +1889,6 @@ FINE_PRESETS = (
 # coefficient and the aging limit's states.
 NEAR_SETTLED = SMALL + (1e-7, -1e-7, 2e-6)
 EFCS = (0.0, 12345.0, 524288.0, 1048000.0)
-FIT_ENTRY_SECONDS = 2700
-EARLY_UPTIME_STEP = 113
-LATE_UPTIME_STEP = 16381
-LATE_UPTIME_END = 1 << 20
-UPTIMES = (
-    tuple(range(0, FIT_ENTRY_SECONDS, EARLY_UPTIME_STEP))
-    + (FIT_ENTRY_SECONDS, FIT_ENTRY_SECONDS + 1)
-    + tuple(range(2 * FIT_ENTRY_SECONDS, LATE_UPTIME_END, LATE_UPTIME_STEP))
-)
 COARSE_PRESETS = (
     Preset("pll.coarse_state", (0, 1, 2, 3, 4, 4, 4, 0x80)),
     Preset("pll.fine_retries", (0, 9, 10)),
@@ -2721,6 +2789,7 @@ Z3805A_1_01_03_RENAMED = {
     "holdover_steering.seconds": "holdover_seconds",
     "holdover_steering.readings": "holdover_readings",
     "holdover_steering.ti_largest": "holdover_ti_largest",
+    "holdover_steering.ti_mean": "holdover_ti_mean",
 }
 Z3805A_1_01_03_DROPPED = {"ti_setpoint", "pll.external_reference", "DAT_0010218b"}
 Z3805A_1_01_03_ADDED = {
@@ -4402,9 +4471,14 @@ def renamed_cases(cases: list[dict], renamed: dict[str, str]) -> list[dict]:
 # The Z3805A 1.01.03's and the Z3817A 3752's holdover cases
 # (LOOP_CASES), from their holdover's own cells.
 HOLDOVER_CASES_UNSWITCHED = renamed_cases(LOOP_CASES["holdover"], Z3805A_1_01_03_RENAMED)
+# The Z3815A 4010's coarse cases (LOOP_CASES) with the counter read:
+# DAT_0010218b clear, which set replaces each reading with a tick's wait
+# (pll.h, PLL_CLOCK_FROM_GPS_HELD).
+COARSE_CASES_Z3815A = [{**case, PRESETS: {**case[PRESETS], "DAT_0010218b": 0}} for case in LOOP_CASES["coarse"]]
 IMAGE_GIVEN_CASES = {
     "z3815a-4010": {
         **{name: STRTOL_CASES_Z3815A for name in ("strtol", "strtoul", "installer_strtol")},
+        "coarse": COARSE_CASES_Z3815A,
         "alarm_hardware_update": ALARM_HARDWARE_CASES_Z3815A,
         "strstr": STRSTR_CASES_Z3815A,
         "exp": [{0: value} for value in EXP_ARGUMENTS_Z3815A],

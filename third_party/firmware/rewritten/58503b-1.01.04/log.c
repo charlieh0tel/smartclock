@@ -522,10 +522,9 @@ void log_ext_reference_valid(uint32_t date, time_of_day time) {
 /* Event log entry number (from 1, from the ring's oldest, clamped to the
  * log): its text and a "Log NNN:YYYYMMDD.HH:MM:SS" heading, either
  * pointer 0 for none; 0, or mutex_lock's error (0x418d6).  The entry is
- * counted from log_oldest, its page taken past the last back to the
- * first, and its first argument passed whole.  The Z3817A 3752's; the
- * Z3815A's reads the page whether log_page_buffer holds it or not and
- * flushes an open page. */
+ * counted from log_oldest and its page taken past the last back to the
+ * first.  The Z3817A 3752's; the Z3815A's reads the page whether
+ * log_page_buffer holds it or not and flushes an open page. */
 int32_t log_read(int32_t number, char* text, char* heading) {
   int32_t index = number - 1;
   int32_t error = mutex_lock(&log_mutex);

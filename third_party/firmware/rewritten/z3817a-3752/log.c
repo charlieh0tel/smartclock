@@ -320,7 +320,7 @@ static void records_log_unused(char* text, char* heading, int32_t number) {
  * the image wrote reads back as it does and one the C writes is the
  * image's, byte for byte (docs/firmware/rewrite.md, "The function check").
  * log_read knows by their addresses the two formats it gives a date and
- * a time, not a byte and a long.  The export declares no object for
+ * a time, not two longs.  The export declares no object for
  * them. */
 static char* const LOG_TEXT_EXT_REFERENCE_VALID_AT = (char*)0x42b62;
 
@@ -341,10 +341,9 @@ void log_ext_reference_valid(uint32_t date, time_of_day time) {
 /* Event log entry number (from 1, from the ring's oldest, clamped to the
  * log): its text and a "Log NNN:YYYYMMDD.HH:MM:SS" heading, either
  * pointer 0 for none; 0, or mutex_lock's error (0x424d8).  The entry is
- * counted from log_oldest, its page taken past the last back to the
- * first (0x4252c to 0x42536), and its first argument passed whole
- * (0x42628).  The Z3815A's but that it reads the page only when
- * log_page_buffer holds another (0x42580) and flushes no open page. */
+ * counted from log_oldest and its page taken past the last back to the
+ * first (0x4252c to 0x42536).  The Z3815A's but that it reads the page only
+ * when log_page_buffer holds another (0x42580) and flushes no open page. */
 int32_t log_read(int32_t number, char* text, char* heading) {
   int32_t index = number - 1;
   int32_t error = mutex_lock(&log_mutex);

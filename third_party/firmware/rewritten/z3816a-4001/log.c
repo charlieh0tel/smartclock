@@ -127,7 +127,7 @@ static const uint8_t LOG_ENTRIES_REPORTED = 177;
  * the image wrote reads back as it does and one the C writes is the
  * image's, byte for byte.
  * log_read knows by their addresses the two formats it gives a date and
- * a time, not a byte and a long.  The export declares no object for
+ * a time, not two longs.  The export declares no object for
  * them. */
 static char* const LOG_TEXT_EXT_REFERENCE_VALID_AT =
     (char*)0x414fc; /* "EXT reference valid at %04d%02d%02d.%02d:%02d:%02d" */
@@ -260,9 +260,7 @@ int32_t log_read(int32_t number, char* text, char* heading) {
                 time >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
                 time & RECORDS_FIELD_MASK);
       } else {
-        /* The image passes the first argument's low byte. */
-        sprintf(text, found->format, (int8_t)found->argument_1,
-                found->argument_2);
+        sprintf(text, found->format, found->argument_1, found->argument_2);
       }
     }
     if (heading != 0) {

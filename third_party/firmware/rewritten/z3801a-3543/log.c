@@ -46,7 +46,7 @@ static const uint8_t LOG_ENTRIES_REPORTED = 180;
  * the image wrote reads back as it does and one the C writes is the
  * image's, byte for byte.
  * log_read knows by that address the one format whose arguments are a
- * date and a time, not a byte and a long:
+ * date and a time, not two longs:
  * log_text_first_satellite_tracked_at. */
 
 /* The event log's pages in the EEPROM, at 0x400d40, which the export
@@ -205,9 +205,7 @@ int32_t log_read(int32_t number, char* text, char* heading) {
         sprintf(text, log_text_first_satellite_tracked_at,
                 gps_seconds(found->argument_1, found->argument_2));
       } else {
-        /* The image passes the first argument's low byte. */
-        sprintf(text, found->format, (int8_t)found->argument_1,
-                found->argument_2);
+        sprintf(text, found->format, found->argument_1, found->argument_2);
       }
     }
     if (heading != 0) {

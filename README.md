@@ -122,6 +122,9 @@ The tools choose a dialect from `*IDN?`: the 58503A's for the
 Their mid-1990s Motorola GPS engines predate the week rollovers of
 1999 and 2019, so a unit reports a date 1024 weeks in the past.  Time
 of day, 1 PPS and 10 MHz are unaffected; the tools correct the date.
+The engine can be given a date its SCPI refuses through the debug
+console ([`docs/running.md`](docs/running.md), "Setting the GPS
+engine's date").
 Factory serial settings are 9600 8N1; the Z3801A's port is fixed at
 19200 7O1.  When the configured settings get no answer, the daemon
 and CLI probe 19200 and 9600 at 8N1 and 7O1.

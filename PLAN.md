@@ -3074,6 +3074,10 @@ stands in for one.
   150 s of board time, so its cold lock is not measured
   (`mc683xx/lock.rs`, `expected_cold`) and a cold fast-forward on it
   does not finish in a sitting; the cause has not been looked at.
+- **gdb on the emulator:** `smartclock-emu` has no `--gdb`; the
+  `mc683xx-gdb` stub would serve one once the run loop hands its stops
+  to the caller, the session ending before a power cycle rebuilds the
+  board.  Scoped, not started.
 - **Port 2's line queries:** the manual lists
   `:SYSTem:COMMunicate:SERial2:BITS?`, `SBITs?` and the like beside
   port 1's (097-59551-02 5-80 to 5-84); the command table carries

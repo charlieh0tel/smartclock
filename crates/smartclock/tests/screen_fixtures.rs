@@ -564,6 +564,29 @@ fn the_z3809a_prototype_screen_reads_correctly() {
 }
 
 #[test]
+fn the_z3801a_familys_1pps_clk_line_is_the_sync_status() {
+    let first = screen::parse(&fixture("z3809a-ital-r-06-01.txt"));
+    assert_eq!(
+        first.sync_status.as_deref(),
+        Some("Invalid: inacc position")
+    );
+    let second = screen::parse(&fixture("z3809a-ital-r-06-02.txt"));
+    assert_eq!(second.sync_status.as_deref(), Some("Invalid: not tracking"));
+    // 097-z3801-01 Figure 1-3, locked.
+    let locked = two_column(
+        "PRN  El  Az   SS",
+        "Tracking: 1       Not Tracking: 0",
+        &["  3  88 281  111"],
+    )
+    .replace(
+        "04 Feb 2007\n",
+        &format!("04 Feb 2007\n{:46}1PPS CLK Synchronized to GPS Time\n", ""),
+    );
+    let s = screen::parse(&locked);
+    assert_eq!(s.sync_status.as_deref(), Some("Synchronized to GPS Time"));
+}
+
+#[test]
 fn a_zoned_gps_clock_is_local_and_its_time_reads() {
     // The time line a time zone on GPS time prints, "LOCL GPS", whose
     // second word is not the clock.

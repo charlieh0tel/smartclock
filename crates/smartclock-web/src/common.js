@@ -431,6 +431,16 @@ function oldestAge(s) {
   return ages.length ? Math.max(0, ...ages) : null;
 }
 
+// The scale the receiver's clock and date are on, by the word its
+// status screen printed for it (`time_scale`).  A nonzero time zone
+// moves both to local time and :PTIMe:TIME? does not say so; the
+// screen does.  The screen's `LOCL GPS` arrives as its first word.
+// Until the daemon has read a screen, or from one older than the
+// field, the clock is labeled UTC, the receiver's scale unless it has
+// been given a time zone.
+const TIME_SCALES = { UTC: "UTC", GPS: "GPS time", LOCAL: "local time", LOCL: "local GPS time" };
+const timeScale = (s) => (s.time_scale ? TIME_SCALES[s.time_scale] ?? s.time_scale : TIME_SCALES.UTC);
+
 // The snapshot's readings, as the strip shows them: each
 //   id    which reading it is, for a page that lays them out itself
 //   k, v  its name and its value as text
@@ -442,7 +452,7 @@ function readings(s) {
   // The receiver's own clock, not the browser's.  Shown as of the last
   // fast poll rather than ticking: a clock animated between polls
   // would be the page's arithmetic presented as the receiver's time.
-  const utc = s.time
+  const clock = s.time
     ? `${pad(s.time.hour)}:${pad(s.time.minute)}:${pad(s.time.second)}`
     : "--";
   // The date beside the time of day, corrected.  Almost every receiver
@@ -467,7 +477,7 @@ function readings(s) {
   // Each reading with the column it is, so what the unit does not
   // measure can be left out.
   return [
-    { id: "utc", k: "receiver UTC", v: utc },
+    { id: "time", k: `receiver ${timeScale(s)}`, v: clock },
     { id: "date", k: dateKey, v: s.date_corrected ?? s.date?.raw ?? "--", hint: hinted(s.date?.raw) },
     // Lost, the link's pill says so, and the mode shown is the last one
     // read.

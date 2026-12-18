@@ -128,12 +128,24 @@ pub struct Snapshot {
     pub hardware: Option<HardwareCondition>,
     /// Why the receiver has not left holdover.
     pub holdover_waiting: Option<HoldoverWaitReason>,
-    /// UTC as the receiver reports it.
+    /// The time of day as the receiver reports it, on the scale
+    /// [`Snapshot::time_scale`] names.
     ///
     /// On the fast tier because a clock read once a minute and shown as
     /// a clock is a lie for the other fifty-nine seconds.  It is still
     /// as of the poll, not of the moment it is drawn.
     pub time: Option<TimeOfDay>,
+    /// The scale [`Snapshot::time`] and the date are on, as the status
+    /// screen last read under this attachment printed it: `UTC`, `GPS`,
+    /// `LOCAL`, or `LOCL` for its `LOCL GPS`.  `None` until a screen
+    /// has been read.
+    ///
+    /// Kept from the screen rather than asked for: a nonzero
+    /// `:PTIMe:TZONe` offsets every time the receiver reports
+    /// (097-59551-02, "Applying Local Time Zone Offset"), and the
+    /// screen already says so on every read.
+    #[serde(default)]
+    pub time_scale: Option<String>,
 
     /// The alarm condition register: which status groups have
     /// something latched, and so what the front panel is showing.
@@ -339,6 +351,7 @@ impl Snapshot {
             hardware: None,
             holdover_waiting: None,
             time: None,
+            time_scale: None,
             alarm: None,
             operation: None,
             holdover_state: None,

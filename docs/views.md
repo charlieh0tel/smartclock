@@ -12,6 +12,19 @@ would stay lit on a healthy instrument.  The receiver's own date stays
 visible beside it, because the correction is arithmetic done here
 against the host clock.
 
+## The receiver's clock
+
+The strip and the kiosk show the receiver's time of day,
+`:PTIMe:TIME?`, labeled by the scale its status screen prints for it:
+UTC, GPS time, local time (`LOCAL`) or local GPS time (`LOCL GPS`).
+A nonzero `:PTIMe:TZONe` offsets every time the receiver reports
+(097-59551-02, "Applying Local Time Zone Offset") and the time query
+does not say so, but the screen does.  The daemon keeps the scale
+from each screen it reads, its own every few minutes or a client's,
+and sends it as `time_scale`; no poll asks for it.  Until a screen
+has been read, and from a daemon older than the field, the clock is
+labeled UTC.  The date beside it is on the same scale.
+
 ## A Z3817A's reference
 
 A Z3817A is asked `:DIAGnostic:REFerence:STATus?` on the medium
@@ -240,7 +253,7 @@ recovery and at power-up, when the EFC is frozen or being slewed;
 controls, no pointer, no scrolling.  Full size from 1440x1080 CSS
 pixels inside the inset, scaled down to fit a smaller page (a player's
 display zoom can make one).  Left, the snapshot in large type
-(mode, on one line, receiver UTC and date, TI, EFC, TFOM, FFOM, satellites,
+(mode, on one line, the receiver's time and date, TI, EFC, TFOM, FFOM, satellites,
 temperature, holdover, alarms) over the journal, cut to fit; right,
 the live page's TI (with its band), EFC, satellites and temperature
 stack, with the host's temperature sensors on one chart below it, and the MDEV/ADEV

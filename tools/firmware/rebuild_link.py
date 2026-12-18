@@ -32,7 +32,9 @@ code holds an instruction the CPU32 does not have
 (cpu32_libgcc.NOT_CPU32) or, as linked or compiled with no function
 inlined, a word or long access at an odd offset from the frame or
 stack pointer (misaligned), or to an object of the C's data at an odd
-address or aligned to a byte alone (misaligned_data).
+address or aligned to a byte alone (misaligned_data).  Every link
+link() makes, the function, bridge and link checks' too, fails if the
+C takes a float routine of libgcc's (float_libcalls).
 """
 
 import bisect
@@ -55,13 +57,22 @@ from decompiled_check import RAM, TOOLS, assembly_lines, installer_image
 # EEPROM at 0x400000 reaches no code.
 REBUILT = 0x600000
 # Where gcc's own data is, apart from its code, which the harness keeps
-# read-only: libgcc's _fpCCR among it.
+# read-only.
 REBUILT_DATA = 0x6F0000
 # The rebuilt image's sections the harness loads: its code and its data.
 REBUILT_SECTION = ".rebuilt"
 LOADED = (REBUILT_SECTION, ".rebuilt_data")
 # The variable naming the CPU32's libgcc.
 LIBGCC_VARIABLE = "CPU32_LIBGCC"
+# A libgcc routine's name that holds a float or complex machine mode
+# (sf, df, xf, tf; sc, dc, xc, tc): its float arithmetic, conversions
+# and comparisons.  The C does those through the image's routines (the
+# bindings), so it may leave libgcc only integer helpers to answer, as
+# __divdi3, __udivdi3 and __clz_tab.
+FLOAT_LIBCALL = re.compile(r"^__[a-z]*?[sdxt][fc]")
+# objdump's relocation in a listing of an object's code: the symbol it
+# names, less any addend.
+RELOCATION = re.compile(r"^\s+[0-9a-f]+: R_68K_\w+\s+([^+\s-]+)")
 # A piece's section, its routine's name and its address.
 PIECE = re.compile(r"^\.text\.(\w+)\.([0-9a-f]+)$")
 # An __asm__ block that holds code: a routine's pieces.
@@ -351,6 +362,34 @@ def misaligned_static(c_path: str, cflags: list[str], work: str, elf_path: str) 
     return misaligned_data(code_listing(elf_path, REBUILT_SECTION), data_objects(elf_path), alignments(with_sections))
 
 
+def float_callers(listing: str) -> dict[str, set[str]]:
+    """In objdump -dr's listing of an object's code, libgcc's float
+    routines (FLOAT_LIBCALL) its relocations name, each with the
+    functions that name it."""
+    callers: dict[str, set[str]] = {}
+    function = None
+    for line in listing.splitlines():
+        heading = FUNCTION.match(line)
+        if heading:
+            function = heading.group(1)
+            continue
+        relocation = RELOCATION.match(line)
+        if relocation and FLOAT_LIBCALL.match(relocation.group(1)):
+            callers.setdefault(relocation.group(1), set()).add(function)
+    return callers
+
+
+def float_libcalls(compiled: str) -> None:
+    """Fails if the compiled C leaves a float routine of libgcc's for
+    the link to take, naming each and the functions that call it."""
+    undefined = {name for name in run(TOOLS + "nm", "-u", compiled).split()[1::2] if FLOAT_LIBCALL.match(name)}
+    if not undefined:
+        return
+    callers = float_callers(run(TOOLS + "objdump", "-dr", compiled))
+    found = "; ".join(f"{name} from {', '.join(sorted(callers.get(name, ())))}" for name in sorted(undefined))
+    raise SystemExit(f"the C takes libgcc's float routines, not the image's: {found}")
+
+
 def script(pieces: list[str], image_names: dict[str, int]) -> str:
     """The linker script: the image's copy of each function at its
     address, each piece at its address, the rest at REBUILT."""
@@ -385,6 +424,7 @@ def link(c_path: str, cflags: list[str], work: str, elf_path: str, extra: str = 
     c_only, compiled = work + "/c.c", work + "/c.o"
     open(c_only, "w").write(CODE_BLOCK.sub("", c) + extra)
     compile_c(c_path, cflags, c_only, compiled)
+    float_libcalls(compiled)
     # what the C defines that is not a function: the data the assembly may name
     c_data = {
         name for kind, name in re.findall(r"^\S* ([BCDRbdr]) (\S+)$", run(TOOLS + "nm", compiled), re.M)

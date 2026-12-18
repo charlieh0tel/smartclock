@@ -1268,7 +1268,8 @@ data at `0x6f0000`, with libgcc for the 64-bit division that
 `int64_divide` and `uint64_divide` write as an operator.  The C does
 its float arithmetic, conversions and comparisons through the image's
 own routines (the bindings), never C's operators, so the link takes no
-float routine of libgcc's.  The libgcc is the CPU32's, with soft float, which
+float routine of libgcc's; the link fails if it would, naming the
+routine and its callers.  The libgcc is the CPU32's, with soft float, which
 `tools/firmware/cpu32_libgcc.py` builds from GCC's source with the m68k
 gcc, as m68k-elf's gcc builds its CPU32 multilib: the toolchain has no
 such multilib, and its own libgcc is a 68020's with a 68881, whose

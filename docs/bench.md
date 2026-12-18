@@ -218,13 +218,7 @@ pairs share no node (continuity, 2026-10-11).
 
 ![The component side: J17 (10 MHz OUT A, cabled) and J15 (10 MHz OUT B), with their output stages](images/58503A-60001_RevC/58503a-j17-j15-front.jpg)
 
-![The other side: J17's output stage on the left, J15's on the right](images/58503A-60001_RevC/58503a-j17-j15-back.jpg)
-
-![Close-up of the other side: the empty footprints at the top right, on J15's side](images/58503A-60001_RevC/58503a-j17-j15-back-closeup.jpg)
-
-![Close-up of J17's side: the two black and one blue 56R2 that J15's side lacks](images/58503A-60001_RevC/58503a-j17-back-closeup.jpg)
-
-![J17's output stage from the other side, CR21 at the right: the two black `56R2` at the top, then a row of three `147R` and a blue `56R2`](images/58503A-60001_RevC/58503a-j17-back-detail.jpg)
+![Both stages from the other side, CR21 between them: J17's, on the left, has the black pair at the top and the blue 56R2 ending the row of three 147R; J15's, on the right, has empty footprints in their places](images/58503A-60001_RevC/58503a-j17-j15-back-closeup.jpg)
 
 ![Inside the 58503A](images/58503A-60001_RevC/58503a-interior.jpg)
 
@@ -235,8 +229,6 @@ pairs share no node (continuity, 2026-10-11).
 ![The oscillator, HP 10811-60159, out of the receiver](images/58503A-60001_RevC/58503a-ocxo-removed.jpg)
 
 ![The oscillator's label: 10811-60159, serial 3505A15217](images/58503A-60001_RevC/58503a-ocxo-label.jpg)
-
-![Both 10 MHz stages from the other side, CR21 between them](images/58503A-60001_RevC/58503a-j17-j15-back-detail.jpg)
 
 ![The other side, wider: the OCXO's 10 MHz jack at the lower left, a resistor and capacitor network above it, and the two output stages at the bottom](images/58503A-60001_RevC/58503a-ocxo-feed-back.jpg)
 

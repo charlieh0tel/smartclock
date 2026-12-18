@@ -45,6 +45,7 @@
 use anyhow::Result;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
+use smartclock::device::LOG_3543_CAPACITY;
 use smartclock::device::LOG_WRAP_CAPACITY;
 use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::device::spec_for;
@@ -167,9 +168,9 @@ struct LogSource {
     /// How to tell whether it overwrites its oldest entry once full, on
     /// the models that can; `None` for a log that never does.
     wrap: Option<Wrap>,
-    /// The most entries it holds, on a log that then records nothing
-    /// more and never wraps: reached and not adopted, that is said
-    /// once per attachment.  `None` where the most differs by image.
+    /// A count at which it is full and then records nothing more and
+    /// never wraps: reached and not adopted, that is said once per
+    /// attachment.  `None` for a log with no such count.
     capacity: Option<i64>,
     /// How long after one look at it the next is due; `None` for every
     /// pass.
@@ -241,7 +242,8 @@ const DIAGNOSTIC_LOG: LogSource = LogSource {
         query: CommandId::LogWrap,
         capacity: LOG_WRAP_CAPACITY,
     }),
-    capacity: None,
+    // The 3543's generation; no other image's log holds as many.
+    capacity: Some(LOG_3543_CAPACITY),
     every: None,
     compared_every_look: true,
 };
@@ -1331,6 +1333,7 @@ mod tests {
     use smartclock::command::CommandId;
     use smartclock::command::Dialect;
     use smartclock::device::Device;
+    use smartclock::device::LOG_3543_CAPACITY;
     use smartclock::device::RESET_LOG_CAPACITY;
     use smartclock::protocol::Drain;
     use smartclock::protocol::QueueEntry;
@@ -2792,6 +2795,26 @@ mod tests {
         daemon.pass(&mut journal, &bench, attachment.next());
         assert!(journal.reset.full_reported);
         assert_eq!(reset_rows(&daemon).len(), 32);
+    }
+
+    #[test]
+    fn a_full_diagnostic_log_that_cannot_wrap_is_said_to_be_full_without_adoption() {
+        let mut simulated = Receiver::z3801a();
+        simulated.log_capacity = LOG_3543_CAPACITY;
+        simulated.refill_log();
+        let bench = bench(simulated, |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, "diagnostic-full");
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        while daemon.rows().len() < 225 {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        assert!(journal.diagnostic.full_reported);
+        assert!(!journal.diagnostic.wrap_reported);
+        // Reported again on the next attachment.
+        daemon.pass(&mut journal, &bench, attachment.next());
+        assert!(journal.diagnostic.full_reported);
+        assert_eq!(daemon.rows().len(), 225);
     }
 
     #[test]

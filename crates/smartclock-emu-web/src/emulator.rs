@@ -112,6 +112,9 @@ pub struct Emulator {
     sequence: Option<Sequence>,
     /// The synthetic engine's UTC at the run's start.
     gps_start: jiff::Timestamp,
+    /// UTC at the page's clock's origin, its reading zero: the
+    /// browser's clock is it plus the page's clock's latest reading.
+    clock_origin: jiff::Timestamp,
 }
 
 impl Emulator {
@@ -172,7 +175,25 @@ impl Emulator {
             wall: Duration::ZERO,
             sequence,
             gps_start,
+            clock_origin: now,
         })
+    }
+
+    /// UTC at the page's clock's origin, its reading zero
+    /// (`performance.timeOrigin`): the run's `now` until it is given.
+    pub fn set_clock_origin(&mut self, origin: jiff::Timestamp) {
+        self.clock_origin = origin;
+    }
+
+    /// How far the receiver's clock, the synthetic engine's start plus
+    /// board time, is ahead of the browser's, its clock's origin plus
+    /// the page's clock's latest reading; behind if negative; none once
+    /// the run has failed.
+    pub fn clock_ahead(&mut self) -> Option<jiff::SignedDuration> {
+        let run_time = self.run.run_time()?;
+        let receiver = self.gps_start.checked_add(run_time).ok()?;
+        let browser = self.clock_origin.checked_add(self.wall).ok()?;
+        Some(receiver.duration_since(browser))
     }
 
     /// A frame of the run, to the board time due by the page's clock

@@ -529,6 +529,14 @@ impl Run {
         self.runner.as_mut().map(Runner::run_time)
     }
 
+    /// Whether the board shows its lock now, as a fast-forward to the
+    /// lock ends on it (docs/emulator.md, "What locked is on each
+    /// board"): never on a board whose lock the emulator does not know,
+    /// nor once a step has failed.
+    pub fn lock_shown(&mut self) -> bool {
+        self.runner.as_mut().is_some_and(Runner::lock_shown)
+    }
+
     /// A step `step` of the run, which ends with its failure.
     fn step(
         &mut self,

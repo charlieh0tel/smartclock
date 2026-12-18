@@ -527,9 +527,7 @@ impl Runner {
         self.powered.live().eeprom()
     }
 
-    /// Whether the board shows its lock now (`lock::locked`), for a
-    /// test.
-    #[cfg(test)]
+    /// Whether the board shows its lock now (`lock::locked`).
     pub(super) fn lock_shown(&mut self) -> bool {
         let reset = self.side.last_reset;
         self.side

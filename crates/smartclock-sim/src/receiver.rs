@@ -7,6 +7,7 @@ use crate::settings::SIMULATED_POSITION;
 use crate::settings::Settings;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
+use smartclock::device::LOG_WRAP_CAPACITY;
 use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::scpi::lookup;
 use smartclock::scpi::same_header;
@@ -97,10 +98,6 @@ fn utc_now() -> jiff::civil::DateTime {
         .datetime()
 }
 
-/// How many diagnostic log entries the simulated receiver holds.  The
-/// real one tops out at 222.
-const LOG_ENTRIES: i64 = 222;
-
 /// Where the instrument starts saying its log is nearly full.
 const LOG_ALMOST_FULL_AT: i64 = 200;
 
@@ -144,11 +141,9 @@ fn log_entry(entry: i64, era: i64) -> LogEntry {
     }
 }
 
-/// A full log as the simulated receiver is built with it.
-fn built_log(era: i64) -> Vec<LogEntry> {
-    (1..=LOG_ENTRIES)
-        .map(|entry| log_entry(entry, era))
-        .collect()
+/// A full log of `capacity` entries.
+fn built_log(era: i64, capacity: i64) -> Vec<LogEntry> {
+    (1..=capacity).map(|entry| log_entry(entry, era)).collect()
 }
 
 /// A status screen with plausible contents, in the layout firmware
@@ -217,6 +212,10 @@ pub struct Receiver {
     /// without the setting, as the 58503A this simulates is, which
     /// answers the query -113.
     pub log_wrap: Option<bool>,
+    /// How many diagnostic log entries it holds: the 58503A's
+    /// [`LOG_WRAP_CAPACITY`], or, for an image of the 3543's generation,
+    /// [`smartclock::device::LOG_3543_CAPACITY`].  A refill fills it.
+    pub log_capacity: i64,
     /// Event registers, latched until read.
     ///
     /// Modeled rather than answered from the conditions, because the
@@ -330,11 +329,12 @@ impl Default for Receiver {
             },
             errors: VecDeque::new(),
             events: Events::default(),
-            log: built_log(0),
+            log: built_log(0, LOG_WRAP_CAPACITY),
             log_era: 0,
             log_clock: 0,
             log_clock_stopped: false,
             log_wrap: None,
+            log_capacity: LOG_WRAP_CAPACITY,
             reset_log: vec![LogEntry {
                 stamp: format!("{LOG_CLOCK_DAY}.00:00:00"),
                 message: CLEARED_MESSAGE.to_owned(),
@@ -559,7 +559,7 @@ impl Receiver {
     /// holds.
     pub fn refill_log(&mut self) {
         self.log_era += 1;
-        self.log = built_log(self.log_era);
+        self.log = built_log(self.log_era, self.log_capacity);
     }
 
     /// As [`Receiver::refill_log`], with entry `same` reading exactly as
@@ -593,7 +593,7 @@ impl Receiver {
     /// 287-289), and with `:DIAGnostic:LOG:WRAP` set it overwrites the
     /// oldest instead.
     pub fn log_event(&mut self, message: &str) {
-        let full = self.log_entries() >= LOG_ENTRIES;
+        let full = self.log_entries() >= self.log_capacity;
         if full && self.log_wrap != Some(true) {
             return;
         }

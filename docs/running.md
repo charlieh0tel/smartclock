@@ -267,7 +267,10 @@ settings fall back to defaults -- and starts a new generation.  Its
 without `SMARTCLOCKD_ADOPT_LOG` the daemon does not copy such a log
 while it is full and wrapping, keeps what it holds, and says so once
 per attachment; copying resumes once the log is cleared or wrapping is
-turned off.
+turned off.  On a Z3801A 3543, a Z3805A 3543B or the Z3809A prototype
+the log cannot wrap: it holds 225 entries and then records nothing
+more, and the daemon says once per attachment when it is full and not
+adopted, as for the reset-cause log below.
 
 It copies the reset-cause log (`:DIAG:SLOG`) the same way, into the
 log's `receiver_reset_log` table: why the receiver last restarted warm,

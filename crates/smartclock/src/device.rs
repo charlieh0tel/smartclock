@@ -407,9 +407,17 @@ pub fn dialect_for(model: &str) -> Dialect {
 /// The most entries a diagnostic log that can wrap holds: 74 pages of
 /// three on the 58503B 1.01.04, Z3805A 1.01.03, Z3815A 4010 and Z3817A
 /// 3752 (`third_party/firmware/rewritten/58503b-1.01.04/log.c` 17,
-/// 349-353).  The Z3801A 3543 and Z3805A 3543B hold 225 and cannot
-/// wrap.
+/// 349-353).  The Z3801A 3543, Z3805A 3543B and Z3809A prototype hold
+/// [`LOG_3543_CAPACITY`] and cannot wrap.
 pub const LOG_WRAP_CAPACITY: i64 = 222;
+
+/// The most entries the diagnostic log holds on the Z3801A 3543, the
+/// Z3805A 3543B and the Z3809A prototype's `ITAL_R_06`, whose `log_append`
+/// is the 3543's: 75 pages of three, and once full it records nothing
+/// more until it is cleared; it never wraps
+/// (`third_party/firmware/rewritten/z3801a-3543/log.c` 37, 274-275).  No
+/// image that can wrap holds as many.
+pub const LOG_3543_CAPACITY: i64 = 225;
 
 /// The most entries the reset-cause log holds, on every image: once
 /// full it records nothing more until it is cleared; it never wraps

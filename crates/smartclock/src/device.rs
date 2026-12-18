@@ -433,7 +433,7 @@ pub fn spec_for(dialect: Dialect, model: &str, id: CommandId) -> Option<&'static
 /// of what it answers -- except an entry naming only audited models,
 /// which is theirs alone and would draw -113 from the rest.  No model
 /// is asked an entry whose `not_asked` names it, a handler its
-/// firmware stubs.  Compared without case.
+/// firmware stubs or one whose answer is not a reading.  Compared without case.
 fn asked(spec: &Spec, model: &str) -> bool {
     let complete = |m: &str| COMPLETE_MODELS.iter().any(|c| c.eq_ignore_ascii_case(m));
     let names = |list: &[&str]| list.iter().any(|m| m.eq_ignore_ascii_case(model));

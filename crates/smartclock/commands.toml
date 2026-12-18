@@ -22,7 +22,8 @@
 #            `complete` models, which are theirs alone, and those whose
 #            `not_asked` names it.
 # not_asked: models never asked this entry, whatever `models` says:
-#            for a handler its firmware provably stubs.  Not a claim
+#            for a handler its firmware provably stubs, or one whose
+#            answer is not a reading.  Not a claim
 #            the model is audited.  Only a model the entry would
 #            otherwise be asked of; a comment cites the evidence.
 # cite:      where the spelling came from -- a manual and page
@@ -2442,7 +2443,7 @@ doc = "Erase flash. Firmware download only."
 [[command]]
 id = "temperature"
 class = "query"
-doc = "Internal temperature, degrees Celsius. Not the oven: this reads 34 to 38 C where a 10811 oven runs at 75 to 85. Undocumented; the 58503A and Z3801A images answer it with the low byte of ADC channel 0 times 0.273 and no offset (docs/firmware/console.md), as do both Z3805A images; the 58503B, Z3815A, Z3816A and Z3817A images stub it, answering -113. The Z3801 dialect leaves it out: the same query on a Z3801A and a Z3805A reads 0 or 1 count, 0.0 or 0.273, which is not a temperature."
+doc = "Internal temperature, degrees Celsius. Not the oven: this reads 34 to 38 C where a 10811 oven runs at 75 to 85. Undocumented; the 58503A and Z3801A images answer it with the low byte of ADC channel 0 times 0.273 and no offset (docs/firmware/console.md), as do both Z3805A images; the 58503B, Z3815A, Z3816A and Z3817A images stub it, answering -113. The Z3801 dialect asks it of the Z3809A prototype alone: the same query on a Z3801A and a Z3805A reads 0 or 1 count, 0.0 or 0.273, which is not a temperature."
 
   [command.dialect.hp58503]
   scpi = ":DIAGnostic:TEMPerature?"
@@ -2454,6 +2455,16 @@ doc = "Internal temperature, degrees Celsius. Not the oven: this reads 34 to 38 
   # (third_party/firmware/rewritten/58503b-1.01.04/scpi_diagnostic.c).
   not_asked = ["58503B"]
   cite = "discovered on a 58503A"
+  evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":DIAGnostic:TEMPerature?"
+  response = "seconds_or_real"
+  models = ["Z3809A"]
+  # The Z3801A and Z3805A answer 0 or 1 count, not a temperature (the
+  # doc above); the Z3815A 4010 and Z3816A 4001 handlers are stubs
+  # answering -113, as the 58503B's is.
+  not_asked = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "discovered on a 58503A; answered by a Z3809A prototype, ITAL_R_06-A, 2026-12-17"
   evidence = "hardware"
 
 

@@ -137,7 +137,8 @@ fn not_asked(out: &mut String) {
     out.push_str("## Not asked\n\n");
     out.push_str(
         "An entry's `not_asked` models are never asked it, whatever its\n\
-         `models` say: their firmware's handler is a stub.  This is not an\n\
+         `models` say: their firmware's handler is a stub, or answers what\n\
+         is not a reading.  This is not an\n\
          audit of the model.  The table cites the evidence beside each.\n\n",
     );
     out.push_str("| Command | Tree | Not asked of |\n| ------- | ---- | ------------ |\n");

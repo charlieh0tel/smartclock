@@ -1112,8 +1112,8 @@ PATH_CASES = {
         {0: EEPROM, 1: EEPROM_PAGE_BYTES, 2: len(EEPROM_PAGE_BYTES), DEVICES: EEPROM_FAILING},
     ],
 }
-# The loop stages' debug lines, whose floats coarse and holdover format
-# from their arithmetic (pll_stages.c): debug output on for the pllp
+# The loop stages' given cases (LOOP_CASES).  Their debug lines, whose
+# floats coarse and holdover format from their arithmetic (pll_stages.c): debug output on for the pllp
 # task, the running one, and its dmes flag set (task_dmessage), coarse
 # at its second measurement and holdover at its block's last second,
 # its readings full, short or none, each reading good and, for coarse
@@ -1129,7 +1129,7 @@ COARSE_SECOND = 4
 HOLDOVER_HOLDING = 1
 HOLDOVER_LAST_SECOND = 9
 HOLDOVER_READINGS = (0, 5, 9)
-LOOP_DEBUG_CASES = {
+LOOP_CASES = {
     "coarse": [
         {
             PRESETS: {**PLLP_DEBUG, "pll.coarse_state": COARSE_SECOND, "pll.fine_d": 0.0},
@@ -1154,7 +1154,7 @@ LOOP_DEBUG_CASES = {
 }
 GIVEN_CASES = {
     **PATH_CASES,
-    **LOOP_DEBUG_CASES,
+    **LOOP_CASES,
     **COUNTER_GIVEN_CASES,
     **RECORD_CASES,
     **INTERRUPT_CASES,
@@ -4399,9 +4399,9 @@ def renamed_cases(cases: list[dict], renamed: dict[str, str]) -> list[dict]:
     ]
 
 
-# The Z3805A 1.01.03's and the Z3817A 3752's holdover debug lines
-# (LOOP_DEBUG_CASES), from their holdover's own cells.
-HOLDOVER_DEBUG_CASES_UNSWITCHED = renamed_cases(LOOP_DEBUG_CASES["holdover"], Z3805A_1_01_03_RENAMED)
+# The Z3805A 1.01.03's and the Z3817A 3752's holdover cases
+# (LOOP_CASES), from their holdover's own cells.
+HOLDOVER_CASES_UNSWITCHED = renamed_cases(LOOP_CASES["holdover"], Z3805A_1_01_03_RENAMED)
 IMAGE_GIVEN_CASES = {
     "z3815a-4010": {
         **{name: STRTOL_CASES_Z3815A for name in ("strtol", "strtoul", "installer_strtol")},
@@ -4517,7 +4517,7 @@ IMAGE_GIVEN_CASES = {
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3817A),
         "log_event": LOG_EVENT_CASES,
-        "holdover": HOLDOVER_DEBUG_CASES_UNSWITCHED,
+        "holdover": HOLDOVER_CASES_UNSWITCHED,
     },
     # the Z3816A 4001's host port, the SCI, and its installer's
     # (docs/firmware/z3816a-4001.md, "The host port"), its log_event,
@@ -4565,7 +4565,7 @@ IMAGE_GIVEN_CASES = {
         **validator_cases(0x34174, 0x34DA4, 0x34D9C),
         "gps_request_build": GPS_REQUEST_BUILD_CASES_Z3805A_1_01_03,
         "log_event": LOG_EVENT_CASES,
-        "holdover": HOLDOVER_DEBUG_CASES_UNSWITCHED,
+        "holdover": HOLDOVER_CASES_UNSWITCHED,
     },
 }
 # Another image's own requests for SET_UP_REQUESTS' functions, the

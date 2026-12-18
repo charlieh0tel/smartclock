@@ -1807,8 +1807,11 @@ would leave them, so that the CPU32 does not trace on from it;
 width, and `console_port_read`'s read errors; each GPS message
 through `gps_request_build`'s encoders; the line readers' echo as a
 routine reading where the image's do, off and 0; `atoi`'s high-bit
-characters; and SCPI lines with high-bit characters, before and in
-a keyword and after a number.  `setjmp`
+characters; `log_read`'s entries of a page, each first argument past
+a byte's or a word's range, with the log's lock set up, which every
+generated case's zeroed lock fails before the page is read
+(`LOG_READ_CASES`); and SCPI lines with high-bit characters, before and
+in a keyword and after a number.  `setjmp`
 leaves D1, A0 and A1 as it found them too (`KEPT_BESIDE`), and the
 kernel's priority service returns an old priority of `0x40`, so that
 `task_set_priority`'s step from it shows.
@@ -2633,7 +2636,7 @@ check-link`, `make check-scpi-tree`):
 | status register's paths, primary | 59 functions traced: 59 reach every event and arm; 59 agree, 0 known, 0 failed, 0 not run |
 | status register's paths, installer | 10 functions traced: 9 reach every event and arm; 10 agree, 0 known, 0 failed, 0 not run |
 | pForth console sessions | 8 of 8 agree |
-| cases, in the agreeing functions | 38,605 of 39,271 compared, the rest skipped |
+| cases, in the agreeing functions | 38,611 of 39,277 compared, the rest skipped |
 | stack headroom | no case deeper than the image's by more than 256 bytes, or 16 above a floor; the console's data stack 56 bytes clear, the image's 58 |
 
 A case is skipped where both copies stop at something the harness does

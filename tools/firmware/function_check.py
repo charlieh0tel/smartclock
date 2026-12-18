@@ -1229,6 +1229,36 @@ LOOP_CASES = {
         for lost in (0, 1)
     ],
 }
+# log_read's: each entry of the page log_page_buffer holds, page 0, read
+# back by number, its format :DIAGnostic:LOG:WRITe's, "diag entry %d",
+# and its first argument a long past a byte's or a word's range, which
+# the images pass whole (the 58503A 3704 at 0x317a2, the Z3801A 3543 at
+# 0x30710, the Z3805A 3543B at 0x318aa, the Z3816A 4001 at 0x41088),
+# into a text and a heading buffer, with the log's lock set up, its
+# exchange an id as a create leaves one, which a zeroed one, as every
+# generated case has, fails (smartclock.h, mutex) before the page is
+# read.
+LOCK_EXCHANGE = 0x6B000010
+LOG_READ_FORMAT = b"diag entry %d\0"
+LOG_READ_ARGUMENTS = (200, 40000, -40000)
+LOG_READ_BUFFER = 80
+LOG_READ_CASES = [
+    {
+        0: entry + 1,
+        1: bytes(LOG_READ_BUFFER),
+        2: bytes(LOG_READ_BUFFER),
+        PRESETS: {
+            "log_mutex.exchange": LOCK_EXCHANGE,
+            "log_page_number": 0,
+            **{
+                f"log_page_buffer.entries[{at}].format": lambda m, types: m.buffer(LOG_READ_FORMAT)
+                for at in range(LOG_ENTRIES)
+            },
+            **{f"log_page_buffer.entries[{at}].argument_1": value for at, value in enumerate(LOG_READ_ARGUMENTS)},
+        },
+    }
+    for entry in range(LOG_ENTRIES)
+]
 GIVEN_CASES = {
     **PATH_CASES,
     **LOOP_CASES,
@@ -1272,6 +1302,7 @@ GIVEN_CASES = {
     "double_to_digits": [{1: count, 5: mode} for count, mode in DIGITS],
     **{name: [{0: value} for value in SPECIAL_DOUBLES] for name in ("frexp", "modf", "sqrt", "log", "fabs")},
     "pow": [{0: base, 1: exponent} for base, exponent in POWERS],
+    "log_read": LOG_READ_CASES,
     **{
         name: [{0: value} for value in EXPONENT_DOUBLES]
         for name in ("double_decimal_exponent", "double_decimal_exponent_rounded")
@@ -1804,7 +1835,7 @@ LOG_CURSORS = (0x101D52, 0x101D66, 0x101D7A)
 LOG_CURSORS_Z3801A = (0x101D50, 0x101D64, 0x101D78)
 # The Z3817A 3752's, at its log_write_page's entries (0x10226a, +4).
 LOG_CURSORS_Z3817A = (0x10226E, 0x102282, 0x102296)
-LOCK_EXCHANGES = (0x6B000010, 0x6B000010, 0)
+LOCK_EXCHANGES = (LOCK_EXCHANGE, LOCK_EXCHANGE, 0)
 SCI_FLOWS = (0, 0x20, 0x80, 0xA0)
 STRAGGLER_STATES = {
     **{
@@ -2690,6 +2721,11 @@ LOG_INIT_STATES_Z3815A = States(
     ),
     cases=96,
 )
+# And its log_read, which reads the page whether log_page_buffer holds
+# it or not (log.c): log_page_read answered good, the page left as
+# LOG_READ_CASES set it, where the EEPROM read would have it erased.  A
+# generated case fails the lock first and never reads.
+LOG_READ_STATES_Z3815A = States(hooks=(Hook("log_page_read", results=(0,)),))
 # The 58503A 3704's, the Z3815A 4010's, the Z3817A 3752's and the Z3816A
 # 4001's log_event,
 # which logs by a code, not the base's, which writes its entry itself, starts from none
@@ -2922,6 +2958,7 @@ IMAGE_STATES = {
         },
         "log_append": LOG_APPEND_STATES_Z3815A,
         "log_init": LOG_INIT_STATES_Z3815A,
+        "log_read": LOG_READ_STATES_Z3815A,
         "nmea_position_message": POSITION_MESSAGE_STATES_Z3815A,
         "gps_receiver_status_update": States(hooks=(Hook("status_hardware_condition", results=(0, 0x100)),)),
         "gps_print_instrument_state": INSTRUMENT_STATE_STATES_Z3815A,

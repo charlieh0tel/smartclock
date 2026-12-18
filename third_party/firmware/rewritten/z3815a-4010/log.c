@@ -237,7 +237,7 @@ static void records_log_unused(char* text, char* heading, int32_t number) {
  * the image wrote reads back as it does and one the C writes is the
  * image's, byte for byte.
  * log_read knows by their addresses the two formats it gives a date and
- * a time, not a byte and a long.  The export declares no object for
+ * a time, not two longs.  The export declares no object for
  * them. */
 static char* const LOG_TEXT_EXT_REFERENCE_VALID_AT =
     (char*)0x46378; /* "EXT reference valid at %04d%02d%02d.%02d:%02d:%02d" */
@@ -466,9 +466,8 @@ void log_status(char* text, char reset_causes) {
  * log): its text and a "Log NNN:YYYYMMDD.HH:MM:SS" heading, either
  * pointer 0 for none; 0, or mutex_lock's error (0x45cfc).  The 58503A
  * 3704's but for its own: the entry is counted from log_oldest, its page
- * taken past the last back to the first (0x45d32 to 0x45d5a), the page
- * read whatever log_page_number holds, and an entry's first argument
- * passed whole (0x45e5c), where the 58503A's passes its low byte. */
+ * taken past the last back to the first (0x45d32 to 0x45d5a) and the page
+ * read whatever log_page_number holds. */
 int32_t log_read(int32_t number, char* text, char* heading) {
   int32_t index = number - 1;
   int32_t error = mutex_lock(&log_mutex);

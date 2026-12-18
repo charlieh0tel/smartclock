@@ -49,8 +49,10 @@ int32_t log_entry_total(uint8_t* full) {
 
 /* Appends an entry to the event log under its lock; returns the lock's
  * error or log_append's status.  Variadic in name: an entry
- * keeps two longs of arguments, which it takes whatever its format
- * converts, a double's two halves among them. */
+ * keeps its first two longs of arguments, whatever its format
+ * converts: a double alone whole, one after a pointer its high half
+ * alone ("%s is out of tolerance, value: %.2f"), which log_read's
+ * format then completes with the long past them on its stack. */
 int32_t log_write(char* format, ...) {
   va_list arguments;
 

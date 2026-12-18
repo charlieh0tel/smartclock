@@ -1851,7 +1851,10 @@ seconds as a string, `cancelFastForward()` and `fastForwardState`, the
 last one's `running`, `reached`, `canceled` or `gave-up`
 ("Fast-forward"); `sequence`, the default sequence's `boot`, `fast`,
 `locked`, `gave up` or `canceled`, and `gpsStart`, the engine's start
-in milliseconds since 1970; `respond(method, target, body)`,
+in milliseconds since 1970; `setClockOrigin(utc)`, UTC at the page's
+clock's origin (`performance.timeOrigin`), `now` until given, and
+`clockAhead`, how far the receiver's clock is ahead of the browser's
+in milliseconds, behind if negative; `respond(method, target, body)`,
 an answer's `status`, `kind`, `body` and `allow`; `eeprom()`, the
 EEPROM's `cells` and whether it is `protected`; and
 `onPanic(report)`.  Its Rust API (`src/emulator.rs`) is the one its

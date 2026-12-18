@@ -16,7 +16,7 @@
 // Nothing leaves the browser.
 
 import init, { Emulator, onPanic } from "./pkg/smartclock_emu_web.js";
-import { BOOT, ClockNote, Gauge, MAX, active, ahead, runFrames } from "./speed.mjs";
+import { BOOT, ClockNote, Gauge, MAX, active, runFrames } from "./speed.mjs";
 
 // The run's files, by their paths in the static build, which keeps the
 // repository's: the board file, the image, and the EEPROM's image, the
@@ -194,6 +194,7 @@ let place = savedPlace();
 // power-up.
 function begin(started) {
   emulator = started;
+  emulator.setClockOrigin(performance.timeOrigin);
   clockNote = new ClockNote();
   stats.phase = emulator.sequence;
 }
@@ -228,15 +229,14 @@ function followSpeed() {
 }
 
 // What the default sequence is doing, or, once it has ended, where the
-// receiver's clock stands against this browser's, the board at
-// `seconds`.
-function showSequence(seconds) {
+// receiver's clock stands against this browser's.
+function showSequence() {
   stats.phase = emulator.sequence;
   const note = active(stats.phase)
     ? stats.phase === BOOT
       ? "power-up at real time, then fast-forward to lock"
       : ""
-    : clockNote.text(ahead(emulator.gpsStart, seconds, Date.now()));
+    : clockNote.text(emulator.clockAhead);
   document.getElementById("web-sequence").textContent = note;
 }
 
@@ -338,7 +338,7 @@ function tick(time) {
     stats.owed = frames.owed;
     gauge.add(time, frames.seconds, frames.dropped);
     showSpeed();
-    showSequence(frames.seconds);
+    showSequence();
   } catch (error) {
     stop(error.message);
     return;

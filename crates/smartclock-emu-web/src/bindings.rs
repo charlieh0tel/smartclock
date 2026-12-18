@@ -116,8 +116,9 @@ impl Emulator {
     /// A frame of the run, to the board time due by the page's clock
     /// reading `wall`, milliseconds (`performance.now()`, or the time
     /// `requestAnimationFrame` gives), at the run's speed, but no more
-    /// than 50 ms of the clock's worth of board time, so that a tab
-    /// hidden a while drops the time it missed, and says how much; at
+    /// than 50 ms of the clock's worth of board time or two intervals
+    /// since the last frame, the rest owed to the next frames, and
+    /// dropped past a second of it, a tab hidden a while, and said; at
     /// `max`, 20 ms of board time flat out, for the page to call again
     /// while its frame has time left.  The first frame, and the first
     /// after `setSpeed`, runs nothing: it starts the pacing.
@@ -194,6 +195,32 @@ impl Emulator {
         self.emulator
             .sequence()
             .map(|phase| phase.name().to_owned())
+    }
+
+    /// UTC at the page's clock's origin, milliseconds since 1970
+    /// (`performance.timeOrigin`), which `frame`'s readings count from:
+    /// the browser's clock, against which the receiver's is measured
+    /// (`clockAhead`); `now` until it is given.
+    ///
+    /// # Errors
+    ///
+    /// A time that is none.
+    #[wasm_bindgen(js_name = setClockOrigin)]
+    pub fn set_clock_origin(&mut self, origin: f64) -> Result<(), Error> {
+        self.emulator.set_clock_origin(utc(origin)?);
+        Ok(())
+    }
+
+    /// How far the receiver's clock, the synthetic engine's start plus
+    /// board time, is ahead of the browser's, the clock's origin plus
+    /// the page's clock's latest reading, milliseconds; behind if
+    /// negative; undefined once the run has failed.
+    #[wasm_bindgen(getter, js_name = clockAhead)]
+    #[must_use]
+    pub fn clock_ahead(&mut self) -> Option<f64> {
+        self.emulator
+            .clock_ahead()
+            .map(|ahead| ahead.as_secs_f64() * MILLISECONDS_PER_SECOND)
     }
 
     /// The synthetic engine's UTC at the run's start, milliseconds since

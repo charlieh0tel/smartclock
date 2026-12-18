@@ -719,12 +719,13 @@ void satellite_view_gather(void) {
   if (satellite_view.samples > SAMPLES_MOST) {
     return;
   }
-  satellite_view.average =
-      ((float)satellite_view.samples * satellite_view.average +
-       (float)(int32_t)(count - used)) /
-      (float)(int32_t)(satellite_view.samples + 1);
-  satellite_view.hour_average[hour] =
-      (uint8_t)(uint32_t)(ROUND + (double)satellite_view.average);
+  satellite_view.average = float_divide(
+      float_add(integer_to_float(count - used),
+                float_multiply(unsigned_to_float(satellite_view.samples),
+                               satellite_view.average)),
+      integer_to_float(satellite_view.samples + 1));
+  satellite_view.hour_average[hour] = (uint8_t)double_to_unsigned(
+      double_add(ROUND, float_to_double(satellite_view.average)));
   satellite_view.samples++;
 }
 

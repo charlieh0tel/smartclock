@@ -1217,7 +1217,9 @@ project does not have.  Method, scope, figures and toolchain:
   `images/z3809a-prototype/`, `docs/images/z3809a-prototype/`,
   `docs/firmware/z3809a.md` and `z3809a-prototype.html`, its figure
   check sharing `tools/firmware/figures_check.py` with the 58501A
-  prototype's.
+  prototype's.  The daemon's command table is not one of those tables:
+  it names a receiver the daemon is attached to, so the Z3809A
+  prototype is named there, as its `*IDN?` gives it.
 - **A second image is ported by copying the first's work**, not by
   sharing it from the start: the 58503A's `rewritten/` and
   `smartclock.h` began as copies of the Z3805A's, seeded from

@@ -8,7 +8,7 @@ to regenerate; a test fails if this file and the table disagree.
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
 | 58503A/B, 59551A | 163 | 103 | 8 | 52 |
-| Z3801A, Z3816A | 92 | 65 | 26 | 1 |
+| Z3801A, Z3816A | 93 | 66 | 26 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
 appears in the firmware's own keyword table, so the spelling is
@@ -30,12 +30,13 @@ returns `NotListed` without anything reaching the receiver.  Any
 other model is asked every query its tree has, except one naming
 none but these and one whose `not_asked` names it.
 
-The Z3817A is asked 36 of the `z3801` tree's 71 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, comm baud, comm parity, comm data bits, comm stop bits, efc absolute, oven tempco, reset log count, reset log read, reset log newest, reset log read all, reference status.
+The Z3817A is asked 36 of the `z3801` tree's 72 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, comm baud, comm parity, comm data bits, comm stop bits, efc absolute, oven tempco, reset log count, reset log read, reset log newest, reset log read all, reference status.
 
 ## Not asked
 
 An entry's `not_asked` models are never asked it, whatever its
-`models` say: their firmware's handler is a stub.  This is not an
+`models` say: their firmware's handler is a stub, or answers what
+is not a reading.  This is not an
 audit of the model.  The table cites the evidence beside each.
 
 | Command | Tree | Not asked of |
@@ -43,6 +44,7 @@ audit of the model.  The table cites the evidence beside each.
 | `:DIAGnostic:LOG:WRAP?` | `hp58503` | 58503A |
 | `:DIAGnostic:TEMPerature?` | `hp58503` | 58503B |
 | `:DIAGnostic:LOG:WRAP?` | `z3801` | Z3801A, Z3816A |
+| `:DIAGnostic:TEMPerature?` | `z3801` | Z3801A, Z3805A, Z3815A, Z3816A |
 
 ## Too long for one exchange
 
@@ -229,7 +231,7 @@ anything reaching the receiver.
 | language | Query | `:SYSTem:LANGuage?` H | `:SYSTem:LANGuage?` H |
 | language set | Dangerous | `:SYSTem:LANGuage` M | `:SYSTem:LANGuage` F |
 | flash erase | Dangerous | `:DIAGnostic:ERASe` M | `:DIAGnostic:ERASe` M |
-| temperature | Query | `:DIAGnostic:TEMPerature?` H (58503A) |  |
+| temperature | Query | `:DIAGnostic:TEMPerature?` H (58503A) | `:DIAGnostic:TEMPerature?` H |
 | oven current | Query | `:DIAGnostic:ROSCillator:CURRent?` H (58503A) | `:DIAGnostic:ROSCillator:CURRent?` H |
 | efc absolute | Query | `:DIAGnostic:ROSCillator:EFControl:ABSolute?` H (58503A) | `:DIAGnostic:ROSCillator:EFControl:ABSolute?` H |
 | oven tempco | Query | `:DIAGnostic:ROSCillator:TCOefficient?` H (58503A) | `:DIAGnostic:ROSCillator:TCOefficient?` H |

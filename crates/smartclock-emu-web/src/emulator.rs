@@ -29,6 +29,7 @@ use smartclock_emu::panel::routes::Shared;
 use smartclock_emu::panel::routes::takes_over;
 use smartclock_emu::run::Speed;
 
+use crate::bindings::MILLISECONDS_PER_SECOND;
 use crate::error::Error;
 use crate::host::Browser;
 use crate::sequence::Phase;
@@ -43,11 +44,25 @@ const BOARDS: &str = "boards";
 /// the page's requests are answered in the page.
 const PAGE: &str = "page";
 
-/// The most a frame runs, milliseconds of the page's clock at the run's
-/// speed: three of a 60 Hz display's frames, so that a board fallen
-/// behind catches up, but a tab that was hidden, whose frames stopped,
-/// drops the time it missed rather than running it all at once.
+/// The least of the most a frame runs, milliseconds of the page's clock
+/// at the run's speed: three of a 60 Hz display's frames, so that a
+/// board fallen behind catches up, a frame's work still bounded; what it
+/// leaves is owed, and dropped only past `OWED_MOST` (`Run::step_frame`),
+/// a tab that was hidden, whose frames stopped, or one that cannot keep
+/// up.
 const FRAME_LIMIT_MS: f64 = 50.0;
+
+/// How many of the intervals since the last frame a frame may run, at
+/// the run's speed, past `FRAME_LIMIT_MS`: a page whose frames come
+/// slower than its limit, a display or a throttled timer at 15 Hz,
+/// runs each interval and owes none, and makes up what it owes at an
+/// interval a frame.
+const CATCH_UP: f64 = 2.0;
+
+/// The longest interval since the last frame `CATCH_UP` counts,
+/// milliseconds: a 10 Hz display's frame; a longer gap is a hitch or a
+/// hidden tab, which a frame does not run at once.
+const INTERVAL_MOST_MS: f64 = 100.0;
 
 /// The board time a frame runs at `Speed::Max`, milliseconds: a slice
 /// of a display's frame's work, the page calling again while its frame
@@ -162,19 +177,23 @@ impl Emulator {
 
     /// A frame of the run, to the board time due by the page's clock
     /// reading `wall`, from its own origin, at the run's speed, but no
-    /// more than `FRAME_LIMIT_MS` of the clock's worth of board time; at
-    /// `Speed::Max`, `FLAT_OUT_FRAME_MS` of board time flat out.  A
-    /// reading before the last is taken as the last.  The first frame,
-    /// and the first after a change of speed, runs nothing: it starts
-    /// the pacing.
+    /// more than `FRAME_LIMIT_MS` of the clock's worth of board time, or
+    /// `CATCH_UP` intervals since the last frame where that is more,
+    /// the rest owed; at `Speed::Max`, `FLAT_OUT_FRAME_MS` of board time
+    /// flat out.  A reading before the last is taken as the last.  The
+    /// first frame, and the first after a change of speed, runs
+    /// nothing: it starts the pacing.
     ///
     /// # Errors
     ///
     /// The board stalled or halted.
     pub fn frame(&mut self, wall: Duration) -> Result<Step, Error> {
+        let interval = wall.saturating_sub(self.wall).as_secs_f64() * MILLISECONDS_PER_SECOND;
         self.wall = self.wall.max(wall);
         let most = match self.run.speed() {
-            Speed::Times(factor) => FRAME_LIMIT_MS * f64::from(factor),
+            Speed::Times(factor) => {
+                FRAME_LIMIT_MS.max(CATCH_UP * interval.min(INTERVAL_MOST_MS)) * f64::from(factor)
+            }
             Speed::Max => FLAT_OUT_FRAME_MS,
         };
         // a frame's board time, whole picoseconds; past u64's, all of them

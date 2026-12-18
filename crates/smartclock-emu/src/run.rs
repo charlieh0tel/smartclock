@@ -41,6 +41,11 @@ const AHEAD: Duration = Duration::from_millis(20);
 /// How far behind the wall clock the board may fall before the machine
 /// says so.
 pub(crate) const BEHIND: Duration = Duration::from_secs(1);
+/// How far behind the host's clock a run stepped a frame at a time may
+/// fall and still owe the board time it did not run, which its next
+/// frames run (`mc683xx::Run::step_frame`): past it the host was away,
+/// a browser's hidden tab, or cannot keep up, and the time is dropped.
+pub(crate) const OWED_MOST: Duration = Duration::from_secs(1);
 /// Nanoseconds a second.
 const NANOSECONDS_PER_SECOND: u128 = 1_000_000_000;
 

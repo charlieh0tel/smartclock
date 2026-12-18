@@ -434,7 +434,8 @@ impl Run {
     /// reading `wall`, from any origin the host keeps for the run's
     /// life, never going back, at the run's speed, but no more than
     /// `picoseconds` of board time (`Board::run_frame_with`): a frame so
-    /// bounded drops the time it missed, and says how much.  At
+    /// bounded owes the time it missed, which the next frames run, and
+    /// past `run::OWED_MOST` drops it, and says how much.  At
     /// `Speed::Max` it runs `picoseconds` flat out.  The first frame,
     /// and the first after a power cycle, a change of speed or a
     /// deterministic step, runs nothing: it starts the pacing.

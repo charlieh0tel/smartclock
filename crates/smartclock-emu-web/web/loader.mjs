@@ -16,7 +16,7 @@
 // Nothing leaves the browser.
 
 import init, { Emulator, onPanic } from "./pkg/smartclock_emu_web.js";
-import { BOOT, ClockNote, Gauge, MAX, active, runFrames } from "./speed.mjs";
+import { BEHIND, BOOT, CATCHING_UP, ClockNote, FAST, Gauge, MAX, WAITING, runFrames } from "./speed.mjs";
 
 // The run's files, by their paths in the static build, which keeps the
 // repository's: the board file, the image, and the EEPROM's image, the
@@ -228,16 +228,29 @@ function followSpeed() {
   gauge = new Gauge();
 }
 
-// What the default sequence is doing, or, once it has ended, where the
-// receiver's clock stands against this browser's.
+// What the default sequence is doing, and once it has fast-forwarded,
+// where the receiver's clock stands against this browser's.
 function showSequence() {
   stats.phase = emulator.sequence;
-  const note = active(stats.phase)
-    ? stats.phase === BOOT
-      ? "power-up at real time, then fast-forward to lock"
-      : ""
-    : clockNote.text(emulator.clockAhead);
-  document.getElementById("web-sequence").textContent = note;
+  document.getElementById("web-sequence").textContent = sequenceNote(stats.phase);
+}
+
+// The note for the default sequence in `phase`.
+function sequenceNote(phase) {
+  switch (phase) {
+    case BOOT:
+      return "power-up at real time, then fast-forward to lock";
+    case FAST:
+      return "";
+    case CATCHING_UP:
+      return `locked; fast until the receiver's clock is this browser's: ${clockNote.text(emulator.clockAhead)}`;
+    case WAITING:
+      return `${clockNote.text(emulator.clockAhead)}; the lock comes at real time`;
+    case BEHIND:
+      return `this tab gains too little to catch up: ${clockNote.text(emulator.clockAhead)}`;
+    default:
+      return clockNote.text(emulator.clockAhead);
+  }
 }
 
 // The speed achieved, and whether the page keeps up with the speed set.

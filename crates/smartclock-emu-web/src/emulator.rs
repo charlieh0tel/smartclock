@@ -89,8 +89,10 @@ struct WebCli {
     /// The page's default sequence: the 58503A's power-up shown at the
     /// run's speed through its banner's scroll, then the warm-up skipped
     /// and the run fast-forwarded to the lock; without `--gps-start` the
-    /// synthetic engine's start put early by what it is expected to gain
-    /// (docs/emulator.md, "In a browser").
+    /// synthetic engine's start put early by what a host of unbounded
+    /// speed would gain, and the run flat out after the lock until the
+    /// receiver's clock is on the browser's (docs/emulator.md, "In a
+    /// browser").
     #[arg(long, conflicts_with = "fast_forward")]
     fast_forward_after_boot: bool,
     /// The options every host takes.
@@ -157,17 +159,19 @@ impl Emulator {
         };
         config.check()?;
         let files: Rc<dyn Files> = Rc::new(files);
+        let mut chases = false;
         if cli.fast_forward_after_boot
             && config.synthetic.start_from_clock
             && let Some(lock) = Run::expected_lock(&config, Rc::clone(&files))?
         {
             config.synthetic.put_early(early(lock))?;
+            chases = true;
         }
         let gps_start = config.synthetic.start;
         let mut ports = Browser::default();
         let mut run = Run::start(config, &mut ports, files, now)?;
         let page = ports.page.ok_or(Error::NoPage)?;
-        let sequence = cli.fast_forward_after_boot.then(Sequence::new);
+        let sequence = cli.fast_forward_after_boot.then(|| Sequence::new(chases));
         run.set_automatic(sequence.is_some());
         Ok(Self {
             run,
@@ -201,9 +205,14 @@ impl Emulator {
     /// more than `FRAME_LIMIT_MS` of the clock's worth of board time, or
     /// `CATCH_UP` intervals since the last frame where that is more,
     /// the rest owed; at `Speed::Max`, `FLAT_OUT_FRAME_MS` of board time
-    /// flat out.  A reading before the last is taken as the last.  The
-    /// first frame, and the first after a change of speed, runs
-    /// nothing: it starts the pacing.
+    /// flat out, and while the default sequence runs the receiver's
+    /// clock up to the browser's, no more than it is behind.  A reading
+    /// before the last is taken as the last.  The first frame, and the
+    /// first after a change of speed from outside the frame, runs
+    /// nothing: it starts the pacing.  A frame that changes the speed
+    /// itself, a fast-forward's end or the sequence's, starts the new
+    /// pacing at its own reading, so that no frame's time is lost to it,
+    /// owing what the sequence hands it (`Sequence::owes`).
     ///
     /// # Errors
     ///
@@ -211,18 +220,36 @@ impl Emulator {
     pub fn frame(&mut self, wall: Duration) -> Result<Step, Error> {
         let interval = wall.saturating_sub(self.wall).as_secs_f64() * MILLISECONDS_PER_SECOND;
         self.wall = self.wall.max(wall);
-        let most = match self.run.speed() {
+        let speed = self.run.speed();
+        let most = match speed {
             Speed::Times(factor) => {
                 FRAME_LIMIT_MS.max(CATCH_UP * interval.min(INTERVAL_MOST_MS)) * f64::from(factor)
             }
-            Speed::Max => FLAT_OUT_FRAME_MS,
+            Speed::Max => {
+                let short = self
+                    .sequence
+                    .and_then(|sequence| sequence.short_of(self.clock_ahead()));
+                short.map_or(FLAT_OUT_FRAME_MS, |short| {
+                    FLAT_OUT_FRAME_MS.min(short.as_secs_f64() * MILLISECONDS_PER_SECOND)
+                })
+            }
         };
         // a frame's board time, whole picoseconds; past u64's, all of them
         let picoseconds = (most * PICOSECONDS_PER_MILLISECOND) as u64;
         let step = self.run.step_frame(self.wall, picoseconds)?;
-        if let Some(sequence) = &mut self.sequence {
-            sequence.look(&mut self.run, &self.page, self.wall);
+        if let Some(mut sequence) = self.sequence {
+            let ahead = self.clock_ahead();
+            sequence.look(&mut self.run, &self.page, self.wall, ahead);
             self.run.set_automatic(sequence.phase().active());
+            self.sequence = Some(sequence);
+        }
+        if self.run.speed() != speed && matches!(self.run.speed(), Speed::Times(_)) {
+            // the pacing started here, running nothing, but what the
+            // sequence hands it owed
+            let owed = self
+                .sequence
+                .map_or(Duration::ZERO, |sequence| sequence.owes(self.clock_ahead()));
+            self.run.step_frame(self.wall.saturating_sub(owed), 0)?;
         }
         Ok(step)
     }
@@ -290,8 +317,7 @@ impl Emulator {
             && sequence.phase().active()
             && takes_over(request)
         {
-            sequence.take_over();
-            self.run.cancel_fast_forward();
+            sequence.take_over(&mut self.run);
             self.run.set_automatic(false);
         }
         self.page.respond(request, self.wall)

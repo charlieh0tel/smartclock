@@ -1799,8 +1799,14 @@ the run after each frame:
    fast-forward to the lock ("Fast-forward"), which the panel page's
    strip shows, `fast-forwarding to lock` with the board time; should
    it give up, the run goes back to 1× and the strip says so.
-3. 1× from there, the fast-forward having ended at the lock's quantum;
-   the strip says at what board time it locked.
+3. Flat out on from the lock until the receiver's clock is on the
+   browser's (below), the strip saying it has locked and is catching
+   up, with how far behind the receiver's clock still is; the GPS Lock
+   lamp lit meanwhile.  Should the receiver's clock come to the
+   browser's before the lock, the fast-forward ends there and the lock
+   comes at 1×, the strip saying so.
+4. 1× from there, the receiver's clock on the browser's; the strip
+   says at what board time it locked.
 
 While the sequence goes the speed shows `auto` ("The panel page").
 Choosing a speed ends it, the one it runs at too, the speed chosen; so
@@ -1817,23 +1823,34 @@ model's power-up is looked for.
 The receiver's clock is the synthetic engine's, its start plus board
 seconds ("Time"), so a fast-forward puts it ahead of the wall's.  With
 `--fast-forward-after-boot` and no `--gps-start`, the run puts the
-start early by what the sequence is expected to gain
-(`fast_forward::set_back`): the board's expected lock less the wall
-time the sequence is expected to take, the scroll at real time
-(`EXPECTED_SCROLL` in `src/sequence.rs`) and the rest at
-`EXPECTED_SPEED` ("Fast-forward"), the scroll's end and the lock held
-to a run by the Node test.  It is not stepped in the run.  Where `max`
-goes as expected the receiver's clock ends on the browser's; faster,
-it ends ahead, by no more than the expected flat-out wall time, the
-lock's board time less the scroll's over the expected speed; slower,
-behind, by the flat-out stretch's board time over the speed reached
-less the expected wall time, more the slower the device; a run whose
-lock comes at another board time is off by the difference less its
-flat-out wall time.  A fast-forward ended early leaves the clock
-behind by up to the whole lead, and one by hand puts it ahead by what
-it gains.  Once the sequence has ended the browser's strip says where
-the receiver's clock stands against the browser's, live, so a speed
-chosen after it shows there too: to the whole second, moving to
+start early by what a host of unbounded speed would gain, so that on
+any host the receiver's clock is behind the browser's at the lock and
+never ahead (`early` in `src/sequence.rs`): the board's expected lock
+less the scroll's end at real time (`EXPECTED_SCROLL`), the board
+time the fast-forward runs, and `LOCK_MARGIN`, 15 s, past the sky's
+spread of the lock about its expectation, so that a later lock still
+comes first.  It is not stepped in the run, which cannot go back.
+The sequence then runs the receiver's clock up to the browser's,
+whatever speed the host reaches: from the lock flat out, each frame
+running no more than the clock is behind, so it never passes it, until
+it is within a flat-out frame's 20 ms (`HAND_OFF`), when the run goes
+to 1× owing the rest, which its next frames run ("Time"), so that it
+lands on the browser's.  A lock earlier than expected makes the
+catch-up longer; one later, by more than the margin, finds the
+receiver's clock on the browser's first, where the fast-forward ends
+and the lock comes at 1×.  A host that gains too little on real time,
+less than 1 s of the receiver's clock over 10 s of the page's
+(`CATCH_UP_LEAST`, `CATCH_UP_WINDOW`), a page away for more than a
+second not counted, gives the catch-up up at 1×, the strip saying the
+tab gains too little and how far behind the receiver's clock is.  The
+browser's clock is the page's clock's origin, `performance.timeOrigin`,
+plus its reading (`setClockOrigin`, `clockAhead`).  With `--gps-start`
+the start is the one given and the sequence ends at the lock, at 1×.
+A visitor taking over during the catch-up puts the run back at 1×
+before the request is taken; a fast-forward by hand puts the clock
+ahead by what it gains.  Once the sequence has ended the browser's
+strip says where the receiver's clock stands against the browser's,
+live, so a speed chosen after it shows there too: to the whole second, moving to
 another only once the clock is a quarter second past the half between
 them (`ClockNote` in `speed.mjs`), so that a frame's jitter does not
 flip it.  The page shows no other clock of its
@@ -1850,7 +1867,8 @@ and `speed`, the run's; `fastForward(target)`, `"lock"` or board
 seconds as a string, `cancelFastForward()` and `fastForwardState`, the
 last one's `running`, `reached`, `canceled` or `gave-up`
 ("Fast-forward"); `sequence`, the default sequence's `boot`, `fast`,
-`locked`, `gave up` or `canceled`, and `gpsStart`, the engine's start
+`catching up`, `waiting`, `locked`, `gave up`, `behind` or
+`canceled`, and `gpsStart`, the engine's start
 in milliseconds since 1970; `setClockOrigin(utc)`, UTC at the page's
 clock's origin (`performance.timeOrigin`), `now` until given, and
 `clockAhead`, how far the receiver's clock is ahead of the browser's

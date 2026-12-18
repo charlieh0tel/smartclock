@@ -1907,10 +1907,14 @@ and Chromium.
   fast-forwarded to the lock, then real time (owner, 2026-12): a
   visitor otherwise waits minutes for the lock.  The banner's end is an
   observable of the display, with a bound of board time, not a fixed
-  delay.  The synthetic engine's start is put early by the expected
-  gain, never stepped mid-run, so the receiver's clock ends near the
-  browser's; how near depends on the device's speed, and the strip says
-  where it stands.  A visitor's speed, fast-forward or control during
+  delay.  The synthetic engine's start is put early by what a host of
+  unbounded speed would gain and a margin, never stepped mid-run, so
+  the receiver's clock is behind the browser's at the lock on any
+  host; the run then goes on flat out until it is on the browser's,
+  and only then at real time (owner, 2026-12-17, "let's try (A)"),
+  rather than a prediction of the host's speed, which left a slower
+  host's clock behind for good.  A host that gains too little gives
+  the catch-up up, and the strip says how far behind it is.  A visitor's speed, fast-forward or control during
   it ends it, the speed it runs at too, which the selector shows as
   `auto`; a fresh run by the page repeats it, a power cycle or reset
   does not.  The sequence is the browser crate's Rust

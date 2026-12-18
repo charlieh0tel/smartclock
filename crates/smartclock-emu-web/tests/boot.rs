@@ -258,17 +258,17 @@ fn frames_at_15_hz_keep_real_time_and_a_hidden_tab_drops_once() {
 const ROUNDING: Duration = Duration::from_micros(1);
 
 /// The page's default sequence puts the synthetic engine's start early
-/// by what it is expected to gain, 132 s of board time to the 58503A's
-/// lock less the 12 s scroll at real time and the rest at 12 times;
-/// `--gps-start` keeps the start given.  A speed the page posts during
-/// it, the one it runs at too, takes over.
+/// by what a host of unbounded speed gains, 132 s of board time to the
+/// 58503A's lock less the 12 s scroll at real time, and 15 s more for a
+/// later lock; `--gps-start` keeps the start given.  A speed the page
+/// posts during it, the one it runs at too, takes over.
 #[test]
 fn the_default_sequence_starts_the_engine_early_and_a_speed_takes_over() {
     let early = started_with(&["--fast-forward-after-boot"], files());
     let start: jiff::Timestamp = START.parse().expect("a time");
     assert_eq!(
         start.duration_since(early.gps_start()),
-        jiff::SignedDuration::from_secs(110)
+        jiff::SignedDuration::from_secs(135)
     );
     let given = started_with(
         &["--fast-forward-after-boot", "--gps-start", START],
@@ -280,4 +280,52 @@ fn the_default_sequence_starts_the_engine_early_and_a_speed_takes_over() {
     ask(&mut emulator, Method::Post, "/speed?value=1", &[]);
     assert_eq!(emulator.sequence(), Some(Phase::Canceled));
     assert_eq!(started().sequence(), None, "none without the option");
+}
+
+/// The default sequence on a host that runs the board twelve times real
+/// time flat out, its clock driven by hand: a flat-out frame takes its
+/// board time over twelve of the clock, one at real time a display
+/// frame.  It locks behind the browser's clock, runs flat out until the
+/// receiver's clock is on it, and goes on at real time, on it.
+#[test]
+fn the_default_sequence_ends_with_the_receivers_clock_on_the_browsers() {
+    const HOST: f64 = 12.0;
+    const DISPLAY_FRAME: Duration = Duration::from_micros(16_667);
+    const LIMIT: Duration = Duration::from_secs(600);
+    const SETTLE_FRAMES: usize = 10;
+    let mut emulator = started_with(&["--fast-forward-after-boot"], files());
+    let mut phases = vec![emulator.sequence().expect("a sequence")];
+    let mut wall = Duration::ZERO;
+    let mut step = |emulator: &mut Emulator, wall: &mut Duration| {
+        let max = emulator.speed() == Speed::Max;
+        let before = emulator.run_time().expect("a run");
+        emulator.frame(*wall).expect("a frame");
+        let ran = emulator.run_time().expect("a run") - before;
+        *wall += if max {
+            ran.div_f64(HOST)
+        } else {
+            DISPLAY_FRAME
+        };
+        let phase = emulator.sequence().expect("a sequence");
+        if phases.last() != Some(&phase) {
+            phases.push(phase);
+        }
+    };
+    while emulator.sequence().is_some_and(Phase::active) {
+        assert!(wall < LIMIT, "still {:?}", emulator.sequence());
+        step(&mut emulator, &mut wall);
+    }
+    for _ in 0..SETTLE_FRAMES {
+        step(&mut emulator, &mut wall);
+    }
+    assert_eq!(
+        phases,
+        [Phase::Boot, Phase::Fast, Phase::CatchingUp, Phase::Locked]
+    );
+    assert_eq!(emulator.speed(), Speed::REAL_TIME);
+    let ahead = emulator.clock_ahead().expect("a run");
+    assert!(
+        ahead.unsigned_abs() <= Duration::from_millis(1),
+        "{ahead:?} ahead"
+    );
 }

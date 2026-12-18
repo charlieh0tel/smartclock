@@ -62,14 +62,14 @@ function strip() {
     '<span class="heading">browser</span>' +
     '<button type="button" id="web-place">use my location</button>' +
     '<button type="button" id="web-forget">forget the saved EEPROM</button>' +
-    '<span id="web-sequence"></span>' +
-    '<span id="web-status">starting</span>';
+    '<span id="web-sequence" class="note"></span>' +
+    '<span id="web-status" class="note">starting</span>';
   document.querySelector(".controls").after(group);
   const status = document.querySelector(".status");
   status.insertAdjacentHTML(
     "beforeend",
     '<span>speed <b id="web-achieved">-</b></span><span>owed <b id="web-owed">0 ms</b></span>' +
-      '<span id="web-behind" class="down" hidden></span>',
+      '<span id="web-behind" class="down unseen">this tab cannot keep up: board time dropped</span>',
   );
 }
 
@@ -247,8 +247,7 @@ function showSpeed() {
   document.getElementById("web-achieved").textContent = achieved === null ? "-" : `${achieved.toFixed(1)}×`;
   document.getElementById("web-owed").textContent = `${Math.round(stats.owed)} ms`;
   const behind = document.getElementById("web-behind");
-  behind.hidden = !(gauge.dropping && stats.speed !== MAX);
-  behind.textContent = `this tab cannot keep up at ${stats.speed}×: board time dropped`;
+  behind.classList.toggle("unseen", !(gauge.dropping && stats.speed !== MAX));
 }
 
 // The run stopped, `why`: no more frames, and every request refused.

@@ -3,7 +3,8 @@
 // to "HP 58503A" and answers *IDN? on its console, with no server but
 // the files'; its default sequence fast-forwards to the lock and goes
 // back to real time, a speed chosen, the one it runs at too, takes over
-// from it, and the panel's button fast-forwards to the lock by hand.
+// from it, and the panel's button fast-forwards to the lock by hand;
+// nothing on the page moves as its state changes.
 
 import { expect, test } from "@playwright/test";
 
@@ -154,3 +155,59 @@ test("each speed chosen during the fast-forward is the run's, the selector showi
     await expect(page.locator("#speed")).toHaveValue(value);
   }
 });
+
+// Where the page's parts are, each `x,y,width,height` by its id, or its
+// class and place: the panel, the status line's items, the control
+// strips' and the console.
+const boxes = (page) =>
+  page.evaluate(() => {
+    const at = {};
+    document
+      .querySelectorAll("#panel, .status, .status > *, .controls, .controls > *, .console")
+      .forEach((element, index) => {
+        const box = element.getBoundingClientRect();
+        at[`${element.id || element.className}:${index}`] = [box.x, box.y, box.width, box.height].join(",");
+      });
+    return at;
+  });
+
+// How often the parts are looked at, and for how long after the lock,
+// milliseconds.
+const LOOK_EVERY_MS = 100;
+const AFTER_LOCK_MS = 3000;
+
+for (const width of [400, 1280]) {
+  test(`nothing on the page moves through the default sequence or as the warning comes and goes, ${width} px wide`, async ({
+    page,
+  }) => {
+    test.setTimeout(150000);
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/");
+    await expect(page.locator("#link")).toHaveText("running", { timeout: 30000 });
+    const first = await boxes(page);
+    const seen = new Set();
+    let locked;
+    while (!locked || Date.now() - locked < AFTER_LOCK_MS) {
+      const { phase } = await stats(page);
+      seen.add(phase);
+      if (phase === "locked") locked ??= Date.now();
+      expect(await boxes(page), `in phase ${phase}`).toEqual(first);
+      await page.waitForTimeout(LOOK_EVERY_MS);
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["boot", "fast", "locked"]));
+    // the warning shown and put away between two frames
+    const warned = await page.evaluate(() => {
+      const warning = document.getElementById("web-behind");
+      const where = () =>
+        [...document.querySelectorAll(".status > *, .controls, .console")].map((element) =>
+          JSON.stringify(element.getBoundingClientRect()),
+        );
+      const before = where();
+      warning.classList.remove("unseen");
+      const shown = where();
+      warning.classList.add("unseen");
+      return { before, shown };
+    });
+    expect(warned.shown).toEqual(warned.before);
+  });
+}

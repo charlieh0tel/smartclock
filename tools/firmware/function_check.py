@@ -1112,8 +1112,49 @@ PATH_CASES = {
         {0: EEPROM, 1: EEPROM_PAGE_BYTES, 2: len(EEPROM_PAGE_BYTES), DEVICES: EEPROM_FAILING},
     ],
 }
+# The loop stages' debug lines, whose floats coarse and holdover format
+# from their arithmetic (pll_stages.c): debug output on for the pllp
+# task, the running one, and its dmes flag set (task_dmessage), coarse
+# at its second measurement and holdover at its block's last second,
+# its readings full, short or none, each reading good and, for coarse
+# from a TI of 0, past its 100 ns.
+PLLP_DEBUG = {
+    "debug_enabled": 1,
+    "dmes[DMES_PLLP]": 1,
+    "task_pllp": lambda m, types: m.tasks[RUNNING_TASK],
+    "pll_debug_enabled": 1,
+}
+DEBUG_READINGS = (2.5e-7, -1.5e-7, 5e-6)
+COARSE_SECOND = 4
+HOLDOVER_HOLDING = 1
+HOLDOVER_LAST_SECOND = 9
+HOLDOVER_READINGS = (0, 5, 9)
+LOOP_DEBUG_CASES = {
+    "coarse": [
+        {
+            PRESETS: {**PLLP_DEBUG, "pll.coarse_state": COARSE_SECOND, "pll.fine_d": 0.0},
+            HOOK_LEAVES: {"counter_read": {"interval_reading.valid": 1, "interval_reading.value": reading}},
+        }
+        for reading in DEBUG_READINGS
+    ],
+    "holdover": [
+        {
+            0: 1,
+            PRESETS: {
+                **PLLP_DEBUG,
+                "pll.holdover_state": HOLDOVER_HOLDING,
+                "holdover_steering.seconds": HOLDOVER_LAST_SECOND,
+                "holdover_steering.readings": readings,
+            },
+            HOOK_LEAVES: {"counter_read": {"interval_reading.valid": 1, "interval_reading.value": reading}},
+        }
+        for readings in HOLDOVER_READINGS
+        for reading in DEBUG_READINGS
+    ],
+}
 GIVEN_CASES = {
     **PATH_CASES,
+    **LOOP_DEBUG_CASES,
     **COUNTER_GIVEN_CASES,
     **RECORD_CASES,
     **INTERRUPT_CASES,
@@ -1755,6 +1796,90 @@ FINE_PRESETS = (
     ),
     *(Preset(f"fine_readings[{index}]", SMALL) for index in range(3)),
 )
+# The loop stages' float arithmetic, which a generated case's zeroed RAM
+# never reaches (pll_stages.c).  coarse: each state, its second
+# measurement's TI about the 100 ns it stops within, and its EFC step
+# by the gain, clamped or not.  powerup: each state and one past, coarse
+# and fine run through it with their own states, the GPS reference
+# good and lost and the leap second's acknowledgment, so that its TFOMs
+# are set.  holdover: each state, its block's last second, its readings
+# full, short or none, its TFOM from the HQ over the holdover's age
+# about its least, and the EFC the aging fit predicts, the fit and HQ
+# aging_curve's, which aging_fit_collect copies in first, the fit's
+# event having come in the harness, at uptimes about the fit's first
+# entry (2700 s) and spread past it, where the age's divide, a
+# double's, rounds apart from a float's, with the temperature
+# coefficient and the aging limit's states.
+NEAR_SETTLED = SMALL + (1e-7, -1e-7, 2e-6)
+EFCS = (0.0, 12345.0, 524288.0, 1048000.0)
+FIT_ENTRY_SECONDS = 2700
+EARLY_UPTIME_STEP = 113
+LATE_UPTIME_STEP = 16381
+LATE_UPTIME_END = 1 << 20
+UPTIMES = (
+    tuple(range(0, FIT_ENTRY_SECONDS, EARLY_UPTIME_STEP))
+    + (FIT_ENTRY_SECONDS, FIT_ENTRY_SECONDS + 1)
+    + tuple(range(2 * FIT_ENTRY_SECONDS, LATE_UPTIME_END, LATE_UPTIME_STEP))
+)
+COARSE_PRESETS = (
+    Preset("pll.coarse_state", (0, 1, 2, 3, 4, 4, 4, 0x80)),
+    Preset("pll.fine_retries", (0, 9, 10)),
+    Preset("pll.fine_d", NEAR_SETTLED),
+    Preset("pll.efc", EFCS),
+    Preset("efc_gains.reciprocal_fine", (1e10, -3e9)),
+    Preset("pll_debug_enabled", (0, 1)),
+)
+POWERUP_PRESETS = (
+    Preset("pll.powerup_state", (0, 1, 2, 3, 4, 4, 5, 5, 6, 7, 0x80)),
+    Preset("pll.coarse_state", (3, 4, 4)),
+    Preset("pll.powerup_countdown", (0, 1, 2)),
+    Preset("pll.powerup_reference_lost", (0, 0, 1)),
+    Preset("pll.gps_init_state", (0, 0x0E, 0x11)),
+    Preset("pll.hold_causes", (0, 0, 0x20)),
+    Preset("pll.leap_ack_requested", (0, 1)),
+    Preset("pll.leap_ack_done", (0, 1)),
+    Preset("gps_reference_good", (0, 1, 1)),
+    Preset("first_satellite_logged", (0, 1)),
+    Preset("clock_gps_mismatch", (0, 1)),
+)
+HOLDOVER_PRESETS = (
+    Preset("pll.holdover_state", (0, 1, 1, 1, 2)),
+    Preset("holdover_steering.seconds", (0, 9, 9, 9)),
+    Preset("holdover_steering.readings", (0, 5, 9, 9)),
+    Preset("holdover_steering.ti_mean", SMALL),
+    Preset("holdover_steering.ti_largest", SMALL),
+    Preset("pll.holdover_duration", (0, 10, 100000, 1000000)),
+    Preset("aging_curve.predicted_uncertainty", (1e-9, 1e-6, 5e-5)),
+    Preset("aging_curve.a", (0.0, 0.0, 500000.0)),
+    Preset("aging_curve.b", (0.0, 3.0, 3.0, -40.0)),
+    Preset("aging_curve.c", (0.0, 0.0, -2.0, 700.0)),
+    Preset("pll.efc_history.stop_ptr", (0, 31, 5)),
+    Preset("pll.aging_state", (0, 3)),
+    Preset("clock.uptime", UPTIMES),
+    Preset("scpi_value_DIAGnostic_ROSCillator_TCOefficient", (0.0, 4.0, -2.5)),
+    Preset("pll.manual", (0, 0, 1)),
+    Preset("pll.hold_causes", (0, 0, 1, 2, 4, 8, 0x10, 0x40, 0x80)),
+    Preset("pll.ti_limit_override", (0, 1)),
+    Preset("pll.frequency_tolerance", (1e-8, 0.0, 1e-9)),
+    Preset("pll.frequency_adjusted", (0, 1)),
+    Preset("nv_settings.holdover_limit_threshold", (1e-6, 1e-9)),
+    Preset("nv_settings.holdover_limit_state", (0, 1)),
+    Preset("nv_settings.holdover_measurement_threshold", (0, 50, 1000000)),
+    Preset("gps_reference_good", (0, 1, 1)),
+    Preset("gps.command_monitor_failed", (0, 1)),
+    Preset("pll_debug_enabled", (0, 1)),
+)
+
+
+def first_presets(*groups: tuple[Preset, ...]) -> tuple[Preset, ...]:
+    """The presets of groups, in order, each target's from the first group
+    that has it."""
+    first: dict[str, Preset] = {}
+    for preset in (p for group in groups for p in group):
+        first.setdefault(preset.target, preset)
+    return tuple(first.values())
+
+
 STATES = {
     **{name: COUNTER_STATES for name in ("counter_read", "counter_calibrate", "counter_arm")},
     "interpolator_prepare": INTERPOLATOR_PREPARE_STATES,
@@ -1763,6 +1888,11 @@ STATES = {
         hooks=PLL_HOOKS,
         cases=PLL_CASES,
     ),
+    "coarse": States(presets=COARSE_PRESETS, hooks=PLL_HOOKS, cases=PLL_CASES),
+    "powerup": States(
+        presets=first_presets(POWERUP_PRESETS, COARSE_PRESETS, FINE_PRESETS), hooks=PLL_HOOKS, cases=PLL_CASES
+    ),
+    "holdover": States(presets=HOLDOVER_PRESETS, hooks=PLL_HOOKS, cases=PLL_CASES),
     "enter_holdover": States(
         presets=(
             Preset("pll.stage", (0, 1, 2, 3, 4)),
@@ -4231,6 +4361,18 @@ EXP_ARGUMENTS_Z3815A = (
     0.0, -0.0, 1e-20, -1e-20, 0.25, -0.3, 0.5, 1.0, -1.0, 2.5, 10.0, -10.0, 100.0, 700.0, 709.7, 709.8,
     -700.0, -708.5, -740.0, -744.0, -745.0, float("inf"), float("-inf"), float("nan"),
 )
+def renamed_cases(cases: list[dict], renamed: dict[str, str]) -> list[dict]:
+    """Given cases with their presets' targets renamed, an image's own
+    cells for another's (unswitched_loop_states)."""
+    return [
+        {**case, PRESETS: {renamed.get(target, target): value for target, value in case[PRESETS].items()}}
+        for case in cases
+    ]
+
+
+# The Z3805A 1.01.03's and the Z3817A 3752's holdover debug lines
+# (LOOP_DEBUG_CASES), from their holdover's own cells.
+HOLDOVER_DEBUG_CASES_UNSWITCHED = renamed_cases(LOOP_DEBUG_CASES["holdover"], Z3805A_1_01_03_RENAMED)
 IMAGE_GIVEN_CASES = {
     "z3815a-4010": {
         **{name: STRTOL_CASES_Z3815A for name in ("strtol", "strtoul", "installer_strtol")},
@@ -4346,6 +4488,7 @@ IMAGE_GIVEN_CASES = {
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3817A),
         "log_event": LOG_EVENT_CASES,
+        "holdover": HOLDOVER_DEBUG_CASES_UNSWITCHED,
     },
     # the Z3816A 4001's host port, the SCI, and its installer's
     # (docs/firmware/z3816a-4001.md, "The host port"), its log_event,
@@ -4393,6 +4536,7 @@ IMAGE_GIVEN_CASES = {
         **validator_cases(0x34174, 0x34DA4, 0x34D9C),
         "gps_request_build": GPS_REQUEST_BUILD_CASES_Z3805A_1_01_03,
         "log_event": LOG_EVENT_CASES,
+        "holdover": HOLDOVER_DEBUG_CASES_UNSWITCHED,
     },
 }
 # Another image's own requests for SET_UP_REQUESTS' functions, the
@@ -4886,23 +5030,19 @@ def install_hooks(
 # hook of a static helper, status_ready_condition, did in its alarms'
 # updates.  But for those meant for another image's C, in States shared
 # by the images (STATES, GIVEN_CASES): by image, each (function, name).
+# the Z3805A's fine's readings, which powerup draws with fine's states,
+# and GPS status, which the 58503A's C names otherwise
+NAMED_OTHERWISE_58503A = frozenset(
+    {
+        ("enter_holdover", "gps.status_reported"),
+        *((name, f"fine_readings[{index}]") for name in ("fine", "powerup") for index in range(3)),
+    }
+)
 MEANT_ELSEWHERE: dict[str, frozenset[tuple[str, str]]] = {
-    # the Z3805A's fine's readings and GPS status, which the 58503A's C
-    # names otherwise
-    "58503a-3704": frozenset(
-        {
-            ("enter_holdover", "gps.status_reported"),
-            *(("fine", f"fine_readings[{index}]") for index in range(3)),
-        }
-    ),
+    "58503a-3704": NAMED_OTHERWISE_58503A,
     # the Z3816A's, the 58503A's types
     # (docs/records/firmware-z3816a-4001-waves.md, "The function check")
-    "z3816a-4001": frozenset(
-        {
-            ("enter_holdover", "gps.status_reported"),
-            *(("fine", f"fine_readings[{index}]") for index in range(3)),
-        }
-    ),
+    "z3816a-4001": NAMED_OTHERWISE_58503A,
 }
 
 

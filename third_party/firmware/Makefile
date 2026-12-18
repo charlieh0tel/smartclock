@@ -628,11 +628,13 @@ check-alone:
 # assembly alone, the decompiled C left out, every function of the
 # export required, referenced or not, or if gcc's code accesses a word
 # or long of data a byte's alignment may put at an odd address
-# (tools/firmware/link_check.py).
+# (tools/firmware/link_check.py), or if the C takes a float routine of
+# libgcc's (tools/firmware/rebuild_link.py), with tests of that first.
 # Its summary line, the one statement of the image's completeness the
 # documents may quote, is saved in the image's work folder.
 check-link: $(CPU32_LIBGCC)
 	mkdir -p $(WORK)
+	python3 $(ROOT)/tools/firmware/test_rebuild_link.py
 	$(LINK_ENV) python3 $(ROOT)/tools/firmware/link_check.py $(DECOMPILED) | tee $(WORK)/$(LINK_SUMMARY)
 
 # The functions the link check finds missing, by module, cheapest

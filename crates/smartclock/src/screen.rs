@@ -289,6 +289,13 @@ fn parse_time_line(panel: &str, out: &mut Screen, absent: impl Fn(&str) -> bool)
     if rest.starts_with("1PPS") {
         return;
     }
+    // A zoned GPS clock is labeled "LOCL GPS", two words
+    // (`status_screen_time` in
+    // `third_party/firmware/rewritten/z3801a-3543/screen.c`).
+    let rest = match scale {
+        "LOCL" => rest.strip_prefix("GPS").map_or(rest, str::trim_start),
+        _ => rest,
+    };
     let mut fields = rest.split_whitespace();
     let Some(clock) = fields.next() else { return };
     // A questionable time is marked "[?]", sometimes joined to the

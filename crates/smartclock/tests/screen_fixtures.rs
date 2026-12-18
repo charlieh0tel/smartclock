@@ -564,6 +564,17 @@ fn the_z3809a_prototype_screen_reads_correctly() {
 }
 
 #[test]
+fn a_zoned_gps_clock_is_local_and_its_time_reads() {
+    // The time line a time zone on GPS time prints, "LOCL GPS", whose
+    // second word is not the clock.
+    let s = screen::parse(&fixture("constructed-locl-gps.txt"));
+    assert_eq!(s.time_scale.as_deref(), Some("LOCL"));
+    assert_eq!(s.time.as_deref(), Some("03:53:13"));
+    assert_eq!(s.date.as_deref(), Some("04 Jan 1995"));
+    assert!(s.time_suspect);
+}
+
+#[test]
 fn a_z3809a_prototype_screen_tracking_nothing_lists_nothing() {
     let s = screen::parse(&fixture("z3809a-ital-r-06-02.txt"));
     assert_eq!(s.mode.as_deref(), Some("Power-up: GPS acquisition"));

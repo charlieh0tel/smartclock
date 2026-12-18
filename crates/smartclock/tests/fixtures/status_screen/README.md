@@ -2,7 +2,8 @@
 
 Sample `:SYSTem:STATus?` screens, used as goldens for the scraper:
 transcriptions from the vendor manuals, one capture from hardware, a
-Z3815A screen and two from the Z3809A prototype (below).
+Z3815A screen, two from the Z3809A prototype and one constructed
+(below).
 
 - `58503a-*` from `097-59551-02` chapter 3.
 - `58503b-*` from `097-58503-13` and `097-58503-12`.
@@ -65,3 +66,12 @@ others:
   `1PPS CLK Invalid: not tracking`.
 - The second tracks and predicts nothing, `Tracking: 0  Not Tracking:
   0`, so its table is empty.
+
+## Constructed
+
+`constructed-locl-gps.txt` is `z3809a-ital-r-06-01.txt` with its time
+line as the Z3801A image prints it for GPS time with a time zone set,
+`LOCL GPS 03:53:13 [?] 04 Jan 1995` (`status_screen_time` in
+`third_party/firmware/rewritten/z3801a-3543/screen.c`; 097-z3801-01
+chapter 3, "Time has four possible modes").  No capture of that line
+is held.

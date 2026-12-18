@@ -124,7 +124,8 @@ fn binding(out: &mut String) {
     }
 }
 
-/// The entries some model is never asked, its firmware stubbing them.
+/// The entries some model is never asked: its firmware stubs them,
+/// its tree lacks them, or they answer what is not a reading.
 fn not_asked(out: &mut String) {
     let excluded: Vec<_> = DIALECTS
         .iter()
@@ -137,9 +138,9 @@ fn not_asked(out: &mut String) {
     out.push_str("## Not asked\n\n");
     out.push_str(
         "An entry's `not_asked` models are never asked it, whatever its\n\
-         `models` say: their firmware's handler is a stub, or answers what\n\
-         is not a reading.  This is not an\n\
-         audit of the model.  The table cites the evidence beside each.\n\n",
+         `models` say: their firmware's handler is a stub, their tree\n\
+         lacks the path, or it answers what is not a reading.  This is\n\
+         not an audit of the model.  The table cites the evidence beside each.\n\n",
     );
     out.push_str("| Command | Tree | Not asked of |\n| ------- | ---- | ------------ |\n");
     for (dialect, spec) in excluded {

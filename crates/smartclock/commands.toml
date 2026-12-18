@@ -22,9 +22,9 @@
 #            `complete` models, which are theirs alone, and those whose
 #            `not_asked` names it.
 # not_asked: models never asked this entry, whatever `models` says:
-#            for a handler its firmware provably stubs, or one whose
-#            answer is not a reading.  Not a claim
-#            the model is audited.  Only a model the entry would
+#            for a handler its firmware provably stubs, a path its
+#            tree lacks, or one whose answer is not a reading.  Not a
+#            claim the model is audited.  Only a model the entry would
 #            otherwise be asked of; a comment cites the evidence.
 # cite:      where the spelling came from -- a manual and page
 #            ("097-..."), a receiver it was swept from ("discovered on
@@ -2540,6 +2540,10 @@ doc = "Identity of the internal GPS engine."
   scpi = ":DIAGnostic:IDENtification:GPSystem?"
   response = "string_list"
   models = ["Z3801A", "Z3805A"]
+  # No `:DIAGnostic:IDENtification:GPSystem?` in the Z3809A prototype's
+  # ITAL_R_06 tree (`docs/firmware/z3809a.md`, "pForth and the command
+  # tree"), and the unit answered it -113.
+  not_asked = ["Z3809A"]
   cite = "discovered on a Z3805A; answered by a Z3801A, 3543-A, 2026-10-10"
   evidence = "hardware"
 

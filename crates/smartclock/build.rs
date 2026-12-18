@@ -253,7 +253,8 @@ fn main() {
     );
     out.push_str(
         "    /// Receivers never asked this command, whatever `models`\n\
-         \x20   /// says: their firmware stubs it.\n    pub not_asked: &'static [&'static str],\n",
+         \x20   /// says: their firmware stubs it, their tree lacks it, or it\n\
+         \x20   /// answers what is not a reading.\n    pub not_asked: &'static [&'static str],\n",
     );
     out.push_str("    /// Manual and page the entry came from.\n    pub cite: &'static str,\n");
     out.push_str("    /// How far the entry has been confirmed.\n    pub evidence: Evidence,\n");

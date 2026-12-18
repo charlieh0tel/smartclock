@@ -440,7 +440,7 @@ impl Journal {
             // answers -230 until its engine has reported.  Anything else
             // ends the attempt for this connection, so a receiver that
             // cannot answer is not asked every ten seconds.
-            match read_engine(handle, dialect, log) {
+            match read_engine(handle, dialect, log, &self.attached) {
                 Ok(()) => self.engine_read = true,
                 Err(e) if not_yet(&e) => {}
                 Err(e) => {
@@ -1198,9 +1198,11 @@ fn not_yet(error: &anyhow::Error) -> bool {
 /// receiver, saying so when it is new or has changed.
 ///
 /// Stored exactly as answered; the journal line picks out the fields a
-/// person wants.  A dialect without the query records nothing.
-fn read_engine(handle: &Handle, dialect: Dialect, log: &mut Log) -> Result<()> {
-    if dialect.spec(CommandId::GpsEngineIdentity).is_none() {
+/// person wants.  A receiver the command table does not ask it of
+/// records nothing.
+fn read_engine(handle: &Handle, dialect: Dialect, log: &mut Log, attached: &str) -> Result<()> {
+    let model = parse::identity(attached)?.model;
+    if spec_for(dialect, &model, CommandId::GpsEngineIdentity).is_none() {
         return Ok(());
     }
     let line = ask(handle, dialect, CommandId::GpsEngineIdentity, None)?;
@@ -2897,5 +2899,44 @@ mod tests {
         .expect("nothing to fail");
         assert_eq!(*asked.lock().expect("asked"), 0);
         assert!(reset_rows(&daemon).is_empty());
+    }
+
+    #[test]
+    fn the_gps_engine_is_asked_only_of_a_model_the_table_asks_it_of() {
+        let engine = Dialect::Z3801
+            .spec(CommandId::GpsEngineIdentity)
+            .expect("the engine query")
+            .scpi;
+        let mut z3809a = Receiver::z3801a();
+        z3809a.identity = "HEWLETT-PACKARD,Z3809A,PROTO#3,ITAL_R_06-A".to_owned();
+        // The Z3809A prototype's tree lacks it, and the Z3817A's list,
+        // which binds, leaves it out.
+        for (simulated, expected) in [
+            (Receiver::z3801a(), 1),
+            (z3809a, 0),
+            (Receiver::z3817a(), 0),
+        ] {
+            let asked = Arc::new(Mutex::new(0usize));
+            let seen = Arc::clone(&asked);
+            let bench = bench(simulated, move |scpi, _| {
+                if scpi == engine {
+                    *seen.lock().expect("asked") += 1;
+                }
+                Line::Deliver
+            });
+            let mut daemon = Daemon::on(&bench, "engine-unasked");
+            let _ = super::read_engine(
+                &bench.handle,
+                bench.dialect,
+                &mut daemon.log,
+                &bench.identity,
+            );
+            assert_eq!(
+                *asked.lock().expect("asked"),
+                expected,
+                "{}",
+                bench.identity
+            );
+        }
     }
 }

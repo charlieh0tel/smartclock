@@ -193,7 +193,13 @@ fn every_fixture_yields_the_core_fields() {
         assert!(s.mode.is_some(), "{name}: no mode marked with >>");
         assert!(s.tfom.is_some(), "{name}: no TFOM");
         assert!(s.ffom.is_some(), "{name}: no FFOM");
-        assert!(!s.satellites.is_empty(), "{name}: no satellites");
+        // A receiver tracking nothing and predicting nothing lists
+        // nothing.
+        let none_counted = s.tracking == Some(0) && s.not_tracking == Some(0);
+        assert!(
+            none_counted || !s.satellites.is_empty(),
+            "{name}: no satellites"
+        );
         // The table and the counts above it must agree, and the
         // tracked flag must agree with the tracked count.
         assert_eq!(
@@ -491,5 +497,87 @@ fn a_clock_on_the_health_row_does_not_become_a_health_check() {
         parsed.health_items.iter().all(|(_, v)| v == "OK"),
         "a clock was read as a health verdict: {:?}",
         parsed.health_items
+    );
+}
+
+#[test]
+fn the_z3809a_prototype_screen_reads_correctly() {
+    // A Z3809A prototype, ITAL_R_06-A, at power-up with no fix: local
+    // time, a seeded position, survey suspended, and a supply fault.
+    let s = screen::parse(&fixture("z3809a-ital-r-06-01.txt"));
+    assert_eq!(s.synchronization.as_deref(), Some("Outputs Invalid"));
+    assert_eq!(s.mode.as_deref(), Some("Power-up: GPS acquisition"));
+    assert_eq!(s.tfom.map(|v| v.get()), Some(9));
+    assert_eq!(s.ffom.map(|v| v.get()), Some(3));
+    assert_eq!(s.time_interval, None);
+    assert_eq!(s.hold_threshold.as_deref(), Some("1.000 us"));
+    assert_eq!(s.holdover_predict, None);
+    assert_eq!(s.acquisition.as_deref(), Some("GPS 1PPS CLK Invalid"));
+    assert_eq!(s.tracking, Some(2));
+    assert_eq!(s.not_tracking, Some(4));
+    let tracked: Vec<(u8, Option<i16>)> = s
+        .satellites
+        .iter()
+        .filter(|sat| sat.tracked)
+        .map(|sat| (sat.prn.get(), sat.signal.map(|v| v.raw())))
+        .collect();
+    assert_eq!(tracked, [(21, Some(49)), (25, Some(38))]);
+    let acquiring: Vec<u8> = s
+        .satellites
+        .iter()
+        .filter(|sat| sat.acquiring)
+        .map(|sat| sat.prn.get())
+        .collect();
+    assert_eq!(acquiring, [15, 20, 26, 28]);
+    assert!(
+        s.satellites
+            .iter()
+            .all(|sat| sat.elevation.is_none() && sat.azimuth.is_none())
+    );
+    assert_eq!(s.elevation_mask.map(|v| v.get()), Some(10));
+    assert_eq!(s.antenna_delay_ns, Some(270));
+    assert_eq!(s.position_mode.as_deref(), Some("Survey: 0% complete"));
+    assert_eq!(s.position_label.as_deref(), Some("INIT"));
+    assert_eq!(s.survey_percent, Some(0.0));
+    assert_eq!(s.survey_suspended.as_deref(), Some("track <4 sats"));
+    assert_eq!(s.time_scale.as_deref(), Some("LOCAL"));
+    assert_eq!(s.time.as_deref(), Some("03:53:13"));
+    assert_eq!(s.date.as_deref(), Some("04 Jan 1995"));
+    assert!(s.time_suspect);
+    assert_eq!(s.health.as_deref(), Some("ERROR"));
+    let items: Vec<(&str, &str)> = s
+        .health_items
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
+    assert_eq!(
+        items,
+        [
+            ("Self Test", "Err"),
+            ("Int Pwr", "Err"),
+            ("Oven Pwr", "OK"),
+            ("OCXO", "OK"),
+            ("EFC", "OK"),
+            ("GPS Rcv", "OK"),
+        ]
+    );
+}
+
+#[test]
+fn a_z3809a_prototype_screen_tracking_nothing_lists_nothing() {
+    let s = screen::parse(&fixture("z3809a-ital-r-06-02.txt"));
+    assert_eq!(s.mode.as_deref(), Some("Power-up: GPS acquisition"));
+    assert_eq!(s.tracking, Some(0));
+    assert_eq!(s.not_tracking, Some(0));
+    assert!(s.satellites.is_empty());
+    assert!(!s.satellites_suspect);
+    assert_eq!(s.elevation_mask.map(|v| v.get()), Some(10));
+    assert_eq!(s.time.as_deref(), Some("13:59:47"));
+    assert_eq!(s.date.as_deref(), Some("01 Jan 1995"));
+    assert!(s.time_suspect);
+    assert_eq!(s.health.as_deref(), Some("ERROR"));
+    assert_eq!(
+        s.health_items.get(1).map(|(k, v)| (k.as_str(), v.as_str())),
+        Some(("Int Pwr", "OK"))
     );
 }

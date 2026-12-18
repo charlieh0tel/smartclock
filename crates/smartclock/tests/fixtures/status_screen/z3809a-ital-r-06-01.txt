@@ -1,0 +1,23 @@
+------------------------------- Receiver Status -------------------------------
+ 
+SYNCHRONIZATION ........................................... [ Outputs Invalid ]
+SmartClock Mode ___________________________   Reference Outputs _______________
+   Locked to GPS                              TFOM     9             FFOM     3
+   Recovery                                   1PPS TI  --
+   Holdover                                   HOLD THR 1.000 us
+>> Power-up: GPS acquisition                  Holdover Uncertainty ____________
+                                              Predict  --
+                                                
+ACQUISITION .......................................... [ GPS 1PPS CLK Invalid ]
+Satellite Status __________________________   Time ____________________________
+Tracking: 2        Not Tracking: 4            LOCAL    03:53:13 [?] 04 Jan 1995
+PRN  El  Az   SS   PRN  El  Az                1PPS CLK Invalid: inacc position
+ 21  -- ---   49   *15  -- ---                ANT DLY  270 ns
+ 25  -- ---   38   *20  -- ---                Position ________________________
+                   *26  -- ---                MODE     Survey:      0% complete
+                   *28  -- ---                         Suspended: track <4 sats
+                                              INIT LAT N  37:16:04.211
+                                              INIT LON W 121:58:36.246
+ELEV MASK 10 deg   *attempting to track       INIT HGT          +84.72 m  (MSL)
+HEALTH MONITOR ...................................................... [ ERROR ]
+Self Test: Err | Int Pwr: Err  Oven Pwr: OK   OCXO: OK   EFC: OK   GPS Rcv: OK 

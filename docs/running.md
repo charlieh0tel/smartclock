@@ -269,7 +269,9 @@ while it is full and wrapping, keeps what it holds, and says so once
 per attachment; copying resumes once the log is cleared or wrapping is
 turned off.  On a Z3801A 3543, a Z3805A 3543B or the Z3809A prototype
 the log cannot wrap: it holds 225 entries and then records nothing
-more, and the daemon says once per attachment when it is full and not
+more.  On a 58503A or a Z3816A it cannot wrap either and holds 222,
+and so does a log whose wrapping `:DIAG:LOG:WRAP?` says is off.  The
+daemon says once per attachment when any of these is full and not
 adopted, as for the reset-cause log below.
 
 It copies the reset-cause log (`:DIAG:SLOG`) the same way, into the

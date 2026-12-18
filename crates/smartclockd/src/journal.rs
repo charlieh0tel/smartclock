@@ -46,6 +46,7 @@ use anyhow::Result;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
 use smartclock::device::LOG_3543_CAPACITY;
+use smartclock::device::LOG_NEVER_WRAPS_MODELS;
 use smartclock::device::LOG_WRAP_CAPACITY;
 use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::device::spec_for;
@@ -203,6 +204,9 @@ struct Wrap {
     query: CommandId,
     /// The most entries the log holds on every image with the query.
     capacity: i64,
+    /// The models whose log holds `capacity` entries with no setting
+    /// to ask: there it is full at `capacity`, and records nothing more.
+    never_wraps: &'static [&'static str],
 }
 
 /// Whether a log is full, as far as the daemon can tell.
@@ -252,6 +256,7 @@ const DIAGNOSTIC_LOG: LogSource = LogSource {
     wrap: Some(Wrap {
         query: CommandId::LogWrap,
         capacity: LOG_WRAP_CAPACITY,
+        never_wraps: &LOG_NEVER_WRAPS_MODELS,
     }),
     // The 3543's generation; no other image's log holds as many.
     capacity: Some(LOG_3543_CAPACITY),
@@ -920,7 +925,8 @@ impl LogCopy {
     /// Whether a log holding `count` entries is full, and if so whether
     /// it is overwriting its oldest.  The wrap setting is asked only of
     /// a log at the capacity of the images that have it, and a receiver
-    /// refusing it has none.
+    /// refusing it has none.  Full with wrapping off, it records nothing
+    /// more (`third_party/firmware/rewritten/58503b-1.01.04/log.c` 460).
     fn fullness(
         &mut self,
         handle: &Handle,
@@ -934,14 +940,23 @@ impl LogCopy {
         let Some(wrap) = self.source.wrap else {
             return Ok(Fullness::Open);
         };
+        if count != wrap.capacity {
+            return Ok(Fullness::Open);
+        }
         let model = parse::identity(attached)?.model;
-        if self.no_wrap || count != wrap.capacity || spec_for(dialect, &model, wrap.query).is_none()
+        if wrap
+            .never_wraps
+            .iter()
+            .any(|m| m.eq_ignore_ascii_case(&model))
         {
+            return Ok(Fullness::Stopped);
+        }
+        if self.no_wrap || spec_for(dialect, &model, wrap.query).is_none() {
             return Ok(Fullness::Open);
         }
         match ask(handle, dialect, wrap.query, None) {
             Ok(line) if parse::int(&line)? != 0 => Ok(Fullness::Overwriting),
-            Ok(_) => Ok(Fullness::Open),
+            Ok(_) => Ok(Fullness::Stopped),
             Err(e) if refused(&e) => {
                 self.no_wrap = true;
                 Ok(Fullness::Open)
@@ -1358,6 +1373,7 @@ mod tests {
     use smartclock::command::Dialect;
     use smartclock::device::Device;
     use smartclock::device::LOG_3543_CAPACITY;
+    use smartclock::device::LOG_WRAP_CAPACITY;
     use smartclock::device::RESET_LOG_CAPACITY;
     use smartclock::protocol::Drain;
     use smartclock::protocol::QueueEntry;
@@ -2839,6 +2855,55 @@ mod tests {
         daemon.pass(&mut journal, &bench, attachment.next());
         assert!(journal.diagnostic.full_reported);
         assert_eq!(daemon.rows().len(), 225);
+    }
+
+    /// Whether a daemon not adopting, copying the whole of `simulated`'s
+    /// log, says it is full, and whether it says it is overwriting.
+    fn reported_full(simulated: Receiver, name: &str) -> (bool, bool) {
+        let entries = usize::try_from(simulated.log_entries()).expect("entries");
+        let bench = bench(simulated, |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, name);
+        let mut journal = Journal::default();
+        let attachment = AttachmentId::default().next();
+        while daemon.rows().len() < entries {
+            daemon.pass(&mut journal, &bench, attachment);
+        }
+        (
+            journal.diagnostic.full_reported,
+            journal.diagnostic.wrap_reported,
+        )
+    }
+
+    #[test]
+    fn a_full_diagnostic_log_on_a_model_without_the_setting_is_said_to_be_full() {
+        assert_eq!(
+            reported_full(Receiver::default(), "diagnostic-full-58503a"),
+            (true, false)
+        );
+        let mut z3816a = Receiver::z3801a();
+        z3816a.identity = "HEWLETT-PACKARD,Z3816A,0000A00000,4001-A".to_owned();
+        assert_eq!(
+            reported_full(z3816a, "diagnostic-full-z3816a"),
+            (true, false)
+        );
+    }
+
+    #[test]
+    fn a_full_diagnostic_log_with_wrapping_off_is_said_to_be_full() {
+        assert_eq!(
+            reported_full(full(Some(false)), "diagnostic-full-wrap-off"),
+            (true, false)
+        );
+    }
+
+    #[test]
+    fn a_3543_log_short_of_its_capacity_is_not_said_to_be_full() {
+        let simulated = Receiver::z3801a();
+        assert_eq!(simulated.log_entries(), LOG_WRAP_CAPACITY);
+        assert_eq!(
+            reported_full(simulated, "diagnostic-short-z3801a"),
+            (false, false)
+        );
     }
 
     #[test]

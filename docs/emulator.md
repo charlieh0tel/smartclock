@@ -1104,7 +1104,11 @@ run keeps it in one of two modes:
   wall clock then: how long before it the board time the frame came
   to was due, whether or not the run has a timed end; never at
   `max`.  The wall clock is the host's, read by the binary
-  and handed to the run each frame, never read by the board.
+  and handed to the run each frame, never read by the board.  A host
+  that bounds its frames, the browser's ("In a browser"), owes what a
+  frame's bound left and runs it in its next frames, until the board
+  is more than a second behind (`run::OWED_MOST`), when the frame
+  drops the rest and says how much; the binary bounds none.
 
   On mc683xx a paced run has a speed, real time by default:
   `--speed N` keeps the board to N board seconds a wall second
@@ -1736,8 +1740,15 @@ command line's rules for the options every host takes
 one.  It steps the run a frame at a
 time from `requestAnimationFrame`, to the page's clock at the run's
 speed, a frame running no more than 50 ms of the clock's worth of board
-time (at 2, 100 ms of it), so that a tab hidden a while drops the time
-it missed rather than run it all at once, and says how much; at `max`
+time (at 2, 100 ms of it), or two of the intervals since the last frame,
+each counted to 100 ms, where that is more: a display or a throttled
+timer whose frames come slower than 50 ms still runs at the speed set.
+What a frame's bound leaves is owed, and the next frames run it, each
+still bounded, so a late frame loses no board time and the receiver's
+clock stays on the browser's; only once the page's clock the board
+owes passes a second (`run::OWED_MOST`), a tab hidden a while or one
+that cannot keep up, does a frame drop the rest rather than run it all
+at once, and say how much ("Time"); at `max`
 a frame runs 20 ms of board time flat out, and the loader calls again
 while its display frame has time left.  The host port is
 the page's console; no port is served over TCP, which a browser has
@@ -1764,11 +1775,11 @@ written to the console and stops the run, said on the strip.
 
 The panel page's `speed` sets the run's ("Time", "The panel page"):
 1×, 2×, 5×, 10× or `max`.  The status line gives the speed achieved,
-board seconds a second of the page's clock over the last second, and,
-when a frame's bound drops board time at a speed other than `max`,
-says the tab cannot keep up, in the status line's red, rather than run
-slow in silence; a gap of a second between frames, a page hidden a
-while, is not counted.  The page's own part of all this is
+board seconds a second of the page's clock over the last second, the
+page's clock the board owes, in milliseconds, and, when a frame drops
+board time at a speed other than `max`, says the tab cannot keep up,
+in the status line's red, rather than run slow in silence; a gap of a
+second between frames, a page hidden a while, is not counted.  The page's own part of all this is
 `speed.mjs`, beside the loader.
 
 By default the page plays the power-up at real time and then
@@ -1819,7 +1830,10 @@ flat-out wall time.  A fast-forward ended early leaves the clock
 behind by up to the whole lead, and one by hand puts it ahead by what
 it gains.  Once the sequence has ended the browser's strip says where
 the receiver's clock stands against the browser's, live, so a speed
-chosen after it shows there too.  The page shows no other clock of its
+chosen after it shows there too: to the whole second, moving to
+another only once the clock is a quarter second past the half between
+them (`ClockNote` in `speed.mjs`), so that a frame's jitter does not
+flip it.  The page shows no other clock of its
 own but the time the EEPROM was last kept, this browser's, named so.
 
 The JavaScript API (`src/bindings.rs`) is small: `new Emulator(args,

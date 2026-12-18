@@ -16,7 +16,7 @@
 // Nothing leaves the browser.
 
 import init, { Emulator, onPanic } from "./pkg/smartclock_emu_web.js";
-import { BOOT, Gauge, MAX, active, ahead, clockNote, runFrames } from "./speed.mjs";
+import { BOOT, ClockNote, Gauge, MAX, active, ahead, runFrames } from "./speed.mjs";
 
 // The run's files, by their paths in the static build, which keeps the
 // repository's: the board file, the image, and the EEPROM's image, the
@@ -43,8 +43,9 @@ const encoder = new TextEncoder();
 
 // What the loader reports, for a test, or a curious console: the
 // frames run, why the run stopped, if it has, the speed set, the speed
-// achieved, and the default sequence's phase.
-const stats = { frames: 0, stopped: null, speed: null, achieved: null, phase: null };
+// achieved, the page's clock the board owes, milliseconds, and the
+// default sequence's phase.
+const stats = { frames: 0, stopped: null, speed: null, achieved: null, owed: 0, phase: null };
 globalThis.smartclockWeb = stats;
 
 // The browser's strip, below the simulation's: where the run's state
@@ -67,7 +68,8 @@ function strip() {
   const status = document.querySelector(".status");
   status.insertAdjacentHTML(
     "beforeend",
-    '<span>speed <b id="web-achieved">-</b></span><span id="web-behind" class="down" hidden></span>',
+    '<span>speed <b id="web-achieved">-</b></span><span>owed <b id="web-owed">0 ms</b></span>' +
+      '<span id="web-behind" class="down" hidden></span>',
   );
 }
 
@@ -181,15 +183,18 @@ onPanic((message) => stop(`panicked: ${message}`));
 
 // The run, from the EEPROM this browser kept, or the bench unit's dump
 // should the kept one not start (cells the part refuses).  What is kept
-// but is not an EEPROM's is dropped.  How its speed is going.
+// but is not an EEPROM's is dropped.  How its speed is going, and
+// where its clock is said to stand.
 let emulator;
 let gauge;
+let clockNote;
 let place = savedPlace();
 
 // A run the page has started, `started`: the default sequence from its
 // power-up.
 function begin(started) {
   emulator = started;
+  clockNote = new ClockNote();
   stats.phase = emulator.sequence;
 }
 
@@ -231,7 +236,7 @@ function showSequence(seconds) {
     ? stats.phase === BOOT
       ? "power-up at real time, then fast-forward to lock"
       : ""
-    : clockNote(ahead(emulator.gpsStart, seconds, Date.now()));
+    : clockNote.text(ahead(emulator.gpsStart, seconds, Date.now()));
   document.getElementById("web-sequence").textContent = note;
 }
 
@@ -240,6 +245,7 @@ function showSpeed() {
   const achieved = gauge.achieved;
   stats.achieved = achieved;
   document.getElementById("web-achieved").textContent = achieved === null ? "-" : `${achieved.toFixed(1)}×`;
+  document.getElementById("web-owed").textContent = `${Math.round(stats.owed)} ms`;
   const behind = document.getElementById("web-behind");
   behind.hidden = !(gauge.dropping && stats.speed !== MAX);
   behind.textContent = `this tab cannot keep up at ${stats.speed}×: board time dropped`;
@@ -330,6 +336,7 @@ function tick(time) {
       return;
     }
     followSpeed();
+    stats.owed = frames.owed;
     gauge.add(time, frames.seconds, frames.dropped);
     showSpeed();
     showSequence(frames.seconds);

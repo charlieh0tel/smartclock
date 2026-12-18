@@ -19,6 +19,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
+use mc683xx_board::pacing::QUANTUM;
 use mc683xx_board::signal::Kind;
 use mc683xx_board::time::Span;
 use mc683xx_board::time::Time;
@@ -72,6 +73,7 @@ use crate::run::BEHIND;
 use crate::run::Factor;
 use crate::run::Flow;
 use crate::run::Halted;
+use crate::run::OWED_MOST;
 use crate::run::SLICE;
 use crate::run::Speed;
 use crate::run::no_front_panel;
@@ -639,9 +641,12 @@ impl Runner {
     /// one's end (`Side::slice_end`) and the lines' bytes onto the
     /// board; a power cycle given ends the frame there, for the board
     /// built again.  At `Speed::Max` the board goes flat out, `most`
-    /// of it, to the next of those times at the latest.  The frame
-    /// says how much board time `most` dropped: what was due by `wall`
-    /// past it.
+    /// of it, to the next of those times at the latest.  Paced, what
+    /// `most` leaves due is owed, and the next frames run it, each still
+    /// no more than `most`, until the host's clock it is due by is more
+    /// than `OWED_MOST` behind `wall`: a host away or one that cannot
+    /// keep up.  The frame then runs `most` and drops the rest, and says
+    /// how much board time it dropped.
     pub(super) fn step_frame(mut self, wall: Duration, most: Span) -> Result<(Self, Step), Error> {
         if self.side.ended {
             return Ok((self, Step::Ended));
@@ -649,7 +654,7 @@ impl Runner {
         self.save_due()?;
         let speed = self.side.config.speed;
         let paced = self.side.paced;
-        let (given, most, flat_out_end) = {
+        let (given, most, flat_out_end, dropping) = {
             let mut live = self.powered.live();
             let now = live.now();
             let until = self.side.until.map(|until| live.since_power_up(until));
@@ -667,14 +672,25 @@ impl Runner {
                     let most = next
                         .map_or(most, |next| most.min(next.since(now)))
                         .max(Span::from_picos(1));
-                    (wall, most, Some(now + most))
+                    (wall, most, Some(now + most), false)
                 }
-                (Speed::Times(factor), Some((at, from)), Some(event)) => (
-                    wall.min(at + wall_at(event.since(from).picos(), factor)),
-                    most,
-                    None,
-                ),
-                _ => (wall, most, None),
+                (Speed::Times(factor), Some((at, from)), event) => {
+                    let event = event.map_or(wall, |event| {
+                        at.saturating_add(wall_at(event.since(from).picos(), factor))
+                    });
+                    let budgeted = at.saturating_add(wall_at(most.picos(), factor));
+                    if wall.saturating_sub(budgeted) > OWED_MOST {
+                        (wall.min(event), most, None, true)
+                    } else {
+                        // the board's pacing, mc683xx's, rounds as this
+                        // runner does not: a quantum's room for it, so
+                        // that what is owed is never dropped
+                        let room =
+                            Span::from_picos(most.picos().saturating_add(QUANTUM.get().picos()));
+                        (wall.min(budgeted).min(event), room, None, false)
+                    }
+                }
+                _ => (wall, most, None, false),
             }
         };
         let Self { powered, side } = &mut self;
@@ -727,7 +743,17 @@ impl Runner {
         let power_cycle = end.power_cycle;
         let forwarded = end.forwarded;
         let (mut runner, flow) = self.finish_slice(end)?;
-        runner.side.paced = (!power_cycle).then(|| (given, runner.powered.live().now()));
+        let reached = runner.powered.live().now();
+        // a frame cut short reached the board time due at a reading
+        // before the one given, and owes the rest
+        runner.side.paced = (!power_cycle).then(|| match (speed, paced) {
+            (Speed::Times(factor), Some((at, from))) if cut_short && !dropping => (
+                at.saturating_add(wall_at(reached.since(from).picos(), factor))
+                    .min(given),
+                reached,
+            ),
+            _ => (given, reached),
+        });
         if let Some(phase) = forwarded {
             runner.end_fast_forward(phase);
         }
@@ -747,7 +773,7 @@ impl Runner {
         let behind = wall.saturating_sub(given);
         runner.side.note_behind(behind);
         let dropped = match (speed, paced) {
-            (Speed::Times(factor), Some((at, from))) if !cut_short && !power_cycle => {
+            (Speed::Times(factor), Some((at, from))) if dropping && !cut_short && !power_cycle => {
                 let due = from + board_at(given.saturating_sub(at), factor);
                 duration(due.since(from + most))
             }
@@ -1277,6 +1303,7 @@ mod tests {
     use crate::run::BEHIND;
     use crate::run::Factor;
     use crate::run::Flow;
+    use crate::run::OWED_MOST;
     use crate::run::Pacing;
     use crate::run::Speed;
 
@@ -1606,8 +1633,8 @@ mod tests {
     /// A frame runs the board time the host's clock has come to at the
     /// run's speed; a change of speed starts the pacing again from where
     /// the board is, its next frame running nothing, so that real time
-    /// after a faster speed does not catch up; and a frame's most drops
-    /// what was due past it, and says how much.  The speed is the run's,
+    /// after a faster speed does not catch up; and a frame's most leaves
+    /// what was due past it owed, dropping none.  The speed is the run's,
     /// kept across the power cycle and the reset `STEPS` gives.
     #[test]
     fn a_frame_runs_at_the_runs_speed_and_a_change_starts_the_pacing_again() {
@@ -1645,13 +1672,130 @@ mod tests {
         assert_eq!(ran, step, "no catching up");
         let most = Span::from_millis(20);
         let (runner, ran, dropped) = frame(runner, wall + 6 * step, most);
-        assert_eq!(
-            (ran, dropped),
-            (
-                Duration::from_millis(20),
-                2 * step - Duration::from_millis(20)
-            )
-        );
+        assert_eq!((ran, dropped), (Duration::from_millis(20), Duration::ZERO));
+        drop(runner);
+        remove_eeprom(&eeprom);
+        let _ = std::fs::remove_file(&script);
+    }
+
+    /// A display frame's bound, as the browser's host gives it at real
+    /// time.
+    const FRAME_MOST: Duration = Duration::from_millis(50);
+    /// A display frame's interval, a 60 Hz display's, near enough.
+    const DISPLAY_FRAME: Duration = Duration::from_micros(16_667);
+
+    /// The run of no steps at `speed`, its pacing started at the host's
+    /// clock reading zero, under `name`: its runner, its EEPROM and its
+    /// script.
+    fn paced_from_zero(name: &str, speed: Speed) -> (Runner, PathBuf, PathBuf) {
+        let (mut runner, eeprom, script) = scripted(name, "", Pacing::Wall, speed);
+        runner.side.until = None;
+        let (runner, ran, _) = frame(runner, Duration::ZERO, Span::MAX);
+        assert_eq!(ran, Duration::ZERO, "the first frame starts the pacing");
+        (runner, eeprom, script)
+    }
+
+    /// The board time due by the host's clock reading `wall` at `factor`.
+    fn due_by(wall: Duration, factor: f64) -> Duration {
+        wall.mul_f64(factor)
+    }
+
+    /// `runner`'s frames a display frame apart from `wall`, each bound to
+    /// `most`, until the host's clock reads `to`: the clock's reading
+    /// after, and the board time they dropped.
+    fn display_frames(
+        runner: Runner,
+        wall: Duration,
+        to: Duration,
+        most: Span,
+    ) -> (Runner, Duration, Duration) {
+        let (mut runner, mut wall, mut dropped) = (runner, wall, Duration::ZERO);
+        while wall < to {
+            wall += DISPLAY_FRAME;
+            let (next, _, more) = frame(runner, wall, most);
+            runner = next;
+            dropped += more;
+        }
+        (runner, wall, dropped)
+    }
+
+    /// A frame late by less than `OWED_MOST`, a hitch, runs its most and
+    /// owes the rest, which the next frames run, each within its most:
+    /// none of it is dropped, and the board is on the host's clock
+    /// again; at real time and at four times.
+    #[test]
+    fn a_late_frame_owes_the_board_time_and_the_next_frames_run_it() {
+        for (name, speed, factor) in [
+            ("owed", Speed::REAL_TIME, 1.0),
+            ("owed-4x", four_times(), 4.0),
+        ] {
+            let (runner, eeprom, script) = paced_from_zero(name, speed);
+            let most = Span::from_secs_f64(due_by(FRAME_MOST, factor).as_secs_f64());
+            let late = Duration::from_millis(200);
+            let (mut runner, ran, dropped) = frame(runner, late, most);
+            assert_eq!(
+                (ran, dropped),
+                (due_by(FRAME_MOST, factor), Duration::ZERO),
+                "{name}"
+            );
+            assert_eq!(runner.behind(late), late - FRAME_MOST, "{name}: owed");
+            let (mut runner, wall, dropped) =
+                display_frames(runner, late, late + 10 * DISPLAY_FRAME, most);
+            assert_eq!(dropped, Duration::ZERO, "{name}");
+            assert_eq!(runner.behind(wall), Duration::ZERO, "{name}: caught up");
+            let off = runner.run_time().abs_diff(due_by(wall, factor));
+            assert!(off < Duration::from_micros(1), "{name}: {off:?} off");
+            drop(runner);
+            remove_eeprom(&eeprom);
+            let _ = std::fs::remove_file(&script);
+        }
+    }
+
+    /// A gap past `OWED_MOST`, a host away, drops what its frame's most
+    /// leaves, once, and says how much; the frames after run on time.
+    #[test]
+    fn a_gap_past_the_owed_most_drops_once() {
+        for (name, speed, factor) in [
+            ("gap", Speed::REAL_TIME, 1.0),
+            ("gap-4x", four_times(), 4.0),
+        ] {
+            let (runner, eeprom, script) = paced_from_zero(name, speed);
+            let most = Span::from_secs_f64(due_by(FRAME_MOST, factor).as_secs_f64());
+            let gap = Duration::from_secs(5);
+            let (runner, ran, dropped) = frame(runner, gap, most);
+            assert_eq!(ran, due_by(FRAME_MOST, factor), "{name}");
+            let off = dropped.abs_diff(due_by(gap - FRAME_MOST, factor));
+            assert!(
+                off < Duration::from_micros(1),
+                "{name}: dropped {dropped:?}"
+            );
+            let (mut runner, wall, dropped) =
+                display_frames(runner, gap, gap + 10 * DISPLAY_FRAME, most);
+            assert_eq!(dropped, Duration::ZERO, "{name}: once");
+            assert_eq!(runner.behind(wall), Duration::ZERO, "{name}");
+            drop(runner);
+            remove_eeprom(&eeprom);
+            let _ = std::fs::remove_file(&script);
+        }
+    }
+
+    /// A host whose frames each come later than their most covers, one
+    /// that cannot keep up, owes no more than `OWED_MOST` and its own
+    /// frame, and drops past it, saying so.
+    #[test]
+    fn a_host_that_cannot_keep_up_drops_past_the_owed_most() {
+        let (runner, eeprom, script) = paced_from_zero("cannot", Speed::REAL_TIME);
+        let most = Span::from_secs_f64(FRAME_MOST.as_secs_f64());
+        let interval = 2 * FRAME_MOST;
+        let (mut runner, mut wall, mut dropped) = (runner, Duration::ZERO, Duration::ZERO);
+        for _ in 0..40 {
+            wall += interval;
+            let (next, _, more) = frame(runner, wall, most);
+            runner = next;
+            dropped += more;
+            assert!(runner.behind(wall) <= OWED_MOST + interval, "{wall:?}");
+        }
+        assert!(dropped > Duration::ZERO, "said");
         drop(runner);
         remove_eeprom(&eeprom);
         let _ = std::fs::remove_file(&script);

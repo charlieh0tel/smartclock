@@ -156,7 +156,7 @@ test("what JavaScript passes is checked, and refused with a message", () => {
   }
 });
 
-test("the speed the page sets is the run's, a frame's bound scaled with it and what it dropped said", () => {
+test("the speed the page sets is the run's, a frame's bound scaled with it and what it owes said", () => {
   const emulator = new Emulator([IMAGE], files(), START);
   try {
     assert.equal(emulator.speed, "1");
@@ -168,16 +168,18 @@ test("the speed the page sets is the run's, a frame's bound scaled with it and w
     const frame = (wall) => {
       const frame = emulator.frame(wall);
       try {
-        return { dropped: frame.dropped, seconds: frame.seconds };
+        return { dropped: frame.dropped, owed: frame.behind, seconds: frame.seconds };
       } finally {
         frame.free();
       }
     };
-    assert.deepEqual(frame(0), { dropped: 0, seconds: 0 }, "the first frame starts the pacing");
-    // 50 ms of the clock's worth at twice real time, the rest dropped
-    assert.deepEqual(frame(80), { dropped: 60, seconds: 0.1 });
+    assert.deepEqual(frame(0), { dropped: 0, owed: 0, seconds: 0 }, "the first frame starts the pacing");
+    // two intervals' worth at twice real time
+    assert.deepEqual(frame(80), { dropped: 0, owed: 0, seconds: 0.16 });
+    // two 100 ms intervals' worth, the rest owed
+    assert.deepEqual(frame(1080), { dropped: 0, owed: 800, seconds: 0.56 });
     emulator.setSpeed("max");
-    assert.equal(frame(80).seconds, 0.12, "20 ms flat out, the clock standing still");
+    assert.equal(frame(1080).seconds, 0.58, "20 ms flat out, the clock standing still");
   } finally {
     emulator.free();
   }
@@ -195,6 +197,17 @@ test("the gauge measures the speed achieved and the time dropped, not a hidden p
   gauge.add(9000, 12, 7000);
   assert.equal(gauge.dropping, false);
   assert.equal(gauge.achieved, null);
+});
+
+test("the clock note moves to another whole second only past a quarter second beyond the half", () => {
+  const note = new speed.ClockNote();
+  assert.equal(note.text(-400), "the receiver's clock on this browser's");
+  assert.equal(note.text(-600), "the receiver's clock on this browser's", "within the hysteresis");
+  assert.equal(note.text(-700), "the receiver's clock on this browser's");
+  assert.equal(note.text(-800), "the receiver's clock 1 s behind this browser's");
+  assert.equal(note.text(-300), "the receiver's clock 1 s behind this browser's", "within it again");
+  assert.equal(note.text(-200), "the receiver's clock on this browser's");
+  assert.equal(note.text(2600), "the receiver's clock 3 s ahead of this browser's");
 });
 
 // The next display frame, as requestAnimationFrame gives it: on the

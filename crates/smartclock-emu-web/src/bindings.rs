@@ -26,7 +26,7 @@ use crate::values::body_of;
 use crate::values::files_of;
 
 /// Milliseconds a second, for the page's clock readings.
-const MILLISECONDS_PER_SECOND: f64 = 1000.0;
+pub(crate) const MILLISECONDS_PER_SECOND: f64 = 1000.0;
 
 #[wasm_bindgen]
 extern "C" {
@@ -290,18 +290,18 @@ impl Frame {
         self.running
     }
 
-    /// How far the board is behind the page's clock, milliseconds: zero
-    /// once it has caught up.
+    /// How far the board is behind the page's clock, milliseconds, the
+    /// time it owes: zero once it has caught up.
     #[wasm_bindgen(getter)]
     #[must_use]
     pub fn behind(&self) -> f64 {
         self.behind
     }
 
-    /// The board time due by the page's clock that the frame's bound
-    /// dropped, milliseconds: zero but for a frame that ran its most
-    /// and had more due, a page that cannot keep up at the run's speed
-    /// or that was hidden.
+    /// The board time due by the page's clock that the frame dropped,
+    /// milliseconds: zero but for a frame that ran its most and owed
+    /// more than a second of the page's clock, a page that cannot keep
+    /// up at the run's speed or that was hidden.
     #[wasm_bindgen(getter)]
     #[must_use]
     pub fn dropped(&self) -> f64 {

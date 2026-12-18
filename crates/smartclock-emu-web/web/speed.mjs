@@ -31,35 +31,56 @@ export function ahead(start, seconds, now) {
   return start + seconds * MILLISECONDS_PER_SECOND - now;
 }
 
-// How the receiver's clock stands against this browser's, `ahead`
-// milliseconds, in words.
-export function clockNote(ahead) {
-  const seconds = Math.round(Math.abs(ahead) / MILLISECONDS_PER_SECOND);
-  if (seconds === 0) return "the receiver's clock on this browser's";
-  return `the receiver's clock ${seconds} s ${ahead > 0 ? "ahead of" : "behind"} this browser's`;
+// How far past the half second between two whole ones the receiver's
+// clock must stand before the note moves to the other, seconds: the
+// board's frames put it a frame either way, which would flip the note.
+const CLOCK_HYSTERESIS_S = 0.25;
+
+// How the receiver's clock stands against this browser's, in words, to
+// the whole second, which moves only CLOCK_HYSTERESIS_S past the half.
+export class ClockNote {
+  constructor() {
+    // the whole seconds ahead shown, null before the first
+    this.shown = null;
+  }
+
+  // The note for the receiver's clock `ahead` milliseconds of this
+  // browser's.
+  text(ahead) {
+    const exact = ahead / MILLISECONDS_PER_SECOND;
+    if (this.shown === null || Math.abs(exact - this.shown) > 0.5 + CLOCK_HYSTERESIS_S) {
+      this.shown = Math.round(exact);
+    }
+    const seconds = Math.abs(this.shown);
+    if (seconds === 0) return "the receiver's clock on this browser's";
+    return `the receiver's clock ${seconds} s ${this.shown > 0 ? "ahead of" : "behind"} this browser's`;
+  }
 }
 
 // A display frame's work for `emulator` at the page's clock reading
 // `time`, milliseconds: one frame, or flat out (`flatOut`) frames until
 // FLAT_OUT_WORK_MS of `now`, a clock in milliseconds, has gone.
 // Whether the run goes on, the board time its frames dropped,
+// milliseconds, the page's clock the board owes after them,
 // milliseconds, and the board's seconds since the run's start.
 export function runFrames(emulator, time, flatOut, now) {
   const until = now() + FLAT_OUT_WORK_MS;
   let running;
   let dropped = 0;
+  let owed;
   let seconds;
   do {
     const frame = emulator.frame(time);
     try {
       running = frame.running;
       dropped += frame.dropped;
+      owed = frame.behind;
       seconds = frame.seconds;
     } finally {
       frame.free();
     }
   } while (running && flatOut && now() < until);
-  return { running, dropped, seconds };
+  return { running, dropped, owed, seconds };
 }
 
 // The speed the run achieves, board seconds a second of the page's

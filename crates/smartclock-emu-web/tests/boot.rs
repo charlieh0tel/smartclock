@@ -184,8 +184,9 @@ fn ran(emulator: &mut Emulator, wall: Duration) -> (Duration, Duration) {
 }
 
 /// A frame runs the page's clock's worth of board time at the run's
-/// speed, no more than 50 ms of the clock's worth, the rest dropped and
-/// said; at max, 20 ms of board time a call, whatever the clock says.
+/// speed, no more than 50 ms of the clock's worth or two intervals
+/// since the last frame, the rest owed and run by the next frames, none
+/// dropped; at max, 20 ms of board time a call, whatever the clock says.
 #[test]
 fn a_frame_runs_at_the_speed_the_page_sets() {
     let mut emulator = started();
@@ -203,9 +204,21 @@ fn a_frame_runs_at_the_speed_the_page_sets() {
     wall += Duration::from_millis(80);
     assert_eq!(
         ran(&mut emulator, wall),
-        (Duration::from_millis(100), Duration::from_millis(60)),
-        "50 ms of the clock's worth, the rest dropped"
+        (Duration::from_millis(160), Duration::ZERO),
+        "two intervals' worth"
     );
+    wall += Duration::from_millis(400);
+    assert_eq!(
+        ran(&mut emulator, wall),
+        (Duration::from_millis(400), Duration::ZERO),
+        "two 100 ms intervals' worth, the rest owed"
+    );
+    let mut owed = Duration::ZERO;
+    for _ in 0..8 {
+        wall += Duration::from_millis(17);
+        owed = ran(&mut emulator, wall).0;
+    }
+    assert_eq!(owed, Duration::from_millis(34), "caught up, on the clock");
     emulator.set_speed(Speed::Max).expect("set");
     assert_eq!(
         ran(&mut emulator, wall),
@@ -213,6 +226,36 @@ fn a_frame_runs_at_the_speed_the_page_sets() {
         "flat out, the clock standing still"
     );
 }
+
+/// Frames that come slower than the 50 ms bound, a display or a
+/// throttled timer at 15 Hz, run the page's clock at real time, none of
+/// it owed or dropped; a 5 s gap, a hidden tab, drops once.
+#[test]
+fn frames_at_15_hz_keep_real_time_and_a_hidden_tab_drops_once() {
+    let mut emulator = started();
+    let interval = Duration::from_micros(66_667);
+    let mut wall = Duration::ZERO;
+    ran(&mut emulator, wall);
+    let on_time = |emulator: &mut Emulator, wall: Duration, why: &str| {
+        let (ran, dropped) = ran(emulator, wall);
+        assert_eq!(dropped, Duration::ZERO, "{why}");
+        // the board's pacing rounds the clock to its picosecond
+        assert!(ran.abs_diff(interval) < ROUNDING, "{why}: {ran:?}");
+    };
+    for _ in 0..30 {
+        wall += interval;
+        on_time(&mut emulator, wall, "every interval");
+    }
+    wall += Duration::from_secs(5);
+    let (_, dropped) = ran(&mut emulator, wall);
+    assert!(dropped > Duration::from_secs(4), "{dropped:?}");
+    wall += interval;
+    on_time(&mut emulator, wall, "once");
+}
+
+/// How far a frame's board time may fall from the page's clock's worth
+/// of it, by rounding.
+const ROUNDING: Duration = Duration::from_micros(1);
 
 /// The page's default sequence puts the synthetic engine's start early
 /// by what it is expected to gain, 132 s of board time to the 58503A's

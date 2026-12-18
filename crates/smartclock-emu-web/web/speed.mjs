@@ -120,11 +120,14 @@ export class Gauge {
 // The default sequence's phases, as the run's `sequence` names them.
 export const BOOT = "boot";
 export const FAST = "fast";
+export const CATCHING_UP = "catching up";
+export const WAITING = "waiting";
 export const LOCKED = "locked";
 export const GAVE_UP = "gave up";
+export const BEHIND = "behind";
 export const CANCELED = "canceled";
 
 // Whether the sequence in `phase` still sets the speed.
 export function active(phase) {
-  return phase === BOOT || phase === FAST;
+  return phase === BOOT || phase === FAST || phase === CATCHING_UP || phase === WAITING;
 }

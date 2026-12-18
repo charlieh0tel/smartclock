@@ -7,10 +7,14 @@
 // the page sets is honored, and the page's default sequence
 // (`--fast-forward-after-boot`, src/sequence.rs), on the wall's clock as
 // a page runs it, boots at real time through the banner, fast-forwards
-// to the lock, and goes back to real time, the receiver's clock where
-// the start put early and the board time run put it; a speed the page posts, the one going too, takes over from it,
-// and a fast-forward asked by hand after a power cycle runs until a
-// speed is set.  EMULATOR_WEB names the static build.
+// to the lock, catches the receiver's clock up to Node's and goes back
+// to real time; on hosts of several speeds, the page's clock driven by
+// hand, and with a lock earlier and later than the start was put early
+// for, it ends on the browser's clock, and a host too slow gives the
+// catch-up up; a speed the page posts, the one going too, takes over
+// from it, during the catch-up too, and a fast-forward asked by hand
+// after a power cycle runs until a speed is set.  EMULATOR_WEB names
+// the static build.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -45,7 +49,9 @@ const CLIENT = "node";
 // real time; the lock, the sky's.
 const EXPECTED_SCROLL_S = 12;
 const EXPECTED_LOCK_S = 132;
-const EXPECTED_MAX_SPEED = 12;
+// How much later than expected the start is put early for a lock to
+// come besides (src/sequence.rs, LOCK_MARGIN), board seconds.
+const LOCK_MARGIN_S = 15;
 const SCROLL_TOLERANCE_S = 2;
 const LOCK_TOLERANCE_S = 10;
 // The 58503A's banner, as the display shows it.
@@ -251,7 +257,10 @@ test("the default sequence boots at real time, fast-forwards to the lock, and go
       await displayFrame(origin);
     }
     assert.equal(emulator.sequence, speed.LOCKED);
-    assert.equal(emulator.fastForwardState, "reached");
+    // the lock came in the fast-forward, or at real time after the
+    // receiver's clock had come to Node's
+    const reached = seen[speed.CATCHING_UP] ? "reached" : "canceled";
+    assert.equal(emulator.fastForwardState, reached);
     assert.equal(emulator.speed, "1", "real time after the lock");
     const lamps = stateOf(emulator).indicators.filter((indicator) => indicator.bank === "lamp" && indicator.lit);
     assert.ok(lamps.some((lamp) => lamp.name === LOCK_LAMP), JSON.stringify(lamps));
@@ -273,7 +282,8 @@ test("the default sequence boots at real time, fast-forwards to the lock, and go
     const halfDay = 12 * 60 * 60 * MILLISECONDS_PER_SECOND;
     const off = ((((displayed - now.getTime() + halfDay) % (2 * halfDay)) + 2 * halfDay) % (2 * halfDay)) - halfDay;
     const fast = seen[speed.FAST];
-    const locked = seen[speed.LOCKED];
+    const locked = seen[speed.CATCHING_UP] ?? seen[speed.LOCKED];
+    const onTime = seen[speed.LOCKED];
     assert.ok(seen.banner < fast.board, "the banner shown before the fast-forward");
     const maxSpeed = (locked.board - fast.board) / (locked.wall - fast.wall);
     const ahead = speed.ahead(start, locked.board, started + locked.wall * MILLISECONDS_PER_SECOND) / MILLISECONDS_PER_SECOND;
@@ -281,15 +291,15 @@ test("the default sequence boots at real time, fast-forwards to the lock, and go
       `scroll over at board ${fast.board.toFixed(1)} s, wall ${fast.wall.toFixed(1)} s; ` +
         `locked at board ${locked.board.toFixed(1)} s, wall ${locked.wall.toFixed(1)} s, ` +
         `max ${maxSpeed.toFixed(1)}x; the receiver's clock ${ahead.toFixed(1)} s ahead of Node's at the lock, ` +
-        `its display ${(off / MILLISECONDS_PER_SECOND).toFixed(1)} s after`,
+        `on it at wall ${onTime.wall.toFixed(1)} s, its display ${(off / MILLISECONDS_PER_SECOND).toFixed(1)} s after`,
     );
     // the expectations the engine's start is put early by, to a run
     assert.ok(Math.abs(fast.board - EXPECTED_SCROLL_S) < SCROLL_TOLERANCE_S, `scroll over at ${fast.board}`);
     assert.ok(Math.abs(locked.board - EXPECTED_LOCK_S) < LOCK_TOLERANCE_S, `locked at ${locked.board}`);
-    // the start put early by the expected gain, to the second
+    // the start put early by what a host of unbounded speed gains and
+    // the margin, to the second
     const early = (started - start) / MILLISECONDS_PER_SECOND;
-    const expectedEarly =
-      EXPECTED_LOCK_S - (EXPECTED_SCROLL_S + (EXPECTED_LOCK_S - EXPECTED_SCROLL_S) / EXPECTED_MAX_SPEED);
+    const expectedEarly = EXPECTED_LOCK_S - EXPECTED_SCROLL_S + LOCK_MARGIN_S;
     assert.ok(Math.abs(early - expectedEarly) <= 1, `put early by ${early} s`);
     // the receiver's clock where the set-back and the board time it ran
     // in the wall time measured put it, whatever speed the host reached:
@@ -299,6 +309,119 @@ test("the default sequence boots at real time, fast-forwards to the lock, and go
       Math.abs(off / MILLISECONDS_PER_SECOND - predicted) < CLOCK_SLACK_S,
       `the display ${off} ms off, ${predicted} s predicted`,
     );
+  } finally {
+    emulator.free();
+  }
+});
+
+// How close to Node's clock the receiver's must end, milliseconds: the
+// sequence lands it on the browser's to the run's own rounding, the
+// page's clock and the engine's start whole milliseconds each.
+const ON_CLOCK_MS = 3;
+// The display frames run at real time after the sequence ends, before
+// the receiver's clock is read.
+const SETTLE_FRAMES = 10;
+// The most of the page's clock a driven sequence is given, seconds.
+const DRIVEN_LIMIT_S = 1000;
+
+// The default sequence run on a host that runs the board `host` times
+// real time flat out, its page's clock driven by hand: a flat-out frame
+// takes its board time over `host` of the clock, one at real time a
+// display frame.  The clock's origin is `shift` milliseconds after the
+// run's `now`, as a lock that much earlier than expected would leave it
+// (positive) or later (negative); `during(emulator, phase)` is called
+// after each frame.  The phases seen in order, the page's clock at the
+// end, seconds, and the receiver's clock then ahead of the browser's,
+// milliseconds.
+function driven(host, shift = 0, during = () => {}) {
+  const emulator = new Emulator([IMAGE, "--fast-forward-after-boot"], files(), START);
+  try {
+    emulator.setClockOrigin(START + shift);
+    const phases = [emulator.sequence];
+    let wall = 0;
+    let seconds = 0;
+    const step = () => {
+      const max = emulator.speed === speed.MAX;
+      const frame = emulator.frame(wall);
+      const ran = frame.seconds - seconds;
+      seconds = frame.seconds;
+      assert.ok(frame.running, "the run goes on");
+      frame.free();
+      wall += max ? (ran * MILLISECONDS_PER_SECOND) / host : DISPLAY_FRAME_MS;
+      if (phases.at(-1) !== emulator.sequence) phases.push(emulator.sequence);
+      during(emulator, emulator.sequence);
+    };
+    while (speed.active(emulator.sequence)) {
+      assert.ok(wall < DRIVEN_LIMIT_S * MILLISECONDS_PER_SECOND, `still ${emulator.sequence} at board ${seconds} s`);
+      step();
+    }
+    for (let frame = 0; frame < SETTLE_FRAMES; frame += 1) step();
+    return { phases, wall: wall / MILLISECONDS_PER_SECOND, ahead: emulator.clockAhead, emulator };
+  } catch (error) {
+    emulator.free();
+    throw error;
+  }
+}
+
+for (const host of [3, 6, 12, 30]) {
+  test(`on a host of ${host}x the sequence locks, then runs flat out until the receiver's clock is the browser's`, () => {
+    const { phases, wall, ahead, emulator } = driven(host);
+    try {
+      console.log(`${host}x: ${phases.join(", ")}; on the browser's clock at ${wall.toFixed(1)} s, ${ahead.toFixed(3)} ms ahead`);
+      assert.deepEqual(phases, [speed.BOOT, speed.FAST, speed.CATCHING_UP, speed.LOCKED]);
+      assert.ok(Math.abs(ahead) <= ON_CLOCK_MS, `${ahead} ms ahead`);
+      assert.equal(emulator.speed, "1");
+    } finally {
+      emulator.free();
+    }
+  });
+}
+
+test("a lock earlier than the start was put early for only makes the catch-up longer", () => {
+  const { phases, ahead, emulator } = driven(12, 30 * MILLISECONDS_PER_SECOND);
+  try {
+    assert.deepEqual(phases, [speed.BOOT, speed.FAST, speed.CATCHING_UP, speed.LOCKED]);
+    assert.ok(Math.abs(ahead) <= ON_CLOCK_MS, `${ahead} ms ahead`);
+  } finally {
+    emulator.free();
+  }
+});
+
+test("a lock later than the start was put early for comes at real time, the clock on the browser's first", () => {
+  const { phases, ahead, emulator } = driven(30, -30 * MILLISECONDS_PER_SECOND);
+  try {
+    assert.deepEqual(phases, [speed.BOOT, speed.FAST, speed.WAITING, speed.LOCKED]);
+    assert.ok(Math.abs(ahead) <= ON_CLOCK_MS, `${ahead} ms ahead`);
+    assert.equal(emulator.fastForwardState, "canceled");
+    const lamps = stateOf(emulator).indicators.filter((indicator) => indicator.bank === "lamp" && indicator.lit);
+    assert.ok(lamps.some((lamp) => lamp.name === LOCK_LAMP), JSON.stringify(lamps));
+  } finally {
+    emulator.free();
+  }
+});
+
+test("a host that cannot run faster than real time gives the catch-up up, behind", () => {
+  const { phases, ahead, emulator } = driven(0.9);
+  try {
+    assert.deepEqual(phases, [speed.BOOT, speed.FAST, speed.CATCHING_UP, speed.BEHIND]);
+    assert.ok(ahead < -MILLISECONDS_PER_SECOND, `${ahead} ms ahead`);
+    assert.equal(emulator.speed, "1");
+  } finally {
+    emulator.free();
+  }
+});
+
+test("a speed chosen during the catch-up takes over from it", () => {
+  let posted = false;
+  const { phases, emulator } = driven(12, 0, (emulator, phase) => {
+    if (phase === speed.CATCHING_UP && !posted) {
+      posted = true;
+      assert.equal(ask(emulator, "POST", "/speed?value=2"), "queued\n");
+    }
+  });
+  try {
+    assert.deepEqual(phases, [speed.BOOT, speed.FAST, speed.CATCHING_UP, speed.CANCELED]);
+    assert.equal(emulator.speed, "2");
   } finally {
     emulator.free();
   }

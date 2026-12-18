@@ -618,6 +618,26 @@ With `--device`, stop the port's daemon first.  Nothing records what
 is read; what identifying the receiver read off the queue is printed
 with the rest.
 
+## Setting the GPS engine's date
+
+`:GPS:INITial:DATE` ([`commands.md`](commands.md)) gives the engine a
+starting date, and clamps the year with -222: to 1994 through 2007 on
+the Z3801A, the Z3805A 3543B and the Z3816A, 1995 through 2040 on the
+Z3815A and the Z3805A 1.01.03, 1995 through 2095 on the others.  The
+first three cannot be sent today's date by SCPI.  The debug console
+sends the same message with no check on the year: month, day, year.
+
+    :SYSTem:LANGuage "PFORTH"
+    decimal 2 11 2027 gps_date
+    halt
+
+Stop the port's daemon first; `halt` returns to SCPI.  `gps_date`
+sends the date to a running engine.  `gps_change`, with the image's
+code for the date, idles an Oncore around it; the codes are in
+[`firmware/console.md`](firmware/console.md), "Reading the GPS engine
+from the console".  The Z3817A refuses both.  Only `gps_change` has been tried on a unit: the
+Z3809A prototype's date went from 2007 to 2026.
+
 ## Saving and restoring settings
 
 `save-settings` and `restore-settings` carry a receiver's settings

@@ -1166,7 +1166,12 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
         (Err(e), _) => line("satellites", &format!("unavailable: {e}")),
     }
 
-    show("UTC", device.time().map(|t| t.to_string()));
+    // Only the status screen names the clock's scale.
+    let scale = device.screen().ok().and_then(|s| s.time_scale);
+    show(
+        &time_label(scale.as_deref()),
+        device.time().map(|t| t.to_string()),
+    );
 
     // Checked against the host clock because firmware predating the
     // 2019 GPS week rollover reports a date exactly 1024 weeks in the
@@ -1187,6 +1192,26 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
             )
         }),
     );
+}
+
+/// The receiver's clock's label, by the scale its status screen
+/// printed, in the browser views' words (`TIME_SCALES` in
+/// `crates/smartclock-web/src/common.js`).  UTC while none is known, as
+/// there: the receiver's scale unless it has been given a time zone.
+fn time_label(scale: Option<&str>) -> String {
+    /// Each scale word the screen prints with what it is called.
+    const TIME_SCALES: [(&str, &str); 4] = [
+        ("UTC", "UTC"),
+        ("GPS", "GPS time"),
+        ("LOCAL", "local time"),
+        ("LOCL", "local GPS time"),
+    ];
+    let scale = scale.unwrap_or("UTC");
+    TIME_SCALES
+        .iter()
+        .find(|(word, _)| *word == scale)
+        .map_or(scale, |(_, name)| name)
+        .to_owned()
 }
 
 /// The `entries` line: a full log that overwrites says so.
@@ -1605,7 +1630,10 @@ fn render(
     );
 
     println!("\nGPS");
-    show_opt("UTC", r.time.map(|t| t.to_string()));
+    show_opt(
+        &time_label(r.time_scale.as_deref()),
+        r.time.map(|t| t.to_string()),
+    );
     match screen {
         Ok(screen) => {
             show_opt(
@@ -1730,6 +1758,7 @@ mod tests {
     use super::daemon_model;
     use super::hardware_text;
     use super::seconds;
+    use super::time_label;
     use super::transcript;
     use smartclock::types::HardwareCondition;
     use std::time::Duration;
@@ -1747,6 +1776,16 @@ mod tests {
             hardware_text(HardwareCondition::from_bits(0), &model),
             "no faults (register 0)"
         );
+    }
+
+    #[test]
+    fn the_clock_is_labeled_by_its_scale_and_utc_while_unknown() {
+        assert_eq!(time_label(None), "UTC");
+        assert_eq!(time_label(Some("UTC")), "UTC");
+        assert_eq!(time_label(Some("GPS")), "GPS time");
+        assert_eq!(time_label(Some("LOCAL")), "local time");
+        assert_eq!(time_label(Some("LOCL")), "local GPS time");
+        assert_eq!(time_label(Some("TAI")), "TAI");
     }
 
     #[test]

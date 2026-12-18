@@ -24,6 +24,9 @@ from each screen it reads, its own every few minutes or a client's,
 and sends it as `time_scale`; no poll asks for it.  Until a screen
 has been read, and from a daemon older than the field, the clock is
 labeled UTC.  The date beside it is on the same scale.
+`smartclock-cli diagnose` labels its clock line in the same words,
+through a daemon by the reading's `time_scale` and directly by a
+status screen it reads for it.
 
 ## A Z3817A's reference
 

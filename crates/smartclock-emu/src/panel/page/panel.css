@@ -113,6 +113,31 @@ main { max-width: 1100px; margin: 0 auto; }
 .controls button:disabled { color: var(--ink-dim); cursor: default; opacity: 0.6; }
 .controls button[aria-pressed="true"] { border-color: #e0604e; color: #e0604e; }
 .controls button[hidden] { display: none; }
+/* Text that changes as the run goes keeps a place of its size, so
+   nothing moves when it does: a note on a line of its own, cut short
+   rather than wrapped; a button with two labels as wide as the longer,
+   its padding and border counted; a figure as wide as its widest; a
+   warning that comes and goes kept in its place, unseen. */
+.controls .note {
+  flex-basis: 100%;
+  min-height: 1.4em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#antenna { min-width: calc(18ch + 22px); }
+#skip-warm-up { min-width: calc(12ch + 22px); }
+#fast-forward { min-width: calc(20ch + 22px); }
+#web-achieved { display: inline-block; min-width: 6ch; text-align: right; }
+#web-owed { display: inline-block; min-width: 7ch; text-align: right; }
+#web-behind {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.status .unseen { visibility: hidden; }
 .controls select {
   font: inherit;
   color: var(--ink);

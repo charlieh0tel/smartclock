@@ -1779,7 +1779,10 @@ board seconds a second of the page's clock over the last second, the
 page's clock the board owes, in milliseconds, and, when a frame drops
 board time at a speed other than `max`, says the tab cannot keep up,
 in the status line's red, rather than run slow in silence; a gap of a
-second between frames, a page hidden a while, is not counted.  The page's own part of all this is
+second between frames, a page hidden a while, is not counted.  Nothing
+on the page moves as these change: each note has a line of its own,
+each figure and each button with two labels the width of its widest,
+and the warning its place, unseen while it does not apply.  The page's own part of all this is
 `speed.mjs`, beside the loader.
 
 By default the page plays the power-up at real time and then

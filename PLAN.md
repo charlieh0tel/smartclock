@@ -3066,6 +3066,10 @@ stands in for one.
   1 PPS is reported on the tick before its rise, so it reaches IC1 up
   to a tick early, since the board takes pulses as ticks
   (`Ran::pulse`, `Clock::reaching`).
+- **The LCA model's speed:** the Z3816A's run slows sharply past about
+  150 s of board time, so its cold lock is not measured
+  (`mc683xx/lock.rs`, `expected_cold`) and a cold fast-forward on it
+  does not finish in a sitting; the cause has not been looked at.
 - **Port 2's line queries:** the manual lists
   `:SYSTem:COMMunicate:SERial2:BITS?`, `SBITs?` and the like beside
   port 1's (097-59551-02 5-80 to 5-84); the command table carries

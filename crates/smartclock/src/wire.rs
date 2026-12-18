@@ -154,8 +154,15 @@ pub struct Reading {
     /// getting a chance to repeat it differently.  Equal to `date.raw`
     /// on a receiver whose calendar is right.
     pub date_corrected: Option<Date>,
-    /// UTC as the receiver reports it, as of the last fast poll.
+    /// The receiver's time of day as it reports it, as of the last
+    /// fast poll, on the scale `time_scale` names.
     pub time: Option<TimeOfDay>,
+    /// The scale `time` and `date` are on, as the status screen last
+    /// printed it: `UTC`, `GPS`, `LOCAL`, or `LOCL` for `LOCL GPS`.
+    /// Absent until the daemon has read a screen, and from a daemon
+    /// that predates it.
+    #[serde(default)]
+    pub time_scale: Option<String>,
     /// Diagnostic log entry count.
     pub log_count: Option<i64>,
     /// The scraped status screen, the only source of per-satellite
@@ -220,6 +227,7 @@ impl From<&Snapshot> for Reading {
             date: s.date,
             date_corrected: s.date.map(|d| d.corrected()),
             time: s.time,
+            time_scale: s.time_scale.clone(),
             log_count: s.log_count,
             tracking: s.tracking,
             visible: s.visible,

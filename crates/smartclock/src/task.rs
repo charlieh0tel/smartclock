@@ -581,6 +581,12 @@ pub struct DeviceTask<T: Transport> {
     resync: bool,
     /// Which attachment this task is.
     attachment: AttachmentId,
+    /// The time scale the last status screen named, stamped on every
+    /// snapshot: the screen itself is not kept as the latest, and its
+    /// scale would otherwise be known only to the one snapshot carrying
+    /// it.  Per task, so a new attachment, perhaps another unit, starts
+    /// from not knowing.
+    time_scale: Option<String>,
 }
 
 /// Start a task on its own thread and return a handle to it.
@@ -633,6 +639,7 @@ impl<T: Transport> DeviceTask<T> {
             last_run: [now, now, now],
             failures: 0,
             resync: false,
+            time_scale: None,
         }
     }
 
@@ -650,6 +657,7 @@ impl<T: Transport> DeviceTask<T> {
     fn stamped(&self, mut snapshot: Snapshot) -> Snapshot {
         snapshot.receiver = Some(self.device.identity().to_string());
         snapshot.attachment = self.attachment;
+        snapshot.time_scale.clone_from(&self.time_scale);
         snapshot
     }
 
@@ -939,6 +947,9 @@ impl<T: Transport> DeviceTask<T> {
                 self.report_strays();
                 match outcome {
                     Ok(screen) => {
+                        if screen.time_scale.is_some() {
+                            self.time_scale.clone_from(&screen.time_scale);
+                        }
                         snapshot.screen = Some(screen.clone());
                         snapshot.at = now;
                         self.deliver(snapshot);

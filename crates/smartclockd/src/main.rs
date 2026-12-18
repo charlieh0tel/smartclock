@@ -1370,6 +1370,23 @@ mod tests {
     }
 
     #[test]
+    fn the_time_scale_a_screen_names_is_carried_on_every_later_snapshot() {
+        // The screen is never kept as the latest snapshot, so without
+        // this only the one snapshot carrying it would know the scale.
+        let device = Device::open(Session::new(SimTransport::default(), Config::default()))
+            .expect("open the simulated receiver");
+        let (handle, _joiner) = task::spawn(device, Cadence::default());
+        let screen = handle.status().expect("a screen");
+        assert_eq!(screen.time_scale.as_deref(), Some("UTC"));
+        let updates = handle.subscribe();
+        let later = updates
+            .recv_timeout(Duration::from_secs(10))
+            .expect("a later snapshot");
+        assert!(later.screen.is_none(), "{later:?}");
+        assert_eq!(later.time_scale.as_deref(), Some("UTC"));
+    }
+
+    #[test]
     fn an_error_a_failed_command_read_first_is_journalled() {
         let mut simulated = Receiver::default();
         simulated.queue_error(-313, "Calibration memory lost");

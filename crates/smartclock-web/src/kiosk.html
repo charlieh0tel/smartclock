@@ -23,7 +23,7 @@
   <div class="panel" id="kiosk-mode">
     <div class="mode" id="kiosk-mode-word"></div>
     <div id="kiosk-problems"></div>
-    <div class="clock" id="kiosk-clock"><span id="kiosk-time">--:--:--</span> <span class="muted">UTC</span>
+    <div class="clock" id="kiosk-clock"><span id="kiosk-time">--:--:--</span> <span class="muted" id="kiosk-scale">UTC</span>
       <span class="age" id="kiosk-age" hidden></span></div>
     <div class="muted" id="kiosk-date"></div>
   </div>
@@ -278,6 +278,7 @@ function renderKiosk(s, cached) {
   const [mode, tone] = modeOf(s);
   showMode(mode, tone);
   showProblems(problemsOf(s, cached));
+  update($("kiosk-scale"), "textContent", timeScale(s));
   update($("kiosk-date"), "textContent", `${r.date.v} (${r.date.k})`);
   update($("kiosk-date"), "title", r.date.hint ?? "");
   // Aged from when this page first saw the poll, not from the host's

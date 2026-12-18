@@ -1659,6 +1659,33 @@ test("a kiosk reloaded paints its last snapshot and journal before the first pol
   expect(await page.locator("#kiosk-head").textContent()).toContain("LAST SEEN");
 });
 
+// ------------------------------------------------------------ the clock
+
+// Each scale a status screen names, as the daemon sends it, with what
+// the strip and the kiosk call the receiver's clock on it.  None read
+// yet, or a daemon older than the field, is UTC, as it always was.
+const SCALES = [
+  { time_scale: null, strip: "receiver UTC", kiosk: "UTC" },
+  { time_scale: "UTC", strip: "receiver UTC", kiosk: "UTC" },
+  { time_scale: "GPS", strip: "receiver GPS time", kiosk: "GPS time" },
+  { time_scale: "LOCAL", strip: "receiver local time", kiosk: "local time" },
+  { time_scale: "LOCL", strip: "receiver local GPS time", kiosk: "local GPS time" },
+];
+
+for (const path of ["/", "/kiosk"]) {
+  test(`${path} labels the receiver's clock by the scale its screen names`, async ({ page }) => {
+    const fake = new Fake([receiver(A, "Locked", 111)]);
+    await open(page, fake, path);
+    const label = path === "/kiosk"
+      ? page.locator("#kiosk-scale")
+      : page.locator("#status .stat").first().locator(".k");
+    for (const { time_scale, strip, kiosk } of SCALES) {
+      fake.unit(A).snapshot = { time_scale };
+      await expect(label).toHaveText(path === "/kiosk" ? kiosk : strip);
+    }
+  });
+}
+
 // ------------------------------------------------------------- problems
 
 // Each condition the pages give a tone, as fields of a snapshot, with

@@ -175,7 +175,7 @@ channel, not its average:
 | -15V, -12A to -12E | × 0.0438, less the 5V reading × 0.084 | `hmon_convert_minus_15v`, `hmon_convert_minus_12v`, `hmon_convert_minus_12b`, `read_adc_m15v` |
 | Oven; double and secondary oven | × 0.0743, less the 5V reading × 0.0472 | `hmon_convert_oven`, `hmon_convert_oven_unused` (the same instructions), `read_adc_oven`, `read_adc_doven` |
 | Temperature | × 0.273 | `hmon_convert_temperature`, `read_adc_temp` |
-| Oscillator and oven current; antenna current | × 250/255; the Z3815A's oscillator current × 3.9035797, its antenna current × 0.3837; the Z3816A's oscillator current × 4.4889, in double precision | `hmon_convert_oven_current`, `hmon_convert_oscillator_current`, `hmon_convert_antenna_current`, `read_adc_osc_curr`, `read_adc_ant_curr` |
+| Oscillator and oven current; antenna current | × 250/255; the Z3815A's oscillator current × 3.9035797, its antenna current × 0.3837; the Z3816A's oscillator current × 4.4890, in double precision | `hmon_convert_oven_current`, `hmon_convert_oscillator_current`, `hmon_convert_antenna_current`, `read_adc_osc_curr`, `read_adc_ant_curr` |
 
 <!-- address_tables.py hmon_convert_temperature hmon_convert_5v hmon_convert_15v hmon_convert_minus_15v hmon_convert_12v hmon_convert_minus_12v hmon_convert_12b hmon_convert_minus_12b hmon_convert_oven hmon_convert_oven_unused hmon_convert_oven_current hmon_convert_oscillator_current hmon_convert_antenna_current read_adc_5v read_adc_p15v read_adc_m15v read_adc_oven read_adc_doven read_adc_osc_curr read_adc_ant_curr -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |

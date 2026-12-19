@@ -11,23 +11,28 @@ eeprom_board.toml).  mc683xx is pinned as test_flash.py pins it.
 `make test-bdm` runs it.
 """
 
+import contextlib
+import io
+import os
 import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import mc683xx
 
 import build_routine
+import eeprom_host
 import session
 from board_target import BoardTarget
-from eeprom_host import PASSES_PER_BYTE, POLL_CLOCKS_MIN, ROUTINE_NAME, EepromSession
+from eeprom_host import LAYOUTS, PAGE_SIZE, PASSES_PER_BYTE, POLL_CLOCKS_MIN, ROUTINE_NAME, STOPPED, EepromSession
 from session import BUFFER, Busy, Failed, Routine
 from target import TargetError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "firmware"))
-from synthetic_eeprom import EEPROM_BASE, EEPROM_SIZE  # noqa: E402
+from synthetic_eeprom import EEPROM_BASE, EEPROM_SIZE, IDENTIFICATION_FIELD_SIZE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 EEPROMS = ROOT / "third_party" / "firmware" / "images" / "eeprom"
@@ -42,7 +47,6 @@ SHORT_WRITE_CYCLE_US = 500
 SHORT_WRITE_CYCLE = SHORT_WRITE_CYCLE_US * 1e-6
 # tBLC at most (AT28C64B, Table 6-4), seconds.
 BYTE_LOAD = 150e-6
-PAGE_SIZE = 64
 # DATA polling's bit and the toggle bit (AT28C64B, 6.4, 6.5).
 DATA_POLLING, TOGGLE_BIT = 0x80, 0x40
 
@@ -192,6 +196,7 @@ class Routines(unittest.TestCase):
         firmware = {name: int(value) for name, value in re.findall(r"(EEPROM_\w+) = (\d+)u?;", RECORDS_H.read_text())}
         self.assertEqual((ROUTINE.EEPROM_BASE, ROUTINE.EEPROM_END), (EEPROM_BASE, EEPROM_BASE + EEPROM_SIZE))
         self.assertEqual((ROUTINE.PAGE_SIZE, ROUTINE.EEPROM_TRIES), (firmware["EEPROM_PAGE_SIZE"], firmware["EEPROM_TRIES"]))
+        self.assertEqual(PAGE_SIZE, ROUTINE.PAGE_SIZE)
 
     def test_whole_part(self):
         before, data = DUMP_58503A.read_bytes(), DUMP_Z3801A.read_bytes()
@@ -294,6 +299,30 @@ class Routines(unittest.TestCase):
         with self.assertRaisesRegex(Failed, rf"exception, vector 2, PC 0x10[0-9a-f]{{4}}, fault address {EEPROM_BASE + 0x100:#x}"):
             built.write(0x100, bytes(PAGE_SIZE))
 
+    def test_watchdog_needs_sypcr(self):
+        # without SYPCR written the watchdog resets the CPU 2^9 crystal
+        # periods, about 16 ms, into the routine: two pages' 10 ms
+        target = self.target(write_cycle_us=10_000)
+        built = eeprom_session(target, write_sypcr=False)
+        with self.assertRaisesRegex(TargetError, "reset while running"):
+            built.write(0, changed(DUMP_58503A.read_bytes(), 0, 2 * PAGE_SIZE)[: 2 * PAGE_SIZE])
+
+    def test_entry_state(self):
+        # SYPCR already written: not a fresh reset's entry, refused unless
+        # told, and then refused at SYPCR's read-back as the flasher is
+        target = self.target()
+        reset = target.reset_into_bdm
+
+        def reset_and_write() -> None:
+            reset()
+            target.write_memory(session.SYPCR, 1, 0)
+
+        target.reset_into_bdm = reset_and_write
+        with self.assertRaisesRegex(session.Refused, "SYPCR reads 0x0 at entry, not a fresh reset's 0x80"):
+            eeprom_session(target)
+        with self.assertRaisesRegex(session.Refused, "SYPCR reads 0x00 after writing 0x04"):
+            eeprom_session(target, any_entry_state=True)
+
     def test_clock_bounds(self):
         # the poll limit rests on POLL_CLOCKS_MIN, the host's wait on
         # STEP_CLOCKS_MAX: hold them to mc683xx's clocks
@@ -309,6 +338,198 @@ class Routines(unittest.TestCase):
         self.assertGreaterEqual(clocks / reads, POLL_CLOCKS_MIN)
         steps = reads + PAGE_SIZE * PASSES_PER_BYTE
         self.assertLessEqual(clocks, steps * session.STEP_CLOCKS_MAX)
+
+
+class Layouts(unittest.TestCase):
+    def test_regions_as_storage_md_gives_them(self):
+        # docs/firmware/storage.md, "The EEPROM's map": the reset records
+        # 32 of 0x5c, the event log's pages 75 of 64 or 74
+        for name, slot, reset, log_pages in (("3543", 0x80, 0x1C0, 75), ("3704", 0xA0, 0x200, 74)):
+            with self.subTest(layout=name):
+                regions, _ = LAYOUTS[name]
+                self.assertEqual(regions["nv-slot-0"], (0xC0, 0xC0 + slot))
+                self.assertEqual(regions["reset-records"], (reset, reset + 32 * 0x5C))
+                start, end = regions["event-log"]
+                self.assertEqual((end - start) // PAGE_SIZE, log_pages)
+                self.assertEqual(end, EEPROM_SIZE)
+                # the regions tile the part but for the 32 bytes after
+                # the identification record
+                single = [span for region, span in regions.items() if region != "nv"]
+                covered = sum(end - start for start, end in single)
+                self.assertEqual(covered, EEPROM_SIZE - 0x20)
+
+    def test_identification(self):
+        self.assertEqual(eeprom_host.identification(DUMP_58503A.read_bytes()), 'model "58503A", serial "3710A01056"')
+        erased = "\\xff" * IDENTIFICATION_FIELD_SIZE
+        self.assertEqual(eeprom_host.identification(bytes([0xFF]) * EEPROM_SIZE), f'model "{erased}", serial "{erased}"')
+
+
+class CommandLine(unittest.TestCase):
+    def setUp(self):
+        self.files = EepromFile(self)
+        self.unit = self.files.image(DUMP_58503A.read_bytes(), "unit.bin")
+        self.other = self.files.image(DUMP_Z3801A.read_bytes(), "other.bin")
+        self.backup = self.files.path / "backup.bin"
+        self.targets: list[BoardTarget] = []
+        self.protected = False
+
+    def open_model(self, path: Path):
+        target = BoardTarget(path, protected=self.protected)
+        self.targets.append(target)
+        return contextlib.nullcontext(target)
+
+    def main(self, *arguments: str) -> tuple[str, str | None]:
+        """eeprom_host's main on arguments: its output, and its exit's."""
+        output = io.StringIO()
+        with (
+            mock.patch.object(sys, "argv", ["eeprom_host.py", *arguments]),
+            mock.patch.object(eeprom_host, "open_model", self.open_model),
+            contextlib.redirect_stdout(output),
+        ):
+            try:
+                eeprom_host.main()
+            except SystemExit as error:
+                return output.getvalue(), str(error.code)
+        return output.getvalue(), None
+
+    def test_read_equals_the_part(self):
+        out = self.files.path / "out.bin"
+        output, code = self.main("--model", str(self.unit), "--read", str(out))
+        self.assertIsNone(code, output)
+        self.assertEqual(out.read_bytes(), DUMP_58503A.read_bytes())
+        self.assertIn('unit: model "58503A", serial "3710A01056"', output)
+        self.assertTrue(output.rstrip().endswith(STOPPED))
+        self.assertEqual(self.targets[0].runs, 0)
+
+    def test_read_a_region_and_a_range(self):
+        for arguments, (start, end) in (
+            (("--region", "identification", "--layout", "3704"), (0x10, 0x40)),
+            (("--region", "reset-records", "--layout", "3543"), (0x1C0, 0xD40)),
+            (("--range", "0x13:0x1c1"), (0x13, 0x1C1)),
+        ):
+            with self.subTest(arguments=arguments):
+                out = self.files.path / f"out-{start}.bin"
+                output, code = self.main("--model", str(self.unit), "--read", str(out), *arguments)
+                self.assertIsNone(code, output)
+                self.assertEqual(out.read_bytes(), DUMP_58503A.read_bytes()[start:end])
+
+    def test_write_then_read_back(self):
+        output, code = self.main("--model", str(self.unit), "--write", str(self.other), "--backup", str(self.backup))
+        self.assertIsNone(code, output)
+        self.assertEqual(self.targets[0].eeprom(), DUMP_Z3801A.read_bytes())
+        self.assertEqual(self.backup.read_bytes(), DUMP_58503A.read_bytes())
+        self.assertIn('file: model "Z3801A", serial "3542A01548"', output)
+        self.assertIn('unit: model "58503A", serial "3710A01056"', output)
+        self.assertIn("success: the part holds the file's range", output)
+        self.assertLess(output.index(f"backup of the whole part: {self.backup}"), output.index("pages written"))
+
+    def test_region_write_leaves_the_rest(self):
+        before, image = DUMP_58503A.read_bytes(), DUMP_Z3801A.read_bytes()
+        for arguments, (start, end) in (
+            (("--region", "nv", "--layout", "3543"), (0xC0, 0x1C0)),
+            (("--region", "nv-slot-1", "--layout", "3704"), (0x160, 0x200)),
+            (("--range", "0x13e:0x1c3"), (0x13E, 0x1C3)),
+        ):
+            with self.subTest(arguments=arguments):
+                backup = self.files.path / f"backup-{start}.bin"
+                output, code = self.main("--model", str(self.unit), "--write", str(self.other), "--backup", str(backup), *arguments)
+                self.assertIsNone(code, output)
+                part = self.targets[-1].eeprom()
+                self.assertEqual(part[start:end], image[start:end])
+                self.assertEqual(part[:start] + part[end:], before[:start] + before[end:])
+                self.assertEqual(backup.read_bytes(), before)
+
+    def test_dry_run(self):
+        output, code = self.main("--model", str(self.unit), "--write", str(self.other), "--backup", str(self.backup), "--dry-run")
+        self.assertIsNone(code, output)
+        self.assertIn('file: model "Z3801A", serial "3542A01548"', output)
+        self.assertIn('unit: model "58503A", serial "3710A01056"', output)
+        self.assertRegex(output, r"to write in 0x0000-0x2000: \d+ bytes in \d+ pages, at 0x0000 0x0040")
+        self.assertIn("dry run: nothing written", output)
+        self.assertFalse(self.backup.exists())
+        self.assertEqual(self.targets[0].runs, 0)
+        self.assertEqual(self.targets[0].eeprom(), DUMP_58503A.read_bytes())
+
+    def test_nothing_to_write(self):
+        output, code = self.main("--model", str(self.unit), "--write", str(self.unit), "--backup", str(self.backup))
+        self.assertIsNone(code, output)
+        self.assertIn("nothing, the unit holds it", output)
+        self.assertEqual(self.targets[0].runs, 0)
+        self.assertEqual(self.backup.read_bytes(), DUMP_58503A.read_bytes())
+
+    def test_no_write_without_a_backup(self):
+        # a backup that cannot be written: the part is read, never written
+        backup = self.files.path / "missing" / "backup.bin"
+        output, code = self.main("--model", str(self.unit), "--write", str(self.other), "--backup", str(backup))
+        self.assertEqual(code, STOPPED)
+        self.assertIn("refused", output)
+        self.assertNotIn("pages written", output)
+        self.assertEqual(self.targets[0].runs, 0)
+        self.assertEqual(self.targets[0].eeprom(), DUMP_58503A.read_bytes())
+
+    def test_default_backup_carries_the_time(self):
+        folder = os.getcwd()
+        os.chdir(self.files.path)
+        self.addCleanup(os.chdir, folder)
+        output, code = self.main("--model", str(self.unit), "--write", str(self.other), "--region", "nv", "--layout", "3704")
+        self.assertIsNone(code, output)
+        backups = list(self.files.path.glob("eeprom-backup-*.bin"))
+        self.assertEqual(len(backups), 1)
+        self.assertRegex(backups[0].name, r"^eeprom-backup-\d{8}T\d{6}Z\.bin$")
+        self.assertEqual(backups[0].read_bytes(), DUMP_58503A.read_bytes())
+
+    def test_a_write_that_does_not_take(self):
+        self.protected = True
+        output, code = self.main("--model", str(self.unit), "--write", str(self.other), "--backup", str(self.backup))
+        self.assertEqual(code, STOPPED)
+        self.assertIn(f"FAILED: STATUS_MISMATCH at {EEPROM_BASE:#x}", output)
+        self.assertIn(f"the part's contents before the write are in {self.backup}", output)
+        self.assertEqual(self.targets[0].eeprom(), DUMP_58503A.read_bytes())
+        self.assertEqual(self.backup.read_bytes(), DUMP_58503A.read_bytes())
+
+    def test_read_back_finds_a_difference(self):
+        # a byte that changes after the routine's own compare: the host's
+        # read-back of the whole part catches it
+        write = EepromSession.write
+
+        def write_then_change(built: EepromSession, *arguments):
+            written = write(built, *arguments)
+            built.target.chip.poke(EEPROM_BASE + 0x100, 1, DUMP_Z3801A.read_bytes()[0x100] ^ 0xFF)
+            return written
+
+        with mock.patch.object(EepromSession, "write", write_then_change):
+            output, code = self.main("--model", str(self.unit), "--write", str(self.other), "--backup", str(self.backup))
+        self.assertEqual(code, STOPPED)
+        self.assertIn("FAILED: the part differs from what was written at 0x0100-0x0101", output)
+        self.assertIn(f"the part's contents before the write are in {self.backup}", output)
+
+    def test_refusals_before_any_target(self):
+        unit, other = str(self.unit), str(self.other)
+        short = self.files.image(DUMP_58503A.read_bytes()[:-1], "short.bin")
+        existing = self.files.image(b"", "existing.bin")
+        for arguments, message in (
+            (("--model", unit), "one of the arguments --read --write is required"),
+            (("--read", "x.bin"), "one of the arguments --pod --model is required"),
+            (("--pod", "usb", "--model", unit, "--read", "x.bin"), "not allowed with"),
+            (("--model", unit, "--read", "x.bin", "--backup", "b.bin"), "--backup and --dry-run go with --write"),
+            (("--model", unit, "--read", "x.bin", "--dry-run"), "--backup and --dry-run go with --write"),
+            (("--model", unit, "--read", "x.bin", "--region", "nv"), "--region and --layout go together"),
+            (("--model", unit, "--read", "x.bin", "--layout", "3704"), "--region and --layout go together"),
+            (("--model", unit, "--read", "x.bin", "--region", "nv", "--range", "0:1", "--layout", "3704"), "not allowed with"),
+            (("--model", unit, "--read", "x.bin", "--range", "0x1000:0x2001"), "not within the part"),
+            (("--model", unit, "--read", "x.bin", "--range", "0x10"), "is not START:END"),
+            (("--model", unit, "--read", str(existing)), "exists"),
+            (("--model", unit, "--write", other, "--backup", str(existing)), "exists"),
+            (("--model", unit, "--write", str(short), "--backup", str(self.backup)), "not the part's 8192"),
+            (("--model", unit, "--write", other + ".missing", "--backup", str(self.backup)), "No such file"),
+        ):
+            with self.subTest(arguments=arguments):
+                stderr = io.StringIO()
+                with contextlib.redirect_stderr(stderr):
+                    _, code = self.main(*arguments)
+                self.assertIsNotNone(code)
+                self.assertIn(message, (code or "") + stderr.getvalue())
+        self.assertEqual(self.targets, [])
 
 
 if __name__ == "__main__":

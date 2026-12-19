@@ -1,4 +1,4 @@
-# Flashing a 58503A over BDM
+# Flashing a 58503A, and the EEPROM, over BDM
 
 A routine that programs the 58503A's flash from its own RAM, loaded and
 called over the MC68331's background debug mode (BDM), and the host
@@ -23,6 +23,10 @@ passing; its steps, what it showed and the adversarial review are in
 [`docs/records/bdm-bench-trial.md`](../../docs/records/bdm-bench-trial.md).
 The tests touch neither pod nor receiver.
 
+Beside it, the EEPROM tool reads a receiver's EEPROM to a file and
+writes it from one, the same way and from the same kind of reset entry
+("The EEPROM tool"); it has run only on the model target.
+
 | File | What it is |
 | ---- | ---------- |
 | `flash_routine.S` | the routine, CPU32 assembly; its interface in its header |
@@ -38,7 +42,7 @@ The tests touch neither pod nor receiver.
 | `test_pod_target.py` | the pod adapter's tests, against a stand-in for the pod's module |
 | `test_flash.py` | the routine's, the host's and the command line's tests, on the model target |
 | `eeprom_routine.S` | the EEPROM's writer, CPU32 assembly; its interface in its header |
-| `eeprom_host.py` | the EEPROM tool's session: the selects, the part read, the routine's write |
+| `eeprom_host.py` | the EEPROM tool: its session, the regions, the backup, the read and the write; the command line: `--read`, `--write`, `--dry-run` |
 | `eeprom_board.toml` | the EEPROM tool's model board: flash, RAM and mc683xx's stock AT28C64B on CS9 |
 | `board_target.py` | the target interface on that board file, with an optional board time per BDM access |
 | `test_eeprom.py` | the EEPROM tool's tests, on that model target |
@@ -47,9 +51,11 @@ The tests touch neither pod nor receiver.
 
 ```
 make bdm-routine     # every routine: target/bdm/NAME.{bin,json,lst}
-make test-bdm        # the pod adapter's tests; assembles the routine, then the tests on the model target
+make test-bdm        # the pod adapter's tests; assembles the routines, then the tests on the model targets
 python3 -I tools/bdm/flash_host.py --plan CURRENT.bin IMAGE.bin
 ```
+
+The EEPROM tool's command line is under "The EEPROM tool".
 
 `--plan` reads a file of what the flash holds and an image and prints
 the sector pairs a run would erase and program, or why it would
@@ -402,6 +408,58 @@ protected part takes nothing, and the call ends in `STATUS_MISMATCH`.
 The interrupt mask, the exception table and the watchdog are as for
 the flash's routine; there is no `finish` to undo.
 
+**The command line**, every run one reset entry:
+
+```
+eeprom_host.py (--pod POD | --model EEPROM) --read OUT [RANGE] [--any-entry-state]
+eeprom_host.py (--pod POD | --model EEPROM) --write IN [--backup FILE] [--dry-run] [RANGE] [--any-entry-state]
+RANGE: --range START:END | --region NAME --layout LAYOUT
+```
+
+| Option | Meaning |
+| ------ | ------- |
+| `--pod POD`, `--model EEPROM` | the pod, as for the flasher; or the modeled board, its EEPROM holding the file EEPROM, which the run does not change |
+| `--read OUT` | read the range to OUT, a new file of the range's bytes |
+| `--write IN` | write IN's range to the part; IN is a whole 8 KiB file, its offsets the part's |
+| `--backup FILE` | the new file the whole part is saved to before a write; by default `eeprom-backup-` and the UTC time in the current folder |
+| `--dry-run` | with `--write`: the set-up, the part read, the identification and what would be written; no backup, no code run, nothing written |
+| `--range START:END` | offsets in the part, END exclusive, `0x` for hex; the whole part by default |
+| `--region NAME --layout LAYOUT` | a record's span, in the layout named: `3543` for the Z3801A 3543 and Z3805A 3543B, `3704` for every other image |
+| `--any-entry-state` | as for the flasher |
+
+The regions, from `docs/firmware/storage.md`, "The EEPROM's map":
+`parameter`, `identification`, `lifetime`, `calibration`, `nv` (both
+slots), `nv-slot-0`, `nv-slot-1`, `reset-records` and `event-log`.  The
+layout is always named, never worked out from the contents, so a part
+written by firmware of another layout is never guessed at.  A region
+write takes the whole file rather than a region-sized one, so that a
+file read whole, or one built from a dump, is written at its own
+offsets and cannot land somewhere else.  A read of a region or range
+saves only its bytes.
+
+A write, each step fatal: the file's model and serial number from its
+identification record shown; the set-up; the whole part read, the
+unit's model and serial number and the part's SHA-256 shown, and the
+pages to write in the range, those whose bytes in it differ; with
+`--dry-run`, stop.  Otherwise the whole part saved to the backup file,
+which must be new, synced and read back, or nothing is written; then
+the routine's write of the range; then the whole part read back and
+compared with the backup with the range replaced by the file's, every
+range that differs reported.  After a failure the output names the
+backup.  The tool writes what it is given: it checks no checksum and
+no model, and the identification is shown, never compared.
+
+Every run ends with the CPU stopped in background mode, with the
+tool's selects, and says so: the firmware has not run, and the unit
+must be reset to run it.  Nothing else of the board is set up.
+
+**Boards.**  Every image sets CS9 alike, so the tool is the same for
+every model.  But only the 58503A's BDM header, J12, has been checked
+(`docs/58503a-bdm.md`), and the AT28C64B has been seen only on the
+58503A's and the Z3805A's boards (`docs/hardware-investigations.md`,
+item 22).  No bench trial has been run: the tool is proved on the
+model target only.
+
 Its tests, on the model target: built position independent; its part,
 page and tries the firmware's; the whole part written, at a short tWC
 and at the data sheet's 10 ms with the host's own poll limit; runs
@@ -410,8 +468,20 @@ part's first and last byte; equal pages skipped; a retry after a
 failed compare, one byte loaded wrong on the first try; a write that
 never takes, on a protected part, after all five tries; the poll
 limit spent with the part still programming; bad arguments; a bus
-error returning through the vector table; and the poll's and a step's
-clock bounds held to mc683xx's clocks.
+error returning through the vector table; the watchdog reset without
+SYPCR; an entry not a fresh reset's refused, and with
+`any_entry_state` refused at SYPCR's read-back; and the poll's and a
+step's clock bounds held to mc683xx's clocks.  The regions as
+`storage.md` gives them, and the identification shown.  The command
+line on the model target: a read equal to what the model holds, a
+region's and a range's read; a whole write, then the part read back
+equal to the file and the backup equal to the part before; region and
+range writes leaving every byte outside unchanged; a dry run writing
+nothing, not even the backup; nothing to write; no write when the
+backup cannot be written; the default backup's name; a write that
+does not take, reported with its address and the backup; a byte
+changed after the routine's compare, found by the read-back; and the
+refusals before any target.
 
 ## The EEPROM's model target
 

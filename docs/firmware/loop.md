@@ -1239,7 +1239,9 @@ u the logged EFC, c the log's `oven_tempco` at each update, s the
 monitor's average of the log's `oven_current` formed as the replay
 forms it, and f the prefilter run over the logged x̄.  It takes K and
 k from the image's τ and G, which the firmware holds exactly; S does
-not enter.  A change of c in the log moves u by Δc·s at once, and the
+not enter.  The τ is the receiver's, whatever `--tau` the loop runs
+at: `--estimate-tau`, else the image's when it has one, else
+`--tau`.  A change of c in the log moves u by Δc·s at once, and the
 c·s term takes it out.  The output gains the estimate at each update,
 `estimated_aging_slope_percent_per_day`, EFC percent a day like
 `--aging-slope`; a replay feeds it to the loop as d, r the estimate

@@ -500,7 +500,7 @@ the oscillator current -- in EFC units per unit of that channel,
 nominally 250 -- applied all the time; it is not a coefficient on
 temperature and is not learned while locked.
 
-The console word `xcal` (`0x2bf78`) measures it.  Given a number of
+The console word `cal` (`0x2bf78`) measures it.  Given a number of
 seconds, it prints `curr= %d efc= %.1f, sec remaining= %d` (`0x2c7db`)
 every ten seconds for that long -- the raw count from the ADC
 (`adc_read`, the reading shifted right by two), unscaled and
@@ -951,8 +951,10 @@ a warm start to the loop's next restart.  The loop takes G from
 EFC in force u (`efc_gain_from_calibration`).
 
 Channel names differ: every image's are in `health-monitor.md`.
-The console word `xcal` is in the Z3816A only, and its `tempco = `
-message in all but the Z3815A and 58503B.
+The console word `cal` and its `tempco = ` message are in the images
+`pforth/models.md` marks it in, the Z3816A's among them; the string
+`xcal` in that image is the low byte of its table entry's code address,
+`0x2bf78`, followed by the name.
 
 <!-- address_tables.py pll_normal interval_next_reading efc_clamp clock_check_against_gps aging_fit_collect retained_block_defaults retained_block initial_loop_time max_loop_time initial_loop_time_done max_loop_time_done scpi_param_DIAGnostic_ROSCillator_LTIMe_INIT scpi_param_DIAGnostic_ROSCillator_LTIMe_MAX system_defaults_init system_init efc_oscillators efc_calibration_types oscillator_type oscillator_type_read oscillator_type_most efc_calibration_defaults efc_calibration_read scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_DADC efc_gain_from_calibration efc_calibration_measure efc_calibration_fit_linear measured_uncertainty_update measured_uncertainty_compute kenneth_measured_get efc_gain_set pll_init pll_restart efc_compensation pllp_task -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |

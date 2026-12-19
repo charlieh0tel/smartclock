@@ -125,7 +125,9 @@ void diag_cal(uint32_t seconds) {
   static const uint16_t STEP_SECONDS = 10;
   /* About 10 seconds at 1024 ticks a second. */
   static const uint32_t STEP_TICKS = 10000;
-  /* 1 / 1.02, the image's 0x3f7afafb. */
+  /* 1 / 1.02, the image's 0x3f7afafb: the current's scale, 250/255, which
+   * the slope per count wants dividing by, not multiplying
+   * (docs/firmware/loop.md). */
   static const float SLOPE_SCALE = 0.98039216f;
   double sum_current = 0.0;
   double sum_efc = 0.0;

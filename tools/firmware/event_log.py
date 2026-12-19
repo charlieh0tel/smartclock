@@ -4,11 +4,14 @@ longs lie.
 
 An entry keeps its format by address, the image's own text
 (log.c), and log_read prints it with the entry's two argument longs
-through doprnt (libc.h's libc_doprnt), which takes from them what the
-format's conversions consume and no more.  What lies past that is
-whatever the caller left on the stack: log_event pushes only the
-format (0x31a0a), so its entries' arguments are its own return address
-and the long holding its char, each copy's own.
+through doprnt (libc.h's libc_doprnt).  A format that consumes more
+takes the next long on log_read's stack: the tolerance entry's %.2f
+completes its double with log_read's caller's saved D2
+(docs/firmware/quirks.md).  An entry keeps two longs whatever its
+caller pushed, so past the caller's arguments they are whatever it
+left on the stack: log_event pushes only the format (0x31a0a), so its
+entries' arguments are its own return address and the long holding
+its char, each copy's own.
 """
 
 # The EEPROM, chip select 9's 8 KiB from 0x400000 (CSBAR9 0x4001).

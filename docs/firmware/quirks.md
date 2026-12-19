@@ -212,6 +212,19 @@ naming its image, but for the 58503A 3704's ("The 58503A 3704").
   test's entry only from `ptest_log_unavailable` itself, where both
   copies' callers are the harness's (`function_check.py`,
   `PTEST_UPDATE_CASES_Z3815A`).
+- **The tolerance entry** (58503A 3704, `hmon_report_tolerance`,
+  `0x21f68`) logs "%s is out of tolerance, value: %.2f" with the
+  channel's name and its average, a float widened to a double: three
+  longs, of which `log_write` (`0x31852`) keeps two, the name's ROM
+  address and the double's high half.  `log_read` passes the format
+  and those two (`0x317a2`), so `%.2f` completes the double with the
+  next long on its stack, its caller's D2 as its `moveml` saved it
+  (`0x31656`).  Of a widened float's low half only the top three bits
+  are set, so the value printed is almost always right.  The 58503B
+  1.01.04, Z3805A 1.01.03, Z3815A 4010, Z3816A 4001 and Z3817A 3752
+  do the same; the Z3801A 3543 and Z3805A 3543B log a format per rail,
+  with no `%s`, and keep the double whole.  The C's `log_read` passes
+  the same two longs; what follows them is its own frame's.
 - **`task_stack_info`** reads two locals it never sets ("no system
   stack found", `0x16c28` to `0x16c32`); the C reads them from the
   frame too, though gcc puts them in each other's slots; the function

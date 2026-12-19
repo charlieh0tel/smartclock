@@ -123,6 +123,10 @@ STEP_CLOCKS_MAX = 100
 WAIT_MARGIN = 1.0
 
 
+# What a tool says when the target failed under it.
+UNKNOWN_STATE = "the target failed: the CPU may be running; reset the unit into BDM before anything else"
+
+
 class Refused(Exception):
     """A precondition failed: the procedure stops, the part as it was
     unless the message says otherwise."""
@@ -179,6 +183,18 @@ class Result:
     address: int
     observed: int
     expected: int
+
+
+def differing_ranges(one: bytes, other: bytes) -> list[tuple[int, int]]:
+    """The ranges [start, end) where two images' bytes differ."""
+    ranges: list[tuple[int, int]] = []
+    for at, (a, b) in enumerate(zip(one, other, strict=True)):
+        if a != b:
+            if ranges and ranges[-1][1] == at:
+                ranges[-1] = (ranges[-1][0], at + 1)
+            else:
+                ranges.append((at, at + 1))
+    return ranges
 
 
 def system_hz(syncr: int) -> int:

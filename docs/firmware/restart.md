@@ -182,8 +182,45 @@ returns 1.  On that return the loop task runs `pll_restart`: loop state cleared,
 events 0x2f and 0x35 posted, and the stage byte set to 1, `powerup`
 (`0x4b016`).  So `*TST?` resets the GPS engine and sends the receiver
 back through warm-up, coarse and fine acquisition -- the "reboot"
-owners see; the loop block, the τ block and the aging fit stay in RAM,
-and RSR is untouched.
+owners see -- and RSR is untouched.
+
+What it clears is the cold start's.  `pll_restart` first calls
+`pll_init`, which a cold start calls too, and which zeroes the whole
+loop block, `pll`, before setting its start values; it puts back
+only two bytes, the FPGA's configuration and its loaded
+flag.  The aging fit's sampler, `efc_history_update`'s ring of
+samples with its sum, count and deadline, is in the block, and so are
+the fit's a, b and c and its HQ as `aging_fit_collect` copies them for
+the loop ([`loop.md`](loop.md), "The aging fit"): `*TST?` empties the
+history and drops the aging feed-forward.  The fit's own record,
+`aging_curve`, is outside the block and stands until the next fit,
+which works from the emptied ring.  The τ block, `retained_block`, is
+outside it too, but `pll_init` sets `holdover_recovery_auto` and
+clears `holdover_duration_exceeded` there, the Z3815A's sets
+`max_loop_time`, τ's ceiling, to 1000 s or 500 s by switch bit 12
+(`0x50bfe`, `0x50c0a`), with the bit clear setting `:ASLOPe` and
+`:BSLOPe` and turning the EFC's compensation off too, and the Z3817A's
+sets it to 500 s for a type-500 oscillator (`0x4ca58`).  In every
+image (offsets in `pll`):
+
+| Image | Block zeroed | Kept | Sampler and fit's copies | HQ's copy |
+| ----- | ------------ | ---- | ------------------------ | --------- |
+| Z3801A 3543 | `0x3d6` bytes | `+0x3d1`, `+0x3d2` | `+0x4a` to `+0x3af` | `+0x3a` |
+| Z3805A 3543B | `0x3d6` bytes | `+0x3d1`, `+0x3d2` | `+0x4a` to `+0x3af` | `+0x3a` |
+| 58503A 3704 | `0x3e8` bytes | `+0x3e1`, `+0x3e2` | `+0x4c` to `+0x3b5` | `+0x3c` |
+| Z3816A 4001 | `0x3e0` bytes | `+0x3db`, `+0x3dc` | `+0x4a` to `+0x3b3` | `+0x3a` |
+| Z3815A 4010 | `0x3ee` bytes | `+0x3e5`, `+0x3e6` | `+0x5e` to `+0x3b5` | `+0x4a` |
+| 58503B 1.01.04 | `0x6fe` bytes | `+0x6f5`, `+0x6f6` | `+0x5a` to `+0x6cb` | `+0x46` |
+| Z3805A 1.01.03 | `0x6fe` bytes | `+0x6f5`, `+0x6f6` | `+0x5a` to `+0x6cb` | `+0x46` |
+| Z3817A 3752 | `0x3ee` bytes | `+0x3e5`, `+0x3e6` | `+0x6a` to `+0x3bb` | `+0x56` |
+
+The Z3809A prototype's (ITAL_R_06) is the same: `pll_restart`
+(`0x46fda`) calls the init (`0x46f4e`), `memset(0x102008, 0, 0x3d0)`,
+which its cold start calls too (`0x12c8e`, `0x12cb6`), and keeps
+`+0x3cb` and `+0x3cc`; its sampler and the fit's copies are `+0x44` to
+`+0x3a9` and HQ's `+0x38`, its `aging_curve` `0x101e78`, outside.  The
+second block its cold start clears, `0x100bc8`, `0x4c0` bytes
+(`0x4b4b4`), `*TST?` does not.
 
 `:SYSTem:LANGuage "INSTALL"` takes a different exit: `enter_installer`
 executes `trap #11`, whose handler at `0x24b18` masks interrupts, runs
@@ -194,7 +231,7 @@ addresses are the Z3816A's; the Z3801A, Z3805A and 58503A images put
 the primary's table at `0x10000` (Z3801A trap #11 handler `0x1467c`).
 "The installer" below has the rest.
 
-<!-- address_tables.py scpi_action_self_test selftest_request selftest_requested selftest_number gps_diag_sequence interval_wait_reading selftest_run pll_restart enter_installer -->
+<!-- address_tables.py scpi_action_self_test selftest_request selftest_requested selftest_number gps_diag_sequence interval_wait_reading selftest_run pll_restart pll_init pll efc_history_update aging_fit_collect aging_curve retained_block holdover_recovery_auto holdover_duration_exceeded max_loop_time enter_installer -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `scpi_action_self_test` | `0x413e2` | `0x45ae4` | `0x4137a` | `0x41392` | `0x41348` | `0x49ee8` | `0x44c88` | `0x45da8` |
@@ -205,6 +242,15 @@ the primary's table at `0x10000` (Z3801A trap #11 handler `0x1467c`).
 | `interval_wait_reading` | `0x45272` | `0x4a274` | `0x45174` | `0x45b92` | `0x4513c` | `0x4e7ba` | `0x48b62` | `0x4a490` |
 | `selftest_run` | `0x18bde` | `0x28cd2` | `0x1877c` | `0x18f44` | `0x18a74` | `0x29218` | `0x28c56` | `0x28982` |
 | `pll_restart` | `0x47644` | `0x4c790` | `0x47430` | `0x47f06` | `0x47466` | `0x50c34` | `0x4afb6` | `0x4ca66` |
+| `pll_init` | `0x475ac` | `0x4c6de` | `0x4739c` | `0x47e54` | `0x473d2` | `0x50b4c` | `0x4af24` | `0x4c9a0` |
+| `pll` | `0x102476` | `0x102bb2` | `0x10215a` | `0x102c14` | `0x102162` | `0x10286e` | `0x10282c` | `0x10269a` |
+| `efc_history_update` | `0x41418` | `0x4616c` | `0x413aa` | `0x41a20` | `0x4137e` | `0x4a588` | `0x44cbe` | `0x46422` |
+| `aging_fit_collect` | `0x417e8` | `0x4658c` | `0x4176a` | `0x41e40` | `0x4173e` | `0x4a9d4` | `0x4508e` | `0x46836` |
+| `aging_curve` | `0x1022ea` | `0x102a2a` | `0x101fd0` | `0x102a8c` | `0x101fd8` | `0x1026d4` | `0x1026a2` | `0x102512` |
+| `retained_block` | `0x102182` | `0x1028b8` | `0x101e6e` | `0x10291a` | `0x101e70` | `0x102556` | `0x102534` | `0x1023b4` |
+| `holdover_recovery_auto` | `0x102188` | `0x1028be` | `0x101e74` | `0x102920` | `0x101e76` | `0x10255c` | `0x10253a` | `0x1023ba` |
+| `holdover_duration_exceeded` | `0x10219a` | `0x1028d4` | `0x101e86` | `0x102936` | `0x101e88` | `0x10256e` | `0x10254c` | `0x1023d0` |
+| `max_loop_time` | `0x102196` | `0x1028d0` | `0x101e82` | `0x102932` | `0x101e84` | `0x10256a` | `0x102548` | `0x1023cc` |
 | `enter_installer` | `0x130da` | `0x230c2` | `0x12f2c` | `0x1308e` | `0x12f2c` | `0x230d2` | `0x23036` | `0x230c2` |
 <!-- end address_tables.py -->
 

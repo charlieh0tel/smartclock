@@ -45,9 +45,9 @@
 use anyhow::Result;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
-use smartclock::device::LOG_3543_CAPACITY;
-use smartclock::device::LOG_NEVER_WRAPS_MODELS;
-use smartclock::device::LOG_WRAP_CAPACITY;
+use smartclock::device::DIAGNOSTIC_LOG_LIMITS;
+use smartclock::device::LogFullness;
+use smartclock::device::LogLimits;
 use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::device::spec_for;
 use smartclock::parse;
@@ -166,13 +166,10 @@ struct LogSource {
     /// The message of the entry the receiver writes as entry 1 when the
     /// log is cleared.
     marker: &'static str,
-    /// How to tell whether it overwrites its oldest entry once full, on
-    /// the models that can; `None` for a log that never does.
-    wrap: Option<Wrap>,
-    /// A count at which it is full and then records nothing more and
-    /// never wraps: reached and not adopted, that is said once per
-    /// attachment.  `None` for a log with no such count.
-    capacity: Option<i64>,
+    /// When it is full, and how to tell whether it then overwrites its
+    /// oldest entry: a full log that records nothing more and is not
+    /// adopted is said once per attachment.
+    limits: LogLimits,
     /// How long after one look at it the next is due; `None` for every
     /// pass.
     every: Option<Duration>,
@@ -194,30 +191,6 @@ enum ClearGuard {
     /// Nothing the receiver checks, since the clear takes no argument:
     /// the count is asked again just before the clear instead.
     Recount,
-}
-
-/// How to tell whether a full log is overwriting its oldest entries,
-/// which leaves a clear's count guard nothing to see.
-#[derive(Debug, Clone, Copy)]
-struct Wrap {
-    /// Asks whether a full log overwrites its oldest entry.
-    query: CommandId,
-    /// The most entries the log holds on every image with the query.
-    capacity: i64,
-    /// The models whose log holds `capacity` entries with no setting
-    /// to ask: there it is full at `capacity`, and records nothing more.
-    never_wraps: &'static [&'static str],
-}
-
-/// Whether a log is full, as far as the daemon can tell.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Fullness {
-    /// Not full, or not known to be.
-    Open,
-    /// Full, and recording nothing more until it is cleared.
-    Stopped,
-    /// Full and overwriting its oldest entries.
-    Overwriting,
 }
 
 /// What guards a clear against erasing an entry nobody copied.
@@ -253,13 +226,7 @@ const DIAGNOSTIC_LOG: LogSource = LogSource {
     // `log_erase` (`third_party/firmware/rewritten/58503a-3704/log.c`
     // 111-113), every image alike.
     marker: "Log cleared",
-    wrap: Some(Wrap {
-        query: CommandId::LogWrap,
-        capacity: LOG_WRAP_CAPACITY,
-        never_wraps: &LOG_NEVER_WRAPS_MODELS,
-    }),
-    // The 3543's generation; no other image's log holds as many.
-    capacity: Some(LOG_3543_CAPACITY),
+    limits: DIAGNOSTIC_LOG_LIMITS,
     every: None,
     compared_every_look: true,
 };
@@ -279,8 +246,10 @@ const RESET_LOG: LogSource = LogSource {
     // `log_clear` (`third_party/firmware/rewritten/58503a-3704/log.c`
     // 366), every image alike.
     marker: "Log cleared",
-    wrap: None,
-    capacity: Some(RESET_LOG_CAPACITY),
+    limits: LogLimits {
+        capacity: Some(RESET_LOG_CAPACITY),
+        wrap: None,
+    },
     every: Some(RESET_LOG_EVERY),
     compared_every_look: false,
 };
@@ -650,8 +619,8 @@ impl LogCopy {
         self.seen = Some(count);
         if !self.adopt {
             match self.fullness(handle, dialect, count, attached)? {
-                Fullness::Open => {}
-                Fullness::Stopped => {
+                LogFullness::Open => {}
+                LogFullness::Stopped => {
                     if !self.full_reported {
                         self.full_reported = true;
                         eprintln!(
@@ -661,7 +630,7 @@ impl LogCopy {
                         );
                     }
                 }
-                Fullness::Overwriting => {
+                LogFullness::Overwriting => {
                     if !self.wrap_reported {
                         self.wrap_reported = true;
                         eprintln!(
@@ -910,7 +879,7 @@ impl LogCopy {
                 Guard::Grown
             });
         }
-        if self.fullness(handle, dialect, count, attached)? != Fullness::Overwriting {
+        if self.fullness(handle, dialect, count, attached)? != LogFullness::Overwriting {
             return Ok(Guard::Count);
         }
         Ok(
@@ -923,46 +892,29 @@ impl LogCopy {
     }
 
     /// Whether a log holding `count` entries is full, and if so whether
-    /// it is overwriting its oldest.  The wrap setting is asked only of
-    /// a log at the capacity of the images that have it, and a receiver
-    /// refusing it has none.  Full with wrapping off, it records nothing
-    /// more (`third_party/firmware/rewritten/58503b-1.01.04/log.c` 460).
+    /// it is overwriting its oldest ([`LogLimits::fullness`]).  A
+    /// receiver refusing the wrap setting has none.
     fn fullness(
         &mut self,
         handle: &Handle,
         dialect: Dialect,
         count: i64,
         attached: &str,
-    ) -> Result<Fullness> {
-        if self.source.capacity == Some(count) {
-            return Ok(Fullness::Stopped);
-        }
-        let Some(wrap) = self.source.wrap else {
-            return Ok(Fullness::Open);
-        };
-        if count != wrap.capacity {
-            return Ok(Fullness::Open);
-        }
+    ) -> Result<LogFullness> {
         let model = parse::identity(attached)?.model;
-        if wrap
-            .never_wraps
-            .iter()
-            .any(|m| m.eq_ignore_ascii_case(&model))
-        {
-            return Ok(Fullness::Stopped);
-        }
-        if self.no_wrap || spec_for(dialect, &model, wrap.query).is_none() {
-            return Ok(Fullness::Open);
-        }
-        match ask(handle, dialect, wrap.query, None) {
-            Ok(line) if parse::int(&line)? != 0 => Ok(Fullness::Overwriting),
-            Ok(_) => Ok(Fullness::Stopped),
-            Err(e) if refused(&e) => {
-                self.no_wrap = true;
-                Ok(Fullness::Open)
+        self.source.limits.fullness(count, &model, |query| {
+            if self.no_wrap || spec_for(dialect, &model, query).is_none() {
+                return Ok(None);
             }
-            Err(e) => Err(e),
-        }
+            match ask(handle, dialect, query, None) {
+                Ok(line) => Ok(Some(parse::int(&line)? != 0)),
+                Err(e) if refused(&e) => {
+                    self.no_wrap = true;
+                    Ok(None)
+                }
+                Err(e) => Err(e),
+            }
+        })
     }
 
     /// Settle a clear sent to begin generation `next`: whether it took,

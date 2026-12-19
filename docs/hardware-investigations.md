@@ -496,8 +496,9 @@ reset are cold and a watchdog reset warm, as the code says.
   the region and `:SYSTem:PRESet` clears its flag.  Neither exercises
   the warm path, and this project sends neither.  `*TST?` does not
   reset the processor: it resets the GPS engine and sends the loop
-  back through `powerup` with the loop's RAM intact, so it does not
-  test this path either.  On a spare unit it is the one way to watch
+  back through `powerup` with its loop block, the aging history among
+  it, cleared as a cold start clears it (`docs/firmware/restart.md`,
+  "Restarting"), so it does not test this path either.  On a spare unit it is the one way to watch
   the receiver re-acquire from the daemon's log without touching the
   power.
 - A brief external reset, if the board has a reset input, shows

@@ -24,23 +24,21 @@ from unittest import mock
 
 import build_routine
 import flash_host
+import session
 import trial_image
 from am29f010 import DQ5, DQ7, PART_SIZE, BoardFlash, Hazard, State
 from board import FLASH_SIZE, PAIR_SIZE, SECTOR_PAIR_SIZE, WORD
 from model_target import WINDOW_SECONDS, ModelTarget, clocks, timing
 from flash_host import (
     BOOT_REGION_END,
-    BUFFER,
     CHIP_SELECTS,
-    Busy,
-    Failed,
+    ROUTINE_NAME,
+    FlashSession,
     Options,
-    Refused,
-    Routine,
-    Session,
     hazards,
     with_lane_sums,
 )
+from session import BUFFER, Busy, Failed, Refused, Routine
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGES = ROOT / "third_party" / "firmware" / "images"
@@ -61,7 +59,7 @@ def variant(image: bytes, base: int) -> bytes:
 
 
 # The routine, assembled afresh.
-ROUTINE = Routine.load(build_routine.build())
+ROUTINE = Routine.load(build_routine.build(ROUTINE_NAME))
 
 
 def board(image: bytes = IMAGE_3704, part_timing=None, **flash) -> tuple[ModelTarget, BoardFlash]:
@@ -78,8 +76,8 @@ def run(target: ModelTarget, image: bytes, **options) -> flash_host.Report:
     return flash_host.flash(target, image, Options(**options), ROUTINE, quiet)
 
 
-def session(target: ModelTarget, **keywords) -> Session:
-    built = Session(target, ROUTINE, quiet, Options(erase_time=TEST_ERASE_LIMIT), **keywords)
+def flash_session(target: ModelTarget, **keywords) -> FlashSession:
+    built = FlashSession(target, ROUTINE, quiet, Options(erase_time=TEST_ERASE_LIMIT), **keywords)
     built.set_up()
     return built
 
@@ -109,7 +107,7 @@ class Routines(unittest.TestCase):
 
     def test_identify(self):
         target, model = board()
-        built = session(target)
+        built = flash_session(target)
         protection = built.identify()
         self.assertEqual(set(protection.values()), {0})
         self.assertEqual(len(protection), FLASH_SIZE // SECTOR_PAIR_SIZE)
@@ -118,7 +116,7 @@ class Routines(unittest.TestCase):
 
     def test_bad_operation_and_arguments(self):
         target, model = board()
-        built = session(target)
+        built = flash_session(target)
         for operation, address, count, floor, status in (
             (99, 0x40000, 1, BOOT_REGION_END, "STATUS_BAD_OPERATION"),
             (ROUTINE.OPERATION_ERASE, 0x8000, 0, BOOT_REGION_END, "STATUS_BAD_ARGUMENT"),  # below the floor
@@ -136,7 +134,7 @@ class Routines(unittest.TestCase):
 
     def test_needs_erase_refused_before_programming(self):
         target, model = board()
-        built = session(target)
+        built = flash_session(target)
         # 0x7fffc holds the sums, 0xbcae: asking 0xffff there needs a 0 made 1
         target.write_block(BUFFER, bytes([0x00, 0x00, 0xFF, 0xFF]))
         with self.assertRaisesRegex(Failed, r"STATUS_NEEDS_ERASE at 0x7fffe: read 0x0c74, expected 0xffff"):
@@ -146,7 +144,7 @@ class Routines(unittest.TestCase):
 
     def test_program_skips_equal_words(self):
         target, model = board()
-        built = session(target)
+        built = flash_session(target)
         target.write_block(BUFFER, IMAGE_3704[0x40000 : 0x40000 + SECTOR_PAIR_SIZE])
         built.call(ROUTINE.OPERATION_PROGRAM, 0x40000, SECTOR_PAIR_SIZE // WORD, BOOT_REGION_END, 100, 100 * SECTOR_PAIR_SIZE)
         self.assertEqual([part.operations for part in model.parts()], [[]] * 4)
@@ -154,7 +152,7 @@ class Routines(unittest.TestCase):
 
     def test_verify_mismatch(self):
         target, model = board()
-        built = session(target)
+        built = flash_session(target)
         data = bytearray(IMAGE_3704[0x48000 : 0x48000 + SECTOR_PAIR_SIZE])
         data[0x1235] ^= 1
         target.write_block(BUFFER, bytes(data))
@@ -187,7 +185,7 @@ class Routines(unittest.TestCase):
         # pair 2's even part stuck; 0x70000 erased in the 3704 image
         target, model = board()
         model.pairs[1][0].timing = timing(stuck=True)
-        built = session(target)
+        built = flash_session(target)
         target.write_block(BUFFER, bytes([0x12, 0x34]))
         with self.assertRaisesRegex(Failed, r"STATUS_EXCEEDED at 0x70000: read 0x[0-9a-f]{4}, expected 0x1234"):
             built.call(ROUTINE.OPERATION_PROGRAM, 0x70000, 1, BOOT_REGION_END, built.limit(1e-3), 10**5)
@@ -203,7 +201,7 @@ class Routines(unittest.TestCase):
     def test_exception_returns_through_vector_table(self):
         target, model = board()
         target.peripheral.bus_errors = frozenset([0x50000])
-        built = session(target)
+        built = flash_session(target)
         with self.assertRaisesRegex(Failed, r"exception, vector 2, PC 0x10[0-9a-f]{4}, fault address 0x50000"):
             built.call(ROUTINE.OPERATION_ERASE, 0x50000, 0, BOOT_REGION_END, built.limit(TEST_ERASE_LIMIT), 10**6)
         self.assertEqual(model.hazards, [])
@@ -213,7 +211,7 @@ class Routines(unittest.TestCase):
         # wait on STEP_CLOCKS_MAX: hold them to mc683xx's clocks
         erase = 5e-3
         target, model = board(part_timing=timing(erase=erase))
-        built = session(target)
+        built = flash_session(target)
         pair = model.pairs[1]
         built.call(ROUTINE.OPERATION_ERASE, 0x70000, 0, BOOT_REGION_END, built.limit(TEST_ERASE_LIMIT), 10**6)
         polls = sum(part.status_reads for part in pair) // WORD
@@ -225,7 +223,7 @@ class Routines(unittest.TestCase):
         built.call(ROUTINE.OPERATION_PROGRAM, 0x70000, words, BOOT_REGION_END, built.limit(1e-3), 10**7)
         polls = (sum(part.status_reads for part in pair) - before) // WORD
         steps = words * flash_host.PASSES_PER_WORD + polls
-        self.assertLessEqual(target.chip.now - start, steps * flash_host.STEP_CLOCKS_MAX)
+        self.assertLessEqual(target.chip.now - start, steps * session.STEP_CLOCKS_MAX)
 
 
 class Procedure(unittest.TestCase):
@@ -316,7 +314,7 @@ class Procedure(unittest.TestCase):
         # periods into the routine, before a 20 ms erase completes
         target, model = board(part_timing=timing(erase=20e-3))
         image = variant(IMAGE_3704, 0x50000)
-        built = Session(target, ROUTINE, quiet, Options(erase_time=TEST_ERASE_LIMIT), write_sypcr=False)
+        built = FlashSession(target, ROUTINE, quiet, Options(erase_time=TEST_ERASE_LIMIT), write_sypcr=False)
         with self.assertRaisesRegex(Failed, "reset while running"):
             flash_host.flash(target, image, Options(erase_time=TEST_ERASE_LIMIT), ROUTINE, quiet, built)
 
@@ -338,7 +336,7 @@ def entering(target: ModelTarget, writes: tuple[tuple[int, int, int], ...]) -> M
 class EntryState(unittest.TestCase):
     # the boot selects already as the bench order leaves them, SYPCR
     # already the host's value: not a fresh reset's
-    NOT_FRESH = ((flash_host.SYPCR, 1, flash_host.SYPCR_VALUE), (flash_host.CSORBT, 2, 0x6870), (flash_host.CSBARBT, 2, 0x0005))
+    NOT_FRESH = ((session.SYPCR, 1, session.SYPCR_VALUE), (session.CSORBT, 2, 0x6870), (session.CSBARBT, 2, 0x0005))
 
     def test_not_fresh_refused(self):
         target, model = board()
@@ -368,21 +366,21 @@ class EntryState(unittest.TestCase):
         # read-back refuses
         target, model = board()
         with self.assertRaisesRegex(Refused, "SYPCR reads 0x00 after writing 0x04"):
-            run(entering(target, ((flash_host.SYPCR, 1, 0x00),)), IMAGE_3704, any_entry_state=True)
+            run(entering(target, ((session.SYPCR, 1, 0x00),)), IMAGE_3704, any_entry_state=True)
         self.assertEqual([part.operations for part in model.parts()], [[]] * 4)
 
 
 class ChipSelectOrder(unittest.TestCase):
     def test_bench_order_adds_no_hazard(self):
         target, model = board()
-        built = session(target)
+        built = flash_session(target)
         self.assertTrue(built.selected)
         self.assertEqual(model.hazards, [])
 
     def test_reset_decode_has_the_mirror(self):
-        registers = {address: value for _, address, _, value in flash_host.ENTRY_STATE}
+        registers = {address: value for _, address, _, value in session.ENTRY_STATE}
         for name in flash_host.SELECTS[1:]:
-            registers[flash_host.csbar(int(name[2:]))] = registers[flash_host.csor(int(name[2:]))] = 0
+            registers[session.csbar(int(name[2:]))] = registers[session.csor(int(name[2:]))] = 0
         found = {hazard for hazard, _ in hazards(registers)}
         self.assertEqual(found, {flash_host.Hazard.MIRROR, flash_host.Hazard.READ_SELECT_WRITES})
 
@@ -410,7 +408,7 @@ class ChipSelectOrder(unittest.TestCase):
             with self.subTest(name=name, after=after):
                 target, model = board()
                 with self.assertRaisesRegex(Refused, hazard):
-                    Session(target, ROUTINE, quiet, chip_selects=moved(name, after)).set_up()
+                    FlashSession(target, ROUTINE, quiet, chip_selects=moved(name, after)).set_up()
                 self.assertEqual(model.hazards, [])
 
 

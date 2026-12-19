@@ -26,8 +26,9 @@ The tests touch neither pod nor receiver.
 | File | What it is |
 | ---- | ---------- |
 | `flash_routine.S` | the routine, CPU32 assembly; its interface in its header |
-| `build_routine.py` | assembles it with the m68k binutils into `target/bdm/`: bytes, symbols (JSON) and listing |
+| `build_routine.py` | assembles a routine, or all of them, with the m68k binutils into `target/bdm/`: bytes, symbols (JSON) and listing |
 | `target.py` | the target interface the host needs, the one place an adapter is written against |
+| `session.py` | what every tool here does from a reset entry: the entry state, the watchdog, chip selects read back, the routine loaded and called |
 | `flash_host.py` | the procedure, its refusals and the chip-select hazard check; the command line: `--plan` offline, `--dry-run`, `--identify` and `--write` on a target |
 | `board.py` | the board's flash wiring, which the host and the model share |
 | `am29f010.py` | the flash model: the parts' command state machine and the board's selects |
@@ -40,7 +41,7 @@ The tests touch neither pod nor receiver.
 ## Running it
 
 ```
-make bdm-routine     # target/bdm/flash_routine.{bin,json,lst}
+make bdm-routine     # every routine: target/bdm/NAME.{bin,json,lst}
 make test-bdm        # the pod adapter's tests; assembles the routine, then the tests on the model target
 python3 -I tools/bdm/flash_host.py --plan CURRENT.bin IMAGE.bin
 ```
@@ -162,6 +163,19 @@ shows the run without the SYPCR write ending in a watchdog reset.
 SR is `0x2700` for a call: interrupts masked to level 7, which is not
 maskable; a level-7 interrupt reaches the vector table and ends the
 call.
+
+## The shared session
+
+`session.py` holds what any tool here does on a target, from one reset
+entry, each step fatal: reset into BDM and read the SIM's entry state,
+refusing one that is not a fresh reset's unless told; write SYPCR once
+and read it back; write chip-select registers, each read back; load
+the vector table and the routine into RAM, read back; and call the
+routine, every input register read back, and check that it returned
+through its own BGND.  Every routine shares the register convention
+out of a call (D0 the status, A0 the address, D1 the value read, D2
+the one expected) and the statuses `STATUS_OK`, `STATUS_TIMEOUT` and
+`STATUS_EXCEPTION`.  Each tool adds its own selects and operations.
 
 ## The host
 

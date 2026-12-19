@@ -198,18 +198,23 @@ fn text(value: &Value) -> &str {
     value.as_str().unwrap_or_default()
 }
 
+/// The values of an image's `name` in the constants.
+fn values(image: &Value, name: &str) -> Vec<f64> {
+    image[name]["values"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry["value"].as_f64())
+        .collect()
+}
+
 /// The one value of an image's `name` in the constants, or the
 /// override; an error naming the choices if there is more than one.
 fn constant(image: &Value, name: &str, flag: &str, given: Option<f64>) -> Result<f64> {
     if let Some(value) = given {
         return Ok(value);
     }
-    let values: Vec<f64> = image[name]["values"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| entry["value"].as_f64())
-        .collect();
+    let values = values(image, name);
     match values[..] {
         [value] => Ok(value),
         [] => bail!("{} holds no {name}; give {flag}", text(&image["image"])),
@@ -221,13 +226,10 @@ fn constant(image: &Value, name: &str, flag: &str, given: Option<f64>) -> Result
     }
 }
 
-/// τ and G, from the image and the overrides.
-fn tau_and_gain(args: &SimulateLoopArgs) -> Result<(f64, f64)> {
+/// The constants of the image `--image` names, if it names one.
+fn image_constants(args: &SimulateLoopArgs) -> Result<Option<Value>> {
     let Some(name) = &args.image else {
-        return match (args.tau, args.gain) {
-            (Some(tau), Some(gain)) => Ok((tau, gain)),
-            _ => bail!("give --image, or both --tau and --gain"),
-        };
+        return Ok(None);
     };
     let constants: Value = serde_json::from_str(CONSTANTS).context("loop-constants.json")?;
     let images = constants["images"].as_array().into_iter().flatten();
@@ -241,9 +243,20 @@ fn tau_and_gain(args: &SimulateLoopArgs) -> Result<(f64, f64)> {
     else {
         bail!("no image {name}; the images are {}", names.join(", "));
     };
+    Ok(Some(image.clone()))
+}
+
+/// τ and G, from the image and the overrides.
+fn tau_and_gain(args: &SimulateLoopArgs) -> Result<(f64, f64)> {
+    let Some(image) = image_constants(args)? else {
+        return match (args.tau, args.gain) {
+            (Some(tau), Some(gain)) => Ok((tau, gain)),
+            _ => bail!("give --image, or both --tau and --gain"),
+        };
+    };
     Ok((
-        constant(image, "tau", "--tau", args.tau)?,
-        constant(image, "gain", "--gain", args.gain)?,
+        constant(&image, "tau", "--tau", args.tau)?,
+        constant(&image, "gain", "--gain", args.gain)?,
     ))
 }
 

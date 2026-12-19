@@ -218,7 +218,7 @@ pairs share no node (continuity, 2026-10-11).
 
 ![The component side: J17 (10 MHz OUT A, cabled) and J15 (10 MHz OUT B), with their output stages](images/58503A-60001_RevC/58503a-j17-j15-front.jpg)
 
-![Both stages from the other side, CR21 between them: J17's, on the left, has the black pair at the top and the blue 56R2 ending the row of three 147R; J15's, on the right, has empty footprints in their places](images/58503A-60001_RevC/58503a-j17-j15-back-closeup.jpg)
+![Both stages from the other side, CR21 between them: J17's, on the left, has the black pair at the top and the blue 56R2 ending the row of three 147R, outlined in cyan; J15's, on the right, has empty footprints in their places, outlined in yellow](images/58503A-60001_RevC/58503a-j17-j15-back-closeup.jpg)
 
 ![Inside the 58503A](images/58503A-60001_RevC/58503a-interior.jpg)
 

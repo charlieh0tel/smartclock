@@ -40,7 +40,12 @@ label.  J15's lacks three parts that J17's has, all marked `56R2`,
   parallel, 28.1 Ω; J17's are black;
 - one at the end of the row of three `147R`, 147 Ω; J17's is blue.
 
-![Both stages from the other side, CR21 between them: J17's, on the left, has the black pair at the top and the blue 56R2 ending the row of three 147R; J15's, on the right, has empty footprints in their places](images/58503A-60001_RevC/58503a-j17-j15-back-closeup.jpg)
+The photo outlines J15's three empty footprints in yellow and J17's
+three fitted parts in cyan.  They are the only empty footprints in
+J15's stage in the photo, which is turned so that the CR21 label reads
+upside down.
+
+![Both stages from the other side, CR21 between them: J17's, on the left, has the black pair at the top and the blue 56R2 ending the row of three 147R, outlined in cyan; J15's, on the right, has empty footprints in their places, outlined in yellow](images/58503A-60001_RevC/58503a-j17-j15-back-closeup.jpg)
 
 The black and blue parts differ in color, not size; possibly one is
 thick film and the other thin film.  Why the board mixes them is not
@@ -48,7 +53,8 @@ known.  The two stages' black pairs share no node.
 
 ## Fitting them
 
-Fit 56.2 Ω 0805 resistors in the three empty footprints on J15's side.
+Fit 56.2 Ω 0805 resistors in the three empty footprints on J15's side,
+the ones outlined in yellow above.
 The bench unit took Yageo RC0805JR-0756R, 56 Ω 5 % thick-film 0805s,
 in place of the 1 % E96 value 56.2 Ω.  The two outputs then matched in
 amplitude within 0.4 % (below), so the exact part is not needed.

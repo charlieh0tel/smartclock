@@ -18,8 +18,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from board import FLASH_SIZE, WORD  # noqa: E402
-from flash_host import LANE_SUM_SPANS, Refused, check_image, with_lane_sums  # noqa: E402
+from flash_host import LANE_SUM_SPANS, check_image, with_lane_sums  # noqa: E402
 from lane_sums import STORED_SIZE  # noqa: E402
+from session import Refused  # noqa: E402
 
 TRIAL_ADDRESS = 0x70000
 TRIAL_WORD = 0x0000

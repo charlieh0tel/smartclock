@@ -46,8 +46,6 @@ outside the routine: it has no way to resume the firmware.
 import argparse
 import contextlib
 import hashlib
-import json
-import math
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -60,9 +58,28 @@ sys.path.insert(0, str(HERE.parent / "firmware"))
 from board import FLASH_SIZE, PAIR_SIZE, READ_SELECTS, SECTOR_PAIR_SIZE, WORD, WRITE_SELECTS  # noqa: E402
 from lane_sums import BYTE_BITS, STORED_SIZE, lane_sums  # noqa: E402
 from pod_target import PodTarget  # noqa: E402
-from target import Entry, Target, TargetError, TargetTimeout  # noqa: E402
+from session import (  # noqa: E402
+    BUFFER,
+    CSBARBT,
+    CSORBT,
+    CSPAR0,
+    CSPAR1,
+    CSPAR_CHIP_SELECT,
+    CSPAR_FIELDS,
+    RAM_SELECTS,
+    Busy,
+    Failed,
+    Refused,
+    Result,
+    Routine,
+    Session,
+    csbar,
+    csor,
+    symbols,
+)
+from target import Target, TargetError, TargetTimeout  # noqa: E402
 
-ROUTINE_SYMBOLS = HERE.parents[1] / "target" / "bdm" / "flash_routine.json"
+ROUTINE_NAME = "flash_routine"
 
 # Below BOOT_REGION_END are the reset vectors, the boot code and the
 # installer, which neither the boot checksum nor the installer's
@@ -79,79 +96,13 @@ LANE_SUM_SPANS = ((BOOT_REGION_END, PAIR_SIZE), (PAIR_SIZE, FLASH_SIZE))
 # writable.
 FLOOR = 0
 
-# RAM, the CS0/CS2/CS3 block, all of it free since the firmware never
-# runs; the vector table and routine above the firmware's preserved
-# region and crash record, 0x100000-0x100bcb, left for inspection
-# (docs/firmware/structures.md, "The preserved region"); the stack
-# below RAM's top by STACK_SLACK, so that a handler reading past a
-# short frame stays in RAM.
-RAM_BASE, RAM_END = 0x100000, 0x110000
-VECTOR_TABLE = 0x101000
-ROUTINE = 0x101400
-BUFFER = 0x102000
-STACK_SLACK = 0x100
-STACK_TOP = RAM_END - STACK_SLACK
-# The vector table: 256 longs (MC68331UM 5.9.1).
-VECTORS, VECTOR_SIZE = 256, 4
-# SR for a call: supervisor, interrupts masked to level 7, no trace
-# (MC68331UM 5.2.4.1).  Level 7 is not maskable; a level 7 interrupt goes
-# to the vector table like any exception.
-SR_SUPERVISOR_MASKED = 0x2700
-# BGND, $4AFA, one word (MC68331UM 5.10.2.2.2): after the routine's,
-# PC is its address plus this (target.py, read_register).
-BGND_SIZE = 2
-# A call's outputs: D1 and D2 hold words; an exception's format and
-# vector word holds the vector's offset in bits 11-0 (CPU32RM 6.4).
-WORD_MASK = 0xFFFF
-BYTE_MASK = 0xFF
-VECTOR_OFFSET_MASK = 0x0FFF
 # identify's results: manufacturer, device, then each sector pair's
 # protection word; and what an unprotected Am29F010B pair reads, the
 # code in both lanes (Am29F010B, Table 3, Table 4).
 IDENTITY_WORDS = 10
 AMD_BOTH, AM29F010B_BOTH, UNPROTECTED_BOTH = 0x0101, 0x2020, 0x0000
+BYTE_MASK = 0xFF
 
-# The SIM's registers, MM set (MC68331UM Table D-3).
-SIMCR = 0xFFFA00
-SYNCR = 0xFFFA04
-SYPCR = 0xFFFA21
-CSPAR0, CSPAR1 = 0xFFFA44, 0xFFFA46
-CSBARBT, CSORBT = 0xFFFA48, 0xFFFA4A
-CSBAR_FIRST, CS_STRIDE, CSOR_OFFSET = 0xFFFA4C, 4, 2
-
-
-def csbar(select: int) -> int:
-    return CSBAR_FIRST + CS_STRIDE * select
-
-
-def csor(select: int) -> int:
-    return csbar(select) + CSOR_OFFSET
-
-
-# SIMCR's MM: the modules at $FFF000 (MC68331UM D.3.1), which every
-# address here assumes.
-SIMCR_MM = 0x0040
-# The SIM registers the host reads and reports at entry, each with a
-# fresh reset's value, as the bench unit read it at a reset entry on
-# 2026-11-21 and as MC68331UM D.3.12 and D.3.23-D.3.26 give the reset
-# values for its DATA pins: SYPCR still unwritten (it is write-once),
-# CSBOOT over 1 MiB for reads and writes, every pin a 16-bit select.
-# The host refuses any other unless told (any_entry_state); either way
-# the hazard check starts from what it reads.
-ENTRY_STATE = (
-    ("SYPCR", SYPCR, 1, 0x80),
-    ("CSPAR0", CSPAR0, 2, 0x3FFF),
-    ("CSPAR1", CSPAR1, 2, 0x03FF),
-    ("CSBARBT", CSBARBT, 2, 0x0007),
-    ("CSORBT", CSORBT, 2, 0x7B70),
-)
-# SYPCR, written once (MC68331UM D.3.12): SWE 0, the watchdog off, which
-# would otherwise reset the CPU 2^9 crystal periods (16 ms) into the
-# routine, SWP being 0 on this board (bench SYPCR $80; Table D-6); HME
-# 0; BME 1, so that a cycle no select answers ends in a bus error, and
-# so through the vector table to BGND, not a hang; BMT 00, 64 clocks,
-# well past the selects' one wait state.
-SYPCR_VALUE = 0x04
 # The 3704 boot code's selects, those that reach the flash and the RAM,
 # in the order that worked on the bench, 2026-11-21
 # (docs/firmware/chip-selects.md, 58503A 3704): CSORBT read-only before
@@ -167,30 +118,17 @@ CHIP_SELECTS = (
     ("CSOR6", csor(6), 0x7070),
     ("CSBAR7", csbar(7), 0x0405),
     ("CSOR7", csor(7), 0x7070),
-    ("CSBAR0", csbar(0), 0x1003),
-    ("CSOR0", csor(0), 0x6830),
-    ("CSBAR2", csbar(2), 0x1003),
-    ("CSOR2", csor(2), 0x5030),
-    ("CSBAR3", csbar(3), 0x1003),
-    ("CSOR3", csor(3), 0x3030),
+    *RAM_SELECTS,
     ("CSPAR0", CSPAR0, 0x2BFF),
     ("CSPAR1", CSPAR1, 0x03AF),
 )
 
-# The clock: the 32.768 kHz crystal (docs/firmware/restart.md) through
-# the synthesizer, F = Fref * 4(Y + 1) * 2^(2W + X) (MC68331UM 4.3.2,
-# D.3.3); the host leaves SYNCR at its reset value.
-REFERENCE_HZ = 32768
-SYNCR_W, SYNCR_X, SYNCR_Y_SHIFT, SYNCR_Y_MASK = 0x8000, 0x4000, 8, 0x3F
 # A status poll's least time: one read, three clocks (MC68331UM 4.5.2)
 # and the flash selects' one wait state (CSOR DSACK 0001, Table D-12),
 # so that a limit of T * F / POLL_CLOCKS_MIN polls lasts at least T.
 POLL_CLOCKS_MIN = 4
-# An upper bound on the clocks between two steps of the routine, a poll
-# or a word's pass, which test_flash.py holds mc683xx's count to;
-# and the passes each word of a run may take: the scan, the compare,
-# the command and its check.
-STEP_CLOCKS_MAX = 100
+# The passes each word of a run may take (session.STEP_CLOCKS_MAX each):
+# the scan, the compare, the command and its check.
 PASSES_PER_WORD = 4
 # The limits on a part's operations: a byte's program, 300 us at most,
 # and a sector's erase, 15 s at most excluding the preprogram of up to
@@ -198,61 +136,6 @@ PASSES_PER_WORD = 4
 # Performance, p. 28), each rounded up.
 PROGRAM_TIME = 0.001
 ERASE_TIME = 25.0
-# Time beyond the routine's own bound that the host waits for it: a
-# pod's latency.
-WAIT_MARGIN = 1.0
-
-
-class Refused(Exception):
-    """A precondition failed: the procedure stops, the flash as it was
-    unless the message says otherwise."""
-
-
-class Failed(Exception):
-    """The target or the routine failed mid-procedure."""
-
-
-class Busy(Failed):
-    """The routine gave up on a part still erasing or programming, which
-    a reset does not stop (Am29F010B, Reset Command, p. 12)."""
-
-
-@dataclass
-class Routine:
-    """flash_routine.S assembled (build_routine.py): its bytes, its
-    labels' offsets and its constants."""
-
-    code: bytes
-    labels: dict[str, int]
-    constants: dict[str, int]
-
-    @staticmethod
-    def load(symbols: Path = ROUTINE_SYMBOLS) -> "Routine":
-        table = json.loads(symbols.read_text())
-        code = symbols.with_suffix(".bin").read_bytes()
-        if len(code) != table["size"]:
-            raise Refused(f"{symbols}: the routine is {len(code)} bytes, not {table['size']}")
-        return Routine(code, table["labels"], table["constants"])
-
-    def __getattr__(self, name: str) -> int:
-        try:
-            return self.constants[name]
-        except KeyError:
-            raise AttributeError(name) from None
-
-    def status_name(self, status: int) -> str:
-        names = [name for name, value in self.constants.items() if name.startswith("STATUS_") and value == status]
-        return names[0] if names else f"status {status}"
-
-
-@dataclass
-class Result:
-    """A call's outputs (flash_routine.S's interface)."""
-
-    status: int
-    address: int
-    observed: int
-    expected: int
 
 
 # The selects whose decode hazards() judges: the flash's and the RAM's.
@@ -265,11 +148,6 @@ BLOCK_SIZES = (0x800, 0x2000, 0x4000, 0x10000, 0x20000, 0x40000, 0x80000, 0x1000
 # 11 both (D.3.26, Table D-12).
 CSOR_BYTE_SHIFT, CSOR_RW_SHIFT, FIELD_MASK = 13, 11, 0x3
 RW_READ, RW_WRITE = 0x1, 0x2
-# CSPAR fields: each pin's two bits, 10 or 11 a chip select (D.3.23,
-# D.3.24, Table D-10); CSBOOT's pin is always CSBOOT.
-CSPAR_FIELDS = {"CS0": (CSPAR0, 2), "CS1": (CSPAR0, 4), "CS2": (CSPAR0, 6), "CS3": (CSPAR0, 8), "CS6": (CSPAR1, 0), "CS7": (CSPAR1, 2)}
-CSPAR_CHIP_SELECT = 0x2
-
 
 class Hazard(Enum):
     """What a chip-select decode can do wrong to the flash."""
@@ -322,12 +200,6 @@ def hazards(registers: dict[int, int]) -> set[tuple[Hazard, frozenset[str]]]:
                 if rw1 & rw2 & RW_WRITE:
                     found.add((Hazard.WRITE_OVERLAP, frozenset([one, other])))
     return found
-
-
-def system_hz(syncr: int) -> int:
-    w = 1 if syncr & SYNCR_W else 0
-    x = 1 if syncr & SYNCR_X else 0
-    return REFERENCE_HZ * 4 * ((syncr >> SYNCR_Y_SHIFT & SYNCR_Y_MASK) + 1) * 2 ** (2 * w + x)
 
 
 def check_image(image: bytes) -> None:
@@ -408,9 +280,11 @@ class Report:
     differing: list[tuple[int, int]] = field(default_factory=list)
 
 
-class Session:
+class FlashSession(Session):
     """One reset entry's work on a target: the set-up, then calls into
     the routine.  chip_selects is the order set_up writes them in."""
+
+    poll_clocks = POLL_CLOCKS_MIN
 
     def __init__(
         self,
@@ -421,40 +295,19 @@ class Session:
         chip_selects: tuple[tuple[str, int, int], ...] = CHIP_SELECTS,
         write_sypcr: bool = True,
     ):
-        self.target = target
-        self.routine = routine
-        self.log = log
         self.options = options or Options()
+        super().__init__(target, routine, log, self.options.any_entry_state, write_sypcr)
         self.chip_selects = chip_selects
-        self.write_sypcr = write_sypcr
         self.selected = False
-        self.hz = 0
-
-    def read(self, address: int, width: int) -> int:
-        return self.target.read_memory(address, width)
 
     def set_up(self) -> None:
         """Steps 1-4."""
-        self.target.reset_into_bdm()
-        simcr = self.read(SIMCR, 2)
-        self.log(f"SIMCR {simcr:#06x} at entry")
-        if not simcr & SIMCR_MM:
-            raise Refused(f"SIMCR {simcr:#06x}: the modules are not at $FFF000")
-        registers = {address: self.read(address, width) for _, address, width, _ in ENTRY_STATE}
-        self.log("at entry " + ", ".join(f"{name} {registers[address]:#0{2 + 2 * width}x}" for name, address, width, _ in ENTRY_STATE))
-        if not self.options.any_entry_state:
-            for name, address, width, expected in ENTRY_STATE:
-                if registers[address] != expected:
-                    raise Refused(f"{name} reads {registers[address]:#x} at entry, not a fresh reset's {expected:#x}")
+        registers = self.enter()
         for name in SELECTS[1:]:
             number = int(name[2:])
             registers[csbar(number)] = self.read(csbar(number), 2)
             registers[csor(number)] = self.read(csor(number), 2)
-        if self.write_sypcr:
-            self.target.write_memory(SYPCR, 1, SYPCR_VALUE)
-            sypcr = self.read(SYPCR, 1)
-            if sypcr != SYPCR_VALUE:
-                raise Refused(f"SYPCR reads {sypcr:#04x} after writing {SYPCR_VALUE:#04x}")
+        self.disable_watchdog()
         before = hazards(registers)
         for name, address, value in self.chip_selects:
             registers[address] = value
@@ -462,70 +315,21 @@ class Session:
             added = after - before
             if added:
                 raise Refused(f"writing {name} {value:#06x} adds {sorted((h.value, sorted(s)) for h, s in added)}")
-            self.target.write_memory(address, 2, value)
-            back = self.read(address, 2)
-            if back != value:
-                raise Refused(f"{name} reads {back:#06x} after writing {value:#06x}")
+            self.write_select(name, address, value)
             before = after
         if before:
             raise Refused(f"the chip selects leave {sorted((h.value, sorted(s)) for h, s in before)}")
         self.selected = True
-        self.hz = system_hz(self.read(SYNCR, 2))
-        self.log(f"system clock {self.hz} Hz")
-        code = self.routine.code
-        table = b"".join((ROUTINE + self.routine.labels["exception"]).to_bytes(VECTOR_SIZE, "big") for _ in range(VECTORS))
-        for address, data in ((VECTOR_TABLE, table), (ROUTINE, code + bytes(len(code) % WORD))):
-            self.target.write_block(address, data)
-            if self.target.read_block(address, len(data)) != data:
-                raise Refused(f"RAM at {address:#x} does not read back")
-
-    def limit(self, seconds: float) -> int:
-        return math.ceil(seconds * self.hz / POLL_CLOCKS_MIN)
+        self.load_routine()
 
     def call(self, operation: int, address: int, count: int, floor: int, polls: int, steps: int) -> Result:
         """One call: operation at address over count words of BUFFER,
         polls the poll limit; steps the most polls and passes it can
         take, for the host's own timeout."""
-        target = self.target
-        for name, value in (
-            ("D0", operation),
-            ("A0", address),
-            ("A1", BUFFER),
-            ("D1", count),
-            ("D2", floor),
-            ("D3", polls),
-            ("SR", SR_SUPERVISOR_MASKED),
-            ("VBR", VECTOR_TABLE),
-            ("A7", STACK_TOP),
-            ("PC", ROUTINE + self.routine.labels["entry"]),
-        ):
-            target.write_register(name, value)
-            if target.read_register(name) != value:
-                raise Failed(f"{name} does not read back {value:#x}")
-        target.go()
-        timeout = steps * STEP_CLOCKS_MAX / self.hz + WAIT_MARGIN
-        entry = target.wait_for_bdm(timeout)
-        pc = target.read_register("PC")
-        if entry != Entry.BACKGROUND or pc != ROUTINE + self.routine.labels["halt"] + BGND_SIZE:
-            raise Failed(f"background mode entered by {entry.value} with PC {pc:#x}, not after the routine's BGND")
-        result = Result(
-            target.read_register("D0"),
-            target.read_register("A0"),
-            target.read_register("D1") & WORD_MASK,
-            target.read_register("D2") & WORD_MASK,
+        return self.invoke(
+            (("D0", operation), ("A0", address), ("A1", BUFFER), ("D1", count), ("D2", floor), ("D3", polls)),
+            steps,
         )
-        if result.status == self.routine.STATUS_EXCEPTION:
-            raise Failed(
-                f"exception, vector {(target.read_register('D1') & VECTOR_OFFSET_MASK) // VECTOR_SIZE}, PC {result.address:#x},"
-                f" fault address {target.read_register('D2'):#x}"
-            )
-        if result.status != self.routine.STATUS_OK:
-            failure = Busy if result.status == self.routine.STATUS_TIMEOUT else Failed
-            raise failure(
-                f"{self.routine.status_name(result.status)} at {result.address:#x}:"
-                f" read {result.observed:#06x}, expected {result.expected:#06x}"
-            )
-        return result
 
     def identify(self) -> dict[int, int]:
         """Step 5: both pairs' codes checked; each sector pair's
@@ -565,17 +369,17 @@ class Session:
 
 
 def flash(target: Target, image: bytes, options: Options | None = None, routine: Routine | None = None,
-          log: Callable[[str], None] = print, session: Session | None = None) -> Report:
+          log: Callable[[str], None] = print, session: FlashSession | None = None) -> Report:
     """The whole procedure (this module's docstring); a Report, or
     Refused or Failed.  session: one made to differ from the default,
     for a test."""
     options = options or Options()
-    routine = routine or Routine.load()
+    routine = routine or Routine.load(symbols(ROUTINE_NAME))
     check_image(image)
     for line in lane_sum_report(image):
         log(line)
     report = Report()
-    session = session or Session(target, routine, log, options)
+    session = session or FlashSession(target, routine, log, options)
     try:
         session.set_up()
         # a dry run sends the flash no command, not even autoselect
@@ -703,7 +507,7 @@ def main() -> None:
             print("\n".join(f"{base:#07x}" for base in pairs) or "nothing to write")
             return
         try:
-            routine = Routine.load()
+            routine = Routine.load(symbols(ROUTINE_NAME))
         except OSError as error:
             raise Refused(f"no routine, which make bdm-routine builds: {error}") from error
     except (Refused, OSError) as error:

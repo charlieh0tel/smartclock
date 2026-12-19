@@ -817,7 +817,7 @@ them against the command table.
   tolerance messages call one `Primary oven voltage` (`0x23cb6`) --
   channel 5, which their test reads.
 - *The console.*  The diagnostic word table (`pforth/models.md`
-  counts it) has, among its words, `cal` where the Z3816A has `xcal`
+  counts it) has, among its words, `cal`, as the Z3816A has
   -- the same routine, printing
   `curr= %d efc= %.1f, sec remaining= %d` and `tempco = %f` and
   storing nothing (`0x1bf0c`) -- `doven`, `dmes_curv`, `pll_debug`,

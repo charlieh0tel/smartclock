@@ -37,6 +37,9 @@ The tests touch neither pod nor receiver.
 | `trial_image.py` | a bench trial's image: one word changed, the lane sums fixed |
 | `test_pod_target.py` | the pod adapter's tests, against a stand-in for the pod's module |
 | `test_flash.py` | the routine's, the host's and the command line's tests, on the model target |
+| `eeprom_board.toml` | the EEPROM tool's model board: flash, RAM and mc683xx's stock AT28C64B on CS9 |
+| `board_target.py` | the target interface on that board file, with an optional board time per BDM access |
+| `test_eeprom.py` | the EEPROM tool's tests, on that model target |
 
 ## Running it
 
@@ -355,3 +358,32 @@ any of the pod's exceptions: each method's pod calls, the access
 widths, each of the wait's outcomes (each entry, an unknown entry, the
 time-out with no `halt`, RESET low), and every pod exception from
 every call becoming a `TargetError`.
+
+## The EEPROM's model target
+
+`board_target.py` runs `eeprom_board.toml` through mc683xx's `Board`:
+an MC68331, a flash block on CSBOOT that nothing reads, 64 KiB of RAM on
+CS0, CS2 and CS3, and mc683xx-peripherals' stock `at28c64b` on CS9, the
+type every board file in `boards/` names for the EEPROM.  The stock
+part models, after its data sheet (`third_party/microchip/AT28C64B.pdf`):
+the bytes of a write cycle loaded while each follows the last within
+tBLC, then programmed for tWC on its own timer; a byte of another page
+dropped; every read meanwhile polling, I/O7 the complement of the last
+byte written and I/O6 toggling; writes while it programs not taken;
+and software data protection, under which a cycle programs nothing.
+It does not model chip erase, the extra 64 bytes, or hardware
+protection.  `write_cycle_us` (at most the data sheet's 10 ms) and
+`protected` are a target's parameters.
+
+A BDM access takes no board time unless `latency` says otherwise:
+then each memory access lets that much board time pass with the CPU in
+background mode, as a pod's round trips would, and a reset meanwhile
+is a `TargetError`.  mc683xx's reset SIMCR leaves FRZSW clear, so the
+watchdog counts through it.  The model's tests: the part read whole;
+a page's loads as one cycle, reads polling meanwhile; host loads split
+apart once a round trip is longer than tBLC, the second byte not taken;
+another page's byte dropped; a protected part programming nothing;
+and the watchdog resetting the CPU in background mode unless SYPCR is
+written.  The split is why the EEPROM tool does not write the part
+from the host.
+

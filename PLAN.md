@@ -1030,6 +1030,30 @@ firmware; a pod adapter (`pod_target.py`) drives the mc683xx pod,
 through which a bench trial on a 58503A passed on 2026-11-22.
 `tools/bdm/README.md`.
 
+### The EEPROM over BDM follows the firmware's own write
+
+`tools/bdm/eeprom_host.py` reads the EEPROM to a file and writes it
+from one, from a reset entry, whatever firmware the flash holds.  The
+firmware is the recipe: the tool sets CS9 and its pin as every image's
+start-up does, and writes with a routine in RAM that does what
+`eeprom_write_page` does, a page loaded, its last byte polled, the
+page compared, five tries, so that page loads meet the part's 150 us
+byte load time whatever the pod's round trips; reads are the pod's
+bulk reads.  The shared reset-entry session (`session.py`) is the
+flasher's, so the entry-state refusal, the SYPCR write and the routine
+calls are one code.  Before any write it saves the whole part to a new
+backup file and writes nothing unless that file was written; then it
+reads the whole part back.  A write may be limited to a range, or to a
+named record with its layout named, never guessed from the contents;
+the input is always the whole 8 KiB file.  Like the flasher it is a
+superuser's tool: it writes what it is given, shows the file's and the
+unit's serial numbers rather than comparing them, and leaves the CPU
+in background mode for the person to reset.  It does not turn off the
+part's software data protection, which no image turns on; a protected
+part's write fails and says where.  Proved on mc683xx's model with the
+stock AT28C64B only; only the 58503A's BDM header is checked, and no
+bench trial has been run.
+
 ### Passthrough runs a relay from the console's dictionary
 
 `smartclock-cli passthrough` reaches a closed unit's GPS engine by

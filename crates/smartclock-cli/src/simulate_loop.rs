@@ -72,7 +72,8 @@ pub(crate) struct SimulateLoopArgs {
     #[arg(long)]
     image: Option<String>,
     /// τ, seconds, in place of the image's; needed when it has more
-    /// than one.
+    /// than one.  The loop runs at it; `--estimate-aging` estimates at
+    /// the receiver's τ, `--estimate-tau`.
     #[arg(long)]
     tau: Option<f64>,
     /// G, fractional frequency an EFC count, in place of the image's;
@@ -174,6 +175,11 @@ pub(crate) struct SimulateLoopArgs {
     /// slope it finds at each update, centered on the update.
     #[arg(long, default_value_t = ESTIMATE_WINDOW, requires = "estimate_aging")]
     aging_window: u32,
+    /// τ, seconds, the receiver ran when it made the log, at whose gains
+    /// `--estimate-aging` runs the law backward.  By default the
+    /// image's when it has one, else `--tau`.
+    #[arg(long, requires = "estimate_aging")]
+    estimate_tau: Option<f64>,
 }
 
 /// An `AT:VALUE`: seconds and a number.
@@ -743,7 +749,8 @@ fn simulate(
 }
 
 /// What `--estimate-aging` finds in the log over the run, when it is
-/// given.
+/// given, at the receiver's τ: `--estimate-tau`, or the image's when it
+/// has one, or the loop's.
 fn estimate(
     args: &SimulateLoopArgs,
     log: Option<(&[Logged], f64)>,
@@ -752,6 +759,15 @@ fn estimate(
         return Ok(None);
     };
     let (tau, gain) = tau_and_gain(args)?;
+    let tau = match args.estimate_tau {
+        Some(tau) => tau,
+        None => image_constants(args)?
+            .and_then(|image| match values(&image, "tau")[..] {
+                [own] => Some(own),
+                _ => None,
+            })
+            .unwrap_or(tau),
+    };
     estimate_slopes(
         rows,
         from,
@@ -956,6 +972,7 @@ mod tests {
             replay: false,
             estimate_aging: false,
             aging_window: super::ESTIMATE_WINDOW,
+            estimate_tau: None,
         }
     }
 
@@ -1280,13 +1297,70 @@ mod tests {
 
     /// `--estimate-aging`'s estimates over a run from [`from`].
     fn estimated(rows: &[Logged], window: u32) -> Vec<Option<f64>> {
-        estimate(
-            &estimating(window),
-            Some((rows, f64::from(from_at(window)))),
-        )
-        .expect("estimates")
-        .expect("asked for")
-        .slopes
+        estimated_with(rows, &estimating(window), window)
+    }
+
+    /// [`estimated`], with `args`.
+    fn estimated_with(rows: &[Logged], args: &SimulateLoopArgs, window: u32) -> Vec<Option<f64>> {
+        estimate(args, Some((rows, f64::from(from_at(window)))))
+            .expect("estimates")
+            .expect("asked for")
+            .slopes
+    }
+
+    /// A τ other than [`TAU`], longer, so that its prefilter's warm-up
+    /// does not fit before [`from`].
+    const OTHER_TAU: f64 = 2000.0;
+
+    /// The estimate is at the image's τ whatever `--tau` the loop runs
+    /// at, and a replay at another τ starts where the image's warm-up
+    /// allows.
+    #[test]
+    fn the_estimate_is_at_the_image_s_tau_whatever_the_loop_s() {
+        let rows = logged_with(COEFFICIENT, |closed| {
+            closed.with_aging(FIT_B, FIT_C, UPTIME)
+        });
+        let own = estimated(&rows, ESTIMATE_WINDOW);
+        for tau in [TAU, OTHER_TAU] {
+            let args = SimulateLoopArgs {
+                tau: Some(tau),
+                ..estimating(ESTIMATE_WINDOW)
+            };
+            assert_eq!(
+                estimated_with(&rows, &args, ESTIMATE_WINDOW),
+                own,
+                "τ {tau}"
+            );
+            let replay = SimulateLoopArgs {
+                replay: true,
+                ..args
+            };
+            simulate(&replay, Some((&rows, f64::from(from()))))
+                .unwrap_or_else(|error| panic!("τ {tau}: {error}"));
+        }
+    }
+
+    /// With no image, or one of two τ, the estimate is at `--tau`, or
+    /// at `--estimate-tau` when it is given.
+    #[test]
+    fn the_estimate_is_at_tau_where_the_image_has_none_of_its_own() {
+        let rows = logged_with(COEFFICIENT, |closed| {
+            closed.with_aging(FIT_B, FIT_C, UPTIME)
+        });
+        let own = estimated(&rows, ESTIMATE_WINDOW);
+        for image in [None, Some("z3815a-4010".to_owned())] {
+            let at = |tau, estimate_tau| SimulateLoopArgs {
+                image: image.clone(),
+                tau: Some(tau),
+                gain: Some(GAIN),
+                estimate_tau,
+                ..estimating(ESTIMATE_WINDOW)
+            };
+            let estimated = |args| estimated_with(&rows, &args, ESTIMATE_WINDOW);
+            assert_eq!(estimated(at(TAU, None)), own, "{image:?}");
+            assert_eq!(estimated(at(OTHER_TAU, Some(TAU))), own, "{image:?}");
+            assert_ne!(estimated(at(OTHER_TAU, None)), own, "{image:?}");
+        }
     }
 
     /// The index in a logged run's updates of the `index`th estimate at

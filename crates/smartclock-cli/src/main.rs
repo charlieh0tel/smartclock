@@ -3,6 +3,7 @@
 //! Talks to the receiver directly.  `smartclockd` holds the serial port
 //! open once it exists, so it must be stopped before using this.
 
+use std::convert::Infallible;
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -36,8 +37,9 @@ use smartclock::console::Region;
 use smartclock::defaults::DAEMON;
 use smartclock::defaults::RUN_DIR;
 use smartclock::defaults::SENSORD;
+use smartclock::device::DIAGNOSTIC_LOG_LIMITS;
 use smartclock::device::Device;
-use smartclock::device::LOG_WRAP_CAPACITY;
+use smartclock::device::LogFullness;
 use smartclock::device::dialect_for;
 use smartclock::error::Error;
 use smartclock::parse;
@@ -1186,10 +1188,10 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
     show(
         "entries",
         device.log_count().map(|n| {
-            entries_text(
-                n,
-                n == LOG_WRAP_CAPACITY && device.log_wrap().unwrap_or(false),
-            )
+            let Ok(fullness) = DIAGNOSTIC_LOG_LIMITS.fullness(n, &id.model, |_| {
+                Ok::<_, Infallible>(device.log_wrap().ok())
+            });
+            entries_text(n, fullness)
         }),
     );
 }
@@ -1214,12 +1216,15 @@ fn time_label(scale: Option<&str>) -> String {
         .to_owned()
 }
 
-/// The `entries` line: a full log that overwrites says so.
-fn entries_text(count: i64, wrapping: bool) -> String {
-    if wrapping {
-        format!("{count}, full and overwriting")
-    } else {
-        count.to_string()
+/// The `entries` line: a full log says whether it records nothing more
+/// or overwrites its oldest entries, as the daemon says.
+fn entries_text(count: i64, fullness: LogFullness) -> String {
+    match fullness {
+        LogFullness::Open => count.to_string(),
+        LogFullness::Stopped => {
+            format!("{count}, full and recording nothing more until it is cleared")
+        }
+        LogFullness::Overwriting => format!("{count}, full and overwriting"),
     }
 }
 

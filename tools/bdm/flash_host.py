@@ -73,8 +73,10 @@ from session import (  # noqa: E402
     Result,
     Routine,
     Session,
+    UNKNOWN_STATE,
     csbar,
     csor,
+    differing_ranges,
     symbols,
 )
 from target import Target, TargetError, TargetTimeout  # noqa: E402
@@ -239,18 +241,6 @@ def plan(current: bytes, image: bytes) -> list[int]:
         for base in range(0, FLASH_SIZE, SECTOR_PAIR_SIZE)
         if current[base : base + SECTOR_PAIR_SIZE] != image[base : base + SECTOR_PAIR_SIZE]
     ]
-
-
-def differing_ranges(one: bytes, other: bytes) -> list[tuple[int, int]]:
-    """The ranges [start, end) where two images' bytes differ."""
-    ranges: list[tuple[int, int]] = []
-    for at, (a, b) in enumerate(zip(one, other, strict=True)):
-        if a != b:
-            if ranges and ranges[-1][1] == at:
-                ranges[-1] = (ranges[-1][0], at + 1)
-            else:
-                ranges.append((at, at + 1))
-    return ranges
 
 
 @dataclass
@@ -426,7 +416,6 @@ def flash(target: Target, image: bytes, options: Options | None = None, routine:
 
 # What a bench run ends in, said last: the host never resumes the CPU.
 STOPPED = "the CPU is stopped in background mode; the firmware has not run, and this tool does not run it"
-UNKNOWN_STATE = "the target failed: the CPU may be running; reset the unit into BDM before anything else"
 
 
 def arguments() -> argparse.Namespace:

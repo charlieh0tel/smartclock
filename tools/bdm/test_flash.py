@@ -439,7 +439,7 @@ class Trial(unittest.TestCase):
     def test_trial_plan(self):
         image = trial_image.trial(IMAGE_3704)
         flash_host.check_image(image)
-        self.assertEqual(flash_host.differing_ranges(IMAGE_3704, image)[0], (0x70000, 0x70002))
+        self.assertEqual(session.differing_ranges(IMAGE_3704, image)[0], (0x70000, 0x70002))
         self.assertEqual(flash_host.plan(IMAGE_3704, image), [0x70000, 0x78000])
         self.assertEqual(flash_host.plan(IMAGE_3704, trial_image.trial(IMAGE_3704, 0x8000)), [0x8000])
 

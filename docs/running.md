@@ -382,7 +382,8 @@ Before sending a clear the daemon notes in the database that it is
 going out, and syncs that note and every entry before it to disk, so
 neither a daemon restart nor a host power loss after that point loses
 or duplicates an entry.  `smartclock-cli diagnose` says on its entries line
-when the log is full and overwriting.
+when the log is full, and whether it is overwriting or records nothing
+more, by the daemon's rule above.
 
 The reset-cause log is cleared the same way, after every copy that
 left more than its "Log cleared" entry, so in practice after each warm

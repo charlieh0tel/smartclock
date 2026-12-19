@@ -1291,6 +1291,10 @@ What the log must hold, and what its rows do to the estimate:
   half the window's updates; with fewer, as across a gap, there is
   none, and a replay stops there.  The row before a gap can stand for
   the update after it, whose d is then missed from the window's mean.
+- The log's start is such a break.  A run needs the prefilter's
+  warm-up and half the window of log before `--from`; with less, its
+  first updates have no estimate, and a replay stops, naming the
+  warm-up rather than a gap.
 - `oven_tempco` is required: the estimate needs the receiver's c, not
   `--tc-coefficient`'s.  A wrong c, or an s off from the receiver's,
   moves B + I and so the estimate, by 270/N times the change of the

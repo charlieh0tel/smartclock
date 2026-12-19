@@ -508,12 +508,23 @@ struct Rebuilt {
     warm: bool,
 }
 
+/// Why `--estimate-aging` has no estimate at an update: too few of the
+/// window's updates have one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shortfall {
+    /// The log starts too close before the update for the prefilter's
+    /// warm-up: it has no gap until the window's end, and a run needs
+    /// `lead` seconds of it before `--from`.
+    WarmUp { lead: u32 },
+    /// A row missing or out of the normal loop near the update.
+    Gap,
+}
+
 /// What `--estimate-aging` finds in the log over a run.
 #[derive(Debug, Clone)]
 struct AgingEstimate {
-    /// d at each update, counts a window, or nothing where the log is
-    /// too thin.
-    slopes: Vec<Option<f64>>,
+    /// d at each update, counts a window, or why the log has none.
+    slopes: Vec<Result<f64, Shortfall>>,
     /// f at the run's start, as the estimate rebuilt it.
     filtered: Option<f64>,
     /// s at the run's start, as the estimate rebuilt it.
@@ -546,6 +557,7 @@ fn estimate_slopes(
     let lead = warm_up + half + 1;
     let block = f64::from(BLOCK_SECONDS);
     let start = from - f64::from(lead) * block;
+    let first_row = rows.first().map_or(f64::INFINITY, |row| row.at);
     let mut stretch: u32 = 0;
     let rebuilt: Vec<Option<Rebuilt>> = walk(
         rows,
@@ -589,6 +601,14 @@ fn estimate_slopes(
                 .then(|| gains.applied_slope(before.held, after.held, after.filtered))
         })
         .collect();
+    // The first update of the walk at or after the log's first row that
+    // has no row in the normal loop, or the walk's end.
+    let first_gap = rebuilt
+        .iter()
+        .zip(0_u32..)
+        .position(|(seen, index)| seen.is_none() && start + f64::from(index) * block >= first_row)
+        .unwrap_or(rebuilt.len());
+    let shortfall_lead = lead * BLOCK_SECONDS;
     let (lead, half) = (lead as usize, half as usize);
     let slopes = (0..updates as usize)
         .map(|update| {
@@ -600,7 +620,15 @@ fn estimate_slopes(
                 .collect();
             #[expect(clippy::cast_precision_loss, reason = "a few hundred updates")]
             let mean = found.iter().sum::<f64>() / found.len() as f64;
-            (found.len() > half).then_some(mean)
+            if found.len() > half {
+                Ok(mean)
+            } else if center + half + 1 < first_gap {
+                Err(Shortfall::WarmUp {
+                    lead: shortfall_lead,
+                })
+            } else {
+                Err(Shortfall::Gap)
+            }
         })
         .collect();
     let at_start = rebuilt[lead];
@@ -729,14 +757,20 @@ fn simulate(
     (0..args.seconds / BLOCK_SECONDS)
         .map(|block| {
             if let Some(estimate) = &estimate {
-                let slope = estimate.slopes[block as usize].with_context(|| {
-                    format!(
-                        "no estimate of the aging slope at second {} of the replay: the log has \
-                         fewer than half the updates within half of --aging-window of it, as \
-                         near a gap, which the replay cannot cross",
-                        (block + 1) * BLOCK_SECONDS
-                    )
-                })?;
+                let second = (block + 1) * BLOCK_SECONDS;
+                let slope = match estimate.slopes[block as usize] {
+                    Ok(slope) => slope,
+                    Err(Shortfall::WarmUp { lead }) => bail!(
+                        "no estimate of the aging slope at second {second} of the replay: the \
+                         log starts too close before --from for the estimate's warm-up, which \
+                         needs {lead} s of the log before --from"
+                    ),
+                    Err(Shortfall::Gap) => bail!(
+                        "no estimate of the aging slope at second {second} of the replay: the \
+                         log has fewer than half the updates within half of --aging-window of \
+                         it, as near a gap, which the replay cannot cross"
+                    ),
+                };
                 closed.hold_slope(slope);
             }
             let update = step(&mut closed, &disturbances, replay, following, block)?;
@@ -900,7 +934,7 @@ pub(crate) fn run(args: &SimulateLoopArgs) -> Result<()> {
             )?;
         }
         if let Some(estimates) = &estimates {
-            write!(out, "\t{}", cell(estimates[index].map(per_day), 6))?;
+            write!(out, "\t{}", cell(estimates[index].ok().map(per_day), 6))?;
         }
         writeln!(out)?;
     }
@@ -1306,6 +1340,9 @@ mod tests {
             .expect("estimates")
             .expect("asked for")
             .slopes
+            .into_iter()
+            .map(Result::ok)
+            .collect()
     }
 
     /// A τ other than [`TAU`], longer, so that its prefilter's warm-up
@@ -1575,6 +1612,28 @@ mod tests {
         assert!(after > 0);
         let error = replay_estimating(&rows, None, ESTIMATE_WINDOW).expect_err("a gap");
         assert!(error.to_string().contains("gap"), "{error}");
+        assert!(!error.to_string().contains("warm-up"), "{error}");
+    }
+
+    /// A log that starts too close before `--from` for the estimate's
+    /// warm-up stops a replay with that as the cause, not a gap.
+    #[test]
+    fn the_estimate_names_the_warm_up_at_the_log_s_start() {
+        let late = from();
+        let rows: Vec<Logged> =
+            logged_with(COEFFICIENT, |closed| closed.with_aging(FIT_B, 0.0, UPTIME))
+                .into_iter()
+                .filter(|row| row.at >= f64::from(late))
+                .collect();
+        let error = replay_estimating(&rows, None, ESTIMATE_WINDOW)
+            .expect_err("too little log before --from");
+        let message = error.to_string();
+        assert!(message.contains("warm-up"), "{message}");
+        assert!(
+            message.contains(&format!("needs {} s", from())),
+            "{message}"
+        );
+        assert!(!message.contains("gap"), "{message}");
     }
 
     /// d beyond ±M is applied at M, and the estimate finds M.

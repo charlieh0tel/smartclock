@@ -640,12 +640,13 @@ emulate:
 		--eeprom-dump third_party/firmware/images/eeprom/z3805a-3625A01487-eeprom.bin \
 		$(if $(HOST),--host $(HOST))
 
-# The 58503A's flash programmer over BDM (tools/bdm/README.md):
-# bdm-routine assembles the CPU32 routine into target/bdm, with its
-# symbols and listing; test-bdm tests the pod adapter against a stand-in
-# for the pod's module, then assembles the routine and runs it, and the
-# host that drives it, on mc683xx's MC68331 with a model of the board's
-# flash.  They need the m68k binutils and uv; neither is part of ci.
+# The 58503A's flash programmer and the EEPROM tool over BDM
+# (tools/bdm/README.md): bdm-routine assembles the CPU32 routines into
+# target/bdm, with their symbols and listings; test-bdm tests the pod
+# adapter against a stand-in for the pod's module, then assembles the
+# routines and runs them, and the hosts that drive them, on mc683xx's
+# MC68331 with a model of the board's flash, and with mc683xx's stock
+# AT28C64B.  They need the m68k binutils and uv; neither is part of ci.
 .PHONY: bdm-routine test-bdm
 bdm-routine:
 	python3 -I tools/bdm/build_routine.py
@@ -653,6 +654,7 @@ bdm-routine:
 test-bdm:
 	python3 -I tools/bdm/test_pod_target.py
 	uv run -q tools/bdm/test_flash.py
+	uv run -q tools/bdm/test_eeprom.py
 
 # smartclock-cli passthrough's relay, a CPU32 word the CLI defines in
 # the pForth console: relay-code assembles relay.s into the relay.bin

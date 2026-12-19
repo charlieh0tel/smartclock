@@ -1,0 +1,39 @@
+# The board the EEPROM tool's tests run on (tools/bdm/README.md, "The
+# EEPROM's model target"): an MC68331 with the parts a reset entry and
+# the EEPROM tool reach, wired as every SmartClock board file wires them
+# (boards/58503a.toml and the others), and nothing else.  The flash is
+# only a block on CSBOOT that nothing reads; the tool never touches it.
+
+version = 1
+
+[board]
+name = "bdm-eeprom"
+title = "EEPROM tool test board: flash, RAM and an AT28C64B"
+
+[chip]
+type = "mc68331"
+reference_hz = 32768                                      # as boards/58503a.toml
+
+[[memory]]
+name = "flash"
+size = 0x80000                                            # as boards/58503a.toml's two halves
+attach = [
+  { select = "CSBOOT", role = "read" },                   # a reset's CSBOOT, 1 MiB from 0
+]
+
+[[memory]]
+name = "ram"
+size = 0x10000                                            # as boards/58503a.toml
+writable = true
+attach = [
+  { select = "CS0", role = "read" },
+  { select = "CS2", role = "write", lane = "upper" },
+  { select = "CS3", role = "write", lane = "lower" },
+]
+
+[[peripheral]]
+name = "eeprom"
+type = "at28c64b"                                         # mc683xx-peripherals' stock model
+attach = [
+  { select = "CS9", lines = 13 },                         # as every board file
+]

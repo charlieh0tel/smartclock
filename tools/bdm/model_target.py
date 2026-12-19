@@ -87,25 +87,11 @@ class ResetWatch:
             self.stop.request()
 
 
-class ModelTarget:
-    """The board above as a Target."""
+class ChipTarget:
+    """A Target's memory methods on an mc683xx chip's bus_read and
+    bus_write, chip: the blocks as word accesses."""
 
-    def __init__(self, flash: BoardFlash, bus_errors: frozenset[int] = frozenset()):
-        builder = mc683xx.Builder()
-        self.flash = flash
-        self.peripheral = FlashPeripheral(flash, bus_errors)
-        builder.peripheral(self.peripheral, FLASH_PINS)
-        self.ram = builder.memory(bytes(RAM_SIZE), RAM_PINS)
-        self.stop = builder.stop_request()
-        self.watch = ResetWatch(self.stop)
-        builder.unwired_peripheral(self.watch)
-        self.chip = builder.build()
-        self.runs = 0
-
-    def reset_into_bdm(self) -> None:
-        self.chip.reset_with_breakpoint()
-        if self.chip.background is None:
-            raise TargetError("not in background mode after a reset with BKPT held")
+    chip: mc683xx.Mc68331 | mc683xx.BoardChip
 
     def access(self, action, *arguments):
         try:
@@ -142,6 +128,27 @@ class ModelTarget:
 
     def write_register(self, name: str, value: int) -> None:
         self.chip.write_register(name, value)
+
+
+class ModelTarget(ChipTarget):
+    """The board above as a Target."""
+
+    def __init__(self, flash: BoardFlash, bus_errors: frozenset[int] = frozenset()):
+        builder = mc683xx.Builder()
+        self.flash = flash
+        self.peripheral = FlashPeripheral(flash, bus_errors)
+        builder.peripheral(self.peripheral, FLASH_PINS)
+        self.ram = builder.memory(bytes(RAM_SIZE), RAM_PINS)
+        self.stop = builder.stop_request()
+        self.watch = ResetWatch(self.stop)
+        builder.unwired_peripheral(self.watch)
+        self.chip = builder.build()
+        self.runs = 0
+
+    def reset_into_bdm(self) -> None:
+        self.chip.reset_with_breakpoint()
+        if self.chip.background is None:
+            raise TargetError("not in background mode after a reset with BKPT held")
 
     def go(self) -> None:
         if self.chip.background is None:

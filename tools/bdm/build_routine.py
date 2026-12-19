@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 FOLDER = HERE.parents[1] / "target" / "bdm"
 TOOLS = "m68k-linux-gnu-"
 # The routines here, each NAME.S.
-ROUTINES = ("flash_routine",)
+ROUTINES = ("flash_routine", "eeprom_routine")
 # The labels the host enters by: its PC, and every vector's.
 ENTRY, EXCEPTION, END = "entry", "exception", "routine_end"
 # nm's types: a local label in .text, an absolute symbol (.equ).

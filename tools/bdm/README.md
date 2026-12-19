@@ -37,6 +37,8 @@ The tests touch neither pod nor receiver.
 | `trial_image.py` | a bench trial's image: one word changed, the lane sums fixed |
 | `test_pod_target.py` | the pod adapter's tests, against a stand-in for the pod's module |
 | `test_flash.py` | the routine's, the host's and the command line's tests, on the model target |
+| `eeprom_routine.S` | the EEPROM's writer, CPU32 assembly; its interface in its header |
+| `eeprom_host.py` | the EEPROM tool's session: the selects, the part read, the routine's write |
 | `eeprom_board.toml` | the EEPROM tool's model board: flash, RAM and mc683xx's stock AT28C64B on CS9 |
 | `board_target.py` | the target interface on that board file, with an optional board time per BDM access |
 | `test_eeprom.py` | the EEPROM tool's tests, on that model target |
@@ -358,6 +360,58 @@ any of the pod's exceptions: each method's pod calls, the access
 widths, each of the wait's outcomes (each entry, an unknown entry, the
 time-out with no `halt`, RESET low), and every pod exception from
 every call becoming a `TargetError`.
+
+## The EEPROM tool
+
+Reads and writes the receiver's EEPROM, the AT28C64B on chip select 9
+(`docs/firmware/storage.md`, "The EEPROM's map"), over BDM from a reset
+entry, whatever firmware the flash holds: nothing of the firmware runs,
+so the tool does what its start-up would have.
+
+**The set-up** (`EepromSession.set_up`), each write read back: the
+session's reset entry and entry-state check, SYPCR as the flasher
+writes it, the watchdog off; CSPAR0's CS0, CS2 and CS3 fields 16-bit
+selects and CSPAR1's CS9 field an 8-bit select, the rest of both
+registers as read; the RAM's selects, CS0, CS2 and CS3, as every
+image's boot code writes them; and CS9, CSBAR9 `0x4001` and CSOR9
+`0x78f0`, 8 KiB at `0x400000`, both bytes, read and write, three wait
+states, as every image's start-up writes it
+(`docs/firmware/chip-selects.md`; the 58503A 3704's boot code at
+`0x608` and `0x610`).  No flash select is written: CSBOOT's reset block
+reaches neither the RAM nor the part.  A read is the pod's bulk read;
+the routine is loaded only to write.
+
+**The routine**, `eeprom_routine.S`, writes as the firmware's
+`eeprom_write_page` does (`third_party/firmware/rewritten/common/eeprom.c`):
+a page's bytes loaded one after another, then its last byte polled
+until it reads back, then the page compared, and all of it tried again
+on a mismatch, five tries, the firmware's `EEPROM_TRIES`.  It takes a
+run of bytes anywhere in the part and splits it at the part's 64-byte
+pages, so a run that starts or ends inside a page loads only its own
+bytes there, which are all the part programs (AT28C64B, 6.3).  Unlike
+the firmware it skips a page that already holds its data, and it
+bounds the poll by the host's limit rather than a count of its own:
+the host's limit lasts at least tBLC and tWC at their most, 150 us and
+10 ms (Table 6-4), from the least time a poll can take, one read with
+CS9's three wait states.  A page that does not compare after the last
+try ends the call: `STATUS_MISMATCH` if the part is idle, or
+`STATUS_TIMEOUT` if two reads' toggle bits differ, the part still
+programming (6.5), with the first byte that differs, what it read and
+what was expected.  It sends no software data protection sequence; a
+protected part takes nothing, and the call ends in `STATUS_MISMATCH`.
+The interrupt mask, the exception table and the watchdog are as for
+the flash's routine; there is no `finish` to undo.
+
+Its tests, on the model target: built position independent; its part,
+page and tries the firmware's; the whole part written, at a short tWC
+and at the data sheet's 10 ms with the host's own poll limit; runs
+across page boundaries, with partial first and last pages and the
+part's first and last byte; equal pages skipped; a retry after a
+failed compare, one byte loaded wrong on the first try; a write that
+never takes, on a protected part, after all five tries; the poll
+limit spent with the part still programming; bad arguments; a bus
+error returning through the vector table; and the poll's and a step's
+clock bounds held to mc683xx's clocks.
 
 ## The EEPROM's model target
 

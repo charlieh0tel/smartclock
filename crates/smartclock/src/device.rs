@@ -417,7 +417,7 @@ pub const LOG_WRAP_CAPACITY: i64 = 222;
 /// whose `log_append` returns at once when full
 /// (`third_party/firmware/rewritten/58503a-3704/log.c` 31, 286-288;
 /// `third_party/firmware/rewritten/z3816a-4001/log.c` 18, 295-297).
-pub const LOG_NEVER_WRAPS_MODELS: [&str; 2] = ["58503A", "Z3816A"];
+const LOG_NEVER_WRAPS_MODELS: [&str; 2] = ["58503A", "Z3816A"];
 
 /// The most entries the diagnostic log holds on the Z3801A 3543, the
 /// Z3805A 3543B and the Z3809A prototype's `ITAL_R_06`, whose `log_append`
@@ -432,6 +432,89 @@ pub const LOG_3543_CAPACITY: i64 = 225;
 /// (`third_party/firmware/rewritten/58503a-3704/log.c`,
 /// `reset_record_write`; `eeprom_reset_records`, 32 records).
 pub const RESET_LOG_CAPACITY: i64 = 32;
+
+/// Whether one of the receiver's logs is full, as far as can be told.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogFullness {
+    /// Not full, or not known to be.
+    Open,
+    /// Full, and recording nothing more until it is cleared.
+    Stopped,
+    /// Full and overwriting its oldest entries.
+    Overwriting,
+}
+
+/// The counts at which one of the receiver's logs is full, and how to
+/// tell then whether it overwrites its oldest entries.
+#[derive(Debug, Clone, Copy)]
+pub struct LogLimits {
+    /// A count at which it is full, records nothing more and never
+    /// wraps; `None` for a log with no such count.
+    pub capacity: Option<i64>,
+    /// How to tell whether it overwrites its oldest entry once full, on
+    /// the models that can; `None` for a log that never does.
+    pub wrap: Option<WrapLimits>,
+}
+
+/// When a log that can wrap is full, and how to ask whether it does.
+#[derive(Debug, Clone, Copy)]
+pub struct WrapLimits {
+    /// Asks whether a full log overwrites its oldest entry.
+    pub query: CommandId,
+    /// The most entries the log holds on every image with the query.
+    pub capacity: i64,
+    /// The models whose log holds `capacity` entries with no setting
+    /// to ask: there it is full at `capacity`, and records nothing more.
+    pub never_wraps: &'static [&'static str],
+}
+
+/// The diagnostic log's limits.
+pub const DIAGNOSTIC_LOG_LIMITS: LogLimits = LogLimits {
+    capacity: Some(LOG_3543_CAPACITY),
+    wrap: Some(WrapLimits {
+        query: CommandId::LogWrap,
+        capacity: LOG_WRAP_CAPACITY,
+        never_wraps: &LOG_NEVER_WRAPS_MODELS,
+    }),
+};
+
+impl LogLimits {
+    /// Whether a log holding `count` entries on a receiver of `model`
+    /// is full, and if so whether it is overwriting its oldest.
+    /// `wrapping` asks the receiver's wrap setting with the query it
+    /// is given, `None` where it has none or will not say; it is called
+    /// only for a log at the capacity of the images that have the
+    /// setting, on a model that may.  Full with wrapping off, a log records nothing more
+    /// (`third_party/firmware/rewritten/58503b-1.01.04/log.c` 460).
+    pub fn fullness<E>(
+        &self,
+        count: i64,
+        model: &str,
+        wrapping: impl FnOnce(CommandId) -> std::result::Result<Option<bool>, E>,
+    ) -> std::result::Result<LogFullness, E> {
+        if self.capacity == Some(count) {
+            return Ok(LogFullness::Stopped);
+        }
+        let Some(wrap) = self.wrap else {
+            return Ok(LogFullness::Open);
+        };
+        if count != wrap.capacity {
+            return Ok(LogFullness::Open);
+        }
+        if wrap
+            .never_wraps
+            .iter()
+            .any(|m| m.eq_ignore_ascii_case(model))
+        {
+            return Ok(LogFullness::Stopped);
+        }
+        Ok(match wrapping(wrap.query)? {
+            Some(true) => LogFullness::Overwriting,
+            Some(false) => LogFullness::Stopped,
+            None => LogFullness::Open,
+        })
+    }
+}
 
 /// How `dialect` spells `id` for a `model`, if that model is asked it
 /// at all (`asked`).
@@ -791,6 +874,10 @@ mod tests {
     use crate::command::CommandId;
     use crate::snapshot::Tier;
 
+    use super::DIAGNOSTIC_LOG_LIMITS;
+    use super::LOG_3543_CAPACITY;
+    use super::LOG_WRAP_CAPACITY;
+    use super::LogFullness;
     use super::asked;
     use super::datum_for;
     use super::dialect_for;
@@ -798,6 +885,58 @@ mod tests {
     use crate::command::COMPLETE_MODELS;
     use crate::command::Dialect;
     use crate::types::Datum;
+
+    /// The diagnostic log's fullness at `count` on `model`, with the
+    /// wrap setting answering `setting`, and whether it was asked.
+    fn diagnostic_fullness(count: i64, model: &str, setting: Option<bool>) -> (LogFullness, bool) {
+        let mut asked = false;
+        let fullness = DIAGNOSTIC_LOG_LIMITS
+            .fullness(count, model, |_| {
+                asked = true;
+                Ok::<_, ()>(setting)
+            })
+            .expect("infallible");
+        (fullness, asked)
+    }
+
+    #[test]
+    fn a_diagnostic_log_below_capacity_is_open_and_not_asked() {
+        let below = LOG_WRAP_CAPACITY - 1;
+        assert_eq!(
+            diagnostic_fullness(below, "58503B", Some(true)),
+            (LogFullness::Open, false)
+        );
+        assert_eq!(
+            diagnostic_fullness(below, "58503A", Some(true)),
+            (LogFullness::Open, false)
+        );
+    }
+
+    #[test]
+    fn a_diagnostic_log_at_the_3543_capacity_has_stopped() {
+        assert_eq!(
+            diagnostic_fullness(LOG_3543_CAPACITY, "Z3801A", Some(true)),
+            (LogFullness::Stopped, false)
+        );
+    }
+
+    #[test]
+    fn a_full_log_that_never_wraps_has_stopped_unasked() {
+        for model in ["58503A", "z3816a"] {
+            assert_eq!(
+                diagnostic_fullness(LOG_WRAP_CAPACITY, model, Some(true)),
+                (LogFullness::Stopped, false)
+            );
+        }
+    }
+
+    #[test]
+    fn a_full_log_is_as_its_wrap_setting_says() {
+        let full = |setting| diagnostic_fullness(LOG_WRAP_CAPACITY, "58503B", setting);
+        assert_eq!(full(Some(true)), (LogFullness::Overwriting, true));
+        assert_eq!(full(Some(false)), (LogFullness::Stopped, true));
+        assert_eq!(full(None), (LogFullness::Open, true));
+    }
 
     #[test]
     fn an_audited_model_is_asked_only_what_its_lists_name() {

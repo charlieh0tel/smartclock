@@ -12,6 +12,7 @@ use simulator::simulating;
 use simulator::simulating_endless;
 use simulator::simulator;
 use simulator::text;
+use smartclock::device::LOG_3543_CAPACITY;
 use smartclock::device::LOG_WRAP_CAPACITY;
 use smartclock_sim::receiver::Receiver;
 
@@ -112,6 +113,10 @@ fn probe_skips_a_query_too_long_for_one_exchange() {
 /// A query that asks a log whether it overwrites.
 const WRAP: &str = ":DIAGnostic:LOG:WRAP?";
 
+/// What the `entries` line adds to the count of a full log that
+/// records nothing more.
+const STOPPED: &str = ", full and recording nothing more until it is cleared";
+
 /// A receiver whose table lists the wrap query, answering `wrap`.
 fn wrap_receiver(wrap: bool) -> Receiver {
     let mut receiver = Receiver::default();
@@ -144,8 +149,33 @@ fn diagnose_says_a_full_log_that_overwrites_is_not_copied() {
 }
 
 #[test]
-fn diagnose_prints_the_plain_count_of_a_full_log_that_stops() {
-    assert_eq!(entries_line(wrap_receiver(false)), ("222".to_owned(), true));
+fn diagnose_says_a_full_log_that_does_not_overwrite_has_stopped() {
+    assert_eq!(
+        entries_line(wrap_receiver(false)),
+        (format!("222{STOPPED}"), true)
+    );
+}
+
+#[test]
+fn diagnose_says_a_full_log_that_never_wraps_has_stopped_without_asking() {
+    for identity in [
+        "HEWLETT-PACKARD,58503A,0000A00000,3704-C",
+        "HEWLETT-PACKARD,Z3816A,0000A00000,4001-A",
+    ] {
+        let mut receiver = Receiver::default();
+        receiver.identity = identity.to_owned();
+        receiver.log_wrap = Some(true);
+        assert_eq!(receiver.log_entries(), LOG_WRAP_CAPACITY);
+        assert_eq!(entries_line(receiver), (format!("222{STOPPED}"), false));
+    }
+}
+
+#[test]
+fn diagnose_says_a_log_at_the_3543_capacity_has_stopped() {
+    let mut receiver = Receiver::z3801a();
+    receiver.log_capacity = LOG_3543_CAPACITY;
+    receiver.refill_log();
+    assert_eq!(entries_line(receiver), (format!("225{STOPPED}"), false));
 }
 
 #[test]
@@ -168,7 +198,7 @@ fn diagnose_prints_the_plain_count_when_the_receiver_refuses_the_query() {
 
 #[test]
 fn diagnose_does_not_ask_a_model_whose_firmware_lacks_the_query() {
-    let mut receiver = Receiver::default();
+    let mut receiver = Receiver::z3801a();
     receiver.log_wrap = Some(true);
     assert_eq!(receiver.log_entries(), LOG_WRAP_CAPACITY);
     assert_eq!(entries_line(receiver), ("222".to_owned(), false));

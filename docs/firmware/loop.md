@@ -500,17 +500,32 @@ the oscillator current -- in EFC units per unit of that channel,
 nominally 250 -- applied all the time; it is not a coefficient on
 temperature and is not learned while locked.
 
-The console word `xcal` (`0x2bf78`) measures it.  Given a number of
+The console word `cal` (`0x2bf78`) measures it.  Given a number of
 seconds, it prints `curr= %d efc= %.1f, sec remaining= %d` (`0x2c7db`)
-every ten seconds for that long -- the raw current from the ADC
-(`adc_read`, the reading shifted right by two) and the EFC in
-force at `0x10285e` -- then `now do a least square line fit to
-data...` and `tempco = %f` (`0x2c803`, `0x2c82f`), the slope of EFC on
-current times 0.98039, 250/255 (the image's float `0x3f7afafb`).  It
-stores nothing; the value is entered afterwards with the SCPI command.
-`cal` in the 58503A 3704, Z3801A 3543 and Z3805A 3543B is the same
-routine with the same factor (`diag_cal` in each one's rewritten
-`console.c`).
+every ten seconds for that long -- the raw count from the ADC
+(`adc_read`, the reading shifted right by two), unscaled and
+unfiltered, and u, the EFC in force at `0x10285e`, c·s included --
+then `now do a least square line fit to data...` and `tempco = %f`
+(`0x2c803`, `0x2c82f`), the least-squares slope of u on the count
+times 0.98039 (the image's float `0x3f7afafb`, 250/255).  It stores
+nothing; the value is entered afterwards with the SCPI command.
+
+While the loop holds the frequency, u follows what the oscillator
+needs whatever c is, so to cancel a measured slope m of u on s, store
+m itself: the c·s term then carries the current's effect and I stays
+still.  s is the count times the channel's scale, 250/255 (the
+Z3816A's 4.489), so the slope on the count is m times that scale, and
+`cal` multiplies by 250/255 where converting to s divides by the
+scale.  The figure it prints is (250/255)², 0.961, times the
+coefficient the loop needs, and in the Z3816A 4.489 × 250/255, 4.401,
+times it.  The factor is HP's error, not a unit: it is the current
+channels' own scale from a count (`health-monitor.md`, "The
+conversions"), applied to a slope per count, which wants its inverse;
+and the Z3816A, whose oscillator current is scaled by 4.489,
+kept it.  `cal` in the 58503A 3704, Z3801A 3543 and Z3805A 3543B is
+the same routine with the same factor (`diag_cal` in each one's
+rewritten `console.c`), as it is in the Z3809A prototype, whose
+current is scaled by 250/255 too.
 
 The 58503A images 3633 and 3704 apply the same term (`console.md`, "The
 58503A image"), and the bench 58503A does: setting the coefficient to 0
@@ -936,8 +951,10 @@ a warm start to the loop's next restart.  The loop takes G from
 EFC in force u (`efc_gain_from_calibration`).
 
 Channel names differ: every image's are in `health-monitor.md`.
-The console word `xcal` is in the Z3816A only, and its `tempco = `
-message in all but the Z3815A and 58503B.
+The console word `cal` and its `tempco = ` message are in the images
+`pforth/models.md` marks it in, the Z3816A's among them; the string
+`xcal` in that image is the low byte of its table entry's code address,
+`0x2bf78`, followed by the name.
 
 <!-- address_tables.py pll_normal interval_next_reading efc_clamp clock_check_against_gps aging_fit_collect retained_block_defaults retained_block initial_loop_time max_loop_time initial_loop_time_done max_loop_time_done scpi_param_DIAGnostic_ROSCillator_LTIMe_INIT scpi_param_DIAGnostic_ROSCillator_LTIMe_MAX system_defaults_init system_init efc_oscillators efc_calibration_types oscillator_type oscillator_type_read oscillator_type_most efc_calibration_defaults efc_calibration_read scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_DADC efc_gain_from_calibration efc_calibration_measure efc_calibration_fit_linear measured_uncertainty_update measured_uncertainty_compute kenneth_measured_get efc_gain_set pll_init pll_restart efc_compensation pllp_task -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |

@@ -46,6 +46,7 @@ writes it from one, the same way and from the same kind of reset entry
 | `eeprom_board.toml` | the EEPROM tool's model board: flash, RAM and mc683xx's stock AT28C64B on CS9 |
 | `board_target.py` | the target interface on that board file, with an optional board time per BDM access |
 | `test_eeprom.py` | the EEPROM tool's tests, on that model target |
+| `test_eeprom_emulator.py` | the EEPROM tool held to HP's firmware in smartclock-emu ("Against the firmware") |
 | `eeprom_command.py` | the EEPROM tool's command line run in-process on a target the caller holds, for the tests |
 
 ## Running it
@@ -53,6 +54,7 @@ writes it from one, the same way and from the same kind of reset entry
 ```
 make bdm-routine     # every routine: target/bdm/NAME.{bin,json,lst}
 make test-bdm        # the pod adapter's tests; assembles the routines, then the tests on the model targets
+make test-bdm-emulator  # the EEPROM tool against HP's firmware in smartclock-emu ("Against the firmware")
 python3 -I tools/bdm/flash_host.py --plan CURRENT.bin IMAGE.bin
 ```
 
@@ -459,7 +461,8 @@ every model.  But only the 58503A's BDM header, J12, has been checked
 (`docs/58503a-bdm.md`), and the AT28C64B has been seen only on the
 58503A's and the Z3805A's boards (`docs/hardware-investigations.md`,
 item 22).  No bench trial has been run: the tool is proved on the
-model target only.
+model target only, and its bytes against the firmware in the emulator
+("Against the firmware").
 
 Its tests, on the model target: built position independent; its part,
 page and tries the firmware's; the whole part written, at a short tWC
@@ -483,6 +486,41 @@ backup cannot be written; the default backup's name; a write that
 does not take, reported with its address and the backup; a byte
 changed after the routine's compare, found by the read-back; and the
 refusals before any target.
+
+## Against the firmware
+
+The model target shows the tool writes and reads the part; it does not
+show that HP's firmware takes what it wrote.  `make test-bdm-emulator`
+(`test_eeprom_emulator.py`) shows it without BDM in the emulator, for
+the 58503A 3704 and the Z3801A 3543, one image of each layout, every
+emulator run a script under `--deterministic` (`docs/emulator.md`,
+"Scripts"):
+
+1. The firmware writes an image: booted on its bench unit's dump, it is
+   given two settings `nv_save` keeps, the elevation mask and the
+   antenna delay, and power-cycled, which it logs.  The test checks the
+   NV register and the event log changed.
+2. The tool writes that image to the model target, from an erased part
+   and from another unit's image, and reads the part back: the
+   read-back is the image, byte for byte.
+3. The firmware boots on the read-back: `*IDN?`, `:SYSTem:ERRor?`, the
+   two settings and `:DIAGnostic:LOG:READ:ALL?` give exactly what a
+   boot on the image gives, the transcripts equal, no error, the
+   settings step 1's.  A copy with one byte of the slot step 1 saved
+   inverted boots otherwise: the settings defaulted and the log
+   cleared.
+4. The tool writes only the image's `nv` region over another unit's,
+   the dump with another serial number booted with other settings and
+   its log cleared: the part outside `nv` is the other unit's, and the
+   firmware boots with step 1's settings and the other unit's serial
+   number and log.
+
+The emulator's EEPROM is its stock AT28C64B too (`docs/emulator.md`,
+"The EEPROM"), but no file passes between the two models but the
+tool's: the emulator writes its working file, the tool reads it as its
+input, and the emulator boots on the tool's output.  It needs the
+emulator built and what `make test-bdm` needs, so CI does not run it,
+as it does not run `make test-bdm`.
 
 ## The EEPROM's model target
 

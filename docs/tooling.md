@@ -25,7 +25,7 @@ stop it before using one of these directly.
 | Tool | What it is |
 | ---- | ---------- |
 | `tools/bdm/` | programs a 58503A's flash over the CPU's background debug mode, with a routine the host loads into RAM and calls; tested on mc683xx's MC68331, its pod adapter against a stand-in for the pod; run on a 58503A through the pod once, a bench trial on 2026-11-22 (`make test-bdm`; [`README.md`](../tools/bdm/README.md); [`records/bdm-bench-trial.md`](records/bdm-bench-trial.md)) |
-| `tools/bdm/eeprom_host.py` | reads a receiver's EEPROM to a file and writes it from one over BDM, from a reset entry, with a routine the host loads into RAM and calls; a backup of the whole part before any write; tested on mc683xx's MC68331 with its stock AT28C64B only, no bench trial (`make test-bdm`; [`README.md`](../tools/bdm/README.md), "The EEPROM tool") |
+| `tools/bdm/eeprom_host.py` | reads a receiver's EEPROM to a file and writes it from one over BDM, from a reset entry, with a routine the host loads into RAM and calls; a backup of the whole part before any write; tested on mc683xx's MC68331 with its stock AT28C64B only, and its bytes against HP's firmware in the emulator, no bench trial (`make test-bdm`, `make test-bdm-emulator`; [`README.md`](../tools/bdm/README.md), "The EEPROM tool", "Against the firmware") |
 
 ## Reading an image
 

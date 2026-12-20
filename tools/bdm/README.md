@@ -46,6 +46,7 @@ writes it from one, the same way and from the same kind of reset entry
 | `eeprom_board.toml` | the EEPROM tool's model board: flash, RAM and mc683xx's stock AT28C64B on CS9 |
 | `board_target.py` | the target interface on that board file, with an optional board time per BDM access |
 | `test_eeprom.py` | the EEPROM tool's tests, on that model target |
+| `eeprom_command.py` | the EEPROM tool's command line run in-process on a target the caller holds, for the tests |
 
 ## Running it
 

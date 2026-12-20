@@ -24,6 +24,7 @@ from unittest import mock
 import mc683xx
 
 import build_routine
+import eeprom_command
 import eeprom_host
 import session
 from board_target import BoardTarget
@@ -380,17 +381,7 @@ class CommandLine(unittest.TestCase):
 
     def main(self, *arguments: str) -> tuple[str, str | None]:
         """eeprom_host's main on arguments: its output, and its exit's."""
-        output = io.StringIO()
-        with (
-            mock.patch.object(sys, "argv", ["eeprom_host.py", *arguments]),
-            mock.patch.object(eeprom_host, "open_model", self.open_model),
-            contextlib.redirect_stdout(output),
-        ):
-            try:
-                eeprom_host.main()
-            except SystemExit as error:
-                return output.getvalue(), str(error.code)
-        return output.getvalue(), None
+        return eeprom_command.run(self.open_model, *arguments)
 
     def test_read_equals_the_part(self):
         out = self.files.path / "out.bin"

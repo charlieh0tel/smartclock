@@ -203,3 +203,65 @@ fn diagnose_does_not_ask_a_model_whose_firmware_lacks_the_query() {
     assert_eq!(receiver.log_entries(), LOG_WRAP_CAPACITY);
     assert_eq!(entries_line(receiver), ("222".to_owned(), false));
 }
+
+/// The text after `label` on the line `diagnose` printed it on.
+fn labeled(stdout: &str, label: &str) -> Option<String> {
+    stdout
+        .lines()
+        .find_map(|line| line.trim_start().strip_prefix(label))
+        .map(|text| text.trim().to_owned())
+}
+
+/// What `diagnose` printed against a receiver whose log holds
+/// `restarts`, oldest first, after a clear, and whose status bits are
+/// as a warm start leaves them.
+fn diagnose_warm(restarts: &[&str]) -> String {
+    let mut receiver = Receiver::default();
+    receiver.clear_log();
+    for message in restarts {
+        receiver.log_event(message);
+        receiver.log_event("GPS lock started");
+    }
+    receiver.warm_restarted = true;
+    let (device, _) = simulating(receiver);
+    let output = cli(&["--device", &device, "diagnose"]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+#[test]
+fn diagnose_reads_a_warm_start_off_the_log_and_says_the_flags_are_unknown() {
+    let stdout = diagnose_warm(&["Power on", "Re-boot"]);
+    assert_eq!(
+        labeled(&stdout, "operation").as_deref(),
+        Some("register 18: locked, reference valid; unknown: position hold"),
+        "{stdout}"
+    );
+    assert_eq!(
+        labeled(&stdout, "powerup").as_deref(),
+        Some("register 0: none; unknown: first satellite tracked, oven warm, date and time valid"),
+        "{stdout}"
+    );
+    let why = labeled(&stdout, "last start").expect("the last start line");
+    assert!(why.contains("docs/firmware/restart.md"), "{stdout}");
+}
+
+#[test]
+fn diagnose_takes_clear_flags_as_clear_after_a_later_cold_start() {
+    let stdout = diagnose_warm(&["Re-boot", "Power on"]);
+    assert_eq!(
+        labeled(&stdout, "operation").as_deref(),
+        Some("register 18: locked, reference valid"),
+        "{stdout}"
+    );
+    assert_eq!(
+        labeled(&stdout, "powerup").as_deref(),
+        Some("register 0: none"),
+        "{stdout}"
+    );
+    assert_eq!(labeled(&stdout, "last start"), None, "{stdout}");
+}

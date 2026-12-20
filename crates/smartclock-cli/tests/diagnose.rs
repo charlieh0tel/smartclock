@@ -10,6 +10,9 @@ use common::cli;
 use smartclock::protocol::Op;
 use smartclock::screen::Screen;
 use smartclock::types::HardwareCondition;
+use smartclock::types::LastStart;
+use smartclock::types::OperationCondition;
+use smartclock::types::PowerupCondition;
 use smartclock::types::Prn;
 use smartclock::types::SatelliteInfo;
 
@@ -130,4 +133,63 @@ fn each_hardware_fault_is_listed_by_the_receivers_model() {
         ],
         "{stdout}"
     );
+}
+
+/// Locked and reference valid, bits 1 and 4: the operation register a
+/// warm start leaves.
+const LOCKED_VALID: u16 = 0b1_0010;
+
+/// A label's text in what `diagnose` printed.
+fn labeled<'a>(stdout: &'a str, label: &str) -> Option<&'a str> {
+    stdout
+        .lines()
+        .find_map(|line| line.trim_start().strip_prefix(label))
+        .map(str::trim)
+}
+
+/// The status lines `diagnose` printed through a daemon whose receiver
+/// reads `LOCKED_VALID` and no power-up flags, having last started as
+/// `last_start` says.
+fn status_after(name: &str, last_start: Option<LastStart>) -> String {
+    let (_, stdout) = diagnose(
+        name,
+        Fake {
+            conditions: Some((
+                OperationCondition::from_bits(LOCKED_VALID),
+                PowerupCondition::from_bits(0),
+            )),
+            last_start,
+            ..Fake::attached(Z3815A)
+        },
+    );
+    stdout
+}
+
+#[test]
+fn after_a_warm_start_the_clear_flags_are_unknown_and_said_why() {
+    let stdout = status_after("diagnose-warm", Some(LastStart::Warm));
+    assert_eq!(
+        labeled(&stdout, "operation"),
+        Some("locked, reference valid; unknown: position hold"),
+        "{stdout}"
+    );
+    assert_eq!(
+        labeled(&stdout, "powerup"),
+        Some("none; unknown: first satellite tracked, oven warm, date and time valid"),
+        "{stdout}"
+    );
+    let why = labeled(&stdout, "last start").expect("the last start line");
+    assert!(why.contains("docs/firmware/restart.md"), "{stdout}");
+}
+
+#[test]
+fn after_a_cold_start_the_clear_flags_are_clear() {
+    let stdout = status_after("diagnose-cold", Some(LastStart::Cold));
+    assert_eq!(
+        labeled(&stdout, "operation"),
+        Some("locked, reference valid"),
+        "{stdout}"
+    );
+    assert_eq!(labeled(&stdout, "powerup"), Some("none"), "{stdout}");
+    assert_eq!(labeled(&stdout, "last start"), None, "{stdout}");
 }

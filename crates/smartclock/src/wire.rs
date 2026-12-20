@@ -27,6 +27,7 @@ use crate::types::Ffom;
 use crate::types::HardwareCondition;
 use crate::types::HoldoverCondition;
 use crate::types::HoldoverWaitReason;
+use crate::types::LastStart;
 use crate::types::OperationCondition;
 use crate::types::Position;
 use crate::types::PowerupCondition;
@@ -112,6 +113,11 @@ pub struct Reading {
     /// to them if a bit turns out to have been misread.
     pub locked: Option<bool>,
     /// Holding a surveyed position rather than surveying.
+    ///
+    /// This and the power-up flags are `None` when their bit is clear
+    /// and the last start on record is warm, as well as when the
+    /// register has not been read: the firmware does not raise them
+    /// again after a warm start ([`LastStart::flag`]).
     pub position_hold: Option<bool>,
     /// The GPS 1 PPS is fit to discipline against.
     pub reference_valid: Option<bool>,
@@ -128,6 +134,10 @@ pub struct Reading {
     pub oven_warm: Option<bool>,
     /// The date and time were set at the first lock after powerup.
     pub date_time_valid: Option<bool>,
+    /// How the receiver last started, by its diagnostic log; absent
+    /// when no restart is on record, and from a daemon that predates it.
+    #[serde(default)]
+    pub last_start: Option<LastStart>,
     /// Whether it is in holdover now.
     pub holdover_active: Option<bool>,
     /// Time spent in holdover, in seconds.
@@ -208,16 +218,19 @@ impl From<&Snapshot> for Reading {
             alarming: s.alarm.map(|a| !a.is_clear()),
             time_reset: s.alarm.map(AlarmCondition::questionable),
             locked: s.operation.map(OperationCondition::locked),
-            position_hold: s.operation.map(OperationCondition::position_hold),
+            position_hold: s
+                .operation
+                .and_then(|op| LastStart::flag(s.last_start, op.position_hold())),
             reference_valid: s.operation.map(OperationCondition::reference_valid),
             log_almost_full: s.operation.map(OperationCondition::log_almost_full),
             holdover_recovering: s.holdover_state.map(HoldoverCondition::recovering),
             holdover_exceeding_threshold: s
                 .holdover_state
                 .map(HoldoverCondition::exceeding_threshold),
-            first_satellite_tracked: s.powerup.map(PowerupCondition::first_satellite_tracked),
-            oven_warm: s.powerup.map(PowerupCondition::oven_warm),
-            date_time_valid: s.powerup.map(PowerupCondition::date_time_valid),
+            first_satellite_tracked: powerup_flag(s, PowerupCondition::first_satellite_tracked),
+            oven_warm: powerup_flag(s, PowerupCondition::oven_warm),
+            date_time_valid: powerup_flag(s, PowerupCondition::date_time_valid),
+            last_start: s.last_start,
             holdover_active: s.holdover_duration.map(|h| h.active),
             holdover_seconds: s.holdover_duration.map(|h| h.elapsed.as_secs()),
             holdover_predicted_s: s.holdover_predicted.map(|v| v.as_secs()),
@@ -234,5 +247,89 @@ impl From<&Snapshot> for Reading {
             screen: s.screen.clone(),
             polled: s.polled.clone(),
         }
+    }
+}
+
+/// One of the power-up register's flags, unknown when clear after a warm
+/// start ([`LastStart::flag`]).
+fn powerup_flag(s: &Snapshot, bit: fn(PowerupCondition) -> bool) -> Option<bool> {
+    s.powerup
+        .and_then(|up| LastStart::flag(s.last_start, bit(up)))
+}
+
+#[cfg(test)]
+mod tests {
+    use jiff::Timestamp;
+
+    use super::Reading;
+    use crate::snapshot::Snapshot;
+    use crate::types::LastStart;
+    use crate::types::OperationCondition;
+    use crate::types::PowerupCondition;
+
+    /// Locked and reference valid, bits 1 and 4.
+    const LOCKED_VALID: u16 = 0b1_0010;
+    /// Locked, position hold and reference valid, bits 1, 3 and 4.
+    const LOCKED_HELD_VALID: u16 = 0b1_1010;
+    /// All three power-up flags.
+    const POWERED_UP: u16 = 0b111;
+
+    fn reading(operation: u16, powerup: u16, last_start: Option<LastStart>) -> Reading {
+        let mut snapshot = Snapshot::new(Timestamp::UNIX_EPOCH);
+        snapshot.operation = Some(OperationCondition::from_bits(operation));
+        snapshot.powerup = Some(PowerupCondition::from_bits(powerup));
+        snapshot.last_start = last_start;
+        Reading::from(&snapshot)
+    }
+
+    #[test]
+    fn after_a_warm_start_the_clear_flags_are_unknown_and_the_rest_decoded() {
+        let r = reading(LOCKED_VALID, 0, Some(LastStart::Warm));
+        assert_eq!(r.locked, Some(true));
+        assert_eq!(r.reference_valid, Some(true));
+        assert_eq!(r.log_almost_full, Some(false));
+        assert_eq!(r.position_hold, None);
+        assert_eq!(r.first_satellite_tracked, None);
+        assert_eq!(r.oven_warm, None);
+        assert_eq!(r.date_time_valid, None);
+        assert_eq!(r.last_start, Some(LastStart::Warm));
+    }
+
+    #[test]
+    fn set_flags_are_believed_after_a_warm_start() {
+        let r = reading(LOCKED_HELD_VALID, POWERED_UP, Some(LastStart::Warm));
+        assert_eq!(r.position_hold, Some(true));
+        assert_eq!(r.first_satellite_tracked, Some(true));
+        assert_eq!(r.oven_warm, Some(true));
+        assert_eq!(r.date_time_valid, Some(true));
+    }
+
+    #[test]
+    fn clear_flags_are_clear_without_a_warm_start() {
+        for last_start in [None, Some(LastStart::Cold)] {
+            let r = reading(LOCKED_VALID, 0, last_start);
+            assert_eq!(r.position_hold, Some(false));
+            assert_eq!(r.oven_warm, Some(false));
+        }
+    }
+
+    #[test]
+    fn an_unread_register_stays_absent() {
+        let mut snapshot = Snapshot::new(Timestamp::UNIX_EPOCH);
+        snapshot.last_start = Some(LastStart::Cold);
+        let r = Reading::from(&snapshot);
+        assert_eq!(r.position_hold, None);
+        assert_eq!(r.oven_warm, None);
+    }
+
+    #[test]
+    fn a_reading_from_a_daemon_without_the_start_still_parses() {
+        let mut value = serde_json::to_value(reading(LOCKED_VALID, 0, None)).expect("serialized");
+        value
+            .as_object_mut()
+            .expect("an object")
+            .remove("last_start");
+        let r: Reading = serde_json::from_value(value).expect("parsed");
+        assert_eq!(r.last_start, None);
     }
 }

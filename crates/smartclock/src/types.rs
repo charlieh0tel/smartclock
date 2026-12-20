@@ -559,6 +559,68 @@ status_register!(PowerupCondition {
     },
 });
 
+/// How the receiver last started, by the newest restart entry in its
+/// diagnostic log.
+///
+/// The loop task logs `Power on`, or `System preset` when it starts into
+/// the defaults, on a cold start and `Re-boot` on a warm one, every
+/// image alike (`pllp_task`,
+/// `third_party/firmware/rewritten/58503a-3704/pllp.c` 552-570).  The
+/// entries' stamps are not in order across a restart, so the newest is
+/// the highest entry, not the latest stamp.
+///
+/// A warm start leaves Position Hold and the power-up flags clear until
+/// a cold start (`docs/firmware/restart.md`, "The status registers
+/// after a warm start"), so after one a clear bit says nothing:
+/// [`LastStart::flag`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LastStart {
+    /// A start that did not restore the preserved region, such as a
+    /// power-up or an external reset: the status bits are raised again
+    /// as the receiver comes up.
+    Cold,
+    /// A start that restored it, after a watchdog, halt-monitor or
+    /// loss-of-clock reset.
+    Warm,
+}
+
+impl LastStart {
+    /// The diagnostic log messages a cold start writes.
+    pub const COLD_MESSAGES: [&'static str; 2] = ["Power on", "System preset"];
+    /// The diagnostic log message a warm start writes.
+    pub const WARM_MESSAGE: &'static str = "Re-boot";
+    /// Every restart message, cold then warm.
+    pub const MESSAGES: [&'static str; 3] = [
+        Self::COLD_MESSAGES[0],
+        Self::COLD_MESSAGES[1],
+        Self::WARM_MESSAGE,
+    ];
+
+    /// The start a diagnostic log message records, if it records one.
+    pub fn of_message(message: &str) -> Option<Self> {
+        if Self::COLD_MESSAGES.contains(&message) {
+            Some(Self::Cold)
+        } else if message == Self::WARM_MESSAGE {
+            Some(Self::Warm)
+        } else {
+            None
+        }
+    }
+
+    /// The newest start among log messages given newest first.
+    pub fn newest<'a>(newest_first: impl IntoIterator<Item = &'a str>) -> Option<Self> {
+        newest_first.into_iter().find_map(Self::of_message)
+    }
+
+    /// A flag the firmware raises only on a transition and does not
+    /// raise again after a warm start: a set bit is believed, and a
+    /// clear one is unknown, `None`, while the last start on record is
+    /// warm.
+    pub fn flag(last_start: Option<Self>, bit: bool) -> Option<bool> {
+        (bit || last_start != Some(Self::Warm)).then_some(bit)
+    }
+}
+
 /// Bits of `:STATus:QUEStionable:CONDition?` and its event register.
 ///
 /// Two bits, and they are nothing alike.  Bit 1 is whatever the user
@@ -1443,5 +1505,58 @@ mod efc_tests {
         // One below full scale, since 2^20 itself would exceed +100.
         let high = EfcPercent::from_raw((1 << 20) - 1).expect("high");
         assert!(high.percent() < 100.0 && high.percent() > 99.999);
+    }
+}
+
+#[cfg(test)]
+mod last_start_tests {
+    use super::LastStart;
+
+    #[test]
+    fn a_set_bit_is_believed_whatever_the_log_says() {
+        for last_start in [None, Some(LastStart::Cold), Some(LastStart::Warm)] {
+            assert_eq!(LastStart::flag(last_start, true), Some(true));
+        }
+    }
+
+    #[test]
+    fn a_clear_bit_is_clear_unless_the_last_start_was_warm() {
+        assert_eq!(LastStart::flag(None, false), Some(false));
+        assert_eq!(LastStart::flag(Some(LastStart::Cold), false), Some(false));
+        assert_eq!(LastStart::flag(Some(LastStart::Warm), false), None);
+    }
+
+    #[test]
+    fn the_newest_restart_in_the_log_decides() {
+        // The Z3801A 3543's log on the emulator after a reset and then a
+        // power cycle, newest first.  The power-on's stamp is older than
+        // the re-boot's, which is why order and not stamp decides.
+        let after_warm = [
+            "GPS lock started",
+            "Re-boot",
+            "GPS lock started",
+            "Power on",
+        ];
+        assert_eq!(LastStart::newest(after_warm), Some(LastStart::Warm));
+        let after_cold = [
+            "GPS lock started",
+            "Power on",
+            "GPS lock started",
+            "Re-boot",
+        ];
+        assert_eq!(LastStart::newest(after_cold), Some(LastStart::Cold));
+        assert_eq!(
+            LastStart::newest(["System preset", "Re-boot"]),
+            Some(LastStart::Cold)
+        );
+        assert_eq!(LastStart::newest(["Log cleared", "GPS lock started"]), None);
+    }
+
+    #[test]
+    fn a_cold_start_after_a_warm_one_makes_a_clear_bit_clear_again() {
+        let warm = LastStart::newest(["Re-boot", "Power on"]);
+        assert_eq!(LastStart::flag(warm, false), None);
+        let cold = LastStart::newest(["Power on", "Re-boot", "Power on"]);
+        assert_eq!(LastStart::flag(cold, false), Some(false));
     }
 }

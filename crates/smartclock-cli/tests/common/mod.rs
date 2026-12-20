@@ -27,6 +27,9 @@ use smartclock::snapshot::Snapshot;
 use smartclock::snapshot::Tier;
 use smartclock::types::ErrorEntry;
 use smartclock::types::HardwareCondition;
+use smartclock::types::LastStart;
+use smartclock::types::OperationCondition;
+use smartclock::types::PowerupCondition;
 use smartclock::wire::Reading;
 
 /// A run directory of the test's own, removed on drop.
@@ -88,6 +91,11 @@ pub(crate) struct Fake {
     /// What it answers a status screen read with: the screen, or the
     /// reason it refuses.
     pub(crate) screen: Result<Screen, &'static str>,
+    /// Its latest reading's operation and power-up condition registers;
+    /// `None` for ones not read yet.
+    pub(crate) conditions: Option<(OperationCondition, PowerupCondition)>,
+    /// How its receiver last started, by its log.
+    pub(crate) last_start: Option<LastStart>,
 }
 
 /// Every request a fake daemon was sent, in order.
@@ -107,6 +115,8 @@ impl Fake {
             }],
             hardware: None,
             screen: Ok(Screen::default()),
+            conditions: None,
+            last_start: None,
         }
     }
 
@@ -152,6 +162,9 @@ impl Fake {
                 let mut snapshot = Snapshot::new(Timestamp::now());
                 snapshot.freshness = self.freshness;
                 snapshot.hardware = self.hardware;
+                snapshot.operation = self.conditions.map(|(operation, _)| operation);
+                snapshot.powerup = self.conditions.map(|(_, powerup)| powerup);
+                snapshot.last_start = self.last_start;
                 if self.freshness != Freshness::Live {
                     snapshot.polled.failed(Tier::Fast, "no prompt within 5s");
                 }

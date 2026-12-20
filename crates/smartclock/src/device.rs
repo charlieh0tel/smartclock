@@ -30,6 +30,7 @@ use crate::types::HardwareCondition;
 use crate::types::HoldoverCondition;
 use crate::types::HoldoverDuration;
 use crate::types::HoldoverWaitReason;
+use crate::types::LastStart;
 use crate::types::OperationCondition;
 use crate::types::Position;
 use crate::types::PowerupCondition;
@@ -338,6 +339,28 @@ impl<T: Transport> Device<T> {
     pub fn log_count(&mut self) -> Result<i64> {
         let line = self.ask(CommandId::LogCount)?;
         parse::int(&line)
+    }
+
+    /// One diagnostic log entry's message, by number, without its stamp.
+    pub fn log_message(&mut self, entry: i64) -> Result<String> {
+        let scpi = self.spec(CommandId::LogRead)?.scpi;
+        let reply = self.session.query(&format!("{scpi} {entry}"))?;
+        let line = reply.one_line("a single line")?;
+        let text = parse::string(line).unwrap_or(line);
+        Ok(parse::log_entry(text).1.to_owned())
+    }
+
+    /// How the receiver last started, by the newest restart entry in its
+    /// diagnostic log, which holds `count` entries: read back from the
+    /// newest entry to the first restart.  `None` when the log holds no
+    /// restart.
+    pub fn last_start(&mut self, count: i64) -> Result<Option<LastStart>> {
+        for entry in (1..=count).rev() {
+            if let Some(start) = LastStart::of_message(&self.log_message(entry)?) {
+                return Ok(Some(start));
+            }
+        }
+        Ok(None)
     }
 
     /// Whether a full diagnostic log overwrites its oldest entry.

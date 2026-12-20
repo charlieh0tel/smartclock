@@ -251,6 +251,11 @@ In `hp/`.
                              bench counter that measures the reference
                              1 PPS signals: its SCPI commands and
                              HP-IB and RS-232 interfaces.
+  9018-06653.pdf             Agilent "4263B LCR Meter Firmware Revision
+                             History", document 9018-06653: revisions
+                             1.00, February 1996, to 1.06, February
+                             2000.  An LCR meter's, not a SmartClock
+                             receiver's.
   58503a-01.pdf              58503A and 59551A service note 58503A-01:
                              an oscillator mounting bracket change
   10811-variants-90027-1.pdf 10811 oscillator variants

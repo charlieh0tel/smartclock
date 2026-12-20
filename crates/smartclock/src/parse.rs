@@ -442,6 +442,54 @@ pub fn timecode(reply: &str) -> Result<TimeCode> {
     Ok(code)
 }
 
+/// Split a diagnostic log entry into its timestamp and its message.
+///
+/// Two forms are written, both in the Z3801A image, revision 3543, as
+/// format strings: `Log %03d:%04d%02d%02d.%02d:%02d:%02d`, a calendar
+/// date and time, which the 58503A and the Z3805A return; and
+/// `Log %03d:H%08X`, an unsigned hex count, which the bench Z3801A
+/// returns.  The manual defines that `H` notation for the time code,
+/// `:PTIMe:TCODe?`, as "the number of seconds that have elapsed since
+/// January 6, 1980", referenced to GPS time (`097-z3801-01` 4-13).
+///
+/// The entry number is dropped: it was in the request, and the receiver
+/// pads it at one end of its log and not the other.  The timestamp is
+/// kept as written rather than parsed, because it comes from the
+/// receiver's own calendar and carries whatever GPS week rollover that
+/// calendar has -- a 58503A on firmware 3704-C stamps its log 1024
+/// weeks early, and parsing that into a date would bury the evidence.
+///
+/// Anything that does not fit the documented shape is kept whole as the
+/// message.  An entry whose text we do not recognize is still the
+/// receiver telling us something.
+pub fn log_entry(text: &str) -> (Option<&str>, &str) {
+    /// `H` and eight hex digits.
+    const HEX_STAMP_LEN: usize = 9;
+    let whole = (None, text);
+    let Some(rest) = text.strip_prefix("Log ") else {
+        return whole;
+    };
+    let Some((_number, rest)) = rest.split_once(':') else {
+        return whole;
+    };
+    let rest = rest.trim_start();
+    // The hex form is `H` and eight digits, then the colon that ends it.
+    if let Some((stamp, message)) = rest.split_once(':')
+        && stamp.len() == HEX_STAMP_LEN
+        && stamp.starts_with('H')
+        && stamp[1..].bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return (Some(stamp), message.trim());
+    }
+    // The calendar form has two colons of its own, so the one that ends
+    // it is the third.
+    let mut colons = rest.match_indices(':').map(|(at, _)| at);
+    let (Some(_), Some(_), Some(end)) = (colons.next(), colons.next(), colons.next()) else {
+        return whole;
+    };
+    (Some(&rest[..end]), rest[end + 1..].trim())
+}
+
 /// Turn the EFC reply into a percentage.
 pub fn efc(reply: &str) -> Result<EfcPercent> {
     EfcPercent::new(real(reply)?).ok_or_else(|| bad(reply, "a percentage in -100..=100"))

@@ -248,3 +248,57 @@ fn a_firmware_change_is_the_same_unit_and_another_serial_is_not() {
     assert!(unit.same_unit(&reflashed));
     assert!(!unit.same_unit(&other));
 }
+
+/// The two ends of a real 58503A's log, read from the instrument.
+///
+/// Note the padding: the receiver writes `Log 001` and `Log 222`,
+/// so a reader keying on the number's width would be wrong at one
+/// end or the other.  The number is dropped here, which is why it
+/// does not matter.
+#[test]
+fn the_entries_a_58503a_actually_returns_split() {
+    let (stamp, message) =
+        parse::log_entry("Log 222:20050727.06:17:34: Holdover started, not tracking GPS");
+    assert_eq!(stamp, Some("20050727.06:17:34"));
+    assert_eq!(message, "Holdover started, not tracking GPS");
+
+    let (stamp, message) = parse::log_entry("Log 001:20050528.00:00:00: Log cleared");
+    assert_eq!(stamp, Some("20050528.00:00:00"));
+    assert_eq!(message, "Log cleared");
+}
+
+#[test]
+fn the_entries_a_z3801a_actually_returns_split() {
+    let (stamp, message) = parse::log_entry("Log 033:H45108480: Power on");
+    assert_eq!(stamp, Some("H45108480"));
+    assert_eq!(message, "Power on");
+
+    // A message carrying a stamp of its own keeps it.
+    let (stamp, message) =
+        parse::log_entry("Log 003:H37FFD7D0: First satellite tracked at H44C97002");
+    assert_eq!(stamp, Some("H37FFD7D0"));
+    assert_eq!(message, "First satellite tracked at H44C97002");
+
+    // Not eight hex digits: not the hex form, so kept whole.
+    let text = "Log 004:H44C9726: GPS lock started";
+    assert_eq!(parse::log_entry(text), (None, text));
+}
+
+#[test]
+fn a_message_containing_a_colon_keeps_it() {
+    let (stamp, message) = parse::log_entry("Log 7:20050727.06:17:34: Power on: cold start");
+    assert_eq!(stamp, Some("20050727.06:17:34"));
+    assert_eq!(message, "Power on: cold start");
+}
+
+#[test]
+fn an_entry_in_an_unexpected_shape_is_kept_whole() {
+    // Better a row saying something we cannot parse than no row:
+    // the receiver's firmware is the authority on this format and
+    // the manual is not exhaustive about it.
+    for text in ["something else entirely", "Log 4", "Log 4:no timestamp"] {
+        let (stamp, message) = parse::log_entry(text);
+        assert_eq!(stamp, None);
+        assert_eq!(message, text);
+    }
+}

@@ -263,6 +263,59 @@ that `docs/commands.md` shows it.
 `read-memory` enters it only as a fallback way back from the console;
 the daemon calls neither.
 
+## The status registers after a warm start
+
+A warm start restores the loop block but not the status model, so
+some condition bits do not come back.  Every start rebuilds the model
+from zero: `root_task` calls `status_init`, which builds it anew
+through `status_create`, and the model is not in `preserved_region`.
+Its condition bits are raised only on transitions, by
+`status_happening`, and a warm start restores the state that decides
+whether those transitions happen:
+
+- Position Hold, bit 3 of `:STATus:OPERation:CONDition?`
+  (097-59551-02 5-38), is raised by `gps_init_sequence` when the GPS
+  engine acknowledges the held or surveyed position, and by a survey
+  or hold change through `pllc`.  The sequence's state is in `pll`,
+  which a warm start restores at done, so the sequence never runs
+  again.
+- First Satellite Tracked, Oven Warmed and Date/Time Valid, the
+  `:STATus:OPERation:POWerup:CONDition?` bits (5-39), and with them the
+  Powerup summary, bit 0, are raised only in `powerup`.  `pllp_task`
+  sends a warm start to the power-up recovery stage, not to `powerup`,
+  and logs `Re-boot`; only the cold branch logs `Power on` (or `System
+  preset`) and raises `*ESR?` bit 7, Power On.
+
+So after a warm start these bits stay clear, the unit holding its
+position all the while, until a cold start, `*TST?` (`pll_restart`
+calls `pll_init`, which takes the stage back to `powerup`) or a survey
+or hold change.  Locked (bit 1) and 1 PPS Reference Valid (bit 4) come
+back by themselves: the recovery stage's `pll_stage_status` clears the
+restored lock lamp and the next stage sets it again, and
+`gps_reference_good` lies outside `pll`, so the next good reference
+raises bit 4.
+
+This is shown in the code and on the emulator for the 58503A 3704 and
+the Z3801A 3543 only, by a watchdog reset; the other images were not
+checked.  Run on the emulator: `:STATus:OPERation:CONDition?` and
+`:STATus:OPERation:POWerup:CONDition?` before and after `event reset`
+and `event power-cycle` (`smartclock-emu --script`), with
+`:DIAGnostic:LOG:READ:ALL?` beside them.
+
+<!-- address_tables.py root_task status_init status_create status_happening gps_init_sequence powerup pllp_task pll_stage_status gps_reference_good -->
+| Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
+| ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
+| `root_task` | `0x1321e` | `0x23218` | `0x1304a` | `0x131b2` | `0x1304a` | `0x2321c` | `0x2315a` | `0x231e6` |
+| `status_init` | `0x2f0d8` | `0x3f228` | `0x2e386` | `0x30b8e` | `0x2f480` | `0x431b4` | `0x3eb60` | `0x3fed0` |
+| `status_create` | `0x2733e` | `0x36c4e` | `0x26fae` | `0x2876c` | `0x280ea` | `0x3a5be` | `0x37588` | `0x37bc8` |
+| `status_happening` | `0x2f1fe` | `0x3f34e` | `0x2e442` | `0x30cb4` | `0x2f53c` | `0x432da` | `0x3ec76` | `0x3fff6` |
+| `gps_init_sequence` | `0x46a00` | `0x4ba9e` | `0x46802` | `0x473e0` | `0x46838` | `0x50142` | `0x4a34a` | `0x4bd66` |
+| `powerup` | `0x46072` | `0x4b102` | `0x45ec6` | `0x469c2` | `0x45e8e` | `0x4f76a` | `0x498a8` | `0x4b3d6` |
+| `pllp_task` | `0x47716` | `0x4c84e` | `0x474f2` | `0x47fc4` | `0x47528` | `0x50d06` | `0x4b088` | `0x4cb34` |
+| `pll_stage_status` | `0x466c4` | `0x4b76a` | `0x464ee` | `0x470a8` | `0x46524` | `0x4fe02` | `0x4a018` | `0x4ba32` |
+| `gps_reference_good` | `0x102873` | `0x1032c1` | `0x102546` | `0x103325` | `0x102550` | `0x102c66` | `0x102c23` | `0x102a99` |
+<!-- end address_tables.py -->
+
 ## The watchdog
 
 The software watchdog is on (SYPCR `0xcc`) and, after start-up, is

@@ -129,7 +129,10 @@ and a 16-byte record for each register, and builds a queue with room
 for `0x1e` entries at `+0x06`.  `status_init` then sets each register
 up from the 22-byte entries of `status_register_layouts` with `status_register_setup`,
 and sets `status_ready`, without which
-`status_report` does nothing.
+`status_report` does nothing.  It does so at every start, warm or
+cold, which leaves some condition bits clear after a warm start
+([`restart.md`](restart.md), "The status registers after a warm
+start").
 
 The status model:
 

@@ -339,7 +339,11 @@ has stopped polling otherwise leaves every value where it was.  A
 reading the receiver declined is left out rather than exported as
 zero, and so is every value whose tier is failing, has not read for
 three of its intervals, or whose link is down, so a panel does not go
-on drawing the last number read.
+on drawing the last number read.  So are `position_hold`, `oven_warm`
+and `date_time_valid` while clear after a warm restart, when the
+firmware does not raise them again and clear says nothing
+([`firmware/restart.md`](firmware/restart.md), "The status registers
+after a warm start").
 
 The daemons are asked all at once, each given five seconds, so a
 wedged one costs a scrape five seconds rather than pushing it past

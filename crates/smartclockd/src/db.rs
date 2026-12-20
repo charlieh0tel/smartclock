@@ -23,6 +23,7 @@ use smartclock::snapshot::Freshness;
 use smartclock::snapshot::Snapshot;
 use smartclock::snapshot::Tier;
 use smartclock::task::Cadence;
+use smartclock::types::LastStart;
 use smartclock_log::schema;
 use smartclock_log::schema::cadence_key;
 use smartclock_log::timestamp::Stored;
@@ -844,6 +845,27 @@ impl Log {
             .optional()?)
     }
 
+    /// How one receiver last started, by the newest restart entry held
+    /// from its diagnostic log: the highest generation and entry, not
+    /// the latest stamp, which a restart does not keep in order.
+    pub(crate) fn last_start(&self, receiver: i64) -> Result<Option<LastStart>> {
+        let [cold, preset, warm] = LastStart::MESSAGES;
+        let message = self
+            .conn
+            .query_row(
+                &format!(
+                    "SELECT message FROM {}
+                     WHERE receiver_id = ?1 AND message IN (?2, ?3, ?4)
+                     ORDER BY generation DESC, entry DESC LIMIT 1",
+                    LogTable::Diagnostic.name()
+                ),
+                params![receiver, cold, preset, warm],
+                |row| row.get::<_, String>(0),
+            )
+            .optional()?;
+        Ok(message.and_then(|m| LastStart::of_message(&m)))
+    }
+
     /// The marker the daemon's latest clear of one receiver's log
     /// left, if it saw one.
     pub(crate) fn log_marker(&self, table: LogTable, receiver: i64) -> Result<Option<LogMarker>> {
@@ -987,6 +1009,7 @@ mod tests {
     use rusqlite::Connection;
     use smartclock::snapshot::Freshness;
     use smartclock::snapshot::Snapshot;
+    use smartclock::types::LastStart;
     use smartclock::types::ReferencePulse;
     use smartclock::types::ReferenceStatus;
     use smartclock::types::TimeReference;
@@ -1200,6 +1223,42 @@ mod tests {
                 vec![Some(2), Some(1), Some(1), Some(0), Some(1)],
             ]
         );
+    }
+
+    #[test]
+    fn the_last_start_is_the_newest_restart_entry_held() {
+        let scratch = Scratch::new("last-start");
+        let mut log = Log::open(scratch.path()).expect("open");
+        log.note_receiver("HEWLETT-PACKARD,Z3801A,A,3543")
+            .expect("note the receiver");
+        let receiver = log.current_receiver().expect("a receiver");
+        let last_start = |log: &Log| log.last_start(receiver).expect("the last start");
+        assert_eq!(last_start(&log), None);
+        // Stamps as the Z3801A on the emulator wrote them: the power-on
+        // after the re-boot is stamped earlier.
+        let entries = [
+            (0, 1, "H45108480", "Power on"),
+            (0, 2, "H5804BDF4", "GPS lock started"),
+            (0, 3, "H5804C391", "Re-boot"),
+        ];
+        for (generation, entry, stamp, message) in entries {
+            log.record_log_entry(
+                LogTable::Diagnostic,
+                generation,
+                entry,
+                Some(stamp),
+                message,
+            )
+            .expect("record an entry");
+        }
+        assert_eq!(last_start(&log), Some(LastStart::Warm));
+        log.record_log_entry(LogTable::Diagnostic, 0, 4, Some("H58041480"), "Power on")
+            .expect("record an entry");
+        assert_eq!(last_start(&log), Some(LastStart::Cold));
+        // A later generation's restart outranks any earlier entry.
+        log.record_log_entry(LogTable::Diagnostic, 1, 1, None, "Re-boot")
+            .expect("record an entry");
+        assert_eq!(last_start(&log), Some(LastStart::Warm));
     }
 
     #[test]

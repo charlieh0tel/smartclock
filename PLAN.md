@@ -293,6 +293,21 @@ per attachment and never written: they are non-volatile and only
 `:SYSTem:PRESet` resets them.  Time Reset is event-only (5-40), so it is
 not seen.
 
+A set condition bit is always believed; a clear Position Hold or
+power-up flag is unknown when the newest restart in the receiver's
+diagnostic log is a `Re-boot`, since a warm start leaves those bits
+clear until a cold start (`docs/firmware/restart.md`, "The status
+registers after a warm start").  The daemon takes the newest restart
+from its copy of the log after each journal pass, so no query is added
+to the poll; `diagnose` in direct mode reads the log back to its last
+restart, and only when one of those bits is clear.  Unknown is a null
+on the wire, an absent sample in the exporter, and named as unknown by
+`diagnose`.  Known gaps: a full log that records nothing more logs no
+`Re-boot`, so a warm start then reads as before; `*TST?` raises the
+bits again but logs nothing, so clear bits after it stay unknown until
+the next cold start; and between a restart and the journal's copy of
+its entry, clear bits read as clear.
+
 ### The receiver's own records
 
 The error queue (`:SYSTem:ERRor?` removes what it returns; a full queue

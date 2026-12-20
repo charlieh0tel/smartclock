@@ -45,6 +45,7 @@ use crate::snapshot::Snapshot;
 use crate::snapshot::Tier;
 use crate::transport::Transport;
 use crate::types::ErrorEntry;
+use crate::types::LastStart;
 
 /// How often each tier runs.
 #[derive(Debug, Clone)]
@@ -181,6 +182,10 @@ pub struct Shared {
     strays: Arc<Mutex<Vec<(String, ErrorEntry)>>>,
     /// The attachment being served now, moved on by each new task.
     attachment: Arc<Mutex<AttachmentId>>,
+    /// How the attached receiver last started, as whoever reads its
+    /// diagnostic log last found; each snapshot is stamped with it.
+    /// Forgotten with each new attachment.
+    last_start: Arc<Mutex<Option<LastStart>>>,
 }
 
 impl Shared {
@@ -299,8 +304,24 @@ impl Shared {
     /// Begin the next attachment and return it.
     fn attach(&self) -> AttachmentId {
         let mut current = self.attachment.lock().expect("attachment mutex");
+        *self.last_start.lock().expect("last start mutex") = None;
         *current = current.next();
         *current
+    }
+
+    /// Record how the receiver of `attachment` last started, for the
+    /// snapshots published from now on; ignored once another attachment
+    /// has begun.
+    pub fn set_last_start(&self, attachment: AttachmentId, last_start: Option<LastStart>) {
+        let current = self.attachment.lock().expect("attachment mutex");
+        if *current == attachment {
+            *self.last_start.lock().expect("last start mutex") = last_start;
+        }
+    }
+
+    /// How the attached receiver last started, as last recorded.
+    fn last_start(&self) -> Option<LastStart> {
+        *self.last_start.lock().expect("last start mutex")
     }
 
     /// Drop the latest snapshot, so nothing more starts from it.
@@ -658,6 +679,7 @@ impl<T: Transport> DeviceTask<T> {
         snapshot.receiver = Some(self.device.identity().to_string());
         snapshot.attachment = self.attachment;
         snapshot.time_scale.clone_from(&self.time_scale);
+        snapshot.last_start = self.shared.last_start();
         snapshot
     }
 

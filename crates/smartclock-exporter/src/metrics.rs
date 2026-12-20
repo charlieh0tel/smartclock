@@ -338,7 +338,8 @@ fn one(out: &mut Families, scrape: &Scrape) {
         ),
         (
             "position_hold",
-            "1 while holding a surveyed position rather than surveying",
+            "1 while holding a surveyed position rather than surveying; absent while \
+             clear after a warm restart",
             r.position_hold,
             medium,
         ),
@@ -350,13 +351,15 @@ fn one(out: &mut Families, scrape: &Scrape) {
         ),
         (
             "oven_warm",
-            "1 once the oscillator oven has warmed up since powerup",
+            "1 once the oscillator oven has warmed up since powerup; absent while clear \
+             after a warm restart",
             r.oven_warm,
             slow,
         ),
         (
             "date_time_valid",
-            "1 once the date and time were set at the first lock after powerup",
+            "1 once the date and time were set at the first lock after powerup; absent \
+             while clear after a warm restart",
             r.date_time_valid,
             slow,
         ),
@@ -476,7 +479,14 @@ mod tests {
     use smartclock::snapshot::Tier;
     use smartclock::task::Cadence;
     use smartclock::types::EfcPercent;
+    use smartclock::types::LastStart;
+    use smartclock::types::OperationCondition;
+    use smartclock::types::PowerupCondition;
     use smartclock::wire::Reading;
+
+    /// Locked and reference valid, bits 1 and 4: the operation register
+    /// a warm restart leaves.
+    const LOCKED_VALID: u16 = 0b1_0010;
 
     #[test]
     fn an_unreachable_daemon_exports_no_readings_at_all() {
@@ -590,6 +600,35 @@ mod tests {
         assert!(!out.contains("smartclock_temperature_celsius"));
         assert!(out.contains("smartclock_efc_percent 1"));
         assert!(out.contains("smartclock_oven_tempco 0.5"));
+    }
+
+    #[test]
+    fn a_flag_left_clear_by_a_warm_restart_is_absent_not_zero() {
+        let mut snapshot = read_everywhere();
+        snapshot.operation = Some(OperationCondition::from_bits(LOCKED_VALID));
+        snapshot.powerup = Some(PowerupCondition::from_bits(0));
+        snapshot.last_start = Some(LastStart::Warm);
+        let out = render(&[Scrape {
+            labels: String::new(),
+            reading: Some(Reading::from(&snapshot)),
+            cadence: Cadence::default(),
+        }]);
+        assert!(out.contains("smartclock_locked 1"), "{out}");
+        for absent in [
+            "smartclock_position_hold ",
+            "smartclock_oven_warm ",
+            "smartclock_date_time_valid ",
+        ] {
+            assert!(!out.contains(absent), "{absent} exported while unknown");
+        }
+        snapshot.last_start = Some(LastStart::Cold);
+        let out = render(&[Scrape {
+            labels: String::new(),
+            reading: Some(Reading::from(&snapshot)),
+            cadence: Cadence::default(),
+        }]);
+        assert!(out.contains("smartclock_position_hold 0"), "{out}");
+        assert!(out.contains("smartclock_oven_warm 0"), "{out}");
     }
 
     #[test]

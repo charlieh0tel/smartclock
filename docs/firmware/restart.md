@@ -302,6 +302,12 @@ checked.  Run on the emulator: `:STATus:OPERation:CONDition?` and
 and `event power-cycle` (`smartclock-emu --script`), with
 `:DIAGnostic:LOG:READ:ALL?` beside them.
 
+The software therefore believes a set bit and takes a clear Position
+Hold or power-up flag as unknown while the newest restart in the log
+is `Re-boot`: it is a null in the daemon's readings, absent from the
+exporter, and `smartclock-cli diagnose` names it unknown and says why
+(`PLAN.md`, "Condition registers, never event registers").
+
 <!-- address_tables.py root_task status_init status_create status_happening gps_init_sequence powerup pllp_task pll_stage_status gps_reference_good -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |

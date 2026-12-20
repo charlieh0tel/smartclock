@@ -61,6 +61,8 @@ use smartclock::types::BaudRate;
 use smartclock::types::ErrorEntry;
 use smartclock::types::Framing;
 use smartclock::types::HardwareCondition;
+use smartclock::types::LastStart;
+use smartclock::types::PowerupCondition;
 use smartclock::types::Seconds;
 use smartclock::wire::Reading;
 use smartclock_log::reader::Fact;
@@ -1101,35 +1103,59 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
             }
         }),
     );
+    let operation = device.operation_condition();
+    let powerup = device.powerup_condition();
+    // The log is read back to its last restart only when a bit a warm
+    // start leaves clear is clear.
+    let sticky_clear = operation.as_ref().is_ok_and(|op| !op.position_hold())
+        || powerup.as_ref().is_ok_and(|up| !powerup_complete(*up));
+    let last_start = if sticky_clear {
+        device
+            .log_count()
+            .and_then(|count| device.last_start(count))
+    } else {
+        Ok(None)
+    };
+    let known = *last_start.as_ref().unwrap_or(&None);
     show(
         "operation",
-        device.operation_condition().map(|op| {
+        operation.map(|op| {
             format!(
                 "register {}: {}",
                 op.bits(),
                 flags(&[
-                    ("locked", op.locked()),
-                    ("position hold", op.position_hold()),
-                    ("reference valid", op.reference_valid()),
-                    ("log almost full", op.log_almost_full()),
+                    ("locked", Some(op.locked())),
+                    ("position hold", LastStart::flag(known, op.position_hold())),
+                    ("reference valid", Some(op.reference_valid())),
+                    ("log almost full", Some(op.log_almost_full())),
                 ])
             )
         }),
     );
     show(
         "powerup",
-        device.powerup_condition().map(|up| {
+        powerup.map(|up| {
             format!(
                 "register {}: {}",
                 up.bits(),
                 flags(&[
-                    ("first satellite tracked", up.first_satellite_tracked()),
-                    ("oven warm", up.oven_warm()),
-                    ("date and time valid", up.date_time_valid()),
+                    (
+                        "first satellite tracked",
+                        LastStart::flag(known, up.first_satellite_tracked()),
+                    ),
+                    ("oven warm", LastStart::flag(known, up.oven_warm())),
+                    (
+                        "date and time valid",
+                        LastStart::flag(known, up.date_time_valid()),
+                    ),
                 ])
             )
         }),
     );
+    match last_start {
+        Ok(last_start) => show_warm_start(last_start, sticky_clear),
+        Err(e) => line(RESTART_LABEL, &format!("unavailable: {e}")),
+    }
 
     println!("\nHoldover");
     match device.holdover_duration() {
@@ -1250,16 +1276,44 @@ fn date_text(date: ReceiverDate) -> String {
 ///
 /// A register printed as a number says nothing without the manual, and
 /// the bits that are clear are not worth a line each.
-fn flags(set: &[(&str, bool)]) -> String {
-    let named: Vec<&str> = set
-        .iter()
-        .filter(|(_, on)| *on)
-        .map(|(name, _)| *name)
-        .collect();
-    if named.is_empty() {
+fn flags(set: &[(&str, Option<bool>)]) -> String {
+    let named = |state: Option<bool>| -> Vec<&str> {
+        set.iter()
+            .filter(|(_, on)| *on == state)
+            .map(|(name, _)| *name)
+            .collect()
+    };
+    let (on, unknown) = (named(Some(true)), named(None));
+    let on = if on.is_empty() {
         "none".to_owned()
     } else {
-        named.join(", ")
+        on.join(", ")
+    };
+    if unknown.is_empty() {
+        on
+    } else {
+        format!("{on}; unknown: {}", unknown.join(", "))
+    }
+}
+
+/// Whether all three power-up flags are set.
+fn powerup_complete(up: PowerupCondition) -> bool {
+    up.first_satellite_tracked() && up.oven_warm() && up.date_time_valid()
+}
+
+/// The label of the line that explains a warm start's unknown flags.
+const RESTART_LABEL: &str = "last start";
+
+/// Say why position hold and the power-up flags are unknown, when the
+/// receiver last started warm and one of them is clear.
+fn show_warm_start(last_start: Option<LastStart>, sticky_clear: bool) {
+    if sticky_clear && last_start == Some(LastStart::Warm) {
+        line(
+            RESTART_LABEL,
+            "warm (Re-boot in the log); clear position hold and power-up flags are \
+             unknown: the firmware does not raise them again after a warm restart \
+             (docs/firmware/restart.md)",
+        );
     }
 }
 
@@ -1586,30 +1640,34 @@ fn render(
             }
         }),
     );
+    // The locked bit is read with position hold, and a power-up flag is
+    // absent only while unread or unknown after a warm start.
+    let warm = r.last_start == Some(LastStart::Warm);
+    let powerup = [r.first_satellite_tracked, r.oven_warm, r.date_time_valid];
     show_opt(
         "operation",
         r.locked.map(|_| {
             flags(&[
-                ("locked", r.locked == Some(true)),
-                ("position hold", r.position_hold == Some(true)),
-                ("reference valid", r.reference_valid == Some(true)),
-                ("log almost full", r.log_almost_full == Some(true)),
+                ("locked", r.locked),
+                ("position hold", r.position_hold),
+                ("reference valid", r.reference_valid),
+                ("log almost full", r.log_almost_full),
             ])
         }),
     );
     show_opt(
         "powerup",
-        r.oven_warm.map(|_| {
+        (warm || powerup.iter().any(Option::is_some)).then(|| {
             flags(&[
-                (
-                    "first satellite tracked",
-                    r.first_satellite_tracked == Some(true),
-                ),
-                ("oven warm", r.oven_warm == Some(true)),
-                ("date and time valid", r.date_time_valid == Some(true)),
+                ("first satellite tracked", r.first_satellite_tracked),
+                ("oven warm", r.oven_warm),
+                ("date and time valid", r.date_time_valid),
             ])
         }),
     );
+    let sticky_clear = r.locked.is_some()
+        && (r.position_hold != Some(true) || powerup.iter().any(|f| *f != Some(true)));
+    show_warm_start(r.last_start, sticky_clear);
 
     println!("\nHoldover");
     show_opt(

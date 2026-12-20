@@ -25,6 +25,7 @@ use crate::types::HardwareFault;
 use crate::types::HoldoverCondition;
 use crate::types::HoldoverDuration;
 use crate::types::HoldoverWaitReason;
+use crate::types::LastStart;
 use crate::types::OperationCondition;
 use crate::types::Position;
 use crate::types::PowerupCondition;
@@ -192,6 +193,13 @@ pub struct Snapshot {
     pub date: Option<ReceiverDate>,
     /// Diagnostic log entry count.
     pub log_count: Option<i64>,
+    /// How the receiver last started, by the newest restart its
+    /// diagnostic log holds, as whoever read the log set it; `None`
+    /// when no restart is on record.  Not polled: the daemon's journal
+    /// copies the log, and the task stamps each snapshot with what the
+    /// journal last found.
+    #[serde(default)]
+    pub last_start: Option<LastStart>,
 }
 
 /// How one tier is faring.
@@ -368,6 +376,7 @@ impl Snapshot {
             position: None,
             date: None,
             log_count: None,
+            last_start: None,
         }
     }
 

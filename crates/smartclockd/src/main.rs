@@ -536,6 +536,12 @@ fn record(log_thread: LogThread) {
                     &identity,
                     log,
                 );
+                match log.last_start(receiver) {
+                    Ok(last_start) => journal_handle
+                        .shared()
+                        .set_last_start(attachment, last_start),
+                    Err(e) => eprintln!("smartclockd: could not read the last restart: {e:#}"),
+                }
             }
             // From the end of the pass, not its start.  A pass
             // can run longer than the interval, and timed from

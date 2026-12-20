@@ -256,6 +256,12 @@ pub struct Receiver {
     /// reference as `+r,+m,e,g,p`.  `None` answers -113, as a receiver
     /// without the keyword does.
     pub reference: Option<String>,
+    /// Whether it has restarted warm since its last cold start: Position
+    /// Hold, the Powerup summary and the power-up flags then read clear,
+    /// as the firmware leaves them (`docs/firmware/restart.md`, "The
+    /// status registers after a warm start").  The log's `Re-boot` is
+    /// the caller's to write.
+    pub warm_restarted: bool,
     /// Whether the receiver has ever had a fix.
     ///
     /// Until it has, everything derived from GPS -- the date, the time,
@@ -320,6 +326,7 @@ impl Default for Receiver {
             undefined: Vec::new(),
             raising: Vec::new(),
             reference: None,
+            warm_restarted: false,
             settings: Settings::holding(),
             no_fix: false,
             base: Base {
@@ -757,7 +764,11 @@ impl Receiver {
         const POSITION_HOLD: u16 = 1 << 3;
         const REFERENCE_VALID: u16 = 1 << 4;
         const LOG_ALMOST_FULL: u16 = 1 << 6;
-        let mut bits = POWERUP_SUMMARY | POSITION_HOLD;
+        let mut bits = if self.warm_restarted {
+            0
+        } else {
+            POWERUP_SUMMARY | POSITION_HOLD
+        };
         if !self.holdover {
             bits |= LOCKED | REFERENCE_VALID;
         }
@@ -769,6 +780,14 @@ impl Receiver {
             bits |= LOG_ALMOST_FULL;
         }
         bits
+    }
+
+    /// `:STATus:OPERation:POWerup:CONDition?`: every flag set, unless
+    /// it restarted warm.
+    fn powerup_bits(&self) -> u16 {
+        /// First satellite tracked, oven warm, date and time valid.
+        const POWERED_UP: u16 = 0b111;
+        if self.warm_restarted { 0 } else { POWERED_UP }
     }
 
     /// Nudge the values a little, so nothing reads as a constant.
@@ -969,7 +988,7 @@ impl Receiver {
             },
             CommandId::OperCondition => Answer::line(format!("{:+}", self.operation_bits())),
             CommandId::HoldoverCondition => Answer::line(format!("{:+}", u16::from(self.holdover))),
-            CommandId::PowerupCondition => Answer::line("+7"),
+            CommandId::PowerupCondition => Answer::line(format!("{:+}", self.powerup_bits())),
             CommandId::SatTracking => Answer::line("+3,+4,+16,+26,+28,+31"),
             CommandId::SatTrackingCount => Answer::line("+6"),
             CommandId::SatVisible => Answer::line("+1,+3,+4,+6,+9,+16,+26,+28,+31"),

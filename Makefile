@@ -647,7 +647,11 @@ emulate:
 # routines and runs them, and the hosts that drive them, on mc683xx's
 # MC68331 with a model of the board's flash, and with mc683xx's stock
 # AT28C64B.  They need the m68k binutils and uv; neither is part of ci.
-.PHONY: bdm-routine test-bdm
+# test-bdm-emulator holds the EEPROM tool to HP's firmware: an EEPROM
+# the 58503A's and the Z3801A's firmware wrote in smartclock-emu, written
+# and read back by the tool on the model, booted again; it builds the
+# emulator, and needs what test-bdm needs, so it is not part of ci either.
+.PHONY: bdm-routine test-bdm test-bdm-emulator
 bdm-routine:
 	python3 -I tools/bdm/build_routine.py
 
@@ -655,6 +659,10 @@ test-bdm:
 	python3 -I tools/bdm/test_pod_target.py
 	uv run -q tools/bdm/test_flash.py
 	uv run -q tools/bdm/test_eeprom.py
+
+test-bdm-emulator:
+	$(CARGO) build --release -p smartclock-emu
+	uv run -q tools/bdm/test_eeprom_emulator.py --emulator $(CARGO_TARGET_DIR)/release/smartclock-emu
 
 # smartclock-cli passthrough's relay, a CPU32 word the CLI defines in
 # the pForth console: relay-code assembles relay.s into the relay.bin

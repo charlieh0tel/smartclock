@@ -554,8 +554,13 @@ which also gives how often the monitor reads it).
 
 `0x2b358` sets τ from its argument.  Nothing calls it directly; a
 pointer to it sits in the console's word table at `0x2d368`, beside the
-name `loop_time`, and the message `max loop time = %d` (`0x2c370`)
-prints τ.  It is the only code that writes τ's address, and the
+name `loop_time`.  It converts the one cell it takes from the stack to
+a float and stores it as τ, with no range check, and prints nothing;
+given no argument it takes whatever the stack holds, in a fresh
+console the device number `!iodev` leaves there (`console.md`, "The
+kernel's registers").  The message `max loop time = %d` (`0x2c370`) is
+the word `pll_rep`'s, and prints the stored τ.  The word is the only
+code that writes τ's address, and the
 start-up code clears the RAM τ lives in, so its value in service comes
 from a 25-byte block of defaults in ROM.
 
@@ -604,11 +609,26 @@ initialization routine `system_init` fills that block one of two ways:
   reset's cold starts `Power on` (`../hardware-investigations.md` item
   7, "Measured, resets on the 58503A").
 
-So a value set with `loop_time` survives a reset that leaves RAM
-intact, and the loop uses the ROM's 500 s after a power-up.  How long
-the startup ramp (above) takes to reach τ in each model is
+So a value set with `loop_time` survives a warm start, and after a
+cold one -- a power-up or an external reset -- the loop uses the ROM's
+500 s.  How long the startup ramp (above) takes to reach τ in each
+model is
 [`loop.html`](https://charlieh0tel.github.io/smartclock/loop.html#symbols-and-constants)'s
 "By model" table.
+
+A locked loop does not take a new τ up at once.  `pll_normal` computes
+K, k and a from τ only on entry, into `loop_steering`, and each update
+reuses them (`0x482f6`, `0x48322`, `0x48338`); in each image the
+address tables cover, those are the only writes to the three gains.
+`startup_pll` computes its own from its own constant every update
+("Starting up").  So a τ set
+with `loop_time` while the loop is in `pll_normal` changes nothing
+until the loop enters it again: after a holdover and its recovery, or
+a warm restart.  The debug line's `loop= %d` and `pll_rep` show the
+stored τ from the moment it is set, not the gains in use.  No SCPI
+query reads the gains, and in the images without
+`:DIAGnostic:ROSCillator:LTIMe` -- all but the 58503B, the Z3805A
+1.01.03 and the Z3817A -- none reads τ.
 
 The Z3801A's image does the same with its `retained_block`, filled from
 `retained_block_defaults` (`0x12ce0`), whose float at offset 0x14 is
@@ -668,10 +688,13 @@ the sign of G stands for was not traced.
 5.787 × 10⁻¹⁴ / G -- 5.787 × 10⁻¹⁴ being 5 × 10⁻⁹ per day expressed per
 second.  Its one caller is `pllp_task`.
 
-<!-- address_tables.py max_loop_time retained_block system_init retained_block_defaults sample_values_defaults sample_values preserved_region reset_cleared_ram record_checksum nv_settings_defaulted pllp_task pll log_event status_happening status_summary_update status_hardware_condition hmon_check_antenna_current alarm_hardware_inputs status_summary gps_init_sequence copy_longs_locked douglas_finish_requested holdover_duration_count holdover_recovery pwma_force_level scpi_param_hook_nothing status_object log_text_log_cleared log_text_system_preset log_write log_mutex switch_word efc_gain_set -->
+<!-- address_tables.py max_loop_time pll_normal startup_pll loop_steering retained_block system_init retained_block_defaults sample_values_defaults sample_values preserved_region reset_cleared_ram record_checksum nv_settings_defaulted pllp_task pll log_event status_happening status_summary_update status_hardware_condition hmon_check_antenna_current alarm_hardware_inputs status_summary gps_init_sequence copy_longs_locked douglas_finish_requested holdover_duration_count holdover_recovery pwma_force_level scpi_param_hook_nothing status_object log_text_log_cleared log_text_system_preset log_write log_mutex switch_word efc_gain_set -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `max_loop_time` | `0x102196` | `0x1028d0` | `0x101e82` | `0x102932` | `0x101e84` | `0x10256a` | `0x102548` | `0x1023cc` |
+| `pll_normal` | `0x4495a` | `0x498ee` | `0x44928` | `0x4520c` | `0x448fc` | `0x4ddea` | `0x4824a` | `0x49b1e` |
+| `startup_pll` | `0x4429e` | `0x4915a` | `0x442ca` | `0x44a78` | `0x4429e` | `0x4d652` | `0x47bac` | `0x493da` |
+| `loop_steering` | `0x102370` | `0x102aa8` | `0x102056` | `0x102b0a` | `0x10205e` | `0x102768` | `0x102728` | `0x102590` |
 | `retained_block` | `0x102182` | `0x1028b8` | `0x101e6e` | `0x10291a` | `0x101e70` | `0x102556` | `0x102534` | `0x1023b4` |
 | `system_init` | `0x12cfa` | `0x22d92` | `0x12bb4` | `0x12d68` | `0x12bb4` | `0x22d0e` | `0x22c7c` | `0x22cf6` |
 | `retained_block_defaults` | `0x30840` | `0x407b4` | `0x2f846` | `0x323a4` | `0x3094c` | `0x44c9e` | `0x40174` | `0x41450` |
@@ -757,11 +780,10 @@ routine compares equal across images and a different one does not.
   the DAC conversion (`efc_clamp`) and `clock_check_against_gps` -- with
   every float operation the same.  3704 adds a field that moves the
   block's later offsets by two.  So these four run the update above.
-- The Z3815A and 58503B differ in the arithmetic.  Both compute K, k and
-  a from a τ held in a register each pass, as `startup_pll` does, and
-  both replace the drift term: where the Z3816A forms d = p·2700/q + r
-  every ten seconds, they form the same expression once per fit: when
-  the fit's event arrives, `aging_fit_collect` (the Z3815A's at
+- The Z3815A and 58503B differ in the arithmetic.  Both replace the
+  drift term: where the Z3816A forms d = p·2700/q + r every ten
+  seconds, they form the same expression once per fit: when the fit's
+  event arrives, `aging_fit_collect` (the Z3815A's at
   `0x4aa26`) copies a, b and c and stores x = c·2700/q + b (`0x10327a`).
   Each update then moves a running value toward it, v ← ((τ − 10)·v +
   10·x)/τ (`0x10327e`, at `0x49c38`), clamps v to ±M, and adds it to the
@@ -784,7 +806,9 @@ parameters, undocumented, write them:
 and `:LTIMe:MAX` (`max_loop_time`, 10 to 10000 s); each setter keeps the
 start at or below the maximum (`initial_loop_time_done`,
 `max_loop_time_done`), and the time constant in force is at `0x10328a`.
-The Z3816A and Z3801A hard-code the start, 150 s.
+`system_defaults_init` copies the block from ROM on every start, warm
+or cold, as the Z3805A 1.01.03's does (below), so neither value
+outlasts a reset.  The Z3816A and Z3801A hard-code the start, 150 s.
 
 The 58503B takes G from a table of 12-byte entries, `efc_oscillators` --
 G and two limits -- indexed by the byte `oscillator_type` (`0x40b8e`).
@@ -867,6 +891,17 @@ once (`0x492f2`), or with the interval past 500 ns: 500 s at τ 1000 s,
 above; `loop.html`'s columns take a block of ten readings, the 1PPS's:
 with a PP2S its integral's step is half (`z3817a-3752.md`, "The update
 law").
+
+In these three images an `:LTIMe:MAX` setting reaches a locked loop,
+where `loop_time` does not.  The setter first requests
+`scpi_action_temporary_hold`, whose `temporary_hold_set` adds the
+temporary-mode hold cause; `pll_normal` fails on any cause, so the
+loop goes into holdover.  Once τ is stored, the value's done hook,
+`max_loop_time_done`, holds the time constant in force between the
+start and τ and clears the cause (`temporary_hold_clear`), and the
+loop recovers through `startup_pll` ("Starting up") into `pll_normal`,
+whose entry takes its gains from the new τ.  The console's `loop_time`, here as in the other
+images, stores τ alone.
 
 **The gain's second term and the measured uncertainty, Z3815A and 58503B
 only.**  Beside G (A, `ASLOPe`) these two carry a second coefficient B
@@ -956,7 +991,7 @@ The console word `cal` and its `tempco = ` message are in the images
 `xcal` in that image is the low byte of its table entry's code address,
 `0x2bf78`, followed by the name.
 
-<!-- address_tables.py pll_normal interval_next_reading efc_clamp clock_check_against_gps aging_fit_collect retained_block_defaults retained_block initial_loop_time max_loop_time initial_loop_time_done max_loop_time_done scpi_param_DIAGnostic_ROSCillator_LTIMe_INIT scpi_param_DIAGnostic_ROSCillator_LTIMe_MAX system_defaults_init system_init efc_oscillators efc_calibration_types oscillator_type oscillator_type_read oscillator_type_most efc_calibration_defaults efc_calibration_read scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_DADC efc_gain_from_calibration efc_calibration_measure efc_calibration_fit_linear measured_uncertainty_update measured_uncertainty_compute kenneth_measured_get efc_gain_set pll_init pll_restart efc_compensation pllp_task -->
+<!-- address_tables.py pll_normal interval_next_reading efc_clamp clock_check_against_gps aging_fit_collect retained_block_defaults retained_block initial_loop_time max_loop_time initial_loop_time_done max_loop_time_done scpi_param_DIAGnostic_ROSCillator_LTIMe_INIT scpi_param_DIAGnostic_ROSCillator_LTIMe_MAX scpi_action_temporary_hold temporary_hold_set temporary_hold_clear system_defaults_init system_init efc_oscillators efc_calibration_types oscillator_type oscillator_type_read oscillator_type_most efc_calibration_defaults efc_calibration_read scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe scpi_value_DIAGnostic_ROSCillator_EFControl_DADC efc_gain_from_calibration efc_calibration_measure efc_calibration_fit_linear measured_uncertainty_update measured_uncertainty_compute kenneth_measured_get efc_gain_set pll_init pll_restart efc_compensation pllp_task -->
 | Name | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ---- | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |
 | `pll_normal` | `0x4495a` | `0x498ee` | `0x44928` | `0x4520c` | `0x448fc` | `0x4ddea` | `0x4824a` | `0x49b1e` |
@@ -972,6 +1007,9 @@ The console word `cal` and its `tempco = ` message are in the images
 | `max_loop_time_done` | -- | `0x4aaf6` | -- | `0x46414` | -- | -- | -- | `0x4aeb8` |
 | `scpi_param_DIAGnostic_ROSCillator_LTIMe_INIT` | -- | `0x43f28` | -- | `0x35c2e` | -- | -- | -- | `0x44a58` |
 | `scpi_param_DIAGnostic_ROSCillator_LTIMe_MAX` | -- | `0x43f64` | -- | `0x35c6a` | -- | -- | -- | `0x44a94` |
+| `scpi_action_temporary_hold` | `0x413dc` | `0x45ade` | `0x4136e` | `0x4138c` | `0x4133c` | `0x49ee2` | `0x44c82` | `0x45da2` |
+| `temporary_hold_set` | `0x45cbc` | `0x4ac66` | `0x45b28` | `0x46584` | `0x45af0` | `0x4f34e` | `0x49520` | `0x4b028` |
+| `temporary_hold_clear` | `0x45cd6` | `0x4ac80` | `0x45b3a` | `0x4659e` | `0x45b02` | `0x4f368` | `0x4953a` | `0x4b042` |
 | `system_defaults_init` | -- | `0x22d50` | -- | `0x12d26` | -- | -- | -- | -- |
 | `system_init` | `0x12cfa` | `0x22d92` | `0x12bb4` | `0x12d68` | `0x12bb4` | `0x22d0e` | `0x22c7c` | `0x22cf6` |
 | `efc_oscillators` | -- | `0x40dfc` | -- | -- | -- | -- | -- | -- |

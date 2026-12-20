@@ -1031,7 +1031,7 @@ impl LogCopy {
     ) -> Result<(Option<String>, String)> {
         let line = ask(handle, dialect, self.source.read, Some(entry))?;
         let text = parse::string(&line).unwrap_or(line.as_str());
-        let (stamp, message) = split_entry(text);
+        let (stamp, message) = parse::log_entry(text);
         Ok((stamp.map(str::to_owned), message.to_owned()))
     }
 }
@@ -1265,59 +1265,10 @@ fn ask(handle: &Handle, dialect: Dialect, id: CommandId, argument: Option<i64>) 
     Ok(reply.one_line("a single line")?.to_owned())
 }
 
-/// Split a diagnostic log entry into its timestamp and its message.
-///
-/// Two forms are written, both in the Z3801A image, revision 3543, as
-/// format strings: `Log %03d:%04d%02d%02d.%02d:%02d:%02d`, a calendar
-/// date and time, which the 58503A and the Z3805A return; and
-/// `Log %03d:H%08X`, an unsigned hex count, which the bench Z3801A
-/// returns.  The manual defines that `H` notation for the time code,
-/// `:PTIMe:TCODe?`, as "the number of seconds that have elapsed since
-/// January 6, 1980", referenced to GPS time (`097-z3801-01` 4-13).
-///
-/// The entry number is dropped: it was in the request, and the receiver
-/// pads it at one end of its log and not the other.  The timestamp is
-/// kept as written rather than parsed, because it comes from the
-/// receiver's own calendar and carries whatever GPS week rollover that
-/// calendar has -- a 58503A on firmware 3704-C stamps its log 1024
-/// weeks early, and parsing that into a date would bury the evidence.
-///
-/// Anything that does not fit the documented shape is kept whole as the
-/// message.  An entry whose text we do not recognize is still the
-/// receiver telling us something.
-fn split_entry(text: &str) -> (Option<&str>, &str) {
-    /// `H` and eight hex digits.
-    const HEX_STAMP_LEN: usize = 9;
-    let whole = (None, text);
-    let Some(rest) = text.strip_prefix("Log ") else {
-        return whole;
-    };
-    let Some((_number, rest)) = rest.split_once(':') else {
-        return whole;
-    };
-    let rest = rest.trim_start();
-    // The hex form is `H` and eight digits, then the colon that ends it.
-    if let Some((stamp, message)) = rest.split_once(':')
-        && stamp.len() == HEX_STAMP_LEN
-        && stamp.starts_with('H')
-        && stamp[1..].bytes().all(|b| b.is_ascii_hexdigit())
-    {
-        return (Some(stamp), message.trim());
-    }
-    // The calendar form has two colons of its own, so the one that ends
-    // it is the third.
-    let mut colons = rest.match_indices(':').map(|(at, _)| at);
-    let (Some(_), Some(_), Some(end)) = (colons.next(), colons.next(), colons.next()) else {
-        return whole;
-    };
-    (Some(&rest[..end]), rest[end + 1..].trim())
-}
-
 #[cfg(test)]
 mod tests {
     use super::Journal;
     use super::missing;
-    use super::split_entry;
     use crate::db::Log;
     use crate::db::LogTable;
     use crate::scratch::Scratch;
@@ -1377,24 +1328,6 @@ mod tests {
         assert_eq!(missing(5, &set(&[1]), &set(&[2]), 2), vec![3, 4]);
     }
 
-    /// The two ends of a real 58503A's log, read from the instrument.
-    ///
-    /// Note the padding: the receiver writes `Log 001` and `Log 222`,
-    /// so a reader keying on the number's width would be wrong at one
-    /// end or the other.  The number is dropped here, which is why it
-    /// does not matter.
-    #[test]
-    fn the_entries_a_58503a_actually_returns_split() {
-        let (stamp, message) =
-            split_entry("Log 222:20050727.06:17:34: Holdover started, not tracking GPS");
-        assert_eq!(stamp, Some("20050727.06:17:34"));
-        assert_eq!(message, "Holdover started, not tracking GPS");
-
-        let (stamp, message) = split_entry("Log 001:20050528.00:00:00: Log cleared");
-        assert_eq!(stamp, Some("20050528.00:00:00"));
-        assert_eq!(message, "Log cleared");
-    }
-
     #[test]
     fn a_refusal_on_state_is_retried_and_anything_else_is_not() {
         let refused: anyhow::Error = smartclock::error::Error::Device {
@@ -1421,42 +1354,6 @@ mod tests {
              dated 06 Aug 1996, serial SSG0220999"
         );
         assert_eq!(super::engine_summary("  something else "), "something else");
-    }
-
-    #[test]
-    fn the_entries_a_z3801a_actually_returns_split() {
-        let (stamp, message) = split_entry("Log 033:H45108480: Power on");
-        assert_eq!(stamp, Some("H45108480"));
-        assert_eq!(message, "Power on");
-
-        // A message carrying a stamp of its own keeps it.
-        let (stamp, message) =
-            split_entry("Log 003:H37FFD7D0: First satellite tracked at H44C97002");
-        assert_eq!(stamp, Some("H37FFD7D0"));
-        assert_eq!(message, "First satellite tracked at H44C97002");
-
-        // Not eight hex digits: not the hex form, so kept whole.
-        let text = "Log 004:H44C9726: GPS lock started";
-        assert_eq!(split_entry(text), (None, text));
-    }
-
-    #[test]
-    fn a_message_containing_a_colon_keeps_it() {
-        let (stamp, message) = split_entry("Log 7:20050727.06:17:34: Power on: cold start");
-        assert_eq!(stamp, Some("20050727.06:17:34"));
-        assert_eq!(message, "Power on: cold start");
-    }
-
-    #[test]
-    fn an_entry_in_an_unexpected_shape_is_kept_whole() {
-        // Better a row saying something we cannot parse than no row:
-        // the receiver's firmware is the authority on this format and
-        // the manual is not exhaustive about it.
-        for text in ["something else entirely", "Log 4", "Log 4:no timestamp"] {
-            let (stamp, message) = split_entry(text);
-            assert_eq!(stamp, None);
-            assert_eq!(message, text);
-        }
     }
 
     /// A simulated receiver behind a running task, with the given

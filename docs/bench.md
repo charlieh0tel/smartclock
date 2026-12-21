@@ -191,6 +191,24 @@ board ground (owner, 2026-12-11).  At the 05071-60219 the oscillator supply (red
 feedthrough capacitor, and the returns, brown and where fitted gray, on
 a solder-tab washer under that capacitor (owner, 2026-12-11).
 
+On the Z3805A's board, Z3805-68001, the same PCB, the owner buzzed
+J21 to the parts behind it on 2026-12-20, power off:
+
+| J21 pin | Signal | Goes to |
+| ------- | ------ | ------- |
+| 2 | oscillator supply | U58 pin 3, a TL780-12C's output, +12 V |
+| 4 | oven monitor | through about 10 kΩ and a resistor bias network to U35 pin 4, the ADC0838's CH3 |
+| 5 | oven + | U57 pin 3, a TL780-12C's output, +12 V |
+| 6 | oven - | through a 0.3 Ω 1 % shunt to U51 pin 3, a 7912CT's output, -12 V |
+
+U51 and U57 are TO-220s on the heatsink.  U52, an LT1013, senses the
+shunt, and its pin 7 reaches U35 pin 7, CH6, through 2.17 kΩ.  So the
+firmware's Oven channel is the oscillator's oven monitor and its
+oscillator current channel the shunt's
+([`firmware/health-monitor.md`](firmware/health-monitor.md), "The
+channels in every image").  The amplifier's stages and gain were not
+traced; what was read of them is in the board atlas's nets.
+
 The oscillator's two coaxial connections are J22, the EFC, an SMB male
 jack at the board, and J18, the 10 MHz input from the oscillator
 (`58503a-second-10mhz.md`), also an SMB male jack at the board (owner,

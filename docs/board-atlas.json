@@ -87,8 +87,7 @@
     "Each part's firmware column cites the document and section that ties it to an address, a chip select or a QSPI device.  The rings mark each part's place on the photos; select a ring to see its part, or a row to find it on the photos."
   ],
   "limits": [
-    "Both sides are now photographed, out of the chassis.  Most signal lines still change layer through vias within a few millimeters of a part's pins, so a net is followed with a meter, not by eye; only the 1 PPS output stage above has been.  Not followed: the DUART's interrupt to the processor, chip select 5 to the lamp latch, the QSPI's chip-select decode, and the switch port.",
-    "U51 and U57 are under the heatsink and cannot be read without taking it off."
+    "Both sides are now photographed, out of the chassis.  Most signal lines still change layer through vias within a few millimeters of a part's pins, so a net is followed with a meter, not by eye; only the 1 PPS output stage above has been.  Not followed: the DUART's interrupt to the processor, chip select 5 to the lamp latch, the QSPI's chip-select decode, and the switch port."
   ],
   "nets": [
     {
@@ -165,6 +164,26 @@
       "net": "U36 references",
       "note": "In circuit U36 pin 11 reads 147.3 ohm to ground and 456.9 ohm to VCC.",
       "path": "{{U36}} pin 20 through a resistor marked 681R (681 ohm) to pin 12 (REF+), through 4220 (422 ohm) to pin 11 (REF-), through 162R (162 ohm) to ground; {{U37}} pin 6 (Q3 Out) through 562R (562 ohm) to REF+, pin 13 (Q4 Out) through 2151 (2.15 kohm) to REF-"
+    },
+    {
+      "net": "Oscillator supply",
+      "note": "U58 is a TL780-12C by its marking; it has no entry here.  Owner, 2026-12-20.",
+      "path": "U58 pin 3, its output, to {{J21}} pin 2"
+    },
+    {
+      "net": "Oven supply",
+      "note": "About 24 V across the oven.  Owner, 2026-12-20.",
+      "path": "{{U57}} pin 3 to {{J21}} pin 5; {{U51}} pin 3, through a 0.3 ohm 1 % shunt on the back of the board, to {{J21}} pin 6"
+    },
+    {
+      "net": "Oven monitor",
+      "note": "The firmware's Oven channel, which decides the oscillator has warmed up.  The network's other resistors were not read.  Owner, 2026-12-20.",
+      "path": "{{J21}} pin 4, through about 10 kohm and a resistor bias network, to {{U35}} pin 4 (CH3)"
+    },
+    {
+      "net": "Oven current",
+      "note": "The firmware's oscillator current channel.  Q14 is a SOT-23 that reads as two diodes with a common cathode on its single leg; its marking was not read.  Read in circuit: Q14's anodes 372 ohm apart; its other anode 417 ohm from {{U52}} pin 2 and 785 or 860 ohm, by polarity, from pin 8; pin 1 6 kohm from pin 3 and 100 kohm from Q14's cathode.  How half A drives half B, and so the gain, was not traced.  Owner, 2026-12-20.",
+      "path": "The shunt in {{U51}}'s output: one side, believed {{U51}}'s, to {{U52}} pin 2; {{U52}} pin 3 to one anode of Q14; {{U52}} pin 7, through 2.17 kohm, to {{U35}} pin 7 (CH6)"
     }
   ],
   "nets_intro": "Measured on the bench Z3805A, power off, with an ohmmeter, by the rules of [[docs/hardware-investigations.md|Working on the open Z3805A board]]: the 1 PPS nets on 2026-10-30, 2026-11-21 and 2026-11-30, the interpolator's on 2026-11-29 and 2026-11-30 ([[docs/hardware-investigations.md|item 28]]).  Pin numbers are the 74ABT245A's (DIR 1, A1 to A8 2 to 9, /OE 19; [[third_party/ti/sn74abt245b.pdf]]), the TLC0820A's ([[third_party/ti/tlc0820a.pdf]], page 1), the MC144110DW's ([[third_party/motorola/MC144110.pdf]], Figure 2) and the XC3042's PLCC-84.  A resistor's or capacitor's value is its marking's; every other resistance is an in-circuit reading.",
@@ -180,7 +199,6 @@
     "Which '138, if any, decodes chip select 5's window into the lamp latch, the switch byte, the FPGA and the EFC strobe, and what `0x306000`'s strobe reaches ([[docs/firmware/restart.md|The chip selects]], [[docs/hardware-investigations.md|item 20]]).",
     "What decodes the QSPI's PCS0 to PCS3 into its devices ([[docs/firmware/structures.md|The QSPI's devices]]), and whether {{U48}} and {{U50}} take device 7's word to {{U56}}.",
     "The voltage of {{U40}}'s output, {{U37}}'s VDD, and so whether the firmware's clock to U37 is in its specification ([[docs/hardware-investigations.md|item 23]]).",
-    "{{U51}} and {{U57}}, under the heatsink.",
     "Which byte {{U9}} and {{U16}} each take.",
     "Whether the Z3805A's and Z3801A's J12 are the BDM header the 58503A's is ([[docs/hardware-investigations.md|item 13]]).",
     "The DUART's /INTR to U33's /IRQ2, and whether {{U29}} is between them; on the bench 58503A /IRQ2 follows the DUART's interrupt output, measured powered ([[docs/hardware-investigations.md|item 21]]).",
@@ -815,8 +833,8 @@
       "marking_confidence": "open",
       "note": "",
       "ref": "J21",
-      "role": "To and from the OCXO, by the board map; not traced.  J20 carries the same signals (owner, 2026-12-11).  Six pins; pinout in [[docs/bench.md|HP 58503A, serial 3710A01056]].",
-      "role_confidence": "open",
+      "role": "To and from the OCXO: its supply, its oven's supply and its oven monitor (nets, below).  J20 carries the same signals (owner, 2026-12-11).  Six pins; pinout in [[docs/bench.md|HP 58503A, serial 3710A01056]].",
+      "role_confidence": "board",
       "type": "Connector",
       "z3801a": {
         "note": "",
@@ -2546,14 +2564,14 @@
       },
       "firmware": "",
       "group": "power",
-      "id_confidence": "open",
-      "marking": "not read",
-      "marking_confidence": "open",
-      "note": "Under the heatsink; reading it needs the heatsink off.",
+      "id_confidence": "board",
+      "marking": "7912CT",
+      "marking_confidence": "board",
+      "note": "On the heatsink.  Read and buzzed by the owner, 2026-12-20.",
       "ref": "U51",
-      "role": "Not traced.",
-      "role_confidence": "open",
-      "type": "A power device under the heatsink: a regulator or pass transistor",
+      "role": "The oven's negative supply: pin 3, its output, through a 0.3 ohm 1 % shunt to {{J21}} pin 6.",
+      "role_confidence": "board",
+      "type": "7912, -12 V regulator, TO-220",
       "z3801a": {
         "note": "",
         "status": "open"
@@ -2570,15 +2588,15 @@
           "y": 80.16
         }
       },
-      "firmware": "",
+      "firmware": "[[docs/firmware/health-monitor.md|The channels in every image]]",
       "group": "analog",
       "id_confidence": "board",
       "marking": "LT1013 607",
       "marking_confidence": "board",
-      "note": "607 is the date code.",
+      "note": "607 is the date code.  Buzzed by the owner, 2026-12-20.",
       "ref": "U52",
-      "role": "Not traced.",
-      "role_confidence": "open",
+      "role": "The oven current's sense amplifier: half A's inputs on the shunt in {{U51}}'s output, half B's output to {{U35}} pin 7.  The stages between were not traced.",
+      "role_confidence": "board",
       "type": "Linear Technology LT1013, dual precision op amp",
       "z3801a": {
         "note": "",
@@ -2702,14 +2720,14 @@
       },
       "firmware": "",
       "group": "power",
-      "id_confidence": "open",
-      "marking": "not read",
-      "marking_confidence": "open",
-      "note": "Under the heatsink; reading it needs the heatsink off.",
+      "id_confidence": "board",
+      "marking": "TL780-12C",
+      "marking_confidence": "board",
+      "note": "On the heatsink.  Read and buzzed by the owner, 2026-12-20.",
       "ref": "U57",
-      "role": "Not traced.",
-      "role_confidence": "open",
-      "type": "A power device under the heatsink: a regulator or pass transistor",
+      "role": "The oven's positive supply: pin 3, its output, to {{J21}} pin 5.",
+      "role_confidence": "board",
+      "type": "TL780-12C, +12 V regulator, TO-220",
       "z3801a": {
         "note": "",
         "status": "open"

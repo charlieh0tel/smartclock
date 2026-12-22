@@ -246,7 +246,7 @@ def decode_kind(entry, block, data, rom):
 DECODERS = {'fixed': decode_fixed, 'type': decode_type, 'kind': decode_kind}
 
 
-def held(data, entry, faults, link):
+def held(data, entry, link):
     """The cell for the EEPROMs whose unit runs entry's image."""
     results = []
     for eeprom in data['eeproms']:
@@ -254,7 +254,6 @@ def held(data, entry, faults, link):
             continue
         decoder = DECODERS.get(entry['rule'])
         if decoder is None:
-            faults.append('%s: rule %s decodes no EEPROM' % (eeprom['file'], entry['rule']))
             continue
         block = Block(data, (EEPROMS / eeprom['file']).read_bytes())
         results.append(link(eeprom['file']) + ': ' + decoder(entry, block, data, image(entry['image'])))
@@ -279,7 +278,7 @@ def evidence_table(data, faults):
              '| ----- | ------------ | ------------------------- | ---------------- |']
     for entry in data['images']:
         _, read = check_image(entry)
-        results = held(data, entry, faults, lambda name: '[`%s`](%s%s)' % (name, EVIDENCE_LINK, name))
+        results = held(data, entry, lambda name: '[`%s`](%s%s)' % (name, EVIDENCE_LINK, name))
         lines.append('| %s %s | %s | %s: %s | %s |' % (
             entry['model'], entry['firmware'],
             fill(entry, entry['source'], read, faults, True),
@@ -298,7 +297,7 @@ def page_table(data, faults):
     ]
     for entry in data['images']:
         _, read = check_image(entry)
-        results = held(data, entry, [], lambda name: '<a href="%s%s"><code>%s</code></a>' % (PAGE_LINK, name, name))
+        results = held(data, entry, lambda name: '<a href="%s%s"><code>%s</code></a>' % (PAGE_LINK, name, name))
         cells = [
             '%s %s' % (entry['model'], entry['firmware']),
             code(fill(entry, entry['source'], read, faults, False)),

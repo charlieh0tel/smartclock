@@ -221,12 +221,12 @@ following, and how.
   gives.
 - The units of the oscillator current, whose nominal values, limits
   and scales are in `health-monitor.md`.
-- That `0xfff907` bit 5 reaches P2/8 is an owner's report of a Z3801A
-  board, not traced here; how the Z3801A firmware's "Oven" and
-  "Secondary oven voltage" values relate to the volts at P2/9 was not
-  worked out.  The ADC part is settled by the bench's photos: U35 is a
-  National ADC0838CCV on the Z3805A and 58503A boards
-  (`hardware-investigations.md`, item 5).
+- How the Z3801A firmware's "Oven" and "Secondary oven voltage"
+  values relate to the volts at P2/9 was not worked out.  That
+  `0xfff907` bit 5 reaches P2/8 is buzzed on the Z3805A's board
+  (`../bench.md`), not on a Z3801A.  The ADC part is settled by the
+  bench's photos: U35 is a National ADC0838CCV on the Z3805A and
+  58503A boards (`hardware-investigations.md`, item 5).
 - Which CPU32 part this is: the register map matches the MC68331
   manual's and the `0xfff900` block rules out the 68332, but the part
   name comes from an owner's description of the board, not the image.

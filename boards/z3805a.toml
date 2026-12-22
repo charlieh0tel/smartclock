@@ -331,7 +331,7 @@ to = ["ocxo.efc"]                                         # inferred: efc.md (To
 name = "outer-oven"
 type = "logic"
 from = "chip.PGP5"
-to = ["ocxo.outer_oven"]                                  # read: doven and the power-up machine set PORTGP bit 5 (ovens.md); inferred: P2/8, a Z3801A owner's report (docs/firmware/README.md, "What is not established"; ovens.md)
+to = ["ocxo.outer_oven"]                                  # read: doven and the power-up machine set PORTGP bit 5 (ovens.md); board: U33 pin 10 through about 1 kohm to J16 pin 8, the power-supply board's connector (bench.md)
 
 [[net]]
 name = "trim-low"
@@ -362,7 +362,7 @@ to = ["adc.CH0"]                                          # read: ADC_TEMPERATUR
 name = "adc-double-oven"
 type = "analog"
 from = "ocxo.outer_oven_monitor"
-to = ["adc.CH2"]                                          # read: ADC_DOUBLE_OVEN 1, 0.0743 ADC1 - 0.0472 ADC4 (health-monitor.md); open: what it measures
+to = ["adc.CH2"]                                          # read: ADC_DOUBLE_OVEN 1, 0.0743 ADC1 - 0.0472 ADC4 (health-monitor.md); board: J16 pin 9 through about 10 kohm to U35 pin 3 (bench.md); open: its volts
 
 [[net]]
 name = "adc-plus-15v"

@@ -418,9 +418,8 @@ description is the board's as far as the firmware goes.
 
 ## 5. The outer oven's enable and readback
 
-*Open items:* that PORTGP bit 5 (PGP5) reaches P2/8, that the ADC is
-an ADC0838, and how the Z3801A's "Oven" and "Secondary oven voltage"
-channels map to volts at P2/9 are owners' reports, not traced here.
+*Open items:* how the Z3801A's "Oven" and "Secondary oven voltage"
+channels map to volts at P2/9, and the 58503A's wiring.
 
 - [x] The ADC, from photos, 2026-10-23: U35 is a National ADC0838CCV
   on the Z3805A (`z3805a-cpu-fpga-flash.jpg`, 700,500 to 1700,1000)
@@ -428,9 +427,15 @@ channels map to volts at P2/9 are owners' reports, not traced here.
   Public data sheet: National ADC0831/2/4/8.  Beside it, U36 is a TI
   TLC0820AC, a second 8-bit converter with a parallel output, on all
   three boards.
-- [ ] TODO: trace PGP5 to P2/8 and calibrate the P2/9 channel against
-  a meter.  P2 is not in the Z3805A photos, which are out of focus
-  over the oscillator side; PGP5 leaves U33 through a via.
+- [x] The enable and the readback, buzzed on the Z3805A's board by the
+  owner, 2026-12-22: J16, where the power-supply board plugs in, pin 8
+  through about 1 kΩ to U33 pin 10, PGP5, and pin 9 through about
+  10 kΩ to U35 pin 3, CH2, the double oven channel (`bench.md`).  The
+  community reports' P2/8 and P2/9 are these, and the two series
+  resistors are those Hegnauer's description gives; his pull-down on
+  the enable and his divider on the ADC input were not read.  Pin 6
+  is ground.
+- [ ] TODO: calibrate the P2/9 channel against a meter.
 
 *Seen on the bench 58503A* (58503-60001 Rev C), 2026-11-21: the
 oscillator's connector on its main board is P3, not P2 as the
@@ -440,11 +445,8 @@ readback is not checked.  This unit has no outer oven (the owner,
 as 3704 leaves it: 3704 never raises it (`firmware/ovens.md`).  What
 PGP5 drives on this board is not established.
 
-- Trace PGP5 (MC68331 pin, see the manual's pinout) to P2/8 and
-  confirm the level changes when the firmware's state passes
+- Confirm J16 pin 8's level changes when the firmware's state passes
   `external oven warmup` (the `Oven Pwr` field on the status screen).
-- Identify the ADC by its markings and confirm which of its inputs
-  P2/9 feeds.
 - Record the ADC count for P2/9 against a meter at two or three
   heater voltages, to give the "Secondary oven voltage" channel its
   unit.  The firmware's alarm limit is 6.8 in that unit.

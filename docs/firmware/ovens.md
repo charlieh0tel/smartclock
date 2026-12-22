@@ -121,7 +121,10 @@ channels"; the Z3816A's monitor has no oven channel.
 ## What others have measured
 
 None of the following was measured here; owners reported it, and it
-agrees with the code.
+agrees with the code.  On the Z3805A's board the enable and the
+readback have since been buzzed: PGP5 to the power-supply board's
+connector J16 pin 8, and the ADC's CH2 to J16 pin 9
+([`../bench.md`](../bench.md)).
 
 - On a Z3805A the outer oven's enable is pin 8 of the power board's
   connector P2: 0 V with the heater off, about 4.5 V with it on, and
@@ -181,6 +184,9 @@ and never turned off again by the firmware.  P2/9, the servo output, is
 what the Z3801A's firmware watches as "Secondary oven voltage" once the
 oven is on; its limit of 6.8 is in the units of the firmware's channel
 reader, not volts at P2/9, and the two scales were not related.  The
+two series resistors his description gives, 1 kΩ on the enable and
+10 kΩ on the readback, are those read on the Z3805A's board
+([`../bench.md`](../bench.md)).  The
 firmware's ADC reader also talks to an ADC0838: it sends a start bit
 and channel select over the QSPI and keeps eight bits of the reply.
 

@@ -209,6 +209,22 @@ oscillator current channel the shunt's
 channels in every image").  The amplifier's stages and gain were not
 traced; what was read of them is in the board atlas's nets.
 
+The double oven assembly plugs into J21 and into the power-supply
+board, which plugs into J16.  Beyond its supplies, the power-supply
+board uses J16 pins 6, 8 and 9, pin 9's trace the narrowest.  The owner
+buzzed them on 2026-12-22, power off:
+
+| J16 pin | Signal | Goes to |
+| ------- | ------ | ------- |
+| 6 | ground/return | board ground, found at J14 pin 4 (J14 is unfitted on this board) and U45's tab |
+| 8 | outer oven enable | through about 1 kΩ to U33 pin 10, the MC68331's PGP5 |
+| 9 | outer oven readback | through about 10 kΩ to U35 pin 3, the ADC0838's CH2 |
+
+So the firmware's outer oven enable, PGP5
+([`firmware/ovens.md`](firmware/ovens.md)), is J16 pin 8, and its
+double oven channel, CH2, reads J16 pin 9: the community reports' P2/8
+and P2/9.
+
 The oscillator's two coaxial connections are J22, the EFC, an SMB male
 jack at the board, and J18, the 10 MHz input from the oscillator
 (`58503a-second-10mhz.md`), also an SMB male jack at the board (owner,

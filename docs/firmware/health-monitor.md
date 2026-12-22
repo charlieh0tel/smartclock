@@ -120,8 +120,9 @@ another channel number there, given in parentheses below; the rows are
 the table-driven images' channels.  The board files take channel n of
 the table-driven images to be the ADC0838's CHn (SNAS531B, Table 2;
 `boards/z3805a.toml`, `boards/z3815a.toml`).  On the Z3805A's board
-two are buzzed: CH3 to the oscillator connector's oven monitor and CH6
-to the amplifier on the oven supply's shunt (`../bench.md`).
+three are buzzed: CH2 to J16 pin 9, the outer oven's readback from the
+power-supply board, CH3 to the oscillator connector's oven monitor and
+CH6 to the amplifier on the oven supply's shunt (`../bench.md`).
 
 | Channel | 58503A 3704 | 58503B 1.01.04 | Z3801A 3543 | Z3805A 1.01.03 | Z3805A 3543B | Z3815A 4010 | Z3816A 4001 | Z3817A 3752 |
 | ------: | ----------- | -------------- | ----------- | -------------- | ------------ | ----------- | ----------- | ----------- |

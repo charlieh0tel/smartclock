@@ -184,6 +184,21 @@
       "net": "Oven current",
       "note": "The firmware's oscillator current channel.  Q14 is a SOT-23 that reads as two diodes with a common cathode on its single leg; its marking was not read.  Read in circuit: Q14's anodes 372 ohm apart; its other anode 417 ohm from {{U52}} pin 2 and 785 or 860 ohm, by polarity, from pin 8; pin 1 6 kohm from pin 3 and 100 kohm from Q14's cathode.  How half A drives half B, and so the gain, was not traced.  Owner, 2026-12-20.",
       "path": "The shunt in {{U51}}'s output: one side, believed {{U51}}'s, to {{U52}} pin 2; {{U52}} pin 3 to one anode of Q14; {{U52}} pin 7, through 2.17 kohm, to {{U35}} pin 7 (CH6)"
+    },
+    {
+      "net": "Outer oven enable",
+      "note": "The firmware's outer oven enable, PORTGP bit 5 ([[docs/firmware/ovens.md|What others have measured]]).  The pull-down Hegnauer's description gives was not read.  Owner, 2026-12-22.",
+      "path": "{{U33}} pin 10 (PGP5), through about 1 kohm, to {{J16}} pin 8"
+    },
+    {
+      "net": "Outer oven readback",
+      "note": "The firmware's double oven channel.  The divider Hegnauer's description gives was not read.  Owner, 2026-12-22.",
+      "path": "{{J16}} pin 9, through about 10 kohm, to {{U35}} pin 3 (CH2)"
+    },
+    {
+      "net": "J16 pin 6",
+      "note": "Board ground.  Owner, 2026-12-22.",
+      "path": "{{J16}} pin 6, {{J14}} pin 4 and {{U45}}'s tab"
     }
   ],
   "nets_intro": "Measured on the bench Z3805A, power off, with an ohmmeter, by the rules of [[docs/hardware-investigations.md|Working on the open Z3805A board]]: the 1 PPS nets on 2026-10-30, 2026-11-21 and 2026-11-30, the interpolator's on 2026-11-29 and 2026-11-30 ([[docs/hardware-investigations.md|item 28]]).  Pin numbers are the 74ABT245A's (DIR 1, A1 to A8 2 to 9, /OE 19; [[third_party/ti/sn74abt245b.pdf]]), the TLC0820A's ([[third_party/ti/tlc0820a.pdf]], page 1), the MC144110DW's ([[third_party/motorola/MC144110.pdf]], Figure 2) and the XC3042's PLCC-84.  A resistor's or capacitor's value is its marking's; every other resistance is an in-circuit reading.",
@@ -389,7 +404,7 @@
       "id_confidence": "board",
       "marking": "unfitted",
       "marking_confidence": "board",
-      "note": "",
+      "note": "Pin 4 is ground, on {{J16}} pin 6 (owner, 2026-12-22).",
       "ref": "J14",
       "role": "None fitted.",
       "role_confidence": "open",
@@ -779,9 +794,9 @@
       "id_confidence": "board",
       "marking": "not read",
       "marking_confidence": "open",
-      "note": "",
+      "note": "Pins 6, 8 and 9 buzzed by the owner, 2026-12-22.",
       "ref": "J16",
-      "role": "DC power.",
+      "role": "DC power, from the power-supply board, which also carries the outer oven's enable and readback: pin 8 through about 1 kohm to {{U33}} pin 10 (PGP5), pin 9 through about 10 kohm to {{U35}} pin 3 (CH2).  Pin 6 is ground (nets, below).",
       "role_confidence": "board",
       "type": "Not identified",
       "z3801a": {
@@ -2359,7 +2374,7 @@
       "id_confidence": "board",
       "marking": "78M12",
       "marking_confidence": "board",
-      "note": "",
+      "note": "Its tab is ground, on {{J16}} pin 6 (owner, 2026-12-22).",
       "ref": "U45",
       "role": "Regulator, behind J15's output stage.",
       "role_confidence": "board",

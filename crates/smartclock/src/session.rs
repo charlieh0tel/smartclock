@@ -182,8 +182,7 @@ impl<T: Transport> Session<T> {
     /// 222-entry log dump desynchronized the rest of a probe run.
     pub fn sync(&mut self) -> Result<Prompt> {
         self.drain()?;
-        self.transport.write_all(TERMINATOR.as_bytes())?;
-        self.transport.flush()?;
+        self.write_line("")?;
         let (_, prompt) = self.read_to_prompt()?;
         // Drain again: the prompt just matched may have been the tail
         // of what was already in flight rather than the answer to the
@@ -225,13 +224,18 @@ impl<T: Transport> Session<T> {
         }
     }
 
+    /// Send `line` and its terminator, reading nothing.
+    fn write_line(&mut self, line: &str) -> Result<()> {
+        self.transport.write_all(line.as_bytes())?;
+        self.transport.write_all(TERMINATOR.as_bytes())?;
+        self.transport.flush()?;
+        Ok(())
+    }
+
     /// Send a command and read its reply, without interpreting an error
     /// prompt.  Use [`Session::query`] unless you need the raw prompt.
     pub fn send_raw(&mut self, command: &str) -> Result<Reply> {
-        self.transport.write_all(command.as_bytes())?;
-        self.transport.write_all(TERMINATOR.as_bytes())?;
-        self.transport.flush()?;
-
+        self.write_line(command)?;
         let (body, prompt) = self.read_to_prompt()?;
         let body = if self.config.echo {
             strip_echo(&body, command)

@@ -124,13 +124,8 @@ where
 {
     let mut first_error = None;
     for (n, (baud, framing)) in candidates(settings).into_iter().enumerate() {
-        let tried = Settings {
-            baud,
-            framing,
-            ..settings.clone()
-        };
         let probed = n > 0;
-        let session = Session::new(open(&tried)?, config.at_rate(baud));
+        let session = open_at(settings, (baud, framing), config, &mut open)?;
         match identify(session, probed) {
             Ok((device, discarded)) => {
                 return Ok(Attached {
@@ -147,6 +142,27 @@ where
         }
     }
     Err(first_error.expect("the configured settings are always tried"))
+}
+
+/// A session on the port `settings` names, opened with `open` at
+/// `line`.
+fn open_at<T, F>(
+    settings: &Settings,
+    line: (BaudRate, Framing),
+    config: &Config,
+    open: &mut F,
+) -> Result<Session<T>>
+where
+    T: Transport,
+    F: FnMut(&Settings) -> Result<T>,
+{
+    let (baud, framing) = line;
+    let tried = Settings {
+        baud,
+        framing,
+        ..settings.clone()
+    };
+    Ok(Session::new(open(&tried)?, config.at_rate(baud)))
 }
 
 /// Identify the receiver on `session`, emptying its error queue first

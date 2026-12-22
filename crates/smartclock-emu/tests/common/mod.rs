@@ -376,13 +376,26 @@ impl Emulator {
 
     /// The same, the host port served at `host`.
     fn start_with_engine_on(host: &str, eeprom: &Path, options: &[&str]) -> Self {
+        Self::start_receiver_on(Z3805A, host, eeprom, options)
+    }
+
+    /// The emulator on `receiver`'s image, its EEPROM's working file
+    /// `eeprom` from its dump, flat out, with `options`, and the
+    /// synthetic GPS engine on channel A.
+    pub(crate) fn start_receiver(receiver: Receiver, eeprom: &Path, options: &[&str]) -> Self {
+        Self::start_receiver_on(receiver, HOST, eeprom, options)
+    }
+
+    /// The same, the host port served at `host`.
+    fn start_receiver_on(receiver: Receiver, host: &str, eeprom: &Path, options: &[&str]) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_smartclock-emu"))
-            .arg(image())
+            .arg(receiver.image())
             .arg("--eeprom")
             .arg(eeprom)
             .arg("--eeprom-dump")
-            .arg(dump())
-            .args(["--host", host, "--sci", HOST, "--deterministic"])
+            .arg(receiver.dump())
+            .args(["--host", host, "--deterministic"])
+            .args(receiver.sci_options(options))
             .args(options)
             .stderr(Stdio::piped())
             .spawn()

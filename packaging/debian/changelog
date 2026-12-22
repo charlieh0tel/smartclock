@@ -1,3 +1,27 @@
+smartclockmon (1.11.2-1) unstable; urgency=low
+
+  * smartclockd and smartclock-cli identify a Z3816A whose port is
+    sending its time code, as it does from every power-up and reset,
+    answering nothing meanwhile.  When no line settings get an answer
+    they send :PTIMe:TCODe:CONTinuous OFF and ask again, so the daemon
+    attaches, and attaches again after the receiver restarts, with
+    nothing sent by hand.  A receiver that answers is never sent it.
+    smartclock-cli devices --probe does the same on a port where
+    nothing answers.
+  * Position hold and the power-up flags are reported as unknown, not
+    clear, after a warm start, which leaves them clear until a cold
+    start whatever the receiver is doing.  The exporter leaves those
+    samples out, and smartclock-cli diagnose names them unknown and
+    says why.
+  * smartclock-cli simulate-loop --estimate-aging estimates the aging
+    slope at the receiver's own time constant, or --estimate-tau's,
+    where it used --tau's and a replay swept over tau got the wrong
+    slope or was refused.  It says when the log starts too close
+    before --from, where it blamed a gap.
+  * The logs stay at schema 14.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Mon, 21 Dec 2026 22:10:30 -0800
+
 smartclockmon (1.11.1-1) unstable; urgency=low
 
   * smartclockd asks a Z3809A prototype its internal temperature,

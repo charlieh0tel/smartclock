@@ -644,8 +644,7 @@ Stop the port's daemon first; `halt` returns to SCPI.  `gps_date`
 sends the date to a running engine.  `gps_change`, with the image's
 code for the date, idles an Oncore around it; the codes are in
 [`firmware/console.md`](firmware/console.md), "Reading the GPS engine
-from the console".  The Z3817A refuses both.  Only `gps_change` has been tried on a unit: the
-Z3809A prototype's date went from 2007 to 2026.
+from the console".  The Z3817A refuses both.
 
 ## Saving and restoring settings
 

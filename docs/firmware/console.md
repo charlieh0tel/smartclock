@@ -704,15 +704,13 @@ been run on a unit.  A word's arguments go to C in the order typed.
   `:GPS:INITial:DATE` clamps it to its limits with -222: 1994 to 2007
   on the Z3801A, Z3805A 3543B and Z3816A, 1995 to 2040 on the Z3815A
   and Z3805A 1.01.03, 1995 to 2095 on the others.  `hour minute second
-  gps_time` sends the time of day so.  Read in every image; not tried
-  on a unit.
+  gps_time` sends the time of day so.
 - `decimal 88 2 11 2027 0 gps_change` sends the same date through
   `GPS_SCRIPT_DATE_SET`, which idles an Oncore around it (`@@Cg 0`,
   `@@Ac`, `@@Cg 1`), where `gps_date` sends it to a running engine.
   The code is the image's: 88 is the Z3801A's and Z3805A 3543B's, 100
   the 58503A 3704's, 109 the 58503B's and Z3816A's, 126 the Z3815A's,
-  137 the Z3805A 1.01.03's.  The Z3809A prototype's, 80, set its 2007
-  date to 2026.  A VP keeps the year in its own EEPROM
+  137 the Z3805A 1.01.03's, 80 the Z3809A prototype's.  A VP keeps the year in its own EEPROM
   ([oncore-vp's `docs/memory-map.md`](https://github.com/charlieh0tel/oncore-vp/blob/main/docs/memory-map.md),
   the year hint).  The Z3817A refuses both words' requests (`gps.md`,
   "Every path to a setting").

@@ -13,8 +13,16 @@
 //! which it keeps as errors.  They are read off its queue, at the
 //! settings that work, before it is asked anything else -- see
 //! [`Session::discard_errors`] for why not `*CLS`.
+//!
+//! A Z3816A's port carries its continuous time code from every
+//! power-up and reset, and while it does the port echoes and answers
+//! nothing (`docs/firmware/console.md`, "Which port").  So when no
+//! settings get an answer, [`TIME_CODE_OFF`] is sent at each that got
+//! none, in the same order, and the receiver asked again.  A receiver
+//! that answers at any settings is never sent it.
 
 use crate::device::Device;
+use crate::error::Error;
 use crate::error::Result;
 use crate::parse::Identity;
 use crate::session::Config;
@@ -34,6 +42,10 @@ pub const FALLBACKS: [(BaudRate, Framing); 4] = [
     (BaudRate::B9600, Framing::SevenOdd),
 ];
 
+/// What stops a Z3816A's time code, which holds every answer while it
+/// runs (`docs/firmware/console.md`, "Which port").
+pub const TIME_CODE_OFF: &str = ":PTIMe:TCODe:CONTinuous OFF";
+
 /// A receiver opened and identified, and how it was reached.
 #[derive(Debug)]
 pub struct Attached<T: Transport> {
@@ -49,24 +61,32 @@ pub struct Attached<T: Transport> {
     /// garbage is among them, and so is anything the receiver held
     /// already, which cannot be told apart from it.
     pub discarded: usize,
+    /// Whether it answered only once sent [`TIME_CODE_OFF`].
+    pub time_code_off: bool,
 }
 
 impl<T: Transport> Attached<T> {
     /// What the probe did, for a log, when it was needed: `None` when
-    /// the configured settings answered.
+    /// the configured settings answered as they were first asked.
     pub fn probe_report(&self, configured: &Settings) -> Option<String> {
-        self.probed.then(|| {
-            format!(
-                "{} did not answer at {} {}; found it at {} {}, \
+        let unanswered = format!(
+            "{} did not answer at {} {}",
+            configured.device, configured.baud, configured.framing
+        );
+        let sent = if self.time_code_off {
+            format!(" once sent {TIME_CODE_OFF}")
+        } else {
+            String::new()
+        };
+        match (self.probed, self.time_code_off) {
+            (false, false) => None,
+            (false, true) => Some(format!("{unanswered} until sent {TIME_CODE_OFF}")),
+            (true, _) => Some(format!(
+                "{unanswered}; found it at {} {}{sent}, \
                  and read {} entries off its error queue left by the probe",
-                configured.device,
-                configured.baud,
-                configured.framing,
-                self.baud,
-                self.framing,
-                self.discarded
-            )
-        })
+                self.baud, self.framing, self.discarded
+            )),
+        }
     }
 }
 
@@ -117,28 +137,56 @@ pub fn answering(settings: &Settings, config: &Config) -> Result<Answering> {
 /// other settings: a missing device or a refused permission is not a
 /// framing problem.  If no settings get an identity, the error is the
 /// one the configured settings met, which is the one worth reading.
+///
+/// [`TIME_CODE_OFF`] is sent only once every setting has been tried
+/// without it, so a receiver answering at any of them is never sent it.
 pub fn attach_with<T, F>(settings: &Settings, config: &Config, mut open: F) -> Result<Attached<T>>
 where
     T: Transport,
     F: FnMut(&Settings) -> Result<T>,
 {
+    let tried = candidates(settings);
     let mut first_error = None;
-    for (n, (baud, framing)) in candidates(settings).into_iter().enumerate() {
+    let mut unanswered = Vec::new();
+    for (n, &line) in tried.iter().enumerate() {
         let probed = n > 0;
-        let session = open_at(settings, (baud, framing), config, &mut open)?;
+        let session = open_at(settings, line, config, &mut open)?;
         match identify(session, probed) {
             Ok((device, discarded)) => {
                 return Ok(Attached {
                     device,
-                    baud,
-                    framing,
+                    baud: line.0,
+                    framing: line.1,
                     probed,
                     discarded,
+                    time_code_off: false,
                 });
             }
             Err(e) => {
+                if matches!(e, Error::Timeout { .. }) {
+                    unanswered.push(line);
+                }
                 first_error.get_or_insert(e);
             }
+        }
+    }
+    // Every setting has now been tried, so the queue may hold any of
+    // their garbled bytes.
+    let others_tried = tried.len() > 1;
+    for line in unanswered {
+        let mut session = open_at(settings, line, config, &mut open)?;
+        let answered = session
+            .send_raw(TIME_CODE_OFF)
+            .and_then(|_| identify(session, others_tried));
+        if let Ok((device, discarded)) = answered {
+            return Ok(Attached {
+                device,
+                baud: line.0,
+                framing: line.1,
+                probed: line != tried[0],
+                discarded,
+                time_code_off: true,
+            });
         }
     }
     Err(first_error.expect("the configured settings are always tried"))

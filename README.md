@@ -112,8 +112,8 @@ in SCPI.
 | Z3815A | yes | Firmware studied; Furuno GPS engine |
 
 [^z3816a]: Its one serial port also carries its time code, on from
-    power-up.  With the time code turned off
-    (`:PTIMe:TCODe:CONTinuous OFF`), the tools work as with the others.
+    power-up, and answers nothing while it runs.  When a port answers
+    nothing, the tools send `:PTIMe:TCODe:CONTinuous OFF` and ask again.
 
 The tools choose a dialect from `*IDN?`: the 58503A's for the
 58503A/B and 59551A, the Z3801A's for the others

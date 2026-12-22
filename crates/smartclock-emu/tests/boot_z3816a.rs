@@ -14,6 +14,8 @@
 //! script under `--deterministic`.  With `--time-code-off` the emulator
 //! sends the command itself, and a session without it answers the
 //! same; without the option and the command the port gives no prompt.
+//! The library's attach, as the daemon's and the tools', sends the
+//! command itself when the port answers nothing.
 //! A last test, ignored, runs the
 //! board with `--skip-warm-up` on the LCA model to its lock.  Only with `mc683xx`.
 
@@ -21,10 +23,26 @@
 
 mod common;
 
+use std::io::Read;
+use std::io::Write;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::time::Duration;
+use std::time::Instant;
+
+use common::BOOT_LIMIT;
+use common::Emulator;
 use common::Scratch;
 use common::Z3816A;
 use common::run_receiver_with_engine;
 use common::script;
+use smartclock::attach::TIME_CODE_OFF;
+use smartclock::attach::attach_with;
+use smartclock::session::Config;
+use smartclock::transport;
+use smartclock::transport::Address;
+use smartclock::transport::Transport;
+use smartclock::transport::serial::Settings;
 
 /// The session: the time code turned off once the SCPI task listens,
 /// then each query at its prompt; the self-test's result once the
@@ -188,6 +206,97 @@ fn the_z3816a_keeps_its_time_code_by_default() {
             .any(|line| line.starts_with(TIME_CODE_OFF_SENT)),
         "no command sent"
     );
+}
+
+/// How long an attach waits for each answer: the time code's frames
+/// come a second apart, so a sync's drain finishes between them.
+const ATTACH_WAIT: Duration = Duration::from_secs(3);
+
+/// A port that keeps everything written to it, on every port opened.
+struct Recorded {
+    port: Box<dyn Transport + Send>,
+    written: Arc<Mutex<Vec<u8>>>,
+}
+
+impl Read for Recorded {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.port.read(buf)
+    }
+}
+
+impl Write for Recorded {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let count = self.port.write(buf)?;
+        self.written
+            .lock()
+            .expect("written")
+            .extend_from_slice(&buf[..count]);
+        Ok(count)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.port.flush()
+    }
+}
+
+impl Transport for Recorded {
+    fn describe(&self) -> String {
+        self.port.describe()
+    }
+}
+
+/// The library's attach identifies the unit with its time code left on,
+/// without `--time-code-off`, sending the command itself.  Until the
+/// SCPI task listens the command is lost, so attach is tried until it
+/// answers; on a slow host one try's command may be taken after it gave
+/// up, and the next find the port answering, so what proves the command
+/// was the library's is what every try sent, not the last try's flag.
+#[test]
+fn attach_turns_the_z3816a_time_code_off() {
+    let eeprom = Scratch::new("attach-z3816a-time-code");
+    let emulator = Emulator::start_receiver(
+        Z3816A,
+        &eeprom.0,
+        &[
+            "--gps-start",
+            "2026-10-22T12:00:00Z",
+            "--fpga-design",
+            "unmodeled",
+        ],
+    );
+    let settings = Settings {
+        device: Address::parse(&emulator.host),
+        ..Settings::default()
+    };
+    let config = Config {
+        timeout: ATTACH_WAIT,
+        ..Config::default()
+    };
+    let written = Arc::new(Mutex::new(Vec::new()));
+    let open = |tried: &Settings| {
+        Ok(Recorded {
+            port: transport::open(tried)?,
+            written: Arc::clone(&written),
+        })
+    };
+    let started = Instant::now();
+    let mut attached = loop {
+        match attach_with(&settings, &config, open) {
+            Ok(attached) => break attached,
+            Err(e) => assert!(started.elapsed() < BOOT_LIMIT, "no answer: {e}"),
+        }
+    };
+    let written = String::from_utf8_lossy(&written.lock().expect("written")).into_owned();
+    assert!(written.contains(TIME_CODE_OFF), "{written:?}");
+    assert_eq!(attached.device.identity().model, "Z3816A");
+    let reply = attached
+        .device
+        .session()
+        .query("*IDN?")
+        .expect("answered once identified");
+    let identity = reply.one_line("identity").expect("one line");
+    assert!(identity.contains("Z3816A"), "{identity}");
+    emulator.kill();
 }
 
 #[test]

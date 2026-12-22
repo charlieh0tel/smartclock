@@ -141,7 +141,10 @@ the error queue whatever the wrong settings left there:
 Each setting tried on a port that does not answer costs `--timeout`,
 so a probe takes a few of them.  It sends a line ending at each setting
 and, to what answers with a prompt, `*IDN?`, after `:SYSTem:ERRor?`
-until the queue is empty if the first setting did not answer.  But
+until the queue is empty if the first setting did not answer.  Where
+no setting answers, it sends `:PTIMe:TCODe:CONTinuous OFF`, which stops
+a Z3816A's time code, at each in turn and asks again, so a port with
+nothing answering costs each setting's `--timeout` twice.  But
 opening a port also raises its modem lines, which resets some boards,
 and a program holding a port without an exclusive lock has its replies
 taken.  A daemon that does not say which port it holds keeps its
@@ -662,7 +665,12 @@ A Z3801A's port is fixed at seven data bits and odd parity
 (`097-z3801-01` 1-8 and 2-10); the daemon opens 8N1 by default.  A
 receiver that does not answer at the configured settings is probed for
 at 19200 and 9600, 8N1 and 7O1, and the journal says where it was
-found, so no drop-in is needed.  Naming the framing in the instance's
+found, so no drop-in is needed.  A Z3816A's port answers nothing while
+the time code it starts at each power-up and reset runs
+([`firmware/console.md`](firmware/console.md#which-port)); when no
+settings answer, `:PTIMe:TCODe:CONTinuous OFF` is sent at each in
+turn, and the journal says so.  A receiver that answers at any
+settings is never sent it.  Naming the framing in the instance's
 drop-in skips the probe, and the errors it leaves in the receiver's
 queue, on every start:
 

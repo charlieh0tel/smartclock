@@ -24,6 +24,7 @@ use anyhow::Result;
 use anyhow::bail;
 use anyhow::ensure;
 use clap::ValueEnum;
+use smartclock::attach::TIME_CODE_OFF;
 use smartclock::console;
 use smartclock::console::Console;
 use smartclock::console::Region;
@@ -801,9 +802,10 @@ impl std::fmt::Display for Back {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Scpi(identity) => write!(f, "the unit answers at SCPI again: {identity}"),
-            Self::TimeCode => f.write_str(
+            Self::TimeCode => write!(
+                f,
                 "the unit echoes at SCPI again, but answers nothing while the time code it \
-                 starts at each reset runs; send :PTIMe:TCODe:CONTinuous OFF before using it",
+                 starts at each reset runs; send {TIME_CODE_OFF} before using it",
             ),
             Self::Silent(why) => write!(
                 f,

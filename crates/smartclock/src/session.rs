@@ -232,6 +232,13 @@ impl<T: Transport> Session<T> {
         Ok(())
     }
 
+    /// Send `lines`, reading nothing back.  For a receiver whose
+    /// answers cannot be framed, such as a Z3816A whose time code runs:
+    /// the caller syncs after.
+    pub(crate) fn send_unanswered(&mut self, lines: &[&str]) -> Result<()> {
+        lines.iter().try_for_each(|line| self.write_line(line))
+    }
+
     /// Send a command and read its reply, without interpreting an error
     /// prompt.  Use [`Session::query`] unless you need the raw prompt.
     pub fn send_raw(&mut self, command: &str) -> Result<Reply> {

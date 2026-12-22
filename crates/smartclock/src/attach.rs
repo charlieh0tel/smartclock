@@ -18,8 +18,14 @@
 //! power-up and reset, and while it does the port echoes and answers
 //! nothing (`docs/firmware/console.md`, "Which port").  So when no
 //! settings get an answer, [`TIME_CODE_OFF`] is sent at each that got
-//! none, in the same order, and the receiver asked again.  A receiver
-//! that answers at any settings is never sent it.
+//! none or a garbled one, in the same order, and the receiver asked
+//! again.  A receiver that answers at any settings is never sent it.
+//!
+//! The probes at the wrong settings leave garbage in the receiver's
+//! input line, and a Z3816A refuses the line they end.  So an empty
+//! line goes first, ending theirs.  Nothing waits for the command's
+//! own prompt, which a time code frame can split from the echo before
+//! it: asking again begins by draining whatever the command raised.
 
 use crate::device::Device;
 use crate::error::Error;
@@ -163,7 +169,7 @@ where
                 });
             }
             Err(e) => {
-                if matches!(e, Error::Timeout { .. }) {
+                if unanswered_by(&e) {
                     unanswered.push(line);
                 }
                 first_error.get_or_insert(e);
@@ -176,8 +182,8 @@ where
     for line in unanswered {
         let mut session = open_at(settings, line, config, &mut open)?;
         let answered = session
-            .send_raw(TIME_CODE_OFF)
-            .and_then(|_| identify(session, others_tried));
+            .send_unanswered(&["", TIME_CODE_OFF])
+            .and_then(|()| identify(session, others_tried));
         if let Ok((device, discarded)) = answered {
             return Ok(Attached {
                 device,
@@ -190,6 +196,12 @@ where
         }
     }
     Err(first_error.expect("the configured settings are always tried"))
+}
+
+/// Whether `error` is what identifying a receiver meets while its time
+/// code runs: no prompt at all, or an answer that is not an identity.
+fn unanswered_by(error: &Error) -> bool {
+    matches!(error, Error::Timeout { .. } | Error::Parse { .. })
 }
 
 /// A session on the port `settings` names, opened with `open` at
@@ -241,8 +253,12 @@ pub(crate) fn candidates(settings: &Settings) -> Vec<(BaudRate, Framing)> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::FALLBACKS;
     use super::candidates;
+    use super::unanswered_by;
+    use crate::error::Error;
     use crate::transport::Address;
     use crate::transport::serial::Settings;
     use crate::types::BaudRate;
@@ -283,5 +299,31 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(candidates(&settings).len(), 1);
+    }
+
+    #[test]
+    fn only_silence_or_a_garbled_answer_is_unanswered() {
+        let unanswered = [
+            Error::Timeout {
+                waited: Duration::ZERO,
+                seen: String::new(),
+            },
+            Error::Parse {
+                reply: String::new(),
+                expected: "an identity",
+            },
+        ];
+        assert!(unanswered.iter().all(unanswered_by));
+        let answered = [
+            Error::Device {
+                code: -113,
+                message: "Undefined header".to_owned(),
+            },
+            Error::UnexplainedError {
+                prompt: "E-113>".to_owned(),
+            },
+            Error::Io(std::io::Error::other("gone")),
+        ];
+        assert!(!answered.iter().any(unanswered_by));
     }
 }

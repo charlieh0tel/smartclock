@@ -294,7 +294,7 @@ void selftest_run(uint32_t number) {
       selftest.result = (uint16_t)selftest.internal_reference;
       break;
     case SELFTEST_TEST_GPS:
-      selftest.result = (uint16_t)selftest.gps;
+      selftest.result = selftest.gps;
       break;
     case SELFTEST_TEST_POWER:
       selftest.result = (uint16_t)selftest.power;

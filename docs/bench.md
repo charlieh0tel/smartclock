@@ -47,7 +47,7 @@ reading is its status screen's, whose scale is not documented.
 | Z3801A 3542A01548 | BSC CV90-15357-2 | 38 to 60 V DC | three RIFA PME271 Y capacitors on its DC input, not yet replaced |
 | Z3805A 3625A01487 | Nortel BTS A0696033, on HP board 58503-60002 Rev D | 19.5 to 30 V DC | its three RIFA capacitors replaced 2026-10-11 |
 | 58503A 3710A01056 | Power-One MAP55-4003, date code 07/97 | AC mains | replaced 2026-10-01 with the same model; the original hiccups at startup |
-| Z3809A PROTO#3 | Power-One MAP55-4003 | AC mains | failed; the unit runs from a bench supply (owner, 2026-12-15) |
+| Z3809A PROTO#3 | Power-One MAP55-4003 | AC mains | never ran on the bench: its four 47 µF 35 V capacitors have failed ([parts map](https://charlieh0tel.github.io/smartclock/map55-4003.html)); the unit runs from a bench supply |
 
 The two Z380x supplies are substantially the same board, each with a
 Datel UWR-5/4000-D48 converter and an AT&T DC-DC module; their own

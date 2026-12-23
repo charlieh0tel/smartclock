@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MAP55-4003 Parts Map</title>
-<meta name="description" content="The HP 58503A's original Power-One MAP55-4003 power supply, its parts numbered on its photo, with its ratings and safety notes.">
+<meta name="description" content="The HP 58503A's original Power-One MAP55-4003 power supply, its parts marked on its photo, with its capacitors, ratings and safety notes.">
 <meta name="smartclock-group" content="hardware">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: the photo with numbered pins beside the list they key, then
-   the ratings and safety cards.  One column below 860 px. */
+/* Layout: the photo with labeled pins beside the list they key, then
+   the capacitors, ratings and safety cards.  One column below 860 px. */
 :root {
   --bg: #eef0ee; --panel: #ffffff; --ink: #1b2320; --muted: #5a6661; --line: #d3d9d6;
   --pri: #c8401f; --sec: #1f7a6c; --other: #a26a00; --ring: #ffffff;
@@ -38,18 +38,19 @@ a { color: inherit; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
-.photo { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
+.photo { position: sticky; top: 16px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
+@media (max-width: 860px) { .photo { position: relative; top: 0; } }
 .photo img { width: 100%; height: auto; display: block; }
-.pin { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%;
-  border: 2px solid var(--ring); color: #fff; font: 600 13px/26px "IBM Plex Mono", monospace; text-align: center;
-  cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); padding: 0; }
+.pin { position: absolute; transform: translate(-50%, -50%); min-width: 22px; height: 22px; border-radius: 11px;
+  border: 2px solid var(--ring); color: #fff; font: 600 11px/18px "IBM Plex Mono", monospace; text-align: center;
+  cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); padding: 0 4px; }
 .pri { background: var(--pri); } .sec { background: var(--sec); } .other { background: var(--other); }
 .pin:focus-visible, .pin.on { outline: 3px solid #fff; outline-offset: 2px; transform: translate(-50%, -50%) scale(1.2); }
-@media (max-width: 520px) { .pin { width: 22px; height: 22px; font-size: 11px; line-height: 18px; } }
+@media (max-width: 520px) { .pin { min-width: 13px; height: 13px; border-width: 1px; font-size: 8px; line-height: 11px; padding: 0 2px; } }
 #list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-#list li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+#list li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 #list li.on { border-color: var(--ink); }
-.n { width: 24px; height: 24px; border-radius: 50%; color: #fff; font: 600 12px/24px "IBM Plex Mono", monospace; text-align: center; }
+.n { justify-self: start; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; color: #fff; font: 600 12px/24px "IBM Plex Mono", monospace; text-align: center; }
 #list b { display: block; font-weight: 600; }
 #list span { color: var(--muted); font-size: 14px; }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
@@ -57,6 +58,7 @@ a { color: inherit; }
 .card h2 { font: 600 12px/1.4 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; color: var(--muted); }
 .card p { margin: 0 0 8px; }
 .card p:last-child { margin: 0; }
+.capacitors { grid-column: 1 / -1; }
 .warn { border-left: 3px solid var(--pri); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 14px; width: 100%; }
@@ -68,7 +70,7 @@ th { color: var(--muted); font-weight: 500; }
 <div class="wrap">
   <header>
     <h1>Power-One MAP55-4003</h1>
-    <p>The HP 58503A's original power supply (serial 3710A01056), out of the receiver.  It hiccups at startup; the receiver has run on a replacement of the same model since 2026-10-01.  See <a href="https://github.com/charlieh0tel/smartclock/blob/main/docs/bench.md#power-supplies"><code>bench.md</code>, "Power supplies"</a>.</p>
+    <p>The HP 58503A's original power supply (serial 3710A01056), out of the receiver.  It hiccups at startup; the receiver has run on a replacement of the same model since 2026-10-01.  See <a href="https://github.com/charlieh0tel/smartclock/blob/main/docs/bench.md#power-supplies"><code>bench.md</code>, "Power supplies"</a>.  The photo is of this supply; the reference designators, capacitors and semiconductors' part numbers were read off a second one, the Z3809A PROTO#3's.</p>
     <div class="tags"><span class="tag">Date code 07/97</span><span class="tag">+5 / +15 / −5 / −15 V</span><span class="tag">55 W flyback</span><span class="tag">Assembled in Dominican Republic</span></div>
   </header>
 
@@ -88,6 +90,45 @@ th { color: var(--muted); font-weight: 500; }
   </div>
 
   <div class="notes">
+    <div class="card capacitors">
+      <h2>Electrolytic capacitors</h2>
+      <p>Values, series and markings read off the parts; all are ±20%.  Sizes and lead spacings are the series' data sheets', which the parts' measured sizes fit within 1.5 mm.  C5's data sheet was not found: its size is measured, and its spacing is a snap-in can's usual one.</p>
+      <div class="scroll" data-scroll="x">
+        <table>
+          <tr><th>Parts</th><th>Series</th><th>Value</th><th>Rated</th><th>Size, D × L</th><th>Lead spacing</th></tr>
+          <tr><td>C8, C11, C13, C21</td><td>Nichicon <a href="https://pccomponents.com/datasheets/NICH-PF.PDF">PF</a></td><td>47 µF</td><td>35 V, 105 °C</td><td>6.3 × 11 mm</td><td>2.5 mm</td></tr>
+          <tr><td>C10, C12, C16, C17</td><td>Nichicon <a href="https://media.it-tronics.de/Datasheets/Capacitors/E-Caps/Nichicon/PL.pdf">PL</a></td><td>330 µF</td><td>35 V, 105 °C</td><td>10 × 20 mm</td><td>5 mm</td></tr>
+          <tr><td>C14, C15</td><td>Nichicon PL</td><td>2200 µF</td><td>16 V, 105 °C</td><td>12.5 × 31.5 mm</td><td>5 mm</td></tr>
+          <tr><td>C18</td><td>Chemi-Con <a href="https://pccomponents.com/datasheets/UCC-LXF.PDF">LXF</a></td><td>470 µF</td><td>10 V, 105 °C</td><td>8 × 15 mm</td><td>3.5 mm</td></tr>
+          <tr><td>C6</td><td>Chemi-Con <a href="https://xdevs.com/doc/Fluke/8846A/KME-Series-Nippon-Chemi-Con.pdf">KME</a></td><td>47 µF</td><td>400 V, 105 °C</td><td>18 × 31.5 mm</td><td>7.5 mm</td></tr>
+          <tr><td>C5</td><td>Nichicon LK, snap-in</td><td>100 µF</td><td>400 V, 85 °C</td><td>22 × 30 mm</td><td>10 mm</td></tr>
+        </table>
+      </div>
+      <p>PF, PL and LXF are low-impedance series.  PF and PL are discontinued; Nichicon's <a href="https://www.nichicon.co.jp/english/products/pdf_r/Standardization_p12e.pdf">chart</a> gives PJ and PM in their place.</p>
+    </div>
+    <div class="card capacitors">
+      <h2>PROTO#3's supply, measured</h2>
+      <p>This supply does not run.  All four of its 47 µF 35 V capacitors have failed; the rest are good.  C8's failure would explain it, but its circuit is not traced.  Measured with a Peak Atlas ESR70.  The limit is the data sheet's maximum impedance for a new part, at 100 kHz and 20 °C.</p>
+      <div class="scroll" data-scroll="x">
+        <table>
+          <tr><th>Part</th><th>Marked</th><th>Capacitance</th><th>ESR</th><th>Limit</th><th></th></tr>
+          <tr><td>C8</td><td>47 µF</td><td>not recorded</td><td>over 40 Ω</td><td>0.69 Ω</td><td>failed</td></tr>
+          <tr><td>C11</td><td>47 µF</td><td>42.6 µF</td><td>7.8 Ω</td><td>0.69 Ω</td><td>failed</td></tr>
+          <tr><td>C13</td><td>47 µF</td><td>39.9 µF</td><td>26.5 Ω</td><td>0.69 Ω</td><td>failed</td></tr>
+          <tr><td>C21</td><td>47 µF</td><td>17.0 µF</td><td>over 40 Ω</td><td>0.69 Ω</td><td>failed</td></tr>
+          <tr><td>C10</td><td>330 µF</td><td>337.0 µF</td><td>0.06 Ω</td><td>0.060 Ω</td><td>good</td></tr>
+          <tr><td>C12</td><td>330 µF</td><td>337.6 µF</td><td>0.08 Ω</td><td>0.060 Ω</td><td>good</td></tr>
+          <tr><td>C16</td><td>330 µF</td><td>339.8 µF</td><td>0.08 Ω</td><td>0.060 Ω</td><td>good</td></tr>
+          <tr><td>C17</td><td>330 µF</td><td>337.4 µF</td><td>0.06 Ω</td><td>0.060 Ω</td><td>good</td></tr>
+          <tr><td>C14</td><td>2200 µF</td><td>2123 µF</td><td>0.02 Ω</td><td>0.028 Ω</td><td>good</td></tr>
+          <tr><td>C15</td><td>2200 µF</td><td>2123 µF</td><td>0.02 Ω</td><td>0.028 Ω</td><td>good</td></tr>
+          <tr><td>C18</td><td>470 µF</td><td>489.4 µF</td><td>0.14 Ω</td><td>0.13 Ω</td><td>good</td></tr>
+          <tr><td>C6</td><td>47 µF</td><td>47.8 µF</td><td>0.32 Ω</td><td>–</td><td>good</td></tr>
+          <tr><td>C5</td><td>100 µF</td><td>99.6 µF</td><td>0.36 Ω</td><td>–</td><td>good</td></tr>
+        </table>
+      </div>
+      <p>C12, C16 and C18 read over the limit by no more than the meter's likely error at so low a reading.</p>
+    </div>
     <div class="card">
       <h2>Ratings</h2>
       <p>From Bel's MAP55 data sheet, BCD.00564_H (2024), for the MAP55-4003G7 that succeeds it.</p>
@@ -109,34 +150,63 @@ th { color: var(--muted); font-weight: 500; }
     </div>
     <div class="card warn">
       <h2>Safety</h2>
-      <p>Everything right of the transformer is mains-referenced.  Probe it through an isolation transformer or with a differential probe.  Discharge the 400 V capacitors, 3 and 4, before touching the primary.</p>
+      <p>Everything right of the transformer is mains-referenced.  Probe it through an isolation transformer or with a differential probe.  Discharge the 400 V capacitors, C5 and C6, before touching the primary.</p>
     </div>
   </div>
 </div>
 
 <script>
-// Each pin: its position on the photo in percent, its side, title and
+// Each pin: its position on the photo in percent, its side, its label (the
+// board's reference designator, or a number where none was read), title and
 // description.
 const items = [
-  { x: 56.7, y: 36.6, c: "pri", t: "Small electrolytic, primary side",
-    d: "Between the transformer and the switch's clamp bar; the only primary-side capacitor of its size on the top side.  Its circuit is not traced." },
-  { x: 67.5, y: 28.6, c: "pri", t: "Primary switch",
+  { x: 56.7, y: 36.6, c: "pri", label: "C8", t: "47 µF 35 V",
+    d: "Between the transformer and Q1's clamp bar; the only primary-side capacitor of its size on the top side.  Its circuit is not traced." },
+  { x: 67.5, y: 28.6, c: "pri", label: "Q1", t: "Primary switch",
     d: "A three-lead MOSFET under the clamp bar, held to the chassis, pinned S-D-G from the right.  The PWM controller is a separate IC, not on the top side." },
-  { x: 64.4, y: 50.0, c: "pri", t: "Bulk capacitor, 47 µF 400 V, about 18 mm",
+  { x: 64.4, y: 50.0, c: "pri", label: "C6", t: "Bulk capacitor, 47 µF 400 V",
     d: "On the rectified mains.  Holds a charge after unplugging." },
-  { x: 76.5, y: 46.4, c: "pri", t: "Bulk capacitor, 100 µF 400 V, 85 °C, 22 mm",
-    d: "On the rectified mains with 3." },
-  { x: 48.9, y: 52.6, c: "pri", t: "Transformer, FS9709K, 07/97",
+  { x: 76.5, y: 46.4, c: "pri", label: "C5", t: "Bulk capacitor, 100 µF 400 V",
+    d: "On the rectified mains with C6." },
+  { x: 48.9, y: 52.6, c: "pri", label: "1", t: "Transformer, FS9709K, 07/97",
     d: "Its brown adhesive has flowed onto the pads beside it, with a dark blob at the pin corner." },
-  { x: 34.2, y: 53.6, c: "sec", t: "Output rectifiers and linear regulators",
-    d: "On the output bracket.  −5 V and −15 V come from LM79xx linear regulators, the −15 V one an LM7915; +15 V has no linear regulator." },
-  { x: 22.5, y: 32.0, c: "sec", t: "Output filter capacitors, 12 mm",
-    d: "Values not read." },
-  { x: 12.4, y: 56.7, c: "other", t: "Test load, 100 Ω 5 W, on +15 V",
-    d: "Not part of the supply." },
-  { x: 74.5, y: 63.9, c: "pri", t: "AC input and fuse, 2 A 250 V",
+  { x: 74.5, y: 63.9, c: "pri", label: "2", t: "AC input and fuse, 2 A 250 V",
     d: "Live whenever the supply is plugged in." },
-  { x: 47.4, y: 30.9, c: "other", t: "Toroid",
+  { x: 35.8, y: 54.6, c: "sec", label: "CR12", t: "Output rectifier, BYW29E",
+    d: "A two-lead device on the right face of the output bracket." },
+  { x: 35.6, y: 72.2, c: "sec", label: "U30", t: "−5 V regulator, KA7905",
+    d: "A linear regulator on the right face of the output bracket, below CR12." },
+  { x: 30.4, y: 37.2, c: "sec", label: "CR13", t: "Output rectifier, STPS10",
+    d: "A two-lead Schottky, the top one of four devices on the left face of the output bracket." },
+  { x: 30.4, y: 55.0, c: "sec", label: "SCR1", t: "Thyristor",
+    d: "On the bracket's left face, below CR13.  Its part number is hard to read; its circuit is not traced." },
+  { x: 30.6, y: 63.4, c: "sec", label: "Q3", t: "MOSFET, BUZ71A",
+    d: "On the bracket's left face, below SCR1.  Its circuit is not traced." },
+  { x: 30.8, y: 71.6, c: "sec", label: "U2", t: "−15 V regulator, KA7915 or LM7915",
+    d: "A linear regulator, the bottom one on the bracket's left face: a KA7915 in PROTO#3's supply, an LM7915 in this one.  +15 V has no linear regulator." },
+  { x: 21.5, y: 32.0, c: "sec", label: "C15", t: "2200 µF 16 V",
+    d: "The larger output capacitor at the top." },
+  { x: 16.4, y: 35.6, c: "sec", label: "C18", t: "470 µF 10 V",
+    d: "Beside C15." },
+  { x: 24.0, y: 43.6, c: "sec", label: "C14", t: "2200 µF 16 V",
+    d: "As C15." },
+  { x: 24.4, y: 51.0, c: "sec", label: "C16", t: "330 µF 35 V",
+    d: "Below C14." },
+  { x: 26.6, y: 59.4, c: "sec", label: "C17", t: "330 µF 35 V",
+    d: "As C16." },
+  { x: 25.6, y: 68.0, c: "sec", label: "C11", t: "47 µF 35 V",
+    d: "Below the green film capacitor." },
+  { x: 25.6, y: 73.4, c: "sec", label: "C13", t: "47 µF 35 V",
+    d: "Below C11, partly under the bracket." },
+  { x: 39.6, y: 66.9, c: "sec", label: "C10", t: "330 µF 35 V",
+    d: "Beside the transformer, the left of a pair." },
+  { x: 45.2, y: 66.9, c: "sec", label: "C12", t: "330 µF 35 V",
+    d: "The right of the pair." },
+  { x: 36.8, y: 62.4, c: "sec", label: "C21", t: "47 µF 35 V",
+    d: "Above and left of C10, beside a bolt on the output bracket." },
+  { x: 12.4, y: 56.7, c: "other", label: "3", t: "Test load, 100 Ω 5 W, on +15 V",
+    d: "Not part of the supply." },
+  { x: 47.4, y: 30.9, c: "other", label: "4", t: "Toroid",
     d: "A red magnet-wire winding with a white wire looped once through it, beside a TO-92 pair and a green film capacitor.  Current-sense or gate-drive transformer; not identified." },
 ];
 const photo = document.getElementById("photo"), list = document.getElementById("list");
@@ -147,16 +217,16 @@ function select(i) {
 items.forEach((it, i) => {
   const pin = document.createElement("button");
   pin.className = `pin ${it.c}`;
-  pin.textContent = i + 1;
+  pin.textContent = it.label;
   pin.dataset.i = i;
   pin.style.left = `${it.x}%`;
   pin.style.top = `${it.y}%`;
-  pin.setAttribute("aria-label", `${i + 1}: ${it.t}`);
+  pin.setAttribute("aria-label", `${it.label}: ${it.t}`);
   pin.onclick = () => { select(i); list.children[i].scrollIntoView({ block: "nearest", behavior: "smooth" }); };
   photo.appendChild(pin);
   const li = document.createElement("li");
   li.dataset.i = i;
-  li.innerHTML = `<div class="n ${it.c}">${i + 1}</div><div><b></b><span></span></div>`;
+  li.innerHTML = `<div class="n ${it.c}">${it.label}</div><div><b></b><span></span></div>`;
   li.querySelector("b").textContent = it.t;
   li.querySelector("span").textContent = it.d;
   li.onclick = () => select(i);

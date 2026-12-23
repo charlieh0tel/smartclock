@@ -42,6 +42,11 @@ pub fn int(reply: &str) -> Result<i64> {
         .map_err(|_| bad(reply, "an integer"))
 }
 
+/// `±dd` as a status register's 16-bit word.
+pub fn register(reply: &str) -> Result<u16> {
+    u16::try_from(int(reply)?).map_err(|_| bad(reply, "a 16-bit register"))
+}
+
 /// `±d.dEe`: a signed real in scientific notation.  Rust's float parser
 /// accepts the receiver's `+3.60971E+001` as written.
 pub fn real(reply: &str) -> Result<f64> {

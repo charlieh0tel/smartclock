@@ -43,6 +43,7 @@
 //! down raw rather than dropped.
 
 use anyhow::Result;
+use smartclock::command::Class;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
 use smartclock::device::DIAGNOSTIC_LOG_LIMITS;
@@ -53,6 +54,7 @@ use smartclock::device::spec_for;
 use smartclock::parse;
 use smartclock::protocol::Drain;
 use smartclock::protocol::QueueEntry;
+use smartclock::session::Reply;
 use smartclock::task::AttachmentId;
 use smartclock::task::Handle;
 use std::collections::BTreeSet;
@@ -1074,16 +1076,7 @@ fn take_errors(
         let reply = handle.request_within(scpi.as_str(), TIMEOUT);
         if reader == Reader::Client {
             let class = dialect.spec(CommandId::Error).map(|spec| spec.class);
-            // Not a gate on the read, which has already taken the
-            // entry: it is recorded below whether or not this is.
-            if let Err(e) = log.audit(
-                jiff::Timestamp::now(),
-                &scpi,
-                &inbox::class_name(class),
-                &inbox::outcome(&reply),
-            ) {
-                eprintln!("smartclockd: could not record a command: {e:#}");
-            }
+            audit(log, &scpi, class, &reply);
         }
         let line = reply?.one_line("a single line")?.to_owned();
         // The read has already taken the entry, so a reply that will
@@ -1114,6 +1107,26 @@ fn take_errors(
          leaving the rest for the next pass"
     );
     Ok(Drain::Unfinished)
+}
+
+/// Audit a command sent for a client.
+///
+/// Not a gate on the command, which has already had its effect: what it
+/// answered is recorded whether or not this is.
+fn audit(
+    log: &mut Log,
+    scpi: &str,
+    class: Option<Class>,
+    reply: &smartclock::error::Result<Reply>,
+) {
+    if let Err(e) = log.audit(
+        jiff::Timestamp::now(),
+        scpi,
+        &inbox::class_name(class),
+        &inbox::outcome(reply),
+    ) {
+        eprintln!("smartclockd: could not record a command: {e:#}");
+    }
 }
 
 /// Which entries to read, in order, and no more than `budget` of them:

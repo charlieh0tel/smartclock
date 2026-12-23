@@ -19,6 +19,7 @@ use std::thread;
 use std::time::Duration;
 
 use jiff::Timestamp;
+use serde::Serialize;
 use smartclock::command::Class;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
@@ -319,14 +320,16 @@ fn handle_request(
                     "no receiver has answered yet, so there is no error queue to read",
                 );
             }
-            match info.inbox.clear_errors(info.identity.clone()) {
-                Ok(cleared) => match serde_json::to_value(cleared) {
-                    Ok(value) => Message::ok(id, value),
-                    Err(e) => Message::err(id, e),
-                },
-                Err(why) => Message::err(id, why),
-            }
+            encoded(id, info.inbox.clear_errors(info.identity.clone()))
         }
+    }
+}
+
+/// The reply carrying what the log thread made of a request.
+fn encoded<T: Serialize>(id: String, done: Result<T, String>) -> Message {
+    match done.and_then(|value| serde_json::to_value(value).map_err(|e| e.to_string())) {
+        Ok(value) => Message::ok(id, value),
+        Err(why) => Message::err(id, why),
     }
 }
 

@@ -883,46 +883,59 @@ fn entry_text(entry: &ErrorEntry) -> String {
     format!("{},\"{}\"", entry.code, entry.message)
 }
 
-/// Read the error queue empty and say what it held, beginning with
-/// what identifying the receiver already read off it.
+/// Read the error queue empty: what it held, beginning with what
+/// identifying the receiver already read off it, and how it ended.
+fn empty_queue<T: Transport>(
+    session: &mut Session<T>,
+    identified: Vec<ErrorEntry>,
+) -> (Vec<QueueEntry>, Drain) {
+    let mut removed: Vec<QueueEntry> = identified.into_iter().map(QueueEntry::Entry).collect();
+    let end = match session.empty_errors(|entry| removed.push(QueueEntry::Entry(entry))) {
+        Ok(QueueEnd::Empty) => Drain::Empty,
+        Ok(QueueEnd::Unfinished) => Drain::Unfinished,
+        Ok(QueueEnd::Unreadable(line)) => {
+            removed.push(QueueEntry::Unreadable(line));
+            Drain::Failed("its last answer did not parse".to_owned())
+        }
+        Err(e) => Drain::Failed(e.to_string()),
+    };
+    (removed, end)
+}
+
+/// Read the error queue empty and say what it held.
 fn clear_error<T: Transport>(
     session: &mut Session<T>,
     identified: Vec<ErrorEntry>,
 ) -> Result<ExitCode> {
-    let mut removed: Vec<QueueEntry> = identified.into_iter().map(QueueEntry::Entry).collect();
-    let end = session
-        .empty_errors(|entry| removed.push(QueueEntry::Entry(entry)))
-        .context("reading the error queue")?;
-    let end = match end {
-        QueueEnd::Empty => Drain::Empty,
-        QueueEnd::Unfinished => Drain::Unfinished,
-        QueueEnd::Unreadable(line) => {
-            removed.push(QueueEntry::Unreadable(line));
-            Drain::Failed("its last answer did not parse".to_owned())
-        }
-    };
+    let (removed, end) = empty_queue(session, identified);
     cleared(&removed, end, None)
 }
 
 /// Print each entry read off the error queue, one a line as the
-/// receiver gave it, and on stderr how many and where they were
+/// receiver gave it, and return how many there were and where they were
 /// recorded: in the log of the daemon whose receiver `recorded` names,
-/// or nowhere.  Fails unless the queue answered "No error", and exits
-/// `EXIT_ERRORS_REMOVED` if it removed anything.
-fn cleared(removed: &[QueueEntry], end: Drain, recorded: Option<&str>) -> Result<ExitCode> {
+/// or nowhere.
+fn print_removed(removed: &[QueueEntry], recorded: Option<&str>) -> String {
     for entry in removed {
         match entry {
             QueueEntry::Entry(entry) => println!("{}", entry_text(entry)),
             QueueEntry::Unreadable(line) => println!("{line}"),
         }
     }
-    let read = format!(
+    format!(
         "read {} entries off the error queue{}",
         removed.len(),
         recorded.map_or_else(String::new, |receiver| format!(
             " of {receiver}, recorded in the daemon's log"
         ))
-    );
+    )
+}
+
+/// Say what was read off the error queue, as [`print_removed`] does,
+/// and how the reading ended.  Fails unless the queue answered "No
+/// error", and exits `EXIT_ERRORS_REMOVED` if it removed anything.
+fn cleared(removed: &[QueueEntry], end: Drain, recorded: Option<&str>) -> Result<ExitCode> {
+    let read = print_removed(removed, recorded);
     match end {
         Drain::Empty => {
             eprintln!("{read}; it is empty");

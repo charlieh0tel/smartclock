@@ -605,9 +605,37 @@ fn journal_log<'a>(
     Some((log, receiver))
 }
 
+/// The `*IDN?`, command tree and log of the receiver `receiver` names,
+/// for a client's request to clear its `what`, once the errors other
+/// reads have already taken off its queue are recorded; or why nothing
+/// was read.
+fn client_log<'a>(
+    receiver: &str,
+    what: &str,
+    recorder: &'a mut Recorder,
+    handle: &Handle,
+    info: &server::SharedInfo,
+) -> Result<(String, Dialect, &'a mut db::Log), String> {
+    let (identity, dialect) = {
+        let current = server::lock_or_poisoned(info);
+        (current.identity.clone(), current.dialect)
+    };
+    if identity != receiver {
+        return Err(format!(
+            "{receiver} is no longer attached; its {what} was not read"
+        ));
+    }
+    let Some((log, _)) = journal_log(recorder, handle, &identity) else {
+        return Err(format!(
+            "{identity} is not answering or has no log open; its {what} was not read"
+        ));
+    };
+    record_strays(handle, &identity, log);
+    Ok((identity, dialect, log))
+}
+
 /// Read the error queue of the receiver `receiver` names empty, for a
-/// client, recording what it held as a journal pass does, after the
-/// errors other reads have already taken off it.
+/// client, recording what it held as a journal pass does.
 fn clear_errors(
     receiver: &str,
     recorder: &mut Recorder,
@@ -615,21 +643,7 @@ fn clear_errors(
     handle: &Handle,
     info: &server::SharedInfo,
 ) -> Result<Cleared, String> {
-    let (identity, dialect) = {
-        let current = server::lock_or_poisoned(info);
-        (current.identity.clone(), current.dialect)
-    };
-    if identity != receiver {
-        return Err(format!(
-            "{receiver} is no longer attached; its error queue was not read"
-        ));
-    }
-    let Some((log, _)) = journal_log(recorder, handle, &identity) else {
-        return Err(format!(
-            "{identity} is not answering or has no log open; its error queue was not read"
-        ));
-    };
-    record_strays(handle, &identity, log);
+    let (identity, dialect, log) = client_log(receiver, "error queue", recorder, handle, info)?;
     let (removed, end) = journal.clear_errors(handle, dialect, log);
     Ok(Cleared {
         receiver: identity,

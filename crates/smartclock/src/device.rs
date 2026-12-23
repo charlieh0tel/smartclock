@@ -255,12 +255,7 @@ impl<T: Transport> Device<T> {
     /// own alarm; a logger must not do that as a side effect of
     /// logging.
     fn register(&mut self, id: CommandId) -> Result<u16> {
-        let line = self.ask(id)?;
-        let bits = parse::int(&line)?;
-        u16::try_from(bits).map_err(|_| Error::Parse {
-            reply: line,
-            expected: "a 16-bit register",
-        })
+        parse::register(&self.ask(id)?)
     }
 
     /// Why the receiver has not left holdover.

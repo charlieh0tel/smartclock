@@ -4512,10 +4512,17 @@ HOLDOVER_CASES_UNSWITCHED = renamed_cases(LOOP_CASES["holdover"], Z3805A_1_01_03
 # DAT_0010218b clear, which set replaces each reading with a tick's wait
 # (pll.h, PLL_CLOCK_FROM_GPS_HELD).
 COARSE_CASES_Z3815A = [{**case, PRESETS: {**case[PRESETS], "DAT_0010218b": 0}} for case in LOOP_CASES["coarse"]]
+# selftest_run's GPS test, 10, in the images that keep selftest.gps as a
+# long: SELFTEST_GPS_NO_ANSWER and SELFTEST_GPS_TIMED_OUT, each with an
+# @@Ca bit below, so that a result cut to a word shows.  No generated
+# case runs test 10: their numbers' low bytes are 0, 1, 7 or past 13.
+SELFTEST_TEST_GPS = 10
+SELFTEST_GPS_CASES = [{0: SELFTEST_TEST_GPS, PRESETS: {"selftest.gps": result}} for result in (0x10001, 0x20001)]
 IMAGE_GIVEN_CASES = {
     "z3815a-4010": {
         **{name: STRTOL_CASES_Z3815A for name in ("strtol", "strtoul", "installer_strtol")},
         "coarse": COARSE_CASES_Z3815A,
+        "selftest_run": SELFTEST_GPS_CASES,
         "alarm_hardware_update": ALARM_HARDWARE_CASES_Z3815A,
         "strstr": STRSTR_CASES_Z3815A,
         "exp": [{0: value} for value in EXP_ARGUMENTS_Z3815A],
@@ -4613,6 +4620,7 @@ IMAGE_GIVEN_CASES = {
         "oncore_filter_traim": FILTER_CASES_58503A
         + [{**case, PRESETS: {**case[PRESETS], "gps.engine": 0}} for case in FILTER_CASES_58503A],
         **{name: [{0: port} for port in SCPI_TASK_PORTS] for name in ("scpi_task_run", "installer_scpi_task_run")},
+        "selftest_run": SELFTEST_GPS_CASES,
         "log_event": LOG_EVENT_CASES,
         **NOT_GIVEN,
     },
@@ -4639,6 +4647,7 @@ IMAGE_GIVEN_CASES = {
         **console_port_read_cases("sci", "sci_scpi_input"),
         "log_event": LOG_EVENT_CASES,
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3816A),
+        "selftest_run": SELFTEST_GPS_CASES,
         **oven_warm_cases(ADC_OSCILLATOR_CURRENT, OSCILLATOR_CURRENT_WARM_Z3816A, OSCILLATOR_CURRENT_STEP),
     },
     # the 58503B 1.01.04's console, the SCI session's line, whose read

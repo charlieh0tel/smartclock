@@ -956,6 +956,17 @@ fn clear_error<T: Transport>(
     Ok(status)
 }
 
+/// The alarm as `diagnose` prints it: when set, with what clears it.
+fn alarm_text(alarm: AlarmCondition) -> String {
+    if alarm.is_clear() {
+        return "clear".to_owned();
+    }
+    format!(
+        "{} (clear-alarm says what latched it, and clears it)",
+        alarm.named_bits().join(", ")
+    )
+}
+
 /// After `clear-error`, say on stderr when the alarm is still set, and
 /// what clears it.
 fn still_alarmed(alarm: smartclock::error::Result<Option<AlarmCondition>>) {
@@ -1246,16 +1257,7 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
     }
 
     println!("\nStatus");
-    show(
-        "alarm",
-        device.alarm_condition().map(|a| {
-            if a.is_clear() {
-                "clear".to_owned()
-            } else {
-                format!("{} (clear it at the receiver)", a.named_bits().join(", "))
-            }
-        }),
-    );
+    show("alarm", device.alarm_condition().map(alarm_text));
     let operation = device.operation_condition();
     let powerup = device.powerup_condition();
     // The log is read back to its last restart only when a bit a warm
@@ -1790,16 +1792,7 @@ fn render(
     }
 
     println!("\nStatus");
-    show_opt(
-        "alarm",
-        r.alarm.map(|a| {
-            if a.is_clear() {
-                "clear".to_owned()
-            } else {
-                format!("{} (clear it at the receiver)", a.named_bits().join(", "))
-            }
-        }),
-    );
+    show_opt("alarm", r.alarm.map(alarm_text));
     // The locked bit is read with position hold, and a power-up flag is
     // absent only while unread or unknown after a warm start.
     let warm = r.last_start == Some(LastStart::Warm);

@@ -840,10 +840,8 @@ fn supervise(supervisor: Supervisor) -> Result<()> {
 /// Write down a change in the receiver's alarm.
 ///
 /// The wording distinguishes a fault going away from never having been
-/// there.  "Cleared at the receiver" says something the daemon did not
-/// do -- it never clears the alarm -- and saying that about the first
-/// observation of a quiet receiver would be a small lie about how it
-/// got that way.
+/// there: "cleared" about the first observation of a quiet receiver
+/// would be a small lie about how it got that way.
 fn record_alarm(
     log: &mut db::Log,
     alarm: smartclock::types::AlarmCondition,

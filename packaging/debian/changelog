@@ -1,3 +1,17 @@
+smartclockmon (1.11.3-1) unstable; urgency=low
+
+  * smartclockd and smartclock-cli identify a Z3816A whose port is
+    sending its time code after the probe has tried other line settings
+    first.  1.11.2 did not: what the probe sent at the wrong settings
+    left garbage in the receiver's input line, and the receiver refused
+    the :PTIMe:TCODe:CONTinuous OFF that followed it.  An empty line now
+    goes first, and the command's own prompt, which the receiver sends
+    after one more frame of time code, is no longer waited for.  A
+    receiver that answers is still never sent the command.
+  * The logs stay at schema 14.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Tue, 22 Dec 2026 16:34:08 -0800
+
 smartclockmon (1.11.2-1) unstable; urgency=low
 
   * smartclockd and smartclock-cli identify a Z3816A whose port is

@@ -185,8 +185,7 @@ void gps_print_pseudorange_corrections(void) {
   console_write("----------------------------------------------\r\n");
   console_write("Ch     PRN    Range (m)     Rate (m/s)   Eph #\r\n");
   console_write("----------------------------------------------\r\n");
-  /* The image reads past @@Ce's six channels with eight
-   * (docs/firmware/quirks.md). */
+  /* The image reads past @@Ce's six channels with eight. */
   oncore_correction_channel* corrections = gps.corrections.channels;
 
   for (uint8_t channel = 0; channel < gps.channel_count; channel++) {

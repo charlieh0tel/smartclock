@@ -28,7 +28,8 @@
 //! the other condition registers rather than here.  The cost is that it
 //! names the group and not the bit, which for the questionable group is
 //! no cost at all: it holds Time Reset and the user-reported bit, and
-//! nothing here sets the latter.
+//! nothing here sets the latter.  The one time they are read is when a
+//! client asks for the alarm to be cleared ([`Journal::clear_alarm`]).
 //!
 //! This runs on the thread that owns the database rather than in the
 //! poll schedule, so the write follows the read with nothing between
@@ -43,16 +44,22 @@
 //! down raw rather than dropped.
 
 use anyhow::Result;
+use smartclock::alarm;
+use smartclock::alarm::AlarmLink;
 use smartclock::command::Class;
 use smartclock::command::CommandId;
 use smartclock::command::Dialect;
+use smartclock::command::Spec;
 use smartclock::device::DIAGNOSTIC_LOG_LIMITS;
 use smartclock::device::LogFullness;
 use smartclock::device::LogLimits;
 use smartclock::device::RESET_LOG_CAPACITY;
 use smartclock::device::spec_for;
 use smartclock::parse;
+use smartclock::protocol::AlarmEnd;
 use smartclock::protocol::Drain;
+use smartclock::protocol::EventOutcome;
+use smartclock::protocol::EventRead;
 use smartclock::protocol::QueueEntry;
 use smartclock::session::Reply;
 use smartclock::task::AttachmentId;
@@ -274,8 +281,9 @@ const UNPARSED: i32 = i32::MIN;
 enum Reader {
     /// A journal pass, on its schedule.
     Pass,
-    /// A client, through [`Journal::clear_errors`]: its reads are
-    /// audited, as every command that is not a scheduled poll is.
+    /// A client, through [`Journal::clear_errors`] or
+    /// [`Journal::clear_alarm`]: its reads are audited, as every command
+    /// that is not a scheduled poll is.
     Client,
 }
 
@@ -521,6 +529,82 @@ impl Journal {
             Instant::now() + PASS_BUDGET,
             Reader::Client,
         )
+    }
+
+    /// Clear the alarm now, for a client ([`alarm::clear`]): each entry
+    /// of the error queue and each event register that had latched
+    /// something is recorded before the next is read, and every command
+    /// audited.  Returns what was read, and how it ended.
+    pub(crate) fn clear_alarm(
+        &self,
+        handle: &Handle,
+        dialect: Dialect,
+        identity: &str,
+        log: &mut Log,
+    ) -> Result<(Vec<QueueEntry>, Vec<EventRead>, AlarmEnd)> {
+        let model = parse::identity(identity)?.model;
+        let mut link = ClientLink {
+            handle,
+            dialect,
+            identity,
+            log,
+        };
+        Ok(alarm::clear(&mut link, dialect, &model))
+    }
+}
+
+/// The receiver as [`alarm::clear`] reaches it for a client.
+struct ClientLink<'a> {
+    handle: &'a Handle,
+    dialect: Dialect,
+    /// The `*IDN?` of the receiver whose alarm it is.
+    identity: &'a str,
+    /// Where what is read is recorded, and each command audited.
+    log: &'a mut Log,
+}
+
+impl AlarmLink for ClientLink<'_> {
+    /// Then asks the receiver who it is, as before clearing its log, so
+    /// the events of a unit swapped in are neither cleared nor filed
+    /// under the old one.  Not before: the session empties the queue
+    /// itself ahead of any other command.
+    fn empty_queue(&mut self) -> (Vec<QueueEntry>, Drain) {
+        let (removed, end) = drain_errors(
+            self.handle,
+            self.dialect,
+            self.log,
+            Instant::now() + PASS_BUDGET,
+            Reader::Client,
+        );
+        if end != Drain::Empty {
+            return (removed, end);
+        }
+        let end = match still_attached(self.handle, self.dialect, self.identity) {
+            Ok(true) => Drain::Empty,
+            Ok(false) => Drain::Failed(format!("another receiver answers than {}", self.identity)),
+            Err(e) => Drain::Failed(format!("the receiver could not be confirmed: {e:#}")),
+        };
+        (removed, end)
+    }
+
+    fn ask(&mut self, spec: &Spec) -> smartclock::error::Result<Reply> {
+        let reply = self.handle.request_within(spec.scpi, TIMEOUT);
+        audit(self.log, spec.scpi, Some(spec.class), &reply);
+        reply
+    }
+
+    fn record(&mut self, read: &EventRead) -> std::result::Result<(), String> {
+        let EventOutcome::Read { bits, names } = &read.outcome else {
+            return Ok(());
+        };
+        if !read.latched() {
+            return Ok(());
+        }
+        let (register, decoded) = (read.register.name(), names.join(", "));
+        eprintln!("smartclockd: the receiver had latched {register}: {decoded}");
+        self.log
+            .record_event(register, *bits, &decoded)
+            .map_err(|e| format!("{e:#}"))
     }
 }
 
@@ -1291,6 +1375,7 @@ mod tests {
     use smartclock::device::LOG_3543_CAPACITY;
     use smartclock::device::LOG_WRAP_CAPACITY;
     use smartclock::device::RESET_LOG_CAPACITY;
+    use smartclock::protocol::AlarmEnd;
     use smartclock::protocol::Drain;
     use smartclock::protocol::QueueEntry;
     use smartclock::session::Config;
@@ -2413,6 +2498,106 @@ mod tests {
         assert_eq!(log.journal_counts().expect("count").0, 2);
         // Three reads: two entries and the "No error" that ends it.
         assert_eq!(log.audit_count().expect("count"), 3);
+    }
+
+    /// A receiver whose alarm the EFC at full scale has latched, with an
+    /// error in its queue.
+    fn alarmed() -> Receiver {
+        let mut simulated = Receiver::default();
+        simulated.queue_error(-113, "Undefined header");
+        simulated.raise_event("hardware", 1 << 7);
+        simulated.raise_event("operation", 1 << 5);
+        simulated
+    }
+
+    #[test]
+    fn a_client_clearing_the_alarm_gets_what_latched_recorded_and_audited() {
+        let bench = bench(alarmed(), |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, "clear-alarm");
+        let (removed, events, end) = Journal::default()
+            .clear_alarm(
+                &bench.handle,
+                bench.dialect,
+                &bench.identity,
+                &mut daemon.log,
+            )
+            .expect("the same receiver");
+        assert_eq!(removed.len(), 1);
+        assert_eq!(events.iter().filter(|e| e.latched()).count(), 2);
+        assert_eq!(end, AlarmEnd::Clear);
+        let row =
+            |register: &str, bits, decoded: &str| (register.to_owned(), bits, decoded.to_owned());
+        assert_eq!(
+            daemon.log.event_rows().expect("the rows"),
+            [
+                row("hardware", 128, "EFC at full scale"),
+                row("operation", 32, "hardware summary"),
+            ]
+        );
+        assert_eq!(daemon.log.journal_counts().expect("count").0, 1);
+        // Two reads of the queue, six registers, *CLS and *STB?.
+        assert_eq!(daemon.log.audit_count().expect("count"), 10);
+        assert_eq!(
+            bench
+                .receiver
+                .lock()
+                .expect("receiver")
+                .respond("*STB?")
+                .lines,
+            ["+0"]
+        );
+    }
+
+    #[test]
+    fn a_register_whose_reply_is_lost_keeps_the_alarm_and_what_was_read() {
+        let sent = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&sent);
+        let bench = bench(alarmed(), move |scpi, _| {
+            log.lock().expect("sent").push(scpi.to_owned());
+            if scpi == ":STATus:OPERation:EVENt?" {
+                Line::Lose
+            } else {
+                Line::Deliver
+            }
+        });
+        let mut daemon = Daemon::on(&bench, "clear-alarm-lost");
+        let (_, events, end) = Journal::default()
+            .clear_alarm(
+                &bench.handle,
+                bench.dialect,
+                &bench.identity,
+                &mut daemon.log,
+            )
+            .expect("the same receiver");
+        assert!(matches!(end, AlarmEnd::Failed(_)), "{end:?}");
+        assert_eq!(events.len(), 4);
+        assert_eq!(daemon.log.event_rows().expect("the rows").len(), 1);
+        assert!(!sent.lock().expect("sent").iter().any(|s| s == "*CLS"));
+    }
+
+    #[test]
+    fn a_unit_answering_for_another_keeps_its_alarm() {
+        let bench = bench(alarmed(), |_, _| Line::Deliver);
+        let mut daemon = Daemon::on(&bench, "clear-alarm-impostor");
+        let (_, events, end) = Journal::default()
+            .clear_alarm(
+                &bench.handle,
+                bench.dialect,
+                "HEWLETT-PACKARD,58503A,3700A00001,3704-C",
+                &mut daemon.log,
+            )
+            .expect("a parsed identity");
+        assert!(matches!(end, AlarmEnd::Failed(_)), "{end:?}");
+        assert!(events.is_empty());
+        assert_eq!(
+            bench
+                .receiver
+                .lock()
+                .expect("receiver")
+                .respond("*STB?")
+                .lines,
+            ["+192"]
+        );
     }
 
     #[test]

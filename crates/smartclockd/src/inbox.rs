@@ -11,6 +11,8 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use smartclock::command::Class;
+use smartclock::protocol::AlarmCleared;
+use smartclock::protocol::AlarmEnd;
 use smartclock::protocol::Cleared;
 use smartclock::protocol::Drain;
 use smartclock::session::Reply;
@@ -92,6 +94,9 @@ pub(crate) enum LogRequest {
     /// recording what it held as the journal does, and say what was
     /// read.
     ClearErrors(String, Answer<Cleared>),
+    /// Clear the alarm of the receiver with this `*IDN?`, recording what
+    /// its error queue and event registers held, and say what was read.
+    ClearAlarm(String, Answer<AlarmCleared>),
 }
 
 /// What the log thread writes for another thread.
@@ -166,6 +171,20 @@ impl LogInbox {
         };
         Ok(self
             .ask(|answer| LogRequest::ClearErrors(receiver, answer))?
+            .unwrap_or(queued))
+    }
+
+    /// Have the receiver `receiver`'s alarm cleared and what had latched
+    /// recorded, waiting up to [`WRITTEN_WITHIN`] to hear what it was.
+    pub(crate) fn clear_alarm(&self, receiver: String) -> Result<AlarmCleared, String> {
+        let queued = AlarmCleared {
+            receiver: receiver.clone(),
+            removed: Vec::new(),
+            events: Vec::new(),
+            end: AlarmEnd::Queued,
+        };
+        Ok(self
+            .ask(|answer| LogRequest::ClearAlarm(receiver, answer))?
             .unwrap_or(queued))
     }
 

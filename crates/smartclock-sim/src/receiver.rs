@@ -225,6 +225,10 @@ pub struct Receiver {
     /// condition would return the same value forever and hide every
     /// bug in code that assumes reading empties them.
     events: Events,
+    /// Events latched again as soon as `*CLS` has cleared them, as what
+    /// caused them happening again latches them: each a register, as
+    /// [`Receiver::raise_event`] takes it, and its bits.
+    pub relatching: Vec<(String, u16)>,
     /// Refuse every command the receiver would otherwise answer.
     ///
     /// A receiver that says no to everything is not a broken link, and
@@ -277,6 +281,7 @@ pub struct Receiver {
 /// records them under.
 #[derive(Debug, Clone, Copy, Default)]
 struct Events {
+    standard: u16,
     operation: u16,
     questionable: u16,
     hardware: u16,
@@ -336,6 +341,7 @@ impl Default for Receiver {
             },
             errors: VecDeque::new(),
             events: Events::default(),
+            relatching: Vec::new(),
             log: built_log(0, LOG_WRAP_CAPACITY),
             log_era: 0,
             log_clock: 0,
@@ -548,6 +554,7 @@ impl Receiver {
     /// reading it once returns it and reading it twice does not.
     pub fn raise_event(&mut self, register: &str, bits: u16) {
         let field = match register {
+            "standard" => &mut self.events.standard,
             "operation" => &mut self.events.operation,
             "questionable" => &mut self.events.questionable,
             "hardware" => &mut self.events.hardware,
@@ -824,9 +831,14 @@ impl Receiver {
             }
             "*CLS" => {
                 self.errors.clear();
+                self.events = Events::default();
+                for (register, bits) in self.relatching.clone() {
+                    self.raise_event(&register, bits);
+                }
                 Answer::silent()
             }
-            "*TST?" | "*ESR?" => Answer::line("+0"),
+            "*TST?" => Answer::line("+0"),
+            "*ESR?" => Answer::line(format!("{:+}", self.take_event(|e| &mut e.standard))),
             // The alarm enable register, at the value a 58503A reports
             // from the factory: questionable and operation summaries
             // enabled, command errors not -- which is why a receiver
@@ -1227,6 +1239,19 @@ mod tests {
             "clearing the events clears the alarm"
         );
         assert_eq!(receiver.respond(":LED:ALARm?").lines, vec!["0".to_owned()]);
+    }
+
+    /// `*CLS` clears the event registers, and the alarm with them
+    /// (097-59551-02, 5-41).
+    #[test]
+    fn cls_clears_every_event_and_the_alarm() {
+        let mut receiver = Receiver::default();
+        receiver.raise_event("hardware", 1 << 7);
+        receiver.raise_event("standard", 1 << 7);
+        receiver.respond("*CLS");
+        for query in [":STATus:OPERation:HARDware:EVENt?", "*ESR?", "*STB?"] {
+            assert_eq!(receiver.respond(query).lines, ["+0"], "{query}");
+        }
     }
 
     /// The condition register is not cleared by reading it.

@@ -244,6 +244,20 @@ macro_rules! status_register {
                     .collect()
             }
 
+            /// Every bit set, by name, or by number where it has none, so
+            /// that nothing set is left out.
+            pub fn set_bits(self) -> Vec<Cow<'static, str>> {
+                (0..u16::BITS as u16)
+                    .filter(|bit| self.0 & (1 << bit) != 0)
+                    .map(|bit| {
+                        Self::NAMES
+                            .iter()
+                            .find(|(named, _)| *named == bit)
+                            .map_or_else(|| unnamed_bit(bit), |(_, name)| Cow::Borrowed(*name))
+                    })
+                    .collect()
+            }
+
             $($(
                 $(#[$doc])*
                 pub fn $accessor(self) -> bool {
@@ -252,6 +266,11 @@ macro_rules! status_register {
             )?)*
         }
     };
+}
+
+/// How a set bit without a name is shown.
+fn unnamed_bit(bit: u16) -> Cow<'static, str> {
+    Cow::Owned(format!("bit {bit} set"))
 }
 
 /// Bits of `:STATus:OPERation:HARDware:CONDition?`.
@@ -448,7 +467,7 @@ impl HardwareFault {
     /// A short description for display.
     pub fn describe(self) -> Cow<'static, str> {
         Cow::Borrowed(match self {
-            Self::Unnamed(bit) => return Cow::Owned(format!("bit {bit} set")),
+            Self::Unnamed(bit) => return unnamed_bit(bit),
             Self::SelfTest => "selftest failure",
             Self::Supply15VPositive => "+15V supply out of tolerance",
             Self::Supply15VNegative => "-15V supply out of tolerance",
@@ -651,6 +670,20 @@ status_register!(QuestionableStatus {
         /// Bit 1: the bit a user set for themselves.
         user_reported
     },
+});
+
+/// Bits of the standard event register, which `*ESR?` reads and clears:
+/// 097-59551-02's Command Error Event Register (5-40 and 5-51), and
+/// 097-z3801-01's Standard Event Register (4-14), which has no bit 2.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StandardEvent(u16);
+
+status_register!(StandardEvent {
+    2 => "query error",
+    3 => "hardware/firmware error",
+    4 => "semantic error",
+    5 => "syntactic error",
+    7 => "power cycled",
 });
 
 /// Bits of the alarm condition register, which `*STB?` reads.

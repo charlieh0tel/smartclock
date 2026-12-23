@@ -26,6 +26,7 @@ use smartclock::command::Dialect;
 use smartclock::command::Spec;
 use smartclock::parse;
 use smartclock::protocol::CHECKS_RECEIVER_SERIAL;
+use smartclock::protocol::CLEARS_ALARM;
 use smartclock::protocol::Message;
 use smartclock::protocol::Op;
 use smartclock::scpi::check_argument;
@@ -241,6 +242,9 @@ fn handle_request(
     }
     | Op::ClearErrors {
         receiver_serial: Some(serial),
+    }
+    | Op::ClearAlarm {
+        receiver_serial: Some(serial),
     } = &op
         && let Some(why) = wrong_receiver(&info.identity, serial)
     {
@@ -268,6 +272,7 @@ fn handle_request(
                 "cadence_medium": info.cadence.medium.as_secs_f64(),
                 "cadence_slow": info.cadence.slow.as_secs_f64(),
                 CHECKS_RECEIVER_SERIAL: true,
+                CLEARS_ALARM: true,
             }),
         ),
         // The screen itself, not the latest snapshot: the screen is
@@ -321,6 +326,27 @@ fn handle_request(
                 );
             }
             encoded(id, info.inbox.clear_errors(info.identity.clone()))
+        }
+        Op::ClearAlarm { .. } => {
+            if !(info.policy.raw || info.policy.allows(Class::Control)) {
+                return Message::err(
+                    id,
+                    format!(
+                        "clear-alarm is {:?}; this daemon {}; nothing was sent",
+                        Class::Control,
+                        Policy::refusal(Class::Control)
+                    ),
+                );
+            }
+            if info.identity.is_empty() {
+                return Message::err(
+                    id,
+                    "no receiver has answered yet, so there is no alarm to clear",
+                );
+            }
+            let done = info.inbox.clear_alarm(info.identity.clone());
+            handle.refresh();
+            encoded(id, done)
         }
     }
 }
@@ -1586,7 +1612,10 @@ mod note_tests {
     use std::thread;
 
     use smartclock::command::Dialect;
+    use smartclock::protocol::AlarmCleared;
+    use smartclock::protocol::AlarmEnd;
     use smartclock::protocol::CHECKS_RECEIVER_SERIAL;
+    use smartclock::protocol::CLEARS_ALARM;
     use smartclock::protocol::Cleared;
     use smartclock::protocol::Drain;
     use smartclock::protocol::Message;
@@ -1602,6 +1631,12 @@ mod note_tests {
     /// error queue when asked to, and count the commands that
     /// reached the device task.
     fn asked(identity: &str, op: Op) -> (Message, usize) {
+        asked_under(Policy::default(), identity, op)
+    }
+
+    /// [`asked`], of a daemon with `policy`, whose log thread also
+    /// clears the alarm when asked to.
+    fn asked_under(policy: Policy, identity: &str, op: Op) -> (Message, usize) {
         let (inbox_tx, inbox) = channel();
         thread::spawn(move || {
             for request in inbox {
@@ -1620,6 +1655,14 @@ mod note_tests {
                             end: Drain::Empty,
                         }));
                     }
+                    LogRequest::ClearAlarm(receiver, answer) => {
+                        let _ = answer.send(Ok(AlarmCleared {
+                            receiver,
+                            removed: Vec::new(),
+                            events: Vec::new(),
+                            end: AlarmEnd::Clear,
+                        }));
+                    }
                 }
             }
         });
@@ -1629,7 +1672,7 @@ mod note_tests {
             device: DEVICE.to_owned(),
             dialect: Dialect::Hp58503,
             database: "/nowhere".to_owned(),
-            policy: Policy::default(),
+            policy,
             inbox: LogInbox::new(inbox_tx),
             cadence: smartclock::task::Cadence::default(),
         };
@@ -1751,6 +1794,45 @@ mod note_tests {
     }
 
     #[test]
+    fn clearing_the_alarm_needs_control_and_the_receiver_named() {
+        let clear = |serial: Option<&str>| Op::ClearAlarm {
+            receiver_serial: serial.map(str::to_owned),
+        };
+        let control = Policy {
+            control: true,
+            raw: false,
+        };
+        let raw = Policy {
+            control: false,
+            raw: true,
+        };
+        let refused = error(ask(UNIT, clear(None))).expect("refused");
+        assert!(
+            refused.contains("clear-alarm") && refused.contains("--allow-control"),
+            "{refused}"
+        );
+        for policy in [control, raw] {
+            let (reply, _) = asked_under(policy, UNIT, clear(Some("3710A01056")));
+            let Message::Reply { ok: Some(ok), .. } = reply else {
+                panic!("{reply:?}");
+            };
+            let done: AlarmCleared = serde_json::from_value(ok).expect("an AlarmCleared");
+            assert_eq!((done.receiver.as_str(), done.end), (UNIT, AlarmEnd::Clear));
+        }
+        let other = asked_under(control, UNIT, clear(Some("3800A00002")));
+        assert!(error(other.0).is_some());
+        assert!(error(asked_under(control, "", clear(None)).0).is_some());
+    }
+
+    #[test]
+    fn info_says_the_daemon_clears_the_alarm() {
+        match ask(UNIT, Op::Info) {
+            Message::Reply { ok: Some(ok), .. } => assert_eq!(ok[CLEARS_ALARM], true),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
     fn info_says_which_port_the_daemon_holds() {
         match ask(UNIT, Op::Info) {
             Message::Reply { ok: Some(ok), .. } => assert_eq!(ok["device"], DEVICE),
@@ -1850,7 +1932,8 @@ mod raw_tests {
             .filter_map(|request| match request {
                 LogRequest::Write(Write::Audit(entry)) => Some(entry),
                 LogRequest::Write(Write::Note(..) | Write::Fact(..))
-                | LogRequest::ClearErrors(..) => None,
+                | LogRequest::ClearErrors(..)
+                | LogRequest::ClearAlarm(..) => None,
             })
             .collect();
         match reply {

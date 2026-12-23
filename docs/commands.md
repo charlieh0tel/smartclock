@@ -8,7 +8,7 @@ to regenerate; a test fails if this file and the table disagree.
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
 | 58503A/B, 59551A | 163 | 103 | 8 | 52 |
-| Z3801A, Z3816A | 93 | 66 | 26 | 1 |
+| Z3801A, Z3816A | 98 | 66 | 31 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
 appears in the firmware's own keyword table, so the spelling is
@@ -161,15 +161,15 @@ anything reaching the receiver.
 | led alarm | Query | `:LED:ALARm?` H | `:LED:ALARm?` H |
 | status preset alarm | Control | `:STATus:PRESet:ALARm` M | `:STATus:PRESet:ALARm` F |
 | oper condition | Query | `:STATus:OPERation:CONDition?` H | `:STATus:OPERation:CONDition?` H |
-| oper event | Control | `:STATus:OPERation:EVENt?` H |  |
+| oper event | Control | `:STATus:OPERation:EVENt?` H | `:STATus:OPERation:EVENt?` F |
 | hardware condition | Query | `:STATus:OPERation:HARDware:CONDition?` H | `:STATus:OPERation:HARDware:CONDition?` H |
-| hardware event | Control | `:STATus:OPERation:HARDware:EVENt?` H |  |
+| hardware event | Control | `:STATus:OPERation:HARDware:EVENt?` H | `:STATus:OPERation:HARDware:EVENt?` F |
 | holdover condition | Query | `:STATus:OPERation:HOLDover:CONDition?` H | `:STATus:OPERation:HOLDover:CONDition?` H |
-| holdover event | Control | `:STATus:OPERation:HOLDover:EVENt?` H |  |
+| holdover event | Control | `:STATus:OPERation:HOLDover:EVENt?` H | `:STATus:OPERation:HOLDover:EVENt?` F |
 | powerup condition | Query | `:STATus:OPERation:POWerup:CONDition?` H | `:STATus:OPERation:POWerup:CONDition?` H |
 | quest condition | Query | `:STATus:QUEStionable:CONDition?` H | `:STATus:QUEStionable:CONDition?` H |
-| quest event | Control | `:STATus:QUEStionable:EVENt?` H |  |
-| powerup event | Control | `:STATus:OPERation:POWerup:EVENt?` M |  |
+| quest event | Control | `:STATus:QUEStionable:EVENt?` H | `:STATus:QUEStionable:EVENt?` F |
+| powerup event | Control | `:STATus:OPERation:POWerup:EVENt?` M | `:STATus:OPERation:POWerup:EVENt?` F |
 | oper positive transition | Query | `:STATus:OPERation:PTRansition?` H |  |
 | oper negative transition | Query | `:STATus:OPERation:NTRansition?` H |  |
 | quest positive transition | Query | `:STATus:QUEStionable:PTRansition?` H |  |

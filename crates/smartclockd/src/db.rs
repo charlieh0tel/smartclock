@@ -728,6 +728,18 @@ impl Log {
         Ok(())
     }
 
+    /// Each event row's register, bits and decoded names.
+    #[cfg(test)]
+    pub(crate) fn event_rows(&self) -> Result<Vec<(String, i64, String)>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT register, bits, decoded FROM receiver_event ORDER BY id")?;
+        let rows = statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(rows)
+    }
+
     /// Record the transition filters a receiver is running, so the
     /// events captured beside them can be interpreted.
     ///

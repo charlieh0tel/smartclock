@@ -14,9 +14,13 @@ use std::sync::Mutex;
 
 use jiff::Timestamp;
 use smartclock::link;
+use smartclock::protocol::AlarmCleared;
+use smartclock::protocol::AlarmEnd;
 use smartclock::protocol::CHECKS_RECEIVER_SERIAL;
+use smartclock::protocol::CLEARS_ALARM;
 use smartclock::protocol::Cleared;
 use smartclock::protocol::Drain;
+use smartclock::protocol::EventRead;
 use smartclock::protocol::Message;
 use smartclock::protocol::Op;
 use smartclock::protocol::QueueEntry;
@@ -25,6 +29,7 @@ use smartclock::screen::Screen;
 use smartclock::snapshot::Freshness;
 use smartclock::snapshot::Snapshot;
 use smartclock::snapshot::Tier;
+use smartclock::types::AlarmCondition;
 use smartclock::types::ErrorEntry;
 use smartclock::types::HardwareCondition;
 use smartclock::types::LastStart;
@@ -83,8 +88,15 @@ pub(crate) struct Fake {
     /// The port its `info` says it holds; `None` for a daemon too old
     /// to say.
     pub(crate) device: Option<&'static str>,
-    /// What its receiver's error queue holds for `clear-error`.
+    /// What its receiver's error queue holds for `clear-error` and
+    /// `clear-alarm`.
     pub(crate) queue: Vec<ErrorEntry>,
+    /// What `clear-alarm` reads from the event registers, and how it
+    /// ends; `None` for a daemon too old to know the request.
+    pub(crate) alarm: Option<(Vec<EventRead>, AlarmEnd)>,
+    /// Its latest reading's alarm condition; `None` for one not read
+    /// yet.
+    pub(crate) alarm_condition: Option<AlarmCondition>,
     /// Its latest reading's hardware condition register; `None` for
     /// one not read yet.
     pub(crate) hardware: Option<HardwareCondition>,
@@ -113,6 +125,8 @@ impl Fake {
                 code: -113,
                 message: "Undefined header".to_owned(),
             }],
+            alarm: Some((Vec::new(), AlarmEnd::Clear)),
+            alarm_condition: None,
             hardware: None,
             screen: Ok(Screen::default()),
             conditions: None,
@@ -156,12 +170,14 @@ impl Fake {
                 "identity": self.identity,
                 "device": self.device,
                 CHECKS_RECEIVER_SERIAL: true,
+                CLEARS_ALARM: self.alarm.is_some(),
             }),
             Op::Info => serde_json::json!({ "identity": self.identity }),
             Op::Latest => {
                 let mut snapshot = Snapshot::new(Timestamp::now());
                 snapshot.freshness = self.freshness;
                 snapshot.hardware = self.hardware;
+                snapshot.alarm = self.alarm_condition;
                 snapshot.operation = self.conditions.map(|(operation, _)| operation);
                 snapshot.powerup = self.conditions.map(|(_, powerup)| powerup);
                 snapshot.last_start = self.last_start;
@@ -181,6 +197,16 @@ impl Fake {
                 end: Drain::Empty,
             })
             .expect("cleared"),
+            Op::ClearAlarm { .. } => {
+                let (events, end) = self.alarm.clone().ok_or("unknown variant")?;
+                serde_json::to_value(AlarmCleared {
+                    receiver: self.identity.to_owned(),
+                    removed: self.queue.iter().cloned().map(QueueEntry::Entry).collect(),
+                    events,
+                    end,
+                })
+                .expect("alarm cleared")
+            }
         })
     }
 }

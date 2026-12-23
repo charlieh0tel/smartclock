@@ -1,6 +1,6 @@
-//! `clear-error` reads the error queue empty with `:SYSTem:ERRor?`
-//! alone, printing each entry removed: directly, and through a daemon,
-//! which records them.
+//! `clear-error` reads the error queue empty with `:SYSTem:ERRor?`,
+//! printing each entry removed, and says when the alarm is still set:
+//! directly, and through a daemon, which records them.
 
 #![cfg(unix)]
 
@@ -16,6 +16,7 @@ use simulator::simulating;
 use simulator::simulator;
 use simulator::text;
 use smartclock::protocol::Op;
+use smartclock::types::AlarmCondition;
 use smartclock_sim::receiver::Receiver;
 
 /// The exit status of a `clear-error` that removed entries.
@@ -72,7 +73,7 @@ fn directly_each_entry_is_printed_and_only_the_queue_is_read() {
     let sent = text(&sent);
     for command in commands(&sent) {
         assert!(
-            command == "*IDN?" || command == ":SYSTem:ERRor?",
+            ["*IDN?", ":SYSTem:ERRor?", "*STB?"].contains(&command),
             "sent {command:?}: {sent:?}"
         );
     }
@@ -89,6 +90,39 @@ fn directly_an_empty_queue_prints_nothing_and_succeeds() {
         "{}",
         stderr(&output)
     );
+    assert!(
+        !stderr(&output).contains("alarm is still set"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn an_alarm_still_set_is_said_and_names_what_clears_it() {
+    let mut receiver = Receiver::default();
+    receiver.raise_event("hardware", 1 << 7);
+    let (device, _) = simulating(receiver);
+    let direct = cli(&["--device", &device, "clear-error"]);
+
+    let run = RunDir::new("clear-error-alarm");
+    let socket = run.instance("ttyUSB0");
+    Fake {
+        queue: Vec::new(),
+        alarm_condition: Some(AlarmCondition::from_bits(192)),
+        ..Fake::attached(A58503)
+    }
+    .serve(&socket);
+    let daemon = socket.to_str().expect("a UTF-8 path");
+    let through = cli(&["--daemon", daemon, "clear-error"]);
+    for output in [direct, through] {
+        assert!(output.status.success(), "{}", stderr(&output));
+        assert_eq!(stdout(&output), "");
+        assert!(
+            stderr(&output).contains("the alarm is still set (alarm, operation); clear-alarm"),
+            "{}",
+            stderr(&output)
+        );
+    }
 }
 
 #[test]

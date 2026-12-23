@@ -16,6 +16,10 @@ pub(crate) fn is_state_refusal(code: i32) -> bool {
     STATE_REFUSALS.contains(&code)
 }
 
+/// The device error code for a command the receiver does not have:
+/// "Undefined header" (097-59551-02, A-8; 097-z3801-01, 4-21).
+pub(crate) const UNDEFINED_HEADER: i32 = -113;
+
 /// Anything that can go wrong talking to a receiver.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

@@ -171,10 +171,9 @@ With either, `--serial` checks that it reaches that receiver, and
 refuses before anything is sent to a different one:
 
 - through a daemon, by the daemon's `info`, answered from memory, and
-  again by the daemon itself for each query, note, fact and
-  `clear-error`, so a
-  receiver swapped in between is refused too.  A daemon too old to do
-  that, or not yet attached to a receiver, is refused.
+  again by the daemon itself for each query, note, fact, `clear-error`
+  and `clear-alarm`, so a receiver swapped in between is refused too.
+  A daemon too old to do that, or not yet attached to a receiver, is refused.
 - directly, by `*IDN?`, sent first.  A port already at the pForth
   console cannot be asked, so a console read refuses it;
   `read-registers` and `passthrough` check the serial in the unit's
@@ -299,12 +298,13 @@ a daemon asks for one read, for its satellites line, which says why
 when the read fails.
 
 It does not read the event registers, so it leaves the front-panel
-Alarm LED and the BITE output alone, and reads one for a client only
-when started with `--allow-control` or `--allow-raw`.  Reading an event register clears
+Alarm LED and the BITE output alone, and reads one, or clears the alarm
+("Clearing the alarm"), for a client only when started with
+`--allow-control` or `--allow-raw`.  Reading an event register clears
 it (`097-59551-02` 5-46), and presumably the alarm that summarizes it;
 the manual says that only of `*CLS` (5-40 to 5-41).  The daemon
 watches the same state through `*STB?`, which changes nothing, so the
-alarm stays lit until cleared at the instrument.  The browser's status
+alarm stays lit until somebody clears it.  The browser's status
 strip shows what the daemon recorded, so clearing the lamp loses no
 history.
 
@@ -316,7 +316,8 @@ user-reported bit unused, the questionable group's one other bit is
 Time Reset: the receiver found its time different from the satellites'
 and reset it to GPS (5-40).  It is an event, latched until
 `:STATus:QUEStionable:EVENt?` reads it (5-46), `*CLS` (5-40) or
-power-up; the daemon sends neither.  `*CLS` releases the Alarm LED and
+power-up; the daemon sends neither unasked, and both for `clear-alarm`
+("Clearing the alarm").  `*CLS` releases the Alarm LED and
 Alarm BITE output (5-40 to 5-41).  Reading the event register clears
 the event; the alarm presumably follows, but the manual does not say
 so.  `:SYSTem:STATus?` can look clean meanwhile: in 2015 a 58503A's
@@ -603,16 +604,19 @@ reads the receiver's error queue with `:SYSTem:ERRor?` until it
 answers `+0,"No error"` (097-59551-02, 5-91 and A-8), and prints each
 entry it removed, oldest first, one a line as the receiver gave it,
 such as `-113,"Undefined header"`; how many, and whether the queue
-ended empty, goes to stderr.  It sends nothing else: no `*CLS`, which
-would clear the event registers and the front-panel alarm too.  It
-fails when the queue does not end empty: still holding entries after
-more reads than it has room for, or once a daemon's pass would have
-stopped, or, directly, after an answer that does not parse, which a
-daemon instead records as it arrived and reads on.  Its exit status
-says what it found: 0 for a queue already empty, 3 when it removed
-entries and left the queue empty, so a script can tell from the status
-alone that the queue held errors, and 1 for a failure.  A daemon that
-answers "queued" has read nothing yet, and exits 0.
+ended empty, goes to stderr.  It sends no `*CLS`, which would clear the
+event registers and the front-panel alarm too.  The alarm is not the
+error queue's: when it is still set afterward, by `*STB?`, or through a
+daemon by its latest reading, stderr says so and names `clear-alarm`,
+and the exit status is unchanged.  It fails when the queue does not end
+empty: still holding entries after more reads than it has room for, or
+once a daemon's pass would have stopped, or, directly, after an answer
+that does not parse, which a daemon instead records as it arrived and
+reads on.  Its exit status says what it found: 0 for a queue already
+empty, 3 when it removed entries and left the queue empty, so a script
+can tell from the status alone that the queue held errors, and 1 for a
+failure.  A daemon that answers "queued" has read nothing yet, and exits
+0.
 
 Through a daemon, found by `--serial` or named by `--daemon`, the
 daemon reads the queue itself, as its journal does on every pass,
@@ -628,6 +632,58 @@ answers "queued" and reads the queue shortly.
 With `--device`, stop the port's daemon first.  Nothing records what
 is read; what identifying the receiver read off the queue is printed
 with the rest.
+
+## Clearing the alarm
+
+    smartclock-cli --serial 0000A00000 clear-alarm
+
+says what latched the alarm, and clears it.  The Alarm LED and
+`*STB?` stay set after their cause has gone (097-59551-02, 5-41), and
+`*CLS`, which clears them, discards the cause.  So it reads everything
+`*CLS` clears first, in this order:
+
+1. the error queue, until empty, as `clear-error` does;
+2. the standard event register, `*ESR?`, before anything the receiver
+   might refuse, which would set a bit in it;
+3. the hardware, holdover and powerup event registers, then the
+   operation register that summarizes them, then the questionable one:
+   `:STATus:OPERation:HARDware:EVENt?` and its like (5-46;
+   097-z3801-01, 4-10 and 4-11);
+
+then sends `*CLS`, and reads `*STB?` to see that the alarm is gone.
+Each entry of the queue is printed as `clear-error` prints it, and then
+each event, one a line:
+
+    hardware: EFC at full scale
+    operation: hardware summary
+
+Every event latched is printed, whether or not it is one the receiver
+is set to alarm on: after a power-up, `standard event: power cycled`
+and `operation: locked to GPS` are ordinary.  A register the receiver
+refuses with -113 is reported on stderr as not read, and the rest go
+on.  When one that should answer does not, or what it held could not be
+recorded, or the queue does not end empty, `*CLS` is not sent; what was
+read until then is still printed, since reading cleared it.
+
+Its exit status is 0 when the alarm is clear and nothing had latched
+or was queued, 3 when it is clear and something had, and 1 for a
+failure, which an alarm set again right after `*CLS` is.  An alarm that
+stays clear does not say the fault is gone: a condition still set
+latches nothing until it clears and sets again (5-41).  `diagnose`
+reads the conditions as they are now.
+
+Through a daemon it needs `--allow-control` or `--allow-raw`.  The
+daemon does it as one operation, recording each queue entry in
+`receiver_error` and each register that had latched anything in
+`receiver_event`, under the register's name, before it reads the next,
+and every command in `audit`; the web view's journal shows the events
+with the alarm changes.  A busy daemon answers "queued", and clears the
+alarm shortly; that exits 1, unlike `clear-error`'s, since the alarm is
+not clear yet, and what had latched is then in the log alone.  A daemon
+too old to know the request is sent nothing, and the command says so.
+
+With `--device`, stop the port's daemon first.  Nothing records what is
+read but the output.
 
 ## Setting the GPS engine's date
 

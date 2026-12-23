@@ -17,6 +17,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::snapshot::Snapshot;
+use crate::types::AlarmCondition;
 use crate::types::ErrorEntry;
 use crate::wire::Reading;
 
@@ -37,6 +38,10 @@ pub const VERSION: u32 = 1;
 /// The [`Op::Info`] key a daemon that enforces `receiver_serial`
 /// answers `true`.
 pub const CHECKS_RECEIVER_SERIAL: &str = "checks_receiver_serial";
+
+/// The [`Op::Info`] key a daemon that answers [`Op::ClearAlarm`]
+/// answers `true`.
+pub const CLEARS_ALARM: &str = "clears_alarm";
 
 /// The requests one service answers, and the version of their shapes.
 pub trait Protocol: Serialize + DeserializeOwned {
@@ -131,10 +136,23 @@ pub enum Op {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         receiver_serial: Option<String>,
     },
+    /// Clear the attached receiver's alarm: read its error queue and
+    /// its event registers, recording what they held in its log, then
+    /// send `*CLS` and read `*STB?` ([`crate::alarm::clear`]).  Needs
+    /// what a control command needs of the daemon.  Answers an
+    /// [`AlarmCleared`].  An older daemon does not know the request:
+    /// its [`Op::Info`] lacks [`CLEARS_ALARM`].
+    ClearAlarm {
+        /// The serial number of the receiver this is for.  Given, it is
+        /// refused, with nothing sent or written, unless the attached
+        /// receiver's `*IDN?` serial is exactly this.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        receiver_serial: Option<String>,
+    },
 }
 
-/// One answer to `:SYSTem:ERRor?` that a daemon read for
-/// [`Op::ClearErrors`].
+/// One answer to `:SYSTem:ERRor?` read for [`Op::ClearErrors`] or
+/// [`Op::ClearAlarm`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum QueueEntry {
@@ -173,6 +191,86 @@ pub struct Cleared {
     pub removed: Vec<QueueEntry>,
     /// How the reading ended.
     pub end: Drain,
+}
+
+/// An event register, which reading clears.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EventRegister {
+    /// The standard event register, `*ESR?`.
+    Standard,
+    /// `:STATus:OPERation:HARDware`.
+    Hardware,
+    /// `:STATus:OPERation:HOLDover`.
+    Holdover,
+    /// `:STATus:OPERation:POWerup`.
+    Powerup,
+    /// `:STATus:OPERation`, which summarizes the three before it.
+    Operation,
+    /// `:STATus:QUEStionable`.
+    Questionable,
+}
+
+/// What came of reading one event register for [`Op::ClearAlarm`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EventRead {
+    /// Which register.
+    pub register: EventRegister,
+    /// What it held.
+    pub outcome: EventOutcome,
+}
+
+impl EventRead {
+    /// Whether anything had latched in it.
+    pub fn latched(&self) -> bool {
+        matches!(self.outcome, EventOutcome::Read { bits, .. } if bits != 0)
+    }
+}
+
+/// What an event register held.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EventOutcome {
+    /// It was read, and so cleared.
+    Read {
+        /// Its value.
+        bits: u16,
+        /// Every bit set, in plain words, as the receiver's model names
+        /// it.
+        names: Vec<String>,
+    },
+    /// The receiver has no such register, for the reason given.
+    NotRead(String),
+}
+
+/// How clearing the alarm for [`Op::ClearAlarm`] ended.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AlarmEnd {
+    /// `*CLS` was sent, and `*STB?` then showed no alarm.
+    Clear,
+    /// `*CLS` was sent, and `*STB?` then showed an alarm set again.
+    StillSet(AlarmCondition),
+    /// It stopped, for the reason given, which says whether `*CLS` was
+    /// sent.
+    Failed(String),
+    /// The daemon was busy and clears the alarm, recording what had
+    /// latched, when it gets to it; nothing has been read for this
+    /// request yet.
+    Queued,
+}
+
+/// What [`Op::ClearAlarm`] answers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlarmCleared {
+    /// The `*IDN?` of the receiver whose alarm it was.
+    pub receiver: String,
+    /// What was read off its error queue, oldest first.
+    pub removed: Vec<QueueEntry>,
+    /// Each event register, in the order they were read.
+    pub events: Vec<EventRead>,
+    /// How it ended.
+    pub end: AlarmEnd,
 }
 
 /// A message from the daemon.

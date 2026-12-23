@@ -23,7 +23,9 @@ use crate::link;
 use crate::link::Stream;
 use crate::parse;
 use crate::parse::Identity;
+use crate::protocol::AlarmCleared;
 use crate::protocol::CHECKS_RECEIVER_SERIAL;
+use crate::protocol::CLEARS_ALARM;
 use crate::protocol::Cleared;
 use crate::protocol::Message;
 use crate::protocol::Op;
@@ -88,10 +90,10 @@ impl Daemon {
         })
     }
 
-    /// Send `serial` with every query, note, fact and error queue read
-    /// from now on, for
-    /// the daemon to refuse them if its receiver's serial differs.  An
-    /// older daemon ignores it: see [`checks_receiver_serial`].
+    /// Send `serial` with every query, note, fact, error queue read and
+    /// alarm clear from now on, for the daemon to refuse them if its
+    /// receiver's serial differs.  An older daemon ignores it: see
+    /// [`checks_receiver_serial`].
     pub fn for_receiver(&mut self, serial: &str) {
         self.receiver_serial = Some(serial.to_owned());
     }
@@ -264,6 +266,24 @@ impl Daemon {
         serde_json::from_value(value).map_err(|e| {
             Error::Daemon(format!("its account of the error queue did not parse: {e}"))
         })
+    }
+
+    /// Have the daemon clear its receiver's alarm, recording in its log
+    /// what had latched.  Nothing is asked of a daemon too old to know
+    /// the request.
+    pub fn clear_alarm(&mut self) -> Result<AlarmCleared> {
+        if !says(&self.info()?, CLEARS_ALARM) {
+            return Err(Error::Daemon(
+                "it is too old to clear an alarm; nothing was sent.  Upgrade it, or stop it \
+                 and use --device"
+                    .to_owned(),
+            ));
+        }
+        let value = self.ask(Op::ClearAlarm {
+            receiver_serial: self.receiver_serial.clone(),
+        })?;
+        serde_json::from_value(value)
+            .map_err(|e| Error::Daemon(format!("its account of the alarm did not parse: {e}")))
     }
 
     /// The sensor service's account of itself, from a connection to its
@@ -485,7 +505,13 @@ pub fn device(info: &serde_json::Value) -> Option<String> {
 /// Whether the daemon that gave this [`Daemon::info`] reply refuses a
 /// request carrying another receiver's serial.
 pub fn checks_receiver_serial(info: &serde_json::Value) -> bool {
-    info.get(CHECKS_RECEIVER_SERIAL)
+    says(info, CHECKS_RECEIVER_SERIAL)
+}
+
+/// Whether a [`Daemon::info`] reply answers `key` `true`; a daemon too
+/// old to know the key does not.
+fn says(info: &serde_json::Value, key: &str) -> bool {
+    info.get(key)
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false)
 }

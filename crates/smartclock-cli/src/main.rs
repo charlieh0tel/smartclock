@@ -24,12 +24,15 @@ use clap::Subcommand;
 use jiff::Timestamp;
 use jiff::Zoned;
 use signal_hook::consts::SIGINT;
+use smartclock::alarm;
+use smartclock::alarm::AlarmLink;
 use smartclock::attach::answering;
 use smartclock::client::Daemon;
 use smartclock::client::Filed;
 use smartclock::client::no_run_dir;
 use smartclock::command::Class;
 use smartclock::command::Dialect;
+use smartclock::command::Spec;
 use smartclock::console;
 use smartclock::console::Progress;
 use smartclock::console::Reached;
@@ -43,13 +46,17 @@ use smartclock::device::LogFullness;
 use smartclock::device::dialect_for;
 use smartclock::error::Error;
 use smartclock::parse;
+use smartclock::protocol::AlarmEnd;
 use smartclock::protocol::Drain;
+use smartclock::protocol::EventOutcome;
+use smartclock::protocol::EventRead;
 use smartclock::protocol::QueueEntry;
 use smartclock::rollover::ReceiverDate;
 use smartclock::screen::Screen;
 use smartclock::session::Config;
 use smartclock::session::OUTLASTS_EXCHANGE;
 use smartclock::session::QueueEnd;
+use smartclock::session::Reply;
 use smartclock::session::Session;
 use smartclock::session::outlasts_exchange;
 use smartclock::transport;
@@ -57,6 +64,7 @@ use smartclock::transport::Address;
 use smartclock::transport::Transport;
 use smartclock::transport::serial::Settings;
 use smartclock::transport::tee::TeeTransport;
+use smartclock::types::AlarmCondition;
 use smartclock::types::BaudRate;
 use smartclock::types::ErrorEntry;
 use smartclock::types::Framing;
@@ -164,13 +172,27 @@ enum Command {
     /// Report oscillator and holdover health in one pass.
     Diagnose,
     /// Read the receiver's error queue until it answers `+0,"No
-    /// error"`, printing each entry removed, oldest first.  Sends only
-    /// `:SYSTem:ERRor?`.  Through a daemon, found by `--serial` or named
-    /// by `--daemon`, the daemon reads it and records each entry in its
-    /// log; with `--device` nothing records them, and the port's daemon
-    /// has to be stopped first.  Exits 0 if the queue was already empty,
-    /// 3 if it removed entries, and 1 if it failed.
+    /// error"`, printing each entry removed, oldest first, and say when
+    /// the alarm is still set, which this does not clear.  Sends only
+    /// `:SYSTem:ERRor?` and `*STB?`.  Through a daemon, found by
+    /// `--serial` or named by `--daemon`, the daemon reads it and records
+    /// each entry in its log; with `--device` nothing records them, and
+    /// the port's daemon has to be stopped first.  Exits 0 if the queue
+    /// was already empty, 3 if it removed entries, and 1 if it failed.
     ClearError,
+    /// Clear the alarm, and print what had latched it: read the error
+    /// queue empty as clear-error does, read each event register, then
+    /// send `*CLS` and check with `*STB?` that the alarm is gone.
+    /// Prints each entry of the queue and then each event, such as
+    /// `hardware: EFC at full scale`.  `*CLS` is not sent if what it
+    /// clears could not all be read.  Through a daemon, found by
+    /// `--serial` or named by `--daemon`, its `--allow-control` is
+    /// needed, and it records what it read in its log; with `--device`
+    /// nothing records it, and the port's daemon has to be stopped
+    /// first.  Exits 0 if the alarm is clear and nothing had latched, 3
+    /// if it is clear and something had, and 1 if it failed, was only
+    /// queued by a busy daemon, or the alarm was set again.
+    ClearAlarm,
     /// Print the command table as Markdown.  Sends nothing.
     Commands,
     /// Read each setting the receiver keeps in its NV register that the
@@ -598,7 +620,6 @@ fn main() -> Result<ExitCode> {
     // The console has its own prompt, where `*IDN?` means nothing, so a
     // console read finds its line settings by either prompt instead.
     let at_console = console_read(&cli.command).is_some() || checks_eeprom(&cli.command);
-    // What identifying the receiver read off its error queue.
     let (settings, identified) = if at_console {
         let (found, reached) = console::line_settings(&settings, transport::open)
             .with_context(|| format!("no receiver answered on {}", settings.device))?;
@@ -623,15 +644,16 @@ fn main() -> Result<ExitCode> {
                  console with halt first, or leave out --serial"
             ),
         }
-        (found, Vec::new())
+        (found, Identified::default())
     } else {
         let answered = answering(&settings, &config)
             .with_context(|| format!("no receiver answered on {}", settings.device))?;
         if let Some(report) = answered.report {
             eprintln!("{report}");
         }
-        // clear-error prints them as removed, with the rest of the queue.
-        let identified = if matches!(cli.command, Command::ClearError) {
+        // clear-error and clear-alarm print them as removed, with the
+        // rest of the queue.
+        let strays = if matches!(cli.command, Command::ClearError | Command::ClearAlarm) {
             answered.strays
         } else {
             held(&answered.strays);
@@ -640,6 +662,10 @@ fn main() -> Result<ExitCode> {
         if let Some(serial) = &cli.serial {
             select::check_direct(serial, &answered.identity, &device)?;
         }
+        let identified = Identified {
+            model: answered.identity.model,
+            strays,
+        };
         (answered.settings, identified)
     };
     // Long enough for the status screen at the rate found.
@@ -757,10 +783,11 @@ fn main() -> Result<ExitCode> {
 /// The exit status after a second Ctrl-C: 128 plus SIGINT's number.
 const EXIT_INTERRUPTED: i32 = 130;
 
-/// The exit status of a `clear-error` that removed entries, so a script
-/// can tell from it that the queue held errors.  Apart from 1, which
+/// The exit status of a `clear-error` that removed entries, or a
+/// `clear-alarm` that did or found an event latched, so a script can
+/// tell from it that the receiver held something.  Apart from 1, which
 /// any failure exits with, and 2, clap's for a mistaken command line.
-const EXIT_ERRORS_REMOVED: u8 = 3;
+const EXIT_HELD: u8 = 3;
 
 /// Set by Ctrl-C during a flash or a console read.
 static STOP: OnceLock<Arc<AtomicBool>> = OnceLock::new();
@@ -799,14 +826,24 @@ fn transcript(path: &Path) -> Result<File> {
     Ok(file)
 }
 
+/// What identifying the receiver told, before the command's own session.
+/// Empty at the console, where it is not asked.
+#[derive(Default)]
+struct Identified {
+    /// Its `*IDN?` model.
+    model: String,
+    /// What was read off its error queue, which `clear-error` and
+    /// `clear-alarm` report as removed.
+    strays: Vec<ErrorEntry>,
+}
+
 /// Carry out `command`, sending `commands` where it is one that sends
-/// commands as given.  `identified` is what identifying the receiver
-/// read off its error queue, which `clear-error` reports as removed.
+/// commands as given.
 fn run<T: Transport>(
     mut session: Session<T>,
     command: &Command,
     commands: &[String],
-    identified: Vec<ErrorEntry>,
+    identified: Identified,
 ) -> Result<ExitCode> {
     session
         .sync()
@@ -839,7 +876,8 @@ fn run<T: Transport>(
             probe(session, dialect.as_deref()).map(|()| ExitCode::SUCCESS)
         }
         Command::Sweep { .. } => sweep(session, commands).map(|()| ExitCode::SUCCESS),
-        Command::ClearError => clear_error(session, identified),
+        Command::ClearError => clear_error(session, identified.strays),
+        Command::ClearAlarm => clear_alarm(session, identified),
         Command::SaveSettings { out } => settings::save(session, out),
         Command::RestoreSettings { from, dry_run } => settings::restore(session, from, *dry_run),
         Command::Diagnose => unreachable!("handled above, since it takes the session"),
@@ -908,7 +946,108 @@ fn clear_error<T: Transport>(
     identified: Vec<ErrorEntry>,
 ) -> Result<ExitCode> {
     let (removed, end) = empty_queue(session, identified);
-    cleared(&removed, end, None)
+    let status = cleared(&removed, end, None)?;
+    still_alarmed(
+        session
+            .query("*STB?")
+            .and_then(|reply| parse::register(reply.one_line("a status byte")?))
+            .map(|bits| Some(AlarmCondition::from_bits(bits))),
+    );
+    Ok(status)
+}
+
+/// After `clear-error`, say on stderr when the alarm is still set, and
+/// what clears it.
+fn still_alarmed(alarm: smartclock::error::Result<Option<AlarmCondition>>) {
+    match alarm {
+        Ok(Some(alarm)) if alarm.master() => eprintln!(
+            "the alarm is still set ({}); clear-alarm says what latched it, and clears it",
+            alarm.named_bits().join(", ")
+        ),
+        Ok(_) => {}
+        Err(e) => eprintln!("whether the alarm is still set could not be read: {e}"),
+    }
+}
+
+/// The receiver on a port, as [`alarm::clear`] reaches it.  Nothing
+/// records what is read but the output.
+struct PortLink<'a, T: Transport> {
+    session: &'a mut Session<T>,
+    /// What identifying the receiver already read off its error queue.
+    strays: Vec<ErrorEntry>,
+}
+
+impl<T: Transport> AlarmLink for PortLink<'_, T> {
+    fn empty_queue(&mut self) -> (Vec<QueueEntry>, Drain) {
+        empty_queue(self.session, std::mem::take(&mut self.strays))
+    }
+
+    fn ask(&mut self, spec: &Spec) -> smartclock::error::Result<Reply> {
+        self.session.query(spec.scpi)
+    }
+
+    fn record(&mut self, _: &EventRead) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// Clear the alarm, and say what had latched it.
+fn clear_alarm<T: Transport>(session: &mut Session<T>, identified: Identified) -> Result<ExitCode> {
+    let model = identified.model;
+    let mut link = PortLink {
+        session,
+        strays: identified.strays,
+    };
+    let (removed, events, end) = alarm::clear(&mut link, dialect_for(&model), &model);
+    alarm_cleared(&removed, &events, end, None)
+}
+
+/// Print what was read off the error queue, as [`print_removed`] does,
+/// and each event that had latched, one a line; and on stderr each
+/// register the receiver lacks, and how clearing the alarm ended.
+/// Fails unless the alarm is clear, and exits `EXIT_HELD` if anything
+/// was read.
+fn alarm_cleared(
+    removed: &[QueueEntry],
+    events: &[EventRead],
+    end: AlarmEnd,
+    recorded: Option<&str>,
+) -> Result<ExitCode> {
+    let read = print_removed(removed, recorded);
+    let mut latched = 0usize;
+    for EventRead { register, outcome } in events {
+        let register = register.name();
+        match outcome {
+            EventOutcome::Read { names, .. } => {
+                for name in names {
+                    println!("{register}: {name}");
+                }
+                latched += names.len();
+            }
+            EventOutcome::NotRead(why) => eprintln!("the {register} register was not read: {why}"),
+        }
+    }
+    let read = format!("{read}, and {latched} latched events");
+    match end {
+        AlarmEnd::Clear => {
+            eprintln!("{read}; the alarm is clear");
+            Ok(if removed.is_empty() && latched == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(EXIT_HELD)
+            })
+        }
+        AlarmEnd::StillSet(alarm) => anyhow::bail!(
+            "{read}; *CLS was sent, but the alarm is set again ({})",
+            alarm.named_bits().join(", ")
+        ),
+        AlarmEnd::Failed(why) => anyhow::bail!("{read}; {why}"),
+        AlarmEnd::Queued => anyhow::bail!(
+            "queued for {}, not yet done: the daemon is busy, and shortly clears the alarm \
+             and records what had latched",
+            recorded.unwrap_or("the daemon's receiver")
+        ),
+    }
 }
 
 /// Print each entry read off the error queue, one a line as the
@@ -933,7 +1072,7 @@ fn print_removed(removed: &[QueueEntry], recorded: Option<&str>) -> String {
 
 /// Say what was read off the error queue, as [`print_removed`] does,
 /// and how the reading ended.  Fails unless the queue answered "No
-/// error", and exits `EXIT_ERRORS_REMOVED` if it removed anything.
+/// error", and exits `EXIT_HELD` if it removed anything.
 fn cleared(removed: &[QueueEntry], end: Drain, recorded: Option<&str>) -> Result<ExitCode> {
     let read = print_removed(removed, recorded);
     match end {
@@ -942,7 +1081,7 @@ fn cleared(removed: &[QueueEntry], end: Drain, recorded: Option<&str>) -> Result
             Ok(if removed.is_empty() {
                 ExitCode::SUCCESS
             } else {
-                ExitCode::from(EXIT_ERRORS_REMOVED)
+                ExitCode::from(EXIT_HELD)
             })
         }
         Drain::Unfinished => anyhow::bail!("{read}; it still holds more"),
@@ -967,6 +1106,7 @@ fn typed(command: &Command) -> Result<Vec<String>> {
         Command::Probe { .. }
         | Command::Diagnose
         | Command::ClearError
+        | Command::ClearAlarm
         | Command::SaveSettings { .. }
         | Command::RestoreSettings { .. }
         | Command::Commands
@@ -1430,6 +1570,7 @@ const fn served(command: &Command) -> bool {
         Command::Query { .. }
             | Command::Diagnose
             | Command::ClearError
+            | Command::ClearAlarm
             | Command::SaveSettings { .. }
             | Command::RestoreSettings { .. }
             | Command::Note { .. }
@@ -1476,7 +1617,13 @@ fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> 
         }
         Command::ClearError => {
             let removed = daemon.clear_errors()?;
-            return cleared(&removed.removed, removed.end, Some(&removed.receiver));
+            let status = cleared(&removed.removed, removed.end, Some(&removed.receiver))?;
+            still_alarmed(daemon.latest().map(|reading| reading.alarm));
+            return Ok(status);
+        }
+        Command::ClearAlarm => {
+            let done = daemon.clear_alarm()?;
+            return alarm_cleared(&done.removed, &done.events, done.end, Some(&done.receiver));
         }
         Command::Note { text, at } => {
             filed("noted", &daemon.note(&text.join(" "), *at)?);

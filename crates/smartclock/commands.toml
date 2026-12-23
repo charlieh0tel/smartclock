@@ -11,9 +11,9 @@
 # it is read, so :STATus:...:EVENt? and the bare group forms the
 # firmware also accepts -- :STATus:OPERation?, :STATus:QUEStionable? --
 # destroy what they report.  The daemon never polls one; they are here
-# so a deliberate acknowledgment has a spelling, and so a sweep can be
-# told to leave them alone.  One sweep was not, and cleared a Z3805A's
-# latched events.
+# for clear-alarm, so a deliberate acknowledgment has a spelling, and so
+# a sweep can be told to leave them alone.  One sweep was not, and
+# cleared a Z3805A's latched events.
 # response:  parser name; see crates/smartclock/src/parse
 # models:    which receivers expose this command.  Binding only for
 #            a model named in `complete` below: one of those is asked
@@ -103,8 +103,8 @@ doc = "Clear event status registers and error queue."
   [command.dialect.z3801]
   scpi = "*CLS"
   response = "none"
-  models = ["Z3801A", "Z3816A"]
-  cite = "097-z3801-01 4-4"
+  models = ["Z3801A", "Z3816A", "Z3817A"]
+  cite = "097-z3801-01 4-4; in the Z3817A 3752 tree"
   evidence = "firmware"
 
 [[command]]
@@ -175,8 +175,8 @@ doc = "Read and clear standard event status register."
   [command.dialect.z3801]
   scpi = "*ESR?"
   response = "int"
-  models = ["Z3801A", "Z3816A"]
-  cite = "097-z3801-01 4-4"
+  models = ["Z3801A", "Z3816A", "Z3817A"]
+  cite = "097-z3801-01 4-4; in the Z3817A 3752 tree"
   evidence = "firmware"
 
 [[command]]
@@ -1319,6 +1319,12 @@ doc = "Operation event register."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-46"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:EVENt?"
+  response = "int"
+  models = ["Z3801A", "Z3816A", "Z3817A"]
+  cite = "097-z3801-01 4-10; in the Z3817A 3752 tree"
+  evidence = "firmware"
 
 [[command]]
 id = "hardware_condition"
@@ -1351,6 +1357,12 @@ doc = "Hardware event register."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-46"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HARDware:EVENt?"
+  response = "bits:HardwareCondition"
+  models = ["Z3801A", "Z3816A", "Z3817A"]
+  cite = "097-z3801-01 4-10; in the Z3817A 3752 tree"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_condition"
@@ -1383,6 +1395,12 @@ doc = "Holdover event register."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-46"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HOLDover:EVENt?"
+  response = "bits:HoldoverCondition"
+  models = ["Z3801A", "Z3816A", "Z3817A"]
+  cite = "097-z3801-01 4-10; in the Z3817A 3752 tree"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_condition"
@@ -1433,6 +1451,12 @@ doc = "Questionable event register."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-46"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:QUEStionable:EVENt?"
+  response = "int"
+  models = ["Z3801A", "Z3816A", "Z3817A"]
+  cite = "097-z3801-01 4-11; in the Z3817A 3752 tree"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_event"
@@ -1447,6 +1471,12 @@ doc = "Powerup event register."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-46"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:POWerup:EVENt?"
+  response = "int"
+  models = ["Z3801A", "Z3816A", "Z3817A"]
+  cite = "097-z3801-01 4-10; in the Z3817A 3752 tree"
+  evidence = "firmware"
 
 [[command]]
 id = "oper_positive_transition"

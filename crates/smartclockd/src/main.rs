@@ -50,6 +50,8 @@ use smartclock::command::Dialect;
 use smartclock::defaults::LOG_DIR;
 use smartclock::defaults::TCP_LISTEN;
 use smartclock::device::Device;
+use smartclock::protocol::AlarmCleared;
+use smartclock::protocol::AlarmEnd;
 use smartclock::protocol::Cleared;
 use smartclock::session::Config;
 use smartclock::snapshot::Freshness;
@@ -515,6 +517,15 @@ fn record(log_thread: LogThread) {
                 &journal_info,
             ));
         }
+        LogRequest::ClearAlarm(receiver, answer) => {
+            let _ = answer.send(clear_alarm(
+                &receiver,
+                recorder,
+                journal,
+                &journal_handle,
+                &journal_info,
+            ));
+        }
     };
     loop {
         while let Ok(request) = inbox.try_recv() {
@@ -648,6 +659,37 @@ fn clear_errors(
     Ok(Cleared {
         receiver: identity,
         removed,
+        end,
+    })
+}
+
+/// Clear the alarm of the receiver `receiver` names, for a client,
+/// recording what its error queue and event registers held.
+fn clear_alarm(
+    receiver: &str,
+    recorder: &mut Recorder,
+    journal: &Journal,
+    handle: &Handle,
+    info: &server::SharedInfo,
+) -> Result<AlarmCleared, String> {
+    let (identity, dialect, log) = client_log(receiver, "alarm", recorder, handle, info)?;
+    let (removed, events, end) = journal
+        .clear_alarm(handle, dialect, &identity, log)
+        .map_err(|e| format!("{e:#}"))?;
+    match &end {
+        AlarmEnd::Failed(why) => eprintln!("smartclockd: clearing the alarm: {why}"),
+        AlarmEnd::StillSet(alarm) => eprintln!(
+            "smartclockd: the alarm was cleared for a client and is set again: {}",
+            alarm.named_bits().join(", ")
+        ),
+        AlarmEnd::Clear | AlarmEnd::Queued => {
+            eprintln!("smartclockd: the alarm was cleared for a client");
+        }
+    }
+    Ok(AlarmCleared {
+        receiver: identity,
+        removed,
+        events,
         end,
     })
 }
@@ -811,7 +853,7 @@ fn record_alarm(
     let decoded = if !named.is_empty() {
         named.join(", ")
     } else if previous.is_some_and(|p| !p.is_clear()) {
-        "cleared at the receiver".to_owned()
+        "cleared".to_owned()
     } else {
         "clear".to_owned()
     };

@@ -145,13 +145,17 @@ pub const TABLES: &str = r#"
     --
     -- The register itself is read with *STB?, which is real
     -- time and non-destructive.  The event registers behind it
-    -- are deliberately never read: reading one clears it, which
-    -- clears the alarm, which puts out a lamp that belongs to
-    -- whoever is standing at the instrument.
+    -- are never polled: reading one clears it, which clears the
+    -- alarm, which puts out a lamp that belongs to whoever is
+    -- standing at the instrument.  They are read only when a
+    -- client asks for the alarm to be cleared, and what each had
+    -- latched is a row here.
     CREATE TABLE IF NOT EXISTS receiver_event (
         id      INTEGER PRIMARY KEY,
         at      INTEGER    NOT NULL,
-        -- Which register: "alarm", the status byte *STB? reads.
+        -- Which register: "alarm", the status byte *STB? reads, or
+        -- an event register: "standard event", "hardware",
+        -- "holdover", "powerup", "operation" or "questionable".
         register TEXT   NOT NULL,
         bits    INTEGER NOT NULL,
         -- The bits named, so a row can be read without the

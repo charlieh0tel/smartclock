@@ -287,8 +287,18 @@ client's own command go by dialect, as the operator's choice.
 Reading an event register clears it, and with it the front-panel Alarm
 LED and the BITE output, which belong to whoever is at the instrument.
 The daemon polls the condition registers and `*STB?`, which reading
-"does not change" (`097-59551-02` 5-44), so the logger never writes to
-the receiver, `*CLS` included.  The transition filters are recorded once
+"does not change" (`097-59551-02` 5-44), so the logger never clears
+them, by `*CLS` or by reading, except when a client asks.
+`smartclock-cli clear-alarm` (`Op::ClearAlarm`) is that request, gated
+as a control command is: it reads the error queue and every event
+register, records what they held, and only then sends `*CLS`, since
+`*CLS` alone discards the cause.  The order and the reasons for it are
+`smartclock::alarm`'s, which the direct mode shares.  It is one request
+to the daemon rather than several, so that the thread that owns the log
+records each register before the next is read.  A daemon's `info` says
+whether it knows the request (`clears_alarm`), so an older one is
+refused by name instead of answering a parse error; the protocol
+version stays.  The transition filters are recorded once
 per attachment and never written: they are non-volatile and only
 `:SYSTem:PRESet` resets them.  Time Reset is event-only (5-40), so it is
 not seen.
@@ -3149,7 +3159,8 @@ stands in for one.
 
 2. **How far the z3801 dialect is confirmed.**  The `firmware` and
    `manual` entries stay unconfirmed until a receiver answers them; all
-   but one change settings, which no probe sends.  The query left,
+   but one change settings or clear what they read, which no probe
+   sends.  The query left,
    `:PTIMe:GPSystem:POSition:SURVey:PROGress?`, answers only while a
    survey runs.
 
@@ -3171,24 +3182,20 @@ stands in for one.
      ellipsoid height and converted with the engine's own separation
      (`docs/firmware/gps.md`, "Requests").
 
-4. **Whether acknowledging from a client is wanted.**  Reading an
-   event register clears the alarm: right for a deliberate
-   acknowledgment, wrong on a timer.  Nothing needs it yet.
-
-5. **Maybe: a Host allowlist for the web view.**  `smartclock::http`
+4. **Maybe: a Host allowlist for the web view.**  `smartclock::http`
    checks neither `Host` nor `Origin`, so a DNS-rebinding page could read
    `/api/status` or force screen reads.  Likely shape: `--allow-host
    NAME`, loopback always allowed, a non-loopback bind refused without
    one.  Deferred.
 
-6. **What the Z3815A's "19.8 MHz Fail" alarm watches.**  The 4010
+5. **What the Z3815A's "19.8 MHz Fail" alarm watches.**  The 4010
    image names a hardware alarm "19.8 MHz Fail" beside "10 MHz Fail"
    and "19.6608 MHz Fail" (`strings -t x`, `0x34e7a` to `0x34e99`;
    `alarm_hardware_update`, `0x341b8`), and no 19.8 MHz clock appears
    in the FPGA design.  What it watches is not traced, so the FPGA
    docs leave it out until it is.
 
-7. **The emulator's `Runner::step_until` and machine clears.**  It
+6. **The emulator's `Runner::step_until` and machine clears.**  It
    reads back a structure a call has just filled, and in some code
    placements that costs memory-ordering machine clears: one release
    build layout in eight ran 0.6 to 0.9% slower.  Parked until after

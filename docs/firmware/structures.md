@@ -352,7 +352,8 @@ parameters' first word: 0 picks channel B's, so channel B's are
 `SERial1`'s and the SCI's `SERial2`'s.  The `:BITS` and `:SBITs`
 setters refuse any other port, and `:PARity ONE` is refused on port 0
 (status `0xb`), the rules 097-59551-02 gives for PORT 1 and PORT 2
-(pp. 4-13, 5-80, 5-83, 5-84); `:PRESet`'s two actions,
+(pp. 4-13, 5-80, 5-83, 5-84); the 58503A 3704's one port takes `ONE`
+([`58503a-3704-defects.md`](58503a-3704-defects.md)).  `:PRESet`'s two actions,
 `duartb_settings_preset` and `sci_settings_preset`,
 copy channel B's and the SCI's defaults.  The setters
 store each value through a setting descriptor (`0x33328` to `0x333dc`, and

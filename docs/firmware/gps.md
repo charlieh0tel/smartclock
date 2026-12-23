@@ -473,7 +473,7 @@ the one each unit came with.
 999999 with no sign (p. 69; UT p. 6.82; M12+ pp. 102 and 103): it only ever
 puts the pulse earlier.  The images hold the delay as a signed long,
 but `:GPS:REFerence:ADELay`'s range is 0 to 999999 ns too
-(`097-59551-02`, p. 5-17).  The Z380x send
+(`097-59551-02`, p. 5-17); the 58503A 3704 stops at 999000 (`0x33c0a`).  The Z380x send
 the `:GPS:ADELay` setting as given.  The 58503A adds `pps_cable_delay_offset` in
 `oncore_cable_delay_encode`, with no clamp.
 

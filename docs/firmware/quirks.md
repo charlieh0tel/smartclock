@@ -429,6 +429,9 @@ table (`IN_RANGE`).
 
 ## The 58503A 3704
 
+What a 58503A's owner sees go wrong, and how to show it, is in
+[`58503a-3704-defects.md`](58503a-3704-defects.md).
+
 - **The Time RAIM commands**
   (`:DIAGnostic:GPSystem:POSition:HOLD:RAIM:STATe`, `:THReshold` and
   their queries) ask of their descriptors' request, `GPS_SCRIPT_TRAIM`

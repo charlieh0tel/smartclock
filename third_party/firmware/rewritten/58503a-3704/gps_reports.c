@@ -225,8 +225,7 @@ void gps_print_status(oncore_status_fields* status) {
 /* Prints gps.status as three "gs: " lines, for the console word
  * abr_stat (0x49636).  It drops the sixth channel's comma, the last of
  * six, so that of eight the sixth has none and the eighth keeps its own;
- * and eight overrun its line of 80, by 39 bytes into the frame above
- * (docs/firmware/quirks.md). */
+ * and eight overrun its line of 80, by 39 bytes into the frame above. */
 void gps_debug_status(void) {
   char part[80];
   char line[80];
@@ -490,8 +489,7 @@ void gps_print_pseudorange_corrections(void) {
   console_write("----------------------------------------------\r\n");
   console_write("Ch     PRN    Range (m)     Rate (m/s)   Eph #\r\n");
   console_write("----------------------------------------------\r\n");
-  /* The image reads past @@Ce's six channels with eight
-   * (docs/firmware/quirks.md). */
+  /* The image reads past @@Ce's six channels with eight. */
   oncore_correction_channel* corrections = gps.corrections.channels;
 
   for (uint8_t channel = 0; channel < gps.channel_count; channel++) {

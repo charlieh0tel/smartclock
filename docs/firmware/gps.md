@@ -732,8 +732,9 @@ console word or screen but through the event log, where
 `:DIAGnostic:LOG:READ?` prints them in hex.
 
 **PRN 32 in 5 bits.**  Five bits hold 0 to 31, and 0 is an empty
-channel, so the packer stores PRN 32 as another PRN.  The later images
-carry the same tracking log and packer with a different alias:
+channel, so the packer stores PRN 32 as another PRN.  The other images
+with the tracking log carry the same packer, all but the Z3817A's with
+a different alias:
 
 | Image | Packer's alias load | PRN 32 stored as |
 | --- | --- | --- |
@@ -741,6 +742,7 @@ carry the same tracking log and packer with a different alias:
 | Z3815A 4010 | `0x59204` | 12 |
 | 58503B 1.01.04 | `0x53fba` | 12 |
 | Z3816A 4001 | `0x51c7c` | 12 |
+| Z3817A 3752 | `0x53be2` | 10 |
 
 The 3704's is from its hand-written C; the Z3815A's from its decompiled
 packer.  The 58503B's and Z3816A's are from the ROMs alone: each has a
@@ -755,9 +757,9 @@ images say "Copyright Hewlett-Packard Co. 1993".  SVN 32 broadcast
 PRN 32 from its launch in November 1992 until 1993-01-28, when it was
 changed to 01, and no satellite broadcast PRN 10 until SVN 40 in July
 1996 ([R. Langley's constellation list, 1995-08-04](https://abnormal.com/~thogard/gps/toadd/gps-sat-stats)).
-The later images moved the alias to 12 once PRN 10 was in use.
-Today each alias collides: PRN 10 and 32 in the 3704, PRN 12 and 32 in
-the others, so a decoder cannot tell them apart.
+The images with 12 moved the alias once PRN 10 was in use.
+Today each alias collides: PRN 10 and 32 in the 3704 and the 3752,
+PRN 12 and 32 in the others, so a decoder cannot tell them apart.
 
 **Signal strength.**  VPCommands gives it as 0 to 255, "number
 proportional to SNR", with no scale (p. 72, and p. 126 for `@@Ea`); it

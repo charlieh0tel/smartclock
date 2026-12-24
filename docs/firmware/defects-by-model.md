@@ -111,8 +111,14 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [The T1 time code counts UTC, not GPS time](58503a-3704-defects.md#the-t1-time-code-counts-utc-not-gps-time) † | yes | differs | differs | yes | differs | differs | differs |
 | [Dates past 2100 are a day out](58503a-3704-defects.md#dates-past-2100-are-a-day-out) | yes | yes | yes | yes | yes | yes | yes |
 | [An EFC mode's holdover outlasts a restart](58503a-3704-defects.md#an-efc-modes-holdover-outlasts-a-restart) | no | n/a | n/a | no | yes | n/a | yes |
-| [Failures that outlast a restart are not raised again](58503a-3704-defects.md#failures-that-outlast-a-restart-are-not-raised-again): GPS | no | no | no | no | yes | yes | yes |
-| [Failures that outlast a restart are not raised again](58503a-3704-defects.md#failures-that-outlast-a-restart-are-not-raised-again): EFC | differs | yes | yes | differs | yes | yes | differs |
+| [A restart during `:GPS:REF:ADEL` or `:DIAG:TOFF` holds the loop over](58503a-3704-defects.md#a-restart-during-gpsrefadel-or-diagtoff-holds-the-loop-over) | no | yes | yes | no | yes | yes | yes |
+| [A restart just after a GPS setting can stop the lock](58503a-3704-defects.md#a-restart-just-after-a-gps-setting-can-stop-the-lock) | no | yes | yes | no | no | yes | no |
+| [A restart without the GPS 1 PPS shifts the 1 PPS output](58503a-3704-defects.md#a-restart-without-the-gps-1-pps-shifts-the-1-pps-output) | differs | yes | yes | differs | yes | yes | yes |
+| [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): GPS | no | no | no | no | yes | yes | yes |
+| [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): EFC | differs | yes | yes | differs | yes | yes | differs |
+| [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): supplies | no | no | no | no | yes | yes | yes |
+| [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): the holdover threshold | no | yes | yes | no | yes | yes | yes |
+| [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): position hold and power-up | no | yes | yes | no | yes | yes | yes |
 | [Holdover's drift carries a rounding error](58503a-3704-defects.md#holdovers-drift-carries-a-rounding-error) | no | yes | yes | no | no | yes | no |
 | [The aging fit can use two values that were never set](58503a-3704-defects.md#the-aging-fit-can-use-two-values-that-were-never-set) | yes | yes | yes | yes | yes | yes | yes |
 | [The antenna delay stops at 999 us](58503a-3704-defects.md#the-antenna-delay-stops-at-999-us) † | yes | no | no | yes | yes | yes | yes |
@@ -242,6 +248,14 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 
 ### The loop and the monitors
 
+- **A restart without the GPS 1 PPS.**  58503B, Z3805A 1.01.03: every warm
+  restart begins again at power-up and loads the FPGA, so the 1 PPS shifts
+  whether or not GPS's is there, but power-up sets it right without a
+  wait (its lock *seen,* the load *read*).
+- **What a warm restart restores.**  58503B, Z3805A 1.01.03: nothing of
+  the loop or the GPS record, hence each *no* for these entries (*seen*
+  in part).  Z3815A: all of it, but its own endless restarts come first
+  while the engine sends (*seen*).
 - **EFC failure at start.**  58503B, Z3805A 1.01.03: raised after ten
   minutes (*seen*).  These and the Z3817A: see "Endless restarts of an
   image's own".

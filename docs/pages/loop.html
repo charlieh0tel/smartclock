@@ -149,13 +149,12 @@ th code{text-transform:none;letter-spacing:0}
     <colgroup><col style="width:15%"><col style="width:13%"><col style="width:22%"><col style="width:10%"><col style="width:12%"><col style="width:13%"><col style="width:15%"></colgroup>
     <thead><tr><th>Firmware</th><th class="sym">τ</th><th class="sym">G</th><th class="sym">a</th><th>Slowest pole, <span class="sym">≈ 2.7τ</span></th><th>Startup ramp</th><th>Holdover that restarts the ramp</th></tr></thead>
     <tbody>
-      <tr><td>Z3816A 4001</td><td>500 s</td><td>−1.25 × 10⁻¹² or −2.125 × 10⁻¹², by bit 8 of the word at <code>0x302000</code></td><td>0.0595</td><td>1360 s</td><td>≈ 700 s</td><td>not traced</td></tr>
-      <tr><td>Z3815A 4010</td><td>500 or 1000 s, by bit 12 of the word at <code>0x302000</code></td><td>+1.2 × 10⁻¹² or −2.125 × 10⁻¹², by that bit</td><td>0.0595 or 0.02975</td><td>1360 or 2710 s</td><td>≈ 700 or 1700 s</td><td>not traced</td></tr>
-      <tr><td>Z3801A 3543</td><td>1000 s</td><td>+6.25 × 10⁻¹³</td><td>0.02975</td><td>2710 s</td><td>≈ 1700 s</td><td>not traced</td></tr>
-      <tr><td>Z3805A 3543B</td><td>1000 s</td><td>+6.25 × 10⁻¹³</td><td>0.02975</td><td>2710 s</td><td>≈ 1700 s</td><td>over 500 s</td></tr>
+      <tr><td>Z3816A 4001</td><td>500 s</td><td>−1.25 × 10⁻¹² or −2.125 × 10⁻¹², by bit 8 of the word at <code>0x302000</code></td><td>0.0595</td><td>1360 s</td><td>≈ 700 s</td><td>over 250 s</td></tr>
+      <tr><td>Z3815A 4010</td><td>500 or 1000 s, by bit 12 of the word at <code>0x302000</code></td><td>+1.2 × 10⁻¹² or −2.125 × 10⁻¹², by that bit</td><td>0.0595 or 0.02975</td><td>1360 or 2710 s</td><td>≈ 700 or 1700 s</td><td>over 250 s</td></tr>
+      <tr><td>Z3801A 3543, Z3805A 3543B</td><td>1000 s</td><td>+6.25 × 10⁻¹³</td><td>0.02975</td><td>2710 s</td><td>≈ 1700 s</td><td>over 500 s</td></tr>
       <tr><td>58503A 3633</td><td>700 s</td><td>+6.25 × 10⁻¹³</td><td>0.0425</td><td>1900 s</td><td>≈ 1100 s</td><td>not traced</td></tr>
       <tr><td>58503A 3704</td><td>700 s</td><td>+6.25 × 10⁻¹³</td><td>0.0425</td><td>1900 s</td><td>≈ 1100 s</td><td>over 350 s</td></tr>
-      <tr><td>58503B 1.01.04</td><td>700 s, settable: <code>LTIMe:MAX</code>*</td><td>−1.25 × 10⁻¹² or +6.25 × 10⁻¹³, by <code>TYPE</code>*</td><td>0.0425</td><td>1900 s</td><td>≈ 1100 s, from <code>LTIMe:INIT</code>*</td><td>not traced</td></tr>
+      <tr><td>58503B 1.01.04</td><td>700 s, settable: <code>LTIMe:MAX</code>*</td><td>−1.25 × 10⁻¹² or +6.25 × 10⁻¹³, by <code>TYPE</code>*</td><td>0.0425</td><td>1900 s</td><td>≈ 1100 s, from <code>LTIMe:INIT</code>*</td><td>over 350 s, half of τ</td></tr>
       <tr><td>Z3805A 1.01.03</td><td>1000 s, settable: <code>LTIMe:MAX</code>*</td><td>+6.25 × 10⁻¹³ or +9.238 × 10⁻¹³, by <code>TYPE</code>*</td><td>0.02975</td><td>2710 s</td><td>≈ 1700 s, from <code>LTIMe:INIT</code>*</td><td>over 500 s, half of τ</td></tr>
       <tr><td>Z3817A 3752</td><td>1000 or 500 s, settable: <code>LTIMe:MAX</code>*; by <code>TYPE</code>*</td><td>+5 × 10⁻¹³ or −2.125 × 10⁻¹², by <code>TYPE</code>*</td><td>0.02975 or 0.0595</td><td>2710 or 1360 s</td><td>≈ 1700 or 700 s, from <code>LTIMe:INIT</code>*</td><td>over 500 or 250 s, half of τ</td></tr>
     </tbody>

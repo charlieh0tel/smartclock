@@ -753,13 +753,13 @@ after "by" are the code that chooses.
 <!-- loop_constants.py evidence -->
 | Image | τ, as the ROM block sets it | Startup's constant | G | Longest holdover keeping startup's constant |
 | ----- | --------------------------- | ------------------ | - | ------------------------------------------- |
-| Z3816A 4001 | 500 s (`0x40174`) | 150 s (`0x47af8`, `0x4af5a`) | −1.25 × 10⁻¹² (`0x4b15a`) or −2.125 × 10⁻¹² (`0x4b162`), by bit 8 of the word at `0x302000` (`0x4b14c`) | not traced |
-| Z3815A 4010 | 500 s (`0x44c9e`, `0x50c0c`) or 1000 s (`0x50c00`), by bit 12 of the word at `0x302000` (`0x50be8`) | 150.0 present, not traced | +1.2 × 10⁻¹² (`0x45046`) or −2.125 × 10⁻¹² (`0x45052`), by that bit (`0x4503c`) | not traced |
-| Z3801A 3543 | 1000 s (`0x2f846`) | 150 s | +6.25 × 10⁻¹³ (`0x475be`) | not traced |
+| Z3816A 4001 | 500 s (`0x40174`) | 150 s (`0x47af8`, `0x4af5a`) | −1.25 × 10⁻¹² (`0x4b15a`) or −2.125 × 10⁻¹² (`0x4b162`), by bit 8 of the word at `0x302000` (`0x4b14c`) | 250 s (`0x47abe`) |
+| Z3815A 4010 | 500 s (`0x44c9e`, `0x50c0c`) or 1000 s (`0x50c00`), by bit 12 of the word at `0x302000` (`0x50be8`) | 150.0 present, not traced | +1.2 × 10⁻¹² (`0x45046`) or −2.125 × 10⁻¹² (`0x45052`), by that bit (`0x4503c`) | 250 s (`0x4d540`) |
+| Z3801A 3543 | 1000 s (`0x2f846`) | 150 s | +6.25 × 10⁻¹³ (`0x475be`) | 500 s (`0x441e6`) |
 | Z3805A 3543B | 1000 s (`0x3094c`) | 150 s (`0x47404`, `0x441f4`) | +6.25 × 10⁻¹³ (`0x475f4`) | 500 s (`0x441ba`) |
 | 58503A 3633 | 700 s (`0x305ae`) | 150.0 present, not traced | +6.25 × 10⁻¹³ (`0x476bc`) | not traced |
 | 58503A 3704 | 700 s (`0x30840`) | 150 s (`0x475e2`, `0x441ea`) | +6.25 × 10⁻¹³ (`0x477dc`) | 350 s (`0x441b0`) |
-| 58503B 1.01.04 | 700 s (`0x407b4`), settable: `:DIAGnostic:ROSCillator:LTIMe:MAX` | 150 s (`0x407b4`), settable: `:DIAGnostic:ROSCillator:LTIMe:INIT` | −1.25 × 10⁻¹² (`0x40dfc`) or +6.25 × 10⁻¹³ (`0x40e08`), by oscillator type, `:DIAGnostic:ROSCillator:TYPE` | not traced |
+| 58503B 1.01.04 | 700 s (`0x407b4`), settable: `:DIAGnostic:ROSCillator:LTIMe:MAX` | 150 s (`0x407b4`), settable: `:DIAGnostic:ROSCillator:LTIMe:INIT` | −1.25 × 10⁻¹² (`0x40dfc`) or +6.25 × 10⁻¹³ (`0x40e08`), by oscillator type, `:DIAGnostic:ROSCillator:TYPE` | 350 s, half of τ (`0x49072`) |
 | Z3805A 1.01.03 | 1000 s (`0x323a4`), settable: `:DIAGnostic:ROSCillator:LTIMe:MAX` | 150 s (`0x323a4`), settable: `:DIAGnostic:ROSCillator:LTIMe:INIT` | +6.25 × 10⁻¹³ (`0x329ec`) or +9.238 × 10⁻¹³ (`0x329f8`), by oscillator type, `:DIAGnostic:ROSCillator:TYPE` (`0x3277a`) | 500 s, half of τ (`0x44990`) |
 | Z3817A 3752 | 1000 s (`0x41450`) or 500 s (`0x4ca5a`), settable: `:DIAGnostic:ROSCillator:LTIMe:MAX`; by oscillator kind, `:DIAGnostic:ROSCillator:TYPE`, 500 s for kind 1 alone (`0x4ca4e`) | 150 s (`0x41450`), settable: `:DIAGnostic:ROSCillator:LTIMe:INIT` | +5 × 10⁻¹³ (`0x4180a`) or −2.125 × 10⁻¹² (`0x41820`), by oscillator kind, `:DIAGnostic:ROSCillator:TYPE`, the first for kind 0 alone (`0x41800`) | 500 s or 250 s, half of τ (`0x492f2`) |
 <!-- end loop_constants.py -->

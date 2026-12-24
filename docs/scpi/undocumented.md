@@ -465,10 +465,25 @@ limits, a getter and a setter -- and the limits given are the record's.
 ### `:DIAGnostic:SYSTem:PDEBug`
 
 - **Images:** 58503B, Z3805A 1.01.03, Z3815A, Z3817A.
-- **Handler:** a setter only: sets the byte at `0x1032b7` to whether
-  its argument is non-zero.  `pll_normal` (`0x498ee`) and the
-  fine-acquisition machine (`0x4a356`) test that byte; what each test
-  guards was not traced.
+- **Handler:** a setter only, the 58503B's at `0x3b6e8`: turns the
+  loop's debug messages on or off.  Its one parameter, required, is a
+  boolean: `ON`, `OFF` or a number, on if it rounds to other than 0.
+  It sets `pll_debug_enabled` (`0x1032b7`) to 1 or 0, the byte the
+  console word `pll_debug` sets too; `pllp_task` clears it as it starts
+  (`0x4c8ea`), so it is off after every start.
+
+  While it is on, these print their working: `pll_normal`,
+  `startup_pll` and `holdover` a line each update with the date, time,
+  EFC, interval and current; `fine` and `sync_perform` their steps,
+  with `coarse` in the Z3815A and Z3817A and `n3_lock_pll` in the
+  Z3815A;
+  `efc_history_update` each sample; `aging_fit` each fit; the
+  measured holdover uncertainty its result; and the EFC calibration
+  each point.  They print through `task_dmessage` (`0x2d7c2`), to the
+  console, and only while debug output is on
+  (`:DIAGnostic:SYSTem:DOUTput`) and the printing task's `dmes_` flag
+  is set, as `system_init` sets every one.  With debug output off the
+  command changes nothing that can be seen.
 
 ### `:DIAGnostic:TCODe:ASCii`
 

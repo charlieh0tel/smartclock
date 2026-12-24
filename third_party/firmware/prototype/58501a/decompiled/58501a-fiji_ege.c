@@ -10095,7 +10095,7 @@ int32_t pps_interrupt_stop(void)
 
 /* 00001e1a */
 
-/* trap #3, D7 40, with the last second of the minute
+/* trap #3, D7 40, with the seconds in the minute
    read */
 
 uint32_t clock_leap_trap(uint32_t last_second)
@@ -15475,8 +15475,7 @@ __asm__(
 /* 00003a74 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* service 40: the last second of this minute, 59 or 61 for a leap second, kept at the kernel's
-   +0x8a
+/* service 40: the seconds in this minute, 59 or 61 for a leap second, kept at the kernel's +0x8a
    Not a C function (psos-service; read): a pSOS kernel service, reached from trap #3 through the
    kernel's dispatch; its error comes back in D7.b and its results in D0 to D2, A0 and A1.
    read */
@@ -33112,7 +33111,7 @@ void console_switches_poll(void)
 
 /* 0000bb3a */
 
-/* clears and sets the DUART's output bits, but for the baud rate's two
+/* clears and sets the DUART's output bits, but for the two that follow the console's switch
    read */
 
 void duart_output_bit_set(uint16_t clear,uint16_t set)
@@ -33415,10 +33414,8 @@ void fatal_error(char *message)
 
 /* 0000c182 */
 
-/* a long as three 12-bit words to QSPI device 0, qspi_queue_setup's case 0: (value >> 16) | 0x800,
-   (value >> 4) & 0xfff and (value << 8) & 0xc00, through qspi_write; called by nothing here or in
-   the Z3801A, 58503A 3633 and Z3816A, which carry it (the z3801a-3543's 0x1ef80: relocated; 2
-   images so) */
+/* a long as three 12-bit words to QSPI device 0; called by nothing
+   read */
 
 void qspi_unused_36_bit_write(uint32_t value)
 
@@ -43352,7 +43349,7 @@ double clamp_double_to_limits
 
 /* 00016fb0 */
 
-/* a float into its bounds, reported
+/* a float into its bounds, not reported
    read */
 
 void clamp_float_between(float *value,float low,float high)
@@ -49698,7 +49695,7 @@ uint8_t * oncore_decode_fields(uint8_t *source,uint8_t *target,char *table)
 
 /* 00046baa */
 
-/* @@Ba: decodes it, averages the position with four satellites or more, and sets gps_tracking
+/* @@Ba: decodes it, averages the position with four satellites or more, and sets gps.tracking
    read */
 
 uint8_t * oncore_position_message(uint8_t *source,uint8_t *target)

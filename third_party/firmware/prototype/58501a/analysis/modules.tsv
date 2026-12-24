@@ -514,7 +514,6 @@
 0xbf2a	task_debug_message	platform/debug
 0xbf8a	task_dmessage	platform/debug
 0xc08e	fatal_error	platform/debug
-0xc182	qspi_unused_36_bit_write	devices/qspi
 0xc1ca	adc_read	devices/adc
 0xc212	read_adc_temp	devices/adc
 0xc238	read_adc_5v	devices/adc

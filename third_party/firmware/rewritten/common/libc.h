@@ -655,9 +655,10 @@ __attribute__((always_inline)) static inline int32_t libc_sprintf_put(
 enum {
   LIBC_RAISE_SINGLE = 0x01,
   LIBC_RAISE_MATH = 0x80,
-  /* exp's, the Z3815A 4010's: its index, 14, and bit 6, which the name's
-   * index masks (exp+0x44). */
-  LIBC_RAISE_EXP = 0x4e,
+  /* Set in each of the math library's codes beside it, and masked from
+   * the name's index (fabs+0x24). */
+  LIBC_RAISE_MATH_UNREAD = 0x40,
+  LIBC_RAISE_EXP = 14,
   LIBC_RAISE_FABS = 16,
   LIBC_RAISE_FREXP = 22,
   LIBC_RAISE_LOG = 26,
@@ -673,8 +674,10 @@ enum {
   LIBC_CAUSE_PRECISION_LOST = 0x80,
 };
 
-#define LIBC_RAISE_CODE(routine, cause) \
-  ((uint32_t)(LIBC_RAISE_MATH | (routine)) << CPU_LONG_BITS / 2 | (cause))
+#define LIBC_RAISE_CODE(routine, cause)                             \
+  ((uint32_t)(LIBC_RAISE_MATH | LIBC_RAISE_MATH_UNREAD | (routine)) \
+       << CPU_LONG_BITS / 2 |                                       \
+   (cause))
 
 /* float_exception_report's and its installer copy's body: builds
  * float_raise's report, "fp <cause>: <routine>", a length byte and its

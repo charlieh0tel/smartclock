@@ -5,7 +5,7 @@
 """Runs each routine of the 58501A prototype's hand-written C beside the
 image's own on mc683xx's CPU32, from the same states, and compares them.
 
-    uv run third_party/firmware/prototype/58501a/tools/check_c.py [-v] [NAME ...]
+    uv run third_party/firmware/prototype/58501a/tools/check_c.py [-v] [--jobs N] [NAME ...]
 
 The C, rewritten/*.c, is compiled with m68k-linux-gnu-gcc and linked at
 CODE, every global and routine it does not define at its address in the
@@ -30,10 +30,13 @@ It is this prototype's own check: tools/firmware/function_check.py's
 machine needs the whole export to compile and a profile of the image.
 It proves less: callees are not run, so what they would do is not seen.
 Prints each routine's outcome and how many of its instructions the cases
-reached; exits nonzero if any differs.
+reached; exits nonzero if any differs.  A routine's cases are drawn from its
+name, so that --jobs N, N processes at once, prints the same.
 """
 
+import argparse
 import collections
+import concurrent.futures
 import json
 import pathlib
 import random
@@ -754,9 +757,26 @@ class Checker:
         return failure is None, lines
 
 
-def main(argv):
-    verbose = '-v' in argv
-    wanted = [a for a in argv if a != '-v']
+# a process's own Checker, whose machines cannot be passed between them
+checker = None
+
+
+def start_checker(*arguments):
+    global checker
+    checker = Checker(*arguments)
+
+
+def check(name):
+    return checker.check(name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('-v', dest='verbose', action='store_true', help='print the instructions not reached')
+    parser.add_argument('--jobs', type=int, default=1, help='how many processes check at once')
+    parser.add_argument('names', nargs='*', metavar='NAME')
+    arguments = parser.parse_args()
+    wanted = arguments.names
     addresses, prototypes = names()
     by_address = sidecar()
     for name, address in addresses.items():
@@ -767,12 +787,14 @@ def main(argv):
         by_address.setdefault(addresses[name], {'name': name})
     with tempfile.TemporaryDirectory() as scratch:
         code, functions = build(pathlib.Path(scratch), addresses)
-    checker = Checker(code, functions, addresses, prototypes, by_address)
     routines = sorted((n for n in functions if n in addresses and (not wanted or n in wanted)), key=addresses.get)
     outcomes = collections.Counter()
-    for agrees, lines in map(checker.check, routines):
-        outcomes['agree' if agrees else 'differ'] += 1
-        print('\n'.join(lines if verbose else lines[:1]), flush=True)
+    with concurrent.futures.ProcessPoolExecutor(
+            arguments.jobs, initializer=start_checker,
+            initargs=(code, functions, addresses, prototypes, by_address)) as processes:
+        for agrees, lines in processes.map(check, routines):
+            outcomes['agree' if agrees else 'differ'] += 1
+            print('\n'.join(lines if arguments.verbose else lines[:1]), flush=True)
     print('%d agree, %d differ' % (outcomes['agree'], outcomes['differ']))
     return 1 if outcomes['differ'] else 0
 
@@ -789,4 +811,4 @@ def instructions(start, end):
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

@@ -397,8 +397,6 @@ static const float PLL_STAGES_N3_EFC_LEAST = 1.0f;
 
 static const float PLL_STAGES_N3_EFC_MOST = 1048559.0f;
 
-static const float PLL_STAGES_N3_EFC_RANGE = 1048576.0f;
-
 static const uint16_t PLL_STAGES_N3_EFC_LIMIT_PASSES = 20;
 
 static const uint16_t PLL_STAGES_N3_EFC_LIMIT_BIT = 0x10;
@@ -407,8 +405,7 @@ static const uint16_t PLL_STAGES_N3_EFC_LIMIT_BIT = 0x10;
  * past an end the end, but while input_data_get's bit 4 is set, for 20
  * passes, after which it is clamped as within. */
 void n3_lock_efc_set(float efc) {
-  if (float_compare(0.0f, efc) < 0 &&
-      float_compare(efc, PLL_STAGES_N3_EFC_RANGE) < 0) {
+  if (float_compare(0.0f, efc) < 0 && float_compare(efc, PLL_EFC_MOST) < 0) {
     efc_set(efc_clamp(efc));
     n3_lock.efc_limit_count = 0;
     return;

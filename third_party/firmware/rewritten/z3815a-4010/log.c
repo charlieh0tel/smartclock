@@ -34,7 +34,7 @@ static uint8_t* log_entry_lap(log_entry* entry) {
  * did; returns the first failure's low byte, or 0 (0x45a16).  The ring's
  * newest entry is set one past its last, so that log_append's first
  * entry is 0. */
-char log_erase(request_source source) {
+int32_t log_erase(request_source source) {
   uint8_t status = 0;
 
   log_page_clear(&log_write_page);

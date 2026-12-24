@@ -31,7 +31,7 @@ static const int16_t LOG_ENTRIES_REPORTED = 177;
 /* Empties the event log, every page in the EEPROM, reporting a memory
  * error for source if a write fails, and logs "Log cleared" if none
  * did; returns the first failure's low byte, or 0 (0x421f6). */
-char log_erase(request_source source) {
+int32_t log_erase(request_source source) {
   uint8_t status = 0;
 
   log_page_clear(&log_write_page);
@@ -57,7 +57,7 @@ char log_erase(request_source source) {
   if (status == 0) {
     log_append(log_text_log_cleared, 0, 0);
   }
-  return (char)status;
+  return status;
 }
 
 /* The format of a holdover's message, its reason the argument

@@ -1,15 +1,13 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["capstone==5.0.9"]
 # ///
-"""Builds the Z3809A prototype's analysis: the ranges left out, the image
-masked of them, its names seeded from the Z3801A 3543's, and its decompiled
-C.
+"""Builds the Z3809A prototype's analysis: its names seeded from the Z3801A
+3543's, its map, and its decompiled C.
 
     uv run -q build.py --cli SMARTCLOCK_CLI --work WORK [--ghidra GHIDRA] [--relatives] [--check]
 
-Everything after left_out.py reads the masked image, in a tree of links
-under WORK laid out as the repository's, so that the production images'
+Every step reads the image in a tree of links under WORK laid out as the
+repository's, less one console word's code (SKIPPED_WORD), so that the production images'
 tools, imported and not changed, find it as they find a production image:
 image_diff.py and seed_names.py match and name, ghidra_export.py gives the
 command that exports.  Writes analysis/ beside this script and, with
@@ -41,18 +39,16 @@ SECOND = 'z3805a-3543b'
 # the installer's records and entry, the Z3801A 3543's: the first 64 KiB
 # of the two images are the same bytes
 RECORDS, ENTRY = '0xbbc', '0x10135c'
-# the paths the status screen's handler is given at
-STATUS_PATHS = {':SYSTem:STATus', ':SYSTem:STATus:LENGth', ':SYSTem:PRINt', ':SYSTem:PRINt:LENGth',
-                ':TKN', ':TKN:LENGth'}
-# the console word left_out.py leaves out, its row not kept
-SKIPPED_WORD_ADDRESS = '0x1b20a'
+# a console word's code, which this project does not read: zero but for an
+# rts in the image every step reads, its row kept in no list
+SKIPPED_WORD = (0x1b20a, 0x1b214)
 # the same word's routine in the base, whose row is not kept either
 SKIPPED_BASE_ADDRESS = '0x1b26c'
+RTS = b'\x4e\x75'
 NAMES_HEADER = """\
 # Names for the Z3809A prototype's image, ITAL_R_06, seeded from the
 # Z3801A 3543's by the matches tools/firmware/image_diff.py finds between
-# it and the image masked of what left-out.tsv lists.  build.py writes it,
-# by tools/firmware/seed_names.py's rules, which the head of
+# it and the image.  build.py writes it, by tools/firmware/seed_names.py's rules, which the head of
 # third_party/firmware/analysis/z3801a-3543/names.tsv gives, with the
 # columns.  A carried row's note ends in how it was matched: identical and
 # relocated are the same code; changed is the nearest, each reviewed beside
@@ -70,28 +66,64 @@ PAGE = 'docs/firmware/z3809a.md'
 # image_diff.py's pairings that reading them corrects, base function's
 # (region, address) to this image's address and why
 CORRECTIONS = {
-    ('primary', 0x11152): (0x11152, "%s: datetime_compare's calls (0x114d0, 0x114de), where the 3543's calls it; "
-                                    "hms_to_seconds is the same code, before it, left out" % PAGE),
     ('primary', 0x15082): (0x15020, '%s: after kernel_reclaim_segment and before kernel_create_x, as in the 3543; '
                                     "0x15082 is another routine's end" % PAGE),
     ('primary', 0x31c2a): (0x31570, '%s: the first of the two, as in the 3543, whose descriptors name it' % PAGE),
     ('primary', 0x31c32): (0x31578, '%s: the second of the two, as in the 3543, whose descriptors name it' % PAGE),
+    # the loop's stages, each known by the messages it prints and by pllp_task's switch (0x472e4)
+    ('primary', 0x439a6): (0x43730, "%s: pllp_task's call when a stage fails" % PAGE),
+    ('primary', 0x442ca): (0x43f5a, '%s: prints "startup_pll"' % PAGE),
+    ('primary', 0x44928): (0x44598, '%s: prints "pll_normal"' % PAGE),
+    ('primary', 0x45ec6): (0x45a7a, "%s: pllp_task's call for the stage powerup" % PAGE),
+    ('primary', 0x474f2): (0x4709c, "%s: root_task's psos_start of pllp" % PAGE),
+    ('primary', 0x49d6e): (0x496bc, "%s: status_screen's call; has the synchronization line's texts" % PAGE),
+    ('primary', 0x4b0d0): (0x4a864, "%s: gps_init's call" % PAGE),
+    ('primary', 0x4b126): (0x4a872, "%s: oncore_position_message's call" % PAGE),
+    ('primary', 0x4bdc2): (0x4b3ce, '%s: returns the scripts by their codes' % PAGE),
+    ('primary', 0x4f800): (0x4e6ba, '%s: the decoder of @@Bk in the message table' % PAGE),
+    ('primary', 0x4f83c): (0x4e6d4, '%s: the decoder of @@Cj in the message table' % PAGE),
+    ('primary', 0x42b44): (0x4793e, "%s: output_state_done's call (0x479a8), as in the 3543" % PAGE),
+    ('primary', 0x42b46): (0x47940, "%s: pulse_settings_done's call (0x47996), as in the 3543" % PAGE),
 }
-# matches that are another routine's last instructions, or part of one:
-# the function's own counterpart is left out, or not found
-DROPPED_FUNCTIONS = {
-    ('primary', 0x1111e): 0x11152,  # time_to_seconds, the same code
-    ('primary', 0x42b44): 0x42acc,  # get_ffom's rts
-    ('primary', 0x42b46): 0x42a8e,  # kenneth_predicted_get's rts
-    ('primary', 0x4b3de): 0x47a4e,  # inside leap_second_begins
-    ('primary', 0x45ba6): 0x4564a,  # time_zone_changed's rts
-    ('primary', 0x45cc6): 0x458aa,  # holdover_waiting_reason's rts
-    ('primary', 0x45cc8): 0x45906,  # input_capture_2_enable's rts
-}
-# GPS script steps placed by 8 bytes that are not in the scripts, or whose
+# matches of a routine this image has not
+DROPPED_FUNCTIONS = {('primary', 0x4f81a): 0x4e6ba}  # oncore_traim_message: no decoder of @@Bn
+# a record placed by a field past its start; GPS script steps placed by
+# 8 bytes that are not in the scripts, or whose
 # first word, a message's or a step's number, is another's in this image
-DROPPED_LABELS = {'gps_step_Cj_set': 0x4c61c, 'gps_step_pps_check_0': 0x2f2b0, 'gps_step_Cf_set': 0x4f83c,
+DROPPED_LABELS = {'holdover_steering': 0x101ee6, 'gps_step_Cj_set': 0x4c61c, 'gps_step_pps_check_0': 0x2f2b0, 'gps_step_Cf_set': 0x4f83c,
                   'gps_step_Cg_set_0': 0x4f8cc, 'gps_step_average_reset': 0x4f994}
+# the base's labels image_diff.py does not place, by this image's address:
+# RAM and tables that the same instructions of the two images' counterparts
+# refer to, texts by their bytes, and what lies between two such
+PLACED = {
+    'revision_text': 0x12e88, 'duartb_settings_defaults': 0x2f3ec, 'identification_tag': 0x3173f,
+    'log_text_re_boot': 0x305af, 'log_text_survey_mode_started': 0x305b7,
+    'log_text_position_hold_mode_started': 0x305cb, 'log_text_holdover_started_manual': 0x305f7,
+    'log_text_holdover_started_ti_error': 0x30641, 'log_text_holdover_started': 0x306bd,
+    'log_text_hardware_failure': 0x306ed, 'log_text_eeprom_save_failed': 0x3070f,
+    'log_text_system_preset': 0x3073f, 'status_screen_mode_lines': 0x4c500,
+    'satellite_status_blank_entry': 0x4d0b2, 'oncore_messages': 0x4ec4e, 'gps_script_message': 0x4f9b4,
+    'gps_script_none': 0x4fc6c, 'oncore_extension_field_codes': 0x4fc82, 'io_table_defaults': 0x5038e,
+    'gps_command_message': 0x10108a, 'gps_response_index': 0x10125a, 'gps_response_length': 0x10125c,
+    'gps_response_remaining': 0x10125e, 'status_screen_snapshot': 0x1012ee, 'gps_status_fresh': 0x101a08,
+    'gps_request_step': 0x101a0a, 'gps_status_print_count': 0x101a1f,
+    'scpi_value_SAMPle_FARR': 0x101cd0, 'scpi_value_SOURce_GPSystem_INITial_DATE': 0x101cfe,
+    'scpi_value_SOURce_GPSystem_INITial_TIME': 0x101d0a,
+    'scpi_value_SOURce_GPSystem_INITial_POSition_latitude': 0x101d16,
+    'scpi_value_SOURce_GPSystem_INITial_POSition_longitude': 0x101d1a,
+    'scpi_value_SOURce_GPSystem_INITial_POSition_height': 0x101d1e, 'scpi_group_cells': 0x101e32,
+    'pll_scpi_gps_arguments': 0x101ea2, 'pll_scpi_index': 0x101eb6, 'pll_scpi_source': 0x101eb7,
+    'pll_scpi_setting': 0x101ebc, 'pll_scpi_values': 0x101ec0, 'pll_scpi_validated': 0x101ed0,
+    'holdover_steering': 0x101ee2, 'loop_steering': 0x101ef2, 'fine_readings': 0x101f10,
+    'fine_sum_i': 0x101fd8, 'fine_sum_i_squared': 0x101fdc, 'fine_sum_ti': 0x101fe0,
+    'fine_sum_i_ti': 0x101fe4, 'fine_y0': 0x101fe8, 'fine_x0': 0x101fec, 'first_satellite_logged': 0x101ff0,
+    'pll_unread_flag_1': 0x1023de, 'pll_unread_flag_2': 0x1023df, 'clock_gps_mismatch': 0x1023f0,
+    'gps_ack_wait_count': 0x10240a, 'gps_ack_abandoned': 0x10240f, 'restart_reference_seconds': 0x102414,
+    'restart_reference_uptime': 0x10241c, 'gpsx_sent_count': 0x102420, 'plla_received_count': 0x102424,
+    'plla_unknown_count': 0x102428, 'plla_unexpected_count': 0x10242c, 'plla_failed_count': 0x102430,
+}
+# types of theirs that differ
+PLACED_TYPES = {'revision_text': 'char[10]', 'oncore_messages': 'oncore_message_entry[47]'}
 # a structure's or an enum's definition, and where in the tree the header of them goes
 RECORD = re.compile(r'^typedef (?:struct|enum __attribute__\(\(packed\)\)) (\w+) \{\n.*?^\} \1;', re.M | re.S)
 INCLUDE = re.compile(r'^#include "(\.\./\.\./common/types/\w+\.h)"$', re.M)
@@ -149,111 +181,72 @@ def tables(cli, analysis):
     run([cli, 'dump-pforth', IMAGE], analysis / 'pforth.txt')
 
 
-def mask(analysis, tree, work):
-    """Runs left_out.py twice: masked of all the walk does not reach, then
-    of what the first's matches leave as the loop's or the screen's."""
-    masked = tree / 'third_party/firmware/images' / (NAME + '.bin')
-    masked.parent.mkdir(parents=True, exist_ok=True)
-    run([*TOOL_PYTHON, HERE / 'loop_only.py', BASE], analysis / 'loop-only.tsv')
-    words = [sys.executable, HERE / 'left_out.py', '--handlers', analysis / 'handlers.txt',
-             '--scpi-tree', analysis / 'scpi-tree.tsv', '--words', analysis / 'pforth.txt']
-    run([*words, IMAGE, masked], work / 'left-out-first.tsv')
-    # the files as committed: without the status screen's handlers, whose
-    # names are not to be given its code
-    kept = [line for line in (analysis / 'handlers.txt').read_text().splitlines(True)
-            if line.split()[0] not in STATUS_PATHS]
-    (work / 'handlers.txt').write_text(''.join(kept))
+def mask(tree):
+    """The image every step reads: the skipped word's code out of it."""
+    image = bytearray(IMAGE.read_bytes())
+    start, end = SKIPPED_WORD
+    image[start:end] = RTS + bytes(end - start - len(RTS))
+    path = tree / 'third_party/firmware/images' / (NAME + '.bin')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(image)
+    return path
+
+
+def matches(analysis, image):
+    """image_diff.py's matches with the base."""
     base = FIRMWARE / 'analysis' / BASE
-    matches = work / 'first-matches.tsv'
-    run(diff_words(base, BASE, work, masked), matches)
-    run([*words, '--loop-only', analysis / 'loop-only.tsv', '--matches', matches, IMAGE, masked],
-        analysis / 'left-out.tsv')
-    matches = work / 'matches.tsv'
-    run(diff_words(base, BASE, work, masked), matches)
-    (analysis / ('vs-%s.tsv' % BASE)).write_text(''.join(
-        line for line in matches.read_text().splitlines(True) if line.split('\t')[4:5] != [SKIPPED_BASE_ADDRESS]))
-    return masked
+    path = analysis / ('vs-%s.tsv' % BASE)
+    run(diff_words(base, BASE, analysis, image), path)
+    path.write_text(''.join(line for line in path.read_text().splitlines(True)
+                            if line.split('\t')[4:5] != [SKIPPED_BASE_ADDRESS]
+                            and line.split('\t')[8:9] != ['0x%x' % SKIPPED_WORD[0]]))
 
 
-def diff_words(base, name, work, masked):
+def diff_words(base, name, analysis, image):
     return [*TOOL_PYTHON, ROOT / 'tools/firmware/image_diff.py',
             '--functions', FIRMWARE / 'decompiled' / name / (name + '.conventions.jsonl'),
             '--names', base / 'names.tsv', '--modules', base / 'modules.tsv',
-            '--handlers', base / 'handlers.txt', work / 'handlers.txt',
-            FIRMWARE / 'images' / (name + '.bin'), masked]
+            '--handlers', base / 'handlers.txt', analysis / 'handlers.txt',
+            FIRMWARE / 'images' / (name + '.bin'), image]
 
 
-def relatives(analysis, tree, work):
-    """How many functions of each production image the masked image has,
-    by how image_diff.py matches them."""
-    masked = tree / 'third_party/firmware/images' / (NAME + '.bin')
+def relatives(analysis, image, work):
+    """How many functions of each production image this one has, by how
+    image_diff.py matches them."""
     rows = ['# base\t' + '\t'.join(STATUSES) + '\n']
     for folder in sorted((FIRMWARE / 'analysis').iterdir()):
-        matches = work / ('relative-%s.tsv' % folder.name)
-        run(diff_words(folder, folder.name, work, masked), matches)
+        found = work / ('relative-%s.tsv' % folder.name)
+        run(diff_words(folder, folder.name, analysis, image), found)
         counts = collections.Counter(
-            cells[2] for cells in (line.split('\t') for line in matches.read_text().splitlines())
+            cells[2] for cells in (line.split('\t') for line in found.read_text().splitlines())
             if cells[:2] == ['primary', 'function'])
         rows.append('\t'.join([folder.name, *(str(counts[status]) for status in STATUSES)]) + '\n')
     (analysis / 'relatives.tsv').write_text(''.join(rows))
 
 
-def left_out(analysis):
-    """The left out ranges, and the addresses inside them that kept code
-    calls or names."""
-    ranges, entries = [], []
-    for line in (analysis / 'left-out.tsv').read_text().splitlines():
-        start, end, why = line.split('\t')[:3]
-        if start.startswith('#'):
-            continue
-        if end:
-            ranges.append((int(start, 16), int(end, 16)))
-        elif why == 'entry':
-            entries.append(int(start, 16))
-    return ranges, entries
-
-
-def hand_rows(analysis, entries, mark):
-    """The names the matches do not give: hand-names.tsv's, and one for
-    each left out address kept code calls, whose note says, where the
-    base's callers call one routine in its place, which."""
-    counterparts = {}
-    for line in (analysis / ('vs-%s.tsv' % BASE)).read_text().splitlines():
-        cells = line.split('\t')
-        if cells[0] == 'primary' and cells[3] == 'references':
-            counterparts[int(cells[8], 16)] = cells[5]
-    rows = [line for line in (HERE / 'hand-names.tsv').read_text().splitlines() if not line.startswith('#')]
-    for address in entries:
-        note = 'left out, its code not read'
-        if address in counterparts:
-            note += "; called where the Z3801A 3543 calls %s" % counterparts[address]
-        rows.append('0x%x\tfunction\tleft_out_%x\tleft-out.tsv\t%s (%s)' % (address, address, note, mark))
-    return rows
-
-
-def seed(tree, analysis, work):
-    """names.tsv and modules.tsv, by seed_names.py's rules and
-    hand_rows."""
+def seed(tree, analysis):
+    """names.tsv and modules.tsv, by seed_names.py's rules, from
+    hand-names.tsv and the matches."""
     seed_names.FIRMWARE = tree / 'third_party/firmware'
     seed_names.IMAGE_NAMES[NAME] = ('Z3809A prototype', 'ITAL_R_06')
     port = seed_names.Port(folder=NAME, base_folder=BASE, corrections=CORRECTIONS,
                            confirmed=frozenset(CORRECTIONS), dropped_functions=DROPPED_FUNCTIONS,
                            dropped=DROPPED_LABELS)
-    ranges, entries = left_out(analysis)
-    (analysis / 'names.tsv').write_text('\n'.join(hand_rows(analysis, entries, port.hand)) + '\n')
-    # the handlers less the status screen's, for the pairing by path
-    full = (analysis / 'handlers.txt').read_text()
-    shutil.copy(work / 'handlers.txt', analysis / 'handlers.txt')
+    rows = [line for line in (HERE / 'hand-names.tsv').read_text().splitlines(True) if not line.startswith('#')]
+    for line in (FIRMWARE / 'analysis' / BASE / 'names.tsv').read_text().splitlines():
+        cells = line.split('\t')
+        if not line.startswith('#') and cells[1] == 'label' and cells[2] in PLACED:
+            kind = PLACED_TYPES.get(cells[2], cells[5])
+            note = "%s, the Z3801A 3543's (%s)" % (cells[4], port.hand)
+            rows.append('\t'.join(['0x%x' % PLACED[cells[2]], 'label', cells[2], cells[3], note, kind]) + '\n')
+    (analysis / 'names.tsv').write_text(''.join(rows))
     seeding = seed_names.Seeding(str(seed_names.FIRMWARE / 'analysis' / BASE),
                                  str(seed_names.FIRMWARE / 'analysis' / NAME), port)
     names, carried = seeding.names()
     modules = seeding.modules(carried, names)
-    (analysis / 'handlers.txt').write_text(full)
-    body = names[names.index('#\n# the Z3809A prototype') + 2:]
-    # a start image_diff takes from data kept inside a left out range
-    kept = [row for row in body.split('\n')
-            if '\tentry\t' not in row or not any(a <= int(row.split('\t')[0], 16) < b for a, b in ranges)]
-    text = NAMES_HEADER + '\n'.join(kept)
+    text = NAMES_HEADER + ''.join(
+        line for line in names[names.index('#\n# the Z3809A prototype') + 2:].splitlines(True)
+        if line.split('\t')[0] != '0x%x' % SKIPPED_WORD[0])
     (analysis / 'names.tsv').write_text(STAMP_LOGIN.sub(r'\1 ... \2', text))
     (analysis / 'modules.tsv').write_text(modules)
 
@@ -300,16 +293,16 @@ def main():
     types(tree)
     tables(arguments.cli.resolve(), analysis)
     words = [line for line in (analysis / 'pforth.txt').read_text().splitlines(True)
-             if line.split()[2] != SKIPPED_WORD_ADDRESS]
-    mask(analysis, tree, work)
+             if int(line.split()[2], 16) != SKIPPED_WORD[0]]
     (analysis / 'pforth.txt').write_text(''.join(words))
-    seed(tree, analysis, work)
-    run([*TOOL_PYTHON, HERE / 'map.py', '--cli', arguments.cli.resolve(), '--masked',
-         tree / 'third_party/firmware/images' / (NAME + '.bin'), '--names', analysis / 'names.tsv'],
+    image = mask(tree)
+    matches(analysis, image)
+    seed(tree, analysis)
+    run([*TOOL_PYTHON, HERE / 'map.py', '--cli', arguments.cli.resolve(), '--names', analysis / 'names.tsv'],
         analysis / 'map.tsv')
     run([*TOOL_PYTHON, HERE / 'settings.py', '--names', analysis / 'names.tsv'], analysis / 'settings.tsv')
     if arguments.relatives:
-        relatives(analysis, tree, work)
+        relatives(analysis, image, work)
     if arguments.check:
         stale = subprocess.run(['diff', '-r', '-q', str(HERE / 'analysis'), str(analysis)]).returncode
         sys.exit(stale)

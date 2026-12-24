@@ -38,7 +38,7 @@ uint16_t nv_checksum(nv_record* record) {
 
 /* Nonzero when two NV register records, taken as longs, differ other than
  * in their sequence numbers (0x46ff2). */
-uint32_t nv_record_differs(int32_t* first, int32_t* second) {
+bool nv_record_differs(int32_t* first, int32_t* second) {
   /* nv_record's sequence number, as nv_record_differs takes it, a
    * long. */
   static const int32_t NV_SEQUENCE_LONG = 1;
@@ -46,14 +46,14 @@ uint32_t nv_record_differs(int32_t* first, int32_t* second) {
       (int32_t)(sizeof(nv_record) / sizeof(int32_t));
 
   if (first[0] != second[0]) {
-    return 1;
+    return true;
   }
   for (int32_t i = NV_SEQUENCE_LONG + 1; i < NV_LONGS; i++) {
     if (first[i] != second[i]) {
-      return 1;
+      return true;
     }
   }
-  return 0;
+  return false;
 }
 
 /* 0 when slot nv_slot holds the tag, a good checksum and this firmware's
@@ -205,9 +205,9 @@ char nv_save(request_source source) {
 
 /* Loads the settings from slot nv_slot when its record is good; 1 when it
  * is (0x47322). */
-uint32_t nv_load_slot(void) {
+bool nv_load_slot(void) {
   if (nv_slot_valid() != 0) {
-    return 0;
+    return false;
   }
 
   nv_record record;
@@ -236,7 +236,7 @@ uint32_t nv_load_slot(void) {
   }
   nv_bytes_loaded =
       (int16_t)((stream.next - record.packed) * sizeof *record.packed);
-  return 1;
+  return true;
 }
 
 /* Loads the settings from slot 0, else slot 1; else takes their defaults,

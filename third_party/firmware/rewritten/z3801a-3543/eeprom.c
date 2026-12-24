@@ -33,7 +33,7 @@ bool eeprom_write_byte(char* address, char value) {
 
 /* Writes bytes to the EEPROM a page at a time, raising
  * STATUS_EEPROM_WRITE_FAILURE on a failure (0x300d2). */
-uint32_t eeprom_write(char* destination, char* source, uint32_t length) {
+bool eeprom_write(char* destination, char* source, uint32_t length) {
   while ((int32_t)length > 0) {
     uint32_t chunk =
         EEPROM_PAGE_SIZE - ((uint32_t)destination & (EEPROM_PAGE_SIZE - 1));
@@ -42,11 +42,11 @@ uint32_t eeprom_write(char* destination, char* source, uint32_t length) {
     }
     if (!eeprom_write_page(destination, source, (uint16_t)chunk)) {
       status_happening(STATUS_EEPROM_WRITE_FAILURE);
-      return 0;
+      return false;
     }
     length -= chunk;
     destination += chunk;
     source += chunk;
   }
-  return 1;
+  return true;
 }

@@ -78,7 +78,7 @@ bool calibration_block_read(void) {
 /* Writes the time offset and TC to the calibration block when they
  * differ from it, a memory error for the source when it fails; the
  * index is not read (0x2fb56). */
-uint32_t save_calibration_block(int32_t index, int32_t source) {
+bool save_calibration_block(int32_t index, int32_t source) {
   /* Compared as bits, cmp.l (0x2fb62 to 0x2fb78), so that -0 differs
    * from 0 and a NaN equals its own bits. */
   if (memcmp(&eeprom_calibration_block.time_offset,
@@ -87,7 +87,7 @@ uint32_t save_calibration_block(int32_t index, int32_t source) {
       memcmp(&eeprom_calibration_block.tc_coefficient,
              &scpi_value_DIAGnostic_ROSCillator_TCOefficient,
              sizeof scpi_value_DIAGnostic_ROSCillator_TCOefficient) == 0) {
-    return 1;
+    return true;
   }
 
   calibration_block block;
@@ -98,9 +98,9 @@ uint32_t save_calibration_block(int32_t index, int32_t source) {
   if (!eeprom_write((char*)&eeprom_calibration_block, (char*)&block,
                     sizeof block)) {
     status_report_from(STATUS_MEMORY_ERROR, source);
-    return 0;
+    return false;
   }
-  return 1;
+  return true;
 }
 
 /* Reads DUART channel B's settings from the parameter record, or their
@@ -190,7 +190,7 @@ uint8_t identification_record_read(void) {
 
 /* Writes the model, serial and suffix to the identification record when
  * they differ from it; 1 when it holds them (0x31d04). */
-uint32_t identification_record_write(void) {
+bool identification_record_write(void) {
   if (strncmp(eeprom_identification_record.model, idn_model,
               sizeof idn_model) == 0 &&
       strncmp(eeprom_identification_record.serial, idn_serial,
@@ -198,7 +198,7 @@ uint32_t identification_record_write(void) {
       strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
               sizeof eeprom_identification_record.tag) == 0 &&
       eeprom_identification_record.suffix == idn_suffix) {
-    return 1;
+    return true;
   }
 
   identification_record record;

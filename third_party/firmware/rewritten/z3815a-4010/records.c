@@ -106,8 +106,8 @@ uint32_t save_calibration_block(void) {
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
     return 1;
   }
-  return (uint8_t)eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
-                               sizeof block) != 0;
+  return eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+                      sizeof block);
 }
 
 /* The EFC calibration's defaults: a by the switch word's bit 12, the
@@ -241,7 +241,7 @@ uint8_t identification_record_read(void) {
 
 /* Writes the model, serial and suffix to the identification record when
  * they differ from it; 1 when it holds them (0x47676). */
-uint32_t identification_record_write(void) {
+bool identification_record_write(void) {
   if (strncmp(eeprom_identification_record.model, idn_model,
               sizeof idn_model) == 0 &&
       strncmp(eeprom_identification_record.serial, idn_serial,
@@ -249,7 +249,7 @@ uint32_t identification_record_write(void) {
       strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
               sizeof eeprom_identification_record.tag) == 0 &&
       eeprom_identification_record.suffix == idn_suffix) {
-    return 1;
+    return true;
   }
 
   identification_record record;
@@ -292,8 +292,8 @@ bool save_parameter_record(void) {
   record.sci_xon_xoff = sci_settings.xon_xoff;
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  return (uint8_t)eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                               sizeof record) != 0;
+  return eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                      sizeof record);
 }
 
 /* Reads both ports' settings from the parameter record; else takes their

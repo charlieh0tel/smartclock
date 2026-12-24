@@ -148,6 +148,9 @@ seven Oncore images' message tables and request scripts in `oncore/`.
 - [The firmware's own faults](quirks.md)
 - [The 58503A 3704's defects](58503a-3704-defects.md), what its owner
   sees and how to show each
+- [Which model has which defect](defects-by-model.md), those entries in
+  every other image, and the endless restarts of the Z3815A, Z3817A,
+  58503B and Z3805A 1.01.03
 
 Other material: [the 58501A](58501a.md), an early prototype
 relative of the 58503A contributed by its owner, apart from the

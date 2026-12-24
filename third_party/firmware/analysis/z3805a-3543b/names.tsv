@@ -1203,7 +1203,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x11606	function	leap_opportunity_date	context	the end of the coming quarter, when a leap second may come: Mar 31, Jun 30, Sep 30 or Dec 31 (a calendar_date local, 0x11610 to 0x11678)	uint32_t leap_opportunity_date(void)
 0x11606	local	date	read	the date it returns: get_gps_date's (0x11610), its month (0x11616) set to the quarter's last and its day to 30 or 31 (0x11648 to 0x11672)	calendar_date @ -0x8
 0x11680	function	leap_second_near	context	1 at 23:59:46 or later, in UTC, on the last day of a quarter
-0x13740	function	get_gps_datetime	context	gps_date and gps_time through pointers; 1 if the clock is valid	bool get_gps_datetime(uint32_t *date, time_of_day *time)
+0x13740	function	get_gps_datetime	context	gps_date and gps_time through pointers; 1 while clock.set is clear, the clock not set	bool get_gps_datetime(uint32_t *date, time_of_day *time)
 0x137a4	function	set_timedate_unflagged	context	set_timedate's twin: sets the clock record's date and time without marking it set; assembly as set_timedate is		convention=other; confidence=read; in=uint32_t date, uint32_t time; out=D0 int32_t error; family=clock
 0x13428	function	busy_wait	context	spins 729 empty loops for each count
 0x1380c	function	clock_record_store	context	checks a date and time and stores them in the clock record, marking it set if D2 says so		convention=register; confidence=read; in=A6 clock_record *record, D0 int date, D1 int time, D2 int mark; family=clock

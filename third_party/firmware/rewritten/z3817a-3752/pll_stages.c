@@ -1175,7 +1175,7 @@ static const uint8_t PLL_STAGES_CLOCK_RECHECK_DELAY = 2;
  * or with the TI past 500 ns, the loop's time constant starts again from
  * initial_loop_time; done, it ends the TI limit's override.  Its failed
  * readings it counts in holdover_seconds.  The Z3815A's restarts the time
- * constant after 250 s or within 500 ns, sets a GPS command monitor hold
+ * constant after 250 s or past 500 ns, sets a GPS command monitor hold
  * while it waits for the leap second, and asks for the output inactive. */
 pll_stage_result holdover_recovery(bool same_stage) {
   static const uint8_t MOST_FAILURES = 5;

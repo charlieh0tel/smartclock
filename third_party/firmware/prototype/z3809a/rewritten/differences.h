@@ -85,17 +85,39 @@ typedef enum satellite_kind {
   SATELLITE_PSEUDOLITE = 1,
 } satellite_kind;
 
-extern uint8_t status_byte;                  /* 0x10319e */
-extern const uint8_t service_request_enable; /* 0x10319f */
-extern uint8_t status_request_service;       /* 0x105bc8 */
-extern uint8_t led_alarm;                    /* 0x101d26 */
-extern const int32_t status_enable[2];       /* 0x101d84, in nv_settings */
-extern log_page log_page_buffer;             /* 0x101c48 */
-extern int16_t log_page_number;              /* 0x101c88 */
-extern const int16_t log_write_page_number;  /* 0x101c42 */
-extern const uint8_t log_write_page_open;    /* 0x101c8b */
-extern uint8_t log_mutex[];                  /* 0x101bea */
-extern const uint8_t gps_status_received;    /* 0x100c94, gps + 0xcc */
+/* A health monitor channel's readings, 48 bytes. */
+typedef struct adc_monitor {
+  uint8_t unknown_00[0x2e];
+  uint8_t out_of_range; /* +0x2e: reported out of its tolerance */
+  uint8_t unknown_2f;
+} adc_monitor;
+
+/* The health monitor's channels, in the order it takes them. */
+typedef enum monitor_step {
+  MONITOR_TEMPERATURE = 0,
+  MONITOR_DOUBLE_OVEN = 1,
+  MONITOR_PLUS_15V = 2,
+  MONITOR_OSCILLATOR_CURRENT = 3,
+  MONITOR_5V = 4,
+  MONITOR_OVEN = 5,
+  MONITOR_MINUS_15V = 6,
+  MONITOR_ANTENNA_CURRENT = 7,
+  MONITOR_STEPS = 8,
+} monitor_step;
+
+extern adc_monitor adc_monitors[MONITOR_STEPS]; /* 0x101a26 */
+extern uint8_t hmon_supply_step;                /* 0x101ba6 */
+extern uint8_t status_byte;                     /* 0x10319e */
+extern const uint8_t service_request_enable;    /* 0x10319f */
+extern uint8_t status_request_service;          /* 0x105bc8 */
+extern uint8_t led_alarm;                       /* 0x101d26 */
+extern const int32_t status_enable[2];          /* 0x101d84, in nv_settings */
+extern log_page log_page_buffer;                /* 0x101c48 */
+extern int16_t log_page_number;                 /* 0x101c88 */
+extern const int16_t log_write_page_number;     /* 0x101c42 */
+extern const uint8_t log_write_page_open;       /* 0x101c8b */
+extern uint8_t log_mutex[];                     /* 0x101bea */
+extern const uint8_t gps_status_received;       /* 0x100c94, gps + 0xcc */
 extern const oncore_channel_status gps_channels[]; /* 0x100cbc: channel 1's */
 extern const oncore_visibility gps_visibility;     /* 0x100cd8 */
 extern const uint8_t scpi_param_STATus_ENABle[];   /* 0x32280 */
@@ -130,6 +152,26 @@ void satellite_add_to_set(uint8_t kind, uint8_t id,
                           uint32_t* set); /* 0x4e18c */
 uint8_t count_bits(uint32_t set);         /* 0x4e1c0 */
 
+uint32_t log_write(const char* format, ...);                   /* 0x3024a */
+void debug_sprintf(char* text, const char* format, ...);       /* 0x1ebbc */
+void task_debug_message(const char* text);                     /* 0x1ec6c */
+void status_happening(uint8_t happening);                      /* 0x2df78 */
+float adc_average(uint8_t channel);                            /* 0x22e8e */
+void monitor_average_add(adc_monitor* monitor, float reading); /* 0x22a8c */
+void monitor_filter_add(adc_monitor* monitor, float reading);  /* 0x22af6 */
+uint8_t monitor_out_of_range(adc_monitor* monitor, float minimum, float maximum,
+                             uint8_t limit); /* 0x22b5a */
+float read_adc_temp(void);                   /* 0x1ef7e */
+float read_adc_doven(void);                  /* 0x1efcc */
+float read_adc_p15v(void);                   /* 0x1f07c */
+float read_adc_osc_curr(void);               /* 0x1f0fc */
+float read_adc_5v(void);                     /* 0x1efa4 */
+float read_adc_oven(void);                   /* 0x1f024 */
+float read_adc_m15v(void);                   /* 0x1f0a4 */
+float read_adc_ant_curr(void);               /* 0x1f130 */
+
+uint32_t log_event(int8_t code);
+void hmon_check_supplies(void);
 void status_update_rqs(void);
 void happening_buffer_clear(early_status_events* buffer);
 int32_t scpi_set_common_CLS(void* parameters, void* response, scpi_call* call);

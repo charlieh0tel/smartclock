@@ -2049,6 +2049,23 @@ STATES = {
     "status_preset_done": States(
         hooks=tuple(Hook(name) for name in ("status_enable_restore", "status_ptr_restore", "status_ntr_restore"))
     ),
+    # the tracking log's words: satellite 32, which each image packs as
+    # another, every mode, and the strengths about each threshold
+    "gps_track_words_pack": States(
+        presets=(
+            Preset("gps.channel_count", (6, 8, 1)),
+            *(
+                preset
+                for channel in range(6)
+                for preset in (
+                    Preset(f"gps.status.channels[{channel}].satellite", (32, 0, 7, 10, 12, 31)),
+                    Preset(f"gps.status.channels[{channel}].mode", tuple(range(9))),
+                    Preset(f"gps.status.channels[{channel}].signal_strength", (0, 30, 31, 60, 61, 120, 121, 255)),
+                )
+            ),
+        ),
+        cases=48,
+    ),
     **STRAGGLER_STATES,
 }
 # The Z3815A 4010's loop stages and readings (its pll_stages.c and
@@ -2711,6 +2728,14 @@ INSTRUMENT_STATE_STATES_Z3815A = States(
     ),
     cases=48,
 )
+# gps_print_instrument_state's fix algorithm, @@Ar's, in the images that
+# print its two option bits, AFC track off and position filter off:
+# each algorithm and one past, with and without each bit.
+INSTRUMENT_STATE_STATES_FIX_OPTIONS = {
+    "gps_print_instrument_state": States(
+        presets=(Preset("gps.fix_algorithm", (0, 1, 2, 0x40, 0x41, 0x80, 0x81, 0xC1, 0xC0)),), cases=36
+    )
+}
 # The Z3815A 4010's event log ring (log.c): log_append at each entry of
 # log_write_page (0x10240c, +4), full or not, wrapping or not, on the
 # first, the next to last and the last page, the newest one before the
@@ -2970,7 +2995,7 @@ SATELLITE_VIEW_STATES_Z3805A_1_01_03 = States(
 # its place (time_offset_finish_cases).
 FINISH_STATES = {"finish_scpi_cmd": States(hooks=(Hook("calibration_block_save_reported", results=(1,)),))}
 IMAGE_STATES = {
-    "58503a-3704": LOG_EVENT_BY_CODE_STATES,
+    "58503a-3704": {**LOG_EVENT_BY_CODE_STATES, **INSTRUMENT_STATE_STATES_FIX_OPTIONS},
     "z3816a-4001": LOG_EVENT_BY_CODE_STATES,
     "58503b-1.01.04": {
         **LOG_EVENT_BY_CODE_STATES,
@@ -3052,6 +3077,7 @@ IMAGE_STATES = {
     "z3817a-3752": {
         **Z3817A_3752_LOOP_STATES,
         **FINISH_STATES,
+        **INSTRUMENT_STATE_STATES_FIX_OPTIONS,
         "pllp_task": PLLP_TASK_STATES_Z3817A_3752,
         **{name: PLLP_STAGE_STATES_UNSWITCHED for name in PLLP_STAGE_READERS},
         **OSCILLATOR_TYPE_DONE_STATES,

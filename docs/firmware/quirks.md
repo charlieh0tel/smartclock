@@ -8,17 +8,20 @@ cannot; none of them is fixed, since the C is a reading of the image.
 The harness runs its cases of each, not every input or caller's
 state.  Each is by the routine and the address that shows it.  The
 other images' own faults, where they differ, are among them, each
-naming its image, but for the 58503A 3704's ("The 58503A 3704").
+naming its image, but for the 58503A 3704's ("The 58503A 3704").  What
+an owner sees go wrong in each model is in
+[`defects-by-model.md`](defects-by-model.md).
 
 ## Wrong results
 
 - **`days_to_date` (`0x10e72`)** takes the year as the count's
   quarter-days over 1461, which reaches the next year a day early: a
-  leap year's December 31 comes out as the next year's January 0.
+  leap year's December 31 comes out as the next year's January 0.  The
+  Z3801A 3543's and the Z3815A 4010's (`0x20e98`) do the same.
 - **`gps_to_utc` (`0x11580`)** takes the GPS-UTC offset as 0 while
   `get_gps_utc_offset` says it is valid, the test at `0x115a6` the
   other way round from `utc_to_gps`'s, so that it uses the offset only
-  while it is not valid.
+  while it is not valid.  The Z3801A 3543's does the same.
 - **The Z3815A 4010's `strtoul` (`0x6f0a6`)** takes an overflow for a
   digit that leaves the value less than it was (`0x6f1c8`), so that one
   that wraps past it, as 805306368 times 10 does, goes unseen; and after
@@ -148,7 +151,11 @@ naming its image, but for the 58503A 3704's ("The 58503A 3704").
   positive length (`0x581a2`).  Only rrs, `int,rrm` and the second zzz
   can be refused, without time RAIM, and `gpsm_task` leaves a setting
   to query only once it has sent it, so the fault needs time RAIM lost in
-  between.  The C sends the same (`GPS_PERIODIC_STATES_Z3815A`).
+  between.  The C sends the same (`GPS_PERIODIC_STATES_Z3815A`).  After a
+  warm restart the query's code is 0, no request at all, and building it
+  restarts the receiver each time
+  ([`defects-by-model.md`](defects-by-model.md), "Z3815A 4010: any warm
+  restart").
 
 - **The Z3815A 4010's `satellite_status_list` (`0x54c5c`)**, when more
   satellites are not tracked than its list's entries, gathers the rest
@@ -430,7 +437,8 @@ table (`IN_RANGE`).
 ## The 58503A 3704
 
 What a 58503A's owner sees go wrong, and how to show it, is in
-[`58503a-3704-defects.md`](58503a-3704-defects.md).
+[`58503a-3704-defects.md`](58503a-3704-defects.md), and which of it the
+other models have in [`defects-by-model.md`](defects-by-model.md).
 
 - **The Time RAIM commands**
   (`:DIAGnostic:GPSystem:POSition:HOLD:RAIM:STATe`, `:THReshold` and
@@ -439,4 +447,5 @@ What a 58503A's owner sees go wrong, and how to show it, is in
   `@@Bn`, and `gps_message_supported` (`0x50b7c`) decides only `@@Bn`
   and `@@En`, so that they always fail ("Time RAIM" in `gps.md`).  The
   hand-written C (`rewritten/58503a-3704/scpi_diagnostic.c`) asks the
-  same.
+  same.  The Z3805A 1.01.03's always fail too, by another cause
+  ([`defects-by-model.md`](defects-by-model.md), "Z3805A 1.01.03").

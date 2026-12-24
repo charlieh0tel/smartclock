@@ -468,13 +468,16 @@ void internal_pps_test(void) {
 }
 
 /* The self-test of the DUART, entry 5: its registers, counter and both
- * channels, each failure reported while debugging (0x27c44). */
+ * channels, each failure reported while debugging; then the registers'
+ * alone is kept as the test's result (0x27c44). */
 void selftest_uart(char_slot run) {
   if (run.value == 1 && !selftest_aborted()) {
     duart_test();
   }
-  if (selftest_may_report(run.value) && run.value == 1 && selftest.uart != 0 &&
-      debug_is_enabled()) {
+  if (!selftest_may_report(run.value) || run.value != 1) {
+    return;
+  }
+  if (selftest.uart != 0 && debug_is_enabled()) {
     selftest_report_fail(selftest.uart & SELFTEST_UART_REGISTER,
                          "UART: register read/write", false);
     selftest_report_fail(selftest.uart & SELFTEST_UART_COUNTER, "UART: counter",
@@ -488,6 +491,7 @@ void selftest_uart(char_slot run) {
     selftest_report_fail(selftest.uart & SELFTEST_UART_CHANNEL_B_TIMEOUT,
                          "UART: channel B timeout", false);
   }
+  selftest.uart &= SELFTEST_UART_REGISTER;
 }
 
 /* Writes 0x5555 and 0x2aaa to the EFC DAC and reads each back, which

@@ -1098,7 +1098,7 @@ typedef enum __attribute__((packed)) gps_request_sender {
 } gps_request_sender;
 
 /* A GPS request's code (gps_request_entry.code, a descriptor's
- * gps_request), which gps_request_class (0x52d14) sorts: 0 to 0x3e an
+ * gps_request), which gps_request_class (0x52d14) sorts: 0 to 0x3f an
  * Oncore message, the index of its entry in oncore_messages (0x58ae0;
  * the VP Oncore Command Reference names each,
  * third_party/motorola/VPCommands.pdf, and the UT Plus engineering
@@ -1110,8 +1110,9 @@ typedef enum __attribute__((packed)) gps_request_sender {
  * are, entry for entry: the 58503A 3704's 0 to 0x29, then @@Bo at 0x2a,
  * so that the 58503A's @@Ca to @@Fa are one higher, and @@Gj, @@Sz and
  * @@Ta after them.  The table's empty slots, 0x1a, 0x22, 0x23, 0x25,
- * 0x28, 0x2c, 0x2d and 0x3f, and the steps gps_console_request does
- * nothing for, 0x55, 0x56 and 0x5a, have no name; 0x4b, which it does
+ * 0x28, 0x2c and 0x2d, its raw message, 0x3f, whose ID is empty, and the
+ * steps gps_console_request does nothing for, 0x55, 0x56 and 0x5a, have
+ * no name; 0x4b, which it does
  * nothing for either, is the console's avg (gps_command_send). */
 typedef enum __attribute__((packed)) gps_request_code {
   GPS_REQUEST_TIME_OF_DAY = 0x00,              /* @@Aa */

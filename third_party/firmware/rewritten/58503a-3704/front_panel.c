@@ -195,37 +195,31 @@ void front_panel_reset(void) {
   sleep_seconds(1.0f);
 }
 
-/* A command with nothing after it; the key that came back. */
-static front_panel_mode front_panel_command_alone(front_panel_command command) {
-  const front_panel_mode key = front_panel_command_begin(command);
-
-  front_panel_command_end();
-  return key;
-}
-
 /* The panel's self-test: commands 0, 8, 0x10 and 0, 5 counts apart;
  * passes if 0x55 comes back with 0x10 and 0xaa with the last 0,
  * printing both when verbose (0x537ea). */
 uint8_t front_panel_selftest(bool verbose) {
-  front_panel_command_alone(FRONT_PANEL_POLL);
+  front_panel_command_begin(FRONT_PANEL_POLL);
+  front_panel_command_end();
   busy_wait(FRONT_PANEL_SELFTEST_WAIT);
-  front_panel_command_alone(FRONT_PANEL_SELFTEST_FIRST);
+  front_panel_command_begin(FRONT_PANEL_SELFTEST_FIRST);
+  front_panel_command_end();
   busy_wait(FRONT_PANEL_SELFTEST_WAIT);
-  const front_panel_mode first =
-      front_panel_command_alone(FRONT_PANEL_SELFTEST_SECOND);
+  const uint8_t first = front_panel_command_begin(FRONT_PANEL_SELFTEST_SECOND);
+  front_panel_command_end();
   busy_wait(FRONT_PANEL_SELFTEST_WAIT);
-  const front_panel_mode second = front_panel_command_alone(FRONT_PANEL_POLL);
+  const uint8_t second = front_panel_command_begin(FRONT_PANEL_POLL);
+  front_panel_command_end();
   const bool passed = first == FRONT_PANEL_SELFTEST_FIRST_ANSWER &&
                       second == FRONT_PANEL_SELFTEST_SECOND_ANSWER;
 
   if (verbose) {
     debug_printf("\r\nTest 1 --- Expected : 0x55\r\n");
-    debug_printf("           Received : 0x%x\r\n", (uint32_t)first);
+    debug_printf("           Received : 0x%x\r\n", first);
     debug_printf("\r\nTest 2 --- Expected : 0xaa\r\n");
-    debug_printf("           Received : 0x%x\r\n", (uint32_t)second);
+    debug_printf("           Received : 0x%x\r\n", second);
     debug_printf("\r\nTest Result : %s\r\n", passed ? "Passed" : "Failed");
-    debug_printf("\r\n0x%x\r\n0x%x\r\n%d\r\n", (uint32_t)first,
-                 (uint32_t)second, (uint32_t)passed);
+    debug_printf("\r\n0x%x\r\n0x%x\r\n%d\r\n", first, second, passed);
   }
   return passed;
 }
@@ -233,11 +227,13 @@ uint8_t front_panel_selftest(bool verbose) {
 /* The self-test, and on a failure the panel's reset and the test again;
  * nonzero if the panel answers (0x48102). */
 uint8_t front_panel_check(bool verbose) {
-  if (front_panel_selftest(verbose)) {
-    return 1;
+  uint8_t passed = front_panel_selftest(verbose);
+
+  if (!passed) {
+    front_panel_reset();
+    passed = front_panel_selftest(verbose);
   }
-  front_panel_reset();
-  return front_panel_selftest(verbose);
+  return passed;
 }
 
 /* Command 2 and a lamp byte; the key that came back (0x538d0). */
@@ -267,7 +263,10 @@ front_panel_mode front_panel_send_text(char* text) {
 
 /* Command 0 alone, a key poll: the key that came back (0x5395c). */
 front_panel_mode front_panel_poll_key(void) {
-  return front_panel_command_alone(FRONT_PANEL_POLL);
+  const front_panel_mode key = front_panel_command_begin(FRONT_PANEL_POLL);
+
+  front_panel_command_end();
+  return key;
 }
 
 /* Command 1: the lamp byte, then the text to its NUL, 2 ticks after

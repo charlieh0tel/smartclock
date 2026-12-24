@@ -1082,7 +1082,10 @@ void status_screen_time(status_snapshot_record* snapshot, char* line) {
 /* Whether bit bit of a value is set, the value sign-extended, the bit a
  * long (0x4aa5a). */
 bool bit_is_set(int16_t value, int32_t bit) {
-  return (value & cpu_long_bit(bit)) != 0;
+  if ((cpu_long_bit(bit) & value) != 0) {
+    return true;
+  }
+  return false;
 }
 
 /* Bit 12, the internal reference's (0x4aa74). */
@@ -1245,9 +1248,9 @@ void satellite_elevation_azimuth(oncore_visible_satellite* satellite,
 
 /* A signal level as "%3d", or blanks when negative. */
 void format_level(int16_t level, char* text) {
-  if (level < 0) {
+  if (level >= 0) {
+    sprintf(text, "%3d", level);
+  } else {
     libc_copy(text, "   ");
-    return;
   }
-  sprintf(text, "%3d", level);
 }

@@ -137,8 +137,11 @@ uint32_t save_calibration_block(void) {
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
     return 1;
   }
-  return eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
-                      sizeof block);
+  if (eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+                   sizeof block)) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Reads the time offset, the TC and the 1PPS cable delay from the
@@ -169,11 +172,11 @@ bool calibration_block_read(void) {
  * for the source when it fails; the index is not read; nonzero once
  * saved (0x30c0a). */
 uint8_t calibration_block_save_reported(int32_t index, int32_t source) {
-  if (!save_calibration_block()) {
-    status_report_from(STATUS_MEMORY_ERROR, (request_source)source);
-    return 0;
+  if (save_calibration_block()) {
+    return 1;
   }
-  return 1;
+  status_report_from(STATUS_MEMORY_ERROR, (request_source)source);
+  return 0;
 }
 
 /* Writes DUART channel B's settings to the parameter record, and its
@@ -195,8 +198,11 @@ bool save_parameter_record(void) {
   record.sci_xon_xoff = duartb_settings.xon_xoff;
   record.sci_echo = duartb_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  return eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                      sizeof record);
+  if (eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                   sizeof record)) {
+    return true;
+  }
+  return false;
 }
 
 /* Reads DUART channel B's settings from the parameter record; else takes
@@ -226,11 +232,11 @@ uint8_t parameter_record_read(void) {
 /* save_parameter_record, a memory error for the source when it
  * fails; nonzero once saved (0x30da4). */
 uint8_t parameter_record_save_reported(request_source source) {
-  if (!save_parameter_record()) {
-    status_report_from(STATUS_MEMORY_ERROR, source);
-    return 0;
+  if (save_parameter_record()) {
+    return 1;
   }
-  return 1;
+  status_report_from(STATUS_MEMORY_ERROR, source);
+  return 0;
 }
 
 /* :SYSTem:COMMunicate:SER1:PRESet's action for channel B: its defaults,

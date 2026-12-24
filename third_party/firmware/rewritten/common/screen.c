@@ -11,13 +11,16 @@ static const char SCREEN_ZERO_DIGIT = '0';
 /* The satellite's bit of a set, GPS prn - 1 of a long, a pseudolite's
  * prn - 0x21: 1 if it is set, 0 if not or for 0. */
 bool satellite_in_set(satellite_kind kind, uint8_t id, uint32_t mask) {
-  if (id == 0) {
-    return false;
+  if (id != 0) {
+    if (kind == SATELLITE_PSEUDOLITE) {
+      id -= GPS_LAST_SATELLITE;
+    }
+    id--;
+    if ((mask & cpu_long_bit(id)) != 0) {
+      return true;
+    }
   }
-  if (kind == SATELLITE_PSEUDOLITE) {
-    id -= GPS_LAST_SATELLITE;
-  }
-  return (mask & cpu_long_bit((uint8_t)(id - 1))) != 0;
+  return false;
 }
 
 /* qsort's order of two satellites: by elevation, then the higher
@@ -28,13 +31,19 @@ int32_t satellite_compare(void* first, void* second) {
   const screen_satellite_elevation* a = first;
   const screen_satellite_elevation* b = second;
 
-  if (a->elevation != b->elevation) {
-    return a->elevation < b->elevation ? BEFORE : AFTER;
+  if (a->elevation < b->elevation) {
+    return BEFORE;
   }
-  if (a->satellite == b->satellite) {
-    return 0;
+  if (a->elevation > b->elevation) {
+    return AFTER;
   }
-  return a->satellite > b->satellite ? BEFORE : AFTER;
+  if (a->satellite > b->satellite) {
+    return BEFORE;
+  }
+  if (a->satellite < b->satellite) {
+    return AFTER;
+  }
+  return 0;
 }
 
 /* The SI prefixes from 10^-12 to 10^9, none for 10^0 (si_prefixes,
@@ -160,11 +169,12 @@ void format_duration_short(uint32_t seconds, char* text) {
 /* A time of day as "%02d:%02d:%02d", a leap second's 60 allowed; else
  * "--:--:--" and false. */
 bool format_time(time_of_day time, char* text) {
-  static const uint8_t HOURS = 24;
-  static const uint8_t MINUTES = 60;
-  static const uint8_t SECONDS = 61;
+  static const uint8_t LAST_HOUR = 23;
+  static const uint8_t LAST_MINUTE = 59;
+  static const uint8_t LAST_SECOND = 60;
 
-  if (time.hour < HOURS && time.minute < MINUTES && time.second < SECONDS) {
+  if (time.hour <= LAST_HOUR && time.minute <= LAST_MINUTE &&
+      time.second <= LAST_SECOND) {
     sprintf(text, "%02d:%02d:%02d", time.hour, time.minute, time.second);
     return true;
   }
@@ -185,14 +195,15 @@ bool format_date(calendar_date date, char* text) {
   static const uint16_t FIRST_YEAR = 1900;
   static const uint16_t LAST_YEAR = 2079;
 
-  if (date.month == 0 || date.month > LAST_MONTH || date.day == 0 ||
-      date.day > LAST_DAY || date.year < FIRST_YEAR || date.year > LAST_YEAR) {
-    libc_copy(text, "-- --- ----");
-    return 0;
+  if (date.month >= 1 && date.month <= LAST_MONTH && date.day >= 1 &&
+      date.day <= LAST_DAY && date.year >= FIRST_YEAR &&
+      date.year <= LAST_YEAR) {
+    sprintf(text, "%02d %s %04d", date.day, SCREEN_MONTH_NAMES[date.month],
+            date.year);
+    return true;
   }
-  sprintf(text, "%02d %s %04d", date.day, SCREEN_MONTH_NAMES[date.month],
-          date.year);
-  return 1;
+  libc_copy(text, "-- --- ----");
+  return false;
 }
 
 /* A satellite's number as " %2d", or blanks for none. */
@@ -209,6 +220,7 @@ void format_satellite_number(char satellite, char* text) {
 bool mark_flag(char flag, char* text) {
   if (flag != 0) {
     *text = '*';
+    return true;
   }
-  return flag != 0;
+  return false;
 }

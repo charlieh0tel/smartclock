@@ -9,14 +9,15 @@ it, beside the image's own on mc683xx's CPU32, from the same random states.
 
 The two must return the same result, leave the prototype's state and the
 device registers the same, and call the routines outside those files with the
-same arguments in the same order; those routines are stubs, whose results
-are drawn too.  Each routine must reach every one of its instructions in
+same arguments in the same order, the state and the registers the same at
+each call; those routines are stubs, whose results are drawn too.  Each routine must reach every one of its instructions in
 the image over its cases.  Prints a line a routine; exits nonzero if any
 differs or is not wholly reached.  Needs m68k-linux-gnu gcc and binutils.
 """
 
 import argparse
 import collections
+import itertools
 import pathlib
 import random
 import struct
@@ -40,6 +41,7 @@ DEVICES, DEVICES_SIZE = 0xfff000, 0x1000
 C_AT, C_SIZE = 0x200000, 0x10000
 RETURN = 0x300000
 STACK = RAM + RAM_SIZE - 0x100
+STACK_LOW = STACK - 0x2000
 LIMIT = 10000
 STATE, LEAP = 0x102444, 0x101d7a
 STATE_SIZE = 0x102c32 - STATE
@@ -230,6 +232,10 @@ class Side:
         value = int.from_bytes(self.machine.peek_bytes(at, SIZES[size]), 'big')
         return value, 4 if self.is_c else 2
 
+    def written(self, at):
+        """A pointer a stub writes through, as compared."""
+        return 'stack' if at >= STACK_LOW else at
+
     def stub(self, name):
         arguments = 'lbo' if name == ENCODER else STUBS[name][1]
 
@@ -255,27 +261,33 @@ class Side:
                 date, time, unset = result[1]
                 self.machine.poke_bytes(values[0], struct.pack('>I', date))
                 self.machine.poke_bytes(values[1], struct.pack('>I', time))
-                values, value = [], unset
+                values, value = list(map(self.written, values)), unset
             else:
                 choices = RESULTS.get(name)
                 value = choices[result[0] % len(choices)] if choices else result[0]
             if name == 'error_queue_clear':
-                self.machine.poke_bytes(values.pop(), struct.pack('>I', value if len(self.calls) < 4 else 0))
+                at = values.pop()
+                self.machine.poke_bytes(at, struct.pack('>I', value if len(self.calls) < 4 else 0))
+                values.append(self.written(at))
             elif name == 'satellite_add_to_set':
                 at = values.pop()
                 held = struct.unpack('>I', self.machine.peek_bytes(at, 4))[0]
                 self.machine.poke_bytes(at, struct.pack('>I', held | 1 << values[1] % 32))
+                values += [self.written(at), held]
             elif name == 'debug_sprintf':
-                self.machine.poke_bytes(values.pop(0), values[0].encode() + b'\0')
+                at = values.pop(0)
+                self.machine.poke_bytes(at, values[0].encode() + b'\0')
+                values.append(self.written(at))
             elif name in STUBS_BYTES_WRITTEN:
                 at = values.pop()
                 self.machine.poke_bytes(at, bytes([value & 0xff]))
+                values.append(self.written(at))
                 value = at + 1
             elif name == 'bytes_equal_n':
                 texts = [self.machine.peek_bytes(at, n) if n < 0x100 else b'' for at, n in (values[:2], values[2:])]
                 values = [values[1], values[3], *texts]
                 value = int(values[0] == values[1] and texts[0] == texts[1])
-            self.calls.append((label, *values))
+            self.calls.append((label, *values, self.memory()))
             self.machine.write_register('D0', value)
             for register in ('D1', 'A0', 'A1'):
                 self.machine.write_register(register, 0xdeadbeef)
@@ -284,9 +296,13 @@ class Side:
                 self.machine.write_register('A0', value)
         return called
 
+    def memory(self):
+        """The case's state, as it is."""
+        return {address: self.machine.peek_bytes(address, len(contents)) for address, contents in self.state.items()}
+
     def run(self, name, arguments, state, results, d1):
         kinds, kind = ROUTINES[name][2], ROUTINES[name][3]
-        self.calls, self.results, self.active = [], results, True
+        self.calls, self.results, self.active, self.state = [], results, True, state
         for address, contents in state.items():
             self.machine.poke_bytes(address, contents)
         frame = struct.pack('>I', RETURN) + b''.join(map(self.slot, kinds, arguments))
@@ -299,8 +315,7 @@ class Side:
         if self.machine.read_register('PC') != RETURN:
             raise RuntimeError('%s: %s' % (name, end))
         result = self.machine.read_register('A0' if kind == 'a' and self.is_c else 'D0') & ((1 << 8 * SIZES[kind]) - 1)
-        after = {address: self.machine.peek_bytes(address, len(contents)) for address, contents in state.items()}
-        return result, self.calls, after
+        return result, self.calls, self.memory()
 
 
 def encoders(machine):
@@ -400,6 +415,23 @@ def instructions(start, end):
     return found
 
 
+def difference(theirs, ours):
+    """The first of a case's calls, result or state that differs."""
+    for n, (call, other) in enumerate(itertools.zip_longest(theirs[1], ours[1])):
+        if call != other:
+            if not call or not other or call[:-1] != other[:-1]:
+                return 'call %d: image %s, C %s' % (n, call and call[:-1], other and other[:-1])
+            return 'call %d: %s: the state by then, %s' % (n, call[0], state_difference(call[-1], other[-1]))
+    if theirs[0] != ours[0]:
+        return 'returns 0x%x, the C 0x%x' % (theirs[0], ours[0])
+    return state_difference(theirs[2], ours[2])
+
+
+def state_difference(theirs, ours):
+    return next('0x%x: image 0x%x, C 0x%x' % (address + n, a, b) for address, contents in theirs.items()
+                for n, (a, b) in enumerate(zip(contents, ours[address])) if a != b)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--cases', type=int, default=400)
@@ -432,8 +464,7 @@ def main():
             image_side = theirs.run(name, arguments, state, results, d1)
             c_side = ours.run(name, arguments, state, results, d1)
             if image_side != c_side:
-                differs = 'case %d, arguments %s:\n  image %s\n  C     %s' % (
-                    case, arguments, image_side[:2], c_side[:2])
+                differs = 'case %d, arguments %s: %s' % (case, arguments, difference(image_side, c_side))
                 break
         machine.remove_hook(hook)
         missed = sorted(wanted - reached)

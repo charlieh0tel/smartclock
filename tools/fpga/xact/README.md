@@ -65,6 +65,8 @@ alone, unless the design changed.
 | `route` | direct connects, vertical and horizontal Longlines |
 | `unused` | blocks configured with no nets |
 | `empty` | no blocks: the blank bitstream |
+| `corner`, `corner2` | the bottom-right corner: the bottom and right edges' Longlines joined, one direction each, and two inputs of the bottom edge's right clock line, hand routed |
+| `cornera` | `corner` on an XC3042A, with a logic block's output on a Longline by an XC3000A-only PIP |
 | `t2` | the phase-0 hand design |
 
 There is no set: an XC3000 logic block's flip-flops have a direct reset
@@ -171,18 +173,30 @@ and `netdump.js` corrects each:
   (`make check-fpga-decoder`; at the pull request,
   `make -f tools/fpga/Makefile check-decoder-upstream`); the six
   SmartClock designs register no input, so they do not exercise it.
+- At the bottom-right corner, `col.M.long.1:row.M.long.1` joins the
+  right edge's Longline to the bottom edge's.  The viewer read two bits
+  of another PIP for it, `col.M.long.2:row.L.long.2`'s, so a net that
+  turned the corner lost what lay beyond, with a bottom-row block's D
+  unrouted (`corner`), and that other PIP turned this one on.  MakeBits
+  sets one bit a direction, in the tile above the corner: with the
+  corner tile's rows counted from 0, row -3, column 1 for the bottom
+  Longline driving the right one, and row -2, column 0 for the reverse,
+  the same on the XC3042 and the XC3042A.  Three of the SmartClock
+  designs, the 58503B's, the Z3815A's and the Z3816A's, turn it on, to
+  no pin in use, so no net changes.
+- The bottom edge's right clock line, row.M.local.6, takes one of four
+  inputs from its branch, and the viewer had two of their settings the
+  wrong way about: `col.M.local.2`, by `col.M.local.2:row.M.local.8`,
+  and `row.M.long.2`.  An output clock by either came out with no net
+  (`corner`, `corner2`).  In three SmartClock designs, the 58503A's, the
+  Z3805A's and the Z3816A's, the branch's input changes in the JSON
+  (`branchInputs`), and no net does.
 
 ## Not covered
 
-- Two PIPs at the bottom-right corner, `col.M.local.2:row.M.local.8`
-  and `col.M.long.1:row.M.long.1`, which MakeBits's tie-down programs
-  and the viewer does not decode.  Turned on by hand they connect every
-  pin a tied test design's tie-down reaches, but their bits are not
-  pinned down, so `netdump.js` does not decode them.  No pin any
-  SmartClock design uses depends on them.
 - The 3-state controls of I/O blocks whose outputs are not used: the
   tie-down lists them on its nets, but with no output their multiplexer
   bits are the pull-up's, and the viewer reads them as a 3-state choice.
 - XC3000A-only resources beyond the 3-state buffer inputs, and parts
-  other than the XC3042 PC84 and, through XAPP003, the XC3042A PC84 and
-  XC3020A PC68.
+  other than the XC3042 PC84, the XC3042A PC84 (`cornera`, and through
+  XAPP003) and, through XAPP003, the XC3020A PC68.

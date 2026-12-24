@@ -93,7 +93,7 @@ int32_t scpi_query_SOURce_GPSystem_POSition(void* parameters, void* response,
   int32_t position[SCPI_SOURCE_GPSYSTEM_POSITION_LONGS];
   int32_t* answered = nv_settings.position;
 
-  if (nv_settings.douglas_state == 0) {
+  if (return_byte(nv_settings.douglas_state) == 0) {
     if (survey_position_valid == 0) {
       return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
     }
@@ -117,14 +117,13 @@ int32_t scpi_query_SOURce_GPSystem_POSition_HOLD_LAST(void* parameters,
   return 0;
 }
 
-/* :GPS:POSition:HOLD:STATe?: the survey's state, sign-extended as
- * return_byte's char gives it (0x40e0a). */
+/* :GPS:POSition:HOLD:STATe?: the survey's state (0x40e0a). */
 int32_t scpi_query_SOURce_GPSystem_POSition_HOLD_STATe(void* parameters,
                                                        void* response,
                                                        scpi_call* call) {
   int16_t* state = response;
 
-  *state = (int8_t)nv_settings.douglas_state;
+  *state = return_byte(nv_settings.douglas_state);
   return 0;
 }
 

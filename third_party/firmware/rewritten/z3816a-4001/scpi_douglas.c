@@ -46,11 +46,13 @@ int32_t scpi_query_DOUGlas_DURation(void* parameters, void* response,
  * (0x3ca8c). */
 int32_t scpi_set_DOUGlas_STATe(void* parameters, void* response,
                                scpi_call* call) {
-  if (nv_settings.douglas_state == 0) {
-    pllc_request_c(&scpi_param_DOUGlas_STATe_request, 0, 0, 0,
+  const char state = return_byte(nv_settings.douglas_state);
+
+  if (state != 0) {
+    pllc_request_a(&scpi_param_DOUGlas_STATe, 0, 0,
                    scpi_input_source(call->input));
   } else {
-    pllc_request_a(&scpi_param_DOUGlas_STATe, 0, 0,
+    pllc_request_c(&scpi_param_DOUGlas_STATe_request, 0, 0, 0,
                    scpi_input_source(call->input));
   }
   return 0;
@@ -60,8 +62,13 @@ int32_t scpi_set_DOUGlas_STATe(void* parameters, void* response,
 int32_t scpi_query_DOUGlas_STATe(void* parameters, void* response,
                                  scpi_call* call) {
   char** text = response;
+  const char state = return_byte(nv_settings.douglas_state);
 
-  *text = nv_settings.douglas_state == 0 ? "ONCE" : "0";
+  if (state != 0) {
+    *text = "0";
+  } else {
+    *text = "ONCE";
+  }
   return 0;
 }
 
@@ -70,8 +77,7 @@ int32_t scpi_query_DOUGlas_STATe_POWerup(void* parameters, void* response,
                                          scpi_call* call) {
   int16_t* state = response;
 
-  /* Sign-extended, as return_byte's char gives it (0x3cb72). */
-  *state = (int8_t)nv_settings.douglas_state_powerup;
+  *state = return_byte(nv_settings.douglas_state_powerup);
   return 0;
 }
 

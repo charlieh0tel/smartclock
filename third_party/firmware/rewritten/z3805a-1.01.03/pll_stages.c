@@ -19,7 +19,7 @@ void holdover_ti_reset(void) { holdover_ti_largest = 0.0f; }
 
 /* The OCXO calibration's EFC step, a tenth of its range, in DAC counts
  * (0x488ec). */
-static const float PLL_STAGES_CALIBRATION_STEP = 116512.0f;
+static const float PLL_STAGES_CALIBRATION_STEP = 116508.0f;
 
 /* Whether a double is zero of either sign, as the image tests its bits
  * (0x489ac). */
@@ -72,8 +72,7 @@ void efc_calibration_fit_linear(void) {
 }
 
 /* The OCXO calibration's EFC step as efc_calibration_measure sets it, in
- * DAC counts, a long where the fit's is a float of four counts more
- * (0x48c9a). */
+ * DAC counts, a long where the fit's is a float (0x48c9a). */
 static const int32_t PLL_STAGES_CALIBRATION_SET_STEP = 116508;
 /* The readings a calibration lets settle, and a step of its ADC's reads
  * lets pass. */

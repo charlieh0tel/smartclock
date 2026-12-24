@@ -11,16 +11,17 @@
 void raim_request_arguments(void) {
   static const int32_t EACH_SECOND = 1;
   static const int32_t PULSE_ALWAYS = 1;
-  /* nv_settings' RAIM settings in position hold, and out of it. */
-  static const uint8_t IN_HOLD = 0;
-  static const uint8_t OUT_OF_HOLD = 1;
-  uint8_t setting = gps.position_hold == 1 ? IN_HOLD : OUT_OF_HOLD;
+  /* nv_settings' RAIM settings are first those in position hold, then
+   * those out of it. */
+  bool in_hold = gps.position_hold == 1;
 
   long_array_set(EACH_SECOND, gps_request_step.arguments, 0);
-  long_array_set((int8_t)nv_settings.raim_state[setting],
+  long_array_set(in_hold ? (int8_t)nv_settings.raim_state[0]
+                         : (int8_t)nv_settings.raim_state[1],
                  gps_request_step.arguments, 1);
-  long_array_set(nv_settings.raim_threshold[setting],
-                 gps_request_step.arguments, 2);
+  long_array_set(
+      in_hold ? nv_settings.raim_threshold[0] : nv_settings.raim_threshold[1],
+      gps_request_step.arguments, 2);
   long_array_set(PULSE_ALWAYS, gps_request_step.arguments, 3);
 }
 

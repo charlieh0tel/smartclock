@@ -39,9 +39,7 @@ int32_t scpi_query_SOURce_GPSystem_POSition_HOLD_LAST(void* parameters,
 int32_t scpi_query_SOURce_GPSystem_POSition_HOLD_STATe(void* parameters,
                                                        void* response,
                                                        scpi_call* call) {
-  int16_t* state = response;
-
-  *state = return_byte(nv_settings.douglas_state);
+  *(int16_t*)response = return_byte(nv_settings.douglas_state);
   return 0;
 }
 
@@ -92,9 +90,8 @@ static uint8_t scpi_source_gpsystem_mask_list(uint32_t mask, int16_t* list) {
 /* :GPS:SATellite:TRACking:IGNore:COUNt? (0x3d66a). */
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore_COUNt(
     void* parameters, void* response, scpi_call* call) {
-  uint16_t* count = response;
-
-  *count = scpi_source_gpsystem_mask_list(nv_settings.ignored_satellites, 0);
+  *(uint16_t*)response =
+      scpi_source_gpsystem_mask_list(nv_settings.ignored_satellites, 0);
   return 0;
 }
 
@@ -128,9 +125,8 @@ int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore_STATe(
 /* :GPS:SATellite:TRACking:INCLude:COUNt? (0x3d89c). */
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_INCLude_COUNt(
     void* parameters, void* response, scpi_call* call) {
-  uint16_t* count = response;
-
-  *count = scpi_source_gpsystem_mask_list(~nv_settings.ignored_satellites, 0);
+  *(uint16_t*)response =
+      scpi_source_gpsystem_mask_list(~nv_settings.ignored_satellites, 0);
   return 0;
 }
 
@@ -149,7 +145,7 @@ int32_t scpi_set_SOURce_GPSystem_ADELay_FEET(void* parameters, void* response,
   if (delay->kind != SCPI_PARAMETER_CHARACTER) {
     float_multiply_in_place(&delay->value, SCPI_SOURCE_GPSYSTEM_FOOT);
   }
-  return scpi_set_SOURce_GPSystem_ADELay(parameters, response, call);
+  return scpi_set_SOURce_GPSystem_ADELay(delay, response, call);
 }
 
 /* :GPS:ADELay:FEET?: the antenna delay, or its MIN or MAX, in feet
@@ -157,11 +153,11 @@ int32_t scpi_set_SOURce_GPSystem_ADELay_FEET(void* parameters, void* response,
 int32_t scpi_query_SOURce_GPSystem_ADELay_FEET(void* parameters, void* response,
                                                scpi_call* call) {
   scpi_word_parameter* bound = parameters;
-  float* feet = response;
 
-  *feet = float_divide(scpi_numeric_get(&scpi_param_SOURce_GPSystem_ADELay, 0,
-                                        bound->kind, bound->value),
-                       SCPI_SOURCE_GPSYSTEM_FOOT_NANOSECONDS);
+  *(float*)response =
+      float_divide(scpi_numeric_get(&scpi_param_SOURce_GPSystem_ADELay, 0,
+                                    bound->kind, bound->value),
+                   SCPI_SOURCE_GPSYSTEM_FOOT_NANOSECONDS);
   return 0;
 }
 
@@ -171,9 +167,8 @@ int32_t scpi_query_SOURce_GPSystem_REFerence_BIAS(void* parameters,
                                                   void* response,
                                                   scpi_call* call) {
   scpi_word_parameter* bound = parameters;
-  float* seconds = response;
 
-  *seconds = float_multiply(
+  *(float*)response = float_multiply(
       scpi_numeric_get(&scpi_param_SOURce_GPSystem_REFerence_BIAS, 0,
                        bound->kind, bound->value),
       SCPI_SOURCE_GPSYSTEM_NANOSECOND);
@@ -185,12 +180,9 @@ int32_t scpi_query_SOURce_GPSystem_REFerence_BIAS(void* parameters,
 int32_t scpi_query_SOURce_GPSystem_REFerence_VALid(void* parameters,
                                                    void* response,
                                                    scpi_call* call) {
-  const gps_reference_record* reference = &gps.references[0];
-  uint16_t* valid = response;
-
-  *valid =
-      (reference->valid == GPS_REFERENCE_VALID && reference->pps_dead == 0) ||
-      reference->valid == GPS_REFERENCE_QUESTIONABLE;
+  *(uint16_t*)response = (gps.references[0].valid == GPS_REFERENCE_VALID &&
+                          gps.references[0].pps_dead == 0) ||
+                         gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE;
   return 0;
 }
 

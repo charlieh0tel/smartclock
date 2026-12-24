@@ -18,11 +18,11 @@ void douglas_finish_request(int32_t index, int32_t source) {
 int32_t scpi_query_SOURce_GPSystem_ADELay(void* parameters, void* response,
                                           scpi_call* call) {
   scpi_word_parameter* bound = parameters;
-  float* seconds = response;
 
-  *seconds = float_multiply(scpi_numeric_get(&scpi_param_SOURce_GPSystem_ADELay,
-                                             0, bound->kind, bound->value),
-                            SCPI_SOURCE_GPSYSTEM_NANOSECOND);
+  *(float*)response =
+      float_multiply(scpi_numeric_get(&scpi_param_SOURce_GPSystem_ADELay, 0,
+                                      bound->kind, bound->value),
+                     SCPI_SOURCE_GPSYSTEM_NANOSECOND);
   return 0;
 }
 
@@ -41,9 +41,8 @@ int32_t scpi_set_SOURce_GPSystem_EMANgle(void* parameters, void* response,
 int32_t scpi_query_SOURce_GPSystem_EMANgle(void* parameters, void* response,
                                            scpi_call* call) {
   scpi_word_parameter* bound = parameters;
-  int16_t* angle = response;
 
-  *angle = (int16_t)float_to_integer(scpi_numeric_get(
+  *(int16_t*)response = (int16_t)float_to_integer(scpi_numeric_get(
       &scpi_param_SOURce_GPSystem_EMANgle, 0, bound->kind, bound->value));
   return 0;
 }
@@ -143,15 +142,18 @@ bool satellite_mask_remove(char number, uint32_t* mask) {
  * count listed. */
 uint8_t satellites_in_mask(uint32_t mask, uint8_t count, int16_t* list,
                            uint8_t most, uint8_t base) {
+  uint8_t number = 1;
   uint8_t listed = 0;
 
-  for (uint8_t number = 1; number <= count && listed < most; number++) {
+  while (number <= count && listed < most) {
     if (satellite_in_mask(number, mask)) {
       if (list != 0) {
-        *list++ = base + number;
+        *list = number + base;
+        list++;
       }
       listed++;
     }
+    number++;
   }
   return listed;
 }

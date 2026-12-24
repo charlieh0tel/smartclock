@@ -37,7 +37,7 @@ uint32_t request_kind_valid(gps_request_sender sender) {
   const gps_request_sender* known = gps_requests_senders;
 
   while (*known != GPS_SENDER_NONE) {
-    if (*known++ == sender) {
+    if (sender == *known++) {
       return 1;
     }
   }

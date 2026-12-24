@@ -61,9 +61,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DURation(void* parameters,
 int32_t scpi_query_SOURce_PTIMe_LEAPsecond_STATe(void* parameters,
                                                  void* response,
                                                  scpi_call* call) {
-  int16_t* state = response;
-
-  *state = return_byte(nv_settings.leap_pending);
+  *(int16_t*)response = return_byte(nv_settings.leap_pending);
   return 0;
 }
 
@@ -97,12 +95,15 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
  * writes nothing (0x2cf5a, its jump table at 0x2cf72). */
 int32_t scpi_query_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
                                              scpi_call* call) {
-  int16_t* format = response;
-
-  if (nv_settings.tcode_format == TIMECODE_T1) {
-    *format = SCPI_SOURCE_PTIME_F1;
-  } else if (nv_settings.tcode_format == TIMECODE_T2) {
-    *format = SCPI_SOURCE_PTIME_F2;
+  switch (nv_settings.tcode_format) {
+    case TIMECODE_T1:
+      *(int16_t*)response = SCPI_SOURCE_PTIME_F1;
+      break;
+    case TIMECODE_T2:
+      *(int16_t*)response = SCPI_SOURCE_PTIME_F2;
+      break;
+    default:
+      break;
   }
   return 0;
 }

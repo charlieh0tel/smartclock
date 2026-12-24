@@ -99,3 +99,37 @@ char* exception_name(uint16_t vector) {
   return *(char**)((char*)exception_names + offset -
                    CPU_VECTOR_OFFSET_FIRST_NAMED);
 }
+
+/* Prints "task: message" with the calling task's name, while debug
+ * output and the task's dmes_ flag are on (0x1f056). */
+void task_dmessage(char* message) {
+  /* The tasks it prints for, each with its flag, in the order checked. */
+  static const struct {
+    uint32_t* task;
+    uint32_t* enabled;
+  } FLAGS[] = {
+      {&task_gpsm, &dmes[DMES_GPSM]}, {&task_hmon, &dmes[DMES_HMON]},
+      {&task_klok, &dmes[DMES_KLOK]}, {&task_pllp, &dmes[DMES_PLLP]},
+      {&task_root, &dmes[DMES_ROOT]}, {&task_scpi, &dmes[DMES_SCPI]},
+      {&task_spoo, &dmes[DMES_SPOO]}, {&task_curv, &dmes[DMES_CURV]},
+  };
+  uint32_t task;
+  uint8_t error;
+  bool enabled = false;
+
+  if (!debug_enabled) {
+    return;
+  }
+  if ((uint8_t)psos_ident(0, &task, &error) != 0) {
+    fatal_error("dmessage");
+  }
+  for (uint32_t i = 0; i < sizeof FLAGS / sizeof FLAGS[0]; i++) {
+    if (task == *FLAGS[i].task && *FLAGS[i].enabled != 0) {
+      enabled = true;
+      break;
+    }
+  }
+  if (enabled) {
+    debug_printf("%s: %s", task_name((void*)task), message);
+  }
+}

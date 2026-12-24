@@ -99,44 +99,6 @@ void task_debug_message(char* message) {
   }
 }
 
-/* A task and its dmes_ flag, which task_dmessage looks the caller up
- * in. */
-typedef struct spool_task_flag {
-  uint32_t* task;
-  uint32_t* enabled;
-} spool_task_flag;
-
-/* The tasks task_dmessage prints for, in the order it checks them. */
-static const spool_task_flag spool_task_flags[] = {
-    {&task_gpsm, &dmes[DMES_GPSM]}, {&task_hmon, &dmes[DMES_HMON]},
-    {&task_klok, &dmes[DMES_KLOK]}, {&task_pllp, &dmes[DMES_PLLP]},
-    {&task_root, &dmes[DMES_ROOT]}, {&task_scpi, &dmes[DMES_SCPI]},
-    {&task_spoo, &dmes[DMES_SPOO]}, {&task_curv, &dmes[DMES_CURV]},
-};
-
-/* Prints "task: message" with the calling task's name, while debug
- * output and the task's dmes_ flag are on. */
-void task_dmessage(char* message) {
-  uint32_t task;
-  bool enabled = false;
-
-  if (!debug_enabled) {
-    return;
-  }
-  task = spool_my_task();
-  for (uint32_t i = 0; i < sizeof spool_task_flags / sizeof spool_task_flags[0];
-       i++) {
-    if (task == *spool_task_flags[i].task &&
-        *spool_task_flags[i].enabled != 0) {
-      enabled = true;
-      break;
-    }
-  }
-  if (enabled) {
-    debug_printf("%s: %s", task_name((void*)task), message);
-  }
-}
-
 /* Prints a message through task_debug_message, with the task's name,
  * or else through debug_write by polling. */
 void debug_message(char* message, char with_task_name) {

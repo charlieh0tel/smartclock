@@ -1,0 +1,1181 @@
+# seed.py's header gives the columns and the evidence
+address	name	evidence	images	similarity	base	base_address
+0x400	mutex_init	relocated	8	1.000	z3801a-3543	0x10400
+0x43a	mutex_acquire	relocated	8	1.000	z3801a-3543	0x1043a
+0x484	mutex_release	relocated	8	1.000	z3801a-3543	0x10484
+0x4c8	mutex_get_owner	identical	8	1.000	z3801a-3543	0x104c8
+0x4d2	mutex_clear	identical	8	1.000	z3801a-3543	0x104d2
+0x4e6	mutex_create	relocated	8	1.000	z3801a-3543	0x104e6
+0x502	mutex_lock	identical	8	1.000	z3801a-3543	0x10502
+0x518	mutex_unlock	identical	8	1.000	z3801a-3543	0x10518
+0x52e	mutex_owner	identical	8	1.000	z3801a-3543	0x1052e
+0x538	idle_count	relocated	8	1.000	z3801a-3543	0x10538
+0x540	clk_do	changed	8	0.980	z3801a-3543	0x10540
+0x5f0	leap_event_schedule_gps	changed	8	1.000	z3801a-3543	0x105ee
+0x658	klok_cancel	relocated	8	1.000	z3801a-3543	0x10786
+0x6c0	klok_find	relocated	8	1.000	z3801a-3543	0x108fe
+0x708	klok_entry_state	relocated	8	1.000	z3801a-3543	0x10946
+0x770	klok_task_create	relocated	8	1.000	z3801a-3543	0x109ae
+0x8ac		new				
+0x8d6	clock_set	changed	8	0.933	z3801a-3543	0x10b00
+0x8f6		new				
+0x90c		new				
+0x922	klok_task	changed	8	0.917	z3801a-3543	0x10b1e
+0x95a	klok_run_due	relocated	3	1.000	z3801a-3543	0x10b62
+0xa08	list_unlink	identical	8	1.000	z3801a-3543	0x10c10
+0xa2c	klok_insert_sorted	relocated	8	1.000	z3801a-3543	0x10c34
+0xa60	list_push	identical	8	1.000	z3801a-3543	0x10c68
+0xade	is_leap_year	identical	8	1.000	z3801a-3543	0x10db6
+0xb0c	days_to_date	relocated	3	1.000	z3801a-3543	0x10e72
+0xbe0	date_to_days	relocated	8	1.000	z3801a-3543	0x10f46
+0xc56	date_to_mjd	relocated	8	1.000	z3801a-3543	0x10fbc
+0xccc	days_in_month	relocated	8	1.000	z3801a-3543	0x11032
+0xd10	date_normalize	identical	8	1.000	z3801a-3543	0x11076
+0xd70	oncore_date_unpack	identical	8	1.000	z3801a-3543	0x110d6
+0xd94	oncore_date_pack	identical	8	1.000	z3801a-3543	0x110fa
+0xdb8	hms_to_seconds	identical	8	1.000	z3801a-3543	0x1111e
+0xdec	time_to_seconds	identical	8	1.000	z3801a-3543	0x11152
+0xe20	seconds_to_hms	identical	8	1.000	z3801a-3543	0x11186
+0xe66	datetime_add	relocated	8	1.000	z3801a-3543	0x11396
+0xef8	datetime_subtract	relocated	8	1.000	z3801a-3543	0x11428
+0xf84	datetime_compare	relocated	8	1.000	z3801a-3543	0x114b4
+0xfca	utc_to_gps	lead	8	0.646	z3801a-3543	0x114fa
+0x1024	gps_to_utc	lead	8	0.677	z3801a-3543	0x11580
+0x107e	leap_opportunity_date	changed	8	0.921	z3801a-3543	0x11606
+0x113c	exception_hook_reset	relocated	8	1.000	z3801a-3543	0x118a8
+0x114a	exception_hook_enable_per_task	relocated	8	1.000	z3801a-3543	0x118b6
+0x1156	exception_hook_set_task	relocated	8	1.000	z3801a-3543	0x118c2
+0x116c	exception_hook_set	relocated	8	1.000	z3801a-3543	0x118d8
+0x1188	exception_hook_clear_task	identical	8	1.000	z3801a-3543	0x118f4
+0x1192	exception_hook_get	relocated	8	1.000	z3801a-3543	0x118fe
+0x11b8	primary_default_exception	identical	8	1.000	z3801a-3543	0x11924
+0x11d6	print_exception	changed	8	0.958	z3801a-3543	0x11942
+0x12b0	exception_name	relocated	6	1.000	z3801a-3543	0x11a2a
+0x12de	m68000_bus_error	relocated	8	1.000	z3801a-3543	0x11a58
+0x12f8	m68000_address_error	relocated	8	1.000	z3801a-3543	0x11a72
+0x1312	m68000_illegal_instruction	relocated	8	1.000	z3801a-3543	0x11a8c
+0x132a	m68000_zero_division	relocated	8	1.000	z3801a-3543	0x11aa4
+0x1342	m68000_chk	relocated	8	1.000	z3801a-3543	0x11abc
+0x135a	m68000_trapcc	relocated	8	1.000	z3801a-3543	0x11ad4
+0x1372	m68000_privilege_violation	relocated	8	1.000	z3801a-3543	0x11aec
+0x138a	m68000_trace	relocated	8	1.000	z3801a-3543	0x11b04
+0x13a2	m68000_line_a	relocated	8	1.000	z3801a-3543	0x11b1c
+0x13ba	m68000_line_f	relocated	8	1.000	z3801a-3543	0x11b34
+0x1808	primary_user_66	lead	7	0.640	z3801a-3543	0x11f82
+0x1844	periodic_interrupt_enable	identical	8	1.000	z3801a-3543	0x12004
+0x1866	qsm_init	identical	8	1.000	z3801a-3543	0x12026
+0x1890	gpt_init	changed	8	0.966	z3801a-3543	0x12050
+0x18e2	int_abs	identical	8	1.000	z3801a-3543	0x120e6
+0x1916	int_clamp	identical	8	1.000	z3801a-3543	0x1211a
+0x1936	crc16_with_sum	identical	8	1.000	z3801a-3543	0x1213a
+0x1996	isqrt16	identical	8	1.000	z3801a-3543	0x1219a
+0x1a02	round_shift_right	identical	8	1.000	z3801a-3543	0x12206
+0x1a38	double_round_to_long	relocated	8	1.000	z3801a-3543	0x1223c
+0x1acc	round_divide	identical	8	1.000	z3801a-3543	0x122d0
+0x1af2	scpi_param_hook_nothing	identical	8	1.000	z3801a-3543	0x12af0
+0x1af4	random_dither	relocated	8	1.000	z3801a-3543	0x12af2
+0x1bb4	start_nothing	identical	8	1.000	z3801a-3543	0x12bb2
+0x1bb6	system_init	lead	8	0.648	z3801a-3543	0x12bb4
+0x1cec	primary_start	changed	8	0.960	z3801a-3543	0x12d6e
+0x1d3a	pps_interrupt	lead	7	0.537	z3801a-3543	0x12db6
+0x1da0	pps_init	relocated	7	1.000	z3801a-3543	0x12e24
+0x1de8	pps_interrupt_stop	relocated	8	1.000	z3801a-3543	0x12e6c
+0x1e1a		new				
+0x1e30	pps_wait_time	relocated	8	1.000	z3801a-3543	0x12e9e
+0x1ec2	console_halt_hook	changed	8	0.783	z3801a-3543	0x12f50
+0x1ee4	console_init	changed	8	0.919	z3801a-3543	0x12faa
+0x1f7c	root_task	changed	8	0.832	z3801a-3543	0x1304a
+0x20f0		new				
+0x2120	stack_measure	identical	8	1.000	z3801a-3543	0x1321a
+0x215e	stack_fill	identical	8	1.000	z3801a-3543	0x13258
+0x21be	region_find_segment	identical	8	1.000	z3801a-3543	0x132b8
+0x21e0	stack_usage	identical	8	1.000	z3801a-3543	0x132da
+0x21fa	stack_usage_report	relocated	8	1.000	z3801a-3543	0x132f4
+0x226e	enter_supervisor_mode	identical	8	1.000	z3801a-3543	0x13368
+0x227e	set_interrupt_mask	identical	8	1.000	z3801a-3543	0x13378
+0x22a4	task_set_priority	relocated	8	1.000	z3801a-3543	0x1339e
+0x22e8	float_absolute_on_stack	identical	8	1.000	z3801a-3543	0x133e2
+0x22f8	double_abs	identical	8	1.000	z3801a-3543	0x133f2
+0x230c	rotate_left	identical	8	1.000	z3801a-3543	0x13406
+0x2320	primary_trap_7	identical	8	1.000	z3801a-3543	0x1341a
+0x2328	enter_supervisor	identical	8	1.000	z3801a-3543	0x13422
+0x232e	busy_wait	identical	8	1.000	z3801a-3543	0x13428
+0x234e	sleep_seconds	relocated	8	1.000	z3801a-3543	0x13448
+0x23ae		new				
+0x248c	selftest_init	lead	3	0.667	z3801a-3543	0x1810c
+0x2504	primary_user_86	changed	8	0.875	z3801a-3543	0x13dec
+0x254e	float_exception_report	relocated	8	1.000	z3801a-3543	0x13e36
+0x28e8	primary_spurious_interrupt	identical	8	1.000	z3801a-3543	0x141d0
+0x28ea	primary_reset	changed	4	0.765	58503a-3704	0x14534
+0x2aa0	program_exit	relocated	8	1.000	z3801a-3543	0x146b0
+0x2ab4	program_end_report	relocated	8	1.000	z3801a-3543	0x146c4
+0x2ba6	primary_trap_3	identical	8	1.000	z3801a-3543	0x147b6
+0x2baa	primary_trap_4	relocated	8	1.000	z3801a-3543	0x147ba
+0x2bae	primary_trap_6	relocated	8	1.000	z3801a-3543	0x147be
+0x2bb2	primary_trap_5	relocated	8	1.000	z3801a-3543	0x147c2
+0x2c1e	kernel_dispatch_service	changed	8	1.000	z3801a-3543	0x1482e
+0x2d0a	kernel_dispatch_io	relocated	8	1.000	z3801a-3543	0x14912
+0x2d64	kernel_io_return	identical	8	1.000	z3801a-3543	0x1496c
+0x2d7a	kernel_switch_task	changed	8	1.000	z3801a-3543	0x14982
+0x2dc6	kernel_process_ticks	relocated	8	1.000	z3801a-3543	0x149ce
+0x2ea2	kernel_service_0	relocated	8	1.000	z3801a-3543	0x14aaa
+0x2eac	kernel_create	relocated	8	1.000	z3801a-3543	0x14ab4
+0x2fa0	kernel_start	relocated	8	1.000	z3801a-3543	0x14ba8
+0x2fd2	kernel_ident	identical	8	1.000	z3801a-3543	0x14bda
+0x2ff8	kernel_delete	changed	8	1.000	z3801a-3543	0x14c00
+0x3104	kernel_suspend	relocated	8	1.000	z3801a-3543	0x14d0c
+0x3138	kernel_resume	changed	8	1.000	z3801a-3543	0x14d40
+0x317a	kernel_priority	relocated	8	1.000	z3801a-3543	0x14d82
+0x31da	kernel_allocate_segment	identical	8	1.000	z3801a-3543	0x14de2
+0x31dc	kernel_allocate_for_task	relocated	8	1.000	z3801a-3543	0x14de4
+0x3230	kernel_free_segment	identical	8	1.000	z3801a-3543	0x14e38
+0x3232	kernel_free_for_task	relocated	8	1.000	z3801a-3543	0x14e3a
+0x3368	kernel_allocate	identical	8	1.000	z3801a-3543	0x14f70
+0x339c	kernel_region_allocate	identical	8	1.000	z3801a-3543	0x14fa4
+0x3424	kernel_assign_segment	identical	8	1.000	z3801a-3543	0x1502c
+0x342a	kernel_reclaim_segment	relocated	8	1.000	z3801a-3543	0x15032
+0x347a	kernel_service_none	identical	8	1.000	z3801a-3543	0x15082
+0x347e	kernel_create_x	identical	8	1.000	z3801a-3543	0x15086
+0x34e0	kernel_service_21	changed	8	1.000	z3801a-3543	0x150e8
+0x3536	kernel_delete_x	relocated	8	1.000	z3801a-3543	0x1513e
+0x35ae	kernel_broadcast_x	changed	8	1.000	z3801a-3543	0x151b6
+0x3692	kernel_jam_x	identical	8	1.000	z3801a-3543	0x1529a
+0x369c	kernel_send_x	identical	8	1.000	z3801a-3543	0x152a4
+0x369e	kernel_send_for_task	changed	8	1.000	z3801a-3543	0x152a6
+0x37ac	kernel_copy_message	identical	8	1.000	z3801a-3543	0x153b4
+0x37d6	kernel_request_x	changed	8	1.000	z3801a-3543	0x153de
+0x38e2	kernel_signal_task	changed	8	0.938	z3801a-3543	0x154f8
+0x395a	kernel_get_v	identical	8	1.000	z3801a-3543	0x15562
+0x395c	kernel_wait_v	relocated	8	1.000	z3801a-3543	0x15564
+0x39da	kernel_mode	identical	8	1.000	z3801a-3543	0x155e2
+0x39f6	kernel_supervisor	identical	8	1.000	z3801a-3543	0x155fe
+0x3a04	kernel_pause	relocated	8	1.000	z3801a-3543	0x1560c
+0x3a2e	kernel_announce_tick	changed	8	0.723	z3801a-3543	0x15636
+0x3a74		new				
+0x3a84	kernel_get_time	changed	8	1.000	z3801a-3543	0x1567c
+0x3aae	kernel_set_time	changed	8	1.000	z3801a-3543	0x156a6
+0x3b20	kernel_create_partition	identical	8	1.000	z3801a-3543	0x15718
+0x3b60	kernel_delete_partition	identical	8	1.000	z3801a-3543	0x15758
+0x3b86	kernel_get_block	identical	8	1.000	z3801a-3543	0x1577e
+0x3bb2	kernel_return_block	identical	8	1.000	z3801a-3543	0x157aa
+0x3bd0	kernel_advance_date	identical	8	1.000	z3801a-3543	0x157c8
+0x3c20	kernel_set_leap_year	identical	8	1.000	z3801a-3543	0x15818
+0x3c4a	kernel_check_task	identical	8	1.000	z3801a-3543	0x15842
+0x3c7c	kernel_check_exchange	identical	8	1.000	z3801a-3543	0x15874
+0x3ca6	kernel_check_segment	identical	8	1.000	z3801a-3543	0x1589e
+0x3cba	kernel_timer_cancel	identical	8	1.000	z3801a-3543	0x158b2
+0x3cc0	kernel_timer_unlink	identical	8	1.000	z3801a-3543	0x158b8
+0x3cee	kernel_timer_insert	identical	8	1.000	z3801a-3543	0x158e6
+0x3d5c	kernel_make_ready	identical	8	1.000	z3801a-3543	0x15954
+0x3d64	kernel_ready_insert	identical	8	1.000	z3801a-3543	0x1595c
+0x3da6	kernel_queue_remove	identical	8	1.000	z3801a-3543	0x1599e
+0x3dba	kernel_init	changed	8	0.903	z3801a-3543	0x159e0
+0x3fd6	kernel_halt	identical	8	1.000	z3801a-3543	0x15bcc
+0x3fe0	kernel_region_init	identical	8	1.000	z3801a-3543	0x15bd6
+0x4096	kernel_idle_task	identical	8	1.000	z3801a-3543	0x15c8c
+0x409c	kernel_return_from_interrupt	changed	8	1.000	z3801a-3543	0x15c92
+0x417e	task_name	relocated	8	1.000	z3801a-3543	0x15da8
+0x41bc	object_name	relocated	8	1.000	z3801a-3543	0x15de6
+0x41f6	os_report_exchange	changed	8	0.986	z3801a-3543	0x15e20
+0x42d6	task_status_name	relocated	8	1.000	z3801a-3543	0x15efe
+0x4360	os_report_region_line	changed	8	0.897	z3801a-3543	0x15f88
+0x4392	region_segment_containing	identical	8	1.000	z3801a-3543	0x15fba
+0x43b4	os_report_process	changed	8	0.994	z3801a-3543	0x15fdc
+0x45d4	timer_ticks_until	relocated	8	1.000	z3801a-3543	0x161fa
+0x4622	task_table_build	relocated	8	1.000	z3801a-3543	0x16248
+0x46ec	os_report_process_summary	changed	8	0.941	z3801a-3543	0x16312
+0x4740	os_report_exchanges	changed	8	0.920	z3801a-3543	0x16366
+0x478e	os_report_exchange_summary	changed	8	0.935	z3801a-3543	0x163b8
+0x480e	ready_queue_position	relocated	8	1.000	z3801a-3543	0x16438
+0x4838	os_report_processes	changed	8	0.972	z3801a-3543	0x16462
+0x4904	os_report_regions	changed	8	0.993	z3801a-3543	0x16530
+0x4ad8	exchange_id_valid	relocated	8	1.000	z3801a-3543	0x16702
+0x4afe	task_id_valid	relocated	8	1.000	z3801a-3543	0x16728
+0x4b2a		new				
+0x4bb0		new				
+0x4bfe		new				
+0x4c4c	os_process_report	changed	8	0.872	z3801a-3543	0x16754
+0x4cb8	os_memory_report	changed	8	0.940	z3801a-3543	0x167d6
+0x4d96	task_stack_info	relocated	8	1.000	z3801a-3543	0x168be
+0x4e24	task_stack_report	changed	8	0.969	z3801a-3543	0x1694c
+0x5040	psos_debug_output	relocated	8	1.000	z3801a-3543	0x16b62
+0x509c	tick_account	relocated	8	1.000	z3801a-3543	0x16bbe
+0x50cc	task_count_tick	relocated	8	1.000	z3801a-3543	0x16bee
+0x5104	psos_call	identical	8	1.000	z3801a-3543	0x16c26
+0x511c	psos_io_call	identical	8	1.000	z3801a-3543	0x16c3e
+0x5136	psos_pack_name	identical	8	1.000	z3801a-3543	0x16c58
+0x514e	psos_version	identical	8	1.000	z3801a-3543	0x16c70
+0x515a	psos_create	identical	8	1.000	z3801a-3543	0x16c7c
+0x5194	psos_start	identical	8	1.000	z3801a-3543	0x16cb6
+0x51b0	psos_ident	identical	8	1.000	z3801a-3543	0x16cd2
+0x51de	psos_my_pid	identical	8	1.000	z3801a-3543	0x16d00
+0x51ee	psos_delete	identical	8	1.000	z3801a-3543	0x16d10
+0x5206	psos_suspend	identical	8	1.000	z3801a-3543	0x16d28
+0x521e	psos_resume	identical	8	1.000	z3801a-3543	0x16d40
+0x5236	psos_priority	identical	8	1.000	z3801a-3543	0x16d58
+0x525c	psos_pause	identical	8	1.000	z3801a-3543	0x16d7e
+0x5274	psos_mode	identical	8	1.000	z3801a-3543	0x16d96
+0x529a	psos_supervisor	identical	8	1.000	z3801a-3543	0x16dbc
+0x52a6	psos_service_8	identical	8	1.000	z3801a-3543	0x16dc8
+0x52da	psos_free_segment	identical	8	1.000	z3801a-3543	0x16dfc
+0x52f2	psos_assign_segment	identical	8	1.000	z3801a-3543	0x16e14
+0x530e	psos_reclaim_segment	identical	8	1.000	z3801a-3543	0x16e30
+0x532a	psos_create_partition	identical	8	1.000	z3801a-3543	0x16e4c
+0x5354	psos_delete_partition	identical	8	1.000	z3801a-3543	0x16e76
+0x5370	psos_get_block	identical	8	1.000	z3801a-3543	0x16e92
+0x5398	psos_return_block	identical	8	1.000	z3801a-3543	0x16eba
+0x53b4	psos_create_x	identical	8	1.000	z3801a-3543	0x16ed6
+0x53e4	psos_service_21	identical	8	1.000	z3801a-3543	0x16f06
+0x5420	psos_delete_x	identical	8	1.000	z3801a-3543	0x16f42
+0x5438	psos_send_x	identical	8	1.000	z3801a-3543	0x16f5a
+0x5454	psos_jam_x	identical	8	1.000	z3801a-3543	0x16f76
+0x5470	psos_broadcast_x	identical	8	1.000	z3801a-3543	0x16f92
+0x54aa	psos_request_x	identical	8	1.000	z3801a-3543	0x16fcc
+0x54ce	psos_signal_v	identical	8	1.000	z3801a-3543	0x16ff0
+0x54ea	psos_wait_v	identical	8	1.000	z3801a-3543	0x1700c
+0x5518	psos_get_v	identical	8	1.000	z3801a-3543	0x1703a
+0x5542	psos_announce_tick	identical	8	1.000	z3801a-3543	0x17064
+0x5556		new				
+0x556a	psos_get_time	relocated	8	1.000	z3801a-3543	0x17078
+0x55a0	psos_set_time	relocated	8	1.000	z3801a-3543	0x170ae
+0x55c4	psos_io_init	relocated	8	1.000	z3801a-3543	0x170d2
+0x55dc	psos_io_open	relocated	8	1.000	z3801a-3543	0x170ea
+0x55f8	psos_io_close	relocated	8	1.000	z3801a-3543	0x17106
+0x5610	psos_io_read	relocated	8	1.000	z3801a-3543	0x1711e
+0x5642	psos_io_write	relocated	8	1.000	z3801a-3543	0x17150
+0x5674	psos_io_control	relocated	8	1.000	z3801a-3543	0x17182
+0x56a0		new				
+0x5820		new				
+0x5838		new				
+0x58bc		new				
+0x5916	rom_lane_checksum	identical	8	1.000	z3801a-3543	0x17458
+0x5972	selftest_run_all	relocated	8	1.000	z3801a-3543	0x174b4
+0x5992	selftest_run_all_counted	relocated	8	1.000	z3801a-3543	0x174d4
+0x59c0	selftest_summary	changed	8	0.904	z3801a-3543	0x17502
+0x5a42	selftest_all	relocated	8	1.000	z3801a-3543	0x1759a
+0x5a90		new				
+0x5ac2	selftest_interpolator	relocated	7	1.000	z3801a-3543	0x175e8
+0x5b28	selftest_qspi	changed	8	1.000	z3801a-3543	0x1789e
+0x5bd0	selftest_ram	relocated	8	1.000	z3801a-3543	0x176b4
+0x5cba	selftest_cpu	relocated	8	1.000	z3801a-3543	0x1779e
+0x5d3a	selftest_eeprom	relocated	8	1.000	z3801a-3543	0x1781e
+0x5dba	selftest_uart	changed	2	0.769	z3801a-3543	0x179c6
+0x5e4e		new				
+0x5ece	selftest_lamps	relocated	8	1.000	z3801a-3543	0x179ac
+0x5ee8	selftest_internal_reference	relocated	7	1.000	z3801a-3543	0x1764e
+0x5f4e	selftest_fpga	relocated	7	1.000	z3801a-3543	0x17946
+0x5fb4	selftest_power	relocated	2	1.000	z3801a-3543	0x17c34
+0x6048		new				
+0x6058	selftest_interpolator_calibration	relocated	5	1.000	58503a-3704	0x18114
+0x61f6	selftest_begin	relocated	8	1.000	z3801a-3543	0x17fcc
+0x61fe	selftest_may_report	relocated	8	1.000	z3801a-3543	0x17fdc
+0x6216	selftest_execute	changed	8	0.947	z3801a-3543	0x17ff4
+0x6250	debug_is_enabled	relocated	8	1.000	z3801a-3543	0x1803c
+0x6258	selftest_report_fail	relocated	8	1.000	z3801a-3543	0x18044
+0x62b2	format_binary	identical	8	1.000	z3801a-3543	0x1809e
+0x62ea	selftest_aborted	relocated	8	1.000	z3801a-3543	0x180d6
+0x62f6	ocxo_warm	identical	1	1.000	z3805a-1.01.03	0x235e8
+0x62fa	selftest_delay	relocated	8	1.000	z3801a-3543	0x180e6
+0x6320		new				
+0x6348	selftest_abort_wait	relocated	8	1.000	z3801a-3543	0x18122
+0x63d2	shift_right_36	identical	7	1.000	z3801a-3543	0x18474
+0x6410	qspi_hex_dac_test	relocated	7	1.000	z3801a-3543	0x184b2
+0x64f6	qspi_adc_test	relocated	3	1.000	z3801a-3543	0x18598
+0x657e	fpga_load_test	relocated	8	1.000	z3801a-3543	0x18620
+0x65c4	qspi_tests_run	lead	1	0.556	z3817a-3752	0x2891a
+0x65f4		new				
+0x65fc	selftest_run	changed	7	0.850	z3801a-3543	0x1877c
+0x67bc	lamp_test	changed	3	0.958	z3801a-3543	0x181f6
+0x6808		new				
+0x6810		new				
+0x6812	supplies_test	relocated	2	1.000	z3801a-3543	0x1824e
+0x68ae		new				
+0x6922		new				
+0x6982	ram_pattern_test_locked	changed	8	0.870	z3801a-3543	0x18950
+0x69a4		new				
+0x69c2		new				
+0x69de		new				
+0x6a3a		new				
+0x6a9a		new				
+0x6abe		new				
+0x6aee	selftest_nv_slot	relocated	8	1.000	z3801a-3543	0x1897c
+0x6b08		new				
+0x6b30	selftest_fpga_with_lamp	lead	6	0.571	58503a-3704	0x18e2c
+0x6b36	selftest_cpu_result	relocated	2	1.000	z3801a-3543	0x182ea
+0x6b40		new				
+0x6b4e	selftest_ram_result	relocated	2	1.000	z3801a-3543	0x182f4
+0x6b58		new				
+0x6b66	selftest_eeprom_result	relocated	2	1.000	z3801a-3543	0x182fe
+0x6b70		new				
+0x6ba0	lamp_test_command	changed	5	0.857	58503a-3704	0x18ea6
+0x6bb0	selftest_uart_with_lamp	lead	5	0.533	z3801a-3543	0x18a52
+0x6bc6		new				
+0x6bce		new				
+0x6bdc		new				
+0x6bf0		new				
+0x6bfe		new				
+0x6c08		new				
+0x6c0c		new				
+0x6c16	selftest_print_failure	changed	2	0.729	z3801a-3543	0x18308
+0x6e48	console_exception_hook	relocated	8	1.000	z3801a-3543	0x18b6a
+0x6ebc	forth_abort	identical	8	1.000	z3801a-3543	0x18bde
+0x6ef4	forth_interpret	relocated	8	1.000	z3801a-3543	0x18c16
+0x6f4e	forth_parse_number	identical	8	1.000	z3801a-3543	0x18c70
+0x6fb2	forth_find	identical	8	1.000	z3801a-3543	0x18cd4
+0x6ffe	forth_align	identical	8	1.000	z3801a-3543	0x18d20
+0x700a	forth_digit	identical	8	1.000	z3801a-3543	0x18d2c
+0x7028	forth_is_space	identical	8	1.000	z3801a-3543	0x18d4a
+0x7052	forth_skip_spaces	identical	8	1.000	z3801a-3543	0x18d74
+0x707c	forth_build_prompt	relocated	8	1.000	z3801a-3543	0x18d9e
+0x70ce	forth_read_line	identical	8	1.000	z3801a-3543	0x18df0
+0x70f4	forth_parse_word	identical	8	1.000	z3801a-3543	0x18e16
+0x7110	forth_refill	relocated	8	1.000	z3801a-3543	0x18e32
+0x7136	forth_print_string	identical	8	1.000	z3801a-3543	0x18e58
+0x7154	forth_input_buffer	relocated	8	1.000	z3801a-3543	0x18e76
+0x7168	forth_over	identical	8	1.000	z3801a-3543	0x18e8a
+0x716e	forth_abs	identical	8	1.000	z3801a-3543	0x18e90
+0x7176	forth_max	identical	8	1.000	z3801a-3543	0x18e98
+0x7180	forth_min	identical	8	1.000	z3801a-3543	0x18ea2
+0x718a	forth_fetch	identical	8	1.000	z3801a-3543	0x18eac
+0x7190	forth_store	identical	8	1.000	z3801a-3543	0x18eb2
+0x7196	forth_w_fetch	identical	8	1.000	z3801a-3543	0x18eb8
+0x71a0	forth_w_store	identical	8	1.000	z3801a-3543	0x18ec2
+0x71a8	forth_c_fetch	identical	8	1.000	z3801a-3543	0x18eca
+0x71b2	forth_c_store	identical	8	1.000	z3801a-3543	0x18ed4
+0x71ba	forth_negate	identical	8	1.000	z3801a-3543	0x18edc
+0x71be	forth_here	identical	8	1.000	z3801a-3543	0x18ee0
+0x71c8	forth_greater_r	identical	8	1.000	z3801a-3543	0x18eea
+0x71d6	forth_r_greater	identical	8	1.000	z3801a-3543	0x18ef8
+0x71e0	forth_fill	identical	8	1.000	z3801a-3543	0x18f02
+0x71f2	forth_pick	identical	8	1.000	z3801a-3543	0x18f14
+0x71fc	forth_comma	identical	8	1.000	z3801a-3543	0x18f1e
+0x7200	forth_w_comma	identical	8	1.000	z3801a-3543	0x18f22
+0x7206	forth_c_comma	identical	8	1.000	z3801a-3543	0x18f28
+0x720c	forth_rot	identical	8	1.000	z3801a-3543	0x18f2e
+0x721a	forth_minus_rot	identical	8	1.000	z3801a-3543	0x18f3c
+0x7228	forth_allot	identical	8	1.000	z3801a-3543	0x18f4a
+0x722c	forth_swap	identical	8	1.000	z3801a-3543	0x18f4e
+0x7238	forth_dup	identical	8	1.000	z3801a-3543	0x18f5a
+0x723c	forth_2dup	identical	8	1.000	z3801a-3543	0x18f5e
+0x7248	forth_2swap	identical	8	1.000	z3801a-3543	0x18f6a
+0x725a	forth_paren	identical	8	1.000	z3801a-3543	0x18f7c
+0x7272	forth_halt	relocated	8	1.000	z3801a-3543	0x18f94
+0x7282	forth_false	identical	8	1.000	z3801a-3543	0x18fa4
+0x7286	forth_true	identical	8	1.000	z3801a-3543	0x18fa8
+0x728e	forth_or	identical	8	1.000	z3801a-3543	0x18fb0
+0x7294	forth_and	identical	8	1.000	z3801a-3543	0x18fb6
+0x729a	forth_not	identical	8	1.000	z3801a-3543	0x18fbc
+0x729e	forth_xor	identical	8	1.000	z3801a-3543	0x18fc0
+0x72a4	forth_equal	identical	8	1.000	z3801a-3543	0x18fc6
+0x72b6	forth_greater	identical	8	1.000	z3801a-3543	0x18fd8
+0x72be	forth_less	identical	8	1.000	z3801a-3543	0x18fe0
+0x72c6	forth_0_less	identical	8	1.000	z3801a-3543	0x18fe8
+0x72cc	forth_0_equal	identical	8	1.000	z3801a-3543	0x18fee
+0x72d2	forth_0_greater	identical	8	1.000	z3801a-3543	0x18ff4
+0x72da	forth_query_dup	identical	8	1.000	z3801a-3543	0x18ffc
+0x72e2	forth_cmove	identical	8	1.000	z3801a-3543	0x19004
+0x72f4	forth_cmove_greater	identical	8	1.000	z3801a-3543	0x19016
+0x730a	forth_2drop	identical	8	1.000	z3801a-3543	0x1902c
+0x730e	forth_drop	identical	8	1.000	z3801a-3543	0x19030
+0x7312	forth_depth	identical	8	1.000	z3801a-3543	0x19034
+0x731e	forth_compile_code	identical	8	1.000	z3801a-3543	0x19040
+0x7334	forth_resolve_branch	identical	8	1.000	z3801a-3543	0x19056
+0x7346	forth_resolve_forward	identical	8	1.000	z3801a-3543	0x19068
+0x735e	forth_check_pairs	relocated	8	1.000	z3801a-3543	0x19080
+0x7374	forth_unlink_latest	identical	8	1.000	z3801a-3543	0x19096
+0x7424	forth_do	relocated	8	1.000	z3801a-3543	0x19146
+0x743a	forth_query_do	relocated	8	1.000	z3801a-3543	0x1915c
+0x746e	forth_plus_loop	relocated	8	1.000	z3801a-3543	0x19190
+0x748a	forth_loop	relocated	8	1.000	z3801a-3543	0x191ac
+0x74cc	forth_if	relocated	8	1.000	z3801a-3543	0x191ee
+0x74ea	forth_else	relocated	8	1.000	z3801a-3543	0x1920c
+0x7526	forth_endif	relocated	8	1.000	z3801a-3543	0x19248
+0x7546	forth_begin	relocated	8	1.000	z3801a-3543	0x19268
+0x755a	forth_while	relocated	8	1.000	z3801a-3543	0x1927c
+0x758a	forth_repeat	relocated	8	1.000	z3801a-3543	0x192ac
+0x75bc	forth_again	relocated	8	1.000	z3801a-3543	0x192de
+0x75e6	forth_until	relocated	8	1.000	z3801a-3543	0x19308
+0x7606	forth_leave	identical	8	1.000	z3801a-3543	0x19328
+0x760c	forth_k	identical	8	1.000	z3801a-3543	0x1932e
+0x7612	forth_j	identical	8	1.000	z3801a-3543	0x19334
+0x7618	forth_i	identical	8	1.000	z3801a-3543	0x1933a
+0x761e	forth_colon	changed	8	1.000	z3801a-3543	0x19340
+0x7638	forth_semicolon	relocated	8	1.000	z3801a-3543	0x1935a
+0x766e	forth_parse_create_header	identical	8	1.000	z3801a-3543	0x19390
+0x7672	forth_create_header	identical	8	1.000	z3801a-3543	0x19394
+0x769e	forth_variable	identical	8	1.000	z3801a-3543	0x193c0
+0x76be	forth_create	identical	8	1.000	z3801a-3543	0x193e0
+0x76dc	forth_constant	identical	8	1.000	z3801a-3543	0x193fe
+0x76e6	forth_compile_constant	identical	8	1.000	z3801a-3543	0x19408
+0x76f6	forth_literal	identical	8	1.000	z3801a-3543	0x19418
+0x7720	forth_mod	identical	8	1.000	z3801a-3543	0x19442
+0x7730	forth_slash_mod	identical	8	1.000	z3801a-3543	0x19452
+0x7742	forth_star_slash_mod	identical	8	1.000	z3801a-3543	0x19464
+0x775a	forth_star_slash	identical	8	1.000	z3801a-3543	0x1947c
+0x7770	forth_slash	relocated	8	1.000	z3801a-3543	0x19492
+0x779a	forth_star	identical	8	1.000	z3801a-3543	0x194bc
+0x77c0	forth_multiply	identical	8	1.000	z3801a-3543	0x194e2
+0x77e0	forth_divide_signed	identical	8	1.000	z3801a-3543	0x19502
+0x780e	forth_divide_unsigned	identical	8	1.000	z3801a-3543	0x19530
+0x7832	forth_divide_short	identical	8	1.000	z3801a-3543	0x19554
+0x785a	forth_minus	identical	8	1.000	z3801a-3543	0x1957c
+0x7860	forth_plus	identical	8	1.000	z3801a-3543	0x19582
+0x7866	forth_plus_store	identical	8	1.000	z3801a-3543	0x19588
+0x786e	forth_1_plus	identical	8	1.000	z3801a-3543	0x19590
+0x7872	forth_1_minus	identical	8	1.000	z3801a-3543	0x19594
+0x7876	forth_2_plus	identical	8	1.000	z3801a-3543	0x19598
+0x787a	forth_2_minus	identical	8	1.000	z3801a-3543	0x1959c
+0x787e	forth_2_slash	identical	8	1.000	z3801a-3543	0x195a0
+0x7886	forth_2_star	identical	8	1.000	z3801a-3543	0x195a8
+0x788e	forth_less_less	identical	8	1.000	z3801a-3543	0x195b0
+0x7898	forth_greater_greater	identical	8	1.000	z3801a-3543	0x195ba
+0x78a2	forth_emit	identical	8	1.000	z3801a-3543	0x195c4
+0x78b6	forth_space	identical	8	1.000	z3801a-3543	0x195d8
+0x78ba	forth_spaces	identical	8	1.000	z3801a-3543	0x195dc
+0x78d8	forth_cr	relocated	8	1.000	z3801a-3543	0x195fa
+0x78e4	forth_dot_quote	relocated	8	1.000	z3801a-3543	0x19606
+0x792e	forth_paren_dot_quote_close_paren	identical	8	1.000	z3801a-3543	0x19650
+0x7940	forth_digit_char	identical	8	1.000	z3801a-3543	0x19662
+0x7952	forth_print_number	identical	8	1.000	z3801a-3543	0x19674
+0x7964	forth_u_dot	identical	8	1.000	z3801a-3543	0x19686
+0x7980	forth_u_dot_x	identical	8	1.000	z3801a-3543	0x196a2
+0x79aa	forth_dot	identical	8	1.000	z3801a-3543	0x196cc
+0x79d4	forth_dot_s	relocated	8	1.000	z3801a-3543	0x196f6
+0x7b7e	forth_sin	relocated	8	1.000	z3801a-3543	0x198a0
+0x7bd6	forth_cos	identical	8	1.000	z3801a-3543	0x198f8
+0x7be2	forth_decimal	identical	8	1.000	z3801a-3543	0x19904
+0x7bec	forth_hex	identical	8	1.000	z3801a-3543	0x1990e
+0x7bf6	forth_base	identical	8	1.000	z3801a-3543	0x19918
+0x7bfe	forth_state	identical	8	1.000	z3801a-3543	0x19920
+0x7c08	forth_tick	identical	8	1.000	z3801a-3543	0x1992a
+0x7c1e	forth_bracket_tick_close_bracket	identical	8	1.000	z3801a-3543	0x19940
+0x7c38	forth_bracket	identical	8	1.000	z3801a-3543	0x1995a
+0x7c3e	forth_close_bracket	identical	8	1.000	z3801a-3543	0x19960
+0x7c54	forth_forget	relocated	8	1.000	z3801a-3543	0x19976
+0x7c86	forth_startup	relocated	8	1.000	z3801a-3543	0x199a8
+0x7ca2	forth_words	relocated	8	1.000	z3801a-3543	0x199c4
+0x7d14	forth_root	relocated	8	1.000	z3801a-3543	0x19a36
+0x7d1c	forth_my_pid	identical	8	1.000	z3801a-3543	0x19a3e
+0x7d2c	forth_query_caret_C	identical	8	1.000	z3801a-3543	0x19a4e
+0x7d44	forth_expect	identical	8	1.000	z3801a-3543	0x19a66
+0x7d5a	forth_type	identical	8	1.000	z3801a-3543	0x19a7c
+0x7d62	forth_word	identical	8	1.000	z3801a-3543	0x19a84
+0x7d94	forth_count	identical	8	1.000	z3801a-3543	0x19ab6
+0x7da8	forth_tib	identical	8	1.000	z3801a-3543	0x19aca
+0x7dae	forth_pad	identical	8	1.000	z3801a-3543	0x19ad0
+0x7dd6	forth_does_greater	relocated	8	1.000	z3801a-3543	0x19af8
+0x7de2	forth_recurse	identical	8	1.000	z3801a-3543	0x19b04
+0x7df4	forth_immediate	identical	8	1.000	z3801a-3543	0x19b16
+0x7e06	forth_fence	identical	8	1.000	z3801a-3543	0x19b28
+0x7e0e	forth_unfence	relocated	8	1.000	z3801a-3543	0x19b30
+0x7e18	forth_number	identical	8	1.000	z3801a-3543	0x19b3a
+0x7e32	forth_0x	identical	8	1.000	z3801a-3543	0x19b54
+0x7e6e	forth_execute	identical	8	1.000	z3801a-3543	0x19b90
+0x7e76	forth_watch	relocated	8	1.000	z3801a-3543	0x19b98
+0x7eb6	forth_psos_call	relocated	8	1.000	z3801a-3543	0x19bd8
+0x7f28	forth_spawned_task	identical	8	1.000	z3801a-3543	0x19c4a
+0x7f8c	forth_spawn	relocated	8	1.000	z3801a-3543	0x19cae
+0x8002	forth_pack_name	identical	8	1.000	z3801a-3543	0x19d24
+0x8022	forth_space_if_zero	identical	8	1.000	z3801a-3543	0x19d44
+0x803c	forth_ver	relocated	8	1.000	z3801a-3543	0x19d5e
+0x8072	forth_ident	identical	8	1.000	z3801a-3543	0x19d94
+0x8086	forth_delete	identical	8	1.000	z3801a-3543	0x19da8
+0x8094	forth_suspend	identical	8	1.000	z3801a-3543	0x19db6
+0x80a2	forth_resume	identical	8	1.000	z3801a-3543	0x19dc4
+0x80b0	forth_priority	identical	8	1.000	z3801a-3543	0x19dd2
+0x80c8	forth_jam_x	identical	8	1.000	z3801a-3543	0x19dea
+0x80de	forth_create_x	identical	8	1.000	z3801a-3543	0x19e00
+0x8104	forth_delete_x	identical	8	1.000	z3801a-3543	0x19e26
+0x8114	forth_send_x	identical	8	1.000	z3801a-3543	0x19e36
+0x812a	forth_request_x	identical	8	1.000	z3801a-3543	0x19e4c
+0x8144	forth_signal_v	identical	8	1.000	z3801a-3543	0x19e66
+0x815c	forth_wait_v	identical	8	1.000	z3801a-3543	0x19e7e
+0x8172	forth_get_v	identical	8	1.000	z3801a-3543	0x19e94
+0x8180	forth_pause	identical	8	1.000	z3801a-3543	0x19ea2
+0x8188	forth_mode	identical	8	1.000	z3801a-3543	0x19eaa
+0x819a	forth_psos_io_call	identical	8	1.000	z3801a-3543	0x19ebc
+0x8204	forth_dev_init	identical	8	1.000	z3801a-3543	0x19f26
+0x820c	forth_dev_open	identical	8	1.000	z3801a-3543	0x19f2e
+0x8214	forth_dev_close	identical	8	1.000	z3801a-3543	0x19f36
+0x821c	forth_dev_read	identical	8	1.000	z3801a-3543	0x19f3e
+0x8236	forth_dev_write	identical	8	1.000	z3801a-3543	0x19f58
+0x8250	forth_dev_ctrl	identical	8	1.000	z3801a-3543	0x19f72
+0x825e	forth_store_iodev	identical	8	1.000	z3801a-3543	0x19f80
+0x8d06	forth_user	relocated	8	1.000	z3801a-3543	0x1aa28
+0x8d0e	pforth_dictionary_init	relocated	8	1.000	z3801a-3543	0x1aa30
+0x8d70	pforth_define_word	relocated	8	1.000	z3801a-3543	0x1aa92
+0x8e1c	pforth_link_word	relocated	8	1.000	z3801a-3543	0x1ab3e
+0x8e2c	console_set_halt_hook	relocated	8	1.000	z3801a-3543	0x1ab4e
+0x8e36	console_set_device	relocated	8	1.000	z3801a-3543	0x1ab58
+0x8e42	console_task_create	relocated	8	1.000	z3801a-3543	0x1ab64
+0x8ec2	console_task	relocated	8	1.000	z3801a-3543	0x1abe4
+0x8f66	string_device_open	identical	8	1.000	z3801a-3543	0x1ac88
+0x8f6a	string_device_init	relocated	8	1.000	z3801a-3543	0x1ac8c
+0x8f74	string_device_control	relocated	8	1.000	z3801a-3543	0x1ac96
+0x8f7e	console_read_from_string	relocated	8	1.000	z3801a-3543	0x1aca0
+0x8fbc	diag_adc_read	relocated	2	1.000	z3801a-3543	0x1acde
+0x8fee	diag_adc_temp	relocated	2	1.000	z3801a-3543	0x1ad10
+0x9010	diag_adc_5v	relocated	2	1.000	z3801a-3543	0x1ad32
+0x9032	diag_adc_p15v	relocated	2	1.000	z3801a-3543	0x1ad54
+0x9054	diag_adc_m15v	relocated	2	1.000	z3801a-3543	0x1ad76
+0x9076	diag_adc_oven	relocated	2	1.000	z3801a-3543	0x1ad98
+0x9098	diag_adc_doven	relocated	2	1.000	z3801a-3543	0x1adba
+0x90ba	diag_pr_adc_avg	changed	2	0.933	z3801a-3543	0x1adfe
+0x9178	diag_run_diag	word				
+0x9182	diag_efc_write	relocated	8	1.000	z3801a-3543	0x1af8a
+0x9192	diag_hdac_write	relocated	7	1.000	z3801a-3543	0x1af9a
+0x91a8	diag_hdac_all	relocated	7	1.000	z3801a-3543	0x1afb0
+0x91d8	diag_clk_synch	relocated	8	1.000	z3801a-3543	0x1afe0
+0x91ec	diag_prog_freq_out	word				
+0x920e	diag_delay_freq_out	word				
+0x923c	diag_johann	word				
+0x9248	diag_get_t	word				
+0x92aa	diag_set_t	word				
+0x92c2	diag_print_stat	relocated	8	1.000	z3801a-3543	0x1b20c
+0x92cc	diag_print_vis	relocated	8	1.000	z3801a-3543	0x1b216
+0x92d6	diag_pr_avg	relocated	8	1.000	z3801a-3543	0x1b220
+0x92e0	diag_pr_gps_istate	relocated	8	1.000	z3801a-3543	0x1b22a
+0x92ea	diag_print_bc	relocated	8	1.000	z3801a-3543	0x1b234
+0x92f4	diag_print_ext_msg	relocated	8	1.000	z3801a-3543	0x1b23e
+0x92fe	diag_abr_stat	relocated	8	1.000	z3801a-3543	0x1b248
+0x9310	diag_avg	changed	8	1.000	z3801a-3543	0x1b25a
+0x9322	diag_master_reset	relocated	8	1.000	z3801a-3543	0x1b26c
+0x932c	diag_quiet_status	relocated	8	1.000	z3801a-3543	0x1b276
+0x9336	diag_gps_query_all	relocated	8	1.000	z3801a-3543	0x1b280
+0x9340	diag_init_gps	relocated	8	1.000	z3801a-3543	0x1b28a
+0x934a	diag_clr_and_start_avg	word				
+0x9354	diag_clr_avg	word				
+0x935e	diag_stat_rate	relocated	8	1.000	z3801a-3543	0x1b29e
+0x9370	diag_vis_stat_rate	relocated	8	1.000	z3801a-3543	0x1b2b0
+0x9392	diag_xdop_stat_rate	relocated	8	1.000	z3801a-3543	0x1b2d2
+0x93a4	diag_ext_msg_rate	relocated	8	1.000	z3801a-3543	0x1b2e4
+0x93b6	diag_gps_time	relocated	8	1.000	z3801a-3543	0x1b2f6
+0x93d6	diag_eman	relocated	8	1.000	z3801a-3543	0x1b316
+0x93e8	diag_q_eman	relocated	8	1.000	z3801a-3543	0x1b328
+0x93f2	diag_gps_date	relocated	8	1.000	z3801a-3543	0x1b332
+0x9412	diag_gps_php	relocated	8	1.000	z3801a-3543	0x1b352
+0x9438	diag_q_gps_php	relocated	8	1.000	z3801a-3543	0x1b378
+0x9442	diag_gps_ph	relocated	8	1.000	z3801a-3543	0x1b382
+0x9454	diag_gps_cable_dly	relocated	8	1.000	z3801a-3543	0x1b3c6
+0x9466	diag_q_gps_cable_dly	relocated	8	1.000	z3801a-3543	0x1b3d8
+0x9470	diag_gps_change	relocated	8	1.000	z3801a-3543	0x1b3e2
+0x949c	diag_gps_query	relocated	8	1.000	z3801a-3543	0x1b40e
+0x94ae	diag_pr_gps_id	relocated	8	1.000	z3801a-3543	0x1b420
+0x94b8	diag_pr_gps_survey	word				
+0x94c2	diag_pr_gps_debug	word				
+0x94ca	diag_clr_gps_debug	word				
+0x94d2	diag_efc_wr	relocated	4	1.000	z3801a-3543	0x1b484
+0x94f0	diag_pr_efc	relocated	8	1.000	z3801a-3543	0x1b4a2
+0x9512	diag_lock	relocated	8	1.000	z3801a-3543	0x1b4c4
+0x951c	diag_pll_restart	relocated	8	1.000	z3801a-3543	0x1b4ce
+0x9526	diag_start_survey	word				
+0x9530	diag_vt_pos_hold	word				
+0x953a	diag_clr_gps_debug	relocated	8	1.000	z3801a-3543	0x1b446
+0x9542	diag_efc_output	word				
+0x954e	diag_phase_off	relocated	5	1.000	z3801a-3543	0x1b4e4
+0x9560	diag_pr_gpll	word				
+0x973c	print_fine_state	relocated	8	1.000	z3801a-3543	0x1b73a
+0x97d2	diag_pr_pll	lead	6	0.647	z3801a-3543	0x1b7d0
+0x9a22	diag_log_clear	word				
+0x9a2a	diag_log_rd	word				
+0x9a68	diag_log_send	relocated	8	1.000	z3801a-3543	0x1baea
+0x9a7c	diag_log_get_count	word				
+0x9aac	diag_sh_log_clear	word				
+0x9ab4	diag_sh_log_rd	word				
+0x9af2	diag_sh_log_get_count	word				
+0x9b22	diag_dmessage	relocated	8	1.000	z3801a-3543	0x1bb06
+0x9b3c	diag_dmes_gpsm	relocated	8	1.000	z3801a-3543	0x1bb20
+0x9b46	diag_dmes_hmon	relocated	8	1.000	z3801a-3543	0x1bb2a
+0x9b50	diag_dmes_klok	relocated	8	1.000	z3801a-3543	0x1bb34
+0x9b5a	diag_dmes_pllp	relocated	8	1.000	z3801a-3543	0x1bb3e
+0x9b64	diag_dmes_root	relocated	8	1.000	z3801a-3543	0x1bb48
+0x9b6e	diag_dmes_scpi	relocated	8	1.000	z3801a-3543	0x1bb52
+0x9b78	diag_dmes_spoo	relocated	8	1.000	z3801a-3543	0x1bb5c
+0x9b82	diag_dmes_all	changed	8	0.889	z3801a-3543	0x1bb70
+0x9b9e	diag_wr_eeprom	relocated	8	1.000	z3801a-3543	0x1bb8c
+0x9bb8	diag_clear_nv	relocated	8	1.000	z3801a-3543	0x1bba6
+0x9bc0	diag_debug_out	word				
+0x9bd8	diag_debug_psos	relocated	8	1.000	z3801a-3543	0x1bbae
+0x9bf0	diag_doven	identical	7	1.000	z3801a-3543	0x1bbc6
+0x9c0a	diag_crash	identical	8	1.000	z3801a-3543	0x1bd84
+0x9c96	diag_leapsec	word				
+0x9cf4	diag_words_define	relocated	8	1.000	z3801a-3543	0x1be96
+0xae0a	gp_port_select	identical	2	1.000	z3801a-3543	0x1d27a
+0xae2c	duartb_mode_from_settings	relocated	2	1.000	z3801a-3543	0x1d29c
+0xaeca	duartb_baud_from_settings	changed	5	0.933	z3801a-3543	0x1d33a
+0xaf1e	duartb_echo_none	identical	3	1.000	58503a-3704	0x1d3d0
+0xaf20	duartb_putc_polled	identical	5	1.000	z3801a-3543	0x1d388
+0xaf5a	drtb_puts	relocated	4	1.000	z3801a-3543	0x1d3c2
+0xafea	sci_puts	changed	1	0.706	z3816a-4001	0x2e6b2
+0xb048	drtb_gets	changed	5	0.958	z3801a-3543	0x1d4ec
+0xb15a		new				
+0xb412	drtb_unlock	relocated	5	1.000	z3801a-3543	0x1d60e
+0xb42e	drtb_lock	relocated	5	1.000	z3801a-3543	0x1d62a
+0xb44a	duart_init	changed	5	0.916	z3801a-3543	0x1d646
+0xb74a	duartb_reconfigure	changed	5	0.721	z3801a-3543	0x1d986
+0xb804	drtb_write	changed	5	0.923	z3815a-4010	0x2e46c
+0xb834	drtb_read	relocated	5	1.000	z3801a-3543	0x1dade
+0xb854	drtb_putc	relocated	4	1.000	z3801a-3543	0x1dafe
+0xb890	drtb_send_async	changed	4	0.800	z3801a-3543	0x1db3a
+0xb8d4	console_write	changed	7	0.818	z3801a-3543	0x1db7e
+0xb902	printf	relocated	7	1.000	z3801a-3543	0x1db9e
+0xb928	sci_port_write_counted	lead	3	0.593	z3816a-4001	0x2f20a
+0xb95e		new				
+0xb984	console_read	changed	7	0.778	z3801a-3543	0x1dbc4
+0xb99e	scpi_port_open	relocated	8	1.000	z3801a-3543	0x1dbee
+0xb9ac	scpi_port_close	relocated	7	1.000	z3801a-3543	0x1dbfc
+0xb9b8	duartb_settings_done	relocated	7	1.000	z3801a-3543	0x1dc08
+0xb9ca	console_write_polled	relocated	7	1.000	z3801a-3543	0x1dc1a
+0xba00	printf_polled	relocated	5	1.000	z3801a-3543	0x1dc50
+0xba26	sci_baud_set	changed	3	0.933	z3816a-4001	0x2e610
+0xba5a	drtb_async_allow	relocated	1	1.000	z3815a-4010	0x2e680
+0xba64		new				
+0xbb3a	duart_output_bit_set	lead	4	0.556	58503a-3704	0x1de4e
+0xbb84	drta_send_message	changed	7	0.933	z3801a-3543	0x1de92
+0xbc0e	duarta_rx_pending	relocated	7	1.000	z3801a-3543	0x1df2a
+0xbc20	scpi_input_source	identical	2	1.000	z3816a-4001	0x39480
+0xbc24	drta_get_byte	relocated	7	1.000	z3801a-3543	0x1df40
+0xbe6c		new				
+0xbe78	duart_loopback_test_b	identical	1	1.000	z3816a-4001	0x2d8be
+0xbe7a	debug_sprintf	relocated	8	1.000	z3801a-3543	0x1ec4e
+0xbea8	debug_write	relocated	8	1.000	z3801a-3543	0x1ec7c
+0xbec4	debug_printf_polled	relocated	8	1.000	z3801a-3543	0x1ec98
+0xbefa	debug_printf	relocated	8	1.000	z3801a-3543	0x1ecce
+0xbf2a	task_debug_message	relocated	8	1.000	z3801a-3543	0x1ecfe
+0xbf8a	task_dmessage	changed	8	0.966	z3801a-3543	0x1ed5e
+0xc08e	fatal_error	changed	8	0.971	z3801a-3543	0x1ee7e
+0xc182	qspi_unused_36_bit_write	relocated	2	1.000	z3801a-3543	0x1ef80
+0xc1ca	adc_read	relocated	2	1.000	z3801a-3543	0x1efc8
+0xc212	read_adc_temp	relocated	2	1.000	z3801a-3543	0x1f010
+0xc238	read_adc_5v	relocated	2	1.000	z3801a-3543	0x1f036
+0xc260	read_adc_doven	relocated	2	1.000	z3801a-3543	0x1f05e
+0xc2b8	read_adc_oven	relocated	2	1.000	z3801a-3543	0x1f0b6
+0xc310	read_adc_p15v	relocated	2	1.000	z3801a-3543	0x1f10e
+0xc338	read_adc_m15v	relocated	2	1.000	z3801a-3543	0x1f136
+0xc390	hdac_write	identical	7	1.000	z3801a-3543	0x1f1f6
+0xc3dc	hdac_set	relocated	7	1.000	z3801a-3543	0x1f242
+0xc45e	hdac_write_all	relocated	7	1.000	z3801a-3543	0x1f2c4
+0xc4d0	hdac_update	changed	7	0.706	z3801a-3543	0x1f336
+0xc4fc	efc_write	relocated	4	1.000	z3801a-3543	0x1f34e
+0xc51a	qspi_fpga_block_write	relocated	7	1.000	z3801a-3543	0x1f36c
+0xc536	qspi_fpga_tail_write	relocated	7	1.000	z3801a-3543	0x1f388
+0xc54e	qspi_fpga_word_write	relocated	7	1.000	z3801a-3543	0x1f3a0
+0xc566	qspi_fpga_byte_write	relocated	7	1.000	z3801a-3543	0x1f3b8
+0xc57c	sci_echo_none	identical	5	1.000	z3801a-3543	0x1f3ce
+0xc57e	qspi_release	relocated	8	1.000	z3801a-3543	0x1f3d0
+0xc5ea	qspi_queue_setup	identical	2	1.000	z3801a-3543	0x1f43c
+0xc890	qspi_start	relocated	8	1.000	z3801a-3543	0x1f6e2
+0xc8e6	qspi_acquire	relocated	8	1.000	z3801a-3543	0x1f738
+0xc96c	qspi_control	identical	8	1.000	z3801a-3543	0x1f7be
+0xc970	qspi_open	identical	8	1.000	z3801a-3543	0x1f7c2
+0xc974	qspi_init	relocated	8	1.000	z3801a-3543	0x1f7c6
+0xc9e4	qspi_isr	relocated	8	1.000	z3801a-3543	0x1f836
+0xca82	primary_user_65	relocated	8	1.000	z3801a-3543	0x1f8d4
+0xcad4	qspi_transfer_raw	relocated	7	1.000	z3801a-3543	0x1f926
+0xcb22	qspi_device_write	relocated	8	1.000	z3801a-3543	0x1f974
+0xcb3e	qspi_write	relocated	8	1.000	z3801a-3543	0x1f990
+0xcb5e	qspi_read	relocated	8	1.000	z3801a-3543	0x1f9b0
+0xcb7e	qspi_send	relocated	8	1.000	z3801a-3543	0x1f9d0
+0xcbfc	qspi_transfer	relocated	7	1.000	z3801a-3543	0x1fa4e
+0xcd08	spoo_task_create	relocated	8	1.000	z3801a-3543	0x1fb5a
+0xcdd8	spoo_run	relocated	8	1.000	z3801a-3543	0x1fc2a
+0xce44	deferred_vprintf	relocated	8	1.000	z3801a-3543	0x1fc96
+0xcec0	spoo_task	relocated	8	1.000	z3801a-3543	0x1fd12
+0xcf30	deferred_flush	relocated	8	1.000	z3801a-3543	0x1fd82
+0xedbc	debug_message	relocated	8	1.000	z3801a-3543	0x21c0e
+0xede2	fpga_setup	changed	8	0.880	z3801a-3543	0x21c34
+0xee0a		new				
+0xee46	fpga_program	changed	8	0.981	z3801a-3543	0x21c68
+0xf056	fpga_verify_first	relocated	7	1.000	z3801a-3543	0x21e8a
+0xf394	fpga_verify_odd	relocated	7	1.000	z3801a-3543	0x221c8
+0xf5ca	fpga_verify_even	relocated	7	1.000	z3801a-3543	0x223fe
+0xf8da	fpga_verify_chip	relocated	5	1.000	z3801a-3543	0x2270e
+0xfa10	fpga_verify	relocated	8	1.000	z3801a-3543	0x22844
+0xfcfa	monitor_average_add	relocated	2	1.000	z3801a-3543	0x22b1e
+0xfd64	monitor_out_of_range	relocated	2	1.000	z3801a-3543	0x22bec
+0xfdbc	hmon_check_supplies	changed	2	0.743	z3801a-3543	0x22c44
+0x10026	adc_average	relocated	2	1.000	z3801a-3543	0x22fd2
+0x100ce	oven_warmed_up	relocated	2	1.000	z3801a-3543	0x230b8
+0x100f6	efc_write_dithered	relocated	5	1.000	z3801a-3543	0x230e0
+0x10148	efc_clamp	lead	5	0.618	z3801a-3543	0x23132
+0x1017e		new				
+0x1018c	hmon_check_efc	changed	5	0.814	z3801a-3543	0x231b4
+0x101ee	watchdog_report	relocated	6	1.000	z3801a-3543	0x2323e
+0x102a0	log_reset_cause	lead	8	0.636	z3801a-3543	0x23304
+0x103e6		new				
+0x10476	counter_reset	changed	2	0.800	z3801a-3543	0x2383a
+0x106ba	scpi_round_decimal	identical	8	1.000	z3801a-3543	0x23c06
+0x10700	scpi_decimal_to_text_unused	relocated	8	1.000	z3801a-3543	0x23c4c
+0x10790	scpi_double_to_decimal	relocated	8	1.000	z3801a-3543	0x23cdc
+0x109f2	scpi_bcd_to_double	relocated	8	1.000	z3801a-3543	0x23f3e
+0x10b5c	scpi_scale_by_power_of_ten	relocated	8	1.000	z3801a-3543	0x240a8
+0x10c34	scpi_double_multiply	identical	8	1.000	z3801a-3543	0x24180
+0x10de0	scpi_double_multiply_short	identical	8	1.000	z3801a-3543	0x2432c
+0x10e32	scpi_number_to_double	relocated	8	1.000	z3801a-3543	0x2437e
+0x10e76	scpi_number_to_bcd	identical	8	1.000	z3801a-3543	0x243c2
+0x10eb2	scpi_real_to_text	relocated	8	1.000	z3801a-3543	0x243fe
+0x116c2	scpi_parse_text	identical	8	1.000	z3801a-3543	0x24c0e
+0x116e4	hmon_check_antenna_current	identical	1	1.000	z3817a-3752	0x32482
+0x116e8	scpi_parse_string	identical	8	1.000	z3801a-3543	0x24c34
+0x11704	scpi_parse_boolean	relocated	8	1.000	z3801a-3543	0x24c50
+0x11758	scpi_parse_boolean_number	relocated	8	1.000	z3801a-3543	0x24ca4
+0x117ba	scpi_parse_choice	relocated	8	1.000	z3801a-3543	0x24d06
+0x1181e	scpi_parse_short	relocated	8	1.000	z3801a-3543	0x24d6a
+0x1185e	scpi_parse_unsigned_short	relocated	8	1.000	z3801a-3543	0x24daa
+0x1189e	scpi_parse_long	relocated	8	1.000	z3801a-3543	0x24dea
+0x118de	scpi_parse_unsigned_long	relocated	8	1.000	z3801a-3543	0x24e2a
+0x1191e	scpi_parse_float	relocated	8	1.000	z3801a-3543	0x24e6a
+0x119a6	scpi_parse_double	relocated	8	1.000	z3801a-3543	0x24ef2
+0x11a12	scpi_number_to_short	identical	8	1.000	z3801a-3543	0x24f5e
+0x11ab8	scpi_number_to_unsigned_short	identical	8	1.000	z3801a-3543	0x25004
+0x11b5c	scpi_number_to_long	identical	8	1.000	z3801a-3543	0x250a8
+0x11c02	scpi_number_to_unsigned_long	identical	8	1.000	z3801a-3543	0x2514e
+0x11ca4	scpi_number_to_boolean	identical	8	1.000	z3801a-3543	0x251f0
+0x11ce6	scpi_format_text	identical	8	1.000	z3801a-3543	0x25232
+0x11d16	scpi_format_string	identical	8	1.000	z3801a-3543	0x25262
+0x11d84	scpi_format_boolean	identical	8	1.000	z3801a-3543	0x252d0
+0x11db0	scpi_format_counted_text	identical	8	1.000	z3801a-3543	0x252fc
+0x11dd8	scpi_format_choice	identical	8	1.000	z3801a-3543	0x25324
+0x11e58	scpi_unsigned_to_digits	identical	8	1.000	z3801a-3543	0x253a4
+0x11e9a	scpi_format_long	identical	8	1.000	z3801a-3543	0x253e6
+0x11f1a	scpi_format_short	identical	8	1.000	z3801a-3543	0x25466
+0x11f3a	scpi_format_unsigned_long	identical	8	1.000	z3801a-3543	0x25486
+0x11f94	scpi_format_unsigned_short	identical	8	1.000	z3801a-3543	0x254e0
+0x11fb6	scpi_format_double	relocated	8	1.000	z3801a-3543	0x25734
+0x1200a	scpi_format_float	relocated	8	1.000	z3801a-3543	0x25788
+0x12072	scpi_context_init	identical	8	1.000	z3801a-3543	0x25944
+0x120a8	scpi_parse_message_unit	relocated	8	1.000	z3801a-3543	0x2597a
+0x124d2	scpi_scan_token	relocated	8	1.000	z3801a-3543	0x25da4
+0x1297a	scpi_skip_to_terminator	relocated	8	1.000	z3801a-3543	0x2624c
+0x129be	scpi_scan_number	relocated	8	1.000	z3801a-3543	0x26290
+0x12c60	scpi_scan_exponent	relocated	8	1.000	z3801a-3543	0x26532
+0x12dc4	scpi_char_upper	relocated	8	1.000	z3801a-3543	0x26696
+0x12ee6	scpi_parameter_match	relocated	8	1.000	z3801a-3543	0x267b8
+0x12f6c	scpi_parameters_finish	identical	8	1.000	z3801a-3543	0x2683e
+0x12fc8	scpi_suffix_compare_tail	identical	8	1.000	z3801a-3543	0x2689a
+0x12ffe	scpi_multiplier_exponent	relocated	8	1.000	z3801a-3543	0x268d0
+0x1301c	scpi_match_suffix	identical	8	1.000	z3801a-3543	0x268ee
+0x130d6	scpi_apply_suffix	identical	8	1.000	z3801a-3543	0x269a8
+0x13154	scpi_keyword_compare	identical	8	1.000	z3801a-3543	0x26a26
+0x1319c	scpi_node_find	identical	8	1.000	z3801a-3543	0x26a6e
+0x13214	scpi_node_find_with_defaults	identical	8	1.000	z3801a-3543	0x26ae6
+0x13286	scpi_node_find_numbered	identical	8	1.000	z3801a-3543	0x26b58
+0x13372	scpi_header_resolve	relocated	8	1.000	z3801a-3543	0x26c44
+0x13490	scpi_header_step	identical	8	1.000	z3801a-3543	0x26d62
+0x134f0	scpi_path_reset	identical	8	1.000	z3801a-3543	0x26dc2
+0x13502	scpi_common_header_resolve	relocated	8	1.000	z3801a-3543	0x26dd4
+0x13570	scpi_trg_defined	changed	8	1.000	z3801a-3543	0x26e42
+0x135bc	status_event_set	relocated	8	1.000	z3801a-3543	0x26e8e
+0x135da	status_condition_set	relocated	8	1.000	z3801a-3543	0x26eac
+0x13636	status_condition_clear	relocated	8	1.000	z3801a-3543	0x26f08
+0x13696	status_propagate	identical	8	1.000	z3801a-3543	0x26f68
+0x136dc	status_create	relocated	8	1.000	z3801a-3543	0x26fae
+0x13752	status_destroy	relocated	8	1.000	z3801a-3543	0x27024
+0x1378e	status_register_setup	identical	8	1.000	z3801a-3543	0x27060
+0x137fc	status_set_bit	relocated	8	1.000	z3801a-3543	0x270ce
+0x138c0	status_apply_condition	relocated	8	1.000	z3801a-3543	0x27192
+0x1397a	status_clear_bit	identical	8	1.000	z3801a-3543	0x2724c
+0x1398e	condition_is_command_error	relocated	8	1.000	z3801a-3543	0x27260
+0x139c4	status_condition_bit_get	identical	8	1.000	z3801a-3543	0x27296
+0x13a1e	status_register_set_enable	identical	8	1.000	z3801a-3543	0x272f0
+0x13a66	status_register_get_enable	identical	8	1.000	z3801a-3543	0x27338
+0x13aa8	status_read_event	identical	8	1.000	z3801a-3543	0x2737a
+0x13af8	status_read_condition	identical	8	1.000	z3801a-3543	0x273ca
+0x13b0c	status_clear_events	identical	8	1.000	z3801a-3543	0x273de
+0x13b3c	error_queue_clear	relocated	8	1.000	z3801a-3543	0x2740e
+0x13b5e	error_queue_read	relocated	8	1.000	z3801a-3543	0x27430
+0x13b7a	error_queue_create	relocated	8	1.000	z3801a-3543	0x2744c
+0x13bc6	error_queue_push	relocated	8	1.000	z3801a-3543	0x27498
+0x13c90	error_queue_pop	relocated	8	1.000	z3801a-3543	0x27562
+0x13d04	error_queue_destroy	relocated	8	1.000	z3801a-3543	0x275d6
+0x13e8c	error_message_lookup	relocated	8	1.000	z3801a-3543	0x277b2
+0x14874	scpi_interpret	relocated	8	1.000	z3801a-3543	0x2819a
+0x14be0	scpi_call_handler	relocated	8	1.000	z3801a-3543	0x28506
+0x14c2e	scpi_format_response	changed	8	0.906	z3801a-3543	0x28554
+0x14c86	arena_alloc	identical	8	1.000	z3801a-3543	0x285c4
+0x14cb2	arena_remaining	identical	8	1.000	z3801a-3543	0x285f0
+0x14cc8	arena_take	identical	8	1.000	z3801a-3543	0x28606
+0x14cde	long_identity	identical	8	1.000	z3801a-3543	0x288e2
+0x14ce4	arena_current	identical	8	1.000	z3801a-3543	0x28622
+0x14cec	arena_set	identical	8	1.000	z3801a-3543	0x2862a
+0x14cf6	arena_init	identical	8	1.000	z3801a-3543	0x28634
+0x14d22	scpi_long_resolve_bound	identical	8	1.000	z3801a-3543	0x28688
+0x14d8a	scpi_numeric_set	changed	8	0.989	z3801a-3543	0x286f0
+0x14e0c	scpi_prompt	changed	2	1.000	z3801a-3543	0x289d2
+0x14e40	scpi_session_init	changed	2	0.923	z3801a-3543	0x28a06
+0x14e7c	scpi_console_port	relocated	6	1.000	58503a-3704	0x28db4
+0x14e84	scpi_session_close	relocated	3	1.000	58503a-3704	0x28e64
+0x14e8c	scpi_console_return_zero	identical	6	1.000	58503a-3704	0x28e6c
+0x14e90	scpi_console_read	relocated	8	1.000	z3801a-3543	0x28a5a
+0x14ec8	console_port_read	lead	6	0.697	58503a-3704	0x28ea8
+0x14f40	scpi_input_ended	relocated	8	1.000	z3801a-3543	0x28b8a
+0x14f4a	scpi_console_putc	lead	8	0.647	z3801a-3543	0x28b94
+0x14f7c	scpi_console_write	identical	8	1.000	z3801a-3543	0x28be6
+0x14f9a	scpi_console_write_loop	identical	8	1.000	z3801a-3543	0x28c04
+0x14faa	status_byte_set_bits	relocated	8	1.000	z3801a-3543	0x28c14
+0x14fbc	status_byte_clear_bits	relocated	8	1.000	z3801a-3543	0x28c26
+0x14fd0	status_sre_set	relocated	8	1.000	z3801a-3543	0x28c3a
+0x14fe2	status_sre_get	relocated	8	1.000	z3801a-3543	0x28c4c
+0x14fea	status_byte_get	relocated	8	1.000	z3801a-3543	0x28c54
+0x14ff2	port_update_rqs	changed	6	0.837	z3815a-4010	0x3c80e
+0x15088	send_x_retry	relocated	8	1.000	z3801a-3543	0x28d1a
+0x150b0	request_and_wait	relocated	8	1.000	z3801a-3543	0x28d42
+0x150f4	pllc_request_a	changed	8	0.917	z3801a-3543	0x28d86
+0x15126	pllc_request_b	changed	8	0.909	z3801a-3543	0x28dba
+0x15152	pllc_request_c	changed	8	0.897	z3801a-3543	0x28de8
+0x15192	scpi_set_LED_ALARm_USER	changed	3	1.000	z3805a-3543b	0x2d996
+0x15196	scpi_query_LED_ALARm_USER	changed	3	1.000	z3805a-3543b	0x2d99a
+0x1519a	scpi_task_create	relocated	2	1.000	z3801a-3543	0x28e92
+0x15216	scpi_task_run	changed	6	0.727	58503a-3704	0x293c2
+0x152d2	status_report	lead	5	0.593	z3801a-3543	0x2ad60
+0x15314	scpi_query_STATus_OPERation_EVENt	lead	5	0.571	58503a-3704	0x29e42
+0x15326	status_report_from	changed	3	0.857	z3801a-3543	0x2adc4
+0x15362	sci_status_init	lead	1	0.542	z3815a-4010	0x43548
+0x15588	scpi_set_common_CLS	changed	8	0.897	z3801a-3543	0x29050
+0x155bc	scpi_set_common_ESE	path				
+0x15608	scpi_query_common_ESE	lead	5	0.538	58503a-3704	0x29c2a
+0x15626	scpi_query_common_ESR	changed	5	0.800	58503a-3704	0x29c70
+0x15644	scpi_query_common_IDN	lead	8	0.582	z3801a-3543	0x2918e
+0x1568e	scpi_set_common_OPC	path				
+0x156a2	scpi_message_done	identical	2	1.000	z3801a-3543	0x28cf8
+0x156a6	scpi_query_common_OPC	lead	8	0.600	z3801a-3543	0x2921e
+0x156ba	scpi_input_closed	identical	2	1.000	z3801a-3543	0x28cfc
+0x156be	scpi_set_common_RST	path				
+0x156c2	scpi_set_common_SRE	path				
+0x1570a	scpi_query_common_SRE	lead	8	0.538	z3801a-3543	0x292b2
+0x15726	scpi_query_common_STB	changed	8	0.800	z3801a-3543	0x292f6
+0x15742	scpi_query_common_TST	path				
+0x1574e	scpi_set_common_WAI	path				
+0x1576e	scpi_set_SAMPle_BOOLean	path				
+0x15780	scpi_query_SAMPle_BOOLean	lead	2	0.667	z3801a-3543	0x2d26a
+0x15792	scpi_set_SAMPle_INTeger	path				
+0x157a2	scpi_query_SAMPle_INTeger	relocated	2	1.000	z3801a-3543	0x2d410
+0x157b0	scpi_set_SAMPle_FLOat	path				
+0x157c0	scpi_query_SAMPle_FLOat	relocated	2	1.000	z3801a-3543	0x2d51c
+0x157ce	scpi_set_SAMPle_DOUBle	path				
+0x157de	scpi_set_SAMPle_DARR	identical	2	1.000	z3801a-3543	0x2d5a8
+0x157e2	scpi_query_SAMPle_DOUBle	relocated	2	1.000	z3801a-3543	0x2d596
+0x157f0	scpi_set_SAMPle_DOUBle	identical	2	1.000	z3801a-3543	0x2d592
+0x157f4	scpi_set_SOURce_FREQuency_FIXed	path				
+0x15848	scpi_query_SOURce_FREQuency_FIXed	path				
+0x15884	scpi_set_SOURce_FREQuency_DELay	path				
+0x158aa	scpi_query_SOURce_FREQuency_DELay	path				
+0x158b8	scpi_query_SOURce_PTIMe_DATE	lead	8	0.560	z3801a-3543	0x2cbd6
+0x15900	scpi_set_SOURce_PTIMe_GPSystem_ADELay	path				
+0x15920	scpi_query_SOURce_PTIMe_GPSystem_ADELay	path				
+0x1592e	scpi_set_SOURce_PTIMe_GPSystem_EMANgle	path				
+0x15956	scpi_query_SOURce_PTIMe_GPSystem_EMANgle	path				
+0x15966	scpi_set_SOURce_PTIMe_GPSystem_POSition_HOLD_LOCation	path				
+0x15a72	scpi_query_SOURce_PTIMe_GPSystem_POSition_HOLD_LOCation	path				
+0x15b44	scpi_set_SOURce_PTIMe_GPSystem_POSition_HOLD_STATe	path				
+0x15b5e	scpi_set_common_OPC	identical	4	1.000	58503a-3704	0x29d18
+0x15b62	scpi_query_SOURce_PTIMe_GPSystem_POSition_HOLD_STATe	path				
+0x15b70	scpi_set_common_RST	identical	4	1.000	58503a-3704	0x29d2a
+0x15b74	scpi_query_SOURce_PTIMe_GPSystem_POSition_SURVey_LOCation	path				
+0x15c46	scpi_query_SOURce_PTIMe_TIME	lead	8	0.667	z3801a-3543	0x2cf8c
+0x15c86	scpi_set_SOURce_ROSCillator_HOLDover_AUTO	path				
+0x15ca0	scpi_set_common_WAI	identical	4	1.000	58503a-3704	0x29e3e
+0x15ca4	scpi_query_SOURce_ROSCillator_HOLDover_AUTO	path				
+0x15cb6	scpi_query_SOURce_ROSCillator_HOLDover_DURation	path				
+0x15ccc	scpi_set_SOURce_ROSCillator_HOLDover_RECovery_INITiate	lead	8	0.625	z3801a-3543	0x2ec52
+0x15ce0	scpi_query_SOURce_ROSCillator_HOLDover_RECovery_STATe	path				
+0x15cf6	scpi_set_SOURce_ROSCillator_HOLDover_STATe	path				
+0x15d18	scpi_query_SOURce_ROSCillator_HOLDover_STATe	path				
+0x15d2a	scpi_set_DIAGnostic_ME	identical	2	1.000	z3801a-3543	0x2a6da
+0x15d2e	scpi_set_SYSTem_LANGuage	path				
+0x15d5a	robin_clear	identical	8	1.000	z3801a-3543	0x2dd6c
+0x15d5c	scpi_query_SYSTem_ERRor	path				
+0x15dc4	record_checksum	changed	8	0.809	z3801a-3543	0x2f728
+0x15df4		new				
+0x15eba		new				
+0x15ee6		new				
+0x15f26	lifetime_record_write	lead	8	0.536	z3801a-3543	0x2f9aa
+0x15f96	lifetime_event_run	lead	8	0.500	z3801a-3543	0x2fa26
+0x15fbe	lifetime_update	changed	8	0.940	z3801a-3543	0x2fa5c
+0x160ae	douglas_duration_changed	relocated	8	1.000	z3801a-3543	0x2f7a8
+0x160b6	eeprom_init	relocated	8	1.000	z3801a-3543	0x2fd98
+0x16154	eeprom_lock	relocated	8	1.000	z3801a-3543	0x2fe36
+0x16204	eeprom_unlock	relocated	8	1.000	z3801a-3543	0x2fee6
+0x162ce	eeprom_write_byte	changed	8	0.892	z3801a-3543	0x2ffb0
+0x16328	eeprom_write_page	relocated	8	1.000	z3801a-3543	0x30026
+0x163d4	eeprom_write	changed	8	0.954	z3801a-3543	0x300d2
+0x1641e	status_event_hook	identical	8	1.000	z3801a-3543	0x2e440
+0x164f8	log_page_checksum	identical	8	1.000	z3801a-3543	0x30202
+0x16522	log_page_write	changed	8	1.000	z3801a-3543	0x3022c
+0x16598	log_page_read	changed	8	1.000	z3801a-3543	0x302a2
+0x165d8	sign_extend_bits	identical	8	1.000	z3801a-3543	0x302e2
+0x166b4	log_erase	changed	8	0.774	z3801a-3543	0x303be
+0x16748	log_entry_total	relocated	8	1.000	z3801a-3543	0x304ea
+0x16762	log_init	changed	4	0.870	z3801a-3543	0x30504
+0x16840	log_read	changed	8	0.838	58503a-3704	0x31652
+0x16994	sci_scpi_write	identical	1	1.000	z3815a-4010	0x3c546
+0x169ca	log_write	changed	8	0.900	z3801a-3543	0x30792
+0x16a0e	log_page_clear	relocated	8	1.000	z3801a-3543	0x309f2
+0x16a24	log_page_free_entry	identical	5	1.000	z3801a-3543	0x30a08
+0x16a4a	log_flush	relocated	5	1.000	z3801a-3543	0x30a2e
+0x16a96	log_append	changed	4	0.896	z3801a-3543	0x30a7a
+0x16b32		new				
+0x16b74	report_clamped	lead	8	0.667	z3801a-3543	0x30dfc
+0x16b92	float_table_index	relocated	8	1.000	z3801a-3543	0x30e2e
+0x16c04	clamp_float	changed	8	0.875	z3801a-3543	0x30ea0
+0x16c80	clamp_double	changed	8	0.898	z3801a-3543	0x30f08
+0x16d0e	round_float_to_step	relocated	8	1.000	z3801a-3543	0x30f82
+0x16e3a	load_double	identical	8	1.000	z3801a-3543	0x310ae
+0x16e44		new				
+0x16e4c	clamp_to_limits	changed	8	0.800	z3801a-3543	0x310b8
+0x16eea	float_max_of	relocated	8	1.000	z3801a-3543	0x311b6
+0x16f0e	float_min_of	relocated	8	1.000	z3801a-3543	0x311da
+0x16f32	clamp_float_to_step_and_limits	relocated	8	1.000	z3801a-3543	0x311fe
+0x16f82	clamp_double_to_limits	relocated	8	1.000	z3801a-3543	0x314d6
+0x16fb0		new				
+0x16fec		new				
+0x1702c		new				
+0x1706c		new				
+0x170b4		new				
+0x17106		new				
+0x1724c	nv_slot_erase	changed	7	0.833	z3801a-3543	0x315f8
+0x17272	clear_nv	identical	8	1.000	z3801a-3543	0x3161e
+0x17284	nv_restore	changed	7	0.915	z3801a-3543	0x31630
+0x17324	nv_checksum	lead	8	0.500	z3801a-3543	0x316e4
+0x1734a	nv_save	changed	8	0.787	z3801a-3543	0x3173e
+0x1754a	nv_slot_valid	changed	8	0.877	z3801a-3543	0x31962
+0x1759a	nv_load_slot	changed	8	0.875	z3801a-3543	0x319c6
+0x1777c	load_long	identical	8	1.000	z3801a-3543	0x31c32
+0x17784	load_long_unit_step	identical	8	1.000	z3801a-3543	0x31c2a
+0x1778c	load_double_param	identical	8	1.000	z3801a-3543	0x31c3a
+0x17796		new				
+0x177c2		new				
+0x17822		new				
+0x178c0	reset_record_checksum	identical	8	1.000	z3801a-3543	0x31dfe
+0x178ee	reset_record_valid	changed	8	1.000	z3801a-3543	0x31e2c
+0x17924	log_clear	changed	8	0.860	z3801a-3543	0x31e62
+0x1798a	log_count	relocated	8	1.000	z3801a-3543	0x31ef2
+0x179b0	reset_record_count	relocated	8	1.000	z3801a-3543	0x31f18
+0x179d8	log_entry_text	changed	8	0.780	z3801a-3543	0x31f40
+0x17ab0	reset_record_write	changed	8	1.000	z3801a-3543	0x3203c
+0x40012		new				
+0x40080	interpolator_measure	changed	7	1.000	z3801a-3543	0x40030
+0x400ce	interpolator_measure_low	relocated	7	1.000	z3801a-3543	0x4007e
+0x400e6	interpolator_measure_high	relocated	7	1.000	z3801a-3543	0x40096
+0x40100	dac_search_bisect	identical	7	1.000	z3801a-3543	0x400b0
+0x4017e	dac_search_step	identical	7	1.000	z3801a-3543	0x4012e
+0x401de	hdac_nudge	relocated	7	1.000	z3801a-3543	0x4018e
+0x40214	counter_load_registers	changed	1	0.759	z3817a-3752	0x45940
+0x40246	interpolator_calibrate	changed	7	0.960	z3801a-3543	0x40248
+0x40450	interpolator_sample	changed	7	1.000	z3801a-3543	0x40556
+0x404b6	counter_calibrate	changed	7	0.851	z3801a-3543	0x405bc
+0x40542	interpolator_selftest_calibrate	changed	7	0.846	z3801a-3543	0x40670
+0x4057c	interpolator_selftest	relocated	7	1.000	z3801a-3543	0x406c8
+0x40596	interpolator_sample_test	changed	7	1.000	z3801a-3543	0x406e2
+0x4060a	fpga_write	identical	8	1.000	z3801a-3543	0x40756
+0x4061e		new				
+0x4066e	fpga_bit_test	relocated	8	1.000	z3801a-3543	0x407d4
+0x40694		new				
+0x40716		new				
+0x40786		new				
+0x4083a		new				
+0x408f0		new				
+0x4093c	fpga_read_seconds	changed	8	0.725	z3801a-3543	0x407fa
+0x409de	fpga_address_sweep_debug	changed	8	1.000	z3801a-3543	0x4085e
+0x40a9a	counter_wait_ready	changed	8	0.913	z3801a-3543	0x4091a
+0x40b04	fpga_set_bit	relocated	8	1.000	z3801a-3543	0x409a4
+0x40b6e	fpga_set_field	relocated	8	1.000	z3801a-3543	0x40a0e
+0x40bc4	sync_request	relocated	1	1.000	z3817a-3752	0x4555a
+0x40be4	counter_set_sync	relocated	1	1.000	z3815a-4010	0x495e4
+0x40c5e	fpga_fields_to_registers	relocated	1	1.000	58503b-1.01.04	0x44b00
+0x40d06	fpga_read_byte	relocated	8	1.000	z3801a-3543	0x40ba6
+0x40d3a	counter_offset_apply	relocated	8	1.000	z3801a-3543	0x40bda
+0x40d66	counter_read_raw	relocated	7	1.000	z3801a-3543	0x40c06
+0x40db6	interpolator_read	identical	8	1.000	z3801a-3543	0x40c56
+0x40dca	counter_arm	changed	7	0.841	z3817a-3752	0x45760
+0x40e4e	counter_read	changed	8	0.840	z3801a-3543	0x40d34
+0x40fa4	counter_configuration_init	changed	8	0.873	58503a-3704	0x40f70
+0x41026	counter_init	changed	8	0.833	z3817a-3752	0x459f6
+0x41048	counter_selftest	changed	8	1.000	z3801a-3543	0x40faa
+0x411de	int64_compare	relocated	8	1.000	z3801a-3543	0x41098
+0x41252	int64_add	identical	8	1.000	z3801a-3543	0x4110c
+0x41276	int64_negate	identical	8	1.000	z3801a-3543	0x41130
+0x4128a	int64_add_long	identical	8	1.000	z3801a-3543	0x41144
+0x412b4	int64_divide	identical	8	1.000	z3801a-3543	0x4116e
+0x412d6	uint64_divide	identical	8	1.000	z3801a-3543	0x41190
+0x412f4	int64_to_double	relocated	8	1.000	z3801a-3543	0x411ae
+0x4139c	double_to_int64	relocated	7	1.000	z3801a-3543	0x41256
+0x41468		new				
+0x41488	pll_action_nothing	identical	8	1.000	z3801a-3543	0x4135a
+0x4148a		new				
+0x414d8		new				
+0x41562		new				
+0x4162c		new				
+0x4175a	questionable_user_done	lead	1	0.500	58503a-3704	0x43486
+0x419cc		new				
+0x41ed0		new				
+0x420f6	output_state_program	identical	3	1.000	z3801a-3543	0x42b44
+0x4217e	fine_sync_adjust	relocated	4	1.000	z3801a-3543	0x44eba
+0x4224c	pulse_program	identical	3	1.000	z3801a-3543	0x42b46
+0x4224e	sync_perform	lead	4	0.638	z3805a-3543b	0x44f5e
+0x42294	interval_next_reading	lead	6	0.610	z3805a-1.01.03	0x45a12
+0x4231a	interval_rearm	changed	7	0.868	z3801a-3543	0x450fc
+0x42372	coarse	changed	4	0.970	z3801a-3543	0x451fa
+0x42542	fit_evaluate_latest	identical	2	1.000	z3815a-4010	0x4b062
+0x42544	fine	changed	4	0.735	z3801a-3543	0x453c4
+0x42916		new				
+0x42b14		new				
+0x42b30	gps_channel_count_update	lead	1	0.533	z3815a-4010	0x5bfee
+0x42b42		new				
+0x42b52	time_zone_changed	relocated	5	1.000	z3801a-3543	0x45a5c
+0x42b5c	kenneth_present_get	lead	2	0.571	z3815a-4010	0x4bc28
+0x42b78		new				
+0x42b7a		new				
+0x42b8a	ptest_efc_average	lead	1	0.600	z3805a-1.01.03	0x4179c
+0x42be4	nv_param_field_b8_done	identical	4	1.000	z3801a-3543	0x45ba6
+0x42ea6	pllp_start_nothing_a	identical	4	1.000	z3801a-3543	0x45cc6
+0x42ea8		new				
+0x42f64	pllp_start_nothing_b	identical	4	1.000	z3801a-3543	0x45cc8
+0x42f66	douglas_state_done	relocated	8	1.000	z3801a-3543	0x46378
+0x42f8e	leap_event_create	lead	2	0.561	z3801a-3543	0x463fa
+0x43006	mux_set	identical	1	1.000	z3805a-1.01.03	0x43378
+0x43008		new				
+0x43048	leds_update	changed	2	0.800	z3801a-3543	0x464a8
+0x4308e	gps_ack_received	relocated	8	1.000	z3801a-3543	0x465ea
+0x430a4	gpsx_send	changed	8	0.865	z3801a-3543	0x46600
+0x43140	gps_init_sequence	changed	2	1.000	z3817a-3752	0x4bd66
+0x436e4	gps_leap_sequence	changed	8	0.727	z3801a-3543	0x46d62
+0x43846	gps_command_send	relocated	8	1.000	z3801a-3543	0x47074
+0x43998		new				
+0x439f4	gps_diag_sequence	lead	8	0.696	z3801a-3543	0x471c6
+0x43b12	pll_init	changed	4	0.745	z3816a-4001	0x4af24
+0x43b6c		new				
+0x4403e	n3_lock_offset_nothing	identical	2	1.000	z3805a-1.01.03	0x485e2
+0x44400	running_average_update	relocated	8	1.000	z3801a-3543	0x47da0
+0x44450	mas_to_dms	changed	8	0.909	z3801a-3543	0x47df0
+0x444c6	dms_to_mas	changed	8	0.873	z3801a-3543	0x47e6e
+0x4452e	format_dms_precise	relocated	8	1.000	z3801a-3543	0x47f74
+0x4463a	format_angle	relocated	8	1.000	z3801a-3543	0x48080
+0x446e4	gps_print_best_combinations	changed	8	0.910	z3801a-3543	0x481e2
+0x447a2	gps_print_extension	changed	8	0.892	z3801a-3543	0x482be
+0x448fc	enabled_string	relocated	8	1.000	z3801a-3543	0x48922
+0x44938	gps_print_instrument_state	changed	6	0.803	z3801a-3543	0x4895e
+0x44e0c	gps_print_average	changed	8	0.974	z3801a-3543	0x48e5e
+0x44f1e	gps_print_visibility	changed	8	1.000	z3801a-3543	0x48f6a
+0x44fc6	gps_print_status	relocated	2	1.000	z3801a-3543	0x49012
+0x45182	gps_debug_status	relocated	2	1.000	z3801a-3543	0x491ce
+0x45332	gps_debug_print	relocated	1	1.000	z3816a-4001	0x5025e
+0x45348	gps_response_reset	relocated	8	1.000	z3801a-3543	0x4b758
+0x4535a	gps_response_lookup	changed	3	0.781	z3801a-3543	0x4b76a
+0x453b2	gps_receive_expect	relocated	2	1.000	z3801a-3543	0x4b7be
+0x453f8	gps_receive	relocated	6	1.000	z3801a-3543	0x4b804
+0x455e8		new				
+0x45634		new				
+0x45658	request_kind_valid	lead	8	0.526	z3801a-3543	0x4bc16
+0x45670	gps_request_class	lead	8	0.510	z3801a-3543	0x4bd78
+0x457dc		new				
+0x45bf8	clear_gps_debug	changed	6	0.875	58503a-3704	0x4d40a
+0x45c16		new				
+0x45c30		new				
+0x45c4a	gps_print_process_monitor	lead	1	0.592	z3815a-4010	0x58cb2
+0x45e12		new				
+0x4695c	long_array_get	identical	8	1.000	z3801a-3543	0x4ee4a
+0x4697c	long_array_get_byte	relocated	8	1.000	z3801a-3543	0x4ee80
+0x46994	nmea_encode_nothing	identical	2	1.000	z3815a-4010	0x5c568
+0x4699a	long_array_get_word	relocated	8	1.000	z3801a-3543	0x4ee9e
+0x469bc	long_array_get_long	relocated	8	1.000	z3801a-3543	0x4eec0
+0x469f4	oncore_raw_id_encode	lead	3	0.683	z3816a-4001	0x54a2c
+0x46a2c	long_array_get_long_prefixed	relocated	8	1.000	z3801a-3543	0x4eef8
+0x46a46	byte_copy_optional	identical	8	1.000	z3801a-3543	0x4ef12
+0x46a62	word_copy_advance	identical	8	1.000	z3801a-3543	0x4ef2e
+0x46a80	bytes_to_long	identical	8	1.000	z3801a-3543	0x4ef4c
+0x46aa6		new				
+0x46acc	oncore_as_height_decode	relocated	8	1.000	z3801a-3543	0x4ef72
+0x46aee	word_copy_14_bits	changed	5	0.933	z3801a-3543	0x4efc0
+0x46b10	oncore_decode_fields	lead	6	0.625	z3801a-3543	0x4efe8
+0x46baa	oncore_position_message	lead	3	0.574	z3801a-3543	0x4f558
+0x46c8a	oncore_position_status_message	changed	3	0.737	58503a-3704	0x506bc
+0x46ca4	oncore_almanac_status_message	relocated	2	1.000	z3801a-3543	0x4f67c
+0x46cbe	oncore_dop_message	relocated	6	1.000	z3801a-3543	0x4f662
+0x46cd8	oncore_checksum	identical	8	1.000	z3801a-3543	0x4f85e
+0x46cee	gps_request_build	lead	6	0.631	z3801a-3543	0x4f8f0
+0x46dda	gps_response_decode	changed	3	0.761	z3801a-3543	0x4fa60
+0x46e52	bytes_equal_n	changed	3	0.789	z3801a-3543	0x4fb12
+0x46e84		new				
+0x47044	gps_message_to_text	changed	6	0.736	z3801a-3543	0x4fd88
+0x47e3a	psos_config_init	relocated	4	1.000	z3801a-3543	0x50ff6
+0x47eac	memory_allocate	relocated	8	1.000	z3801a-3543	0x51068
+0x47ed4	memory_free	relocated	8	1.000	z3801a-3543	0x51090
+0x47ee2	current_task_id	relocated	8	1.000	z3801a-3543	0x5109e
+0x47eea	primary_trap_1	identical	8	1.000	z3801a-3543	0x510a6
+0x47f02	longjmp	identical	8	1.000	z3801a-3543	0x510be
+0x47f2c	setjmp	identical	8	1.000	z3801a-3543	0x510e8
+0x4988c	float_subtract_in_place	identical	8	1.000	z3801a-3543	0x5d01a
+0x49896	float_add_in_place	identical	8	1.000	z3801a-3543	0x5d024
+0x498a0	float_subtract_reversed	identical	8	1.000	z3801a-3543	0x5d02e
+0x498a2	float_subtract	identical	8	1.000	z3801a-3543	0x5d030
+0x498c6	float_add	relocated	8	1.000	z3801a-3543	0x5d054
+0x49aee	double_subtract_in_place	identical	8	1.000	z3801a-3543	0x5d27c
+0x49b04	double_subtract_pointer	identical	8	1.000	z3801a-3543	0x5d292
+0x49b12	double_subtract_reversed_pointers	identical	8	1.000	z3801a-3543	0x5d2a0
+0x49b16	double_subtract_reversed_pointer	identical	8	1.000	z3801a-3543	0x5d2a4
+0x49b1a	double_subtract_reversed	identical	8	1.000	z3801a-3543	0x5d2a8
+0x49b44	double_add_in_place	identical	8	1.000	z3801a-3543	0x5d2d2
+0x49b56	double_add_pointers	identical	8	1.000	z3801a-3543	0x5d2e4
+0x49b5a	double_add_pointer	identical	8	1.000	z3801a-3543	0x5d2e8
+0x49b5e	double_add	changed	8	0.993	z3801a-3543	0x5d2ec
+0x49e64	float_compare	relocated	8	1.000	z3801a-3543	0x5d5f6
+0x49eb0	oscillator_type_most	identical	2	1.000	z3805a-1.01.03	0x32852
+0x49ece	double_compare	relocated	8	1.000	z3801a-3543	0x5d660
+0x49fe2	float_divide_in_place	identical	8	1.000	z3801a-3543	0x5d774
+0x49fec	float_divide_reversed	identical	8	1.000	z3801a-3543	0x5d77e
+0x49fee	float_divide	relocated	8	1.000	z3801a-3543	0x5d780
+0x4a246	double_divide_in_place	identical	8	1.000	z3801a-3543	0x5d9d8
+0x4a25c	double_divide_pointer	identical	3	1.000	z3805a-1.01.03	0x62aca
+0x4a260	double_divide	identical	8	1.000	z3801a-3543	0x5d9f2
+0x4a26a	double_divide_reversed_pointers	identical	8	1.000	z3801a-3543	0x5d9fc
+0x4a26e	double_divide_reversed_pointer	identical	8	1.000	z3801a-3543	0x5da00
+0x4a272	double_divide_reversed	relocated	8	1.000	z3801a-3543	0x5da04
+0x4a3e6	double_divide_operand_error	relocated	8	1.000	z3801a-3543	0x5db78
+0x4a3f6	double_divide_by_zero	relocated	8	1.000	z3801a-3543	0x5db88
+0x4a406	double_divide_next_word	identical	8	1.000	z3801a-3543	0x5db98
+0x4a412	double_divide_first_word	identical	8	1.000	z3801a-3543	0x5dba4
+0x4a4da	double_to_float	relocated	8	1.000	z3801a-3543	0x5dc6c
+0x4a5e6	double_to_integer	identical	8	1.000	z3801a-3543	0x5dd78
+0x4a6a6	double_to_unsigned	identical	8	1.000	z3801a-3543	0x5de38
+0x4a72c	float_to_double	relocated	8	1.000	z3801a-3543	0x5debe
+0x4a7c4	float_to_integer	identical	8	1.000	z3801a-3543	0x5df56
+0x4a856	float_to_unsigned	relocated	8	1.000	z3801a-3543	0x5dfe8
+0x4a896	integer_to_double	identical	8	1.000	z3801a-3543	0x5e028
+0x4a910	unsigned_to_double	identical	8	1.000	z3801a-3543	0x5e0a2
+0x4a970	integer_to_float	relocated	8	1.000	z3801a-3543	0x5e102
+0x4aa16	unsigned_to_float	relocated	8	1.000	z3801a-3543	0x5e1a8
+0x4ab1e	float_multiply_in_place	identical	8	1.000	z3801a-3543	0x5e2b0
+0x4ab28	float_multiply	relocated	8	1.000	z3801a-3543	0x5e2ba
+0x4adee	double_multiply_in_place	identical	8	1.000	z3801a-3543	0x5e580
+0x4ae00	double_multiply_pointers	identical	8	1.000	z3801a-3543	0x5e592
+0x4ae04	double_multiply_pointer	identical	8	1.000	z3801a-3543	0x5e596
+0x4ae08	double_multiply	relocated	8	1.000	z3801a-3543	0x5e59a
+0x4b024	double_multiply_operand_error	relocated	8	1.000	z3801a-3543	0x5e7b6
+0x4b044	float_normalize	identical	8	1.000	z3801a-3543	0x5e7d6
+0x4b08a	double_normalize	identical	8	1.000	z3801a-3543	0x5e81c
+0x4b144	float_raise	relocated	8	1.000	z3801a-3543	0x5e8d6
+0x4b4a6	abs	identical	8	1.000	z3801a-3543	0x5ec38
+0x4b4b6	atexit	relocated	8	1.000	z3801a-3543	0x5ec48
+0x4b4e2	call_atexit_functions_entry	identical	8	1.000	z3801a-3543	0x5ec74
+0x4b4f8	call_atexit_functions	relocated	8	1.000	z3801a-3543	0x5ec8a
+0x4b60c	ldiv	identical	8	1.000	z3801a-3543	0x5ee6c
+0x4b63c	div	identical	8	1.000	z3801a-3543	0x5ee3c
+0x4b66c	labs	identical	8	1.000	z3801a-3543	0x5ee9c
+0x4b67c	memcmp	identical	8	1.000	z3801a-3543	0x5eeac
+0x4b6b2	boot_memcpy	identical	8	1.000	z3801a-3543	0xb9e
+0x4b6ca	float_identity	identical	8	1.000	z3801a-3543	0x28926
+0x4b6d0	memset	identical	8	1.000	z3801a-3543	0x5ef00
+0x4b6fa	rand	relocated	8	1.000	z3801a-3543	0x5f09c
+0x4b720	strcat	identical	8	1.000	z3801a-3543	0x5f0c2
+0x4b738	strncmp	identical	8	1.000	z3801a-3543	0x5f0f4
+0x4b76e	strncpy	identical	8	1.000	z3801a-3543	0x5f12a
+0x4b79c	double_to_digits_multiply	identical	8	1.000	z3801a-3543	0x5f170
+0x4b980	double_to_digits	identical	8	1.000	z3801a-3543	0x5f354
+0x4c09c	next_decimal_digit	identical	8	1.000	z3801a-3543	0x5fa70
+0x4c0d2	doprnt	identical	8	1.000	z3801a-3543	0x5faa6
+0x4ce5c		new				
+0x4ce7e	sprintf_put	changed	8	0.762	z3801a-3543	0x6085e
+0x4ceb4		new				
+0x4ced4	fabs	relocated	8	1.000	z3801a-3543	0x608c4
+0x4cf0c	modf	relocated	8	1.000	z3801a-3543	0x60d2e

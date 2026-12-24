@@ -25,7 +25,7 @@ extern serial_ring duarta_ring, duartb_ring;
 extern duarta_driver_58501a duarta;
 extern duartb_driver_58501a duartb;
 extern uint8_t console_selection;
-extern uint8_t duartb_echo_setting;
+extern uint8_t duartb_echo_setting, duartb_baud_setting;
 extern uint32_t task_gpsm;
 extern char duart_text_none[];
 
@@ -35,10 +35,12 @@ extern uint32_t psos_io_write(uint32_t device, void* arguments,
                               uint32_t* result);
 extern uint32_t psos_io_read(uint32_t device, void* arguments,
                              uint32_t* result);
-extern int vsprintf(char* output, const char* format, __builtin_va_list list);
+
 extern int32_t gp_port_select(char selection);
 extern void duartb_mode_from_settings(void);
-extern void duartb_baud_from_settings(void);
+extern uint32_t psos_my_pid(void);
+extern uint16_t set_interrupt_mask(uint16_t mask);
+void duartb_baud_from_settings(void);
 extern void duartb_echo_none(char c);
 extern void drtb_putc(char c);
 extern void task_debug_message(const char* text);
@@ -361,6 +363,64 @@ void drtb_send_async(char* text, uint8_t length) {
   duartb.async_next = text;
   duartb.async_count = length;
   interrupts_set(0, ISR_TXRDYB);
+}
+
+/* 0xaeca: 19200 for a code past 5; 4800, code 3, is a rate the production
+ * images have not. */
+void duartb_baud_from_settings(void) {
+  uint8_t clock;
+  switch ((int8_t)duartb_baud_setting) {
+    case 1:
+      clock = 6;
+      break;
+    case 2:
+      clock = 8;
+      break;
+    case 3:
+      clock = 9;
+      break;
+    case 4:
+      clock = 11;
+      break;
+    default:
+      clock = 12;
+      break;
+  }
+  clock += clock << 4;
+  duart_shadow.csrb = clock;
+  duart.b.sr_csr = clock;
+  duartb_applied.baud = duartb_baud_setting;
+}
+
+/* 0xbb3a: sets output port bits 2 to 7, some low and some high; it raises
+ * the interrupt mask by 6, no level, so to none. */
+void duart_output_bit_set(uint16_t high, uint16_t low) {
+  uint16_t sr = set_interrupt_mask(6);
+  uint8_t bits = (uint8_t)high & ~SELECTION_OUTPUTS;
+  duart_shadow.output_reset |= bits;
+  duart.stop_ropbc = bits;
+  bits = (uint8_t)low & ~SELECTION_OUTPUTS;
+  duart_shadow.output_reset &= ~bits;
+  duart.start_sopbc = bits;
+  set_interrupt_mask(sr);
+}
+
+/* 0xbb84: the GPS task's message to the engine, by interrupt; 1 for any
+ * other task. */
+uint8_t drta_send_message(uint8_t* message, int16_t length) {
+  if (psos_my_pid() != task_gpsm) {
+    return 1;
+  }
+  psos_get_v(SIGNAL_INTERRUPT, 0, 0);
+  duarta.transmit_next = message;
+  duarta.transmit_count = length;
+  uint16_t sr = set_interrupt_mask(IPL_6);
+  interrupts_set(0, ISR_TXRDYA);
+  set_interrupt_mask(sr);
+  if ((uint8_t)psos_wait_v(SIGNAL_INTERRUPT, 0, 0, 0) != 0) {
+    fatal_error("wait_v SIG_SOQA error in drta_send_message");
+  }
+  return 0;
 }
 
 /* 0xb8d4: the characters written, whoever has the port. */

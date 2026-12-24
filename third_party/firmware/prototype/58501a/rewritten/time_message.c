@@ -66,3 +66,6 @@ void time_message_schedule(uint32_t date, uint32_t time) {
   time_message_length = MESSAGE_CHARACTERS;
   time_message_arm(MESSAGE_END - bits * counts);
 }
+
+/* 0x248c */
+void time_message_clear(void) { time_message_length = 0; }

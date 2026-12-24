@@ -13,14 +13,14 @@
 0x518	function	mutex_unlock	context	mutex_release on its argument (the z3801a-3543's 0x10518: identical; 8 images so)	uint32_t mutex_unlock(mutex *lock)
 0x52e	function	mutex_owner	context	a mutex's owner, at +8 (the z3801a-3543's 0x1052e: identical; 8 images so)	uint32_t mutex_owner(void *mutex)
 0x538	function	idle_count	context	the count of free CPU cycles os_report_cpu prints (the z3801a-3543's 0x10538: relocated; 8 images so)
-0x540	function	clk_do	the firmware's own name, "Clk_do: out of event buffers"	queues an event for the clock task (the z3801a-3543's 0x10540: changed 0.980, by similar; 8 images so)	klok_entry * clk_do(klok_entry *event)
+0x540	function	clk_do	read	queues a copy of an event	klok_entry *clk_do(klok_entry *event)
 0x5f0	function	leap_event_schedule_gps	read	would queue the leap second nv_settings holds; called by nothing	klok_entry *leap_event_schedule_gps(uint32_t date, int32_t last_second)
 0x658	function	klok_cancel	context	under klok_mutex, unlinks an entry from the clock list and returns it to the free list; -3 for a pointer outside the pool (the z3801a-3543's 0x10786: relocated; 8 images so)	int32_t klok_cancel(klok_entry *entry)
 0x6c0	function	klok_find	read	the queued entry of a class, or NULL	klok_entry *klok_find(int16_t event_class)
 0x708	function	klok_entry_state	context	0 if an entry is on the clock list, 1 if on the free list, -1 if on neither (the z3801a-3543's 0x10946: relocated; 8 images so)
 0x770	function	klok_task_create	context	psos_create("klok") into task_klok, then psos_start(task_klok, klok_task); "Pps_init error", "Clk_go error" (the z3801a-3543's 0x109ae: relocated; 8 images so)
 0x8ac	function	clock_date_set	read	sets the date, keeping the time	void clock_date_set(uint32_t date)
-0x8d6	function	clock_set	context	sets the date and time, then lifetime_update (the z3801a-3543's 0x10b00: changed 0.933, by similar; 8 images so)	void clock_set(time_of_day time, uint32_t date)
+0x8d6	function	clock_set	read	the kernel's clock and the lifetime record	void clock_set(uint32_t time, uint32_t date)
 0x8f6	function	clock_leap_insert	read	a klok entry's routine for a leap second inserted: trap #3 with 61, then clears the setting	void clock_leap_insert(void)
 0x90c	function	clock_leap_delete	read	as clock_leap_insert, with 59	void clock_leap_delete(void)
 0x922	function	klok_task	context	klok_task_create starts the klok task here (the z3801a-3543's 0x10b1e: changed 0.917, by similar; 8 images so)
@@ -61,7 +61,7 @@
 0x1188	function	exception_hook_clear_task	read	exception_hook_set_task(0); nothing calls it (the z3801a-3543's 0x118f4: identical; 8 images so)	int exception_hook_clear_task(void)
 0x1192	function	exception_hook_get	context	the exception hook: the running task's, at +0x82 of its record, or the global one (the z3801a-3543's 0x118fe: relocated; 8 images so)
 0x11b8	function	primary_default_exception	structures.md	the common entry, the primary table's handler for every vector without one of its own, where the MC68000 frame adapters branch: enters the exception hook exception_hook_get gives (0x1192a to 0x11938), or, with none, calls print_exception (0x1193c) (the z3801a-3543's 0x11924: identical; 8 images so)
-0x11d6	function	print_exception	"%s: %s", ": PC = %#8x, SR = %#04x", ", address = %#8x", "RESET to recover."	prints an exception's name, PC, SR and address (the z3801a-3543's 0x11942: changed 0.958, by references; 8 images so)
+0x11d6	function	print_exception	read	keeps an exception for the reset record and stops	void print_exception(uint16_t sr, uint32_t pc, uint16_t vector, uint32_t address)
 0x12b0	function	exception_name	structures.md	the "%s: %s" of an exception; "Oooh! That tickles. I don't know that vector." (the z3801a-3543's 0x11a2a: relocated; 6 images so)	char * exception_name(uint16_t vector)
 0x12de	function	m68000_bus_error	structures.md	an MC68000 exception frame's adapter for vector 2: drops the 68000 group 0 frame's first 8 bytes (its status word, access address and instruction register; addq.w #8,sp), then moves the SR and PC down a word and puts the format/vector word 0x0008 (format 0) at +6, the CPU32 four-word frame print_exception reads, and branches to primary_default_exception (0x11924); no vector table or call names it in any image (the z3801a-3543's 0x11a58: relocated; 8 images so)		convention=exception; confidence=read; family=exception
 0x12f8	function	m68000_address_error	structures.md	an MC68000 exception frame's adapter for vector 3: drops the 68000 group 0 frame's first 8 bytes (its status word, access address and instruction register; addq.w #8,sp), then moves the SR and PC down a word and puts the format/vector word 0x000c (format 0) at +6, the CPU32 four-word frame print_exception reads, and branches to primary_default_exception (0x11924); no vector table or call names it in any image (the z3801a-3543's 0x11a72: relocated; 8 images so)		convention=exception; confidence=read; family=exception
@@ -212,13 +212,13 @@
 0x4904	function	os_report_regions	"Region strt       end  min     max    pend   USED"	prints the kernel's memory regions and their use (the z3801a-3543's 0x16530: changed 0.993, by similar; 8 images so)	void os_report_regions(printf_function *print)
 0x4ad8	function	exchange_id_valid	context	1 if an exchange ID is one, by the swapped address its record holds; called by nothing (the z3801a-3543's 0x16702: relocated; 8 images so)
 0x4afe	function	task_id_valid	context	1 if a task ID is one, by the complemented address its record holds; called by nothing (the z3801a-3543's 0x16728: relocated; 8 images so)	uint32_t task_id_valid(uint32_t id)
-0x4b2a	function	task_registers_print	read	prints a task's saved registers	void task_registers_print(void *task)
+0x4b2a	function	task_registers_print	read	prints a task's saved registers, and has no end	void task_registers_print(void *task)
 0x4bb0	function	task_field_3e_by_name	read	the long at +0x3e of the task named, IDLE's if there is none	uint32_t task_field_3e_by_name(char *name)
 0x4bfe	function	task_field_46_by_name	read	the long at +0x46 of the task named, IDLE's if there is none	uint32_t task_field_46_by_name(char *name)
 0x4c4c	function	os_process_report	structures.md	:DIAG:OS:PROC?'s report of the tasks; the source, a byte in a word slot (0x12f86, 0x2b866), is unread (the z3801a-3543's 0x16754: changed 0.872, by similar; 8 images so)	void os_process_report(request_source source)
 0x4cb8	function	os_memory_report	structures.md	:DIAG:OS:MEM?'s report, "Process Memseg size(bytes) next last neighbor key"; the source, a byte in a word slot (0x12f92, 0x2b844), is unread (the z3801a-3543's 0x167d6: changed 0.940, by similar; 8 images so)	void os_memory_report(request_source source)
 0x4d96	function	task_stack_info	"no system stack found"; task_stack_report's per-task stacks	measures a task's stacks for the stack report (the z3801a-3543's 0x168be: relocated; 8 images so)	void task_stack_info(void *task, uint32_t *user_top, uint32_t *user_pointer, uint32_t *user_size, uint32_t *supervisor_top, uint32_t *supervisor_pointer, uint32_t *supervisor_size)
-0x4e24	function	task_stack_report	structures.md	"pid name USP size SSP size", each task's stacks and their use; the source, a byte in a word slot (0x12f9e, 0x2b888), is unread (the z3801a-3543's 0x1694c: changed 0.969, by similar; 8 images so)	void task_stack_report(request_source source)
+0x4e24	function	task_stack_report	read	the word s_rep: each task's stacks and the kernel's	void task_stack_report(void)
 0x5040	function	psos_debug_output	structures.md	the debug_psos word's and :DIAG:SYST:DOUT's switch (the z3801a-3543's 0x16b62: relocated; 8 images so)
 0x509c	function	tick_account	read	counts a tick by D6: below 1 at +0x9a of the kernel's data area (through 0x51226), at 1 at +0x9e, above 1 to the running task through task_count_tick, which follows it (the z3801a-3543's 0x16bbe: relocated; 8 images so)		convention=register; confidence=read; in=D6 short mode; family=psos
 0x50cc	function	task_count_tick	context	counts a tick to the running task, at +0xae of its record; called by nothing (the z3801a-3543's 0x16bee: relocated; 8 images so)
@@ -268,32 +268,33 @@
 0x56a0	function	cpu_test	read	moves and arithmetic through every register; 0x1007d8 counts from 1 at a failure	void cpu_test(void)
 0x5820	function	ram_block_test_spread	read	copies D1 to D2 to D7 and A2 to A6, for ram_block_test		convention=register; confidence=read; in=D1 int pattern; family=selftest
 0x5838	function	ram_block_test	read	writes and reads back 48 bytes of 0xaa and 0x55 with movem, keeping what they held	void ram_block_test(void *block, void *save)
-0x58bc	function	ram_address_test	read	finds address lines 1 to 15 that do not decode	void ram_address_test(void)
+0x58bc	function	ram_address_test	read	RAM's address lines	void ram_address_test(void)
 0x5916	function	rom_lane_checksum	context	sums a ROM's even and odd byte lanes, one checksum for each chip; called by nothing (a long count, 0x17758, whose low word less 2 counts dbf, 0x17774) (the z3801a-3543's 0x17458: identical; 8 images so)	uint32_t rom_lane_checksum(uint8_t *rom, uint32_t count)
 0x5972	function	selftest_run_all	context	runs each self-test in the list at 0x17fe0 (the z3801a-3543's 0x174b4: relocated; 8 images so)
 0x5984	call	selftest_test	read	each self-test in turn, run 0	void selftest_test(char_slot run)
 0x5992	function	selftest_run_all_counted	context	runs each self-test in the list at 0x17fe0, counting watchdog_pll before each (the z3801a-3543's 0x174d4: relocated; 8 images so)
 0x59ac	call	selftest_test	read	each self-test in turn, run 1	void selftest_test(char_slot run)
-0x59c0	function	selftest_summary	context	the self-test's failure flags as bits; reports status event 4 on a failure and 5 on none (the z3801a-3543's 0x17502: changed 0.904, by similar; 8 images so)
+0x59c0	function	selftest_summary	read	the failures as selftest_failures' bits	void selftest_summary(void)
+0x5a42	function	selftest_every	read	test 0, all of them, and the summary	void selftest_every(uint8_t run)
 0x5a90	function	selftest_all	read	runs every self-test, reports, then the table at 0x609e	void selftest_all(void)
-0x5ac2	function	selftest_interpolator	entry 8; "Interpolator: A, MRC mode"	the self-test of the time interpolator (the z3801a-3543's 0x175e8: relocated; 7 images so)	void selftest_interpolator(char_slot run)
-0x5b28	function	selftest_qspi	entry 6; "QSPI: ADC", "Hex DAC", "FPGA", "EFC"	the self-test of the QSPI's devices: the ADC, the DACs, the FPGA and the EFC (the z3801a-3543's 0x1789e: changed 1.000, by fuzzy; 8 images so)	void selftest_qspi(char_slot run)
-0x5bd0	function	selftest_ram	entry 3; "System RAM: D15-D0:", "adr line A18-A1:"	the self-test of system RAM, its data and address lines (the z3801a-3543's 0x176b4: relocated; 8 images so)	void selftest_ram(char_slot run)
-0x5cba	function	selftest_cpu	the self-test table 0x18458's entry 2; "CPU:"	the self-test of the CPU (the z3801a-3543's 0x1779e: relocated; 8 images so)	void selftest_cpu(char_slot run)
-0x5d3a	function	selftest_eeprom	entry 4; "EEPROM:"	the self-test of the EEPROM (the z3801a-3543's 0x1781e: relocated; 8 images so)	void selftest_eeprom(char_slot run)
-0x5dba	function	selftest_uart	entry 5; "UART: register read/write", "channel A data"	the self-test of the DUART: its registers, counter and both channels (the z3801a-3543's 0x179c6: changed 0.769, by callees; 2 images so)	void selftest_uart(char_slot run)
-0x5e4e	function	selftest_fpga_count	read	the FPGA counter's test, and its report	void selftest_fpga_count(char mode)
-0x5ece	function	selftest_lamps	context	runs the lamp test unless the self-test has been aborted (the z3801a-3543's 0x179ac: relocated; 8 images so)	void selftest_lamps(char_slot run)
-0x5ee8	function	selftest_internal_reference	entry 9; "Internal reference:"	the self-test of the internal reference (the z3801a-3543's 0x1764e: relocated; 7 images so)	void selftest_internal_reference(char_slot run)
-0x5f4e	function	selftest_fpga	entry 7; "FPGA: counters not preset"	the self-test of the FPGA's counters (the z3801a-3543's 0x17946: relocated; 7 images so)	void selftest_fpga(char_slot run)
-0x5fb4	function	selftest_power	entry 11; "POWER: 5V", "15V", "-15V"	the self-test of the 5 V, 15 V and -15 V supplies (the z3801a-3543's 0x17c34: relocated; 2 images so)	void selftest_power(char_slot run)
-0x6048	function	selftest_interpolator_only	read	the interpolator's test	void selftest_interpolator_only(char mode)
-0x6058	function	selftest_interpolator_calibration	the self-test table 0x18458's entry 12	on selftest_execute's second pass, its argument 1, runs interpolator_selftest (the 58503a-3704's 0x18114: relocated; 5 images so)	void selftest_interpolator_calibration(char_slot run)
+0x5ac2	function	selftest_interpolator	read	test 11, the interpolator	void selftest_interpolator(uint8_t run)
+0x5b28	function	selftest_rom	read	test 3, the ROM's: the self-test qspi's bytes, another test's calls	void selftest_rom(uint8_t run)
+0x5bd0	function	selftest_ram	read	test 4	void selftest_ram(uint8_t run)
+0x5cba	function	selftest_cpu	read	test 2	void selftest_cpu(uint8_t run)
+0x5d3a	function	selftest_eeprom	read	test 5	void selftest_eeprom(uint8_t run)
+0x5dba	function	selftest_qspi	read	test 7, the devices on the QSPI	void selftest_qspi(uint8_t run)
+0x5e4e	function	selftest_fpga_count	read	test 8, the FPGA's counter	void selftest_fpga_count(uint8_t run)
+0x5ece	function	selftest_lamps	read	test 1	void selftest_lamps(uint8_t run)
+0x5ee8	function	selftest_uart	read	test 6, the UART's	void selftest_uart(uint8_t run)
+0x5f4e	function	selftest_gps	read	test 9, the GPS engine's, which tests nothing	void selftest_gps(uint8_t run)
+0x5fb4	function	selftest_power	read	test 10, the supplies	void selftest_power(uint8_t run)
+0x6048	function	selftest_interpolator_only	read	test 12, with no report	void selftest_interpolator_only(uint8_t run)
+0x6058	function	selftest_interpolator_sample	read	test 13	void selftest_interpolator_sample(uint8_t run)
 0x609e	label	selftest_table_functions	read		void *[12]
-0x61ee	function	selftest_abort_clear	read		void selftest_abort_clear(void)
-0x61f6	function	selftest_begin	context	clears selftest_abort before a test (the z3801a-3543's 0x17fcc: relocated; 8 images so)
+0x61ee	function	selftest_begin	read	clears selftest_abort	void selftest_begin(void)
+0x61f6	function	selftest_end	read	clears selftest_abort	void selftest_end(void)
 0x61fe	function	selftest_may_report	context	true for mode 0 or when the test was not aborted (the z3801a-3543's 0x17fdc: relocated; 8 images so)
-0x6216	function	selftest_execute	context	runs entry n of the test table 0x18458 twice between selftest_begin and selftest_end, with selftest.running set (the z3801a-3543's 0x17ff4: changed 0.947, by similar; 8 images so)	void selftest_execute(selftest_test_number test)
+0x6216	function	selftest_execute	read	a test's runs 0 and 1	void selftest_execute(char test)
 0x6250	function	debug_is_enabled	context	returns debug_enabled (the z3801a-3543's 0x1803c: relocated; 8 images so)	char debug_is_enabled(void)
 0x6258	function	selftest_report_fail	context	prints "%s FAIL" when its test failed and selftest_aborted is false (the z3801a-3543's 0x18044: relocated; 8 images so; its prototype names a type not the Z3801A's, left out)
 0x62b2	function	format_binary	context	a number as a string of binary digits (the z3801a-3543's 0x1809e: identical; 8 images so)	void format_binary(uint32_t value, char *text, int digits)
@@ -311,7 +312,7 @@
 0x65c4	function	qspi_tests_run	read	the hex DAC's, the ADC's and the FPGA's loading, bits 2, 3 and 6 of qspi_failure	void qspi_tests_run(void)
 0x65f4	function	selftest_all_run	read	calls selftest_all	void selftest_all_run(void)
 0x65fc	function	selftest_run	read	a self-test by number	void selftest_run(int32_t test)
-0x67bc	function	lamp_test	context	lights every lamp, then none, then each in turn, then restores them (the z3801a-3543's 0x181f6: changed 0.958, by similar; 3 images so)
+0x67bc	function	lamp_test	read	every lamp, none, then each alone	void lamp_test(void)
 0x6808	function	uart_test	read	clears the UART's failures and tests nothing	void uart_test(void)
 0x6810	function	gps_test	read	an rts: the GPS engine has no test here	void gps_test(void)
 0x6812	function	supplies_test	context	checks the 5 V supply within 10 percent and the +15 V and -15 V within 1 V, the health monitor's bounds (the z3801a-3543's 0x1824e: relocated; 2 images so)
@@ -572,7 +573,7 @@
 0x92ea	function	diag_print_bc	image_diff	(the z3801a-3543's 0x1b234: relocated; 8 images so)
 0x92f4	function	diag_print_ext_msg	image_diff	(the z3801a-3543's 0x1b23e: relocated; 8 images so)
 0x92fe	function	diag_abr_stat	structures.md	the word abr_stat: its argument to gps_command's argument and gps command 7 to gps_command (0x1b540 to 0x1b548), which gps_command_send stores in gps_status_print_interval: 1 prints a gs: line on every @@Ba, 0 stops it (the z3801a-3543's 0x1b248: relocated; 8 images so)
-0x9310	function	diag_avg	image_diff	(the z3801a-3543's 0x1b25a: changed 1.000, by fuzzy; 8 images so)
+0x9310	function	diag_avg	read	the word avg	void diag_avg(int32_t on)
 0x9322	function	diag_master_reset	image_diff	(the z3801a-3543's 0x1b26c: relocated; 8 images so)
 0x932c	function	diag_quiet_status	image_diff	(the z3801a-3543's 0x1b276: relocated; 8 images so)
 0x9336	function	diag_gps_query_all	image_diff	(the z3801a-3543's 0x1b280: relocated; 8 images so)
@@ -609,7 +610,7 @@
 0x9b64	function	diag_dmes_root	image_diff	(the z3801a-3543's 0x1bb48: relocated; 8 images so)
 0x9b6e	function	diag_dmes_scpi	image_diff	(the z3801a-3543's 0x1bb52: relocated; 8 images so)
 0x9b78	function	diag_dmes_spoo	image_diff	(the z3801a-3543's 0x1bb5c: relocated; 8 images so)
-0x9b82	function	diag_dmes_all	image_diff	(the z3801a-3543's 0x1bb70: changed 0.889, by similar; 8 images so)
+0x9b82	function	diag_dmes_all	read	the word dmes_all	void diag_dmes_all(int32_t on)
 0x9b9e	function	diag_wr_eeprom	image_diff	(the z3801a-3543's 0x1bb8c: relocated; 8 images so)
 0x9bb8	function	diag_clear_nv	image_diff	(the z3801a-3543's 0x1bba6: relocated; 8 images so)
 0x9bd8	function	diag_debug_psos	image_diff	(the z3801a-3543's 0x1bbae: relocated; 8 images so)
@@ -620,7 +621,7 @@
 0xae08	function	duartb_echo_none	read	a bare rts	void duartb_echo_none(char c)
 0xae0a	function	gp_port_select	context	sets GP port bits 2 to 4 to a selection 0 to 6 (the z3801a-3543's 0x1d27a: identical; 2 images so)
 0xae2c	function	duartb_mode_from_settings	context	DUART channel B's mode bits from the serial settings: parity, data bits, stop bits (the z3801a-3543's 0x1d29c: relocated; 2 images so)
-0xaeca	function	duartb_baud_from_settings	context	DUART channel B's baud rate code from the serial settings (the z3801a-3543's 0x1d33a: changed 0.933, by references; 5 images so)	void duartb_baud_from_settings(void)
+0xaeca	function	duartb_baud_from_settings	read	channel B's rate	void duartb_baud_from_settings(void)
 0xaf20	function	duartb_putc_polled	context	waits for DUART channel B's transmitter and writes a character (the z3801a-3543's 0x1d388: identical; 5 images so)
 0xaf5a	function	drtb_puts	the firmware's own name, "wait_v SIG_SOQ error in _drtb_puts"	writes a string to DUART channel B, waiting for room (the z3801a-3543's 0x1d3c2: relocated; 4 images so)	int drtb_puts(char *param_1)
 0xafea	function	drtb_getc	read	the next character received on channel B, waiting for one: "wait_v SIG_SIQ error in getc"	char drtb_getc(void)
@@ -647,7 +648,7 @@
 0xba26	function	console_port_select	read	resets channel B's receiver, with 0 on the GP port's selection; 4 for a selection 2, which console_switches_poll never asks for	void console_port_select(uint8_t selection)
 0xba64	function	console_switches_poll	read	reads the switch on the DUART's input port each tick, debounced, and gives channel B to the console or to the time message, between characters	void console_switches_poll(void)
 0xbb3a	function	duart_output_bit_set	read	clears and sets the DUART's output bits, but for the baud rate's two	void duart_output_bit_set(uint16_t clear, uint16_t set)
-0xbb84	function	drta_send_message	the firmware's own name, "wait_v SIG_SOQA error in drta_send_message"	sends a message to the GPS engine on DUART channel A (the z3801a-3543's 0x1de92: changed 0.933, by similar; 7 images so)	uint8_t drta_send_message(uint8_t *message, int16_t length)
+0xbb84	function	drta_send_message	read	the GPS task's message to the engine	uint8_t drta_send_message(uint8_t *message, int16_t length)
 0xbc0e	function	duarta_rx_pending	context	1 if DUART channel A's receive ring is not empty (the z3801a-3543's 0x1df2a: relocated; 7 images so)
 0xbc24	function	drta_get_byte	the firmware's own name, "wait_v SIG_SIQ error in drta_get_byte"; gps_receive reads the engine with it	reads a byte from the GPS engine on DUART channel A, waiting for one (the z3801a-3543's 0x1df40: relocated; 7 images so)	uint8_t drta_get_byte(char *overrun)
 0xbcac	label	duart_text_none	read	an empty string	char[1]
@@ -701,7 +702,7 @@
 0xedbc	function	debug_message	context	task_debug_message when with_task_name is set, else debug_write; callers push the flag with move.b (the z3801a-3543's 0x21c0e: relocated; 8 images so)	void debug_message(char *message, char with_task_name)
 0xede2	function	fpga_setup	"setup fpga"	sets the FPGA up (the z3801a-3543's 0x21c34: changed 0.880, by similar; 8 images so)
 0xee0a	function	fpga_mask_set	read	reloads the FPGA where its mask goes to 0	void fpga_mask_set(uint8_t mask)
-0xee46	function	fpga_program	"FPGA programmed", "ERROR: FPGA programming failed", "FPGA INIT did not go high"; outputs.md's loader	loads the FPGA's configuration (the z3801a-3543's 0x21c68: changed 0.981, by similar; 8 images so)	uint8_t fpga_program(fpga_configuration_index configuration, char with_task_name)
+0xee46	function	fpga_program	read	sends a bitstream; whether it took	uint8_t fpga_program(uint8_t configuration, uint8_t in_task)
 0xf056	function	fpga_verify_first	context	reads the FPGA's configuration back over QSPI device 0xc and checks it against the image under a mask; "first: inv read" (the z3801a-3543's 0x21e8a: relocated; 7 images so)
 0xf056	local	buffers	read	the transfer it hands qspi_read or qspi_transfer: the 0xffff word written and the word read back (0x22ffa to 0x2300a)	qspi_buffers @ -0x60
 0xf394	function	fpga_verify_odd	context	the same for the odd frames; "odd: inv read" (the z3801a-3543's 0x221c8: relocated; 7 images so)
@@ -713,13 +714,13 @@
 0xfcca	function	adc_monitors_clear	read		void adc_monitors_clear(void)
 0xfcfa	function	monitor_average_add	context	adds a reading to a monitor's 10-sample moving average (the z3801a-3543's 0x22b1e: relocated; 2 images so)	void monitor_average_add(adc_monitor *monitor, float reading)
 0xfd64	function	monitor_out_of_range	context	counts a monitor's readings outside its range, true once past a limit (the z3801a-3543's 0x22bec: relocated; 2 images so)	uint8_t monitor_out_of_range(adc_monitor *monitor, float minimum, float maximum, uint8_t limit)
-0xfdbc	function	hmon_check_supplies	"5V is out of tolerance, value: %.2f", "Secondary oven voltage", "15V", "-15V"	checks the supplies and the secondary oven voltage against their tolerances, reporting each that leaves or returns (the z3801a-3543's 0x22c44: changed 0.743, by similar; 2 images so)
+0xfdbc	function	hmon_check_supplies	read	one supply or sensor a call	void hmon_check_supplies(void)
 0x10026	function	adc_average	context	diag_pr_adc_avg prints temperature, 5V, +15V, -15V, oven, double oven and oven current from it; a default when there is no reading (the z3801a-3543's 0x22fd2: relocated; 2 images so)	float adc_average(adc_channel channel)	convention=c; confidence=documented; out=D0 float
 0x100ce	function	oven_warmed_up	context	1 once the oven ADC reads below -2.0; powerup's warm-up test (the z3801a-3543's 0x230b8: relocated; 2 images so)
 0x100f6	function	efc_write_dithered	context	writes the EFC rounded, plus random_dither, clamped to 0 to 0xffff0 (the z3801a-3543's 0x230e0: relocated; 5 images so)
 0x10148	function	efc_clamp	read	to 0 to 1048560	float efc_clamp(float efc)
 0x1017e	function	efc_monitor_clear	read		void efc_monitor_clear(void)
-0x1018c	function	hmon_check_efc	context	"EFC near end of range" when pll.efc stays outside 52428 to 996132, 5% to 95% of 2^20, five checks (the z3801a-3543's 0x231b4: changed 0.814, by similar; 5 images so)
+0x1018c	function	hmon_check_efc	read	a message while the EFC is near an end	void hmon_check_efc(void)
 0x101ee	function	watchdog_report	"watchdog: clock: %4d gps: %4d pll: %4d mon: %4d spool %4d"	prints the tasks' watchdog counts (the z3801a-3543's 0x2323e: relocated; 6 images so)
 0x102a0	function	log_reset_cause	read	writes a reset record for an exception, a message or a watchdog	void log_reset_cause(void)
 0x103e6	function	hmon_task	read	the health monitor: each tick dithers the EFC, every 10 checks the supplies, every 112 the tasks' watchdogs, and toggles an output bit of the DUART	void hmon_task(void)
@@ -825,7 +826,7 @@
 0x13d12	label	status_negative_conditions	structures.md	the conditions status_set_bit, status_apply_condition and condition_is_command_error take by a negative number, -1 to -62, at -6 times it; entry 0, zeros, unused; code at 0x2889a (the z3801a-3543's 0x275e4: table identical; 8 images so)	status_condition[63]
 0x13e8c	function	error_message_lookup	context	an error code's message, from the table at 0x28910; the code a word (0x288f6) (the z3801a-3543's 0x277b2: relocated; 8 images so)	char *error_message_lookup(int code)
 0x13eae	label	scpi_error_messages	structures.md	error_message_lookup's codes and messages, "No error" to the code -1 (the z3801a-3543's 0x277d4: table relocated; 8 images so)	scpi_error_message[101]
-0x14874	function	scpi_interpret	context	the parser's loop: parses each message unit, calls its handler, writes its response and reports errors, until the input ends (the z3801a-3543's 0x2819a: relocated; 8 images so)	uint32_t scpi_interpret(scpi_port *input, scpi_port *output, void *buffer, uint32_t size, scpi_child_list *main_tree, scpi_child_list *common_list, status_model *status, uint32_t unused, uint32_t last_argument)
+0x14874	function	scpi_interpret	read	the interpreter; the ninth argument the production images' takes is not pushed	uint32_t scpi_interpret(scpi_port *input, scpi_port *output, void *buffer, uint32_t size, scpi_child_list *main_tree, scpi_child_list *common_list, status_model *status, uint32_t unused)
 0x14bd4	label	scpi_response_begin_code	structures.md	8, which scpi_interpret passes the output port's method +0x28 before a message's first response (the z3801a-3543's 0x284fa: table identical; 8 images so)	uint32_t
 0x14bd8	label	scpi_message_end_code	structures.md	7, which scpi_interpret passes the output port's method +0x28 at a message's end (the z3801a-3543's 0x284fe: table identical; 8 images so)	uint32_t
 0x14bdc	label	scpi_input_end_code	structures.md	6, which scpi_interpret passes the input port's method +0x28 when the input ends or for errors -12 and -13 (the z3801a-3543's 0x28502: table identical; 8 images so)	uint32_t
@@ -840,7 +841,7 @@
 0x14cf6	function	arena_init	context	makes an arena of a buffer of so many bytes (the z3801a-3543's 0x28634: identical; 8 images so)	void arena_init(void *buffer, uint32_t size, scpi_arena **arena)
 0x14d22	function	scpi_long_resolve_bound	context	a long parameter's value: its own, the first or second argument for keyword 0 or 1, else the third; called by nothing (the z3801a-3543's 0x28688: identical; 8 images so)	int scpi_long_resolve_bound(long low, long high, long value, short *parameter)
 0x14d8a	function	scpi_numeric_set	read	a number, or MINimum or MAXimum	void scpi_numeric_set(void *setting, int32_t index, int16_t kind, int16_t bound, float real, int32_t integer)
-0x14e0c	function	scpi_prompt	"scpi > ", "E%+04d> "	makes the SCPI prompt, with the latest error when there is one (the z3801a-3543's 0x289d2: changed 1.000, by references; 2 images so)
+0x14e0c	function	scpi_prompt	read	the prompt, with an error where there is one	void scpi_prompt(int32_t unused, int32_t error)
 0x14e40	function	scpi_session_init	context	clears the SCPI input, opens the port and prompts (the z3801a-3543's 0x28a06: changed 0.923, by callees; 2 images so)	scpi_port *scpi_session_init(void)
 0x14e7c	function	console_port_get	read	the console port's object	void *console_port_get(void)
 0x14e84	function	console_port_open	read	scpi_port_open	void console_port_open(void)
@@ -855,7 +856,7 @@
 0x14fd0	function	status_sre_set	context	the status output object's method: sets the service request enable and updates RQS (the z3801a-3543's 0x28c3a: relocated; 8 images so)	void status_sre_set(scpi_port *port, int32_t bits)
 0x14fe2	function	status_sre_get	the console port's method table 0x29dd4, +0x40	the status output object's method: returns the service request enable (the z3801a-3543's 0x28c4c: relocated; 8 images so)	uint8_t status_sre_get(void)
 0x14fea	function	status_byte_get	method table 0x29dd4, +0x38	the status output object's method: returns the status byte (the z3801a-3543's 0x28c54: relocated; 8 images so)	uint8_t status_byte_get(void)
-0x14ff2	function	port_update_rqs	58503a-3704.md	sets or clears RQS, bit 6, in the status byte by whether it shares a bit with the enable, RQS left out; for port 2 also stores that in status_request_service and led_alarm and drives the alarm outputs (alarm_outputs_set); status_update_rqs's ("The alarm outputs"); row added by hand for the 58503A 3704 (the z3815a-4010's 0x3c80e: changed 0.837, by similar; 6 images so)	void port_update_rqs(uint8_t *status_byte, uint8_t enable, char port)
+0x14ff2	function	port_update_rqs	read	the status byte's bit 6	void port_update_rqs(void)
 0x1506c	label	console_port	read	the 58503B 1.01.04's console_port (0x389b4), placed by the same operand of the same instruction in the routines image_diff pairs (0x2a1e2, 0x2a28a); row added by hand for the Z3805A 1.01.03 (the z3805a-1.01.03's 0x2a4d2: table relocated; 3 images so)	scpi_port
 0x15088	function	send_x_retry	context	send_x, pausing and retrying until it succeeds (the z3801a-3543's 0x28d1a: relocated; 8 images so)	void send_x_retry(uint32_t exchange, void *message, uint32_t ticks)
 0x150b0	function	request_and_wait	context	raises a variable, send_x_retry, waits on the variable (the z3801a-3543's 0x28d42: relocated; 8 images so)
@@ -868,8 +869,9 @@
 0x15216	function	scpi_task_run	58503a-3704.md	the SCPI task's body for a port: time sliced, a 2000-byte arena, the port's prompt on and its session, scpi_interpret over the trees given, then pForth or the installer by :SYSTem:LANGuage, as the Z3805A's scpi_task does; write and print are its error messages' routines; scpi_task gives it port 2; row added by hand for the 58503A 3704 (the 58503a-3704's 0x293c2: changed 0.727, by similar; 6 images so; its prototype names a type not the Z3801A's, left out)
 0x152d2	function	status_report	read	an error or a happening to the status model	uint32_t status_report(int32_t code)
 0x15314	function	status_clear	read	clears the status model's events	uint32_t status_clear(void)
-0x15326	function	status_report_from	context	status_report(code) for a request_source that reports, REQUEST_SOURCE_SCPI or REQUEST_SOURCE_STARTUP; silent for the others (the z3801a-3543's 0x2adc4: changed 0.857, by similar; 3 images so)	void status_report_from(int16_t code, request_source source)
+0x15326	function	status_enable_mask	read	the bits of a value that a status register has, for *ESE and *SRE	uint32_t status_enable_mask(uint32_t reg, uint32_t value)
 0x15362	function	status_init	read	makes the status model	uint32_t status_init(void)
+0x1542e	label	status_conditions	read	status_init's, each a setting's or a loop's condition
 0x154ce	label	status_texts	read	status_report's, for 1 to 4	char *[4]
 0x15588	function	scpi_set_common_CLS	image_diff	(the z3801a-3543's 0x29050: changed 0.897, by handler; 8 images so)
 0x15608	function	scpi_query_common_ESE	image_diff	(the 58503a-3704's 0x29c2a: lead 0.538, by handler; 5 images so; a guess)
@@ -878,6 +880,7 @@
 0x156a6	function	scpi_query_common_OPC	image_diff	(the z3801a-3543's 0x2921e: lead 0.600, by handler; 8 images so; a guess)
 0x1570a	function	scpi_query_common_SRE	image_diff	(the z3801a-3543's 0x292b2: lead 0.538, by handler; 8 images so; a guess)
 0x15726	function	scpi_query_common_STB	image_diff	(the z3801a-3543's 0x292f6: changed 0.800, by handler; 8 images so)
+0x1576b	label	scpi_one_text	read	*OPC?'s answer, "1"	char[2]
 0x15780	function	scpi_query_SAMPle_BOOLean	image_diff	(the z3801a-3543's 0x2d26a: lead 0.667, by handler; 2 images so; a guess)
 0x157a2	function	scpi_query_SAMPle_INTeger	image_diff	(the z3801a-3543's 0x2d410: relocated; 2 images so)
 0x157c0	function	scpi_query_SAMPle_FLOat	image_diff	(the z3801a-3543's 0x2d51c: relocated; 2 images so)
@@ -902,9 +905,9 @@
 0x160b6	function	eeprom_init	structures.md	creates eepx, "Unable to create eepx" (the z3801a-3543's 0x2fd98: relocated; 8 images so)
 0x16154	function	eeprom_lock	structures.md	"Unable to acquire eepx token" (the z3801a-3543's 0x2fe36: relocated; 8 images so)
 0x16204	function	eeprom_unlock	structures.md	"Unable to release eepx token" (the z3801a-3543's 0x2fee6: relocated; 8 images so)
-0x162ce	function	eeprom_write_byte	structures.md	the wr_eeprom word's: writes a byte, polls until it reads back, retries five times (the z3801a-3543's 0x2ffb0: changed 0.892, by similar; 8 images so)
+0x162ce	function	eeprom_write_byte	read	whether it took	uint8_t eeprom_write_byte(uint8_t *to, uint8_t byte)
 0x16328	function	eeprom_write_page	context	writes within one 64-byte EEPROM page under eeprom_lock, five tries (the z3801a-3543's 0x30026: relocated; 8 images so)
-0x163d4	function	eeprom_write	context	writes data split at 64-byte page boundaries with eeprom_write_page; happening 'I' on a failure (the z3801a-3543's 0x300d2: changed 0.954, by similar; 8 images so)
+0x163d4	function	eeprom_write	read	by the part's pages; whether it took	uint8_t eeprom_write(void *to, void *from, uint32_t length)
 0x164f8	function	log_page_checksum	context	an event log page's checksum: the sum of its 0x3c bytes and its complement (the z3801a-3543's 0x30202: identical; 8 images so)	uint16_t log_page_checksum(log_page *page)
 0x16522	function	log_page_write	context	writes an event log page to EEPROM at 0x400d40 if it has changed, its count incremented and checksummed (the z3801a-3543's 0x3022c: changed 1.000, by fuzzy; 8 images so)	uint32_t log_page_write(uint8_t page, log_page *source)
 0x16598	function	log_page_read	context	reads the event log's 64-byte EEPROM page at 0x400d40 plus 0x40 times its number; 0xff if its checksum fails (the z3801a-3543's 0x302a2: changed 1.000, by fuzzy; 8 images so)	uint32_t log_page_read(uint8_t page, log_page *destination)
@@ -918,7 +921,7 @@
 0x16a0e	function	log_page_clear	structures.md	memset of a log page, 0x40 bytes (the z3801a-3543's 0x309f2: relocated; 8 images so)
 0x16a24	function	log_page_free_entry	structures.md	the first entry of a page with no format (the z3801a-3543's 0x30a08: identical; 5 images so)	log_entry *log_page_free_entry(log_page *page)
 0x16a4a	function	log_flush	context	writes the current event log page (the z3801a-3543's 0x30a2e: relocated; 5 images so)	uint8_t log_flush(void)
-0x16a96	function	log_append	context	adds an entry with its date and time to the event log, writing the page; reports event space past 180 entries (the z3801a-3543's 0x30a7a: changed 0.896, by similar; 4 images so)	uint32_t log_append(char *format, int32_t argument_1, int32_t argument_2)
+0x16a96	function	log_append	read	adds an entry and writes its page	uint8_t log_append(char *format, int32_t first, int32_t second)
 0x16b74	function	report_clamped	read		void report_clamped(uint8_t high)
 0x16b92	function	float_table_index	context	the index of a float's magnitude in the table at 0x32700, by bisection; called by nothing (the z3801a-3543's 0x30e2e: relocated; 8 images so)
 0x16c04	function	clamp_float	context	clamps a float to its minimum and maximum, reporting each clamp; 1 if it clamped (the z3801a-3543's 0x30ea0: changed 0.875, by similar; 8 images so)	uint32_t clamp_float(float *value, float *clamped, float *minimum, float *maximum, request_source source)
@@ -958,7 +961,7 @@
 0x17924	function	log_clear	read		void log_clear(void)
 0x1798a	function	log_count	structures.md	"Log status: %-3d entries"; sets *full when more than 31 (the z3801a-3543's 0x31ef2: relocated; 8 images so)	int log_count(uint8_t *full)
 0x179b0	function	reset_record_count	context	counts the valid reset-cause records into log_entry_count (the z3801a-3543's 0x31f18: relocated; 8 images so)
-0x179d8	function	log_entry_text	context	one of 32 log entries as "Log %03d:%04d%02d%02d.%02d:%02d:%02d", or "Unused" (the z3801a-3543's 0x31f40: changed 0.780, by similar; 8 images so)
+0x179d8	function	log_entry_text	read	a reset record's text and heading	uint32_t log_entry_text(int32_t number, char *text, char *heading)
 0x17ab0	function	reset_record_write	context	writes the next 0x5c-byte reset-cause record at EEPROM 0x4001c0, its time and text, with its checksum (the z3801a-3543's 0x3203c: changed 1.000, by fuzzy; 8 images so)	uint32_t reset_record_write(uint32_t date, time_of_day time, char *text)
 0x17c00	label	setting_console	read		uint8_t[24]
 0x17c18	label	setting_debug	read		uint8_t[24]
@@ -978,9 +981,8 @@
 0x40000	label	setting_recovery	read	holdover_recovery_request's action	uint8_t[6]
 0x40006	label	setting_holdover	read	holdover_request's action	uint8_t[6]
 0x4000c	label	setting_position_send	read	position_send's action	uint8_t[6]
-0x40012	function	counter_configuration_reset	read	the counter's configuration record cleared to its defaults	void counter_configuration_reset(void *configuration)
 0x40012	function	counter_configuration_reset	read	the interpolator's calibration, not yet made	void counter_configuration_reset(interpolator_calibration_58501a *state)
-0x40080	function	interpolator_measure	context	pulses the FPGA bits for a measurement and returns interpolator_read (the z3801a-3543's 0x40030: changed 1.000, by fuzzy; 7 images so)	uint8_t interpolator_measure(interpolator_reference reference)
+0x40080	function	interpolator_measure	read	a reading of a reference	uint8_t interpolator_measure(uint8_t reference)
 0x400ce	function	interpolator_measure_low	interpolator_calibrate	hdac_set of HDAC channel 2, then interpolator_measure(0) (the z3801a-3543's 0x4007e: relocated; 7 images so)	uint8_t interpolator_measure_low(char_slot dac)
 0x400e6	function	interpolator_measure_high	interpolator_calibrate	hdac_set of HDAC channel 3, then interpolator_measure(1) (the z3801a-3543's 0x40096: relocated; 7 images so)	uint8_t interpolator_measure_high(char_slot dac)
 0x40100	function	dac_search_bisect	context	halves a DAC's range, up to 10 times, until a measurement falls in a window (the z3801a-3543's 0x400b0: identical; 7 images so)	uint8_t dac_search_bisect(uint8_t dac, uint8_t minimum, uint8_t maximum, uint8_t low, uint8_t high, dac_measure *measure)
@@ -992,9 +994,9 @@
 0x40246	function	interpolator_calibrate	image_diff	the Z3801A 3543's but for its record	uint8_t interpolator_calibrate(interpolator_calibration_58501a *state)
 0x40450	function	interpolator_sample	image_diff	the Z3801A 3543's but for its record	void interpolator_sample(interpolator_calibration_58501a *state)
 0x404b6	function	counter_calibrate	read	calibrates the interpolator where the configuration asks	void counter_calibrate(interval_reading_fields *reading, counter_configuration_58501a *configuration)
-0x40542	function	interpolator_selftest_calibrate	context	calibrates the interpolator, up to 20 tries, and verifies it; a byte in D0 (0x406be) (the z3801a-3543's 0x40670: changed 0.846, by similar; 7 images so)	uint8_t interpolator_selftest_calibrate(void)
+0x40542	function	interpolator_selftest_calibrate	read	up to 20 calibrations	uint8_t interpolator_selftest_calibrate(void)
 0x4057c	function	interpolator_selftest	context	the interpolator's self-test: its failure flag from the calibration (the z3801a-3543's 0x406c8: relocated; 7 images so)
-0x40596	function	interpolator_sample_test	context	samples the interpolator with its calibrated DACs and keeps both ends' readings; self-test 13, selftest_interpolator_sample (the z3801a-3543's 0x406e2: changed 1.000, by fuzzy; 7 images so)
+0x40596	function	interpolator_sample_test	read	test 13	void interpolator_sample_test(void)
 0x4060a	function	fpga_write	context	writes a byte to FPGA register reg at 0x304000 (interval.md: the FPGA port) (the z3801a-3543's 0x40756: identical; 8 images so)	void fpga_write(uint8_t reg, uint8_t value)
 0x4061e	function	fpga_select_read	read	selects what the FPGA reads back, register 1 bits 7 to 3, and reads it	uint8_t fpga_select_read(uint8_t select)
 0x4066e	function	fpga_bit_test	context	1 if bits are set in an FPGA register; called by nothing (the z3801a-3543's 0x407d4: relocated; 8 images so; its prototype names a type not the Z3801A's, left out)
@@ -1061,7 +1063,7 @@
 0x42f66	function	position_hold_changed	read	the setting's hook: asks for the survey to stop or start	void position_hold_changed(void)
 0x42f8e	function	leap_pending_save	read	saves a leap second the GPS engine announces	void leap_pending_save(void)
 0x43008	function	leap_done_save	read	clears the leap second saved, once past	void leap_done_save(void)
-0x43048	function	leds_update	context	writes the status flags to the latch at 0x300000, which the self-test walks a bit through: the front-panel lamps (the z3801a-3543's 0x464a8: changed 0.800, by similar; 2 images so)	uint8_t leds_update(void)	convention=c; confidence=read
+0x43048	function	leds_update	read	the lamps, by front's flags and the loop's stage	uint8_t leds_update(void)
 0x4308e	function	gps_ack_received	context	returns gps_ack_ready, clearing gps_ack_awaited once it is set; the ack checker 0x46838 polls it (the z3801a-3543's 0x465ea: relocated; 8 images so)
 0x430a4	function	gpsx_send	read	sends the GPS task a request, unless one is unanswered	uint8_t gpsx_send(char code, char query, int32_t *arguments, char awaited)
 0x43140	function	gps_init_sequence	read	the conversation that sets the engine up, holds or surveys the position and watches for a leap second	void gps_init_sequence(void)
@@ -1073,15 +1075,15 @@
 0x43b12	function	pll_init	read	the loop's cold start	void pll_init(void)
 0x43b6c	function	pllp_task	read	the loop's task	void pllp_task(void)
 0x44400	function	running_average_update	read		void running_average_update(int32_t value, double *average, uint32_t count)
-0x44450	function	mas_to_dms	context	mas into degrees (/ 3600000), minutes (/ 60000) and seconds (the rest / 1000.0); the position queries (the z3801a-3543's 0x47df0: changed 0.909, by similar; 8 images so)
-0x444c6	function	dms_to_mas	context	degrees, minutes and seconds as milliarcseconds (the z3801a-3543's 0x47e6e: changed 0.873, by similar; 8 images so; its prototype names a type not the Z3801A's, left out)
-0x4452e	function	format_dms_precise	"%c%4d:%02d:%06.7f"	formats an angle as degrees, minutes and seconds to 0.1 microseconds (the z3801a-3543's 0x47f74: relocated; 8 images so; its prototype names a type not the Z3801A's, left out)
+0x44450	function	mas_to_dms	read	an angle's degrees, minutes and seconds	void mas_to_dms(int32_t mas, uint16_t *degrees, uint8_t *minutes, float *seconds)
+0x444c6	function	dms_to_mas	read	and back	void dms_to_mas(int32_t *mas, uint16_t degrees, uint8_t minutes, float seconds)
+0x4452e	function	format_dms_precise	read	an angle in mas as degrees, minutes and seconds	void format_dms_precise(char *text, double angle, uint8_t latitude)
 0x4463a	function	format_angle	context	an angle in mas as N, S, E or W by its sign and whether it is a latitude, then degrees and minutes (the z3801a-3543's 0x48080: relocated; 8 images so)	void format_angle(char *text, int32_t mas, uint8_t latitude)
 0x446e4	function	gps_print_best_combinations	structures.md	print_bc's request, 0x35; xDOP VALID COMBOS (the z3801a-3543's 0x481e2: changed 0.910, by similar; 8 images so)
 0x447a2	function	gps_print_extension	structures.md	print_ext_msg's request, 0x34; @@Bk's data (the z3801a-3543's 0x482be: changed 0.892, by similar; 8 images so)
 0x448fc	function	enabled_string	"Enabled", "Disabled"	"Enabled" or "Disabled" for a flag (the z3801a-3543's 0x48922: relocated; 8 images so)	void enabled_string(uint8_t enabled, char *text)
 0x44938	function	gps_print_instrument_state	structures.md	pr_gps_istate's request, 0x38; Instrument State Settings (the z3801a-3543's 0x4895e: changed 0.803, by similar; 6 images so)
-0x44e0c	function	gps_print_average	structures.md	pr_avg's request, 0x3a; AVG LAT, LON, HGT (the z3801a-3543's 0x48e5e: changed 0.974, by similar; 8 images so)
+0x44e0c	function	gps_print_average	read	the position's average	void gps_print_average(void)
 0x44f1e	function	gps_print_visibility	structures.md	print_vis's request, 0x33; Visible Sats (the z3801a-3543's 0x48f6a: changed 1.000, by fuzzy; 8 images so)
 0x44fc6	function	gps_print_status	structures.md	print_stat's request, 0x32 (the z3801a-3543's 0x49012: relocated; 2 images so)	void gps_print_status(oncore_status_fields *status)
 0x45182	function	gps_debug_status	context	gps.status as the "gs: %02d:%02d:%02d.%09d,..." debug line (the z3801a-3543's 0x491ce: relocated; 2 images so)
@@ -1126,7 +1128,7 @@
 0x46dda	function	gps_response_decode	read	decodes a reply by its message's decoders	uint8_t *gps_response_decode(char code, uint8_t *reply)
 0x46e52	function	bytes_equal_n	read	whether two runs of bytes are the same and not empty	uint32_t bytes_equal_n(uint8_t *a, uint8_t a_length, uint8_t *b, uint8_t b_length)
 0x46e84	function	gps_reply_matches	read	whether a reply answers the command sent; keeps the first nine that do not, and the last	uint8_t gps_reply_matches(char sent, uint8_t *command, uint8_t command_length, char query, char received, uint8_t *reply, uint8_t reply_length)
-0x47044	function	gps_message_to_text	context	a message as text for the log: @@, its ID, the rest in hex, <cr><lf> (the z3801a-3543's 0x4fd88: changed 0.736, by similar; 6 images so)	int32_t gps_message_to_text(uint8_t *message, uint8_t length, char *text)
+0x47044	function	gps_message_to_text	read	a message as text, or why not	int32_t gps_message_to_text(uint8_t *message, uint8_t length, char *text)
 0x47162	label	oncore_messages	read		oncore_message_58501a[45]
 0x47b0c	label	oncore_query_As	structures.md	the query form of @@As: 7f ff ff ff 7f ff ff ff 7f ff ff ff ff, 0xee a zero byte (the z3801a-3543's 0x5099c: table identical; 6 images so)	char[14]
 0x47c88	label	gps_single_script	read	gps_single_step alone	void *[2]
@@ -1152,7 +1154,7 @@
 0x48538	label	io_table_defaults	read	the I/O table psos_config_init copies to io_table (0x50ff6), three devices where the Z3805A's has four: DUART channel B, the QSPI and the console's string device, and no SCI; row added by hand for the Z3801A 3543 (the z3801a-3543's 0x516d8: table relocated; 5 images so)	io_device_jumps[3]
 0x485a4	label	io_device_unused_stubs	structures.md	a fifth device's I/O slot after io_table_defaults, each function rts; nop; nop: psos_config_init copies only the four before it, 0x90 bytes, and psos_config.last_device is 3, so nothing reaches it (the z3805a-3543b's 0x517aa: table identical; 1 image so)	io_device_stubs
 0x48d46	label	satellite_status_blank_entry	structures.md	satellite_status_list copies it over each unused entry of the list (the z3801a-3543's 0x4dfd4: table identical; 5 images so)	satellite_list_entry
-0x49820	label	scpi_trees	read	the common list and the main tree scpi_task gives scpi_interpret (the z3801a-3543's 0x5cfae: table relocated; 2 images so)	scpi_tree_pair
+0x49820	label	scpi_trees	read	the common commands' tree, then the main one	scpi_child_list *[2]
 0x4988c	function	float_subtract_in_place	softfloat.md, libc.md	*A0 -= D1 (the z3801a-3543's 0x5d01a: identical; 8 images so)		convention=register; confidence=run; in=A0 float *x, D1 float y; out=D0 float; out.confidence=read; family=softfloat
 0x49896	function	float_add_in_place	softfloat.md, libc.md	*A0 += D1 (the z3801a-3543's 0x5d024: identical; 8 images so)		convention=register; confidence=run; in=A0 float *x, D1 float y; out=D0 float; out.confidence=read; family=softfloat
 0x498a0	function	float_subtract_reversed	softfloat.md	D1 - D0 (the z3801a-3543's 0x5d02e: identical; 8 images so)		convention=register; confidence=documented; in=D0 float a, D1 float b; out=D0 float; family=softfloat
@@ -1234,7 +1236,7 @@
 0x4c0d2	local	fraction_limit	read	%f's most fraction digits, 60 (0x6027a); past it, and past the precision, zeros	int @ -0x2c
 0x4c0d2	local	precision	read	the conversion's precision, 6 when it gives none (moveq #6 at 0x600a6, 0x60274, 0x603d8); an int, which Ghidra otherwise types char * and prints 6 as the text at address 6	int @ -0x1d2
 0x4ce5c	function	sprintf	read		int sprintf(char *output, char *format, ...)
-0x4ce7e	function	sprintf_put	libc.md	copies the engine's output into sprintf's buffer (the z3801a-3543's 0x6085e: changed 0.762, by similar; 8 images so)	int32_t sprintf_put(char *text, int32_t size, int32_t count, sprintf_output *output)
+0x4ce7e	function	sprintf_put	read	doprnt's output to a text's end	int32_t sprintf_put(char *text, int32_t size, int32_t count, char *output)
 0x4ceb4	function	vsprintf	read		int vsprintf(char *output, char *format, void *arguments)
 0x4ced4	function	fabs	libc.md	(the z3801a-3543's 0x608c4: relocated; 8 images so)	double fabs(double x)	convention=c; confidence=run; out=D0:D1 double
 0x4cf0c	function	modf	libc.md	(the z3801a-3543's 0x60d2e: relocated; 8 images so)	double modf(double value, double *iptr)	convention=c; confidence=run; out=D0:D1 double
@@ -1264,10 +1266,14 @@
 0x100768	label	timecode_compare_wraps	read		int16_t
 0x10076a	label	float_exception_message	libc.md, structures.md	length-prefixed: its length, then the text from 0x100bd5, at most 30 characters, to program_end_message (the z3801a-3543's 0x100bd2: ram moved; 8 images so)	uint8_t[32]
 0x10078a	label	program_end_message	structures.md	program_end_report's "Prog end, returned N", length-prefixed, for fatal_error_with_code; the digits built backward from the 0xff it stores at 0x100c21 (the z3801a-3543's 0x100bf2: ram moved; 8 images so)	uint8_t[46]
+0x1007b8	label	selftest_failures	read	selftest_summary's	uint16_t
 0x1007ba	label	eeprom_failure	read		uint16_t
 0x1007bc	label	counter_failure	read		uint16_t
 0x1007be	label	gps_failure	read		uint16_t
 0x1007c0	label	interpolator_failure	read		uint16_t
+0x1007c2	label	interpolator_tries	read	interpolator_selftest_calibrate's	uint8_t
+0x1007c4	label	interpolator_low	read	interpolator_sample_test's	uint16_t
+0x1007c6	label	interpolator_high	read	interpolator_sample_test's	uint16_t
 0x1007c8	label	selftest_abort	context	selftest_abort_wait sets it while a test runs; selftest_begin, selftest_end and selftest_init clear it (the z3801a-3543's 0x100c40: ram moved; 8 images so)	uint8_t
 0x1007ca	label	rom_failure	read	bits 0 and 1 bank 1, 2 and 3 bank 2	uint16_t
 0x1007cc	label	uart_failure	read		uint16_t
@@ -1280,6 +1286,7 @@
 0x1007ea	label	selftest_result_code	read		uint32_t
 0x1007ee	label	selftest_result_data	read		uint32_t
 0x1007f2	label	selftest_result_address	read		uint32_t
+0x1007f6	label	selftest_known	read	0 where selftest_run was given a number past 13	uint8_t
 0x1007f8	label	selftest_passed	read		uint8_t
 0x100804	label	gps	read	what the Oncore messages' decoders store, and the position's average	gps_state_58501a
 0x100905	label	pll	z3817a-3752.md	the loop's state, 0x3ee bytes, this image's own pll_state, read from its code (smartclock.h): the 58503A 3704's fields with holdover's offset and step after the hold causes, fine's reading count, unit_and_reference_check's counters and TIMEREF selection before the EFC, the measured time uncertainty, a 32-entry EFC history, the aging term and the loop's EFC step, and the pulse's mode and the block's length near the end; row added by hand for the Z3817A 3752 (the z3805a-1.01.03's 0x102c14: ram moved; 1 image so, 1 not; 4 of 7 references put its fields elsewhere, so its type, pll_state, is left out)
@@ -1307,7 +1314,10 @@
 0x100e54	label	gps_unpaired	read	the commands and replies gps_reply_matches could not pair	gps_mismatches
 0x100ffa	label	fpga_mask	read		uint8_t
 0x100ffc	label	adc_monitors	structures.md	the health monitor's eight ADC monitors, by hmon_check_supplies' step: temperature, double oven, +15V, oscillator current, 5V, oven, -15V, antenna current (the z3801a-3543's 0x101b70: ram moved; 2 images so)	adc_monitor[8]
-0x10117c	label	lifetime	structures.md	the lifetime record in RAM, its EFC, date and count, which lifetime_record_read loads from EEPROM 0x400060 (the z3801a-3543's 0x101cfe: ram moved; 8 images so)	lifetime_state
+0x10117c	label	hmon_supply_step	read	hmon_check_supplies' next reading	uint8_t
+0x10117e	label	efc_near_end_told	read	nothing sets it	uint8_t
+0x10117f	label	efc_near_end_checks	read	hmon_check_efc's in a row	uint8_t
+0x101180	label	lifetime	read	the lifetime record's date and count	lifetime_58501a
 0x101188	label	lifetime_event	read	lifetime_event_run's	klok_entry *
 0x10118c	label	eepx_exchange	structures.md	create_x("eepx") (the z3801a-3543's 0x101d16: ram moved; 8 images so)	uint32_t
 0x101190	label	eepx_token	structures.md	the EEPROM lock's token message: eepx's id, the holder and its nested holds (the z3801a-3543's 0x101d1a: ram moved; 8 images so)	eeprom_lock_token
@@ -1324,6 +1334,7 @@
 0x10124e	label	clamps_reported	read	the clamps say a value was out of bounds; nothing sets it	uint8_t
 0x101250	label	port_settings	read	loaded from port_settings_defaults at each reset; the serial port's from 0x1012ac	uint8_t[99]
 0x1012a9	label	duartb_settings	read	the Z3805A's duartb_settings (0x101f58), 6 bytes lower, as its neighbors moved; the Z3801A's code refers to 0x101f52 4 times, the Z3805A's 0x101f58 4 times; row added by hand for the Z3801A 3543 (the z3801a-3543's 0x101f52: ram moved; 5 images so; 10 of 40 references put its fields elsewhere, so its type, duartb_settings_record, is left out)
+0x1012ac	label	duartb_baud_setting	read	1 to 5: 1200, 2400, 4800, 9600 and 19200	uint8_t
 0x1012b1	label	duartb_echo_setting	read	channel B echoes what it receives	uint8_t
 0x1012b4	label	front	read		front_settings
 0x1012c8	label	nv_settings	read		nv_settings_58501a
@@ -1354,6 +1365,7 @@
 0x1014ea	label	loop_flag_1014ea	read	set to 1 on holdover recovery and start-up, 0 on power-up; nothing seen reads it	uint32_t
 0x1014ee	label	loop_phase_offset	read	the interval the loop steers to, seconds	float
 0x1014f2	label	gps_command	structures.md	the GPS command the console's GPS words leave for pllp_task (the z3801a-3543's 0x102562: ram moved; 8 images so)	gps_command_mailbox
+0x1014f4	label	gps_command_argument	read	gps_command's first argument	int32_t
 0x101508	label	gps_ack_code	structures.md	"mask angle ack failure: %02X" and eight more; read signed, extb.l before each print (0x468fe, 0x46972) (the 58503b-1.01.04's 0x1032f2: ram moved; 2 images so)	int8_t
 0x101509	label	gps_ack_ready	context	gpsx_send clears it; pllp_task sets it with gps_ack_code when the GPS task's answer comes back on plla (the z3801a-3543's 0x10257b: ram moved; 8 images so)	uint8_t
 0x10150a	label	gps_ack_awaited	context	gpsx_send stores its last argument there (the z3801a-3543's 0x10257c: ram moved; 8 images so)	gps_ack_awaited_kind
@@ -1367,6 +1379,7 @@
 0x10151e	label	loop_messages_unasked	read		uint32_t
 0x101522	label	loop_messages_failed	read		uint32_t
 0x101526	label	gpsx_arguments	structures.md	gpsx_send copies its four arguments here and points its gpsx_exchange message at them (the z3801a-3543's 0x1025a2: ram moved; 8 images so)	uint32_t[4]
+0x1015a2	label	psos_config	read	psos_config_init's copy of the one at 0x47f5e	psos_configuration
 0x10160c	label	task_table	structures.md	task_table_build's snapshot of the tasks, the running one first, for task_stack_report and the :DIAG:OS reports; object_name's NUL lands on the first state (the z3801a-3543's 0x102688: ram moved; 8 images so)	task_table_entry[17]
 0x101672	label	task_count	structures.md	task_stack_report's count of task_table (the z3801a-3543's 0x1026ee: ram moved; 8 images so)	int32_t
 0x101676	label	task_ticks_total	structures.md	task_table_build's sum of the tasks' tick counts, +0xae of their records; os_report_process divides by it and os_report_process_summary prints it as "Total time" (the z3801a-3543's 0x1026f2: ram moved; 8 images so)	uint32_t
@@ -1381,6 +1394,7 @@
 0x10178e	label	scpi_prompt_text	structures.md	scpi_prompt's "scpi > " or "E%+04d> " (the z3801a-3543's 0x102c28: ram moved; 2 images so)	char[10]
 0x101798	label	status_model_handle	read		void *
 0x10179c	label	identification_text	read	*IDN?'s answer	char[50]
+0x1017ce	label	sample_boolean	read	:SAMPle:BOOLean's	uint8_t
 0x1017e0	label	console_selection	read	what the switch gave channel B to: 0 the time message, 1 the console	uint8_t
 0x1017e1	label	duartb_applied	structures.md	channel B's serial settings as last applied (the z3801a-3543's 0x102e9e: ram moved; 5 images so)	duartb_applied_settings
 0x1017e6	label	duart_shadow	structures.md	what the code last wrote to the DUART's write-only registers (the z3801a-3543's 0x102ea2: ram moved; 7 images so)	duart_shadow_registers
@@ -1434,6 +1448,7 @@
 0x400040	label	eeprom_lifetime	read		uint8_t[64]
 0x400080	label	nv_records	structures.md	the EEPROM's two NV register records, 0x80 bytes each: "S", a sequence number at +4, "3543B", the packed settings, a checksum; reset records follow at 0x4001c0 (the z3801a-3543's 0x4000c0: ram moved; 8 images so)	nv_record[2]
 0x400100	label	eeprom_reset_records	structures.md	the EEPROM's reset-cause log, 32 reset_records of 0x5c bytes to 0x400d40: reset_record_count checks 0x20 slots (0x33114), log_count calls it full past 0x1f, and reset_record_write writes the next at 0x4001c0 + n * 0x5c (the z3801a-3543's 0x4001c0: ram moved; 8 images so)	reset_record[32]
+0x400c80	label	eeprom_log	read	the event log's pages	log_page[78]
 0xfff900	label	gpt	MC68331UM	the general-purpose timer (the z3801a-3543's 0xfff900: ram same; 8 images so)	gpt_registers
 0xfffa00	label	sim	MC68331UM	the system integration module (the z3801a-3543's 0xfffa00: ram same; 8 images so)	sim_registers
 0xfffc00	label	qsm	MC68331UM	the queued serial module: the SCI and the QSPI (the z3801a-3543's 0xfffc00: ram same; 8 images so)	qsm_registers

@@ -8,6 +8,7 @@
 enum { FPGA_REGISTERS = 4, FPGA_FIELDS = 8 };
 /* counter_wait_ready's bits. */
 enum { READY_STOP = 1, READY_START = 2 };
+enum { READY_TRIES = 512, READY_TICKS = 10 };
 enum { CALIBRATION_TRIES = 20, SECONDS_TRIES = 20 };
 enum { HDAC_MIDDLE = 31 };
 /* A count of the counter, and a step of the interpolator, 200 to one. */
@@ -25,7 +26,7 @@ extern const uint16_t counter_reading_tag; /* 0x41086: 0xfff6 */
 extern void fpga_fields_to_registers(uint8_t* fields, uint8_t* registers);
 extern uint8_t interpolator_calibrate(interpolator_calibration_58501a* state);
 extern uint8_t interpolator_read(void);
-extern uint8_t counter_wait_ready(uint8_t mask);
+uint8_t counter_wait_ready(uint8_t mask);
 extern int64_t counter_read_raw(void);
 extern double int64_to_double(int64_t count);
 extern void counter_set_sync(uint8_t kind);
@@ -190,6 +191,27 @@ void counter_arm(interval_reading_fields* reading,
     }
   }
   fpga_set_bit(FPGA_FIELD_PRESET, 0);
+}
+
+/* 0x40a9a: whether the counter became ready, looked for 512 times ten
+ * ticks apart; when it does not, the counter is given up on. */
+uint8_t counter_wait_ready(uint8_t mask) {
+  int16_t tries = READY_TRIES;
+  uint8_t ready = 0;
+  uint8_t status = fpga_select_read(0);
+  while (ready == 0 && counter_enabled != 0 && tries != 0) {
+    if ((status & mask) != 0) {
+      ready = 1;
+    } else {
+      psos_pause(READY_TICKS);
+      tries--;
+      status = fpga_select_read(0);
+    }
+  }
+  if (tries == 0) {
+    counter_enabled = 0;
+  }
+  return ready;
 }
 
 static void gate_wait(interval_reading_fields* reading, uint8_t mask) {

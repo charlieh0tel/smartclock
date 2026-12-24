@@ -61,8 +61,11 @@ EEPROM, EEPROM_SIZE = 0x400000, 0x2000
 CASES = 120
 CALL_LIMIT = 120
 # a task whose slowest work is further off
-CALL_LIMITS = {'hmon_task': 900, 'pllp_task': 200, 'gpsm_task': 200}
+CALL_LIMITS = {'fpga_program': 400, 'hmon_task': 900, 'pllp_task': 200, 'gpsm_task': 200}
 INSTRUCTIONS = 400_000
+# those that end in a loop of nothing: a run of one stops sooner
+ENDLESS = {'root_task', 'print_exception', 'fatal_error'}
+ENDLESS_INSTRUCTIONS = 20_000
 TEXT_LIMIT = 400
 
 # libgcc's float routines, each as a call of the image's: the arguments
@@ -93,17 +96,28 @@ SHIMS |= {'__%sdf2' % c: (DOUBLE, 'double_compare', 'neg.l %d0;') for c in COMPA
 # take only longs and touch only what they are given
 NATIVE_FAMILIES = ('softfloat',)
 NATIVE = {'float_absolute_on_stack', 'labs', 'boot_memcpy', 'memset', 'strcat', 'strncpy', 'strncmp', 'fabs', 'abs',
-          'long_at',
+          'long_at', 'ldiv', 'div',
           'load_long', 'load_long_unit_step', 'nv_checksum', 'identification_checksum', 'lifetime_checksum'}
 # what a stopped routine leaves through its pointer arguments, by the
 # argument's place: a count of bytes, 'f' a float, 't' text or 'p' a pointer to
 # text or none
 OUTPUTS = {
     'interval_next_reading': {1: 'f'}, 'debug_sprintf': {0: 't'}, 'sprintf': {0: 't'}, 'psos_get_time': {0: 4, 1: 4, 2: 2},
-    'psos_ident': {1: 4}, 'psos_create_x': {3: 4}, 'psos_io_write': {2: 4}, 'psos_io_read': {2: 4}, 'vsprintf': {0: 't'}, 'gps_leap_sequence': {}, 'clamp_float': {1: 'f'}, 'clamp_double': {1: 8},
+    'enabled_string': {1: 't'}, 'format_angle': {0: 't'}, 'format_dms_precise': {0: 't'},
+    'psos_create_x': {3: 4}, 'psos_io_write': {2: 4}, 'psos_io_read': {2: 4}, 'vsprintf': {0: 't'}, 'gps_leap_sequence': {}, 'clamp_float': {1: 'f'}, 'clamp_double': {1: 8},
     'settings_serve': {0: 1}, 'psos_create': {6: 4}, 'error_queue_clear': {1: 4},
     'error_queue_read': {1: 4, 2: 'p'}, 'mas_to_dms': {1: 2, 2: 1, 3: 'f'}, 'dms_to_mas': {0: 4},
     'log_read': {1: 't', 2: 't'}, 'log_entry_total': {0: 1}, 'status_register_get_enable': {2: 2}, 'status_read_event': {2: 2},
+}
+# routines whose answers steer a caller, and what they may be
+ANSWERS = {
+    'mutex_create': (0, 0, 0, 5), 'mutex_lock': (0, 0, 0, 5), 'log_page_read': (0, 0, 0, 0, 0xFF, 5),
+    'log_page_free_entry': (0, 0, 0, 0x1011DA), 'drtb_getc': tuple(b'\x08\t\r\n\x0b\x18\x1b abc'),
+    'psos_my_pid': (0x71, 0x77), 'psos_service_8': (0, 0, 3), 'psos_ident': (0, 0, 0, 3), 'interpolator_measure': (12, 13, 20, 212, 213, 220, 240, 0),
+    'scpi_session_init': (0, 0x1506C, 0x1506C), 'return_zero_15192': (0, 0, 0, 7),
+    'task_table_build': (0, 1, 2),
+    # the status register it had, which root_task puts back
+    'enter_supervisor': (0x2700,), 'status_create': (0, 0, 9),
 }
 # routines whose pointer argument's bytes are compared too: its place and
 # its count's
@@ -169,6 +183,11 @@ def some_integer(draw):
     return struct.pack('>i', draw.choice((0, 1, -1, 45, 127, 999999)))
 
 
+def response_items(draw):
+    """One to three items, each a formatter, a size and no choices."""
+    return struct.pack('>IhI', 0x15192, 4, 0) * draw.randrange(1, 4) + b'\0' * 10
+
+
 def interval_reading(draw):
     return struct.pack('>dBBHB', 1.5, 1, draw.choice((0, 0, 0, 1, 4, 0x1D)), 0, 1)
 
@@ -192,6 +211,24 @@ GIVEN = {
     'clamp_double_between': (some_double,), 'clamp_double_above': (some_double,), 'clamp_double_below': (some_double,),
     'clamp_to_limits': (some_integer, None, some_integer, some_integer,
                         lambda draw: struct.pack('>fI', draw.choice((1.0, 1.0, 10.0)), 0x1777C)),
+    'scpi_format_response': (lambda draw: 0x1506C, response_items, lambda draw: struct.pack('>I', RAM + 0x9800) + b'\0' * 80),
+    'gps_message_to_text': (lambda draw: draw.choice((b'@@Ag\x0a\x10\r\n', b'@@Ab\0\x05\xff\r\n', b'\0', b'@@Ag\1\2\3\4')),
+                            lambda draw: draw.choice((8, 9, 9))),
+    'log_read': (lambda draw: draw.choice((-1, 0, 1, 5, 100, 233, 234, 900)),),
+    'log_entry_text': (lambda draw: draw.choice((-1, 0, 3, 31, 32)),),
+    'log_page_write': (lambda draw: draw.randrange(78),),
+    'eeprom_write': (lambda draw: draw.choice((0x400C80, 0x400CB0, 0x401F00)), None, lambda draw: draw.choice((0, 2, 64, 100, 200))),
+    'eeprom_write_byte': (lambda draw: draw.choice((0x400C80, 0x1000)),),
+    'selftest_run': (lambda draw: draw.randrange(16),), 'selftest_execute': (lambda draw: draw.randrange(14),),
+    'mas_to_dms': (lambda draw: draw.choice((0, 134491157, -285028691, 3599999, -1)),),
+    'scpi_numeric_set': (lambda draw: draw.choice(NUMBERS), lambda draw: 0, lambda draw: draw.choice((1, 2, 2)),
+                         lambda draw: draw.choice((1, 2))),
+    'pllc_request_c': (None, None, None, lambda draw: struct.pack('>f', 1.5)),
+    'fpga_program': (lambda draw: draw.randrange(3),),
+    'date_to_days': (lambda draw: draw.choice((0x07CA0101, 0x07CC031F, 0x07D0021D, 0x0834010A)),),
+    'date_to_mjd': (lambda draw: draw.choice((0x010107CA, 0x031F07CC, 0x021D07D0)),),
+    'status_enable_mask': (lambda draw: draw.randrange(6),),
+    'print_exception': (None, None, lambda draw: draw.choice((8, 0x800C)), None),
     'drtb_gets': (None, lambda draw: draw.randrange(2, 9)),
     'gps_request_build': (message_code, lambda draw: draw.randrange(2)),
     'gps_response_decode': (used_message_code,),
@@ -219,7 +256,9 @@ GIVEN = {
     'gps_queued_restore': (lambda draw: message(draw, 0),),
 }
 # routines whose calls the format string gives the rest of
-VARIADIC = {'debug_sprintf': 1, 'debug_printf': 0, 'printf': 0, 'sprintf': 1, 'printf_polled': 0, 'console_printf': 0}
+VARIADIC = {'debug_sprintf': 1, 'debug_printf': 0, 'printf': 0, 'sprintf': 1, 'printf_polled': 0, 'console_printf': 0, 'log_write': 0}
+# formats whose result is a few characters, made as they say
+SHORT_FORMATS = {b'%hx': lambda value: b'%x' % (value & 0xFFFF), b'%2d, ': lambda value: b'%2d, ' % value}
 # loop_holdover's format, whose last argument is an integer given to %.1f:
 # only its four bytes are compared
 INTEGER_AS_REAL = b'efc =  %.1f, ti = %.1f, hold = %.1f\r\n'
@@ -237,6 +276,10 @@ FLOATS = (0.0, 1.0, -1.0, 3e-8, -3e-8, 2e-7, 2.5e-7, -2.5e-7, 9e-7, -9e-7, 2e-6,
 LOOP = 0x10137C
 FLOAT_CELLS = [LOOP + o for o in (0x1E, 0x2E, 0x134, 0x13A, 0x13E, 0x142, 0x146, 0x14A, 0x14E)] + \
               [LOOP + 0x34 + 4 * i for i in range(64)] + [0x1014EE, 0x1012D2]
+# task_stack_info's: two stacks' tops, pointers and sizes, in RAM of their own
+STACK_ANSWERS = ((RAM + 0xF080,), (RAM + 0xF070, RAM + 0xF040), (0, 0x40), (RAM + 0xF100,), (RAM + 0xF0F0,), (0, 0x40, 0x80))
+# the tasks' ids, and one that is none of theirs
+TASKS = tuple(range(0x71, 0x79))
 # a warm start's copy's checksum, as record_checksum may answer it
 WARM_CHECKSUM = 0x5A
 # a lifetime record's date and count
@@ -270,6 +313,19 @@ PRESETS = {
     0x101F8A: ('B', (0, 1, 9)), 0x100768: ('>H', (0, 1)), 0x101FE4: ('B', (0, 16)),
     0x101180: ('>Q', (LIFETIME, LIFETIME + 1)), 0x101786: ('>I', (0xBCAC, 0x1E80)), 0x10178A: ('>I', (0x1000, 0xBCAC)),
     0x101318: ('B', (0, 1)), 0x101F8C: ('B', (0, 1)), 0x10124E: ('B', (0, 1)),
+    **{at: ('>I', (0x71 + i,)) for i, at in enumerate((0x101F90, 0x101F94, 0x101ED2, 0x101F98, 0x101F9C, 0x101FA0, 0x101AA8))},
+    # the kernel's stack, and the fill a stack has where it was not used
+    0x1015A2: ('>I', (RAM + 0xEE00,)), 0x1015CA: ('>I', (0, 0x40)),
+    **{RAM + 0xEEC8 + 2 * i: ('>H', (0xABCD, 0xABCD, 0xABCD, 5)) for i in range(16)},
+    **{RAM + 0xF000 + 2 * i: ('>H', (0xABCD, 0xABCD, 0xABCD, 5)) for i in range(128)},
+    # the log, the monitors, the engine's settings as printed, the tasks
+    0x101202: ('>H', (0, 5, 77)), 0x101248: ('>H', (0, 5, 0xFFFF)), 0x101204: ('>I', (0x1011C6, 0x1011DA, 0x1011EE)),
+    0x10124A: ('B', (0, 0, 1)), 0x101214: ('>I', (0, 0x1E80)), 0x101228: ('>I', (0, 0x1E80)),
+    0x10117C: ('B', tuple(range(9))), 0x10117F: ('B', (0, 5)), 0x100B5A: ('B', (0, 1)), 0x100824: ('B', tuple(range(6))),
+    0x1008C9: ('B', tuple(range(6))), 0x100821: ('B', tuple(range(4))), 0x1008A5: ('B', (0, 1, 2)), 0x1008B2: ('B', (0, 1)),
+    0x10082C: ('>I', (0, 1, 0x80000001, 0xFFFFFFFF)), 0x10098C: ('B', (0, 1, 3)), 0x101EDA: ('>I', (0, 0x101EDE)),
+    0x101ED6: ('>I', (0, 0x101EDE)), 0x101F8D: ('B', (0, 1)), 0x101684: ('B', (0, 0x20, 0x60, 0x90)),
+    0x101685: ('B', (0, 0x20, 0x40, 0x80)), 0x1012AC: ('B', tuple(range(7))),
     # @@Ba's: position hold, the average, the line printed
     0x1008B4: ('B', (0, 1)), 0x100B82: ('B', (0, 1)), 0x100E0E: ('>I', (0x100CE8, 0x100CF0)),
     0x100E54: ('B', tuple(range(10))), **{0x1008F7 + 4 * i: ('B', (0, 0x80, 0x80)) for i in range(5)},
@@ -410,7 +466,11 @@ class Side:
     def text(self, at):
         out = b''
         while len(out) < TEXT_LIMIT:
-            byte = self.m.peek_bytes(at + len(out), 1)
+            try:
+                byte = self.m.peek_bytes(at + len(out), 1)
+            except mc683xx.BusError:
+                # a random address, with no memory there
+                return out
             if byte == b'\0':
                 return out
             out += byte
@@ -431,12 +491,12 @@ class Side:
         at = int.from_bytes(raw, 'big')
         if STACK <= at < STACK + STACK_SIZE:
             return 'stack'
+        if at in self.entries:
+            return self.entries[at].to_bytes(4, 'big')
         if CODE <= at < CODE + CODE_SIZE or 0x400 <= at < 0x4D000:
             text = self.text(at)
             if len(text) > 1 and all(9 <= c < 127 for c in text):
                 return text
-            if CODE <= at < CODE + CODE_SIZE and at in self.entries:
-                return self.entries[at].to_bytes(4, 'big')
         return raw
 
     def called(self, instruction):
@@ -465,17 +525,23 @@ class Side:
                 size = 8 if kind in b'feEgG' else 4
                 if self.text(pointers[fixed]) == INTEGER_AS_REAL and len(values) == fixed + 3:
                     size = 4
-                values.append(self.value(m.peek_bytes(sp + offset, size)))
+                raw = m.peek_bytes(sp + offset, size)
+                at = int.from_bytes(raw, 'big')
+                if kind == b's' and (STACK <= at < STACK + STACK_SIZE or CODE <= at < CODE + CODE_SIZE or 0x400 <= at < 0x4D000):
+                    # what the text says, one made for the call too
+                    values.append(self.text(at))
+                else:
+                    values.append(self.value(raw))
                 offset += size
         else:
-            for offset, size in slots(entry, self.prototypes.get(name, '')):
+            for place, (offset, size) in enumerate(slots(entry, self.prototypes.get(name, ''))):
                 where = sp + offset
                 if from_c:
                     where = sp + at_c + (4 - size if size < 4 else 0)
                     at_c += max(size, 4)
                 raw = m.peek_bytes(where, size)
                 pointers.append(int.from_bytes(raw, 'big') if size == 4 else 0)
-                values.append(self.value(raw))
+                values.append(self.text(pointers[-1]) if (name, place) == ('debug_message', 0) else self.value(raw))
         if values[1:2] == [DRIFT_FORMAT] and values[4] == b'\0' * 4:
             # the slope, which the image leaves unset
             values[5] = 'unset'
@@ -492,6 +558,11 @@ class Side:
         draw = random.Random('%s/%d' % (self.seed, self.calls))
         if name == 'psos_request_x':
             m.poke_bytes(pointers[1], message(draw, pointers[0]))
+        if name == 'task_stack_info':
+            for at, place in zip(pointers[1:], STACK_ANSWERS):
+                m.poke_bytes(at, draw.choice(place).to_bytes(4, 'big'))
+        if name == 'psos_ident':
+            m.poke_bytes(pointers[1], draw.choice(TASKS).to_bytes(4, 'big'))
         for place, what in OUTPUTS.get(name, {}).items():
             pointer = pointers[place] if place < len(pointers) else 0
             if pointer == 0:
@@ -499,18 +570,18 @@ class Side:
             data = (struct.pack('>f', draw.choice(FLOATS)) if what == 'f' else b'text%d\0' % (self.calls % 10) if what == 't'
                     else draw.choice((0, 0x1E80)).to_bytes(4, 'big') if what == 'p'
                     else bytes(draw.choice(SMALL) for _ in range(what)))
+            if what == 't' and values[1:2] and values[1] in SHORT_FORMATS:
+                # a piece of a text, which its buffer has room for
+                data = SHORT_FORMATS[values[1]](int.from_bytes(values[2], 'big')) + b'\0'
             m.poke_bytes(pointer, data)
         prototype = self.prototypes.get(name, '')
         answer = draw.choice(SMALL) if draw.random() < 0.9 else draw.getrandbits(32)
         if name in ('gps_receive', 'psos_request_x'):
             answer = draw.choice((0, 0, 7, 0x81))
+        if name in ANSWERS:
+            answer = draw.choice(ANSWERS[name])
         if name == 'record_checksum':
             answer = draw.choice((WARM_CHECKSUM, 7))
-        if name == 'enter_supervisor':
-            # the status register it had, which root_task puts back
-            answer = 0x2700
-        if name == 'drtb_getc':
-            answer = draw.choice(b'\x08\t\r\n\x0b\x18\x1b abc')
         if name == 'gps_script':
             answer = draw.choice((0x47CD8, 0x47C90, 0x47D5C, 0x47D70, 0x47D50))
         if name in ADVANCES:
@@ -549,7 +620,7 @@ class Side:
         m.write_register('A7', sp)
         self.start = start
         m.stop_request().withdraw()
-        end = m.run_limited(begin=start, reach=RETURN, instructions=INSTRUCTIONS).end
+        end = m.run_limited(begin=start, reach=RETURN, instructions=ENDLESS_INSTRUCTIONS if self.running in ENDLESS else INSTRUCTIONS).end
         kind = type(end).__name__
         limited = self.calls >= self.limit
         returned = m.read_register('PC') == RETURN
@@ -629,6 +700,9 @@ def main(argv):
     for name, address in addresses.items():
         if address in by_address and name in prototypes:
             by_address[address]['name'] = name
+    for name in prototypes:
+        # one hand.tsv names that the export does not have yet
+        by_address.setdefault(addresses[name], {'name': name})
     with tempfile.TemporaryDirectory() as scratch:
         code, functions = build(pathlib.Path(scratch), addresses)
     image = IMAGE.read_bytes()

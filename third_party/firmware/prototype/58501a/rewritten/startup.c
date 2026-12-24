@@ -55,7 +55,8 @@ extern void psos_debug_output(uint8_t on);
 extern void psos_call(void);
 extern uint16_t enter_supervisor(void);
 extern void periodic_interrupt_enable(uint8_t on);
-extern void eeprom_init(void), log_init(void), log_erase(void), log_clear(void),
+extern int32_t log_init(void);
+extern void eeprom_init(void), log_erase(void), log_clear(void),
     status_init(void);
 extern void spoo_task_create(uint32_t priority);
 extern void klok_task_create(uint32_t priority);

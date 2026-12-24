@@ -1,9 +1,9 @@
-changed	109
-hand	350
+changed	77
+hand	411
 identical	390
-label	160
+label	158
 label, type left out	3
 lead	8
 path	31
-relocated	391
+relocated	379
 word	23

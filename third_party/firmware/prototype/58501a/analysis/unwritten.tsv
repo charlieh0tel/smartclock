@@ -1,0 +1,39 @@
+# Routines that differ from a production image's, named in matches.tsv, too
+# little for C of their own; by hand, and tools/differences.py --check keeps
+# the list.
+address	name	difference
+0x28ea	primary_reset	assembly: the chip selects and ports read into the page; no installer precedes it
+0x2c1e	kernel_dispatch_service	assembly: 40 services, not 38
+0x2d7a	kernel_switch_task	assembly: an offset in the kernel's record, 2 more
+0x2ff8	kernel_delete	assembly: an offset, 2 more
+0x3138	kernel_resume	assembly: an offset, 2 more
+0x34e0	kernel_service_21	assembly: an offset, 2 more
+0x35ae	kernel_broadcast_x	assembly: an offset, 2 more
+0x369e	kernel_send_for_task	assembly: an offset, 2 more
+0x37d6	kernel_request_x	assembly: an offset, 2 more
+0x38e2	kernel_signal_task	assembly: an offset, 2 more; kernel_signal_checked follows in both, named here
+0x3a2e	kernel_announce_tick	assembly: counts ticks only; the production kernels' turns the seconds over too, here service 39
+0x3a84	kernel_get_time	assembly: an offset, 2 more
+0x3aae	kernel_set_time	assembly: an offset, 2 more
+0x3dba	kernel_init	assembly: a checksum of the kernel first, which its zero at 0x2bc0 turns off; offsets; the minute's 60 seconds
+0x409c	kernel_return_from_interrupt	assembly: addresses
+0x41f6	os_report_exchange	calls printf where the base takes the routine to print with as an argument
+0x4360	os_report_region_line	calls printf, as os_report_exchange; registers
+0x43b4	os_report_process	calls printf, as os_report_exchange
+0x46ec	os_report_process_summary	calls printf, as os_report_exchange
+0x4740	os_report_exchanges	calls printf, as os_report_exchange
+0x478e	os_report_exchange_summary	calls printf, as os_report_exchange
+0x4838	os_report_processes	calls printf, as os_report_exchange; registers
+0x4904	os_report_regions	calls printf, as os_report_exchange
+0x4c4c	os_process_report	passes no routine to print with, and leaves out os_report_cpu
+0x4cb8	os_memory_report	passes no routine to print with; registers
+0x761e	forth_colon	assembly: addresses
+0xb804	drtb_write	assembly: no path that writes nothing
+0x13570	scpi_trg_defined	its local is 4 bytes shorter
+0x16598	log_page_read	addresses
+0x178ee	reset_record_valid	addresses
+0x17ab0	reset_record_write	addresses
+0x409de	fpga_address_sweep_debug	the address field's place in fpga_bit_table
+0x41048	counter_selftest	the preset field's place in fpga_bit_table
+0x44f1e	gps_print_visibility	offsets in the gps record
+0x49b5e	double_add	the lengths of two branches

@@ -2019,6 +2019,13 @@ struct last_second {
     uint8_t error;
 };
 
+typedef struct lifetime_58501a lifetime_58501a, *Plifetime_58501a;
+
+struct lifetime_58501a {
+    uint32_t date;
+    uint32_t count;
+};
+
 typedef struct lifetime_record lifetime_record, *Plifetime_record;
 
 struct lifetime_record {
@@ -4184,6 +4191,7 @@ _Static_assert(sizeof(klok_entry) == 26, "klok_entry");
 _Static_assert(sizeof(klok_event_class) == 1, "klok_event_class");
 _Static_assert(sizeof(lamp_latch_bit) == 1, "lamp_latch_bit");
 _Static_assert(sizeof(last_second) == 12, "last_second");
+_Static_assert(sizeof(lifetime_58501a) == 8, "lifetime_58501a");
 _Static_assert(sizeof(lifetime_record) == 32, "lifetime_record");
 _Static_assert(sizeof(lifetime_state) == 12, "lifetime_state");
 _Static_assert(sizeof(log_entry) == 20, "log_entry");
@@ -4623,7 +4631,9 @@ extern uint32_t scpi_response_begin_code; /* 00014bd4 */
 extern uint32_t scpi_message_end_code; /* 00014bd8 */
 extern uint32_t scpi_input_end_code; /* 00014bdc */
 extern scpi_port console_port; /* 0001506c */
+extern void *status_conditions; /* 0001542e */
 extern char * status_texts[4]; /* 000154ce */
+extern char scpi_one_text[2]; /* 0001576b */
 extern char error_message_none[1]; /* 00015dc3 */
 extern gps_script_step_1_argument gps_step_pps_check_0; /* 00015e2e */
 extern front_settings front_settings_defaults; /* 00015e74 */
@@ -4880,7 +4890,7 @@ extern scpi_response_item scpi_items_SOURce_FREQuency_FIXed[2]; /* 00049776 */
 extern scpi_node scpi_node_SOURce_FREQuency_FIXed; /* 0004978a */
 extern scpi_node scpi_node_SOURce_FREQuency; /* 000497bc */
 extern scpi_node scpi_node_SOURce; /* 000497ee */
-extern scpi_tree_pair scpi_trees; /* 00049820 */
+extern scpi_child_list * scpi_trees[2]; /* 00049820 */
 extern uint8_t ctype_table[257]; /* 0004b502 */
 extern double huge_value; /* 0004b604 */
 extern uint32_t powers_of_ten_by_25_mantissas[54]; /* 0004be26 */
@@ -4911,10 +4921,14 @@ extern uint32_t pps_exchange; /* 00100764 */
 extern int16_t timecode_compare_wraps; /* 00100768 */
 extern uint8_t float_exception_message[32]; /* 0010076a */
 extern uint8_t program_end_message[46]; /* 0010078a */
+extern uint16_t selftest_failures; /* 001007b8 */
 extern uint16_t eeprom_failure; /* 001007ba */
 extern uint16_t counter_failure; /* 001007bc */
 extern uint16_t gps_failure; /* 001007be */
 extern uint16_t interpolator_failure; /* 001007c0 */
+extern uint8_t interpolator_tries; /* 001007c2 */
+extern uint16_t interpolator_low; /* 001007c4 */
+extern uint16_t interpolator_high; /* 001007c6 */
 extern uint8_t selftest_abort; /* 001007c8 */
 extern uint16_t rom_failure; /* 001007ca */
 extern uint16_t uart_failure; /* 001007cc */
@@ -4927,6 +4941,7 @@ extern uint16_t qspi_failure; /* 001007da */
 extern uint32_t selftest_result_code; /* 001007ea */
 extern uint32_t selftest_result_data; /* 001007ee */
 extern uint32_t selftest_result_address; /* 001007f2 */
+extern uint8_t selftest_known; /* 001007f6 */
 extern uint8_t selftest_passed; /* 001007f8 */
 extern gps_state_58501a gps; /* 00100804 */
 extern time_of_day gps_time_now; /* 00100ba0 */
@@ -4953,7 +4968,10 @@ extern uint8_t gps_status_print_count; /* 00100e53 */
 extern gps_mismatches gps_unpaired; /* 00100e54 */
 extern uint8_t fpga_mask; /* 00100ffa */
 extern adc_monitor adc_monitors[8]; /* 00100ffc */
-extern lifetime_state lifetime; /* 0010117c */
+extern uint8_t hmon_supply_step; /* 0010117c */
+extern uint8_t efc_near_end_told; /* 0010117e */
+extern uint8_t efc_near_end_checks; /* 0010117f */
+extern lifetime_58501a lifetime; /* 00101180 */
 extern klok_entry * lifetime_event; /* 00101188 */
 extern uint32_t eepx_exchange; /* 0010118c */
 extern eeprom_lock_token eepx_token; /* 00101190 */
@@ -4967,6 +4985,7 @@ extern uint8_t log_full; /* 0010124a */
 extern uint8_t log_write_page_open; /* 0010124b */
 extern int16_t log_entries; /* 0010124c */
 extern uint8_t clamps_reported; /* 0010124e */
+extern uint8_t duartb_baud_setting; /* 001012ac */
 extern uint8_t duartb_echo_setting; /* 001012b1 */
 extern front_settings front; /* 001012b4 */
 extern unit_identification unit; /* 001012fa */
@@ -4992,7 +5011,7 @@ extern uint8_t loop_restart_requested; /* 001014e7 */
 extern uint8_t leap_done; /* 001014e8 */
 extern uint32_t loop_flag_1014ea; /* 001014ea */
 extern float loop_phase_offset; /* 001014ee */
-extern gps_command_mailbox gps_command; /* 001014f2 */
+extern int32_t gps_command_argument; /* 001014f4 */
 extern int8_t gps_ack_code; /* 00101508 */
 extern uint8_t gps_ack_ready; /* 00101509 */
 extern gps_ack_awaited_kind gps_ack_awaited; /* 0010150a */
@@ -5006,6 +5025,7 @@ extern uint32_t loop_messages_unknown; /* 0010151a */
 extern uint32_t loop_messages_unasked; /* 0010151e */
 extern uint32_t loop_messages_failed; /* 00101522 */
 extern uint32_t gpsx_arguments[4]; /* 00101526 */
+extern psos_configuration psos_config; /* 001015a2 */
 extern task_table_entry task_table[17]; /* 0010160c */
 extern int32_t task_count; /* 00101672 */
 extern uint32_t task_ticks_total; /* 00101676 */
@@ -5020,6 +5040,7 @@ extern char * scpi_input_end; /* 0010178a */
 extern char scpi_prompt_text[10]; /* 0010178e */
 extern void * status_model_handle; /* 00101798 */
 extern char identification_text[50]; /* 0010179c */
+extern uint8_t sample_boolean; /* 001017ce */
 extern uint8_t console_selection; /* 001017e0 */
 extern duartb_applied_settings duartb_applied; /* 001017e1 */
 extern duart_shadow_registers duart_shadow; /* 001017e6 */
@@ -5069,6 +5090,7 @@ extern volatile uint8_t fpga_port[4]; /* 00304000 */
 extern identification_record_58501a eeprom_identification; /* 00400020 */
 extern uint8_t eeprom_lifetime[64]; /* 00400040 */
 extern reset_record eeprom_reset_records[32]; /* 00400100 */
+extern log_page eeprom_log[78]; /* 00400c80 */
 extern volatile gpt_registers gpt; /* 00fff900 */
 extern volatile sim_registers sim; /* 00fffa00 */
 extern volatile qsm_registers qsm; /* 00fffc00 */
@@ -5076,6 +5098,7 @@ extern volatile qsm_registers qsm; /* 00fffc00 */
 #define ADJ(p) _Generic((p), forth_user_end: (forth_user_area *)((char *)(p) - 40))
 
 extern uint8_t DAT_00000aa8; /* 00000aa8 */
+extern uint8_t DAT_00006098; /* 00006098 */
 extern uint8_t DAT_0000a144; /* 0000a144 */
 extern uint8_t DAT_0000deba; /* 0000deba */
 extern uint8_t DAT_000154ca; /* 000154ca */
@@ -5093,15 +5116,9 @@ extern uint8_t DAT_00100576; /* 00100576 */
 extern uint8_t DAT_00100578; /* 00100578 */
 extern uint8_t DAT_0010057c; /* 0010057c */
 extern uint8_t DAT_0010057e; /* 0010057e */
-extern uint16_t DAT_001007b8; /* 001007b8 */
-extern uint8_t DAT_001007c2; /* 001007c2 */
-extern uint8_t DAT_001007c4; /* 001007c4 */
-extern uint8_t DAT_001007c6; /* 001007c6 */
 extern char DAT_001007c9; /* 001007c9 */
-extern uint8_t DAT_001007f6; /* 001007f6 */
 extern uint8_t DAT_00100e16; /* 00100e16 */
 extern uint8_t DAT_00100e3e; /* 00100e3e */
-extern uint8_t DAT_001012ac; /* 001012ac */
 extern uint8_t DAT_001012ad; /* 001012ad */
 extern uint8_t DAT_001012af; /* 001012af */
 extern uint8_t DAT_001012b0; /* 001012b0 */
@@ -5165,15 +5182,12 @@ extern char DAT_001014d2; /* 001014d2 */
 extern uint8_t DAT_001014d4; /* 001014d4 */
 extern uint8_t DAT_001014d8; /* 001014d8 */
 extern uint32_t DAT_001014dc; /* 001014dc */
+extern uint32_t DAT_001014f8; /* 001014f8 */
+extern uint32_t DAT_001014fc; /* 001014fc */
+extern uint32_t DAT_00101500; /* 00101500 */
+extern uint8_t DAT_00101504; /* 00101504 */
 extern uint8_t DAT_00101536; /* 00101536 */
-extern int32_t *DAT_001015a2; /* 001015a2 */
-extern int32_t DAT_001015a6; /* 001015a6 */
-extern uint8_t DAT_001015ae; /* 001015ae */
-extern int16_t DAT_001015be; /* 001015be */
-extern uint32_t DAT_001015ca; /* 001015ca */
-extern uint32_t *DAT_001015e4; /* 001015e4 */
 extern uint8_t DAT_00101608; /* 00101608 */
-extern uint8_t DAT_001017ce; /* 001017ce */
 extern uint8_t DAT_001017d0; /* 001017d0 */
 extern uint8_t DAT_001017d4; /* 001017d4 */
 extern uint8_t DAT_001017d8; /* 001017d8 */
@@ -5214,7 +5228,6 @@ extern uint8_t LAB_000482a4; /* 000482a4 */
 extern uint32_t *PTR_DAT_00047f5e; /* 00047f5e */
 extern uint32_t *PTR_diag_doven_0000a16a; /* 0000a16a */
 extern uint32_t *PTR_selftest_lamps_00006068; /* 00006068 */
-extern uint32_t *PTR_setting_recovery_0001542e; /* 0001542e */
 extern char SUB_0010139e; /* 0010139e */
 extern uint8_t UNK_00008f44; /* 00008f44 */
 extern uint8_t UNK_00008f4a; /* 00008f4a */
@@ -5227,6 +5240,7 @@ extern uint8_t counter_configuration; /* 00101346 */
 extern int32_t dmes; /* 00101fb0 */
 extern uint8_t duartb; /* 00101a00 */
 extern char exception_last; /* 00100570 */
+extern uint8_t gps_command; /* 001014f2 */
 extern uint8_t interval; /* 0010136a */
 extern uint8_t log_mutex; /* 001011aa */
 extern uint8_t loop; /* 0010137c */
@@ -5275,6 +5289,7 @@ extern word switchD_00046f46_index_zero; /* 00046f5a */
 extern uint8_t warm; /* 00100000 */
 
 __asm__(".set DAT_00000aa8, 0x00000aa8");
+__asm__(".set DAT_00006098, 0x00006098");
 __asm__(".set DAT_0000a144, 0x0000a144");
 __asm__(".set DAT_0000deba, 0x0000deba");
 __asm__(".set DAT_000154ca, 0x000154ca");
@@ -5292,15 +5307,9 @@ __asm__(".set DAT_00100576, 0x00100576");
 __asm__(".set DAT_00100578, 0x00100578");
 __asm__(".set DAT_0010057c, 0x0010057c");
 __asm__(".set DAT_0010057e, 0x0010057e");
-__asm__(".set DAT_001007b8, 0x001007b8");
-__asm__(".set DAT_001007c2, 0x001007c2");
-__asm__(".set DAT_001007c4, 0x001007c4");
-__asm__(".set DAT_001007c6, 0x001007c6");
 __asm__(".set DAT_001007c9, 0x001007c9");
-__asm__(".set DAT_001007f6, 0x001007f6");
 __asm__(".set DAT_00100e16, 0x00100e16");
 __asm__(".set DAT_00100e3e, 0x00100e3e");
-__asm__(".set DAT_001012ac, 0x001012ac");
 __asm__(".set DAT_001012ad, 0x001012ad");
 __asm__(".set DAT_001012af, 0x001012af");
 __asm__(".set DAT_001012b0, 0x001012b0");
@@ -5364,15 +5373,12 @@ __asm__(".set DAT_001014d2, 0x001014d2");
 __asm__(".set DAT_001014d4, 0x001014d4");
 __asm__(".set DAT_001014d8, 0x001014d8");
 __asm__(".set DAT_001014dc, 0x001014dc");
+__asm__(".set DAT_001014f8, 0x001014f8");
+__asm__(".set DAT_001014fc, 0x001014fc");
+__asm__(".set DAT_00101500, 0x00101500");
+__asm__(".set DAT_00101504, 0x00101504");
 __asm__(".set DAT_00101536, 0x00101536");
-__asm__(".set DAT_001015a2, 0x001015a2");
-__asm__(".set DAT_001015a6, 0x001015a6");
-__asm__(".set DAT_001015ae, 0x001015ae");
-__asm__(".set DAT_001015be, 0x001015be");
-__asm__(".set DAT_001015ca, 0x001015ca");
-__asm__(".set DAT_001015e4, 0x001015e4");
 __asm__(".set DAT_00101608, 0x00101608");
-__asm__(".set DAT_001017ce, 0x001017ce");
 __asm__(".set DAT_001017d0, 0x001017d0");
 __asm__(".set DAT_001017d4, 0x001017d4");
 __asm__(".set DAT_001017d8, 0x001017d8");
@@ -5413,7 +5419,6 @@ __asm__(".set LAB_000482a4, 0x000482a4");
 __asm__(".set PTR_DAT_00047f5e, 0x00047f5e");
 __asm__(".set PTR_diag_doven_0000a16a, 0x0000a16a");
 __asm__(".set PTR_selftest_lamps_00006068, 0x00006068");
-__asm__(".set PTR_setting_recovery_0001542e, 0x0001542e");
 __asm__(".set SUB_0010139e, 0x0010139e");
 __asm__(".set UNK_00008f44, 0x00008f44");
 __asm__(".set UNK_00008f4a, 0x00008f4a");
@@ -5456,15 +5461,19 @@ __asm__(".set duarta, 0x001018f6");
 __asm__(".set duarta_ring, 0x001017f3");
 __asm__(".set duartb, 0x00101a00");
 __asm__(".set duartb_applied, 0x001017e1");
+__asm__(".set duartb_baud_setting, 0x001012ac");
 __asm__(".set duartb_echo_setting, 0x001012b1");
 __asm__(".set duartb_ring, 0x001018fe");
 __asm__(".set eeprom_failure, 0x001007ba");
 __asm__(".set eeprom_identification, 0x00400020");
 __asm__(".set eeprom_lifetime, 0x00400040");
+__asm__(".set eeprom_log, 0x00400c80");
 __asm__(".set eeprom_reset_records, 0x00400100");
 __asm__(".set eeprom_writing, 0x001011a8");
 __asm__(".set eepx_exchange, 0x0010118c");
 __asm__(".set eepx_token, 0x00101190");
+__asm__(".set efc_near_end_checks, 0x0010117f");
+__asm__(".set efc_near_end_told, 0x0010117e");
 __asm__(".set errno, 0x00102072");
 __asm__(".set error_message_none, 0x00015dc3");
 __asm__(".set exception_hook, 0x00101f84");
@@ -5506,6 +5515,7 @@ __asm__(".set gps_ack_awaited, 0x0010150a");
 __asm__(".set gps_ack_code, 0x00101508");
 __asm__(".set gps_ack_ready, 0x00101509");
 __asm__(".set gps_command, 0x001014f2");
+__asm__(".set gps_command_argument, 0x001014f4");
 __asm__(".set gps_command_buffer, 0x00100c48");
 __asm__(".set gps_command_code, 0x00100bf0");
 __asm__(".set gps_command_length, 0x00100c42");
@@ -5540,11 +5550,15 @@ __asm__(".set gpsx_arguments, 0x00101526");
 __asm__(".set gpsx_exchange, 0x00101fa4");
 __asm__(".set gpt, 0x00fff900");
 __asm__(".set hdac_shadow, 0x00101a54");
+__asm__(".set hmon_supply_step, 0x0010117c");
 __asm__(".set holdover_uncertainty, 0x00101376");
 __asm__(".set huge_value, 0x0004b604");
 __asm__(".set identification_text, 0x0010179c");
 __asm__(".set interpolator_calibration_state, 0x00101360");
 __asm__(".set interpolator_failure, 0x001007c0");
+__asm__(".set interpolator_high, 0x001007c6");
+__asm__(".set interpolator_low, 0x001007c4");
+__asm__(".set interpolator_tries, 0x001007c2");
 __asm__(".set interval, 0x0010136a");
 __asm__(".set interval_keep_outliers, 0x001014e0");
 __asm__(".set io_device_unused_stubs, 0x000485a4");
@@ -5556,7 +5570,7 @@ __asm__(".set klok_mutex, 0x00101f68");
 __asm__(".set klok_now, 0x00101f60");
 __asm__(".set klok_pool, 0x00101ede");
 __asm__(".set leap_done, 0x001014e8");
-__asm__(".set lifetime, 0x0010117c");
+__asm__(".set lifetime, 0x00101180");
 __asm__(".set lifetime_event, 0x00101188");
 __asm__(".set lifetime_event_template, 0x0001606c");
 __asm__(".set log_cursor, 0x00101204");
@@ -5627,6 +5641,7 @@ __asm__(".set pps_message, 0x0010074c");
 __asm__(".set primary_vectors, 0x00000000");
 __asm__(".set program_end_message, 0x0010078a");
 __asm__(".set psos_banner, 0x00002bd2");
+__asm__(".set psos_config, 0x001015a2");
 __asm__(".set psos_debug_enabled, 0x00101f8e");
 __asm__(".set psos_name, 0x00002bc6");
 __asm__(".set qsm, 0x00fffc00");
@@ -5639,6 +5654,7 @@ __asm__(".set rand_seed, 0x0010206e");
 __asm__(".set reset_to_recover_text, 0x00001412");
 __asm__(".set revision_text, 0x00001e80");
 __asm__(".set rom_failure, 0x001007ca");
+__asm__(".set sample_boolean, 0x001017ce");
 __asm__(".set scpi_char_classes, 0x00012dde");
 __asm__(".set scpi_choice_keywords_set_SAMPle_DOUBle_1, 0x00048922");
 __asm__(".set scpi_choice_keywords_set_SOURce_PTIMe_GPSystem_POSition_HOLD_LOCation_1, 0x0004890e");
@@ -5820,6 +5836,7 @@ __asm__(".set scpi_node_common_STB, 0x00048db2");
 __asm__(".set scpi_node_common_TST, 0x00048d6c");
 __asm__(".set scpi_node_common_WAI, 0x00048d26");
 __asm__(".set scpi_normalize_exponents, 0x00010abc");
+__asm__(".set scpi_one_text, 0x0001576b");
 __asm__(".set scpi_parameter_kind_errors, 0x00012fbc");
 __asm__(".set scpi_parameter_query_SAMPle_DOUBle_1, 0x000485e0");
 __asm__(".set scpi_parameter_query_SAMPle_FLOat_1, 0x000485f0");
@@ -5866,6 +5883,8 @@ __asm__(".set scpi_units_set_SOURce_FREQuency_FIXed_1, 0x0004895c");
 __asm__(".set scpi_units_set_SOURce_PTIMe_GPSystem_ADELay_1, 0x0004893a");
 __asm__(".set scpi_units_set_SOURce_PTIMe_GPSystem_EMANgle_1, 0x00048972");
 __asm__(".set selftest_abort, 0x001007c8");
+__asm__(".set selftest_failures, 0x001007b8");
+__asm__(".set selftest_known, 0x001007f6");
 __asm__(".set selftest_passed, 0x001007f8");
 __asm__(".set selftest_requested, 0x0010167a");
 __asm__(".set selftest_result_address, 0x001007f2");
@@ -5902,6 +5921,7 @@ __asm__(".set sim, 0x00fffa00");
 __asm__(".set spoo_exchange, 0x00101aac");
 __asm__(".set spoo_started, 0x00101ab0");
 __asm__(".set status_byte, 0x00101684");
+__asm__(".set status_conditions, 0x0001542e");
 __asm__(".set status_model_handle, 0x00101798");
 __asm__(".set status_negative_conditions, 0x00013d12");
 __asm__(".set status_texts, 0x000154ce");
@@ -5984,16 +6004,6 @@ extern uint8_t DAT_000110aa;
 __asm__(".set DAT_000110aa, 0x000110aa");
 extern uint8_t DAT_0010058c;
 __asm__(".set DAT_0010058c, 0x0010058c");
-extern uint8_t DAT_001015ba;
-__asm__(".set DAT_001015ba, 0x001015ba");
-extern uint8_t DAT_001015bc;
-__asm__(".set DAT_001015bc, 0x001015bc");
-extern uint8_t DAT_001015c4;
-__asm__(".set DAT_001015c4, 0x001015c4");
-extern code *DAT_001015dc;
-__asm__(".set DAT_001015dc, 0x001015dc");
-extern uint8_t DAT_001015e8;
-__asm__(".set DAT_001015e8, 0x001015e8");
 extern uint8_t DAT_00101a0b;
 __asm__(".set DAT_00101a0b, 0x00101a0b");
 extern uint8_t DAT_00101a0d;
@@ -6338,10 +6348,6 @@ extern uint16_t _DAT_0010057c;
 __asm__(".set _DAT_0010057c, 0x0010057c");
 extern uint32_t _DAT_0010057e;
 __asm__(".set _DAT_0010057e, 0x0010057e");
-extern uint16_t _DAT_001007c4;
-__asm__(".set _DAT_001007c4, 0x001007c4");
-extern uint16_t _DAT_001007c6;
-__asm__(".set _DAT_001007c6, 0x001007c6");
 extern int16_t _DAT_00100e16;
 __asm__(".set _DAT_00100e16, 0x00100e16");
 extern int16_t _DAT_00100e3e;
@@ -6392,10 +6398,8 @@ extern float _DAT_001014ca;
 __asm__(".set _DAT_001014ca, 0x001014ca");
 extern int16_t _DAT_001014d0;
 __asm__(".set _DAT_001014d0, 0x001014d0");
-extern uint32_t _DAT_001015ae;
-__asm__(".set _DAT_001015ae, 0x001015ae");
-extern code *_DAT_001015d8;
-__asm__(".set _DAT_001015d8, 0x001015d8");
+extern uint32_t _DAT_00101504;
+__asm__(".set _DAT_00101504, 0x00101504");
 extern uint32_t _DAT_001017d0;
 __asm__(".set _DAT_001017d0, 0x001017d0");
 extern uint32_t _DAT_001017d4;
@@ -6497,7 +6501,7 @@ klok_entry * klok_find(int16_t event_class);
 int32_t klok_entry_state(klok_entry *param_1);
 uint32_t klok_task_create(uint32_t param_1);
 void clock_date_set(uint32_t date);
-void clock_set(time_of_day time,uint32_t date);
+void clock_set(uint32_t time,uint32_t date);
 void clock_leap_insert(void);
 void clock_leap_delete(void);
 void klok_task(void);
@@ -6529,7 +6533,7 @@ int32_t exception_hook_set(void *hook);
 int32_t exception_hook_clear_task(void);
 void * exception_hook_get(void);
 int32_t primary_default_exception();
-void print_exception(uint16_t param_1,uint32_t param_2,uint16_t param_3,uint32_t param_4);
+void print_exception(uint16_t sr,uint32_t pc,uint16_t vector,uint32_t address);
 char * exception_name(uint16_t vector);
 int32_t m68000_bus_error();
 int32_t m68000_address_error();
@@ -6671,7 +6675,7 @@ void os_process_report(request_source source);
 void os_memory_report(request_source source);
 void task_stack_info(void *task,uint32_t *user_top,uint32_t *user_pointer,uint32_t *user_size,
                     uint32_t *supervisor_top,uint32_t *supervisor_pointer,uint32_t *supervisor_size);
-void task_stack_report(request_source source);
+void task_stack_report(void);
 void psos_debug_output(char param_1);
 void task_count_tick(void);
 uint16_t psos_version(void);
@@ -6721,24 +6725,25 @@ uint32_t rom_lane_checksum(uint8_t *rom,uint32_t count);
 void selftest_run_all(void);
 void selftest_run_all_counted(void);
 void selftest_summary(void);
+void selftest_every(uint8_t run);
 void selftest_all(void);
-void selftest_interpolator(char_slot run);
-void selftest_qspi(char_slot run);
-void selftest_ram(char_slot run);
-void selftest_cpu(char_slot run);
-void selftest_eeprom(char_slot run);
-void selftest_uart(char_slot run);
-void selftest_fpga_count(char mode);
-void selftest_lamps(char_slot run);
-void selftest_internal_reference(char_slot run);
-void selftest_fpga(char_slot run);
-void selftest_power(char_slot run);
-void selftest_interpolator_only(char mode);
-void selftest_interpolator_calibration(char_slot run);
-void selftest_abort_clear(void);
+void selftest_interpolator(uint8_t run);
+void selftest_rom(uint8_t run);
+void selftest_ram(uint8_t run);
+void selftest_cpu(uint8_t run);
+void selftest_eeprom(uint8_t run);
+void selftest_qspi(uint8_t run);
+void selftest_fpga_count(uint8_t run);
+void selftest_lamps(uint8_t run);
+void selftest_uart(uint8_t run);
+void selftest_gps(uint8_t run);
+void selftest_power(uint8_t run);
+void selftest_interpolator_only(uint8_t run);
+void selftest_interpolator_sample(uint8_t run);
 void selftest_begin(void);
+void selftest_end(void);
 bool selftest_may_report(char param_1);
-void selftest_execute(selftest_test_number test);
+void selftest_execute(char test);
 char debug_is_enabled(void);
 void selftest_report_fail(int32_t param_1,char *param_2,char param_3);
 void format_binary(uint32_t value,char *text,int32_t digits);
@@ -6996,7 +7001,7 @@ void diag_pr_gps_istate(void);
 void diag_print_bc(void);
 void diag_print_ext_msg(void);
 void diag_abr_stat(int32_t param_1);
-void diag_avg(int32_t param_1);
+void diag_avg(int32_t on);
 void diag_master_reset(void);
 void diag_quiet_status(void);
 void diag_gps_query_all(void);
@@ -7007,18 +7012,18 @@ void diag_stat_rate(int32_t param_1);
 void diag_vis_stat_rate(int32_t param_1);
 void diag_xdop_stat_rate(int32_t param_1);
 void diag_ext_msg_rate(int32_t param_1);
-void diag_gps_time(int32_t param_1,int32_t param_2,int32_t param_3);
+void diag_gps_time(int32_t param_1,uint32_t param_2,uint32_t param_3);
 void diag_eman(int32_t param_1);
 void diag_q_eman(void);
-void diag_gps_date(int32_t param_1,int32_t param_2,int32_t param_3);
-void diag_gps_php(int32_t param_1,int32_t param_2,int32_t param_3,int32_t param_4);
+void diag_gps_date(int32_t param_1,uint32_t param_2,uint32_t param_3);
+void diag_gps_php(int32_t param_1,uint32_t param_2,uint32_t param_3,uint32_t param_4);
 void diag_q_gps_php(void);
 void diag_gps_ph(int32_t param_1);
 void diag_gps_cable_dly(int32_t param_1);
 void diag_q_gps_cable_dly(void);
-void diag_gps_change(int32_t param_1,int32_t param_2,int32_t param_3,int32_t param_4,int32_t param_5
-                    );
-void diag_gps_query(int32_t param_1);
+void diag_gps_change(uint32_t param_1,int32_t param_2,uint32_t param_3,uint32_t param_4,
+                    uint32_t param_5);
+void diag_gps_query(uint32_t param_1);
 void diag_pr_gps_id(void);
 void diag_pr_gps_survey(void);
 void diag_pr_gps_debug(void);
@@ -7049,8 +7054,8 @@ void diag_dmes_pllp(uint32_t param_1);
 void diag_dmes_root(uint32_t param_1);
 void diag_dmes_scpi(uint32_t param_1);
 void diag_dmes_spoo(uint32_t param_1);
-void diag_dmes_all(uint32_t param_1);
-uint8_t diag_wr_eeprom(char *param_1,uint32_t param_2);
+void diag_dmes_all(int32_t on);
+uint8_t diag_wr_eeprom(uint8_t *param_1,uint32_t param_2);
 void diag_clear_nv(void);
 void diag_debug_out(int32_t param_1);
 void diag_debug_psos(int32_t param_1);
@@ -7134,7 +7139,7 @@ void deferred_flush(void);
 void debug_message(char *message,char with_task_name);
 void fpga_setup(void);
 void fpga_mask_set(uint8_t mask);
-uint8_t fpga_program(fpga_configuration_index configuration,char with_task_name);
+uint8_t fpga_program(uint8_t configuration,uint8_t in_task);
 bool fpga_verify_first(uint8_t *param_1,uint8_t *param_2,char param_3);
 bool fpga_verify_odd(uint8_t *param_1,uint8_t *param_2,char param_3);
 bool fpga_verify_even(uint8_t *param_1,uint8_t *param_2,char param_3);
@@ -7245,7 +7250,7 @@ void error_queue_destroy(status_error_queue *queue);
 char * error_message_lookup(int32_t code);
 uint32_t scpi_interpret(scpi_port *input,scpi_port *output,void *buffer,uint32_t size,
                        scpi_child_list *main_tree,scpi_child_list *common_list,status_model *status,
-                       uint32_t unused,uint32_t last_argument);
+                       uint32_t unused);
 int32_t scpi_call_handler(scpi_call *call,void **response);
 int32_t scpi_format_response(scpi_port *output,scpi_response_item *items,scpi_call *call);
 void * arena_alloc(int32_t size,scpi_arena *arena);
@@ -7258,7 +7263,7 @@ void arena_init(void *buffer,uint32_t size,scpi_arena **arena);
 int32_t scpi_long_resolve_bound(int32_t low,int32_t high,int32_t value,int16_t *parameter);
 void scpi_numeric_set(void *setting,int32_t index,int16_t kind,int16_t bound,float real,
                      int32_t integer);
-void scpi_prompt(int32_t param_1);
+void scpi_prompt(int32_t unused,int32_t error);
 scpi_port * scpi_session_init(void);
 void * console_port_get(void);
 void console_port_open(void);
@@ -7273,7 +7278,7 @@ void status_byte_clear_bits(scpi_port *port,int32_t bits);
 void status_sre_set(scpi_port *port,int32_t bits);
 uint8_t status_sre_get(void);
 uint8_t status_byte_get(void);
-void port_update_rqs(uint8_t *status_byte,uint8_t enable,char port);
+void port_update_rqs(void);
 void send_x_retry(uint32_t exchange,void *message,uint32_t ticks);
 void request_and_wait(uint32_t param_1,void *param_2);
 void pllc_request_a(void *setting,uint8_t index,uint8_t value);
@@ -7285,7 +7290,7 @@ uint32_t scpi_task_create(uint32_t param_1);
 void scpi_task_run(void);
 uint32_t status_report(int32_t code);
 uint32_t status_clear(void);
-void status_report_from(int16_t code,request_source source);
+uint32_t status_enable_mask(uint32_t reg,uint32_t value);
 uint32_t status_init(void);
 int32_t scpi_set_common_CLS(void *parameters,void *response,scpi_call *call);
 int32_t scpi_set_common_ESE(void *parameters,void *response,scpi_call *call);
@@ -7350,9 +7355,9 @@ void eeprom_writing_clear(void);
 void eeprom_init(void);
 char eeprom_lock(void);
 void eeprom_unlock(void);
-bool eeprom_write_byte(char *param_1,char param_2);
+uint8_t eeprom_write_byte(uint8_t *to,uint8_t uint8_t);
 bool eeprom_write_page(char *param_1,char *param_2,uint16_t param_3);
-uint32_t eeprom_write(char *param_1,char *param_2,uint32_t param_3);
+uint8_t eeprom_write(void *to,void *from,uint32_t length);
 uint16_t log_page_checksum(log_page *page);
 uint32_t log_page_write(uint8_t page,log_page *source);
 uint32_t log_page_read(uint8_t page,log_page *destination);
@@ -7365,7 +7370,7 @@ int32_t log_write(char *format,...);
 void log_page_clear(void *param_1);
 log_entry * log_page_free_entry(log_page *page);
 uint8_t log_flush(void);
-uint32_t log_append(char *format,int32_t argument_1,int32_t argument_2);
+uint8_t log_append(char *format,int32_t first,int32_t second);
 void report_clamped(uint8_t high);
 float float_table_index(float *param_1,int16_t param_2);
 uint32_t clamp_float(float *value,float *clamped,float *minimum,float *maximum,request_source source
@@ -7409,10 +7414,10 @@ uint8_t reset_record_valid(uint8_t index);
 void log_clear(void);
 int32_t log_count(uint8_t *full);
 void reset_record_count(void);
-uint32_t log_entry_text(int32_t param_1,char *param_2,char *param_3);
+uint32_t log_entry_text(int32_t number,char *text,char *heading);
 uint32_t reset_record_write(uint32_t date,time_of_day time,char *text);
 void counter_configuration_reset(interpolator_calibration_58501a *state);
-uint8_t interpolator_measure(interpolator_reference reference);
+uint8_t interpolator_measure(uint8_t reference);
 uint8_t interpolator_measure_low(char_slot dac);
 uint8_t interpolator_measure_high(char_slot dac);
 uint8_t dac_search_bisect(uint8_t dac,uint8_t minimum,uint8_t maximum,uint8_t low,uint8_t high,
@@ -7501,9 +7506,9 @@ uint8_t gps_diag_sequence(uint8_t again);
 void pll_init(void);
 void pllp_task(void);
 void running_average_update(int32_t value,double *average,uint32_t count);
-void mas_to_dms(int32_t param_1,uint16_t *param_2,uint8_t *param_3,float *param_4);
-void dms_to_mas(int32_t *param_1,uint16_t param_2,uint8_t param_3,float param_4);
-void format_dms_precise(char *param_1,char param_2);
+void mas_to_dms(int32_t mas,uint16_t *degrees,uint8_t *minutes,float *seconds);
+void dms_to_mas(int32_t *mas,uint16_t degrees,uint8_t minutes,float seconds);
+void format_dms_precise(char *text,double angle,uint8_t latitude);
 void format_angle(char *text,int32_t mas,uint8_t latitude);
 void gps_print_best_combinations(void);
 void gps_print_extension(void);
@@ -7591,7 +7596,7 @@ void double_to_digits(uint32_t param_1,int32_t *param_2,uint32_t *param_3,char *
 int32_t next_decimal_digit(uint32_t *n);
 int32_t doprnt(char *format,void *arguments,sprintf_put_function *put,sprintf_output *output);
 int32_t sprintf(char *output,char *format,...);
-int32_t sprintf_put(char *text,int32_t size,int32_t count,sprintf_output *output);
+int32_t sprintf_put(char *text,int32_t size,int32_t count,char *output);
 int32_t vsprintf(char *output,char *format,void *arguments);
 double fabs(double x);
 double modf(double value,double *iptr);
@@ -7983,9 +7988,8 @@ uint32_t idle_count(void)
 
 /* 00000540 */
 
-/* queues an event for the clock task (the z3801a-3543's 0x10540: changed 0.980, by similar; 8
-   images so)
-   the firmware's own name, "Clk_do: out of event buffers" */
+/* queues a copy of an event
+   read */
 
 klok_entry * clk_do(klok_entry *event)
 
@@ -8233,13 +8237,13 @@ void clock_date_set(uint32_t date)
 
 /* 000008d6 */
 
-/* sets the date and time, then lifetime_update (the z3801a-3543's 0x10b00: changed 0.933, by
-   similar; 8 images so) */
+/* the kernel's clock and the lifetime record
+   read */
 
-void clock_set(time_of_day time,uint32_t date)
+void clock_set(uint32_t time,uint32_t date)
 
 {
-  psos_set_time(date,(uint32_t)__ghidra_aggregate_bits(time),0);
+  psos_set_time(date,time,0);
   lifetime_update(date);
   return;
 }
@@ -8976,7 +8980,6 @@ void * exception_hook_get(void)
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
-/* WARNING: Unknown calling convention -- yet parameter storage is locked */
 /* the common entry, the primary table's handler for every vector without one of its own, where the
    MC68000 frame adapters branch: enters the exception hook exception_hook_get gives (0x1192a to
    0x11938), or, with none, calls print_exception (0x1193c) (the z3801a-3543's 0x11924: identical; 8
@@ -8985,10 +8988,11 @@ void * exception_hook_get(void)
    Not a C function: an exception handler, entered by the processor through every vector of the
    primary table without a handler of its own, not called. */
 
-__exception uint64_t primary_default_exception(void)
+__exception uint64_t primary_default_exception(uint16_t param_1,uint32_t param_2,uint32_t param_3)
 
 {
   char cVar1;
+  uint32_t address;
   uint32_t in_D0;
   int32_t hook;
   void *task;
@@ -8997,26 +9001,26 @@ __exception uint64_t primary_default_exception(void)
   char *pcVar4;
   uint16_t in_stack_00000000 = *(uint16_t *)((char *)__builtin_frame_address(0) + 4);
   uint32_t in_stack_00000002 = *(uint32_t *)((char *)__builtin_frame_address(0) + 6);
-  uint16_t in_stack_00000006 = *(uint16_t *)((char *)__builtin_frame_address(0) + 10);
-  uint16_t in_stack_00000008 = *(uint16_t *)((char *)__builtin_frame_address(0) + 12);
-  uint16_t in_stack_0000000a = *(uint16_t *)((char *)__builtin_frame_address(0) + 14);
-  uint32_t in_stack_0000000c = *(uint32_t *)((char *)__builtin_frame_address(0) + 16);
+  uint16_t uStack00000008;
+  uint16_t uStack0000000a;
   uint16_t uVar5;
   uint16_t uVar6;
   
+  address = _uStack00000008;
+  uStack00000008 = (uint16_t)(_uStack00000008 >> 0x10);
   uVar5 = (uint16_t)((uint32_t)in_D0 >> 0x10);
   uVar6 = (uint16_t)in_D0;
   hook = exception_hook_get();
   if (hook != 0) {
     return CONCAT44(CONCAT22(uVar5,uVar6),in_D1);
   }
-  print_exception(in_stack_00000000,in_stack_00000002,in_stack_00000006,
-                  CONCAT22(in_stack_00000008,in_stack_0000000a));
+  print_exception(in_stack_00000000,in_stack_00000002,param_1,address);
   exception_last = 1;
   DAT_00100571 = 0;
   _DAT_00100576 = (uint16_t)in_stack_00000002;
-  _DAT_0010057c = in_stack_0000000a;
-  _DAT_0010057e = in_stack_0000000c;
+  _DAT_00100578 = CONCAT22(param_1,uStack00000008);
+  _DAT_0010057c = uStack0000000a;
+  _DAT_0010057e = param_3;
   if (kernel_running != 0) {
     task = (void *)psos_my_pid();
     pcVar3 = task_name(task);
@@ -9030,12 +9034,12 @@ __exception uint64_t primary_default_exception(void)
   }
   if (debug_enabled != 0) {
     printf_polled("\r\n");
-    pcVar3 = exception_name(in_stack_0000000a);
+    pcVar3 = exception_name(uStack0000000a);
     printf_polled("%s: %s",0x571,(int16_t)pcVar3);
-    printf_polled(": PC = %#8x, SR = %#04x",CONCAT22(in_stack_00000006,in_stack_00000008),
+    printf_polled(": PC = %#8x, SR = %#04x",CONCAT22(param_1,uStack00000008),
                   in_stack_00000002 & 0xffff);
-    if ((in_stack_0000000a & 0xf000) != 0) {
-      printf_polled(", address = %#8x",(int16_t)in_stack_0000000c);
+    if ((address & 0xf000) != 0) {
+      printf_polled(", address = %#8x",(int16_t)param_3);
     }
     printf_polled("\r\nRESET to recover.");
     if (kernel_running != 0) {
@@ -9075,11 +9079,10 @@ __asm__(
 /* 000011d6 */
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
-/* prints an exception's name, PC, SR and address (the z3801a-3543's 0x11942: changed 0.958, by
-   references; 8 images so)
-   "%s: %s", ": PC = %#8x, SR = %#04x", ", address = %#8x", "RESET to recover." */
+/* keeps an exception for the reset record and stops
+   read */
 
-void print_exception(uint16_t param_1,uint32_t param_2,uint16_t param_3,uint32_t param_4)
+void print_exception(uint16_t sr,uint32_t pc,uint16_t vector,uint32_t address)
 
 {
   char cVar1;
@@ -9089,10 +9092,10 @@ void print_exception(uint16_t param_1,uint32_t param_2,uint16_t param_3,uint32_t
   
   exception_last = 1;
   DAT_00100571 = 0;
-  _DAT_00100576 = param_1;
-  _DAT_00100578 = param_2;
-  _DAT_0010057c = param_3;
-  _DAT_0010057e = param_4;
+  _DAT_00100576 = sr;
+  _DAT_00100578 = pc;
+  _DAT_0010057c = vector;
+  _DAT_0010057e = address;
   if (kernel_running != 0) {
     task = (void *)psos_my_pid();
     pcVar2 = task_name(task);
@@ -9106,11 +9109,11 @@ void print_exception(uint16_t param_1,uint32_t param_2,uint16_t param_3,uint32_t
   }
   if (debug_enabled != 0) {
     printf_polled("\r\n");
-    pcVar2 = exception_name(param_3);
+    pcVar2 = exception_name(vector);
     printf_polled("%s: %s",0x571,(int16_t)pcVar2);
-    printf_polled(": PC = %#8x, SR = %#04x",param_2,(uint32_t)param_1);
-    if ((param_3 & 0xf000) != 0) {
-      printf_polled(", address = %#8x",(int16_t)param_4);
+    printf_polled(": PC = %#8x, SR = %#04x",pc,(uint32_t)sr);
+    if ((vector & 0xf000) != 0) {
+      printf_polled(", address = %#8x",(int16_t)address);
     }
     printf_polled("\r\nRESET to recover.");
     if (kernel_running != 0) {
@@ -11192,12 +11195,12 @@ __asm__(".set primary_trap_5, kernel_return_from_interrupt");
 __exception void kernel_dispatch_service(uint16_t param_1)
 
 {
-  int32_t iVar1;
+  psos_task *ppVar1;
   uint16_t *puVar2;
   uint8_t *puVar3;
   code *pcVar4;
   uint8_t bVar5;
-  int32_t *piVar6;
+  psos_kernel *ppVar6;
   uint32_t in_D0;
   uint32_t uVar7;
   uint16_t uVar8;
@@ -11220,7 +11223,7 @@ __exception void kernel_dispatch_service(uint16_t param_1)
   uint32_t unaff_A2 = ({ register int32_t __entry __asm__("a2"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   uint32_t unaff_A3 = ({ register int32_t __entry __asm__("a3"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   uint32_t unaff_A4 = ({ register int32_t __entry __asm__("a4"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
-  uint32_t unaff_A5 = ({ register int32_t __entry __asm__("a5"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
+  int32_t unaff_A5 = ({ register int32_t __entry __asm__("a5"); __asm__("" : "=r"(__entry)); (int32_t)__entry; });
   uint32_t unaff_A6 = (uint32_t)*(void **)__builtin_frame_address(0);
   uint16_t *puVar13;
   uint16_t *puVar14;
@@ -11230,12 +11233,13 @@ __exception void kernel_dispatch_service(uint16_t param_1)
   uint32_t in_stack_00000002 = *(uint32_t *)((char *)__builtin_frame_address(0) + 6);
   int16_t sVar11;
   
-  piVar6 = DAT_001015a2;
+  ppVar6 = psos_config.data_area;
   uVar15 = CONCAT44(in_D0,in_D1);
-  *(int16_t *)(DAT_001015a2 + 9) = *(int16_t *)(DAT_001015a2 + 9) + 1;
+  *(int16_t *)((psos_config.data_area)->field_20 + 4) =
+       *(int16_t *)((psos_config.data_area)->field_20 + 4) + 1;
   if ((uint16_t)unaff_D7 < 0x29) {
-    if (piVar6[0xc] != 0) {
-      (**(code **)(piVar6[0xc] + 4))();
+    if (ppVar6->debug_hooks != (void *)0x0) {
+      (**(code **)((int32_t)ppVar6->debug_hooks + 4))();
     }
     sVar11 = (uint16_t)unaff_D7 << 2;
     uVar10 = CONCAT22((int16_t)((uint32_t)unaff_D7 >> 0x10),sVar11);
@@ -11246,67 +11250,67 @@ __exception void kernel_dispatch_service(uint16_t param_1)
   else {
     uVar10 = CONCAT31((int3)((uint32_t)unaff_D7 >> 8),0x55);
   }
-  iVar1 = *piVar6;
+  ppVar1 = ppVar6->running;
   if ((in_stack_00000000 & 0x700) != 0) {
-    *(int16_t *)(piVar6 + 9) = *(int16_t *)(piVar6 + 9) + -1;
+    *(int16_t *)(ppVar6->field_20 + 4) = *(int16_t *)(ppVar6->field_20 + 4) + -1;
     return;
   }
-  while (uVar9 = (uint32_t)uVar15, piVar6[0x1b] != 0) {
+  while (uVar9 = (uint32_t)uVar15, ppVar6[1].ready != (psos_task *)0x0) {
     uVar15 = kernel_process_ticks();
     in_A0 = extraout_A0_00;
     in_A1 = extraout_A1_00;
   }
-  bVar5 = *(uint8_t *)((int32_t)piVar6 + 0x8d);
-  *(uint8_t *)((int32_t)piVar6 + 0x8d) = bVar5 | 0x80;
+  bVar5 = ppVar6[1].field_20[5];
+  ppVar6[1].field_20[5] = bVar5 | 0x80;
   if ((bVar5 & 0x80) == 0) {
-    uVar9 = CONCAT22((int16_t)((uint64_t)uVar15 >> 0x10),*(uint16_t *)(iVar1 + 0x54));
+    uVar9 = CONCAT22((int16_t)((uint64_t)uVar15 >> 0x10),(int16_t)ppVar1->region_request);
   }
-  if ((iVar1 != piVar6[1]) &&
-     (((*(uint8_t *)(iVar1 + 0x11) & 0x80) == 0 || (*(char *)(iVar1 + 0x13) != 0)))) {
-    *(int32_t *)(iVar1 + 0x4e) = (int32_t)((uint64_t)uVar15 >> 0x20);
-    *(uint32_t *)(iVar1 + 0x52) = uVar9;
-    *(uint32_t *)(iVar1 + 0x56) = unaff_D2;
-    *(uint32_t *)(iVar1 + 0x5a) = unaff_D3;
-    *(uint32_t *)(iVar1 + 0x5e) = unaff_D4;
-    *(uint32_t *)(iVar1 + 0x62) = unaff_D5;
-    *(uint32_t *)(iVar1 + 0x66) = unaff_D6;
-    *(uint32_t *)(iVar1 + 0x6a) = uVar10;
-    *(uint32_t *)(iVar1 + 0x6e) = in_A0;
-    *(uint32_t *)(iVar1 + 0x72) = in_A1;
-    *(uint32_t *)(iVar1 + 0x76) = unaff_A2;
-    *(uint32_t *)(iVar1 + 0x7a) = unaff_A3;
-    *(uint32_t *)(iVar1 + 0x7e) = unaff_A4;
-    *(uint32_t *)(iVar1 + 0x4a) = unaff_A5;
-    *(uint32_t *)(iVar1 + 0x46) = unaff_A6;
-    uVar7 = *(uint32_t *)(iVar1 + 0x42) & 0xffff1000;
+  if ((ppVar1 != ppVar6->ready) &&
+     (((ppVar1->mode & PSOS_MODE_NO_PREEMPTION) == 0 || (ppVar1->status != PSOS_TASK_READY)))) {
+    ppVar1->field_4e = (uint32_t)((uint64_t)uVar15 >> 0x20);
+    ppVar1->region_request = uVar9;
+    ppVar1->region_wait = unaff_D2;
+    *(uint32_t *)ppVar1->field_5a = unaff_D3;
+    *(uint32_t *)(ppVar1->field_5a + 4) = unaff_D4;
+    *(uint32_t *)(ppVar1->field_5a + 8) = unaff_D5;
+    *(uint32_t *)(ppVar1->field_5a + 0xc) = unaff_D6;
+    *(uint32_t *)(ppVar1->field_5a + 0x10) = uVar10;
+    *(uint32_t *)(ppVar1->field_5a + 0x14) = in_A0;
+    *(uint32_t *)(ppVar1->field_5a + 0x18) = in_A1;
+    *(uint32_t *)(ppVar1->field_5a + 0x1c) = unaff_A2;
+    *(uint32_t *)(ppVar1->field_5a + 0x20) = unaff_A3;
+    *(uint32_t *)(ppVar1->field_5a + 0x24) = unaff_A4;
+    ppVar1->timer_ticks = unaff_A5;
+    *(uint32_t *)(ppVar1->field_3e + 8) = unaff_A6;
+    uVar7 = *(uint32_t *)(ppVar1->field_3e + 4) & 0xffff1000;
     uVar8 = (uint16_t)uVar7;
-    *(uint32_t *)(iVar1 + 0x42) = CONCAT22((int16_t)(uVar7 >> 0x10),in_stack_00000000 | uVar8);
-    *(uint32_t *)(iVar1 + 0x3e) = in_stack_00000002;
+    *(uint32_t *)(ppVar1->field_3e + 4) = CONCAT22((int16_t)(uVar7 >> 0x10),in_stack_00000000 | uVar8);
+    *(uint32_t *)ppVar1->field_3e = in_stack_00000002;
     puVar13 = (uint16_t *)&stack0x00000008;
-    *(uint16_t *)(iVar1 + 0x34) = param_1;
-    *(uint16_t **)(iVar1 + 0x3a) = in_USP;
-    puVar3 = (uint8_t *)piVar6[8];
+    ppVar1->field_34 = param_1;
+    ppVar1->user_pointer = (uint32_t)in_USP;
+    puVar3 = *(uint8_t **)ppVar6->field_20;
     if ((in_stack_00000000 & 0x1000) == 0 && uVar8 == 0) {
       for (; (uint16_t *)puVar3 != puVar13; puVar13 = puVar13 + 1) {
         in_USP = in_USP + -1;
         *in_USP = *puVar13;
       }
-      *(uint16_t **)(iVar1 + 0x36) = in_USP;
+      ppVar1->supervisor_pointer = (uint32_t)in_USP;
     }
     else {
-      *(uint8_t **)(iVar1 + 0x36) = &stack0x00000008;
+      ppVar1->supervisor_pointer = (uint32_t)&stack0x00000008;
       puVar13 = (uint16_t *)puVar3;
     }
-    iVar1 = piVar6[1];
-    pcVar4 = *(code **)((int32_t)piVar6 + 0xb6);
+    ppVar1 = ppVar6->ready;
+    pcVar4 = *(code **)((int32_t)ppVar6[1].region_end + 2);
     if (pcVar4 != (code *)0x0) {
       *(uint32_t *)((int32_t)puVar13 + -4) = 0x4140;
       (*pcVar4)();
     }
-    *piVar6 = iVar1;
-    puVar12 = *(uint16_t **)(iVar1 + 0x36);
-    puVar2 = *(uint16_t **)(iVar1 + 0x3a);
-    uVar8 = *(uint16_t *)(iVar1 + 0x44);
+    ppVar6->running = ppVar1;
+    puVar12 = (uint16_t *)ppVar1->supervisor_pointer;
+    puVar2 = (uint16_t *)ppVar1->user_pointer;
+    uVar8 = *(uint16_t *)(ppVar1->field_3e + 6);
     if ((uVar8 & 0x1000) == 0) {
       for (; puVar2 != puVar12; puVar12 = puVar12 + 1) {
         puVar14 = (uint16_t *)((int32_t)puVar13 + -2);
@@ -11318,20 +11322,20 @@ __exception void kernel_dispatch_service(uint16_t param_1)
       uVar8 = uVar8 & 0xefff;
       puVar13 = puVar12;
     }
-    puVar13[-1] = *(uint16_t *)(iVar1 + 0x34);
-    *(uint32_t *)(puVar13 + -3) = *(uint32_t *)(iVar1 + 0x3e);
+    puVar13[-1] = ppVar1->field_34;
+    *(uint32_t *)(puVar13 + -3) = *(uint32_t *)ppVar1->field_3e;
     puVar13[-4] = uVar8;
-    *(uint32_t *)(puVar13 + -6) = *(uint32_t *)(iVar1 + 0x46);
-    *(uint32_t *)(puVar13 + -8) = *(uint32_t *)(iVar1 + 0x4a);
-    *(uint32_t *)(puVar13 + -10) = *(uint32_t *)(iVar1 + 0x66);
+    *(uint32_t *)(puVar13 + -6) = *(uint32_t *)(ppVar1->field_3e + 8);
+    *(int32_t *)(puVar13 + -8) = ppVar1->timer_ticks;
+    *(uint32_t *)(puVar13 + -10) = *(uint32_t *)(ppVar1->field_5a + 0xc);
     kernel_switch_task();
     return;
   }
-  *(int16_t *)(piVar6 + 9) = *(int16_t *)(piVar6 + 9) + -1;
-  if (piVar6[0xc] != 0) {
+  *(int16_t *)(ppVar6->field_20 + 4) = *(int16_t *)(ppVar6->field_20 + 4) + -1;
+  if (ppVar6->debug_hooks != (void *)0x0) {
                     /* WARNING: Could not recover jumptable at 0x00002dbc. Too many branches */
                     /* WARNING: Treating indirect jump as call */
-    (**(code **)(piVar6[0xc] + 8))();
+    (**(code **)((int32_t)ppVar6->debug_hooks + 8))();
     return;
   }
   return;
@@ -11428,19 +11432,21 @@ __asm__(
 __exception void kernel_dispatch_io(char function /* d7 */,int32_t device /* d0 */)
 
 {
-  int32_t *piVar1;
+  void *pvVar1;
   uint16_t uVar2;
   uint8_t unaff_0000001e;
   
   uVar2 = (uint16_t)device;
   if (CONCAT11(unaff_0000001e,function) < 6) {
-    piVar1 = (int32_t *)(DAT_001015a2 + 0x30);
-    if (*piVar1 != 0) {
-      *(int16_t *)(DAT_001015a2 + 0x24) = *(int16_t *)(DAT_001015a2 + 0x24) + 1;
-      uVar2 = (**(code **)(*piVar1 + 4))();
-      *(int16_t *)(DAT_001015a2 + 0x24) = *(int16_t *)(DAT_001015a2 + 0x24) + -1;
+    pvVar1 = (psos_config.data_area)->debug_hooks;
+    if (pvVar1 != (void *)0x0) {
+      *(int16_t *)((psos_config.data_area)->field_20 + 4) =
+           *(int16_t *)((psos_config.data_area)->field_20 + 4) + 1;
+      uVar2 = (**(code **)((int32_t)pvVar1 + 4))();
+      *(int16_t *)((psos_config.data_area)->field_20 + 4) =
+           *(int16_t *)((psos_config.data_area)->field_20 + 4) + -1;
     }
-    if (uVar2 >> 8 <= DAT_001015c4) {
+    if (uVar2 >> 8 <= psos_config.last_device) {
       return;
     }
   }
@@ -12086,7 +12092,6 @@ __asm__(
 /* 00002fa0 */
 #if 0 /* the decompiler's reading; the routine is the assembly after it */
 
-/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 /* service 2, psos_start (the z3801a-3543's 0x14ba8: relocated; 8 images so)
    Not a C function (psos-service; documented): a pSOS kernel service, reached from trap #3 through
    the kernel's dispatch; its error comes back in D7.b and its results in D0 to D2, A0 and A1.  In:
@@ -12107,8 +12112,8 @@ __regcall void kernel_start(void)
   if (((bool)in_ZF) && (*(char *)((int32_t)pvVar1 + 0x13) < 0)) {
     *(uint32_t *)((int32_t)pvVar1 + 0x3e) = extraout_A1;
     kernel_make_ready();
-    if (_DAT_001015d8 != (code *)0x0) {
-      (*_DAT_001015d8)();
+    if (psos_config.start_hook != (void *)0x0) {
+      (*psos_config.start_hook)();
     }
   }
   return;
@@ -12238,8 +12243,8 @@ __regcall uint64_t kernel_delete(void)
   puVar5 = (uint64_t *)local_10;
   piVar3 = kernel_check_task(in_A0,(void *)*unaff_A6);
   if (((bool)in_ZF) &&
-     ((DAT_001015e8 == (int32_t *)0x0 ||
-      ((**(code **)(*DAT_001015e8 + 8))(), piVar3 = extraout_A0, unaff_D7w == 0)))) {
+     ((psos_config.task_hooks == (void **)0x0 ||
+      ((**(code **)((int32_t)*psos_config.task_hooks + 8))(), piVar3 = extraout_A0, unaff_D7w == 0)))) {
     if (piVar3 == (int32_t *)*unaff_A6) {
       iVar1 = unaff_A6[8];
       puVar5 = (uint64_t *)(iVar1 + -0x28);
@@ -12285,9 +12290,9 @@ LAB_000030ce:
     unaff_A6[4] = piVar3;
     *(uint32_t *)((int32_t)puVar5 + -4) = 0x30ea;
     kernel_signal_checked();
-    if (DAT_001015dc != (code *)0x0) {
+    if (psos_config.delete_hook != (void *)0x0) {
       *(uint32_t *)((int32_t)puVar5 + -4) = 0x30fc;
-      (*DAT_001015dc)();
+      (*psos_config.delete_hook)();
     }
   }
   return *puVar5;
@@ -16518,159 +16523,162 @@ __exception void kernel_init(void)
 
 {
   uint16_t *puVar1;
-  code *pcVar2;
-  int32_t iVar3;
-  int32_t *piVar4;
-  uint16_t uVar5;
-  int16_t sVar6;
+  int32_t iVar2;
+  code *pcVar3;
+  int32_t iVar4;
+  psos_kernel *ppVar5;
+  uint16_t uVar6;
+  uint16_t uVar7;
   int32_t extraout_A0;
   uint32_t *extraout_A0_00;
-  uint16_t *puVar7;
-  int32_t iVar8;
-  uint32_t *puVar9;
-  uint32_t *puVar10;
-  uint32_t *puVar11;
-  uint16_t *puVar12;
+  uint16_t *puVar8;
+  void *pvVar9;
+  psos_task *ppVar10;
+  psos_task *ppVar11;
+  psos_task *ppVar12;
   bool bVar13;
   
-  piVar4 = DAT_001015a2;
-  iVar3 = (uint32_t)(uint16_t)(DAT_001015ba + 1) * 0xb2 +
-          (uint32_t)DAT_001015be * 0x18 + (uint32_t)DAT_001015bc * 0x22 + DAT_001015ca + 0xdc;
-  if (DAT_001015a6 < (uint32_t)(iVar3 + (int32_t)DAT_001015a2)) {
+  ppVar5 = psos_config.data_area;
+  iVar4 = (uint32_t)(uint16_t)(psos_config.task_records + 1) * 0xb2 +
+          (uint32_t)psos_config.message_buffers * 0x18 +
+          (uint32_t)psos_config.exchange_records * 0x22 + psos_config.supervisor_stack_size + 0xdc;
+  if (psos_config.data_end < (uint32_t)(iVar4 + (int32_t)psos_config.data_area)) {
     kernel_halt();
     return;
   }
-  puVar9 = (uint32_t *)((int32_t)DAT_001015a2 + DAT_001015ca + 0xca);
-  DAT_001015a2[8] = (int32_t)puVar9;
-  *(uint16_t *)((int32_t)piVar4 + 0xba) = 0xdeaf;
-  iVar8 = 0;
-  if (DAT_001015e4 != (int32_t *)0x0) {
-    iVar8 = *DAT_001015e4;
+  ppVar12 = (psos_task *)(psos_config.data_area[1].field_5c + psos_config.supervisor_stack_size + 6)
+  ;
+  *(psos_task **)(psos_config.data_area)->field_20 = ppVar12;
+  *(uint16_t *)((int32_t)ppVar5[1].region_end + 6) = 0xdeaf;
+  pvVar9 = (void *)0x0;
+  if (psos_config.debug_hooks != (void **)0x0) {
+    pvVar9 = *psos_config.debug_hooks;
   }
-  piVar4[0xc] = iVar8;
-  piVar4[5] = 0;
-  piVar4[6] = 0;
-  uVar5 = DAT_001015bc;
-  puVar10 = puVar9;
-  if (DAT_001015bc != 0) {
-    piVar4[6] = (int32_t)puVar9;
+  ppVar5->debug_hooks = pvVar9;
+  ppVar5->exchanges = (psos_exchange *)0x0;
+  ppVar5->free_exchanges = (psos_exchange *)0x0;
+  uVar6 = psos_config.exchange_records;
+  ppVar10 = ppVar12;
+  if (psos_config.exchange_records != 0) {
+    ppVar5->free_exchanges = (psos_exchange *)ppVar12;
     do {
-      puVar11 = puVar10;
-      *(uint8_t *)((int32_t)puVar11 + 0x11) = 0xfe;
-      puVar11[6] = (int32_t)puVar11 << 0x10 | (uint32_t)puVar11 >> 0x10;
-      puVar10 = (uint32_t *)((int32_t)puVar11 + 0x22);
-      puVar11[7] = puVar10;
-      uVar5 = uVar5 - 1;
-    } while (uVar5 != 0);
-    puVar11[7] = 0;
+      ppVar11 = ppVar10;
+      ppVar11->mode = 0xfe;
+      *(uint32_t *)&ppVar11->events_pending = (int32_t)ppVar11 << 0x10 | (uint32_t)ppVar11 >> 0x10;
+      ppVar10 = (psos_task *)((int32_t)&ppVar11->segments + 2);
+      ppVar11->resources = (psos_resource *)ppVar10;
+      uVar6 = uVar6 - 1;
+    } while (uVar6 != 0);
+    ppVar11->resources = (psos_resource *)0x0;
   }
-  piVar4[7] = 0;
-  uVar5 = DAT_001015be;
-  if (DAT_001015be != 0) {
-    piVar4[7] = (int32_t)puVar10;
+  ppVar5->free_messages = (psos_message *)0x0;
+  uVar6 = psos_config.message_buffers;
+  if (psos_config.message_buffers != 0) {
+    ppVar5->free_messages = (psos_message *)ppVar10;
     do {
-      puVar11 = puVar10;
-      puVar10 = puVar11 + 6;
-      *puVar11 = puVar10;
-      uVar5 = uVar5 - 1;
-    } while (uVar5 != 0);
-    *puVar11 = 0;
+      ppVar11 = ppVar10;
+      ppVar10 = (psos_task *)&ppVar11->events_pending;
+      ppVar11->next = ppVar10;
+      uVar6 = uVar6 - 1;
+    } while (uVar6 != 0);
+    ppVar11->next = (psos_task *)0x0;
   }
-  sVar6 = DAT_001015ba;
-  piVar4[4] = (int32_t)puVar10;
+  uVar6 = psos_config.task_records;
+  ppVar5->free_tasks = ppVar10;
   do {
-    puVar11 = puVar10;
-    *(uint8_t *)((int32_t)puVar11 + 0x13) = 0xff;
-    puVar11[10] = CONCAT22((int16_t)((uint32_t)puVar11 >> 0x10),~(uint16_t)puVar11);
-    puVar11[0xc] = (uint32_t *)((int32_t)puVar11 + 0xb2);
-    bVar13 = sVar6 != 0;
-    sVar6 = sVar6 + -1;
-    puVar10 = (uint32_t *)((int32_t)puVar11 + 0xb2);
+    ppVar11 = ppVar10;
+    ppVar11->status = ~PSOS_TASK_READY;
+    ppVar11->id_check = CONCAT22((int16_t)((uint32_t)ppVar11 >> 0x10),~(uint16_t)ppVar11);
+    ppVar11->list_next = ppVar11 + 1;
+    bVar13 = uVar6 != 0;
+    uVar6 = uVar6 - 1;
+    ppVar10 = ppVar11 + 1;
   } while (bVar13);
-  puVar11[0xc] = 0;
-  piVar4[3] = 0;
-  if (DAT_001015e8 != (int32_t *)0x0) {
-    iVar8 = *DAT_001015e8;
-    puVar9[-1] = 0x3edc;
-    (**(code **)(iVar8 + 4))();
+  ppVar11->list_next = (psos_task *)0x0;
+  ppVar5->tasks = (psos_task *)0x0;
+  if (psos_config.task_hooks != (void **)0x0) {
+    pvVar9 = *psos_config.task_hooks;
+    ppVar12[-1].ticks = 0x3edc;
+    (**(code **)((int32_t)pvVar9 + 4))();
   }
-  puVar9[-1] = 0x3ee0;
+  ppVar12[-1].ticks = 0x3ee0;
   kernel_region_init();
-  *(uint32_t *)((int32_t)piVar4 + 0x7a) = 0x1f001f1e;
-  *(uint32_t *)((int32_t)piVar4 + 0x7e) = 0x1f1e1f1f;
-  *(uint32_t *)((int32_t)piVar4 + 0x82) = 0x1e1f1e1f;
-  piVar4[0x1b] = 0;
-  *(uint16_t *)(piVar4 + 0x1c) = 0;
-  *(uint32_t *)((int32_t)piVar4 + 0x72) = 0;
-  *(uint32_t *)((int32_t)piVar4 + 0x76) = 0x7c20501;
-  puVar9[-1] = 0x3f0e;
+  *(uint32_t *)((int32_t)&ppVar5[1].free_tasks + 2) = 0x1f001f1e;
+  *(uint32_t *)((int32_t)&ppVar5[1].exchanges + 2) = 0x1f1e1f1f;
+  *(uint32_t *)((int32_t)&ppVar5[1].free_exchanges + 2) = 0x1e1f1e1f;
+  ppVar5[1].ready = (psos_task *)0x0;
+  *(uint16_t *)&ppVar5[1].timers = 0;
+  *(uint32_t *)((int32_t)&ppVar5[1].timers + 2) = 0;
+  *(uint32_t *)((int32_t)&ppVar5[1].tasks + 2) = 0x7c20501;
+  ppVar12[-1].ticks = 0x3f0e;
   kernel_set_leap_year();
-  *(uint8_t *)(piVar4 + 0x23) = 0;
-  *(uint8_t *)((int32_t)piVar4 + 0x8a) = 0x3c;
-  *(uint32_t *)((int32_t)piVar4 + 0x86) = *(uint32_t *)(extraout_A0 + 0x1e);
-  piVar4[2] = 0;
-  puVar10 = (uint32_t *)((int32_t)piVar4 + 0x8e);
-  *piVar4 = (int32_t)puVar10;
-  piVar4[1] = (int32_t)puVar10;
-  *puVar10 = 0;
-  *(int32_t **)((int32_t)piVar4 + 0x92) = piVar4 + 1;
-  *(uint32_t *)((int32_t)piVar4 + 0xb2) = 0x73797364;
-  *(uint32_t *)((int32_t)piVar4 + 0x9e) = 0;
-  *(uint8_t *)((int32_t)piVar4 + 0xa2) = 0;
-  *(uint32_t *)((int32_t)piVar4 + 0xaa) = 0;
-  *(uint32_t *)((int32_t)piVar4 + 0xb6) = *(uint32_t *)(extraout_A0 + 0x3e);
-  *(uint8_t *)((int32_t)piVar4 + 0x8d) = *(uint8_t *)((int32_t)piVar4 + 0x8d) | 0x80;
-  *(uint16_t *)(piVar4 + 9) = 1;
-  uVar5 = *(int16_t *)(extraout_A0 + 0x22) * 0x24;
-  iVar8 = *(int32_t *)(extraout_A0 + 0x24);
+  ppVar5[1].field_20[4] = 0;
+  ppVar5[1].field_20[2] = 0x3c;
+  *(uint32_t *)((int32_t)&ppVar5[1].free_messages + 2) = *(uint32_t *)(extraout_A0 + 0x1e);
+  ppVar5->timers = (psos_task *)0x0;
+  ppVar10 = (psos_task *)(ppVar5[1].field_20 + 6);
+  ppVar5->running = ppVar10;
+  ppVar5->ready = ppVar10;
+  ppVar10->next = (psos_task *)0x0;
+  *(psos_task ***)(ppVar5[1].field_20 + 10) = &ppVar5->ready;
+  *(uint32_t *)((int32_t)ppVar5[1].region_pending + 6) = 0x73797364;
+  *(uint32_t *)((int32_t)ppVar5[1].region_minimum + 2) = 0;
+  *(uint8_t *)((int32_t)ppVar5[1].region_minimum + 6) = 0;
+  *(uint32_t *)((int32_t)ppVar5[1].region_maximum + 6) = 0;
+  *(uint32_t *)((int32_t)ppVar5[1].region_end + 2) = *(uint32_t *)(extraout_A0 + 0x3e);
+  ppVar5[1].field_20[5] = ppVar5[1].field_20[5] | 0x80;
+  ppVar5->field_20[4] = 0;
+  ppVar5->field_20[5] = 1;
+  uVar7 = *(int16_t *)(extraout_A0 + 0x22) * 0x24;
+  iVar2 = *(int32_t *)(extraout_A0 + 0x24);
   do {
-    puVar9[-1] = 0x3f72;
-    (*(code *)(iVar8 + (int16_t)uVar5))();
-    bVar13 = 0x23 < uVar5;
-    uVar5 = uVar5 - 0x24;
+    ppVar12[-1].ticks = 0x3f72;
+    (*(code *)(iVar2 + (int16_t)uVar7))();
+    bVar13 = 0x23 < uVar7;
+    uVar7 = uVar7 - 0x24;
   } while (bVar13);
-  puVar9[-1] = 0x3f96;
+  ppVar12[-1].ticks = 0x3f96;
   kernel_create();
-  if ((char)iVar3 != 0) {
+  if ((char)iVar4 != 0) {
     kernel_halt();
     return;
   }
-  puVar9[-1] = 0x3fa2;
+  ppVar12[-1].ticks = 0x3fa2;
   kernel_start();
-  puVar9[-1] = 0x3fb4;
+  ppVar12[-1].ticks = 0x3fb4;
   kernel_create();
-  puVar9[-1] = 0x3fc6;
+  ppVar12[-1].ticks = 0x3fc6;
   kernel_start();
   *(uint16_t *)(extraout_A0_00 + 0x11) = *(uint16_t *)(extraout_A0_00 + 0x11) | 0x2000;
   *(uint8_t *)(extraout_A0_00 + 4) = 0;
   *extraout_A0_00 = 0;
-  iVar3 = piVar4[1];
-  pcVar2 = *(code **)((int32_t)piVar4 + 0xb6);
-  if (pcVar2 != (code *)0x0) {
-    puVar9[-1] = 0x4140;
-    (*pcVar2)();
+  ppVar10 = ppVar5->ready;
+  pcVar3 = *(code **)((int32_t)ppVar5[1].region_end + 2);
+  if (pcVar3 != (code *)0x0) {
+    ppVar12[-1].ticks = 0x4140;
+    (*pcVar3)();
   }
-  *piVar4 = iVar3;
-  puVar7 = *(uint16_t **)(iVar3 + 0x36);
-  puVar1 = *(uint16_t **)(iVar3 + 0x3a);
-  uVar5 = *(uint16_t *)(iVar3 + 0x44);
-  if ((uVar5 & 0x1000) == 0) {
-    for (; puVar1 != puVar7; puVar7 = puVar7 + 1) {
-      puVar12 = (uint16_t *)((int32_t)puVar9 + -2);
-      puVar9 = (uint32_t *)((int32_t)puVar9 + -2);
-      *puVar12 = *puVar7;
+  ppVar5->running = ppVar10;
+  puVar8 = (uint16_t *)ppVar10->supervisor_pointer;
+  puVar1 = (uint16_t *)ppVar10->user_pointer;
+  uVar7 = *(uint16_t *)(ppVar10->field_3e + 6);
+  if ((uVar7 & 0x1000) == 0) {
+    for (; puVar1 != puVar8; puVar8 = puVar8 + 1) {
+      ppVar11 = ppVar12 + -1;
+      ppVar12 = (psos_task *)((int32_t)&ppVar12[-1].ticks + 2);
+      *(uint16_t *)((int32_t)&ppVar11->ticks + 2) = *puVar8;
     }
   }
   else {
-    uVar5 = uVar5 & 0xefff;
-    puVar9 = (uint32_t *)puVar7;
+    uVar7 = uVar7 & 0xefff;
+    ppVar12 = (psos_task *)puVar8;
   }
-  *(uint16_t *)((int32_t)puVar9 + -2) = *(uint16_t *)(iVar3 + 0x34);
-  *(uint32_t *)((int32_t)puVar9 + -6) = *(uint32_t *)(iVar3 + 0x3e);
-  *(uint16_t *)((int32_t)puVar9 + -8) = uVar5;
-  *(uint32_t *)((int32_t)puVar9 + -0xc) = *(uint32_t *)(iVar3 + 0x46);
-  *(uint32_t *)((int32_t)puVar9 + -0x10) = *(uint32_t *)(iVar3 + 0x4a);
-  *(uint32_t *)((int32_t)puVar9 + -0x14) = *(uint32_t *)(iVar3 + 0x66);
+  *(uint16_t *)((int32_t)ppVar12 + -2) = ppVar10->field_34;
+  *(uint32_t *)((int32_t)ppVar12 + -6) = *(uint32_t *)ppVar10->field_3e;
+  *(uint16_t *)((int32_t)ppVar12 + -8) = uVar7;
+  *(uint32_t *)((int32_t)ppVar12 + -0xc) = *(uint32_t *)(ppVar10->field_3e + 8);
+  *(int32_t *)((int32_t)ppVar12 + -0x10) = ppVar10->timer_ticks;
+  *(uint32_t *)((int32_t)ppVar12 + -0x14) = *(uint32_t *)(ppVar10->field_5a + 0xc);
   kernel_switch_task();
   return;
 }
@@ -17070,11 +17078,11 @@ __asm__(
 __exception void kernel_return_from_interrupt(uint16_t param_1)
 
 {
-  int32_t iVar1;
+  psos_task *ppVar1;
   uint16_t *puVar2;
   uint8_t *puVar3;
   code *pcVar4;
-  int32_t *piVar5;
+  psos_kernel *ppVar5;
   uint32_t in_D0;
   uint32_t uVar6;
   uint16_t uVar7;
@@ -17093,7 +17101,7 @@ __exception void kernel_return_from_interrupt(uint16_t param_1)
   uint32_t unaff_A2 = ({ register int32_t __entry __asm__("a2"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   uint32_t unaff_A3 = ({ register int32_t __entry __asm__("a3"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   uint32_t unaff_A4 = ({ register int32_t __entry __asm__("a4"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
-  uint32_t unaff_A5 = ({ register int32_t __entry __asm__("a5"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
+  int32_t unaff_A5 = ({ register int32_t __entry __asm__("a5"); __asm__("" : "=r"(__entry)); (int32_t)__entry; });
   uint32_t unaff_A6 = (uint32_t)*(void **)__builtin_frame_address(0);
   uint16_t *puVar9;
   uint16_t *puVar10;
@@ -17102,60 +17110,62 @@ __exception void kernel_return_from_interrupt(uint16_t param_1)
   uint32_t in_stack_0000000a;
   uint16_t in_stack_0000000e;
   
-  piVar5 = DAT_001015a2;
+  ppVar5 = psos_config.data_area;
   uVar11 = CONCAT44(in_D0,in_D1);
-  if (((param_1 & 0x700) == 0) && (*(int16_t *)(DAT_001015a2 + 9) == 0)) {
-    *(int16_t *)(DAT_001015a2 + 9) = *(int16_t *)(DAT_001015a2 + 9) + 1;
-    iVar1 = *piVar5;
-    while (piVar5[0x1b] != 0) {
+  if (((param_1 & 0x700) == 0) && (*(int16_t *)((psos_config.data_area)->field_20 + 4) == 0)) {
+    *(int16_t *)((psos_config.data_area)->field_20 + 4) =
+         *(int16_t *)((psos_config.data_area)->field_20 + 4) + 1;
+    ppVar1 = ppVar5->running;
+    while (ppVar5[1].ready != (psos_task *)0x0) {
       uVar11 = kernel_process_ticks();
       in_A0 = extraout_A0;
       in_A1 = extraout_A1;
     }
-    if ((iVar1 != piVar5[1]) && ((*(uint8_t *)(iVar1 + 0x11) & 0x80) == 0)) {
-      *(uint64_t *)(iVar1 + 0x4e) = uVar11;
-      *(uint32_t *)(iVar1 + 0x56) = unaff_D2;
-      *(uint32_t *)(iVar1 + 0x5a) = unaff_D3;
-      *(uint32_t *)(iVar1 + 0x5e) = unaff_D4;
-      *(uint32_t *)(iVar1 + 0x62) = unaff_D5;
-      *(uint32_t *)(iVar1 + 0x66) = unaff_D6;
-      *(uint32_t *)(iVar1 + 0x6a) = unaff_D7;
-      *(uint32_t *)(iVar1 + 0x6e) = in_A0;
-      *(uint32_t *)(iVar1 + 0x72) = in_A1;
-      *(uint32_t *)(iVar1 + 0x76) = unaff_A2;
-      *(uint32_t *)(iVar1 + 0x7a) = unaff_A3;
-      *(uint32_t *)(iVar1 + 0x7e) = unaff_A4;
-      *(uint32_t *)(iVar1 + 0x4a) = unaff_A5;
-      *(uint32_t *)(iVar1 + 0x46) = unaff_A6;
-      uVar6 = *(uint32_t *)(iVar1 + 0x42) & 0xffff1000;
+    if ((ppVar1 != ppVar5->ready) && ((ppVar1->mode & PSOS_MODE_NO_PREEMPTION) == 0)) {
+      ppVar1->field_4e = (int32_t)((uint64_t)uVar11 >> 0x20);
+      ppVar1->region_request = (int32_t)uVar11;
+      ppVar1->region_wait = unaff_D2;
+      *(uint32_t *)ppVar1->field_5a = unaff_D3;
+      *(uint32_t *)(ppVar1->field_5a + 4) = unaff_D4;
+      *(uint32_t *)(ppVar1->field_5a + 8) = unaff_D5;
+      *(uint32_t *)(ppVar1->field_5a + 0xc) = unaff_D6;
+      *(uint32_t *)(ppVar1->field_5a + 0x10) = unaff_D7;
+      *(uint32_t *)(ppVar1->field_5a + 0x14) = in_A0;
+      *(uint32_t *)(ppVar1->field_5a + 0x18) = in_A1;
+      *(uint32_t *)(ppVar1->field_5a + 0x1c) = unaff_A2;
+      *(uint32_t *)(ppVar1->field_5a + 0x20) = unaff_A3;
+      *(uint32_t *)(ppVar1->field_5a + 0x24) = unaff_A4;
+      ppVar1->timer_ticks = unaff_A5;
+      *(uint32_t *)(ppVar1->field_3e + 8) = unaff_A6;
+      uVar6 = *(uint32_t *)(ppVar1->field_3e + 4) & 0xffff1000;
       uVar7 = (uint16_t)uVar6;
-      *(uint32_t *)(iVar1 + 0x42) = CONCAT22((int16_t)(uVar6 >> 0x10),param_1 | uVar7);
-      *(uint32_t *)(iVar1 + 0x3e) = in_stack_0000000a;
+      *(uint32_t *)(ppVar1->field_3e + 4) = CONCAT22((int16_t)(uVar6 >> 0x10),param_1 | uVar7);
+      *(uint32_t *)ppVar1->field_3e = in_stack_0000000a;
       puVar9 = (uint16_t *)&stack0x00000010;
-      *(uint16_t *)(iVar1 + 0x34) = in_stack_0000000e;
-      *(uint16_t **)(iVar1 + 0x3a) = in_USP;
-      puVar3 = (uint8_t *)piVar5[8];
+      ppVar1->field_34 = in_stack_0000000e;
+      ppVar1->user_pointer = (uint32_t)in_USP;
+      puVar3 = *(uint8_t **)ppVar5->field_20;
       if ((param_1 & 0x1000) == 0 && uVar7 == 0) {
         for (; (uint16_t *)puVar3 != puVar9; puVar9 = puVar9 + 1) {
           in_USP = in_USP + -1;
           *in_USP = *puVar9;
         }
-        *(uint16_t **)(iVar1 + 0x36) = in_USP;
+        ppVar1->supervisor_pointer = (uint32_t)in_USP;
       }
       else {
-        *(uint8_t **)(iVar1 + 0x36) = &stack0x00000010;
+        ppVar1->supervisor_pointer = (uint32_t)&stack0x00000010;
         puVar9 = (uint16_t *)puVar3;
       }
-      iVar1 = piVar5[1];
-      pcVar4 = *(code **)((int32_t)piVar5 + 0xb6);
+      ppVar1 = ppVar5->ready;
+      pcVar4 = *(code **)((int32_t)ppVar5[1].region_end + 2);
       if (pcVar4 != (code *)0x0) {
         *(uint32_t *)((int32_t)puVar9 + -4) = 0x4140;
         (*pcVar4)();
       }
-      *piVar5 = iVar1;
-      puVar8 = *(uint16_t **)(iVar1 + 0x36);
-      puVar2 = *(uint16_t **)(iVar1 + 0x3a);
-      uVar7 = *(uint16_t *)(iVar1 + 0x44);
+      ppVar5->running = ppVar1;
+      puVar8 = (uint16_t *)ppVar1->supervisor_pointer;
+      puVar2 = (uint16_t *)ppVar1->user_pointer;
+      uVar7 = *(uint16_t *)(ppVar1->field_3e + 6);
       if ((uVar7 & 0x1000) == 0) {
         for (; puVar2 != puVar8; puVar8 = puVar8 + 1) {
           puVar10 = (uint16_t *)((int32_t)puVar9 + -2);
@@ -17167,16 +17177,16 @@ __exception void kernel_return_from_interrupt(uint16_t param_1)
         uVar7 = uVar7 & 0xefff;
         puVar9 = puVar8;
       }
-      puVar9[-1] = *(uint16_t *)(iVar1 + 0x34);
-      *(uint32_t *)(puVar9 + -3) = *(uint32_t *)(iVar1 + 0x3e);
+      puVar9[-1] = ppVar1->field_34;
+      *(uint32_t *)(puVar9 + -3) = *(uint32_t *)ppVar1->field_3e;
       puVar9[-4] = uVar7;
-      *(uint32_t *)(puVar9 + -6) = *(uint32_t *)(iVar1 + 0x46);
-      *(uint32_t *)(puVar9 + -8) = *(uint32_t *)(iVar1 + 0x4a);
-      *(uint32_t *)(puVar9 + -10) = *(uint32_t *)(iVar1 + 0x66);
+      *(uint32_t *)(puVar9 + -6) = *(uint32_t *)(ppVar1->field_3e + 8);
+      *(int32_t *)(puVar9 + -8) = ppVar1->timer_ticks;
+      *(uint32_t *)(puVar9 + -10) = *(uint32_t *)(ppVar1->field_5a + 0xc);
       kernel_switch_task();
       return;
     }
-    *(int16_t *)(piVar5 + 9) = *(int16_t *)(piVar5 + 9) + -1;
+    *(int16_t *)(ppVar5->field_20 + 4) = *(int16_t *)(ppVar5->field_20 + 4) + -1;
   }
   return;
 }
@@ -17596,16 +17606,16 @@ int32_t timer_ticks_until(void *task)
 
 {
   int32_t iVar1;
-  void *pvVar2;
+  psos_task *ppVar2;
   
   iVar1 = 0;
-  pvVar2 = *(void **)(DAT_001015a2 + 8);
+  ppVar2 = (psos_config.data_area)->timers;
   while( true ) {
     if (*(char *)((int32_t)task + 0x12) != 0 || (*(uint8_t *)((int32_t)task + 0x13) & 8) != 0) {
-      iVar1 = *(int32_t *)((int32_t)pvVar2 + 0x4a) + iVar1;
+      iVar1 = ppVar2->timer_ticks + iVar1;
     }
-    if (pvVar2 == (void *)0x0 || pvVar2 == task) break;
-    pvVar2 = *(void **)((int32_t)pvVar2 + 8);
+    if (ppVar2 == (psos_task *)0x0 || ppVar2 == task) break;
+    ppVar2 = ppVar2->timer_next;
   }
   return iVar1;
 }
@@ -17630,12 +17640,12 @@ int32_t task_table_build(void)
     task_table[iVar2].state = PSOS_TABLE_EMPTY;
     iVar2 = iVar2 + 1;
   } while (iVar2 < 0x11);
-  ppVar1 = (psos_task *)*DAT_001015a2;
+  ppVar1 = (psos_config.data_area)->running;
   task_table[0].state = PSOS_TABLE_READY;
   iVar2 = 1;
   task_table[0].task = ppVar1;
-  for (ppVar4 = (psos_task *)DAT_001015a2[3]; ppVar4 != (psos_task *)0x0; ppVar4 = ppVar4->list_next
-      ) {
+  for (ppVar4 = (psos_config.data_area)->tasks; ppVar4 != (psos_task *)0x0;
+      ppVar4 = ppVar4->list_next) {
     if (ppVar4 != ppVar1) {
       task_table[iVar2].task = ppVar4;
       if (ppVar4->status == PSOS_TASK_READY) {
@@ -17671,7 +17681,7 @@ void os_report_process_summary(printf_function *print)
   int16_t sVar2;
   char *pcVar3;
   char *pcVar4;
-  int32_t iVar5;
+  psos_task *ppVar5;
   char acStack_38 [52];
   
   iVar1 = 0;
@@ -17684,7 +17694,8 @@ void os_report_process_summary(printf_function *print)
     pcVar3 = pcVar3 + 1;
     pcVar4 = pcVar4 + 1;
   } while (sVar2 != -1);
-  for (iVar5 = *(int32_t *)(DAT_001015a2 + 0x10); iVar5 != 0; iVar5 = *(int32_t *)(iVar5 + 0x30)) {
+  for (ppVar5 = (psos_config.data_area)->free_tasks; ppVar5 != (psos_task *)0x0;
+      ppVar5 = ppVar5->list_next) {
     iVar1 = iVar1 + 1;
   }
   printf(acStack_38,task_count,iVar1,task_ticks_total);
@@ -17704,7 +17715,7 @@ void os_report_exchanges(printf_function *print)
   int16_t sVar1;
   char *pcVar2;
   char *pcVar3;
-  uint32_t *puVar4;
+  psos_exchange *ppVar4;
   char acStack_36 [50];
   
   sVar1 = 0x30;
@@ -17717,9 +17728,9 @@ void os_report_exchanges(printf_function *print)
     pcVar3 = pcVar3 + 1;
   } while (sVar1 != -1);
   printf("%s",acStack_36);
-  for (puVar4 = *(uint32_t **)(DAT_001015a2 + 0x14); puVar4 != (uint32_t *)0x0;
-      puVar4 = (uint32_t *)puVar4[7]) {
-    os_report_exchange(puVar4);
+  for (ppVar4 = (psos_config.data_area)->exchanges; ppVar4 != (psos_exchange *)0x0;
+      ppVar4 = ppVar4->next) {
+    os_report_exchange(&ppVar4->waiting);
   }
   return;
 }
@@ -17738,22 +17749,25 @@ void os_report_exchange_summary(printf_function *print)
   int32_t param1;
   int32_t param2_00;
   int32_t iVar1;
-  uint32_t *puVar2;
+  psos_exchange *ppVar2;
+  psos_message *ppVar3;
   
   param1 = 0;
   param2 = 0;
   param2_00 = 0;
-  for (iVar1 = *(int32_t *)(DAT_001015a2 + 0x14); iVar1 != 0; iVar1 = *(int32_t *)(iVar1 + 0x1c)) {
+  for (ppVar2 = (psos_config.data_area)->exchanges; ppVar2 != (psos_exchange *)0x0;
+      ppVar2 = ppVar2->next) {
     param1 = param1 + 1;
   }
-  for (iVar1 = *(int32_t *)(DAT_001015a2 + 0x18); iVar1 != 0; iVar1 = *(int32_t *)(iVar1 + 0x1c)) {
+  for (ppVar2 = (psos_config.data_area)->free_exchanges; ppVar2 != (psos_exchange *)0x0;
+      ppVar2 = ppVar2->next) {
     param2 = param2 + 1;
   }
-  for (puVar2 = *(uint32_t **)(DAT_001015a2 + 0x1c); puVar2 != (uint32_t *)0x0;
-      puVar2 = (uint32_t *)*puVar2) {
+  for (ppVar3 = (psos_config.data_area)->free_messages; ppVar3 != (psos_message *)0x0;
+      ppVar3 = ppVar3->next) {
     param2_00 = param2_00 + 1;
   }
-  iVar1 = (int32_t)DAT_001015be;
+  iVar1 = (int32_t)(int16_t)psos_config.message_buffers;
   printf("\t%d Exchange(s) (%d avail).\r\n",param1,param2);
   printf("\t%d Msg buffer(s) (%d avail).\r\n",iVar1 - param2_00,param2_00);
   return;
@@ -17769,14 +17783,14 @@ int32_t ready_queue_position(uint32_t *record)
 
 {
   int32_t iVar1;
-  uint32_t *puVar2;
+  psos_task *ppVar2;
   
   iVar1 = 0;
-  for (puVar2 = *(uint32_t **)(DAT_001015a2 + 4); (puVar2 != (uint32_t *)0x0 && (puVar2 != record));
-      puVar2 = (uint32_t *)*puVar2) {
+  for (ppVar2 = (psos_config.data_area)->ready;
+      (ppVar2 != (psos_task *)0x0 && (ppVar2 != (psos_task *)record)); ppVar2 = ppVar2->next) {
     iVar1 = iVar1 + 1;
   }
-  if (puVar2 == (uint32_t *)0x0) {
+  if (ppVar2 == (psos_task *)0x0) {
     iVar1 = -1;
   }
   return iVar1;
@@ -17835,7 +17849,6 @@ int32_t os_report_processes(printf_function *print)
 
 /* 00004904 */
 
-/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 /* prints the kernel's memory regions and their use (the z3801a-3543's 0x16530: changed 0.993, by
    similar; 8 images so)
    "Region strt       end  min     max    pend   USED" */
@@ -17843,84 +17856,85 @@ int32_t os_report_processes(printf_function *print)
 void os_report_regions(printf_function *print)
 
 {
-  int32_t *piVar1;
+  psos_task **pppVar1;
   uint32_t uVar2;
   int32_t iVar3;
-  int32_t iVar4;
-  psos_segment *ppVar5;
-  uint32_t *puVar6;
-  int32_t *task;
-  char *pcVar7;
-  uint32_t local_4a [4];
+  int32_t param10;
+  psos_segment *ppVar4;
+  psos_task *task;
+  uint32_t param2;
+  char *pcVar5;
+  int32_t local_4a [4];
   uint32_t local_3a;
   uint32_t local_36;
-  int32_t local_32;
+  psos_kernel *local_32;
   uint32_t local_2e;
-  int32_t local_a;
+  uint32_t local_2a [8];
+  uint32_t local_a;
   char local_6;
   
   printf("%s","Region strt       end  min     max    pend   USED  cnt  AVAIL cnt\r\n");
-  local_32 = DAT_001015a2;
-  local_2e = _DAT_001015ae;
+  local_32 = psos_config.data_area;
+  local_2e = psos_config.region_2_start;
   local_36 = 0;
   local_3a = 0;
   local_4a[1] = 0;
   local_4a[0] = 0;
   for (iVar3 = 0; iVar3 < task_count; iVar3 = iVar3 + 1) {
-    for (ppVar5 = (task_table[iVar3].task)->segments; ppVar5 != (psos_segment *)0x0;
-        ppVar5 = ppVar5->next) {
-      uVar2 = (uint32_t)(ppVar5->flags & 3);
-      local_4a[uVar2 + 3] = ppVar5->size + local_4a[uVar2 + 3];
+    for (ppVar4 = (task_table[iVar3].task)->segments; ppVar4 != (psos_segment *)0x0;
+        ppVar4 = ppVar4->next) {
+      uVar2 = (uint32_t)(ppVar4->flags & 3);
+      local_4a[uVar2 + 3] = ppVar4->size + local_4a[uVar2 + 3];
       local_4a[uVar2 - 1] = local_4a[uVar2 - 1] + 1;
     }
   }
   iVar3 = 0;
   do {
     local_4a[iVar3 + 2] = 0;
-    iVar4 = 0;
-    for (puVar6 = *(uint32_t **)(DAT_001015a2 + 0x54 + iVar3 * 4); puVar6 != (uint32_t *)0x0;
-        puVar6 = (uint32_t *)*puVar6) {
-      local_4a[iVar3 + 2] = puVar6[3] + local_4a[iVar3 + 2];
-      iVar4 = iVar4 + 1;
+    param10 = 0;
+    for (ppVar4 = (psos_config.data_area)->region_free[iVar3]; ppVar4 != (psos_segment *)0x0;
+        ppVar4 = ppVar4->next) {
+      local_4a[iVar3 + 2] = ppVar4->size + local_4a[iVar3 + 2];
+      param10 = param10 + 1;
     }
-    if (local_4a[iVar3 + 6] == 0) {
-      local_4a[iVar3 + 8] = 0;
-      local_4a[iVar3 + 10] = 0;
-      local_4a[iVar3 + 0xc] = 0;
-      local_4a[iVar3 + 0xe] = 0;
+    if ((&local_32)[iVar3] == (psos_kernel *)0x0) {
+      local_2a[iVar3] = 0;
+      local_2a[iVar3 + 2] = 0;
+      local_2a[iVar3 + 4] = 0;
+      local_2a[iVar3 + 6] = 0;
     }
     else {
-      local_4a[iVar3 + 8] = *(uint32_t *)(DAT_001015a2 + 0x4c + iVar3 * 4);
-      local_4a[iVar3 + 10] = *(uint32_t *)(DAT_001015a2 + 0x34 + iVar3 * 4);
-      local_4a[iVar3 + 0xc] = *(uint32_t *)(DAT_001015a2 + 0x3c + iVar3 * 4);
-      local_4a[iVar3 + 0xe] = *(uint32_t *)(DAT_001015a2 + 0x44 + iVar3 * 4);
+      local_2a[iVar3] = (psos_config.data_area)->region_end[iVar3];
+      local_2a[iVar3 + 2] = (psos_config.data_area)->region_minimum[iVar3];
+      local_2a[iVar3 + 4] = (psos_config.data_area)->region_maximum[iVar3];
+      local_2a[iVar3 + 6] = (psos_config.data_area)->region_pending[iVar3];
     }
-    printf("%1d 0x%08x 0x%08x %4d %8d %8d %4dkB %4d %4dkB %3d\r\n",iVar3 + 1,local_4a[iVar3 + 6],
-           local_4a[iVar3 + 8],local_4a[iVar3 + 10],local_4a[iVar3 + 0xc],local_4a[iVar3 + 0xe],
-           (int32_t)(local_4a[iVar3 + 4] + 0x200) / 0x400,local_4a[iVar3],
-           (int32_t)(local_4a[iVar3 + 2] + 0x200) / 0x400,iVar4);
+    printf("%1d 0x%08x 0x%08x %4d %8d %8d %4dkB %4d %4dkB %3d\r\n",iVar3 + 1,
+           (uint32_t)(&local_32)[iVar3],local_2a[iVar3],local_2a[iVar3 + 2],local_2a[iVar3 + 4],
+           local_2a[iVar3 + 6],(local_4a[iVar3 + 4] + 0x200) / 0x400,local_4a[iVar3],
+           (local_4a[iVar3 + 2] + 0x200) / 0x400,param10);
     iVar3 = iVar3 + 1;
   } while (iVar3 < 2);
-  piVar1 = (int32_t *)(DAT_001015a2 + 100);
-  task = *(int32_t **)(DAT_001015a2 + 100);
-  if (task != piVar1) {
-    pcVar7 = "   >> BLOCKED: ";
+  pppVar1 = &(psos_config.data_area)->region_waiting;
+  task = (psos_config.data_area)->region_waiting;
+  if (task != (psos_task *)pppVar1) {
+    pcVar5 = "   >> BLOCKED: ";
     do {
-      printf(pcVar7);
+      printf(pcVar5);
       do {
-        if (task == piVar1) {
+        if (task == (psos_task *)pppVar1) {
           printf("%s","\r\n");
           goto LAB_00004ac2;
         }
-        iVar3 = *(int32_t *)((int32_t)task + 0x52);
-        local_6 = ((uint8_t)*(uint32_t *)((int32_t)task + 0x56) & 0xf) + 1;
-        iVar4 = (int32_t)local_6;
-        local_a = iVar3;
-        pcVar7 = task_name(task);
-        printf("%s %d(%d)",pcVar7,iVar3,iVar4);
-        task = (int32_t *)*task;
-      } while (task == piVar1);
-      pcVar7 = ",";
+        param2 = task->region_request;
+        local_6 = ((uint8_t)task->region_wait & 0xf) + 1;
+        iVar3 = (int32_t)local_6;
+        local_a = param2;
+        pcVar5 = task_name(task);
+        printf("%s %d(%d)",pcVar5,param2,iVar3);
+        task = task->next;
+      } while (task == (psos_task *)pppVar1);
+      pcVar5 = ",";
     } while( true );
   }
 LAB_00004ac2:
@@ -17939,7 +17953,7 @@ uint32_t exchange_id_valid(uint32_t param_1)
 {
   uint32_t uVar1;
   
-  if ((((int32_t)param_1 < DAT_001015a2) || (DAT_001015a6 < (int32_t)param_1)) ||
+  if ((((int32_t)param_1 < (int32_t)psos_config.data_area) || ((int32_t)psos_config.data_end < (int32_t)param_1)) ||
      ((*(uint32_t *)(param_1 + 0x18) << 0x10 | *(uint32_t *)(param_1 + 0x18) >> 0x10) != param_1)) {
     uVar1 = 0;
   }
@@ -17960,7 +17974,8 @@ uint32_t task_id_valid(uint32_t id)
 {
   uint32_t uVar1;
   
-  if (((id < DAT_001015a2) || (DAT_001015a6 < id)) || ((*(uint32_t *)(id + 0x28) ^ 0xffff) != id)) {
+  if (((id < psos_config.data_area) || (psos_config.data_end < id)) ||
+     ((*(uint32_t *)(id + 0x28) ^ 0xffff) != id)) {
     uVar1 = 0;
   }
   else {
@@ -17972,7 +17987,7 @@ uint32_t task_id_valid(uint32_t id)
 
 /* 00004b2a */
 
-/* prints a task's saved registers
+/* prints a task's saved registers, and has no end
    read */
 
 void task_registers_print(void *task)
@@ -18091,9 +18106,8 @@ void os_memory_report(request_source source)
   psos_task *task;
   int32_t iVar1;
   psos_segment *ppVar2;
-  uint32_t *puVar3;
-  char *pcVar4;
-  psos_segment *ppVar5;
+  char *pcVar3;
+  psos_segment *ppVar4;
   
   printf("%s","\r\n");
   printf("%s","=================================================================\r\n");
@@ -18103,25 +18117,25 @@ void os_memory_report(request_source source)
   for (iVar1 = 0; iVar1 < task_count; iVar1 = iVar1 + 1) {
     task = task_table[iVar1].task;
     for (ppVar2 = task->segments; ppVar2 != (psos_segment *)0x0; ppVar2 = ppVar2->next) {
-      ppVar5 = ppVar2;
-      pcVar4 = task_name(task);
-      os_report_region_line(pcVar4,&ppVar5->next);
+      ppVar4 = ppVar2;
+      pcVar3 = task_name(task);
+      os_report_region_line(pcVar3,&ppVar4->next);
     }
   }
   iVar1 = 0;
   do {
-    puVar3 = *(uint32_t **)(DAT_001015a2 + 0x54 + iVar1 * 4);
-    if (puVar3 != (uint32_t *)0x0) {
+    ppVar2 = (psos_config.data_area)->region_free[iVar1];
+    if (ppVar2 != (psos_segment *)0x0) {
       printf(">> Free memory - region: %d\r\n",iVar1);
     }
-    for (; puVar3 != (uint32_t *)0x0; puVar3 = (uint32_t *)*puVar3) {
-      os_report_region_line("****",puVar3);
+    for (; ppVar2 != (psos_segment *)0x0; ppVar2 = ppVar2->next) {
+      os_report_region_line("****",&ppVar2->next);
     }
     iVar1 = iVar1 + 1;
   } while (iVar1 < 2);
-  pcVar4 = "%s";
+  pcVar3 = "%s";
   printf("%s","\r\n");
-  os_report_regions((printf_function *)pcVar4);
+  os_report_regions((printf_function *)pcVar3);
   printf("%s","=================================================================\r\n");
   return;
 }
@@ -18165,24 +18179,25 @@ void task_stack_info(void *task,uint32_t *user_top,uint32_t *user_pointer,uint32
 
 /* 00004e24 */
 
-/* "pid name USP size SSP size", each task's stacks and their use; the source, a byte in a word slot
-   (0x12f9e, 0x2b888), is unread (the z3801a-3543's 0x1694c: changed 0.969, by similar; 8 images so)
-   structures.md */
+/* the word s_rep: each task's stacks and the kernel's
+   read */
 
-void task_stack_report(request_source source)
+void task_stack_report(void)
 
 {
+  int32_t iVar1;
   psos_task *task;
+  uint8_t *puVar2;
   uint32_t param5;
   char *name;
   uint32_t unaff_D2 = ({ register int32_t __entry __asm__("d2"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
-  uint16_t uVar1;
-  int16_t sVar2;
-  int16_t *param6;
-  int16_t *psVar3;
-  int16_t *psVar4;
-  uint32_t param4;
+  uint16_t uVar3;
+  int16_t sVar4;
+  uint8_t *param6;
   int16_t *psVar5;
+  uint8_t *puVar6;
+  uint32_t param4;
+  int16_t *psVar7;
   uint32_t param7;
   uint32_t param8;
   uint32_t local_1c;
@@ -18197,61 +18212,62 @@ void task_stack_report(request_source source)
   printf("%s","\r\n");
   task_count = task_table_build();
   printf("%s","    pid   name     USP   size            SSP   size\r\n");
-  for (sVar2 = 0; uVar1 = (uint16_t)unaff_D2, sVar2 < task_count; sVar2 = sVar2 + 1) {
-    task = task_table[sVar2].task;
+  for (sVar4 = 0; uVar3 = (uint16_t)unaff_D2, sVar4 < task_count; sVar4 = sVar4 + 1) {
+    task = task_table[sVar4].task;
     task_stack_info(task,&local_14,(uint32_t *)&local_8,&local_18,&local_10,(uint32_t *)&local_c,
                     &local_1c);
     if ((local_18 != 0) || (local_1c != 0)) {
-      uVar1 = 0;
+      uVar3 = 0;
       unaff_D2 = 0;
       if (local_18 != 0) {
-        psVar3 = (int16_t *)(local_14 - local_18);
+        psVar5 = (int16_t *)(local_14 - local_18);
         do {
-          psVar5 = psVar3 + 1;
-          if (local_8 <= psVar3) goto LAB_00004ef6;
-          psVar3 = psVar5;
-        } while (*psVar5 == -0x5433);
-        uVar1 = (uint16_t)(((local_14 - (int32_t)psVar5) * 100) / local_18);
+          psVar7 = psVar5 + 1;
+          if (local_8 <= psVar5) goto LAB_00004ef6;
+          psVar5 = psVar7;
+        } while (*psVar7 == -0x5433);
+        uVar3 = (uint16_t)(((local_14 - (int32_t)psVar7) * 100) / local_18);
       }
 LAB_00004ef6:
       if (local_1c != 0) {
-        psVar3 = (int16_t *)(local_10 - local_1c);
+        psVar5 = (int16_t *)(local_10 - local_1c);
         do {
-          psVar5 = psVar3 + 1;
-          if (local_c <= psVar3) goto LAB_00004f32;
-          psVar3 = psVar5;
-        } while (*psVar5 == -0x5433);
-        unaff_D2 = ((local_10 - (int32_t)psVar5) * 100) / local_1c & 0xffff;
+          psVar7 = psVar5 + 1;
+          if (local_c <= psVar5) goto LAB_00004f32;
+          psVar5 = psVar7;
+        } while (*psVar7 == -0x5433);
+        unaff_D2 = ((local_10 - (int32_t)psVar7) * 100) / local_1c & 0xffff;
       }
 LAB_00004f32:
-      param5 = (uint32_t)uVar1;
+      param5 = (uint32_t)uVar3;
       param4 = local_18 + 4;
-      psVar3 = local_8;
-      psVar5 = local_c;
+      psVar5 = local_8;
+      psVar7 = local_c;
       param7 = local_1c;
       param8 = unaff_D2;
       name = task_name(task);
-      printf("$%08X %4s $%08X $%-5X %3u%% $%08X $%-5X %3u%%\r\n",(uint32_t)task,name,(uint32_t)psVar3,
-             param4,param5,(uint32_t)psVar5,param7,param8);
+      printf("$%08X %4s $%08X $%-5X %3u%% $%08X $%-5X %3u%%\r\n",(uint32_t)task,name,(uint32_t)psVar5,
+             param4,param5,(uint32_t)psVar7,param7,param8);
       printf("               $%08X (TOS)       $%08X (TOS)\r\n",local_14,local_10);
     }
   }
-  local_1c = DAT_001015ca;
-  if (DAT_001015ca != 0) {
-    param6 = (int16_t *)(DAT_001015a2 + 200);
-    psVar3 = param6 + DAT_001015ca;
-    psVar5 = param6;
+  local_1c = psos_config.supervisor_stack_size;
+  if (psos_config.supervisor_stack_size != 0) {
+    param6 = psos_config.data_area[1].field_5c + 4;
+    iVar1 = psos_config.supervisor_stack_size * 2;
+    puVar2 = param6;
     do {
-      psVar4 = psVar5;
-      if (psVar3 <= psVar4) goto LAB_00004fe2;
-      psVar5 = psVar4 + 1;
-    } while (*psVar4 == -0x5433);
-    uVar1 = 100 - (int16_t)((uint32_t)(((int32_t)psVar4 - (int32_t)param6) * 100) / DAT_001015ca);
+      puVar6 = puVar2;
+      if (param6 + iVar1 <= puVar6) goto LAB_00004fe2;
+      puVar2 = puVar6 + 2;
+    } while (*(int16_t *)puVar6 == -0x5433);
+    uVar3 = 100 - (int16_t)((uint32_t)(((int32_t)puVar6 - (int32_t)param6) * 100) /
+                         psos_config.supervisor_stack_size);
 LAB_00004fe2:
     printf("\r\n>> pSOS system supervisor stack:\r\n");
     printf("$%08X %4s $%08X $%-5X %3u%% $%08X $%-5X %3u%%\r\n",0,"pSOS",0,0,0,(uint32_t)param6,local_1c,
-           (uint32_t)uVar1);
-    printf("               $%08X (TOS)       $%08X (TOS)\r\n",0,(uint32_t)psVar3);
+           (uint32_t)uVar3);
+    printf("               $%08X (TOS)       $%08X (TOS)\r\n",0,(uint32_t)(param6 + iVar1));
   }
   printf("%s","\r\n");
   printf("%s","\r\n");
@@ -18270,20 +18286,20 @@ void psos_debug_output(char param_1)
 
 {
   uint16_t sr;
-  uint32_t uVar1;
+  void *pvVar1;
   
   sr = set_interrupt_mask(0x700);
   if (param_1 == 0) {
     psos_debug_enabled = 0;
-    *(uint32_t *)(DAT_001015a2 + 0x30) = 0;
+    (psos_config.data_area)->debug_hooks = (void *)0x0;
   }
   else {
     psos_debug_enabled = 1;
-    uVar1 = 0;
-    if (DAT_001015e4 != (uint32_t *)0x0) {
-      uVar1 = *DAT_001015e4;
+    pvVar1 = (void *)0x0;
+    if (psos_config.debug_hooks != (void **)0x0) {
+      pvVar1 = *psos_config.debug_hooks;
     }
-    *(uint32_t *)(DAT_001015a2 + 0x30) = uVar1;
+    (psos_config.data_area)->debug_hooks = pvVar1;
   }
   set_interrupt_mask(sr);
   return;
@@ -18302,15 +18318,21 @@ void psos_debug_output(char param_1)
 __regcall void tick_account(int16_t mode /* d6 */)
 
 {
+  uint8_t *puVar1;
+  uint32_t *puVar2;
+  
   if (-1 < (int16_t)(mode + -1)) {
-    *(int32_t *)(*DAT_001015a2 + 0xae) = *(int32_t *)(*DAT_001015a2 + 0xae) + 1;
+    puVar2 = &(psos_config.data_area)->running->ticks;
+    *puVar2 = *puVar2 + 1;
     return;
   }
   if (mode != 1) {
-    *(int32_t *)(*DAT_001015a2 + 0x9a) = *(int32_t *)(*DAT_001015a2 + 0x9a) + 1;
+    puVar1 = (psos_config.data_area)->running->field_96 + 4;
+    *(int32_t *)puVar1 = *(int32_t *)puVar1 + 1;
     return;
   }
-  *(int32_t *)(*DAT_001015a2 + 0x9e) = *(int32_t *)(*DAT_001015a2 + 0x9e) + 1;
+  puVar1 = (psos_config.data_area)->running->field_96 + 8;
+  *(int32_t *)puVar1 = *(int32_t *)puVar1 + 1;
   return;
 }
 
@@ -18350,7 +18372,10 @@ __asm__(
 void task_count_tick(void)
 
 {
-  *(int32_t *)(*DAT_001015a2 + 0xae) = *(int32_t *)(*DAT_001015a2 + 0xae) + 1;
+  uint32_t *puVar1;
+  
+  puVar1 = &(psos_config.data_area)->running->ticks;
+  *puVar1 = *puVar1 + 1;
   return;
 }
 
@@ -19546,7 +19571,7 @@ void ram_block_test(void *block,void *save)
 /* 000058bc */
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
-/* finds address lines 1 to 15 that do not decode
+/* RAM's address lines
    read */
 
 void ram_address_test(void)
@@ -19660,42 +19685,71 @@ void selftest_run_all_counted(void)
 
 /* 000059c0 */
 
-/* the self-test's failure flags as bits; reports status event 4 on a failure and 5 on none (the
-   z3801a-3543's 0x17502: changed 0.904, by similar; 8 images so) */
+/* the failures as selftest_failures' bits
+   read */
 
 void selftest_summary(void)
 
 {
-  DAT_001007b8 = 0;
+  selftest_failures = 0;
   if (cpu_failure != 0) {
-    DAT_001007b8 = 2;
+    selftest_failures = 2;
   }
   if (rom_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 4;
+    selftest_failures = selftest_failures | 4;
   }
   if (ram_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 8;
+    selftest_failures = selftest_failures | 8;
   }
   if (eeprom_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 0x10;
+    selftest_failures = selftest_failures | 0x10;
   }
   if (uart_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 0x20;
+    selftest_failures = selftest_failures | 0x20;
   }
   if (qspi_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 0x40;
+    selftest_failures = selftest_failures | 0x40;
   }
   if (counter_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 0x80;
+    selftest_failures = selftest_failures | 0x80;
   }
   if (interpolator_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 0x100;
+    selftest_failures = selftest_failures | 0x100;
   }
   if (gps_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 0x200;
+    selftest_failures = selftest_failures | 0x200;
   }
   if (supplies_failure != 0) {
-    DAT_001007b8 = DAT_001007b8 | 0x400;
+    selftest_failures = selftest_failures | 0x400;
+  }
+  return;
+}
+
+
+/* 00005a42 */
+
+/* test 0, all of them, and the summary
+   read */
+
+void selftest_every(uint8_t run)
+
+{
+  int32_t aborted;
+  char enabled;
+  
+  if (run == 0) {
+    selftest_run_all();
+  }
+  else {
+    selftest_run_all_counted();
+    selftest_summary();
+    aborted = selftest_aborted();
+    if ((aborted == 0) && (selftest_failures != 0)) {
+      enabled = debug_is_enabled();
+      if (enabled != 0) {
+        selftest_report_fail((uint32_t)selftest_failures,&DAT_00006098,0);
+      }
+    }
   }
   return;
 }
@@ -19724,23 +19778,23 @@ void selftest_all(void)
 
 /* 00005ac2 */
 
-/* the self-test of the time interpolator (the z3801a-3543's 0x175e8: relocated; 7 images so)
-   entry 8; "Interpolator: A, MRC mode" */
+/* test 11, the interpolator
+   read */
 
-void selftest_interpolator(char_slot run)
+void selftest_interpolator(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       interpolator_selftest();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (interpolator_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (interpolator_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       selftest_report_fail((uint32_t)(interpolator_failure & 1),"Interpolator: A, MRC mode",0);
@@ -19752,24 +19806,23 @@ void selftest_interpolator(char_slot run)
 
 /* 00005b28 */
 
-/* the self-test of the QSPI's devices: the ADC, the DACs, the FPGA and the EFC (the z3801a-3543's
-   0x1789e: changed 1.000, by fuzzy; 8 images so)
-   entry 6; "QSPI: ADC", "Hex DAC", "FPGA", "EFC" */
+/* test 3, the ROM's: the self-test qspi's bytes, another test's calls
+   read */
 
-void selftest_qspi(char_slot run)
+void selftest_rom(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       rom_test();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (rom_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (rom_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       selftest_report_fail((uint32_t)(rom_failure & 1),"ROM: bank 1: U17",0);
@@ -19784,11 +19837,10 @@ void selftest_qspi(char_slot run)
 
 /* 00005bd0 */
 
-/* the self-test of system RAM, its data and address lines (the z3801a-3543's 0x176b4: relocated; 8
-   images so)
-   entry 3; "System RAM: D15-D0:", "adr line A18-A1:" */
+/* test 4
+   read */
 
-void selftest_ram(char_slot run)
+void selftest_ram(uint8_t run)
 
 {
   int32_t aborted;
@@ -19797,14 +19849,14 @@ void selftest_ram(char_slot run)
   char acStack_51 [17];
   char acStack_40 [60];
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       ram_test();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (ram_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (ram_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       format_binary((uint32_t)ram_failed_bits,acStack_51,0x10);
@@ -19821,24 +19873,24 @@ void selftest_ram(char_slot run)
 
 /* 00005cba */
 
-/* the self-test of the CPU (the z3801a-3543's 0x1779e: relocated; 8 images so)
-   the self-test table 0x18458's entry 2; "CPU:" */
+/* test 2
+   read */
 
-void selftest_cpu(char_slot run)
+void selftest_cpu(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   char acStack_40 [60];
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       cpu_test();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (cpu_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (cpu_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       sprintf(acStack_40,"%s","CPU:");
@@ -19851,24 +19903,24 @@ void selftest_cpu(char_slot run)
 
 /* 00005d3a */
 
-/* the self-test of the EEPROM (the z3801a-3543's 0x1781e: relocated; 8 images so)
-   entry 4; "EEPROM:" */
+/* test 5
+   read */
 
-void selftest_eeprom(char_slot run)
+void selftest_eeprom(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   char acStack_40 [60];
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       selftest_nv_slot();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (eeprom_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (eeprom_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       sprintf(acStack_40,"%s","EEPROM:");
@@ -19881,24 +19933,23 @@ void selftest_eeprom(char_slot run)
 
 /* 00005dba */
 
-/* the self-test of the DUART: its registers, counter and both channels (the z3801a-3543's 0x179c6:
-   changed 0.769, by callees; 2 images so)
-   entry 5; "UART: register read/write", "channel A data" */
+/* test 7, the devices on the QSPI
+   read */
 
-void selftest_uart(char_slot run)
+void selftest_qspi(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       qspi_test();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (qspi_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (qspi_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       selftest_report_fail((uint32_t)(qspi_failure & 4),"QSPI: Hex DAC",0);
@@ -19912,23 +19963,23 @@ void selftest_uart(char_slot run)
 
 /* 00005e4e */
 
-/* the FPGA counter's test, and its report
+/* test 8, the FPGA's counter
    read */
 
-void selftest_fpga_count(char mode)
+void selftest_fpga_count(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   
-  if (mode == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       counter_selftest();
     }
   }
-  cVar2 = selftest_may_report(mode);
-  if (((cVar2 != 0) && (mode == 1)) && (counter_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (counter_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       selftest_report_fail((uint32_t)(counter_failure & 1),"FPGA: count < minimum",0);
@@ -19941,15 +19992,15 @@ void selftest_fpga_count(char mode)
 
 /* 00005ece */
 
-/* runs the lamp test unless the self-test has been aborted (the z3801a-3543's 0x179ac: relocated; 8
-   images so) */
+/* test 1
+   read */
 
-void selftest_lamps(char_slot run)
+void selftest_lamps(uint8_t run)
 
 {
   int32_t aborted;
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       lamp_test();
@@ -19961,23 +20012,23 @@ void selftest_lamps(char_slot run)
 
 /* 00005ee8 */
 
-/* the self-test of the internal reference (the z3801a-3543's 0x1764e: relocated; 7 images so)
-   entry 9; "Internal reference:" */
+/* test 6, the UART's
+   read */
 
-void selftest_internal_reference(char_slot run)
+void selftest_uart(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       uart_test();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (uart_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (uart_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       selftest_report_fail((uint32_t)(uart_failure & 1),"UART: ",0);
@@ -19989,23 +20040,23 @@ void selftest_internal_reference(char_slot run)
 
 /* 00005f4e */
 
-/* the self-test of the FPGA's counters (the z3801a-3543's 0x17946: relocated; 7 images so)
-   entry 7; "FPGA: counters not preset" */
+/* test 9, the GPS engine's, which tests nothing
+   read */
 
-void selftest_fpga(char_slot run)
+void selftest_gps(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       gps_test();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (gps_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (gps_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       selftest_report_fail((uint32_t)(gps_failure & 1),"GPS: ",0);
@@ -20017,24 +20068,23 @@ void selftest_fpga(char_slot run)
 
 /* 00005fb4 */
 
-/* the self-test of the 5 V, 15 V and -15 V supplies (the z3801a-3543's 0x17c34: relocated; 2 images
-   so)
-   entry 11; "POWER: 5V", "15V", "-15V" */
+/* test 10, the supplies
+   read */
 
-void selftest_power(char_slot run)
+void selftest_power(uint8_t run)
 
 {
   int32_t aborted;
   char cVar2;
   
-  if (run.value == 1) {
+  if (run == 1) {
     aborted = selftest_aborted();
     if (aborted == 0) {
       supplies_test();
     }
   }
-  cVar2 = selftest_may_report(run.value);
-  if (((cVar2 != 0) && (run.value == 1)) && (supplies_failure != 0)) {
+  cVar2 = selftest_may_report(run);
+  if (((cVar2 != 0) && (run == 1)) && (supplies_failure != 0)) {
     cVar2 = debug_is_enabled();
     if (cVar2 != 0) {
       selftest_report_fail((uint32_t)(supplies_failure & 1),"POWER: 5V",0);
@@ -20048,13 +20098,13 @@ void selftest_power(char_slot run)
 
 /* 00006048 */
 
-/* the interpolator's test
+/* test 12, with no report
    read */
 
-void selftest_interpolator_only(char mode)
+void selftest_interpolator_only(uint8_t run)
 
 {
-  if (mode == 1) {
+  if (run == 1) {
     interpolator_selftest();
   }
   return;
@@ -20063,14 +20113,13 @@ void selftest_interpolator_only(char mode)
 
 /* 00006058 */
 
-/* on selftest_execute's second pass, its argument 1, runs interpolator_selftest (the 58503a-3704's
-   0x18114: relocated; 5 images so)
-   the self-test table 0x18458's entry 12 */
+/* test 13
+   read */
 
-void selftest_interpolator_calibration(char_slot run)
+void selftest_interpolator_sample(uint8_t run)
 
 {
-  if (run.value == 1) {
+  if (run == 1) {
     interpolator_sample_test();
   }
   return;
@@ -20079,9 +20128,10 @@ void selftest_interpolator_calibration(char_slot run)
 
 /* 000061ee */
 
-/* read */
+/* clears selftest_abort
+   read */
 
-void selftest_abort_clear(void)
+void selftest_begin(void)
 
 {
   selftest_abort = 0;
@@ -20091,9 +20141,10 @@ void selftest_abort_clear(void)
 
 /* 000061f6 */
 
-/* clears selftest_abort before a test (the z3801a-3543's 0x17fcc: relocated; 8 images so) */
+/* clears selftest_abort
+   read */
 
-void selftest_begin(void)
+void selftest_end(void)
 
 {
   selftest_abort = 0;
@@ -20115,20 +20166,20 @@ bool selftest_may_report(char param_1)
 
 /* 00006216 */
 
-/* runs entry n of the test table 0x18458 twice between selftest_begin and selftest_end, with
-   selftest.running set (the z3801a-3543's 0x17ff4: changed 0.947, by similar; 8 images so) */
+/* a test's runs 0 and 1
+   read */
 
-void selftest_execute(selftest_test_number test)
+void selftest_execute(char test)
 
 {
   code *pcVar1;
   
   watchdog_pll = watchdog_pll + 1;
-  pcVar1 = (code *)selftest_table[(char)test];
-  selftest_abort_clear();
-  (*pcVar1)();
-  (*pcVar1)();
+  pcVar1 = (code *)selftest_table[test];
   selftest_begin();
+  (*pcVar1)();
+  (*pcVar1)();
+  selftest_end();
   watchdog_pll = watchdog_pll + 1;
   return;
 }
@@ -20434,14 +20485,13 @@ void selftest_all_run(void)
 
 /* 000065fc */
 
-/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 /* a self-test by number
    read */
 
 void selftest_run(int32_t test)
 
 {
-  DAT_001007f6 = 1;
+  selftest_known = 1;
   selftest_result_code = 0;
   selftest_result_data = 0;
   selftest_result_address = 0;
@@ -20449,69 +20499,69 @@ void selftest_run(int32_t test)
                     /* WARNING: Switch is manually overridden */
     switch((uint8_t)test) {
     case 0:
-      selftest_execute(SELFTEST_TEST_ALL);
-      selftest_result_code = (uint32_t)DAT_001007b8;
+      selftest_execute(0);
+      selftest_result_code = (uint32_t)selftest_failures;
       break;
     case 1:
-      selftest_execute(SELFTEST_TEST_DISPLAY);
+      selftest_execute(1);
       selftest_result_code = 0;
       break;
     case 2:
-      selftest_execute(SELFTEST_TEST_PROCESSOR);
+      selftest_execute(2);
       selftest_result_code = (uint32_t)cpu_failure;
       break;
     case 3:
-      selftest_execute(SELFTEST_TEST_RAM);
+      selftest_execute(3);
       selftest_result_code = (uint32_t)rom_failure;
       break;
     case 4:
-      selftest_execute(SELFTEST_TEST_EEPROM);
+      selftest_execute(4);
       selftest_result_code = (uint32_t)ram_failure;
       selftest_result_data = (uint32_t)ram_failed_bits;
       selftest_result_address = ram_failed_address;
       break;
     case 5:
-      selftest_execute(SELFTEST_TEST_UART);
+      selftest_execute(5);
       selftest_result_code = (uint32_t)eeprom_failure;
       break;
     case 6:
-      selftest_execute(SELFTEST_TEST_QSPI);
+      selftest_execute(6);
       selftest_result_code = (uint32_t)uart_failure;
       break;
     case 7:
-      selftest_execute(SELFTEST_TEST_FPGA);
+      selftest_execute(7);
       selftest_result_code = (uint32_t)qspi_failure;
       break;
     case 8:
-      selftest_execute(SELFTEST_TEST_INTERPOLATOR);
+      selftest_execute(8);
       selftest_result_code = (uint32_t)counter_failure;
       break;
     case 9:
-      selftest_execute(SELFTEST_TEST_INTERNAL_REFERENCE);
+      selftest_execute('\t');
       selftest_result_code = (uint32_t)interpolator_failure;
       break;
     case 10:
-      selftest_execute(SELFTEST_TEST_GPS);
+      selftest_execute('\n');
       selftest_result_code = (uint32_t)gps_failure;
       break;
     case 0xb:
-      selftest_execute(SELFTEST_TEST_POWER);
+      selftest_execute(0xb);
       selftest_result_code = (uint32_t)supplies_failure;
       break;
     case 0xc:
-      selftest_execute(SELFTEST_TEST_INTERPOLATOR_CALIBRATION);
+      selftest_execute(0xc);
       selftest_result_code = (uint32_t)interpolator_failure;
-      selftest_result_data = (uint32_t)DAT_001007c2;
+      selftest_result_data = (uint32_t)interpolator_tries;
       break;
     case 0xd:
-      selftest_execute(SELFTEST_TEST_INTERPOLATOR_SAMPLE);
+      selftest_execute('\r');
       selftest_result_code = (uint32_t)interpolator_failure;
-      selftest_result_data = (uint32_t)_DAT_001007c4;
-      selftest_result_address = (uint32_t)_DAT_001007c6;
+      selftest_result_data = (uint32_t)interpolator_low;
+      selftest_result_address = (uint32_t)interpolator_high;
     }
   }
   else {
-    DAT_001007f6 = 0;
+    selftest_known = 0;
   }
   return;
 }
@@ -20519,8 +20569,8 @@ void selftest_run(int32_t test)
 
 /* 000067bc */
 
-/* lights every lamp, then none, then each in turn, then restores them (the z3801a-3543's 0x181f6:
-   changed 0.958, by similar; 3 images so) */
+/* every lamp, none, then each alone
+   read */
 
 void lamp_test(void)
 
@@ -30202,7 +30252,7 @@ void diag_set_t(uint32_t param_1,uint32_t param_2,uint32_t param_3)
 void diag_print_stat(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_STATUS;
+  gps_command = 1;
   return;
 }
 
@@ -30215,7 +30265,7 @@ void diag_print_stat(void)
 void diag_print_vis(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_VISIBILITY;
+  gps_command = 0xf;
   return;
 }
 
@@ -30228,7 +30278,7 @@ void diag_print_vis(void)
 void diag_pr_avg(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_AVERAGE;
+  gps_command = 0x1d;
   return;
 }
 
@@ -30241,7 +30291,7 @@ void diag_pr_avg(void)
 void diag_pr_gps_istate(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_INSTRUMENT_STATE;
+  gps_command = 0x1e;
   return;
 }
 
@@ -30254,7 +30304,7 @@ void diag_pr_gps_istate(void)
 void diag_print_bc(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_BEST_COMBINATIONS;
+  gps_command = 0x10;
   return;
 }
 
@@ -30267,7 +30317,7 @@ void diag_print_bc(void)
 void diag_print_ext_msg(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_EXTENSION;
+  gps_command = 0x12;
   return;
 }
 
@@ -30282,22 +30332,22 @@ void diag_print_ext_msg(void)
 void diag_abr_stat(int32_t param_1)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.code = GPS_CONSOLE_STATUS_INTERVAL;
+  gps_command_argument = param_1;
+  gps_command = 7;
   return;
 }
 
 
 /* 00009310 */
 
-/* (the z3801a-3543's 0x1b25a: changed 1.000, by fuzzy; 8 images so)
-   image_diff */
+/* the word avg
+   read */
 
-void diag_avg(int32_t param_1)
+void diag_avg(int32_t on)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.code = GPS_CONSOLE_PRINT_TIME_RAIM;
+  gps_command_argument = on;
+  gps_command = 0x15;
   return;
 }
 
@@ -30310,7 +30360,7 @@ void diag_avg(int32_t param_1)
 void diag_master_reset(void)
 
 {
-  gps_command.code = GPS_CONSOLE_MASTER_RESET;
+  gps_command = 0x19;
   return;
 }
 
@@ -30323,7 +30373,7 @@ void diag_master_reset(void)
 void diag_quiet_status(void)
 
 {
-  gps_command.code = GPS_CONSOLE_QUIET_STATUS;
+  gps_command = 0x1c;
   return;
 }
 
@@ -30336,7 +30386,7 @@ void diag_quiet_status(void)
 void diag_gps_query_all(void)
 
 {
-  gps_command.code = GPS_CONSOLE_QUERY_ALL;
+  gps_command = 0x1b;
   return;
 }
 
@@ -30349,7 +30399,7 @@ void diag_gps_query_all(void)
 void diag_init_gps(void)
 
 {
-  gps_command.code = GPS_CONSOLE_INIT;
+  gps_command = 0x18;
   return;
 }
 
@@ -30361,7 +30411,7 @@ void diag_init_gps(void)
 void diag_clr_and_start_avg(void)
 
 {
-  gps_command.code = GPS_CONSOLE_CLEAR_AVERAGE;
+  gps_command = 0x17;
   return;
 }
 
@@ -30373,7 +30423,7 @@ void diag_clr_and_start_avg(void)
 void diag_clr_avg(void)
 
 {
-  gps_command.code = GPS_CONSOLE_AVERAGE;
+  gps_command = 0x16;
   return;
 }
 
@@ -30386,8 +30436,8 @@ void diag_clr_avg(void)
 void diag_stat_rate(int32_t param_1)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.code = GPS_CONSOLE_STATUS_RATE;
+  gps_command_argument = param_1;
+  gps_command = 2;
   return;
 }
 
@@ -30401,12 +30451,12 @@ void diag_vis_stat_rate(int32_t param_1)
 
 {
   if (param_1 == 0) {
-    gps_command.arguments[0] = param_1;
+    gps_command_argument = param_1;
   }
   else {
-    gps_command.arguments[0] = 1;
+    gps_command_argument = 1;
   }
-  gps_command.code = GPS_CONSOLE_VISIBILITY_RATE;
+  gps_command = 0xd;
   return;
 }
 
@@ -30419,8 +30469,8 @@ void diag_vis_stat_rate(int32_t param_1)
 void diag_xdop_stat_rate(int32_t param_1)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.code = GPS_CONSOLE_DOP_RATE;
+  gps_command_argument = param_1;
+  gps_command = 0xe;
   return;
 }
 
@@ -30433,8 +30483,8 @@ void diag_xdop_stat_rate(int32_t param_1)
 void diag_ext_msg_rate(int32_t param_1)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.code = GPS_CONSOLE_EXTENSION_RATE;
+  gps_command_argument = param_1;
+  gps_command = 0x11;
   return;
 }
 
@@ -30444,13 +30494,13 @@ void diag_ext_msg_rate(int32_t param_1)
 /* (the z3801a-3543's 0x1b2f6: relocated; 8 images so)
    image_diff */
 
-void diag_gps_time(int32_t param_1,int32_t param_2,int32_t param_3)
+void diag_gps_time(int32_t param_1,uint32_t param_2,uint32_t param_3)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.arguments[1] = param_2;
-  gps_command.arguments[2] = param_3;
-  gps_command.code = GPS_CONSOLE_TIME;
+  gps_command_argument = param_1;
+  DAT_001014f8 = param_2;
+  DAT_001014fc = param_3;
+  gps_command = 3;
   return;
 }
 
@@ -30463,8 +30513,8 @@ void diag_gps_time(int32_t param_1,int32_t param_2,int32_t param_3)
 void diag_eman(int32_t param_1)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.code = GPS_CONSOLE_MASK_ANGLE;
+  gps_command_argument = param_1;
+  gps_command = 8;
   return;
 }
 
@@ -30477,7 +30527,7 @@ void diag_eman(int32_t param_1)
 void diag_q_eman(void)
 
 {
-  gps_command.code = GPS_CONSOLE_MASK_ANGLE_QUERY;
+  gps_command = 9;
   return;
 }
 
@@ -30487,13 +30537,13 @@ void diag_q_eman(void)
 /* (the z3801a-3543's 0x1b332: relocated; 8 images so)
    image_diff */
 
-void diag_gps_date(int32_t param_1,int32_t param_2,int32_t param_3)
+void diag_gps_date(int32_t param_1,uint32_t param_2,uint32_t param_3)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.arguments[1] = param_2;
-  gps_command.arguments[2] = param_3;
-  gps_command.code = GPS_CONSOLE_DATE;
+  gps_command_argument = param_1;
+  DAT_001014f8 = param_2;
+  DAT_001014fc = param_3;
+  gps_command = 4;
   return;
 }
 
@@ -30505,14 +30555,14 @@ void diag_gps_date(int32_t param_1,int32_t param_2,int32_t param_3)
    images so)
    gps.md */
 
-void diag_gps_php(int32_t param_1,int32_t param_2,int32_t param_3,int32_t param_4)
+void diag_gps_php(int32_t param_1,uint32_t param_2,uint32_t param_3,uint32_t param_4)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.arguments[1] = param_2;
-  gps_command.arguments[2] = param_3;
-  gps_command.arguments[3] = param_4;
-  gps_command.code = GPS_CONSOLE_HOLD_POSITION;
+  gps_command_argument = param_1;
+  DAT_001014f8 = param_2;
+  DAT_001014fc = param_3;
+  DAT_00101500 = param_4;
+  gps_command = 5;
   return;
 }
 
@@ -30525,7 +30575,7 @@ void diag_gps_php(int32_t param_1,int32_t param_2,int32_t param_3,int32_t param_
 void diag_q_gps_php(void)
 
 {
-  gps_command.code = GPS_CONSOLE_HOLD_POSITION_QUERY;
+  gps_command = 10;
   return;
 }
 
@@ -30538,8 +30588,8 @@ void diag_q_gps_php(void)
 void diag_gps_ph(int32_t param_1)
 
 {
-  gps_command.arguments[0] = param_1;
-  gps_command.code = GPS_CONSOLE_POSITION_HOLD;
+  gps_command_argument = param_1;
+  gps_command = 6;
   return;
 }
 
@@ -30552,8 +30602,8 @@ void diag_gps_ph(int32_t param_1)
 void diag_gps_cable_dly(int32_t param_1)
 
 {
-  gps_command.code = GPS_CONSOLE_CABLE_DELAY;
-  gps_command.arguments[0] = param_1;
+  gps_command = 0xb;
+  gps_command_argument = param_1;
   return;
 }
 
@@ -30566,40 +30616,42 @@ void diag_gps_cable_dly(int32_t param_1)
 void diag_q_gps_cable_dly(void)
 
 {
-  gps_command.code = GPS_CONSOLE_CABLE_DELAY_QUERY;
+  gps_command = 0xc;
   return;
 }
 
 
 /* 00009470 */
 
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 /* (the z3801a-3543's 0x1b3e2: relocated; 8 images so)
    image_diff */
 
-void diag_gps_change(int32_t param_1,int32_t param_2,int32_t param_3,int32_t param_4,int32_t param_5
-                    )
+void diag_gps_change(uint32_t param_1,int32_t param_2,uint32_t param_3,uint32_t param_4,
+                    uint32_t param_5)
 
 {
-  gps_command.code = GPS_CONSOLE_CHANGE;
-  gps_command.request = param_1;
-  gps_command.arguments[0] = param_2;
-  gps_command.arguments[1] = param_3;
-  gps_command.arguments[2] = param_4;
-  gps_command.arguments[3] = param_5;
+  gps_command = 0x1f;
+  _DAT_00101504 = param_1;
+  gps_command_argument = param_2;
+  DAT_001014f8 = param_3;
+  DAT_001014fc = param_4;
+  DAT_00101500 = param_5;
   return;
 }
 
 
 /* 0000949c */
 
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 /* (the z3801a-3543's 0x1b40e: relocated; 8 images so)
    image_diff */
 
-void diag_gps_query(int32_t param_1)
+void diag_gps_query(uint32_t param_1)
 
 {
-  gps_command.code = GPS_CONSOLE_QUERY;
-  gps_command.request = param_1;
+  gps_command = 0x20;
+  _DAT_00101504 = param_1;
   return;
 }
 
@@ -30612,7 +30664,7 @@ void diag_gps_query(int32_t param_1)
 void diag_pr_gps_id(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_ID;
+  gps_command = 0x13;
   return;
 }
 
@@ -30624,7 +30676,7 @@ void diag_pr_gps_id(void)
 void diag_pr_gps_survey(void)
 
 {
-  gps_command.code = GPS_CONSOLE_PRINT_PPS;
+  gps_command = 0x14;
   return;
 }
 
@@ -31459,17 +31511,17 @@ void diag_dmes_spoo(uint32_t param_1)
 
 /* 00009b82 */
 
-/* (the z3801a-3543's 0x1bb70: changed 0.889, by similar; 8 images so)
-   image_diff */
+/* the word dmes_all
+   read */
 
-void diag_dmes_all(uint32_t param_1)
+void diag_dmes_all(int32_t on)
 
 {
   char cVar1;
   
   cVar1 = 0;
   do {
-    (&dmes)[cVar1] = param_1;
+    (&dmes)[cVar1] = on;
     cVar1 = cVar1 + 1;
   } while (cVar1 < 7);
   return;
@@ -31481,12 +31533,12 @@ void diag_dmes_all(uint32_t param_1)
 /* (the z3801a-3543's 0x1bb8c: relocated; 8 images so)
    image_diff */
 
-uint8_t diag_wr_eeprom(char *param_1,uint32_t param_2)
+uint8_t diag_wr_eeprom(uint8_t *param_1,uint32_t param_2)
 
 {
   uint8_t written;
   
-  written = eeprom_write_byte(param_1,(char)param_2);
+  written = eeprom_write_byte(param_1,(uint8_t)param_2);
   return written;
 }
 
@@ -31718,8 +31770,8 @@ void duartb_mode_from_settings(void)
 
 /* 0000aeca */
 
-/* DUART channel B's baud rate code from the serial settings (the z3801a-3543's 0x1d33a: changed
-   0.933, by references; 5 images so) */
+/* channel B's rate
+   read */
 
 void duartb_baud_from_settings(void)
 
@@ -31727,8 +31779,8 @@ void duartb_baud_from_settings(void)
   int32_t iVar1;
   char cVar2;
   
-  iVar1 = (char)DAT_001012ac + -5;
-  if ((int32_t)(char)DAT_001012ac - 1U < 4U || iVar1 == 0) {
+  iVar1 = (char)duartb_baud_setting + -5;
+  if ((int32_t)(char)duartb_baud_setting - 1U < 4U || iVar1 == 0) {
                     /* WARNING: Switch is manually overridden */
     switch((&switchD_0000aee0_index_zero)[(int16_t)iVar1]) {
     case 10:
@@ -31753,7 +31805,7 @@ switchD_0000aee0_caseD_5:
   }
   duart_shadow.csrb = cVar2 * 0x11;
   duart.b.sr_csr = cVar2 * 0x11;
-  duartb_applied.baud = DAT_001012ac;
+  duartb_applied.baud = duartb_baud_setting;
   return;
 }
 
@@ -33083,9 +33135,8 @@ void duart_output_bit_set(uint16_t clear,uint16_t set)
 
 /* 0000bb84 */
 
-/* sends a message to the GPS engine on DUART channel A (the z3801a-3543's 0x1de92: changed 0.933,
-   by similar; 7 images so)
-   the firmware's own name, "wait_v SIG_SOQA error in drta_send_message" */
+/* the GPS task's message to the engine
+   read */
 
 uint8_t drta_send_message(uint8_t *message,int16_t length)
 
@@ -34612,7 +34663,7 @@ void fpga_setup(void)
 
 {
   task_dmessage("setup fpga\r\n");
-  fpga_program(FPGA_CONFIGURATION_COUNTER,1);
+  fpga_program(0,1);
   fpga_mask = 0;
   return;
 }
@@ -34637,12 +34688,10 @@ void fpga_mask_set(uint8_t mask)
 
 /* 0000ee46 */
 
-/* loads the FPGA's configuration (the z3801a-3543's 0x21c68: changed 0.981, by similar; 8 images
-   so)
-   "FPGA programmed", "ERROR: FPGA programming failed", "FPGA INIT did not go high"; outputs.md's
-   loader */
+/* sends a bitstream; whether it took
+   read */
 
-uint8_t fpga_program(fpga_configuration_index configuration,char with_task_name)
+uint8_t fpga_program(uint8_t configuration,uint8_t in_task)
 
 {
   uint16_t *puVar1;
@@ -34690,7 +34739,7 @@ uint8_t fpga_program(fpga_configuration_index configuration,char with_task_name)
       uVar3 = sim.ddrf;
       sim.ddrf = uVar3 & 0xf7;
       if (bVar4) {
-        if (with_task_name == 0) {
+        if (in_task == 0) {
           busy_wait(1);
         }
         else {
@@ -34706,11 +34755,11 @@ uint8_t fpga_program(fpga_configuration_index configuration,char with_task_name)
             pcVar7 = pcVar7 + 1;
             pcVar8 = pcVar8 + 1;
           } while (cVar2 != 0);
-          debug_message(acStack_54,with_task_name);
+          debug_message(acStack_54,in_task);
         }
         transmit = (uint16_t *)fpga_configurations.entries[configuration].start;
         puVar1 = (uint16_t *)fpga_configurations.entries[configuration].end;
-        if (with_task_name == 0) {
+        if (in_task == 0) {
           for (; transmit + 0x10 < puVar1; transmit = transmit + 0x10) {
             qspi_send(QSPI_FPGA_BLOCK,transmit,0x10);
           }
@@ -34726,7 +34775,7 @@ uint8_t fpga_program(fpga_configuration_index configuration,char with_task_name)
             qspi_write(QSPI_FPGA_TAIL,transmit,2);
           }
         }
-        if (with_task_name == 0) {
+        if (in_task == 0) {
           busy_wait(2);
         }
         else {
@@ -34742,10 +34791,10 @@ uint8_t fpga_program(fpga_configuration_index configuration,char with_task_name)
             pcVar7 = pcVar7 + 1;
             pcVar8 = pcVar8 + 1;
           } while (cVar2 != 0);
-          debug_message(acStack_54,with_task_name);
+          debug_message(acStack_54,in_task);
           uVar6 = 0;
         }
-        else if (with_task_name != 0) {
+        else if (in_task != 0) {
           task_dmessage("FPGA programmed\r\n");
         }
         uVar3 = sim.porte0;
@@ -34773,7 +34822,7 @@ uint8_t fpga_program(fpga_configuration_index configuration,char with_task_name)
         pcVar8 = pcVar8 + 1;
       } while (cVar2 != 0);
     }
-    debug_message(acStack_54,with_task_name);
+    debug_message(acStack_54,in_task);
   }
   return 0;
 }
@@ -35203,7 +35252,7 @@ void adc_monitors_clear(void)
     adc_monitors[iVar1].out_of_tolerance = 0;
     iVar1 = iVar1 + 1;
   } while (iVar1 < 8);
-  __ghidra_piece(uint8_t, lifetime.efc, 0) = 0;
+  hmon_supply_step = 0;
   return;
 }
 
@@ -35270,9 +35319,8 @@ uint8_t monitor_out_of_range(adc_monitor *monitor,float minimum,float maximum,ui
 
 /* 0000fdbc */
 
-/* checks the supplies and the secondary oven voltage against their tolerances, reporting each that
-   leaves or returns (the z3801a-3543's 0x22c44: changed 0.743, by similar; 2 images so)
-   "5V is out of tolerance, value: %.2f", "Secondary oven voltage", "15V", "-15V" */
+/* one supply or sensor a call
+   read */
 
 void hmon_check_supplies(void)
 
@@ -35284,8 +35332,8 @@ void hmon_check_supplies(void)
   char *message;
   char acStack_54 [80];
   
-  iVar3 = __ghidra_piece(uint8_t, lifetime.efc, 0) - 6;
-  if (5 < __ghidra_piece(uint8_t, lifetime.efc, 0) && iVar3 != 0) goto switchD_0000fe00_caseD_1;
+  iVar3 = hmon_supply_step - 6;
+  if (5 < hmon_supply_step && iVar3 != 0) goto switchD_0000fe00_caseD_1;
                     /* WARNING: Switch is manually overridden */
   switch((&switchD_0000fe00_index_zero)[(int16_t)iVar3]) {
   case 0xe:
@@ -35362,9 +35410,9 @@ void hmon_check_supplies(void)
   task_debug_message(message);
   *(uint8_t *)(iVar3 + 0x2e) = 0;
 switchD_0000fe00_caseD_1:
-  __ghidra_piece(uint8_t, lifetime.efc, 0) = __ghidra_piece(uint8_t, lifetime.efc, 0) + 1;
-  if (7 < __ghidra_piece(uint8_t, lifetime.efc, 0)) {
-    __ghidra_piece(uint8_t, lifetime.efc, 0) = 0;
+  hmon_supply_step = hmon_supply_step + 1;
+  if (7 < hmon_supply_step) {
+    hmon_supply_step = 0;
   }
   return;
 }
@@ -35514,16 +35562,16 @@ float efc_clamp(float efc)
 void efc_monitor_clear(void)
 
 {
-  __ghidra_piece(uint8_t, lifetime.efc, 2) = 0;
-  __ghidra_piece(uint8_t, lifetime.efc, 3) = 0;
+  efc_near_end_told = 0;
+  efc_near_end_checks = 0;
   return;
 }
 
 
 /* 0001018c */
 
-/* "EFC near end of range" when pll.efc stays outside 52428 to 996132, 5% to 95% of 2^20, five
-   checks (the z3801a-3543's 0x231b4: changed 0.814, by similar; 5 images so) */
+/* a message while the EFC is near an end
+   read */
 
 void hmon_check_efc(void)
 
@@ -35532,11 +35580,11 @@ void hmon_check_efc(void)
   
   iVar1 = float_compare(DAT_001013aa,52428.0);
   if ((-1 < iVar1) && (iVar1 = float_compare(DAT_001013aa,996132.0), iVar1 < 1)) {
-    __ghidra_piece(uint8_t, lifetime.efc, 3) = 0;
+    efc_near_end_checks = 0;
     return;
   }
-  __ghidra_piece(uint8_t, lifetime.efc, 3) = __ghidra_piece(uint8_t, lifetime.efc, 3) + 1;
-  if ((5 < __ghidra_piece(uint8_t, lifetime.efc, 3)) && (__ghidra_piece(uint8_t, lifetime.efc, 3) = 5, __ghidra_piece(uint8_t, lifetime.efc, 2) == 0)) {
+  efc_near_end_checks = efc_near_end_checks + 1;
+  if ((5 < efc_near_end_checks) && (efc_near_end_checks = 5, efc_near_end_told == 0)) {
     task_debug_message("EFC near end of range\r\n");
   }
   return;
@@ -40298,7 +40346,7 @@ int16_t error_queue_push(status_error_queue *error_queue,int32_t code,uint32_t v
   }
   status_apply_condition(status,condition,0);
 LAB_00013c72:
-  scpi_prompt((int32_t)sVar2);
+  scpi_prompt((int32_t)status,(int32_t)sVar2);
   return uVar3;
 }
 
@@ -40323,7 +40371,7 @@ void error_queue_pop(status_error_queue *error_queue,int32_t *code,uint32_t *val
     *code = (int32_t)(&error_queue[1].head)[error_queue->tail * 3];
     *value = *(uint32_t *)(&error_queue[1].tail + error_queue->tail * 3);
     if (error_queue->head == error_queue->tail) {
-      scpi_prompt(0);
+      scpi_prompt((int32_t)error_queue->status,0);
     }
   }
   return;
@@ -40366,12 +40414,12 @@ char * error_message_lookup(int32_t code)
 
 /* 00014874 */
 
-/* the parser's loop: parses each message unit, calls its handler, writes its response and reports
-   errors, until the input ends (the z3801a-3543's 0x2819a: relocated; 8 images so) */
+/* the interpreter; the ninth argument the production images' takes is not pushed
+   read */
 
 uint32_t scpi_interpret(scpi_port *input,scpi_port *output,void *buffer,uint32_t size,
                        scpi_child_list *main_tree,scpi_child_list *common_list,status_model *status,
-                       uint32_t unused,uint32_t last_argument)
+                       uint32_t unused)
 
 {
   bool bVar1;
@@ -40404,7 +40452,6 @@ uint32_t scpi_interpret(scpi_port *input,scpi_port *output,void *buffer,uint32_t
   local_7c.main_tree = main_tree;
   local_7c.common_list = common_list;
   local_7c.field_34 = 0;
-  local_7c.last_argument = last_argument;
   scpi_context_init(&sStack_26,input,0,&sStack_92,&local_7c,local_3c,local_38,main_tree,common_list)
   ;
   local_3e = 1;
@@ -40766,18 +40813,17 @@ LAB_00014df4:
 
 /* 00014e0c */
 
-/* makes the SCPI prompt, with the latest error when there is one (the z3801a-3543's 0x289d2:
-   changed 1.000, by references; 2 images so)
-   "scpi > ", "E%+04d> " */
+/* the prompt, with an error where there is one
+   read */
 
-void scpi_prompt(int32_t param_1)
+void scpi_prompt(int32_t unused,int32_t error)
 
 {
   char cVar1;
   char *pcVar2;
   char *pcVar3;
   
-  if (param_1 == 0) {
+  if (error == 0) {
     pcVar2 = "scpi > ";
     pcVar3 = scpi_prompt_text;
     do {
@@ -40788,7 +40834,7 @@ void scpi_prompt(int32_t param_1)
     } while (cVar1 != 0);
   }
   else {
-    sprintf(scpi_prompt_text,"E%+04d> ",param_1);
+    sprintf(scpi_prompt_text,"E%+04d> ",error);
   }
   return;
 }
@@ -40802,17 +40848,13 @@ void scpi_prompt(int32_t param_1)
 scpi_port * scpi_session_init(void)
 
 {
-  uint8_t *in_stack_00000000;
-  uint8_t in_stack_00000004 = *(uint8_t *)((char *)__builtin_frame_address(0) + 8);
-  char in_stack_00000006 = *(char *)((char *)__builtin_frame_address(0) + 10);
-  
   scpi_input_repeat = 0;
   scpi_input_end = scpi_input_line;
   scpi_input_next = scpi_input_line;
   scpi_input_line[0] = 0;
   scpi_port_open();
-  scpi_prompt(0);
-  port_update_rqs(in_stack_00000000,in_stack_00000004,in_stack_00000006);
+  scpi_prompt(0,0);
+  port_update_rqs();
   return &console_port;
 }
 
@@ -40968,10 +41010,8 @@ void scpi_console_write_loop(scpi_port *port,char *s,int32_t n)
 void status_byte_set_bits(scpi_port *port,int32_t bits)
 
 {
-  uint8_t *in_stack_00000000;
-  
   status_byte = (uint8_t)bits | status_byte;
-  port_update_rqs(in_stack_00000000,__ghidra_piece(uint8_t, port, 0),__ghidra_piece(uint8_t, port, 2));
+  port_update_rqs();
   return;
 }
 
@@ -40984,10 +41024,8 @@ void status_byte_set_bits(scpi_port *port,int32_t bits)
 void status_byte_clear_bits(scpi_port *port,int32_t bits)
 
 {
-  uint8_t *in_stack_00000000;
-  
   status_byte = ~(uint8_t)bits & status_byte;
-  port_update_rqs(in_stack_00000000,__ghidra_piece(uint8_t, port, 0),__ghidra_piece(uint8_t, port, 2));
+  port_update_rqs();
   return;
 }
 
@@ -41000,10 +41038,8 @@ void status_byte_clear_bits(scpi_port *port,int32_t bits)
 void status_sre_set(scpi_port *port,int32_t bits)
 
 {
-  uint8_t *in_stack_00000000;
-  
   service_request_enable = (uint8_t)bits;
-  port_update_rqs(in_stack_00000000,__ghidra_piece(uint8_t, port, 0),__ghidra_piece(uint8_t, port, 2));
+  port_update_rqs();
   return;
 }
 
@@ -41036,21 +41072,18 @@ uint8_t status_byte_get(void)
 
 /* 00014ff2 */
 
-/* sets or clears RQS, bit 6, in the status byte by whether it shares a bit with the enable, RQS
-   left out; for port 2 also stores that in status_request_service and led_alarm and drives the
-   alarm outputs (alarm_outputs_set); status_update_rqs's ("The alarm outputs"); row added by hand
-   for the 58503A 3704 (the z3815a-4010's 0x3c80e: changed 0.837, by similar; 6 images so)
-   58503a-3704.md */
+/* the status byte's bit 6
+   read */
 
-void port_update_rqs(uint8_t *status_byte,uint8_t enable,char port)
+void port_update_rqs(void)
 
 {
-  if ((CONCAT22((char)(service_request_enable & ::status_byte) >> 7,
-                (int16_t)(char)(service_request_enable & ::status_byte)) & 0xffffffbf) == 0) {
-    ::status_byte = ::status_byte & 0xbf;
+  if ((CONCAT22((char)(service_request_enable & status_byte) >> 7,
+                (int16_t)(char)(service_request_enable & status_byte)) & 0xffffffbf) == 0) {
+    status_byte = status_byte & 0xbf;
   }
   else {
-    ::status_byte = ::status_byte | 0x40;
+    status_byte = status_byte | 0x40;
   }
   return;
 }
@@ -41237,7 +41270,6 @@ void scpi_task_run(void)
 {
   uint32_t error;
   scpi_port *port;
-  uint32_t unaff_D2 = ({ register int32_t __entry __asm__("d2"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   void *local_8;
   
   error = psos_service_8(2000,0,1,0,(uint32_t *)&local_8);
@@ -41248,7 +41280,7 @@ void scpi_task_run(void)
     }
     else {
       scpi_interpret(port,port,local_8,2000,&scpi_list_main,&scpi_list_common,status_model_handle,
-                     0,unaff_D2);
+                     0);
       psos_free_segment(local_8);
       (*(code *)port->methods->close)(port);
       spoo_run(console_init,0,0,0);
@@ -41301,26 +41333,29 @@ uint32_t status_clear(void)
 
 /* 00015326 */
 
-/* status_report(code) for a request_source that reports, REQUEST_SOURCE_SCPI or
-   REQUEST_SOURCE_STARTUP; silent for the others (the z3801a-3543's 0x2adc4: changed 0.857, by
-   similar; 3 images so) */
+/* the bits of a value that a status register has, for *ESE and *SRE
+   read */
 
-void status_report_from(int16_t code,request_source source)
+uint32_t status_enable_mask(uint32_t reg,uint32_t value)
 
 {
-  uint16_t in_stack_00000004;
+  uint32_t uVar1;
   
-  if (_in_stack_00000004 < 3 || _in_stack_00000004 - 3 == 0) {
+  uVar1 = 0;
+  if (reg < 3 || reg - 3 == 0) {
                     /* WARNING: Switch is manually overridden */
-    switch((&switchD_00015338_index_zero)[(int16_t)(_in_stack_00000004 - 3)]) {
+    switch((&switchD_00015338_index_zero)[(int16_t)(reg - 3)]) {
     case 8:
+      uVar1 = 0xbf;
       break;
     case 0x10:
+      uVar1 = 0xff;
       break;
     case 0x18:
+      uVar1 = 0x7fff;
     }
   }
-  return;
+  return value & uVar1;
 }
 
 
@@ -41335,8 +41370,7 @@ uint32_t status_init(void)
   uint32_t uVar1;
   void *pvVar2;
   
-  uVar1 = status_create(&status_model_handle,4,8,(status_condition *)&PTR_setting_recovery_0001542e,
-                        0);
+  uVar1 = status_create(&status_model_handle,4,8,(status_condition *)&status_conditions,0);
   if (uVar1 == 0) {
     pvVar2 = console_port_get();
     status_register_setup((int32_t)status_model_handle,0,0,0,0,0,(int32_t)pvVar2);
@@ -41379,15 +41413,15 @@ int32_t scpi_set_common_ESE(void *parameters,void *response,scpi_call *call)
 
 {
   int32_t iVar1;
-  int16_t extraout_D0w;
+  uint32_t uVar2;
   
   if ((*(int16_t *)((int32_t)parameters + 2) < 0) || (0xff < *(int16_t *)((int32_t)parameters + 2))) {
     iVar1 = -0xb;
   }
   else {
-    status_report_from(1,(request_source)*(uint16_t *)((int32_t)parameters + 2));
-    *(int16_t *)((int32_t)parameters + 2) = extraout_D0w;
-    status_register_set_enable(call->status,1,(int32_t)extraout_D0w);
+    uVar2 = status_enable_mask(1,(int32_t)*(int16_t *)((int32_t)parameters + 2));
+    *(int16_t *)((int32_t)parameters + 2) = (int16_t)uVar2;
+    status_register_set_enable(call->status,1,(int32_t)(int16_t)uVar2);
     iVar1 = 0;
   }
   return iVar1;
@@ -41466,7 +41500,7 @@ int32_t scpi_set_common_OPC(void *parameters,void *response,scpi_call *call)
 int32_t scpi_query_common_OPC(void *parameters,void *response,scpi_call *call)
 
 {
-  *(uint32_t *)((int32_t)response + 2) = 0x1576b;
+  *(char **)((int32_t)response + 2) = "1";
   *(uint16_t *)response = 2;
   return 0;
 }
@@ -41491,15 +41525,15 @@ int32_t scpi_set_common_SRE(void *parameters,void *response,scpi_call *call)
 
 {
   int32_t iVar1;
-  int16_t extraout_D0w;
+  uint32_t uVar2;
   
   if ((*(int16_t *)((int32_t)parameters + 2) < 0) || (0xff < *(int16_t *)((int32_t)parameters + 2))) {
     iVar1 = -0xb;
   }
   else {
-    status_report_from(0,(request_source)*(uint16_t *)((int32_t)parameters + 2));
-    *(int16_t *)((int32_t)parameters + 2) = extraout_D0w;
-    status_register_set_enable(call->status,0,(int32_t)extraout_D0w);
+    uVar2 = status_enable_mask(0,(int32_t)*(int16_t *)((int32_t)parameters + 2));
+    *(int16_t *)((int32_t)parameters + 2) = (int16_t)uVar2;
+    status_register_set_enable(call->status,0,(int32_t)(int16_t)uVar2);
     iVar1 = 0;
   }
   return iVar1;
@@ -41562,7 +41596,7 @@ int32_t scpi_set_common_WAI(void *parameters,void *response,scpi_call *call)
 int32_t scpi_set_SAMPle_BOOLean(void *parameters,void *response,scpi_call *call)
 
 {
-  DAT_001017ce = (char)*(uint16_t *)((int32_t)parameters + 2);
+  sample_boolean = (uint8_t)*(uint16_t *)((int32_t)parameters + 2);
   return 0;
 }
 
@@ -41575,7 +41609,7 @@ int32_t scpi_set_SAMPle_BOOLean(void *parameters,void *response,scpi_call *call)
 int32_t scpi_query_SAMPle_BOOLean(void *parameters,void *response,scpi_call *call)
 
 {
-  *(uint16_t *)response = (uint16_t)DAT_001017ce;
+  *(uint16_t *)response = (uint16_t)sample_boolean;
   return 0;
 }
 
@@ -42274,7 +42308,7 @@ uint8_t lifetime_record_write(void)
   uint8_t uVar1;
   uint16_t local_44;
   uint32_t local_42;
-  int32_t local_3e;
+  uint32_t local_3e;
   
   if ((__ghidra_piece(uint32_t, eeprom_lifetime, 6) == lifetime.count) && (__ghidra_piece(uint32_t, eeprom_lifetime, 2) == lifetime.date)) {
     uVar1 = 1;
@@ -42284,7 +42318,7 @@ uint8_t lifetime_record_write(void)
     local_3e = lifetime.count;
     local_42 = lifetime.date;
     local_44 = lifetime_checksum(&local_44);
-    uVar1 = eeprom_write((char *)eeprom_lifetime,(char *)&local_44,0x40);
+    uVar1 = eeprom_write(eeprom_lifetime,&local_44,0x40);
   }
   return uVar1;
 }
@@ -42490,11 +42524,10 @@ void eeprom_unlock(void)
 
 /* 000162ce */
 
-/* the wr_eeprom word's: writes a byte, polls until it reads back, retries five times (the
-   z3801a-3543's 0x2ffb0: changed 0.892, by similar; 8 images so)
-   structures.md */
+/* whether it took
+   read */
 
-bool eeprom_write_byte(char *param_1,char param_2)
+uint8_t eeprom_write_byte(uint8_t *to,uint8_t uint8_t)
 
 {
   char locked;
@@ -42507,10 +42540,10 @@ bool eeprom_write_byte(char *param_1,char param_2)
   locked = eeprom_lock();
   if (locked == 0) {
     for (; (!bVar2 && (0 < iVar3)); iVar3 = iVar3 + -1) {
-      *param_1 = param_2;
-      for (sVar4 = 5000; (param_2 != *param_1 && (0 < sVar4)); sVar4 = sVar4 + -1) {
+      *to = uint8_t;
+      for (sVar4 = 5000; (uint8_t != *to && (0 < sVar4)); sVar4 = sVar4 + -1) {
       }
-      if (param_2 == *param_1) {
+      if (uint8_t == *to) {
         bVar2 = true;
       }
     }
@@ -42581,28 +42614,28 @@ bool eeprom_write_page(char *param_1,char *param_2,uint16_t param_3)
 
 /* 000163d4 */
 
-/* writes data split at 64-byte page boundaries with eeprom_write_page; happening 'I' on a failure
-   (the z3801a-3543's 0x300d2: changed 0.954, by similar; 8 images so) */
+/* by the part's pages; whether it took
+   read */
 
-uint32_t eeprom_write(char *param_1,char *param_2,uint32_t param_3)
+uint8_t eeprom_write(void *to,void *from,uint32_t length)
 
 {
   char written;
   uint32_t uVar2;
   
   while( true ) {
-    if ((int32_t)param_3 < 1) {
+    if ((int32_t)length < 1) {
       return 1;
     }
-    uVar2 = 0x40 - ((uint32_t)param_1 & 0x3f);
-    if (param_3 < uVar2) {
-      uVar2 = param_3;
+    uVar2 = 0x40 - ((uint32_t)to & 0x3f);
+    if (length < uVar2) {
+      uVar2 = length;
     }
-    written = eeprom_write_page(param_1,param_2,(uint16_t)uVar2);
+    written = eeprom_write_page(to,from,(uint16_t)uVar2);
     if (written == 0) break;
-    param_3 = param_3 - uVar2;
-    param_1 = param_1 + uVar2;
-    param_2 = param_2 + uVar2;
+    length = length - uVar2;
+    to = (void *)((int32_t)to + uVar2);
+    from = (void *)(uVar2 + (int32_t)from);
   }
   return 0;
 }
@@ -42639,14 +42672,14 @@ uint32_t log_page_write(uint8_t page,log_page *source)
 {
   int32_t difference;
   uint16_t uVar2;
-  char written;
+  uint8_t written;
   
-  difference = memcmp((void *)((uint32_t)page * 0x40 + 0x400c84),source->entries,0x3c);
+  difference = memcmp(eeprom_log[page].entries,source->entries,0x3c);
   if (difference != 0) {
-    source->write_count = *(int16_t *)((uint32_t)page * 0x40 + 0x400c80) + 1;
+    source->write_count = eeprom_log[page].write_count + 1;
     uVar2 = log_page_checksum(source);
     source->checksum = uVar2;
-    written = eeprom_write((char *)((uint32_t)page * 0x40 + 0x400c80),(char *)source,0x40);
+    written = eeprom_write(eeprom_log + page,source,0x40);
     if (written == 0) {
       return 1;
     }
@@ -42663,30 +42696,29 @@ uint32_t log_page_write(uint8_t page,log_page *source)
 uint32_t log_page_read(uint8_t page,log_page *destination)
 
 {
-  uint32_t uVar1;
-  uint16_t uVar2;
-  int16_t sVar3;
-  uint32_t uVar4;
+  uint16_t uVar1;
+  int16_t sVar2;
+  uint32_t uVar3;
+  log_page *plVar4;
   log_page *plVar5;
-  uint32_t *puVar6;
   
-  uVar4 = 0;
-  sVar3 = 0xf;
-  plVar5 = destination;
-  puVar6 = (uint32_t *)((uint32_t)page * 0x40 + 0x400c80);
+  uVar3 = 0;
+  sVar2 = 0xf;
+  plVar4 = destination;
+  plVar5 = eeprom_log + page;
   do {
-    uVar1 = *puVar6;
-    plVar5->write_count = (int16_t)((uint32_t)uVar1 >> 0x10);
-    plVar5->checksum = (int16_t)uVar1;
-    sVar3 = sVar3 + -1;
+    uVar1 = plVar5->checksum;
+    plVar4->write_count = plVar5->write_count;
+    plVar4->checksum = uVar1;
+    sVar2 = sVar2 + -1;
+    plVar4 = (log_page *)plVar4->entries;
     plVar5 = (log_page *)plVar5->entries;
-    puVar6 = puVar6 + 1;
-  } while (sVar3 != -1);
-  uVar2 = log_page_checksum(destination);
-  if (uVar2 != destination->checksum) {
-    uVar4 = 0xff;
+  } while (sVar2 != -1);
+  uVar1 = log_page_checksum(destination);
+  if (uVar1 != destination->checksum) {
+    uVar3 = 0xff;
   }
-  return uVar4;
+  return uVar3;
 }
 
 
@@ -42960,23 +42992,20 @@ uint8_t log_flush(void)
 
 /* 00016a96 */
 
-/* adds an entry with its date and time to the event log, writing the page; reports event space past
-   180 entries (the z3801a-3543's 0x30a7a: changed 0.896, by similar; 4 images so) */
+/* adds an entry and writes its page
+   read */
 
-uint32_t log_append(char *format,int32_t argument_1,int32_t argument_2)
+uint8_t log_append(char *format,int32_t first,int32_t second)
 
 {
-  undefined3 extraout_var;
-  uint8_t status;
-  uint32_t uVar2;
+  uint8_t uVar1;
   
   if (log_full == 0) {
     log_cursor->format = format;
-    log_cursor->argument_1 = argument_1;
-    log_cursor->argument_2 = argument_2;
+    log_cursor->argument_1 = first;
+    log_cursor->argument_2 = second;
     psos_get_time(&log_cursor->date,&log_cursor->time,(uint16_t *)0x0);
-    status = log_flush();
-    uVar2 = CONCAT31(extraout_var,status);
+    uVar1 = log_flush();
     if (log_cursor == log_write_page.entries + 2) {
       log_write_page_number = log_write_page_number + 1;
       log_full = 0x4d < log_write_page_number;
@@ -42990,9 +43019,9 @@ uint32_t log_append(char *format,int32_t argument_1,int32_t argument_2)
     log_entries = log_entries + 1;
   }
   else {
-    uVar2 = 1;
+    uVar1 = 1;
   }
-  return uVar2;
+  return uVar1;
 }
 
 
@@ -43463,7 +43492,7 @@ void nv_slot_erase(uint8_t slot)
 
 {
   if (*(int16_t *)(&nv_records + (uint32_t)slot * 0x40) == 0x5313) {
-    eeprom_write_byte(&nv_records + (uint32_t)slot * 0x40,-1);
+    eeprom_write_byte(&nv_records + (uint32_t)slot * 0x40,0xff);
   }
   return;
 }
@@ -43557,109 +43586,110 @@ uint8_t nv_save(void)
 
 {
   void *pvVar1;
-  char *pcVar2;
+  uint8_t *to;
   uint32_t magnitude;
-  uint8_t uVar4;
-  uint8_t bVar5;
-  char *pcVar6;
-  char cVar7;
-  uint32_t uVar8;
-  int32_t iVar9;
-  char cVar10;
-  char **ppcVar11;
-  char **ppcVar12;
-  char local_48 [2];
+  uint8_t uVar3;
+  uint8_t bVar4;
+  uint8_t *puVar5;
+  char cVar6;
+  uint32_t uVar7;
+  int32_t iVar8;
+  char cVar9;
+  uint8_t **ppuVar10;
+  uint8_t **ppuVar11;
+  uint8_t local_48 [2];
   uint16_t local_46;
   int32_t iStack_44;
   char acStack_40 [8];
-  char *apcStack_38 [12];
-  char *local_8;
+  uint8_t *apuStack_38 [12];
+  uint8_t *local_8;
   
-  uVar4 = 1;
-  local_48[0] = 'S';
+  uVar3 = 1;
+  local_48[0] = 0x53;
   local_48[1] = 0x13;
   iStack_44 = *(int32_t *)(&DAT_00400084 + (uint32_t)nv_slot * 0x40) + 1;
   strncpy(acStack_40,"Fiji_EGE",8);
-  ppcVar12 = apcStack_38;
-  bVar5 = 0;
-  pcVar6 = (char *)0x0;
-  for (uVar8 = 0; uVar8 < 8; uVar8 = uVar8 + 1) {
-    pvVar1 = nv_numeric_fields[uVar8];
-    cVar10 = *(char *)((int32_t)pvVar1 + 2);
-    magnitude = abs((int32_t)(int8_t)cVar10);
-    for (cVar10 = 0; cVar10 <= *(char *)((int32_t)pvVar1 + 1); cVar10 = cVar10 + 1) {
-      cVar7 = (char)magnitude;
-      ppcVar11 = ppcVar12;
-      if (0x20 < (uint8_t)(cVar7 + bVar5)) {
-        for (; bVar5 < 0x20; bVar5 = bVar5 + 1) {
-          pcVar6 = (char *)((int32_t)pcVar6 * 2);
+  ppuVar11 = apuStack_38;
+  bVar4 = 0;
+  puVar5 = (uint8_t *)0x0;
+  for (uVar7 = 0; uVar7 < 8; uVar7 = uVar7 + 1) {
+    pvVar1 = nv_numeric_fields[uVar7];
+    cVar9 = *(char *)((int32_t)pvVar1 + 2);
+    magnitude = abs((int32_t)(int8_t)cVar9);
+    for (cVar9 = 0; cVar9 <= *(char *)((int32_t)pvVar1 + 1); cVar9 = cVar9 + 1) {
+      cVar6 = (char)magnitude;
+      ppuVar10 = ppuVar11;
+      if (0x20 < (uint8_t)(cVar6 + bVar4)) {
+        for (; bVar4 < 0x20; bVar4 = bVar4 + 1) {
+          puVar5 = (uint8_t *)((int32_t)puVar5 * 2);
         }
-        ppcVar11 = ppcVar12 + 1;
-        *ppcVar12 = pcVar6;
-        bVar5 = 0;
-        pcVar6 = (char *)0x0;
+        ppuVar10 = ppuVar11 + 1;
+        *ppuVar11 = puVar5;
+        bVar4 = 0;
+        puVar5 = (uint8_t *)0x0;
       }
-      if (cVar7 == ' ') {
-        pcVar6 = *(char **)(*(int32_t *)((int32_t)pvVar1 + 0x14) + cVar10 * 4);
+      if (cVar6 == ' ') {
+        puVar5 = *(uint8_t **)(*(int32_t *)((int32_t)pvVar1 + 0x14) + cVar9 * 4);
       }
       else {
-        pcVar6 = (char *)(*(uint32_t *)(*(int32_t *)((int32_t)pvVar1 + 0x14) + cVar10 * 4) &
-                          low_bit_masks[magnitude & 0xff] | __ghidra_shl((int32_t)pcVar6, (magnitude & 0x3f)));
+        puVar5 = (uint8_t *)
+                 (*(uint32_t *)(*(int32_t *)((int32_t)pvVar1 + 0x14) + cVar9 * 4) & low_bit_masks[magnitude & 0xff]
+                 | __ghidra_shl((int32_t)puVar5, (magnitude & 0x3f)));
       }
-      bVar5 = cVar7 + bVar5;
-      ppcVar12 = ppcVar11;
+      bVar4 = cVar6 + bVar4;
+      ppuVar11 = ppuVar10;
     }
   }
-  for (uVar8 = 0; uVar8 < 6; uVar8 = uVar8 + 1) {
-    pvVar1 = nv_choice_fields[uVar8];
-    cVar10 = *(char *)((int32_t)pvVar1 + 2);
-    magnitude = abs((int32_t)(int8_t)cVar10);
-    for (cVar10 = 0; cVar10 <= *(char *)((int32_t)pvVar1 + 1); cVar10 = cVar10 + 1) {
-      ppcVar11 = ppcVar12;
-      if (0x20 < (uint8_t)((char)magnitude + bVar5)) {
-        for (; bVar5 < 0x20; bVar5 = bVar5 + 1) {
-          pcVar6 = (char *)((int32_t)pcVar6 * 2);
+  for (uVar7 = 0; uVar7 < 6; uVar7 = uVar7 + 1) {
+    pvVar1 = nv_choice_fields[uVar7];
+    cVar9 = *(char *)((int32_t)pvVar1 + 2);
+    magnitude = abs((int32_t)(int8_t)cVar9);
+    for (cVar9 = 0; cVar9 <= *(char *)((int32_t)pvVar1 + 1); cVar9 = cVar9 + 1) {
+      ppuVar10 = ppuVar11;
+      if (0x20 < (uint8_t)((char)magnitude + bVar4)) {
+        for (; bVar4 < 0x20; bVar4 = bVar4 + 1) {
+          puVar5 = (uint8_t *)((int32_t)puVar5 * 2);
         }
-        ppcVar11 = ppcVar12 + 1;
-        *ppcVar12 = pcVar6;
-        bVar5 = 0;
-        pcVar6 = (char *)0x0;
+        ppuVar10 = ppuVar11 + 1;
+        *ppuVar11 = puVar5;
+        bVar4 = 0;
+        puVar5 = (uint8_t *)0x0;
       }
-      bVar5 = (char)magnitude + bVar5;
-      pcVar6 = (char *)(low_bit_masks[magnitude & 0xff] &
-                        (int32_t)*(char *)(*(int32_t *)((int32_t)pvVar1 + 8) + (int32_t)cVar10) |
-                       __ghidra_shl((int32_t)pcVar6, (magnitude & 0x3f)));
-      ppcVar12 = ppcVar11;
+      bVar4 = (char)magnitude + bVar4;
+      puVar5 = (uint8_t *)
+               (low_bit_masks[magnitude & 0xff] & (int32_t)*(char *)(*(int32_t *)((int32_t)pvVar1 + 8) + (int32_t)cVar9)
+               | __ghidra_shl((int32_t)puVar5, (magnitude & 0x3f)));
+      ppuVar11 = ppuVar10;
     }
   }
-  ppcVar11 = ppcVar12;
-  if (bVar5 != 0) {
-    for (; bVar5 < 0x20; bVar5 = bVar5 + 1) {
-      pcVar6 = (char *)((int32_t)pcVar6 * 2);
+  ppuVar10 = ppuVar11;
+  if (bVar4 != 0) {
+    for (; bVar4 < 0x20; bVar4 = bVar4 + 1) {
+      puVar5 = (uint8_t *)((int32_t)puVar5 * 2);
     }
-    ppcVar11 = ppcVar12 + 1;
-    *ppcVar12 = pcVar6;
+    ppuVar10 = ppuVar11 + 1;
+    *ppuVar11 = puVar5;
   }
-  if ((&local_8 <= ppcVar11) && (kernel_running != 0)) {
+  if ((&local_8 <= ppuVar10) && (kernel_running != 0)) {
     task_debug_message("Warning: Entire nv register is being used\r\n");
   }
-  for (; ppcVar11 < &local_8; ppcVar11 = ppcVar11 + 1) {
-    *ppcVar11 = (char *)0xffffffff;
+  for (; ppuVar10 < &local_8; ppuVar10 = ppuVar10 + 1) {
+    *ppuVar10 = (uint8_t *)0xffffffff;
   }
   local_46 = nv_checksum(local_48);
   if (kernel_running == 0) {
     local_8 = &nv_records + (uint32_t)nv_slot * 0x40;
-    pcVar6 = local_48;
-    for (iVar9 = 0; (pcVar2 = local_8, uVar4 != 0 && (iVar9 < 0x40)); iVar9 = iVar9 + 1) {
+    puVar5 = local_48;
+    for (iVar8 = 0; (to = local_8, uVar3 != 0 && (iVar8 < 0x40)); iVar8 = iVar8 + 1) {
       local_8 = local_8 + 1;
-      uVar4 = eeprom_write_byte(pcVar2,*pcVar6);
-      pcVar6 = pcVar6 + 1;
+      uVar3 = eeprom_write_byte(to,*puVar5);
+      puVar5 = puVar5 + 1;
     }
   }
   else {
-    uVar4 = eeprom_write(&nv_records + (uint32_t)nv_slot * 0x40,local_48,0x40);
+    uVar3 = eeprom_write(&nv_records + (uint32_t)nv_slot * 0x40,local_48,0x40);
   }
-  return uVar4;
+  return uVar3;
 }
 
 
@@ -43950,7 +43980,7 @@ LAB_0001785e:
     pcVar5 = pcVar5 + 1;
   } while (cVar1 != 0);
   local_24 = identification_checksum(&local_24);
-  written = eeprom_write((char *)&eeprom_identification,(char *)&local_24,0x20);
+  written = eeprom_write(&eeprom_identification,&local_24,0x20);
   return written;
 }
 
@@ -44001,15 +44031,16 @@ void log_clear(void)
 {
   uint8_t valid;
   int32_t iVar2;
-  char local_6 [2];
+  uint8_t local_6;
+  uint8_t local_5;
   
-  local_6[0] = 0;
-  local_6[1] = 0;
+  local_6 = 0;
+  local_5 = 0;
   iVar2 = 0;
   do {
     valid = reset_record_valid((uint8_t)iVar2);
     if (valid != 0) {
-      eeprom_write((char *)&eeprom_reset_records[iVar2].checksum,local_6,2);
+      eeprom_write(&eeprom_reset_records[iVar2].checksum,&local_6,2);
     }
     iVar2 = iVar2 + 1;
   } while (iVar2 < 0x20);
@@ -44061,10 +44092,10 @@ void reset_record_count(void)
 
 /* 000179d8 */
 
-/* one of 32 log entries as "Log %03d:%04d%02d%02d.%02d:%02d:%02d", or "Unused" (the z3801a-3543's
-   0x31f40: changed 0.780, by similar; 8 images so) */
+/* a reset record's text and heading
+   read */
 
-uint32_t log_entry_text(int32_t param_1,char *param_2,char *param_3)
+uint32_t log_entry_text(int32_t number,char *text,char *heading)
 
 {
   time_of_day tVar1;
@@ -44075,39 +44106,39 @@ uint32_t log_entry_text(int32_t param_1,char *param_2,char *param_3)
   char *pcVar6;
   
   uVar5 = 0;
-  if (param_1 < 0x20) {
-    if (-1 < param_1) goto LAB_00017a00;
-    param_1 = 0;
+  if (number < 0x20) {
+    if (-1 < number) goto LAB_00017a00;
+    number = 0;
   }
   else {
-    param_1 = 0x1f;
+    number = 0x1f;
   }
   uVar5 = 1;
 LAB_00017a00:
-  valid = reset_record_valid((uint8_t)param_1);
+  valid = reset_record_valid((uint8_t)number);
   if (valid == 0) {
     uVar5 = 1;
-    if (param_2 != (char *)0x0) {
-      *param_2 = 0;
+    if (text != (char *)0x0) {
+      *text = 0;
     }
-    if (param_3 != (char *)0x0) {
-      sprintf(param_3,"Log %03d is unused",param_1);
+    if (heading != (char *)0x0) {
+      sprintf(heading,"Log %03d is unused",number);
     }
   }
   else {
-    if (param_2 != (char *)0x0) {
-      pcVar6 = eeprom_reset_records[param_1].text;
+    if (text != (char *)0x0) {
+      pcVar6 = eeprom_reset_records[number].text;
       do {
         cVar3 = *pcVar6;
-        *param_2 = cVar3;
+        *text = cVar3;
         pcVar6 = pcVar6 + 1;
-        param_2 = param_2 + 1;
+        text = text + 1;
       } while (cVar3 != 0);
     }
-    uVar2 = eeprom_reset_records[param_1].date;
-    tVar1 = eeprom_reset_records[param_1].time;
-    if (param_3 != (char *)0x0) {
-      sprintf(param_3,"Log %03d of %02d/%02d/%04d %02d:%02d:%02d",param_1,uVar2 >> 8 & 0xff,
+    uVar2 = eeprom_reset_records[number].date;
+    tVar1 = eeprom_reset_records[number].time;
+    if (heading != (char *)0x0) {
+      sprintf(heading,"Log %03d of %02d/%02d/%04d %02d:%02d:%02d",number,uVar2 >> 8 & 0xff,
               uVar2 & 0xff,uVar2 >> 0x10,(uint32_t)__ghidra_aggregate_bits(tVar1) >> 0x10 & 0xff,(uint32_t)__ghidra_aggregate_bits(tVar1) >> 8 & 0xff,
               (uint32_t)__ghidra_aggregate_bits(tVar1) & 0xff);
     }
@@ -44125,7 +44156,7 @@ uint32_t reset_record_write(uint32_t date,time_of_day time,char *text)
 
 {
   uint32_t count;
-  char written;
+  uint8_t written;
   uint8_t local_62 [2];
   reset_record local_60;
   
@@ -44136,7 +44167,7 @@ uint32_t reset_record_write(uint32_t date,time_of_day time,char *text)
     strncpy(local_60.text,text,0x50);
     local_60.checksum = reset_record_checksum(&local_60);
     local_60.sequence = eeprom_reset_records[count & 0xff].sequence + 1;
-    written = eeprom_write((char *)(eeprom_reset_records + (count & 0xff)),(char *)&local_60,0x5c);
+    written = eeprom_write(eeprom_reset_records + (count & 0xff),&local_60,0x5c);
     if (written != 0) {
       log_entry_count = log_entry_count + 1;
       return 0;
@@ -44183,10 +44214,10 @@ void counter_configuration_reset(interpolator_calibration_58501a *state)
 
 /* 00040080 */
 
-/* pulses the FPGA bits for a measurement and returns interpolator_read (the z3801a-3543's 0x40030:
-   changed 1.000, by fuzzy; 7 images so) */
+/* a reading of a reference
+   read */
 
-uint8_t interpolator_measure(interpolator_reference reference)
+uint8_t interpolator_measure(uint8_t reference)
 
 {
   uint8_t reading;
@@ -44214,7 +44245,7 @@ uint8_t interpolator_measure_low(char_slot dac)
   uint8_t reading;
   
   hdac_set(dac.value,2);
-  reading = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+  reading = interpolator_measure(0);
   return reading;
 }
 
@@ -44231,7 +44262,7 @@ uint8_t interpolator_measure_high(char_slot dac)
   uint8_t reading;
   
   hdac_set(dac.value,3);
-  reading = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
+  reading = interpolator_measure(1);
   return reading;
 }
 
@@ -44402,9 +44433,9 @@ uint8_t interpolator_calibrate(interpolator_calibration_58501a *state)
   }
   hdac_set(state->hdac_2,2);
   hdac_set(state->hdac_3,3);
-  uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+  uVar2 = interpolator_measure(0);
   state->reading_low = uVar2;
-  uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
+  uVar2 = interpolator_measure(1);
   state->reading_high = uVar2;
   bVar1 = state->reading_low;
   iVar3 = (uint32_t)uVar2 - (uint32_t)bVar1;
@@ -44413,20 +44444,20 @@ uint8_t interpolator_calibrate(interpolator_calibration_58501a *state)
       uVar2 = dac_search_bisect(state->hdac_3,0,0x3f,0xc9,0xe1,interpolator_measure_high);
       state->hdac_3 = uVar2;
     }
-    uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+    uVar2 = interpolator_measure(0);
     state->reading_low = uVar2;
     if ((uVar2 == 0) || (0x19 < uVar2)) {
       uVar2 = dac_search_bisect(state->hdac_2,0,0x3f,1,0x19,interpolator_measure_low);
       state->hdac_2 = uVar2;
     }
-    uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+    uVar2 = interpolator_measure(0);
     state->reading_low = uVar2;
     uVar2 = dac_search_step(state->hdac_3,0,0x3f,state->reading_low - 0x3c,state->reading_low - 0x34
                             ,interpolator_measure_high);
     state->hdac_3 = uVar2;
-    uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
+    uVar2 = interpolator_measure(1);
     state->reading_high = uVar2;
-    uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+    uVar2 = interpolator_measure(0);
     state->reading_low = uVar2;
     cVar4 = 0x14;
     while (cVar4 != 0) {
@@ -44438,9 +44469,9 @@ uint8_t interpolator_calibrate(interpolator_calibration_58501a *state)
         uVar2 = dac_search_step(state->hdac_3,0,0x3f,0xc9,0xe1,interpolator_measure_high);
         state->hdac_3 = uVar2;
       }
-      uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
+      uVar2 = interpolator_measure(1);
       state->reading_high = uVar2;
-      uVar2 = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+      uVar2 = interpolator_measure(0);
       state->reading_low = uVar2;
       iVar3 = (uint32_t)state->reading_high - (uint32_t)uVar2;
       if (iVar3 == 200) {
@@ -44484,9 +44515,9 @@ void interpolator_sample(interpolator_calibration_58501a *state)
   }
   hdac_set(state->hdac_2,2);
   hdac_set(state->hdac_3,3);
-  reading = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+  reading = interpolator_measure(0);
   state->reading_low = reading;
-  reading = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
+  reading = interpolator_measure(1);
   state->reading_high = reading;
   return;
 }
@@ -44532,8 +44563,8 @@ void counter_calibrate(interval_reading_fields *reading,counter_configuration_58
 
 /* 00040542 */
 
-/* calibrates the interpolator, up to 20 tries, and verifies it; a byte in D0 (0x406be) (the
-   z3801a-3543's 0x40670: changed 0.846, by similar; 7 images so) */
+/* up to 20 calibrations
+   read */
 
 uint8_t interpolator_selftest_calibrate(void)
 
@@ -44549,7 +44580,7 @@ uint8_t interpolator_selftest_calibrate(void)
     iVar2 = iVar2 + 1;
     if (calibrated != 0) break;
   } while (iVar2 < 0x14);
-  DAT_001007c2 = (char)iVar2;
+  interpolator_tries = (uint8_t)iVar2;
   return calibrated;
 }
 
@@ -44572,9 +44603,8 @@ void interpolator_selftest(void)
 
 /* 00040596 */
 
-/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
-/* samples the interpolator with its calibrated DACs and keeps both ends' readings; self-test 13,
-   selftest_interpolator_sample (the z3801a-3543's 0x406e2: changed 1.000, by fuzzy; 7 images so) */
+/* test 13
+   read */
 
 void interpolator_sample_test(void)
 
@@ -44589,8 +44619,8 @@ void interpolator_sample_test(void)
   }
   interpolator_sample(&local_e);
   interpolator_failure = 0;
-  _DAT_001007c4 = (uint16_t)local_e.reading_low;
-  _DAT_001007c6 = (uint16_t)local_e.reading_high;
+  interpolator_low = (uint16_t)local_e.reading_low;
+  interpolator_high = (uint16_t)local_e.reading_high;
   return;
 }
 
@@ -45834,7 +45864,7 @@ LAB_00041b28:
   }
   if ((pVar3 == PLL_STAGE_RESULT_DONE) && (gps.tracking != 0)) {
     date = oncore_date_pack(gps.status.date);
-    clock_set(gps.status.time,date);
+    clock_set((uint32_t)__ghidra_aggregate_bits(gps.status.time),date);
   }
   return pVar3;
 }
@@ -46762,7 +46792,7 @@ uint8_t loop_powerup(char again)
         DAT_0010137e = 0;
         if (gps.tracking != 0) {
           date = oncore_date_pack(gps.status.date);
-          clock_set(gps.status.time,date);
+          clock_set((uint32_t)__ghidra_aggregate_bits(gps.status.time),date);
         }
       }
       else if (result == PLL_STAGE_RESULT_FAILED) {
@@ -46927,8 +46957,8 @@ void leap_done_save(void)
 
 /* 00043048 */
 
-/* writes the status flags to the latch at 0x300000, which the self-test walks a bit through: the
-   front-panel lamps (the z3801a-3543's 0x464a8: changed 0.800, by similar; 2 images so) */
+/* the lamps, by front's flags and the loop's stage
+   read */
 
 uint8_t leds_update(void)
 
@@ -47415,6 +47445,7 @@ switchD_00043708_caseD_43716:
 
 /* 00043846 */
 
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 /* maps the pending GPS command code at 0x10256c to an Oncore command and sends it (the
    z3801a-3543's 0x47074: relocated; 8 images so) */
 
@@ -47426,126 +47457,126 @@ void gps_command_send(void)
   char code;
   char query;
   int32_t local_14;
-  int32_t local_10;
-  int32_t local_c;
-  int32_t local_8;
+  uint32_t local_10;
+  uint32_t local_c;
+  uint32_t local_8;
   
   bVar1 = true;
   query = 0;
-  if (GPS_CONSOLE_QUERY < gps_command.code) goto switchD_00043870_caseD_0;
-  code = (char)gps_command.request;
+  if (0x20 < gps_command) goto switchD_00043870_caseD_0;
+  code = (char)_DAT_00101504;
                     /* WARNING: Switch is manually overridden */
-  switch(gps_command.code) {
-  case GPS_CONSOLE_PRINT_STATUS:
+  switch(gps_command) {
+  case 1:
     code = '.';
     break;
-  case GPS_CONSOLE_STATUS_RATE:
+  case 2:
     code = 0x1e;
     break;
-  case GPS_CONSOLE_TIME:
+  case 3:
     code = 0;
     break;
-  case GPS_CONSOLE_DATE:
+  case 4:
     code = 2;
     break;
-  case GPS_CONSOLE_HOLD_POSITION:
+  case 5:
     code = 0x12;
     break;
-  case GPS_CONSOLE_POSITION_HOLD:
+  case 6:
     code = 0x13;
     break;
-  case GPS_CONSOLE_STATUS_INTERVAL:
-    gps_status_print_interval = (uint8_t)gps_command.arguments[0];
-  case GPS_CONSOLE_NONE:
+  case 7:
+    gps_status_print_interval = (uint8_t)gps_command_argument;
+  case 0:
 switchD_00043870_caseD_0:
     bVar1 = false;
     code = in_D1b;
     break;
-  case GPS_CONSOLE_MASK_ANGLE:
+  case 8:
     code = 6;
     break;
-  case GPS_CONSOLE_MASK_ANGLE_QUERY:
+  case 9:
     code = 6;
     query = 1;
     break;
-  case GPS_CONSOLE_HOLD_POSITION_QUERY:
+  case 10:
     code = 0x12;
     query = 1;
     break;
-  case GPS_CONSOLE_CABLE_DELAY:
+  case 0xb:
     code = 0x19;
     break;
-  case GPS_CONSOLE_CABLE_DELAY_QUERY:
+  case 0xc:
     code = 0x19;
     query = 1;
     break;
-  case GPS_CONSOLE_VISIBILITY_RATE:
+  case 0xd:
     code = 0x1f;
     break;
-  case GPS_CONSOLE_DOP_RATE:
+  case 0xe:
     code = ' ';
     break;
-  case GPS_CONSOLE_PRINT_VISIBILITY:
+  case 0xf:
     code = '/';
     break;
-  case GPS_CONSOLE_PRINT_BEST_COMBINATIONS:
+  case 0x10:
     code = '1';
     break;
-  case GPS_CONSOLE_EXTENSION_RATE:
+  case 0x11:
     code = '&';
     break;
-  case GPS_CONSOLE_PRINT_EXTENSION:
+  case 0x12:
     code = '0';
     break;
-  case GPS_CONSOLE_PRINT_ID:
+  case 0x13:
     code = '2';
     break;
-  case GPS_CONSOLE_PRINT_PPS:
+  case 0x14:
     code = '3';
     break;
-  case GPS_CONSOLE_PRINT_TIME_RAIM:
+  case 0x15:
     code = '6';
     break;
-  case GPS_CONSOLE_AVERAGE:
+  case 0x16:
     code = '7';
     break;
-  case GPS_CONSOLE_CLEAR_AVERAGE:
+  case 0x17:
     code = '8';
     break;
-  case GPS_CONSOLE_INIT:
+  case 0x18:
     code = ';';
     break;
-  case GPS_CONSOLE_MASTER_RESET:
+  case 0x19:
     code = ':';
     break;
-  case GPS_CONSOLE_SELFTEST:
+  case 0x1a:
     code = '<';
     break;
-  case GPS_CONSOLE_QUERY_ALL:
+  case 0x1b:
     code = '>';
     break;
-  case GPS_CONSOLE_QUIET_STATUS:
+  case 0x1c:
     code = '=';
     break;
-  case GPS_CONSOLE_PRINT_AVERAGE:
+  case 0x1d:
     code = '5';
     break;
-  case GPS_CONSOLE_PRINT_INSTRUMENT_STATE:
+  case 0x1e:
     code = '4';
     break;
-  case GPS_CONSOLE_CHANGE:
+  case 0x1f:
     break;
-  case GPS_CONSOLE_QUERY:
+  case 0x20:
     query = 1;
   }
   if (bVar1) {
-    local_14 = gps_command.arguments[0];
-    local_10 = gps_command.arguments[1];
-    local_c = gps_command.arguments[2];
-    local_8 = gps_command.arguments[3];
+    local_14 = gps_command_argument;
+    local_10 = DAT_001014f8;
+    local_c = DAT_001014fc;
+    local_8 = DAT_00101500;
     gpsx_send(code,query,&local_14,2);
   }
-  gps_command.code = GPS_CONSOLE_NONE;
+  gps_command = 0;
   return;
 }
 
@@ -47930,7 +47961,7 @@ LAB_00043ed0:
       loop_messages_received = loop_messages_received + 1;
     }
     gps_init_sequence();
-    if ((gps_command.code != GPS_CONSOLE_NONE) && (gps_ack_awaited == GPS_ACK_NONE)) {
+    if ((gps_command != 0) && (gps_ack_awaited == GPS_ACK_NONE)) {
       gps_command_send();
     }
     if (settings_request_outstanding == 0) {
@@ -47986,10 +48017,10 @@ void running_average_update(int32_t value,double *average,uint32_t count)
 
 /* 00044450 */
 
-/* mas into degrees (/ 3600000), minutes (/ 60000) and seconds (the rest / 1000.0); the position
-   queries (the z3801a-3543's 0x47df0: changed 0.909, by similar; 8 images so) */
+/* an angle's degrees, minutes and seconds
+   read */
 
-void mas_to_dms(int32_t param_1,uint16_t *param_2,uint8_t *param_3,float *param_4)
+void mas_to_dms(int32_t mas,uint16_t *degrees,uint8_t *minutes,float *seconds)
 
 {
   int32_t magnitude;
@@ -47999,48 +48030,47 @@ void mas_to_dms(int32_t param_1,uint16_t *param_2,uint8_t *param_3,float *param_
   int32_t iVar5;
   
   iVar5 = 3600000;
-  magnitude = labs(param_1);
+  magnitude = labs(mas);
   quotient_remainder = div(magnitude,iVar5);
-  *param_2 = (int16_t)((uint6)quotient_remainder >> 0x20);
+  *degrees = (uint16_t)((uint6)quotient_remainder >> 0x20);
   uVar4 = div((int32_t)quotient_remainder,60000);
-  *param_3 = (char)((uint5)uVar4 >> 0x20);
+  *minutes = (uint8_t)((uint5)uVar4 >> 0x20);
   fVar2 = integer_to_float((int32_t)uVar4);
   fVar2 = float_divide(fVar2,1000.0);
-  *param_4 = fVar2;
+  *seconds = fVar2;
   return;
 }
 
 
 /* 000444c6 */
 
-/* degrees, minutes and seconds as milliarcseconds (the z3801a-3543's 0x47e6e: changed 0.873, by
-   similar; 8 images so; its prototype names a type not the Z3801A's, left out) */
+/* and back
+   read */
 
-void dms_to_mas(int32_t *param_1,uint16_t param_2,uint8_t param_3,float param_4)
+void dms_to_mas(int32_t *mas,uint16_t degrees,uint8_t minutes,float seconds)
 
 {
   int32_t iVar1;
   double dVar2;
   double a;
   
-  dVar2 = float_to_double(param_4);
+  dVar2 = float_to_double(seconds);
   dVar2 = fabs(dVar2);
   dVar2 = double_multiply(1000.0,dVar2);
-  a = integer_to_double((uint32_t)param_3 * 60000 + (uint32_t)param_2 * 3600000);
+  a = integer_to_double((uint32_t)minutes * 60000 + (uint32_t)degrees * 3600000);
   dVar2 = double_add(a,dVar2);
   iVar1 = double_to_integer(dVar2);
-  *param_1 = iVar1;
+  *mas = iVar1;
   return;
 }
 
 
 /* 0004452e */
 
-/* formats an angle as degrees, minutes and seconds to 0.1 microseconds (the z3801a-3543's 0x47f74:
-   relocated; 8 images so; its prototype names a type not the Z3801A's, left out)
-   "%c%4d:%02d:%06.7f" */
+/* an angle in mas as degrees, minutes and seconds
+   read */
 
-void format_dms_precise(char *param_1,char param_2)
+void format_dms_precise(char *text,double angle,uint8_t latitude)
 
 {
   int32_t iVar1;
@@ -48048,35 +48078,33 @@ void format_dms_precise(char *param_1,char param_2)
   uint32_t uVar2;
   uint32_t uVar3;
   double dVar4;
-  uint32_t in_stack_00000008;
-  uint32_t in_stack_0000000c;
   
-  iVar1 = double_compare(0.0,__ghidra_as(double, CONCAT44(in_stack_00000008,in_stack_0000000c)));
+  iVar1 = double_compare(0.0,angle);
   if (iVar1 < 0) {
-    if (param_2 == 0) {
+    if (latitude == 0) {
       param2 = 'W';
     }
     else {
       param2 = 'S';
     }
-    in_stack_00000008 = in_stack_00000008 ^ 0x80000000;
+    angle = -angle;
   }
-  else if (param_2 == 0) {
+  else if (latitude == 0) {
     param2 = 'E';
   }
   else {
     param2 = 'N';
   }
-  dVar4 = double_divide_reversed_pointer(3600000.0,(double *)&stack0x00000008);
+  dVar4 = double_divide_reversed_pointer(3600000.0,&angle);
   uVar2 = double_to_unsigned(dVar4);
   dVar4 = integer_to_double((uVar2 & 0xff) * 3600000);
-  double_subtract_in_place((double *)&stack0x00000008,dVar4);
-  dVar4 = double_divide_reversed_pointer(60000.0,(double *)&stack0x00000008);
+  double_subtract_in_place(&angle,dVar4);
+  dVar4 = double_divide_reversed_pointer(60000.0,&angle);
   uVar3 = double_to_unsigned(dVar4);
   dVar4 = integer_to_double((uVar3 & 0xff) * 60000);
-  double_subtract_in_place((double *)&stack0x00000008,dVar4);
-  dVar4 = double_divide_reversed_pointer(1000.0,(double *)&stack0x00000008);
-  debug_sprintf(param_1,"%c%4d:%02d:%06.7f",param2,uVar2 & 0xff,uVar3 & 0xff,dVar4);
+  double_subtract_in_place(&angle,dVar4);
+  dVar4 = double_divide_reversed_pointer(1000.0,&angle);
+  debug_sprintf(text,"%c%4d:%02d:%06.7f",param2,uVar2 & 0xff,uVar3 & 0xff,dVar4);
   return;
 }
 
@@ -48460,9 +48488,8 @@ void gps_print_instrument_state(void)
 
 /* 00044e0c */
 
-/* pr_avg's request, 0x3a; AVG LAT, LON, HGT (the z3801a-3543's 0x48e5e: changed 0.974, by similar;
-   8 images so)
-   structures.md */
+/* the position's average
+   read */
 
 void gps_print_average(void)
 
@@ -48476,10 +48503,16 @@ void gps_print_average(void)
   bVar2 = 0;
   psos_pause(1);
   console_write("\r\n");
-  format_dms_precise(acStack_54,1);
+  format_dms_precise(acStack_54,
+                     __ghidra_as(double, CONCAT62(CONCAT42(__ghidra_piece(uint32_t, gps.average[0], 0),
+                                               (int16_t)((uint32_t)__ghidra_piece(uint32_t, gps.average[0], 4) >> 0x10)),
+                                      (int16_t)__ghidra_piece(int32_t, gps.average[0], 4))),1);
   printf("AVG LAT  %+3.6f = %s\r\n",__ghidra_as(double, CONCAT44(__ghidra_piece(uint32_t, gps.average[0], 0),__ghidra_piece(uint32_t, gps.average[0], 4))),
          acStack_54);
-  format_dms_precise(acStack_54,0);
+  format_dms_precise(acStack_54,
+                     __ghidra_as(double, CONCAT62(CONCAT42(__ghidra_piece(uint32_t, gps.average[1], 0),
+                                               (int16_t)((uint32_t)__ghidra_piece(uint32_t, gps.average[1], 4) >> 0x10)),
+                                      (int16_t)__ghidra_piece(int32_t, gps.average[1], 4))),0);
   printf("AVG LON  %+3.6f = %s\r\n",__ghidra_as(double, CONCAT44(__ghidra_piece(uint32_t, gps.average[1], 0),__ghidra_piece(uint32_t, gps.average[1], 4))),
          acStack_54);
   param1 = double_divide_reversed_pointer(100.0,gps.average + 2);
@@ -50004,8 +50037,8 @@ switchD_00046ed0_caseD_0:
 
 /* 00047044 */
 
-/* a message as text for the log: @@, its ID, the rest in hex, <cr><lf> (the z3801a-3543's 0x4fd88:
-   changed 0.736, by similar; 6 images so) */
+/* a message as text, or why not
+   read */
 
 int32_t gps_message_to_text(uint8_t *message,uint8_t length,char *text)
 
@@ -50093,7 +50126,7 @@ int32_t gps_message_to_text(uint8_t *message,uint8_t length,char *text)
 void psos_config_init(void)
 
 {
-  boot_memcpy((uint8_t *)&DAT_001015a2,(uint8_t *)&PTR_DAT_00047f5e,0x62);
+  boot_memcpy((uint8_t *)&psos_config,(uint8_t *)&PTR_DAT_00047f5e,0x62);
   boot_memcpy(&DAT_00101536,(uint8_t *)io_table_defaults,0x6c);
   return;
 }
@@ -60406,29 +60439,28 @@ int32_t sprintf(char *output,char *format,...)
 
 /* 0004ce7e */
 
-/* copies the engine's output into sprintf's buffer (the z3801a-3543's 0x6085e: changed 0.762, by
-   similar; 8 images so)
-   libc.md */
+/* doprnt's output to a text's end
+   read */
 
-int32_t sprintf_put(char *text,int32_t size,int32_t count,sprintf_output *output)
+int32_t sprintf_put(char *text,int32_t size,int32_t count,char *output)
 
 {
   int32_t iVar1;
-  sprintf_output *psVar2;
+  char *pcVar2;
   
   if (size == 1) {
     do {
-      psVar2 = output;
+      pcVar2 = output;
       iVar1 = count;
-      output = (sprintf_output *)((int32_t)&psVar2->unused + 1);
-    } while (*(char *)&psVar2->unused != 0);
+      output = pcVar2 + 1;
+    } while (*pcVar2 != 0);
     while (0 < iVar1) {
-      *(char *)&psVar2->unused = *text;
+      *pcVar2 = *text;
       iVar1 = iVar1 + -1;
-      psVar2 = (sprintf_output *)((int32_t)&psVar2->unused + 1);
+      pcVar2 = pcVar2 + 1;
       text = text + 1;
     }
-    *(uint8_t *)&psVar2->unused = 0;
+    *pcVar2 = 0;
   }
   else {
     count = 0;

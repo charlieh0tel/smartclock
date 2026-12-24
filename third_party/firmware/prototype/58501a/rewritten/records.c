@@ -4,7 +4,7 @@
 
 extern identification_record_58501a eeprom_identification; /* 0x400020 */
 extern uint8_t eeprom_lifetime[0x40];                      /* 0x400040 */
-extern lifetime_state lifetime;
+extern lifetime_58501a lifetime;
 extern klok_entry* lifetime_event;
 
 enum { EVENT_LIFETIME = 2, SIX_HOURS = 6 << 16, TIME_BITS = 0xffffff };

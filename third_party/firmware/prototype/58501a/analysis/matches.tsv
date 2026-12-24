@@ -10,14 +10,14 @@ address	name	evidence	images	similarity	base	base_address
 0x518	mutex_unlock	identical	8	1.000	z3801a-3543	0x10518
 0x52e	mutex_owner	identical	8	1.000	z3801a-3543	0x1052e
 0x538	idle_count	relocated	8	1.000	z3801a-3543	0x10538
-0x540	clk_do	changed	8	0.980	z3801a-3543	0x10540
+0x540	clk_do	hand				
 0x5f0	leap_event_schedule_gps	hand				
 0x658	klok_cancel	relocated	8	1.000	z3801a-3543	0x10786
 0x6c0	klok_find	hand				
 0x708	klok_entry_state	relocated	8	1.000	z3801a-3543	0x10946
 0x770	klok_task_create	relocated	8	1.000	z3801a-3543	0x109ae
 0x8ac	clock_date_set	hand				
-0x8d6	clock_set	changed	8	0.933	z3801a-3543	0x10b00
+0x8d6	clock_set	hand				
 0x8f6	clock_leap_insert	hand				
 0x90c	clock_leap_delete	hand				
 0x922	klok_task	changed	8	0.917	z3801a-3543	0x10b1e
@@ -49,7 +49,7 @@ address	name	evidence	images	similarity	base	base_address
 0x1188	exception_hook_clear_task	identical	8	1.000	z3801a-3543	0x118f4
 0x1192	exception_hook_get	relocated	8	1.000	z3801a-3543	0x118fe
 0x11b8	primary_default_exception	identical	8	1.000	z3801a-3543	0x11924
-0x11d6	print_exception	changed	8	0.958	z3801a-3543	0x11942
+0x11d6	print_exception	hand				
 0x12b0	exception_name	relocated	6	1.000	z3801a-3543	0x11a2a
 0x12de	m68000_bus_error	relocated	8	1.000	z3801a-3543	0x11a58
 0x12f8	m68000_address_error	relocated	8	1.000	z3801a-3543	0x11a72
@@ -199,7 +199,7 @@ address	name	evidence	images	similarity	base	base_address
 0x4c4c	os_process_report	changed	8	0.872	z3801a-3543	0x16754
 0x4cb8	os_memory_report	changed	8	0.940	z3801a-3543	0x167d6
 0x4d96	task_stack_info	relocated	8	1.000	z3801a-3543	0x168be
-0x4e24	task_stack_report	changed	8	0.969	z3801a-3543	0x1694c
+0x4e24	task_stack_report	hand				
 0x5040	psos_debug_output	relocated	8	1.000	z3801a-3543	0x16b62
 0x509c	tick_account	relocated	8	1.000	z3801a-3543	0x16bbe
 0x50cc	task_count_tick	relocated	8	1.000	z3801a-3543	0x16bee
@@ -253,25 +253,26 @@ address	name	evidence	images	similarity	base	base_address
 0x5916	rom_lane_checksum	identical	8	1.000	z3801a-3543	0x17458
 0x5972	selftest_run_all	relocated	8	1.000	z3801a-3543	0x174b4
 0x5992	selftest_run_all_counted	relocated	8	1.000	z3801a-3543	0x174d4
-0x59c0	selftest_summary	changed	8	0.904	z3801a-3543	0x17502
+0x59c0	selftest_summary	hand				
+0x5a42	selftest_every	hand				
 0x5a90	selftest_all	hand				
-0x5ac2	selftest_interpolator	relocated	7	1.000	z3801a-3543	0x175e8
-0x5b28	selftest_qspi	changed	8	1.000	z3801a-3543	0x1789e
-0x5bd0	selftest_ram	relocated	8	1.000	z3801a-3543	0x176b4
-0x5cba	selftest_cpu	relocated	8	1.000	z3801a-3543	0x1779e
-0x5d3a	selftest_eeprom	relocated	8	1.000	z3801a-3543	0x1781e
-0x5dba	selftest_uart	changed	2	0.769	z3801a-3543	0x179c6
+0x5ac2	selftest_interpolator	hand				
+0x5b28	selftest_rom	hand				
+0x5bd0	selftest_ram	hand				
+0x5cba	selftest_cpu	hand				
+0x5d3a	selftest_eeprom	hand				
+0x5dba	selftest_qspi	hand				
 0x5e4e	selftest_fpga_count	hand				
-0x5ece	selftest_lamps	relocated	8	1.000	z3801a-3543	0x179ac
-0x5ee8	selftest_internal_reference	relocated	7	1.000	z3801a-3543	0x1764e
-0x5f4e	selftest_fpga	relocated	7	1.000	z3801a-3543	0x17946
-0x5fb4	selftest_power	relocated	2	1.000	z3801a-3543	0x17c34
+0x5ece	selftest_lamps	hand				
+0x5ee8	selftest_uart	hand				
+0x5f4e	selftest_gps	hand				
+0x5fb4	selftest_power	hand				
 0x6048	selftest_interpolator_only	hand				
-0x6058	selftest_interpolator_calibration	relocated	5	1.000	58503a-3704	0x18114
-0x61ee	selftest_abort_clear	hand				
-0x61f6	selftest_begin	relocated	8	1.000	z3801a-3543	0x17fcc
+0x6058	selftest_interpolator_sample	hand				
+0x61ee	selftest_begin	hand				
+0x61f6	selftest_end	hand				
 0x61fe	selftest_may_report	relocated	8	1.000	z3801a-3543	0x17fdc
-0x6216	selftest_execute	changed	8	0.947	z3801a-3543	0x17ff4
+0x6216	selftest_execute	hand				
 0x6250	debug_is_enabled	relocated	8	1.000	z3801a-3543	0x1803c
 0x6258	selftest_report_fail	relocated	8	1.000	z3801a-3543	0x18044
 0x62b2	format_binary	identical	8	1.000	z3801a-3543	0x1809e
@@ -286,7 +287,7 @@ address	name	evidence	images	similarity	base	base_address
 0x65c4	qspi_tests_run	hand				
 0x65f4	selftest_all_run	hand				
 0x65fc	selftest_run	hand				
-0x67bc	lamp_test	changed	3	0.958	z3801a-3543	0x181f6
+0x67bc	lamp_test	hand				
 0x6808	uart_test	hand				
 0x6810	gps_test	hand				
 0x6812	supplies_test	relocated	2	1.000	z3801a-3543	0x1824e
@@ -535,7 +536,7 @@ address	name	evidence	images	similarity	base	base_address
 0x92ea	diag_print_bc	relocated	8	1.000	z3801a-3543	0x1b234
 0x92f4	diag_print_ext_msg	relocated	8	1.000	z3801a-3543	0x1b23e
 0x92fe	diag_abr_stat	relocated	8	1.000	z3801a-3543	0x1b248
-0x9310	diag_avg	changed	8	1.000	z3801a-3543	0x1b25a
+0x9310	diag_avg	hand				
 0x9322	diag_master_reset	relocated	8	1.000	z3801a-3543	0x1b26c
 0x932c	diag_quiet_status	relocated	8	1.000	z3801a-3543	0x1b276
 0x9336	diag_gps_query_all	relocated	8	1.000	z3801a-3543	0x1b280
@@ -587,7 +588,7 @@ address	name	evidence	images	similarity	base	base_address
 0x9b64	diag_dmes_root	relocated	8	1.000	z3801a-3543	0x1bb48
 0x9b6e	diag_dmes_scpi	relocated	8	1.000	z3801a-3543	0x1bb52
 0x9b78	diag_dmes_spoo	relocated	8	1.000	z3801a-3543	0x1bb5c
-0x9b82	diag_dmes_all	changed	8	0.889	z3801a-3543	0x1bb70
+0x9b82	diag_dmes_all	hand				
 0x9b9e	diag_wr_eeprom	relocated	8	1.000	z3801a-3543	0x1bb8c
 0x9bb8	diag_clear_nv	relocated	8	1.000	z3801a-3543	0x1bba6
 0x9bc0	diag_debug_out	word				
@@ -599,7 +600,7 @@ address	name	evidence	images	similarity	base	base_address
 0xae08	duartb_echo_none	hand				
 0xae0a	gp_port_select	identical	2	1.000	z3801a-3543	0x1d27a
 0xae2c	duartb_mode_from_settings	relocated	2	1.000	z3801a-3543	0x1d29c
-0xaeca	duartb_baud_from_settings	changed	5	0.933	z3801a-3543	0x1d33a
+0xaeca	duartb_baud_from_settings	hand				
 0xaf20	duartb_putc_polled	identical	5	1.000	z3801a-3543	0x1d388
 0xaf5a	drtb_puts	relocated	4	1.000	z3801a-3543	0x1d3c2
 0xafea	drtb_getc	hand				
@@ -626,7 +627,7 @@ address	name	evidence	images	similarity	base	base_address
 0xba26	console_port_select	hand				
 0xba64	console_switches_poll	hand				
 0xbb3a	duart_output_bit_set	hand				
-0xbb84	drta_send_message	changed	7	0.933	z3801a-3543	0x1de92
+0xbb84	drta_send_message	hand				
 0xbc0e	duarta_rx_pending	relocated	7	1.000	z3801a-3543	0x1df2a
 0xbc24	drta_get_byte	relocated	7	1.000	z3801a-3543	0x1df40
 0xbe6c	program_fatal	hand				
@@ -677,7 +678,7 @@ address	name	evidence	images	similarity	base	base_address
 0xedbc	debug_message	relocated	8	1.000	z3801a-3543	0x21c0e
 0xede2	fpga_setup	changed	8	0.880	z3801a-3543	0x21c34
 0xee0a	fpga_mask_set	hand				
-0xee46	fpga_program	changed	8	0.981	z3801a-3543	0x21c68
+0xee46	fpga_program	hand				
 0xf056	fpga_verify_first	relocated	7	1.000	z3801a-3543	0x21e8a
 0xf394	fpga_verify_odd	relocated	7	1.000	z3801a-3543	0x221c8
 0xf5ca	fpga_verify_even	relocated	7	1.000	z3801a-3543	0x223fe
@@ -686,13 +687,13 @@ address	name	evidence	images	similarity	base	base_address
 0xfcca	adc_monitors_clear	hand				
 0xfcfa	monitor_average_add	relocated	2	1.000	z3801a-3543	0x22b1e
 0xfd64	monitor_out_of_range	relocated	2	1.000	z3801a-3543	0x22bec
-0xfdbc	hmon_check_supplies	changed	2	0.743	z3801a-3543	0x22c44
+0xfdbc	hmon_check_supplies	hand				
 0x10026	adc_average	relocated	2	1.000	z3801a-3543	0x22fd2
 0x100ce	oven_warmed_up	relocated	2	1.000	z3801a-3543	0x230b8
 0x100f6	efc_write_dithered	relocated	5	1.000	z3801a-3543	0x230e0
 0x10148	efc_clamp	hand				
 0x1017e	efc_monitor_clear	hand				
-0x1018c	hmon_check_efc	changed	5	0.814	z3801a-3543	0x231b4
+0x1018c	hmon_check_efc	hand				
 0x101ee	watchdog_report	relocated	6	1.000	z3801a-3543	0x2323e
 0x102a0	log_reset_cause	hand				
 0x103e6	hmon_task	hand				
@@ -781,7 +782,7 @@ address	name	evidence	images	similarity	base	base_address
 0x13c90	error_queue_pop	relocated	8	1.000	z3801a-3543	0x27562
 0x13d04	error_queue_destroy	relocated	8	1.000	z3801a-3543	0x275d6
 0x13e8c	error_message_lookup	relocated	8	1.000	z3801a-3543	0x277b2
-0x14874	scpi_interpret	relocated	8	1.000	z3801a-3543	0x2819a
+0x14874	scpi_interpret	hand				
 0x14be0	scpi_call_handler	relocated	8	1.000	z3801a-3543	0x28506
 0x14c2e	scpi_format_response	changed	8	0.906	z3801a-3543	0x28554
 0x14c86	arena_alloc	identical	8	1.000	z3801a-3543	0x285c4
@@ -793,7 +794,7 @@ address	name	evidence	images	similarity	base	base_address
 0x14cf6	arena_init	identical	8	1.000	z3801a-3543	0x28634
 0x14d22	scpi_long_resolve_bound	identical	8	1.000	z3801a-3543	0x28688
 0x14d8a	scpi_numeric_set	hand				
-0x14e0c	scpi_prompt	changed	2	1.000	z3801a-3543	0x289d2
+0x14e0c	scpi_prompt	hand				
 0x14e40	scpi_session_init	changed	2	0.923	z3801a-3543	0x28a06
 0x14e7c	console_port_get	hand				
 0x14e84	console_port_open	hand				
@@ -808,7 +809,7 @@ address	name	evidence	images	similarity	base	base_address
 0x14fd0	status_sre_set	relocated	8	1.000	z3801a-3543	0x28c3a
 0x14fe2	status_sre_get	relocated	8	1.000	z3801a-3543	0x28c4c
 0x14fea	status_byte_get	relocated	8	1.000	z3801a-3543	0x28c54
-0x14ff2	port_update_rqs	changed	6	0.837	z3815a-4010	0x3c80e
+0x14ff2	port_update_rqs	hand				
 0x15088	send_x_retry	relocated	8	1.000	z3801a-3543	0x28d1a
 0x150b0	request_and_wait	relocated	8	1.000	z3801a-3543	0x28d42
 0x150f4	pllc_request_a	hand				
@@ -820,7 +821,7 @@ address	name	evidence	images	similarity	base	base_address
 0x15216	scpi_task_run	changed	6	0.727	58503a-3704	0x293c2
 0x152d2	status_report	hand				
 0x15314	status_clear	hand				
-0x15326	status_report_from	changed	3	0.857	z3801a-3543	0x2adc4
+0x15326	status_enable_mask	hand				
 0x15362	status_init	hand				
 0x15588	scpi_set_common_CLS	changed	8	0.897	z3801a-3543	0x29050
 0x155bc	scpi_set_common_ESE	path				
@@ -878,9 +879,9 @@ address	name	evidence	images	similarity	base	base_address
 0x160b6	eeprom_init	relocated	8	1.000	z3801a-3543	0x2fd98
 0x16154	eeprom_lock	relocated	8	1.000	z3801a-3543	0x2fe36
 0x16204	eeprom_unlock	relocated	8	1.000	z3801a-3543	0x2fee6
-0x162ce	eeprom_write_byte	changed	8	0.892	z3801a-3543	0x2ffb0
+0x162ce	eeprom_write_byte	hand				
 0x16328	eeprom_write_page	relocated	8	1.000	z3801a-3543	0x30026
-0x163d4	eeprom_write	changed	8	0.954	z3801a-3543	0x300d2
+0x163d4	eeprom_write	hand				
 0x164f8	log_page_checksum	identical	8	1.000	z3801a-3543	0x30202
 0x16522	log_page_write	changed	8	1.000	z3801a-3543	0x3022c
 0x16598	log_page_read	changed	8	1.000	z3801a-3543	0x302a2
@@ -893,7 +894,7 @@ address	name	evidence	images	similarity	base	base_address
 0x16a0e	log_page_clear	relocated	8	1.000	z3801a-3543	0x309f2
 0x16a24	log_page_free_entry	identical	5	1.000	z3801a-3543	0x30a08
 0x16a4a	log_flush	relocated	5	1.000	z3801a-3543	0x30a2e
-0x16a96	log_append	changed	4	0.896	z3801a-3543	0x30a7a
+0x16a96	log_append	hand				
 0x16b74	report_clamped	hand				
 0x16b92	float_table_index	relocated	8	1.000	z3801a-3543	0x30e2e
 0x16c04	clamp_float	changed	8	0.875	z3801a-3543	0x30ea0
@@ -930,11 +931,10 @@ address	name	evidence	images	similarity	base	base_address
 0x17924	log_clear	hand				
 0x1798a	log_count	relocated	8	1.000	z3801a-3543	0x31ef2
 0x179b0	reset_record_count	relocated	8	1.000	z3801a-3543	0x31f18
-0x179d8	log_entry_text	changed	8	0.780	z3801a-3543	0x31f40
+0x179d8	log_entry_text	hand				
 0x17ab0	reset_record_write	changed	8	1.000	z3801a-3543	0x3203c
 0x40012	counter_configuration_reset	hand				
-0x40012	counter_configuration_reset	hand				
-0x40080	interpolator_measure	changed	7	1.000	z3801a-3543	0x40030
+0x40080	interpolator_measure	hand				
 0x400ce	interpolator_measure_low	relocated	7	1.000	z3801a-3543	0x4007e
 0x400e6	interpolator_measure_high	relocated	7	1.000	z3801a-3543	0x40096
 0x40100	dac_search_bisect	identical	7	1.000	z3801a-3543	0x400b0
@@ -944,9 +944,9 @@ address	name	evidence	images	similarity	base	base_address
 0x40246	interpolator_calibrate	hand				
 0x40450	interpolator_sample	hand				
 0x404b6	counter_calibrate	hand				
-0x40542	interpolator_selftest_calibrate	changed	7	0.846	z3801a-3543	0x40670
+0x40542	interpolator_selftest_calibrate	hand				
 0x4057c	interpolator_selftest	relocated	7	1.000	z3801a-3543	0x406c8
-0x40596	interpolator_sample_test	changed	7	1.000	z3801a-3543	0x406e2
+0x40596	interpolator_sample_test	hand				
 0x4060a	fpga_write	identical	8	1.000	z3801a-3543	0x40756
 0x4061e	fpga_select_read	hand				
 0x4066e	fpga_bit_test	relocated	8	1.000	z3801a-3543	0x407d4
@@ -1009,7 +1009,7 @@ address	name	evidence	images	similarity	base	base_address
 0x42f66	position_hold_changed	hand				
 0x42f8e	leap_pending_save	hand				
 0x43008	leap_done_save	hand				
-0x43048	leds_update	changed	2	0.800	z3801a-3543	0x464a8
+0x43048	leds_update	hand				
 0x4308e	gps_ack_received	relocated	8	1.000	z3801a-3543	0x465ea
 0x430a4	gpsx_send	hand				
 0x43140	gps_init_sequence	hand				
@@ -1021,15 +1021,15 @@ address	name	evidence	images	similarity	base	base_address
 0x43b12	pll_init	hand				
 0x43b6c	pllp_task	hand				
 0x44400	running_average_update	hand				
-0x44450	mas_to_dms	changed	8	0.909	z3801a-3543	0x47df0
-0x444c6	dms_to_mas	changed	8	0.873	z3801a-3543	0x47e6e
-0x4452e	format_dms_precise	relocated	8	1.000	z3801a-3543	0x47f74
+0x44450	mas_to_dms	hand				
+0x444c6	dms_to_mas	hand				
+0x4452e	format_dms_precise	hand				
 0x4463a	format_angle	relocated	8	1.000	z3801a-3543	0x48080
 0x446e4	gps_print_best_combinations	changed	8	0.910	z3801a-3543	0x481e2
 0x447a2	gps_print_extension	changed	8	0.892	z3801a-3543	0x482be
 0x448fc	enabled_string	relocated	8	1.000	z3801a-3543	0x48922
 0x44938	gps_print_instrument_state	changed	6	0.803	z3801a-3543	0x4895e
-0x44e0c	gps_print_average	changed	8	0.974	z3801a-3543	0x48e5e
+0x44e0c	gps_print_average	hand				
 0x44f1e	gps_print_visibility	changed	8	1.000	z3801a-3543	0x48f6a
 0x44fc6	gps_print_status	relocated	2	1.000	z3801a-3543	0x49012
 0x45182	gps_debug_status	relocated	2	1.000	z3801a-3543	0x491ce
@@ -1074,7 +1074,7 @@ address	name	evidence	images	similarity	base	base_address
 0x46dda	gps_response_decode	hand				
 0x46e52	bytes_equal_n	hand				
 0x46e84	gps_reply_matches	hand				
-0x47044	gps_message_to_text	changed	6	0.736	z3801a-3543	0x4fd88
+0x47044	gps_message_to_text	hand				
 0x47e3a	psos_config_init	relocated	4	1.000	z3801a-3543	0x50ff6
 0x47eac	memory_allocate	relocated	8	1.000	z3801a-3543	0x51068
 0x47ed4	memory_free	relocated	8	1.000	z3801a-3543	0x51090
@@ -1150,7 +1150,7 @@ address	name	evidence	images	similarity	base	base_address
 0x4c09c	next_decimal_digit	identical	8	1.000	z3801a-3543	0x5fa70
 0x4c0d2	doprnt	identical	8	1.000	z3801a-3543	0x5faa6
 0x4ce5c	sprintf	hand				
-0x4ce7e	sprintf_put	changed	8	0.762	z3801a-3543	0x6085e
+0x4ce7e	sprintf_put	hand				
 0x4ceb4	vsprintf	hand				
 0x4ced4	fabs	relocated	8	1.000	z3801a-3543	0x608c4
 0x4cf0c	modf	relocated	8	1.000	z3801a-3543	0x60d2e

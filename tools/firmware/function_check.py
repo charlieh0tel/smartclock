@@ -4516,6 +4516,7 @@ COARSE_CASES_Z3815A = [{**case, PRESETS: {**case[PRESETS], "DAT_0010218b": 0}} f
 # long: SELFTEST_GPS_NO_ANSWER and SELFTEST_GPS_TIMED_OUT, each with an
 # @@Ca bit below, so that a result cut to a word shows.  No generated
 # case runs test 10: their numbers' low bytes are 0, 1, 7 or past 13.
+# The Z3817A 3752's test 10 runs its table's entry 9 (0x28aae).
 SELFTEST_TEST_GPS = 10
 SELFTEST_GPS_CASES = [{0: SELFTEST_TEST_GPS, PRESETS: {"selftest.gps": result}} for result in (0x10001, 0x20001)]
 IMAGE_GIVEN_CASES = {
@@ -4635,6 +4636,7 @@ IMAGE_GIVEN_CASES = {
         "console_port_read": [{PRESETS: {"sci_scpi_input_next": 2, "sci_scpi_input_end": 1}}],
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3817A),
+        "selftest_run": SELFTEST_GPS_CASES,
         "log_event": LOG_EVENT_CASES,
         "holdover": HOLDOVER_CASES_UNSWITCHED,
     },
@@ -4665,6 +4667,7 @@ IMAGE_GIVEN_CASES = {
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
         **validator_cases(0x424FA, 0x43166, 0x4315E),
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_58503B),
+        "selftest_run": SELFTEST_GPS_CASES,
         "log_event": LOG_EVENT_CASES,
         "monitor_query_next": MONITOR_QUERY_CASES_58503B,
         **oven_warm_cases(ADC_OVEN, OVEN_WARM_58503B, OVEN_STEP),
@@ -4684,6 +4687,7 @@ IMAGE_GIVEN_CASES = {
         "console_port_read": console_port_read_line_cases("scpi_input", "duartb.read_errors"),
         **validator_cases(0x34174, 0x34DA4, 0x34D9C),
         "gps_request_build": GPS_REQUEST_BUILD_CASES_Z3805A_1_01_03,
+        "selftest_run": SELFTEST_GPS_CASES,
         "log_event": LOG_EVENT_CASES,
         "holdover": HOLDOVER_CASES_UNSWITCHED,
     },

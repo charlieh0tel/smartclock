@@ -190,11 +190,15 @@ void gps_print_instrument_state(void) {
   /* The ignored PRNs' list, built as one text across four columns of
    * 31 characters and split by a NUL at each column's end, as the
    * image's adjacent buffers are; the columns go on the four lines
-   * after. */
+   * after.  Until then it holds the other lines' texts. */
   static const uint8_t LAST_GPS = 32;
+  /* @@Ar's fix algorithm in its low six bits, and the two option bits
+   * above, each set for an option off. */
+  static const uint8_t FIX_ALGORITHM_MASK = 0x3f;
+  static const uint8_t FIX_AFC_TRACK_OFF = 0x40;
+  static const uint8_t FIX_POSITION_FILTER_OFF = 0x80;
   char ignored[GPS_REPORTS_IGNORED_COLUMNS * GPS_REPORTS_IGNORED_COLUMN_SIZE +
                1];
-  char text[32];
   char other[16];
   const char* name;
   const char* operation;
@@ -219,7 +223,7 @@ void gps_print_instrument_state(void) {
   printf("DATE   %02d/%02d/%04d\r\n", (uint32_t)gps.date.month,
          (uint32_t)gps.date.day, (uint32_t)gps.date.year);
 
-  enabled_string(gps.position_hold, text);
+  enabled_string(gps.position_hold, ignored);
   switch (gps.application_type) {
     case ONCORE_APPLICATION_AIR:
       name = "Air";
@@ -240,43 +244,60 @@ void gps_print_instrument_state(void) {
       name = "?";
       break;
   }
-  printf("\r\nPOS HOLD   %-8s%42sAPPL   %s\r\n", text, "", name);
-  if (gps.fix_algorithm == ONCORE_FIX_ALL_IN_VIEW) {
-    name = "N-in-view";
-  } else if (gps.fix_algorithm == ONCORE_FIX_BEST_FOUR) {
-    name = "Best 4 satellites";
-  } else {
-    name = "?";
+  printf("\r\nPOS HOLD   %-8s%42sAPPL   %s\r\n", ignored, "", name);
+  const uint8_t options = gps.fix_algorithm & ~FIX_ALGORITHM_MASK;
+
+  switch (gps.fix_algorithm & FIX_ALGORITHM_MASK) {
+    case ONCORE_FIX_BEST_FOUR:
+      name = "Best 4 satellites";
+      break;
+    case ONCORE_FIX_ALL_IN_VIEW:
+      libc_copy(ignored, "N-in-view");
+      if ((options & FIX_AFC_TRACK_OFF) != 0) {
+        strcat(ignored, " / AFC Track Off");
+      }
+      if ((options & FIX_POSITION_FILTER_OFF) != 0) {
+        strcat(ignored, " / Pos Filter Off");
+      }
+      name = ignored;
+      break;
+    default:
+      name = "?";
+      break;
   }
-  if (gps.fix_mode == ONCORE_POSITION_FIX) {
-    operation = "Pos Fix";
-  } else if (gps.fix_mode == ONCORE_IDLE) {
-    operation = "Idle";
-  } else {
-    operation = "?";
+  switch (gps.fix_mode) {
+    case ONCORE_IDLE:
+      operation = "Idle";
+      break;
+    case ONCORE_POSITION_FIX:
+      operation = "Pos Fix";
+      break;
+    default:
+      operation = "?";
+      break;
   }
   printf("FIX ALG    %-50sOPER   %s\r\n", name, operation);
 
   console_write("\r\nHold Position _____________________________   ");
   console_write("Initial Position _______________\r\n");
-  format_angle(text, gps.hold_position.latitude, 1);
+  format_angle(ignored, gps.hold_position.latitude, 1);
   format_angle(other, gps.position.latitude, 1);
-  printf("LAT        %s  = %+10d ms   %s  = %+10d ms\r\n", text,
+  printf("LAT        %s  = %+10d ms   %s  = %+10d ms\r\n", ignored,
          gps.hold_position.latitude, other, gps.position.latitude);
-  format_angle(text, gps.hold_position.longitude, 0);
+  format_angle(ignored, gps.hold_position.longitude, 0);
   format_angle(other, gps.position.longitude, 0);
-  printf("LON        %s  = %+10d ms   %s  = %+10d ms\r\n", text,
+  printf("LON        %s  = %+10d ms   %s  = %+10d ms\r\n", ignored,
          gps.hold_position.longitude, other, gps.position.longitude);
   /* the held height in the column of its type, the ellipsoid's or mean
    * sea level's */
   if (gps.hold_height_type == ONCORE_HEIGHT_GPS) {
-    sprintf(text, "%+8d cm", gps.hold_position.height);
+    sprintf(ignored, "%+8d cm", gps.hold_position.height);
     other[0] = 0;
   } else {
-    text[0] = 0;
+    ignored[0] = 0;
     sprintf(other, "%+8d cm", gps.hold_position.height);
   }
-  printf("GPS HGT           %11s%24s%+8d cm\r\n", text, "",
+  printf("GPS HGT           %11s%24s%+8d cm\r\n", ignored, "",
          gps.position.height_gps);
   printf("MSL HGT           %11s%24s%+8d cm\r\n", other, "",
          gps.position.height_msl);
@@ -345,16 +366,16 @@ void gps_print_instrument_state(void) {
   printf("DOP TYPE   %-4s           DOP HYST     %4.1f   %s\r\n", name,
          gps_reports_scaled_unsigned(gps.xdop_hysteresis, GPS_REPORTS_TENTHS),
          &ignored[2 * GPS_REPORTS_IGNORED_COLUMN_SIZE]);
-  enabled_string(gps.ionospheric_correction, text);
-  printf("ION CORR   %-8s       DOP 3D/2D    %4.1f   %s\r\n", text,
+  enabled_string(gps.ionospheric_correction, ignored);
+  printf("ION CORR   %-8s       DOP 3D/2D    %4.1f   %s\r\n", ignored,
          gps_reports_scaled_unsigned(gps.xdop_threshold, GPS_REPORTS_TENTHS),
          &ignored[3 * GPS_REPORTS_IGNORED_COLUMN_SIZE]);
 
   console_write("\r\nCorrection Factors and Thresholds _________   ");
   console_write("General Status _________________\r\n");
-  enabled_string(gps.utc_time, text);
+  enabled_string(gps.utc_time, ignored);
   if (gps.utc_time == ONCORE_TIME_GPS) {
-    strcat(text, " (GPS Time)");
+    strcat(ignored, " (GPS Time)");
   }
   switch (gps.leap_second_pending) {
     case ONCORE_NO_LEAP_SECOND:
@@ -370,7 +391,7 @@ void gps_print_instrument_state(void) {
       name = "?";
       break;
   }
-  printf("UTC CORR   %-19s                LEAP SEC  %-12s\r\n", text, name);
+  printf("UTC CORR   %-19s                LEAP SEC  %-12s\r\n", ignored, name);
   printf("1PPS OFFS  %9d ns   POS FIX THR %3d\r\n", gps.pps_offset,
          (uint32_t)gps.position_fix_threshold);
   /* the delay as the engine gives it, not less the long at 0x10221e

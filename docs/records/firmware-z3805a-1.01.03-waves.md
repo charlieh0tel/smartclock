@@ -687,7 +687,7 @@ the GPS reference alone: it returns at once for the external's
 status fresh, a satellite for position, tps' first field, position
 hold or either of `field_6cb` and `field_6cc`, tps' ninth field's
 date and no Time RAIM alarm; it is assessed 35 seconds, then valid,
-and questionable through the second its hysteresis ends in
+and questionable until its hysteresis less the margin has elapsed
 (`0x4ce5e`).  It keeps `gps_reference_last_state`, and logs the track
 lost and resumed (its jump table at `0x4ceba`).
 `scpi_set_SOURce_GPSystem_INITial_POSition` (`0x2ddc6`) reads its

@@ -948,9 +948,8 @@ void gps_receiver_status_update(gps_receiver_number receiver,
     } else if ((previous == GPS_SYNC_QUESTIONABLE ||
                 previous == GPS_SYNC_QUESTIONABLE_CLEARING) &&
                passing &&
-               (uint32_t)reference->hysteresis - reference->hysteresis_margin >=
+               (uint32_t)reference->hysteresis - reference->hysteresis_margin >
                    reference->elapsed) {
-      /* through the second the hysteresis ends in (0x4ce5e) */
       next = GPS_SYNC_QUESTIONABLE;
     } else if (receiver == GPS_RECEIVER_ONCORE) {
       next = gps_receiver_unqualified(monitor_ok, tracking, held, dated, alarm);

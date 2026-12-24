@@ -23,7 +23,7 @@ int32_t scpi_query_SOURce_GPSystem_POSition(void* parameters, void* response,
   return 0;
 }
 
-/* :GPS:POSition:HOLD:LAST?: the last position held (0x3cd70). */
+/* :GPS:POSition:HOLD:LAST?: the last position held (0x3ccee). */
 int32_t scpi_query_SOURce_GPSystem_POSition_HOLD_LAST(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
@@ -308,7 +308,7 @@ static void scpi_source_gpsystem_ignore_edit(scpi_short_parameter* satellites,
 }
 
 /* :GPS:SATellite:TRACking:IGNore: adds satellites to the ignore list
- * (0x3d568). */
+ * (0x3d4f0). */
 int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
                                                            void* response,
                                                            scpi_call* call) {
@@ -316,7 +316,7 @@ int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
   return 0;
 }
 
-/* :GPS:SATellite:TRACking:IGNore? (0x3d62c). */
+/* :GPS:SATellite:TRACking:IGNore? (0x3d5b4). */
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
                                                              void* response,
                                                              scpi_call* call) {
@@ -330,7 +330,7 @@ int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
 }
 
 /* :GPS:SATellite:TRACking:INCLude: removes satellites from the ignore
- * list (0x3d7c2). */
+ * list (0x3d74a). */
 int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
                                                             void* response,
                                                             scpi_call* call) {
@@ -339,7 +339,7 @@ int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
   return 0;
 }
 
-/* :GPS:SATellite:TRACking:INCLude?: those not ignored (0x3d886). */
+/* :GPS:SATellite:TRACking:INCLude?: those not ignored (0x3d80e). */
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
                                                               void* response,
                                                               scpi_call* call) {

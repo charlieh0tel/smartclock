@@ -9,8 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: the photo with labeled pins beside the list they key, then
-   the capacitors, ratings and safety cards.  One column below 860 px. */
+/* Layout: the photo, each part ringed and its label led out to the bench
+   around the supply, beside the parts list; then the capacitors, ratings
+   and safety cards.  One column below 860 px. */
 :root {
   --bg: #eef0ee; --panel: #ffffff; --ink: #1b2320; --muted: #5a6661; --line: #d3d9d6;
   --pri: #c8401f; --sec: #1f7a6c; --other: #a26a00; --ring: #ffffff;
@@ -34,25 +35,36 @@ header p { margin: 4px 0 0; color: var(--muted); }
 a { color: inherit; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .tag { font: 600 11px/1 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-.main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+.main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .photo { position: sticky; top: 16px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
-@media (max-width: 860px) { .photo { position: relative; top: 0; } }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } .photo { position: relative; top: 0; } }
 .photo img { width: 100%; height: auto; display: block; }
-.pin { position: absolute; transform: translate(-50%, -50%); min-width: 22px; height: 22px; border-radius: 11px;
-  border: 2px solid var(--ring); color: #fff; font: 600 11px/18px "IBM Plex Mono", monospace; text-align: center;
-  cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); padding: 0 4px; }
-.pri { background: var(--pri); } .sec { background: var(--sec); } .other { background: var(--other); }
-.pin:focus-visible, .pin.on { outline: 3px solid #fff; outline-offset: 2px; transform: translate(-50%, -50%) scale(1.2); }
-@media (max-width: 520px) { .pin { min-width: 13px; height: 13px; border-width: 1px; font-size: 8px; line-height: 11px; padding: 0 2px; } }
-#list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-#list li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
-#list li.on { border-color: var(--ink); }
-.n { justify-self: start; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; color: #fff; font: 600 12px/24px "IBM Plex Mono", monospace; text-align: center; }
-#list b { display: block; font-weight: 600; }
-#list span { color: var(--muted); font-size: 14px; }
+.photo svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.photo line { vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.photo .casing { stroke: rgba(0, 0, 0, .55); stroke-width: 3px; }
+.photo .lead { stroke: #fff; stroke-width: 1.25px; }
+.ring { position: absolute; transform: translate(-50%, -50%); width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .6); pointer-events: none; }
+.label { position: absolute; transform: translate(-50%, -50%); border: 0; border-radius: 3px; padding: 0 5px; cursor: pointer;
+  color: #fff; font: 600 11px/18px "IBM Plex Mono", monospace; white-space: nowrap; }
+.label.pri { background: rgba(176, 48, 18, .88); } .label.sec { background: rgba(20, 98, 86, .88); } .label.other { background: rgba(60, 66, 63, .88); }
+.photo.picking .mark { opacity: .18; }
+.photo.picking .mark.on { opacity: 1; }
+.ring.on { width: 19px; height: 19px; }
+.mark { transition: opacity .12s; }
+.label:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@media (max-width: 520px) { .label { font-size: 8px; line-height: 12px; padding: 0 2px; } .ring { width: 7px; height: 7px; border-width: 1px; } }
+.parts h2 { font: 600 12px/1.4 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; margin: 18px 0 4px; padding-bottom: 4px; border-bottom: 2px solid; }
+.parts h2:first-child { margin-top: 0; }
+.parts h2.pri { color: var(--pri); } .parts h2.sec { color: var(--sec); } .parts h2.other { color: var(--muted); }
+.parts ul { list-style: none; margin: 0; padding: 0; }
+.parts li { display: grid; grid-template-columns: 46px 1fr; gap: 0 8px; padding: 4px 6px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; line-height: 1.4; }
+.parts li.on { background: var(--panel); }
+.parts .ref { font: 600 13px/1.5 "IBM Plex Mono", monospace; }
+.parts .unnamed { grid-column: 1 / -1; }
+.parts b { font-weight: 600; }
+.parts small { grid-column: 2; font-size: 13px; color: var(--muted); }
+.parts .unnamed + small { grid-column: 1 / -1; }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
 .card h2 { font: 600 12px/1.4 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; color: var(--muted); }
@@ -74,19 +86,13 @@ th { color: var(--muted); font-weight: 500; }
     <div class="tags"><span class="tag">Date code 07/97</span><span class="tag">+5 / +15 / −5 / −15 V</span><span class="tag">55 W flyback</span><span class="tag">Assembled in Dominican Republic</span></div>
   </header>
 
-  <div class="legend">
-    <span><i class="pri"></i>Primary side (mains)</span>
-    <span><i class="sec"></i>Secondary side</span>
-    <span><i class="other"></i>Not identified, or not part of the supply</span>
-  </div>
-
   <div class="main">
     <div class="photo" id="photo">
       <img src="images/58503A-60001_RevC/58503a-power-supply.jpg"
            onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/charlieh0tel/smartclock/main/docs/images/58503A-60001_RevC/58503a-power-supply.jpg'"
            alt="Top view of the MAP55-4003 open-frame supply: outputs at the left, AC input at the right, a 100 ohm test load on the output connector">
     </div>
-    <ol id="list"></ol>
+    <div class="parts" id="parts"></div>
   </div>
 
   <div class="notes">
@@ -157,82 +163,107 @@ th { color: var(--muted); font-weight: 500; }
 </div>
 
 <script>
-// Each pin: its position on the photo in percent, its side, its label (the
-// board's reference designator, or a number where none was read), title and
-// description.
-const items = [
-  { x: 56.7, y: 36.6, c: "pri", label: "C8", t: "47 µF 35 V",
-    d: "Between the transformer and Q1's clamp bar; the only primary-side capacitor of its size on the top side.  Its circuit is not traced." },
-  { x: 67.5, y: 28.6, c: "pri", label: "Q1", t: "Primary switch, ST H5N80-1",
-    d: "A three-lead MOSFET under the clamp bar, held to the chassis, pinned S-D-G from the right.  The PWM controller is a separate IC, not on the top side." },
-  { x: 64.4, y: 50.0, c: "pri", label: "C6", t: "Bulk capacitor, 47 µF 400 V",
-    d: "On the rectified mains.  Holds a charge after unplugging." },
-  { x: 76.5, y: 46.4, c: "pri", label: "C5", t: "Bulk capacitor, 100 µF 400 V",
-    d: "On the rectified mains with C6." },
-  { x: 48.9, y: 52.6, c: "pri", label: "1", t: "Transformer, FS9709K, 07/97",
-    d: "Its brown adhesive has flowed onto the pads beside it, with a dark blob at the pin corner." },
-  { x: 74.5, y: 63.9, c: "pri", label: "2", t: "AC input and fuse, 2 A 250 V",
-    d: "Live whenever the supply is plugged in." },
-  { x: 35.8, y: 54.6, c: "sec", label: "CR12", t: "Output rectifier, BYW29E",
-    d: "A two-lead device on the right face of the output bracket." },
-  { x: 35.6, y: 72.2, c: "sec", label: "U30", t: "−5 V regulator, KA7905",
-    d: "A linear regulator on the right face of the output bracket, below CR12." },
-  { x: 30.4, y: 37.2, c: "sec", label: "CR13", t: "Output rectifier, STPS10",
-    d: "A two-lead Schottky, the top one of four devices on the left face of the output bracket." },
-  { x: 30.4, y: 55.0, c: "sec", label: "SCR1", t: "Thyristor, S0508LS",
-    d: "On the bracket's left face, below CR13.  The marking is faint, and its 8 could be a B; as S0508LS it is a Teccor number, 50 V and 8 A.  Its circuit is not traced." },
-  { x: 30.6, y: 63.4, c: "sec", label: "Q3", t: "MOSFET, BUZ71A",
-    d: "On the bracket's left face, below SCR1.  Its circuit is not traced." },
-  { x: 30.8, y: 71.6, c: "sec", label: "U2", t: "−15 V regulator, KA7915 or LM7915",
-    d: "A linear regulator, the bottom one on the bracket's left face: a KA7915 in PROTO#3's supply, an LM7915 in this one.  +15 V has no linear regulator." },
-  { x: 21.5, y: 32.0, c: "sec", label: "C15", t: "2200 µF 16 V",
-    d: "The larger output capacitor at the top." },
-  { x: 16.4, y: 35.6, c: "sec", label: "C18", t: "470 µF 10 V",
-    d: "Beside C15." },
-  { x: 24.0, y: 43.6, c: "sec", label: "C14", t: "2200 µF 16 V",
-    d: "As C15." },
-  { x: 24.4, y: 51.0, c: "sec", label: "C16", t: "330 µF 35 V",
-    d: "Below C14." },
-  { x: 26.6, y: 59.4, c: "sec", label: "C17", t: "330 µF 35 V",
-    d: "As C16." },
-  { x: 25.6, y: 68.0, c: "sec", label: "C11", t: "47 µF 35 V",
-    d: "Below the green film capacitor." },
-  { x: 25.6, y: 73.4, c: "sec", label: "C13", t: "47 µF 35 V",
-    d: "Below C11, partly under the bracket." },
-  { x: 39.6, y: 66.9, c: "sec", label: "C10", t: "330 µF 35 V",
-    d: "Beside the transformer, the left of a pair." },
-  { x: 45.2, y: 66.9, c: "sec", label: "C12", t: "330 µF 35 V",
-    d: "The right of the pair." },
-  { x: 36.8, y: 62.4, c: "sec", label: "C21", t: "47 µF 35 V",
-    d: "Above and left of C10, beside a bolt on the output bracket." },
-  { x: 12.4, y: 56.7, c: "other", label: "3", t: "Test load, 100 Ω 5 W, on +15 V",
-    d: "Not part of the supply." },
-  { x: 47.4, y: 30.9, c: "other", label: "4", t: "Toroid",
-    d: "A red magnet-wire winding with a white wire looped once through it, beside a TO-92 pair and a green film capacitor.  Current-sense or gate-drive transformer; not identified." },
+// The parts, grouped by where they are: each its label (the board's
+// reference designator, or a name where none was read), what it is, a note,
+// its place on the photo and its label's, in percent.
+const groups = [
+  { side: "pri", title: "Primary side (mains)", parts: [
+    { ref: "C5", what: "100 µF 400 V", note: "Bulk capacitor, on the rectified mains.  Holds a charge after unplugging.", at: [76.5, 46.4], label: [80, 6] },
+    { ref: "C6", what: "47 µF 400 V", note: "Bulk capacitor, with C5.", at: [64.6, 50], label: [67.5, 6] },
+    { ref: "C8", what: "47 µF 35 V", note: "The only primary-side capacitor of its size on the top side.  Its circuit is not traced.", at: [56.9, 37.2], label: [61.8, 6] },
+    { ref: "Q1", what: "MOSFET, ST H5N80-1", note: "The primary switch, under the clamp bar, held to the chassis, pinned S-D-G from the right.  The PWM controller is a separate IC, not on the top side.", at: [67.5, 28.6], label: [73.2, 6] },
+    { name: "Transformer", what: "FS9709K, 07/97", note: "Its brown adhesive has flowed onto the pads beside it, with a dark blob at the pin corner.", at: [49.2, 47], label: [53.2, 6] },
+    { name: "AC input", what: "with its fuse, 2 A 250 V", note: "Live whenever the supply is plugged in.", at: [74.5, 63.9], label: [77, 94] },
+  ] },
+  { side: "sec", title: "Output capacitors", parts: [
+    { ref: "C10", what: "330 µF 35 V", at: [39.7, 66.6], label: [46.5, 94] },
+    { ref: "C11", what: "47 µF 35 V", at: [26.4, 68.3], label: [5, 71] },
+    { ref: "C12", what: "330 µF 35 V", at: [45.2, 66.6], label: [52.5, 94] },
+    { ref: "C13", what: "47 µF 35 V", at: [26.6, 73.2], label: [5, 78] },
+    { ref: "C14", what: "2200 µF 16 V", at: [24, 43.6], label: [5, 40] },
+    { ref: "C15", what: "2200 µF 16 V", at: [21, 32.2], label: [5, 26] },
+    { ref: "C16", what: "330 µF 35 V", at: [25.4, 51.5], label: [5, 47] },
+    { ref: "C17", what: "330 µF 35 V", at: [27.4, 58.6], label: [5, 62] },
+    { ref: "C18", what: "470 µF 10 V", at: [16.6, 35.6], label: [5, 33] },
+    { ref: "C21", what: "47 µF 35 V", at: [36.3, 63.4], label: [40.5, 94] },
+  ] },
+  { side: "sec", title: "Output bracket", parts: [
+    { ref: "CR12", what: "Rectifier, BYW29E", note: "Right face.", at: [34.6, 54.6], label: [35, 6] },
+    { ref: "CR13", what: "Schottky rectifier, STPS10", note: "Left face, top.", at: [30.4, 37.4], label: [28.6, 6] },
+    { ref: "Q3", what: "MOSFET, BUZ71A", note: "Left face, below SCR1.  Its circuit is not traced.", at: [30.6, 63.4], label: [23, 94] },
+    { ref: "SCR1", what: "Thyristor, S0508LS", note: "Left face, below CR13.  The marking is faint, and its 8 could be a B; as S0508LS it is a Teccor number, 50 V and 8 A.  Its circuit is not traced.", at: [30.4, 55], label: [22.2, 6] },
+    { ref: "U2", what: "−15 V regulator, KA7915", note: "Left face, bottom.  Linear; an LM7915 in the supply in the photo.  +15 V has no linear regulator.", at: [30.8, 71.8], label: [28.7, 94] },
+    { ref: "U30", what: "−5 V regulator, KA7905", note: "Right face, below CR12.  Linear.", at: [35, 71.8], label: [34.5, 94] },
+  ] },
+  { side: "other", title: "Other", parts: [
+    { name: "Toroid", what: "current-sense or gate-drive transformer, not identified", note: "A red magnet-wire winding with a white wire looped once through it, beside a TO-92 pair and a green film capacitor.", at: [47.4, 31.4], label: [42.8, 6] },
+    { name: "Test load", what: "100 Ω 5 W, on +15 V", note: "Not part of the supply.", at: [12.4, 52], label: [5.2, 54.5] },
+  ] },
 ];
-const photo = document.getElementById("photo"), list = document.getElementById("list");
-function select(i) {
-  document.querySelectorAll(".on").forEach((e) => e.classList.remove("on"));
-  document.querySelectorAll(`[data-i="${i}"]`).forEach((e) => e.classList.add("on"));
+const photo = document.getElementById("photo"), list = document.getElementById("parts");
+const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+svg.setAttribute("viewBox", "0 0 100 100");
+svg.setAttribute("preserveAspectRatio", "none");
+svg.setAttribute("aria-hidden", "true");
+photo.appendChild(svg);
+function element(tag, className, text, parent) {
+  const made = document.createElement(tag);
+  made.className = className;
+  made.textContent = text;
+  parent.appendChild(made);
+  return made;
 }
-items.forEach((it, i) => {
-  const pin = document.createElement("button");
-  pin.className = `pin ${it.c}`;
-  pin.textContent = it.label;
-  pin.dataset.i = i;
-  pin.style.left = `${it.x}%`;
-  pin.style.top = `${it.y}%`;
-  pin.setAttribute("aria-label", `${it.label}: ${it.t}`);
-  pin.onclick = () => { select(i); list.children[i].scrollIntoView({ block: "nearest", behavior: "smooth" }); };
-  photo.appendChild(pin);
-  const li = document.createElement("li");
-  li.dataset.i = i;
-  li.innerHTML = `<div class="n ${it.c}">${it.label}</div><div><b></b><span></span></div>`;
-  li.querySelector("b").textContent = it.t;
-  li.querySelector("span").textContent = it.d;
-  li.onclick = () => select(i);
-  list.appendChild(li);
-});
+function place(node, [x, y]) {
+  node.style.left = `${x}%`;
+  node.style.top = `${y}%`;
+}
+// The part clicked stays picked; one pointed at is picked for as long.
+let kept = null;
+function pick(key) {
+  photo.classList.toggle("picking", key !== null);
+  document.querySelectorAll("[data-key]").forEach((e) => e.classList.toggle("on", e.dataset.key === key));
+}
+function link(node, key, clicked) {
+  node.dataset.key = key;
+  node.addEventListener("mouseenter", () => pick(key));
+  node.addEventListener("mouseleave", () => pick(kept));
+  node.addEventListener("click", () => { kept = kept === key ? null : key; pick(kept); clicked(); });
+}
+for (const { side, title, parts } of groups) {
+  element("h2", side, title, list);
+  const rows = element("ul", "", "", list);
+  for (const part of parts) {
+    const key = part.ref ?? part.name;
+    const group = document.createElementNS(svg.namespaceURI, "g");
+    group.setAttribute("class", "mark");
+    group.dataset.key = key;
+    for (const className of ["casing", "lead"]) {
+      const line = document.createElementNS(svg.namespaceURI, "line");
+      line.setAttribute("class", className);
+      [["x1", part.at[0]], ["y1", part.at[1]], ["x2", part.label[0]], ["y2", part.label[1]]].forEach(([k, v]) => line.setAttribute(k, v));
+      group.appendChild(line);
+    }
+    svg.appendChild(group);
+    const ring = element("i", "ring mark", "", photo);
+    ring.dataset.key = key;
+    place(ring, part.at);
+    const label = element("button", `label mark ${side}`, key, photo);
+    label.setAttribute("aria-label", `${key}: ${part.what}`);
+    place(label, part.label);
+    const row = element("li", "", "", rows);
+    if (part.ref) {
+      element("span", "ref", part.ref, row);
+      element("span", "", part.what, row);
+    } else {
+      const named = element("span", "unnamed", "", row);
+      element("b", "", part.name, named);
+      named.append(`, ${part.what}`);
+    }
+    if (part.note) element("small", "", part.note, row);
+    link(label, key, () => row.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    link(row, key, () => {});
+  }
+}
 </script>
 </body>
 </html>

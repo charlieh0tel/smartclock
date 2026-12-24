@@ -487,7 +487,7 @@ void gps_command_send(void) {
 }
 
 /* Takes an asked-for leap second acknowledgement at once: sets the
- * GPS-UTC offset from the one tps gives, its field 8, and is done, the
+ * GPS-UTC offset from the one tps gave, gps.utc_offset, and is done, the
  * acknowledgement idle (0x47a1a); pllp_task's step (0x4853c).  The
  * 58503A 3704's steps the Oncore's time mode through @@Aw to measure
  * the offset. */
@@ -495,7 +495,7 @@ void gps_leap_ack(void) {
   if (pll.leap_ack_requested != 0) {
     pll.leap_ack_done = 0;
     pll.leap_ack_requested = 0;
-    set_gps_utc_offset(gps.tps.utc_offset);
+    set_gps_utc_offset(gps.utc_offset);
     pll.leap_ack_state = PLL_LEAP_ACK_IDLE;
     pll.leap_ack_done = 1;
     pll.leap_ack_again = 0;

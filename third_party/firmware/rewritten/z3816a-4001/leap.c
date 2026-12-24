@@ -182,9 +182,9 @@ void leap_event_create(void) {
   if (!nv_settings.leap_pending ||
       minute_length != nv_settings.leap_minute_length ||
       date != nv_settings.leap_date) {
-    nv_settings.leap_pending = 1;
     nv_settings.leap_date = date;
     nv_settings.leap_minute_length = minute_length;
+    nv_settings.leap_pending = 1;
     nv_save(REQUEST_SOURCE_INTERNAL);
   }
   leap_event_delete();

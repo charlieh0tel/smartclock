@@ -221,8 +221,9 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
 }
 
 /* :PTIMe:TCODe:FORMat?: F1 for T1, and for T2 with its test prefix or a
- * format past FL2; F2, FL1 or FL2 for theirs.  The 58503A's leaves the
- * response for any but T1 and T2 (0x2fb56). */
+ * format past FL3; F2, FL1, FL2 or FL3 for theirs (0x2fb56, its
+ * jump table at 0x2fb72).  The 58503A's leaves the response for any
+ * but T1 and T2. */
 int32_t scpi_query_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
                                              scpi_call* call) {
   int16_t* format = response;
@@ -236,6 +237,9 @@ int32_t scpi_query_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
       break;
     case TIMECODE_FL2:
       *format = SCPI_SOURCE_PTIME_FL2;
+      break;
+    case TIMECODE_FL3:
+      *format = SCPI_SOURCE_PTIME_FL3;
       break;
     default:
       *format = SCPI_SOURCE_PTIME_F1;

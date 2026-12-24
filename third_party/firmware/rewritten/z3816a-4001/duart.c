@@ -147,15 +147,10 @@ void duart_test(void) {
  * vector register, a failure setting selftest.uart, and sets its
  * vector, then, if it held the patterns, sets channel B up for 9600
  * 8N1, the counter clocked from channel B's transmitter, and checks it
- * in loopback (0x2dd64).  The Z3815A 4010's duart_early_init but that
- * the first pattern sets selftest.uart, without clearing it first, and
- * the second's failure sets it to SELFTEST_UART_REGISTER. */
+ * in loopback (0x2dd64).  The Z3815A 4010's duart_early_init. */
 void duart_early_init(void) {
-  selftest.uart = !duart_ivr_holds(DUART_IVR_PATTERN_1);
-  if (!duart_ivr_holds(DUART_IVR_PATTERN_2)) {
-    selftest.uart = SELFTEST_UART_REGISTER;
-  }
-  duart.ivr = DUART_IVR_VECTOR;
+  selftest.uart = 0;
+  duart_ivr_test();
   if (selftest.uart == 0) {
     duart.b.cr = CR_RESET_RECEIVER;
     duart.b.cr = CR_RESET_TRANSMITTER;

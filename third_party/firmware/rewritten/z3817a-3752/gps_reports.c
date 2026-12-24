@@ -489,8 +489,7 @@ void gps_print_pseudorange_corrections(void) {
   console_write("----------------------------------------------\r\n");
   console_write("Ch     PRN    Range (m)     Rate (m/s)   Eph #\r\n");
   console_write("----------------------------------------------\r\n");
-  /* The image reads past @@Ce's six channels with eight
-   * (docs/firmware/quirks.md). */
+  /* The image reads past @@Ce's six channels with eight. */
   oncore_correction_channel* corrections = gps.corrections.channels;
 
   for (uint8_t channel = 0; channel < gps.channel_count; channel++) {
@@ -602,7 +601,7 @@ int32_t gps_print_command(gps_command_log* log, char* line) {
  * GPS_ENGINE_HEIGHT_MSL, the MSL one, where the 58503A 3704's prints the
  * MSL one.  It drops the sixth channel's comma, the last of six, so that
  * of eight the sixth has none and the eighth keeps its own; and eight
- * overrun its line of 80 (docs/firmware/quirks.md). */
+ * overrun its line of 80. */
 void gps_debug_status(void) {
   char part[80];
   char line[80];

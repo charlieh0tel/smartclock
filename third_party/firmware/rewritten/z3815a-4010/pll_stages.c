@@ -1516,10 +1516,10 @@ static bool pll_stages_loop_mean(void) {
     loop_steering.ti_sum = 0.0f;
     interval_mean_flag = 0;
     if (loop_steering.reference_questionable == 0) {
-      if (loop_steering.measurement_failed == 0) {
-        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
-      } else {
+      if (loop_steering.measurement_failed != 0) {
         pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+      } else {
+        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
       }
     }
     return false;
@@ -2413,17 +2413,21 @@ pll_stage_result powerup(bool same_stage) {
 /* Syncs the outputs to GPS when the TI passes the limit threshold or a
  * sync is asked for; whether it did (0x4e55e). */
 uint8_t sync_perform(float ti) {
-  if (pll.sync_requested == 0 &&
-      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) <=
+  uint8_t synced;
+
+  if (pll.sync_requested != 0 ||
+      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) >
           0) {
-    return 0;
+    sync_request(COUNTER_SYNC_FULL, 1);
+    synced = 1;
+    pll.sync_requested = 0;
+    if (pll_debug_enabled != 0) {
+      task_dmessage("Peforming sync\r\n");
+    }
+  } else {
+    synced = 0;
   }
-  sync_request(COUNTER_SYNC_FULL, 1);
-  pll.sync_requested = 0;
-  if (pll_debug_enabled != 0) {
-    task_dmessage("Peforming sync\r\n");
-  }
-  return 1;
+  return synced;
 }
 
 /* Whether the TI's least-squares slope over 10 readings or more, as an
@@ -2437,6 +2441,7 @@ uint8_t holdover_correction_valid(void) {
   static const float SLOPE_DENOMINATOR = 825.0f;
   static const float EFC_LEAST = 0.0f;
   static const int32_t FEWEST_READINGS = 10;
+  uint8_t valid = 1;
   float slope = float_divide(
       float_subtract(
           float_multiply(holdover_steering.ti_weighted_sum, READINGS),
@@ -2444,9 +2449,12 @@ uint8_t holdover_correction_valid(void) {
       SLOPE_DENOMINATOR);
   float efc = float_add(float_divide(slope, efc_gains.gain), pll.efc);
 
-  return float_compare(efc, EFC_LEAST) >= 0 &&
-         float_compare(PLL_EFC_MOST, efc) >= 0 &&
-         holdover_steering.ti_count >= FEWEST_READINGS;
+  if (float_compare(efc, EFC_LEAST) < 0 ||
+      float_compare(PLL_EFC_MOST, efc) < 0 ||
+      holdover_steering.ti_count < FEWEST_READINGS) {
+    valid = 0;
+  }
+  return valid;
 }
 
 /* Clears holdover's TI statistics. */

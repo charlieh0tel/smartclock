@@ -287,6 +287,12 @@ void gps_leap_sequence(void) {
   char message[80];
 
   switch (pll.leap_check_state) {
+    case PLL_LEAP_CHECK_START:
+    default:
+      if (pll.leap_check_requested != 0) {
+        pll.leap_check_state = PLL_LEAP_CHECK_PENDING_SEND;
+      }
+      break;
     case PLL_LEAP_CHECK_PENDING_SEND:
       arguments[0] = 0;
       if (gpsx_send(GPS_REQUEST_LEAP_SECOND_PENDING, GPS_ARGUMENTS_SET,
@@ -318,12 +324,6 @@ void gps_leap_sequence(void) {
       }
       pll.leap_check_timer++;
       if (pll.leap_check_timer == 0) {
-        pll.leap_check_state = PLL_LEAP_CHECK_PENDING_SEND;
-      }
-      break;
-    case PLL_LEAP_CHECK_START:
-    default:
-      if (pll.leap_check_requested != 0) {
         pll.leap_check_state = PLL_LEAP_CHECK_PENDING_SEND;
       }
       break;
@@ -656,27 +656,27 @@ bool gps_diag_sequence(bool same_stage) {
 uint8_t gpsx_send(int16_t code, gps_argument_mode argument_mode,
                   int32_t* arguments, gps_ack_awaited_kind ack_awaited) {
   gps_request_entry request;
+  uint8_t sent = 0;
 
-  if (gps_ack_awaited != GPS_ACK_NONE) {
-    return 0;
+  if (gps_ack_awaited == GPS_ACK_NONE) {
+    for (int32_t i = 0; i < 4; i++) {
+      gpsx_arguments[i] = arguments[i];
+    }
+    request.field_00 = 0;
+    request.field_04 = 0;
+    request.code = code;
+    request.argument_mode = argument_mode;
+    request.result = GPS_RESULT_REJECT;
+    request.sender = GPS_SENDER_SEQUENCE;
+    request.arguments = (int32_t*)gpsx_arguments;
+    if ((uint8_t)psos_send_x(gpsx_exchange, &request) == 0) {
+      gps_ack_awaited = ack_awaited;
+      gps_ack_ready = 0;
+      gps_ack_code = 1;
+      sent = 1;
+      gpsx_sent_count++;
+      gps_ack_wait_count = 0;
+    }
   }
-  for (int32_t i = 0; i < 4; i++) {
-    gpsx_arguments[i] = arguments[i];
-  }
-  request.field_00 = 0;
-  request.field_04 = 0;
-  request.code = code;
-  request.argument_mode = argument_mode;
-  request.result = GPS_RESULT_REJECT;
-  request.sender = GPS_SENDER_SEQUENCE;
-  request.arguments = (int32_t*)gpsx_arguments;
-  if ((uint8_t)psos_send_x(gpsx_exchange, &request) != 0) {
-    return 0;
-  }
-  gps_ack_awaited = ack_awaited;
-  gps_ack_ready = 0;
-  gps_ack_code = 1;
-  gpsx_sent_count++;
-  gps_ack_wait_count = 0;
-  return 1;
+  return sent;
 }

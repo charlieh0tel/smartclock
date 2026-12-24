@@ -14,10 +14,10 @@ static bool pllp_fine_slewing(void) {
 /* Gives up an awaited acknowledgment: one already in is no longer
  * awaited; one still to come is abandoned, and dropped when it comes. */
 static void pllp_abandon_ack(void) {
-  if (gps_ack_ready == 0) {
-    gps_ack_abandoned = 1;
-  } else {
+  if (gps_ack_ready != 0) {
     gps_ack_awaited = GPS_ACK_NONE;
+  } else {
+    gps_ack_abandoned = 1;
   }
 }
 
@@ -109,28 +109,31 @@ uint32_t clock_check_against_gps(void) {
  * cause it waits on, hardware (for a TI error too), GPS or the TI
  * limit; else 0 (0x466e6). */
 uint8_t holdover_waiting_reason(void) {
+  uint8_t reason;
+
   if (pll.stage != PLL_STAGE_HOLDOVER) {
-    return HOLD_CAUSE_NONE;
+    reason = HOLD_CAUSE_NONE;
+  } else if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) !=
+                 HOLD_CAUSE_NONE ||
+             (pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
+    reason = HOLD_CAUSE_HARDWARE_FAILURE;
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
+    reason = HOLD_CAUSE_GPS;
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) !=
+             HOLD_CAUSE_NONE) {
+    reason = HOLD_CAUSE_TI_LIMIT_EXCEEDED;
+  } else {
+    reason = HOLD_CAUSE_NONE;
   }
-  if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) != HOLD_CAUSE_NONE ||
-      (pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
-    return HOLD_CAUSE_HARDWARE_FAILURE;
-  }
-  if ((pll.hold_causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
-    return HOLD_CAUSE_GPS;
-  }
-  if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) != HOLD_CAUSE_NONE) {
-    return HOLD_CAUSE_TI_LIMIT_EXCEEDED;
-  }
-  return HOLD_CAUSE_NONE;
+  return reason;
 }
 
 /* Restarts the loop from power-up, pll cleared but for the FPGA's
  * configuration and loaded flag, and the counter's registers loaded
  * again (0x47f06). */
 void pll_restart(void) {
-  uint8_t fpga_loaded = pll.fpga_loaded;
   fpga_configuration_index fpga_configuration = pll.fpga_configuration;
+  uint8_t fpga_loaded = pll.fpga_loaded;
 
   pll_init();
   status_happening(STATUS_HOLDOVER_THRESHOLD_CLEARED);
@@ -221,19 +224,31 @@ bool kenneth_predicted_get(float* value, int8_t* resolution, uint8_t* holding) {
 
 /* The status screen's mode, from the stage and pll.manual (0x4660c). */
 pll_screen_mode pll_mode(void) {
+  pll_screen_mode mode;
+
   switch (pll.stage) {
     case PLL_STAGE_POWERUP:
-      return PLL_MODE_POWERUP;
+      mode = PLL_MODE_POWERUP;
+      break;
     case PLL_STAGE_HOLDOVER:
-      return pll.manual == 0 ? PLL_MODE_HOLDOVER : PLL_MODE_HOLDOVER_MANUAL;
+      if (pll.manual != 0) {
+        mode = PLL_MODE_HOLDOVER_MANUAL;
+      } else {
+        mode = PLL_MODE_HOLDOVER;
+      }
+      break;
     case PLL_STAGE_HOLDOVER_RECOVERY:
-      return PLL_MODE_RECOVERY;
+      mode = PLL_MODE_RECOVERY;
+      break;
     case PLL_STAGE_STARTUP_PLL:
     case PLL_STAGE_NORMAL_PLL:
-      return PLL_MODE_LOCKED;
+      mode = PLL_MODE_LOCKED;
+      break;
     default:
-      return PLL_MODE_NONE;
+      mode = PLL_MODE_NONE;
+      break;
   }
+  return mode;
 }
 
 /* The power-up recovery stage: turns the outer oven on, waits for a

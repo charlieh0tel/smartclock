@@ -21,10 +21,10 @@ static uint8_t* const PLLP_LOOP_ENTERED = (uint8_t*)0x1043b3;
 /* Gives up an awaited acknowledgment: one already in is no longer
  * awaited; one still to come is abandoned, and dropped when it comes. */
 static void pllp_abandon_ack(void) {
-  if (gps_ack_ready == 0) {
-    gps_ack_abandoned = 1;
-  } else {
+  if (gps_ack_ready != 0) {
     gps_ack_awaited = GPS_ACK_NONE;
+  } else {
+    gps_ack_abandoned = 1;
   }
 }
 
@@ -225,8 +225,8 @@ void pll_init(void) {
  * configuration and loaded flag, and the counter's registers loaded
  * again (0x50c34). */
 void pll_restart(void) {
-  uint8_t fpga_loaded = pll.fpga_loaded;
   fpga_configuration_index fpga_configuration = pll.fpga_configuration;
+  uint8_t fpga_loaded = pll.fpga_loaded;
 
   pll_init();
   status_happening(STATUS_HOLDOVER_THRESHOLD_CLEARED);
@@ -251,7 +251,7 @@ void efc_gain_set(float gain) {
   static const float AGING_PER_SECOND = 5.787037e-14f;
 
   efc_gains.gain = gain;
-  efc_gains.reciprocal_fine = float_divide(ONE, gain);
+  efc_gains.reciprocal_fine = float_divide(ONE, efc_gains.gain);
   efc_gains.reciprocal_ti = efc_gains.reciprocal_fine;
   efc_gains.reciprocal_tau = efc_gains.reciprocal_fine;
   efc_gains.step_limit = float_divide_reversed(
@@ -376,20 +376,23 @@ pll_recovery_suffix recovery_suffix_index(void) {
  * cause it waits on, hardware (for a TI error too), GPS or the TI
  * limit; else 0 (0x4f4b0). */
 uint8_t holdover_waiting_reason(void) {
+  uint8_t reason;
+
   if (pll.stage != PLL_STAGE_HOLDOVER) {
-    return HOLD_CAUSE_NONE;
+    reason = HOLD_CAUSE_NONE;
+  } else if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) !=
+                 HOLD_CAUSE_NONE ||
+             (pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
+    reason = HOLD_CAUSE_HARDWARE_FAILURE;
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
+    reason = HOLD_CAUSE_GPS;
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) !=
+             HOLD_CAUSE_NONE) {
+    reason = HOLD_CAUSE_TI_LIMIT_EXCEEDED;
+  } else {
+    reason = HOLD_CAUSE_NONE;
   }
-  if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) != HOLD_CAUSE_NONE ||
-      (pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
-    return HOLD_CAUSE_HARDWARE_FAILURE;
-  }
-  if ((pll.hold_causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
-    return HOLD_CAUSE_GPS;
-  }
-  if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) != HOLD_CAUSE_NONE) {
-    return HOLD_CAUSE_TI_LIMIT_EXCEEDED;
-  }
-  return HOLD_CAUSE_NONE;
+  return reason;
 }
 
 /* The power-up recovery stage: sets outer_oven_enabled, waits for a
@@ -403,35 +406,35 @@ uint8_t pll_reference_check(bool again) {
     pll.reference_check_state = PLL_REFERENCE_START;
   }
   switch (pll.reference_check_state) {
-    case PLL_REFERENCE_FIRST:
-      interval_wait_reading();
-      if (interval_reading.valid == 0) {
-        counter_reset();
-        pll.reference_check_state = PLL_REFERENCE_AGAIN;
-      } else {
-        clock_set_from_reference();
-        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
-      }
-      interval_rearm(INTERVAL_ARM_CALIBRATE);
-      break;
-    case PLL_REFERENCE_AGAIN:
-      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL) == 0) {
-        if (internal_pps_dead == 0) {
-          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
-        } else {
-          pll.hold_causes |= HOLD_CAUSE_HARDWARE_FAILURE;
-        }
-        result = PLL_STAGE_RESULT_FAILED;
-      } else {
-        clock_set_from_reference();
-        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
-      }
-      break;
     case PLL_REFERENCE_START:
     default:
       outer_oven_enabled = 1;
       interval_rearm(INTERVAL_ARM_CALIBRATE);
       pll.reference_check_state = PLL_REFERENCE_FIRST;
+      break;
+    case PLL_REFERENCE_FIRST:
+      interval_wait_reading();
+      if (interval_reading.valid != 0) {
+        clock_set_from_reference();
+        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
+      } else {
+        counter_reset();
+        pll.reference_check_state = PLL_REFERENCE_AGAIN;
+      }
+      interval_rearm(INTERVAL_ARM_CALIBRATE);
+      break;
+    case PLL_REFERENCE_AGAIN:
+      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL) != 0) {
+        clock_set_from_reference();
+        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
+      } else {
+        if (internal_pps_dead != 0) {
+          pll.hold_causes |= HOLD_CAUSE_HARDWARE_FAILURE;
+        } else {
+          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+        }
+        result = PLL_STAGE_RESULT_FAILED;
+      }
       break;
   }
   return result;

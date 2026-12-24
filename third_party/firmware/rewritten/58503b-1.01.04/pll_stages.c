@@ -327,35 +327,35 @@ uint8_t pll_reference_check(bool again) {
     pll.reference_check_state = PLL_REFERENCE_START;
   }
   switch (pll.reference_check_state) {
-    case PLL_REFERENCE_FIRST:
-      interval_wait_reading();
-      if (interval_reading.valid == 0) {
-        counter_reset();
-        pll.reference_check_state = PLL_REFERENCE_AGAIN;
-      } else {
-        clock_set_from_reference();
-        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
-      }
-      interval_rearm(INTERVAL_ARM_CALIBRATE);
-      break;
-    case PLL_REFERENCE_AGAIN:
-      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL) == 0) {
-        if (internal_pps_dead == 0) {
-          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
-        } else {
-          pll.hold_causes |= HOLD_CAUSE_HARDWARE_FAILURE;
-        }
-        result = PLL_STAGE_RESULT_FAILED;
-      } else {
-        clock_set_from_reference();
-        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
-      }
-      break;
     case PLL_REFERENCE_START:
     default:
       outer_oven_enabled = 1;
       interval_rearm(INTERVAL_ARM_CALIBRATE);
       pll.reference_check_state = PLL_REFERENCE_FIRST;
+      break;
+    case PLL_REFERENCE_FIRST:
+      interval_wait_reading();
+      if (interval_reading.valid != 0) {
+        clock_set_from_reference();
+        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
+      } else {
+        counter_reset();
+        pll.reference_check_state = PLL_REFERENCE_AGAIN;
+      }
+      interval_rearm(INTERVAL_ARM_CALIBRATE);
+      break;
+    case PLL_REFERENCE_AGAIN:
+      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL) != 0) {
+        clock_set_from_reference();
+        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
+      } else {
+        if (internal_pps_dead != 0) {
+          pll.hold_causes |= HOLD_CAUSE_HARDWARE_FAILURE;
+        } else {
+          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+        }
+        result = PLL_STAGE_RESULT_FAILED;
+      }
       break;
   }
   return result;
@@ -464,14 +464,15 @@ void holdover_duration_count(void) {
  * its coming and going reported as satellites sufficient (revisions.md,
  * "Reference state") (0x49f0c).  The 58503A's. */
 void gps_reference_update(void) {
-  gps_reference_questionable =
-      gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE;
-  bool good =
-      (gps.references[0].valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
-      (gps_reference_questionable && (pll.stage == PLL_STAGE_NORMAL_PLL ||
-                                      pll.stage == PLL_STAGE_STARTUP_PLL));
-
-  if (good) {
+  if (gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE) {
+    gps_reference_questionable = 1;
+  } else {
+    gps_reference_questionable = 0;
+  }
+  if ((gps.references[0].valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
+      (gps_reference_questionable != 0 &&
+       (pll.stage == PLL_STAGE_NORMAL_PLL ||
+        pll.stage == PLL_STAGE_STARTUP_PLL))) {
     if (gps_reference_good == 0) {
       gps_reference_good = 1;
       status_happening(STATUS_SATELLITES_SUFFICIENT_SET);
@@ -1414,10 +1415,10 @@ static bool pll_stages_loop_mean(void) {
     loop_steering.ti_sum = 0.0f;
     interval_mean_flag = 0;
     if (loop_steering.reference_questionable == 0) {
-      if (loop_steering.measurement_failed == 0) {
-        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
-      } else {
+      if (loop_steering.measurement_failed != 0) {
         pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+      } else {
+        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
       }
     }
     return false;

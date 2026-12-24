@@ -4,15 +4,14 @@
  * (docs/firmware/rewrite.md, "Hand-written C"); each keeps its generated
  * prototype. */
 
-/* The greatest *ESE or *SRE mask. */
-static const int32_t SCPI_COMMON_MASK_MAXIMUM = 0xff;
-
-/* Sets a register's enable, through pllc, from a mask within 0 to
- * 0xff, else reports -222. */
+/* Sets a register's enable, through pllc, from a mask within the
+ * register's bounds, else reports -222. */
 static void scpi_common_enable_set(int16_t index,
                                    const scpi_word_parameter* mask,
                                    scpi_port* input) {
-  if (scpi_check_range(0, mask->value, SCPI_COMMON_MASK_MAXIMUM,
+  const status_register_layout* layout = &status_register_layouts[index];
+
+  if (scpi_check_range(layout->minimum, mask->value, layout->maximum,
                        scpi_input_source(input)) != 0) {
     pllc_request_c(&scpi_param_STATus_ENABle, index, mask->value, 0,
                    scpi_input_source(input));

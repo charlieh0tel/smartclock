@@ -20,9 +20,8 @@ name: firmware
 # tool's tests; the Ghidra export tool's tests and each image's export
 # command in its document against the one it runs; the board atlas, the block diagram
 # and the coverage page built from their data, every citation in them
-# checked; the FPGA decoder against XACT's test designs; and the FPGA
-# netlists' fast path against their references, and the explainer and
-# detail pages built; the C library routines run against C's;
+# checked; the FPGA netlists' fast path against their references, and
+# the explainer and detail pages built; the C library routines run against C's;
 # smartclock-cli passthrough's relay against its source; where what
 # they read changed, the 58501A and Z3809A prototypes' own checks, a job
 # each; and, on
@@ -37,10 +36,10 @@ name: firmware
 # repository in the fleet calls, and this needs an m68k toolchain,
 # clang, clang-format and uv the others do not; and so that it fails
 # on its own.  No Rust in the checks but the Z3809A prototype's, which
-# builds smartclock-cli, and the emulator's: none of the others' targets
-# builds the workspace.  report-decompiled, the eight images' function
-# checks, runs a job each, and the rest three jobs beside them, so
-# that a run takes about as long as its longest check,
+# builds smartclock-cli, the emulator's, and the FPGA decoder: none of
+# the others' targets builds the workspace.  report-decompiled, the
+# eight images' function checks, runs a job each, and the rest three
+# jobs beside them, so that a run takes about as long as its longest check,
 # check-image-diff; checks, the required check, passes if they all do.
 #
 # On pull requests and pushes to main, not on a branch's own pushes,
@@ -272,17 +271,10 @@ jobs:
         if: ${{ !cancelled() }}
       - run: make check-loop-gain
         if: ${{ !cancelled() }}
-      # The FPGA decoder against XACT's test designs, in node (web.yml's
-      # pin), with the viewer cloned at a pinned commit.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ !cancelled() }}
-        with:
-          node-version: 22
-      - run: node --version && make check-fpga-decoder
-        if: ${{ !cancelled() }}
       # Each FPGA image's decode, netlist, structure and fast simulation
       # against tools/fpga/ref, and the explainer and detail pages built
-      # (docs/firmware/fpga-toolchain.md, "Reproducing the figures"); the long runs,
+      # (docs/firmware/fpga-toolchain.md, "Reproducing the figures"), with
+      # the decoder built by cargo at its pinned commit; the long runs,
       # check-readings, are the readings jobs'.
       - run: make -f tools/fpga/Makefile check
         if: ${{ !cancelled() }}
@@ -400,9 +392,10 @@ jobs:
   # simulated for each run's seconds, the readings the documents quote
   # diffed against tools/fpga/ref (docs/firmware/fpga-toolchain.md,
   # "The long runs").  A job an image, beside the rest, since a run takes
-  # minutes a simulated second; the decode needs node and the XC3000
-  # viewer's clone, the runs Icarus Verilog.  Skipped on a pull request,
-  # and on a push to main where plan found nothing they read changed.
+  # minutes a simulated second; the decoder is built by cargo at its
+  # pinned commit, and the runs need Icarus Verilog.  Skipped on a pull
+  # request, and on a push to main where plan found nothing they read
+  # changed.
   readings:
     needs: plan
     if: ${{ needs.plan.outputs.readings == 'true' }}
@@ -417,10 +410,7 @@ jobs:
     steps:
       - *checkout
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - run: iverilog -V | head -n 1 && node --version && nproc
+      - run: iverilog -V | head -n 1 && cargo --version && nproc
       - env:
           IMAGE: ${{ matrix.image }}
         run: make -j"$(nproc)" -f tools/fpga/Makefile check-readings-of-"$IMAGE"

@@ -2768,7 +2768,7 @@ the Rust CI so that each fails alone: `make check-format-c`,
 `check-types`, `check-module-figures`, `check-scpi-tree`, `check-scpi-figures`,
 `check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
 `check-address-tables`, `check-image-checks`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-softfloat`, `check-libc`,
-`check-fpga-decoder`, `check-magic-numbers`, `check-comment-addresses`,
+`check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-exports`,
 `check-ghidra-export`, `check-rename-functions`, `check-unchanged-verdicts`,
 `check-rom-pointers` and `check-alone`, both without `IMAGE`, the second compiling each
@@ -2882,14 +2882,11 @@ another use, if `gps-field-uses.tsv` does not say what each such
 function does with the field, if its rows do not tile a
 message, or if the list of gaps in `gps.md` is not what it gives
 (`tools/firmware/gps_fields.py`; `gps.md`, "The fields").
-`make check-fpga-decoder`
-decodes the FPGA test designs' bitstreams, which XACT built from LCAs
-written for the purpose, and checks each decode against XACT's routed
-LCA (`fpga-toolchain.md`, "Decoder corrections"), and `make -f tools/fpga/Makefile
-check` checks each FPGA design's decode, netlist, structure and fast
+`make -f tools/fpga/Makefile check` checks that the FPGA decoder is the
+pinned commit's, each FPGA design's decode, netlist, structure and fast
 simulation against `tools/fpga/ref`, and that the explainer and detail
-pages render (`fpga-toolchain.md`, "Reproducing the figures"); both need node and clone
-the XC3000 viewer at its pinned commit.  `make check-libc` runs each C
+pages render (`fpga-toolchain.md`, "Reproducing the figures"); it has
+cargo fetch and build the decoder.  `make check-libc` runs each C
 library routine `libc.md` marks run at its Z3805A 3543B address and
 fails if one disagrees with C's (`tools/firmware/libc_check.py`).
 

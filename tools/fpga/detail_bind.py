@@ -14,7 +14,7 @@ from detail_designs import SPECS, Facts  # noqa: E402
 
 # The logic block's outputs, its pins that are clocks, resets and
 # enables, and the selections that name its flip-flops (data sheet,
-# Figures 4 to 6, as netdump.js's JSON spells them).
+# Figures 4 to 6, as xc3000-decode's JSON spells them).
 OUTPUTS = ("X", "Y")
 FLIP_FLOPS = {"QX": "X", "QY": "Y"}
 CONTROL_PINS = ("K", "RD", "EC")
@@ -25,7 +25,7 @@ BUFFER_NETS = {"GCLK.O": "GCLK", "ACLK.O": "ACLK"}
 
 
 class Netlist:
-    """A design's decode, netdump.js's JSON, as the questions the page asks of it."""
+    """A design's decode, xc3000-decode's JSON, as the questions the page asks of it."""
 
     def __init__(self, path):
         if not path.exists():

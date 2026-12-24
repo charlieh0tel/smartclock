@@ -399,9 +399,9 @@ The Z3805A alone has a second output-compare timer, OC4 (`0x1406a` to
 No image has a command, option or model check that enables a pulse
 output.
 
-Decoded with the XC3000 viewer (`fpga-toolchain.md`, "The decoder") and its PLCC84
-pinout, the 58503A's and the Z3805A's designs set the same I/O blocks
-on every pin but six (`tools/fpga/ref/58503a-z3801a.tilediff`'s `iob`
+Decoded with xc3000-decode (`fpga-toolchain.md`, "The decoder") against
+the PC84 pinout, the 58503A's and the Z3805A's designs set the same I/O
+blocks on every pin but six (`tools/fpga/ref/58503a-z3801a.tilediff`'s `iob`
 lines): P14 and P45, below, and the bus's P71, P70, P67 and P65, whose
 output registers take AL.X and AL.Y the other way round, as AL's two
 outputs are exchanged in the 58503A's logic.  "Registered" means the output passes through
@@ -418,12 +418,10 @@ So P14 differs in what it carries, not only in its register and slew:
 the 58503A's passes P17's input straight through, the Z3805A's is the
 divider's 1 PPS (`z3805a-trace.md`, "The 1 PPS divider").
 
-The viewer also reports a bad clock-line multiplexer setting
-("111111") on the Z3805A design's top-left, bottom-left and left-upper
-clock lines, and the 58503A's top-left.  The setting is not bad: it is
-these lines' clock taken straight from the global clock buffer
-(`fpga-toolchain.md`, "Die-edge clock lines"), and the two lines only the Z3805A uses clock its
-P14 and P45.
+The registered outputs apart from the bus's are clocked by the global
+clock buffer, over the die's edge clock lines (`fpga-toolchain.md`,
+"Die-edge clock lines"): P83 and P78 in both designs, and P14 and P45,
+on two more lines, in the Z3805A's.
 
 On the board (`../hardware-investigations.md`, item 19), pin 14
 drives J4 (OUT A) through U17 and pin 83 drives J5 (OUT B) through

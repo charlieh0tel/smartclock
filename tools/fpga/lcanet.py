@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write netdump.js's JSON for an XC3000-family design as the netlist the
+"""Write xc3000-decode's JSON for an XC3000-family design as the netlist the
 emulator's LCA model executes (crates/smartclock-emu/src/board/fpga/lca.rs).
 
     python3 -I tools/fpga/lcanet.py z3805a.json --bitstream z3805a.bit > z3805a.netlist
@@ -126,7 +126,7 @@ class Writer:
         pulled = {pullup["pins"].get("O") for pullup in design["pullups"].values()}
         tristated = sorted({tribuf["pins"]["O"] for tribuf in design["tribufs"].values()})
         lines = [
-            f"# {design['part']} design netdump.js decoded, for the emulator's LCA model,",
+            f"# {design['part']} design xc3000-decode decoded, for the emulator's LCA model,",
             "# written by tools/fpga/lcanet.py.  Derived from the vendor's bitstream.",
             f"part {design['part']}",
             f"bitstream {bitstream}",
@@ -146,7 +146,7 @@ class Writer:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("json", help="netdump.js's output")
+    parser.add_argument("json", help="xc3000-decode's output")
     parser.add_argument("--bitstream", required=True, help="the .bit it was decoded from")
     arguments = parser.parse_args()
     with open(arguments.json) as file:

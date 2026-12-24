@@ -6,7 +6,7 @@ reading of the Z3809A prototype's image and EEPROM, the production
 images and the FPGA bitstreams held, and the SHA-256s third_party/NOTICE
 gives them.
 
-    uv run -q tools/firmware/figures_z3809a.py --viewer VIEWER_HTML_DIR --cli SMARTCLOCK_CLI
+    uv run -q tools/firmware/figures_z3809a.py --decoder XC3000_DECODE --cli SMARTCLOCK_CLI
 
 Each figure is computed here, put into the sentence that quotes it, and
 the sentence must be in the document exactly once, its whitespace
@@ -17,13 +17,12 @@ holds the code the document reads to the bytes it cites, and the FPGA
 logic it reads to the netlist tools/fpga/netlist.py writes from the
 decode, whose counts are tools/fpga/netstats.py's; and it runs that
 netlist in Icarus Verilog under tools/firmware/figures_z3809a_tb.v for
-the figures the document marks simulated.  VIEWER_HTML_DIR
-is the XC3000 viewer's html/ folder at the pinned commit
-(tools/fpga/decoder.mk), which tools/fpga/netdump.sh reads;
+the figures the document marks simulated.  XC3000_DECODE
+is the FPGA decoder at its pinned commit (tools/fpga/decoder.mk);
 SMARTCLOCK_CLI is the built smartclock-cli, whose dump-pforth and dump-scpi read the
 images; tools/firmware/image_diff.py, which needs m68k-linux-gnu
 binutils, matches the Z3801A 3543 to this image.  `make
-check-z3809a-figures` clones the viewer and builds the CLI.
+check-z3809a-figures` builds both.
 Exits nonzero on any difference.
 """
 
@@ -99,11 +98,11 @@ MODULE = 'z3809a_fpga'
 LOGIC = {
     'FL': ('mode FG, F = A * B * ~C * ~E G = A * ~B * ~C * E',
            {'A': 'EK_X', 'B': 'PAD33_I', 'C': 'PAD35_I', 'E': 'PAD32_I'}),
-    'FC': ('mode F, F = A * B + A * QY + ~B * QY', {'A': 'PAD29_I', 'B': 'FL_X'}),
-    'GC': ('mode FG, F = B * QX + QX * ~D + B * D G = A * QY + A * D + QY * ~D',
+    'FC': ('mode F, F = A * B + ~B * QY', {'A': 'PAD29_I', 'B': 'FL_X'}),
+    'GC': ('mode FG, F = B * D + QX * ~D G = A * D + QY * ~D',
            {'A': 'PAD36_I', 'B': 'PAD34_I', 'D': 'FL_X'}),
     'HC': ('mode F, F = ~A * QY + A * D', {'A': 'FL_X', 'D': 'PAD38_I'}),
-    'JE': ('mode FG, F = A * QX + A * E + QX * ~E G = B * QX + QX * D',
+    'JE': ('mode FG, F = A * E + QX * ~E G = B * QX + QX * D',
            {'A': 'PAD40_I', 'B': 'JD_X', 'D': 'HG_Y', 'E': 'FL_X'}),
     # KD.QX is HI.X a clock late, KD.Y the first clock of FC.QY.
     'KD': ('mode FG, F = B G = B * ~QY', {'B': 'FC_Y', 'DI': 'HI_X', 'X_DATA': '"DI"', 'Y_DATA': '"F"'}),
@@ -430,7 +429,7 @@ def differing(first, second):
     return sum(a != b for a, b in zip(first, second))
 
 
-def check_fpga(image, document, viewer):
+def check_fpga(image, document, decoder):
     starts = [match.start() for match in re.finditer(re.escape(FPGA_HEADER), image)]
     if len(starts) != 2:
         fault(f'{len(starts)} XC3000 headers, not a bitstream and its readback mask')
@@ -458,7 +457,7 @@ def check_fpga(image, document, viewer):
         folder = pathlib.Path(folder)
         bitstream_file = folder / 'z3809a.bit'
         bitstream_file.write_bytes(bitstream)
-        decodes = [decode(viewer, path, folder) for path in (bitstream_file, BITSTREAM_3704)]
+        decodes = [decode(decoder, path, folder) for path in (bitstream_file, BITSTREAM_3704)]
         if None in decodes:
             return
         ours, theirs = map(iob_blocks, decodes)
@@ -639,8 +638,8 @@ def check_eeprom(eeprom, document):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--viewer', type=pathlib.Path, required=True,
-                        help="the XC3000 viewer's html folder, at the pinned commit")
+    parser.add_argument('--decoder', type=pathlib.Path, required=True,
+                        help='the xc3000-decode binary, at the pinned commit')
     parser.add_argument('--cli', type=pathlib.Path, required=True,
                         help='the smartclock-cli binary, for dump-pforth and dump-scpi')
     arguments = parser.parse_args()
@@ -656,7 +655,7 @@ def main():
     rows = run_image_diff(theirs_text, ours_text)
     check_image_diff(document, rows)
     check_paths_table(document, ours, theirs, rows)
-    check_fpga(image, document, arguments.viewer)
+    check_fpga(image, document, arguments.decoder)
     check_eeprom(eeprom, document)
     check_notice((IMAGE, EEPROM))
     for text in faults:

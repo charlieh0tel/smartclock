@@ -11,7 +11,6 @@
 #     make -j16 -f tools/fpga/Makefile check-readings-of-z3805a  # one image's
 #     make -j16 -f tools/fpga/Makefile check-differential  # the emulator's fixtures
 #     make -f tools/fpga/Makefile check-lca     # the emulator's LCA netlists
-#     make -f tools/fpga/Makefile check-decoder-upstream  # the decodes at upstream PR #3
 #
 # A receiver is an image with a bitstream at $(BITDIR)/<image>.bit and a
 # testbench tools/fpga/<image>_tb.v (copy the nearest one; it needs the
@@ -19,32 +18,23 @@
 # tools/fpga/waves/<image>/, and the references `check` diffs against,
 # tools/fpga/ref/<image>.stats and .readout, are copied from $(OUT) once
 # reviewed; a long run is a READ_ line below and its reference.  The
-# decode clones the XC3000 viewer and pins it to the validated commit
-# (DECODER_COMMIT, decoder.mk) under $(OUT); see docs/firmware/fpga-toolchain.md,
-# "The decoder".  `make <image>` runs the fast path, +seconds=0 (VVPFLAGS);
-# the long runs are check-readings-<image>.<run>.
+# decoder is xc3000-decode, built at its pinned commit (decoder.mk); see
+# docs/firmware/fpga-toolchain.md, "The decoder".  `make <image>` runs
+# the fast path, +seconds=0 (VVPFLAGS); the long runs are
+# check-readings-<image>.<run>.
 
-PACKAGE ?= PLCC84
+PACKAGE ?= pc84
 OUT     ?= target/fpga
 BITDIR  := third_party/firmware/images/fpga
 HERE    := tools/fpga
 
-# The XC3000 viewer/decoder, cloned and pinned rather than read from a
-# local clone, which on another commit can decode otherwise
-# (decoder.mk).  The stamp names the commit, so a new pin checks out
-# again and decodes again.
+# The decoder, built at its pinned commit; decoder.mk has a rule, which
+# is not to be the default goal.
+.DEFAULT_GOAL := all
 include $(HERE)/decoder.mk
-VIEWER_CLONE   := $(OUT)/xc3000
-VIEWER         := $(VIEWER_CLONE)/html
-VIEWER_STAMP   := $(VIEWER_CLONE).commit-$(DECODER_COMMIT)
-# A second clone, at upstream pull request #3, and its decodes
-# (check-decoder-upstream).
-UPSTREAM       := $(OUT)/upstream
-UPSTREAM_CLONE := $(UPSTREAM)/xc3000
-UPSTREAM_STAMP := $(UPSTREAM_CLONE).commit-$(DECODER_UPSTREAM_COMMIT)
 
 # That the decode $(1) records commit $(2) with no local change, so that
-# a decode made from another checkout cannot pass.
+# a decode another build made cannot pass.
 define decoded_at
 	@python3 -I -c 'import json, sys; sys.exit(json.load(open(sys.argv[1]))["decoder"]["commit"] != sys.argv[2])' \
 	  $(1) $(2) || { echo "$(1) was not decoded at $(2) with no local change" >&2; exit 1; }
@@ -69,14 +59,13 @@ module = $(or $(MODULE_$(1)),$(subst -,_,$(1))_fpga)
 
 # What every decode and every simulation is made with, so that a change
 # to one makes them again.
-DECODE_TOOLS := $(HERE)/netdump.js $(HERE)/netdump.sh $(HERE)/netdump.html $(HERE)/viewer.js \
-  $(HERE)/decoder.mk $(VIEWER_STAMP)
+DECODE_TOOLS := $(HERE)/decoder.mk $(DECODER_STAMP)
 MODELS       := $(HERE)/xc3000.v $(HERE)/probe.v
 
-.PHONY: all figures check check-viewer check-pins check-tiles check-readings reading-images check-differential \
-  check-blocks check-lca check-explainer check-detail check-decoder-upstream explainer detail decodes clean FORCE \
+.PHONY: all figures check check-decoder check-pins check-tiles check-readings reading-images check-differential \
+  check-blocks check-lca check-netlist check-explainer check-detail explainer detail decodes clean FORCE \
   $(IMAGES)
-.PRECIOUS: $(OUT)/%.json $(UPSTREAM)/%.json $(OUT)/%.v $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
+.PRECIOUS: $(OUT)/%.json $(OUT)/%.v $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
   $(OUT)/readings/%.readings $(OUT)/runs/%.vcd \
   $(OUT)/%.flags $(OUT)/readings/%.flags $(OUT)/differential/%.case $(OUT)/%.netlist
 .DELETE_ON_ERROR:
@@ -84,16 +73,19 @@ MODELS       := $(HERE)/xc3000.v $(HERE)/probe.v
 
 all: $(IMAGES)
 
+# A target's JSON from its first prerequisite, a bitstream, against
+# package $(1).
+define decode
+	@mkdir -p $(OUT)
+	$(decoder_verify)
+	$(DECODER) --package $(1) $< > $@
+endef
+
 # Per-image convenience goal: everything up to the VCD.
 $(IMAGES): %: $(OUT)/%.vcd
 
-$(VIEWER_STAMP):
-	$(call decoder_checkout,$(VIEWER_CLONE),$(DECODER_COMMIT))
-
 $(OUT)/%.json: $(BITDIR)/%.bit $(DECODE_TOOLS)
-	@mkdir -p $(OUT)
-	$(call decoder_verify,$(VIEWER_CLONE),$(DECODER_COMMIT))
-	$(HERE)/netdump.sh $(VIEWER) $< $(PACKAGE) > $@
+	$(call decode,$(PACKAGE))
 
 $(OUT)/%.v: $(OUT)/%.json $(HERE)/netlist.py
 	python3 $(HERE)/netlist.py $< --module $(call module,$*) > $@
@@ -193,16 +185,28 @@ $(OUT)/%.structure: $(OUT)/%.v $(MODELS) $(HERE)/%_tb.v
 	   | sed -n 's/^Warning: //p; s/^ *wire \(\S*\).*/  through \1/p'; } > $@
 	@rm -f $@.iverilog $@.yosys
 
-check: check-viewer $(addprefix check-,$(IMAGES)) check-pins check-tiles check-blocks check-lca check-explainer check-detail
+check: check-decoder $(addprefix check-,$(IMAGES)) check-netlist check-pins check-tiles check-blocks check-lca check-explainer check-detail
 
-# The viewer's clone at the pin with no local change, on every check
-# (decoder.mk), not only when its stamp is made.
-check-viewer: $(VIEWER_STAMP)
-	$(call decoder_verify,$(VIEWER_CLONE),$(DECODER_COMMIT))
+# The decoder at the pin, on every check, not only when it is built.
+check-decoder: $(DECODER_STAMP)
+	$(decoder_verify)
 
-# The viewer's XC3042 pad tables against the data sheet (pincheck.py).
-check-pins: $(VIEWER_STAMP) $(HERE)/pincheck.py
-	@python3 $(HERE)/pincheck.py $(VIEWER) > $(OUT)/pins.txt
+# netlist.py on a design whose clock buffers the dedicated pads feed, as
+# no SmartClock design's are (test_netlist.py): one of the decoder's test
+# designs, tests/designs/clocks.bit there.
+$(OUT)/clocks.json: $(HERE)/clocks.bit $(DECODE_TOOLS)
+	$(call decode,$(PACKAGE))
+
+check-netlist: $(OUT)/clocks.json $(HERE)/netlist.py $(HERE)/test_netlist.py
+	@python3 -I $(HERE)/test_netlist.py $<
+
+# The decoder's XC3042 pads against the data sheet (pincheck.py): their
+# pins in each package, which a decode of any design lists.
+$(OUT)/pads-%.json: $(BITDIR)/z3805a.bit $(DECODE_TOOLS)
+	$(call decode,$*)
+
+check-pins: $(OUT)/pads-pg132.json $(OUT)/pads-pc84.json $(HERE)/pincheck.py
+	@python3 -I $(HERE)/pincheck.py $(OUT)/pads-pg132.json $(OUT)/pads-pc84.json > $(OUT)/pins.txt
 	@diff -u $(HERE)/ref/pins.txt $(OUT)/pins.txt && echo "check pins: pad tables match reference"
 
 # The 58503A/Z3801A's logic blocks against the Z3805A's (tilediff.py),
@@ -242,46 +246,6 @@ check-%: $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure
 	  fi; \
 	  diff -u $(HERE)/ref/$*.$$kind $(OUT)/$*.$$kind && echo "check $*: $$kind matches reference" || exit 1; \
 	done
-
-# Every design decoded at upstream pull request #3 too
-# (DECODER_UPSTREAM_COMMIT, decoder.mk), into a clone and decodes of its
-# own under $(UPSTREAM), and each decode compared with the pin's, the
-# JSON's decoder header aside: the same netlist at either commit.  Each
-# run verifies both clones at their commits and that each decode records
-# its commit, so a changed checkout cannot pass on stale decodes; and
-# check-decoder-upstream-xact runs check-fpga-decoder's comparison with
-# XACT's test designs (tools/fpga/xact/roundtrip.py) at the pull
-# request, which covers the input flip-flops' clock polarity that no
-# SmartClock design exercises.  Not part of `check` or CI: it clones and
-# decodes again, and needs the network; run it by hand when netdump.js
-# or the pin changes.
-$(UPSTREAM_STAMP):
-	@mkdir -p $(UPSTREAM)
-	$(call decoder_checkout,$(UPSTREAM_CLONE),$(DECODER_UPSTREAM_COMMIT))
-
-$(UPSTREAM)/%.json: $(BITDIR)/%.bit $(DECODE_TOOLS) $(UPSTREAM_STAMP)
-	$(call decoder_verify,$(UPSTREAM_CLONE),$(DECODER_UPSTREAM_COMMIT))
-	$(HERE)/netdump.sh $(UPSTREAM_CLONE)/html $< $(PACKAGE) > $@
-
-# A decode's JSON without its decoder header, which names the commit.
-decode_body = python3 -I -c 'import json, sys; d = json.load(open(sys.argv[1])); d.pop("decoder"); \
-  json.dump(d, sys.stdout, indent=1)' $(1) > $(2)
-
-check-decoder-upstream: $(addprefix check-decoder-upstream-,$(IMAGES) xact)
-
-check-decoder-upstream-xact: $(UPSTREAM_STAMP) $(HERE)/netdump.js
-	$(call decoder_verify,$(UPSTREAM_CLONE),$(DECODER_UPSTREAM_COMMIT))
-	python3 -I $(HERE)/xact/roundtrip.py $(UPSTREAM_CLONE)/html
-
-check-decoder-upstream-%: $(OUT)/%.json $(UPSTREAM)/%.json
-	$(call decoder_verify,$(VIEWER_CLONE),$(DECODER_COMMIT))
-	$(call decoder_verify,$(UPSTREAM_CLONE),$(DECODER_UPSTREAM_COMMIT))
-	$(call decoded_at,$(OUT)/$*.json,$(DECODER_COMMIT))
-	$(call decoded_at,$(UPSTREAM)/$*.json,$(DECODER_UPSTREAM_COMMIT))
-	@$(call decode_body,$(OUT)/$*.json,$(UPSTREAM)/$*.pin)
-	@$(call decode_body,$(UPSTREAM)/$*.json,$(UPSTREAM)/$*.upstream)
-	@diff -u $(UPSTREAM)/$*.pin $(UPSTREAM)/$*.upstream \
-	  && echo "check-decoder-upstream $*: decodes the same at $(DECODER_UPSTREAM_COMMIT) as at the pin"
 
 # The long runs: every figure the FPGA docs quote from a simulation that
 # `check` does not run, each run's output diffed against

@@ -1,8 +1,8 @@
-# XC3042 design netdump.js decoded, for the emulator's LCA model,
+# XC3042 design xc3000-decode decoded, for the emulator's LCA model,
 # written by tools/fpga/lcanet.py.  Derived from the vendor's bitstream.
 part XC3042
 bitstream aa4750d36bd950ea1b7f8af850e19efedb320a22eb0b8b12dc18d8c596a0ecd6
-decoder 8563397909b54c6f5efdcd78eb8a1a3c6fd5b3d8
+decoder e8abaffd55306895be3a41e532318f8cf6210d4d
 buffer GCLK I=PAD7.I O=GCLK.O
 iob PAD1 pin=P11 out=0 outregistered=0 outinvert=0 okinvert=0 threestate=0 threestateinvert=0 inregistered=0 inlatch=1 ikinvert=0 pullup=1 I=PAD1.I
 iob PAD2 pin=P10 out=0 outregistered=0 outinvert=0 okinvert=0 threestate=0 threestateinvert=0 inregistered=0 inlatch=1 ikinvert=0 pullup=1 I=PAD2.I

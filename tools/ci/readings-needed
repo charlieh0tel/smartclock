@@ -15,8 +15,7 @@ set -euo pipefail
 
 # What the runs read: the FPGA tools, testbenches, models, references
 # and the decoder's pin, all in tools/fpga/; the bitstreams; the
-# workflow, which pins Icarus Verilog's archive and node; and this
-# script and the decision it sources.
+# workflow; and this script and the decision it sources.
 INPUTS=(
   tools/fpga/
   third_party/firmware/images/fpga/

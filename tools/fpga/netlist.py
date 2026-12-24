@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write netdump.js's JSON for an XC3000-family design as structural Verilog.
+"""Write xc3000-decode's JSON for an XC3000-family design as structural Verilog.
 
     python3 tools/fpga/netlist.py z3805a.json --module z3805a_fpga > z3805a.v
 
@@ -166,7 +166,7 @@ class Netlist:
                         key=lambda iob: int(iob["pin"][1:]))
 
         header = [
-            f"{module}: the {design['part']} design netdump.js decoded, as structural Verilog",
+            f"{module}: the {design['part']} design xc3000-decode decoded, as structural Verilog",
             "written by tools/fpga/netlist.py.  Derived from the vendor's bitstream;",
             f"decoded by {design['decoder']['url']} at {design['decoder']['commit']}.",
             f"Package {design['package']}; options: "
@@ -219,7 +219,7 @@ def indent(text):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("json", help="netdump.js's output")
+    parser.add_argument("json", help="xc3000-decode's output")
     parser.add_argument("--module", default="xc3000_design", help="the Verilog module's name")
     arguments = parser.parse_args()
     with open(arguments.json) as file:

@@ -3,8 +3,8 @@
 
     python3 -I tools/fpga/test_netlist.py CLOCKS.json
 
-CLOCKS.json is the decode of tools/fpga/xact/designs/clocks.bit, whose
-clock buffers are fed by the dedicated pads (Addnet GPAD, APAD).
+CLOCKS.json is the decode of tools/fpga/clocks.bit, whose clock buffers
+are fed by the dedicated pads.
 """
 
 import json
@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE))
 
 from netlist import Netlist  # noqa: E402  (its directory is put on the path above)
 
-# The PLCC84's pins for the dedicated clock inputs (data sheet, 7-67).
+# The PC84's pins for the dedicated clock inputs (data sheet, 7-67).
 DEDICATED = {"TCLKIN": "P13", "BCLKIN": "P57"}
 
 design = None

@@ -1,5 +1,5 @@
 // Models of the XC3000 family's blocks, for the netlists netlist.py
-// writes from netdump.js's JSON.  Written from the data sheet,
+// writes from xc3000-decode's JSON.  Written from the data sheet,
 // third_party/xilinx/xc3000.pdf ("XC3000 Series Field Programmable Gate
 // Arrays", Version 3.1, November 9, 1998), cited by its page numbers.
 // They model function, not timing.  Each logic and I/O block's outputs
@@ -10,7 +10,7 @@
 // edge at once.  The data sheet's delays (7-41 on) are not modeled.
 //
 // A table's bit order and the names of the selections are the
-// decoder's, as netdump.js reports them: bit i of a function table is
+// decoder's, as xc3000-decode reports them: bit i of a function table is
 // its value where its input j is bit j of i, input 0 always A.
 
 `timescale 1ns / 1ps
@@ -26,7 +26,7 @@
 // selects G when High and F when Low, and both outputs carry the result
 // (Figure 6b, 6c).
 //
-// With FG_MUX the one result is both F and G, which netdump.js names F
+// With FG_MUX the one result is both F and G, which xc3000-decode names F
 // in mode F and M in mode FGM, as XACT does; any name but G or DI is f.
 //
 // Its two flip-flops, QX and QY, take F, G or DI (X_DATA, Y_DATA) and

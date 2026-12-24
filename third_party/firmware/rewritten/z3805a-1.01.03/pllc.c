@@ -465,9 +465,9 @@ uint32_t gps_month_changed(void) {
 }
 
 /* :DIAG:ROSC:LTIMe:INIT's action: keeps the initial loop time from
- * before the setting, for initial_loop_time_done, then holds as
- * temporary_hold_set, its two arguments passed on (0x46390).  New in
- * this image. */
+ * before the setting, for initial_loop_time_done, then calls
+ * temporary_hold_set, which reads neither argument; the image pushes none
+ * (0x46390).  New in this image. */
 void initial_loop_time_hold(int32_t index, int32_t source) {
   initial_loop_time_before = initial_loop_time;
   temporary_hold_set(index, source);

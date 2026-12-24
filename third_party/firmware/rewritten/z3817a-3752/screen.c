@@ -960,7 +960,8 @@ void status_screen_tfom(uint8_t row, status_snapshot_record* snapshot,
 
 /* The suffix of the power-up line, or of the recovery line by its own
  * index, power-up's fine frequency or phase alignment; with the TI
- * reading for those that settle it (0x50b0e). */
+ * reading for those that settle it (0x50b0e).  Where the other images
+ * await GPS, this one names the TIMEREF selected (0x50b6c). */
 void status_screen_mode_suffix(status_screen_line line,
                                status_snapshot_record* snapshot, char* text) {
   static const uint8_t TI_DIGITS = 4;
@@ -984,7 +985,8 @@ void status_screen_mode_suffix(status_screen_line line,
       words = ": OCXO warm-up";
       break;
     case PLL_POWERUP_SUFFIX_GPS_ACQUISITION:
-      words = ": GPS acquisition";
+      words = screen_timeref1(snapshot) ? ": TIMEREF1 invalid"
+                                        : ": TIMEREF2 invalid";
       break;
     case PLL_POWERUP_SUFFIX_COARSE:
       if (snapshot->interval_valid == 0) {

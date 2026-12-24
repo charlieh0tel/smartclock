@@ -275,12 +275,16 @@ uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
   return valid;
 }
 
-/* The measured time uncertainty over the whole EFC history, and whether
- * it is valid, pr_bad_act's "tunc:meas"; then the fit kept at the newest
- * entry, for the uncertainty's next (0x45d56). */
+/* The entries the measured time uncertainty is over, a day's, the newest
+ * half of the EFC history. */
+static const int8_t PLLC_MEASURED_ENTRIES = 32;
+
+/* The measured time uncertainty over a day's EFC history entries, and
+ * whether it is valid, pr_bad_act's "tunc:meas"; then the fit kept at the
+ * newest entry, for the uncertainty's next (0x45d56). */
 void measured_uncertainty_update(void) {
   pll.measured_uncertainty_valid = measured_uncertainty_compute(
-      PLL_AGING_ENTRIES, &pll.measured_uncertainty);
+      PLLC_MEASURED_ENTRIES, &pll.measured_uncertainty);
   pll.efc_history.fit_a_history[aging_curve.newest_index] = aging_curve.a;
   pll.efc_history.fit_b_history[aging_curve.newest_index] = aging_curve.b;
   pll.efc_history.fit_c_history[aging_curve.newest_index] = aging_curve.c;

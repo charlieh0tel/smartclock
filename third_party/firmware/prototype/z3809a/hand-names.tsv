@@ -1,0 +1,20 @@
+# Names of the Z3809A prototype's own code, in a names file's columns:
+# build.py puts them in analysis/names.tsv.  Read from the image;
+# rewritten/synchronization.c has the C.
+0x479b0	function	second_milliseconds_read	docs/firmware/z3809a.md	the milliseconds since the FPGA's second began, a decimal digit in the high nibble of each of registers 0x11 to 0x13 (row added by hand for the Z3809A prototype ITAL_R_06)	uint16_t second_milliseconds_read(void)
+0x47a12	function	capture_handle	docs/firmware/z3809a.md	the input capture 2 interrupt's work: mark_update of second_milliseconds_read (row added by hand for the Z3809A prototype ITAL_R_06)	void capture_handle(void)
+0x47a22	function	leap_second_begins	docs/firmware/z3809a.md	whether a pending leap second follows 23:59:59 of the date; nothing read calls it (row added by hand for the Z3809A prototype ITAL_R_06)	bool leap_second_begins(uint32_t date, uint32_t time)
+0x47a54	function	outputs_arm	docs/firmware/z3809a.md	has the next capture enable the outputs (row added by hand for the Z3809A prototype ITAL_R_06)	void outputs_arm(void)
+0x47a66	function	alarm_flag_set	docs/firmware/z3809a.md	the FPGA's flag 6 (row added by hand for the Z3809A prototype ITAL_R_06)	void alarm_flag_set(uint8_t on)
+0x47a78	function	hardware_fault_flag_set	docs/firmware/z3809a.md	the FPGA's flag 7 (row added by hand for the Z3809A prototype ITAL_R_06)	void hardware_fault_flag_set(uint8_t on)
+0x47a8a	function	gps_fault_flag_set	docs/firmware/z3809a.md	the FPGA's flag 8 (row added by hand for the Z3809A prototype ITAL_R_06)	void gps_fault_flag_set(uint8_t on)
+0x47a9c	function	running_flag_set	docs/firmware/z3809a.md	the FPGA's flag 9 (row added by hand for the Z3809A prototype ITAL_R_06)	void running_flag_set(uint8_t on)
+0x47aae	function	output_enable_flag_set	docs/firmware/z3809a.md	the FPGA's flag 10 (row added by hand for the Z3809A prototype ITAL_R_06)	void output_enable_flag_set(uint8_t on)
+0x47ac0	function	alarm_flags_update	docs/firmware/z3809a.md	the outputs off under an alarm and on when it clears (row added by hand for the Z3809A prototype ITAL_R_06)	void alarm_flags_update(uint8_t alarm)
+0x47b00	function	gps_fault_update	docs/firmware/z3809a.md	flag 8 by the GPS receiver's failure (row added by hand for the Z3809A prototype ITAL_R_06)	void gps_fault_update(uint8_t failed)
+0x47b16	function	hardware_fault_update	docs/firmware/z3809a.md	flag 7 by the hardware condition (row added by hand for the Z3809A prototype ITAL_R_06)	void hardware_fault_update(void)
+0x47b34	function	mark_is_due	docs/firmware/z3809a.md	whether the next second is a multiple of four (row added by hand for the Z3809A prototype ITAL_R_06)	bool mark_is_due(uint32_t date, uint32_t time)
+0x47b7c	function	mark_update	docs/firmware/z3809a.md	a capture: enables waiting outputs, logs the milliseconds, makes the four-second mark (row added by hand for the Z3809A prototype ITAL_R_06)	void mark_update(uint16_t milliseconds)
+0x407fa	function	alarm_output_set	docs/firmware/z3809a.md	PF5 Low for the alarm, and alarm_flags_update (row added by hand for the Z3809A prototype ITAL_R_06)	void alarm_output_set(uint8_t alarm)
+0x458de	function	gpt_input_capture_2_interrupt	docs/firmware/z3809a.md	vector 82: clears the capture, calls capture_handle, ends in trap #5 (row added by hand for the Z3809A prototype ITAL_R_06)
+0x458f6	function	input_capture_2_enable	docs/firmware/z3809a.md	clears a held capture and sets TMSK1's IC2I (row added by hand for the Z3809A prototype ITAL_R_06)	void input_capture_2_enable(void)

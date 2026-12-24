@@ -1,0 +1,32 @@
+# kind	what	value
+task	gpsm	priority 100, starts at 0x4b508
+task	hmon	priority 200, starts at 0x23554
+task	pllp	priority 175, starts at 0x4709c
+task	curv	priority 25, starts at 0x417fc
+task	spoo	priority 75, created by 0x1fac8
+task	klok	priority 150, created by 0x109ae
+task	scpi	priority 25, created by 0x28cba, through spoo
+vector	0	0x10fffe ; the Z3801A 3543: 0x10fffe
+vector	1	0x14170 ; the Z3801A 3543: 0x141d2
+vector	239 vectors, the default	0x118c2 primary_default_exception; the Z3801A 3543: the default
+vector	24	0x1416e ; the Z3801A 3543: 0x141d0
+vector	33	0x4fd5c ; the Z3801A 3543: 0x510a6
+vector	35	0x14754 ; the Z3801A 3543: 0x147b6
+vector	36	0x14758 ; the Z3801A 3543: 0x147ba
+vector	37	0x14760 ; the Z3801A 3543: 0x147c2
+vector	38	0x1475c ; the Z3801A 3543: 0x147be
+vector	39	0x133b8 ; the Z3801A 3543: 0x1341a
+vector	43	0x1461a ; the Z3801A 3543: 0x1467c
+vector	44	0x1462a ; the Z3801A 3543: 0x1468c
+vector	65	0x1f842 ; the Z3801A 3543: 0x1f8d4
+vector	66	0x11f20 primary_user_66; the Z3801A 3543: 0x11f82
+vector	67	0x1e76a ; the Z3801A 3543: 0x1e7fc
+vector	81	0x12d9e primary_user_81; the Z3801A 3543: 0x12e04
+vector	82	0x458de gpt_input_capture_2_interrupt; the Z3801A 3543: the default
+vector	86	0x13d8a ; the Z3801A 3543: 0x13dec
+chip selects	The boot code	writes the same 26 values, each `0x0` below
+chip selects	The primary	writes the same 26 values, each `0x62` above
+GPS messages	in its table and the Z3801A 3543's	Aa Ab Ac Ad Ae Af Ag Ah Ai Aj Ak Al Am An Ao Ap Aq Ar As At Av Aw Ax Ay Az AB AC AD Ba Bb Bc Bd Bj Bk Bn Ca Cf Cg Ci Cj
+GPS messages	in its table alone	
+GPS messages	in the Z3801A 3543's alone	Bh Ce
+GPS messages	of another kind or length	

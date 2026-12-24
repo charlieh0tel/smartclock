@@ -236,8 +236,12 @@ body.kiosk { --u: 1px; font-size: calc(13 * var(--u));
 #kiosk-mode > * { flex: none; }
 #kiosk-problems:empty { display: none; }
 #kiosk-problems { display: flex; flex-direction: column; gap: calc(6 * var(--u)); margin-top: calc(12 * var(--u));
-                  flex: 0 1 auto; min-height: 0; overflow: hidden; }
-.problem { font-size: calc(30 * var(--u)); font-weight: 700; line-height: 1.15;
+                  flex: 0 1 auto; min-height: 0; overflow: hidden;
+                  /* A line with no room wraps into a column out of
+                     sight, rather than being cut across. */
+                  flex-wrap: wrap; }
+.problem { flex: none; width: 100%;
+           font-size: calc(30 * var(--u)); font-weight: 700; line-height: 1.15;
            padding-left: calc(14 * var(--u)); border-left: calc(8 * var(--u)) solid currentColor;
            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .problem.warn { color: var(--warn); }

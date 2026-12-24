@@ -309,7 +309,7 @@ function renderKiosk(s, cached) {
       .map((x) => tile(`${x.name} ${x.quantity}`, sensorValue(x), "the host's sensor")),
   ].filter(Boolean);
   showTiles(tiles);
-  showHtml($("kiosk-alarms"), alarms(s) || `<span class="pill live">no alarms</span>`);
+  showHtml($("kiosk-alarms"), problemPills(alarmList(s)) || `<span class="pill live">no alarms</span>`);
   stale(false);
 }
 

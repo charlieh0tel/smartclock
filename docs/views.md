@@ -316,12 +316,34 @@ the logs too.
 
 The strip on every page, and the kiosk's mode panel, are edged in the
 color of the worst problem they show, and plain when nothing is
-wrong; one function in `common.js` reads the snapshot for both, by the
-tones the pages already gave: red for holdover, a lost link or no
-daemon, a hardware fault, a time reset, FFOM 3 (unlocked) or no
-satellites tracked; amber for recovery, waiting, power-up or a mode
-the page does not know, a stale link, a receiver alarm, TFOM 5 or
-more, or FFOM 2 (holdover).  The strip's edge is thickened by a
+wrong; one function in `common.js`, `problemsOf`, reads the snapshot
+for both:
+
+| Tone | Problem |
+| --- | --- |
+| red | holdover |
+| red | a lost link, or no daemon |
+| red | a hardware fault, by the hardware condition register |
+| red | a time reset |
+| red | FFOM 3, unlocked |
+| red | no satellites tracked |
+| red | the clock not set since a cold start |
+| amber | recovery, waiting, power-up, or a mode the page does not know |
+| amber | a stale link |
+| amber | a receiver alarm |
+| amber | TFOM 5 or more, or FFOM 2, holdover |
+| amber | the oven not warm since a cold start |
+| amber | not in position hold since a cold start: a survey, or the GPS engine still being set up |
+
+The three "since a cold start" are clear flags of the operation and
+power-up condition registers (097-59551-02 5-38, 5-39), which a warm
+start leaves clear for good
+([`firmware/restart.md`](firmware/restart.md), "The status registers
+after a warm start").  They count only where the daemon's `last_start`
+is `Cold`: after a warm start, or with no start in the receiver's log,
+they say nothing.  A reading the snapshot lacks is never a problem.
+
+The strip's edge is thickened by a
 shadow, so nothing in it moves, and each problem is in words in its
 color too: the mode, figures of merit or satellite reading, or its
 pill.  The kiosk's edge is three of its pixels, with a line per

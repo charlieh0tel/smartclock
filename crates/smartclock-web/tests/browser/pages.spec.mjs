@@ -1706,7 +1706,28 @@ const PROBLEMS = [
   { name: "FFOM 2", snapshot: { ffom: 2 }, tone: "warn", lines: ["FFOM 2 holdover"] },
   { name: "FFOM 3", snapshot: { ffom: 3 }, tone: "bad", lines: ["FFOM 3 unlocked"] },
   { name: "no satellites tracked", snapshot: { tracking: 0 }, tone: "bad", lines: ["0 satellites tracked"] },
+  { name: "a clock not set", snapshot: { last_start: "Cold", date_time_valid: false }, tone: "bad", lines: ["clock not set"] },
+  { name: "a cold oven", snapshot: { last_start: "Cold", oven_warm: false }, tone: "warn", lines: ["oven warming up"] },
+  { name: "a survey", snapshot: { last_start: "Cold", position_hold: false }, tone: "warn", lines: ["not in position hold"] },
   { name: "a lost link", snapshot: { freshness: "Disconnected" }, tone: "bad", lines: [] },
+];
+
+// Snapshots with nothing wrong in them, though a field is missing or
+// says nothing.
+const UNKNOWN = { position_hold: null, oven_warm: null, date_time_valid: null };
+const CLEAR = { position_hold: false, oven_warm: false, date_time_valid: false };
+const NOT_PROBLEMS = [
+  { name: "the flags unknown after a warm start", snapshot: { ...UNKNOWN, last_start: "Warm" } },
+  { name: "the flags clear with no start on record", snapshot: { ...CLEAR, last_start: null } },
+  { name: "the flags clear from a daemon without last_start", snapshot: { ...CLEAR, last_start: undefined } },
+  { name: "every reading null", snapshot: {
+    ...UNKNOWN, last_start: "Cold", tfom: null, ffom: null, tracking: null, visible: null, alarm: null,
+    alarming: null, time_reset: null, hardware: null, temperature_c: null, efc: null, holdover_active: null,
+  } },
+  // Left out of the answer altogether, as an older daemon's are.
+  { name: "every reading absent", snapshot: Object.fromEntries(
+    ["tfom", "ffom", "tracking", "visible", "alarm", "alarming", "alarm_summary", "time_reset", "hardware",
+      "hardware_faults", "position_hold", "oven_warm", "date_time_valid"].map((k) => [k, undefined])) },
 ];
 
 // The panel each page edges.
@@ -1779,6 +1800,18 @@ for (const path of Object.keys(EDGED)) {
     }
   });
 
+  test(`${path} is not edged for what a snapshot does not say`, async ({ page }) => {
+    const fake = await healthy(page, path);
+    const id = EDGED[path];
+    for (const p of NOT_PROBLEMS) {
+      // An edge first, so its going shows the next snapshot was painted.
+      fake.unit(A).snapshot = { hardware_faults: ["oven"] };
+      await expect.poll(async () => (await edgeOf(page, id)).tone, p.name).toBe("bad");
+      fake.unit(A).snapshot = p.snapshot;
+      await expect.poll(async () => (await edgeOf(page, id)).tone, p.name).toBe("");
+    }
+  });
+
   test(`${path} is edged in the worst of two problems, and red with the daemon gone`, async ({ page }) => {
     const fake = await healthy(page, path);
     const id = EDGED[path];
@@ -1813,13 +1846,25 @@ test("a kiosk with every problem at once still fits its screen", async ({ page }
   const fake = new Fake([receiver(A, "Holdover", 111)]);
   fake.unit(A).snapshot = {
     freshness: "Stale", hardware_faults: ["oven"], alarming: true, time_reset: true, tfom: 9, ffom: 3, tracking: 0,
+    last_start: "Cold", date_time_valid: false, oven_warm: false, position_hold: false,
   };
   await open(page, fake, "/kiosk");
-  await expect.poll(async () => (await lines(page)).length).toBe(6);
+  await expect.poll(async () => (await lines(page)).length).toBe(9);
   const fits = await page.evaluate(() => {
     const column = $("kiosk-state");
     return Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) <= innerHeight &&
       column.scrollHeight <= column.clientHeight;
   });
   expect(fits).toBe(true);
+  // Each line shown whole or not at all, the worst first.
+  const shown = await page.evaluate(() => {
+    const list = $("kiosk-problems").getBoundingClientRect();
+    return [...document.querySelectorAll(".problem")].map((l) => {
+      const box = l.getBoundingClientRect();
+      if (box.left >= list.right) return "none";
+      return box.bottom <= list.bottom + 0.5 && l.scrollHeight <= l.clientHeight + 1 ? "whole" : "cut";
+    });
+  });
+  expect(shown).not.toContain("cut");
+  expect(shown.slice(0, 4)).toEqual(Array(4).fill("whole"));
 });

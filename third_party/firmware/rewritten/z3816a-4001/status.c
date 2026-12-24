@@ -316,6 +316,9 @@ void status_summary_update(void) {
   }
   uint8_t alarm = alarm_hardware_inputs();
 
+  /* D3 holds the condition until alarm_hardware_inputs has read it. */
+  __asm__("" : : "d"(hardware));
+
   if (alarm != 0) {
     summary |= SUMMARY_HARDWARE_ALARM;
   }

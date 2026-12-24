@@ -119,9 +119,9 @@ int32_t flash_test(void) {
 
 /* STATUS_NO_CONDITION when the receiver takes a descriptor's request;
  * else unknown before it has sent its ID, or -241 Hardware missing.  The
- * image asks of the descriptor's request, GPS_SCRIPT_TRAIM, which
- * gps_message_supported knows nothing of, so that the handlers always
- * find it unknown (0x39fc6, 0x3a0a0). */
+ * image asks of the descriptor's request, GPS_SCRIPT_TRAIM (0x39fc6,
+ * 0x3a0a0), which its gps_message_supported decides as it does @@Bn
+ * (0x58464), where the 58503A 3704's does not. */
 static status_condition_code scpi_diagnostic_raim_missing(
     gps_request_code request, status_condition_code unknown) {
   uint8_t supported;

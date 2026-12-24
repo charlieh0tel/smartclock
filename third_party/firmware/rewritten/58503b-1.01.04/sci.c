@@ -261,8 +261,9 @@ void sci_send_async(char* block, uint8_t count) {
 }
 
 /* Allows the SCI's asynchronous sends while time codes are sent
- * continuously, else forbids them once none is pending, the Z3816A's;
- * tcode_continuous_done calls it (0x2e972). */
+ * continuously, else forbids them once none is pending, the Z3816A's
+ * (0x2e972).  Nothing calls it: :PTIMe:TCODe:CONTinuous's done hook,
+ * which does in the Z3816A, is a bare rts here (0x240b8). */
 void sci_async_allowed_update(void) {
   if (tcode_continuous) {
     sci.async_allowed = 1;

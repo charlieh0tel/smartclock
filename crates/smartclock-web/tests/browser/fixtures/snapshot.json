@@ -25,6 +25,7 @@
     "holdover_recovering": false,
     "holdover_seconds": 0.0,
     "holdover_waiting": "None",
+    "last_start": "Cold",
     "locked": true,
     "log_almost_full": true,
     "log_count": 222,

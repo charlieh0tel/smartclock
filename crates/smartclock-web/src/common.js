@@ -554,9 +554,23 @@ function alarmList(s) {
   ].filter(Boolean);
 }
 
-// The receiver's faults and alarms, as pills; "" with none.
-const alarms = (s) =>
-  alarmList(s).map((a) => `<span class="pill ${TONE_PILLS[a.tone]}">${esc(a.words)}</span>`).join("");
+// Problems, each { words, tone }, as pills; "" with none.
+const problemPills = (list) =>
+  list.map((p) => `<span class="pill ${TONE_PILLS[p.tone]}">${esc(p.words)}</span>`).join("");
+
+// What the receiver has not yet done since it was powered up, each
+// { words, tone }.  A clear flag is believed only when its last start
+// on record was cold: after a warm one the firmware leaves the flags
+// clear for good (docs/firmware/restart.md, "The status registers after
+// a warm start"), and with none on record there is no telling.
+function pendingList(s) {
+  if (s.last_start !== "Cold") return [];
+  return [
+    s.date_time_valid === false && { words: "clock not set", tone: "bad" },
+    s.oven_warm === false && { words: "oven warming up", tone: "warn" },
+    s.position_hold === false && { words: "not in position hold", tone: "warn" },
+  ].filter(Boolean);
+}
 
 // The tones, worst first.
 const TONES = ["bad", "warn"];
@@ -579,6 +593,7 @@ function problemsOf(s, cached) {
     { words: mode, tone: modeTone, mode: true },
     { words: linkWords, tone: LINK_TONES[link] ?? "" },
     ...alarmList(s),
+    ...pendingList(s),
     { words: `TFOM ${s.tfom}`, tone: tfomTone(s) },
     { words: `FFOM ${s.ffom} ${FFOM_MEANS[s.ffom] ?? ""}`.trim(), tone: ffomTone(s) },
     { words: "0 satellites tracked", tone: trackingTone(s) },
@@ -605,7 +620,7 @@ function render(s, cached) {
       ? ""
       : `<span class="muted" id="age">oldest field ${oldest.toFixed(0)}s</span>`) +
     readings(s).map(statTile).join("") +
-    alarms(s) +
+    problemPills([...alarmList(s), ...pendingList(s)]) +
     sensorStrip());
 }
 

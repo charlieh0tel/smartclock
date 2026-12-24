@@ -139,8 +139,8 @@ def elapsed(r, machine, pointers, _):
 
 # a routine: its arguments' kinds, what it returns and what it writes.  Kinds:
 # b, w and l a byte, a word and a long, p and f a pointer and a float by
-# their bits, o a pointer it writes through, a one to a long it reads, m one to
-# a GPS request, s a text and v what the text's conversions take
+# their bits, o a pointer it writes through, a one to the four longs of a
+# request, m one to a GPS request, s a text and v what the text's conversions take
 STUBS = {
     # the loop's
     'enter_holdover': ('', NOTHING, write_byte('pll', (3,))),
@@ -194,7 +194,7 @@ STUBS = {
     'set_gps_utc_offset': ('w', NOTHING, None),
     # the screen's
     'status_snapshot': ('p', NOTHING, None),
-    'status_screen_sync': ('po', NOTHING, None),
+    'status_screen_sync': ('po', NOTHING, text_of('LOCKED', '')),
     'status_screen_tfom': ('bpo', NOTHING, text_of('1PPS TI')),
     'status_screen': ('pbpp', NOTHING, None),
     'console_write': ('s', NOTHING, None),
@@ -282,7 +282,8 @@ RESULT_MASKS = {n: 0 for n in ('enter_holdover', 'aging_history_fill', 'pll_stag
                                  'gps_receiver_status_reset', 'gps_receiver_status_update', 'command_monitor_init',
                                  'command_monitor', 'pll_scpi_command', 'pll_scpi_complete', 'status_enable_restore',
                                  'status_ptr_restore', 'status_ntr_restore', 'status_preset_done', 'leds_update',
-                                 'utc_to_gps', 'gps_to_utc')} | {'oncore_position_message': 0xffffffff}
+                                 'utc_to_gps', 'gps_to_utc')} | {
+                                     'oncore_position_message': 0xffffffff, 'pll_scpi_send_to_loop': 0xffffffff}
 ENDS = {}
 # instructions no case reaches
 NOT_REACHED = {

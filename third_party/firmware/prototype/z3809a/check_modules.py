@@ -14,13 +14,17 @@ floating arithmetic, which GLUE hands to the image's library.  Every other
 routine called is a stub (module_cases.STUBS): it records its arguments, and
 returns and writes what the case's random generator gives, the same on both
 sides.  The two must return the same, call the same with the same arguments
-in the same order, and leave the RAM and the devices the same; and over its
+in the same order, with the same RAM and device registers at each call, and
+leave those the same.  A record on the caller's stack is compared by what it
+holds, a pointer there that the stub only writes through by its being there.
+Over its
 cases each routine must reach every one of its instructions in the image but
 module_cases.NOT_REACHED's.  Prints a line a routine; exits nonzero if any
 fails.  Needs m68k-linux-gnu gcc and binutils.
 """
 
 import argparse
+import itertools
 import pathlib
 import random
 import re
@@ -36,6 +40,9 @@ import check_rewritten as base
 import module_cases as cases
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from records import Record, UNSET, UNSET_AGAIN, differing  # noqa: E402
+
 NAMES = HERE / 'analysis/names.tsv'
 CFLAGS = [*base.CFLAGS, '-fno-inline-functions', '-fno-inline-small-functions', '-fno-ipa-modref',
           '-fno-ipa-pure-const', '-fno-ipa-reference']
@@ -44,6 +51,8 @@ RAM, RAM_SIZE = 0x100000, 0x10000
 # the part of the RAM drawn and compared: the state, below the console's
 STATE, STATE_SIZE = 0x100000, 0x3200
 STACK = RAM + RAM_SIZE - 0x100
+STACK_LOW = STACK - 0x2000
+RTS = int.from_bytes(base.RTS, 'big')
 RETURN = base.RETURN
 LIMIT = 200000
 # the compiler's calls for floating arithmetic, by the image's routine and
@@ -122,6 +131,15 @@ class Side:
         self.calls, self.active, self.testing = [], False, None
         for name, address in stubs.items():
             machine.add_code_hook(self.stub(name), begin=address, end=address + 1)
+        machine.add_code_hook(self.returning, begin=0, end=C_AT + C_SIZE - 1, opcode=(0xffff, RTS))
+
+    def returning(self, _):
+        """Leaves nothing of a routine's frame for the next to find."""
+        if self.active:
+            self.machine.poke_bytes(STACK_LOW, bytes([self.unset]) * (self.machine.read_register('A7') - STACK_LOW))
+
+    def record(self, at, size):
+        return Record(self.machine.peek_bytes(at, size), {})
 
     def word(self, at, size):
         return int.from_bytes(self.machine.peek_bytes(at, size), 'big')
@@ -144,11 +162,9 @@ class Side:
             if kind == 'o':
                 pointers.append(value)
             elif kind == 'a':
-                values.append(self.word(value, 4))
+                values.append(self.record(value, 16))
             elif kind == 'm':
-                # its sender, result, code, mode and arguments
-                values += [self.word(value + 8, 1), self.word(value + 9, 1), self.word(value + 0xa, 2),
-                           self.word(value + 0xc, 1), self.word(value + 0xe, 4)]
+                values.append(self.record(value, 24))
             else:
                 values.append(self.text(value) if kind == 's' else value)
         return values, pointers
@@ -160,7 +176,8 @@ class Side:
             if not self.active or name == self.testing:
                 return
             values, pointers = self.arguments(kinds)
-            self.calls.append((name, *values))
+            written = ['stack' if at >= STACK_LOW else at for at in pointers]
+            self.calls.append((name, *values, *written, *self.memory()))
             value = result(self.generator) if callable(result) else self.generator.choice(result)
             if effect:
                 replaced = effect(self.generator, self.machine, pointers, values)
@@ -175,6 +192,10 @@ class Side:
                 self.machine.poke_bytes(self.machine.read_register('A7'), struct.pack('>I', RETURN))
         return called
 
+    def memory(self):
+        """The RAM and the devices of the case's state, as they are."""
+        return [self.machine.peek_bytes(a, len(c)) for a, c in self.state.items()]
+
     def slot(self, kind, value):
         value = self.stubs.get(value, value)
         size = {'b': 1, 'w': 2}.get(kind, 4)
@@ -182,9 +203,11 @@ class Side:
             return struct.pack('>I', value & 0xffffffff)
         return struct.pack('>H', value) if size == 2 else bytes([value & 0xff, 0xa5])
 
-    def run(self, name, arguments, state, seed):
+    def run(self, name, arguments, state, seed, unset=UNSET):
         kinds, result, _ = cases.STUBS[name]
         self.calls, self.active, self.testing = [], True, name
+        self.state, self.unset = state, unset
+        self.machine.poke_bytes(STACK_LOW, bytes([unset]) * (STACK - STACK_LOW))
         self.generator = random.Random(seed)
         for stub, address in self.stubs.items():
             self.machine.poke_bytes(address, self.kept[address] if stub == name else base.RTS)
@@ -205,14 +228,31 @@ class Side:
         return returned, self.calls, {a: self.machine.peek_bytes(a, len(c)) for a, c in state.items()}
 
 
-def difference(ours, theirs):
-    """The first of a case's results, calls or state that differs."""
+def call_difference(call, again, ours):
+    """What differs in a call, or None: again is the image's, the stack
+    filled otherwise."""
+    if not call or not ours or len(call) != len(ours) or not again or len(again) != len(call):
+        return 'image %s, the C %s' % (call and call[0], ours and ours[0])
+    for n, (a, b, c) in enumerate(zip(call, again, ours)):
+        if a == c or isinstance(a, Record) and isinstance(c, Record) and differing(a, b, c) is None:
+            continue
+        if isinstance(a, bytes):
+            at = next(i for i, (x, y) in enumerate(zip(a, c)) if x != y)
+            return '%s: the state by then, +0x%x: 0x%x, the C\'s 0x%x' % (call[0], at, a[at], c[at])
+        return '%s: %s, the C %s' % (call[0], a, c)
+    return None
+
+
+def difference(ours, theirs, again):
+    """The first of a case's results, calls or state that differs; again
+    gives the image's calls, the stack filled otherwise."""
     if theirs[0] != ours[0]:
         return 'returns 0x%x, the C 0x%x' % (theirs[0], ours[0])
-    for n in range(max(len(theirs[1]), len(ours[1]))):
-        pair = [side[1][n] if n < len(side[1]) else None for side in (theirs, ours)]
-        if pair[0] != pair[1]:
-            return 'call %d: %s, the C %s' % (n, *pair)
+    if theirs[1] != ours[1]:
+        for n, sides in enumerate(itertools.zip_longest(theirs[1], again(), ours[1])):
+            found = call_difference(*sides) if sides[0] != sides[2] else None
+            if found:
+                return 'call %d: %s' % (n, found)
     for address, contents in theirs[2].items():
         for n, (a, b) in enumerate(zip(contents, ours[2][address])):
             if a != b:
@@ -253,7 +293,8 @@ def main():
             given = cases.GIVEN.get(name) or [cases.ARGUMENTS[kind] for kind in cases.STUBS[name][0]]
             values = [draw(generator) for draw in given]
             seed = generator.random()
-            differs = difference(ours.run(name, values, state, seed), theirs.run(name, values, state, seed))
+            differs = difference(ours.run(name, values, state, seed), theirs.run(name, values, state, seed),
+                                 lambda: theirs.run(name, values, state, seed, UNSET_AGAIN)[1])
             if differs:
                 differs = 'case %d, %s: %s' % (case, values, differs)
                 break

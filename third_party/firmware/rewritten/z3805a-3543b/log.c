@@ -81,7 +81,7 @@ uint32_t log_page_write(uint8_t page, log_page* source) {
 /* Empties the event log, every page in the EEPROM, reporting a memory
  * error for source if a write fails, and logs "Log cleared" if none
  * did; returns the first failure's low byte, or 0 (0x31536). */
-char log_erase(request_source source) {
+int32_t log_erase(request_source source) {
   uint8_t status = 0;
 
   log_page_clear(&log_write_page);

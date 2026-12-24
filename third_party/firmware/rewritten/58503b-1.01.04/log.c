@@ -25,7 +25,7 @@ static const uint32_t LOG_PAGE_WRITE_FAILED = 0xfffffffe;
  * error for source if a write fails, resets the log's cursors, its
  * oldest and newest entries and its lap, and logs "Log cleared" if no
  * write failed; returns the first failure's low byte, or 0 (0x415f4). */
-char log_erase(request_source source) {
+int32_t log_erase(request_source source) {
   uint32_t status = 0;
 
   log_page_clear(&log_write_page);

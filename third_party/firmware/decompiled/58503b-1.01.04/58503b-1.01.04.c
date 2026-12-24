@@ -11021,7 +11021,7 @@ uint16_t log_page_checksum(log_page *page);
 uint32_t log_page_write(uint8_t page,log_page *source);
 uint32_t log_page_read(uint8_t page,log_page *destination);
 uint32_t sign_extend_bits(uint32_t param_1,uint8_t param_2);
-char log_erase(request_source source);
+int32_t log_erase(request_source source);
 int32_t log_erase_locked(request_source source);
 int32_t log_erase_checked(int32_t count,request_source source);
 int32_t log_entry_total(uint8_t *full);

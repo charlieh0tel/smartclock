@@ -65,6 +65,9 @@ const QUIET: Duration = Duration::from_millis(300);
 /// The CPU32's address space: 24 address lines (MC68331UM 4.1).
 const ADDRESS_SPACE: u32 = 1 << 24;
 
+/// Sets the console to read and print numbers in hex.
+const HEX: &str = "hex";
+
 /// How many times a request is tried before the read gives up.
 const ATTEMPTS: usize = 4;
 
@@ -418,7 +421,9 @@ impl<T: Read + Write> Console<T> {
     /// Send `request` until its reply is `wanted` hex words, at most
     /// [`ATTEMPTS`] times, and return why the last attempt failed if
     /// none succeeded.  Only for requests that change nothing, which
-    /// can be repeated.
+    /// can be repeated.  An error leaves the console in `decimal`, where
+    /// an address of digits alone is another address, so each attempt
+    /// after the first sets `hex` again.
     fn words_retrying(&mut self, request: &str, wanted: usize) -> Result<Vec<u32>> {
         let mut last = ConsoleError::Range("no attempts made");
         for _ in 0..ATTEMPTS {
@@ -436,6 +441,7 @@ impl<T: Read + Write> Console<T> {
             // A failed attempt can leave a late reply and its prompt on
             // the way, to be read as the next attempt's words.
             self.resync()?;
+            self.send(HEX)?;
         }
         Err(last)
     }
@@ -589,7 +595,7 @@ pub fn fetch_each<T: Read + Write>(
     mut progress: impl FnMut(Progress),
 ) -> Result<Vec<u32>> {
     let mut console = Console::reach(port, &mut progress)?;
-    console.send("hex")?;
+    console.send(HEX)?;
     let values = fetches
         .iter()
         .map(|fetch| {
@@ -650,7 +656,7 @@ pub fn read_memory<T: Read + Write>(
     let end = from + length;
     let mut console = Console::reach(port, &mut progress)?;
     console.send(READ_WORD)?;
-    console.send("hex")?;
+    console.send(HEX)?;
     let started = Instant::now();
     let mut differing = Vec::new();
     let mut address = from;
@@ -701,7 +707,7 @@ pub fn read_memory<T: Read + Write>(
 fn enter_installer<T: Read + Write>(port: T) -> Result<&'static Exit> {
     let mut console = Console { port };
     console.send_within("", PROBE_TIMEOUT)?;
-    console.send("hex")?;
+    console.send(HEX)?;
     let mut found = Vec::new();
     for exit in EXITS {
         let aligned = exit.trap & !3;
@@ -904,6 +910,9 @@ mod tests {
     /// answers `*IDN?` and `:SYSTem:LANGuage?` as a primary does.
     struct Fake {
         memory: HashMap<u32, u32>,
+        base: u32,
+        /// A line answered once with an error, which sets `decimal`.
+        fails_once: Option<&'static str>,
         halts: bool,
         at_scpi: bool,
         pending: Vec<u8>,
@@ -915,6 +924,8 @@ mod tests {
         fn new(memory: &[(u32, u32)]) -> Self {
             Self {
                 memory: memory.iter().copied().collect(),
+                base: 10,
+                fails_once: None,
                 halts: false,
                 at_scpi: false,
                 pending: Vec::new(),
@@ -961,18 +972,38 @@ mod tests {
                     self.sent.push(line);
                     continue;
                 }
+                match line.as_str() {
+                    "hex" => self.base = 16,
+                    "decimal" => self.base = 10,
+                    _ => {}
+                }
+                if self.fails_once.is_some_and(|failing| failing == line) {
+                    self.fails_once = None;
+                    self.base = 10;
+                    self.reply.extend_from_slice(b" ?p4th D > ");
+                    self.sent.push(line);
+                    continue;
+                }
                 // Every fetch word reads `memory` at its address.
                 let word = line
                     .strip_suffix(" u.")
                     .and_then(|fetch| fetch.split_once(' '))
                     .filter(|(_, word)| ["c@", "w@", "@"].contains(word))
-                    .and_then(|(address, _)| u32::from_str_radix(address, 16).ok())
+                    .and_then(|(address, _)| u32::from_str_radix(address, self.base).ok())
                     .map(|address| self.memory.get(&address).copied().unwrap_or(0));
                 if let Some(word) = word {
-                    self.reply
-                        .extend_from_slice(format!(" {word:X}").as_bytes());
+                    let printed = if self.base == 16 {
+                        format!(" {word:X}")
+                    } else {
+                        format!(" {word}")
+                    };
+                    self.reply.extend_from_slice(printed.as_bytes());
                 }
-                self.reply.extend_from_slice(b"p4th X > ");
+                self.reply.extend_from_slice(if self.base == 16 {
+                    b"p4th X > "
+                } else {
+                    b"p4th D > "
+                });
                 self.sent.push(line);
             }
             Ok(bytes.len())
@@ -1213,7 +1244,23 @@ mod tests {
             .skip_while(|line| *line != "0 8 rd")
             .collect();
         assert_eq!(after_first.get(1), Some(&""), "{after_first:?}");
-        assert_eq!(after_first.get(2), Some(&"0 8 rd"), "{after_first:?}");
+        assert_eq!(after_first.get(2), Some(&"hex"), "{after_first:?}");
+        assert_eq!(after_first.get(3), Some(&"0 8 rd"), "{after_first:?}");
+    }
+
+    #[test]
+    fn a_fetch_retried_after_an_error_reads_its_address_in_hex() {
+        const REQUEST: &str = "200019 c@ u.";
+        // What the same digits name in decimal holds another value.
+        let mut console = Fake::new(&[(0x20_0019, 0x43), (200_019, 0x12)]);
+        console.fails_once = Some(REQUEST);
+        let fetch = Fetch::new(0x20_0019, Width::Byte).expect("a byte anywhere");
+        let values = fetch_each(&mut console, &[fetch], |_| {}).expect("values");
+        assert_eq!(values, vec![0x43]);
+        assert_eq!(
+            console.sent,
+            ["", "hex", REQUEST, "", "hex", REQUEST, "decimal"]
+        );
     }
 
     #[test]

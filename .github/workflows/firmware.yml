@@ -23,7 +23,9 @@ name: firmware
 # checked; the FPGA decoder against XACT's test designs; and the FPGA
 # netlists' fast path against their references, and the explainer and
 # detail pages built; the C library routines run against C's;
-# smartclock-cli passthrough's relay against its source; and, on
+# smartclock-cli passthrough's relay against its source; where what
+# they read changed, the 58501A and Z3809A prototypes' own checks, a job
+# each; and, on
 # a push to main that changes the FPGA tools or a bitstream and when run
 # by hand, each FPGA netlist's long runs against their references, a
 # job an image.
@@ -34,7 +36,8 @@ name: firmware
 # Separate from ci.yml because that one is the shared definition every
 # repository in the fleet calls, and this needs an m68k toolchain,
 # clang, clang-format and uv the others do not; and so that it fails
-# on its own.  No Rust in the checks: none of their targets
+# on its own.  No Rust in the checks but the Z3809A prototype's, which
+# builds smartclock-cli, and the emulator's: none of the others' targets
 # builds the workspace.  report-decompiled, the eight images' function
 # checks, runs a job each, and the rest three jobs beside them, so
 # that a run takes about as long as its longest check,
@@ -48,7 +51,9 @@ name: firmware
 # (tools/ci/report-decompiled-needed), and the emulator's jobs only
 # where anything they build or read did (tools/ci/emulator-needed); on
 # a push to main and when run by hand they always run, main's full run
-# the backstop for an input missing from a script's list.
+# the backstop for an input missing from a script's list.  The
+# prototypes' jobs run only where anything they read changed
+# (tools/ci/prototype-needed) on a push to main too.
 on:
   push:
     branches: [main]
@@ -58,7 +63,7 @@ on:
 jobs:
   # The images report-decompiled runs for, the firmware Makefile's
   # REPORTED_IMAGES, and on a pull request whether it runs and whether
-  # the emulator's two jobs do.
+  # the emulator's two jobs do; and whether each prototype's job runs.
   plan:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -70,6 +75,8 @@ jobs:
       emulator: ${{ steps.emulator.outputs.run }}
       reading-images: ${{ steps.reading-images.outputs.images }}
       readings: ${{ steps.readings.outputs.run }}
+      prototype-58501a: ${{ steps.prototype-58501a.outputs.run }}
+      prototype-z3809a: ${{ steps.prototype-z3809a.outputs.run }}
     steps:
       # The pin audit.yml carries; moved by hand to match it.
       - &checkout
@@ -115,6 +122,23 @@ jobs:
           push) tools/ci/readings-needed "$BEFORE";;
           *) echo run=true >> "$GITHUB_OUTPUT";;
           esac
+      # Whether each prototype's job needs to: where anything it reads
+      # changed since a pull request's base or the commit before a push
+      # to main (tools/ci/prototype-needed); when run by hand, always.
+      - id: prototype-58501a
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >-
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ];
+          then echo run=true >> "$GITHUB_OUTPUT";
+          else tools/ci/prototype-needed 58501a "$BASE"; fi
+      - id: prototype-z3809a
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >-
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ];
+          then echo run=true >> "$GITHUB_OUTPUT";
+          else tools/ci/prototype-needed z3809a "$BASE"; fi
 
   # The checks but report-decompiled, in three jobs beside it so that
   # the run takes about as long as the longest, check-image-diff's:
@@ -154,7 +178,9 @@ jobs:
         with:
           version: "0.13.2"
           enable-cache: true
-          cache-dependency-glob: "tools/firmware/*.py"
+          cache-dependency-glob: |
+            tools/firmware/*.py
+            third_party/firmware/prototype/**/*.py
       - &checks-versions
         run: >-
           m68k-linux-gnu-gcc --version && "$CLANG_FORMAT" --version && "$CLANG" --version
@@ -399,6 +425,51 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: make -j"$(nproc)" -f tools/fpga/Makefile check-readings-of-"$IMAGE"
 
+  # The 58501A prototype's own checks (make check-58501a-prototype): its
+  # tables and lists, its export's assembly, and each routine of its
+  # hand-written C run beside the image's, a CPU's worth at once.  Skipped
+  # where plan found nothing they read changed.
+  prototype-58501a:
+    needs: plan
+    if: ${{ needs.plan.outputs.prototype-58501a == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - &m68k-install
+        run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          gcc-m68k-linux-gnu binutils-m68k-linux-gnu
+      - *setup-uv
+      - &m68k-versions
+        run: m68k-linux-gnu-gcc --version && python3 --version && uv --version && nproc
+      - run: make check-58501a-prototype PROTOTYPE_JOBS="$(nproc)"
+
+  # The Z3809A prototype's, likewise (make check-z3809a-prototype): its
+  # analysis made again, by smartclock-cli among others, the list of what
+  # has C, and its C run beside the image's.
+  prototype-z3809a:
+    needs: plan
+    if: ${{ needs.plan.outputs.prototype-z3809a == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *m68k-install
+      # libudev, which serialport needs under smartclock-cli, as in the
+      # emulator's job below; the compiler is rustup's there too.
+      - run: sudo apt-get install -y --no-install-recommends libudev-dev
+      - *setup-uv
+      - *m68k-versions
+      - run: cargo --version
+      # The emulator's job's pin.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: make check-z3809a-prototype
+
   emulator:
     # smartclock-emu on mc683xx: clippy and every test (make emulator),
     # then the tests ignored as too slow unoptimized (make
@@ -452,12 +523,13 @@ jobs:
 
   # The required check: fails unless plan, image-diff,
   # common-gps-fields and other-checks passed, the emulator's two jobs,
-  # each image's report-decompiled and each FPGA image's readings passed
-  # or, plan finding nothing they read changed, were skipped.  always(),
+  # each prototype's, each image's report-decompiled and each FPGA
+  # image's readings passed or, plan finding nothing they read changed,
+  # were skipped.  always(),
   # so that a failed or cancelled job before it is a failure here, never
   # a skip.
   checks:
-    needs: [plan, image-diff, common-gps-fields, other-checks, report-decompiled, readings, emulator, emulator-wasm]
+    needs: [plan, image-diff, common-gps-fields, other-checks, report-decompiled, readings, prototype-58501a, prototype-z3809a, emulator, emulator-wasm]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -470,16 +542,22 @@ jobs:
           OTHER_CHECKS: ${{ needs.other-checks.result }}
           REPORT_DECOMPILED: ${{ needs.report-decompiled.result }}
           READINGS: ${{ needs.readings.result }}
+          PROTOTYPE_58501A: ${{ needs.prototype-58501a.result }}
+          PROTOTYPE_Z3809A: ${{ needs.prototype-z3809a.result }}
           EMULATOR: ${{ needs.emulator.result }}
           EMULATOR_WASM: ${{ needs.emulator-wasm.result }}
           RUN: ${{ needs.plan.outputs.run }}
           EMULATOR_RUN: ${{ needs.plan.outputs.emulator }}
           READINGS_RUN: ${{ needs.plan.outputs.readings }}
+          PROTOTYPE_58501A_RUN: ${{ needs.plan.outputs.prototype-58501a }}
+          PROTOTYPE_Z3809A_RUN: ${{ needs.plan.outputs.prototype-z3809a }}
         run: >-
-          echo "plan: $PLAN, image-diff: $IMAGE_DIFF, common-gps-fields: $COMMON_GPS_FIELDS, other-checks: $OTHER_CHECKS, report-decompiled: $REPORT_DECOMPILED, readings: $READINGS, emulator: $EMULATOR, emulator-wasm: $EMULATOR_WASM, run: $RUN, emulator run: $EMULATOR_RUN, readings run: $READINGS_RUN"
+          echo "plan: $PLAN, image-diff: $IMAGE_DIFF, common-gps-fields: $COMMON_GPS_FIELDS, other-checks: $OTHER_CHECKS, report-decompiled: $REPORT_DECOMPILED, readings: $READINGS, prototype-58501a: $PROTOTYPE_58501A, prototype-z3809a: $PROTOTYPE_Z3809A, emulator: $EMULATOR, emulator-wasm: $EMULATOR_WASM, run: $RUN, emulator run: $EMULATOR_RUN, readings run: $READINGS_RUN, prototype-58501a run: $PROTOTYPE_58501A_RUN, prototype-z3809a run: $PROTOTYPE_Z3809A_RUN"
           && [ "$PLAN" = success ] && [ "$IMAGE_DIFF" = success ]
           && [ "$COMMON_GPS_FIELDS" = success ] && [ "$OTHER_CHECKS" = success ]
           && { { [ "$EMULATOR" = success ] && [ "$EMULATOR_WASM" = success ]; }
           || { [ "$EMULATOR" = skipped ] && [ "$EMULATOR_WASM" = skipped ] && [ "$EMULATOR_RUN" = false ]; }; }
           && { [ "$REPORT_DECOMPILED" = success ] || { [ "$REPORT_DECOMPILED" = skipped ] && [ "$RUN" = false ]; }; }
           && { [ "$READINGS" = success ] || { [ "$READINGS" = skipped ] && [ "$READINGS_RUN" = false ]; }; }
+          && { [ "$PROTOTYPE_58501A" = success ] || { [ "$PROTOTYPE_58501A" = skipped ] && [ "$PROTOTYPE_58501A_RUN" = false ]; }; }
+          && { [ "$PROTOTYPE_Z3809A" = success ] || { [ "$PROTOTYPE_Z3809A" = skipped ] && [ "$PROTOTYPE_Z3809A_RUN" = false ]; }; }

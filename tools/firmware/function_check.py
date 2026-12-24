@@ -1302,6 +1302,9 @@ GIVEN_CASES = {
     **LIBRARY_CASES,
     **SUFFIX_CASES,
     **CONVERTER_CASES,
+    # every code from below the first class to past the last image's last,
+    # to send, to query and with neither
+    "gps_request_class": [{0: code, 1: mode} for code in range(-1, 0x70) for mode in (0, 1, 2)],
     "installer_flash_program_word": [{0: address, 1: word} for address in FLASH_ADDRESSES for word in FLASH_WORDS],
     "installer_scpi_query_DIAGnostic_ERASe": [
         {FLASH: erased_flash},
@@ -2048,6 +2051,14 @@ STATES = {
     # passing the other
     "status_preset_done": States(
         hooks=tuple(Hook(name) for name in ("status_enable_restore", "status_ptr_restore", "status_ntr_restore"))
+    ),
+    # self-test 9's count of the internal 1PPS's pulses, which arrive in
+    # its pause: none, each count about the image's most, and one across
+    # the counter's wrap
+    "internal_pps_test": States(
+        presets=(Preset("internal_pps_count", (0, 0, 0, 255)),),
+        hooks=(Hook("psos_pause", leaves=(Preset("internal_pps_count", (0, 1, 2, 3, 4, 5)),)),),
+        cases=48,
     ),
     # the tracking log's words: satellite 32, which each image packs as
     # another, every mode, and the strengths about each threshold

@@ -1225,7 +1225,7 @@ checksum = "ba467056f1b547ed52077911161fc86985becbc60e8e1857c8a144dab0def891"
 
 [[package]]
 name = "smartclock"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "form_urlencoded",
  "jiff",
@@ -1240,7 +1240,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-cli"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -1259,7 +1259,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-emu"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -1287,7 +1287,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-emu-web"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "clap",
  "jiff",
@@ -1300,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-exporter"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -1311,7 +1311,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-gps"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "postcard",
  "proptest",
@@ -1321,7 +1321,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-gps-feed"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -1335,7 +1335,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-gps-ublox"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "gps-types",
  "smartclock-gps",
@@ -1344,7 +1344,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-log"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "jiff",
  "rusqlite",
@@ -1355,7 +1355,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-sensord"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -1371,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-sim"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "clap",
  "jiff",
@@ -1382,7 +1382,7 @@ dependencies = [
 
 [[package]]
 name = "smartclock-web"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "smartclockd"
-version = "1.11.4"
+version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",

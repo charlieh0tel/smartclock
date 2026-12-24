@@ -1,0 +1,74 @@
+# The routines image_diff.py finds changed or new against the Z3801A 3543
+# (vs-z3801a-3543.tsv) that have no C in rewritten/: where this image has
+# each, its name, and all it differs in.  By hand, from the two compared
+# instruction by instruction; coverage.py fails on one that is in neither.
+0x10540	clk_do	the log event it reports, by its code here
+0x105ee	leap_event_schedule_gps	a routine's place
+0x12b52	system_init	the preserved region's length, and the gps and pll records'
+0x15020	kernel_service_none	the same two instructions, among others alike
+0x182a6	selftest_print_failure	the log event it reports, by its code here
+0x192de	forth_colon	a routine's place
+0x1afb6	diag_pll_rep	its records' sizes and fields' places
+0x1b084	diag_efc_rep	its records' sizes and fields' places
+0x1b1be	pr_avg	its command by its code here
+0x1b1f8	diag_avg	its command by its code here
+0x1b21e	diag_init_gps	its command by its code here
+0x1b232	clr_avg	its command by its code here
+0x1b380	diag_gps_change	its command by its code here
+0x1b3ac	diag_gps_query	its command by its code here
+0x1b3d2	pr_gps_debug	a routine's place
+0x29fd0	log_status	its texts' places
+0x2c4a4	scpi_set_LED_ALARm_USER	:LED:ALARm:USER's setter, a stub returning -32
+0x2c4a8	scpi_query_LED_ALARm_USER	:LED:ALARm:USER?, a stub returning -32
+0x2d968	scpi_query_ROBin	the size of a port's array, 5120 bytes
+0x2dc16	scpi_query_ROBin_TSTamp	the size of a port's array, 5120 bytes
+0x2e55e	:HOLDover:DURation:THReshold:EXCeeded?	the holdover duration threshold's :EXCeeded?, holdover_duration_exceeded, as the 3543's two
+0x31090	nv_save	the lengths of the settings tables, and the log event it reports by its code here
+0x31318	nv_load_slot	the lengths of the settings tables
+0x40acc	counter_set_sync	the sync field's place in the counter's record
+0x40b46	fpga_fields_to_registers	the number of entries in fpga_bit_table, twelve
+0x40cb2	counter_arm	calls hardware_fault_update (synchronization.c) too
+0x40f26	counter_configuration_init	clears the flags of register 2, twelve entries' fields where the 3543 has ten
+0x40fdc	counter_init	calls outputs_arm (synchronization.c) too
+0x413f6	efc_history_update	its records' sizes and fields' places
+0x42a14	kenneth_present_get	its records' sizes and fields' places
+0x42a3e	kenneth_predicted_get	its records' sizes and fields' places
+0x4336c	sample_action_print	its texts' places
+0x433ac	duartb_settings_save	save_parameter_record, then duartb_settings_done; nothing calls it
+0x44e36	coarse	its records' sizes and fields' places
+0x4567a	holdover_recovery_initiate	its records' sizes and fields' places
+0x456c8	holdover_initiate	its records' sizes and fields' places
+0x4572a	holdover_recovery_limit_ignore	its records' sizes and fields' places
+0x45760	sync_immediate_request	its records' sizes and fields' places
+0x45836	recovery_suffix_index	its records' sizes and fields' places
+0x458b0	nv_clear_and_reset	the preserved region's length
+0x458de	gpt_input_capture_2_interrupt	calls capture_handle (synchronization.c) too
+0x45f90	leap_event_create	its records' sizes and fields' places
+0x46292	gps_selftest_run	the requests by their codes here, and the kind of acknowledgment, GPS_ACK_STAGE
+0x46400	gps_init_sequence	the requests by their codes here
+0x46960	gps_leap_sequence	the request by its code here, and the kind of acknowledgment by its own
+0x46c2e	gps_command_send	the console's commands and the requests by their codes here
+0x46d78	gps_diag_sequence	the requests by their codes here, and the kind of acknowledgment, GPS_ACK_STAGE
+0x46f4e	pll_init	the record's length; and there is no frequency tolerance to set
+0x46fda	pll_restart	its records' sizes and fields' places
+0x4793e	output_state_program	empty, as there
+0x47940	pulse_program	empty, as there
+0x48094	gps_print_extension	its records' sizes and fields' places
+0x487ae	gps_print_average	its records' sizes and fields' places
+0x48cce	gps_print_id	the ID's place, with no byte before it
+0x4937a	format_satellite_cell	its texts' places
+0x49412	status_screen_height	its records' sizes and fields' places
+0x49838	status_screen_time	its records' sizes and fields' places
+0x4ad76	gps_response_lookup	the message table's length, 47
+0x4b23e	gps_request_queue	the link reset's code here
+0x4b384	gps_request_class	the codes' bounds here
+0x4b3ce	gps_script_lookup	the scripts by their codes here, less the one that sets UTC
+0x4b4b4	gps_init	its records' sizes and fields' places
+0x4b508	gpsm_task	updates the receiver's status once a pass, not twice, and keeps an index in a byte
+0x4ba9e	gps_console_request	the steps by their codes here, less the three of Time RAIM
+0x4be22	clear_gps_debug	gps_counts' length
+0x4bf76	gps_print_process_monitor	gps_counts' fields
+0x4e41a	survey_progress_percent	its records' sizes and fields' places
+0x4e4b6	survey_progress_text	its records' sizes and fields' places
+0x4e6ba	oncore_extension_message	a table's place: matched to the like oncore_traim_message, which this image has not
+0x4e6d4	oncore_receiver_id_message	sets no flag of an ID received

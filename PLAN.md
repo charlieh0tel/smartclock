@@ -1278,7 +1278,9 @@ project does not have.  Method, scope, figures and toolchain:
   `images/z3809a-prototype/`, `docs/images/z3809a-prototype/`,
   `docs/firmware/z3809a.md` and `z3809a-prototype.html`, its figure
   check sharing `tools/firmware/figures_check.py` with the 58501A
-  prototype's.  The daemon's command table is not one of those tables:
+  prototype's.  Its names, decompiled C and hand-written C are in
+  `third_party/firmware/prototype/z3809a/`, made and checked by scripts
+  of its own that call the production images' tools.  The daemon's command table is not one of those tables:
   it names a receiver the daemon is attached to, so the Z3809A
   prototype is named there, as its `*IDN?` gives it.
 - **A second image is ported by copying the first's work**, not by
@@ -3161,7 +3163,8 @@ stands in for one.
   renaming it needs a migration.
 - **`image_diff.py` on the Z3809A prototype:**
   `tools/firmware/image_diff.py` misidentifies two loop stages on its
-  image.
+  image, `startup_pll` and `pll_normal`; the prototype's `build.py`
+  (`CORRECTIONS`) puts them right for its own names.
 
 ## Open questions
 

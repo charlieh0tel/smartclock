@@ -1354,6 +1354,13 @@ GIVEN_CASES = {
     **{name: [{0: value} for value in SPECIAL_DOUBLES] for name in ("frexp", "modf", "sqrt", "log", "fabs")},
     "pow": [{0: base, 1: exponent} for base, exponent in POWERS],
     "log_read": LOG_READ_CASES,
+    # 180 degrees and just short of it: some images blank its hemisphere,
+    # in a longitude.
+    "format_dms": [
+        {0: mas, 1: longitude}
+        for mas in (180 * 3600000, -180 * 3600000, 180 * 3600000 - 1)
+        for longitude in (0, 1)
+    ],
     **{
         name: [{0: value} for value in EXPONENT_DOUBLES]
         for name in ("double_decimal_exponent", "double_decimal_exponent_rounded")

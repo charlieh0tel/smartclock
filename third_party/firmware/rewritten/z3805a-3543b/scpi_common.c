@@ -25,7 +25,7 @@ static void scpi_common_enable_set(int16_t index,
 static void scpi_common_enable_query(int16_t index, int16_t* enable,
                                      scpi_port* input) {
   status_register_get_enable(status_object, index, (uint16_t*)enable);
-  if (nv_settings.status_enable[index] != *enable) {
+  if (*enable != nv_settings.status_enable[index]) {
     status_report_from(STATUS_DEVICE_SPECIFIC_ERROR, scpi_input_source(input));
   }
 }
@@ -76,11 +76,10 @@ int32_t scpi_query_common_SRE(void* parameters, void* response,
 int32_t scpi_query_common_TST(void* parameters, void* response,
                               scpi_call* call) {
   static const uint8_t ALL_TESTS = 0;
-  uint32_t* result = response;
 
   pllc_request_b(&scpi_action_self_test, ALL_TESTS,
                  scpi_input_source(call->input));
-  *result = selftest.result;
+  *(uint32_t*)response = selftest.result;
   return 0;
 }
 

@@ -22,8 +22,10 @@ static void scpi_engine_write(scpi_port* output, char* text, int32_t length) {
 static int32_t scpi_engine_format_string(scpi_port* output, char** value) {
   static const char QUOTE = '"';
 
+  char* text = *value;
+
   output->methods->put(output, QUOTE);
-  for (char* text = *value; *text != 0; text++) {
+  for (; *text != 0; text++) {
     output->methods->put(output, *text);
     if (*text == QUOTE) {
       output->methods->put(output, QUOTE);

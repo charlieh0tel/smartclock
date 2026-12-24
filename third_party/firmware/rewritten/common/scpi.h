@@ -198,13 +198,17 @@ static bool scpi_parameters_same(const char* text, const char* other) {
  * all of the name does. */
 static int16_t scpi_compare_suffix_tail(char* suffix, int32_t length,
                                         char* name) {
-  int16_t count = length;
-  int16_t matched = 0;
+  int16_t matched;
 
-  while (matched < count && suffix[count - matched - 1] == name[matched]) {
-    matched++;
+  for (matched = 0; matched < (int16_t)length; matched++) {
+    if (suffix[(int16_t)length - matched - 1] != name[matched]) {
+      break;
+    }
   }
-  return name[matched] == 0 ? matched : 0;
+  if (name[matched] != 0) {
+    return 0;
+  }
+  return matched;
 }
 
 /* The character a response's text puts between its values. */
@@ -373,7 +377,7 @@ static int8_t scpi_engine_multiplier(int32_t name) {
   const scpi_multiplier* entry = MULTIPLIERS;
 
   do {
-    if (entry->name == (uint16_t)name) {
+    if ((uint16_t)name == entry->name) {
       return entry->exponent;
     }
     entry++;
@@ -447,13 +451,13 @@ static uint32_t scpi_arena_even(int32_t size) { return (size + 1U) & ~1U; }
 /* arena_alloc's and its installer copy's body: takes size bytes,
  * rounded up to even, from an arena; 0 when it does not hold them. */
 static void* scpi_arena_alloc(int32_t size, scpi_arena* arena) {
+  size = scpi_arena_even(size);
   uint8_t* start = arena->next;
-  uint8_t* end = start + scpi_arena_even(size);
 
-  if (arena->last < end) {
+  if (start + size > arena->last) {
     return 0;
   }
-  arena->next = end;
+  arena->next = start + size;
   return start;
 }
 
@@ -468,10 +472,8 @@ static void* scpi_arena_remaining(int32_t* remaining, scpi_arena* arena) {
  * rounded up to even, from a buffer: the buffer, the arena's next free
  * byte the one after them. */
 static void* scpi_arena_take(void* buffer, int32_t size, scpi_arena* arena) {
-  uint8_t* start = buffer;
-
-  arena->next = start + scpi_arena_even(size);
-  return start;
+  arena->next = (uint8_t*)buffer + scpi_arena_even(size);
+  return buffer;
 }
 
 /* arena_init's and its installer copy's body: makes an arena of a

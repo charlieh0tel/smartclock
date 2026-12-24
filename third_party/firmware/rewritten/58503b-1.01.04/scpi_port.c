@@ -78,20 +78,32 @@ uint32_t port_report_errors(char port, uint8_t status) {
 
 /* The port's prompt setting; 0 for another port (0x38a78). */
 uint8_t port_prompt_get(char port) {
-  return port == SCPI_PORT_SCI ? sci_scpi_prompt_get() : 0;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return sci_scpi_prompt_get();
+    default:
+      return 0;
+  }
 }
 
 /* Sets the port's prompt setting (0x38aa0). */
 void port_prompt_set(char port, uint8_t enabled) {
-  if (port == SCPI_PORT_SCI) {
-    sci_scpi_prompt_set(enabled);
+  switch (port) {
+    case SCPI_PORT_SCI:
+      sci_scpi_prompt_set(enabled);
+      break;
   }
 }
 
 /* Opens the port's session; its port object, or null for another port
  * (0x38aca). */
 scpi_port* port_session_init(char port) {
-  return port == SCPI_PORT_SCI ? sci_scpi_session_init() : NULL;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return sci_scpi_session_init();
+    default:
+      return NULL;
+  }
 }
 
 /* Writes a character to the console, keeping it in the echo buffer, or
@@ -122,17 +134,24 @@ scpi_port* sci_scpi_port(void) { return SCPI_CONSOLE_PORT; }
 /* The port's object, the console's for the SCI's port, or null for
  * another (0x38af2). */
 scpi_port* port_object(char port) {
-  return port == SCPI_PORT_SCI ? scpi_console_port() : NULL;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return scpi_console_port();
+    default:
+      return NULL;
+  }
 }
 
 /* The SCI session's status_report(code) for the SCI's port, its result;
  * for another port the port less 1, what the switch's compare leaves in
  * D0 (0x389f2).  The 58503A 3704's is DUART channel B's, port 2. */
 uint32_t port_status_report(char port, int16_t code) {
-  if (port != SCPI_PORT_SCI) {
-    return port - SCPI_PORT_SCI;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return sci_scpi_status_report(code);
+    default:
+      return port - SCPI_PORT_SCI;
   }
-  return sci_scpi_status_report(code);
 }
 
 /* Sets RQS in a status byte while another bit of it is enabled, else

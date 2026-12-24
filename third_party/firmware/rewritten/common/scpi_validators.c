@@ -20,10 +20,10 @@ static const float PLLC_HALF = 0.5f;
 /* Prints that a value was clamped to its minimum (0) or maximum, and
  * reports it out of range. */
 void report_clamped(bool too_large, request_source source) {
-  if (!too_large) {
-    task_dmessage("Value too small, set to min limit\r\n");
-  } else {
+  if (too_large) {
     task_dmessage("Value too large, set to max limit\r\n");
+  } else {
+    task_dmessage("Value too small, set to min limit\r\n");
   }
   status_report_from(STATUS_DATA_OUT_OF_RANGE, source);
 }
@@ -151,7 +151,7 @@ uint32_t clamp_to_step_and_limits(uint32_t* value, int32_t index,
 /* A long's bits within its mask, the descriptor's step slot. */
 uint32_t mask_to_limits(uint32_t* value, int32_t index, uint32_t* minimum,
                         uint32_t* maximum, uint32_t* mask, int32_t source) {
-  return *value & *mask;
+  return *mask & *value;
 }
 
 /* The larger of two floats. */

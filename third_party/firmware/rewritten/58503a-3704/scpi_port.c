@@ -65,10 +65,12 @@ void status_update_rqs(void) {
 /* status_report(code) for port 2, its result; for another port the
  * port less 2, what the switch's compare leaves in D0 (0x290ce). */
 uint32_t port_status_report(char port, int16_t code) {
-  if (port != SCPI_PORT_DUART_B) {
-    return port - SCPI_PORT_DUART_B;
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return status_report(code);
+    default:
+      return port - SCPI_PORT_DUART_B;
   }
-  return status_report(code);
 }
 
 /* For port 2, reports the condition of each of port_error_reports'
@@ -90,25 +92,42 @@ uint32_t port_report_errors(char port, uint8_t status) {
 
 /* The port's prompt setting; 0 for another port (0x29154). */
 uint8_t port_prompt_get(char port) {
-  return port == SCPI_PORT_DUART_B ? scpi_prompt_get() : 0;
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return scpi_prompt_get();
+    default:
+      return 0;
+  }
 }
 
 /* Sets the port's prompt setting (0x2917c). */
 void port_prompt_set(char port, uint8_t enabled) {
-  if (port == SCPI_PORT_DUART_B) {
-    scpi_prompt_set(enabled);
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      scpi_prompt_set(enabled);
+      break;
   }
 }
 
 /* Opens the port's session; its port object, or null for another port
  * (0x291a6). */
 scpi_port* port_session_init(char port) {
-  return port == SCPI_PORT_DUART_B ? scpi_session_init() : NULL;
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return scpi_session_init();
+    default:
+      return NULL;
+  }
 }
 
 /* The port's object, or null for another port (0x291ce). */
 scpi_port* port_object(char port) {
-  return port == SCPI_PORT_DUART_B ? scpi_console_port() : NULL;
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return scpi_console_port();
+    default:
+      return NULL;
+  }
 }
 
 /* Sets RQS in a status byte while another bit of it is enabled, else

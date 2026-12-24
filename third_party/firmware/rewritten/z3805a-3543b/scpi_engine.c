@@ -18,8 +18,7 @@ int32_t scpi_query_failed(status_condition_code code, scpi_call* call) {
 scpi_port* scpi_session_init(void) {
   scpi_echo_length = 0;
   scpi_input_repeat = 0;
-  scpi_input_end = scpi_input_line;
-  scpi_input_next = scpi_input_line;
+  scpi_input_next = scpi_input_end = scpi_input_line;
   scpi_input_line[0] = 0;
   scpi_port_open();
   scpi_prompt(0);

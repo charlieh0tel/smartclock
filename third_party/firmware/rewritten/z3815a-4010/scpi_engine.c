@@ -45,8 +45,7 @@ scpi_port* scpi_session_init(void) {
   port_error_reports[2].condition = STATUS_PARITY_ERROR;
   port_error_reports[3].condition = STATUS_COMMUNICATION_ERROR;
   scpi_input_repeat = 0;
-  scpi_input_end = scpi_input_line;
-  scpi_input_next = scpi_input_line;
+  scpi_input_next = scpi_input_end = scpi_input_line;
   scpi_input_line[0] = 0;
   duartb_port_open();
   scpi_prompt(0);
@@ -70,8 +69,7 @@ scpi_port* sci_scpi_session_init(void) {
   sci_scpi_error_reports[2].condition = STATUS_PARITY_ERROR;
   sci_scpi_error_reports[3].condition = STATUS_COMMUNICATION_ERROR;
   sci_scpi_input_repeat = 0;
-  sci_scpi_input_end = sci_scpi_input_line;
-  sci_scpi_input_next = sci_scpi_input_line;
+  sci_scpi_input_next = sci_scpi_input_end = sci_scpi_input_line;
   sci_scpi_input_line[0] = 0;
   scpi_port_open();
   sci_scpi_prompt(0);

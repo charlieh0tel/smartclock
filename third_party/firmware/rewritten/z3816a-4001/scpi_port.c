@@ -83,20 +83,32 @@ uint32_t port_report_errors(char port, uint8_t status) {
 
 /* The port's prompt setting; 0 for another port (0x3939e). */
 uint8_t port_prompt_get(char port) {
-  return port == SCPI_PORT_SCI ? sci_scpi_prompt_get() : 0;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return sci_scpi_prompt_get();
+    default:
+      return 0;
+  }
 }
 
 /* Sets the port's prompt setting (0x393c6). */
 void port_prompt_set(char port, uint8_t enabled) {
-  if (port == SCPI_PORT_SCI) {
-    sci_scpi_prompt_set(enabled);
+  switch (port) {
+    case SCPI_PORT_SCI:
+      sci_scpi_prompt_set(enabled);
+      break;
   }
 }
 
 /* Opens the port's session; its port object, or null for another port
  * (0x393f0). */
 scpi_port* port_session_init(char port) {
-  return port == SCPI_PORT_SCI ? sci_scpi_session_init() : NULL;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return sci_scpi_session_init();
+    default:
+      return NULL;
+  }
 }
 
 /* Writes a character to the console, keeping it in the echo buffer, or
@@ -142,14 +154,21 @@ void port_update_rqs(uint8_t* status_byte, uint8_t enable, char port) {
  * port the port less 1, what the switch's compare leaves in D0
  * (0x39318).  The 58503A 3704's for its port 2. */
 uint32_t port_status_report(char port, int16_t code) {
-  if (port != SCPI_PORT_SCI) {
-    return port - SCPI_PORT_SCI;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return sci_scpi_status_report(code);
+    default:
+      return port - SCPI_PORT_SCI;
   }
-  return sci_scpi_status_report(code);
 }
 
 /* The port's object, or null for another port than the SCI's (0x39418).
  * The 58503A 3704's for its port 2. */
 scpi_port* port_object(char port) {
-  return port == SCPI_PORT_SCI ? scpi_console_port() : NULL;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return scpi_console_port();
+    default:
+      return NULL;
+  }
 }

@@ -156,7 +156,7 @@ static int32_t scpi_engine_context_init(scpi_context* context, scpi_port* input,
                                         scpi_child_list* main_tree,
                                         scpi_child_list* common_list) {
   context->input = input;
-  context->word = word;
+  context->word = (uint16_t)word;
   context->path = path;
   context->call = call;
   context->arena = arena;

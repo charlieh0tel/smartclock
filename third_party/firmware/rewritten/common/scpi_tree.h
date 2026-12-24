@@ -73,24 +73,27 @@ static scpi_node* scpi_tree_node_find_with_defaults(scpi_path* header,
                                                     scpi_keyword* keyword,
                                                     void* unused) {
   scpi_node* node = scpi_tree_node_find(header->list, keyword);
+
+  if (node != 0) {
+    return node;
+  }
+  scpi_child_list* list = header->list;
   int16_t count = header->count;
 
-  for (scpi_child_list* list = header->list; node == 0;) {
-    if (list->default_child == SCPI_NONE) {
-      header->count = count;
-      return 0;
-    }
-    scpi_node* child = list->children[list->default_child];
-
-    scpi_tree_path_add_node(header, child);
-    list = child->children;
+  while (list->default_child != SCPI_NONE) {
+    node = list->children[list->default_child];
+    scpi_tree_path_add_node(header, node);
+    list = node->children;
     if (list == 0) {
-      header->count = count;
-      return 0;
+      break;
     }
     node = scpi_tree_node_find(list, keyword);
+    if (node != 0) {
+      return node;
+    }
   }
-  return node;
+  header->count = count;
+  return 0;
 }
 
 /* A keyword's node with its numeric suffix taken off and added to the
@@ -208,13 +211,13 @@ static uint32_t scpi_tree_header_step(scpi_keyword* keyword, scpi_path* header,
                                       void* unused) {
   scpi_node* node = scpi_tree_node_find_with_defaults(header, keyword, unused);
 
-  if (node != 0) {
-    scpi_tree_path_add_node(header, node);
-  } else {
+  if (node == 0) {
     node = scpi_tree_node_find_numbered(header, keyword, unused);
     if (node == 0) {
       return STATUS_SCPI_UNDEFINED_HEADER;
     }
+  } else {
+    scpi_tree_path_add_node(header, node);
   }
   header->list = node->children;
   return header->list == 0 ? STATUS_SCPI_HEADER_LEAF : 0;
@@ -263,7 +266,7 @@ static scpi_node* scpi_tree_trg_defined(scpi_child_list* list,
 
   while ((*to++ = *from++) != 0) {
   }
-  keyword.length = scpi_engine_length(keyword.text);
+  keyword.length = sizeof "_TRG" - 1;
   scpi_node* node = scpi_tree_node_find(list, &keyword);
 
   if (node != 0) {

@@ -63,8 +63,8 @@ uint32_t holdover_within_limit(float ti) {
 /* The holdover recovery stage: once a reading is good, the fine
  * frequency setting, then the clock checked against GPS and the leap
  * second's acknowledgment; done when the clock agrees, unless the
- * offset is unknown or, after more than 250 s of holdover, the TI is
- * past 500 ns, which restarts the loop's time constant; done, it ends
+ * offset is unknown.  After more than 250 s of holdover, or with the TI
+ * past 500 ns, it restarts the loop's time constant; done, it ends
  * the TI limit's override (0x478ce). */
 pll_stage_result holdover_recovery(bool same_stage) {
   static const uint8_t MOST_FAILURES = 5;

@@ -1954,8 +1954,8 @@ pll_stage_result holdover(bool same_stage) {
 /* The holdover recovery stage: once a reading is good, the fine
  * frequency setting, then the clock checked against GPS and the leap
  * second's acknowledgment; done when the clock agrees, unless the
- * offset is unknown or, after more than 250 s of holdover, the TI is
- * past 500 ns, which restarts the loop's time constant; done, it ends
+ * offset is unknown.  After more than 250 s of holdover, or with the TI
+ * past 500 ns, it restarts the loop's time constant; done, it ends
  * the TI limit's override (0x4d350).  The 58503A's waits 350 s, and
  * calls no output_inactive_request_bit_11. */
 pll_stage_result holdover_recovery(bool same_stage) {

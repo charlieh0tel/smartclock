@@ -1122,8 +1122,8 @@ pll_stage_result holdover(bool same_stage) {
 /* The holdover recovery stage: once a reading is good, the fine
  * frequency setting, then the clock checked against GPS and the leap
  * second's acknowledgment; done when the clock agrees, unless the
- * offset is unknown or, after more than 500 s of holdover, the TI is
- * past 500 ns, which restarts the loop's time constant (0x43fc6). */
+ * offset is unknown.  After more than 500 s of holdover, or with the TI
+ * past 500 ns, it restarts the loop's time constant (0x43fc6). */
 pll_stage_result holdover_recovery(bool same_stage) {
   static const uint8_t MOST_FAILURES = 5;
   static const float SHORT_HOLDOVER = 500.0f;

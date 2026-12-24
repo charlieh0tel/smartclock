@@ -26,5 +26,8 @@ static pll_stage_result pll_stages_check_causes(pll_stage_result result) {
   if (internal_pps_dead != 0) {
     pll.hold_causes |= HOLD_CAUSE_HARDWARE_FAILURE;
   }
-  return pll.hold_causes != HOLD_CAUSE_NONE ? PLL_STAGE_RESULT_FAILED : result;
+  if (pll.hold_causes != HOLD_CAUSE_NONE) {
+    result = PLL_STAGE_RESULT_FAILED;
+  }
+  return result;
 }

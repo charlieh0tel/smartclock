@@ -1365,10 +1365,10 @@ static bool pll_stages_loop_mean(void) {
     loop_steering.ti_sum = 0.0f;
     interval_mean_flag = 0;
     if (loop_steering.reference_questionable == 0) {
-      if (loop_steering.measurement_failed == 0) {
-        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
-      } else {
+      if (loop_steering.measurement_failed != 0) {
         pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+      } else {
+        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
       }
     }
     return false;

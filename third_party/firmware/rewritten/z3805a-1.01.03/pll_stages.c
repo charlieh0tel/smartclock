@@ -773,14 +773,15 @@ pll_stage_result fine(void) {
  * its coming and going reported as satellites sufficient (revisions.md,
  * "Reference state") (0x4582a).  The 58503A's. */
 void gps_reference_update(void) {
-  gps_reference_questionable =
-      gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE;
-  bool good =
-      (gps.references[0].valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
-      (gps_reference_questionable && (pll.stage == PLL_STAGE_NORMAL_PLL ||
-                                      pll.stage == PLL_STAGE_STARTUP_PLL));
-
-  if (good) {
+  if (gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE) {
+    gps_reference_questionable = 1;
+  } else {
+    gps_reference_questionable = 0;
+  }
+  if ((gps.references[0].valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
+      (gps_reference_questionable != 0 &&
+       (pll.stage == PLL_STAGE_NORMAL_PLL ||
+        pll.stage == PLL_STAGE_STARTUP_PLL))) {
     if (gps_reference_good == 0) {
       gps_reference_good = 1;
       status_happening(STATUS_SATELLITES_SUFFICIENT_SET);

@@ -73,17 +73,21 @@ static const uint16_t PLL_STAGES_MOST_RETRIES = 9;
 /* Syncs the outputs to GPS when the TI passes the limit threshold or a
  * sync is asked for; whether it did (0x45082). */
 uint8_t sync_perform(float ti) {
-  if (pll.sync_requested == 0 &&
-      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) <=
+  uint8_t synced;
+
+  if (pll.sync_requested != 0 ||
+      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) >
           0) {
-    return 0;
+    sync_request(COUNTER_SYNC_FULL, 1);
+    synced = 1;
+    pll.sync_requested = 0;
+    if (pll_debug_enabled != 0) {
+      task_dmessage("Peforming sync\r\n");
+    }
+  } else {
+    synced = 0;
   }
-  sync_request(COUNTER_SYNC_FULL, 1);
-  pll.sync_requested = 0;
-  if (pll_debug_enabled != 0) {
-    task_dmessage("Peforming sync\r\n");
-  }
-  return 1;
+  return synced;
 }
 
 /* A failed measurement of fine's, its message printed: failed past the
@@ -165,11 +169,11 @@ static pll_stage_result pll_stages_fine_frequency(void) {
   pll.frequency_adjusted = 1;
   if (pll_debug_enabled != 0) {
     char message[80];
-    int32_t efc = float_to_integer(pll.efc);
-    double y0 =
-        float_to_double(float_multiply(fine_y0, PLL_STAGES_NANOSECONDS));
 
-    debug_sprintf(message, "y0 = %f, efc =  %d\r\n", y0, efc);
+    debug_sprintf(
+        message, "y0 = %f, efc =  %d\r\n",
+        float_to_double(float_multiply(fine_y0, PLL_STAGES_NANOSECONDS)),
+        float_to_integer(pll.efc));
     task_dmessage(message);
   }
   pll.fine_state = sync_perform(double_to_float(interval_reading.value))
@@ -188,10 +192,10 @@ static bool pll_stages_loop_mean(void) {
     loop_steering.ti_sum = 0.0f;
     interval_mean_flag = 0;
     if (loop_steering.reference_questionable == 0) {
-      if (loop_steering.measurement_failed == 0) {
-        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
-      } else {
+      if (loop_steering.measurement_failed != 0) {
         pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+      } else {
+        pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
       }
     }
     return false;
@@ -277,18 +281,15 @@ static void pll_stages_block_end(float current, float loop_time) {
     time_of_day time;
 
     get_date_time(&date, &time);
-    double current_double = float_to_double(current);
-    int32_t loop = float_to_integer(loop_time);
-    double ti = float_to_double(
-        float_multiply(loop_steering.ti_sum, PLL_STAGES_NANOSECONDS));
-
     debug_sprintf(
         message,
         "%d/%d/%d %02d:%02d:%02d efc= %d ti= %.1f loop= %d curr= %.2f\r\n",
         (uint32_t)clock_middle(date), (uint32_t)clock_low(date),
         (uint32_t)clock_year(date), (uint32_t)time.hour, (uint32_t)time.minute,
-        (uint32_t)time.second, float_to_integer(pll.efc), ti, loop,
-        current_double);
+        (uint32_t)time.second, float_to_integer(pll.efc),
+        float_to_double(
+            float_multiply(loop_steering.ti_sum, PLL_STAGES_NANOSECONDS)),
+        float_to_integer(loop_time), float_to_double(current));
     task_dmessage(message);
   }
   loop_steering.ti_sum = 0.0f;
@@ -323,6 +324,7 @@ uint8_t holdover_correction_valid(void) {
   static const float SLOPE_DENOMINATOR = 825.0f;
   static const float EFC_LEAST = 0.0f;
   static const int32_t FEWEST_READINGS = 10;
+  uint8_t valid = 1;
   float slope = float_divide(
       float_subtract(
           float_multiply(holdover_steering.ti_weighted_sum, READINGS),
@@ -330,9 +332,12 @@ uint8_t holdover_correction_valid(void) {
       SLOPE_DENOMINATOR);
   float efc = float_add(float_divide(slope, efc_gains.gain), pll.efc);
 
-  return float_compare(efc, EFC_LEAST) >= 0 &&
-         float_compare(PLL_EFC_MOST, efc) >= 0 &&
-         holdover_steering.ti_count >= FEWEST_READINGS;
+  if (float_compare(efc, EFC_LEAST) < 0 ||
+      float_compare(PLL_EFC_MOST, efc) < 0 ||
+      holdover_steering.ti_count < FEWEST_READINGS) {
+    valid = 0;
+  }
+  return valid;
 }
 
 /* The EFC the aging fit predicts at the uptime, with y in entries,
@@ -405,13 +410,12 @@ static void pll_stages_fine_fit_add(void) {
   fine_x0 = float_divide(sum_ti_less_slope, unsigned_to_float(i));
   if (pll_debug_enabled != 0) {
     char message[80];
-    double x0 = float_to_double(fine_x0);
-    double y0 = float_to_double(fine_y0);
-    double ti = double_multiply((double)PLL_STAGES_NANOSECONDS,
-                                float_to_double(pll.fine_d));
 
     debug_sprintf(message, "i= %d, ti= %.1f, y0= %.2e, x0= %.2e\r\n",
-                  (uint32_t)i, ti, y0, x0);
+                  (uint32_t)i,
+                  double_multiply((double)PLL_STAGES_NANOSECONDS,
+                                  float_to_double(pll.fine_d)),
+                  float_to_double(fine_y0), float_to_double(fine_x0));
     task_dmessage(message);
   }
 }
@@ -444,9 +448,17 @@ static void pll_stages_fine_fit_check(void) {
  * 100 ns (0x4530a). */
 pll_stage_result coarse(void) {
   static const float CLOSE_ENOUGH = 1e-07f;
+  static const float MINUS_CLOSE_ENOUGH = -1e-07f;
   pll_stage_result result = PLL_STAGE_RESULT_RUNNING;
 
   switch (pll.coarse_state) {
+    default:
+      pll.coarse_state = PLL_COARSE_SYNC;
+      /* fall through */
+    case PLL_COARSE_SYNC:
+      interval_next_reading(INTERVAL_ARM_SYNC, NULL);
+      pll.coarse_state = PLL_COARSE_SETTLE;
+      break;
     case PLL_COARSE_SETTLE:
       interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
       pll.coarse_state = PLL_COARSE_CALIBRATE;
@@ -457,57 +469,50 @@ pll_stage_result coarse(void) {
       pll.fine_retries = 0;
       break;
     case PLL_COARSE_FIRST:
-      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &pll.fine_d) == 0) {
+      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &pll.fine_d) != 0) {
+        pll.coarse_state = PLL_COARSE_SECOND;
+      } else {
         task_dmessage("coarse - Error with measurement 1\r\n");
         pll.fine_retries++;
         if (pll.fine_retries > PLL_STAGES_MOST_RETRIES) {
           result = PLL_STAGE_RESULT_FAILED;
         }
-      } else {
-        pll.coarse_state = PLL_COARSE_SECOND;
       }
       break;
     case PLL_COARSE_SECOND:
       interval_wait_reading();
-      if (interval_reading.valid == 0) {
+      if (interval_reading.valid != 0) {
+        float_subtract_in_place(&pll.fine_d,
+                                double_to_float(interval_reading.value));
+        if (float_compare(CLOSE_ENOUGH, pll.fine_d) > 0 &&
+            float_compare(pll.fine_d, MINUS_CLOSE_ENOUGH) > 0) {
+          result = PLL_STAGE_RESULT_DONE;
+          interval_rearm(INTERVAL_ARM_CALIBRATE);
+        } else {
+          pll.efc = efc_clamp(float_subtract_reversed(
+              float_multiply(pll.fine_d, efc_gains.reciprocal_fine), pll.efc));
+          if (pll_debug_enabled != 0) {
+            char message[80];
+
+            debug_sprintf(message, "d = %f, efc =  %d\r\n",
+                          float_to_double(float_multiply(
+                              pll.fine_d, PLL_STAGES_NANOSECONDS)),
+                          float_to_integer(pll.efc));
+            task_dmessage(message);
+          }
+          interval_rearm(INTERVAL_ARM_SYNC);
+          pll.coarse_state = PLL_COARSE_SETTLE;
+        }
+      } else {
         task_dmessage("coarse - Error with measurement 2\r\n");
         pll.fine_retries++;
-        if (pll.fine_retries <= PLL_STAGES_MOST_RETRIES) {
-          pll.coarse_state = PLL_COARSE_FIRST;
-          result = PLL_STAGE_RESULT_RUNNING;
-        } else {
+        if (pll.fine_retries > PLL_STAGES_MOST_RETRIES) {
           result = PLL_STAGE_RESULT_FAILED;
+        } else {
+          pll.coarse_state = PLL_COARSE_FIRST;
         }
         interval_rearm(INTERVAL_ARM_CALIBRATE);
-        break;
       }
-      float_subtract_in_place(&pll.fine_d,
-                              double_to_float(interval_reading.value));
-      if (float_compare(CLOSE_ENOUGH, pll.fine_d) > 0 &&
-          float_compare(pll.fine_d, pll_stages_negate(CLOSE_ENOUGH)) > 0) {
-        result = PLL_STAGE_RESULT_DONE;
-        interval_rearm(INTERVAL_ARM_CALIBRATE);
-        break;
-      }
-      pll.efc = efc_clamp(float_subtract_reversed(
-          float_multiply(pll.fine_d, efc_gains.reciprocal_fine), pll.efc));
-      if (pll_debug_enabled != 0) {
-        char message[80];
-        int32_t efc = float_to_integer(pll.efc);
-        double d =
-            float_to_double(float_multiply(pll.fine_d, PLL_STAGES_NANOSECONDS));
-
-        debug_sprintf(message, "d = %f, efc =  %d\r\n", d, efc);
-        task_dmessage(message);
-      }
-      interval_rearm(INTERVAL_ARM_SYNC);
-      pll.coarse_state = PLL_COARSE_SETTLE;
-      break;
-    case PLL_COARSE_SYNC:
-    default:
-      pll.coarse_state = PLL_COARSE_SYNC;
-      interval_next_reading(INTERVAL_ARM_SYNC, NULL);
-      pll.coarse_state = PLL_COARSE_SETTLE;
       break;
   }
   if (result == PLL_STAGE_RESULT_FAILED) {
@@ -528,16 +533,26 @@ pll_stage_result fine(void) {
     pll.fine_state = PLL_FINE_SYNC_MEASURE;
   }
   switch (pll.fine_state) {
+    default:
+      pll.fine_state = PLL_FINE_START;
+      /* fall through */
+    case PLL_FINE_START:
+      interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL);
+      pll.fine_retries = 0;
+      pll.fine_state = PLL_FINE_SYNC_MEASURE;
+      break;
     case PLL_FINE_SYNC_MEASURE:
       interval_wait_reading();
-      if (interval_reading.valid == 0) {
+      if (interval_reading.valid != 0) {
+        pll.fine_retries = 0;
+        if (sync_perform(double_to_float(interval_reading.value)) != 0) {
+          pll.fine_state = PLL_FINE_SYNC_1;
+        } else {
+          pll.fine_state = PLL_FINE_MEASURE_1;
+        }
+      } else {
         result =
             pll_stages_fine_retry("fine-sync - Error with measurement\r\n");
-      } else {
-        pll.fine_retries = 0;
-        pll.fine_state = sync_perform(double_to_float(interval_reading.value))
-                             ? PLL_FINE_SYNC_1
-                             : PLL_FINE_MEASURE_1;
       }
       interval_rearm(INTERVAL_ARM_CALIBRATE);
       break;
@@ -557,31 +572,32 @@ pll_stage_result fine(void) {
       fine_ti_max = 0.0f;
       break;
     case PLL_FINE_MEASURE_DELAY:
-      if (pll.fine_index > PLL_STAGES_FINE_READINGS) {
+      if (pll.fine_index <= PLL_STAGES_FINE_READINGS) {
+        if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &pll.fine_d) != 0) {
+          pll_stages_fine_fit_add();
+          pll.fine_index++;
+        } else {
+          result = pll_stages_fine_retry("fine - Error with measurement 1\r\n");
+          pll_stages_fine_fit_restart();
+        }
+      } else {
         interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL);
         pll.fine_state = PLL_FINE_MEASURE_2;
         pll_stages_fine_fit_check();
-      } else if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &pll.fine_d) ==
-                 0) {
-        result = pll_stages_fine_retry("fine - Error with measurement 1\r\n");
-        pll_stages_fine_fit_restart();
-      } else {
-        pll_stages_fine_fit_add();
-        pll.fine_index++;
       }
       break;
     case PLL_FINE_MEASURE_2:
       interval_wait_reading();
-      if (interval_reading.valid == 0) {
+      if (interval_reading.valid != 0) {
+        result = pll_stages_fine_frequency();
+        interval_rearm(INTERVAL_ARM_PLAIN);
+      } else {
         result = pll_stages_fine_retry("fine - Error with measurement 2\r\n");
         if (result != PLL_STAGE_RESULT_FAILED) {
           pll.fine_state = PLL_FINE_MEASURE_1;
         }
         interval_rearm(INTERVAL_ARM_CALIBRATE);
-        break;
       }
-      result = pll_stages_fine_frequency();
-      interval_rearm(INTERVAL_ARM_PLAIN);
       break;
     case PLL_FINE_SLEW:
       interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL);
@@ -590,11 +606,11 @@ pll_stage_result fine(void) {
       break;
     case PLL_FINE_SLEW_MEASURE:
       interval_wait_reading();
-      if (interval_reading.valid == 0) {
+      if (interval_reading.valid != 0) {
+        result = pll_stages_fine_slew(double_to_float(interval_reading.value));
+      } else {
         result =
             pll_stages_fine_retry("fine-slew - Error with measurement\r\n");
-      } else {
-        result = pll_stages_fine_slew(double_to_float(interval_reading.value));
       }
       interval_rearm(INTERVAL_ARM_CALIBRATE);
       break;
@@ -604,14 +620,6 @@ pll_stage_result fine(void) {
       if (pll.fine_index == 0) {
         result = PLL_STAGE_RESULT_DONE;
       }
-      break;
-    default:
-      pll.fine_state = PLL_FINE_START;
-      /* fall through */
-    case PLL_FINE_START:
-      interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL);
-      pll.fine_retries = 0;
-      pll.fine_state = PLL_FINE_SYNC_MEASURE;
       break;
   }
   if (result == PLL_STAGE_RESULT_FAILED) {
@@ -646,6 +654,11 @@ pll_stage_result powerup(bool same_stage) {
     pll.powerup_state = PLL_POWERUP_START;
   }
   switch (pll.powerup_state) {
+    case PLL_POWERUP_START:
+    default:
+      interval_rearm(INTERVAL_ARM_PLAIN);
+      pll.powerup_state = PLL_POWERUP_INNER_OVEN;
+      break;
     case PLL_POWERUP_INNER_OVEN:
       interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
       if (oven_warmed_up()) {
@@ -688,12 +701,12 @@ pll_stage_result powerup(bool same_stage) {
         if (gps_reference_good != 0 && internal_pps_dead == 0) {
           clock_set(gps.status.time, oncore_date_pack(gps.status.date));
           status_happening(STATUS_DATE_TIME_VALID_SET);
-          if (leap_second_near() == 0) {
-            pll.powerup_state = PLL_POWERUP_LEAP_SECONDS;
-            pll.leap_ack_requested = 1;
-          } else {
+          if (leap_second_near() != 0) {
             pll.powerup_countdown = PLL_STAGES_CLOCK_CHECK_DELAY;
             pll.powerup_state = PLL_POWERUP_WAITING;
+          } else {
+            pll.powerup_state = PLL_POWERUP_LEAP_SECONDS;
+            pll.leap_ack_requested = 1;
           }
         }
       } else if (fine_result == PLL_STAGE_RESULT_FAILED) {
@@ -718,11 +731,6 @@ pll_stage_result powerup(bool same_stage) {
       if (pll.leap_ack_requested == 0 && pll.leap_ack_done != 0) {
         result = PLL_STAGE_RESULT_DONE;
       }
-      break;
-    case PLL_POWERUP_START:
-    default:
-      interval_rearm(INTERVAL_ARM_PLAIN);
-      pll.powerup_state = PLL_POWERUP_INNER_OVEN;
       break;
   }
   pll_stages_first_satellite();
@@ -759,7 +767,38 @@ static void pll_stages_loop_reading(uint8_t valid, float ti,
   static const uint32_t CHECK_SECOND = 14;
   static const uint32_t SECOND_MASK = 0xff;
 
-  if (valid == 0) {
+  if (valid != 0) {
+    if (gps_reference_good != 0) {
+      if (gps_reference_questionable != 0) {
+        loop_steering.reference_questionable = 1;
+      } else if (float_compare(float_absolute_on_stack(ti),
+                               nv_settings.holdover_limit_threshold) < 0 ||
+                 nv_settings.holdover_limit_state != HOLDOVER_LIMIT_ON) {
+        float_add_in_place(&loop_steering.ti_sum, ti);
+        loop_steering.readings++;
+      } else if (debug_enabled != 0) {
+        char message[100];
+        uint32_t date;
+        time_of_day time;
+
+        get_date_time(&date, &time);
+        debug_sprintf(
+            message, "%d/%d/%d %02d:%02d:%02d TI result: %.1fns\r\n",
+            (uint32_t)clock_middle(date), (uint32_t)clock_low(date),
+            (uint32_t)clock_year(date), (uint32_t)time.hour,
+            (uint32_t)time.minute, (uint32_t)time.second,
+            float_to_double(float_multiply(ti, PLL_STAGES_NANOSECONDS)));
+        task_dmessage(message);
+      }
+    }
+    if (gps_reference_good != 0 && leap_ack_pending() == 0 &&
+        gps_reference_questionable == 0 &&
+        (clock_gps_mismatch != 0 ||
+         (get_gps_time() & SECOND_MASK) == CHECK_SECOND) &&
+        (char)clock_check_against_gps() == 0 && clock_gps_mismatch == 0) {
+      pll.leap_ack_requested = 1;
+    }
+  } else {
     if (gps_reference_questionable != 0) {
       loop_steering.reference_questionable = 1;
     }
@@ -768,37 +807,6 @@ static void pll_stages_loop_reading(uint8_t valid, float ti,
       task_dmessage(failure_message);
       loop_steering.measurement_failed = 1;
     }
-    return;
-  }
-  if (gps_reference_good != 0) {
-    if (gps_reference_questionable != 0) {
-      loop_steering.reference_questionable = 1;
-    } else if (float_compare(float_absolute_on_stack(ti),
-                             nv_settings.holdover_limit_threshold) < 0 ||
-               nv_settings.holdover_limit_state != HOLDOVER_LIMIT_ON) {
-      float_add_in_place(&loop_steering.ti_sum, ti);
-      loop_steering.readings++;
-    } else if (debug_enabled != 0) {
-      char message[100];
-      uint32_t date;
-      time_of_day time;
-
-      get_date_time(&date, &time);
-      debug_sprintf(
-          message, "%d/%d/%d %02d:%02d:%02d TI result: %.1fns\r\n",
-          (uint32_t)clock_middle(date), (uint32_t)clock_low(date),
-          (uint32_t)clock_year(date), (uint32_t)time.hour,
-          (uint32_t)time.minute, (uint32_t)time.second,
-          float_to_double(float_multiply(ti, PLL_STAGES_NANOSECONDS)));
-      task_dmessage(message);
-    }
-  }
-  if (gps_reference_good != 0 && leap_ack_pending() == 0 &&
-      gps_reference_questionable == 0 &&
-      (clock_gps_mismatch != 0 ||
-       (get_gps_time() & SECOND_MASK) == CHECK_SECOND) &&
-      (char)clock_check_against_gps() == 0 && clock_gps_mismatch == 0) {
-    pll.leap_ack_requested = 1;
   }
 }
 
@@ -850,22 +858,19 @@ pll_stage_result startup_pll(bool same_stage) {
     switch (pll.startup_state) {
       case PLL_STARTUP_SETTLING:
         if (loop_steering.settled_blocks < SETTLED_BLOCKS) {
-          const bool settled =
-              double_compare(float_to_double(
+          if (double_compare(float_to_double(
                                  float_absolute_on_stack(loop_steering.ti_sum)),
-                             SETTLED_TI) > 0;
-
-          if (settled) {
+                             SETTLED_TI) > 0) {
             loop_steering.settled_blocks++;
           } else {
             loop_steering.settled_blocks = 0;
           }
-        } else if (pll.aging_state == PLL_AGING_COLLECTING) {
-          pll.startup_state = PLL_STARTUP_LENGTHENING;
-        } else {
+        } else if (pll.aging_state != PLL_AGING_COLLECTING) {
           pll.tfom = SETTLED_TFOM;
           pll.efc_history.loop_settled = 1;
           pll.startup_state = PLL_STARTUP_WAITING_FOR_HISTORY;
+        } else {
+          pll.startup_state = PLL_STARTUP_LENGTHENING;
         }
         break;
       case PLL_STARTUP_WAITING_FOR_HISTORY:
@@ -876,14 +881,15 @@ pll_stage_result startup_pll(bool same_stage) {
         break;
       case PLL_STARTUP_LENGTHENING:
         if (float_compare(float_add(max_loop_time, MINUS_TAU_STEP),
-                          pll.loop_time_constant) <= 0) {
-          pll.loop_time_constant = max_loop_time;
-          pll_stages_rescale_integral(float_add(max_loop_time, MINUS_TAU_STEP));
-          result = PLL_STAGE_RESULT_DONE;
-        } else {
+                          pll.loop_time_constant) > 0) {
           float_add_in_place(&pll.loop_time_constant, TAU_STEP);
           pll_stages_rescale_integral(
               float_add(pll.loop_time_constant, MINUS_TAU_STEP));
+        } else {
+          pll.loop_time_constant = max_loop_time;
+          pll_stages_rescale_integral(
+              float_add(pll.loop_time_constant, MINUS_TAU_STEP));
+          result = PLL_STAGE_RESULT_DONE;
         }
         break;
       default:
@@ -1087,16 +1093,16 @@ pll_stage_result holdover(bool same_stage) {
     return PLL_STAGE_RESULT_RUNNING;
   }
   holdover_duration_count();
-  if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti) == 0) {
-    if (gps_pps_dead == 0 && internal_pps_dead == 0 &&
-        *PLL_READING_REPLACED == 0) {
-      task_dmessage("holdover - Error with measurement\r\n");
+  if (interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti) != 0) {
+    if (gps_reference_good != 0) {
+      holdover_ti_add(ti);
+      float_add_in_place(&holdover_steering.ti_mean,
+                         float_divide(ti, PLL_STAGES_BLOCK_LENGTH));
+      holdover_steering.readings++;
     }
-  } else if (gps_reference_good != 0) {
-    holdover_ti_add(ti);
-    float_add_in_place(&holdover_steering.ti_mean,
-                       float_divide(ti, PLL_STAGES_BLOCK_LENGTH));
-    holdover_steering.readings++;
+  } else if (gps_pps_dead == 0 && internal_pps_dead == 0 &&
+             *PLL_READING_REPLACED == 0) {
+    task_dmessage("holdover - Error with measurement\r\n");
   }
   holdover_steering.seconds++;
   if (holdover_steering.seconds < PLL_STAGES_BLOCK_SECONDS) {
@@ -1129,17 +1135,15 @@ pll_stage_result holdover(bool same_stage) {
     time_of_day time;
 
     get_date_time(&date, &time);
-    double current_double = float_to_double(current);
-    double ti_ns = float_to_double(
-        float_multiply(holdover_steering.ti_mean, PLL_STAGES_NANOSECONDS));
-
     debug_sprintf(
         message,
         "%d/%d/%d %02d:%02d:%02d efc= %d ti= %.1f hold= 0 curr= %.2f\r\n",
         (uint32_t)clock_middle(date), (uint32_t)clock_low(date),
         (uint32_t)clock_year(date), (uint32_t)time.hour, (uint32_t)time.minute,
-        (uint32_t)time.second, float_to_integer(pll.efc), ti_ns,
-        current_double);
+        (uint32_t)time.second, float_to_integer(pll.efc),
+        float_to_double(
+            float_multiply(holdover_steering.ti_mean, PLL_STAGES_NANOSECONDS)),
+        float_to_double(current));
     task_dmessage(message);
   }
   if (internal_pps_dead != 0) {
@@ -1165,9 +1169,11 @@ pll_stage_result holdover(bool same_stage) {
   if (pll.manual == 0 && pll.hold_causes == HOLD_CAUSE_NONE) {
     result = PLL_STAGE_RESULT_DONE;
   }
-  interval_mean_flag = full_block;
   if (full_block) {
     interval_mean = holdover_steering.ti_mean;
+    interval_mean_flag = 1;
+  } else {
+    interval_mean_flag = 0;
   }
   holdover_steering.ti_mean = 0.0f;
   holdover_steering.field_06 = 0;
@@ -1198,14 +1204,29 @@ pll_stage_result holdover_recovery(bool same_stage) {
     clock_gps_mismatch = 0;
   }
   switch (pll.recovery_state) {
+    case PLL_RECOVERY_WAITING:
+    default:
+      valid = interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti);
+      if (valid != 0) {
+        pll.fine_state = PLL_FINE_START;
+        pll.recovery_state = PLL_RECOVERY_FINE;
+      } else {
+        task_dmessage("holdover recovery - Error with measurement\r\n");
+        holdover_steering.seconds++;
+        if (holdover_steering.seconds > MOST_FAILURES) {
+          result = PLL_STAGE_RESULT_FAILED;
+          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+        }
+      }
+      break;
     case PLL_RECOVERY_FINE:
       result = fine();
       if (result == PLL_STAGE_RESULT_DONE) {
-        if (pll.leap_ack_again == 0) {
-          pll.recovery_state = PLL_RECOVERY_CLOCK_CHECK;
-        } else {
+        if (pll.leap_ack_again != 0) {
           pll.recovery_state = PLL_RECOVERY_LEAP_ACK;
           pll.leap_ack_requested = 1;
+        } else {
+          pll.recovery_state = PLL_RECOVERY_CLOCK_CHECK;
         }
         result = PLL_STAGE_RESULT_RUNNING;
       }
@@ -1242,21 +1263,6 @@ pll_stage_result holdover_recovery(bool same_stage) {
       }
       if (clock_gps_mismatch == 0) {
         ask_leap_ack = true;
-      }
-      break;
-    case PLL_RECOVERY_WAITING:
-    default:
-      valid = interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti);
-      if (valid == 0) {
-        task_dmessage("holdover recovery - Error with measurement\r\n");
-        holdover_steering.seconds++;
-        if (holdover_steering.seconds > MOST_FAILURES) {
-          result = PLL_STAGE_RESULT_FAILED;
-          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
-        }
-      } else {
-        pll.fine_state = PLL_FINE_START;
-        pll.recovery_state = PLL_RECOVERY_FINE;
       }
       break;
   }
@@ -1298,14 +1304,15 @@ pll_stage_result holdover_recovery(bool same_stage) {
  * its coming and going reported as satellites sufficient (revisions.md,
  * "Reference state") (0x44f48). */
 void gps_reference_update(void) {
-  gps_reference_questionable =
-      gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE;
-  bool good =
-      (gps.references[0].valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
-      (gps_reference_questionable && (pll.stage == PLL_STAGE_NORMAL_PLL ||
-                                      pll.stage == PLL_STAGE_STARTUP_PLL));
-
-  if (good) {
+  if (gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE) {
+    gps_reference_questionable = 1;
+  } else {
+    gps_reference_questionable = 0;
+  }
+  if ((gps.references[0].valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
+      (gps_reference_questionable != 0 &&
+       (pll.stage == PLL_STAGE_NORMAL_PLL ||
+        pll.stage == PLL_STAGE_STARTUP_PLL))) {
     if (gps_reference_good == 0) {
       gps_reference_good = 1;
       status_happening(STATUS_SATELLITES_SUFFICIENT_SET);
@@ -1328,35 +1335,35 @@ uint8_t pll_reference_check(bool again) {
     pll.reference_check_state = PLL_REFERENCE_START;
   }
   switch (pll.reference_check_state) {
-    case PLL_REFERENCE_FIRST:
-      interval_wait_reading();
-      if (interval_reading.valid == 0) {
-        counter_reset();
-        pll.reference_check_state = PLL_REFERENCE_AGAIN;
-      } else {
-        clock_set_from_reference();
-        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
-      }
-      interval_rearm(INTERVAL_ARM_CALIBRATE);
-      break;
-    case PLL_REFERENCE_AGAIN:
-      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL) == 0) {
-        if (internal_pps_dead == 0) {
-          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
-        } else {
-          pll.hold_causes |= HOLD_CAUSE_HARDWARE_FAILURE;
-        }
-        result = PLL_STAGE_RESULT_FAILED;
-      } else {
-        clock_set_from_reference();
-        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
-      }
-      break;
     case PLL_REFERENCE_START:
     default:
       outer_oven_enabled = 1;
       interval_rearm(INTERVAL_ARM_CALIBRATE);
       pll.reference_check_state = PLL_REFERENCE_FIRST;
+      break;
+    case PLL_REFERENCE_FIRST:
+      interval_wait_reading();
+      if (interval_reading.valid != 0) {
+        clock_set_from_reference();
+        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
+      } else {
+        counter_reset();
+        pll.reference_check_state = PLL_REFERENCE_AGAIN;
+      }
+      interval_rearm(INTERVAL_ARM_CALIBRATE);
+      break;
+    case PLL_REFERENCE_AGAIN:
+      if (interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL) != 0) {
+        clock_set_from_reference();
+        result = pll_stages_check_causes(PLL_STAGE_RESULT_DONE);
+      } else {
+        if (internal_pps_dead != 0) {
+          pll.hold_causes |= HOLD_CAUSE_HARDWARE_FAILURE;
+        } else {
+          pll.hold_causes |= HOLD_CAUSE_TI_ERROR;
+        }
+        result = PLL_STAGE_RESULT_FAILED;
+      }
       break;
   }
   return result;
@@ -1367,29 +1374,30 @@ uint8_t pll_reference_check(bool again) {
 uint8_t fine_sync_adjust(float ti) {
   static const float STEP = 1e-07f;
   static const float MOST = 3e-07f;
+  static const float MINUS_STEP = -1e-07f;
+  static const float MINUS_MOST = -3e-07f;
+  uint8_t steps;
 
-  if (float_compare(ti, STEP) < 0) {
-    if (float_compare(pll_stages_negate(STEP), ti) < 0) {
-      return 0;
+  if (float_compare(ti, STEP) >= 0) {
+    if (float_compare(ti, MOST) >= 0) {
+      sync_request(COUNTER_SYNC_POSITIVE, 1);
+      steps = PLL_STAGES_SYNC_TOO_FAR;
+    } else {
+      steps = float_to_unsigned(float_divide(ti, STEP));
+      sync_request(COUNTER_SYNC_POSITIVE, steps);
     }
-    if (float_compare(pll_stages_negate(MOST), ti) < 0) {
-      uint32_t steps =
-          float_to_unsigned(float_divide(ti, pll_stages_negate(STEP)));
-
-      sync_request(COUNTER_SYNC_NEGATIVE, (uint8_t)steps);
-      return steps;
+  } else if (float_compare(MINUS_STEP, ti) >= 0) {
+    if (float_compare(MINUS_MOST, ti) >= 0) {
+      sync_request(COUNTER_SYNC_NEGATIVE, 1);
+      steps = PLL_STAGES_SYNC_TOO_FAR;
+    } else {
+      steps = float_to_unsigned(float_divide(ti, MINUS_STEP));
+      sync_request(COUNTER_SYNC_NEGATIVE, steps);
     }
-    sync_request(COUNTER_SYNC_NEGATIVE, 1);
-    return PLL_STAGES_SYNC_TOO_FAR;
+  } else {
+    steps = 0;
   }
-  if (float_compare(ti, MOST) < 0) {
-    uint32_t steps = float_to_unsigned(float_divide(ti, STEP));
-
-    sync_request(COUNTER_SYNC_POSITIVE, (uint8_t)steps);
-    return steps;
-  }
-  sync_request(COUNTER_SYNC_POSITIVE, 1);
-  return PLL_STAGES_SYNC_TOO_FAR;
+  return steps;
 }
 
 /* Clears holdover's TI statistics. */

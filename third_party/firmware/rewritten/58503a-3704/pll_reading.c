@@ -17,19 +17,19 @@ void interval_wait_reading(void) {
   static const uint32_t PPS_TICK_EVENT = 0x200;
   static const uint32_t PPS_TICK_TIMEOUT = 0x2800;
 
-  if (!pll_reading_pps_dead()) {
+  if (pll_reading_pps_dead()) {
+    interval_tick_wait = 1;
+    *PLL_READING_REPLACED = 1;
+    psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
+    interval_tick_wait = 0;
+    interval_reading.valid = 0;
+  } else {
     *PLL_READING_REPLACED = 0;
     counter_read(&interval_reading, &counter_configuration);
     if (!interval_reading.valid && !interval_armed_without_pps &&
         !pll_reading_pps_dead()) {
       status_happening(STATUS_TIME_INTERVAL_ERROR);
     }
-  } else {
-    interval_tick_wait = 1;
-    *PLL_READING_REPLACED = 1;
-    psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
-    interval_tick_wait = 0;
-    interval_reading.valid = 0;
   }
   gps_reference_update();
   efc_history_update();

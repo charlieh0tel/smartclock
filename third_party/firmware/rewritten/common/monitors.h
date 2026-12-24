@@ -30,7 +30,7 @@ static const float MONITORS_MINUS_15V_MOST = -14.0f;
 
 /* A 1PPS's count since the last look that is alive, 1 to 3:
  * internal_pps_check's and gps_pps_check's each check, and internal_pps_test's
- * over its 1024 ticks. */
+ * over its 1024 ticks in the images whose test allows three. */
 static const int8_t MONITORS_PPS_LEAST = 1;
 
 static const int8_t MONITORS_PPS_MOST = 3;

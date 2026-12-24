@@ -330,7 +330,7 @@ int32_t scpi_set_DIAGnostic_SYSTem_DOUTput(void* parameters, void* response,
   pllc_request_a(&scpi_param_DIAGnostic_SYSTem_DOUTput, 0, given->value,
                  scpi_input_source(call->input));
   psos_debug_enabled = debug_enabled;
-  psos_debug_output(debug_enabled);
+  psos_debug_output(psos_debug_enabled);
   return 0;
 }
 

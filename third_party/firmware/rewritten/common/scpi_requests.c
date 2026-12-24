@@ -7,7 +7,9 @@
 
 /* send_x, pausing so many ticks between tries until it succeeds. */
 void send_x_retry(uint32_t exchange, void* message, uint32_t ticks) {
-  while ((uint8_t)psos_send_x(exchange, message) != 0) {
+  uint8_t error;
+
+  while ((error = psos_send_x(exchange, message)) != 0) {
     psos_pause(ticks);
   }
 }

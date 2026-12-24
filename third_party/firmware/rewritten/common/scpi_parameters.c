@@ -30,13 +30,12 @@ uint32_t scpi_parse_boolean(scpi_keyword* keyword, void* unused,
   keyword->text[keyword->length] = 0;
   if (scpi_parameters_same(keyword->text, "ON")) {
     *value = 1;
-    return 0;
-  }
-  if (scpi_parameters_same(keyword->text, "OFF")) {
+  } else if (scpi_parameters_same(keyword->text, "OFF")) {
     *value = 0;
-    return 0;
+  } else {
+    return STATUS_SCPI_ILLEGAL_PARAMETER_VALUE;
   }
-  return STATUS_SCPI_ILLEGAL_PARAMETER_VALUE;
+  return 0;
 }
 
 /* A keyword of the node's choices, as its index or the value the list
@@ -103,8 +102,10 @@ int32_t scpi_parse_float(scpi_number* number, void* unused, float* value,
   }
   double parsed;
 
-  if (scpi_number_to_double(number, &parsed, number->scale) != 0 ||
-      double_compare(fabs(parsed), SCPI_REAL_LIMIT) < 0) {
+  if (scpi_number_to_double(number, &parsed, number->scale) != 0) {
+    return STATUS_SCPI_DATA_OUT_OF_RANGE;
+  }
+  if (double_compare(fabs(parsed), SCPI_REAL_LIMIT) < 0) {
     return STATUS_SCPI_DATA_OUT_OF_RANGE;
   }
   *value = double_to_float(parsed);
@@ -120,8 +121,10 @@ int32_t scpi_parse_double(scpi_number* number, void* unused, double* value,
   if (error != 0) {
     return error;
   }
-  if (scpi_number_to_double(number, value, number->scale) != 0 ||
-      double_compare(fabs(*value), SCPI_REAL_LIMIT) < 0) {
+  if (scpi_number_to_double(number, value, number->scale) != 0) {
+    return STATUS_SCPI_DATA_OUT_OF_RANGE;
+  }
+  if (double_compare(fabs(*value), SCPI_REAL_LIMIT) < 0) {
     return STATUS_SCPI_DATA_OUT_OF_RANGE;
   }
   scpi_engine_store_unit(value + 1, number->unit);

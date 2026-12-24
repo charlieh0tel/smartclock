@@ -82,20 +82,32 @@ uint32_t installer_port_report_errors(char port, uint8_t status) {
 
 /* Sets the port's prompt setting (installer::0x10755e). */
 void installer_port_prompt_set(char port, uint8_t enabled) {
-  if (port == SCPI_PORT_SCI) {
-    installer_scpi_prompt_set(enabled);
+  switch (port) {
+    case SCPI_PORT_SCI:
+      installer_scpi_prompt_set(enabled);
+      break;
   }
 }
 
 /* Opens the port's session; its port object, or null for another port
  * (installer::0x107588). */
 scpi_port* installer_port_session_init(char port) {
-  return port == SCPI_PORT_SCI ? installer_scpi_session_init() : NULL;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return installer_scpi_session_init();
+    default:
+      return NULL;
+  }
 }
 
 /* The port's object, or null for another port (installer::0x1075b0). */
 scpi_port* installer_port_object(char port) {
-  return port == SCPI_PORT_SCI ? installer_scpi_console_port() : NULL;
+  switch (port) {
+    case SCPI_PORT_SCI:
+      return installer_scpi_console_port();
+    default:
+      return NULL;
+  }
 }
 
 /* The console port's read, the primary's console_port_read (0x39732) on

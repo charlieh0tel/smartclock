@@ -92,8 +92,8 @@ scpi_port* installer_scpi_session_init(void) {
   installer_port_error_reports[3].condition =
       INSTALLER_STATUS_COMMUNICATION_ERROR;
   installer_scpi_input_repeat = 0;
-  installer_scpi_input_end = installer_scpi_input_line;
-  installer_scpi_input_next = installer_scpi_input_line;
+  installer_scpi_input_next = installer_scpi_input_end =
+      installer_scpi_input_line;
   installer_scpi_input_line[0] = 0;
   installer_scpi_port_open();
   installer_scpi_prompt(0);

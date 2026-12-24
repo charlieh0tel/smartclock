@@ -29,8 +29,8 @@ uint32_t installer_scpi_task_create(uint32_t priority) {
 scpi_port* installer_scpi_session_init(void) {
   installer_scpi_echo_length = 0;
   installer_scpi_input_repeat = 0;
-  installer_scpi_input_end = installer_scpi_input_line;
-  installer_scpi_input_next = installer_scpi_input_line;
+  installer_scpi_input_next = installer_scpi_input_end =
+      installer_scpi_input_line;
   installer_scpi_input_line[0] = 0;
   installer_scpi_port_open();
   installer_scpi_prompt(0);

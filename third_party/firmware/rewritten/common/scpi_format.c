@@ -111,7 +111,7 @@ int32_t scpi_format_block(scpi_port* output, scpi_block* block) {
 
   header[--start] = '0' + count;
   header[--start] = BLOCK_START;
-  scpi_engine_write(output, &header[start], (char)(count + 2));
+  scpi_engine_write(output, &header[start], count + 2);
   output->methods->write_block(output, block->data, block->length);
   return 0;
 }
@@ -174,15 +174,23 @@ int32_t scpi_format_resolution_array(scpi_port* output,
 /* By its kind, a block, a double array or a short array; 0 for another
  * kind. */
 int32_t scpi_format_array(scpi_port* output, scpi_array_record* array) {
+  int32_t error;
+
   switch (array->kind) {
     case SCPI_ARRAY_BLOCK:
-      return scpi_format_block(output, array->array);
+      error = scpi_format_block(output, array->array);
+      break;
     case SCPI_ARRAY_DOUBLES:
-      return scpi_format_double_array(output, array->array);
+      error = scpi_format_double_array(output, array->array);
+      break;
     case SCPI_ARRAY_SHORTS:
-      return scpi_format_short_array(output, array->array);
+      error = scpi_format_short_array(output, array->array);
+      break;
+    default:
+      error = 0;
+      break;
   }
-  return 0;
+  return error;
 }
 
 /* A block or resolution array response with the routine that releases

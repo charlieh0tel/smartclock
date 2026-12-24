@@ -95,24 +95,41 @@ void port_update_rqs(uint8_t* status_byte, uint8_t enable, char port) {
 /* Opens the port's session; its port object, or null for another port
  * (0x2a5e8). */
 scpi_port* port_session_init(char port) {
-  return port == SCPI_PORT_DUART_B ? scpi_session_init() : NULL;
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return scpi_session_init();
+    default:
+      return NULL;
+  }
 }
 
 /* The port's object, the console's for port 2, DUART B's, or null for
  * another (0x2a610). */
 scpi_port* port_object(char port) {
-  return port == SCPI_PORT_DUART_B ? scpi_console_port() : NULL;
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return scpi_console_port();
+    default:
+      return NULL;
+  }
 }
 
 /* The port's prompt setting; 0 for another port (0x2a596). */
 uint8_t port_prompt_get(char port) {
-  return port == SCPI_PORT_DUART_B ? scpi_prompt_get() : 0;
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return scpi_prompt_get();
+    default:
+      return 0;
+  }
 }
 
 /* Sets the port's prompt setting (0x2a5be). */
 void port_prompt_set(char port, uint8_t enabled) {
-  if (port == SCPI_PORT_DUART_B) {
-    scpi_prompt_set(enabled);
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      scpi_prompt_set(enabled);
+      break;
   }
 }
 
@@ -164,8 +181,7 @@ scpi_port* scpi_session_init(void) {
   port_error_reports[2].condition = STATUS_PARITY_ERROR;
   port_error_reports[3].condition = STATUS_COMMUNICATION_ERROR;
   scpi_input_repeat = 0;
-  scpi_input_end = scpi_input_line;
-  scpi_input_next = scpi_input_line;
+  scpi_input_next = scpi_input_end = scpi_input_line;
   scpi_input_line[0] = 0;
   scpi_port_open();
   scpi_prompt(0);
@@ -177,10 +193,12 @@ scpi_port* scpi_session_init(void) {
  * port 2, the switch's one case; for another port the port less 2, what
  * the switch's compare leaves in D0 (0x2a510). */
 uint32_t port_status_report(char port, int16_t code) {
-  if (port == SCPI_PORT_DUART_B) {
-    return status_report(code);
+  switch (port) {
+    case SCPI_PORT_DUART_B:
+      return status_report(code);
+    default:
+      return port - SCPI_PORT_DUART_B;
   }
-  return port - SCPI_PORT_DUART_B;
 }
 
 /* For port 2, reports the condition of each of port_error_reports'

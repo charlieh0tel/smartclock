@@ -1,0 +1,588 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["mc683xx==0.9.4"]
+# ///
+"""Runs each routine of the 58501A prototype's hand-written C beside the
+image's own on mc683xx's CPU32, from the same states, and compares them.
+
+    uv run third_party/firmware/prototype/58501a/tools/check_c.py [-v] [NAME ...]
+
+The C, rewritten/*.c, is compiled with m68k-linux-gnu-gcc and linked at
+CODE, every global and routine it does not define at its address in the
+image (analysis/names.tsv).  Each routine it does define that the names
+file names is run CASES times, image and C alike:
+
+- RAM is filled alike, small values favored, the loop's floats with
+  floats; device registers answer reads alike, in turn.
+- Every call to a routine of the image is stopped at its entry, but for
+  those of NATIVE, which run: its arguments are recorded, read from the
+  original compiler's slots or gcc's (the sidecar's "stack"), it returns
+  a value drawn alike, and what it leaves through a pointer (OUTPUTS) is
+  drawn alike too.  A call to a routine the C defines is recorded as the
+  same call to the image's.
+- The two must make the same calls with the same arguments, the same
+  device writes, all in the same order, leave RAM the same and return
+  the same value.  A pointer into the stack matches any other, and one
+  to text matches one to the same text.
+- A task, which never returns, is compared to its CALL_LIMIT'th call.
+
+It is this prototype's own check: tools/firmware/function_check.py's
+machine needs the whole export to compile and a profile of the image.
+It proves less: callees are not run, so what they would do is not seen.
+Prints each routine's outcome and how many of its instructions the cases
+reached; exits nonzero if any differs.
+"""
+
+import collections
+import json
+import pathlib
+import random
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+import mc683xx
+
+ROOT = pathlib.Path(__file__).resolve().parents[5]
+PROTOTYPE = ROOT / 'third_party/firmware/prototype/58501a'
+IMAGE = ROOT / 'third_party/firmware/images/58501a-prototype/58501a-fiji_ege.bin'
+NAMES = PROTOTYPE / 'analysis/names.tsv'
+SIDECAR = PROTOTYPE / 'decompiled/58501a-fiji_ege.conventions.jsonl'
+GCC = ['m68k-linux-gnu-gcc', '-std=gnu17', '-mcpu=cpu32', '-O1', '-fwrapv', '-fno-builtin', '-ffunction-sections',
+       '-fno-toplevel-reorder', '-fno-inline', '-ffp-contract=off', '-w']
+CODE, CODE_SIZE = 0x800000, 0x40000
+STACK, STACK_SIZE = 0x900000, 0x10000
+RETURN = CODE + CODE_SIZE - 0x100
+RAM, RAM_SIZE = 0x100000, 0x10000
+DEVICES = ((0x200000, 0x800), (0x300000, 0x5000), (0xFFF800, 0x800))
+EEPROM, EEPROM_SIZE = 0x400000, 0x2000
+CASES = 120
+CALL_LIMIT = 120
+# a task whose slowest work is further off
+CALL_LIMITS = {'hmon_task': 900, 'pllp_task': 200, 'gpsm_task': 200}
+INSTRUCTIONS = 400_000
+TEXT_LIMIT = 400
+
+# libgcc's float routines, each as a call of the image's: the arguments
+# the shim loads into registers, the routine, and what it does after
+FLOAT = 'move.l 4(%sp),%d0; move.l 8(%sp),%d1;'
+DOUBLE = 'move.l 4(%sp),%d0; move.l 8(%sp),%d1; move.l 12(%sp),%a0; move.l 16(%sp),%a1;'
+ONE = 'move.l 4(%sp),%d0;'
+WIDE = 'move.l 4(%sp),%d0; move.l 8(%sp),%d1;'
+COMPARE_FLOAT = ('eq', 'ne', 'lt', 'le', 'gt', 'ge')
+SHIMS = {
+    '__addsf3': (FLOAT, 'float_add', ''), '__subsf3': (FLOAT, 'float_subtract', ''),
+    '__mulsf3': (FLOAT, 'float_multiply', ''), '__divsf3': (FLOAT, 'float_divide', ''),
+    '__adddf3': (DOUBLE, 'double_add', ''), '__muldf3': (DOUBLE, 'double_multiply', ''),
+    '__divdf3': (DOUBLE, 'double_divide', ''),
+    '__extendsfdf2': (ONE, 'float_to_double', ''), '__truncdfsf2': (WIDE, 'double_to_float', ''),
+    '__floatsisf': (ONE, 'integer_to_float', ''), '__floatunsisf': (ONE, 'unsigned_to_float', ''),
+    '__floatsidf': (ONE, 'integer_to_double', ''), '__floatunsidf': (ONE, 'unsigned_to_double', ''),
+    '__fixsfsi': (ONE, 'float_to_integer', ''), '__fixunssfsi': (ONE, 'float_to_unsigned', ''),
+    '__fixdfsi': (WIDE, 'double_to_integer', ''), '__fixunsdfsi': (WIDE, 'double_to_unsigned', ''),
+}
+SHIMS |= {'__%ssf2' % c: (FLOAT, 'float_compare', '') for c in COMPARE_FLOAT}
+# double_compare's sign is the other way round
+SHIMS |= {'__%sdf2' % c: (DOUBLE, 'double_compare', 'neg.l %d0;') for c in COMPARE_FLOAT}
+
+# routines that run in both: those of registers alone, and these, which
+# take only longs and touch only what they are given
+NATIVE_FAMILIES = ('softfloat',)
+NATIVE = {'float_absolute_on_stack', 'labs', 'boot_memcpy', 'memset', 'strcat', 'strncpy', 'strncmp', 'fabs', 'abs',
+          'long_at',
+          'identification_checksum', 'lifetime_checksum'}
+# what a stopped routine leaves through its pointer arguments, by the
+# argument's place: a count of bytes, 'f' a float, 't' text or 'p' a pointer to
+# text or none
+OUTPUTS = {
+    'interval_next_reading': {1: 'f'}, 'debug_sprintf': {0: 't'}, 'sprintf': {0: 't'}, 'psos_get_time': {0: 4, 1: 4, 2: 2},
+    'psos_ident': {1: 4}, 'gps_leap_sequence': {}, 'clamp_float': {1: 'f'}, 'clamp_double': {1: 8},
+    'settings_serve': {0: 1}, 'psos_create': {6: 4}, 'error_queue_clear': {1: 4},
+    'error_queue_read': {1: 4, 2: 'p'}, 'mas_to_dms': {1: 2, 2: 1, 3: 'f'}, 'dms_to_mas': {0: 4},
+    'log_read': {1: 't', 2: 't'}, 'log_entry_total': {0: 1}, 'status_register_get_enable': {2: 2}, 'status_read_event': {2: 2},
+}
+# the exchanges' cells, given ids of their own, and what a request on each
+# finds: a message drawn alike for both copies
+GPSX, PLLA, PLLC = 0x101FA4, 0x101FA8, 0x101FAC
+EXCHANGES = {GPSX: 0x31, PLLA: 0x32, PLLC: 0x33}
+GPS_CODES = (0, 6, 0x12, 0x13, 0x19, 0x25, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+             0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x80)
+# the settings' descriptors: numbers, choices and actions
+NUMBERS = (0x17E28, 0x17D6A, 0x17DA4, 0x17E9C, 0x17E62, 0x17EF6, 0x17DDE, 0x17D30)
+CHOICES = (0x17C00, 0x17C18, 0x17CA8, 0x17CC0, 0x17CF0, 0x17D08)
+ACTIONS = (0x40000, 0x40006, 0x4000C)
+ARGUMENT_BUFFER = RAM + 0x9000
+
+
+def message(draw, exchange):
+    """A request or an answer, 24 bytes."""
+    if exchange == EXCHANGES[PLLC]:
+        return settings_request(draw)
+    return struct.pack('>IIbbbbIII', 0, 0, struct.unpack('b', bytes([draw.choice(GPS_CODES)]))[0], draw.choice((0, 0, 1)),
+                       draw.choice((0, 0, 1, 7)), draw.choice((1, 1, 2, 2, 2, 0, 3)), ARGUMENT_BUFFER, 0, 0)
+
+
+def settings_request(draw):
+    kind = draw.choice((NUMBERS, CHOICES, CHOICES, ACTIONS))
+    return struct.pack('>IIIbbbbfI', 0, 0, draw.choice(kind), draw.choice((0, 0, 0, 0, 1, 3)), 0,
+                       draw.choice((1, 1, 1, 0)), draw.choice((0, 1, 1, 2, 5, -1)), draw.choice(FLOATS), draw.choice(SMALL))
+
+
+# arguments that must be of a kind, by the routine: each a function of the
+# draw giving what the pointer's buffer holds, or a pointer itself
+GIVEN = {
+    'gps_leap_sequence': (lambda draw: bytes([draw.randrange(5)]),),
+    'gps_script': (lambda draw: draw.choice(GPS_CODES),),
+    'gps_request_class': (lambda draw: draw.choice(GPS_CODES),),
+    'output_frequency_write': (lambda draw: draw.randrange(4),),
+    'diag_prog_freq_out': (lambda draw: draw.choice((100, 300, 600, 7)),),
+    'settings_send_to_gps': (lambda draw: draw.choice((6, 0x12, 0x13, 0x19, 5)),),
+    'scpi_set_SYSTem_LANGuage': (lambda draw: struct.pack('>hI', draw.choice((1, 1, 2)), draw.choice((89532, 0x1E80))),),
+    'settings_action': (settings_request, lambda draw: draw.choice(ACTIONS)),
+    'settings_choice': (settings_request, lambda draw: draw.choice(CHOICES)),
+    'settings_numeric': (settings_request, lambda draw: draw.choice(NUMBERS)),
+    'gps_message_answer': (lambda draw: draw.randrange(9), lambda draw: message(draw, 0)),
+    'gps_console_request': (lambda draw: message(draw, 0),),
+    'gps_queued_restore': (lambda draw: message(draw, 0),),
+}
+# routines whose calls the format string gives the rest of
+VARIADIC = {'debug_sprintf': 1, 'debug_printf': 0, 'printf': 0, 'sprintf': 1, 'printf_polled': 0, 'console_printf': 0}
+# loop_holdover's format, whose last argument is an integer given to %.1f:
+# only its four bytes are compared
+INTEGER_AS_REAL = b'efc =  %.1f, ti = %.1f, hold = %.1f\r\n'
+# loop_drift_update's, whose slope is unset where its half is 0
+DRIFT_FORMAT = b'%d, %d, %d, drift = %.1e, acc = %.1f, delta_d = %.1e\r\n'
+# requests made of the loop's task by others: the cell and its bytes
+REQUESTS = ((0x1014E6, b'\1'), (0x1014E4, b'\1\x20'), (0x1014E4, b'\1\x90'), (0x1014E2, b'\x01\x2c'), (0x1014E7, b'\1'),
+            (0x10167A, b'\0\0\0\3'), (0x10167A, b'\xff' * 4), (0x1014E8, b'\1'), (0x1014F2, b'\5'), (0x10150A, b'\0'),
+            (0x10150A, b'\3'), (0x10137C, b'\0'), (0x10137C, b'\3'), (0x10137C, b'\4'), (0x10137C, b'\5'),
+            (0x10137C, b'\6'), (0x10137C, b'\x08'), (0x10137C, b'\x09'), (0x10137C, b'\x0b'), (0x1012D8, b'\1'))
+# presets, set up for each case after the fill: address, struct format
+# and values to draw from
+FLOATS = (0.0, 1.0, -1.0, 3e-8, -3e-8, 2e-7, 2.5e-7, -2.5e-7, 9e-7, -9e-7, 2e-6, 1e-9, 5e5, 1e3, 50.0, 150.0, 2120.0,
+          2125.0, 1.04856e6, 2e6, -5.0, 127e-6, -200e-6)
+LOOP = 0x10137C
+FLOAT_CELLS = [LOOP + o for o in (0x1E, 0x2E, 0x134, 0x13A, 0x13E, 0x142, 0x146, 0x14A, 0x14E)] + \
+              [LOOP + 0x34 + 4 * i for i in range(64)] + [0x1014EE, 0x1012D2]
+PRESETS = {
+    # the soft float's status and control, as the reset code sets them
+    0x101FE8: ('>H', (0,)), 0x101FEA: ('>H', (0x7C80,)),
+    0x101376: ('>I', (0, 5, 200, 2999, 3000, 9999, 10000, 70000)),
+    LOOP + 0x138: ('>H', (0, 5, 268, 269, 270)),
+    LOOP + 0x0A: ('>I', (0, 44, 45, 46)),
+    LOOP + 0x24: ('>H', (0, 9, 10, 11)),
+    LOOP + 0x32: ('B', (0, 1, 5, 6, 30, 62, 63)), LOOP + 0x33: ('B', (0, 1, 5, 6, 30, 62, 63)),
+    # the engine's setting up, its survey's count and its leap second
+    LOOP + 0x2A: ('B', tuple(range(22))), LOOP + 0x28: ('>h', (0, 5, -1)), 0x100B84: ('>I', (0, 1200, 1201)),
+    0x100B88: ('>d', (0.0, 1.5e8, -4.4e8)), 0x100B90: ('>d', (0.0, 1.5e8, -4.4e8)), 0x100B98: ('>d', (0.0, 27023.4)),
+    0x1008BC: ('B', (0, 1)), LOOP + 0x26: ('B', (0, 1, 2, 3, 5)), 0x10167A: ('>i', (0, 10, 3, -1)),
+    0x101509: ('B', (0, 1)), 0x101508: ('B', (0, 0, 7)), 0x100AA8: ('B', (0, 1, 2, 3)),
+    0x10150C: ('B', (0, 0, 0, 1)), 0x10150D: ('B', (0, 0, 0, 1)),
+    0x1014E2: ('>H', (0, 0, 7, 100, 300, 600)),
+    LOOP + 0x152: ('B', (0, 3, 8, 9, 10)), LOOP + 0x153: ('B', (0, 0, 1, 9)),
+}
+# what SmartClockSetup.java gives every SCPI handler
+HANDLERS = ('scpi_query_', 'scpi_set_')
+HANDLER = 'int32_t handler(void *parameters, void *response, void *call)'
+# a type's size, by its first word
+SIZES = {'void': 0, 'char': 1, 'uint8_t': 1, 'int8_t': 1, 'bool': 1, 'pll_stage_result': 1, 'gps_answer': 1, 'int16_t': 2,
+         'uint16_t': 2, 'short': 2, 'int': 4, 'int32_t': 4, 'uint32_t': 4, 'float': 4, 'double': 8}
+SMALL = (0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 20, 0x7F, 0x80, 0xFF)
+
+
+def names():
+    """Every function's and label's address and every function's prototype."""
+    addresses, prototypes = {}, {}
+    for line in NAMES.read_text().splitlines():
+        fields = (line.split('\t') + [''] * 7)[:7]
+        if line.startswith('#') or fields[1] not in ('function', 'label'):
+            continue
+        addresses.setdefault(fields[2], int(fields[0], 16))
+        if fields[1] == 'function':
+            prototypes[fields[2]] = fields[5] or (HANDLER if fields[2].startswith(HANDLERS) else '')
+    for line in SIDECAR.read_text().splitlines():
+        entry = json.loads(line)
+        addresses.setdefault(entry['name'], int(entry['address'], 16))
+        if entry['name'].startswith(HANDLERS):
+            prototypes.setdefault(entry['name'], HANDLER)
+    return addresses, prototypes
+
+
+def sidecar():
+    return {int(entry['address'], 16): entry for entry in map(json.loads, SIDECAR.read_text().splitlines())}
+
+
+def build(work, addresses):
+    """The C and the shims linked at CODE: its bytes and its functions'
+    addresses."""
+    shims = work / 'shims.s'
+    lines = []
+    for name, (load, routine, after) in SHIMS.items():
+        lines.append('.globl %s\n%s: %s jsr 0x%x; %s rts\n' % (name, name, load, addresses[routine], after))
+    shims.write_text(''.join(lines).replace(';', '\n'))
+    objects = []
+    for source in sorted((PROTOTYPE / 'rewritten').glob('*.c')):
+        objects.append(work / (source.stem + '.o'))
+        subprocess.run([*GCC, '-c', '-o', objects[-1], source], check=True)
+    subprocess.run([GCC[0], '-mcpu=cpu32', '-c', '-o', work / 'shims.o', shims], check=True)
+    objects.append(work / 'shims.o')
+    undefined = set(re.findall(r' U (\S+)', subprocess.run(
+        ['m68k-linux-gnu-nm', *objects], capture_output=True, text=True, check=True).stdout))
+    defined = set(re.findall(r' [TDBRdbr] (\S+)', subprocess.run(
+        ['m68k-linux-gnu-nm', *objects], capture_output=True, text=True, check=True).stdout))
+    missing = sorted(undefined - defined - set(addresses))
+    if missing:
+        sys.exit('named nowhere: ' + ' '.join(missing))
+    linked = work / 'c.elf'
+    libgcc = subprocess.run([*GCC, '-print-libgcc-file-name'], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(['m68k-linux-gnu-ld', '-Ttext=0x%x' % CODE, '-o', linked, *objects,
+                    *('--defsym=%s=0x%x' % (n, addresses[n]) for n in sorted(undefined - defined)), libgcc,
+                    '-e', '0', '-z', 'max-page-size=4'], check=True, capture_output=True)
+    subprocess.run(['m68k-linux-gnu-objcopy', '-O', 'binary', linked, work / 'c.bin'], check=True)
+    functions = {n: int(a, 16) for a, n in re.findall(r'^(\S+) T (\S+)$', subprocess.run(
+        ['m68k-linux-gnu-nm', linked], capture_output=True, text=True, check=True).stdout, re.M)}
+    return (work / 'c.bin').read_bytes(), functions
+
+
+def result_size(prototype):
+    """A prototype's result's size: 0 for none."""
+    head = prototype.split('(')[0]
+    if '*' in head:
+        return 4
+    return SIZES.get(head.split()[0] if head.split() else '', 4)
+
+
+def slots(entry, prototype):
+    """A routine's arguments, each its offset from the stack pointer at
+    entry in the original's slots and its size: its prototype's, or the
+    sidecar's where a type is not of a size known here."""
+    inside = prototype[prototype.find('(') + 1:prototype.rfind(')')].strip()
+    if prototype and '...' not in inside and '(*' not in inside:
+        found, offset = [], 4
+        for part in [] if inside in ('', 'void') else inside.split(','):
+            size = 4 if '*' in part else SIZES.get(part.replace('const', '').split()[0])
+            if size is None:
+                break
+            found.append((offset, size))
+            offset += max(size, 2)
+        else:
+            return found
+    return sorted((s['offset'], s['size']) for s in entry.get('stack', []))
+
+
+class Side:
+    """The image's copy or the C's, on a machine of its own: what one
+    case's run does."""
+
+    def __init__(self, image, code, functions, addresses, by_address, is_c):
+        self.is_c, self.by_address, self.addresses = is_c, by_address, addresses
+        m = self.m = mc683xx.Machine()
+        m.map(0, 0x80000, contents=image)
+        m.map(RAM, RAM_SIZE)
+        m.map(CODE, CODE_SIZE, contents=code)
+        m.map(STACK, STACK_SIZE)
+        m.map(EEPROM, EEPROM_SIZE)
+        for start, size in DEVICES:
+            m.map(start, size)
+            m.add_pre_read_hook(self.device_read, start, start + size - 1)
+            m.add_write_hook(self.device_write, start, start + size - 1)
+        m.set_stop_on_fault(True)
+        m.set_stop_on_exception(None)
+        self.entries = {}
+        native = {a for a, e in by_address.items() if e.get('family') in NATIVE_FAMILIES or e['name'] in NATIVE}
+        for address in by_address:
+            if address not in native:
+                self.entries[address] = address
+        for name, at in functions.items():
+            if name in addresses and name not in NATIVE:
+                self.entries[at] = addresses[name]
+        for at in self.entries:
+            m.add_code_hook(self.called, at, at)
+        self.coverage = m.add_coverage(0, 0x7FFFF, 'execute')
+
+    def device_read(self, pending, data):
+        for i in range(len(data)):
+            data[i] = self.random.choice(SMALL + (self.random.randrange(256),))
+
+    def device_write(self, access):
+        self.trace.append(('write', access.address, access.size, access.value))
+
+    def long(self, at):
+        return int.from_bytes(self.m.peek_bytes(at, 4), 'big')
+
+    def text(self, at):
+        out = b''
+        while len(out) < TEXT_LIMIT:
+            byte = self.m.peek_bytes(at + len(out), 1)
+            if byte == b'\0':
+                return out
+            out += byte
+        return out
+
+    def meddle(self, draw):
+        """What another task, the console's or the kernel's clock, may ask
+        of the loop's while it waits."""
+        if draw.random() < 0.15:
+            address, data = draw.choice(REQUESTS)
+            self.m.poke_bytes(address, data)
+
+    def value(self, raw):
+        """An argument as compared: a pointer to the stack or to text of
+        the C's or the ROM's as what it is."""
+        if len(raw) != 4:
+            return raw
+        at = int.from_bytes(raw, 'big')
+        if STACK <= at < STACK + STACK_SIZE:
+            return 'stack'
+        if CODE <= at < CODE + CODE_SIZE or 0x400 <= at < 0x4D000:
+            text = self.text(at)
+            if len(text) > 1 and all(9 <= c < 127 for c in text):
+                return text
+            if CODE <= at < CODE + CODE_SIZE and at in self.entries:
+                return self.entries[at].to_bytes(4, 'big')
+        return raw
+
+    def called(self, instruction):
+        at = instruction.pc
+        if at == self.start:
+            self.start = None
+            return
+        m = self.m
+        address = self.entries[at]
+        entry = self.by_address.get(address, {'name': '0x%x' % address})
+        name = entry['name']
+        sp = m.read_register('A7')
+        back = self.long(sp)
+        from_c = CODE <= back < CODE + CODE_SIZE
+        values, at_c, pointers = [], 4, []
+        fixed = VARIADIC.get(name)
+        if fixed is not None:
+            offset = 4
+            raws = [m.peek_bytes(sp + offset + 4 * i, 4) for i in range(fixed + 1)]
+            pointers = [int.from_bytes(r, 'big') for r in raws]
+            values = [self.value(r) for r in raws]
+            offset += 4 * (fixed + 1)
+            for kind in re.findall(rb'%[-+ #0-9.]*l?([a-zA-Z%])', self.text(pointers[fixed])):
+                if kind == b'%':
+                    continue
+                size = 8 if kind in b'feEgG' else 4
+                if self.text(pointers[fixed]) == INTEGER_AS_REAL and len(values) == fixed + 3:
+                    size = 4
+                values.append(self.value(m.peek_bytes(sp + offset, size)))
+                offset += size
+        else:
+            for offset, size in slots(entry, self.prototypes.get(name, '')):
+                where = sp + offset
+                if from_c:
+                    where = sp + at_c + (4 - size if size < 4 else 0)
+                    at_c += max(size, 4)
+                raw = m.peek_bytes(where, size)
+                pointers.append(int.from_bytes(raw, 'big') if size == 4 else 0)
+                values.append(self.value(raw))
+        if values[1:2] == [DRIFT_FORMAT] and values[4] == b'\0' * 4:
+            # the slope, which the image leaves unset
+            values[5] = 'unset'
+        self.trace.append((name, *values))
+        if self.running == 'pllp_task':
+            self.meddle(random.Random('%s/%d/other' % (self.seed, self.calls)))
+        self.calls += 1
+        if self.calls >= self.limit:
+            self.m.stop_request().request()
+            return
+        draw = random.Random('%s/%d' % (self.seed, self.calls))
+        if name == 'psos_request_x':
+            m.poke_bytes(pointers[1], message(draw, pointers[0]))
+        for place, what in OUTPUTS.get(name, {}).items():
+            pointer = pointers[place] if place < len(pointers) else 0
+            if pointer == 0:
+                continue
+            data = (struct.pack('>f', draw.choice(FLOATS)) if what == 'f' else b'text%d\0' % (self.calls % 10) if what == 't'
+                    else draw.choice((0, 0x1E80)).to_bytes(4, 'big') if what == 'p'
+                    else bytes(draw.choice(SMALL) for _ in range(what)))
+            m.poke_bytes(pointer, data)
+        prototype = self.prototypes.get(name, '')
+        answer = draw.choice(SMALL) if draw.random() < 0.9 else draw.getrandbits(32)
+        if name in ('gps_receive', 'psos_request_x'):
+            answer = draw.choice((0, 0, 7, 0x81))
+        if name == 'gps_script':
+            answer = draw.choice((0x47CD8, 0x47C90, 0x47D5C, 0x47D70, 0x47D50))
+        if prototype.split('(')[0].split()[:1] == ['float']:
+            answer = struct.unpack('>I', struct.pack('>f', draw.choice(FLOATS)))[0]
+        if from_c and result_size(prototype) in (1, 2):
+            # the callee's upper bytes are not a caller's to read
+            answer &= (1 << 8 * result_size(prototype)) - 1
+        m.write_register('D0', answer)
+        for register in ('D1', 'A0', 'A1'):
+            m.write_register(register, draw.getrandbits(31) & ~1)
+        if from_c and '*' in prototype.split('(')[0]:
+            # gcc's callers take a pointer from A0
+            m.write_register('A0', answer)
+        m.write_register('A7', sp + 4)
+        m.write_register('PC', back)
+
+    def run(self, start, prototypes, seed, ram, eeprom, arguments):
+        m = self.m
+        self.prototypes, self.seed, self.trace, self.calls = prototypes, seed, [], 0
+        self.random = random.Random(seed)
+        self.running = seed.split('/')[0]
+        self.limit = CALL_LIMITS.get(self.running, CALL_LIMIT)
+        m.poke_bytes(RAM, ram)
+        m.poke_bytes(EEPROM, eeprom)
+        m.poke_bytes(STACK, b'\x5a' * STACK_SIZE)
+        for i in range(8):
+            m.write_register('D%d' % i, 0x11111111 * i)
+        for i in range(7):
+            m.write_register('A%d' % i, STACK + 0x8000)
+        sp = STACK + STACK_SIZE - 0x400
+        m.poke_bytes(sp, RETURN.to_bytes(4, 'big') + arguments)
+        # SR first: it says which stack pointer A7 is
+        m.write_register('SR', 0x2700)
+        m.write_register('A7', sp)
+        self.start = start
+        m.stop_request().withdraw()
+        end = m.run_limited(begin=start, reach=RETURN, instructions=INSTRUCTIONS).end
+        kind = type(end).__name__
+        limited = self.calls >= self.limit
+        returned = m.read_register('PC') == RETURN
+        self.outcome = 'returned' if returned else 'limit' if limited else kind + ' ' + str(end)
+        return self.outcome
+
+
+def fill(draw):
+    ram = bytearray(draw.choice(SMALL) if draw.random() < 0.97 else draw.randrange(256) for _ in range(RAM_SIZE))
+    for at in FLOAT_CELLS:
+        ram[at - RAM:at - RAM + 4] = struct.pack('>f', draw.choice(FLOATS) * draw.choice((1, 1, 0.5, 0.999)))
+    for at, (layout, values) in PRESETS.items():
+        ram[at - RAM:at - RAM + struct.calcsize(layout)] = struct.pack(layout, draw.choice(values))
+    ram[0x12FA:0x1318] = draw.choice((b'58501A\0' + b'y' * 8, b'other\0' + b'y' * 9)) + b'12\0' + b'y' * 12
+    for at, number in EXCHANGES.items():
+        ram[at - RAM:at - RAM + 4] = number.to_bytes(4, 'big')
+    return bytes(ram)
+
+
+def eeprom_fill(draw):
+    """An EEPROM whose identification and lifetime records are good in
+    half the cases."""
+    eeprom = bytearray(draw.choice(SMALL) for _ in range(EEPROM_SIZE))
+    eeprom[0x22:0x40] = draw.choice((b'58501A\0' + b'x' * 8, b'text1\0' + b'x' * 9)) + b'12\0' + b'x' * 12
+    if draw.random() < 0.5:
+        for start, end in ((0x20, 0x40), (0x40, 0x80)):
+            total = sum(eeprom[start + 2:end]) & 0xFF
+            eeprom[start:start + 2] = bytes((total, 0xFF - total))
+    return bytes(eeprom)
+
+
+def arguments_for(draw, entry, prototype):
+    """A routine's arguments, in the original's slots and in gcc's: a
+    pointer to RAM of its own, a small number or a float."""
+    kinds = [p.strip() for p in prototype[prototype.find('(') + 1:prototype.rfind(')')].split(',')] if prototype else []
+    original, gcc, buffers = bytearray(), bytearray(), []
+    given = GIVEN.get(entry.get('name'), ())
+    for i, (offset, size) in enumerate(slots(entry, prototype)):
+        kind = kinds[i] if i < len(kinds) else ''
+        if '*' in kind:
+            what = given[i](draw) if i < len(given) and given[i] else None
+            at = what if isinstance(what, int) else RAM + 0x8000 + 0x400 * i
+            if isinstance(what, bytes):
+                buffers.append((at, what))
+            raw = at.to_bytes(4, 'big')
+        elif kind.startswith('float'):
+            raw = struct.pack('>f', draw.choice(FLOATS))
+        elif kind.startswith('double'):
+            raw = struct.pack('>d', draw.choice(FLOATS))
+        else:
+            number = draw.choice(SMALL) if draw.random() < 0.8 else draw.getrandbits(8 * size)
+            if i < len(given) and given[i]:
+                number = given[i](draw)
+            raw = (number & ((1 << 8 * size) - 1)).to_bytes(size, 'big')
+        original[len(original):] = b'\0' * (offset - 4 - len(original))
+        original += raw
+        if size % 2:
+            original += b'\xa5'
+        signed = kind.startswith(('char', 'int8_t', 'int16_t', 'short')) and raw[0] & 0x80
+        gcc += raw if size >= 4 else (b'\xff' if signed else b'\0') * (4 - size) + raw
+    return bytes(original), bytes(gcc), buffers
+
+
+def main(argv):
+    verbose = '-v' in argv
+    wanted = [a for a in argv if a != '-v']
+    addresses, prototypes = names()
+    by_address = sidecar()
+    for name, address in addresses.items():
+        if address in by_address and name in prototypes:
+            by_address[address]['name'] = name
+    with tempfile.TemporaryDirectory() as scratch:
+        code, functions = build(pathlib.Path(scratch), addresses)
+    image = IMAGE.read_bytes()
+    ours = Side(image, code, functions, addresses, by_address, True)
+    theirs = Side(image, code, functions, addresses, by_address, False)
+    starts = sorted(by_address)
+    outcomes = collections.Counter()
+    for name in sorted((n for n in functions if n in addresses and (not wanted or n in wanted)), key=addresses.get):
+        address = addresses[name]
+        entry = by_address.get(address, {})
+        theirs.m.clear_coverage(theirs.coverage)
+        failure, runs = None, collections.Counter()
+        for case in range(CASES):
+            seed = '%s/%d' % (name, case)
+            draw = random.Random(seed)
+            ram = fill(draw)
+            eeprom = eeprom_fill(draw)
+            original, gcc, buffers = arguments_for(draw, entry, prototypes.get(name, ''))
+            ram = bytearray(ram)
+            for at, data in buffers:
+                ram[at - RAM:at - RAM + len(data)] = data
+            ram = bytes(ram)
+            a = theirs.run(address, prototypes, seed, ram, eeprom, original)
+            b = ours.run(functions[name], prototypes, seed, ram, eeprom, gcc)
+            runs[a.split()[0]] += 1
+            # of a routine with no prototype no result is known
+            size = result_size(prototypes[name]) if prototypes.get(name) else 0
+            if theirs.trace != ours.trace:
+                at = next((i for i, (x, y) in enumerate(zip(theirs.trace, ours.trace)) if x != y),
+                          min(len(theirs.trace), len(ours.trace)))
+                failure = 'case %d: call %d: image %s, C %s' % (case, at, theirs.trace[at:at + 1], ours.trace[at:at + 1])
+            elif a.split()[0] != b.split()[0]:
+                failure = 'case %d: image %s, C %s' % (case, a, b)
+            elif (mine := ours.m.peek_bytes(RAM, RAM_SIZE)) != (its := theirs.m.peek_bytes(RAM, RAM_SIZE)):
+                at = next(i for i in range(RAM_SIZE) if mine[i] != its[i])
+                failure = 'case %d: RAM at 0x%x: image %s, C %s' % (case, RAM + at, its[at:at + 4].hex(), mine[at:at + 4].hex())
+            elif ours.m.peek_bytes(EEPROM, EEPROM_SIZE) != theirs.m.peek_bytes(EEPROM, EEPROM_SIZE):
+                failure = 'case %d: the EEPROM differs' % case
+            elif a == 'returned' and size:
+                mask = (1 << 8 * min(size, 4)) - 1
+                x, y = theirs.m.read_register('D0') & mask, ours.m.read_register('D0') & mask
+                if x != y:
+                    failure = 'case %d: result: image 0x%x, C 0x%x' % (case, x, y)
+            if failure:
+                break
+        end = starts[starts.index(address) + 1] if address in starts and starts.index(address) + 1 < len(starts) else address
+        body = instructions(address, end)
+        reached = theirs.m.coverage(theirs.coverage) & body
+        outcomes['differ' if failure else 'agree'] += 1
+        left = sorted(body - reached)
+        print('%-8s 0x%05x %-32s %4d of %4d instructions reached%s%s' % (
+            'DIFFERS' if failure else 'agrees', address, name, len(reached), len(body),
+            '' if set(runs) == {'returned'} else ' ' + str(dict(runs)), '\n    ' + failure if failure else ''), flush=True)
+        if verbose and left:
+            print('    not reached:', ' '.join('%x' % a for a in left))
+    print('%d agree, %d differ' % (outcomes['agree'], outcomes['differ']))
+    return 1 if outcomes['differ'] else 0
+
+
+def instructions(start, end):
+    """The addresses of the instructions from start to its last rts, by
+    objdump; a switch's table reads as instructions, which no run
+    reaches."""
+    text = subprocess.run(['m68k-linux-gnu-objdump', '-D', '-b', 'binary', '-m', 'm68k:cpu32', '--start-address=%d' % start,
+                           '--stop-address=%d' % end, str(IMAGE)], capture_output=True, text=True, check=True).stdout
+    found = [(int(a, 16), op) for a, op in re.findall(r'^\s*([0-9a-f]+):\t[0-9a-f ]+\t(\S+)', text, re.M)]
+    last = max((i for i, (_, op) in enumerate(found) if op in ('rts', 'bras', 'braw')), default=len(found) - 1)
+    return {a for a, _ in found[:last + 1]}
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

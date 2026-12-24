@@ -225,7 +225,7 @@ void gps_print_status(oncore_status_fields* status) {
 /* Prints gps.status as three "gs: " lines, for the console word
  * abr_stat (0x49636).  It drops the sixth channel's comma, the last of
  * six, so that of eight the sixth has none and the eighth keeps its own;
- * and eight overrun its line of 80, by 39 bytes into the frame above. */
+ * and eight overrun its line of 80, by 22 bytes into the frame above. */
 void gps_debug_status(void) {
   char part[80];
   char line[80];

@@ -254,7 +254,7 @@ void pll_init(void) {
   pll.hold_causes = HOLD_CAUSE_NONE;
   pll.manual = 0;
   pll.ti_limit_override = 0;
-  pll.fpga_configuration = FPGA_CONFIGURATION_LAST;
+  pll.fpga_configuration = fpga_configurations.last;
   leap_recheck_requested = 0;
   pll.tfom = FIRST_TFOM;
   pll.sync_requested = 0;

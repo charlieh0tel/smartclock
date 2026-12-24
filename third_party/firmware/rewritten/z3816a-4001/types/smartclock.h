@@ -2312,8 +2312,8 @@ typedef enum __attribute__((packed)) fpga_bit_index {
 typedef enum __attribute__((packed)) fpga_configuration_index {
   FPGA_CONFIGURATION_COUNTER = 0,
   FPGA_CONFIGURATION_LAST = 1, /* fpga_configurations.last (0x30ecc), past
-                                  the one configuration; pll_init's
-                                  immediate (0x4af24) */
+                                  the one configuration, which
+                                  pll_init reads (0x4af74) */
 } fpga_configuration_index;
 
 #include "../../common/types/fpga_chip.h"

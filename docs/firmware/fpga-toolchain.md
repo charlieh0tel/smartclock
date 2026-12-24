@@ -73,6 +73,8 @@ locally (`tools/fpga/xact/README.md`).
 | A clock buffer that clocks only I/O blocks dropped | its nets missing | not established | keep the buffer and its die-edge lines | `check-fpga-decoder` |
 | Pull-up read where the output is used | pull-ups on the bus pins | the bus pins of every design | read the bit as the 3-state control's | `check-fpga-decoder` |
 | Die-edge polarity for input flip-flops | inputs registered inverted | none (no design registers an input) | read the bit the other way for inputs | `check-fpga-decoder` |
+| Bottom-right corner PIP between the edges' Longlines read from another PIP's bits | a net lost past the corner, a bottom-row block's D unrouted | none (on in the 58503B, Z3815A and Z3816A, to no pin in use) | read the PIP's own two bits | `check-fpga-decoder` |
+| Two inputs of the bottom edge's right clock line the wrong way about | an output clock with no net | 58503A, Z3805A and Z3816A: the line's `branchInputs` alone, no net | swap the two inputs | `check-fpga-decoder` |
 
 ## The tools
 

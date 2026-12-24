@@ -91,9 +91,7 @@ edges, unfiltered.
 `tools/fpga/ref/z3815a.structure`, which lists two "found logic loop in
 module z3815a_fpga", one "through \LD.QY" and one "through \LE.QX": LD/LE,
 the phase detector's flip-flop pair, which clears itself
-(`fpga-toolchain.md`, "Simulation").  There is no unrouted or undriven net, so nothing the
-design uses depends on the two bottom-right PIPs the decoder leaves
-undecoded (`tools/fpga/xact/README.md`, "Not covered").  The "bad mux
+(`fpga-toolchain.md`, "Simulation").  There is no unrouted or undriven net.  The "bad mux
 111111" on the top-left clock line is GCLK taken straight to P83's
 output flip-flop, and the "111110" on the left-lower line is ACLK to
 P20's (`fpga-toolchain.md`, "Die-edge clock lines"), as for the Z3816A: both benign, as

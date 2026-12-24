@@ -68,6 +68,14 @@ function xc3000Netlist(bytes, packageName, log) {
 
     override(Path.prototype, 'disableAllPips', { writable: true, value() {} });
 
+    // The bit of a PIP of tile (COL, ROW) at row DY and column DX of it, as
+    // the viewer addresses them: a negative DY counts back from the end of
+    // the tile above.
+    function pipBit(col, row, dy, dx) {
+      const y = dy < 0 && row > 0 ? getTileOffset(col, row - 1).y + 8 + dy : getTileOffset(col, row).y + dy;
+      return curBitstream.data[y][getTileOffset(col, row).x + dx];
+    }
+
     // A vertical local line reaches a horizontal Longline through the
     // 3-state buffer beside it, which, with no 3-state control, is a plain
     // PIP.  The viewer enables that PIP on the buffer's control-select bit
@@ -81,21 +89,33 @@ function xc3000Netlist(bytes, packageName, log) {
     // A gated PIP's control-select column in its tile -> the same buffer's
     // input-select column (TriBuf.decode reads both).
     const TBUF_INPUT_SELECT = { 4: 3, 8: 13 };
+    // The PIP between the Longline along the bottom edge, row.M.long.1 on
+    // an XC3042, and the one beside the right edge, col.M.long.1, at the
+    // die's bottom-right corner: MakeBits programs it by these two bits,
+    // rows counted from the corner tile's first, one a direction, 0 for on
+    // (tools/fpga/xact/designs/corner.lca and corner2.lca).  The viewer
+    // reads two others, of another PIP of the right edge, so a net that
+    // turned the corner was lost beyond it, and that other PIP turned
+    // this one on.
+    const CORNER_PIP_BITS = { 'H->V': [-3, 1], 'V->H': [-2, 0] };
     const pipDecode = PipDecoder.prototype.decode;
     override(PipDecoder.prototype, 'decode', {
       writable: true,
       value() {
         pipDecode.call(this);
+        const { rows, cols } = curBitstream.family;
+        const at = getGCoords(`col.${letters[cols]}.long.1:row.${letters[rows]}.long.1`);
+        const [toVertical, toHorizontal] = ['H->V', 'V->H'].map((direction) => {
+          const [dy, dx] = CORNER_PIP_BITS[direction];
+          return pipBit(cols, rows, dy, dx) === 0;
+        });
+        this.entries[`${at.x}G${at.y}`].status = (toVertical ? 1 : 0) | (toHorizontal ? 2 : 0);
         if (!curBitstream.family.extraInter) return;
         for (const [key, data] of Object.entries(this.pipData)) {
           const [col, row, dy, dx, gate] = data;
           const inputSelect = TBUF_INPUT_SELECT[dx];
           if (gate !== 'TBUF' || inputSelect === undefined || !this.entries[key].status) continue;
-          const offset = getTileOffset(col, row);
-          // The viewer's addressing of a PIP's bits: a negative row
-          // offset counts back from the end of the tile above.
-          const y = Number(dy) < 0 && row > 0 ? getTileOffset(col, row - 1).y + 8 + Number(dy) : offset.y + Number(dy);
-          if (curBitstream.data[y][offset.x + inputSelect] === 0) this.entries[key].status = 0;
+          if (pipBit(col, row, Number(dy), inputSelect) === 0) this.entries[key].status = 0;
         }
       },
     });
@@ -135,6 +155,12 @@ function xc3000Netlist(bytes, packageName, log) {
     // numbering is the other way about.
     const DIRECT_PIP = 1;
     const BRANCH_PIP = 0;
+    // The branch of the bottom edge's right clock line takes one of four
+    // inputs, and the viewer has two of their settings the wrong way
+    // about: what it reads as its input 1, col.M.local.2 on an XC3042, is
+    // input 3, row.M.long.2, and the reverse (tools/fpga/xact/designs/
+    // corner.lca and corner2.lca).
+    const SWAPPED_BRANCH_INPUTS = { line: 'bottomright', inputs: [1, 3] };
     const clockDecode = ClockDecoders.prototype.decode;
     override(ClockDecoders.prototype, 'decode', {
       writable: true,
@@ -147,6 +173,9 @@ function xc3000Netlist(bytes, packageName, log) {
           const branch = line.pathById[BRANCH_PIP].obj;
           [direct.status, branch.status] = [branch.status, direct.status];
         }
+        const [first, second] = SWAPPED_BRANCH_INPUTS.inputs.map(
+          (input) => this.clockInputs[SWAPPED_BRANCH_INPUTS.line].pathById[input].obj);
+        [first.status, second.status] = [second.status, first.status];
         // The viewer counts a clock buffer used only when it drives a
         // Longline, so one that clocks only I/O blocks, through the
         // die-edge lines, was dropped with its input and output nets.

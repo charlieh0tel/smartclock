@@ -1077,7 +1077,7 @@ A function rewritten by hand lives in
 `decompiled/IMAGE/`, a file to a subsystem (`clock.c`), or, when
 several images run it, once in `third_party/firmware/rewritten/common/`
 (below, "Shared C"): `common/` holds 918
-functions and 214 static helpers (`make check-common`).  The exporter
+functions and 217 static helpers (`make check-common`).  The exporter
 finds the functions those files define (`rewritten=`), leaves the
 decompiler's reading of each out of the exported C, a line
 `/* NAME: rewritten in FILE */` in its place, and includes the files
@@ -2238,7 +2238,7 @@ holds; nor does it see the routines a table in ROM holds, which the
 code reaches through the table's address.
 
 What is shared, counted by `make check-common` from the files:
-`common/` holds 918 functions the exports name and 214
+`common/` holds 918 functions the exports name and 217
 static helpers, in 247 files; the rest is each image's own:
 638 functions the Z3805A 3543B's export names, 753 the
 58503A 3704's and 620 the Z3801A 3543's.  Each image's
@@ -2253,8 +2253,8 @@ text, comments and white space aside, how the others differ, and
 whether the diffs class the same copies identical or relocated.  Same
 text is a candidate, not a move: rule 2 is checked only once the
 function is in `common/`.
-1342 functions are defined in two or more images' own C, 1262 of them the same
-text in two or more, 752 the same in every image defining them, and 153
+1340 functions are defined in two or more images' own C, 1258 of them the same
+text in two or more, 749 the same in every image defining them, and 151
 with a copy differing from the most images' by a constant or a name alone.
 
 ## The verification

@@ -16,14 +16,16 @@ set -euo pipefail
 prototype=${1:?names no prototype, 58501a or z3809a}
 shift
 
-# What both read: the prototype's own files, scripts and C; its image
-# and EEPROM; the headers its C includes, the Z3801A 3543's types and
-# the shared ones among them, which the exports name too; the
-# production images' tools its scripts import or run; the Makefile,
-# whose targets the jobs run; the workflow, which pins the toolchain and
-# uv; and this script and the decision it sources.
+# What both read: the prototype's own files, scripts and C, and
+# records.py, which the two share; its image and EEPROM; the headers
+# its C includes, the Z3801A 3543's types and the shared ones among
+# them, which the exports name too; the production images' tools its
+# scripts import or run; the Makefile, whose targets the jobs run; the
+# workflow, which pins the toolchain and uv; and this script and the
+# decision it sources.
 INPUTS=(
   "third_party/firmware/prototype/$prototype/"
+  third_party/firmware/prototype/records.py
   "third_party/firmware/images/$prototype-prototype/"
   third_party/firmware/include/
   third_party/firmware/rewritten/common/

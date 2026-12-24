@@ -18443,8 +18443,8 @@ bool get_date_time(uint32_t *date,time_of_day *time)
 
 /* 000136de */
 
-/* gps_date and gps_time through pointers; 1 if the clock is valid (from the Z3805A 3543B, by
-   image_diff: identical) (from the Z3801A 3543, by image_diff: relocated) */
+/* gps_date and gps_time through pointers; 1 while clock.set is clear, the clock not set (from the
+   Z3805A 3543B, by image_diff: identical) (from the Z3801A 3543, by image_diff: relocated) */
 
 bool get_gps_datetime(uint32_t *date,time_of_day *time)
 

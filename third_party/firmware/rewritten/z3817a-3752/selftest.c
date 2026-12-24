@@ -452,17 +452,19 @@ void selftest_print_failure(bool clear_eeprom) {
   }
 }
 
-/* Self-test 9's count: fails unless one to three internal 1PPS came in
+/* Self-test 9's count: fails unless one or two internal 1PPS came in
  * 1024 ticks (0x28500). */
 void internal_pps_test(void) {
   static const uint32_t TICKS = 1024;
+  /* The 58503A 3704 allows three (0x28534). */
+  static const int8_t PULSES_MOST = 2;
 
   selftest.internal_reference = 0;
   uint8_t before = internal_pps_count;
   psos_pause(TICKS);
   /* the count wraps; the difference is signed (0x2852c) */
   int8_t count = (int8_t)(internal_pps_count - before);
-  if (count < MONITORS_PPS_LEAST || count > MONITORS_PPS_MOST) {
+  if (count < MONITORS_PPS_LEAST || count > PULSES_MOST) {
     selftest.internal_reference |= SELFTEST_FAILED;
   }
 }

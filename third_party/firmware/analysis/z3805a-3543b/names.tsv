@@ -1465,7 +1465,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x17ca4	function	selftest_lamps	context	runs the lamp test unless the self-test has been aborted	void selftest_lamps(char_slot run)
 0x18396	function	format_binary	context	a number as a string of binary digits	void format_binary(uint32_t value, char *text, int digits)
 0x183de	function	selftest_delay	context	pauses so many ticks, stopping if the self-test is aborted
-0x184a4	function	internal_pps_test	context	counts the internal 1PPS over 1024 ticks; fails unless one to three came
+0x184a4	function	internal_pps_test	context	counts the internal 1PPS over 1024 ticks; fails if none came or more than its limit
 0x184ee	function	lamp_test	context	lights every lamp, then none, then each in turn, then restores them
 0x18546	function	supplies_test	context	checks the 5 V supply within 10 percent and the +15 V and -15 V within 1 V, the health monitor's bounds
 0x187aa	function	qspi_hex_dac_test	context	writes three words to QSPI device 2, the hex DAC, reads them back shifted and compares

@@ -42,10 +42,9 @@ static const uint8_t CLOCK_LEAP_MINUTE_SHORT = 60 - 1;
 
 static const uint8_t CLOCK_LEAP_MINUTE_LONG = 60 + 1;
 
-static uint32_t clock_pack(uint32_t high, uint32_t middle, uint32_t low) {
-  return high << CLOCK_HIGH_SHIFT |
-         (middle & CLOCK_FIELD_MASK) << CLOCK_FIELD_BITS |
-         (low & CLOCK_FIELD_MASK);
+static uint32_t clock_pack(uint16_t high, uint8_t middle, uint8_t low) {
+  return (uint32_t)high << CLOCK_HIGH_SHIFT |
+         (uint32_t)middle << CLOCK_FIELD_BITS | low;
 }
 
 static uint16_t clock_year(uint32_t date) { return date >> CLOCK_HIGH_SHIFT; }
@@ -80,23 +79,34 @@ static time_of_day clock_time_of(uint32_t bits) {
   };
 }
 
-/* The months the calendar's arithmetic and the leap second's dates
- * name, 1 to 12. */
-static const uint8_t CLOCK_FEBRUARY = 2;
+/* A time or a date as the long that holds it, and by its fields. */
+typedef union clock_long {
+  uint32_t bits;
+  time_of_day time;
+  calendar_date date;
+} clock_long;
 
-static const uint8_t CLOCK_MARCH = 3;
+/* A time of day's seconds since midnight. */
+static int32_t clock_time_seconds(time_of_day time) {
+  return time.hour * CLOCK_SECONDS_PER_HOUR +
+         time.minute * CLOCK_SECONDS_PER_MINUTE + time.second;
+}
 
-static const uint8_t CLOCK_APRIL = 4;
-
-static const uint8_t CLOCK_JUNE = 6;
-
-static const uint8_t CLOCK_JULY = 7;
-
-static const uint8_t CLOCK_SEPTEMBER = 9;
-
-static const uint8_t CLOCK_OCTOBER = 10;
-
-static const uint8_t CLOCK_DECEMBER = 12;
+/* The months, 1 to 12, as a date holds them. */
+enum {
+  CLOCK_JANUARY = 1,
+  CLOCK_FEBRUARY,
+  CLOCK_MARCH,
+  CLOCK_APRIL,
+  CLOCK_MAY,
+  CLOCK_JUNE,
+  CLOCK_JULY,
+  CLOCK_AUGUST,
+  CLOCK_SEPTEMBER,
+  CLOCK_OCTOBER,
+  CLOCK_NOVEMBER,
+  CLOCK_DECEMBER,
+};
 
 static const uint8_t CLOCK_MONTHS_PER_YEAR = 12;
 

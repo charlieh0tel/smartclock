@@ -6,9 +6,15 @@
  * initialization, its tick and its readers and setters
  * (docs/firmware/structures.md, "The clock record"). */
 
+/* A time's long, read at once, so that the 1PPS interrupt's tick cannot
+ * come between its fields. */
+static uint32_t clock_time_long(const time_of_day* time) {
+  return *(const uint32_t*)time;
+}
+
 /* Sets the clock's date and time, then the lifetime record's date. */
 void clock_set(time_of_day time, uint32_t date) {
-  set_timedate(date, clock_time_bits(time));
+  set_timedate(date, clock_time_long(&time));
   lifetime_update(date);
 }
 
@@ -34,13 +40,13 @@ void clock_tick(void) {
 uint32_t get_clock_date(void) { return clock.date; }
 
 /* The clock's time, the T2 time code's. */
-uint32_t get_clock_time(void) { return clock_time_bits(clock.time); }
+uint32_t get_clock_time(void) { return clock_time_long(&clock.time); }
 
 /* The GPS date, with get_gps_time the T1 time code's GPS time. */
 uint32_t get_gps_date(void) { return clock.gps_date; }
 
 /* The GPS time. */
-uint32_t get_gps_time(void) { return clock_time_bits(clock.gps_time); }
+uint32_t get_gps_time(void) { return clock_time_long(&clock.gps_time); }
 
 /* Seconds since the clock started. */
 uint32_t get_uptime(void) { return clock.uptime; }

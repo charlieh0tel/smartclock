@@ -22,12 +22,14 @@ klok_entry* clk_do(klok_entry* event) {
     task_dmessage(message);
     return NULL;
   }
-  klok_entry* entry = klok_free;
+  klok_entry* entry;
 
-  if (entry == NULL) {
+  if (klok_free == NULL) {
     task_dmessage("Clk_do: out of event buffers");
     log_event(LOG_OUT_OF_EVENT_BUFFERS);
+    entry = NULL;
   } else {
+    entry = klok_free;
     klok_free = entry->next;
     *entry = *event;
     klok_insert_sorted(&klok_entries, entry);
@@ -43,25 +45,27 @@ klok_entry* clk_do(klok_entry* event) {
  * back on the list a period on, the rest on the free list (0x20b62). */
 void klok_run_due(void) {
   klok_entry* entry = klok_entries;
-  int32_t order;
 
   mutex_lock(&klok_mutex);
-  while (entry != NULL &&
-         (order = datetime_compare(&entry->time, klok_now)) <= 0) {
+  while (entry != NULL) {
+    int32_t order = datetime_compare(&entry->time, klok_now);
+
+    if (order > 0) {
+      break;
+    }
     if (order < 0 && (entry->period_time != 0 || entry->period_date != 0)) {
-      entry->time = klok_now[0];
-      entry->date = klok_now[1];
+      *klok_when(&entry->time) = *klok_when(klok_now);
       order = 0;
     }
     if (order == 0 && entry->function != NULL) {
       spoo_run(entry->function, 0, 0, 0);
     }
     list_unlink(&klok_entries, entry);
-    if (entry->period_time == 0 && entry->period_date == 0) {
-      list_push(&klok_free, entry);
-    } else {
+    if (entry->period_time != 0 || entry->period_date != 0) {
       datetime_add(klok_when(&entry->period_time), klok_when(&entry->time));
       klok_insert_sorted(&klok_entries, entry);
+    } else {
+      list_push(&klok_free, entry);
     }
     entry = klok_entries;
   }

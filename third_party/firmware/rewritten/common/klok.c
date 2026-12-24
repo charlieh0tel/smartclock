@@ -21,8 +21,10 @@ static const uint32_t KLOK_POOL_SIZE = 5;
 /* Links an entry into a list sorted by time and date, after every entry
  * not later than it. */
 void klok_insert_sorted(klok_entry** list, klok_entry* entry) {
-  while (*list != NULL && datetime_compare(&(*list)->time, &entry->time) <= 0) {
-    list = &(*list)->next;
+  for (; *list != NULL; list = &(*list)->next) {
+    if (datetime_compare(&(*list)->time, &entry->time) > 0) {
+      break;
+    }
   }
   entry->next = *list;
   *list = entry;
@@ -53,27 +55,33 @@ int32_t klok_cancel(klok_entry* entry) {
 
 /* print_clk_list: each clock entry's time, period, function and class. */
 void klok_print_entries(void) {
+  klok_entry* entry;
   if (mutex_lock(&klok_mutex) != 0) {
     debug_printf("Sem_open of clk_msg failed\r\n");
     return;
   }
   if (klok_entries == NULL) {
     debug_printf("No clock entries\r\n");
-  }
-  for (klok_entry* entry = klok_entries; entry != NULL; entry = entry->next) {
-    uint32_t date = entry->date;
-    uint32_t time = entry->time;
+  } else {
+    clock_long date;
+    clock_long time;
 
-    debug_printf("at:\t%02d/%02d/%04d\t%2d:%2d:%2d\r\n", date >> 8 & 0xff,
-                 date & 0xff, date >> 16, time >> 16 & 0xff, time >> 8 & 0xff,
-                 time & 0xff);
-    date = entry->period_date;
-    time = entry->period_time;
-    debug_printf("period:\t%02d/%02d/%04d\t%2d:%2d:%2d\r\n", date >> 8 & 0xff,
-                 date & 0xff, date >> 16, time >> 16 & 0xff, time >> 8 & 0xff,
-                 time & 0xff);
-    debug_printf("function address:\t%8X\r\n", (uint32_t)entry->function);
-    debug_printf("event class:\t%d\r\n", (int32_t)entry->event_class);
+    for (entry = klok_entries; entry != NULL; entry = entry->next) {
+      date.bits = entry->date;
+      time.bits = entry->time;
+      debug_printf("at:\t%02d/%02d/%04d\t%2d:%2d:%2d\r\n",
+                   (uint32_t)date.date.month, (uint32_t)date.date.day,
+                   (uint32_t)date.date.year, (uint32_t)time.time.hour,
+                   (uint32_t)time.time.minute, (uint32_t)time.time.second);
+      date.bits = entry->period_date;
+      time.bits = entry->period_time;
+      debug_printf("period:\t%02d/%02d/%04d\t%2d:%2d:%2d\r\n",
+                   (uint32_t)date.date.month, (uint32_t)date.date.day,
+                   (uint32_t)date.date.year, (uint32_t)time.time.hour,
+                   (uint32_t)time.time.minute, (uint32_t)time.time.second);
+      debug_printf("function address:\t%8X\r\n", (uint32_t)entry->function);
+      debug_printf("event class:\t%d\r\n", (int32_t)entry->event_class);
+    }
   }
   mutex_unlock(&klok_mutex);
 }
@@ -81,33 +89,39 @@ void klok_print_entries(void) {
 /* The first entry on the clock list of an event class, under klok_mutex;
  * NULL for none or the mutex not taken. */
 klok_entry* klok_find(int16_t event_class) {
-  int32_t status = mutex_lock(&klok_mutex);
-  klok_entry* entry = klok_entries;
+  klok_entry* entry;
+  klok_entry* found = NULL;
 
-  if (status != 0) {
-    return NULL;
+  if (mutex_lock(&klok_mutex) == 0) {
+    for (entry = klok_entries; entry != NULL; entry = entry->next) {
+      if (entry->event_class == event_class) {
+        found = entry;
+        break;
+      }
+    }
+    mutex_unlock(&klok_mutex);
   }
-  while (entry != NULL && entry->event_class != event_class) {
-    entry = entry->next;
-  }
-  mutex_unlock(&klok_mutex);
-  return entry;
+  return found;
 }
 
 /* Whether an entry is on the clock list, on the free list or on neither. */
 int32_t klok_entry_state(klok_entry* entry) {
-  if (entry == NULL || mutex_lock(&klok_mutex) != 0) {
-    return KLOK_ON_NEITHER;
-  }
+  klok_entry* on;
   int32_t state = KLOK_ON_NEITHER;
 
-  for (klok_entry* on = klok_entries; on != NULL; on = on->next) {
+  if (entry == NULL) {
+    return KLOK_ON_NEITHER;
+  }
+  if (mutex_lock(&klok_mutex) != 0) {
+    return KLOK_ON_NEITHER;
+  }
+  for (on = klok_entries; on != NULL; on = on->next) {
     if (on == entry) {
       state = KLOK_ON_LIST;
     }
   }
   if (state == KLOK_ON_NEITHER) {
-    for (klok_entry* on = klok_free; on != NULL; on = on->next) {
+    for (on = klok_free; on != NULL; on = on->next) {
       if (on == entry) {
         state = KLOK_ON_FREE_LIST;
       }

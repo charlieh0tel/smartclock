@@ -20,12 +20,14 @@ klok_entry* clk_do(klok_entry* event) {
     task_dmessage(message);
     return NULL;
   }
-  klok_entry* entry = klok_free;
+  klok_entry* entry;
 
-  if (entry == NULL) {
+  if (klok_free == NULL) {
     task_dmessage("Clk_do: out of event buffers");
     log_event(LOG_OUT_OF_EVENT_BUFFERS);
+    entry = NULL;
   } else {
+    entry = klok_free;
     klok_free = entry->next;
     *entry = *event;
     klok_insert_sorted(&klok_entries, entry);

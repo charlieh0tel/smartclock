@@ -2729,9 +2729,10 @@ one second -- time, leap second, fix, satellites, almanac, antenna --
 holding only what the messages carry, in their units, and sources
 that give one each second: a fixed sky, a scripted one, a recording.
 A crate beside it, `crates/smartclock-gps-ublox`, makes those records
-of a u-blox receiver's UBX output, as `crates/smartclock-ubx` decodes
-it (that crate encodes the receiver's configuration messages too),
-which is no receiver's link and is not described here.  Its `engine`
+of a u-blox receiver's UBX output, as
+[`ublox-ubx`](https://github.com/charlieh0tel/gps-wire) decodes it (that
+crate encodes the receiver's configuration messages too), which is no
+receiver's link and is not described here.  Its `engine`
 module is a model that stands in for an Oncore, a VP of six or eight
 channels or a UT Plus: it answers the commands of the message table
 and sends the continuous messages from each second's record, to the

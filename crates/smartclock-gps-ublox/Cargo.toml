@@ -1,6 +1,6 @@
 [package]
 name = "smartclock-gps-ublox"
-description = "A u-blox receiver's UBX messages, as smartclock-ubx decodes them, made into smartclock-gps records: a source of records, not a format any SmartClock's engine speaks"
+description = "A u-blox receiver's UBX messages, as ublox-ubx decodes them, made into smartclock-gps records: a source of records, not a format any SmartClock's engine speaks"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,5 +12,6 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+gps-types = { workspace = true }
 smartclock-gps = { path = "../smartclock-gps" }
-smartclock-ubx = { path = "../smartclock-ubx" }
+ublox-ubx = { workspace = true }

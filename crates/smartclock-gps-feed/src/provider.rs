@@ -29,7 +29,6 @@ use smartclock_gps::units::Centimeters;
 use smartclock_gps::units::Nanoseconds;
 use smartclock_gps::units::Seconds;
 use smartclock_gps_ublox::assembler::Assembler;
-use smartclock_ubx::nav::nav_sat_length;
 use std::fs;
 use std::io;
 use std::io::Read as _;
@@ -40,6 +39,7 @@ use std::sync::Mutex;
 use std::sync::PoisonError;
 use std::thread;
 use std::time::Duration;
+use ublox_ubx::nav::nav_sat_length;
 
 use crate::cli::GpsdSpec;
 use crate::cli::ProviderSpec;
@@ -499,13 +499,6 @@ pub(crate) mod tests {
     use smartclock_gps::units::Seconds;
     use smartclock_gps_ublox::assembler;
     use smartclock_gps_ublox::assembler::DECLARATION as UBLOX;
-    use smartclock_ubx::frame::MessageId;
-    use smartclock_ubx::frame::OVERHEAD;
-    use smartclock_ubx::frame::encode;
-    use smartclock_ubx::message::NAV_EOE;
-    use smartclock_ubx::message::NAV_PVT;
-    use smartclock_ubx::message::NAV_SAT;
-    use smartclock_ubx::message::NAV_TIMEGPS;
     use std::io::Read as _;
     use std::io::Write as _;
     use std::net::TcpListener;
@@ -515,6 +508,13 @@ pub(crate) mod tests {
     use std::sync::Mutex;
     use std::time::Duration;
     use std::time::Instant;
+    use ublox_ubx::frame::MessageId;
+    use ublox_ubx::frame::OVERHEAD;
+    use ublox_ubx::frame::encode;
+    use ublox_ubx::message::NAV_EOE;
+    use ublox_ubx::message::NAV_PVT;
+    use ublox_ubx::message::NAV_SAT;
+    use ublox_ubx::message::NAV_TIMEGPS;
 
     /// The week of the recording made here, and the time of week of its
     /// first epoch, noon of its Saturday, in milliseconds.

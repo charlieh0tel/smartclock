@@ -14,11 +14,16 @@ members = [
     "crates/smartclock-log",
     "crates/smartclock-sensord",
     "crates/smartclock-sim",
-    "crates/smartclock-ubx",
     "crates/smartclock-web",
     "crates/smartclockd",
 ]
 resolver = "3"
+
+# The UBX codec and the units and codec terms in its interface, from
+# gps-wire by one tag: at two, their types would not mix.
+[workspace.dependencies]
+gps-types = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
+ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
 
 [workspace.package]
 version = "1.11.4"

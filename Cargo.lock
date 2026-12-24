@@ -484,6 +484,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
+name = "gps-types"
+version = "0.2.0"
+source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1321,16 +1329,17 @@ dependencies = [
  "serialport",
  "smartclock-gps",
  "smartclock-gps-ublox",
- "smartclock-ubx",
  "socket2",
+ "ublox-ubx",
 ]
 
 [[package]]
 name = "smartclock-gps-ublox"
 version = "1.11.4"
 dependencies = [
+ "gps-types",
  "smartclock-gps",
- "smartclock-ubx",
+ "ublox-ubx",
 ]
 
 [[package]]
@@ -1368,13 +1377,6 @@ dependencies = [
  "jiff",
  "rfc2217",
  "smartclock",
- "thiserror",
-]
-
-[[package]]
-name = "smartclock-ubx"
-version = "1.11.4"
-dependencies = [
  "thiserror",
 ]
 
@@ -1572,6 +1574,15 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "ublox-ubx"
+version = "0.2.0"
+source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+dependencies = [
+ "gps-types",
+ "thiserror",
+]
 
 [[package]]
 name = "unarray"

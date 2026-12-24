@@ -1,4 +1,4 @@
-//! u-blox UBX messages, as `smartclock-ubx` decodes them, made into
+//! u-blox UBX messages, as `ublox-ubx` decodes them, made into
 //! `smartclock-gps` records.
 //!
 //! No `SmartClock` holds a u-blox receiver, so this is not in
@@ -14,7 +14,7 @@
 //! including protocol specification, UBX-13003221, revision R28.  No
 //! copy is in `third_party/`; a section and page cited here are that
 //! revision's, the page as printed.  The framing and the decoders are
-//! `smartclock-ubx`'s.  Where a record holds what a decoded message
+//! `ublox-ubx`'s.  Where a record holds what a decoded message
 //! says, a trait of [`record`] gives it in the record's units, as
 //! [`NavPvtRecord::fix`](record::NavPvtRecord::fix) does, and a
 //! value's own mapping is a function there, as
@@ -109,8 +109,8 @@
 //!   is given as isolated, and isolation is never claimed.
 //! - **The almanac** is gathered from the GPS L1 C/A subframes of
 //!   `RXM-SFRBX`
-//!   ([`RxmSfrbx::gps_words`](smartclock_ubx::rxm::RxmSfrbx::gps_words)),
-//!   decoded by [`subframe`](smartclock_ubx::subframe), across epochs, each page the last one
+//!   ([`RxmSfrbx::gps_words`](ublox_ubx::rxm::RxmSfrbx::gps_words)),
+//!   decoded by [`subframe`](ublox_ubx::subframe), across epochs, each page the last one
 //!   broadcast.  A record has it from the first epoch's end after
 //!   subframe 5, page 25 has given its time and week: it holds the
 //!   satellites whose page, of subframe 4 or 5 with the data ID `01`,
@@ -136,7 +136,7 @@
 //!   fails, and the receiver that sent the epoch runs.
 //! - **Not filled.**
 //!   [`Record::timing`](smartclock_gps::record::Record::timing):
-//!   `TIM-TP`'s `qErr` is decoded ([`TimTp`](smartclock_ubx::tim::TimTp)), but the
+//!   `TIM-TP`'s `qErr` is decoded ([`TimTp`](ublox_ubx::tim::TimTp)), but the
 //!   document gives neither its sign nor what multiple of sigma `tAcc`
 //!   is.  A satellite's Doppler: only `RXM-RAWX`
 //!   carries it, as floating point.  A

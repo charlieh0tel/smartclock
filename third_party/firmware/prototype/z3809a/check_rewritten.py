@@ -58,6 +58,8 @@ PORTS = (0x10b000, 0x10b100)
 STATUS_MODEL = 0x10b200
 # the RAM differences.c names: address and size
 STATUS_BYTES, REQUEST, LAMP, ENABLES = (0x10319e, 2), (0x105bc8, 1), (0x101d26, 1), (0x101d84, 8)
+# the status registers' layouts, in ROM
+STATUS_LAYOUTS = 0x2e1da
 LOG_PAGE, LOG_WRITING, LOG_OPEN = (0x101c48, 0x42), (0x101c42, 2), (0x101c8b, 1)
 GPS_STATUS, GPS_CHANNELS, GPS_VISIBILITY = (0x100c94, 1), (0x100cbc, 28), (0x100cd8, 0x7c)
 ADC_MONITORS, SUPPLY_STEP, STATUS_RATE = (0x101a26, 0x180), (0x101ba6, 1), (0x100c95, 1)
@@ -181,6 +183,7 @@ def compile_c(folder):
     stubs = {name: C_AT + C_SIZE - 0x100 + 4 * n for n, name in enumerate(STUBS)}
     data = {'status_byte': STATUS_BYTES[0], 'service_request_enable': STATUS_BYTES[0] + 1,
             'status_request_service': REQUEST[0], 'led_alarm': LAMP[0], 'status_enable': ENABLES[0],
+            'status_register_layouts': STATUS_LAYOUTS,
             'log_page_buffer': LOG_PAGE[0], 'log_page_number': LOG_PAGE[0] + 0x40,
             'log_write_page_number': LOG_WRITING[0], 'log_write_page_open': LOG_OPEN[0], 'log_mutex': 0x101bea,
             'gps_status_received': GPS_STATUS[0], 'gps_channels': GPS_CHANNELS[0],

@@ -25,6 +25,14 @@ typedef struct __attribute__((packed)) scpi_word_parameter {
   int16_t value; /* +0x02 */
 } scpi_word_parameter;
 
+/* A status register's entry in status_register_layouts, 22 bytes. */
+typedef struct __attribute__((packed)) status_register_layout {
+  uint8_t unknown_00[4];
+  uint16_t maximum; /* +0x04: the greatest enable or filter */
+  uint16_t minimum; /* +0x06 */
+  uint8_t unknown_08[0x0e];
+} status_register_layout;
+
 /* The status codes these give status_report_from. */
 enum { STATUS_DEVICE_SPECIFIC_ERROR = 14 };
 
@@ -122,6 +130,8 @@ extern const oncore_channel_status gps_channels[]; /* 0x100cbc: channel 1's */
 extern const oncore_visibility gps_visibility;     /* 0x100cd8 */
 extern const uint8_t scpi_param_STATus_ENABle[];   /* 0x32280 */
 extern const uint8_t scpi_action_STATus_PRESet[];  /* 0x413f0 */
+
+extern const status_register_layout status_register_layouts[]; /* 0x2e1da */
 
 void alarm_output_set(uint8_t alarm);        /* 0x407fa */
 uint8_t scpi_input_source(scpi_port* input); /* 0x287b6 */

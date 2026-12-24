@@ -237,11 +237,11 @@ static const uint8_t GPS_RECEIVER_WORD_BITS = 32;
 
 /* Packs each channel's satellite, mode and strength into gps.track_words
  * for the tracking log, three channels a long from the top, 10 bits each,
- * satellite 32 as 12, then moves the longs' unused bits out, so that the
+ * satellite 32 as 10, then moves the longs' unused bits out, so that the
  * channels run on as 80 bits and [2]'s low half is free (0x53bb8). */
 void gps_track_words_pack(void) {
   static const uint8_t SATELLITE_32 = 32;
-  static const uint8_t SATELLITE_32_PACKED = 12;
+  static const uint8_t SATELLITE_32_PACKED = 10;
   uint32_t* word = gps.track_words;
   uint8_t shift = GPS_RECEIVER_WORD_BITS;
 

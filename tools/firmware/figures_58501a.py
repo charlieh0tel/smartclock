@@ -16,7 +16,7 @@ the 58501A prototype's and the 58503A 3704's pForth consoles share and do not,
 each between its marker comments, are generated and must match.  It also holds the code the document reads
 to the bytes it cites.  VIEWER_HTML_DIR is the XC3000 viewer's html/
 folder at the pinned commit (tools/fpga/decoder.mk), which
-tools/fpga/iobdump.js reads; `make check-58501a-figures` clones it.
+tools/fpga/netdump.sh reads; `make check-58501a-figures` clones it.
 SMARTCLOCK_CLI is the built smartclock-cli, whose dump-pforth reads
 the pForth words of this image and of every production image; `make
 check-58501a-figures` builds it.
@@ -31,7 +31,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import pforth_words  # noqa: E402
-from figures_check import (IMAGES, ROOT, Document, check_notice, dump_pforth, fault, faults,  # noqa: E402
+from figures_check import (IMAGES, ROOT, Document, check_notice, decode, dump_pforth, fault, faults,  # noqa: E402
                            image_name, iob_blocks, listing, u16, u32, words)
 from lane_sums import lane_sums  # noqa: E402
 
@@ -331,19 +331,19 @@ def check_fpga(image, document, viewer):
     bitstream_file = ROOT / 'target/firmware/58501a/58501a.bit'
     bitstream_file.parent.mkdir(parents=True, exist_ok=True)
     bitstream_file.write_bytes(bitstream)
-    ours, theirs = iob_blocks(viewer, bitstream_file), iob_blocks(viewer, BITSTREAM_3704)
-    if ours is None or theirs is None:
+    decodes = [decode(viewer, path, bitstream_file.parent) for path in (bitstream_file, BITSTREAM_3704)]
+    if None in decodes:
         return
-    bonded = [pin for pin in theirs if pin.startswith('P')]
-    differ = sorted((pin for pin in bonded if ours.get(pin) != theirs[pin]), key=lambda pin: int(pin[1:]))
-    document.need(f'of the {len(bonded)} bonded pins of its PC84 package, {len(bonded) - len(differ)} '
+    ours, theirs = map(iob_blocks, decodes)
+    differ = sorted((pin for pin in theirs if ours.get(pin) != theirs[pin]), key=lambda pin: int(pin[1:]))
+    document.need(f'of the {len(theirs)} bonded pins of its PC84 package, {len(theirs) - len(differ)} '
                   'are configured as the 58503A\'s design configures them.  The '
                   f'{NUMBERS[len(differ)]} that differ:')
     rows = ['| Pin | 58501A | 58503A 3704 |', '| --- | ------ | ----------- |']
     rows += [f'| {pin} | {ours[pin]} | {theirs[pin]} |' for pin in differ]
     table = '<!-- figures_58501a.py pins -->\n' + '\n'.join(rows) + '\n<!-- end figures_58501a.py pins -->'
     if document.raw.count(table) != 1:
-        fault(f'{DOCUMENT.relative_to(ROOT)}: the pin table is not iobdump.js\'s:\n{table}')
+        fault(f'{DOCUMENT.relative_to(ROOT)}: the pin table is not iobdump.py\'s:\n{table}')
 
 
 def slot_sum(slot):

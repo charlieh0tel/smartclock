@@ -19,9 +19,8 @@ decode, whose counts are tools/fpga/netstats.py's; and it runs that
 netlist in Icarus Verilog under tools/firmware/figures_z3809a_tb.v for
 the figures the document marks simulated.  VIEWER_HTML_DIR
 is the XC3000 viewer's html/ folder at the pinned commit
-(tools/fpga/decoder.mk), which tools/fpga/iobdump.js and
-tools/fpga/netdump.sh read; SMARTCLOCK_CLI
-is the built smartclock-cli, whose dump-pforth and dump-scpi read the
+(tools/fpga/decoder.mk), which tools/fpga/netdump.sh reads;
+SMARTCLOCK_CLI is the built smartclock-cli, whose dump-pforth and dump-scpi read the
 images; tools/firmware/image_diff.py, which needs m68k-linux-gnu
 binutils, matches the Z3801A 3543 to this image.  `make
 check-z3809a-figures` clones the viewer and builds the CLI.
@@ -38,7 +37,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from figures_check import (IMAGES, ROOT, Document, check_notice, dump_pforth, fault, faults,  # noqa: E402
+from figures_check import (IMAGES, ROOT, Document, check_notice, decode, dump_pforth, fault, faults,  # noqa: E402
                            iob_blocks, u16, u32)
 from lane_sums import lane_sums  # noqa: E402
 
@@ -86,13 +85,11 @@ NUMBERS = {6: 'six', 9: 'nine', 10: 'ten', 12: 'twelve'}
 
 # The decode, the netlist and its simulation: the tools, the model, the
 # testbench and the module name it instantiates.
-NETDUMP = ROOT / 'tools/fpga/netdump.sh'
 NETLIST = ROOT / 'tools/fpga/netlist.py'
 NETSTATS = ROOT / 'tools/fpga/netstats.py'
 MODEL = ROOT / 'tools/fpga/xc3000.v'
 TESTBENCH = ROOT / 'tools/firmware/figures_z3809a_tb.v'
 MODULE = 'z3809a_fpga'
-PACKAGE = 'PLCC84'
 # The logic blocks the document reads: each one's equations as
 # netlist.py's comment gives them, its whitespace folded, and the nets on
 # the inputs the document names and the settings it relies on.  FL.X is register 2's write strobe (the
@@ -458,16 +455,16 @@ def check_fpga(image, document, viewer):
                   f'the {DESIGNS[nearest]}, in {counts[nearest]}.')
 
     with tempfile.TemporaryDirectory() as folder:
-        bitstream_file = pathlib.Path(folder) / 'z3809a.bit'
+        folder = pathlib.Path(folder)
+        bitstream_file = folder / 'z3809a.bit'
         bitstream_file.write_bytes(bitstream)
-        ours = iob_blocks(viewer, bitstream_file)
-        check_netlist(document, viewer, bitstream_file)
-    theirs = iob_blocks(viewer, BITSTREAM_3704)
-    if ours is None or theirs is None:
-        return
-    bonded = [pin for pin in theirs if pin.startswith('P')]
-    differ = sorted((pin for pin in bonded if ours.get(pin) != theirs[pin]), key=lambda pin: int(pin[1:]))
-    document.need(f'of the {len(bonded)} bonded pins of its PC84 package, {len(bonded) - len(differ)} '
+        decodes = [decode(viewer, path, folder) for path in (bitstream_file, BITSTREAM_3704)]
+        if None in decodes:
+            return
+        ours, theirs = map(iob_blocks, decodes)
+        check_netlist(document, decodes[0])
+    differ = sorted((pin for pin in theirs if ours.get(pin) != theirs[pin]), key=lambda pin: int(pin[1:]))
+    document.need(f'of the {len(theirs)} bonded pins of its PC84 package, {len(theirs) - len(differ)} '
                   'are configured as in the 58503A\'s design.  The '
                   f'{NUMBERS[len(differ)]} that differ:')
     rows = ['| Pin | Z3809A | 58503A 3704 |', '| --- | ------ | ----------- |']
@@ -593,13 +590,8 @@ def check_simulation(document, verilog_file):
                   'has counted')
 
 
-def check_netlist(document, viewer, bitstream_file):
+def check_netlist(document, decode_file):
     """The decode's counts, the logic the document reads, and its simulation."""
-    decode = run([NETDUMP, viewer, bitstream_file, PACKAGE], 'netdump.sh')
-    if decode is None:
-        return
-    decode_file = bitstream_file.with_suffix('.json')
-    decode_file.write_text(decode)
     stats = run(['python3', '-I', NETSTATS, decode_file], 'netstats.py')
     verilog = run(['python3', '-I', NETLIST, decode_file, '--module', MODULE], 'netlist.py')
     if stats is None or verilog is None:
@@ -608,7 +600,7 @@ def check_netlist(document, viewer, bitstream_file):
     document.need(f'the design uses {counts["clb_used"]} of the XC3042\'s {counts["clb_total"]} logic '
                   f'blocks, with {counts["flipflops"]} flip-flops, and {counts["iob_used"]} I/O blocks')
     check_logic(verilog)
-    verilog_file = bitstream_file.with_suffix('.v')
+    verilog_file = decode_file.with_suffix('.v')
     verilog_file.write_text(verilog)
     check_simulation(document, verilog_file)
 

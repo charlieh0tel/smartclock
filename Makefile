@@ -375,10 +375,11 @@ $(XC3000_VIEWER).commit-$(DECODER_COMMIT):
 check-fpga-decoder: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
 	python3 -I tools/fpga/xact/roundtrip.py $(XC3000_VIEWER)/html
-	python3 -I tools/fpga/test_netlist.py $(XC3000_VIEWER)/html
+	tools/fpga/netdump.sh $(XC3000_VIEWER)/html tools/fpga/xact/designs/clocks.bit > target/fpga/clocks.json
+	python3 -I tools/fpga/test_netlist.py target/fpga/clocks.json
 
 # The figures docs/firmware/58501a.md quotes, recomputed from the
-# 58501A prototype's image and EEPROM, its FPGA pins from tools/fpga/iobdump.js
+# 58501A prototype's image and EEPROM, its FPGA pins from tools/fpga/iobdump.py
 # with the same viewer, and its pForth words from smartclock-cli
 # dump-pforth; and the SHA-256s third_party/NOTICE gives them.  Needs
 # uv, node, git and cargo.  The 58501a-prototype page runs it first,

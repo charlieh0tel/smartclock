@@ -44,7 +44,54 @@
 0x6c96	label	selftest_result_lines	read		selftest_result_line[12]
 0xb928	function	console_put_string	read	writes a string to the console	void console_put_string(char *text)
 0xb95e	function	console_printf	read	formats to the console	void console_printf(char *format, ...)
-0xba64	function	console_switches_poll	read	reads the baud switch on the DUART's input port, debounced, and changes the baud rate between characters	void console_switches_poll(void)
+0xba64	function	console_switches_poll	read	reads the switch on the DUART's input port each tick, debounced, and gives channel B to the console or to the time message, between characters	void console_switches_poll(void)
+0xba26	function	console_port_select	read	resets channel B's receiver, with 0 on the GP port's selection; 4 for a selection 2, which console_switches_poll never asks for	void console_port_select(uint8_t selection)
+0xafea	function	drtb_getc	read	the next character received on channel B, waiting for one: "wait_v SIG_SIQ error in getc"	char drtb_getc(void)
+0xb048	function	drtb_gets	read	a line from channel B, edited and echoed	int32_t drtb_gets(char *buffer, int32_t length)
+0xb890	function	drtb_send_async	read	starts sending text from an interrupt, only while the time message has channel B	void drtb_send_async(char *text, uint8_t length)
+0xb8d4	function	console_write	read	a string to channel B; its length, 0 while the switch is being followed	uint32_t console_write(char *text)
+0xb984	function	console_read	read	a line from channel B	uint32_t console_read(char *buffer, uint32_t length)
+0xae08	function	duartb_echo_none	read	a bare rts	void duartb_echo_none(char c)
+0xbcac	label	duart_text_none	read	an empty string	char[1]
+0x6c0	function	klok_find	read	the queued entry of a class, or NULL	klok_entry *klok_find(int16_t event_class)
+0xfca	function	utc_to_gps	read	adds the offset of GPS from UTC; called by nothing	void utc_to_gps(uint32_t *date, uint32_t *time)
+0x1024	function	gps_to_utc	read	takes the offset of GPS from UTC off; called by nothing	void gps_to_utc(uint32_t *date, uint32_t *time)
+0x65c4	function	qspi_tests_run	read	the hex DAC's, the ADC's and the FPGA's loading, bits 2, 3 and 6 of qspi_failure	void qspi_tests_run(void)
+0x97d2	function	diag_pr_pll	read	the word pr_pll: the loop's stage and step	void diag_pr_pll(void)
+0x14ec8	function	console_port_read	read	the SCPI parser's next character, 0x101 at a line's end	int16_t console_port_read(void)
+0x14f4a	function	scpi_console_putc	read	a character of an answer; a line's end for a code over 255	void scpi_console_putc(uint32_t port, int32_t c)
+0x152d2	function	status_report	read	an error or a happening to the status model	uint32_t status_report(int32_t code)
+0x15f26	function	lifetime_record_write	read	writes the lifetime record where it differs	uint8_t lifetime_record_write(void)
+0x15f96	function	lifetime_event_run	read	counts six hours, with the date 1994-01-01 where the clock is set	void lifetime_event_run(void)
+0x15fbe	function	lifetime_update	read	counts a new date and queues lifetime_event_run each six hours	void lifetime_update(uint32_t date)
+0x101188	label	lifetime_event	read	lifetime_event_run's	klok_entry *
+0x10167e	label	scpi_input_last	read	console_port_read's last, which it gives again where asked	int32_t
+0x101786	label	scpi_input_next	read		char *
+0x10178a	label	scpi_input_end	read		char *
+0x154ce	label	status_texts	read	status_report's, for 1 to 4	char *[4]
+0x100516	label	pps_last	read	the date and time at the last 1PPS	last_second
+0x10051f	label	fatal_text	read	fatal_error's message, for the reset record	char[80]
+0x100570	label	exception_last	read	print_exception's, for the reset record	exception_note
+0x101250	label	port_settings	read	loaded from port_settings_defaults at each reset; the serial port's from 0x1012ac	uint8_t[99]
+0x15e10	label	port_settings_defaults	read		uint8_t[99]
+0x101f8a	label	tick_countdown	read	ticks to hmon_task's next signal	uint8_t
+0x101f9c	label	task_root	read		uint32_t
+0x101fcc	label	console_task	read	the pForth console's	uint32_t
+0x9cf4	function	diag_words_define	read	defines the diagnostic words, from the table at 0xa16a	void diag_words_define(void)
+0x1808	function	primary_user_66	read	the kernel's tick, vector 66: hmon_task's signal each tenth, and the console's switch		convention=exception; confidence=read; family=exception
+0x1d3a	function	pps_interrupt	read	input capture 1, vector 81: the kernel's clock on a second, the time message, pps_exchange's tasks		convention=exception; confidence=read; family=exception
+0x5f0	function	leap_event_schedule_gps	read	would queue the leap second nv_settings holds; called by nothing	klok_entry *leap_event_schedule_gps(uint32_t date, int32_t last_second)
+0x107e	function	leap_opportunity_date	read	the last day of the quarter the kernel's clock is in	uint32_t leap_opportunity_date(void)
+0x10124e	label	clamps_reported	read	the clamps say a value was out of bounds; nothing sets it	uint8_t
+0x10131a	label	nv_numeric_bytes_loaded	read	only nv_load_slot's	int16_t
+0x10131c	label	nv_bytes_loaded	read	only nv_load_slot's	int16_t
+0x15e88	label	nv_settings_defaults	read		nv_settings_58501a
+0x15e74	label	front_settings_defaults	read	loaded on a cold start	front_settings
+0x1012b1	label	duartb_echo_setting	read	channel B echoes what it receives	uint8_t
+0x1017e0	label	console_selection	read	what the switch gave channel B to: 0 the time message, 1 the console	uint8_t
+0x1017ea	none				
+0x1018f6	label	duarta	read	DUART channel A's driver state	duarta_driver_58501a
+0x101a00	label	duartb	read	DUART channel B's driver state	duartb_driver_58501a
 0xbe6c	function	program_fatal	read	fatal_error	void program_fatal(char *message)
 0xee0a	function	fpga_mask_set	read	reloads the FPGA where its mask goes to 0	void fpga_mask_set(uint8_t mask)
 0xfcca	function	adc_monitors_clear	read		void adc_monitors_clear(void)
@@ -111,7 +158,7 @@
 0x45e12	function	gps_counts_clear	read		void gps_counts_clear(void)
 0x469f4	function	oncore_sign_magnitude_encode	read	a long as a sign byte, 0xff or 0, and a magnitude byte	uint8_t *oncore_sign_magnitude_encode(int32_t *arguments, uint8_t index, uint8_t *output)
 0x46aa6	function	oncore_sign_magnitude_decode	read	a sign byte and a magnitude byte as a word	uint8_t *oncore_sign_magnitude_decode(uint8_t *source, int16_t *value)
-0x46e84	function	gps_reply_matches	read	whether a reply answers the command sent; keeps the last nine that do not	uint8_t gps_reply_matches(char sent, uint8_t *command, uint8_t command_length, char query, char received, uint8_t *reply, uint8_t reply_length)
+0x46e84	function	gps_reply_matches	read	whether a reply answers the command sent; keeps the first nine that do not, and the last	uint8_t gps_reply_matches(char sent, uint8_t *command, uint8_t command_length, char query, char received, uint8_t *reply, uint8_t reply_length)
 0x47162	label	oncore_messages	read		oncore_message_58501a[45]
 0x4ce5c	function	sprintf	read		int sprintf(char *output, char *format, ...)
 0x4ceb4	function	vsprintf	read		int vsprintf(char *output, char *format, void *arguments)
@@ -130,12 +177,6 @@
 0x1007d0	label	ram_failure	read	1 data, 2 address	uint16_t
 0x1007da	label	qspi_failure	read		uint16_t
 0x1007f8	label	selftest_passed	read		uint8_t
-0x10090e	label	gps_tracking	read	the last position message is one the loop may use	uint8_t
-0x100aa8	label	gps_leap_pending	read	1 insert, 2 delete	uint8_t
-0x100aaa	label	gps_selftest_result	read		uint16_t
-0x100b82	label	gps_average_running	read		uint8_t
-0x100b84	label	gps_average_count	read		uint32_t
-0x100b88	label	gps_average	read	latitude, longitude and height	double[3]
 0x100ba4	label	gps_request_new	read		gps_message
 0x100bbc	label	gps_request_held	read	one waiting while another runs	gps_message
 0x100bd4	label	gps_request_running	read		gps_message
@@ -159,7 +200,22 @@
 0x101326	label	settings_error	read		uint32_t
 0x10132a	label	settings_awaiting_gps	read		uint8_t
 0x10132c	label	settings_gps_arguments	read		uint32_t[4]
-0x101348	label	counter_configuration_delay	read	the configuration's copy of register 2	uint8_t
+0x101340	label	counter_enabled	read	0 once counter_wait_ready has given up on the counter; every rearm sets it	uint8_t
+0x101346	label	counter_configuration	read	what the counter is armed with	counter_configuration_58501a
+0x101360	label	interpolator_calibration_state	read	the interpolator's	interpolator_calibration_58501a
+0x417b4	label	fpga_bit_table	read	the registers' fields: the production images' table with the output's frequency second	fpga_bit[8]
+0x40012	function	counter_configuration_reset	read	the interpolator's calibration, not yet made	void counter_configuration_reset(interpolator_calibration_58501a *state)
+0x40214	function	counter_load_registers	read	the calibration's registers to the FPGA	uint32_t counter_load_registers(interpolator_calibration_58501a *state)
+0x40246	function	interpolator_calibrate	image_diff	the Z3801A 3543's but for its record	uint8_t interpolator_calibrate(interpolator_calibration_58501a *state)
+0x40450	function	interpolator_sample	image_diff	the Z3801A 3543's but for its record	void interpolator_sample(interpolator_calibration_58501a *state)
+0x404b6	function	counter_calibrate	read	calibrates the interpolator where the configuration asks	void counter_calibrate(interval_reading_fields *reading, counter_configuration_58501a *configuration)
+0x40b04	function	fpga_set_bit	read	sets or clears a field of fpga_bit_table	void fpga_set_bit(fpga_field_58501a field, uint8_t on)
+0x40b6e	function	fpga_set_field	read	sets a field of fpga_bit_table to a value	void fpga_set_field(fpga_field_58501a field, uint8_t value)
+0x40dca	function	counter_arm	read	loads the configuration's registers, syncs where asked and arms	void counter_arm(interval_reading_fields *reading, counter_configuration_58501a *configuration)
+0x40e4e	function	counter_read	read	the reading in seconds, or its errors printed	void counter_read(interval_reading_fields *reading, counter_configuration_58501a *configuration)
+0x40fa4	function	counter_configuration_init	read	the counter's configuration and no reading	void counter_configuration_init(counter_configuration_58501a *configuration)
+0x41086	label	counter_reading_tag	read	0xfff6	uint16_t
+0x5556	function	psos_advance_second	read	service 39; called by nothing: pps_interrupt makes the call itself	uint32_t psos_advance_second(void)
 0x10136a	label	interval	read	the interval counter's last reading	interval_reading_fields
 0x101376	label	holdover_uncertainty	read	ns, one a holdover reading	uint32_t
 0x10137a	label	loop_print	read	diag_efc_output's: print each update	uint8_t
@@ -176,7 +232,6 @@
 0x10150b	label	settings_request_outstanding	read		uint8_t
 0x10167a	label	selftest_requested	read	diag_run_diag's, -1 none	int32_t
 0x101798	label	status_model_handle	read		void *
-0x101a36	label	duartb	read	DUART channel B's driver state	
 0x101f8d	label	debug_enabled	read		uint8_t
 0x101f8f	label	warm_started	read		uint8_t
 0x101f94	label	task_hmon	read		uint32_t
@@ -187,7 +242,6 @@
 0x16e44	function	long_at	read	the long at an address	uint32_t long_at(uint32_t *address)
 0x100584	label	watchdog_klok	read		uint8_t
 0x100588	label	watchdog_spoo	read		uint8_t
-0x1008ce	label	gps_status	read	the last position message, decoded	oncore_status_fields
 0x150f4	function	pllc_request_a	read	asks the settings' server to store a choice	void pllc_request_a(void *setting, uint8_t index, uint8_t value)
 0x15126	function	pllc_request_b	read	asks it to do an action	void pllc_request_b(void *setting, uint8_t index)
 0x15152	function	pllc_request_c	read	asks it to store a number: an integer, or a float through a pointer, which the callers with an integer leave NULL, so that the image reads address 0	void pllc_request_c(void *setting, uint8_t index, int32_t integer, float *real)
@@ -197,7 +251,7 @@
 0x46dda	function	gps_response_decode	read	decodes a reply by its message's decoders	uint8_t *gps_response_decode(char code, uint8_t *reply)
 0x46e52	function	bytes_equal_n	read	whether two runs of bytes are the same and not empty	uint32_t bytes_equal_n(uint8_t *a, uint8_t a_length, uint8_t *b, uint8_t b_length)
 0x12ffe	function	scpi_multiplier_exponent	read		int8_t scpi_multiplier_exponent(int16_t unused, int16_t name)
-0x1734a	function	nv_save	read	writes the settings to the other slot	uint8_t nv_save(void)
+0x1734a	function	nv_save	read	writes the settings over the slot in use	uint8_t nv_save(void)
 0x166b4	function	log_erase	read		void log_erase(void)
 0x17924	function	log_clear	read		void log_clear(void)
 0x4231a	function	interval_rearm	read		void interval_rearm(uint8_t how)
@@ -220,6 +274,21 @@
 0x47d70	label	gps_script_query	read	code 0x3e's: every setting asked for	void *[25]
 0x47d50	label	gps_script_selftest	read	code 0x3c's	void *[3]
 0x100e0e	label	gps_response_buffer	read	where gps_receive puts the next byte	uint8_t *
+0x100804	label	gps	read	what the Oncore messages' decoders store, and the position's average	gps_state_58501a
+0x100e52	label	gps_status_print_interval	read	@@Ba messages to each gs: line, 0 for none	uint8_t
+0x100e53	label	gps_status_print_count	read		uint8_t
+0x100e54	label	gps_unpaired	read	the commands and replies gps_reply_matches could not pair	gps_mismatches
+0x4535a	function	gps_response_lookup	read	the code and length of the message two letters name	uint8_t gps_response_lookup(uint8_t first, uint8_t second, uint16_t *length, char *code)
+0x44400	function	running_average_update	read		void running_average_update(int32_t value, double *average, uint32_t count)
+0x46a62	function	word_copy_advance	read	copies a word and advances the source	uint8_t *word_copy_advance(uint8_t *source, uint16_t *value)
+0x46a80	function	bytes_to_long	read	four bytes, high first, as a long	uint8_t *bytes_to_long(uint8_t *source, uint32_t *value)
+0x46aee	function	word_copy_14_bits	read	copies a word's low 14 bits and advances the source: @@Ca's	uint8_t *word_copy_14_bits(uint8_t *source, uint16_t *value)
+0x46ca4	function	oncore_dop_message	read	decodes @@Bc, the xDOP table	uint8_t *oncore_dop_message(uint8_t *cursor, uint8_t *record)
+0x46cbe	function	oncore_extension_message	read	decodes @@Bk, the extension	uint8_t *oncore_extension_message(uint8_t *cursor, uint8_t *record)
+0x47dda	label	oncore_visibility_field_codes	read	oncore_visibility_message's, for @@Bb	int8_t[10]
+0x47de4	label	oncore_dop_field_codes	read	for @@Bc	int8_t[2]
+0x47de6	label	oncore_extension_field_codes	read	for @@Bk	int8_t[2]
+0x46c8a	function	oncore_visibility_message	read	decodes @@Bb, the satellites visible	uint8_t *oncore_visibility_message(uint8_t *cursor, uint8_t *record)
 0x100ba0	label	gps_time_now	read	time_seconds'	time_of_day
 0x15d5a	none		read	the last instruction of scpi_set_SYSTem_LANGuage, not a routine
 0x1641e	none		read	the last instruction of eeprom_write, not a routine
@@ -234,13 +303,13 @@
 0x40000	label	setting_recovery	read	holdover_recovery_request's action	uint8_t[6]
 0x40006	label	setting_holdover	read	holdover_request's action	uint8_t[6]
 0x4000c	label	setting_position_send	read	position_send's action	uint8_t[6]
-0x17e28	label	setting_time_zone	inferred	by its bounds, -12 to 12; no code but the block's reads it	uint8_t[42]
+0x17e28	label	setting_time_zone	read	the Z3801A 3543's time zone descriptor but for its limit, 12 hours, and its one value where that has the minutes too, whose bounds are here unused; no code but the block's refers to it	uint8_t[42]
 0x17e9c	label	setting_leap_second	read		uint8_t[42]
 0x17e62	label	setting_leap_date	read		uint8_t[42]
 0x17dde	label	setting_satellites_ignored	read		uint8_t[42]
 0x17c00	label	setting_console	read		uint8_t[24]
 0x17c18	label	setting_debug	read		uint8_t[24]
-0x17cc0	label	setting_unknown_1012d9	read		uint8_t[24]
+0x17cc0	label	setting_unknown_1012d9	read	the production images' nv_param_field_1e by its place and default; no code but the block's refers to it	uint8_t[24]
 0x17d08	label	setting_leap_pending	read		uint8_t[24]
 0x10179c	label	identification_text	read	*IDN?'s answer	char[50]
 0x1e80	label	revision_text	read	Fiji_EGE, which a configuration block must hold	char[9]
@@ -268,6 +337,7 @@
 0x10148	function	efc_clamp	read	to 0 to 1048560	float efc_clamp(float efc)
 0x102a0	function	log_reset_cause	read	writes a reset record for an exception, a message or a watchdog	void log_reset_cause(void)
 0x16b74	function	report_clamped	read		void report_clamped(uint8_t high)
+0x1724c	function	nv_slot_erase	read	refuses a slot by writing 0xff over its tag's first byte	void nv_slot_erase(uint8_t slot)
 0x17324	function	nv_checksum	read	the sum of a block's bytes from +8, 16 bits	uint16_t nv_checksum(void *block)
 0x4224e	function	sync_perform	read	moves the counter's 1PPS where the interval is over 1 ms	uint8_t sync_perform(float interval)
 0x42294	function	interval_next_reading	read	takes the last reading and arms the next, calibrated, plain or with a sync; whether the reading is good	uint8_t interval_next_reading(uint8_t how, float *reading)
@@ -279,7 +349,6 @@
 0x46baa	function	oncore_position_message	read	@@Ba: decodes it, averages the position with four satellites or more, and sets gps_tracking	uint8_t *oncore_position_message(uint8_t *source, uint8_t *target)
 0x46cee	function	gps_request_build	read	a message by its entry of oncore_messages; its length, 0 where it has no such form	uint8_t gps_request_build(char code, uint8_t query, int32_t *arguments, uint8_t *output)
 0x1007d8	label	cpu_failure	read		uint16_t
-0x1008bc	label	gps_time_mode	read	@@Aw's: 0 GPS time, 1 UTC	uint8_t
 0x1007ea	label	selftest_result_code	read		uint32_t
 0x1007ee	label	selftest_result_data	read		uint32_t
 0x1007f2	label	selftest_result_address	read		uint32_t

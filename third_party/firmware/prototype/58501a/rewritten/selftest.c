@@ -9,6 +9,10 @@ enum {
   RAM_BASE = 0x100000,
   RAM_END = 0x110000
 };
+enum { FAILED_HEX_DAC = 0x04, FAILED_ADC = 0x08, FAILED_FPGA_LOAD = 0x40 };
+
+extern uint8_t qspi_hex_dac_test(void), qspi_adc_test(void);
+extern uint8_t fpga_load_test(void);
 extern uint16_t rom_failure, ram_failure, qspi_failure, uart_failure,
     supplies_failure, gps_failure, eeprom_failure, counter_failure,
     interpolator_failure, cpu_failure;
@@ -180,5 +184,18 @@ void selftest_print_failures(void) {
       debug_printf("%s, error code: %02X\r\n", text, failure);
     }
     watchdog_pll++;
+  }
+}
+
+/* 0x65c4: the tests over the QSPI, each with a bit of qspi_failure. */
+void qspi_tests_run(void) {
+  if (qspi_hex_dac_test() == 0) {
+    qspi_failure |= FAILED_HEX_DAC;
+  }
+  if (qspi_adc_test() == 0) {
+    qspi_failure |= FAILED_ADC;
+  }
+  if (fpga_load_test() == 0) {
+    qspi_failure |= FAILED_FPGA_LOAD;
   }
 }

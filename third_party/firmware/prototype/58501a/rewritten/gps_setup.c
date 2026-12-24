@@ -16,27 +16,21 @@ enum {
 };
 /* The survey is done when it has averaged more positions than this. */
 enum { SURVEY_POSITIONS = 1200 };
-/* gps_leap_pending's. */
-enum { LEAP_INSERT = 1, LEAP_DELETE = 2 };
 
-extern uint8_t gps_leap_pending;
-extern double gps_average[3];
-extern uint32_t gps_average_count;
-
-extern uint8_t gpsx_send(int8_t code, uint8_t query, int32_t* arguments,
-                         uint8_t awaited);
 extern uint8_t gps_ack_received(void);
 extern uint32_t leap_opportunity_date(void);
 
 /* 0x42f8e: keeps the leap second the engine announces, for the end of
- * the month leap_opportunity_date gives. */
+ * the quarter the clock is in.  The next leap_done_save forgets it; no
+ * other routine reads it. */
 void leap_pending_save(void) {
-  if (gps_leap_pending == 0) {
+  if (gps.leap_second_pending == 0) {
     return;
   }
-  int32_t last_second = gps_leap_pending == LEAP_INSERT   ? 61
-                        : gps_leap_pending == LEAP_DELETE ? 59
-                                                          : 60;
+  int32_t last_second = gps.leap_second_pending == ONCORE_LEAP_SECOND_ADD ? 61
+                        : gps.leap_second_pending == ONCORE_LEAP_SECOND_SUBTRACT
+                            ? 59
+                            : 60;
   uint32_t date = leap_opportunity_date();
   if (nv_settings.leap_pending == 1 &&
       last_second == nv_settings.leap_last_second &&
@@ -180,9 +174,9 @@ void gps_init_sequence(void) {
         break;
       }
       for (int i = 0; i < 3; i++) {
-        front.survey_position[i] = (int32_t)gps_average[i];
+        front.survey_position[i] = (int32_t)gps.average[i];
       }
-      if (gps_average_count > SURVEY_POSITIONS) {
+      if (gps.average_count > SURVEY_POSITIONS) {
         for (int i = 0; i < 3; i++) {
           nv_settings.position[i] = front.survey_position[i];
         }

@@ -9,19 +9,44 @@ enum { DAY_SECONDS = 86400, TIME_BITS = 0xffffff };
 enum { SELFTEST_ALL = 0, SELFTEST_GPS = 10 };
 enum { EFC_MIDDLE = 524288, FIRST_TIME_CONSTANT = 50 };
 
-extern uint8_t gps_time_mode; /* 0x1008bc: @@Aw's answer, 0 GPS, 1 UTC */
-extern uint16_t gps_failure, gps_selftest_result;
+extern uint16_t gps_failure;
 extern uint32_t selftest_result_code, selftest_result_data,
     selftest_result_address;
 
-extern uint8_t gpsx_send(int8_t code, uint8_t query, int32_t* arguments,
-                         uint8_t awaited);
+extern uint32_t gpsx_arguments[4];
+
 extern uint8_t gps_ack_received(void);
 extern int32_t date_to_mjd(uint32_t date_fields);
 extern int32_t date_to_days(uint32_t date);
 extern int32_t hms_to_seconds(uint32_t time);
 extern int32_t time_to_seconds(uint32_t time);
 extern void selftest_run(int32_t test);
+
+/* 0x430a4: sends the GPS task a request, with a copy of its arguments,
+ * unless one is unanswered. */
+uint8_t gpsx_send(int8_t code, uint8_t query, int32_t* arguments,
+                  uint8_t awaited) {
+  if (gps_ack_awaited != ACK_NONE) {
+    return 0;
+  }
+  for (int32_t i = 0; i < 4; i++) {
+    gpsx_arguments[i] = arguments[i];
+  }
+  gps_message message = {.code = code,
+                         .query = query,
+                         .result = GPS_ANSWER_VALIDATION,
+                         .sender = SENDER_LOOP,
+                         .arguments = gpsx_arguments};
+  loop_message_error = psos_send_x(gpsx_exchange, &message) & 0xff;
+  if (loop_message_error != 0) {
+    return 0;
+  }
+  gps_ack_awaited = awaited;
+  gps_ack_ready = 0;
+  gps_ack_code = 1;
+  loop_messages_sent++;
+  return 1;
+}
 
 /* 0x436d6 */
 void leap_seconds_forget(void) {
@@ -32,13 +57,14 @@ void leap_seconds_forget(void) {
 /* Has the engine give its time in the mode it is not in. */
 static uint8_t time_mode_change(void) {
   int32_t arguments[4];
-  arguments[0] = gps_time_mode == 0;
+  arguments[0] = gps.utc_time == 0;
   return gpsx_send(REQUEST_TIME_MODE, 0, arguments, ACK_SEQUENCE);
 }
 
 /* 0x436e4: learns the offset by changing the engine's time mode and
  * comparing its time with the kernel's clock, set from it before; then
- * changes the mode back. */
+ * changes the mode back.  Nothing uses what it learns: utc_to_gps (0xfca)
+ * and gps_to_utc (0x1024), which would, are called by nothing. */
 uint8_t gps_leap_sequence(int8_t* step) {
   switch (*step) {
     default:
@@ -59,7 +85,7 @@ uint8_t gps_leap_sequence(int8_t* step) {
         task_dmessage("Error in GPS leapsecond ack\r\n");
         return STAGE_RUNNING;
       }
-      const uint32_t* status = (const uint32_t*)&gps_status;
+      const uint32_t* status = (const uint32_t*)&gps.status;
       psos_get_time(&date, &time, 0);
       time &= TIME_BITS;
       int32_t days = date_to_mjd(status[0]);
@@ -67,7 +93,7 @@ uint8_t gps_leap_sequence(int8_t* step) {
       int32_t seconds = hms_to_seconds(status[1]);
       seconds -= time_to_seconds(time);
       seconds += days * DAY_SECONDS;
-      if (gps_time_mode == 1) {
+      if (gps.utc_time == 1) {
         seconds = -seconds;
       }
       loop.leap_seconds = seconds;
@@ -106,7 +132,7 @@ uint8_t gps_diag_sequence(uint8_t again) {
         break;
       }
       if (gps_ack_code == 0) {
-        gps_failure = gps_selftest_result;
+        gps_failure = gps.self_test;
       } else {
         task_dmessage("Error in DIAG GPS ack\r\n");
         gps_failure = 0xffff;
@@ -114,7 +140,7 @@ uint8_t gps_diag_sequence(uint8_t again) {
       loop.diagnostic_step = 2;
       break;
     case 2:
-      counter_read(&interval, counter_configuration);
+      counter_read(&interval, &counter_configuration);
       loop.diagnostic_step = 3;
       break;
     case 3:

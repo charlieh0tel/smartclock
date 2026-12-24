@@ -40,7 +40,7 @@
 #define DRIFT_GAIN 88581.31f
 
 static int stage_lost(void) {
-  return gps_tracking == 0 || loop.holdover_requested != 0;
+  return gps.tracking == 0 || loop.holdover_requested != 0;
 }
 
 /* 0x42916: called with each update of the EFC.  After ten updates it
@@ -267,7 +267,7 @@ uint8_t loop_holdover(uint8_t again) {
                     (double)loop.efc, (double)(loop.interval_sum * NANOSECONDS),
                     holdover_uncertainty);
       task_dmessage(text);
-      if (gps_tracking != 0 && front.holdover_automatic != 0) {
+      if (gps.tracking != 0 && front.holdover_automatic != 0) {
         float allowed = (float)holdover_uncertainty * HOLDOVER_DRIFT;
         if (float_absolute_on_stack(loop.interval_sum) < allowed ||
             float_absolute_on_stack(loop.interval_sum) < HOLDOVER_INTERVAL ||
@@ -324,7 +324,7 @@ uint8_t loop_holdover_recovery(uint8_t again) {
   if (stage_lost() || front.holdover_automatic == 0) {
     result = STAGE_FAILED;
   }
-  if (result == STAGE_DONE && gps_tracking != 0) {
+  if (result == STAGE_DONE && gps.tracking != 0) {
     clock_set_from_gps();
   }
   return result;
@@ -351,7 +351,7 @@ uint8_t loop_powerup(uint8_t again) {
       break;
     case 3:
       interval_next_reading(READING_PLAIN, 0);
-      if (gps_tracking != 0) {
+      if (gps.tracking != 0) {
         loop.powerup_step = 4;
         loop.coarse_step = 0;
       }
@@ -371,7 +371,7 @@ uint8_t loop_powerup(uint8_t again) {
       if (stage == STAGE_DONE) {
         loop.powerup_step = 6;
         loop.leap_step = 0;
-        if (gps_tracking != 0) {
+        if (gps.tracking != 0) {
           clock_set_from_gps();
         }
       } else if (stage == STAGE_FAILED) {
@@ -392,7 +392,7 @@ uint8_t loop_powerup(uint8_t again) {
       loop.powerup_step = 1;
       break;
   }
-  if (loop.powerup_step > 3 && gps_tracking == 0) {
+  if (loop.powerup_step > 3 && gps.tracking == 0) {
     loop.powerup_step = 3;
     result = STAGE_RUNNING;
   }
@@ -408,7 +408,7 @@ uint8_t loop_powerup_recovery(uint8_t again) {
   }
   switch (loop.powerup_recovery_step) {
     case 1:
-      counter_read(&interval, counter_configuration);
+      counter_read(&interval, &counter_configuration);
       if (interval.valid == 0) {
         counter_reset();
       } else {

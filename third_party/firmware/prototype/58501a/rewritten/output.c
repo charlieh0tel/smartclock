@@ -27,10 +27,10 @@ void output_frequency_write(int8_t frequency) {
       break;
   }
   fconf_regs[0] = (fconf_regs[0] & ~OUTPUT_BITS) | bits;
-  counter_configuration[0] = (counter_configuration[0] & ~OUTPUT_BITS) | bits;
-  /* 0x101366 */
-  interpolator_calibration_state[6] =
-      (interpolator_calibration_state[6] & ~OUTPUT_BITS) | bits;
+  counter_configuration.fpga_registers[0] =
+      (counter_configuration.fpga_registers[0] & ~OUTPUT_BITS) | bits;
+  interpolator_calibration_state.fpga_registers[0] =
+      (interpolator_calibration_state.fpga_registers[0] & ~OUTPUT_BITS) | bits;
   fpga_write(0, fconf_regs[0]);
 }
 
@@ -43,9 +43,8 @@ void output_delay_write(int8_t delay) {
     delay = -DELAY_LIMIT;
   }
   fconf_regs[2] = delay;
-  counter_configuration_delay = delay;
-  /* 0x101368 */
-  interpolator_calibration_state[8] = delay;
+  counter_configuration.fpga_registers[2] = delay;
+  interpolator_calibration_state.fpga_registers[2] = delay;
   fpga_write(2, fconf_regs[2]);
 }
 

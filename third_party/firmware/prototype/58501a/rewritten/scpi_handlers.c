@@ -68,6 +68,21 @@ typedef struct __attribute__((packed)) location_response {
   float height; /* +0x20 */
 } location_response;
 
+enum { SCPI_LINE_LIMIT = 255, SCPI_END_OF_LINE = 0x101 };
+
+extern int16_t scpi_input_repeat;
+extern int32_t scpi_input_last;
+extern char scpi_input_line[256];
+extern char* scpi_input_next;
+extern char* scpi_input_end;
+extern char scpi_prompt_text[10];
+extern const char* const status_texts[4];
+extern void* status_model_handle;
+extern void console_put_string(char* text);
+extern uint32_t console_read(char* buffer, uint32_t length);
+extern void status_register_get_enable(void* model, int32_t reg,
+                                       void* response);
+extern void status_set_bit(void* model, int32_t bit, const char* text);
 extern uint8_t setting_frequency[], setting_position_hold[],
     setting_holdover_automatic[], setting_output_delay[],
     setting_elevation_mask[], setting_antenna_delay[], setting_position[],
@@ -394,5 +409,55 @@ int32_t scpi_query_SYSTem_ERRor(void* parameters, void* response,
     text = error_message_none;
   }
   *(const char**)((uint8_t*)response + 4) = text;
+  return 0;
+}
+
+/* 0x14ec8: the parser's next character, from a line read under the
+ * prompt; 0x101 at the line's end. */
+int16_t console_port_read(void) {
+  if (scpi_input_repeat != 0) {
+    scpi_input_repeat = 0;
+    return scpi_input_last;
+  }
+  if (scpi_input_next > scpi_input_end) {
+    console_put_string(scpi_prompt_text);
+    scpi_input_next = scpi_input_line;
+    scpi_input_end =
+        scpi_input_line + console_read(scpi_input_line, SCPI_LINE_LIMIT);
+  }
+  int16_t c = (signed char)*scpi_input_next++;
+  if (c == 0) {
+    c = SCPI_END_OF_LINE;
+  }
+  scpi_input_last = c;
+  return scpi_input_last;
+}
+
+/* 0x14f4a: a character of an answer, or a line's end for a code over
+ * 255. */
+void scpi_console_putc(uint32_t port, int32_t c) {
+  char text[2];
+  if (c > 0xff) {
+    console_put_string("\r\n");
+    return;
+  }
+  text[0] = c;
+  text[1] = 0;
+  console_put_string(text);
+}
+
+/* 0x152d2: an error, or a happening of 1 to 4, to the status model. */
+uint32_t status_report(int32_t code) {
+  const char* text = code <= 0  ? error_message_lookup(code)
+                     : code > 4 ? 0
+                                : status_texts[code - 1];
+  status_set_bit(status_model_handle, code, text);
+  return 0;
+}
+
+/* 0x15608 */
+int32_t scpi_query_common_ESE(void* parameters, void* response,
+                              handler_call* call) {
+  status_register_get_enable(call->status, 1, response);
   return 0;
 }

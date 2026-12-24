@@ -166,7 +166,8 @@ ROM	0x8cb8	0x8cbf	8	unreferenced	as code ori.b #0x36,D0b; 2 decoded	00 00 82 36 
 ROM	0x8cce	0x8cd5	8	unreferenced	as code ori.b #0x50,D0b; 2 decoded	00 00 82 50 00 00 00 00	0	-	forth_store_iodev+0xa6c (pointer)	forth_store_iodev+0xa78 (string)
 ROM	0x8ce4	0x8cf3	16	unreferenced	as code ori.b #0x5e,D0b; 3 decoded, then a fault	00 00 82 5e 00 00 00 00	0	-	forth_store_iodev+0xa82 (pointer)	forth_store_iodev+0xa96 (undefined *)
 ROM	0x8d00	0x8d05	6	unreferenced	-	75 73 65 72 00 ff	0	-	forth_store_iodev+0xa9e (undefined *)	forth_user (code)
-ROM	0x8f44	0x8f65	34	unreferenced	as code move.l (A6)+,-(SP); 9 decoded	2f 1e 00 00 00 00 de fc	0	-	console_task (code)	string_device_open (code)
+ROM	0x8ec2	0x8ee5	36	referenced	as code pea (-0x207c,PC); 13 decoded	48 7a df 84 4e b9 00 00	1	console_task_create@0x8ea4	console_task_create (code)	console_task_create+0xa4 (code)
+ROM	0x8f44	0x8f65	34	unreferenced	as code move.l (A6)+,-(SP); 9 decoded	2f 1e 00 00 00 00 de fc	0	-	console_task_create+0xfe (code)	string_device_open (code)
 ROM	0xa146	0xa15d	24	unreferenced	as code ori.b #0x0,D0b; 6 decoded	00 00 00 00 00 00 00 00	0	-	log_text_log_test_message+0x40 (undefined1)	log_text_log_test_message+0x59 (string)
 ROM	0xa174	0xa187	20	unreferenced	as code ori.b #0x0,D0b; 5 decoded	00 00 00 00 00 00 00 00	0	-	log_text_log_test_message+0x69 (string)	log_text_log_test_message+0x83 (undefined4)
 ROM	0xa1a0	0xa1b9	26	unreferenced	as code ori.b #0x0,D0b; 7 decoded	00 00 00 00 00 00 00 00	0	-	log_text_log_test_message+0x8f (string)	log_text_log_test_message+0xb5 (string)
@@ -257,10 +258,12 @@ ROM	0x1139e	0x114ad	272	unreferenced	as code not.w (SP)+; 4 decoded, then a faul
 ROM	0x11791	0x117b9	41	unreferenced	-	46 00 ff 2f 0b 70 02 d0	0	-	scpi_parse_boolean_number+0x38 (undefined1)	scpi_parse_choice (code)
 ROM	0x124ca	0x124d1	8	unreferenced	as code subi.b #0x5,D0b; 1 decoded, then a fault	04 00 01 05 ff 03 02 ff	0	-	scpi_parse_message_unit (code)	scpi_scan_token (code)
 ROM	0x15432	0x1545b	42	unreferenced	as code ori.b #0x3,D0b; 1 decoded, then a fault	00 00 00 03 00 c9 00 00	0	-	status_init+0xcc (pointer)	status_init+0xfa (undefined *)
-ROM	0x1548c	0x154cf	68	referenced	as code ori.b #0x1,D0b; 3 decoded, then a fault	00 00 00 01 00 02 00 08	1	status_report@0x152e4	status_init+0x126 (undefined *)	status_init+0x16e (code)
+ROM	0x1548c	0x154cd	66	referenced	as code ori.b #0x1,D0b; 3 decoded, then a fault	00 00 00 01 00 02 00 08	1	status_report@0x152e4	status_init+0x126 (undefined *)	status_texts (char *[4])
+ROM	0x154de	0x154e6	9	unreferenced	as code move USP,SP; 5 decoded	4e 6f 20 65 72 72 6f 72	0	-	status_texts (char *[4])	status_texts+0x19 (string)
 ROM	0x15752	0x15763	18	referenced	as code swap D5; 2 decoded, then a fault	48 45 57 4c 45 54 54 2d	1	scpi_query_common_IDN@0x1565c	scpi_set_common_WAI (code)	switchdataD_00015764 (ushort)
-ROM	0x15e14	0x15e17	4	unreferenced	as code btst.l D0,D0; 2 decoded	01 00 00 00	0	-	byte_sum+0x1c (pointer)	byte_sum+0x24 (code)
-ROM	0x15e44	0x15eb9	118	referenced	-	40 0c cc cd 40 53 33 33	2	system_init@0x1cb4	gps_step_pps_check_0+0x14 (code)	lifetime_checksum (code)
+ROM	0x15e10	0x15e2d	30	referenced	as code ori.b #0x0,D1b; 8 decoded	00 01 00 00 01 00 00 00	1	system_init@0x1bec	byte_sum (code)	gps_step_pps_check_0 (gps_script_step_1_argument)
+ROM	0x15e36	0x15e73	62	unreferenced	as code ori.b #0x0,D0b; 4 decoded, then a fault	00 00 00 00 00 00 3f 00	0	-	gps_step_pps_check_0 (gps_script_step_1_argument)	front_settings_defaults (front_settings)
+ROM	0x15e88	0x15eb9	50	referenced	as code ori.b #0x0,D0b; 1 decoded, then a fault	00 00 00 00 00 0a 00 00	1	nv_restore@0x172d8	front_settings_defaults (front_settings)	lifetime_checksum (code)
 ROM	0x17204	0x17227	36	referenced	as code addq.w #0x3,-(A1); 8 decoded, then a fault	56 61 6c 75 65 20 74 6f	1	report_clamped@0x16b7a	powers_of_ten_float_21 (float[43])	powers_of_ten_float_21+0xd0 (string)
 ROM	0x17b87	0x17bff	121	unreferenced	as code andi.b #0x5,D0b; 30 decoded	ff 02 00 03 05 00 00 1a	0	-	reset_record_write+0xc4 (string)	setting_console (uint8_t[24])
 ROM	0x17c30	0x17c4b	28	unreferenced	as code andi.b #0x1,D0b; 7 decoded	02 00 01 01 00 00 1a f2	0	-	setting_debug (uint8_t[24])	setting_debug+0x34 (code)
@@ -274,10 +277,10 @@ ROM	0x17e8c	0x17e9b	16	unreferenced	as code ori.b #0x3b,D0b; 4 decoded	00 00 00 
 ROM	0x17ec6	0x17ef5	48	unreferenced	as code roxr.l D6,D0; 3 decoded, then a fault	ec b0 27 00 d9 60 4e 00	0	-	setting_leap_second (uint8_t[42])	setting_position (uint8_t[42])
 ROM	0x17f20	0x17f53	52	referenced	as code roxr.l D6,D0; 3 decoded, then a fault	ec b0 27 00 d9 60 4e 00	2	setting_position+0x5e@0x17f54	setting_position (uint8_t[42])	setting_position+0x5e (undefined *)
 ROM	0x17f64	0x3fffb	163992	erased	163925 of 163992 0xff	00 10 12 ba 00 00 1a f2	26	status_init+0x122@0x15484	setting_position+0x6a (undefined *)	setting_position+0x28106 (undefined4)
-ROM	0x41088	0x410af	40	unreferenced	as code move.w D1w,D7w; 6 decoded, then a fault	3e 01 2e 0b e8 26 d6 94	0	-	counter_selftest+0x3e (undefined2)	counter_selftest+0x68 (undefined1)
-ROM	0x410b2	0x410ba	9	unreferenced	-	82 fe ff 00 00 01 02 7e	0	-	counter_selftest+0x69 (undefined1)	counter_selftest+0x73 (undefined1)
-ROM	0x410bd	0x410c5	9	unreferenced	-	81 fd fe 00 00 01 02 7e	0	-	counter_selftest+0x74 (undefined1)	counter_selftest+0x7e (string)
-ROM	0x41118	0x4111b	4	referenced	as code move.l A5,D0; 2 decoded	20 0d 0a 00	3	output_frequency_test@0x408dc	counter_selftest+0x9c (string)	counter_selftest+0xd4 (string)
+ROM	0x41088	0x410af	40	unreferenced	as code move.w D1w,D7w; 6 decoded, then a fault	3e 01 2e 0b e8 26 d6 94	0	-	counter_reading_tag (uint16_t)	counter_reading_tag+0x2a (undefined1)
+ROM	0x410b2	0x410ba	9	unreferenced	-	82 fe ff 00 00 01 02 7e	0	-	counter_reading_tag+0x2b (undefined1)	counter_reading_tag+0x35 (undefined1)
+ROM	0x410bd	0x410c5	9	unreferenced	-	81 fd fe 00 00 01 02 7e	0	-	counter_reading_tag+0x36 (undefined1)	counter_reading_tag+0x40 (string)
+ROM	0x41118	0x4111b	4	referenced	as code move.l A5,D0; 2 decoded	20 0d 0a 00	3	output_frequency_test@0x408dc	counter_reading_tag+0x5e (string)	counter_reading_tag+0x96 (string)
 ROM	0x41448	0x4144f	8	unreferenced	as code ori.b #0x0,D0b; 2 decoded	00 00 00 00 00 00 00 0a	0	-	double_to_int64+0xa8 (undefined4)	double_to_int64+0xb4 (undefined4)
 ROM	0x41460	0x41467	8	unreferenced	as code move.w -(A1),D7w; 4 decoded	3e 21 2e 0b e8 26 d6 95	0	-	two_to_32 (double)	settings_action (code)
 ROM	0x460f6	0x460f9	4	referenced	-	41 69 72 00	1	gps_print_instrument_state@0x44a22	gps_counts_clear+0x2cc (string)	gps_counts_clear+0x2e8 (string)
@@ -289,8 +292,7 @@ ROM	0x47b1a	0x47b23	10	referenced	-	41 74 00 41 77 00 41 79	4	oncore_messages+0x
 ROM	0x47b26	0x47b41	28	referenced	-	41 42 00 41 44 00 42 61	10	oncore_messages+0x57c@0x476de	oncore_query_As+0x18 (code)	oncore_query_As+0x36 (code)
 ROM	0x47b46	0x47b4b	6	referenced	-	43 69 00 43 6a 00	1	oncore_messages+0x8f0@0x47a52	oncore_query_As+0x36 (code)	oncore_query_As+0x40 (code)
 ROM	0x47be0	0x47c3b	92	referenced	-	00 0a 0b 00 00 00 00 50	26	gps_script_start+0x14@0x47ca4	oncore_query_As+0xd0 (code)	oncore_query_As+0x130 (code)
-ROM	0x47dda	0x47de3	10	referenced	-	01 f4 01 00 03 00 03 00	1	oncore_position_status_message@0x46c8e	oncore_status_field_codes (uint8_t[6])	oncore_status_field_codes+0x10 (code)
-ROM	0x47dea	0x47df0	7	referenced	as code ori.b #0x78,-(A5); 2 decoded	00 25 68 78 00 20 00	2	gps_message_to_text@0x470b8	oncore_status_field_codes+0x15 (undefined1)	oncore_status_field_codes+0x1d (string)
+ROM	0x47dea	0x47df0	7	referenced	as code ori.b #0x78,-(A5); 2 decoded	00 25 68 78 00 20 00	2	gps_message_to_text@0x470b8	oncore_extension_field_codes+0x3 (undefined1)	oncore_extension_field_codes+0xb (string)
 ROM	0x47e6c	0x47e7f	20	unreferenced	as code lea (0x4,SP),SP; 7 decoded	4f ef 00 04 4e 45 4e 56	0	-	psos_config_init (code)	psos_config_init+0x46 (code)
 ROM	0x47e90	0x47eab	28	unreferenced	as code clr.l -(SP); 10 decoded	42 a7 42 a7 42 a7 70 01	0	-	psos_config_init+0x54 (code)	memory_allocate (code)
 ROM	0x47f62	0x47f79	24	unreferenced	as code ori.b #-0x2,(A0); 6 decoded	00 10 ff fe 00 00 01 00	0	-	setjmp+0x32 (pointer)	setjmp+0x4e (code)
@@ -313,6 +315,6 @@ ROM	0x7fb02	0x7fffb	1274	erased	1274 of 1274 0xff	ff ff ff ff ff ff ff ff	0	-	mo
 # ROM	padding	1	4
 # ROM	erased	4	372918
 # ROM	code-like	0	0
-# ROM	referenced	38	3989
-# ROM	unreferenced	266	10320
-# ROM	total	309	387231
+# ROM	referenced	39	3975
+# ROM	unreferenced	267	10387
+# ROM	total	311	387284

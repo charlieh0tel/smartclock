@@ -153,7 +153,7 @@ static void answer_take(uint8_t* discard) {
 static void warm_start_keep(void) {
   boot_memcpy(&warm.front, &front, sizeof front);
   const uint32_t* from = (const uint32_t*)&gps;
-  uint32_t* to = (uint32_t*)warm.gps;
+  uint32_t* to = (uint32_t*)&warm.gps;
   for (int i = 0; i < (int)(sizeof warm.gps / sizeof *to); i++) {
     to[i] = from[i];
   }

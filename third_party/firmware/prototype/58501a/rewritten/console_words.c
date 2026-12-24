@@ -10,7 +10,11 @@ enum {
   COMMAND_CLEAR_AND_AVERAGE = 23
 };
 
+enum { EVENT_LEAP = 1, LEAP_SHORT = 59 };
+
 extern uint8_t debug_enabled;
+extern klok_entry* clk_do(klok_entry* entry);
+extern void clock_leap_insert(void), clock_leap_delete(void);
 extern int printf(const char* format, ...);
 extern void console_write(const char* text);
 extern uint32_t psos_set_time(uint32_t date, uint32_t time, uint32_t ticks);
@@ -120,3 +124,15 @@ void diag_sh_log_clear(void) { log_clear(); }
 
 /* 0x9bc0 */
 void diag_debug_out(int32_t on) { debug_enabled = on != 0; }
+
+/* 0x9c96: has the kernel's clock make a minute of today 59 or 61 seconds
+ * long; time, packed, is when to tell it, before that minute's end. */
+void diag_leapsec(int32_t last_second, uint32_t time) {
+  klok_entry event = {.event_class = EVENT_LEAP};
+  event.date = pps_last.date;
+  event.time = time;
+  event.function =
+      (spoo_function*)(last_second == LEAP_SHORT ? clock_leap_delete
+                                                 : clock_leap_insert);
+  debug_printf("ep: %08X\r\n", (uint32_t)clk_do(&event));
+}

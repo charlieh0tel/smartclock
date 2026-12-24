@@ -891,7 +891,9 @@ uint8_t gps_pps_check(void) {
     gpt.pacnt = 0;
     gpt.pactl = PACTL_COUNT_RISING;
     gps_pps_counting = 1;
-    monitors_pps_counts_restart();
+    gps_pps_gate = 0;
+    gps_pps_last_count = 0;
+    gps_pps_count_before = 0;
     checked = 0;
   } else {
     const uint8_t pulses = gpt.pacnt;

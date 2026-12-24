@@ -7,9 +7,10 @@
 /* The time code's cc: its characters' sum. */
 char tcode_checksum(char* text) {
   char sum = 0;
+  char* next = text;
 
-  for (; *text != 0; text++) {
-    sum += *text;
+  while (*next != 0) {
+    sum += *next++;
   }
   return sum;
 }
@@ -64,10 +65,9 @@ int16_t tfom_code(uint32_t tfom) {
   int16_t code = tfom_table_index(tfom) + TFOM_BIAS;
 
   if (code < 0) {
-    return 0;
-  }
-  if (code > TFOM_MAX) {
-    return TFOM_MAX;
+    code = 0;
+  } else if (code > TFOM_MAX) {
+    code = TFOM_MAX;
   }
   return code;
 }

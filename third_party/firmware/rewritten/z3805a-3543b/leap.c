@@ -9,35 +9,41 @@
 int32_t leap_gps_time(void) {
   uint16_t sr = set_interrupt_mask(CPU_IPL_7);
   uint8_t pending = nv_settings.leap_pending;
-  int32_t minute_length = nv_settings.leap_minute_length;
   uint32_t date = nv_settings.leap_date;
-  int16_t offset;
+  int32_t minute_length = nv_settings.leap_minute_length;
+  int32_t seconds;
 
   set_interrupt_mask(sr);
-  if (!pending) {
-    return 0;
-  }
-  int32_t seconds = gps_seconds(date, 0);
+  if (pending) {
+    int16_t offset;
 
-  if (!get_gps_utc_offset(&offset)) {
-    offset = 0;
+    seconds = gps_seconds(date, 0);
+    if (!get_gps_utc_offset(&offset)) {
+      offset = 0;
+    }
+    seconds += offset;
+    if (minute_length == CLOCK_LEAP_MINUTE_LONG) {
+      seconds += CLOCK_SECONDS_PER_DAY;
+    } else {
+      seconds += CLOCK_SECONDS_PER_DAY - 1;
+    }
+  } else {
+    seconds = 0;
   }
-  if (minute_length == CLOCK_LEAP_MINUTE_LONG) {
-    return offset + seconds + CLOCK_SECONDS_PER_DAY;
-  }
-  return offset + seconds + CLOCK_SECONDS_PER_DAY - 1;
+  return seconds;
 }
 
 /* Advances a date and time by a second, the minute 59 or 61 seconds long at
  * a pending leap second's 23:59 when the clock keeps UTC (0x11300). */
 void time_next_second(uint32_t* date, time_of_day* value) {
   time_of_day time = *value;
-  uint8_t minute_length = CLOCK_SECONDS_PER_MINUTE;
-
+  uint8_t minute_length;
   if (nv_settings.gps_utc && nv_settings.leap_pending &&
       nv_settings.leap_date == *date && time.hour == CLOCK_LAST_HOUR &&
       time.minute == CLOCK_LAST_MINUTE) {
     minute_length = nv_settings.leap_minute_length;
+  } else {
+    minute_length = CLOCK_SECONDS_PER_MINUTE;
   }
   time.second++;
   if (time.second >= minute_length) {
@@ -81,22 +87,25 @@ uint32_t leap_opportunity_date(void) {
 uint8_t leap_second_near(void) {
   /* leap_second_near is true past 23:59:45. */
   static const uint8_t LEAP_NEAR_SECOND = 45;
+  static const uint32_t MONTH_AND_DAY = 0xffff;
   uint32_t date;
   time_of_day time;
+  uint8_t near = 0;
 
   get_gps_datetime(&date, &time);
   if (nv_settings.gps_utc == 0) {
     gps_to_utc(&date, &time);
   }
-  uint16_t month_day = date;
-
-  bool quarter_end = month_day == (CLOCK_MARCH << CLOCK_FIELD_BITS | 31) ||
-                     month_day == (CLOCK_JUNE << CLOCK_FIELD_BITS | 30) ||
-                     month_day == (CLOCK_SEPTEMBER << CLOCK_FIELD_BITS | 30) ||
-                     month_day == (CLOCK_DECEMBER << CLOCK_FIELD_BITS | 31);
-
-  return quarter_end && time.hour == CLOCK_LAST_HOUR &&
-         time.minute == CLOCK_LAST_MINUTE && time.second > LEAP_NEAR_SECOND;
+  date &= MONTH_AND_DAY;
+  if ((date == (CLOCK_MARCH << CLOCK_FIELD_BITS | 31) ||
+       date == (CLOCK_JUNE << CLOCK_FIELD_BITS | 30) ||
+       date == (CLOCK_SEPTEMBER << CLOCK_FIELD_BITS | 30) ||
+       date == (CLOCK_DECEMBER << CLOCK_FIELD_BITS | 31)) &&
+      time.hour == CLOCK_LAST_HOUR && time.minute == CLOCK_LAST_MINUTE &&
+      time.second > LEAP_NEAR_SECOND) {
+    near = 1;
+  }
+  return near;
 }
 
 /* Queues the clock event that makes the leap date's last minute 59 or 61
@@ -121,10 +130,10 @@ klok_entry* leap_event_schedule_gps(uint32_t date, int32_t minute_length) {
 /* Queues the leap minute's clock event in UTC or GPS time, as
  * :DIAG:GPS:UTC says (0x1075a). */
 klok_entry* leap_event_schedule(uint32_t date, int32_t minute_length) {
-  if (!nv_settings.gps_utc) {
-    return leap_event_schedule_utc(date, minute_length);
+  if (nv_settings.gps_utc) {
+    return leap_event_schedule_gps(date, minute_length);
   }
-  return leap_event_schedule_gps(date, minute_length);
+  return leap_event_schedule_utc(date, minute_length);
 }
 
 /* Clears the pending leap second from the NV settings: a 60-second

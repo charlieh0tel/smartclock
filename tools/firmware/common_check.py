@@ -413,9 +413,8 @@ class CalleeException:
 SOFT_FLOAT_BINDINGS = COMMON / 'bindings/softfloat.h'
 CALLEE_EXCEPTIONS = [
     # The C calls a routine whose code the image repeats in place.
-    *(CalleeException(REPEATS, function, 'hms_to_seconds', 'the image repeats hms_to_seconds\' code, '
-                      'which the C calls, the copies being the same')
-      for function in ('time_to_seconds', 'time_packed_to_seconds', 'gps_seconds')),
+    CalleeException(REPEATS, 'gps_seconds', 'hms_to_seconds',
+                    'the image repeats hms_to_seconds\' code, which the C calls'),
     CalleeException(REPEATS, 'labs', 'abs', 'labs repeats abs\'s code, which the C calls'),
     CalleeException(REPEATS, 'ldiv', 'div', 'ldiv repeats div\'s code, which the C calls'),
     CalleeException(REPEATS, 'scpi_query_SOURce_GPSystem_POSition_ACTual', 'labs',

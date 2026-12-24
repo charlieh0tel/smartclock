@@ -75,13 +75,12 @@ void clock_record_refresh(void) {
  * leaves, is moved to now.  The GPS task's timers use it. */
 bool uptime_elapsed(uint32_t* start, int32_t* elapsed) {
   uint32_t uptime = get_uptime();
-  uint32_t started = *start;
 
-  if (started <= uptime) {
-    *elapsed = uptime - started;
-  } else {
+  if (uptime < *start) {
     *start = uptime;
     *elapsed = 0;
+    return false;
   }
-  return started <= uptime;
+  *elapsed = uptime - *start;
+  return true;
 }

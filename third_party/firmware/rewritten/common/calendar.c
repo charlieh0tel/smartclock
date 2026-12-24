@@ -13,19 +13,28 @@ static const uint16_t CLOCK_YEAR_1904 = 1904;
 
 /* A time of day as seconds since midnight. */
 int32_t hms_to_seconds(uint32_t time) {
-  uint32_t hour = time >> CLOCK_HIGH_SHIFT & CLOCK_FIELD_MASK;
-  uint32_t minute = time >> CLOCK_FIELD_BITS & CLOCK_FIELD_MASK;
-  uint32_t second = time & CLOCK_FIELD_MASK;
+  clock_long value = {.bits = time};
 
-  return (hour * CLOCK_MINUTES_PER_HOUR + minute) * CLOCK_SECONDS_PER_MINUTE +
-         second;
+  return clock_time_seconds(value.time);
 }
 
 /* The same, a second copy in the image. */
-int32_t time_to_seconds(uint32_t time) { return hms_to_seconds(time); }
+int32_t time_to_seconds(uint32_t time) {
+  clock_long value = {.bits = time};
+
+  return clock_time_seconds(value.time);
+}
 
 /* The same, a third copy, which nothing calls. */
-int32_t time_packed_to_seconds(uint32_t time) { return hms_to_seconds(time); }
+int32_t time_packed_to_seconds(uint32_t time) {
+  uint32_t seconds = (uint8_t)time;
+  uint32_t minute = (uint8_t)(time >> CLOCK_FIELD_BITS);
+  uint32_t hour = (uint8_t)(time >> CLOCK_HIGH_SHIFT);
+
+  seconds += minute * CLOCK_SECONDS_PER_MINUTE;
+  seconds += hour * CLOCK_SECONDS_PER_HOUR;
+  return seconds;
+}
 
 /* The days from an epoch's year's start to a date, the date's own day
  * counted: the date_to_days arithmetic, its epoch year and first leap year
@@ -118,8 +127,16 @@ uint32_t date_normalize(uint32_t date) {
 /* A date as an Oncore date, month << 24 | day << 16 | year, the inverse of
  * oncore_date_pack; nothing calls it. */
 uint32_t oncore_date_unpack(uint32_t date) {
-  return (uint32_t)clock_middle(date) << (3 * CLOCK_FIELD_BITS) |
-         (uint32_t)clock_low(date) << CLOCK_HIGH_SHIFT | clock_year(date);
+  clock_long from = {.bits = date};
+  union {
+    uint32_t bits;
+    oncore_date_fields fields;
+  } oncore;
+
+  oncore.fields.year = from.date.year;
+  oncore.fields.month = from.date.month;
+  oncore.fields.day = from.date.day;
+  return oncore.bits;
 }
 
 /* @@Ba's month, day and year as a date. */
@@ -130,11 +147,14 @@ uint32_t oncore_date_pack(oncore_date_fields fields) {
 /* Seconds as a time of day, the hours not wrapped past 24 but kept to a
  * byte. */
 uint32_t seconds_to_hms(uint32_t seconds) {
-  uint8_t hour = seconds / CLOCK_SECONDS_PER_HOUR;
-  uint32_t rest = seconds % CLOCK_SECONDS_PER_HOUR;
+  clock_long value;
 
-  return clock_pack(hour, rest / CLOCK_SECONDS_PER_MINUTE,
-                    rest % CLOCK_SECONDS_PER_MINUTE);
+  value.time.reserved = 0;
+  value.time.hour = seconds / CLOCK_SECONDS_PER_HOUR;
+  seconds %= CLOCK_SECONDS_PER_HOUR;
+  value.time.minute = seconds / CLOCK_SECONDS_PER_MINUTE;
+  value.time.second = seconds % CLOCK_SECONDS_PER_MINUTE;
+  return value.bits;
 }
 
 /* The seconds from the GPS epoch, 1980-01-06, to a date and time, 0 before
@@ -206,12 +226,12 @@ void datetime_subtract(packed_datetime* change, packed_datetime* value) {
 /* Compares two times and dates, each a time then its date: by days, then
  * by seconds. */
 int32_t datetime_compare(uint32_t* first, uint32_t* second) {
-  int32_t days = date_to_days(first[1]) - date_to_days(second[1]);
+  int32_t difference = date_to_days(first[1]) - date_to_days(second[1]);
 
-  if (days != 0) {
-    return days;
+  if (difference == 0) {
+    difference = time_to_seconds(first[0]) - time_to_seconds(second[0]);
   }
-  return time_to_seconds(first[0]) - time_to_seconds(second[0]);
+  return difference;
 }
 
 /* Adds the GPS-UTC offset to a UTC date and time; nothing calls it. */

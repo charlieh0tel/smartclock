@@ -9,23 +9,28 @@
 int32_t leap_gps_time(void) {
   uint16_t sr = set_interrupt_mask(CPU_IPL_7);
   uint8_t pending = nv_settings.leap_pending;
-  int32_t minute_length = nv_settings.leap_minute_length;
   uint32_t date = nv_settings.leap_date;
-  int16_t offset;
+  int32_t minute_length = nv_settings.leap_minute_length;
+  int32_t seconds;
 
   set_interrupt_mask(sr);
-  if (!pending) {
-    return 0;
-  }
-  int32_t seconds = gps_seconds(date, 0);
+  if (pending) {
+    int16_t offset;
 
-  if (!get_gps_utc_offset(&offset)) {
-    offset = 0;
+    seconds = gps_seconds(date, 0);
+    if (!get_gps_utc_offset(&offset)) {
+      offset = 0;
+    }
+    seconds += offset;
+    if (minute_length == CLOCK_LEAP_MINUTE_LONG) {
+      seconds += CLOCK_SECONDS_PER_DAY;
+    } else {
+      seconds += CLOCK_SECONDS_PER_DAY - 1;
+    }
+  } else {
+    seconds = 0;
   }
-  if (minute_length == CLOCK_LEAP_MINUTE_LONG) {
-    return offset + seconds + CLOCK_SECONDS_PER_DAY;
-  }
-  return offset + seconds + CLOCK_SECONDS_PER_DAY - 1;
+  return seconds;
 }
 
 /* The last day of a date's quarter, when a leap second may come: March
@@ -33,20 +38,38 @@ int32_t leap_gps_time(void) {
  * 12 (0x21758).  The 58503A's takes the date, where the Z3805A's reads
  * get_gps_date. */
 uint32_t leap_opportunity_date(uint32_t from) {
-  uint8_t month = clock_middle(from);
-  calendar_date date = {
-      .year = clock_year(from), .month = CLOCK_MARCH, .day = 31};
+  static const uint8_t LONG_MONTH_DAYS = 31;
+  static const uint8_t SHORT_MONTH_DAYS = 30;
+  clock_long last = {.bits = from};
 
-  if (month >= CLOCK_APRIL && month <= CLOCK_JUNE) {
-    date = (calendar_date){.year = date.year, .month = CLOCK_JUNE, .day = 30};
-  } else if (month > CLOCK_JUNE && month <= CLOCK_SEPTEMBER) {
-    date =
-        (calendar_date){.year = date.year, .month = CLOCK_SEPTEMBER, .day = 30};
-  } else if (month > CLOCK_SEPTEMBER && month <= CLOCK_DECEMBER) {
-    date =
-        (calendar_date){.year = date.year, .month = CLOCK_DECEMBER, .day = 31};
+  switch (last.date.month) {
+    default:
+    case CLOCK_JANUARY:
+    case CLOCK_FEBRUARY:
+    case CLOCK_MARCH:
+      last.date.month = CLOCK_MARCH;
+      last.date.day = LONG_MONTH_DAYS;
+      break;
+    case CLOCK_APRIL:
+    case CLOCK_MAY:
+    case CLOCK_JUNE:
+      last.date.month = CLOCK_JUNE;
+      last.date.day = SHORT_MONTH_DAYS;
+      break;
+    case CLOCK_JULY:
+    case CLOCK_AUGUST:
+    case CLOCK_SEPTEMBER:
+      last.date.month = CLOCK_SEPTEMBER;
+      last.date.day = SHORT_MONTH_DAYS;
+      break;
+    case CLOCK_OCTOBER:
+    case CLOCK_NOVEMBER:
+    case CLOCK_DECEMBER:
+      last.date.month = CLOCK_DECEMBER;
+      last.date.day = LONG_MONTH_DAYS;
+      break;
   }
-  return clock_pack(date.year, date.month, date.day);
+  return last.bits;
 }
 
 /* Clears the pending leap second from the NV settings: a 60-second

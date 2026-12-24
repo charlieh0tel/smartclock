@@ -146,14 +146,18 @@ static void pll_gps_control_diag_send(int16_t code, int32_t* arguments,
   }
 }
 
-/* A diagnostic acknowledgment's next second: whether it came, after a
- * retry if not. */
-static bool pll_gps_control_diag_acked(void) {
-  static const uint8_t ACK_TRIES = 30;
+/* The seconds the diag stage waits for the link reset's acknowledgment
+ * and for the engine's self-test's. */
+static const uint8_t PLL_GPS_CONTROL_RESET_ACK_TRIES = 30;
 
+static const uint8_t PLL_GPS_CONTROL_TEST_ACK_TRIES = 65;
+
+/* A diagnostic acknowledgment's next second: whether it came, after a
+ * retry, of the tries given, if not. */
+static bool pll_gps_control_diag_acked(uint8_t tries) {
   interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
   if (gps_ack_received() == 0) {
-    pll_gps_control_diag_retry(ACK_TRIES);
+    pll_gps_control_diag_retry(tries);
     return false;
   }
   return true;
@@ -183,7 +187,7 @@ bool gps_diag_sequence(bool same_stage) {
   }
   switch (pll.gps_diag_state) {
     case PLL_GPS_DIAG_RESET_ACK:
-      if (pll_gps_control_diag_acked()) {
+      if (pll_gps_control_diag_acked(PLL_GPS_CONTROL_RESET_ACK_TRIES)) {
         if (gps_ack_code != PLL_GPS_CONTROL_ACK_OK) {
           task_dmessage("Error in DIAG GPS RST ack\r\n");
         }
@@ -195,7 +199,7 @@ bool gps_diag_sequence(bool same_stage) {
                                 PLL_GPS_DIAG_TEST_ACK);
       break;
     case PLL_GPS_DIAG_TEST_ACK:
-      if (pll_gps_control_diag_acked()) {
+      if (pll_gps_control_diag_acked(PLL_GPS_CONTROL_TEST_ACK_TRIES)) {
         if (gps_ack_code == PLL_GPS_CONTROL_ACK_OK) {
           selftest.gps = gps.self_test;
         } else if (gps_ack_code == PLL_GPS_CONTROL_ACK_TIMED_OUT) {

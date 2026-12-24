@@ -707,7 +707,7 @@ And `efc_calibration_measure` (`0x48a04`), with ten steps by its
 jump table (`0x48a6e`) where the Z3815A's has nine.  It starts again
 when the stage is new, and whenever the GPS reference is not good past
 its wait for one (`0x48a3a` to `0x48a54`).  At each tenth of the EFC's
-range, an integer step of 116508 counts where the fit's is 116512
+range, a step of 116508 counts, an integer where the fit's is a float
 (`0x48c9a`, `0x488ec`), it lets ten readings settle and takes three
 and a fourth, the frequency offset the fourth's less the first's over
 3 (`0x48bc2`), the Z3815A's two over 2; a reading that fails ends it

@@ -5449,19 +5449,17 @@ def both_runs(
     function: Function,
     image: int,
     rebuilt: int,
-    values: list[bytes],
-    memory,
-    listed: bytes = b"",
-    session: tuple[tuple[bytes, ...], int, int] | None = None,
+    case: "Case",
     accesses: "Accesses | None" = None,
 ) -> tuple[Run, Run]:
-    """The image's copy and gcc's, each run from memory on a case's
+    """The image's copy and gcc's, each run from a case's memory on its
     arguments, a variable list's bytes after the declared ones, gcc's
     given the C's twins of the image's objects; UNDECLARED after them
     but at the stack's edge.  In a console session, given as its lines
     and its task's two copies, the image's and gcc's, each then runs its
     own copy of the task (console_task_run).  Given accesses, each run's
     RAM accesses are its copy's (record_accesses)."""
+    values, memory, listed, session = case.values, case.memory, case.listed, case.session
     after = b"" if m.stack_edge else UNDECLARED
     if accesses is not None:
         accesses.copy = 0
@@ -5486,6 +5484,152 @@ def both_runs(
     return original, gcc
 
 
+@dataclass
+class Case:
+    """A case set up on the machine (set_up_case), to run in both copies:
+    its description, its arguments' bytes, the memory it starts from, a
+    variable list's bytes and a console session (both_runs)."""
+
+    description: str
+    values: list[bytes]
+    memory: dict[int, bytes]
+    listed: bytes = b""
+    session: tuple[tuple[bytes, ...], int, int] | None = None
+
+
+def set_up_case(
+    m: Machine,
+    types: Types,
+    function: Function,
+    context: Context,
+    states: States,
+    drawn: list[Drawn],
+    key: str,
+    ordinal: int,
+    planned: tuple[str, int, dict],
+) -> Case:
+    """Sets up a function's planned case (cases), its ordinal'th, on the
+    machine, its States, drawn by key, into drawn: the machine keeps
+    what a run of it needs until the next."""
+    linked_symbols = context.linked_symbols
+    description, case, values_given = planned
+    in_task = function.name in context.in_task or function.name in context.both_modes and ordinal % 2 == 0
+    m.starting_status = TASK_STATUS if in_task else SUPERVISOR
+    values_given = dict(values_given)
+    listed = values_given.pop(VARIADIC, b"")
+    line = values_given.pop(SCPI_LINE, None)
+    console = values_given.pop(CONSOLE_SESSION, None)
+    session = None
+    if console is not None:
+        task = CONSOLE_SESSIONS[function.name]
+        session = (CONSOLE_LINES[console], linked_symbols[IMAGE_PREFIX + task], linked_symbols[task])
+    step = values_given.pop(TREE_STEP, None)
+    status = values_given.pop(STARTING_STATUS, None)
+    if status is not None:
+        m.starting_status = status
+    presets = values_given.pop(PRESETS, {})
+    flash = values_given.pop(FLASH, None)
+    if m.flash is not None:
+        m.flash.start = m.flash.image if flash is None else flash(m.flash.image)
+    m.stack_edge = values_given.pop(STACK_EDGE, False)
+    registers = values_given.pop(CALLERS_REGISTERS, {})
+    input_port = values_given.pop(INPUT_PORT, None)
+    m.failing_services = frozenset(values_given.pop(FAILING_SERVICES, ()))
+    m.device_presets = {}
+    # an interrupt, a preset or a region whose target the image's C
+    # does not have (probeable) is left out
+    m.interrupts = [
+        (interrupt, context.located[interrupt.watch][0] if isinstance(interrupt.watch, str) else interrupt.watch)
+        for interrupt in values_given.pop(INTERRUPTS, ())
+        if not isinstance(interrupt.watch, str) or interrupt.watch in context.located
+    ]
+    drawn[:] = [draw(states, context.located, key, description)]
+    drawn[0].results.update(values_given.pop(HOOK_RESULTS, {}))
+    for routine, leaves in values_given.pop(HOOK_LEAVES, {}).items():
+        drawn[0].leaves[routine] = {
+            context.located[target][0]: preset_bytes(value, context.located[target][1])
+            for target, value in leaves.items()
+            if target in context.located
+        }
+    m.ident_fails = case in context.ident_fails.get(function.name, ())
+    m.frame_fill = None
+    devices = values_given.pop(DEVICES, None)
+    records = values_given.pop(RECORDS, {})
+    fresh_ram(m, case)
+    if devices is not None:
+        m.device_case = devices
+    m.eeprom = eeprom_records(context.located, records)
+    establish(m, function, context, case)
+    if line is not None:
+        values_given = {**scpi_session(m, function, linked_symbols, line), **values_given}
+    if function.name in TASK_STACKS:
+        task_stacks(m, context.located, case)
+    for address, contents in drawn[0].presets.items():
+        m.machine.poke_bytes(address, contents)
+    for target, value in presets.items():
+        if target not in context.located:
+            continue
+        address, size = context.located[target]
+        if callable(value):
+            value = value(m, types)
+        elif isinstance(value, str):
+            value = context.linked_symbols[IMAGE_PREFIX + value]
+        m.machine.poke_bytes(address, preset_bytes(value, size))
+        if is_device(address):
+            m.device_presets[address] = preset_bytes(value, size)
+    target = None if step is None else tree_steps(m)[step]
+    values = arguments(m, types, function.parameters, case, function.names, function.name, target, key)
+    for position, count in context.in_range.get(function.name, {}).items():
+        values[position] = given(m, types, function.parameters[position], case % count)
+    for position, value in values_given.items():
+        values[position] = given(m, types, function.parameters[position], value)
+    m.starting_registers = {name: value(m) if callable(value) else value for name, value in registers.items()}
+    if input_port is not None:
+        give_input_port(m, function, values, input_port(m))
+    if function.name in JUMP_FUNCTIONS:
+        untraced_jump(m, struct.unpack(">I", values[0])[0])
+    return Case(description, values, snapshot(m), listed, session)
+
+
+def run_differences(
+    m: Machine, types: Types, function: Function, context: Context, description: str, original: Run, gcc: Run
+) -> list[str]:
+    """What differs between a case's two runs that ended alike, its
+    StackDepths going to the context."""
+    differences = []
+    wanted, got = result(function, types, original), result(function, types, gcc)
+    if (
+        wanted != got
+        and not same_text(m, function, wanted, got)
+        and not same_object(m, function, types, wanted, got)
+    ):
+        differences.append(f"result {got:x}, image's {wanted:x}")
+    if original.status & SYSTEM_BYTE != gcc.status & SYSTEM_BYTE:
+        differences.append(f"status register {gcc.status:04x}, image's {original.status:04x}")
+    if (
+        function.condition_codes
+        and original.ended is None
+        and gcc.ended is None
+        and original.status & CONDITION_CODES != gcc.status & CONDITION_CODES
+    ):
+        differences.append(
+            f"condition codes {gcc.status & CONDITION_CODES:02x}, "
+            f"image's {original.status & CONDITION_CODES:02x}"
+        )
+    registers_differ = registers_difference(m, original, gcc, function.preserves)
+    if registers_differ:
+        differences.append(registers_differ)
+    differences += ram_differences(m, original, gcc)
+    differences += effects_differences(original, gcc, ("image", "gcc"))
+    differences += calls_differences(m, original, gcc)
+    depths = stack_depths(function.name, description, original, gcc)
+    context.depths += depths
+    stack_differs = stack_difference(depths)
+    if stack_differs:
+        differences.append(stack_differs)
+    return differences
+
+
 def check_cases(
     m: Machine,
     types: Types,
@@ -5498,156 +5642,46 @@ def check_cases(
 ):
     """check's cases, with its hooks in place, each drawing its States
     into drawn."""
-    linked_symbols = context.linked_symbols
-    planned = cases(m, function, linked_symbols, context.given_cases, states)
     key = draw_key(context, image)
-    for ordinal, (description, case, values_given), poisoned in (
-        (ordinal, planned_case, poisoned)
-        for ordinal, planned_case in enumerate(planned)
+    for ordinal, planned, poisoned in (
+        (ordinal, planned, poisoned)
+        for ordinal, planned in enumerate(cases(m, function, context.linked_symbols, context.given_cases, states))
         for poisoned in (False, True)
     ):
-        in_task = function.name in context.in_task or function.name in context.both_modes and ordinal % 2 == 0
-        m.starting_status = TASK_STATUS if in_task else SUPERVISOR
-        values_given = dict(values_given)
-        listed = values_given.pop(VARIADIC, b"")
-        line = values_given.pop(SCPI_LINE, None)
-        console = values_given.pop(CONSOLE_SESSION, None)
-        session = None
-        if console is not None:
-            task = CONSOLE_SESSIONS[function.name]
-            session = (CONSOLE_LINES[console], linked_symbols[IMAGE_PREFIX + task], linked_symbols[task])
-        step = values_given.pop(TREE_STEP, None)
-        status = values_given.pop(STARTING_STATUS, None)
-        if status is not None:
-            m.starting_status = status
-        presets = values_given.pop(PRESETS, {})
-        flash = values_given.pop(FLASH, None)
-        if m.flash is not None:
-            m.flash.start = m.flash.image if flash is None else flash(m.flash.image)
-        m.stack_edge = values_given.pop(STACK_EDGE, False)
-        registers = values_given.pop(CALLERS_REGISTERS, {})
-        input_port = values_given.pop(INPUT_PORT, None)
-        m.failing_services = frozenset(values_given.pop(FAILING_SERVICES, ()))
-        m.device_presets = {}
-        # an interrupt, a preset or a region whose target the image's C
-        # does not have (probeable) is left out
-        m.interrupts = [
-            (interrupt, context.located[interrupt.watch][0] if isinstance(interrupt.watch, str) else interrupt.watch)
-            for interrupt in values_given.pop(INTERRUPTS, ())
-            if not isinstance(interrupt.watch, str) or interrupt.watch in context.located
-        ]
-        drawn[:] = [draw(states, context.located, key, description)]
-        drawn[0].results.update(values_given.pop(HOOK_RESULTS, {}))
-        for routine, leaves in values_given.pop(HOOK_LEAVES, {}).items():
-            drawn[0].leaves[routine] = {
-                context.located[target][0]: preset_bytes(value, context.located[target][1])
-                for target, value in leaves.items()
-                if target in context.located
-            }
-        m.ident_fails = case in context.ident_fails.get(function.name, ())
-        m.frame_fill = None
-        devices = values_given.pop(DEVICES, None)
-        records = values_given.pop(RECORDS, {})
-        fresh_ram(m, case)
-        if devices is not None:
-            m.device_case = devices
-        m.eeprom = eeprom_records(context.located, records)
-        establish(m, function, context, case)
-        if line is not None:
-            values_given = {**scpi_session(m, function, linked_symbols, line), **values_given}
-        if function.name in TASK_STACKS:
-            task_stacks(m, context.located, case)
-        for address, contents in drawn[0].presets.items():
-            m.machine.poke_bytes(address, contents)
-        for target, value in presets.items():
-            if target not in context.located:
-                continue
-            address, size = context.located[target]
-            if callable(value):
-                value = value(m, types)
-            elif isinstance(value, str):
-                value = context.linked_symbols[IMAGE_PREFIX + value]
-            m.machine.poke_bytes(address, preset_bytes(value, size))
-            if is_device(address):
-                m.device_presets[address] = preset_bytes(value, size)
-        target = None if step is None else tree_steps(m)[step]
-        values = arguments(m, types, function.parameters, case, function.names, function.name, target, key)
-        for position, count in context.in_range.get(function.name, {}).items():
-            values[position] = given(m, types, function.parameters[position], case % count)
-        for position, value in values_given.items():
-            values[position] = given(m, types, function.parameters[position], value)
-        m.starting_registers = {name: value(m) if callable(value) else value for name, value in registers.items()}
-        if input_port is not None:
-            give_input_port(m, function, values, input_port(m))
-        if function.name in JUMP_FUNCTIONS:
-            untraced_jump(m, struct.unpack(">I", values[0])[0])
+        case = set_up_case(m, types, function, context, states, drawn, key, ordinal, planned)
         if not poisoned:
             # the RAM the case's runs read and wrote, each copy's
             accesses = Accesses()
         elif not poison(m, accesses):
             continue
-        memory = snapshot(m)
+        else:
+            case.memory = snapshot(m)
+            case.description += POISONED
 
         recording = not poisoned
         if recording:
             record_accesses(m, accesses)
-        original, gcc = both_runs(
-            m, types, function, image, rebuilt, values, memory, listed, session, accesses if recording else None
-        )
+        original, gcc = both_runs(m, types, function, image, rebuilt, case, accesses if recording else None)
         privileged = f"trap {PRIVILEGE_VIOLATION}"
         if original.stopped == gcc.stopped == privileged and m.starting_status != SUPERVISOR:
             starting_status, m.starting_status = m.starting_status, SUPERVISOR
-            original, gcc = both_runs(
-                m, types, function, image, rebuilt, values, memory, listed, session, accesses if recording else None
-            )
+            original, gcc = both_runs(m, types, function, image, rebuilt, case, accesses if recording else None)
             m.starting_status = starting_status
         if recording:
             for coverage in accesses.coverages:
                 m.machine.remove_coverage(coverage)
-        description += POISONED if poisoned else ""
 
         stopped = stopped_outcome(original, gcc, ("image", "gcc"))
         # a case both copies stop alike compares its paths up to there
         if original.trace is not None and (not stopped or skipped((stopped,))):
             record_path(
-                context.paths[function.name], description, original, gcc,
+                context.paths[function.name], case.description, original, gcc,
                 image - context.traced[function.name].address,
             )
         if stopped:
-            yield description, (stopped,)
+            yield case.description, (stopped,)
             continue
-        differences = []
-        wanted, got = result(function, types, original), result(function, types, gcc)
-        if (
-            wanted != got
-            and not same_text(m, function, wanted, got)
-            and not same_object(m, function, types, wanted, got)
-        ):
-            differences.append(f"result {got:x}, image's {wanted:x}")
-        if original.status & SYSTEM_BYTE != gcc.status & SYSTEM_BYTE:
-            differences.append(f"status register {gcc.status:04x}, image's {original.status:04x}")
-        if (
-            function.condition_codes
-            and original.ended is None
-            and gcc.ended is None
-            and original.status & CONDITION_CODES != gcc.status & CONDITION_CODES
-        ):
-            differences.append(
-                f"condition codes {gcc.status & CONDITION_CODES:02x}, "
-                f"image's {original.status & CONDITION_CODES:02x}"
-            )
-        registers_differ = registers_difference(m, original, gcc, function.preserves)
-        if registers_differ:
-            differences.append(registers_differ)
-        differences += ram_differences(m, original, gcc)
-        differences += effects_differences(original, gcc, ("image", "gcc"))
-        differences += calls_differences(m, original, gcc)
-        depths = stack_depths(function.name, description, original, gcc)
-        context.depths += depths
-        stack_differs = stack_difference(depths)
-        if stack_differs:
-            differences.append(stack_differs)
-        yield description, tuple(differences)
+        yield case.description, tuple(run_differences(m, types, function, context, case.description, original, gcc))
 
 
 # The first case run again with bytes of RAM poisoned, set to

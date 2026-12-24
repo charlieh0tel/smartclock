@@ -908,6 +908,22 @@ SIGN_WIDTHS = [0, 1, 4, 5, 8, 11, 12, 16, 17, 24, 31, 32, 33, 255]
 READ_ERRORS = [0, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0xFF]
 
 
+# gps_receive's second ID letter, in the state that takes it, for an ID
+# oncore_messages does not hold, @@Zz, after the "@@Z" framed: counted an
+# unknown response (0x522e0) and the state kept.
+GPS_RESPONSE_BUFFER_Z3817A = 0x101428
+GPS_RECEIVE_ID_SECOND = 3
+GPS_RECEIVE_CASES_Z3817A = [
+    {PRESETS: {
+        "gps_receive_state": GPS_RECEIVE_ID_SECOND,
+        "gps_response_buffer[2]": ord("Z"),
+        "gps_response_cursor": GPS_RESPONSE_BUFFER_Z3817A + 3,
+        "duarta_ring.data[0]": ord("z"),
+        "duarta_ring.write": 1,
+    }}
+]
+
+
 def console_port_read_line_cases(line: str, read_errors: str) -> list[dict]:
     """console_port_read's cases, or its installer copy's, the line's next
     and end lvalues named from line, each of READ_ERRORS in the console
@@ -4762,6 +4778,7 @@ IMAGE_GIVEN_CASES = {
     "z3817a-3752": {
         "console_port_read": [{PRESETS: {"sci_scpi_input_next": 2, "sci_scpi_input_end": 1}}],
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
+        "gps_receive": GPS_RECEIVE_CASES_Z3817A,
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3817A),
         "selftest_run": SELFTEST_GPS_CASES,
         "finish_scpi_cmd": time_offset_finish_cases(0x44CDA),

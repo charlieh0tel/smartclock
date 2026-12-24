@@ -109,7 +109,8 @@ void gps_receive_expect(uint8_t c, uint8_t expected) {
 
 /* Reads the bytes the engine has sent, framing a message from its @@
  * into gps_response_buffer, until none is left or a message is complete;
- * the framing state (0x521f8). */
+ * the framing state.  An ID gps_response_lookup does not find is counted
+ * an unknown response (0x522e0; 0x521f8). */
 gps_framing_state gps_receive(void) {
   /* A message's bytes besides those its body counts down: "@@", the ID,
    * and CR LF. */
@@ -145,6 +146,8 @@ gps_framing_state gps_receive(void) {
                   (uint16_t*)&gps_response_length, &gps_response_index) != 0) {
             gps_response_remaining = gps_response_length - FRAMING_BYTES;
             gps_receive_state++;
+          } else {
+            gps_counts.unknown_response++;
           }
         }
         break;
@@ -175,8 +178,8 @@ gps_framing_state gps_receive(void) {
 }
 
 /* A response's index in oncore_messages by its ID, and its length;
- * 0 for an ID not there, which gps_response_decode counts, where the
- * 58503A's counts it here (0x5216a). */
+ * 0 for an ID not there, which gps_receive and gps_response_decode
+ * count, where the 58503A's counts it here (0x5216a). */
 uint32_t gps_response_lookup(char first, char second, int16_t* length,
                              gps_request_code_word* index) {
   static const int16_t COUNT =

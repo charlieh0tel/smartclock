@@ -55,8 +55,9 @@ NAMES_HEADER = """\
 # by tools/firmware/seed_names.py's rules, which the head of
 # third_party/firmware/analysis/z3801a-3543/names.tsv gives, with the
 # columns.  A carried row's note ends in how it was matched: identical and
-# relocated are the same code; changed is the nearest, not reviewed unless
-# the image's page says so.  A note's addresses are the Z3801A's unless it
+# relocated are the same code; changed is the nearest, each reviewed beside
+# the Z3801A's.  build.py's CORRECTIONS and DROPPED_FUNCTIONS are the
+# pairings that review put right.  A note's addresses are the Z3801A's unless it
 # says otherwise.  A row whose note says "row added by hand for the Z3809A
 # prototype ITAL_R_06" is kept as it is.
 #
@@ -65,6 +66,36 @@ NAMES_HEADER = """\
 STATUSES = ('identical', 'relocated', 'changed', 'missing', 'new')
 # the login name in a source's stamp, which no file here gives
 STAMP_LOGIN = re.compile(r'(\d\d:\d\d:\d\d) \w+ (Exp)')
+PAGE = 'docs/firmware/z3809a.md'
+# image_diff.py's pairings that reading them corrects, base function's
+# (region, address) to this image's address and why
+CORRECTIONS = {
+    ('primary', 0x11152): (0x11152, "%s: datetime_compare's calls (0x114d0, 0x114de), where the 3543's calls it; "
+                                    "hms_to_seconds is the same code, before it, left out" % PAGE),
+    ('primary', 0x15082): (0x15020, '%s: after kernel_reclaim_segment and before kernel_create_x, as in the 3543; '
+                                    "0x15082 is another routine's end" % PAGE),
+    ('primary', 0x31c2a): (0x31570, '%s: the first of the two, as in the 3543, whose descriptors name it' % PAGE),
+    ('primary', 0x31c32): (0x31578, '%s: the second of the two, as in the 3543, whose descriptors name it' % PAGE),
+}
+# matches that are another routine's last instructions, or part of one:
+# the function's own counterpart is left out, or not found
+DROPPED_FUNCTIONS = {
+    ('primary', 0x1111e): 0x11152,  # time_to_seconds, the same code
+    ('primary', 0x42b44): 0x42acc,  # get_ffom's rts
+    ('primary', 0x42b46): 0x42a8e,  # kenneth_predicted_get's rts
+    ('primary', 0x4b3de): 0x47a4e,  # inside leap_second_begins
+    ('primary', 0x45ba6): 0x4564a,  # time_zone_changed's rts
+    ('primary', 0x45cc6): 0x458aa,  # holdover_waiting_reason's rts
+    ('primary', 0x45cc8): 0x45906,  # input_capture_2_enable's rts
+}
+# GPS script steps placed by 8 bytes that are not in the scripts, or whose
+# first word, a message's or a step's number, is another's in this image
+DROPPED_LABELS = {'gps_step_Cj_set': 0x4c61c, 'gps_step_pps_check_0': 0x2f2b0, 'gps_step_Cf_set': 0x4f83c,
+                  'gps_step_Cg_set_0': 0x4f8cc, 'gps_step_average_reset': 0x4f994}
+# a structure's or an enum's definition, and where in the tree the header of them goes
+RECORD = re.compile(r'^typedef (?:struct|enum __attribute__\(\(packed\)\)) (\w+) \{\n.*?^\} \1;', re.M | re.S)
+INCLUDE = re.compile(r'^#include "(\.\./\.\./common/types/\w+\.h)"$', re.M)
+TYPES = 'types/%s/types/smartclock.h' % NAME
 TOOL_PYTHON = [sys.executable, '-I']
 
 
@@ -90,6 +121,24 @@ def stage(tree, analysis):
         link(FIRMWARE / 'analysis' / image, tree / 'third_party/firmware/analysis' / image)
     link(analysis, tree / 'third_party/firmware/analysis' / NAME)
     link(analysis / 'pforth.txt', tree / 'docs/firmware/pforth' / (NAME + '.txt'))
+
+
+def types(tree):
+    """The Z3801A 3543's smartclock.h with types/records.h's definitions in
+    the place of its own, its layouts checked."""
+    source = FIRMWARE / 'rewritten' / BASE / 'types/smartclock.h'
+    # its includes put in, some of the definitions being in them
+    header = INCLUDE.sub(lambda m: (source.parent / m.group(1)).read_text(), source.read_text())
+    for record in RECORD.finditer((HERE / 'types/records.h').read_text()):
+        old = [m for m in RECORD.finditer(header) if m.group(1) == record.group(1)]
+        if len(old) != 1:
+            sys.exit('build.py: %d definitions of %s in the base\'s header' % (len(old), record.group(1)))
+        header = header[:old[0].start()] + record.group(0) + header[old[0].end():]
+    path = tree / TYPES
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(header)
+    subprocess.run(['m68k-linux-gnu-gcc', '-fsyntax-only', '-DSMARTCLOCK_H="%s"' % path,
+                    HERE / 'types/check-layout.c'], check=True)
 
 
 def tables(cli, analysis):
@@ -187,7 +236,9 @@ def seed(tree, analysis, work):
     hand_rows."""
     seed_names.FIRMWARE = tree / 'third_party/firmware'
     seed_names.IMAGE_NAMES[NAME] = ('Z3809A prototype', 'ITAL_R_06')
-    port = seed_names.Port(folder=NAME, base_folder=BASE)
+    port = seed_names.Port(folder=NAME, base_folder=BASE, corrections=CORRECTIONS,
+                           confirmed=frozenset(CORRECTIONS), dropped_functions=DROPPED_FUNCTIONS,
+                           dropped=DROPPED_LABELS)
     ranges, entries = left_out(analysis)
     (analysis / 'names.tsv').write_text('\n'.join(hand_rows(analysis, entries, port.hand)) + '\n')
     # the handlers less the status screen's, for the pairing by path
@@ -216,7 +267,7 @@ def export(ghidra, tree, work):
     (project / NAME).mkdir(parents=True)
     words = [w for w in ghidra_export.arguments(ghidra, project / NAME, NAME, parameters)
              if not w.startswith('rewritten=')]
-    words = [w.replace('rewritten/' + NAME + '/types/', 'rewritten/' + BASE + '/types/') for w in words]
+    words = [w.replace('third_party/firmware/rewritten/%s/types/smartclock.h' % NAME, TYPES) for w in words]
     (tree / 'third_party/firmware/decompiled' / NAME).mkdir(parents=True, exist_ok=True)
     log = project / (NAME + '.log')
     with log.open('w') as out:
@@ -246,6 +297,7 @@ def main():
         shutil.copy(FIRMWARE / 'analysis' / BASE / 'results.tsv', analysis)
     tree = work / 'tree'
     stage(tree, analysis)
+    types(tree)
     tables(arguments.cli.resolve(), analysis)
     words = [line for line in (analysis / 'pforth.txt').read_text().splitlines(True)
              if line.split()[2] != SKIPPED_WORD_ADDRESS]
@@ -255,6 +307,7 @@ def main():
     run([*TOOL_PYTHON, HERE / 'map.py', '--cli', arguments.cli.resolve(), '--masked',
          tree / 'third_party/firmware/images' / (NAME + '.bin'), '--names', analysis / 'names.tsv'],
         analysis / 'map.tsv')
+    run([*TOOL_PYTHON, HERE / 'settings.py', '--names', analysis / 'names.tsv'], analysis / 'settings.tsv')
     if arguments.relatives:
         relatives(analysis, tree, work)
     if arguments.check:

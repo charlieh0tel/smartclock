@@ -162,10 +162,11 @@ bool visible_satellites(uint8_t* count, uint32_t* set) {
   return true;
 }
 
-/* Whether the position may be set: neither held nor being surveyed
- * (0x55362). */
+/* Whether the position may be set: neither held nor fixed yet since
+ * gps.fix_seen was last cleared, which it tests (0x5536a) where the other
+ * images test gps.surveying, the byte after (0x55362). */
 bool position_settable(void) {
-  return gps.position_hold == 0 && gps.surveying == 0;
+  return gps.position_hold == 0 && gps.fix_seen == 0;
 }
 
 /* Whether a survey of finite duration is running, without position

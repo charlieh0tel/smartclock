@@ -409,8 +409,7 @@ uint32_t log_page_write(uint8_t page, log_page* source) {
   }
   source->write_count = stored->write_count + 1;
   source->checksum = log_page_checksum(source);
-  if ((uint8_t)eeprom_write((char*)stored, (char*)source, sizeof *source) ==
-      0) {
+  if (!eeprom_write((char*)stored, (char*)source, sizeof *source)) {
     return LOG_PAGE_WRITE_FAILED;
   }
   return 0;
@@ -588,10 +587,10 @@ log_entry* log_page_free_entry(log_page* page) {
 
 /* Writes the page being filled, and copies it to log_page_buffer when that
  * holds the same page. */
-uint8_t log_flush(void) {
+uint32_t log_flush(void) {
   log_write_page_open = 0;
   if (log_page_number == log_write_page_number) {
     memcpy(&log_page_buffer, &log_write_page, sizeof log_page_buffer);
   }
-  return log_page_write(log_write_page_number, &log_write_page);
+  return (uint8_t)log_page_write(log_write_page_number, &log_write_page);
 }

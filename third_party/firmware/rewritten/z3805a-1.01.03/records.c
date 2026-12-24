@@ -140,8 +140,8 @@ bool save_parameter_record(void) {
   record.sci_xon_xoff = sci_settings.xon_xoff;
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  return (uint8_t)eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                               sizeof record) != 0;
+  return eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                      sizeof record);
 }
 
 /* Reads DUART channel B's settings from the parameter record and takes
@@ -274,7 +274,7 @@ uint8_t identification_record_read(void) {
 
 /* Writes the model, serial and suffix to the identification record when
  * they differ from it; 1 when it holds them (0x34e76). */
-uint32_t identification_record_write(void) {
+bool identification_record_write(void) {
   if (strncmp(eeprom_identification_record.model, idn_model,
               sizeof idn_model) == 0 &&
       strncmp(eeprom_identification_record.serial, idn_serial,
@@ -282,7 +282,7 @@ uint32_t identification_record_write(void) {
       strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
               sizeof eeprom_identification_record.tag) == 0 &&
       eeprom_identification_record.suffix == idn_suffix) {
-    return 1;
+    return true;
   }
 
   identification_record record;
@@ -348,7 +348,7 @@ void efc_calibration_limits(void) {
  * the EFC calibration, its a only while given, and the oscillator type
  * to the calibration block when the block differs from them; 1 when the
  * block holds them (0x32690). */
-uint32_t save_calibration_block(void) {
+bool save_calibration_block(void) {
   calibration_block block;
 
   memset(&block, RECORDS_ERASED, sizeof block);
@@ -366,10 +366,10 @@ uint32_t save_calibration_block(void) {
   block.oscillator = oscillator_type;
   block.checksum = record_checksum(&block, sizeof block);
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
-    return 1;
+    return true;
   }
-  return (uint8_t)eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
-                               sizeof block) != 0;
+  return eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+                      sizeof block);
 }
 
 /* Reads the time offset, both TCs, the second 0 while erased, the 1PPS

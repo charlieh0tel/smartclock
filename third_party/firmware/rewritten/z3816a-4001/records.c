@@ -23,7 +23,7 @@ static calibration_block* const RECORDS_CALIBRATION_BLOCK =
  * to the calibration block when the block differs from it, a memory
  * error for the source when the write fails; the index is not read; 1
  * when the block holds them (0x404be). */
-uint32_t save_calibration_block(int32_t index, int32_t source) {
+bool save_calibration_block(int32_t index, int32_t source) {
   calibration_block block;
 
   (void)index;
@@ -33,12 +33,12 @@ uint32_t save_calibration_block(int32_t index, int32_t source) {
   block.field_0a = (int16_t)pps_cable_delay_offset;
   block.checksum = record_checksum(&block, sizeof block);
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0 ||
-      (uint8_t)eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
-                            sizeof block) != 0) {
-    return 1;
+      eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+                   sizeof block)) {
+    return true;
   }
   status_report_from(STATUS_MEMORY_ERROR, (request_source)source);
-  return 0;
+  return false;
 }
 
 /* Writes the SCI's settings to the parameter record, in channel B's
@@ -61,8 +61,8 @@ bool save_parameter_record(request_source source) {
   record.sci_xon_xoff = sci_settings.xon_xoff;
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  if ((uint8_t)eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                            sizeof record) != 0) {
+  if (eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                   sizeof record)) {
     return true;
   }
   status_report_from(STATUS_MEMORY_ERROR, source);
@@ -142,7 +142,7 @@ uint8_t identification_record_read(void) {
 
 /* Writes the model, serial and suffix to the identification record when
  * they differ from it; 1 when it holds them (0x427f2). */
-uint32_t identification_record_write(void) {
+bool identification_record_write(void) {
   if (strncmp(eeprom_identification_record.model, idn_model,
               sizeof idn_model) == 0 &&
       strncmp(eeprom_identification_record.serial, idn_serial,
@@ -150,7 +150,7 @@ uint32_t identification_record_write(void) {
       strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
               sizeof eeprom_identification_record.tag) == 0 &&
       eeprom_identification_record.suffix == idn_suffix) {
-    return 1;
+    return true;
   }
 
   identification_record record;

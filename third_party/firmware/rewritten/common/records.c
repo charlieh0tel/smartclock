@@ -13,7 +13,7 @@ uint16_t record_checksum(void* record, uint16_t length) {
 
 /* Writes lifetime to the lifetime record when it differs; 1 when the
  * record holds it. */
-uint32_t lifetime_record_write(void) {
+bool lifetime_record_write(void) {
   lifetime_record record;
 
   memset(&record, RECORDS_ERASED, sizeof record);
@@ -22,7 +22,7 @@ uint32_t lifetime_record_write(void) {
   record.efc = lifetime.efc;
   record.checksum = record_checksum(&record, sizeof record);
   if (memcmp(&record, &eeprom_lifetime_record, sizeof record) == 0) {
-    return 1;
+    return true;
   }
   return eeprom_write((char*)&eeprom_lifetime_record, (char*)&record,
                       sizeof record);

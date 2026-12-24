@@ -10,9 +10,9 @@ static const char SCREEN_ZERO_DIGIT = '0';
 
 /* The satellite's bit of a set, GPS prn - 1 of a long, a pseudolite's
  * prn - 0x21: 1 if it is set, 0 if not or for 0. */
-int32_t satellite_in_set(satellite_kind kind, uint8_t id, uint32_t mask) {
+bool satellite_in_set(satellite_kind kind, uint8_t id, uint32_t mask) {
   if (id == 0) {
-    return 0;
+    return false;
   }
   if (kind == SATELLITE_PSEUDOLITE) {
     id -= GPS_LAST_SATELLITE;

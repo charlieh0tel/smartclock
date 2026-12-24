@@ -166,11 +166,11 @@ log_entry* log_page_free_entry(log_page* page) {
 /* Writes the page being filled, and copies it to log_page_buffer when that
  * holds the same page (0x42a0c).  The other images' also clears
  * log_write_page_open, which this image does not keep. */
-uint8_t log_flush(void) {
+uint32_t log_flush(void) {
   if (log_page_number == log_write_page_number) {
     memcpy(&log_page_buffer, &log_write_page, sizeof log_page_buffer);
   }
-  return log_page_write(log_write_page_number, &log_write_page);
+  return (uint8_t)log_page_write(log_write_page_number, &log_write_page);
 }
 
 /* Creates log_mutex and finds the ring's ends (0x4234a).  The page to
@@ -516,8 +516,7 @@ uint32_t log_page_write(uint8_t page, log_page* source) {
   }
   source->write_count = stored->write_count + 1;
   source->checksum = log_page_checksum(source);
-  if ((uint8_t)eeprom_write((char*)stored, (char*)source, sizeof *source) ==
-      0) {
+  if (!eeprom_write((char*)stored, (char*)source, sizeof *source)) {
     return LOG_PAGE_WRITE_FAILED;
   }
   return 0;

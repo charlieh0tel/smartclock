@@ -265,3 +265,138 @@ bool visible_satellites(uint8_t* count, uint32_t* set) {
   }
   return true;
 }
+
+/* Logs an event by its code, and returns log_write's result, or 0xfd for a
+ * code it has no text for.  It has 20 where the 3543 has 27: none for an
+ * external reference, nor the 3543's four that say what of the GPS started
+ * holdover (0x30292). */
+uint32_t log_event(int8_t code) {
+  static const uint8_t LOG_EVENT_UNKNOWN = 0xfd;
+  static const char* const EVENTS[] = {
+      "Log cleared",
+      "Power on",
+      "Re-boot",
+      "Survey mode started",
+      "Position hold mode started",
+      "GPS lock started",
+      "Holdover started, manual",
+      "Holdover started, GPS",
+      "Holdover started, HW error",
+      "Holdover started, TI error",
+      "Holdover started, TI limit exceeded",
+      "Holdover started, temporary",
+      "Holdover started, selecting 1PPS",
+      "Holdover started",
+      "Output specifications exceeded",
+      "Hardware failure",
+      "Self-test failed",
+      "EEPROM save failed",
+      "Clk_do: out of event buffers",
+      "System preset",
+  };
+
+  if ((uint8_t)code >= sizeof EVENTS / sizeof EVENTS[0]) {
+    return LOG_EVENT_UNKNOWN;
+  }
+  return log_write(EVENTS[code]);
+}
+
+/* A supply the health monitor reports: its texts and its happenings. */
+typedef struct supply_report {
+  const char* log_text;
+  const char* out_text;
+  const char* within_text;
+  uint8_t out_happening;
+  uint8_t within_happening;
+} supply_report;
+
+static const supply_report SUPPLY_PLUS_15V = {
+    "15V is out of tolerance, value: %.2f",
+    "15V is out of tolerance, value: %.2f\r\n",
+    "15V is now within tolerance\r\n", 0x36, 0x37};
+static const supply_report SUPPLY_MINUS_15V = {
+    "-15V is out of tolerance, value: %.2f",
+    "-15V is out of tolerance, value: %.2f\r\n",
+    "-15V is now within tolerance\r\n", 0x38, 0x39};
+static const supply_report SUPPLY_5V = {
+    "5V is out of tolerance, value: %.2f",
+    "5V is out of tolerance, value: %.2f\r\n", "5V is now within tolerance\r\n",
+    0x3a, 0x3b};
+
+/* A float as a double, by the image's routine, from D0 to D0:D1
+ * (0x5c246). */
+static double double_of(float value) {
+  register union {
+    float in;
+    double out;
+  } both __asm__("d0");
+
+  both.in = value;
+  __asm__("jsr float_to_double" : "+d"(both) : : "a0", "a1", "cc", "memory");
+  return both.out;
+}
+
+/* Reports a supply once as it leaves its range and once as it returns. */
+static void supply_check(const supply_report* report, monitor_step step,
+                         float reading, float least, float most) {
+  /* The readings outside the range that count as leaving it. */
+  static const uint8_t LIMIT = 5;
+  adc_monitor* const monitor = &adc_monitors[step];
+
+  monitor_average_add(monitor, reading);
+  if (monitor_out_of_range(monitor, least, most, LIMIT)) {
+    if (!monitor->out_of_range) {
+      char text[80];
+      const double average = double_of(adc_average(step));
+
+      log_write(report->log_text, average);
+      debug_sprintf(text, report->out_text, average);
+      task_debug_message(text);
+      status_happening(report->out_happening);
+      monitor->out_of_range = 1;
+    }
+  } else if (monitor->out_of_range) {
+    task_debug_message(report->within_text);
+    status_happening(report->within_happening);
+    monitor->out_of_range = 0;
+  }
+}
+
+/* Takes the health monitor's next channel.  The double oven's is only
+ * averaged, where the 3543 reports it out of range too (0x22bb2). */
+void hmon_check_supplies(void) {
+  const monitor_step step = hmon_supply_step;
+
+  switch (step) {
+    case MONITOR_TEMPERATURE:
+      monitor_average_add(&adc_monitors[step], read_adc_temp());
+      break;
+    case MONITOR_DOUBLE_OVEN:
+      monitor_average_add(&adc_monitors[step], read_adc_doven());
+      break;
+    case MONITOR_PLUS_15V:
+      supply_check(&SUPPLY_PLUS_15V, step, read_adc_p15v(), 14.0f, 16.0f);
+      break;
+    case MONITOR_OSCILLATOR_CURRENT:
+      monitor_filter_add(&adc_monitors[step], read_adc_osc_curr());
+      break;
+    case MONITOR_5V:
+      supply_check(&SUPPLY_5V, step, read_adc_5v(), 4.5f, 5.5f);
+      break;
+    case MONITOR_OVEN:
+      monitor_average_add(&adc_monitors[step], read_adc_oven());
+      break;
+    case MONITOR_MINUS_15V:
+      supply_check(&SUPPLY_MINUS_15V, step, read_adc_m15v(), -16.0f, -14.0f);
+      break;
+    case MONITOR_ANTENNA_CURRENT:
+      monitor_average_add(&adc_monitors[step], read_adc_ant_curr());
+      break;
+    default:
+      break;
+  }
+  hmon_supply_step++;
+  if (hmon_supply_step >= MONITOR_STEPS) {
+    hmon_supply_step = 0;
+  }
+}

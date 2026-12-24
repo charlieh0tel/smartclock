@@ -8,8 +8,6 @@
 /* The registers of a port's status model these use. */
 enum { STATUS_REGISTER_BYTE = 0, STATUS_REGISTER_STANDARD_EVENT = 1 };
 
-/* The greatest *ESE or *SRE mask. */
-static const int32_t COMMON_MASK_MAXIMUM = 0xff;
 /* The status byte's request for service, bit 6. */
 static const uint8_t STATUS_BYTE_RQS = 0x40;
 /* scpi_action_STATus_PRESet's two actions, :PRESet and :PRESet:ALARm. */
@@ -66,8 +64,10 @@ int32_t scpi_set_common_CLS(void* parameters, void* response, scpi_call* call) {
  * another; the 3543 does it for any. */
 static void common_enable_set(int32_t index, const scpi_word_parameter* mask,
                               const scpi_call* call) {
+  const status_register_layout* layout = &status_register_layouts[index];
+
   if (scpi_console_port() == call->input &&
-      scpi_check_range(0, mask->value, COMMON_MASK_MAXIMUM,
+      scpi_check_range(layout->minimum, mask->value, layout->maximum,
                        scpi_input_source(call->input))) {
     pllc_request_c(scpi_param_STATus_ENABle, index, mask->value, 0,
                    scpi_input_source(call->input));

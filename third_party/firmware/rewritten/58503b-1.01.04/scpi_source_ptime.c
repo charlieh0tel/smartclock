@@ -46,8 +46,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_STATe(void* parameters,
                                                  scpi_call* call) {
   int16_t* state = response;
 
-  /* Sign-extended, as return_byte's char gives it (0x3e08a). */
-  *state = (int8_t)nv_settings.leap_pending;
+  *state = return_byte(nv_settings.leap_pending);
   return 0;
 }
 

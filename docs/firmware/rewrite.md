@@ -2933,6 +2933,19 @@ changed since the commit before it, `tools/fpga/` or a bitstream
 (`tools/ci/readings-needed BASE` decides, and holds their list), and a
 run by hand always.
 
+The 58501A and Z3809A prototypes are in none of the checks above; each
+has a job of its own, `prototype-58501a` and `prototype-z3809a`, for its
+own scripts' checks: `make check-58501a-prototype`
+([`58501a.md`](58501a.md), "The checks") and `make
+check-z3809a-prototype` ([`z3809a.md`](z3809a.md), "The checks").  On a
+pull request each runs only where anything it reads changed against
+the base, and on a push to `main` since the commit before it; a run by
+hand always runs both.  `tools/ci/prototype-needed PROTOTYPE BASE`
+decides, and holds the list: the prototype's folder and its images, the
+headers and the production images' tools it uses, the Makefile and
+`firmware.yml`, and for the Z3809A the images it is compared with and
+`smartclock-cli`.
+
 A further job, `emulator`, runs `make emulator` beside the others:
 smartclock-emu on mc683xx, its clippy and every test
 ([`emulator.md`](../emulator.md)); then `make emulator-slow`, the
@@ -2951,7 +2964,8 @@ parses the C with, and the FPGA checks' Icarus Verilog, Yosys and
 poppler-utils, from the archive and uv 0.13.2 through
 `astral-sh/setup-uv`, whose cache holds mc683xx 0.9.4, Capstone
 5.0.9 and PyYAML 6.0.3, each tool's inline dependencies, pinned in
-the scripts, keyed on `tools/firmware/*.py`.  26.04,
+the scripts, keyed on `tools/firmware/*.py` and the prototypes'
+scripts.  26.04,
 not 24.04, for gcc 15, the one the C is developed with; 24.04's gcc 13
 gives the same figures.  It did not until the C stopped depending on
 what gcc happened to do: the condition codes before an asm statement
@@ -2963,7 +2977,7 @@ that changes its code can change the figures.  clang-format is
 `clang-format-21`, named through `CLANG_FORMAT`: 19, 20 and 21 format
 the C alike, and 18 formats three of the files otherwise.  `checks`,
 the required check, passes only if `image-diff`, `common-gps-fields`,
-`other-checks`, the emulator's two jobs, every image's
+`other-checks`, the emulator's two jobs, each prototype's, every image's
 `report-decompiled` and every FPGA image's `readings` pass, each
 skipped only where its guard said so, as `readings` always is on a
 pull request.

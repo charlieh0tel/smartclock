@@ -404,6 +404,35 @@ check-z3809a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 	uv run -q tools/firmware/figures_z3809a.py --viewer $(XC3000_VIEWER)/html \
 		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
+# Each prototype's own checks (docs/firmware/58501a.md and z3809a.md,
+# "The checks"), the quick ones first: its tables and lists against its
+# image, and each routine of its hand-written C run beside the image's
+# own.  check-58501a-prototype runs PROTOTYPE_JOBS routines at once.
+# check-z3809a-prototype makes the prototype's analysis again in
+# PROTOTYPE_WORK, emptied first.  They need uv and the m68k-linux-gnu gcc
+# and binutils, and the Z3809A's cargo; none is part of ci, and
+# .github/workflows/firmware.yml runs them where what they read changed
+# (tools/ci/prototype-needed).
+PROTOTYPES := third_party/firmware/prototype
+PROTOTYPE_JOBS ?= 1
+PROTOTYPE_WORK = target/firmware/z3809a-prototype
+.PHONY: check-58501a-prototype check-z3809a-prototype
+check-58501a-prototype:
+	python3 -I $(PROTOTYPES)/58501a/tools/tables.py --check
+	python3 -I $(PROTOTYPES)/58501a/tools/differences.py --check
+	python3 -I $(PROTOTYPES)/58501a/tools/check_asm.py
+	uv run -q $(PROTOTYPES)/58501a/tools/check_c.py --jobs $(PROTOTYPE_JOBS)
+
+check-z3809a-prototype:
+	python3 -I $(PROTOTYPES)/z3809a/coverage.py
+	$(CARGO) build -q -p smartclock-cli
+	rm -rf $(PROTOTYPE_WORK)
+	mkdir -p $(PROTOTYPE_WORK)
+	uv run -q $(PROTOTYPES)/z3809a/build.py --cli $(CARGO_TARGET_DIR)/debug/smartclock-cli \
+		--work $(PROTOTYPE_WORK) --check
+	uv run -q $(PROTOTYPES)/z3809a/check_rewritten.py
+	uv run -q $(PROTOTYPES)/z3809a/check_modules.py
+
 fpga-designs:
 	tools/fpga/xact/build.sh
 

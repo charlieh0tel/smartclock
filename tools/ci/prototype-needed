@@ -1,0 +1,70 @@
+#!/bin/bash
+# Whether firmware.yml's job for a prototype, 58501a-prototype or
+# z3809a-prototype, needs to run: whether any file its make target,
+# check-PROTOTYPE-prototype, reads differs between BASE and the working
+# tree, as tools/ci/report-decompiled-needed decides for
+# report-decompiled, and with the same arguments, after the prototype,
+# and output.
+#
+#     tools/ci/prototype-needed 58501a|z3809a [BASE | --merge-base REF]
+#
+# .github/workflows/firmware.yml passes a pull request's base or a
+# push's before; a run by hand always runs the jobs
+# (docs/firmware/rewrite.md, "The checks in CI").
+set -euo pipefail
+
+prototype=${1:?names no prototype, 58501a or z3809a}
+shift
+
+# What both read: the prototype's own files, scripts and C; its image
+# and EEPROM; the headers its C includes, the Z3801A 3543's types and
+# the shared ones among them, which the exports name too; the
+# production images' tools its scripts import or run; the Makefile,
+# whose targets the jobs run; the workflow, which pins the toolchain and
+# uv; and this script and the decision it sources.
+INPUTS=(
+  "third_party/firmware/prototype/$prototype/"
+  "third_party/firmware/images/$prototype-prototype/"
+  third_party/firmware/include/
+  third_party/firmware/rewritten/common/
+  third_party/firmware/rewritten/z3801a-3543/
+  tools/firmware/
+  tools/documents.py
+  Makefile
+  .github/workflows/firmware.yml
+  tools/ci/prototype-needed
+  tools/ci/inputs-changed
+)
+
+case $prototype in
+  58501a) ;;
+  # The images it is seeded from and compared with, and smartclock-cli,
+  # which reads its tables, with what is built into it.
+  z3809a)
+    for image in z3801a-3543 z3805a-3543b; do
+      INPUTS+=(
+        "third_party/firmware/images/$image.bin"
+        "third_party/firmware/analysis/$image/"
+        "third_party/firmware/decompiled/$image/"
+      )
+    done
+    INPUTS+=(
+      crates/smartclock-cli/
+      crates/smartclock/
+      crates/smartclock-log/
+      Cargo.toml
+      Cargo.lock
+      rust-toolchain.toml
+      docs/firmware/loop-constants.json
+      docs/scpi/
+    )
+    ;;
+  *)
+    echo "$0: no prototype $prototype" >&2
+    exit 2
+    ;;
+esac
+
+JOB=$prototype-prototype
+# shellcheck source=inputs-changed
+source "$(dirname "${BASH_SOURCE[0]}")/inputs-changed"

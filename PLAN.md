@@ -1280,8 +1280,12 @@ project does not have.  Method, scope, figures and toolchain:
   check sharing `tools/firmware/figures_check.py` with the 58501A
   prototype's.  Its names, decompiled C and hand-written C are in
   `third_party/firmware/prototype/z3809a/`, made and checked by scripts
-  of its own that call the production images' tools.  The daemon's command table is not one of those tables:
-  it names a receiver the daemon is attached to, so the Z3809A
+  of its own that call the production images' tools.  Each prototype's
+  checks are one make target, `check-58501a-prototype` and
+  `check-z3809a-prototype`, and a CI job each, run on a push to `main`
+  too only where what they read changed (`tools/ci/prototype-needed`),
+  since a prototype's files seldom change.  The daemon's command table is
+  not one of those tables: it names a receiver the daemon is attached to, so the Z3809A
   prototype is named there, as its `*IDN?` gives it.
 - **A second image is ported by copying the first's work**, not by
   sharing it from the start: the 58503A's `rewritten/` and

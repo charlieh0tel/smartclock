@@ -102,22 +102,26 @@ int32_t gps_count_response(gps_request_result kind,
     default:
       break;
   }
-  if (request->sender == GPS_SENDER_COMMAND_MONITOR) {
-    command_monitor_result = kind;
-    error = 0;
-  } else if (request->sender == GPS_SENDER_STATUS_MONITOR) {
-    status_monitor_result = kind;
-    error = 0;
-  } else {
-    request->result = kind;
-    error = (uint8_t)psos_send_x(plla_exchange, request);
+  switch (request->sender) {
+    case GPS_SENDER_COMMAND_MONITOR:
+      command_monitor_result = kind;
+      error = 0;
+      break;
+    case GPS_SENDER_STATUS_MONITOR:
+      status_monitor_result = kind;
+      error = 0;
+      break;
+    default:
+      request->result = kind;
+      error = (uint8_t)psos_send_x(plla_exchange, request);
+      break;
   }
   if (error == 0) {
     gps_counts.sent++;
   } else {
     gps_counts.sent_errors++;
   }
-  return error == 0;
+  return error == 0 ? 1 : 0;
 }
 
 /* Decodes @@As's height and its type, the position hold position's
@@ -241,7 +245,8 @@ uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
 
 /* Decodes @@Bk, the position, status and data extension (0x4f842). */
 uint8_t* oncore_extension_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  return cursor;
 }
 
 /* Decodes @@Bn, the Time RAIM setup and status, and marks it arrived

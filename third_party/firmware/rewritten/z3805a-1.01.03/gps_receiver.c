@@ -5,13 +5,12 @@
  * Its comments' addresses are the Z3805A 1.01.03's, but where they name another
  * image.  Each keeps its generated prototype. */
 
-/* The external 1PPS reference's: its margin one less for 1, else none,
- * so always 0 (0x4cb9c). */
+/* The external 1PPS reference's, its margin at most 0, so always 0
+ * (0x4cb9c). */
 void ext_reference_hysteresis_set(int32_t hysteresis) {
-  gps_reference_record* reference = &gps.references[GPS_RECEIVER_ALTERNATE];
-
-  reference->hysteresis = hysteresis;
-  reference->hysteresis_margin = hysteresis == 1 ? hysteresis - 1 : 0;
+  gps.references[GPS_RECEIVER_ALTERNATE].hysteresis = hysteresis;
+  gps.references[GPS_RECEIVER_ALTERNATE].hysteresis_margin =
+      gps_receiver_margin(hysteresis, 0);
 }
 
 /* Whether the position may be set: neither held nor being surveyed
@@ -78,29 +77,23 @@ void gps_log_track_change(bool lost, char reason, uint32_t first,
 }
 
 /* The GPS reference's questionable hysteresis, in seconds, and its
- * margin: none for none, one less for 1 to 4, else 3 (0x4cb72), where
- * the 58503A's margin is at most 1. */
+ * margin, at most 3 (0x4cb72), where the 58503A's is at most 1. */
 void gps_reference_hysteresis_set(int32_t hysteresis) {
-  static const uint32_t MOST_SHORT = 4;
-  static const uint16_t LONG_MARGIN = 3;
-  gps_reference_record* reference = &gps.references[GPS_RECEIVER_ONCORE];
-
-  reference->hysteresis = hysteresis;
-  if (hysteresis == 0) {
-    reference->hysteresis_margin = 0;
-  } else if ((uint32_t)hysteresis - 1 < MOST_SHORT) {
-    reference->hysteresis_margin = hysteresis - 1;
-  } else {
-    reference->hysteresis_margin = LONG_MARGIN;
-  }
+  gps.references[GPS_RECEIVER_ONCORE].hysteresis = hysteresis;
+  gps.references[GPS_RECEIVER_ONCORE].hysteresis_margin =
+      gps_receiver_margin(hysteresis, 3);
 }
 
 /* Sets a reference, the GPS's or the external 1PPS's, to not tracking,
  * valid only as its override forces (0x4cb44). */
 void gps_reference_reset(bool external) {
-  gps_reference_record* reference = &gps.references[external];
+  gps_reference_record* reference =
+      !external ? &gps.references[GPS_RECEIVER_ONCORE]
+                : &gps.references[GPS_RECEIVER_ALTERNATE];
 
-  reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID;
+  reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID
+                         ? GPS_REFERENCE_VALID
+                         : GPS_REFERENCE_INVALID;
   reference->state = GPS_SYNC_NOT_TRACKING;
 }
 
@@ -163,22 +156,22 @@ bool visible_satellites(uint8_t* count, uint32_t* set) {
  * (0x520ac). */
 bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
                        uint8_t* pseudolite_set) {
-  uint32_t used = 0;
-  uint8_t pseudolites_used = 0;
-
   if (gps.status_received == GPS_STATUS_NONE) {
     return false;
   }
+  uint32_t used = 0;
+  uint8_t pseudolites_used = 0;
+
   for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
     const uint8_t satellite = channel_position_satellite(channel);
 
     if (satellite == 0) {
       continue;
     }
-    if (satellite > GPS_LAST_SATELLITE) {
-      satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite, &pseudolites_used);
-    } else {
+    if (satellite <= GPS_LAST_SATELLITE) {
       satellite_add_to_set(SATELLITE_GPS, satellite, &used);
+    } else {
+      satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite, &pseudolites_used);
     }
   }
   *count = count_bits(used);

@@ -63,20 +63,20 @@ int32_t command_log_add(gps_running_command* command, char* text) {
 void gps_print_1pps(void) {
   psos_pause(1);
   console_write("\r\n");
-  if (status_snapshots_frozen == 0) {
-    console_write("(no GPS receiver errors were logged)\r\n");
-    return;
-  }
-  status_screen(&status_snapshot_latest, false, console_write,
-                (printf_function*)printf);
-  console_write("\r\n\r\n");
-  status_screen(&status_snapshot_flagged, false, console_write,
-                (printf_function*)printf);
-  console_write("\r\n\r\n");
-  gps_command_log_entry* read = command_log_snapshot.read;
+  if (status_snapshots_frozen != 0) {
+    status_screen(&status_snapshot_latest, false, console_write,
+                  (printf_function*)printf);
+    console_write("\r\n\r\n");
+    status_screen(&status_snapshot_flagged, false, console_write,
+                  (printf_function*)printf);
+    console_write("\r\n\r\n");
+    gps_command_log_entry* read = command_log_snapshot.read;
 
-  gps_print_command_log(&command_log_snapshot);
-  command_log_snapshot.read = read;
+    gps_print_command_log(&command_log_snapshot);
+    command_log_snapshot.read = read;
+  } else {
+    console_write("(no GPS receiver errors were logged)\r\n");
+  }
 }
 
 /* Prints the command log. */
@@ -106,13 +106,13 @@ void gps_print_visibility(void) {
   console_write("\r\n");
   console_write("PN Code ID    Doppler    Elevation     Azimuth    Health\r\n");
   for (int32_t index = 0; index < gps.visibility.count; index++) {
-    oncore_visible_satellite* visible = &gps.visibility.satellites[index];
-
     /* The health sign-extended, as the image passes it. */
     printf("   %2d          %5d         %2d          %3d        %02X\r\n",
-           (uint32_t)visible->satellite, (int32_t)visible->doppler,
-           (uint32_t)visible->elevation, (uint32_t)visible->azimuth,
-           (int32_t)(int8_t)visible->health);
+           (uint32_t)gps.visibility.satellites[index].satellite,
+           (int32_t)gps.visibility.satellites[index].doppler,
+           (uint32_t)gps.visibility.satellites[index].elevation,
+           (uint32_t)gps.visibility.satellites[index].azimuth,
+           (int32_t)(int8_t)gps.visibility.satellites[index].health);
   }
 }
 
@@ -167,19 +167,22 @@ void gps_print_status(oncore_status_fields* status) {
          (uint32_t)status->receiver_status);
   /* The image tests the pad before the DOP type (0x4f4dc), which the
    * decoders leave as it is, not the type, as the 58503A's does. */
-  char* format =
-      status->pad_22 == ONCORE_DOP_PDOP ? "PDOP%23.1f\r\n" : "HDOP%23.1f\r\n";
-
-  printf(format, gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));
+  if (status->pad_22 == ONCORE_DOP_PDOP) {
+    printf("PDOP%23.1f\r\n",
+           gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));
+  } else {
+    printf("HDOP%23.1f\r\n",
+           gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));
+  }
   console_write("\r\n");
   console_write("CHN      SVID      MODE       SS      STATUS\r\n");
   for (int32_t channel = 0; channel < gps.channel_count; channel++) {
-    oncore_channel_status* tracked = &status->channels[channel];
-
     /* The mode sign-extended, as the image passes it. */
     printf("%2d%10d%10d%10d        %02X\r\n", channel + 1,
-           (uint32_t)tracked->satellite, (int32_t)(int8_t)tracked->mode,
-           (uint32_t)tracked->signal_strength, (uint32_t)tracked->status);
+           (uint32_t)status->channels[channel].satellite,
+           (int32_t)(int8_t)status->channels[channel].mode,
+           (uint32_t)status->channels[channel].signal_strength,
+           (uint32_t)status->channels[channel].status);
   }
 }
 
@@ -458,37 +461,44 @@ void gps_print_best_combinations(void) {
  * position, each channel's URA and the least squares matrix's triangle
  * (0x4e610). */
 void gps_print_extension(void) {
-  oncore_extension_fields* extension = &gps.extension;
-  int16_t* matrix = extension->least_squares_inverse;
-
   psos_pause(1);
   console_write("\r\n");
   printf("GDOP: %6.1f  PDOP: %6.1f  HDOP: %6.1f VDOP: %6.1f TDOP: %6.1f\r\n",
-         gps_reports_scaled_unsigned(extension->gdop, GPS_REPORTS_TENTHS),
-         gps_reports_scaled_unsigned(extension->pdop, GPS_REPORTS_TENTHS),
-         gps_reports_scaled_unsigned(extension->hdop, GPS_REPORTS_TENTHS),
-         gps_reports_scaled_unsigned(extension->vdop, GPS_REPORTS_TENTHS),
-         gps_reports_scaled_unsigned(extension->tdop, GPS_REPORTS_TENTHS));
+         gps_reports_scaled_unsigned(gps.extension.gdop, GPS_REPORTS_TENTHS),
+         gps_reports_scaled_unsigned(gps.extension.pdop, GPS_REPORTS_TENTHS),
+         gps_reports_scaled_unsigned(gps.extension.hdop, GPS_REPORTS_TENTHS),
+         gps_reports_scaled_unsigned(gps.extension.vdop, GPS_REPORTS_TENTHS),
+         gps_reports_scaled_unsigned(gps.extension.tdop, GPS_REPORTS_TENTHS));
   printf("MAG VAR: %4d VEL: n %5d e %5d u %5d AGE: %5d\r\n",
-         (int32_t)extension->magnetic_variation,
-         (int32_t)extension->velocity_north, (int32_t)extension->velocity_east,
-         (int32_t)extension->velocity_up, (uint32_t)extension->correction_age);
-  printf("ECEF POSITION: x %11d y %11d z %11d\r\n", extension->ecef_x,
-         extension->ecef_y, extension->ecef_z);
+         (int32_t)gps.extension.magnetic_variation,
+         (int32_t)gps.extension.velocity_north,
+         (int32_t)gps.extension.velocity_east,
+         (int32_t)gps.extension.velocity_up,
+         (uint32_t)gps.extension.correction_age);
+  printf("ECEF POSITION: x %11d y %11d z %11d\r\n", gps.extension.ecef_x,
+         gps.extension.ecef_y, gps.extension.ecef_z);
   printf("URA PER CHANNEL: 1= %2d  2= %2d  3= %2d  4= %2d  5= %2d  6= %2d\r\n",
-         (uint32_t)extension->ura[0], (uint32_t)extension->ura[1],
-         (uint32_t)extension->ura[2], (uint32_t)extension->ura[3],
-         (uint32_t)extension->ura[4], (uint32_t)extension->ura[5]);
+         (uint32_t)gps.extension.ura[0], (uint32_t)gps.extension.ura[1],
+         (uint32_t)gps.extension.ura[2], (uint32_t)gps.extension.ura[3],
+         (uint32_t)gps.extension.ura[4], (uint32_t)gps.extension.ura[5]);
   console_write("Least Squares Sym Matrix elements\r\n");
-  printf("  %2d  %2d  %2d  %2d\r\n", (int32_t)matrix[0], (int32_t)matrix[1],
-         (int32_t)matrix[2], (int32_t)matrix[3]);
-  printf("   X  %2d  %2d  %2d\r\n", (int32_t)matrix[4], (int32_t)matrix[5],
-         (int32_t)matrix[6]);
-  printf("   X   X  %2d  %2d\r\n", (int32_t)matrix[7], (int32_t)matrix[8]);
-  printf("   X   X   X  %2d\r\n", (int32_t)matrix[9]);
+  printf("  %2d  %2d  %2d  %2d\r\n",
+         (int32_t)gps.extension.least_squares_inverse[0],
+         (int32_t)gps.extension.least_squares_inverse[1],
+         (int32_t)gps.extension.least_squares_inverse[2],
+         (int32_t)gps.extension.least_squares_inverse[3]);
+  printf("   X  %2d  %2d  %2d\r\n",
+         (int32_t)gps.extension.least_squares_inverse[4],
+         (int32_t)gps.extension.least_squares_inverse[5],
+         (int32_t)gps.extension.least_squares_inverse[6]);
+  printf("   X   X  %2d  %2d\r\n",
+         (int32_t)gps.extension.least_squares_inverse[7],
+         (int32_t)gps.extension.least_squares_inverse[8]);
+  printf("   X   X   X  %2d\r\n",
+         (int32_t)gps.extension.least_squares_inverse[9]);
   printf("RECEIVER CLOCK BIAS: %6d  RECEIVER OSC OFFSET: %5d\r\n",
-         (int32_t)extension->clock_bias,
-         (uint32_t)extension->oscillator_offset);
+         (int32_t)gps.extension.clock_bias,
+         (uint32_t)gps.extension.oscillator_offset);
   console_write("\r\n");
 }
 
@@ -496,6 +506,8 @@ void gps_print_extension(void) {
  * deviation (0x4eb16). */
 void gps_print_pseudorange_corrections(void) {
   static const double TENTHS = 10.0;
+  /* The image reads past @@Ce's six channels with eight. */
+  oncore_corrections_fields* corrections = &gps.corrections;
   char week_time[18];
 
   psos_pause(1);
@@ -503,29 +515,24 @@ void gps_print_pseudorange_corrections(void) {
   console_write("Pseudorange Correction Status ________________\r\n");
   /* the time, in tenths of a second of the week, in seconds */
   double time =
-      double_divide_reversed(TENTHS, unsigned_to_double(gps.corrections.time));
+      double_divide_reversed(TENTHS, unsigned_to_double(corrections->time));
 
   format_duration(time, week_time);
   printf("\r\nGPS TIME    %8.1f / %s\r\n", time, week_time);
   console_write("----------------------------------------------\r\n");
   console_write("Ch     PRN    Range (m)     Rate (m/s)   Eph #\r\n");
   console_write("----------------------------------------------\r\n");
-  /* The image reads past @@Ce's six channels with eight. */
-  oncore_correction_channel* corrections = gps.corrections.channels;
-
   for (uint8_t channel = 0; channel < gps.channel_count; channel++) {
-    oncore_correction_channel* correction = &corrections[channel];
+    uint8_t satellite = corrections->channels[channel].satellite;
 
-    if (correction->satellite != 0) {
-      /* The rate converted first, as the image does. */
-      double rate = gps_reports_scaled(correction->rate_correction,
-                                       GPS_REPORTS_THOUSANDTHS);
-      double range = gps_reports_scaled(correction->range_correction,
-                                        GPS_REPORTS_HUNDREDTHS);
-
+    if (satellite != 0) {
       printf(" %d      %2d    %9.2f       %6.3f      %3d\r\n", channel + 1,
-             (uint32_t)correction->satellite, range, rate,
-             (uint32_t)correction->issue_of_data);
+             (uint32_t)satellite,
+             gps_reports_scaled(corrections->channels[channel].range_correction,
+                                GPS_REPORTS_HUNDREDTHS),
+             gps_reports_scaled(corrections->channels[channel].rate_correction,
+                                GPS_REPORTS_THOUSANDTHS),
+             (uint32_t)corrections->channels[channel].issue_of_data);
     }
   }
   console_write("\r\nDerived Statistics ___________________________\r\n");

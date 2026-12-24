@@ -48,22 +48,22 @@ void channels_reset(void) {
  * come (0x5b9ee). */
 bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
                        uint8_t* pseudolite_set) {
-  uint32_t used = 0;
-  uint8_t pseudolites_used = 0;
-
   if (gps.status_received == GPS_STATUS_NONE) {
     return false;
   }
+  uint32_t used = 0;
+  uint8_t pseudolites_used = 0;
+
   for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
     const uint8_t satellite = channel_position_satellite(channel);
 
     if (satellite == 0) {
       continue;
     }
-    if (satellite > GPS_LAST_SATELLITE) {
-      satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite, &pseudolites_used);
-    } else {
+    if (satellite <= GPS_LAST_SATELLITE) {
       satellite_add_to_set(SATELLITE_GPS, satellite, &used);
+    } else {
+      satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite, &pseudolites_used);
     }
   }
   *count = count_bits(used);
@@ -95,17 +95,16 @@ bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
 /* The status' time and date as local time; false before it has come
  * (0x5bb6a). */
 bool gps_time_local_get(time_of_day* time, uint32_t* date) {
-  bool received = gps.status_received != GPS_STATUS_NONE;
-
-  if (received) {
-    time_of_day local_time = gps.status.time;
-    uint32_t local_date = oncore_date_pack(gps.status.date);
-
-    utc_to_local(&local_date, &local_time);
-    *time = local_time;
-    *date = local_date;
+  if (gps.status_received == GPS_STATUS_NONE) {
+    return false;
   }
-  return received;
+  time_of_day local_time = gps.status.time;
+  uint32_t local_date = oncore_date_pack(gps.status.date);
+
+  utc_to_local(&local_date, &local_time);
+  *time = local_time;
+  *date = local_date;
+  return true;
 }
 
 /* Assesses Time RAIM, while it is on and its status known: not OK first
@@ -163,37 +162,30 @@ void raim_monitor(void) {
 /* Sets a reference, the GPS's or the external 1PPS's, to not tracking,
  * valid only as its override forces (0x56c5c). */
 void gps_reference_reset(bool external) {
-  gps_reference_record* reference = &gps.references[external];
+  gps_reference_record* reference =
+      !external ? &gps.references[GPS_RECEIVER_ONCORE]
+                : &gps.references[GPS_RECEIVER_ALTERNATE];
 
-  reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID;
+  reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID
+                         ? GPS_REFERENCE_VALID
+                         : GPS_REFERENCE_INVALID;
   reference->state = GPS_SYNC_NOT_TRACKING;
 }
 
 /* The GPS reference's questionable hysteresis, in seconds, and its
- * margin: none for none, one less for 1 to 4, else 3 (0x56c8a), where
- * the 58503A's margin is at most 1. */
+ * margin, at most 3 (0x56c8a), where the 58503A's is at most 1. */
 void gps_reference_hysteresis_set(int32_t hysteresis) {
-  static const uint32_t MOST_SHORT = 4;
-  static const uint16_t LONG_MARGIN = 3;
-  gps_reference_record* reference = &gps.references[GPS_RECEIVER_ONCORE];
-
-  reference->hysteresis = hysteresis;
-  if (hysteresis == 0) {
-    reference->hysteresis_margin = 0;
-  } else if ((uint32_t)hysteresis - 1 < MOST_SHORT) {
-    reference->hysteresis_margin = hysteresis - 1;
-  } else {
-    reference->hysteresis_margin = LONG_MARGIN;
-  }
+  gps.references[GPS_RECEIVER_ONCORE].hysteresis = hysteresis;
+  gps.references[GPS_RECEIVER_ONCORE].hysteresis_margin =
+      gps_receiver_margin(hysteresis, 3);
 }
 
-/* The external 1PPS reference's: its margin one less for 1, else none,
- * so always 0 (0x56cb4). */
+/* The external 1PPS reference's, its margin at most 0, so always 0
+ * (0x56cb4). */
 void ext_reference_hysteresis_set(int32_t hysteresis) {
-  gps_reference_record* reference = &gps.references[GPS_RECEIVER_ALTERNATE];
-
-  reference->hysteresis = hysteresis;
-  reference->hysteresis_margin = hysteresis == 1 ? hysteresis - 1 : 0;
+  gps.references[GPS_RECEIVER_ALTERNATE].hysteresis = hysteresis;
+  gps.references[GPS_RECEIVER_ALTERNATE].hysteresis_margin =
+      gps_receiver_margin(hysteresis, 0);
 }
 
 /* The bits of a long the channels are packed into. */

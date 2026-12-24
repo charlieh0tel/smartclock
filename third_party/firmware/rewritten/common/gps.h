@@ -43,3 +43,11 @@ static void gps_oncore_store(uint8_t c) { *gps_response_cursor++ = c; }
 /* The scale of a value kept in thousandths, as an angle's seconds are
  * in milliarcseconds (format_angle). */
 static const float GPS_REPORTS_THOUSANDTHS = 1000.0f;
+
+/* A reference's margin for its hysteresis: none for none, else one less,
+ * at most the most given. */
+static uint16_t gps_receiver_margin(int32_t hysteresis, uint32_t most) {
+  return hysteresis == 0                   ? 0
+         : (uint32_t)hysteresis - 1 > most ? most
+                                           : hysteresis - 1;
+}

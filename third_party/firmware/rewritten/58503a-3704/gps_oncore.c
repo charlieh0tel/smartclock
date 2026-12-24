@@ -31,10 +31,11 @@ oncore_message_entry* oncore_message_entry_at(int16_t index) {
  * 0, counted, for an ID not there (0x4c090). */
 uint32_t gps_response_lookup(char first, char second, int16_t* length,
                              gps_request_code_word* index) {
-  static const int16_t COUNT =
-      sizeof oncore_messages / sizeof oncore_messages[0];
+  static const int16_t LAST =
+      sizeof oncore_messages / sizeof oncore_messages[0] - 1;
+  int16_t i;
 
-  for (int16_t i = 0; i < COUNT; i++) {
+  for (i = 0; i <= LAST; i++) {
     const oncore_message_entry* entry = oncore_message_entry_at(i);
 
     /* An empty entry's id is null, so that this reads ROM 0 and 1, as
@@ -108,22 +109,26 @@ int32_t gps_count_response(gps_request_result kind,
     default:
       break;
   }
-  if (request->sender == GPS_SENDER_COMMAND_MONITOR) {
-    command_monitor_result = kind;
-    error = 0;
-  } else if (request->sender == GPS_SENDER_STATUS_MONITOR) {
-    status_monitor_result = kind;
-    error = 0;
-  } else {
-    request->result = kind;
-    error = (uint8_t)psos_send_x(plla_exchange, request);
+  switch (request->sender) {
+    case GPS_SENDER_COMMAND_MONITOR:
+      command_monitor_result = kind;
+      error = 0;
+      break;
+    case GPS_SENDER_STATUS_MONITOR:
+      status_monitor_result = kind;
+      error = 0;
+      break;
+    default:
+      request->result = kind;
+      error = (uint8_t)psos_send_x(plla_exchange, request);
+      break;
   }
   if (error == 0) {
     gps_counts.sent++;
   } else {
     gps_counts.sent_errors++;
   }
-  return error == 0;
+  return error == 0 ? 1 : 0;
 }
 
 /* Puts @@Az's cable delay argument, in ns, at its index, the image's
@@ -132,8 +137,10 @@ int32_t gps_count_response(gps_request_result kind,
  * in ROM among them. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  long_array_set(pps_cable_delay_offset + long_array_get(arguments, index),
-                 arguments, index + 1);
+  const int32_t delay =
+      long_array_get(arguments, index) + pps_cable_delay_offset;
+
+  long_array_set(delay, arguments, index + 1);
   return long_array_get_long(arguments, index + 1, out);
 }
 
@@ -163,12 +170,13 @@ int16_t FUN_0004ff34(int32_t text) {
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count
  * (0x4ffee). */
 uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
-  const uint8_t channel = cursor[0];
+  const uint8_t channel = *cursor++;
 
   if (channel != 0 && channel <= gps.channel_count) {
-    byte_copy_optional(&cursor[1], &record[channel - 1]);
+    byte_copy_optional(cursor, &record[channel - 1]);
   }
-  return cursor + 2;
+  cursor++;
+  return cursor;
 }
 
 /* Decodes @@Az's cable delay, keeping it as given and, the image's
@@ -189,12 +197,13 @@ uint8_t* oncore_cable_delay_decode(uint8_t* cursor, int32_t* record) {
  * bits, 14 and 15, which the Z3805A's clears (0x50070). */
 uint16_t* word_copy_14_bits(uint16_t* source, uint16_t* destination) {
   uint8_t* bytes = (uint8_t*)source;
-  uint16_t word = bytes[0] << CPU_BYTE_BITS | bytes[1];
+  uint16_t word = *bytes++;
 
-  if (destination != 0) {
+  word = word << CPU_BYTE_BITS | *bytes++;
+  if (destination != NULL) {
     *destination = word;
   }
-  return source + 1;
+  return (uint16_t*)bytes;
 }
 
 /* After @@Ba or @@Ea is decoded: while a survey runs and the fix is 3D,
@@ -216,10 +225,12 @@ void oncore_position_message(void) {
     gps.surveying = 1;
   }
   gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
-  if (gps_status_print_interval != 0 &&
-      ++gps_status_print_count >= gps_status_print_interval) {
-    gps_status_print_count = 0;
-    gps_debug_status();
+  if (gps_status_print_interval != 0) {
+    gps_status_print_count++;
+    if (gps_status_print_count >= gps_status_print_interval) {
+      gps_status_print_count = 0;
+      gps_debug_status();
+    }
   }
   gps_status_fresh = 1;
 }
@@ -324,12 +335,14 @@ uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
  * only @@Ek's program, 40 80, stores them (docs/firmware/gps.md, "The
  * extension messages"). */
 uint8_t* oncore_extension_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  return cursor;
 }
 
 /* Decodes @@Ek, the eight-channel extension (0x5090a). */
 uint8_t* oncore_extension_8_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_extension_8_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_extension_8_field_codes);
+  return cursor;
 }
 
 /* Decodes @@Bn, the Time RAIM setup and status, and marks it arrived

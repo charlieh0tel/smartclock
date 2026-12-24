@@ -1,3 +1,21 @@
+smartclockmon (1.11.4-1) unstable; urgency=low
+
+  * smartclock-cli clear-alarm prints what latched the receiver's alarm
+    and then clears it.  It reads the error queue and every event
+    register, says in plain words what each held, and only then sends
+    *CLS, which puts the alarm out and discards the reasons, and checks
+    that the alarm is gone.  If a register that should answer does not,
+    it does not send *CLS.  Through a daemon, which needs this version
+    too, the log keeps what was found.
+  * smartclock-cli clear-error says when the alarm is still set, and
+    names clear-alarm, as smartclock-cli diagnose now does.
+  * smartclock-cli clear-error on a port that fails partway prints the
+    entries it had already read, which the receiver no longer has.  It
+    printed only the failure.
+  * The logs stay at schema 14.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Thu, 24 Dec 2026 09:58:14 -0800
+
 smartclockmon (1.11.3-1) unstable; urgency=low
 
   * smartclockd and smartclock-cli identify a Z3816A whose port is

@@ -85,8 +85,8 @@ void temporary_hold_clear(void) {
 /* :DIAG:TOFFset's done hook: clears the temporary-mode hold cause and
  * saves the calibration block (0x46370).  It passes
  * calibration_block_save_reported the low bytes of its own two stack
- * arguments, sign-extended, which finish_scpi_cmd does not push for a
- * numeric done hook: what its frame holds there. */
+ * arguments, sign-extended: the request's index and source, which
+ * finish_scpi_cmd passes a numeric done hook. */
 void time_offset_done(void) {
   const int8_t index = (int8_t)CPU_CALLERS_STACK_LONG(0);
   const int8_t source = (int8_t)CPU_CALLERS_STACK_LONG(1);

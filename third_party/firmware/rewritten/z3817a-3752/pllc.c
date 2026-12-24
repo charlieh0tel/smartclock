@@ -15,8 +15,8 @@ void temporary_hold_clear(void) {
 /* :DIAG:TOFFset's done hook: clears the temporary-mode hold cause and
  * saves the calibration block (0x4ae14), the 58503A 3704's.  It passes
  * calibration_block_save_reported the low bytes of its own two stack
- * arguments, sign-extended, which finish_scpi_cmd does not push for a
- * numeric done hook: what its frame holds there. */
+ * arguments, sign-extended: the request's index and source, which
+ * finish_scpi_cmd passes a numeric done hook. */
 void time_offset_done(void) {
   const int8_t index = (int8_t)CPU_CALLERS_STACK_LONG(0);
   const int8_t source = (int8_t)CPU_CALLERS_STACK_LONG(1);
@@ -540,9 +540,9 @@ void efc_mode_done(void) {
 typedef void pllc_changed_hook(uint32_t caller_d3, int32_t index,
                                int32_t source);
 
-typedef void pllc_setting_done_hook(int32_t index, int32_t source);
-
-typedef void pllc_numeric_done_hook(void);
+/* A done hook, a numeric's as a setting's here, where the Z3815A 4010's
+ * numeric one is passed nothing (0x4832a to 0x48340). */
+typedef void pllc_done_hook(int32_t index, int32_t source);
 
 /* Sends the descriptor's GPS request to gpsx_exchange, its arguments in
  * pll_scpi_gps_arguments by the request; 1 when sent, else 0 and in
@@ -650,7 +650,8 @@ uint32_t pll_scpi_send_to_loop(gps_request_sender sender, uint8_t* status) {
 
 /* Stores a request's validated values or setting, calling the
  * descriptor's hooks, saves them as its flags say, and logs a
- * :DOUGlas:STATe change (0x48228).  The 58503A 3704's. */
+ * :DOUGlas:STATe change (0x48228).  The 58503A 3704's, but that a
+ * numeric's done hook is passed the index and source. */
 void finish_scpi_cmd(void) {
   /* The image passes each changed hook a byte of its caller's D3, which
    * it never sets; read before gcc's code uses the register. */
@@ -675,15 +676,16 @@ void finish_scpi_cmd(void) {
         ((pllc_changed_hook*)numeric->changed)(
             caller_d3, (int8_t)pll_scpi_index, (int8_t)pll_scpi_source);
       }
-      ((pllc_numeric_done_hook*)pllc_current()->numeric.done)();
+      ((pllc_done_hook*)pllc_current()->numeric.done)((int8_t)pll_scpi_index,
+                                                      (int8_t)pll_scpi_source);
       break;
     }
     case SCPI_PARAM_SETTING:
       param->setting.value[index] = pll_scpi_setting;
       ((pllc_changed_hook*)param->setting.changed)(
           caller_d3, (int8_t)pll_scpi_index, (int8_t)pll_scpi_source);
-      ((pllc_setting_done_hook*)param->setting.done)((int8_t)pll_scpi_index,
-                                                     (int8_t)pll_scpi_source);
+      ((pllc_done_hook*)param->setting.done)((int8_t)pll_scpi_index,
+                                             (int8_t)pll_scpi_source);
       break;
     case SCPI_PARAM_ACTION:
     case SCPI_PARAM_DOUBLE:

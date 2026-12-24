@@ -1,0 +1,34 @@
+# tools/tables.py writes this file
+code	message	reply_length	reply_kind	encoders	decoders
+0x00	Aa	10	3	long_array_get_byte long_array_get_byte long_array_get_byte	byte_copy_optional:0x100805 byte_copy_optional:0x100806 byte_copy_optional:0x100807
+0x01	Ab	10	2	oncore_sign_magnitude_encode long_array_get_byte	oncore_sign_magnitude_decode:0x100808 byte_copy_optional:0x10080a
+0x02	Ac	11	3	long_array_get_byte long_array_get_byte long_array_get_word	byte_copy_optional:0x10080c byte_copy_optional:0x10080d word_copy_advance:0x10080e
+0x03	Ad	11	2	long_array_get_long	bytes_to_long:0x100810
+0x04	Ae	11	2	long_array_get_long	bytes_to_long:0x100814
+0x05	Af	15	3	long_array_get_long long_array_get_byte	bytes_to_long:0x100818 bytes_to_long:0x10081c
+0x06	Ag	8	2	long_array_get_byte	byte_copy_optional:0x100820
+0x07	Ah	8	2	long_array_get_byte	byte_copy_optional:0x100821
+0x09	Aj	8	2	long_array_get_byte	byte_copy_optional:0x100824
+0x0a	Ak	9	2	long_array_get_word	word_copy_advance:0x100826
+0x0b	Al	9	2	long_array_get_word	word_copy_advance:0x100828
+0x0c	Am	12	2	long_array_get_long_prefixed	byte_copy_optional:0x0 bytes_to_long:0x10082c
+0x0e	Ao	0	4	long_array_get_byte	
+0x0f	Ap	25	2		
+0x10	Aq	8	2	long_array_get_byte	byte_copy_optional:0x1008a4
+0x11	Ar	8	2	long_array_get_byte	byte_copy_optional:0x1008a5
+0x12	As	20	2	long_array_get_long long_array_get_long long_array_get_long long_array_get_byte	bytes_to_long:0x1008a6 bytes_to_long:0x1008aa oncore_as_height_decode:0x0
+0x13	At	8	2	long_array_get_byte	byte_copy_optional:0x1008b4
+0x16	Aw	8	2	long_array_get_byte	byte_copy_optional:0x1008bc
+0x18	Ay	11	2	long_array_get_long	bytes_to_long:0x1008c0
+0x19	Az	11	2	long_array_get_long	bytes_to_long:0x1008c4
+0x1b	AB	8	2	long_array_get_byte	byte_copy_optional:0x1008c9
+0x1d	AD	9	2	long_array_get_byte long_array_get_byte	byte_copy_optional:0x1008ca byte_copy_optional:0x1008cb
+0x1e	Ba	68	3	long_array_get_byte	oncore_position_message:0x1008ce
+0x1f	Bb	92	3	long_array_get_byte	oncore_position_status_message:0x100911
+0x20	Bc	82	3	long_array_get_byte	oncore_almanac_status_message:0x10098b
+0x25	Bj	8	3	long_array_get_byte	byte_copy_optional:0x100aa8
+0x26	Bk	69	3	long_array_get_byte	oncore_dop_message:0x100ab2
+0x27	Ca	9	3		word_copy_14_bits:0x100aaa
+0x2a	Cf	7	2		
+0x2b	Cg	8	3	long_array_get_byte	byte_copy_optional:0x100b5a
+0x2c	Ci	0	0	long_array_get_byte	

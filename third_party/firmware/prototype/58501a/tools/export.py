@@ -12,8 +12,8 @@ decompiled/58501a-fiji_ege.c, its conventions sidecar and its symbols.
 SmartClockSetup.java expects a boot vector table at 0 and the primary's
 above it, 256 vectors each; this image has one table, at 0, of 96
 vectors, code's padding after it.  So the scripts are copied into
-PROJECT and the copy of that one is changed by PATCHES, each of which
-must be found exactly once; tools/ghidra/ itself is not touched.  Fails
+PROJECT and the copies changed by PATCHES, each of which must be found
+exactly once; tools/ghidra/ itself is not touched.  Fails
 as tools/firmware/ghidra_export.py does, on the lines of the log that
 say a script or the import failed.
 """
@@ -29,11 +29,17 @@ FIRMWARE = pathlib.Path('third_party/firmware')
 PROTOTYPE = FIRMWARE / 'prototype/58501a'
 NAME = '58501a-fiji_ege'
 SCRIPTS = 'tools/ghidra'
+SETUP, EXPORTER = 'SmartClockSetup.java', 'SmartClockExportC.java'
 PATCHES = (
-    ('VECTOR_COUNT = 256;', 'VECTOR_COUNT = 96;'),
-    ('\t\tlong primaryVectors = primaryVectors();\n\t\tlabelVectors(BOOT_VECTORS, "boot");\n',
+    (SETUP, 'VECTOR_COUNT = 256;', 'VECTOR_COUNT = 96;'),
+    (SETUP, '\t\tlong primaryVectors = primaryVectors();\n\t\tlabelVectors(BOOT_VECTORS, "boot");\n',
      '\t\tlong primaryVectors = BOOT_VECTORS;\n'),
-    ('\t\tcommentVectors(BOOT_VECTORS, "boot");\n', ''),
+    (SETUP, '\t\tcommentVectors(BOOT_VECTORS, "boot");\n', ''),
+    # gas makes the reset code's move.l #0,D0 a moveq: given as bytes
+    (EXPORTER, 'if (operands.stream().anyMatch(o -> o.contains(UNTRANSLATED))) {',
+     'if (operands.stream().anyMatch(o -> o.contains(UNTRANSLATED))\n'
+     '\t\t\t|| mnemonic.equals("move.l") && operands.get(0).matches("#(0x)?0") && instruction.getLength() == 6\n'
+     '\t\t\t\t&& operands.get(1).startsWith("%d")) {'),
 )
 
 spec = importlib.util.spec_from_file_location('ghidra_export', ROOT / 'tools/firmware/ghidra_export.py')
@@ -44,13 +50,11 @@ spec.loader.exec_module(ghidra_export)
 
 def copy_scripts(folder):
     shutil.copytree(ROOT / SCRIPTS, folder)
-    setup = folder / 'SmartClockSetup.java'
-    text = setup.read_text()
-    for old, new in PATCHES:
+    for name, old, new in PATCHES:
+        text = (folder / name).read_text()
         if text.count(old) != 1:
-            sys.exit('%s: not one %r to patch; revisit PATCHES' % (setup, old))
-        text = text.replace(old, new)
-    setup.write_text(text)
+            sys.exit('%s: not one %r to patch; revisit PATCHES' % (name, old))
+        (folder / name).write_text(text.replace(old, new))
 
 
 def arguments(ghidra, project, scripts):
@@ -76,6 +80,7 @@ def arguments(ghidra, project, scripts):
         '-postScript', 'SmartClockExportC.java', str(PROTOTYPE / 'decompiled' / (NAME + '.c')),
         *('defines=%s' % (include / name) for name in ('mc68331.h', 'mc68681.h', 'psos-signals.h')),
         'results=%s' % (FIRMWARE / 'analysis/z3801a-3543/results.tsv'),
+        'headers=%s' % (FIRMWARE / 'rewritten/common'),
     ]
 
 

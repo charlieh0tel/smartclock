@@ -1,0 +1,78 @@
+# tools/tables.py writes this file
+script	request	step	message	query	argument
+reset	0x3a	0	Ci	0	0
+reset	0x3a	1	Cf	0	0
+reset	0x3a	2	AB	0	4
+reset	0x3a	3	Aa	0	0
+reset	0x3a	4	Ab	0	0
+reset	0x3a	5	Ac	0	1
+reset	0x3a	6	Ad	0	134370000
+reset	0x3a	7	Ae	0	-439190000
+reset	0x3a	8	Af	0	4000
+reset	0x3a	9	Ag	0	0
+reset	0x3a	10	Ah	0	2
+reset	0x3a	11	Aj	0	0
+reset	0x3a	12	Ak	0	10
+reset	0x3a	13	Al	0	80
+reset	0x3a	14	Am	0	0
+reset	0x3a	15	Ao	0	49
+reset	0x3a	16	Aq	0	1
+reset	0x3a	17	Ar	0	1
+reset	0x3a	18	As	0	134370000
+reset	0x3a	19	At	0	0
+reset	0x3a	20	Aw	0	0
+reset	0x3a	21	Ay	0	0
+reset	0x3a	22	Az	0	0
+reset	0x3a	23	AD	0	16
+reset	0x3a	24	Cg	0	1
+reset	0x3a	25	Ba	0	1
+reset	0x3a	26	Bb	0	1
+reset	0x3a	27	Bc	0	1
+reset	0x3a	28	Bk	0	1
+start	0x3b	0	Ci	0	0
+start	0x3b	1	AB	0	4
+start	0x3b	2	Ah	0	2
+start	0x3b	3	Aj	0	0
+start	0x3b	4	Ak	0	10
+start	0x3b	5	Al	0	80
+start	0x3b	6	Ao	0	49
+start	0x3b	7	Aq	0	1
+start	0x3b	8	Ar	0	1
+start	0x3b	9	Aw	0	0
+start	0x3b	10	Ay	0	0
+start	0x3b	11	AD	0	16
+start	0x3b	12	Cg	0	1
+start	0x3b	13	Ba	0	1
+start	0x3b	14	Bb	0	0
+start	0x3b	15	Bc	0	0
+start	0x3b	16	Bk	0	0
+selftest	0x3c	0	Ca	0	0
+selftest	0x3c	1	Cg	0	1
+quiet	0x3d	0	Ba	0	0
+quiet	0x3d	1	Bb	0	0
+quiet	0x3d	2	Bc	0	0
+quiet	0x3d	3	Bk	0	0
+query	0x3e	0	Aa	1	
+query	0x3e	1	Ab	1	
+query	0x3e	2	Ac	1	
+query	0x3e	3	Ad	1	
+query	0x3e	4	Ae	1	
+query	0x3e	5	Af	1	
+query	0x3e	6	Ag	1	
+query	0x3e	7	Ah	1	
+query	0x3e	8	Aj	1	
+query	0x3e	9	Ak	1	
+query	0x3e	10	Al	1	
+query	0x3e	11	Am	1	
+query	0x3e	12	Ao	1	
+query	0x3e	13	Aq	1	
+query	0x3e	14	Ar	1	
+query	0x3e	15	As	1	
+query	0x3e	16	At	1	
+query	0x3e	17	Aw	1	
+query	0x3e	18	Ay	1	
+query	0x3e	19	Az	1	
+query	0x3e	20	AB	1	
+query	0x3e	21	AD	1	
+query	0x3e	22	Bj	1	
+query	0x3e	23	Cg	1	

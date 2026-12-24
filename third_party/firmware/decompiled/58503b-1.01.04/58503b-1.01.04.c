@@ -2313,6 +2313,7 @@ typedef enum __attribute__((packed)) timecode_format {
     TIMECODE_T2=2,
     TIMECODE_FL1=3,
     TIMECODE_FL2=4,
+    TIMECODE_FL3=5,
     TIMECODE_LENGTH_KEPT=6
 } timecode_format;
 
@@ -3909,7 +3910,8 @@ typedef enum __attribute__((packed)) scpi_tcode_format_choice {
     SCPI_SOURCE_PTIME_F1=0,
     SCPI_SOURCE_PTIME_F2=1,
     SCPI_SOURCE_PTIME_FL1=2,
-    SCPI_SOURCE_PTIME_FL2=3
+    SCPI_SOURCE_PTIME_FL2=3,
+    SCPI_SOURCE_PTIME_FL3=4
 } scpi_tcode_format_choice;
 
 typedef union scpi_token scpi_token, *Pscpi_token;

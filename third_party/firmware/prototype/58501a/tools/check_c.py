@@ -20,15 +20,24 @@ file names is run CASES times, image and C alike:
   a value drawn alike, and what it leaves through a pointer (OUTPUTS) is
   drawn alike too.  A call to a routine the C defines is recorded as the
   same call to the image's.
-- The two must make the same calls with the same arguments, the same
-  device writes, all in the same order, leave RAM the same and return
-  the same value.  A pointer into the stack matches any other, and one
-  to text matches one to the same text.
+- The two must make the same calls with the same arguments, the RAM the
+  same at each, and the same device reads and writes, all in the same
+  order, leave RAM and the EEPROM the same, stop alike and return the
+  same value.
+- A pointer to text is compared as the text, and one into the stack as
+  the record there: as many bytes as the type has, or READS says the
+  routine reads.  A byte the image's copy leaves unset, padding or a
+  field without a value, is not compared: where records differ the
+  image's copy runs again with its stack filled otherwise, a returning
+  routine's frame too, and such a byte is one that changes.  What a
+  routine only writes through, OUTPUTS and ANSWERED, is not read first.
 - A task, which never returns, is compared to its CALL_LIMIT'th call.
 
 It is this prototype's own check: tools/firmware/function_check.py's
 machine needs the whole export to compile and a profile of the image.
-It proves less: callees are not run, so what they would do is not seen.
+It proves less: callees are not run, so what they would do is not seen,
+nor a global read before a call that the callee would have changed, but
+for the loop's; and the C may set what the image's copy leaves unset.
 Prints each routine's outcome and how many of its instructions the cases
 reached; exits nonzero if any differs.  A routine's cases are drawn from its
 name, so that --jobs N, N processes at once, prints the same.
@@ -49,6 +58,9 @@ import tempfile
 import mc683xx
 
 ROOT = pathlib.Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(ROOT / 'third_party/firmware/prototype'))
+from records import Record, UNSET, UNSET_AGAIN, differing  # noqa: E402
+
 PROTOTYPE = ROOT / 'third_party/firmware/prototype/58501a'
 IMAGE = ROOT / 'third_party/firmware/images/58501a-prototype/58501a-fiji_ege.bin'
 NAMES = PROTOTYPE / 'analysis/names.tsv'
@@ -70,6 +82,7 @@ INSTRUCTIONS = 400_000
 ENDLESS = {'root_task', 'print_exception', 'fatal_error'}
 ENDLESS_INSTRUCTIONS = 20_000
 TEXT_LIMIT = 400
+RTS = 0x4E75
 
 # libgcc's float routines, each as a call of the image's: the arguments
 # the shim loads into registers, the routine, and what it does after
@@ -100,7 +113,10 @@ SHIMS |= {'__%sdf2' % c: (DOUBLE, 'double_compare', 'neg.l %d0;') for c in COMPA
 NATIVE_FAMILIES = ('softfloat',)
 NATIVE = {'float_absolute_on_stack', 'labs', 'boot_memcpy', 'memset', 'strcat', 'strncpy', 'strncmp', 'fabs', 'abs',
           'long_at', 'ldiv', 'div',
+          # boot_memcpy runs on into it
+          'float_identity',
           'load_long', 'load_long_unit_step', 'nv_checksum', 'identification_checksum', 'lifetime_checksum'}
+INTERPOLATOR = 10  # interpolator_calibration_58501a's bytes
 # what a stopped routine leaves through its pointer arguments, by the
 # argument's place: a count of bytes, 'f' a float, 't' text or 'p' a pointer to
 # text or none
@@ -111,7 +127,14 @@ OUTPUTS = {
     'settings_serve': {0: 1}, 'psos_create': {6: 4}, 'error_queue_clear': {1: 4},
     'error_queue_read': {1: 4, 2: 'p'}, 'mas_to_dms': {1: 2, 2: 1, 3: 'f'}, 'dms_to_mas': {0: 4},
     'log_read': {1: 't', 2: 't'}, 'log_entry_total': {0: 1}, 'status_register_get_enable': {2: 2}, 'status_read_event': {2: 2},
+    'psos_service_8': {4: 4}, 'psos_ident': {2: 1}, 'datetime_add': {1: 8}, 'datetime_subtract': {1: 8},
+    'counter_configuration_reset': {0: INTERPOLATOR}, 'interpolator_calibrate': {0: INTERPOLATOR},
+    'interpolator_sample': {0: INTERPOLATOR},
 }
+# those of them that read it first; the rest only write
+READ_TOO = {'datetime_add', 'datetime_subtract', 'interpolator_calibrate', 'interpolator_sample'}
+# the arguments only written through that called() has its own answers for
+ANSWERED = {'psos_request_x': (1,), 'psos_ident': (1,), 'task_stack_info': range(1, 7)}
 # routines whose answers steer a caller, and what they may be
 ANSWERS = {
     'mutex_create': (0, 0, 0, 5), 'mutex_lock': (0, 0, 0, 5), 'log_page_read': (0, 0, 0, 0, 0xFF, 5),
@@ -122,9 +145,19 @@ ANSWERS = {
     # the status register it had, which root_task puts back
     'enter_supervisor': (0x2700,), 'status_create': (0, 0, 9),
 }
-# routines whose pointer argument's bytes are compared too: its place and
-# its count's
-CONTENTS = {'eeprom_write': (1, 2)}
+# what a routine reads through a pointer into its caller's stack, by the
+# argument's place, where the prototype does not say: a count of bytes, or
+# the place of the argument that has it.  A char * is text, and any other
+# type its size.
+TEXT = 'text'
+KERNEL_MESSAGE = 24  # the kernel's six longs
+FORMAT_ARGUMENTS = 16
+READS = {
+    'eeprom_write': {1: (2,)}, 'gpsx_send': {2: 16}, 'fpga_fields_to_registers': {0: 8}, 'ram_block_test': {1: 48},
+    'psos_send_x': {1: KERNEL_MESSAGE}, 'request_and_wait': {1: KERNEL_MESSAGE},
+    'settings_action': {0: KERNEL_MESSAGE}, 'settings_choice': {0: KERNEL_MESSAGE}, 'settings_numeric': {0: KERNEL_MESSAGE},
+    'vsprintf': {2: FORMAT_ARGUMENTS},
+}
 # routines whose answer is a pointer past one they are given, by its place:
 # the messages' encoders and decoders
 ADVANCES = dict.fromkeys(('long_array_get_byte', 'long_array_get_word', 'long_array_get_long', 'long_array_get_long_prefixed',
@@ -340,6 +373,10 @@ PRESETS = {
 # what SmartClockSetup.java gives every SCPI handler
 HANDLERS = ('scpi_query_', 'scpi_set_')
 HANDLER = 'int32_t handler(void *parameters, void *response, void *call)'
+# those whose arguments neither the names file nor the sidecar gives, read
+# from their code
+PROTOTYPES = {'pforth_dictionary_init': 'void pforth_dictionary_init(uint32_t bytes)',
+              'console_task_create': 'uint32_t console_task_create(uint32_t a, uint32_t b, uint32_t c, uint32_t priority)'}
 # a type's size, by its first word
 SIZES = {'void': 0, 'char': 1, 'uint8_t': 1, 'int8_t': 1, 'bool': 1, 'pll_stage_result': 1, 'gps_answer': 1, 'int16_t': 2,
          'uint16_t': 2, 'short': 2, 'int': 4, 'int32_t': 4, 'uint32_t': 4, 'float': 4, 'double': 8}
@@ -355,7 +392,7 @@ def names():
             continue
         addresses.setdefault(fields[2], int(fields[0], 16))
         if fields[1] == 'function':
-            prototypes[fields[2]] = fields[5] or (HANDLER if fields[2].startswith(HANDLERS) else '')
+            prototypes[fields[2]] = fields[5] or PROTOTYPES.get(fields[2], HANDLER if fields[2].startswith(HANDLERS) else '')
     for line in SIDECAR.read_text().splitlines():
         entry = json.loads(line)
         addresses.setdefault(entry['name'], int(entry['address'], 16))
@@ -400,6 +437,75 @@ def build(work, addresses):
     return (work / 'c.bin').read_bytes(), functions
 
 
+def pointees(prototypes):
+    """The size of each type but char and void the prototypes point at, by
+    gcc, from the headers the C includes."""
+    types = sorted({t for prototype in prototypes.values() for t in map(pointee, parameters(prototype))
+                    if t and t not in ('char', 'void')})
+    source = '#include "%s"\n' % (PROTOTYPE / 'rewritten/firmware.h')
+    first = source.count('\n') + 1
+    source += ''.join('char size_%d[sizeof(%s)];\n' % item for item in enumerate(types))
+    command = [*GCC, '-x', 'c', '-S', '-o', '-', '-']
+    unknown = {int(line) - first for line in re.findall(r'^<stdin>:(\d+):\d+: error', subprocess.run(
+        command, input=source, capture_output=True, text=True).stderr, re.M)}
+    # one the headers do not have is of no routine called with a record
+    source = '\n'.join(line for i, line in enumerate(source.splitlines(), 1) if i - first not in unknown) + '\n'
+    listing = subprocess.run(command, input=source, capture_output=True, text=True, check=True).stdout
+    return {types[int(i)]: int(size) for i, size in re.findall(r'\.comm\s+size_(\d+),(\d+)', listing)
+            } | {types[int(i)]: int(size) for i, size in re.findall(r'size_(\d+):\s+\.zero\s+(\d+)', listing)}
+
+
+def parameters(prototype):
+    """A prototype's parameters, as written; none of one that takes a
+    routine."""
+    inside = prototype[prototype.find('(') + 1:prototype.rfind(')')].strip()
+    return [] if inside in ('', 'void') or '(*' in inside else [p.strip() for p in inside.split(',')]
+
+
+def pointee(parameter):
+    """The type a parameter points at, or None."""
+    match = re.fullmatch(r'(?:const )?([\w ]+?)\s*(?:const )?\*\s*\w*', parameter)
+    return match and match.group(1)
+
+
+class Ram:
+    """The RAM when a routine is called."""
+
+    def __init__(self, data):
+        self.data = data
+
+    def __eq__(self, other):
+        return isinstance(other, Ram) and self.data == other.data
+
+    def __repr__(self):
+        return 'RAM'
+
+
+def first_difference(image, again, ours):
+    """Where two traces differ, the index, and what differs there, or
+    None: again is the image's, the stack filled otherwise."""
+    for i in range(max(len(image), len(ours))):
+        x, y = (side[i] if i < len(side) else None for side in (image, ours))
+        if x == y:
+            continue
+        if x is None or y is None or len(x) != len(y) or i >= len(again) or len(again[i]) != len(x):
+            return i, 'image %s, C %s' % (x, y)
+        for a, b, c in zip(x, again[i], y):
+            if a == c:
+                continue
+            if isinstance(a, Record) and isinstance(b, Record) and isinstance(c, Record):
+                at = differing(a, b, c)
+                if at is None:
+                    continue
+                return i, '%s: +0x%x of the record: image %s, C %s' % (x[0], at, a, c)
+            if isinstance(a, Ram) and isinstance(c, Ram):
+                at = next(n for n in range(RAM_SIZE) if a.data[n] != c.data[n])
+                return i, '%s: RAM at 0x%x by then: image %s, C %s' % (
+                    x[0], RAM + at, a.data[at:at + 4].hex(), c.data[at:at + 4].hex())
+            return i, 'image %s, C %s' % (x, y)
+    return None
+
+
 def result_size(prototype):
     """A prototype's result's size: 0 for none."""
     head = prototype.split('(')[0]
@@ -426,12 +532,15 @@ def slots(entry, prototype):
     return sorted((s['offset'], s['size']) for s in entry.get('stack', []))
 
 
+Left = collections.namedtuple('Left', 'ram eeprom result stop')
+
+
 class Side:
     """The image's copy or the C's, on a machine of its own: what one
     case's run does."""
 
-    def __init__(self, image, code, functions, addresses, by_address, is_c):
-        self.is_c, self.by_address, self.addresses = is_c, by_address, addresses
+    def __init__(self, image, code, functions, addresses, by_address, sizes, is_c):
+        self.is_c, self.by_address, self.addresses, self.sizes = is_c, by_address, addresses, sizes
         m = self.m = mc683xx.Machine()
         m.map(0, 0x80000, contents=image)
         m.map(RAM, RAM_SIZE)
@@ -454,11 +563,17 @@ class Side:
                 self.entries[at] = addresses[name]
         for at in self.entries:
             m.add_code_hook(self.called, at, at)
+        m.add_code_hook(self.returning, 0, CODE + CODE_SIZE - 1, opcode=(0xFFFF, RTS))
         self.coverage = m.add_coverage(0, 0x7FFFF, 'execute')
 
     def device_read(self, pending, data):
         for i in range(len(data)):
             data[i] = self.random.choice(SMALL + (self.random.randrange(256),))
+        self.trace.append(('read', pending.address, pending.size))
+
+    def returning(self, instruction):
+        """Leaves nothing of a routine's frame for the next to find."""
+        self.m.poke_bytes(STACK, bytes([self.unset]) * (self.m.read_register('A7') - STACK))
 
     def device_write(self, access):
         self.trace.append(('write', access.address, access.size, access.value))
@@ -502,6 +617,30 @@ class Side:
                 return text
         return raw
 
+    def argument(self, name, place, raw, pointers):
+        """An argument as compared: a pointer to text as the text, one into
+        the stack as the record there, and another as value() has it."""
+        inside = parameters(self.prototypes.get(name, ''))
+        parameter = inside[place] if place < len(inside) else ''
+        kind, at = pointee(parameter), int.from_bytes(raw, 'big')
+        on_stack = STACK <= at < STACK + STACK_SIZE
+        if len(raw) != 4 or on_stack and parameter and not kind:
+            return raw
+        if place in OUTPUTS.get(name, {}) and name not in READ_TOO or place in ANSWERED.get(name, ()):
+            return self.value(raw)
+        if kind == 'char' and (on_stack or CODE <= at < CODE + CODE_SIZE or 0x400 <= at < 0x4D000):
+            return Record(self.text(at) + b'\0', {})
+        if not on_stack:
+            return self.value(raw)
+        size = READS.get(name, {}).get(place, self.sizes.get(kind))
+        if isinstance(size, tuple):
+            size = pointers[size[0]]
+        if size is None:
+            sys.exit('%s: argument %d points into the stack, and READS does not say at what' % (name, place))
+        data = self.m.peek_bytes(at, min(size, STACK + STACK_SIZE - at))
+        longs = {i: self.value(data[i:i + 4]) for i in range(0, len(data) - 3, 2)}
+        return Record(data, {i: v for i, v in longs.items() if v != 'stack'})
+
     def called(self, instruction):
         at = instruction.pc
         if at == self.start:
@@ -514,13 +653,13 @@ class Side:
         sp = m.read_register('A7')
         back = self.long(sp)
         from_c = CODE <= back < CODE + CODE_SIZE
-        values, at_c, pointers = [], 4, []
+        values, at_c, pointers, raws = [], 4, [], []
         fixed = VARIADIC.get(name)
         if fixed is not None:
             offset = 4
             raws = [m.peek_bytes(sp + offset + 4 * i, 4) for i in range(fixed + 1)]
             pointers = [int.from_bytes(r, 'big') for r in raws]
-            values = [self.value(r) for r in raws]
+            values = [self.argument(name, place, r, pointers) for place, r in enumerate(raws)]
             offset += 4 * (fixed + 1)
             for kind in re.findall(rb'%[-+ #0-9.]*l?([a-zA-Z%])', self.text(pointers[fixed])):
                 if kind == b'%':
@@ -534,7 +673,7 @@ class Side:
                     # what the text says, one made for the call too
                     values.append(self.text(at))
                 else:
-                    values.append(self.value(raw))
+                    values.append(raw)
                 offset += size
         else:
             for place, (offset, size) in enumerate(slots(entry, self.prototypes.get(name, ''))):
@@ -544,14 +683,16 @@ class Side:
                     at_c += max(size, 4)
                 raw = m.peek_bytes(where, size)
                 pointers.append(int.from_bytes(raw, 'big') if size == 4 else 0)
-                values.append(self.text(pointers[-1]) if (name, place) == ('debug_message', 0) else self.value(raw))
-        if values[1:2] == [DRIFT_FORMAT] and values[4] == b'\0' * 4:
+                raws.append(raw)
+            values = [self.argument(name, place, raw, pointers) for place, raw in enumerate(raws)]
+        text = self.text(pointers[fixed]) if fixed is not None else b''
+        if text == DRIFT_FORMAT and values[4] == b'\0' * 4:
             # the slope, which the image leaves unset
             values[5] = 'unset'
-        if name in CONTENTS:
-            at, count = (pointers[i] for i in CONTENTS[name])
-            values.append(m.peek_bytes(at, min(count, TEXT_LIMIT)))
-        self.trace.append((name, *values))
+        ram = m.peek_bytes(RAM, RAM_SIZE)
+        if self.ram is None or self.ram.data != ram:
+            self.ram = Ram(ram)
+        self.trace.append((name, *values, self.ram))
         if self.running == 'pllp_task':
             self.meddle(random.Random('%s/%d/other' % (self.seed, self.calls)))
         self.calls += 1
@@ -573,9 +714,9 @@ class Side:
             data = (struct.pack('>f', draw.choice(FLOATS)) if what == 'f' else b'text%d\0' % (self.calls % 10) if what == 't'
                     else draw.choice((0, 0x1E80)).to_bytes(4, 'big') if what == 'p'
                     else bytes(draw.choice(SMALL) for _ in range(what)))
-            if what == 't' and values[1:2] and values[1] in SHORT_FORMATS:
+            if what == 't' and text in SHORT_FORMATS:
                 # a piece of a text, which its buffer has room for
-                data = SHORT_FORMATS[values[1]](int.from_bytes(values[2], 'big')) + b'\0'
+                data = SHORT_FORMATS[text](int.from_bytes(values[2], 'big')) + b'\0'
             m.poke_bytes(pointer, data)
         prototype = self.prototypes.get(name, '')
         answer = draw.choice(SMALL) if draw.random() < 0.9 else draw.getrandbits(32)
@@ -603,15 +744,16 @@ class Side:
         m.write_register('A7', sp + 4)
         m.write_register('PC', back)
 
-    def run(self, start, prototypes, seed, ram, eeprom, arguments):
+    def run(self, start, prototypes, seed, ram, eeprom, arguments, unset=UNSET):
         m = self.m
+        self.unset, self.ram = unset, None
         self.prototypes, self.seed, self.trace, self.calls = prototypes, seed, [], 0
         self.random = random.Random(seed)
         self.running = seed.split('/')[0]
         self.limit = CALL_LIMITS.get(self.running, CALL_LIMIT)
         m.poke_bytes(RAM, ram)
         m.poke_bytes(EEPROM, eeprom)
-        m.poke_bytes(STACK, b'\x5a' * STACK_SIZE)
+        m.poke_bytes(STACK, bytes([unset]) * STACK_SIZE)
         for i in range(8):
             m.write_register('D%d' % i, 0x11111111 * i)
         for i in range(7):
@@ -627,8 +769,16 @@ class Side:
         kind = type(end).__name__
         limited = self.calls >= self.limit
         returned = m.read_register('PC') == RETURN
-        self.outcome = 'returned' if returned else 'limit' if limited else kind + ' ' + str(end)
-        return self.outcome
+        # which address faulted, or which exception came
+        self.stop = None if returned or limited else getattr(getattr(end, 'fault', None), 'address', None) or str(getattr(end, 'vector', ''))
+        return 'returned' if returned else 'limit' if limited else kind + ' ' + str(end)
+
+    def left(self):
+        """What a run leaves: the RAM, the EEPROM, D0 and D1, and how it
+        stopped short."""
+        m = self.m
+        return Left(m.peek_bytes(RAM, RAM_SIZE), m.peek_bytes(EEPROM, EEPROM_SIZE),
+                    m.read_register('D0') << 32 | m.read_register('D1'), self.stop)
 
 
 def fill(draw):
@@ -698,12 +848,16 @@ def arguments_for(draw, entry, prototype):
 class Checker:
     """What checks a routine: the image's copy and the C's, side by side."""
 
-    def __init__(self, code, functions, addresses, prototypes, by_address):
+    def __init__(self, code, functions, addresses, prototypes, by_address, sizes):
         self.functions, self.addresses, self.prototypes, self.by_address = functions, addresses, prototypes, by_address
         self.starts = sorted(by_address)
+        # a routine with no prototype has the C's own result
+        source = ''.join(path.read_text() for path in sorted((PROTOTYPE / 'rewritten').glob('*.c')))
+        self.results = {name: prototypes.get(name) or re.search(r'^(\w[\w *()]*?)\b%s\([^;{]*\)\s*\{' % name, source, re.M).group(1)
+                        for name in functions if name in addresses}
         image = IMAGE.read_bytes()
-        self.ours = Side(image, code, functions, addresses, by_address, True)
-        self.theirs = Side(image, code, functions, addresses, by_address, False)
+        self.ours = Side(image, code, functions, addresses, by_address, sizes, True)
+        self.theirs = Side(image, code, functions, addresses, by_address, sizes, False)
 
     def check(self, name):
         """Whether a routine's two copies agree over its cases, and the
@@ -726,22 +880,25 @@ class Checker:
             a = theirs.run(address, prototypes, seed, ram, eeprom, original)
             b = ours.run(self.functions[name], prototypes, seed, ram, eeprom, gcc)
             runs[a.split()[0]] += 1
-            # of a routine with no prototype no result is known
-            size = result_size(prototypes[name]) if prototypes.get(name) else 0
+            its, mine = theirs.left(), ours.left()
+            found = None
             if theirs.trace != ours.trace:
-                at = next((i for i, (x, y) in enumerate(zip(theirs.trace, ours.trace)) if x != y),
-                          min(len(theirs.trace), len(ours.trace)))
-                failure = 'case %d: call %d: image %s, C %s' % (case, at, theirs.trace[at:at + 1], ours.trace[at:at + 1])
-            elif a.split()[0] != b.split()[0]:
+                trace = theirs.trace
+                theirs.run(address, prototypes, seed, ram, eeprom, original, UNSET_AGAIN)
+                found = first_difference(trace, theirs.trace, ours.trace)
+            size = result_size(self.results[name])
+            if found:
+                failure = 'case %d: call %d: %s' % (case, *found)
+            elif a.split()[0] != b.split()[0] or its.stop != mine.stop:
                 failure = 'case %d: image %s, C %s' % (case, a, b)
-            elif (mine := ours.m.peek_bytes(RAM, RAM_SIZE)) != (its := theirs.m.peek_bytes(RAM, RAM_SIZE)):
-                at = next(i for i in range(RAM_SIZE) if mine[i] != its[i])
-                failure = 'case %d: RAM at 0x%x: image %s, C %s' % (case, RAM + at, its[at:at + 4].hex(), mine[at:at + 4].hex())
-            elif ours.m.peek_bytes(EEPROM, EEPROM_SIZE) != theirs.m.peek_bytes(EEPROM, EEPROM_SIZE):
+            elif its.ram != mine.ram:
+                at = next(i for i in range(RAM_SIZE) if mine.ram[i] != its.ram[i])
+                failure = 'case %d: RAM at 0x%x: image %s, C %s' % (case, RAM + at, its.ram[at:at + 4].hex(), mine.ram[at:at + 4].hex())
+            elif its.eeprom != mine.eeprom:
                 failure = 'case %d: the EEPROM differs' % case
             elif a == 'returned' and size:
-                mask = (1 << 8 * min(size, 4)) - 1
-                x, y = theirs.m.read_register('D0') & mask, ours.m.read_register('D0') & mask
+                mask = (1 << 8 * size) - 1
+                x, y = (left.result >> (0 if size == 8 else 32) & mask for left in (its, mine))
                 if x != y:
                     failure = 'case %d: result: image 0x%x, C 0x%x' % (case, x, y)
             if failure:
@@ -791,7 +948,7 @@ def main():
     outcomes = collections.Counter()
     with concurrent.futures.ProcessPoolExecutor(
             arguments.jobs, initializer=start_checker,
-            initargs=(code, functions, addresses, prototypes, by_address)) as processes:
+            initargs=(code, functions, addresses, prototypes, by_address, pointees(prototypes))) as processes:
         for agrees, lines in processes.map(check, routines):
             outcomes['agree' if agrees else 'differ'] += 1
             print('\n'.join(lines if arguments.verbose else lines[:1]), flush=True)

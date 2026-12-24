@@ -264,10 +264,11 @@ static void gps_task_send(gps_running_command* command, uint32_t* sent_time,
   } else {
     if (command->request.argument_mode == GPS_ARGUMENTS_SET) {
       gps_count_response(GPS_RESULT_NO_COMMAND, &command->request);
-      libc_copy(gps_last_program_message, " // command not supported //\n");
+      libc_copy(gps_last_program_message, " // command not supported //\r\n");
     } else {
       gps_count_response(GPS_RESULT_NO_QUERY, &command->request);
-      libc_copy(gps_last_program_message, " // query form not supported //\n");
+      libc_copy(gps_last_program_message,
+                " // query form not supported //\r\n");
     }
     gps_task_state = GPS_PROCESS_TASK_IDLE;
   }

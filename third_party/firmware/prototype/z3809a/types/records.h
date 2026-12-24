@@ -1,11 +1,11 @@
 /* The records the Z3809A prototype lays out otherwise than the Z3801A
  * 3543, each under the 3543's name: build.py puts them in the place of
  * the definitions in the 3543's smartclock.h, whose other types serve
- * as they are.  A field keeps the 3543's name where the kept code that
- * reads it is the 3543's own, by which its place was found, and the message
- * and settings tables; what only the left out code reads is field_N, by
- * its offset.  check-layout.c holds the offsets.  The numbered codes that
- * differ, for want of the RAIM ones, follow. */
+ * as they are.  A field keeps the 3543's name where the code that reads it
+ * does the same work, by which its place was found, and the message and
+ * settings tables; one that nothing refers to is field_N, by its offset.
+ * check-layout.c holds the offsets.  The numbered codes that differ
+ * follow. */
 
 /* The GPS task's state, at 0x100bc8, 0x4c0 bytes; the 3543's is 0x55a. */
 typedef struct gps_state {
@@ -48,8 +48,8 @@ typedef struct gps_state {
   uint8_t status_rate;         /* s between @@Ba, as last requested */
   oncore_status_fields status; /* @@Ba */
   uint8_t field_10d;
-  uint8_t reference_qualified;     /* reference_valid before the PPS check */
-  gps_sync_status status_reported; /* status_code, held while it is 5 to 8 */
+  uint8_t reference_qualified; /* :GPS:REF:VALid?'s and the loop's */
+  uint8_t field_10f;
   uint8_t visibility_received;     /* set by @@Bb's decoder */
   uint8_t field_111;
   oncore_visibility_fields visibility; /* @@Bb */
@@ -71,16 +71,36 @@ typedef struct gps_state {
   oncore_receiver_id receiver_id; /* @@Cj */
   uint8_t field_473[3];
   uint32_t average_count;           /* +0x476: positions averaged */
-  uint8_t field_47a[0x4a0 - 0x47a]; /* not read here from its code */
-  uint8_t pps_dead;                 /* +0x4a0: :GPS:REF:VALid? wants it 0 */
+  double average_latitude;          /* +0x47a: of @@Ba's, while surveying */
+  double average_longitude;         /* +0x482 */
+  double average_height_gps;        /* +0x48a */
+  double average_height_msl;        /* +0x492 */
+  gps_sync_status status_code;      /* +0x49a: gps_receiver_status_update's */
+  gps_reference_override reference_valid_override; /* +0x49b: 1 forces
+                                       reference_qualified, 0xff clears it */
+  uint32_t validation_start;        /* +0x49c: uptime as the assessing began */
+  uint8_t pps_dead;                 /* +0x4a0: gps_pps_dead's copy */
   uint8_t field_4a1;
-  uint8_t surveying;                /* +0x4a2: position_settable's */
+  uint8_t surveying;                /* +0x4a2: averaging @@Ba's position */
   uint8_t pps_check_disabled;       /* +0x4a3: gps_pps_check skips while set */
-  uint8_t field_4a4[0x4b0 - 0x4a4]; /* the monitors', whose code is left out */
-  uint8_t command_monitor_error;    /* +0x4b0: gpsm_task's */
-  uint8_t field_4b1;
-  uint8_t status_monitor_enabled; /* +0x4b2: GPS_STEP_STATUS_MONITOR's */
-  uint8_t field_4b3[0x4c0 - 0x4b3];
+  uint8_t receiver_health_failed;   /* +0x4a4: either monitor's failure */
+  uint8_t field_4a5;
+  uint8_t command_monitor_enabled;  /* +0x4a6 */
+  gps_command_monitor_state command_monitor_state; /* +0x4a7 */
+  gps_script_step** command_monitor_query; /* +0x4a8: its next query, a place
+                                              in command_monitor_queries */
+  uint32_t command_monitor_time;    /* +0x4ac: uptime of its last change */
+  uint8_t command_monitor_error;    /* +0x4b0: gpsm_task's, a command gone
+                                       unanswered */
+  uint8_t command_monitor_failed;   /* +0x4b1 */
+  uint8_t status_monitor_enabled;   /* +0x4b2: GPS_STEP_STATUS_MONITOR's */
+  gps_status_monitor_state status_monitor_state; /* +0x4b3 */
+  uint32_t status_monitor_time;     /* +0x4b4: uptime of the last @@Ba */
+  uint32_t status_last_time;        /* +0x4b8: that @@Ba's time bytes */
+  uint8_t status_repeat_count;      /* +0x4bc: @@Ba of one time in a row */
+  uint8_t status_monitor_timed_out; /* +0x4bd */
+  uint8_t status_monitor_failed;    /* +0x4be */
+  uint8_t field_4bf;
 } gps_state;
 
 /* The loop's state, at 0x102008, 0x3d0 bytes; the 3543's is 0x3d6. */
@@ -103,22 +123,43 @@ typedef struct pll_state {
   uint8_t field_00f;
   pll_holdover_state holdover_state; /* +0x10: holdover's */
   pll_hold_cause hold_causes;        /* +0x11: a set of pll_hold_cause bits */
-  uint8_t field_012;                 /* a byte the 3543 has not */
+  uint8_t limit_applies;             /* +0x12: this holdover began at the TI limit;
+                                        holdover then holds until the TI is within
+                                        it.  The 3543 has no such byte */
   uint8_t manual;                    /* +0x13 */
   uint8_t ti_limit_override; /* +0x14: holdover checks the TI limit while 0;
                                 holdover_recovery_limit_ignore sets it */
-  uint8_t field_015[0x22 - 0x15]; /* the stages' states, whose code is left
-                                     out; two bytes more than the 3543's */
-  pll_aging_state aging_state;    /* +0x22: efc_history_update's */
-  uint8_t field_023[5];
+  uint8_t field_015;
+  uint8_t recovery_countdown; /* +0x16: holdover_recovery's, as
+                                 powerup_countdown */
+  pll_recovery_state recovery_state; /* +0x17 */
+  pll_coarse_state coarse_state;     /* +0x18 */
+  pll_fine_state fine_state;         /* +0x19 */
+  uint8_t fine_index;                /* +0x1a: fine's reading, or steps left */
+  uint8_t field_01b;                 /* the 3543's is frequency_adjusted,
+                                        before fine_index */
+  uint16_t fine_retries; /* +0x1c: coarse's and fine's failed readings */
+  float fine_d;          /* +0x1e: their TI, or its change */
+  pll_aging_state aging_state; /* +0x22: efc_history_update's */
+  uint8_t field_023[3];
+  pll_gps_diag_state gps_diag_state; /* +0x26: gps_diag_sequence's */
+  uint8_t gps_diag_substate;         /* +0x27 */
   pll_gps_init_state gps_init_state; /* +0x28: gps_init_sequence's */
-  uint8_t field_029[4];
+  uint8_t field_029;
+  uint16_t leap_check_timer;    /* +0x2a: gps_leap_sequence checks again when it
+                                   wraps */
+  uint8_t leap_check_requested; /* +0x2c: pll_stage_status sets it */
   pll_leap_check_state leap_check_state; /* +0x2d: gps_leap_sequence's */
-  uint8_t field_02e[2];                  /* the 3543 has six: no leap_ack's */
+  pll_leap_ack_state leap_ack_state; /* +0x2e: gps_leap_ack's, which powerup and
+                                        holdover_recovery step; the 3543's
+                                        request, done and again bytes are not
+                                        here */
+  uint8_t field_02f;
   float efc;                             /* pr_efc's efc */
   float tfom;                            /* pll_rep's tfom, s */
   float predicted_uncertainty; /* +0x38: the curv fit's, :KENneth:PREDicted? */
-  uint8_t field_03c[8];        /* the 3543 has twelve to here */
+  uint8_t field_03c[8];        /* the 3543's frequency tolerance, after these,
+                                  is not here */
   efc_ring efc_history;
   float ti_filtered; /* +0x3aa: the TI, filtered with weight 29.75 / tau */
   float efc_base;    /* +0x3ae: the EFC less the current term, TC times the
@@ -142,9 +183,170 @@ typedef struct pll_state {
   uint8_t loop_running;   /* +0x3cd: 0 in diagnostic mode; nothing reads it */
   uint8_t sync_requested; /* +0x3ce: sync_perform syncs whatever the TI, then
                              clears it */
-  uint8_t field_3cf; /* read by the GPS status code, never written but by the
-                        block copy */
+  uint8_t field_3cf;      /* only the block copies touch it */
 } pll_state;
+
+/* holdover_recovery's states, pll.recovery_state.  Any but 1, 3, 4 and 5
+ * waits. */
+typedef enum __attribute__((packed)) pll_recovery_state {
+  PLL_RECOVERY_WAITING = 0,
+  PLL_RECOVERY_FINE = 1,
+  PLL_RECOVERY_DIRECT = 2, /* pllp_task goes to the normal loop if recovery
+                              ends in it, but holdover_recovery sets it and at
+                              once sets 5 over it (0x43d4a, 0x43d50) */
+  PLL_RECOVERY_CHECK_DELAY = 3,
+  PLL_RECOVERY_LEAP_ACK = 4,
+  PLL_RECOVERY_CLOCK_CHECK = 5,
+} pll_recovery_state;
+
+/* gps_leap_ack's states, by its argument, pll.leap_ack_state: the engine's
+ * time mode switched with @@Aw to measure the GPS-UTC offset, then switched
+ * back.  0 and any past 6 start it. */
+typedef enum __attribute__((packed)) pll_leap_ack_state {
+  PLL_LEAP_ACK_START = 0,
+  PLL_LEAP_ACK_MODE_SEND = 1,
+  PLL_LEAP_ACK_MODE_ACK = 2,
+  PLL_LEAP_ACK_SWITCH_SEND = 3,
+  PLL_LEAP_ACK_SWITCH_ACK = 4,
+  PLL_LEAP_ACK_BACK_SEND = 5,
+  PLL_LEAP_ACK_BACK_ACK = 6,
+  PLL_LEAP_ACK_DONE = 7,
+} pll_leap_ack_state;
+
+/* What waits for the acknowledgment of the request it sent, gps_ack_awaited:
+ * the 3543 tells the leap second's from the self-test's. */
+typedef enum __attribute__((packed)) gps_ack_awaited_kind {
+  GPS_ACK_NONE = 0,
+  GPS_ACK_INIT = 1,
+  GPS_ACK_LEAP_CHECK = 2,
+  GPS_ACK_COMMAND = 3,
+  GPS_ACK_STAGE = 4, /* gps_leap_ack's, gps_diag_sequence's and the
+                        self-test's: given up as the stage changes */
+} gps_ack_awaited_kind;
+
+/* The holdover stage's blocks, at 0x101ee2, 16 bytes: the 3543's has the
+ * TI's sums and largest after these. */
+typedef struct holdover_steering_state {
+  float ti_mean;    /* +0x00: the block's valid readings' sum over 10, scaled
+                       up at its end if some failed */
+  uint8_t readings; /* +0x04: the block's valid readings */
+  uint8_t seconds;  /* +0x05: the block's seconds, to 10; holdover_recovery's
+                       failed readings */
+  uint8_t field_06; /* +0x06: zeroed with the block; nothing reads it */
+  uint8_t field_07;
+  uint32_t valid_seconds; /* +0x08: the holdover's seconds with a valid TI, by
+                             which holdover_recovery takes it as short */
+  float aging_limit; /* +0x0c: 2e-9, or 2e-9 a day as a rate a second once the
+                        EFC history is full; nothing reads it */
+} holdover_steering_state;
+
+/* The receiver status, gps.status_code, as status_screen_sync's texts have
+ * it (0x496bc).  The 3543 has a failed receiver and a Time RAIM alarm
+ * too, and its codes are others. */
+typedef enum __attribute__((packed)) gps_sync_status {
+  GPS_SYNC_NOT_TRACKING = 0,        /* "Invalid: not tracking" or "no track
+                                       data" */
+  GPS_SYNC_INACCURATE_POSITION = 1, /* "Invalid: inacc position": neither
+                                       holding nor surveying */
+  GPS_SYNC_ABSENT = 2,              /* "Absent or freq error"; nothing sets
+                                       it: a valid status with the 1PPS dead
+                                       prints the same */
+  GPS_SYNC_ASSESSING = 3,           /* "Assessing stability" */
+  GPS_SYNC_ASSESSING_27 = 4,        /* " .": 27 % of 30 s */
+  GPS_SYNC_ASSESSING_53 = 5,        /* " ..": 53 % */
+  GPS_SYNC_ASSESSING_77 = 6,        /* " ...": 77 % */
+  GPS_SYNC_VALID = 7,               /* "Synchronized to UTC" or "GPS Time" */
+} gps_sync_status;
+
+/* The GPS link's counters, at 0x101678, 0x32 bytes: the 3543's less its two
+ * of Time RAIM. */
+typedef struct gps_statistics {
+  uint16_t received; /* Msgs Rcvd */
+  uint16_t sent;     /* Msgs Sent */
+  uint16_t jammed;   /* Msgs Jam */
+  uint16_t sent_errors;
+  uint16_t received_errors;
+  uint16_t jam_errors;
+  uint16_t successes;        /* Success */
+  uint16_t field_0e;         /* nothing counts or prints it */
+  uint16_t rejects;          /* Reject */
+  uint16_t timeouts;         /* Timeout */
+  uint16_t busy;             /* Busy */
+  uint16_t aborts;           /* Abort */
+  uint16_t no_command;       /* No Cmd */
+  uint16_t no_query;         /* No Qry */
+  uint16_t unknown_command;  /* ? Cmd */
+  uint16_t unknown_sender;   /* ? Sndr */
+  uint16_t commands_sent;    /* Cmds Sent */
+  uint16_t responses_read;   /* Resp Read */
+  uint16_t e_retries;        /* E Retry */
+  uint16_t t_retries;        /* T Retry */
+  uint16_t unknown_response; /* ? Resp */
+  uint16_t frame_errors;     /* Frame */
+  uint16_t checksum_errors;  /* Cksum */
+  uint16_t command_monitor_failures;
+  uint16_t status_monitor_failures;
+} gps_statistics;
+
+/* A status snapshot, status_snapshot's record, which status_screen prints:
+ * 0x12c bytes, the 3543's less its reserved bytes and reset status. */
+typedef struct status_snapshot_record {
+  pll_stage stage;         /* +0x000: pll.stage */
+  uint8_t mode;            /* +0x001: pll_mode's */
+  uint8_t powerup_suffix;  /* +0x002: pll_powerup_suffix_index's */
+  uint8_t recovery_suffix; /* +0x003: recovery_suffix_index's */
+  float tfom;              /* +0x004: pll.tfom */
+  uint8_t ffom;            /* +0x008: get_ffom's */
+  uint8_t ffom_valid;      /* +0x009: get_ffom's result */
+  double interval;         /* +0x00a: interval_reading.value */
+  uint8_t interval_valid;  /* +0x012: interval_reading.valid */
+  counter_error interval_errors;               /* +0x013 */
+  uint16_t interval_tag;                       /* +0x014 */
+  float interval_mean;                         /* +0x016 */
+  uint16_t interval_mean_flag;                 /* +0x01a: the word there */
+  uint8_t holdover_waiting_reason;             /* +0x01c */
+  holdover_limit_setting holdover_limit_state; /* +0x01d: nv_settings' */
+  float holdover_limit_threshold;              /* +0x01e: nv_settings' */
+  uint32_t holdover_duration;                  /* +0x022: pll's */
+  float kenneth_present;                /* +0x026: kenneth_present_get's */
+  uint8_t kenneth_present_valid;        /* +0x02a: its result */
+  int8_t kenneth_present_resolution;    /* its resolution, a power of ten */
+  float kenneth_predicted;              /* +0x02c: kenneth_predicted_get's */
+  uint8_t kenneth_predicted_valid;      /* +0x030: its result */
+  int8_t kenneth_predicted_resolution;  /* its resolution, a power of ten */
+  satellite_sets satellites;            /* +0x032: satellite_sets_build's */
+  satellite_list_entry not_tracked[12]; /* +0x05c */
+  satellite_list_entry tracked[6];      /* +0x0bc */
+  gps_status_arrival status_received;   /* +0x0ec: gps' */
+  uint8_t not_tracked_count;            /* +0x0ed */
+  uint8_t tracked_count;                /* +0x0ee */
+  uint8_t external_reference;           /* +0x0ef: 0; the screen has the texts
+                                           for 1 */
+  uint8_t reference_valid;              /* +0x0f0: gps.reference_qualified */
+  uint8_t pps_dead;                     /* +0x0f1: gps' */
+  gps_sync_status status_code;          /* +0x0f2: gps' */
+  uint8_t fix_mode;                     /* +0x0f3: gps' */
+  oncore_receiver_status receiver_status; /* +0x0f4: gps.status' */
+  uint8_t field_0f5;
+  time_of_day time;                    /* +0x0f6: local */
+  uint32_t date;                       /* +0x0fa */
+  int32_t time_zone[2];                /* +0x0fe: nv_settings' */
+  uint8_t from_clock;                  /* +0x106: 1 for the clock's time, 0 for
+                                          @@Ba's, the clock not set */
+  uint8_t utc_time;                    /* +0x107: gps' */
+  oncore_leap_pending leap_second_pending; /* +0x108: gps' */
+  uint8_t field_109;
+  int32_t pps_cable_delay;           /* +0x10a: gps' */
+  uint8_t mask_angle;                /* +0x10e: gps' */
+  uint8_t position_hold;             /* +0x10f: gps' */
+  uint8_t douglas_duration_infinite; /* +0x110: nv_settings' */
+  uint8_t field_111;
+  char* position_source;       /* +0x112: "INIT ", "AVG " or "" */
+  int32_t position[3];         /* +0x116: latitude, longitude, height */
+  uint32_t average_count;      /* +0x122: gps' */
+  int32_t douglas_duration;    /* +0x126: nv_settings' */
+  uint16_t hardware_condition; /* +0x12a: status_hardware_condition's */
+} status_snapshot_record;
 
 /* The settings kept in the EEPROM, at 0x101d3e, 0xb7 bytes, settings.py's:
  * the 3543's less its RAIM settings and its second holdover threshold. */
@@ -311,7 +513,7 @@ typedef enum __attribute__((packed)) log_event_code {
 } log_event_code;
 
 /* gps_command.code, by the console word that posts it: the 3543's less
- * pr_time_raim, each after it one lower.  0x18's word is left out. */
+ * pr_time_raim, each after it one lower.  0x18's word is not given here. */
 typedef enum __attribute__((packed)) gps_console_command {
   GPS_CONSOLE_NONE = 0x00,
   GPS_CONSOLE_PRINT_STATUS = 0x01,            /* print_stat */

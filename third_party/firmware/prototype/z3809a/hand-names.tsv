@@ -97,3 +97,23 @@
 0x4f8dc	label	gps_step_Cg_set_0	docs/firmware/z3809a.md	a script step: @@Cg set, 0 (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step_1_argument
 0x4f984	label	gps_step_average_reset	docs/firmware/z3809a.md	a script step: the average reset, 0x38 (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step_1_argument
 0x4f994	label	gps_step_survey_stop	docs/firmware/z3809a.md	a script step: the survey stopped, 0x3b (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step_1_argument
+0x4f9bc	label	gps_script_40	docs/firmware/z3809a.md	the script of request 0x40, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[23]
+0x4fa18	label	gps_script_41	docs/firmware/z3809a.md	the script of request 0x41, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[28]
+0x4fa88	label	gps_script_42	docs/firmware/z3809a.md	the script of request 0x42, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[5]
+0x4fa9c	label	gps_script_43	docs/firmware/z3809a.md	the script of request 0x43, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[5]
+0x4fab0	label	gps_script_44	docs/firmware/z3809a.md	the script of request 0x44, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[4]
+0x4fac0	label	gps_script_45	docs/firmware/z3809a.md	the script of request 0x45, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[5]
+0x4fad4	label	gps_script_46	docs/firmware/z3809a.md	the script of request 0x46, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[28]
+0x4fb44	label	gps_script_47	docs/firmware/z3809a.md	the script of request 0x47, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[7]
+0x4fb60	label	gps_script_48	docs/firmware/z3809a.md	the script of request 0x48, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[8]
+0x4fb80	label	gps_script_49	docs/firmware/z3809a.md	the script of request 0x49, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[8]
+0x4fba0	label	gps_script_4a	docs/firmware/z3809a.md	the script of request 0x4a, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[11]
+0x4fbcc	label	gps_script_4b	docs/firmware/z3809a.md	the script of request 0x4b, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[2]
+0x4fbd4	label	gps_script_4c	docs/firmware/z3809a.md	the script of request 0x4c, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[3]
+0x4fbe0	label	gps_script_4d	docs/firmware/z3809a.md	the script of request 0x4d, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[6]
+0x4fbf8	label	gps_script_4e	docs/firmware/z3809a.md	the script of request 0x4e, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[6]
+0x4fc10	label	gps_script_4f	docs/firmware/z3809a.md	the script of request 0x4f, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[6]
+0x4fc28	label	gps_script_50	docs/firmware/z3809a.md	the script of request 0x50, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[6]
+0x4fc40	label	gps_script_51	docs/firmware/z3809a.md	the script of request 0x51, by gps_script_lookup (row added by hand for the Z3809A prototype ITAL_R_06)	gps_script_step *[11]
+0x433ac	function	duartb_settings_save	docs/firmware/z3809a.md	save_parameter_record, then duartb_settings_done; nothing calls it (row added by hand for the Z3809A prototype ITAL_R_06)	void duartb_settings_save(request_source source)
+0x455ca	function	aging_history_fill	docs/firmware/z3809a.md	fills the EFC history back over the entries efc_ring.field_006 counts, a line between two averages; nothing calls it (row added by hand for the Z3809A prototype ITAL_R_06)	void aging_history_fill(void)

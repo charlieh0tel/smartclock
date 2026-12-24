@@ -2,12 +2,12 @@
 # requires-python = ">=3.11"
 # ///
 """Lists what the Z3809A prototype's own tables set up, read from
-the masked image: tasks, exception vectors, chip selects and the GPS
+the image: tasks, exception vectors, chip selects and the GPS
 messages, each beside the Z3801A 3543's where the two can be compared.
 
-    python3 -I map.py --cli SMARTCLOCK_CLI --masked MASKED.bin > analysis/map.tsv
+    python3 -I map.py --cli SMARTCLOCK_CLI > analysis/map.tsv
 
-MASKED.bin is build.py's.  chip_selects.py's reading and smartclock-cli's
+chip_selects.py's reading and smartclock-cli's
 dump-oncore are called as they stand.
 """
 
@@ -109,12 +109,11 @@ def messages(cli, image):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--cli', required=True, type=pathlib.Path)
-    parser.add_argument('--masked', required=True, type=pathlib.Path)
     parser.add_argument('--names', type=pathlib.Path, default=HERE / 'analysis/names.tsv')
     arguments = parser.parse_args()
-    image = arguments.masked.read_bytes()
+    image = IMAGE.read_bytes()
     base = (IMAGES / (BASE + '.bin')).read_bytes()
-    rows = [*tasks(image), *vectors(image, base, names(arguments.names)), *selects(arguments.masked.parent)]
+    rows = [*tasks(image), *vectors(image, base, names(arguments.names)), *selects(IMAGE.parent)]
     ours, theirs = messages(arguments.cli, IMAGE), messages(arguments.cli, IMAGES / (BASE + '.bin'))
     rows += [('GPS messages', "in its table and the Z3801A 3543's", ' '.join(m for m in ours if ours[m] == theirs.get(m))),
              ('GPS messages', 'in its table alone', ' '.join(m for m in ours if m not in theirs)),

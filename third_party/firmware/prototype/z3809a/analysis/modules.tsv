@@ -94,6 +94,7 @@
 0x11860	exception_hook_set_task	platform/os
 0x11892	exception_hook_clear_task	platform/os
 0x1189c	exception_hook_get	platform/os
+0x16b8c	task_count_tick	platform/os
 0x10538	idle_count	platform/os
 0x166a0	exchange_id_valid	platform/os
 0x166c6	task_id_valid	platform/os
@@ -126,6 +127,7 @@
 0x1ec3c	debug_printf	platform/debug
 0x1ec06	debug_printf_polled	platform/debug
 0x1dbbe	printf_polled	platform/debug
+0x21b7c	debug_message	platform/debug
 0x1ec6c	task_debug_message	platform/debug
 0x1eccc	task_dmessage	platform/debug
 0x119c8	exception_name	platform/debug	the exception report; printf_polled
@@ -147,6 +149,7 @@
 0x5d224	labs	platform/stdlib
 0x5d1c4	div	platform/stdlib
 0x5d1f4	ldiv	platform/stdlib
+0x5d01c	atoi	platform/stdlib
 0x5d424	rand	platform/stdlib
 0x5d3ee	qsort	platform/stdlib
 0x5d2e6	qsort_range	platform/stdlib
@@ -190,6 +193,14 @@
 0x4e8e8	bytes_equal_n	platform/arithmetic	byte strings; the GPS task calls it
 0x120d8	crc16_with_sum	platform/arithmetic
 0x12a90	random_dither	platform/arithmetic	rand shaped by dither_table; efc_write_dithered
+0x41166	int64_add	platform/arithmetic
+0x410f2	int64_compare	platform/arithmetic
+0x4118a	int64_negate	platform/arithmetic
+0x4119e	int64_add_long	platform/arithmetic
+0x411c8	int64_divide	platform/arithmetic
+0x411ea	uint64_divide	platform/arithmetic
+0x41208	int64_to_double	platform/arithmetic
+0x412b0	double_to_int64	platform/arithmetic
 0x4269e	float_abs	platform/arithmetic
 0x13380	float_absolute_on_stack	platform/arithmetic
 0x13390	double_abs	platform/arithmetic
@@ -272,16 +283,36 @@
 0x1f2a4	hdac_update	devices/dac	QSPI devices 2 (hex DAC) and 7 (EFC DAC), not the ADC
 0x1f2bc	efc_write	devices/dac	QSPI devices 2 (hex DAC) and 7 (EFC DAC), not the ADC
 0x22f9c	efc_write_dithered	devices/dac	hmon_task writes it each tick
+0x21ba2	fpga_setup	devices/fpga
+0x21bd6	fpga_program	devices/fpga
+0x185be	fpga_load_test	devices/fpga
+0x227b2	fpga_verify	devices/fpga
+0x2267c	fpga_verify_chip	devices/fpga
+0x21df8	fpga_verify_first	devices/fpga
+0x22136	fpga_verify_odd	devices/fpga
+0x2236c	fpga_verify_even	devices/fpga
 0x40756	fpga_write	devices/fpga
 0x4076a	fpga_read	devices/fpga
+0x40bee	fpga_read_byte	devices/fpga
 0x407d4	fpga_bit_test	devices/fpga
 0x409ec	fpga_set_bit	devices/fpga
 0x40a56	fpga_set_field	devices/fpga
+0x40b46	fpga_fields_to_registers	devices/fpga
 0x40842	fpga_read_seconds	devices/fpga
 0x408a6	fpga_address_sweep_debug	devices/fpga
+0x40f26	counter_configuration_init	devices/ti
 0x40000	interpolator_calibration_init	devices/ti
+0x40fdc	counter_init	devices/ti
+0x236f6	counter_reset	devices/ti	fpga_setup and counter_load_registers
+0x40ef0	counter_load_registers	devices/ti
+0x40cb2	counter_arm	devices/ti
+0x40acc	counter_set_sync	devices/ti
 0x40aac	sync_request	devices/ti	counter_configuration sync fields; the loop and clk_synch call it
 0x40962	counter_wait_ready	devices/ti
+0x40c4e	counter_read_raw	devices/ti
+0x40c22	counter_offset_apply	devices/ti
+0x40c9e	interpolator_read	devices/ti
+0x40d82	counter_read	devices/ti
 0x401c4	interpolator_prepare	devices/ti
 0x40030	interpolator_measure	devices/ti
 0x4007e	interpolator_measure_low	devices/ti
@@ -293,6 +324,7 @@
 0x4047c	interpolator_verify	devices/ti
 0x40556	interpolator_sample	devices/ti
 0x405bc	counter_calibrate	devices/ti
+0x41004	counter_selftest	devices/ti	the counter's own tests; the self-test runs them
 0x40670	interpolator_selftest_calibrate	devices/ti	the counter's own tests; the self-test runs them
 0x406c8	interpolator_selftest	devices/ti	the counter's own tests; the self-test runs them
 0x406e2	interpolator_sample_test	devices/ti	the counter's own tests; the self-test runs them
@@ -304,6 +336,8 @@
 0x2fae8	eeprom_write_page	devices/eeprom	the chip and its lock, not a record
 0x2fb94	eeprom_write	devices/eeprom	the chip and its lock, not a record
 0x45908	pwma_force_level	devices/timers	GPT PWMA pin; the loop calls it
+0x458de	gpt_input_capture_2_interrupt	devices/timers	GPT IC2; no vector names it
+0x4603e	leds_update	devices/leds	the lamp latch at 0x300000; pllp_task and lamp_test
 0x1fac8	spoo_task_create	services/spool
 0x1fc80	spoo_task	services/spool
 0x1fb98	spoo_run	services/spool
@@ -315,6 +349,10 @@
 0x2de0c	status_enables_init	services/status
 0x2de48	status_transitions_init	services/status
 0x2dd8a	status_preset_register	services/status
+0x433dc	status_enable_restore	services/status	from nv_settings
+0x43404	status_ptr_restore	services/status	from nv_settings
+0x4342e	status_ntr_restore	services/status	from nv_settings
+0x43458	status_preset_done	services/status	:STATus:PRESet's descriptor hook
 0x2e086	happening_buffer_clear	services/status
 0x2e0a4	happening_buffers_clear	services/status
 0x27264	error_queue_create	services/status
@@ -359,6 +397,7 @@
 0x31090	nv_save	services/nv
 0x30f4a	nv_slot_erase	services/nv
 0x30f70	clear_nv	services/nv
+0x458b0	nv_clear_and_reset	services/nv	clears NV, then trap #12
 0x2f1f8	record_checksum	services/records
 0x2f6e6	parameter_record_read	services/records
 0x2f768	save_parameter_record	services/records
@@ -404,18 +443,27 @@
 0x11076	date_normalize	services/calendar
 0x10e72	days_to_date	services/calendar
 0x10f46	date_to_days	services/calendar
+0x10fbc	date_to_mjd	services/calendar
 0x110fa	oncore_date_pack	services/calendar	a calendar date's packing, the Oncore's order; the clock's callers use it
+0x110d6	oncore_date_unpack	services/calendar	oncore_date_pack inverted; called by nothing
+0x1111e	hms_to_seconds	services/calendar
 0x11152	time_to_seconds	services/calendar
 0x10e3a	time_packed_to_seconds	services/calendar
+0x11186	seconds_to_hms	services/calendar
 0x111cc	gps_seconds	services/calendar
 0x11396	datetime_add	services/calendar
 0x11428	datetime_subtract	services/calendar
 0x114b4	datetime_compare	services/calendar
+0x114fa	utc_to_gps	services/calendar
+0x1155a	gps_to_utc	services/calendar
 0x1169e	utc_to_local	services/calendar
+0x11754	local_to_utc	services/calendar
 0x2cb58	time_zone_split	services/calendar	calendar arithmetic; :PTIMe:TZONe? calls it
 0x138a6	clock_init	services/clock
 0x10b00	clock_set	services/clock
+0x13720	clock_record_refresh	services/clock
 0x13486	clock_tick	services/clock
+0x13940	set_gps_utc_offset	services/clock
 0x13674	get_clock_date	services/clock
 0x1367c	get_clock_time	services/clock
 0x13684	get_gps_date	services/clock
@@ -423,16 +471,30 @@
 0x136de	get_gps_datetime	services/clock
 0x1369c	get_date_time	services/clock
 0x13694	get_uptime	services/clock
+0x4a838	uptime_elapsed	services/clock	a get_uptime difference; the GPS task's timers use it
 0x13938	time_valid	services/clock
 0x1396c	get_gps_utc_offset	services/clock
 0x45f48	leap_settings_clear	services/leap
+0x45f90	leap_event_create	services/leap
+0x45f62	leap_event_delete	services/leap
+0x1075a	leap_event_schedule	services/leap
+0x105ee	leap_event_schedule_gps	services/leap
+0x10656	leap_event_schedule_utc	services/leap
+0x13604	leap_minute_59_arm	services/leap
+0x1360a	leap_minute_61_arm	services/leap
+0x13640	offset_step_down_arm	services/leap
+0x1365a	offset_step_up_arm	services/leap
+0x115ba	leap_opportunity_date	services/leap
+0x11634	leap_second_near	services/leap
 0x11300	time_next_second	services/leap
 0x11284	leap_gps_time	services/leap
 0x109ae	klok_task_create	services/klok
 0x10b1e	klok_task	services/klok
 0x12fda	klok_take_pending	services/klok
 0x10b62	klok_run_due	services/klok
+0x10540	clk_do	services/klok
 0x10c34	klok_insert_sorted	services/klok
+0x10786	klok_cancel	services/klok
 0x108fe	klok_find	services/klok
 0x10946	klok_entry_state	services/klok
 0x107ee	klok_print_entries	services/klok
@@ -471,8 +533,10 @@
 0x17f6a	selftest_begin	applications/selftest
 0x17f72	selftest_end	applications/selftest
 0x17f92	selftest_execute	applications/selftest
+0x1871a	selftest_run	applications/selftest
 0x17452	selftest_run_all	applications/selftest
 0x17472	selftest_run_all_counted	applications/selftest
+0x180c0	selftest_abort_wait	applications/selftest
 0x18074	selftest_aborted	applications/selftest
 0x17f7a	selftest_may_report	applications/selftest
 0x18084	selftest_delay	applications/selftest
@@ -490,11 +554,33 @@
 0x17bd2	selftest_power	applications/selftest
 0x17c66	selftest_interpolator_calibration	applications/selftest
 0x17c76	selftest_interpolator_sample	applications/selftest
-0x18934	left_out_18934	applications/selftest
+0x18288	selftest_cpu_result	applications/selftest
+0x18292	selftest_ram_result	applications/selftest
+0x1829c	selftest_eeprom_result	applications/selftest
+0x1891a	selftest_nv_slot	applications/selftest
+0x18934	selftest_qspi_run	applications/selftest
+0x18942	selftest_qspi_with_lamp	applications/selftest
+0x1896c	selftest_fpga_with_lamp	applications/selftest
+0x18992	selftest_interpolator_with_lamp	applications/selftest
+0x189bc	selftest_internal_reference_with_lamp	applications/selftest
+0x189f0	selftest_uart_with_lamp	applications/selftest
+0x18a16	selftest_gps_with_lamp	applications/selftest
+0x18a3c	selftest_power_with_lamp	applications/selftest
+0x189e6	lamp_test_command	applications/selftest
+0x1814a	internal_pps_test	applications/selftest	self-test 9's count
+0x18194	lamp_test	applications/selftest
+0x181ec	supplies_test	applications/selftest
+0x188ee	ram_pattern_test_locked	applications/selftest
 0x173f6	rom_lane_checksum	applications/selftest	called by nothing
+0x18450	qspi_hex_dac_test	applications/selftest
+0x18412	shift_right_36	applications/selftest
+0x18536	qspi_adc_test	applications/selftest
+0x18604	qspi_efc_test	applications/selftest
+0x18698	qspi_tests_run	applications/selftest
 0x174a0	selftest_summary	applications/selftest
 0x17fe2	selftest_report_fail	applications/selftest
 0x1803c	format_binary	applications/selftest
+0x182a6	selftest_print_failure	applications/selftest
 0x12ece	scpi_task_start	applications/scpi/engine	root_task starts the SCPI task through spoo_run
 0x28cba	scpi_task_create	applications/scpi/engine
 0x28d36	scpi_task	applications/scpi/engine
@@ -658,6 +744,8 @@
 0x2f04a	scpi_set_SYSTem_LANGuage	applications/scpi/handlers/system
 0x2f11c	scpi_query_SYSTem_LANGuage	applications/scpi/handlers/system
 0x2f13a	scpi_set_SYSTem_PRESet	applications/scpi/handlers/system
+0x2f160	scpi_query_SYSTem_PRINt	applications/scpi/handlers/system
+0x2f1ca	scpi_query_SYSTem_PRINt_LENGth	applications/scpi/handlers/system
 0x2acfc	scpi_set_SOURce_GPSystem_ADELay	applications/scpi/handlers/source_gpsystem
 0x2adf2	scpi_query_SOURce_GPSystem_ADELay	applications/scpi/handlers/source_gpsystem
 0x2ae36	scpi_set_SOURce_GPSystem_EMANgle	applications/scpi/handlers/source_gpsystem
@@ -871,12 +959,38 @@
 0x2904e	scpi_query_RWHO	applications/scpi/handlers/stubs	a four-letter entry that fails with scpi_query_failed
 0x287e4	rtcm_supported	applications/scpi/handlers/misc	:RTCM?'s answer, 0
 0x46f4e	pll_init	applications/pll/pllp
+0x46fda	pll_restart	applications/pll/pllp
+0x47036	efc_gain_set	applications/pll/pllp
+0x4709c	pllp_task	applications/pll/pllp
+0x458ac	pllp_start_nothing_a	applications/pll/pllp
+0x458ae	pllp_start_nothing_b	applications/pll/pllp
+0x45d56	pll_reference_check	applications/pll/pllp
+0x45e5e	clock_set_from_reference	applications/pll/pllp	the loop sets the clock from the FPGA's seconds count
+0x43bf4	clock_check_against_gps	applications/pll/pllp	the loop sets the clock from gps.status
+0x4606c	pll_stage_status	applications/pll/pllp
 0x4578e	pll_mode	applications/pll/pllp
+0x457d6	pll_powerup_suffix_index	applications/pll/pllp
+0x45836	recovery_suffix_index	applications/pll/pllp
 0x45866	holdover_waiting_reason	applications/pll/pllp
-0x47a22	leap_second_begins	applications/pll/pllp	pll +0x2c or +0x2d
 0x42a90	get_ffom	applications/pll/pllp	derived from pll.stage; timecode_update reads it
 0x42a14	kenneth_present_get	applications/pll/pllp	the holdover uncertainty, from pll.tfom
 0x42a3e	kenneth_predicted_get	applications/pll/pllp	the predicted holdover uncertainty, from pll
+0x44c30	interval_next_reading	applications/pll/reading	the loop's one-second TI reading over devices/ti
+0x44d38	interval_rearm	applications/pll/reading	the loop's one-second TI reading over devices/ti
+0x44db0	interval_wait_reading	applications/pll/reading	the loop's one-second TI reading over devices/ti
+0x45a7a	powerup	applications/pll/stages
+0x44e36	coarse	applications/pll/stages
+0x45000	fine	applications/pll/stages
+0x44b02	fine_sync_adjust	applications/pll/stages
+0x44bd2	sync_perform	applications/pll/stages
+0x43f5a	startup_pll	applications/pll/stages
+0x44598	pll_normal	applications/pll/stages
+0x43730	enter_holdover	applications/pll/stages
+0x43768	holdover	applications/pll/stages
+0x43c74	holdover_recovery	applications/pll/stages
+0x413f6	efc_history_update	applications/pll/aging	the curv task
+0x417a2	curv_signal	applications/pll/aging	the curv task
+0x417b6	aging_fit_collect	applications/pll/aging	the curv task
 0x417fc	curv_task	applications/pll/aging	the curv task
 0x4183e	aging_fit	applications/pll/aging	the curv task
 0x41aba	fit_linear_halves	applications/pll/aging	the curv task
@@ -891,6 +1005,20 @@
 0x421a0	fit_three_point	applications/pll/aging	the curv task
 0x42408	linear_regression	applications/pll/aging	the curv task
 0x426bc	fit_quality	applications/pll/aging	the curv task
+0x4329e	pll_scpi_receive	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x4323e	pll_scpi_command	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42c16	validate_num	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42d08	validate_or_doaction	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42bca	toggle_change	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42d7e	pll_scpi_needs_loop	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42dca	pll_scpi_send_to_loop	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42b90	pll_scpi_do_action	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x43176	get_setup_vars	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42f9c	scpi_param_saved_in_nv	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42fc4	scpi_param_saved_in_record	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x42fec	finish_scpi_cmd	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x43314	pll_scpi_complete	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x43342	gps_diag_complete	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
 0x3074e	report_clamped	applications/scpi/validators	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
 0x307f2	clamp_float	applications/scpi/validators	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
 0x3085a	clamp_double	applications/scpi/validators	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
@@ -909,15 +1037,61 @@
 0x31578	load_long	applications/scpi/validators	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
 0x31580	load_double_param	applications/scpi/validators	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
 0x12a8e	scpi_param_hook_nothing	applications/pll/pll_scpi	bare rts, descriptor hook
-0x41004	left_out_41004	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x413ac	pll_action_nothing	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
+0x4578c	nv_param_field_b8_done	applications/pll/pll_scpi	pllc's settings server, the firmware's own "pll_scpi:" (finish_scpi_cmd's message); descriptors' validators and hooks
 0x2f234	duartb_parity_restrict	devices/duartb	:SYST:COMM:SER1:RECeive:PARity:TYPE's and :DIAG:SER1:RESTricted's changed hook; keeps channel B's settings, as duartb_settings_done does
 0x2f256	duartb_eight_bits_restrict	devices/duartb	:SYST:COMM:SER1:RECeive:BITS's changed hook; keeps channel B's settings, as duartb_settings_done does
 0x2f278	douglas_duration_changed	applications/scpi/handlers/douglas	:DOUGlas:DURation's changed hook
+0x4793e	output_state_program	applications/scpi/handlers/output	output_state_done's programming of the output
+0x47940	pulse_program	applications/scpi/handlers/source_pulse	pulse_settings_done's programming of the pulse
+0x47942	pulse_settings_done	applications/scpi/handlers/source_pulse	:PULSe:CONTinuous and :PULSe:STARt settings' done hook
+0x479a2	output_state_done	applications/scpi/handlers/output	:OUTPut:STATe's done hook
+0x4336c	sample_action_print	applications/scpi/handlers/sample	:SAMPle:ACTion's action
 0x45642	time_zone_changed	applications/scpi/handlers/source_ptime	:PTIMe:TZONe's changed hook
+0x4564c	time_zone_done	applications/scpi/handlers/source_ptime	:PTIMe:TZONe's done hook
+0x4565a	time_offset_done	applications/pll/pll_scpi	descriptor hook, run by finish_scpi_cmd/validate_or_doaction
+0x45720	temporary_hold_clear	applications/scpi/handlers/source_gpsystem	:GPS:ADELay's done hook
+0x4570e	temporary_hold_set	applications/pll/pll_scpi	descriptor hook, run by finish_scpi_cmd/validate_or_doaction
+0x45ef4	selftest_request	applications/pll/pll_scpi	descriptor hook, run by finish_scpi_cmd/validate_or_doaction
+0x45f0e	douglas_state_done	applications/scpi/handlers/douglas	:DOUGlas:STATe's done hook
+0x45f36	douglas_finish_request	applications/scpi/handlers/source_gpsystem	:GPS:POSition's action while averaging
+0x456c8	holdover_initiate	applications/scpi/handlers/source_roscillator	:ROSC:HOLDover:INITiate's action
+0x4567a	holdover_recovery_initiate	applications/scpi/handlers/source_roscillator	:ROSC:HOLDover:RECovery:INITiate's action
+0x4572a	holdover_recovery_limit_ignore	applications/scpi/handlers/source_roscillator	:ROSC:HOLDover:RECovery:LIMit:IGNore's action
+0x45760	sync_immediate_request	applications/scpi/handlers/source_ptime	:PTIMe:SYNChronization:IMMediate's action
+0x461fe	gpsx_send	applications/pll/gps_control	the client side of gpsx_exchange; only pllp's sequences call it
+0x461e8	gps_ack_received	applications/pll/gps_control	polled by gps_init_sequence's ack checks
+0x46292	gps_selftest_run	applications/pll/gps_control	self-test 10 through selftest_gps_with_lamp
+0x46400	gps_init_sequence	applications/pll/gps_control	pllp's steps that drive the GPS engine through gpsx_exchange; pllp_task calls them (0x46620-0x471fc, among the loop's)
+0x46960	gps_leap_sequence	applications/pll/gps_control	pllp's steps that drive the GPS engine through gpsx_exchange; pllp_task calls them (0x46620-0x471fc, among the loop's)
+0x46a38	gps_leap_ack	applications/pll/gps_control	pllp's steps that drive the GPS engine through gpsx_exchange; pllp_task calls them (0x46620-0x471fc, among the loop's)
+0x46c2e	gps_command_send	applications/pll/gps_control	pllp's steps that drive the GPS engine through gpsx_exchange; pllp_task calls them (0x46620-0x471fc, among the loop's)
+0x46d78	gps_diag_sequence	applications/pll/gps_control	pllp's steps that drive the GPS engine through gpsx_exchange; pllp_task calls them (0x46620-0x471fc, among the loop's)
+0x4b4b4	gps_init	applications/gps/task
+0x4b4f8	gps_link_reset	applications/gps/task
 0x4b508	gpsm_task	applications/gps/task
 0x4bd7a	status_snapshot_update	applications/gps/task	the GPS task's, at each @@Ea; fills the screen's snapshots
 0x4be22	clear_gps_debug	applications/gps/task
+0x4b074	request_ring_clear	applications/gps/requests
+0x4b084	request_ring_put	applications/gps/requests
+0x4b0cc	request_ring_get	applications/gps/requests
+0x4b118	request_ring_unput	applications/gps/requests
+0x4b164	request_ring_empty	applications/gps/requests
+0x4b17a	request_ring_full	applications/gps/requests
+0x4b1a0	request_ring_contains	applications/gps/requests
+0x4b1e6	request_ring_newest_replaceable	applications/gps/requests
+0x4b222	request_kind_valid	applications/gps/requests
+0x4b23e	gps_request_queue	applications/gps/requests
+0x4b2f6	gps_request_post	applications/gps/requests
+0x4b384	gps_request_class	applications/gps/requests
+0x4b3ce	gps_script_lookup	applications/gps/requests
 0x4e704	gps_request_build	applications/gps/requests
+0x4ad64	gps_response_reset	applications/gps/oncore
+0x4ad76	gps_response_lookup	applications/gps/oncore
+0x4adca	gps_receive_expect	applications/gps/oncore
+0x4ae10	gps_receive	applications/gps/oncore
+0x4af70	gps_response_timed_out	applications/gps/oncore
+0x4afb0	gps_count_response	applications/gps/oncore
 0x4e91a	gps_response_match	applications/gps/oncore
 0x4e836	gps_response_decode	applications/gps/oncore
 0x4e6ee	oncore_checksum	applications/gps/oncore
@@ -933,14 +1107,29 @@
 0x4e002	oncore_as_height_decode	applications/gps/oncore
 0x4e024	oncore_ai_decode	applications/gps/oncore
 0x4e078	oncore_decode_fields	applications/gps/oncore
+0x4e586	oncore_position_message	applications/gps/oncore
+0x4e664	oncore_visibility_message	applications/gps/oncore
+0x4e686	oncore_dop_message	applications/gps/oncore
+0x4e6a0	oncore_almanac_status_message	applications/gps/oncore
+0x4e6ba	oncore_extension_message	applications/gps/oncore
+0x4e6d4	oncore_receiver_id_message	applications/gps/oncore
+0x47c2e	running_average_update	applications/gps/oncore	oncore_position_message's survey average
+0x4a864	gps_receiver_status_reset	applications/gps/receiver
+0x4a872	gps_receiver_status_update	applications/gps/receiver
+0x4aa24	gps_status_alternate	applications/gps/receiver
+0x4aa2a	command_monitor_init	applications/gps/receiver
+0x4aa74	command_monitor	applications/gps/receiver
 0x4e0fe	satellite_id_valid	applications/gps/receiver
 0x4e140	channel_position_satellite	applications/gps/receiver
 0x4e18c	satellite_add_to_set	applications/gps/receiver
 0x4e1de	visible_satellites	applications/gps/receiver
 0x4e27a	satellites_in_use	applications/gps/receiver
+0x47c7e	mas_to_dms	applications/gps/receiver	position units; the SCPI position handlers and format_dms call it
+0x47cfc	dms_to_mas	applications/gps/receiver	position units; the SCPI position setters call it
 0x4e386	position_settable	applications/gps/receiver
 0x4e39e	gps_position_get	applications/gps/receiver
 0x4e3ca	gps_time_local_get	applications/gps/receiver
+0x4e41a	survey_progress_percent	applications/gps/receiver
 0x4e4b6	survey_progress_text	applications/gps/receiver
 0x4bb68	command_log_clear	applications/gps/reports
 0x4bb78	command_log_add	applications/gps/reports
@@ -949,7 +1138,49 @@
 0x4bede	gps_print_commands	applications/gps/reports
 0x4beec	gps_print_1pps	applications/gps/reports
 0x4bf76	gps_print_process_monitor	applications/gps/reports
+0x47fb8	gps_print_best_combinations	applications/gps/reports
+0x48094	gps_print_extension	applications/gps/reports
+0x48272	enabled_string	applications/gps/reports
+0x482ae	gps_print_instrument_state	applications/gps/reports
+0x487ae	gps_print_average	applications/gps/reports
+0x488ba	gps_print_visibility	applications/gps/reports
+0x48962	gps_print_status	applications/gps/reports
+0x48b1e	gps_debug_status	applications/gps/reports
+0x48cce	gps_print_id	applications/gps/reports
+0x47f0e	format_angle	applications/gps/reports	only the GPS reports call it
+0x49f28	status_snapshot	applications/screen
+0x48d80	satellite_sets_build	applications/screen
+0x48eee	satellite_in_set	applications/screen
+0x48f1e	satellite_track_class	applications/screen
+0x48f60	satellite_elevation_azimuth	applications/screen
+0x48f94	satellite_status	applications/screen
+0x490a0	satellite_compare	applications/screen	satellite_status_list's qsort comparator
 0x4e318	satellite_find	applications/screen	satellite_status's lookup
+0x490d4	satellite_status_list	applications/screen
+0x492fe	format_satellite_number	applications/screen
+0x49332	mark_flag	applications/screen
+0x49348	format_level	applications/screen
+0x4937a	format_satellite_cell	applications/screen
+0x49412	status_screen_height	applications/screen
+0x49494	format_si	applications/screen
+0x49620	format_duration_short	applications/screen
+0x496bc	status_screen_sync	applications/screen
+0x49762	format_time	applications/screen
+0x497bc	format_date	applications/screen
+0x49838	status_screen_time	applications/screen
+0x498d4	status_screen_position	applications/screen
+0x49ba4	status_screen_tfom	applications/screen
+0x49d1e	bit_is_set	applications/screen
+0x49d3a	bits_1_to_3_any	applications/screen
+0x49d86	bits_4_5_any	applications/screen
+0x49db2	bits_6_7_any	applications/screen
+0x49dde	bits_8_9_any	applications/screen
+0x49e0a	status_screen_mode_suffix	applications/screen
+0x4a1be	status_screen	applications/screen
+0x4a81c	status_screen_print	applications/screen
+0x4e582	status_screen_length	applications/screen
+0x47d60	format_dms	applications/screen
+0x47e02	format_dms_precise	applications/screen
 0x12f48	console_init	applications/console
 0x12eee	console_halt_hook	applications/console
 0x1aaec	console_set_halt_hook	applications/console

@@ -1,16 +1,15 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Counts the Z3809A prototype's analysis: the bytes left out, the
-functions exported and how each got its name.
+"""Counts the Z3809A prototype's analysis: the functions
+exported and how each got its name.
 
     python3 -I coverage.py
 
 Fails if a name carried from the Z3801A 3543 breaks the order the two
 images' functions share, as a match on another routine's bytes does; or if
-a function whose code is left out was exported with any body
-but the stub build.py's masked image has there; or if a label for an
-Oncore script's step names another message than the step's number does.
+a label for an Oncore script's step names another message than the step's
+number does.
 """
 
 import collections
@@ -25,6 +24,9 @@ NAME = 'z3809a-ital_r_06'
 IMAGE = ROOT / 'third_party/firmware/images/z3809a-prototype' / (NAME + '.bin')
 # the Oncore message table, an entry's ID first
 MESSAGES, MESSAGE_SIZE = 0x4ec4e, 56
+# routines the 3543 has in another place: the pulse and output settings',
+# before its settings server, are after the loop's task here
+MOVED = {'output_state_program', 'pulse_program', 'pulse_settings_done', 'output_state_done'}
 HAND = 'row added by hand for the Z3809A prototype'
 
 
@@ -39,7 +41,7 @@ def out_of_order():
     placed = []
     for line in (HERE / 'analysis/names.tsv').read_text().splitlines():
         cells = line.split('\t')
-        if not line.startswith('#') and cells[1] == 'function' and cells[2] in base and '::' not in cells[0]:
+        if not line.startswith('#') and cells[1] == 'function' and cells[2] in base and cells[2] not in MOVED and '::' not in cells[0]:
             placed.append((int(cells[0], 16), base[cells[2]], cells[2]))
     placed.sort()
     return ['%s, %s' % (a[2], b[2]) for a, b in zip(placed, placed[1:]) if a[1] > b[1]]
@@ -61,22 +63,11 @@ def wrong_steps():
 
 
 def main():
-    ranges = [tuple(int(cell, 16) for cell in line.split('\t')[:2])
-              for line in (HERE / 'analysis/left-out.tsv').read_text().splitlines()
-              if not line.startswith('#') and line.split('\t')[1]]
     functions = [json.loads(line) for line in
                  (HERE / 'decompiled' / (NAME + '.conventions.jsonl')).read_text().splitlines()]
-    code = (HERE / 'decompiled' / (NAME + '.c')).read_text()
-    counts, bad = collections.Counter(), []
+    counts = collections.Counter()
     for function in functions:
-        region, address = 'installer', function['address']
-        if '::' not in address:
-            region = 'primary'
-            if any(low <= int(address, 16) < high for low, high in ranges):
-                region = 'left out'
-                body = re.search(r'^[^\n;]*\b%s\([^;{]*\)\n+\{(.*?)^\}' % re.escape(function['name']), code, re.M | re.S)
-                if body and re.sub(r'(?m)^\s*(?:\w+ in_D0;|return(?: in_D0)?;)?\s*$', '', body.group(1)).strip():
-                    bad.append(function['name'])
+        region = 'installer' if '::' in function['address'] else 'primary'
         note = function.get('note', '')
         if function['name'].startswith('FUN_'):
             how = 'unnamed'
@@ -87,7 +78,6 @@ def main():
         else:
             how = "named by the image's tables or the kernel's"
         counts[region, how] += 1
-    print('%d ranges left out, %d bytes' % (len(ranges), sum(high - low for low, high in ranges)))
     for (region, how), count in sorted(counts.items()):
         print('%s\t%s\t%d' % (region, how, count))
     print('exported\tall\t%d' % len(functions))
@@ -96,8 +86,6 @@ def main():
         sys.exit('out of the base\'s order: ' + '; '.join(disorder))
     if wrong_steps():
         sys.exit('steps of another message: ' + ' '.join(wrong_steps()))
-    if bad:
-        sys.exit('left out, but exported with a body: ' + ' '.join(bad))
 
 
 if __name__ == '__main__':

@@ -44,7 +44,38 @@ CHECK_FIELD(gps_state, pps_check_disabled, 0x4a3);
 CHECK_FIELD(gps_state, command_monitor_error, 0x4b0);
 CHECK_FIELD(gps_state, status_monitor_enabled, 0x4b2);
 
+CHECK_FIELD(gps_state, average_latitude, 0x47a);
+CHECK_FIELD(gps_state, status_code, 0x49a);
+CHECK_FIELD(gps_state, validation_start, 0x49c);
+CHECK_FIELD(gps_state, receiver_health_failed, 0x4a4);
+CHECK_FIELD(gps_state, command_monitor_query, 0x4a8);
+CHECK_FIELD(gps_state, status_monitor_state, 0x4b3);
+CHECK_FIELD(gps_state, status_last_time, 0x4b8);
+CHECK_FIELD(gps_state, status_monitor_failed, 0x4be);
+
+CHECK_SIZE(holdover_steering_state, 0x10);
+CHECK_FIELD(holdover_steering_state, valid_seconds, 0x8);
+
+CHECK_SIZE(gps_statistics, 0x32);
+
+CHECK_SIZE(status_snapshot_record, 0x12c);
+CHECK_FIELD(status_snapshot_record, satellites, 0x32);
+CHECK_FIELD(status_snapshot_record, status_code, 0xf2);
+CHECK_FIELD(status_snapshot_record, time, 0xf6);
+CHECK_FIELD(status_snapshot_record, from_clock, 0x106);
+CHECK_FIELD(status_snapshot_record, pps_cable_delay, 0x10a);
+CHECK_FIELD(status_snapshot_record, position_source, 0x112);
+CHECK_FIELD(status_snapshot_record, hardware_condition, 0x12a);
+
 CHECK_SIZE(pll_state, 0x3d0);
+CHECK_FIELD(pll_state, limit_applies, 0x12);
+CHECK_FIELD(pll_state, recovery_state, 0x17);
+CHECK_FIELD(pll_state, fine_index, 0x1a);
+CHECK_FIELD(pll_state, fine_retries, 0x1c);
+CHECK_FIELD(pll_state, fine_d, 0x1e);
+CHECK_FIELD(pll_state, gps_diag_state, 0x26);
+CHECK_FIELD(pll_state, leap_check_timer, 0x2a);
+CHECK_FIELD(pll_state, leap_ack_state, 0x2e);
 CHECK_FIELD(pll_state, hold_causes, 0x11);
 CHECK_FIELD(pll_state, manual, 0x13);
 CHECK_FIELD(pll_state, ti_limit_override, 0x14);

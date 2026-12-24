@@ -40,8 +40,15 @@ receiver).
   the powerup register's bit 2, "date and time valid", seen clear
   after it was seen set (097-59551-02, Powerup Status Register) -- or a
   spell out of lock, from the last locked poll to the next, longer
-  than the holdover recovery keeps the time constant through: 500 s on
-  the Z3805A, 350 s on the 58503A 3704 and on any other model.  A gap
+  than the holdover recovery keeps the time constant through.  The
+  software takes 500 s for the Z3805A and 350 s for every other model
+  (`adev::startup::holdover_limit`), which is the 58503A 3704's; the
+  others' firmware has 500 s in the Z3801A, 250 s in the Z3815A and
+  Z3816A, and half the loop's own time constant in the 58503B and
+  Z3817A (`docs/firmware/loop.md`, the table by image).  So on a unit
+  whose limit is 250 s a start after a spell of 250 to 350 s is not
+  left out, and on one whose limit is 500 s a spell of 350 to 500 s is
+  taken for a start.  A gap
   with locked rows either side and no power-up shown is not a start,
   so a receiver power-cycled and relocked wholly inside a gap is not
   seen.  The rows up to 3 h before a range are read too, to find a

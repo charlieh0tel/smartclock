@@ -109,27 +109,27 @@ uint16_t scpi_param_saved_in_record(void) {
  * failure, and signals the waiting task; with none pending, counts the
  * reply in *unexpected. */
 void pll_scpi_complete(int32_t* unexpected, bool success) {
-  if (pll_scpi_reply_pending == 0) {
+  if (pll_scpi_reply_pending != 0) {
+    pll_scpi_reply_pending = 0;
+    if (!success) {
+      status_report_from(STATUS_EXECUTION_ERROR, pll_scpi_source);
+    }
+    finish_scpi_cmd();
+    psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
+  } else {
     (*unexpected)++;
-    return;
   }
-  pll_scpi_reply_pending = 0;
-  if (!success) {
-    status_report_from(STATUS_EXECUTION_ERROR, pll_scpi_source);
-  }
-  finish_scpi_cmd();
-  psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
 }
 
 /* The GPS self-test's end: ends the pending reply and signals the
  * waiting task; with none pending, counts it in *unexpected. */
 void gps_diag_complete(int32_t* unexpected) {
-  if (pll_scpi_reply_pending == 0) {
+  if (pll_scpi_reply_pending != 0) {
+    pll_scpi_reply_pending = 0;
+    psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
+  } else {
     (*unexpected)++;
-    return;
   }
-  pll_scpi_reply_pending = 0;
-  psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
 }
 
 /* Does nothing: the changed hook of most numeric and setting descriptors,

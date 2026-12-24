@@ -371,12 +371,14 @@ void ptest_type_done(void) {
  * while its mode is off, else armed from off, or a running one checked
  * against the settings (0x4a274). */
 void ptest_mode_done(void) {
-  if (scpi_value_DIAGnostic_ROSCillator_PTESt_MODE == 0) {
+  if (scpi_value_DIAGnostic_ROSCillator_PTESt_MODE != 0) {
+    if (ptest.state == PTEST_STATE_OFF) {
+      ptest.state = PTEST_STATE_ARMED;
+    } else if (ptest.state == PTEST_STATE_RUNNING) {
+      ptest_check();
+    }
+  } else {
     ptest_reset();
-  } else if (ptest.state == PTEST_STATE_OFF) {
-    ptest.state = PTEST_STATE_ARMED;
-  } else if (ptest.state == PTEST_STATE_RUNNING) {
-    ptest_check();
   }
 }
 
@@ -542,11 +544,13 @@ void efc_mode_done(void) {
 /* pllp_task's: in EFC control mode 2, after 600 passes, the hold cause
  * and the mode cleared (revisions.md, "Holdover cause") (0x4f2d8). */
 void efc_mode_expire(void) {
-  if (diag_efc_mode == EFC_MODE_TIMED &&
-      ++pll.efc_control_passes > PLLC_EFC_MODE_PASSES) {
-    pll.hold_causes &= ~HOLD_CAUSE_EFC_CONTROL;
-    pll.efc_control_passes = 0;
-    diag_efc_mode = EFC_MODE_NORMAL;
+  if (diag_efc_mode == EFC_MODE_TIMED) {
+    pll.efc_control_passes++;
+    if (pll.efc_control_passes > PLLC_EFC_MODE_PASSES) {
+      pll.hold_causes &= ~HOLD_CAUSE_EFC_CONTROL;
+      pll.efc_control_passes = 0;
+      diag_efc_mode = EFC_MODE_NORMAL;
+    }
   }
 }
 

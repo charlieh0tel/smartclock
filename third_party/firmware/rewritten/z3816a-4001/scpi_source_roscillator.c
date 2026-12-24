@@ -24,14 +24,21 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation(void* parameters,
                                                         scpi_call* call) {
   scpi_source_roscillator_duration* answer = response;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  int8_t mode = pll_mode();
+  pll_screen_mode mode = pll_mode();
   float duration = unsigned_to_float(pll.holdover_duration);
 
   set_interrupt_mask(sr);
   answer->duration = duration;
-  /* a manual holdover, holdover or holdover recovery,
-   * PLL_MODE_MANUAL_HOLDOVER to PLL_MODE_RECOVERY */
-  answer->holdover = mode >= 1 && mode <= 3;
+  switch (mode) {
+    case PLL_MODE_HOLDOVER_MANUAL:
+    case PLL_MODE_HOLDOVER:
+    case PLL_MODE_RECOVERY:
+      answer->holdover = 1;
+      break;
+    default:
+      answer->holdover = 0;
+      break;
+  }
   return 0;
 }
 
@@ -41,7 +48,7 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_LIMit_STATe(void* parameters,
                                                            scpi_call* call) {
   uint16_t* state = response;
 
-  *state = nv_settings.holdover_limit_state == HOLDOVER_LIMIT_ON;
+  *state = return_byte(nv_settings.holdover_limit_state) == HOLDOVER_LIMIT_ON;
   return 0;
 }
 
@@ -61,13 +68,14 @@ int32_t scpi_set_SOURce_ROSCillator_HOLDover_DURation_STATus_THR(
     void* parameters, void* response, scpi_call* call) {
   const scpi_source_roscillator_threshold* given = parameters;
 
-  if (given->threshold != SCPI_SOURCE_ROSCILLATOR_THRESHOLD_1) {
+  if (given->threshold == SCPI_SOURCE_ROSCILLATOR_THRESHOLD_1) {
+    scpi_numeric_set(
+        &scpi_param_SOURce_ROSCillator_HOLDover_DURation_STATus_THR, 0,
+        given->given.kind, given->given.bound, 0, given->given.value,
+        scpi_input_source(call->input));
+  } else {
     status_report_from(STATUS_UNDEFINED_HEADER, scpi_input_source(call->input));
-    return 0;
   }
-  scpi_numeric_set(&scpi_param_SOURce_ROSCillator_HOLDover_DURation_STATus_THR,
-                   0, given->given.kind, given->given.bound, 0,
-                   given->given.value, scpi_input_source(call->input));
   return 0;
 }
 
@@ -76,14 +84,14 @@ int32_t scpi_set_SOURce_ROSCillator_HOLDover_DURation_STATus_THR(
 int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation_STATus_THR(
     void* parameters, void* response, scpi_call* call) {
   const scpi_source_roscillator_threshold* given = parameters;
-  int32_t* seconds = response;
 
-  if (given->threshold != SCPI_SOURCE_ROSCILLATOR_THRESHOLD_1) {
+  if (given->threshold == SCPI_SOURCE_ROSCILLATOR_THRESHOLD_1) {
+    *(int32_t*)response = float_to_integer(scpi_numeric_get(
+        &scpi_param_SOURce_ROSCillator_HOLDover_DURation_STATus_THR, 0,
+        given->given.kind, given->given.bound));
+  } else {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
-  *seconds = float_to_integer(scpi_numeric_get(
-      &scpi_param_SOURce_ROSCillator_HOLDover_DURation_STATus_THR, 0,
-      given->given.kind, given->given.bound));
   return 0;
 }
 

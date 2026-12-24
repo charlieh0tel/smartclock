@@ -92,7 +92,7 @@ void counter_arm(interval_reading_fields* reading,
       configuration->sync_state == COUNTER_WORK_WANTED) {
     counter_set_sync(configuration->sync_kind);
     configuration->sync_count--;
-    if (configuration->sync_count < 1) {
+    if (configuration->sync_count <= 0) {
       configuration->sync_state = COUNTER_WORK_DONE;
     }
   }

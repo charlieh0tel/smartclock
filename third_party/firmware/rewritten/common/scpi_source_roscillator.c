@@ -31,12 +31,11 @@ int32_t scpi_set_SOURce_ROSCillator_HOLDover_DURation_MEASurement_THReshold(
 int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation_MEASurement_THReshold(
     void* parameters, void* response, scpi_call* call) {
   scpi_engine_long_parameter* given = parameters;
-  int32_t* seconds = response;
-  float value = scpi_numeric_get(
+  float seconds = scpi_numeric_get(
       &scpi_param_SOURce_ROSCillator_HOLDover_DURation_MEASurement_THReshold, 0,
       given->kind, given->bound);
 
-  *seconds = float_to_integer(value);
+  *(int32_t*)response = float_to_integer(seconds);
   return 0;
 }
 
@@ -109,9 +108,7 @@ int32_t scpi_set_SOURce_ROSCillator_HOLDover_RECovery_AUTO(void* parameters,
 int32_t scpi_query_SOURce_ROSCillator_HOLDover_RECovery_AUTO(void* parameters,
                                                              void* response,
                                                              scpi_call* call) {
-  int16_t* state = response;
-
-  *state = (int8_t)holdover_recovery_auto;
+  *(int16_t*)response = return_byte(holdover_recovery_auto);
   return 0;
 }
 

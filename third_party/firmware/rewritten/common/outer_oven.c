@@ -6,9 +6,9 @@
 
 /* The word doven: the outer oven on or off. */
 void diag_doven(int32_t on) {
-  if (on == 0) {
-    gpt.portgp &= ~PLL_STAGES_OUTER_OVEN_ENABLE;
-  } else {
+  if (on != 0) {
     gpt.portgp |= PLL_STAGES_OUTER_OVEN_ENABLE;
+  } else {
+    gpt.portgp &= ~PLL_STAGES_OUTER_OVEN_ENABLE;
   }
 }

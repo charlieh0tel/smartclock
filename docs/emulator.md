@@ -3386,9 +3386,10 @@ recovery's first reading would be invalid, `counter_reset` would load
 it again, and its divider would start a fraction of a second off GPS's.
 Recovery would then pass to holdover on the TI limit, and holdover
 waits for the TI within the holdover limit, its threshold and
-tolerance, before recovery (`holdover_within_limit`, `0x43912`): it
-would never come, and `:SYNChronization:HOLDover:WAITing?` would say
-`LIM` for good.  A restart while the loop is still in power-up reloads
+tolerance, before recovery (`holdover_within_limit`, `0x43912`):
+`:SYNChronization:HOLDover:WAITing?` would say `LIM` until holdover had
+lasted `:ROSCillator:HOLDover:DURation:MEASurement:THReshold`.  A
+restart while the loop is still in power-up reloads
 the FPGA anyway (`pllp_task`), so a restart there locks either way;
 one from lock locks again through holdover recovery ("Re-boot", then
 "GPS lock started" in the event log), as the GPS engine counts the

@@ -295,9 +295,12 @@ restored lock lamp and the next stage sets it again, and
 `gps_reference_good` lies outside `pll`, so the next good reference
 raises bit 4.
 
-This is shown in the code and on the emulator for the 58503A 3704 and
-the Z3801A 3543 only, by a watchdog reset; the other images were not
-checked.  Run on the emulator: `:STATus:OPERation:CONDition?` and
+This is shown on the emulator for the 58503A 3704, the Z3801A 3543 and
+the Z3805A 3543B, by a watchdog reset, and the power-up bits for the
+Z3816A 4001 and the Z3817A 3752 too; the Z3815A 4010's code does the
+same.  The 58503B 1.01.04 and the Z3805A 1.01.03 restore nothing of the
+loop and begin again at `powerup`, so there these bits come back.  Run on
+the emulator: `:STATus:OPERation:CONDition?` and
 `:STATus:OPERation:POWerup:CONDition?` before and after `event reset`
 and `event power-cycle` (`smartclock-emu --script`), with
 `:DIAGnostic:LOG:READ:ALL?` beside them.

@@ -10,11 +10,11 @@ static const uint16_t QSPI_QUEUE_ENTRIES = 16;
 
 /* Loads a transfer of words into the queue's first entries, each sent
  * to the device's chip selects and held selected across all but the
- * last (MC68331UM D.4.16); a NULL transmit sends zeros. */
+ * last (MC68331UM D.4.16). */
 static void qspi_queue_words(const uint16_t* transmit, uint8_t words,
                              uint8_t chip_select) {
   for (uint8_t entry = 0; entry < words; entry++) {
-    qsm.tr[entry] = transmit == NULL ? 0 : transmit[entry];
+    qsm.tr[entry] = transmit[entry];
   }
   for (uint8_t entry = 0; entry < words; entry++) {
     qsm.cr[entry] =
@@ -53,6 +53,8 @@ uint8_t qspi_queue_setup(qspi_device device, uint16_t* transmit, uint16_t count,
   static const uint8_t FPGA_CHIP_SELECT = 6;
   static const uint8_t FPGA_WRITE_DIVIDER = 2;
   static const uint8_t FPGA_READ_DIVIDER = 9;
+  /* What a read of QSPI_UNUSED_36_BIT sends. */
+  static const uint16_t UNUSED_READ_WORDS[] = {0, 0, 0};
   /* The readback's fewest bits a transfer. */
   static const uint16_t READBACK_FEWEST_BITS = 8;
   /* The clock's SPI modes: 2 idles high, 3 also takes data on the
@@ -63,7 +65,8 @@ uint8_t qspi_queue_setup(qspi_device device, uint16_t* transmit, uint16_t count,
 
   switch (device) {
     case QSPI_UNUSED_36_BIT:
-      qspi_queue_words(read ? NULL : transmit, 3, QSPI_UNUSED_36_BIT);
+      qspi_queue_words(read ? UNUSED_READ_WORDS : transmit, 3,
+                       QSPI_UNUSED_36_BIT);
       qsm.spcr0 = qspi_spcr0(12, spi_mode_3, 0x11);
       qspi_queue_end(2, spcr1);
       return 0;

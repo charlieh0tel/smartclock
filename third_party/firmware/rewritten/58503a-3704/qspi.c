@@ -10,11 +10,11 @@ static const uint16_t QSPI_QUEUE_ENTRIES = 16;
 
 /* Loads a transfer of words into the queue's first entries, each sent
  * to the device's chip selects and held selected across all but the
- * last (MC68331UM D.4.16); a NULL transmit sends zeros. */
+ * last (MC68331UM D.4.16). */
 static void qspi_queue_words(const uint16_t* transmit, uint8_t words,
                              uint8_t chip_select) {
   for (uint8_t entry = 0; entry < words; entry++) {
-    qsm.tr[entry] = transmit == NULL ? 0 : transmit[entry];
+    qsm.tr[entry] = transmit[entry];
   }
   for (uint8_t entry = 0; entry < words; entry++) {
     qsm.cr[entry] =

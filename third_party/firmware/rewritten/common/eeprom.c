@@ -19,19 +19,18 @@ void eeprom_lock_init(void) { eeprom_writing = 0; }
 void eeprom_init(void) {
   char message[RECORDS_MESSAGE_SIZE];
 
-  uint32_t error = psos_create_x("eepx", 0, 0, &eepx_exchange);
-  if ((uint8_t)error != 0) {
-    sprintf(message, "Unable to create eepx: %X", error & RECORDS_FIELD_MASK);
+  uint8_t error = (uint8_t)psos_create_x("eepx", 0, 0, &eepx_exchange);
+  if (error != 0) {
+    sprintf(message, "Unable to create eepx: %X", error);
     fatal_error(message);
   }
   eepx_token.status = 0;
   eepx_token.exchange = eepx_exchange;
   eepx_token.owner = 0;
   eepx_token.depth = 0;
-  error = psos_send_x(eepx_exchange, &eepx_token);
-  if ((uint8_t)error != 0) {
-    sprintf(message, "Unable to initialize eepx: %X",
-            error & RECORDS_FIELD_MASK);
+  error = (uint8_t)psos_send_x(eepx_exchange, &eepx_token);
+  if (error != 0) {
+    sprintf(message, "Unable to initialize eepx: %X", error);
     fatal_error(message);
   }
 }
@@ -57,21 +56,19 @@ char eeprom_lock(void) {
     eepx_token.depth++;
     return 0;
   }
-  uint32_t error =
-      psos_request_x(eepx_exchange, &eepx_token, 0, EEPX_REQUEST_WAIT);
-  uint8_t code = (uint8_t)error;
-  if (code == 0) {
+  uint8_t error =
+      (uint8_t)psos_request_x(eepx_exchange, &eepx_token, 0, EEPX_REQUEST_WAIT);
+  if (error == 0) {
     eepx_token.owner = task;
     eepx_token.depth = 0;
     return 0;
   }
-  if (code != PSOS_ERROR_TIMEOUT) {
+  if (error != PSOS_ERROR_TIMEOUT) {
     char message[RECORDS_MESSAGE_SIZE];
-    sprintf(message, "Unable to acquire eepx token: %X",
-            error & RECORDS_FIELD_MASK);
+    sprintf(message, "Unable to acquire eepx token: %X", error);
     fatal_error(message);
   }
-  return (char)code;
+  return (char)error;
 }
 
 /* Releases a level of the EEPROM's lock, sending eepx its message back at
@@ -98,11 +95,10 @@ void eeprom_unlock(void) {
     if (eepx_token.exchange != eepx_exchange) {
       fatal_error("eepx semaphore has been corrupted");
     }
-    uint32_t error = psos_send_x(eepx_exchange, &eepx_token);
-    if ((uint8_t)error != 0) {
+    uint8_t error = (uint8_t)psos_send_x(eepx_exchange, &eepx_token);
+    if (error != 0) {
       char message[RECORDS_MESSAGE_SIZE];
-      sprintf(message, "Unable to release eepx token: %X",
-              error & RECORDS_FIELD_MASK);
+      sprintf(message, "Unable to release eepx token: %X", error);
       fatal_error(message);
     }
   }

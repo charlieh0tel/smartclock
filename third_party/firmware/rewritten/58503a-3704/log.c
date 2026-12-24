@@ -312,8 +312,8 @@ uint32_t log_append(char* format, int32_t argument_1, int32_t argument_2) {
 void log_status(char* text, int32_t unread, char reset_causes) {
   uint8_t event_log_full = 0;
   uint8_t reset_log_full = 0;
-  int16_t count = reset_causes ? log_count(&reset_log_full)
-                               : log_entry_total(&event_log_full);
+  int16_t count = !reset_causes ? log_entry_total(&event_log_full)
+                                : log_count(&reset_log_full);
 
   if (event_log_full || reset_log_full) {
     sprintf(text, "Log status: Full");
@@ -486,5 +486,7 @@ uint32_t log_flush(void) {
   if (log_page_number == log_write_page_number) {
     memcpy(&log_page_buffer, &log_write_page, sizeof log_page_buffer);
   }
-  return (uint8_t)log_page_write(log_write_page_number, &log_write_page);
+
+  uint8_t status = log_page_write(log_write_page_number, &log_write_page);
+  return status;
 }

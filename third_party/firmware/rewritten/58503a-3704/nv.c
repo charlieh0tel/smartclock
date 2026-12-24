@@ -75,8 +75,10 @@ static const uint32_t RECORDS_NV_SETTING_PARAMS =
 
 /* Erases an NV register slot's tag, if it is not erased (0x32758). */
 void nv_slot_erase(uint8_t slot) {
-  if ((uint8_t)nv_records[slot].tag[0] != RECORDS_ERASED) {
-    eeprom_write_byte(nv_records[slot].tag, (char)RECORDS_ERASED);
+  char* tag = nv_records[slot].tag;
+
+  if ((uint8_t)*tag != RECORDS_ERASED) {
+    eeprom_write_byte(tag, (char)RECORDS_ERASED);
   }
 }
 

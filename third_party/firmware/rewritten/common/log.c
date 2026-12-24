@@ -16,26 +16,27 @@ void log_page_clear(void* page) { memset(page, 0, sizeof(log_page)); }
 
 /* log_erase under log_mutex. */
 int32_t log_erase_locked(request_source source) {
-  int32_t error = mutex_lock(&log_mutex);
+  int32_t status = mutex_lock(&log_mutex);
 
-  if (error != 0) {
-    return error;
+  if (status == 0) {
+    status = log_erase(source);
+    mutex_unlock(&log_mutex);
   }
-  int32_t status = log_erase(source);
-  mutex_unlock(&log_mutex);
   return status;
 }
 
 /* log_erase under log_mutex when the log holds count entries. */
 int32_t log_erase_checked(int32_t count, request_source source) {
-  int32_t error = mutex_lock(&log_mutex);
+  int32_t status = mutex_lock(&log_mutex);
 
-  if (error != 0) {
-    return error;
+  if (status == 0) {
+    if (count == log_entries) {
+      status = log_erase(source);
+    } else {
+      status = RECORDS_LOG_COUNT_DIFFERS;
+    }
+    mutex_unlock(&log_mutex);
   }
-  int32_t status =
-      count == log_entries ? log_erase(source) : RECORDS_LOG_COUNT_DIFFERS;
-  mutex_unlock(&log_mutex);
   return status;
 }
 
@@ -80,16 +81,16 @@ void log_print(char reset_causes, write_function* write,
                printf_function* print) {
   char text[LOG_TEXT_SIZE];
   char heading[LOG_TEXT_SIZE];
-  int16_t count = reset_causes ? log_count(0) : log_entry_total(0);
+  int16_t count = !reset_causes ? log_entry_total(0) : log_count(0);
 
   log_status(text, 0, reset_causes);
   print("%s\r\n", text);
   write("\r\n");
   for (int16_t number = 1; number <= count; number++) {
-    if (reset_causes) {
-      log_entry_text(number, text, heading);
-    } else {
+    if (!reset_causes) {
       log_read(number, text, heading);
+    } else {
+      log_entry_text(number, text, heading);
     }
     print("%s:  %s\r\n", heading, text);
   }
@@ -116,8 +117,10 @@ int32_t log_count(uint8_t* full) {
  * log_entry_count. */
 void reset_record_count(void) {
   log_entry_count = 0;
-  for (uint8_t index = 0;
-       index < RECORDS_RESET_RECORDS && reset_record_valid(index); index++) {
+  for (uint8_t index = 0; index < RECORDS_RESET_RECORDS; index++) {
+    if (!reset_record_valid(index)) {
+      break;
+    }
     log_entry_count++;
   }
 }

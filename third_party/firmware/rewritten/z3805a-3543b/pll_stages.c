@@ -511,8 +511,10 @@ pll_stage_result fine(void) {
         result = PLL_STAGE_RESULT_DONE;
       }
       break;
-    case PLL_FINE_START:
     default:
+      pll.fine_state = PLL_FINE_START;
+      /* fall through */
+    case PLL_FINE_START:
       interval_next_reading(INTERVAL_ARM_CALIBRATE, NULL);
       pll.fine_retries = 0;
       pll.fine_state = PLL_FINE_SYNC_MEASURE;

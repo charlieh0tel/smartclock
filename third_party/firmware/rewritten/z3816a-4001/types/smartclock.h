@@ -1110,7 +1110,7 @@ typedef enum __attribute__((packed)) gps_request_sender {
 
 /* A GPS request's code (gps_request_entry.code, a descriptor's
  * gps_request), which gps_request_class sorts: in the Z3816A 4001 0 to
- * 0x3e an Oncore message, the index of its entry in oncore_messages
+ * 0x3f an Oncore message, the index of its entry in oncore_messages
  * (0x56732; the VP Oncore Command Reference names each,
  * third_party/motorola/VPCommands.pdf, and the UT Plus engineering
  * notes those it lacks, third_party/motorola/ut-engg-notes.pdf); 0x40
@@ -1124,9 +1124,10 @@ typedef enum __attribute__((packed)) gps_request_sender {
  * its own, the 58503A's PPS check and Time RAIM arguments 10 higher,
  * no options parse (@@Cj's decoder parses them), the status monitor
  * and link reset 9 higher, with one of its own between them.  The
- * table's empty slots, 0x1a, 0x22, 0x23, 0x25, 0x28, 0x2c, 0x2d and
- * 0x3f, and the steps gps_console_request does nothing for, 0x4b, 0x55,
- * 0x56 and 0x5a, have no name. */
+ * table's empty slots, 0x1a, 0x22, 0x23, 0x25, 0x28, 0x2c and 0x2d, its
+ * raw message, 0x3f, whose ID is empty, and the steps
+ * gps_console_request does nothing for, 0x4b, 0x55, 0x56 and 0x5a, have
+ * no name. */
 typedef enum __attribute__((packed)) gps_request_code {
   GPS_REQUEST_TIME_OF_DAY = 0x00,              /* @@Aa */
   GPS_REQUEST_GMT_CORRECTION = 0x01,           /* @@Ab */

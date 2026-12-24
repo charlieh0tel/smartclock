@@ -122,8 +122,7 @@ int16_t gps_request_build(gps_request_code_word message, gps_argument_mode mode,
  * mode, 0 to send it and 1 to query it (0x52d14). */
 gps_code_class gps_request_class(gps_request_code_word code,
                                  gps_argument_mode argument_mode) {
-  if (code >= GPS_REQUEST_TIME_OF_DAY &&
-      code <= GPS_REQUEST_FIX_ALGORITHM_SECOND &&
+  if (code >= GPS_REQUEST_TIME_OF_DAY && code < GPS_STEP_STATUS_SNAPSHOT &&
       (argument_mode == GPS_ARGUMENTS_SET ||
        argument_mode == GPS_ARGUMENTS_QUERY)) {
     return GPS_CLASS_MESSAGE;

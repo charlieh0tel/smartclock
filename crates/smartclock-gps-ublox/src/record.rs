@@ -1,6 +1,7 @@
 //! The decoded messages in a record's units: where a record holds what
 //! a message says, a trait of the message's type gives it.
 
+use gps_types::units;
 use smartclock_gps::record::Antenna;
 use smartclock_gps::record::Dops;
 use smartclock_gps::record::Ecef;
@@ -33,24 +34,23 @@ use smartclock_gps::units::Prn;
 use smartclock_gps::units::Seconds;
 use smartclock_gps::units::TenthDegrees;
 use smartclock_gps::units::Tenths;
-use smartclock_ubx::message::SYSTEM_GPS;
-use smartclock_ubx::mon::AntennaStatus;
-use smartclock_ubx::mon::MonHw;
-use smartclock_ubx::nav::FixType;
-use smartclock_ubx::nav::LeapChange as UbxLeapChange;
-use smartclock_ubx::nav::LeapNotice;
-use smartclock_ubx::nav::NavDop;
-use smartclock_ubx::nav::NavPosEcef;
-use smartclock_ubx::nav::NavPvt;
-use smartclock_ubx::nav::NavSat;
-use smartclock_ubx::nav::NavTimeGps;
-use smartclock_ubx::nav::SatelliteHealth;
-use smartclock_ubx::nav::SatelliteInfo;
-use smartclock_ubx::tim::TimTp;
-use smartclock_ubx::units;
-use smartclock_ubx::units::HundredNanodegrees;
-use smartclock_ubx::units::Hundredths;
-use smartclock_ubx::units::Millimeters;
+use ublox_ubx::message::SYSTEM_GPS;
+use ublox_ubx::mon::AntennaStatus;
+use ublox_ubx::mon::MonHw;
+use ublox_ubx::nav::FixType;
+use ublox_ubx::nav::LeapChange as UbxLeapChange;
+use ublox_ubx::nav::LeapNotice;
+use ublox_ubx::nav::NavDop;
+use ublox_ubx::nav::NavPosEcef;
+use ublox_ubx::nav::NavPvt;
+use ublox_ubx::nav::NavSat;
+use ublox_ubx::nav::NavTimeGps;
+use ublox_ubx::nav::SatelliteHealth;
+use ublox_ubx::nav::SatelliteInfo;
+use ublox_ubx::tim::TimTp;
+use ublox_ubx::units::HundredNanodegrees;
+use ublox_ubx::units::Hundredths;
+use ublox_ubx::units::Millimeters;
 
 /// `value` times `numerator` over `denominator`, to the nearest whole.
 const fn rescale(value: i64, numerator: i64, denominator: i64) -> i64 {

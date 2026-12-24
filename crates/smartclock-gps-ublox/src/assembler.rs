@@ -3,6 +3,7 @@
 
 use core::mem;
 
+use gps_types::units::Milliseconds;
 use smartclock_gps::engine::settings::Setting;
 use smartclock_gps::engine::settings::SettingSet;
 use smartclock_gps::engine::settings::Settings;
@@ -25,14 +26,13 @@ use smartclock_gps::time::GpsWeek;
 use smartclock_gps::time::LeapEvent;
 use smartclock_gps::time::SECONDS_PER_WEEK;
 use smartclock_gps::units::Seconds;
-use smartclock_ubx::frame::Deframer;
-use smartclock_ubx::message::Message;
-use smartclock_ubx::nav::LeapNotice;
-use smartclock_ubx::nav::NavPvt;
-use smartclock_ubx::nav::NavTimeGps;
-use smartclock_ubx::nav::NavTimeLs;
-use smartclock_ubx::subframe::Subframe;
-use smartclock_ubx::units::Milliseconds;
+use ublox_ubx::frame::Deframer;
+use ublox_ubx::message::Message;
+use ublox_ubx::nav::LeapNotice;
+use ublox_ubx::nav::NavPvt;
+use ublox_ubx::nav::NavTimeGps;
+use ublox_ubx::nav::NavTimeLs;
+use ublox_ubx::subframe::Subframe;
 
 use crate::almanac::Gathered;
 use crate::record::LeapNoticeRecord;
@@ -183,14 +183,14 @@ pub fn act(record: &mut Record, settings: &Settings) {
 /// Makes a [`Record`] of each navigation epoch in a stream of UBX bytes
 /// ("From messages to a record" in the crate's documentation).  `N`
 /// is the longest payload it takes, as a [`Deframer`]'s is:
-/// [`nav_sat_length`](smartclock_ubx::nav::nav_sat_length) of the satellites the receiver may report.
+/// [`nav_sat_length`](ublox_ubx::nav::nav_sat_length) of the satellites the receiver may report.
 ///
 /// ```
 /// use smartclock_gps::record::Fix;
 /// use smartclock_gps::record::Record;
 /// use smartclock_gps::source::replay::Assemble;
 /// use smartclock_gps_ublox::assembler::Assembler;
-/// use smartclock_ubx::nav::nav_sat_length;
+/// use ublox_ubx::nav::nav_sat_length;
 ///
 /// let mut assembler = Assembler::<{ nav_sat_length(32) }>::new();
 /// let mut record = Record::EMPTY;

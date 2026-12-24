@@ -2095,7 +2095,7 @@ stands in for one.
 - **Scoped to what the receivers use.**  A message or sentence is in
   its tables only if some image's firmware sends or decodes it; it is
   not a general Oncore or Furuno library.  A format no receiver
-  speaks has crates of its own (`smartclock-ubx` and
+  speaks has crates of its own (`ublox-ubx` and
   `smartclock-gps-ublox`, below).  Each
   row cites the manual page that gives its layout, and tests hold the
   tables to the images' own: the Oncore lengths to `docs/firmware/oncore/*.txt`, the NMEA
@@ -2666,7 +2666,7 @@ stands in for one.
   rows of the exceptions tables, which name it `fake receiver`; the position in Earth-centered
   coordinates stays its holder's to work out.
 - **A u-blox receiver is a source, in crates of its own**
-  (`smartclock-ubx` and `smartclock-gps-ublox`).  The `SmartClock`s never speak UBX: no
+  (`ublox-ubx` and `smartclock-gps-ublox`).  The `SmartClock`s never speak UBX: no
   image sends or decodes it, so it is not in `smartclock-gps`, which
   stays the receivers' formats and the types they share.  It is there
   because a bench's real sky comes from such a receiver, live or
@@ -2674,11 +2674,10 @@ stands in for one.
   `smartclock-gps` records under the record's rules on time.  Crates
   rather than a feature, so the line between what the receivers use
   and what feeds them is a crate's edge, and no build of the core
-  carries them.  They are two (owner, 2026-11-18): `smartclock-ubx`, a
+  carries them.  They are two (owner, 2026-11-18): `ublox-ubx`, a
   codec alone (framing both ways, the decoders, the encoders of the
   configuration messages, their units and enums, ACK),
-  depending on no other crate here, so it can later be published as a
-  general UBX crate from a repository of its own; and
+  a general UBX crate in a repository of its own (below); and
   `smartclock-gps-ublox`, which maps its messages to records: a trait
   per message type in `record`, and a public `const fn` for a value a
   caller maps too, a satellite's health (`satellite_health`), and the assembler, using the core's
@@ -2730,12 +2729,24 @@ stands in for one.
     and `@@Bk`/`@@Ek` give every DOP as 0, `gDOP` and `tDOP` too.
   - *One UBX codec, shared.*  A microcontroller board with a u-blox
     module (a Cortex-M0, little RAM, small stack frames) reads its
-    module with `smartclock-ubx`'s framing and decoders rather than a parser
+    module with `ublox-ubx`'s framing and decoders rather than a parser
     of its own, and hosts read recordings with the same code.  So the
     decoders are complete, not cut to what a record holds: every field
     of each message, in the message's own units, with the record's
     view of a field a trait method of `smartclock-gps-ublox`'s
     `record`.
+  - *The codec comes from gps-wire.*  It was `smartclock-ubx` here, and
+    is `ublox-ubx` in <https://github.com/charlieh0tel/gps-wire> since
+    that repository's v0.2.0, so a program that speaks UBX need not
+    take this repository to have it, and there is still one copy.  The
+    workspace's `Cargo.toml` names it once, by git tag, with
+    `gps-types`, whose units and `NoRoom` are in its interface: both at
+    one tag, or their types would not mix.  A build so fetches from
+    GitHub as well as crates.io, and no crate here that needs the codec
+    could itself go to crates.io until it is there.  Only UBX comes
+    from there: the Oncore framing, the record and their units stay
+    `smartclock-gps`'s, and `smartclock-gps-ublox` converts between
+    the two crates' units where they share a name.
   - *The crate frames both ways* (owner, 2026-11-19: the shared crate
     does all UBX framing and unframing).  It encodes the messages a
     caller sends to set a receiver up, `CFG-PRT` (a UART's), `CFG-TP5`

@@ -16,12 +16,12 @@ links the page or document that describes it.
   in for an Oncore and for the Z3815A's Furuno, `no_std`.  Its `serde`
   feature, off by default, saves a model's state to start another
   from.
-- `smartclock-ubx`: a u-blox receiver's UBX framing and messages both
-  ways, every field decoded, the messages that configure it encoded,
-  and a GPS satellite's navigation subframes too, for a microcontroller
-  and for hosts alike: a codec alone, depending on no other crate here,
-  `no_std`.
-- `smartclock-gps-ublox`: `smartclock-ubx`'s messages made into
+- [`ublox-ubx`](https://github.com/charlieh0tel/gps-wire):
+  a u-blox receiver's UBX framing and messages both ways, every field
+  decoded, the messages that configure it encoded, and a GPS
+  satellite's navigation subframes too, for a microcontroller and for
+  hosts alike: a codec alone, from a repository of its own, `no_std`.
+- `smartclock-gps-ublox`: `ublox-ubx`'s messages made into
   `smartclock-gps` records, a source of them from a receiver no
   `SmartClock` holds, `no_std`.
 - `smartclock-gps-feed`: runs a `smartclock-gps` engine on a host and

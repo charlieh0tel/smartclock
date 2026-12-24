@@ -1,6 +1,6 @@
 // Loads the decoder of the XC3000 viewer at
 // https://github.com/Arisotura/xc3000 (read at 8563397) into a node
-// context, for iobdump.js and netdump.js.  The viewer has no license, so
+// context, for netdump.js.  The viewer has no license, so
 // none of its code is copied here: it is read from the caller's clone.
 // It is browser code; the context gives it the few browser globals it
 // touches.

@@ -1,17 +1,22 @@
 """What the prototypes' figure checks share (tools/firmware/figures_58501a.py,
 tools/firmware/figures_z3809a.py): the faults they collect, a document's
 sentences, the hashes third_party/NOTICE quotes, and the tools they read
-an image with.
+an image and its FPGA's bitstream with.
 """
 
 import hashlib
+import json
 import pathlib
 import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 IMAGES = ROOT / 'third_party/firmware/images'
 NOTICE = ROOT / 'third_party/NOTICE'
-IOBDUMP = ROOT / 'tools/fpga/iobdump.js'
+NETDUMP = ROOT / 'tools/fpga/netdump.sh'
+
+sys.path.insert(0, str(ROOT / 'tools/fpga'))
+import iobdump  # noqa: E402
 
 # The faults found so far, each a line of text.
 faults = []
@@ -88,15 +93,19 @@ def listing(items):
     return ', '.join(items[:-1]) + ' and ' + items[-1]
 
 
-def iob_blocks(viewer, path):
-    """tools/fpga/iobdump.js's configuration of each pad, by pin."""
-    run = subprocess.run(['node', str(IOBDUMP), str(viewer), str(path)],
-                         capture_output=True, text=True)
+def decode(viewer, bitstream, folder):
+    """The file in folder with a bitstream's decode, as JSON, or None and a fault."""
+    run = subprocess.run([str(NETDUMP), str(viewer), str(bitstream)], capture_output=True, text=True)
     if run.returncode != 0:
-        fault(f'iobdump.js {path.name} failed: {run.stderr.strip()}')
+        fault(f'the decode of {bitstream.name} failed: {run.stderr.strip()}')
         return None
-    blocks = {}
-    for line in run.stdout.splitlines():
-        pin, _, _, configuration = line.split('\t')
-        blocks[pin] = configuration
-    return blocks
+    decoded = folder / f'{bitstream.stem}.json'
+    decoded.write_text(run.stdout)
+    return decoded
+
+
+def iob_blocks(decoded):
+    """tools/fpga/iobdump.py's configuration of each bonded pad, by pin."""
+    design = json.loads(decoded.read_text())
+    return {pin: words for pad, words in iobdump.iob_blocks(design).items()
+            if (pin := design['padPins'][pad]).startswith('P')}

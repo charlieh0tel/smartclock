@@ -13,11 +13,13 @@ Where each image carries its bitstream, with the hashes and the byte
 differences, is `outputs.md`, "The FPGA bitstreams".  Copies of the six
 designs are in `third_party/firmware/images/fpga/`, one `.bit` a
 design, which `cargo test -p smartclock-cli --test fpga_bitstreams`
-checks against the images.  `tools/fpga/iobdump.js` prints a
-bitstream's I/O blocks, and `tools/fpga/netdump.js` the whole design as
-JSON, using the decoder of the XC3000 viewer ("The decoder", below):
+checks against the images.  `tools/fpga/netdump.js` prints a
+bitstream's whole design as JSON, using the decoder of the XC3000 viewer
+("The decoder", below), and `tools/fpga/iobdump.py` that design's I/O
+blocks:
 
-    node tools/fpga/iobdump.js target/fpga/xc3000/html third_party/firmware/images/fpga/z3805a.bit
+    make -f tools/fpga/Makefile target/fpga/z3805a.json
+    python3 -I tools/fpga/iobdump.py target/fpga/z3805a.json
 
 ## The decoder
 
@@ -120,6 +122,7 @@ two steps are:
 | `netstats.py` | the JSON | the logic blocks, I/O blocks and nets a decode uses, their modes, flip-flops and clock loads | `check` (`tools/fpga/ref/<image>.stats`) |
 | `tilediff.py` | two designs' JSON | the logic blocks and I/O blocks configured or connected otherwise between them | `check` (`tools/fpga/ref/58503a-z3801a.tilediff`, and its own test: each of a list of concrete changes to a block, written out apart from what the comparison reads, output selection among them, is reported) |
 | `blockmatch.py` | two designs' JSON and a match file pairing their blocks | each pair's outputs and flip-flops compared as functions of the nets they read | `check-blocks`, part of `check` (`tools/fpga/58503b-z3805a.match`, `58503b-58503a-z3801a.match`, `z3817a-z3805a.match`, and its own test: each of a list of concrete changes to a block is reported) |
+| `iobdump.py` | the JSON | each I/O block's pin and configuration, a line each | `make check-58501a-figures`, `make check-z3809a-figures` |
 | `probe.v` | a net under a testbench | its edges, periods and widths, with `+probe`, its pulses under 5 ns removed | `check-readings` |
 | `pincheck.py` | the viewer's XC3042 pad tables | agreement with the data sheet ("The pad tables", below) | `check` (`tools/fpga/ref/pins.txt`) |
 

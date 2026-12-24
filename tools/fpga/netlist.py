@@ -8,7 +8,9 @@ the decoder's names: a logic block is its tile ("AB"), an I/O block its
 pad ("PAD7"), a net the pin that drives it with "." as "_" ("AB_X",
 "PAD7_I").  Each bonded I/O block in use is a port named for its package
 pin ("P7"); RESET is the chip's active-Low RESET pin, which resets every
-flip-flop (data sheet, 7-8 and 7-9).
+flip-flop (data sheet, 7-8 and 7-9).  A pad that feeds a clock buffer
+by its dedicated input, TCLKIN or BCLKIN, is a port too, assigned to that
+input's net.
 
 A pin the decoder enabled but traced no net to is tied Low and marked
 "unrouted"; the decoder's own warnings are repeated in the header.
@@ -102,6 +104,14 @@ class Netlist:
         ports = self.connections(tile, clb["pins"], CLB_INPUTS, ("X", "Y"))
         return comment_block(notes) + instance("xc3000_clb", tile, parameters, ports)
 
+    def dedicated_clock_net(self, iob):
+        """The net a pad drives by its dedicated clock input, or None."""
+        name = f"{iob['dedicatedClock']}.I"
+        return name if any(net["name"] == name for net in self.nets) else None
+
+    def in_use(self, iob):
+        return bool(iob["pins"]) or self.dedicated_clock_net(iob) is not None
+
     def iob(self, pad, iob):
         output, input_ = iob["output"], iob["input"]
         parameters = [
@@ -121,7 +131,11 @@ class Netlist:
         clocks = [f"OK on {output['clockLine']}" if output["clockLine"] else "",
                   f"IK on {input_['clockLine']}" if input_["clockLine"] else ""]
         note = ", ".join(part for part in [f"{pad}: pin {iob['pin']}"] + clocks if part)
-        return comment_block([note]) + instance("xc3000_iob", pad, parameters, ports)
+        text = comment_block([note]) + instance("xc3000_iob", pad, parameters, ports)
+        clock_net = self.dedicated_clock_net(iob)
+        if clock_net is not None:
+            text += f"assign {identifier(clock_net)} = {pad_net};\n"
+        return text
 
     def buffer(self, name, clock):
         pins = clock["pins"]
@@ -148,7 +162,7 @@ class Netlist:
                 raise UnsupportedError(f"{name} is not modeled")
         pulled = {pullup["pins"].get("O") for pullup in design["pullups"].values()}
         tristated = {tribuf["pins"].get("O") for tribuf in design["tribufs"].values()}
-        bonded = sorted((iob for iob in design["iobs"].values() if iob["bonded"] and iob["pins"]),
+        bonded = sorted((iob for iob in design["iobs"].values() if iob["bonded"] and self.in_use(iob)),
                         key=lambda iob: int(iob["pin"][1:]))
 
         header = [
@@ -174,7 +188,7 @@ class Netlist:
                  f"module {module} (\n", ",\n".join(ports), "\n);\n",
                  f"    wire {GLOBAL_RESET} = ~RESET;\n"]
         for iob_name, iob in design["iobs"].items():
-            if not iob["bonded"] and iob["pins"]:
+            if not iob["bonded"] and self.in_use(iob):
                 lines.append(f"    wire {iob_name}_PAD;\n")
         for net in self.nets:
             kind = "wire"
@@ -185,7 +199,7 @@ class Netlist:
         blocks = [self.buffer(name, clock) for name, clock in design["clocks"].items()]
         # A block configured but connected to nothing, such as a logic
         # block MakeBits's tie-down set to 0, has nothing to model.
-        blocks += [self.iob(pad, iob) for pad, iob in design["iobs"].items() if iob["pins"]]
+        blocks += [self.iob(pad, iob) for pad, iob in design["iobs"].items() if self.in_use(iob)]
         blocks += [self.clb(tile, clb) for tile, clb in design["clbs"].items() if clb["pins"]]
         blocks += [self.tbuf(name, tribuf) for name, tribuf in design["tribufs"].items()]
         lines.append("\n".join(indent(block) for block in blocks))

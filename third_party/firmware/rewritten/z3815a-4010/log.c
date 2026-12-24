@@ -435,7 +435,7 @@ uint32_t log_page_read(uint8_t page, log_page* destination) {
 
 /* "Log status: ...", the event log's (reset_causes false) or the
  * reset-cause log's entries, into text; the 58503A 3704's (0x3e680). */
-void log_status(char* text, char reset_causes) {
+void log_status(char* text, int32_t unread, char reset_causes) {
   uint8_t event_log_full = 0;
   uint8_t reset_log_full = 0;
   int16_t count = reset_causes ? log_count(&reset_log_full)

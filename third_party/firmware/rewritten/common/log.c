@@ -82,7 +82,7 @@ void log_print(char reset_causes, write_function* write,
   char heading[LOG_TEXT_SIZE];
   int16_t count = reset_causes ? log_count(0) : log_entry_total(0);
 
-  log_status(text, reset_causes);
+  log_status(text, 0, reset_causes);
   print("%s\r\n", text);
   write("\r\n");
   for (int16_t number = 1; number <= count; number++) {

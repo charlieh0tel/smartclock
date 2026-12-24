@@ -814,7 +814,7 @@
 0x289d2	function	scpi_prompt	"scpi > ", "E%+04d> "	makes the SCPI prompt, with the latest error when there is one (from the Z3805A 3543B, by image_diff: relocated)
 0x309da	function	log_first_satellite	log_write("First satellite tracked at %04d%02d%02d.%02d:%02d:%02d")	logs the time the first satellite was tracked (from the Z3805A 3543B, by image_diff: relocated)	void log_first_satellite(undefined4 param_1,undefined4 param_2)
 0x31e62	function	log_clear	"Log cleared"	clears the event log (from the Z3805A 3543B, by image_diff: relocated)
-0x2a386	function	log_status	"Log status: Error", "Empty", "One entry", "%-3d entries", "Full"	prints the event log's state (from the Z3805A 3543B, by image_diff: changed, fuzzy at 1.000)	void log_status(char *text, char reset_causes)
+0x2a386	function	log_status	"Log status: Error", "Empty", "One entry", "%-3d entries", "Full"	prints the event log's state (from the Z3805A 3543B, by image_diff: changed, fuzzy at 1.000)	void log_status(char *text, int32_t unread, char reset_causes)
 0x1d4ec	function	drtb_gets	context	reads a line of up to the given length from DUART channel B; "DRTB receiver error" (from the Z3805A 3543B, by image_diff: relocated)	int32_t drtb_gets(char *buffer, int32_t length)
 0x1e718	function	duartb_transmit_interrupt	context	with channel B's queue empty, disables its transmit interrupt and signals the writer; "DUARTB isr signaling SIG_SOQ" (from the Z3805A 3543B, by image_diff: relocated)
 0x1dfc8	function	duart_loopback_test_a	context	puts channel A in local loopback and sends "DUART test string"; sets the UART self-test's bit 8 at 0x100c2e if it fails (from the Z3805A 3543B, by image_diff: relocated)

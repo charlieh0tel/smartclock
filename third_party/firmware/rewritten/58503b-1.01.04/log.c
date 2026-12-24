@@ -596,7 +596,7 @@ int32_t log_read(int32_t number, char* text, char* heading) {
  * " (full)", as :DIAGnostic:LOG:WRAP is set or not, when either log is
  * full (0x3a800).  The Z3817A 3752's gives "Log status: Full" alone for
  * a full log, and an error falls through to "Empty" there. */
-void log_status(char* text, char reset_causes) {
+void log_status(char* text, int32_t unread, char reset_causes) {
   uint8_t event_log_full = 0;
   uint8_t reset_log_full = 0;
   int16_t count = reset_causes ? log_count(&reset_log_full)

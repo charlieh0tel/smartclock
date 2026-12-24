@@ -297,7 +297,7 @@ uint32_t log_append(char* format, int32_t argument_1, int32_t argument_2) {
 
 /* "Log status: ...", the event log's (reset_causes false) or the
  * reset-cause log's entries, into text (0x2a386). */
-void log_status(char* text, char reset_causes) {
+void log_status(char* text, int32_t unread, char reset_causes) {
   uint8_t event_log_full = 0;
   uint8_t reset_log_full = 0;
   int16_t count = reset_causes ? log_count(&reset_log_full)

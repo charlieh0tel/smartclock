@@ -579,8 +579,7 @@ its size or a whole long for a narrower one, which then lies at that
 slot's end.  A routine compiled to take its arguments promoted reads
 them that way: the console's diagnostic words, which the code
 `pforth_define_word` compiles calls with the data stack's 4-byte
-cells, `diag_adc_read` its `uint8_t` at `+7`; and `log_status` reads
-its `char` at `+12`, past an argument it ignores.  Ghidra's 68000 convention returns a float or double in the FPU
+cells, `diag_adc_read` its `uint8_t` at `+7`.  Ghidra's 68000 convention returns a float or double in the FPU
 register FP0, but these images have no FPU and return one in D0 or
 D0:D1, so every function returning one has its return annotated.
 

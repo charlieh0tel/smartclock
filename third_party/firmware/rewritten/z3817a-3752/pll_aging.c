@@ -256,8 +256,9 @@ static uint32_t pll_aging_fit_best(uint8_t minimum_weight,
 }
 
 /* Fits the oscillator's aging curve to the history, for the curv task:
- * a line and its HQ once the oldest well weighted entry is past half a
- * day and more than 16 are, else the newest entry as a constant; the
+ * a line and its HQ once the newest well weighted entry is past half a
+ * day (0x46954), where the Z3815A's takes the oldest, and more than 16
+ * are, else the newest entry as a constant; the
  * 58503A's other fits are behind counts of more than the history holds.
  * Then measured_uncertainty_update takes the fit for the
  * measured time uncertainty (0x468f6). */
@@ -281,7 +282,7 @@ void aging_fit(void) {
       entries++;
     }
   }
-  if (aging_curve.oldest_time > HALF_DAY && well_weighted > ENOUGH_FOR_LINE) {
+  if (aging_curve.newest_time > HALF_DAY && well_weighted > ENOUGH_FOR_LINE) {
     aging_curve.minimum_weight = PLL_AGING_WEIGHT_MOST;
     failed = fit_linear(&aging_curve);
     aging_curve.mode = AGING_FIT_LINE;

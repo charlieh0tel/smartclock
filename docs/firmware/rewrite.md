@@ -2303,6 +2303,15 @@ arguments where the sidecar says the original reads them, gcc's in
   frames (`RebuiltCode.owner`).  A function declared inline, a
   binding's asm statement or one that must run in its caller's frame,
   stays in line;
+- the numbers the function's own code gives the soft-float routines
+  (`record_operands`, `harness.operands_difference`) and the values,
+  not pointers, it passes the C functions it calls
+  (`harness.passed_differences`): a case in which each copy has one the
+  other never has differs.  So a wrong constant differs wherever a case
+  runs its use, though the case hide its effect: a step multiplied by
+  0, a limit both copies' variables are below, a count of entries of an
+  empty history.  One copy alone may have more, an operand computed
+  again;
 - callee-saved registers (D2-D7, A2-A6 and any `preserves`), the status
   register's system byte, and the condition codes where the convention
   returns in them.
@@ -2380,6 +2389,39 @@ that a known difference hides no other:
   over its end pointer, so that its blank entries run to the end of RAM
   (`0x499de`), in gcc's frame over whatever gcc put there.  A firmware
   fault, in each copy's own frame.
+
+**The comparisons' edges** (`boundaries.py`, in the function check; its
+own tests, `make check-boundaries`).  A case whose variables lie on one
+side of a comparison agrees whatever the C compares with, and a cell
+read for another passes while both hold 0.  So the check takes from the
+image's own code what it compares -- a compare or a switch's bound, a
+test of zero or of bits, and each call of a soft-float compare -- and
+goes on from a function's cases: it watches the image's copy run, takes
+the cell the compared value came from, sets it so that the value lies
+just below, at and just above the other, or is each of a switch's
+cases, each of a mask's bits alone, none and all the rest, and runs
+both copies on each state that reaches an edge or code no state
+reached.
+
+- The cell is found by its value: one the run read before and that held
+  the value, its negative or a conversion of it, the last read first;
+  or, for a value computed from it, by the slope two runs give.
+- A called C function's result is such a cell too: the function is
+  answered in both copies in its place, its pointers to the caller's
+  locals given zeros, and so is one that may write the cell.
+- Where code is left that no state reaches, each comparison on the way
+  is turned in turn from each state, a new path kept as a state; and a
+  state's zero cells are filled with distinct values, so that what a
+  zero hides shows.
+- A state may be one the firmware never leaves.  A boundary case is set
+  aside, not failed, where the image's own run depends on what its
+  frame held or where it lay, or where the copies call an answered
+  routine differently; `NOT_LOOKED_ON` and `NOT_ANSWERED` name the few
+  functions no such state is good for.
+
+The report gives each image's comparisons with a constant, how many had
+every edge reached, some or none, and by function which edges none
+reached ("edges not reached").
 
 **The status register** (`status_register.py`, in the function check;
 its own tests, `make check-status-register`).  A run compares the
@@ -2741,6 +2783,12 @@ CPU32, which has no FPU, and mc683xx has no switch for it.
   above): a path no case drives, and what but a call lies inside a
   masked stretch, are not compared, and the reading's order is address
   against source where the paths do not reach every event and arm.
+- **Edges not reached.**  A comparison no case runs, or whose value
+  comes from a device, a table in ROM or several cells at once (a sum,
+  a count over a history), may keep an edge untried: the report names
+  each.  What a function never compares, passes on or gives the
+  soft-float routines -- an integer it adds, a length it copies --
+  shows only through memory, results and effects.
 - **Timing.**  No time is modeled: a poll's count and order are
   compared, its duration is not.
 - **Untraced hardware.**  Which wires reach what (the DUART's interrupt
@@ -2766,7 +2814,7 @@ eight images on every pull request and push to `main`, and when run by
 hand (`workflow_dispatch`), jobs of their own beside
 the Rust CI so that each fails alone: `make check-format-c`,
 `check-types`, `check-module-figures`, `check-scpi-tree`, `check-scpi-figures`,
-`check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-chip-selects`,
+`check-pforth-words`, `check-figure-anchors`, `check-image-diff`, `check-status-register`, `check-boundaries`, `check-chip-selects`,
 `check-address-tables`, `check-image-checks`, `check-boards`, `check-loop-trace`, `check-loop-constants`, `check-loop-gain`, `check-gps-fields`, `check-softfloat`, `check-libc`,
 `check-magic-numbers`, `check-comment-addresses`,
 `check-common`, `check-plain-names`, `check-exports`,
@@ -3026,6 +3074,7 @@ The checks need no Ghidra: the export is checked in.
     make -C third_party/firmware check-scpi-tree IMAGE=z3805a-3543b
     make -C third_party/firmware check-format-c
     make -C third_party/firmware check-status-register
+    make -C third_party/firmware check-boundaries
 
 Each is also a top-level target (`make check-decompiled`).  Without
 `IMAGE` each runs for every image it can: `check-link` and

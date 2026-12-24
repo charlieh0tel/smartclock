@@ -30,7 +30,12 @@ arguments at the stack's edge (STACK_EDGE).  Each case's devices answer as harne
 says, by the case.  Both copies must leave the status register's
 system byte the same, its condition codes too for a function whose
 convention returns in them (returns=ccr), and the registers the
-function's convention keeps for its caller (harness.preserved_registers).
+function's convention keeps for its caller (harness.preserved_registers);
+and neither may give a soft-float routine a number, or a C function it
+calls a value, in place of one the other gives (operands_difference,
+passed_differences).  From its cases the check goes on to those that
+put each comparison of the image's own code at its edges
+(boundaries.py, boundary_cases), which it counts apart.
 Apart from the runs, each function written by hand must do to the
 status register what the image's does, as its instructions and the C's
 calls of cpu.h's helpers read (status_register.py), whether or not the
@@ -64,7 +69,9 @@ image.
 """
 
 import bisect
+import itertools
 import json
+import math
 import os
 import random
 import re
@@ -72,11 +79,28 @@ import shlex
 import struct
 import sys
 import tempfile
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
 
 import mc683xx
 
+from boundaries import (
+    NUMBER,
+    PAIRS,
+    STEPS,
+    WATCHED_CASES,
+    WORD,
+    Boundaries,
+    Comparison,
+    Memory,
+    Observation,
+    Pokes,
+    Seen,
+    comparisons,
+    operand_address,
+    operand_value,
+)
 from harness import (
     ALLOCATIONS,
     BYTE_MASK,
@@ -90,12 +114,14 @@ from harness import (
     EEPROM,
     ERASED,
     DeviceCase,
+    REBUILT_SIZE,
     REGISTERS,
     RUNNING_TASK,
     STARTING,
     TRAP_VECTORS,
     QSPI_LEVEL,
     QSPI_VECTOR,
+    SKIPPED,
     SPSR,
     UNMASKED,
     Interrupt,
@@ -116,7 +142,9 @@ from harness import (
     POINTER_SIZE,
     RECEIVED,
     SAMPLE_INTEGER_Z3801A,
+    STACK,
     STACK_END,
+    STACK_TOP,
     SUPERVISOR,
     SYSTEM_BYTE,
     TASK_RECORD_SIZE,
@@ -148,6 +176,8 @@ from harness import (
     rebuilt_machine,
     trace,
     report,
+    operands_difference,
+    passed_differences,
     registers_difference,
     reset,
     skipped,
@@ -159,8 +189,9 @@ from harness import (
     twins,
 )
 from event_log import EEPROM_BASE, LOG_ENTRIES, LOG_PAGE_CHECKSUM, entry_argument_offsets, page_offsets
-from libc_check import BUFFER_SPACING, RAM, RAM_SIZE, RETURN
-from image_diff import region_memories
+from libc_check import BUFFER_SPACING, RAM, RAM_SIZE, RETURN, STEP_LIMIT
+from image_diff import Memory as ImageMemory
+from image_diff import CALLS, fields, region_memories
 from rebuild_link import IMAGE_PREFIX, REBUILT, Section, code_symbols, link, objects, preprocessed, symbols
 from status_register import (
     MASK_ARGUMENT,
@@ -170,6 +201,7 @@ from status_register import (
     Source,
     Trace,
     coverage,
+    located as functions_at,
     path_differences,
     reading_differences,
     readings,
@@ -1748,9 +1780,11 @@ IN_RANGE = {
 }
 # Another image's own counts for IN_RANGE's arguments: the Z3817A 3752's
 # fpga_bit_table has five entries (0x45d7a), past which its fpga_set_bit
-# and fpga_set_field read the code after it.
+# and fpga_set_field read the code after it; and the 58503A 3704's
+# hmon_channels, which its C defines, eight (0x2238a).
 IMAGE_IN_RANGE = {
     "z3817a-3752": {name: {0: 5} for name in ("fpga_set_bit", "fpga_set_field")},
+    "58503a-3704": {"hmon_channel_settled": {0: 8}},
 }
 
 
@@ -3500,6 +3534,23 @@ EMPTY_PART = Known(
     "gps_debug_status clears the byte below an empty part, its saved A4's lowest (0x49384)",
     r"register A4 5a5a000c, image's 5a5a0000",
 )
+
+
+def empty_part(cleared: int) -> Known:
+    """EMPTY_PART in another image, whose routine clears the byte at an
+    address."""
+    return Known(EMPTY_PART.cause.replace("0x49384", f"{cleared:#x}"), EMPTY_PART.outcome)
+
+
+# And oncore_position_message, which calls gps_debug_status with its
+# cursor in A4 and returns it (0x4f676): where the lowest byte was
+# cleared.
+CURSOR_CUT = Known(
+    "gps_debug_status clears its caller's A4's lowest byte, the cursor oncore_position_message returns",
+    r"result (?P<cursor>\w+)\w\w, image's (?P=cursor)00",
+)
+
+
 # And satellite_status_list, whose list of the satellites visible and
 # not in the set holds 12 (0x4985e): a visibility record with more
 # overflows it, in the image over its end pointer (-0xc(a6)), so that
@@ -3546,6 +3597,7 @@ REPORT_FUNCTIONS = ("os_process_report", "ps_word", "scpi_query_DIAGnostic_OS_PR
 KNOWN = {
     **{name: D5_SHARE for name in REPORT_FUNCTIONS},
     "gps_debug_status": EMPTY_PART,
+    "oncore_position_message": CURSOR_CUT,
     "satellite_status_list": OTHERS_OVERFLOW,
     "log_event": LOG_EVENT_FILL,
 }
@@ -3636,6 +3688,7 @@ IMAGE_KNOWN = {
     BASE_IMAGE: KNOWN,
     "z3815a-4010": {
         **{name: Known(D5_SHARE_Z3815A, D5_SHARE.outcome) for name in REPORT_FUNCTIONS},
+        "gps_debug_status": empty_part(0x547E4),
         "scpi_interpret": Known(
             D5_SHARE_Z3815A + ", and adds D6, which scpi_interpret leaves (0x2699a)", SESSION_SHARE
         ),
@@ -3644,6 +3697,8 @@ IMAGE_KNOWN = {
     },
     "z3817a-3752": {
         **{name: Known(D5_SHARE_Z3817A, D5_SHARE.outcome) for name in REPORT_FUNCTIONS},
+        "gps_debug_status": empty_part(0x4F72E),
+        "oncore_position_message": CURSOR_CUT,
         "sci_putc": Known(TRANSMIT_FRAME_Z3817A, r"RAM differs from 10394b"),
         "installer_sci_putc": INSTALLER_TRANSMIT_FRAME,
     },
@@ -3654,6 +3709,8 @@ IMAGE_KNOWN = {
     # (installer::0x103222)
     "z3816a-4001": {
         **{name: Known(D5_SHARE_Z3816A, D5_SHARE.outcome) for name in REPORT_FUNCTIONS},
+        "gps_debug_status": empty_part(0x4D2C0),
+        "oncore_position_message": CURSOR_CUT,
         "scpi_interpret": Known(D5_SHARE_Z3816A + ", and adds D6, which scpi_interpret leaves", SESSION_SHARE),
         "sci_putc": Known(
             "sci_puts leaves sci.transmit_next pointing into sci_putc's frame, each copy's stack its own (0x2e70a)",
@@ -3667,10 +3724,8 @@ IMAGE_KNOWN = {
     },
     "z3801a-3543": {
         **{name: Known(D5_SHARE_Z3801A, D5_SHARE.outcome) for name in REPORT_FUNCTIONS},
-        "gps_debug_status": Known(
-            "gps_debug_status clears the byte below an empty part, its saved A4's lowest (0x49342)",
-            EMPTY_PART.outcome,
-        ),
+        "gps_debug_status": empty_part(0x49342),
+        "oncore_position_message": CURSOR_CUT,
         "satellite_status_list": Known(
             "satellite_status_list overflows its 12 satellites on more, each copy's frame its own (0x4981c)",
             r"stopped differently: image bus error: write of 110000 at 4999c, gcc .*",
@@ -3679,6 +3734,8 @@ IMAGE_KNOWN = {
     },
     "58503a-3704": {
         **{name: Known(D5_SHARE_58503A, D5_SHARE.outcome) for name in REPORT_FUNCTIONS},
+        "gps_debug_status": empty_part(0x497AC),
+        "oncore_position_message": CURSOR_CUT,
         "scpi_interpret": Known(D5_SHARE_58503A + ", and adds D6, which scpi_interpret leaves", SESSION_SHARE),
     },
     # the 58503B 1.01.04's, in its own code: os_report_processes holds
@@ -3689,6 +3746,8 @@ IMAGE_KNOWN = {
     # its own frame (0x2e7ec); its installer is the Z3815A's
     "58503b-1.01.04": {
         **{name: Known(D5_SHARE_58503B, D5_SHARE.outcome) for name in REPORT_FUNCTIONS},
+        "gps_debug_status": empty_part(0x4F5E6),
+        "oncore_position_message": CURSOR_CUT,
         "sci_putc": Known(
             "sci_puts leaves sci.transmit_next pointing into sci_putc's frame, each copy's stack its own (0x2dcf8)",
             r"RAM differs from 103ee9",
@@ -3701,6 +3760,8 @@ IMAGE_KNOWN = {
     },
     "z3805a-1.01.03": {
         **{name: Known(D5_SHARE_Z3805A_1_01_03, D5_SHARE.outcome) for name in REPORT_FUNCTIONS},
+        "gps_debug_status": empty_part(0x4A602),
+        "oncore_position_message": CURSOR_CUT,
         "sci_putc": Known(TRANSMIT_FRAME_Z3805A_1_01_03, r"RAM differs from 104251"),
     },
 }
@@ -4657,6 +4718,8 @@ IMAGE_GIVEN_CASES = {
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3817A),
         "selftest_run": SELFTEST_GPS_CASES,
         "finish_scpi_cmd": time_offset_finish_cases(0x44CDA),
+        # its history's 32 entries, the oldest before half a day and after
+        "aging_fit": AGING_FIT_CASES_Z3815A,
         "log_event": LOG_EVENT_CASES,
         "holdover": HOLDOVER_CASES_UNSWITCHED,
     },
@@ -5139,7 +5202,10 @@ class Context:
     (status_register.traced), the sidecar's functions by each copy's
     start, each traced function's Paths so far, and the image and region
     the functions are of, which with a function's address keys its
-    draws (draw_key)."""
+    draws (draw_key); the functions whose comparisons are looked on
+    from, by name, how many boundary cases ran and how many of them were
+    set aside (boundary_outcome); and the soft-float routines' operands
+    (soft_float_operands)."""
 
     linked_symbols: dict[str, int]
     located: dict[str, tuple[int, int]]
@@ -5160,6 +5226,10 @@ class Context:
     named: dict[int, str] = field(default_factory=dict)
     paths: dict[str, "Paths"] = field(default_factory=dict)
     image: str = ""
+    watched: dict[str, "Watched"] = field(default_factory=dict)
+    boundary_cases: int = 0
+    set_aside: int = 0
+    float_routines: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
 
 
 def install_hooks(
@@ -5326,6 +5396,13 @@ POINTER_KIND = "*"
 NOT_POINTER = -1
 
 
+# The routines that read none of their arguments, which a caller may
+# leave unpushed: the 58503B 1.01.04's and Z3805A 1.01.03's
+# initial_loop_time_hold call
+# temporary_hold_set so (0x4639a in the second).
+READS_NO_ARGUMENT = frozenset({"temporary_hold_set"})
+
+
 def record_calls(m: Machine, types: Types, name: str, states: States, context: Context) -> list[mc683xx.HookId]:
     """Hooks each C function the image's copy of a function calls, by
     its sidecar, that the States do not answer, the image's copy and
@@ -5355,6 +5432,12 @@ def record_calls(m: Machine, types: Types, name: str, states: States, context: C
         if not own and returning != RETURN:
             return
         arguments = hook_arguments(m, types, routine, gcc)
+        for position, (argument, kind) in enumerate(zip(arguments, routine.parameters)):
+            in_code = REBUILT <= argument < REBUILT + REBUILT_SIZE
+            if not types.is_pointer(kind) and not in_code and routine.name not in READS_NO_ARGUMENT:
+                # a status register's condition codes are each copy's own
+                shown = argument & SYSTEM_BYTE if routine.name in MASK_ARGUMENT else argument
+                m.passed.setdefault((routine.name, position), set()).add(shown)
         m.calls.append(
             HookedCall(
                 routine.name,
@@ -5363,6 +5446,9 @@ def record_calls(m: Machine, types: Types, name: str, states: States, context: C
         )
 
     for callee in dict.fromkeys(context.calls.get(name, ())):
+        if callee in context.float_routines:
+            handles.append(record_operands(m, name, context, copies, callee))
+            continue
         image = context.linked_symbols.get(IMAGE_PREFIX + callee)
         rebuilt = context.linked_symbols.get(callee)
         if callee in answered or callee not in context.by_name or image is None or rebuilt is None:
@@ -5373,6 +5459,54 @@ def record_calls(m: Machine, types: Types, name: str, states: States, context: C
                 m.machine.add_code_hook(lambda _, routine=routine, gcc=gcc: record(routine, gcc), address, address)
             )
     return handles
+
+
+# The registers that hold a soft-float routine's double operand, high
+# long first.
+REGISTER_PAIR = ":"
+# A number's longs, by its type, where a routine is given its address.
+NUMBER_LONGS = {"float": 1, "double": 2}
+# The sidecar's family of the soft-float routines.
+SOFT_FLOAT = "softfloat"
+
+
+def soft_float_operands(conventions: dict) -> dict[str, list[tuple[str, str]]]:
+    """Each soft-float routine's operands, by its sidecar row: the
+    register or pair that holds each, or its address, and its type; but
+    a divide's tails, whose registers have none."""
+    return {
+        name: [(operand["register"], operand["type"]) for operand in convention["in"]]
+        for name, convention in conventions.items()
+        if convention.get("family") == SOFT_FLOAT
+        and "in" in convention
+        and all("type" in operand for operand in convention["in"])
+    }
+
+
+def record_operands(
+    m: Machine, name: str, context: Context, copies: list[tuple[int, int]], callee: str
+) -> mc683xx.HookId:
+    """Hooks a soft-float routine, which both copies of a function call,
+    to record the numbers each call the function's own code makes gives
+    it (Run.operands): those its sidecar row's registers hold or point
+    at."""
+    operands = context.float_routines[callee]
+
+    def record(_):
+        returning = pointer_at(m, m.machine.read_register("A7"))
+        gcc = context.rebuilt_code.owner(m, returning) == name
+        if not gcc and not copies[0][0] <= returning < copies[0][1]:
+            return
+        for register, kind in operands:
+            value = tuple(m.machine.read_register(part) for part in register.split(REGISTER_PAIR))
+            if kind.endswith(POINTER_KIND):
+                kind = kind.removesuffix(POINTER_KIND).strip()
+                longs = NUMBER_LONGS[kind]
+                value = struct.unpack(f">{longs}I", m.machine.peek_bytes(value[0], longs * POINTER_SIZE))
+            m.operands.add((kind, value))
+
+    entry = context.linked_symbols[callee]
+    return m.machine.add_code_hook(record, entry, entry)
 
 
 @dataclass
@@ -5488,13 +5622,16 @@ def both_runs(
 class Case:
     """A case set up on the machine (set_up_case), to run in both copies:
     its description, its arguments' bytes, the memory it starts from, a
-    variable list's bytes and a console session (both_runs)."""
+    variable list's bytes and a console session (both_runs); and the
+    results of the routines answered in their place, by name
+    (answered)."""
 
     description: str
     values: list[bytes]
     memory: dict[int, bytes]
     listed: bytes = b""
     session: tuple[tuple[bytes, ...], int, int] | None = None
+    answers: dict[str, int | None] = field(default_factory=dict)
 
 
 def set_up_case(
@@ -5595,7 +5732,8 @@ def run_differences(
     m: Machine, types: Types, function: Function, context: Context, description: str, original: Run, gcc: Run
 ) -> list[str]:
     """What differs between a case's two runs that ended alike, its
-    StackDepths going to the context."""
+    StackDepths going to the context but a boundary case's, whose
+    variables may take a loop further than the firmware's do."""
     differences = []
     wanted, got = result(function, types, original), result(function, types, gcc)
     if (
@@ -5622,12 +5760,362 @@ def run_differences(
     differences += ram_differences(m, original, gcc)
     differences += effects_differences(original, gcc, ("image", "gcc"))
     differences += calls_differences(m, original, gcc)
+    operands_differ = operands_difference(original, gcc, ("image", "gcc"))
+    if operands_differ:
+        differences.append(operands_differ)
+    differences += passed_differences(original, gcc, ("image", "gcc"))
+    if BOUNDARY in description:
+        return differences
     depths = stack_depths(function.name, description, original, gcc)
     context.depths += depths
     stack_differs = stack_difference(depths)
     if stack_differs:
         differences.append(stack_differs)
     return differences
+
+
+# The most bytes of an instruction, a long's, and the address registers.
+LONGEST_INSTRUCTION = 12
+LONG_MASK = 0xFFFFFFFF
+ADDRESS_REGISTERS = frozenset(f"A{i}" for i in range(8))
+# A type only 0 and 1 are values of.
+BOOL = "bool"
+# What a boundary case's description says it is (boundary_cases).
+BOUNDARY = ", boundary"
+# The soft-float compares, whose two operands are a comparison's.
+FLOAT_COMPARES = ("float_compare", "double_compare", "installer_float_compare", "installer_double_compare")
+
+
+def argument_places(function: Function, values: list[bytes]) -> list[tuple[int, int]]:
+    """Where the image's copy finds each argument on its stack, as (its
+    address, its index), as Run lays original_layout's bytes."""
+    sp = STACK_TOP - POINTER_SIZE - len(original_layout(function, values))
+    return [(sp + offset, i) for i, offset in enumerate(function.offsets)]
+
+
+def with_pokes(function: Function, case: Case, pokes: Pokes) -> Case:
+    """A case with cells set as a run starts: the arguments' among them
+    in its values, the rest in the memory it starts from."""
+    values = [bytearray(value) for value in case.values]
+    places = argument_places(function, case.values)
+    memory = {start: bytearray(contents) for start, contents in case.memory.items()}
+    answers = {}
+    for address, contents in pokes.items():
+        if isinstance(address, str):
+            answers[address] = int.from_bytes(contents, "big") if contents else None
+            continue
+        for at, byte in enumerate(contents, address):
+            for place, i in places:
+                if place <= at < place + len(values[i]):
+                    values[i][at - place] = byte
+            for start, held in memory.items():
+                if start <= at < start + len(held):
+                    held[at - start] = byte
+    return replace(
+        case,
+        values=[bytes(value) for value in values],
+        memory={start: bytes(held) for start, held in memory.items()},
+        answers=answers,
+    )
+
+
+# An immediate among objdump's operands.
+LITERAL = re.compile(r"#(-?\d+)")
+# objdump's address register in an operand, a call's through one.
+THROUGH_REGISTER = re.compile(r"^%a([0-7])@")
+
+
+@dataclass
+class Watched:
+    """What watching a function's image copy takes (boundary_cases): its
+    start and its last instruction in the image, its comparisons and
+    their edges, and, by the address each of its calls returns to, the
+    function called or, called through a register, which keeps its
+    address over the call, that register."""
+
+    start: int
+    last: int
+    boundaries: Boundaries
+    returns: dict[int, str]
+
+
+def watched(memory: ImageMemory, reading: Reading, names: dict[int, str]) -> Watched:
+    """What a function's reading gives to watch it by, names every
+    function's name by its start."""
+    addresses = sorted(reading.steps)
+    instructions = [memory.instructions(at, at + LONGEST_INSTRUCTION)[0] for at in addresses]
+    literals = {int(value) & LONG_MASK for i in instructions for value in LITERAL.findall(i.operands)}
+    found = comparisons(addresses, lambda at: int.from_bytes(memory.bytes(at, at + WORD), "big"))
+    returns = {}
+    for instruction in instructions:
+        if instruction.mnemonic in CALLS:
+            register = THROUGH_REGISTER.match(instruction.operands)
+            target = next((field.target for field in fields(instruction)), None)
+            returns[instruction.end] = f"A{register.group(1)}" if register else names.get(target, "")
+    successors = {at: step.successors for at, step in reading.steps.items()}
+    return Watched(reading.address, addresses[-1], Boundaries(found, literals | {0}, successors), returns)
+
+
+@contextmanager
+def answered(
+    m: Machine, types: Types, context: Context, answers: dict[str, int | None]
+) -> Iterator[list[list[str]]]:
+    """While it lasts, a call of a routine, either copy, answered in its
+    place with D0's value, None for none, and zero in each of the
+    caller's locals it is given the address of; gives the names of those
+    called so far, the image's copies' and gcc's."""
+    calls: list[list[str]] = [[], []]
+
+    def answer(routine: Function, gcc: bool, result: int | None) -> None:
+        for argument, kind in zip(hook_arguments(m, types, routine, gcc), routine.parameters):
+            if types.is_pointer(kind) and STACK <= argument < STACK_TOP:
+                size = types.size(kind.removesuffix(POINTER_KIND).strip()) or POINTER_SIZE
+                m.machine.poke_bytes(argument, bytes(min(size, STACK_END - argument)))
+        calls[gcc].append(routine.name)
+        return_from_hook(m, result)
+
+    hooks = [
+        m.machine.add_code_hook(
+            lambda _, name=name, gcc=gcc, result=result: answer(context.by_name[name], gcc, result), entry, entry
+        )
+        for name, result in answers.items()
+        for gcc, entry in ((False, context.linked_symbols[IMAGE_PREFIX + name]), (True, context.linked_symbols[name]))
+    ]
+    try:
+        yield calls
+    finally:
+        for hook in hooks:
+            m.machine.remove_hook(hook)
+
+
+def case_memory(m: Machine, types: Types, function: Function, case: Case) -> Memory:
+    """What a case's run starts with where a boundary case may set a
+    cell: its arguments but pointers, and the memory it starts from, but
+    the kernel's segments, literals and what holds a pointer into
+    RAM."""
+    places = argument_places(function, case.values)
+
+    def base(address: int | str, size: int) -> bytes | None:
+        if isinstance(address, str):
+            return None
+        for place, i in places:
+            if place <= address and address + size <= place + len(case.values[i]):
+                if types.is_pointer(function.parameters[i]):
+                    return None
+                return case.values[i][address - place : address - place + size]
+        if address in m.given or ALLOCATIONS <= address < RAM + RAM_SIZE or literal_region(m, address) is not None:
+            return None
+        for start, contents in case.memory.items():
+            if start <= address and address + size <= start + len(contents):
+                held = contents[address - start : address - start + size]
+                whole = contents[(address - start) & -POINTER_ALIGNMENT :][:POINTER_SIZE]
+                if RAM <= int.from_bytes(whole, "big") < RAM + RAM_SIZE:
+                    return None
+                return held
+        return None
+
+    return Memory(base)
+
+
+def boundary_cases(m: Machine, types: Types, function: Function, image: int, context: Context, case: Case):
+    """The cases that reach an edge of the image's comparisons no case
+    before reached (boundaries.Boundaries), each set up as with_pokes
+    does, looking on from a case."""
+    watch = context.watched[function.name]
+    boundaries, returns = watch.boundaries, watch.returns
+    offset = image - watch.start
+    answerable = {
+        name
+        for name in context.calls.get(function.name, ())
+        if name in context.by_name
+        and name not in NOT_ANSWERED
+        and IMAGE_PREFIX + name in context.linked_symbols
+        and name in context.linked_symbols
+        and (context.by_name[name].result == "void" or types.size(context.by_name[name].result) <= POINTER_SIZE)
+        and not types.is_pointer(context.by_name[name].result)
+        and name not in {hook.routine for hook in context.states.get(function.name, States()).hooks}
+    }
+
+    def possible(poked: Case) -> bool:
+        """Whether each bool among a case's arguments and answers is one."""
+        given_values = zip(function.parameters, (int.from_bytes(value, "big") for value in poked.values))
+        results = ((context.by_name[name].result, result) for name, result in poked.answers.items())
+        return all(kind != BOOL or value in (0, 1) for kind, value in itertools.chain(given_values, results))
+
+    def observe(pokes: Pokes) -> Observation:
+        poked = with_pokes(function, case, pokes)
+        if not possible(poked):
+            return Observation(False, [], [], set(), 0)
+        reads: list[tuple[int, int, int]] = []
+        seen: list[Seen] = []
+        pairs: dict[int, set] = {}
+
+        def saw(site: Comparison, first, second) -> None:
+            known = pairs.setdefault(site.address, set())
+            if (first, second) not in known and len(known) < PAIRS:
+                known.add((first, second))
+                seen.append(Seen(site, first, second, len(reads)))
+
+        def compared(site: Comparison) -> None:
+            values = []
+            for operand in (site.first, site.second):
+                try:
+                    address = None if isinstance(operand, int) else operand_address(m.machine, operand)
+                    values.append(operand_value(m.machine, operand, address))
+                except mc683xx.BusError:
+                    return
+                # the instruction's own read, which comes after its hook
+                if address is not None:
+                    reads.append((address, operand.size, values[-1]))
+            saw(site, *values)
+
+        def float_compared(operands: list[tuple[str, str]]) -> None:
+            returning = pointer_at(m, m.machine.read_register("A7"))
+            if returning - offset not in returns:
+                return
+            numbers = []
+            for register, _ in operands:
+                held = b"".join(
+                    struct.pack(">I", m.machine.read_register(part)) for part in register.split(REGISTER_PAIR)
+                )
+                numbers.append(struct.unpack(">f" if len(held) == POINTER_SIZE else ">d", held)[0])
+            if any(map(math.isnan, numbers)):
+                return
+            # at the call's last byte, no instruction's address
+            saw(Comparison(returning - offset - 1, NUMBER, len(held)), *numbers)
+
+        def result(call: mc683xx.Instruction) -> None:
+            named = returns[call.pc - offset]
+            if named in ADDRESS_REGISTERS:
+                named = context.named.get(m.machine.read_register(named), "")
+            if named in answerable:
+                size = POINTER_SIZE if context.by_name[named].result != "void" else 0
+                reads.append((named, size, m.machine.read_register("D0") if size else 0))
+
+        def read(access) -> None:
+            if not access.stacking:
+                reads.append((access.address, access.size, access.value))
+
+        machine = m.machine
+        hooks = [
+            machine.add_code_hook(lambda _, site=site: compared(site), at + offset, at + offset)
+            for at, site in boundaries.sites.items()
+        ]
+        for name in FLOAT_COMPARES:
+            if name in context.float_routines and name in context.linked_symbols:
+                entry = context.linked_symbols[name]
+                operands = context.float_routines[name]
+                hooks.append(machine.add_code_hook(lambda _, operands=operands: float_compared(operands), entry, entry))
+        hooks += [machine.add_code_hook(result, at + offset, at + offset) for at in returns]
+        ranges = [(start, start + len(contents)) for start, contents in case.memory.items()]
+        ranges.append((STACK_TOP - ARGUMENTS_REACH, STACK_TOP))
+        hooks += [machine.add_read_hook(read, start, end - 1) for start, end in ranges]
+        m.step_limit, m.stack_measured = STEPS, False
+        ran = machine.add_coverage(image, watch.last + offset, "execute")
+        try:
+            reset(m, poked.memory)
+            started = machine.instructions
+            with answered(m, types, context, poked.answers):
+                run = Run(m, image, original_layout(function, poked.values))
+        finally:
+            m.step_limit, m.stack_measured = STEP_LIMIT, True
+            for hook in hooks:
+                machine.remove_hook(hook)
+            executed = machine.remove_coverage(ran)
+        returned = run.stopped is None and run.ended is None
+        return Observation(
+            returned, seen, reads, {at - offset for at in executed}, machine.instructions - started
+        )
+
+    for pokes in boundaries.explore(observe, case_memory(m, types, function, case)):
+        poked = with_pokes(function, case, pokes)
+        cells = ", ".join(
+            f"{at if isinstance(at, str) else hex(at)} {contents.hex()}"
+            for at, contents in list(pokes.items())[:POKES_SHOWN]
+        )
+        poked.description += f"{BOUNDARY} {cells}"
+        yield poked
+
+
+# What a boundary case's outcome says that sets it aside; a frame's
+# contents other than CLEAN_STACK; and what lies past the arguments
+# then, which puts the frame lower.
+SET_ASIDE = SKIPPED + "set aside: "
+OTHER_FRAME = b"\x3c\x00\x7e\x01"
+OTHER_STACK = UNDECLARED * 2
+
+
+def boundary_outcome(
+    m: Machine, types: Types, function: Function, image: int, rebuilt: int, context: Context, case: Case
+) -> tuple[str, ...]:
+    """A boundary case's outcome.  Its variables may be set as the
+    firmware never leaves them together, so one that differs is set
+    aside where the difference is not the C's: where the image's own run
+    differs with other contents in its frame and that elsewhere in the
+    stack, a local read before it is written or its address kept, or
+    where the two copies call the routines answered in their
+    place differently, one through a function of the C's another way."""
+
+    def runs() -> tuple[Run, Run, list[list[str]]]:
+        with answered(m, types, context, case.answers) as calls:
+            original, gcc = both_runs(m, types, function, image, rebuilt, case)
+        return original, gcc, calls
+
+    def differences(a: Run, b: Run) -> tuple[str, ...]:
+        stopped = stopped_outcome(a, b, ("image", "gcc"))
+        return (stopped,) if stopped else tuple(
+            run_differences(m, types, function, context, case.description, a, b)
+        )
+
+    original, gcc, calls = runs()
+    found = differences(original, gcc)
+    if not found or skipped(found):
+        return found
+    if calls[False] != calls[True]:
+        return (SET_ASIDE + "the copies call an answered routine differently",)
+    m.frame_fill = OTHER_FRAME
+    case = replace(case, listed=OTHER_STACK)
+    try:
+        other, _, _ = runs()
+    finally:
+        m.frame_fill = None
+    if differences(original, other):
+        return (SET_ASIDE + "the image's result is its frame's",)
+    return found
+
+
+# Functions whose cases are not looked on from: with a variable set apart
+# from the others the firmware keeps it with, the image's own code goes
+# outside its locals, and what it finds or writes there is each copy's
+# frame's.  os_report_regions counts a segment by its state less 1, which
+# a segment of state 0, which the kernel makes none of, takes to -1
+# (0x26a2c in the Z3816A 4001); scpi_parameter_match and its installer
+# copy index a table by a token's kind, which the lexer gives; and
+# gps_print_instrument_state, gps_print_time_raim and
+# status_screen_height write positions and counts to local texts that
+# only a receiver's fit, as satellite_view_gather does a list of the
+# satellites on more channels than a receiver's 8; and
+# status_snapshot_update divides the command log's cursors, each an
+# entry's place, which gcc takes for one, and a zeroed log's is not.
+NOT_LOOKED_ON = frozenset(
+    {
+        "os_report_regions",
+        "scpi_parameter_match",
+        "installer_scpi_parameter_match",
+        "gps_print_instrument_state",
+        "gps_print_time_raim",
+        "status_screen_height",
+        "satellite_view_gather",
+        "status_snapshot_update",
+    }
+)
+# Routines never answered in their place, which fill a table of their
+# caller's that no answer does.
+NOT_ANSWERED = frozenset({"task_table_build"})
+# How far below its top the stack's arguments reach, at most, and how
+# many of a boundary case's cells its description gives.
+ARGUMENTS_REACH = 0x100
+POKES_SHOWN = 6
 
 
 def check_cases(
@@ -5643,9 +6131,11 @@ def check_cases(
     """check's cases, with its hooks in place, each drawing its States
     into drawn."""
     key = draw_key(context, image)
+    all_planned = cases(m, function, context.linked_symbols, context.given_cases, states)
+    watched_each = max(1, len(all_planned) // WATCHED_CASES)
     for ordinal, planned, poisoned in (
         (ordinal, planned, poisoned)
-        for ordinal, planned in enumerate(cases(m, function, context.linked_symbols, context.given_cases, states))
+        for ordinal, planned in enumerate(all_planned)
         for poisoned in (False, True)
     ):
         case = set_up_case(m, types, function, context, states, drawn, key, ordinal, planned)
@@ -5682,6 +6172,20 @@ def check_cases(
             yield case.description, (stopped,)
             continue
         yield case.description, tuple(run_differences(m, types, function, context, case.description, original, gcc))
+        watch = context.watched.get(function.name)
+        if (
+            poisoned
+            or watch is None
+            or watch.boundaries.spent()
+            or case.listed
+            or case.session
+            or m.stack_edge
+            or original.ended is not None
+            or ordinal >= CASES and ordinal % watched_each
+        ):
+            continue
+        for bounded in boundary_cases(m, types, function, image, context, case):
+            yield bounded.description, boundary_outcome(m, types, function, image, rebuilt, context, bounded)
 
 
 # The first case run again with bytes of RAM poisoned, set to
@@ -5809,8 +6313,16 @@ def check_function(
     known or failed it counts as, and its cases' outcomes.  One whose
     own cases name something the image's C lacks fails, unless
     elsewhere, the image's MEANT_ELSEWHERE, lists the name."""
-    outcomes = list(check(m, types, function, image, rebuilt, context))
+    checked = list(check(m, types, function, image, rebuilt, context))
+    outcomes = [(description, outcome) for description, outcome in checked if BOUNDARY not in description]
     counted = report(function.name, outcomes, known)
+    for description, outcome in checked:
+        if BOUNDARY in description:
+            context.boundary_cases += 1
+            context.set_aside += bool(outcome) and outcome[0].startswith(SET_ASIDE)
+            if outcome and not skipped(outcome) and not covers(known, outcome):
+                print(f"FAIL {function.name} {description}: {'; '.join(outcome)}")
+                counted = "failed"
     missing = [
         (kind, what)
         for kind, what in unresolved(
@@ -5946,7 +6458,14 @@ def main() -> int:
                 if prefix + name in linked_symbols
             },
             image=f"{image_name(image_path)} {region}",
+            float_routines=soft_float_operands(conventions),
         )
+        names_at = functions_at(region, conventions)
+        context.watched = {
+            reading.name: watched(memories[region], reading, names_at)
+            for reading in read
+            if reading.name not in NOT_LOOKED_ON
+        }
         counts = dict.fromkeys(VERDICTS, 0)
         registers = dict.fromkeys(VERDICTS, 0)
         modes = {"user mode alone": 0, "both modes": 0}
@@ -5968,6 +6487,10 @@ def main() -> int:
                 if description.startswith(CONSOLE_SESSION) and not description.endswith(POISONED):
                     sessions["run"] += 1
                     sessions["agreeing"] += not outcome
+        for name, watch in context.watched.items():
+            missed = watch.boundaries.missed()
+            if missed and watch.boundaries.reached:
+                print(f"edges not reached {name}: {'; '.join(missed)}")
         # each traced function's paths, and those whose image copy's runs
         # reached every event and arm and agreed, whose readings then
         # need not be in the same order (status_register.differences)
@@ -5986,6 +6509,15 @@ def main() -> int:
         print(
             f"{label}functions agreeing: {counts['agreeing']}, skipped: {counts['skipped']}, "
             f"known: {counts['known']}, failed: {counts['failed']}; prototypes not laid out: {unrunnable}"
+        )
+        # the edges of the image's comparisons, a function's no case ran
+        # none (boundaries.py)
+        constants = [left for watch in context.watched.values() for left in watch.boundaries.constants().values()]
+        print(
+            f"{label}comparisons with a constant: {len(constants)}, every edge reached: "
+            f"{sum(left is not None and not left for left in constants)}, some: {sum(map(bool, constants))}, "
+            f"never run: {constants.count(None)}; boundary cases: {context.boundary_cases}, "
+            f"set aside: {context.set_aside}"
         )
         # the figures docs/firmware/rewrite.md gives (report_figures.py)
         print(

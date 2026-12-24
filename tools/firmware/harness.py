@@ -2347,6 +2347,18 @@ class RebuiltMachine(Machine):
         # the calls of C functions the function check records in a run,
         # compared apart from the effects (calls_differences)
         self.calls: list[HookedCall] = []
+        # the numbers a run's own code gives the soft-float routines, as
+        # its function check records them (operands_difference)
+        self.operands: set[Number] = set()
+        # and the values, not pointers, it passes the C functions it calls,
+        # by function and position (passed_differences)
+        self.passed: dict[tuple[str, int], set[int]] = {}
+        # the most instructions a run takes before it counts as not
+        # returning, and whether its stacks' depth is measured
+        # (Run.deepest) and its frames cleaned, which a run whose path
+        # alone is wanted does without
+        self.step_limit = STEP_LIMIT
+        self.stack_measured = True
         # in a pForth console session, the lines its port has yet to
         # give, else None, and the string its string device gives
         # (READ)
@@ -3453,6 +3465,8 @@ class Run:
         written: list[tuple[int, bytes]] = []
         self.effects = m.effects = []
         self.calls = m.calls = []
+        self.operands = m.operands = set()
+        self.passed = m.passed = {}
         kernel_calls = 0
 
         # the interrupts the case takes (Interrupt): each one's events
@@ -3648,10 +3662,9 @@ class Run:
         # or the original's layout, move
         self.stack_starts = {STACK_END: sp, SUPERVISOR_STACK: SUPERVISOR_STACK}
         machine = m.machine
-        hooks = [
-            machine.add_intercept_hook(trap, INTERCEPTED),
-            machine.add_write_hook(stack_write, STACK, STACK_END - 1),
-        ]
+        hooks = [machine.add_intercept_hook(trap, INTERCEPTED)]
+        if m.stack_measured:
+            hooks.append(machine.add_write_hook(stack_write, STACK, STACK_END - 1))
         for index, (interrupt, at) in enumerate(interrupts):
             add = machine.add_write_hook if interrupt.write else machine.add_read_hook
             hooks.append(add(lambda access, index=index: watched(access, index), at, at))
@@ -3668,8 +3681,8 @@ class Run:
         try:
             at = start
             while True:
-                end = self_looped(machine, at, STEP_LIMIT - steps)
-                if isinstance(end, mc683xx.End.Fault) or not due or trapped or ended or steps >= STEP_LIMIT:
+                end = self_looped(machine, at, m.step_limit - steps)
+                if isinstance(end, mc683xx.End.Fault) or not due or trapped or ended or steps >= m.step_limit:
                     break
                 at = machine.read_register("PC")
                 interrupt = due.pop()
@@ -3930,6 +3943,41 @@ def literal_arguments(m: RebuiltMachine, calls: list[HookedCall]) -> dict[tuple[
                 if value not in passed:
                     passed.append(value)
     return found
+
+
+# A number a soft-float routine is given: its type and its longs.
+type Number = tuple[str, tuple[int, ...]]
+
+
+def operands_difference(a: "Run", b: "Run", names: tuple[str, str]) -> str | None:
+    """None if one call's own code gave the soft-float routines no number
+    the other's did not, or only the one did; else a number of each: a
+    constant of the C's that is not the image's, whatever the case hides
+    of its effect, as a zero it is multiplied by or a comparison both
+    decide alike does.  One alone may have more: gcc's code computes an
+    operand again, or makes a call the image's skips."""
+    more = [sorted(a.operands - b.operands), sorted(b.operands - a.operands)]
+    if not all(more):
+        return None
+    texts = [
+        f"{name} {kind} {' '.join(f'{long:08x}' for long in longs)}" for name, ((kind, longs), *_) in zip(names, more)
+    ]
+    return f"soft-float operands: {', '.join(texts)}"
+
+
+def passed_differences(a: "Run", b: "Run", names: tuple[str, str]) -> list[str]:
+    """Each position of a called function at which each call's own code
+    passed a value, not a pointer, that the other's never did, as
+    operands_difference: a constant passed the callee does not show, as
+    how many entries of a history that holds none it is to sum."""
+    differences = []
+    for (routine, position), values in a.passed.items():
+        others = b.passed.get((routine, position), set())
+        more = [sorted(values - others), sorted(others - values)]
+        if all(more):
+            texts = [f"{name} {value:x}" for name, (value, *_) in zip(names, more)]
+            differences.append(f"{routine}'s argument {position}: {', '.join(texts)}")
+    return kept(differences)
 
 
 def calls_differences(m: RebuiltMachine, a: Run, b: Run) -> list[str]:

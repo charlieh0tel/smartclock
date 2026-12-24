@@ -58,7 +58,7 @@ TARGETS = format-c check-format-c check-module-figures module-figures check-imag
 	check-seed-names seed-names check-rename-functions rename-functions \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-address-tables address-tables check-image-checks image-checks check-boards synthetic-eeprom check-loop-trace loop-trace check-loop-constants loop-constants \
-	check-loop-gain loop-gain check-status-register check-gps-fields gps-fields check-softfloat check-libc reported-images \
+	check-loop-gain loop-gain check-status-register check-boundaries check-gps-fields gps-fields check-softfloat check-libc reported-images \
 	check-unchanged check-unchanged-verdicts check-ghidra-export ghidra-export check-export-drift
 
 # Where an image's checks keep what they make.
@@ -310,6 +310,11 @@ pforth-words:
 # (status_register.py), fails its own tests.
 check-status-register:
 	python3 $(ROOT)/tools/firmware/test_status_register.py
+
+# Fail if the function check's reading of the image's comparisons, or
+# its search for their edges (boundaries.py), fails its own tests.
+check-boundaries:
+	python3 $(ROOT)/tools/firmware/test_boundaries.py
 
 # Fail if docs/firmware/chip-selects.md, or a map docs/firmware/restart.md
 # or docs/firmware/README.md gives between its markers, is not what the

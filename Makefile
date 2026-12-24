@@ -493,7 +493,7 @@ FIRMWARE_TARGETS = check-types format-c check-format-c check-decompiled check-al
 	check-seed-names seed-names check-rename-functions rename-functions check-comment-addresses check-common check-common-copies common-copies check-plain-names check-exports \
 	check-pforth-words pforth-words check-figure-anchors check-report-figures report-figures \
 	check-chip-selects chip-selects check-address-tables address-tables check-image-checks image-checks check-boards synthetic-eeprom check-magic-numbers magic-numbers check-rom-pointers check-loop-trace loop-trace \
-	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register \
+	check-loop-constants loop-constants check-loop-gain loop-gain record-access report-link check-status-register check-boundaries \
 	check-gps-fields gps-fields check-softfloat check-libc reported-images check-unchanged check-unchanged-verdicts check-ghidra-export
 .PHONY: $(FIRMWARE_TARGETS)
 $(FIRMWARE_TARGETS):

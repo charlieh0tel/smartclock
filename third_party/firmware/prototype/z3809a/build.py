@@ -87,11 +87,11 @@ CORRECTIONS = {
 }
 # matches of a routine this image has not
 DROPPED_FUNCTIONS = {('primary', 0x4f81a): 0x4e6ba}  # oncore_traim_message: no decoder of @@Bn
-# a record placed by a field past its start; GPS script steps placed by
-# 8 bytes that are not in the scripts, or whose
-# first word, a message's or a step's number, is another's in this image
-DROPPED_LABELS = {'holdover_steering': 0x101ee6, 'gps_step_Cj_set': 0x4c61c, 'gps_step_pps_check_0': 0x2f2b0, 'gps_step_Cf_set': 0x4f83c,
-                  'gps_step_Cg_set_0': 0x4f8cc, 'gps_step_average_reset': 0x4f994}
+# a record placed by a field past its start, and GPS script steps placed by
+# 8 bytes that are not in the scripts, or whose first word, a message's or a
+# step's number, is another's in this image
+DROPPED_LABELS = {'holdover_steering': 0x101ee6, 'gps_step_Cj_set': 0x4c61c, 'gps_step_pps_check_0': 0x2f2b0,
+                  'gps_step_Cf_set': 0x4f83c, 'gps_step_Cg_set_0': 0x4f8cc, 'gps_step_average_reset': 0x4f994}
 # the base's labels image_diff.py does not place, by this image's address:
 # RAM and tables that the same instructions of the two images' counterparts
 # refer to, texts by their bytes, and what lies between two such
@@ -284,7 +284,7 @@ def main():
     analysis = work / 'analysis' if arguments.check else HERE / 'analysis'
     analysis.mkdir(parents=True, exist_ok=True)
     if arguments.check:
-        for kept in ('results.tsv', 'relatives.tsv'):
+        for kept in ('results.tsv', 'relatives.tsv', 'unwritten.tsv'):
             shutil.copy(HERE / 'analysis' / kept, analysis)
     else:
         shutil.copy(FIRMWARE / 'analysis' / BASE / 'results.tsv', analysis)

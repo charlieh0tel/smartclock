@@ -2,14 +2,17 @@
 # requires-python = ">=3.11"
 # ///
 """Counts the Z3809A prototype's analysis: the functions
-exported and how each got its name.
+exported and how each got its name, and those of the image's primary that
+differ from the Z3801A 3543's, with C in rewritten/ or a row in
+analysis/unwritten.tsv that says in what.
 
     python3 -I coverage.py
 
 Fails if a name carried from the Z3801A 3543 breaks the order the two
 images' functions share, as a match on another routine's bytes does; or if
 a label for an Oncore script's step names another message than the step's
-number does.
+number does; or if a routine image_diff.py finds changed or new has neither C
+nor a row, or a row's has C.
 """
 
 import collections
@@ -27,6 +30,8 @@ MESSAGES, MESSAGE_SIZE = 0x4ec4e, 56
 # routines the 3543 has in another place: the pulse and output settings',
 # before its settings server, are after the loop's task here
 MOVED = {'output_state_program', 'pulse_program', 'pulse_settings_done', 'output_state_done'}
+# a routine rewritten/ defines, at the start of a line
+DEFINITION = re.compile(r'^(?!static|typedef|enum|struct)[a-z][\w \*]*?\b(\w+)\([^;{]*\)\s*\{', re.M)
 HAND = 'row added by hand for the Z3809A prototype'
 
 
@@ -62,6 +67,24 @@ def wrong_steps():
     return wrong
 
 
+def differing():
+    """The addresses of the routines vs-z3801a-3543.tsv gives as changed or
+    new, of those written as C and of unwritten.tsv's."""
+    functions = map(json.loads, (HERE / 'decompiled' / (NAME + '.conventions.jsonl')).read_text().splitlines())
+    named = {f['name']: int(f['address'], 16) for f in functions if '::' not in f['address']}
+    written = {named[name] for path in (HERE / 'rewritten').glob('*.c')
+               for name in DEFINITION.findall(path.read_text())}
+    changed, unwritten = set(), set()
+    for line in (HERE / 'analysis/vs-z3801a-3543.tsv').read_text().splitlines():
+        cells = line.split('\t')
+        if cells[:2] == ['primary', 'function'] and cells[2] in ('changed', 'new'):
+            changed.add(int(cells[8], 16))
+    for line in (HERE / 'analysis/unwritten.tsv').read_text().splitlines():
+        if not line.startswith('#'):
+            unwritten.add(int(line.split('\t')[0], 16))
+    return changed, written, unwritten
+
+
 def main():
     functions = [json.loads(line) for line in
                  (HERE / 'decompiled' / (NAME + '.conventions.jsonl')).read_text().splitlines()]
@@ -81,6 +104,12 @@ def main():
     for (region, how), count in sorted(counts.items()):
         print('%s\t%s\t%d' % (region, how, count))
     print('exported\tall\t%d' % len(functions))
+    changed, written, unwritten = differing()
+    print('differing\twith C\t%d' % len(written))
+    print("differing\tin unwritten.tsv\t%d" % len(unwritten))
+    if changed - written - unwritten or written & unwritten:
+        sys.exit('neither C nor a row, or both: ' + ' '.join(
+            '0x%x' % a for a in sorted((changed - written - unwritten) | (written & unwritten))))
     disorder = out_of_order()
     if disorder:
         sys.exit('out of the base\'s order: ' + '; '.join(disorder))

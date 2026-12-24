@@ -155,6 +155,10 @@ th { color: var(--muted); font-weight: 500; }
       <p>0.50 A on the main channel, +5 V: "all multiple output models, main channel only".  Its regulation figures are for loads from 20% to 100%.</p>
       <p>Tested out of the receiver, the supply needs at least 0.50 A drawn from +5 V: 10 Ω or less.</p>
     </div>
+    <div class="card">
+      <h2>Control</h2>
+      <p>No controller IC or optocoupler was seen, and no parts on the board's back: the control appears to be discrete, in a few TO-92 parts.  One beside the +5 V trimmer appears to have a U designator and is probably the voltage reference.  The toroid probably carries the feedback across the isolation gap.  The circuit is not traced.</p>
+    </div>
     <div class="card warn">
       <h2>Safety</h2>
       <p>Everything right of the transformer is mains-referenced.  Probe it through an isolation transformer or with a differential probe.  Discharge the 400 V capacitors, C5 and C6, before touching the primary.</p>
@@ -171,7 +175,7 @@ const groups = [
     { ref: "C5", what: "100 µF 400 V", note: "Bulk capacitor, on the rectified mains.  Holds a charge after unplugging.", at: [76.5, 46.4], label: [80, 6] },
     { ref: "C6", what: "47 µF 400 V", note: "Bulk capacitor, with C5.", at: [64.6, 50], label: [67.5, 6] },
     { ref: "C8", what: "47 µF 35 V", note: "The only primary-side capacitor of its size on the top side.  Its circuit is not traced.", at: [56.9, 37.2], label: [61.8, 6] },
-    { ref: "Q1", what: "MOSFET, ST H5N80-1", note: "The primary switch, under the clamp bar, held to the chassis, pinned S-D-G from the right.  The PWM controller is a separate IC, not on the top side.", at: [67.5, 28.6], label: [73.2, 6] },
+    { ref: "Q1", what: "MOSFET, ST H5N80-1", note: "The primary switch, under the clamp bar, held to the chassis, pinned S-D-G from the right.", at: [67.5, 28.6], label: [73.2, 6] },
     { name: "Transformer", what: "FS9709K, 07/97", note: "Its brown adhesive has flowed onto the pads beside it, with a dark blob at the pin corner.", at: [49.2, 47], label: [53.2, 6] },
     { name: "AC input", what: "with its fuse, 2 A 250 V", note: "Live whenever the supply is plugged in.", at: [74.5, 63.9], label: [77, 94] },
   ] },
@@ -196,7 +200,7 @@ const groups = [
     { ref: "U30", what: "−5 V regulator, KA7905", note: "Right face, below CR12.  Linear.", at: [35, 71.8], label: [34.5, 94] },
   ] },
   { side: "other", title: "Other", parts: [
-    { name: "Toroid", what: "current-sense or gate-drive transformer, not identified", note: "A red magnet-wire winding with a white wire looped once through it, beside a TO-92 pair and a green film capacitor.", at: [47.4, 31.4], label: [42.8, 6] },
+    { name: "Toroid", what: "probably the feedback transformer", note: "A red magnet-wire winding with a white wire looped once through it, beside a TO-92 pair and a green film capacitor.", at: [47.4, 31.4], label: [42.8, 6] },
     { name: "Test load", what: "100 Ω 5 W, on +15 V", note: "Not part of the supply.", at: [12.4, 52], label: [5.2, 54.5] },
   ] },
 ];

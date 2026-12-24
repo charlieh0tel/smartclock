@@ -5,7 +5,7 @@
  * another image.  Each keeps its generated prototype. */
 
 /* :GPS:POSition?: during a survey its estimate, -230, Data corrupt or
- * stale, while there is none; else the position held (0x3cc30). */
+ * stale, while there is none; else the position held (0x3cbae). */
 int32_t scpi_query_SOURce_GPSystem_POSition(void* parameters, void* response,
                                             scpi_call* call) {
   int32_t position[SCPI_SOURCE_GPSYSTEM_POSITION_LONGS];
@@ -222,7 +222,7 @@ static uint8_t scpi_source_gpsystem_left_out(
 
 /* :GPS:POSition <location> | SURVey | LAST: holds the position given, the
  * survey's estimate or the last held, to pllc, and ends the survey
- * (0x3c7f0).  LAST and SURVey take no more parameters, -108, Parameter
+ * (0x3c76a).  LAST and SURVey take no more parameters, -108, Parameter
  * not allowed, and a <location> all of them, -109, Missing parameter.
  * SURVey with no estimate is -221, Settings conflict; while a survey runs
  * with positions averaged, it goes to pllc as an action instead. */

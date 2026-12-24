@@ -10663,7 +10663,7 @@ int32_t scpi_query_DIAGnostic_LIFetime_COUNt(void *parameters,void *response,scp
 int32_t scpi_set_DIAGnostic_LOG_CLEar(void *parameters,void *response,scpi_call *call);
 int32_t scpi_set_DIAGnostic_SLOG_CLEar(void *parameters,void *response,scpi_call *call);
 int32_t scpi_query_DIAGnostic_LOG_COUNt(void *parameters,void *response,scpi_call *call);
-void log_status(char *text,char reset_causes);
+void log_status(char *text,int32_t unread,char reset_causes);
 void log_print(char param_1,write_function *write,printf_function *print);
 int32_t scpi_query_DIAGnostic_LOG_READ(void *parameters,void *response,scpi_call *call);
 int32_t scpi_query_DIAGnostic_LOG_READ_ALL(void *parameters,void *response,scpi_call *call);

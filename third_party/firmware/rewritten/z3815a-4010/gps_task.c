@@ -150,9 +150,11 @@ void status_snapshot_update(uint32_t time) {
     status_snapshot(&status_snapshot_flagged);
     command_log_snapshot = command_log;
     command_log_snapshot.read =
-        command_log_snapshot.entries + (command_log.read - command_log.entries);
-    command_log_snapshot.write = command_log_snapshot.entries +
-                                 (command_log.write - command_log.entries);
+        command_log_snapshot.entries +
+        (command_log_snapshot.read - command_log.entries);
+    command_log_snapshot.write =
+        command_log_snapshot.entries +
+        (command_log_snapshot.write - command_log.entries);
   } else {
     status_snapshot(&status_snapshot_latest);
   }

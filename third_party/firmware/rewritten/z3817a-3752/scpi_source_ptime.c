@@ -45,9 +45,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DURation(void* parameters,
 int32_t scpi_query_SOURce_PTIMe_LEAPsecond_STATe(void* parameters,
                                                  void* response,
                                                  scpi_call* call) {
-  int16_t* state = response;
-
-  *state = return_byte(nv_settings.leap_pending);
+  *(int16_t*)response = return_byte(nv_settings.leap_pending);
   return 0;
 }
 
@@ -112,9 +110,7 @@ uint8_t tcode_query_allowed(request_source source) {
 int32_t scpi_query_SOURce_PTIMe_TCODe_CONTinuous(void* parameters,
                                                  void* response,
                                                  scpi_call* call) {
-  int16_t* continuous = response;
-
-  *continuous = return_byte(tcode_continuous);
+  *(int16_t*)response = return_byte(tcode_continuous);
   return 0;
 }
 
@@ -160,9 +156,8 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
  * pllc (0x3ee66). */
 int32_t scpi_set_SOURce_PTIMe_TCODe_CONTinuous(void* parameters, void* response,
                                                scpi_call* call) {
-  const scpi_word_parameter* given = parameters;
-
-  pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_CONTinuous, 0, given->value,
+  pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_CONTinuous, 0,
+                 ((const scpi_word_parameter*)parameters)->value,
                  scpi_input_source(call->input));
   return 0;
 }
@@ -171,9 +166,8 @@ int32_t scpi_set_SOURce_PTIMe_TCODe_CONTinuous(void* parameters, void* response,
  * :SYSTem:PON's action (0x3f104). */
 int32_t scpi_set_SOURce_PTIMe_UTC(void* parameters, void* response,
                                   scpi_call* call) {
-  const scpi_word_parameter* given = parameters;
-
-  pllc_request_a(&scpi_param_DIAGnostic_GPSystem_UTC, 0, given->value,
+  pllc_request_a(&scpi_param_DIAGnostic_GPSystem_UTC, 0,
+                 ((const scpi_word_parameter*)parameters)->value,
                  scpi_input_source(call->input));
   pllc_request_b(&scpi_action_SYSTem_PON, 0, scpi_input_source(call->input));
   return 0;

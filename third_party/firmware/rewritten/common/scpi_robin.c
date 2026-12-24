@@ -136,24 +136,22 @@ int32_t robin_keyword_match(char* entry, char** cursor) {
  * every keyword matches, and steps past it: its last keyword's code and
  * arguments' form, and 0; or STATUS_SCPI_INVALID_STRING. */
 uint32_t robin_lookup(char** cursor, uint32_t* code, uint32_t* form) {
-  for (const scpi_robin_keyword* const* name = SCPI_ROBIN_NAMES;; name++) {
-    const scpi_robin_keyword* keyword = *name;
+  for (const scpi_robin_keyword* const* name = SCPI_ROBIN_NAMES;
+       (*name)->code != SCPI_ROBIN_END; name++) {
     char* next = *cursor;
+    const scpi_robin_keyword* keyword = *name;
 
-    if (keyword->code == SCPI_ROBIN_END) {
-      return SCPI_ROBIN_INVALID;
-    }
-    while (keyword->code != SCPI_ROBIN_END &&
-           robin_keyword_match((char*)keyword, &next) != SCPI_ROBIN_INVALID) {
+    while (robin_keyword_match((char*)keyword, &next) != SCPI_ROBIN_INVALID) {
       *code = keyword->code;
       *form = keyword->form;
       keyword++;
-    }
-    if (keyword->code == SCPI_ROBIN_END) {
-      *cursor = next;
-      return 0;
+      if (keyword->code == SCPI_ROBIN_END) {
+        *cursor = next;
+        return 0;
+      }
     }
   }
+  return SCPI_ROBIN_INVALID;
 }
 
 /* Reads a keyword's arguments of a form at a cursor, stepping past them:
@@ -218,14 +216,14 @@ int32_t robin_parse_arguments(char** text, uint32_t form, uint32_t* first,
  * STATUS_SCPI_INVALID_STRING.  The name is copied, unbounded, into 100
  * bytes, as the image copies it. */
 int32_t robin_parse(char* name, uint32_t* first, uint32_t* second) {
-  char copy[100];
-  char* text = copy;
   uint32_t code;
   uint32_t form;
+  char* text;
+  char copy[100];
 
-  for (uint32_t index = 0; (copy[index] = name[index]) != 0; index++) {
-  }
-  string_upper(text);
+  libc_copy(copy, name);
+  text = copy;
+  string_upper(copy);
   skip_spaces(&text);
   string_trim_right(&text);
   robin_strip_xnon(&text);
@@ -351,9 +349,8 @@ int32_t scpi_query_ROBin_MEMory_OVERflow_COUNt(void* parameters, void* response,
 /* :ROBin:MEMory:SAVE, FIRSt or LAST. */
 int32_t scpi_set_ROBin_MEMory_SAVE(void* parameters, void* response,
                                    scpi_call* call) {
-  scpi_word_parameter* given = parameters;
-
-  pllc_request_a(&scpi_param_ROBin_MEMory_SAVE, 0, given->value,
+  pllc_request_a(&scpi_param_ROBin_MEMory_SAVE, 0,
+                 ((scpi_word_parameter*)parameters)->value,
                  scpi_input_source(call->input));
   return 0;
 }

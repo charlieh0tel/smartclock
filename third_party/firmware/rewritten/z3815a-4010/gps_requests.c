@@ -39,7 +39,7 @@ uint32_t request_kind_valid(gps_request_sender sender) {
   const gps_request_sender* known = gps_requests_senders;
 
   while (*known != GPS_SENDER_NONE) {
-    if (*known++ == sender) {
+    if (sender == *known++) {
       return 1;
     }
   }
@@ -159,12 +159,10 @@ gps_request_entry* request_ring_find(gps_request_code_word code) {
  * which request_ring_find never returns, the newest being the entry
  * before. */
 void gps_request_run_queued(gps_request_code_word code) {
-  gps_request_entry* found = request_ring_find(code);
-  gps_request_entry* end = gps_requests.write;
-  gps_request_entry taken;
   gps_request_entry entry;
+  gps_request_entry taken;
   bool done = false;
-
+  gps_request_entry* found = request_ring_find(code);
   if (found == NULL) {
     return;
   }
@@ -173,13 +171,15 @@ void gps_request_run_queued(gps_request_code_word code) {
   } else if (found == gps_requests.write) {
     request_ring_unput(&taken);
   } else {
+    gps_request_entry* end = gps_requests.write;
+
     while (end != gps_requests.read) {
       request_ring_get(&entry);
-      if (done || entry.code != code) {
-        request_ring_put(&entry);
-      } else {
+      if (!done && entry.code == code) {
         taken = entry;
         done = true;
+      } else {
+        request_ring_put(&entry);
       }
     }
   }

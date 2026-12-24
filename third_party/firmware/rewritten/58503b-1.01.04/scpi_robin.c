@@ -7,9 +7,7 @@
 /* :ROBin:MEMory:SAVE? (0x3eece). */
 int32_t scpi_query_ROBin_MEMory_SAVE(void* parameters, void* response,
                                      scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(nv_settings.memory_save);
+  *(int16_t*)response = return_byte(nv_settings.memory_save);
   return 0;
 }
 

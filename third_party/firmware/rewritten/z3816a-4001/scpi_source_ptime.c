@@ -47,9 +47,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DURation(void* parameters,
 int32_t scpi_query_SOURce_PTIMe_LEAPsecond_STATe(void* parameters,
                                                  void* response,
                                                  scpi_call* call) {
-  int16_t* state = response;
-
-  *state = return_byte(nv_settings.leap_pending);
+  *(int16_t*)response = return_byte(nv_settings.leap_pending);
   return 0;
 }
 
@@ -57,12 +55,15 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_STATe(void* parameters,
  * writes nothing (0x3daee, its jump table at 0x3db06). */
 int32_t scpi_query_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
                                              scpi_call* call) {
-  int16_t* format = response;
-
-  if (nv_settings.tcode_format == TIMECODE_T1) {
-    *format = SCPI_SOURCE_PTIME_F1;
-  } else if (nv_settings.tcode_format == TIMECODE_T2) {
-    *format = SCPI_SOURCE_PTIME_F2;
+  switch (nv_settings.tcode_format) {
+    case TIMECODE_T1:
+      *(int16_t*)response = SCPI_SOURCE_PTIME_F1;
+      break;
+    case TIMECODE_T2:
+      *(int16_t*)response = SCPI_SOURCE_PTIME_F2;
+      break;
+    default:
+      break;
   }
   return 0;
 }
@@ -133,9 +134,8 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
  * pllc (0x3db20). */
 int32_t scpi_set_SOURce_PTIMe_TCODe_CONTinuous(void* parameters, void* response,
                                                scpi_call* call) {
-  const scpi_word_parameter* given = parameters;
-
-  pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_CONTinuous, 0, given->value,
+  pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_CONTinuous, 0,
+                 ((const scpi_word_parameter*)parameters)->value,
                  scpi_input_source(call->input));
   return 0;
 }
@@ -144,9 +144,7 @@ int32_t scpi_set_SOURce_PTIMe_TCODe_CONTinuous(void* parameters, void* response,
 int32_t scpi_query_SOURce_PTIMe_TCODe_CONTinuous(void* parameters,
                                                  void* response,
                                                  scpi_call* call) {
-  int16_t* continuous = response;
-
-  *continuous = return_byte(tcode_continuous);
+  *(int16_t*)response = return_byte(tcode_continuous);
   return 0;
 }
 

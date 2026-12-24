@@ -152,9 +152,7 @@ int32_t scpi_query_SOURce_GPSystem_POSition_HOLD_LAST(void* parameters,
 int32_t scpi_query_SOURce_GPSystem_POSition_HOLD_STATe(void* parameters,
                                                        void* response,
                                                        scpi_call* call) {
-  int16_t* state = response;
-
-  *state = return_byte(nv_settings.douglas_state);
+  *(int16_t*)response = return_byte(nv_settings.douglas_state);
   return 0;
 }
 
@@ -268,9 +266,8 @@ int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
 /* :GPS:SATellite:TRACking:IGNore:COUNt? (0x2d57a). */
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore_COUNt(
     void* parameters, void* response, scpi_call* call) {
-  uint16_t* count = response;
-
-  *count = scpi_source_gpsystem_mask_list(nv_settings.ignored_satellites, 0);
+  *(uint16_t*)response =
+      scpi_source_gpsystem_mask_list(nv_settings.ignored_satellites, 0);
   return 0;
 }
 
@@ -327,9 +324,8 @@ int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
 /* :GPS:SATellite:TRACking:INCLude:COUNt? (0x2d7ac). */
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_INCLude_COUNt(
     void* parameters, void* response, scpi_call* call) {
-  uint16_t* count = response;
-
-  *count = scpi_source_gpsystem_mask_list(~nv_settings.ignored_satellites, 0);
+  *(uint16_t*)response =
+      scpi_source_gpsystem_mask_list(~nv_settings.ignored_satellites, 0);
   return 0;
 }
 

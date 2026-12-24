@@ -18,8 +18,13 @@ void douglas_duration_changed(void) {
 /* :DOUGlas:STATe's done hook: requests the survey stopped or started
  * (0x49d7a). */
 void douglas_state_done(void) {
-  douglas_stop_requested = nv_settings.douglas_state != 0;
-  douglas_start_requested = nv_settings.douglas_state == 0;
+  if (nv_settings.douglas_state != 0) {
+    douglas_start_requested = 0;
+    douglas_stop_requested = 1;
+  } else {
+    douglas_start_requested = 1;
+    douglas_stop_requested = 0;
+  }
 }
 
 /* SCPI's infinity, 9.9E37, which a duration of INF is. */

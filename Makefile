@@ -360,9 +360,9 @@ $(HAND_PAGES):
 # The FPGA decoder's checks against XACT (tools/fpga/xact/README.md).
 # check-fpga-decoder decodes each test design's committed bitstream with
 # netdump.js and checks it against XACT's routed LCA
-# (tools/fpga/xact/designs); it needs node, git and the XC3000 viewer
-# netdump.js reads, cloned at the commit the tools were checked against
-# into target/ (never vendored: it has no license).  fpga-designs
+# (tools/fpga/xact/designs), and tests netlist.py on one; it needs node,
+# git and the XC3000 viewer netdump.js reads, cloned at the commit the
+# tools were checked against into target/ (never vendored: it has no license).  fpga-designs
 # rebuilds the designs with XACT under DOSBox-X, after
 # tools/fpga/xact/fetch.sh, or in Docker with XACT_DOCKER=1;
 # check-fpga-xapp checks XACT's XAPP003 designs the same way, locally.
@@ -375,6 +375,7 @@ $(XC3000_VIEWER).commit-$(DECODER_COMMIT):
 check-fpga-decoder: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
 	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
 	python3 -I tools/fpga/xact/roundtrip.py $(XC3000_VIEWER)/html
+	python3 -I tools/fpga/test_netlist.py $(XC3000_VIEWER)/html
 
 # The figures docs/firmware/58501a.md quotes, recomputed from the
 # 58501A prototype's image and EEPROM, its FPGA pins from tools/fpga/iobdump.js

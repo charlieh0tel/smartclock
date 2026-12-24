@@ -1944,20 +1944,23 @@ int32_t gps_count_response(gps_request_result kind,
  * (0x5b5ce).  It writes into the arguments it is given. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  long_array_set(pps_cable_delay_offset + long_array_get(arguments, index),
-                 arguments, index + 1);
+  const int32_t delay =
+      long_array_get(arguments, index) + pps_cable_delay_offset;
+
+  long_array_set(delay, arguments, index + 1);
   return long_array_get_long(arguments, index + 1, out);
 }
 
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count
  * (0x5b676). */
 uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
-  const uint8_t channel = cursor[0];
+  const uint8_t channel = *cursor++;
 
   if (channel != 0 && channel <= gps.channel_count) {
-    byte_copy_optional(&cursor[1], &record[channel - 1]);
+    byte_copy_optional(cursor, &record[channel - 1]);
   }
-  return cursor + 2;
+  cursor++;
+  return cursor;
 }
 
 /* Decodes @@As's height and its type, the position hold position's
@@ -1987,12 +1990,13 @@ uint8_t* oncore_cable_delay_decode(uint8_t* cursor, int32_t* record) {
  * (0x5b6f8). */
 uint16_t* word_copy_14_bits(uint16_t* source, uint16_t* destination) {
   uint8_t* bytes = (uint8_t*)source;
-  uint16_t word = bytes[0] << CPU_BYTE_BITS | bytes[1];
+  uint16_t word = *bytes++;
 
-  if (destination != 0) {
+  word = word << CPU_BYTE_BITS | *bytes++;
+  if (destination != NULL) {
     *destination = word;
   }
-  return source + 1;
+  return (uint16_t*)bytes;
 }
 
 /* Marks the engine as one of eight channels; 0 (0x5bf7a). */

@@ -10,21 +10,21 @@
 void format_angle(char* text, int32_t mas, uint8_t latitude) {
   char hemisphere;
 
-  if (mas < 0) {
+  if (mas >= 0) {
+    hemisphere = latitude != 0 ? 'N' : 'E';
+  } else {
     hemisphere = latitude != 0 ? 'S' : 'W';
     mas = -mas;
-  } else {
-    hemisphere = latitude != 0 ? 'N' : 'E';
   }
   uint8_t degrees = mas / GPS_MAS_PER_DEGREE;
-  int32_t rest = mas - degrees * GPS_MAS_PER_DEGREE;
-  uint8_t minutes = rest / GPS_MAS_PER_MINUTE;
-  float seconds =
-      float_divide(integer_to_float(rest - minutes * GPS_MAS_PER_MINUTE),
-                   GPS_REPORTS_THOUSANDTHS);
 
+  mas -= degrees * GPS_MAS_PER_DEGREE;
+  uint8_t minutes = mas / GPS_MAS_PER_MINUTE;
+
+  mas -= minutes * GPS_MAS_PER_MINUTE;
   sprintf(text, "%c%4d:%02d:%06.3f", hemisphere, degrees, minutes,
-          float_to_double(seconds));
+          float_to_double(
+              float_divide(integer_to_float(mas), GPS_REPORTS_THOUSANDTHS)));
 }
 
 /* A time of the week in seconds as "%02d:%02d:%04.1f [%s]", its hours,
@@ -46,12 +46,16 @@ void format_duration(double time, char* text) {
 void enabled_string(uint8_t enabled, char* text) {
   const char* name;
 
-  if (enabled == 1) {
-    name = "Enabled";
-  } else if (enabled == 0) {
-    name = "Disabled";
-  } else {
-    name = "?";
+  switch (enabled) {
+    case 0:
+      name = "Disabled";
+      break;
+    case 1:
+      name = "Enabled";
+      break;
+    default:
+      name = "?";
+      break;
   }
   libc_copy(text, name);
 }

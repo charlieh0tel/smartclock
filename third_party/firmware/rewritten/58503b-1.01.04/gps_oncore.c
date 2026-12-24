@@ -179,20 +179,23 @@ oncore_message_entry* oncore_message_entry_at(int16_t index) {
  * in ROM among them. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  long_array_set(pps_cable_delay_offset + long_array_get(arguments, index),
-                 arguments, index + 1);
+  const int32_t delay =
+      long_array_get(arguments, index) + pps_cable_delay_offset;
+
+  long_array_set(delay, arguments, index + 1);
   return long_array_get_long(arguments, index + 1, out);
 }
 
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count
  * (0x56fea). */
 uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
-  const uint8_t channel = cursor[0];
+  const uint8_t channel = *cursor++;
 
   if (channel != 0 && channel <= gps.channel_count) {
-    byte_copy_optional(&cursor[1], &record[channel - 1]);
+    byte_copy_optional(cursor, &record[channel - 1]);
   }
-  return cursor + 2;
+  cursor++;
+  return cursor;
 }
 
 /* Decodes @@Az's cable delay, keeping it as given and, the image's
@@ -276,12 +279,14 @@ uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
  * only @@Ek's program, 40 80, stores them (docs/firmware/gps.md, "The
  * extension messages"). */
 uint8_t* oncore_extension_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  return cursor;
 }
 
 /* Decodes @@Ek, the eight-channel extension (0x57f44). */
 uint8_t* oncore_extension_8_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_extension_8_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_extension_8_field_codes);
+  return cursor;
 }
 
 /* A message as text for the command log: its "@@" and ID, each byte

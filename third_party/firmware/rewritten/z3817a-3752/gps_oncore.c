@@ -35,12 +35,14 @@ uint8_t* oncore_visibility_message(uint8_t* cursor, uint8_t* record) {
  * only @@Ek's program, 40 80, stores them (docs/firmware/gps.md, "The
  * extension messages"). */
 uint8_t* oncore_extension_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_extension_field_codes);
+  return cursor;
 }
 
 /* Decodes @@Ek, the eight-channel extension (0x56bea). */
 uint8_t* oncore_extension_8_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_extension_8_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_extension_8_field_codes);
+  return cursor;
 }
 
 /* A message as text for the command log: its "@@" and ID, each byte
@@ -232,22 +234,26 @@ int32_t gps_count_response(gps_request_result kind,
     default:
       break;
   }
-  if (request->sender == GPS_SENDER_COMMAND_MONITOR) {
-    command_monitor_result = kind;
-    error = 0;
-  } else if (request->sender == GPS_SENDER_STATUS_MONITOR) {
-    status_monitor_result = kind;
-    error = 0;
-  } else {
-    request->result = kind;
-    error = (uint8_t)psos_send_x(plla_exchange, request);
+  switch (request->sender) {
+    case GPS_SENDER_COMMAND_MONITOR:
+      command_monitor_result = kind;
+      error = 0;
+      break;
+    case GPS_SENDER_STATUS_MONITOR:
+      status_monitor_result = kind;
+      error = 0;
+      break;
+    default:
+      request->result = kind;
+      error = (uint8_t)psos_send_x(plla_exchange, request);
+      break;
   }
   if (error == 0) {
     gps_counts.sent++;
   } else {
     gps_counts.sent_errors++;
   }
-  return error == 0;
+  return error == 0 ? 1 : 0;
 }
 
 /* Decodes @@Ce, the pseudorange corrections, and keeps the mean and

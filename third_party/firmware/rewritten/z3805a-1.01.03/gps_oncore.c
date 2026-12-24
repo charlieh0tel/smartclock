@@ -119,20 +119,23 @@ void oncore_position_message(void) {
  * in ROM among them. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  long_array_set(pps_cable_delay_offset + long_array_get(arguments, index),
-                 arguments, index + 1);
+  const int32_t delay =
+      long_array_get(arguments, index) + pps_cable_delay_offset;
+
+  long_array_set(delay, arguments, index + 1);
   return long_array_get_long(arguments, index + 1, out);
 }
 
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count
  * (0x51c4c). */
 uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
-  const uint8_t channel = cursor[0];
+  const uint8_t channel = *cursor++;
 
   if (channel != 0 && channel <= gps.channel_count) {
-    byte_copy_optional(&cursor[1], &record[channel - 1]);
+    byte_copy_optional(cursor, &record[channel - 1]);
   }
-  return cursor + 2;
+  cursor++;
+  return cursor;
 }
 
 /* Decodes @@Az's cable delay, keeping it as given and, the image's

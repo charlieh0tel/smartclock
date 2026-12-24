@@ -54,10 +54,12 @@ uint8_t* oncore_decode_fields(uint8_t* source, uint8_t* destination,
 
 /* Decodes @@Bc, the DOP table. */
 uint8_t* oncore_dop_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_xdop_table_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_xdop_table_field_codes);
+  return cursor;
 }
 
 /* Decodes @@Bd, the almanac status. */
 uint8_t* oncore_almanac_status_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_almanac_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_almanac_field_codes);
+  return cursor;
 }

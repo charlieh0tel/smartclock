@@ -58,9 +58,8 @@ void mas_to_dms(int32_t mas, uint16_t* degrees, uint8_t* minutes,
  * magnitude. */
 void dms_to_mas(int32_t* mas, uint16_t degrees, uint8_t minutes,
                 double seconds) {
-  const double whole = integer_to_double(minutes * GPS_MAS_PER_MINUTE +
-                                         degrees * GPS_MAS_PER_DEGREE);
-
   *mas = double_to_integer(
-      double_add(whole, double_multiply(GPS_MAS_PER_SECOND, fabs(seconds))));
+      double_add(integer_to_double(degrees * GPS_MAS_PER_DEGREE +
+                                   minutes * GPS_MAS_PER_MINUTE),
+                 double_multiply(GPS_MAS_PER_SECOND, fabs(seconds))));
 }

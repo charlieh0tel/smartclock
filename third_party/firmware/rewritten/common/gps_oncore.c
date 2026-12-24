@@ -9,9 +9,10 @@
 /* The XOR of the bytes from start up to end. */
 uint8_t oncore_checksum(uint8_t* start, uint8_t* end) {
   uint8_t sum = 0;
+  const uint8_t* byte = start;
 
-  for (; start < end; start++) {
-    sum ^= *start;
+  while (byte < end) {
+    sum ^= *byte++;
   }
   return sum;
 }
@@ -30,28 +31,28 @@ void long_array_set(int32_t value, int32_t* array, uint8_t index) {
 
 /* An argument's low byte. */
 uint8_t* long_array_get_byte(int32_t* array, uint8_t index, uint8_t* out) {
-  *out = (uint8_t)long_array_get(array, index);
-  return out + 1;
+  *out++ = (uint8_t)long_array_get(array, index);
+  return out;
 }
 
 /* An argument's low word, high byte first. */
 uint8_t* long_array_get_word(int32_t* array, uint8_t index, uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  out[0] = (uint8_t)(value >> 8);
-  out[1] = (uint8_t)value;
-  return out + 2;
+  *out++ = (uint8_t)(value >> 8);
+  *out++ = (uint8_t)value;
+  return out;
 }
 
 /* An argument, high byte first. */
 uint8_t* long_array_get_long(int32_t* array, uint8_t index, uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  out[0] = (uint8_t)(value >> 24);
-  out[1] = (uint8_t)(value >> 16);
-  out[2] = (uint8_t)(value >> 8);
-  out[3] = (uint8_t)value;
-  return out + 4;
+  *out++ = (uint8_t)(value >> 24);
+  *out++ = (uint8_t)(value >> 16);
+  *out++ = (uint8_t)(value >> 8);
+  *out++ = (uint8_t)value;
+  return out;
 }
 
 /* A zero byte, then an argument, high byte first. */
@@ -70,19 +71,23 @@ uint8_t* byte_copy_optional(uint8_t* source, uint8_t* destination) {
   if (destination != NULL) {
     *destination = *source;
   }
-  return source + 1;
+  return ++source;
 }
 
-/* Copies a word. */
+/* Copies a word, a byte at a time, high byte first. */
 uint16_t* word_copy_advance(uint16_t* source, uint16_t* destination) {
-  *destination = *source;
-  return source + 1;
+  uint8_t* bytes = (uint8_t*)source;
+  uint16_t word = *bytes++;
+
+  word = word << CPU_BYTE_BITS | *bytes++;
+  *destination = word;
+  return (uint16_t*)bytes;
 }
 
 /* Folds a value into the average of count values before it. */
 void running_average_update(int32_t value, double* average, uint32_t count) {
-  double total = double_multiply_pointer(unsigned_to_double(count), average);
-
-  total = double_add(integer_to_double(value), total);
-  *average = double_divide_reversed(unsigned_to_double(count + 1), total);
+  *average = double_divide_reversed(
+      unsigned_to_double(count + 1),
+      double_add(integer_to_double(value),
+                 double_multiply_pointer(unsigned_to_double(count), average)));
 }

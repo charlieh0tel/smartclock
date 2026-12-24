@@ -41,22 +41,22 @@ uint32_t satellite_used_for_position(uint8_t satellite) {
  * (0x5524c). */
 bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
                        uint8_t* pseudolite_set) {
-  uint32_t used = 0;
-  uint8_t pseudolites_used = 0;
-
   if (gps.status_received == GPS_STATUS_NONE) {
     return false;
   }
+  uint32_t used = 0;
+  uint8_t pseudolites_used = 0;
+
   for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
     const uint8_t satellite = channel_position_satellite(channel);
 
     if (satellite == 0) {
       continue;
     }
-    if (satellite > GPS_LAST_SATELLITE) {
-      satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite, &pseudolites_used);
-    } else {
+    if (satellite <= GPS_LAST_SATELLITE) {
       satellite_add_to_set(SATELLITE_GPS, satellite, &used);
+    } else {
+      satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite, &pseudolites_used);
     }
   }
   *count = count_bits(used);
@@ -73,34 +73,30 @@ bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
 /* Sets a reference, the GPS's or the external 1PPS's, to not tracking,
  * valid only as its override forces (0x4f8c6). */
 void gps_reference_reset(bool external) {
-  gps_reference_record* reference = &gps.references[external];
+  gps_reference_record* reference =
+      !external ? &gps.references[GPS_RECEIVER_ONCORE]
+                : &gps.references[GPS_RECEIVER_ALTERNATE];
 
-  reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID;
+  reference->valid = reference->override == GPS_REFERENCE_OVERRIDE_VALID
+                         ? GPS_REFERENCE_VALID
+                         : GPS_REFERENCE_INVALID;
   reference->state = GPS_SYNC_NOT_TRACKING;
 }
 
 /* The GPS reference's questionable hysteresis, in seconds, and its
- * margin: none for none, one less for 1 or 2, else 1 (0x4f8f4). */
+ * margin, at most 1 (0x4f8f4). */
 void gps_reference_hysteresis_set(int32_t hysteresis) {
-  gps_reference_record* reference = &gps.references[GPS_RECEIVER_ONCORE];
-
-  reference->hysteresis = hysteresis;
-  if (hysteresis == 0) {
-    reference->hysteresis_margin = 0;
-  } else if ((uint32_t)hysteresis - 1 <= 1) {
-    reference->hysteresis_margin = hysteresis - 1;
-  } else {
-    reference->hysteresis_margin = 1;
-  }
+  gps.references[GPS_RECEIVER_ONCORE].hysteresis = hysteresis;
+  gps.references[GPS_RECEIVER_ONCORE].hysteresis_margin =
+      gps_receiver_margin(hysteresis, 1);
 }
 
-/* The external 1PPS reference's: its margin one less for 1, else none,
- * so always 0 (0x4f91e). */
+/* The external 1PPS reference's, its margin at most 0, so always 0
+ * (0x4f91e). */
 void ext_reference_hysteresis_set(int32_t hysteresis) {
-  gps_reference_record* reference = &gps.references[GPS_RECEIVER_ALTERNATE];
-
-  reference->hysteresis = hysteresis;
-  reference->hysteresis_margin = hysteresis == 1 ? hysteresis - 1 : 0;
+  gps.references[GPS_RECEIVER_ALTERNATE].hysteresis = hysteresis;
+  gps.references[GPS_RECEIVER_ALTERNATE].hysteresis_margin =
+      gps_receiver_margin(hysteresis, 0);
 }
 
 /* A channel's mode in two bits: 0 searching, 1 acquiring to bit sync,

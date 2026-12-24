@@ -8,14 +8,14 @@
 {"address":"00000518","name":"mutex_unlock","note":"mutex_release on its argument (the z3801a-3543's 0x10518: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"0000052e","name":"mutex_owner","note":"a mutex's owner, at +8 (the z3801a-3543's 0x1052e: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00000538","name":"idle_count","note":"the count of free CPU cycles os_report_cpu prints (the z3801a-3543's 0x10538: relocated; 8 images so)","convention":"unknown"}
-{"address":"00000540","name":"clk_do","note":"queues an event for the clock task (the z3801a-3543's 0x10540: changed 0.980, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
+{"address":"00000540","name":"clk_do","note":"queues a copy of an event","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"000005f0","name":"leap_event_schedule_gps","note":"would queue the leap second nv_settings holds; called by nothing","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"00000658","name":"klok_cancel","note":"under klok_mutex, unlinks an entry from the clock list and returns it to the free list; -3 for a pointer outside the pool (the z3801a-3543's 0x10786: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"000006c0","name":"klok_find","note":"the queued entry of a class, or NULL","convention":"unknown","stack":[{"offset":4,"size":2}]}
 {"address":"00000708","name":"klok_entry_state","note":"0 if an entry is on the clock list, 1 if on the free list, -1 if on neither (the z3801a-3543's 0x10946: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00000770","name":"klok_task_create","note":"psos_create(\"klok\") into task_klok, then psos_start(task_klok, klok_task); \"Pps_init error\", \"Clk_go error\" (the z3801a-3543's 0x109ae: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"000008ac","name":"clock_date_set","note":"sets the date, keeping the time","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"000008d6","name":"clock_set","note":"sets the date and time, then lifetime_update (the z3801a-3543's 0x10b00: changed 0.933, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
+{"address":"000008d6","name":"clock_set","note":"the kernel's clock and the lifetime record","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"000008f6","name":"clock_leap_insert","note":"a klok entry's routine for a leap second inserted: trap #3 with 61, then clears the setting","convention":"unknown"}
 {"address":"0000090c","name":"clock_leap_delete","note":"as clock_leap_insert, with 59","convention":"unknown"}
 {"address":"00000922","name":"klok_task","note":"klok_task_create starts the klok task here (the z3801a-3543's 0x10b1e: changed 0.917, by similar; 8 images so)","convention":"unknown"}
@@ -47,7 +47,7 @@
 {"address":"00001188","name":"exception_hook_clear_task","note":"exception_hook_set_task(0); nothing calls it (the z3801a-3543's 0x118f4: identical; 8 images so)","convention":"unknown"}
 {"address":"00001192","name":"exception_hook_get","note":"the exception hook: the running task's, at +0x82 of its record, or the global one (the z3801a-3543's 0x118fe: relocated; 8 images so)","convention":"unknown"}
 {"address":"000011b8","name":"primary_default_exception","convention":"exception","confidence":"derived","family":"exception"}
-{"address":"000011d6","name":"print_exception","note":"prints an exception's name, PC, SR and address (the z3801a-3543's 0x11942: changed 0.958, by references; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":2},{"offset":6,"size":4},{"offset":10,"size":2},{"offset":12,"size":4}]}
+{"address":"000011d6","name":"print_exception","note":"keeps an exception for the reset record and stops","convention":"unknown","stack":[{"offset":4,"size":2},{"offset":6,"size":4},{"offset":10,"size":2},{"offset":12,"size":4}]}
 {"address":"000012b0","name":"exception_name","note":"the \"%s: %s\" of an exception; \"Oooh! That tickles. I don't know that vector.\" (the z3801a-3543's 0x11a2a: relocated; 6 images so)","convention":"unknown","stack":[{"offset":4,"size":2}]}
 {"address":"000012de","name":"m68000_bus_error","note":"an MC68000 exception frame's adapter for vector 2: drops the 68000 group 0 frame's first 8 bytes (its status word, access address and instruction register; addq.w #8,sp), then moves the SR and PC down a word and puts the format/vector word 0x0008 (format 0) at +6, the CPU32 four-word frame print_exception reads, and branches to primary_default_exception (0x11924); no vector table or call names it in any image (the z3801a-3543's 0x11a58: relocated; 8 images so)","convention":"exception","confidence":"read","family":"exception"}
 {"address":"000012f8","name":"m68000_address_error","note":"an MC68000 exception frame's adapter for vector 3: drops the 68000 group 0 frame's first 8 bytes (its status word, access address and instruction register; addq.w #8,sp), then moves the SR and PC down a word and puts the format/vector word 0x000c (format 0) at +6, the CPU32 four-word frame print_exception reads, and branches to primary_default_exception (0x11924); no vector table or call names it in any image (the z3801a-3543's 0x11a72: relocated; 8 images so)","convention":"exception","confidence":"read","family":"exception"}
@@ -190,13 +190,13 @@
 {"address":"00004904","name":"os_report_regions","note":"prints the kernel's memory regions and their use (the z3801a-3543's 0x16530: changed 0.993, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00004ad8","name":"exchange_id_valid","note":"1 if an exchange ID is one, by the swapped address its record holds; called by nothing (the z3801a-3543's 0x16702: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00004afe","name":"task_id_valid","note":"1 if a task ID is one, by the complemented address its record holds; called by nothing (the z3801a-3543's 0x16728: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00004b2a","name":"task_registers_print","note":"prints a task's saved registers","convention":"unknown","stack":[{"offset":4,"size":4}]}
+{"address":"00004b2a","name":"task_registers_print","note":"prints a task's saved registers, and has no end","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00004bb0","name":"task_field_3e_by_name","note":"the long at +0x3e of the task named, IDLE's if there is none","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00004bfe","name":"task_field_46_by_name","note":"the long at +0x46 of the task named, IDLE's if there is none","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00004c4c","name":"os_process_report","note":":DIAG:OS:PROC?'s report of the tasks; the source, a byte in a word slot (0x12f86, 0x2b866), is unread (the z3801a-3543's 0x16754: changed 0.872, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"00004cb8","name":"os_memory_report","note":":DIAG:OS:MEM?'s report, \"Process Memseg size(bytes) next last neighbor key\"; the source, a byte in a word slot (0x12f92, 0x2b844), is unread (the z3801a-3543's 0x167d6: changed 0.940, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"00004d96","name":"task_stack_info","note":"measures a task's stacks for the stack report (the z3801a-3543's 0x168be: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4},{"offset":20,"size":4},{"offset":24,"size":4},{"offset":28,"size":4}]}
-{"address":"00004e24","name":"task_stack_report","note":"\"pid name USP size SSP size\", each task's stacks and their use; the source, a byte in a word slot (0x12f9e, 0x2b888), is unread (the z3801a-3543's 0x1694c: changed 0.969, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00004e24","name":"task_stack_report","note":"the word s_rep: each task's stacks and the kernel's","convention":"unknown"}
 {"address":"00005040","name":"psos_debug_output","note":"the debug_psos word's and :DIAG:SYST:DOUT's switch (the z3801a-3543's 0x16b62: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"0000509c","name":"tick_account","note":"counts a tick by D6: below 1 at +0x9a of the kernel's data area (through 0x51226), at 1 at +0x9e, above 1 to the running task through task_count_tick, which follows it (the z3801a-3543's 0x16bbe: relocated; 8 images so)","convention":"register","confidence":"read","in":[{"register":"D6","type":"short","name":"mode"}],"family":"psos"}
 {"address":"000050cc","name":"task_count_tick","note":"counts a tick to the running task, at +0xae of its record; called by nothing (the z3801a-3543's 0x16bee: relocated; 8 images so)","convention":"unknown"}
@@ -246,29 +246,30 @@
 {"address":"000056a0","name":"cpu_test","note":"moves and arithmetic through every register; 0x1007d8 counts from 1 at a failure","convention":"unknown"}
 {"address":"00005820","name":"ram_block_test_spread","note":"copies D1 to D2 to D7 and A2 to A6, for ram_block_test","convention":"register","confidence":"read","in":[{"register":"D1","type":"int","name":"pattern"}],"family":"selftest"}
 {"address":"00005838","name":"ram_block_test","note":"writes and reads back 48 bytes of 0xaa and 0x55 with movem, keeping what they held","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
-{"address":"000058bc","name":"ram_address_test","note":"finds address lines 1 to 15 that do not decode","convention":"unknown"}
+{"address":"000058bc","name":"ram_address_test","note":"RAM's address lines","convention":"unknown"}
 {"address":"00005916","name":"rom_lane_checksum","note":"sums a ROM's even and odd byte lanes, one checksum for each chip; called by nothing (a long count, 0x17758, whose low word less 2 counts dbf, 0x17774) (the z3801a-3543's 0x17458: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"00005972","name":"selftest_run_all","note":"runs each self-test in the list at 0x17fe0 (the z3801a-3543's 0x174b4: relocated; 8 images so)","convention":"unknown"}
 {"address":"00005992","name":"selftest_run_all_counted","note":"runs each self-test in the list at 0x17fe0, counting watchdog_pll before each (the z3801a-3543's 0x174d4: relocated; 8 images so)","convention":"unknown"}
-{"address":"000059c0","name":"selftest_summary","note":"the self-test's failure flags as bits; reports status event 4 on a failure and 5 on none (the z3801a-3543's 0x17502: changed 0.904, by similar; 8 images so)","convention":"unknown"}
+{"address":"000059c0","name":"selftest_summary","note":"the failures as selftest_failures' bits","convention":"unknown"}
+{"address":"00005a42","name":"selftest_every","note":"test 0, all of them, and the summary","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"00005a90","name":"selftest_all","note":"runs every self-test, reports, then the table at 0x609e","convention":"unknown"}
-{"address":"00005ac2","name":"selftest_interpolator","note":"the self-test of the time interpolator (the z3801a-3543's 0x175e8: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005b28","name":"selftest_qspi","note":"the self-test of the QSPI's devices: the ADC, the DACs, the FPGA and the EFC (the z3801a-3543's 0x1789e: changed 1.000, by fuzzy; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005bd0","name":"selftest_ram","note":"the self-test of system RAM, its data and address lines (the z3801a-3543's 0x176b4: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005cba","name":"selftest_cpu","note":"the self-test of the CPU (the z3801a-3543's 0x1779e: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005d3a","name":"selftest_eeprom","note":"the self-test of the EEPROM (the z3801a-3543's 0x1781e: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005dba","name":"selftest_uart","note":"the self-test of the DUART: its registers, counter and both channels (the z3801a-3543's 0x179c6: changed 0.769, by callees; 2 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005e4e","name":"selftest_fpga_count","note":"the FPGA counter's test, and its report","convention":"unknown","stack":[{"offset":4,"size":1}]}
-{"address":"00005ece","name":"selftest_lamps","note":"runs the lamp test unless the self-test has been aborted (the z3801a-3543's 0x179ac: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005ee8","name":"selftest_internal_reference","note":"the self-test of the internal reference (the z3801a-3543's 0x1764e: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005f4e","name":"selftest_fpga","note":"the self-test of the FPGA's counters (the z3801a-3543's 0x17946: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00005fb4","name":"selftest_power","note":"the self-test of the 5 V, 15 V and -15 V supplies (the z3801a-3543's 0x17c34: relocated; 2 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00006048","name":"selftest_interpolator_only","note":"the interpolator's test","convention":"unknown","stack":[{"offset":4,"size":1}]}
-{"address":"00006058","name":"selftest_interpolator_calibration","note":"on selftest_execute's second pass, its argument 1, runs interpolator_selftest (the 58503a-3704's 0x18114: relocated; 5 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"000061ee","name":"selftest_abort_clear","convention":"unknown"}
-{"address":"000061f6","name":"selftest_begin","note":"clears selftest_abort before a test (the z3801a-3543's 0x17fcc: relocated; 8 images so)","convention":"unknown"}
+{"address":"00005ac2","name":"selftest_interpolator","note":"test 11, the interpolator","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005b28","name":"selftest_rom","note":"test 3, the ROM's: the self-test qspi's bytes, another test's calls","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005bd0","name":"selftest_ram","note":"test 4","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005cba","name":"selftest_cpu","note":"test 2","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005d3a","name":"selftest_eeprom","note":"test 5","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005dba","name":"selftest_qspi","note":"test 7, the devices on the QSPI","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005e4e","name":"selftest_fpga_count","note":"test 8, the FPGA's counter","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005ece","name":"selftest_lamps","note":"test 1","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005ee8","name":"selftest_uart","note":"test 6, the UART's","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005f4e","name":"selftest_gps","note":"test 9, the GPS engine's, which tests nothing","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00005fb4","name":"selftest_power","note":"test 10, the supplies","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00006048","name":"selftest_interpolator_only","note":"test 12, with no report","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00006058","name":"selftest_interpolator_sample","note":"test 13","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"000061ee","name":"selftest_begin","note":"clears selftest_abort","convention":"unknown"}
+{"address":"000061f6","name":"selftest_end","note":"clears selftest_abort","convention":"unknown"}
 {"address":"000061fe","name":"selftest_may_report","note":"true for mode 0 or when the test was not aborted (the z3801a-3543's 0x17fdc: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
-{"address":"00006216","name":"selftest_execute","note":"runs entry n of the test table 0x18458 twice between selftest_begin and selftest_end, with selftest.running set (the z3801a-3543's 0x17ff4: changed 0.947, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00006216","name":"selftest_execute","note":"a test's runs 0 and 1","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"00006250","name":"debug_is_enabled","note":"returns debug_enabled (the z3801a-3543's 0x1803c: relocated; 8 images so)","convention":"unknown"}
 {"address":"00006258","name":"selftest_report_fail","note":"prints \"%s FAIL\" when its test failed and selftest_aborted is false (the z3801a-3543's 0x18044: relocated; 8 images so; its prototype names a type not the Z3801A's, left out)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":1}]}
 {"address":"000062b2","name":"format_binary","note":"a number as a string of binary digits (the z3801a-3543's 0x1809e: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
@@ -283,7 +284,7 @@
 {"address":"000065c4","name":"qspi_tests_run","note":"the hex DAC's, the ADC's and the FPGA's loading, bits 2, 3 and 6 of qspi_failure","convention":"unknown"}
 {"address":"000065f4","name":"selftest_all_run","note":"calls selftest_all","convention":"unknown"}
 {"address":"000065fc","name":"selftest_run","note":"a self-test by number","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"000067bc","name":"lamp_test","note":"lights every lamp, then none, then each in turn, then restores them (the z3801a-3543's 0x181f6: changed 0.958, by similar; 3 images so)","convention":"unknown"}
+{"address":"000067bc","name":"lamp_test","note":"every lamp, none, then each alone","convention":"unknown"}
 {"address":"00006808","name":"uart_test","note":"clears the UART's failures and tests nothing","convention":"unknown"}
 {"address":"00006810","name":"gps_test","note":"an rts: the GPS engine has no test here","convention":"unknown"}
 {"address":"00006812","name":"supplies_test","note":"checks the 5 V supply within 10 percent and the +15 V and -15 V within 1 V, the health monitor's bounds (the z3801a-3543's 0x1824e: relocated; 2 images so)","convention":"unknown"}
@@ -532,7 +533,7 @@
 {"address":"000092ea","name":"diag_print_bc","note":"(the z3801a-3543's 0x1b234: relocated; 8 images so)","convention":"unknown"}
 {"address":"000092f4","name":"diag_print_ext_msg","note":"(the z3801a-3543's 0x1b23e: relocated; 8 images so)","convention":"unknown"}
 {"address":"000092fe","name":"diag_abr_stat","note":"the word abr_stat: its argument to gps_command's argument and gps command 7 to gps_command (0x1b540 to 0x1b548), which gps_command_send stores in gps_status_print_interval: 1 prints a gs: line on every @@Ba, 0 stops it (the z3801a-3543's 0x1b248: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00009310","name":"diag_avg","note":"(the z3801a-3543's 0x1b25a: changed 1.000, by fuzzy; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
+{"address":"00009310","name":"diag_avg","note":"the word avg","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00009322","name":"diag_master_reset","note":"(the z3801a-3543's 0x1b26c: relocated; 8 images so)","convention":"unknown"}
 {"address":"0000932c","name":"diag_quiet_status","note":"(the z3801a-3543's 0x1b276: relocated; 8 images so)","convention":"unknown"}
 {"address":"00009336","name":"diag_gps_query_all","note":"(the z3801a-3543's 0x1b280: relocated; 8 images so)","convention":"unknown"}
@@ -584,7 +585,7 @@
 {"address":"00009b64","name":"diag_dmes_root","note":"(the z3801a-3543's 0x1bb48: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00009b6e","name":"diag_dmes_scpi","note":"(the z3801a-3543's 0x1bb52: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00009b78","name":"diag_dmes_spoo","note":"(the z3801a-3543's 0x1bb5c: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00009b82","name":"diag_dmes_all","note":"(the z3801a-3543's 0x1bb70: changed 0.889, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
+{"address":"00009b82","name":"diag_dmes_all","note":"the word dmes_all","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00009b9e","name":"diag_wr_eeprom","note":"(the z3801a-3543's 0x1bb8c: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"00009bb8","name":"diag_clear_nv","note":"(the z3801a-3543's 0x1bba6: relocated; 8 images so)","convention":"unknown"}
 {"address":"00009bc0","name":"diag_debug_out","convention":"unknown","stack":[{"offset":4,"size":4}]}
@@ -596,7 +597,7 @@
 {"address":"0000ae08","name":"duartb_echo_none","note":"a bare rts","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"0000ae0a","name":"gp_port_select","note":"sets GP port bits 2 to 4 to a selection 0 to 6 (the z3801a-3543's 0x1d27a: identical; 2 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"0000ae2c","name":"duartb_mode_from_settings","note":"DUART channel B's mode bits from the serial settings: parity, data bits, stop bits (the z3801a-3543's 0x1d29c: relocated; 2 images so)","convention":"unknown"}
-{"address":"0000aeca","name":"duartb_baud_from_settings","note":"DUART channel B's baud rate code from the serial settings (the z3801a-3543's 0x1d33a: changed 0.933, by references; 5 images so)","convention":"unknown"}
+{"address":"0000aeca","name":"duartb_baud_from_settings","note":"channel B's rate","convention":"unknown"}
 {"address":"0000af20","name":"duartb_putc_polled","note":"waits for DUART channel B's transmitter and writes a character (the z3801a-3543's 0x1d388: identical; 5 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"0000af5a","name":"drtb_puts","note":"writes a string to DUART channel B, waiting for room (the z3801a-3543's 0x1d3c2: relocated; 4 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"0000afea","name":"drtb_getc","note":"the next character received on channel B, waiting for one: \"wait_v SIG_SIQ error in getc\"","convention":"unknown"}
@@ -623,7 +624,7 @@
 {"address":"0000ba26","name":"console_port_select","note":"resets channel B's receiver, with 0 on the GP port's selection; 4 for a selection 2, which console_switches_poll never asks for","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"0000ba64","name":"console_switches_poll","note":"reads the switch on the DUART's input port each tick, debounced, and gives channel B to the console or to the time message, between characters","convention":"unknown"}
 {"address":"0000bb3a","name":"duart_output_bit_set","note":"clears and sets the DUART's output bits, but for the baud rate's two","convention":"unknown","stack":[{"offset":4,"size":2},{"offset":6,"size":2}]}
-{"address":"0000bb84","name":"drta_send_message","note":"sends a message to the GPS engine on DUART channel A (the z3801a-3543's 0x1de92: changed 0.933, by similar; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":2}]}
+{"address":"0000bb84","name":"drta_send_message","note":"the GPS task's message to the engine","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":2}]}
 {"address":"0000bc0e","name":"duarta_rx_pending","note":"1 if DUART channel A's receive ring is not empty (the z3801a-3543's 0x1df2a: relocated; 7 images so)","convention":"unknown"}
 {"address":"0000bc24","name":"drta_get_byte","note":"reads a byte from the GPS engine on DUART channel A, waiting for one (the z3801a-3543's 0x1df40: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"0000be6c","name":"program_fatal","note":"fatal_error","convention":"unknown","stack":[{"offset":4,"size":4}]}
@@ -674,7 +675,7 @@
 {"address":"0000edbc","name":"debug_message","note":"task_debug_message when with_task_name is set, else debug_write; callers push the flag with move.b (the z3801a-3543's 0x21c0e: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1}]}
 {"address":"0000ede2","name":"fpga_setup","note":"sets the FPGA up (the z3801a-3543's 0x21c34: changed 0.880, by similar; 8 images so)","convention":"unknown"}
 {"address":"0000ee0a","name":"fpga_mask_set","note":"reloads the FPGA where its mask goes to 0","convention":"unknown","stack":[{"offset":4,"size":1}]}
-{"address":"0000ee46","name":"fpga_program","note":"loads the FPGA's configuration (the z3801a-3543's 0x21c68: changed 0.981, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":1}]}
+{"address":"0000ee46","name":"fpga_program","note":"sends a bitstream; whether it took","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":1}]}
 {"address":"0000f056","name":"fpga_verify_first","note":"reads the FPGA's configuration back over QSPI device 0xc and checks it against the image under a mask; \"first: inv read\" (the z3801a-3543's 0x21e8a: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":1}]}
 {"address":"0000f394","name":"fpga_verify_odd","note":"the same for the odd frames; \"odd: inv read\" (the z3801a-3543's 0x221c8: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":1}]}
 {"address":"0000f5ca","name":"fpga_verify_even","note":"the same for the even frames; \"even: inv read\" (the z3801a-3543's 0x223fe: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":1}]}
@@ -683,13 +684,13 @@
 {"address":"0000fcca","name":"adc_monitors_clear","convention":"unknown"}
 {"address":"0000fcfa","name":"monitor_average_add","note":"adds a reading to a monitor's 10-sample moving average (the z3801a-3543's 0x22b1e: relocated; 2 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"0000fd64","name":"monitor_out_of_range","note":"counts a monitor's readings outside its range, true once past a limit (the z3801a-3543's 0x22bec: relocated; 2 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":1}]}
-{"address":"0000fdbc","name":"hmon_check_supplies","note":"checks the supplies and the secondary oven voltage against their tolerances, reporting each that leaves or returns (the z3801a-3543's 0x22c44: changed 0.743, by similar; 2 images so)","convention":"unknown"}
+{"address":"0000fdbc","name":"hmon_check_supplies","note":"one supply or sensor a call","convention":"unknown"}
 {"address":"00010026","name":"adc_average","note":"diag_pr_adc_avg prints temperature, 5V, +15V, -15V, oven, double oven and oven current from it; a default when there is no reading (the z3801a-3543's 0x22fd2: relocated; 2 images so)","convention":"c","confidence":"documented","out":[{"register":"D0","type":"float"}],"stack":[{"offset":4,"size":1}]}
 {"address":"000100ce","name":"oven_warmed_up","note":"1 once the oven ADC reads below -2.0; powerup's warm-up test (the z3801a-3543's 0x230b8: relocated; 2 images so)","convention":"unknown"}
 {"address":"000100f6","name":"efc_write_dithered","note":"writes the EFC rounded, plus random_dither, clamped to 0 to 0xffff0 (the z3801a-3543's 0x230e0: relocated; 5 images so)","convention":"unknown"}
 {"address":"00010148","name":"efc_clamp","note":"to 0 to 1048560","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"0001017e","name":"efc_monitor_clear","convention":"unknown"}
-{"address":"0001018c","name":"hmon_check_efc","note":"\"EFC near end of range\" when pll.efc stays outside 52428 to 996132, 5% to 95% of 2^20, five checks (the z3801a-3543's 0x231b4: changed 0.814, by similar; 5 images so)","convention":"unknown"}
+{"address":"0001018c","name":"hmon_check_efc","note":"a message while the EFC is near an end","convention":"unknown"}
 {"address":"000101ee","name":"watchdog_report","note":"prints the tasks' watchdog counts (the z3801a-3543's 0x2323e: relocated; 6 images so)","convention":"unknown"}
 {"address":"000102a0","name":"log_reset_cause","note":"writes a reset record for an exception, a message or a watchdog","convention":"unknown"}
 {"address":"000103e6","name":"hmon_task","note":"the health monitor: each tick dithers the EFC, every 10 checks the supplies, every 112 the tasks' watchdogs, and toggles an output bit of the DUART","convention":"unknown"}
@@ -778,7 +779,7 @@
 {"address":"00013c90","name":"error_queue_pop","note":"takes the oldest error and its message, prompting again once the queue is empty; 0 when empty (the z3801a-3543's 0x27562: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"00013d04","name":"error_queue_destroy","note":"frees the error queue (the z3801a-3543's 0x275d6: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00013e8c","name":"error_message_lookup","note":"an error code's message, from the table at 0x28910; the code a word (0x288f6) (the z3801a-3543's 0x277b2: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00014874","name":"scpi_interpret","note":"the parser's loop: parses each message unit, calls its handler, writes its response and reports errors, until the input ends (the z3801a-3543's 0x2819a: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4},{"offset":20,"size":4},{"offset":24,"size":4},{"offset":28,"size":4},{"offset":32,"size":4},{"offset":36,"size":4}]}
+{"address":"00014874","name":"scpi_interpret","note":"the interpreter; the ninth argument the production images' takes is not pushed","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4},{"offset":20,"size":4},{"offset":24,"size":4},{"offset":28,"size":4},{"offset":32,"size":4}]}
 {"address":"00014be0","name":"scpi_call_handler","note":"calls a node's handler with the call record's parameters, its response and the record, first taking room in the arena for a query's response (the z3801a-3543's 0x28506: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"00014c2e","name":"scpi_format_response","note":"writes a response's items through their formatters (the z3801a-3543's 0x28554: changed 0.906, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"00014c86","name":"arena_alloc","note":"takes so many bytes, rounded up to even, from an arena; 0 if it is full (the z3801a-3543's 0x285c4: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
@@ -790,7 +791,7 @@
 {"address":"00014cf6","name":"arena_init","note":"makes an arena of a buffer of so many bytes (the z3801a-3543's 0x28634: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"00014d22","name":"scpi_long_resolve_bound","note":"a long parameter's value: its own, the first or second argument for keyword 0 or 1, else the third; called by nothing (the z3801a-3543's 0x28688: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}]}
 {"address":"00014d8a","name":"scpi_numeric_set","note":"a number, or MINimum or MAXimum","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":2},{"offset":14,"size":2},{"offset":16,"size":4},{"offset":20,"size":4}]}
-{"address":"00014e0c","name":"scpi_prompt","note":"makes the SCPI prompt, with the latest error when there is one (the z3801a-3543's 0x289d2: changed 1.000, by references; 2 images so)","convention":"unknown","stack":[{"offset":8,"size":4}]}
+{"address":"00014e0c","name":"scpi_prompt","note":"the prompt, with an error where there is one","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"00014e40","name":"scpi_session_init","note":"clears the SCPI input, opens the port and prompts (the z3801a-3543's 0x28a06: changed 0.923, by callees; 2 images so)","convention":"unknown"}
 {"address":"00014e7c","name":"console_port_get","note":"the console port's object","convention":"unknown"}
 {"address":"00014e84","name":"console_port_open","note":"scpi_port_open","convention":"unknown"}
@@ -805,7 +806,7 @@
 {"address":"00014fd0","name":"status_sre_set","note":"the status output object's method: sets the service request enable and updates RQS (the z3801a-3543's 0x28c3a: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"00014fe2","name":"status_sre_get","note":"the status output object's method: returns the service request enable (the z3801a-3543's 0x28c4c: relocated; 8 images so)","convention":"unknown"}
 {"address":"00014fea","name":"status_byte_get","note":"the status output object's method: returns the status byte (the z3801a-3543's 0x28c54: relocated; 8 images so)","convention":"unknown"}
-{"address":"00014ff2","name":"port_update_rqs","note":"sets or clears RQS, bit 6, in the status byte by whether it shares a bit with the enable, RQS left out; for port 2 also stores that in status_request_service and led_alarm and drives the alarm outputs (alarm_outputs_set); status_update_rqs's (\"The alarm outputs\"); row added by hand for the 58503A 3704 (the z3815a-4010's 0x3c80e: changed 0.837, by similar; 6 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1},{"offset":10,"size":1}]}
+{"address":"00014ff2","name":"port_update_rqs","note":"the status byte's bit 6","convention":"unknown"}
 {"address":"00015088","name":"send_x_retry","note":"send_x, pausing and retrying until it succeeds (the z3801a-3543's 0x28d1a: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"000150b0","name":"request_and_wait","note":"raises a variable, send_x_retry, waits on the variable (the z3801a-3543's 0x28d42: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"000150f4","name":"pllc_request_a","note":"asks the settings' server to store a choice","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1},{"offset":10,"size":1}]}
@@ -817,7 +818,7 @@
 {"address":"00015216","name":"scpi_task_run","note":"the SCPI task's body for a port: time sliced, a 2000-byte arena, the port's prompt on and its session, scpi_interpret over the trees given, then pForth or the installer by :SYSTem:LANGuage, as the Z3805A's scpi_task does; write and print are its error messages' routines; scpi_task gives it port 2; row added by hand for the 58503A 3704 (the 58503a-3704's 0x293c2: changed 0.727, by similar; 6 images so; its prototype names a type not the Z3801A's, left out)","convention":"unknown"}
 {"address":"000152d2","name":"status_report","note":"an error or a happening to the status model","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00015314","name":"status_clear","note":"clears the status model's events","convention":"unknown"}
-{"address":"00015326","name":"status_report_from","note":"status_report(code) for a request_source that reports, REQUEST_SOURCE_SCPI or REQUEST_SOURCE_STARTUP; silent for the others (the z3801a-3543's 0x2adc4: changed 0.857, by similar; 3 images so)","convention":"unknown","stack":[{"offset":6,"size":2},{"offset":11,"size":1}]}
+{"address":"00015326","name":"status_enable_mask","note":"the bits of a value that a status register has, for *ESE and *SRE","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
 {"address":"00015362","name":"status_init","note":"makes the status model","convention":"unknown"}
 {"address":"00015588","name":"scpi_set_common_CLS","note":"(the z3801a-3543's 0x29050: changed 0.897, by handler; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"000155bc","name":"scpi_set_common_ESE","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
@@ -875,9 +876,9 @@
 {"address":"000160b6","name":"eeprom_init","note":"creates eepx, \"Unable to create eepx\" (the z3801a-3543's 0x2fd98: relocated; 8 images so)","convention":"unknown"}
 {"address":"00016154","name":"eeprom_lock","note":"\"Unable to acquire eepx token\" (the z3801a-3543's 0x2fe36: relocated; 8 images so)","convention":"unknown"}
 {"address":"00016204","name":"eeprom_unlock","note":"\"Unable to release eepx token\" (the z3801a-3543's 0x2fee6: relocated; 8 images so)","convention":"unknown"}
-{"address":"000162ce","name":"eeprom_write_byte","note":"the wr_eeprom word's: writes a byte, polls until it reads back, retries five times (the z3801a-3543's 0x2ffb0: changed 0.892, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1}]}
+{"address":"000162ce","name":"eeprom_write_byte","note":"whether it took","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1}]}
 {"address":"00016328","name":"eeprom_write_page","note":"writes within one 64-byte EEPROM page under eeprom_lock, five tries (the z3801a-3543's 0x30026: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":2}]}
-{"address":"000163d4","name":"eeprom_write","note":"writes data split at 64-byte page boundaries with eeprom_write_page; happening 'I' on a failure (the z3801a-3543's 0x300d2: changed 0.954, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
+{"address":"000163d4","name":"eeprom_write","note":"by the part's pages; whether it took","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"000164f8","name":"log_page_checksum","note":"an event log page's checksum: the sum of its 0x3c bytes and its complement (the z3801a-3543's 0x30202: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00016522","name":"log_page_write","note":"writes an event log page to EEPROM at 0x400d40 if it has changed, its count incremented and checksummed (the z3801a-3543's 0x3022c: changed 1.000, by fuzzy; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":4}]}
 {"address":"00016598","name":"log_page_read","note":"reads the event log's 64-byte EEPROM page at 0x400d40 plus 0x40 times its number; 0xff if its checksum fails (the z3801a-3543's 0x302a2: changed 1.000, by fuzzy; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":4}]}
@@ -890,7 +891,7 @@
 {"address":"00016a0e","name":"log_page_clear","note":"memset of a log page, 0x40 bytes (the z3801a-3543's 0x309f2: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00016a24","name":"log_page_free_entry","note":"the first entry of a page with no format (the z3801a-3543's 0x30a08: identical; 5 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00016a4a","name":"log_flush","note":"writes the current event log page (the z3801a-3543's 0x30a2e: relocated; 5 images so)","convention":"unknown"}
-{"address":"00016a96","name":"log_append","note":"adds an entry with its date and time to the event log, writing the page; reports event space past 180 entries (the z3801a-3543's 0x30a7a: changed 0.896, by similar; 4 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
+{"address":"00016a96","name":"log_append","note":"adds an entry and writes its page","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"00016b74","name":"report_clamped","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"00016b92","name":"float_table_index","note":"the index of a float's magnitude in the table at 0x32700, by bisection; called by nothing (the z3801a-3543's 0x30e2e: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":2}]}
 {"address":"00016c04","name":"clamp_float","note":"clamps a float to its minimum and maximum, reporting each clamp; 1 if it clamped (the z3801a-3543's 0x30ea0: changed 0.875, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4},{"offset":20,"size":1}]}
@@ -927,10 +928,10 @@
 {"address":"00017924","name":"log_clear","convention":"unknown"}
 {"address":"0001798a","name":"log_count","note":"\"Log status: %-3d entries\"; sets *full when more than 31 (the z3801a-3543's 0x31ef2: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"000179b0","name":"reset_record_count","note":"counts the valid reset-cause records into log_entry_count (the z3801a-3543's 0x31f18: relocated; 8 images so)","convention":"unknown"}
-{"address":"000179d8","name":"log_entry_text","note":"one of 32 log entries as \"Log %03d:%04d%02d%02d.%02d:%02d:%02d\", or \"Unused\" (the z3801a-3543's 0x31f40: changed 0.780, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
+{"address":"000179d8","name":"log_entry_text","note":"a reset record's text and heading","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"00017ab0","name":"reset_record_write","note":"writes the next 0x5c-byte reset-cause record at EEPROM 0x4001c0, its time and text, with its checksum (the z3801a-3543's 0x3203c: changed 1.000, by fuzzy; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"00040012","name":"counter_configuration_reset","note":"the interpolator's calibration, not yet made","convention":"unknown","stack":[{"offset":4,"size":4}]}
-{"address":"00040080","name":"interpolator_measure","note":"pulses the FPGA bits for a measurement and returns interpolator_read (the z3801a-3543's 0x40030: changed 1.000, by fuzzy; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":1}]}
+{"address":"00040080","name":"interpolator_measure","note":"a reading of a reference","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"000400ce","name":"interpolator_measure_low","note":"hdac_set of HDAC channel 2, then interpolator_measure(0) (the z3801a-3543's 0x4007e: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"000400e6","name":"interpolator_measure_high","note":"hdac_set of HDAC channel 3, then interpolator_measure(1) (the z3801a-3543's 0x40096: relocated; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00040100","name":"dac_search_bisect","note":"halves a DAC's range, up to 10 times, until a measurement falls in a window (the z3801a-3543's 0x400b0: identical; 7 images so)","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":1},{"offset":8,"size":1},{"offset":10,"size":1},{"offset":12,"size":1},{"offset":14,"size":4}]}
@@ -940,9 +941,9 @@
 {"address":"00040246","name":"interpolator_calibrate","note":"the Z3801A 3543's but for its record","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00040450","name":"interpolator_sample","note":"the Z3801A 3543's but for its record","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"000404b6","name":"counter_calibrate","note":"calibrates the interpolator where the configuration asks","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
-{"address":"00040542","name":"interpolator_selftest_calibrate","note":"calibrates the interpolator, up to 20 tries, and verifies it; a byte in D0 (0x406be) (the z3801a-3543's 0x40670: changed 0.846, by similar; 7 images so)","convention":"unknown"}
+{"address":"00040542","name":"interpolator_selftest_calibrate","note":"up to 20 calibrations","convention":"unknown"}
 {"address":"0004057c","name":"interpolator_selftest","note":"the interpolator's self-test: its failure flag from the calibration (the z3801a-3543's 0x406c8: relocated; 7 images so)","convention":"unknown"}
-{"address":"00040596","name":"interpolator_sample_test","note":"samples the interpolator with its calibrated DACs and keeps both ends' readings; self-test 13, selftest_interpolator_sample (the z3801a-3543's 0x406e2: changed 1.000, by fuzzy; 7 images so)","convention":"unknown"}
+{"address":"00040596","name":"interpolator_sample_test","note":"test 13","convention":"unknown"}
 {"address":"0004060a","name":"fpga_write","note":"writes a byte to FPGA register reg at 0x304000 (interval.md: the FPGA port) (the z3801a-3543's 0x40756: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":1}]}
 {"address":"0004061e","name":"fpga_select_read","note":"selects what the FPGA reads back, register 1 bits 7 to 3, and reads it","convention":"unknown","stack":[{"offset":4,"size":1}]}
 {"address":"0004066e","name":"fpga_bit_test","note":"1 if bits are set in an FPGA register; called by nothing (the z3801a-3543's 0x407d4: relocated; 8 images so; its prototype names a type not the Z3801A's, left out)","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":1}]}
@@ -1005,7 +1006,7 @@
 {"address":"00042f66","name":"position_hold_changed","note":"the setting's hook: asks for the survey to stop or start","convention":"unknown"}
 {"address":"00042f8e","name":"leap_pending_save","note":"saves a leap second the GPS engine announces","convention":"unknown"}
 {"address":"00043008","name":"leap_done_save","note":"clears the leap second saved, once past","convention":"unknown"}
-{"address":"00043048","name":"leds_update","note":"writes the status flags to the latch at 0x300000, which the self-test walks a bit through: the front-panel lamps (the z3801a-3543's 0x464a8: changed 0.800, by similar; 2 images so)","convention":"c","confidence":"read"}
+{"address":"00043048","name":"leds_update","note":"the lamps, by front's flags and the loop's stage","convention":"unknown"}
 {"address":"0004308e","name":"gps_ack_received","note":"returns gps_ack_ready, clearing gps_ack_awaited once it is set; the ack checker 0x46838 polls it (the z3801a-3543's 0x465ea: relocated; 8 images so)","convention":"unknown"}
 {"address":"000430a4","name":"gpsx_send","note":"sends the GPS task a request, unless one is unanswered","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":1},{"offset":8,"size":4},{"offset":12,"size":1}]}
 {"address":"00043140","name":"gps_init_sequence","note":"the conversation that sets the engine up, holds or surveys the position and watches for a leap second","convention":"unknown"}
@@ -1017,15 +1018,15 @@
 {"address":"00043b12","name":"pll_init","note":"the loop's cold start","convention":"unknown"}
 {"address":"00043b6c","name":"pllp_task","note":"the loop's task","convention":"unknown"}
 {"address":"00044400","name":"running_average_update","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
-{"address":"00044450","name":"mas_to_dms","note":"mas into degrees (/ 3600000), minutes (/ 60000) and seconds (the rest / 1000.0); the position queries (the z3801a-3543's 0x47df0: changed 0.909, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}]}
-{"address":"000444c6","name":"dms_to_mas","note":"degrees, minutes and seconds as milliarcseconds (the z3801a-3543's 0x47e6e: changed 0.873, by similar; 8 images so; its prototype names a type not the Z3801A's, left out)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":2},{"offset":10,"size":1},{"offset":12,"size":4}]}
-{"address":"0004452e","name":"format_dms_precise","note":"formats an angle as degrees, minutes and seconds to 0.1 microseconds (the z3801a-3543's 0x47f74: relocated; 8 images so; its prototype names a type not the Z3801A's, left out)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":16,"size":1}]}
+{"address":"00044450","name":"mas_to_dms","note":"an angle's degrees, minutes and seconds","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}]}
+{"address":"000444c6","name":"dms_to_mas","note":"and back","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":2},{"offset":10,"size":1},{"offset":12,"size":4}]}
+{"address":"0004452e","name":"format_dms_precise","note":"an angle in mas as degrees, minutes and seconds","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":8},{"offset":16,"size":1}]}
 {"address":"0004463a","name":"format_angle","note":"an angle in mas as N, S, E or W by its sign and whether it is a latitude, then degrees and minutes (the z3801a-3543's 0x48080: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":1}]}
 {"address":"000446e4","name":"gps_print_best_combinations","note":"print_bc's request, 0x35; xDOP VALID COMBOS (the z3801a-3543's 0x481e2: changed 0.910, by similar; 8 images so)","convention":"unknown"}
 {"address":"000447a2","name":"gps_print_extension","note":"print_ext_msg's request, 0x34; @@Bk's data (the z3801a-3543's 0x482be: changed 0.892, by similar; 8 images so)","convention":"unknown"}
 {"address":"000448fc","name":"enabled_string","note":"\"Enabled\" or \"Disabled\" for a flag (the z3801a-3543's 0x48922: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":4}]}
 {"address":"00044938","name":"gps_print_instrument_state","note":"pr_gps_istate's request, 0x38; Instrument State Settings (the z3801a-3543's 0x4895e: changed 0.803, by similar; 6 images so)","convention":"unknown"}
-{"address":"00044e0c","name":"gps_print_average","note":"pr_avg's request, 0x3a; AVG LAT, LON, HGT (the z3801a-3543's 0x48e5e: changed 0.974, by similar; 8 images so)","convention":"unknown"}
+{"address":"00044e0c","name":"gps_print_average","note":"the position's average","convention":"unknown"}
 {"address":"00044f1e","name":"gps_print_visibility","note":"print_vis's request, 0x33; Visible Sats (the z3801a-3543's 0x48f6a: changed 1.000, by fuzzy; 8 images so)","convention":"unknown"}
 {"address":"00044fc6","name":"gps_print_status","note":"print_stat's request, 0x32 (the z3801a-3543's 0x49012: relocated; 2 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00045182","name":"gps_debug_status","note":"gps.status as the \"gs: %02d:%02d:%02d.%09d,...\" debug line (the z3801a-3543's 0x491ce: relocated; 2 images so)","convention":"unknown"}
@@ -1070,7 +1071,7 @@
 {"address":"00046dda","name":"gps_response_decode","note":"decodes a reply by its message's decoders","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":4}]}
 {"address":"00046e52","name":"bytes_equal_n","note":"whether two runs of bytes are the same and not empty","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1},{"offset":10,"size":4},{"offset":14,"size":1}]}
 {"address":"00046e84","name":"gps_reply_matches","note":"whether a reply answers the command sent; keeps the first nine that do not, and the last","convention":"unknown","stack":[{"offset":4,"size":1},{"offset":6,"size":4},{"offset":10,"size":1},{"offset":12,"size":1},{"offset":14,"size":1},{"offset":16,"size":4},{"offset":20,"size":1}]}
-{"address":"00047044","name":"gps_message_to_text","note":"a message as text for the log: @@, its ID, the rest in hex, <cr><lf> (the z3801a-3543's 0x4fd88: changed 0.736, by similar; 6 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1},{"offset":10,"size":4}]}
+{"address":"00047044","name":"gps_message_to_text","note":"a message as text, or why not","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":1},{"offset":10,"size":4}]}
 {"address":"00047e3a","name":"psos_config_init","note":"copies the kernel's configuration and its I/O table into RAM (the z3801a-3543's 0x50ff6: relocated; 4 images so)","convention":"unknown"}
 {"address":"00047eac","name":"memory_allocate","note":"allocates from region 1 through service 8 (the z3801a-3543's 0x51068: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"00047ed4","name":"memory_free","note":"frees a segment through service 9 (the z3801a-3543's 0x51090: relocated; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
@@ -1146,7 +1147,7 @@
 {"address":"0004c09c","name":"next_decimal_digit","note":"'0' plus *n % 10, dividing *n by ten; the formatting engine's (the z3801a-3543's 0x5fa70: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4}]}
 {"address":"0004c0d2","name":"doprnt","note":"the formatting engine under sprintf, by the classic C library's name for it (the z3801a-3543's 0x5faa6: identical; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}]}
 {"address":"0004ce5c","name":"sprintf","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4}]}
-{"address":"0004ce7e","name":"sprintf_put","note":"copies the engine's output into sprintf's buffer (the z3801a-3543's 0x6085e: changed 0.762, by similar; 8 images so)","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}]}
+{"address":"0004ce7e","name":"sprintf_put","note":"doprnt's output to a text's end","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4},{"offset":16,"size":4}]}
 {"address":"0004ceb4","name":"vsprintf","convention":"unknown","stack":[{"offset":4,"size":4},{"offset":8,"size":4},{"offset":12,"size":4}]}
 {"address":"0004ced4","name":"fabs","note":"(the z3801a-3543's 0x608c4: relocated; 8 images so)","convention":"c","confidence":"run","out":[{"register":"D0:D1","type":"double"}],"stack":[{"offset":4,"size":8}]}
 {"address":"0004cf0c","name":"modf","note":"(the z3801a-3543's 0x60d2e: relocated; 8 images so)","convention":"c","confidence":"run","out":[{"register":"D0:D1","type":"double"}],"stack":[{"offset":4,"size":8},{"offset":12,"size":4}]}

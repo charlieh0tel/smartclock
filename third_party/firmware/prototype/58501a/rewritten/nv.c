@@ -29,7 +29,7 @@ extern uint8_t kernel_running;
 extern uint16_t eeprom_failure;
 extern int16_t nv_numeric_bytes_loaded, nv_bytes_loaded;
 
-extern uint8_t eeprom_write_byte(uint8_t* to, uint8_t byte);
+extern uint8_t eeprom_write_byte(volatile uint8_t* to, uint8_t byte);
 extern uint32_t rotate_left(uint32_t value, uint8_t bits);
 extern int32_t sign_extend_bits(uint32_t value, uint8_t bits);
 extern int32_t abs(int32_t value);

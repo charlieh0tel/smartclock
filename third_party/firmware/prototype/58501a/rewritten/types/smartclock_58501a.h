@@ -409,6 +409,12 @@ typedef struct __attribute__((packed)) last_second {
   uint8_t error; /* psos_get_time's: the clock is not set */
 } last_second;
 
+/* The lifetime record's, in RAM. */
+typedef struct __attribute__((packed)) lifetime_58501a {
+  uint32_t date;
+  uint32_t count;
+} lifetime_58501a;
+
 /* What print_exception leaves of an exception for log_reset_cause. */
 typedef struct __attribute__((packed)) exception_note {
   uint8_t set;

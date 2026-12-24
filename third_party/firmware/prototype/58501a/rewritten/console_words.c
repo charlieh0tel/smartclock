@@ -6,23 +6,28 @@
 /* gps_command's codes, which gps_command_send turns into requests. */
 enum {
   COMMAND_PRINT_SURVEY = 20,
+  COMMAND_AVERAGE = 21,
   COMMAND_CLEAR_AVERAGE = 22,
   COMMAND_CLEAR_AND_AVERAGE = 23
 };
 
 enum { EVENT_LEAP = 1, LEAP_SHORT = 59 };
 
+enum { TASKS_FLAGGED = 7 };
+
+extern int32_t gps_command_argument; /* 0x1014f4 */
+extern uint32_t dmes[];
 extern uint8_t debug_enabled;
 extern klok_entry* clk_do(klok_entry* entry);
 extern void clock_leap_insert(void), clock_leap_delete(void);
 extern int printf(const char* format, ...);
-extern void console_write(const char* text);
+extern uint32_t console_write(const char* text);
 extern uint32_t psos_set_time(uint32_t date, uint32_t time, uint32_t ticks);
 extern void gps_print_process_monitor(void);
 extern void gps_counts_clear(void);
 extern void log_erase(void);
 extern void log_clear(void);
-extern void log_read(int32_t entry, char* text, char* when);
+extern int32_t log_read(int32_t entry, char* text, char* when);
 extern int32_t log_entry_total(uint8_t* full);
 
 /* 0x9178: pllp_task runs self-test number test in LOOP_DIAGNOSTIC. */
@@ -135,4 +140,17 @@ void diag_leapsec(int32_t last_second, uint32_t time) {
       (spoo_function*)(last_second == LEAP_SHORT ? clock_leap_delete
                                                  : clock_leap_insert);
   debug_printf("ep: %08X\r\n", (uint32_t)clk_do(&event));
+}
+
+/* 0x9310: the position's average, on or off. */
+void diag_avg(int32_t on) {
+  gps_command_argument = on;
+  gps_command = COMMAND_AVERAGE;
+}
+
+/* 0x9b82: every task's debug messages, on or off. */
+void diag_dmes_all(int32_t on) {
+  for (int8_t i = 0; i < TASKS_FLAGGED; i++) {
+    dmes[i] = on;
+  }
 }

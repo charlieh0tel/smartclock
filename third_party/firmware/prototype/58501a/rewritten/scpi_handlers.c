@@ -3,7 +3,7 @@
  * image's.  Each takes its parsed parameters, the response to fill and
  * its call, whose long at +0x1a is the status model, and returns 0 or an
  * SCPI error. */
-#include "firmware.h"
+#include "settings.h"
 
 enum {
   SCPI_OUT_OF_RANGE = -11,
@@ -70,6 +70,50 @@ typedef struct __attribute__((packed)) location_response {
 
 enum { SCPI_LINE_LIMIT = 255, SCPI_END_OF_LINE = 0x101 };
 
+/* A numeric parameter given as a word, and which. */
+enum { PARAMETER_BOUND = 2, BOUND_MINIMUM = 1, ARENA_BYTES = 2000 };
+
+typedef struct __attribute__((packed)) text_response {
+  int16_t length;
+  const char* text;
+} text_response;
+
+extern scpi_port console_port;
+extern uint8_t status_byte, service_request_enable;
+extern scpi_child_list* const scpi_trees[2];
+extern status_condition status_conditions[];
+extern void scpi_port_open(void);
+extern void port_update_rqs(void);
+extern void request_and_wait(uint32_t exchange, settings_request* request);
+void pllc_request_a(const void* setting, uint8_t index, uint8_t choice);
+void pllc_request_b(const void* setting, uint8_t index);
+void pllc_request_c(const void* setting, uint8_t index, int32_t integer,
+                    const float* real);
+void scpi_numeric_set(const void* descriptor, int32_t index, int16_t kind,
+                      int16_t bound, float real, int32_t integer);
+extern void status_read_event(void* model, int32_t reg, void* response);
+extern uint32_t status_create(void** model, int32_t registers, int32_t bits,
+                              status_condition* conditions, int32_t unused);
+extern void status_register_setup(void* model, int32_t reg, int32_t a,
+                                  int32_t b, int32_t c, int32_t summary,
+                                  void* port);
+extern void status_register_set_enable(void* model, int32_t reg, int32_t bits);
+extern void status_clear_bit(void* model, int32_t bit);
+extern void status_clear_events(void* model);
+extern void* console_port_get(void);
+extern uint32_t psos_service_8(uint32_t bytes, uint32_t a, uint32_t b,
+                               uint32_t c, uint32_t* segment);
+extern uint32_t psos_free_segment(void* segment);
+extern uint32_t psos_delete(uint32_t task);
+extern uint32_t scpi_interpret(scpi_port* input, scpi_port* output, void* arena,
+                               uint32_t size, scpi_child_list* main,
+                               scpi_child_list* common, void* status,
+                               uint32_t unused);
+extern void spoo_run(void (*task)(void), uint32_t a, uint32_t b, uint32_t c);
+extern void console_init(void);
+extern void console_printf(char* format, ...);
+extern const char scpi_one_text[2]; /* 0x1576b: "1" */
+extern uint8_t sample_boolean;      /* 0x1017ce */
 extern int16_t scpi_input_repeat;
 extern int32_t scpi_input_last;
 extern char scpi_input_line[256];
@@ -91,12 +135,6 @@ extern char identification_text[];
 extern const char revision_text[];
 extern const char error_message_none[]; /* "" */
 
-extern void pllc_request_a(void* setting, uint8_t index, uint8_t value);
-extern void pllc_request_b(void* setting, uint8_t index);
-extern void pllc_request_c(void* setting, uint8_t index, int32_t integer,
-                           float* real);
-extern void scpi_numeric_set(void* setting, int32_t index, int16_t kind,
-                             int16_t bound, float real, int32_t integer);
 extern void status_clear_events(void* status);
 extern int32_t error_queue_clear(void* status, int32_t* left);
 extern uint32_t error_queue_read(void* status, int32_t* error,
@@ -459,5 +497,216 @@ uint32_t status_report(int32_t code) {
 int32_t scpi_query_common_ESE(void* parameters, void* response,
                               handler_call* call) {
   status_register_get_enable(call->status, 1, response);
+  return 0;
+}
+
+/* 0x15626 */
+int32_t scpi_query_common_ESR(void* parameters, void* response,
+                              handler_call* call) {
+  status_read_event(call->status, 1, response);
+  return 0;
+}
+
+/* 0x156a6: always "1"; its length counts the NUL too. */
+int32_t scpi_query_common_OPC(void* parameters, void* response,
+                              handler_call* call) {
+  text_response* text = response;
+  text->text = scpi_one_text;
+  text->length = sizeof scpi_one_text;
+  return 0;
+}
+
+/* 0x1570a */
+int32_t scpi_query_common_SRE(void* parameters, void* response,
+                              handler_call* call) {
+  status_register_get_enable(call->status, 0, response);
+  return 0;
+}
+
+/* 0x15726 */
+int32_t scpi_query_common_STB(void* parameters, void* response,
+                              handler_call* call) {
+  status_read_event(call->status, 0, response);
+  return 0;
+}
+
+/* 0x14c2e: a query's answer, an item at a time with commas between. */
+int32_t scpi_format_response(scpi_port* output, scpi_response_item* item,
+                             scpi_call* call) {
+  int16_t offset = 0;
+  for (;;) {
+    int32_t error =
+        item->format(output, call->response + offset, item->choices, call);
+    if (error != 0) {
+      return error;
+    }
+    offset += item->size;
+    item++;
+    if (item->format == 0) {
+      return 0;
+    }
+    output->methods->put(output, ',');
+  }
+}
+
+/* 0x14e0c: the prompt, with the last error where there is one; its first
+ * argument is not used. */
+void scpi_prompt(int32_t unused, int32_t error) {
+  if (error != 0) {
+    sprintf(scpi_prompt_text, "E%+04d> ", error);
+    return;
+  }
+  const char* from = "scpi > ";
+  char* to = scpi_prompt_text;
+  while ((*to++ = *from++) != 0) {
+  }
+}
+
+/* 0x14e40 */
+scpi_port* scpi_session_init(void) {
+  scpi_input_repeat = 0;
+  scpi_input_end = scpi_input_line;
+  scpi_input_next = scpi_input_line;
+  scpi_input_line[0] = 0;
+  scpi_port_open();
+  scpi_prompt(0, 0);
+  port_update_rqs();
+  return &console_port;
+}
+
+/* 0x14ff2: the status byte's bit 6, by its others that are enabled; the
+ * two are widened with their signs, so that bit 7 set in both counts. */
+void port_update_rqs(void) {
+  if (((int8_t)status_byte & (int8_t)service_request_enable & ~0x40) != 0) {
+    status_byte |= 0x40;
+  } else {
+    status_byte &= ~0x40;
+  }
+}
+
+/* 0x14d8a: asks the settings' server for a number: the one given, or, for
+ * a parameter that was a word, MINimum or MAXimum, the setting's. */
+void scpi_numeric_set(const void* descriptor, int32_t index, int16_t kind,
+                      int16_t bound, float real, int32_t integer) {
+  const number_setting* setting = descriptor;
+  if (kind == PARAMETER_BOUND) {
+    const uint32_t* limits =
+        bound == BOUND_MINIMUM ? setting->minimum : setting->maximum;
+    if (setting->is_integer != 0) {
+      pllc_request_c(setting, index, limits[index], 0);
+    } else {
+      pllc_request_c(setting, index, 0, (const float*)&limits[index]);
+    }
+  } else if (setting->is_integer != 0) {
+    pllc_request_c(setting, index, integer, 0);
+  } else {
+    pllc_request_c(setting, index, 0, &real);
+  }
+}
+
+/* 0x150f4: a choice's request. */
+void pllc_request_a(const void* setting, uint8_t index, uint8_t choice) {
+  settings_request request;
+  request.kernel[1] = 0;
+  request.setting = (uint8_t*)setting;
+  request.index = index;
+  request.source = 0;
+  request.choice = choice;
+  request_and_wait(pllc_exchange, &request);
+}
+
+/* 0x15126: an action's. */
+void pllc_request_b(const void* setting, uint8_t index) {
+  settings_request request;
+  request.kernel[1] = 0;
+  request.setting = (uint8_t*)setting;
+  request.index = index;
+  request.source = 0;
+  request_and_wait(pllc_exchange, &request);
+}
+
+/* 0x15152: a number's.  Of an integer the real is read from address 0. */
+void pllc_request_c(const void* setting, uint8_t index, int32_t integer,
+                    const float* real) {
+  settings_request request;
+  request.kernel[1] = 0;
+  request.setting = (uint8_t*)setting;
+  request.index = index;
+  request.source = 0;
+  request.form = 1;
+  request.integer = integer;
+  request.real = *(const volatile uint32_t*)real;
+  request_and_wait(pllc_exchange, &request);
+}
+
+/* 0x15216: the SCPI task, until :SYSTem:LANGuage ends it for pForth. */
+void scpi_task_run(void) {
+  void* arena;
+  uint8_t error = psos_service_8(ARENA_BYTES, 0, 1, 0, (uint32_t*)&arena);
+  if (error != 0) {
+    console_printf("scpi: alloc_seg error %#0x\n", error);
+    return;
+  }
+  scpi_port* port = scpi_session_init();
+  if (port == 0) {
+    console_put_string("scpi: error opening stream\n");
+    return;
+  }
+  scpi_interpret(port, port, arena, ARENA_BYTES, scpi_trees[1], scpi_trees[0],
+                 status_model_handle, 0);
+  psos_free_segment(arena);
+  port->methods->close(port);
+  spoo_run(console_init, 0, 0, 0);
+  psos_delete(0);
+}
+
+/* 0x15314 */
+uint32_t status_clear(void) {
+  status_clear_events(status_model_handle);
+  return 0;
+}
+
+/* 0x15326: the bits of a value that a register of the model has, for *ESE
+ * and *SRE. */
+uint32_t status_enable_mask(uint32_t reg, uint32_t value) {
+  uint32_t bits = 0;
+  switch (reg) {
+    case 0:
+      bits = 0xbf;
+      break;
+    case 1:
+      bits = 0xff;
+      break;
+    case 2:
+    case 3:
+      bits = 0x7fff;
+      break;
+  }
+  return bits & value;
+}
+
+/* 0x15362: the status model: the status byte, and under it the event
+ * register, one whose condition bit 10 is kept, and one more. */
+uint32_t status_init(void) {
+  uint32_t error =
+      status_create(&status_model_handle, 4, 8, status_conditions, 0);
+  if (error != 0) {
+    return error;
+  }
+  status_register_setup(status_model_handle, 0, 0, 0, 0, 0, console_port_get());
+  status_register_setup(status_model_handle, 1, 0x7fff, 0, 0, 0x20, 0);
+  status_register_setup(status_model_handle, 2, 0, 0x400, 0, 0x80, 0);
+  status_register_setup(status_model_handle, 3, 0x7fff, 0, 0, 4, 0);
+  status_register_set_enable(status_model_handle, 0, 0x80);
+  status_register_set_enable(status_model_handle, 2, 0x400);
+  status_clear_bit(status_model_handle, 7);
+  status_clear_bit(status_model_handle, 8);
+  return 0;
+}
+
+/* 0x15780: the switch's sample, as :SAMPle:BOOLean set it. */
+int32_t scpi_query_SAMPle_BOOLean(void* parameters, void* response,
+                                  void* call) {
+  *(uint16_t*)response = sample_boolean;
   return 0;
 }

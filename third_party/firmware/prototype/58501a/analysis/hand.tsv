@@ -7,14 +7,10 @@
 0x1e1a	function	clock_leap_trap	read	trap #3, D7 40, with the last second of the minute	uint32_t clock_leap_trap(uint32_t last_second)
 0x23ae	function	time_message_schedule	read	formats @T, the date and the time, each six hexadecimal digits, and arms the output compare to send it so that its last bit falls near the next second	void time_message_schedule(uint32_t date, uint32_t time)
 0x24a2	function	time_message_arm	read	sets output compare 3 a count of GPT ticks after the last 1PPS capture	void time_message_arm(uint32_t ticks)
-0x4b2a	function	task_registers_print	read	prints a task's saved registers	void task_registers_print(void *task)
 0x4bb0	function	task_field_3e_by_name	read	the long at +0x3e of the task named, IDLE's if there is none	uint32_t task_field_3e_by_name(char *name)
 0x4bfe	function	task_field_46_by_name	read	the long at +0x46 of the task named, IDLE's if there is none	uint32_t task_field_46_by_name(char *name)
 0x5a90	function	selftest_all	read	runs every self-test, reports, then the table at 0x609e	void selftest_all(void)
-0x5e4e	function	selftest_fpga_count	read	the FPGA counter's test, and its report	void selftest_fpga_count(char mode)
-0x6048	function	selftest_interpolator_only	read	the interpolator's test	void selftest_interpolator_only(char mode)
 0x609e	label	selftest_table_functions	read		void *[12]
-0x61ee	function	selftest_abort_clear	read		void selftest_abort_clear(void)
 0x6320	function	selftest_results_pass	read	marks every line of selftest_result_lines passed	void selftest_results_pass(void)
 0x65f4	function	selftest_all_run	read	calls selftest_all	void selftest_all_run(void)
 0x6808	function	uart_test	read	clears the UART's failures and tests nothing	void uart_test(void)
@@ -114,7 +110,6 @@
 0x17796	function	identification_checksum	read	the sum and complement over the identification record	uint16_t identification_checksum(void *record)
 0x177c2	function	identification_load	read	the model and serial number from the EEPROM at 0x400020, or 58501A and 0	uint8_t identification_load(void)
 0x17822	function	identification_save	read	writes them where they differ	uint8_t identification_save(void)
-0x40012	function	counter_configuration_reset	read	the counter's configuration record cleared to its defaults	void counter_configuration_reset(void *configuration)
 0x4061e	function	fpga_select_read	read	selects what the FPGA reads back, register 1 bits 7 to 3, and reads it	uint8_t fpga_select_read(uint8_t select)
 0x40694	function	output_frequency_write	read	the programmable output's frequency, bits 3 and 2 of the FPGA's register 0	void output_frequency_write(char frequency)
 0x40716	function	output_delay_write	read	the output's delay, -127 to 127, the FPGA's register 2	void output_delay_write(char delay)
@@ -316,7 +311,6 @@
 0x5838	function	ram_block_test	read	writes and reads back 48 bytes of 0xaa and 0x55 with movem, keeping what they held	void ram_block_test(void *block, void *save)
 0x1007d2	label	ram_failed_bits	read		uint16_t
 0x1007d4	label	ram_failed_address	read		uint32_t
-0x58bc	function	ram_address_test	read	finds address lines 1 to 15 that do not decode	void ram_address_test(void)
 0xb15a	function	duart_interrupt	read	both channels of the DUART, vector 67: the engine's bytes to duarta_ring, the console's, and what both send		convention=exception; confidence=read; family=exception
 0x56a0	function	cpu_test	read	moves and arithmetic through every register; 0x1007d8 counts from 1 at a failure	void cpu_test(void)
 0x3a74	function	kernel_set_last_second	read	service 40: the last second of this minute, 59 or 61 for a leap second, kept at the kernel's +0x8a		convention=psos-service; confidence=read; family=psos
@@ -357,3 +351,70 @@
 0xc56	function	date_to_mjd	read	a day number from the engine's month, day and year	int32_t date_to_mjd(uint32_t date_fields)
 0xbe0	function	date_to_days	read	a day number from the kernel's date	int32_t date_to_days(uint32_t date)
 0x65fc	function	selftest_run	read	a self-test by number	void selftest_run(int32_t test)
+0x5b28	function	selftest_rom	read	test 3, the ROM's: the self-test qspi's bytes, another test's calls	void selftest_rom(uint8_t run)
+0x5dba	function	selftest_qspi	read	test 7, the devices on the QSPI	void selftest_qspi(uint8_t run)
+0x5ee8	function	selftest_uart	read	test 6, the UART's	void selftest_uart(uint8_t run)
+0x5f4e	function	selftest_gps	read	test 9, the GPS engine's, which tests nothing	void selftest_gps(uint8_t run)
+0x5e4e	function	selftest_fpga_count	read	test 8, the FPGA's counter	void selftest_fpga_count(uint8_t run)
+0x6048	function	selftest_interpolator_only	read	test 12, with no report	void selftest_interpolator_only(uint8_t run)
+0x6216	function	selftest_execute	read	a test's runs 0 and 1	void selftest_execute(char test)
+0x61ee	function	selftest_begin	read	clears selftest_abort	void selftest_begin(void)
+0x61f6	function	selftest_end	read	clears selftest_abort	void selftest_end(void)
+0x59c0	function	selftest_summary	read	the failures as selftest_failures' bits	void selftest_summary(void)
+0x67bc	function	lamp_test	read	every lamp, none, then each alone	void lamp_test(void)
+0x1007b8	label	selftest_failures	read	selftest_summary's	uint16_t
+0x1007c2	label	interpolator_tries	read	interpolator_selftest_calibrate's	uint8_t
+0x1007c4	label	interpolator_low	read	interpolator_sample_test's	uint16_t
+0x1007c6	label	interpolator_high	read	interpolator_sample_test's	uint16_t
+0x1007f6	label	selftest_known	read	0 where selftest_run was given a number past 13	uint8_t
+0x10117c	label	hmon_supply_step	read	hmon_check_supplies' next reading	uint8_t
+0x10117e	label	efc_near_end_told	read	nothing sets it	uint8_t
+0x10117f	label	efc_near_end_checks	read	hmon_check_efc's in a row	uint8_t
+0x101180	label	lifetime	read	the lifetime record's date and count	lifetime_58501a
+0x400c80	label	eeprom_log	read	the event log's pages	log_page[78]
+0x1012ac	label	duartb_baud_setting	read	1 to 5: 1200, 2400, 4800, 9600 and 19200	uint8_t
+0x1542e	label	status_conditions	read	status_init's, each a setting's or a loop's condition	
+0x49820	label	scpi_trees	read	the common commands' tree, then the main one	scpi_child_list *[2]
+0x15326	function	status_enable_mask	read	the bits of a value that a status register has, for *ESE and *SRE	uint32_t status_enable_mask(uint32_t reg, uint32_t value)
+0x14e0c	function	scpi_prompt	read	the prompt, with an error where there is one	void scpi_prompt(int32_t unused, int32_t error)
+0x14ff2	function	port_update_rqs	read	the status byte's bit 6	void port_update_rqs(void)
+0x44450	function	mas_to_dms	read	an angle's degrees, minutes and seconds	void mas_to_dms(int32_t mas, uint16_t *degrees, uint8_t *minutes, float *seconds)
+0x444c6	function	dms_to_mas	read	and back	void dms_to_mas(int32_t *mas, uint16_t degrees, uint8_t minutes, float seconds)
+0x43048	function	leds_update	read	the lamps, by front's flags and the loop's stage	uint8_t leds_update(void)
+0xfdbc	function	hmon_check_supplies	read	one supply or sensor a call	void hmon_check_supplies(void)
+0x1018c	function	hmon_check_efc	read	a message while the EFC is near an end	void hmon_check_efc(void)
+0x162ce	function	eeprom_write_byte	read	whether it took	uint8_t eeprom_write_byte(uint8_t *to, uint8_t byte)
+0x163d4	function	eeprom_write	read	by the part's pages; whether it took	uint8_t eeprom_write(void *to, void *from, uint32_t length)
+0x40080	function	interpolator_measure	read	a reading of a reference	uint8_t interpolator_measure(uint8_t reference)
+0x40542	function	interpolator_selftest_calibrate	read	up to 20 calibrations	uint8_t interpolator_selftest_calibrate(void)
+0x40596	function	interpolator_sample_test	read	test 13	void interpolator_sample_test(void)
+0x47044	function	gps_message_to_text	read	a message as text, or why not	int32_t gps_message_to_text(uint8_t *message, uint8_t length, char *text)
+0x44e0c	function	gps_print_average	read	the position's average	void gps_print_average(void)
+0x8d6	function	clock_set	read	the kernel's clock and the lifetime record	void clock_set(uint32_t time, uint32_t date)
+0x4b2a	function	task_registers_print	read	prints a task's saved registers, and has no end	void task_registers_print(void *task)
+0x4452e	function	format_dms_precise	read	an angle in mas as degrees, minutes and seconds	void format_dms_precise(char *text, double angle, uint8_t latitude)
+0x179d8	function	log_entry_text	read	a reset record's text and heading	uint32_t log_entry_text(int32_t number, char *text, char *heading)
+0x16a96	function	log_append	read	adds an entry and writes its page	uint8_t log_append(char *format, int32_t first, int32_t second)
+0x540	function	clk_do	read	queues a copy of an event	klok_entry *clk_do(klok_entry *event)
+0x11d6	function	print_exception	read	keeps an exception for the reset record and stops	void print_exception(uint16_t sr, uint32_t pc, uint16_t vector, uint32_t address)
+0xbb84	function	drta_send_message	read	the GPS task's message to the engine	uint8_t drta_send_message(uint8_t *message, int16_t length)
+0xee46	function	fpga_program	read	sends a bitstream; whether it took	uint8_t fpga_program(uint8_t configuration, uint8_t in_task)
+0xaeca	function	duartb_baud_from_settings	read	channel B's rate	void duartb_baud_from_settings(void)
+0x58bc	function	ram_address_test	read	RAM's address lines	void ram_address_test(void)
+0x5a42	function	selftest_every	read	test 0, all of them, and the summary	void selftest_every(uint8_t run)
+0x14874	function	scpi_interpret	read	the interpreter; the ninth argument the production images' takes is not pushed	uint32_t scpi_interpret(scpi_port *input, scpi_port *output, void *buffer, uint32_t size, scpi_child_list *main_tree, scpi_child_list *common_list, status_model *status, uint32_t unused)
+0x5ac2	function	selftest_interpolator	read	test 11, the interpolator	void selftest_interpolator(uint8_t run)
+0x5bd0	function	selftest_ram	read	test 4	void selftest_ram(uint8_t run)
+0x5cba	function	selftest_cpu	read	test 2	void selftest_cpu(uint8_t run)
+0x5d3a	function	selftest_eeprom	read	test 5	void selftest_eeprom(uint8_t run)
+0x5ece	function	selftest_lamps	read	test 1	void selftest_lamps(uint8_t run)
+0x5fb4	function	selftest_power	read	test 10, the supplies	void selftest_power(uint8_t run)
+0x6058	function	selftest_interpolator_sample	read	test 13	void selftest_interpolator_sample(uint8_t run)
+0x1014f4	label	gps_command_argument	read	gps_command's first argument	int32_t
+0x4ce7e	function	sprintf_put	read	doprnt's output to a text's end	int32_t sprintf_put(char *text, int32_t size, int32_t count, char *output)
+0x9310	function	diag_avg	read	the word avg	void diag_avg(int32_t on)
+0x9b82	function	diag_dmes_all	read	the word dmes_all	void diag_dmes_all(int32_t on)
+0x1017ce	label	sample_boolean	read	:SAMPle:BOOLean's	uint8_t
+0x1015a2	label	psos_config	read	psos_config_init's copy of the one at 0x47f5e	psos_configuration
+0x4e24	function	task_stack_report	read	the word s_rep: each task's stacks and the kernel's	void task_stack_report(void)
+0x1576b	label	scpi_one_text	read	*OPC?'s answer, "1"	char[2]

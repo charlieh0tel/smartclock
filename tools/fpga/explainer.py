@@ -373,17 +373,16 @@ output with its source.</p>
 
     sections.append(f"""<section id="method">
 <h2>How it was done</h2>
-<p>The designs the bitstreams were built from are lost.  Each bitstream is decoded with a
-third-party viewer, Arisotura's XC3000 viewer
-(<a href="https://github.com/Arisotura/xc3000">github.com/Arisotura/xc3000</a>), pinned to
-commit <code>{f['commit'][:7]}</code>.  The viewer's faults that Xilinx XACT's own designs
-exposed are corrected in <code>tools/fpga/netdump.js</code>, and the decode is checked against
-the routed test designs XACT made.  At the viewer's upstream pull request #3 the six designs
-decode to the same netlists as at the pin, and the test designs agree with XACT there too.</p>
+<p>The designs the bitstreams were built from are lost.  Each bitstream is decoded with
+<a href="https://github.com/charlieh0tel/xc3000-decode">xc3000-decode</a>, at commit
+<code>{f['commit'][:7]}</code>, whose reading of every bit was derived from Xilinx's own XACT
+software and is held to designs XACT routed and built.  The designs were first read with
+<a href="https://github.com/Arisotura/xc3000">Arisotura's XC3000 viewer</a>, which is based on
+<a href="https://github.com/shirriff/xc2064">Ken Shirriff's work on the XC2064</a>; the two decoders,
+made apart, find the same blocks and nets in all six.</p>
 <p>The decode becomes structural Verilog over models of the XC3000's logic and I/O blocks,
 written from the data sheet.  The models give every block the same 1 ns delay: they model
-function, not timing.  The viewer has no license, so none of its code is copied into the
-project, and the netlists stay generated under <code>target/</code>.</p>
+function, not timing.</p>
 <p>Each design's trace has the detail:
 {', '.join(trace(d['image']) for d in f['designs'])}.  How the firmware loads the
 bitstreams is {link('docs/firmware/outputs.md', 'outputs.md')}.</p>

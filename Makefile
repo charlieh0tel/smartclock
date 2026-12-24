@@ -357,52 +357,36 @@ $(HAND_PAGES):
 	mkdir -p $(PAGES_DIR)
 	python3 -I tools/pages_copy.py docs/pages/$@.html $(PAGES_DIR)
 
-# The FPGA decoder's checks against XACT (tools/fpga/xact/README.md).
-# check-fpga-decoder decodes each test design's committed bitstream with
-# netdump.js and checks it against XACT's routed LCA
-# (tools/fpga/xact/designs), and tests netlist.py on one; it needs node,
-# git and the XC3000 viewer netdump.js reads, cloned at the commit the
-# tools were checked against into target/ (never vendored: it has no license).  fpga-designs
-# rebuilds the designs with XACT under DOSBox-X, after
-# tools/fpga/xact/fetch.sh, or in Docker with XACT_DOCKER=1;
-# check-fpga-xapp checks XACT's XAPP003 designs the same way, locally.
+# The FPGA decoder, xc3000-decode, built at its pinned commit
+# (docs/firmware/fpga-toolchain.md, "The decoder"); it needs cargo, git
+# and, the first time, the network.
 include tools/fpga/decoder.mk
-XC3000_VIEWER = target/fpga/xc3000
-.PHONY: check-fpga-decoder fpga-designs check-fpga-xapp
-$(XC3000_VIEWER).commit-$(DECODER_COMMIT):
-	$(call decoder_checkout,$(XC3000_VIEWER),$(DECODER_COMMIT))
-
-check-fpga-decoder: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
-	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
-	python3 -I tools/fpga/xact/roundtrip.py $(XC3000_VIEWER)/html
-	tools/fpga/netdump.sh $(XC3000_VIEWER)/html tools/fpga/xact/designs/clocks.bit > target/fpga/clocks.json
-	python3 -I tools/fpga/test_netlist.py target/fpga/clocks.json
 
 # The figures docs/firmware/58501a.md quotes, recomputed from the
 # 58501A prototype's image and EEPROM, its FPGA pins from tools/fpga/iobdump.py
-# with the same viewer, and its pForth words from smartclock-cli
+# with that decoder, and its pForth words from smartclock-cli
 # dump-pforth; and the SHA-256s third_party/NOTICE gives them.  Needs
-# uv, node, git and cargo.  The 58501a-prototype page runs it first,
+# uv, git and cargo.  The 58501a-prototype page runs it first,
 # so .github/workflows/pages.yml's build does.
 .PHONY: check-58501a-figures
-check-58501a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
-	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
+check-58501a-figures: $(DECODER_STAMP)
+	$(decoder_verify)
 	$(CARGO) build -q -p smartclock-cli
-	uv run -q tools/firmware/figures_58501a.py --viewer $(XC3000_VIEWER)/html \
+	uv run -q tools/firmware/figures_58501a.py --decoder $(DECODER) \
 		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
 # The figures docs/firmware/z3809a.md quotes, recomputed as
 # check-58501a-figures recomputes the 58501A prototype's, and its paths table
 # and counts from tools/firmware/image_diff.py against the Z3801A 3543,
 # and its FPGA's simulated figures from Icarus Verilog, a few minutes'
-# run.  Needs uv, node, git, cargo, m68k-linux-gnu binutils and
+# run.  Needs uv, git, cargo, m68k-linux-gnu binutils and
 # iverilog.  The z3809a-prototype page runs it first, so
 # .github/workflows/pages.yml's build does.
 .PHONY: check-z3809a-figures
-check-z3809a-figures: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
-	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
+check-z3809a-figures: $(DECODER_STAMP)
+	$(decoder_verify)
 	$(CARGO) build -q -p smartclock-cli
-	uv run -q tools/firmware/figures_z3809a.py --viewer $(XC3000_VIEWER)/html \
+	uv run -q tools/firmware/figures_z3809a.py --decoder $(DECODER) \
 		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
 # Each prototype's own checks (docs/firmware/58501a.md and z3809a.md,
@@ -434,18 +418,15 @@ check-z3809a-prototype:
 	uv run -q $(PROTOTYPES)/z3809a/check_rewritten.py
 	uv run -q $(PROTOTYPES)/z3809a/check_modules.py
 
-fpga-designs:
-	tools/fpga/xact/build.sh
-
 # The FPGA explainer, $(PAGES_DIR)/fpga.html, for GitHub Pages
 # (https://charlieh0tel.github.io/smartclock/fpga.html), not committed:
 # rendered from the decodes, the references and the waveform figures,
 # which it makes first (tools/fpga/Makefile, explainer).  Needs git,
-# node and Icarus Verilog, not Yosys or pdftotext.
+# cargo and Icarus Verilog, not Yosys or pdftotext.
 # The decodes fpga and fpga-detail read, made by one make after the
-# viewer's clone, so that under -j the pages never write them at once.
+# decoder is built, so that under -j the pages never write them at once.
 .PHONY: fpga-decodes
-fpga-decodes: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
+fpga-decodes: $(DECODER_STAMP)
 	$(MAKE) -f tools/fpga/Makefile decodes
 
 .PHONY: fpga
@@ -456,16 +437,12 @@ fpga: fpga-decodes
 # The FPGA designs' detailed diagrams, $(PAGES_DIR)/fpga-detail.html,
 # for GitHub Pages (https://charlieh0tel.github.io/smartclock/fpga-detail.html),
 # not committed: drawn from the decodes, which it makes first
-# (tools/fpga/Makefile, detail).  Needs node and network access to
+# (tools/fpga/Makefile, detail).  Needs cargo and network access to
 # github.com, as fpga does.
 .PHONY: fpga-detail
 fpga-detail: fpga-decodes
 	mkdir -p $(PAGES_DIR)
 	$(MAKE) -f tools/fpga/Makefile detail DETAIL_PAGE=$(abspath $(PAGES_DIR))/fpga-detail.html
-
-check-fpga-xapp: $(XC3000_VIEWER).commit-$(DECODER_COMMIT)
-	$(call decoder_verify,$(XC3000_VIEWER),$(DECODER_COMMIT))
-	tools/fpga/xact/xapp.sh $(XC3000_VIEWER)/html
 
 # Fail if a published page, every one under PAGES_DIR, listed or not,
 # scrolls sideways at desktop width, or at a phone's outside a box its

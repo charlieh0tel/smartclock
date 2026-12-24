@@ -13,7 +13,6 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 IMAGES = ROOT / 'third_party/firmware/images'
 NOTICE = ROOT / 'third_party/NOTICE'
-NETDUMP = ROOT / 'tools/fpga/netdump.sh'
 
 sys.path.insert(0, str(ROOT / 'tools/fpga'))
 import iobdump  # noqa: E402
@@ -93,9 +92,9 @@ def listing(items):
     return ', '.join(items[:-1]) + ' and ' + items[-1]
 
 
-def decode(viewer, bitstream, folder):
+def decode(decoder, bitstream, folder):
     """The file in folder with a bitstream's decode, as JSON, or None and a fault."""
-    run = subprocess.run([str(NETDUMP), str(viewer), str(bitstream)], capture_output=True, text=True)
+    run = subprocess.run([str(decoder), str(bitstream)], capture_output=True, text=True)
     if run.returncode != 0:
         fault(f'the decode of {bitstream.name} failed: {run.stderr.strip()}')
         return None

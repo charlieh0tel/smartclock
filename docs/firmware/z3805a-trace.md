@@ -24,8 +24,7 @@ that makes the count's offset 4,000,003; the count is a 24-bit ripple
 counter whose preset reads `0x555555`; status bit 1 sets at the start
 and bit 0 at the stop; register 3's sync field steps the internal
 1 PPS by a clock either way or restarts it on the GPS 1 PPS.  The
-design is decoded with the corrections in `fpga-toolchain.md`,
-"Decoder corrections":
+design uses:
 
 - 86 of the XC3042's 144 logic blocks, 62 as two functions of four
   inputs and 24 as one of five, with 99 flip-flops; 36 I/O blocks, all
@@ -160,8 +159,6 @@ gives `01` for that state.  The status reads `0x04`: bits 0 and 1
 clear, and bits 2 and 3 from the interpolator's byte (below).  Bits 14
 and 15 reach the port through EF's E input (**read**): EF ORs four of
 the counter's read outputs, DC, EE, BE and DB, the last through its E.
-The decoder's fault that once hid this is in `fpga-toolchain.md`,
-"Decoder corrections".
 
 Three logic-block outputs reach no enabled pin (DL.Y, EH.Y, GL.Y;
 **read**): MakeBits's tie-down routes them, and nothing loads them

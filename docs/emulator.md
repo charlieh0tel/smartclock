@@ -3294,13 +3294,9 @@ alone, mean a pass cannot exclude a systematic one-count error or fix
 the pipeline's constant to the tick.  A
 simulated second takes Icarus minutes, so the fixture is what `cargo
 test` reads, and an ignored test runs the netlist afresh where Icarus
-and the generated netlist are.  The fixture was first made from a
-netlist with one input repaired by hand (`netlist.py --reconnect
-EF.D=DB.X`); since the decoder was checked against XACT, the netlist
-reads that from the bitstream alone, Yosys proved the two the same (a
-one-off proof: the option is gone, so it cannot be rerun), and
-the fixture made again from it is the same byte for byte
-(`docs/firmware/fpga-toolchain.md`, "Decoder corrections").
+and the generated netlist are.  `make -f tools/fpga/Makefile
+check-differential` makes the fixture again from the bitstream's decode
+and diffs it (`docs/firmware/fpga-toolchain.md`, "Simulation").
 
 The Z3817A's design (`design = "z3817a"`) is a second model at the
 same level, `board/fpga/z3817a.rs`, as `docs/firmware/z3817a-trace.md`

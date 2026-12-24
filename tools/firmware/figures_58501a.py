@@ -6,7 +6,7 @@
 reading of the 58501A prototype's image and EEPROM, the 58503A images and the
 FPGA bitstreams held, and the SHA-256s third_party/NOTICE gives them.
 
-    uv run -q tools/firmware/figures_58501a.py --viewer VIEWER_HTML_DIR --cli SMARTCLOCK_CLI
+    uv run -q tools/firmware/figures_58501a.py --decoder XC3000_DECODE --cli SMARTCLOCK_CLI
 
 Each figure is computed here, put into the sentence that quotes it, and
 the sentence must be in the document exactly once, its whitespace
@@ -14,9 +14,9 @@ folded; the table of the pins the 58501A prototype's and the 58503A's FPGA
 designs configure differently and the table of the diagnostic words
 the 58501A prototype's and the 58503A 3704's pForth consoles share and do not,
 each between its marker comments, are generated and must match.  It also holds the code the document reads
-to the bytes it cites.  VIEWER_HTML_DIR is the XC3000 viewer's html/
-folder at the pinned commit (tools/fpga/decoder.mk), which
-tools/fpga/netdump.sh reads; `make check-58501a-figures` clones it.
+to the bytes it cites.  XC3000_DECODE is the FPGA decoder at its
+pinned commit (tools/fpga/decoder.mk); `make check-58501a-figures`
+builds it.
 SMARTCLOCK_CLI is the built smartclock-cli, whose dump-pforth reads
 the pForth words of this image and of every production image; `make
 check-58501a-figures` builds it.
@@ -299,7 +299,7 @@ def differing(first, second):
     return sum(a != b for a, b in zip(first, second))
 
 
-def check_fpga(image, document, viewer):
+def check_fpga(image, document, decoder):
     starts = [match.start() for match in re.finditer(re.escape(FPGA_HEADER), image)]
     if len(starts) != 2:
         fault(f'{len(starts)} XC3000 headers, not a bitstream and its readback mask')
@@ -331,7 +331,7 @@ def check_fpga(image, document, viewer):
     bitstream_file = ROOT / 'target/firmware/58501a/58501a.bit'
     bitstream_file.parent.mkdir(parents=True, exist_ok=True)
     bitstream_file.write_bytes(bitstream)
-    decodes = [decode(viewer, path, bitstream_file.parent) for path in (bitstream_file, BITSTREAM_3704)]
+    decodes = [decode(decoder, path, bitstream_file.parent) for path in (bitstream_file, BITSTREAM_3704)]
     if None in decodes:
         return
     ours, theirs = map(iob_blocks, decodes)
@@ -411,8 +411,8 @@ def check_code(image):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--viewer', type=pathlib.Path, required=True,
-                        help="the XC3000 viewer's html folder, at the pinned commit")
+    parser.add_argument('--decoder', type=pathlib.Path, required=True,
+                        help='the xc3000-decode binary, at the pinned commit')
     parser.add_argument('--cli', type=pathlib.Path, required=True,
                         help='the smartclock-cli binary, for dump-pforth')
     arguments = parser.parse_args()
@@ -422,7 +422,7 @@ def main():
     check_chip_selects(image, document)
     check_pforth(document, arguments.cli)
     check_oncore(image, document)
-    check_fpga(image, document, arguments.viewer)
+    check_fpga(image, document, arguments.decoder)
     check_eeprom(eeprom, image, document)
     check_code(image)
     check_notice((IMAGE, EEPROM))

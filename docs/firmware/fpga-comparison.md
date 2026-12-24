@@ -11,17 +11,22 @@ simulated and how every figure here is made again.
 
 The nine firmware images carry six XC3042 bitstreams between them
 (`outputs.md`, "The FPGA bitstreams"); the designs they were built from
-are lost.  Each bitstream is decoded with a third-party viewer, the
-XC3000 viewer by Arisotura (<https://github.com/Arisotura/xc3000>),
-which has no license and is unfinished.  Its faults that XACT's own
-designs exposed are corrected in `tools/fpga/netdump.js`
-(`fpga-toolchain.md`, "Decoder corrections"), and the decode is turned
-into structural Verilog over the project's own models of the data
-sheet's blocks, which model function, not timing.  Nothing here has been checked on a board, and
-every pin's role is read from the logic, not traced on one.
+are lost.  Each bitstream is decoded with xc3000-decode
+(<https://github.com/charlieh0tel/xc3000-decode>), whose reading of
+every bit was derived from Xilinx's own XACT software and is held to the
+designs XACT built (`fpga-toolchain.md`, "The decoder"), and the decode
+is turned into structural Verilog over the project's own models of the
+data sheet's blocks, which model function, not timing.  Nothing here has
+been checked on a board, and every pin's role is read from the logic,
+not traced on one.
 
-The viewer is pinned to a commit checked against XACT, and its code
-stays out of the project (`fpga-toolchain.md`, "The decoder").
+The designs were first read with Arisotura's XC3000 viewer
+(<https://github.com/Arisotura/xc3000>), which is based on Ken
+Shirriff's work on the XC2064 (<https://github.com/shirriff/xc2064>).
+That these six designs could be read at all was their showing: the
+traces were written from the viewer's decode, corrected where XACT
+disagreed, and xc3000-decode, made without it, finds the same blocks
+and nets in all six.
 
 ## Reading order
 
@@ -336,10 +341,8 @@ implies, which does not by itself give the bench unit's 10 ns
   package pins.
 - **IOB, registered, unregistered, fast slew.**  An I/O block; an
   output through its flip-flop or not; its fast output edge.
-- **Die-edge clock line, "bad mux 111111".**  The clock lines along the
-  die's edges that clock I/O blocks; the viewer's report of a line taken
-  straight from a clock buffer, which is not a fault
-  (`fpga-toolchain.md`, "Die-edge clock lines").
+- **Die-edge clock line.**  The clock lines along the die's edges that
+  clock I/O blocks (`fpga-toolchain.md`, "Die-edge clock lines").
 - **GCLK, ACLK, TCLKIN, BCLKIN.**  The global and alternate clock
   buffers, and their dedicated input pads.  In the 585xx, Z3805A and
   Z3817A designs P7 drives GCLK through general routing, not TCLKIN; in the
@@ -384,7 +387,7 @@ implies, which does not by itself give the bench unit's 10 ns
 - **XACT, MakeBits, APR, LCA, XAPP003, DSREF2, DSREF3.**  Xilinx's
   1996 tool suite, its bitstream generator and its placer and router;
   its design file format; its application note of counter designs; its
-  reference manuals (`tools/fpga/xact/README.md`).
+  reference manuals.
 - **PIP, Longline, tie-down.**  A programmable interconnect point; a
   long routing line across the array; MakeBits's `-t`, which ties
   unused interconnect to a known level (DSREF2, 7-16).

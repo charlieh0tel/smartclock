@@ -1,5 +1,5 @@
 part XC3042
-package PLCC84
+package PC84
 clb_total 144
 clb_used 100
 clb_array 12x12

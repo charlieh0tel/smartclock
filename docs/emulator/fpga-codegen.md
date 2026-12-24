@@ -46,9 +46,8 @@ fast-forwards, below); at an event it runs the netlist itself.
   lacked: none has a 3-state buffer, and the telecom pair's second
   clock buffer, ACLK, and GCLK driven by a logic block (AB.Y) are a
   buffer like any other.  No XACT design of any of them exists, so
-  `lcacheck.py`, which holds a decode to the LCA file a design was
-  built from, checks the decoder on XACT's test designs alone
-  (`tools/fpga/xact/README.md`), not these.
+  the decoder's tests hold it to XACT's test designs, not these
+  (`../firmware/fpga-toolchain.md`, "The decoder").
 - `crates/smartclock-emu/src/board/fpga/lca.rs` evaluates them.  Its
   tests, one `Bench` an image (`lca/tests.rs`), drive each netlist's
   pins as the image's `tools/fpga/<image>_stimulus.v` drives the
@@ -156,12 +155,13 @@ the Z3816A's board's clocks too (`z3816a_board`):
 
 ### The netlist: decoded at build time, checked in as data
 
-The emulator cannot decode a bitstream at run time: the only decoder is
-the XC3000 viewer, which has no license, so none of its tables can be
-copied into the project (`third_party/NOTICE`; `../firmware/fpga-toolchain.md`, "The decoder"),
-and its JavaScript runs under node or headless Chrome, which neither the
-emulator nor its browser build has.  So the decode happens where it
-already does, in `tools/fpga/`, at the pinned commit, and its result is
+The emulator does not decode a bitstream at run time.  When this was
+decided it could not: the only decoder had no license and ran in node.
+xc3000-decode (`../firmware/fpga-toolchain.md`, "The decoder") is a Rust
+library the emulator could link, in the browser too; it has not been
+made to, since a netlist checked in can be read and diffed, and the
+emulator then needs no table of the part's bits.  So the decode happens
+where it already does, in `tools/fpga/`, at the pinned commit, and its result is
 checked in, as the differential fixture is: `lcanet.py` writes it, and
 `check-lca` regenerates and diffs it in CI.  This reverses "the netlist
 stays generated, in `target/`" (PLAN.md) for the emulator's copy only.
@@ -667,12 +667,9 @@ once for each reset or configuration of the design, is done once.
 
 ## Prerequisites and open questions
 
-- **The decode readout is settled.**  The pipeline pins the viewer to
-  the commit `make check-fpga-decoder` validates against XACT; at
-  upstream pull request #3 (`02c1a56`), `netdump.js` decodes the six
-  designs to the same netlists as at the pin, and the test designs
-  agree with XACT at both (`check-decoder-upstream`;
-  `fpga-toolchain.md`, "The decoder").
+- **The decode readout is settled.**  The decoder is held to XACT's own
+  designs, and XACT builds the six decodes back into their bitstreams
+  (`../firmware/fpga-toolchain.md`, "The decoder").
   A model that executes the decode is only as right as the decode.
 - **Unknown values.**  Icarus starts every net unknown and reads an
   undriven pad as unknown; the evaluator starts Low and reads an

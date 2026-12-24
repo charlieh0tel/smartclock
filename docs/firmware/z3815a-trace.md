@@ -91,12 +91,11 @@ edges, unfiltered.
 `tools/fpga/ref/z3815a.structure`, which lists two "found logic loop in
 module z3815a_fpga", one "through \LD.QY" and one "through \LE.QX": LD/LE,
 the phase detector's flip-flop pair, which clears itself
-(`fpga-toolchain.md`, "Simulation").  There is no unrouted or undriven net.  The "bad mux
-111111" on the top-left clock line is GCLK taken straight to P83's
-output flip-flop, and the "111110" on the left-lower line is ACLK to
-P20's (`fpga-toolchain.md`, "Die-edge clock lines"), as for the Z3816A: both benign, as
-the Z3805A's, and borne out by P83 carrying the internal 1 PPS and P20
-pulsing once per internal 1 PPS, 76 ns before P83, in simulation.
+(`fpga-toolchain.md`, "Simulation").  There is no unrouted or undriven net.  GCLK clocks P83's
+output flip-flop and ACLK P20's, each straight from its buffer
+(`fpga-toolchain.md`, "Die-edge clock lines"), as in the Z3816A: P83
+carries the internal 1 PPS and P20 pulses once per internal 1 PPS, 76 ns
+before P83, in simulation.
 
 `tools/fpga/z3815a_stimulus.v` runs the netlist from
 `tools/fpga/differential.py`'s cases, P7 a 10 MHz clock of its own

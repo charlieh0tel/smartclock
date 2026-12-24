@@ -1867,25 +1867,27 @@ indicators' (docs/emulator.md, "Tracing").
 
 ### The FPGA designs as netlists
 
-`tools/fpga/` decodes the XC3042 bitstreams through the XC3000 viewer
-(<https://github.com/Arisotura/xc3000>), in node or headless Chrome, and
-writes structural Verilog over our own models of the data sheet
-(`docs/firmware/fpga-toolchain.md`, "The tools").  The viewer has no license,
-so it is never copied into the project; the tools load it from the
-clone `tools/fpga/Makefile` makes at the pinned commit
-(`tools/fpga/decoder.mk`); `netdump.js` corrects the viewer's faults.  The netlist
-stays generated, in `target/`, since it needs the viewer to make; the
-emulator's copy, which it cannot make, is checked in and diffed
-(`check-lca`).
+`tools/fpga/` decodes the XC3042 bitstreams with xc3000-decode
+(<https://github.com/charlieh0tel/xc3000-decode>), our own decoder,
+pinned by commit and built by cargo into `target/`
+(`tools/fpga/decoder.mk`), and writes structural Verilog over our own
+models of the data sheet (`docs/firmware/fpga-toolchain.md`, "The
+tools").  The decoder was Arisotura's XC3000 viewer, run in node, with
+its faults corrected here; it has no license, so nothing of it could be
+kept in the project, and a correction could only patch it as it ran.
+Ours is in a repository of its own because it serves any XC3042 design
+and its derivation needs XACT.  Cost: a change to the decoder is two
+commits, one there and a new pin here, and CI builds it, from the
+network, in each job that decodes.  The netlist stays generated, in
+`target/`; the emulator's copy is checked in and diffed (`check-lca`).
 
 The decoder is held to XACT itself, not to what the firmware expects:
-XACT 6.0.1 runs headless in DOSBox-X (`tools/fpga/xact/`), and each
-test design's decode must match the routed LCA XACT built it from.
-Our test designs, their LCAs and bitstreams are committed, so CI checks
-the decoder with no XACT (`make check-fpga-decoder`); XACT and its
-XAPP designs are not.  The SmartClock bitstreams look built with
-MakeBits's tie-down (inferred, `docs/firmware/outputs.md`), which a
-bit-identical rebuild must reproduce.
+its own CI holds it to designs XACT 6.0.1 routed and built.  The test
+designs, the XACT scripts and the notes on both went there with it, and
+the checks against XACT are not repeated here: what this repository
+checks is that the decoder is the pinned commit's and that the six
+decodes give what is committed.  The SmartClock bitstreams look built
+with MakeBits's tie-down (inferred, `docs/firmware/outputs.md`).
 
 Every figure the FPGA docs quote from a simulation is checked:
 `make -f tools/fpga/Makefile check` covers the fast path (sizes, read
@@ -1907,10 +1909,6 @@ and a pull request that breaks them is caught only on `main`.  It checks the doc
 figures alone: the emulator's differential fixture, which the
 emulator's test reads, is `check-differential`'s, so that a change to
 the emulator never touches the docs' check, nor the reverse.
-`check-decoder-upstream` decodes every design again at the viewer's
-upstream pull request #3 and requires the same netlists; it needs the
-network, so it too is run by hand, when `netdump.js` or the pin
-changes.
 
 The illustrated explainer is generated, not hand-written, and not
 committed, like the board atlas: `tools/fpga/explainer.py` takes every

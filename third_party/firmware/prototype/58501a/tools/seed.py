@@ -21,9 +21,11 @@ The evidence is one of
   changed     image_diff's similarity at least THRESHOLD
   lead        at least LEAD: the name is a guess, so it is given
               without its prototype or convention
-  hand        a row of hand.tsv, its note giving the reason
+  hand        a row of hand.tsv, its note giving the reason; a none row
+              there keeps any name off its address
   word, path  the image's own console word or SCPI path names it
   new         no name; an entry row
+A routine under SMALLEST bytes is named only where every image names it so.
 A name goes to one address and an address gets one name, the strongest
 evidence first: then the number of images giving it, then the nearest
 image (BASES' order).  A name at a word's or path's address is dropped
@@ -48,6 +50,7 @@ THRESHOLD = 0.7
 LEAD = 0.5
 # the header whose types the export is given: a type not in it is dropped
 TYPES = FIRMWARE / 'rewritten/z3801a-3543/types/smartclock.h'
+OWN_TYPES = FIRMWARE / 'prototype/58501a/rewritten/types/smartclock_58501a.h'
 REGISTERS = [FIRMWARE / 'include' / name for name in ('mc68331.h', 'mc68681.h')]
 # a routine of fewer bytes than this is too short for its bytes to tell
 # it from another
@@ -55,6 +58,7 @@ SMALLEST = 12
 STRENGTH = {'identical': 3, 'relocated': 3, 'changed': 2, 'lead': 1}
 PROVENANCE = re.compile(r' ?\((?:from the|row added by hand)[^()]*(?:\([^()]*\)[^()]*)*\)')
 SCALARS = {'char', 'uint8_t', 'int8_t', 'int16_t', 'uint16_t', 'int32_t', 'uint32_t', 'float', 'double', 'int', 'void'}
+OWN_NAME = re.compile(r'diag_|scpi_(query|set)_[A-Z]|scpi_(query|set)_common_')
 C_WORDS = {'const', 'unsigned', 'signed', 'struct', 'enum', 'union', 'volatile', 'void', 'char', 'short', 'int',
            'long', 'float', 'double', 'static', 'extern', 'va_list', 'size_t'}
 
@@ -77,7 +81,7 @@ def included(path):
 
 
 def known_types():
-    text = '\n'.join(included(path) for path in [TYPES, *REGISTERS])
+    text = '\n'.join(included(path) for path in [TYPES, *REGISTERS, OWN_TYPES])
     return C_WORDS | set(re.findall(r'\b[a-z_]\w*\b', text))
 
 
@@ -146,10 +150,18 @@ def main(argv):
             candidates[other, name].append((evidence, similarity if status == 'changed' else 1.0, base, address,
                                             module, method, size))
 
+    def short(found):
+        return max(c[6] for c in found) < SMALLEST
+
+    # a routine too short to know by its bytes is named only where every
+    # image puts the same name there
+    for key in [k for k, found in candidates.items() if short(found) and len(found) < len(BASES)]:
+        del candidates[key]
+
     def strength(key):
         found = candidates[key]
         best = max(STRENGTH[c[0]] for c in found)
-        if best == 3 and max(c[6] for c in found) < SMALLEST:
+        if best == 3 and short(found):
             best = 1.5
         return (best, sum(STRENGTH[c[0]] == max(STRENGTH[d[0]] for d in found) for c in found),
                 max(c[1] for c in found), -min(BASES.index(c[2]) for c in found))
@@ -160,6 +172,10 @@ def main(argv):
         if address in hand_at or address in chosen or name in taken:
             continue
         if address in own and own[address][0] != name:
+            continue
+        # a word's or handler's name belongs where the image's own tables
+        # put it, not at code that matches part of another image's
+        if OWN_NAME.match(name) and address not in own:
             continue
         chosen[address] = name
         taken.add(name)

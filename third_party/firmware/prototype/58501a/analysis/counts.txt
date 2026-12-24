@@ -1,0 +1,10 @@
+changed	148
+hand	0
+identical	422
+label	175
+label, type left out	7
+lead	46
+new	95
+path	31
+relocated	414
+word	23

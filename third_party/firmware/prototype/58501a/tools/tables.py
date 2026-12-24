@@ -31,11 +31,11 @@ CHOICES, CHOICE_COUNT = 0x17738, 6
 BLOCK_WORDS = 0x10
 SLOT = 0x80
 NV_RAM, NV_DEFAULTS = 0x1012C8, 0x15E88
-WHAT = {0x1012EA: 'time zone, hours (inferred)', 0x1012CA: 'elevation mask, degrees', 0x1012CE: 'antenna delay',
+WHAT = {0x1012EA: 'time zone, hours; no code uses it', 0x1012CA: 'elevation mask, degrees', 0x1012CE: 'antenna delay',
         0x1012F2: "leap second: the minute's last second", 0x1012EE: 'leap second: its date',
         0x1012DA: 'position: latitude and longitude, mas, and height, cm', 0x1012E6: 'satellites ignored',
         0x1012D2: 'output delay, s', 0x1012F7: 'console: pForth in place of SCPI', 0x1012F8: 'debug messages',
-        0x1012D8: 'position hold', 0x1012D9: 'not identified', 0x1012D6: 'output frequency: 0 100, 1 300, 2 600 Hz',
+        0x1012D8: 'position hold', 0x1012D9: 'no code uses it', 0x1012D6: 'output frequency: 0 100, 1 300, 2 600 Hz',
         0x1012F6: 'leap second pending'}
 
 

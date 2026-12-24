@@ -24,10 +24,10 @@ code	message	reply_length	reply_kind	encoders	decoders
 0x1b	AB	8	2	long_array_get_byte	byte_copy_optional:0x1008c9
 0x1d	AD	9	2	long_array_get_byte long_array_get_byte	byte_copy_optional:0x1008ca byte_copy_optional:0x1008cb
 0x1e	Ba	68	3	long_array_get_byte	oncore_position_message:0x1008ce
-0x1f	Bb	92	3	long_array_get_byte	oncore_position_status_message:0x100911
-0x20	Bc	82	3	long_array_get_byte	oncore_almanac_status_message:0x10098b
+0x1f	Bb	92	3	long_array_get_byte	oncore_visibility_message:0x100911
+0x20	Bc	82	3	long_array_get_byte	oncore_dop_message:0x10098b
 0x25	Bj	8	3	long_array_get_byte	byte_copy_optional:0x100aa8
-0x26	Bk	69	3	long_array_get_byte	oncore_dop_message:0x100ab2
+0x26	Bk	69	3	long_array_get_byte	oncore_extension_message:0x100ab2
 0x27	Ca	9	3		word_copy_14_bits:0x100aaa
 0x2a	Cf	7	2		
 0x2b	Cg	8	3	long_array_get_byte	byte_copy_optional:0x100b5a

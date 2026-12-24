@@ -10,9 +10,7 @@
 0x52e	mutex_owner	platform/os
 0x538	idle_count	platform/os
 0x540	clk_do	services/klok
-0x5f0	leap_event_schedule_gps	services/leap
 0x658	klok_cancel	services/klok
-0x6c0	klok_find	services/klok
 0x708	klok_entry_state	services/klok
 0x770	klok_task_create	services/klok
 0x8d6	clock_set	services/clock
@@ -33,9 +31,6 @@
 0xe66	datetime_add	services/calendar
 0xef8	datetime_subtract	services/calendar
 0xf84	datetime_compare	services/calendar
-0xfca	utc_to_gps	services/calendar
-0x1024	gps_to_utc	services/calendar
-0x107e	leap_opportunity_date	services/leap
 0x113c	exception_hook_reset	platform/os
 0x114a	exception_hook_enable_per_task	platform/os
 0x1156	exception_hook_set_task	platform/os
@@ -55,7 +50,6 @@
 0x138a	m68000_trace	unassigned/exception
 0x13a2	m68000_line_a	unassigned/exception
 0x13ba	m68000_line_f	unassigned/exception
-0x1808	primary_user_66	unassigned/exception
 0x1844	periodic_interrupt_enable	platform/startup
 0x1866	qsm_init	platform/startup
 0x1890	gpt_init	platform/startup
@@ -70,7 +64,6 @@
 0x1af4	random_dither	platform/arithmetic
 0x1bb4	start_nothing	platform/startup
 0x1cec	primary_start	platform/startup
-0x1d3a	pps_interrupt	services/pps
 0x1da0	pps_init	services/pps
 0x1de8	pps_interrupt_stop	services/pps
 0x1e30	pps_wait_time	services/pps
@@ -256,7 +249,6 @@
 0x6410	qspi_hex_dac_test	applications/selftest
 0x64f6	qspi_adc_test	applications/selftest
 0x657e	fpga_load_test	devices/fpga
-0x65c4	qspi_tests_run	applications/selftest
 0x67bc	lamp_test	applications/selftest
 0x6812	supplies_test	applications/selftest
 0x6982	ram_pattern_test_locked	applications/selftest
@@ -452,7 +444,6 @@
 0x8e2c	console_set_halt_hook	applications/console
 0x8e36	console_set_device	applications/console
 0x8e42	console_task_create	unassigned/pforth
-0x8ec2	console_task	unassigned/pforth
 0x8f66	string_device_open	unassigned/device
 0x8f6a	string_device_init	unassigned/device
 0x8f74	string_device_control	unassigned/device
@@ -503,7 +494,6 @@
 0x951c	diag_pll_restart	applications/console
 0x954e	diag_phase_off	applications/console
 0x973c	print_fine_state	applications/console
-0x97d2	diag_pr_pll	applications/console
 0x9a68	diag_log_send	applications/console
 0x9b22	diag_dmessage	applications/console
 0x9b3c	diag_dmes_gpsm	applications/console
@@ -524,8 +514,6 @@
 0xaeca	duartb_baud_from_settings	devices/duartb
 0xaf20	duartb_putc_polled	devices/duartb
 0xaf5a	drtb_puts	devices/duartb
-0xafea	sci_puts	devices/sci
-0xb048	drtb_gets	devices/duartb
 0xb412	drtb_unlock	unassigned/drtb
 0xb42e	drtb_lock	unassigned/drtb
 0xb44a	duart_init	unassigned/device
@@ -533,16 +521,12 @@
 0xb804	drtb_write	unassigned/device
 0xb834	drtb_read	devices/duartb
 0xb854	drtb_putc	devices/duartb
-0xb890	drtb_send_async	devices/duartb
-0xb8d4	console_write	platform/stdio
 0xb902	printf	platform/stdio
-0xb984	console_read	platform/stdio
 0xb99e	scpi_port_open	applications/scpi/port
 0xb9ac	scpi_port_close	applications/scpi/port
 0xb9b8	duartb_settings_done	devices/duartb
 0xb9ca	console_write_polled	devices/duartb
 0xba00	printf_polled	platform/debug
-0xba26	sci_baud_set	unassigned/unknown
 0xbb84	drta_send_message	devices/duarta
 0xbc0e	duarta_rx_pending	devices/duarta
 0xbc24	drta_get_byte	devices/duarta
@@ -704,9 +688,7 @@
 0x14e0c	scpi_prompt	applications/scpi/port
 0x14e40	scpi_session_init	applications/scpi/engine
 0x14e90	scpi_console_read	applications/scpi/port
-0x14ec8	console_port_read	applications/scpi/port
 0x14f40	scpi_input_ended	applications/scpi/port
-0x14f4a	scpi_console_putc	applications/scpi/port
 0x14f7c	scpi_console_write	unassigned/unknown
 0x14f9a	scpi_console_write_loop	applications/scpi/port
 0x14faa	status_byte_set_bits	applications/scpi/port
@@ -719,7 +701,6 @@
 0x150b0	request_and_wait	applications/scpi/requests
 0x1519a	scpi_task_create	applications/scpi/engine
 0x15216	scpi_task_run	applications/scpi/engine
-0x152d2	status_report	services/status
 0x15326	status_report_from	services/status
 0x15588	scpi_set_common_CLS	applications/scpi/handlers/common
 0x15608	scpi_query_common_ESE	applications/scpi/handlers/common
@@ -736,9 +717,6 @@
 0x15c46	scpi_query_SOURce_PTIMe_TIME	applications/scpi/handlers/source_ptime
 0x15ccc	scpi_set_SOURce_ROSCillator_HOLDover_RECovery_INITiate	applications/scpi/handlers/source_roscillator
 0x15dc4	record_checksum	services/records
-0x15f26	lifetime_record_write	services/records
-0x15f96	lifetime_event_run	services/records
-0x15fbe	lifetime_update	services/records
 0x160b6	eeprom_init	devices/eeprom
 0x16154	eeprom_lock	devices/eeprom
 0x16204	eeprom_unlock	devices/eeprom
@@ -767,7 +745,6 @@
 0x16f0e	float_min_of	applications/scpi/validators
 0x16f32	clamp_float_to_step_and_limits	applications/scpi/validators
 0x16f82	clamp_double_to_limits	applications/scpi/validators
-0x1724c	nv_slot_erase	services/nv
 0x17272	clear_nv	services/nv
 0x17284	nv_restore	services/nv
 0x1754a	nv_slot_valid	services/nv
@@ -787,10 +764,6 @@
 0x40100	dac_search_bisect	devices/ti
 0x4017e	dac_search_step	devices/ti
 0x401de	hdac_nudge	devices/ti
-0x40214	counter_load_registers	devices/ti
-0x40246	interpolator_calibrate	devices/ti
-0x40450	interpolator_sample	devices/ti
-0x404b6	counter_calibrate	devices/ti
 0x40542	interpolator_selftest_calibrate	devices/ti
 0x4057c	interpolator_selftest	devices/ti
 0x40596	interpolator_sample_test	devices/ti
@@ -799,8 +772,6 @@
 0x4093c	fpga_read_seconds	devices/fpga
 0x409de	fpga_address_sweep_debug	devices/fpga
 0x40a9a	counter_wait_ready	devices/ti
-0x40b04	fpga_set_bit	devices/fpga
-0x40b6e	fpga_set_field	devices/fpga
 0x40bc4	sync_request	devices/ti
 0x40be4	counter_set_sync	devices/ti
 0x40c5e	fpga_fields_to_registers	devices/fpga
@@ -808,9 +779,6 @@
 0x40d3a	counter_offset_apply	devices/ti
 0x40d66	counter_read_raw	devices/ti
 0x40db6	interpolator_read	devices/ti
-0x40dca	counter_arm	devices/ti
-0x40e4e	counter_read	devices/ti
-0x40fa4	counter_configuration_init	devices/ti
 0x41026	counter_init	devices/ti
 0x41048	counter_selftest	devices/ti
 0x411de	int64_compare	platform/arithmetic
@@ -827,7 +795,6 @@
 0x43048	leds_update	devices/leds
 0x4308e	gps_ack_received	applications/pll/gps_control
 0x43846	gps_command_send	applications/pll/gps_control
-0x44400	running_average_update	applications/gps/oncore
 0x44450	mas_to_dms	applications/gps/receiver
 0x444c6	dms_to_mas	applications/gps/receiver
 0x4452e	format_dms_precise	applications/screen
@@ -842,7 +809,6 @@
 0x45182	gps_debug_status	applications/gps/reports
 0x45332	gps_debug_print	unassigned/unknown
 0x45348	gps_response_reset	applications/gps/oncore
-0x4535a	gps_response_lookup	applications/gps/oncore
 0x453f8	gps_receive	applications/gps/oncore
 0x45bf8	clear_gps_debug	applications/gps/task
 0x4695c	long_array_get	applications/gps/oncore
@@ -851,13 +817,7 @@
 0x469bc	long_array_get_long	applications/gps/oncore
 0x46a2c	long_array_get_long_prefixed	applications/gps/oncore
 0x46a46	byte_copy_optional	applications/gps/oncore
-0x46a62	word_copy_advance	applications/gps/oncore
-0x46a80	bytes_to_long	platform/arithmetic
 0x46acc	oncore_as_height_decode	applications/gps/oncore
-0x46aee	word_copy_14_bits	applications/gps/oncore
-0x46c8a	oncore_position_status_message	applications/gps/oncore
-0x46ca4	oncore_almanac_status_message	applications/gps/oncore
-0x46cbe	oncore_dop_message	applications/gps/oncore
 0x46cd8	oncore_checksum	applications/gps/oncore
 0x47044	gps_message_to_text	applications/gps/oncore
 0x47e3a	psos_config_init	platform/os

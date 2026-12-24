@@ -1,10 +1,18 @@
 /* The 58501A prototype's identification and lifetime records in the
- * EEPROM, 0x15df4 to 0x15f26 and 0x17796 to 0x178b6. */
+ * EEPROM, 0x15df4 to 0x1606a and 0x17796 to 0x178b6. */
 #include "firmware.h"
 
 extern identification_record_58501a eeprom_identification; /* 0x400020 */
 extern uint8_t eeprom_lifetime[0x40];                      /* 0x400040 */
 extern lifetime_state lifetime;
+extern klok_entry* lifetime_event;
+
+enum { EVENT_LIFETIME = 2, SIX_HOURS = 6 << 16, TIME_BITS = 0xffffff };
+
+extern klok_entry* klok_find(int16_t event_class);
+extern int32_t klok_cancel(klok_entry* entry);
+extern klok_entry* clk_do(klok_entry* entry);
+extern void datetime_add(packed_datetime* change, packed_datetime* value);
 
 enum { LIFETIME_BYTES = 0x3e, LIFETIME_FIRST_DATE = 0x07ca0101 };
 
@@ -43,6 +51,51 @@ uint8_t lifetime_load(void) {
     lifetime.count = 0;
   }
   return good;
+}
+
+/* 0x15f26: writes the record where it differs. */
+uint8_t lifetime_record_write(void) {
+  uint8_t record[0x40] __attribute__((aligned(2)));
+  if (*(uint32_t*)(eeprom_lifetime + 6) == lifetime.count &&
+      *(uint32_t*)(eeprom_lifetime + 2) == lifetime.date) {
+    return 1;
+  }
+  memset(record, 0xff, sizeof record);
+  *(uint32_t*)(record + 6) = lifetime.count;
+  *(uint32_t*)(record + 2) = lifetime.date;
+  *(uint16_t*)record = lifetime_checksum(record);
+  return eeprom_write(eeprom_lifetime, record, sizeof record);
+}
+
+/* 0x15f96: the date is the last 1PPS's where the clock is not set, and
+ * 1994-01-01 where it is: the image's test is the wrong way round. */
+void lifetime_event_run(void) {
+  lifetime.date = pps_last.error != 0 ? pps_last.date : LIFETIME_FIRST_DATE;
+  lifetime.count++;
+  lifetime_record_write();
+}
+
+/* 0x15fbe: the clock has been set to a date: it is counted if it is not
+ * the record's, and lifetime_event_run is queued for each six hours from
+ * then, in place of what was queued. */
+void lifetime_update(uint32_t date) {
+  klok_entry event = {.event_class = EVENT_LIFETIME};
+  if (lifetime.date != date) {
+    lifetime.date = date;
+    lifetime.count++;
+    lifetime_record_write();
+  }
+  klok_entry* queued = klok_find(EVENT_LIFETIME);
+  if (queued != 0 && klok_cancel(queued) != 0) {
+    task_dmessage("Error in deleting old lifetime event\r\n");
+  }
+  psos_get_time(&event.date, &event.time, 0);
+  event.time &= TIME_BITS;
+  event.period_time = SIX_HOURS;
+  datetime_add((packed_datetime*)&event.period_time,
+               (packed_datetime*)&event.time);
+  event.function = (spoo_function*)lifetime_event_run;
+  lifetime_event = clk_do(&event);
 }
 
 /* 0x17796 */

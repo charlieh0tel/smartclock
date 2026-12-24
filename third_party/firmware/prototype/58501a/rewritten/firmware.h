@@ -7,7 +7,11 @@
 
 #include "../../../rewritten/z3801a-3543/types/smartclock.h"
 #include "../../../include/mc68331.h"
+#include "../../../include/mc68681.h"
 #include "types/smartclock_58501a.h"
+/* the registers' headers leave it at 1, which would put locals at odd
+ * addresses */
+#pragma pack()
 
 /* A stage's or a step's result. */
 enum { STAGE_RUNNING = 0, STAGE_DONE = 1, STAGE_FAILED = 2 };
@@ -43,14 +47,12 @@ extern gps_task_counts gps_counts;
 extern uint32_t holdover_uncertainty;
 extern uint8_t loop_print;
 extern uint8_t interval_keep_outliers;
-extern uint8_t gps_tracking;
 extern float loop_phase_offset;
-extern oncore_status_fields gps_status;
 extern interval_reading_fields interval;
-extern uint8_t counter_configuration[];
+extern counter_configuration_58501a counter_configuration;
 extern uint8_t fconf_regs[4];
-extern uint8_t interpolator_calibration_state[];
-extern uint8_t counter_configuration_delay;
+extern interpolator_calibration_58501a interpolator_calibration_state;
+extern uint8_t counter_enabled;
 
 extern uint8_t* settings_current;
 extern uint32_t settings_error;
@@ -84,7 +86,8 @@ extern uint32_t loop_messages_received; /* 0x101516 */
 extern uint32_t loop_messages_unknown;  /* 0x10151a: from no sender known */
 extern uint32_t loop_messages_unasked;  /* 0x10151e */
 extern uint32_t loop_messages_failed;   /* 0x101522 */
-extern gps_state gps;
+extern gps_state_58501a gps;
+extern last_second pps_last;
 extern char time_message[20];
 extern uint8_t time_message_length;
 extern int16_t timecode_compare_wraps;
@@ -103,10 +106,9 @@ extern uint32_t trap_never(void);
 extern void fatal_error(const char* message);
 extern uint16_t record_checksum(const void* record, uint16_t length);
 extern void pll_init(void);
-extern void counter_init(void);
+void log_reset_cause(void);
 extern void selftest_print_failures(void);
 extern uint8_t gps_diag_sequence(uint8_t again);
-extern uint8_t fpga_read_seconds(void);
 extern void gps_init_sequence(void);
 extern void gps_command_send(void);
 extern uint8_t leds_update(void);
@@ -129,14 +131,8 @@ extern int debug_printf(const char* format, ...);
 extern void log_write(const char* text);
 extern float float_absolute_on_stack(float value);
 extern float efc_clamp(float efc);
-extern uint8_t interval_next_reading(uint8_t how, float* reading);
-extern void interval_rearm(uint8_t how);
 extern void counter_reset(void);
-extern uint8_t counter_read(interval_reading_fields* reading,
-                            void* configuration);
 extern uint8_t oven_warmed_up(void);
-extern uint8_t coarse(void);
-extern uint8_t fine(void);
 extern uint8_t gps_leap_sequence(int8_t* step);
 extern uint8_t nv_save(void);
 extern void fpga_write(uint8_t reg, uint8_t value);
@@ -149,6 +145,25 @@ uint8_t loop_holdover(uint8_t again);
 uint8_t loop_holdover_recovery(uint8_t again);
 uint8_t loop_powerup(uint8_t again);
 uint8_t loop_powerup_recovery(uint8_t again);
+/* frequency.c */
+uint8_t sync_perform(float interval);
+uint8_t interval_next_reading(uint8_t how, float* reading);
+void interval_rearm(uint8_t how);
+uint8_t coarse(void);
+uint8_t fine(void);
+/* counter.c */
+uint8_t fpga_select_read(uint8_t select);
+uint8_t fpga_read_seconds(void);
+void counter_init(void);
+void counter_calibrate(interval_reading_fields* reading,
+                       counter_configuration_58501a* configuration);
+void counter_arm(interval_reading_fields* reading,
+                 counter_configuration_58501a* configuration);
+void counter_read(interval_reading_fields* reading,
+                  counter_configuration_58501a* configuration);
+/* sequences.c */
+uint8_t gpsx_send(int8_t code, uint8_t query, int32_t* arguments,
+                  uint8_t awaited);
 /* output.c */
 void output_frequency_write(int8_t frequency);
 void output_delay_write(int8_t delay);
@@ -161,9 +176,25 @@ void settings_serve(uint8_t* awaiting_gps);
 /* pllp.c */
 void leap_done_save(void);
 
+/* The status register, with the interrupt mask raised by level's bits;
+ * interrupts_restore puts it back. */
+#define interrupts_raise(level)                      \
+  ({                                                 \
+    uint16_t before_;                                \
+    __asm__ volatile("move.w %%sr,%0\n\tori %1,%%sr" \
+                     : "=d"(before_)                 \
+                     : "i"(level)                    \
+                     : "memory");                    \
+    before_;                                         \
+  })
+
+static inline void interrupts_restore(uint16_t before) {
+  __asm__ volatile("move.w %0,%%sr" : : "d"(before) : "memory");
+}
+
 /* The engine's date and time, its status's first two longs. */
 static inline void clock_set_from_gps(void) {
-  const uint32_t* status = (const uint32_t*)&gps_status;
+  const uint32_t* status = (const uint32_t*)&gps.status;
   clock_set(status[1], oncore_date_pack(status[0]));
 }
 #endif

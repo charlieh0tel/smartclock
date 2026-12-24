@@ -63,9 +63,6 @@ extern uint8_t* gps_response_buffer;
 extern uint8_t gps_receive_state;
 extern int8_t gps_reply_code;
 extern uint16_t gps_reply_length;
-extern uint8_t gps_average_running;
-extern uint32_t gps_average_count;
-extern uint32_t gps_average[6];
 extern uint8_t watchdog_gps;
 extern time_of_day gps_time_now;
 extern oncore_message_58501a oncore_messages[];
@@ -184,7 +181,7 @@ gps_script_step_58501a** gps_script(int8_t code) {
 void gps_console_request(gps_message* message) {
   switch (message->code) {
     case CONSOLE_PRINT_STATUS:
-      gps_print_status(&gps_status);
+      gps_print_status(&gps.status);
       break;
     case CONSOLE_PRINT_VISIBILITY:
       gps_print_visibility();
@@ -202,14 +199,14 @@ void gps_console_request(gps_message* message) {
       gps_print_average();
       break;
     case CONSOLE_AVERAGE:
-      gps_average_running = message->arguments[0] != 0;
+      gps.average_running = message->arguments[0] != 0;
       break;
     case CONSOLE_CLEAR_AVERAGE:
-      gps_average_count = 0;
+      gps.average_count = 0;
       break;
     case CONSOLE_CLEAR_AND_AVERAGE:
-      gps_average_count = 0;
-      gps_average_running = 1;
+      gps.average_count = 0;
+      gps.average_running = 1;
       break;
     default:
       break;
@@ -306,10 +303,10 @@ void gpsm_task(void) {
   gps_request_held.sender = 0;
   gps_receive_state = 0;
   gps_response_buffer = gps_reply_buffer;
-  gps_average_running = 0;
-  gps_average_count = 0;
-  for (int i = 0; i < 6; i++) {
-    gps_average[i] = 0;
+  gps.average_running = 0;
+  gps.average_count = 0;
+  for (int i = 0; i < 3; i++) {
+    gps.average[i] = 0.0;
   }
   for (;;) {
     int requested = 0;

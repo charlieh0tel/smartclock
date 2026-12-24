@@ -69,6 +69,8 @@ TEXT_LIMIT = 400
 # the shim loads into registers, the routine, and what it does after
 FLOAT = 'move.l 4(%sp),%d0; move.l 8(%sp),%d1;'
 DOUBLE = 'move.l 4(%sp),%d0; move.l 8(%sp),%d1; move.l 12(%sp),%a0; move.l 16(%sp),%a1;'
+# a - b as double_subtract_reversed takes it: b in D0:D1, a in A0:A1
+MINUEND_LAST = 'move.l 12(%sp),%d0; move.l 16(%sp),%d1; move.l 4(%sp),%a0; move.l 8(%sp),%a1;'
 ONE = 'move.l 4(%sp),%d0;'
 WIDE = 'move.l 4(%sp),%d0; move.l 8(%sp),%d1;'
 COMPARE_FLOAT = ('eq', 'ne', 'lt', 'le', 'gt', 'ge')
@@ -76,7 +78,7 @@ SHIMS = {
     '__addsf3': (FLOAT, 'float_add', ''), '__subsf3': (FLOAT, 'float_subtract', ''),
     '__mulsf3': (FLOAT, 'float_multiply', ''), '__divsf3': (FLOAT, 'float_divide', ''),
     '__adddf3': (DOUBLE, 'double_add', ''), '__muldf3': (DOUBLE, 'double_multiply', ''),
-    '__divdf3': (DOUBLE, 'double_divide', ''),
+    '__subdf3': (MINUEND_LAST, 'double_subtract_reversed', ''), '__divdf3': (DOUBLE, 'double_divide', ''),
     '__extendsfdf2': (ONE, 'float_to_double', ''), '__truncdfsf2': (WIDE, 'double_to_float', ''),
     '__floatsisf': (ONE, 'integer_to_float', ''), '__floatunsisf': (ONE, 'unsigned_to_float', ''),
     '__floatsidf': (ONE, 'integer_to_double', ''), '__floatunsidf': (ONE, 'unsigned_to_double', ''),
@@ -92,17 +94,27 @@ SHIMS |= {'__%sdf2' % c: (DOUBLE, 'double_compare', 'neg.l %d0;') for c in COMPA
 NATIVE_FAMILIES = ('softfloat',)
 NATIVE = {'float_absolute_on_stack', 'labs', 'boot_memcpy', 'memset', 'strcat', 'strncpy', 'strncmp', 'fabs', 'abs',
           'long_at',
-          'identification_checksum', 'lifetime_checksum'}
+          'load_long', 'load_long_unit_step', 'nv_checksum', 'identification_checksum', 'lifetime_checksum'}
 # what a stopped routine leaves through its pointer arguments, by the
 # argument's place: a count of bytes, 'f' a float, 't' text or 'p' a pointer to
 # text or none
 OUTPUTS = {
     'interval_next_reading': {1: 'f'}, 'debug_sprintf': {0: 't'}, 'sprintf': {0: 't'}, 'psos_get_time': {0: 4, 1: 4, 2: 2},
-    'psos_ident': {1: 4}, 'gps_leap_sequence': {}, 'clamp_float': {1: 'f'}, 'clamp_double': {1: 8},
+    'psos_ident': {1: 4}, 'psos_create_x': {3: 4}, 'psos_io_write': {2: 4}, 'psos_io_read': {2: 4}, 'vsprintf': {0: 't'}, 'gps_leap_sequence': {}, 'clamp_float': {1: 'f'}, 'clamp_double': {1: 8},
     'settings_serve': {0: 1}, 'psos_create': {6: 4}, 'error_queue_clear': {1: 4},
     'error_queue_read': {1: 4, 2: 'p'}, 'mas_to_dms': {1: 2, 2: 1, 3: 'f'}, 'dms_to_mas': {0: 4},
     'log_read': {1: 't', 2: 't'}, 'log_entry_total': {0: 1}, 'status_register_get_enable': {2: 2}, 'status_read_event': {2: 2},
 }
+# routines whose pointer argument's bytes are compared too: its place and
+# its count's
+CONTENTS = {'eeprom_write': (1, 2)}
+# routines whose answer is a pointer past one they are given, by its place:
+# the messages' encoders and decoders
+ADVANCES = dict.fromkeys(('long_array_get_byte', 'long_array_get_word', 'long_array_get_long', 'long_array_get_long_prefixed',
+                          'oncore_sign_magnitude_encode'), 2) | dict.fromkeys(
+    ('byte_copy_optional', 'word_copy_advance', 'bytes_to_long', 'oncore_sign_magnitude_decode', 'oncore_as_height_decode',
+     'word_copy_14_bits', 'oncore_decode_fields', 'oncore_position_message', 'oncore_visibility_message',
+     'oncore_dop_message', 'oncore_extension_message'), 0)
 # the exchanges' cells, given ids of their own, and what a request on each
 # finds: a message drawn alike for both copies
 GPSX, PLLA, PLLC = 0x101FA4, 0x101FA8, 0x101FAC
@@ -130,9 +142,68 @@ def settings_request(draw):
                        draw.choice((1, 1, 1, 0)), draw.choice((0, 1, 1, 2, 5, -1)), draw.choice(FLOATS), draw.choice(SMALL))
 
 
+# the codes gps_reply_matches is given: the commands' own and those that
+# come unasked
+GIVEN_REPLIES = (0, 1, 6, 0x0F, 0x0F, 0x1E, 0x20, 0x21, 0x22, 0x24, 0x25, 0x26, 0x27, 0x2B)
+MESSAGES_USED = (0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 22, 24, 25, 27, 29, 30, 31, 32, 37, 38, 39,
+                 42, 43, 44)
+
+
+def message_code(draw):
+    return draw.randrange(45)
+
+
+def used_message_code(draw):
+    return draw.choice(MESSAGES_USED)
+
+
+def some_float(draw):
+    return struct.pack('>f', draw.choice(FLOATS))
+
+
+def some_double(draw):
+    return struct.pack('>d', draw.choice(FLOATS))
+
+
+def some_integer(draw):
+    return struct.pack('>i', draw.choice((0, 1, -1, 45, 127, 999999)))
+
+
+def interval_reading(draw):
+    return struct.pack('>dBBHB', 1.5, 1, draw.choice((0, 0, 0, 1, 4, 0x1D)), 0, 1)
+
+
+def counter_configuration(draw):
+    return struct.pack('>4sd6Bii', bytes(draw.choice(SMALL) for _ in range(4)), draw.choice((0.0, 0.4000002)),
+                       draw.choice((0, 1, 3, 3)), draw.choice((1, 2)), draw.choice((0, 2, 2)), draw.choice((1, 2)),
+                       draw.choice((1, 2, 3)), 0, draw.choice((0, 1, 2)), draw.choice((0, 12, 25)))
+
+
 # arguments that must be of a kind, by the routine: each a function of the
 # draw giving what the pointer's buffer holds, or a pointer itself
 GIVEN = {
+    'counter_calibrate': (interval_reading, counter_configuration),
+    'counter_arm': (interval_reading, counter_configuration),
+    'counter_read': (interval_reading, counter_configuration),
+    'leap_event_schedule_gps': (None, lambda draw: draw.choice((59, 60, 61))), 'diag_leapsec': (lambda draw: draw.choice((59, 61)),),
+    'nv_slot_erase': (lambda draw: draw.randrange(2),), 'nv_checksum': (lambda draw: draw.choice((0x400080, 0x4000C0)),),
+    'clamp_float': (some_float, None, some_float, some_float), 'clamp_double': (some_double, None, some_double, some_double),
+    'clamp_float_between': (some_float,), 'clamp_float_above': (some_float,), 'clamp_float_below': (some_float,),
+    'clamp_double_between': (some_double,), 'clamp_double_above': (some_double,), 'clamp_double_below': (some_double,),
+    'clamp_to_limits': (some_integer, None, some_integer, some_integer,
+                        lambda draw: struct.pack('>fI', draw.choice((1.0, 1.0, 10.0)), 0x1777C)),
+    'drtb_gets': (None, lambda draw: draw.randrange(2, 9)),
+    'gps_request_build': (message_code, lambda draw: draw.randrange(2)),
+    'gps_response_decode': (used_message_code,),
+    'gps_reply_matches': (used_message_code, lambda draw: b'@@Ag\x0a' + b'z' * 30,
+                          lambda draw: draw.choice((8, 20, 21, 34)), lambda draw: draw.randrange(2),
+                          lambda draw: draw.choice(GIVEN_REPLIES), lambda draw: b'@@Ag' + draw.choice((b'\x0a', b'\x0b')) + b'z' * 30,
+                          lambda draw: draw.choice((8, 20, 21, 34))),
+    'bytes_equal_n': (lambda draw: b'abc', lambda draw: draw.randrange(4), lambda draw: draw.choice((b'abc', b'abd')),
+                      lambda draw: draw.randrange(4)),
+    'gps_response_lookup': (lambda draw: draw.choice(b'ABC'), lambda draw: draw.choice(b'abgjnzBD')),
+    'gps_receive_expect': (lambda draw: draw.choice(b'@\r\n'), lambda draw: draw.choice(b'@\r\n')),
+    'oncore_decode_fields': (None, None, lambda draw: draw.choice((0x47DD4, 0x47DDA, 0x47DE4, 0x47DE6))),
     'gps_leap_sequence': (lambda draw: bytes([draw.randrange(5)]),),
     'gps_script': (lambda draw: draw.choice(GPS_CODES),),
     'gps_request_class': (lambda draw: draw.choice(GPS_CODES),),
@@ -166,6 +237,10 @@ FLOATS = (0.0, 1.0, -1.0, 3e-8, -3e-8, 2e-7, 2.5e-7, -2.5e-7, 9e-7, -9e-7, 2e-6,
 LOOP = 0x10137C
 FLOAT_CELLS = [LOOP + o for o in (0x1E, 0x2E, 0x134, 0x13A, 0x13E, 0x142, 0x146, 0x14A, 0x14E)] + \
               [LOOP + 0x34 + 4 * i for i in range(64)] + [0x1014EE, 0x1012D2]
+# a warm start's copy's checksum, as record_checksum may answer it
+WARM_CHECKSUM = 0x5A
+# a lifetime record's date and count
+LIFETIME = 0x07CA0615_00000008
 PRESETS = {
     # the soft float's status and control, as the reset code sets them
     0x101FE8: ('>H', (0,)), 0x101FEA: ('>H', (0x7C80,)),
@@ -174,10 +249,30 @@ PRESETS = {
     LOOP + 0x0A: ('>I', (0, 44, 45, 46)),
     LOOP + 0x24: ('>H', (0, 9, 10, 11)),
     LOOP + 0x32: ('B', (0, 1, 5, 6, 30, 62, 63)), LOOP + 0x33: ('B', (0, 1, 5, 6, 30, 62, 63)),
+    # coarse's and fine's steps, fine's seconds and their readings failed
+    LOOP + 0x18: ('B', (0, 1, 2, 3, 4, 5)), LOOP + 0x19: ('B', tuple(range(11))),
+    LOOP + 0x1A: ('B', (0, 1, 2, 9, 98, 99, 100)), LOOP + 0x1C: ('>H', (0, 5, 9, 10)),
+    # the counter: enabled, its last reading, its modes and states
+    0x101340: ('B', (1, 1, 1, 0)), 0x10136A: ('>d', (0.0, 5e-8, -5e-8, 1.5e-7, 2e-6, -0.002, 0.5)),
+    0x101372: ('B', (1, 1, 0)), 0x101373: ('B', (0, 0, 0, 5, 0x1D)), 0x101352: ('B', (1, 3, 3, 0)), 0x101353: ('B', (1, 2)),
+    0x101354: ('B', (0, 2, 2)), 0x101355: ('B', (1, 2)), 0x101358: ('>i', (0, 1, 2)), 0x101361: ('B', (0, 1)),
     # the engine's setting up, its survey's count and its leap second
     LOOP + 0x2A: ('B', tuple(range(22))), LOOP + 0x28: ('>h', (0, 5, -1)), 0x100B84: ('>I', (0, 1200, 1201)),
     0x100B88: ('>d', (0.0, 1.5e8, -4.4e8)), 0x100B90: ('>d', (0.0, 1.5e8, -4.4e8)), 0x100B98: ('>d', (0.0, 27023.4)),
     0x1008BC: ('B', (0, 1)), LOOP + 0x26: ('B', (0, 1, 2, 3, 5)), 0x10167A: ('>i', (0, 10, 3, -1)),
+    # channel B: its interrupts, its switch, its selection, its tasks, what it sends
+    0x1017EA: ('B', (0x33, 0xFF, 0x20)), 0x1017E0: ('B', (0, 1)), 0x101A08: ('>H', (0, 0, 2)), 0x101A0A: ('B', (0, 0, 3)), 0x101A10: ('B', (0, 0, 1)),
+    0x101A11: ('B', (0, 0, 1)), 0x101A22: ('>I', (0, 0x77)), 0x101A3A: ('>I', (0, 0x78)), 0x101A4B: ('B', (0, 0, 1)),
+    0x101A4C: ('B', (0, 1)), 0x101A4E: ('>I', (0xB854,)), 0x101A52: ('B', (0, 10, 13)), 0x1018FA: ('>H', (0, 2)),
+    0x1018F6: ('>I', (0x1E80,)), 0x101A00: ('>I', (0x1E80,)), 0x101A04: ('>I', (0x1E80,)),
+    # a warm start's copy, what a reset leaves word of, and the ticks
+    RAM: ('>H', (WARM_CHECKSUM << 8 | 0xFF - WARM_CHECKSUM, WARM_CHECKSUM << 8)), 0x10051E: ('B', (0, 1)), 0x100570: ('B', (0, 0, 1)), 0x10057C: ('>H', (0x0008, 0x800C)), 0x100582: ('>H', (0, 8)),
+    0x101F8A: ('B', (0, 1, 9)), 0x100768: ('>H', (0, 1)), 0x101FE4: ('B', (0, 16)),
+    0x101180: ('>Q', (LIFETIME, LIFETIME + 1)), 0x101786: ('>I', (0xBCAC, 0x1E80)), 0x10178A: ('>I', (0x1000, 0xBCAC)),
+    0x101318: ('B', (0, 1)), 0x101F8C: ('B', (0, 1)), 0x10124E: ('B', (0, 1)),
+    # @@Ba's: position hold, the average, the line printed
+    0x1008B4: ('B', (0, 1)), 0x100B82: ('B', (0, 1)), 0x100E0E: ('>I', (0x100CE8, 0x100CF0)),
+    0x100E54: ('B', tuple(range(10))), **{0x1008F7 + 4 * i: ('B', (0, 0x80, 0x80)) for i in range(5)},
     0x101509: ('B', (0, 1)), 0x101508: ('B', (0, 0, 7)), 0x100AA8: ('B', (0, 1, 2, 3)),
     0x10150C: ('B', (0, 0, 0, 1)), 0x10150D: ('B', (0, 0, 0, 1)),
     0x1014E2: ('>H', (0, 0, 7, 100, 300, 600)),
@@ -384,6 +479,9 @@ class Side:
         if values[1:2] == [DRIFT_FORMAT] and values[4] == b'\0' * 4:
             # the slope, which the image leaves unset
             values[5] = 'unset'
+        if name in CONTENTS:
+            at, count = (pointers[i] for i in CONTENTS[name])
+            values.append(m.peek_bytes(at, min(count, TEXT_LIMIT)))
         self.trace.append((name, *values))
         if self.running == 'pllp_task':
             self.meddle(random.Random('%s/%d/other' % (self.seed, self.calls)))
@@ -406,8 +504,17 @@ class Side:
         answer = draw.choice(SMALL) if draw.random() < 0.9 else draw.getrandbits(32)
         if name in ('gps_receive', 'psos_request_x'):
             answer = draw.choice((0, 0, 7, 0x81))
+        if name == 'record_checksum':
+            answer = draw.choice((WARM_CHECKSUM, 7))
+        if name == 'enter_supervisor':
+            # the status register it had, which root_task puts back
+            answer = 0x2700
+        if name == 'drtb_getc':
+            answer = draw.choice(b'\x08\t\r\n\x0b\x18\x1b abc')
         if name == 'gps_script':
             answer = draw.choice((0x47CD8, 0x47C90, 0x47D5C, 0x47D70, 0x47D50))
+        if name in ADVANCES:
+            answer = pointers[ADVANCES[name]] + 1
         if prototype.split('(')[0].split()[:1] == ['float']:
             answer = struct.unpack('>I', struct.pack('>f', draw.choice(FLOATS)))[0]
         if from_c and result_size(prototype) in (1, 2):
@@ -464,13 +571,21 @@ def fill(draw):
 
 def eeprom_fill(draw):
     """An EEPROM whose identification and lifetime records are good in
-    half the cases."""
+    half the cases, and its settings' slots in some."""
     eeprom = bytearray(draw.choice(SMALL) for _ in range(EEPROM_SIZE))
     eeprom[0x22:0x40] = draw.choice((b'58501A\0' + b'x' * 8, b'text1\0' + b'x' * 9)) + b'12\0' + b'x' * 12
+    if draw.random() < 0.7:
+        eeprom[0x42:0x4A] = LIFETIME.to_bytes(8, 'big')
     if draw.random() < 0.5:
         for start, end in ((0x20, 0x40), (0x40, 0x80)):
             total = sum(eeprom[start + 2:end]) & 0xFF
             eeprom[start:start + 2] = bytes((total, 0xFF - total))
+    for start in (0x80, 0xC0):
+        eeprom[start:start + 2] = draw.choice((b'\x53\x13', b'\x53\x13', b'\xff\x13'))
+        eeprom[start + 4:start + 8] = draw.choice((0, 1, 2, 0xFFFFFFFF)).to_bytes(4, 'big')
+        eeprom[start + 8:start + 16] = draw.choice((b'Fiji_EGE', b'Fiji_EGE', b'Fiji\0\0\0\0'))
+        if draw.random() < 0.8:
+            eeprom[start + 2:start + 4] = (sum(eeprom[start + 8:start + 0x40]) & 0xFFFF).to_bytes(2, 'big')
     return bytes(eeprom)
 
 

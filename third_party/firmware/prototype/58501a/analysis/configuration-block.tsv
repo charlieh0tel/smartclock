@@ -1,6 +1,6 @@
 # tools/tables.py writes this file
 offset	bit	width	setting	ram	minimum	maximum	dump	default
-+0x10	31	-5	time zone, hours (inferred)	0x1012ea	-12	12	0	0
++0x10	31	-5	time zone, hours; no code uses it	0x1012ea	-12	12	0	0
 +0x10	26	7	elevation mask, degrees	0x1012ca	0	89	10	10
 +0x10	19	20	antenna delay	0x1012ce	0	999999	100	0
 +0x14	31	6	leap second: the minute's last second	0x1012f2	59	61	61	60
@@ -13,6 +13,6 @@ offset	bit	width	setting	ram	minimum	maximum	dump	default
 +0x30	31	1	console: pForth in place of SCPI	0x1012f7		1	0	0
 +0x30	30	1	debug messages	0x1012f8		1	0	0
 +0x30	29	1	position hold	0x1012d8		1	1	0
-+0x30	28	1	not identified	0x1012d9		1	1	1
++0x30	28	1	no code uses it	0x1012d9		1	1	1
 +0x30	27	2	output frequency: 0 100, 1 300, 2 600 Hz	0x1012d6		2	2	0
 +0x30	25	1	leap second pending	0x1012f6		1	1	0

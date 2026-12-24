@@ -48,9 +48,11 @@ void status_ntr_restore(int32_t index, int32_t source) {
 /* :STATus:QUEStionable:USER's hook: its condition from nv_settings
  * (0x46dae). */
 void questionable_user_done(void) {
-  status_happening(nv_settings.questionable_user != 0
-                       ? STATUS_USER_REPORTED_SET
-                       : STATUS_USER_REPORTED_CLEARED);
+  if (nv_settings.questionable_user != 0) {
+    status_happening(STATUS_USER_REPORTED_SET);
+  } else {
+    status_happening(STATUS_USER_REPORTED_CLEARED);
+  }
 }
 
 /* Raises a status condition once the status system is ready; entering
@@ -116,11 +118,11 @@ void happening_replay(char* events, status_replay_mode mode, char first,
 static uint16_t status_ready_condition(uint8_t index) {
   uint16_t condition;
 
-  if (status_ready == 0) {
-    return 0;
+  if (status_ready != 0) {
+    status_read_condition(status_object, index, &condition);
+    return condition;
   }
-  status_read_condition(status_object, index, &condition);
-  return condition;
+  return 0;
 }
 
 /* A register's condition word; nothing calls it (0x3ec42). */
@@ -142,11 +144,11 @@ uint16_t status_hardware_condition(void) {
 void status_peek_event(status_model* status, int32_t index, uint16_t* event) {
   const status_register* reg = status->registers[index];
 
-  if (reg->parent_bit == 0) {
+  if (reg->parent_bit != 0) {
+    *event = reg->event;
+  } else {
     *event = status->output->methods->status_byte_get(status->output);
-    return;
   }
-  *event = reg->event;
 }
 
 /* Sets a register's enable or transition filter in the status model of
@@ -202,8 +204,13 @@ uint32_t sci_scpi_status_report(int16_t code) {
  * 3704's reports for SCPI's source, 0, where this image's SCPI is the
  * SCI's, 1. */
 void status_report_from(int16_t code, request_source source) {
-  if (source == REQUEST_SOURCE_SCI || source == REQUEST_SOURCE_STARTUP) {
-    sci_scpi_status_report(code);
+  switch (source) {
+    case REQUEST_SOURCE_SCI:
+    case REQUEST_SOURCE_STARTUP:
+      sci_scpi_status_report(code);
+      break;
+    default:
+      break;
   }
 }
 

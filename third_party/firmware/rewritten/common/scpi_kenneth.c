@@ -29,13 +29,13 @@ int32_t scpi_query_KENneth_PREDicted(void* parameters, void* response,
       kenneth_predicted_get(&predicted->error.value, &resolution, &holdover);
 
   set_interrupt_mask(sr);
-  if (known == 0) {
-    return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
+  if (known != 0) {
+    /* A power of ten, signed (scpi_query_KENneth_PREDicted+0x3e). */
+    predicted->error.resolution = resolution;
+    predicted->holdover = holdover;
+    return 0;
   }
-  /* A power of ten, signed (scpi_query_KENneth_PREDicted+0x3e). */
-  predicted->error.resolution = resolution;
-  predicted->holdover = holdover;
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* :KENneth:PREDicted:DURation: the number, or MAX or MIN, to pllc. */
@@ -72,10 +72,10 @@ int32_t scpi_query_KENneth_PRESent(void* parameters, void* response,
   bool in_holdover = kenneth_present_get(&error->value, &resolution);
 
   set_interrupt_mask(sr);
-  if (in_holdover == 0) {
-    return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
+  if (in_holdover) {
+    /* A power of ten, signed. */
+    error->resolution = resolution;
+    return 0;
   }
-  /* A power of ten, signed. */
-  error->resolution = resolution;
-  return 0;
+  return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
 }

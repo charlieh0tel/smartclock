@@ -50,12 +50,11 @@ int32_t scpi_set_SOURce_PULSe_CONTinuous_STATe(void* parameters, void* response,
 static void scpi_source_pulse_start_set(scpi_numeric_param* param,
                                         scpi_short_parameter* fields,
                                         request_source source) {
-  int32_t* staged = scpi_staged[source];
-
   for (uint8_t field = 0; field < SCPI_SOURCE_PULSE_FIELDS; field++) {
-    staged[field] = fields[field].value;
+    scpi_staged[source][field] = fields[field].value;
   }
-  pllc_request_d(param, SCPI_SOURCE_PULSE_FIELDS - 1, (uint32_t)staged, source);
+  pllc_request_d(param, SCPI_SOURCE_PULSE_FIELDS - 1,
+                 (uint32_t)scpi_staged[source], source);
 }
 
 /* :PULSe:STARt:DATE year, month, day. */

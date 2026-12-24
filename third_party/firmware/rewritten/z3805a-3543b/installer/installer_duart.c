@@ -15,11 +15,9 @@ int32_t installer_gp_port_select(char selection) {
 void installer_duart_output_bits(board_led reset, board_led set) {
   const uint16_t sr = installer_set_interrupt_mask(CPU_IPL_6_UNSHIFTED);
 
-  duart.stop_ropbc =
-      (reset | installer_duart_shadow.output_reset) & DUART_OP_BITS;
-  installer_duart_shadow.output_reset =
-      (reset & DUART_OP_BITS | installer_duart_shadow.output_reset) &
-      ~(set & DUART_OP_BITS);
+  installer_duart_shadow.output_reset |= reset & DUART_OP_BITS;
+  duart.stop_ropbc = installer_duart_shadow.output_reset & DUART_OP_BITS;
+  installer_duart_shadow.output_reset &= ~(set & DUART_OP_BITS);
   duart.start_sopbc = ~installer_duart_shadow.output_reset & DUART_OP_BITS;
   installer_set_interrupt_mask(sr);
 }

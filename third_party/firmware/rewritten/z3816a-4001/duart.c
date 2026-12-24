@@ -108,19 +108,15 @@ void duart_counter_test(void) {
   }
 }
 
-/* Whether the interrupt vector register holds a value written to it. */
-static bool duart_ivr_holds(uint8_t value) {
-  duart.ivr = value;
-  return duart.ivr == value;
-}
-
 /* Tests the interrupt vector register with two patterns, then sets the
  * vector. */
 static void duart_ivr_test(void) {
-  if (!duart_ivr_holds(DUART_IVR_PATTERN_1)) {
+  duart.ivr = DUART_IVR_PATTERN_1;
+  if (duart.ivr != DUART_IVR_PATTERN_1) {
     selftest.uart |= SELFTEST_UART_REGISTER;
   }
-  if (!duart_ivr_holds(DUART_IVR_PATTERN_2)) {
+  duart.ivr = DUART_IVR_PATTERN_2;
+  if (duart.ivr != DUART_IVR_PATTERN_2) {
     selftest.uart |= SELFTEST_UART_REGISTER;
   }
   duart.ivr = DUART_IVR_VECTOR;

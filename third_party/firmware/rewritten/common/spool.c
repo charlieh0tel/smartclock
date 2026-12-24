@@ -66,8 +66,7 @@ int32_t deferred_vprintf(char* format, void* arguments) {
   /* with preemption off, empties the text once it has all been printed */
   psos_mode(PSOS_MODE_NO_PREEMPTION, PSOS_MODE_NO_PREEMPTION, 0);
   if (deferred_start >= deferred_end) {
-    deferred_end = 0;
-    deferred_start = 0;
+    deferred_start = deferred_end = 0;
   }
   psos_mode(~(uint32_t)PSOS_MODE_NO_PREEMPTION, PSOS_MODE_NO_PREEMPTION, 0);
   if (deferred_end < DEFERRED_LAST_START) {

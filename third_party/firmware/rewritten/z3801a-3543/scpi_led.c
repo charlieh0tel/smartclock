@@ -20,27 +20,21 @@ int32_t scpi_set_LED_ALARm_USER(void* parameters, void* response,
 /* :LED:ALARm:USER?: led_alarm, as :LED:ALARm? gives it (0x2c88a). */
 int32_t scpi_query_LED_ALARm_USER(void* parameters, void* response,
                                   scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(led_alarm);
+  *(int16_t*)response = return_byte(led_alarm);
   return 0;
 }
 
 /* :LED:GPSLock?, "Queries Lock LED", the loop's (0x2c8ee). */
 int32_t scpi_query_LED_GPSLock(void* parameters, void* response,
                                scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(pll.led_gps_lock);
+  *(int16_t*)response = return_byte(pll.led_gps_lock);
   return 0;
 }
 
 /* :LED:HOLDover?, "Queries Holdover LED", the loop's (0x2c908). */
 int32_t scpi_query_LED_HOLDover(void* parameters, void* response,
                                 scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(pll.led_holdover);
+  *(int16_t*)response = return_byte(pll.led_holdover);
   return 0;
 }
 
@@ -48,8 +42,6 @@ int32_t scpi_query_LED_HOLDover(void* parameters, void* response,
  * (0x2c922). */
 int32_t scpi_query_LED_TMHValid(void* parameters, void* response,
                                 scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(pll.led_tmh_valid);
+  *(int16_t*)response = return_byte(pll.led_tmh_valid);
   return 0;
 }

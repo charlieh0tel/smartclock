@@ -310,12 +310,12 @@ int32_t scpi_set_DIAGnostic_STATus_ERRor(void* parameters, void* response,
                                          scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
-  if (given->value < STATUS_PARAMETER_NOT_ALLOWED ||
-      given->value > STATUS_INPUT_OVERRUN) {
+  if (given->value > STATUS_NO_CONDITION &&
+      given->value <= STATUS_INPUT_OVERRUN) {
+    status_report_from(given->value, scpi_input_source(call->input));
+  } else {
     status_report_from(STATUS_DATA_OUT_OF_RANGE,
                        scpi_input_source(call->input));
-  } else {
-    status_report_from(given->value, scpi_input_source(call->input));
   }
   return 0;
 }

@@ -94,9 +94,7 @@ int32_t scpi_query_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold(
 /* :DIAGnostic:GPSystem:UTC? (0x2a02e). */
 int32_t scpi_query_DIAGnostic_GPSystem_UTC(void* parameters, void* response,
                                            scpi_call* call) {
-  int16_t* utc = response;
-
-  *utc = (int8_t)nv_settings.gps_utc;
+  *(int16_t*)response = (int8_t)nv_settings.gps_utc;
   return 0;
 }
 
@@ -184,9 +182,7 @@ int32_t scpi_set_DIAGnostic_ME(void* parameters, void* response,
 /* :DIAGnostic:ME?: 0 (0x2a6de). */
 int32_t scpi_query_DIAGnostic_ME(void* parameters, void* response,
                                  scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(0);
+  *(int16_t*)response = return_byte(0);
   return 0;
 }
 
@@ -256,9 +252,7 @@ int32_t scpi_query_DIAGnostic_QUERy_RESPonse(void* parameters, void* response,
 /* :DIAGnostic:SER1:RESTricted? (0x2a890). */
 int32_t scpi_query_DIAGnostic_SER1_RESTricted(void* parameters, void* response,
                                               scpi_call* call) {
-  int16_t* restricted = response;
-
-  *restricted = return_byte(nv_settings.serial_restricted);
+  *(int16_t*)response = return_byte(nv_settings.serial_restricted);
   return 0;
 }
 
@@ -269,12 +263,12 @@ int32_t scpi_set_DIAGnostic_STATus_HAPPening(void* parameters, void* response,
                                              scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
-  if (given->value < 0 ||
-      given->value > STATUS_USER_REPORTED_CLEARED - STATUS_INPUT_OVERRUN) {
+  if (given->value >= 0 &&
+      given->value <= STATUS_USER_REPORTED_CLEARED - STATUS_INPUT_OVERRUN) {
+    status_happening(STATUS_INPUT_OVERRUN + given->value);
+  } else {
     status_report_from(STATUS_DATA_OUT_OF_RANGE,
                        scpi_input_source(call->input));
-  } else {
-    status_happening(STATUS_INPUT_OVERRUN + given->value);
   }
   return 0;
 }
@@ -282,18 +276,14 @@ int32_t scpi_set_DIAGnostic_STATus_HAPPening(void* parameters, void* response,
 /* :DIAGnostic:SYSTem:DOUTput? (0x2aa8e). */
 int32_t scpi_query_DIAGnostic_SYSTem_DOUTput(void* parameters, void* response,
                                              scpi_call* call) {
-  int16_t* enabled = response;
-
-  *enabled = (int8_t)nv_settings.debug_output;
+  *(int16_t*)response = (int8_t)nv_settings.debug_output;
   return 0;
 }
 
 /* :DIAGnostic:SYSTem:PSTartup? (0x2aad0). */
 int32_t scpi_query_DIAGnostic_SYSTem_PSTartup(void* parameters, void* response,
                                               scpi_call* call) {
-  int16_t* enabled = response;
-
-  *enabled = (int8_t)nv_settings.pforth_at_startup;
+  *(int16_t*)response = (int8_t)nv_settings.pforth_at_startup;
   return 0;
 }
 

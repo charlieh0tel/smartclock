@@ -54,9 +54,7 @@ typedef struct scpi_diagnostic_ptest_state {
 /* :DIAGnostic:GPSystem:UTC? (0x2bf74). */
 int32_t scpi_query_DIAGnostic_GPSystem_UTC(void* parameters, void* response,
                                            scpi_call* call) {
-  int16_t* utc = response;
-
-  *utc = (int8_t)nv_settings.gps_utc;
+  *(int16_t*)response = (int8_t)nv_settings.gps_utc;
   return 0;
 }
 
@@ -89,27 +87,21 @@ int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_RELative(void* parameters,
 /* :DIAGnostic:SER1:RESTricted? (0x2c9aa). */
 int32_t scpi_query_DIAGnostic_SER1_RESTricted(void* parameters, void* response,
                                               scpi_call* call) {
-  int16_t* restricted = response;
-
-  *restricted = return_byte(nv_settings.serial_restricted);
+  *(int16_t*)response = return_byte(nv_settings.serial_restricted);
   return 0;
 }
 
 /* :DIAGnostic:SYSTem:DOUTput? (0x2d1d2). */
 int32_t scpi_query_DIAGnostic_SYSTem_DOUTput(void* parameters, void* response,
                                              scpi_call* call) {
-  int16_t* enabled = response;
-
-  *enabled = (int8_t)nv_settings.debug_output;
+  *(int16_t*)response = (int8_t)nv_settings.debug_output;
   return 0;
 }
 
 /* :DIAGnostic:SYSTem:PSTartup? (0x2d214). */
 int32_t scpi_query_DIAGnostic_SYSTem_PSTartup(void* parameters, void* response,
                                               scpi_call* call) {
-  int16_t* enabled = response;
-
-  *enabled = (int8_t)nv_settings.pforth_at_startup;
+  *(int16_t*)response = (int8_t)nv_settings.pforth_at_startup;
   return 0;
 }
 
@@ -146,9 +138,7 @@ int32_t scpi_query_DIAGnostic_GPSystem_ACURrent(void* parameters,
 int32_t scpi_query_DIAGnostic_GPSystem_ACURrent_ALARm(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
-  int16_t* alarm = response;
-
-  *alarm = return_byte(nv_settings.antenna_current_alarm);
+  *(int16_t*)response = return_byte(nv_settings.antenna_current_alarm);
   return 0;
 }
 
@@ -156,9 +146,7 @@ int32_t scpi_query_DIAGnostic_GPSystem_ACURrent_ALARm(void* parameters,
 int32_t scpi_query_DIAGnostic_GPSystem_TRACking_LOG(void* parameters,
                                                     void* response,
                                                     scpi_call* call) {
-  int16_t* enabled = response;
-
-  *enabled = return_byte(nv_settings.tracking_log);
+  *(int16_t*)response = return_byte(nv_settings.tracking_log);
   return 0;
 }
 
@@ -210,9 +198,7 @@ int32_t scpi_set_DIAGnostic_TMODe_STATe(void* parameters, void* response,
 /* :DIAGnostic:TMODe:STATe? (0x2d4a8). */
 int32_t scpi_query_DIAGnostic_TMODe_STATe(void* parameters, void* response,
                                           scpi_call* call) {
-  uint16_t* state = response;
-
-  *state = diag_tmode_state;
+  *(uint16_t*)response = diag_tmode_state;
   return 0;
 }
 
@@ -354,9 +340,7 @@ int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_DURation(void* parameters,
 /* :DIAGnostic:LOG:WRAP?, sign-extended (0x2c674). */
 int32_t scpi_query_DIAGnostic_LOG_WRAP(void* parameters, void* response,
                                        scpi_call* call) {
-  int16_t* wrap = response;
-
-  *wrap = (int8_t)nv_settings.log_wrap;
+  *(int16_t*)response = (int8_t)nv_settings.log_wrap;
   return 0;
 }
 
@@ -375,9 +359,7 @@ int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_BSLOPe(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_MODE(void* parameters,
                                                      void* response,
                                                      scpi_call* call) {
-  int16_t* mode = response;
-
-  *mode = (int8_t)scpi_value_DIAGnostic_ROSCillator_PTESt_MODE;
+  *(int16_t*)response = (int8_t)scpi_value_DIAGnostic_ROSCillator_PTESt_MODE;
   return 0;
 }
 
@@ -500,9 +482,7 @@ int32_t scpi_set_DIAGnostic_TCODe_ASCii(void* parameters, void* response,
 /* :DIAGnostic:TCODe:ASCii? (0x2d244). */
 int32_t scpi_query_DIAGnostic_TCODe_ASCii(void* parameters, void* response,
                                           scpi_call* call) {
-  uint16_t* ascii = response;
-
-  *ascii = es_ascii;
+  *(uint16_t*)response = es_ascii;
   return 0;
 }
 
@@ -595,12 +575,12 @@ int32_t scpi_set_DIAGnostic_STATus_HAPPening(void* parameters, void* response,
                                              scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
-  if (given->value < 0 ||
-      given->value > STATUS_LAST_CONDITION - STATUS_INPUT_OVERRUN) {
+  if (given->value >= 0 &&
+      given->value <= STATUS_LAST_CONDITION - STATUS_INPUT_OVERRUN) {
+    status_happening(STATUS_INPUT_OVERRUN + given->value);
+  } else {
     status_report_from(STATUS_DATA_OUT_OF_RANGE,
                        scpi_input_source(call->input));
-  } else {
-    status_happening(STATUS_INPUT_OVERRUN + given->value);
   }
   return 0;
 }

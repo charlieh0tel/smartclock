@@ -436,11 +436,11 @@ void diag_es_ascii(int32_t on) { es_ascii = on != 0; }
 
 /* The word fp_u: a float product that underflows, printed. */
 void diag_fp_u(void) {
-  static const float A = 1e-20f;
-  static const float B = 2e-20f;
+  const float a = 1e-20f;
+  const float b = 2e-20f;
 
-  printf("%.1f * %.1f = %.1f\r\n", float_to_double(A), float_to_double(B),
-         float_to_double(float_multiply(A, B)));
+  printf("%.1f * %.1f = %.1f\r\n", float_to_double(a), float_to_double(b),
+         float_to_double(float_multiply(a, b)));
 }
 
 /* Appends fine's state, named, to a PLL state. */

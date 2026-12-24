@@ -2929,12 +2929,19 @@ SATELLITE_VIEW_STATES_Z3805A_1_01_03 = States(
     ),
     cases=200,
 )
+# finish_scpi_cmd in the images that pass a numeric's done hook the
+# request's index and source (0x48082 in the 58503B 1.01.04, 0x4832a in
+# the Z3817A 3752, 0x439bc in the Z3805A 1.01.03): the save that
+# :DIAG:TOFFset's hook, time_offset_done, passes them on to, recorded in
+# its place (time_offset_finish_cases).
+FINISH_STATES = {"finish_scpi_cmd": States(hooks=(Hook("calibration_block_save_reported", results=(1,)),))}
 IMAGE_STATES = {
     "58503a-3704": LOG_EVENT_BY_CODE_STATES,
     "z3816a-4001": LOG_EVENT_BY_CODE_STATES,
     "58503b-1.01.04": {
         **LOG_EVENT_BY_CODE_STATES,
         **OSCILLATOR_TYPE_DONE_STATES,
+        **FINISH_STATES,
         "enter_holdover": ENTER_HOLDOVER_STATES_58503B,
     },
     "z3801a-3543": {
@@ -3010,6 +3017,7 @@ IMAGE_STATES = {
     # readers', from each stage, the Z3815A's (PLLP_STAGE_STATES_UNSWITCHED).
     "z3817a-3752": {
         **Z3817A_3752_LOOP_STATES,
+        **FINISH_STATES,
         "pllp_task": PLLP_TASK_STATES_Z3817A_3752,
         **{name: PLLP_STAGE_STATES_UNSWITCHED for name in PLLP_STAGE_READERS},
         **OSCILLATOR_TYPE_DONE_STATES,
@@ -3048,6 +3056,7 @@ IMAGE_STATES = {
     # target and values the Z3815A's (Z3815A_LOOP_STATES).
     "z3805a-1.01.03": {
         **Z3805A_1_01_03_LOOP_STATES,
+        **FINISH_STATES,
         # The carried leap status filter, on gps.engine_low with its bit
         # 5 (GPS_ENGINE_LEAP_STATUS) clear and set, alone and among the
         # rest.
@@ -4519,6 +4528,16 @@ COARSE_CASES_Z3815A = [{**case, PRESETS: {**case[PRESETS], "DAT_0010218b": 0}} f
 # The Z3817A 3752's test 10 runs its table's entry 9 (0x28aae).
 SELFTEST_TEST_GPS = 10
 SELFTEST_GPS_CASES = [{0: SELFTEST_TEST_GPS, PRESETS: {"selftest.gps": result}} for result in (0x10001, 0x20001)]
+def time_offset_finish_cases(descriptor: int) -> list[dict]:
+    """finish_scpi_cmd's cases on :DIAG:TOFFset's request, its
+    descriptor's address in the image, from two sources; not SCPI's, 0,
+    which the frame of a call passing nothing may hold
+    (FINISH_STATES)."""
+    return [
+        {PRESETS: {"pll_scpi_param": descriptor, "pll_scpi_index": 0, "pll_scpi_source": source}} for source in (1, 2)
+    ]
+
+
 IMAGE_GIVEN_CASES = {
     "z3815a-4010": {
         **{name: STRTOL_CASES_Z3815A for name in ("strtol", "strtoul", "installer_strtol")},
@@ -4637,6 +4656,7 @@ IMAGE_GIVEN_CASES = {
         "installer_console_port_read": NOT_GIVEN["installer_console_port_read"],
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_Z3817A),
         "selftest_run": SELFTEST_GPS_CASES,
+        "finish_scpi_cmd": time_offset_finish_cases(0x44CDA),
         "log_event": LOG_EVENT_CASES,
         "holdover": HOLDOVER_CASES_UNSWITCHED,
     },
@@ -4668,6 +4688,7 @@ IMAGE_GIVEN_CASES = {
         **validator_cases(0x424FA, 0x43166, 0x4315E),
         "gps_request_build": gps_request_build_cases(GPS_MESSAGES_58503B),
         "selftest_run": SELFTEST_GPS_CASES,
+        "finish_scpi_cmd": time_offset_finish_cases(0x441AA),
         "log_event": LOG_EVENT_CASES,
         "monitor_query_next": MONITOR_QUERY_CASES_58503B,
         **oven_warm_cases(ADC_OVEN, OVEN_WARM_58503B, OVEN_STEP),
@@ -4688,6 +4709,7 @@ IMAGE_GIVEN_CASES = {
         **validator_cases(0x34174, 0x34DA4, 0x34D9C),
         "gps_request_build": GPS_REQUEST_BUILD_CASES_Z3805A_1_01_03,
         "selftest_run": SELFTEST_GPS_CASES,
+        "finish_scpi_cmd": time_offset_finish_cases(0x35EB0),
         "log_event": LOG_EVENT_CASES,
         "holdover": HOLDOVER_CASES_UNSWITCHED,
     },

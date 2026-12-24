@@ -66,8 +66,8 @@ void temporary_hold_clear(void) {
 /* :DIAG:TOFFset's done hook: clears the temporary-mode hold cause and
  * saves the calibration block (0x4aa52).  It passes
  * calibration_block_save_reported the low bytes of its own two stack
- * arguments, sign-extended, which finish_scpi_cmd does not push for a
- * numeric done hook: what its frame holds there. */
+ * arguments, sign-extended: the request's index and source, which
+ * finish_scpi_cmd passes a numeric done hook. */
 void time_offset_done(void) {
   const int8_t index = (int8_t)CPU_CALLERS_STACK_LONG(0);
   const int8_t source = (int8_t)CPU_CALLERS_STACK_LONG(1);
@@ -411,9 +411,9 @@ void selftest_request(int32_t index, int32_t source) {
 typedef void pllc_changed_hook(uint32_t caller_d3, int32_t index,
                                int32_t source);
 
-typedef void pllc_setting_done_hook(int32_t index, int32_t source);
-
-typedef void pllc_numeric_done_hook(void);
+/* A done hook, a numeric's as a setting's here, where the Z3815A 4010's
+ * numeric one is passed nothing (0x48082 to 0x48098). */
+typedef void pllc_done_hook(int32_t index, int32_t source);
 
 /* 1 when the request goes to the GPS before it is stored; a
  * :DOUGlas:STATe 0 from 0 instead logs position hold (0x47c40). */
@@ -565,15 +565,16 @@ void finish_scpi_cmd(void) {
         ((pllc_changed_hook*)numeric->changed)(
             caller_d3, (int8_t)pll_scpi_index, (int8_t)pll_scpi_source);
       }
-      ((pllc_numeric_done_hook*)pllc_current()->numeric.done)();
+      ((pllc_done_hook*)pllc_current()->numeric.done)((int8_t)pll_scpi_index,
+                                                      (int8_t)pll_scpi_source);
       break;
     }
     case SCPI_PARAM_SETTING:
       param->setting.value[index] = pll_scpi_setting;
       ((pllc_changed_hook*)param->setting.changed)(
           caller_d3, (int8_t)pll_scpi_index, (int8_t)pll_scpi_source);
-      ((pllc_setting_done_hook*)param->setting.done)((int8_t)pll_scpi_index,
-                                                     (int8_t)pll_scpi_source);
+      ((pllc_done_hook*)param->setting.done)((int8_t)pll_scpi_index,
+                                             (int8_t)pll_scpi_source);
       break;
     case SCPI_PARAM_ACTION:
     case SCPI_PARAM_DOUBLE:

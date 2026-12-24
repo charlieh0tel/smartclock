@@ -692,27 +692,22 @@ def arguments_for(draw, entry, prototype):
     return bytes(original), bytes(gcc), buffers
 
 
-def main(argv):
-    verbose = '-v' in argv
-    wanted = [a for a in argv if a != '-v']
-    addresses, prototypes = names()
-    by_address = sidecar()
-    for name, address in addresses.items():
-        if address in by_address and name in prototypes:
-            by_address[address]['name'] = name
-    for name in prototypes:
-        # one hand.tsv names that the export does not have yet
-        by_address.setdefault(addresses[name], {'name': name})
-    with tempfile.TemporaryDirectory() as scratch:
-        code, functions = build(pathlib.Path(scratch), addresses)
-    image = IMAGE.read_bytes()
-    ours = Side(image, code, functions, addresses, by_address, True)
-    theirs = Side(image, code, functions, addresses, by_address, False)
-    starts = sorted(by_address)
-    outcomes = collections.Counter()
-    for name in sorted((n for n in functions if n in addresses and (not wanted or n in wanted)), key=addresses.get):
-        address = addresses[name]
-        entry = by_address.get(address, {})
+class Checker:
+    """What checks a routine: the image's copy and the C's, side by side."""
+
+    def __init__(self, code, functions, addresses, prototypes, by_address):
+        self.functions, self.addresses, self.prototypes, self.by_address = functions, addresses, prototypes, by_address
+        self.starts = sorted(by_address)
+        image = IMAGE.read_bytes()
+        self.ours = Side(image, code, functions, addresses, by_address, True)
+        self.theirs = Side(image, code, functions, addresses, by_address, False)
+
+    def check(self, name):
+        """Whether a routine's two copies agree over its cases, and the
+        lines that say so: its outcome, and the instructions not reached."""
+        ours, theirs, prototypes = self.ours, self.theirs, self.prototypes
+        address = self.addresses[name]
+        entry = self.by_address.get(address, {})
         theirs.m.clear_coverage(theirs.coverage)
         failure, runs = None, collections.Counter()
         for case in range(CASES):
@@ -726,7 +721,7 @@ def main(argv):
                 ram[at - RAM:at - RAM + len(data)] = data
             ram = bytes(ram)
             a = theirs.run(address, prototypes, seed, ram, eeprom, original)
-            b = ours.run(functions[name], prototypes, seed, ram, eeprom, gcc)
+            b = ours.run(self.functions[name], prototypes, seed, ram, eeprom, gcc)
             runs[a.split()[0]] += 1
             # of a routine with no prototype no result is known
             size = result_size(prototypes[name]) if prototypes.get(name) else 0
@@ -748,16 +743,36 @@ def main(argv):
                     failure = 'case %d: result: image 0x%x, C 0x%x' % (case, x, y)
             if failure:
                 break
-        end = starts[starts.index(address) + 1] if address in starts and starts.index(address) + 1 < len(starts) else address
+        end = next((at for at in self.starts if at > address), address) if address in self.by_address else address
         body = instructions(address, end)
         reached = theirs.m.coverage(theirs.coverage) & body
-        outcomes['differ' if failure else 'agree'] += 1
-        left = sorted(body - reached)
-        print('%-8s 0x%05x %-32s %4d of %4d instructions reached%s%s' % (
+        lines = ['%-8s 0x%05x %-32s %4d of %4d instructions reached%s%s' % (
             'DIFFERS' if failure else 'agrees', address, name, len(reached), len(body),
-            '' if set(runs) == {'returned'} else ' ' + str(dict(runs)), '\n    ' + failure if failure else ''), flush=True)
-        if verbose and left:
-            print('    not reached:', ' '.join('%x' % a for a in left))
+            '' if set(runs) == {'returned'} else ' ' + str(dict(runs)), '\n    ' + failure if failure else '')]
+        if left := sorted(body - reached):
+            lines.append('    not reached: ' + ' '.join('%x' % a for a in left))
+        return failure is None, lines
+
+
+def main(argv):
+    verbose = '-v' in argv
+    wanted = [a for a in argv if a != '-v']
+    addresses, prototypes = names()
+    by_address = sidecar()
+    for name, address in addresses.items():
+        if address in by_address and name in prototypes:
+            by_address[address]['name'] = name
+    for name in prototypes:
+        # one hand.tsv names that the export does not have yet
+        by_address.setdefault(addresses[name], {'name': name})
+    with tempfile.TemporaryDirectory() as scratch:
+        code, functions = build(pathlib.Path(scratch), addresses)
+    checker = Checker(code, functions, addresses, prototypes, by_address)
+    routines = sorted((n for n in functions if n in addresses and (not wanted or n in wanted)), key=addresses.get)
+    outcomes = collections.Counter()
+    for agrees, lines in map(checker.check, routines):
+        outcomes['agree' if agrees else 'differ'] += 1
+        print('\n'.join(lines if verbose else lines[:1]), flush=True)
     print('%d agree, %d differ' % (outcomes['agree'], outcomes['differ']))
     return 1 if outcomes['differ'] else 0
 

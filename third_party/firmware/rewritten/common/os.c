@@ -421,18 +421,17 @@ void list_push(klok_entry** list, klok_entry* entry) {
 int32_t list_unlink(klok_entry** list, klok_entry* entry) {
   static const int32_t NOT_LISTED = -2;
   klok_entry** link = list;
+  int32_t result = NOT_LISTED;
 
-  while (true) {
-    if (*link == NULL) {
-      return NOT_LISTED;
-    }
+  while (*link != NULL) {
     if (*link == entry) {
+      *link = entry->next;
+      result = 0;
       break;
     }
     link = &(*link)->next;
   }
-  *link = entry->next;
-  return 0;
+  return result;
 }
 
 /* A segment of a size, from service 8; on an error whatever its local
@@ -635,17 +634,17 @@ void* region_segment_containing(void* task, uint32_t address) {
 
 /* A task's place on the ready queue from 0, or -1 when it is not on it. */
 int32_t ready_queue_position(uint32_t* record) {
-  psos_task* task = os_kernel_data()->ready;
   int32_t position = 0;
+  psos_task* task = os_kernel_data()->ready;
 
   while (task != NULL && task != (psos_task*)record) {
     position++;
     task = task->next;
   }
-  if (task == NULL) {
-    return -1;
+  if (task != NULL) {
+    return position;
   }
-  return position;
+  return -1;
 }
 
 /* The ticks until a paused task's delay ends, the delay list's ticks up
@@ -989,5 +988,8 @@ void sleep_seconds(float seconds) {
   uint32_t ticks =
       float_to_unsigned(float_multiply(seconds, OS_TICKS_PER_SECOND));
 
-  psos_pause(ticks == 0 ? 1 : ticks);
+  if (ticks == 0) {
+    ticks = 1;
+  }
+  psos_pause(ticks);
 }

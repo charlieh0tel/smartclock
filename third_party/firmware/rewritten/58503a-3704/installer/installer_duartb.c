@@ -238,11 +238,12 @@ void installer_duartb_baud_from_settings(void) {
     case SERIAL_BAUD_9600:
       clock = DUART_CSR_9600;
       break;
+    case SERIAL_BAUD_19200:
     default:
       clock = DUART_CSR_19200;
       break;
   }
-  clock |= clock << DUART_CSR_CLOCK_BITS;
+  clock += clock << DUART_CSR_CLOCK_BITS;
   installer_duart_shadow.csrb = clock;
   duart.b.sr_csr = clock;
   installer_duartb_applied.baud = installer_duartb_settings.baud;

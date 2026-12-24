@@ -41,23 +41,23 @@ int32_t scpi_query_SOURce_PULSe_CONTinuous_STATe(void* parameters,
 
 /* The start's date or time as response items, each long truncated to a
  * short. */
-static void scpi_source_pulse_start_get(const int32_t* start,
-                                        scpi_short_item* items) {
-  for (uint8_t field = 0; field < SCPI_SOURCE_PULSE_FIELDS; field++) {
-    items[field].value = (int16_t)start[field];
-  }
+static void scpi_source_pulse_start_get(scpi_short_item* items,
+                                        const int32_t* start) {
+  items[0].value = (int16_t)start[0];
+  items[1].value = (int16_t)start[1];
+  items[2].value = (int16_t)start[2];
 }
 
 /* :PULSe:STARt:DATE? (0x3d612). */
 int32_t scpi_query_SOURce_PULSe_STARt_DATE(void* parameters, void* response,
                                            scpi_call* call) {
-  scpi_source_pulse_start_get(nv_settings.pulse_start_date, response);
+  scpi_source_pulse_start_get(response, nv_settings.pulse_start_date);
   return 0;
 }
 
 /* :PULSe:STARt:TIME? (0x3d6b6). */
 int32_t scpi_query_SOURce_PULSe_STARt_TIME(void* parameters, void* response,
                                            scpi_call* call) {
-  scpi_source_pulse_start_get(nv_settings.pulse_start_time, response);
+  scpi_source_pulse_start_get(response, nv_settings.pulse_start_time);
   return 0;
 }

@@ -53,12 +53,10 @@ void duart_op1_set(char on) {
  * as duart_output_bit_set does (0x1de2e). */
 void duart_output_bits(board_led reset, board_led set) {
   uint16_t sr = set_interrupt_mask(CPU_IPL_6_UNSHIFTED);
-  uint8_t resets = (reset | duart_shadow.output_reset) & DUART_OP_BITS;
 
-  duart.stop_ropbc = resets;
-  duart_shadow.output_reset =
-      (reset & DUART_OP_BITS | duart_shadow.output_reset) &
-      ~(set & DUART_OP_BITS);
+  duart_shadow.output_reset |= reset & DUART_OP_BITS;
+  duart.stop_ropbc = duart_shadow.output_reset & DUART_OP_BITS;
+  duart_shadow.output_reset &= ~(set & DUART_OP_BITS);
   duart.start_sopbc = ~duart_shadow.output_reset & DUART_OP_BITS;
   set_interrupt_mask(sr);
 }
@@ -114,19 +112,15 @@ void duart_counter_test(void) {
   }
 }
 
-/* Whether the interrupt vector register holds a value written to it. */
-static bool duart_ivr_holds(uint8_t value) {
-  duart.ivr = value;
-  return duart.ivr == value;
-}
-
 /* Tests the interrupt vector register with two patterns, then sets the
  * vector. */
 static void duart_ivr_test(void) {
-  if (!duart_ivr_holds(DUART_IVR_PATTERN_1)) {
+  duart.ivr = DUART_IVR_PATTERN_1;
+  if (duart.ivr != DUART_IVR_PATTERN_1) {
     selftest.uart |= SELFTEST_UART_REGISTER;
   }
-  if (!duart_ivr_holds(DUART_IVR_PATTERN_2)) {
+  duart.ivr = DUART_IVR_PATTERN_2;
+  if (duart.ivr != DUART_IVR_PATTERN_2) {
     selftest.uart |= SELFTEST_UART_REGISTER;
   }
   duart.ivr = DUART_IVR_VECTOR;

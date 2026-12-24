@@ -188,9 +188,11 @@ uint32_t status_init(void) {
 /* :STATus:QUEStionable:USER's hook: its condition from nv_settings
  * (0x4c7a4). */
 void questionable_user_done(void) {
-  status_happening(nv_settings.questionable_user != 0
-                       ? STATUS_USER_REPORTED_SET
-                       : STATUS_USER_REPORTED_CLEARED);
+  if (nv_settings.questionable_user != 0) {
+    status_happening(STATUS_USER_REPORTED_SET);
+  } else {
+    status_happening(STATUS_USER_REPORTED_CLEARED);
+  }
 }
 
 /* Puts a code into the status system once it is ready, with its
@@ -281,11 +283,11 @@ void happening_replay(char* events, status_replay_mode mode, char first,
 static uint16_t status_ready_condition(uint8_t index) {
   uint16_t condition;
 
-  if (status_ready == 0) {
-    return 0;
+  if (status_ready != 0) {
+    status_read_condition(status_object, index, &condition);
+    return condition;
   }
-  status_read_condition(status_object, index, &condition);
-  return condition;
+  return 0;
 }
 
 /* A register's condition word; nothing calls it (0x43296). */
@@ -311,11 +313,11 @@ void status_events_clear(void) { status_clear_events(status_object); }
 void status_peek_event(status_model* status, int32_t index, uint16_t* event) {
   const status_register* reg = status->registers[index];
 
-  if (reg->parent_bit == 0) {
+  if (reg->parent_bit != 0) {
+    *event = reg->event;
+  } else {
     *event = status->output->methods->status_byte_get(status->output);
-    return;
   }
-  *event = reg->event;
 }
 
 /* An alarm text entry's name and how its register's transition filters

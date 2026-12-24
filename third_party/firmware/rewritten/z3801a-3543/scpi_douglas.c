@@ -31,20 +31,21 @@ static const float SCPI_DOUGLAS_INFINITE = 9.9e37f;
 int32_t scpi_set_DOUGlas_DURation(void* parameters, void* response,
                                   scpi_call* call) {
   scpi_float_parameter* duration = parameters;
-  request_source source = scpi_input_source(call->input);
 
   if ((duration->kind == SCPI_PARAMETER_CHARACTER &&
        duration->keyword == SCPI_DOUGLAS_INFINITY) ||
       (duration->kind == SCPI_PARAMETER_DECIMAL &&
        float_compare(duration->value, SCPI_DOUGLAS_INFINITE) == 0)) {
-    pllc_request_a(&scpi_param_DOUGlas_DURation_INFinity, 0, 1, source);
+    pllc_request_a(&scpi_param_DOUGlas_DURation_INFinity, 0, 1,
+                   scpi_input_source(call->input));
     return 0;
   }
   /* The image converts the value whatever the kind (0x2bdea). */
   int32_t seconds = float_to_integer(duration->value);
 
   scpi_numeric_set(&scpi_param_DOUGlas_DURation, 0, duration->kind,
-                   duration->keyword, 0, seconds, source);
+                   duration->keyword, 0, seconds,
+                   scpi_input_source(call->input));
   return 0;
 }
 

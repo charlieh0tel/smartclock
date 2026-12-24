@@ -551,5 +551,8 @@ void installer_sleep_seconds(float seconds) {
   uint32_t ticks = installer_float_to_unsigned(
       installer_float_multiply(seconds, OS_TICKS_PER_SECOND));
 
-  installer_psos_pause(ticks == 0 ? 1 : ticks);
+  if (ticks == 0) {
+    ticks = 1;
+  }
+  installer_psos_pause(ticks);
 }

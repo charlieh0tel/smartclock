@@ -98,13 +98,13 @@ static void status_model_read_event(status_model* status, int32_t index,
                                     uint16_t* event) {
   status_register* reg = status->registers[index];
 
-  if (reg->parent_bit == 0) {
+  if (reg->parent_bit != 0) {
+    *event = reg->event;
+    reg->event = 0;
+    status_model_propagate(status, reg);
+  } else {
     *event = status->output->methods->status_byte_get(status->output);
-    return;
   }
-  *event = reg->event;
-  reg->event = 0;
-  status_model_propagate(status, reg);
 }
 
 /* status_clear_events' and its installer copy's body: reads every
@@ -139,15 +139,16 @@ static void status_model_condition_bit_get(status_model* status,
 static void status_model_register_set_enable(status_model* status,
                                              int32_t index, int32_t enable) {
   static const uint8_t STATUS_BYTE_BITS = 0xff;
+  const int16_t set = enable;
   status_register* reg = status->registers[index];
 
   if (reg->parent_bit == 0) {
     status->output->methods->sre_set(
         status->output,
-        (uint16_t)enable & (STATUS_BYTE_BITS & ~STATUS_BYTE_REQUEST_SERVICE));
+        set & (STATUS_BYTE_BITS & ~STATUS_BYTE_REQUEST_SERVICE));
     return;
   }
-  reg->enable = enable;
+  reg->enable = set;
   status_model_propagate(status, reg);
 }
 
@@ -155,10 +156,12 @@ static void status_model_register_set_enable(status_model* status,
  * register's enable word, as :ENABle? and *ESE? read it. */
 static void status_model_register_get_enable(status_model* status,
                                              int32_t index, uint16_t* enable) {
-  if (status->registers[index]->parent_bit == 0) {
+  const status_register* reg = status->registers[index];
+
+  if (reg->parent_bit == 0) {
     *enable = status->output->methods->sre_get(status->output);
   } else {
-    *enable = status->registers[index]->enable;
+    *enable = reg->enable;
   }
 }
 

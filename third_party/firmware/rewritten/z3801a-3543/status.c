@@ -147,9 +147,11 @@ void status_preset_done(int32_t form, int32_t source) {
 /* :STATus:QUEStionable:USER's hook: its condition from nv_settings
  * (0x43492). */
 void questionable_user_done(void) {
-  status_happening(nv_settings.questionable_user != 0
-                       ? STATUS_USER_REPORTED_SET
-                       : STATUS_USER_REPORTED_CLEARED);
+  if (nv_settings.questionable_user != 0) {
+    status_happening(STATUS_USER_REPORTED_SET);
+  } else {
+    status_happening(STATUS_USER_REPORTED_CLEARED);
+  }
 }
 
 /* Puts a code into the status system once it is ready, with its
@@ -244,14 +246,12 @@ uint16_t status_hardware_condition(void) {
 /* status_report for a source that reports, a SCPI command or startup;
  * the others, and any past REQUEST_SOURCE_INTERNAL, do not (0x2adc4). */
 void status_report_from(int16_t code, request_source source) {
-  /* Whether each source reports, by the jump table at status_report_from+0x16.
-   */
-  static const bool SOURCE_REPORTS[REQUEST_SOURCE_INTERNAL + 1] = {
-      [REQUEST_SOURCE_SCPI] = true,
-      [REQUEST_SOURCE_STARTUP] = true,
-  };
-
-  if (source < sizeof SOURCE_REPORTS && SOURCE_REPORTS[source]) {
-    status_report(code);
+  switch (source) {
+    case REQUEST_SOURCE_SCPI:
+    case REQUEST_SOURCE_STARTUP:
+      status_report(code);
+      break;
+    default:
+      break;
   }
 }

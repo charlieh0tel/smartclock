@@ -125,7 +125,8 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [`:GPS:INITial:POSition` takes heights far out of range](58503a-3704-defects.md#gpsinitialposition-takes-heights-far-out-of-range) † | yes | yes | yes | differs | differs | yes | differs |
 | [A new survey first answers with the last one's position](58503a-3704-defects.md#a-new-survey-first-answers-with-the-last-ones-position) † | yes | yes | yes | differs | yes | yes | n/a |
 | [A GPS engine silent partway through a setting can stop the lock](58503a-3704-defects.md#a-gps-engine-silent-partway-through-a-setting-can-stop-the-lock) | differs | yes | yes | no | no | yes | no |
-| [`:PTIMe:LEAPsecond:STATe?` answers before the first lock](58503a-3704-defects.md#ptimeleapsecondstate-answers-before-the-first-lock) † | yes | yes | yes | yes | yes | yes | yes |
+| [The leap second queries answer before the first lock](58503a-3704-defects.md#the-leap-second-queries-answer-before-the-first-lock): `STATe?` † | yes | yes | yes | yes | yes | yes | yes |
+| [The leap second queries answer before the first lock](58503a-3704-defects.md#the-leap-second-queries-answer-before-the-first-lock): a saved leap second † | yes | yes | yes | yes | yes | yes | differs |
 | [`:DIAGnostic:LOG:READ:ALL?` is not an answer the manual describes](58503a-3704-defects.md#diagnosticlogreadall-is-not-an-answer-the-manual-describes) † | yes | yes | yes | yes | yes | yes | yes |
 | [`:SER1:PARity ONE` is accepted](58503a-3704-defects.md#ser1parity-one-is-accepted) † | yes | no | no | yes | yes | yes | yes |
 | [`:SYSTem:LANGuage "PRIMARY"` is refused](58503a-3704-defects.md#systemlanguage-primary-is-refused) † | yes | no | no | yes | differs | yes | yes |
@@ -138,7 +139,7 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [Commands that do nothing](58503a-3704-defects.md#commands-that-do-nothing): `:SENS:DATA:MEM:SAVE` | yes | yes | yes | yes | yes | yes | yes |
 | [Serial settings queries can answer junk](58503a-3704-defects.md#serial-settings-queries-can-answer-junk) | differs | yes | yes | yes | yes | differs | differs |
 | [A negative number for an unsigned setting loses its sign](58503a-3704-defects.md#a-negative-number-for-an-unsigned-setting-loses-its-sign) | no | n/a | n/a | no | no | n/a | no |
-| [`:DIAG:GPS:POS:MSEConds?` answers a wrapped number for too many degrees](58503a-3704-defects.md#diaggpsposmseconds-answers-a-wrapped-number-for-too-many-degrees) † | yes | yes | yes | yes | yes | yes | yes |
+| [`:DIAG:GPS:POS:MSEConds?` answers a wrong number for too many degrees or minutes](58503a-3704-defects.md#diaggpsposmseconds-answers-a-wrong-number-for-too-many-degrees-or-minutes) † | yes | yes | yes | yes | yes | yes | yes |
 | [One time tag in 256 is refused](58503a-3704-defects.md#one-time-tag-in-256-is-refused) | yes | yes | yes | yes | yes | yes | yes |
 | [`*IDN?` runs a full-length model or serial into the next field](58503a-3704-defects.md#idn-runs-a-full-length-model-or-serial-into-the-next-field) | yes | yes | yes | yes | yes | yes | yes |
 | [A power cut while saving can lose or mix the settings](58503a-3704-defects.md#a-power-cut-while-saving-can-lose-or-mix-the-settings) | yes | yes | yes | yes | yes | yes | yes |
@@ -240,7 +241,8 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
   comes 18 s early, and `:PTIM:LEAP:ACC?` can stay one short (*seen* in
   the 3543B); see their own section.
 - **Z3817A.**  All of these need `@@Bj` in the reference's stream, which
-  it never asks for; without one no leap second is applied (*seen*).
+  it never asks for; without one no leap second is applied (*seen*), and
+  none is saved for its queries to give (*read*).
   `:PTIM:UTC 0` changes neither the reference's time nor T1's count
   (*read*).
 - **`*TST?`.**  Z3817A: the clock lost no second over three (*seen*);
@@ -279,7 +281,8 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 ### Where the Z3801A's manual says less
 
 097-z3801-01 lists no parts tested by `*TST?` (p. 4-4), no -315, and
-neither `:PTIM:DATE?`, `:PTIM:LEAP:STATe?` nor `:DIAG:LOG:READ:ALL?`.  It
+none of `:PTIM:DATE?`, `:PTIM:LEAP:DATE?`, `:PTIM:LEAP:DURation?`,
+`:PTIM:LEAP:STATe?` and `:DIAG:LOG:READ:ALL?`.  It
 gives the height no range (p. 4-6), and says that during a survey
 `:GPS:POS?` gives the survey's estimate (p. 4-6), not -230.
 
@@ -304,6 +307,21 @@ The Z3815A 4010's smaller faults are in [`quirks.md`](quirks.md).
 - *A leap year's December 31 can come out as the next year's January 0,*
   from `days_to_date` (`0x10e72`; [`quirks.md`](quirks.md), "Wrong
   results").  The Z3815A 4010's (`0x20e98`) does the same.  *Read.*
+
+### Z3805A 1.01.03 and Z3817A 3752
+
+*A DUART whose counter or loopback fails passes the self-test.*
+`:DIAG:TEST? UART` and `*TST?` answer 0, and the self-test failure bit of
+`:STAT:OPER:HARD:COND?` stays clear.  `selftest_uart` (Z3805A `0x1804c`,
+Z3817A `0x27c44`) keeps only the interrupt vector register's bit of the
+result, after it has reported the rest; at power-on
+`selftest_uart_with_lamp` (`0x19222`, `0x28bb4`) does the same, so "Self-test
+failed" is not logged.  The failure does show in the log, as "DUART fail,
+code = 0002", and on the port, as "UART: counter FAIL", with
+`:DIAG:SYST:DOUT 1`.  The 58503A 3704 answers +2 and +16 to the same
+fault.
+*Show:* a board file whose DUART has `x1_hz = 2600000`.  *Seen* in both,
+the loopback's failure in the Z3817A; the power-on routines *read.*
 
 ### Z3805A 1.01.03
 

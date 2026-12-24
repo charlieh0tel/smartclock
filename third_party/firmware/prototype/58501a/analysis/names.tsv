@@ -95,7 +95,7 @@
 0x1d3a	function	pps_interrupt	read	input capture 1, vector 81: the kernel's clock on a second, the time message, pps_exchange's tasks		convention=exception; confidence=read; family=exception
 0x1da0	function	pps_init	structures.md	"Pps_init error %#04x" prints its result (the z3801a-3543's 0x12e24: relocated; 7 images so)
 0x1de8	function	pps_interrupt_stop	context	stops the 1PPS interrupt, clearing its GPT enable and flag (the z3801a-3543's 0x12e6c: relocated; 8 images so)
-0x1e1a	function	clock_leap_trap	read	trap #3, D7 40, with the last second of the minute	uint32_t clock_leap_trap(uint32_t last_second)
+0x1e1a	function	clock_leap_trap	read	trap #3, D7 40, with the seconds in the minute	uint32_t clock_leap_trap(uint32_t last_second)
 0x1e30	function	pps_wait_time	context	waits up to 1200 ticks on pps_exchange for the next 1PPS and returns its time and date (the z3801a-3543's 0x12e9e: relocated; 8 images so)
 0x1e80	label	revision_text	read	Fiji_EGE, which a configuration block must hold	char[9]
 0x1ec2	function	console_halt_hook	console.md	hook halt runs (the z3801a-3543's 0x12f50: changed 0.783, by references; 8 images so)
@@ -172,7 +172,7 @@
 0x3a04	function	kernel_pause	psos.md	service 28, psos_pause (the z3801a-3543's 0x1560c: relocated; 8 images so)		convention=psos-service; confidence=documented; in=D0, D1, D2, D3, A0, A1; out=D7 char error; family=psos
 0x3a2e	function	kernel_announce_tick	psos.md	service 29, Announce_tick: counts a tick at +0x6c for kernel_switch_task and advances the time of day a second each +0x86 ticks (the z3801a-3543's 0x15636: changed 0.723, by similar; 8 images so)		convention=psos-service; confidence=documented; in=D0, D1, D2, D3, A0, A1; out=D7 char error; family=psos
 0x3a3a	function	kernel_advance_second	read	the kernel's clock's next second, rolling over at the minute's last, which goes back to 60		convention=register; confidence=read; family=psos
-0x3a74	function	kernel_set_last_second	read	service 40: the last second of this minute, 59 or 61 for a leap second, kept at the kernel's +0x8a		convention=psos-service; confidence=read; family=psos
+0x3a74	function	kernel_set_last_second	read	service 40: the seconds in this minute, 59 or 61 for a leap second, kept at the kernel's +0x8a		convention=psos-service; confidence=read; family=psos
 0x3a84	function	kernel_get_time	psos.md	service 30, Get_time_of_day: the date in D0, the time in D1 (the ticks' low byte on top), the ticks in D2.w; error 1 never set (the z3801a-3543's 0x1567c: changed 1.000, by fuzzy; 8 images so)		convention=psos-service; confidence=documented; in=D0, D1, D2, D3, A0, A1; out=D7 char error; family=psos
 0x3aae	function	kernel_set_time	psos.md	service 31, Set_time_of_day: the date in D0 (year, month, day), the time in D1's low 24 bits (hours, minutes, seconds), the ticks in D2.w; error 2 a bad time, 1 a bad date (the z3801a-3543's 0x156a6: changed 1.000, by fuzzy; 8 images so)		convention=psos-service; confidence=documented; in=D0, D1, D2, D3, A0, A1; out=D7 char error; family=psos
 0x3b20	function	kernel_create_partition	psos.md	service 35, create partition: carves the area at A0 into D1.w blocks of D0 bytes, each after 8 bytes of its own, after a 12-byte header; the partition is the area (the z3801a-3543's 0x15718: identical; 8 images so)		convention=psos-service; confidence=documented; in=D0, D1, D2, D3, A0, A1; out=D7 char error; family=psos
@@ -647,7 +647,7 @@
 0xba00	function	printf_polled	structures.md	vsprintf into a buffer, then console_write_polled (the z3801a-3543's 0x1dc50: relocated; 5 images so)	void printf_polled(char *format, ...)
 0xba26	function	console_port_select	read	resets channel B's receiver, with 0 on the GP port's selection; 4 for a selection 2, which console_switches_poll never asks for	void console_port_select(uint8_t selection)
 0xba64	function	console_switches_poll	read	reads the switch on the DUART's input port each tick, debounced, and gives channel B to the console or to the time message, between characters	void console_switches_poll(void)
-0xbb3a	function	duart_output_bit_set	read	clears and sets the DUART's output bits, but for the baud rate's two	void duart_output_bit_set(uint16_t clear, uint16_t set)
+0xbb3a	function	duart_output_bit_set	read	clears and sets the DUART's output bits, but for the two that follow the console's switch	void duart_output_bit_set(uint16_t clear, uint16_t set)
 0xbb84	function	drta_send_message	read	the GPS task's message to the engine	uint8_t drta_send_message(uint8_t *message, int16_t length)
 0xbc0e	function	duarta_rx_pending	context	1 if DUART channel A's receive ring is not empty (the z3801a-3543's 0x1df2a: relocated; 7 images so)
 0xbc24	function	drta_get_byte	the firmware's own name, "wait_v SIG_SIQ error in drta_get_byte"; gps_receive reads the engine with it	reads a byte from the GPS engine on DUART channel A, waiting for one (the z3801a-3543's 0x1df40: relocated; 7 images so)	uint8_t drta_get_byte(char *overrun)
@@ -660,7 +660,7 @@
 0xbf2a	function	task_debug_message	context	prints "task: message" with the calling task's name, while debug_enabled (the z3801a-3543's 0x1ecfe: relocated; 8 images so)	void task_debug_message(char *message)
 0xbf8a	function	task_dmessage	context	the calling task's message, printed only while its dmes_ flag is set (the z3801a-3543's 0x1ed5e: changed 0.966, by similar; 8 images so)	void task_dmessage(char *message)
 0xc08e	function	fatal_error	context	keeps the message and task name at crash_message, prints them and "RESET to recover.", then hangs (the z3801a-3543's 0x1ee7e: changed 0.971, by similar; 8 images so)	void fatal_error(char *message)
-0xc182	function	qspi_unused_36_bit_write	context	a long as three 12-bit words to QSPI device 0, qspi_queue_setup's case 0: (value >> 16) | 0x800, (value >> 4) & 0xfff and (value << 8) & 0xc00, through qspi_write; called by nothing here or in the Z3801A, 58503A 3633 and Z3816A, which carry it (the z3801a-3543's 0x1ef80: relocated; 2 images so)	void qspi_unused_36_bit_write(uint32_t value)
+0xc182	function	qspi_unused_36_bit_write	read	a long as three 12-bit words to QSPI device 0; called by nothing	void qspi_unused_36_bit_write(uint32_t value)
 0xc1ca	function	adc_read	context	sends 0xc000 | channel << 11 to device 1 minor 1 and returns the reply shifted down 2; diag_adc_read and diag_cal call it (the z3801a-3543's 0x1efc8: relocated; 2 images so)	int adc_read(adc_channel channel)
 0xc1ca	local	buffers	read	the transfer adc_read hands qspi_read: its command word and its reply	qspi_buffers @ -0x10
 0xc212	function	read_adc_temp	structures.md	adc_temp's and :DIAG:TEMP?'s reading, "Temperature: %f": channel 0 times 0.273 (the z3801a-3543's 0x1f010: relocated; 2 images so)	float read_adc_temp(void)	convention=c; confidence=documented; out=D0 float
@@ -934,7 +934,7 @@
 0x16f0e	function	float_min_of	context	the smaller of two floats at pointers (the z3801a-3543's 0x311da: relocated; 8 images so)
 0x16f32	function	clamp_float_to_step_and_limits	scpi_param_SAMPle_FLOat, FARR, SOURce_ROSCillator_LIMit_THReshold: validate	clamps a float to its minimum and maximum and rounds it to its step (the z3801a-3543's 0x311fe: relocated; 8 images so)	float clamp_float_to_step_and_limits(float *value, int32_t index, float *minimum, float *maximum, scpi_step *step, int32_t source)
 0x16f82	function	clamp_double_to_limits	context	clamps a double to its minimum and maximum (the z3801a-3543's 0x314d6: relocated; 8 images so)	double clamp_double_to_limits(double *value, int32_t index, double *minimum, double *maximum, scpi_double_step *step, int32_t source)
-0x16fb0	function	clamp_float_between	read	a float into its bounds, reported	void clamp_float_between(float *value, float low, float high)
+0x16fb0	function	clamp_float_between	read	a float into its bounds, not reported	void clamp_float_between(float *value, float low, float high)
 0x16fec	function	clamp_float_above	read		void clamp_float_above(float *value, float low)
 0x1702c	function	clamp_float_below	read		void clamp_float_below(float *value, float high)
 0x1706c	function	clamp_double_between	read		void clamp_double_between(double *value, double low, double high)
@@ -1119,7 +1119,7 @@
 0x46acc	function	oncore_as_height_decode	docs/firmware/oncore	@@As's height and its type, the position hold position's last fields (the z3801a-3543's 0x4ef72: relocated; 8 images so)	uint8_t *oncore_as_height_decode(uint8_t *cursor, uint8_t *record)
 0x46aee	function	word_copy_14_bits	read	copies a word's low 14 bits and advances the source: @@Ca's	uint8_t *word_copy_14_bits(uint8_t *source, uint16_t *value)
 0x46b10	function	oncore_decode_fields	read	copies a reply's bytes by a table: a count to copy, 0 to skip one, a repeat	uint8_t *oncore_decode_fields(uint8_t *source, uint8_t *target, char *table)
-0x46baa	function	oncore_position_message	read	@@Ba: decodes it, averages the position with four satellites or more, and sets gps_tracking	uint8_t *oncore_position_message(uint8_t *source, uint8_t *target)
+0x46baa	function	oncore_position_message	read	@@Ba: decodes it, averages the position with four satellites or more, and sets gps.tracking	uint8_t *oncore_position_message(uint8_t *source, uint8_t *target)
 0x46c8a	function	oncore_visibility_message	read	decodes @@Bb, the satellites visible	uint8_t *oncore_visibility_message(uint8_t *cursor, uint8_t *record)
 0x46ca4	function	oncore_dop_message	read	decodes @@Bc, the xDOP table	uint8_t *oncore_dop_message(uint8_t *cursor, uint8_t *record)
 0x46cbe	function	oncore_extension_message	read	decodes @@Bk, the extension	uint8_t *oncore_extension_message(uint8_t *cursor, uint8_t *record)

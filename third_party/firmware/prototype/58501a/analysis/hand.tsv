@@ -4,7 +4,7 @@
 0x8ac	function	clock_date_set	read	sets the date, keeping the time	void clock_date_set(uint32_t date)
 0x8f6	function	clock_leap_insert	read	a klok entry's routine for a leap second inserted: trap #3 with 61, then clears the setting	void clock_leap_insert(void)
 0x90c	function	clock_leap_delete	read	as clock_leap_insert, with 59	void clock_leap_delete(void)
-0x1e1a	function	clock_leap_trap	read	trap #3, D7 40, with the last second of the minute	uint32_t clock_leap_trap(uint32_t last_second)
+0x1e1a	function	clock_leap_trap	read	trap #3, D7 40, with the seconds in the minute	uint32_t clock_leap_trap(uint32_t last_second)
 0x23ae	function	time_message_schedule	read	formats @T, the date and the time, each six hexadecimal digits, and arms the output compare to send it so that its last bit falls near the next second	void time_message_schedule(uint32_t date, uint32_t time)
 0x24a2	function	time_message_arm	read	sets output compare 3 a count of GPT ticks after the last 1PPS capture	void time_message_arm(uint32_t ticks)
 0x4bb0	function	task_field_3e_by_name	read	the long at +0x3e of the task named, IDLE's if there is none	uint32_t task_field_3e_by_name(char *name)
@@ -99,7 +99,7 @@
 0x15eba	function	lifetime_checksum	read	the sum and complement over the lifetime record	uint16_t lifetime_checksum(void *record)
 0x15ee6	function	lifetime_load	read	the lifetime record from the EEPROM, or 1994-01-01 and 0	uint8_t lifetime_load(void)
 0x160ae	function	eeprom_writing_clear	read		void eeprom_writing_clear(void)
-0x16fb0	function	clamp_float_between	read	a float into its bounds, reported	void clamp_float_between(float *value, float low, float high)
+0x16fb0	function	clamp_float_between	read	a float into its bounds, not reported	void clamp_float_between(float *value, float low, float high)
 0x16fec	function	clamp_float_above	read		void clamp_float_above(float *value, float low)
 0x1702c	function	clamp_float_below	read		void clamp_float_below(float *value, float high)
 0x1706c	function	clamp_double_between	read		void clamp_double_between(double *value, double low, double high)
@@ -313,7 +313,7 @@
 0x1007d4	label	ram_failed_address	read		uint32_t
 0xb15a	function	duart_interrupt	read	both channels of the DUART, vector 67: the engine's bytes to duarta_ring, the console's, and what both send		convention=exception; confidence=read; family=exception
 0x56a0	function	cpu_test	read	moves and arithmetic through every register; 0x1007d8 counts from 1 at a failure	void cpu_test(void)
-0x3a74	function	kernel_set_last_second	read	service 40: the last second of this minute, 59 or 61 for a leap second, kept at the kernel's +0x8a		convention=psos-service; confidence=read; family=psos
+0x3a74	function	kernel_set_last_second	read	service 40: the seconds in this minute, 59 or 61 for a leap second, kept at the kernel's +0x8a		convention=psos-service; confidence=read; family=psos
 0x5820	function	ram_block_test_spread	read	copies D1 to D2 to D7 and A2 to A6, for ram_block_test		convention=register; confidence=read; in=D1 int pattern; family=selftest
 0x14e84	function	console_port_open	read	scpi_port_open	void console_port_open(void)
 0x14e7c	function	console_port_get	read	the console port's object	void *console_port_get(void)
@@ -327,7 +327,7 @@
 0x15192	function	return_zero_15192	read	nothing seen calls it	int32_t return_zero_15192(void)
 0x15196	function	return_zero_15196	read	nothing seen calls it	int32_t return_zero_15196(void)
 0x1bb6	function	system_init	read	before the kernel: the settings, a warm start's state or a cold one's, the reset's cause	void system_init(void)
-0xbb3a	function	duart_output_bit_set	read	clears and sets the DUART's output bits, but for the baud rate's two	void duart_output_bit_set(uint16_t clear, uint16_t set)
+0xbb3a	function	duart_output_bit_set	read	clears and sets the DUART's output bits, but for the two that follow the console's switch	void duart_output_bit_set(uint16_t clear, uint16_t set)
 0x10148	function	efc_clamp	read	to 0 to 1048560	float efc_clamp(float efc)
 0x102a0	function	log_reset_cause	read	writes a reset record for an exception, a message or a watchdog	void log_reset_cause(void)
 0x16b74	function	report_clamped	read		void report_clamped(uint8_t high)
@@ -340,7 +340,7 @@
 0x45670	function	gps_request_class	read	0 a message, 1 a script, 2 the console's, 3 none	uint8_t gps_request_class(char code)
 0x45c4a	function	gps_print_process_monitor	read	prints gps_counts	void gps_print_process_monitor(void)
 0x46b10	function	oncore_decode_fields	read	copies a reply's bytes by a table: a count to copy, 0 to skip one, a repeat	uint8_t *oncore_decode_fields(uint8_t *source, uint8_t *target, char *table)
-0x46baa	function	oncore_position_message	read	@@Ba: decodes it, averages the position with four satellites or more, and sets gps_tracking	uint8_t *oncore_position_message(uint8_t *source, uint8_t *target)
+0x46baa	function	oncore_position_message	read	@@Ba: decodes it, averages the position with four satellites or more, and sets gps.tracking	uint8_t *oncore_position_message(uint8_t *source, uint8_t *target)
 0x46cee	function	gps_request_build	read	a message by its entry of oncore_messages; its length, 0 where it has no such form	uint8_t gps_request_build(char code, uint8_t query, int32_t *arguments, uint8_t *output)
 0x1007d8	label	cpu_failure	read		uint16_t
 0x1007ea	label	selftest_result_code	read		uint32_t
@@ -418,3 +418,4 @@
 0x1015a2	label	psos_config	read	psos_config_init's copy of the one at 0x47f5e	psos_configuration
 0x4e24	function	task_stack_report	read	the word s_rep: each task's stacks and the kernel's	void task_stack_report(void)
 0x1576b	label	scpi_one_text	read	*OPC?'s answer, "1"	char[2]
+0xc182	function	qspi_unused_36_bit_write	read	a long as three 12-bit words to QSPI device 0; called by nothing	void qspi_unused_36_bit_write(uint32_t value)

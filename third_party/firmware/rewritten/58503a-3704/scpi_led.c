@@ -7,18 +7,14 @@
 /* :LED:GPSLock?, "Queries Lock LED", the loop's (0x2d994). */
 int32_t scpi_query_LED_GPSLock(void* parameters, void* response,
                                scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(pll.led_gps_lock);
+  *(int16_t*)response = return_byte(pll.led_gps_lock);
   return 0;
 }
 
 /* :LED:HOLDover?, "Queries Holdover LED", the loop's (0x2d9ae). */
 int32_t scpi_query_LED_HOLDover(void* parameters, void* response,
                                 scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(pll.led_holdover);
+  *(int16_t*)response = return_byte(pll.led_holdover);
   return 0;
 }
 

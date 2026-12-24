@@ -43,9 +43,7 @@ int32_t scpi_query_ALARm_EXTRactor(void* parameters, void* response,
                                    scpi_call* call) {
   /* PORTE's bit the query reads (0x3fee8). */
   static const uint8_t EXTRACTOR_BIT = 1 << 3;
-  int16_t* low = response;
-
-  *low = (sim.porte0 & EXTRACTOR_BIT) == 0;
+  *(int16_t*)response = (sim.porte0 & EXTRACTOR_BIT) == 0;
   return 0;
 }
 

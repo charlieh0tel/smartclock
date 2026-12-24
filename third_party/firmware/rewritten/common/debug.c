@@ -23,16 +23,18 @@ char debug_is_enabled(void) { return debug_enabled; }
 /* While debug_enabled, formats into s through vsprintf, returning its
  * count; else empties s and returns 0. */
 int32_t debug_sprintf(char* s, char* format, ...) {
-  if (!debug_enabled) {
+  int32_t length;
+
+  if (debug_enabled) {
+    va_list arguments;
+
+    va_start(arguments, format);
+    length = vsprintf(s, format, arguments);
+    va_end(arguments);
+  } else {
     *s = '\0';
-    return 0;
+    length = 0;
   }
-  va_list arguments;
-
-  va_start(arguments, format);
-  const int32_t length = vsprintf(s, format, arguments);
-
-  va_end(arguments);
   return length;
 }
 
@@ -41,16 +43,17 @@ int32_t debug_sprintf(char* s, char* format, ...) {
  * else returns 0. */
 int32_t debug_printf_polled(char* format, ...) {
   char text[LIBC_SHORT_PRINTF_LENGTH];
+  int32_t length = 0;
 
-  if (!debug_enabled) {
-    return 0;
+  if (debug_enabled) {
+    va_list arguments;
+
+    va_start(arguments, format);
+    vsprintf(text, format, arguments);
+    va_end(arguments);
+    length = console_write_polled(text);
   }
-  va_list arguments;
-
-  va_start(arguments, format);
-  vsprintf(text, format, arguments);
-  va_end(arguments);
-  return console_write_polled(text);
+  return length;
 }
 
 /* While debug_enabled, formats into a buffer of LIBC_SHORT_PRINTF_LENGTH
@@ -72,10 +75,12 @@ void debug_printf(char* format, ...) {
 /* Writes a string by polling while debug output is on; returns its
  * length, 0 when off. */
 int32_t debug_write(char* text) {
-  if (!debug_enabled) {
-    return 0;
+  int32_t length = 0;
+
+  if (debug_enabled) {
+    length = console_write_polled(text);
   }
-  return console_write_polled(text);
+  return length;
 }
 
 /* The calling task's id, from ident with no name. */

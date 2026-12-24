@@ -19,18 +19,14 @@ int32_t scpi_set_LED_ACTive(void* parameters, void* response, scpi_call* call) {
 /* :LED:ACTive?. */
 int32_t scpi_query_LED_ACTive(void* parameters, void* response,
                               scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(led_active);
+  *(int16_t*)response = return_byte(led_active);
   return 0;
 }
 
 /* :LED:ALARm?, "Query Alarm LED". */
 int32_t scpi_query_LED_ALARm(void* parameters, void* response,
                              scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(led_alarm);
+  *(int16_t*)response = return_byte(led_alarm);
   return 0;
 }
 
@@ -55,8 +51,6 @@ int32_t scpi_set_LED_ENABled(void* parameters, void* response,
 /* :LED:ENABled?. */
 int32_t scpi_query_LED_ENABled(void* parameters, void* response,
                                scpi_call* call) {
-  int16_t* value = response;
-
-  *value = return_byte(led_enabled);
+  *(int16_t*)response = return_byte(led_enabled);
   return 0;
 }

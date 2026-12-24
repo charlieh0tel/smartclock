@@ -44,12 +44,7 @@ void fatal_error(char* message) {
   strncpy(crash_message, message, MONITORS_CRASH_MESSAGE_SIZE);
   crash_message[MONITORS_CRASH_MESSAGE_SIZE - 1] = 0;
   if (kernel_running && (uint8_t)psos_ident(0, &task, 0) == 0) {
-    uint32_t length = 0;
-
-    while (crash_message[length] != 0) {
-      length++;
-    }
-    if (length < CRASH_ROOM_FOR_NAME) {
+    if (libc_length(crash_message) < CRASH_ROOM_FOR_NAME) {
       strcat(crash_message, ", ");
       strcat(crash_message, task_name((void*)task));
     }

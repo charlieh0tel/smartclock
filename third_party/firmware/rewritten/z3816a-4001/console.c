@@ -29,27 +29,27 @@ void diag_log_send(uint32_t number) {
 
 /* gps_leap_sequence's state, named (0x2ba3c). */
 void print_leap_check_state(void) {
-  char* name;
+  char text[CONSOLE_STATE_SIZE];
 
   console_write("Leap chk state: ");
   switch (pll.leap_check_state) {
     case PLL_LEAP_CHECK_START:
-      name = "leap start";
+      libc_copy(text, "leap start");
       break;
     case PLL_LEAP_CHECK_PENDING_SEND:
-      name = "leap pending send";
+      libc_copy(text, "leap pending send");
       break;
     case PLL_LEAP_CHECK_PENDING_ACK:
-      name = "leap pending ack";
+      libc_copy(text, "leap pending ack");
       break;
     case PLL_LEAP_CHECK_WAIT:
-      name = "leap wait";
+      libc_copy(text, "leap wait");
       break;
     default:
-      name = "unknown";
+      libc_copy(text, "unknown");
       break;
   }
-  printf("%s\r\n", name);
+  printf("%s\r\n", text);
 }
 
 /* The loop's stage, named, by diag_pr_pll's jump table at 0x2bba8. */
@@ -322,27 +322,30 @@ void mem_rep_word(void) { os_memory_report(REQUEST_SOURCE_SILENT_1); }
 /* The word pr_hold_cause: each reason the loop holds over, or none
  * (0x2b22a). */
 void diag_pr_hold_cause(void) {
-  static const struct {
-    pll_hold_cause cause;
-    char* text;
-  } CAUSES[] = {
-      {HOLD_CAUSE_HARDWARE_FAILURE, "Holdover due to hardware failure\r\n"},
-      {HOLD_CAUSE_MANUAL, "Holdover due to manual\r\n"},
-      {HOLD_CAUSE_GPS, "Holdover due to GPS\r\n"},
-      {HOLD_CAUSE_TI_ERROR, "Holdover due to TI error\r\n"},
-      {HOLD_CAUSE_TI_LIMIT_EXCEEDED, "Holdover due to TI limit exceeded\r\n"},
-      {HOLD_CAUSE_TEMPORARY_MODE, "Holdover due to temporary mode\r\n"},
-      {HOLD_CAUSE_1PPS_SELECTION, "Holdover due to 1PPS selection\r\n"},
-  };
-
   if (pll.hold_causes == HOLD_CAUSE_NONE) {
     printf("No holdover cause\r\n");
     return;
   }
-  for (uint32_t i = 0; i < sizeof CAUSES / sizeof CAUSES[0]; i++) {
-    if ((pll.hold_causes & CAUSES[i].cause) != 0) {
-      printf(CAUSES[i].text);
-    }
+  if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) != 0) {
+    printf("Holdover due to hardware failure\r\n");
+  }
+  if ((pll.hold_causes & HOLD_CAUSE_MANUAL) != 0) {
+    printf("Holdover due to manual\r\n");
+  }
+  if ((pll.hold_causes & HOLD_CAUSE_GPS) != 0) {
+    printf("Holdover due to GPS\r\n");
+  }
+  if ((pll.hold_causes & HOLD_CAUSE_TI_ERROR) != 0) {
+    printf("Holdover due to TI error\r\n");
+  }
+  if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) != 0) {
+    printf("Holdover due to TI limit exceeded\r\n");
+  }
+  if ((pll.hold_causes & HOLD_CAUSE_TEMPORARY_MODE) != 0) {
+    printf("Holdover due to temporary mode\r\n");
+  }
+  if ((pll.hold_causes & HOLD_CAUSE_1PPS_SELECTION) != 0) {
+    printf("Holdover due to 1PPS selection\r\n");
   }
 }
 
@@ -358,69 +361,69 @@ void diag_efc_rep(void) {
 
 /* gps_init_sequence's state, named (0x2b88e). */
 void print_gps_init_state(void) {
-  char* name;
+  char text[CONSOLE_STATE_SIZE];
 
   console_write("Gen GPS state: ");
   switch (pll.gps_init_state) {
     case PLL_GPS_INIT_START:
-      name = "start";
+      libc_copy(text, "start");
       break;
     case PLL_GPS_INIT_ACK:
-      name = "init ack";
+      libc_copy(text, "init ack");
       break;
     case PLL_GPS_INIT_UTC_SEND:
-      name = "UTC corr send";
+      libc_copy(text, "UTC corr send");
       break;
     case PLL_GPS_INIT_UTC_ACK:
-      name = "UTC corr ack";
+      libc_copy(text, "UTC corr ack");
       break;
     case PLL_GPS_INIT_MASK_ANGLE_SEND:
-      name = "mask angle send";
+      libc_copy(text, "mask angle send");
       break;
     case PLL_GPS_INIT_MASK_ANGLE_ACK:
-      name = "mask angle ack";
+      libc_copy(text, "mask angle ack");
       break;
     case PLL_GPS_INIT_ANTENNA_DELAY_SEND:
-      name = "antenna delay send";
+      libc_copy(text, "antenna delay send");
       break;
     case PLL_GPS_INIT_ANTENNA_DELAY_ACK:
-      name = "antenna delay ack";
+      libc_copy(text, "antenna delay ack");
       break;
     case PLL_GPS_INIT_IGNORE_SEND:
-      name = "sat ignore send";
+      libc_copy(text, "sat ignore send");
       break;
     case PLL_GPS_INIT_IGNORE_ACK:
-      name = "sat ignore ack";
+      libc_copy(text, "sat ignore ack");
       break;
     case PLL_GPS_INIT_POSITION_SEND:
-      name = "pos location send";
+      libc_copy(text, "pos location send");
       break;
     case PLL_GPS_INIT_POSITION_ACK:
-      name = "pos location ack";
+      libc_copy(text, "pos location ack");
       break;
     case PLL_GPS_INIT_HOLD_OFF_SEND:
-      name = "disable pos hold send";
+      libc_copy(text, "disable pos hold send");
       break;
     case PLL_GPS_INIT_HOLD_OFF_ACK:
-      name = "disable pos hold ack";
+      libc_copy(text, "disable pos hold ack");
       break;
     case PLL_GPS_INIT_SURVEY:
-      name = "survey";
+      libc_copy(text, "survey");
       break;
     case PLL_GPS_INIT_SURVEY_POSITION_SEND:
-      name = "set_survey location send";
+      libc_copy(text, "set_survey location send");
       break;
     case PLL_GPS_INIT_SURVEY_POSITION_ACK:
-      name = "set_survey location ack";
+      libc_copy(text, "set_survey location ack");
       break;
     case PLL_GPS_INIT_DONE:
-      name = "done";
+      libc_copy(text, "done");
       break;
     default:
-      name = "unknown";
+      libc_copy(text, "unknown");
       break;
   }
-  printf("%s\r\n", name);
+  printf("%s\r\n", text);
 }
 
 /* The console's words ps and s_rep: the kernel's process and stack

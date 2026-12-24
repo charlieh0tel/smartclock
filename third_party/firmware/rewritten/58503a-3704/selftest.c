@@ -48,14 +48,18 @@ bool selftest_may_report(char run) { return run == 0 || selftest.abort == 0; }
 /* If a test is running, aborts it and waits until it stops; whether one
  * was (0x18590). */
 uint8_t selftest_abort_wait(void) {
-  if (selftest.running == 0) {
-    return 0;
+  uint8_t running;
+
+  if (selftest.running != 0) {
+    running = 1;
+    selftest.abort = 1;
+    while (selftest.running != 0) {
+      psos_pause(1);
+    }
+  } else {
+    running = 0;
   }
-  selftest.abort = 1;
-  while (selftest.running != 0) {
-    psos_pause(1);
-  }
-  return 1;
+  return running;
 }
 
 /* Self-test 9's count: fails unless one to three internal 1PPS came in
@@ -334,7 +338,8 @@ uint32_t selftest_uart_with_lamp(void) {
 /* "QSPI": the QSPI tests, lighting OP7 on a failure; selftest.qspi
  * (0x18e02). */
 uint32_t selftest_qspi_with_lamp(void) {
-  selftest_qspi_run();
+  selftest.qspi = 0;
+  qspi_tests_run();
   if (selftest.qspi != 0) {
     board_leds_change(BOARD_LED_SELFTEST, 0);
   }
@@ -397,7 +402,7 @@ void lamp_test(void) {
   latch_bits_set(LATCH_LAMPS, 0);
   psos_pause(STEP_TICKS);
   watchdog_pll++;
-  for (uint16_t lamp = LATCH_GPS_LOCK; lamp <= LATCH_ALARM; lamp <<= 1) {
+  for (uint16_t lamp = LATCH_GPS_LOCK; lamp <= LATCH_LAMPS; lamp <<= 1) {
     latch_lamps_write(lamp);
     psos_pause(STEP_TICKS);
     watchdog_pll++;

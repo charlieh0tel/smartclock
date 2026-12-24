@@ -435,8 +435,6 @@ CALLEE_EXCEPTIONS = [
       for function in ('float_decimal_exponent_floor', 'float_decimal_exponent_rounded', 'lifetime_record_read')),
     # The image calls a routine for what the C does itself.
     CalleeException(DOES, 'format_duration_short', 'ldiv', 'the image divides by ldiv, the C by / and %'),
-    CalleeException(DOES, 'scpi_query_SOURce_ROSCillator_HOLDover_RECovery_AUTO', 'return_byte',
-                    'the image sign-extends the byte by return_byte, the C by a cast'),
     CalleeException(DOES, 'frexp', 'double_normalize', 'the C normalizes a denormal by libc_normalize, the image '
                     'by double_normalize'),
     # The image takes a routine's address as data.

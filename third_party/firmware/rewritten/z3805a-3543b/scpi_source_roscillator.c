@@ -22,14 +22,21 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation(void* parameters,
                                                         scpi_call* call) {
   scpi_source_roscillator_duration* answer = response;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  int8_t mode = pll_mode();
+  pll_screen_mode mode = pll_mode();
   float duration = unsigned_to_float(pll.holdover_duration);
 
   set_interrupt_mask(sr);
   answer->duration = duration;
-  /* a manual holdover, holdover or holdover recovery,
-   * PLL_MODE_MANUAL_HOLDOVER to PLL_MODE_RECOVERY */
-  answer->holdover = mode >= 1 && mode <= 3;
+  switch (mode) {
+    case PLL_MODE_HOLDOVER_MANUAL:
+    case PLL_MODE_HOLDOVER:
+    case PLL_MODE_RECOVERY:
+      answer->holdover = 1;
+      break;
+    default:
+      answer->holdover = 0;
+      break;
+  }
   return 0;
 }
 
@@ -91,7 +98,7 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_LIMit_STATe(void* parameters,
                                                            scpi_call* call) {
   uint16_t* state = response;
 
-  *state = nv_settings.holdover_limit_state == HOLDOVER_LIMIT_ON;
+  *state = return_byte(nv_settings.holdover_limit_state) == HOLDOVER_LIMIT_ON;
   return 0;
 }
 

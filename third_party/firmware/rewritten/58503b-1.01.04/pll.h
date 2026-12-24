@@ -16,9 +16,7 @@ static const float PLL_EFC_HISTORY_ENTRY_SECONDS = 2700.0f;
 /* The EFC less its current term, the TC times the oscillator
  * current. */
 static float pll_efc_less_current_term(float current) {
-  return float_subtract_reversed(
-      float_multiply(scpi_value_DIAGnostic_ROSCillator_TCOefficient, current),
-      pll.efc);
+  return float_subtract_reversed(tc_coefficient_product(current), pll.efc);
 }
 
 /* The hold causes a missing GPS reference or a dead internal 1PPS add,

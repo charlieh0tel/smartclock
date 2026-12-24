@@ -10,7 +10,7 @@
 /* Writes a configuration's registers, as many as fconf_regs holds, to
  * the FPGA and marks them loaded. */
 static void ti_registers_load(counter_configuration_fields* configuration) {
-  for (uint8_t reg = 0; reg < sizeof fconf_regs; reg++) {
+  for (int32_t reg = 0; reg < (int32_t)sizeof fconf_regs; reg++) {
     fconf_regs[reg] = configuration->fpga_registers[reg];
     fpga_write(reg, fconf_regs[reg]);
   }
@@ -107,10 +107,9 @@ static void ti_calibration_keep(interpolator_calibration* calibration) {
  * 20 nudges; false, and the calibration started afresh, if not. */
 static uint8_t ti_calibrate(interpolator_calibration* calibration) {
   static const uint8_t HDAC_MINIMUM = 0;
-  /* the high reference's DAC is first stepped to put its reading this
-   * window below the low's, as a uint8_t wraps */
-  static const uint8_t STEP_BELOW_FAR = 0x3c;
-  static const uint8_t STEP_BELOW_NEAR = 0x34;
+  /* the high reference's DAC is first stepped to put its reading within
+   * this of the spread above the low's */
+  static const uint8_t STEP_MARGIN = 4;
   static const uint8_t NUDGES = 20;
   bool calibrated = false;
   int32_t spread;
@@ -140,10 +139,11 @@ static uint8_t ti_calibrate(interpolator_calibration* calibration) {
         TI_LOW_MAXIMUM, interpolator_measure_low);
   }
   calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-  calibration->hdac_3 = dac_search_step(
-      calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM,
-      calibration->reading_low - STEP_BELOW_FAR,
-      calibration->reading_low - STEP_BELOW_NEAR, interpolator_measure_high);
+  calibration->hdac_3 =
+      dac_search_step(calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM,
+                      calibration->reading_low + TI_SPREAD - STEP_MARGIN,
+                      calibration->reading_low + TI_SPREAD + STEP_MARGIN,
+                      interpolator_measure_high);
   calibration->reading_high = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
   calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
 
@@ -188,9 +188,10 @@ void counter_init(void) {
 uint8_t interpolator_selftest_calibrate(void) {
   interpolator_calibration calibration;
   uint8_t calibrated;
-  int32_t tries = 0;
 
   selftest.interpolator_calibrated = 0;
+  int32_t tries = 0;
+
   do {
     interpolator_calibration_init(&calibration);
     calibrated = interpolator_calibrate(&calibration);
@@ -206,7 +207,11 @@ uint8_t interpolator_selftest_calibrate(void) {
 
 /* The interpolator's self-test: failed unless it calibrates (0x406f8). */
 void interpolator_selftest(void) {
-  selftest.interpolator = !interpolator_selftest_calibrate();
+  if (interpolator_selftest_calibrate()) {
+    selftest.interpolator = 0;
+  } else {
+    selftest.interpolator = SELFTEST_FAILED;
+  }
 }
 
 /* Self-test 13: samples the interpolator with the calibrated DACs and
@@ -351,7 +356,7 @@ void counter_arm(interval_reading_fields* reading,
       configuration->sync_state == COUNTER_WORK_WANTED) {
     counter_set_sync(configuration->sync_kind);
     configuration->sync_count--;
-    if (configuration->sync_count < 1) {
+    if (configuration->sync_count <= 0) {
       configuration->sync_state = COUNTER_WORK_DONE;
     }
   }
@@ -363,8 +368,6 @@ void counter_arm(interval_reading_fields* reading,
  * offset and scale (0x405ec). */
 void counter_calibrate(interval_reading_fields* reading,
                        counter_configuration_fields* configuration) {
-  uint8_t calibrated = 0;
-
   if (!interval_reading.armed) {
     reading->errors |= COUNTER_MEASUREMENT_ABORTED;
   }
@@ -374,9 +377,11 @@ void counter_calibrate(interval_reading_fields* reading,
          configuration->calibrate_state == COUNTER_WORK_WANTED))) {
     return;
   }
-  for (int32_t tries = 0;
-       tries < TI_CALIBRATE_TRIES && interval_reading.armed && !calibrated;
-       tries++) {
+  uint8_t calibrated = 0;
+  int32_t tries = 0;
+
+  while (tries < TI_CALIBRATE_TRIES && interval_reading.armed && !calibrated) {
+    tries++;
     calibrated = interpolator_calibrate(&interpolator_calibration_state);
     if (!calibrated) {
       calibrated = interpolator_verify(&interpolator_calibration_state);
@@ -411,13 +416,12 @@ void counter_read(interval_reading_fields* reading,
   if (reading->errors == 0) {
     if (counter_wait_ready(TI_STATUS_STARTED) &&
         counter_wait_ready(TI_STATUS_STOPPED)) {
-      const int64_t count = counter_read_raw();
+      reading->value = int64_to_double(counter_read_raw());
       const uint8_t interpolated = interpolator_read();
       const double fraction = double_divide_reversed(
           integer_to_double(configuration->interpolator_scale),
           integer_to_double(interpolated - configuration->interpolator_offset));
 
-      reading->value = int64_to_double(count);
       double_add_in_place(&reading->value, fraction);
       double_multiply_in_place(&reading->value, SECONDS_PER_TICK);
       double_subtract_in_place(&reading->value, configuration->calibration);

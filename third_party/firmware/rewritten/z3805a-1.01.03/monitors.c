@@ -451,20 +451,19 @@ void hmon_report_tolerance(adc_channel channel, uint8_t out) {
  * nothing calls it (0x23306). */
 uint8_t monitor_out_of_range(adc_monitor* monitor, float minimum, float maximum,
                              uint8_t limit) {
-  bool past_limit;
+  uint8_t past_limit = 0;
 
-  if (!monitor->valid) {
-    return 0;
-  }
-  if (float_compare(monitor->value, minimum) < 0 ||
-      float_compare(monitor->value, maximum) > 0) {
-    monitor->out_of_range_count++;
-  } else {
-    monitor->out_of_range_count = 0;
-  }
-  past_limit = monitor->out_of_range_count > MONITORS_RANGE_LIMIT;
-  if (past_limit) {
-    monitor->out_of_range_count = MONITORS_RANGE_LIMIT;
+  if (monitor->valid) {
+    if (float_compare(monitor->value, minimum) < 0 ||
+        float_compare(monitor->value, maximum) > 0) {
+      monitor->out_of_range_count++;
+    } else {
+      monitor->out_of_range_count = 0;
+    }
+    if (monitor->out_of_range_count > MONITORS_RANGE_LIMIT) {
+      past_limit = 1;
+      monitor->out_of_range_count = MONITORS_RANGE_LIMIT;
+    }
   }
   return past_limit;
 }

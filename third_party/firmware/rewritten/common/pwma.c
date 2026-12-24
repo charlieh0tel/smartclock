@@ -8,9 +8,9 @@
  * through PWMC's F1A (MC68331UM D.2.14); holdover and the loop's stages
  * call it. */
 void pwma_force_level(char low) {
-  if (low == 0) {
-    gpt.pwmc |= PWMC_F1A;
-  } else {
+  if (low != 0) {
     gpt.pwmc &= ~PWMC_F1A;
+  } else {
+    gpt.pwmc |= PWMC_F1A;
   }
 }

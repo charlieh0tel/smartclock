@@ -289,11 +289,13 @@ void efc_mode_done(void) {
 /* pllp_task's: in EFC control mode 2, after 600 passes, the hold cause
  * and the mode cleared (revisions.md, "Holdover cause") (0x45c46). */
 void efc_mode_expire(void) {
-  if (diag_efc_mode == EFC_MODE_TIMED &&
-      ++pll.efc_control_passes > PLLC_EFC_MODE_PASSES) {
-    pll.hold_causes &= ~HOLD_CAUSE_EFC_CONTROL;
-    pll.efc_control_passes = 0;
-    diag_efc_mode = EFC_MODE_NORMAL;
+  if (diag_efc_mode == EFC_MODE_TIMED) {
+    pll.efc_control_passes++;
+    if (pll.efc_control_passes > PLLC_EFC_MODE_PASSES) {
+      pll.hold_causes &= ~HOLD_CAUSE_EFC_CONTROL;
+      pll.efc_control_passes = 0;
+      diag_efc_mode = EFC_MODE_NORMAL;
+    }
   }
 }
 

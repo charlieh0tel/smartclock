@@ -388,20 +388,19 @@ static const uint8_t MONITORS_RANGE_LIMIT = 5;
  * nothing calls it (0x3184a). */
 uint8_t monitor_out_of_range(adc_monitor* monitor, float minimum, float maximum,
                              uint8_t limit) {
-  bool past_limit;
+  uint8_t past_limit = 0;
 
-  if (!monitor->valid) {
-    return 0;
-  }
-  if (float_compare(monitor->value, minimum) < 0 ||
-      float_compare(monitor->value, maximum) > 0) {
-    monitor->out_of_range_count++;
-  } else {
-    monitor->out_of_range_count = 0;
-  }
-  past_limit = monitor->out_of_range_count > MONITORS_RANGE_LIMIT;
-  if (past_limit) {
-    monitor->out_of_range_count = MONITORS_RANGE_LIMIT;
+  if (monitor->valid) {
+    if (float_compare(monitor->value, minimum) < 0 ||
+        float_compare(monitor->value, maximum) > 0) {
+      monitor->out_of_range_count++;
+    } else {
+      monitor->out_of_range_count = 0;
+    }
+    if (monitor->out_of_range_count > MONITORS_RANGE_LIMIT) {
+      past_limit = 1;
+      monitor->out_of_range_count = MONITORS_RANGE_LIMIT;
+    }
   }
   return past_limit;
 }
@@ -761,21 +760,22 @@ void hmon_check_efc(void) {
     efc = integer_to_float(scpi_value_DIAGnostic_ROSCillator_EFControl_DATA);
     efc_range.near_end_checks = NEAR_END_CHECKS;
   }
-  if (float_compare(efc, EFC_NEAR_LOW) >= 0 &&
-      float_compare(efc, EFC_NEAR_HIGH) <= 0) {
+  if (float_compare(efc, EFC_NEAR_LOW) < 0 ||
+      float_compare(efc, EFC_NEAR_HIGH) > 0) {
+    efc_range.near_end_checks++;
+    if (efc_range.near_end_checks > NEAR_END_CHECKS) {
+      efc_range.near_end_checks = NEAR_END_CHECKS;
+      if (!efc_range.near_end && get_uptime() > MONITORS_EFC_SETTLING_SECONDS) {
+        task_debug_message("EFC near end of range\r\n");
+        status_happening(STATUS_EFC_NEAR_LIMIT_SET);
+        efc_range.near_end = 1;
+      }
+    }
+  } else {
     efc_range.near_end_checks = 0;
     if (efc_range.near_end) {
       efc_range.near_end = 0;
       status_happening(STATUS_EFC_NEAR_LIMIT_CLEARED);
-    }
-    return;
-  }
-  if (++efc_range.near_end_checks > NEAR_END_CHECKS) {
-    efc_range.near_end_checks = NEAR_END_CHECKS;
-    if (!efc_range.near_end && get_uptime() > MONITORS_EFC_SETTLING_SECONDS) {
-      task_debug_message("EFC near end of range\r\n");
-      status_happening(STATUS_EFC_NEAR_LIMIT_SET);
-      efc_range.near_end = 1;
     }
   }
 }

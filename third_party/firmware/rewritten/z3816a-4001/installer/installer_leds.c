@@ -22,6 +22,7 @@ void installer_latch_bits_set(uint16_t bits, char set) {
 void installer_latch_bits_write(uint8_t clear, uint8_t set) {
   static const uint16_t BITS = 0xc0;
 
-  boot_selftest.latch = (boot_selftest.latch & ~(clear & BITS)) | (set & BITS);
+  boot_selftest.latch &= ~(clear & BITS);
+  boot_selftest.latch |= set & BITS;
   output_latch = boot_selftest.latch;
 }

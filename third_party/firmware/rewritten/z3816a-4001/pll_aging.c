@@ -33,16 +33,11 @@ static const uint8_t PLL_AGING_WEIGHT_MOST = 2;
 
 static const uint8_t PLL_AGING_WEIGHT_FULL = 3;
 
-/* An entry's log term from its time t: ln(t - 1) + t ln(t / (t - 1)) - 1,
- * or -1 at a time of 1 or less. */
+/* An entry's log term from its time t, over 1: ln(t - 1) + t ln(t / (t -
+ * 1)) - 1. */
 static float pll_aging_log_term(float time) {
-  static const float ONE = 1.0f;
   static const float MINUS_ONE = -1.0f;
   static const double MINUS_ONE_DOUBLE = -1.0;
-
-  if (float_compare(ONE, time) >= 0) {
-    return MINUS_ONE;
-  }
   float ratio = float_divide_reversed(float_add(time, MINUS_ONE), time);
   double scaled =
       double_multiply(log(float_to_double(ratio)), float_to_double(time));

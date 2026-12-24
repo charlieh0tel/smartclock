@@ -91,20 +91,19 @@ void monitor_filter_add(adc_monitor* monitor, float reading) {
  * (0x23d28). */
 uint8_t monitor_out_of_range(adc_monitor* monitor, float minimum, float maximum,
                              uint8_t limit) {
-  bool past_limit;
+  uint8_t past_limit = 0;
 
-  if (!monitor->valid) {
-    return 0;
-  }
-  if (float_compare(monitor->value, minimum) < 0 ||
-      float_compare(monitor->value, maximum) > 0) {
-    monitor->out_of_range_count++;
-  } else {
-    monitor->out_of_range_count = 0;
-  }
-  past_limit = monitor->out_of_range_count > limit;
-  if (past_limit) {
-    monitor->out_of_range_count = limit;
+  if (monitor->valid) {
+    if (float_compare(monitor->value, minimum) < 0 ||
+        float_compare(monitor->value, maximum) > 0) {
+      monitor->out_of_range_count++;
+    } else {
+      monitor->out_of_range_count = 0;
+    }
+    if (monitor->out_of_range_count > limit) {
+      past_limit = 1;
+      monitor->out_of_range_count = limit;
+    }
   }
   return past_limit;
 }
@@ -303,21 +302,22 @@ void hmon_check_efc(void) {
   /* The count past which it reports: the sixth check (0x24324). */
   static const uint8_t NEAR_END_CHECKS = 5;
 
-  if (float_compare(pll.efc, EFC_NEAR_LOW) >= 0 &&
-      float_compare(pll.efc, EFC_NEAR_HIGH) <= 0) {
+  if (float_compare(pll.efc, EFC_NEAR_LOW) < 0 ||
+      float_compare(pll.efc, EFC_NEAR_HIGH) > 0) {
+    efc_range.near_end_checks++;
+    if (efc_range.near_end_checks > NEAR_END_CHECKS) {
+      efc_range.near_end_checks = NEAR_END_CHECKS;
+      if (!efc_range.near_end) {
+        task_debug_message("EFC near end of range\r\n");
+        status_happening(STATUS_EFC_NEAR_LIMIT_SET);
+        efc_range.near_end = 1;
+      }
+    }
+  } else {
     efc_range.near_end_checks = 0;
     if (efc_range.near_end) {
       efc_range.near_end = 0;
       status_happening(STATUS_EFC_NEAR_LIMIT_CLEARED);
-    }
-    return;
-  }
-  if (++efc_range.near_end_checks > NEAR_END_CHECKS) {
-    efc_range.near_end_checks = NEAR_END_CHECKS;
-    if (!efc_range.near_end) {
-      task_debug_message("EFC near end of range\r\n");
-      status_happening(STATUS_EFC_NEAR_LIMIT_SET);
-      efc_range.near_end = 1;
     }
   }
 }

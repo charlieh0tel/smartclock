@@ -139,7 +139,8 @@ bool kenneth_predicted_get(float* value, int8_t* resolution, uint8_t* holding) {
 
 /* Whether the clock's GPS date and time are gps.status's, clearing the
  * mismatch flag; a mismatch counts only while gps.status's time has
- * moved since pllp_task's last pass, and the second in a row sets the
+ * moved since pllp_task's last pass and its date is not 0 (0x490d0),
+ * which the other images do not ask, and the second in a row sets the
  * clock from GPS, time set 'L' unless pllp_rebooted and the clock
  * agreed.  A clock not yet set, get_gps_datetime's 1, counts as a
  * mismatch too (0x49082). */
@@ -152,7 +153,8 @@ uint32_t clock_check_against_gps(void) {
 
   if (!(not_set || date != clock_date ||
         clock_time_bits(time) != clock_time_bits(clock_time)) ||
-      clock_time_bits(time) == clock_time_bits(pll.reference_time)) {
+      clock_time_bits(time) == clock_time_bits(pll.reference_time) ||
+      date == 0) {
     clock_gps_mismatch = 0;
     return 1;
   }

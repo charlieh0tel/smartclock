@@ -16,9 +16,10 @@
  * EEPROM from 0x400d80 (log_page_read). */
 static const uint8_t LOG_PAGES = 74;
 
-/* log_page_write's result when the EEPROM write fails, as its low byte
+/* log_page_write's result when the EEPROM write fails, whose low byte
+ * log_erase tests
  * (0x4162c). */
-static const uint8_t LOG_PAGE_WRITE_FAILED = 0xfe;
+static const uint32_t LOG_PAGE_WRITE_FAILED = 0xfffffffe;
 
 /* Empties the event log, every page in the EEPROM, reporting a memory
  * error for source if a write fails, resets the log's cursors, its
@@ -32,7 +33,7 @@ char log_erase(request_source source) {
   for (int32_t page = 0; page < LOG_PAGES; page++) {
     status = (uint8_t)log_page_write(page, &log_write_page);
     if (status != 0) {
-      if (status == LOG_PAGE_WRITE_FAILED) {
+      if (status == (uint8_t)LOG_PAGE_WRITE_FAILED) {
         status_report_from(STATUS_MEMORY_ERROR, source);
       }
       break;

@@ -189,7 +189,7 @@ uint8_t efc_calibration_measure(uint8_t running) {
       break;
     case EFC_CALIBRATION_SETTLE:
       interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
-      if (efc_calibration.settle++ > PLL_STAGES_CALIBRATION_SETTLE) {
+      if ((int8_t)efc_calibration.settle++ > PLL_STAGES_CALIBRATION_SETTLE) {
         efc_calibration.step = EFC_CALIBRATION_FIRST_READING;
         efc_calibration.field_02 = 0;
       }

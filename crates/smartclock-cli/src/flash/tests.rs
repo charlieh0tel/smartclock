@@ -971,6 +971,112 @@ fn simulator_writes_an_image_the_catalog_lacks_and_reads_it_back() {
     assert!(format!("{error:#}").contains("differs"), "{error:#}");
 }
 
+/// The 58503A 3704 written over the 3633 on a unit whose new primary
+/// queues `start_errors` as it starts, and the unit after.
+fn upgraded(start_errors: &[(i32, &str)]) -> (Result<super::Outcome>, SimTransport) {
+    let old = Firmware::validate(image("58503a-3633.bin")).unwrap();
+    let new = Firmware::validate(image("58503a-3704.bin")).unwrap();
+    let transport = simulated(&old, image("58503a-3633.bin"), FlashLayout::AmdLanes);
+    transport
+        .receiver()
+        .lock()
+        .unwrap()
+        .installer
+        .as_mut()
+        .unwrap()
+        .start_errors = start_errors
+        .iter()
+        .map(|(code, message)| (*code, (*message).to_owned()))
+        .collect();
+    let outcome = flash(
+        &mut session(transport.clone()),
+        &new,
+        true,
+        Some("3542A01548"),
+    );
+    (outcome, transport)
+}
+
+/// The first start's -315, no settings of its own, does not fail the
+/// write: it is noted, and the readback goes on.
+#[test]
+fn a_first_start_that_lost_the_settings_is_noted_and_the_run_goes_on() {
+    let (outcome, transport) = upgraded(&[(-315, "Configuration memory lost")]);
+    let outcome = outcome.unwrap();
+    assert!(outcome.defaulted);
+    assert_eq!(outcome.booted.unwrap().firmware, "3704-A");
+    let bytes = image("58503a-3704.bin");
+    readback(
+        Console::new(transport),
+        Target::new(&bytes, outcome.layout),
+        Config {
+            idle: Duration::from_millis(1),
+            ..Config::default()
+        },
+    )
+    .unwrap();
+    let (quiet, _) = upgraded(&[]);
+    assert!(!quiet.unwrap().defaulted);
+}
+
+/// Any other error of the first start, alone or beside -315, in either
+/// order, fails the run.
+#[test]
+fn a_first_start_with_any_other_error_fails() {
+    const LOST: (i32, &str) = (-315, "Configuration memory lost");
+    const OTHER: (i32, &str) = (-330, "Self-test failed");
+    for errors in [&[OTHER][..], &[LOST, OTHER], &[OTHER, LOST]] {
+        let (outcome, _) = upgraded(errors);
+        let error = format!("{:#}", outcome.unwrap_err());
+        assert!(error.contains("-330"), "{error}");
+    }
+}
+
+/// -315 before the write, or from a command of the write, fails as any
+/// error does.
+#[test]
+fn a_lost_configuration_before_the_first_start_fails() {
+    const LOST: &str = "-315,\"Configuration memory lost\"";
+    let firmware = Firmware::validate(DUMP.to_vec()).unwrap();
+    let transport = simulated(&firmware, DUMP.to_vec(), FlashLayout::AmdLanes);
+    transport
+        .receiver()
+        .lock()
+        .unwrap()
+        .queue_error(-315, "Configuration memory lost");
+    let error = flash(&mut session(transport), &firmware, true, Some("3542A01548")).unwrap_err();
+    assert!(format!("{error:#}").contains("-315"), "{error:#}");
+
+    let mut script = installer_from(Mode::Installer);
+    script.add(":DIAGnostic:ERASe?", "+1");
+    script.add(":SYSTem:ERRor?", LOST);
+    let error = flash(&mut script, &firmware, true, Some("3542A01548")).unwrap_err();
+    assert!(format!("{error:#}").contains("-315"), "{error:#}");
+    assert!(!script.sent.iter().any(|sent| sent.contains("DOWNload")));
+}
+
+/// A new primary that says it lost the settings but does not boot as the
+/// image is not noted but fails.
+#[test]
+fn a_lost_configuration_does_not_hide_an_image_that_did_not_boot() {
+    let bytes = image("58503a-3704.bin");
+    let given = given(arbitrary());
+    let transport = simulated(
+        &Firmware::validate(bytes.clone()).unwrap(),
+        bytes,
+        FlashLayout::AmdLanes,
+    );
+    transport
+        .receiver()
+        .lock()
+        .unwrap()
+        .installer
+        .as_mut()
+        .unwrap()
+        .start_errors = vec![(-315, "Configuration memory lost".to_owned())];
+    assert!(flash(&mut session(transport), &given, true, Some("3542A01548")).is_err());
+}
+
 #[test]
 fn an_image_the_catalog_lacks_that_does_not_boot_is_written_and_the_run_fails() {
     let original = image("58503a-3704.bin");

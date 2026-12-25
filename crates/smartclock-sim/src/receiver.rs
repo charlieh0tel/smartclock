@@ -505,7 +505,11 @@ impl Receiver {
 
         if let Some(installer) = &mut self.installer {
             match installer.respond(command) {
-                Ok(Some(answer)) => return answer,
+                Ok(Some(answer)) => {
+                    self.errors
+                        .extend(installer.queued_by(command).iter().cloned());
+                    return answer;
+                }
                 Err(error) => return self.reject(error.scpi_code(), &error.to_string()),
                 Ok(None) => {}
             }

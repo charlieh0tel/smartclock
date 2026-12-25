@@ -148,6 +148,14 @@ after the write; for another image by the model and revision the unit
 reports.  The console finds the exit by the code in flash, not by
 `*IDN?`, so after another model's catalog image it is the image's.
 
+A firmware that does not take over the settings another firmware left
+("Saving and restoring settings", below) may queue -315,
+"Configuration memory lost" (097-59551-02 A-9), at its first start.
+Once the image is verified as booted, `flash` prints that as a note,
+goes on to the readback and exits 0.  Any other error of the first
+start, alone or beside it, and -315 at any other point of the run,
+fails the run.
+
 Simulator tests compare all bytes after programming for each catalog
 image, protected boot region included, and run the readback through a
 stand-in for the console over a 58503A that keeps another installer
@@ -263,9 +271,10 @@ image: at power-up a record another revision wrote is not loaded
 defaults, which are saved and reported as configuration lost
 (`nv_restore`;
 [`firmware/storage.md`](firmware/storage.md), "The NV
-register"), with nothing in the error queue.  `save-settings` before a
-firmware change and `restore-settings` after it, in either direction,
-exist for that, and assume it.
+register").  By that reading nothing is in the error queue, yet a first
+start after a flash may show -315 ("Writing", above).  `save-settings`
+before a firmware change and `restore-settings` after it, in either
+direction, exist for that, and assume it.
 
 `save-settings` sends only queries: each setting's query, and
 `:GPS:POSition:HOLD:STATe?` before the position.  It writes a new

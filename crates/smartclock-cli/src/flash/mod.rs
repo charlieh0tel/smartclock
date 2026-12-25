@@ -17,6 +17,7 @@ use smartclock::console;
 use smartclock::console::LANGUAGE_SETTLE;
 use smartclock::console::Progress;
 use smartclock::console::Region;
+use smartclock::error::Error as SessionError;
 use smartclock::parse;
 use smartclock::parse::Identity;
 use smartclock::session::Config;
@@ -56,6 +57,14 @@ const CHECKED_ONLY: &str = "Compatible. Check only: no language change, erase or
 const NOT_BOOTED: &str = "primary did not boot after flashing";
 const NO_ANSWER: &str = "the image was written and the primary started, but it did not \
      answer as a receiver; keep the daemon stopped";
+/// "Configuration memory lost", which a primary may queue when it
+/// finds no settings of its own and takes its defaults (097-59551-02
+/// A-9; docs/firmware/storage.md, "The NV register").
+const CONFIGURATION_LOST: i32 = -315;
+const SETTINGS_DEFAULTED: &str = "Note: the new firmware's first start queued -315, configuration \
+     memory lost: it did not take over the settings kept by another firmware and runs on its \
+     defaults.  The image is not affected; smartclock-cli restore-settings brings back settings \
+     saved before.";
 const GIVEN_NOTICE: &str = "Receiver checks passed; the image's content is not checked.";
 const GIVEN_OVERRIDDEN_NOTICE: &str = "Receiver checks passed but for those printed under \
      --experimental; the image's content is not checked.";
@@ -127,6 +136,9 @@ struct Outcome {
     /// `--experimental`.
     #[cfg(test)]
     overridden: Vec<String>,
+    /// Whether the written image's first start said it lost the settings.
+    #[cfg(test)]
+    defaulted: bool,
 }
 
 /// Compatibility failures.  No write option goes past them, and
@@ -460,6 +472,8 @@ fn flash<'a>(
             booted: None,
             #[cfg(test)]
             overridden: overrides.printed,
+            #[cfg(test)]
+            defaulted: false,
         });
     }
     let sent_install = mode == Mode::Primary;
@@ -525,7 +539,7 @@ fn flash<'a>(
          Rerun with the same image and serial from the installer to erase and start again")?;
     // TEST? 1 reads cached boot flags; it cannot verify a new download.
     // PRIMARY reruns the boot lane checks before jumping into the image.
-    link.command(":SYSTem:LANGuage \"PRIMARY\"")?;
+    let defaulted = start_primary(link)?;
     link.settle()?;
     let after = match catalog {
         Some(profile) => {
@@ -552,12 +566,52 @@ fn flash<'a>(
         None => booted(link, &before.serial)?,
     };
     println!("Verified primary boot: {after}");
+    let defaulted = defaulted || link.take_strays().iter().any(configuration_lost);
+    if defaulted {
+        println!("{SETTINGS_DEFAULTED}");
+    }
     Ok(Outcome {
         layout: installed.layout,
         booted: Some(after),
         #[cfg(test)]
         overridden: overrides.printed,
+        #[cfg(test)]
+        defaulted,
     })
+}
+
+/// Whether an error is [`CONFIGURATION_LOST`].
+fn configuration_lost(error: &ErrorEntry) -> bool {
+    error.code == CONFIGURATION_LOST
+}
+
+/// Start the primary just written.  The installer gives no prompt after
+/// this command, so the one that ends it is the new primary's first,
+/// and an error it shows is from that primary's start.  Returns whether
+/// that was [`CONFIGURATION_LOST`]; with any other error, alone or
+/// beside it, this fails.
+fn start_primary(link: &mut impl Link) -> Result<bool> {
+    // Whatever was set aside before is not the start's.
+    link.take_strays();
+    let Err(error) = link.command(":SYSTem:LANGuage \"PRIMARY\"") else {
+        return Ok(false);
+    };
+    if !matches!(
+        error.downcast_ref::<SessionError>(),
+        Some(SessionError::Device {
+            code: CONFIGURATION_LOST,
+            ..
+        })
+    ) {
+        return Err(error);
+    }
+    let others = link.take_strays();
+    ensure!(
+        others.iter().all(configuration_lost),
+        "{error}; and before it: {}",
+        listed(&others)
+    );
+    Ok(true)
 }
 
 /// A revision suffix as a line names it.

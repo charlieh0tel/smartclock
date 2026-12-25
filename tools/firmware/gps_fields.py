@@ -228,7 +228,7 @@ STATUS_EIGHT = 'Ea'
 FIX_MODE = 'Cg'
 POSITION_FIX = 1
 # The one message the images' tables frame with no data where the
-# manuals give it a byte (oncore.rs, SZ_TABLE_LENGTH).
+# manuals give it a byte (oncore_tables.rs, SZ_TABLE_LENGTH).
 FRAMED_SHORT = frozenset({'Sz'})
 
 FILLS = (0x00, 0x01, 0x55)
@@ -325,8 +325,9 @@ BEGIN = '<!-- gps_fields.py gaps -->'
 END = '<!-- end gps_fields.py -->'
 # The same around the table of every path to a setting.
 PATHS_BEGIN = '<!-- gps_fields.py paths -->'
-# A message the engine speaks, as oncore.rs names it.
-SPOKEN = re.compile(r'MessageId::new\(\*b"(\w\w)"\)')
+# A message of an image's table, as dump-oncore gives it: its index, ID,
+# length and the rest of its line.
+TABLE_ENTRY = re.compile(r'message (0x[0-9a-f]+) (\w\w) kind \d+ length (\d+)(.*)')
 # The same in field.rs, around the fields the images use.
 USES_BEGIN = '// gps_fields.py image uses'
 USES_END = '// end gps_fields.py'
@@ -430,7 +431,7 @@ def requests(image: str, found: list[gps_paths.Path]) -> Requests:
     paths send, each with the modes, of those the GPS task takes."""
     entries = []
     for line in (ONCORE / f'{image}.txt').read_text().splitlines():
-        entry = re.match(r'message (0x[0-9a-f]+) (\w\w) kind \d+ length (\d+)(.*)', line)
+        entry = TABLE_ENTRY.match(line)
         if entry:
             decoders = re.findall(r'decoder (0x[0-9a-f]+) (0x[0-9a-f]+)', entry[4])
             entries.append(
@@ -1971,8 +1972,11 @@ def gaps(rows: list[Row], found: dict[int, dict[str, Found]]) -> str:
 
 
 def spoken_messages() -> set[str]:
-    """The Oncore messages the engine speaks, by oncore.rs's MessageIds."""
-    return set(SPOKEN.findall((ROOT / 'crates/smartclock-gps/src/oncore.rs').read_text()))
+    """The Oncore messages the engine speaks: those of every image's
+    table, to which crates/smartclock-gps/tests/oncore_tables.rs holds
+    the engine's."""
+    tables = (table.read_text() for table in ONCORE.glob('*.txt'))
+    return {entry[2] for table in tables for entry in map(TABLE_ENTRY.match, table.splitlines()) if entry}
 
 
 def path_table(rows: list[Row], found: dict[str, list[gps_paths.Path]]) -> str:

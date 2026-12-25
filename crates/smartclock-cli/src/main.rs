@@ -208,7 +208,9 @@ enum Command {
     },
     /// Send the settings a `save-settings` file holds to a receiver of
     /// the same model: each that differs from the file, with its set
-    /// command, in a fixed order, reading it back after.  The serial
+    /// command, in a fixed order, reading it back after.  Where the
+    /// receiver holds another position than the file's, a survey is
+    /// started first, so that it takes the file's.  The serial
     /// port's are compared and printed, never sent.  Through a daemon,
     /// its `--allow-control` is needed.  Exits 0 when every setting in
     /// the file is as saved, 3 when one was left as it is, and 1 when

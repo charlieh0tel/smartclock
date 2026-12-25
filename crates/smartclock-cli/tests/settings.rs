@@ -30,6 +30,11 @@ use smartclock_sim::receiver::Receiver;
 use smartclock_sim::settings::Masks;
 use smartclock_sim::settings::Settings;
 
+/// The position [`configured`] holds.
+const HELD: &str = "S,+33,+51,+3.21000E+001,E,+151,+12,+4.00000E+000,+5.80000E+001";
+/// The command that starts a survey.
+const SURVEY: &str = ":GPS:POSition:SURVey:STATe ONCE";
+
 /// The exit status of a restore that left a setting as it was.
 const LEFT: i32 = 3;
 
@@ -44,7 +49,8 @@ fn configured() -> Settings {
         timecode_format: "F1".to_owned(),
         ignored: BTreeSet::from([3, 17, 32]),
         holding: true,
-        last_held: "S,+33,+51,+3.21000E+001,E,+151,+12,+4.00000E+000,+5.80000E+001".to_owned(),
+        last_held: HELD.to_owned(),
+        engine_held: HELD.to_owned(),
         event_enable: 60,
         alarm_enable: 200,
         enable: Masks {
@@ -154,6 +160,117 @@ fn a_restore_onto_a_wiped_unit_brings_back_every_setting() {
     let (output, sent, _) = restored(&file, after, &[]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(sets(&sent), Vec::<String>::new());
+}
+
+/// What a restore onto a unit holding another position sends to set it.
+fn position_sets(sent: &Arc<Mutex<Vec<u8>>>) -> Vec<String> {
+    sets(sent)
+        .into_iter()
+        .filter(|c| c.starts_with(":GPS:POSition ") || c == SURVEY)
+        .collect()
+}
+
+#[test]
+fn a_unit_holding_another_position_surveys_before_it_is_sent() {
+    let dir = RunDir::new("settings-held-elsewhere");
+    let file = saved(&dir, holding(configured()));
+    let (output, sent, after) = restored(&file, Receiver::default(), &[]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        position_sets(&sent),
+        [SURVEY.to_owned(), format!(":GPS:POSition {HELD}")]
+    );
+    assert_eq!(after.settings, configured());
+    assert!(
+        stdout(&output).contains("a survey is started first"),
+        "{}",
+        stdout(&output)
+    );
+}
+
+#[test]
+fn a_dry_run_shows_the_survey() {
+    let dir = RunDir::new("settings-dry-run-survey");
+    let file = saved(&dir, holding(configured()));
+    let (output, sent, after) = restored(&file, Receiver::default(), &["--dry-run"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(sets(&sent), Vec::<String>::new());
+    assert_eq!(after.settings, Settings::holding());
+    let report = stdout(&output);
+    let survey = report.find(SURVEY).expect("the survey");
+    let position = report
+        .find(&format!(":GPS:POSition {HELD}"))
+        .expect("the position");
+    assert!(survey < position, "{report}");
+}
+
+/// A receiver that refused the saved position answers with it and holds
+/// another; it is not taken for restored.
+#[test]
+fn a_position_once_refused_is_sent_again() {
+    let dir = RunDir::new("settings-refused-position");
+    let file = saved(&dir, holding(configured()));
+    let mut receiver = Receiver::default();
+    receiver.respond(&format!(":GPS:POSition {HELD}"));
+    assert_eq!(receiver.settings.last_held, HELD);
+    assert_ne!(receiver.settings.engine_held, HELD);
+    let (output, sent, after) = restored(&file, receiver, &[]);
+    assert!(output.status.code() == Some(0), "{}", stderr(&output));
+    assert_eq!(position_sets(&sent).len(), 2, "{:?}", sets(&sent));
+    assert_eq!(after.settings.engine_held, HELD);
+}
+
+#[test]
+fn a_position_refused_after_the_survey_says_the_unit_is_surveying() {
+    let dir = RunDir::new("settings-left-surveying");
+    let file = saved(&dir, holding(configured()));
+    let mut receiver = Receiver::default();
+    receiver.refused.push(":GPS:POSition".to_owned());
+    let (output, _, after) = restored(&file, receiver, &[]);
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    assert!(!after.settings.holding);
+    let report = stdout(&output);
+    assert!(report.contains("failed    position"), "{report}");
+    assert!(
+        report.contains("the receiver is now surveying")
+            && report.contains("run restore-settings again"),
+        "{report}"
+    );
+}
+
+/// The Z3805A 1.01.03 refuses the survey while it holds a position, and
+/// takes another position all the same.
+#[test]
+fn a_refused_survey_does_not_stop_the_position() {
+    let dir = RunDir::new("settings-survey-refused");
+    let file = saved(&dir, holding(configured()));
+    let mut receiver = Receiver::default();
+    receiver
+        .refused
+        .push(":GPS:POSition:SURVey:STATe".to_owned());
+    receiver.replaces_position = true;
+    let (output, _, after) = restored(&file, receiver, &[]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(after.settings, configured());
+    assert!(
+        stdout(&output).contains("sending the position anyway"),
+        "{}",
+        stdout(&output)
+    );
+
+    // Refused both, it still holds what it held, whatever it answers.
+    let mut receiver = Receiver::default();
+    receiver
+        .refused
+        .push(":GPS:POSition:SURVey:STATe".to_owned());
+    let (output, _, after) = restored(&file, receiver, &[]);
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    assert!(after.settings.holding);
+    assert!(
+        stdout(&output).contains("in position hold, not surveying"),
+        "{}",
+        stdout(&output)
+    );
 }
 
 #[test]

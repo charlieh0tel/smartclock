@@ -244,6 +244,10 @@ pub struct Receiver {
     /// Commands refused with -230, as the receiver refuses a value it
     /// does not have.  Matched ignoring case.
     pub refused: Vec<String>,
+    /// Whether its GPS engine takes a new position while it holds one,
+    /// as a Furuno does and an Oncore does not
+    /// (docs/firmware/defects-by-model.md).
+    pub replaces_position: bool,
     /// Commands answered -113, as firmware answers a keyword its tree
     /// lists but whose handler is a stub: the Z3817A's oven current.
     /// Matched ignoring case.
@@ -328,6 +332,7 @@ impl Default for Receiver {
             refuse_everything: false,
             garbled: Vec::new(),
             refused: Vec::new(),
+            replaces_position: false,
             undefined: Vec::new(),
             raising: Vec::new(),
             reference: None,
@@ -937,7 +942,18 @@ impl Receiver {
             {
                 self.reject(-230, "Data corrupt or stale")
             }
+            CommandId::PositionActual if self.settings.holding => {
+                Answer::line(self.settings.engine_held.clone())
+            }
+            CommandId::PositionAvg if self.settings.holding => {
+                Answer::line(self.settings.last_held.clone())
+            }
             CommandId::PositionAvg | CommandId::PositionActual => Answer::line(SIMULATED_POSITION),
+            CommandId::PositionSet
+                if !self.replaces_position && self.settings.position_refused(argument) =>
+            {
+                self.reject(-200, "Execution error")
+            }
             CommandId::Date if self.no_fix => self.reject(-230, "Data corrupt or stale"),
             CommandId::Date => {
                 let d = rolled_back_date();

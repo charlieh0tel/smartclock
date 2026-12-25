@@ -11,6 +11,7 @@ use std::fs::OpenOptions;
 use std::io::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
+use std::time::Duration;
 
 use anyhow::Context as _;
 use anyhow::Result;
@@ -25,11 +26,26 @@ use smartclock::error::Error;
 use smartclock::parse;
 use smartclock::parse::Identity;
 use smartclock::scpi::check_argument;
+use smartclock::session::Config;
 use smartclock::session::Session;
 use smartclock::transport::Transport;
 use smartclock::types::Datum;
 use toml::Table;
 use toml::Value;
+
+/// How long a set is given.  One for the GPS engine is answered only
+/// once the engine has taken it: in the emulator, 5.04 s of the board's
+/// time for a position on the Z3805A 1.01.03, past the default timeout,
+/// and 4 s for an antenna delay on the others.
+const SET_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// `config` waiting at least [`SET_TIMEOUT`] for a prompt.
+pub(crate) fn outlasting_a_set(config: Config) -> Config {
+    Config {
+        timeout: config.timeout.max(SET_TIMEOUT),
+        ..config
+    }
+}
 
 /// The exit status of a `restore-settings` that left a setting as it
 /// was: one the receiver's model has no command for, or the serial

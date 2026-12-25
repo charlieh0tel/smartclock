@@ -141,6 +141,12 @@ doc = "Set standard event status enable register."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-50"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = "*ESE"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-4; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "ese"
@@ -195,6 +201,12 @@ doc = "Set service request enable register."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-43"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = "*SRE"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-4; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "sre"
@@ -464,6 +476,12 @@ doc = "Set elevation mask angle, degrees."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-13"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":PTIMe:GPSystem:EMANgle"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-6; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "sat_ignore"
@@ -497,6 +515,12 @@ doc = "Exclude satellites from tracking."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-14"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":PTIMe:GPSystem:SATellite:TRACking:IGNore"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-7; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "sat_ignore_count"
@@ -542,6 +566,12 @@ doc = "Include satellites for tracking."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-14"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":PTIMe:GPSystem:SATellite:TRACking:INCLude"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-7; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "antenna_delay"
@@ -575,6 +605,12 @@ doc = "Set antenna cable delay, seconds."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-17"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":PTIMe:GPSystem:ADELay"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-6; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "time_valid"
@@ -959,6 +995,12 @@ doc = "Set holdover duration threshold, seconds."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-26"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":ROSCillator:HOLDover:DURation:THReshold"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-9; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_exceeded"
@@ -1489,6 +1531,12 @@ doc = "Which operation conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:PTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "oper_negative_transition"
@@ -1501,6 +1549,12 @@ doc = "Which operation conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:NTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "quest_positive_transition"
@@ -1513,6 +1567,12 @@ doc = "Which questionable conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:QUEStionable:PTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-11; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "quest_negative_transition"
@@ -1525,6 +1585,12 @@ doc = "Which questionable conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:QUEStionable:NTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-11; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "hardware_positive_transition"
@@ -1537,6 +1603,12 @@ doc = "Which hardware conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HARDware:PTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "hardware_negative_transition"
@@ -1549,6 +1621,12 @@ doc = "Which hardware conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HARDware:NTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_positive_transition"
@@ -1561,6 +1639,12 @@ doc = "Which holdover conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HOLDover:PTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_negative_transition"
@@ -1573,6 +1657,12 @@ doc = "Which holdover conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HOLDover:NTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_positive_transition"
@@ -1585,6 +1675,12 @@ doc = "Which powerup conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:POWerup:PTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_negative_transition"
@@ -1597,6 +1693,12 @@ doc = "Which powerup conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-49"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:POWerup:NTRansition?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "oper_enable"
@@ -1609,6 +1711,12 @@ doc = "Which operation events reach the alarm."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:ENABle?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "hardware_enable"
@@ -1621,6 +1729,12 @@ doc = "Which hardware events reach the operation summary."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HARDware:ENABle?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_enable"
@@ -1633,6 +1747,12 @@ doc = "Which holdover events reach the operation summary."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HOLDover:ENABle?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_enable"
@@ -1645,6 +1765,12 @@ doc = "Which powerup events reach the operation summary."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:POWerup:ENABle?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "quest_enable"
@@ -1657,6 +1783,12 @@ doc = "Which questionable events reach the alarm."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:QUEStionable:ENABle?"
+  response = "int"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-11; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "oper_positive_transition_set"
@@ -1674,6 +1806,12 @@ doc = "Set which operation conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:PTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "quest_positive_transition_set"
@@ -1691,6 +1829,12 @@ doc = "Set which questionable conditions latch an event on a positive transition
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:QUEStionable:PTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-11; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "hardware_positive_transition_set"
@@ -1708,6 +1852,12 @@ doc = "Set which hardware conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HARDware:PTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_positive_transition_set"
@@ -1725,6 +1875,12 @@ doc = "Set which holdover conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HOLDover:PTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_positive_transition_set"
@@ -1742,6 +1898,12 @@ doc = "Set which powerup conditions latch an event on a positive transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:POWerup:PTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "oper_negative_transition_set"
@@ -1759,6 +1921,12 @@ doc = "Set which operation conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:NTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "quest_negative_transition_set"
@@ -1776,6 +1944,12 @@ doc = "Set which questionable conditions latch an event on a negative transition
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:QUEStionable:NTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-11; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "hardware_negative_transition_set"
@@ -1793,6 +1967,12 @@ doc = "Set which hardware conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HARDware:NTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_negative_transition_set"
@@ -1810,6 +1990,12 @@ doc = "Set which holdover conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HOLDover:NTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_negative_transition_set"
@@ -1827,6 +2013,12 @@ doc = "Set which powerup conditions latch an event on a negative transition."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-48"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:POWerup:NTRansition"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "oper_enable_set"
@@ -1844,6 +2036,12 @@ doc = "Set which operation events reach the alarm."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:ENABle"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "quest_enable_set"
@@ -1861,6 +2059,12 @@ doc = "Set which questionable events reach the alarm."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:QUEStionable:ENABle"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-11; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "hardware_enable_set"
@@ -1878,6 +2082,12 @@ doc = "Set which hardware events reach the operation summary."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HARDware:ENABle"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "holdover_enable_set"
@@ -1895,6 +2105,12 @@ doc = "Set which holdover events reach the operation summary."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:HOLDover:ENABle"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "powerup_enable_set"
@@ -1912,6 +2128,12 @@ doc = "Set which powerup events reach the operation summary."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-47"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":STATus:OPERation:POWerup:ENABle"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-10; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "lifetime_count"
@@ -2027,6 +2249,12 @@ doc = "Select time code format."
   models = ["58503A", "58503B", "59551A"]
   cite = "firmware image 58503a-3704.bin, command tree; not in 097-59551-02, whose :PTIMe:TCODe? entry (5-57) describes the formats"
   evidence = "firmware"
+  [command.dialect.z3801]
+  scpi = ":PTIMe:TCODe:FORMat"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-z3801-01 4-8; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "date"
@@ -2118,6 +2346,12 @@ doc = "Set local time zone offset from UTC."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-60"
   evidence = "manual"
+  [command.dialect.z3801]
+  scpi = ":PTIMe:TZONe"
+  response = "none"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "097-59551-02 5-60; not in 097-z3801-01; in the Z3801A 3543, Z3805A 3543B and 1.01.03, Z3815A 4010 and Z3816A 4001 trees"
+  evidence = "firmware"
 
 [[command]]
 id = "leap_accumulated"
@@ -2321,6 +2555,12 @@ doc = "Port 1 software pacing."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-83"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":SYSTem:COMMunicate:SERial1:PACE?"
+  response = "word"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "firmware image z3801a-3543.bin, command tree; also z3805a-3543b.bin, z3805a-1.01.03.bin, z3815a-4010.bin and z3816a-4001.bin"
+  evidence = "firmware"
 
 [[command]]
 id = "comm_pace_set"
@@ -2349,6 +2589,12 @@ doc = "Port 1 full duplex setting."
   models = ["58503A", "58503B", "59551A"]
   cite = "097-59551-02 5-82"
   evidence = "hardware"
+  [command.dialect.z3801]
+  scpi = ":SYSTem:COMMunicate:SERial1:FDUPlex?"
+  response = "bool01"
+  models = ["Z3801A", "Z3805A", "Z3815A", "Z3816A"]
+  cite = "firmware image z3801a-3543.bin, command tree; also z3805a-3543b.bin, z3805a-1.01.03.bin, z3815a-4010.bin and z3816a-4001.bin"
+  evidence = "firmware"
 
 [[command]]
 id = "comm_fduplex_set"

@@ -361,6 +361,17 @@ alike, comes far later with its engine's port served and silent than
 with the synthetic engine, so the test waits for it as long as for a
 boot; a script under `--deterministic` gives when.
 
+### Settings restored
+
+`tests/restore_settings.rs` runs `smartclock-cli save-settings` and
+`restore-settings` ([`flasher.md`](flasher.md), "Saving and restoring
+settings") on the Z3801A 3543, the Z3805A 3543B and 1.01.03, the
+Z3815A 4010 and the Z3816A 4001, the last two with `--fpga-design
+unmodeled`.  Every setting a file has is set to a value unlike what it
+was, saved, changed again and restored, and must answer as saved, then
+once more after the emulator is killed and started on the same EEPROM.
+It is in `make emulator-slow`.
+
 ## The EEPROM
 
 `--eeprom` names the working file and `--eeprom-dump` the dump it is

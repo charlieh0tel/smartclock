@@ -672,6 +672,11 @@ fn main() -> Result<ExitCode> {
     };
     // Long enough for the status screen at the rate found.
     let config = config.at_rate(settings.baud);
+    let config = if matches!(cli.command, Command::RestoreSettings { .. }) {
+        settings::outlasting_a_set(config)
+    } else {
+        config
+    };
     // Created before the port is opened for the run, so an existing
     // file stops it before the run sends anything.  The line-settings
     // probe above has already spoken to the receiver, unrecorded.

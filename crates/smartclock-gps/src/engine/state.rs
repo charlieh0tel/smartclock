@@ -403,6 +403,29 @@ impl Engine {
     }
 }
 
+/// A `MessageId` for `serde`, as its two bytes.  A field takes it by
+/// `#[serde(with = "...")]`.
+pub(super) mod message_id {
+    use crate::oncore::MessageId;
+    use serde::Deserialize;
+    use serde::Deserializer;
+    use serde::Serialize;
+    use serde::Serializer;
+
+    pub(in crate::engine) fn serialize<S: Serializer>(
+        id: &MessageId,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        id.bytes().serialize(serializer)
+    }
+
+    pub(in crate::engine) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<MessageId, D::Error> {
+        Deserialize::deserialize(deserializer).map(MessageId::new)
+    }
+}
+
 /// Whether the answers waiting are as an engine of `channels` keeps
 /// them: oldest first with no gap, each a self-test's of a family it has.
 fn deferred_consistent(deferred: &[Option<Deferred>; DEFERRED], channels: usize) -> bool {

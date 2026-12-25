@@ -1001,6 +1001,7 @@ struct Deferred {
     /// When it is due.
     due: Milliseconds<u64>,
     /// The self-test's ID.
+    #[cfg_attr(feature = "serde", serde(with = "state::message_id"))]
     id: MessageId,
     /// Its result.
     result: u16,

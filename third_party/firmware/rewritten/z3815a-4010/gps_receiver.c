@@ -191,21 +191,25 @@ void ext_reference_hysteresis_set(int32_t hysteresis) {
 /* The bits of a long the channels are packed into. */
 static const uint8_t GPS_RECEIVER_WORD_BITS = 32;
 
-/* A channel's signal strength in two bits, 0 to 3, by the thresholds 43,
- * 47 and 51, the GT-74's, where the 58503A's are 30, 60 and 120 in line
- * (0x591ae). */
+/* A channel's signal strength in two bits, 0 to 3: 42, 46 and 50 are the
+ * most for 0, 1 and 2, the GT-74's, where the 58503A's are 30, 60 and
+ * 120 in line (0x591ae). */
 uint8_t gps_strength_bits(uint8_t strength) {
-  static const uint8_t WEAK = 43;
-  static const uint8_t FAIR = 47;
-  static const uint8_t GOOD = 51;
+  static const uint8_t WEAK = 42;
+  static const uint8_t FAIR = 46;
+  static const uint8_t GOOD = 50;
+  uint8_t bits;
 
-  if (strength < WEAK) {
-    return 0;
+  if (strength <= WEAK) {
+    bits = 0;
+  } else if (strength <= FAIR) {
+    bits = 1;
+  } else if (strength <= GOOD) {
+    bits = 2;
+  } else {
+    bits = 3;
   }
-  if (strength < FAIR) {
-    return 1;
-  }
-  return strength < GOOD ? 2 : 3;
+  return bits;
 }
 
 /* Packs each channel's satellite, mode and strength into gps.track_words

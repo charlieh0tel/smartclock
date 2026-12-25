@@ -16,7 +16,10 @@ static gps_command_log_entry* gps_reports_log_next(
   static const uint32_t ENTRIES = sizeof log->entries / sizeof log->entries[0];
 
   entry++;
-  return entry >= log->entries + ENTRIES ? log->entries : entry;
+  if (entry >= log->entries + ENTRIES) {
+    entry = log->entries;
+  }
+  return entry;
 }
 
 /* Logs a command gpsm_task sends, with the sent text's fifth and sixth
@@ -371,21 +374,24 @@ void gps_print_time_raim(void) {
 }
 
 /* The name of a GPS request's sender, as the logs print it, by its
- * gps_request_sender; "?" for none or another (0x5384c's table).  A
- * table, so that gcc's code holds no jump table, whose words objdump
- * would decode as instructions the CPU32 does not have. */
+ * gps_request_sender; "?" for none or another (0x5384c's table). */
 static const char* gps_reports_sender_name(gps_request_sender sender) {
-  static const char* const NAMES[] = {
-      [GPS_SENDER_SEQUENCE] = "PLL",
-      [GPS_SENDER_SETTING] = "SCPI1",
-      [GPS_SENDER_SETTING_OTHER] = "SCPI2",
-      [GPS_SENDER_POLL_MONITOR] = "GPSq",
-      [GPS_SENDER_COMMAND_MONITOR] = "GPSc",
-      [GPS_SENDER_STATUS_MONITOR] = "GPSs",
-  };
-  static const uint8_t COUNT = sizeof NAMES / sizeof NAMES[0];
-
-  return sender < COUNT && NAMES[sender] != NULL ? NAMES[sender] : "?";
+  switch (sender) {
+    case GPS_SENDER_SETTING:
+      return "SCPI1";
+    case GPS_SENDER_SETTING_OTHER:
+      return "SCPI2";
+    case GPS_SENDER_SEQUENCE:
+      return "PLL";
+    case GPS_SENDER_COMMAND_MONITOR:
+      return "GPSc";
+    case GPS_SENDER_STATUS_MONITOR:
+      return "GPSs";
+    case GPS_SENDER_POLL_MONITOR:
+      return "GPSq";
+    default:
+      return "?";
+  }
 }
 
 /* The engine's family, as the pages head it, by the signal its
@@ -417,13 +423,14 @@ int32_t gps_print_command(gps_command_log* log, char* line) {
   log->read = gps_reports_log_next(log, log->read);
   format_date(clock_date_of(entry.date), date);
   format_time(entry.time, time);
-  sprintf(line, "%-5s %3d %3d  %-2.2s %-2s [%s]   %11s  %8s %s",
-          gps_reports_sender_name(entry.sender), (int32_t)entry.code,
-          (int32_t)entry.message,
+  const char* sender = gps_reports_sender_name(entry.sender);
+
+  sprintf(line, "%-5s %3d %3d  %-2.2s %-2s [%s]   %11s  %8s %s", sender,
+          (int32_t)entry.code, (int32_t)entry.message,
           entry.message == NO_MESSAGE
               ? "**"
               : oncore_message_entry_at(entry.message)->id,
-          entry.argument_text, entry.query != GPS_ARGUMENTS_SET ? "q" : "c",
+          entry.argument_text, entry.query == GPS_ARGUMENTS_SET ? "c" : "q",
           date, time, entry.from_clock != 0 ? " " : "e");
   return 1;
 }
@@ -442,10 +449,9 @@ void gps_print_command_log(gps_command_log* log) {
   printf(" [last %2d]\r\n", MOST_COMMANDS);
   console_write("Task   ID CID  Command     Date and Time Issued\r\n");
   console_write("--------------------------------------------------\r\n");
-  for (printed = 0; printed < MOST_COMMANDS; printed++) {
-    if ((uint8_t)gps_print_command(log, line) != 1) {
-      break;
-    }
+  for (printed = 0;
+       printed < MOST_COMMANDS && gps_print_command(log, line) == 1;
+       printed++) {
     printf("%s\r\n", line);
   }
   if (printed == 0) {
@@ -511,11 +517,6 @@ void gps_print_instrument_state(void) {
   static const uint8_t FIX_ALGORITHM_MASK = 0x3f;
   static const uint8_t FIX_AFC_TRACK_OFF = 0x40;
   static const uint8_t FIX_POSITION_FILTER_OFF = 0x80;
-  /* @@Aq's atmospheric corrections: ionospheric, tropospheric, both. */
-  static const uint8_t ATMOSPHERE_NONE = 0;
-  static const uint8_t ATMOSPHERE_IONOSPHERIC = 1;
-  static const uint8_t ATMOSPHERE_TROPOSPHERIC = 2;
-  static const uint8_t ATMOSPHERE_BOTH = 3;
   char ignored[GPS_REPORTS_IGNORED_COLUMNS * GPS_REPORTS_IGNORED_COLUMN_SIZE];
   char other[16];
   const char* name;
@@ -702,16 +703,22 @@ void gps_print_instrument_state(void) {
            gps_reports_scaled_unsigned(gps.xdop_hysteresis, GPS_REPORTS_TENTHS),
            &ignored[2 * GPS_REPORTS_IGNORED_COLUMN_SIZE]);
   }
-  if (gps.ionospheric_correction == ATMOSPHERE_NONE) {
-    name = "Disabled";
-  } else if (gps.ionospheric_correction == ATMOSPHERE_IONOSPHERIC) {
-    name = "Ionospheric";
-  } else if (gps.ionospheric_correction == ATMOSPHERE_TROPOSPHERIC) {
-    name = "Tropospheric";
-  } else if (gps.ionospheric_correction == ATMOSPHERE_BOTH) {
-    name = "Ion and Trop";
-  } else {
-    name = "?";
+  switch (gps.ionospheric_correction) {
+    case ONCORE_ATMOSPHERE_NONE:
+      name = "Disabled";
+      break;
+    case ONCORE_ATMOSPHERE_IONOSPHERIC:
+      name = "Ionospheric";
+      break;
+    case ONCORE_ATMOSPHERE_TROPOSPHERIC:
+      name = "Tropospheric";
+      break;
+    case ONCORE_ATMOSPHERE_BOTH:
+      name = "Ion and Trop";
+      break;
+    default:
+      name = "?";
+      break;
   }
   printf("ATM CORR   %-12s", name);
   if (ss) {
@@ -850,20 +857,23 @@ void gps_print_status(oncore_status_fields* status) {
   printf("HGT (gps)%18.2f\tRX STATUS   %02X\r\n",
          gps_reports_scaled(status->height_gps, GPS_REPORTS_HUNDREDTHS),
          (uint32_t)status->receiver_status);
-  char* format = (status->dop_type & STATUS_HDOP) != 0 ? "HDOP%23.1f\r\n"
-                                                       : "PDOP%23.1f\r\n";
-
-  printf(format, gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));
+  if ((status->dop_type & STATUS_HDOP) != 0) {
+    printf("HDOP%23.1f\r\n",
+           gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));
+  } else {
+    printf("PDOP%23.1f\r\n",
+           gps_reports_scaled_unsigned(status->dop, GPS_REPORTS_TENTHS));
+  }
   console_write("\r\n");
   printf("CHN      SVID      MODE      %3s      STATUS\r\n",
          (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 ? "C/N" : "SS");
   for (int32_t channel = 0; channel < gps.channel_count; channel++) {
-    oncore_channel_status* tracked = &status->channels[channel];
-
     /* The mode sign-extended, as the image passes it. */
     printf("%2d%10d%10d%10d        %02X\r\n", channel + 1,
-           (uint32_t)tracked->satellite, (int32_t)(int8_t)tracked->mode,
-           (uint32_t)tracked->signal_strength, (uint32_t)tracked->status);
+           (uint32_t)status->channels[channel].satellite,
+           (int32_t)(int8_t)status->channels[channel].mode,
+           (uint32_t)status->channels[channel].signal_strength,
+           (uint32_t)status->channels[channel].status);
   }
 }
 
@@ -919,7 +929,7 @@ void gps_debug_status(void) {
 
 /* "OK" or "Fail" for a monitor's failed flag. */
 static const char* gps_reports_failed(uint8_t failed) {
-  return failed == 0 ? "OK" : "Fail";
+  return failed != 0 ? "Fail" : "OK";
 }
 
 /* Prints the GPS Process Monitor: the GPS task's state and counters,
@@ -993,27 +1003,31 @@ void gps_print_process_monitor(void) {
          "No Qry", (uint32_t)gps_counts.no_query);
 
   console_write("\r\nLast Valid pSOS Msg: ");
-  if (gps_last_command == NULL) {
-    console_write("(none received)\r\n");
-  } else {
-    gps_request_entry* request = &gps_last_command->request;
+  if (gps_last_command != NULL) {
+    const char* sender =
+        gps_reports_sender_name(gps_last_command->request.sender);
 
-    if (request->argument_mode == GPS_ARGUMENTS_SET) {
-      detail = "change/execute";
-    } else if (request->argument_mode == GPS_ARGUMENTS_QUERY) {
-      detail = "query setting";
-    } else {
-      detail = "? action";
+    switch (gps_last_command->request.argument_mode) {
+      case GPS_ARGUMENTS_SET:
+        detail = "change/execute";
+        break;
+      case GPS_ARGUMENTS_QUERY:
+        detail = "query setting";
+        break;
+      default:
+        detail = "? action";
+        break;
     }
-    printf("Sender: %-5s Cmd #: %-3d (%s)\r\n",
-           gps_reports_sender_name(request->sender), (int32_t)request->code,
-           detail);
+    printf("Sender: %-5s Cmd #: %-3d (%s)\r\n", sender,
+           (int32_t)gps_last_command->request.code, detail);
+  } else {
+    console_write("(none received)\r\n");
   }
   console_write("Last Rcvr Prgm Msg:  ");
-  if (gps_last_program_message[0] == 0) {
-    console_write("(none sent)\r\n");
-  } else {
+  if (gps_last_program_message[0] != 0) {
     printf("%s\r\n", gps_last_program_message);
+  } else {
+    console_write("(none sent)\r\n");
   }
 
   console_write("Response Buffer:  ");
@@ -1040,7 +1054,7 @@ void gps_print_process_monitor(void) {
   }
 
   printf("\r\nGPS Receiver Health _____________________________________%s\r\n",
-         gps.receiver_health_failed == 0 ? "__ OK" : " Fail");
+         gps.receiver_health_failed != 0 ? " Fail" : "__ OK");
   switch (gps.command_monitor_state) {
     case GPS_COMMAND_MONITOR_DISABLED:
       text = "disabled";

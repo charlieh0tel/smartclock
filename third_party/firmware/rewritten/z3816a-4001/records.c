@@ -32,8 +32,10 @@ bool save_calibration_block(int32_t index, int32_t source) {
   block.tc_coefficient = scpi_value_DIAGnostic_ROSCillator_TCOefficient;
   block.field_0a = (int16_t)pps_cable_delay_offset;
   block.checksum = record_checksum(&block, sizeof block);
-  if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0 ||
-      eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+  if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
+    return true;
+  }
+  if (eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
                    sizeof block)) {
     return true;
   }

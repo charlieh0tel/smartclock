@@ -39,16 +39,19 @@ int32_t time_packed_to_seconds(uint32_t time) {
 /* The days from an epoch's year's start to a date, the date's own day
  * counted: the date_to_days arithmetic, its epoch year and first leap year
  * the caller's.  The leap years before the date's are counted as C divides,
- * toward zero, and kept to a word, as the image keeps them. */
+ * toward zero, and kept to a word, as the image keeps them.  The month is
+ * unchecked, as in the image, whose table this reads: 0 reads the word before
+ * days_before_month, past 12 those after it.  An offset is added to the
+ * day. */
 static uint32_t clock_days_since(uint16_t year, uint8_t month, uint8_t day,
-                                 uint16_t epoch_year,
-                                 uint16_t first_leap_year) {
+                                 uint16_t epoch_year, uint16_t first_leap_year,
+                                 int32_t offset) {
   uint16_t leap_years = (year - first_leap_year + CLOCK_YEARS_PER_LEAP - 1) /
                         CLOCK_YEARS_PER_LEAP;
-  uint32_t days = (uint32_t)year * CLOCK_DAYS_PER_YEAR -
-                  (uint32_t)epoch_year * CLOCK_DAYS_PER_YEAR + leap_years +
-                  clock_days_before_month(month, false) + day;
+  uint32_t days = (uint32_t)year * CLOCK_DAYS_PER_YEAR + leap_years -
+                  (uint32_t)epoch_year * CLOCK_DAYS_PER_YEAR;
 
+  days += (uint16_t)days_before_month[month - 1] + day + offset;
   if (is_leap_year(year) && month > CLOCK_FEBRUARY) {
     days++;
   }
@@ -62,28 +65,36 @@ uint32_t is_leap_year(uint16_t year) {
 
 /* A date's day of the year, the es message's %03d. */
 int16_t day_of_year(uint32_t date) {
-  uint8_t month = clock_middle(date);
-  bool leap = is_leap_year(clock_year(date));
+  uint16_t year = clock_year(date);
+  uint16_t month = (uint8_t)(date >> CLOCK_FIELD_BITS);
+  uint16_t day = clock_low(date);
 
-  return clock_days_before_month(month, leap) + clock_low(date);
+  if (is_leap_year(year)) {
+    day += days_before_month_leap[month - 1];
+  } else {
+    day += days_before_month[month - 1];
+  }
+  return day;
 }
 
 /* A date as a day count, for datetime_add. */
 int32_t date_to_days(uint32_t date) {
-  return clock_days_since(clock_year(date), clock_middle(date), clock_low(date),
-                          CLOCK_YEAR_1900, CLOCK_YEAR_1904) +
-         CLOCK_MJD_1899_12_31;
+  const uint32_t days =
+      clock_days_since(clock_year(date), clock_middle(date), clock_low(date),
+                       CLOCK_YEAR_1900, CLOCK_YEAR_1904, CLOCK_MJD_1899_12_31);
+
+  return days;
 }
 
 /* The same of an Oncore date, month << 24 | day << 16 | year
  * (oncore_date_fields), which nothing calls. */
 int32_t date_to_mjd(uint32_t date) {
-  uint8_t month = date >> (3 * CLOCK_FIELD_BITS);
-  uint8_t day = date >> CLOCK_HIGH_SHIFT;
   uint16_t year = date;
+  uint8_t month = date >> (3 * CLOCK_FIELD_BITS) & CLOCK_FIELD_MASK;
+  uint8_t day = date >> CLOCK_HIGH_SHIFT;
 
-  return clock_days_since(year, month, day, CLOCK_YEAR_1900, CLOCK_YEAR_1904) +
-         CLOCK_MJD_1899_12_31;
+  return clock_days_since(year, month, day, CLOCK_YEAR_1900, CLOCK_YEAR_1904,
+                          CLOCK_MJD_1899_12_31);
 }
 
 /* The days in a month, 28 or 29 for February; January's for a month not 1
@@ -97,10 +108,14 @@ uint8_t days_in_month(uint16_t year, uint8_t month) {
   if (month == CLOCK_FEBRUARY) {
     return is_leap_year(year) ? FEBRUARY_DAYS + 1 : FEBRUARY_DAYS;
   }
+  uint8_t index;
+
   if (month == 0 || month > CLOCK_MONTHS_PER_YEAR) {
-    return MONTH_LENGTHS[0];
+    index = 0;
+  } else {
+    index = month - 1;
   }
-  return MONTH_LENGTHS[month - 1];
+  return MONTH_LENGTHS[index];
 }
 
 /* A date with its overflowing months and days carried into the next. */
@@ -108,12 +123,13 @@ uint32_t date_normalize(uint32_t date) {
   uint16_t year = clock_year(date);
   uint8_t month = clock_middle(date);
   uint8_t day = clock_low(date);
+  uint8_t length;
 
   while (month > CLOCK_MONTHS_PER_YEAR) {
     month -= CLOCK_MONTHS_PER_YEAR;
     year++;
   }
-  for (uint8_t length; day > (length = days_in_month(year, month));) {
+  while (day > (length = days_in_month(year, month))) {
     day -= length;
     month++;
     if (month > CLOCK_MONTHS_PER_YEAR) {
@@ -153,7 +169,8 @@ uint32_t seconds_to_hms(uint32_t seconds) {
   value.time.hour = seconds / CLOCK_SECONDS_PER_HOUR;
   seconds %= CLOCK_SECONDS_PER_HOUR;
   value.time.minute = seconds / CLOCK_SECONDS_PER_MINUTE;
-  value.time.second = seconds % CLOCK_SECONDS_PER_MINUTE;
+  seconds %= CLOCK_SECONDS_PER_MINUTE;
+  value.time.second = seconds;
   return value.bits;
 }
 
@@ -163,17 +180,21 @@ int32_t gps_seconds(uint32_t date, uint32_t time) {
   /* The GPS epoch, 1980-01-06, and the first year whose seconds
    * gps_seconds counts. */
   static const uint16_t GPS_EPOCH_YEAR = 1980;
-  static const uint8_t GPS_EPOCH_DAY = 6;
-  uint16_t year = clock_year(date);
+  static const int32_t GPS_EPOCH_DAY = 6;
+  clock_long from = {.bits = date};
+  clock_long at;
+  int32_t days;
 
-  if (year < GPS_EPOCH_YEAR) {
+  if (from.date.year < GPS_EPOCH_YEAR) {
     return 0;
   }
-  int32_t days = clock_days_since(year, clock_middle(date), clock_low(date),
-                                  GPS_EPOCH_YEAR, GPS_EPOCH_YEAR) -
-                 GPS_EPOCH_DAY;
-
-  return days * CLOCK_SECONDS_PER_DAY + hms_to_seconds(time);
+  days = clock_days_since(from.date.year, from.date.month, from.date.day,
+                          GPS_EPOCH_YEAR, GPS_EPOCH_YEAR, -GPS_EPOCH_DAY);
+  at.bits = time;
+  return days * CLOCK_SECONDS_PER_DAY +
+         (at.time.hour * CLOCK_MINUTES_PER_HOUR + at.time.minute) *
+             CLOCK_SECONDS_PER_MINUTE +
+         at.time.second;
 }
 
 /* Adds the first date and time to the second, the first's date a count of
@@ -236,17 +257,22 @@ int32_t datetime_compare(uint32_t* first, uint32_t* second) {
 
 /* Adds the GPS-UTC offset to a UTC date and time; nothing calls it. */
 void utc_to_gps(uint32_t* date, time_of_day* time) {
-  packed_datetime value = {.time = *time, .date = *date};
-  packed_datetime change = {.date = 0};
+  packed_datetime value;
+  clock_datetime change;
   int16_t offset;
 
+  value.date = *date;
+  value.time = *time;
+  change.bits.date = 0;
   if (!get_gps_utc_offset(&offset)) {
     offset = 0;
   }
-  if (clock_offset_change(offset, &change)) {
-    datetime_add(&change, &value);
+  if (offset > 0) {
+    change.bits.time = seconds_to_hms(offset);
+    datetime_add(&change.fields, &value);
   } else {
-    datetime_subtract(&change, &value);
+    change.bits.time = seconds_to_hms(-offset);
+    datetime_subtract(&change.fields, &value);
   }
   *date = value.date;
   *time = value.time;
@@ -257,21 +283,19 @@ void utc_to_gps(uint32_t* date, time_of_day* time) {
  * positive; -1 if either was negative, else 1. */
 int8_t time_zone_split(int8_t hours, int8_t minutes, int8_t* hours_out,
                        int8_t* minutes_out) {
-  uint64_t hours_minutes =
+  const uint64_t split =
       div(hours * CLOCK_MINUTES_PER_HOUR + minutes, CLOCK_MINUTES_PER_HOUR);
-  int32_t whole_hours = hours_minutes >> 32;
-  int32_t left_minutes = hours_minutes;
   int8_t sign = 1;
 
-  *hours_out = whole_hours;
-  *minutes_out = left_minutes;
-  if (whole_hours < 0) {
+  *hours_out = clock_quotient(split);
+  *minutes_out = clock_remainder(split);
+  if (clock_quotient(split) < 0) {
     sign = -1;
-    *hours_out = -whole_hours;
+    *hours_out = -clock_quotient(split);
   }
-  if (left_minutes < 0) {
+  if (clock_remainder(split) < 0) {
     sign = -1;
-    *minutes_out = -left_minutes;
+    *minutes_out = -clock_remainder(split);
   }
   return sign;
 }

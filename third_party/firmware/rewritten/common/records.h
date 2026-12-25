@@ -70,13 +70,19 @@ static uint16_t records_checksum(void* record, uint16_t length) {
   /* What a record's checksum word does not cover: the word itself,
    * its first two bytes. */
   static const uint16_t CHECKSUM_SIZE = 2;
+  const uint8_t* bytes;
+  uint8_t sum = 0;
 
   if (length < CHECKSUM_SIZE) {
     return 0;
   }
-  return records_sum_and_complement(
-      records_byte_sum((const uint8_t*)record + CHECKSUM_SIZE,
-                       (uint16_t)(length - CHECKSUM_SIZE)));
+  bytes = record;
+  length -= CHECKSUM_SIZE;
+  bytes += CHECKSUM_SIZE;
+  for (uint16_t i = 0; i < length; i++) {
+    sum += *bytes++;
+  }
+  return records_sum_and_complement(sum);
 }
 
 /* The EEPROM writes a page of 64 bytes at once (eeprom_write_page). */

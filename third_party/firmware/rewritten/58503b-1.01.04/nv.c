@@ -93,25 +93,31 @@ void nv_restore(void) {
 /* Whether either NV register slot holds the tag and a good checksum,
  * whatever its revision (0x42e8a). */
 uint8_t nv_records_valid(void) {
-  static const uint8_t SLOTS = sizeof nv_records / sizeof nv_records[0];
+  static const uint8_t LAST_SLOT = sizeof nv_records / sizeof nv_records[0] - 1;
+  uint8_t valid = 0;
 
-  for (uint8_t slot = 0; slot < SLOTS; slot++) {
+  for (uint8_t slot = 0; valid == 0 && slot <= LAST_SLOT; slot++) {
     nv_record* record = &nv_records[slot];
 
     if (strncmp(record->tag, (char*)RECORDS_TAG, sizeof record->tag) == 0 &&
         nv_checksum(record) == record->checksum) {
-      return 1;
+      valid = 1;
     }
   }
-  return 0;
+  return valid;
 }
 
 /* The sum and its complement of an NV register record's bytes from its
  * revision on (0x42b8a). */
 uint16_t nv_checksum(nv_record* record) {
-  return records_sum_and_complement(records_byte_sum(
-      (const uint8_t*)record->revision,
-      sizeof *record - __builtin_offsetof(nv_record, revision)));
+  uint8_t sum = 0;
+  const uint8_t* bytes = (const uint8_t*)record->revision;
+
+  for (uint32_t i = __builtin_offsetof(nv_record, revision); i < sizeof *record;
+       i++) {
+    sum += *bytes++;
+  }
+  return records_sum_and_complement(sum);
 }
 
 /* Nonzero when two NV register records, taken as longs, differ other than
@@ -169,26 +175,17 @@ void nv_clear_and_reset(void) {
   __m68k_trap(12);
 }
 
-/* The NV register's settings, packed into longs most significant bit
- * first; a value that would cross a long's end starts the next. */
-typedef struct records_bit_stream {
-  uint32_t* next; /* the long to store or load next */
-  uint32_t bits;  /* the long being filled or emptied */
-  uint8_t used;   /* its bits filled or emptied */
-} records_bit_stream;
-
 /* A long as erased EEPROM reads, which fills the record past the
  * settings. */
 static const uint32_t RECORDS_ERASED_LONG = 0xffffffffu;
 
-/* Stores the long being filled, its bits moved to the top. */
-static void records_pack_flush(records_bit_stream* stream) {
-  if (stream->used > 0 && stream->used < CPU_LONG_BITS) {
-    stream->bits <<= CPU_LONG_BITS - stream->used;
+/* Fills the long being packed with zero bits at the bottom and stores it. */
+static void records_pack_flush(uint32_t** next, uint32_t* bits, uint8_t* used) {
+  while (*used < CPU_LONG_BITS) {
+    *bits <<= 1;
+    (*used)++;
   }
-  *stream->next++ = stream->bits;
-  stream->bits = 0;
-  stream->used = 0;
+  *(*next)++ = *bits;
 }
 
 /* The low n bits, n 0 to 32: the image's low_bit_masks (0x41570). */
@@ -201,29 +198,6 @@ static const uint32_t records_low_bit_masks[] = {
     0x3fffffff, 0x7fffffff, 0xffffffff,
 };
 
-/* Packs a value's low bits. */
-static void records_pack(records_bit_stream* stream, uint32_t value,
-                         uint8_t width) {
-  if ((uint8_t)(width + stream->used) > CPU_LONG_BITS) {
-    records_pack_flush(stream);
-  }
-  stream->bits = (width >= CPU_LONG_BITS ? 0 : stream->bits << width) |
-                 (value & records_low_bit_masks[width]);
-  stream->used += width;
-}
-
-/* Unpacks a value of so many bits.  For 32 the image takes the long as it
- * is; rotating it a whole turn is the same. */
-static uint32_t records_unpack(records_bit_stream* stream, uint8_t width) {
-  if ((uint8_t)(width + stream->used) > CPU_LONG_BITS) {
-    stream->used = 0;
-    stream->bits = *stream->next++;
-  }
-  stream->bits = rotate_left(stream->bits, width);
-  stream->used += width;
-  return stream->bits & records_low_bit_masks[width];
-}
-
 /* A value's bits in the NV register, from a descriptor's widths. */
 static uint8_t records_nv_width(const int8_t* widths, int32_t index) {
   return (uint8_t)abs(widths[index]);
@@ -232,6 +206,11 @@ static uint8_t records_nv_width(const int8_t* widths, int32_t index) {
 /* The descriptors whose values the NV register keeps, in its order, are
  * the image's own nv_numeric_params and nv_setting_params, 23 and 19,
  * its loops' bounds, read in place. */
+/* An NV record's longs before its packed settings: its tag, checksum,
+ * sequence number and revision. */
+static const uint32_t NV_HEAD_LONGS =
+    __builtin_offsetof(nv_record, packed) / sizeof(uint32_t);
+
 static const uint32_t RECORDS_NV_NUMERIC_PARAMS =
     (uint32_t)(sizeof nv_numeric_params / sizeof nv_numeric_params[0]);
 
@@ -243,46 +222,74 @@ static const uint32_t RECORDS_NV_SETTING_PARAMS =
  * fails (0x42be4).  The Z3817A 3752's, relocated, this image's tag and
  * revision. */
 char nv_save(request_source source) {
-  static const uint32_t NV_PACKED_LONGS =
-      (uint32_t)(sizeof nv_records[0].packed / sizeof nv_records[0].packed[0]);
   nv_record record;
-  records_bit_stream stream = {.next = record.packed};
+  char saved = 1;
+  uint32_t* next = (uint32_t*)&record;
+  uint32_t bits;
+  uint8_t used;
 
-  strncpy(record.tag, (char*)RECORDS_TAG, sizeof record.tag);
-  record.sequence = nv_records[nv_slot].sequence + 1;
-  strncpy(record.revision, (char*)RECORDS_FIRMWARE_REVISION,
+  strncpy((char*)next, (char*)RECORDS_TAG, sizeof record.tag);
+  next++;
+  *next++ = nv_records[nv_slot].sequence + 1;
+  strncpy((char*)next, (char*)RECORDS_FIRMWARE_REVISION,
           sizeof record.revision);
-  for (uint32_t i = 0; i < RECORDS_NV_NUMERIC_PARAMS; i++) {
+  next += sizeof record.revision / sizeof *next;
+  used = 0;
+  bits = 0;
+  for (int32_t i = 0; i < RECORDS_NV_NUMERIC_PARAMS; i++) {
     scpi_numeric_param* param = nv_numeric_params[i];
-    uint32_t* values = param->value;
-    for (int32_t v = 0; v <= (int8_t)param->last_index; v++) {
-      records_pack(&stream, values[v], records_nv_width(param->nv_widths, v));
-    }
-  }
-  for (uint32_t i = 0; i < RECORDS_NV_SETTING_PARAMS; i++) {
-    scpi_setting_param* param = nv_setting_params[i];
-    for (int32_t v = 0; v <= (int8_t)param->last_index; v++) {
-      records_pack(&stream, (uint32_t)(int8_t)param->value[v],
-                   records_nv_width(param->nv_widths, v));
-    }
-  }
-  if (stream.used != 0) {
-    records_pack_flush(&stream);
-  }
 
-  uint32_t* end = record.packed + NV_PACKED_LONGS;
-  if (stream.next >= end && kernel_running) {
+    for (int8_t v = 0; v <= (int8_t)param->last_index; v++) {
+      const uint8_t width = records_nv_width(param->nv_widths, v);
+
+      if ((uint8_t)(used + width) > CPU_LONG_BITS) {
+        records_pack_flush(&next, &bits, &used);
+        used = 0;
+        bits = 0;
+      }
+      if (width == CPU_LONG_BITS) {
+        used += width;
+        bits = ((uint32_t*)param->value)[v];
+      } else {
+        used += width;
+        bits <<= width;
+        bits |= records_low_bit_masks[width] & ((uint32_t*)param->value)[v];
+      }
+    }
+  }
+  for (int32_t i = 0; i < RECORDS_NV_SETTING_PARAMS; i++) {
+    scpi_setting_param* param = nv_setting_params[i];
+
+    for (int8_t v = 0; v <= (int8_t)param->last_index; v++) {
+      const uint8_t width = records_nv_width(param->nv_widths, v);
+
+      if ((uint8_t)(used + width) > CPU_LONG_BITS) {
+        records_pack_flush(&next, &bits, &used);
+        used = 0;
+        bits = 0;
+      }
+      used += width;
+      bits <<= width;
+      bits |= (int8_t)param->value[v] & records_low_bit_masks[width];
+    }
+  }
+  if (used != 0) {
+    records_pack_flush(&next, &bits, &used);
+  }
+  if (next >= (uint32_t*)(&record + 1) && kernel_running) {
     task_debug_message("Warning: Entire nv register is being used\r\n");
   }
-  while (stream.next < end) {
-    *stream.next++ = RECORDS_ERASED_LONG;
+  while (next < (uint32_t*)(&record + 1)) {
+    *next++ = RECORDS_ERASED_LONG;
   }
   record.checksum = nv_checksum(&record);
 
   /* nv_record_differs takes the records as longs. */
-  char saved = 1;
-  if (nv_record_differs((int32_t*)&nv_records[nv_slot], (int32_t*)&record)) {
-    saved = eeprom_write(nv_records[nv_slot].tag, record.tag, sizeof record);
+  if (!nv_record_differs((int32_t*)&nv_records[nv_slot], (int32_t*)&record)) {
+    saved = 1;
+  } else {
+    saved = eeprom_write((char*)&nv_records[nv_slot], (char*)&record,
+                         sizeof record);
   }
   if (!saved) {
     if (kernel_running) {
@@ -296,35 +303,63 @@ char nv_save(request_source source) {
 /* Loads the settings from slot nv_slot when its record is good; 1 when it
  * is (0x42ee8).  The Z3817A 3752's, relocated. */
 bool nv_load_slot(void) {
+  nv_record record;
+  uint32_t* next;
+  uint32_t* packed;
+  uint32_t bits;
+  int32_t i;
+  uint8_t used;
+
   if (nv_slot_valid() != 0) {
     return false;
   }
-
-  nv_record record;
-  memcpy(&record, &nv_records[nv_slot], sizeof record);
-  records_bit_stream stream = {.next = record.packed + 1,
-                               .bits = record.packed[0]};
-
-  for (uint32_t i = 0; i < RECORDS_NV_NUMERIC_PARAMS; i++) {
+  next = (uint32_t*)&record;
+  memcpy(next, &nv_records[nv_slot], sizeof record);
+  next += NV_HEAD_LONGS;
+  packed = next;
+  used = 0;
+  bits = *next++;
+  for (i = 0; i < RECORDS_NV_NUMERIC_PARAMS; i++) {
     scpi_numeric_param* param = nv_numeric_params[i];
-    uint32_t* values = param->value;
-    for (int32_t v = 0; v <= (int8_t)param->last_index; v++) {
-      uint8_t width = records_nv_width(param->nv_widths, v);
-      uint32_t value = records_unpack(&stream, width);
-      values[v] =
-          param->nv_widths[v] < 0 ? sign_extend_bits(value, width) : value;
+
+    for (int8_t v = 0; v <= (int8_t)param->last_index; v++) {
+      const uint8_t width = records_nv_width(param->nv_widths, v);
+
+      if ((uint8_t)(used + width) > CPU_LONG_BITS) {
+        used = 0;
+        bits = *next++;
+      }
+      if (width == CPU_LONG_BITS) {
+        used += width;
+        ((uint32_t*)param->value)[v] = bits;
+      } else {
+        used += width;
+        bits = rotate_left(bits, width);
+        if (param->nv_widths[v] < 0) {
+          ((uint32_t*)param->value)[v] =
+              sign_extend_bits(bits & records_low_bit_masks[width], width);
+        } else {
+          ((uint32_t*)param->value)[v] = bits & records_low_bit_masks[width];
+        }
+      }
     }
   }
-  nv_numeric_bytes_loaded =
-      (int16_t)((stream.next - record.packed) * sizeof *record.packed);
-  for (uint32_t i = 0; i < RECORDS_NV_SETTING_PARAMS; i++) {
+  nv_numeric_bytes_loaded = (char*)next - (char*)packed;
+  for (i = 0; i < RECORDS_NV_SETTING_PARAMS; i++) {
     scpi_setting_param* param = nv_setting_params[i];
-    for (int32_t v = 0; v <= (int8_t)param->last_index; v++) {
-      param->value[v] = (uint8_t)records_unpack(
-          &stream, records_nv_width(param->nv_widths, v));
+
+    for (int8_t v = 0; v <= (int8_t)param->last_index; v++) {
+      const uint8_t width = records_nv_width(param->nv_widths, v);
+
+      if ((uint8_t)(used + width) > CPU_LONG_BITS) {
+        bits = *next++;
+        used = 0;
+      }
+      used += width;
+      bits = rotate_left(bits, width);
+      param->value[v] = bits & records_low_bit_masks[width];
     }
   }
-  nv_bytes_loaded =
-      (int16_t)((stream.next - record.packed) * sizeof *record.packed);
+  nv_bytes_loaded = (char*)next - (char*)packed;
   return true;
 }

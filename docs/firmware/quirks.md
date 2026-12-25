@@ -360,7 +360,7 @@ function, with `cpu.h`'s `CPU_CALLERS_REGISTER`.
   invalid character; `0xf8` reads 0, a letter's; and a keyword, which
   compares its class signed (`0x26fc0`), takes `0xf9`, whose byte is
   `0xdf`, as one of its characters.
-- **`clock_days_before_month`'s callers** that take a date index
+- **The calendar's routines** that take a date index
   `days_before_month` and `days_before_month_leap` (`0x1186c`) by an
   unchecked month (`0x10e16`, `0x10e26`, `0x10f8a`, `0x11000`): 0 reads
   the word before, past 12 the words after.  `days_to_date` makes its

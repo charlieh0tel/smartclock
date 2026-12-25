@@ -40,20 +40,23 @@ uint32_t spoo_task_create(uint32_t priority) {
  * returning send_x's error; 0 for no function. */
 uint32_t spoo_run(spoo_function* function, uint32_t a, uint32_t b, uint32_t c) {
   spoo_request request;
+  uint32_t sent;
 
   if (function == 0) {
     return 0;
   }
   if (!spoo_started) {
     function(a, b, c);
-    return 1;
+    sent = 1;
+  } else {
+    request.field_04 = 0;
+    request.function = function;
+    request.arguments[0] = a;
+    request.arguments[1] = b;
+    request.arguments[2] = c;
+    sent = (uint8_t)psos_send_x(spoo_exchange, &request);
   }
-  request.field_04 = 0;
-  request.function = function;
-  request.arguments[0] = a;
-  request.arguments[1] = b;
-  request.arguments[2] = c;
-  return (uint8_t)psos_send_x(spoo_exchange, &request);
+  return sent;
 }
 
 /* Formats a message into deferred_text, which the spool task prints;

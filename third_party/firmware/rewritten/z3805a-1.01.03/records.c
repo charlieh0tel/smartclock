@@ -140,8 +140,11 @@ bool save_parameter_record(void) {
   record.sci_xon_xoff = sci_settings.xon_xoff;
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  return eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                      sizeof record);
+  if (eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                   sizeof record)) {
+    return true;
+  }
+  return false;
 }
 
 /* Reads DUART channel B's settings from the parameter record and takes
@@ -306,11 +309,11 @@ uint8_t oscillator_type_most(void) { return 1; }
 /* oscillator_type from the calibration block, 0 for a bad block or an
  * erased byte, and 0 past oscillator_type_most (0x32856). */
 void oscillator_type_read(uint8_t block_bad) {
-  if (block_bad == 0 &&
-      RECORDS_CALIBRATION_BLOCK->oscillator != RECORDS_ERASED_BYTE) {
-    oscillator_type = RECORDS_CALIBRATION_BLOCK->oscillator;
-  } else {
+  if (block_bad != 0 ||
+      RECORDS_CALIBRATION_BLOCK->oscillator == RECORDS_ERASED_BYTE) {
     oscillator_type = 0;
+  } else {
+    oscillator_type = RECORDS_CALIBRATION_BLOCK->oscillator;
   }
   if ((int8_t)oscillator_type > oscillator_type_most()) {
     oscillator_type = 0;
@@ -339,11 +342,10 @@ void efc_calibration_defaults(void) {
 /* The bounds :ASLOPe and :BSLOPe are held to: a's by the oscillator type,
  * b's both 0 (0x3288e). */
 void efc_calibration_limits(void) {
-  const efc_calibration_type* type =
-      &efc_calibration_types[records_calibration_type()];
+  const int32_t type = records_calibration_type();
 
-  efc_a_minimum = type->a_minimum;
-  efc_a_maximum = type->a_maximum;
+  efc_a_minimum = efc_calibration_types[type].a_minimum;
+  efc_a_maximum = efc_calibration_types[type].a_maximum;
   efc_b_minimum = 0.0f;
   efc_b_maximum = 0.0f;
 }
@@ -372,8 +374,11 @@ bool save_calibration_block(void) {
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
     return true;
   }
-  return eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
-                      sizeof block);
+  if (eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+                   sizeof block)) {
+    return true;
+  }
+  return false;
 }
 
 /* Reads the time offset, both TCs, the second 0 while erased, the 1PPS

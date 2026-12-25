@@ -18,13 +18,16 @@ void psos_config_init(void) {
  * byte (0x160fa, 0x16124). */
 char* task_name(void* task) {
   static const size_t NAME_LENGTH = sizeof((psos_task*)0)->name;
+  char* text;
 
-  if ((uint32_t)task + offsetof(psos_task, name) == 0) {
-    return NULL;
+  if ((uint32_t)task + offsetof(psos_task, name) != 0) {
+    strncpy(task_name_text, ((psos_task*)task)->name, NAME_LENGTH);
+    task_name_text[NAME_LENGTH] = '\0';
+    text = task_name_text;
+  } else {
+    text = NULL;
   }
-  strncpy(task_name_text, ((psos_task*)task)->name, NAME_LENGTH);
-  task_name_text[NAME_LENGTH] = '\0';
-  return task_name_text;
+  return text;
 }
 
 /* An exchange's name in object_name_text, or null for a record whose
@@ -32,13 +35,16 @@ char* task_name(void* task) {
  * object_name_text's fifth byte (0x16138, 0x16160). */
 char* object_name(void* object) {
   static const size_t NAME_LENGTH = sizeof((psos_exchange*)0)->name;
+  char* text;
 
-  if ((uint32_t)object + offsetof(psos_exchange, name) == 0) {
-    return NULL;
+  if ((uint32_t)object + offsetof(psos_exchange, name) != 0) {
+    strncpy(object_name_text, ((psos_exchange*)object)->name, NAME_LENGTH);
+    object_name_text[NAME_LENGTH] = '\0';
+    text = object_name_text;
+  } else {
+    text = NULL;
   }
-  strncpy(object_name_text, ((psos_exchange*)object)->name, NAME_LENGTH);
-  object_name_text[NAME_LENGTH] = '\0';
-  return object_name_text;
+  return text;
 }
 
 /* :DIAG:OS:PROC?'s report: the CPU, the tasks, the exchanges and the

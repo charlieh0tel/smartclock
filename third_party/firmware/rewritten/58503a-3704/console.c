@@ -345,10 +345,10 @@ uint32_t diag_adc_read(uint32_t number) {
 /* The word pr_adc_avg: the monitored average of each health monitor
  * channel marked for it, by its name (0x1b150). */
 void diag_pr_adc_avg(void) {
-  static const uint32_t CHANNELS =
-      sizeof(hmon_channels) / sizeof(hmon_channels[0]);
+  static const uint32_t LAST_CHANNEL =
+      sizeof(hmon_channels) / sizeof(hmon_channels[0]) - 1;
 
-  for (uint32_t channel = 0; channel < CHANNELS; channel++) {
+  for (uint32_t channel = 0; channel <= LAST_CHANNEL; channel++) {
     if (hmon_channels[channel].field_28 != 0) {
       printf("%s: %.2f\r\n", hmon_channels[channel].name,
              float_to_double(adc_average(channel)));

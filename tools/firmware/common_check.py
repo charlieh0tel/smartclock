@@ -413,8 +413,6 @@ class CalleeException:
 SOFT_FLOAT_BINDINGS = COMMON / 'bindings/softfloat.h'
 CALLEE_EXCEPTIONS = [
     # The C calls a routine whose code the image repeats in place.
-    CalleeException(REPEATS, 'gps_seconds', 'hms_to_seconds',
-                    'the image repeats hms_to_seconds\' code, which the C calls'),
     CalleeException(REPEATS, 'labs', 'abs', 'labs repeats abs\'s code, which the C calls'),
     CalleeException(REPEATS, 'ldiv', 'div', 'ldiv repeats div\'s code, which the C calls'),
     CalleeException(REPEATS, 'scpi_query_SOURce_GPSystem_POSition_ACTual', 'labs',
@@ -431,7 +429,7 @@ CALLEE_EXCEPTIONS = [
       for function, routine in (('pps_interrupt_stop', 'psos_delete_x'), ('pps_wait_time', 'psos_request_x'))),
     *(CalleeException(REPEATS, function, 'memcpy', 'the image moves a value\'s bytes in place, which the C '
                       'copies with memcpy, as C must to read a float\'s bits')
-      for function in ('float_decimal_exponent_floor', 'float_decimal_exponent_rounded', 'lifetime_record_read')),
+      for function in ('float_decimal_exponent_floor', 'float_decimal_exponent_rounded')),
     # The image calls a routine for what the C does itself.
     CalleeException(DOES, 'frexp', 'double_normalize', 'the C normalizes a denormal by libc_normalize, the image '
                     'by double_normalize'),

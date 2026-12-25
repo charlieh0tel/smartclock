@@ -17,25 +17,33 @@ void psos_config_init(void) {
  * address, task + 0x24, is 0; the copy's NUL lands on object_name_text
  * (0x15da8). */
 char* task_name(void* task) {
-  if ((uint32_t)task + offsetof(psos_task, name) == 0) {
-    return NULL;
+  char* text;
+
+  if ((uint32_t)task + offsetof(psos_task, name) != 0) {
+    strncpy(task_name_text, ((psos_task*)task)->name, sizeof task_name_text);
+    object_name_text[0] = '\0';
+    text = task_name_text;
+  } else {
+    text = NULL;
   }
-  strncpy(task_name_text, ((psos_task*)task)->name, sizeof task_name_text);
-  object_name_text[0] = '\0';
-  return task_name_text;
+  return text;
 }
 
 /* An exchange's name in object_name_text, or null for a record whose
  * name's address, object + 0x14, is 0; the copy's NUL lands on
  * task_table[0].state (0x15de6). */
 char* object_name(void* object) {
-  if ((uint32_t)object + offsetof(psos_exchange, name) == 0) {
-    return NULL;
+  char* text;
+
+  if ((uint32_t)object + offsetof(psos_exchange, name) != 0) {
+    strncpy(object_name_text, ((psos_exchange*)object)->name,
+            sizeof object_name_text);
+    task_table[0].state = 0;
+    text = object_name_text;
+  } else {
+    text = NULL;
   }
-  strncpy(object_name_text, ((psos_exchange*)object)->name,
-          sizeof object_name_text);
-  task_table[0].state = 0;
-  return object_name_text;
+  return text;
 }
 
 /* :DIAG:OS:PROC?'s report: the CPU, the tasks, the exchanges and the

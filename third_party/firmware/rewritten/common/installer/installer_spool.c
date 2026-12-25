@@ -42,20 +42,23 @@ uint32_t installer_spoo_task_create(uint32_t priority) {
 uint32_t installer_spoo_run(spoo_function* function, uint32_t a, uint32_t b,
                             uint32_t c) {
   spoo_request request;
+  uint32_t sent;
 
   if (function == 0) {
     return 0;
   }
   if (!installer_spoo_started) {
     function(a, b, c);
-    return 1;
+    sent = 1;
+  } else {
+    request.field_04 = 0;
+    request.function = function;
+    request.arguments[0] = a;
+    request.arguments[1] = b;
+    request.arguments[2] = c;
+    sent = (uint8_t)installer_psos_send_x(installer_spoo_exchange, &request);
   }
-  request.field_04 = 0;
-  request.function = function;
-  request.arguments[0] = a;
-  request.arguments[1] = b;
-  request.arguments[2] = c;
-  return (uint8_t)installer_psos_send_x(installer_spoo_exchange, &request);
+  return sent;
 }
 
 /* The installer's spool task: runs each function installer_spoo_run

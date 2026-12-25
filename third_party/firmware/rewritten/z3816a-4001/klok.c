@@ -49,20 +49,23 @@ static packed_datetime* klok_when(uint32_t* time) {
  * rest on the free list (0x20b62). */
 void klok_run_due(void) {
   klok_entry* entry = klok_entries;
-  int32_t order;
 
   mutex_lock(&klok_mutex);
-  while (entry != NULL &&
-         (order = datetime_compare(&entry->time, klok_now)) <= 0) {
+  while (entry != NULL) {
+    const int32_t order = datetime_compare(&entry->time, klok_now);
+
+    if (order > 0) {
+      break;
+    }
     if (order == 0 && entry->function != NULL) {
       spoo_run(entry->function, 0, 0, 0);
     }
     list_unlink(&klok_entries, entry);
-    if (entry->period_time == 0 && entry->period_date == 0) {
-      list_push(&klok_free, entry);
-    } else {
+    if (entry->period_time != 0 || entry->period_date != 0) {
       datetime_add(klok_when(&entry->period_time), klok_when(&entry->time));
       klok_insert_sorted(&klok_entries, entry);
+    } else {
+      list_push(&klok_free, entry);
     }
     entry = klok_entries;
   }

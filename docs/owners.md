@@ -76,7 +76,8 @@ logs each restart.
 `:SYNC:HOLD:REC:LIM:IGN`; to a Z3801A `:ROSC:HOLD:REC:LIM:IGN`, then
 `:PTIM:SYNC:IMM` [while it recovers](firmware/defects-by-model.md#z3801a-3543-and-z3805a-3543b).
 
-**smartclock** shows holdover and power-up, not that either is stuck.
+**smartclock** warns in red of a receiver stuck in holdover for ten
+minutes, with what ends it, but not of one stuck at "Power-up".
 
 ## A command restarts it or drops its lock
 

@@ -160,6 +160,9 @@ const EFC_MODE_IMAGES: [(&str, &str); 5] = [
     ("Z3817A", ""),
 ];
 
+/// The model whose loop steps a far-off 1 PPS onto GPS only when told to.
+const STEPPED_BY_COMMAND_ALONE: &str = "Z3801A";
+
 /// The commands are those that ended each hold on the images in the
 /// emulator (`crates/smartclock-emu/tests/held_for_good.rs`).
 fn advice(kind: WarningKind, model: &str, firmware: &str) -> String {
@@ -201,12 +204,19 @@ fn advice(kind: WarningKind, model: &str, firmware: &str) -> String {
             );
             format!("{again}  If it comes back, check the GPS 1 PPS.")
         }
-        // The Z3801A 3543 clears the ignoring as it leaves holdover
-        // (`holdover`, `0x43abc`), and in the emulator then fell
-        // back from the recovery, 111 ms off, unless stepped in it.
         WarningKind::HeldOffset => {
             let ignore = command(dialect, CommandId::HoldoverLimitIgnore);
             let step = command(dialect, CommandId::SyncImmediate);
+            // Its recovery fails on the limit it was told to ignore, and
+            // once the hours are up moves the 1 PPS 100 ns at a time
+            // (docs/firmware/defects-by-model.md, "Z3801A 3543 and
+            // Z3805A 3543B").
+            if model.eq_ignore_ascii_case(STEPPED_BY_COMMAND_ALONE) {
+                return format!(
+                    "Send {ignore}, then {step} while it recovers: without the second it \
+                     falls back, or takes weeks."
+                );
+            }
             format!(
                 "Send {ignore} to let it recover; if it falls back, send it again, then \
                  {step} while it recovers.  Or wait 7 hours of holdover, unless set \
@@ -590,6 +600,16 @@ mod tests {
                 "{listing}"
             );
         }
+    }
+
+    #[test]
+    fn a_z3801a_far_from_gps_is_not_told_to_wait() {
+        let advice = |identity| Warning::new(WarningKind::HeldOffset, identity, None, None).advice;
+        let z3801 = advice("HEWLETT-PACKARD,Z3801A,0000A00000,3543-A");
+        assert!(z3801.contains(":SYNChronization:IMMediate"), "{z3801}");
+        assert!(!z3801.contains("wait"), "{z3801}");
+        let z3805 = advice("HEWLETT-PACKARD,Z3805A,0000A00000,3543B-A");
+        assert!(z3805.contains("wait 7 hours"), "{z3805}");
     }
 
     #[test]

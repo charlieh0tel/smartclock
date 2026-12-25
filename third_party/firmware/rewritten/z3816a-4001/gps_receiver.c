@@ -194,46 +194,48 @@ uint32_t survey_progress_percent(uint16_t* percent) {
   static const float ONE = 1.0f;
   static const uint16_t COMPLETE = 100;
 
-  if (!gps_receiver_surveying()) {
-    return 0;
-  }
-  uint32_t count = gps_receiver_survey_count();
-  float progress = gps_receiver_survey_percent(count);
+  if (gps_receiver_surveying()) {
+    uint32_t count = gps_receiver_survey_count();
+    float progress = gps_receiver_survey_percent(count);
 
-  if (count == 0) {
-    *percent = 0;
-  } else if (float_compare(ONE, progress) > 0) {
-    *percent = 1;
-  } else if (count == (uint32_t)nv_settings.douglas_duration) {
-    *percent = COMPLETE;
-  } else {
-    *percent = float_to_integer(progress);
+    if (count == 0) {
+      *percent = 0;
+    } else if (float_compare(ONE, progress) > 0) {
+      *percent = 1;
+    } else if (count == (uint32_t)nv_settings.douglas_duration) {
+      *percent = COMPLETE;
+    } else {
+      *percent = float_to_integer(progress);
+    }
+    return 1;
   }
-  return 1;
+  return 0;
 }
 
 /* The survey's progress as text, "%+.1f", at least 0.1 once started and
  * at most 99.9 until complete, when a finite survey runs; else empty
  * (0x554c4). */
 bool survey_progress_text(char* text) {
-  if (!gps_receiver_surveying()) {
-    *text = 0;
-    return false;
-  }
-  uint32_t count = gps_receiver_survey_count();
-  float progress = 0.0f;
+  if (gps_receiver_surveying()) {
+    uint32_t count = gps_receiver_survey_count();
+    float progress;
 
-  if (count != 0) {
-    progress = gps_receiver_survey_percent(count);
-    if (float_compare(GPS_SURVEY_LEAST, progress) > 0) {
-      progress = GPS_SURVEY_LEAST;
-    } else if (float_compare(progress, GPS_SURVEY_MOST_UNFINISHED) > 0 &&
-               count < (uint32_t)nv_settings.douglas_duration) {
-      progress = GPS_SURVEY_MOST_UNFINISHED;
+    if (count == 0) {
+      progress = 0.0f;
+    } else {
+      progress = gps_receiver_survey_percent(count);
+      if (float_compare(GPS_SURVEY_LEAST, progress) > 0) {
+        progress = GPS_SURVEY_LEAST;
+      } else if (float_compare(progress, GPS_SURVEY_MOST_UNFINISHED) > 0 &&
+                 count < (uint32_t)nv_settings.douglas_duration) {
+        progress = GPS_SURVEY_MOST_UNFINISHED;
+      }
     }
+    sprintf(text, "%+.1f", float_to_double(progress));
+    return true;
   }
-  sprintf(text, "%+.1f", float_to_double(progress));
-  return true;
+  *text = 0;
+  return false;
 }
 
 /* The bits of a long the channels are packed into. */

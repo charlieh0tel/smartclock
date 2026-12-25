@@ -57,23 +57,23 @@ void fit_evaluate_latest(aging_curve_state* curve, float* fitted) {}
 /* The least and greatest time of the entries of the curve's weight or
  * more, truncated, and their indexes (0x4afc6). */
 void fit_span(aging_curve_state* curve) {
+  const efc_ring* history = &pll.efc_history;
   curve->oldest_time = 0;
   curve->newest_time = 0;
   for (int32_t i = 0; i < PLL_AGING_ENTRIES; i++) {
-    if (pll.efc_history.weights[i] < curve->minimum_weight) {
-      continue;
-    }
-    float time = pll.efc_history.times[i];
-
-    if (float_compare(unsigned_to_float(curve->newest_time), time) < 0 ||
-        curve->newest_time == 0) {
-      curve->newest_index = i;
-      curve->newest_time = float_to_unsigned(time);
-    }
-    if (float_compare(unsigned_to_float(curve->oldest_time), time) > 0 ||
-        curve->oldest_time == 0) {
-      curve->oldest_index = i;
-      curve->oldest_time = float_to_unsigned(time);
+    if (history->weights[i] >= curve->minimum_weight) {
+      if (float_compare(unsigned_to_float(curve->newest_time),
+                        history->times[i]) < 0 ||
+          curve->newest_time == 0) {
+        curve->newest_index = i;
+        curve->newest_time = float_to_unsigned(history->times[i]);
+      }
+      if (float_compare(unsigned_to_float(curve->oldest_time),
+                        history->times[i]) > 0 ||
+          curve->oldest_time == 0) {
+        curve->oldest_index = i;
+        curve->oldest_time = float_to_unsigned(history->times[i]);
+      }
     }
   }
 }
@@ -81,21 +81,22 @@ void fit_span(aging_curve_state* curve) {
 /* The history less the curve's log term, regressed on time, into the
  * curve's a, b (with_slope) and rms (0x4b2c4). */
 int32_t fit_log_residuals(aging_curve_state* curve, int32_t with_slope) {
+  const efc_ring* history = &pll.efc_history;
   float residuals[PLL_AGING_ENTRIES];
   regression_record regression;
+  int32_t failed = 0;
 
   for (int32_t i = 0; i < PLL_AGING_ENTRIES; i++) {
-    if (pll.efc_history.weights[i] >= curve->minimum_weight) {
+    if (history->weights[i] >= curve->minimum_weight) {
       residuals[i] = float_subtract_reversed(
-          float_multiply(curve->c, pll.efc_history.logs[i]),
-          pll.efc_history.averages[i]);
+          float_multiply(curve->c, history->logs[i]), history->averages[i]);
     }
   }
   regression.minimum_weight = curve->minimum_weight;
-  regression.x = pll.efc_history.times;
+  regression.x = history->times;
   regression.y = residuals;
-  regression.weights = pll.efc_history.weights;
-  int32_t failed = linear_regression(&regression, with_slope);
+  regression.weights = history->weights;
+  failed = linear_regression(&regression, with_slope);
 
   curve->rms = regression.rms;
   curve->a = regression.intercept;
@@ -106,14 +107,16 @@ int32_t fit_log_residuals(aging_curve_state* curve, int32_t with_slope) {
 /* The log coefficient's first value and step, from a line's change over
  * the span, at least ten times its rms, and the line's rms (0x4b064). */
 int32_t fit_log_initial(aging_curve_state* curve) {
+  const efc_ring* history = &pll.efc_history;
   static const double RMS_MULTIPLE = 10.0;
   regression_record regression;
+  int32_t failed = 0;
 
   regression.minimum_weight = curve->minimum_weight;
-  regression.x = pll.efc_history.times;
-  regression.y = pll.efc_history.averages;
-  regression.weights = pll.efc_history.weights;
-  int32_t failed = linear_regression(&regression, 1);
+  regression.x = history->times;
+  regression.y = history->averages;
+  regression.weights = history->weights;
+  failed = linear_regression(&regression, 1);
   float change =
       float_multiply(unsigned_to_float(curve->newest_time - curve->oldest_time),
                      regression.slope);
@@ -124,27 +127,26 @@ int32_t fit_log_initial(aging_curve_state* curve) {
     change = double_to_float(
         double_multiply(RMS_MULTIPLE, float_to_double(regression.rms)));
   }
-  float c = float_subtract(
-      float_divide(change, pll.efc_history.averages[curve->newest_index]),
-      pll.efc_history.averages[curve->oldest_index]);
-
-  curve->c_step = c;
-  curve->c = c;
+  curve->c = curve->c_step = float_subtract(
+      float_divide(change, history->averages[curve->newest_index]),
+      history->averages[curve->oldest_index]);
   curve->rms = regression.rms;
   return failed;
 }
 
 /* Fits the history as a line in time, by linear_regression (0x4ae46). */
 int32_t fit_linear(aging_curve_state* curve) {
+  const efc_ring* history = &pll.efc_history;
   regression_record regression;
+  int32_t failed = 0;
   float fitted = 0.0f;
 
   fit_span(curve);
   regression.minimum_weight = curve->minimum_weight;
-  regression.x = pll.efc_history.times;
-  regression.y = pll.efc_history.averages;
-  regression.weights = pll.efc_history.weights;
-  int32_t failed = linear_regression(&regression, 1);
+  regression.x = history->times;
+  regression.y = history->averages;
+  regression.weights = history->weights;
+  failed = linear_regression(&regression, 1);
 
   curve->a = regression.intercept;
   curve->b = regression.slope;
@@ -158,17 +160,18 @@ int32_t fit_linear(aging_curve_state* curve) {
  * the 58503A's took their mean; PLL_AGING_FIT_FAILED and 0 when no entry
  * has the weight (0x4aec6). */
 int32_t fit_constant(aging_curve_state* curve) {
+  const efc_ring* history = &pll.efc_history;
   int32_t count = 0;
   int32_t failed = 0;
 
   fit_span(curve);
   for (int32_t i = 0; i < PLL_AGING_ENTRIES; i++) {
-    if (pll.efc_history.weights[i] >= curve->minimum_weight) {
+    if (history->weights[i] >= curve->minimum_weight) {
       count++;
     }
   }
   if (count != 0) {
-    curve->a = pll.efc_history.averages[curve->newest_index];
+    curve->a = history->averages[curve->newest_index];
   } else {
     curve->a = 0.0f;
     failed = PLL_AGING_FIT_FAILED;
@@ -186,6 +189,7 @@ int32_t fit_constant(aging_curve_state* curve) {
  * 32.5, which for halves of 16 are 256 and 16.5, a fault kept
  * (docs/firmware/quirks.md, "Wrong results"). */
 int32_t fit_linear_halves(aging_curve_state* curve) {
+  const efc_ring* history = &pll.efc_history;
   static const uint32_t HALF = PLL_AGING_ENTRIES / 2;
   static const float HALVES_SCALE = 1024.0f;
   static const float ENTRIES = 32.0f;
@@ -201,26 +205,25 @@ int32_t fit_linear_halves(aging_curve_state* curve) {
 
   for (uint32_t i = newest; i != older_end;
        i = (i - 1) & PLL_AGING_INDEX_MASK) {
-    difference = float_add(difference, pll.efc_history.averages[i]);
+    difference = float_add(difference, history->averages[i]);
   }
   float total = difference;
 
   for (uint32_t i = older_end; i != newest;
        i = (i - 1) & PLL_AGING_INDEX_MASK) {
-    difference = float_subtract(difference, pll.efc_history.averages[i]);
-    total = float_add(total, pll.efc_history.averages[i]);
+    difference = float_subtract(difference, history->averages[i]);
+    total = float_add(total, history->averages[i]);
   }
   curve->b = float_divide(difference, HALVES_SCALE);
   curve->c = 0.0f;
   float from_middle = float_multiply(
-      float_add(pll.efc_history.times[curve->newest_index], MIDDLE_OFFSET),
-      curve->b);
+      float_add(history->times[curve->newest_index], MIDDLE_OFFSET), curve->b);
 
   curve->a = float_subtract(float_divide(total, ENTRIES), from_middle);
   for (int32_t i = 0; i < PLL_AGING_ENTRIES; i++) {
     float line =
-        float_add(float_multiply(curve->b, pll.efc_history.times[i]), curve->a);
-    float residual = float_subtract_reversed(line, pll.efc_history.averages[i]);
+        float_add(float_multiply(curve->b, history->times[i]), curve->a);
+    float residual = float_subtract_reversed(line, history->averages[i]);
 
     squares = float_add(squares, float_multiply(residual, residual));
   }
@@ -345,9 +348,9 @@ static uint32_t pll_aging_fit_best(uint8_t minimum_weight,
 
   aging_curve.minimum_weight = minimum_weight;
   candidate.minimum_weight = minimum_weight;
-  uint32_t line_failed = fit_linear(&aging_curve);
-  uint32_t failed = fit_logarithmic(&candidate) | line_failed;
+  uint32_t failed = fit_linear(&aging_curve);
 
+  failed |= fit_logarithmic(&candidate);
   aging_curve.mode = AGING_FIT_LINE;
   if (float_compare(float_multiply(aging_curve.rms, LINE_ADVANTAGE),
                     candidate.rms) > 0 ||
@@ -375,16 +378,16 @@ void aging_fit(void) {
   static const int32_t ENOUGH_FOR_LINE = 16;
   int32_t well_weighted = 0;
   int32_t entries = 0;
+  const efc_ring* history = &pll.efc_history;
   uint32_t failed;
-  char message[80];
 
   aging_curve.minimum_weight = PLL_AGING_WEIGHT_MOST;
   fit_span(&aging_curve);
   for (int32_t i = 0; i < PLL_AGING_ENTRIES; i++) {
-    if (pll.efc_history.weights[i] >= PLL_AGING_WEIGHT_MOST) {
+    if (history->weights[i] >= PLL_AGING_WEIGHT_MOST) {
       well_weighted++;
     }
-    if (pll.efc_history.weights[i] >= PLL_AGING_WEIGHT_PARTIAL) {
+    if (history->weights[i] >= PLL_AGING_WEIGHT_PARTIAL) {
       entries++;
     }
   }
@@ -410,25 +413,24 @@ void aging_fit(void) {
     aging_curve.predicted_uncertainty = PLL_AGING_UNFITTED_UNCERTAINTY;
   }
   measured_uncertainty_update();
-  if (pll_debug_enabled == 0) {
-    return;
-  }
-  if (failed == PLL_AGING_FIT_FAILED) {
-    task_dmessage("failed line fit\r\n");
-    return;
-  }
-  double rms = float_to_double(aging_curve.rms);
-  double c = float_to_double(aging_curve.c);
-  double b = float_to_double(aging_curve.b);
-  double a = float_to_double(aging_curve.a);
+  if (pll_debug_enabled != 0) {
+    if (failed != PLL_AGING_FIT_FAILED) {
+      char message[80];
 
-  debug_sprintf(message, "pts= %d a= %.1f b= %.1f c= %.1f rms= %.1f\r\n",
-                well_weighted, a, b, c, rms);
-  task_dmessage(message);
-  debug_sprintf(message, "HQ= %.1e mode= %d\r\n",
-                float_to_double(aging_curve.predicted_uncertainty),
-                (uint32_t)aging_curve.mode);
-  task_dmessage(message);
+      debug_sprintf(message, "pts= %d a= %.1f b= %.1f c= %.1f rms= %.1f\r\n",
+                    well_weighted, float_to_double(aging_curve.a),
+                    float_to_double(aging_curve.b),
+                    float_to_double(aging_curve.c),
+                    float_to_double(aging_curve.rms));
+      task_dmessage(message);
+      debug_sprintf(message, "HQ= %.1e mode= %d\r\n",
+                    float_to_double(aging_curve.predicted_uncertainty),
+                    (uint8_t)aging_curve.mode);
+      task_dmessage(message);
+    } else {
+      task_dmessage("failed line fit\r\n");
+    }
+  }
 }
 
 /* Takes the curv task's fit into pll when it has signaled one is done,
@@ -440,12 +442,10 @@ void aging_fit_collect(void) {
     pll.efc_history.fit_b = aging_curve.b;
     pll.efc_history.fit_c = aging_curve.c;
     pll.predicted_uncertainty = aging_curve.predicted_uncertainty;
-    float uptime = unsigned_to_float(get_uptime());
-
     pll.aging_term = float_add(
         float_divide(
             float_multiply(pll.efc_history.fit_c, PLL_AGING_SAMPLES_FLOAT),
-            uptime),
+            unsigned_to_float(get_uptime())),
         pll.efc_history.fit_b);
     ptest_update();
   }
@@ -654,6 +654,7 @@ int32_t linear_regression(regression_record* record, int32_t with_slope) {
  * y are equal, which the 58503A's tests before any (0x4b35a). */
 int32_t fit_three_point(three_point_fit* fit) {
   static const float TWO = 2.0f;
+  int32_t failed = 0;
   float x0 = fit->x[0];
   float x1 = fit->x[1];
   float x2 = fit->x[2];
@@ -676,35 +677,35 @@ int32_t fit_three_point(three_point_fit* fit) {
       pll_is_zero(numerator)) {
     fit->vertex_x = 0.0f;
     fit->vertex_y = 0.0f;
-    return PLL_AGING_FIT_FAILED;
-  }
-  float curvature = float_divide(numerator, denominator);
+    failed = PLL_AGING_FIT_FAILED;
+  } else {
+    float curvature = float_divide(numerator, denominator);
 
-  if (pll_is_zero(curvature)) {
-    if (float_compare(y2, y0) == 0) {
+    if (!pll_is_zero(curvature)) {
+      fit->vertex_x = float_subtract(
+          float_divide(float_add(x0, x2), TWO),
+          float_divide(float_divide(float_divide(float_subtract(y0, y2),
+                                                 float_subtract(x0, x2)),
+                                    TWO),
+                       curvature));
+      fit->vertex_y = float_subtract_reversed(
+          float_multiply(
+              float_multiply(float_subtract(x1, fit->vertex_x), curvature),
+              float_subtract(x1, fit->vertex_x)),
+          y1);
+    } else if (float_compare(y2, y0) == 0) {
       fit->vertex_x = 0.0f;
       fit->vertex_y = 0.0f;
-      return PLL_AGING_FIT_FAILED;
+      failed = PLL_AGING_FIT_FAILED;
+    } else {
+      fit->vertex_x = float_divide(
+          float_subtract(float_multiply(x0, y2), float_multiply(x2, y0)),
+          float_subtract(y2, y0));
+      fit->vertex_y =
+          float_divide(float_subtract(y2, y0), float_subtract(x2, x0));
     }
-    fit->vertex_x = float_divide(
-        float_subtract(float_multiply(x0, y2), float_multiply(x2, y0)),
-        float_subtract(y2, y0));
-    fit->vertex_y =
-        float_divide(float_subtract(y2, y0), float_subtract(x2, x0));
-  } else {
-    float offset = float_divide(
-        float_divide(
-            float_divide(float_subtract(y0, y2), float_subtract(x0, x2)), TWO),
-        curvature);
-
-    fit->vertex_x =
-        float_subtract(float_divide(float_add(x0, x2), TWO), offset);
-    float scaled = float_multiply(float_subtract(x1, fit->vertex_x), curvature);
-    float squared = float_multiply(scaled, float_subtract(x1, fit->vertex_x));
-
-    fit->vertex_y = float_subtract_reversed(squared, y1);
   }
-  return 0;
+  return failed;
 }
 
 /* For :KENneth:MEASured? and :HOLDover:TUNCertainty:MEASured?: the

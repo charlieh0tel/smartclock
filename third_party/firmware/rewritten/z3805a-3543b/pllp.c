@@ -49,8 +49,8 @@ static void pllp_abandon_ack(void) {
 /* Restarts the loop from power-up, pll cleared but for the FPGA's
  * configuration and loaded flag (0x47466). */
 void pll_restart(void) {
-  uint8_t fpga_loaded = pll.fpga_loaded;
   fpga_configuration_index fpga_configuration = pll.fpga_configuration;
+  uint8_t fpga_loaded = pll.fpga_loaded;
 
   pll_init();
   status_happening(STATUS_HOLDOVER_THRESHOLD_CLEARED);

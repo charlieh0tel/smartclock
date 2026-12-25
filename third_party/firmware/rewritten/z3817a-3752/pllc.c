@@ -37,16 +37,18 @@ static const int32_t PLLC_PTEST_UNAVAILABLE_NANOSECONDS = 1000000000;
 
 static const uint32_t PLLC_PTEST_HOUR_ROUNDING = 2700;
 
+/* value, or least if that is more. */
+static float pllc_at_least(float value, float least) {
+  return float_compare(least, value) > 0 ? least : value;
+}
+
 /* value clamped to least and most, its tests in the image's order: least
- * against value, the lesser against most, then least against value
+ * against value, the greater against most, then least against value
  * again, as ptest_efc_average and ptest_log clamp. */
 static float pllc_clamp(float value, float least, float most) {
-  const float raised = float_compare(least, value) > 0 ? least : value;
-
-  if (float_compare(raised, most) > 0) {
-    return most;
-  }
-  return float_compare(least, value) > 0 ? least : value;
+  return float_compare(pllc_at_least(value, least), most) > 0
+             ? most
+             : pllc_at_least(value, least);
 }
 
 /* :PTESt:TYPE's done hook: the test turned off, as :PTESt:MODE's hook
@@ -162,22 +164,20 @@ void pll_scpi_receive(void) {
   }
   if (pll_scpi_signal_delay != 0) {
     pll_scpi_signal_delay--;
-    if (pll_scpi_signal_delay != 0) {
-      return;
+    if (pll_scpi_signal_delay == 0) {
+      psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
     }
   } else {
     const uint32_t error = psos_request_x(pllc_exchange, &request, 1, 0);
 
-    if (error != 0) {
-      return;
-    }
-    get_setup_vars(&request);
-    pll_scpi_command(&pll_scpi_reply_pending);
-    if (pll_scpi_reply_pending != 0 || pll_scpi_signal_delay != 0) {
-      return;
+    if (error == 0) {
+      get_setup_vars(&request);
+      pll_scpi_command(&pll_scpi_reply_pending);
+      if (pll_scpi_reply_pending == 0 && pll_scpi_signal_delay == 0) {
+        psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
+      }
     }
   }
-  psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
 }
 
 /* :SYSTem:PON's action: in supervisor mode, zeroes the preserved region
@@ -308,6 +308,7 @@ bool pll_scpi_needs_loop(void) {
  * (0x45dea).  The Z3815A's, but that it keeps the sum, where the Z3815A's
  * keeps the greatest magnitude the sum reaches. */
 uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
+  const efc_ring* history = &pll.efc_history;
   const int32_t newest = aging_curve.newest_index;
   uint8_t valid = 1;
   float span;
@@ -316,15 +317,13 @@ uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
 
   *uncertainty = 0.0f;
   if (entries == PLL_AGING_ENTRIES) {
-    span = float_subtract(pll.efc_history.times[newest],
-                          pll.efc_history.replaced_time);
-    weight = pll.efc_history.replaced_weight;
+    span = float_subtract(history->times[newest], history->replaced_time);
+    weight = history->replaced_weight;
   } else {
     const int32_t start = (newest - entries) & PLL_AGING_INDEX_MASK;
 
-    span = float_subtract(pll.efc_history.times[newest],
-                          pll.efc_history.times[start]);
-    weight = pll.efc_history.weights[start];
+    span = float_subtract(history->times[newest], history->times[start]);
+    weight = history->weights[start];
   }
   if (float_compare(float_add(integer_to_float(entries), -PLLC_HALF_ENTRY),
                     span) > 0 ||
@@ -334,19 +333,19 @@ uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
     valid = 0;
   } else {
     const int32_t start = (newest - entries) & PLL_AGING_INDEX_MASK;
-    const float a = pll.efc_history.fit_a_history[start];
-    const float b = pll.efc_history.fit_b_history[start];
-    const float c = pll.efc_history.fit_c_history[start];
+    const float a = history->fit_a_history[start];
+    const float b = history->fit_b_history[start];
+    const float c = history->fit_c_history[start];
     uint8_t index = (uint8_t)start;
 
     do {
       index = (index + 1) & PLL_AGING_INDEX_MASK;
-      const float time = pll.efc_history.times[index];
+      const float time = history->times[index];
       const float log_term =
           float_multiply(double_to_float(log(float_to_double(time))), c);
       const float fit =
           float_add(float_add(float_multiply(b, time), a), log_term);
-      const float average = pll.efc_history.averages[index];
+      const float average = history->averages[index];
       const float residual = float_subtract_reversed(fit, average);
       const float gain = float_add(
           float_multiply(
@@ -363,8 +362,7 @@ uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
   if (pll_debug_enabled != 0) {
     const double hold = float_to_double(*uncertainty);
     const double learn = float_to_double(
-        pll.efc_history
-            .times[(newest - PLL_AGING_ENTRIES) & PLL_AGING_INDEX_MASK]);
+        history->times[(newest - PLL_AGING_ENTRIES) & PLL_AGING_INDEX_MASK]);
 
     debug_sprintf(line, "learn_time= %f calc_hold= %e valid= %d\r\n", learn,
                   hold, (uint32_t)valid);
@@ -379,6 +377,7 @@ uint8_t measured_uncertainty_compute(int8_t entries, float* uncertainty) {
  * magnitude by :PTESt:TYPE, not within the first :PTESt:PTHR
  * (0x46062). */
 void ptest_check(void) {
+  uint16_t hours;
   float uncertainty;
   uint8_t valid;
 
@@ -392,8 +391,7 @@ void ptest_check(void) {
     uncertainty = float_absolute_on_stack(pll.measured_uncertainty);
     valid = pll.measured_uncertainty_valid;
   }
-  const int32_t hours = ptest_duration_hours();
-
+  hours = ptest_duration_hours();
   if ((int32_t)ptest.passes >= scpi_value_DIAGnostic_ROSCillator_PTESt_COUNt) {
     ptest.end_uptime = get_uptime();
     ptest.state = PTEST_STATE_PASSED;
@@ -411,9 +409,9 @@ void ptest_check(void) {
 /* The latest EFC history entry's average, rounded and clamped to 0 to
  * 1e9, the test's log's "efc avg" (0x461a8). */
 int32_t ptest_efc_average(void) {
+  const efc_ring* history = &pll.efc_history;
   const float average = float_add(
-      pll.efc_history
-          .averages[(pll.efc_history.stop_ptr - 1) & PLL_AGING_INDEX_MASK],
+      history->averages[(history->stop_ptr - 1) & PLL_AGING_INDEX_MASK],
       PLLC_HALF_ENTRY);
 
   return float_to_integer(pllc_clamp(average, 0.0f, PLLC_NANOSECONDS));
@@ -499,13 +497,11 @@ void initial_loop_time_done(void) {
   if (float_compare(initial_loop_time, max_loop_time) > 0) {
     max_loop_time = initial_loop_time;
   }
-  if (float_compare(pll.loop_time_constant, initial_loop_time_before) > 0 &&
-      float_compare(initial_loop_time, pll.loop_time_constant) <= 0) {
-    if (float_compare(pll.loop_time_constant, max_loop_time) > 0) {
-      pll.loop_time_constant = max_loop_time;
-    }
-  } else {
+  if (float_compare(pll.loop_time_constant, initial_loop_time_before) <= 0 ||
+      float_compare(initial_loop_time, pll.loop_time_constant) > 0) {
     pll.loop_time_constant = initial_loop_time;
+  } else if (float_compare(pll.loop_time_constant, max_loop_time) > 0) {
+    pll.loop_time_constant = max_loop_time;
   }
   temporary_hold_clear();
 }
@@ -533,18 +529,16 @@ void max_loop_time_done(void) {
  * dropped; pll.efc_control_passes cleared (0x4af64).  The 58503A's
  * calls no efc_clamp and sets no override. */
 void efc_mode_done(void) {
-  float efc;
-
   if (diag_efc_mode == EFC_MODE_NORMAL) {
     pll.hold_causes &= ~HOLD_CAUSE_EFC_CONTROL;
-    efc = pll.efc;
+    efc_clamp(pll.efc);
   } else {
     pll.hold_causes |= HOLD_CAUSE_EFC_CONTROL;
     pll.ti_limit_override = 1;
     pll_scpi_signal_delay = 1;
-    efc = integer_to_float(scpi_value_DIAGnostic_ROSCillator_EFControl_DATA);
+    efc_clamp(
+        integer_to_float(scpi_value_DIAGnostic_ROSCillator_EFControl_DATA));
   }
-  efc_clamp(efc);
   pll.efc_control_passes = 0;
 }
 

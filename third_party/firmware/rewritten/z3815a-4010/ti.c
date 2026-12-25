@@ -73,9 +73,8 @@ static bool ti_high_in_range(uint8_t reading) {
   return reading >= TI_HIGH_MINIMUM && reading <= TI_HIGH_MAXIMUM;
 }
 
-/* Marks a calibration done and keeps its DACs as the last good. */
+/* Keeps a calibration's DACs as the last good. */
 static void ti_calibration_keep(interpolator_calibration* calibration) {
-  calibration->calibrated = 1;
   calibration->result_hdac_2 = calibration->hdac_2;
   calibration->result_hdac_3 = calibration->hdac_3;
   calibration->result_valid = 1;
@@ -94,16 +93,17 @@ static void ti_reference_high(void) {
   fpga_set_bit(FPGA_BIT_REFERENCE, INTERPOLATOR_REFERENCE_HIGH);
 }
 
-/* interpolator_calibrate's trim: the DACs until the references read in
- * their ranges, 200 apart, or within one of it after 20 nudges; false,
- * and the calibration started afresh, if not. */
-static uint8_t ti_calibrate(interpolator_calibration* calibration) {
+/* Trims the DACs until the references read in their ranges, 200 apart, or
+ * within one of it after 20 nudges; false, and the calibration started
+ * afresh, if not.  Then sets the reference back to the high one
+ * (0x48d4e). */
+uint8_t interpolator_calibrate(interpolator_calibration* calibration) {
   static const uint8_t HDAC_MINIMUM = 0;
   /* the high reference's DAC is first stepped to put its reading within
    * this of the spread above the low's */
   static const uint8_t STEP_MARGIN = 4;
   static const uint8_t NUDGES = 20;
-  bool calibrated = false;
+  bool calibrated;
   int32_t spread;
 
   interpolator_prepare(calibration);
@@ -117,61 +117,65 @@ static uint8_t ti_calibrate(interpolator_calibration* calibration) {
   if (spread == TI_SPREAD && ti_low_in_range(calibration->reading_low) &&
       ti_high_in_range(calibration->reading_high)) {
     calibration->calibrated = 1;
-    return 1;
-  }
-
-  if (!ti_high_in_range(calibration->reading_high)) {
-    calibration->hdac_3 = dac_search_bisect(
-        calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_HIGH_MINIMUM,
-        TI_HIGH_MAXIMUM, interpolator_measure_high);
-  }
-  calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-  if (!ti_low_in_range(calibration->reading_low)) {
-    calibration->hdac_2 = dac_search_bisect(
-        calibration->hdac_2, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_LOW_MINIMUM,
-        TI_LOW_MAXIMUM, interpolator_measure_low);
-  }
-  calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-  calibration->hdac_3 =
-      dac_search_step(calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM,
-                      calibration->reading_low + TI_SPREAD - STEP_MARGIN,
-                      calibration->reading_low + TI_SPREAD + STEP_MARGIN,
-                      interpolator_measure_high);
-  calibration->reading_high = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
-  calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-
-  for (uint8_t nudge = 0; nudge < NUDGES && !calibrated; nudge++) {
-    calibration->hdac_2 = hdac_nudge(
-        calibration->reading_high - calibration->reading_low - TI_SPREAD,
-        calibration->hdac_2);
+    calibrated = true;
+  } else {
     if (!ti_high_in_range(calibration->reading_high)) {
-      calibration->hdac_3 = dac_search_step(
+      calibration->hdac_3 = dac_search_bisect(
           calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_HIGH_MINIMUM,
           TI_HIGH_MAXIMUM, interpolator_measure_high);
     }
+    calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+    if (!ti_low_in_range(calibration->reading_low)) {
+      calibration->hdac_2 = dac_search_bisect(
+          calibration->hdac_2, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_LOW_MINIMUM,
+          TI_LOW_MAXIMUM, interpolator_measure_low);
+    }
+    calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+    calibration->hdac_3 =
+        dac_search_step(calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM,
+                        calibration->reading_low + TI_SPREAD - STEP_MARGIN,
+                        calibration->reading_low + TI_SPREAD + STEP_MARGIN,
+                        interpolator_measure_high);
     calibration->reading_high =
         interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
     calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-    spread = calibration->reading_high - calibration->reading_low;
-    calibrated = spread == TI_SPREAD;
-  }
-  if (!calibrated) {
-    calibrated = spread == TI_SPREAD - 1 || spread == TI_SPREAD + 1;
-  }
-  if (calibrated) {
-    ti_calibration_keep(calibration);
-  } else {
-    calibration->initialized = 0;
-    calibration->calibrated = 0;
-  }
-  return calibrated;
-}
 
-/* Trims the DACs as ti_calibrate does, then sets the reference back to
- * the high one (0x48d4e). */
-uint8_t interpolator_calibrate(interpolator_calibration* calibration) {
-  const uint8_t calibrated = ti_calibrate(calibration);
+    uint8_t nudges = NUDGES;
 
+    while (nudges != 0) {
+      spread = calibration->reading_high - calibration->reading_low;
+      calibration->hdac_2 = hdac_nudge(spread - TI_SPREAD, calibration->hdac_2);
+      nudges--;
+      if (!ti_high_in_range(calibration->reading_high)) {
+        calibration->hdac_3 = dac_search_step(
+            calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_HIGH_MINIMUM,
+            TI_HIGH_MAXIMUM, interpolator_measure_high);
+      }
+      calibration->reading_high =
+          interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
+      calibration->reading_low =
+          interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+      spread = calibration->reading_high - calibration->reading_low;
+      if (spread == TI_SPREAD) {
+        nudges = 0;
+        calibration->calibrated = 1;
+        calibrated = true;
+        ti_calibration_keep(calibration);
+      } else {
+        calibrated = false;
+      }
+    }
+    if (!calibrated) {
+      if (spread + 1 == TI_SPREAD || spread - 1 == TI_SPREAD) {
+        calibration->calibrated = 1;
+        calibrated = true;
+        ti_calibration_keep(calibration);
+      } else {
+        calibration->initialized = 0;
+        calibration->calibrated = 0;
+      }
+    }
+  }
   ti_reference_high();
   return calibrated;
 }
@@ -182,25 +186,29 @@ uint8_t interpolator_calibrate(interpolator_calibration* calibration) {
  * D2's low byte, which interpolator_verify passes it. */
 static uint8_t ti_verify(interpolator_calibration* calibration,
                          uint8_t caller_d2) {
+  uint8_t verified = caller_d2;
+
   if (calibration->initialized == 0) {
-    return 0;
-  }
-  calibration->calibrated = 0;
-  interpolator_prepare(calibration);
-  ti_measure_both(calibration);
-  if (!ti_readings_in_range(calibration)) {
-    if (calibration->result_valid == 0) {
-      return caller_d2;
-    }
-    calibration->hdac_2 = calibration->result_hdac_2;
-    calibration->hdac_3 = calibration->result_hdac_3;
+    verified = 0;
+  } else {
+    calibration->calibrated = 0;
+    interpolator_prepare(calibration);
     ti_measure_both(calibration);
     if (!ti_readings_in_range(calibration)) {
-      return caller_d2;
+      if (calibration->result_valid == 0) {
+        return verified;
+      }
+      calibration->hdac_2 = calibration->result_hdac_2;
+      calibration->hdac_3 = calibration->result_hdac_3;
+      ti_measure_both(calibration);
+      if (!ti_readings_in_range(calibration)) {
+        return verified;
+      }
     }
+    calibration->calibrated = 1;
+    verified = 1;
   }
-  calibration->calibrated = 1;
-  return 1;
+  return verified;
 }
 
 /* Checks the calibration as ti_verify does, then sets the reference

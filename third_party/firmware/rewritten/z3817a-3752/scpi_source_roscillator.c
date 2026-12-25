@@ -19,10 +19,12 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation(void* parameters,
                                                         void* response,
                                                         scpi_call* call) {
   scpi_source_roscillator_duration* answer = response;
+  pll_screen_mode mode;
+  float duration;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  pll_screen_mode mode = pll_mode();
-  float duration = unsigned_to_float(pll.holdover_duration);
 
+  mode = pll_mode();
+  duration = unsigned_to_float(pll.holdover_duration);
   set_interrupt_mask(sr);
   answer->duration = duration;
   switch (mode) {
@@ -91,10 +93,11 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation_STATus_THR1_EXCeeded(
   const int16_t* threshold = parameters;
   int16_t* exceeded = response;
 
-  if (*threshold != SCPI_SOURCE_ROSCILLATOR_THRESHOLD_1) {
+  if (*threshold == SCPI_SOURCE_ROSCILLATOR_THRESHOLD_1) {
+    *exceeded = (int8_t)holdover_duration_exceeded;
+  } else {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
-  *exceeded = (int8_t)holdover_duration_exceeded;
   return 0;
 }
 
@@ -167,18 +170,18 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_WAITing(void* parameters,
 
     set_interrupt_mask(sr);
     switch (reason) {
-      case HOLD_CAUSE_MANUAL:
-        *choice = SCPI_SOURCE_ROSCILLATOR_WAITING_ERR;
-        return 0;
-      case HOLD_CAUSE_GPS:
-        *choice = SCPI_SOURCE_ROSCILLATOR_WAITING_GPS;
-        return 0;
       case HOLD_CAUSE_TI_ERROR:
       case HOLD_CAUSE_HARDWARE_FAILURE:
         *choice = SCPI_SOURCE_ROSCILLATOR_WAITING_HARD;
         return 0;
+      case HOLD_CAUSE_GPS:
+        *choice = SCPI_SOURCE_ROSCILLATOR_WAITING_GPS;
+        return 0;
       case HOLD_CAUSE_TI_LIMIT_EXCEEDED:
         *choice = SCPI_SOURCE_ROSCILLATOR_WAITING_LIM;
+        return 0;
+      case HOLD_CAUSE_MANUAL:
+        *choice = SCPI_SOURCE_ROSCILLATOR_WAITING_ERR;
         return 0;
       default:
         break;

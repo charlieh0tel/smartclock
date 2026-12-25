@@ -308,7 +308,10 @@ static uint8_t monitors_read_steady(volatile uint8_t* port, uint8_t mask,
       steady = bits;
     }
   }
-  return steady != 0;
+  if (steady != 0) {
+    steady = 1;
+  }
+  return steady;
 }
 
 /* How many reads in a row must agree, and within how many reads, for
@@ -483,10 +486,16 @@ void hmon_reset(void) {
  * ready and its link is alive (puck_warm); of any other kind, once the
  * uptime is past oven_warmup_seconds (0x31e16). */
 uint8_t oscillator_ready(void) {
+  uint8_t ready = 0;
+
   if (oscillator_type == 0) {
-    return puck_warm() != 0;
+    if (puck_warm()) {
+      ready = 1;
+    }
+  } else if (get_uptime() > oven_warmup_seconds) {
+    ready = 1;
   }
-  return get_uptime() > oven_warmup_seconds;
+  return ready;
 }
 
 /* oscillator_ready as a bool, hmon_report_oven_warm's test, as the
@@ -746,8 +755,11 @@ static void monitors_ref_pulses_dead(void) {
 /* gps_pps_dead, the verdict the loop takes: the 1PPS's or the PP2S's,
  * by pll.pulse_mode (0x33cf2, 0x34124). */
 static void monitors_gps_pps_pick(void) {
-  gps_pps_dead = pll.pulse_mode == REFERENCE_PULSE_1PPS ? reference_pps_dead
-                                                        : reference_pp2s_dead;
+  if (pll.pulse_mode == REFERENCE_PULSE_1PPS) {
+    gps_pps_dead = reference_pps_dead;
+  } else {
+    gps_pps_dead = reference_pp2s_dead;
+  }
 }
 
 /* The reference pulse monitor's part of every hmon_task pass (0x33c74):

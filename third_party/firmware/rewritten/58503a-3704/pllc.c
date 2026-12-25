@@ -234,22 +234,20 @@ void pll_scpi_receive(void) {
   }
   if (pll_scpi_signal_delay != 0) {
     pll_scpi_signal_delay--;
-    if (pll_scpi_signal_delay != 0) {
-      return;
+    if (pll_scpi_signal_delay == 0) {
+      psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
     }
   } else {
     const uint32_t error = psos_request_x(pllc_exchange, &request, 1, 0);
 
-    if (error != 0) {
-      return;
-    }
-    get_setup_vars(&request);
-    pll_scpi_command(&pll_scpi_reply_pending);
-    if (pll_scpi_reply_pending != 0 || pll_scpi_signal_delay != 0) {
-      return;
+    if (error == 0) {
+      get_setup_vars(&request);
+      pll_scpi_command(&pll_scpi_reply_pending);
+      if (pll_scpi_reply_pending == 0 && pll_scpi_signal_delay == 0) {
+        psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
+      }
     }
   }
-  psos_signal_v(pll_scpi_waiting_task, PLLC_DONE_EVENT);
 }
 
 /* Clears the temporary-mode hold cause temporary_hold_set sets

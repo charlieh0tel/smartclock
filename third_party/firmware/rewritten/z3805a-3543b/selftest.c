@@ -38,7 +38,12 @@ void selftest_begin(void) { selftest.abort = 0; }
 void selftest_end(void) { selftest.abort = 0; }
 
 /* Whether the running test has been asked to stop (0x183ce). */
-uint32_t selftest_aborted(void) { return selftest.abort != 0; }
+uint32_t selftest_aborted(void) {
+  if (selftest.abort == 0) {
+    return 0;
+  }
+  return 1;
+}
 
 /* Whether a test may report: on its first pass, run 0, or when it was
  * not aborted (0x182d4). */

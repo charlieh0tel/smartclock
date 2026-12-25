@@ -17,8 +17,11 @@ uint8_t leds_update(void) {
   static const lamp_latch_bit ALARM = LAMP_LATCH_ALARM;
   static const lamp_latch_bit GPS_LOCK = LAMP_LATCH_GPS_LOCK;
   static const lamp_latch_bit HOLDOVER = LAMP_LATCH_HOLDOVER;
-  lamp_latch_bit lamps = led_enabled ? ENABLED : 0;
+  uint8_t lamps = 0;
 
+  if (led_enabled) {
+    lamps |= ENABLED;
+  }
   if (led_active) {
     lamps |= ACTIVE;
   }

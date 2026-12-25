@@ -372,26 +372,26 @@ void efc_adc_correct(void) {
   int32_t error = puck.efc_adc_expected - efc_adc_reading;
 
   if (abs(error) < PUCK_ERROR_RANGE) {
-    if (!puck_settled()) {
+    if (puck_settled()) {
+      if (efc_compensation != 0) {
+        if (puck.correction_restart != 0 &&
+            !pll_is_zero(scpi_value_DIAGnostic_ROSCillator_EFControl_DADC)) {
+          puck.correction =
+              float_divide(integer_to_float(error),
+                           scpi_value_DIAGnostic_ROSCillator_EFControl_DADC);
+          puck.correction_restart = 0;
+        } else {
+          float_add_in_place(
+              &puck.correction,
+              float_multiply(integer_to_float(error), PUCK_CORRECTION_GAIN));
+        }
+        if (float_compare(float_absolute_on_stack(puck.correction),
+                          PUCK_CORRECTION_RANGE) > 0) {
+          puck.correction = 0.0f;
+        }
+      }
+    } else {
       puck.frames_since_efc++;
-    } else if (efc_compensation != 0) {
-      uint32_t dac_per_adc_bits =
-          *(const uint32_t*)&scpi_value_DIAGnostic_ROSCillator_EFControl_DADC;
-
-      if (puck.correction_restart != 0 && (dac_per_adc_bits << 1) != 0) {
-        puck.correction =
-            float_divide(integer_to_float(error),
-                         scpi_value_DIAGnostic_ROSCillator_EFControl_DADC);
-        puck.correction_restart = 0;
-      } else {
-        float_add_in_place(
-            &puck.correction,
-            float_multiply(integer_to_float(error), PUCK_CORRECTION_GAIN));
-      }
-      if (float_compare(float_absolute_on_stack(puck.correction),
-                        PUCK_CORRECTION_RANGE) > 0) {
-        puck.correction = 0.0f;
-      }
     }
     if (efc_compensation != 0) {
       puck.efc_written = float_add(pll.efc, puck.correction);
@@ -888,13 +888,19 @@ static const uint8_t MONITORS_PORTF0_ANTENNA_OK = 0x02;
 antenna_current_state hmon_check_antenna_current(void) {
   static const float ANTENNA_CURRENT_LEAST = 10.0f;
   static const float ANTENNA_CURRENT_MOST = 70.0f;
-  float average = adc_average(ADC_ANTENNA_CURRENT);
+  antenna_current_state state;
+  const float average = adc_average(ADC_ANTENNA_CURRENT);
 
-  return nv_settings.antenna_current_alarm != 0 &&
-         ((float_compare(ANTENNA_CURRENT_LEAST, average) > 0 &&
-           (switch_word & SWITCH_WORD_BIT_13) != 0) ||
-          (sim.portf0 & MONITORS_PORTF0_ANTENNA_OK) == 0 ||
-          float_compare(average, ANTENNA_CURRENT_MOST) > 0);
+  if (nv_settings.antenna_current_alarm != 0 &&
+      ((float_compare(ANTENNA_CURRENT_LEAST, average) > 0 &&
+        (switch_word & SWITCH_WORD_BIT_13) != 0) ||
+       (sim.portf0 & MONITORS_PORTF0_ANTENNA_OK) == 0 ||
+       float_compare(average, ANTENNA_CURRENT_MOST) > 0)) {
+    state = ANTENNA_CURRENT_FAULT;
+  } else {
+    state = ANTENNA_CURRENT_NORMAL;
+  }
+  return state;
 }
 
 /* Whether the Oscillator current's average is below its hmon_channels
@@ -923,7 +929,10 @@ static uint8_t monitors_read_steady(volatile uint8_t* port, uint8_t mask,
       steady = bits;
     }
   }
-  return steady != 0;
+  if (steady != 0) {
+    steady = 1;
+  }
+  return steady;
 }
 
 /* How many reads in a row must agree, and within how many reads, for
@@ -1112,16 +1121,12 @@ uint32_t gps_pps_check(void) {
     gps_pps_last_count = 0;
   } else if (gps_pps_unconfirmed && gps_pps_skipped_checks < PPS_SKIPS) {
     gps_pps_skipped_checks++;
-  } else if (!monitors_pps_checkable() || !gps_pps_counting) {
+  } else if (!monitors_pps_checkable()) {
     gpt.pacnt = 0;
-    if (monitors_pps_checkable()) {
-      gpt.pactl = PACTL_COUNT_RISING;
-      gps_pps_counting = 1;
-    }
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
     checked = 0;
-  } else {
+  } else if (gps_pps_counting) {
     const uint8_t pulses = gpt.pacnt;
     const int8_t since_last = pulses - gps_pps_last_count;
 
@@ -1166,6 +1171,13 @@ uint32_t gps_pps_check(void) {
       gps_pps_last_count = 0;
       gps_pps_gate = 0;
     }
+  } else {
+    gpt.pacnt = 0;
+    gpt.pactl = PACTL_COUNT_RISING;
+    gps_pps_counting = 1;
+    gps_pps_gate = 0;
+    gps_pps_last_count = 0;
+    checked = 0;
   }
   external_pps_dead = return_one() == 0;
   gps_pps_checked = 1;
@@ -1337,35 +1349,36 @@ static const float MONITORS_STANDBY_PASSES = 700.0f;
  * until it is past 5 ns, its last answer between the two; each call is
  * a pass (docs/firmware/quirks.md) (0x33f5e). */
 uint8_t standby_from_unlock(void) {
-  const uint8_t ready = standby_from_unlock_ready;
+  uint8_t ready = standby_from_unlock_ready;
   const float mean = float_absolute_on_stack(interval_mean);
 
-  if (pll.n3_lock_state != PLL_N3_LOCK_PLL ||
-      pll.stage != PLL_STAGE_N3_LOCK_PLL || return_one() == 0) {
+  if (pll.n3_lock_state == PLL_N3_LOCK_PLL &&
+      pll.stage == PLL_STAGE_N3_LOCK_PLL && return_one() != 0) {
+    if (float_compare(MONITORS_STANDBY_MEAN_WITHIN, mean) > 0) {
+      if (float_compare(unsigned_to_float(standby_from_unlock_count),
+                        MONITORS_STANDBY_PASSES) >= 0) {
+        if (standby_from_unlock_ready == 0 && debug_enabled != 0) {
+          log_write("STBY from UNLOCK");
+        }
+        standby_from_unlock_ready = 1;
+        ready = 1;
+      } else {
+        standby_from_unlock_count++;
+        ready = 0;
+      }
+    } else if (float_compare(mean, MONITORS_STANDBY_MEAN_PAST) > 0) {
+      if (standby_from_unlock_ready == 1 && debug_enabled != 0) {
+        log_write("UNLOCK from STBY");
+      }
+      standby_from_unlock_count = 0;
+      standby_from_unlock_ready = 0;
+      ready = 0;
+    }
+  } else {
     standby_from_unlock_ready = 0;
-    return 0;
+    ready = 0;
   }
-  if (float_compare(MONITORS_STANDBY_MEAN_WITHIN, mean) > 0) {
-    if (float_compare(unsigned_to_float(standby_from_unlock_count),
-                      MONITORS_STANDBY_PASSES) < 0) {
-      standby_from_unlock_count++;
-      return 0;
-    }
-    if (standby_from_unlock_ready == 0 && debug_enabled != 0) {
-      log_write("STBY from UNLOCK");
-    }
-    standby_from_unlock_ready = 1;
-    return 1;
-  }
-  if (float_compare(mean, MONITORS_STANDBY_MEAN_PAST) <= 0) {
-    return ready;
-  }
-  if (standby_from_unlock_ready == 1 && debug_enabled != 0) {
-    log_write("UNLOCK from STBY");
-  }
-  standby_from_unlock_count = 0;
-  standby_from_unlock_ready = 0;
-  return 0;
+  return ready;
 }
 
 /* :DIAGnostic:INPut:DATA?'s word: the switch word's bits 7, 6, 5, 4, 11,
@@ -2117,9 +2130,15 @@ static const float MONITORS_OCXO_WARM = 0.9f;
  * set, else the oscillator current monitor's third sample past 0.9
  * (0x33c3a). */
 uint8_t ocxo_warm(void) {
+  uint8_t warm = 0;
+
   if ((switch_word & SWITCH_WORD_BIT_12) != 0) {
-    return puck_warm() != 0;
+    if (puck_warm()) {
+      warm = 1;
+    }
+  } else if (float_compare(adc_monitors[ADC_OSCILLATOR_CURRENT].samples[2],
+                           MONITORS_OCXO_WARM) > 0) {
+    warm = 1;
   }
-  return float_compare(adc_monitors[ADC_OSCILLATOR_CURRENT].samples[2],
-                       MONITORS_OCXO_WARM) > 0;
+  return warm;
 }

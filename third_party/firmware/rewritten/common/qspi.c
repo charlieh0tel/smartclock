@@ -18,7 +18,8 @@ static void qspi_hand_on(void) {
   if (psos_signal_v(qspi.waiting[qspi.read], SIG_QSPI) != 0) {
     fatal_error("SPI isr signaling SPI owner");
   }
-  qspi.read = (qspi.read + 1) & QSPI_WAITING_MASK;
+  qspi.read++;
+  qspi.read &= QSPI_WAITING_MASK;
 }
 
 /* Releases the QSPI lock to the next task waiting, at interrupt level
@@ -77,16 +78,16 @@ void qspi_isr(void) {
   qspi.running = 0;
   if (qspi.copy_pending) {
     volatile uint16_t* from = qsm.rr;
-    uint16_t* end = qspi.receive_buffer + qspi.receive_count;
+    uint16_t* to = qspi.receive_buffer;
+    uint16_t* end = to + qspi.receive_count;
 
-    for (uint16_t* to = qspi.receive_buffer; to < end; to++) {
-      *to = *from++;
+    while (to < end) {
+      *to++ = *from++;
     }
     qspi.copy_pending = 0;
   }
   qspi_hand_on();
-  (void)qsm.spsr;
-  qsm.spsr = 0;
+  qsm.spsr &= 0;
 }
 
 /* Writes a QSPI device through the kernel, device 1. */
@@ -117,8 +118,7 @@ void qspi_send(qspi_device device, uint16_t* transmit, uint16_t count) {
     qsm.spcr1 = spcr1;
     while ((qsm.spsr & SPSR_SPIF) == 0) {
     }
-    (void)qsm.spsr;
-    qsm.spsr = 0;
+    qsm.spsr &= 0;
   }
   cpu_sr_write(sr);
 }

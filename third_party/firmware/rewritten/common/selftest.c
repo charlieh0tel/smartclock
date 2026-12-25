@@ -10,10 +10,7 @@
 /* Pauses so many ticks, one at a time, stopping if the self-test is
  * aborted. */
 void selftest_delay(uint32_t ticks) {
-  for (uint32_t tick = 0; tick < ticks; tick++) {
-    if (selftest_aborted()) {
-      return;
-    }
+  for (uint32_t tick = 0; tick < ticks && !selftest_aborted(); tick++) {
     psos_pause(1);
   }
 }
@@ -47,7 +44,11 @@ void selftest_report_fail(int32_t failed, char* name, bool continued) {
     return;
   }
   sprintf(text, "%s %s", name, "FAIL");
-  debug_printf(continued ? "%s" : "%s\r\n", text);
+  if (continued) {
+    debug_printf("%s", text);
+  } else {
+    debug_printf("%s\r\n", text);
+  }
 }
 
 /* Runs the lamp test unless the self-test has been aborted, entry 1. */

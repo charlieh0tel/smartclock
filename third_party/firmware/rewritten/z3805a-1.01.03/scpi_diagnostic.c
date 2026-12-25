@@ -1166,7 +1166,8 @@ int32_t scpi_query_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
 
 /* :DIAGnostic:GPSystem:DCXO with its three numbers: staged for its
  * source and sent pllc as the parameter's three values while
- * GPS_ENGINE_VP is set, else hardware missing (0x2c798). */
+ * GPS_ENGINE_VP is set, else hardware missing (0x2c798).  It returns what
+ * pllc_request_d leaves in D0 (0x2c80e). */
 int32_t scpi_set_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
                                           scpi_call* call) {
   static const uint8_t VALUES = 3;
@@ -1183,7 +1184,9 @@ int32_t scpi_set_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
   }
   pllc_request_d(&scpi_param_DIAGnostic_GPSystem_DCXO, VALUES - 1,
                  (uint32_t)staged, scpi_input_source(call->input));
-  return 0;
+  register int32_t left __asm__("d0");
+  __asm__ volatile("" : "=r"(left));
+  return left;
 }
 
 /* :DIAGnostic:CALibration:ROSCillator:GPS requests self-test 15 of

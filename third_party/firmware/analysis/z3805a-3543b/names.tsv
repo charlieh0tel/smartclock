@@ -1252,7 +1252,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x4bd2c	local	request	structures.md	the request it sends gpsx_exchange	gps_request_entry @ -0x1e
 0x4bc58	function	request_kind_valid	context	1 for request kinds 1 to 4	uint32_t request_kind_valid(gps_request_sender sender)
 0x4be04	function	gps_script_lookup	context	a script index from 0x47 on to its script, the first also resetting gps	gps_script_step ** gps_script_lookup(gps_request_code_word code)
-0x4bdba	function	gps_request_class	context	a request index's class: 0 a message (0 to 48), 2 for 49 to 70, 1 a script (71 to 89), 3 otherwise	gps_code_class gps_request_class(gps_request_code_word code, gps_argument_mode argument_mode)
+0x4bdba	function	gps_request_class	context	a request code's class: 0 a message, 2 a step or 1 a script, by the image's ranges, 3 otherwise	gps_code_class gps_request_class(gps_request_code_word code, gps_argument_mode argument_mode)
 0x4bc74	function	gps_request_queue	context	queues a new request: the step index 0x45 flushes the ring, others are queued unless one is waiting already	void gps_request_queue(gps_process_state state, gps_request_entry *request, gps_request_entry *running)
 0x4f932	function	gps_request_build	context	builds a request's text: @@, its ID, then each argument through the message's encoders	int16_t gps_request_build(gps_request_code_word message, gps_argument_mode mode, int32_t *arguments, uint8_t *out)
 0x4faa2	function	gps_response_decode	context	runs a response's decoders from the table at 0x4feee, with preemption off, and hands @@Ea's time to status_snapshot_update	uint8_t *gps_response_decode(gps_request_code_word message, uint8_t *response)

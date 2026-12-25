@@ -28,9 +28,9 @@ use mc683xx_board::time::Time;
 use mc683xx_cpu32::Frequency;
 use mc683xx_cpu32::state::StateError;
 use mc683xx_modules::qsm::sci::Frame;
-use smartclock_gps::oncore::AZ_CABLE_DELAY;
-use smartclock_gps::oncore::OVERHEAD;
-use smartclock_gps::oncore::encode;
+use motorola_oncore::framing::OVERHEAD;
+use motorola_oncore::framing::encode;
+use motorola_oncore::message::AZ_CABLE_DELAY;
 
 use super::super::adc::Adc;
 use super::super::adc::Wired;

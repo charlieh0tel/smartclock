@@ -516,15 +516,15 @@ mod tests {
     use crate::provider::tests::EPOCHS;
     use crate::provider::tests::capture;
     use jiff::Timestamp;
+    use motorola_oncore::framing::encode;
+    use motorola_oncore::message::CJ_RECEIVER_ID;
+    use motorola_oncore::message::EA_POSITION_STATUS;
     use smartclock_gps::engine::Options;
     use smartclock_gps::engine::furuno::GT_74;
     use smartclock_gps::engine::identity::Identity;
     use smartclock_gps::engine::identity::VP_EIGHT;
     use smartclock_gps::engine::identity::VP_SIX;
     use smartclock_gps::engine::saved::CONFIGURATION_58503A;
-    use smartclock_gps::oncore::CJ_RECEIVER_ID;
-    use smartclock_gps::oncore::EA_POSITION_STATUS;
-    use smartclock_gps::oncore::encode;
     use smartclock_gps::record::GpsTime;
     use smartclock_gps::record::Record;
     use smartclock_gps::source::Latest;
@@ -627,7 +627,7 @@ mod tests {
         }
     }
 
-    fn command(id: smartclock_gps::oncore::MessageId) -> Vec<u8> {
+    fn command(id: motorola_oncore::framing::MessageId) -> Vec<u8> {
         let mut out = [0; 16];
         let length = encode(id, &[], &mut out).unwrap();
         out[..length].to_vec()
@@ -647,7 +647,7 @@ mod tests {
     }
 
     /// Whether a frame is of `id`.
-    fn is(frame: &[u8], id: smartclock_gps::oncore::MessageId) -> bool {
+    fn is(frame: &[u8], id: motorola_oncore::framing::MessageId) -> bool {
         frame.starts_with(b"@@") && frame[2..4] == id.bytes()
     }
 

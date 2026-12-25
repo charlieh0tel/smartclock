@@ -32,8 +32,8 @@ jobs:
       check-args: "--workspace --all-targets"
 
   no-std:
-    # smartclock-gps and smartclock-gps-ublox, with the ublox-ubx it
-    # decodes by, are no_std and do not allocate, so that one copy runs
+    # smartclock-gps and smartclock-gps-ublox, with the gps-wire codecs
+    # they use, are no_std and do not allocate, so that one copy runs
     # on a microcontroller, in a browser and on a host.  The jobs above build
     # them for a host, which proves neither of the other two; this
     # builds them for targets of each.

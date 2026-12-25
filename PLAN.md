@@ -2099,15 +2099,16 @@ and `check-detail`, part of `check`, fails if it cannot be rendered.
 It shares the explainer's references, styles and page shell through
 `tools/fpga/page.py`.
 
-### The GPS engines' wire formats are one crate
+### The GPS engines are one crate, on shared codecs
 
-`smartclock-gps` holds the wire formats of the GPS engines inside the
-receivers: Motorola's Oncore binary `@@` messages and the Z3815A's
-NMEA with Furuno's `$PFEC` sentences, a module each
-(`docs/firmware/gps.md`).  The monitoring tools reach a receiver by
-SCPI and never see that link, so nothing else in the workspace speaks
-either format; the crate is for a tool that talks to an engine or
-stands in for one.
+The GPS engines inside the receivers speak Motorola's Oncore binary
+`@@` messages and, in the Z3815A, NMEA with Furuno's `$PFEC` sentences
+(`docs/firmware/gps.md`).  `smartclock-gps` holds the engines that
+speak them and NMEA's framing; the Oncore framing is
+`motorola-oncore`'s, from gps-wire (below).  The monitoring tools
+reach a receiver by SCPI and never see that link, so nothing else in
+the workspace speaks either format; the crate is for a tool that talks
+to an engine or stands in for one.
 
 - **Scoped to what the receivers use.**  A message or sentence is in
   its tables only if some image's firmware sends or decodes it; it is
@@ -2150,6 +2151,21 @@ stands in for one.
   written out, so it serves only a deframer that is not a `static`.
   The cost is a copy of the deframer's code for each lengths type a
   build uses.
+- **The Oncore codec comes from gps-wire.**  It was `smartclock-gps`'s
+  `oncore` module, and is `motorola-oncore` in
+  <https://github.com/charlieh0tel/gps-wire>, by the tag the
+  workspace's `Cargo.toml` names for every crate it takes from there:
+  IDs, lengths, checksums, the encoder and the deframer.  Its table is
+  still the images' and no more, and `tests/oncore_tables.rs` holds it
+  to `docs/firmware/oncore/*.txt` and to `docs/firmware/gps-fields.tsv`,
+  so a new tag cannot change what the engine takes unseen.  What the
+  engine puts in a message, how it finds commands in what a receiver
+  sends (`engine::framer`, a real engine's rule and not the
+  deframer's), the record and the units stay here: gps-wire holds no
+  receiver behavior, and the units, which a saved engine state holds,
+  need `serde`, which its have not.  Its `Direction` calls the engine
+  the receiver, so `ToReceiver` is toward the engine; NMEA's table
+  keeps this crate's, where the receiver is the `SmartClock`.
 - **Framing first:** IDs, lengths, checksums, encoders and streaming
   deframers.  What turns an engine's knowledge into a message's bytes
   is a module beside these: `engine`, for the Oncores, and
@@ -2760,10 +2776,9 @@ stands in for one.
     `gps-types`, whose units and `NoRoom` are in its interface: both at
     one tag, or their types would not mix.  A build so fetches from
     GitHub as well as crates.io, and no crate here that needs the codec
-    could itself go to crates.io until it is there.  Only UBX comes
-    from there: the Oncore framing, the record and their units stay
-    `smartclock-gps`'s, and `smartclock-gps-ublox` converts between
-    the two crates' units where they share a name.
+    could itself go to crates.io until it is there.  The record and
+    its units stay `smartclock-gps`'s, and `smartclock-gps-ublox`
+    converts between the two crates' units where they share a name.
   - *The crate frames both ways* (owner, 2026-11-19: the shared crate
     does all UBX framing and unframing).  It encodes the messages a
     caller sends to set a receiver up, `CFG-PRT` (a UART's), `CFG-TP5`

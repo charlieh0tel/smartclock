@@ -5,6 +5,7 @@
 use std::any::Any;
 use std::collections::VecDeque;
 
+use gps_types::codec::Direction;
 use mc683xx_board::Environment;
 use mc683xx_board::peripheral::Drive;
 use mc683xx_board::peripheral::Peripheral;
@@ -18,22 +19,21 @@ use mc683xx_board::time::Time;
 use mc683xx_cpu32::Frequency;
 use mc683xx_cpu32::state::StateError;
 use mc683xx_modules::qsm::sci::Frame;
+use motorola_oncore::framing::MessageId;
+use motorola_oncore::framing::OVERHEAD;
+use motorola_oncore::message::AT_POSITION_HOLD;
+use motorola_oncore::message::AZ_CABLE_DELAY;
+use motorola_oncore::message::BJ_LEAP_SECOND_PENDING;
+use motorola_oncore::message::CA_SELF_TEST;
+use motorola_oncore::message::CJ_RECEIVER_ID;
+use motorola_oncore::message::EA_POSITION_STATUS;
+use motorola_oncore::message::data_length;
 use proptest::prelude::ProptestConfig;
 use proptest::prelude::any;
 use proptest::prop_assert;
 use proptest::prop_assert_eq;
 use proptest::proptest;
-use smartclock_gps::Direction;
 use smartclock_gps::engine::state::STATE_VERSION;
-use smartclock_gps::oncore::AT_POSITION_HOLD;
-use smartclock_gps::oncore::AZ_CABLE_DELAY;
-use smartclock_gps::oncore::BJ_LEAP_SECOND_PENDING;
-use smartclock_gps::oncore::CA_SELF_TEST;
-use smartclock_gps::oncore::CJ_RECEIVER_ID;
-use smartclock_gps::oncore::EA_POSITION_STATUS;
-use smartclock_gps::oncore::MessageId;
-use smartclock_gps::oncore::OVERHEAD;
-use smartclock_gps::oncore::data_length;
 use smartclock_gps::record::Antenna;
 
 use super::super::FURUNO;
@@ -108,9 +108,12 @@ fn bytes_at(start: Time, bytes: &[u8]) -> Vec<(Time, Input)> {
 /// Oncore message `id`, its data `data` and zeros after.
 fn oncore(id: MessageId, data: &[u8]) -> Vec<u8> {
     let mut body = data.to_vec();
-    body.resize(data_length(id, Direction::ToEngine).expect("a command"), 0);
+    body.resize(
+        data_length(id, Direction::ToReceiver).expect("a command"),
+        0,
+    );
     let mut frame = vec![0; OVERHEAD + body.len()];
-    smartclock_gps::oncore::encode(id, &body, &mut frame).expect("room for the frame");
+    motorola_oncore::framing::encode(id, &body, &mut frame).expect("room for the frame");
     frame
 }
 

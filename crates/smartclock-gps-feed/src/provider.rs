@@ -461,6 +461,8 @@ pub(crate) mod tests {
     use crate::cli::GpsdSpec;
     use crate::cli::ProviderSpec;
     use crate::link::Backoff;
+    use motorola_oncore::framing;
+    use motorola_oncore::message;
     use smartclock_gps::engine::Engine;
     use smartclock_gps::engine::Options;
     use smartclock_gps::engine::Output;
@@ -469,7 +471,6 @@ pub(crate) mod tests {
     use smartclock_gps::engine::settings::Setting;
     use smartclock_gps::engine::settings::SettingSet;
     use smartclock_gps::engine::settings::Settings;
-    use smartclock_gps::oncore;
     use smartclock_gps::record::Fix;
     use smartclock_gps::record::ReceiverMode;
     use smartclock_gps::record::Record;
@@ -943,7 +944,7 @@ pub(crate) mod tests {
         type Act = fn(&mut Record, &Settings);
         /// A setting, the command that sets it, and whether a record
         /// shows it acted on.
-        type Case = (Setting, oncore::MessageId, Vec<u8>, fn(&Record) -> bool);
+        type Case = (Setting, framing::MessageId, Vec<u8>, fn(&Record) -> bool);
         let hold_position = [
             &HELD_LATITUDE.0.to_be_bytes()[..],
             &(-98_765_432_i32).to_be_bytes()[..],
@@ -954,7 +955,7 @@ pub(crate) mod tests {
         let cases: [Case; 4] = [
             (
                 Setting::MaskAngle,
-                oncore::AG_MASK_ANGLE,
+                message::AG_MASK_ANGLE,
                 vec![MASK.cast_unsigned()],
                 |record| {
                     record
@@ -965,7 +966,7 @@ pub(crate) mod tests {
             ),
             (
                 Setting::IgnoreList,
-                oncore::AM_IGNORE_LIST,
+                message::AM_IGNORE_LIST,
                 IGNORE_DATA.to_vec(),
                 |record| {
                     record
@@ -976,7 +977,7 @@ pub(crate) mod tests {
             ),
             (
                 Setting::HeldPosition,
-                oncore::AS_HOLD_POSITION,
+                message::AS_HOLD_POSITION,
                 hold_position,
                 |record| {
                     record
@@ -986,7 +987,7 @@ pub(crate) mod tests {
             ),
             (
                 Setting::PositionHold,
-                oncore::AT_POSITION_HOLD,
+                message::AT_POSITION_HOLD,
                 vec![1],
                 |record| {
                     record.fix == Fix::TimeOnly && record.receiver_mode == ReceiverMode::Holding
@@ -1013,8 +1014,8 @@ pub(crate) mod tests {
             );
             let mut engine = Engine::new(&VP_EIGHT, Options::DEFAULT).unwrap();
             for (setting, id, data, shown) in &cases {
-                let mut frame = vec![0; oncore::command_length(*id).unwrap()];
-                oncore::encode(*id, data, &mut frame).unwrap();
+                let mut frame = vec![0; message::command_length(*id).unwrap()];
+                framing::encode(*id, data, &mut frame).unwrap();
                 let changed = engine
                     .receive(&frame, &sky, Milliseconds(0), &mut Dropped)
                     .any(|event| {

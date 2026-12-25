@@ -16,8 +16,9 @@ Routines and labels are named as in each image's `names.tsv`; the
 tables give each image's address for them (`make
 check-address-tables`).
 
-This page is the firmware's side.  `crates/smartclock-gps` holds the
-link's framing as code and a model of an engine that answers it:
+This page is the firmware's side.  `crates/smartclock-gps` holds a
+model of an engine that answers it, on
+[`motorola-oncore`](https://github.com/charlieh0tel/gps-wire)'s framing:
 [`../emulator.md`](../emulator.md), "The engine model", says what the
 crates implement and how the model answers, schedules and simplifies.
 How these crates and `smartclock-gps-feed` fit together, and where

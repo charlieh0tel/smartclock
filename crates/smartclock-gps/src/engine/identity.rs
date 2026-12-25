@@ -1,8 +1,8 @@
 //! Which Oncore a model is, and the text it answers `@@Cj` with.
 
-use crate::Direction;
-use crate::oncore::CJ_RECEIVER_ID;
-use crate::oncore::data_length;
+use gps_types::codec::Direction;
+use motorola_oncore::message::CJ_RECEIVER_ID;
+use motorola_oncore::message::data_length;
 #[cfg(feature = "serde")]
 use serde::Deserialize;
 #[cfg(feature = "serde")]
@@ -78,7 +78,7 @@ impl Identity {
         leap_details: bool,
         lines: [&'static str; IDENTITY_LINES],
     ) -> Option<Self> {
-        let Some(room) = data_length(CJ_RECEIVER_ID, Direction::FromEngine) else {
+        let Some(room) = data_length(CJ_RECEIVER_ID, Direction::FromReceiver) else {
             return None;
         };
         let mut used = IDENTITY_LINES * LINE_END.len();

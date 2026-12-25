@@ -17,11 +17,11 @@ use common::Scratch;
 use common::run_receiver;
 use common::run_receiver_with_engine;
 use common::script;
-use smartclock_gps::oncore::Deframer;
-use smartclock_gps::oncore::MAX_COMMAND;
-use smartclock_gps::oncore::MAX_RESPONSE;
-use smartclock_gps::oncore::command_length;
-use smartclock_gps::oncore::response_length;
+use motorola_oncore::framing::Deframer;
+use motorola_oncore::message::MAX_COMMAND;
+use motorola_oncore::message::MAX_RESPONSE;
+use motorola_oncore::message::command_length;
+use motorola_oncore::message::response_length;
 
 /// The session: a command once the boot is done, then its answer.
 const SESSION: &str = "# a command

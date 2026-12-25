@@ -19,10 +19,12 @@ members = [
 ]
 resolver = "3"
 
-# The UBX codec and the units and codec terms in its interface, from
-# gps-wire by one tag: at two, their types would not mix.
+# The Oncore and UBX codecs and the units and codec terms in their
+# interfaces, from gps-wire by one tag: at two, their types would not
+# mix.
 [workspace.dependencies]
 gps-types = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
+motorola-oncore = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
 ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
 
 [workspace.package]

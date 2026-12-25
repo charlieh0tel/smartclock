@@ -1,19 +1,19 @@
-//! The Oncore message table against the images' own tables and the table
-//! of the messages' fields.
+//! The message table of motorola-oncore, which the engine frames by,
+//! against the images' own tables and the table of the messages' fields.
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-use smartclock_gps::Direction;
-use smartclock_gps::oncore::HEADER;
-use smartclock_gps::oncore::MESSAGES;
-use smartclock_gps::oncore::SZ_POWER_ON_FAILURE;
-use smartclock_gps::oncore::TRAILER;
+use gps_types::codec::Direction;
+use motorola_oncore::framing::HEADER;
+use motorola_oncore::framing::TRAILER;
+use motorola_oncore::message::MESSAGES;
+use motorola_oncore::message::SZ_POWER_ON_FAILURE;
 
 /// Both directions.
-const DIRECTIONS: [Direction; 2] = [Direction::ToEngine, Direction::FromEngine];
+const DIRECTIONS: [Direction; 2] = [Direction::ToReceiver, Direction::FromReceiver];
 
 /// The Oncore images' message tables, from the crate's directory.
 const TABLES: &str = "../../docs/firmware/oncore";
@@ -59,8 +59,8 @@ fn bits_mask(cell: &str) -> u8 {
 /// A field row's direction column.
 fn direction_name(direction: Direction) -> &'static str {
     match direction {
-        Direction::ToEngine => "command",
-        Direction::FromEngine => "response",
+        Direction::ToReceiver => "command",
+        Direction::FromReceiver => "response",
     }
 }
 

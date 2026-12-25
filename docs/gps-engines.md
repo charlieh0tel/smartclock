@@ -9,18 +9,20 @@ links the page or document that describes it.
   receiver sends, and who makes the 1 PPS.
 - [`firmware/gps.md`](firmware/gps.md): how the images talk to their
   VP Oncore engine, and so what an engine in its place must do.
-- `smartclock-gps`: the wire formats of the GPS engines inside the
-  receivers, Oncore binary and NMEA with Furuno's `$PFEC` sentences:
-  IDs, lengths, checksums, encoders and deframers, a record of what an
-  engine knows in one second and sources of it, and models that stand
-  in for an Oncore and for the Z3815A's Furuno, `no_std`.  Its `serde`
-  feature, off by default, saves a model's state to start another
-  from.
+- [`motorola-oncore`](https://github.com/charlieh0tel/gps-wire): the
+  Oncore binary messages' IDs, lengths and checksums, an encoder and a
+  deframer: a codec alone, from a repository of its own, `no_std`.
+- `smartclock-gps`: NMEA with Furuno's `$PFEC` sentences, its framing
+  and its table, a record of what an engine knows in one second and
+  sources of it, and models that stand in for an Oncore, on
+  `motorola-oncore`'s framing, and for the Z3815A's Furuno, `no_std`.
+  Its `serde` feature, off by default, saves a model's state to start
+  another from.
 - [`ublox-ubx`](https://github.com/charlieh0tel/gps-wire):
   a u-blox receiver's UBX framing and messages both ways, every field
   decoded, the messages that configure it encoded, and a GPS
   satellite's navigation subframes too, for a microcontroller and for
-  hosts alike: a codec alone, from a repository of its own, `no_std`.
+  hosts alike: a codec alone, from the same repository, `no_std`.
 - `smartclock-gps-ublox`: `ublox-ubx`'s messages made into
   `smartclock-gps` records, a source of them from a receiver no
   `SmartClock` holds, `no_std`.

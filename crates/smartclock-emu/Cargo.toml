@@ -85,5 +85,7 @@ signal-hook = "0.4.5"
 nix = { version = "0.31.3", features = ["resource"] }
 
 [dev-dependencies]
+gps-types = { workspace = true }
+motorola-oncore = { workspace = true }
 proptest = "1.12.0"
 toml = "1.2.0"

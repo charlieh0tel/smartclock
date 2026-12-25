@@ -20,13 +20,13 @@ use common::assert_stopped;
 use common::gps_line;
 use common::run_receiver_with_engine;
 use common::script;
-use smartclock_gps::oncore::Deframer;
-use smartclock_gps::oncore::HEADER;
-use smartclock_gps::oncore::MAX_COMMAND;
-use smartclock_gps::oncore::MAX_RESPONSE;
-use smartclock_gps::oncore::TRAILER;
-use smartclock_gps::oncore::command_length;
-use smartclock_gps::oncore::response_length;
+use motorola_oncore::framing::Deframer;
+use motorola_oncore::framing::HEADER;
+use motorola_oncore::framing::TRAILER;
+use motorola_oncore::message::MAX_COMMAND;
+use motorola_oncore::message::MAX_RESPONSE;
+use motorola_oncore::message::command_length;
+use motorola_oncore::message::response_length;
 use smartclock_gps::source::fake_receiver::PLACE;
 
 /// The synthetic engine's UTC at power-up, fixed, so that the run
@@ -51,7 +51,7 @@ struct Message {
 fn messages(line: &[LineByte], sent: bool) -> Vec<Message> {
     let bytes: Vec<&LineByte> = line.iter().filter(|byte| byte.sent == sent).collect();
     let mut found = Vec::new();
-    let mut take = |frame: smartclock_gps::oncore::Frame<'_>, end: usize| {
+    let mut take = |frame: motorola_oncore::framing::Frame<'_>, end: usize| {
         let length = HEADER + frame.data().len() + TRAILER;
         found.push(Message {
             id: frame.id().bytes(),

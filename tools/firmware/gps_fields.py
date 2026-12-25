@@ -215,8 +215,8 @@ IMAGES = {
     '58503b-1.01.04': 0x20000,
 }
 
-# A frame's bytes before and after its data: oncore::HEADER and
-# oncore::TRAILER of crates/smartclock-gps/src/oncore.rs.
+# A frame's bytes before and after its data: motorola-oncore's
+# framing::HEADER and framing::TRAILER.
 HEADER = 4
 TRAILER = 3
 

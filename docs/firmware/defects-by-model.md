@@ -114,7 +114,7 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [An EFC mode's holdover outlasts a restart](58503a-3704-defects.md#an-efc-modes-holdover-outlasts-a-restart) | no | n/a | n/a | no | yes | n/a | yes |
 | [A restart during `:GPS:REF:ADEL` or `:DIAG:TOFF` holds the loop over](58503a-3704-defects.md#a-restart-during-gpsrefadel-or-diagtoff-holds-the-loop-over) | no | yes | yes | no | yes | yes | yes |
 | [A restart just after a GPS setting can stop the lock](58503a-3704-defects.md#a-restart-just-after-a-gps-setting-can-stop-the-lock) | no | yes | yes | no | no | yes | no |
-| [A restart without the GPS 1 PPS shifts the 1 PPS output](58503a-3704-defects.md#a-restart-without-the-gps-1-pps-shifts-the-1-pps-output) | differs | yes | yes | differs | yes | yes | yes |
+| [A restart without the GPS 1 PPS shifts the 1 PPS output](58503a-3704-defects.md#a-restart-without-the-gps-1-pps-shifts-the-1-pps-output) | differs | differs | yes | differs | yes | yes | yes |
 | [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): GPS | no | no | no | no | yes | yes | yes |
 | [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): EFC | differs | yes | yes | differs | yes | yes | differs |
 | [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): supplies | no | no | no | no | yes | yes | yes |
@@ -262,6 +262,8 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
   restart begins again at power-up and loads the FPGA, so the 1 PPS shifts
   whether or not GPS's is there, but power-up sets it right without a
   wait (its lock *seen,* the load *read*).
+  Z3801A: neither `:ROSC:HOLD:REC:LIM:IGN` alone nor waiting clears it;
+  see "Z3801A 3543 and Z3805A 3543B".
 - **What a warm restart restores.**  58503B, Z3805A 1.01.03: nothing of
   the loop or the GPS record, hence each *no* for these entries (*seen*
   in part).  Z3815A: all of it, but its own endless restarts come first
@@ -305,6 +307,28 @@ The Z3815A 4010's smaller faults are in [`quirks.md`](quirks.md).
   says "Oven Pwr: OK": `hmon_check_supplies` (Z3801A `0x22c44`, Z3805A
   `0x23d80`) averages the oven's channel and compares it with nothing.
   *Read.*
+- *A recovery told to ignore the holdover limit fails on it.*  With the
+  1 PPS past the limit, `:ROSC:HOLD:REC:LIM:IGN` starts a recovery, which
+  the manual gives as its use (097-z3801-01 p. 4-9), but the receiver
+  falls back to waiting, its 1 PPS not moved, each time it is sent.
+  `holdover` (`0x43abc`, `0x43a90`) clears the ignoring as it hands over,
+  and `fine` (`0x453c4`, `0x4538c`) then tests the same limit; the other
+  images' keep the ignoring for that test.  The Z3805A escapes when the
+  1 PPS is more than `:ROSC:LIM:THR` off, 1 ms unless set: there
+  `sync_perform` (`0x44f5e`) first puts it on GPS.  The Z3801A's
+  (`0x44f8a`) does that only in power-up or when asked, so it fails
+  however far off the 1 PPS is.
+  *Show:* in the Z3801A, "A restart without the GPS 1 PPS shifts the
+  1 PPS output" ([`58503a-3704-defects.md`](58503a-3704-defects.md)),
+  then the command.  In either, `event pps-step 300000` once locked, then
+  the command.  *Seen.*
+
+  *Clears it:* `:PTIM:SYNC:IMM` while it recovers, after the command
+  (*seen* in both), or a power cycle (*seen* in the Z3801A).  Once
+  holdover has outlasted `:ROSC:HOLD:DUR:MEAS:THR`, the Z3801A recovers
+  without a command and does not fall back (*seen*), but moves the 1 PPS
+  only 100 ns at a time, one step every two seconds: weeks for a tenth of
+  a second (*read*).
 - *A leap second still announced on a quarter's first day is booked
   again,* for that quarter's end.  `leap_event_create` (`0x463fa`,
   `0x463c2`) has no test for the day, as the others' has.  *Read.*

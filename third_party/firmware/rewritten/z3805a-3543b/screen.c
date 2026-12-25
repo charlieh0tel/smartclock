@@ -17,18 +17,19 @@ static char* const SCREEN_SECONDS = "s";
 /* The tracking bands a channel's mode puts a satellite in: acquiring
  * below 5, synchronized below 7, then ephemeris, compared signed
  * (0x494f0 to 0x4951a). */
-static void screen_band_add(satellite_kind kind, uint8_t id, int8_t mode,
+static void screen_band_add(satellite_kind kind, uint8_t id,
+                            const oncore_channel_status* channel,
                             void* acquiring, void* synchronized,
                             void* ephemeris) {
   static const int8_t SYNCHRONIZED_FIRST = ONCORE_MESSAGE_SYNC_DETECT;
   static const int8_t EPHEMERIS_FIRST = ONCORE_EPHEMERIS_ACQUIRE;
 
-  if (mode <= 0) {
+  if ((int8_t)channel->mode <= 0) {
     return;
   }
-  if (mode < SYNCHRONIZED_FIRST) {
+  if ((int8_t)channel->mode < SYNCHRONIZED_FIRST) {
     satellite_add_to_set(kind, id, acquiring);
-  } else if (mode < EPHEMERIS_FIRST) {
+  } else if ((int8_t)channel->mode < EPHEMERIS_FIRST) {
     satellite_add_to_set(kind, id, synchronized);
   } else {
     satellite_add_to_set(kind, id, ephemeris);
@@ -55,17 +56,16 @@ void satellite_sets_build(oncore_channel_status* channels,
   }
   for (channel = channels; channel < channels + GPS_CHANNELS; channel++) {
     uint8_t id = channel->satellite;
-    int8_t mode = (int8_t)channel->mode;
 
     if (satellite_id_valid(SATELLITE_GPS, id) != 0) {
       satellite_add_to_set(SATELLITE_GPS, id, &sets->tracked);
-      screen_band_add(SATELLITE_GPS, id, mode, &sets->acquiring,
+      screen_band_add(SATELLITE_GPS, id, channel, &sets->acquiring,
                       &sets->synchronized, &sets->ephemeris);
     } else if (satellite_id_valid(SATELLITE_PSEUDOLITE, id) != 0) {
       satellite_add_to_set(SATELLITE_PSEUDOLITE, id,
                            &sets->pseudolites_tracked);
       screen_band_add(
-          SATELLITE_PSEUDOLITE, id, mode, &sets->pseudolites_acquiring,
+          SATELLITE_PSEUDOLITE, id, channel, &sets->pseudolites_acquiring,
           &sets->pseudolites_synchronized, &sets->pseudolites_ephemeris);
     }
   }
@@ -281,16 +281,16 @@ void status_snapshot(status_snapshot_record* snapshot) {
  * E or W, then "%4d:%02d:%06.7f" degrees, minutes and seconds
  * (0x47fb6). */
 void format_dms_precise(char* text, double mas, bool latitude) {
+  char hemisphere;
   uint8_t degrees;
   uint8_t minutes;
   double seconds;
-  char hemisphere;
 
-  if (double_compare(0.0, mas) < 0) {
-    hemisphere = !latitude ? 'W' : 'S';
-    mas = -mas;
+  if (double_compare(0.0, mas) >= 0) {
+    hemisphere = latitude ? 'N' : 'E';
   } else {
-    hemisphere = !latitude ? 'E' : 'N';
+    hemisphere = latitude ? 'S' : 'W';
+    mas = -mas;
   }
   degrees = double_to_unsigned(
       double_divide_reversed_pointer((double)GPS_MAS_PER_DEGREE, &mas));
@@ -312,10 +312,15 @@ static const uint8_t SCREEN_EVERY_DIGIT = 0;
 void format_satellite_cell(satellite_cell cell, char* text) {
   char* words;
 
+  if (cell.status == SATELLITE_CELL_POSITION) {
+    sprintf(text, "%2d %3d", cell.elevation, cell.azimuth);
+    return;
+  }
   switch (cell.status) {
-    case SATELLITE_CELL_POSITION:
-      sprintf(text, "%2d %3d", cell.elevation, cell.azimuth);
-      return;
+    case SATELLITE_CELL_NONE:
+    default:
+      words = "      ";
+      break;
     case SATELLITE_CELL_NO_POSITION:
       words = "-- ---";
       break;
@@ -333,9 +338,6 @@ void format_satellite_cell(satellite_cell cell, char* text) {
       break;
     case SATELLITE_CELL_EPHEMERIS:
       words = "Acq ..";
-      break;
-    default:
-      words = "      ";
       break;
   }
   libc_copy(text, words);
@@ -402,7 +404,7 @@ void status_screen_time(status_snapshot_record* snapshot, char* line) {
   format_time(snapshot->time, time_text);
   format_date(clock_date_of(snapshot->date), date_text);
   sprintf(line, "%-9.9s%8s %3s %11s", scale, time_text,
-          snapshot->from_clock == 0 ? "[?]" : "", date_text);
+          snapshot->from_clock != 0 ? "" : "[?]", date_text);
 }
 
 /* The rows of the position column status_screen_position fills, beside
@@ -431,12 +433,11 @@ static uint32_t screen_survey_done(const status_snapshot_record* snapshot) {
  * (0x4a066). */
 static void screen_survey_line(status_snapshot_record* snapshot, char* line) {
   uint32_t done = screen_survey_done(snapshot);
-  char percent_text[16];
-  char* percent;
+  char percent[16];
 
   strcat(line, "Survey:  ");
   if (done == 0) {
-    percent = "    0";
+    strcat(line, "    0");
   } else {
     float fraction = float_multiply(
         float_divide(unsigned_to_float(done),
@@ -444,16 +445,15 @@ static void screen_survey_line(status_snapshot_record* snapshot, char* line) {
         GPS_SURVEY_PERCENT);
 
     if (float_compare(GPS_SURVEY_LEAST, fraction) > 0) {
-      percent = " <0.1";
-    } else if (float_compare(fraction, GPS_SURVEY_MOST_UNFINISHED) <= 0 ||
-               done >= (uint32_t)snapshot->douglas_duration) {
-      sprintf(percent_text, "%5.1f", float_to_double(fraction));
-      percent = percent_text;
+      strcat(line, " <0.1");
+    } else if (float_compare(fraction, GPS_SURVEY_MOST_UNFINISHED) > 0 &&
+               done < (uint32_t)snapshot->douglas_duration) {
+      strcat(line, ">99.9");
     } else {
-      percent = ">99.9";
+      sprintf(percent, "%5.1f", float_to_double(fraction));
+      strcat(line, percent);
     }
   }
-  strcat(line, percent);
   strcat(line, "% complete");
 }
 
@@ -513,12 +513,14 @@ void status_screen_position(uint8_t row, status_snapshot_record* snapshot,
       break;
     case SCREEN_ROW_MODE:
       libc_copy(line, "MODE     ");
-      if (snapshot->position_hold != 0) {
-        strcat(line, "Hold");
-      } else if (snapshot->douglas_duration_infinite == 1) {
-        strcat(line, "Navigation");
+      if (snapshot->position_hold == 0) {
+        if (snapshot->douglas_duration_infinite == 1) {
+          strcat(line, "Navigation");
+        } else {
+          screen_survey_line(snapshot, line);
+        }
       } else {
-        screen_survey_line(snapshot, line);
+        strcat(line, "Hold");
       }
       break;
     case SCREEN_ROW_SUSPENDED:
@@ -576,19 +578,17 @@ void status_screen_tfom(uint8_t row, status_snapshot_record* snapshot,
 
   switch (row) {
     case SCREEN_ROW_TFOM:
-      if (snapshot->ffom_valid == 0) {
-        libc_copy(text, "--");
-      } else {
+      if (snapshot->ffom_valid != 0) {
         sprintf(text, "%d", snapshot->ffom);
+      } else {
+        libc_copy(text, "--");
       }
       sprintf(line, "TFOM     %d%13sFFOM    %2s", screen_tfom_code(snapshot),
               "", text);
       break;
     case SCREEN_ROW_INTERVAL:
       /* The flag is interval_mean_flag's first byte (0x4a330). */
-      if (snapshot->interval_mean_flag >> 8 == 0) {
-        libc_copy(text, " --");
-      } else {
+      if (snapshot->interval_mean_flag >> 8 != 0) {
         format_si(float_to_double(snapshot->interval_mean), TI_RESOLUTION,
                   SCREEN_EVERY_DIGIT, "s ", text);
         length = libc_length(text);
@@ -599,6 +599,8 @@ void status_screen_tfom(uint8_t row, status_snapshot_record* snapshot,
         } else {
           strcat(text, "rel GPS");
         }
+      } else {
+        libc_copy(text, " --");
       }
       sprintf(line, "1PPS TI %s", text);
       break;
@@ -664,19 +666,19 @@ void status_screen_mode_suffix(status_screen_line line,
       words = ": GPS acquisition";
       break;
     case PLL_POWERUP_SUFFIX_COARSE:
-      if (snapshot->interval_valid == 0) {
-        words = ": coarse frequency adjustment";
-      } else {
+      if (snapshot->interval_valid != 0) {
         words = ": coarse freq adj";
         with_interval = true;
+      } else {
+        words = ": coarse frequency adjustment";
       }
       break;
     case PLL_POWERUP_SUFFIX_FINE_FREQUENCY:
-      if (snapshot->interval_valid == 0) {
-        words = ": fine frequency adjustment";
-      } else {
+      if (snapshot->interval_valid != 0) {
         words = ": fine freq adj";
         with_interval = true;
+      } else {
+        words = ": fine frequency adjustment";
       }
       break;
     case PLL_POWERUP_SUFFIX_PHASE_ALIGNMENT:
@@ -686,6 +688,7 @@ void status_screen_mode_suffix(status_screen_line line,
     case PLL_POWERUP_SUFFIX_LEAP_SECOND:
       words = ": leap second determination";
       break;
+    case PLL_POWERUP_SUFFIX_NONE:
     default:
       words = "";
       break;
@@ -703,29 +706,42 @@ void status_screen_mode_suffix(status_screen_line line,
 /* Whether bit bit of a value is set, the value sign-extended
  * (0x4a42c). */
 bool bit_is_set(int16_t value, int16_t bit) {
-  return (value & cpu_long_bit(bit)) != 0;
+  if ((cpu_long_bit(bit) & value) != 0) {
+    return true;
+  }
+  return false;
 }
 
 /* 1 if any of bits 1 to 3 is set: the internal power supplies'
  * (0x4a448). */
 uint8_t bits_1_to_3_any(int16_t value) {
-  return bit_is_set(value, 1) | bit_is_set(value, 2) | bit_is_set(value, 3);
+  const uint8_t failed =
+      bit_is_set(value, 1) | bit_is_set(value, 2) | bit_is_set(value, 3);
+
+  return failed;
 }
 
 /* 1 if bit 4 or 5 is set: the oven's power (0x4a494). */
 uint8_t bits_4_5_any(int16_t value) {
-  return bit_is_set(value, 4) | bit_is_set(value, 5);
+  const uint8_t failed = bit_is_set(value, 4) | bit_is_set(value, 5);
+
+  return failed;
 }
 
 /* 1 if bit 6 or 7 is set: the EFC's (0x4a4c0). */
 uint8_t bits_6_7_any(int16_t value) {
-  return bit_is_set(value, 6) | bit_is_set(value, 7);
+  const uint8_t failed = bit_is_set(value, 6) | bit_is_set(value, 7);
+
+  return failed;
 }
 
 /* 1 if bit 8 or 9 is set: the GPS receiver's (0x4a4ec). */
 uint8_t bits_8_9_any(int16_t value) {
-  return bit_is_set(value, STATUS_HARDWARE_BIT_GPS_PPS_FAILURE) |
-         bit_is_set(value, STATUS_HARDWARE_BIT_GPS_FAILURE);
+  const uint8_t failed =
+      bit_is_set(value, STATUS_HARDWARE_BIT_GPS_PPS_FAILURE) |
+      bit_is_set(value, STATUS_HARDWARE_BIT_GPS_FAILURE);
+
+  return failed;
 }
 
 /* A health monitor test: nonzero when the hardware condition's bits say
@@ -736,7 +752,7 @@ typedef uint8_t screen_health_test(int16_t condition, int16_t bit);
 /* One of the health monitor's parts, which status_screen prints as
  * "%s: %-3s%s", name, OK or Err, suffix. */
 typedef struct screen_health_part {
-  char* name;
+  char* name; /* NULL ends the table */
   screen_health_test* test;
   int16_t bit;
   char* suffix; /* the space before the next */
@@ -751,10 +767,11 @@ static const screen_health_part SCREEN_HEALTH_PARTS[] = {
     {"OCXO", (screen_health_test*)bit_is_set, 12, "  "},
     {"EFC", (screen_health_test*)bits_6_7_any, 6, "  "},
     {"GPS Rcv", (screen_health_test*)bits_8_9_any, 9, ""},
+    {NULL, NULL, 0, NULL},
 };
 
 /* The mode lines, Locked, Recovery, Holdover and Power-up, the snapshot's
- * marked (status_screen_mode_lines, 0x4d032).
+ * marked, and the null text that ends them (status_screen_mode_lines, 0x4d032).
  * Aligned to 2, as its type, which smartclock.h packs, is not: gcc
  * reads the text pointers with long accesses, which the CPU32 faults
  * on at an odd address. */
@@ -764,6 +781,7 @@ static const status_screen_mode_line
         {STATUS_SCREEN_LINE_RECOVERY, 0, "Recovery"},
         {STATUS_SCREEN_LINE_HOLDOVER, 0, "Holdover"},
         {STATUS_SCREEN_LINE_POWERUP, 0, "Power-up"},
+        {STATUS_SCREEN_LINE_NONE, 0, NULL},
 };
 
 /* The mode line the snapshot's mode marks (0x4a9be). */
@@ -890,10 +908,7 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
       "_______________\r\n");
   current = screen_mode_line(snapshot->mode);
   row = 1;
-  for (mode_line = SCREEN_MODE_LINES;
-       mode_line < SCREEN_MODE_LINES +
-                       sizeof SCREEN_MODE_LINES / sizeof SCREEN_MODE_LINES[0];
-       mode_line++) {
+  for (mode_line = SCREEN_MODE_LINES; mode_line->text != NULL; mode_line++) {
     if (current == mode_line->mode) {
       suffix = screen_mode_suffix(current, locked, snapshot, text);
       libc_copy(line, ">> ");
@@ -1003,10 +1018,7 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
 
   line[0] = '\0';
   failed = false;
-  for (part = SCREEN_HEALTH_PARTS;
-       part < SCREEN_HEALTH_PARTS +
-                  sizeof SCREEN_HEALTH_PARTS / sizeof SCREEN_HEALTH_PARTS[0];
-       part++) {
+  for (part = SCREEN_HEALTH_PARTS; part->name != NULL; part++) {
     char* result = "OK";
 
     if (part->test(snapshot->hardware_condition, part->bit) != 0) {
@@ -1030,40 +1042,52 @@ void status_screen(status_snapshot_record* snapshot, bool clear,
  * :SYSTem:PRINt?; its first argument unread (0x4afd6). */
 void status_screen_print(uint8_t unread, write_function* write,
                          printf_function* print) {
-  status_screen(&status_screen_snapshot, false, write, print);
+  status_snapshot_record* snapshot = &status_screen_snapshot;
+
+  status_screen(snapshot, false, write, print);
 }
 
 /* A @@Bb record's class by its health, none for no record. */
 satellite_health_class satellite_track_class(
     oncore_visible_satellite* satellite) {
-  if (satellite == NULL) {
-    return SATELLITE_CLASS_UNKNOWN;
+  satellite_health_class health;
+
+  if (satellite != NULL) {
+    switch (satellite->health) {
+      case ONCORE_HEALTHY:
+        health = SATELLITE_CLASS_HEALTHY;
+        break;
+      case ONCORE_HEALTHY_REMOVED:
+      case ONCORE_UNHEALTHY_REMOVED:
+        health = SATELLITE_CLASS_REMOVED;
+        break;
+      case ONCORE_UNHEALTHY:
+        health = SATELLITE_CLASS_UNHEALTHY;
+        break;
+      default:
+        health = SATELLITE_CLASS_UNKNOWN;
+        break;
+    }
+  } else {
+    health = SATELLITE_CLASS_UNKNOWN;
   }
-  switch (satellite->health) {
-    case ONCORE_HEALTHY:
-      return SATELLITE_CLASS_HEALTHY;
-    case ONCORE_UNHEALTHY:
-      return SATELLITE_CLASS_UNHEALTHY;
-    case ONCORE_HEALTHY_REMOVED:
-    case ONCORE_UNHEALTHY_REMOVED:
-      return SATELLITE_CLASS_REMOVED;
-    default:
-      return SATELLITE_CLASS_UNKNOWN;
-  }
+  return health;
 }
 /* The @@Bb record of a satellite, by bisection of the records, which
  * the receiver sends sorted by number; NULL if none. */
 oncore_visible_satellite* satellite_find(uint8_t id,
                                          gps_visibility_record* record) {
   oncore_visible_satellite* low = record->visibility.satellites;
-  oncore_visible_satellite* high = low + record->visibility.count;
+  oncore_visible_satellite* high =
+      &record->visibility.satellites[record->visibility.count];
 
   while (low < high) {
     oncore_visible_satellite* middle = low + (high - low) / 2;
+    const uint8_t number = middle->satellite;
 
-    if (id < middle->satellite) {
+    if (number > id) {
       high = middle;
-    } else if (id > middle->satellite) {
+    } else if (number < id) {
       low = middle + 1;
     } else {
       return middle;
@@ -1077,43 +1101,47 @@ oncore_visible_satellite* satellite_find(uint8_t id,
 void satellite_status(uint8_t tracked, uint8_t id, satellite_sets* sets,
                       gps_visibility_record* visibility, satellite_cell* cell) {
   oncore_visible_satellite* satellite;
+  satellite_health_class health;
 
-  if (satellite_id_valid(SATELLITE_ANY, id) == 0) {
-    cell->status = SATELLITE_CELL_NONE;
-    return;
-  }
-  satellite = id <= GPS_LAST_SATELLITE ? satellite_find(id, visibility) : NULL;
-  if (tracked != 1) {
-    switch (satellite_track_class(satellite)) {
-      case SATELLITE_CLASS_REMOVED:
+  if (satellite_id_valid(SATELLITE_ANY, id) != 0) {
+    if (id <= GPS_LAST_SATELLITE) {
+      satellite = satellite_find(id, visibility);
+    } else {
+      satellite = NULL;
+    }
+    if (tracked != 1) {
+      health = satellite_track_class(satellite);
+      if (health == SATELLITE_CLASS_REMOVED) {
         cell->status = SATELLITE_CELL_IGNORED;
         return;
-      case SATELLITE_CLASS_UNHEALTHY:
+      }
+      if (health == SATELLITE_CLASS_UNHEALTHY) {
         cell->status = SATELLITE_CELL_UNHEALTHY;
         return;
-      default:
-        break;
+      }
+      if (satellite_in_set(SATELLITE_GPS, id, sets->acquiring) != 0 ||
+          satellite_in_set(SATELLITE_PSEUDOLITE, id,
+                           sets->pseudolites_acquiring) != 0) {
+        cell->status = SATELLITE_CELL_ACQUIRING;
+        return;
+      }
+      if (satellite_in_set(SATELLITE_GPS, id, sets->synchronized) != 0 ||
+          satellite_in_set(SATELLITE_PSEUDOLITE, id,
+                           sets->pseudolites_synchronized) != 0) {
+        cell->status = SATELLITE_CELL_SYNCHRONIZED;
+        return;
+      }
+      if (satellite_in_set(SATELLITE_GPS, id, sets->ephemeris) != 0 ||
+          satellite_in_set(SATELLITE_PSEUDOLITE, id,
+                           sets->pseudolites_ephemeris) != 0) {
+        cell->status = SATELLITE_CELL_EPHEMERIS;
+        return;
+      }
     }
-    if (satellite_in_set(SATELLITE_GPS, id, sets->acquiring) != 0 ||
-        satellite_in_set(SATELLITE_PSEUDOLITE, id,
-                         sets->pseudolites_acquiring) != 0) {
-      cell->status = SATELLITE_CELL_ACQUIRING;
-      return;
-    }
-    if (satellite_in_set(SATELLITE_GPS, id, sets->synchronized) != 0 ||
-        satellite_in_set(SATELLITE_PSEUDOLITE, id,
-                         sets->pseudolites_synchronized) != 0) {
-      cell->status = SATELLITE_CELL_SYNCHRONIZED;
-      return;
-    }
-    if (satellite_in_set(SATELLITE_GPS, id, sets->ephemeris) != 0 ||
-        satellite_in_set(SATELLITE_PSEUDOLITE, id,
-                         sets->pseudolites_ephemeris) != 0) {
-      cell->status = SATELLITE_CELL_EPHEMERIS;
-      return;
-    }
+    satellite_elevation_azimuth(satellite, cell);
+  } else {
+    cell->status = SATELLITE_CELL_NONE;
   }
-  satellite_elevation_azimuth(satellite, cell);
 }
 /* An angle in mas as its hemisphere, N or S, E or W by longitude, then
  * "%4d:%02d:%06.3f" degrees, minutes and seconds; a blank hemisphere for
@@ -1148,24 +1176,28 @@ uint8_t status_screen_length(void) {
  * them, below 91 and 360 degrees; else no position. */
 void satellite_elevation_azimuth(oncore_visible_satellite* satellite,
                                  satellite_cell* cell) {
-  static const uint8_t ELEVATION_LIMIT = 91;
-  static const uint16_t AZIMUTH_LIMIT = 360;
+  static const uint8_t ELEVATION_MOST = 90;
+  static const uint16_t AZIMUTH_MOST = 359;
 
-  if (satellite != NULL && satellite->elevation < ELEVATION_LIMIT &&
-      satellite->azimuth < AZIMUTH_LIMIT) {
-    cell->status = SATELLITE_CELL_POSITION;
-    cell->elevation = satellite->elevation;
-    cell->azimuth = satellite->azimuth;
-    return;
+  if (satellite != NULL) {
+    const uint8_t elevation = satellite->elevation;
+    const uint16_t azimuth = satellite->azimuth;
+
+    if (elevation <= ELEVATION_MOST && azimuth <= AZIMUTH_MOST) {
+      cell->status = SATELLITE_CELL_POSITION;
+      cell->elevation = elevation;
+      cell->azimuth = azimuth;
+      return;
+    }
   }
   cell->status = SATELLITE_CELL_NO_POSITION;
 }
 
 /* A signal level as "%3d", or blanks when negative. */
 void format_level(int16_t level, char* text) {
-  if (level < 0) {
+  if (level >= 0) {
+    sprintf(text, "%3d", level);
+  } else {
     libc_copy(text, "   ");
-    return;
   }
-  sprintf(text, "%3d", level);
 }

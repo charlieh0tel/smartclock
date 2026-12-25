@@ -9,7 +9,7 @@
  * Long and Lat keys' lines (0x5a390).  format_dms_precise's to the
  * millisecond. */
 void front_panel_format_dms(char* text, double mas, bool latitude) {
-  gps_format_dms(text, mas, latitude, "%c%4d:%02d:%06.3f");
+  gps_format_dms(text, &mas, latitude, "%c%4d:%02d:%06.3f");
 }
 
 /* The ticks between a command's latch change, its byte and its data
@@ -45,12 +45,15 @@ static const front_panel_lamp FRONT_PANEL_LAMPS_ALL =
  * 2 ticks, the command's byte exchanged on QSPI device 0, 2 ticks; the
  * byte that came back, a key (0x5b36a). */
 front_panel_mode front_panel_command_begin(front_panel_command command) {
+  uint16_t byte;
   uint16_t reply = 0;
-  uint16_t byte = command;
-  qspi_buffers buffers = {.transmit = &byte, .receive = &reply};
+  qspi_buffers buffers;
 
+  byte = (uint8_t)command;
   latch_bits_write(LATCH_FRONT_PANEL_RESET, LATCH_FRONT_PANEL_FRAME);
   psos_pause(FRONT_PANEL_BYTE_TICKS);
+  buffers.transmit = &byte;
+  buffers.receive = &reply;
   qspi_read(QSPI_FRONT_PANEL, &buffers, 1);
   psos_pause(FRONT_PANEL_BYTE_TICKS);
   return (front_panel_mode)reply;
@@ -75,37 +78,31 @@ void front_panel_reset(void) {
   sleep_seconds(1.0f);
 }
 
-/* A command with nothing after it; the key that came back. */
-static front_panel_mode front_panel_command_alone(front_panel_command command) {
-  const front_panel_mode key = front_panel_command_begin(command);
-
-  front_panel_command_end();
-  return key;
-}
-
 /* The panel's self-test: commands 0, 8, 0x10 and 0, 5 counts apart;
  * passes if 0x55 comes back with 0x10 and 0xaa with the last 0,
  * printing both when verbose (0x5b41e). */
 uint8_t front_panel_selftest(bool verbose) {
-  front_panel_command_alone(FRONT_PANEL_POLL);
+  front_panel_command_begin(FRONT_PANEL_POLL);
+  front_panel_command_end();
   busy_wait(FRONT_PANEL_SELFTEST_WAIT);
-  front_panel_command_alone(FRONT_PANEL_SELFTEST_FIRST);
+  front_panel_command_begin(FRONT_PANEL_SELFTEST_FIRST);
+  front_panel_command_end();
   busy_wait(FRONT_PANEL_SELFTEST_WAIT);
-  const front_panel_mode first =
-      front_panel_command_alone(FRONT_PANEL_SELFTEST_SECOND);
+  const uint8_t first = front_panel_command_begin(FRONT_PANEL_SELFTEST_SECOND);
+  front_panel_command_end();
   busy_wait(FRONT_PANEL_SELFTEST_WAIT);
-  const front_panel_mode second = front_panel_command_alone(FRONT_PANEL_POLL);
+  const uint8_t second = front_panel_command_begin(FRONT_PANEL_POLL);
+  front_panel_command_end();
   const bool passed = first == FRONT_PANEL_SELFTEST_FIRST_ANSWER &&
                       second == FRONT_PANEL_SELFTEST_SECOND_ANSWER;
 
   if (verbose) {
     debug_printf("\r\nTest 1 --- Expected : 0x55\r\n");
-    debug_printf("           Received : 0x%x\r\n", (uint32_t)first);
+    debug_printf("           Received : 0x%x\r\n", first);
     debug_printf("\r\nTest 2 --- Expected : 0xaa\r\n");
-    debug_printf("           Received : 0x%x\r\n", (uint32_t)second);
+    debug_printf("           Received : 0x%x\r\n", second);
     debug_printf("\r\nTest Result : %s\r\n", passed ? "Passed" : "Failed");
-    debug_printf("\r\n0x%x\r\n0x%x\r\n%d\r\n", (uint32_t)first,
-                 (uint32_t)second, (uint32_t)passed);
+    debug_printf("\r\n0x%x\r\n0x%x\r\n%d\r\n", first, second, passed);
   }
   return passed;
 }
@@ -113,11 +110,13 @@ uint8_t front_panel_selftest(bool verbose) {
 /* The self-test, and on a failure the panel's reset and the test again;
  * nonzero if the panel answers (0x4dbba). */
 uint8_t front_panel_check(bool verbose) {
-  if (front_panel_selftest(verbose)) {
-    return 1;
+  uint8_t passed = front_panel_selftest(verbose);
+
+  if (!passed) {
+    front_panel_reset();
+    passed = front_panel_selftest(verbose);
   }
-  front_panel_reset();
-  return front_panel_selftest(verbose);
+  return passed;
 }
 
 /* Command 2 and a lamp byte; the key that came back (0x5b504). */
@@ -133,10 +132,11 @@ front_panel_mode front_panel_send_lamps(front_panel_lamp lamps) {
 /* Command 4 and the text to its NUL, 2 ticks before each byte, the lamps
  * as they are; the key that came back (0x5b53e). */
 front_panel_mode front_panel_send_text(char* text) {
+  char* next = text;
   const front_panel_mode key = front_panel_command_begin(FRONT_PANEL_TEXT);
 
-  for (; *text != '\0'; text++) {
-    uint16_t byte = *text;
+  while (*next != '\0') {
+    uint16_t byte = *next++;
 
     psos_pause(FRONT_PANEL_BYTE_TICKS);
     qspi_write(QSPI_FRONT_PANEL, &byte, 1);
@@ -148,16 +148,15 @@ front_panel_mode front_panel_send_text(char* text) {
 /* Command 1: the lamp byte, then the text to its NUL, 2 ticks after
  * each byte but the last; the key that came back (0x4dbe6). */
 front_panel_mode front_panel_send_line(front_panel_lamp lamps, char* text) {
+  char* next = text;
   const front_panel_mode key = front_panel_command_begin(FRONT_PANEL_LINE);
   uint16_t byte = lamps;
 
-  for (;;) {
-    qspi_write(QSPI_FRONT_PANEL, &byte, 1);
-    if (*text == '\0') {
-      break;
-    }
-    byte = *text++;
+  qspi_write(QSPI_FRONT_PANEL, &byte, 1);
+  while (*next != '\0') {
+    byte = *next++;
     psos_pause(FRONT_PANEL_BYTE_TICKS);
+    qspi_write(QSPI_FRONT_PANEL, &byte, 1);
   }
   front_panel_command_end();
   return key;
@@ -217,7 +216,10 @@ uint8_t front_panel_satellites(void) {
   set_interrupt_mask(sr);
   const uint8_t count = pseudolites + gps_count;
 
-  return count > FRONT_PANEL_SATELLITES_MOST ? 0 : count;
+  if (count > FRONT_PANEL_SATELLITES_MOST) {
+    return 0;
+  }
+  return count;
 }
 
 /* VFD DSP TEST with every key lamp lit, then "@;" stepped across the
@@ -253,12 +255,6 @@ static const front_panel_lamp FRONT_PANEL_LAMPS_NONE = 0;
 /* The passes Shift stays armed for, a key or a 1PPS each (0x5b2e6). */
 static const int32_t FRONT_PANEL_SHIFT_PASSES = 60;
 
-/* Shows a message and holds it 2 s: the alarm's clear. */
-static void front_panel_message(char* text) {
-  front_panel_send_text(text);
-  sleep_seconds(2.0f);
-}
-
 /* The key handler: a key 1 to 8 the mode; Shift arms for 60 passes, and
  * Alt while armed clears the alarm, "ALRM CLEARED", or says "NO ALARM";
  * mode 9 while the alarm is on, and Status when it goes off; 1 if the
@@ -269,15 +265,15 @@ uint8_t front_panel_key(front_panel_mode key, front_panel_mode* mode,
     *armed = 0;
     *mode = FRONT_PANEL_STATUS;
     *previous = FRONT_PANEL_ALARM;
-    front_panel_message("ALRM CLEARED");
+    front_panel_send_text("ALRM CLEARED");
+    sleep_seconds(2.0f);
   } else if (key == FRONT_PANEL_SHIFT && *mode != FRONT_PANEL_SHIFT) {
     *armed = 1;
     front_panel_shift_passes = 0;
     *previous = *mode;
     *mode = FRONT_PANEL_SHIFT;
   } else if (*mode == FRONT_PANEL_SHIFT) {
-    front_panel_shift_passes++;
-    if ((int32_t)front_panel_shift_passes >= FRONT_PANEL_SHIFT_PASSES ||
+    if ((int32_t)++front_panel_shift_passes >= FRONT_PANEL_SHIFT_PASSES ||
         key == FRONT_PANEL_SHIFT) {
       *armed = 0;
       *mode = *previous;
@@ -288,16 +284,16 @@ uint8_t front_panel_key(front_panel_mode key, front_panel_mode* mode,
       *previous = FRONT_PANEL_SHIFT;
       if (led_alarm != 0) {
         status_events_clear();
-        front_panel_message("ALRM CLEARED");
+        front_panel_send_text("ALRM CLEARED");
       } else {
-        front_panel_message("NO ALARM");
+        front_panel_send_text("NO ALARM");
       }
+      sleep_seconds(2.0f);
     } else {
       return 0;
     }
   } else if (led_alarm != 0) {
-    *mode = FRONT_PANEL_ALARM;
-    *previous = FRONT_PANEL_ALARM;
+    *previous = *mode = FRONT_PANEL_ALARM;
     *armed = 0;
   } else if (key >= FRONT_PANEL_TIME && key <= FRONT_PANEL_SHIFT) {
     *mode = key;
@@ -376,14 +372,14 @@ static void front_panel_holdover_text(char* text) {
   }
   /* The image tests the result's low byte (0x5a5e6). */
   switch ((uint8_t)holdover_waiting_reason()) {
+    case HOLD_CAUSE_TI_LIMIT_EXCEEDED:
+      strcat(text, "HLD LIM");
+      break;
     case HOLD_CAUSE_MANUAL:
       strcat(text, "HLD USR");
       break;
     case HOLD_CAUSE_GPS:
       strcat(text, "HLD GPS");
-      break;
-    case HOLD_CAUSE_TI_LIMIT_EXCEEDED:
-      strcat(text, "HLD LIM");
       break;
     default:
       strcat(text, "HOLDOVR");

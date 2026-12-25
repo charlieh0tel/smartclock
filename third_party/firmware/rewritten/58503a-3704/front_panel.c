@@ -25,7 +25,7 @@ static const uint32_t FRONT_PANEL_PROGRESS_DIGITS = 4;
  * Long and Lat keys' lines (0x5274e).  format_dms_precise's to the
  * millisecond. */
 void front_panel_format_dms(char* text, double mas, bool latitude) {
-  gps_format_dms(text, mas, latitude, "%c%4d:%02d:%06.3f");
+  gps_format_dms(text, &mas, latitude, "%c%4d:%02d:%06.3f");
 }
 
 /* The status line in holdover: its hours and minutes, "MAX " past
@@ -165,12 +165,15 @@ static const front_panel_lamp FRONT_PANEL_LAMPS_NONE = 0;
  * 2 ticks, the command's byte exchanged on QSPI device 0, 2 ticks; the
  * byte that came back, a key (0x53736). */
 front_panel_mode front_panel_command_begin(front_panel_command command) {
+  uint16_t byte;
   uint16_t reply = 0;
-  uint16_t byte = command;
-  qspi_buffers buffers = {.transmit = &byte, .receive = &reply};
+  qspi_buffers buffers;
 
+  byte = (uint8_t)command;
   latch_bits_write(LATCH_FRONT_PANEL_RESET, LATCH_FRONT_PANEL_FRAME);
   psos_pause(FRONT_PANEL_BYTE_TICKS);
+  buffers.transmit = &byte;
+  buffers.receive = &reply;
   qspi_read(QSPI_FRONT_PANEL, &buffers, 1);
   psos_pause(FRONT_PANEL_BYTE_TICKS);
   return (front_panel_mode)reply;
@@ -249,10 +252,11 @@ front_panel_mode front_panel_send_lamps(front_panel_lamp lamps) {
 /* Command 4 and the text to its NUL, 2 ticks before each byte, the lamps
  * as they are; the key that came back (0x5390a). */
 front_panel_mode front_panel_send_text(char* text) {
+  char* next = text;
   const front_panel_mode key = front_panel_command_begin(FRONT_PANEL_TEXT);
 
-  for (; *text != '\0'; text++) {
-    uint16_t byte = *text;
+  while (*next != '\0') {
+    uint16_t byte = *next++;
 
     psos_pause(FRONT_PANEL_BYTE_TICKS);
     qspi_write(QSPI_FRONT_PANEL, &byte, 1);
@@ -272,16 +276,15 @@ front_panel_mode front_panel_poll_key(void) {
 /* Command 1: the lamp byte, then the text to its NUL, 2 ticks after
  * each byte but the last; the key that came back (0x4812e). */
 front_panel_mode front_panel_send_line(front_panel_lamp lamps, char* text) {
+  char* next = text;
   const front_panel_mode key = front_panel_command_begin(FRONT_PANEL_LINE);
   uint16_t byte = lamps;
 
-  for (;;) {
-    qspi_write(QSPI_FRONT_PANEL, &byte, 1);
-    if (*text == '\0') {
-      break;
-    }
-    byte = *text++;
+  qspi_write(QSPI_FRONT_PANEL, &byte, 1);
+  while (*next != '\0') {
+    byte = *next++;
     psos_pause(FRONT_PANEL_BYTE_TICKS);
+    qspi_write(QSPI_FRONT_PANEL, &byte, 1);
   }
   front_panel_command_end();
   return key;
@@ -341,7 +344,10 @@ uint8_t front_panel_satellites(void) {
   set_interrupt_mask(sr);
   const uint8_t count = pseudolites + gps_count;
 
-  return count > FRONT_PANEL_SATELLITES_MOST ? 0 : count;
+  if (count > FRONT_PANEL_SATELLITES_MOST) {
+    return 0;
+  }
+  return count;
 }
 
 /* VFD DSP TEST with every key lamp lit, then "@;" stepped across the
@@ -492,12 +498,6 @@ front_panel_mode front_panel_update(bool refresh, front_panel_mode mode) {
 /* The passes Shift stays armed for, a key or a 1PPS each (0x536b2). */
 static const int32_t FRONT_PANEL_SHIFT_PASSES = 60;
 
-/* Shows a message and holds it 2 s: the alarm's clear. */
-static void front_panel_message(char* text) {
-  front_panel_send_text(text);
-  sleep_seconds(2.0f);
-}
-
 /* The key handler: a key 1 to 8 the mode; Shift arms for 60 passes, and
  * Alt while armed clears the alarm, "ALRM CLEARED", or says "NO ALARM";
  * mode 9 while the alarm is on, and Status when it goes off; 1 if the
@@ -508,15 +508,15 @@ uint8_t front_panel_key(front_panel_mode key, front_panel_mode* mode,
     *armed = 0;
     *mode = FRONT_PANEL_STATUS;
     *previous = FRONT_PANEL_ALARM;
-    front_panel_message("ALRM CLEARED");
+    front_panel_send_text("ALRM CLEARED");
+    sleep_seconds(2.0f);
   } else if (key == FRONT_PANEL_SHIFT && *mode != FRONT_PANEL_SHIFT) {
     *armed = 1;
     front_panel_shift_passes = 0;
     *previous = *mode;
     *mode = FRONT_PANEL_SHIFT;
   } else if (*mode == FRONT_PANEL_SHIFT) {
-    front_panel_shift_passes++;
-    if ((int32_t)front_panel_shift_passes >= FRONT_PANEL_SHIFT_PASSES ||
+    if ((int32_t)++front_panel_shift_passes >= FRONT_PANEL_SHIFT_PASSES ||
         key == FRONT_PANEL_SHIFT) {
       *armed = 0;
       *mode = *previous;
@@ -527,16 +527,16 @@ uint8_t front_panel_key(front_panel_mode key, front_panel_mode* mode,
       *previous = FRONT_PANEL_SHIFT;
       if (led_alarm != 0) {
         status_events_clear();
-        front_panel_message("ALRM CLEARED");
+        front_panel_send_text("ALRM CLEARED");
       } else {
-        front_panel_message("NO ALARM");
+        front_panel_send_text("NO ALARM");
       }
+      sleep_seconds(2.0f);
     } else {
       return 0;
     }
   } else if (led_alarm != 0) {
-    *mode = FRONT_PANEL_ALARM;
-    *previous = FRONT_PANEL_ALARM;
+    *previous = *mode = FRONT_PANEL_ALARM;
     *armed = 0;
   } else if (key >= FRONT_PANEL_TIME && key <= FRONT_PANEL_SHIFT) {
     *mode = key;

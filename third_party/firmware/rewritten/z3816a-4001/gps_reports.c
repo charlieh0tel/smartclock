@@ -124,15 +124,14 @@ void gps_print_best_combinations(void) {
          (int32_t)(int8_t)gps.xdop_table.mode);
   console_write("\r\nxDOP VALUE      SAT COMBO IDs\r\n");
   for (int8_t index = 0; index < gps.xdop_table.count; index++) {
+    oncore_xdop_combination* combination = &gps.xdop_table.combinations[index];
+
     /* The xDOP sign-extended, as the image converts it. */
     printf(" %4.1f    ",
-           gps_reports_scaled((int16_t)gps.xdop_table.combinations[index].xdop,
-                              GPS_REPORTS_TENTHS));
+           gps_reports_scaled((int16_t)combination->xdop, GPS_REPORTS_TENTHS));
     for (int8_t satellite = 0; satellite < COMBINATION_SATELLITES;
          satellite++) {
-      printf(
-          "  %2d",
-          (uint32_t)gps.xdop_table.combinations[index].satellites[satellite]);
+      printf("  %2d", (uint32_t)combination->satellites[satellite]);
     }
     console_write("\r\n");
   }
@@ -382,14 +381,19 @@ void gps_print_command_log(gps_command_log* log) {
   /* the most a log holds, one entry short of its ring */
   static const uint8_t MOST_COMMANDS = 50;
   char line[50];
+  const char* kind;
   uint8_t printed;
 
   psos_pause(1);
   console_write("\r\n");
-  printf("%s Oncore Command Log __________________",
-         (gps.engine & GPS_ENGINE_VP) != 0        ? "VP"
-         : (gps.engine & GPS_ENGINE_UT_PLUS) != 0 ? "UT"
-                                                  : "??");
+  if ((gps.engine & GPS_ENGINE_VP) != 0) {
+    kind = "VP";
+  } else if ((gps.engine & GPS_ENGINE_UT_PLUS) != 0) {
+    kind = "UT";
+  } else {
+    kind = "??";
+  }
+  printf("%s Oncore Command Log __________________", kind);
   printf(" [last %2d]\r\n", MOST_COMMANDS);
   console_write("Task   ID CID  Command     Date and Time Issued\r\n");
   console_write("--------------------------------------------------\r\n");
@@ -954,8 +958,8 @@ void gps_print_process_monitor(void) {
   }
   printf("GPS Process Monitor _________________%s\r\n", text);
   printf("\r\nProcess Messages   Net:   %+6d%14s",
-         (uint32_t)gps_counts.jam_errors - gps_counts.jammed +
-             gps_counts.received - gps_counts.sent,
+         gps_counts.received + (gps_counts.jam_errors - gps_counts.jammed) -
+             gps_counts.sent,
          "");
   console_write("ONCORE Messages\r\n");
   console_write("--------------------------------");
@@ -991,9 +995,7 @@ void gps_print_process_monitor(void) {
 
   console_write("\r\nLast Valid pSOS Msg: ");
   if (gps_last_command != NULL) {
-    const char* sender =
-        gps_reports_sender_name(gps_last_command->request.sender);
-
+    text = gps_reports_sender_name(gps_last_command->request.sender);
     switch (gps_last_command->request.argument_mode) {
       case GPS_ARGUMENTS_SET:
         detail = "change/execute";
@@ -1005,7 +1007,7 @@ void gps_print_process_monitor(void) {
         detail = "? action";
         break;
     }
-    printf("Sender: %-5s Cmd #: %-3d (%s)\r\n", sender,
+    printf("Sender: %-5s Cmd #: %-3d (%s)\r\n", text,
            (int32_t)gps_last_command->request.code, detail);
   } else {
     console_write("(none received)\r\n");
@@ -1017,38 +1019,45 @@ void gps_print_process_monitor(void) {
     console_write("(none sent)\r\n");
   }
 
-  /* Each byte as two hex digits; the loop that would strip a third
-   * digit's leading 0 or f never finds one. */
-  char hex[5];
   /* The buffer's first 20 bytes, two digits each. */
   static const uint32_t SHOWN = 20;
   char bytes[2 * 20 + 1];
+  /* Each byte as two hex digits; the loop that would strip a third
+   * digit's leading 0 or f never finds one. */
+  char hex[5];
 
   console_write("Response Buffer:  ");
+  uint8_t* cursor = gps_response_buffer;
+
   bytes[0] = 0;
-  for (uint8_t* cursor = gps_response_buffer;
-       cursor < gps_response_buffer + SHOWN; cursor++) {
+  while (cursor < gps_response_buffer + SHOWN) {
+    sprintf(hex, "%hx", (uint16_t)*cursor);
     char* digits = hex;
 
-    sprintf(hex, "%hx", (uint16_t)*cursor);
-    if (libc_length(digits) < 2) {
-      hex[2] = 0;
-      hex[1] = hex[0];
-      hex[0] = '0';
+    if (libc_length(hex) < 2) {
+      digits[2] = 0;
+      digits[1] = digits[0];
+      digits[0] = '0';
     } else {
-      while (libc_length(digits) >= 3 && (*digits == '0' || *digits == 'f')) {
+      while (libc_length(digits) > 2 && (*digits == '0' || *digits == 'f')) {
         digits++;
       }
     }
     strcat(bytes, digits);
+    cursor++;
   }
   printf("%s\r\n", bytes);
   if (gps_commands_blocked != 0) {
     console_write("\r\n** GPS receiver commands are blocked **\r\n");
   }
 
+  if (gps.receiver_health_failed != 0) {
+    text = " Fail";
+  } else {
+    text = "__ OK";
+  }
   printf("\r\nGPS Receiver Health _____________________________________%s\r\n",
-         gps.receiver_health_failed != 0 ? " Fail" : "__ OK");
+         text);
   switch (gps.command_monitor_state) {
     case GPS_COMMAND_MONITOR_DISABLED:
       text = "disabled";

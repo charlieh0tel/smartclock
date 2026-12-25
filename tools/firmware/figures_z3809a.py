@@ -49,9 +49,11 @@ BITSTREAMS = IMAGES / 'fpga'
 BITSTREAM_3704 = BITSTREAMS / '58503a-z3801a.bit'
 DOCUMENT = ROOT / 'docs/firmware/z3809a.md'
 IMAGE_DIFF = ROOT / 'tools/firmware/image_diff.py'
-Z3801A_FUNCTIONS = ROOT / 'third_party/firmware/decompiled/z3801a-3543/z3801a-3543.conventions.jsonl'
-Z3801A_NAMES = ROOT / 'third_party/firmware/analysis/z3801a-3543/names.tsv'
-Z3801A_MODULES = ROOT / 'third_party/firmware/analysis/z3801a-3543/modules.tsv'
+# the prototypes' frozen copy (third_party/firmware/prototype/freeze.py)
+FROZEN = ROOT / 'third_party/firmware/prototype/frozen'
+Z3801A_FUNCTIONS = FROZEN / 'decompiled/z3801a-3543/z3801a-3543.conventions.jsonl'
+Z3801A_NAMES = FROZEN / 'analysis/z3801a-3543/names.tsv'
+Z3801A_MODULES = FROZEN / 'analysis/z3801a-3543/modules.tsv'
 
 IMAGE_SIZE = 0x80000
 BOOT_SIZE = 0x10000

@@ -2986,9 +2986,12 @@ pull request each runs only where anything it reads changed against
 the base, and on a push to `main` since the commit before it; a run by
 hand always runs both.  `tools/ci/prototype-needed PROTOTYPE BASE`
 decides, and holds the list: the prototype's folder and its images, the
-headers and the production images' tools it uses, the Makefile and
-`firmware.yml`, and for the Z3809A the images it is compared with and
-`smartclock-cli`.
+frozen copy of the Z3801A 3543's files both are made from (`z3809a.md`,
+"The frozen copy"), `tools/firmware/`, the Makefile and `firmware.yml`,
+and for the Z3809A the Z3801A 3543's image and `smartclock-cli`.  A
+production image's names, types, headers and exports are not in it, and
+cannot fail either; its tools are, so that a change that breaks one for a
+prototype is found.
 
 A further job, `emulator`, runs `make emulator` beside the others:
 smartclock-emu on mc683xx, its clippy and every test

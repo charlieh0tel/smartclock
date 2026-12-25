@@ -1283,7 +1283,10 @@ project does not have.  Method, scope, figures and toolchain:
   check sharing `tools/firmware/figures_check.py` with the 58501A
   prototype's.  Its names, decompiled C and hand-written C are in
   `third_party/firmware/prototype/z3809a/`, made and checked by scripts
-  of its own that call the production images' tools.  Each prototype's
+  of its own that call the production images' tools.  What they are made
+  from is a frozen copy, `third_party/firmware/prototype/frozen/`,
+  refreshed only by `make freeze-prototypes`: read in place, a corrected
+  note in the Z3801A 3543's names failed the Z3809A's check on `main`.  Each prototype's
   checks are one make target, `check-58501a-prototype` and
   `check-z3809a-prototype`, and a CI job each, run on a push to `main`
   too only where what they read changed (`tools/ci/prototype-needed`),

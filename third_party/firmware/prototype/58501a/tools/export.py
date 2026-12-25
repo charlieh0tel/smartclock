@@ -27,6 +27,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[5]
 FIRMWARE = pathlib.Path('third_party/firmware')
 PROTOTYPE = FIRMWARE / 'prototype/58501a'
+FROZEN = FIRMWARE / 'prototype/frozen'
 NAME = '58501a-fiji_ege'
 SCRIPTS = 'tools/ghidra'
 SETUP, EXPORTER = 'SmartClockSetup.java', 'SmartClockExportC.java'
@@ -58,8 +59,8 @@ def copy_scripts(folder):
 
 
 def arguments(ghidra, project, scripts):
-    analysis, include = PROTOTYPE / 'analysis', FIRMWARE / 'include'
-    base = FIRMWARE / 'rewritten/z3801a-3543/types/smartclock.h'
+    analysis, include = PROTOTYPE / 'analysis', FROZEN / 'include'
+    base = FROZEN / 'rewritten/z3801a-3543/types/smartclock.h'
     own = PROTOTYPE / 'rewritten/types/smartclock_58501a.h'
     types = ['types=%s' % path for path in (base, include / 'mc68331.h', include / 'mc68681.h', own)
              if (ROOT / path).exists()]
@@ -79,7 +80,7 @@ def arguments(ghidra, project, scripts):
         '-postScript', 'SmartClockUntyped.java', 'output=%s' % (analysis / 'untyped.tsv'),
         '-postScript', 'SmartClockExportC.java', str(PROTOTYPE / 'decompiled' / (NAME + '.c')),
         *('defines=%s' % (include / name) for name in ('mc68331.h', 'mc68681.h', 'psos-signals.h')),
-        'results=%s' % (FIRMWARE / 'analysis/z3801a-3543/results.tsv'),
+        'results=%s' % (FROZEN / 'analysis/z3801a-3543/results.tsv'),
         'headers=%s' % (FIRMWARE / 'rewritten/common'),
     ]
 

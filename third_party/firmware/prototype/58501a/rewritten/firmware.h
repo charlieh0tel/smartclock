@@ -5,9 +5,9 @@
 #ifndef FIRMWARE_58501A_H
 #define FIRMWARE_58501A_H
 
-#include "../../../rewritten/z3801a-3543/types/smartclock.h"
-#include "../../../include/mc68331.h"
-#include "../../../include/mc68681.h"
+#include "../../frozen/rewritten/z3801a-3543/types/smartclock.h"
+#include "../../frozen/include/mc68331.h"
+#include "../../frozen/include/mc68681.h"
 #include "types/smartclock_58501a.h"
 /* the registers' headers leave it at 1, which would put locals at odd
  * addresses */

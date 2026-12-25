@@ -32,7 +32,7 @@ void pll_init(void) {
   gps_reference_good = 0;
   time_zone_change_pending = 0;
   holdover_duration_exceeded = 0;
-  pwma_force_level(0);
+  pwma_force_level(holdover_duration_exceeded);
   pll.frequency_tolerance = FIRST_TOLERANCE;
 }
 
@@ -138,13 +138,13 @@ uint32_t clock_check_against_gps(void) {
   if (get_gps_datetime(&date, &time) ||
       oncore_date_pack(gps.status.date) != date ||
       clock_time_bits(time) != clock_time_bits(gps.status.time)) {
-    bool second_mismatch = clock_gps_mismatch != 0;
-
-    if (second_mismatch) {
+    if (clock_gps_mismatch == 0) {
+      clock_gps_mismatch = 1;
+    } else {
       clock_set(gps.status.time, oncore_date_pack(gps.status.date));
       status_happening(STATUS_TIME_SET);
+      clock_gps_mismatch = 0;
     }
-    clock_gps_mismatch = !second_mismatch;
     return 0;
   }
   clock_gps_mismatch = 0;
@@ -198,8 +198,11 @@ void pll_stage_status(void) {
       if (pll.led_holdover == 0) {
         pll.led_holdover = 1;
       }
-      status_happening(pll.manual == 0 ? STATUS_WAITING_SET
-                                       : STATUS_HOLDING_SET);
+      if (pll.manual != 0) {
+        status_happening(STATUS_HOLDING_SET);
+      } else {
+        status_happening(STATUS_WAITING_SET);
+      }
       break;
     case PLL_STAGE_HOLDOVER_RECOVERY:
       if (pll.led_holdover == 0) {
@@ -251,37 +254,52 @@ static bool pllp_fine_slewing(void) {
  * warm-up, GPS acquisition, coarse, fine frequency, phase alignment, leap
  * second determination (0x45bb8). */
 pll_powerup_suffix pll_powerup_suffix_index(void) {
-  if (pll.stage != PLL_STAGE_POWERUP) {
-    return PLL_POWERUP_SUFFIX_NONE;
+  pll_powerup_suffix suffix = PLL_POWERUP_SUFFIX_NONE;
+
+  if (pll.stage == PLL_STAGE_POWERUP) {
+    switch (pll.powerup_state) {
+      case PLL_POWERUP_INNER_OVEN:
+      case PLL_POWERUP_OUTER_OVEN:
+        suffix = PLL_POWERUP_SUFFIX_WARM_UP;
+        break;
+      case PLL_POWERUP_WAITING_FOR_GPS:
+        suffix = PLL_POWERUP_SUFFIX_GPS_ACQUISITION;
+        break;
+      case PLL_POWERUP_COARSE:
+        suffix = PLL_POWERUP_SUFFIX_COARSE;
+        break;
+      case PLL_POWERUP_FINE:
+        if (pllp_fine_slewing()) {
+          suffix = PLL_POWERUP_SUFFIX_PHASE_ALIGNMENT;
+        } else {
+          suffix = PLL_POWERUP_SUFFIX_FINE_FREQUENCY;
+        }
+        break;
+      case PLL_POWERUP_WAITING:
+      case PLL_POWERUP_LEAP_SECONDS:
+        suffix = PLL_POWERUP_SUFFIX_LEAP_SECOND;
+        break;
+      default:
+        break;
+    }
   }
-  switch (pll.powerup_state) {
-    case PLL_POWERUP_INNER_OVEN:
-    case PLL_POWERUP_OUTER_OVEN:
-      return PLL_POWERUP_SUFFIX_WARM_UP;
-    case PLL_POWERUP_WAITING_FOR_GPS:
-      return PLL_POWERUP_SUFFIX_GPS_ACQUISITION;
-    case PLL_POWERUP_COARSE:
-      return PLL_POWERUP_SUFFIX_COARSE;
-    case PLL_POWERUP_FINE:
-      return pllp_fine_slewing() ? PLL_POWERUP_SUFFIX_PHASE_ALIGNMENT
-                                 : PLL_POWERUP_SUFFIX_FINE_FREQUENCY;
-    case PLL_POWERUP_WAITING:
-    case PLL_POWERUP_LEAP_SECONDS:
-      return PLL_POWERUP_SUFFIX_LEAP_SECOND;
-    default:
-      return PLL_POWERUP_SUFFIX_NONE;
-  }
+  return suffix;
 }
 
 /* The recovery mode's suffix while it sets the frequency finely: 1 fine
  * frequency, 2 phase alignment; else 0 (0x45c18). */
 pll_recovery_suffix recovery_suffix_index(void) {
-  if (pll.stage != PLL_STAGE_HOLDOVER_RECOVERY ||
-      pll.recovery_state != PLL_RECOVERY_FINE) {
-    return PLL_RECOVERY_SUFFIX_NONE;
+  pll_recovery_suffix suffix = PLL_RECOVERY_SUFFIX_NONE;
+
+  if (pll.stage == PLL_STAGE_HOLDOVER_RECOVERY &&
+      pll.recovery_state == PLL_RECOVERY_FINE) {
+    if (pllp_fine_slewing()) {
+      suffix = PLL_RECOVERY_SUFFIX_PHASE_ALIGNMENT;
+    } else {
+      suffix = PLL_RECOVERY_SUFFIX_FINE_FREQUENCY;
+    }
   }
-  return pllp_fine_slewing() ? PLL_RECOVERY_SUFFIX_PHASE_ALIGNMENT
-                             : PLL_RECOVERY_SUFFIX_FINE_FREQUENCY;
+  return suffix;
 }
 
 /* For :HOLDover:WAITing?: in holdover, the hold cause it waits on,
@@ -310,7 +328,10 @@ uint8_t holdover_waiting_reason(void) {
 /* Whether the leap second's acknowledgment is asked for or under way
  * (0x47078). */
 uint32_t leap_ack_pending(void) {
-  return pll.leap_ack_state != PLL_LEAP_ACK_IDLE || pll.leap_ack_requested != 0;
+  if (pll.leap_ack_state != PLL_LEAP_ACK_IDLE || pll.leap_ack_requested != 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* The time code's FFOM, by the stage: 0 locked, 1 settling, 2 in
@@ -346,26 +367,30 @@ static bool pllp_holding(void) {
 /* For :KENneth:PRESent?: in holdover or its recovery, the TFOM and its
  * resolution; whether it was (0x4299c). */
 bool kenneth_present_get(float* value, int8_t* resolution) {
-  if (!pllp_holding()) {
-    return false;
+  if (pllp_holding()) {
+    *value = pll.tfom;
+    *resolution = PLLP_KENNETH_RESOLUTION;
+    return true;
   }
-  *value = pll.tfom;
-  *resolution = PLLP_KENNETH_RESOLUTION;
-  return true;
+  return false;
 }
 
 /* For :KENneth:PREDicted?: from start-up PLL on, the HQ and its
  * resolution; whether in holdover through holding, and whether there
  * was a value (0x429c6). */
 bool kenneth_predicted_get(float* value, int8_t* resolution, uint8_t* holding) {
-  *holding = pllp_holding();
-  if (pll.stage != PLL_STAGE_STARTUP_PLL && pll.stage != PLL_STAGE_NORMAL_PLL &&
-      !pllp_holding()) {
-    return false;
+  if (pllp_holding()) {
+    *holding = 1;
+  } else {
+    *holding = 0;
   }
-  *value = pll.predicted_uncertainty;
-  *resolution = PLLP_KENNETH_RESOLUTION;
-  return true;
+  if (pll.stage == PLL_STAGE_STARTUP_PLL || pll.stage == PLL_STAGE_NORMAL_PLL ||
+      pllp_holding()) {
+    *value = pll.predicted_uncertainty;
+    *resolution = PLLP_KENNETH_RESOLUTION;
+    return true;
+  }
+  return false;
 }
 
 /* An acknowledgment has come or timed out: an abandoned one is dropped,
@@ -432,14 +457,14 @@ static void pllp_ack_wait(void) {
 /* Reports the GPS reference's coming and going as satellites
  * sufficient. */
 static void pllp_reference_status(void) {
-  if (gps.reference_qualified == 0 || gps_pps_dead != 0) {
-    if (gps_reference_good != 0) {
-      gps_reference_good = 0;
-      status_happening(STATUS_SATELLITES_SUFFICIENT_CLEARED);
+  if (gps.reference_qualified != 0 && gps_pps_dead == 0) {
+    if (gps_reference_good == 0) {
+      gps_reference_good = 1;
+      status_happening(STATUS_SATELLITES_SUFFICIENT_SET);
     }
-  } else if (gps_reference_good == 0) {
-    gps_reference_good = 1;
-    status_happening(STATUS_SATELLITES_SUFFICIENT_SET);
+  } else if (gps_reference_good != 0) {
+    gps_reference_good = 0;
+    status_happening(STATUS_SATELLITES_SUFFICIENT_CLEARED);
   }
 }
 
@@ -479,15 +504,18 @@ static void pllp_step_stage(bool same_stage) {
       }
       return;
     }
-    case PLL_STAGE_HOLDOVER:
+    case PLL_STAGE_HOLDOVER: {
       if (!same_stage) {
         pll_stage_status();
         task_dmessage("Went into holdover\r\n");
       }
-      if (holdover(same_stage) == PLL_STAGE_RESULT_DONE) {
+      pll_stage_result result = holdover(same_stage);
+
+      if (result == PLL_STAGE_RESULT_DONE) {
         pll.stage = PLL_STAGE_HOLDOVER_RECOVERY;
       }
       return;
+    }
     case PLL_STAGE_HOLDOVER_RECOVERY: {
       if (!same_stage) {
         pll_lock = 1;
@@ -518,15 +546,18 @@ static void pllp_step_stage(bool same_stage) {
       }
       return;
     }
-    case PLL_STAGE_NORMAL_PLL:
+    case PLL_STAGE_NORMAL_PLL: {
       if (!same_stage) {
         pll_stage_status();
         task_dmessage("Went into PLL normal\r\n");
       }
-      if (pll_normal(same_stage) == PLL_STAGE_RESULT_FAILED) {
+      pll_stage_result result = pll_normal(same_stage);
+
+      if (result == PLL_STAGE_RESULT_FAILED) {
         enter_holdover();
       }
       return;
+    }
     case PLL_STAGE_DIAG:
       if (!same_stage) {
         pll_stage_status();
@@ -595,12 +626,12 @@ void pllp_task(void) {
   efc_gain_set(EFC_GAIN);
   if (pll.stage == PLL_STAGE_INVALID) {
     pll.stage = PLL_STAGE_POWERUP;
-    system_preset = preserved_region.restore != PRESERVED_REGION_RESTORE;
-    if (system_preset) {
-      log_event(LOG_SYSTEM_PRESET);
-    } else {
+    if (preserved_region.restore == PRESERVED_REGION_RESTORE) {
       status_happening(STATUS_POWER_ON);
       log_event(LOG_POWER_ON);
+    } else {
+      log_event(LOG_SYSTEM_PRESET);
+      system_preset = true;
     }
     if (nv_settings.douglas_state_powerup != 0) {
       nv_settings.douglas_state = 0;
@@ -638,15 +669,18 @@ void pllp_task(void) {
     if (selftest_requested != 0) {
       pll.stage = PLL_STAGE_DIAG;
     }
-    bool same_stage = pll.stage == last_stage;
+    bool same_stage;
 
-    if (!same_stage) {
+    if (pll.stage != last_stage) {
+      same_stage = false;
       last_stage = pll.stage;
       if (gps_ack_awaited == GPS_ACK_SELFTEST) {
         pllp_abandon_ack();
       }
       pll.sync_requested = 0;
       clock_gps_mismatch = 0;
+    } else {
+      same_stage = true;
     }
     pllp_reference_status();
     pllp_step_stage(same_stage);
@@ -662,7 +696,7 @@ void pllp_task(void) {
     pllp_take_reply();
     pllp_ack_wait();
     gps_init_sequence();
-    if ((int8_t)pll.gps_init_state > PLL_GPS_INIT_HOLD_OFF_ACK) {
+    if ((int8_t)pll.gps_init_state >= PLL_GPS_INIT_SURVEY) {
       gps_leap_ack();
     }
     gps_leap_sequence();

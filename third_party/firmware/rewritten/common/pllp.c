@@ -16,7 +16,6 @@ void pllp_start_nothing_b(void) {}
 void clock_set_from_reference(void) {
   static const uint8_t FPGA_SECONDS_MASK = 0x0f;
   static const uint8_t FPGA_SECONDS_WRAP = 0x10;
-  static const int32_t LAST_SECOND = 60 - 1;
   uint8_t seconds = fpga_read_seconds() & FPGA_SECONDS_MASK;
   packed_datetime change;
   packed_datetime now;
@@ -35,8 +34,8 @@ void clock_set_from_reference(void) {
 
   if (elapsed < 0) {
     elapsed = 0;
-  } else if (elapsed > LAST_SECOND) {
-    elapsed = LAST_SECOND;
+  } else if (elapsed >= CLOCK_SECONDS_PER_MINUTE) {
+    elapsed = CLOCK_SECONDS_PER_MINUTE - 1;
   }
   change.time = clock_time_of(elapsed);
   change.date = 0;

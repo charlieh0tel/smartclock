@@ -73,7 +73,8 @@ logs each restart.
   the GPS engine's pulse was missing when it restarted.
 
 **Do:** if stuck, power-cycle.  If its 1 PPS moved, send
-`:SYNC:HOLD:REC:LIM:IGN`.
+`:SYNC:HOLD:REC:LIM:IGN`; to a Z3801A `:ROSC:HOLD:REC:LIM:IGN`, then
+`:PTIM:SYNC:IMM` [while it recovers](firmware/defects-by-model.md#z3801a-3543-and-z3805a-3543b).
 
 **smartclock** shows holdover and power-up, not that either is stuck.
 

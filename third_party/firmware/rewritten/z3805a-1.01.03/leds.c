@@ -79,26 +79,21 @@ void unsigned_to_digits(char* text, uint32_t value, uint16_t base,
   static const uint16_t DIGITS_MOST = 32;
   static const int8_t DECIMAL_DIGITS = 10;
   char digits[DIGITS_MOST + 1];
-  const int16_t count =
-      width == 0 || width > DIGITS_MOST ? DIGITS_MOST : (int16_t)width;
-  int16_t first = 0;
+  int16_t index = width == 0 || width > DIGITS_MOST ? DIGITS_MOST : width;
 
-  digits[count] = 0;
-  for (int16_t index = count - 1; index >= 0; index--) {
+  digits[index--] = '\0';
+  for (; index >= 0; index--) {
     const int8_t digit = value % base;
 
     digits[index] =
         digit + (digit < DECIMAL_DIGITS ? '0' : 'A' - DECIMAL_DIGITS);
     value /= base;
     if (value == 0 && width == 0) {
-      first = index;
+      index--;
       break;
     }
   }
-  const char* from = &digits[first];
-
-  while ((*text++ = *from++) != 0) {
-  }
+  libc_copy(text, &digits[index + 1]);
 }
 
 /* Resets and sets the board's lamps on the DUART's output port: hmon_task's

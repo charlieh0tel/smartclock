@@ -35,7 +35,7 @@ char* installer_exception_name(uint16_t vector) {
   if (offset > CPU_VECTOR_OFFSET_LAST_NAMED) {
     return "Oooh! That tickles. I don't know that vector.";
   }
-  return *(char**)((char*)installer_exception_names + offset -
+  return *(char**)((uint32_t)installer_exception_names + offset -
                    CPU_VECTOR_OFFSET_FIRST_NAMED);
 }
 

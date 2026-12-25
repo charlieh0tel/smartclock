@@ -94,7 +94,7 @@ char* exception_name(uint16_t vector) {
   if (offset > CPU_VECTOR_OFFSET_LAST_NAMED) {
     return "Oooh! That tickles. I don't know that vector.";
   }
-  return *(char**)((char*)exception_names + offset -
+  return *(char**)((uint32_t)exception_names + offset -
                    CPU_VECTOR_OFFSET_FIRST_NAMED);
 }
 

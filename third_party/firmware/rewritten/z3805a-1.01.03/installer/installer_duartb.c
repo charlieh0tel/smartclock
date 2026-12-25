@@ -67,8 +67,7 @@ int32_t installer_drtb_puts(char* text) {
   installer_duartb.transmit_count = end - text;
   sr = cpu_interrupts_raise(CPU_IPL_6);
   if (!installer_duartb.reconfiguring) {
-    installer_duart_shadow.imr |= IMR_TXRDYB;
-    duart.isr_imr = installer_duart_shadow.imr;
+    duartb_transmit_interrupt_on(&installer_duart_shadow);
   }
   cpu_sr_write(sr);
   if (installer_psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
@@ -146,23 +145,20 @@ void installer_duartb_isr(void) {
         installer_duartb.flow &= ~DUART_FLOW_XOFF_RECEIVED;
       }
       if (!installer_duartb.reconfiguring) {
-        installer_duart_shadow.imr |= IMR_TXRDYB;
-        duart.isr_imr = installer_duart_shadow.imr;
+        duartb_transmit_interrupt_on(&installer_duart_shadow);
       }
     } else if (character == DUART_XON) {
       if (installer_duartb.xon_xoff) {
         installer_duartb.flow &= ~DUART_FLOW_XOFF_RECEIVED;
         if (!installer_duartb.reconfiguring) {
-          installer_duart_shadow.imr |= IMR_TXRDYB;
-          duart.isr_imr = installer_duart_shadow.imr;
+          duartb_transmit_interrupt_on(&installer_duart_shadow);
         }
       }
     } else if (character == DUART_XOFF) {
       if (installer_duartb.xon_xoff) {
         installer_duartb.flow |= DUART_FLOW_XOFF_RECEIVED;
         if (!installer_duartb.async_allowed) {
-          installer_duart_shadow.imr &= ~IMR_TXRDYB;
-          duart.isr_imr = installer_duart_shadow.imr;
+          duartb_transmit_interrupt_off(&installer_duart_shadow);
         }
       }
     } else if (installer_duartb.read_token.task != 0) {
@@ -205,15 +201,16 @@ void installer_duartb_transmit_interrupt(void) {
   if (installer_duartb.async_count != 0) {
     duart.b.rb_tb = *installer_duartb.async_next++;
     installer_duartb.async_count--;
-  } else if (installer_duartb.transmit_count != 0 &&
-             (installer_duartb.flow & DUART_FLOW_XOFF_RECEIVED) == 0) {
-    duart.b.rb_tb = *installer_duartb.transmit_next++;
-    installer_duartb.transmit_count--;
+  } else if (installer_duartb.transmit_count != 0) {
+    if ((installer_duartb.flow & DUART_FLOW_XOFF_RECEIVED) != 0) {
+      duartb_transmit_interrupt_off(&installer_duart_shadow);
+    } else {
+      duart.b.rb_tb = *installer_duartb.transmit_next++;
+      installer_duartb.transmit_count--;
+    }
   } else {
-    installer_duart_shadow.imr &= ~IMR_TXRDYB;
-    duart.isr_imr = installer_duart_shadow.imr;
-    if (installer_duartb.transmit_count == 0 &&
-        installer_duartb.write_token.task != 0 &&
+    duartb_transmit_interrupt_off(&installer_duart_shadow);
+    if (installer_duartb.write_token.task != 0 &&
         installer_psos_signal_v(installer_duartb.write_token.task, SIG_SOQ) !=
             0) {
       installer_fatal_error("DUARTB isr signaling SIG_SOQ");
@@ -238,8 +235,7 @@ void installer_drtb_send_async(char* block, uint8_t count) {
     installer_duartb.async_next = block;
     installer_duartb.async_count = count;
     installer_duartb.async_pending = 1;
-    installer_duart_shadow.imr |= IMR_TXRDYB;
-    duart.isr_imr = installer_duart_shadow.imr;
+    duartb_transmit_interrupt_on(&installer_duart_shadow);
   }
 }
 

@@ -25,7 +25,7 @@ char* exception_name(uint16_t vector) {
         UNKNOWN_BASE, UNKNOWN_DIGITS);
     return exception_unknown_name;
   }
-  return *(char**)((char*)exception_names + offset -
+  return *(char**)((uint32_t)exception_names + offset -
                    CPU_VECTOR_OFFSET_FIRST_NAMED);
 }
 

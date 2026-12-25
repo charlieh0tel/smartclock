@@ -372,7 +372,7 @@ void diag_pll_rep(void) {
          (uint32_t)pll.efc_history.stop_ptr);
   printf("max loop time = %d\r\n", float_to_integer(max_loop_time));
   get_ffom(&ffom);
-  printf("ffom = %1d\r\n", (uint32_t)ffom);
+  printf("ffom = %1d\r\n", (uint8_t)ffom);
   printf("tfom = %.1e secs\r\n", float_to_double(pll.tfom));
 }
 

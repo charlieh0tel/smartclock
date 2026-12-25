@@ -127,8 +127,7 @@ int32_t drtb_puts(char* text, uint16_t length) {
   uint16_t sr = cpu_interrupts_raise(CPU_IPL_6);
 
   if (!duartb.reconfiguring) {
-    duart_shadow.imr |= IMR_TXRDYB;
-    duart.isr_imr = duart_shadow.imr;
+    duartb_transmit_interrupt_on(&duart_shadow);
   }
   cpu_sr_write(sr);
   if (psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
@@ -257,23 +256,20 @@ void duartb_isr(void) {
         duartb.flow &= ~DUART_FLOW_XOFF_RECEIVED;
       }
       if (!duartb.reconfiguring) {
-        duart_shadow.imr |= IMR_TXRDYB;
-        duart.isr_imr = duart_shadow.imr;
+        duartb_transmit_interrupt_on(&duart_shadow);
       }
     } else if (character == DUART_XON) {
       if (duartb.xon_xoff) {
         duartb.flow &= ~DUART_FLOW_XOFF_RECEIVED;
         if (!duartb.reconfiguring) {
-          duart_shadow.imr |= IMR_TXRDYB;
-          duart.isr_imr = duart_shadow.imr;
+          duartb_transmit_interrupt_on(&duart_shadow);
         }
       }
     } else if (character == DUART_XOFF) {
       if (duartb.xon_xoff) {
         duartb.flow |= DUART_FLOW_XOFF_RECEIVED;
         if (!duartb.async_allowed) {
-          duart_shadow.imr &= ~IMR_TXRDYB;
-          duart.isr_imr = duart_shadow.imr;
+          duartb_transmit_interrupt_off(&duart_shadow);
         }
       }
     } else if (duartb.read_token.task != 0) {
@@ -319,13 +315,17 @@ static const uint32_t DUARTB_PORT_MINOR_1 = IO_DEVICE_DUART_B | 0x001;
  * task to be signaled when the block is out; returns whether it did
  * (0x1e074). */
 uint8_t drtb_release_for_timecode(void) {
+  uint8_t released;
+
   if ((duartb.flow & DUART_FLOW_XOFF_RECEIVED) == 0 && !drtb_try_lock_write()) {
     duartb.async_allowed = 1;
     duartb.released_for_timecode = 1;
     psos_io_close(DUARTB_PORT_MINOR_1);
-    return 1;
+    released = 1;
+  } else {
+    released = 0;
   }
-  return 0;
+  return released;
 }
 
 /* Queues a block for channel B to send by interrupt without waiting, if
@@ -339,8 +339,7 @@ void drtb_send_async(char* block, uint8_t count) {
     duartb.async_count = count;
     duartb.async_pending = 1;
     if (!duartb.reconfiguring) {
-      duart_shadow.imr |= IMR_TXRDYB;
-      duart.isr_imr = duart_shadow.imr;
+      duartb_transmit_interrupt_on(&duart_shadow);
     }
   }
 }
@@ -379,12 +378,10 @@ void duartb_transmit_interrupt(void) {
     duart.b.rb_tb = *duartb.transmit_next++;
     duartb.transmit_count--;
   } else {
-    duart_shadow.imr &= ~IMR_TXRDYB;
-    duart.isr_imr = duart_shadow.imr;
+    duartb_transmit_interrupt_off(&duart_shadow);
   }
   if (duartb.async_pending && !duartb.reconfiguring) {
-    duart_shadow.imr |= IMR_TXRDYB;
-    duart.isr_imr = duart_shadow.imr;
+    duartb_transmit_interrupt_on(&duart_shadow);
   }
 }
 

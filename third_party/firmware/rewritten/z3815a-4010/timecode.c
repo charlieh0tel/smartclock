@@ -171,9 +171,11 @@ es_status_bit es_status(uint32_t date) {
     status |= ES_STATUS_TIME_INVALID;
   }
   if (nv_settings.leap_pending != 0 && nv_settings.leap_date == date) {
-    status |= nv_settings.leap_minute_length > CLOCK_SECONDS_PER_MINUTE
-                  ? ES_STATUS_LEAP_LONGER
-                  : ES_STATUS_LEAP_SHORTER;
+    if (nv_settings.leap_minute_length > CLOCK_SECONDS_PER_MINUTE) {
+      status |= ES_STATUS_LEAP_LONGER;
+    } else {
+      status |= ES_STATUS_LEAP_SHORTER;
+    }
   }
   if (state == OUTPUT_STANDBY) {
     status |= ES_STATUS_STANDBY;
@@ -219,8 +221,8 @@ void es_build(void) {
     offset = 0;
   }
   const uint8_t status =
-      tcode_status_or_mask | (tcode_status_and_mask & es_status(date.bits));
-  const uint8_t error = tcode_error_or_mask | (tcode_error_and_mask & es_error);
+      (es_status(date.bits) & tcode_status_and_mask) | tcode_status_or_mask;
+  const uint8_t error = (es_error & tcode_error_and_mask) | tcode_error_or_mask;
 
   if (es_ascii != 0) {
     if (nv_settings.gps_utc != 0) {
@@ -382,21 +384,35 @@ void timecode_schedule(uint32_t delay) {
  * tcode_pending set once the port is free; its result, 0 for a request
  * refused.  The 58503A's has channel B alone (0x23d20). */
 char tcode_request(timecode_format format, char sci_port) {
-  if (tcode_pending != 0 || (uint8_t)format > TIMECODE_FL2) {
-    return 0;
-  }
-  tcode_format = format;
-  char released;
+  char released = 1;
 
-  if (sci_port == 0) {
-    released = drtb_release_for_timecode();
-    tcode_send = drtb_send_async;
+  if (tcode_pending == 0) {
+    switch (format) {
+      case TIMECODE_T1:
+      case TIMECODE_T2_TEST:
+      case TIMECODE_T2:
+      case TIMECODE_FL1:
+      case TIMECODE_FL2:
+        tcode_format = format;
+        break;
+      default:
+        released = 0;
+        break;
+    }
   } else {
-    released = sci_release_for_timecode();
-    tcode_send = sci_send_async;
+    released = 0;
   }
   if (released != 0) {
-    tcode_pending = 1;
+    if (sci_port == 0) {
+      released = drtb_release_for_timecode();
+      tcode_send = drtb_send_async;
+    } else {
+      released = sci_release_for_timecode();
+      tcode_send = sci_send_async;
+    }
+    if (released != 0) {
+      tcode_pending = 1;
+    }
   }
   return released;
 }

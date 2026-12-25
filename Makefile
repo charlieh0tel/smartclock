@@ -33,8 +33,8 @@ WINDOWS_TARGET := x86_64-pc-windows-gnu
 windows:
 	$(CARGO) build --workspace --all-targets --target $(WINDOWS_TARGET)
 
-# smartclock-gps and smartclock-gps-ublox, with the ublox-ubx it
-# decodes by, for a microcontroller and for a browser, neither of which
+# smartclock-gps and smartclock-gps-ublox, with the gps-wire codecs
+# they use, for a microcontroller and for a browser, neither of which
 # the host build proves: it has std to fall back on.  The thumb
 # targets have no std at all, so a dependency that wants one fails
 # there, and the first, a Cortex-M0, has the least besides: no atomic

@@ -2,16 +2,16 @@
 //! talk to one or stand in for one.
 //!
 //! A `SmartClock` receiver holds a GPS engine on an internal serial link.
-//! Most hold a Motorola Oncore, on its binary `@@` messages ([`oncore`]);
-//! the Z3815A holds a Furuno, on NMEA sentences with Furuno's `$PFEC`
-//! ones among them ([`nmea`]).  `docs/firmware/gps.md` describes both
-//! links from the firmware's side.
+//! Most hold a Motorola Oncore, on its binary `@@` messages, which the
+//! `motorola-oncore` crate frames; the Z3815A holds a Furuno, on NMEA
+//! sentences with Furuno's `$PFEC` ones among them ([`nmea`]).
+//! `docs/firmware/gps.md` describes both links from the firmware's side.
 //!
 //! This crate covers only what the receivers' firmware sends and decodes.
 //! It is not a general library for either engine.  So far it has:
 //!
-//! - the framing: IDs, lengths, checksums, an encoder and a streaming
-//!   deframer for each format;
+//! - the framing of NMEA: IDs, lengths, checksums, an encoder and a
+//!   streaming deframer;
 //! - what an engine knows in one second, whichever engine it is: a
 //!   [`record`], in the integer [`units`] the messages carry, with GPS
 //!   [`time`], UTC and the calendar;
@@ -45,34 +45,22 @@
 #[cfg(test)]
 extern crate std;
 
-use thiserror::Error;
-
 #[cfg(feature = "serde")]
 mod byte_array;
 pub mod engine;
-pub mod framing;
+mod framing;
 pub mod nmea;
-pub mod oncore;
 pub mod record;
 pub mod source;
 pub mod time;
 pub mod units;
 
-/// Which way a message travels on the engine's serial link.
+/// Which way a sentence travels on the engine's serial link: an Oncore
+/// message's is `gps_types`', whose receiver is the engine here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
     /// From the receiver to its engine: a command.
     ToEngine,
     /// From the engine to the receiver: a response, solicited or not.
     FromEngine,
-}
-
-/// An encoder's output buffer is shorter than the frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("a frame of {needed} bytes does not fit in {room}")]
-pub struct NoRoom {
-    /// The frame's length.
-    pub needed: usize,
-    /// The buffer's.
-    pub room: usize,
 }

@@ -42,9 +42,9 @@ use core::fmt;
 use thiserror::Error;
 
 use crate::Direction;
-use crate::NoRoom;
 use crate::framing::Step;
 use crate::framing::feed;
+use gps_types::codec::NoRoom;
 #[cfg(feature = "serde")]
 use serde::Deserialize;
 #[cfg(feature = "serde")]
@@ -682,7 +682,7 @@ mod tests {
     use super::encode;
     use super::sentence_type;
     use crate::Direction;
-    use crate::NoRoom;
+    use gps_types::codec::NoRoom;
 
     /// What a deframer found, owned: a sentence's bytes, or an error.
     type Event = Result<Vec<u8>, SentenceError>;

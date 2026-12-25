@@ -12,13 +12,13 @@ use std::path::Path;
 use std::rc::Rc;
 
 use jiff::Timestamp;
+use motorola_oncore::framing::MessageId;
+use motorola_oncore::framing::OVERHEAD;
+use motorola_oncore::framing::encode as encode_into;
 use smartclock_gps::engine::Engine;
 use smartclock_gps::engine::Options;
 use smartclock_gps::engine::identity::VP_EIGHT;
 use smartclock_gps::engine::saved::CONFIGURATION_58503A;
-use smartclock_gps::oncore::MessageId;
-use smartclock_gps::oncore::OVERHEAD;
-use smartclock_gps::oncore::encode as encode_into;
 use smartclock_gps::record::Record;
 use smartclock_gps::record::field::FieldSet;
 use smartclock_gps::record::field::RecordField;

@@ -1,6 +1,6 @@
 [package]
 name = "smartclock-gps"
-description = "The wire formats a SmartClock's GPS engine speaks: Oncore binary and NMEA framing, a record of what an engine knows, and sources of it"
+description = "A SmartClock's GPS engine: models that speak Oncore binary and NMEA, a record of what an engine knows, and sources of it"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,8 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+gps-types = { workspace = true }
+motorola-oncore = { workspace = true }
 # Only for the `serde` feature, off by default: an engine's saved state
 # (`engine::state`).  No default features and derive alone, so the
 # crate stays no_std and does not allocate.

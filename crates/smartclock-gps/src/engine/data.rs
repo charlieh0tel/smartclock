@@ -1,7 +1,7 @@
 //! A message's data, written a field at a time.
 
-use crate::oncore::MAX_RESPONSE;
-use crate::oncore::OVERHEAD;
+use motorola_oncore::framing::OVERHEAD;
+use motorola_oncore::message::MAX_RESPONSE;
 
 /// The most data a message from an engine carries.
 const DATA_MAX: usize = MAX_RESPONSE - OVERHEAD;

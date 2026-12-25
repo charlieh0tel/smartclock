@@ -15,7 +15,6 @@
 //! never as a later panic, if it is of another version, of another
 //! engine, or is one no engine can be in.
 
-use crate::Direction;
 use crate::engine::ALARM_LIMIT_LEAST;
 use crate::engine::ALMANAC_STATUS;
 use crate::engine::DEFERRED;
@@ -39,12 +38,13 @@ use crate::engine::saved::SavedConfiguration;
 use crate::engine::store::HEIGHTS;
 use crate::engine::store::latitude_takes;
 use crate::engine::store::longitude_takes;
-use crate::oncore::CJ_RECEIVER_ID;
-use crate::oncore::data_length;
 use crate::time::GpsSeconds;
 use core::fmt;
 use core::fmt::Display;
 use core::fmt::Formatter;
+use gps_types::codec::Direction;
+use motorola_oncore::message::CJ_RECEIVER_ID;
+use motorola_oncore::message::data_length;
 use serde::Deserialize;
 use serde::Serialize;
 use thiserror::Error;
@@ -63,7 +63,7 @@ use thiserror::Error;
 pub const STATE_VERSION: u32 = 1;
 
 /// The bytes of an Oncore's receiver ID: what `@@Cj` answers with.
-const RECEIVER_ID: usize = match data_length(CJ_RECEIVER_ID, Direction::FromEngine) {
+const RECEIVER_ID: usize = match data_length(CJ_RECEIVER_ID, Direction::FromReceiver) {
     Some(length) => length,
     None => panic!("@@Cj has a length"),
 };
@@ -406,7 +406,7 @@ impl Engine {
 /// A `MessageId` for `serde`, as its two bytes.  A field takes it by
 /// `#[serde(with = "...")]`.
 pub(super) mod message_id {
-    use crate::oncore::MessageId;
+    use motorola_oncore::framing::MessageId;
     use serde::Deserialize;
     use serde::Deserializer;
     use serde::Serialize;

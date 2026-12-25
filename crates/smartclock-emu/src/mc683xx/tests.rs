@@ -621,8 +621,8 @@ fn rises_until(train: &mut PpsTrain, until: Time) -> Vec<Time> {
 /// The `@@Az` frame that sets a cable delay of `nanoseconds` (VP p. 68).
 fn cable_delay_command(nanoseconds: u32) -> Vec<u8> {
     let mut frame = [0; 16];
-    let length = smartclock_gps::oncore::encode(
-        smartclock_gps::oncore::MessageId::new(*b"Az"),
+    let length = motorola_oncore::framing::encode(
+        motorola_oncore::framing::MessageId::new(*b"Az"),
         &nanoseconds.to_be_bytes(),
         &mut frame,
     )

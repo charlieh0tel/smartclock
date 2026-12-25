@@ -1,20 +1,20 @@
 //! Commands found in the bytes a receiver sends.
 //!
 //! An engine does not resynchronize as the receiver's firmware does,
-//! which [`Deframer`](crate::oncore::Deframer) follows: what does not
-//! turn out to be a command is dropped a byte at a time, and a command
+//! which [`Deframer`](motorola_oncore::framing::Deframer) follows: what
+//! does not turn out to be a command is dropped a byte at a time, and a command
 //! is looked for from each byte after, so a whole command straight
 //! after the start of a broken one is still taken, and so is each
 //! whole command within the length the broken one's ID gives, with
 //! the bytes after it kept.
 
-use crate::oncore::HEADER;
-use crate::oncore::MAX_COMMAND;
-use crate::oncore::MessageId;
-use crate::oncore::OVERHEAD;
-use crate::oncore::TRAILER;
-use crate::oncore::checksum;
-use crate::oncore::command_length;
+use motorola_oncore::framing::HEADER;
+use motorola_oncore::framing::MessageId;
+use motorola_oncore::framing::OVERHEAD;
+use motorola_oncore::framing::TRAILER;
+use motorola_oncore::framing::checksum;
+use motorola_oncore::message::MAX_COMMAND;
+use motorola_oncore::message::command_length;
 #[cfg(feature = "serde")]
 use serde::Deserialize;
 #[cfg(feature = "serde")]

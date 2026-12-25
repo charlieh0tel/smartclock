@@ -814,6 +814,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
+name = "motorola-oncore"
+version = "0.2.0"
+source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+dependencies = [
+ "gps-types",
+ "thiserror",
+]
+
+[[package]]
 name = "nix"
 version = "0.26.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1263,6 +1272,7 @@ version = "1.11.5"
 dependencies = [
  "anyhow",
  "clap",
+ "gps-types",
  "jiff",
  "mc683xx-board",
  "mc683xx-cpu32",
@@ -1270,6 +1280,7 @@ dependencies = [
  "mc683xx-modules",
  "mc683xx-peripherals",
  "mc683xx-target",
+ "motorola-oncore",
  "nix 0.31.3",
  "proptest",
  "rfc2217",
@@ -1313,6 +1324,8 @@ dependencies = [
 name = "smartclock-gps"
 version = "1.11.5"
 dependencies = [
+ "gps-types",
+ "motorola-oncore",
  "postcard",
  "proptest",
  "serde",
@@ -1326,6 +1339,7 @@ dependencies = [
  "anyhow",
  "clap",
  "jiff",
+ "motorola-oncore",
  "serialport",
  "smartclock-gps",
  "smartclock-gps-ublox",

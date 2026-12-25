@@ -1320,7 +1320,7 @@ GIVEN_CASES = {
     **CONVERTER_CASES,
     # every code from below the first class to past the last image's last,
     # to send, to query and with neither
-    "gps_request_class": [{0: code, 1: mode} for code in range(-1, 0x70) for mode in (0, 1, 2)],
+    "gps_request_class": [{0: code, 1: mode} for code in range(-1, 0x90) for mode in (0, 1, 2)],
     "installer_flash_program_word": [{0: address, 1: word} for address in FLASH_ADDRESSES for word in FLASH_WORDS],
     "installer_scpi_query_DIAGnostic_ERASe": [
         {FLASH: erased_flash},

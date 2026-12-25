@@ -46,27 +46,32 @@ static status_condition* installer_status_condition_entry(status_model* status,
  * result for an error. */
 int16_t installer_status_set_bit(status_model* status, int32_t condition,
                                  int32_t value) {
+  int16_t result = 1;
   status_condition* entry = installer_status_condition_entry(status, condition);
-  status_register* reg;
+  const int16_t index = entry->register_index;
+  const int16_t bit = entry->bit;
 
   switch (entry->kind) {
     case STATUS_KIND_EVENT_SET:
-      reg = status->registers[entry->register_index];
-      installer_status_event_set(status, reg, cpu_long_bit(entry->bit));
+      installer_status_event_set(status, status->registers[index],
+                                 cpu_long_bit(bit));
       break;
     case STATUS_KIND_SET:
-      reg = status->registers[entry->register_index];
-      installer_status_condition_set(status, reg, cpu_long_bit(entry->bit));
+      installer_status_condition_set(status, status->registers[index],
+                                     cpu_long_bit(bit));
       break;
     case STATUS_KIND_CLEAR:
-      reg = status->registers[entry->register_index];
-      installer_status_condition_clear(status, reg, cpu_long_bit(entry->bit));
+      installer_status_condition_clear(status, status->registers[index],
+                                       cpu_long_bit(bit));
       break;
     case STATUS_KIND_ERROR:
-      return installer_error_queue_push(status->queue, entry->register_index,
-                                        value);
+      result = installer_error_queue_push(status->queue, index, value);
+      break;
+    case STATUS_KIND_NOTHING:
+    default:
+      break;
   }
-  return 1;
+  return result;
 }
 
 /* The same, its result dropped. */
@@ -169,17 +174,17 @@ uint32_t installer_status_create(status_model** slot, int32_t register_count,
                                  status_condition* conditions,
                                  uint32_t reserved) {
   /* Room for one register pointer more than it keeps. */
-  status_model* status = installer_memory_allocate(
-      register_count * sizeof(status_register*) +
-      __builtin_offsetof(status_model, registers) + sizeof(status_register*));
+  const int32_t size = register_count * sizeof(status_register*) +
+                       __builtin_offsetof(status_model, registers) +
+                       sizeof(status_register*);
 
-  *slot = status;
-  if (status == 0) {
+  *slot = installer_memory_allocate(size);
+  if (*slot == 0) {
     return STATUS_SCPI_NO_MEMORY;
   }
-  status->register_count = register_count;
-  status->field_0e = reserved;
-  status->conditions = conditions;
+  (*slot)->register_count = register_count;
+  (*slot)->field_0e = reserved;
+  (*slot)->conditions = conditions;
   for (int16_t index = 0; index < register_count; index++) {
     status_register* reg = installer_memory_allocate(sizeof(status_register));
 
@@ -196,18 +201,17 @@ uint32_t installer_status_create(status_model** slot, int32_t register_count,
 uint32_t installer_error_queue_create(status_error_queue** slot,
                                       int32_t capacity, status_model* status) {
   /* A spare entry's room beyond the ring's. */
-  status_error_queue* ring = installer_memory_allocate(
-      capacity * sizeof(status_error_entry) + sizeof(status_error_queue) +
-      sizeof(status_error_entry));
+  const int32_t size = capacity * sizeof(status_error_entry) +
+                       sizeof(status_error_queue) + sizeof(status_error_entry);
 
-  *slot = ring;
-  if (ring == 0) {
+  *slot = installer_memory_allocate(size);
+  if (*slot == 0) {
     return STATUS_SCPI_NO_MEMORY;
   }
-  ring->status = status;
-  ring->head = capacity;
-  ring->tail = capacity;
-  ring->size = capacity + 1;
+  (*slot)->status = status;
+  (*slot)->head = capacity;
+  (*slot)->tail = capacity;
+  (*slot)->size = capacity + 1;
   return 0;
 }
 
@@ -226,20 +230,23 @@ void installer_status_register_setup(int32_t model, int32_t index,
  * 1 to 4; 0.  Unlike status_report it keeps
  * nothing reported before. */
 uint32_t installer_status_report(int16_t code) {
-  static const int16_t REPORT_MESSAGES =
+  static const int16_t REPORT_MESSAGE_LAST =
       sizeof installer_status_report_messages /
-      sizeof installer_status_report_messages[0];
+          sizeof installer_status_report_messages[0] -
+      1;
   char* message;
 
   if (installer_status_ready == 0) {
     return 0;
   }
-  if (code <= 0) {
-    message = installer_error_message_lookup(code);
-  } else if (code < REPORT_MESSAGES) {
-    message = installer_status_report_messages[code];
+  if (code > 0) {
+    if (code > REPORT_MESSAGE_LAST) {
+      message = 0;
+    } else {
+      message = installer_status_report_messages[code];
+    }
   } else {
-    message = 0;
+    message = installer_error_message_lookup(code);
   }
   /* The message is the error queue entry's value. */
   installer_status_set_bit(installer_status_object, code, (int32_t)message);

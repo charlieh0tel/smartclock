@@ -28,8 +28,6 @@ void installer_status_peek_event(status_model* status, int32_t index,
  * filter its defined bits (installer::0x107938). */
 uint32_t installer_status_init(void) {
   static const int32_t REGISTERS = 2;
-  const installer_status_register_layout* layout =
-      &installer_status_register_layouts[1];
   const uint32_t error = installer_status_create(
       &installer_status_object, REGISTERS, STATUS_ERROR_QUEUE_ROOM,
       installer_status_conditions, 0);
@@ -41,8 +39,10 @@ uint32_t installer_status_init(void) {
   installer_status_register_setup(
       (int32_t)installer_status_object, 0, 0, 0, 0, 0,
       (int32_t)installer_port_object(SCPI_PORT_SCI));
-  installer_status_register_setup((int32_t)installer_status_object, 1,
-                                  layout->defined_bits, 0, layout->parent_index,
-                                  layout->parent_bit, 0);
+  installer_status_register_setup(
+      (int32_t)installer_status_object, 1,
+      installer_status_register_layouts[1].defined_bits, 0,
+      installer_status_register_layouts[1].parent_index,
+      installer_status_register_layouts[1].parent_bit, 0);
   return 0;
 }

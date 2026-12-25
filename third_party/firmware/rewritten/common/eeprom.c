@@ -115,8 +115,10 @@ bool eeprom_write_page(char* destination, char* source, uint16_t length) {
   if (length == 0) {
     return false;
   }
-  volatile char* last = destination + (length - 1);
-  if (records_eeprom_page(destination) !=
+  volatile char* to = destination;
+  const char* from = source;
+  volatile char* const last = to + (length - 1);
+  if (records_eeprom_page((const char*)to) !=
       records_eeprom_page((const char*)last)) {
     return false;
   }
@@ -125,11 +127,12 @@ bool eeprom_write_page(char* destination, char* source, uint16_t length) {
   }
 
   bool written = false;
+  int32_t tries = EEPROM_TRIES;
   records_set_writing(true);
-  for (int32_t tries = EEPROM_TRIES; !written && tries > 0; tries--) {
+  while (!written && tries > 0) {
+    to = destination;
+    from = source;
     uint16_t sr = enter_supervisor_mode();
-    volatile char* to = destination;
-    const char* from = source;
     while (to < last) {
       *to++ = *from++;
     }
@@ -138,14 +141,15 @@ bool eeprom_write_page(char* destination, char* source, uint16_t length) {
     for (int16_t polls = EEPROM_POLLS; *to != *from && polls > 0; polls--) {
     }
 
-    written = true;
     to = destination;
     from = source;
+    written = true;
     while (written && to <= last) {
       if (*to++ != *from++) {
         written = false;
       }
     }
+    tries--;
   }
   records_set_writing(false);
   eeprom_unlock();

@@ -157,12 +157,12 @@ bool save_parameter_record(request_source source) {
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
 
-  bool written = eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                              sizeof record) != 0;
-  if (!written) {
-    status_report_from(STATUS_MEMORY_ERROR, source);
+  if (eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                   sizeof record)) {
+    return true;
   }
-  return written;
+  status_report_from(STATUS_MEMORY_ERROR, source);
+  return false;
 }
 
 /* :SYSTem:COMMunicate:SER1:PRESet's action for channel B: its defaults,

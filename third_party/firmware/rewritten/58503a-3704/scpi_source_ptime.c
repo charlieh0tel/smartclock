@@ -11,13 +11,14 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DATE(void* parameters,
                                                 scpi_call* call) {
   uint16_t sr = enter_supervisor_mode();
   uint8_t pending = nv_settings.leap_pending;
-  uint32_t date = nv_settings.leap_date;
+  clock_long date = {.bits = nv_settings.leap_date};
 
   set_interrupt_mask(sr);
-  if (pending == 0) {
+  if (pending != 0) {
+    scpi_source_ptime_date_items(date.date, response);
+  } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  scpi_source_ptime_date_items(date, response);
   return 0;
 }
 
@@ -32,10 +33,11 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DURation(void* parameters,
   int16_t seconds = (int16_t)nv_settings.leap_minute_length;
 
   set_interrupt_mask(sr);
-  if (pending == 0) {
+  if (pending != 0) {
+    *duration = seconds;
+  } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  *duration = seconds;
   return 0;
 }
 
@@ -97,11 +99,13 @@ int32_t scpi_query_SOURce_PTIMe_FFOMerit(void* parameters, void* response,
 
   if (*path_word == FREQUENCY) {
     frequency_figure_of_merit ffom;
+    const uint8_t known = get_ffom(&ffom);
 
-    if ((uint8_t)get_ffom(&ffom) == 0) {
+    if (known != 0) {
+      *merit = (uint8_t)ffom;
+    } else {
       return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
     }
-    *merit = ffom;
     return 0;
   }
   /* tfom_code takes the float's bits (0x2fe66). */

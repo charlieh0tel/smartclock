@@ -35,12 +35,12 @@ int32_t scpi_query_SOURce_PTIMe_PPS_EDGE(void* parameters, void* response,
  * get_date_time+0x38; the test at scpi_query_SOURce_PTIMe_DATE+0x1a). */
 int32_t scpi_query_SOURce_PTIMe_DATE(void* parameters, void* response,
                                      scpi_call* call) {
-  uint32_t date;
+  clock_long date;
 
-  if ((uint8_t)get_date_time(&date, 0) != 0) {
+  if ((uint8_t)get_date_time(&date.bits, 0) != 0) {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  scpi_source_ptime_date_items(date, response);
+  scpi_source_ptime_date_items(date.date, response);
   return 0;
 }
 

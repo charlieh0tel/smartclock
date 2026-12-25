@@ -10,9 +10,11 @@
  * and port" and "The SCPI session"; docs/scpi/README.md describes the
  * language. */
 
-/* The first value above a character, which scpi_console_putc writes as
+/* The last character; scpi_console_putc writes a value above it as
  * CR LF. */
-static const int16_t SCPI_PORT_CHARACTERS = 0x100;
+static const int16_t SCPI_PORT_CHARACTER_LAST = 0xff;
+
+static const int16_t SCPI_PORT_CHARACTERS = SCPI_PORT_CHARACTER_LAST + 1;
 
 /* What a port's read gives for the end of its input or a read error
  * (structures.md, "The SCPI session"). */

@@ -32,16 +32,12 @@ char tcode_request(timecode_format format) {
 }
 
 /* The time code's length, and its checksum appended. */
-static uint8_t timecode_finish(void) {
+static uint32_t timecode_finish(void) {
   char checksum[TIMECODE_CHECKSUM_SIZE];
-  uint8_t length = 0;
 
   sprintf(checksum, "%02X", (uint8_t)tcode_checksum(tcode_message));
   strcat(tcode_message, checksum);
-  while (tcode_message[length] != 0) {
-    length++;
-  }
-  return length;
+  return libc_length(tcode_message);
 }
 
 /* At each 1PPS, the time code asked for: T1 of the GPS seconds at the
@@ -59,54 +55,76 @@ void timecode_update(void) {
   } tfom = {.value = pll.tfom};
   uint8_t tfom_digit = tfom_code(tfom.bits);
   frequency_figure_of_merit ffom;
+  uint8_t length;
 
   get_ffom(&ffom);
-  char leap = '0';
+  char leap;
+  char request;
+  char valid;
 
   if (nv_settings.leap_pending) {
-    leap =
-        nv_settings.leap_minute_length == CLOCK_LEAP_MINUTE_SHORT ? '-' : '+';
-  }
-  char request = status_request_service ? '1' : '0';
-  char valid = time_valid() ? '0' : '1';
-
-  if (tcode_format == TIMECODE_T1) {
-    uint32_t gps_date = get_gps_date();
-    uint32_t gps_time = get_gps_time();
-
-    sprintf(tcode_message, "T1#H%08X%01d%01d%1c%1c%1c",
-            gps_seconds(gps_date, gps_time) + 1, (uint32_t)tfom_digit,
-            (uint32_t)ffom, (int32_t)leap, (int32_t)request, (int32_t)valid);
-    tcode_length = timecode_finish();
-  } else if (tcode_format == TIMECODE_T2_TEST || tcode_format == TIMECODE_T2) {
-    uint32_t next_date = get_clock_date();
-    /* Even, since gcc stores it as a long, misaligned at an odd address
-     * (MC68331UM, 4.4.4). */
-    time_of_day __attribute__((aligned(2))) next =
-        clock_time_of(get_clock_time());
-
-    time_next_second(&next_date, &next);
-    uint32_t year = next_date >> 16;
-    uint32_t month = (uint8_t)(next_date >> 8);
-    uint32_t day = (uint8_t)next_date;
-
-    if (tcode_format == TIMECODE_T2_TEST) {
-      sprintf(
-          tcode_message, "rtcm? %u,T2%04d%02d%02d%02d%02d%02d%01d%01d%1c%1c%1c",
-          0xffffffff, year, month, day, (uint32_t)next.hour,
-          (uint32_t)next.minute, (uint32_t)next.second, (uint32_t)tfom_digit,
-          (uint32_t)ffom, (int32_t)leap, (int32_t)request, (int32_t)valid);
+    if (nv_settings.leap_minute_length == CLOCK_LEAP_MINUTE_SHORT) {
+      leap = '-';
     } else {
-      sprintf(tcode_message, "T2%04d%02d%02d%02d%02d%02d%01d%01d%1c%1c%1c",
-              year, month, day, (uint32_t)next.hour, (uint32_t)next.minute,
-              (uint32_t)next.second, (uint32_t)tfom_digit, (uint32_t)ffom,
-              (int32_t)leap, (int32_t)request, (int32_t)valid);
+      leap = '+';
     }
-    tcode_length = timecode_finish();
   } else {
-    tcode_length = 0;
+    leap = '0';
   }
-  if (tcode_length != 0) {
+  if (status_request_service) {
+    request = '1';
+  } else {
+    request = '0';
+  }
+  if (time_valid()) {
+    valid = '0';
+  } else {
+    valid = '1';
+  }
+
+  switch (tcode_format) {
+    case TIMECODE_T1: {
+      uint32_t gps_date = get_gps_date();
+      uint32_t gps_time = get_gps_time();
+
+      sprintf(tcode_message, "T1#H%08X%01d%01d%1c%1c%1c",
+              gps_seconds(gps_date, gps_time) + 1, (uint32_t)tfom_digit,
+              (uint8_t)ffom, (int32_t)leap, (int32_t)request, (int32_t)valid);
+      length = timecode_finish();
+      break;
+    }
+    case TIMECODE_T2_TEST:
+    case TIMECODE_T2: {
+      clock_long date = {.bits = get_clock_date()};
+      clock_long time = {.bits = get_clock_time()};
+
+      time_next_second(&date.bits, &time.time);
+
+      if (tcode_format == TIMECODE_T2_TEST) {
+        sprintf(tcode_message,
+                "rtcm? %u,T2%04d%02d%02d%02d%02d%02d%01d%01d%1c%1c%1c",
+                0xffffffff, (uint32_t)date.date.year, (uint32_t)date.date.month,
+                (uint32_t)date.date.day, (uint32_t)time.time.hour,
+                (uint32_t)time.time.minute, (uint32_t)time.time.second,
+                (uint32_t)tfom_digit, (uint8_t)ffom, (int32_t)leap,
+                (int32_t)request, (int32_t)valid);
+      } else {
+        sprintf(tcode_message, "T2%04d%02d%02d%02d%02d%02d%01d%01d%1c%1c%1c",
+                (uint32_t)date.date.year, (uint32_t)date.date.month,
+                (uint32_t)date.date.day, (uint32_t)time.time.hour,
+                (uint32_t)time.time.minute, (uint32_t)time.time.second,
+                (uint32_t)tfom_digit, (uint8_t)ffom, (int32_t)leap,
+                (int32_t)request, (int32_t)valid);
+      }
+      length = timecode_finish();
+      break;
+    }
+    default:
+      length = 0;
+      break;
+  }
+  tcode_length = length;
+  if (length != 0) {
     timecode_schedule(TIMECODE_DELAY);
   }
   tcode_pending = 0;
@@ -121,17 +139,16 @@ void timecode_init(void) {
   es_enabled = 0;
 }
 
-/* Whether an output compare at a delay after the 1PPS capture, input
- * capture 1, is already past: the free-running count, taken past the
- * capture across its wrap, has reached it. */
-static bool timecode_compare_passed(uint32_t compare) {
+/* The free-running count, a wrap on if it is behind the 1PPS capture, input
+ * capture 1. */
+static uint32_t timecode_count(void) {
   static const uint32_t TIMER_WRAP = 0x10000;
   uint32_t now = gpt.tcnt;
 
   if (now < gpt.tic[0]) {
     now += TIMER_WRAP;
   }
-  return compare <= now;
+  return now;
 }
 
 /* Sets output compare 3 to send the time code a delay, in GPT ticks, after
@@ -144,7 +161,7 @@ void timecode_schedule(uint32_t delay) {
 
   gpt.toc[2] = compare;
   gpt.tflg &= ~TFLG_OCF3;
-  if (timecode_compare_passed(compare)) {
+  if (timecode_count() >= compare) {
     if (timecode_compare_wraps == 0) {
       if (tcode_length != 0) {
         drtb_send_async(tcode_message, tcode_length);

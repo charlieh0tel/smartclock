@@ -117,35 +117,30 @@ int32_t flash_test(void) {
   return result;
 }
 
-/* STATUS_NO_CONDITION when the receiver takes a descriptor's request;
- * else unknown before it has sent its ID, or -241 Hardware missing.  The
- * image asks of the descriptor's request, GPS_SCRIPT_TRAIM (0x39fc6,
- * 0x3a0a0), which its gps_message_supported decides as it does @@Bn
- * (0x58464), where the 58503A 3704's does not. */
-static status_condition_code scpi_diagnostic_raim_missing(
-    gps_request_code request, status_condition_code unknown) {
-  uint8_t supported;
-
-  if (gps_message_supported(request, &supported) == 0) {
-    return unknown;
-  }
-  return supported == 0 ? STATUS_HARDWARE_MISSING : STATUS_NO_CONDITION;
-}
+/* The :HOLD:RAIM handlers refuse with -241, Hardware missing, when the
+ * receiver lacks a descriptor's request, and with another condition before
+ * it has sent its ID.  The image asks of the descriptor's request,
+ * GPS_SCRIPT_TRAIM (0x39fc6, 0x3a0a0), which its gps_message_supported
+ * decides as it does @@Bn (0x58464), where the 58503A 3704's does not. */
 
 /* :DIAGnostic:GPSystem:POSition:HOLD:RAIM:STATe? (0x3a024). */
 int32_t scpi_query_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* index = parameters;
   int16_t* state = response;
-  status_condition_code missing = scpi_diagnostic_raim_missing(
-      scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe.gps_request,
-      STATUS_DATA_CORRUPT_OR_STALE);
+  uint8_t supported;
 
-  if (missing != STATUS_NO_CONDITION) {
-    return scpi_query_failed(missing, call);
+  if (gps_message_supported(
+          (int8_t)scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe
+              .gps_request,
+          &supported) != 0) {
+    if (supported != 0) {
+      *state = (int8_t)nv_settings.raim_state[*index];
+      return 0;
+    }
+    return scpi_query_failed(STATUS_HARDWARE_MISSING, call);
   }
-  *state = (int8_t)nv_settings.raim_state[*index];
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* :DIAGnostic:GPSystem:UTC? (0x3a484). */
@@ -293,19 +288,20 @@ int32_t scpi_query_DIAGnostic_IDENtification_GPSystem(void* parameters,
   const char** lines = response;
   oncore_receiver_id* id = &gps.receiver_id;
 
-  if (gps.receiver_id_received == 0) {
+  if (gps.receiver_id_received != 0) {
+    lines[0] = id->copyright;
+    lines[1] = id->software_part_number;
+    lines[2] = id->software_version;
+    lines[3] = id->software_revision;
+    lines[4] = id->software_date;
+    lines[5] = id->model_number;
+    lines[6] = id->hardware_part_number;
+    lines[7] = id->serial_number;
+    lines[8] = id->manufacture_date;
+    lines[9] = id->options;
+  } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  lines[0] = id->copyright;
-  lines[1] = id->software_part_number;
-  lines[2] = id->software_version;
-  lines[3] = id->software_revision;
-  lines[4] = id->software_date;
-  lines[5] = id->model_number;
-  lines[6] = id->hardware_part_number;
-  lines[7] = id->serial_number;
-  lines[8] = id->manufacture_date;
-  lines[9] = id->options;
   return 0;
 }
 
@@ -572,7 +568,11 @@ int32_t scpi_set_DIAGnostic_SYSTem_PDEBug(void* parameters, void* response,
                                           scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
-  pll_debug_enabled = given->value != 0;
+  if (given->value != 0) {
+    pll_debug_enabled = 1;
+  } else {
+    pll_debug_enabled = 0;
+  }
   return 0;
 }
 
@@ -664,7 +664,11 @@ int32_t scpi_set_DIAGnostic_TCODe_ASCii(void* parameters, void* response,
                                         scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
-  es_ascii = given->value != 0;
+  if (given->value != 0) {
+    es_ascii = 1;
+  } else {
+    es_ascii = 0;
+  }
   return 0;
 }
 
@@ -686,17 +690,22 @@ int32_t scpi_set_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe(void* parameters,
                                                               void* response,
                                                               scpi_call* call) {
   const scpi_diagnostic_indexed_word* given = parameters;
-  status_condition_code missing = scpi_diagnostic_raim_missing(
-      scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe.gps_request,
-      STATUS_EXECUTION_ERROR);
+  const request_source source = scpi_input_source(call->input);
+  uint8_t supported;
 
-  if (missing != STATUS_NO_CONDITION) {
-    status_report_from(missing, scpi_input_source(call->input));
-    return 0;
+  if (gps_message_supported(
+          (int8_t)scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe
+              .gps_request,
+          &supported) != 0) {
+    if (supported != 0) {
+      pllc_request_a(&scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe,
+                     given->index, given->given.value, source);
+    } else {
+      status_report_from(STATUS_HARDWARE_MISSING, source);
+    }
+  } else {
+    status_report_from(STATUS_EXECUTION_ERROR, source);
   }
-  pllc_request_a(&scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe,
-                 given->index, given->given.value,
-                 scpi_input_source(call->input));
   return 0;
 }
 
@@ -705,17 +714,24 @@ int32_t scpi_set_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe(void* parameters,
 int32_t scpi_set_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold(
     void* parameters, void* response, scpi_call* call) {
   const scpi_diagnostic_indexed_numeric* given = parameters;
-  status_condition_code missing = scpi_diagnostic_raim_missing(
-      scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold.gps_request,
-      STATUS_EXECUTION_ERROR);
+  const request_source source = scpi_input_source(call->input);
+  uint8_t supported;
 
-  if (missing != STATUS_NO_CONDITION) {
-    status_report_from(missing, scpi_input_source(call->input));
-    return 0;
+  if (gps_message_supported(
+          (int8_t)scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold
+              .gps_request,
+          &supported) != 0) {
+    if (supported != 0) {
+      scpi_numeric_set(
+          &scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold,
+          given->index, given->given.kind, given->given.bound, 0,
+          given->given.integer, source);
+    } else {
+      status_report_from(STATUS_HARDWARE_MISSING, source);
+    }
+  } else {
+    status_report_from(STATUS_EXECUTION_ERROR, source);
   }
-  scpi_numeric_set(&scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold,
-                   given->index, given->given.kind, given->given.bound, 0,
-                   given->given.integer, scpi_input_source(call->input));
   return 0;
 }
 
@@ -725,17 +741,21 @@ int32_t scpi_query_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold(
     void* parameters, void* response, scpi_call* call) {
   const scpi_diagnostic_indexed_numeric* given = parameters;
   scpi_diagnostic_long* threshold = response;
-  status_condition_code missing = scpi_diagnostic_raim_missing(
-      scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold.gps_request,
-      STATUS_DATA_CORRUPT_OR_STALE);
+  uint8_t supported;
 
-  if (missing != STATUS_NO_CONDITION) {
-    return scpi_query_failed(missing, call);
+  if (gps_message_supported(
+          (int8_t)scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold
+              .gps_request,
+          &supported) != 0) {
+    if (supported != 0) {
+      threshold->value = float_to_integer(scpi_numeric_get(
+          &scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold,
+          given->index, given->given.kind, given->given.bound));
+      return 0;
+    }
+    return scpi_query_failed(STATUS_HARDWARE_MISSING, call);
   }
-  threshold->value = float_to_integer(scpi_numeric_get(
-      &scpi_param_DIAGnostic_GPSystem_POSition_HOLD_RAIM_THReshold,
-      given->index, given->given.kind, given->given.bound));
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* :DIAGnostic:LOG:WRITe number and :SLOG's: logs "diag entry number"
@@ -967,10 +987,13 @@ int32_t scpi_set_DIAGnostic_ROSCillator_PTESt_TYPE(void* parameters,
                                                    void* response,
                                                    scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
-  const ptest_uncertainty_type type = given->value != SCPI_DIAGNOSTIC_PTEST_PRED
-                                          ? PTEST_TYPE_MEASURED
-                                          : PTEST_TYPE_PREDICTED;
+  ptest_uncertainty_type type;
 
+  if (given->value == SCPI_DIAGNOSTIC_PTEST_PRED) {
+    type = PTEST_TYPE_PREDICTED;
+  } else {
+    type = PTEST_TYPE_MEASURED;
+  }
   pllc_request_a(&scpi_param_DIAGnostic_ROSCillator_PTESt_TYPE, 0, type,
                  scpi_input_source(call->input));
   return 0;
@@ -982,9 +1005,11 @@ int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_TYPE(void* parameters,
                                                      scpi_call* call) {
   scpi_diagnostic_ptest_type_choice* type = response;
 
-  *type = scpi_value_DIAGnostic_ROSCillator_PTESt_TYPE == PTEST_TYPE_MEASURED
-              ? SCPI_DIAGNOSTIC_PTEST_MEAS
-              : SCPI_DIAGNOSTIC_PTEST_PRED;
+  if (scpi_value_DIAGnostic_ROSCillator_PTESt_TYPE == PTEST_TYPE_MEASURED) {
+    *type = SCPI_DIAGNOSTIC_PTEST_MEAS;
+  } else {
+    *type = SCPI_DIAGNOSTIC_PTEST_PRED;
+  }
   return 0;
 }
 
@@ -1069,7 +1094,13 @@ int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_STATe(void* parameters,
                                                       scpi_call* call) {
   scpi_diagnostic_ptest_state* answer = response;
 
-  switch (ptest_state_get()) {
+  const ptest_state state = ptest_state_get();
+
+  switch (state) {
+    case PTEST_STATE_OFF:
+    default:
+      answer->state = SCPI_DIAGNOSTIC_PTEST_OFF;
+      break;
     case PTEST_STATE_ARMED:
       answer->state = SCPI_DIAGNOSTIC_PTEST_ARM;
       break;
@@ -1081,9 +1112,6 @@ int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_STATe(void* parameters,
       break;
     case PTEST_STATE_FAILED:
       answer->state = SCPI_DIAGNOSTIC_PTEST_FAIL;
-      break;
-    default:
-      answer->state = SCPI_DIAGNOSTIC_PTEST_OFF;
       break;
   }
   answer->passes = ptest_passes();
@@ -1166,16 +1194,17 @@ int32_t scpi_query_DIAGnostic_GPSystem_TIME(void* parameters, void* response,
   bool known = gps_time_local_get(&time, &fraction, &date.packed);
 
   set_interrupt_mask(sr);
-  if (!known) {
+  if (known) {
+    now->year.value = date.parts.year;
+    now->month.value = date.parts.month;
+    now->day.value = date.parts.day;
+    now->hour.value = time.hour;
+    now->minute.value = time.minute;
+    now->second.value = time.second;
+    now->fraction = fraction;
+  } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  now->year.value = date.parts.year;
-  now->month.value = date.parts.month;
-  now->day.value = date.parts.day;
-  now->hour.value = time.hour;
-  now->minute.value = time.minute;
-  now->second.value = time.second;
-  now->fraction = fraction;
   return 0;
 }
 
@@ -1362,12 +1391,14 @@ int32_t scpi_query_DIAGnostic_ROSCillator_TYPE(void* parameters, void* response,
   const scpi_diagnostic_numeric* given = parameters;
   uint16_t* type = response;
 
-  if (given->kind != SCPI_VALUE_BOUND) {
-    *type = (int8_t)oscillator_type;
-  } else if (given->bound == SCPI_BOUND_MINIMUM) {
-    *type = 0;
+  if (given->kind == SCPI_VALUE_BOUND) {
+    if (given->bound == SCPI_BOUND_MINIMUM) {
+      *type = 0;
+    } else {
+      *type = oscillator_type_most();
+    }
   } else {
-    *type = oscillator_type_most();
+    *type = (int8_t)oscillator_type;
   }
   return 0;
 }

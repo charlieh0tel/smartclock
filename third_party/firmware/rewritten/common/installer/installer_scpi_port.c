@@ -26,7 +26,7 @@ void installer_scpi_input_ended(void) { installer_scpi_input_repeat = 1; }
 /* Writes a character to the console, or CR LF for an end; unlike
  * scpi_console_putc it keeps no echo. */
 void installer_scpi_console_putc(scpi_port* port, int32_t character) {
-  if (character >= SCPI_PORT_CHARACTERS) {
+  if (character > SCPI_PORT_CHARACTER_LAST) {
     installer_console_write("\r\n");
     return;
   }
@@ -76,13 +76,14 @@ int32_t installer_scpi_console_read(scpi_port* port, uint8_t* buffer,
   int32_t count = 0;
 
   while (count < length) {
-    int16_t character = installer_console_port_read();
+    const int32_t character = installer_console_port_read();
 
-    if (character >= SCPI_PORT_CHARACTERS) {
+    if (character > SCPI_PORT_CHARACTER_LAST) {
       installer_scpi_input_ended();
       break;
     }
-    buffer[count++] = character;
+    *buffer++ = character;
+    count++;
   }
   return count;
 }

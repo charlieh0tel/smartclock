@@ -11,14 +11,10 @@ typedef struct scpi_source_ptime_fields {
   scpi_short_item third;  /* +0x08: the day, or the second */
 } scpi_source_ptime_fields;
 
-/* A packed date, year << 16 | month << 8 | day (calendar_date), as
- * response items. */
-static void scpi_source_ptime_date_items(uint32_t date,
+/* A date as response items. */
+static void scpi_source_ptime_date_items(calendar_date date,
                                          scpi_source_ptime_fields* fields) {
-  static const uint32_t YEAR_SHIFT = 16;
-  static const uint32_t MONTH_SHIFT = 8;
-
-  fields->first.value = (uint16_t)(date >> YEAR_SHIFT);
-  fields->second.value = (date >> MONTH_SHIFT) & CPU_BYTE_MASK;
-  fields->third.value = date & CPU_BYTE_MASK;
+  fields->first.value = date.year;
+  fields->second.value = date.month;
+  fields->third.value = date.day;
 }

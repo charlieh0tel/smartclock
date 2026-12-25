@@ -59,8 +59,11 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
   int32_t* rate = response;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    *rate = given->number.bound == SCPI_BOUND_MINIMUM ? SCPI_SYSTEM_BAUD_1200
-                                                      : SCPI_SYSTEM_BAUD_19200;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *rate = SCPI_SYSTEM_BAUD_1200;
+    } else {
+      *rate = SCPI_SYSTEM_BAUD_19200;
+    }
     return 0;
   }
   if (given->port != SCPI_PORT_DUART_B) {
@@ -234,8 +237,11 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
   serial_baud baud;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    baud = given->number.bound == SCPI_BOUND_MINIMUM ? SERIAL_BAUD_1200
-                                                     : SERIAL_BAUD_19200;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      baud = SERIAL_BAUD_1200;
+    } else {
+      baud = SERIAL_BAUD_19200;
+    }
   } else if (given->number.value <= SCPI_SYSTEM_BAUD_1200) {
     baud = SERIAL_BAUD_1200;
   } else if (given->number.value <= SCPI_SYSTEM_BAUD_2400) {
@@ -282,12 +288,22 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BITS(void* parameters,
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    *bits = given->number.bound == SCPI_BOUND_MINIMUM ? SCPI_SYSTEM_SEVEN_BITS
-                                                      : SCPI_SYSTEM_EIGHT_BITS;
-  } else if (duartb_settings.eight_bits == 0) {
-    *bits = SCPI_SYSTEM_SEVEN_BITS;
-  } else if (duartb_settings.eight_bits == 1) {
-    *bits = SCPI_SYSTEM_EIGHT_BITS;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *bits = SCPI_SYSTEM_SEVEN_BITS;
+    } else {
+      *bits = SCPI_SYSTEM_EIGHT_BITS;
+    }
+  } else {
+    switch (duartb_settings.eight_bits) {
+      case 0:
+        *bits = SCPI_SYSTEM_SEVEN_BITS;
+        break;
+      case 1:
+        *bits = SCPI_SYSTEM_EIGHT_BITS;
+        break;
+      default:
+        break;
+    }
   }
   return 0;
 }
@@ -405,13 +421,22 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_SBITs(void* parameters,
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    *bits = given->number.bound == SCPI_BOUND_MINIMUM
-                ? SCPI_SYSTEM_ONE_STOP_BIT
-                : SCPI_SYSTEM_TWO_STOP_BITS;
-  } else if (duartb_settings.two_stop_bits == 0) {
-    *bits = SCPI_SYSTEM_ONE_STOP_BIT;
-  } else if (duartb_settings.two_stop_bits == 1) {
-    *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *bits = SCPI_SYSTEM_ONE_STOP_BIT;
+    } else {
+      *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+    }
+  } else {
+    switch (duartb_settings.two_stop_bits) {
+      case 0:
+        *bits = SCPI_SYSTEM_ONE_STOP_BIT;
+        break;
+      case 1:
+        *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+        break;
+      default:
+        break;
+    }
   }
   return 0;
 }

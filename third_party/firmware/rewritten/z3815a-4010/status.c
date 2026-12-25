@@ -24,26 +24,29 @@ void status_report_from(int16_t code, request_source source) {
   }
 }
 
+/* The last of status_report_messages. */
+static const int16_t REPORT_MESSAGE_LAST = 0x16;
+
 /* Puts a code into the SCI session's status model once it is made, with
  * its message, as status_report does the SCPI port's, but with no early
  * buffer before: SCPI's for 0 and a negative code, status_report_
  * messages' from 1 to 0x16; 0 (0x3fa72). */
 uint32_t sci_scpi_status_report(int16_t code) {
-  if (sci_status_ready == 0) {
-    return 0;
-  }
-  char* message;
+  if (sci_status_ready != 0) {
+    char* message;
 
-  if (code <= 0) {
-    message = error_message_lookup(code);
-  } else if (code < (int16_t)(sizeof status_report_messages /
-                              sizeof *status_report_messages)) {
-    message = status_report_messages[code];
-  } else {
-    message = 0;
+    if (code > 0) {
+      if (code > REPORT_MESSAGE_LAST) {
+        message = 0;
+      } else {
+        message = status_report_messages[code];
+      }
+    } else {
+      message = error_message_lookup(code);
+    }
+    /* The message is the error queue entry's value. */
+    status_set_bit(sci_scpi_status_model, code, (int32_t)message);
   }
-  /* The message is the error queue entry's value. */
-  status_set_bit(sci_scpi_status_model, code, (int32_t)message);
   return 0;
 }
 
@@ -199,24 +202,23 @@ void questionable_user_done(void) {
  * message: SCPI's for 0 and a negative code, status_report_messages'
  * from 1 to 0x16; 0 (0x3fa0e). */
 uint32_t status_report(int16_t code) {
-  /* status_report_messages' entries. */
-  static const int16_t REPORT_MESSAGES = 0x17;
+  if (status_ready != 0) {
+    char* message;
 
-  if (status_ready == 0) {
-    status_event_hook((uint32_t)&early_status_reports, code);
-    return 0;
-  }
-  char* message;
-
-  if (code <= 0) {
-    message = error_message_lookup(code);
-  } else if (code < REPORT_MESSAGES) {
-    message = status_report_messages[code];
+    if (code > 0) {
+      if (code > REPORT_MESSAGE_LAST) {
+        message = 0;
+      } else {
+        message = status_report_messages[code];
+      }
+    } else {
+      message = error_message_lookup(code);
+    }
+    /* The message is the error queue entry's value. */
+    status_set_bit(scpi_status_model, code, (int32_t)message);
   } else {
-    message = 0;
+    status_event_hook((uint32_t)&early_status_reports, code);
   }
-  /* The message is the error queue entry's value. */
-  status_set_bit(scpi_status_model, code, (int32_t)message);
   return 0;
 }
 
@@ -463,8 +465,10 @@ void status_preset_done(int32_t form, int32_t source) {
       questionable_user_done();
       break;
   }
-  for (uint8_t filter = 0; filter < STATUS_REGISTERS - STATUS_FIRST_FILTERED;
-       filter++) {
+  for (uint8_t index = STATUS_FIRST_FILTERED; index < STATUS_REGISTERS;
+       index++) {
+    const uint8_t filter = index - STATUS_FIRST_FILTERED;
+
     nv_settings.status_positive_transition[filter] = POSITIVE_FILTERS[filter];
     status_ptr_restore(filter, REQUEST_SOURCE_STARTUP);
     nv_settings.status_negative_transition[filter] = NEGATIVE_FILTERS[filter];

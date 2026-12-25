@@ -74,14 +74,15 @@ void status_update_rqs(void) {
 /* Writes a character to the console, keeping it in the echo buffer, or
  * CR LF for an end (0x29cd0). */
 void scpi_console_putc(scpi_port* port, int32_t character) {
-  if (character >= SCPI_PORT_CHARACTERS) {
+  if (character > SCPI_PORT_CHARACTER_LAST) {
     console_write("\r\n");
     return;
   }
   char text[2] = {character, 0};
 
   console_write(text);
-  scpi_echo_text[scpi_echo_length++] = character;
+  scpi_echo_text[scpi_echo_length] = character;
+  scpi_echo_length++;
 }
 
 /* Prompts again when the status model that changed is the main one

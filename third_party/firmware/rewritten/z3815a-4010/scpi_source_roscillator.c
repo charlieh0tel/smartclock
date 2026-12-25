@@ -30,6 +30,8 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_DURation(void* parameters,
     case PLL_MODE_RECOVERY:
       answer->holdover = 1;
       break;
+    case PLL_MODE_POWERUP:
+    case PLL_MODE_LOCKED:
     default:
       answer->holdover = 0;
       break;
@@ -43,7 +45,13 @@ int32_t scpi_query_SOURce_ROSCillator_HOLDover_LIMit_STATe(void* parameters,
                                                            scpi_call* call) {
   uint16_t* state = response;
 
-  *state = return_byte(nv_settings.holdover_limit_state) == HOLDOVER_LIMIT_ON;
+  const uint8_t limit = return_byte(nv_settings.holdover_limit_state);
+
+  if (limit != HOLDOVER_LIMIT_ON) {
+    *state = 0;
+  } else {
+    *state = 1;
+  }
   return 0;
 }
 
@@ -182,15 +190,15 @@ void holdover_recovery_initiate(int32_t index, int32_t source) {
 
 /* :ROSC:HOLDover:INITiate: a manual holdover, past power-up (0x4f308). */
 void holdover_initiate(int32_t index, int32_t source) {
-  if (pll.stage == PLL_STAGE_POWERUP) {
+  if (pll.stage != PLL_STAGE_POWERUP) {
+    pll.hold_causes |= HOLD_CAUSE_MANUAL;
+    pll.manual = 1;
+    pll_scpi_signal_delay = 1;
+    if (pll.stage == PLL_STAGE_HOLDOVER) {
+      status_happening(STATUS_HOLDING_SET);
+    }
+  } else {
     status_report_from(STATUS_SETTINGS_CONFLICT, source);
-    return;
-  }
-  pll.hold_causes |= HOLD_CAUSE_MANUAL;
-  pll.manual = 1;
-  pll_scpi_signal_delay = 1;
-  if (pll.stage == PLL_STAGE_HOLDOVER) {
-    status_happening(STATUS_HOLDING_SET);
   }
 }
 

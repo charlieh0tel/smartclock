@@ -136,7 +136,7 @@ void port_prompt_set(char port, uint8_t enabled) {
 /* Writes a character to the console, keeping it in the echo's text at
  * the console's count, or CR LF for an end (0x2a398). */
 void scpi_console_putc(scpi_port* port, int32_t character) {
-  if (character >= SCPI_PORT_CHARACTERS) {
+  if (character > SCPI_PORT_CHARACTER_LAST) {
     console_write("\r\n");
     return;
   }

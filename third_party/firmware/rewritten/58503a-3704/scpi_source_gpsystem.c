@@ -151,7 +151,7 @@ void satellite_list_limits(satellite_list kind, uint8_t* id_count,
       break;
     case SATELLITE_LIST_ALL:
       *id_count = SCPI_SOURCE_GPSYSTEM_SATELLITES;
-      *max_listed = *id_count;
+      *max_listed = SCPI_SOURCE_GPSYSTEM_SATELLITES;
       *id_base = 0;
       break;
     default:
@@ -212,12 +212,12 @@ static uint8_t scpi_source_gpsystem_mask_list(uint32_t mask, int16_t* list) {
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
                                                              void* response,
                                                              scpi_call* call) {
-  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
+  scpi_array* answer = response;
+  uint8_t source = scpi_input_source(call->input);
 
-  scpi_source_gpsystem_list_answer(
-      list,
-      scpi_source_gpsystem_mask_list(nv_settings.ignored_satellites, list),
-      response);
+  answer->count = scpi_source_gpsystem_mask_list(nv_settings.ignored_satellites,
+                                                 scpi_response_lists[source]);
+  scpi_source_gpsystem_list_answer(source, response);
   return 0;
 }
 
@@ -270,12 +270,12 @@ int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
                                                               void* response,
                                                               scpi_call* call) {
-  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
+  scpi_array* answer = response;
+  uint8_t source = scpi_input_source(call->input);
 
-  scpi_source_gpsystem_list_answer(
-      list,
-      scpi_source_gpsystem_mask_list(~nv_settings.ignored_satellites, list),
-      response);
+  answer->count = scpi_source_gpsystem_mask_list(
+      ~nv_settings.ignored_satellites, scpi_response_lists[source]);
+  scpi_source_gpsystem_list_answer(source, response);
   return 0;
 }
 

@@ -96,16 +96,19 @@ int32_t scpi_query_SOURce_GPSystem_POSition_ACTual(void* parameters,
   bool reported = gps_position_get(&position[0], &position[1], &position[2]);
 
   set_interrupt_mask(sr);
-  if (!reported) {
-    return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
+  if (reported) {
+    scpi_source_gpsystem_location_answer(position, false, response);
+    return 0;
   }
-  scpi_source_gpsystem_location_answer(position, false, response);
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* 1 for a satellite number from 1 to 32. */
 bool satellite_number_valid(uint8_t number) {
-  return number >= 1 && number <= SCPI_SOURCE_GPSYSTEM_SATELLITES;
+  if (number >= 1 && number <= SCPI_SOURCE_GPSYSTEM_SATELLITES) {
+    return true;
+  }
+  return false;
 }
 
 /* A satellite's bit in a mask: its number less one's (satellite_in_mask+0xa).
@@ -116,25 +119,28 @@ static uint32_t scpi_source_gpsystem_bit(uint8_t number) {
 
 /* Whether a satellite's bit is set in a mask. */
 bool satellite_in_mask(char number, uint32_t mask) {
-  return (mask & scpi_source_gpsystem_bit((uint8_t)number)) != 0;
+  if ((mask & scpi_source_gpsystem_bit((uint8_t)number)) != 0) {
+    return true;
+  }
+  return false;
 }
 
 /* Sets a valid satellite's bit in a mask; whether it was valid. */
 bool satellite_mask_add(char number, uint32_t* mask) {
-  if (satellite_number_valid(number) == 0) {
-    return false;
+  if (satellite_number_valid(number)) {
+    *mask |= scpi_source_gpsystem_bit((uint8_t)number);
+    return true;
   }
-  *mask |= scpi_source_gpsystem_bit((uint8_t)number);
-  return true;
+  return false;
 }
 
 /* Clears a valid satellite's bit in a mask; whether it was valid. */
 bool satellite_mask_remove(char number, uint32_t* mask) {
-  if (satellite_number_valid(number) == 0) {
-    return false;
+  if (satellite_number_valid(number)) {
+    *mask &= ~scpi_source_gpsystem_bit((uint8_t)number);
+    return true;
   }
-  *mask &= ~scpi_source_gpsystem_bit((uint8_t)number);
-  return true;
+  return false;
 }
 
 /* Lists, to a NULL list just counts, the numbers plus base of the
@@ -165,33 +171,37 @@ uint8_t satellites_in_mask(uint32_t mask, uint8_t count, int16_t* list,
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
-  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
-  uint8_t count;
-  uint8_t pseudolite_count;
+  scpi_array* answer = response;
+  uint8_t source = scpi_input_source(call->input);
   uint32_t set;
   uint8_t pseudolite_set;
+  uint8_t count;
+  uint8_t pseudolite_count;
   uint8_t id_count;
   uint8_t max_listed;
   uint8_t id_base;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  uint8_t known =
-      satellites_in_use(&count, &pseudolite_count, &set, &pseudolite_set);
 
-  set_interrupt_mask(sr);
-  if (known == 0) {
+  if (satellites_in_use(&count, &pseudolite_count, &set, &pseudolite_set) ==
+      0) {
+    set_interrupt_mask(sr);
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
+  set_interrupt_mask(sr);
   /* Each list is limited by the count in use, not max_listed. */
   satellite_list_limits(SATELLITE_LIST_TRACKING, &id_count, &max_listed,
                         &id_base);
-  uint8_t listed = satellites_in_mask(set, id_count, list, count, id_base);
+  uint8_t listed = satellites_in_mask(
+      set, id_count, scpi_response_lists[source], count, id_base);
 
   satellite_list_limits(SATELLITE_LIST_TRACKING_PSEUDOLITES, &id_count,
                         &max_listed, &id_base);
   uint8_t pseudolites_listed = satellites_in_mask(
-      pseudolite_set, id_count, list + listed, pseudolite_count, id_base);
+      pseudolite_set, id_count, scpi_response_lists[source] + listed,
+      pseudolite_count, id_base);
 
-  scpi_source_gpsystem_list_answer(list, listed + pseudolites_listed, response);
+  answer->count = listed + pseudolites_listed;
+  scpi_source_gpsystem_list_answer(source, response);
   return 0;
 }
 
@@ -204,12 +214,12 @@ int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_COUNt(void* parameters,
   uint8_t count;
   uint8_t pseudolite_count;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  uint8_t known = satellites_in_use(&count, &pseudolite_count, 0, 0);
 
-  set_interrupt_mask(sr);
-  if (known == 0) {
+  if (satellites_in_use(&count, &pseudolite_count, 0, 0) == 0) {
+    set_interrupt_mask(sr);
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
+  set_interrupt_mask(sr);
   *tracked = count + pseudolite_count;
   return 0;
 }
@@ -240,23 +250,27 @@ int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_IGNore_NONE(
  * unknown.  The image tests the result's low byte. */
 int32_t scpi_query_SOURce_GPSystem_SATellite_VISible_PREDicted(
     void* parameters, void* response, scpi_call* call) {
-  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
-  uint8_t count;
+  scpi_array* answer = response;
+  uint8_t source = scpi_input_source(call->input);
   uint32_t set;
+  uint8_t count;
   uint8_t id_count;
   uint8_t max_listed;
   uint8_t id_base;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  uint8_t known = visible_satellites(&count, &set);
 
-  set_interrupt_mask(sr);
-  if (known == 0) {
+  if (visible_satellites(&count, &set) == 0) {
+    set_interrupt_mask(sr);
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
+  set_interrupt_mask(sr);
   satellite_list_limits(SATELLITE_LIST_VISIBLE, &id_count, &max_listed,
                         &id_base);
-  scpi_source_gpsystem_list_answer(
-      list, satellites_in_mask(set, id_count, list, count, id_base), response);
+  uint8_t listed = satellites_in_mask(
+      set, id_count, scpi_response_lists[source], count, id_base);
+
+  answer->count = listed;
+  scpi_source_gpsystem_list_answer(source, response);
   return 0;
 }
 
@@ -267,12 +281,12 @@ int32_t scpi_query_SOURce_GPSystem_SATellite_VISible_PREDicted_COUNt(
   uint16_t* visible = response;
   uint8_t count;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  uint8_t known = visible_satellites(&count, 0);
 
-  set_interrupt_mask(sr);
-  if (known == 0) {
+  if (visible_satellites(&count, 0) == 0) {
+    set_interrupt_mask(sr);
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
+  set_interrupt_mask(sr);
   *visible = count;
   return 0;
 }

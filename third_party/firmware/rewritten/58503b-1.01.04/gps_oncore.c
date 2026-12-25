@@ -822,7 +822,7 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
 }
 
 /* The first argument's high word, high byte first, whatever the index:
- * the image passes long_array_get none (0x56d88). */
+ * the image passes long_array_get 0 (0x56d88). */
 uint8_t* oncore_raw_id_encode(int32_t* array, uint8_t index, uint8_t* out) {
   uint16_t word = (uint16_t)((uint32_t)long_array_get(array, 0) >> 16);
 

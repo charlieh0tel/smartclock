@@ -109,6 +109,40 @@ D0:D1, negating D0:D1 and adding, so it raises `add64`'s code, below.
 | `fatal_error_with_code` | `0x1ed70` | `0x2d668` | `0x1ec04` | `0x1f16e` | `0x1eefc` | `0x2f64a` | `0x2dfec` | `0x2e298` |
 <!-- end address_tables.py -->
 
+## Against release A.04.10
+
+The images' library compared with the libraries of HP's B3640 A.04.10,
+the one release at hand (`rewrite.md`, "The compiler").  The result is
+the same in all eight primaries, for the routines each links, and in
+their installers' smaller copies.  "The same" is byte for byte but for
+the addresses the linker fills in, and those agree with one another.
+[oncore-vp's `tools/libsig.py`](https://github.com/charlieh0tel/oncore-vp/blob/main/tools/libsig.py)
+finds most of the routines that are the same in an image, for anyone
+with HP's libraries, which are not here.
+
+| Routines | Against A.04.10 |
+| -------- | --------------- |
+| every floating-point routine, `float_normalize`, `double_normalize` and `float_raise` among them | the same as the CPU32 library's |
+| `abs`, `labs`, `atoi`, `ctype_table`, `div`, `ldiv`, `memset`, `qsort` with its helpers, `strcat`, `strchr`, `strncat`, `strncpy`, `strstr`, `strtoul`, `toupper`, `sprintf`, `sprintf_put`, `vsprintf`, `exp`, `log`, `pow` with its helpers, `sqrt` | the same as the CPU32 library's, where the image links them |
+| `memcpy` | the same as the assembler's library's, a byte loop; the C library's is another routine |
+| `atexit` with `call_atexit_functions`, `rand` | the CPU32 library's but for a NOP it has before the last `rts` |
+| `doprnt` with `next_decimal_digit`, `double_to_digits` with `double_to_digits_multiply`, `strtol` | the CPU32 library's but for the size in one `link`, 2 bytes smaller in the images: 466, 42 and 2, where A.04.10 rounds up to a multiple of 4 |
+| `memcmp` | other source: the images' extends each byte's sign, A.04.10's does not |
+| `strncmp` | other source: A.04.10's first tests whether the two pointers are equal, and tests the count elsewhere |
+| `fabs`, `frexp`, `modf` | in no A.04.10 library, whose routines of those names are other code; the same as the Motorola VP Oncore firmware's, which oncore-vp finds to be built with A.04.10 |
+
+Addresses are in the tables above and in each image's `names.tsv`.
+`strtol`, `strtoul` and `strstr` are only in the Z3805A 1.01.03's and
+Z3815A 4010's primaries, and `strtol` in every installer.
+
+For anyone comparing C for these routines with the images
+(`rewritten/common/stdlib.c`, `string.c`, `stdio.c` and `math.c`): a
+routine that is the same can be compared with A.04.10's library as
+well as with the images.  Where only the NOP or the `link` differs, that
+difference is the compiler's and no mistake in the C.  For `memcmp`,
+`strncmp`, `fabs`, `frexp` and `modf` the images are the reference, not
+A.04.10.
+
 ## Entry points
 
 Each double operation has entries that fetch its operands, all run in
@@ -190,8 +224,9 @@ either table: a bad code gets a wrong name rather than `?????`.
 Every routine named above passes the code of its own name, which
 confirms the names independently of running them.  Of the math library,
 only `fabs`, `frexp`, `log`, `modf`, `pow` and `sqrt` pass a code, so
-only they are linked.  The Z3815A 4010 links `exp` too
-(`../records/firmware-z3815a-4010-waves.md`, "The function check").
+only they are linked.  The 58503B 1.01.04, Z3805A 1.01.03, Z3815A 4010
+(`../records/firmware-z3815a-4010-waves.md`, "The function check") and
+Z3817A 3752 link `exp` too.
 Each of the seven sets bit 6 of its routine beside bit 7, `fabs`'s
 `0xd0` its index 16 and both, which the low 6 bits' index leaves out.
 The codes also name three error tails

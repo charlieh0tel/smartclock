@@ -99,5 +99,8 @@ uint8_t uptime_interval_passed(uint32_t* start, uint32_t now, uint32_t* last,
     *start = 0;
     return 1;
   }
-  return now - *start > limit && now - *last > limit;
+  if (now - *start > limit && now - *last > limit) {
+    return 1;
+  }
+  return 0;
 }

@@ -100,5 +100,8 @@ uint32_t uptime_interval_passed(uint32_t* last, uint32_t uptime,
     *last = 0;
     return 1;
   }
-  return uptime - *last > seconds && uptime - *start > seconds;
+  if (uptime - *last > seconds && uptime - *start > seconds) {
+    return 1;
+  }
+  return 0;
 }

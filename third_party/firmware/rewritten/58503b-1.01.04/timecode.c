@@ -161,6 +161,8 @@ void timecode_update(char* request, char length) {
       length = timecode_finish(block->message);
       break;
     }
+    case TIMECODE_LENGTH_KEPT:
+      break;
     case TIMECODE_T2_TEST:
     case TIMECODE_T2: {
       clock_long date = {.bits = get_clock_date()};
@@ -187,8 +189,6 @@ void timecode_update(char* request, char length) {
       length = timecode_finish(block->message);
       break;
     }
-    case TIMECODE_LENGTH_KEPT:
-      break;
     default:
       libc_copy(block->message, TIMECODE_EMPTY);
       length = sizeof TIMECODE_EMPTY - 1;

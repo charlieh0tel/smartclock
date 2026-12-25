@@ -376,7 +376,7 @@ void diag_pll_rep(void) {
          (uint32_t)pll.efc_history.stop_ptr);
   printf("max loop time = %d\r\n", float_to_integer(max_loop_time));
   get_ffom(&ffom);
-  printf("ffom = %1d\r\n", (uint32_t)ffom);
+  printf("ffom = %1d\r\n", (uint8_t)ffom);
   printf("tfom = %.1e secs\r\n", float_to_double(pll.tfom));
 }
 
@@ -402,8 +402,11 @@ void diag_puck(void) {
          float_to_double(scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe),
          float_to_double(scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe),
          float_to_double(scpi_value_DIAGnostic_ROSCillator_EFControl_DADC));
-  printf(puck_alive != 0 ? "puck communication is alive\r\n"
-                         : "puck communication is not alive\r\n");
+  if (puck_alive != 0) {
+    printf("puck communication is alive\r\n");
+  } else {
+    printf("puck communication is not alive\r\n");
+  }
   printf("puck warm= %d\r\n", (uint32_t)puck_warm());
 }
 

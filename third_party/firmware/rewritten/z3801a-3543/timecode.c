@@ -19,14 +19,27 @@ static const uint32_t TIMECODE_DELAY = 0x28f5;
  * format is kept and tcode_pending set once drtb_release_for_timecode
  * frees the port; its result, 0 for a request refused (0x139f6). */
 char tcode_request(timecode_format format) {
-  if (tcode_pending != 0 || format > TIMECODE_T2) {
-    return 0;
-  }
-  tcode_format = format;
-  char released = drtb_release_for_timecode();
+  char released = 1;
 
+  if (tcode_pending == 0) {
+    switch (format) {
+      case TIMECODE_T1:
+      case TIMECODE_T2_TEST:
+      case TIMECODE_T2:
+        tcode_format = format;
+        break;
+      default:
+        released = 0;
+        break;
+    }
+  } else {
+    released = 0;
+  }
   if (released != 0) {
-    tcode_pending = 1;
+    released = drtb_release_for_timecode();
+    if (released != 0) {
+      tcode_pending = 1;
+    }
   }
   return released;
 }

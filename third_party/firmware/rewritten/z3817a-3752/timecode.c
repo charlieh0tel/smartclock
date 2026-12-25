@@ -67,15 +67,31 @@ void timecode_init(void) {
  * set once the port is free; its result, 0 for a request refused.  The
  * Z3815A's takes T1 to FL2 and frees DUART channel B for sci_port 0. */
 char tcode_request(timecode_format format, char sci_port) {
-  if (tcode_pending != 0 || (uint8_t)format > TIMECODE_FL3) {
-    return 0;
-  }
-  tcode_format = format;
-  const char released = sci_release_for_timecode();
+  char released = 1;
 
-  tcode_send = sci_send_async;
+  if (tcode_pending == 0) {
+    switch (format) {
+      case TIMECODE_T1:
+      case TIMECODE_T2_TEST:
+      case TIMECODE_T2:
+      case TIMECODE_FL1:
+      case TIMECODE_FL2:
+      case TIMECODE_FL3:
+        tcode_format = format;
+        break;
+      default:
+        released = 0;
+        break;
+    }
+  } else {
+    released = 0;
+  }
   if (released != 0) {
-    tcode_pending = 1;
+    released = sci_release_for_timecode();
+    tcode_send = sci_send_async;
+    if (released != 0) {
+      tcode_pending = 1;
+    }
   }
   return released;
 }

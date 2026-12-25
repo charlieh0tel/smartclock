@@ -9,8 +9,9 @@
  * 58503A 3704's signals its front panel (0x516de). */
 void pps_sync_pulse(void) {
   uint32_t time = get_clock_time();
+  uint32_t seconds = gps_seconds(get_clock_date(), time);
 
-  if ((gps_seconds(get_clock_date(), time) & 1) != 0 && pll.loop_running != 0) {
+  if ((seconds & 1) != 0 && pll.loop_running != 0) {
     fpga_set_bit(FPGA_BIT_SECONDS_PHASE, 1);
     fpga_set_bit(FPGA_BIT_SECONDS_PHASE, 0);
   }

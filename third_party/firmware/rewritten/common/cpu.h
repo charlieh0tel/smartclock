@@ -221,7 +221,7 @@ static const uint16_t CPU_VECTOR_OFFSET_MASK = 0x0fff;
  * offset. */
 static const uint16_t CPU_VECTOR_OFFSET_FIRST_NAMED = 2 * 4;
 
-static const uint16_t CPU_VECTOR_OFFSET_LAST_NAMED = 0xe8;
+static const uint32_t CPU_VECTOR_OFFSET_LAST_NAMED = 0xe8;
 
 /* The status register's low byte, the condition code register. */
 static const uint16_t CPU_SR_CCR_MASK = 0x00ff;

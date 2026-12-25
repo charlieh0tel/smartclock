@@ -153,16 +153,15 @@ uint32_t klok_task_create(uint32_t priority) {
   if (status == 0) {
     psos_set_time(lifetime.date, 0, 0);
     klok_entries = NULL;
-    klok_free = klok_pool;
-    for (klok_entry* entry = klok_pool; entry < &klok_pool[KLOK_POOL_SIZE];
-         entry++) {
-      entry->period_date = 0;
-      entry->date = 0;
-      entry->period_time = 0;
-      entry->time = 0;
+    klok_entry* entry = klok_free = klok_pool;
+
+    while (entry < &klok_pool[KLOK_POOL_SIZE]) {
+      entry->time = entry->period_time = entry->date = entry->period_date = 0;
       entry->next = entry + 1;
+      entry++;
     }
-    klok_pool[KLOK_POOL_SIZE - 1].next = NULL;
+    entry--;
+    entry->next = NULL;
   }
   if (status == 0) {
     status = psos_create("klok", 0, priority, SUPERVISOR_STACK, USER_STACK,

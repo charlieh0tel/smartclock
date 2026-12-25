@@ -92,7 +92,7 @@ void spoo_task(void) {
       spoo_message.function(spoo_message.arguments[0],
                             spoo_message.arguments[1],
                             spoo_message.arguments[2]);
-    } else if (spoo_receive_error == PSOS_ERROR_TIMEOUT) {
+    } else if ((spoo_receive_error & CPU_BYTE_MASK) == PSOS_ERROR_TIMEOUT) {
       deferred_flush();
     }
   }

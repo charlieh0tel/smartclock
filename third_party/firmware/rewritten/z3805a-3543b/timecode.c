@@ -35,14 +35,27 @@ static void es_digit_pair(char* text, uint8_t index, uint32_t value) {
  * format is kept and tcode_pending set once drtb_release_for_timecode
  * frees the port; its result, 0 for a request refused (0x139f6). */
 char tcode_request(timecode_format format) {
-  if (tcode_pending != 0 || format > TIMECODE_T2) {
-    return 0;
-  }
-  tcode_format = format;
-  char released = drtb_release_for_timecode();
+  char released = 1;
 
+  if (tcode_pending == 0) {
+    switch (format) {
+      case TIMECODE_T1:
+      case TIMECODE_T2_TEST:
+      case TIMECODE_T2:
+        tcode_format = format;
+        break;
+      default:
+        released = 0;
+        break;
+    }
+  } else {
+    released = 0;
+  }
   if (released != 0) {
-    tcode_pending = 1;
+    released = drtb_release_for_timecode();
+    if (released != 0) {
+      tcode_pending = 1;
+    }
   }
   return released;
 }
@@ -94,9 +107,9 @@ void es_build(uint32_t date, uint32_t time) {
             (uint32_t)summary);
     es_length = ES_ASCII_LENGTH;
   } else {
+    es_digit_pair(es_message, 0, (int32_t)clock_date.date.year % ES_HUNDRED);
     const uint32_t hundreds = (uint32_t)day / ES_HUNDRED;
 
-    es_digit_pair(es_message, 0, (int32_t)clock_date.date.year % ES_HUNDRED);
     es_message[2] = hundreds;
     es_digit_pair(es_message, 3, day - hundreds * ES_HUNDRED);
     es_digit_pair(es_message, 5, clock_time.time.hour);

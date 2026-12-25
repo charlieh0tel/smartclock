@@ -106,8 +106,7 @@ int32_t drtb_puts(char* text) {
   duartb.transmit_count = end - text;
   sr = cpu_interrupts_raise(CPU_IPL_6);
   if (!duartb.reconfiguring) {
-    duart_shadow.imr |= IMR_TXRDYB;
-    duart.isr_imr = duart_shadow.imr;
+    duartb_transmit_interrupt_on(&duart_shadow);
   }
   cpu_sr_write(sr);
   if (psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
@@ -205,8 +204,7 @@ void drtb_send_async(char* block, uint8_t count) {
     duartb.async_next = block;
     duartb.async_count = count;
     duartb.async_pending = 1;
-    duart_shadow.imr |= IMR_TXRDYB;
-    duart.isr_imr = duart_shadow.imr;
+    duartb_transmit_interrupt_on(&duart_shadow);
   }
 }
 
@@ -239,13 +237,16 @@ bool drtb_try_lock_write(void) {
 uint8_t drtb_release_for_timecode(void) {
   /* The kernel's I/O device B, minor 1, for the close. */
   static const uint32_t DEVICE_B_MINOR_1 = 0x001;
+  uint8_t released;
 
   if ((duartb.flow & DUART_FLOW_XOFF_RECEIVED) == 0 && !drtb_try_lock_write()) {
     duartb.async_allowed = 1;
     psos_io_close(DEVICE_B_MINOR_1);
-    return 1;
+    released = 1;
+  } else {
+    released = 0;
   }
-  return 0;
+  return released;
 }
 
 /* Takes each byte channel B received into its ring for the read
@@ -273,23 +274,20 @@ void duartb_isr(void) {
         duartb.flow &= ~DUART_FLOW_XOFF_RECEIVED;
       }
       if (!duartb.reconfiguring) {
-        duart_shadow.imr |= IMR_TXRDYB;
-        duart.isr_imr = duart_shadow.imr;
+        duartb_transmit_interrupt_on(&duart_shadow);
       }
     } else if (character == DUART_XON) {
       if (duartb.xon_xoff) {
         duartb.flow &= ~DUART_FLOW_XOFF_RECEIVED;
         if (!duartb.reconfiguring) {
-          duart_shadow.imr |= IMR_TXRDYB;
-          duart.isr_imr = duart_shadow.imr;
+          duartb_transmit_interrupt_on(&duart_shadow);
         }
       }
     } else if (character == DUART_XOFF) {
       if (duartb.xon_xoff) {
         duartb.flow |= DUART_FLOW_XOFF_RECEIVED;
         if (!duartb.async_allowed) {
-          duart_shadow.imr &= ~IMR_TXRDYB;
-          duart.isr_imr = duart_shadow.imr;
+          duartb_transmit_interrupt_off(&duart_shadow);
         }
       }
     } else if (duartb.read_token.task != 0) {
@@ -331,14 +329,16 @@ void duartb_transmit_interrupt(void) {
   if (duartb.async_count != 0) {
     duart.b.rb_tb = *duartb.async_next++;
     duartb.async_count--;
-  } else if (duartb.transmit_count != 0 &&
-             (duartb.flow & DUART_FLOW_XOFF_RECEIVED) == 0) {
-    duart.b.rb_tb = *duartb.transmit_next++;
-    duartb.transmit_count--;
+  } else if (duartb.transmit_count != 0) {
+    if ((duartb.flow & DUART_FLOW_XOFF_RECEIVED) != 0) {
+      duartb_transmit_interrupt_off(&duart_shadow);
+    } else {
+      duart.b.rb_tb = *duartb.transmit_next++;
+      duartb.transmit_count--;
+    }
   } else {
-    duart_shadow.imr &= ~IMR_TXRDYB;
-    duart.isr_imr = duart_shadow.imr;
-    if (duartb.transmit_count == 0 && duartb.write_token.task != 0 &&
+    duartb_transmit_interrupt_off(&duart_shadow);
+    if (duartb.write_token.task != 0 &&
         psos_signal_v(duartb.write_token.task, SIG_SOQ) != 0) {
       fatal_error("DUARTB isr signaling SIG_SOQ");
     }

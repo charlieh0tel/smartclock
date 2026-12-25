@@ -100,9 +100,9 @@ void es_build(uint32_t date, uint32_t time) {
             (uint32_t)summary);
     es_length = ES_ASCII_LENGTH;
   } else {
+    es_digit_pair(es_message, 0, (int32_t)clock_date.date.year % ES_HUNDRED);
     const uint32_t hundreds = (uint32_t)day / ES_HUNDRED;
 
-    es_digit_pair(es_message, 0, (int32_t)clock_date.date.year % ES_HUNDRED);
     es_message[2] = hundreds;
     es_digit_pair(es_message, 3, day - hundreds * ES_HUNDRED);
     es_digit_pair(es_message, 5, clock_time.time.hour);
@@ -260,6 +260,8 @@ void timecode_update(char* param_1, char param_2) {
       length = timecode_finish(request->text);
       break;
     }
+    case TIMECODE_LENGTH_KEPT:
+      break;
     case TIMECODE_T2_TEST:
     case TIMECODE_T2: {
       clock_long date = {.bits = get_clock_date()};
@@ -286,8 +288,6 @@ void timecode_update(char* param_1, char param_2) {
       length = timecode_finish(request->text);
       break;
     }
-    case TIMECODE_LENGTH_KEPT:
-      break;
     default:
       libc_copy(request->text, "\r\n");
       length = sizeof "\r\n" - 1;

@@ -95,9 +95,9 @@ static int32_t duart_gp_port_select(char selection) {
   /* The GP port's bits 2 to 4, the selection. */
   static const uint8_t GP_SELECT_SHIFT = 2;
   static const uint8_t GP_SELECT_MASK = 0x1c;
-  static const uint8_t GP_SELECT_MAX = 6;
+  static const uint8_t GP_SELECTIONS = 7;
 
-  if (selection > GP_SELECT_MAX) {
+  if (selection >= GP_SELECTIONS) {
     selection = 0;
   }
   gpt.portgp &= ~GP_SELECT_MASK;
@@ -122,6 +122,18 @@ static uint8_t duart_b_putc_polled(uint8_t c) {
 
 /* What duarta.c and duartb.c share, from what was duart.c, which the
  * exported C includes before them. */
+
+/* Turns channel B's transmit interrupt off, or on, by its shadow, the
+ * primary's or the installer's. */
+static void duartb_transmit_interrupt_off(duart_shadow_registers* shadow) {
+  shadow->imr &= ~IMR_TXRDYB;
+  duart.isr_imr = shadow->imr;
+}
+
+static void duartb_transmit_interrupt_on(duart_shadow_registers* shadow) {
+  shadow->imr |= IMR_TXRDYB;
+  duart.isr_imr = shadow->imr;
+}
 
 /* A loopback test's channel: its registers and mode shadow, its
  * interrupts, the flag that keeps its driver off the transmitter, the

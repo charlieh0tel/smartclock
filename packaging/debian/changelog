@@ -1,3 +1,35 @@
+smartclockmon (1.11.5-1) unstable; urgency=low
+
+  * smartclockd warns, in red, when a receiver has been held in holdover
+    for ten minutes in a way it will not leave by itself, as one
+    restarted at a bad moment can be: waiting for no reason, waiting for
+    a hardware fault it does not report, or with its 1 PPS too far from
+    GPS to be corrected.  The web view, the kiosk, smartclock-cli
+    diagnose and the exporter's new smartclock_warning show it, with
+    what ends it; nothing is sent to the receiver.  It showed as an
+    ordinary amber "waiting", and diagnose said "nothing; not waiting".
+  * smartclock-cli restore-settings puts back every setting on the
+    Z3801A, Z3805A, Z3815A and Z3816A.  It put back only the position
+    and the survey at power-up, and reported the rest as left.
+  * smartclock-cli restore-settings starts a survey before setting the
+    position of a receiver that holds another one, which most models
+    refuse with -200 otherwise.
+  * The stability curve leaves out the start after a holdover by each
+    model's own limit: 500 s on the Z3801A and Z3817A, and 250 s on the
+    Z3815A and Z3816A, where it used 350 s.
+  * The web view's border and pills also show, after a cold start, a
+    clock not set, an oven warming up and no position hold.
+  * smartclock-cli read-registers reads the right address when a read is
+    retried after an error.  An address of digits alone, such as
+    0x200019, was then taken for a decimal one, and what that held was
+    printed.
+  * smartclock-cli flash reports a new firmware's -315, configuration
+    memory lost, at its first start as a note.  It ended as a failure,
+    though the image was in and running.
+  * The logs stay at schema 14.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Fri, 25 Dec 2026 08:03:33 -0800
+
 smartclockmon (1.11.4-1) unstable; urgency=low
 
   * smartclock-cli clear-alarm prints what latched the receiver's alarm

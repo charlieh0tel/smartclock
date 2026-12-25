@@ -22,7 +22,9 @@ int32_t adc_read(adc_channel channel) {
 
 /* A channel's reading times a scale, of its low byte. */
 static float adc_scaled(adc_channel channel, float scale) {
-  return float_multiply(unsigned_to_float((uint8_t)adc_read(channel)), scale);
+  const uint8_t reading = adc_read(channel);
+
+  return float_multiply(unsigned_to_float(reading), scale);
 }
 
 /* A channel's reading times a scale, corrected by the 5 V supply's
@@ -30,9 +32,8 @@ static float adc_scaled(adc_channel channel, float scale) {
 static float adc_against_5v(adc_channel channel, float scale, float scale_5v) {
   uint8_t reading = adc_read(channel);
   uint8_t reading_5v = adc_read(ADC_5V);
-  float value = float_multiply(unsigned_to_float(reading), scale);
 
-  return float_add(value,
+  return float_add(float_multiply(unsigned_to_float(reading), scale),
                    float_multiply(unsigned_to_float(reading_5v), scale_5v));
 }
 
@@ -85,8 +86,11 @@ float read_adc_m15v(void) {
 static float adc_current(void) {
   static const float CURRENT_FULL_SCALE = 250.0f;
   static const float FULL_SCALE = 255.0f;
+  const uint8_t reading = adc_read(ADC_CURRENT);
 
-  return float_divide(adc_scaled(ADC_CURRENT, CURRENT_FULL_SCALE), FULL_SCALE);
+  return float_divide(
+      float_multiply(unsigned_to_float(reading), CURRENT_FULL_SCALE),
+      FULL_SCALE);
 }
 
 /* :DIAG:ROSC:CURR?'s reading, channel 3's current (0x1f18e). */

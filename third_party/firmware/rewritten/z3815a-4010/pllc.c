@@ -386,14 +386,22 @@ void ptest_mode_done(void) {
  * else to its end, its seconds rounded up from a quarter hour; 0 off or
  * armed (0x4a2a0). */
 uint16_t ptest_duration_hours(void) {
-  if (ptest.state == PTEST_STATE_OFF || ptest.state == PTEST_STATE_ARMED) {
-    return 0;
-  }
-  const uint32_t end =
-      ptest.state == PTEST_STATE_RUNNING ? get_uptime() : ptest.end_uptime;
+  uint16_t hours;
 
-  return (uint16_t)((end - ptest.start_uptime + PLLC_PTEST_HOUR_ROUNDING) /
-                    (uint32_t)CLOCK_SECONDS_PER_HOUR);
+  if (ptest.state == PTEST_STATE_OFF || ptest.state == PTEST_STATE_ARMED) {
+    hours = 0;
+  } else {
+    uint32_t end;
+
+    if (ptest.state == PTEST_STATE_RUNNING) {
+      end = get_uptime();
+    } else {
+      end = ptest.end_uptime;
+    }
+    hours = (end - ptest.start_uptime + PLLC_PTEST_HOUR_ROUNDING) /
+            (uint32_t)CLOCK_SECONDS_PER_HOUR;
+  }
+  return hours;
 }
 
 /* :PTESt:STATe?'s second value, the passes in a row (0x4a2e8). */
@@ -425,12 +433,11 @@ int32_t ptest_efc_average(void) {
  * format the image's own text, whose address the entry keeps
  * (0x4a37e). */
 void ptest_log_unavailable(void) {
-  const int32_t average = ptest_efc_average();
-
-  log_write(scpi_value_DIAGnostic_ROSCillator_PTESt_TYPE == PTEST_TYPE_PREDICTED
-                ? ptest_log_predicted_unavailable
-                : ptest_log_measured_unavailable,
-            average);
+  if (scpi_value_DIAGnostic_ROSCillator_PTESt_TYPE == PTEST_TYPE_PREDICTED) {
+    log_write(ptest_log_predicted_unavailable, ptest_efc_average());
+  } else {
+    log_write(ptest_log_measured_unavailable, ptest_efc_average());
+  }
 }
 
 /* Logs a running test's entry: the uncertainty in ns, rounded, the
@@ -663,7 +670,10 @@ void pll_scpi_receive(void) {
       return;
     }
   } else {
-    if ((uint8_t)psos_request_x(pllc_exchange, &request, 1, 0) != 0) {
+    const uint32_t error =
+        (uint8_t)psos_request_x(pllc_exchange, &request, 1, 0);
+
+    if (error != 0) {
       return;
     }
     get_setup_vars(&request);

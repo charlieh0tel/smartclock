@@ -18,15 +18,20 @@ int32_t adc_read(adc_channel channel) {
   static const uint16_t REPLY_SHIFT = 2;
   static const uint8_t CHANNELS = 7;
   static const uint8_t ODD_INPUT = 4;
-  uint8_t input = (channel & CHANNELS) >> 1;
+  uint8_t input = channel & CHANNELS;
+  qspi_buffers buffers;
+  uint16_t command;
+  uint16_t reply;
 
-  if (channel & 1) {
+  if ((input & 1) == 0) {
+    input >>= 1;
+  } else {
+    input >>= 1;
     input |= ODD_INPUT;
   }
-  uint16_t command = (uint16_t)(input << INPUT_SHIFT) | COMMAND;
-  uint16_t reply;
-  qspi_buffers buffers = {&command, &reply};
-
+  command = input << INPUT_SHIFT | COMMAND;
+  buffers.transmit = &command;
+  buffers.receive = &reply;
   qspi_read(QSPI_ADC, &buffers, 1);
   return reply >> REPLY_SHIFT;
 }

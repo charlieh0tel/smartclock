@@ -244,10 +244,10 @@ uint8_t oscillator_type_most(void) { return 1; }
 /* oscillator_type's entry of efc_oscillators, the first past
  * oscillator_type_most; a negative type indexes before the table, as the
  * image does. */
-static const efc_oscillator_entry* records_oscillator_entry(void) {
-  return &efc_oscillators[(int8_t)oscillator_type > oscillator_type_most()
-                              ? 0
-                              : (int8_t)oscillator_type];
+static int32_t records_oscillator_entry(void) {
+  return (int8_t)oscillator_type > oscillator_type_most()
+             ? 0
+             : (int8_t)oscillator_type;
 }
 
 /* The EFC calibration's defaults by the oscillator type: :ASLOPe its
@@ -255,7 +255,7 @@ static const efc_oscillator_entry* records_oscillator_entry(void) {
  * by the switch word's bit 12. */
 void efc_calibration_defaults(void) {
   scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe =
-      records_oscillator_entry()->efc_a;
+      efc_oscillators[records_oscillator_entry()].efc_a;
   scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe = 0.0f;
   scpi_value_DIAGnostic_ROSCillator_EFControl_DADC = RECORDS_EFC_DAC_PER_ADC;
 }
@@ -263,10 +263,10 @@ void efc_calibration_defaults(void) {
 /* :ASLOPe's limits by the oscillator type, its entry's, and :BSLOPe's 0
  * (0x40c9e). */
 void efc_calibration_limits(void) {
-  const efc_oscillator_entry* entry = records_oscillator_entry();
+  const int32_t entry = records_oscillator_entry();
 
-  efc_a_minimum = entry->efc_a_minimum;
-  efc_a_maximum = entry->efc_a_maximum;
+  efc_a_minimum = efc_oscillators[entry].efc_a_minimum;
+  efc_a_maximum = efc_oscillators[entry].efc_a_maximum;
   efc_b_minimum = 0.0f;
   efc_b_maximum = 0.0f;
 }
@@ -282,11 +282,11 @@ uint32_t record_float_or_default(uint32_t value, uint32_t fallback) {
 /* oscillator_type from the calibration block, 0 for a bad block or an
  * erased byte, and 0 past oscillator_type_most (0x40c66). */
 void oscillator_type_read(uint8_t block_bad) {
-  if (block_bad == 0 &&
-      RECORDS_CALIBRATION_BLOCK->oscillator != RECORDS_ERASED_BYTE) {
-    oscillator_type = RECORDS_CALIBRATION_BLOCK->oscillator;
-  } else {
+  if (block_bad != 0 ||
+      RECORDS_CALIBRATION_BLOCK->oscillator == RECORDS_ERASED_BYTE) {
     oscillator_type = 0;
+  } else {
+    oscillator_type = RECORDS_CALIBRATION_BLOCK->oscillator;
   }
   if ((int8_t)oscillator_type > oscillator_type_most()) {
     oscillator_type = 0;
@@ -341,14 +341,18 @@ bool save_calibration_block(void) {
   block.tc_coefficient_second = tc_coefficient_second;
   block.field_0a = (int16_t)pps_cable_delay_offset;
   block.efc_dac_per_adc = scpi_value_DIAGnostic_ROSCillator_EFControl_DADC;
-  block.efc_a = efc_calibration_given != 0
-                    ? scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe
-                    : 0.0f;
+  if (efc_calibration_given != 0) {
+    block.efc_a = scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe;
+  } else {
+    block.efc_a = 0.0f;
+  }
   block.efc_b = scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe;
   block.oscillator = oscillator_type;
   block.checksum = record_checksum(&block, sizeof block);
-  if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0 ||
-      eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+  if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
+    return true;
+  }
+  if (eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
                    sizeof block)) {
     return true;
   }
@@ -375,8 +379,11 @@ bool save_parameter_record(void) {
   record.sci_xon_xoff = sci_settings.xon_xoff;
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  return eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                      sizeof record);
+  if (eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                   sizeof record)) {
+    return true;
+  }
+  return false;
 }
 
 /* Reads the SCI's settings from the parameter record's SCI fields; else

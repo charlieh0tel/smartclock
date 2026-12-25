@@ -158,7 +158,7 @@ uint8_t duartb_receive_ready(void) {
  * errors reported while debugging and cleared. */
 char duartb_getc(uint8_t* overrun) {
   if (overrun != NULL) {
-    *overrun = (duartb_receive_errors & SR_OVERRUN) != 0;
+    *overrun = (duartb_receive_errors & SR_OVERRUN) != 0 ? 1 : 0;
   }
   if (duartb_receive_errors != 0) {
     task_debug_message("DRTB receiver error\r\n");

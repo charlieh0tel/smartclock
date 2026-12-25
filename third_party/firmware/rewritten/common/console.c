@@ -199,29 +199,31 @@ void diag_sync_imm(void) { sync_request(COUNTER_SYNC_FULL, 1); }
 /* The word get_time: the clock's date and time, whether it is not set
  * and whether it is valid. */
 void diag_get_time(void) {
-  uint32_t date;
+  clock_long date;
   time_of_day time;
-  const bool not_set = get_date_time(&date, &time);
-  const uint8_t clock_set = time_valid();
+  const bool not_set = get_date_time(&date.bits, &time);
 
   printf("%02d/%02d/%04d\t%02d:%02d:%02d, %1d, valid: %1d\r\n",
-         (uint32_t)clock_middle(date), (uint32_t)clock_low(date),
-         (uint32_t)clock_year(date), (uint32_t)time.hour, (uint32_t)time.minute,
-         (uint32_t)time.second, (uint32_t)not_set, (uint32_t)clock_set);
+         (uint32_t)date.date.month, (uint32_t)date.date.day,
+         (uint32_t)date.date.year, (uint32_t)time.hour, (uint32_t)time.minute,
+         (uint32_t)time.second, (uint32_t)not_set, (uint32_t)time_valid());
 }
 
 /* The word set_time: sets the clock's date and time, printing
  * set_timedate's error. */
 void diag_set_time(uint32_t year, uint32_t month, uint32_t day, uint32_t hour,
                    uint32_t minute, uint32_t second) {
+  clock_long date;
   /* The image leaves the time's reserved byte as its frame holds it. */
-  time_of_day time;
+  clock_long time;
 
-  time.hour = hour;
-  time.minute = minute;
-  time.second = second;
-  const uint8_t error =
-      set_timedate(clock_pack(year, month, day), clock_time_bits(time));
+  date.date.year = year;
+  date.date.month = month;
+  date.date.day = day;
+  time.time.hour = hour;
+  time.time.minute = minute;
+  time.time.second = second;
+  const uint8_t error = set_timedate(date.bits, time.bits);
   if (error != 0) {
     printf("set_timedate error: %2X\r\n", (uint32_t)error);
   }

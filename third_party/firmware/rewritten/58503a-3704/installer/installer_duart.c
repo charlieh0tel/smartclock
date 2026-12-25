@@ -8,10 +8,13 @@
  * as duart_output_bits does (installer::0x1039b4). */
 void installer_duart_output_bits(board_led reset, board_led set) {
   const uint16_t sr = installer_enter_supervisor_mode();
+  uint8_t bits;
 
-  installer_duart_shadow.output_reset |= reset & DUART_OP_BITS;
+  bits = reset & DUART_OP_BITS;
+  installer_duart_shadow.output_reset |= bits;
   duart.stop_ropbc = installer_duart_shadow.output_reset & DUART_OP_BITS;
-  installer_duart_shadow.output_reset &= ~(set & DUART_OP_BITS);
+  bits = set & DUART_OP_BITS;
+  installer_duart_shadow.output_reset &= ~bits;
   duart.start_sopbc = ~installer_duart_shadow.output_reset & DUART_OP_BITS;
   installer_set_interrupt_mask(sr);
 }

@@ -23,12 +23,12 @@ int32_t gp_port_select(char selection) {
 static void duart_output_bit_set(uint8_t bit, char on) {
   uint16_t sr = set_interrupt_mask(CPU_IPL_6_UNSHIFTED);
 
-  if (!on) {
-    duart_shadow.output_reset &= ~bit;
-    duart.start_sopbc = bit;
-  } else {
+  if (on) {
     duart_shadow.output_reset |= bit;
     duart.stop_ropbc = bit;
+  } else {
+    duart_shadow.output_reset &= ~bit;
+    duart.start_sopbc = bit;
   }
   set_interrupt_mask(sr);
 }
@@ -53,10 +53,13 @@ void duart_op1_set(char on) {
  * as duart_output_bit_set does (0x1e126). */
 void duart_output_bits(board_led reset, board_led set) {
   uint16_t sr = set_interrupt_mask(CPU_IPL_6_UNSHIFTED);
+  uint8_t bits;
 
-  duart_shadow.output_reset |= reset & DUART_OP_BITS;
+  bits = reset & DUART_OP_BITS;
+  duart_shadow.output_reset |= bits;
   duart.stop_ropbc = duart_shadow.output_reset & DUART_OP_BITS;
-  duart_shadow.output_reset &= ~(set & DUART_OP_BITS);
+  bits = set & DUART_OP_BITS;
+  duart_shadow.output_reset &= ~bits;
   duart.start_sopbc = ~duart_shadow.output_reset & DUART_OP_BITS;
   set_interrupt_mask(sr);
 }

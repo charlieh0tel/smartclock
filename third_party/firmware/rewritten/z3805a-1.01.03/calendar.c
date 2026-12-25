@@ -19,22 +19,29 @@ enum {
 };
 
 /* nv_settings.time_zone, hours and minutes, as a change to a date and time,
- * and whether it is negative: div's quotient and remainder of its minutes,
- * each made positive, with either's sign the change's. */
-static bool clock_time_zone_change(packed_datetime* change) {
-  uint64_t hours_minutes =
-      div(nv_settings.time_zone[0] * CLOCK_MINUTES_PER_HOUR +
-              nv_settings.time_zone[1],
-          CLOCK_MINUTES_PER_HOUR);
-  int32_t hours = hours_minutes >> 32;
-  int32_t minutes = hours_minutes;
-  bool negative = hours < 0 || minutes < 0;
+ * and -1 when it is negative, else 0: div's quotient and remainder of its
+ * minutes, each made positive, with either's sign the change's. */
+static int8_t clock_time_zone_change(clock_datetime* change) {
+  clock_long shift = {.bits = 0};
+  const uint64_t split = div(nv_settings.time_zone[0] * CLOCK_MINUTES_PER_HOUR +
+                                 nv_settings.time_zone[1],
+                             CLOCK_MINUTES_PER_HOUR);
+  int8_t sign = 0;
 
-  change->time = (time_of_day){
-      .hour = hours < 0 ? -hours : hours,
-      .minute = minutes < 0 ? -minutes : minutes,
-  };
-  return negative;
+  if (clock_quotient(split) < 0) {
+    sign = -1;
+    shift.time.hour = -clock_quotient(split);
+  } else {
+    shift.time.hour = clock_quotient(split);
+  }
+  if (clock_remainder(split) < 0) {
+    sign = -1;
+    shift.time.minute = -clock_remainder(split);
+  } else {
+    shift.time.minute = clock_remainder(split);
+  }
+  change->bits.time = shift.bits;
+  return sign;
 }
 
 /* A day count as a date, none before 1901-01-01 (0x10e98).  The year is
@@ -45,31 +52,34 @@ static bool clock_time_zone_change(packed_datetime* change) {
 uint32_t days_to_date(uint32_t days) {
   /* The Modified Julian Day of 1900-12-31; days_to_date counts its
    * years from it and makes no date before 1901-01-01. */
-  static const uint16_t MJD_1900_12_31 = 15384;
-  static const uint16_t DAYS_PER_4_YEARS = 4 * 365 + 1;
+  static const uint32_t MJD_1900_12_31 = 15384;
+  static const uint16_t YEAR_1901 = 1901;
+  static const uint32_t DAYS_PER_4_YEARS = 4 * 365 + 1;
   static const uint8_t LAST_DAY_OF_DECEMBER = 31;
+  uint8_t month;
+  uint32_t left = days > MJD_1900_12_31 + 1 ? days : MJD_1900_12_31 + 1;
+  uint16_t year;
+  uint8_t day;
 
-  if (days <= MJD_1900_12_31 + 1) {
-    days = MJD_1900_12_31 + 1;
+  left -= MJD_1900_12_31;
+  year = left * CLOCK_YEARS_PER_LEAP / DAYS_PER_4_YEARS;
+  left -= year * CLOCK_DAYS_PER_YEAR + year / CLOCK_YEARS_PER_LEAP;
+  year += YEAR_1901;
+  if (left == 0) {
+    year--;
+    month = CLOCK_DECEMBER;
+    day = LAST_DAY_OF_DECEMBER;
+  } else {
+    month = 1;
+    if (is_leap_year(year)) {
+      calendar_find_month(days_before_month_leap, &month, left);
+      day = left - (uint16_t)days_before_month_leap[month - 1];
+    } else {
+      calendar_find_month(days_before_month, &month, left);
+      day = left - (uint16_t)days_before_month[month - 1];
+    }
   }
-  uint32_t since = days - MJD_1900_12_31;
-  uint16_t years = since * CLOCK_YEARS_PER_LEAP / DAYS_PER_4_YEARS;
-  uint32_t day = since - (years / CLOCK_YEARS_PER_LEAP +
-                          (uint32_t)years * CLOCK_DAYS_PER_YEAR);
-
-  if (day == 0) {
-    return clock_pack(years + CLOCK_YEAR_1900, CLOCK_DECEMBER,
-                      LAST_DAY_OF_DECEMBER);
-  }
-  uint16_t year = years + CLOCK_YEAR_1900 + 1;
-  bool leap = is_leap_year(year);
-  uint8_t month = 1;
-
-  while (month < CLOCK_MONTHS_PER_YEAR &&
-         clock_days_before_month(month + 1, leap) < day) {
-    month++;
-  }
-  return clock_pack(year, month, day - clock_days_before_month(month, leap));
+  return clock_pack(year, month, day);
 }
 
 /* Takes the GPS-UTC offset from a GPS date and time, as 0 while
@@ -77,17 +87,22 @@ uint32_t days_to_date(uint32_t days) {
  * the offset's validity the right way round (0x11630), where the
  * Z3805A's uses it only while not valid. */
 void gps_to_utc(uint32_t* date, time_of_day* time) {
-  packed_datetime value = {.time = *time, .date = *date};
-  packed_datetime change = {.date = 0};
+  packed_datetime value;
+  clock_datetime change;
   int16_t offset;
 
+  value.date = *date;
+  value.time = *time;
+  change.bits.date = 0;
   if (!get_gps_utc_offset(&offset)) {
     offset = 0;
   }
-  if (clock_offset_change(offset, &change)) {
-    datetime_subtract(&change, &value);
+  if (offset > 0) {
+    change.bits.time = seconds_to_hms(offset);
+    datetime_subtract(&change.fields, &value);
   } else {
-    datetime_add(&change, &value);
+    change.bits.time = seconds_to_hms(-offset);
+    datetime_add(&change.fields, &value);
   }
   *date = value.date;
   *time = value.time;
@@ -99,13 +114,14 @@ void gps_seconds_to_date_time(uint32_t seconds, uint32_t* date,
                               uint32_t* time) {
   /* The Modified Julian Day of the GPS epoch, 1980-01-06. */
   static const uint32_t MJD_GPS_EPOCH = 44244;
-  uint32_t minutes = seconds / CLOCK_SECONDS_PER_MINUTE;
-  uint32_t hours = minutes / CLOCK_MINUTES_PER_HOUR;
 
-  *time =
-      clock_pack(hours % CLOCK_HOURS_PER_DAY, minutes % CLOCK_MINUTES_PER_HOUR,
-                 seconds % CLOCK_SECONDS_PER_MINUTE);
-  *date = days_to_date(hours / CLOCK_HOURS_PER_DAY + MJD_GPS_EPOCH);
+  *time = seconds % CLOCK_SECONDS_PER_MINUTE;
+  seconds /= CLOCK_SECONDS_PER_MINUTE;
+  *time += seconds % CLOCK_MINUTES_PER_HOUR << CLOCK_FIELD_BITS;
+  seconds /= CLOCK_MINUTES_PER_HOUR;
+  *time += seconds % CLOCK_HOURS_PER_DAY << CLOCK_HIGH_SHIFT;
+  seconds /= CLOCK_HOURS_PER_DAY;
+  *date = days_to_date(seconds + MJD_GPS_EPOCH);
 }
 
 /* Whether a date is the first or the last day of a quarter: a leap
@@ -153,13 +169,16 @@ uint8_t date_starts_quarter(uint32_t date) {
 
 /* Applies nv_settings.time_zone to a UTC date and time (0x11846). */
 void utc_to_local(uint32_t* date, time_of_day* time) {
-  packed_datetime value = {.time = *time, .date = *date};
-  packed_datetime change = {.date = 0};
+  packed_datetime value;
+  clock_datetime change;
 
-  if (clock_time_zone_change(&change)) {
-    datetime_subtract(&change, &value);
+  value.date = *date;
+  value.time = *time;
+  change.bits.date = 0;
+  if (clock_time_zone_change(&change) == 0) {
+    datetime_add(&change.fields, &value);
   } else {
-    datetime_add(&change, &value);
+    datetime_subtract(&change.fields, &value);
   }
   *date = value.date;
   *time = value.time;
@@ -168,13 +187,16 @@ void utc_to_local(uint32_t* date, time_of_day* time) {
 /* Takes nv_settings.time_zone off a local date and time; nothing calls it
  * (0x118fc). */
 void local_to_utc(uint32_t* date, time_of_day* time) {
-  packed_datetime value = {.time = *time, .date = *date};
-  packed_datetime change = {.date = 0};
+  packed_datetime value;
+  clock_datetime change;
 
-  if (clock_time_zone_change(&change)) {
-    datetime_add(&change, &value);
+  value.date = *date;
+  value.time = *time;
+  change.bits.date = 0;
+  if (clock_time_zone_change(&change) == 0) {
+    datetime_subtract(&change.fields, &value);
   } else {
-    datetime_subtract(&change, &value);
+    datetime_add(&change.fields, &value);
   }
   *date = value.date;
   *time = value.time;

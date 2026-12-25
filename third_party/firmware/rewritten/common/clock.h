@@ -50,7 +50,7 @@ static uint32_t clock_pack(uint16_t high, uint8_t middle, uint8_t low) {
 static uint16_t clock_year(uint32_t date) { return date >> CLOCK_HIGH_SHIFT; }
 
 static uint8_t clock_middle(uint32_t packed) {
-  return packed >> CLOCK_FIELD_BITS;
+  return packed >> CLOCK_FIELD_BITS & CLOCK_FIELD_MASK;
 }
 
 static uint8_t clock_low(uint32_t packed) { return packed; }
@@ -111,21 +111,30 @@ static const uint8_t CLOCK_YEARS_PER_LEAP = 4;
 
 static const uint16_t CLOCK_YEAR_1900 = 1900;
 
-/* The days in a year before a month, 1 to 12.  The image indexes its
- * tables by the month unchecked: month 0 reads the word before the table,
- * a month past 12 the words after it, so these stay the image's. */
-static uint16_t clock_days_before_month(uint8_t month, bool leap) {
-  const int16_t* table = leap ? days_before_month_leap : days_before_month;
-
-  return table[month - 1];
+/* Moves a month on from January to the one that holds a day of the year, by
+ * a table of the days before each (days_to_date). */
+static void calendar_find_month(const int16_t* before, uint8_t* month,
+                                uint32_t day) {
+  while (*month <= CLOCK_NOVEMBER && (uint16_t)before[*month] < day) {
+    (*month)++;
+  }
 }
 
-/* The GPS-UTC offset as a change to a date and time, and whether to add it
- * (or take it away): its magnitude as hours, minutes and seconds. */
-static bool clock_offset_change(int16_t offset, packed_datetime* change) {
-  change->time = clock_time_of(seconds_to_hms(offset < 1 ? -offset : offset));
-  return offset >= 1;
+/* A date and time by its fields and as its two longs. */
+typedef union clock_datetime {
+  packed_datetime fields;
+  struct {
+    uint32_t time;
+    uint32_t date;
+  } bits;
+} clock_datetime;
+
+/* div's result: the quotient its high long, the remainder its low. */
+static int32_t clock_quotient(uint64_t divided) {
+  return divided >> (4 * CLOCK_FIELD_BITS);
 }
+
+static int32_t clock_remainder(uint64_t divided) { return divided; }
 
 /* The klok task's error messages' text, which klok_task_create and
  * clk_do format: an array size, so #define. */

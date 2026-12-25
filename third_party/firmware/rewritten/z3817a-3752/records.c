@@ -135,8 +135,11 @@ bool save_calibration_block(void) {
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
     return true;
   }
-  return eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
-                      sizeof block);
+  if (eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+                   sizeof block)) {
+    return true;
+  }
+  return false;
 }
 
 /* Reads the time offset, the two TC coefficients, the 1PPS cable delay,
@@ -198,8 +201,11 @@ bool save_parameter_record(void) {
   record.sci_xon_xoff = sci_settings.xon_xoff;
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  return eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                      sizeof record);
+  if (eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                   sizeof record)) {
+    return true;
+  }
+  return false;
 }
 
 /* Reads the SCI's settings from the parameter record's second port;
@@ -227,12 +233,11 @@ uint8_t parameter_record_read(void) {
 /* Loads the oscillator's kind from the block, or 0 for an erased byte
  * or when told to (0x418ec). */
 void oscillator_type_read(bool use_default) {
-  const calibration_block* block = RECORDS_CALIBRATION_BLOCK;
-
-  if (!use_default && block->oscillator != RECORDS_ERASED_BYTE) {
-    oscillator_type = block->oscillator;
-  } else {
+  if (use_default ||
+      RECORDS_CALIBRATION_BLOCK->oscillator == RECORDS_ERASED_BYTE) {
     oscillator_type = 0;
+  } else {
+    oscillator_type = RECORDS_CALIBRATION_BLOCK->oscillator;
   }
 }
 

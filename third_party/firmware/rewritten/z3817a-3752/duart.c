@@ -48,10 +48,13 @@ static const uint8_t DUART_OUTPUT_BITS_LAMPS =
  * (0x2d14a). */
 void duart_output_bits(board_led reset, board_led set) {
   uint16_t sr = enter_supervisor_mode();
+  uint8_t bits;
 
-  duart_shadow.output_reset |= reset & DUART_OUTPUT_BITS_LAMPS;
+  bits = reset & DUART_OUTPUT_BITS_LAMPS;
+  duart_shadow.output_reset |= bits;
   duart.stop_ropbc = duart_shadow.output_reset & DUART_OUTPUT_BITS_LAMPS;
-  duart_shadow.output_reset &= ~(set & DUART_OUTPUT_BITS_LAMPS);
+  bits = set & DUART_OUTPUT_BITS_LAMPS;
+  duart_shadow.output_reset &= ~bits;
   duart.start_sopbc = ~duart_shadow.output_reset & DUART_OUTPUT_BITS_LAMPS;
   set_interrupt_mask(sr);
 }

@@ -954,15 +954,15 @@ void task_stack_info(void* record, uint32_t* user_top, uint32_t* user_pointer,
     *supervisor_size = task->supervisor_top - task->stack_bottom;
     *user_top = task->user_top;
     *user_size = task->user_top - task->supervisor_top - OS_USER_STACK_GAP;
-    return;
+  } else {
+    task_debug_message("no system stack found\r\n");
+    *supervisor_pointer = 0;
+    *supervisor_top = 0;
+    *supervisor_size = 0;
+    *user_pointer = task->supervisor_pointer;
+    *user_top = unset_top;
+    *user_size = unset_segment->size - SEGMENT_OVERHEAD;
   }
-  task_debug_message("no system stack found\r\n");
-  *supervisor_pointer = 0;
-  *supervisor_top = 0;
-  *supervisor_size = 0;
-  *user_pointer = task->supervisor_pointer;
-  *user_top = unset_top;
-  *user_size = unset_segment->size - SEGMENT_OVERHEAD;
 }
 
 /* Sets a task's priority, which the kernel changes by a step from the

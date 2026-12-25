@@ -106,8 +106,11 @@ uint32_t save_calibration_block(void) {
   if (memcmp(&block, RECORDS_CALIBRATION_BLOCK, sizeof block) == 0) {
     return 1;
   }
-  return eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
-                      sizeof block);
+  if (eeprom_write((char*)RECORDS_CALIBRATION_BLOCK, (char*)&block,
+                   sizeof block)) {
+    return true;
+  }
+  return false;
 }
 
 /* The EFC calibration's defaults: a by the switch word's bit 12, the
@@ -300,8 +303,11 @@ bool save_parameter_record(void) {
   record.sci_xon_xoff = sci_settings.xon_xoff;
   record.sci_echo = sci_settings.echo;
   record.checksum = record_checksum(&record, sizeof record);
-  return eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
-                      sizeof record);
+  if (eeprom_write((char*)&eeprom_parameter_record, (char*)&record,
+                   sizeof record)) {
+    return true;
+  }
+  return false;
 }
 
 /* Reads both ports' settings from the parameter record; else takes their

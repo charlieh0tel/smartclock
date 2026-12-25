@@ -127,10 +127,13 @@ void duart_early_init(void) {
  * as duart_output_bit_set does (0x1e212). */
 void duart_output_bits(board_led reset, board_led set) {
   const uint16_t sr = enter_supervisor_mode();
+  uint8_t bits;
 
-  duart_shadow.output_reset |= reset & DUART_OP_BITS;
+  bits = reset & DUART_OP_BITS;
+  duart_shadow.output_reset |= bits;
   duart.stop_ropbc = duart_shadow.output_reset & DUART_OP_BITS;
-  duart_shadow.output_reset &= ~(set & DUART_OP_BITS);
+  bits = set & DUART_OP_BITS;
+  duart_shadow.output_reset &= ~bits;
   duart.start_sopbc = ~duart_shadow.output_reset & DUART_OP_BITS;
   set_interrupt_mask(sr);
 }

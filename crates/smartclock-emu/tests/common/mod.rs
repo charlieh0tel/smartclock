@@ -490,6 +490,19 @@ impl Emulator {
     }
 }
 
+/// `smartclock-cli`'s binary, beside the emulator's.
+pub(crate) fn cli() -> PathBuf {
+    let path = PathBuf::from(env!("CARGO_BIN_EXE_smartclock-emu"))
+        .with_file_name(format!("smartclock-cli{}", std::env::consts::EXE_SUFFIX));
+    assert!(
+        path.exists(),
+        "{} is not built: `cargo build -p smartclock-cli` in this test's profile, as \
+         `make emulator` does",
+        path.display()
+    );
+    path
+}
+
 /// What `pick` takes from the first line of `lines` it takes anything
 /// from, within `BOOT_LIMIT`, the lines before it kept in `early`;
 /// `what` says what the emulator failed to give.

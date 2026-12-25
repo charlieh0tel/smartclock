@@ -202,7 +202,8 @@ int32_t log_init(void) {
   if (log_entries > LOG_ENTRIES_REPORTED) {
     status_happening(STATUS_LOG_ALMOST_FULL_SET);
   }
-  return mutex_unlock(&log_mutex);
+  status = mutex_unlock(&log_mutex);
+  return status;
 }
 
 /* Event log entry number (from 1, clamped to the log): its text and a
@@ -339,8 +340,14 @@ void log_status(char* text, int32_t unread, char reset_causes) {
 /* 1 when a reset-cause record's checksum holds (0x4291a). */
 uint8_t reset_record_valid(uint8_t index) {
   reset_record* record = &eeprom_reset_records[index];
+  uint8_t valid;
 
-  return reset_record_checksum(record) == record->checksum;
+  if (reset_record_checksum(record) == record->checksum) {
+    valid = 1;
+  } else {
+    valid = 0;
+  }
+  return valid;
 }
 
 /* Clears the reset-cause log, zeroing each valid record's checksum, and

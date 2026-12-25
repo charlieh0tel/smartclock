@@ -97,15 +97,21 @@ void log_print(char reset_causes, write_function* write,
 /* The sum and its complement of a reset-cause record's bytes from its
  * time on. */
 uint16_t reset_record_checksum(reset_record* record) {
-  return records_sum_and_complement(records_byte_sum(
-      (const uint8_t*)&record->time,
-      sizeof *record - __builtin_offsetof(reset_record, time)));
+  static const uint32_t SUMMED =
+      sizeof *record - __builtin_offsetof(reset_record, time);
+  uint8_t sum = 0;
+  const uint8_t* bytes = (const uint8_t*)&record->time;
+
+  for (int32_t i = 0; i < SUMMED; i++) {
+    sum += *bytes++;
+  }
+  return records_sum_and_complement(sum);
 }
 
 /* The reset-cause log's entries, and through full whether it is full. */
 int32_t log_count(uint8_t* full) {
   if (full != 0) {
-    *full = log_entry_count >= RECORDS_RESET_RECORDS;
+    *full = log_entry_count >= RECORDS_RESET_RECORDS ? 1 : 0;
   }
   return log_entry_count;
 }

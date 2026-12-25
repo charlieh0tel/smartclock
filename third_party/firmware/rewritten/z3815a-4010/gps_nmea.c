@@ -45,9 +45,9 @@ static char* gps_nmea_copy_length(const char* field, uint8_t length,
  * longitude, by its sign (0x53512). */
 uint32_t nmea_hemisphere(int32_t mas, bool longitude) {
   if (!longitude) {
-    return mas < 0 ? 'S' : 'N';
+    return mas >= 0 ? 'N' : 'S';
   }
-  return mas < 0 ? 'W' : 'E';
+  return mas >= 0 ? 'E' : 'W';
 }
 
 /* An angle as an NMEA field, its degrees, two digits for a latitude and
@@ -72,12 +72,11 @@ uint8_t nmea_angle_format(int32_t mas, bool longitude, char* text) {
 /* A sentence as text, its CR LF shown as "<cr><lf>", or empty unless it
  * ends with them; the text's length (0x5c126). */
 int32_t nmea_sentence_text(char* sentence, uint8_t length, char* text) {
-  const int32_t body = (int32_t)length - 2;
+  const char* end = sentence + length - 2;
 
-  if (sentence[0] != '\0' && sentence[body] == '\r' &&
-      sentence[body + 1] == '\n') {
-    memcpy(text, sentence, body);
-    text[body] = '\0';
+  if (sentence[0] != '\0' && end[0] == '\r' && end[1] == '\n') {
+    memcpy(text, sentence, length - 2);
+    text[length - 2] = '\0';
     strcat(text, "<cr><lf>");
   } else {
     text[0] = '\0';
@@ -88,7 +87,9 @@ int32_t nmea_sentence_text(char* sentence, uint8_t length, char* text) {
 /* A value to digits digits, "%.*0d", or with its sign, "%+.*0d"
  * (0x5c194). */
 void nmea_decimal_format(int32_t value, bool sign, uint8_t digits, char* text) {
-  sprintf(text, !sign ? "%.*0d" : "%+.*0d", (uint32_t)digits, value);
+  char* format = sign ? "%+.*0d" : "%.*0d";
+
+  sprintf(text, format, (uint32_t)digits, value);
 }
 
 /* A long as eight uppercase hexadecimal digits and a NUL (0x5c1c8). */
@@ -109,14 +110,19 @@ void nmea_hex_format(uint32_t value, char* text) {
 char* nmea_encode_digits(int32_t* arguments, uint8_t index, uint8_t digits,
                          char* out) {
   char field[12];
+  const char* digit = field;
+  const int32_t value = long_array_get(arguments, index);
 
-  nmea_decimal_format(long_array_get(arguments, index), false, digits, field);
-  return gps_nmea_copy_length(field, digits, out);
+  nmea_decimal_format(value, false, digits, field);
+  while (digits-- != 0) {
+    *out++ = *digit++;
+  }
+  return out;
 }
 
 /* The argument at index as one digit (0x5c260). */
 char* nmea_encode_digit(int32_t* arguments, uint8_t index, char* out) {
-  *out++ = (char)long_array_get(arguments, index) + '0';
+  *out++ = (char)('0' + long_array_get(arguments, index));
   return out;
 }
 
@@ -192,7 +198,7 @@ char* nmea_encode_hex(int32_t* arguments, uint8_t index, char* out) {
 
 /* The argument at index as one digit counted from 1 (0x5c492). */
 char* nmea_encode_digit_from_1(int32_t* arguments, uint8_t index, char* out) {
-  *out++ = (char)long_array_get(arguments, index) + '1';
+  *out++ = (char)('1' + long_array_get(arguments, index));
   return out;
 }
 
@@ -240,25 +246,26 @@ int32_t nmea_decimal_parse(char* text, uint8_t length,
                            nmea_field_status* status) {
   char saved;
   char* end;
+  int32_t value;
 
-  if (*text == '\0') {
-    *status = NMEA_FIELD_EMPTY;
-    return 0;
-  }
-  if (length != 0) {
-    saved = text[length];
-    text[length] = '\0';
-  }
-  int32_t value = strtol(text, &end, NMEA_DECIMAL);
-
-  if ((int32_t)(uint8_t)libc_length(text) > end - text) {
-    *status = NMEA_FIELD_BAD;
-    value = 0;
+  if (*text != '\0') {
+    if (length != 0) {
+      saved = text[length];
+      text[length] = '\0';
+    }
+    value = strtol(text, &end, NMEA_DECIMAL);
+    if ((int32_t)(uint8_t)libc_length(text) > end - text) {
+      *status = NMEA_FIELD_BAD;
+      value = 0;
+    } else {
+      *status = NMEA_FIELD_GOOD;
+    }
+    if (length != 0) {
+      text[length] = saved;
+    }
   } else {
-    *status = NMEA_FIELD_GOOD;
-  }
-  if (length != 0) {
-    text[length] = saved;
+    *status = NMEA_FIELD_EMPTY;
+    value = 0;
   }
   return value;
 }
@@ -271,12 +278,16 @@ static bool gps_nmea_digit(char c) {
 /* Two decimal digits' value; 0, and NMEA_FIELD_EMPTY for an empty field
  * and NMEA_FIELD_BAD for any other not two digits (0x5c5f0). */
 uint8_t nmea_2_digits_parse(char* text, nmea_field_status* status) {
-  if (!gps_nmea_digit(text[0]) || !gps_nmea_digit(text[1])) {
-    *status = text[0] == '\0' ? NMEA_FIELD_EMPTY : NMEA_FIELD_BAD;
-    return 0;
+  if (gps_nmea_digit(text[0]) && gps_nmea_digit(text[1])) {
+    *status = NMEA_FIELD_GOOD;
+    return ((uint8_t)text[0] - '0') * NMEA_DECIMAL + ((uint8_t)text[1] - '0');
   }
-  *status = NMEA_FIELD_GOOD;
-  return (text[0] - '0') * NMEA_DECIMAL + (text[1] - '0');
+  if (text[0] == '\0') {
+    *status = NMEA_FIELD_EMPTY;
+  } else {
+    *status = NMEA_FIELD_BAD;
+  }
+  return 0;
 }
 
 /* A hexadecimal digit's value, either case; 0, and NMEA_FIELD_EMPTY for
@@ -284,17 +295,17 @@ uint8_t nmea_2_digits_parse(char* text, nmea_field_status* status) {
 uint8_t nmea_hex_digit_parse(char* text, nmea_field_status* status) {
   static const uint8_t LOWER_CASE = 'a' - 'A';
 
-  if ((ctype_table[(int8_t)text[0] + 1] & LIBC_CTYPE_HEX) == 0) {
-    *status = NMEA_FIELD_EMPTY;
-    return 0;
-  }
-  *status = NMEA_FIELD_GOOD;
-  const uint8_t c = text[0];
+  if ((ctype_table[(int8_t)text[0] + 1] & LIBC_CTYPE_HEX) != 0) {
+    *status = NMEA_FIELD_GOOD;
+    const uint8_t c = text[0];
 
-  if (c <= '9') {
-    return c - '0';
+    if (c <= '9') {
+      return c - '0';
+    }
+    return (c & ~LOWER_CASE) - ('A' - NMEA_DECIMAL);
   }
-  return (c & ~LOWER_CASE) - ('A' - NMEA_DECIMAL);
+  *status = NMEA_FIELD_EMPTY;
+  return 0;
 }
 
 /* The decoders a sentence's table names, each taking its field and the
@@ -413,8 +424,6 @@ uint8_t nmea_date_time_parse(char* text, bool validate,
   static const uint16_t NEXT_CENTURY = 2000;
   static const uint8_t MONTHS = 12;
   static const uint8_t DAYS = 31;
-  static const uint8_t DAY_HOURS = 24;
-  static const uint8_t HOUR_MINUTES = 60;
   static const uint8_t LEAP_SECOND = 60;
   uint8_t parts[3];
   uint8_t result = 0;
@@ -434,8 +443,9 @@ uint8_t nmea_date_time_parse(char* text, bool validate,
   }
   status = gps_nmea_pairs(&text, parts);
   if (status == NMEA_FIELD_GOOD &&
-      (!validate || (parts[0] < DAY_HOURS && parts[1] < HOUR_MINUTES &&
-                     parts[2] <= LEAP_SECOND))) {
+      (!validate ||
+       (parts[0] <= CLOCK_LAST_HOUR && parts[1] <= CLOCK_LAST_MINUTE &&
+        parts[2] <= LEAP_SECOND))) {
     time->hour = parts[0];
     time->minute = parts[1];
     time->second = parts[2];
@@ -476,7 +486,8 @@ nmea_field_status nmea_satellites_parse(char* text, uint8_t count,
     if (satellite_id_valid(SATELLITE_GPS, id) != 0) {
       satellite_add_to_set(SATELLITE_GPS, id, &set);
     }
-    text += (uint8_t)libc_length(text) + 1;
+    text += (uint8_t)libc_length(text);
+    text++;
   }
   *out = set;
   return status;
@@ -516,7 +527,7 @@ nmea_field_status nmea_decode_hundredths(char* field, uint16_t* out) {
     point[0] = point[1];
     point[1] = point[2];
     point[2] = '\0';
-    const uint16_t value = nmea_decimal_parse(field, 0, &status);
+    const int32_t value = nmea_decimal_parse(field, 0, &status);
 
     if (status == NMEA_FIELD_GOOD) {
       *out = value;
@@ -545,13 +556,13 @@ nmea_field_status nmea_decode_angle(char* field, int32_t* out) {
     point[0] = point[-1];
     point[-1] = point[-2];
     point[-2] = '\0';
-    const int32_t minutes = nmea_decimal_parse(point - 1, 0, &status);
+    int32_t angle =
+        nmea_decimal_parse(point - 1, 0, &status) * MAS_PER_MINUTE_DECIMAL;
 
     if (status == NMEA_FIELD_GOOD) {
-      const int32_t degrees = nmea_decimal_parse(field, 0, &status);
-
+      angle += nmea_decimal_parse(field, 0, &status) * GPS_MAS_PER_DEGREE;
       if (status == NMEA_FIELD_GOOD) {
-        *out = degrees * GPS_MAS_PER_DEGREE + minutes * MAS_PER_MINUTE_DECIMAL;
+        *out = angle;
         gps.gga.angle_decoded = 1;
       }
     }
@@ -577,10 +588,10 @@ nmea_field_status nmea_decode_tenths(char* field, int32_t* out) {
   if (point != NULL && gps_nmea_decimals(point) == DECIMALS) {
     point[0] = point[1];
     point[1] = '\0';
-    const int32_t value = nmea_decimal_parse(field, 0, &status);
+    const int32_t value = nmea_decimal_parse(field, 0, &status) * CM_PER_TENTH;
 
     if (status == NMEA_FIELD_GOOD) {
-      *out = value * CM_PER_TENTH;
+      *out = value;
     }
     point[1] = point[0];
     point[0] = '.';
@@ -643,7 +654,7 @@ nmea_field_status nmea_decode_satellite_bits(char* field, uint32_t* out) {
   uint32_t set = 0;
   uint8_t id = 1;
 
-  for (; *field != '\0'; field++, id++) {
+  for (; *field != '\0'; id++, field++) {
     if (*field == '1') {
       satellite_add_to_set(SATELLITE_GPS, id, &set);
     }
@@ -654,36 +665,35 @@ nmea_field_status nmea_decode_satellite_bits(char* field, uint32_t* out) {
 
 /* ssd's height after its H (0x5cd36). */
 nmea_field_status nmea_decode_ssd_height(char* field, int32_t* out) {
-  if (*field != 'H') {
-    return NMEA_FIELD_EMPTY;
+  if (*field == 'H') {
+    return nmea_decode_tenths(field + 1, out);
   }
-  return nmea_decode_tenths(field + 1, out);
+  return NMEA_FIELD_EMPTY;
 }
 
 /* ssd's mask angle after its M (0x5cd54). */
 nmea_field_status nmea_decode_ssd_mask_angle(char* field, uint8_t* out) {
-  if (*field != 'M') {
-    return NMEA_FIELD_EMPTY;
+  if (*field == 'M') {
+    return nmea_decode_2_digits(field + 1, out);
   }
-  return nmea_decode_2_digits(field + 1, out);
+  return NMEA_FIELD_EMPTY;
 }
 
 /* ssd's digit after its Z (0x5cd72). */
 nmea_field_status nmea_decode_ssd_z(char* field, uint8_t* out) {
-  if (*field != 'Z') {
-    return NMEA_FIELD_EMPTY;
+  if (*field == 'Z') {
+    return nmea_decode_digit(field + 1, out);
   }
-  return nmea_decode_digit(field + 1, out);
+  return NMEA_FIELD_EMPTY;
 }
 
 /* ssd's ignored satellites after its U, hexadecimal (0x5cd90). */
 bool nmea_decode_ssd_ignored(char* field, uint32_t* out) {
-  const char letter = *field;
-
-  if (letter == 'U') {
+  if (*field == 'U') {
     *out = strtoul(field + 1, NULL, NMEA_HEXADECIMAL);
+    return false;
   }
-  return letter != 'U';
+  return true;
 }
 
 /* ssd's cable delay after its t: kept as the engine gives it, and with
@@ -691,23 +701,24 @@ bool nmea_decode_ssd_ignored(char* field, uint32_t* out) {
 nmea_field_status nmea_decode_ssd_cable_delay(char* field, int32_t* out) {
   nmea_field_status status = NMEA_FIELD_GOOD;
 
-  if (*field != 't' || out == NULL) {
-    return NMEA_FIELD_EMPTY;
-  }
-  const int32_t delay = nmea_decimal_parse(field + 1, 0, &status);
+  if (*field == 't' && out != NULL) {
+    const int32_t delay = nmea_decimal_parse(field + 1, 0, &status);
 
-  if (status == NMEA_FIELD_GOOD) {
-    gps.pps_cable_delay_given = delay;
-    *out = gps.cable_delay_correction + delay;
+    if (status == NMEA_FIELD_GOOD) {
+      gps.pps_cable_delay_given = delay;
+      *out = gps.cable_delay_correction + delay;
+    }
+    return status;
   }
-  return status;
+  return NMEA_FIELD_EMPTY;
 }
 
 /* GSV's incoming satellites cleared (0x5ce0c). */
 void nmea_gsv_incoming_clear(nmea_gsv_fields* gsv) {
-  for (uint8_t i = 0; i < sizeof gsv->incoming / sizeof gsv->incoming[0]; i++) {
-    gsv->incoming[i].satellite = 0;
-  }
+  gsv->incoming[0].satellite = 0;
+  gsv->incoming[1].satellite = 0;
+  gsv->incoming[2].satellite = 0;
+  gsv->incoming[3].satellite = 0;
 }
 
 /* GSV's sentence number: the first restarts the satellites gathered
@@ -728,11 +739,12 @@ nmea_field_status nmea_decode_gsv_sentence(char* field, nmea_gsv_fields* gsv) {
  * cleared unless the list reaches it (0x5ce4a).  The list runs into
  * incoming, unbounded, as the image's does. */
 nmea_field_status nmea_gsv_gather(char* field, nmea_gsv_fields* gsv) {
+  static const uint8_t INCOMING =
+      sizeof gsv->incoming / sizeof gsv->incoming[0];
   nmea_gsv_satellite* in = gsv->incoming;
   nmea_gsv_satellite* out = &gsv->satellites[gsv->count];
 
-  for (uint8_t i = 1; i <= sizeof gsv->incoming / sizeof gsv->incoming[0];
-       i++, in++) {
+  for (uint8_t i = 1; i <= INCOMING; i++, in++) {
     if (in->satellite != 0 &&
         (gsv->count == 0 || in->satellite > out[-1].satellite)) {
       if (in > out) {
@@ -783,29 +795,29 @@ uint32_t nmea_gsa_commit(char* name, gps_state* record) {
   /* a channel's status bit for a satellite used for the fix */
   static const uint8_t USED_FOR_POSITION = 0x80;
   const nmea_gsa_fields* gsa = &gps.gsa;
+  const nmea_gga_fields* gga = &gps.gga;
   oncore_status_fields* status = &record->status;
-  oncore_channel_status* channel = status->channels;
-  oncore_channel_status* const end = &status->channels[gps.channel_count];
-  uint32_t set = gsa->satellites;
   uint8_t id = 1;
+  uint32_t set = gsa->satellites;
+  oncore_channel_status* channel = status->channels;
+  oncore_channel_status* const end = channel + gps.channel_count;
 
   for (; channel < end && set != 0; id++, set >>= 1) {
     if ((set & 1) != 0) {
       channel->satellite = id;
       channel->mode = ONCORE_AVAILABLE_FOR_POSITION;
-      channel->status = USED_FOR_POSITION;
-      channel++;
+      (channel++)->status = USED_FOR_POSITION;
     }
   }
-  for (; channel < end; channel++) {
+  while (channel < end) {
     channel->satellite = 0;
     channel->mode = ONCORE_CODE_SEARCH;
-    channel->status &= ~USED_FOR_POSITION;
+    (channel++)->status &= ~USED_FOR_POSITION;
   }
   status->receiver_status &= ~(ONCORE_STATUS_2D_FIX | ONCORE_STATUS_3D_FIX);
-  if (gps.gga.angle_decoded != 0 && gsa->fix == FIX_2D) {
+  if (gga->angle_decoded != 0 && gsa->fix == FIX_2D) {
     status->receiver_status |= ONCORE_STATUS_2D_FIX;
-  } else if (gps.gga.angle_decoded != 0 && gsa->fix == FIX_3D) {
+  } else if (gga->angle_decoded != 0 && gsa->fix == FIX_3D) {
     status->receiver_status |= ONCORE_STATUS_3D_FIX;
   }
   if (gsa->fix == FIX_3D) {
@@ -933,11 +945,12 @@ uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
  * set (0x5d232). */
 uint32_t nmea_rrm_commit(char* name, gps_state* record) {
   const nmea_rrm_fields* rrm = &gps.rrm;
+  oncore_raim_fields* raim = &record->raim;
 
-  record->raim.solution_status = rrm->solution_status;
-  record->raim.raim_status = rrm->raim_status;
+  raim->solution_status = rrm->solution_status;
+  raim->raim_status = rrm->raim_status;
   record->raim_satellites = rrm->satellites;
-  record->raim.sawtooth = rrm->sawtooth;
+  raim->sawtooth = rrm->sawtooth;
   gps_raim_fresh = 1;
   return 0;
 }
@@ -945,10 +958,11 @@ uint32_t nmea_rrm_commit(char* name, gps_state* record) {
 /* rsd's time RAIM settings (0x5d26e). */
 uint32_t nmea_rsd_commit(char* name, gps_state* record) {
   const nmea_rsd_fields* rsd = &gps.rsd;
+  oncore_raim_fields* raim = &record->raim;
 
-  record->raim.raim_on = rsd->raim_on;
-  record->raim.alarm_limit = rsd->alarm_limit;
-  record->raim.pps_mode = rsd->pps_mode;
+  raim->raim_on = rsd->raim_on;
+  raim->alarm_limit = rsd->alarm_limit;
+  raim->pps_mode = rsd->pps_mode;
   return 0;
 }
 
@@ -1096,19 +1110,22 @@ static uint8_t gps_nmea_framed(const nmea_frame* frame) {
  * NULL past the fields framed (0x5d868). */
 char* nmea_frame_field(int8_t index, nmea_frame* frame) {
   static const int8_t OFFSETS = 19;
-
-  if (index >= (int8_t)frame->fields) {
-    return NULL;
-  }
-  if (index < OFFSETS) {
-    return (char*)frame + frame->field_starts[index];
-  }
   char* field;
-  char* next = (char*)frame;
 
-  for (; index >= 0; index--) {
-    field = next + 1;
-    next = field + (uint8_t)libc_length(field);
+  if (index < (int8_t)frame->fields) {
+    if (index < OFFSETS) {
+      field = (char*)frame + frame->field_starts[index];
+    } else {
+      char* next = (char*)frame;
+
+      while (index-- >= 0) {
+        next++;
+        field = next;
+        next += (uint8_t)libc_length(field);
+      }
+    }
+  } else {
+    field = NULL;
   }
   return field;
 }
@@ -1271,12 +1288,8 @@ uint32_t nmea_frame_field_char(uint8_t c, nmea_frame* frame) {
 /* The framer's predicate for the character expected, past the '$' and a
  * character more and with room left (0x5d4ba). */
 uint32_t nmea_frame_end_is(char c, char expected, nmea_frame* frame) {
-  if (c != expected) {
-    return 0;
-  }
-  const uint8_t framed = gps_nmea_framed(frame);
-
-  return framed > 1 && framed < NMEA_FRAME_ROOM;
+  return c == expected && gps_nmea_framed(frame) > 1 &&
+         gps_nmea_framed(frame) < NMEA_FRAME_ROOM;
 }
 
 /* A field's end, ',' (0x5d4e8). */
@@ -1294,11 +1307,9 @@ uint32_t nmea_frame_is_star(char c, nmea_frame* frame) {
 uint32_t nmea_frame_checksum_digit(uint8_t c, nmea_frame* frame) {
   static const uint8_t CHECKSUM_DIGITS = 2;
 
-  if ((ctype_table[c + 1] & LIBC_CTYPE_HEX) == 0 || (c >= 'a' && c <= 'f') ||
-      frame->checksum_digits >= CHECKSUM_DIGITS) {
-    return 0;
-  }
-  return gps_nmea_framed(frame) < NMEA_FRAME_ROOM;
+  return (ctype_table[c + 1] & LIBC_CTYPE_HEX) != 0 && (c < 'a' || c > 'f') &&
+         frame->checksum_digits < CHECKSUM_DIGITS &&
+         gps_nmea_framed(frame) < NMEA_FRAME_ROOM;
 }
 
 /* The sentence's CR, without a checksum (0x5d562). */
@@ -1322,21 +1333,24 @@ bool nmea_frame_checksum_good(nmea_frame* frame, uint8_t* end) {
   static const uint8_t CHECKSUM_DIGITS = 2;
   static const int32_t HEXADECIMAL = 16;
   char digits[3];
+  bool good;
 
   if (frame->checksum_digits == 0) {
-    return true;
-  }
-  if (frame->checksum_digits != CHECKSUM_DIGITS) {
-    return false;
-  }
-  uint8_t sum = oncore_checksum((uint8_t*)frame->text + 1, end);
+    good = true;
+  } else if (frame->checksum_digits == CHECKSUM_DIGITS) {
+    uint8_t sum = oncore_checksum((uint8_t*)frame->text + 1, end);
 
-  if ((int8_t)frame->fields % 2 != 0) {
-    sum ^= ',';
+    if ((int8_t)frame->fields % 2 != 0) {
+      sum ^= ',';
+    }
+    end++;
+    strncpy(digits, (char*)end, CHECKSUM_DIGITS);
+    digits[CHECKSUM_DIGITS] = '\0';
+    good = sum == (uint8_t)strtoul(digits, NULL, HEXADECIMAL);
+  } else {
+    good = false;
   }
-  strncpy(digits, (char*)end + 1, CHECKSUM_DIGITS);
-  digits[CHECKSUM_DIGITS] = '\0';
-  return (uint8_t)strtoul(digits, NULL, HEXADECIMAL) == sum;
+  return good;
 }
 
 /* Where the checksum's '*' is, read before the test as the image does,
@@ -1820,7 +1834,7 @@ void gps_channel_count_update(void) {
 /* 1 while the engine has time RAIM, gps.engine's mark: the test of the
  * descriptors of rrs, int,rrm and the second zzz (0x5c08e). */
 uint8_t gps_time_raim_supported(void) {
-  return (gps.engine & GPS_ENGINE_TRAIM) != 0;
+  return (gps.engine & GPS_ENGINE_TRAIM) != 0 ? 1 : 0;
 }
 
 /* The engine software, by tst's part number and version, without time
@@ -1877,7 +1891,9 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
   int32_t elapsed;
 
   return uptime_elapsed(start, &elapsed) &&
-         (uint32_t)elapsed > gps_request_descriptor(message)->timeout;
+                 (uint32_t)elapsed > gps_request_descriptor(message)->timeout
+             ? 1
+             : 0;
 }
 
 /* Counts a request's outcome in gps_counts, puts back the code and
@@ -1921,22 +1937,26 @@ int32_t gps_count_response(gps_request_result kind,
   }
   request->code = request->untranslated_code;
   request->argument_mode = request->untranslated_argument_mode;
-  if (request->sender == GPS_SENDER_COMMAND_MONITOR) {
-    command_monitor_result = kind;
-    error = 0;
-  } else if (request->sender == GPS_SENDER_STATUS_MONITOR) {
-    status_monitor_result = kind;
-    error = 0;
-  } else {
-    request->result = kind;
-    error = (uint8_t)psos_send_x(plla_exchange, request);
+  switch (request->sender) {
+    case GPS_SENDER_COMMAND_MONITOR:
+      command_monitor_result = kind;
+      error = 0;
+      break;
+    case GPS_SENDER_STATUS_MONITOR:
+      status_monitor_result = kind;
+      error = 0;
+      break;
+    default:
+      request->result = kind;
+      error = (uint8_t)psos_send_x(plla_exchange, request);
+      break;
   }
   if (error == 0) {
     gps_counts.sent++;
   } else {
     gps_counts.sent_errors++;
   }
-  return error == 0;
+  return error == 0 ? 1 : 0;
 }
 
 /* Puts @@Az's cable delay argument, in ns, at its index, the image's
@@ -1975,9 +1995,10 @@ uint8_t* oncore_as_height_decode(uint8_t* cursor, uint8_t* record) {
 /* Decodes @@Az's cable delay, keeping it as given and, the image's
  * pps_cable_delay_offset taken off, in record (0x5b6c6). */
 uint8_t* oncore_cable_delay_decode(uint8_t* cursor, int32_t* record) {
+  static const uint8_t DELAY_BYTES = sizeof(int32_t);
   uint32_t delay = 0;
 
-  for (uint8_t i = 0; i < sizeof delay; i++) {
+  for (uint8_t i = 0; i < DELAY_BYTES; i++) {
     delay = delay << CPU_BYTE_BITS | *cursor++;
   }
   gps.pps_cable_delay_given = delay;
@@ -2043,8 +2064,10 @@ uint32_t oncore_hold_heights_match(uint8_t* sent, uint8_t* response) {
   bytes_to_long(sent, (uint32_t*)&sent_height);
   bytes_to_long(response, (uint32_t*)&response_height);
   return sent_height >= HOLD_HEIGHT_LOWEST &&
-         sent_height <= HOLD_HEIGHT_HIGHEST &&
-         labs(sent_height - response_height) <= HOLD_HEIGHT_TOLERANCE;
+                 sent_height <= HOLD_HEIGHT_HIGHEST &&
+                 labs(sent_height - response_height) <= HOLD_HEIGHT_TOLERANCE
+             ? 1
+             : 0;
 }
 
 /* Whether the leap second tps announces is this month's: the time, two
@@ -2130,10 +2153,12 @@ void nmea_position_message(void) {
     gps.surveying = 1;
   }
   gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
-  if (gps_status_print_interval != 0 &&
-      ++gps_status_print_count >= gps_status_print_interval) {
-    gps_status_print_count = 0;
-    gps_debug_status();
+  if (gps_status_print_interval != 0) {
+    gps_status_print_count++;
+    if (gps_status_print_count >= gps_status_print_interval) {
+      gps_status_print_count = 0;
+      gps_debug_status();
+    }
   }
   gps_status_fresh = 1;
 }

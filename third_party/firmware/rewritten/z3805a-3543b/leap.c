@@ -65,21 +65,38 @@ void time_next_second(uint32_t* date, time_of_day* value) {
  * March 31, June 30, September 30 or December 31; March 31 for a month not
  * 1 to 12 (0x11606). */
 uint32_t leap_opportunity_date(void) {
-  uint32_t gps_date = get_gps_date();
-  uint8_t month = clock_middle(gps_date);
-  calendar_date date = {
-      .year = clock_year(gps_date), .month = CLOCK_MARCH, .day = 31};
+  static const uint8_t LONG_MONTH_DAYS = 31;
+  static const uint8_t SHORT_MONTH_DAYS = 30;
+  clock_long last = {.bits = get_gps_date()};
 
-  if (month >= 4 && month <= CLOCK_JUNE) {
-    date = (calendar_date){.year = date.year, .month = CLOCK_JUNE, .day = 30};
-  } else if (month > CLOCK_JUNE && month <= CLOCK_SEPTEMBER) {
-    date =
-        (calendar_date){.year = date.year, .month = CLOCK_SEPTEMBER, .day = 30};
-  } else if (month > CLOCK_SEPTEMBER && month <= CLOCK_DECEMBER) {
-    date =
-        (calendar_date){.year = date.year, .month = CLOCK_DECEMBER, .day = 31};
+  switch (last.date.month) {
+    default:
+    case CLOCK_JANUARY:
+    case CLOCK_FEBRUARY:
+    case CLOCK_MARCH:
+      last.date.month = CLOCK_MARCH;
+      last.date.day = LONG_MONTH_DAYS;
+      break;
+    case CLOCK_APRIL:
+    case CLOCK_MAY:
+    case CLOCK_JUNE:
+      last.date.month = CLOCK_JUNE;
+      last.date.day = SHORT_MONTH_DAYS;
+      break;
+    case CLOCK_JULY:
+    case CLOCK_AUGUST:
+    case CLOCK_SEPTEMBER:
+      last.date.month = CLOCK_SEPTEMBER;
+      last.date.day = SHORT_MONTH_DAYS;
+      break;
+    case CLOCK_OCTOBER:
+    case CLOCK_NOVEMBER:
+    case CLOCK_DECEMBER:
+      last.date.month = CLOCK_DECEMBER;
+      last.date.day = LONG_MONTH_DAYS;
+      break;
   }
-  return clock_pack(date.year, date.month, date.day);
+  return last.bits;
 }
 
 /* Whether the GPS clock, as UTC unless the clock keeps GPS time, is past
@@ -155,7 +172,6 @@ void leap_settings_clear(void) {
  * (0x463c2). */
 void leap_event_create(void) {
   int32_t minute_length;
-  uint32_t date;
 
   if (gps.leap_second_pending == ONCORE_NO_LEAP_SECOND) {
     if (nv_settings.leap_pending) {
@@ -165,28 +181,25 @@ void leap_event_create(void) {
     }
     return;
   }
-  switch (gps.leap_second_pending) {
-    case ONCORE_LEAP_SECOND_ADD:
-      minute_length = CLOCK_LEAP_MINUTE_LONG;
-      break;
-    case ONCORE_LEAP_SECOND_SUBTRACT:
-      minute_length = CLOCK_LEAP_MINUTE_SHORT;
-      break;
-    default:
-      minute_length = CLOCK_SECONDS_PER_MINUTE;
-      break;
+  if (gps.leap_second_pending == ONCORE_LEAP_SECOND_ADD) {
+    minute_length = CLOCK_LEAP_MINUTE_LONG;
+  } else if (gps.leap_second_pending == ONCORE_LEAP_SECOND_SUBTRACT) {
+    minute_length = CLOCK_LEAP_MINUTE_SHORT;
+  } else {
+    minute_length = CLOCK_SECONDS_PER_MINUTE;
   }
-  date = leap_opportunity_date();
+  uint32_t leap_date = leap_opportunity_date();
+
   if (!nv_settings.leap_pending ||
       minute_length != nv_settings.leap_minute_length ||
-      date != nv_settings.leap_date) {
-    nv_settings.leap_date = date;
+      leap_date != nv_settings.leap_date) {
+    nv_settings.leap_date = leap_date;
     nv_settings.leap_minute_length = minute_length;
     nv_settings.leap_pending = 1;
     nv_save(REQUEST_SOURCE_INTERNAL);
   }
   leap_event_delete();
-  if (leap_event_schedule(date, minute_length) == NULL) {
+  if (leap_event_schedule(leap_date, minute_length) == NULL) {
     task_debug_message("Error in creating leapsecond event\r\n");
   }
 }

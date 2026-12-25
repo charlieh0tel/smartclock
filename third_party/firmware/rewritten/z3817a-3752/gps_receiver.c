@@ -222,8 +222,11 @@ bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
   }
   *latitude = gps.status.latitude;
   *longitude = gps.status.longitude;
-  *height = (gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0 ? gps.status.height_msl
-                                                      : gps.status.height_gps;
+  if ((gps.engine & GPS_ENGINE_HEIGHT_MSL) != 0) {
+    *height = gps.status.height_msl;
+  } else {
+    *height = gps.status.height_gps;
+  }
   return true;
 }
 
@@ -238,19 +241,20 @@ void gps_track_words_pack(void) {
   static const uint8_t SATELLITE_32 = 32;
   static const uint8_t SATELLITE_32_PACKED = 10;
   uint32_t* word = gps.track_words;
-  uint8_t shift = GPS_RECEIVER_WORD_BITS;
+  const oncore_channel_status* status = gps.status.channels;
 
-  gps.track_words[0] = 0;
-  gps.track_words[1] = 0;
-  gps.track_words[2] = 0;
-  for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
-    const oncore_channel_status* status = &gps.status.channels[channel - 1];
+  word[0] = 0;
+  word[1] = 0;
+  word[2] = 0;
+  for (uint8_t channel = 1, shift = GPS_RECEIVER_WORD_BITS;
+       channel <= gps.channel_count; channel++, status++) {
     uint8_t satellite = status->satellite;
-    uint8_t mode = status->mode;
 
     if (satellite == SATELLITE_32) {
       satellite = SATELLITE_32_PACKED;
     }
+    uint8_t mode = status->mode;
+
     if (mode >= ONCORE_FREQUENCY_ACQUIRE) {
       mode--;
     } else if (mode >= ONCORE_CODE_ACQUIRE) {
@@ -269,22 +273,24 @@ void gps_track_words_pack(void) {
     shift -= 2;
     *word |= (uint32_t)strength << shift;
   }
-  gps.track_words[0] |= gps.track_words[1] >> 30;
-  gps.track_words[1] <<= 2;
-  gps.track_words[1] |= gps.track_words[2] >> 28;
-  gps.track_words[2] <<= 4;
+  word = gps.track_words;
+  word[0] |= word[1] >> 30;
+  word[1] <<= 2;
+  word[1] |= word[2] >> 28;
+  word[2] <<= 4;
 }
 
 /* A channel's mode in two bits: 0 searching, 1 acquiring to bit sync,
  * 2 at message sync, 3 beyond. */
 static uint8_t gps_receiver_mode_bits(uint8_t mode) {
   if (mode >= ONCORE_SATELLITE_TIME_AVAILABLE) {
-    return 3;
+    mode = 3;
+  } else if (mode == ONCORE_MESSAGE_SYNC_DETECT) {
+    mode = 2;
+  } else if (mode >= ONCORE_CODE_ACQUIRE) {
+    mode = 1;
   }
-  if (mode == ONCORE_MESSAGE_SYNC_DETECT) {
-    return 2;
-  }
-  return mode >= ONCORE_CODE_ACQUIRE;
+  return mode;
 }
 
 /* Lowers each channel's two bits of gps.channel_word_lowest, from the
@@ -292,11 +298,11 @@ static uint8_t gps_receiver_mode_bits(uint8_t mode) {
 void gps_channel_word_lowest(void) {
   static const uint8_t HALF_WORD_BITS = 16;
   static const uint16_t TWO_BITS = 3;
-  uint8_t shift = HALF_WORD_BITS;
+  const oncore_channel_status* status = gps.status.channels;
 
-  for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
-    uint8_t bits =
-        gps_receiver_mode_bits(gps.status.channels[channel - 1].mode);
+  for (uint8_t channel = 1, shift = HALF_WORD_BITS;
+       channel <= gps.channel_count; channel++, status++) {
+    uint8_t bits = gps_receiver_mode_bits(status->mode);
 
     shift -= 2;
     if ((int32_t)(gps.channel_word_lowest >> shift & TWO_BITS) >
@@ -381,17 +387,21 @@ bool survey_progress_text(char* text) {
  * 61 and 121, the 58503A's, which it compares in line, where the
  * Z3815A's are the GT-74's 43, 47 and 51 (0x53b8c). */
 uint8_t gps_strength_bits(uint8_t strength) {
-  static const uint8_t WEAK = 31;
-  static const uint8_t FAIR = 61;
-  static const uint8_t GOOD = 121;
+  static const uint8_t WEAK = 30;
+  static const uint8_t FAIR = 60;
+  static const uint8_t GOOD = 120;
+  uint8_t bits;
 
-  if (strength < WEAK) {
-    return 0;
+  if (strength <= WEAK) {
+    bits = 0;
+  } else if (strength <= FAIR) {
+    bits = 1;
+  } else if (strength <= GOOD) {
+    bits = 2;
+  } else {
+    bits = 3;
   }
-  if (strength < FAIR) {
-    return 1;
-  }
-  return strength < GOOD ? 2 : 3;
+  return bits;
 }
 
 /* The external reference's valid line, PE5, read until ten reads agree
@@ -408,10 +418,10 @@ uint8_t gps_alternate_status(void) {
 void gps_channel_word_pack(void) {
   static const uint16_t ALL_HIGH = 0xffff;
   uint32_t packed = 0;
-  uint8_t shift = GPS_RECEIVER_WORD_BITS;
+  const oncore_channel_status* status = gps.status.channels;
 
-  for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
-    const oncore_channel_status* status = &gps.status.channels[channel - 1];
+  for (uint8_t channel = 1, shift = GPS_RECEIVER_WORD_BITS;
+       channel <= gps.channel_count; channel++, status++) {
     uint8_t mode = gps_receiver_mode_bits(status->mode);
     uint8_t strength = gps_strength_bits(status->signal_strength);
 
@@ -432,47 +442,51 @@ void raim_monitor(void) {
   const oncore_raim_fields* raim = &gps.raim;
   int32_t elapsed;
 
-  if (raim->raim_on != 1 || gps.raim_received == 0 ||
-      raim->raim_status == ONCORE_RAIM_NEITHER ||
-      raim->solution_status == ONCORE_RAIM_UNKNOWN) {
+  const bool active = raim->raim_on == 1 && gps.raim_received != 0 &&
+                      raim->raim_status != ONCORE_RAIM_NEITHER &&
+                      raim->solution_status != ONCORE_RAIM_UNKNOWN;
+
+  if (active) {
+    switch (gps.raim_assessment) {
+      case GPS_RAIM_INACTIVE:
+        if (raim->solution_status == ONCORE_RAIM_OK) {
+          gps.raim_assessment = GPS_RAIM_OK;
+        } else {
+          gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
+          raim_suspect_time = get_uptime();
+          gps_counts.raim_detected++;
+        }
+        break;
+      case GPS_RAIM_OK:
+        if (raim->solution_status == ONCORE_RAIM_ALARM) {
+          gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
+          raim_suspect_time = get_uptime();
+          gps_counts.raim_detected++;
+        }
+        break;
+      case GPS_RAIM_ALARM_DETECTED:
+        if (raim->solution_status == ONCORE_RAIM_OK) {
+          gps.raim_assessment = GPS_RAIM_OK;
+        } else if (uptime_elapsed(&raim_suspect_time, true, &elapsed)) {
+          if ((uint32_t)elapsed >= RAIM_ALARM_SECONDS) {
+            gps.raim_assessment = GPS_RAIM_ALARM;
+            gps_counts.raim_alarms++;
+          }
+        } else {
+          raim_suspect_time = get_uptime();
+        }
+        break;
+      case GPS_RAIM_ALARM:
+        if (raim->solution_status == ONCORE_RAIM_OK) {
+          gps.raim_assessment = GPS_RAIM_OK;
+        }
+        break;
+      default:
+        gps.raim_assessment = GPS_RAIM_INACTIVE;
+        break;
+    }
+  } else {
     gps.raim_assessment = GPS_RAIM_INACTIVE;
-    return;
-  }
-  switch (gps.raim_assessment) {
-    case GPS_RAIM_INACTIVE:
-      if (raim->solution_status == ONCORE_RAIM_OK) {
-        gps.raim_assessment = GPS_RAIM_OK;
-      } else {
-        gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
-        raim_suspect_time = get_uptime();
-        gps_counts.raim_detected++;
-      }
-      break;
-    case GPS_RAIM_OK:
-      if (raim->solution_status == ONCORE_RAIM_ALARM) {
-        gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
-        raim_suspect_time = get_uptime();
-        gps_counts.raim_detected++;
-      }
-      break;
-    case GPS_RAIM_ALARM_DETECTED:
-      if (raim->solution_status == ONCORE_RAIM_OK) {
-        gps.raim_assessment = GPS_RAIM_OK;
-      } else if (!uptime_elapsed(&raim_suspect_time, true, &elapsed)) {
-        raim_suspect_time = get_uptime();
-      } else if ((uint32_t)elapsed >= RAIM_ALARM_SECONDS) {
-        gps.raim_assessment = GPS_RAIM_ALARM;
-        gps_counts.raim_alarms++;
-      }
-      break;
-    case GPS_RAIM_ALARM:
-      if (raim->solution_status == ONCORE_RAIM_OK) {
-        gps.raim_assessment = GPS_RAIM_OK;
-      }
-      break;
-    default:
-      gps.raim_assessment = GPS_RAIM_INACTIVE;
-      break;
   }
 }
 

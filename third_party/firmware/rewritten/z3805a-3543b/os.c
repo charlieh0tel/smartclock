@@ -49,54 +49,56 @@ char* object_name(void* object) {
 /* :DIAG:OS:PROC?'s report: the CPU, the tasks, the exchanges and the
  * regions; the source is unused. */
 void os_process_report(request_source source) {
-  printf("%s", "\r\n");
-  printf("%s", os_report_rule);
-  printf("%s", "\r\n");
-  os_report_cpu((printf_function*)printf);
+  printf_function* print = (printf_function*)printf;
+
+  print("%s", "\r\n");
+  print("%s", os_report_rule);
+  print("%s", "\r\n");
+  os_report_cpu(print);
   task_count = task_table_build();
-  printf("%s", "\r\n");
-  os_report_processes((printf_function*)printf);
-  os_report_process_summary((printf_function*)printf);
-  printf("%s", "\r\n");
-  os_report_exchanges((printf_function*)printf);
-  os_report_exchange_summary((printf_function*)printf);
-  printf("%s", "\r\n");
-  os_report_regions((printf_function*)printf);
-  printf("%s", os_report_rule);
+  print("%s", "\r\n");
+  os_report_processes(print);
+  os_report_process_summary(print);
+  print("%s", "\r\n");
+  os_report_exchanges(print);
+  os_report_exchange_summary(print);
+  print("%s", "\r\n");
+  os_report_regions(print);
+  print("%s", os_report_rule);
 }
 /* :DIAG:OS:MEM?'s report: each task's segments, each region's free
  * segments, then the regions; the source is unused. */
 void os_memory_report(request_source source) {
-  printf("%s", "\r\n");
-  printf("%s", os_report_rule);
+  printf_function* print = (printf_function*)printf;
+
+  print("%s", "\r\n");
+  print("%s", os_report_rule);
   task_count = task_table_build();
-  printf("%s", "\r\n");
-  printf("%s",
-         "Process  Memseg size(bytes)     next        last    neighbor   "
-         "key\r\n");
+  print("%s", "\r\n");
+  print("%s",
+        "Process  Memseg size(bytes)     next        last    neighbor   "
+        "key\r\n");
   for (int32_t entry = 0; entry < task_count; entry++) {
     psos_task* task = task_table[entry].task;
 
     for (psos_segment* segment = task->segments; segment != NULL;
          segment = segment->next) {
-      os_report_region_line(task_name(task), (uint32_t*)segment,
-                            (printf_function*)printf);
+      os_report_region_line(task_name(task), (uint32_t*)segment, print);
     }
   }
   for (int32_t region = 0; region < OS_REGIONS; region++) {
     psos_segment* segment = os_kernel_data()->region_free[region];
 
     if (segment != NULL) {
-      printf(">> Free memory - region: %d\r\n", region);
+      print(">> Free memory - region: %d\r\n", region);
     }
     for (; segment != NULL; segment = segment->next) {
-      os_report_region_line("****", (uint32_t*)segment,
-                            (printf_function*)printf);
+      os_report_region_line("****", (uint32_t*)segment, print);
     }
   }
-  printf("%s", "\r\n");
-  os_report_regions((printf_function*)printf);
-  printf("%s", os_report_rule);
+  print("%s", "\r\n");
+  os_report_regions(print);
+  print("%s", os_report_rule);
 }
 /* :DIAG:OS:STAC?'s report: each task's user and supervisor stacks, their
  * saved pointers, sizes, use and tops, then the kernel's own supervisor
@@ -146,11 +148,11 @@ void task_stack_report(request_source source) {
     printf(TOPS, user_top, supervisor_top);
   }
 
-  const uint32_t system_size = psos_config.supervisor_stack_size;
+  const uint32_t system_size = os_configuration->supervisor_stack_size;
 
   if (system_size != 0) {
     const uint32_t bottom =
-        (uint32_t)psos_config.data_area + SYSTEM_STACK_OFFSET;
+        (uint32_t)os_configuration->data_area + SYSTEM_STACK_OFFSET;
     const uint32_t top = bottom + system_size;
 
     /* Up from the bottom to the first word in use, its use the rest. */
@@ -183,8 +185,8 @@ void os_report_regions(printf_function* print) {
   int32_t held_count[OS_REGIONS] = {0, 0};
   int32_t free_bytes[OS_REGIONS];
   int32_t held_bytes[OS_REGIONS] = {0, 0};
-  void* start[OS_REGIONS] = {psos_config.data_area,
-                             (void*)psos_config.region_2_start};
+  void* start[OS_REGIONS] = {os_configuration->data_area,
+                             (void*)os_configuration->region_2_start};
 
   print(
       "%s",

@@ -508,13 +508,16 @@ void task_count_tick(void) { os_kernel_data()->running->ticks++; }
 /* Whether an id is an exchange's: within the data area, compared signed,
  * and its record's check its words swapped. */
 uint32_t exchange_id_valid(uint32_t id) {
-  if ((int32_t)id < (int32_t)psos_config.data_area ||
-      (int32_t)psos_config.data_end < (int32_t)id) {
-    return 0;
-  }
-  uint32_t check = ((psos_exchange*)id)->id_check;
+  if ((int32_t)id >= (int32_t)os_configuration->data_area &&
+      (int32_t)id <= (int32_t)os_configuration->data_end) {
+    uint32_t check = ((psos_exchange*)id)->id_check;
 
-  return (check << 16 | check >> 16) == id;
+    check = check << 16 | check >> 16;
+    if (check == id) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 /* Whether an id is a task's: within the data area and its record's
@@ -522,10 +525,16 @@ uint32_t exchange_id_valid(uint32_t id) {
 uint32_t task_id_valid(uint32_t id) {
   static const uint32_t ID_CHECK_MASK = 0xffff;
 
-  if (id < (uint32_t)psos_config.data_area || psos_config.data_end < id) {
-    return 0;
+  if (id >= (uint32_t)os_configuration->data_area &&
+      id <= os_configuration->data_end) {
+    uint32_t check = ((psos_task*)id)->id_check;
+
+    check ^= ID_CHECK_MASK;
+    if (check == id) {
+      return 1;
+    }
   }
-  return (((psos_task*)id)->id_check ^ ID_CHECK_MASK) == id;
+  return 0;
 }
 
 /* Turns the kernel's debug output on, with the configuration's hook
@@ -533,54 +542,55 @@ uint32_t task_id_valid(uint32_t id) {
 void psos_debug_output(char enable) {
   uint16_t sr = set_interrupt_mask(CPU_IPL_7);
 
-  if (enable == 0) {
-    psos_debug_enabled = 0;
-    os_kernel_data()->debug_hooks = NULL;
-  } else {
-    void* hooks = NULL;
-
+  if (enable != 0) {
     psos_debug_enabled = 1;
-    if (psos_config.debug_hooks != NULL) {
-      hooks = *psos_config.debug_hooks;
+    void** hooks = os_configuration->debug_hooks;
+
+    if (hooks != NULL) {
+      hooks = *hooks;
     }
     os_kernel_data()->debug_hooks = hooks;
+  } else {
+    psos_debug_enabled = 0;
+    os_kernel_data()->debug_hooks = NULL;
   }
   set_interrupt_mask(sr);
 }
 
 /* Whether a task is paused, by its delay or its status. */
 static bool os_task_paused(psos_task* task) {
-  return task->delay != 0 || (task->status & PSOS_TASK_PAUSED) != 0;
+  return ((task->status & PSOS_TASK_PAUSED) | task->delay) != 0;
 }
 
 /* Fills task_table, the running task first and then the kernel's list,
  * with each one's state, and sums their ticks into task_ticks_total;
  * the number of tasks. */
 int32_t task_table_build(void) {
-  static const int32_t TABLE_ENTRIES = sizeof task_table / sizeof task_table[0];
-  psos_kernel* kernel = os_kernel_data();
+  static const int32_t LAST_ENTRY =
+      sizeof task_table / sizeof task_table[0] - 1;
 
-  for (int32_t entry = 0; entry < TABLE_ENTRIES; entry++) {
+  for (int32_t entry = 0; entry <= LAST_ENTRY; entry++) {
     task_table[entry].task = NULL;
     task_table[entry].state = PSOS_TABLE_EMPTY;
   }
-  psos_task* running = kernel->running;
+  psos_task* running = os_kernel_data()->running;
 
-  task_table[0].state = PSOS_TABLE_READY;
   task_table[0].task = running;
+  task_table[0].state = PSOS_TABLE_READY;
   int32_t count = 1;
 
-  for (psos_task* task = kernel->tasks; task != NULL; task = task->list_next) {
+  for (psos_task* task = os_kernel_data()->tasks; task != NULL;
+       task = task->list_next) {
     if (task == running) {
       continue;
     }
     task_table[count].task = task;
     if (task->status == PSOS_TASK_READY) {
       task_table[count].state = PSOS_TABLE_READY;
-    } else if (!os_task_paused(task)) {
-      task_table[count].state = PSOS_TABLE_BLOCKED;
-    } else {
+    } else if (os_task_paused(task)) {
       task_table[count].state = PSOS_TABLE_PAUSED;
+    } else {
+      task_table[count].state = PSOS_TABLE_BLOCKED;
     }
     count++;
   }
@@ -591,32 +601,55 @@ int32_t task_table_build(void) {
   return count;
 }
 
+/* The reports' words, by os_report_word; at an even address, as the
+ * image's. */
+static char __attribute__((aligned(2))) os_report_words[][5] = {
+    " RUN", " RDY", "spwn", "mblk", "xblk", "vblk", "paus", "susp", " ?? ",
+    "-",    "fifo", "prio", "inf",  "grp",  "any",  "yes",  "no",   "none"};
+
+/* os_report_words' indexes: a task's status, then an exchange's queueing,
+ * limit and access; "-" and those past WORD_ANY are not used. */
+typedef enum os_report_word {
+  WORD_RUNNING,
+  WORD_READY,
+  WORD_SPAWNING,
+  WORD_MEMORY_WAIT,
+  WORD_EXCHANGE_WAIT,
+  WORD_VARIABLE_WAIT,
+  WORD_PAUSED,
+  WORD_SUSPENDED,
+  WORD_UNKNOWN,
+  WORD_DASH,
+  WORD_FIFO,
+  WORD_PRIORITY,
+  WORD_INFINITE,
+  WORD_GROUP,
+  WORD_ANY,
+} os_report_word;
+
 /* A task's status as the process report's four characters. */
 char* task_status_name(void* record) {
   psos_task* task = record;
+  char* name;
 
   if (task->status & PSOS_TASK_SPAWNING) {
-    return "spwn";
+    name = os_report_words[WORD_SPAWNING];
+  } else if (task->status & PSOS_TASK_MEMORY_WAIT) {
+    name = os_report_words[WORD_MEMORY_WAIT];
+  } else if (task->status & PSOS_TASK_EXCHANGE_WAIT) {
+    name = os_report_words[WORD_EXCHANGE_WAIT];
+  } else if (task->status & PSOS_TASK_VARIABLE_WAIT) {
+    name = os_report_words[WORD_VARIABLE_WAIT];
+  } else if (os_task_paused(task)) {
+    name = os_report_words[WORD_PAUSED];
+  } else if (task->status & PSOS_TASK_SUSPENDED) {
+    name = os_report_words[WORD_SUSPENDED];
+  } else if (task->status == PSOS_TASK_READY) {
+    name = os_report_words[WORD_READY];
+  } else {
+    name = os_report_words[WORD_UNKNOWN];
   }
-  if (task->status & PSOS_TASK_MEMORY_WAIT) {
-    return "mblk";
-  }
-  if (task->status & PSOS_TASK_EXCHANGE_WAIT) {
-    return "xblk";
-  }
-  if (task->status & PSOS_TASK_VARIABLE_WAIT) {
-    return "vblk";
-  }
-  if (os_task_paused(task)) {
-    return "paus";
-  }
-  if (task->status & PSOS_TASK_SUSPENDED) {
-    return "susp";
-  }
-  if (task->status == PSOS_TASK_READY) {
-    return " RDY";
-  }
-  return " ?? ";
+  return name;
 }
 
 /* The segment of a task's that holds an address, from its start to its
@@ -653,19 +686,17 @@ int32_t ready_queue_position(uint32_t* record) {
  * to and including it; 0 for a task not paused.  Like the image, it
  * reads the list's end, null, as a record too. */
 int32_t timer_ticks_until(void* task) {
-  psos_task* timer = os_kernel_data()->timers;
   int32_t ticks = 0;
+  psos_task* timer = os_kernel_data()->timers;
 
   while (true) {
     if (os_task_paused(task)) {
-      /* A copy the compiler cannot tie to timer, so that reading through
-       * it, null or not, does not let it drop the test of timer below. */
-      psos_task* record = timer;
-
-      __asm__("" : "+r"(record));
-      ticks += record->timer_ticks;
+      ticks += timer->timer_ticks;
+      /* The read, null or not, must not let the compiler drop the test of
+       * timer below. */
+      __asm__("" : "+r"(timer));
     }
-    if (timer == NULL || timer == task) {
+    if ((timer == task) | (timer == NULL)) {
       break;
     }
     timer = timer->timer_next;
@@ -679,18 +710,18 @@ void os_report_cpu(printf_function* print) {
   static const uint32_t MILLIONTHS_PER_LOOP = 172;
   static const uint32_t MILLION = 1000000;
   uint32_t idle = idle_count();
+  uint32_t percent = (MILLION / 2 + idle * MILLIONTHS_PER_LOOP) / MILLION;
 
-  print("Free CPU cycles: count 0x%08X, approx %2d%%\r\n", idle,
-        (MILLION / 2 + idle * MILLIONTHS_PER_LOOP) / MILLION);
+  print("Free CPU cycles: count 0x%08X, approx %2d%%\r\n", idle, percent);
 }
 
 /* Prints the tasks, those free and the ticks they ran. */
 void os_report_process_summary(printf_function* print) {
+  int32_t free = 0;
   /* Even, since gcc fills it by longs, misaligned at an odd address
    * (MC68331UM, 4.4.4). */
   char __attribute__((aligned(2))) format[] =
       "\t%d Process(s) (%d avail); Total time: %-d ticks.\r\n";
-  int32_t free = 0;
 
   for (psos_task* task = os_kernel_data()->free_tasks; task != NULL;
        task = task->list_next) {
@@ -708,8 +739,8 @@ void os_report_process_summary(printf_function* print) {
 void os_report_process(void* record, char* status, int32_t position,
                        uint32_t ticks, printf_function* print) {
   /* The registers as the caller left them, which the image reads. */
-  uint32_t caller_d5 = CPU_CALLERS_REGISTER(uint32_t, "d5");
-  int32_t caller_d6 = CPU_CALLERS_REGISTER(int32_t, "d6");
+  int32_t memory = CPU_CALLERS_REGISTER(int32_t, "d6");
+  uint32_t stack_share = CPU_CALLERS_REGISTER(uint32_t, "d5");
   psos_task* task = record;
   char* name = task_name(task);
   char place[16];
@@ -723,36 +754,43 @@ void os_report_process(void* record, char* status, int32_t position,
   } else {
     place[0] = '.';
   }
-  int32_t memory = caller_d6;
+  psos_segment* segment;
 
-  for (psos_segment* segment = task->segments; segment != NULL;
-       segment = segment->next) {
+  for (segment = task->segments; segment != NULL; segment = segment->next) {
     memory += segment->size;
   }
-  uint32_t stack_share = caller_d5;
+  memory = os_kilobytes(memory);
   uint32_t pointer = task->user_pointer;
 
-  if (region_segment_containing(task, task->supervisor_pointer) != NULL) {
-    uint32_t top = task->user_top;
+  segment = region_segment_containing(task, task->supervisor_pointer);
+  if (segment != NULL) {
     uint32_t size = task->user_top - task->supervisor_top - OS_USER_STACK_GAP;
 
     if (size == 0) {
       size = task->supervisor_top - task->stack_bottom;
-      pointer = task->supervisor_pointer;
-      top = task->supervisor_top;
+      if (size == 0) {
+        stack_share = 0;
+      } else {
+        pointer = task->supervisor_pointer;
+        stack_share = (task->supervisor_top - pointer) * OS_PERCENT / size;
+      }
+    } else {
+      stack_share = (task->user_top - pointer) * OS_PERCENT / size;
     }
-    stack_share = size == 0 ? 0 : (top - pointer) * OS_PERCENT / size;
   }
   uint32_t task_ticks = task->ticks;
-  uint32_t cpu_share = 0;
+  uint32_t cpu_share;
 
   task->ticks = 0;
   if (task_ticks_total != 0) {
     cpu_share =
-        (task_ticks_total / 2 + task_ticks * OS_PERCENT) / task_ticks_total;
+        (task_ticks * OS_PERCENT + task_ticks_total / 2) / task_ticks_total;
+  } else {
+    cpu_share = 0;
   }
   libc_copy(state, status);
-  if (task->mode & (PSOS_MODE_TIME_SLICE | PSOS_MODE_NO_PREEMPTION)) {
+  if ((task->mode & PSOS_MODE_TIME_SLICE) ||
+      (task->mode & PSOS_MODE_NO_PREEMPTION)) {
     strcat(state, "/");
   }
   if (task->mode & PSOS_MODE_TIME_SLICE) {
@@ -762,8 +800,8 @@ void os_report_process(void* record, char* status, int32_t position,
     strcat(state, "*");
   }
   print("$%08X %4s  %6s  %3d %2d  %2s %5d %4dkB %2d%% %2d%%\r\n", task, name,
-        state, task->priority, task->group, place, ticks, os_kilobytes(memory),
-        stack_share, cpu_share);
+        state, task->priority, task->group, place, ticks, memory, stack_share,
+        cpu_share);
   psos_resource* resource = task->resources;
 
   if (resource != NULL) {
@@ -777,7 +815,7 @@ void os_report_process(void* record, char* status, int32_t position,
     }
     print("%s", "\r\n");
   }
-  if (task->events_waited != 0 || task->events_pending != 0) {
+  if ((task->events_waited | task->events_pending) != 0) {
     print("\t   >> EVENTS: W(0x%04x) S(0x%04x)\r\n", task->events_waited,
           task->events_pending);
   }
@@ -791,7 +829,8 @@ int32_t os_report_processes(printf_function* print) {
   int32_t state = PSOS_TABLE_READY;
 
   print("%s", "    pid   PNAME  STAT/M PRI GID POS  TIX MEMORY STK CPU\r\n");
-  os_report_process(running, " RUN", 0, running->slice_ticks, print);
+  os_report_process(running, os_report_words[WORD_RUNNING], 0,
+                    running->slice_ticks, print);
   print("%s", "\r\n");
   for (; state <= PSOS_TABLE_BLOCKED; state++) {
     bool listed = false;
@@ -819,24 +858,32 @@ int32_t os_report_processes(printf_function* print) {
  * queueing, access, limit and queue, and the tasks waiting. */
 void os_report_exchange(uint32_t* id, printf_function* print) {
   psos_exchange* exchange = (psos_exchange*)id;
-  char* queueing = exchange->by_priority == 0 ? "fifo" : "prio";
-  char* access = exchange->group_only == 0 ? "any" : "grp";
+  char* queueing;
+  char* access;
   char limit[40];
 
-  if (exchange->limited == 0) {
-    libc_copy(limit, "inf");
+  if (exchange->by_priority) {
+    queueing = os_report_words[WORD_PRIORITY];
   } else {
+    queueing = os_report_words[WORD_FIFO];
+  }
+  if (exchange->group_only) {
+    access = os_report_words[WORD_GROUP];
+  } else {
+    access = os_report_words[WORD_ANY];
+  }
+  if (exchange->limited) {
     sprintf(limit, "%d", exchange->queue_limit);
+  } else {
+    libc_copy(limit, os_report_words[WORD_INFINITE]);
   }
   print("0x%07x  %4s  %4s %4s  %3s    %d    ", exchange, object_name(exchange),
         queueing, access, limit, exchange->queued);
   /* The queue ends at the exchange, whose first field is its head. */
-  psos_task* end = (psos_task*)exchange;
-
-  for (psos_task* task = exchange->waiting; task != end;) {
+  for (psos_task* task = exchange->waiting; task != (psos_task*)exchange;) {
     print("%s", task_name(task));
     task = task->next;
-    if (task != end) {
+    if (task != (psos_task*)exchange) {
       print(",");
     }
   }
@@ -858,28 +905,27 @@ void os_report_exchanges(printf_function* print) {
 
 /* Prints the exchanges and message buffers, used and free. */
 void os_report_exchange_summary(printf_function* print) {
-  psos_kernel* kernel = os_kernel_data();
   int32_t exchanges = 0;
   int32_t free_exchanges = 0;
   int32_t free_messages = 0;
 
-  for (psos_exchange* exchange = kernel->exchanges; exchange != NULL;
+  for (psos_exchange* exchange = os_kernel_data()->exchanges; exchange != NULL;
        exchange = exchange->next) {
     exchanges++;
   }
-  for (psos_exchange* exchange = kernel->free_exchanges; exchange != NULL;
-       exchange = exchange->next) {
+  for (psos_exchange* exchange = os_kernel_data()->free_exchanges;
+       exchange != NULL; exchange = exchange->next) {
     free_exchanges++;
   }
-  for (psos_message* message = kernel->free_messages; message != NULL;
+  for (psos_message* message = os_kernel_data()->free_messages; message != NULL;
        message = message->next) {
     free_messages++;
   }
-  int32_t messages = (int16_t)psos_config.message_buffers;
+  int32_t used_messages =
+      (int16_t)os_configuration->message_buffers - free_messages;
 
   print("\t%d Exchange(s) (%d avail).\r\n", exchanges, free_exchanges);
-  print("\t%d Msg buffer(s) (%d avail).\r\n", messages - free_messages,
-        free_messages);
+  print("\t%d Msg buffer(s) (%d avail).\r\n", used_messages, free_messages);
 }
 
 /* Prints a segment's line: a name, its address, size and first three

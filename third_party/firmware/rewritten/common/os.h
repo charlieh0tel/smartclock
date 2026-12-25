@@ -303,8 +303,11 @@ static void os_busy_wait(uint32_t count) {
 /* A whole, as the reports' percentages take it. */
 static const uint32_t OS_PERCENT = 100;
 
+/* The kernel's configuration, as this module reaches it. */
+static psos_configuration* os_configuration = &psos_config;
+
 /* The kernel's data area. */
-static psos_kernel* os_kernel_data(void) { return psos_config.data_area; }
+static psos_kernel* os_kernel_data(void) { return os_configuration->data_area; }
 
 /* The two regions os_report_regions prints. */
 #define OS_REGIONS 2

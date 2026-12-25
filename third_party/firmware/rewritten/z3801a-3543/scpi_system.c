@@ -95,11 +95,11 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_FDUPlex(void* parameters,
                                                  scpi_call* call) {
   scpi_system_port_word* given = parameters;
 
-  if (given->port != SCPI_SYSTEM_SERIAL1) {
-    return scpi_system_refuse_port(call);
+  if (given->port == SCPI_SYSTEM_SERIAL1) {
+    return scpi_system_request(&scpi_param_SYSTem_COMMunicate_SER1_FDUPlex,
+                               (uint8_t)given->value, call);
   }
-  return scpi_system_request(&scpi_param_SYSTem_COMMunicate_SER1_FDUPlex,
-                             (uint8_t)given->value, call);
+  return scpi_system_refuse_port(call);
 }
 
 /* :COMMunicate:SERial:FDUPlex? (0x2f0b6). */
@@ -109,10 +109,11 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_FDUPlex(void* parameters,
   int16_t* port = parameters;
   int16_t* state = response;
 
-  if (*port != SCPI_SYSTEM_SERIAL1) {
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    *state = (int8_t)duartb_settings.echo;
+  } else {
     return scpi_system_refuse_port_query(call);
   }
-  *state = (int8_t)duartb_settings.echo;
   return 0;
 }
 
@@ -123,11 +124,11 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_PRESet(void* parameters,
                                                 scpi_call* call) {
   int16_t* port = parameters;
 
-  if (*port != SCPI_SYSTEM_SERIAL1) {
-    return scpi_system_refuse_port(call);
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    pllc_request_b(&scpi_action_SER1_PRESet, 0, scpi_input_source(call->input));
+    return 0;
   }
-  pllc_request_b(&scpi_action_SER1_PRESet, 0, scpi_input_source(call->input));
-  return 0;
+  return scpi_system_refuse_port(call);
 }
 
 /* :COMMunicate:SERial1:PROMpt: whether the console prompts; SERial2's
@@ -165,8 +166,11 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_BAUD(void* parameters,
   serial_baud baud;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    baud = given->number.bound == SCPI_BOUND_MINIMUM ? SERIAL_BAUD_1200
-                                                     : SERIAL_BAUD_19200;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      baud = SERIAL_BAUD_1200;
+    } else {
+      baud = SERIAL_BAUD_19200;
+    }
   } else if (given->number.value <= SCPI_SYSTEM_BAUD_1200) {
     baud = SERIAL_BAUD_1200;
   } else if (given->number.value <= SCPI_SYSTEM_BAUD_2400) {
@@ -176,11 +180,11 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_BAUD(void* parameters,
   } else {
     baud = SERIAL_BAUD_19200;
   }
-  if (given->port != SCPI_SYSTEM_SERIAL1) {
-    return scpi_system_refuse_port(call);
+  if (given->port == SCPI_SYSTEM_SERIAL1) {
+    return scpi_system_request(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_BAUD,
+                               baud, call);
   }
-  return scpi_system_request(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_BAUD,
-                             baud, call);
+  return scpi_system_refuse_port(call);
 }
 
 /* :COMMunicate:SERial:RECeive:BAUD?, or its minimum or maximum, which
@@ -192,8 +196,11 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_BAUD(void* parameters,
   int32_t* rate = response;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    *rate = given->number.bound == SCPI_BOUND_MINIMUM ? SCPI_SYSTEM_BAUD_1200
-                                                      : SCPI_SYSTEM_BAUD_19200;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *rate = SCPI_SYSTEM_BAUD_1200;
+    } else {
+      *rate = SCPI_SYSTEM_BAUD_19200;
+    }
     return 0;
   }
   if (given->port != SCPI_SYSTEM_SERIAL1) {
@@ -250,12 +257,22 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_BITS(void* parameters,
     return scpi_system_refuse_port_query(call);
   }
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    *bits = given->number.bound == SCPI_BOUND_MINIMUM ? SCPI_SYSTEM_SEVEN_BITS
-                                                      : SCPI_SYSTEM_EIGHT_BITS;
-  } else if (duartb_settings.eight_bits == 0) {
-    *bits = SCPI_SYSTEM_SEVEN_BITS;
-  } else if (duartb_settings.eight_bits == 1) {
-    *bits = SCPI_SYSTEM_EIGHT_BITS;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *bits = SCPI_SYSTEM_SEVEN_BITS;
+    } else {
+      *bits = SCPI_SYSTEM_EIGHT_BITS;
+    }
+  } else {
+    switch (duartb_settings.eight_bits) {
+      case 0:
+        *bits = SCPI_SYSTEM_SEVEN_BITS;
+        break;
+      case 1:
+        *bits = SCPI_SYSTEM_EIGHT_BITS;
+        break;
+      default:
+        break;
+    }
   }
   return 0;
 }
@@ -267,11 +284,11 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_PACE(void* parameters,
                                                       scpi_call* call) {
   scpi_system_port_word* given = parameters;
 
-  if (given->port != SCPI_SYSTEM_SERIAL1) {
-    return scpi_system_refuse_port(call);
+  if (given->port == SCPI_SYSTEM_SERIAL1) {
+    return scpi_system_request(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_PACE,
+                               (uint8_t)given->value, call);
   }
-  return scpi_system_request(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_PACE,
-                             (uint8_t)given->value, call);
+  return scpi_system_refuse_port(call);
 }
 
 /* :COMMunicate:SERial:RECeive:PACE? (0x2f340). */
@@ -281,10 +298,11 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PACE(void* parameters,
   int16_t* port = parameters;
   int16_t* choice = response;
 
-  if (*port != SCPI_SYSTEM_SERIAL1) {
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    *choice = (int8_t)duartb_settings.xon_xoff;
+  } else {
     return scpi_system_refuse_port_query(call);
   }
-  *choice = (int8_t)duartb_settings.xon_xoff;
   return 0;
 }
 
@@ -315,11 +333,11 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(void* parameters,
       }
       break;
   }
-  if (given->port != SCPI_SYSTEM_SERIAL1) {
-    return scpi_system_refuse_port(call);
+  if (given->port == SCPI_SYSTEM_SERIAL1) {
+    return scpi_system_request(
+        &scpi_param_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE, parity, call);
   }
-  return scpi_system_request(
-      &scpi_param_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE, parity, call);
+  return scpi_system_refuse_port(call);
 }
 
 /* :COMMunicate:SERial:RECeive:PARity:TYPE?; a code out of range
@@ -383,13 +401,22 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_SBITs(void* parameters,
     return scpi_system_refuse_port_query(call);
   }
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    *bits = given->number.bound == SCPI_BOUND_MINIMUM
-                ? SCPI_SYSTEM_ONE_STOP_BIT
-                : SCPI_SYSTEM_TWO_STOP_BITS;
-  } else if (duartb_settings.two_stop_bits == 0) {
-    *bits = SCPI_SYSTEM_ONE_STOP_BIT;
-  } else if (duartb_settings.two_stop_bits == 1) {
-    *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *bits = SCPI_SYSTEM_ONE_STOP_BIT;
+    } else {
+      *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+    }
+  } else {
+    switch (duartb_settings.two_stop_bits) {
+      case 0:
+        *bits = SCPI_SYSTEM_ONE_STOP_BIT;
+        break;
+      case 1:
+        *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+        break;
+      default:
+        break;
+    }
   }
   return 0;
 }

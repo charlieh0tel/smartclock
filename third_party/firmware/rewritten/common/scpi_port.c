@@ -36,13 +36,14 @@ int32_t scpi_console_read(scpi_port* port, uint8_t* buffer, int32_t length) {
   int32_t count = 0;
 
   while (count < length) {
-    int16_t character = console_port_read();
+    const int32_t character = console_port_read();
 
-    if (character >= SCPI_PORT_CHARACTERS) {
+    if (character > SCPI_PORT_CHARACTER_LAST) {
       scpi_input_ended();
       break;
     }
-    buffer[count++] = character;
+    *buffer++ = character;
+    count++;
   }
   return count;
 }

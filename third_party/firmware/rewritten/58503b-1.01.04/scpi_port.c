@@ -109,14 +109,15 @@ scpi_port* port_session_init(char port) {
 /* Writes a character to the console, keeping it in the echo buffer, or
  * CR LF for an end (0x3887a). */
 void scpi_console_putc(scpi_port* port, int32_t character) {
-  if (character >= SCPI_PORT_CHARACTERS) {
+  if (character > SCPI_PORT_CHARACTER_LAST) {
     console_write("\r\n");
     return;
   }
   char text[2] = {character, 0};
 
   console_write(text);
-  sci_scpi_echo_text[sci_scpi_echo_length++] = character;
+  sci_scpi_echo_text[sci_scpi_echo_length] = character;
+  sci_scpi_echo_length++;
 }
 
 /* Prompts again when the status model that changed is the SCPI port's,
@@ -169,8 +170,8 @@ void port_update_rqs(uint8_t* status_byte, uint8_t enable, char port) {
     *status_byte &= ~STATUS_BYTE_REQUEST_SERVICE;
   }
   if (port == SCPI_PORT_SCI) {
-    led_alarm = request;
     status_request_service = request;
+    led_alarm = request;
     alarm_outputs_set(request);
   }
 }

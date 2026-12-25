@@ -11,14 +11,15 @@
 /* Writes a character to the SCPI port, device 3, DUART channel B, here,
  * keeping it in the echo buffer, or CR LF for an end (0x3c1ea). */
 void scpi_console_putc(scpi_port* port, int32_t character) {
-  if (character >= SCPI_PORT_CHARACTERS) {
+  if (character > SCPI_PORT_CHARACTER_LAST) {
     duartb_port_write("\r\n");
     return;
   }
   char text[2] = {character, 0};
 
   duartb_port_write(text);
-  scpi_echo_text[scpi_echo_length++] = character;
+  scpi_echo_text[scpi_echo_length] = character;
+  scpi_echo_length++;
 }
 
 /* Prompts again when the status model that changed is a session's: the
@@ -229,13 +230,14 @@ int32_t sci_scpi_read(scpi_port* port, uint8_t* buffer, int32_t length) {
   int32_t count = 0;
 
   while (count < length) {
-    int16_t character = sci_scpi_port_read();
+    const int32_t character = sci_scpi_port_read();
 
-    if (character >= SCPI_PORT_CHARACTERS) {
+    if (character > SCPI_PORT_CHARACTER_LAST) {
       sci_scpi_input_ended();
       break;
     }
-    buffer[count++] = character;
+    *buffer++ = character;
+    count++;
   }
   return count;
 }
@@ -283,14 +285,15 @@ void sci_scpi_input_ended(void) { sci_scpi_input_repeat = 1; }
 /* Writes a character to the console, keeping it in the SCI session's echo
  * buffer, or CR LF for an end (0x3c4f4). */
 void sci_scpi_putc(scpi_port* port, int32_t character) {
-  if (character >= SCPI_PORT_CHARACTERS) {
+  if (character > SCPI_PORT_CHARACTER_LAST) {
     console_write("\r\n");
     return;
   }
   char text[2] = {character, 0};
 
   console_write(text);
-  sci_scpi_echo_text[sci_scpi_echo_length++] = character;
+  sci_scpi_echo_text[sci_scpi_echo_length] = character;
+  sci_scpi_echo_length++;
 }
 
 /* sci_scpi_write's loop: up to n characters of s, to its NUL (0x3c564). */

@@ -17,18 +17,18 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
                                               scpi_call* call) {
   const int16_t* path = parameters;
   scpi_source_ptime_fields* fields = response;
-  uint32_t date;
+  clock_long date;
   time_of_day time;
 
-  if ((uint8_t)get_date_time(&date, &time) != 0) {
+  if ((uint8_t)get_date_time(&date.bits, &time) != 0) {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
   if (*path == SCPI_SOURCE_PTIME_TDATE_GPS && nv_settings.gps_utc != 0) {
-    utc_to_gps(&date, &time);
+    utc_to_gps(&date.bits, &time);
   } else if (*path == SCPI_SOURCE_PTIME_TDATE_UTC && nv_settings.gps_utc == 0) {
-    gps_to_utc(&date, &time);
+    gps_to_utc(&date.bits, &time);
   }
-  scpi_source_ptime_date_items(date, &fields[0]);
+  scpi_source_ptime_date_items(date.date, &fields[0]);
   fields[1].first.value = time.hour;
   fields[1].second.value = time.minute;
   fields[1].third.value = time.second;
@@ -46,13 +46,14 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DATE(void* parameters,
                                                 scpi_call* call) {
   uint16_t sr = enter_supervisor_mode();
   uint8_t pending = nv_settings.leap_pending;
-  uint32_t date = nv_settings.leap_date;
+  clock_long date = {.bits = nv_settings.leap_date};
 
   set_interrupt_mask(sr);
-  if (pending == 0) {
+  if (pending != 0) {
+    scpi_source_ptime_date_items(date.date, response);
+  } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  scpi_source_ptime_date_items(date, response);
   return 0;
 }
 
@@ -67,10 +68,11 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DURation(void* parameters,
   int16_t seconds = (int16_t)nv_settings.leap_minute_length;
 
   set_interrupt_mask(sr);
-  if (pending == 0) {
+  if (pending != 0) {
+    *duration = seconds;
+  } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  *duration = seconds;
   return 0;
 }
 
@@ -94,11 +96,13 @@ int32_t scpi_query_SOURce_PTIMe_FFOMerit(void* parameters, void* response,
 
   if (*path_word == FREQUENCY) {
     frequency_figure_of_merit ffom;
+    const uint8_t known = get_ffom(&ffom);
 
-    if ((uint8_t)get_ffom(&ffom) == 0) {
+    if (known != 0) {
+      *merit = (uint8_t)ffom;
+    } else {
       return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
     }
-    *merit = ffom;
     return 0;
   }
   /* tfom_code takes the float's bits (0x31890). */
@@ -223,6 +227,11 @@ int32_t scpi_query_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
   int16_t* format = response;
 
   switch (nv_settings.tcode_format) {
+    case TIMECODE_T1:
+    case TIMECODE_T2_TEST:
+    default:
+      *format = SCPI_SOURCE_PTIME_F1;
+      break;
     case TIMECODE_T2:
       *format = SCPI_SOURCE_PTIME_F2;
       break;
@@ -234,9 +243,6 @@ int32_t scpi_query_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
       break;
     case TIMECODE_FL3:
       *format = SCPI_SOURCE_PTIME_FL3;
-      break;
-    default:
-      *format = SCPI_SOURCE_PTIME_F1;
       break;
   }
   return 0;

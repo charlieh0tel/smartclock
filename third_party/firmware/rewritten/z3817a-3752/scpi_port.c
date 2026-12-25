@@ -18,14 +18,15 @@ uint8_t sci_scpi_prompt_get(void) { return sci_scpi_prompt_enabled; }
  * console_write, keeping it in the echo buffer, or CR LF for an end
  * (0x397f4), the Z3815A's on DUART channel B. */
 void scpi_console_putc(scpi_port* port, int32_t character) {
-  if (character >= SCPI_PORT_CHARACTERS) {
+  if (character > SCPI_PORT_CHARACTER_LAST) {
     console_write("\r\n");
     return;
   }
   char text[2] = {character, 0};
 
   console_write(text);
-  sci_scpi_echo_text[sci_scpi_echo_length++] = character;
+  sci_scpi_echo_text[sci_scpi_echo_length] = character;
+  sci_scpi_echo_length++;
 }
 
 /* The session's object, port_object's for port 1 (0x3963e). */

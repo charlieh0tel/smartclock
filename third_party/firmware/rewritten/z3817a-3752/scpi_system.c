@@ -261,8 +261,11 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
   int32_t* rate = response;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    *rate = given->number.bound == SCPI_BOUND_MINIMUM ? SCPI_SYSTEM_BAUD_1200
-                                                      : SCPI_SYSTEM_BAUD_19200;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *rate = SCPI_SYSTEM_BAUD_1200;
+    } else {
+      *rate = SCPI_SYSTEM_BAUD_19200;
+    }
     return 0;
   }
   if (given->port != SCPI_PORT_SCI) {
@@ -357,8 +360,11 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
   serial_baud baud;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
-    baud = given->number.bound == SCPI_BOUND_MINIMUM ? SERIAL_BAUD_1200
-                                                     : SERIAL_BAUD_19200;
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      baud = SERIAL_BAUD_1200;
+    } else {
+      baud = SERIAL_BAUD_19200;
+    }
   } else if (given->number.value <= SCPI_SYSTEM_BAUD_1200) {
     baud = SERIAL_BAUD_1200;
   } else if (given->number.value <= SCPI_SYSTEM_BAUD_2400) {

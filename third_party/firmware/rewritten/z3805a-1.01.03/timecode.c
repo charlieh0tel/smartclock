@@ -61,11 +61,18 @@ es_status_bit es_status(int16_t* offset, uint32_t date) {
   return status;
 }
 
-/* A two-digit value's tens and ones. */
-static uint8_t timecode_tens(uint32_t value) { return value / 10; }
+/* The digits' base, and the years and days the ES message takes the last
+ * two digits by. */
+static const uint32_t ES_DIGIT_BASE = 10;
+static const int32_t ES_HUNDRED = 100;
 
-static uint8_t timecode_ones(uint32_t value) {
-  return value - timecode_tens(value) * 10;
+/* Writes a value's tens and ones digits, one a byte, from an index of the
+ * text. */
+static void es_digit_pair(char* text, uint8_t index, uint32_t value) {
+  const uint32_t tens = value / ES_DIGIT_BASE;
+
+  text[index] = tens;
+  text[index + 1] = value - tens * ES_DIGIT_BASE;
 }
 
 /* Builds es_message for a date and time and schedules it: the year, day of
@@ -76,41 +83,32 @@ void es_build(uint32_t date, uint32_t time) {
   /* The ES message as digits, one a byte, and as ASCII. */
   static const uint8_t ES_DIGITS_LENGTH = 16;
   static const uint8_t ES_ASCII_LENGTH = 18;
-  static const uint32_t CENTURY = 100;
+  const clock_long clock_date = {.bits = date};
+  const clock_long clock_time = {.bits = time};
   int16_t offset;
 
   es_length = 0;
-  const uint16_t status = es_status(&offset, date);
+  const uint16_t status = (uint8_t)es_status(&offset, date);
   const uint8_t summary = status_summary;
-  const uint16_t day = day_of_year(date);
-  const uint8_t hour = time >> 16;
-  const uint8_t minute = time >> 8;
-  const uint8_t second = time;
-  const uint16_t year = date >> 16;
+  const uint16_t day = day_of_year(clock_date.bits);
 
   if (es_ascii != 0) {
     sprintf(es_message, "%02d%03d%02d%02d%02d%02d%02X%02X\r",
-            (int32_t)year % (int32_t)CENTURY, (uint32_t)day, (uint32_t)hour,
-            (uint32_t)minute, (uint32_t)second, (int32_t)offset,
-            (uint32_t)status, (uint32_t)summary);
+            (int32_t)clock_date.date.year % ES_HUNDRED, (uint32_t)day,
+            (uint32_t)clock_time.time.hour, (uint32_t)clock_time.time.minute,
+            (uint32_t)clock_time.time.second, (int32_t)offset, (uint32_t)status,
+            (uint32_t)summary);
     es_length = ES_ASCII_LENGTH;
   } else {
-    const uint32_t year_ones = (int32_t)year % (int32_t)CENTURY;
-    const uint32_t day_ones = day % CENTURY;
+    const uint32_t hundreds = (uint32_t)day / ES_HUNDRED;
 
-    es_message[0] = timecode_tens(year_ones);
-    es_message[1] = timecode_ones(year_ones);
-    es_message[2] = day / CENTURY;
-    es_message[3] = timecode_tens(day_ones);
-    es_message[4] = timecode_ones(day_ones);
-    es_message[5] = timecode_tens(hour);
-    es_message[6] = timecode_ones(hour);
-    es_message[7] = timecode_tens(minute);
-    es_message[8] = timecode_ones(minute);
-    es_message[9] = timecode_tens(second);
-    es_message[10] = timecode_ones(second);
-    es_message[11] = timecode_tens((uint32_t)offset);
-    es_message[12] = timecode_ones((uint32_t)offset);
+    es_digit_pair(es_message, 0, (int32_t)clock_date.date.year % ES_HUNDRED);
+    es_message[2] = hundreds;
+    es_digit_pair(es_message, 3, day - hundreds * ES_HUNDRED);
+    es_digit_pair(es_message, 5, clock_time.time.hour);
+    es_digit_pair(es_message, 7, clock_time.time.minute);
+    es_digit_pair(es_message, 9, clock_time.time.second);
+    es_digit_pair(es_message, 11, offset);
     es_message[13] = status;
     es_message[14] = summary;
     es_message[15] = '\r';
@@ -119,16 +117,16 @@ void es_build(uint32_t date, uint32_t time) {
   es_schedule(TIMECODE_DELAY);
 }
 
-/* Whether an output compare's match, compare, is past: the timer's count,
- * a wrap on if it is behind the 1PPS capture, has reached it. */
-static bool timecode_compare_passed(uint32_t compare) {
+/* The free-running count, a wrap on if it is behind the 1PPS capture, input
+ * capture 1. */
+static uint32_t timecode_count(void) {
   static const uint32_t TIMER_WRAP = 0x10000;
   uint32_t now = gpt.tcnt;
 
   if (now < gpt.tic[0]) {
     now += TIMER_WRAP;
   }
-  return compare <= now;
+  return now;
 }
 
 /* Sets output compare 3 to send the time code a delay, in GPT ticks, after
@@ -142,7 +140,7 @@ void timecode_schedule(uint32_t delay) {
 
   gpt.toc[2] = compare;
   gpt.tflg &= ~TFLG_OCF3;
-  if (timecode_compare_passed(compare)) {
+  if (timecode_count() >= compare) {
     if (timecode_compare_wraps == 0) {
       if (drtb_timecode_released() != 0) {
         drtb_send_async(tcode_message, tcode_length);
@@ -163,7 +161,7 @@ void es_schedule(uint32_t delay) {
 
   gpt.toc[3] = compare;
   gpt.tflg &= ~TFLG_OCF4;
-  if (timecode_compare_passed(compare)) {
+  if (timecode_count() >= compare) {
     if (es_compare_wraps == 0) {
       if (es_length != 0) {
         sci_send_async(es_message, es_length);
@@ -185,6 +183,9 @@ void tcode_continuous_done(void) { sci_async_allowed_update(); }
  * on, builds the next on even seconds; then, once the SCPI task has
  * released channel B, sends the time code (0x13f44). */
 void timecode_pps_send(void) {
+  /* The length passed, which only TIMECODE_LENGTH_KEPT takes. */
+  char length = 0;
+
   if (tcode_continuous != 0) {
     const uint32_t time = get_clock_time();
 
@@ -193,7 +194,7 @@ void timecode_pps_send(void) {
     }
   }
   if (drtb_timecode_released() != 0) {
-    timecode_update((char*)&tcode_format, 0);
+    timecode_update((char*)&tcode_format, length);
   }
 }
 
@@ -202,16 +203,12 @@ void timecode_pps_send(void) {
 #define TIMECODE_CHECKSUM_SIZE 5
 
 /* The time code's checksum and line end appended; its length. */
-static uint8_t timecode_finish(char* text) {
+static uint32_t timecode_finish(char* text) {
   char checksum[TIMECODE_CHECKSUM_SIZE];
-  uint8_t length = 0;
 
   sprintf(checksum, "%02X\r\n", (uint8_t)tcode_checksum(text));
   strcat(text, checksum);
-  while (text[length] != 0) {
-    length++;
-  }
-  return length;
+  return libc_length(text);
 }
 
 /* Builds a request's time code and schedules its send: T1 of the GPS
@@ -233,14 +230,29 @@ void timecode_update(char* param_1, char param_2) {
   frequency_figure_of_merit ffom;
 
   get_ffom(&ffom);
-  char leap = '0';
+  char leap;
+  char service;
+  char valid;
 
   if (nv_settings.leap_pending) {
-    leap =
-        nv_settings.leap_minute_length == CLOCK_LEAP_MINUTE_SHORT ? '-' : '+';
+    if (nv_settings.leap_minute_length == CLOCK_LEAP_MINUTE_SHORT) {
+      leap = '-';
+    } else {
+      leap = '+';
+    }
+  } else {
+    leap = '0';
   }
-  char service = status_request_service ? '1' : '0';
-  char valid = time_valid() ? '0' : '1';
+  if (status_request_service) {
+    service = '1';
+  } else {
+    service = '0';
+  }
+  if (time_valid()) {
+    valid = '0';
+  } else {
+    valid = '1';
+  }
 
   switch (request->format) {
     case TIMECODE_T1: {
@@ -249,35 +261,32 @@ void timecode_update(char* param_1, char param_2) {
 
       sprintf(request->text, "T1#H%08X%01d%01d%1c%1c%1c",
               gps_seconds(gps_date, gps_time) + 1, (uint32_t)tfom_digit,
-              (uint32_t)ffom, (int32_t)leap, (int32_t)service, (int32_t)valid);
+              (uint8_t)ffom, (int32_t)leap, (int32_t)service, (int32_t)valid);
       length = timecode_finish(request->text);
       break;
     }
     case TIMECODE_T2_TEST:
     case TIMECODE_T2: {
-      uint32_t next_date = get_clock_date();
-      /* Even, since gcc stores it as a long, misaligned at an odd address
-       * (MC68331UM, 4.4.4). */
-      time_of_day __attribute__((aligned(2))) next =
-          clock_time_of(get_clock_time());
+      clock_long date = {.bits = get_clock_date()};
+      clock_long time = {.bits = get_clock_time()};
 
-      time_next_second(&next_date, &next);
-      uint32_t year = next_date >> 16;
-      uint32_t month = (uint8_t)(next_date >> 8);
-      uint32_t day = (uint8_t)next_date;
+      time_next_second(&date.bits, &time.time);
 
       if (request->format == TIMECODE_T2_TEST) {
         sprintf(request->text,
                 "rtcm? %u,T2%04d%02d%02d%02d%02d%02d%01d%01d%1c%1c%1c",
-                0xffffffff, year, month, day, (uint32_t)next.hour,
-                (uint32_t)next.minute, (uint32_t)next.second,
-                (uint32_t)tfom_digit, (uint32_t)ffom, (int32_t)leap,
+                0xffffffff, (uint32_t)date.date.year, (uint32_t)date.date.month,
+                (uint32_t)date.date.day, (uint32_t)time.time.hour,
+                (uint32_t)time.time.minute, (uint32_t)time.time.second,
+                (uint32_t)tfom_digit, (uint8_t)ffom, (int32_t)leap,
                 (int32_t)service, (int32_t)valid);
       } else {
         sprintf(request->text, "T2%04d%02d%02d%02d%02d%02d%01d%01d%1c%1c%1c",
-                year, month, day, (uint32_t)next.hour, (uint32_t)next.minute,
-                (uint32_t)next.second, (uint32_t)tfom_digit, (uint32_t)ffom,
-                (int32_t)leap, (int32_t)service, (int32_t)valid);
+                (uint32_t)date.date.year, (uint32_t)date.date.month,
+                (uint32_t)date.date.day, (uint32_t)time.time.hour,
+                (uint32_t)time.time.minute, (uint32_t)time.time.second,
+                (uint32_t)tfom_digit, (uint8_t)ffom, (int32_t)leap,
+                (int32_t)service, (int32_t)valid);
       }
       length = timecode_finish(request->text);
       break;

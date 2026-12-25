@@ -14,6 +14,8 @@ use smartclock::scpi::same_header;
 use smartclock::types::BaudRate;
 use smartclock::types::EfcPercent;
 use smartclock::types::Framing;
+use smartclock::types::HoldoverWaitReason;
+use smartclock::types::SmartClockMode;
 
 /// What the receiver sends back, before framing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -150,6 +152,29 @@ fn built_log(era: i64, capacity: i64) -> Vec<LogEntry> {
 /// 3704-C uses: an `SS` column and underscore padding.
 const SCREEN: &str = include_str!("screen.txt");
 
+/// `mode` as `:SYNChronization:STATe?` answers it (097-59551-02 5-22).
+fn mode_word(mode: SmartClockMode) -> &'static str {
+    match mode {
+        SmartClockMode::Locked => "LOCK",
+        SmartClockMode::Recovery => "REC",
+        SmartClockMode::Holdover => "HOLD",
+        SmartClockMode::Waiting => "WAIT",
+        SmartClockMode::PowerUp => "POW",
+        SmartClockMode::Other => "OTH",
+    }
+}
+
+/// `reason` as `:SYNChronization:HOLDover:WAITing?` answers it
+/// (097-59551-02 5-27).
+fn reason_word(reason: HoldoverWaitReason) -> &'static str {
+    match reason {
+        HoldoverWaitReason::Hardware => "HARD",
+        HoldoverWaitReason::Gps => "GPS",
+        HoldoverWaitReason::Limit => "LIM",
+        HoldoverWaitReason::None => "NONE",
+    }
+}
+
 /// A simulated 58503A.
 ///
 /// Values drift a little with each poll, because a simulator that
@@ -170,8 +195,10 @@ pub struct Receiver {
     pub time_interval: f64,
     /// Hardware condition register.
     pub hardware: u16,
-    /// Whether the receiver is in holdover.
-    pub holdover: bool,
+    /// The mode `:SYNChronization:STATe?` answers.
+    pub mode: SmartClockMode,
+    /// Why it has not left holdover.
+    pub waiting: HoldoverWaitReason,
     /// Which command tree to answer on.
     pub dialect: Dialect,
     /// Whether what it is sent comes back.  The 58503A, the Z3805A and
@@ -325,7 +352,8 @@ impl Default for Receiver {
             temperature: 37.40,
             time_interval: -4.8e-9,
             hardware: 0,
-            holdover: false,
+            mode: SmartClockMode::Locked,
+            waiting: HoldoverWaitReason::None,
             dialect: Dialect::Hp58503,
             echo: true,
             ticks: 0,
@@ -369,7 +397,8 @@ impl Receiver {
             // Bit 6 is EFC near full scale, bit 7 is at full scale.
             hardware: 1 << 6,
             efc_raw: 1_040_000,
-            holdover: true,
+            mode: SmartClockMode::Holdover,
+            waiting: HoldoverWaitReason::Gps,
             ..Self::default()
         }
         .settle()
@@ -772,8 +801,8 @@ impl Receiver {
     /// The operation condition register this receiver would report.
     ///
     /// Assembled from the state the simulator already keeps rather than
-    /// stored separately, so it cannot disagree with the mode and the
-    /// holdover flag that the other commands answer from.
+    /// stored separately, so it cannot disagree with the mode the other
+    /// commands answer from.
     fn operation_bits(&self) -> u16 {
         const POWERUP_SUMMARY: u16 = 1;
         const LOCKED: u16 = 1 << 1;
@@ -785,7 +814,7 @@ impl Receiver {
         } else {
             POWERUP_SUMMARY | POSITION_HOLD
         };
-        if !self.holdover {
+        if !self.held() {
             bits |= LOCKED | REFERENCE_VALID;
         }
         // Derived from how full the log actually is, so clearing it
@@ -796,6 +825,14 @@ impl Receiver {
             bits |= LOG_ALMOST_FULL;
         }
         bits
+    }
+
+    /// Whether it is in holdover, waiting to recover or not.
+    fn held(&self) -> bool {
+        matches!(
+            self.mode,
+            SmartClockMode::Holdover | SmartClockMode::Waiting
+        )
     }
 
     /// `:STATus:OPERation:POWerup:CONDition?`: every flag set, unless
@@ -894,7 +931,7 @@ impl Receiver {
         let percent = EfcPercent::from_raw(self.efc_raw).map_or(0.0, |e| e.percent());
         match id {
             CommandId::Idn => Answer::line(self.identity.clone()),
-            CommandId::SyncState => Answer::line(if self.holdover { "HOLD" } else { "LOCK" }),
+            CommandId::SyncState => Answer::line(mode_word(self.mode)),
             CommandId::Tfom => Answer::line("+3"),
             CommandId::Ffom => Answer::line("+1"),
             CommandId::Tinterval => Answer::line(real(self.time_interval)),
@@ -920,17 +957,17 @@ impl Receiver {
             CommandId::PowerupEvent => {
                 Answer::line(format!("{:+}", self.take_event(|e| &mut e.powerup)))
             }
-            CommandId::HoldoverWaiting => Answer::line(if self.holdover { "GPS" } else { "NONE" }),
+            CommandId::HoldoverWaiting => Answer::line(reason_word(self.waiting)),
             CommandId::HoldoverDuration => Answer::line(format!(
                 "{},{}",
-                real(if self.holdover { 300.0 } else { 0.0 }),
-                u8::from(self.holdover)
+                real(if self.held() { 300.0 } else { 0.0 }),
+                u8::from(self.held())
             )),
             CommandId::HoldoverUncPred => Answer::line(format!("{},0", real(432e-6))),
             // Only meaningful in holdover; the real receiver declines
             // with -230 otherwise, and callers depend on that.
             CommandId::HoldoverUncNow => {
-                if self.holdover {
+                if self.held() {
                     Answer::line(real(1.0e-6))
                 } else {
                     self.reject(-230, "Data corrupt or stale")
@@ -1019,14 +1056,14 @@ impl Receiver {
                 None => self.reject(-113, "Undefined header"),
             },
             CommandId::OperCondition => Answer::line(format!("{:+}", self.operation_bits())),
-            CommandId::HoldoverCondition => Answer::line(format!("{:+}", u16::from(self.holdover))),
+            CommandId::HoldoverCondition => Answer::line(format!("{:+}", u16::from(self.held()))),
             CommandId::PowerupCondition => Answer::line(format!("{:+}", self.powerup_bits())),
             CommandId::SatTracking => Answer::line("+3,+4,+16,+26,+28,+31"),
             CommandId::SatTrackingCount => Answer::line("+6"),
             CommandId::SatVisible => Answer::line("+1,+3,+4,+6,+9,+16,+26,+28,+31"),
             CommandId::SatVisibleCount => Answer::line("+9"),
             CommandId::TimeValid | CommandId::LedGpslock => Answer::line("1"),
-            CommandId::LedHoldover => Answer::line(u8::from(self.holdover).to_string()),
+            CommandId::LedHoldover => Answer::line(u8::from(self.held()).to_string()),
             // Lit when the alarm condition and the alarm enable
             // register overlap.  097-59551-02 figure 5-2.
             CommandId::LedAlarm => Answer::line(
@@ -1041,11 +1078,13 @@ impl Receiver {
             // Control commands are accepted and change what they say
             // they change, so a test can see the effect.
             CommandId::HoldoverInitiate => {
-                self.holdover = true;
+                self.mode = SmartClockMode::Holdover;
+                self.waiting = HoldoverWaitReason::Gps;
                 Answer::silent()
             }
             CommandId::HoldoverRecover => {
-                self.holdover = false;
+                self.mode = SmartClockMode::Locked;
+                self.waiting = HoldoverWaitReason::None;
                 Answer::silent()
             }
             CommandId::SyncImmediate => Answer::silent(),

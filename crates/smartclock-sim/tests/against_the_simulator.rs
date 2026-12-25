@@ -155,7 +155,7 @@ fn a_value_the_receiver_declines_reads_as_absent_not_as_a_failure() {
     // with -230 as the receiver refuses a value it does not have.  That
     // must read as absent and leave the rest of the tier standing.
     let mut receiver = Receiver::default();
-    receiver.holdover = true;
+    receiver.mode = SmartClockMode::Holdover;
     receiver
         .refused
         .push(":SYNChronization:HOLDover:TUNCertainty:PRESent?".to_owned());

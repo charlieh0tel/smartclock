@@ -37,7 +37,7 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
   }
   request.sent = sent;
   request.result = GPS_RESULT_REJECT;
-  switch (sender) {
+  switch (request.sender) {
     case GPS_SENDER_COMMAND_MONITOR:
       command_monitor_result = GPS_RESULT_PENDING;
       break;
@@ -270,6 +270,16 @@ static void gps_requests_step(gps_request_entry** entry) {
   }
 }
 
+/* The ring's entry after the one next written. */
+static gps_request_entry* gps_requests_after_write(void) {
+  gps_request_entry* next = gps_requests.write + 1;
+
+  if (gps_requests_past_last(next)) {
+    next = gps_requests.entries;
+  }
+  return next;
+}
+
 /* The oldest waiting request with the code; NULL with none (0x4d868). */
 gps_request_entry* request_ring_find(gps_request_code_word code) {
   gps_request_entry* entry = gps_requests.read;
@@ -303,11 +313,8 @@ bool request_ring_contains(gps_process_state state, gps_request_sender sender,
 
 /* Adds a request as the newest; 0 if the ring is full (0x4d6ca). */
 bool request_ring_put(gps_request_entry* entry) {
-  gps_request_entry* next = gps_requests.write + 1;
+  gps_request_entry* next = gps_requests_after_write();
 
-  if (gps_requests_past_last(next)) {
-    next = gps_requests.entries;
-  }
   if (next == gps_requests.read) {
     return 0;
   }
@@ -328,11 +335,8 @@ bool request_ring_get(gps_request_entry* entry) {
 
 /* 1 if the ring has no room for another (0x4d7c0). */
 bool request_ring_full(void) {
-  gps_request_entry* next = gps_requests.write + 1;
+  gps_request_entry* next = gps_requests_after_write();
 
-  if (gps_requests_past_last(next)) {
-    next = gps_requests.entries;
-  }
   if (next == gps_requests.read) {
     return 1;
   }
@@ -599,10 +603,8 @@ bool gps_message_supported(int16_t code, uint8_t* supported) {
   if ((code == GPS_SCRIPT_TRAIM || code == GPS_REQUEST_TRAIM ||
        code == GPS_REQUEST_TRAIM_8) &&
       gps.receiver_id_received != 0) {
-    *supported = (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 ||
-                         (gps.engine_high & GPS_ENGINE_TRAIM) != 0
-                     ? 1
-                     : 0;
+    *supported =
+        (gps.engine_high & (GPS_ENGINE_UT_PLUS | GPS_ENGINE_TRAIM)) != 0;
     return 1;
   }
   return 0;

@@ -65,6 +65,16 @@ static void gps_requests_step(gps_request_entry** entry) {
   }
 }
 
+/* The ring's entry after the one next written. */
+static gps_request_entry* gps_requests_after_write(void) {
+  gps_request_entry* next = gps_requests.write + 1;
+
+  if (gps_requests_past_last(next)) {
+    next = gps_requests.entries;
+  }
+  return next;
+}
+
 /* 1 if the ring holds no request (0x4c48a). */
 bool request_ring_empty(void) {
   if (gps_requests.read == gps_requests.write) {
@@ -81,11 +91,8 @@ void request_ring_clear(void) {
 
 /* 1 if the ring has no room for another (0x4c4a0). */
 bool request_ring_full(void) {
-  gps_request_entry* next = gps_requests.write + 1;
+  gps_request_entry* next = gps_requests_after_write();
 
-  if (gps_requests_past_last(next)) {
-    next = gps_requests.entries;
-  }
   if (next == gps_requests.read) {
     return 1;
   }
@@ -94,11 +101,8 @@ bool request_ring_full(void) {
 
 /* Adds a request as the newest; 0 if the ring is full (0x4c3aa). */
 bool request_ring_put(gps_request_entry* entry) {
-  gps_request_entry* next = gps_requests.write + 1;
+  gps_request_entry* next = gps_requests_after_write();
 
-  if (gps_requests_past_last(next)) {
-    next = gps_requests.entries;
-  }
   if (next == gps_requests.read) {
     return 0;
   }
@@ -242,14 +246,13 @@ void gps_request_queue(gps_process_state state, gps_request_entry* request,
 bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
                       int32_t* arguments, uint8_t sent) {
   gps_request_entry request;
+  /* For GPS_POST_STEP the argument long holds the step's address. */
+  gps_script_step** step = (gps_script_step**)arguments;
 
   request.field_00 = 0;
   request.field_04 = 0;
   request.sender = sender;
   if (code == GPS_POST_STEP) {
-    /* The argument long holds the step's address. */
-    gps_script_step** step = (gps_script_step**)arguments;
-
     request.code = (*step)->code;
     request.argument_mode = (*step)->argument_mode;
     request.arguments = (*step)->arguments;

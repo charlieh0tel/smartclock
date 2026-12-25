@@ -164,11 +164,11 @@ void task_stack_report(request_source source) {
     print(TOPS, user_top, supervisor_top);
   }
 
-  const uint32_t system_size = psos_config.supervisor_stack_size;
+  const uint32_t system_size = os_configuration->supervisor_stack_size;
 
   if (system_size != 0) {
     const uint32_t bottom =
-        (uint32_t)psos_config.data_area + SYSTEM_STACK_OFFSET;
+        (uint32_t)os_configuration->data_area + SYSTEM_STACK_OFFSET;
     const uint32_t top = bottom + system_size;
 
     /* Up from the bottom to the first word in use, its use the rest. */
@@ -201,8 +201,8 @@ void os_report_regions(printf_function* print) {
   int32_t held_count[OS_REGIONS] = {0, 0};
   int32_t free_bytes[OS_REGIONS];
   int32_t held_bytes[OS_REGIONS] = {0, 0};
-  void* start[OS_REGIONS] = {psos_config.data_area,
-                             (void*)psos_config.region_2_start};
+  void* start[OS_REGIONS] = {os_configuration->data_area,
+                             (void*)os_configuration->region_2_start};
 
   print(
       "%s",

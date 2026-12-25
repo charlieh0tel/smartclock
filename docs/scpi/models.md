@@ -48,11 +48,11 @@ manuals do not bracket as `[:SOURce]` is.
 | 58503A 3633 | hp58503 | 162 | 154 | 12 | 8 |
 | 58503A 3704 | hp58503 | 162 | 161 | 12 | 1 |
 | 58503B 1.01.04 | hp58503 | 162 | 162 | 12 | 0 |
-| Z3801A 3543 | z3801 | 95 | 93 | 7 | 2 |
-| Z3805A 1.01.03 | z3801 | 96 | 96 | 7 | 0 |
-| Z3805A 3543B | z3801 | 96 | 93 | 7 | 3 |
-| Z3815A 4010 | z3801 | 96 | 95 | 7 | 1 |
-| Z3816A 4001 | z3801 | 95 | 94 | 7 | 1 |
+| Z3801A 3543 | z3801 | 136 | 134 | 9 | 2 |
+| Z3805A 1.01.03 | z3801 | 137 | 137 | 9 | 0 |
+| Z3805A 3543B | z3801 | 137 | 134 | 9 | 3 |
+| Z3815A 4010 | z3801 | 137 | 136 | 9 | 1 |
+| Z3816A 4001 | z3801 | 136 | 135 | 9 | 1 |
 | Z3817A 3752 | z3801 | 44 | 44 | 5 | 0 |
 
 ### Not found
@@ -88,12 +88,15 @@ manuals do not bracket as `[:SOURce]` is.
 | `:SYSTem:COMMunicate:SERial1:PARity?` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PARity:TYPE` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
 | `:SYSTem:COMMunicate:SERial1:SBITs?` | hp58503 | `:SYSTem:COMMunicate:SERIAL1:RECeive:SBITs` | 58503A 3633, 58503A 3704, 58503B 1.01.04 |
 | `:DIAGnostic:SLOG?` | z3801 | `:DIAGnostic:SLOG:READ` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
+| `:ROSCillator:HOLDover:DURation:THReshold` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THRESHOLD` | Z3805A 1.01.03, Z3815A 4010, Z3816A 4001 |
+| `:ROSCillator:HOLDover:DURation:THReshold` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold` | Z3801A 3543, Z3805A 3543B |
 | `:ROSCillator:HOLDover:DURation:THReshold:EXCeeded?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THRESHOLD:EXCeeded` | Z3805A 1.01.03, Z3815A 4010, Z3816A 4001 |
 | `:ROSCillator:HOLDover:DURation:THReshold:EXCeeded?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold:EXCeeded` | Z3801A 3543, Z3805A 3543B |
 | `:ROSCillator:HOLDover:DURation:THReshold?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THRESHOLD` | Z3805A 1.01.03, Z3815A 4010, Z3816A 4001 |
 | `:ROSCillator:HOLDover:DURation:THReshold?` | z3801 | `:SOURce:ROSCillator:HOLDover:DURation:STATus:THReshold` | Z3801A 3543, Z3805A 3543B |
 | `:SYSTem:COMMunicate:SERial1:BAUD?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:BAUD` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
 | `:SYSTem:COMMunicate:SERial1:BITS?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:BITS` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
+| `:SYSTem:COMMunicate:SERial1:PACE?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PACE` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001 |
 | `:SYSTem:COMMunicate:SERial1:PARity?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:PARity:TYPE` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
 | `:SYSTem:COMMunicate:SERial1:SBITs?` | z3801 | `:SYSTem:COMMunicate:SERIAL1:RECeive:SBITs` | Z3801A 3543, Z3805A 1.01.03, Z3805A 3543B, Z3815A 4010, Z3816A 4001, Z3817A 3752 |
 

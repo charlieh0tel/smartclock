@@ -8,7 +8,7 @@ to regenerate; a test fails if this file and the table disagree.
 | Tree | Commands | Hardware | Firmware | Manual |
 | ---- | -------- | -------- | -------- | ------ |
 | 58503A/B, 59551A | 163 | 103 | 8 | 52 |
-| Z3801A, Z3816A | 98 | 66 | 31 | 1 |
+| Z3801A, Z3816A | 139 | 66 | 72 | 1 |
 
 **H** means the receiver answered it.  **F** means every keyword
 appears in the firmware's own keyword table, so the spelling is
@@ -30,7 +30,7 @@ returns `NotListed` without anything reaching the receiver.  Any
 other model is asked every query its tree has, except one naming
 none but these and one whose `not_asked` names it.
 
-The Z3817A is asked 36 of the `z3801` tree's 72 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, comm baud, comm parity, comm data bits, comm stop bits, efc absolute, oven tempco, reset log count, reset log read, reset log newest, reset log read all, reference status.
+The Z3817A is asked 36 of the `z3801` tree's 89 queries: idn, stb, position avg, sat tracking count, sat visible count, sync state, efc, led gpslock, ffom, tfom, tinterval, holdover unc pred, holdover unc now, holdover duration, holdover waiting, status screen, log count, log read, log wrap, oper condition, hardware condition, holdover condition, powerup condition, date, time, comm baud, comm parity, comm data bits, comm stop bits, efc absolute, oven tempco, reset log count, reset log read, reset log newest, reset log read all, reference status.
 
 ## Not asked
 
@@ -98,10 +98,10 @@ anything reaching the receiver.
 | idn | Query | `*IDN?` H | `*IDN?` H |
 | cls | Control | `*CLS` M | `*CLS` F |
 | selftest | Control | `*TST?` M | `*TST?` F |
-| ese set | Control | `*ESE` M |  |
+| ese set | Control | `*ESE` M | `*ESE` F |
 | ese | Query | `*ESE?` H | `*ESE?` H |
 | esr | Control | `*ESR?` H | `*ESR?` F |
-| sre set | Control | `*SRE` M |  |
+| sre set | Control | `*SRE` M | `*SRE` F |
 | sre | Query | `*SRE?` H | `*SRE?` H |
 | stb | Query | `*STB?` H | `*STB?` H |
 | position avg | Query | `:GPS:POSition?` H | `:PTIMe:GPSystem:POSition?` H |
@@ -115,14 +115,14 @@ anything reaching the receiver.
 | survey powerup | Query | `:GPS:POSition:SURVey:STATe:POWerup?` H | `:PTIMe:GPSystem:POSition:SURVey:STATe:POWerup?` H |
 | survey powerup set | Control | `:GPS:POSition:SURVey:STATe:POWerup` M | `:PTIMe:GPSystem:POSition:SURVey:STATe:POWerup` F |
 | elevation mask | Query | `:GPS:SATellite:TRACking:EMANgle?` H | `:PTIMe:GPSystem:EMANgle?` H |
-| elevation mask set | Control | `:GPS:SATellite:TRACking:EMANgle` M |  |
+| elevation mask set | Control | `:GPS:SATellite:TRACking:EMANgle` M | `:PTIMe:GPSystem:EMANgle` F |
 | sat ignore | Query | `:GPS:SATellite:TRACking:IGNore?` H | `:PTIMe:GPSystem:SATellite:TRACking:IGNore?` H |
-| sat ignore set | Control | `:GPS:SATellite:TRACking:IGNore` M |  |
+| sat ignore set | Control | `:GPS:SATellite:TRACking:IGNore` M | `:PTIMe:GPSystem:SATellite:TRACking:IGNore` F |
 | sat ignore count | Query | `:GPS:SATellite:TRACking:IGNore:COUNt?` H |  |
 | sat include | Query | `:GPS:SATellite:TRACking:INCLude?` H | `:PTIMe:GPSystem:SATellite:TRACking:INCLude?` H |
-| sat include set | Control | `:GPS:SATellite:TRACking:INCLude` M |  |
+| sat include set | Control | `:GPS:SATellite:TRACking:INCLude` M | `:PTIMe:GPSystem:SATellite:TRACking:INCLude` F |
 | antenna delay | Query | `:GPS:REFerence:ADELay?` H | `:PTIMe:GPSystem:ADELay?` H |
-| antenna delay set | Control | `:GPS:REFerence:ADELay` M |  |
+| antenna delay set | Control | `:GPS:REFerence:ADELay` M | `:PTIMe:GPSystem:ADELay` F |
 | time valid | Query | `:GPS:REFerence:VALid?` H |  |
 | sat tracking | Query | `:GPS:SATellite:TRACking?` H | `:PTIMe:GPSystem:SATellite:TRACking?` H |
 | sat tracking count | Query | `:GPS:SATellite:TRACking:COUNt?` H | `:PTIMe:GPSystem:SATellite:TRACking:COUNt?` H |
@@ -143,7 +143,7 @@ anything reaching the receiver.
 | holdover unc now | Query | `:SYNChronization:HOLDover:TUNCertainty:PRESent?` H | `:ROSCillator:HOLDover:TUNCertainty:PRESent?` H |
 | holdover duration | Query | `:SYNChronization:HOLDover:DURation?` H | `:ROSCillator:HOLDover:DURation?` H |
 | holdover thresh | Query | `:SYNChronization:HOLDover:DURation:THReshold?` H | `:ROSCillator:HOLDover:DURation:THReshold?` H |
-| holdover thresh set | Control | `:SYNChronization:HOLDover:DURation:THReshold` M |  |
+| holdover thresh set | Control | `:SYNChronization:HOLDover:DURation:THReshold` M | `:ROSCillator:HOLDover:DURation:THReshold` F |
 | holdover exceeded | Query | `:SYNChronization:HOLDover:DURation:THReshold:EXCeeded?` H | `:ROSCillator:HOLDover:DURation:THReshold:EXCeeded?` H |
 | holdover waiting | Query | `:SYNChronization:HOLDover:WAITing?` H | `:ROSCillator:HOLDover:WAITing?` H |
 | holdover initiate | Control | `:SYNChronization:HOLDover:INITiate` M | `:ROSCillator:HOLDover:INITiate` F |
@@ -170,48 +170,48 @@ anything reaching the receiver.
 | quest condition | Query | `:STATus:QUEStionable:CONDition?` H | `:STATus:QUEStionable:CONDition?` H |
 | quest event | Control | `:STATus:QUEStionable:EVENt?` H | `:STATus:QUEStionable:EVENt?` F |
 | powerup event | Control | `:STATus:OPERation:POWerup:EVENt?` M | `:STATus:OPERation:POWerup:EVENt?` F |
-| oper positive transition | Query | `:STATus:OPERation:PTRansition?` H |  |
-| oper negative transition | Query | `:STATus:OPERation:NTRansition?` H |  |
-| quest positive transition | Query | `:STATus:QUEStionable:PTRansition?` H |  |
-| quest negative transition | Query | `:STATus:QUEStionable:NTRansition?` H |  |
-| hardware positive transition | Query | `:STATus:OPERation:HARDware:PTRansition?` H |  |
-| hardware negative transition | Query | `:STATus:OPERation:HARDware:NTRansition?` H |  |
-| holdover positive transition | Query | `:STATus:OPERation:HOLDover:PTRansition?` H |  |
-| holdover negative transition | Query | `:STATus:OPERation:HOLDover:NTRansition?` H |  |
-| powerup positive transition | Query | `:STATus:OPERation:POWerup:PTRansition?` H |  |
-| powerup negative transition | Query | `:STATus:OPERation:POWerup:NTRansition?` H |  |
-| oper enable | Query | `:STATus:OPERation:ENABle?` M |  |
-| hardware enable | Query | `:STATus:OPERation:HARDware:ENABle?` M |  |
-| holdover enable | Query | `:STATus:OPERation:HOLDover:ENABle?` M |  |
-| powerup enable | Query | `:STATus:OPERation:POWerup:ENABle?` M |  |
-| quest enable | Query | `:STATus:QUEStionable:ENABle?` M |  |
-| oper positive transition set | Control | `:STATus:OPERation:PTRansition` M |  |
-| quest positive transition set | Control | `:STATus:QUEStionable:PTRansition` M |  |
-| hardware positive transition set | Control | `:STATus:OPERation:HARDware:PTRansition` M |  |
-| holdover positive transition set | Control | `:STATus:OPERation:HOLDover:PTRansition` M |  |
-| powerup positive transition set | Control | `:STATus:OPERation:POWerup:PTRansition` M |  |
-| oper negative transition set | Control | `:STATus:OPERation:NTRansition` M |  |
-| quest negative transition set | Control | `:STATus:QUEStionable:NTRansition` M |  |
-| hardware negative transition set | Control | `:STATus:OPERation:HARDware:NTRansition` M |  |
-| holdover negative transition set | Control | `:STATus:OPERation:HOLDover:NTRansition` M |  |
-| powerup negative transition set | Control | `:STATus:OPERation:POWerup:NTRansition` M |  |
-| oper enable set | Control | `:STATus:OPERation:ENABle` M |  |
-| quest enable set | Control | `:STATus:QUEStionable:ENABle` M |  |
-| hardware enable set | Control | `:STATus:OPERation:HARDware:ENABle` M |  |
-| holdover enable set | Control | `:STATus:OPERation:HOLDover:ENABle` M |  |
-| powerup enable set | Control | `:STATus:OPERation:POWerup:ENABle` M |  |
+| oper positive transition | Query | `:STATus:OPERation:PTRansition?` H | `:STATus:OPERation:PTRansition?` F |
+| oper negative transition | Query | `:STATus:OPERation:NTRansition?` H | `:STATus:OPERation:NTRansition?` F |
+| quest positive transition | Query | `:STATus:QUEStionable:PTRansition?` H | `:STATus:QUEStionable:PTRansition?` F |
+| quest negative transition | Query | `:STATus:QUEStionable:NTRansition?` H | `:STATus:QUEStionable:NTRansition?` F |
+| hardware positive transition | Query | `:STATus:OPERation:HARDware:PTRansition?` H | `:STATus:OPERation:HARDware:PTRansition?` F |
+| hardware negative transition | Query | `:STATus:OPERation:HARDware:NTRansition?` H | `:STATus:OPERation:HARDware:NTRansition?` F |
+| holdover positive transition | Query | `:STATus:OPERation:HOLDover:PTRansition?` H | `:STATus:OPERation:HOLDover:PTRansition?` F |
+| holdover negative transition | Query | `:STATus:OPERation:HOLDover:NTRansition?` H | `:STATus:OPERation:HOLDover:NTRansition?` F |
+| powerup positive transition | Query | `:STATus:OPERation:POWerup:PTRansition?` H | `:STATus:OPERation:POWerup:PTRansition?` F |
+| powerup negative transition | Query | `:STATus:OPERation:POWerup:NTRansition?` H | `:STATus:OPERation:POWerup:NTRansition?` F |
+| oper enable | Query | `:STATus:OPERation:ENABle?` M | `:STATus:OPERation:ENABle?` F |
+| hardware enable | Query | `:STATus:OPERation:HARDware:ENABle?` M | `:STATus:OPERation:HARDware:ENABle?` F |
+| holdover enable | Query | `:STATus:OPERation:HOLDover:ENABle?` M | `:STATus:OPERation:HOLDover:ENABle?` F |
+| powerup enable | Query | `:STATus:OPERation:POWerup:ENABle?` M | `:STATus:OPERation:POWerup:ENABle?` F |
+| quest enable | Query | `:STATus:QUEStionable:ENABle?` M | `:STATus:QUEStionable:ENABle?` F |
+| oper positive transition set | Control | `:STATus:OPERation:PTRansition` M | `:STATus:OPERation:PTRansition` F |
+| quest positive transition set | Control | `:STATus:QUEStionable:PTRansition` M | `:STATus:QUEStionable:PTRansition` F |
+| hardware positive transition set | Control | `:STATus:OPERation:HARDware:PTRansition` M | `:STATus:OPERation:HARDware:PTRansition` F |
+| holdover positive transition set | Control | `:STATus:OPERation:HOLDover:PTRansition` M | `:STATus:OPERation:HOLDover:PTRansition` F |
+| powerup positive transition set | Control | `:STATus:OPERation:POWerup:PTRansition` M | `:STATus:OPERation:POWerup:PTRansition` F |
+| oper negative transition set | Control | `:STATus:OPERation:NTRansition` M | `:STATus:OPERation:NTRansition` F |
+| quest negative transition set | Control | `:STATus:QUEStionable:NTRansition` M | `:STATus:QUEStionable:NTRansition` F |
+| hardware negative transition set | Control | `:STATus:OPERation:HARDware:NTRansition` M | `:STATus:OPERation:HARDware:NTRansition` F |
+| holdover negative transition set | Control | `:STATus:OPERation:HOLDover:NTRansition` M | `:STATus:OPERation:HOLDover:NTRansition` F |
+| powerup negative transition set | Control | `:STATus:OPERation:POWerup:NTRansition` M | `:STATus:OPERation:POWerup:NTRansition` F |
+| oper enable set | Control | `:STATus:OPERation:ENABle` M | `:STATus:OPERation:ENABle` F |
+| quest enable set | Control | `:STATus:QUEStionable:ENABle` M | `:STATus:QUEStionable:ENABle` F |
+| hardware enable set | Control | `:STATus:OPERation:HARDware:ENABle` M | `:STATus:OPERation:HARDware:ENABle` F |
+| holdover enable set | Control | `:STATus:OPERation:HOLDover:ENABle` M | `:STATus:OPERation:HOLDover:ENABle` F |
+| powerup enable set | Control | `:STATus:OPERation:POWerup:ENABle` M | `:STATus:OPERation:POWerup:ENABle` F |
 | lifetime count | Query | `:DIAGnostic:LIFetime:COUNt?` H | `:DIAGnostic:LIFetime:COUNt?` H |
 | diag test | Control | `:DIAGnostic:TEST?` M |  |
 | diag test result | Query | `:DIAGnostic:TEST:RESult?` H |  |
 | query response | Query | `:DIAGnostic:QUERy:RESPonse?` H | `:DIAGnostic:QUERy:RESPonse?` H |
 | timecode | Query | `:PTIMe:TCODe?` H | `:PTIMe:TCODe?` H |
 | timecode format | Query | `:PTIMe:TCODe:FORMat?` H | `:PTIMe:TCODe:FORMat?` H |
-| timecode format set | Control | `:PTIMe:TCODe:FORMat` F |  |
+| timecode format set | Control | `:PTIMe:TCODe:FORMat` F | `:PTIMe:TCODe:FORMat` F |
 | date | Query | `:PTIMe:DATE?` H | `:PTIMe:DATE?` H |
 | time | Query | `:PTIMe:TIME?` H | `:PTIMe:TIME?` H |
 | time string | Query | `:PTIMe:TIME:STRing?` H | `:PTIMe:TIME:STRing?` H |
 | tzone | Query | `:PTIMe:TZONe?` H | `:PTIMe:TZONe?` H |
-| tzone set | Control | `:PTIMe:TZONe` M |  |
+| tzone set | Control | `:PTIMe:TZONe` M | `:PTIMe:TZONe` F |
 | leap accumulated | Query | `:PTIMe:LEAPsecond:ACCumulated?` H | `:PTIMe:LEAPsecond:ACCumulated?` H |
 | leap date | Query | `:PTIMe:LEAPsecond:DATE?` H | `:PTIMe:LEAPsecond:DATE?` H |
 | leap duration | Query | `:PTIMe:LEAPsecond:DURation?` H | `:PTIMe:LEAPsecond:DURation?` H |
@@ -223,9 +223,9 @@ anything reaching the receiver.
 | comm parity set | Dangerous | `:SYSTem:COMMunicate:SERial1:PARity` M |  |
 | comm data bits | Query | `:SYSTem:COMMunicate:SERial1:BITS?` F | `:SYSTem:COMMunicate:SERial1:BITS?` F |
 | comm stop bits | Query | `:SYSTem:COMMunicate:SERial1:SBITs?` F | `:SYSTem:COMMunicate:SERial1:SBITs?` F |
-| comm pace | Query | `:SYSTem:COMMunicate:SERial1:PACE?` H |  |
+| comm pace | Query | `:SYSTem:COMMunicate:SERial1:PACE?` H | `:SYSTem:COMMunicate:SERial1:PACE?` F |
 | comm pace set | Dangerous | `:SYSTem:COMMunicate:SERial1:PACE` M |  |
-| comm fduplex | Query | `:SYSTem:COMMunicate:SERial1:FDUPlex?` H |  |
+| comm fduplex | Query | `:SYSTem:COMMunicate:SERial1:FDUPlex?` H | `:SYSTem:COMMunicate:SERial1:FDUPlex?` F |
 | comm fduplex set | Dangerous | `:SYSTem:COMMunicate:SERial1:FDUPlex` M |  |
 | comm preset | Dangerous | `:SYSTem:COMMunicate:SERial1:PRESet` M |  |
 | system preset | Dangerous | `:SYSTem:PRESet` M | `:SYSTem:PRESet` F |

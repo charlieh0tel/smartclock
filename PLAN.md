@@ -1018,9 +1018,12 @@ Its limits, from the adversarial review before it was built:
   RAIM, the limit thresholds and the other undocumented settings are
   not restored; the leap second and the survey state are state, not
   settings.  The 58503B shares the tree; its record is not checked
-  field by field.  The `z3801` tree has set commands only for the
-  position and the survey at power-up, and the Z3817A, whose lists
-  bind, has neither, so the rest are reported left.
+  field by field.  The `z3801` tree has the set commands and their
+  queries for all of them, on every model but the Z3817A, which takes
+  its GPS engine's settings and never sends them, and whose lists bind:
+  its settings are reported left.  The tree's transition filters are
+  there for these commands alone: the daemon reads the filters once an
+  attachment on the 58503's tree and does not on this one.
 - The serial port's settings are saved and compared and never sent:
   `:SYSTem:COMMunicate` strands the link.  On the 58503A 3704 they are
   in the parameter record, which carries no revision

@@ -393,13 +393,40 @@ The file:
     ...
 
 Each value is the receiver's answer as it gave it.  Other models: the
-58503B answers the same commands.  The `z3801` tree of the Z3801A and
-its kin has set commands in the table only for the position and the
-survey at power-up, and the Z3817A, whose lists are audited, neither;
-the rest are reported `left`.  Its serial port's baud, parity, data
-and stop bits are saved and compared as the 58503A's are.
+58503B answers the same commands.  The Z3801A, the Z3805A on either
+firmware, the Z3815A and the Z3816A have every setting above, some
+under the `z3801` tree's own spellings
+([`commands.md`](commands.md)): 097-z3801-01 gives them (4-4 to 4-11),
+but for the survey at power-up, the position's hold state and the time
+zone, which are in the images' trees and in 097-59551-02.  The Z3817A
+takes a setting for its GPS engine with no error and never sends it
+([`firmware/defects-by-model.md`](firmware/defects-by-model.md),
+"Z3817A 3752"), and the table has no set command for it: every
+setting is reported `left`.
+
+A status register keeps only the bits it uses: a value edited by hand
+to one with others reads back without them, and is reported `failed`.
+A value the receiver gave is taken back as given.  In the emulator, on
+HP's own images of the five, every setting was set to a value unlike
+what it was, saved, changed, and restored as saved, and answered so
+after a power cycle (`make emulator-slow`, `restore_settings`; not
+tried on a receiver).
+
+Let a receiver run for a minute after a restore before anything
+restarts it.  A restart within seconds of a new position, survey or
+antenna delay can leave a Z3801A, a Z3805A on 3543B or a Z3816A in
+holdover, as it can a 58503A, and one within seconds of an antenna
+delay a Z3815A
+([`firmware/58503a-3704-defects.md`](firmware/58503a-3704-defects.md),
+"A restart just after a GPS setting can stop the lock" and "A restart
+during `:GPS:REF:ADEL` or `:DIAG:TOFF` holds the loop over"); a power
+cycle clears it.
 
 Through a daemon, found by `--serial` or named by `--daemon`, both
 work by the daemon's `query`, so `restore-settings` needs the daemon's
 `--allow-control`; without it each set is reported failed with the
-daemon's refusal.  With `--device`, stop the port's daemon first.
+daemon's refusal.  With `--device`, stop the port's daemon first.  It
+then waits at least 30 s for each command, whatever `--timeout` says: a
+setting for the GPS engine is answered only once the engine has it, up
+to 5 s in the emulator.  A daemon waits 5 s, which a position on a
+Z3805A's 1.01.03 can outlast, so use `--device` there.

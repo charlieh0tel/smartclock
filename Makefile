@@ -584,13 +584,14 @@ emulator-unicorn: emulator-tools
 # faults a locked loop is given ("The faults"), the 58503A's survey
 # under position noise, 700 s twice ("Position noise"), `smartclock-cli
 # passthrough` end to end on the Z3801A, the two Z3805A images and the
-# Z3816A ("Passthrough"), each board's fast-forward to its lock
+# Z3816A ("Passthrough"), its `restore-settings` on those and the
+# Z3815A ("Settings restored"), each board's fast-forward to its lock
 # ("Fast-forward"), and a 58503A saved locked and restored
 # ("Snapshots").  firmware.yml's emulator job runs them in the
 # checked profile, as it runs the rest.
 emulator-slow:
 	$(EMULATOR_CLI)
-	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes --test faults --test position_noise --test passthrough -- --ignored
+	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes --test faults --test position_noise --test passthrough --test restore_settings -- --ignored
 	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --lib -- --ignored --nocapture mc683xx::fast_forward_tests mc683xx::snapshot_tests
 
 # The emulator's library, the board's side, compiled for the browser's

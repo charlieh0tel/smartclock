@@ -446,7 +446,9 @@ impl Journal {
                 }
             }
         }
-        if !self.filters_read {
+        // Not on the z3801 tree, whose filters the table has for
+        // save-settings alone.
+        if !self.filters_read && dialect == Dialect::Hp58503 {
             match self.read_filters(handle, dialect, log, deadline) {
                 Ok(complete) => self.filters_read = complete,
                 Err(e) => eprintln!("smartclockd: could not read the transition filters: {e:#}"),
@@ -2620,6 +2622,29 @@ mod tests {
         assert_eq!(end, Drain::Empty);
         assert_eq!(log.journal_counts().expect("count").0, 1);
         assert_eq!(log.audit_count().expect("count"), 0);
+    }
+
+    /// The filters' queries sent by a pass over `receiver`.
+    fn filters_asked(receiver: Receiver, name: &str) -> usize {
+        let asked = Arc::new(Mutex::new(0));
+        let count = Arc::clone(&asked);
+        let bench = bench(receiver, move |scpi, _| {
+            if scpi.contains("TRansition?") {
+                *count.lock().expect("count") += 1;
+            }
+            Line::Deliver
+        });
+        let attachment = AttachmentId::default().next();
+        Daemon::on(&bench, name).pass(&mut Journal::default(), &bench, attachment);
+        *asked.lock().expect("count")
+    }
+
+    #[test]
+    fn a_pass_reads_the_filters_of_the_58503s_tree_alone() {
+        let every = 2 * super::FILTER_REGISTERS.len();
+        assert_eq!(filters_asked(Receiver::default(), "filters-58503"), every);
+        assert_eq!(filters_asked(Receiver::z3801a(), "filters-z3801a"), 0);
+        assert_eq!(filters_asked(Receiver::z3817a(), "filters-z3817a"), 0);
     }
 
     #[test]

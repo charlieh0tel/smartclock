@@ -371,6 +371,56 @@ fn a_z3801as_serial_port_is_saved_and_never_sent() {
     }
 }
 
+/// The Z3801A's tree has a set command for every setting too, some
+/// spelled its own way.
+#[test]
+fn a_z3801a_has_every_setting_restored_in_its_own_tree() {
+    let dir = RunDir::new("settings-z3801a");
+    let unit = |settings| {
+        let mut receiver = Receiver::z3801a();
+        receiver.settings = settings;
+        receiver
+    };
+    let file = saved(&dir, unit(configured()));
+    let (output, sent, after) = restored(&file, unit(Settings::default()), &[]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(after.settings, configured());
+    let sets = sets(&sent);
+    for command in &sets {
+        let class = lookup(Dialect::Z3801, command).map(|spec| spec.class);
+        assert_eq!(class, Some(Class::Control), "sent {command}");
+    }
+    for command in [
+        ":PTIMe:GPSystem:EMANgle +25",
+        ":PTIMe:GPSystem:ADELay +1.54000E-007",
+        ":ROSCillator:HOLDover:DURation:THReshold +172800",
+    ] {
+        assert!(sets.iter().any(|sent| sent == command), "{sets:?}");
+    }
+}
+
+/// The Z3817A takes a setting for its GPS engine and never sends it, so
+/// the table gives it none of them: all are left, and nothing is sent.
+#[test]
+fn a_z3817as_settings_are_left() {
+    let dir = RunDir::new("settings-z3817a");
+    let file = saved(&dir, Receiver::z3817a());
+    let text = std::fs::read_to_string(&file).expect("the file");
+    std::fs::write(
+        &file,
+        text.replace("[settings]\n", "[settings]\nelevation_mask = \"+25\"\n"),
+    )
+    .expect("edited");
+    let (output, sent, _) = restored(&file, Receiver::z3817a(), &[]);
+    assert_eq!(output.status.code(), Some(LEFT), "{}", stderr(&output));
+    assert!(
+        stdout(&output).contains("left      elevation_mask"),
+        "{}",
+        stdout(&output)
+    );
+    assert_eq!(sets(&sent), Vec::<String>::new());
+}
+
 #[test]
 fn another_models_file_is_refused_before_anything_is_set() {
     let dir = RunDir::new("settings-model");

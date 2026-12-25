@@ -12094,7 +12094,7 @@ int32_t scpi_query_DIAGnostic_LIFetime_COUNt(void *parameters,void *response,scp
 int32_t scpi_set_DIAGnostic_LOG_CLEar(void *parameters,void *response,scpi_call *call);
 int32_t scpi_set_DIAGnostic_SLOG_CLEar(void *parameters,void *response,scpi_call *call);
 int32_t scpi_query_DIAGnostic_LOG_COUNt(void *parameters,void *response,scpi_call *call);
-void log_status(char *text,char reset_causes);
+void log_status(char *text,int32_t unread,char reset_causes);
 void log_print(char param_1,write_function *write,printf_function *print);
 int32_t scpi_query_DIAGnostic_LOG_READ(void *parameters,void *response,scpi_call *call);
 int32_t scpi_query_DIAGnostic_LOG_READ_ALL(void *parameters,void *response,scpi_call *call);
@@ -12373,11 +12373,11 @@ void duartb_parity_restrict(void);
 void duartb_eight_bits_restrict(void);
 void douglas_duration_changed(void);
 uint8_t lifetime_record_read(void);
-uint32_t lifetime_record_write(void);
+bool lifetime_record_write(void);
 void lifetime_event_run(void);
 void lifetime_update(int32_t date);
 bool calibration_block_read(void);
-uint32_t save_calibration_block(int32_t index,int32_t source);
+bool save_calibration_block(int32_t index,int32_t source);
 bool parameter_record_read(void);
 bool save_parameter_record(request_source source);
 void duartb_settings_preset(int32_t index,int32_t source);
@@ -12387,12 +12387,12 @@ char eeprom_lock(void);
 void eeprom_unlock(void);
 bool eeprom_write_byte(char *param_1,char param_2);
 bool eeprom_write_page(char *param_1,char *param_2,uint16_t param_3);
-uint32_t eeprom_write(char *param_1,char *param_2,uint32_t param_3);
+bool eeprom_write(char *param_1,char *param_2,uint32_t param_3);
 uint16_t log_page_checksum(log_page *page);
 uint32_t log_page_write(uint8_t page,log_page *source);
 uint32_t log_page_read(uint8_t page,log_page *destination);
 uint32_t sign_extend_bits(uint32_t param_1,uint8_t param_2);
-char log_erase(request_source source);
+int32_t log_erase(request_source source);
 int32_t log_erase_locked(request_source source);
 int32_t log_erase_checked(int32_t count,request_source source);
 int32_t log_entry_total(uint8_t *full);
@@ -12402,7 +12402,7 @@ int32_t log_write(char *format,...);
 int32_t log_event(uint8_t param_1);
 void log_page_clear(void *param_1);
 log_entry * log_page_free_entry(log_page *page);
-uint8_t log_flush(void);
+uint32_t log_flush(void);
 uint32_t log_append(char *format,int32_t argument_1,int32_t argument_2);
 void report_clamped(bool too_large,request_source source);
 float float_table_index(float *param_1,int16_t param_2);
@@ -12437,16 +12437,16 @@ void nv_slot_erase(uint8_t param_1);
 void clear_nv(void);
 void nv_restore(void);
 uint16_t nv_checksum(nv_record *record);
-uint32_t nv_record_differs(int32_t *param_1,int32_t *param_2);
+bool nv_record_differs(int32_t *param_1,int32_t *param_2);
 char nv_save(request_source source);
 uint8_t nv_slot_valid(void);
-uint32_t nv_load_slot(void);
+bool nv_load_slot(void);
 int32_t load_long_unit_step(scpi_step *step,void *value,int32_t index);
 int32_t load_long(scpi_step *step,void *value,int32_t index);
 double load_double_param(scpi_double_step *step,double *value,int32_t index);
 void idn_model_default(void);
 uint8_t identification_record_read(void);
-uint32_t identification_record_write(void);
+bool identification_record_write(void);
 uint16_t reset_record_checksum(reset_record *record);
 uint8_t reset_record_valid(uint8_t index);
 int32_t log_clear(void);
@@ -12636,7 +12636,7 @@ void gps_print_status(oncore_status_fields *status);
 void gps_debug_status(void);
 void gps_print_id(void);
 void satellite_sets_build(oncore_channel_status *channels,satellite_sets *sets);
-int32_t satellite_in_set(satellite_kind kind,uint8_t id,uint32_t mask);
+bool satellite_in_set(satellite_kind kind,uint8_t id,uint32_t mask);
 satellite_health_class satellite_track_class(oncore_visible_satellite *satellite);
 void satellite_elevation_azimuth(oncore_visible_satellite *satellite,satellite_cell *cell);
 void satellite_status(uint8_t tracked,uint8_t id,satellite_sets *sets,
@@ -29858,8 +29858,8 @@ uint8_t selftest_abort_wait(void)
 
 /* 0001814a */
 
-/* counts the internal 1PPS over 1024 ticks; fails unless one to three came (from the Z3805A 3543B,
-   by image_diff: relocated) (from the Z3801A 3543, by image_diff: relocated) */
+/* counts the internal 1PPS over 1024 ticks; fails if none came or more than its limit (from the
+   Z3805A 3543B, by image_diff: relocated) (from the Z3801A 3543, by image_diff: relocated) */
 
 void internal_pps_test(void)
 
@@ -53344,33 +53344,34 @@ int32_t scpi_query_DIAGnostic_IDENtification_DEFault(void *parameters,void *resp
 int32_t scpi_set_DIAGnostic_IDENtification_HARDware(void *parameters,void *response,scpi_call *call)
 
 {
-  uint32_t uVar1;
+  char cVar1;
+  uint32_t uVar2;
   int32_t zero;
-  char cVar3;
-  char *pcVar4;
-  uint32_t uVar5;
+  bool written;
+  char *pcVar5;
+  uint32_t uVar6;
   
-  uVar1 = 0xffffffff;
-  pcVar4 = *(char **)((int32_t)parameters + 2);
+  uVar2 = 0xffffffff;
+  pcVar5 = *(char **)((int32_t)parameters + 2);
   do {
-    uVar1 = uVar1 + 1;
-    cVar3 = *pcVar4;
-    pcVar4 = pcVar4 + 1;
-  } while (cVar3 != 0);
-  if (uVar1 < 2) {
+    uVar2 = uVar2 + 1;
+    cVar1 = *pcVar5;
+    pcVar5 = pcVar5 + 1;
+  } while (cVar1 != 0);
+  if (uVar2 < 2) {
     idn_suffix = **(char **)((int32_t)parameters + 2);
-    cVar3 = identification_record_write();
-    if (cVar3 != 0) {
+    written = identification_record_write();
+    if (written) {
       return 0;
     }
     zero = scpi_input_source(call->input);
-    uVar5 = CONCAT22(0x10,(uint16_t)(uint8_t)zero << 8);
+    uVar6 = CONCAT22(0x10,(uint16_t)(uint8_t)zero << 8);
   }
   else {
     zero = scpi_input_source(call->input);
-    uVar5 = CONCAT22(10,(uint16_t)(uint8_t)zero << 8);
+    uVar6 = CONCAT22(10,(uint16_t)(uint8_t)zero << 8);
   }
-  status_report_from((int16_t)((uint32_t)uVar5 >> 0x10),(request_source)((uint32_t)uVar5 >> 8));
+  status_report_from((int16_t)((uint32_t)uVar6 >> 0x10),(request_source)((uint32_t)uVar6 >> 8));
   return 0;
 }
 
@@ -53382,38 +53383,39 @@ int32_t scpi_set_DIAGnostic_IDENtification_HARDware(void *parameters,void *respo
 int32_t scpi_set_DIAGnostic_IDENtification_MODel(void *parameters,void *response,scpi_call *call)
 
 {
-  uint32_t uVar1;
+  char cVar1;
+  uint32_t uVar2;
   int32_t zero;
-  char cVar3;
-  uint8_t bVar4;
-  char *pcVar5;
-  uint32_t uVar6;
+  bool written;
+  uint8_t bVar5;
+  char *pcVar6;
+  uint32_t uVar7;
   
-  uVar1 = 0xffffffff;
-  pcVar5 = *(char **)((int32_t)parameters + 2);
+  uVar2 = 0xffffffff;
+  pcVar6 = *(char **)((int32_t)parameters + 2);
   do {
-    uVar1 = uVar1 + 1;
-    cVar3 = *pcVar5;
-    pcVar5 = pcVar5 + 1;
-  } while (cVar3 != 0);
-  if (uVar1 < 0x12) {
-    for (bVar4 = 0; *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar4) != 0;
-        bVar4 = bVar4 + 1) {
-      idn_model[bVar4] = *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar4);
+    uVar2 = uVar2 + 1;
+    cVar1 = *pcVar6;
+    pcVar6 = pcVar6 + 1;
+  } while (cVar1 != 0);
+  if (uVar2 < 0x12) {
+    for (bVar5 = 0; *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar5) != 0;
+        bVar5 = bVar5 + 1) {
+      idn_model[bVar5] = *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar5);
     }
-    idn_model[bVar4] = 0;
-    cVar3 = identification_record_write();
-    if (cVar3 != 0) {
+    idn_model[bVar5] = 0;
+    written = identification_record_write();
+    if (written) {
       return 0;
     }
     zero = scpi_input_source(call->input);
-    uVar6 = CONCAT22(0x10,(uint16_t)(uint8_t)zero << 8);
+    uVar7 = CONCAT22(0x10,(uint16_t)(uint8_t)zero << 8);
   }
   else {
     zero = scpi_input_source(call->input);
-    uVar6 = CONCAT22(10,(uint16_t)(uint8_t)zero << 8);
+    uVar7 = CONCAT22(10,(uint16_t)(uint8_t)zero << 8);
   }
-  status_report_from((int16_t)((uint32_t)uVar6 >> 0x10),(request_source)((uint32_t)uVar6 >> 8));
+  status_report_from((int16_t)((uint32_t)uVar7 >> 0x10),(request_source)((uint32_t)uVar7 >> 8));
   return 0;
 }
 
@@ -53425,38 +53427,39 @@ int32_t scpi_set_DIAGnostic_IDENtification_MODel(void *parameters,void *response
 int32_t scpi_set_DIAGnostic_IDENtification_SERial(void *parameters,void *response,scpi_call *call)
 
 {
-  uint32_t uVar1;
+  char cVar1;
+  uint32_t uVar2;
   int32_t zero;
-  char cVar3;
-  uint8_t bVar4;
-  char *pcVar5;
-  uint32_t uVar6;
+  bool written;
+  uint8_t bVar5;
+  char *pcVar6;
+  uint32_t uVar7;
   
-  uVar1 = 0xffffffff;
-  pcVar5 = *(char **)((int32_t)parameters + 2);
+  uVar2 = 0xffffffff;
+  pcVar6 = *(char **)((int32_t)parameters + 2);
   do {
-    uVar1 = uVar1 + 1;
-    cVar3 = *pcVar5;
-    pcVar5 = pcVar5 + 1;
-  } while (cVar3 != 0);
-  if (uVar1 < 0x12) {
-    for (bVar4 = 0; *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar4) != 0;
-        bVar4 = bVar4 + 1) {
-      idn_serial[bVar4] = *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar4);
+    uVar2 = uVar2 + 1;
+    cVar1 = *pcVar6;
+    pcVar6 = pcVar6 + 1;
+  } while (cVar1 != 0);
+  if (uVar2 < 0x12) {
+    for (bVar5 = 0; *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar5) != 0;
+        bVar5 = bVar5 + 1) {
+      idn_serial[bVar5] = *(char *)(*(int32_t *)((int32_t)parameters + 2) + (uint32_t)bVar5);
     }
-    idn_serial[bVar4] = 0;
-    cVar3 = identification_record_write();
-    if (cVar3 != 0) {
+    idn_serial[bVar5] = 0;
+    written = identification_record_write();
+    if (written) {
       return 0;
     }
     zero = scpi_input_source(call->input);
-    uVar6 = CONCAT22(0x10,(uint16_t)(uint8_t)zero << 8);
+    uVar7 = CONCAT22(0x10,(uint16_t)(uint8_t)zero << 8);
   }
   else {
     zero = scpi_input_source(call->input);
-    uVar6 = CONCAT22(10,(uint16_t)(uint8_t)zero << 8);
+    uVar7 = CONCAT22(10,(uint16_t)(uint8_t)zero << 8);
   }
-  status_report_from((int16_t)((uint32_t)uVar6 >> 0x10),(request_source)((uint32_t)uVar6 >> 8));
+  status_report_from((int16_t)((uint32_t)uVar7 >> 0x10),(request_source)((uint32_t)uVar7 >> 8));
   return 0;
 }
 
@@ -53564,7 +53567,7 @@ int32_t scpi_query_DIAGnostic_LOG_COUNt(void *parameters,void *response,scpi_cal
    (from the Z3801A 3543, by image_diff: changed, fuzzy at 1.000)
    "Log status: Error", "Empty", "One entry", "%-3d entries", "Full" */
 
-void log_status(char *text,char reset_causes)
+void log_status(char *text,int32_t unread,char reset_causes)
 
 {
   int32_t entries;
@@ -53631,7 +53634,7 @@ void log_print(char param_1,write_function *write,printf_function *print)
     count = log_count((uint8_t *)0x0);
     sVar3 = (int16_t)count;
   }
-  log_status(acStack_a4,param_1);
+  log_status(acStack_a4,0,param_1);
   (*print)("%s\r\n",acStack_a4);
   (*write)("\r\n");
   for (sVar4 = 1; sVar4 <= sVar3; sVar4 = sVar4 + 1) {
@@ -59688,11 +59691,11 @@ uint8_t lifetime_record_read(void)
    EFC, when it has changed (from the Z3805A 3543B, by image_diff: relocated) (from the Z3801A 3543,
    by image_diff: relocated) */
 
-uint32_t lifetime_record_write(void)
+bool lifetime_record_write(void)
 
 {
   int32_t difference;
-  uint32_t uVar2;
+  bool bVar2;
   lifetime_record record;
   
   memset(&record,0xff,0x20);
@@ -59702,12 +59705,12 @@ uint32_t lifetime_record_write(void)
   record.checksum = record_checksum(&record,0x20);
   difference = memcmp(&record,&eeprom_lifetime_record,0x20);
   if (difference == 0) {
-    uVar2 = 1;
+    bVar2 = true;
   }
   else {
-    uVar2 = eeprom_write((char *)&eeprom_lifetime_record,(char *)&record,0x20);
+    bVar2 = eeprom_write((char *)&eeprom_lifetime_record,(char *)&record,0x20);
   }
-  return uVar2;
+  return bVar2;
 }
 
 
@@ -59813,10 +59816,10 @@ bool calibration_block_read(void)
    relocated) (from the Z3801A 3543, by image_diff: relocated)
    scpi_param_DIAGnostic_ROSCillator_TCOefficient: done; interval.md's calibration block */
 
-uint32_t save_calibration_block(int32_t index,int32_t source)
+bool save_calibration_block(int32_t index,int32_t source)
 
 {
-  char written;
+  bool written;
   calibration_block block;
   
   if ((eeprom_calibration_block.time_offset != scpi_value_DIAGnostic_TOFFset) ||
@@ -59826,12 +59829,12 @@ uint32_t save_calibration_block(int32_t index,int32_t source)
     block.tc_coefficient = scpi_value_DIAGnostic_ROSCillator_TCOefficient;
     block.checksum = record_checksum(&block,0x40);
     written = eeprom_write((char *)&eeprom_calibration_block,(char *)&block,0x40);
-    if (written == 0) {
+    if (!written) {
       status_report_from(0x10,(request_source)source);
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 
@@ -59877,7 +59880,7 @@ bool parameter_record_read(void)
 bool save_parameter_record(request_source source)
 
 {
-  char written;
+  bool written;
   parameter_record record;
   
   memset(&record,0xff,0x10);
@@ -59894,10 +59897,10 @@ bool save_parameter_record(request_source source)
   record.sci_echo = duartb_settings.echo;
   record.checksum = record_checksum(&record,0x10);
   written = eeprom_write((char *)&eeprom_parameter_record,(char *)&record,0x10);
-  if (written == 0) {
+  if (!written) {
     status_report_from(0x10,source);
   }
-  return written != 0;
+  return written;
 }
 
 
@@ -60154,7 +60157,7 @@ bool eeprom_write_page(char *param_1,char *param_2,uint16_t param_3)
    (from the Z3805A 3543B, by image_diff: relocated) (from the Z3801A 3543, by image_diff:
    relocated) */
 
-uint32_t eeprom_write(char *param_1,char *param_2,uint32_t param_3)
+bool eeprom_write(char *param_1,char *param_2,uint32_t param_3)
 
 {
   char written;
@@ -60162,7 +60165,7 @@ uint32_t eeprom_write(char *param_1,char *param_2,uint32_t param_3)
   
   while( true ) {
     if ((int32_t)param_3 < 1) {
-      return 1;
+      return true;
     }
     uVar2 = 0x40 - ((uint32_t)param_1 & 0x3f);
     if (param_3 < uVar2) {
@@ -60175,7 +60178,7 @@ uint32_t eeprom_write(char *param_1,char *param_2,uint32_t param_3)
     param_2 = param_2 + uVar2;
   }
   status_happening(STATUS_EEPROM_WRITE_FAILURE);
-  return 0;
+  return false;
 }
 
 
@@ -60211,7 +60214,7 @@ uint32_t log_page_write(uint8_t page,log_page *source)
 {
   int32_t difference;
   uint16_t uVar2;
-  char written;
+  bool written;
   
   difference = memcmp((void *)((uint32_t)page * 0x40 + 0x400d44),source->entries,0x3c);
   if (difference != 0) {
@@ -60219,7 +60222,7 @@ uint32_t log_page_write(uint8_t page,log_page *source)
     uVar2 = log_page_checksum(source);
     source->checksum = uVar2;
     written = eeprom_write((char *)((uint32_t)page * 0x40 + 0x400d40),(char *)source,0x40);
-    if (written == 0) {
+    if (!written) {
       return 0xfffffffe;
     }
   }
@@ -60299,7 +60302,7 @@ uint32_t sign_extend_bits(uint32_t param_1,uint8_t param_2)
 /* clears the event log's pages and resets its state, reporting event ! (from the Z3805A 3543B, by
    image_diff: relocated) (from the Z3801A 3543, by image_diff: relocated) */
 
-char log_erase(request_source source)
+int32_t log_erase(request_source source)
 
 {
   uint32_t status;
@@ -60330,7 +60333,7 @@ char log_erase(request_source source)
   if (uVar2 == 0) {
     log_append("Log cleared",0,0);
   }
-  return (char)status;
+  return uVar2;
 }
 
 
@@ -60342,17 +60345,14 @@ char log_erase(request_source source)
 int32_t log_erase_locked(request_source source)
 
 {
-  undefined3 extraout_var;
-  uint32_t uVar1;
-  char status;
+  uint32_t status;
   
-  uVar1 = mutex_lock(&log_mutex);
-  if (uVar1 == 0) {
+  status = mutex_lock(&log_mutex);
+  if (status == 0) {
     status = log_erase(source);
-    uVar1 = CONCAT31(extraout_var,status);
     mutex_unlock(&log_mutex);
   }
-  return uVar1;
+  return status;
 }
 
 
@@ -60364,15 +60364,12 @@ int32_t log_erase_locked(request_source source)
 int32_t log_erase_checked(int32_t count,request_source source)
 
 {
-  undefined3 extraout_var;
   uint32_t uVar1;
-  char status;
   
   uVar1 = mutex_lock(&log_mutex);
   if (uVar1 == 0) {
     if (count == log_entries) {
-      status = log_erase(source);
-      uVar1 = CONCAT31(extraout_var,status);
+      uVar1 = log_erase(source);
     }
     else {
       uVar1 = 0xff;
@@ -60670,7 +60667,7 @@ log_entry * log_page_free_entry(log_page *page)
 /* writes the current event log page (from the Z3805A 3543B, by image_diff: relocated) (from the
    Z3801A 3543, by image_diff: relocated) */
 
-uint8_t log_flush(void)
+uint32_t log_flush(void)
 
 {
   uint32_t status;
@@ -60680,7 +60677,7 @@ uint8_t log_flush(void)
     memcpy(&log_page_buffer,&log_write_page,0x40);
   }
   status = log_page_write((uint8_t)log_write_page_number,&log_write_page);
-  return (uint8_t)status;
+  return status & 0xff;
 }
 
 
@@ -60693,17 +60690,14 @@ uint8_t log_flush(void)
 uint32_t log_append(char *format,int32_t argument_1,int32_t argument_2)
 
 {
-  undefined3 extraout_var;
-  uint8_t status;
-  uint32_t uVar2;
+  uint32_t uVar1;
   
   if (log_full == 0) {
     log_cursor->format = format;
     log_cursor->argument_1 = argument_1;
     log_cursor->argument_2 = argument_2;
     get_date_time(&log_cursor->date,(time_of_day *)log_cursor);
-    status = log_flush();
-    uVar2 = CONCAT31(extraout_var,status);
+    uVar1 = log_flush();
     if (log_cursor == log_write_page.entries + 2) {
       log_write_page_number = log_write_page_number + 1;
       log_full = 0x4a < log_write_page_number;
@@ -60720,9 +60714,9 @@ uint32_t log_append(char *format,int32_t argument_1,int32_t argument_2)
     }
   }
   else {
-    uVar2 = 0xfc;
+    uVar1 = 0xfc;
   }
-  return uVar2;
+  return uVar1;
 }
 
 
@@ -61221,16 +61215,19 @@ void clear_nv(void)
 void nv_restore(void)
 
 {
-  char loaded;
+  bool loaded;
   uint8_t bVar2;
   
   selftest.eeprom = 0;
   nv_slot = 0;
   loaded = nv_load_slot();
-  if (loaded == 0) {
+  if (!loaded) {
     nv_slot = 1;
     loaded = nv_load_slot();
-    if (loaded == 0) {
+    if (loaded) {
+      nv_slot_erase(0);
+    }
+    else {
       selftest.eeprom = SELFTEST_FAILED;
       memcpy(&nv_settings,&nv_settings_defaults,0xb7);
       if ((nv_records[0].sequence == -1) ||
@@ -61246,9 +61243,6 @@ void nv_restore(void)
       nv_slot_erase(bVar2);
       nv_save(REQUEST_SOURCE_STARTUP);
       status_report_from(0x11,REQUEST_SOURCE_STARTUP);
-    }
-    else {
-      nv_slot_erase(0);
     }
   }
   return;
@@ -61286,7 +61280,7 @@ uint16_t nv_checksum(nv_record *record)
    (from the Z3801A 3543, by image_diff: identical)
    structures.md */
 
-uint32_t nv_record_differs(int32_t *param_1,int32_t *param_2)
+bool nv_record_differs(int32_t *param_1,int32_t *param_2)
 
 {
   int32_t iVar1;
@@ -61299,7 +61293,7 @@ uint32_t nv_record_differs(int32_t *param_1,int32_t *param_2)
     piVar4 = param_2 + 2;
     do {
       if (param_1 + 0x20 <= piVar3) {
-        return 0;
+        return false;
       }
       iVar1 = *piVar4;
       piVar4 = piVar4 + 1;
@@ -61307,7 +61301,7 @@ uint32_t nv_record_differs(int32_t *param_1,int32_t *param_2)
       piVar3 = piVar3 + 1;
     } while (iVar2 == iVar1);
   }
-  return 1;
+  return true;
 }
 
 
@@ -61325,98 +61319,99 @@ char nv_save(request_source source)
   scpi_setting_param *psVar2;
   int8_t iVar3;
   uint32_t magnitude;
-  char cVar5;
+  bool bVar5;
   uint8_t bVar6;
   uint32_t uVar7;
   char cVar8;
-  uint32_t uVar9;
-  uint32_t *puVar10;
+  char cVar9;
+  uint32_t uVar10;
   uint32_t *puVar11;
+  uint32_t *puVar12;
   nv_record nStack_84;
   
   strncpy(nStack_84.tag,"CQ",2);
   nStack_84.sequence = nv_records[nv_slot].sequence + 1;
   strncpy(nStack_84.revision,"ITAL_R_06",8);
-  puVar11 = nStack_84.packed;
+  puVar12 = nStack_84.packed;
   bVar6 = 0;
   uVar7 = 0;
-  for (uVar9 = 0; uVar9 < 0x13; uVar9 = uVar9 + 1) {
-    psVar1 = nv_numeric_params[uVar9];
-    for (cVar5 = 0; cVar5 <= (char)psVar1->last_index; cVar5 = cVar5 + 1) {
-      iVar3 = psVar1->nv_widths[cVar5];
+  for (uVar10 = 0; uVar10 < 0x13; uVar10 = uVar10 + 1) {
+    psVar1 = nv_numeric_params[uVar10];
+    for (cVar9 = 0; cVar9 <= (char)psVar1->last_index; cVar9 = cVar9 + 1) {
+      iVar3 = psVar1->nv_widths[cVar9];
       magnitude = abs((int32_t)(int8_t)iVar3);
       cVar8 = (char)magnitude;
-      puVar10 = puVar11;
+      puVar11 = puVar12;
       if (0x20 < (uint8_t)(cVar8 + bVar6)) {
         for (; bVar6 < 0x20; bVar6 = bVar6 + 1) {
           uVar7 = uVar7 * 2;
         }
-        puVar10 = puVar11 + 1;
-        *puVar11 = uVar7;
+        puVar11 = puVar12 + 1;
+        *puVar12 = uVar7;
         bVar6 = 0;
         uVar7 = 0;
       }
       if (cVar8 == ' ') {
-        uVar7 = *(uint32_t *)((int32_t)__ghidra_bits(psVar1->value) + cVar5 * 4);
+        uVar7 = *(uint32_t *)((int32_t)__ghidra_bits(psVar1->value) + cVar9 * 4);
       }
       else {
-        uVar7 = *(uint32_t *)((int32_t)__ghidra_bits(psVar1->value) + cVar5 * 4) & low_bit_masks[magnitude & 0xff] |
+        uVar7 = *(uint32_t *)((int32_t)__ghidra_bits(psVar1->value) + cVar9 * 4) & low_bit_masks[magnitude & 0xff] |
                 __ghidra_shl(uVar7, (magnitude & 0x3f));
       }
       bVar6 = cVar8 + bVar6;
-      puVar11 = puVar10;
+      puVar12 = puVar11;
     }
   }
-  for (uVar9 = 0; uVar9 < 0x11; uVar9 = uVar9 + 1) {
-    psVar2 = nv_setting_params[uVar9];
-    for (cVar5 = 0; cVar5 <= (char)psVar2->last_index; cVar5 = cVar5 + 1) {
-      iVar3 = psVar2->nv_widths[cVar5];
+  for (uVar10 = 0; uVar10 < 0x11; uVar10 = uVar10 + 1) {
+    psVar2 = nv_setting_params[uVar10];
+    for (cVar9 = 0; cVar9 <= (char)psVar2->last_index; cVar9 = cVar9 + 1) {
+      iVar3 = psVar2->nv_widths[cVar9];
       magnitude = abs((int32_t)(int8_t)iVar3);
-      puVar10 = puVar11;
+      puVar11 = puVar12;
       if (0x20 < (uint8_t)((char)magnitude + bVar6)) {
         for (; bVar6 < 0x20; bVar6 = bVar6 + 1) {
           uVar7 = uVar7 * 2;
         }
-        puVar10 = puVar11 + 1;
-        *puVar11 = uVar7;
+        puVar11 = puVar12 + 1;
+        *puVar12 = uVar7;
         bVar6 = 0;
         uVar7 = 0;
       }
       bVar6 = (char)magnitude + bVar6;
-      uVar7 = low_bit_masks[magnitude & 0xff] & (int32_t)(char)psVar2->value[cVar5] |
+      uVar7 = low_bit_masks[magnitude & 0xff] & (int32_t)(char)psVar2->value[cVar9] |
               __ghidra_shl(uVar7, (magnitude & 0x3f));
-      puVar11 = puVar10;
+      puVar12 = puVar11;
     }
   }
-  puVar10 = puVar11;
+  puVar11 = puVar12;
   if (bVar6 != 0) {
     for (; bVar6 < 0x20; bVar6 = bVar6 + 1) {
       uVar7 = uVar7 * 2;
     }
-    puVar10 = puVar11 + 1;
-    *puVar11 = uVar7;
+    puVar11 = puVar12 + 1;
+    *puVar12 = uVar7;
   }
-  if (((void *)((char *)&nStack_84 + sizeof nStack_84) <= puVar10) && (kernel_running != 0)) {
+  if (((void *)((char *)&nStack_84 + sizeof nStack_84) <= puVar11) && (kernel_running != 0)) {
     task_debug_message("Warning: Entire nv register is being used\r\n");
   }
-  for (; puVar10 < (void *)((char *)&nStack_84 + sizeof nStack_84); puVar10 = puVar10 + 1) {
-    *puVar10 = 0xffffffff;
+  for (; puVar11 < (void *)((char *)&nStack_84 + sizeof nStack_84); puVar11 = puVar11 + 1) {
+    *puVar11 = 0xffffffff;
   }
   nStack_84.checksum = nv_checksum(&nStack_84);
-  cVar5 = nv_record_differs((int32_t *)(nv_records + nv_slot),(int32_t *)&nStack_84);
-  if (cVar5 == 0) {
-    cVar5 = 1;
+  bVar5 = nv_record_differs((int32_t *)(nv_records + nv_slot),(int32_t *)&nStack_84);
+  if (bVar5) {
+    bVar5 = eeprom_write(nv_records[nv_slot].tag,nStack_84.tag,0x80);
   }
   else {
-    cVar5 = eeprom_write(nv_records[nv_slot].tag,nStack_84.tag,0x80);
+    bVar5 = true;
   }
-  if (cVar5 == 0) {
+  if (bVar5 == false) {
     if (kernel_running != 0) {
       log_event(0x11);
     }
     status_report_from(0x10,source);
   }
-  return cVar5;
+  return bVar5;
 }
 
 
@@ -61449,17 +61444,17 @@ uint8_t nv_slot_valid(void)
    image_diff: relocated) (from the Z3801A 3543, by image_diff: changed, fuzzy at 1.000)
    structures.md */
 
-uint32_t nv_load_slot(void)
+bool nv_load_slot(void)
 
 {
   scpi_numeric_param *psVar1;
   scpi_setting_param *psVar2;
   int8_t iVar3;
-  char cVar7;
+  char cVar6;
+  bool bVar7;
   uint32_t uVar4;
-  uint32_t uVar5;
   uint8_t bVar8;
-  uint32_t uVar6;
+  uint32_t uVar5;
   char cVar9;
   uint32_t uVar10;
   uint32_t *puVar11;
@@ -61468,38 +61463,38 @@ uint32_t nv_load_slot(void)
   uint32_t uStack_74;
   uint32_t auStack_70 [27];
   
-  cVar7 = nv_slot_valid();
-  if (cVar7 == 0) {
+  cVar6 = nv_slot_valid();
+  if (cVar6 == 0) {
     memcpy(auStack_84,nv_records + nv_slot,0x80);
-    cVar7 = 0;
+    cVar6 = 0;
     puVar12 = auStack_70;
-    uVar6 = uStack_74;
+    uVar5 = uStack_74;
     for (uVar10 = 0; uVar10 < 0x13; uVar10 = uVar10 + 1) {
       psVar1 = nv_numeric_params[uVar10];
       for (cVar9 = 0; cVar9 <= (char)psVar1->last_index; cVar9 = cVar9 + 1) {
         iVar3 = psVar1->nv_widths[cVar9];
-        uVar5 = abs((int32_t)(int8_t)iVar3);
-        bVar8 = (uint8_t)uVar5;
+        uVar4 = abs((int32_t)(int8_t)iVar3);
+        bVar8 = (uint8_t)uVar4;
         puVar11 = puVar12;
-        if (0x20 < (uint8_t)(bVar8 + cVar7)) {
-          cVar7 = 0;
+        if (0x20 < (uint8_t)(bVar8 + cVar6)) {
+          cVar6 = 0;
           puVar11 = puVar12 + 1;
-          uVar6 = *puVar12;
+          uVar5 = *puVar12;
         }
         if (bVar8 == 0x20) {
-          *(uint32_t *)((int32_t)__ghidra_bits(psVar1->value) + cVar9 * 4) = uVar6;
-        }
-        else {
-          uVar6 = rotate_left(uVar6,bVar8);
-          if (psVar1->nv_widths[cVar9] < 0) {
-            uVar5 = sign_extend_bits(low_bit_masks[uVar5 & 0xff] & uVar6,bVar8);
-          }
-          else {
-            uVar5 = low_bit_masks[uVar5 & 0xff] & uVar6;
-          }
           *(uint32_t *)((int32_t)__ghidra_bits(psVar1->value) + cVar9 * 4) = uVar5;
         }
-        cVar7 = bVar8 + cVar7;
+        else {
+          uVar5 = rotate_left(uVar5,bVar8);
+          if (psVar1->nv_widths[cVar9] < 0) {
+            uVar4 = sign_extend_bits(low_bit_masks[uVar4 & 0xff] & uVar5,bVar8);
+          }
+          else {
+            uVar4 = low_bit_masks[uVar4 & 0xff] & uVar5;
+          }
+          *(uint32_t *)((int32_t)__ghidra_bits(psVar1->value) + cVar9 * 4) = uVar4;
+        }
+        cVar6 = bVar8 + cVar6;
         puVar12 = puVar11;
       }
     }
@@ -61508,27 +61503,27 @@ uint32_t nv_load_slot(void)
       psVar2 = nv_setting_params[uVar10];
       for (cVar9 = 0; cVar9 <= (char)psVar2->last_index; cVar9 = cVar9 + 1) {
         iVar3 = psVar2->nv_widths[cVar9];
-        uVar5 = abs((int32_t)(int8_t)iVar3);
-        bVar8 = (uint8_t)uVar5;
+        uVar4 = abs((int32_t)(int8_t)iVar3);
+        bVar8 = (uint8_t)uVar4;
         puVar11 = puVar12;
-        if (0x20 < (uint8_t)(bVar8 + cVar7)) {
+        if (0x20 < (uint8_t)(bVar8 + cVar6)) {
           puVar11 = puVar12 + 1;
-          uVar6 = *puVar12;
-          cVar7 = 0;
+          uVar5 = *puVar12;
+          cVar6 = 0;
         }
-        cVar7 = bVar8 + cVar7;
-        uVar6 = rotate_left(uVar6,bVar8);
-        psVar2->value[cVar9] = (uint8_t)low_bit_masks[uVar5 & 0xff] & (uint8_t)uVar6;
+        cVar6 = bVar8 + cVar6;
+        uVar5 = rotate_left(uVar5,bVar8);
+        psVar2->value[cVar9] = (uint8_t)low_bit_masks[uVar4 & 0xff] & (uint8_t)uVar5;
         puVar12 = puVar11;
       }
     }
     nv_bytes_loaded = (int16_t)puVar12 - (int16_t)&uStack_74;
-    uVar4 = 1;
+    bVar7 = true;
   }
   else {
-    uVar4 = 0;
+    bVar7 = false;
   }
-  return uVar4;
+  return bVar7;
 }
 
 
@@ -61626,11 +61621,11 @@ uint8_t identification_record_read(void)
 /* writes the model, serial and suffix to the identification record when they have changed (from the
    Z3805A 3543B, by image_diff: relocated) (from the Z3801A 3543, by image_diff: relocated) */
 
-uint32_t identification_record_write(void)
+bool identification_record_write(void)
 
 {
   int32_t difference;
-  uint32_t written;
+  bool written;
   identification_record record;
   
   difference = strncmp(eeprom_identification_record.model,idn_model,0x12);
@@ -61638,7 +61633,7 @@ uint32_t identification_record_write(void)
        (difference = strncmp(eeprom_identification_record.serial,idn_serial,0x12), difference == 0)) &&
       (difference = strncmp(eeprom_identification_record.tag,"CQ",3), difference == 0)) &&
      (eeprom_identification_record.suffix == idn_suffix)) {
-    return 1;
+    return true;
   }
   memset(&record,0xff,0x30);
   strncpy(record.model,idn_model,0x12);
@@ -61698,7 +61693,7 @@ int32_t log_clear(void)
 
 {
   uint8_t valid;
-  char written;
+  bool written;
   int32_t iVar3;
   int32_t iVar4;
   char local_e [2];
@@ -61713,7 +61708,7 @@ int32_t log_clear(void)
     valid = reset_record_valid((uint8_t)iVar3);
     if (valid != 0) {
       written = eeprom_write((char *)&eeprom_reset_records[iVar3].checksum,local_e,2);
-      if (written == 0) {
+      if (!written) {
         iVar4 = 1;
       }
     }
@@ -61839,7 +61834,7 @@ uint32_t reset_record_write(uint32_t date,time_of_day time,char *text)
 
 {
   uint32_t count;
-  char written;
+  bool written;
   uint8_t local_62 [2];
   reset_record record;
   
@@ -61851,7 +61846,7 @@ uint32_t reset_record_write(uint32_t date,time_of_day time,char *text)
     record.checksum = reset_record_checksum(&record);
     record.sequence = eeprom_reset_records[count & 0xff].sequence + 1;
     written = eeprom_write((char *)(eeprom_reset_records + (count & 0xff)),(char *)&record,0x5c);
-    if (written != 0) {
+    if (written) {
       log_entry_count = log_entry_count + 1;
       return 0;
     }
@@ -69921,7 +69916,7 @@ LAB_00048e7c:
 /* bit prn - 1 of a mask, or prn - 0x21 for the second kind (from the Z3805A 3543B, by image_diff:
    identical) (from the Z3801A 3543, by image_diff: identical) */
 
-int32_t satellite_in_set(satellite_kind kind,uint8_t id,uint32_t mask)
+bool satellite_in_set(satellite_kind kind,uint8_t id,uint32_t mask)
 
 {
   if (id != 0) {
@@ -69929,10 +69924,10 @@ int32_t satellite_in_set(satellite_kind kind,uint8_t id,uint32_t mask)
       id = id - 0x20;
     }
     if ((mask & __ghidra_shl(1, (id - 1 & 0x3f))) != 0) {
-      return 1;
+      return true;
     }
   }
-  return 0;
+  return false;
 }
 
 
@@ -70004,12 +69999,13 @@ void satellite_status(uint8_t tracked,uint8_t id,satellite_sets *sets,
                      gps_visibility_record *visibility,satellite_cell *cell)
 
 {
-  int32_t iVar1;
+  int32_t valid;
   oncore_visible_satellite *satellite;
   satellite_health_class class;
+  bool set;
   
-  iVar1 = satellite_id_valid(SATELLITE_ANY,id);
-  if ((char)iVar1 == 0) {
+  valid = satellite_id_valid(SATELLITE_ANY,id);
+  if ((char)valid == 0) {
     cell->status = SATELLITE_CELL_NONE;
     return;
   }
@@ -70029,24 +70025,24 @@ void satellite_status(uint8_t tracked,uint8_t id,satellite_sets *sets,
       cell->status = SATELLITE_CELL_UNHEALTHY;
       return;
     }
-    iVar1 = satellite_in_set(SATELLITE_GPS,id,sets->acquiring);
-    if (((char)iVar1 != 0) ||
-       (iVar1 = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_acquiring),
-       (char)iVar1 != 0)) {
+    set = satellite_in_set(SATELLITE_GPS,id,sets->acquiring);
+    if ((set) ||
+       (set = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_acquiring), set))
+    {
       cell->status = SATELLITE_CELL_ACQUIRING;
       return;
     }
-    iVar1 = satellite_in_set(SATELLITE_GPS,id,sets->synchronized);
-    if (((char)iVar1 != 0) ||
-       (iVar1 = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_synchronized),
-       (char)iVar1 != 0)) {
+    set = satellite_in_set(SATELLITE_GPS,id,sets->synchronized);
+    if ((set) ||
+       (set = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_synchronized),
+       set)) {
       cell->status = SATELLITE_CELL_SYNCHRONIZED;
       return;
     }
-    iVar1 = satellite_in_set(SATELLITE_GPS,id,sets->ephemeris);
-    if (((char)iVar1 != 0) ||
-       (iVar1 = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_ephemeris),
-       (char)iVar1 != 0)) {
+    set = satellite_in_set(SATELLITE_GPS,id,sets->ephemeris);
+    if ((set) ||
+       (set = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_ephemeris), set))
+    {
       cell->status = SATELLITE_CELL_EPHEMERIS;
       return;
     }
@@ -70093,11 +70089,11 @@ void satellite_status_list
                ,gps_visibility_record *visibility,satellite_list_entry *list,uint8_t *count)
 
 {
-  uint8_t bVar3;
+  uint8_t bVar2;
   uint32_t uVar1;
+  char cVar3;
   char cVar4;
-  char cVar5;
-  int32_t set;
+  bool bVar5;
   uint8_t uVar6;
   int16_t sVar7;
   uint8_t id;
@@ -70107,7 +70103,6 @@ void satellite_status_list
   oncore_channel_status *poVar11;
   satellite_list_entry *psVar12;
   oncore_visible_satellite *poVar13;
-  bool bVar14;
   uint32_t local_2e;
   uint8_t local_2a [24];
   char local_12;
@@ -70132,18 +70127,18 @@ void satellite_status_list
   else {
     local_2e = sets->unused;
     bVar8 = sets->pseudolites_tracked_unused;
-    bVar3 = count_bits((uint32_t)bVar8);
-    uVar1 = (uint32_t)bVar3;
-    bVar3 = count_bits(local_2e);
-    if (0xc < (int32_t)(uVar1 + bVar3)) {
+    bVar2 = count_bits((uint32_t)bVar8);
+    uVar1 = (uint32_t)bVar2;
+    bVar2 = count_bits(local_2e);
+    if (0xc < (int32_t)(uVar1 + bVar2)) {
       local_2e = sets->tracked & local_2e;
       puVar10 = local_2a;
       for (poVar13 = (visibility->visibility).satellites;
           poVar13 < (visibility->visibility).satellites + (visibility->visibility).count;
           poVar13 = poVar13 + 1) {
-        set = satellite_in_set(SATELLITE_GPS,poVar13->satellite,local_2e);
+        bVar5 = satellite_in_set(SATELLITE_GPS,poVar13->satellite,local_2e);
         puVar9 = puVar10;
-        if ((char)set == 0) {
+        if (!bVar5) {
           *puVar10 = poVar13->satellite;
           puVar9 = puVar10 + 2;
           puVar10[1] = poVar13->elevation;
@@ -70151,10 +70146,10 @@ void satellite_status_list
         puVar10 = puVar9;
       }
       qsort(local_2a,(int32_t)puVar10 - (int32_t)local_2a >> 1,2,satellite_compare);
-      cVar4 = count_bits((uint32_t)bVar8);
-      cVar5 = count_bits(local_2e);
-      local_12 = 0xc - (cVar4 + cVar5);
-      while (cVar4 = local_12 + -1, bVar14 = local_12 != 0, local_12 = cVar4, bVar14) {
+      cVar3 = count_bits((uint32_t)bVar8);
+      cVar4 = count_bits(local_2e);
+      local_12 = 0xc - (cVar3 + cVar4);
+      while (cVar3 = local_12 + -1, bVar5 = local_12 != 0, local_12 = cVar3, bVar5) {
         puVar10 = puVar10 + -2;
         satellite_add_to_set(SATELLITE_GPS,*puVar10,&local_2e);
       }
@@ -70188,14 +70183,14 @@ void satellite_status_list
         }
       }
       else {
-        set = satellite_in_set(SATELLITE_GPS,id,sets->tracked_unused);
-        if (((char)set == 0) &&
-           (set = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_tracked_unused)
-           , (char)set == 0)) {
-          uVar6 = 0;
+        bVar5 = satellite_in_set(SATELLITE_GPS,id,sets->tracked_unused);
+        if ((bVar5) ||
+           (bVar5 = satellite_in_set(SATELLITE_PSEUDOLITE,id,(uint32_t)sets->pseudolites_tracked_unused)
+           , bVar5)) {
+          uVar6 = 1;
         }
         else {
-          uVar6 = 1;
+          uVar6 = 0;
         }
         list->attempting = uVar6;
       }

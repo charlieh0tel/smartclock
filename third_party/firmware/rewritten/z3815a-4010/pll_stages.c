@@ -900,8 +900,7 @@ uint8_t n3_lock_pll(uint8_t running) {
         counter_start_source_request(PLL_STAGES_N3_COUNTER_MEASURE);
         pll_stages_n3_failed();
       } else {
-        /* Its result is not taken. */
-        float_compare(float_absolute_on_stack(ti), PLL_STAGES_N3_TI_FLOOR);
+        pll_stages_n3_floor(&ti);
         pll.n3_lock_state = PLL_N3_LOCK_PLL;
         n3_lock.pass = (uint16_t)(n3_lock.pll_passes + 1);
         n3_lock.reading_valid = 1;

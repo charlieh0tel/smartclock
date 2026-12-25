@@ -12,18 +12,22 @@
  * mode, 0 to send it and 1 to query it (0x4bdba). */
 gps_code_class gps_request_class(gps_request_code_word code,
                                  gps_argument_mode argument_mode) {
+  static const int16_t STEP_LAST = GPS_SCRIPT_INIT_DEFAULTS - 1;
+  gps_code_class kind;
+
   if (code >= GPS_REQUEST_TIME_OF_DAY && code <= GPS_REQUEST_RECEIVER_ID &&
       (argument_mode == GPS_ARGUMENTS_SET ||
        argument_mode == GPS_ARGUMENTS_QUERY)) {
-    return GPS_CLASS_MESSAGE;
+    kind = GPS_CLASS_MESSAGE;
+  } else if (code >= GPS_STEP_STATUS_SNAPSHOT && code <= STEP_LAST) {
+    kind = GPS_CLASS_STEP;
+  } else if (code >= GPS_SCRIPT_INIT_DEFAULTS &&
+             code <= GPS_SCRIPT_SATELLITE_SELECT) {
+    kind = GPS_CLASS_SCRIPT;
+  } else {
+    kind = GPS_CLASS_INVALID;
   }
-  if (code >= GPS_STEP_STATUS_SNAPSHOT && code < GPS_SCRIPT_INIT_DEFAULTS) {
-    return GPS_CLASS_STEP;
-  }
-  if (code >= GPS_SCRIPT_INIT_DEFAULTS && code <= GPS_SCRIPT_SATELLITE_SELECT) {
-    return GPS_CLASS_SCRIPT;
-  }
-  return GPS_CLASS_INVALID;
+  return kind;
 }
 
 /* The senders whose requests the task takes, ending in GPS_SENDER_NONE:
@@ -50,7 +54,10 @@ static gps_request_entry* gps_requests_after(gps_request_entry* entry) {
       sizeof gps_requests.entries / sizeof gps_requests.entries[0];
   gps_request_entry* next = entry + 1;
 
-  return next >= gps_requests.entries + COUNT ? gps_requests.entries : next;
+  if (next >= gps_requests.entries + COUNT) {
+    next = gps_requests.entries;
+  }
+  return next;
 }
 
 /* Empties the ring of waiting requests (0x4baaa). */
@@ -146,18 +153,17 @@ void gps_request_queue(gps_process_state state, gps_request_entry* request,
   }
   if (request_ring_contains(state, request->sender, running->sender)) {
     gps_count_response(GPS_RESULT_BUSY, request);
-    return;
+  } else if (request_ring_empty()) {
+    request_ring_put(request);
+  } else if (request_ring_newest_replaceable() != 0) {
+    request_ring_unput(&waiting);
+    gps_count_response(GPS_RESULT_BUSY, &waiting);
+    request_ring_put(request);
+  } else if (!request_ring_full()) {
+    request_ring_put(request);
+  } else {
+    gps_count_response(GPS_RESULT_BUSY, request);
   }
-  if (request_ring_empty() == 0) {
-    if (request_ring_newest_replaceable() != 0) {
-      request_ring_unput(&waiting);
-      gps_count_response(GPS_RESULT_BUSY, &waiting);
-    } else if (request_ring_full() != 0) {
-      gps_count_response(GPS_RESULT_BUSY, request);
-      return;
-    }
-  }
-  request_ring_put(request);
 }
 
 /* Sends a monitor's request to the task's exchange, marking its result

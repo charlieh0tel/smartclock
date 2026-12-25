@@ -180,18 +180,23 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
  * mode, 0 to send it and 1 to query it (0x509d6). */
 gps_code_class gps_request_class(gps_request_code_word code,
                                  gps_argument_mode argument_mode) {
-  if (code >= GPS_REQUEST_TIME_OF_DAY && code < GPS_STEP_STATUS_SNAPSHOT &&
+  static const int16_t MESSAGE_LAST = GPS_STEP_STATUS_SNAPSHOT - 1;
+  static const int16_t STEP_LAST = GPS_SCRIPT_INIT_DEFAULTS - 1;
+  gps_code_class kind;
+
+  if (code >= GPS_REQUEST_TIME_OF_DAY && code <= MESSAGE_LAST &&
       (argument_mode == GPS_ARGUMENTS_SET ||
        argument_mode == GPS_ARGUMENTS_QUERY)) {
-    return GPS_CLASS_MESSAGE;
+    kind = GPS_CLASS_MESSAGE;
+  } else if (code >= GPS_STEP_STATUS_SNAPSHOT && code <= STEP_LAST) {
+    kind = GPS_CLASS_STEP;
+  } else if (code >= GPS_SCRIPT_INIT_DEFAULTS &&
+             code <= GPS_SCRIPT_SATELLITE_SELECT) {
+    kind = GPS_CLASS_SCRIPT;
+  } else {
+    kind = GPS_CLASS_INVALID;
   }
-  if (code >= GPS_STEP_STATUS_SNAPSHOT && code < GPS_SCRIPT_INIT_DEFAULTS) {
-    return GPS_CLASS_STEP;
-  }
-  if (code >= GPS_SCRIPT_INIT_DEFAULTS && code <= GPS_SCRIPT_SATELLITE_SELECT) {
-    return GPS_CLASS_SCRIPT;
-  }
-  return GPS_CLASS_INVALID;
+  return kind;
 }
 
 /* The senders whose requests the task takes, ending in GPS_SENDER_NONE:
@@ -223,7 +228,10 @@ static gps_request_entry* gps_requests_after(gps_request_entry* entry) {
       sizeof gps_requests.entries / sizeof gps_requests.entries[0];
   gps_request_entry* next = entry + 1;
 
-  return next >= gps_requests.entries + COUNT ? gps_requests.entries : next;
+  if (next >= gps_requests.entries + COUNT) {
+    next = gps_requests.entries;
+  }
+  return next;
 }
 
 /* 1 if the ring holds no request (0x5068e). */
@@ -365,18 +373,17 @@ void gps_request_queue(gps_process_state state, gps_request_entry* request,
   }
   if (request_ring_contains(state, request->sender, running->sender)) {
     gps_count_response(GPS_RESULT_BUSY, request);
-    return;
+  } else if (request_ring_empty()) {
+    request_ring_put(request);
+  } else if (request_ring_newest_replaceable() != 0) {
+    request_ring_unput(&waiting);
+    gps_count_response(GPS_RESULT_BUSY, &waiting);
+    request_ring_put(request);
+  } else if (!request_ring_full()) {
+    request_ring_put(request);
+  } else {
+    gps_count_response(GPS_RESULT_BUSY, request);
   }
-  if (request_ring_empty() == 0) {
-    if (request_ring_newest_replaceable() != 0) {
-      request_ring_unput(&waiting);
-      gps_count_response(GPS_RESULT_BUSY, &waiting);
-    } else if (request_ring_full() != 0) {
-      gps_count_response(GPS_RESULT_BUSY, request);
-      return;
-    }
-  }
-  request_ring_put(request);
 }
 
 /* 1 if the newest waiting request is a monitor's not yet sent, which a

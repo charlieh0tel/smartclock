@@ -38,14 +38,14 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
   request.sent = sent;
   request.result = GPS_RESULT_REJECT;
   switch (sender) {
-    case GPS_SENDER_SETTING_OTHER:
-      setting_other_result = GPS_RESULT_PENDING;
-      break;
     case GPS_SENDER_COMMAND_MONITOR:
       command_monitor_result = GPS_RESULT_PENDING;
       break;
     case GPS_SENDER_STATUS_MONITOR:
       status_monitor_result = GPS_RESULT_PENDING;
+      break;
+    case GPS_SENDER_SETTING_OTHER:
+      setting_other_result = GPS_RESULT_PENDING;
       break;
     default:
       break;
@@ -231,19 +231,20 @@ gps_code_class gps_request_class(gps_request_code_word code,
                                  gps_argument_mode argument_mode) {
   static const int16_t STEP_LAST = GPS_SCRIPT_INIT_DEFAULTS - 1;
   static const int16_t SCRIPT_LAST = 0x8e;
+  gps_code_class kind;
 
   if (code >= GPS_REQUEST_TIME_OF_DAY && code <= GPS_NMEA_SELFTEST &&
       (argument_mode == GPS_ARGUMENTS_SET ||
        argument_mode == GPS_ARGUMENTS_QUERY)) {
-    return GPS_CLASS_MESSAGE;
+    kind = GPS_CLASS_MESSAGE;
+  } else if (code >= GPS_STEP_STATUS_SNAPSHOT && code <= STEP_LAST) {
+    kind = GPS_CLASS_STEP;
+  } else if (code >= GPS_SCRIPT_INIT_DEFAULTS && code <= SCRIPT_LAST) {
+    kind = GPS_CLASS_SCRIPT;
+  } else {
+    kind = GPS_CLASS_INVALID;
   }
-  if (code >= GPS_STEP_STATUS_SNAPSHOT && code <= STEP_LAST) {
-    return GPS_CLASS_STEP;
-  }
-  if (code >= GPS_SCRIPT_INIT_DEFAULTS && code <= SCRIPT_LAST) {
-    return GPS_CLASS_SCRIPT;
-  }
-  return GPS_CLASS_INVALID;
+  return kind;
 }
 
 /* The ring's entry after one, back to the first after the last. */
@@ -252,7 +253,10 @@ static gps_request_entry* gps_requests_after(gps_request_entry* entry) {
       sizeof gps_requests.entries / sizeof gps_requests.entries[0];
   gps_request_entry* next = entry + 1;
 
-  return next >= gps_requests.entries + COUNT ? gps_requests.entries : next;
+  if (next >= gps_requests.entries + COUNT) {
+    next = gps_requests.entries;
+  }
+  return next;
 }
 
 /* The oldest waiting request with the code; NULL with none (0x4d868). */
@@ -331,18 +335,17 @@ void gps_request_queue(gps_process_state state, gps_request_entry* request,
   }
   if (request_ring_contains(state, request->sender, running->sender)) {
     gps_count_response(GPS_RESULT_BUSY, request);
-    return;
+  } else if (request_ring_empty()) {
+    request_ring_put(request);
+  } else if (request_ring_newest_replaceable() != 0) {
+    request_ring_unput(&waiting);
+    gps_count_response(GPS_RESULT_BUSY, &waiting);
+    request_ring_put(request);
+  } else if (!request_ring_full()) {
+    request_ring_put(request);
+  } else {
+    gps_count_response(GPS_RESULT_BUSY, request);
   }
-  if (request_ring_empty() == 0) {
-    if (request_ring_newest_replaceable() != 0) {
-      request_ring_unput(&waiting);
-      gps_count_response(GPS_RESULT_BUSY, &waiting);
-    } else if (request_ring_full() != 0) {
-      gps_count_response(GPS_RESULT_BUSY, request);
-      return;
-    }
-  }
-  request_ring_put(request);
 }
 
 /* The senders whose requests the task takes, ending in GPS_SENDER_NONE:
@@ -406,18 +409,23 @@ int32_t gps_count_response(gps_request_result kind,
   }
   request->code = request->untranslated_code;
   request->argument_mode = request->untranslated_argument_mode;
-  if (request->sender == GPS_SENDER_SETTING_OTHER) {
-    setting_other_result = kind;
-    error = 0;
-  } else if (request->sender == GPS_SENDER_COMMAND_MONITOR) {
-    command_monitor_result = kind;
-    error = 0;
-  } else if (request->sender == GPS_SENDER_STATUS_MONITOR) {
-    status_monitor_result = kind;
-    error = 0;
-  } else {
-    request->result = kind;
-    error = (uint8_t)psos_send_x(plla_exchange, request);
+  switch (request->sender) {
+    case GPS_SENDER_COMMAND_MONITOR:
+      command_monitor_result = kind;
+      error = 0;
+      break;
+    case GPS_SENDER_STATUS_MONITOR:
+      status_monitor_result = kind;
+      error = 0;
+      break;
+    case GPS_SENDER_SETTING_OTHER:
+      setting_other_result = kind;
+      error = 0;
+      break;
+    default:
+      request->result = kind;
+      error = (uint8_t)psos_send_x(plla_exchange, request);
+      break;
   }
   if (error == 0) {
     gps_counts.sent++;

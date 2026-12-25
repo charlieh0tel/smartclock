@@ -72,6 +72,9 @@ pub struct Installer {
     pub fail_at: Option<usize>,
     /// Leave flash unchanged when asked to erase.
     pub erase_fails: bool,
+    /// The errors, code and message, that a primary queues as
+    /// `:SYSTem:LANGuage "PRIMARY"` starts it, before its first prompt.
+    pub start_errors: Vec<(i32, String)>,
 }
 
 impl Installer {
@@ -91,9 +94,22 @@ impl Installer {
             active: false,
             fail_at: None,
             erase_fails: false,
+            start_errors: Vec::new(),
         };
         installer.active = !installer.bootable();
         Ok(installer)
+    }
+
+    /// The errors `command` leaves in the queue: a primary's it started.
+    pub(crate) fn queued_by(&self, command: &str) -> &[(i32, String)] {
+        let (header, argument) = split(command);
+        let starts = same_header(header, ":SYSTem:LANGuage")
+            && argument.trim_matches('"').eq_ignore_ascii_case("PRIMARY");
+        if starts && !self.active {
+            &self.start_errors
+        } else {
+            &[]
+        }
     }
 
     pub(crate) fn primary_revision(&self) -> String {

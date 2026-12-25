@@ -45,7 +45,7 @@ void gps_init(void) {
   gps.pps_check_disabled = 0;
   command_monitor_init();
   gps.antenna_sense = GPS_ANTENNA_NORMAL;
-  gps.status_monitor_failed = 0;
+  gps.poll_monitor_enabled = 0;
   gps.poll_monitor_state = GPS_POLL_MONITOR_IDLE;
   gps.poll_monitor_query = poll_monitor_queries;
   gps.tracking_log = nv_settings.tracking_log;
@@ -136,8 +136,8 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
     case GPS_STEP_STATUS_MONITOR:
       gps.status_monitor_enabled = (uint8_t)arguments[0];
       break;
-    case GPS_STEP_MONITOR_5FC:
-      gps.status_monitor_failed = (uint8_t)arguments[0];
+    case GPS_STEP_POLL_MONITOR:
+      gps.poll_monitor_enabled = (uint8_t)arguments[0];
       break;
     case GPS_STEP_LINK_RESET:
       gps_link_reset();

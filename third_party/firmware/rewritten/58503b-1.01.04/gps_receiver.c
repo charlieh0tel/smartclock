@@ -691,7 +691,7 @@ void command_monitor(void) {
 }
 
 /* The poll monitor, gpsm_task's each pass (0x5346c): while
- * gps.status_monitor_failed, which a GPS step sets, is set and the
+ * gps.poll_monitor_enabled, which a GPS step sets, is set and the
  * command monitor has not failed, it posts a query of
  * poll_monitor_queries, @@Bo's or @@Ta's, every POLL_INTERVAL seconds,
  * or POLL_INTERVAL_LONG while GPS_ENGINE_UT_PLUS and field_5c3 are set,
@@ -702,7 +702,7 @@ void poll_monitor(void) {
   static const uint32_t POLL_INTERVAL = 30;       /* s */
   static const uint32_t POLL_INTERVAL_LONG = 756; /* s */
   bool active =
-      gps.status_monitor_failed != 0 && gps.command_monitor_failed == 0;
+      gps.poll_monitor_enabled != 0 && gps.command_monitor_failed == 0;
   int32_t elapsed;
 
   switch (gps.poll_monitor_state) {

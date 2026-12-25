@@ -1207,8 +1207,7 @@ typedef enum __attribute__((packed)) gps_request_code {
                                       gps.engine_high lacks GPS_ENGINE_VP */
   GPS_STEP_RAIM_ARGUMENTS = 0x54,  /* raim_request_arguments */
   GPS_STEP_STATUS_MONITOR = 0x57, /* gps.status_monitor_enabled, its argument */
-  GPS_STEP_MONITOR_5FC = 0x58,    /* gps.field_5fc, its argument: the monitor
-                                     at 0x50102's */
+  GPS_STEP_POLL_MONITOR = 0x58,   /* gps.poll_monitor_enabled, its argument */
   GPS_STEP_LINK_RESET = 0x59,     /* gps_link_reset */
   /* master_reset's alone: its lookup runs gps_init, then it
    * sends @@Cf and the defaults */
@@ -2281,8 +2280,8 @@ typedef struct gps_state {
                                 one with the next's (0x57b12), as the Z3817A
                                 3752's and the 58503A 3704's */
   uint8_t status_repeat_count; /* +0x5fa: @@Ba with the same time in a row */
-  uint8_t status_monitor_timed_out;          /* +0x5fb */
-  uint8_t status_monitor_failed;             /* +0x5fc */
+  uint8_t status_monitor_timed_out; /* +0x5fb */
+  uint8_t poll_monitor_enabled; /* +0x5fc: GPS_STEP_POLL_MONITOR's argument */
   gps_poll_monitor_state poll_monitor_state; /* +0x5fd: gps_init starts it
                                                 idle */
   gps_script_step** poll_monitor_query; /* +0x5fe: its next query, a place in

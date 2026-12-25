@@ -19,5 +19,7 @@
 # Bytecode from tools/firmware/app_check.py importing libc_check.py.
 __pycache__/
 
-# Local scratch that should outlive a reboot, unlike /tmp.
+# Local scratch that should outlive a reboot, unlike /tmp; anything
+# large goes in work/ (AGENTS.md).
 /tmp
+/work

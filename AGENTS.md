@@ -66,6 +66,9 @@ here, where they go stale unnoticed.
 - Use globs for file search, grep for content search, read for viewing files.
 - Do not request grep/sed/fd/find/ls/cat or similar CLI tools when you
   already have these capabilities built-in.
+- Put anything large (builds, clones, worktrees, dumps, logs) in `work/`
+  at the repository's root, which git ignores, never in `/tmp`, which is
+  memory on some hosts.
 - Read code before modifying it.  Understand existing patterns and
   context before proposing changes.
 - Always list unresolved questions at end.

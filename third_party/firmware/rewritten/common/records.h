@@ -31,10 +31,10 @@ static const uint8_t RECORDS_FIELD_BITS = 8;
 static const uint32_t RECORDS_FIELD_MASK = 0xffu;
 
 /* The sum of so many bytes, as every record checksum takes it. */
-static uint8_t records_byte_sum(const uint8_t* bytes, uint32_t count) {
+static uint8_t records_byte_sum(const uint8_t* bytes, int32_t count) {
   uint8_t sum = 0;
 
-  for (uint32_t i = 0; i < count; i++) {
+  for (int32_t i = 0; i < count; i++) {
     sum += bytes[i];
   }
   return sum;
@@ -101,3 +101,13 @@ static const int32_t RECORDS_RESET_RECORDS =
 
 static const int32_t RECORDS_LOG_PAGE_ENTRIES =
     (int32_t)(sizeof log_write_page.entries / sizeof log_write_page.entries[0]);
+
+/* Where an entry is in the event log: div's result, the page in its high
+ * long and the entry in its low. */
+typedef union records_log_place {
+  uint64_t bits;
+  struct {
+    int32_t page;
+    int32_t entry;
+  } at;
+} records_log_place;

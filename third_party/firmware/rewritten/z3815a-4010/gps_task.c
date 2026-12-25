@@ -34,12 +34,12 @@ void gps_step_time_set(uint8_t hour, uint8_t minute, uint8_t second) {
  * time, and the engine's date, tps's, its day and month at least 1 and
  * its year at least 1994 (0x58506). */
 void gps_step_time_arguments(void) {
-  static const uint8_t PARTS = 3;
+  static const uint8_t PART_LAST = 2;
   static const uint16_t YEAR_FIRST = 1994;
   const oncore_date_fields* date = &gps.tps.date;
   uint8_t parts[3];
 
-  for (uint8_t i = 0; i < PARTS; i++) {
+  for (uint8_t i = 0; i <= PART_LAST; i++) {
     parts[i] = long_array_get(gps_request_step.arguments, i);
   }
   gps_step_time_set(parts[0], parts[1], parts[2]);
@@ -73,18 +73,19 @@ void gps_step_date_arguments(void) {
  * (0x5862c). */
 void gps_step_position_arguments(bool longitude) {
   const nmea_gga_fields* gga = &gps.gga;
+  int32_t angle;
+  uint8_t argument;
 
   if (!longitude) {
-    long_array_set(
-        nmea_hemisphere_sign(gga->longitude_hemisphere) * gga->longitude,
-        gps_request_step.arguments, GPS_STEP_LONGITUDE);
+    angle = nmea_hemisphere_sign(gga->longitude_hemisphere) * gga->longitude;
+    argument = GPS_STEP_LONGITUDE;
   } else {
     gps_request_step.arguments[GPS_STEP_LONGITUDE] =
         gps_request_step.arguments[GPS_STEP_LATITUDE];
-    long_array_set(
-        nmea_hemisphere_sign(gga->latitude_hemisphere) * gga->latitude,
-        gps_request_step.arguments, GPS_STEP_LATITUDE);
+    angle = nmea_hemisphere_sign(gga->latitude_hemisphere) * gga->latitude;
+    argument = GPS_STEP_LATITUDE;
   }
+  long_array_set(angle, gps_request_step.arguments, argument);
 }
 
 /* Clears gps, sets the periodic sentence up from int,GSV00 with no
@@ -182,6 +183,12 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
                           ? &status_screen_snapshots[1]
                           : &status_screen_snapshots[0]);
       break;
+    case GPS_STEP_PRINT_INSTRUMENT_STATE:
+      gps_print_instrument_state();
+      break;
+    case GPS_STEP_PRINT_AVERAGE:
+      gps_print_average();
+      break;
     case GPS_STEP_PRINT_STATUS:
       gps_print_status(&gps.status);
       break;
@@ -194,35 +201,17 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
     case GPS_STEP_PRINT_BEST_COMBINATIONS:
       gps_print_best_combinations();
       break;
-    case GPS_STEP_PRINT_ID:
-      gps_print_id();
-      break;
     case GPS_STEP_PRINT_PPS:
       gps_print_1pps();
-      break;
-    case GPS_STEP_PRINT_INSTRUMENT_STATE:
-      gps_print_instrument_state();
       break;
     case GPS_STEP_PRINT_TIME_RAIM:
       gps_print_time_raim();
       break;
-    case GPS_STEP_PRINT_AVERAGE:
-      gps_print_average();
+    case GPS_STEP_PRINT_ID:
+      gps_print_id();
       break;
     case GPS_STEP_AVERAGE_RESET:
       gps.average_count = 0;
-      break;
-    case GPS_STEP_GPS_HYSTERESIS:
-      gps_reference_hysteresis_set(arguments[0]);
-      break;
-    case GPS_STEP_EXTERNAL_HYSTERESIS:
-      ext_reference_hysteresis_set(arguments[0]);
-      break;
-    case GPS_STEP_TRACKING_LOG:
-      gps.tracking_log = (uint8_t)arguments[0];
-      if (gps.tracking_log == 0) {
-        gps.tracking_log_active = 0;
-      }
       break;
     case GPS_STEP_SURVEY_START:
       gps.surveying = 1;
@@ -236,11 +225,20 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
     case GPS_STEP_RAIM_ARGUMENTS:
       raim_request_arguments();
       break;
+    case GPS_STEP_GPS_HYSTERESIS:
+      gps_reference_hysteresis_set(arguments[0]);
+      break;
+    case GPS_STEP_EXTERNAL_HYSTERESIS:
+      ext_reference_hysteresis_set(arguments[0]);
+      break;
+    case GPS_STEP_TRACKING_LOG:
+      gps.tracking_log = (uint8_t)arguments[0];
+      if (gps.tracking_log == 0) {
+        gps.tracking_log_active = 0;
+      }
+      break;
     case GPS_STEP_STATUS_MONITOR:
       gps.status_monitor_enabled = (uint8_t)arguments[0];
-      break;
-    case GPS_STEP_LINK_RESET:
-      gps_link_reset();
       break;
     case GPS_STEP_UTC_SELECT:
       gps.utc_time = (oncore_time_mode)arguments[0];
@@ -257,6 +255,9 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
       break;
     case GPS_STEP_LONGITUDE_ARGUMENTS:
       gps_step_position_arguments(GPS_STEP_LONGITUDE);
+      break;
+    case GPS_STEP_LINK_RESET:
+      gps_link_reset();
       break;
     default:
       break;

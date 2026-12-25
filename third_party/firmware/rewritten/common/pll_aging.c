@@ -88,10 +88,9 @@ int32_t fit_logarithmic(aging_curve_state* curve) {
 
     failed = fit_log_search(curve, 1);
     float_divide_in_place(&curve->c_step, STEP_SHRINK);
-    double gain = float_to_double(float_subtract(previous_rms, curve->rms));
-
-    if (double_compare(gain, double_multiply(float_to_double(previous_rms),
-                                             LEAST_GAIN)) >= 0) {
+    if (double_compare(
+            float_to_double(float_subtract(previous_rms, curve->rms)),
+            double_multiply(float_to_double(previous_rms), LEAST_GAIN)) >= 0) {
       break;
     }
   } while (failed == 0);

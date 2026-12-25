@@ -90,6 +90,7 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [Dates 1024 weeks in the past](58503a-3704-defects.md#dates-1024-weeks-in-the-past) † | yes | yes | yes | yes | yes | yes | yes |
 | [A refused GPS setting is stored and saved all the same](58503a-3704-defects.md#a-refused-gps-setting-is-stored-and-saved-all-the-same): any setting | yes | yes | yes | yes | yes | yes | no |
 | [A refused GPS setting is stored and saved all the same](58503a-3704-defects.md#a-refused-gps-setting-is-stored-and-saved-all-the-same): a position while holding | yes | yes | yes | no | no | yes | differs |
+| [Setting the position already held drops the lock](58503a-3704-defects.md#setting-the-position-already-held-drops-the-lock) | yes | yes | yes | no | no | yes | no |
 | [A survey asked for during the GPS set-up never runs](58503a-3704-defects.md#a-survey-asked-for-during-the-gps-set-up-never-runs) | yes | yes | yes | differs | yes | yes | differs |
 | [`:ALARm?` answers "No Alarm" with the Alarm lamp lit](58503a-3704-defects.md#alarm-answers-no-alarm-with-the-alarm-lamp-lit) | yes | n/a | n/a | yes | differs | n/a | yes |
 | [A long line sent without pacing is lost](58503a-3704-defects.md#a-long-line-sent-without-pacing-is-lost): the echo | differs | differs | yes | yes | yes | yes | yes |
@@ -119,6 +120,8 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): supplies | no | no | no | no | yes | yes | yes |
 | [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): the holdover threshold | no | yes | yes | no | yes | yes | yes |
 | [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): position hold and power-up | no | yes | yes | no | yes | yes | yes |
+| [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): the self-test's failure | no | yes | yes | no | yes | yes | yes |
+| [Conditions that outlast a restart are not raised again](58503a-3704-defects.md#conditions-that-outlast-a-restart-are-not-raised-again): the user's bit | yes | yes | yes | yes | yes | yes | yes |
 | [Holdover's drift carries a rounding error](58503a-3704-defects.md#holdovers-drift-carries-a-rounding-error) | no | yes | yes | no | no | yes | no |
 | [The aging fit can use two values that were never set](58503a-3704-defects.md#the-aging-fit-can-use-two-values-that-were-never-set) | yes | yes | yes | yes | yes | yes | yes |
 | [The antenna delay stops at 999 us](58503a-3704-defects.md#the-antenna-delay-stops-at-999-us) † | yes | no | no | yes | yes | yes | yes |
@@ -145,6 +148,7 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [A power cut while saving can lose or mix the settings](58503a-3704-defects.md#a-power-cut-while-saving-can-lose-or-mix-the-settings) | yes | yes | yes | yes | yes | yes | yes |
 | [After a power cut the event log can lose or miscount entries](58503a-3704-defects.md#after-a-power-cut-the-event-log-can-lose-or-miscount-entries): an entry cut short | yes | yes | yes | yes | yes | yes | yes |
 | [After a power cut the event log can lose or miscount entries](58503a-3704-defects.md#after-a-power-cut-the-event-log-can-lose-or-miscount-entries): an erase cut short | differs | yes | yes | differs | differs | yes | yes |
+| [After a power cut the event log can lose or miscount entries](58503a-3704-defects.md#after-a-power-cut-the-event-log-can-lose-or-miscount-entries): a clear of the reset log cut short | yes | yes | yes | yes | yes | yes | yes |
 | [The watchdog's log entry gives the wrong counts](58503a-3704-defects.md#the-watchdogs-log-entry-gives-the-wrong-counts) | yes | yes | yes | yes | yes | yes | yes |
 | [The oven supply's fault tests one channel and logs another](58503a-3704-defects.md#the-oven-supplys-fault-tests-one-channel-and-logs-another): the channel | n/a | n/a | n/a | n/a | no | no | n/a |
 | [The oven supply's fault tests one channel and logs another](58503a-3704-defects.md#the-oven-supplys-fault-tests-one-channel-and-logs-another): stays raised | n/a | n/a | n/a | n/a | yes | yes | n/a |
@@ -307,6 +311,22 @@ The Z3815A 4010's smaller faults are in [`quirks.md`](quirks.md).
 - *A leap year's December 31 can come out as the next year's January 0,*
   from `days_to_date` (`0x10e72`; [`quirks.md`](quirks.md), "Wrong
   results").  The Z3815A 4010's (`0x20e98`) does the same.  *Read.*
+
+### Z3801A 3543, both Z3805As and Z3816A 4001
+
+*An oven supply out of tolerance leaves the Alarm lamp dark,* and
+`:LED:ALARm?` 0, while the status screen says "Oven Pwr: Err" and, with
+the alarm preset's enables, the status byte asks for service.
+097-z3801-01 gives the lamp to every bit of the hardware register
+(p. 4-17).  In the Z3805As and the Z3816A `status_summary_update`
+(3543B `0x46470`, 1.01.03 `0x4703a`, Z3816A `0x49f76`) lights it for the
+other supplies but passes over bits 4 and 5, the ovens'; the Z3816A's
+takes bit 5, which that image never raises, and not bit 4, which it
+does.  In the Z3801A no condition lights the lamp: only
+`:LED:ALARm:USER` writes `led_alarm` (`scpi_set_LED_ALARm_USER`,
+`0x2c85a`).
+*Show:* a board file that gives the outer oven's ADC channel too high
+a voltage.  *Seen* in the Z3801A and both Z3805As; the Z3816A *read.*
 
 ### Z3805A 1.01.03 and Z3817A 3752
 

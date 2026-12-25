@@ -48,14 +48,14 @@ static void front_panel_holdover_text(char* text) {
   }
   /* The image tests the result's low byte (0x529a4). */
   switch ((uint8_t)holdover_waiting_reason()) {
+    case HOLD_CAUSE_TI_LIMIT_EXCEEDED:
+      strcat(text, "HLD LIM");
+      break;
     case HOLD_CAUSE_MANUAL:
       strcat(text, "HLD USR");
       break;
     case HOLD_CAUSE_GPS:
       strcat(text, "HLD GPS");
-      break;
-    case HOLD_CAUSE_TI_LIMIT_EXCEEDED:
-      strcat(text, "HLD LIM");
       break;
     default:
       strcat(text, "HOLDOVR");
@@ -342,7 +342,7 @@ uint8_t front_panel_satellites(void) {
 
   satellites_in_use(&gps_count, &pseudolites, NULL, NULL);
   set_interrupt_mask(sr);
-  const uint8_t count = pseudolites + gps_count;
+  const uint8_t count = gps_count + pseudolites;
 
   if (count > FRONT_PANEL_SATELLITES_MOST) {
     return 0;

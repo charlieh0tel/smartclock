@@ -14,9 +14,13 @@ void format_dms(int32_t mas, bool longitude, char* text) {
   uint16_t degrees;
   uint8_t minutes;
   double seconds;
-  const char hemisphere =
-      mas == 0 ? ' ' : (char)nmea_hemisphere(mas, longitude);
+  char hemisphere;
 
+  if (mas == 0) {
+    hemisphere = ' ';
+  } else {
+    hemisphere = nmea_hemisphere(mas, longitude);
+  }
   mas_to_dms(mas, &degrees, &minutes, &seconds);
   sprintf(text, "%c%4d:%02d:%06.3f", (int32_t)hemisphere, (uint32_t)degrees,
           (uint32_t)minutes, seconds);
@@ -1195,9 +1199,11 @@ satellite_health_class satellite_track_class(
   if (satellite != NULL) {
     switch (satellite->health) {
       case ONCORE_HEALTHY:
-        health = satellite_in_set(SATELLITE_GPS, satellite->satellite, isolated)
-                     ? SATELLITE_CLASS_ISOLATED
-                     : SATELLITE_CLASS_HEALTHY;
+        if (satellite_in_set(SATELLITE_GPS, satellite->satellite, isolated)) {
+          health = SATELLITE_CLASS_ISOLATED;
+        } else {
+          health = SATELLITE_CLASS_HEALTHY;
+        }
         break;
       case ONCORE_HEALTHY_REMOVED:
       case ONCORE_UNHEALTHY_REMOVED:
@@ -1402,7 +1408,6 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
                            gps_visibility_record* visibility,
                            satellite_list_entry* list, uint8_t* count) {
   const satellite_list_entry* end = list + entries;
-  const satellite_list_entry blank = satellite_status_blank_entry;
   uint32_t set;
   uint8_t pseudolites;
 
@@ -1412,7 +1417,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
   } else {
     set = sets->unused;
     pseudolites = sets->pseudolites_tracked_unused;
-    if ((int32_t)(count_bits(pseudolites) + count_bits(set)) > entries) {
+    if ((int32_t)(count_bits(set) + count_bits(pseudolites)) > entries) {
       const oncore_visibility_fields* visible = &visibility->visibility;
       screen_satellite_elevation others[12];
       screen_satellite_elevation* next = others;
@@ -1466,7 +1471,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
     list++;
   }
   for (; list < end; list++) {
-    *list = blank;
+    *list = satellite_status_blank_entry;
   }
 }
 

@@ -214,7 +214,7 @@ uint8_t front_panel_satellites(void) {
 
   satellites_in_use(&gps_count, &pseudolites, NULL, NULL);
   set_interrupt_mask(sr);
-  const uint8_t count = pseudolites + gps_count;
+  const uint8_t count = gps_count + pseudolites;
 
   if (count > FRONT_PANEL_SATELLITES_MOST) {
     return 0;

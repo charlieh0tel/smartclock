@@ -104,7 +104,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
   } else {
     set = sets->unused;
     pseudolites = sets->pseudolites_tracked_unused;
-    if (count_bits(pseudolites) + count_bits(set) > SHOWN) {
+    if (count_bits(set) + count_bits(pseudolites) > SHOWN) {
       const oncore_visibility_fields* visible = &visibility->visibility;
       screen_satellite_elevation others[12];
       screen_satellite_elevation* next = others;
@@ -121,8 +121,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
       }
       qsort(others, next - others, sizeof others[0], satellite_compare);
       /* Byte arithmetic, as the image's. */
-      room = (int8_t)(SHOWN -
-                      (uint8_t)(count_bits(pseudolites) + count_bits(set)));
+      room = (int8_t)(SHOWN - (count_bits(set) + count_bits(pseudolites)));
       while (room-- != 0) {
         next--;
         satellite_add_to_set(SATELLITE_GPS, next->satellite, &set);

@@ -769,7 +769,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
   } else {
     set = sets->unused;
     pseudolites = sets->pseudolites_tracked_unused;
-    if ((int32_t)(count_bits(pseudolites) + count_bits(set)) > entries) {
+    if ((int32_t)(count_bits(set) + count_bits(pseudolites)) > entries) {
       const oncore_visibility_fields* visible = &visibility->visibility;
       screen_satellite_elevation others[12];
       screen_satellite_elevation* next = others;

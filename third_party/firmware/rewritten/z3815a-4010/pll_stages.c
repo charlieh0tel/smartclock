@@ -397,7 +397,7 @@ static const float PLL_STAGES_N3_EFC_LEAST = 1.0f;
 
 static const float PLL_STAGES_N3_EFC_MOST = 1048559.0f;
 
-static const uint16_t PLL_STAGES_N3_EFC_LIMIT_PASSES = 20;
+static const int16_t PLL_STAGES_N3_EFC_LIMIT_PASSES = 20;
 
 static const uint16_t PLL_STAGES_N3_EFC_LIMIT_BIT = 0x10;
 
@@ -416,7 +416,8 @@ void n3_lock_efc_set(float efc) {
   if ((input_data_get() & PLL_STAGES_N3_EFC_LIMIT_BIT) == 0) {
     efc_set(end);
     n3_lock.efc_limit_count = 0;
-  } else if (n3_lock.efc_limit_count < PLL_STAGES_N3_EFC_LIMIT_PASSES) {
+  } else if ((int16_t)n3_lock.efc_limit_count <
+             PLL_STAGES_N3_EFC_LIMIT_PASSES) {
     efc_set(end);
     n3_lock.efc_limit_count++;
   } else {

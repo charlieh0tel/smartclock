@@ -4685,6 +4685,13 @@ IMAGE_GIVEN_CASES = {
         ],
         "interval_next_reading": [{0: mode} for mode in (0, 1, 2) for _ in range(8)],
         "n3_lock_pll": N3_LOCK_CASES_Z3815A,
+        # past either end with its limit switched on, its count about the
+        # bound and below 0, which the image compares signed (0x51766)
+        "n3_lock_efc_set": [
+            {0: efc, PRESETS: {"switch_word": 0x800, "n3_lock.efc_limit_count": count}}
+            for efc in (-1.0, 0.0, 1048560.0, 2e6)
+            for count in (0, 19, 20, 0xFFFF)
+        ],
         "ptest_check": PTEST_CHECK_CASES_Z3815A,
         "ptest_update": PTEST_UPDATE_CASES_Z3815A,
         "ptest_mode_done": PTEST_MODE_CASES_Z3815A,

@@ -188,6 +188,7 @@ bool drtb_try_lock_write(void) {
  * even. */
 void duartb_mode_from_settings(void) {
   duart_shadow.mr1b &= DUART_MR1_KEEP;
+  duart_shadow.mr2b &= ~MR2_STOP_MASK;
   if (duartb_settings.parity == SERIAL_PARITY_NONE) {
     duartb.parity = 0;
     duart_shadow.mr1b |= MR1_PARITY_NONE;
@@ -200,11 +201,16 @@ void duartb_mode_from_settings(void) {
       duart_shadow.mr1b |= MR1_PARITY_ODD;
     }
   }
-  duart_shadow.mr1b |=
-      duartb_settings.eight_bits ? DUART_MR1_EIGHT_BITS : DUART_MR1_SEVEN_BITS;
-  duart_shadow.mr2b = (duart_shadow.mr2b & ~MR2_STOP_MASK) |
-                      (duartb_settings.two_stop_bits ? DUART_MR2_TWO_STOP_BITS
-                                                     : DUART_MR2_ONE_STOP_BIT);
+  if (duartb_settings.eight_bits == 0) {
+    duart_shadow.mr1b |= DUART_MR1_SEVEN_BITS;
+  } else {
+    duart_shadow.mr1b |= DUART_MR1_EIGHT_BITS;
+  }
+  if (duartb_settings.two_stop_bits == 0) {
+    duart_shadow.mr2b |= DUART_MR2_ONE_STOP_BIT;
+  } else {
+    duart_shadow.mr2b |= DUART_MR2_TWO_STOP_BITS;
+  }
   duart.b.cr = CR_RESET_MR_POINTER;
   duart.b.mr = duart_shadow.mr1b;
   duart.b.mr = duart_shadow.mr2b;

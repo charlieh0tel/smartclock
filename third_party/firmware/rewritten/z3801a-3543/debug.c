@@ -20,15 +20,15 @@ void printf_polled(char* format, ...) {
  * them and "RESET to recover." while debug output is on; then spins
  * until the watchdog restarts the processor (0x1ee7e). */
 void fatal_error(char* message) {
-  /* The length below which crash_message takes ", " and a task's name. */
-  static const uint32_t CRASH_ROOM_FOR_NAME = 74;
+  /* The longest crash_message that takes ", " and a task's name. */
+  static const uint32_t CRASH_LONGEST_NAMED = 73;
   static const uint32_t FATAL_PAUSES = 10;
   uint32_t task;
 
   strncpy(crash_message, message, MONITORS_CRASH_MESSAGE_SIZE);
   crash_message[MONITORS_CRASH_MESSAGE_SIZE - 1] = 0;
   if (kernel_running && (uint8_t)psos_ident(0, &task, 0) == 0) {
-    if (libc_length(crash_message) < CRASH_ROOM_FOR_NAME) {
+    if (libc_length(crash_message) <= CRASH_LONGEST_NAMED) {
       strcat(crash_message, ", ");
       strcat(crash_message, task_name((void*)task));
     }
@@ -49,26 +49,24 @@ void fatal_error(char* message) {
  * for a frame whose format is not 0 (0x11942). */
 void print_exception(uint16_t sr, uint32_t pc, uint16_t vector,
                      uint32_t address) {
-  bool has_address = (vector & CPU_VECTOR_FORMAT_MASK) != 0;
-
   last_exception.pending = 1;
   last_exception.name[0] = 0;
   last_exception.sr = sr;
   last_exception.pc = pc;
   last_exception.vector = vector;
-  last_exception.address = has_address ? address : 0;
+  if ((vector & CPU_VECTOR_FORMAT_MASK) != 0) {
+    last_exception.address = address;
+  } else {
+    last_exception.address = 0;
+  }
   if (kernel_running) {
-    const char* name = task_name((void*)psos_my_pid());
-    char* to = last_exception.name;
-
-    while ((*to++ = *name++) != 0) {
-    }
+    libc_copy(last_exception.name, task_name((void*)psos_my_pid()));
   }
   if (debug_enabled) {
     printf_polled("\r\n");
     printf_polled("%s: %s", last_exception.name, exception_name(vector));
     printf_polled(": PC = %#8x, SR = %#04x", pc, (uint32_t)sr);
-    if (has_address) {
+    if ((vector & CPU_VECTOR_FORMAT_MASK) != 0) {
       printf_polled(", address = %#8x", address);
     }
     printf_polled("\r\nRESET to recover.");
@@ -98,33 +96,30 @@ char* exception_name(uint16_t vector) {
 /* Prints "task: message" with the calling task's name, while debug
  * output and the task's dmes_ flag are on (0x1ed5e). */
 void task_dmessage(char* message) {
-  /* The tasks it prints for, each with its flag, in the order checked. */
-  static const struct {
-    uint32_t* task;
-    uint32_t* enabled;
-  } FLAGS[] = {
-      {&task_gpsm, &dmes[DMES_GPSM]}, {&task_hmon, &dmes[DMES_HMON]},
-      {&task_klok, &dmes[DMES_KLOK]}, {&task_pllp, &dmes[DMES_PLLP]},
-      {&task_root, &dmes[DMES_ROOT]}, {&task_scpi, &dmes[DMES_SCPI]},
-      {&task_spoo, &dmes[DMES_SPOO]}, {&task_curv, &dmes[DMES_CURV]},
-  };
   uint32_t task;
   uint8_t error;
-  bool enabled = false;
+  uint32_t status;
+  int32_t enabled;
 
   if (!debug_enabled) {
     return;
   }
-  if ((uint8_t)psos_ident(0, &task, &error) != 0) {
+  status = (uint8_t)psos_ident(0, &task, &error);
+  if (status != 0) {
     fatal_error("dmessage");
   }
-  for (uint32_t i = 0; i < sizeof FLAGS / sizeof FLAGS[0]; i++) {
-    if (task == *FLAGS[i].task && *FLAGS[i].enabled != 0) {
-      enabled = true;
-      break;
-    }
+  enabled = 0;
+  if ((task == task_gpsm && dmes[DMES_GPSM] != 0) ||
+      (task == task_hmon && dmes[DMES_HMON] != 0) ||
+      (task == task_klok && dmes[DMES_KLOK] != 0) ||
+      (task == task_pllp && dmes[DMES_PLLP] != 0) ||
+      (task == task_root && dmes[DMES_ROOT] != 0) ||
+      (task == task_scpi && dmes[DMES_SCPI] != 0) ||
+      (task == task_spoo && dmes[DMES_SPOO] != 0) ||
+      (task == task_curv && dmes[DMES_CURV] != 0)) {
+    enabled = 1;
   }
-  if (enabled) {
+  if (enabled != 0) {
     debug_printf("%s: %s", task_name((void*)task), message);
   }
 }

@@ -16,17 +16,21 @@ uint16_t nv_checksum(nv_record* record) {
 /* Nonzero when two NV register records, taken as longs, differ other than
  * in their sequence numbers (0x347f6). */
 bool nv_record_differs(int32_t* first, int32_t* second) {
-  /* nv_record's sequence number, as nv_record_differs takes it, a
-   * long. */
-  static const int32_t NV_SEQUENCE_LONG = 1;
+  /* The tag and checksum, a long, and the sequence number, the next. */
+  static const int32_t NV_AFTER_SEQUENCE = 2;
   static const int32_t NV_LONGS =
       (int32_t)(sizeof(nv_record) / sizeof(int32_t));
+  const int32_t* one = first;
+  const int32_t* end = one + NV_LONGS;
+  const int32_t* other = second;
 
-  if (first[0] != second[0]) {
+  if (*one != *other) {
     return true;
   }
-  for (int32_t i = NV_SEQUENCE_LONG + 1; i < NV_LONGS; i++) {
-    if (first[i] != second[i]) {
+  one += NV_AFTER_SEQUENCE;
+  other += NV_AFTER_SEQUENCE;
+  while (one < end) {
+    if (*one++ != *other++) {
       return true;
     }
   }
@@ -45,13 +49,17 @@ void nv_slot_erase(uint8_t slot) {
 uint8_t nv_slot_valid(void) {
   nv_record* record = &nv_records[nv_slot];
 
-  if (strncmp(record->tag, (char*)RECORDS_TAG, sizeof record->tag) == 0 &&
-      nv_checksum(record) == record->checksum &&
+  uint8_t invalid;
+
+  if (strncmp(record->tag, (char*)RECORDS_TAG, sizeof record->tag) != 0 ||
+      nv_checksum(record) != record->checksum ||
       strncmp(record->revision, (char*)RECORDS_FIRMWARE_REVISION,
-              sizeof record->revision) == 0) {
-    return 0;
+              sizeof record->revision) != 0) {
+    invalid = 1;
+  } else {
+    invalid = 0;
   }
-  return 1;
+  return invalid;
 }
 
 /* Whether either NV register slot holds the tag and a good checksum,

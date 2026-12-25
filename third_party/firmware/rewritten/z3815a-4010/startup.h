@@ -32,6 +32,5 @@ static void startup_gpt_init_both_pwm_gp_inputs(void) {
   gpt.pactl = PACTL_INPUT_CAPTURE_4;
   gpt.tctl2 = TCTL2_CAPTURES_1_2_RISING;
   gpt.tmsk = TMSK_PRESCALER;
-  (void)gpt.tflg;
-  gpt.tflg = 0;
+  gpt.tflg &= 0;
 }

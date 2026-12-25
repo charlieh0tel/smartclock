@@ -27,8 +27,7 @@ void shutdown(void) {
   qsm.spcr1 = 0;
   qsm.spcr2 = 0;
   qsm.spcr3 = 0;
-  (void)qsm.spsr;
-  qsm.spsr = 0;
+  qsm.spsr &= 0;
   qsm.sccr1 = 0;
   duart_stop();
 }

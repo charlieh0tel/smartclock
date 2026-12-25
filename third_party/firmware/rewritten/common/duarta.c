@@ -11,24 +11,26 @@ void duart_test_tx_a(void) { duart_test_transmit(&duart.a, IMR_TXRDYA); }
  * waiting until it is out; only the GPS task may, and another gets 1
  * back. */
 uint8_t drta_send_message(uint8_t* message, int16_t length) {
+  uint8_t refused = 0;
   uint16_t sr;
 
-  if (psos_my_pid() != task_gpsm) {
-    return 1;
+  if (psos_my_pid() == task_gpsm) {
+    psos_get_v(SIG_SOQA, 0, 0);
+    duarta.transmit_next = message;
+    duarta.transmit_count = length;
+    sr = set_interrupt_mask(CPU_IPL_6);
+    if (!duarta.held) {
+      duart_shadow.imr |= IMR_TXRDYA;
+      duart.isr_imr = duart_shadow.imr;
+    }
+    set_interrupt_mask(sr);
+    if ((uint8_t)psos_wait_v(SIG_SOQA, 0, 0, 0) != 0) {
+      fatal_error("wait_v SIG_SOQA error in drta_send_message");
+    }
+  } else {
+    refused = 1;
   }
-  psos_get_v(SIG_SOQA, 0, 0);
-  duarta.transmit_next = message;
-  duarta.transmit_count = length;
-  sr = set_interrupt_mask(CPU_IPL_6);
-  if (!duarta.held) {
-    duart_shadow.imr |= IMR_TXRDYA;
-    duart.isr_imr = duart_shadow.imr;
-  }
-  set_interrupt_mask(sr);
-  if ((uint8_t)psos_wait_v(SIG_SOQA, 0, 0, 0) != 0) {
-    fatal_error("wait_v SIG_SOQA error in drta_send_message");
-  }
-  return 0;
+  return refused;
 }
 
 /* Whether DUART channel A's receive ring holds a byte. */

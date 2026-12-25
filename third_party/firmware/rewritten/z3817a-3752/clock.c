@@ -79,13 +79,13 @@ void clock_record_refresh(void) {
 uint32_t uptime_elapsed(uint32_t* start, bool restart, int32_t* elapsed) {
   const uint32_t uptime = get_uptime();
 
-  if (uptime < *start) {
-    *start = restart ? uptime : 0;
-    *elapsed = 0;
-    return 0;
+  if (uptime >= *start) {
+    *elapsed = uptime - *start;
+    return 1;
   }
-  *elapsed = uptime - *start;
-  return 1;
+  *start = restart ? uptime : 0;
+  *elapsed = 0;
+  return 0;
 }
 
 /* 1 when the uptime given has gone back before either mark, the start

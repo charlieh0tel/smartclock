@@ -8,6 +8,7 @@
  * data bits and stop bits (installer::0x103016). */
 void installer_duartb_mode_from_settings(void) {
   installer_duart_shadow.mr1b &= DUART_MR1_KEEP;
+  installer_duart_shadow.mr2b &= ~MR2_STOP_MASK;
   if (installer_duartb_settings.parity == SERIAL_PARITY_NONE) {
     installer_duartb.parity = 0;
     installer_duart_shadow.mr1b |= MR1_PARITY_NONE;
@@ -17,13 +18,16 @@ void installer_duartb_mode_from_settings(void) {
       installer_duart_shadow.mr1b |= MR1_PARITY_ODD;
     }
   }
-  installer_duart_shadow.mr1b |= installer_duartb_settings.eight_bits
-                                     ? DUART_MR1_EIGHT_BITS
-                                     : DUART_MR1_SEVEN_BITS;
-  installer_duart_shadow.mr2b =
-      (installer_duart_shadow.mr2b & ~MR2_STOP_MASK) |
-      (installer_duartb_settings.two_stop_bits ? DUART_MR2_TWO_STOP_BITS
-                                               : DUART_MR2_ONE_STOP_BIT);
+  if (installer_duartb_settings.eight_bits == 0) {
+    installer_duart_shadow.mr1b |= DUART_MR1_SEVEN_BITS;
+  } else {
+    installer_duart_shadow.mr1b |= DUART_MR1_EIGHT_BITS;
+  }
+  if (installer_duartb_settings.two_stop_bits == 0) {
+    installer_duart_shadow.mr2b |= DUART_MR2_ONE_STOP_BIT;
+  } else {
+    installer_duart_shadow.mr2b |= DUART_MR2_TWO_STOP_BITS;
+  }
   duart.b.cr = CR_RESET_MR_POINTER;
   duart.b.mr = installer_duart_shadow.mr1b;
   duart.b.mr = installer_duart_shadow.mr2b;

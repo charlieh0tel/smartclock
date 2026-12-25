@@ -113,7 +113,7 @@ void system_init(void) {
   lifetime_record_read();
   clock_init(nv_settings_defaulted);
 
-  for (int8_t i = 0; i < sizeof dmes / sizeof dmes[0]; i++) {
+  for (int8_t i = 0; i < CONSOLE_DMES_FLAGS; i++) {
     dmes[i] = 1;
   }
 

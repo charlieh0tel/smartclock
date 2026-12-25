@@ -17,36 +17,6 @@ void diag_efc_wr(uint32_t value) { efc_set(unsigned_to_float(value)); }
 
 void diag_pr_efc(void) { printf("efc = %5f\r\n", float_to_double(pll.efc)); }
 
-/* The loop's stage, named, for pr_pll. */
-static const char* console_stage_name(pll_stage stage) {
-  switch (stage) {
-    case PLL_STAGE_INVALID:
-      return "invalid";
-    case PLL_STAGE_POWERUP:
-      return "powerup";
-    case PLL_STAGE_POWERUP_RECOVERY:
-      return "powerup recovery";
-    case PLL_STAGE_HOLDOVER:
-      return "holdover";
-    case PLL_STAGE_HOLDOVER_RECOVERY:
-      return "holdover recovery";
-    case PLL_STAGE_STARTUP_PLL:
-      return "startup pll";
-    case PLL_STAGE_N3_LOCK_PLL:
-      return "n3 lock pll";
-    case PLL_STAGE_NORMAL_PLL:
-      return "normal pll";
-    case PLL_STAGE_DIAG:
-      return "diag";
-    case PLL_STAGE_IDLE:
-      return "idle";
-    case PLL_STAGE_FATAL_ERROR:
-      return "fatal error";
-    default:
-      return "unknown";
-  }
-}
-
 /* Appends powerup's sub-state, named, by the jump table at 0x2c224. */
 static void console_append_powerup_state(char* state) {
   switch (pll.powerup_state) {
@@ -193,21 +163,46 @@ void diag_pr_pll(void) {
   char state[CONSOLE_STATE_SIZE];
 
   console_write("PLL state: ");
-  libc_copy(state, console_stage_name(pll.stage));
   switch (pll.stage) {
+    case PLL_STAGE_INVALID:
+      libc_copy(state, "invalid");
+      break;
     case PLL_STAGE_POWERUP:
+      libc_copy(state, "powerup");
       console_append_powerup_state(state);
       break;
+    case PLL_STAGE_POWERUP_RECOVERY:
+      libc_copy(state, "powerup recovery");
+      break;
+    case PLL_STAGE_HOLDOVER:
+      libc_copy(state, "holdover");
+      break;
     case PLL_STAGE_HOLDOVER_RECOVERY:
+      libc_copy(state, "holdover recovery");
       console_append_recovery_state(state);
       break;
+    case PLL_STAGE_STARTUP_PLL:
+      libc_copy(state, "startup pll");
+      break;
     case PLL_STAGE_N3_LOCK_PLL:
+      libc_copy(state, "n3 lock pll");
       console_append_n3_lock_state(state);
       break;
+    case PLL_STAGE_NORMAL_PLL:
+      libc_copy(state, "normal pll");
+      break;
     case PLL_STAGE_DIAG:
+      libc_copy(state, "diag");
       console_append_diag_state(state);
       break;
+    case PLL_STAGE_IDLE:
+      libc_copy(state, "idle");
+      break;
+    case PLL_STAGE_FATAL_ERROR:
+      libc_copy(state, "fatal error");
+      break;
     default:
+      libc_copy(state, "unknown");
       break;
   }
   printf("%s\r\n", state);
@@ -274,31 +269,27 @@ void diag_pr_adc_avg(void) {
 
 /* A reference's override from the words force_gps_1pps and
  * force_ext_1pps: -1 forces it invalid, 1 valid, any other clears it. */
-static void console_force_reference(gps_reference_record* reference,
-                                    int32_t force) {
+static void console_force_reference(uint8_t index, int32_t force) {
   switch (force) {
     case -1:
-      reference->override = GPS_REFERENCE_OVERRIDE_INVALID;
+      gps.references[index].override = GPS_REFERENCE_OVERRIDE_INVALID;
+      break;
+    case 0:
+    default:
+      gps.references[index].override = GPS_REFERENCE_OVERRIDE_NONE;
       break;
     case 1:
-      reference->override = GPS_REFERENCE_OVERRIDE_VALID;
-      break;
-    default:
-      reference->override = GPS_REFERENCE_OVERRIDE_NONE;
+      gps.references[index].override = GPS_REFERENCE_OVERRIDE_VALID;
       break;
   }
 }
 
 /* The word force_gps_1pps: the GPS reference's override (0x2bd22). */
-void diag_force_gps_1pps(int32_t force) {
-  console_force_reference(&gps.references[0], force);
-}
+void diag_force_gps_1pps(int32_t force) { console_force_reference(0, force); }
 
 /* The word force_ext_1pps: the external 1PPS reference's override
  * (0x2bd5a). */
-void diag_force_ext_1pps(int32_t force) {
-  console_force_reference(&gps.references[1], force);
-}
+void diag_force_ext_1pps(int32_t force) { console_force_reference(1, force); }
 
 /* gps_init_sequence's state, named, copied to the original's 80 bytes
  * and printed (0x2beba). */

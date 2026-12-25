@@ -35,23 +35,26 @@ static const uint8_t ACIA_STATUS_ERRORS =
  * other images' drta_send_message, on the ACIA's control register
  * (0x2d2f4). */
 uint8_t acia_send_message(uint8_t* message, int16_t length) {
-  if (psos_my_pid() != task_gpsm) {
-    return 1;
-  }
-  psos_get_v(SIG_SOQA, 0, 0);
-  acia.transmit_next = message;
-  acia.transmit_count = length;
-  const uint16_t sr = set_interrupt_mask(CPU_IPL_6);
+  uint8_t refused = 0;
 
-  if (!acia.held) {
-    acia_control |= ACIA_CONTROL_TRANSMIT_INTERRUPT;
-    acia_status_control = acia_control;
+  if (psos_my_pid() == task_gpsm) {
+    psos_get_v(SIG_SOQA, 0, 0);
+    acia.transmit_next = message;
+    acia.transmit_count = length;
+    const uint16_t sr = set_interrupt_mask(CPU_IPL_6);
+
+    if (!acia.held) {
+      acia_control |= ACIA_CONTROL_TRANSMIT_INTERRUPT;
+      acia_status_control = acia_control;
+    }
+    set_interrupt_mask(sr);
+    if ((uint8_t)psos_wait_v(SIG_SOQA, 0, 0, 0) != 0) {
+      fatal_error("wait_v SIG_SOQA error in acia_send_message");
+    }
+  } else {
+    refused = 1;
   }
-  set_interrupt_mask(sr);
-  if ((uint8_t)psos_wait_v(SIG_SOQA, 0, 0, 0) != 0) {
-    fatal_error("wait_v SIG_SOQA error in acia_send_message");
-  }
-  return 0;
+  return refused;
 }
 
 /* Whether the GPS engine's ring holds a byte (0x2d38c); the other

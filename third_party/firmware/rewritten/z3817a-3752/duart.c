@@ -13,26 +13,24 @@
  * here; the Z3805A's duart_op0_set and
  * duart_op1_set hold its first branch for one bit each (0x2d020). */
 void duart_output_bit_set(uint8_t bits, char set) {
-  if (duart_shadow.field_0c == 0) {
+  if (duart_shadow.field_0c != 0) {
+    const uint16_t sr = enter_supervisor_mode();
+
     if (set) {
-      selftest.lamp_mask |= bits;
+      duart_shadow.output_reset |= bits;
       duart.stop_ropbc = bits;
     } else {
-      selftest.lamp_mask &= ~bits;
+      duart_shadow.output_reset &= ~bits;
       duart.start_sopbc = bits;
     }
-    return;
-  }
-  const uint16_t sr = enter_supervisor_mode();
-
-  if (set) {
-    duart_shadow.output_reset |= bits;
+    set_interrupt_mask(sr);
+  } else if (set) {
+    selftest.lamp_mask |= bits;
     duart.stop_ropbc = bits;
   } else {
-    duart_shadow.output_reset &= ~bits;
+    selftest.lamp_mask &= ~bits;
     duart.start_sopbc = bits;
   }
-  set_interrupt_mask(sr);
 }
 
 /* The DUART's input port (MC68681 4.3.13); nothing calls it (0x2d010). */
@@ -118,23 +116,25 @@ void duart_counter_test(void) {
   static const uint16_t COUNTER_MOST = 0xf8cc;
   static const uint32_t PRIORITY_HIGHEST = 0xff;
   uint8_t priority;
+  /* A read of the start or stop register is the command. */
+  uint8_t strobe;
   uint8_t upper;
   uint8_t lower;
   uint16_t count;
 
-  (void)duart.stop_ropbc;
+  strobe = duart.stop_ropbc;
   duart_counter_preload();
   psos_priority(OS_TASK_SELF, PRIORITY_HIGHEST, &priority);
-  duart_shadow.acr =
-      (duart_shadow.acr & ~ACR_COUNTER_MASK) | DUART_ACR_COUNTER_CRYSTAL_16;
+  duart_shadow.acr &= ~ACR_COUNTER_MASK;
+  duart_shadow.acr |= DUART_ACR_COUNTER_CRYSTAL_16;
   duart.ipcr_acr = duart_shadow.acr;
-  (void)duart.start_sopbc;
+  strobe = duart.start_sopbc;
   psos_pause(COUNTER_PAUSES);
-  (void)duart.stop_ropbc;
+  strobe = duart.stop_ropbc;
   upper = duart.cur_ctur;
   lower = duart.clr_ctlr;
-  duart_shadow.acr =
-      (duart_shadow.acr & ~ACR_COUNTER_MASK) | DUART_ACR_COUNTER_TXCB;
+  duart_shadow.acr &= ~ACR_COUNTER_MASK;
+  duart_shadow.acr |= DUART_ACR_COUNTER_TXCB;
   duart.ipcr_acr = duart_shadow.acr;
   duart_counter_preload();
   task_set_priority(OS_TASK_SELF, priority);

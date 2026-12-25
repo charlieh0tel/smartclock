@@ -105,7 +105,7 @@ void system_init(void) {
   psos_debug_enabled = debug_enabled;
   lifetime_record_read();
 
-  for (int8_t i = 0; i < sizeof dmes / sizeof dmes[0]; i++) {
+  for (int8_t i = 0; i < CONSOLE_DMES_FLAGS; i++) {
     dmes[i] = 1;
   }
 

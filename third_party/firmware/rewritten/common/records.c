@@ -38,24 +38,25 @@ uint8_t lifetime_record_read(void) {
    * record's 0xffffffff has, is taken as mid-scale. */
   static const uint32_t LIFETIME_EFC_INVALID_BITS = 0xe8000000u;
 
-  if (record_checksum(&eeprom_lifetime_record, sizeof eeprom_lifetime_record) !=
+  uint8_t valid;
+
+  if (record_checksum(&eeprom_lifetime_record, sizeof eeprom_lifetime_record) ==
       eeprom_lifetime_record.checksum) {
+    lifetime.date = eeprom_lifetime_record.date;
+    lifetime.count = eeprom_lifetime_record.count;
+    /* The image tests the float's bits. */
+    const uint32_t* efc_bits = (const uint32_t*)&eeprom_lifetime_record.efc;
+    if ((*efc_bits & LIFETIME_EFC_INVALID_BITS) == LIFETIME_EFC_INVALID_BITS) {
+      lifetime.efc = PLL_EFC_MID_SCALE;
+    } else {
+      lifetime.efc = eeprom_lifetime_record.efc;
+    }
+    valid = 1;
+  } else {
     lifetime.date = LIFETIME_DEFAULT_DATE;
     lifetime.count = 0;
     lifetime.efc = PLL_EFC_MID_SCALE;
-    return 0;
+    valid = 0;
   }
-  lifetime.date = eeprom_lifetime_record.date;
-  lifetime.count = eeprom_lifetime_record.count;
-
-  /* The image tests the float's bits. */
-  uint32_t efc_bits;
-  float efc = eeprom_lifetime_record.efc;
-  memcpy(&efc_bits, &efc, sizeof efc_bits);
-  if ((efc_bits & LIFETIME_EFC_INVALID_BITS) == LIFETIME_EFC_INVALID_BITS) {
-    lifetime.efc = PLL_EFC_MID_SCALE;
-  } else {
-    lifetime.efc = efc;
-  }
-  return 1;
+  return valid;
 }

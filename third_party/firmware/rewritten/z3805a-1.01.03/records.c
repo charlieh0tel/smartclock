@@ -170,11 +170,11 @@ bool parameter_record_read(void) {
 /* save_parameter_record, a memory error for the source when it
  * fails; nonzero once saved (0x32bb8). */
 uint8_t parameter_record_save_reported(request_source source) {
-  if (!save_parameter_record()) {
-    status_report_from(STATUS_MEMORY_ERROR, source);
-    return 0;
+  if (save_parameter_record()) {
+    return 1;
   }
-  return 1;
+  status_report_from(STATUS_MEMORY_ERROR, source);
+  return 0;
 }
 
 /* :SYSTem:COMMunicate:SER1:PRESet's action for channel B, the SCPI
@@ -197,11 +197,11 @@ void sci_settings_preset(int32_t index, int32_t source) {
 /* save_calibration_block, a memory error for the source when it
  * fails; the index is not read; nonzero once saved. */
 static uint8_t records_save_reported(int32_t source) {
-  if (!save_calibration_block()) {
-    status_report_from(STATUS_MEMORY_ERROR, (uint8_t)source);
-    return 0;
+  if (save_calibration_block()) {
+    return 1;
   }
-  return 1;
+  status_report_from(STATUS_MEMORY_ERROR, (uint8_t)source);
+  return 0;
 }
 
 /* Takes pll.efc into lifetime and writes the record; nothing calls it
@@ -215,11 +215,11 @@ void lifetime_efc_save(void) {
  * for the source when it fails; the index is not read; nonzero once
  * saved (0x32980). */
 uint8_t calibration_block_save_reported(int32_t index, int32_t source) {
-  if (!save_calibration_block()) {
-    status_report_from(STATUS_MEMORY_ERROR, (request_source)source);
-    return 0;
+  if (save_calibration_block()) {
+    return 1;
   }
-  return 1;
+  status_report_from(STATUS_MEMORY_ERROR, (request_source)source);
+  return 0;
 }
 
 /* A record's word, or the default given while it is erased, 0xffff
@@ -253,28 +253,34 @@ void idn_model_default(void) {
 /* Reads the model, serial and suffix from the identification record, or
  * their defaults; true when its checksum holds (0x34dd2). */
 uint8_t identification_record_read(void) {
+  uint8_t valid;
+
   if (record_checksum(&eeprom_identification_record,
-                      sizeof eeprom_identification_record) !=
+                      sizeof eeprom_identification_record) ==
       eeprom_identification_record.checksum) {
+    if (strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
+                sizeof eeprom_identification_record.tag) != 0) {
+      idn_model_default();
+    } else {
+      strncpy(idn_model, eeprom_identification_record.model, sizeof idn_model);
+    }
+    strncpy(idn_serial, eeprom_identification_record.serial, sizeof idn_serial);
+    idn_suffix = eeprom_identification_record.suffix;
+    valid = 1;
+  } else {
     idn_model_default();
     strncpy(idn_serial, "0", sizeof idn_serial);
     idn_suffix = RECORDS_DEFAULT_SUFFIX;
-    return 0;
+    valid = 0;
   }
-  if (strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
-              sizeof eeprom_identification_record.tag) == 0) {
-    strncpy(idn_model, eeprom_identification_record.model, sizeof idn_model);
-  } else {
-    idn_model_default();
-  }
-  strncpy(idn_serial, eeprom_identification_record.serial, sizeof idn_serial);
-  idn_suffix = eeprom_identification_record.suffix;
-  return 1;
+  return valid;
 }
 
 /* Writes the model, serial and suffix to the identification record when
  * they differ from it; 1 when it holds them (0x34e76). */
 bool identification_record_write(void) {
+  identification_record record;
+
   if (strncmp(eeprom_identification_record.model, idn_model,
               sizeof idn_model) == 0 &&
       strncmp(eeprom_identification_record.serial, idn_serial,
@@ -284,8 +290,6 @@ bool identification_record_write(void) {
       eeprom_identification_record.suffix == idn_suffix) {
     return true;
   }
-
-  identification_record record;
   memset(&record, RECORDS_ERASED, sizeof record);
   strncpy(record.model, idn_model, sizeof record.model);
   strncpy(record.serial, idn_serial, sizeof record.serial);

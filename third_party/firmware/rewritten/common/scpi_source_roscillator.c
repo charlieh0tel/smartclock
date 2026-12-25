@@ -174,8 +174,9 @@ enum {
 int32_t scpi_query_SOURce_ROSCillator_STATe(void* parameters, void* response,
                                             scpi_call* call) {
   uint16_t* choice = response;
+  const pll_screen_mode mode = scpi_source_roscillator_mode();
 
-  switch ((int8_t)scpi_source_roscillator_mode()) {
+  switch (mode) {
     case PLL_MODE_HOLDOVER_MANUAL:
       *choice = SCPI_SOURCE_ROSCILLATOR_STATE_HOLD;
       break;

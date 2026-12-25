@@ -35,7 +35,12 @@ uint8_t fpga_read_byte(fpga_register reg) {
 /* Whether any of the bits given are set in an FPGA register; called by
  * nothing. */
 bool fpga_bit_test(uint8_t bits, char reg) {
-  return (bits & fpga_read(reg)) != 0;
+  const uint8_t value = fpga_read(reg);
+
+  if (value & bits) {
+    return 1;
+  }
+  return 0;
 }
 
 /* FPGA register 0's high nibble, a count of seconds modulo 16, read

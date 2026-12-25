@@ -15,8 +15,10 @@
  * loaded if it took (0x225aa). */
 void fpga_setup(void) {
   task_dmessage("setup fpga\r\n");
-  if (fpga_program(FPGA_CONFIGURATION_COUNTER, 1)) {
-    pll.fpga_configuration = FPGA_CONFIGURATION_COUNTER;
+  const fpga_configuration_index configuration = FPGA_CONFIGURATION_COUNTER;
+
+  if (fpga_program(configuration, 1)) {
+    pll.fpga_configuration = configuration;
     pll.fpga_loaded = 1;
   }
 }

@@ -60,7 +60,11 @@ void lamps_write(bool blink) {
   if (diag_tmode_state != 0) {
     *LEDS_LATCH_BYTE = (uint8_t)diag_tmode_data;
   } else if (selftest.lamp_testing == 0) {
-    *LEDS_LATCH_BYTE = blink ? lamp_blink ^ lamp_bits : lamp_bits;
+    if (blink) {
+      *LEDS_LATCH_BYTE = lamp_bits ^ lamp_blink;
+    } else {
+      *LEDS_LATCH_BYTE = lamp_bits;
+    }
   }
 }
 

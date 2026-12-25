@@ -8,7 +8,8 @@
  * loaded (0x45944 to 0x45968); fconf_regs' fifth, register 4, is not
  * among them. */
 static void ti_registers_load(counter_configuration_fields* configuration) {
-  for (uint8_t reg = 0; reg < sizeof configuration->fpga_registers; reg++) {
+  for (int32_t reg = 0; reg < (int32_t)sizeof configuration->fpga_registers;
+       reg++) {
     fconf_regs[reg] = configuration->fpga_registers[reg];
     fpga_write(reg, fconf_regs[reg]);
   }

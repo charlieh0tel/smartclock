@@ -585,8 +585,8 @@ void pll_init(void) {
  * TIMEREF selection, which pll_init has cleared (0x4ca66).  The
  * 58503A's ends at the stage. */
 void pll_restart(void) {
-  uint8_t fpga_loaded = pll.fpga_loaded;
   fpga_configuration_index fpga_configuration = pll.fpga_configuration;
+  uint8_t fpga_loaded = pll.fpga_loaded;
 
   pll_init();
   status_happening(STATUS_HOLDOVER_THRESHOLD_CLEARED);

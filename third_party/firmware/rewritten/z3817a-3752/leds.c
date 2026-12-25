@@ -129,7 +129,7 @@ void lamps_write(bool blink) {
     return;
   }
   if (blink != 0) {
-    lamps = lamp_blink ^ lamp_bits;
+    lamps = lamp_bits ^ lamp_blink;
   } else {
     lamps = lamp_bits;
   }

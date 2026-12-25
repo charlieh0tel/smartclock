@@ -85,10 +85,10 @@ void hmon_channel_step(void) {
  * channel marked for it, by its name, through the printer its query
  * passes (0x2c686). */
 void adc_averages_print(adc_average_printer* print) {
-  static const uint32_t CHANNELS =
-      sizeof(hmon_channels) / sizeof(hmon_channels[0]);
+  static const uint32_t LAST_CHANNEL =
+      sizeof(hmon_channels) / sizeof(hmon_channels[0]) - 1;
 
-  for (uint32_t channel = 0; channel < CHANNELS; channel++) {
+  for (uint32_t channel = 0; channel <= LAST_CHANNEL; channel++) {
     if (hmon_channels[channel].field_28 != 0) {
       print("%s: %.2f\r\n", hmon_channels[channel].name,
             float_to_double(adc_average((adc_channel)channel)));
@@ -352,7 +352,10 @@ static uint8_t monitors_read_steady(volatile uint8_t* port, uint8_t mask,
       steady = bits;
     }
   }
-  return steady != 0;
+  if (steady != 0) {
+    steady = 1;
+  }
+  return steady;
 }
 
 /* How many reads in a row must agree, and within how many reads, for
@@ -681,13 +684,17 @@ void efc_set(float efc) { pll.efc = efc; }
 uint8_t hmon_check_outer_oven(adc_channel channel) {
   static const uint8_t OUTER_OVEN_CHECKS = 100;
 
-  if (channel != ADC_SECONDARY_OVEN) {
-    return 1;
+  uint8_t due = 1;
+
+  if (channel == ADC_SECONDARY_OVEN) {
+    if (outer_oven_enabled && outer_oven_checks < OUTER_OVEN_CHECKS) {
+      outer_oven_checks++;
+    }
+    if (outer_oven_checks < OUTER_OVEN_CHECKS) {
+      due = 0;
+    }
   }
-  if (outer_oven_enabled && outer_oven_checks < OUTER_OVEN_CHECKS) {
-    outer_oven_checks++;
-  }
-  return outer_oven_checks >= OUTER_OVEN_CHECKS;
+  return due;
 }
 
 /* Returns 1; nothing calls it (0x235da). */
@@ -786,18 +793,22 @@ antenna_current_state hmon_check_antenna_current(void) {
   static const antenna_current_state ABOVE = ANTENNA_CURRENT_FAULT;
   static const antenna_current_state BELOW = ANTENNA_CURRENT_LOW;
 
-  if (nv_settings.antenna_current_alarm == 0) {
-    return ANTENNA_CURRENT_NORMAL;
-  }
-  float average = adc_average(ADC_ANTENNA_CURRENT);
+  antenna_current_state state;
 
-  if (float_compare(average, ANTENNA_CURRENT_MOST) > 0) {
-    return ABOVE;
+  if (nv_settings.antenna_current_alarm != 0) {
+    const float average = adc_average(ADC_ANTENNA_CURRENT);
+
+    if (float_compare(average, ANTENNA_CURRENT_MOST) > 0) {
+      state = ABOVE;
+    } else if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
+      state = BELOW;
+    } else {
+      state = ANTENNA_CURRENT_NORMAL;
+    }
+  } else {
+    state = ANTENNA_CURRENT_NORMAL;
   }
-  if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
-    return BELOW;
-  }
-  return ANTENNA_CURRENT_NORMAL;
+  return state;
 }
 
 /* Marks the GPS 1PPS dead while its check is off, the check then left
@@ -843,7 +854,6 @@ uint8_t gps_pps_check(void) {
   /* The gate a good short gate sets while the reference is questionable
    * (0x24d80). */
   static const uint8_t PPS_GATE_RESTART = 3;
-  const bool by_reference = (gps.engine_high & GPS_ENGINE_PPS_ON) == 0;
   uint8_t checked = 1;
   bool short_gate_bad = false;
   uint8_t dead = gps_pps_dead;
@@ -855,7 +865,8 @@ uint8_t gps_pps_check(void) {
     gpt.pacnt = 0;
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
-  } else if (by_reference && !gps_pps_reference_lost &&
+  } else if ((gps.engine_high & GPS_ENGINE_PPS_ON) == 0 &&
+             !gps_pps_reference_lost &&
              gps.references[0].state != GPS_SYNC_VALID &&
              gps.references[0].state != GPS_SYNC_QUESTIONABLE_CLEARING &&
              gps.references[0].state != GPS_SYNC_ASSESSING) {
@@ -867,16 +878,12 @@ uint8_t gps_pps_check(void) {
   } else if (gps_pps_unconfirmed && gps_pps_skipped_checks < PPS_SKIPS) {
     gps_pps_skipped_checks++;
     gpt.pacnt = 0;
-  } else if (!monitors_pps_checkable() || !gps_pps_counting) {
+  } else if (!monitors_pps_checkable()) {
     gpt.pacnt = 0;
-    if (monitors_pps_checkable()) {
-      gpt.pactl = PACTL_COUNT_RISING;
-      gps_pps_counting = 1;
-    }
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
     checked = 0;
-  } else {
+  } else if (gps_pps_counting) {
     const uint8_t pulses = gpt.pacnt;
     const int8_t since_last = pulses - gps_pps_last_count;
 
@@ -887,7 +894,7 @@ uint8_t gps_pps_check(void) {
         debug_printf("short gate, count %d\r\n", since_last);
         dead = 1;
       }
-    } else if (by_reference &&
+    } else if ((gps.engine_high & GPS_ENGINE_PPS_ON) == 0 &&
                gps.references[0].valid == GPS_REFERENCE_QUESTIONABLE) {
       if (dead) {
         task_dmessage("GPS 1pps signal is ok\r\n");
@@ -922,6 +929,13 @@ uint8_t gps_pps_check(void) {
       gps_pps_last_count = 0;
       gps_pps_gate = 0;
     }
+  } else {
+    gpt.pacnt = 0;
+    gpt.pactl = PACTL_COUNT_RISING;
+    gps_pps_counting = 1;
+    gps_pps_gate = 0;
+    gps_pps_last_count = 0;
+    checked = 0;
   }
   gps_pps_dead = dead;
   return checked;

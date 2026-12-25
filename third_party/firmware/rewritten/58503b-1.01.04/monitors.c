@@ -87,10 +87,10 @@ void hmon_channel_step(void) {
  * channel marked for it, by its name, through the printer its query
  * passes, the 58503A 3704's diag_pr_adc_avg over a printer (0x3ab96). */
 void adc_averages_print(adc_average_printer* print) {
-  static const uint32_t CHANNELS =
-      sizeof(hmon_channels) / sizeof(hmon_channels[0]);
+  static const uint32_t LAST_CHANNEL =
+      sizeof(hmon_channels) / sizeof(hmon_channels[0]) - 1;
 
-  for (uint32_t channel = 0; channel < CHANNELS; channel++) {
+  for (uint32_t channel = 0; channel <= LAST_CHANNEL; channel++) {
     if (hmon_channels[channel].field_28 != 0) {
       print("%s: %.2f\r\n", hmon_channels[channel].name,
             float_to_double(adc_average((adc_channel)channel)));
@@ -438,7 +438,10 @@ static uint8_t monitors_read_steady(volatile uint8_t* port, uint8_t mask,
       steady = bits;
     }
   }
-  return steady != 0;
+  if (steady != 0) {
+    steady = 1;
+  }
+  return steady;
 }
 
 /* How many reads in a row must agree, and within how many reads, for
@@ -683,28 +686,33 @@ float adc_average(adc_channel channel) {
 uint8_t hmon_check_antenna_current(void) {
   static const float ANTENNA_CURRENT_LEAST = 5.0f;
   static const float ANTENNA_CURRENT_MOST = 80.0f;
+  static const uint8_t ANTENNA_CURRENT_NORMAL = 0;
   static const uint8_t ANTENNA_CURRENT_LOW = 0xff;
   static const uint8_t ANTENNA_CURRENT_HIGH = 1;
+  uint8_t state;
 
-  if (nv_settings.antenna_current_alarm == 0) {
-    return 0;
-  }
-  if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
-    float average = adc_average(ADC_ANTENNA_CURRENT);
+  if (nv_settings.antenna_current_alarm != 0) {
+    if ((gps.engine_high & GPS_ENGINE_VP) != 0) {
+      const float average = adc_average(ADC_ANTENNA_CURRENT);
 
-    if (float_compare(average, ANTENNA_CURRENT_MOST) > 0) {
-      return ANTENNA_CURRENT_HIGH;
+      if (float_compare(average, ANTENNA_CURRENT_MOST) > 0) {
+        state = ANTENNA_CURRENT_HIGH;
+      } else if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
+        state = ANTENNA_CURRENT_LOW;
+      } else {
+        state = ANTENNA_CURRENT_NORMAL;
+      }
+    } else if (gps.antenna_sense == GPS_ANTENNA_NORMAL) {
+      state = ANTENNA_CURRENT_NORMAL;
+    } else if (gps.antenna_sense == GPS_ANTENNA_UNDER_CURRENT) {
+      state = ANTENNA_CURRENT_LOW;
+    } else {
+      state = ANTENNA_CURRENT_HIGH;
     }
-    if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
-      return ANTENNA_CURRENT_LOW;
-    }
-    return 0;
+  } else {
+    state = ANTENNA_CURRENT_NORMAL;
   }
-  if (gps.antenna_sense == GPS_ANTENNA_NORMAL) {
-    return 0;
-  }
-  return gps.antenna_sense == GPS_ANTENNA_UNDER_CURRENT ? ANTENNA_CURRENT_LOW
-                                                        : ANTENNA_CURRENT_HIGH;
+  return state;
 }
 
 /* Sets the EFC, pll.efc alone (0x32cc6), where the Z3815A 4010's and the
@@ -783,11 +791,12 @@ void hmon_check_efc(void) {
   }
 }
 
-/* Whether the GPS record takes its 1PPS for lost: GPS_ENGINE_PPS_ON
- * clear and the GPS reference's state neither valid, clearing nor
- * assessing. */
+/* Whether the GPS record takes its 1PPS for lost, not yet marked so:
+ * GPS_ENGINE_PPS_ON clear and the GPS reference's state neither valid,
+ * clearing nor assessing. */
 static bool monitors_gps_pps_lost(void) {
   return (gps.engine_high & GPS_ENGINE_PPS_ON) == 0 &&
+         gps_pps_reference_lost == 0 &&
          gps.references[0].state != GPS_SYNC_VALID &&
          gps.references[0].state != GPS_SYNC_QUESTIONABLE_CLEARING &&
          gps.references[0].state != GPS_SYNC_ASSESSING;
@@ -802,7 +811,7 @@ void gps_pps_dead_update(void) {
   if (gps.pps_check_disabled != 0) {
     gps_pps_unconfirmed = 1;
     gps_pps_skipped_checks = 0;
-  } else if (gps_pps_reference_lost != 0 || !monitors_gps_pps_lost()) {
+  } else if (!monitors_gps_pps_lost()) {
     return;
   }
   gps_pps_dead = 1;
@@ -827,9 +836,9 @@ uint8_t gps_pps_check(void) {
   static const uint8_t PPS_SKIPS = 15;
   /* The gate a good short gate while questionable leaves. */
   static const uint8_t PPS_GATE_QUESTIONABLE = 3;
-  uint8_t dead = gps_pps_dead;
   uint8_t checked = 1;
   bool short_gate_bad = false;
+  uint8_t dead = gps_pps_dead;
 
   if (gps.pps_check_disabled != 0) {
     gps_pps_unconfirmed = 1;
@@ -838,7 +847,7 @@ uint8_t gps_pps_check(void) {
     gpt.pacnt = 0;
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
-  } else if (gps_pps_reference_lost == 0 && monitors_gps_pps_lost()) {
+  } else if (monitors_gps_pps_lost()) {
     gps_pps_reference_lost = 1;
     dead = 1;
     gpt.pacnt = 0;
@@ -852,14 +861,7 @@ uint8_t gps_pps_check(void) {
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
     checked = 0;
-  } else if (gps_pps_counting == 0) {
-    gpt.pacnt = 0;
-    gpt.pactl = PACTL_COUNT_RISING;
-    gps_pps_counting = 1;
-    gps_pps_gate = 0;
-    gps_pps_last_count = 0;
-    checked = 0;
-  } else {
+  } else if (gps_pps_counting != 0) {
     const uint8_t pulses = gpt.pacnt;
     const int8_t since_last = pulses - gps_pps_last_count;
 
@@ -905,6 +907,13 @@ uint8_t gps_pps_check(void) {
       gps_pps_last_count = 0;
       gps_pps_gate = 0;
     }
+  } else {
+    gpt.pacnt = 0;
+    gpt.pactl = PACTL_COUNT_RISING;
+    gps_pps_counting = 1;
+    gps_pps_gate = 0;
+    gps_pps_last_count = 0;
+    checked = 0;
   }
   gps_pps_dead = dead;
   return checked;

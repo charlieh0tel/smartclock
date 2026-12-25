@@ -495,7 +495,10 @@ static uint8_t monitors_read_steady(volatile uint8_t* port, uint8_t mask,
       steady = bits;
     }
   }
-  return steady != 0;
+  if (steady != 0) {
+    steady = 1;
+  }
+  return steady;
 }
 
 /* How many reads in a row must agree, and within how many reads, for
@@ -699,72 +702,70 @@ uint8_t gps_pps_check(void) {
   static const uint8_t PPS_GATE_LEAST = 8;
   static const uint8_t PPS_GATE_MOST = 12;
   static const uint8_t PPS_SKIPS = 15;
-  uint8_t pulses;
-  int8_t since_last;
+  uint8_t checked = 1;
   bool short_gate_bad = false;
-  uint8_t dead;
+  uint8_t dead = gps_pps_dead;
 
   if (gps.pps_check_disabled) {
     gps_pps_unconfirmed = 1;
     gps_pps_skipped_checks = 0;
-    gps_pps_dead = 1;
+    dead = 1;
     gpt.pacnt = 0;
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
-    return 1;
-  }
-  if (gps_pps_unconfirmed && gps_pps_skipped_checks < PPS_SKIPS) {
+  } else if (gps_pps_unconfirmed && gps_pps_skipped_checks < PPS_SKIPS) {
     gps_pps_skipped_checks++;
-    return 1;
-  }
-  if (!monitors_pps_checkable() || !gps_pps_counting) {
+  } else if (!monitors_pps_checkable()) {
     gpt.pacnt = 0;
-    if (monitors_pps_checkable()) {
-      gpt.pactl = PACTL_COUNT_RISING;
-      gps_pps_counting = 1;
-    }
     gps_pps_gate = 0;
     gps_pps_last_count = 0;
-    return 0;
-  }
-  pulses = gpt.pacnt;
-  since_last = pulses - gps_pps_last_count;
-  dead = gps_pps_dead;
-  if (since_last < MONITORS_PPS_LEAST || since_last > MONITORS_PPS_MOST) {
-    short_gate_bad = true;
-    if (!dead) {
-      task_dmessage("GPS 1pps signal is dead\r\n");
-      debug_printf("short gate, count %d\r\n", since_last);
-      dead = 1;
-    }
-  }
-  gps_pps_gate += PPS_GATE_STEP;
-  if (gps_pps_gate == PPS_GATE) {
-    gpt.pacnt = 0;
-    if (pulses < PPS_GATE_LEAST || pulses > PPS_GATE_MOST) {
+    checked = 0;
+  } else if (gps_pps_counting) {
+    const uint8_t pulses = gpt.pacnt;
+    const int8_t since_last = pulses - gps_pps_last_count;
+
+    if (since_last < MONITORS_PPS_LEAST || since_last > MONITORS_PPS_MOST) {
+      short_gate_bad = true;
       if (!dead) {
-        task_dmessage("GPS 1pps signal frequency is incorrect\r\n");
-        debug_printf("long gate, count %d\r\n", pulses);
+        task_dmessage("GPS 1pps signal is dead\r\n");
+        debug_printf("short gate, count %d\r\n", since_last);
         dead = 1;
       }
-    } else if (!short_gate_bad) {
-      if (dead) {
-        task_dmessage("GPS 1pps signal is ok\r\n");
-        dead = 0;
-      }
-      gps_pps_unconfirmed = 0;
     }
-  } else if (gps_pps_gate < PPS_GATE) {
-    gps_pps_dead = dead;
     gps_pps_last_count = pulses;
-    return 1;
+    gps_pps_gate += PPS_GATE_STEP;
+    if (gps_pps_gate == PPS_GATE) {
+      gpt.pacnt = 0;
+      if (pulses < PPS_GATE_LEAST || pulses > PPS_GATE_MOST) {
+        if (!dead) {
+          task_dmessage("GPS 1pps signal frequency is incorrect\r\n");
+          debug_printf("long gate, count %d\r\n", pulses);
+          dead = 1;
+        }
+      } else if (!short_gate_bad) {
+        if (dead) {
+          task_dmessage("GPS 1pps signal is ok\r\n");
+          dead = 0;
+        }
+        gps_pps_unconfirmed = 0;
+      }
+      gps_pps_last_count = 0;
+      gps_pps_gate = 0;
+    } else if (gps_pps_gate > PPS_GATE) {
+      gpt.pacnt = 0;
+      gps_pps_last_count = 0;
+      gps_pps_gate = 0;
+    }
   } else {
     gpt.pacnt = 0;
+    gpt.pactl = PACTL_COUNT_RISING;
+    gps_pps_counting = 1;
+    gps_pps_gate = 0;
+    gps_pps_last_count = 0;
+    checked = 0;
   }
   gps_pps_dead = dead;
-  gps_pps_last_count = 0;
-  gps_pps_gate = 0;
-  return 1;
+  return checked;
 }
 
 /* The Oscillator current entry's report routine: out of tolerance
@@ -793,16 +794,22 @@ float hmon_convert_oscillator_current(uint8_t reading) {
 antenna_current_state hmon_check_antenna_current(void) {
   static const float ANTENNA_CURRENT_LEAST = 10.0f;
   static const float ANTENNA_CURRENT_MOST = 90.0f;
-  float average;
+  antenna_current_state state;
 
-  if (nv_settings.antenna_current_alarm == 0) {
-    return ANTENNA_CURRENT_NORMAL;
+  if (nv_settings.antenna_current_alarm != 0) {
+    const float average = adc_average(ADC_ANTENNA_CURRENT);
+
+    if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
+      state = ANTENNA_CURRENT_LOW;
+    } else if (float_compare(average, ANTENNA_CURRENT_MOST) > 0) {
+      state = ANTENNA_CURRENT_FAULT;
+    } else {
+      state = ANTENNA_CURRENT_NORMAL;
+    }
+  } else {
+    state = ANTENNA_CURRENT_NORMAL;
   }
-  average = adc_average(ADC_ANTENNA_CURRENT);
-  if (float_compare(ANTENNA_CURRENT_LEAST, average) > 0) {
-    return ANTENNA_CURRENT_LOW;
-  }
-  return float_compare(average, ANTENNA_CURRENT_MOST) > 0;
+  return state;
 }
 
 /* The oscillator current monitor's settled flag, past which ocxo_warm

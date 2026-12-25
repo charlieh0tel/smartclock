@@ -184,8 +184,7 @@ void qspi_transfer(qspi_device device, qspi_buffers* buffers, uint16_t count) {
     while (to < end) {
       *to++ = *from++;
     }
-    (void)qsm.spsr;
-    qsm.spsr = 0;
+    qsm.spsr &= 0;
   }
   cpu_sr_write(sr);
 }

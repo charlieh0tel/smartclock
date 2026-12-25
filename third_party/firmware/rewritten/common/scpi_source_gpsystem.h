@@ -195,7 +195,11 @@ static void scpi_source_gpsystem_angle_answer(
   double seconds;
 
   mas_to_dms(shown, &degrees, &minutes, &seconds);
-  items->hemisphere = mas < 0 ? negative : positive;
+  if (mas < 0) {
+    items->hemisphere = negative;
+  } else {
+    items->hemisphere = positive;
+  }
   items->degrees.value = degrees;
   items->minutes.value = minutes;
   items->seconds.value = double_to_float(seconds);
@@ -207,14 +211,12 @@ static void scpi_source_gpsystem_location_answer(
     const int32_t position[SCPI_SOURCE_GPSYSTEM_POSITION_LONGS],
     bool magnitudes, scpi_source_gpsystem_location_items* items) {
   static const double CENTIMETERS_PER_METER = 100.0;
-  int32_t latitude = position[0];
-  int32_t longitude = position[1];
 
   scpi_source_gpsystem_angle_answer(
-      latitude, magnitudes ? labs(latitude) : latitude,
+      position[0], magnitudes ? labs(position[0]) : position[0],
       SCPI_SOURCE_GPSYSTEM_NORTH, SCPI_SOURCE_GPSYSTEM_SOUTH, &items->latitude);
   scpi_source_gpsystem_angle_answer(
-      longitude, magnitudes ? labs(longitude) : longitude,
+      position[1], magnitudes ? labs(position[1]) : position[1],
       SCPI_SOURCE_GPSYSTEM_EAST, SCPI_SOURCE_GPSYSTEM_WEST, &items->longitude);
   items->height.value = double_to_float(double_divide_reversed(
       CENTIMETERS_PER_METER, integer_to_double(position[2])));
@@ -223,14 +225,13 @@ static void scpi_source_gpsystem_location_answer(
 /* The satellite numbers a mask holds, 1 to 32, its bit 0 satellite 1. */
 static const uint8_t SCPI_SOURCE_GPSYSTEM_SATELLITES = 32;
 
-/* Answers a list of so many satellites, or for none the list 0
- * (097-z3801-01, page 4-7). */
-static void scpi_source_gpsystem_list_answer(int16_t* list, uint32_t listed,
-                                             scpi_array* array) {
-  array->count = listed;
-  if (listed == 0) {
-    array->count = 1;
-    list[0] = 0;
+/* Answers a source's list, its satellites counted in the answer, or for
+ * none the list 0 (097-z3801-01, page 4-7). */
+static void scpi_source_gpsystem_list_answer(uint8_t source,
+                                             scpi_array* answer) {
+  if (answer->count <= 0) {
+    answer->count = 1;
+    scpi_response_lists[source][0] = 0;
   }
-  array->values = list;
+  answer->values = scpi_response_lists[source];
 }

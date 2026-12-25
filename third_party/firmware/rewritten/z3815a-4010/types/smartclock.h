@@ -2963,7 +2963,7 @@ typedef struct gps_statistics {
 typedef struct nmea_frame {
   char text[0x52];            /* +0x00: the sentence, a NUL for each comma */
   uint8_t* cursor;            /* +0x52: gps_response_cursor, the next place */
-  uint8_t fields;             /* +0x56: the fields ended so far */
+  int8_t fields;              /* +0x56: the fields ended so far */
   uint8_t checksum_digits;    /* +0x57: those framed after '*', to 2 */
   uint8_t field_starts[0x14]; /* +0x58: each field's offset in text,
                                  the first 1, past the '$' */

@@ -2413,7 +2413,7 @@ typedef struct nmea_frame nmea_frame, *Pnmea_frame;
 struct nmea_frame {
     char text[82];
     uint8_t *cursor;
-    uint8_t fields;
+    int8_t fields;
     uint8_t checksum_digits;
     uint8_t field_starts[20];
 };

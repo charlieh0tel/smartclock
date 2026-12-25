@@ -24,7 +24,6 @@ use std::io::BufReader;
 use std::io::Read;
 use std::io::Write;
 use std::net::TcpStream;
-use std::path::PathBuf;
 use std::process::Child;
 use std::process::Command;
 use std::process::Stdio;
@@ -41,6 +40,7 @@ use common::Z3805A;
 use common::Z3805A_10103;
 use common::Z3816A;
 use common::await_line;
+use common::cli;
 use smartclock::attach::attach;
 use smartclock::session::Config;
 use smartclock::session::Prompt;
@@ -175,19 +175,6 @@ impl Drop for Paced {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
-}
-
-/// `smartclock-cli`'s binary, beside the emulator's.
-fn cli() -> PathBuf {
-    let path = PathBuf::from(env!("CARGO_BIN_EXE_smartclock-emu"))
-        .with_file_name(format!("smartclock-cli{}", std::env::consts::EXE_SUFFIX));
-    assert!(
-        path.exists(),
-        "{} is not built: `cargo build -p smartclock-cli` in this test's profile, as \
-         `make emulator` does",
-        path.display()
-    );
-    path
 }
 
 /// `address` as the transport opens it, at `setting`.

@@ -60,6 +60,12 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
     case GPS_STEP_STATUS_SNAPSHOT:
       status_snapshot(&status_screen_snapshot);
       break;
+    case GPS_STEP_PRINT_INSTRUMENT_STATE:
+      gps_print_instrument_state();
+      break;
+    case GPS_STEP_PRINT_AVERAGE:
+      gps_print_average();
+      break;
     case GPS_STEP_PRINT_STATUS:
       gps_print_status(&gps.status);
       break;
@@ -72,20 +78,14 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
     case GPS_STEP_PRINT_BEST_COMBINATIONS:
       gps_print_best_combinations();
       break;
-    case GPS_STEP_PRINT_ID:
-      gps_print_id();
-      break;
     case GPS_STEP_PRINT_PPS:
       gps_print_1pps();
-      break;
-    case GPS_STEP_PRINT_INSTRUMENT_STATE:
-      gps_print_instrument_state();
       break;
     case GPS_STEP_PRINT_TIME_RAIM:
       gps_print_time_raim();
       break;
-    case GPS_STEP_PRINT_AVERAGE:
-      gps_print_average();
+    case GPS_STEP_PRINT_ID:
+      gps_print_id();
       break;
     case GPS_STEP_AVERAGE_RESET:
       gps.average_count = 0;
@@ -160,7 +160,7 @@ static void gps_task_read_response(void) {
 static void gps_task_start(gps_running_command* command,
                            const gps_request_entry* next, uint8_t* tries,
                            uint8_t* rejected_length) {
-  static const uint32_t ARGUMENTS =
+  static const uint8_t ARGUMENTS =
       sizeof gps_request_step.arguments / sizeof gps_request_step.arguments[0];
   bool started = false;
 

@@ -939,7 +939,7 @@ char* nmea_frame_field(int8_t index, nmea_frame* frame) {
   static const int8_t OFFSETS = 19;
   char* field;
 
-  if (index < (int8_t)frame->fields) {
+  if (index < frame->fields) {
     if (index < OFFSETS) {
       field = (char*)frame + frame->field_starts[index];
     } else {
@@ -1065,7 +1065,7 @@ bool nmea_frame_checksum_good(nmea_frame* frame, uint8_t* end) {
   } else if (frame->checksum_digits == CHECKSUM_DIGITS) {
     uint8_t sum = oncore_checksum((uint8_t*)frame->text + 1, end);
 
-    if ((int8_t)frame->fields % 2 != 0) {
+    if (frame->fields % 2 != 0) {
       sum ^= ',';
     }
     end++;
@@ -1139,7 +1139,7 @@ void nmea_frame_field_end(uint8_t c, nmea_frame* frame) {
 /* A field's end and the next's start (0x54154). */
 void nmea_frame_field_next(uint8_t c, nmea_frame* frame) {
   nmea_frame_field_end(c, frame);
-  frame->field_starts[(int8_t)frame->fields] = gps_nmea_framed(frame);
+  frame->field_starts[frame->fields] = gps_nmea_framed(frame);
 }
 
 /* A checksum digit (0x5417a). */

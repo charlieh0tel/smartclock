@@ -26,10 +26,10 @@ void fpga_write(uint8_t reg, uint8_t value) { fpga_port[reg] = value; }
 uint8_t fpga_read_byte(fpga_register reg) {
   static const uint8_t NIBBLE = 0xf;
   static const uint8_t NIBBLE_BITS = 4;
-  const uint8_t high = fpga_read(reg + 1);
-  const uint8_t low = fpga_read(reg);
+  const uint8_t high = (fpga_read(reg + 1) & NIBBLE) << NIBBLE_BITS;
+  const uint8_t low = fpga_read(reg) & NIBBLE;
 
-  return (low & NIBBLE) | high << NIBBLE_BITS;
+  return high | low;
 }
 
 /* Whether any of the bits given are set in an FPGA register; called by

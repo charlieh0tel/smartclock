@@ -26,15 +26,20 @@ void fpga_setup(void) {
  * verifies it (0x18918).  The ROM's last is 1, so it is always the
  * first. */
 uint8_t fpga_load_test(void) {
-  const fpga_configuration_index configuration =
-      pll.fpga_configuration < fpga_configurations.last
-          ? pll.fpga_configuration
-          : FPGA_CONFIGURATION_COUNTER;
+  fpga_configuration_index configuration;
+  uint8_t passed;
 
-  if (!fpga_program(configuration, 0)) {
-    return 0;
+  if (fpga_configurations.last > pll.fpga_configuration) {
+    configuration = pll.fpga_configuration;
+  } else {
+    configuration = FPGA_CONFIGURATION_COUNTER;
   }
-  return fpga_verify(configuration, 0);
+  if (fpga_program(configuration, 0)) {
+    passed = fpga_verify(configuration, 0);
+  } else {
+    passed = 0;
+  }
+  return passed;
 }
 
 /* Each FPGA bit or field's register image in fconf_regs and its mask, by
@@ -50,23 +55,20 @@ static const fpga_bit fpga_bits[] = {
 
 /* Sets or clears an fpga_bits bit and writes its register. */
 void fpga_set_bit(fpga_bit_index bit, uint8_t on) {
-  const fpga_bit* entry = &fpga_bits[bit];
-
   if (on) {
-    fconf_regs[entry->reg] |= entry->mask;
+    fconf_regs[fpga_bits[bit].reg] |= fpga_bits[bit].mask;
   } else {
-    fconf_regs[entry->reg] &= ~entry->mask;
+    fconf_regs[fpga_bits[bit].reg] &= ~fpga_bits[bit].mask;
   }
-  fpga_write(entry->reg, fconf_regs[entry->reg]);
+  fpga_write(fpga_bits[bit].reg, fconf_regs[fpga_bits[bit].reg]);
 }
 
 /* Sets an fpga_bits field to a value already in its place, clearing the
  * rest of the field, and writes its register. */
 void fpga_set_field(fpga_bit_index field, uint8_t value) {
-  const fpga_bit* entry = &fpga_bits[field];
-
-  fconf_regs[entry->reg] = (fconf_regs[entry->reg] & ~entry->mask) | value;
-  fpga_write(entry->reg, fconf_regs[entry->reg]);
+  fconf_regs[fpga_bits[field].reg] &= ~fpga_bits[field].mask;
+  fconf_regs[fpga_bits[field].reg] |= value;
+  fpga_write(fpga_bits[field].reg, fconf_regs[fpga_bits[field].reg]);
 }
 
 /* Builds the four registers' images from a value for each of
@@ -80,17 +82,15 @@ void fpga_fields_to_registers(uint8_t* fields, uint8_t* registers) {
     registers[reg] = 0;
   }
   for (uint8_t field = 0; field < FIELDS; field++) {
-    const fpga_bit* entry = &fpga_bits[field];
-
-    if (entry->is_flag == 1) {
+    if (fpga_bits[field].is_flag == 1) {
       if (fields[field] != 0) {
-        registers[entry->reg] |= entry->mask;
+        registers[fpga_bits[field].reg] |= fpga_bits[field].mask;
       } else {
-        registers[entry->reg] &= ~entry->mask;
+        registers[fpga_bits[field].reg] &= ~fpga_bits[field].mask;
       }
     } else {
-      registers[entry->reg] &= ~entry->mask;
-      registers[entry->reg] |= fields[field];
+      registers[fpga_bits[field].reg] &= ~fpga_bits[field].mask;
+      registers[fpga_bits[field].reg] |= fields[field];
     }
   }
 }
@@ -111,10 +111,10 @@ static const fpga_bit fpga_shared_bits[] = {
 /* Sets a shared field's bits in its register's image in fconf_regs,
  * clearing the rest of the field, and writes the register. */
 static void fpga_field_store(fpga_bit_index field, uint8_t bits) {
-  const fpga_bit* entry = &fpga_shared_bits[field];
-
-  fconf_regs[entry->reg] = (fconf_regs[entry->reg] & ~entry->mask) | bits;
-  fpga_write(entry->reg, fconf_regs[entry->reg]);
+  fconf_regs[fpga_shared_bits[field].reg] &= ~fpga_shared_bits[field].mask;
+  fconf_regs[fpga_shared_bits[field].reg] |= bits;
+  fpga_write(fpga_shared_bits[field].reg,
+             fconf_regs[fpga_shared_bits[field].reg]);
 }
 
 /* The field of fpga_shared_bits that selects the register a read of the
@@ -124,12 +124,19 @@ static const uint8_t FPGA_ADDRESS_SHIFT = 3;
 /* Reads an FPGA register: puts its number in the address field, reads
  * the FPGA, and puts the field back (0x4076a). */
 uint8_t fpga_read(uint8_t reg) {
-  const uint8_t saved = fconf_regs[fpga_shared_bits[FPGA_BIT_ADDRESS].reg];
+  volatile uint8_t* const port = fpga_port;
+  const uint8_t address_reg = fpga_shared_bits[FPGA_BIT_ADDRESS].reg;
+  const uint8_t address_mask = fpga_shared_bits[FPGA_BIT_ADDRESS].mask;
+  const uint8_t saved = fconf_regs[address_reg];
 
-  fpga_field_store(FPGA_BIT_ADDRESS, reg << FPGA_ADDRESS_SHIFT);
+  fconf_regs[address_reg] &= ~address_mask;
+  fconf_regs[address_reg] |= (uint8_t)(reg << FPGA_ADDRESS_SHIFT);
+  fpga_write(address_reg, fconf_regs[address_reg]);
   /* a read at the FPGA's base returns the register addressed */
-  const uint8_t value = fpga_port[0];
-  fpga_field_store(FPGA_BIT_ADDRESS, saved);
+  const uint8_t value = *port;
+  fconf_regs[address_reg] &= ~address_mask;
+  fconf_regs[address_reg] |= saved;
+  fpga_write(address_reg, fconf_regs[address_reg]);
   return value;
 }
 
@@ -138,17 +145,18 @@ uint8_t fpga_read(uint8_t reg) {
  * (0x4085e). */
 void fpga_address_sweep_debug(void) {
   static const uint8_t ADDRESSES = 32;
-  const uint8_t reg = fpga_shared_bits[FPGA_BIT_ADDRESS].reg;
+  /* fconf_regs' register of the address field, as the text names it */
+  static const uint8_t ADDRESS_REGISTER = 1;
   char text[FPGA_TEXT_SIZE];
 
   for (uint8_t address = 0; address < ADDRESSES; address++) {
     fpga_field_store(FPGA_BIT_ADDRESS, address << FPGA_ADDRESS_SHIFT);
     debug_sprintf(text, "old_addr, fconf_regs[1] = %x %x \r\n", address,
-                  fconf_regs[reg]);
+                  fconf_regs[ADDRESS_REGISTER]);
     task_dmessage(text);
     fpga_read_seconds();
     debug_sprintf(text, "old_addr, fconf_regs[1] = %x %x \r\n", address,
-                  fconf_regs[reg]);
+                  fconf_regs[ADDRESS_REGISTER]);
     task_dmessage(text);
     task_dmessage(" \r\n");
   }

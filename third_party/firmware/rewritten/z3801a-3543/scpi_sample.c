@@ -98,8 +98,15 @@ int32_t scpi_query_SAMPle_BARR(void* parameters, void* response,
 
 /* A toggle's choice, T0 or T1, its value; another answers nothing. */
 static void scpi_sample_toggle_answer(int8_t toggle, uint16_t* choice) {
-  if (toggle == 0 || toggle == 1) {
-    *choice = toggle;
+  switch (toggle) {
+    case 0:
+      *choice = 0;
+      break;
+    case 1:
+      *choice = 1;
+      break;
+    default:
+      break;
   }
 }
 
@@ -179,10 +186,9 @@ int32_t scpi_set_SAMPle_IARR(void* parameters, void* response,
 int32_t scpi_query_SAMPle_IARR(void* parameters, void* response,
                                scpi_call* call) {
   int16_t* index = parameters;
-  int32_t* values = scpi_value_SAMPle_IARR;
   int32_t* value = response;
 
-  *value = values[*index];
+  *value = scpi_value_SAMPle_IARR[*index];
   return 0;
 }
 
@@ -193,9 +199,10 @@ int32_t scpi_set_SAMPle_IMULtiple(void* parameters, void* response,
                                   scpi_call* call) {
   scpi_sample_listed_number* given = parameters;
 
-  for (int32_t i = 0; i < SCPI_SAMPLE_IMULTIPLE_COUNT; i++) {
-    scpi_values_SAMPle_IMULtiple[i] = given[i].number.value;
-  }
+  scpi_values_SAMPle_IMULtiple[0] = given[0].number.value;
+  scpi_values_SAMPle_IMULtiple[1] = given[1].number.value;
+  scpi_values_SAMPle_IMULtiple[2] = given[2].number.value;
+  scpi_values_SAMPle_IMULtiple[3] = given[3].number.value;
   request_source source = scpi_input_source(call->input);
 
   pllc_request_d(&scpi_param_SAMPle_IMULtiple, SCPI_SAMPLE_IMULTIPLE_COUNT - 1,
@@ -208,9 +215,10 @@ int32_t scpi_query_SAMPle_IMULtiple(void* parameters, void* response,
                                     scpi_call* call) {
   scpi_sample_long_response* values = response;
 
-  for (int32_t i = 0; i < SCPI_SAMPLE_IMULTIPLE_COUNT; i++) {
-    values[i].value = scpi_value_SAMPle_IMULtiple[i];
-  }
+  values[0].value = scpi_value_SAMPle_IMULtiple[0];
+  values[1].value = scpi_value_SAMPle_IMULtiple[1];
+  values[2].value = scpi_value_SAMPle_IMULtiple[2];
+  values[3].value = scpi_value_SAMPle_IMULtiple[3];
   return 0;
 }
 

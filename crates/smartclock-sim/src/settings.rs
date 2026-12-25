@@ -62,8 +62,12 @@ pub struct Settings {
     pub ignored: BTreeSet<i64>,
     /// Whether it is in position hold, rather than surveying.
     pub holding: bool,
-    /// The last position held, as `:GPS:POSition:HOLD:LAST?` answers it.
+    /// The last position held, as `:GPS:POSition:HOLD:LAST?` answers it:
+    /// the last one set, taken or refused.
     pub last_held: String,
+    /// The position the GPS engine holds, as `:GPS:POSition:ACTual?`
+    /// answers it in position hold.
+    pub engine_held: String,
     /// `*ESE`.
     pub event_enable: u16,
     /// `*SRE`.
@@ -99,6 +103,7 @@ impl Default for Settings {
             ignored: BTreeSet::new(),
             holding: false,
             last_held: DEFAULT_POSITION.to_owned(),
+            engine_held: DEFAULT_POSITION.to_owned(),
             event_enable: 0,
             alarm_enable: 0x88,
             enable: Masks {
@@ -134,7 +139,24 @@ impl Settings {
         Self {
             holding: true,
             last_held: SIMULATED_POSITION.to_owned(),
+            engine_held: SIMULATED_POSITION.to_owned(),
             ..Self::default()
+        }
+    }
+
+    /// Refuse the position `argument` as an Oncore engine does while it
+    /// holds one: the firmware keeps the value all the same, so that
+    /// only the engine still has the old one
+    /// (docs/firmware/58503a-3704-defects.md, "A refused GPS setting is
+    /// stored and saved all the same").  Whether it was refused: not
+    /// while surveying, nor for an argument that is no position.
+    pub(crate) fn position_refused(&mut self, argument: &str) -> bool {
+        match position(argument) {
+            Some(refused) if self.holding => {
+                self.last_held = refused;
+                true
+            }
+            _ => false,
         }
     }
 
@@ -219,7 +241,8 @@ impl Settings {
             }),
             CommandId::PositionSet => position(argument).map(|p| {
                 self.holding = true;
-                self.last_held = p;
+                self.last_held.clone_from(&p);
+                self.engine_held = p;
             }),
             CommandId::SurveyOnce => {
                 self.holding = false;
@@ -410,6 +433,31 @@ mod tests {
         let mut answer = |command: &str| receiver.respond(command).lines;
         assert_eq!(answer(":SYSTem:COMMunicate:SERial1:PARity?"), ["EVEN"]);
         assert_eq!(answer(":SYSTem:COMMunicate:SERial1:BITS?"), ["+8"]);
+    }
+
+    /// A position is refused while another is held, and
+    /// `:GPS:POSition:HOLD:LAST?` answers with it all the same; a survey
+    /// started first lets it be set.
+    #[test]
+    fn a_new_position_is_taken_only_from_a_survey() {
+        const SET: &str = ":GPS:POSition N,44,59,59.123,W,99,59,58.456,51.23";
+        const NEW: &str = "N,+44,+59,+5.91230E+001,W,+99,+59,+5.84560E+001,+5.12300E+001";
+        let mut receiver = Receiver::default();
+        let answer = |receiver: &mut Receiver, command: &str| receiver.respond(command).lines;
+        assert!(!receiver.respond(SET).accepted);
+        assert_eq!(
+            answer(&mut receiver, ":SYSTem:ERRor?"),
+            ["-200,\"Execution error\""]
+        );
+        assert_eq!(answer(&mut receiver, ":GPS:POSition:HOLD:LAST?"), [NEW]);
+        assert_eq!(
+            answer(&mut receiver, ":GPS:POSition:ACTual?"),
+            [SIMULATED_POSITION]
+        );
+        assert!(receiver.respond(":GPS:POSition:SURVey:STATe ONCE").accepted);
+        assert!(receiver.respond(SET).accepted);
+        assert_eq!(answer(&mut receiver, ":GPS:POSition:ACTual?"), [NEW]);
+        assert_eq!(answer(&mut receiver, ":GPS:POSition:HOLD:STATe?"), ["1"]);
     }
 
     /// Each set lands where its query reads it, a position rewritten as

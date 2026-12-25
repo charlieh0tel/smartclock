@@ -277,7 +277,9 @@ What is restored, in this order:
 1. The position held, from `:GPS:POSition:HOLD:LAST?`, saved only
    while the receiver holds one.  Sent first: sending it holds that
    position and ends any survey (097-59551-02 5-9, 5-10), and an
-   elevation mask above 15 degrees is not for a survey (5-13).
+   elevation mask above 15 degrees is not for a survey (5-13).  A
+   receiver holding another position starts a survey first ("A receiver
+   that holds another position", below).
 2. The survey at power-up, answered 0 or 1 and sent OFF or ON.
 3. The elevation mask.
 4. The ignored satellites: the set commands add to their lists, so
@@ -326,6 +328,43 @@ when one was left (a serial port setting that differs, or a setting
 the receiver's model has no command for in the table), and 1 when one
 failed.  `--dry-run` sends only queries and prints `would` and the
 command for each it would send.
+
+### A receiver that holds another position
+
+Most models refuse a new position with -200 while they hold one, and
+take it while they survey.  So where it holds another than the saved
+one, `restore-settings` sends `:GPS:POSition:SURVey:STATe ONCE`
+(097-59551-02 5-11), then the position, then asks whether it is held;
+`--dry-run` prints both commands.  Where the saved position is already
+held it sends neither.
+
+A receiver that refused a position answers `:GPS:POSition:HOLD:LAST?`
+with it all the same
+([`firmware/58503a-3704-defects.md`](firmware/58503a-3704-defects.md),
+"A refused GPS setting is stored and saved all the same").  So where
+that answer is the saved position, `:GPS:POSition:ACTual?` is asked
+too, and a receiver whose engine is elsewhere, by more than its
+rounding, counts as holding another.
+
+If the position still fails after the survey has begun, the `failed`
+line says so: the receiver is surveying, and will hold what it surveys.
+Run `restore-settings` again to hold the saved position.
+
+No manual gives the refusal or says when a position is accepted.  In
+the emulator, on HP's own images (2026-12-24):
+
+| Image | Another position while holding | Straight after `ONCE` |
+| ----- | ------------------------------ | --------------------- |
+| 58503A 3704, 58503B 1.01.04, Z3801A 3543, Z3805A 3543B, Z3816A 4001 | refused, -200 | taken at the next prompt |
+| Z3805A 1.01.03 | taken | `ONCE` itself is refused, -300; the position is taken |
+| Z3815A 4010 | taken | taken at the next prompt |
+
+The Z3805A 1.01.03's refusal is a defect of its own
+([`firmware/defects-by-model.md`](firmware/defects-by-model.md),
+"Z3805A 1.01.03"); on any refused survey the position is sent anyway,
+with a `note`.  Not tried on a receiver.
+
+### What a file holds
 
 A setting deleted from the file is left alone: delete the position to
 keep a receiver whose antenna has moved from holding the old one.  A

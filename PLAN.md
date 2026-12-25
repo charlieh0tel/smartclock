@@ -1026,7 +1026,11 @@ Its limits, from the adversarial review before it was built:
   in the parameter record, which carries no revision
   (`parameter_record_read`), so a firmware change keeps them.
 - A position is saved only while the receiver holds one; sending it
-  holds there and ends any survey.  A position wrong for where the
+  holds there and ends any survey.  A receiver holding another refuses
+  it, so a survey is started first, automatically (the owner's choice;
+  `docs/flasher.md`, "A receiver that holds another position"); its
+  cost is that a failure between the two leaves the receiver surveying,
+  which the report says.  A position wrong for where the
   antenna now is would be held; the file is edited, the line deleted,
   to leave the position alone.  No distance check.
 - A file of another model is refused; another serial or firmware is

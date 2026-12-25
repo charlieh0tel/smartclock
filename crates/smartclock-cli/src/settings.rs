@@ -27,6 +27,7 @@ use smartclock::parse::Identity;
 use smartclock::scpi::check_argument;
 use smartclock::session::Session;
 use smartclock::transport::Transport;
+use smartclock::types::Datum;
 use toml::Table;
 use toml::Value;
 
@@ -315,6 +316,53 @@ fn held(
     answer(link, last.scpi).map(Some)
 }
 
+/// How far the position the GPS engine reports may be from the one the
+/// receiver was given and be the same: past what a Furuno engine's
+/// ten-thousandths of a minute round it by, 3 milliarcseconds, and
+/// tenths of a meter.
+const SAME_PLACE_DEGREES: f64 = 0.01 / 3600.0;
+const SAME_PLACE_METERS: f64 = 0.1;
+
+/// Whether two answers give the same place, as near as an engine
+/// reports it.
+fn same_place(first: &str, second: &str) -> bool {
+    // The datum is the receiver's own, the same for both answers.
+    let place = |text| parse::position(text, Datum::MeanSeaLevel);
+    let (Ok(first), Ok(second)) = (place(first), place(second)) else {
+        return false;
+    };
+    let near = |a: f64, b: f64, most: f64| (a - b).abs() <= most;
+    near(first.latitude, second.latitude, SAME_PLACE_DEGREES)
+        && near(first.longitude, second.longitude, SAME_PLACE_DEGREES)
+        && near(first.height, second.height, SAME_PLACE_METERS)
+}
+
+/// The position held, as far as restoring `saved` is concerned.  The
+/// last held is no proof: a receiver that refused a position answers
+/// `:GPS:POSition:HOLD:LAST?` with the one it refused
+/// (docs/firmware/58503a-3704-defects.md, "A refused GPS setting is
+/// stored and saved all the same").  So where that is the saved one,
+/// `:GPS:POSition:ACTual?`, the engine's, is asked too, and is what is
+/// held if it is another place.  An engine with no fix does not answer.
+fn held_against(
+    link: &mut impl Link,
+    dialect: Dialect,
+    model: &str,
+    saved: &str,
+) -> std::result::Result<Option<String>, String> {
+    let last = held(link, dialect, model)?;
+    if !last.as_deref().is_some_and(|last| same(saved, last)) {
+        return Ok(last);
+    }
+    let actual = spec_for(dialect, model, CommandId::PositionActual)
+        .and_then(|spec| answer(link, spec.scpi).ok())
+        .filter(|actual| parse::position(actual, Datum::MeanSeaLevel).is_ok());
+    Ok(match actual {
+        Some(actual) if !same_place(saved, &actual) => Some(actual),
+        _ => last,
+    })
+}
+
 /// What `setting` is on the receiver now: `None` for a position while
 /// it surveys.
 fn current(
@@ -572,6 +620,8 @@ struct Setters {
     set: &'static Spec,
     /// The command that includes satellites, for [`Form::Ignored`].
     include: Option<&'static Spec>,
+    /// The command that starts a survey, for [`Form::Held`].
+    survey: Option<&'static Spec>,
 }
 
 /// The commands that make the receiver's `now` the `saved` value.
@@ -581,12 +631,33 @@ fn commands(
     saved: &str,
     now: Option<&str>,
 ) -> std::result::Result<Vec<Send>, String> {
-    let Setters { set, include } = setters;
+    let Setters {
+        set,
+        include,
+        survey,
+    } = setters;
     Ok(match form {
-        Form::AsAnswered | Form::Held => vec![Send {
+        Form::AsAnswered => vec![Send {
             spec: set,
             argument: saved.to_owned(),
         }],
+        // An Oncore engine holding one position refuses another, -200,
+        // but takes one during a survey (docs/flasher.md, "A receiver
+        // that holds another position").
+        Form::Held => {
+            let start = now
+                .map(|_| survey.ok_or("no command starts a survey"))
+                .transpose()?
+                .map(|spec| Send {
+                    spec,
+                    argument: String::new(),
+                });
+            let hold = Send {
+                spec: set,
+                argument: saved.to_owned(),
+            };
+            start.into_iter().chain([hold]).collect()
+        }
         Form::OnOff => {
             let word = match parse::int(saved) {
                 Ok(0) => "OFF",
@@ -614,6 +685,21 @@ fn commands(
                 .collect()
         }
     })
+}
+
+/// What a receiver whose position could not be set after a survey was
+/// started is doing, and what to do about it.
+fn after_survey(link: &mut impl Link, dialect: Dialect, model: &str) -> String {
+    match held(link, dialect, model) {
+        Ok(None) => "the receiver is now surveying, and will hold the position it \
+             surveys; run restore-settings again to hold the saved one"
+            .to_owned(),
+        Ok(Some(_)) => "the receiver is in position hold, not surveying".to_owned(),
+        Err(why) => format!(
+            "a survey was started and may be running (asking: {why}); run \
+             restore-settings again to hold the saved position"
+        ),
+    }
 }
 
 /// The tally a restore reports and exits by.
@@ -655,7 +741,13 @@ fn restore_one(
         tally.left += 1;
         return;
     };
-    let now = match current(link, dialect, model, setting, query) {
+    let before = match setting.form {
+        Form::Held => held_against(link, dialect, model, saved),
+        Form::AsAnswered | Form::OnOff | Form::Ignored => {
+            current(link, dialect, model, setting, query)
+        }
+    };
+    let now = match before {
         Ok(now) => now,
         Err(why) => {
             report("failed", key, &format!("reading it: {why}"));
@@ -671,6 +763,7 @@ fn restore_one(
     let setters = Setters {
         set,
         include: spec_for(dialect, model, CommandId::SatIncludeSet),
+        survey: spec_for(dialect, model, CommandId::SurveyOnce),
     };
     let sends = match commands(setting.form, setters, saved, now.as_deref()) {
         Ok(sends) => sends,
@@ -691,6 +784,16 @@ fn restore_one(
     if let Some(effect) = setting.effect {
         report("note", key, &format!("sending it {effect}"));
     }
+    let surveys = |send: &Send| send.spec.id == CommandId::SurveyOnce;
+    let survey_first = sends.iter().any(surveys);
+    if survey_first {
+        report(
+            "note",
+            key,
+            "the receiver holds another position, which most models refuse to \
+             replace, so a survey is started first (097-59551-02 5-11)",
+        );
+    }
     if dry_run {
         for send in &sends {
             report("would", key, &format!("{}  (now {was})", send.text()));
@@ -698,10 +801,27 @@ fn restore_one(
         tally.would += 1;
         return;
     }
+    let next = |link: &mut _| {
+        if survey_first {
+            format!("; {}", after_survey(link, dialect, model))
+        } else {
+            String::new()
+        }
+    };
     for send in &sends {
         let command = send.text();
         if let Err(e) = link.ask(&command) {
-            report("failed", key, &format!("{command}: {}", error_text(&e)));
+            let why = format!("{command}: {}", error_text(&e));
+            // The Z3805A 1.01.03 refuses the survey, -300, and takes a
+            // position while it holds another
+            // (docs/firmware/defects-by-model.md, "Z3805A 1.01.03").  A
+            // daemon gives every refusal alike, so whatever refused the
+            // survey, the position's own answer decides.
+            if surveys(send) {
+                report("note", key, &format!("{why}; sending the position anyway"));
+                continue;
+            }
+            report("failed", key, &format!("{why}{}", next(link)));
             tally.failed += 1;
             return;
         }
@@ -716,14 +836,19 @@ fn restore_one(
                 "failed",
                 key,
                 &format!(
-                    "sent {saved}, reads back {}",
-                    now.as_deref().unwrap_or("surveying")
+                    "sent {saved}, reads back {}{}",
+                    now.as_deref().unwrap_or("surveying"),
+                    next(link)
                 ),
             );
             tally.failed += 1;
         }
         Err(why) => {
-            report("failed", key, &format!("reading it back: {why}"));
+            report(
+                "failed",
+                key,
+                &format!("reading it back: {why}{}", next(link)),
+            );
             tally.failed += 1;
         }
     }
@@ -837,6 +962,7 @@ mod tests {
     use super::commands;
     use super::matches;
     use super::same;
+    use super::same_place;
 
     /// What each field of the 58503A 3704's NV register is to these
     /// commands, by hand from the rewritten C and the manual.
@@ -917,7 +1043,7 @@ mod tests {
             let sent = SETTINGS
                 .iter()
                 .map(|s| s.set)
-                .chain([CommandId::SatIncludeSet]);
+                .chain([CommandId::SatIncludeSet, CommandId::SurveyOnce]);
             for id in sent {
                 if let Some(spec) = dialect.spec(id) {
                     assert_eq!(spec.class, Class::Control, "{}", spec.scpi);
@@ -953,7 +1079,11 @@ mod tests {
         let set = Dialect::Hp58503
             .spec(CommandId::SurveyPowerupSet)
             .expect("set");
-        let setters = Setters { set, include: None };
+        let setters = Setters {
+            set,
+            include: None,
+            survey: None,
+        };
         let sent = |saved| {
             commands(Form::OnOff, setters, saved, Some("1"))
                 .map(|c| c.into_iter().map(|s| s.argument).collect::<Vec<_>>())
@@ -974,6 +1104,7 @@ mod tests {
         let setters = Setters {
             set,
             include: Dialect::Hp58503.spec(CommandId::SatIncludeSet),
+            survey: None,
         };
         let sent = commands(Form::Ignored, setters, "+3,+7", Some("+7,+9"))
             .expect("commands")
@@ -995,6 +1126,18 @@ mod tests {
                 .expect("none")
                 .is_empty()
         );
+    }
+
+    /// The engine's own position is the same place as the one it was
+    /// given, as near as the Z3805A 1.01.03's Furuno gives it back; a
+    /// hundredth of a second further is another.
+    #[test]
+    fn an_engine_s_rounding_is_the_same_place() {
+        const GIVEN: &str = "N,+44,+59,+5.91230E+001,W,+99,+59,+5.84560E+001,+5.12300E+001";
+        const ANSWERED: &str = "N,+44,+59,+5.91240E+001,W,+99,+59,+5.84580E+001,+5.12000E+001";
+        const ELSEWHERE: &str = "N,+44,+59,+5.91340E+001,W,+99,+59,+5.84560E+001,+5.12300E+001";
+        assert!(same_place(GIVEN, ANSWERED));
+        assert!(!same_place(GIVEN, ELSEWHERE));
     }
 
     /// A position is never the same as a receiver surveying.

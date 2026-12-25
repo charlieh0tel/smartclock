@@ -191,91 +191,23 @@ static int16_t pll_gps_control_utc_offset(void) {
 }
 
 /* Sends the console's pending GPS command, gps_command, as the request
- * its code maps to, with its arguments, and clears it (0x47274). */
+ * its code maps to, with a copy of its arguments, and clears it
+ * (0x47274). */
 void gps_command_send(void) {
+  int32_t arguments[4];
+  bool send = true;
   gps_argument_mode argument_mode = GPS_ARGUMENTS_SET;
   int16_t code;
 
   switch (gps_command.code) {
-    case GPS_CONSOLE_PRINT_STATUS:
-      code = GPS_STEP_PRINT_STATUS;
-      break;
-    case GPS_CONSOLE_STATUS_RATE:
-      code = GPS_REQUEST_POSITION_STATUS;
-      break;
-    case GPS_CONSOLE_TIME:
-      code = GPS_REQUEST_TIME_OF_DAY;
-      break;
-    case GPS_CONSOLE_DATE:
-      code = GPS_REQUEST_DATE;
-      break;
-    case GPS_CONSOLE_HOLD_POSITION:
-      code = GPS_REQUEST_POSITION_HOLD_POSITION;
-      break;
-    case GPS_CONSOLE_POSITION_HOLD:
-      code = GPS_REQUEST_POSITION_HOLD;
-      break;
-    case GPS_CONSOLE_STATUS_INTERVAL:
-      /* Not a request: the status printout's interval. */
-      gps_status_print_interval = (uint8_t)gps_command.arguments[0];
-      gps_command.code = GPS_CONSOLE_NONE;
-      return;
-    case GPS_CONSOLE_MASK_ANGLE:
-      code = GPS_REQUEST_MASK_ANGLE;
-      break;
-    case GPS_CONSOLE_MASK_ANGLE_QUERY:
-      code = GPS_REQUEST_MASK_ANGLE;
-      argument_mode = GPS_ARGUMENTS_QUERY;
-      break;
-    case GPS_CONSOLE_HOLD_POSITION_QUERY:
-      code = GPS_REQUEST_POSITION_HOLD_POSITION;
-      argument_mode = GPS_ARGUMENTS_QUERY;
-      break;
-    case GPS_CONSOLE_CABLE_DELAY:
-      code = GPS_REQUEST_CABLE_DELAY;
-      break;
-    case GPS_CONSOLE_CABLE_DELAY_QUERY:
-      code = GPS_REQUEST_CABLE_DELAY;
-      argument_mode = GPS_ARGUMENTS_QUERY;
-      break;
-    case GPS_CONSOLE_VISIBILITY_RATE:
-      code = GPS_REQUEST_VISIBILITY;
-      break;
-    case GPS_CONSOLE_DOP_RATE:
-      code = GPS_REQUEST_DOP_TABLE;
-      break;
-    case GPS_CONSOLE_PRINT_VISIBILITY:
-      code = GPS_STEP_PRINT_VISIBILITY;
-      break;
-    case GPS_CONSOLE_PRINT_BEST_COMBINATIONS:
-      code = GPS_STEP_PRINT_BEST_COMBINATIONS;
-      break;
-    case GPS_CONSOLE_EXTENSION_RATE:
-      code = GPS_REQUEST_POSITION_EXTENSION;
-      break;
-    case GPS_CONSOLE_PRINT_EXTENSION:
-      code = GPS_STEP_PRINT_EXTENSION;
-      break;
-    case GPS_CONSOLE_PRINT_ID:
-      code = GPS_STEP_PRINT_ID;
-      break;
-    case GPS_CONSOLE_PRINT_PPS:
-      code = GPS_STEP_PRINT_PPS;
-      break;
-    case GPS_CONSOLE_PRINT_TIME_RAIM:
-      code = GPS_STEP_PRINT_TIME_RAIM;
-      break;
     case GPS_CONSOLE_AVERAGE:
       code = GPS_STEP_AVERAGE;
       break;
-    case GPS_CONSOLE_CLEAR_AVERAGE:
-      code = GPS_STEP_AVERAGE_RESET;
+    case GPS_CONSOLE_MASTER_RESET:
+      code = GPS_SCRIPT_INIT_DEFAULTS;
       break;
     case GPS_CONSOLE_INIT:
       code = GPS_SCRIPT_INIT;
-      break;
-    case GPS_CONSOLE_MASTER_RESET:
-      code = GPS_SCRIPT_INIT_DEFAULTS;
       break;
     case GPS_CONSOLE_SELFTEST:
       code = GPS_SCRIPT_ENGINE_SELFTEST;
@@ -286,11 +218,82 @@ void gps_command_send(void) {
     case GPS_CONSOLE_QUIET_STATUS:
       code = GPS_SCRIPT_OUTPUTS_OFF;
       break;
-    case GPS_CONSOLE_PRINT_AVERAGE:
-      code = GPS_STEP_PRINT_AVERAGE;
+    case GPS_CONSOLE_PRINT_ID:
+      code = GPS_STEP_PRINT_ID;
+      break;
+    case GPS_CONSOLE_PRINT_PPS:
+      code = GPS_STEP_PRINT_PPS;
+      break;
+    case GPS_CONSOLE_PRINT_TIME_RAIM:
+      code = GPS_STEP_PRINT_TIME_RAIM;
+      break;
+    case GPS_CONSOLE_CLEAR_AVERAGE:
+      code = GPS_STEP_AVERAGE_RESET;
       break;
     case GPS_CONSOLE_PRINT_INSTRUMENT_STATE:
       code = GPS_STEP_PRINT_INSTRUMENT_STATE;
+      break;
+    case GPS_CONSOLE_PRINT_AVERAGE:
+      code = GPS_STEP_PRINT_AVERAGE;
+      break;
+    case GPS_CONSOLE_PRINT_BEST_COMBINATIONS:
+      code = GPS_STEP_PRINT_BEST_COMBINATIONS;
+      break;
+    case GPS_CONSOLE_PRINT_STATUS:
+      code = GPS_STEP_PRINT_STATUS;
+      break;
+    case GPS_CONSOLE_PRINT_VISIBILITY:
+      code = GPS_STEP_PRINT_VISIBILITY;
+      break;
+    case GPS_CONSOLE_PRINT_EXTENSION:
+      code = GPS_STEP_PRINT_EXTENSION;
+      break;
+    case GPS_CONSOLE_STATUS_INTERVAL:
+      /* Not a request: the status printout's interval. */
+      gps_status_print_interval = (uint8_t)gps_command.arguments[0];
+      send = false;
+      break;
+    case GPS_CONSOLE_STATUS_RATE:
+      code = GPS_REQUEST_POSITION_STATUS;
+      break;
+    case GPS_CONSOLE_DOP_RATE:
+      code = GPS_REQUEST_DOP_TABLE;
+      break;
+    case GPS_CONSOLE_VISIBILITY_RATE:
+      code = GPS_REQUEST_VISIBILITY;
+      break;
+    case GPS_CONSOLE_EXTENSION_RATE:
+      code = GPS_REQUEST_POSITION_EXTENSION;
+      break;
+    case GPS_CONSOLE_MASK_ANGLE:
+      code = GPS_REQUEST_MASK_ANGLE;
+      break;
+    case GPS_CONSOLE_MASK_ANGLE_QUERY:
+      code = GPS_REQUEST_MASK_ANGLE;
+      argument_mode = GPS_ARGUMENTS_QUERY;
+      break;
+    case GPS_CONSOLE_TIME:
+      code = GPS_REQUEST_TIME_OF_DAY;
+      break;
+    case GPS_CONSOLE_DATE:
+      code = GPS_REQUEST_DATE;
+      break;
+    case GPS_CONSOLE_HOLD_POSITION:
+      code = GPS_REQUEST_POSITION_HOLD_POSITION;
+      break;
+    case GPS_CONSOLE_HOLD_POSITION_QUERY:
+      code = GPS_REQUEST_POSITION_HOLD_POSITION;
+      argument_mode = GPS_ARGUMENTS_QUERY;
+      break;
+    case GPS_CONSOLE_POSITION_HOLD:
+      code = GPS_REQUEST_POSITION_HOLD;
+      break;
+    case GPS_CONSOLE_CABLE_DELAY:
+      code = GPS_REQUEST_CABLE_DELAY;
+      break;
+    case GPS_CONSOLE_CABLE_DELAY_QUERY:
+      code = GPS_REQUEST_CABLE_DELAY;
+      argument_mode = GPS_ARGUMENTS_QUERY;
       break;
     case GPS_CONSOLE_CHANGE:
       code = (int16_t)gps_command.request;
@@ -299,11 +302,18 @@ void gps_command_send(void) {
       code = (int16_t)gps_command.request;
       argument_mode = GPS_ARGUMENTS_QUERY;
       break;
+    case GPS_CONSOLE_NONE:
     default:
-      gps_command.code = GPS_CONSOLE_NONE;
-      return;
+      send = false;
+      break;
   }
-  gpsx_send(code, argument_mode, gps_command.arguments, GPS_ACK_COMMAND);
+  if (send) {
+    arguments[0] = gps_command.arguments[0];
+    arguments[1] = gps_command.arguments[1];
+    arguments[2] = gps_command.arguments[2];
+    arguments[3] = gps_command.arguments[3];
+    gpsx_send(code, argument_mode, arguments, GPS_ACK_COMMAND);
+  }
   gps_command.code = GPS_CONSOLE_NONE;
 }
 

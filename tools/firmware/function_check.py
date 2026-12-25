@@ -4066,6 +4066,9 @@ EFC_CALIBRATION_CASES_Z3815A = [
     for step in range(10)
     for point in (0, 9, 10)
 ] + [
+    # settling, its count below 0, which the image compares signed (0x52b22)
+    {0: 1, PRESETS: {"efc_calibration.step": 2, "efc_calibration.settle": 0x80, "gps.references[0].valid": 1}},
+] + [
     {0: 1, PRESETS: {"efc_calibration.step": 8, "scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe": a,
                      "scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe": b,
                      "scpi_value_DIAGnostic_ROSCillator_EFControl_DADC": dadc}}

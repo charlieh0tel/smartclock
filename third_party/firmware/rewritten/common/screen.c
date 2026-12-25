@@ -142,28 +142,36 @@ void format_si(double value, char resolution, uint8_t digits, char* unit,
  * minutes below 1000, else "1000+ hr". */
 void format_duration_short(uint32_t seconds, char* text) {
   static const uint32_t LONGEST = 1000 * 3600;
-  uint32_t large_unit;
-  uint32_t small_unit;
   char large_letter;
   char small_letter;
+  uint16_t large_unit;
+  uint16_t small_unit;
 
-  if (seconds >= LONGEST) {
-    libc_copy(text, "1000+ hr");
-    return;
-  }
-  if (seconds < CLOCK_SECONDS_PER_HOUR) {
-    large_letter = 'm';
-    small_letter = 's';
-    large_unit = CLOCK_SECONDS_PER_MINUTE;
-    small_unit = 1;
+  if (seconds < LONGEST) {
+    if (seconds < CLOCK_SECONDS_PER_HOUR) {
+      large_letter = 'm';
+      small_letter = 's';
+      large_unit = CLOCK_SECONDS_PER_MINUTE;
+      small_unit = 1;
+    } else {
+      large_letter = 'h';
+      small_letter = 'm';
+      large_unit = CLOCK_SECONDS_PER_HOUR;
+      small_unit = CLOCK_SECONDS_PER_MINUTE;
+    }
+    /* ldiv's quotient, its high long, and its remainder. */
+    union {
+      int64_t bits;
+      struct {
+        int32_t large;
+        int32_t left;
+      } parts;
+    } units = {.bits = ldiv(seconds, large_unit)};
+    sprintf(text, "%3d%c %02d%c", (uint16_t)units.parts.large, large_letter,
+            (uint16_t)units.parts.left / small_unit, small_letter);
   } else {
-    large_letter = 'h';
-    small_letter = 'm';
-    large_unit = CLOCK_SECONDS_PER_HOUR;
-    small_unit = CLOCK_SECONDS_PER_MINUTE;
+    libc_copy(text, "1000+ hr");
   }
-  sprintf(text, "%3d%c %02d%c", seconds / large_unit, large_letter,
-          seconds % large_unit / small_unit, small_letter);
 }
 
 /* A time of day as "%02d:%02d:%02d", a leap second's 60 allowed; else

@@ -433,7 +433,6 @@ CALLEE_EXCEPTIONS = [
                       'copies with memcpy, as C must to read a float\'s bits')
       for function in ('float_decimal_exponent_floor', 'float_decimal_exponent_rounded', 'lifetime_record_read')),
     # The image calls a routine for what the C does itself.
-    CalleeException(DOES, 'format_duration_short', 'ldiv', 'the image divides by ldiv, the C by / and %'),
     CalleeException(DOES, 'frexp', 'double_normalize', 'the C normalizes a denormal by libc_normalize, the image '
                     'by double_normalize'),
     # The image takes a routine's address as data.

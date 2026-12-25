@@ -5,27 +5,27 @@
 /* An angle in mas, a double, as its hemisphere, N or S for a latitude,
  * E or W, then degrees, minutes and seconds by format, which gives the
  * hemisphere and the three (format_dms_precise). */
-static void gps_format_dms(char* text, double mas, bool latitude,
+static void gps_format_dms(char* text, double* mas, bool latitude,
                            const char* format) {
+  char hemisphere;
   uint8_t degrees;
   uint8_t minutes;
   double seconds;
-  char hemisphere;
 
-  if (double_compare(0.0, mas) < 0) {
-    hemisphere = !latitude ? 'W' : 'S';
-    mas = -mas;
+  if (double_compare(0.0, *mas) >= 0) {
+    hemisphere = latitude ? 'N' : 'E';
   } else {
-    hemisphere = !latitude ? 'E' : 'N';
+    hemisphere = latitude ? 'S' : 'W';
+    *mas = -*mas;
   }
   degrees = double_to_unsigned(
-      double_divide_reversed_pointer((double)GPS_MAS_PER_DEGREE, &mas));
-  double_subtract_in_place(&mas,
+      double_divide_reversed_pointer((double)GPS_MAS_PER_DEGREE, mas));
+  double_subtract_in_place(mas,
                            integer_to_double(degrees * GPS_MAS_PER_DEGREE));
   minutes = double_to_unsigned(
-      double_divide_reversed_pointer((double)GPS_MAS_PER_MINUTE, &mas));
-  double_subtract_in_place(&mas,
+      double_divide_reversed_pointer((double)GPS_MAS_PER_MINUTE, mas));
+  double_subtract_in_place(mas,
                            integer_to_double(minutes * GPS_MAS_PER_MINUTE));
-  seconds = double_divide_reversed_pointer(GPS_MAS_PER_SECOND, &mas);
+  seconds = double_divide_reversed_pointer(GPS_MAS_PER_SECOND, mas);
   sprintf(text, format, hemisphere, degrees, minutes, seconds);
 }

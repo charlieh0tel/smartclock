@@ -10,15 +10,14 @@
  * writes the byte at output_latch's address, as the 58503A's does its
  * byte latch, where the boot code writes it as a word (0x5b4, 0x5ca) and
  * the Z3815A's primary does too. */
-static bool latch_output(void) {
+static void latch_output(void) {
   volatile uint8_t* const latch = (volatile uint8_t*)&output_latch;
 
   if (diag_tmode_state != 0) {
     *latch = diag_tmode_data;
-    return true;
+  } else {
+    *latch = selftest.latch;
   }
-  *latch = selftest.latch;
-  return false;
 }
 
 /* Asks hmon_task to write the lamps on its next pass (0x24f50). */
@@ -42,28 +41,21 @@ void lamps_write(bool blink) {
 }
 
 /* Sets the bits given in selftest.latch, or clears them, and writes it,
- * the 58503A's (0x13610).  Returns what the image leaves in D0: the
- * bits, or their complement when clearing, or diag_tmode_data in test
- * mode. */
-latch_bit latch_bits_set(latch_bit bits, char set) {
-  latch_bit result;
-
+ * the 58503A's (0x13610). */
+void latch_bits_set(latch_bit bits, char set) {
   if (set != 0) {
     selftest.latch |= bits;
-    result = bits;
   } else {
     selftest.latch &= ~bits;
-    result = ~bits;
   }
-  return latch_output() ? diag_tmode_data : result;
+  latch_output();
 }
 
 /* Clears the bits of clear in selftest.latch, then sets those of set,
- * and writes it, the 58503A's (0x13652).  Returns set, or
- * diag_tmode_data in test mode, as the image leaves D0. */
-uint8_t latch_bits_write(latch_bit set, latch_bit clear) {
+ * and writes it, the 58503A's (0x13652). */
+void latch_bits_write(latch_bit set, latch_bit clear) {
   selftest.latch = (selftest.latch & ~clear) | set;
-  return latch_output() ? diag_tmode_data : set;
+  latch_output();
 }
 
 /* Writes selftest.latch to the latch again; nothing calls it

@@ -207,7 +207,7 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
   if (tcode_query_allowed(source) != 0) {
     /* get_v's 1 and wait_v's 0s are as the image passes them. */
     psos_get_v(SCPI_SOURCE_PTIME_SENT_EVENT, 1, &events);
-    if (tcode_request(format) != 0) {
+    if (tcode_request(format, source) != 0) {
       psos_wait_v(SCPI_SOURCE_PTIME_SENT_EVENT, 0, 0, &events);
       code->length = 0;
       call->query = 0;

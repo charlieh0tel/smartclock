@@ -486,7 +486,8 @@ static bool gps_requests_selftest_failed(void) {
 uint8_t oncore_filter_six_channels_retest(int16_t index,
                                           oncore_encoder* encoder,
                                           int32_t* arguments) {
-  if (oncore_filter_six_channels() != 0 && gps_requests_selftest_failed()) {
+  if (oncore_filter_six_channels(index, encoder, arguments) != 0 &&
+      gps_requests_selftest_failed()) {
     return 1;
   }
   return 0;
@@ -497,7 +498,8 @@ uint8_t oncore_filter_six_channels_retest(int16_t index,
 uint8_t oncore_filter_eight_channels_retest(int16_t index,
                                             oncore_encoder* encoder,
                                             int32_t* arguments) {
-  if (oncore_filter_eight_channels() != 0 && gps_requests_selftest_failed()) {
+  if (oncore_filter_eight_channels(index, encoder, arguments) != 0 &&
+      gps_requests_selftest_failed()) {
     return 1;
   }
   return 0;

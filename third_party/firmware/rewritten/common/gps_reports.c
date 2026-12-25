@@ -47,7 +47,7 @@ void format_duration(double time, char* text) {
 }
 
 /* Copies "Enabled" for 1, "Disabled" for 0, else "?". */
-void enabled_string(uint8_t enabled, char* text) {
+void enabled_string(char enabled, char* text) {
   const char* name;
 
   switch (enabled) {

@@ -27,8 +27,9 @@ static const uint32_t TIMECODE_DELAY = 0x28f5;
 
 /* Asks for a time code of a format unless channel B is released for one
  * already: the format kept and the channel released, its result; 0 for
- * a request refused (0x13cf6). */
-char tcode_request(timecode_format format) {
+ * a request refused (0x13cf6).  sci_port, which the Z3815A 4010's chooses the
+ * port by, is not read. */
+char tcode_request(timecode_format format, char sci_port) {
   if (drtb_timecode_released() != 0) {
     return 0;
   }

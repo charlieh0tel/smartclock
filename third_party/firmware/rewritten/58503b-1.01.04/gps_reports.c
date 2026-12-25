@@ -28,12 +28,9 @@ static void gps_reports_log_drop(gps_command_log* log) {
 /* Logs a command gpsm_task sends, with the sent text's fifth and sixth
  * characters, and the local date and time gps_date_time_local gives;
  * the oldest entry goes once the log is full; 1 (0x53732). */
-uint32_t command_log_add(int32_t command_address, int32_t text_address) {
+uint32_t command_log_add(gps_running_command* command, char* text) {
   /* The sent text's characters the entry keeps. */
   static const uint8_t ARGUMENT_FIRST = 4;
-  const gps_running_command* command =
-      (const gps_running_command*)command_address;
-  const char* text = (const char*)text_address;
   gps_command_log_entry entry;
 
   entry.sender = command->request.sender;

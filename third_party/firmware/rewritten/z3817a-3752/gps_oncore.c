@@ -437,7 +437,8 @@ uint8_t* oncore_power_on_failure_message(uint8_t* cursor, uint8_t* record) {
 
 /* @@Fa's send filter (oncore_messages entry 0x35): while gps.engine's
  * eight channels are set, its bit 7, the 58503A's bit 5 (0x56f18). */
-uint8_t oncore_filter_eight_channels(void) {
+uint8_t oncore_filter_eight_channels(int16_t index, oncore_encoder* encoder,
+                                     int32_t* arguments) {
   return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0;
 }
 
@@ -598,7 +599,8 @@ uint8_t* oncore_position_status_8_message(uint8_t* cursor, uint8_t* record) {
 
 /* The six-channel messages' send filter, @@Ca's: 1 while the last status
  * message was @@Ba (0x56f08). */
-uint8_t oncore_filter_six_channels(void) {
+uint8_t oncore_filter_six_channels(int16_t index, oncore_encoder* encoder,
+                                   int32_t* arguments) {
   return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) == 0;
 }
 

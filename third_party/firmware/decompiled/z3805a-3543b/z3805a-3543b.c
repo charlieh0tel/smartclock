@@ -7203,8 +7203,8 @@ extern uint8_t scpi_echo_length; /* 00102a46 */
 extern char scpi_echo_text[255]; /* 00102a47 */
 extern int32_t scpi_last_input; /* 00102b46 */
 extern int16_t scpi_input_repeat; /* 00102b4a */
-extern uint8_t status_byte; /* 00102b4c */
-extern uint8_t service_request_enable; /* 00102b4d */
+extern char status_byte; /* 00102b4c */
+extern char service_request_enable; /* 00102b4d */
 extern char scpi_input_line[256]; /* 00102b4e */
 extern char * scpi_input_next; /* 00102c4e */
 extern char * scpi_input_end; /* 00102c52 */
@@ -7300,8 +7300,8 @@ extern uint8_t installer_scpi_echo_length; /* 0010abe6 */
 extern uint8_t installer_scpi_port_echo_length; /* 0010abe7 */
 extern int32_t installer_scpi_last_input; /* 0010abe8 */
 extern int16_t installer_scpi_input_repeat; /* 0010abec */
-extern uint8_t installer_status_byte; /* 0010abee */
-extern uint8_t installer_service_request_enable; /* 0010abef */
+extern char installer_status_byte; /* 0010abee */
+extern char installer_service_request_enable; /* 0010abef */
 extern char installer_scpi_input_line[256]; /* 0010abf0 */
 extern char * installer_scpi_input_next; /* 0010acf0 */
 extern char * installer_scpi_input_end; /* 0010acf4 */
@@ -9298,9 +9298,9 @@ void os_report_process_summary(printf_function *print);
 void os_report_exchanges(printf_function *print);
 void os_report_exchange_summary(printf_function *print);
 int32_t ready_queue_position(uint32_t *record);
-int32_t os_report_processes(printf_function *print);
+void os_report_processes(printf_function *print);
 void os_report_regions(printf_function *print);
-uint32_t exchange_id_valid(uint32_t param_1);
+uint32_t exchange_id_valid(psos_exchange *exchange);
 uint32_t task_id_valid(uint32_t id);
 void os_process_report(request_source source);
 void os_memory_report(request_source source);
@@ -9386,7 +9386,7 @@ uint32_t selftest_cpu_result(void);
 uint32_t selftest_ram_result(void);
 uint32_t selftest_eeprom_result(void);
 void selftest_print_failure(bool clear_eeprom);
-uint16_t shift_right_36(uint16_t *param_1);
+void shift_right_36(uint16_t *words);
 uint8_t qspi_hex_dac_test(void);
 uint8_t qspi_adc_test(void);
 uint8_t fpga_load_test(void);
@@ -9607,7 +9607,7 @@ void diag_efc_write(uint32_t param_1);
 void diag_hdac_write(uint32_t param_1,uint32_t param_2);
 void diag_hdac_all(uint32_t param_1,uint32_t param_2,uint32_t param_3,uint32_t param_4,
                   uint32_t param_5,uint32_t param_6);
-void diag_clk_synch(counter_sync_kind kind,int32_t count);
+void diag_clk_synch(uint32_t kind,int32_t count);
 void diag_sync_imm(void);
 void diag_loop_time(int32_t param_1);
 void diag_pll_rep(void);
@@ -9675,7 +9675,7 @@ void diag_dmes_scpi(uint32_t param_1);
 void diag_dmes_spoo(uint32_t param_1);
 void diag_dmes_curv(uint32_t param_1);
 void diag_dmes_all(uint32_t param_1);
-uint8_t diag_wr_eeprom(char *param_1,uint32_t param_2);
+uint32_t diag_wr_eeprom(char *address,uint32_t value);
 void diag_clear_nv(void);
 void diag_debug_psos(int32_t param_1);
 void diag_doven(int32_t param_1);
@@ -9953,7 +9953,7 @@ uint32_t long_identity(uint32_t param_1);
 void copy_longs_locked(uint32_t *source,uint32_t *destination,uint8_t count);
 float float_identity(float x);
 void robin_store(scpi_array_record *response,int16_t *points,int32_t count,data_format format,
-                request_source source);
+                uint8_t source);
 uint8_t scpi_input_source(scpi_port *input);
 int32_t scpi_query_failed(status_condition_code code,scpi_call *call);
 uint8_t rtcm_supported(void);
@@ -9976,7 +9976,7 @@ uint8_t status_byte_get(void);
 void status_update_rqs(void);
 uint32_t scpi_message_done(scpi_call *call,int32_t condition);
 uint32_t scpi_input_closed(scpi_call *call);
-void status_prompt_refresh(status_model *param_1,int32_t param_2);
+void status_prompt_refresh(status_model *status,int32_t error,uint32_t unused);
 void send_x_retry(uint32_t exchange,void *message,uint32_t ticks);
 void request_and_wait(uint32_t param_1,void *param_2);
 void pllc_request_a(void *param,uint8_t index,uint8_t setting,request_source source);
@@ -10562,7 +10562,7 @@ void leap_settings_clear(void);
 void leap_event_delete(void);
 void leap_event_create(void);
 void status_summary_update(void);
-uint8_t leds_update(void);
+void leds_update(void);
 void pll_stage_status(void);
 uint8_t gps_ack_received(void);
 uint8_t gpsx_send(int16_t code,gps_argument_mode argument_mode,int32_t *arguments,
@@ -10590,7 +10590,7 @@ void gps_print_best_combinations(void);
 void gps_print_extension(void);
 void gps_print_time_raim(void);
 void gps_print_pseudorange_corrections(void);
-void enabled_string(uint8_t enabled,char *text);
+void enabled_string(char enabled,char *text);
 void gps_print_instrument_state(void);
 void gps_print_average(void);
 void gps_print_visibility(void);
@@ -11067,7 +11067,7 @@ uint8_t installer_status_byte_get(void);
 void installer_status_update_rqs(void);
 uint32_t installer_scpi_message_done(scpi_call *call,int32_t condition);
 uint32_t installer_scpi_input_closed(scpi_call *call);
-void installer_status_prompt_refresh(status_model *status,int32_t error);
+void installer_status_prompt_refresh(status_model *status,int32_t error,uint32_t unused);
 void installer_send_x_retry(uint32_t exchange,void *message,uint32_t ticks);
 void installer_request_and_wait(uint32_t exchange,void *message);
 void installer_pllc_request_a(void *param,uint8_t index,uint8_t setting,request_source source);

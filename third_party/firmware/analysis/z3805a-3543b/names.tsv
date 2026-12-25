@@ -799,7 +799,7 @@
 0x1660a	function	os_report_process_summary	"%d Process(s) (%d avail); Total time: %-d ticks."	prints how many processes there are and the time they have used	void os_report_process_summary(printf_function *print)
 0x1665e	function	os_report_exchanges	"xid   XNAME  TYPE  ACC  maxQ  Qlen BLOCKED"	prints the kernel's exchanges, one line each	void os_report_exchanges(printf_function *print)
 0x166b0	function	os_report_exchange_summary	"%d Exchange(s) (%d avail).", "%d Msg buffer(s)"	prints how many exchanges and message buffers there are and are free	void os_report_exchange_summary(printf_function *print)
-0x1675a	function	os_report_processes	"pid   PNAME  STAT/M PRI GID POS  TIX MEMORY STK CP"	prints the kernel's processes, one line each	int os_report_processes(printf_function *print)
+0x1675a	function	os_report_processes	"pid   PNAME  STAT/M PRI GID POS  TIX MEMORY STK CP"	prints the kernel's processes, one line each	void os_report_processes(printf_function *print)
 0x16828	function	os_report_regions	"Region strt       end  min     max    pend   USED"	prints the kernel's memory regions and their use	void os_report_regions(printf_function *print)
 0x16828	local	count	read	each region's segments over the tasks' lists, by a segment's +0x10 & 3 less 1 (0x16892, 0x168a0), the first cnt; with available and used one array, which the decompiler otherwise reads past	int[2] @ -0x4a
 0x16828	local	available	read	each region's free bytes, the sum of its free list's +0xc (0x168c6), AVAIL	int[2] @ -0x42
@@ -863,7 +863,7 @@
 0x47f14	function	format_dms	"%c%4d:%02d:%06.3f", degrees, minutes and seconds	formats an angle as degrees, minutes and seconds to milliseconds	void format_dms(int32_t mas, bool longitude, char *text)
 0x47f14	local	seconds	read	mas_to_dms's seconds	double @ -0xc
 0x47fb6	function	format_dms_precise	"%c%4d:%02d:%06.7f"	formats an angle as degrees, minutes and seconds to 0.1 microseconds	void format_dms_precise(char *text, double mas, bool latitude)
-0x48964	function	enabled_string	"Enabled", "Disabled"	"Enabled" or "Disabled" for a flag	void enabled_string(uint8_t enabled, char *text)
+0x48964	function	enabled_string	"Enabled", "Disabled"	"Enabled" or "Disabled" for a flag	void enabled_string(char enabled, char *text)
 0x29b0e	function	scpi_prompt	"scpi > ", "E%+04d> "	makes the SCPI prompt, with the latest error when there is one
 0x31ba2	function	log_first_satellite	log_write("First satellite tracked at %04d%02d%02d.%02d:%02d:%02d")	logs the time the first satellite was tracked	void log_first_satellite(undefined4 param_1,undefined4 param_2)
 0x3305e	function	log_clear	"Log cleared"	clears the event log
@@ -1179,7 +1179,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x44e8e	function	fine_sync_adjust	context	for a TI beyond 1e-7 requests a sync of one to three steps of 100 ns, and returns the steps, 4 for beyond 3e-7; fine stores it as pll.fine_index
 0x46290	function	clock_set_from_reference	context	takes the seconds from an FPGA count and the uptime, clamped to 0 to 59, adds them to the clock's time and sets it
 0x4173e	function	aging_fit_collect	context	if the curv task has signaled 0x100, copies its fit's results into pll; efc_history_update calls it first
-0x464de	function	leds_update	context	writes the status flags to the latch at 0x300000, which the self-test walks a bit through: the front-panel lamps	uint8_t leds_update(void)	convention=c; confidence=read
+0x464de	function	leds_update	context	writes the status flags to the latch at 0x300000, which the self-test walks a bit through: the front-panel lamps	void leds_update(void)	convention=c; confidence=read
 0x470aa	function	gps_command_send	context	maps the pending GPS command code at 0x10256c to an Oncore command and sends it
 0x433b6	function	pll_scpi_complete	context	once the reply flag is set: clears it, reports failure, finishes the SCPI command and signals its task; otherwise counts	void pll_scpi_complete(int32_t *unexpected, bool success)
 0x433fc	function	gps_diag_complete	context	once the reply flag is set: clears it and signals the waiting task; otherwise counts
@@ -1391,7 +1391,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x285d4	function	error_queue_push	context	adds an error to the SCPI error queue ring; -350, Queue overflow, when it is full	int16_t error_queue_push(status_error_queue *error_queue, int code, uint32_t value)
 0x288ee	function	error_message_lookup	context	an error code's message, from the table at 0x28910; the code a word (0x288f6)	char *error_message_lookup(int code)
 0x2f626	function	status_hardware_condition	structures.md's status registers	the :STATus:OPERation:HARDware condition, register 6, which status_summary folds	undefined2 status_hardware_condition(void)
-0x29e3c	function	status_prompt_refresh	context	prompts again when the status object that changed is the main one; a method of the status output object	void status_prompt_refresh(status_model *param_1,undefined4 param_2)
+0x29e3c	function	status_prompt_refresh	context	prompts again when the status object that changed is the main one; a method of the status output object	void status_prompt_refresh(status_model *status, int32_t error, uint32_t unused)
 0x3137a	function	log_page_checksum	context	an event log page's checksum: the sum of its 0x3c bytes and its complement	uint16_t log_page_checksum(log_page *page)
 0x313a4	function	log_page_write	context	writes an event log page to EEPROM at 0x400d40 if it has changed, its count incremented and checksummed	uint8_t log_page_write(uint8_t page, log_page *source)
 0x31bf6	function	log_flush	context	writes the current event log page	uint32_t log_flush(void)
@@ -1456,7 +1456,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x164f2	function	timer_ticks_until	context	the ticks until a task's delay expires: the sum of the delta list's ticks up to it	int timer_ticks_until(void *task)
 0x16540	function	task_table_build	context	snapshots the kernel's tasks and their states into task_table for the reports
 0x16730	function	ready_queue_position	context	a task's place in the ready queue; -1 if it is not there	int32_t ready_queue_position(uint32_t *record)
-0x169fa	function	exchange_id_valid	context	1 if an exchange ID is one, by the swapped address its record holds; called by nothing
+0x169fa	function	exchange_id_valid	context	1 if an exchange ID is one, by the swapped address its record holds; called by nothing	uint32_t exchange_id_valid(psos_exchange *exchange)
 0x16a20	function	task_id_valid	context	1 if a task ID is one, by the complemented address its record holds; called by nothing	uint32_t task_id_valid(uint32_t id)
 0x16eb6	function	tick_account	read	counts a tick by D6: below 1 at +0x9a of the kernel's data area (through 0x51226), at 1 at +0x9e, above 1 to the running task through task_count_tick, which follows it		convention=register; confidence=read; in=D6 short mode; family=psos
 0x16ee6	function	task_count_tick	context	counts a tick to the running task, at +0xae of its record; called by nothing
@@ -1476,7 +1476,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x1895e	function	qspi_efc_test	context	writes 0x5555 and 0xaaaa to QSPI device 7, the EFC DAC, and reads each back
 0x1895e	local	buffers	read	the transfer it hands qspi_transfer: the word written and the word read back	qspi_buffers @ -0xc
 0x189f2	function	qspi_tests_run	context	runs the ADC, hex DAC, FPGA and EFC tests with interrupts held off, a failure bit for each
-0x1876c	function	shift_right_36	context	shifts three 12-bit words right one bit as a 36-bit number
+0x1876c	function	shift_right_36	context	shifts three 12-bit words right one bit as a 36-bit number	void shift_right_36(uint16_t *words)
 0x18c48	function	ram_pattern_test_locked	context	ram_pattern_test with interrupts held off, unless the self-test is aborted
 0x18c8e	function	selftest_qspi_run	context	clears the QSPI failure bits and runs the tests
 0x18c9c	function	selftest_qspi_with_lamp	context	the QSPI tests, lighting OP7 on a failure; selftest_print_failure's check "QSPI" in its table at 0x186b0	uint32_t selftest_qspi_with_lamp(void)
@@ -1586,7 +1586,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x29766	function	arena_set	context	sets an arena's next free byte	void arena_set(void *next, scpi_arena *arena)
 0x29770	function	arena_init	context	makes an arena of a buffer of so many bytes	void arena_init(void *buffer, uint32_t size, scpi_arena **arena)
 0x29a24	function	copy_longs_locked	context	copies so many longs with interrupts held off	void copy_longs_locked(uint32_t *source, uint32_t *destination, uint8_t count)
-0x29a68	function	robin_store	context	stores the ROBin queries' timestamp pair at 0x102a26 or 0x102a36	void robin_store(scpi_array_record *response, short *points, long count, data_format format, request_source source)
+0x29a68	function	robin_store	context	stores the ROBin queries' timestamp pair at 0x102a26 or 0x102a36	void robin_store(scpi_array_record *response, short *points, long count, data_format format, uint8_t source)
 0x29b08	function	rtcm_supported	context	0: RTCM corrections are not supported	undefined1 rtcm_supported(void)
 0x29b96	function	scpi_console_read	context	reads up to so many characters from the console, marking the input ended at its end	int32_t scpi_console_read(scpi_port *port, uint8_t *buffer, int32_t length)
 0x29cc6	function	scpi_input_ended	context	marks the SCPI input ended
@@ -1865,7 +1865,7 @@ installer::0x10746a	function	installer_scpi_console_port	context	the installer's
 installer::0x107656	function	installer_status_update_rqs	context	the installer's status_update_rqs	void installer_status_update_rqs(void)
 installer::0x1076ec	function	installer_scpi_message_done	context	the installer's scpi_message_done	uint32_t installer_scpi_message_done(scpi_call *call, int32_t condition)
 installer::0x1076f0	function	installer_scpi_input_closed	context	the installer's scpi_input_closed	uint32_t installer_scpi_input_closed(scpi_call *call)
-installer::0x1076f4	function	installer_status_prompt_refresh	context	the installer's status_prompt_refresh	void installer_status_prompt_refresh(status_model *status, int32_t error)
+installer::0x1076f4	function	installer_status_prompt_refresh	context	the installer's status_prompt_refresh	void installer_status_prompt_refresh(status_model *status, int32_t error, uint32_t unused)
 installer::0x107886	function	installer_scpi_task_create	context	the installer's scpi_task_create, which installer_scpi_task_start hands installer_spoo_run	uint32_t installer_scpi_task_create(uint32_t priority)
 installer::0x107902	function	installer_scpi_task	context	the installer's SCPI task, which installer_scpi_task_create starts
 installer::0x107a00	function	installer_status_init	context	the installer's status_init: builds installer_status_object, sets two registers up, sets installer_status_ready	uint32_t installer_status_init(void)
@@ -1915,8 +1915,8 @@ installer::0x10aaa6	function	installer_vsprintf	libc.md	the installer's vsprintf
 0x102a47	label	scpi_echo_text	structures.md	the response characters scpi_console_putc writes, at scpi_echo_length, which wraps at 256 unchecked	char[255]
 0x102b46	label	scpi_last_input	structures.md	console_port_read's last result, a character or 0x101 for an end of line or an error; returned once more after scpi_input_ended	int32_t
 0x102b4a	label	scpi_input_repeat	structures.md	scpi_input_ended sets it; console_port_read then returns scpi_last_input again and clears it	int16_t
-0x102b4c	label	status_byte	structures.md	the Status Byte: status_byte_set_bits and _clear_bits change it, status_update_rqs keeps RQS, 0x40, as its bits under service_request_enable	uint8_t
-0x102b4d	label	service_request_enable	structures.md	status_sre_set sets it	uint8_t
+0x102b4c	label	status_byte	structures.md	the Status Byte: status_byte_set_bits and _clear_bits change it, status_update_rqs keeps RQS, 0x40, as its bits under service_request_enable	char
+0x102b4d	label	service_request_enable	structures.md	status_sre_set sets it	char
 0x102b4e	label	scpi_input_line	structures.md	console_port_read reads a line of up to 255 characters into it	char[256]
 0x102c4e	label	scpi_input_next	structures.md	console_port_read's next character in scpi_input_line	char *
 0x102c52	label	scpi_input_end	structures.md	the end of the line read; console_port_read prompts and reads another once scpi_input_next passes it	char *
@@ -1970,8 +1970,8 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 0x10ab84	label	installer_psos_config	structures.md	installer_psos_config_init copies it from 0x1084da	psos_configuration
 0x10abe8	label	installer_scpi_last_input	structures.md	as scpi_last_input	int32_t
 0x10abec	label	installer_scpi_input_repeat	structures.md	as scpi_input_repeat	int16_t
-0x10abee	label	installer_status_byte	structures.md	as status_byte	uint8_t
-0x10abef	label	installer_service_request_enable	structures.md	as service_request_enable	uint8_t
+0x10abee	label	installer_status_byte	structures.md	as status_byte	char
+0x10abef	label	installer_service_request_enable	structures.md	as service_request_enable	char
 0x10abf0	label	installer_scpi_input_line	structures.md	as scpi_input_line	char[256]
 0x10acf0	label	installer_scpi_input_next	structures.md	as scpi_input_next	char *
 0x10acf4	label	installer_scpi_input_end	structures.md	as scpi_input_end	char *
@@ -2089,7 +2089,8 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 # types, as rewritten/console.c defines them, and the cells and text of
 # kernel words; console.md
 0x1afd6	function	diag_adc_read	context	an ADC channel's raw byte; the number's low bit is the channel's bit 2, its others the channel's low bits	uint32_t diag_adc_read(uint8_t number)
-0x1b2d8	function	diag_clk_synch	context	a counter step or sync, through sync_request	void diag_clk_synch(counter_sync_kind kind, int32_t count)
+0x1b2d8	function	diag_clk_synch	context	a counter step or sync, through sync_request	void diag_clk_synch(uint32_t kind, int32_t count)
+0x1be84	function	diag_wr_eeprom	context	a raw one-byte EEPROM write, through eeprom_write_byte, its result a long	uint32_t diag_wr_eeprom(char *address, uint32_t value)
 0x1b4a0	function	diag_set_time	context	sets the clock's date and time, printing set_timedate's error	void diag_set_time(uint32_t year, uint32_t month, uint32_t day, uint32_t hour, uint32_t minute, uint32_t second)
 0x1b540	function	diag_abr_stat	structures.md	the word abr_stat: its argument to gps_command's argument and gps command 7 to gps_command (0x1b540 to 0x1b548), which gps_command_send stores in gps_status_print_interval: 1 prints a gs: line on every @@Ba, 0 stops it
 0x1b64a	function	diag_gps_php	gps.md	the word gps_php: its four longs to gps_command's arguments and gps command 5 to gps_command (0x1b64a to 0x1b666), the position hold position's

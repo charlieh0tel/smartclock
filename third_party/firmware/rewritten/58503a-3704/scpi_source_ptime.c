@@ -124,8 +124,10 @@ uint8_t tcode_query_allowed(request_source source) {
  * Settings conflict (0x2de84; 097-59551-02, 5-93). */
 int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
                                       scpi_call* call) {
-  if (tcode_query_allowed(scpi_input_source(call->input)) != 0 &&
-      scpi_tcode_send(nv_settings.tcode_format, response, call)) {
+  const uint8_t source = scpi_input_source(call->input);
+
+  if (tcode_query_allowed(source) != 0 &&
+      scpi_tcode_send(nv_settings.tcode_format, source, response, call)) {
     return 0;
   }
   return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);

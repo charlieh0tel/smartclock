@@ -178,7 +178,7 @@ void diag_dmes_all(uint32_t on) {
 }
 
 /* The word wr_eeprom: writes an EEPROM byte; whether it reads back. */
-uint8_t diag_wr_eeprom(char* address, uint32_t value) {
+uint32_t diag_wr_eeprom(char* address, uint32_t value) {
   return eeprom_write_byte(address, value);
 }
 
@@ -190,8 +190,8 @@ void diag_debug_psos(int32_t on) { psos_debug_output(on != 0); }
 
 /* The words clk_synch and sync_imm: a counter step or sync (diag_clk_synch,
  * diag_sync_imm). */
-void diag_clk_synch(counter_sync_kind kind, int32_t count) {
-  sync_request(kind, count);
+void diag_clk_synch(uint32_t kind, int32_t count) {
+  sync_request((counter_sync_kind)kind, count);
 }
 
 void diag_sync_imm(void) { sync_request(COUNTER_SYNC_FULL, 1); }

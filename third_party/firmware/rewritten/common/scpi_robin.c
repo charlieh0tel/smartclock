@@ -381,7 +381,7 @@ int32_t scpi_query_ROBin_POINts(void* parameters, void* response,
 /* Makes a :ROBin query's response of its points, by its format, in the
  * source's record of that kind. */
 void robin_store(scpi_array_record* record, int16_t* points, int32_t count,
-                 data_format format, request_source source) {
+                 data_format format, uint8_t source) {
   switch (format) {
     case FORMAT_INTEGER: {
       scpi_block* block = &robin_blocks[source];

@@ -58,8 +58,7 @@ scpi_port* installer_port_object(char port) {
 /* Sets RQS in a status byte while another bit of it is enabled, else
  * clears it; whatever the port, the installer drives no alarm
  * (installer::0x1075bc). */
-void installer_port_update_rqs(uint8_t* status_byte, uint8_t enable,
-                               char port) {
+void installer_port_update_rqs(char* status_byte, char enable, char port) {
   if ((*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) != 0) {
     *status_byte |= STATUS_BYTE_REQUEST_SERVICE;
   } else {
@@ -149,6 +148,7 @@ void installer_scpi_prompt(int32_t error) {
 
 /* Prompts again, whichever status model changed (installer::0x1074ca).
  * The Z3815A 4010's. */
-void installer_status_prompt_refresh(status_model* status, int32_t error) {
+void installer_status_prompt_refresh(status_model* status, int32_t error,
+                                     uint32_t unused) {
   installer_scpi_prompt(error);
 }

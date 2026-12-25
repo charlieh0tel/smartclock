@@ -323,7 +323,7 @@ static gps_fixed_sentence gps_periodic_query(void) {
  * GPS_PERIODIC_QUERIES in a row, else int,GSV00, and int,anc00 once it
  * has sent GPS_PERIODIC_SENDS; 0 (0x57cd8).  Its caller pushes two zeros
  * it does not read (0x5d114). */
-uint32_t gps_periodic_send(void) {
+uint32_t gps_periodic_send(void* unused, void* unused_2) {
   static const uint8_t GPS_PERIODIC_QUERIES = 4;
   static const uint16_t GPS_PERIODIC_SENDS = 59;
   const bool query = gps_periodic.query_code != GPS_REQUEST_NONE;

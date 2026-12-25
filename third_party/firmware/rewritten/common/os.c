@@ -507,13 +507,13 @@ void task_count_tick(void) { os_kernel_data()->running->ticks++; }
 
 /* Whether an id is an exchange's: within the data area, compared signed,
  * and its record's check its words swapped. */
-uint32_t exchange_id_valid(uint32_t id) {
-  if ((int32_t)id >= (int32_t)os_configuration->data_area &&
-      (int32_t)id <= (int32_t)os_configuration->data_end) {
-    uint32_t check = ((psos_exchange*)id)->id_check;
+uint32_t exchange_id_valid(psos_exchange* exchange) {
+  if ((int32_t)exchange >= (int32_t)os_configuration->data_area &&
+      (int32_t)exchange <= (int32_t)os_configuration->data_end) {
+    uint32_t check = exchange->id_check;
 
     check = check << 16 | check >> 16;
-    if (check == id) {
+    if (check == (uint32_t)exchange) {
       return 1;
     }
   }
@@ -822,9 +822,8 @@ void os_report_process(void* record, char* status, int32_t position,
 }
 
 /* Prints the process report: the running task, then the others ready,
- * paused and blocked, each group after a blank line; D0 as the loop's
- * last test leaves it, 1. */
-int32_t os_report_processes(printf_function* print) {
+ * paused and blocked, each group after a blank line. */
+void os_report_processes(printf_function* print) {
   psos_task* running = task_table[0].task;
   int32_t state = PSOS_TABLE_READY;
 
@@ -851,7 +850,6 @@ int32_t os_report_processes(printf_function* print) {
       print("%s", "\r\n");
     }
   }
-  return state - PSOS_TABLE_BLOCKED;
 }
 
 /* Prints an exchange's line of the exchange report: its id, name,

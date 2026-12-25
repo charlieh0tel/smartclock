@@ -87,7 +87,8 @@ void scpi_console_putc(scpi_port* port, int32_t character) {
 
 /* Prompts again when the status model that changed is the main one
  * (0x28d00). */
-void status_prompt_refresh(status_model* status, int32_t error) {
+void status_prompt_refresh(status_model* status, int32_t error,
+                           uint32_t unused) {
   if (status == status_object) {
     scpi_prompt(error);
   }

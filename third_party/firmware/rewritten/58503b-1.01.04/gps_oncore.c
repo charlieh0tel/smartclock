@@ -333,7 +333,8 @@ uint8_t oncore_filter_ut_plus(void) {
 
 /* @@Fa's send filter: 1 once @@Ea has come, as the 58503A's
  * (0x58306). */
-uint8_t oncore_filter_eight_channels(void) {
+uint8_t oncore_filter_eight_channels(int16_t index, oncore_encoder* encoder,
+                                     int32_t* arguments) {
   return (gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) != 0;
 }
 
@@ -344,7 +345,8 @@ uint8_t oncore_filter_ignored_satellites(void) {
 
 /* @@Ca's send filter: 1 until @@Ea has come, as the 58503A's
  * (0x582f6). */
-uint8_t oncore_filter_six_channels(void) {
+uint8_t oncore_filter_six_channels(int16_t index, oncore_encoder* encoder,
+                                   int32_t* arguments) {
   return (gps.engine_high & GPS_ENGINE_EIGHT_CHANNELS) == 0;
 }
 
@@ -774,7 +776,7 @@ static const uint16_t GPS_ONCORE_SELFTEST_FAILURES = 0x3fff;
 uint8_t oncore_filter_six_channels_retest(int16_t index,
                                           oncore_encoder* encoder,
                                           int32_t* arguments) {
-  if (oncore_filter_six_channels() != 0 &&
+  if (oncore_filter_six_channels(index, encoder, arguments) != 0 &&
       (gps.self_test & GPS_ONCORE_SELFTEST_FAILURES) != 0) {
     return 1;
   }
@@ -786,7 +788,7 @@ uint8_t oncore_filter_six_channels_retest(int16_t index,
 uint8_t oncore_filter_eight_channels_retest(int16_t index,
                                             oncore_encoder* encoder,
                                             int32_t* arguments) {
-  if (oncore_filter_eight_channels() != 0 &&
+  if (oncore_filter_eight_channels(index, encoder, arguments) != 0 &&
       (gps.self_test & GPS_ONCORE_SELFTEST_FAILURES) != 0) {
     return 1;
   }

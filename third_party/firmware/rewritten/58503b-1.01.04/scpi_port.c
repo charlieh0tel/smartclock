@@ -121,7 +121,8 @@ void scpi_console_putc(scpi_port* port, int32_t character) {
 /* Prompts again when the status model that changed is the SCPI port's,
  * sci_scpi_status_model, where the Z3805A's compares status_object
  * (0x389dc). */
-void status_prompt_refresh(status_model* status, int32_t error) {
+void status_prompt_refresh(status_model* status, int32_t error,
+                           uint32_t unused) {
   if (status == sci_scpi_status_model) {
     scpi_prompt(error);
   }
@@ -158,7 +159,7 @@ void port_status_report(char port, int16_t code) {
  * status_request_service and led_alarm and driven out by
  * alarm_outputs_set (0x38b1a).  The 58503A 3704's, whose port is DUART
  * channel B's. */
-void port_update_rqs(uint8_t* status_byte, uint8_t enable, char port) {
+void port_update_rqs(char* status_byte, char enable, char port) {
   const bool request =
       (*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) != 0;
 

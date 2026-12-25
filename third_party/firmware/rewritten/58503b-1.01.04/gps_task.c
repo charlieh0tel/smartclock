@@ -249,7 +249,7 @@ static void gps_task_send(gps_running_command* command, uint32_t* sent_time,
     gps_counts.commands_sent++;
     gps_message_to_text(gps_command_message, (uint8_t)length,
                         gps_last_program_message);
-    command_log_add((int32_t)command, (int32_t)gps_last_program_message);
+    command_log_add(command, gps_last_program_message);
     kind = oncore_message_entry_at(code)->match_kind;
     if (kind == ONCORE_MATCH_ANY ||
         (kind == ONCORE_MATCH_UTC_OFFSET &&

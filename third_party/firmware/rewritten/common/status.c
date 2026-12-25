@@ -225,7 +225,7 @@ int16_t error_queue_push(status_error_queue* queue, int32_t code,
   if (condition != 0) {
     status_apply_condition(status, condition, 0);
   }
-  status_prompt_refresh(status, error);
+  status_prompt_refresh(status, error, status->field_0e);
   return full;
 }
 
@@ -245,7 +245,7 @@ void error_queue_pop(status_error_queue* queue, int32_t* code,
   *code = queue->entries[queue->tail].code;
   *value = queue->entries[queue->tail].value;
   if (queue->head == queue->tail) {
-    status_prompt_refresh(queue->status, 0);
+    status_prompt_refresh(queue->status, 0, queue->status->field_0e);
   }
 }
 

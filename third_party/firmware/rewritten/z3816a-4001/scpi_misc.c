@@ -19,13 +19,15 @@ int32_t scpi_query_RTCM(void* parameters, void* response, scpi_call* call) {
   /* The bit of rtcm_supported's result that says RTCM is. */
   static const uint8_t RTCM_SUPPORTED = 0x02;
 
-  if (tcode_query_allowed(scpi_input_source(call->input)) == 0) {
+  const uint8_t source = scpi_input_source(call->input);
+
+  if (tcode_query_allowed(source) == 0) {
     return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
   }
   if ((rtcm_supported() & RTCM_SUPPORTED) == 0) {
     return scpi_query_failed(STATUS_NO_CONDITION, call);
   }
-  if (!scpi_tcode_send(TIMECODE_T2_TEST, response, call)) {
+  if (!scpi_tcode_send(TIMECODE_T2_TEST, source, response, call)) {
     return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
   }
   return 0;

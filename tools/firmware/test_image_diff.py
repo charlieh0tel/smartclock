@@ -5,11 +5,12 @@ named address.
     python3 tools/firmware/test_image_diff.py
 """
 
+import pathlib
 import unittest
 
-from image_diff import ROOT, label_sizes, type_size
+from image_diff import label_sizes, type_size
 
-BASE = ROOT / 'third_party/firmware/analysis/z3805a-3543b'
+BASE = pathlib.Path(__file__).resolve().parents[2] / 'third_party/firmware/analysis/z3805a-3543b'
 
 
 class TypeSizeTest(unittest.TestCase):

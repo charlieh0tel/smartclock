@@ -635,7 +635,7 @@ static const selftest_check selftest_checks[] = {
     {selftest_internal_reference_with_lamp, "INT_REF"},
     {selftest_gps_with_lamp, "GPS"},
     {selftest_power_with_lamp, "POWER"},
-    {NULL, NULL},
+    {NULL, ""},
 };
 
 /* The power-up self-test: runs each check, printing the name and code

@@ -53,8 +53,7 @@ static void startup_gpt_init(void) {
   gpt.pactl = PACTL_INPUT_CAPTURE_4;
   gpt.tctl2 = TCTL2_CAPTURES_1_2_RISING;
   gpt.tmsk = TMSK_PRESCALER;
-  (void)gpt.tflg;
-  gpt.tflg = 0;
+  gpt.tflg &= 0;
 }
 
 /* periodic_interrupt_enable's and its installer copy's body: sets the

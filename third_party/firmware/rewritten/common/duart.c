@@ -9,8 +9,9 @@
 static uint8_t duart_input_debounced(uint8_t bit) {
   static const int32_t AGREEING_READS = 10;
   uint8_t level = duart.ip_opcr & bit;
+  int32_t agreeing = 0;
 
-  for (int32_t agreeing = 0; agreeing < AGREEING_READS;) {
+  while (agreeing < AGREEING_READS) {
     const uint8_t read = duart.ip_opcr & bit;
 
     if (read == level) {
@@ -20,7 +21,10 @@ static uint8_t duart_input_debounced(uint8_t bit) {
       level = read;
     }
   }
-  return level != 0;
+  if (level != 0) {
+    level = 1;
+  }
+  return level;
 }
 
 /* The input port's bit 0, debounced; nothing calls it (the Z3815A

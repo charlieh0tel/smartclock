@@ -87,13 +87,13 @@ uint8_t clock_keeps_utc(void) {
 uint32_t uptime_elapsed(uint32_t* start, bool restart, int32_t* elapsed) {
   const uint32_t uptime = get_uptime();
 
-  if (uptime < *start) {
-    *start = restart ? uptime : 0;
-    *elapsed = 0;
-    return 0;
+  if (uptime >= *start) {
+    *elapsed = uptime - *start;
+    return 1;
   }
-  *elapsed = uptime - *start;
-  return 1;
+  *start = restart ? uptime : 0;
+  *elapsed = 0;
+  return 0;
 }
 
 /* Whether both of two marks lie more than limit behind now: 1 when they
@@ -106,5 +106,8 @@ uint32_t uptime_interval_passed(uint32_t* first, uint32_t now, uint32_t* second,
     *first = 0;
     return 1;
   }
-  return now - *first > limit && now - *second > limit;
+  if (now - *first > limit && now - *second > limit) {
+    return 1;
+  }
+  return 0;
 }

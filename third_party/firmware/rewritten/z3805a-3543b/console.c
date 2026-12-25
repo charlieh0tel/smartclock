@@ -255,11 +255,12 @@ void diag_force_1pps(int32_t force) {
     case -1:
       reference_valid_override_request = GPS_REFERENCE_OVERRIDE_INVALID;
       break;
-    case 1:
-      reference_valid_override_request = GPS_REFERENCE_OVERRIDE_VALID;
-      break;
+    case 0:
     default:
       reference_valid_override_request = GPS_REFERENCE_OVERRIDE_NONE;
+      break;
+    case 1:
+      reference_valid_override_request = GPS_REFERENCE_OVERRIDE_VALID;
       break;
   }
 }
@@ -402,34 +403,6 @@ void print_leap_check_state(void) {
   printf("%s\r\n", text);
 }
 
-/* The loop's stage, named, by the jump table at 0x1bb08. */
-static const char* console_stage_name(pll_stage stage) {
-  switch (stage) {
-    case PLL_STAGE_INVALID:
-      return "invalid";
-    case PLL_STAGE_POWERUP:
-      return "powerup";
-    case PLL_STAGE_POWERUP_RECOVERY:
-      return "powerup recovery";
-    case PLL_STAGE_HOLDOVER:
-      return "holdover";
-    case PLL_STAGE_HOLDOVER_RECOVERY:
-      return "holdover recovery";
-    case PLL_STAGE_STARTUP_PLL:
-      return "startup pll";
-    case PLL_STAGE_NORMAL_PLL:
-      return "normal pll";
-    case PLL_STAGE_DIAG:
-      return "diag";
-    case PLL_STAGE_IDLE:
-      return "idle";
-    case PLL_STAGE_FATAL_ERROR:
-      return "fatal error";
-    default:
-      return "unknown";
-  }
-}
-
 /* Appends powerup's sub-state, named, by the jump table at 0x1bb52. */
 static void console_append_powerup_state(char* state) {
   switch (pll.powerup_state) {
@@ -520,25 +493,46 @@ static void console_append_diag_state(char* state) {
 /* The word pr_pll: the loop's stage and sub-state, then the GPS init and
  * leap check sequences' states (0x1bac8). */
 void diag_pr_pll(void) {
-  /* -0x50(A6). */
+  /* -0x50(A6), the original's 80 bytes, so #define. */
   char state[CONSOLE_STATE_SIZE];
-  char* to = state;
-  const char* from = console_stage_name(pll.stage);
 
   console_write("PLL state: ");
-  while ((*to++ = *from++) != '\0') {
-  }
   switch (pll.stage) {
+    case PLL_STAGE_INVALID:
+      libc_copy(state, "invalid");
+      break;
     case PLL_STAGE_POWERUP:
+      libc_copy(state, "powerup");
       console_append_powerup_state(state);
       break;
+    case PLL_STAGE_POWERUP_RECOVERY:
+      libc_copy(state, "powerup recovery");
+      break;
+    case PLL_STAGE_HOLDOVER:
+      libc_copy(state, "holdover");
+      break;
     case PLL_STAGE_HOLDOVER_RECOVERY:
+      libc_copy(state, "holdover recovery");
       console_append_recovery_state(state);
       break;
+    case PLL_STAGE_STARTUP_PLL:
+      libc_copy(state, "startup pll");
+      break;
+    case PLL_STAGE_NORMAL_PLL:
+      libc_copy(state, "normal pll");
+      break;
     case PLL_STAGE_DIAG:
+      libc_copy(state, "diag");
       console_append_diag_state(state);
       break;
+    case PLL_STAGE_IDLE:
+      libc_copy(state, "idle");
+      break;
+    case PLL_STAGE_FATAL_ERROR:
+      libc_copy(state, "fatal error");
+      break;
     default:
+      libc_copy(state, "unknown");
       break;
   }
   printf("%s\r\n", state);

@@ -5,19 +5,18 @@
  * comments' addresses are the Z3805A 1.01.03's, but where they name another
  * image. Each keeps its generated prototype. */
 
-/* A date's month and day, its low word, month << 8 | day. */
-static uint16_t calendar_month_day(uint8_t month, uint8_t day) {
-  return month << CLOCK_FIELD_BITS | day;
-}
-
-/* Whether a date is the first day of a quarter, January, April, July or
- * October 1. */
-static bool calendar_starts_quarter(uint16_t month_day) {
-  return month_day == calendar_month_day(1, 1) ||
-         month_day == calendar_month_day(CLOCK_APRIL, 1) ||
-         month_day == calendar_month_day(CLOCK_JULY, 1) ||
-         month_day == calendar_month_day(CLOCK_OCTOBER, 1);
-}
+/* The quarters' first and last days, a date's month and day, its low word,
+ * month << 8 | day. */
+enum {
+  CALENDAR_JANUARY_1 = 1 << 8 | 1,
+  CALENDAR_MARCH_31 = 3 << 8 | 31,
+  CALENDAR_APRIL_1 = 4 << 8 | 1,
+  CALENDAR_JUNE_30 = 6 << 8 | 30,
+  CALENDAR_JULY_1 = 7 << 8 | 1,
+  CALENDAR_SEPTEMBER_30 = 9 << 8 | 30,
+  CALENDAR_OCTOBER_1 = 10 << 8 | 1,
+  CALENDAR_DECEMBER_31 = 12 << 8 | 31,
+};
 
 /* nv_settings.time_zone, hours and minutes, as a change to a date and time,
  * and whether it is negative: div's quotient and remainder of its minutes,
@@ -112,18 +111,44 @@ void gps_seconds_to_date_time(uint32_t seconds, uint32_t* date,
 /* Whether a date is the first or the last day of a quarter: a leap
  * second's day or the day after it (0x11690). */
 uint8_t date_at_quarter_edge(uint32_t date) {
-  uint16_t month_day = date;
+  const uint32_t month_day = (uint16_t)date;
+  uint8_t at_edge;
 
-  return calendar_starts_quarter(month_day) ||
-         month_day == calendar_month_day(CLOCK_MARCH, 31) ||
-         month_day == calendar_month_day(CLOCK_JUNE, 30) ||
-         month_day == calendar_month_day(CLOCK_SEPTEMBER, 30) ||
-         month_day == calendar_month_day(CLOCK_DECEMBER, 31);
+  switch (month_day) {
+    case CALENDAR_JANUARY_1:
+    case CALENDAR_MARCH_31:
+    case CALENDAR_APRIL_1:
+    case CALENDAR_JUNE_30:
+    case CALENDAR_JULY_1:
+    case CALENDAR_SEPTEMBER_30:
+    case CALENDAR_OCTOBER_1:
+    case CALENDAR_DECEMBER_31:
+      at_edge = 1;
+      break;
+    default:
+      at_edge = 0;
+      break;
+  }
+  return at_edge;
 }
 
 /* Whether a date is the first day of a quarter (0x1170a). */
 uint8_t date_starts_quarter(uint32_t date) {
-  return calendar_starts_quarter(date);
+  const uint32_t month_day = (uint16_t)date;
+  uint8_t starts;
+
+  switch (month_day) {
+    case CALENDAR_JANUARY_1:
+    case CALENDAR_APRIL_1:
+    case CALENDAR_JULY_1:
+    case CALENDAR_OCTOBER_1:
+      starts = 1;
+      break;
+    default:
+      starts = 0;
+      break;
+  }
+  return starts;
 }
 
 /* Applies nv_settings.time_zone to a UTC date and time (0x11846). */

@@ -13,6 +13,9 @@ static const uint32_t CONSOLE_HALT_PRIORITY = 26;
 
 static const uint32_t CONSOLE_SCPI_CREATOR_PRIORITY = 25;
 
+/* dmes' flags, one for each task whose debug messages it lets out. */
+static const int8_t CONSOLE_DMES_FLAGS = sizeof dmes / sizeof dmes[0];
+
 /* A state's or a name's text, the original's 80 bytes: an array size, so
  * #define. */
 #define CONSOLE_STATE_SIZE 80

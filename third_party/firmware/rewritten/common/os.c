@@ -471,8 +471,11 @@ int32_t exception_hook_set_task(void* hook) {
 /* Sets the shared exception hook; OS_SWITCH_ON when one was set
  * before, else 0.  Nothing calls it. */
 int32_t exception_hook_set(void* hook) {
-  int32_t was_set = exception_hook != NULL ? OS_SWITCH_ON : 0;
+  int32_t was_set = 0;
 
+  if (exception_hook != NULL) {
+    was_set = OS_SWITCH_ON;
+  }
   exception_hook = hook;
   return was_set;
 }
@@ -968,7 +971,8 @@ uint8_t task_set_priority(uint32_t task, uint8_t priority) {
   uint8_t old;
 
   psos_priority(task, 0, &old);
-  psos_priority(task, priority - old, &old);
+  const int16_t change = priority - old;
+  psos_priority(task, change, &old);
   return old;
 }
 

@@ -60,17 +60,19 @@ void lifetime_update(int32_t date) {
 /* Reads the time offset and TC from the calibration block, or zeros;
  * true when its checksum holds (0x2fb14). */
 bool calibration_block_read(void) {
-  bool valid = record_checksum(&eeprom_calibration_block,
-                               sizeof eeprom_calibration_block) ==
-               eeprom_calibration_block.checksum;
+  bool valid;
 
-  if (valid) {
+  if (record_checksum(&eeprom_calibration_block,
+                      sizeof eeprom_calibration_block) ==
+      eeprom_calibration_block.checksum) {
     scpi_value_DIAGnostic_TOFFset = eeprom_calibration_block.time_offset;
     scpi_value_DIAGnostic_ROSCillator_TCOefficient =
         eeprom_calibration_block.tc_coefficient;
+    valid = true;
   } else {
     scpi_value_DIAGnostic_TOFFset = 0.0f;
     scpi_value_DIAGnostic_ROSCillator_TCOefficient = 0.0f;
+    valid = false;
   }
   return valid;
 }
@@ -169,28 +171,34 @@ void idn_model_default(void) { strncpy(idn_model, "Z3801A", sizeof idn_model); }
 /* Reads the model, serial and suffix from the identification record, or
  * their defaults; true when its checksum holds (0x31c60). */
 uint8_t identification_record_read(void) {
+  uint8_t valid;
+
   if (record_checksum(&eeprom_identification_record,
-                      sizeof eeprom_identification_record) !=
+                      sizeof eeprom_identification_record) ==
       eeprom_identification_record.checksum) {
+    if (strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
+                sizeof eeprom_identification_record.tag) != 0) {
+      idn_model_default();
+    } else {
+      strncpy(idn_model, eeprom_identification_record.model, sizeof idn_model);
+    }
+    strncpy(idn_serial, eeprom_identification_record.serial, sizeof idn_serial);
+    idn_suffix = eeprom_identification_record.suffix;
+    valid = 1;
+  } else {
     idn_model_default();
     strncpy(idn_serial, "0", sizeof idn_serial);
     idn_suffix = RECORDS_DEFAULT_SUFFIX;
-    return 0;
+    valid = 0;
   }
-  if (strncmp(eeprom_identification_record.tag, (char*)RECORDS_TAG,
-              sizeof eeprom_identification_record.tag) == 0) {
-    strncpy(idn_model, eeprom_identification_record.model, sizeof idn_model);
-  } else {
-    idn_model_default();
-  }
-  strncpy(idn_serial, eeprom_identification_record.serial, sizeof idn_serial);
-  idn_suffix = eeprom_identification_record.suffix;
-  return 1;
+  return valid;
 }
 
 /* Writes the model, serial and suffix to the identification record when
  * they differ from it; 1 when it holds them (0x31d04). */
 bool identification_record_write(void) {
+  identification_record record;
+
   if (strncmp(eeprom_identification_record.model, idn_model,
               sizeof idn_model) == 0 &&
       strncmp(eeprom_identification_record.serial, idn_serial,
@@ -200,8 +208,6 @@ bool identification_record_write(void) {
       eeprom_identification_record.suffix == idn_suffix) {
     return true;
   }
-
-  identification_record record;
   memset(&record, RECORDS_ERASED, sizeof record);
   strncpy(record.model, idn_model, sizeof record.model);
   strncpy(record.serial, idn_serial, sizeof record.serial);

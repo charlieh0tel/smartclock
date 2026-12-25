@@ -139,10 +139,10 @@ typedef struct duart_loopback_channel {
  * string's end turns the transmit interrupt off. */
 static void duart_test_transmit(volatile duart_channel* channel,
                                 uint8_t interrupt) {
-  if (*loopback_send_next == 0) {
+  if (*loopback_send_next != 0) {
+    channel->rb_tb = *loopback_send_next++;
+  } else {
     duart_shadow.imr &= ~interrupt;
     duart.isr_imr = duart_shadow.imr;
-  } else {
-    channel->rb_tb = *loopback_send_next++;
   }
 }

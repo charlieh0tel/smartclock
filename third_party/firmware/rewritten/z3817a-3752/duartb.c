@@ -125,24 +125,26 @@ uint8_t duartb_receive_interrupt(void) {
  * duartb.held is set it leaves the transmit interrupt off.  Nothing calls
  * it (0x2dfb6). */
 uint8_t drtb_send_message(char* text, int16_t count) {
+  uint8_t refused = 0;
   uint16_t sr;
 
-  if (psos_my_pid() != duartb_task) {
-    return 1;
+  if (psos_my_pid() == duartb_task) {
+    psos_get_v(SIG_SOQ, 0, 0);
+    duartb.transmit_next = text;
+    duartb.transmit_count = count;
+    sr = set_interrupt_mask(CPU_IPL_6);
+    if (!duartb.held) {
+      duart_shadow.imr |= IMR_TXRDYB;
+      duart.isr_imr = duart_shadow.imr;
+    }
+    set_interrupt_mask(sr);
+    if ((uint8_t)psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
+      fatal_error("wait_v SIG_SOQ error in drtb_send_message");
+    }
+  } else {
+    refused = 1;
   }
-  psos_get_v(SIG_SOQ, 0, 0);
-  duartb.transmit_next = text;
-  duartb.transmit_count = count;
-  sr = set_interrupt_mask(CPU_IPL_6);
-  if (!duartb.held) {
-    duart_shadow.imr |= IMR_TXRDYB;
-    duart.isr_imr = duart_shadow.imr;
-  }
-  set_interrupt_mask(sr);
-  if ((uint8_t)psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
-    fatal_error("wait_v SIG_SOQ error in drtb_send_message");
-  }
-  return 0;
+  return refused;
 }
 
 /* Whether DUART channel B's ring holds a character (0x2e04e). */

@@ -29,8 +29,7 @@ static void startup_gpt_init_both_pwm_ports(uint8_t directions,
   gpt.pactl = PACTL_INPUT_CAPTURE_4;
   gpt.tctl2 = TCTL2_CAPTURES_1_2_RISING;
   gpt.tmsk = TMSK_PRESCALER;
-  (void)gpt.tflg;
-  gpt.tflg = 0;
+  gpt.tflg &= 0;
 }
 
 /* gpt_init's body: some of port GP outputs, the 58503A's. */

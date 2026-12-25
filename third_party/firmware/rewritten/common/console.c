@@ -172,7 +172,7 @@ void diag_dmes_curv(uint32_t on) { dmes[DMES_CURV] = on; }
 /* The word dmes_all: every task's debug messages on or off, the nine
  * flags of dmes. */
 void diag_dmes_all(uint32_t on) {
-  for (uint8_t i = 0; i < sizeof dmes / sizeof dmes[0]; i++) {
+  for (int8_t i = 0; i < CONSOLE_DMES_FLAGS; i++) {
     dmes[i] = on;
   }
 }
@@ -445,42 +445,39 @@ void diag_fp_u(void) {
 
 /* Appends fine's state, named, to a PLL state. */
 void print_fine_state(pll_fine_state fine_state, char* state) {
-  char* name;
-
   switch (fine_state) {
     case PLL_FINE_START:
-      name = ": fine start";
+      strcat(state, ": fine start");
       break;
     case PLL_FINE_SYNC_MEASURE:
-      name = ": fine sync meas";
+      strcat(state, ": fine sync meas");
       break;
     case PLL_FINE_SYNC_1:
-      name = ": fine sync 1";
+      strcat(state, ": fine sync 1");
       break;
     case PLL_FINE_SYNC_2:
-      name = ": fine sync 2";
+      strcat(state, ": fine sync 2");
       break;
     case PLL_FINE_MEASURE_1:
-      name = ": fine meas 1";
+      strcat(state, ": fine meas 1");
       break;
     case PLL_FINE_MEASURE_DELAY:
-      name = ": fine meas delay";
+      strcat(state, ": fine meas delay");
       break;
     case PLL_FINE_MEASURE_2:
-      name = ": fine meas 2";
+      strcat(state, ": fine meas 2");
       break;
     case PLL_FINE_SLEW:
-      name = ": fine slew";
+      strcat(state, ": fine slew");
       break;
     case PLL_FINE_SLEW_MEASURE:
-      name = ": fine slew meas";
+      strcat(state, ": fine slew meas");
       break;
     case PLL_FINE_FINE_SLEW:
-      name = ": fine fine slew";
+      strcat(state, ": fine fine slew");
       break;
     default:
-      name = ": fine unknown";
+      strcat(state, ": fine unknown");
       break;
   }
-  strcat(state, name);
 }

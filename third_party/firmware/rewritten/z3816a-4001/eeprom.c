@@ -9,14 +9,15 @@
  * raising STATUS_EEPROM_WRITE_FAILURE on a failure (0x408fe). */
 bool eeprom_write_byte(char* address, char value) {
   volatile char* cell = address;
+  bool written = false;
+  int32_t tries = EEPROM_TRIES;
 
   if (eeprom_lock() != 0) {
     status_happening(STATUS_EEPROM_WRITE_FAILURE);
     return false;
   }
   records_set_writing(true);
-  bool written = false;
-  for (int32_t tries = EEPROM_TRIES; !written && tries > 0; tries--) {
+  for (; !written && tries > 0; tries--) {
     *cell = value;
     for (int16_t polls = EEPROM_POLLS; *cell != value && polls > 0; polls--) {
     }

@@ -149,7 +149,8 @@ uint32_t log_init(void) {
   if (log_entries > LOG_ENTRIES_REPORTED) {
     status_happening(STATUS_LOG_ALMOST_FULL_SET);
   }
-  return mutex_unlock(&log_mutex);
+  status = mutex_unlock(&log_mutex);
+  return status;
 }
 
 /* Adds an entry, its format, arguments, date and time, and log_lap, at
@@ -302,8 +303,14 @@ int32_t log_event(log_event_code code) {
 /* 1 when a reset-cause record's checksum holds (0x4779e). */
 uint8_t reset_record_valid(uint8_t index) {
   reset_record* record = &eeprom_reset_records[index];
+  uint8_t valid;
 
-  return reset_record_checksum(record) == record->checksum;
+  if (reset_record_checksum(record) == record->checksum) {
+    valid = 1;
+  } else {
+    valid = 0;
+  }
+  return valid;
 }
 
 /* Clears the reset-cause log, zeroing each valid record's checksum, and

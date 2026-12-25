@@ -1154,7 +1154,7 @@ typedef enum __attribute__((packed)) gps_request_code {
     GPS_STEP_PPS_CHECK=83,
     GPS_STEP_RAIM_ARGUMENTS=84,
     GPS_STEP_STATUS_MONITOR=87,
-    GPS_STEP_MONITOR_5FC=88,
+    GPS_STEP_POLL_MONITOR=88,
     GPS_STEP_LINK_RESET=89,
     GPS_SCRIPT_INIT_DEFAULTS=91,
     GPS_SCRIPT_INIT=92,
@@ -1740,7 +1740,7 @@ struct gps_state {
     uint32_t status_last_time;
     uint8_t status_repeat_count;
     uint8_t status_monitor_timed_out;
-    uint8_t status_monitor_failed;
+    uint8_t poll_monitor_enabled;
     enum gps_poll_monitor_state poll_monitor_state;
     struct gps_script_step **poll_monitor_query;
     uint32_t poll_monitor_time;

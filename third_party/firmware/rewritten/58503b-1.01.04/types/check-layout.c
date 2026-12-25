@@ -544,7 +544,7 @@ CHECK_FIELD(gps_state, field_5f2, 0x1017d2 - 0x1011e0);
 CHECK_FIELD(gps_state, status_last_time, 0x1017d6 - 0x1011e0);
 CHECK_FIELD(gps_state, status_repeat_count, 0x1017da - 0x1011e0);
 CHECK_FIELD(gps_state, status_monitor_timed_out, 0x1017db - 0x1011e0);
-CHECK_FIELD(gps_state, status_monitor_failed, 0x1017dc - 0x1011e0);
+CHECK_FIELD(gps_state, poll_monitor_enabled, 0x1017dc - 0x1011e0);
 CHECK_FIELD(gps_state, poll_monitor_state, 0x1017dd - 0x1011e0);
 CHECK_FIELD(gps_state, poll_monitor_query, 0x1017de - 0x1011e0);
 CHECK_FIELD(gps_state, poll_monitor_time, 0x1017e2 - 0x1011e0);

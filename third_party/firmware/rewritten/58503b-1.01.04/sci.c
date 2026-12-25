@@ -198,7 +198,10 @@ uint8_t sci_getc(void) {
 /* 1 unless an XOFF received holds the SCI's transmission, else 0;
  * nothing calls it (0x2e958). */
 int32_t sci_transmit_allowed(void) {
-  return (sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0;
+  if ((sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Writes length bytes of a buffer to the SCI's device, minor 1, which

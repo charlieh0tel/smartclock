@@ -50,7 +50,9 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
     default:
       break;
   }
-  return psos_send_x(gpsx_exchange, &request) == 0;
+  const uint8_t error = psos_send_x(gpsx_exchange, &request);
+
+  return error == PSOS_ERROR_NONE ? 1 : 0;
 }
 
 /* A descriptor's encoder, the image's routine, called with the image's
@@ -145,7 +147,10 @@ int16_t gps_request_build(gps_request_code_word code,
 
 /* 1 if the ring holds no request (0x4d7aa). */
 bool request_ring_empty(void) {
-  return gps_requests.read == gps_requests.write;
+  if (gps_requests.read == gps_requests.write) {
+    return true;
+  }
+  return false;
 }
 
 /* Takes back the newest request; 0 if the ring is empty (0x4d75e). */
@@ -216,13 +221,15 @@ uint8_t gps_request_admitted(gps_request_sender sender,
 bool request_ring_newest_replaceable(void) {
   gps_request_entry newest;
 
-  if (request_ring_unput(&newest) == 0) {
-    return 0;
+  if (request_ring_unput(&newest) != 0) {
+    request_ring_put(&newest);
+    if ((newest.sender == GPS_SENDER_COMMAND_MONITOR ||
+         newest.sender == GPS_SENDER_STATUS_MONITOR) &&
+        newest.sent == 0) {
+      return 1;
+    }
   }
-  request_ring_put(&newest);
-  return (newest.sender == GPS_SENDER_COMMAND_MONITOR ||
-          newest.sender == GPS_SENDER_STATUS_MONITOR) &&
-         newest.sent == 0;
+  return 0;
 }
 
 /* A request code's class, by its range and, for a sentence or an Oncore
@@ -247,25 +254,31 @@ gps_code_class gps_request_class(gps_request_code_word code,
   return kind;
 }
 
-/* The ring's entry after one, back to the first after the last. */
-static gps_request_entry* gps_requests_after(gps_request_entry* entry) {
+/* Whether a place is past the ring's last entry. */
+static bool gps_requests_past_last(const gps_request_entry* entry) {
   static const uint32_t COUNT =
       sizeof gps_requests.entries / sizeof gps_requests.entries[0];
-  gps_request_entry* next = entry + 1;
 
-  if (next >= gps_requests.entries + COUNT) {
-    next = gps_requests.entries;
+  return entry >= gps_requests.entries + COUNT;
+}
+
+/* Steps a place in the ring to the next entry, back to the first after
+ * the last. */
+static void gps_requests_step(gps_request_entry** entry) {
+  if (gps_requests_past_last(++*entry)) {
+    *entry = gps_requests.entries;
   }
-  return next;
 }
 
 /* The oldest waiting request with the code; NULL with none (0x4d868). */
 gps_request_entry* request_ring_find(gps_request_code_word code) {
-  for (gps_request_entry* entry = gps_requests.read;
-       entry != gps_requests.write; entry = gps_requests_after(entry)) {
+  gps_request_entry* entry = gps_requests.read;
+
+  while (entry != gps_requests.write) {
     if (entry->code == code) {
       return entry;
     }
+    gps_requests_step(&entry);
   }
   return NULL;
 }
@@ -277,19 +290,24 @@ bool request_ring_contains(gps_process_state state, gps_request_sender sender,
   if (state != GPS_PROCESS_TASK_IDLE && sender == running_sender) {
     return true;
   }
-  for (gps_request_entry* entry = gps_requests.read;
-       entry != gps_requests.write; entry = gps_requests_after(entry)) {
+  gps_request_entry* entry = gps_requests.read;
+
+  while (entry != gps_requests.write) {
     if (entry->sender == sender) {
       return true;
     }
+    gps_requests_step(&entry);
   }
   return false;
 }
 
 /* Adds a request as the newest; 0 if the ring is full (0x4d6ca). */
 bool request_ring_put(gps_request_entry* entry) {
-  gps_request_entry* next = gps_requests_after(gps_requests.write);
+  gps_request_entry* next = gps_requests.write + 1;
 
+  if (gps_requests_past_last(next)) {
+    next = gps_requests.entries;
+  }
   if (next == gps_requests.read) {
     return 0;
   }
@@ -304,13 +322,21 @@ bool request_ring_get(gps_request_entry* entry) {
     return 0;
   }
   *entry = *gps_requests.read;
-  gps_requests.read = gps_requests_after(gps_requests.read);
+  gps_requests_step(&gps_requests.read);
   return 1;
 }
 
 /* 1 if the ring has no room for another (0x4d7c0). */
 bool request_ring_full(void) {
-  return gps_requests_after(gps_requests.write) == gps_requests.read;
+  gps_request_entry* next = gps_requests.write + 1;
+
+  if (gps_requests_past_last(next)) {
+    next = gps_requests.entries;
+  }
+  if (next == gps_requests.read) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Queues a request the task has received: a link reset aborts the
@@ -432,7 +458,10 @@ int32_t gps_count_response(gps_request_result kind,
   } else {
     gps_counts.sent_errors++;
   }
-  return error == 0;
+  if (error == 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Empties the ring of waiting requests (0x4d6ba). */
@@ -567,11 +596,14 @@ void gps_channel_count_from_model(void) {
  * TRAIM; 0 for any other or before the ID, supported
  * left as it was (0x52824). */
 bool gps_message_supported(int16_t code, uint8_t* supported) {
-  if ((code != GPS_SCRIPT_TRAIM && code != GPS_REQUEST_TRAIM &&
-       code != GPS_REQUEST_TRAIM_8) ||
-      gps.receiver_id_received == 0) {
-    return 0;
+  if ((code == GPS_SCRIPT_TRAIM || code == GPS_REQUEST_TRAIM ||
+       code == GPS_REQUEST_TRAIM_8) &&
+      gps.receiver_id_received != 0) {
+    *supported = (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 ||
+                         (gps.engine_high & GPS_ENGINE_TRAIM) != 0
+                     ? 1
+                     : 0;
+    return 1;
   }
-  *supported = (gps.engine_high & (GPS_ENGINE_UT_PLUS | GPS_ENGINE_TRAIM)) != 0;
-  return 1;
+  return 0;
 }

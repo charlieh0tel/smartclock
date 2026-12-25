@@ -226,7 +226,10 @@ uint32_t sci_port_write_counted(void* buffer, uint16_t length) {
 /* 1 unless an XOFF received holds the SCI's transmission, else 0;
  * nothing calls it (0x2f410). */
 int32_t sci_transmit_allowed(void) {
-  return (sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0;
+  if ((sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Starts a block out of the SCI by interrupt without waiting, if an

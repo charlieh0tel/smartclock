@@ -174,11 +174,12 @@ oncore_message_entry* oncore_message_entry_at(int16_t index) {
  * in ROM among them. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  const int32_t delay =
-      long_array_get(arguments, index) + pps_cable_delay_offset;
+  int32_t delay = long_array_get(arguments, index);
 
+  delay += pps_cable_delay_offset;
   long_array_set(delay, arguments, index + 1);
-  return long_array_get_long(arguments, index + 1, out);
+  out = long_array_get_long(arguments, index + 1, out);
+  return out;
 }
 
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count
@@ -379,9 +380,9 @@ uint8_t* long_array_get_three_bytes(int32_t* arguments, uint8_t index,
                                     uint8_t* out) {
   const uint32_t value = (uint32_t)long_array_get(arguments, index);
 
-  *out++ = (uint8_t)(value >> 16);
-  *out++ = (uint8_t)(value >> CPU_BYTE_BITS);
-  *out++ = (uint8_t)value;
+  *out++ = value >> 16 & 0xff;
+  *out++ = value >> CPU_BYTE_BITS & 0xff;
+  *out++ = value & 0xff;
   return out;
 }
 
@@ -391,8 +392,8 @@ uint8_t* long_array_get_three_bytes(int32_t* arguments, uint8_t index,
 uint8_t* oncore_raw_id_encode(int32_t* arguments, uint8_t index, uint8_t* out) {
   const uint16_t id = (uint16_t)((uint32_t)long_array_get(arguments, 0) >> 16);
 
-  *out++ = (uint8_t)(id >> CPU_BYTE_BITS);
-  *out++ = (uint8_t)id;
+  *out++ = id >> CPU_BYTE_BITS & 0xff;
+  *out++ = id & 0xff;
   return out;
 }
 
@@ -571,12 +572,11 @@ uint8_t* oncore_selftest_message(uint8_t* cursor, uint16_t* record) {
 /* Decodes @@Bo, the UTC offset status, into its record, gps.utc_offset,
  * and keeps whether it is nonzero (0x54e98). */
 uint8_t* oncore_utc_offset_message(uint8_t* cursor, int8_t* record) {
-  uint8_t* next = byte_copy_optional(cursor, (uint8_t*)record);
-
+  cursor = byte_copy_optional(cursor, (uint8_t*)record);
   if (record != NULL) {
-    gps.utc_offset_received = *record != 0;
+    gps.utc_offset_received = *record != 0 ? 1 : 0;
   }
-  return next;
+  return cursor;
 }
 
 /* Decodes @@Sz, the power-on failure: its record set (0x55e76). */
@@ -784,10 +784,11 @@ static void gps_oncore_restart(uint8_t c) {
  * 3704's counts it here (0x50286). */
 bool gps_response_lookup(char first, char second, int16_t* length,
                          gps_request_code_word* index) {
-  static const int16_t COUNT =
-      sizeof oncore_messages / sizeof oncore_messages[0];
+  static const int16_t LAST =
+      sizeof oncore_messages / sizeof oncore_messages[0] - 1;
+  int16_t i = 0;
 
-  for (int16_t i = 0; i < COUNT; i++) {
+  while (i <= LAST) {
     const oncore_message_entry* entry = oncore_message_entry_at(i);
 
     /* An empty entry's id is null, so that this reads ROM 0 and 1, as
@@ -797,6 +798,7 @@ bool gps_response_lookup(char first, char second, int16_t* length,
       *length = entry->length;
       return 1;
     }
+    i++;
   }
   return 0;
 }

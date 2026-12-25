@@ -72,11 +72,12 @@ bool nmea_field_equal(uint8_t* a, uint16_t a_length, uint8_t* b,
  * (0x56034).  It writes into the arguments it is given. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  const int32_t delay =
-      long_array_get(arguments, index) + pps_cable_delay_offset;
+  int32_t delay = long_array_get(arguments, index);
 
+  delay += pps_cable_delay_offset;
   long_array_set(delay, arguments, index + 1);
-  return long_array_get_long(arguments, index + 1, out);
+  out = long_array_get_long(arguments, index + 1, out);
+  return out;
 }
 
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count

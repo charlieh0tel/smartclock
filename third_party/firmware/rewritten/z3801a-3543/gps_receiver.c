@@ -54,8 +54,8 @@ bool satellite_used_for_position(uint8_t satellite) {
 
 /* Sets every channel to code search (0x4f14a). */
 void channels_reset(void) {
-  for (uint8_t channel = 0; channel < GPS_RECEIVER_CHANNELS; channel++) {
-    gps.status.channels[channel].mode = ONCORE_CODE_SEARCH;
+  for (uint8_t channel = 1; channel <= GPS_RECEIVER_CHANNELS; channel++) {
+    gps.status.channels[channel - 1].mode = ONCORE_CODE_SEARCH;
   }
 }
 
@@ -433,11 +433,12 @@ void command_monitor(void) {
  * come (0x4f24c). */
 bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
                        uint8_t* pseudolite_set) {
-  uint32_t used = 0;
-  uint8_t pseudolites_used = 0;
-
   if (gps.status_received != GPS_STATUS_ABSENT) {
-    for (uint8_t channel = 1; channel <= GPS_RECEIVER_CHANNELS; channel++) {
+    uint8_t channel = 1;
+    uint32_t used = 0;
+    uint8_t pseudolites_used = 0;
+
+    for (; channel <= GPS_RECEIVER_CHANNELS; channel++) {
       const uint8_t satellite = channel_position_satellite(channel);
 
       if (satellite == 0) {
@@ -469,31 +470,35 @@ bool visible_satellites(uint8_t* count, uint32_t* set) {
   static const uint8_t MOST_VISIBLE =
       sizeof gps.visibility.satellites / sizeof gps.visibility.satellites[0];
 
-  if (gps.visibility_received == 0) {
-    return false;
-  }
-  uint32_t visible = 0;
-  uint8_t listed =
-      gps.visibility.count > MOST_VISIBLE ? MOST_VISIBLE : gps.visibility.count;
+  if (gps.visibility_received != 0) {
+    uint8_t index = 0;
+    uint32_t visible = 0;
+    uint8_t listed = gps.visibility.count < MOST_VISIBLE ? gps.visibility.count
+                                                         : MOST_VISIBLE;
 
-  for (uint8_t index = 0; index < listed; index++) {
-    uint8_t satellite = gps.visibility.satellites[index].satellite;
+    for (; index < listed; index++) {
+      uint8_t satellite = gps.visibility.satellites[index].satellite;
 
-    if (satellite_id_valid(SATELLITE_GPS, satellite)) {
-      satellite_add_to_set(SATELLITE_GPS, satellite, &visible);
+      if (satellite_id_valid(SATELLITE_GPS, satellite)) {
+        satellite_add_to_set(SATELLITE_GPS, satellite, &visible);
+      }
     }
+    *count = count_bits(visible);
+    if (set != NULL) {
+      *set = visible;
+    }
+    return true;
   }
-  *count = count_bits(visible);
-  if (set != NULL) {
-    *set = visible;
-  }
-  return true;
+  return false;
 }
 
 /* Whether the position may be set: neither held nor being surveyed
  * (0x4f358). */
 bool position_settable(void) {
-  return gps.position_hold == 0 && gps.surveying == 0;
+  if (gps.position_hold == 0 && gps.surveying == 0) {
+    return true;
+  }
+  return false;
 }
 
 /* @@Ba's latitude, longitude and height above mean sea level, once it

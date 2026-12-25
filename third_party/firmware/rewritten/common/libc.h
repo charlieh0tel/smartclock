@@ -205,14 +205,13 @@ static uint32_t libc_length(const char* text) {
   return length;
 }
 
-/* ldiv's quotient, its result's high long, leaving the remainder, its
- * low long, in *numerator. */
-static int32_t libc_divide(int32_t* numerator, int32_t denominator) {
-  int64_t result = ldiv(*numerator, denominator);
-
-  *numerator = (int32_t)result;
-  return result >> CPU_LONG_BITS;
+/* The quotient of ldiv's result, its high long. */
+static int32_t libc_quotient(int64_t division) {
+  return division >> CPU_LONG_BITS;
 }
+
+/* The remainder of ldiv's result, its low long. */
+static int32_t libc_remainder(int64_t division) { return (int32_t)division; }
 
 /* Copies a text with its NUL, as the image does in line. */
 static void libc_copy(char* destination, const char* text) {

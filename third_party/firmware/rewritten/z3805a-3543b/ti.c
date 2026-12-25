@@ -351,7 +351,8 @@ void counter_read(interval_reading_fields* reading,
       reading->tag = READING_TAG;
       reading->valid = 1;
     } else {
-      reading->errors |= COUNTER_GATE_FAILURE | COUNTER_MEASUREMENT_ABORTED;
+      reading->errors |= COUNTER_GATE_FAILURE;
+      reading->errors |= COUNTER_MEASUREMENT_ABORTED;
     }
   }
   if (reading->errors == 0) {

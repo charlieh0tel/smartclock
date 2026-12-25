@@ -70,14 +70,14 @@ void efc_calibration_fit_linear(void) {
       double_subtract_reversed(double_multiply_pointer(STEPS, &sum_squares),
                                double_multiply_pointers(&sum_efc, &sum_efc));
 
-  if (scpi_output_double_zero(spread)) {
+  if (!scpi_output_double_zero(spread)) {
+    scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe =
+        double_to_float(double_divide_pointer(
+            double_subtract_reversed(
+                double_multiply_pointer(STEPS, &sum_products),
+                double_multiply_pointers(&sum_offsets, &sum_efc)),
+            &spread));
+  } else {
     scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe = 0.0f;
-    return;
   }
-  double covariance = double_subtract_reversed(
-      double_multiply_pointer(STEPS, &sum_products),
-      double_multiply_pointers(&sum_offsets, &sum_efc));
-
-  scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe =
-      double_to_float(double_divide_pointer(covariance, &spread));
 }

@@ -196,7 +196,7 @@ static const int16_t SCPI_DIGITS_LAST = 16;
  * first's index. */
 static int32_t scpi_engine_unsigned_to_digits(uint32_t value, char* digits,
                                               int16_t* start) {
-  for (int16_t index = SCPI_DIGITS_LAST; index > 0; index--) {
+  for (int16_t index = SCPI_DIGITS_LAST; index >= 1; index--) {
     digits[index] = value % SCPI_NUMBER_BASE + '0';
     value /= SCPI_NUMBER_BASE;
     if (value == 0) {

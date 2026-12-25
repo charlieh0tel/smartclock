@@ -42,9 +42,17 @@ int32_t scpi_query_DIAGnostic_GPSystem_POSition_DEGRees(void* parameters,
   double seconds;
 
   if (given->mas < 0) {
-    angle->hemisphere = given->axis == LATITUDE ? SOUTH : WEST;
+    if (given->axis == LATITUDE) {
+      angle->hemisphere = SOUTH;
+    } else {
+      angle->hemisphere = WEST;
+    }
   } else {
-    angle->hemisphere = given->axis == LATITUDE ? NORTH : EAST;
+    if (given->axis == LATITUDE) {
+      angle->hemisphere = NORTH;
+    } else {
+      angle->hemisphere = EAST;
+    }
   }
   mas_to_dms(labs(given->mas), &degrees, &minutes, &seconds);
   angle->degrees.value = degrees;
@@ -180,13 +188,19 @@ int32_t scpi_set_DIAGnostic_LOG_CLEar(void* parameters, void* response,
     result =
         log_erase_checked(given->given.value, scpi_input_source(call->input));
   }
-  if (result == 0 || result == RECORDS_LOG_WRITE_FAILED) {
-    return 0;
+  switch (result) {
+    case 0:
+    case RECORDS_LOG_WRITE_FAILED:
+      break;
+    case RECORDS_LOG_COUNT_DIFFERS:
+      status_report_from(STATUS_DATA_OUT_OF_RANGE,
+                         scpi_input_source(call->input));
+      break;
+    default:
+      status_report_from(STATUS_DEVICE_SPECIFIC_ERROR,
+                         scpi_input_source(call->input));
+      break;
   }
-  status_report_from(result == RECORDS_LOG_COUNT_DIFFERS
-                         ? STATUS_DATA_OUT_OF_RANGE
-                         : STATUS_DEVICE_SPECIFIC_ERROR,
-                     scpi_input_source(call->input));
   return 0;
 }
 
@@ -203,31 +217,34 @@ int32_t scpi_query_DIAGnostic_LOG_READ(void* parameters, void* response,
                                        scpi_call* call) {
   const scpi_diagnostic_indexed_word* given = parameters;
   char** entry = response;
-  char* line = scpi_response_texts[scpi_input_source(call->input)];
+  const uint8_t source = scpi_input_source(call->input);
   char text[SCPI_DIAGNOSTIC_LOG_TEXT_SIZE];
   char heading[SCPI_DIAGNOSTIC_LOG_HEADING_SIZE];
 
-  text[0] = 0;
-  heading[0] = 0;
-  line[0] = 0;
-  int16_t number = scpi_diagnostic_log_entries(given->index);
+  scpi_response_texts[source][0] = heading[0] = text[0] = 0;
+  int16_t entries = scpi_diagnostic_log_entries(given->index);
 
-  if (number > 0) {
-    if (given->given.kind != SCPI_NONE) {
-      if (given->given.value < 1 || given->given.value > number) {
-        return scpi_query_failed(STATUS_DATA_OUT_OF_RANGE, call);
-      }
+  if (entries > 0) {
+    int16_t number;
+    int16_t error;
+
+    if (given->given.kind == SCPI_NONE) {
+      number = entries;
+    } else if (given->given.value < 1 || given->given.value > entries) {
+      return scpi_query_failed(STATUS_DATA_OUT_OF_RANGE, call);
+    } else {
       number = given->given.value;
     }
-    int16_t error = given->index == SCPI_DIAGNOSTIC_EVENT_LOG
-                        ? log_read(number, text, heading)
-                        : log_entry_text(number, text, heading);
-
+    if (given->index == SCPI_DIAGNOSTIC_EVENT_LOG) {
+      error = log_read(number, text, heading);
+    } else {
+      error = log_entry_text(number, text, heading);
+    }
     if (error == 0) {
-      strcat(line, heading);
-      strcat(line, ": ");
-      strcat(line, text);
-      *entry = line;
+      strcat(scpi_response_texts[source], heading);
+      strcat(scpi_response_texts[source], ": ");
+      strcat(scpi_response_texts[source], text);
+      *entry = scpi_response_texts[source];
       return 0;
     }
   }
@@ -275,12 +292,13 @@ int32_t scpi_query_DIAGnostic_PTIMe_TINTerval(void* parameters, void* response,
                  scpi_input_source(call->input));
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
 
-  if (interval_reading.valid == 0) {
+  if (interval_reading.valid != 0) {
+    interval->value = double_to_float(interval_reading.value);
+    interval->resolution = interval_reading.tag;
+  } else {
     set_interrupt_mask(sr);
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  interval->value = double_to_float(interval_reading.value);
-  interval->resolution = interval_reading.tag;
   set_interrupt_mask(sr);
   return 0;
 }
@@ -298,7 +316,9 @@ int32_t scpi_set_DIAGnostic_SER1_RESTricted(void* parameters, void* response,
 /* :DIAGnostic:SLOG:CLEar: empties the reset-cause log; -311 if it fails. */
 int32_t scpi_set_DIAGnostic_SLOG_CLEar(void* parameters, void* response,
                                        scpi_call* call) {
-  if (log_clear() != 0) {
+  int16_t result = log_clear();
+
+  if (result != 0) {
     status_report_from(STATUS_MEMORY_ERROR, scpi_input_source(call->input));
   }
   return 0;

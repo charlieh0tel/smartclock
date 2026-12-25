@@ -17,7 +17,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DATE(void* parameters,
 
   set_interrupt_mask(sr);
   if (pending != 0) {
-    scpi_source_ptime_date_items(date.date, response);
+    scpi_source_ptime_date_items(&date.date, response);
   } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
@@ -143,7 +143,7 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
   } else if (*path == SCPI_SOURCE_PTIME_TDATE_UTC && nv_settings.gps_utc == 0) {
     gps_to_utc(&date.bits, &time);
   }
-  scpi_source_ptime_date_items(date.date, &fields[0]);
+  scpi_source_ptime_date_items(&date.date, &fields[0]);
   fields[1].first.value = time.hour;
   fields[1].second.value = time.minute;
   fields[1].third.value = time.second;
@@ -182,6 +182,8 @@ void leap_ack_request(int32_t index, int32_t source) {
  * sends nothing (0x3edc6).  The Z3815A's takes FL1 and FL2 too. */
 int32_t scpi_set_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
                                            scpi_call* call) {
+  /* The image's mark for a keyword that has no format. */
+  enum { NO_FORMAT = 6 };
   const scpi_word_parameter* format = parameters;
   timecode_format chosen;
 
@@ -193,10 +195,13 @@ int32_t scpi_set_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
       chosen = TIMECODE_T2;
       break;
     default:
-      return 0;
+      chosen = NO_FORMAT;
+      break;
   }
-  pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_FORMat, 0, chosen,
-                 scpi_input_source(call->input));
+  if (chosen != NO_FORMAT) {
+    pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_FORMat, 0, chosen,
+                   scpi_input_source(call->input));
+  }
   return 0;
 }
 
@@ -255,16 +260,15 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
   } else {
     format = TIMECODE_T2;
   }
-  if (tcode_query_allowed(source) == 0) {
-    return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
+  if (tcode_query_allowed(source) != 0) {
+    /* get_v's 1 and wait_v's 0s are as the image passes them. */
+    psos_get_v(SCPI_TCODE_SENT_EVENT, 1, &events);
+    if (tcode_request(format, source) != 0) {
+      psos_wait_v(SCPI_TCODE_SENT_EVENT, 0, 0, &events);
+      code->length = 0;
+      call->query = 0;
+      return 0;
+    }
   }
-  /* get_v's 1 and wait_v's 0s are as the image passes them. */
-  psos_get_v(SCPI_TCODE_SENT_EVENT, 1, &events);
-  if (tcode_request(format, source) == 0) {
-    return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
-  }
-  psos_wait_v(SCPI_TCODE_SENT_EVENT, 0, 0, &events);
-  code->length = 0;
-  call->query = 0;
-  return 0;
+  return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
 }

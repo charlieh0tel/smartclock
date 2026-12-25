@@ -45,10 +45,16 @@ uint32_t scpi_parse_choice(scpi_keyword* keyword, void* unused, int16_t* value,
   if (choices == 0 || choices->keywords == 0) {
     return STATUS_SCPI_NO_LIST;
   }
-  for (int16_t index = 0; choices->keywords[index] != 0; index++) {
-    if (scpi_keyword_compare(keyword->text, keyword->length,
-                             choices->keywords[index]) == 0) {
-      *value = choices->values == 0 ? index : choices->values[index];
+  char** keywords = choices->keywords;
+
+  for (int16_t index = 0; keywords[index] != 0; index++) {
+    if (scpi_keyword_compare(keyword->text, keyword->length, keywords[index]) ==
+        0) {
+      if (choices->values != 0) {
+        *value = choices->values[index];
+      } else {
+        *value = index;
+      }
       return 0;
     }
   }

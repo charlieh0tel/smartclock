@@ -10,11 +10,11 @@
 /* Fills a parser context, the word from its long's low half;
  * scpi_interpret calls it (scpi_interpret+0x94, scpi_context_init). */
 int32_t scpi_context_init(scpi_context* context, scpi_port* input,
-                          uint32_t word, scpi_path* path, scpi_call* call,
+                          uint32_t long_word, scpi_path* path, scpi_call* call,
                           scpi_arena* arena, uint32_t field_1e,
                           scpi_child_list* main_tree,
                           scpi_child_list* common_list) {
-  return scpi_engine_context_init(context, input, word, path, call, arena,
+  return scpi_engine_context_init(context, input, long_word, path, call, arena,
                                   field_1e, main_tree, common_list);
 }
 

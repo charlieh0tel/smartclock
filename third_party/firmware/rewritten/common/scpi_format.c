@@ -40,7 +40,7 @@ int32_t scpi_format_string(scpi_port* output, char** value) {
 
 /* 0 or 1. */
 int32_t scpi_format_boolean(scpi_port* output, int16_t* value) {
-  output->methods->put(output, *value == 0 ? '0' : '1');
+  output->methods->put(output, *value != 0 ? '1' : '0');
   return 0;
 }
 
@@ -115,9 +115,11 @@ int32_t scpi_format_block(scpi_port* output, scpi_block* block) {
 
 /* Doubles, comma-separated, by scpi_format_double. */
 int32_t scpi_format_double_array(scpi_port* output, scpi_array* doubles) {
+  int32_t index = 0;
   double* value = doubles->values;
+  const int32_t count = doubles->count;
 
-  for (int32_t index = 0; index < doubles->count; index++, value++) {
+  for (; index < count; index++, value++) {
     if (index != 0) {
       output->methods->put(output, SCPI_SEPARATOR);
     }
@@ -132,9 +134,11 @@ int32_t scpi_format_double_array(scpi_port* output, scpi_array* doubles) {
 
 /* Shorts, comma-separated, by scpi_format_short. */
 int32_t scpi_format_short_array(scpi_port* output, scpi_array* shorts) {
+  int32_t index = 0;
   int16_t* value = shorts->values;
+  const int32_t count = shorts->count;
 
-  for (int32_t index = 0; index < shorts->count; index++, value++) {
+  for (; index < count; index++, value++) {
     if (index != 0) {
       output->methods->put(output, SCPI_SEPARATOR);
     }
@@ -151,11 +155,12 @@ int32_t scpi_format_short_array(scpi_port* output, scpi_array* shorts) {
  * its own resolution. */
 int32_t scpi_format_resolution_array(scpi_port* output,
                                      scpi_resolution_array* doubles) {
+  int32_t index = 0;
   double* value = doubles->values;
   int16_t* resolution = doubles->resolutions;
+  const int32_t count = doubles->count;
 
-  for (int32_t index = 0; index < doubles->count;
-       index++, value++, resolution++) {
+  for (; index < count; index++, value++, resolution++) {
     if (index != 0) {
       output->methods->put(output, SCPI_SEPARATOR);
     }
@@ -246,8 +251,8 @@ int32_t scpi_format_double(scpi_port* output, double* value) {
 
 /* A float, to every one of 6 digits. */
 int32_t scpi_format_float(scpi_port* output, float* value) {
-  char text[SCPI_REAL_FLOAT_TEXT_SIZE];
   double wide = float_to_double(*value);
+  char text[SCPI_REAL_FLOAT_TEXT_SIZE];
   int32_t error = scpi_engine_real_to_text(wide, text, SCPI_REAL_FLOAT_DIGITS,
                                            SCPI_REAL_EVERY_DIGIT);
 
@@ -297,8 +302,8 @@ int32_t scpi_format_double_resolution(scpi_port* output, double* value,
 /* A float to 6 digits and the resolution after it. */
 int32_t scpi_format_float_resolution(scpi_port* output,
                                      scpi_float_resolution* real) {
-  char text[SCPI_REAL_FLOAT_TEXT_SIZE];
   double wide = float_to_double(real->value);
+  char text[SCPI_REAL_FLOAT_TEXT_SIZE];
   int32_t error = scpi_engine_real_to_text(wide, text, SCPI_REAL_FLOAT_DIGITS,
                                            real->resolution);
 

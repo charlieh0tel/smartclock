@@ -33,16 +33,10 @@ static const int32_t SCPI_SYSTEM_TWO_STOP_BITS = 2;
 
 /* A port's boolean or choice parameter. */
 typedef struct scpi_system_port_word {
-  int16_t port;   /* +0x00 */
-  int16_t kind;   /* +0x02 */
-  uint16_t value; /* +0x04 */
+  int16_t port;  /* +0x00 */
+  int16_t kind;  /* +0x02 */
+  int16_t value; /* +0x04 */
 } scpi_system_port_word;
-
-/* A port's number, or a query's optional MINimum or MAXimum. */
-typedef struct scpi_system_port_number {
-  int16_t port;                      /* +0x00 */
-  scpi_engine_long_parameter number; /* +0x02 */
-} scpi_system_port_number;
 
 /* Whether the call came in on the console port. */
 static bool scpi_system_from_console(const scpi_call* call) {
@@ -57,6 +51,7 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
                                                          scpi_call* call) {
   scpi_system_port_number* given = parameters;
   int32_t* rate = response;
+  serial_baud baud;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
     if (given->number.bound == SCPI_BOUND_MINIMUM) {
@@ -66,10 +61,12 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BAUD(void* parameters,
     }
     return 0;
   }
-  if (given->port != SCPI_PORT_DUART_B) {
+  if (given->port == SCPI_PORT_DUART_B) {
+    baud = duartb_settings.baud;
+  } else {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
-  switch (duartb_settings.baud) {
+  switch (baud) {
     case SERIAL_BAUD_1200:
       *rate = SCPI_SYSTEM_BAUD_1200;
       break;
@@ -99,9 +96,11 @@ int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
   static const uint16_t SERIAL2 = 1;
   uint16_t* choice = response;
 
-  *choice = scpi_input_source(call->input) == REQUEST_SOURCE_SCPI
-                ? SCPI_SYSTEM_SERIAL1
-                : SERIAL2;
+  if (scpi_input_source(call->input) == REQUEST_SOURCE_SCPI) {
+    *choice = SCPI_SYSTEM_SERIAL1;
+  } else {
+    *choice = SERIAL2;
+  }
   return 0;
 }
 
@@ -111,10 +110,11 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm(void* parameters, void* response,
   const int16_t* port = parameters;
   uint16_t* value = response;
 
-  if (*port != SCPI_PORT_DUART_B) {
+  if (*port == SCPI_PORT_DUART_B) {
+    *value = 0;
+  } else {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
-  *value = 0;
   return 0;
 }
 
@@ -140,10 +140,11 @@ static void scpi_system_duartb_set(int16_t port, scpi_setting_param* setting,
  * byte, else an undefined header. */
 static int32_t scpi_system_duartb_query(int16_t port, uint8_t setting,
                                         int16_t* value, scpi_call* call) {
-  if (port != SCPI_PORT_DUART_B) {
+  if (port == SCPI_PORT_DUART_B) {
+    *value = (int8_t)setting;
+  } else {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
-  *value = (int8_t)setting;
   return 0;
 }
 
@@ -264,16 +265,15 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_BITS(void* parameters,
                                                        scpi_call* call) {
   const scpi_system_port_number* given = parameters;
 
-  if (given->port != SCPI_PORT_DUART_B) {
-    return STATUS_SCPI_UNDEFINED_HEADER;
-  }
-  uint8_t eight_bits = given->number.kind == SCPI_VALUE_BOUND
-                           ? given->number.bound != SCPI_BOUND_MINIMUM
-                           : given->number.value >= SCPI_SYSTEM_EIGHT_BITS;
+  if (given->port == SCPI_PORT_DUART_B) {
+    uint8_t eight_bits;
 
-  pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_BITS, 0,
-                 eight_bits, scpi_input_source(call->input));
-  return 0;
+    scpi_upper_of_two(given, SCPI_SYSTEM_SEVEN_BITS, &eight_bits);
+    pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_BITS, 0,
+                   eight_bits, scpi_input_source(call->input));
+    return 0;
+  }
+  return STATUS_SCPI_UNDEFINED_HEADER;
 }
 
 /* :COMMunicate:ALARm:RECeive:BITS?, or its minimum or maximum; a code
@@ -284,26 +284,27 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BITS(void* parameters,
   const scpi_system_port_number* given = parameters;
   int32_t* bits = response;
 
-  if (given->port != SCPI_PORT_DUART_B) {
-    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
-  }
-  if (given->number.kind == SCPI_VALUE_BOUND) {
-    if (given->number.bound == SCPI_BOUND_MINIMUM) {
-      *bits = SCPI_SYSTEM_SEVEN_BITS;
+  if (given->port == SCPI_PORT_DUART_B) {
+    if (given->number.kind == SCPI_VALUE_BOUND) {
+      if (given->number.bound == SCPI_BOUND_MINIMUM) {
+        *bits = SCPI_SYSTEM_SEVEN_BITS;
+      } else {
+        *bits = SCPI_SYSTEM_EIGHT_BITS;
+      }
     } else {
-      *bits = SCPI_SYSTEM_EIGHT_BITS;
+      switch (duartb_settings.eight_bits) {
+        case 0:
+          *bits = SCPI_SYSTEM_SEVEN_BITS;
+          break;
+        case 1:
+          *bits = SCPI_SYSTEM_EIGHT_BITS;
+          break;
+        default:
+          break;
+      }
     }
   } else {
-    switch (duartb_settings.eight_bits) {
-      case 0:
-        *bits = SCPI_SYSTEM_SEVEN_BITS;
-        break;
-      case 1:
-        *bits = SCPI_SYSTEM_EIGHT_BITS;
-        break;
-      default:
-        break;
-    }
+    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
   return 0;
 }
@@ -344,14 +345,14 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(void* parameters,
     case SCPI_SYSTEM_PARITY_EVEN:
       parity = SERIAL_PARITY_EVEN;
       break;
-    case SCPI_SYSTEM_PARITY_NONE:
-      parity = SERIAL_PARITY_NONE;
-      break;
     case SCPI_SYSTEM_PARITY_ODD:
       parity = SERIAL_PARITY_ODD;
       break;
     case SCPI_SYSTEM_PARITY_ONE:
       parity = SERIAL_PARITY_ONE;
+      break;
+    case SCPI_SYSTEM_PARITY_NONE:
+      parity = SERIAL_PARITY_NONE;
       break;
   }
   scpi_system_duartb_set(
@@ -366,14 +367,14 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   const int16_t* port = parameters;
   scpi_system_parity_choice* choice = response;
+  serial_parity parity;
 
-  if (*port != SCPI_PORT_DUART_B) {
+  if (*port == SCPI_PORT_DUART_B) {
+    parity = duartb_settings.parity;
+  } else {
     return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
-  switch (duartb_settings.parity) {
-    case SERIAL_PARITY_NONE:
-      *choice = SCPI_SYSTEM_PARITY_NONE;
-      break;
+  switch (parity) {
     case SERIAL_PARITY_EVEN:
       *choice = SCPI_SYSTEM_PARITY_EVEN;
       break;
@@ -382,6 +383,9 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_PARity_TYPE(
       break;
     case SERIAL_PARITY_ONE:
       *choice = SCPI_SYSTEM_PARITY_ONE;
+      break;
+    case SERIAL_PARITY_NONE:
+      *choice = SCPI_SYSTEM_PARITY_NONE;
       break;
     default:
       break;
@@ -396,17 +400,15 @@ int32_t scpi_set_SYSTem_COMMunicate_ALARm_RECeive_SBITs(void* parameters,
                                                         scpi_call* call) {
   const scpi_system_port_number* given = parameters;
 
-  if (given->port != SCPI_PORT_DUART_B) {
-    return STATUS_SCPI_UNDEFINED_HEADER;
-  }
-  uint8_t two_stop_bits =
-      given->number.kind == SCPI_VALUE_BOUND
-          ? given->number.bound != SCPI_BOUND_MINIMUM
-          : given->number.value >= SCPI_SYSTEM_TWO_STOP_BITS;
+  if (given->port == SCPI_PORT_DUART_B) {
+    uint8_t two_stop_bits;
 
-  pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_SBITs, 0,
-                 two_stop_bits, scpi_input_source(call->input));
-  return 0;
+    scpi_upper_of_two(given, SCPI_SYSTEM_ONE_STOP_BIT, &two_stop_bits);
+    pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_SBITs, 0,
+                   two_stop_bits, scpi_input_source(call->input));
+    return 0;
+  }
+  return STATUS_SCPI_UNDEFINED_HEADER;
 }
 
 /* :COMMunicate:ALARm:RECeive:SBITs?, or its minimum or maximum; a code
@@ -417,26 +419,27 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_SBITs(void* parameters,
   const scpi_system_port_number* given = parameters;
   int32_t* bits = response;
 
-  if (given->port != SCPI_PORT_DUART_B) {
-    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
-  }
-  if (given->number.kind == SCPI_VALUE_BOUND) {
-    if (given->number.bound == SCPI_BOUND_MINIMUM) {
-      *bits = SCPI_SYSTEM_ONE_STOP_BIT;
+  if (given->port == SCPI_PORT_DUART_B) {
+    if (given->number.kind == SCPI_VALUE_BOUND) {
+      if (given->number.bound == SCPI_BOUND_MINIMUM) {
+        *bits = SCPI_SYSTEM_ONE_STOP_BIT;
+      } else {
+        *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+      }
     } else {
-      *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+      switch (duartb_settings.two_stop_bits) {
+        case 0:
+          *bits = SCPI_SYSTEM_ONE_STOP_BIT;
+          break;
+        case 1:
+          *bits = SCPI_SYSTEM_TWO_STOP_BITS;
+          break;
+        default:
+          break;
+      }
     }
   } else {
-    switch (duartb_settings.two_stop_bits) {
-      case 0:
-        *bits = SCPI_SYSTEM_ONE_STOP_BIT;
-        break;
-      case 1:
-        *bits = SCPI_SYSTEM_TWO_STOP_BITS;
-        break;
-      default:
-        break;
-    }
+    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
   }
   return 0;
 }
@@ -449,25 +452,27 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_SBITs(void* parameters,
 int32_t scpi_set_SYSTem_LANGuage(void* parameters, void* response,
                                  scpi_call* call) {
   scpi_text_parameter* given = parameters;
+  int8_t i;
+  int32_t result = 0;
 
-  for (int8_t i = 0; given->text[i] != 0; i++) {
+  for (i = 0; given->text[i] != 0; i++) {
     given->text[i] = (char)toupper(given->text[i]);
   }
   const request_source source = scpi_input_source(call->input);
 
-  if ((int8_t)source != REQUEST_SOURCE_SCPI) {
-    return 0;
+  if ((int8_t)source == REQUEST_SOURCE_SCPI) {
+    if (scpi_parameters_same(given->text, "PFORTH")) {
+      scpi_language = SCPI_LANGUAGE_PFORTH;
+      result = SCPI_HANDLER_SESSION_END;
+    } else if (scpi_parameters_same(given->text, "INSTALL")) {
+      scpi_language = SCPI_LANGUAGE_INSTALL;
+      result = SCPI_HANDLER_SESSION_END;
+    } else {
+      status_report_from(STATUS_ILLEGAL_PARAMETER_VALUE, source);
+      result = 0;
+    }
   }
-  if (scpi_parameters_same(given->text, "PFORTH")) {
-    scpi_language = SCPI_LANGUAGE_PFORTH;
-    return SCPI_HANDLER_SESSION_END;
-  }
-  if (scpi_parameters_same(given->text, "INSTALL")) {
-    scpi_language = SCPI_LANGUAGE_INSTALL;
-    return SCPI_HANDLER_SESSION_END;
-  }
-  status_report_from(STATUS_ILLEGAL_PARAMETER_VALUE, source);
-  return 0;
+  return result;
 }
 
 /* :LANGuage?: "PRIMARY" (0x3060c). */

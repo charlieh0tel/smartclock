@@ -151,8 +151,10 @@ void scpi_console_putc(scpi_port* port, int32_t character) {
  * scpi_echo_length's byte by the source (0x29d54). */
 int32_t scpi_format_response(scpi_port* output, scpi_response_item* items,
                              scpi_call* call) {
+  int16_t offset = 0;
+
   scpi_echo_length[scpi_input_source(output)] = 0;
-  for (int16_t offset = 0;; items++) {
+  for (;;) {
     int32_t error =
         items->format(output, call->response + offset, items->choices, call);
 
@@ -160,11 +162,13 @@ int32_t scpi_format_response(scpi_port* output, scpi_response_item* items,
       return error;
     }
     offset += items->size;
-    if (items[1].format == 0) {
-      return 0;
+    items++;
+    if (items->format == 0) {
+      break;
     }
     output->methods->put(output, SCPI_SEPARATOR);
   }
+  return 0;
 }
 
 /* Clears the session's input and the console's echo count, sets the

@@ -11,6 +11,6 @@ typedef struct scpi_status_query {
 /* :OPERation:HARDware's query's parameters: :OPERation's word, then its
  * own index. */
 typedef struct scpi_status_hardware_query {
-  int16_t operation; /* +0x00 */
-  int16_t index;     /* +0x02 */
+  int16_t operation;       /* +0x00 */
+  scpi_status_query query; /* +0x02 */
 } scpi_status_hardware_query;

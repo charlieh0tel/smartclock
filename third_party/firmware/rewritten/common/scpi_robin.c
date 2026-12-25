@@ -223,7 +223,7 @@ int32_t robin_parse(char* name, uint32_t* first, uint32_t* second) {
 
   libc_copy(copy, name);
   text = copy;
-  string_upper(copy);
+  string_upper(text);
   skip_spaces(&text);
   string_trim_right(&text);
   robin_strip_xnon(&text);
@@ -360,23 +360,21 @@ int32_t scpi_query_ROBin_POINts(void* parameters, void* response,
                                 scpi_call* call) {
   scpi_robin_parameters* given = parameters;
   scpi_array* array = response;
-  request_source source = scpi_input_source(call->input);
-  int16_t* counts = scpi_response_lists[source];
+  const uint8_t source = scpi_input_source(call->input);
   uint32_t kind;
   uint32_t second;
 
   if (given->name_kind == SCPI_NONE) {
     array->count = SCPI_ROBIN_INPUTS;
-    array->values = counts;
-    robin_point_count(SCPI_ROBIN_ALL_INPUTS, counts);
-    return 0;
-  }
-  if (robin_parse(given->name, &kind, &second) != 0) {
+    array->values = scpi_response_lists[source];
+    robin_point_count(SCPI_ROBIN_ALL_INPUTS, scpi_response_lists[source]);
+  } else if (robin_parse(given->name, &kind, &second) == 0) {
+    array->count = 1;
+    array->values = scpi_response_lists[source];
+    robin_point_count(kind, scpi_response_lists[source]);
+  } else {
     return scpi_query_failed(STATUS_ILLEGAL_PARAMETER_VALUE, call);
   }
-  array->count = 1;
-  array->values = counts;
-  robin_point_count(kind, counts);
   return 0;
 }
 

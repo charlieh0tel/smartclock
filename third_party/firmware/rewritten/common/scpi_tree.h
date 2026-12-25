@@ -261,11 +261,8 @@ static uint32_t scpi_tree_common_header_resolve(
 static scpi_node* scpi_tree_trg_defined(scpi_child_list* list,
                                         uint16_t* no_setter) {
   scpi_keyword keyword;
-  char* from = "_TRG";
-  char* to = keyword.text;
 
-  while ((*to++ = *from++) != 0) {
-  }
+  libc_copy(keyword.text, "_TRG");
   keyword.length = sizeof "_TRG" - 1;
   scpi_node* node = scpi_tree_node_find(list, &keyword);
 

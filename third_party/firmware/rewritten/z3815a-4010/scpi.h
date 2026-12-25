@@ -49,11 +49,11 @@ static bool scpi_tcode_send(timecode_format format, request_source source,
 
   /* get_v's 1 and wait_v's 0s are as the image passes them. */
   psos_get_v(SCPI_TCODE_SENT_EVENT, 1, &events);
-  if (tcode_request(format, source) == 0) {
-    return false;
+  if (tcode_request(format, source) != 0) {
+    psos_wait_v(SCPI_TCODE_SENT_EVENT, 0, 0, &events);
+    code->length = 0;
+    call->query = 0;
+    return true;
   }
-  psos_wait_v(SCPI_TCODE_SENT_EVENT, 0, 0, &events);
-  code->length = 0;
-  call->query = 0;
-  return true;
+  return false;
 }

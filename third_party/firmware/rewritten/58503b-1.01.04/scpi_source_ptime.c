@@ -16,7 +16,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DATE(void* parameters,
 
   set_interrupt_mask(sr);
   if (pending != 0) {
-    scpi_source_ptime_date_items(date.date, response);
+    scpi_source_ptime_date_items(&date.date, response);
   } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
@@ -154,13 +154,24 @@ int32_t scpi_set_SOURce_PTIMe_UTC(void* parameters, void* response,
  * nothing (0x3e17a, its jump table at 0x3e196). */
 int32_t scpi_set_SOURce_PTIMe_TCODe_FORMat(void* parameters, void* response,
                                            scpi_call* call) {
+  /* The image's mark for a keyword that has no format. */
+  enum { NO_FORMAT = 7 };
   const scpi_word_parameter* format = parameters;
+  timecode_format chosen;
 
-  if (format->value == SCPI_SOURCE_PTIME_F1) {
-    pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_FORMat, 0, TIMECODE_T1,
-                   scpi_input_source(call->input));
-  } else if (format->value == SCPI_SOURCE_PTIME_F2) {
-    pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_FORMat, 0, TIMECODE_T2,
+  switch (format->value) {
+    case SCPI_SOURCE_PTIME_F1:
+      chosen = TIMECODE_T1;
+      break;
+    case SCPI_SOURCE_PTIME_F2:
+      chosen = TIMECODE_T2;
+      break;
+    default:
+      chosen = NO_FORMAT;
+      break;
+  }
+  if (chosen != NO_FORMAT) {
+    pllc_request_a(&scpi_param_SOURce_PTIMe_TCODe_FORMat, 0, chosen,
                    scpi_input_source(call->input));
   }
   return 0;
@@ -193,18 +204,17 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
   } else {
     format = TIMECODE_T2;
   }
-  if (tcode_query_allowed(source) == 0) {
-    return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
+  if (tcode_query_allowed(source) != 0) {
+    /* get_v's 1 and wait_v's 0s are as the image passes them. */
+    psos_get_v(SCPI_SOURCE_PTIME_SENT_EVENT, 1, &events);
+    if (tcode_request(format) != 0) {
+      psos_wait_v(SCPI_SOURCE_PTIME_SENT_EVENT, 0, 0, &events);
+      code->length = 0;
+      call->query = 0;
+      return 0;
+    }
   }
-  /* get_v's 1 and wait_v's 0s are as the image passes them. */
-  psos_get_v(SCPI_SOURCE_PTIME_SENT_EVENT, 1, &events);
-  if (tcode_request(format) == 0) {
-    return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
-  }
-  psos_wait_v(SCPI_SOURCE_PTIME_SENT_EVENT, 0, 0, &events);
-  code->length = 0;
-  call->query = 0;
-  return 0;
+  return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
 }
 
 /* :PTIMe:TDATe:DEFault?, :GPS? and :UTC?: the clock's date and time,
@@ -228,7 +238,7 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
   } else if (*path == SCPI_SOURCE_PTIME_TDATE_UTC && clock_keeps_utc() == 0) {
     gps_to_utc(&date.bits, &time);
   }
-  scpi_source_ptime_date_items(date.date, &fields[0]);
+  scpi_source_ptime_date_items(&date.date, &fields[0]);
   fields[1].first.value = time.hour;
   fields[1].second.value = time.minute;
   fields[1].third.value = time.second;

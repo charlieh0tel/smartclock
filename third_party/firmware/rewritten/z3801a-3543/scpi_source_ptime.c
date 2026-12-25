@@ -33,7 +33,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DATE(void* parameters,
 
   set_interrupt_mask(sr);
   if (pending != 0) {
-    scpi_source_ptime_date_items(date.date, response);
+    scpi_source_ptime_date_items(&date.date, response);
   } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }

@@ -31,16 +31,10 @@ static const int32_t SCPI_SYSTEM_TWO_STOP_BITS = 2;
 
 /* A port's boolean or choice parameter. */
 typedef struct scpi_system_port_word {
-  int16_t port;   /* +0x00 */
-  int16_t kind;   /* +0x02 */
-  uint16_t value; /* +0x04 */
+  int16_t port;  /* +0x00 */
+  int16_t kind;  /* +0x02 */
+  int16_t value; /* +0x04 */
 } scpi_system_port_word;
-
-/* A port's number, or a query's optional MINimum or MAXimum. */
-typedef struct scpi_system_port_number {
-  int16_t port;                      /* +0x00 */
-  scpi_engine_long_parameter number; /* +0x02 */
-} scpi_system_port_number;
 
 /* Whether the call came in on the console port. */
 static bool scpi_system_from_console(const scpi_call* call) {
@@ -66,19 +60,29 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_ADDRess(void* parameters,
   return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
 }
 
+/* Sends a setting of the port's to pllc, SERial1's or SERial2's
+ * descriptor. */
+static void scpi_system_serial_set(const int16_t* port,
+                                   scpi_setting_param* serial1,
+                                   scpi_setting_param* serial2, uint8_t value,
+                                   const scpi_call* call) {
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    pllc_request_a(serial1, 0, value, scpi_input_source(call->input));
+  } else {
+    pllc_request_a(serial2, 0, value, scpi_input_source(call->input));
+  }
+}
+
 /* :COMMunicate:SERial:FDUPlex: whether the port echoes what it receives
  * (0x3015a). */
 int32_t scpi_set_SYSTem_COMMunicate_SER1_FDUPlex(void* parameters,
                                                  void* response,
                                                  scpi_call* call) {
   scpi_system_port_word* given = parameters;
-  scpi_setting_param* setting =
-      given->port == SCPI_SYSTEM_SERIAL1
-          ? &scpi_param_SYSTem_COMMunicate_SER1_FDUPlex
-          : &scpi_param_SYSTem_COMMunicate_SER2_FDUPlex;
-  request_source source = scpi_input_source(call->input);
 
-  pllc_request_a(setting, 0, (uint8_t)given->value, source);
+  scpi_system_serial_set(
+      &given->port, &scpi_param_SYSTem_COMMunicate_SER1_FDUPlex,
+      &scpi_param_SYSTem_COMMunicate_SER2_FDUPlex, (uint8_t)given->value, call);
   return 0;
 }
 
@@ -88,10 +92,12 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_FDUPlex(void* parameters,
                                                    scpi_call* call) {
   int16_t* port = parameters;
   int16_t* state = response;
-  uint8_t echo =
-      *port == SCPI_SYSTEM_SERIAL1 ? duartb_settings.echo : sci_settings.echo;
 
-  *state = (int8_t)echo;
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    *state = (int8_t)duartb_settings.echo;
+  } else {
+    *state = (int8_t)sci_settings.echo;
+  }
   return 0;
 }
 
@@ -101,12 +107,12 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_PRESet(void* parameters,
                                                 void* response,
                                                 scpi_call* call) {
   int16_t* port = parameters;
-  scpi_action_param* action = *port == SCPI_SYSTEM_SERIAL1
-                                  ? &scpi_action_SER1_PRESet
-                                  : &scpi_action_SER2_PRESet;
-  request_source source = scpi_input_source(call->input);
 
-  pllc_request_b(action, 0, source);
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    pllc_request_b(&scpi_action_SER1_PRESet, 0, scpi_input_source(call->input));
+  } else {
+    pllc_request_b(&scpi_action_SER2_PRESet, 0, scpi_input_source(call->input));
+  }
   return 0;
 }
 
@@ -159,13 +165,10 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_BAUD(void* parameters,
   } else {
     baud = SERIAL_BAUD_19200;
   }
-  scpi_setting_param* setting =
-      given->port == SCPI_SYSTEM_SERIAL1
-          ? &scpi_param_SYSTem_COMMunicate_SER1_RECeive_BAUD
-          : &scpi_param_SYSTem_COMMunicate_SER2_RECeive_BAUD;
-  request_source source = scpi_input_source(call->input);
 
-  pllc_request_a(setting, 0, baud, source);
+  scpi_system_serial_set(
+      &given->port, &scpi_param_SYSTem_COMMunicate_SER1_RECeive_BAUD,
+      &scpi_param_SYSTem_COMMunicate_SER2_RECeive_BAUD, baud, call);
   return 0;
 }
 
@@ -176,6 +179,7 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_BAUD(void* parameters,
                                                         scpi_call* call) {
   scpi_system_port_number* given = parameters;
   int32_t* rate = response;
+  serial_baud baud;
 
   if (given->number.kind == SCPI_VALUE_BOUND) {
     if (given->number.bound == SCPI_BOUND_MINIMUM) {
@@ -185,9 +189,11 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_BAUD(void* parameters,
     }
     return 0;
   }
-  serial_baud baud = given->port == SCPI_SYSTEM_SERIAL1 ? duartb_settings.baud
-                                                        : sci_settings.baud;
-
+  if (given->port == SCPI_SYSTEM_SERIAL1) {
+    baud = duartb_settings.baud;
+  } else {
+    baud = sci_settings.baud;
+  }
   switch (baud) {
     case SERIAL_BAUD_1200:
       *rate = SCPI_SYSTEM_BAUD_1200;
@@ -215,17 +221,15 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_BITS(void* parameters,
                                                       scpi_call* call) {
   scpi_system_port_number* given = parameters;
 
-  if (given->port != SCPI_SYSTEM_SERIAL1) {
-    return STATUS_SCPI_UNDEFINED_HEADER;
-  }
-  uint8_t eight_bits = given->number.kind == SCPI_VALUE_BOUND
-                           ? given->number.bound != SCPI_BOUND_MINIMUM
-                           : given->number.value >= SCPI_SYSTEM_EIGHT_BITS;
-  request_source source = scpi_input_source(call->input);
+  if (given->port == SCPI_SYSTEM_SERIAL1) {
+    uint8_t eight_bits;
 
-  pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_BITS, 0,
-                 eight_bits, source);
-  return 0;
+    scpi_upper_of_two(given, SCPI_SYSTEM_SEVEN_BITS, &eight_bits);
+    pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_BITS, 0,
+                   eight_bits, scpi_input_source(call->input));
+    return 0;
+  }
+  return STATUS_SCPI_UNDEFINED_HEADER;
 }
 
 /* :COMMunicate:SERial:RECeive:BITS?: SERial1's, or its minimum or
@@ -277,13 +281,11 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_PACE(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
   scpi_system_port_word* given = parameters;
-  scpi_setting_param* setting =
-      given->port == SCPI_SYSTEM_SERIAL1
-          ? &scpi_param_SYSTem_COMMunicate_SER1_RECeive_PACE
-          : &scpi_param_SYSTem_COMMunicate_SER2_RECeive_PACE;
-  request_source source = scpi_input_source(call->input);
 
-  pllc_request_a(setting, 0, (uint8_t)given->value, source);
+  scpi_system_serial_set(&given->port,
+                         &scpi_param_SYSTem_COMMunicate_SER1_RECeive_PACE,
+                         &scpi_param_SYSTem_COMMunicate_SER2_RECeive_PACE,
+                         (uint8_t)given->value, call);
   return 0;
 }
 
@@ -293,10 +295,12 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PACE(void* parameters,
                                                         scpi_call* call) {
   int16_t* port = parameters;
   int16_t* choice = response;
-  uint8_t xon_xoff = *port == SCPI_SYSTEM_SERIAL1 ? duartb_settings.xon_xoff
-                                                  : sci_settings.xon_xoff;
 
-  *choice = (int8_t)xon_xoff;
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    *choice = (int8_t)duartb_settings.xon_xoff;
+  } else {
+    *choice = (int8_t)sci_settings.xon_xoff;
+  }
   return 0;
 }
 
@@ -314,9 +318,6 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(void* parameters,
     case SCPI_SYSTEM_PARITY_EVEN:
       parity = SERIAL_PARITY_EVEN;
       break;
-    case SCPI_SYSTEM_PARITY_NONE:
-      parity = SERIAL_PARITY_NONE;
-      break;
     case SCPI_SYSTEM_PARITY_ODD:
       parity = SERIAL_PARITY_ODD;
       break;
@@ -328,11 +329,13 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(void* parameters,
       }
       parity = SERIAL_PARITY_ONE;
       break;
+    case SCPI_SYSTEM_PARITY_NONE:
+      parity = SERIAL_PARITY_NONE;
+      break;
   }
-  pllc_request_a(given->port == SCPI_SYSTEM_SERIAL1
-                     ? &scpi_param_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE
-                     : &scpi_param_SYSTem_COMMunicate_SER2_RECeive_PARity_TYPE,
-                 0, parity, scpi_input_source(call->input));
+  scpi_system_serial_set(
+      &given->port, &scpi_param_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE,
+      &scpi_param_SYSTem_COMMunicate_SER2_RECeive_PARity_TYPE, parity, call);
   return 0;
 }
 
@@ -342,13 +345,14 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(
     void* parameters, void* response, scpi_call* call) {
   int16_t* port = parameters;
   scpi_system_parity_choice* choice = response;
-  serial_parity parity = *port == SCPI_SYSTEM_SERIAL1 ? duartb_settings.parity
-                                                      : sci_settings.parity;
+  serial_parity parity;
 
+  if (*port == SCPI_SYSTEM_SERIAL1) {
+    parity = duartb_settings.parity;
+  } else {
+    parity = sci_settings.parity;
+  }
   switch (parity) {
-    case SERIAL_PARITY_NONE:
-      *choice = SCPI_SYSTEM_PARITY_NONE;
-      break;
     case SERIAL_PARITY_EVEN:
       *choice = SCPI_SYSTEM_PARITY_EVEN;
       break;
@@ -357,6 +361,9 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_PARity_TYPE(
       break;
     case SERIAL_PARITY_ONE:
       *choice = SCPI_SYSTEM_PARITY_ONE;
+      break;
+    case SERIAL_PARITY_NONE:
+      *choice = SCPI_SYSTEM_PARITY_NONE;
       break;
     default:
       break;
@@ -371,18 +378,15 @@ int32_t scpi_set_SYSTem_COMMunicate_SER1_RECeive_SBITs(void* parameters,
                                                        scpi_call* call) {
   scpi_system_port_number* given = parameters;
 
-  if (given->port != SCPI_SYSTEM_SERIAL1) {
-    return STATUS_SCPI_UNDEFINED_HEADER;
-  }
-  uint8_t two_stop_bits =
-      given->number.kind == SCPI_VALUE_BOUND
-          ? given->number.bound != SCPI_BOUND_MINIMUM
-          : given->number.value >= SCPI_SYSTEM_TWO_STOP_BITS;
-  request_source source = scpi_input_source(call->input);
+  if (given->port == SCPI_SYSTEM_SERIAL1) {
+    uint8_t two_stop_bits;
 
-  pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_SBITs, 0,
-                 two_stop_bits, source);
-  return 0;
+    scpi_upper_of_two(given, SCPI_SYSTEM_ONE_STOP_BIT, &two_stop_bits);
+    pllc_request_a(&scpi_param_SYSTem_COMMunicate_SER1_RECeive_SBITs, 0,
+                   two_stop_bits, scpi_input_source(call->input));
+    return 0;
+  }
+  return STATUS_SCPI_UNDEFINED_HEADER;
 }
 
 /* :COMMunicate:SERial:RECeive:SBITs?: SERial1's, or its minimum or
@@ -425,28 +429,28 @@ int32_t scpi_query_SYSTem_COMMunicate_SER1_RECeive_SBITs(void* parameters,
 int32_t scpi_set_SYSTem_LANGuage(void* parameters, void* response,
                                  scpi_call* call) {
   scpi_text_parameter* given = parameters;
+  int8_t i;
+  int32_t result = 0;
 
-  for (int8_t i = 0; given->text[i] != 0; i++) {
+  for (i = 0; given->text[i] != 0; i++) {
     given->text[i] = (char)toupper(given->text[i]);
   }
-  if (!scpi_system_from_console(call)) {
-    return 0;
+  if (scpi_system_from_console(call)) {
+    if (scpi_parameters_same(given->text, "PFORTH")) {
+      scpi_language = SCPI_LANGUAGE_PFORTH;
+      result = SCPI_HANDLER_SESSION_END;
+    } else if (scpi_parameters_same(given->text, "INSTALL")) {
+      scpi_language = SCPI_LANGUAGE_INSTALL;
+      result = SCPI_HANDLER_SESSION_END;
+    } else if (scpi_parameters_same(given->text, "PRIMARY")) {
+      result = 0;
+    } else {
+      status_report_from(STATUS_ILLEGAL_PARAMETER_VALUE,
+                         scpi_input_source(call->input));
+      result = 0;
+    }
   }
-  if (scpi_parameters_same(given->text, "PFORTH")) {
-    scpi_language = SCPI_LANGUAGE_PFORTH;
-    return SCPI_HANDLER_SESSION_END;
-  }
-  if (scpi_parameters_same(given->text, "INSTALL")) {
-    scpi_language = SCPI_LANGUAGE_INSTALL;
-    return SCPI_HANDLER_SESSION_END;
-  }
-  if (scpi_parameters_same(given->text, "PRIMARY")) {
-    return 0;
-  }
-  request_source source = scpi_input_source(call->input);
-
-  status_report_from(STATUS_ILLEGAL_PARAMETER_VALUE, source);
-  return 0;
+  return result;
 }
 
 /* :LANGuage?: "PRIMARY" to the console; to another port nothing

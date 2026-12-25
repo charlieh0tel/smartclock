@@ -40,7 +40,7 @@ int32_t scpi_query_SOURce_PTIMe_DATE(void* parameters, void* response,
   if ((uint8_t)get_date_time(&date.bits, 0) != 0) {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  scpi_source_ptime_date_items(date.date, response);
+  scpi_source_ptime_date_items(&date.date, response);
   return 0;
 }
 
@@ -57,10 +57,11 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_ACCumulated(void* parameters,
   uint8_t valid = get_gps_utc_offset(&offset);
 
   set_interrupt_mask(sr);
-  if (valid == 0) {
+  if (valid != 0) {
+    *accumulated = offset;
+  } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  *accumulated = offset;
   return 0;
 }
 
@@ -82,11 +83,11 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_GPSTime(void* parameters,
                                                    void* response,
                                                    scpi_call* call) {
   char** answer = response;
-  char* text = scpi_response_texts[scpi_input_source(call->input)];
+  const uint8_t source = scpi_input_source(call->input);
   int32_t gps_time = leap_gps_time();
 
-  sprintf(text, "#H%08X", gps_time);
-  *answer = text;
+  sprintf(scpi_response_texts[source], "#H%08X", gps_time);
+  *answer = scpi_response_texts[source];
   if (gps_time == 0) {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
@@ -116,16 +117,19 @@ int32_t scpi_query_SOURce_PTIMe_TIME(void* parameters, void* response,
 int32_t scpi_query_SOURce_PTIMe_TIME_STRing(void* parameters, void* response,
                                             scpi_call* call) {
   char** answer = response;
-  char* text = scpi_response_texts[scpi_input_source(call->input)];
+  const uint8_t source = scpi_input_source(call->input);
   time_of_day time;
 
   if ((uint8_t)get_date_time(0, &time) != 0) {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  if ((uint8_t)format_time(time, text) == 0) {
+  uint8_t formatted = format_time(time, scpi_response_texts[source]);
+
+  if (formatted != 0) {
+    *answer = scpi_response_texts[source];
+  } else {
     return scpi_query_failed(STATUS_DEVICE_SPECIFIC_ERROR, call);
   }
-  *answer = text;
   return 0;
 }
 
@@ -137,13 +141,17 @@ int32_t scpi_set_SOURce_PTIMe_TZONe(void* parameters, void* response,
   /* The values pllc takes: hours and minutes. */
   static const uint8_t LAST_VALUE = 1;
   scpi_short_parameter* zone = parameters;
-  int32_t* staged = scpi_staged[scpi_input_source(call->input)];
+  const uint8_t source = scpi_input_source(call->input);
 
-  staged[0] = zone[0].value;
-  staged[1] = zone[1].kind == SCPI_NONE ? 0 : zone[1].value;
+  scpi_staged[source][0] = zone[0].value;
+  if (zone[1].kind == SCPI_NONE) {
+    scpi_staged[source][1] = 0;
+  } else {
+    scpi_staged[source][1] = zone[1].value;
+  }
   time_zone_changed();
-  pllc_request_d(&scpi_param_SOURce_PTIMe_TZONe, LAST_VALUE, (uint32_t)staged,
-                 scpi_input_source(call->input));
+  pllc_request_d(&scpi_param_SOURce_PTIMe_TZONe, LAST_VALUE,
+                 (uint32_t)scpi_staged[source], scpi_input_source(call->input));
   return 0;
 }
 
@@ -159,12 +167,13 @@ int32_t scpi_query_SOURce_PTIMe_TINTerval(void* parameters, void* response,
   scpi_float_resolution* interval = response;
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
 
-  if (interval_mean_flag == 0) {
+  if (interval_mean_flag != 0) {
+    interval->value = interval_mean;
+    interval->resolution = RESOLUTION;
+  } else {
     set_interrupt_mask(sr);
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
-  interval->value = interval_mean;
-  interval->resolution = RESOLUTION;
   set_interrupt_mask(sr);
   return 0;
 }

@@ -323,9 +323,14 @@ void oscillator_type_read(uint8_t block_bad) {
 /* The oscillator type whose entry of efc_calibration_types serves:
  * oscillator_type, or the first past oscillator_type_most. */
 static int32_t records_calibration_type(void) {
-  return (int8_t)oscillator_type > (int32_t)oscillator_type_most()
-             ? 0
-             : (int8_t)oscillator_type;
+  int32_t type;
+
+  if ((int8_t)oscillator_type > (int32_t)oscillator_type_most()) {
+    type = 0;
+  } else {
+    type = (int8_t)oscillator_type;
+  }
+  return type;
 }
 
 /* The EFC calibration's defaults: :ASLOPe by the oscillator type, :BSLOPe 0
@@ -333,8 +338,10 @@ static int32_t records_calibration_type(void) {
 void efc_calibration_defaults(void) {
   static const float RECORDS_EFC_DAC_PER_ADC = 16.0f;
 
+  const int32_t type = records_calibration_type();
+
   scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe =
-      efc_calibration_types[records_calibration_type()].a_default;
+      efc_calibration_types[type].a_default;
   scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe = 0.0f;
   scpi_value_DIAGnostic_ROSCillator_EFControl_DADC = RECORDS_EFC_DAC_PER_ADC;
 }

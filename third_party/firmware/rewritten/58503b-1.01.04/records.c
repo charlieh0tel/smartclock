@@ -245,17 +245,24 @@ uint8_t oscillator_type_most(void) { return 1; }
  * oscillator_type_most; a negative type indexes before the table, as the
  * image does. */
 static int32_t records_oscillator_entry(void) {
-  return (int8_t)oscillator_type > oscillator_type_most()
-             ? 0
-             : (int8_t)oscillator_type;
+  int32_t entry;
+
+  if ((int8_t)oscillator_type > oscillator_type_most()) {
+    entry = 0;
+  } else {
+    entry = (int8_t)oscillator_type;
+  }
+  return entry;
 }
 
 /* The EFC calibration's defaults by the oscillator type: :ASLOPe its
  * entry's, :BSLOPe 0 and :DADC 16 (0x40b5e).  The Z3815A 4010's takes a
  * by the switch word's bit 12. */
 void efc_calibration_defaults(void) {
+  const int32_t entry = records_oscillator_entry();
+
   scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe =
-      efc_oscillators[records_oscillator_entry()].efc_a;
+      efc_oscillators[entry].efc_a;
   scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe = 0.0f;
   scpi_value_DIAGnostic_ROSCillator_EFControl_DADC = RECORDS_EFC_DAC_PER_ADC;
 }

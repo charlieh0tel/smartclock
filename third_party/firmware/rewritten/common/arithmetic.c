@@ -689,16 +689,16 @@ uint32_t sign_extend_bits(uint32_t value, uint8_t width) {
 float float_table_index(float* value, int16_t offset) {
   static const int16_t TABLE_END = 42;
   const float magnitude = double_to_float(fabs(float_to_double(*value)));
-  int16_t low = 0;
   int16_t high = TABLE_END;
+  int16_t low = 0;
 
   while (low + 1 < high) {
     const int16_t middle = (low + high) / 2;
 
-    if (float_compare(magnitude, powers_of_ten_float_21[middle]) < 0) {
-      high = middle;
-    } else {
+    if (float_compare(magnitude, powers_of_ten_float_21[middle]) >= 0) {
       low = middle;
+    } else {
+      high = middle;
     }
   }
   return powers_of_ten_float_21[low - offset + 1];

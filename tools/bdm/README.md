@@ -88,8 +88,11 @@ lane sums hold, the boot check's (`tools/firmware/lane_sums.py`, over
 that the image will boot into the installer, not the primary.  It
 writes the image all the same.
 
-`--write` prints each sector pair as it is erased, programmed and
-verified, then the whole flash's SHA-256 and either success or the
+`--write` first erases the last sector pair it will write, so that a run
+stopped part way leaves lane sums that fail and the unit starts in its
+installer; one stopped between the banks would otherwise leave half of
+each image with good sums, which restarts without end.  It prints each
+sector pair as it is erased, programmed and verified, then the whole flash's SHA-256 and either success or the
 ranges that differ.  Every run ends with the CPU stopped in background
 mode, and says so; none resets or resumes it.  After a target failure
 it says instead that the CPU may be running, and that the unit must be

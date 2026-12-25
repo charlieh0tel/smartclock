@@ -32,10 +32,12 @@ from model_target import WINDOW_SECONDS, ModelTarget, clocks, timing
 from flash_host import (
     BOOT_REGION_END,
     CHIP_SELECTS,
+    LANE_SUM_SPANS,
     ROUTINE_NAME,
     FlashSession,
     Options,
     hazards,
+    lane_sums,
     with_lane_sums,
 )
 from session import BUFFER, Busy, Failed, Refused, Routine
@@ -56,6 +58,11 @@ def variant(image: bytes, base: int) -> bytes:
     for offset in range(0, SECTOR_PAIR_SIZE, 7):
         changed[base + offset] ^= 0xA5
     return with_lane_sums(bytes(changed))
+
+
+def sums_hold(image: bytes) -> bool:
+    """Whether the boot code's lane sums hold in both banks."""
+    return all(computed == stored for computed, stored in (lane_sums(image, *span) for span in LANE_SUM_SPANS))
 
 
 # The routine, assembled afresh.
@@ -171,9 +178,10 @@ class Routines(unittest.TestCase):
         clean(self, model)
 
     def test_stuck_lane_erase(self):
+        # the last pair of the plan, erased first
         parts = [timing(), timing(), timing(), timing(stuck=True)]
         target, model = board(part_timing=parts)
-        with self.assertRaisesRegex(Failed, r"STATUS_EXCEEDED at 0x50000: read 0xff([0-9a-f]{2}), expected 0xffff") as caught:
+        with self.assertRaisesRegex(Failed, r"STATUS_EXCEEDED at 0x78000: read 0xff([0-9a-f]{2}), expected 0xffff") as caught:
             run(target, variant(IMAGE_3704, 0x50000))
         # the even lane done, the odd still erasing (DQ7 0) with DQ5
         odd = int(caught.exception.args[0].split("read 0xff")[1][:2], 16)
@@ -195,7 +203,7 @@ class Routines(unittest.TestCase):
         # a part that neither finishes nor shows DQ5 in the routine's time
         parts = [timing(), timing(), timing(erase=1.0), timing()]
         target, model = board(part_timing=parts)
-        with self.assertRaisesRegex(Busy, r"STATUS_TIMEOUT at 0x50000"):
+        with self.assertRaisesRegex(Busy, r"STATUS_TIMEOUT at 0x78000"):
             run(target, variant(IMAGE_3704, 0x50000), erase_time=0.01)
 
     def test_exception_returns_through_vector_table(self):
@@ -255,6 +263,27 @@ class Procedure(unittest.TestCase):
         self.assertEqual(report.plan[:2], [0x0, 0x8000])
         self.assertEqual(report.final_sha256, SHA256_3704)
         clean(self, model)
+
+    def test_stopped_part_way_leaves_sums_that_fail(self):
+        # wherever between two sector pairs a run stops, as when power
+        # goes; 1.01.03 over 3543B leaves the boot region alone
+        flashed = (IMAGES / "z3805a-3543b.bin").read_bytes()
+        image = (IMAGES / "z3805a-1.01.03.bin").read_bytes()
+        planned = flash_host.plan(flashed, image)
+        write_pair = FlashSession.write_pair
+        for written in range(len(planned)):
+            left = iter(range(written))
+
+            def stopping(self, base, data, left=left):
+                if next(left, None) is None:
+                    raise Failed("stopped")
+                write_pair(self, base, data)
+
+            with self.subTest(written=written):
+                target, model = board(flashed)
+                with mock.patch.object(FlashSession, "write_pair", stopping), self.assertRaises(Failed):
+                    run(target, image)
+                self.assertFalse(sums_hold(model.image()))
 
     def test_dry_run(self):
         target, model = board()

@@ -33,8 +33,12 @@ The procedure, each step's failure fatal, never retried:
 5. Identify both pairs; refuse unless both lanes of both are AMD
    Am29F010s and no sector pair to be written is protected.
 6. Dump the flash and report its SHA-256.
-7. For each sector pair that differs from the image: erase (with the
-   routine's blank check), program, verify.
+7. Erase the last sector pair that differs from the image, so that a
+   run stopped anywhere before the end leaves a bank whose lane sums
+   fail, and the unit starts in its installer: with half of each image
+   and good sums in both banks it would restart without end.  Then for
+   each pair that differs: erase (with the routine's blank check),
+   program, verify.
 8. Dump the flash again and compare it with the image.
 
 Every call ends in the routine's read/reset of both pairs; on a
@@ -336,13 +340,17 @@ class FlashSession(Session):
                 protection[base + index * SECTOR_PAIR_SIZE] = word
         return protection
 
+    def erase_pair(self, base: int) -> None:
+        polls = self.limit(self.options.erase_time)
+        budget = polls + SECTOR_PAIR_SIZE // WORD * PASSES_PER_WORD
+        self.call(self.routine.OPERATION_ERASE, base, 0, FLOOR, polls, budget)
+        self.log(f"sector pair {base:#07x} erased")
+
     def write_pair(self, base: int, data: bytes) -> None:
         """Step 7 for one sector pair: erase, program, verify."""
         routine = self.routine
         words = len(data) // WORD
-        polls = self.limit(self.options.erase_time)
-        self.call(routine.OPERATION_ERASE, base, 0, FLOOR, polls, polls + words * PASSES_PER_WORD)
-        self.log(f"sector pair {base:#07x} erased")
+        self.erase_pair(base)
         self.target.write_block(BUFFER, data)
         if self.target.read_block(BUFFER, len(data)) != data:
             raise Failed(f"the buffer does not read back for {base:#x}")
@@ -386,6 +394,8 @@ def flash(target: Target, image: bytes, options: Options | None = None, routine:
             return report
         if protected:
             raise Refused(f"sector pairs to write are protected: {', '.join(f'{base:#x}' for base in protected)}")
+        if len(report.plan) > 1:
+            session.erase_pair(report.plan[-1])
         for base in report.plan:
             session.write_pair(base, image[base : base + SECTOR_PAIR_SIZE])
             report.done.append(base)

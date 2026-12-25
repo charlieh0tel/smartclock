@@ -30,16 +30,19 @@ static double gps_reports_scaled_unsigned(uint32_t value, float divisor) {
   return float_to_double(float_divide(unsigned_to_float(value), divisor));
 }
 
-/* The entry after one in a command log's ring. */
-static gps_command_log_entry* gps_reports_log_next(
-    gps_command_log* log, gps_command_log_entry* entry) {
+/* Whether a place is past a command log's last entry. */
+static bool gps_reports_log_past_last(const gps_command_log* log,
+                                      const gps_command_log_entry* entry) {
   static const uint32_t ENTRIES = sizeof log->entries / sizeof log->entries[0];
 
-  entry++;
-  if (entry >= log->entries + ENTRIES) {
-    entry = log->entries;
+  return entry >= log->entries + ENTRIES;
+}
+
+/* Takes a command log's oldest entry out of it. */
+static void gps_reports_log_drop(gps_command_log* log) {
+  if (gps_reports_log_past_last(log, ++log->read)) {
+    log->read = log->entries;
   }
-  return entry;
 }
 
 /* The status' height, the MSL one while gps.engine's bit 6 is set, else
@@ -55,39 +58,46 @@ static int32_t gps_reports_height(const oncore_status_fields* status) {
  * is full; 1 (0x58808). */
 uint32_t command_log_add(gps_running_command* command, char* text) {
   static const uint8_t ARGUMENT_CHARACTERS = 2;
+  gps_command_log_entry* next;
   gps_command_log_entry entry;
-  uint8_t length = 0;
+  uint32_t date;
+  time_of_day time;
 
   entry.sender = command->request.sender;
   entry.untranslated_code = command->request.untranslated_code;
   entry.code = command->request.code;
   entry.message = command->message;
+  uint8_t length = 0;
   char* address = gps_request_descriptor(command->message)->address;
   char* found = strstr(text, address);
 
   if (found != NULL) {
-    for (char* c = found + libc_length(address);
-         length < ARGUMENT_CHARACTERS && *c != '\0' && *c != '<' && *c != '*';
-         c++) {
-      entry.argument_text[length++] = *c;
+    found += libc_length(address);
+    while (length < ARGUMENT_CHARACTERS && *found != '\0' && *found != '<' &&
+           *found != '*') {
+      entry.argument_text[length] = *found;
+      length++;
+      found++;
     }
   }
   entry.argument_text[length] = '\0';
   entry.query = command->query;
-  if (get_date_time(&entry.date, &entry.time)) {
+  if (get_date_time(&date, &time)) {
     entry.from_clock = 0;
-    entry.date = oncore_date_pack(gps.status.date);
-    entry.time = gps.status.time;
-    utc_to_local(&entry.date, &entry.time);
+    date = oncore_date_pack(gps.status.date);
+    time = gps.status.time;
+    utc_to_local(&date, &time);
   } else {
     entry.from_clock = 1;
   }
-
-  gps_command_log_entry* next =
-      gps_reports_log_next(&command_log, command_log.write);
-
+  entry.date = date;
+  entry.time = time;
+  next = command_log.write + 1;
+  if (gps_reports_log_past_last(&command_log, next)) {
+    next = command_log.entries;
+  }
   if (next == command_log.read) {
-    command_log.read = gps_reports_log_next(&command_log, command_log.read);
+    gps_reports_log_drop(&command_log);
   }
   /* The whole entry, its two bytes never set as the image's frame
    * leaves them. */
@@ -195,7 +205,7 @@ bool gps_print_command(gps_command_log* log, char* line) {
   char time[9];
   char translated[7];
 
-  log->read = gps_reports_log_next(log, log->read);
+  gps_reports_log_drop(log);
   format_date(clock_date_of(entry.date), date);
   format_time(entry.time, time);
   const char* sender = gps_reports_sender_name(entry.sender);
@@ -205,16 +215,13 @@ bool gps_print_command(gps_command_log* log, char* line) {
   } else {
     sprintf(translated, "->%3d", (int32_t)entry.code);
   }
-  const gps_sentence_descriptor* descriptor =
-      gps_request_descriptor(entry.message);
-  char* sentence = entry.query == GPS_ARGUMENTS_SET ? descriptor->address
-                                                    : descriptor->query;
-
   sprintf(line, "%-5s %3d%-5s %3d  %-7.7s %-2s [%s]   %11s  %8s %s", sender,
           (int32_t)entry.untranslated_code, translated, (int32_t)entry.message,
-          sentence, entry.argument_text,
-          entry.query == GPS_ARGUMENTS_SET ? "c" : "q", date, time,
-          entry.from_clock != 0 ? " " : "e");
+          entry.query == GPS_ARGUMENTS_SET
+              ? gps_request_descriptor(entry.message)->address
+              : gps_request_descriptor(entry.message)->query,
+          entry.argument_text, entry.query == GPS_ARGUMENTS_SET ? "c" : "q",
+          date, time, entry.from_clock != 0 ? " " : "e");
   return 1;
 }
 
@@ -329,14 +336,15 @@ void gps_print_best_combinations(void) {
          (int32_t)(int8_t)gps.xdop_table.mode);
   console_write("\r\nxDOP VALUE      SAT COMBO IDs\r\n");
   for (int8_t index = 0; index < gps.xdop_table.count; index++) {
-    oncore_xdop_combination* combination = &gps.xdop_table.combinations[index];
-
     /* The xDOP sign-extended, as the image converts it. */
     printf(" %4.1f    ",
-           gps_reports_scaled((int16_t)combination->xdop, GPS_REPORTS_TENTHS));
+           gps_reports_scaled((int16_t)gps.xdop_table.combinations[index].xdop,
+                              GPS_REPORTS_TENTHS));
     for (int8_t satellite = 0; satellite < COMBINATION_SATELLITES;
          satellite++) {
-      printf("  %2d", (uint32_t)combination->satellites[satellite]);
+      printf(
+          "  %2d",
+          (uint32_t)gps.xdop_table.combinations[index].satellites[satellite]);
     }
     console_write("\r\n");
   }

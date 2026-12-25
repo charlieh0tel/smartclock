@@ -39,10 +39,11 @@ bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
   if (gps.status_received == GPS_STATUS_NONE) {
     return false;
   }
+  uint8_t channel = 1;
   uint32_t used = 0;
   uint8_t pseudolites_used = 0;
 
-  for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
+  for (; channel <= gps.channel_count; channel++) {
     const uint8_t satellite = channel_position_satellite(channel);
 
     if (satellite == 0) {
@@ -113,16 +114,16 @@ void gps_channel_word_lowest(void) {
   static const uint8_t HALF_WORD_BITS = 16;
   static const uint16_t TWO_BITS = 3;
   const oncore_channel_status* status = gps.status.channels;
+  uint16_t* lowest = &gps.channel_word_lowest;
 
   for (uint8_t channel = 1, shift = HALF_WORD_BITS;
        channel <= gps.channel_count; channel++, status++) {
     uint8_t bits = gps_receiver_mode_bits(status->mode);
 
     shift -= 2;
-    if ((int32_t)(gps.channel_word_lowest >> shift & TWO_BITS) >
-        (int32_t)bits) {
-      gps.channel_word_lowest &= ~(TWO_BITS << shift);
-      gps.channel_word_lowest |= bits << shift;
+    if ((int32_t)(*lowest >> shift & TWO_BITS) > (int32_t)bits) {
+      *lowest &= ~(TWO_BITS << shift);
+      *lowest |= bits << shift;
     }
   }
 }
@@ -133,31 +134,35 @@ bool visible_satellites(uint8_t* count, uint32_t* set) {
   static const uint8_t MOST_VISIBLE =
       sizeof gps.visibility.satellites / sizeof gps.visibility.satellites[0];
 
-  if (gps.visibility_received == 0) {
-    return false;
-  }
-  uint32_t visible = 0;
-  uint8_t listed =
-      gps.visibility.count > MOST_VISIBLE ? MOST_VISIBLE : gps.visibility.count;
+  if (gps.visibility_received != 0) {
+    uint8_t index = 0;
+    uint32_t visible = 0;
+    uint8_t listed = gps.visibility.count < MOST_VISIBLE ? gps.visibility.count
+                                                         : MOST_VISIBLE;
 
-  for (uint8_t index = 0; index < listed; index++) {
-    uint8_t satellite = gps.visibility.satellites[index].satellite;
+    for (; index < listed; index++) {
+      uint8_t satellite = gps.visibility.satellites[index].satellite;
 
-    if (satellite_id_valid(SATELLITE_GPS, satellite)) {
-      satellite_add_to_set(SATELLITE_GPS, satellite, &visible);
+      if (satellite_id_valid(SATELLITE_GPS, satellite)) {
+        satellite_add_to_set(SATELLITE_GPS, satellite, &visible);
+      }
     }
+    *count = count_bits(visible);
+    if (set != NULL) {
+      *set = visible;
+    }
+    return true;
   }
-  *count = count_bits(visible);
-  if (set != NULL) {
-    *set = visible;
-  }
-  return true;
+  return false;
 }
 
 /* Whether the position may be set: neither held nor being surveyed
  * (0x57710). */
 bool position_settable(void) {
-  return gps.position_hold == 0 && gps.surveying == 0;
+  if (gps.position_hold == 0 && gps.surveying == 0) {
+    return true;
+  }
+  return false;
 }
 
 /* Whether a survey of finite duration is running, without position
@@ -242,8 +247,8 @@ static const uint8_t GPS_RECEIVER_WORD_BITS = 32;
 void gps_track_words_pack(void) {
   static const uint8_t SATELLITE_32 = 32;
   static const uint8_t SATELLITE_32_PACKED = 12;
-  uint32_t* word = gps.track_words;
   const oncore_channel_status* status = gps.status.channels;
+  uint32_t* word = gps.track_words;
 
   word[0] = 0;
   word[1] = 0;

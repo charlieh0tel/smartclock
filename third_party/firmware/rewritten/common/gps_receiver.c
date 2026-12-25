@@ -25,7 +25,10 @@ bool satellite_id_valid(satellite_kind kind, uint8_t id) {
     default:
       return 0;
   }
-  return first <= id && id <= last;
+  if (first <= id && id <= last) {
+    return true;
+  }
+  return false;
 }
 
 /* Adds a satellite to a set: a GPS satellite as bit id - 1 of a long, a
@@ -46,12 +49,13 @@ uint8_t gps_status_alternate(void) { return 0; }
  * and seconds of its magnitude. */
 void mas_to_dms(int32_t mas, uint16_t* degrees, uint8_t* minutes,
                 double* seconds) {
-  int32_t rest = labs(mas);
+  int64_t division = ldiv(labs(mas), GPS_MAS_PER_DEGREE);
 
-  *degrees = libc_divide(&rest, GPS_MAS_PER_DEGREE);
-  *minutes = libc_divide(&rest, GPS_MAS_PER_MINUTE);
-  *seconds =
-      double_divide_reversed(GPS_MAS_PER_SECOND, integer_to_double(rest));
+  *degrees = libc_quotient(division);
+  division = ldiv(libc_remainder(division), GPS_MAS_PER_MINUTE);
+  *minutes = libc_quotient(division);
+  *seconds = double_divide_reversed(
+      GPS_MAS_PER_SECOND, integer_to_double(libc_remainder(division)));
 }
 
 /* Degrees, minutes and seconds as milliarcseconds, the seconds'

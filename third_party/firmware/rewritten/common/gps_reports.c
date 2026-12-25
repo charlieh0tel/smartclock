@@ -32,14 +32,18 @@ void format_angle(char* text, int32_t mas, uint8_t latitude) {
  * image's table, indexed unchecked by the day plus one: "---" and "Sun"
  * to "Sat". */
 void format_duration(double time, char* text) {
-  int32_t seconds = double_to_integer(time);
-  uint8_t day = libc_divide(&seconds, CLOCK_SECONDS_PER_DAY) + 1;
-  uint8_t hours = libc_divide(&seconds, CLOCK_SECONDS_PER_HOUR);
-  uint8_t minutes = libc_divide(&seconds, CLOCK_SECONDS_PER_MINUTE);
-  char* day_name = day_names[day];
+  int64_t division = ldiv(double_to_integer(time), CLOCK_SECONDS_PER_DAY);
+  uint8_t day = (uint8_t)libc_quotient(division) + 1;
+
+  division = ldiv(libc_remainder(division), CLOCK_SECONDS_PER_HOUR);
+  uint8_t hours = libc_quotient(division);
+
+  division = ldiv(libc_remainder(division), CLOCK_SECONDS_PER_MINUTE);
+  uint8_t minutes = libc_quotient(division);
+  float seconds = integer_to_float(libc_remainder(division));
 
   sprintf(text, "%02d:%02d:%04.1f [%s]", hours, minutes,
-          float_to_double(integer_to_float(seconds)), day_name);
+          float_to_double(seconds), day_names[day]);
 }
 
 /* Copies "Enabled" for 1, "Disabled" for 0, else "?". */

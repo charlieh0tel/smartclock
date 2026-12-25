@@ -179,11 +179,12 @@ oncore_message_entry* oncore_message_entry_at(int16_t index) {
  * in ROM among them. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  const int32_t delay =
-      long_array_get(arguments, index) + pps_cable_delay_offset;
+  int32_t delay = long_array_get(arguments, index);
 
+  delay += pps_cable_delay_offset;
   long_array_set(delay, arguments, index + 1);
-  return long_array_get_long(arguments, index + 1, out);
+  out = long_array_get_long(arguments, index + 1, out);
+  return out;
 }
 
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count
@@ -394,10 +395,10 @@ uint8_t oncore_filter_vp(void) {
  * engine gives Time RAIM, else 0 (0x58408). */
 uint8_t oncore_filter_traim(int16_t index, oncore_encoder* encoder,
                             int32_t* arguments) {
-  if ((gps.engine_high & GPS_ENGINE_TRAIM) == 0) {
-    return 0;
+  if ((gps.engine_high & GPS_ENGINE_TRAIM) != 0) {
+    return oncore_filter_channels(index, encoder, arguments);
   }
-  return oncore_filter_channels(index, encoder, arguments);
+  return 0;
 }
 
 /* The second @@Ar entry's send filter: GPS_ENGINE_SOFTWARE_8_4
@@ -439,7 +440,7 @@ uint8_t* oncore_leap_pending_message(uint8_t* cursor, uint8_t* record) {
     record[0] = cursor[0];
     record[PENDING_COPY] = record[0];
   }
-  return cursor + 1;
+  return ++cursor;
 }
 
 /* A copy of GPS_ENGINE_AQ_HIGH_MODES, which nothing uses: kept, since
@@ -494,12 +495,6 @@ void gps_engine_unknown_set(void) {
 /* @@Ea's receiver status byte's antenna bits (gps_antenna_sense_set). */
 static const uint8_t GPS_ONCORE_ANTENNA_OVER_CURRENT = 0x40;
 static const uint8_t GPS_ONCORE_ANTENNA_UNDER_CURRENT = 0x80;
-
-/* The A frames' and @@Ca's words are big-endian bytes, read one at a
- * time. */
-static uint16_t gps_oncore_word(const uint8_t* cursor) {
-  return (uint16_t)(cursor[0] << CPU_BYTE_BITS | cursor[1]);
-}
 
 /* Takes the antenna's current from @@Ea's DOP type byte, or a self-test
  * word's high byte, into gps.antenna_sense, bit 6 over, else bit 7 under,
@@ -562,8 +557,9 @@ uint16_t oncore_selftest_generic(uint16_t response) {
  * the engine's kind, "UT" for an "R" engine, "VP" for a "B", else "??";
  * nothing with no record (0x57140). */
 uint8_t* oncore_selftest_message(uint8_t* cursor, uint16_t* record) {
-  const uint16_t response = gps_oncore_word(cursor);
+  uint16_t response = *cursor++;
 
+  response = response << CPU_BYTE_BITS | *cursor++;
   if (record != NULL) {
     char message[80];
     const char* kind;
@@ -586,18 +582,17 @@ uint8_t* oncore_selftest_message(uint8_t* cursor, uint16_t* record) {
     task_dmessage(message);
     gps.self_test_mask = gps.self_test;
   }
-  return cursor + sizeof response;
+  return cursor;
 }
 
 /* Decodes @@Bo, the UTC offset: its byte into record, and
  * gps.utc_offset_received while it is not 0 (0x571f4). */
 uint8_t* oncore_utc_offset_message(uint8_t* cursor, uint8_t* record) {
-  uint8_t* next = byte_copy_optional(cursor, record);
-
+  cursor = byte_copy_optional(cursor, record);
   if (record != NULL) {
-    gps.utc_offset_received = *record != 0;
+    gps.utc_offset_received = *record != 0 ? 1 : 0;
   }
-  return next;
+  return cursor;
 }
 
 /* Decodes @@Ea, the eight-channel position and status, which marks the
@@ -779,8 +774,11 @@ static const uint16_t GPS_ONCORE_SELFTEST_FAILURES = 0x3fff;
 uint8_t oncore_filter_six_channels_retest(int16_t index,
                                           oncore_encoder* encoder,
                                           int32_t* arguments) {
-  return oncore_filter_six_channels() != 0 &&
-         (gps.self_test & GPS_ONCORE_SELFTEST_FAILURES) != 0;
+  if (oncore_filter_six_channels() != 0 &&
+      (gps.self_test & GPS_ONCORE_SELFTEST_FAILURES) != 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* The second @@Fa entry's: oncore_filter_eight_channels's while
@@ -788,8 +786,11 @@ uint8_t oncore_filter_six_channels_retest(int16_t index,
 uint8_t oncore_filter_eight_channels_retest(int16_t index,
                                             oncore_encoder* encoder,
                                             int32_t* arguments) {
-  return oncore_filter_eight_channels() != 0 &&
-         (gps.self_test & GPS_ONCORE_SELFTEST_FAILURES) != 0;
+  if (oncore_filter_eight_channels() != 0 &&
+      (gps.self_test & GPS_ONCORE_SELFTEST_FAILURES) != 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* @@Aq's encoder: the argument's low byte, the atmospheric correction
@@ -797,13 +798,13 @@ uint8_t oncore_filter_eight_channels_retest(int16_t index,
  * GPS_ENGINE_AQ_HIGH_MODES is set (0x56e4e). */
 uint8_t* oncore_atmosphere_encode(int32_t* arguments, uint8_t index,
                                   uint8_t* out) {
-  static const uint32_t TROPOSPHERE = 0x02;
+  static const uint32_t TROPOSPHERE_CLEAR = 0xfd;
   uint32_t mode = (uint32_t)long_array_get(arguments, index);
 
   if ((gps.engine_high & GPS_ENGINE_AQ_HIGH_MODES) == 0) {
-    mode &= ~TROPOSPHERE;
+    mode &= TROPOSPHERE_CLEAR;
   }
-  *out++ = (uint8_t)mode;
+  *out++ = mode & 0xff;
   return out;
 }
 
@@ -812,9 +813,9 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
                                     uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  *out++ = (uint8_t)(value >> 16);
-  *out++ = (uint8_t)(value >> 8);
-  *out++ = (uint8_t)value;
+  *out++ = value >> 16 & 0xff;
+  *out++ = value >> 8 & 0xff;
+  *out++ = value & 0xff;
   return out;
 }
 
@@ -823,8 +824,8 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
 uint8_t* oncore_raw_id_encode(int32_t* array, uint8_t index, uint8_t* out) {
   uint16_t word = (uint16_t)((uint32_t)long_array_get(array, 0) >> 16);
 
-  *out++ = (uint8_t)(word >> CPU_BYTE_BITS);
-  *out++ = (uint8_t)word;
+  *out++ = word >> CPU_BYTE_BITS & 0xff;
+  *out++ = word & 0xff;
   return out;
 }
 
@@ -871,10 +872,11 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
  * counts it here (0x525c4). */
 bool gps_response_lookup(char first, char second, int16_t* length,
                          gps_request_code_word* index) {
-  static const int16_t COUNT =
-      sizeof oncore_messages / sizeof oncore_messages[0];
+  static const int16_t LAST =
+      sizeof oncore_messages / sizeof oncore_messages[0] - 1;
+  int16_t i = 0;
 
-  for (int16_t i = 0; i < COUNT; i++) {
+  while (i <= LAST) {
     const oncore_message_entry* entry = oncore_message_entry_at(i);
 
     /* An empty entry's id is null, so that this reads ROM 0 and 1, as
@@ -884,6 +886,7 @@ bool gps_response_lookup(char first, char second, int16_t* length,
       *length = entry->length;
       return 1;
     }
+    i++;
   }
   return 0;
 }

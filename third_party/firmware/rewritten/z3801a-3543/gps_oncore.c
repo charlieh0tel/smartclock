@@ -26,10 +26,11 @@ static void gps_oncore_restart(uint8_t c) {
  * 0, counted, for an ID not there (0x4b76a). */
 bool gps_response_lookup(char first, char second, int16_t* length,
                          gps_request_code_word* index) {
-  static const int16_t COUNT =
-      sizeof oncore_messages / sizeof oncore_messages[0];
+  static const int16_t LAST =
+      sizeof oncore_messages / sizeof oncore_messages[0] - 1;
+  int16_t i = 0;
 
-  for (int16_t i = 0; i < COUNT; i++) {
+  while (i <= LAST) {
     const oncore_message_entry* entry = &oncore_messages[i];
 
     /* An empty entry's id is null, so that this reads ROM 0 and 1, as
@@ -39,6 +40,7 @@ bool gps_response_lookup(char first, char second, int16_t* length,
       *length = entry->length;
       return 1;
     }
+    i++;
   }
   gps_counts.unknown_response++;
   return 0;

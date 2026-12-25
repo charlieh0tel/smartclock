@@ -31,19 +31,19 @@ static char* gps_nmea_copy_length(const char* field, uint8_t length,
  * three for a longitude, and its minutes to 0.0001, then a comma and its
  * hemisphere, which takes the NUL's place; its length (0x493c2). */
 uint8_t nmea_angle_format(int32_t mas, bool longitude, char* text) {
-  int32_t rest = labs(mas);
-  const uint16_t degrees = libc_divide(&rest, GPS_MAS_PER_DEGREE);
-  const float minutes =
-      float_divide(integer_to_float(rest), (float)GPS_MAS_PER_MINUTE);
+  const int64_t division = ldiv(labs(mas), GPS_MAS_PER_DEGREE);
+  const uint16_t degrees = libc_quotient(division);
+  const float minutes = float_divide(integer_to_float(libc_remainder(division)),
+                                     (float)GPS_MAS_PER_MINUTE);
   const int8_t digits =
       !longitude ? GPS_NMEA_LATITUDE_DIGITS : GPS_NMEA_LONGITUDE_DIGITS;
 
   sprintf(text, "%0*d%07.4f,", (int32_t)digits, (uint32_t)degrees,
           float_to_double(minutes));
-  const uint8_t length = libc_length(text);
+  uint8_t length = libc_length(text);
 
   text[length] = (char)nmea_hemisphere(mas, longitude);
-  return length + 1;
+  return ++length;
 }
 
 /* The argument at index, an angle in mas, as GLL's latitude or
@@ -51,8 +51,8 @@ uint8_t nmea_angle_format(int32_t mas, bool longitude, char* text) {
 static char* gps_nmea_encode_angle(int32_t* arguments, uint8_t index,
                                    bool longitude, char* out) {
   char field[14];
-  const uint8_t length =
-      nmea_angle_format(long_array_get(arguments, index), longitude, field);
+  const int32_t mas = long_array_get(arguments, index);
+  const uint8_t length = nmea_angle_format(mas, longitude, field);
 
   return gps_nmea_copy_length(field, length, out);
 }
@@ -338,10 +338,8 @@ static bool gps_nmea_same_name(const char* a, const char* b) {
 /* Where the checksum's '*' is, read before the test as the image does,
  * so that a bad frame faults in each copy alike. */
 static uint8_t* gps_nmea_checksum_end(nmea_frame* frame) {
-  const uint8_t digits = *(volatile uint8_t*)&frame->checksum_digits;
-  char* const cursor = *(char* volatile*)&frame->cursor;
-
-  return (uint8_t*)cursor - digits - 2;
+  return *(uint8_t* volatile*)&frame->cursor -
+         *(volatile uint8_t*)&frame->checksum_digits - 2;
 }
 
 /* A framer state's transition: the first whose predicate takes the
@@ -490,9 +488,9 @@ char* nmea_encode_6_digits(int32_t* arguments, uint8_t index, char* out) {
  * (0x52a2c). */
 char* nmea_encode_year(int32_t* arguments, uint8_t index, char* out) {
   char field[12];
+  const uint16_t year = long_array_get(arguments, index);
 
-  sprintf(field, "%04d,+00,00",
-          (uint32_t)(uint16_t)long_array_get(arguments, index));
+  sprintf(field, "%04d,+00,00", (uint32_t)year);
   return gps_nmea_copy(field, out);
 }
 
@@ -500,8 +498,9 @@ char* nmea_encode_year(int32_t* arguments, uint8_t index, char* out) {
  * mask (0x52bc0). */
 char* nmea_encode_hex(int32_t* arguments, uint8_t index, char* out) {
   char field[10];
+  const uint32_t value = long_array_get(arguments, index);
 
-  nmea_hex_format(long_array_get(arguments, index), field);
+  nmea_hex_format(value, field);
   return gps_nmea_copy_length(field, GPS_NMEA_HEX_DIGITS, out);
 }
 
@@ -515,9 +514,10 @@ char* nmea_encode_digit_from_1(int32_t* arguments, uint8_t index, char* out) {
  * negated, as "%+07d" (0x52c2a). */
 char* nmea_encode_cable_delay(int32_t* arguments, uint8_t index, char* out) {
   char field[8];
+  int32_t delay = long_array_get(arguments, index);
 
-  sprintf(field, "%+07d",
-          -(long_array_get(arguments, index) + gps.cable_delay_correction));
+  delay += gps.cable_delay_correction;
+  sprintf(field, "%+07d", -delay);
   return gps_nmea_copy(field, out);
 }
 
@@ -529,10 +529,9 @@ char* nmea_encode_tenths(int32_t* arguments, uint8_t index, char* out) {
   const uint32_t product = (uint32_t)value * TEN;
 
   long_array_set(product, arguments, index);
-  char* past = nmea_encode_digits(arguments, index, 3, out);
-
+  out = nmea_encode_digits(arguments, index, 3, out);
   long_array_set(product / TEN, arguments, index);
-  return past;
+  return out;
 }
 
 /* The value of a field in decimal, its first length characters or, for
@@ -869,11 +868,12 @@ nmea_field_status nmea_decode_ssd_cable_delay(char* field, int32_t* out) {
   nmea_field_status status = NMEA_FIELD_GOOD;
 
   if (*field == 't' && out != NULL) {
-    const int32_t delay = nmea_decimal_parse(field + 1, 0, &status);
+    int32_t delay = nmea_decimal_parse(field + 1, 0, &status);
 
     if (status == NMEA_FIELD_GOOD) {
       gps.pps_cable_delay_given = delay;
-      *out = gps.cable_delay_correction + delay;
+      delay += gps.cable_delay_correction;
+      *out = delay;
     }
     return status;
   }
@@ -961,18 +961,19 @@ char* nmea_frame_field(int8_t index, nmea_frame* frame) {
  * "GP": its name, which must begin with a field character; NULL for
  * another (0x54238). */
 char* nmea_sentence_address(nmea_frame* frame) {
-  static const char PROPRIETARY[] = "PFEC";
-  static const char TALKER[] = "GP";
-  char* address = frame->text + 1;
+  static const uint32_t PROPRIETARY_LENGTH = sizeof "PFEC" - 1;
+  static const uint32_t TALKER_LENGTH = sizeof "GP" - 1;
+  char* address = frame->text;
 
-  if (strncmp(address, PROPRIETARY, sizeof PROPRIETARY - 1) == 0 &&
-      (address[sizeof PROPRIETARY - 1] == '\0' ||
-       address[sizeof PROPRIETARY - 1] == ',')) {
-    address += sizeof PROPRIETARY;
+  address++;
+  if (strncmp(address, "PFEC", PROPRIETARY_LENGTH) == 0 &&
+      (address[PROPRIETARY_LENGTH] == '\0' ||
+       address[PROPRIETARY_LENGTH] == ',')) {
+    address += PROPRIETARY_LENGTH + 1;
   }
-  if (address != NULL && strncmp(address, TALKER, sizeof TALKER - 1) == 0 &&
-      nmea_field_char(address[sizeof TALKER - 1]) != 0) {
-    return address + sizeof TALKER - 1;
+  if (address != NULL && strncmp(address, "GP", TALKER_LENGTH) == 0 &&
+      nmea_field_char(address[TALKER_LENGTH]) != 0) {
+    return address + TALKER_LENGTH;
   }
   return NULL;
 }
@@ -1561,7 +1562,7 @@ uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
   static const uint32_t DAY_SHIFT = 16;
   static const uint8_t FIX_SATELLITES = 3;
   nmea_tps_fields* tps = &gps.tps;
-  const nmea_gga_fields* gga = &gps.gga;
+  nmea_gga_fields* gga = &gps.gga;
 
   gps_periodic_send(NULL, NULL);
   nmea_tps_time_commit(tps, record);
@@ -1611,7 +1612,7 @@ uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
       }
     }
   }
-  gps.gga.angle_decoded = 0;
+  gga->angle_decoded = 0;
   if (tps->position_hold == HOLD_OFF &&
       count_bits(gps.gsa.satellites) >= FIX_SATELLITES &&
       (record->status.receiver_status & ONCORE_STATUS_POOR_GEOMETRY) == 0) {

@@ -182,10 +182,11 @@ gps_framing_state gps_receive(void) {
  * count, where the 58503A's counts it here (0x5216a). */
 bool gps_response_lookup(char first, char second, int16_t* length,
                          gps_request_code_word* index) {
-  static const int16_t COUNT =
-      sizeof oncore_messages / sizeof oncore_messages[0];
+  static const int16_t LAST =
+      sizeof oncore_messages / sizeof oncore_messages[0] - 1;
+  int16_t i = 0;
 
-  for (int16_t i = 0; i < COUNT; i++) {
+  while (i <= LAST) {
     const oncore_message_entry* entry = oncore_message_entry_at(i);
 
     /* An empty entry's id is null, so that this reads ROM 0 and 1, as
@@ -195,6 +196,7 @@ bool gps_response_lookup(char first, char second, int16_t* length,
       *length = entry->length;
       return 1;
     }
+    i++;
   }
   return 0;
 }
@@ -475,7 +477,12 @@ void gps_echoes_reset(void) {
 
 /* Whether a setting message's echo has been heard since gps_echoes_reset
  * (0x56da8). */
-bool gps_echo_seen(gps_echo echo) { return (gps.echoes & (1 << echo)) != 0; }
+bool gps_echo_seen(gps_echo echo) {
+  if (((1 << echo) & gps.echoes) != 0) {
+    return true;
+  }
+  return false;
+}
 
 /* The engine's cable delay, @@Az's, once its echo has been heard, else
  * GPS_CABLE_DELAY_UNHEARD (0x56616); unit_and_reference_check compares

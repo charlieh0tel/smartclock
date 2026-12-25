@@ -39,8 +39,8 @@ uint8_t* long_array_get_byte(int32_t* array, uint8_t index, uint8_t* out) {
 uint8_t* long_array_get_word(int32_t* array, uint8_t index, uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  *out++ = (uint8_t)(value >> 8);
-  *out++ = (uint8_t)value;
+  *out++ = value >> 8 & 0xff;
+  *out++ = value & 0xff;
   return out;
 }
 
@@ -48,18 +48,19 @@ uint8_t* long_array_get_word(int32_t* array, uint8_t index, uint8_t* out) {
 uint8_t* long_array_get_long(int32_t* array, uint8_t index, uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  *out++ = (uint8_t)(value >> 24);
-  *out++ = (uint8_t)(value >> 16);
-  *out++ = (uint8_t)(value >> 8);
-  *out++ = (uint8_t)value;
+  *out++ = value >> 24 & 0xff;
+  *out++ = value >> 16 & 0xff;
+  *out++ = value >> 8 & 0xff;
+  *out++ = value & 0xff;
   return out;
 }
 
 /* A zero byte, then an argument, high byte first. */
 uint8_t* long_array_get_long_prefixed(int32_t* array, uint8_t index,
                                       uint8_t* out) {
-  *out = 0;
-  return long_array_get_long(array, index, out + 1);
+  *out++ = 0;
+  out = long_array_get_long(array, index, out);
+  return out;
 }
 
 /* The decoders a message's descriptor names, which gps_response_decode

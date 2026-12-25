@@ -106,7 +106,10 @@ void installer_sci_echo_none(char c) {}
  * primary's sci_transmit_allowed; nothing calls it
  * (installer::0x103dc4). */
 int32_t installer_sci_transmit_allowed(void) {
-  return (installer_sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0;
+  if ((installer_sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Sets the SCI's baud rate from a settings code, 9600 for a code out of

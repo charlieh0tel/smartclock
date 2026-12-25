@@ -10,16 +10,19 @@
  * comments' addresses are the 58503B's, but where they name another
  * image. */
 
-/* The log's entry after one, back to its first past its last. */
-static gps_command_log_entry* gps_reports_log_next(
-    gps_command_log* log, gps_command_log_entry* entry) {
+/* Whether a place is past a command log's last entry. */
+static bool gps_reports_log_past_last(const gps_command_log* log,
+                                      const gps_command_log_entry* entry) {
   static const uint32_t ENTRIES = sizeof log->entries / sizeof log->entries[0];
 
-  entry++;
-  if (entry >= log->entries + ENTRIES) {
-    entry = log->entries;
+  return entry >= log->entries + ENTRIES;
+}
+
+/* Takes a command log's oldest entry out of it. */
+static void gps_reports_log_drop(gps_command_log* log) {
+  if (gps_reports_log_past_last(log, ++log->read)) {
+    log->read = log->entries;
   }
-  return entry;
 }
 
 /* Logs a command gpsm_task sends, with the sent text's fifth and sixth
@@ -42,11 +45,13 @@ uint32_t command_log_add(int32_t command_address, int32_t text_address) {
   entry.query = command->query;
   gps_date_time_local(&entry.date, &entry.time, &entry.from_clock);
 
-  gps_command_log_entry* next =
-      gps_reports_log_next(&command_log, command_log.write);
+  gps_command_log_entry* next = command_log.write + 1;
 
+  if (gps_reports_log_past_last(&command_log, next)) {
+    next = command_log.entries;
+  }
   if (next == command_log.read) {
-    command_log.read = gps_reports_log_next(&command_log, command_log.read);
+    gps_reports_log_drop(&command_log);
   }
   /* The whole entry, field_01 and field_0b never set as the image's frame
    * leaves them. */
@@ -118,14 +123,15 @@ void gps_print_best_combinations(void) {
          (int32_t)(int8_t)gps.xdop_table.mode);
   console_write("\r\nxDOP VALUE      SAT COMBO IDs\r\n");
   for (int8_t index = 0; index < gps.xdop_table.count; index++) {
-    oncore_xdop_combination* combination = &gps.xdop_table.combinations[index];
-
     /* The xDOP sign-extended, as the image converts it. */
     printf(" %4.1f    ",
-           gps_reports_scaled((int16_t)combination->xdop, GPS_REPORTS_TENTHS));
+           gps_reports_scaled((int16_t)gps.xdop_table.combinations[index].xdop,
+                              GPS_REPORTS_TENTHS));
     for (int8_t satellite = 0; satellite < COMBINATION_SATELLITES;
          satellite++) {
-      printf("  %2d", (uint32_t)combination->satellites[satellite]);
+      printf(
+          "  %2d",
+          (uint32_t)gps.xdop_table.combinations[index].satellites[satellite]);
     }
     console_write("\r\n");
   }
@@ -420,7 +426,7 @@ bool gps_print_command(gps_command_log* log, char* line) {
   char date[12];
   char time[10];
 
-  log->read = gps_reports_log_next(log, log->read);
+  gps_reports_log_drop(log);
   format_date(clock_date_of(entry.date), date);
   format_time(entry.time, time);
   const char* sender = gps_reports_sender_name(entry.sender);
@@ -460,32 +466,37 @@ void gps_print_command_log(gps_command_log* log) {
 }
 
 /* A channel's signal strength in two bits, 0 to 3: for an engine giving
- * C/N (GPS_ENGINE_UT_PLUS) by the Z3815A 4010's thresholds, 43, 47 and
- * 51, else by the 58503A 3704's, 30, 60 and 120, at most (0x53f48). */
+ * C/N (GPS_ENGINE_UT_PLUS) by the Z3815A 4010's thresholds, 42, 46 and
+ * 50, else by the 58503A 3704's, 30, 60 and 120 (0x53f48). */
 uint8_t gps_strength_bits(uint8_t strength) {
-  static const uint8_t CN_WEAK = 43;
-  static const uint8_t CN_FAIR = 47;
-  static const uint8_t CN_GOOD = 51;
+  static const uint8_t CN_WEAK = 42;
+  static const uint8_t CN_FAIR = 46;
+  static const uint8_t CN_GOOD = 50;
   static const uint8_t SS_WEAK = 30;
   static const uint8_t SS_FAIR = 60;
   static const uint8_t SS_GOOD = 120;
+  uint8_t bits;
 
   if ((gps.engine_high & GPS_ENGINE_UT_PLUS) != 0) {
-    if (strength < CN_WEAK) {
-      return 0;
+    if (strength <= CN_WEAK) {
+      bits = 0;
+    } else if (strength <= CN_FAIR) {
+      bits = 1;
+    } else if (strength <= CN_GOOD) {
+      bits = 2;
+    } else {
+      bits = 3;
     }
-    if (strength < CN_FAIR) {
-      return 1;
-    }
-    return strength < CN_GOOD ? 2 : 3;
+  } else if (strength <= SS_WEAK) {
+    bits = 0;
+  } else if (strength <= SS_FAIR) {
+    bits = 1;
+  } else if (strength <= SS_GOOD) {
+    bits = 2;
+  } else {
+    bits = 3;
   }
-  if (strength <= SS_WEAK) {
-    return 0;
-  }
-  if (strength <= SS_FAIR) {
-    return 1;
-  }
-  return strength <= SS_GOOD ? 2 : 3;
+  return bits;
 }
 
 /* The ignored PRNs' list of the Instrument State Settings: four

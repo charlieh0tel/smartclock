@@ -121,11 +121,12 @@ void oncore_position_message(void) {
  * in ROM among them. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  const int32_t delay =
-      long_array_get(arguments, index) + pps_cable_delay_offset;
+  int32_t delay = long_array_get(arguments, index);
 
+  delay += pps_cable_delay_offset;
   long_array_set(delay, arguments, index + 1);
-  return long_array_get_long(arguments, index + 1, out);
+  out = long_array_get_long(arguments, index + 1, out);
+  return out;
 }
 
 /* Decodes @@Ai's byte into record at its channel, 1 to gps.channel_count
@@ -168,9 +169,9 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
                                     uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  *out++ = (uint8_t)(value >> 16);
-  *out++ = (uint8_t)(value >> 8);
-  *out++ = (uint8_t)value;
+  *out++ = value >> 16 & 0xff;
+  *out++ = value >> 8 & 0xff;
+  *out++ = value & 0xff;
   return out;
 }
 
@@ -229,8 +230,8 @@ uint8_t* oncore_power_on_failure_message(uint8_t* cursor, uint8_t* record) {
 uint8_t* oncore_raw_id_encode(int32_t* array, uint8_t index, uint8_t* out) {
   uint16_t word = (uint16_t)((uint32_t)long_array_get(array, 0) >> 16);
 
-  *out++ = (uint8_t)(word >> CPU_BYTE_BITS);
-  *out++ = (uint8_t)word;
+  *out++ = word >> CPU_BYTE_BITS & 0xff;
+  *out++ = word & 0xff;
   return out;
 }
 
@@ -278,7 +279,7 @@ uint8_t* oncore_leap_pending_message(uint8_t* cursor, uint8_t* record) {
 uint8_t* oncore_utc_offset_message(uint8_t* cursor, uint8_t* record) {
   cursor = byte_copy_optional(cursor, record);
   if (record != NULL) {
-    gps.utc_offset_received = *record != 0;
+    gps.utc_offset_received = *record != 0 ? 1 : 0;
   }
   return cursor;
 }
@@ -414,12 +415,12 @@ void gps_engine_unknown_set(void) {
  * GPS_ENGINE_AQ_HIGH_MODES is set (0x51aa6). */
 uint8_t* oncore_atmosphere_encode(int32_t* arguments, uint8_t index,
                                   uint8_t* out) {
-  static const uint32_t TROPOSPHERE = 0x02;
+  static const uint32_t TROPOSPHERE_CLEAR = 0xfd;
   uint32_t mode = (uint32_t)long_array_get(arguments, index);
 
   if ((gps.engine_low & GPS_ENGINE_AQ_HIGH_MODES) == 0) {
-    mode &= ~TROPOSPHERE;
+    mode &= TROPOSPHERE_CLEAR;
   }
-  *out++ = (uint8_t)mode;
+  *out++ = mode & 0xff;
   return out;
 }

@@ -48,16 +48,20 @@ bool request_kind_valid(gps_request_sender sender) {
   return 0;
 }
 
-/* The ring's entry after one, back to the first after the last. */
-static gps_request_entry* gps_requests_after(gps_request_entry* entry) {
+/* Whether a place is past the ring's last entry. */
+static bool gps_requests_past_last(const gps_request_entry* entry) {
   static const uint32_t COUNT =
       sizeof gps_requests.entries / sizeof gps_requests.entries[0];
-  gps_request_entry* next = entry + 1;
 
-  if (next >= gps_requests.entries + COUNT) {
-    next = gps_requests.entries;
+  return entry >= gps_requests.entries + COUNT;
+}
+
+/* Steps a place in the ring to the next entry, back to the first after
+ * the last. */
+static void gps_requests_step(gps_request_entry** entry) {
+  if (gps_requests_past_last(++*entry)) {
+    *entry = gps_requests.entries;
   }
-  return next;
 }
 
 /* Empties the ring of waiting requests (0x4baaa). */
@@ -68,18 +72,32 @@ void request_ring_clear(void) {
 
 /* 1 if the ring holds no request (0x4bb9a). */
 bool request_ring_empty(void) {
-  return gps_requests.read == gps_requests.write;
+  if (gps_requests.read == gps_requests.write) {
+    return true;
+  }
+  return false;
 }
 
 /* 1 if the ring has no room for another (0x4bbb0). */
 bool request_ring_full(void) {
-  return gps_requests_after(gps_requests.write) == gps_requests.read;
+  gps_request_entry* next = gps_requests.write + 1;
+
+  if (gps_requests_past_last(next)) {
+    next = gps_requests.entries;
+  }
+  if (next == gps_requests.read) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Adds a request as the newest; 0 if the ring is full (0x4baba). */
 bool request_ring_put(gps_request_entry* entry) {
-  gps_request_entry* next = gps_requests_after(gps_requests.write);
+  gps_request_entry* next = gps_requests.write + 1;
 
+  if (gps_requests_past_last(next)) {
+    next = gps_requests.entries;
+  }
   if (next == gps_requests.read) {
     return 0;
   }
@@ -94,7 +112,7 @@ bool request_ring_get(gps_request_entry* entry) {
     return 0;
   }
   *entry = *gps_requests.read;
-  gps_requests.read = gps_requests_after(gps_requests.read);
+  gps_requests_step(&gps_requests.read);
   return 1;
 }
 
@@ -122,11 +140,13 @@ bool request_ring_contains(gps_process_state state, gps_request_sender sender,
   if (state != GPS_PROCESS_TASK_IDLE && sender == running_sender) {
     return true;
   }
-  for (gps_request_entry* entry = gps_requests.read;
-       entry != gps_requests.write; entry = gps_requests_after(entry)) {
-    if (entry->sender == sender) {
+  gps_request_entry* entry = gps_requests.read;
+
+  while (entry != gps_requests.write) {
+    if (sender == entry->sender) {
       return true;
     }
+    gps_requests_step(&entry);
   }
   return false;
 }
@@ -178,11 +198,11 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
   request.sender = sender;
   if (code == GPS_POST_STEP) {
     /* The argument long holds the step's address. */
-    gps_script_step* step = (gps_script_step*)arguments[0];
+    gps_script_step** step = (gps_script_step**)arguments;
 
-    request.code = step->code;
-    request.argument_mode = step->argument_mode;
-    request.arguments = step->arguments;
+    request.code = (*step)->code;
+    request.argument_mode = (*step)->argument_mode;
+    request.arguments = (*step)->arguments;
   } else {
     request.code = code;
     request.argument_mode = GPS_ARGUMENTS_SET;
@@ -195,7 +215,9 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
   } else {
     status_monitor_result = GPS_RESULT_PENDING;
   }
-  return psos_send_x(gpsx_exchange, &request) == 0;
+  const uint8_t error = psos_send_x(gpsx_exchange, &request);
+
+  return error == PSOS_ERROR_NONE ? 1 : 0;
 }
 
 /* The scripts by their codes from GPS_SCRIPT_INIT_DEFAULTS on. */
@@ -226,10 +248,11 @@ gps_script_step** gps_script_lookup(gps_request_code_word code) {
  * Time RAIM option (0x4f8fc). */
 bool gps_message_supported(gps_request_code_word code, uint8_t* supported) {
   if (code == GPS_REQUEST_TRAIM) {
-    if (gps.receiver_id_received == 0) {
+    if (gps.receiver_id_received != 0) {
+      *supported = gps.raim_option != 0 ? 1 : 0;
+    } else {
       return 0;
     }
-    *supported = gps.raim_option != 0;
   } else {
     *supported = 1;
   }
@@ -239,12 +262,11 @@ bool gps_message_supported(gps_request_code_word code, uint8_t* supported) {
 /* Sets gps.raim_option when the receiver ID's options list has an I,
  * the Time RAIM option (0x4f8b6). */
 void gps_parse_options(void) {
-  static const char LABEL[] = "OPTIONS LIST ";
-  static const uint32_t LABEL_LENGTH = sizeof LABEL - 1;
+  static const uint32_t LABEL_LENGTH = sizeof "OPTIONS LIST " - 1;
+  char* options = gps.receiver_id.options;
 
-  gps.raim_option =
-      strncmp(gps.receiver_id.options, (char*)LABEL, LABEL_LENGTH) == 0 &&
-      strchr(gps.receiver_id.options + LABEL_LENGTH, 'I') != 0;
+  gps.raim_option = strncmp(options, "OPTIONS LIST ", LABEL_LENGTH) == 0 &&
+                    strchr(options + LABEL_LENGTH, 'I') != 0;
 }
 
 /* Runs an argument encoder of oncore_messages.  The table holds the
@@ -342,11 +364,13 @@ int16_t gps_request_build(gps_request_code_word message, gps_argument_mode mode,
 bool request_ring_newest_replaceable(void) {
   gps_request_entry newest;
 
-  if (request_ring_unput(&newest) == 0) {
-    return 0;
+  if (request_ring_unput(&newest) != 0) {
+    request_ring_put(&newest);
+    if ((newest.sender == GPS_SENDER_COMMAND_MONITOR ||
+         newest.sender == GPS_SENDER_STATUS_MONITOR) &&
+        newest.sent == 0) {
+      return 1;
+    }
   }
-  request_ring_put(&newest);
-  return (newest.sender == GPS_SENDER_COMMAND_MONITOR ||
-          newest.sender == GPS_SENDER_STATUS_MONITOR) &&
-         newest.sent == 0;
+  return 0;
 }

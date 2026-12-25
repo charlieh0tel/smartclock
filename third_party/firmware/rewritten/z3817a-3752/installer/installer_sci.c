@@ -201,7 +201,10 @@ uint32_t installer_sci_port_write_counted(void* buffer, uint16_t length) {
  * primary's sci_transmit_allowed; nothing calls it
  * (installer::0x103de0). */
 int32_t installer_sci_transmit_allowed(void) {
-  return (installer_sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0;
+  if ((installer_sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Writes a string to the SCI by polling, in supervisor mode, where the

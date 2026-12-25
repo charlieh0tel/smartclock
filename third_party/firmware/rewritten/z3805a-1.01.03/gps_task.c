@@ -213,7 +213,7 @@ void gps_console_request(gps_request_code_word code, int32_t* arguments,
       gps.pps_check_disabled = (uint8_t)arguments[0];
       if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
         gps.fix_mode =
-            gps.pps_check_disabled == 0 ? ONCORE_POSITION_FIX : ONCORE_IDLE;
+            gps.pps_check_disabled != 0 ? ONCORE_IDLE : ONCORE_POSITION_FIX;
       }
       break;
     case GPS_STEP_RAIM_ARGUMENTS:

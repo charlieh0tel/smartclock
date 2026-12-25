@@ -33,9 +33,9 @@ bool gps_response_lookup(char first, char second, int16_t* length,
                          gps_request_code_word* index) {
   static const int16_t LAST =
       sizeof oncore_messages / sizeof oncore_messages[0] - 1;
-  int16_t i;
+  int16_t i = 0;
 
-  for (i = 0; i <= LAST; i++) {
+  while (i <= LAST) {
     const oncore_message_entry* entry = oncore_message_entry_at(i);
 
     /* An empty entry's id is null, so that this reads ROM 0 and 1, as
@@ -45,6 +45,7 @@ bool gps_response_lookup(char first, char second, int16_t* length,
       *length = entry->length;
       return 1;
     }
+    i++;
   }
   gps_counts.unknown_response++;
   return 0;
@@ -138,11 +139,12 @@ int32_t gps_count_response(gps_request_result kind,
  * in ROM among them. */
 uint8_t* oncore_cable_delay_encode(int32_t* arguments, uint8_t index,
                                    uint8_t* out) {
-  const int32_t delay =
-      long_array_get(arguments, index) + pps_cable_delay_offset;
+  int32_t delay = long_array_get(arguments, index);
 
+  delay += pps_cable_delay_offset;
   long_array_set(delay, arguments, index + 1);
-  return long_array_get_long(arguments, index + 1, out);
+  out = long_array_get_long(arguments, index + 1, out);
+  return out;
 }
 
 /* Unreferenced: walks the first two of a text's characters while each

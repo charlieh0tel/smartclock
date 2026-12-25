@@ -43,8 +43,7 @@ void pll_scpi_receive(void) {
       return;
     }
   } else {
-    const uint32_t error =
-        (uint8_t)psos_request_x(pllc_exchange, &request, 1, 0);
+    const uint32_t error = psos_request_x(pllc_exchange, &request, 1, 0);
 
     if (error != 0) {
       return;
@@ -398,7 +397,7 @@ int32_t ptest_efc_average(void) {
  * clears (0x50dc8); else 0.  The stages then ask for the leap second's
  * acknowledgment again (pll.leap_ack_requested; 0x4d83c, 0x4e04a, 0x5264e)
  * (0x4ae92). */
-uint32_t gps_month_changed(void) {
+bool gps_month_changed(void) {
   uint32_t date;
   time_of_day time;
 
@@ -435,7 +434,7 @@ typedef void pllc_done_hook(int32_t index, int32_t source);
 
 /* 1 when the request goes to the GPS before it is stored; a
  * :DOUGlas:STATe 0 from 0 instead logs position hold (0x47c40). */
-uint32_t pll_scpi_needs_loop(void) {
+bool pll_scpi_needs_loop(void) {
   if ((pllc_flags() & PLLC_FLAG_SEND_TO_GPS) != 0) {
     if (pll_scpi_setting == 0 || pll_scpi_param != &scpi_param_DOUGlas_STATe) {
       return 1;
@@ -548,7 +547,7 @@ uint32_t pll_scpi_send_to_loop(gps_request_sender sender, uint8_t* status) {
   /* gps_request_entry's arguments are longs the export declares
    * unsigned. */
   request.arguments = (int32_t*)arguments;
-  if ((uint8_t)psos_send_x(gpsx_exchange, &request) == 0) {
+  if (psos_send_x(gpsx_exchange, &request) == 0) {
     *status = 0;
     return 1;
   }
@@ -765,7 +764,7 @@ void power_on_reset_boot(void) {
 
 /* pll.tfom_digit from tfom_code of a TFOM; nothing calls it (0x4ae7e), the
  * 58503A 3704's tfom_digit. */
-void pll_tfom_digit_store(uint32_t tfom) { pll.tfom_digit = tfom_code(tfom); }
+void pll_tfom_digit_store(float tfom) { pll.tfom_digit = tfom_code(tfom); }
 
 /* :DIAGnostic:ROSCillator:LTIMe:INIT's action: keeps the initial time
  * constant as it was, for the done hook, and holds the loop (0x4aa72). */

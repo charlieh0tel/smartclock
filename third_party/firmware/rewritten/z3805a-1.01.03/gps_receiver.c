@@ -98,7 +98,7 @@ void gps_reference_reset(bool external) {
 }
 
 /* Whether a channel uses the satellite for position (0x51f72). */
-uint32_t satellite_used_for_position(uint8_t satellite) {
+bool satellite_used_for_position(uint8_t satellite) {
   if (satellite != 0) {
     for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
       if (channel_position_satellite(channel) == satellite) {
@@ -458,8 +458,7 @@ void raim_monitor(void) {
       case GPS_RAIM_ALARM_DETECTED:
         if (raim->solution_status == ONCORE_RAIM_OK) {
           gps.raim_assessment = GPS_RAIM_OK;
-        } else if ((uint8_t)uptime_elapsed(&raim_suspect_time, true,
-                                           &elapsed) != 0) {
+        } else if (uptime_elapsed(&raim_suspect_time, true, &elapsed) != 0) {
           if ((uint32_t)elapsed >= RAIM_ALARM_SECONDS) {
             gps.raim_assessment = GPS_RAIM_ALARM;
             gps_counts.raim_alarms++;
@@ -546,7 +545,7 @@ static void gps_receiver_command_monitor(void) {
         break;
       }
       uint8_t reached =
-          (uint8_t)uptime_elapsed(&gps.command_monitor_time, true, &elapsed);
+          uptime_elapsed(&gps.command_monitor_time, true, &elapsed);
 
       if (reached != 0 && (uint32_t)elapsed > QUERY_INTERVAL) {
         gps_request_post(GPS_SENDER_COMMAND_MONITOR, GPS_POST_STEP, NULL,
@@ -739,7 +738,7 @@ void poll_monitor(void) {
         break;
       }
       const uint8_t reached =
-          (uint8_t)uptime_elapsed(&gps.poll_monitor_time, true, &elapsed);
+          uptime_elapsed(&gps.poll_monitor_time, true, &elapsed);
       const uint32_t interval =
           (gps.engine_high & GPS_ENGINE_UT_PLUS) != 0 && gps.utc_offset != 0
               ? LONG_INTERVAL

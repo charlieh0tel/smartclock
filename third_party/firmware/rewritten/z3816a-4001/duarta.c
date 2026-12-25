@@ -37,7 +37,7 @@ uint8_t drta_get_byte(char* overrun) {
   duarta.overrun = 0;
   psos_get_v(SIG_SIQ, 0, 0);
   if (duarta_ring.write == duarta_ring.read &&
-      (uint8_t)psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
+      psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SIQ error in drta_get_byte");
   }
   return duarta_ring.data[duarta_ring.read++];

@@ -28,7 +28,7 @@ uint8_t installer_sci_getc(void) {
 
   installer_psos_get_v(SIG_SIQ_SCI, 0, 0);
   if (installer_sci_ring.write == installer_sci_ring.read &&
-      (uint8_t)installer_psos_wait_v(SIG_SIQ_SCI, 0, 0, 0) != 0) {
+      installer_psos_wait_v(SIG_SIQ_SCI, 0, 0, 0) != 0) {
     installer_fatal_error("wait_v SIG_SIQ_SCI error in getc");
   }
   character = installer_sci_ring.data[installer_sci_ring.read++];
@@ -183,8 +183,7 @@ int32_t installer_sci_puts(char* text, uint16_t length) {
   if (!installer_sci.reconfiguring) {
     qsm.sccr1 |= SCCR1_TIE;
   }
-  if ((uint8_t)installer_psos_wait_v(INSTALLER_SCI_SIGNAL_OUTPUT_DONE, 0, 0,
-                                     0) != 0) {
+  if (installer_psos_wait_v(INSTALLER_SCI_SIGNAL_OUTPUT_DONE, 0, 0, 0) != 0) {
     installer_fatal_error("wait_v SIG_SOQ_SCI error in _sci_puts");
   }
   const int32_t count = installer_sci.transmit_next - text;

@@ -32,9 +32,8 @@ uint16_t psos_version(void) {
 
 /* Creates a task of a name and priority, its supervisor and user
  * stacks' sizes in words packed in D3, a word each; on success its id. */
-uint32_t psos_create(char* name, uint32_t a, uint32_t priority,
-                     uint32_t stack_a, uint32_t stack_b, void* e,
-                     uint32_t* task) {
+uint8_t psos_create(char* name, uint32_t a, uint32_t priority, uint32_t stack_a,
+                    uint32_t stack_b, void* e, uint32_t* task) {
   const os_registers created = os_psos_call(
       PSOS_SERVICE_SPAWN, (os_registers){.d0 = OS_PACK_NAME("psos_pack_name"),
                                          .d1 = a,
@@ -52,14 +51,14 @@ uint32_t psos_create(char* name, uint32_t a, uint32_t priority,
  * passes D0 to D3 on as its caller left them, but the kernel's start
  * reads only the task and the entry (kernel_start) and takes no mode: the
  * task starts in user mode (docs/firmware/psos.md, "Services"). */
-uint32_t psos_start(uint32_t task, void* entry) {
+uint8_t psos_start(uint32_t task, void* entry) {
   return os_psos_call(PSOS_SERVICE_START,
                       (os_registers){.a0 = (void*)task, .a1 = entry})
       .error;
 }
 
 /* Looks a task up by name; on success its id and a byte. */
-uint32_t psos_ident(char* name, uint32_t* id, uint8_t* byte) {
+uint8_t psos_ident(char* name, uint32_t* id, uint8_t* byte) {
   const os_registers found = os_psos_call(
       PSOS_SERVICE_IDENT, (os_registers){.d0 = OS_PACK_NAME("psos_pack_name")});
 
@@ -128,8 +127,8 @@ uint32_t psos_mode(uint32_t mode, uint32_t mask, uint8_t* old) {
 
 /* Allocates a segment of the size in D1 with the other three longs in
  * D2, D3 and D0; on success the segment. */
-uint32_t psos_service_8(uint32_t size, uint32_t d2, uint32_t d3, uint32_t d0,
-                        uint32_t* out) {
+uint8_t psos_service_8(uint32_t size, uint32_t d2, uint32_t d3, uint32_t d0,
+                       uint32_t* out) {
   const os_registers allocated =
       os_psos_call(PSOS_SERVICE_ALLOCATE_SEGMENT,
                    (os_registers){.d0 = d0, .d1 = size, .d2 = d2, .d3 = d3});
@@ -201,7 +200,7 @@ uint32_t psos_return_block(void* partition, void* block) {
 }
 
 /* Creates an exchange of a name, with two longs; on success its id. */
-uint32_t psos_create_x(char* name, uint32_t a, uint32_t b, uint32_t* exchange) {
+uint8_t psos_create_x(char* name, uint32_t a, uint32_t b, uint32_t* exchange) {
   const os_registers created = os_psos_call(
       PSOS_SERVICE_CREATE_X,
       (os_registers){.d0 = OS_PACK_NAME("psos_pack_name"), .d1 = a, .d2 = b});
@@ -242,7 +241,7 @@ uint32_t psos_delete_x(uint32_t exchange) {
 }
 
 /* Sends a message to an exchange. */
-uint32_t psos_send_x(uint32_t exchange, void* message) {
+uint8_t psos_send_x(uint32_t exchange, void* message) {
   return os_psos_call(PSOS_SERVICE_SEND_X,
                       (os_registers){.a0 = (void*)exchange, .a1 = message})
       .error;
@@ -277,8 +276,8 @@ uint32_t psos_broadcast_x(uint32_t exchange, void* message, uint32_t count,
 
 /* Receives a message from an exchange into a buffer, waiting, unless
  * no_wait, up to ticks, 0 without end. */
-uint32_t psos_request_x(uint32_t exchange, void* buffer, uint32_t no_wait,
-                        uint32_t ticks) {
+uint8_t psos_request_x(uint32_t exchange, void* buffer, uint32_t no_wait,
+                       uint32_t ticks) {
   return os_psos_call(PSOS_SERVICE_REQUEST_X,
                       (os_registers){.d0 = ticks,
                                      .d1 = no_wait,
@@ -288,7 +287,7 @@ uint32_t psos_request_x(uint32_t exchange, void* buffer, uint32_t no_wait,
 }
 
 /* Signals events to a variable's task. */
-uint32_t psos_signal_v(uint32_t variable, uint32_t value) {
+uint8_t psos_signal_v(uint32_t variable, uint32_t value) {
   return os_psos_call(PSOS_SERVICE_SIGNAL_V,
                       (os_registers){.d1 = value, .a0 = (void*)variable})
       .error;
@@ -296,7 +295,7 @@ uint32_t psos_signal_v(uint32_t variable, uint32_t value) {
 
 /* Waits on a variable with the longs in D1, D2 and D0; D1 back, even on
  * an error. */
-uint32_t psos_wait_v(uint32_t d1, uint32_t d2, uint32_t d0, uint32_t* out) {
+uint8_t psos_wait_v(uint32_t d1, uint32_t d2, uint32_t d0, uint32_t* out) {
   const os_registers waited = os_psos_call(
       PSOS_SERVICE_WAIT_V, (os_registers){.d0 = d0, .d1 = d1, .d2 = d2});
 
@@ -308,7 +307,7 @@ uint32_t psos_wait_v(uint32_t d1, uint32_t d2, uint32_t d0, uint32_t* out) {
 
 /* Reads a variable with the longs in D1 and D2; D1 back, even on an
  * error. */
-uint32_t psos_get_v(uint32_t d1, uint32_t d2, uint32_t* out) {
+uint8_t psos_get_v(uint32_t d1, uint32_t d2, uint32_t* out) {
   const os_registers read =
       os_psos_call(PSOS_SERVICE_GET_V, (os_registers){.d1 = d1, .d2 = d2});
 
@@ -354,7 +353,7 @@ uint32_t psos_io_init(uint32_t device) {
 }
 
 /* Opens a device with a long. */
-uint32_t psos_io_open(uint32_t device, uint32_t a) {
+uint8_t psos_io_open(uint32_t device, uint32_t a) {
   return os_psos_io_call(PSOS_IO_OPEN, (os_registers){.d0 = device, .d1 = a})
       .error;
 }

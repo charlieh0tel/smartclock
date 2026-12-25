@@ -59,12 +59,11 @@ int16_t console_port_read(void) {
   return character;
 }
 
-/* For port 2, reports the condition of each of sci_scpi_error_reports'
- * entries whose mask the receive status has a bit of; 0, or for another
- * port the port less 2, as port_status_report (0x38a1c). */
-uint32_t port_report_errors(char port, uint8_t status) {
+/* For the SCI, reports the condition of each of sci_scpi_error_reports'
+ * entries whose mask the receive status has a bit of (0x38a1c). */
+void port_report_errors(char port, uint8_t status) {
   if (port != SCPI_PORT_SCI) {
-    return port - SCPI_PORT_SCI;
+    return;
   }
   for (uint8_t index = 0;
        index < sizeof sci_scpi_error_reports / sizeof *sci_scpi_error_reports;
@@ -73,7 +72,6 @@ uint32_t port_report_errors(char port, uint8_t status) {
       port_status_report(port, sci_scpi_error_reports[index].condition);
     }
   }
-  return 0;
 }
 
 /* The port's prompt setting; 0 for another port (0x38a78). */
@@ -143,15 +141,15 @@ scpi_port* port_object(char port) {
   }
 }
 
-/* The SCI session's status_report(code) for the SCI's port, its result;
- * for another port the port less 1, what the switch's compare leaves in
- * D0 (0x389f2).  The 58503A 3704's is DUART channel B's, port 2. */
-uint32_t port_status_report(char port, int16_t code) {
+/* The SCI session's status_report(code) for the SCI's port (0x389f2). The
+ * 58503A 3704's is DUART channel B's, port 2. */
+void port_status_report(char port, int16_t code) {
   switch (port) {
     case SCPI_PORT_SCI:
-      return sci_scpi_status_report(code);
+      sci_scpi_status_report(code);
+      break;
     default:
-      return port - SCPI_PORT_SCI;
+      break;
   }
 }
 

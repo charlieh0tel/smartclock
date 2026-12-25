@@ -431,7 +431,7 @@ static const char* gps_reports_sender_name(gps_request_sender sender) {
  * translated code after the one received where they differ, and its
  * sentence's address or query; 0 when the log is empty, else 1
  * (0x4e986). */
-uint32_t gps_print_command(gps_command_log* log, char* line) {
+bool gps_print_command(gps_command_log* log, char* line) {
   if (log->read == log->write) {
     return 0;
   }

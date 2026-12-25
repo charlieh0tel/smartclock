@@ -11,7 +11,7 @@
 /* Returns 1: here gps_request_admitted's last instructions, which it
  * branches to (0x4dcda, 0x4dcea, 0x4dcf4), and nothing calls
  * (0x4dd00). */
-uint32_t return_one(void) { return 1; }
+bool return_one(void) { return 1; }
 
 /* Clears holdover's largest TI magnitude, where the Z3805A 3543B's
  * clears its sums and count too (0x43ff4). */
@@ -577,7 +577,7 @@ float efc_for_frequency_change(float delta_f) {
 /* 0 when, in a holdover younger than the measurement threshold and with
  * no frequency correction applied, the TI ti has reached the hold
  * limit, the threshold plus the tolerance a second; else 1 (0x44034). */
-uint32_t holdover_within_limit(float ti) {
+bool holdover_within_limit(float ti) {
   if (pll.holdover_duration >
       (uint32_t)nv_settings.holdover_measurement_threshold) {
     return 1;
@@ -986,7 +986,7 @@ pll_stage_result holdover(bool same_stage) {
     full_block = true;
     if (pll.ti_limit_override != 0 ||
         nv_settings.holdover_limit_state != HOLDOVER_LIMIT_ON ||
-        (uint8_t)holdover_within_limit(holdover_ti_max()) != 0) {
+        holdover_within_limit(holdover_ti_max()) != 0) {
       pll.hold_causes &= ~HOLD_CAUSE_TI_LIMIT_EXCEEDED;
     } else {
       pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
@@ -1079,10 +1079,10 @@ pll_stage_result holdover_recovery(bool same_stage) {
     case PLL_RECOVERY_CHECK_DELAY:
       valid = interval_next_reading(INTERVAL_ARM_PLAIN, &ti);
       pll.recovery_countdown--;
-      if (pll.recovery_countdown != 0 || (uint8_t)leap_ack_pending() != 0) {
+      if (pll.recovery_countdown != 0 || leap_ack_pending() != 0) {
         break;
       }
-      if ((uint8_t)clock_check_against_gps() == 0 && clock_gps_mismatch != 0) {
+      if (clock_check_against_gps() == 0 && clock_gps_mismatch != 0) {
         pll.recovery_countdown = PLL_STAGES_CLOCK_RECHECK_DELAY;
         break;
       }
@@ -1099,10 +1099,10 @@ pll_stage_result holdover_recovery(bool same_stage) {
       break;
     case PLL_RECOVERY_CLOCK_CHECK:
       valid = interval_next_reading(INTERVAL_ARM_CALIBRATE, &ti);
-      if ((uint8_t)leap_ack_pending() != 0) {
+      if (leap_ack_pending() != 0) {
         break;
       }
-      if ((uint8_t)clock_check_against_gps() != 0) {
+      if (clock_check_against_gps() != 0) {
         result = PLL_STAGE_RESULT_DONE;
         break;
       }
@@ -1203,12 +1203,12 @@ static void pll_stages_loop_reading(uint8_t valid, float ti,
       task_dmessage(message);
     }
   }
-  if (gps_reference_good != 0 && (uint8_t)leap_ack_pending() == 0 &&
+  if (gps_reference_good != 0 && leap_ack_pending() == 0 &&
       gps_reference_questionable == 0 && pll.field_6f9 == 0 &&
       (clock_gps_mismatch != 0 ||
        (get_gps_time() & SECOND_MASK) == CHECK_SECOND) &&
-      (((uint8_t)clock_check_against_gps() == 0 && clock_gps_mismatch == 0) ||
-       (uint8_t)gps_month_changed() != 0)) {
+      ((clock_check_against_gps() == 0 && clock_gps_mismatch == 0) ||
+       gps_month_changed() != 0)) {
     leap_ack_ask();
   }
 }
@@ -1638,9 +1638,8 @@ pll_stage_result powerup(bool same_stage) {
     case PLL_POWERUP_WAITING:
       interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
       pll.powerup_countdown--;
-      if (pll.powerup_countdown == 0 && (uint8_t)leap_ack_pending() == 0) {
-        if ((uint8_t)clock_check_against_gps() == 0 &&
-            clock_gps_mismatch != 0) {
+      if (pll.powerup_countdown == 0 && leap_ack_pending() == 0) {
+        if (clock_check_against_gps() == 0 && clock_gps_mismatch != 0) {
           pll.powerup_countdown = PLL_STAGES_CLOCK_RECHECK_DELAY;
         } else {
           pll.powerup_state = PLL_POWERUP_LEAP_SECONDS;

@@ -114,14 +114,14 @@ static uint8_t* scpi_engine_zero_text(uint8_t* text, bool point,
   return text + 4;
 }
 
-/* A double, given as its two longs, high first, as NR3 text "+d.ddEsxx":
+/* A double as NR3 text "+d.ddEsxx":
  * so many significant digits, none below the resolution, and so many
  * exponent digits; with the point, a single digit is "+0.d".
  * 1 when the text cannot be made: no digits, a double the conversion
  * refuses, or an exponent too wide. */
-uint32_t scpi_real_to_text(int32_t high, int32_t low, uint8_t* text,
-                           int16_t digits, int16_t exponent_width,
-                           int16_t resolution, bool point) {
+uint32_t scpi_real_to_text(double value, uint8_t* text, int16_t digits,
+                           int16_t exponent_width, int16_t resolution,
+                           bool point) {
   /* The exponent's four digits, two pairs from decimal_digit_pairs. */
   static const int8_t EXPONENT_MOST_DIGITS = 4;
   static const int16_t EXPONENT_PAIR = 100;
@@ -130,14 +130,20 @@ uint32_t scpi_real_to_text(int32_t high, int32_t low, uint8_t* text,
     uint16_t pairs[2];
     char digits[4];
   } exponent_text;
+  union {
+    double value;
+    int32_t words[2];
+  } bits = {value};
   scpi_decimal decimal;
-  bool zero = high == 0 && low == 0 && resolution != SCPI_REAL_EVERY_DIGIT;
+  bool zero = bits.words[0] == 0 && bits.words[1] == 0 &&
+              resolution != SCPI_REAL_EVERY_DIGIT;
 
   if (!zero) {
     if (digits <= 0) {
       return 1;
     }
-    if (scpi_convert_double_to_decimal(high, low, digits, &decimal)) {
+    if (scpi_convert_double_to_decimal(bits.words[0], bits.words[1], digits,
+                                       &decimal)) {
       return 1;
     }
     /* The digits above the resolution, a word's difference, as the image

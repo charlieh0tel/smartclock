@@ -57,9 +57,8 @@ static void gps_oncore_average_longitude(void) {
 /* Whether a channel of @@Ba's tracks a satellite, a GPS one or a
  * pseudolite, available for position (0x55728 to 0x55750). */
 static bool gps_oncore_channel_usable(const oncore_channel_status* channel) {
-  return ((uint8_t)satellite_id_valid(SATELLITE_GPS, channel->satellite) != 0 ||
-          (uint8_t)satellite_id_valid(SATELLITE_PSEUDOLITE,
-                                      channel->satellite) != 0) &&
+  return (satellite_id_valid(SATELLITE_GPS, channel->satellite) != 0 ||
+          satellite_id_valid(SATELLITE_PSEUDOLITE, channel->satellite) != 0) &&
          channel->mode == ONCORE_AVAILABLE_FOR_POSITION;
 }
 
@@ -149,8 +148,7 @@ uint32_t gps_response_decode(uint8_t* response) {
 
   *cursor = response;
   *cursor += (uint8_t)libc_length("@@");
-  if ((uint8_t)gps_response_lookup((*cursor)[0], (*cursor)[1], &length,
-                                   &message) == 0) {
+  if (gps_response_lookup((*cursor)[0], (*cursor)[1], &length, &message) == 0) {
     gps_counts.unknown_response++;
     return 0;
   }
@@ -345,7 +343,7 @@ void oncore_visibility_removed_mark(uint8_t* received) {
   const oncore_visible_satellite* end = satellite + visibility->count;
 
   for (; satellite < end; satellite++) {
-    if ((uint8_t)satellite_id_valid(SATELLITE_GPS, satellite->satellite) != 0) {
+    if (satellite_id_valid(SATELLITE_GPS, satellite->satellite) != 0) {
       const uint8_t bit = satellite->satellite - 1;
 
       satellite->health &= ~ONCORE_HEALTHY_REMOVED;
@@ -784,8 +782,8 @@ static void gps_oncore_restart(uint8_t c) {
 /* A response's index in oncore_messages by its ID, and its length; 0
  * for an ID not there, which gps_receive counts, where the 58503A
  * 3704's counts it here (0x50286). */
-uint32_t gps_response_lookup(char first, char second, int16_t* length,
-                             gps_request_code_word* index) {
+bool gps_response_lookup(char first, char second, int16_t* length,
+                         gps_request_code_word* index) {
   static const int16_t COUNT =
       sizeof oncore_messages / sizeof oncore_messages[0];
 
@@ -885,8 +883,7 @@ gps_framing_state gps_receive(void) {
 
 /* 1 once more time has passed since start than the message's timeout
  * (0x50482). */
-uint32_t gps_response_timed_out(gps_request_code_word message,
-                                uint32_t* start) {
+bool gps_response_timed_out(gps_request_code_word message, uint32_t* start) {
   int32_t elapsed;
 
   return uptime_elapsed(start, true, &elapsed) &&
@@ -949,7 +946,7 @@ int32_t gps_count_response(gps_request_result kind,
       break;
     default:
       request->result = kind;
-      error = (uint8_t)psos_send_x(plla_exchange, request);
+      error = psos_send_x(plla_exchange, request);
       break;
   }
   if (error == 0) {
@@ -1046,9 +1043,8 @@ gps_match_result gps_response_match(gps_request_code_word message,
       uint8_t* given = &sent[sent_start];
 
       if (given[0] == OFFSET_NEGATIVE && given[1] == 0) {
-        if ((uint8_t)nmea_field_equal(given, sent_count,
-                                      &response[response_start],
-                                      response_count) == 1) {
+        if (nmea_field_equal(given, sent_count, &response[response_start],
+                             response_count) == 1) {
           result = GPS_MATCH_ANSWERED;
           break;
         }
@@ -1070,17 +1066,17 @@ gps_match_result gps_response_match(gps_request_code_word message,
       }
       sent_count = HEIGHT_LENGTH;
       response_count = HEIGHT_LENGTH;
-      if ((uint8_t)oncore_hold_heights_match(&sent[sent_start],
-                                             &response[response_start]) != 0) {
+      if (oncore_hold_heights_match(&sent[sent_start],
+                                    &response[response_start]) != 0) {
         result = GPS_MATCH_ANSWERED;
       }
       break;
     case ONCORE_MATCH_HOLD_POSITION:
       if (sent[sent_start + HOLD_TYPE] ==
               response[response_start + HOLD_TYPE] &&
-          (uint8_t)oncore_hold_heights_match(
-              &sent[sent_start + HOLD_HEIGHT],
-              &response[response_start + HOLD_HEIGHT]) != 0) {
+          oncore_hold_heights_match(&sent[sent_start + HOLD_HEIGHT],
+                                    &response[response_start + HOLD_HEIGHT]) !=
+              0) {
         sent_count = HOLD_HEIGHT;
         response_count = HOLD_HEIGHT;
       }
@@ -1091,9 +1087,8 @@ gps_match_result gps_response_match(gps_request_code_word message,
   if (result == GPS_MATCH_ANSWERED) {
     return GPS_MATCH_ANSWERED;
   }
-  return (uint8_t)nmea_field_equal(&sent[sent_start], sent_count,
-                                   &response[response_start],
-                                   response_count) == 1
+  return nmea_field_equal(&sent[sent_start], sent_count,
+                          &response[response_start], response_count) == 1
              ? GPS_MATCH_ANSWERED
              : result;
 }

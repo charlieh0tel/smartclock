@@ -15,7 +15,7 @@ uint32_t nmea_hemisphere(int32_t mas, bool longitude) {
 
 /* A field's character: a letter, digit, punctuation or space, but none
  * of NMEA's reserved "$*,!\^~" (0x5622e). */
-uint32_t nmea_field_char(uint8_t c) {
+char nmea_field_char(uint8_t c) {
   static const uint8_t PRINTING = LIBC_CTYPE_UPPER | LIBC_CTYPE_LOWER |
                                   LIBC_CTYPE_DIGIT | LIBC_CTYPE_PUNCTUATION |
                                   LIBC_CTYPE_BLANK;
@@ -33,7 +33,7 @@ uint32_t nmea_field_char(uint8_t c) {
 
 /* The length of the field at text: its field characters to the first
  * that is not one (0x56260). */
-int32_t nmea_field_length(uint8_t* text) {
+uint8_t nmea_field_length(uint8_t* text) {
   uint8_t* end = text;
 
   while (*end != '\0' && nmea_field_char(*end) != 0) {
@@ -44,15 +44,15 @@ int32_t nmea_field_length(uint8_t* text) {
 
 /* 1 if two fields are the same and not empty, each of the length
  * given, or of nmea_field_length's for a negative one (0x56284). */
-uint32_t nmea_field_equal(uint8_t* a, uint16_t a_length, uint8_t* b,
-                          uint16_t b_length) {
+bool nmea_field_equal(uint8_t* a, uint16_t a_length, uint8_t* b,
+                      uint16_t b_length) {
   int16_t left = a_length;
 
   if (left < 0) {
-    left = (uint8_t)nmea_field_length(a);
+    left = nmea_field_length(a);
   }
   if ((int16_t)b_length < 0) {
-    b_length = (uint8_t)nmea_field_length(b);
+    b_length = nmea_field_length(b);
   }
   if (left != (int16_t)b_length || left == 0) {
     return 0;
@@ -140,7 +140,7 @@ uint8_t oncore_filter_software_8_4(void) {
  * one it answered: 1 if so, else 0 (0x562ea).  gps_response_match calls
  * it for the heights' and the position hold's echoes (0x5740c, 0x57436;
  * gps_oncore.c), where the 58503A 3704's makes the test in line. */
-uint32_t oncore_hold_heights_match(uint8_t* sent, uint8_t* response) {
+bool oncore_hold_heights_match(uint8_t* sent, uint8_t* response) {
   /* The heights the Oncore takes, in cm (VPCommands.pdf, Position Hold
    * Position), and how far the answer may be from the height sent. */
   static const int32_t HOLD_HEIGHT_LOWEST = -100000;

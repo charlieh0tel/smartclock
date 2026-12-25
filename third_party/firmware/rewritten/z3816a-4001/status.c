@@ -154,9 +154,8 @@ void status_peek_event(status_model* status, int32_t index, uint16_t* event) {
 /* Sets a register's enable or transition filter in the status model of
  * the request's port, and 1; 0 for a port with none (0x3ea9c).  The
  * Z3805A's takes status_object for SCPI's requests alone. */
-uint32_t status_preset_register(status_register_mask mask,
-                                request_source source, int16_t index,
-                                int16_t value) {
+uint8_t status_preset_register(status_register_mask mask, request_source source,
+                               int16_t index, int16_t value) {
   status_model* status = port_status_model(source);
 
   if (status == NULL) {

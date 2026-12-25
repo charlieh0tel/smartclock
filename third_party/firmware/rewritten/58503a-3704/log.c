@@ -66,7 +66,7 @@ uint32_t log_page_read(uint8_t page, log_page* destination) {
 /* Writes an event log page to the EEPROM if its entries have changed,
  * its write count one past the EEPROM's and its checksum made;
  * LOG_PAGE_WRITE_FAILED if the write fails, else 0 (0x31294). */
-uint32_t log_page_write(uint8_t page, log_page* source) {
+uint8_t log_page_write(uint8_t page, log_page* source) {
   if (memcmp(LOG_EEPROM_PAGES[page].entries, source->entries,
              sizeof source->entries) == 0) {
     return 0;
@@ -89,7 +89,7 @@ int32_t log_erase(request_source source) {
   log_page_clear(&log_write_page);
   log_page_clear(&log_page_buffer);
   for (int32_t page = 0; page < LOG_PAGES; page++) {
-    status = (uint8_t)log_page_write(page, &log_write_page);
+    status = log_page_write(page, &log_write_page);
     if (status != 0) {
       if (status == (uint8_t)LOG_PAGE_WRITE_FAILED) {
         status_report_from(STATUS_MEMORY_ERROR, source);

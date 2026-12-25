@@ -120,7 +120,7 @@ int32_t sci_puts(char* text, uint16_t length) {
   if (!sci.reconfiguring) {
     qsm.sccr1 |= SCCR1_TIE;
   }
-  if ((uint8_t)psos_wait_v(SCI_SIGNAL_OUTPUT_DONE, 0, 0, 0) != 0) {
+  if (psos_wait_v(SCI_SIGNAL_OUTPUT_DONE, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SOQ_SCI error in _sci_puts");
   }
   const int32_t count = sci.transmit_next - text;
@@ -199,7 +199,7 @@ uint8_t sci_getc(void) {
 
   psos_get_v(SIG_SIQ_SCI, 0, 0);
   if (sci_ring.write == sci_ring.read &&
-      (uint8_t)psos_wait_v(SIG_SIQ_SCI, 0, 0, 0) != 0) {
+      psos_wait_v(SIG_SIQ_SCI, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SIQ_SCI error in getc");
   }
   character = sci_ring.data[sci_ring.read++];
@@ -246,7 +246,7 @@ void sci_send_async(char* block, uint8_t count) {
  * (0x2f44c). */
 uint8_t sci_release_for_timecode(void) {
   if ((sci.flow & DUART_FLOW_XOFF_RECEIVED) == 0 &&
-      (uint8_t)psos_io_open(SCI_DEVICE_MINOR_1, 0) == 0) {
+      psos_io_open(SCI_DEVICE_MINOR_1, 0) == 0) {
     sci.async_allowed = 1;
     sci.released_for_timecode = 1;
     psos_io_close(SCI_DEVICE_MINOR_1);

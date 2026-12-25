@@ -50,7 +50,7 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
     default:
       break;
   }
-  return (uint8_t)psos_send_x(gpsx_exchange, &request) == 0;
+  return psos_send_x(gpsx_exchange, &request) == 0;
 }
 
 /* A descriptor's encoder, the image's routine, called with the image's
@@ -149,7 +149,7 @@ bool request_ring_empty(void) {
 }
 
 /* Takes back the newest request; 0 if the ring is empty (0x4d75e). */
-int32_t request_ring_unput(gps_request_entry* entry) {
+bool request_ring_unput(gps_request_entry* entry) {
   static const uint32_t LAST =
       sizeof gps_requests.entries / sizeof gps_requests.entries[0] - 1;
 
@@ -213,7 +213,7 @@ uint8_t gps_request_admitted(gps_request_sender sender,
 
 /* 1 if the newest waiting request is a monitor's not yet sent, which a
  * new request may replace (0x4d82c). */
-uint32_t request_ring_newest_replaceable(void) {
+bool request_ring_newest_replaceable(void) {
   gps_request_entry newest;
 
   if (request_ring_unput(&newest) == 0) {
@@ -299,7 +299,7 @@ bool request_ring_put(gps_request_entry* entry) {
 }
 
 /* Takes the oldest request; 0 if the ring is empty (0x4d712). */
-int32_t request_ring_get(gps_request_entry* entry) {
+bool request_ring_get(gps_request_entry* entry) {
   if (gps_requests.read == gps_requests.write) {
     return 0;
   }
@@ -356,7 +356,7 @@ static const gps_request_sender gps_requests_senders[] = {
     GPS_SENDER_SETTING_OTHER,   GPS_SENDER_NONE};
 
 /* 1 for a sender the task takes requests from (0x4d96e). */
-uint32_t request_kind_valid(gps_request_sender sender) {
+bool request_kind_valid(gps_request_sender sender) {
   const gps_request_sender* known = gps_requests_senders;
 
   while (*known != GPS_SENDER_NONE) {
@@ -424,7 +424,7 @@ int32_t gps_count_response(gps_request_result kind,
       break;
     default:
       request->result = kind;
-      error = (uint8_t)psos_send_x(plla_exchange, request);
+      error = psos_send_x(plla_exchange, request);
       break;
   }
   if (error == 0) {
@@ -566,7 +566,7 @@ void gps_channel_count_from_model(void) {
  * with, through supported, whether the engine has the option, UT_PLUS or
  * TRAIM; 0 for any other or before the ID, supported
  * left as it was (0x52824). */
-uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
+bool gps_message_supported(int16_t code, uint8_t* supported) {
   if ((code != GPS_SCRIPT_TRAIM && code != GPS_REQUEST_TRAIM &&
        code != GPS_REQUEST_TRAIM_8) ||
       gps.receiver_id_received == 0) {

@@ -7,7 +7,7 @@
 
 /* send_x, pausing so many ticks between tries until it succeeds. */
 void installer_send_x_retry(uint32_t exchange, void* message, uint32_t ticks) {
-  while ((uint8_t)installer_psos_send_x(exchange, message) != 0) {
+  while (installer_psos_send_x(exchange, message) != 0) {
     installer_psos_pause(ticks);
   }
 }

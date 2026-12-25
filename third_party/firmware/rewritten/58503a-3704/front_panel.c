@@ -565,9 +565,8 @@ void front_panel_task(void) {
   }
   front_panel_startup();
   for (;;) {
-    const bool signaled =
-        (uint8_t)psos_wait_v(FRONT_PANEL_PPS_EVENT, 0,
-                             FRONT_PANEL_PPS_WAIT_TICKS, NULL) == 0;
+    const bool signaled = psos_wait_v(FRONT_PANEL_PPS_EVENT, 0,
+                                      FRONT_PANEL_PPS_WAIT_TICKS, NULL) == 0;
     const front_panel_mode key = front_panel_update(signaled || rewrite, mode);
 
     rewrite = false;
@@ -637,8 +636,8 @@ void front_panel_demo(void) {
       default:
         break;
     }
-    if ((uint8_t)psos_wait_v(FRONT_PANEL_PPS_EVENT, 0,
-                             FRONT_PANEL_PPS_WAIT_TICKS, NULL) == 0) {
+    if (psos_wait_v(FRONT_PANEL_PPS_EVENT, 0, FRONT_PANEL_PPS_WAIT_TICKS,
+                    NULL) == 0) {
       seconds++;
       hours = seconds / CLOCK_SECONDS_PER_HOUR % HOURS;
       minutes = seconds % CLOCK_SECONDS_PER_HOUR / CLOCK_SECONDS_PER_MINUTE;
@@ -825,10 +824,9 @@ void front_panel_startup(void) {
 
   while (pll_mode() != PLL_MODE_LOCKED) {
     const pll_powerup_suffix suffix = pll_powerup_suffix_index();
-    bool refresh =
-        (uint8_t)psos_wait_v(FRONT_PANEL_PPS_EVENT, 0,
-                             FRONT_PANEL_PPS_WAIT_TICKS, NULL) == 0 ||
-        first || suffix != previous;
+    bool refresh = psos_wait_v(FRONT_PANEL_PPS_EVENT, 0,
+                               FRONT_PANEL_PPS_WAIT_TICKS, NULL) == 0 ||
+                   first || suffix != previous;
 
     first = false;
     previous = suffix;

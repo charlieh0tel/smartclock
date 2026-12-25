@@ -108,13 +108,7 @@ int32_t scpi_query_SOURce_PTIMe_FFOMerit(void* parameters, void* response,
     }
     return 0;
   }
-  /* tfom_code takes the float's bits (0x2fe66). */
-  union {
-    float real;
-    uint32_t bits;
-  } tfom = {.real = pll.tfom};
-
-  *merit = tfom_code(tfom.bits);
+  *merit = tfom_code(pll.tfom);
   return 0;
 }
 

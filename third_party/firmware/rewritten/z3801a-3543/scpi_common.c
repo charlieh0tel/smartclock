@@ -49,7 +49,7 @@ int32_t scpi_query_common_ESE(void* parameters, void* response,
 int32_t scpi_query_common_IDN(void* parameters, void* response,
                               scpi_call* call) {
   scpi_token_string* identification = response;
-  char* text = scpi_response_texts[(uint8_t)scpi_input_source(call->input)];
+  char* text = scpi_response_texts[scpi_input_source(call->input)];
 
   sprintf(text, "HEWLETT-PACKARD,%s,%s,%s-%c", idn_model, idn_serial,
           RECORDS_FIRMWARE_REVISION, idn_suffix);

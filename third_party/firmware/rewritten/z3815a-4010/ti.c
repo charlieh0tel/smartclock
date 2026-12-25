@@ -106,7 +106,7 @@ static uint8_t ti_calibrate(interpolator_calibration* calibration) {
   bool calibrated = false;
   int32_t spread;
 
-  interpolator_prepare();
+  interpolator_prepare(calibration);
   if (!calibration->initialized) {
     calibration->initialized = 1;
     calibration->hdac_2 = TI_HDAC_START;
@@ -186,7 +186,7 @@ static uint8_t ti_verify(interpolator_calibration* calibration,
     return 0;
   }
   calibration->calibrated = 0;
-  interpolator_prepare();
+  interpolator_prepare(calibration);
   ti_measure_both(calibration);
   if (!ti_readings_in_range(calibration)) {
     if (calibration->result_valid == 0) {
@@ -219,7 +219,7 @@ uint8_t interpolator_verify(interpolator_calibration* calibration) {
  * the middle the first time; "First-time interp test." Then sets the
  * reference back to the high one (0x4907c). */
 void interpolator_sample(interpolator_calibration* calibration) {
-  interpolator_prepare();
+  interpolator_prepare(calibration);
   if (!calibration->initialized) {
     calibration->hdac_2 = TI_HDAC_START;
     calibration->hdac_3 = TI_HDAC_START;
@@ -389,7 +389,7 @@ void counter_calibrate(interval_reading_fields* reading,
 /* Loads the FPGA's registers if the configuration asks and sets it up
  * to measure the interpolator's references; 1.  The 58503A's, over this
  * image's eight registers (0x48cca). */
-uint32_t interpolator_prepare(void) {
+uint32_t interpolator_prepare(interpolator_calibration* unread) {
   ti_registers_load_wanted(&counter_configuration);
   fpga_set_bit(FPGA_BIT_PRESET, TI_PRESET_ON);
   fpga_set_field(FPGA_BIT_MODE, FPGA_MODE_REFERENCES);
@@ -456,11 +456,8 @@ void counter_arm(interval_reading_fields* reading,
 }
 
 /* Writes counter_configuration's eight registers to the FPGA and marks
- * them loaded; 0 (0x49a2c). */
-int32_t counter_load_registers(void) {
-  ti_registers_load(&counter_configuration);
-  return 0;
-}
+ * them loaded (0x49a2c). */
+void counter_load_registers(void) { ti_registers_load(&counter_configuration); }
 
 /* The counter's configuration's defaults, its registers into fconf_regs
  * too, and the reading marked invalid: the 58503A's with its own

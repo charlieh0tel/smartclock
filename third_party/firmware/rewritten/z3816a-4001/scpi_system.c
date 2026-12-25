@@ -177,9 +177,8 @@ int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
   static const uint16_t SERIAL2 = 1;
   uint16_t* choice = response;
 
-  *choice = (int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCI
-                ? SERIAL1
-                : SERIAL2;
+  *choice =
+      scpi_input_source(call->input) == REQUEST_SOURCE_SCI ? SERIAL1 : SERIAL2;
   return 0;
 }
 

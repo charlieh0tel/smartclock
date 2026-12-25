@@ -893,7 +893,7 @@ static const int16_t GPS_REPORTS_RAW_MESSAGE = 0x3f;
  * the log is empty, else 1 (0x51498).  The 58503A 3704's but for its
  * senders, the message's index printed after the code, a raw message's
  * ID "**" and the ID's width. */
-int32_t gps_print_command(gps_command_log* log, char* line) {
+bool gps_print_command(gps_command_log* log, char* line) {
   if (log->read == log->write) {
     return 0;
   }

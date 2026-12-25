@@ -141,7 +141,7 @@ uint32_t klok_task_create(uint32_t priority) {
   static const uint32_t SUPERVISOR_STACK = 0x100;
   static const uint32_t USER_STACK = 0x10;
   char message[KLOK_MESSAGE_SIZE];
-  uint32_t status = (uint8_t)psos_ident("klok", NULL, NULL) == 0;
+  uint32_t status = psos_ident("klok", NULL, NULL) == 0;
 
   if (status == 0) {
     status = pps_init();
@@ -165,11 +165,11 @@ uint32_t klok_task_create(uint32_t priority) {
     klok_pool[KLOK_POOL_SIZE - 1].next = NULL;
   }
   if (status == 0) {
-    status = (uint8_t)psos_create("klok", 0, priority, SUPERVISOR_STACK,
-                                  USER_STACK, NULL, &task_klok);
+    status = psos_create("klok", 0, priority, SUPERVISOR_STACK, USER_STACK,
+                         NULL, &task_klok);
   }
   if (status == 0) {
-    status = (uint8_t)psos_start(task_klok, klok_task);
+    status = psos_start(task_klok, klok_task);
   }
   if (status == 0) {
     status = mutex_create("klok", &klok_mutex);

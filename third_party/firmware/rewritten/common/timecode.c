@@ -26,14 +26,13 @@ static int32_t timecode_float_bits(float value) {
   return reading.bits;
 }
 
-/* The decimal exponent of a float's magnitude, given as its bits, -30
- * to 31: a binary search of powers_of_ten_float for the first power
- * not below it. */
-int16_t tfom_table_index(uint32_t tfom) {
+/* The decimal exponent of a float's magnitude, -30 to 31: a binary search of
+ * powers_of_ten_float for the first power not below it. */
+int16_t tfom_table_index(float tfom) {
   static const uint32_t SIGN_BIT = 0x80000000u;
   /* 10^0's index in powers_of_ten_float. */
   static const int16_t EXPONENT_ZERO = 30;
-  int32_t magnitude = tfom & ~SIGN_BIT;
+  int32_t magnitude = timecode_float_bits(tfom) & ~SIGN_BIT;
   int16_t low = 0;
   int16_t high = sizeof powers_of_ten_float / sizeof powers_of_ten_float[0];
 
@@ -56,9 +55,9 @@ int16_t tfom_table_index(uint32_t tfom) {
   }
 }
 
-/* The time code's t, from pll.tfom's bits: its decimal exponent moved by 9
+/* The time code's t, from pll.tfom: its decimal exponent moved by 9
  * and kept to 0 to 9. */
-int16_t tfom_code(uint32_t tfom) {
+int16_t tfom_code(float tfom) {
   /* t, 0 to 9: tfom_table_index's exponent moved by 9. */
   static const int16_t TFOM_BIAS = 9;
   static const int16_t TFOM_MAX = 9;

@@ -409,7 +409,7 @@ static const char* gps_reports_engine(void) {
  * argument text, query or command, date and time; 0 when the log is
  * empty, else 1 (0x537d6).  The Z3815A 4010's prints the code received
  * and the sentence's address. */
-int32_t gps_print_command(gps_command_log* log, char* line) {
+bool gps_print_command(gps_command_log* log, char* line) {
   /* The message a command sent as none of oncore_messages' carries. */
   static const int16_t NO_MESSAGE = 63;
 

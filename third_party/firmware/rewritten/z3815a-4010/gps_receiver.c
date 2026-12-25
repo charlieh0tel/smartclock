@@ -25,7 +25,7 @@ uint8_t channel_position_satellite(uint8_t channel) {
 }
 
 /* Whether a channel uses the satellite for position (0x5b8ba). */
-uint32_t satellite_used_for_position(uint8_t satellite) {
+bool satellite_used_for_position(uint8_t satellite) {
   if (satellite != 0) {
     for (uint8_t channel = 1; channel <= gps.channel_count; channel++) {
       if (channel_position_satellite(channel) == satellite) {
@@ -707,7 +707,7 @@ void command_monitor(void) {
  * hand gps_receiver_status_update for the external
  * reference: return_one's, 1, where the other images' gps_status_alternate
  * gives 0 (0x570e6). */
-uint32_t gps_alternate_status(void) { return return_one(); }
+uint8_t gps_alternate_status(void) { return return_one(); }
 
 /* The receiver state a GPS reference that is not qualified takes: failed
  * without the status monitor, not tracking without a satellite for

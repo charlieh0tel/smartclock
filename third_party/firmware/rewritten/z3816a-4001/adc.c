@@ -10,7 +10,7 @@
 /* Reads an ADC channel through the QSPI: the channel's input is the
  * channel shifted right one, plus 4 for an odd channel (smartclock.h's
  * adc_channel) (0x2e3b0). */
-int32_t adc_read(adc_channel channel) {
+uint8_t adc_read(adc_channel channel) {
   /* The ADC's command word, as adc_read builds it, and its reply, the
    * reading in bits 9 to 2. */
   static const uint16_t COMMAND = 0xc000;

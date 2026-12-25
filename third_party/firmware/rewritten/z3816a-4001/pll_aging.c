@@ -433,7 +433,7 @@ void aging_fit(void) {
 /* Takes the curv task's fit into pll when it has signaled one is done
  * (0x4508e). */
 void aging_fit_collect(void) {
-  if ((uint8_t)psos_get_v(PLL_AGING_FIT_EVENT, 0, NULL) == 0) {
+  if (psos_get_v(PLL_AGING_FIT_EVENT, 0, NULL) == 0) {
     pll.efc_history.fit_a = aging_curve.a;
     pll.efc_history.fit_b = aging_curve.b;
     pll.efc_history.fit_c = aging_curve.c;

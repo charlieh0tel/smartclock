@@ -95,13 +95,13 @@ void validate_or_doaction(char* needs_loop, char* reply_pending) {
 }
 
 /* The descriptor's flag to save its value in the NV register. */
-uint16_t scpi_param_saved_in_nv(void) {
+uint32_t scpi_param_saved_in_nv(void) {
   return pllc_flags() & PLLC_FLAG_SAVED_IN_NV;
 }
 
 /* The descriptor's flag to save its value in the EEPROM record at
  * 0x400000. */
-uint16_t scpi_param_saved_in_record(void) {
+uint32_t scpi_param_saved_in_record(void) {
   return pllc_flags() & PLLC_FLAG_SAVED_IN_RECORD;
 }
 

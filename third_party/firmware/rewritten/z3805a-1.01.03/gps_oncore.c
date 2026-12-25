@@ -176,8 +176,7 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
 
 /* 1 once more time has passed since start than the message's timeout;
  * start is restarted if the clock went back (0x4d592). */
-uint32_t gps_response_timed_out(gps_request_code_word message,
-                                uint32_t* start) {
+bool gps_response_timed_out(gps_request_code_word message, uint32_t* start) {
   int32_t elapsed;
 
   return uptime_elapsed(start, true, &elapsed) &&
@@ -206,18 +205,16 @@ static const uint8_t GPS_ONCORE_ANTENNA_UNDER_CURRENT = 0x80;
 
 /* Takes the antenna's current from a byte, its one caller's a self-test
  * word's high byte (oncore_selftest_generic, 0x51d22), into
- * gps.antenna_sense, bit 6 over, else bit 7 under, else normal; the bit
- * it found, or 0 (0x51cce). */
-uint8_t gps_antenna_sense_set(uint8_t sense) {
-  uint8_t bit = sense & GPS_ONCORE_ANTENNA_OVER_CURRENT;
-
-  if (bit != 0) {
+ * gps.antenna_sense, bit 6 over, else bit 7 under, else normal
+ * (0x51cce). */
+void gps_antenna_sense_set(uint8_t sense) {
+  if ((sense & GPS_ONCORE_ANTENNA_OVER_CURRENT) != 0) {
     gps.antenna_sense = GPS_ANTENNA_OVER_CURRENT;
-    return bit;
+  } else if ((sense & GPS_ONCORE_ANTENNA_UNDER_CURRENT) != 0) {
+    gps.antenna_sense = GPS_ANTENNA_UNDER_CURRENT;
+  } else {
+    gps.antenna_sense = GPS_ANTENNA_NORMAL;
   }
-  bit = sense & GPS_ONCORE_ANTENNA_UNDER_CURRENT;
-  gps.antenna_sense = bit != 0 ? GPS_ANTENNA_UNDER_CURRENT : GPS_ANTENNA_NORMAL;
-  return bit;
 }
 
 /* Decodes @@Sz, the power-on failure message, which has no data: marks it

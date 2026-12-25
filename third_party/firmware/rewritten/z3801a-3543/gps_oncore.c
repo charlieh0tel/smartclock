@@ -24,8 +24,8 @@ static void gps_oncore_restart(uint8_t c) {
 
 /* A response's index in oncore_messages by its ID, and its length;
  * 0, counted, for an ID not there (0x4b76a). */
-uint32_t gps_response_lookup(char first, char second, int16_t* length,
-                             gps_request_code_word* index) {
+bool gps_response_lookup(char first, char second, int16_t* length,
+                         gps_request_code_word* index) {
   static const int16_t COUNT =
       sizeof oncore_messages / sizeof oncore_messages[0];
 
@@ -57,8 +57,8 @@ void gps_receive_expect(uint8_t c, uint8_t expected) {
 
 /* 1 once more time has passed since sent_time than the message's
  * timeout (0x4b964). */
-uint32_t gps_response_timed_out(gps_request_code_word message,
-                                uint32_t* sent_time) {
+bool gps_response_timed_out(gps_request_code_word message,
+                            uint32_t* sent_time) {
   int32_t elapsed;
 
   return uptime_elapsed(sent_time, &elapsed) &&
@@ -113,7 +113,7 @@ int32_t gps_count_response(gps_request_result kind,
     error = 0;
   } else {
     request->result = kind;
-    error = (uint8_t)psos_send_x(plla_exchange, request);
+    error = psos_send_x(plla_exchange, request);
   }
   if (error == 0) {
     gps_counts.sent++;

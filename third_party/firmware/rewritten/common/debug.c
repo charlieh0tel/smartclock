@@ -87,7 +87,7 @@ int32_t debug_write(char* text) {
 static uint32_t spool_my_task(void) {
   uint32_t task;
   uint8_t error;
-  const uint32_t status = (uint8_t)psos_ident(0, &task, &error);
+  const uint32_t status = psos_ident(0, &task, &error);
 
   if (status != 0) {
     fatal_error("dmessage");

@@ -12,7 +12,7 @@
 int32_t scpi_format_response(scpi_port* output, scpi_response_item* item,
                              scpi_call* call) {
   ((uint8_t*)&sci_scpi_echo_length -
-   REQUEST_SOURCE_SCI)[(uint8_t)scpi_input_source(output)] = 0;
+   REQUEST_SOURCE_SCI)[scpi_input_source(output)] = 0;
   for (int16_t offset = 0;; item++) {
     int32_t error =
         item->format(output, call->response + offset, item->choices, call);

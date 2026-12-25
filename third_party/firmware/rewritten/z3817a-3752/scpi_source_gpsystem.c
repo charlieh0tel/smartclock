@@ -80,7 +80,7 @@ int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore_STATe(
   bool asks_ignored = (uint8_t)asked->path_word != 0;
   uint8_t number = (uint8_t)asked->satellite.value;
 
-  if ((uint8_t)satellite_number_valid(number) == 0) {
+  if (satellite_number_valid(number) == 0) {
     return scpi_query_failed(STATUS_DATA_OUT_OF_RANGE, call);
   }
   bool ignored = satellite_in_mask(number, nv_settings.ignored_satellites);
@@ -301,7 +301,7 @@ int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_IGNore(void* parameters,
                                                              void* response,
                                                              scpi_call* call) {
-  int16_t* list = scpi_response_lists[(uint8_t)scpi_input_source(call->input)];
+  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
 
   scpi_source_gpsystem_list_answer(
       list,
@@ -324,7 +324,7 @@ int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking_INCLude(void* parameters,
                                                               void* response,
                                                               scpi_call* call) {
-  int16_t* list = scpi_response_lists[(uint8_t)scpi_input_source(call->input)];
+  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
 
   scpi_source_gpsystem_list_answer(
       list,

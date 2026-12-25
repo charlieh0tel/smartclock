@@ -607,7 +607,7 @@ static const char* gps_reports_failed(uint8_t failed) {
  * text, q or c, the date and time, and e for a time not the clock's; 0
  * when the log is empty, else 1 (0x53344).  The 58503A 3704's prints the
  * code alone. */
-int32_t gps_print_command(gps_command_log* log, char* line) {
+bool gps_print_command(gps_command_log* log, char* line) {
   if (log->read == log->write) {
     return 0;
   }
@@ -795,7 +795,7 @@ void gps_print_time_raim(void) {
 
     if (satellite != 0) {
       printf(" %d     %2d%s   %9d\r\n", channel + 1, (uint32_t)satellite,
-             (uint8_t)satellite_used_for_position(satellite) != 0 ? "*" : " ",
+             satellite_used_for_position(satellite) != 0 ? "*" : " ",
              raim->channels[channel].time_estimate);
       listed = true;
     }

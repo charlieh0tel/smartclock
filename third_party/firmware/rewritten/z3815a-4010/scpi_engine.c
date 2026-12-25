@@ -17,7 +17,7 @@ void scpi_session_close(void) { duartb_port_close(); }
 /* The source a command's input port gives: REQUEST_SOURCE_SCPI for the
  * SCPI port's object, REQUEST_SOURCE_SCI for any other, the SCI
  * session's (0x3c84e). */
-int32_t scpi_input_source(scpi_port* input) {
+uint8_t scpi_input_source(scpi_port* input) {
   return input == scpi_console_port() ? REQUEST_SOURCE_SCPI
                                       : REQUEST_SOURCE_SCI;
 }
@@ -93,8 +93,7 @@ void scpi_task_run(char port, status_model* status, scpi_child_list* main,
 
   psos_mode(PSOS_MODE_TIME_SLICE, PSOS_MODE_TIME_SLICE, NULL);
   const uint32_t error =
-      psos_service_8(SCPI_TASK_ARENA_SIZE, 0, 1, 0, (uint32_t*)&arena) &
-      OS_ERROR_BITS;
+      psos_service_8(SCPI_TASK_ARENA_SIZE, 0, 1, 0, (uint32_t*)&arena);
 
   if (error != 0) {
     print("scpi: alloc_seg error %#0x\n", error);
@@ -140,18 +139,17 @@ void scpi_task(void) {
 uint32_t scpi_task_create(uint32_t priority) {
   uint32_t existing;
 
-  if ((uint8_t)psos_ident("scpi", &existing, 0) == 0) {
+  if (psos_ident("scpi", &existing, 0) == 0) {
     return -1;
   }
   uint32_t error =
       psos_create("scpi", 0, priority, SCPI_TASK_SUPERVISOR_STACK_WORDS,
-                  SCPI_TASK_USER_STACK_WORDS, 0, &task_scpi) &
-      OS_ERROR_BITS;
+                  SCPI_TASK_USER_STACK_WORDS, 0, &task_scpi);
 
   if (error != 0) {
     return error;
   }
-  return psos_start(task_scpi, scpi_task) & OS_ERROR_BITS;
+  return psos_start(task_scpi, scpi_task);
 }
 
 /* Creates and starts the SCI session's task, "sci", at a priority, as
@@ -160,18 +158,17 @@ uint32_t scpi_task_create(uint32_t priority) {
 uint32_t sci_scpi_task_create(uint32_t priority) {
   uint32_t existing;
 
-  if ((uint8_t)psos_ident("sci", &existing, 0) == 0) {
+  if (psos_ident("sci", &existing, 0) == 0) {
     return -1;
   }
   uint32_t error =
       psos_create("sci", 0, priority, SCPI_TASK_SUPERVISOR_STACK_WORDS,
-                  SCPI_TASK_USER_STACK_WORDS, 0, &task_sci) &
-      OS_ERROR_BITS;
+                  SCPI_TASK_USER_STACK_WORDS, 0, &task_sci);
 
   if (error != 0) {
     return error;
   }
-  return psos_start(task_sci, sci_scpi_task) & OS_ERROR_BITS;
+  return psos_start(task_sci, sci_scpi_task);
 }
 
 /* Has spoo create the SCI session's task, at priority 0x19, and leaves

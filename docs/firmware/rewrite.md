@@ -2253,8 +2253,8 @@ text, comments and white space aside, how the others differ, and
 whether the diffs class the same copies identical or relocated.  Same
 text is a candidate, not a move: rule 2 is checked only once the
 function is in `common/`.
-1340 functions are defined in two or more images' own C, 1258 of them the same
-text in two or more, 749 the same in every image defining them, and 152
+1335 functions are defined in two or more images' own C, 1253 of them the same
+text in two or more, 756 the same in every image defining them, and 152
 with a copy differing from the most images' by a constant or a name alone.
 
 ## The verification

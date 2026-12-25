@@ -203,7 +203,7 @@ int32_t scpi_query_DIAGnostic_LOG_READ(void* parameters, void* response,
                                        scpi_call* call) {
   const scpi_diagnostic_indexed_word* given = parameters;
   char** entry = response;
-  char* line = scpi_response_texts[(uint8_t)scpi_input_source(call->input)];
+  char* line = scpi_response_texts[scpi_input_source(call->input)];
   char text[SCPI_DIAGNOSTIC_LOG_TEXT_SIZE];
   char heading[SCPI_DIAGNOSTIC_LOG_HEADING_SIZE];
 

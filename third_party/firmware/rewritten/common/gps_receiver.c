@@ -5,7 +5,7 @@
  * "Hand-written C"); each keeps its generated prototype. */
 
 /* Whether an ID is one of a kind's satellites; 0 for an unknown kind. */
-int32_t satellite_id_valid(satellite_kind kind, uint8_t id) {
+bool satellite_id_valid(satellite_kind kind, uint8_t id) {
   uint8_t first;
   uint8_t last;
 

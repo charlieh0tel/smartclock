@@ -64,8 +64,7 @@ void pll_scpi_receive(void) {
       return;
     }
   } else {
-    const uint32_t error =
-        (uint8_t)psos_request_x(pllc_exchange, &request, 1, 0);
+    const uint32_t error = psos_request_x(pllc_exchange, &request, 1, 0);
 
     if (error != 0) {
       return;
@@ -390,7 +389,7 @@ void power_on_reset_boot(void) {
 
 /* pll.tfom_digit from tfom_code of a TFOM; nothing calls it (0x4679e), the
  * 58503A 3704's tfom_digit. */
-void pll_tfom_digit_store(uint32_t tfom) { pll.tfom_digit = tfom_code(tfom); }
+void pll_tfom_digit_store(float tfom) { pll.tfom_digit = tfom_code(tfom); }
 
 /* Ends a running time uncertainty test: passed after :PTESt:COUNt passes
  * in a row; failed at the second :PTESt:TTHR's hours, or from the first's
@@ -462,7 +461,7 @@ static const uint32_t PLLC_MONTH_FROM = 3 << 8;
  * clears (0x48088); else 0.  startup_pll and pll_normal then ask for the
  * leap second's acknowledgment again, through leap_ack_ask (0x44c62 to
  * 0x44c6c, 0x45462 to 0x4546c) (0x467b2). */
-uint32_t gps_month_changed(void) {
+bool gps_month_changed(void) {
   uint32_t date;
   time_of_day time;
 
@@ -508,7 +507,7 @@ void initial_loop_time_done(void) {
 /* 1 when the request goes to the GPS before it is stored; a
  * :DOUGlas:STATe not 0 does not, and, the stored state 0, logs position
  * hold instead (0x43568). */
-uint32_t pll_scpi_needs_loop(void) {
+bool pll_scpi_needs_loop(void) {
   if ((pllc_flags() & PLLC_FLAG_SEND_TO_GPS) != 0) {
     if (pll_scpi_setting == 0 || pll_scpi_param != &scpi_param_DOUGlas_STATe) {
       return 1;
@@ -619,7 +618,7 @@ uint32_t pll_scpi_send_to_loop(gps_request_sender sender, uint8_t* status) {
   /* gps_request_entry's arguments are longs the export declares
    * unsigned. */
   request.arguments = (int32_t*)arguments;
-  if ((uint8_t)psos_send_x(gpsx_exchange, &request) == 0) {
+  if (psos_send_x(gpsx_exchange, &request) == 0) {
     *status = 0;
     return 1;
   }

@@ -7,7 +7,7 @@
  * command, the channel's input the channel shifted right one, plus 4 for
  * an odd channel; the second reply's reading, in its bits 9 to 2
  * (0x2e614). */
-int32_t adc_read(adc_channel channel) {
+uint8_t adc_read(adc_channel channel) {
   /* The ADC's command word, and its reply, the reading in bits 9 to 2. */
   static const uint16_t COMMAND = 0xc000;
   static const uint16_t INPUT_SHIFT = 11;

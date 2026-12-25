@@ -148,8 +148,8 @@ uint32_t scpi_parameters_finish(scpi_parameter** next, scpi_call* call,
 
 /* 1 when value is within low..high, else reports -222 for the source
  * and 0; *ESE, *SRE and the :STATus enable and transition setters. */
-uint32_t scpi_check_range(int32_t low, int32_t value, int32_t high,
-                          request_source source) {
+bool scpi_check_range(int32_t low, int32_t value, int32_t high,
+                      request_source source) {
   if (value < low || value > high) {
     status_report_from(STATUS_DATA_OUT_OF_RANGE, source);
     return 0;

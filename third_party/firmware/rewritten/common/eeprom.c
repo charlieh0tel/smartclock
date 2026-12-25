@@ -19,7 +19,7 @@ void eeprom_lock_init(void) { eeprom_writing = 0; }
 void eeprom_init(void) {
   char message[RECORDS_MESSAGE_SIZE];
 
-  uint8_t error = (uint8_t)psos_create_x("eepx", 0, 0, &eepx_exchange);
+  uint8_t error = psos_create_x("eepx", 0, 0, &eepx_exchange);
   if (error != 0) {
     sprintf(message, "Unable to create eepx: %X", error);
     fatal_error(message);
@@ -28,7 +28,7 @@ void eeprom_init(void) {
   eepx_token.exchange = eepx_exchange;
   eepx_token.owner = 0;
   eepx_token.depth = 0;
-  error = (uint8_t)psos_send_x(eepx_exchange, &eepx_token);
+  error = psos_send_x(eepx_exchange, &eepx_token);
   if (error != 0) {
     sprintf(message, "Unable to initialize eepx: %X", error);
     fatal_error(message);
@@ -57,7 +57,7 @@ char eeprom_lock(void) {
     return 0;
   }
   uint8_t error =
-      (uint8_t)psos_request_x(eepx_exchange, &eepx_token, 0, EEPX_REQUEST_WAIT);
+      psos_request_x(eepx_exchange, &eepx_token, 0, EEPX_REQUEST_WAIT);
   if (error == 0) {
     eepx_token.owner = task;
     eepx_token.depth = 0;
@@ -95,7 +95,7 @@ void eeprom_unlock(void) {
     if (eepx_token.exchange != eepx_exchange) {
       fatal_error("eepx semaphore has been corrupted");
     }
-    uint8_t error = (uint8_t)psos_send_x(eepx_exchange, &eepx_token);
+    uint8_t error = psos_send_x(eepx_exchange, &eepx_token);
     if (error != 0) {
       char message[RECORDS_MESSAGE_SIZE];
       sprintf(message, "Unable to release eepx token: %X", error);

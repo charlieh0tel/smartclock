@@ -6,7 +6,7 @@
  * scalings. */
 
 /* Reads an ADC channel through the QSPI (0x1efc8). */
-int32_t adc_read(adc_channel channel) {
+uint8_t adc_read(adc_channel channel) {
   /* The ADC's command word, as adc_read builds it (0x1efd6), and its
    * reply, the reading in bits 9 to 2. */
   static const uint16_t COMMAND = 0xc000;

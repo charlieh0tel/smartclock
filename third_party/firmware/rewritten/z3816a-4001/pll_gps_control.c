@@ -45,8 +45,7 @@ static void pll_gps_control_selftest_reply(uint8_t tries, uint32_t passed) {
   if (gps_ack_awaited == GPS_ACK_NONE) {
     return;
   }
-  while ((uint8_t)psos_request_x(plla_exchange, &reply, 1, 0) != 0 &&
-         tries != 0) {
+  while (psos_request_x(plla_exchange, &reply, 1, 0) != 0 && tries != 0) {
     psos_pause(PLL_GPS_CONTROL_RETRY_TICKS);
     watchdog_pll++;
     tries--;
@@ -459,7 +458,7 @@ uint8_t gpsx_send(int16_t code, gps_argument_mode argument_mode,
     request.result = GPS_RESULT_REJECT;
     request.sender = GPS_SENDER_SEQUENCE;
     request.arguments = (int32_t*)gpsx_arguments;
-    if ((uint8_t)psos_send_x(gpsx_exchange, &request) == 0) {
+    if (psos_send_x(gpsx_exchange, &request) == 0) {
       gps_ack_awaited = ack_awaited;
       gps_ack_ready = 0;
       gps_ack_code = 1;

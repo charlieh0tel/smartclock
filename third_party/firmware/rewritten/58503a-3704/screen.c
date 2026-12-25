@@ -218,12 +218,9 @@ void status_screen_position(uint8_t row, status_snapshot_record* snapshot,
 
 #define SCREEN_ROW_UNCERTAINTY 4
 
-/* The TFOM's code, which tfom_code takes from the float's bits
- * (0x4a916). */
+/* The TFOM's code, 0x4a916. */
 static int16_t screen_tfom_code(const status_snapshot_record* snapshot) {
-  union libc_float tfom = {.value = snapshot->tfom};
-
-  return tfom_code(tfom.bits);
+  return tfom_code(snapshot->tfom);
 }
 
 /* The screen's column beside the mode lines by row: TFOM and FFOM, the
@@ -789,8 +786,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
       }
       qsort(others, next - others, sizeof others[0], satellite_compare);
       /* Byte arithmetic, as the image's. */
-      room = (int8_t)(entries - (uint8_t)count_bits(set) -
-                      (uint8_t)count_bits(pseudolites));
+      room = (int8_t)(entries - count_bits(set) - count_bits(pseudolites));
       while (room-- != 0) {
         next--;
         satellite_add_to_set(SATELLITE_GPS, next->satellite, &set);
@@ -1100,7 +1096,7 @@ uint8_t bit_12_set(int16_t value) { return bit_is_set(value, 12); }
 
 /* 1 if any of bits 1 to 3 is set: the internal power supplies'
  * (0x4aa84). */
-uint32_t bits_1_to_3_any(int16_t value) {
+uint8_t bits_1_to_3_any(int16_t value) {
   const uint8_t failed =
       bit_is_set(value, 1) | bit_is_set(value, 2) | bit_is_set(value, 3);
 

@@ -267,9 +267,6 @@ static const uint32_t SPOOL_PRIORITY = 75;
  * which stack_measure skips. */
 static const uint32_t OS_USER_STACK_GAP = 4;
 
-/* A service's result's low byte, the kernel's error (psos_error). */
-static const uint32_t OS_ERROR_BITS = 0xff;
-
 /* The task a service's task argument of 0 is: the caller's own
  * (docs/firmware/psos.md, service 10; console_halt_hook deletes its own
  * task so, console_halt_hook). */

@@ -75,7 +75,7 @@ int32_t sci_puts(char* text) {
   if (!sci.reconfiguring) {
     qsm.sccr1 |= SCCR1_TIE;
   }
-  if ((uint8_t)psos_wait_v(SIG_SOQ_SCI, 0, 0, 0) != 0) {
+  if (psos_wait_v(SIG_SOQ_SCI, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SOQ_SCI error in _sci_puts");
   }
   count = sci.transmit_next - text;
@@ -90,7 +90,7 @@ uint8_t sci_getc(void) {
 
   psos_get_v(SIG_SIQ_SCI, 0, 0);
   if (sci_ring.write == sci_ring.read &&
-      (uint8_t)psos_wait_v(SIG_SIQ_SCI, 0, 0, 0) != 0) {
+      psos_wait_v(SIG_SIQ_SCI, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SIQ_SCI error in getc");
   }
   character = sci_ring.data[sci_ring.read++];

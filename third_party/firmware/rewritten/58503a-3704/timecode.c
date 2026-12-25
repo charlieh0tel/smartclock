@@ -52,8 +52,9 @@ static uint32_t timecode_count(void) {
 /* Asks for a time code of a format, 0 to 2, unless one is pending: the
  * format is kept, tcode_send set to drtb_send_async and tcode_pending set
  * once drtb_release_for_timecode frees the port; its result, 0 for a
- * request refused (0x13d28). */
-char tcode_request(timecode_format format) {
+ * request refused (0x13d28).  sci_port, which the Z3815A 4010's chooses the
+ * port by, is not read. */
+char tcode_request(timecode_format format, char sci_port) {
   char released = 1;
 
   if (tcode_pending == 0) {

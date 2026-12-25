@@ -28,9 +28,8 @@ uint8_t hdac_nudge(int32_t error, uint8_t hdac) {
 }
 
 /* Shifts three 12-bit words, the first most significant, right one bit
- * as a 36-bit number; returns the bit carried from the first word into
- * the second. */
-uint16_t shift_right_36(uint16_t* words) {
+ * as a 36-bit number. */
+void shift_right_36(uint16_t* words) {
   static const uint16_t WORD_MASK = 0xfff;
   static const uint16_t WORD_TOP_BIT = 0x800;
 
@@ -42,10 +41,8 @@ uint16_t shift_right_36(uint16_t* words) {
     words[2] |= WORD_TOP_BIT;
   }
   words[1] >>= 1;
-  uint16_t carry = words[0] & 1;
-  if (carry) {
+  if (words[0] & 1) {
     words[1] |= WORD_TOP_BIT;
   }
   words[0] >>= 1;
-  return carry;
 }

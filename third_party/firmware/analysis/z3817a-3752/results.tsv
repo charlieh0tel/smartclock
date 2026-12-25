@@ -382,7 +382,6 @@ load_long	step	the step record's own step
 dac_search_bisect	dac	the DAC value the search ends on
 dac_search_step	dac	the DAC value the steps end on
 hdac_nudge	hdac	the low reference DAC, moved a step or not
-leds_update	lamps	the byte written to the lamp latch
 time_zone_split	sign	-1 if the hours or minutes were negative, else 1
 uptime_elapsed	reached	the uptime has reached the start
 # platform: arithmetic, boot, debug (arithmetic.c, boot.c, debug.c)
@@ -675,7 +674,6 @@ load_double_param	step	the step record's double
 selftest_aborted	aborted	selftest's abort flag set
 selftest_may_report	may_report	the first pass, or the test not aborted
 selftest_abort_wait	was_running	1 when a test was running, and it has stopped
-shift_right_36	carry	the bit carried from the first word into the second
 qspi_hex_dac_test	passed	1 when both patterns read back
 qspi_adc_test	passed	1 when the ADC's reply checks
 qspi_efc_test	passed	true when both patterns read back

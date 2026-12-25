@@ -14,37 +14,30 @@ static const uint16_t LATCH_LAMPS = 0x00ff;
 
 /* Writes selftest.latch to the latch, or diag_tmode_data while
  * :DIAGnostic:TMODe:STATe is on; true for the latter. */
-static bool latch_output(void) {
+static void latch_output(void) {
   if (diag_tmode_state != 0) {
     output_latch = diag_tmode_data;
-    return true;
+  } else {
+    output_latch = selftest.latch;
   }
-  output_latch = selftest.latch;
-  return false;
 }
 
 /* Sets the bits given in selftest.latch, or clears them, and writes it
- * (0x236b4).  Returns what the image leaves in D0: the bits, or their
- * complement when clearing, or diag_tmode_data in test mode. */
-uint16_t latch_bits_set(uint16_t bits, char set) {
-  uint16_t result;
-
+ * (0x236b4). */
+void latch_bits_set(uint16_t bits, char set) {
   if (set != 0) {
     selftest.latch |= bits;
-    result = bits;
   } else {
     selftest.latch &= ~bits;
-    result = ~bits;
   }
-  return latch_output() ? diag_tmode_data : result;
+  latch_output();
 }
 
 /* Clears the bits of clear in selftest.latch, then sets those of set,
- * and writes it; nothing calls it (0x236f6).  Returns set, or
- * diag_tmode_data in test mode, as the image leaves D0's low word. */
-uint16_t latch_bits_write(uint16_t set, uint16_t clear) {
+ * and writes it; nothing calls it (0x236f6). */
+void latch_bits_write(uint16_t set, uint16_t clear) {
   selftest.latch = (selftest.latch & ~clear) | set;
-  return latch_output() ? diag_tmode_data : set;
+  latch_output();
 }
 
 /* Sets the latch's low byte from lamps', the high byte of selftest.latch

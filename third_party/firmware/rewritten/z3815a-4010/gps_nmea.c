@@ -43,7 +43,7 @@ static char* gps_nmea_copy_length(const char* field, uint8_t length,
 
 /* An angle's hemisphere, 'N' or 'S' for a latitude, 'E' or 'W' for a
  * longitude, by its sign (0x53512). */
-uint32_t nmea_hemisphere(int32_t mas, bool longitude) {
+char nmea_hemisphere(int32_t mas, bool longitude) {
   if (!longitude) {
     return mas >= 0 ? 'N' : 'S';
   }
@@ -65,7 +65,7 @@ uint8_t nmea_angle_format(int32_t mas, bool longitude, char* text) {
           float_to_double(minutes));
   uint8_t length = libc_length(text);
 
-  text[length] = (char)nmea_hemisphere(mas, longitude);
+  text[length] = nmea_hemisphere(mas, longitude);
   return ++length;
 }
 
@@ -901,7 +901,7 @@ uint32_t nmea_tps_fields_commit(char* name, gps_state* record) {
   nmea_tps_fields* tps = &gps.tps;
   nmea_gga_fields* gga = &gps.gga;
 
-  gps_periodic_send();
+  gps_periodic_send(NULL, NULL);
   nmea_tps_time_commit(tps, record);
   if (*(uint32_t*)&tps->date != 0 &&
       *(uint32_t*)&tps->leap_date >> DAY_SHIFT != 0 && tps->leap_second >= -1 &&
@@ -1047,12 +1047,12 @@ uint32_t nmea_tps_commit(char* name, gps_state* record) {
 
 /* A field's character: a letter, digit, punctuation or space, but none
  * of NMEA's reserved "$*,!\^~" (0x5b71c). */
-char nmea_field_char(uint8_t c) {
+char nmea_field_char(char c) {
   static const uint8_t PRINTING = LIBC_CTYPE_UPPER | LIBC_CTYPE_LOWER |
                                   LIBC_CTYPE_DIGIT | LIBC_CTYPE_PUNCTUATION |
                                   LIBC_CTYPE_BLANK;
 
-  if ((ctype_table[c + 1] & PRINTING) == 0) {
+  if ((ctype_table[(uint8_t)c + 1] & PRINTING) == 0) {
     return 0;
   }
   for (const char* reserved = "$*,!\\^~"; *reserved != c; reserved++) {
@@ -1075,21 +1075,21 @@ uint8_t nmea_field_length(uint8_t* text) {
 }
 
 /* nmea_field_equal's length for a field to be measured. */
-static const uint16_t NMEA_FIELD_MEASURED = 0xffff;
+static const int16_t NMEA_FIELD_MEASURED = -1;
 
 /* 1 if two fields are the same and not empty, each of the length
  * given, or of nmea_field_length's for a negative one (0x5b772). */
-bool nmea_field_equal(uint8_t* a, uint16_t a_length, uint8_t* b,
-                      uint16_t b_length) {
+bool nmea_field_equal(uint8_t* a, int16_t a_length, uint8_t* b,
+                      int16_t b_length) {
   int16_t left = a_length;
 
   if (left < 0) {
     left = nmea_field_length(a);
   }
-  if ((int16_t)b_length < 0) {
+  if (b_length < 0) {
     b_length = nmea_field_length(b);
   }
-  if (left != (int16_t)b_length || left == 0) {
+  if (left != b_length || left == 0) {
     return 0;
   }
   while (*a == *b) {
@@ -2073,9 +2073,8 @@ bool oncore_hold_heights_match(uint8_t* sent, uint8_t* response) {
 /* Whether the leap second tps announces is this month's: the time, two
  * hours back, before the leap's, and in its month, or the month before
  * for a leap on a 1st, which ends the month before (0x5bec2). */
-uint32_t nmea_leap_second_due(oncore_date_fields date, time_of_day time,
-                              oncore_date_fields leap_date,
-                              time_of_day leap_time) {
+bool nmea_leap_second_due(oncore_date_fields date, time_of_day time,
+                          oncore_date_fields leap_date, time_of_day leap_time) {
   static const uint8_t TWO_HOURS = 2;
   static const uint8_t FIRST_DAY = 1;
   packed_datetime now = {.time = time, .date = oncore_date_pack(date)};

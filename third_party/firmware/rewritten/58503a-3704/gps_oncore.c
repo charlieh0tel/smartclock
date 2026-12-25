@@ -419,13 +419,15 @@ void gps_receiver_abilities_update(void) {
 
 /* The six-channel messages' send filter: 1 until @@Ea has come
  * (0x50ab8). */
-uint8_t oncore_filter_six_channels(void) {
+uint8_t oncore_filter_six_channels(int16_t index, oncore_encoder* encoder,
+                                   int32_t* arguments) {
   return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) == 0;
 }
 
 /* The eight-channel messages' send filter: 1 once @@Ea has come
  * (0x50ac8). */
-uint8_t oncore_filter_eight_channels(void) {
+uint8_t oncore_filter_eight_channels(int16_t index, oncore_encoder* encoder,
+                                     int32_t* arguments) {
   return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0;
 }
 

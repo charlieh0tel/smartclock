@@ -6,7 +6,8 @@
 
 /* Prompts again when the status model that changed is the main one
  * (installer::0x1076f4). */
-void installer_status_prompt_refresh(status_model* status, int32_t error) {
+void installer_status_prompt_refresh(status_model* status, int32_t error,
+                                     uint32_t unused) {
   if (status == installer_status_object) {
     installer_scpi_prompt(error);
   }

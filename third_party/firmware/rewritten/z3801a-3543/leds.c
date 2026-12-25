@@ -6,10 +6,10 @@
  * prototype.  The lamps are docs/firmware/outputs.md's "The Z3805A's
  * lamps". */
 
-/* Writes the lamps' flags to the latch, whole; returns the byte written
+/* Writes the lamps' flags to the latch, whole
  * (0x464a8).  pllp_task calls it at the end of each pass, and lamp_test
  * after walking a bit through the latch. */
-uint8_t leds_update(void) {
+void leds_update(void) {
   /* The latch's bits (docs/firmware/outputs.md); 3, 6 and 7 drive
    * nothing the firmware names. */
   static const lamp_latch_bit ENABLED = LAMP_LATCH_ENABLED;
@@ -35,5 +35,4 @@ uint8_t leds_update(void) {
     lamps |= HOLDOVER;
   }
   output_latch = lamps;
-  return lamps;
 }

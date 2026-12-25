@@ -741,12 +741,14 @@ uint8_t oncore_filter_utc_offset(void) {
 }
 
 /* @@Ca's send filter: 1 for an engine of six channels (0x55f48). */
-uint8_t oncore_filter_six_channels(void) {
+uint8_t oncore_filter_six_channels(int16_t index, oncore_encoder* encoder,
+                                   int32_t* arguments) {
   return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) == 0;
 }
 
 /* @@Fa's send filter: 1 for an engine of eight channels (0x55f58). */
-uint8_t oncore_filter_eight_channels(void) {
+uint8_t oncore_filter_eight_channels(int16_t index, oncore_encoder* encoder,
+                                     int32_t* arguments) {
   return (gps.engine & GPS_ENGINE_EIGHT_CHANNELS) != 0;
 }
 

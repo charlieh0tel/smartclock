@@ -126,7 +126,8 @@ void scpi_console_putc(scpi_port* port, int32_t character) {
 /* Prompts again when the status model that changed is the SCPI port's,
  * sci_scpi_status_model, where the Z3805A's compares status_object
  * (0x39302). */
-void status_prompt_refresh(status_model* status, int32_t error) {
+void status_prompt_refresh(status_model* status, int32_t error,
+                           uint32_t unused) {
   if (status == sci_scpi_status_model) {
     scpi_prompt(error);
   }
@@ -135,7 +136,7 @@ void status_prompt_refresh(status_model* status, int32_t error) {
 /* Sets RQS in a status byte while another bit of it is enabled, else
  * clears it; for port 2 also keeps that in status_request_service.  The
  * 58503A's drives the alarm here too; this image's does not (0x39440). */
-void port_update_rqs(uint8_t* status_byte, uint8_t enable, char port) {
+void port_update_rqs(char* status_byte, char enable, char port) {
   const bool request =
       (*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) != 0;
 

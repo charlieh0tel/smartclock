@@ -8,37 +8,30 @@
 
 /* Writes selftest.latch to the latch, or diag_tmode_data while
  * :DIAGnostic:TMODe:STATe is on; true for the latter. */
-static bool latch_output(void) {
+static void latch_output(void) {
   if (diag_tmode_state != 0) {
     output_latch = diag_tmode_data;
-    return true;
+  } else {
+    output_latch = selftest.latch;
   }
-  output_latch = selftest.latch;
-  return false;
 }
 
 /* Sets the bits given in selftest.latch, or clears them, and writes it
- * (0x136c0).  Returns what the image leaves in D0: the bits, or their
- * complement when clearing, or diag_tmode_data in test mode. */
-latch_bit latch_bits_set(latch_bit bits, char set) {
-  uint8_t result;
-
+ * (0x136c0). */
+void latch_bits_set(latch_bit bits, char set) {
   if (set != 0) {
     selftest.latch |= bits;
-    result = bits;
   } else {
     selftest.latch &= ~bits;
-    result = ~bits;
   }
-  return latch_output() ? diag_tmode_data : result;
+  latch_output();
 }
 
 /* Clears the bits of clear in selftest.latch, then sets those of set,
- * and writes it (0x13702).  Returns set, or diag_tmode_data in test
- * mode, as the image leaves D0. */
-uint8_t latch_bits_write(latch_bit set, latch_bit clear) {
+ * and writes it (0x13702). */
+void latch_bits_write(latch_bit set, latch_bit clear) {
   selftest.latch = (selftest.latch & ~clear) | set;
-  return latch_output() ? diag_tmode_data : set;
+  latch_output();
 }
 
 /* Sets the latch's lamps from lamps' low three bits, the rest of

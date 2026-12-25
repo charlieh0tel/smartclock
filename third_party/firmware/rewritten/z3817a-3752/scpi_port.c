@@ -35,7 +35,8 @@ scpi_port* scpi_console_port(void) { return SCPI_CONSOLE_PORT; }
 /* Prompts again when the status model that changed is the session's,
  * sci_scpi_status_model, where the Z3805A's compares status_object
  * (0x39942). */
-void status_prompt_refresh(status_model* status, int32_t error) {
+void status_prompt_refresh(status_model* status, int32_t error,
+                           uint32_t unused) {
   if (status == sci_scpi_status_model) {
     scpi_prompt(error);
   }
@@ -161,7 +162,7 @@ scpi_port* port_object(char port) {
  * clears it; for the SCI keeps it in status_request_service too
  * (0x39a80), where the 58503A's also lights the alarm and drives its
  * outputs. */
-void port_update_rqs(uint8_t* status_byte, uint8_t enable, char port) {
+void port_update_rqs(char* status_byte, char enable, char port) {
   const bool request =
       (*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) != 0;
 

@@ -49,9 +49,10 @@ BASES = ('z3801a-3543', 'z3805a-3543b', '58503a-3704', 'z3815a-4010', 'z3816a-40
 THRESHOLD = 0.7
 LEAD = 0.5
 # the header whose types the export is given: a type not in it is dropped
-TYPES = FIRMWARE / 'rewritten/z3801a-3543/types/smartclock.h'
+FROZEN = FIRMWARE / 'prototype/frozen'
+TYPES = FROZEN / 'rewritten/z3801a-3543/types/smartclock.h'
 OWN_TYPES = FIRMWARE / 'prototype/58501a/rewritten/types/smartclock_58501a.h'
-REGISTERS = [FIRMWARE / 'include' / name for name in ('mc68331.h', 'mc68681.h')]
+REGISTERS = [FROZEN / 'include' / name for name in ('mc68331.h', 'mc68681.h')]
 # a routine of fewer bytes than this is too short for its bytes to tell
 # it from another
 SMALLEST = 12

@@ -109,10 +109,11 @@ ALL = 'all'
 # the image left out of the rewrite, none of whose files is touched
 LEFT_OUT = '58503a-3633'
 # folders never searched outside a git work tree: version control and
-# build output; and never searched in one, the binary images and the
-# records, kept with the names of their date (docs/records/README.md)
+# build output; and never searched in one, the binary images, the
+# records, kept with the names of their date (docs/records/README.md), and
+# the prototypes, with those of their frozen copy (prototype/freeze.py)
 SKIPPED_FOLDERS = ('.git', 'target', 'node_modules')
-SKIPPED_PATHS = (FIRMWARE / 'images', pathlib.Path('docs/records'))
+SKIPPED_PATHS = (FIRMWARE / 'images', FIRMWARE / 'prototype', pathlib.Path('docs/records'))
 
 # How a file's names are renamed, by its suffix or name: every whole
 # identifier (C, tables, documents), or only those in its strings and

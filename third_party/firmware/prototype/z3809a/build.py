@@ -10,7 +10,9 @@ Every step reads the image in a tree of links under WORK laid out as the
 repository's, less one console word's code (SKIPPED_WORD), so that the production images'
 tools, imported and not changed, find it as they find a production image:
 image_diff.py and seed_names.py match and name, ghidra_export.py gives the
-command that exports.  Writes analysis/ beside this script and, with
+command that exports.  What they read of the Z3801A 3543 but its image is
+../frozen/'s copy (../freeze.py), so that work on it changes nothing here.
+Writes analysis/ beside this script and, with
 --ghidra, decompiled/, and with --relatives analysis/relatives.tsv, the
 counts of image_diff.py's matches with every production image; with --check writes neither, and fails if analysis/
 is not what a fresh run gives.  WORK must be outside the repository or in a
@@ -32,10 +34,10 @@ import ghidra_export  # noqa: E402
 import seed_names  # noqa: E402
 
 FIRMWARE = ROOT / 'third_party/firmware'
+FROZEN = HERE.parent / 'frozen'
 IMAGE = FIRMWARE / 'images/z3809a-prototype/z3809a-ital_r_06.bin'
 NAME = 'z3809a-ital_r_06'
 BASE = 'z3801a-3543'
-SECOND = 'z3805a-3543b'
 # the installer's records and entry, the Z3801A 3543's: the first 64 KiB
 # of the two images are the same bytes
 RECORDS, ENTRY = '0xbbc', '0x10135c'
@@ -126,7 +128,6 @@ PLACED = {
 PLACED_TYPES = {'revision_text': 'char[10]', 'oncore_messages': 'oncore_message_entry[47]'}
 # a structure's or an enum's definition, and where in the tree the header of them goes
 RECORD = re.compile(r'^typedef (?:struct|enum __attribute__\(\(packed\)\)) (\w+) \{\n.*?^\} \1;', re.M | re.S)
-INCLUDE = re.compile(r'^#include "(\.\./\.\./common/types/\w+\.h)"$', re.M)
 TYPES = 'types/%s/types/smartclock.h' % NAME
 TOOL_PYTHON = [sys.executable, '-I']
 
@@ -145,12 +146,10 @@ def run(words, output):
 def stage(tree, analysis):
     """The tree the production images' tools read, in place of the
     repository: links to its own files, and this image's."""
-    for folder in ('tools', 'third_party/firmware/include', 'third_party/firmware/rewritten'):
-        link(ROOT / folder, tree / folder)
-    for image in (BASE, SECOND):
-        link(FIRMWARE / 'images' / (image + '.bin'), tree / 'third_party/firmware/images' / (image + '.bin'))
-        link(FIRMWARE / 'decompiled' / image, tree / 'third_party/firmware/decompiled' / image)
-        link(FIRMWARE / 'analysis' / image, tree / 'third_party/firmware/analysis' / image)
+    link(ROOT / 'tools', tree / 'tools')
+    link(FROZEN / 'include', tree / 'third_party/firmware/include')
+    link(FROZEN / 'decompiled' / BASE, tree / 'third_party/firmware/decompiled' / BASE)
+    link(FIRMWARE / 'images' / (BASE + '.bin'), tree / 'third_party/firmware/images' / (BASE + '.bin'))
     link(analysis, tree / 'third_party/firmware/analysis' / NAME)
     link(analysis / 'pforth.txt', tree / 'docs/firmware/pforth' / (NAME + '.txt'))
 
@@ -158,9 +157,7 @@ def stage(tree, analysis):
 def types(tree):
     """The Z3801A 3543's smartclock.h with types/records.h's definitions in
     the place of its own, its layouts checked."""
-    source = FIRMWARE / 'rewritten' / BASE / 'types/smartclock.h'
-    # its includes put in, some of the definitions being in them
-    header = INCLUDE.sub(lambda m: (source.parent / m.group(1)).read_text(), source.read_text())
+    header = (FROZEN / 'rewritten' / BASE / 'types/smartclock.h').read_text()
     for record in RECORD.finditer((HERE / 'types/records.h').read_text()):
         old = [m for m in RECORD.finditer(header) if m.group(1) == record.group(1)]
         if len(old) != 1:
@@ -194,17 +191,17 @@ def mask(tree):
 
 def matches(analysis, image):
     """image_diff.py's matches with the base."""
-    base = FIRMWARE / 'analysis' / BASE
     path = analysis / ('vs-%s.tsv' % BASE)
-    run(diff_words(base, BASE, analysis, image), path)
+    run(diff_words(FROZEN, BASE, analysis, image), path)
     path.write_text(''.join(line for line in path.read_text().splitlines(True)
                             if line.split('\t')[4:5] != [SKIPPED_BASE_ADDRESS]
                             and line.split('\t')[8:9] != ['0x%x' % SKIPPED_WORD[0]]))
 
 
-def diff_words(base, name, analysis, image):
+def diff_words(firmware, name, analysis, image):
+    base = firmware / 'analysis' / name
     return [*TOOL_PYTHON, ROOT / 'tools/firmware/image_diff.py',
-            '--functions', FIRMWARE / 'decompiled' / name / (name + '.conventions.jsonl'),
+            '--functions', firmware / 'decompiled' / name / (name + '.conventions.jsonl'),
             '--names', base / 'names.tsv', '--modules', base / 'modules.tsv',
             '--handlers', base / 'handlers.txt', analysis / 'handlers.txt',
             FIRMWARE / 'images' / (name + '.bin'), image]
@@ -216,7 +213,7 @@ def relatives(analysis, image, work):
     rows = ['# base\t' + '\t'.join(STATUSES) + '\n']
     for folder in sorted((FIRMWARE / 'analysis').iterdir()):
         found = work / ('relative-%s.tsv' % folder.name)
-        run(diff_words(folder, folder.name, analysis, image), found)
+        run(diff_words(FIRMWARE, folder.name, analysis, image), found)
         counts = collections.Counter(
             cells[2] for cells in (line.split('\t') for line in found.read_text().splitlines())
             if cells[:2] == ['primary', 'function'])
@@ -233,14 +230,14 @@ def seed(tree, analysis):
                            confirmed=frozenset(CORRECTIONS), dropped_functions=DROPPED_FUNCTIONS,
                            dropped=DROPPED_LABELS)
     rows = [line for line in (HERE / 'hand-names.tsv').read_text().splitlines(True) if not line.startswith('#')]
-    for line in (FIRMWARE / 'analysis' / BASE / 'names.tsv').read_text().splitlines():
+    for line in (FROZEN / 'analysis' / BASE / 'names.tsv').read_text().splitlines():
         cells = line.split('\t')
         if not line.startswith('#') and cells[1] == 'label' and cells[2] in PLACED:
             kind = PLACED_TYPES.get(cells[2], cells[5])
             note = "%s, the Z3801A 3543's (%s)" % (cells[4], port.hand)
             rows.append('\t'.join(['0x%x' % PLACED[cells[2]], 'label', cells[2], cells[3], note, kind]) + '\n')
     (analysis / 'names.tsv').write_text(''.join(rows))
-    seeding = seed_names.Seeding(str(seed_names.FIRMWARE / 'analysis' / BASE),
+    seeding = seed_names.Seeding(str(FROZEN / 'analysis' / BASE),
                                  str(seed_names.FIRMWARE / 'analysis' / NAME), port)
     names, carried = seeding.names()
     modules = seeding.modules(carried, names)
@@ -283,11 +280,10 @@ def main():
     work = arguments.work.resolve()
     analysis = work / 'analysis' if arguments.check else HERE / 'analysis'
     analysis.mkdir(parents=True, exist_ok=True)
+    shutil.copy(FROZEN / 'analysis' / BASE / 'results.tsv', analysis)
     if arguments.check:
-        for kept in ('results.tsv', 'relatives.tsv', 'unwritten.tsv'):
+        for kept in ('relatives.tsv', 'unwritten.tsv'):
             shutil.copy(HERE / 'analysis' / kept, analysis)
-    else:
-        shutil.copy(FIRMWARE / 'analysis' / BASE / 'results.tsv', analysis)
     tree = work / 'tree'
     stage(tree, analysis)
     types(tree)

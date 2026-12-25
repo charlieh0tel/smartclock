@@ -1,5 +1,5 @@
 /* Fails to compile if a structure's layout is not the image's. */
-#include "../../../../rewritten/z3801a-3543/types/smartclock.h"
+#include "../../../frozen/rewritten/z3801a-3543/types/smartclock.h"
 #include "smartclock_58501a.h"
 #define AT(type, field, offset) \
   _Static_assert(__builtin_offsetof(type, field) == (offset), #type "." #field)

@@ -87,6 +87,7 @@ def vectors(image, base, known):
 
 
 def selects(folder):
+    chip_selects.HEADER = HERE.parent / 'frozen/include/mc68331.h'
     names_of = chip_selects.register_names()
     chip_selects.IMAGES = folder
     ours = chip_selects.read_maps(NAME, names_of)

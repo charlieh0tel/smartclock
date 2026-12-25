@@ -17,19 +17,19 @@ prototype=${1:?names no prototype, 58501a or z3809a}
 shift
 
 # What both read: the prototype's own files, scripts and C, and
-# records.py, which the two share; its image and EEPROM; the headers
-# its C includes, the Z3801A 3543's types and the shared ones among
-# them, which the exports name too; the production images' tools its
-# scripts import or run; the Makefile, whose targets the jobs run; the
-# workflow, which pins the toolchain and uv; and this script and the
-# decision it sources.
+# records.py, which the two share; its image and EEPROM; the frozen copy
+# of the Z3801A 3543's files, in whose place no production image's names,
+# types, headers or exports are read (prototype/freeze.py); the
+# production images' tools its scripts import or run, all of
+# tools/firmware/, so that a tool changed for a production image and
+# broken for a prototype is found; the Makefile, whose targets the jobs
+# run; the workflow, which pins the toolchain and uv; and this script and
+# the decision it sources.
 INPUTS=(
   "third_party/firmware/prototype/$prototype/"
   third_party/firmware/prototype/records.py
   "third_party/firmware/images/$prototype-prototype/"
-  third_party/firmware/include/
-  third_party/firmware/rewritten/common/
-  third_party/firmware/rewritten/z3801a-3543/
+  third_party/firmware/prototype/frozen/
   tools/firmware/
   tools/documents.py
   Makefile
@@ -40,25 +40,19 @@ INPUTS=(
 
 case $prototype in
   58501a) ;;
-  # The images it is seeded from and compared with, and smartclock-cli,
-  # which reads its tables, with what is built into it.
+  # The image it is seeded from, and smartclock-cli, which reads its
+  # tables, with the manuals' commands built into it; not
+  # loop-constants.json, built in too, which no command run here reads.
   z3809a)
-    for image in z3801a-3543 z3805a-3543b; do
-      INPUTS+=(
-        "third_party/firmware/images/$image.bin"
-        "third_party/firmware/analysis/$image/"
-        "third_party/firmware/decompiled/$image/"
-      )
-    done
     INPUTS+=(
+      third_party/firmware/images/z3801a-3543.bin
       crates/smartclock-cli/
       crates/smartclock/
       crates/smartclock-log/
       Cargo.toml
       Cargo.lock
       rust-toolchain.toml
-      docs/firmware/loop-constants.json
-      docs/scpi/
+      'docs/scpi/manual-*.txt'
     )
     ;;
   *)

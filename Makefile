@@ -397,11 +397,17 @@ check-z3809a-figures: $(DECODER_STAMP)
 # PROTOTYPE_WORK, emptied first.  They need uv and the m68k-linux-gnu gcc
 # and binutils, and the Z3809A's cargo; none is part of ci, and
 # .github/workflows/firmware.yml runs them where what they read changed
-# (tools/ci/prototype-needed).
+# (tools/ci/prototype-needed).  What they read of the Z3801A 3543 but its
+# image is a frozen copy, prototype/frozen/, so that work on the
+# production images changes neither.  freeze-prototypes takes the copy
+# again, from FREEZE_COMMIT, makes the Z3809A's analysis again from it and
+# shows what changed; docs/firmware/z3809a.md, "The frozen copy", gives
+# what is left to do by hand.
 PROTOTYPES := third_party/firmware/prototype
 PROTOTYPE_JOBS ?= 1
 PROTOTYPE_WORK = target/firmware/z3809a-prototype
-.PHONY: check-58501a-prototype check-z3809a-prototype
+FREEZE_COMMIT ?= HEAD
+.PHONY: check-58501a-prototype check-z3809a-prototype freeze-prototypes
 check-58501a-prototype:
 	python3 -I $(PROTOTYPES)/58501a/tools/tables.py --check
 	python3 -I $(PROTOTYPES)/58501a/tools/differences.py --check
@@ -417,6 +423,15 @@ check-z3809a-prototype:
 		--work $(PROTOTYPE_WORK) --check
 	uv run -q $(PROTOTYPES)/z3809a/check_rewritten.py
 	uv run -q $(PROTOTYPES)/z3809a/check_modules.py
+
+freeze-prototypes:
+	python3 -I $(PROTOTYPES)/freeze.py $(FREEZE_COMMIT)
+	$(CARGO) build -q -p smartclock-cli
+	rm -rf $(PROTOTYPE_WORK)
+	mkdir -p $(PROTOTYPE_WORK)
+	uv run -q $(PROTOTYPES)/z3809a/build.py --cli $(CARGO_TARGET_DIR)/debug/smartclock-cli \
+		--work $(PROTOTYPE_WORK)
+	git --no-pager diff --stat -- $(PROTOTYPES)
 
 # The FPGA explainer, $(PAGES_DIR)/fpga.html, for GitHub Pages
 # (https://charlieh0tel.github.io/smartclock/fpga.html), not committed:

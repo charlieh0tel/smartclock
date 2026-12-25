@@ -39,7 +39,7 @@ def out_of_order():
     """The functions carried whose addresses do not rise with the base's,
     each named with the one before it."""
     base = {}
-    for line in (ROOT / 'third_party/firmware/analysis/z3801a-3543/names.tsv').read_text().splitlines():
+    for line in (HERE.parent / 'frozen/analysis/z3801a-3543/names.tsv').read_text().splitlines():
         cells = line.split('\t')
         if not line.startswith('#') and cells[1] == 'function' and '::' not in cells[0]:
             base[cells[2]] = int(cells[0], 16)

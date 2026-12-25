@@ -13,7 +13,7 @@
 
 #define SELFTEST_RAM_ADDRESS_LINES 18
 
-/* selftest_ram's line of text, the original's 60 bytes. */
+/* A self-test's line of text, the original's 60 bytes. */
 #define SELFTEST_LINE_LENGTH 60
 
 /* Clears selftest.running, lamp_test's flag and the abort flag, and
@@ -36,7 +36,12 @@ bool selftest_aborted(void) { return selftest.abort != 0; }
 
 /* Whether a test may report: on its first pass, run 0, or when it was
  * not aborted (0x28336). */
-bool selftest_may_report(char run) { return run == 0 || selftest.abort == 0; }
+bool selftest_may_report(char run) {
+  if (run == 0) {
+    return true;
+  }
+  return selftest.abort == 0;
+}
 
 /* If a test is running, aborts it and waits until it stops; whether one
  * was (0x28482). */
@@ -70,12 +75,15 @@ void selftest_qspi_run(void) {
 /* The self-test of the CPU, entry 2: runs cpu_register_test, and
  * reports a failure while debugging (0x27a1c). */
 void selftest_cpu(char_slot run) {
+  char text[SELFTEST_LINE_LENGTH];
+
   if (run.value == 1 && !selftest_aborted()) {
     cpu_register_test();
   }
   if (selftest_may_report(run.value) && run.value == 1 && selftest.cpu != 0 &&
       debug_is_enabled()) {
-    selftest_report_fail(selftest.cpu & SELFTEST_FAILED, "CPU:", false);
+    sprintf(text, "%s", "CPU:");
+    selftest_report_fail(selftest.cpu & SELFTEST_FAILED, text, false);
   }
 }
 
@@ -83,7 +91,8 @@ void selftest_cpu(char_slot run) {
  * lines, each printed in binary on a failure while debugging
  * (0x27932). */
 void selftest_ram(char_slot run) {
-  char lines[SELFTEST_RAM_ADDRESS_LINES + 1];
+  char address_lines[SELFTEST_RAM_ADDRESS_LINES + 1];
+  char data_lines[SELFTEST_RAM_DATA_LINES + 1];
   char text[SELFTEST_LINE_LENGTH];
 
   if (run.value == 1 && !selftest_aborted()) {
@@ -91,12 +100,12 @@ void selftest_ram(char_slot run) {
   }
   if (selftest_may_report(run.value) && run.value == 1 && selftest.ram != 0 &&
       debug_is_enabled()) {
-    format_binary(selftest.ram_data_bits, lines, SELFTEST_RAM_DATA_LINES);
-    sprintf(text, "%s %s", "System RAM: D15-D0:", lines);
+    format_binary(selftest.ram_data_bits, data_lines, SELFTEST_RAM_DATA_LINES);
+    sprintf(text, "%s %s", "System RAM: D15-D0:", data_lines);
     selftest_report_fail(selftest.ram & SELFTEST_RAM_PATTERN, text, false);
-    format_binary(selftest.ram_address_lines, lines,
+    format_binary(selftest.ram_address_lines, address_lines,
                   SELFTEST_RAM_ADDRESS_LINES);
-    sprintf(text, "%s %s", "System RAM: adr line A18-A1:", lines);
+    sprintf(text, "%s %s", "System RAM: adr line A18-A1:", address_lines);
     selftest_report_fail(selftest.ram & SELFTEST_RAM_ADDRESS_LINE, text, false);
   }
 }
@@ -104,12 +113,15 @@ void selftest_ram(char_slot run) {
 /* The self-test of the EEPROM, entry 4: whether the settings' slot is
  * good, reported while debugging (0x27a9c). */
 void selftest_eeprom(char_slot run) {
+  char text[SELFTEST_LINE_LENGTH];
+
   if (run.value == 1 && !selftest_aborted()) {
     selftest_nv_slot();
   }
   if (selftest_may_report(run.value) && run.value == 1 &&
       selftest.eeprom != 0 && debug_is_enabled()) {
-    selftest_report_fail(selftest.eeprom & SELFTEST_FAILED, "EEPROM:", false);
+    sprintf(text, "%s", "EEPROM:");
+    selftest_report_fail(selftest.eeprom & SELFTEST_FAILED, text, false);
   }
 }
 
@@ -195,11 +207,11 @@ uint32_t selftest_gps_with_lamp(void) {
  * the supplies', against its tolerance, setting the bit in
  * selftest.power if it is out (0x285c0). */
 void supplies_test(void) {
-  static const uint32_t CHANNELS =
-      sizeof(hmon_channels) / sizeof(hmon_channels[0]);
+  static const uint32_t LAST_CHANNEL =
+      sizeof(hmon_channels) / sizeof(hmon_channels[0]) - 1;
 
   selftest.power = 0;
-  for (uint32_t channel = 0; channel < CHANNELS; channel++) {
+  for (uint32_t channel = 0; channel <= LAST_CHANNEL; channel++) {
     const hmon_channel_entry* entry = &hmon_channels[channel];
 
     if (entry->bit == 0) {
@@ -218,8 +230,8 @@ void supplies_test(void) {
  * set in selftest.power reported while debugging, "POWER: " and the
  * channel's name (0x27f76). */
 void selftest_power(char_slot run) {
-  static const uint32_t CHANNELS =
-      sizeof(hmon_channels) / sizeof(hmon_channels[0]);
+  static const uint32_t LAST_CHANNEL =
+      sizeof(hmon_channels) / sizeof(hmon_channels[0]) - 1;
   char text[SELFTEST_POWER_TEXT_LENGTH];
 
   if (run.value == 1 && !selftest_aborted()) {
@@ -229,10 +241,10 @@ void selftest_power(char_slot run) {
       selftest.power == 0 || !debug_is_enabled()) {
     return;
   }
-  for (uint32_t channel = 0; channel < CHANNELS; channel++) {
+  for (uint32_t channel = 0; channel <= LAST_CHANNEL; channel++) {
     const uint16_t bit = hmon_channels[channel].bit;
 
-    if ((bit & selftest.power) != 0) {
+    if (((uint16_t)selftest.power & bit) != 0) {
       libc_copy(text, "POWER: ");
       strcat(text, hmon_channels[channel].name);
       selftest_report_fail(bit, text, false);
@@ -355,8 +367,8 @@ void selftest_execute(selftest_test_number test) {
    * so that one past 0x7f reads below it. */
   selftest_test* entry = selftest_table[(int8_t)test];
   selftest_begin();
-  entry((char_slot){.value = 0});
-  entry((char_slot){.value = 1});
+  entry((char_slot){.value = 0, .next = 0});
+  entry((char_slot){.value = 1, .next = 0});
   selftest_end();
   watchdog_pll++;
   selftest.running = 0;
@@ -423,14 +435,14 @@ static const selftest_check selftest_checks[] = {
     {selftest_internal_reference_with_lamp, "INT_REF"},
     {selftest_gps_with_lamp, "GPS"},
     {selftest_power_with_lamp, "POWER"},
+    {NULL, NULL},
 };
 
 /* The power-up self-test: runs each check, printing the name and code
  * of each that fails, then summarizes and logs a failure; clear_eeprom
  * clears the EEPROM's result first (0x2864a). */
 void selftest_print_failure(bool clear_eeprom) {
-  static const uint32_t CHECKS =
-      sizeof(selftest_checks) / sizeof(selftest_check);
+  const selftest_check* check = selftest_checks;
   char text[SELFTEST_FAILURE_LENGTH];
 
   selftest.passed = 1;
@@ -438,14 +450,16 @@ void selftest_print_failure(bool clear_eeprom) {
     selftest.eeprom = 0;
   }
   selftest.running = 1;
-  for (uint32_t check = 0; check < CHECKS; check++) {
-    const uint32_t code = selftest_checks[check].run();
+  while (check->run != NULL) {
+    const uint32_t code = check->run();
+
     if (code != 0) {
       selftest.passed = 0;
       libc_copy(text, "FAIL: ");
-      strcat(text, selftest_checks[check].name);
+      strcat(text, check->name);
       debug_printf("%s, error code: %02XH\r\n", text, code);
     }
+    check++;
     watchdog_pll++;
   }
   selftest_summary();
@@ -508,28 +522,37 @@ void selftest_uart(char_slot run) {
 bool qspi_efc_test(void) {
   static const uint16_t PATTERN_1 = 0x5555;
   static const uint16_t PATTERN_2 = 0x2aaa;
-  uint16_t sent = PATTERN_1;
+  bool passed = true;
+  uint16_t sent;
   uint16_t received;
   qspi_buffers buffers = {.transmit = &sent, .receive = &received};
 
+  sent = PATTERN_1;
   qspi_send(QSPI_EFC, &sent, 1);
   qspi_transfer(QSPI_EFC, &buffers, 1);
   received >>= 1;
-  bool first = sent == received;
+  if (sent != received) {
+    passed = false;
+  }
   sent = PATTERN_2;
   qspi_send(QSPI_EFC, &sent, 1);
   qspi_transfer(QSPI_EFC, &buffers, 1);
   received >>= 1;
-  return sent == received && first;
+  if (sent != received) {
+    passed = false;
+  }
+  return passed;
 }
 
 /* One transfer to the ADC of two words, 0 then 0xe000; the second reply
  * (0x287a8).  The Z3815A 4010's sends 0xe000 alone. */
 uint16_t qspi_adc_test_read(void) {
   static const uint16_t COMMAND = 0xe000;
-  uint16_t words[4] = {0, COMMAND};
+  uint16_t words[4];
   qspi_buffers buffers = {.transmit = &words[0], .receive = &words[2]};
 
+  words[0] = 0;
+  words[1] = COMMAND;
   qspi_transfer(QSPI_ADC, &buffers, 2);
   return words[3];
 }
@@ -577,10 +600,6 @@ void selftest_run(uint32_t number) {
   selftest.details[0] = 0;
   selftest.details[1] = 0;
   selftest.test = test;
-  if ((uint32_t)(int8_t)test > SELFTEST_TEST_INTERPOLATOR_SAMPLE) {
-    selftest.in_run = 0;
-    return;
-  }
   switch (test) {
     case SELFTEST_TEST_ALL:
       selftest_execute(SELFTEST_TEST_ALL);
@@ -616,6 +635,8 @@ void selftest_run(uint32_t number) {
       selftest_execute(SELFTEST_TEST_FPGA);
       selftest.result = (uint16_t)selftest.fpga;
       break;
+    case SELFTEST_TEST_INTERPOLATOR:
+      break;
     case SELFTEST_TEST_INTERNAL_REFERENCE:
       selftest_execute(ENTRY_INTERNAL_REFERENCE);
       selftest.result = (uint16_t)selftest.internal_reference;
@@ -628,7 +649,11 @@ void selftest_run(uint32_t number) {
       selftest_execute(ENTRY_POWER);
       selftest.result = (uint16_t)selftest.power;
       break;
+    case SELFTEST_TEST_INTERPOLATOR_CALIBRATION:
+    case SELFTEST_TEST_INTERPOLATOR_SAMPLE:
+      break;
     default:
+      selftest.in_run = 0;
       break;
   }
 }
@@ -639,7 +664,7 @@ void selftest_run(uint32_t number) {
 void selftest_summary(void) {
   selftest.summary = 0;
   if (selftest.cpu != 0) {
-    selftest.summary = SELFTEST_SUMMARY_CPU;
+    selftest.summary |= SELFTEST_SUMMARY_CPU;
   }
   if (selftest.ram != 0) {
     selftest.summary |= SELFTEST_SUMMARY_RAM;
@@ -665,8 +690,11 @@ void selftest_summary(void) {
   if (selftest.power != 0) {
     selftest.summary |= SELFTEST_SUMMARY_POWER;
   }
-  status_happening(selftest.summary == 0 ? STATUS_SELFTEST_FAILURE_CLEARED
-                                         : STATUS_SELFTEST_FAILURE_SET);
+  if (selftest.summary == 0) {
+    status_happening(STATUS_SELFTEST_FAILURE_CLEARED);
+  } else {
+    status_happening(STATUS_SELFTEST_FAILURE_SET);
+  }
 }
 
 /* Lights both lamps, then neither, then writes 1, 2 and 4 through

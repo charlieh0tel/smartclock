@@ -554,9 +554,26 @@ function alarmList(s) {
   ].filter(Boolean);
 }
 
-// Problems, each { words, tone }, as pills; "" with none.
+// What the daemon warns of, each { words, tone, advice }, `advice` being
+// since when and what to do about it.  The daemon has judged and timed
+// it; nothing here does.
+const warningList = (s) =>
+  (s.warnings ?? []).map((w) => ({
+    words: w.words, tone: "bad",
+    advice: `${w.since ? `Since ${sinceWords(new Date(w.since))}.  ` : ""}${w.advice}`,
+  }));
+
+// `at` to the minute, without the date while it is today's.
+const sinceWords = (at) => {
+  const time = at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return at.toDateString() === new Date().toDateString() ? time : `${at.toLocaleDateString()} ${time}`;
+};
+
+// Problems, each { words, tone }, as pills, one's advice after it; ""
+// with none.
 const problemPills = (list) =>
-  list.map((p) => `<span class="pill ${TONE_PILLS[p.tone]}">${esc(p.words)}</span>`).join("");
+  list.map((p) => `<span class="pill ${TONE_PILLS[p.tone]}">${esc(p.words)}</span>` +
+    (p.advice ? `<span class="advice">${esc(p.advice)}</span>` : "")).join("");
 
 // What the receiver has not yet done since it was powered up, each
 // { words, tone }.  A clear flag is believed only when its last start
@@ -585,6 +602,7 @@ const LINK_TONES = { stale: "warn" };
 //   words  what it is, as the pages name it
 //   tone   "bad" or "warn"
 //   mode   true for the mode, which the kiosk's mode word says
+//   advice what to do about it, where the daemon says
 // `cached` as for `linkState`.
 function problemsOf(s, cached) {
   const [link, linkWords] = linkState(s, cached);
@@ -592,6 +610,7 @@ function problemsOf(s, cached) {
   return [
     { words: mode, tone: modeTone, mode: true },
     { words: linkWords, tone: LINK_TONES[link] ?? "" },
+    ...warningList(s),
     ...alarmList(s),
     ...pendingList(s),
     { words: `TFOM ${s.tfom}`, tone: tfomTone(s) },
@@ -620,7 +639,7 @@ function render(s, cached) {
       ? ""
       : `<span class="muted" id="age">oldest field ${oldest.toFixed(0)}s</span>`) +
     readings(s).map(statTile).join("") +
-    problemPills([...alarmList(s), ...pendingList(s)]) +
+    problemPills([...alarmList(s), ...pendingList(s), ...warningList(s)]) +
     sensorStrip());
 }
 

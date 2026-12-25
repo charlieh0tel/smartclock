@@ -40,6 +40,7 @@ pub mod snapshot;
 pub mod task;
 pub mod transport;
 pub mod types;
+pub mod warning;
 pub mod wire;
 
 pub mod command {

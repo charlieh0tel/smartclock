@@ -14,6 +14,7 @@ use simulator::simulator;
 use simulator::text;
 use smartclock::device::LOG_3543_CAPACITY;
 use smartclock::device::LOG_WRAP_CAPACITY;
+use smartclock::types::HoldoverWaitReason;
 use smartclock_sim::receiver::Receiver;
 
 /// A command the table marks raw.  The simulator does not know it and
@@ -264,4 +265,57 @@ fn diagnose_takes_clear_flags_as_clear_after_a_later_cold_start() {
         "{stdout}"
     );
     assert_eq!(labeled(&stdout, "last start"), None, "{stdout}");
+}
+
+/// What `diagnose` printed of `receiver`'s lock, down to its oscillator.
+fn lock_section(receiver: Receiver) -> String {
+    let (device, _) = simulating(receiver);
+    let output = cli(&["--device", &device, "diagnose"]);
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    let start = stdout.find("\nLock\n").expect("the lock");
+    let end = stdout.find("\nOscillator\n").expect("the oscillator");
+    stdout[start..end].to_owned()
+}
+
+#[test]
+fn diagnose_warns_of_a_hold_at_once_and_says_it_looked_once() {
+    for (reason, words, advice) in [
+        (
+            HoldoverWaitReason::None,
+            "the receiver gives no reason",
+            ":GPS:REFerence:ADELay <seconds>",
+        ),
+        (
+            HoldoverWaitReason::Hardware,
+            "a hardware reason the receiver does not name",
+            ":GPS:POSition:SURVey:STATe ONCE",
+        ),
+        (
+            HoldoverWaitReason::Limit,
+            "62.0 ms from GPS",
+            ":SYNChronization:HOLDover:RECovery:LIMit:IGNore",
+        ),
+    ] {
+        let lock = lock_section(Receiver::default().waiting_for(reason));
+        for text in ["warning ", words, "seen at this one moment only", advice] {
+            assert!(lock.contains(text), "no {text:?} in {lock}");
+        }
+        assert!(!lock.contains("not waiting"), "{lock}");
+    }
+}
+
+#[test]
+fn diagnose_does_not_warn_of_a_hold_the_receiver_accounts_for() {
+    let mut faulty = Receiver::default().waiting_for(HoldoverWaitReason::Hardware);
+    faulty.hardware = 1 << 8;
+    for receiver in [
+        Receiver::default(),
+        Receiver::faulty(),
+        Receiver::default().waiting_for(HoldoverWaitReason::Gps),
+        faulty,
+    ] {
+        let lock = lock_section(receiver);
+        assert!(!lock.contains("warning"), "{lock}");
+    }
 }

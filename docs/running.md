@@ -685,6 +685,32 @@ too old to know the request is sent nothing, and the command says so.
 With `--device`, stop the port's daemon first.  Nothing records what is
 read but the output.
 
+## A receiver held for good
+
+When the daemon finds a receiver held in holdover in a way it will not
+leave by itself ([`views.md`](views.md#held-for-good)), its journal
+(`journalctl`) has a line when the ten minutes are up and one when the
+hold is over:
+
+    smartclock: warning held_no_reason: held in holdover, but the receiver gives no reason, since 2026-12-24T10:00:00Z.  Send the last antenna delay again (:GPS:REFerence:ADELay <seconds>), or power-cycle it.  An EFC mode somebody set holds it too, until :DIAGnostic:ROSCillator:EFControl:MODE NORM, or once restarted until a power cycle.
+    smartclock: warning held_no_reason over
+
+`diagnose` through the daemon prints the same under its lock lines.
+With `--device` it applies the rule to what it reads, at once, and says
+that it has seen one moment only: a setting sent a minute ago looks the
+same.
+
+The commands are for you to send; nothing here does.  The daemon passes
+the antenna delay, the survey and the limit's under `--allow-control`
+where its command table has them, and the EFC mode only under
+`--allow-raw`.  Ending a hold for a hardware reason can leave the 1 PPS
+far from GPS, which is the next warning.  A Z3801A 3543 told to ignore the
+limit, 111 ms off, recovered for a minute and fell back in the emulator
+until its 1 PPS was stepped meanwhile, as that warning says.
+
+To see one without a receiver, `smartclock-sim --waiting none`, `limit`
+or `hardware`.
+
 ## Setting the GPS engine's date
 
 `:GPS:INITial:DATE` ([`commands.md`](commands.md)) gives the engine a

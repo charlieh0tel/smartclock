@@ -325,6 +325,7 @@ for both:
 | red | a lost link, or no daemon |
 | red | a hardware fault, by the hardware condition register |
 | red | a time reset |
+| red | held in holdover for good, by the daemon's `warnings` ("Held for good" below) |
 | red | FFOM 3, unlocked |
 | red | no satellites tracked |
 | red | the clock not set since a cold start |
@@ -348,7 +349,41 @@ shadow, so nothing in it moves, and each problem is in words in its
 color too: the mode, figures of merit or satellite reading, or its
 pill.  The kiosk's edge is three of its pixels, with a line per
 problem under the mode word, worst first; the mode word says its own.
+What to do about a warning follows the reds there, and its pill in the
+strip.
 A Z3815A's card state, on the status page alone, does not edge it.
+
+### Held for good
+
+A receiver restarted at a bad moment can stay in holdover until
+somebody ends it, and its mode then reads as an ordinary amber
+"waiting".  Its own answers contradict each other, and after ten
+minutes of that, unchanged, the daemon warns of it, in red:
+
+| Kind | The mode is waiting to recover, and | The warning |
+| --- | --- | --- |
+| `held_no_reason` | `:SYNChronization:HOLDover:WAITing?` answers `NONE`, not waiting | held in holdover, but the receiver gives no reason |
+| `held_hardware` | it answers `HARD` with the hardware register 0 | held in holdover for a hardware reason the receiver does not name |
+| `held_offset` | it answers `LIM`, the 1 PPS past its limit | the 1 PPS output is 62.0 ms from GPS and is not being corrected |
+
+(097-59551-02 5-22, 5-27, 5-28.)  Beside it is since when, and what
+ends it: the commands, spelled as that receiver has them, and a power
+cycle, which costs the holdover's accuracy and the warm-up.  Nothing
+here sends one.  A lost antenna, a manual holdover and a power-up are
+none of these, and a setting's own hold, as a new antenna delay's, is
+over within two minutes.  An EFC mode somebody set does warn, since it
+holds the receiver without its saying so; the advice says that too.  So
+does a 1 PPS that drifted past the limit in an ordinary outage, until
+the receiver corrects it.
+
+The daemon works it out from what it polls anyway
+(`crates/smartclock/src/warning.rs`), by the host's clock, and it is
+held through a failed poll; a daemon restart or a reconnection starts
+the ten minutes again.  The strip and the kiosk only show it.  It
+reaches the exporter as `smartclock_warning` and `diagnose` as a line
+under the lock ([`running.md`](running.md#a-receiver-held-for-good)).
+It rests on runs of HP's images in the emulator: no real receiver has
+been seen held so for ten minutes.
 
 ## The exporter
 
@@ -366,6 +401,12 @@ and `date_time_valid` while clear after a warm restart, when the
 firmware does not raise them again and clear says nothing
 ([`firmware/restart.md`](firmware/restart.md), "The status registers
 after a warm start").
+
+`smartclock_warning{kind="..."}` is 1 while the daemon warns that the
+receiver is held for good, `kind` as under "Held for good" above, and
+absent otherwise.  It stays through a failed poll, unlike the readings,
+and goes with the link or once the fast tier has not read for three of
+its intervals.
 
 The daemons are asked all at once, each given five seconds, so a
 wedged one costs a scrape five seconds rather than pushing it past

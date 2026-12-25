@@ -10,11 +10,15 @@ use common::cli;
 use smartclock::protocol::Op;
 use smartclock::screen::Screen;
 use smartclock::types::HardwareCondition;
+use smartclock::types::HoldoverWaitReason;
 use smartclock::types::LastStart;
 use smartclock::types::OperationCondition;
 use smartclock::types::PowerupCondition;
 use smartclock::types::Prn;
 use smartclock::types::SatelliteInfo;
+use smartclock::types::SmartClockMode;
+use smartclock::warning::Warning;
+use smartclock::warning::WarningKind;
 
 const SERIAL: &str = "3800A00000";
 const Z3815A: &str = "HEWLETT-PACKARD,Z3815A,3800A00000,4010-A";
@@ -192,4 +196,58 @@ fn after_a_cold_start_the_clear_flags_are_clear() {
     );
     assert_eq!(labeled(&stdout, "powerup"), Some("none"), "{stdout}");
     assert_eq!(labeled(&stdout, "last start"), None, "{stdout}");
+}
+
+/// The `warning` line and the two under it.
+fn warning_lines(stdout: &str) -> Vec<&str> {
+    stdout
+        .lines()
+        .skip_while(|line| !line.trim_start().starts_with("warning"))
+        .take(3)
+        .map(str::trim)
+        .collect()
+}
+
+#[test]
+fn a_daemons_warning_is_said_with_since_when_and_what_to_do() {
+    let warning = Warning::new(
+        WarningKind::HeldNoReason,
+        Z3815A,
+        None,
+        Some("2026-12-24T10:00:00Z".parse().expect("a time")),
+    );
+    let (_, stdout) = diagnose(
+        "diagnose-warning",
+        Fake {
+            loop_state: Some((SmartClockMode::Waiting, HoldoverWaitReason::None)),
+            warnings: vec![warning.clone()],
+            ..Fake::attached(Z3815A)
+        },
+    );
+    assert_eq!(
+        labeled(&stdout, "waiting to recover"),
+        Some("the receiver gives no reason"),
+        "{stdout}"
+    );
+    let lines = warning_lines(&stdout);
+    assert!(lines[0].ends_with(&warning.words), "{stdout}");
+    assert_eq!(lines[1], "since 2026-12-24T10:00:00Z", "{stdout}");
+    assert_eq!(lines[2], warning.advice, "{stdout}");
+}
+
+#[test]
+fn a_locked_receiver_is_not_waiting_and_not_warned_of() {
+    let (_, stdout) = diagnose(
+        "diagnose-locked",
+        Fake {
+            loop_state: Some((SmartClockMode::Locked, HoldoverWaitReason::None)),
+            ..Fake::attached(Z3815A)
+        },
+    );
+    assert_eq!(
+        labeled(&stdout, "waiting to recover"),
+        Some("nothing; not waiting"),
+        "{stdout}"
+    );
+    assert_eq!(warning_lines(&stdout), [""; 0], "{stdout}");
 }

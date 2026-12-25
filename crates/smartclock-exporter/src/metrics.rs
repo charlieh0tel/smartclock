@@ -305,6 +305,22 @@ fn one(out: &mut Families, scrape: &Scrape) {
         labels,
         r.hardware.filter(|_| fast).map(|h| f64::from(h.bits())),
     );
+    // Held through a failed poll, as the daemon holds it, so it does not
+    // blink; gone once the reading is too old to call current.
+    if r.freshness != Freshness::Disconnected
+        && !r.polled.is_stale(Tier::Fast, &scrape.cadence, now)
+    {
+        for warning in &r.warnings {
+            out.gauge(
+                "warning",
+                "1 while the daemon warns of the receiver, by kind: held_no_reason, \
+                 held_hardware and held_offset are holdover it may not leave by itself; \
+                 absent otherwise",
+                &with(labels, "kind", &crate::escape(&warning.kind)),
+                1.0,
+            );
+        }
+    }
     out.maybe(
         "alarm",
         "1 while the receiver has something latched in a status group; \
@@ -482,6 +498,8 @@ mod tests {
     use smartclock::types::LastStart;
     use smartclock::types::OperationCondition;
     use smartclock::types::PowerupCondition;
+    use smartclock::warning::Warning;
+    use smartclock::warning::WarningKind;
     use smartclock::wire::Reading;
 
     /// Locked and reference valid, bits 1 and 4: the operation register
@@ -600,6 +618,26 @@ mod tests {
         assert!(!out.contains("smartclock_temperature_celsius"));
         assert!(out.contains("smartclock_efc_percent 1"));
         assert!(out.contains("smartclock_oven_tempco 0.5"));
+    }
+
+    #[test]
+    fn a_warning_is_exported_by_kind_through_a_failed_poll_and_not_without_a_link() {
+        const LINE: &str = r#"smartclock_warning{daemon="a",kind="held_no_reason"} 1"#;
+        let scraped = |snapshot: &Snapshot| {
+            render(&[Scrape {
+                labels: r#"daemon="a""#.to_owned(),
+                reading: Some(Reading::from(snapshot)),
+                cadence: Cadence::default(),
+            }])
+        };
+        let mut snapshot = read_everywhere();
+        assert!(!scraped(&snapshot).contains("smartclock_warning"));
+        snapshot.warnings = vec![Warning::new(WarningKind::HeldNoReason, "", None, None)];
+        assert!(scraped(&snapshot).contains(LINE));
+        snapshot.polled.failed(Tier::Fast, "no prompt within 5s");
+        assert!(scraped(&snapshot).contains(LINE));
+        snapshot.freshness = Freshness::Disconnected;
+        assert!(!scraped(&snapshot).contains("smartclock_warning"));
     }
 
     #[test]

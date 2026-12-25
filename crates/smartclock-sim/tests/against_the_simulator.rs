@@ -26,6 +26,7 @@ use smartclock::task::Cadence;
 use smartclock::task::DeviceTask;
 use smartclock::task::Handle;
 use smartclock::task::Shared;
+use smartclock::types::HoldoverWaitReason;
 use smartclock::types::ReferencePulse;
 use smartclock::types::ReferenceStatus;
 use smartclock::types::SmartClockMode;
@@ -646,6 +647,85 @@ fn a_receiver_swapped_under_a_live_link_stops_the_task() {
     for snapshot in updates.try_iter() {
         assert_eq!(snapshot.position, None, "{snapshot:?}");
     }
+}
+
+/// The next snapshot of `updates` that `wanted` says yes to.
+fn next_that(
+    updates: &std::sync::mpsc::Receiver<Snapshot>,
+    what: &str,
+    wanted: impl Fn(&Snapshot) -> bool,
+) -> Snapshot {
+    let until = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let left = until.saturating_duration_since(std::time::Instant::now());
+        let snapshot = updates
+            .recv_timeout(left)
+            .unwrap_or_else(|e| panic!("{what}: {e}"));
+        if wanted(&snapshot) {
+            return snapshot;
+        }
+    }
+}
+
+#[test]
+fn a_hold_that_lasts_is_warned_of_through_failed_polls_until_it_ends() {
+    const HELD_FOR: Duration = Duration::from_millis(500);
+    const TFOM: &str = ":SYNChronization:TFOMerit?";
+    let transport = SimTransport::new(Receiver::default().waiting_for(HoldoverWaitReason::Limit));
+    let receiver = Arc::clone(transport.receiver());
+    let session = Session::new(transport, Config::default());
+    let device = Device::open(session).expect("open the simulated receiver");
+    let shared = Shared::new();
+    let updates = shared.subscribe_lossless();
+    let (requests_tx, requests) = channel();
+    let mut task = DeviceTask::new(
+        device,
+        Cadence {
+            fast: Duration::from_millis(20),
+            medium: Duration::from_millis(50),
+            slow: Duration::from_millis(80),
+        },
+        shared.clone(),
+        requests,
+    )
+    .warning_after(HELD_FOR);
+    let joiner = std::thread::spawn(move || task.run());
+
+    let first = next_that(&updates, "a fast poll", |s| s.polled.fast.at.is_some());
+    assert_eq!(first.warnings, []);
+    let warned = next_that(&updates, "a warning", |s| !s.warnings.is_empty());
+    let [warning] = &warned.warnings[..] else {
+        panic!("one warning: {warned:?}");
+    };
+    assert_eq!(warning.kind, "held_offset");
+    assert!(warning.words.contains("62.0 ms from GPS"), "{warning:?}");
+    let since = warning.since.expect("since when");
+    let lasted = warned.at.duration_since(since);
+    assert!(
+        lasted >= jiff::SignedDuration::try_from(HELD_FOR).expect("a duration"),
+        "{lasted}"
+    );
+    assert!(since <= first.at + Duration::from_millis(100), "{since}");
+
+    let receiver_now = || receiver.lock().expect("receiver");
+    receiver_now().garbled.push(TFOM.to_owned());
+    let failed = next_that(&updates, "a failed poll", |s| s.polled.fast.error.is_some());
+    assert_eq!(failed.warnings.len(), 1);
+    shared.mark_disconnected(jiff::Timestamp::now(), "unplugged");
+    let gone = next_that(&updates, "no link", |s| {
+        s.freshness == Freshness::Disconnected
+    });
+    assert_eq!(gone.warnings.len(), 1);
+
+    receiver_now().garbled.clear();
+    let read = next_that(&updates, "a good poll", |s| s.polled.fast.error.is_none());
+    assert_eq!(read.warnings[0].since, Some(since));
+
+    receiver_now().mode = SmartClockMode::Locked;
+    next_that(&updates, "its end", |s| s.warnings.is_empty());
+
+    drop(requests_tx);
+    joiner.join().expect("the device thread");
 }
 
 #[test]

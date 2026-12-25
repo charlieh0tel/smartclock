@@ -32,9 +32,12 @@ use smartclock::snapshot::Tier;
 use smartclock::types::AlarmCondition;
 use smartclock::types::ErrorEntry;
 use smartclock::types::HardwareCondition;
+use smartclock::types::HoldoverWaitReason;
 use smartclock::types::LastStart;
 use smartclock::types::OperationCondition;
 use smartclock::types::PowerupCondition;
+use smartclock::types::SmartClockMode;
+use smartclock::warning::Warning;
 use smartclock::wire::Reading;
 
 /// A run directory of the test's own, removed on drop.
@@ -108,6 +111,11 @@ pub(crate) struct Fake {
     pub(crate) conditions: Option<(OperationCondition, PowerupCondition)>,
     /// How its receiver last started, by its log.
     pub(crate) last_start: Option<LastStart>,
+    /// Its latest reading's mode and wait reason; `None` for ones not
+    /// read yet.
+    pub(crate) loop_state: Option<(SmartClockMode, HoldoverWaitReason)>,
+    /// What it warns of.
+    pub(crate) warnings: Vec<Warning>,
 }
 
 /// Every request a fake daemon was sent, in order.
@@ -131,6 +139,8 @@ impl Fake {
             screen: Ok(Screen::default()),
             conditions: None,
             last_start: None,
+            loop_state: None,
+            warnings: Vec::new(),
         }
     }
 
@@ -181,6 +191,9 @@ impl Fake {
                 snapshot.operation = self.conditions.map(|(operation, _)| operation);
                 snapshot.powerup = self.conditions.map(|(_, powerup)| powerup);
                 snapshot.last_start = self.last_start;
+                snapshot.mode = self.loop_state.map(|(mode, _)| mode);
+                snapshot.holdover_waiting = self.loop_state.map(|(_, waiting)| waiting);
+                snapshot.warnings.clone_from(&self.warnings);
                 if self.freshness != Freshness::Live {
                     snapshot.polled.failed(Tier::Fast, "no prompt within 5s");
                 }

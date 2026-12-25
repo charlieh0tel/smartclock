@@ -39,6 +39,10 @@ h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--dim);
 .stat .k { font-size: 11px; color: var(--dim); }
 .pill { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 #age { min-width: 18ch; }
+/* What to do about the warning before it, on lines of its own; a
+   command longer than the line breaks rather than widening the page. */
+.advice { color: var(--dim); overflow-wrap: anywhere; }
+#status .advice { flex-basis: 100%; font-size: 12px; }
 .live { background: #14532d; color: var(--ok); }
 .stale { background: #422006; color: var(--warn); }
 .down { background: #450a0a; color: var(--bad); }
@@ -244,6 +248,9 @@ body.kiosk { --u: 1px; font-size: calc(13 * var(--u));
            font-size: calc(30 * var(--u)); font-weight: 700; line-height: 1.15;
            padding-left: calc(14 * var(--u)); border-left: calc(8 * var(--u)) solid currentColor;
            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.problem[data-wraps] { white-space: normal; font-size: calc(24 * var(--u)); }
+#kiosk-problems .advice { flex: none; width: 100%; font-size: calc(15 * var(--u)); line-height: 1.25;
+                          padding-left: calc(22 * var(--u)); }
 .problem.warn { color: var(--warn); }
 .problem.bad { color: var(--bad); }
 #kiosk-mode .clock { font-size: calc(64 * var(--u)); line-height: 1.2; margin-top: calc(8 * var(--u));

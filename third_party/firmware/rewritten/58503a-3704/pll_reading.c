@@ -9,7 +9,7 @@
 /* Waits for the counter's reading, or, while a 1PPS is dead, for the
  * periodic interrupt's tick, the reading then invalid and
  * PLL_READING_REPLACED set; an invalid reading armed with both 1PPS good
- * is happening 'H'.  Updates the GPS reference's state and the EFC's
+ * is a time interval error.  Updates the GPS reference's state and the EFC's
  * history (0x45272). */
 void interval_wait_reading(void) {
   /* the event the periodic interrupt signals 0x199 ticks after the last
@@ -59,6 +59,10 @@ void interval_rearm(interval_arm_mode arm_mode) {
   } else if (arm_mode == INTERVAL_ARM_SYNC) {
     sync_request(COUNTER_SYNC_FULL, 1);
   }
-  interval_armed_without_pps = pll_reading_pps_dead();
+  if (pll_reading_pps_dead()) {
+    interval_armed_without_pps = 1;
+  } else {
+    interval_armed_without_pps = 0;
+  }
   counter_arm(&interval_reading, &counter_configuration);
 }

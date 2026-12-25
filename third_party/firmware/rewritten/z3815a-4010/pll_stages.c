@@ -11,6 +11,27 @@
  * float_subtract_reversed(a, b) is b - a, float_divide_reversed(a, b) and
  * double_divide_reversed(a, b) b / a. */
 
+/* 0 when, in a holdover younger than the measurement threshold and with
+ * no frequency correction applied, the TI ti has reached the hold
+ * limit, the threshold plus the tolerance a second; else 1 (0x4cc30). */
+uint32_t holdover_within_limit(float ti) {
+  if (pll.holdover_duration >
+      (uint32_t)nv_settings.holdover_measurement_threshold) {
+    return 1;
+  }
+  if (float_compare(
+          float_add(float_multiply(unsigned_to_float(pll.holdover_duration),
+                                   pll.frequency_tolerance),
+                    nv_settings.holdover_limit_threshold),
+          float_absolute_on_stack(ti)) > 0) {
+    return 1;
+  }
+  if (pll.frequency_adjusted != 0) {
+    return 1;
+  }
+  return 0;
+}
+
 /* The EFC's full range, 2^20 DAC counts, as a float; the calibration's
  * nine steps of a ninth of it and its tenth points; and the ADC's two
  * points, a tenth and nine tenths of the range, eight tenths apart. */
@@ -360,7 +381,7 @@ float efc_for_frequency_change(float delta_f) {
   if (double_compare(
           0.0, double_add(double_multiply_pointers(&h, &h),
                           double_multiply_pointer(
-                              double_multiply_pointers(&k, &k), &k))) < 1) {
+                              double_multiply_pointers(&k, &k), &k))) <= 0) {
     return double_to_float(efc);
   }
   double s = sqrt(double_add(
@@ -401,27 +422,33 @@ static const int16_t PLL_STAGES_N3_EFC_LIMIT_PASSES = 20;
 
 static const uint16_t PLL_STAGES_N3_EFC_LIMIT_BIT = 0x10;
 
+/* Sets the EFC at or past an end to the end, but while input_data_get's
+ * bit 4 is set, for the limit's passes, after which it is clamped. */
+static void pll_stages_n3_efc_end(float efc, float end) {
+  if ((input_data_get() & PLL_STAGES_N3_EFC_LIMIT_BIT) != 0) {
+    if ((int16_t)n3_lock.efc_limit_count >= PLL_STAGES_N3_EFC_LIMIT_PASSES) {
+      efc_set(efc_clamp(efc));
+    } else {
+      efc_set(end);
+      n3_lock.efc_limit_count++;
+    }
+  } else {
+    efc_set(end);
+    n3_lock.efc_limit_count = 0;
+  }
+}
+
 /* Sets the EFC for n3 lock pll (0x51732): within its range clamped, at or
  * past an end the end, but while input_data_get's bit 4 is set, for 20
  * passes, after which it is clamped as within. */
 void n3_lock_efc_set(float efc) {
-  if (float_compare(0.0f, efc) < 0 && float_compare(efc, PLL_EFC_MOST) < 0) {
-    efc_set(efc_clamp(efc));
-    n3_lock.efc_limit_count = 0;
-    return;
-  }
-  float end = float_compare(0.0f, efc) < 0 ? PLL_STAGES_N3_EFC_MOST
-                                           : PLL_STAGES_N3_EFC_LEAST;
-
-  if ((input_data_get() & PLL_STAGES_N3_EFC_LIMIT_BIT) == 0) {
-    efc_set(end);
-    n3_lock.efc_limit_count = 0;
-  } else if ((int16_t)n3_lock.efc_limit_count <
-             PLL_STAGES_N3_EFC_LIMIT_PASSES) {
-    efc_set(end);
-    n3_lock.efc_limit_count++;
+  if (float_compare(0.0f, efc) >= 0) {
+    pll_stages_n3_efc_end(efc, PLL_STAGES_N3_EFC_LEAST);
+  } else if (float_compare(efc, PLL_EFC_MOST) >= 0) {
+    pll_stages_n3_efc_end(efc, PLL_STAGES_N3_EFC_MOST);
   } else {
     efc_set(efc_clamp(efc));
+    n3_lock.efc_limit_count = 0;
   }
 }
 
@@ -1044,17 +1071,13 @@ static const uint16_t PLL_STAGES_MOST_RETRIES = 9;
 /* fine's readings to its fit, at most (fine_readings). */
 #define PLL_STAGES_FINE_READINGS 50
 
-/* The hold causes on which a stage asks for the output inactive,
- * through output_inactive_request_bit_11. */
-static const pll_hold_cause PLL_STAGES_REPORTED_HOLDS =
-    HOLD_CAUSE_TI_LIMIT_EXCEEDED | HOLD_CAUSE_TI_ERROR |
-    HOLD_CAUSE_HARDWARE_FAILURE;
-
 /* Calls output_inactive_request_bit_11 while a TI or hardware hold cause is
  * set, as enter_holdover, holdover and holdover_recovery do as they leave; its
  * result is not taken. */
 static void pll_stages_report_holds(void) {
-  if ((pll.hold_causes & PLL_STAGES_REPORTED_HOLDS) != HOLD_CAUSE_NONE) {
+  if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) != HOLD_CAUSE_NONE ||
+      (pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE ||
+      (pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) != HOLD_CAUSE_NONE) {
     output_inactive_request_bit_11();
   }
 }
@@ -1679,25 +1702,6 @@ pll_stage_result pll_normal(bool same_stage) {
   return pll_stages_check_causes(PLL_STAGE_RESULT_RUNNING);
 }
 
-/* 0 when, in a holdover younger than the measurement threshold and with
- * no frequency correction applied, the TI ti has reached the hold
- * limit, the threshold plus the tolerance a second; else 1 (0x4cc30). */
-uint32_t holdover_within_limit(float ti) {
-  if (pll.holdover_duration <=
-      (uint32_t)nv_settings.holdover_measurement_threshold) {
-    float limit =
-        float_add(float_multiply(unsigned_to_float(pll.holdover_duration),
-                                 pll.frequency_tolerance),
-                  nv_settings.holdover_limit_threshold);
-
-    if (float_compare(limit, float_absolute_on_stack(ti)) <= 0 &&
-        pll.frequency_adjusted == 0) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
 /* Counts a second of holdover, and reports it past the status threshold,
  * once; the 58503A also sets its PWMA output high (0x4cde6). */
 void holdover_duration_count(void) {
@@ -1709,57 +1713,64 @@ void holdover_duration_count(void) {
   }
 }
 
-/* The log event for holdover on the GPS's loss: on the external
+/* Logs the event for holdover on the GPS's loss: on the external
  * reference, by its 1PPS; else by the GPS reference's state (the jump
  * table at 0x4cd28), any other state the GPS's 1PPS, dead or lost. */
-static log_event_code pll_stages_gps_holdover_event(void) {
+static void pll_stages_log_gps_holdover(void) {
   if (pll.external_reference != 0) {
-    return gps_pps_dead != 0 ? LOG_HOLDOVER_INVALID_EXT_PPS : LOG_HOLDOVER_EXT;
+    if (gps_pps_dead != 0) {
+      log_event(LOG_HOLDOVER_INVALID_EXT_PPS);
+    } else {
+      log_event(LOG_HOLDOVER_EXT);
+    }
+    return;
   }
   switch (gps.references[0].state) {
     case GPS_SYNC_RECEIVER_FAILED:
-      return LOG_HOLDOVER_GPS_ALARM;
+      log_event(LOG_HOLDOVER_GPS_ALARM);
+      break;
     case GPS_SYNC_NOT_TRACKING:
     case GPS_SYNC_INACCURATE_POSITION:
-      return LOG_HOLDOVER_NOT_TRACKING;
+      log_event(LOG_HOLDOVER_NOT_TRACKING);
+      break;
     case GPS_SYNC_RAIM_ERROR:
-      return LOG_HOLDOVER_RAIM_ALARM;
+      log_event(LOG_HOLDOVER_RAIM_ALARM);
+      break;
     default:
-      return gps_pps_dead != 0 ? LOG_HOLDOVER_INVALID_GPS_PPS
-                               : LOG_HOLDOVER_GPS;
+      if (gps_pps_dead != 0) {
+        log_event(LOG_HOLDOVER_INVALID_GPS_PPS);
+      } else {
+        log_event(LOG_HOLDOVER_GPS);
+      }
+      break;
   }
 }
 
-/* The log event for holdover by its first hold cause in the image's
+/* Logs the event for holdover by its first hold cause in the image's
  * order. */
-static log_event_code pll_stages_holdover_event(void) {
-  pll_hold_cause causes = pll.hold_causes;
-
-  if ((causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_MANUAL;
+static void pll_stages_log_holdover(void) {
+  if ((pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_MANUAL);
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
+    pll_stages_log_gps_holdover();
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_TI_ERROR);
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) !=
+             HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_TI_LIMIT);
+  } else if ((pll.hold_causes & HOLD_CAUSE_TEMPORARY_MODE) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_TEMPORARY);
+  } else if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) !=
+             HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_HW_ERROR);
+  } else if ((pll.hold_causes & HOLD_CAUSE_1PPS_SELECTION) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_SELECTING_PPS);
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS_COMMAND_MONITOR) !=
+             HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_GPS_ALARM);
+  } else {
+    log_event(LOG_HOLDOVER_STARTED);
   }
-  if ((causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
-    return pll_stages_gps_holdover_event();
-  }
-  if ((causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TI_ERROR;
-  }
-  if ((causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TI_LIMIT;
-  }
-  if ((causes & HOLD_CAUSE_TEMPORARY_MODE) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TEMPORARY;
-  }
-  if ((causes & HOLD_CAUSE_HARDWARE_FAILURE) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_HW_ERROR;
-  }
-  if ((causes & HOLD_CAUSE_1PPS_SELECTION) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_SELECTING_PPS;
-  }
-  if ((causes & HOLD_CAUSE_GPS_COMMAND_MONITOR) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_GPS_ALARM;
-  }
-  return LOG_HOLDOVER_STARTED;
 }
 
 /* Enters holdover: its duration and its start's uptime restarted but
@@ -1771,11 +1782,15 @@ void enter_holdover(void) {
     pll.holdover_duration = 0;
     pll.holdover_start_uptime = get_uptime();
   }
-  pll.manual = (pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE ||
-               holdover_recovery_auto == 0;
+  if ((pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE ||
+      holdover_recovery_auto == 0) {
+    pll.manual = 1;
+  } else {
+    pll.manual = 0;
+  }
   pll.stage = PLL_STAGE_HOLDOVER;
   if (pll.holdover_duration == 0) {
-    log_event(pll_stages_holdover_event());
+    pll_stages_log_holdover();
   }
   if ((pll.hold_causes & ~HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {
     interval_mean_flag = 0;
@@ -2072,16 +2087,16 @@ pll_stage_result holdover_recovery(bool same_stage) {
  * while PLL_CLOCK_FROM_GPS_HELD is set; its coming and going reported as
  * satellites sufficient (revisions.md, "Reference state") (0x4e41c). */
 void gps_reference_update(void) {
-  gps_reference_questionable =
-      gps.references[0].valid == MONITORS_REFERENCE_QUESTIONABLE;
-  bool good =
-      (gps.references[0].valid == MONITORS_REFERENCE_VALID &&
+  if (gps.references[0].valid == MONITORS_REFERENCE_QUESTIONABLE) {
+    gps_reference_questionable = 1;
+  } else {
+    gps_reference_questionable = 0;
+  }
+  if ((gps.references[0].valid == MONITORS_REFERENCE_VALID &&
        gps_pps_dead == 0) ||
       (gps_reference_questionable && (pll.stage == PLL_STAGE_NORMAL_PLL ||
                                       pll.stage == PLL_STAGE_STARTUP_PLL)) ||
-      *PLL_CLOCK_FROM_GPS_HELD != 0;
-
-  if (good) {
+      *PLL_CLOCK_FROM_GPS_HELD != 0) {
     if (gps_reference_good == 0) {
       gps_reference_good = 1;
       status_happening(STATUS_SATELLITES_SUFFICIENT_SET);
@@ -2100,29 +2115,30 @@ void gps_reference_update(void) {
 uint8_t fine_sync_adjust(float ti) {
   static const float STEP = 1e-07f;
   static const float MOST = 9e-08f;
+  static const float MINUS_STEP = -1e-07f;
+  static const float MINUS_MOST = -9e-08f;
+  uint8_t steps;
 
-  if (float_compare(ti, STEP) < 0) {
-    if (float_compare(pll_stages_negate(STEP), ti) < 0) {
-      return 0;
+  if (float_compare(ti, STEP) >= 0) {
+    if (float_compare(ti, MOST) >= 0) {
+      sync_request(COUNTER_SYNC_POSITIVE, 1);
+      steps = 1;
+    } else {
+      steps = float_to_unsigned(float_divide(ti, STEP));
+      sync_request(COUNTER_SYNC_POSITIVE, steps);
     }
-    if (float_compare(pll_stages_negate(MOST), ti) < 0) {
-      uint32_t steps =
-          float_to_unsigned(float_divide(ti, pll_stages_negate(STEP)));
-
-      sync_request(COUNTER_SYNC_NEGATIVE, (uint8_t)steps);
-      return steps;
+  } else if (float_compare(MINUS_STEP, ti) >= 0) {
+    if (float_compare(MINUS_MOST, ti) >= 0) {
+      sync_request(COUNTER_SYNC_NEGATIVE, 1);
+      steps = 1;
+    } else {
+      steps = float_to_unsigned(float_divide(ti, MINUS_STEP));
+      sync_request(COUNTER_SYNC_NEGATIVE, steps);
     }
-    sync_request(COUNTER_SYNC_NEGATIVE, 1);
-    return 1;
+  } else {
+    steps = 0;
   }
-  if (float_compare(ti, MOST) < 0) {
-    uint32_t steps = float_to_unsigned(float_divide(ti, STEP));
-
-    sync_request(COUNTER_SYNC_POSITIVE, (uint8_t)steps);
-    return steps;
-  }
-  sync_request(COUNTER_SYNC_POSITIVE, 1);
-  return 1;
+  return steps;
 }
 
 /* The loop's steps from a time constant to the next: integral + the
@@ -2441,14 +2457,16 @@ uint8_t holdover_correction_valid(void) {
   static const float SLOPE_DENOMINATOR = 825.0f;
   static const float EFC_LEAST = 0.0f;
   static const int32_t FEWEST_READINGS = 10;
+  float slope;
+  float efc;
   uint8_t valid = 1;
-  float slope = float_divide(
+
+  slope = float_divide(
       float_subtract(
           float_multiply(holdover_steering.ti_weighted_sum, READINGS),
           float_multiply(holdover_steering.ti_sum, INDEX_SUM)),
       SLOPE_DENOMINATOR);
-  float efc = float_add(float_divide(slope, efc_gains.gain), pll.efc);
-
+  efc = float_add(float_divide(slope, efc_gains.gain), pll.efc);
   if (float_compare(efc, EFC_LEAST) < 0 ||
       float_compare(PLL_EFC_MOST, efc) < 0 ||
       holdover_steering.ti_count < FEWEST_READINGS) {

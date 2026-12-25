@@ -19,7 +19,7 @@ static bool pll_reading_measured(void) {
  * while a 1PPS is dead, the reading then invalid and
  * interval_reading_replaced set; and while the counter is not read, the
  * reading valid, and its value and *reading 0 if clear_value.  An
- * invalid reading armed with both 1PPS good is happening 'H'.  Then
+ * invalid reading armed with both 1PPS good is a time interval error.  Then
  * updates the GPS reference's state and the EFC's history. */
 static void pll_reading_wait(bool clear_value, float* reading) {
   /* the event the periodic interrupt signals 0x199 ticks after the last
@@ -27,27 +27,30 @@ static void pll_reading_wait(bool clear_value, float* reading) {
   static const uint32_t PPS_TICK_EVENT = 0x200;
   static const uint32_t PPS_TICK_TIMEOUT = 0x2800;
 
-  if (pll_reading_measured() &&
-      (!pll_reading_pps_dead() || *PLL_CLOCK_FROM_GPS_HELD != 0)) {
+  if (!pll_reading_measured()) {
+    interval_tick_wait = 1;
+    interval_reading_replaced = 0;
+    psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
+    interval_tick_wait = 0;
+    interval_reading.valid = 1;
+    if (clear_value) {
+      interval_reading.value = 0.0;
+      if (reading != NULL) {
+        *reading = 0.0f;
+      }
+    }
+  } else if (pll_reading_pps_dead() && *PLL_CLOCK_FROM_GPS_HELD == 0) {
+    interval_tick_wait = 1;
+    interval_reading_replaced = interval_tick_wait;
+    psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
+    interval_tick_wait = 0;
+    interval_reading.valid = 0;
+  } else {
     interval_reading_replaced = 0;
     counter_read(&interval_reading, &counter_configuration);
     if (!interval_reading.valid && !interval_armed_without_pps &&
         !pll_reading_pps_dead()) {
       status_happening(STATUS_TIME_INTERVAL_ERROR);
-    }
-  } else {
-    bool measured = pll_reading_measured();
-
-    interval_tick_wait = 1;
-    interval_reading_replaced = measured;
-    psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
-    interval_tick_wait = 0;
-    interval_reading.valid = !measured;
-    if (!measured && clear_value) {
-      interval_reading.value = 0.0;
-      if (reading != NULL) {
-        *reading = 0.0f;
-      }
     }
   }
   gps_reference_update();
@@ -76,7 +79,11 @@ uint8_t interval_next_reading(interval_arm_mode arm_mode, float* reading) {
   } else if (arm_mode == INTERVAL_ARM_SYNC) {
     sync_request(COUNTER_SYNC_FULL, 1);
   }
-  interval_armed_without_pps = pll_reading_measured() && pll_reading_pps_dead();
+  if (pll_reading_measured() && pll_reading_pps_dead()) {
+    interval_armed_without_pps = 1;
+  } else {
+    interval_armed_without_pps = 0;
+  }
   counter_arm(&interval_reading, &counter_configuration);
   return valid;
 }
@@ -90,6 +97,10 @@ void interval_rearm(interval_arm_mode arm_mode) {
   } else if (arm_mode == INTERVAL_ARM_SYNC) {
     sync_request(COUNTER_SYNC_FULL, 1);
   }
-  interval_armed_without_pps = pll_reading_pps_dead();
+  if (pll_reading_pps_dead()) {
+    interval_armed_without_pps = 1;
+  } else {
+    interval_armed_without_pps = 0;
+  }
   counter_arm(&interval_reading, &counter_configuration);
 }

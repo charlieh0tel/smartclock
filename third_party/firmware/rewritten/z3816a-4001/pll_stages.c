@@ -25,14 +25,16 @@ uint8_t holdover_correction_valid(void) {
   static const float SLOPE_DENOMINATOR = 825.0f;
   static const float EFC_LEAST = 0.0f;
   static const int32_t FEWEST_READINGS = 10;
+  float slope;
+  float efc;
   uint8_t valid = 1;
-  float slope = float_divide(
+
+  slope = float_divide(
       float_subtract(
           float_multiply(holdover_steering.ti_weighted_sum, READINGS),
           float_multiply(holdover_steering.ti_sum, INDEX_SUM)),
       SLOPE_DENOMINATOR);
-  float efc = float_add(float_divide(slope, efc_gains.gain), pll.efc);
-
+  efc = float_add(float_divide(slope, efc_gains.gain), pll.efc);
   if (float_compare(efc, EFC_LEAST) < 0 ||
       float_compare(PLL_EFC_MOST, efc) < 0 ||
       holdover_steering.ti_count < FEWEST_READINGS) {
@@ -45,19 +47,21 @@ uint8_t holdover_correction_valid(void) {
  * no frequency correction applied, the TI ti has reached the hold
  * limit, the threshold plus the tolerance a second; else 1 (0x4723a). */
 uint32_t holdover_within_limit(float ti) {
-  if (pll.holdover_duration <=
+  if (pll.holdover_duration >
       (uint32_t)nv_settings.holdover_measurement_threshold) {
-    float limit =
-        float_add(float_multiply(unsigned_to_float(pll.holdover_duration),
-                                 pll.frequency_tolerance),
-                  nv_settings.holdover_limit_threshold);
-
-    if (float_compare(limit, float_absolute_on_stack(ti)) <= 0 &&
-        pll.frequency_adjusted == 0) {
-      return 0;
-    }
+    return 1;
   }
-  return 1;
+  if (float_compare(
+          float_add(float_multiply(unsigned_to_float(pll.holdover_duration),
+                                   pll.frequency_tolerance),
+                    nv_settings.holdover_limit_threshold),
+          float_absolute_on_stack(ti)) > 0) {
+    return 1;
+  }
+  if (pll.frequency_adjusted != 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* The holdover recovery stage: once a reading is good, the fine
@@ -332,21 +336,24 @@ pll_stage_result coarse(void) {
  * 58503A's has no powerup threshold (0x48958). */
 uint8_t sync_perform(float ti) {
   static const float POWERUP_SYNC_THRESHOLD = 1e-5f;
+  uint8_t synced;
 
-  if (pll.sync_requested == 0 &&
-      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) <=
-          0 &&
-      (pll.stage != PLL_STAGE_POWERUP ||
-       float_compare(float_absolute_on_stack(ti), POWERUP_SYNC_THRESHOLD) <=
+  if (pll.sync_requested != 0 ||
+      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) >
+          0 ||
+      (pll.stage == PLL_STAGE_POWERUP &&
+       float_compare(float_absolute_on_stack(ti), POWERUP_SYNC_THRESHOLD) >
            0)) {
-    return 0;
+    sync_request(COUNTER_SYNC_FULL, 1);
+    synced = 1;
+    pll.sync_requested = 0;
+    if (pll_debug_enabled != 0) {
+      task_dmessage("Peforming sync\r\n");
+    }
+  } else {
+    synced = 0;
   }
-  sync_request(COUNTER_SYNC_FULL, 1);
-  pll.sync_requested = 0;
-  if (pll_debug_enabled != 0) {
-    task_dmessage("Peforming sync\r\n");
-  }
-  return 1;
+  return synced;
 }
 
 /* Readings to a block of the loops' and holdover's steering, and the
@@ -358,54 +365,56 @@ static const float PLL_STAGES_BLOCK_LENGTH = 10.0f;
 /* The aging fit's time unit, an EFC history entry's 2700 seconds. */
 static const float PLL_EFC_HISTORY_ENTRY_SECONDS = 2700.0f;
 
-/* The log event for holdover on the GPS's loss, by the GPS reference's
+/* Logs the event for holdover on the GPS's loss, by the GPS reference's
  * state (the jump table at 0x47312); any other state, reading the
  * navigation message among them, is the GPS's 1PPS, dead or lost. */
-static log_event_code pll_stages_gps_holdover_event(void) {
+static void pll_stages_log_gps_holdover(void) {
   switch (gps.references[0].state) {
     case GPS_SYNC_RECEIVER_FAILED:
-      return LOG_HOLDOVER_GPS_ALARM;
+      log_event(LOG_HOLDOVER_GPS_ALARM);
+      break;
     case GPS_SYNC_NOT_TRACKING:
     case GPS_SYNC_INACCURATE_POSITION:
-      return LOG_HOLDOVER_NOT_TRACKING;
+      log_event(LOG_HOLDOVER_NOT_TRACKING);
+      break;
     case GPS_SYNC_RAIM_ERROR:
-      return LOG_HOLDOVER_RAIM_ALARM;
+      log_event(LOG_HOLDOVER_RAIM_ALARM);
+      break;
     default:
-      return gps_pps_dead != 0 ? LOG_HOLDOVER_INVALID_GPS_PPS
-                               : LOG_HOLDOVER_GPS;
+      if (gps_pps_dead != 0) {
+        log_event(LOG_HOLDOVER_INVALID_GPS_PPS);
+      } else {
+        log_event(LOG_HOLDOVER_GPS);
+      }
+      break;
   }
 }
 
-/* The log event for holdover by its first hold cause in the image's
+/* Logs the event for holdover by its first hold cause in the image's
  * order. */
-static log_event_code pll_stages_holdover_event(void) {
-  pll_hold_cause causes = pll.hold_causes;
-
-  if ((causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_MANUAL;
+static void pll_stages_log_holdover(void) {
+  if ((pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_MANUAL);
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
+    pll_stages_log_gps_holdover();
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_TI_ERROR);
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) !=
+             HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_TI_LIMIT);
+  } else if ((pll.hold_causes & HOLD_CAUSE_TEMPORARY_MODE) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_TEMPORARY);
+  } else if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) !=
+             HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_HW_ERROR);
+  } else if ((pll.hold_causes & HOLD_CAUSE_1PPS_SELECTION) != HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_SELECTING_PPS);
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS_COMMAND_MONITOR) !=
+             HOLD_CAUSE_NONE) {
+    log_event(LOG_HOLDOVER_GPS_ALARM);
+  } else {
+    log_event(LOG_HOLDOVER_STARTED);
   }
-  if ((causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
-    return pll_stages_gps_holdover_event();
-  }
-  if ((causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TI_ERROR;
-  }
-  if ((causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TI_LIMIT;
-  }
-  if ((causes & HOLD_CAUSE_TEMPORARY_MODE) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TEMPORARY;
-  }
-  if ((causes & HOLD_CAUSE_HARDWARE_FAILURE) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_HW_ERROR;
-  }
-  if ((causes & HOLD_CAUSE_1PPS_SELECTION) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_SELECTING_PPS;
-  }
-  if ((causes & HOLD_CAUSE_GPS_COMMAND_MONITOR) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_GPS_ALARM;
-  }
-  return LOG_HOLDOVER_STARTED;
 }
 
 /* Enters holdover: its duration restarted but from recovery, manual
@@ -416,11 +425,15 @@ void enter_holdover(void) {
   if (pll.stage != PLL_STAGE_HOLDOVER_RECOVERY) {
     pll.holdover_duration = 0;
   }
-  pll.manual = (pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE ||
-               holdover_recovery_auto == 0;
+  if ((pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE ||
+      holdover_recovery_auto == 0) {
+    pll.manual = 1;
+  } else {
+    pll.manual = 0;
+  }
   pll.stage = PLL_STAGE_HOLDOVER;
   if (pll.holdover_duration == 0) {
-    log_event(pll_stages_holdover_event());
+    pll_stages_log_holdover();
   }
 }
 

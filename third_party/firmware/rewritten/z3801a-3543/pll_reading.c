@@ -8,7 +8,7 @@
 
 /* Waits for the counter's reading, or, while a 1PPS is dead, for the
  * periodic interrupt's tick, the reading then invalid; an invalid
- * reading armed with both 1PPS good is happening 'H'.  Updates the
+ * reading armed with both 1PPS good is a time interval error.  Updates the
  * EFC's history (0x45174). */
 void interval_wait_reading(void) {
   /* the event the periodic interrupt signals 0x199 ticks after the last
@@ -16,17 +16,17 @@ void interval_wait_reading(void) {
   static const uint32_t PPS_TICK_EVENT = 0x200;
   static const uint32_t PPS_TICK_TIMEOUT = 0x2800;
 
-  if (!pll_reading_pps_dead()) {
+  if (pll_reading_pps_dead()) {
+    interval_tick_wait = 1;
+    psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
+    interval_tick_wait = 0;
+    interval_reading.valid = 0;
+  } else {
     counter_read(&interval_reading, &counter_configuration);
     if (!interval_reading.valid && !interval_armed_without_pps &&
         !pll_reading_pps_dead()) {
       status_happening(STATUS_TIME_INTERVAL_ERROR);
     }
-  } else {
-    interval_tick_wait = 1;
-    psos_wait_v(PPS_TICK_EVENT, 0, PPS_TICK_TIMEOUT, 0);
-    interval_tick_wait = 0;
-    interval_reading.valid = 0;
   }
   efc_history_update();
 }
@@ -55,6 +55,10 @@ void interval_rearm(interval_arm_mode arm_mode) {
   } else if (arm_mode == INTERVAL_ARM_SYNC) {
     sync_request(COUNTER_SYNC_FULL, 1);
   }
-  interval_armed_without_pps = pll_reading_pps_dead();
+  if (pll_reading_pps_dead()) {
+    interval_armed_without_pps = 1;
+  } else {
+    interval_armed_without_pps = 0;
+  }
   counter_arm(&interval_reading, &counter_configuration);
 }

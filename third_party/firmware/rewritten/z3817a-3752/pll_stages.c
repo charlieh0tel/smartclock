@@ -39,14 +39,11 @@ void gps_reference_update(void) {
     gps_reference_questionable = 0;
   } else {
     valid = gps.references[GPS_RECEIVER_ONCORE].valid;
-    gps_reference_questionable = valid == GPS_REFERENCE_QUESTIONABLE;
+    gps_reference_questionable = valid == GPS_REFERENCE_QUESTIONABLE ? 1 : 0;
   }
-  bool good =
-      (valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
+  if ((valid == GPS_REFERENCE_VALID && gps_pps_dead == 0) ||
       (gps_reference_questionable && (pll.stage == PLL_STAGE_NORMAL_PLL ||
-                                      pll.stage == PLL_STAGE_STARTUP_PLL));
-
-  if (good) {
+                                      pll.stage == PLL_STAGE_STARTUP_PLL))) {
     if (gps_reference_good == 0) {
       gps_reference_good = 1;
       status_happening(STATUS_SATELLITES_SUFFICIENT_SET);
@@ -61,19 +58,21 @@ void gps_reference_update(void) {
  * no frequency correction applied, the TI ti has reached the hold
  * limit, the threshold plus the tolerance a second; else 1 (0x489b4). */
 uint32_t holdover_within_limit(float ti) {
-  if (pll.holdover_duration <=
+  if (pll.holdover_duration >
       (uint32_t)nv_settings.holdover_measurement_threshold) {
-    float limit =
-        float_add(float_multiply(unsigned_to_float(pll.holdover_duration),
-                                 pll.frequency_tolerance),
-                  nv_settings.holdover_limit_threshold);
-
-    if (float_compare(limit, float_absolute_on_stack(ti)) <= 0 &&
-        pll.frequency_adjusted == 0) {
-      return 0;
-    }
+    return 1;
   }
-  return 1;
+  if (float_compare(
+          float_add(float_multiply(unsigned_to_float(pll.holdover_duration),
+                                   pll.frequency_tolerance),
+                    nv_settings.holdover_limit_threshold),
+          float_absolute_on_stack(ti)) > 0) {
+    return 1;
+  }
+  if (pll.frequency_adjusted != 0) {
+    return 1;
+  }
+  return 0;
 }
 
 /* Clears holdover's one TI statistic, the largest magnitude, where the
@@ -97,24 +96,28 @@ float holdover_ti_max(void) { return holdover_ti_largest; }
 uint8_t fine_sync_adjust(float ti) {
   static const float STEP = 1e-07f;
   static const float MOST = 3e-07f;
+  static const float MINUS_STEP = -1e-07f;
+  static const float MINUS_MOST = -3e-07f;
   uint8_t steps;
 
-  if (float_compare(ti, STEP) < 0) {
-    if (float_compare(pll_stages_negate(STEP), ti) < 0) {
-      steps = 0;
-    } else if (float_compare(pll_stages_negate(MOST), ti) < 0) {
-      steps = float_to_unsigned(float_divide(ti, pll_stages_negate(STEP)));
-      sync_request(COUNTER_SYNC_NEGATIVE, steps);
+  if (float_compare(ti, STEP) >= 0) {
+    if (float_compare(ti, MOST) >= 0) {
+      sync_request(COUNTER_SYNC_POSITIVE, 1);
+      steps = PLL_STAGES_SYNC_TOO_FAR;
     } else {
+      steps = float_to_unsigned(float_divide(ti, STEP));
+      sync_request(COUNTER_SYNC_POSITIVE, steps);
+    }
+  } else if (float_compare(MINUS_STEP, ti) >= 0) {
+    if (float_compare(MINUS_MOST, ti) >= 0) {
       sync_request(COUNTER_SYNC_NEGATIVE, 1);
       steps = PLL_STAGES_SYNC_TOO_FAR;
+    } else {
+      steps = float_to_unsigned(float_divide(ti, MINUS_STEP));
+      sync_request(COUNTER_SYNC_NEGATIVE, steps);
     }
-  } else if (float_compare(ti, MOST) < 0) {
-    steps = float_to_unsigned(float_divide(ti, STEP));
-    sync_request(COUNTER_SYNC_POSITIVE, steps);
   } else {
-    sync_request(COUNTER_SYNC_POSITIVE, 1);
-    steps = PLL_STAGES_SYNC_TOO_FAR;
+    steps = 0;
   }
   if (steps != 0) {
     interval_mean_flag = 0;
@@ -126,18 +129,22 @@ uint8_t fine_sync_adjust(float ti) {
  * threshold or a sync is asked for, clearing interval_mean_flag; whether
  * it did (0x4a292). */
 uint8_t sync_perform(float ti) {
-  if (pll.sync_requested == 0 &&
-      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) <=
+  uint8_t synced;
+
+  if (pll.sync_requested != 0 ||
+      float_compare(float_absolute_on_stack(ti), nv_settings.limit_threshold) >
           0) {
-    return 0;
+    sync_request(COUNTER_SYNC_FULL, 1);
+    synced = 1;
+    pll.sync_requested = 0;
+    interval_mean_flag = 0;
+    if (pll_debug_enabled != 0) {
+      task_dmessage("Peforming sync\r\n");
+    }
+  } else {
+    synced = 0;
   }
-  sync_request(COUNTER_SYNC_FULL, 1);
-  pll.sync_requested = 0;
-  interval_mean_flag = 0;
-  if (pll_debug_enabled != 0) {
-    task_dmessage("Peforming sync\r\n");
-  }
-  return 1;
+  return synced;
 }
 
 /* A TI reading in seconds as coarse's and fine's debug messages print
@@ -553,7 +560,7 @@ float efc_for_frequency_change(float delta_f) {
       double_add(double_multiply_pointers(&h, &h),
                  double_multiply_pointer(double_multiply_pointers(&k, &k), &k));
 
-  if (double_compare(0.0, discriminant) < 1) {
+  if (double_compare(0.0, discriminant) <= 0) {
     return double_to_float(efc);
   }
   double s = sqrt(discriminant);
@@ -922,33 +929,31 @@ static log_event_code pll_stages_gps_holdover_event(void) {
 /* The log event for holdover by its first hold cause in the image's
  * order (0x48a5e to 0x48af8). */
 static log_event_code pll_stages_holdover_event(void) {
-  pll_hold_cause causes = pll.hold_causes;
+  log_event_code event;
 
-  if ((causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_MANUAL;
+  if ((pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {
+    event = LOG_HOLDOVER_MANUAL;
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
+    event = pll_stages_gps_holdover_event();
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
+    event = LOG_HOLDOVER_TI_ERROR;
+  } else if ((pll.hold_causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) !=
+             HOLD_CAUSE_NONE) {
+    event = LOG_HOLDOVER_TI_LIMIT;
+  } else if ((pll.hold_causes & HOLD_CAUSE_TEMPORARY_MODE) != HOLD_CAUSE_NONE) {
+    event = LOG_HOLDOVER_TEMPORARY;
+  } else if ((pll.hold_causes & HOLD_CAUSE_HARDWARE_FAILURE) !=
+             HOLD_CAUSE_NONE) {
+    event = LOG_HOLDOVER_HW_ERROR;
+  } else if ((pll.hold_causes & HOLD_CAUSE_1PPS_SELECTION) != HOLD_CAUSE_NONE) {
+    event = LOG_HOLDOVER_SELECTING_PPS;
+  } else if ((pll.hold_causes & HOLD_CAUSE_GPS_COMMAND_MONITOR) !=
+             HOLD_CAUSE_NONE) {
+    event = LOG_HOLDOVER_GPS_ALARM;
+  } else {
+    event = LOG_HOLDOVER_STARTED;
   }
-  if ((causes & HOLD_CAUSE_GPS) != HOLD_CAUSE_NONE) {
-    return pll_stages_gps_holdover_event();
-  }
-  if ((causes & HOLD_CAUSE_TI_ERROR) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TI_ERROR;
-  }
-  if ((causes & HOLD_CAUSE_TI_LIMIT_EXCEEDED) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TI_LIMIT;
-  }
-  if ((causes & HOLD_CAUSE_TEMPORARY_MODE) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_TEMPORARY;
-  }
-  if ((causes & HOLD_CAUSE_HARDWARE_FAILURE) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_HW_ERROR;
-  }
-  if ((causes & HOLD_CAUSE_1PPS_SELECTION) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_SELECTING_PPS;
-  }
-  if ((causes & HOLD_CAUSE_GPS_COMMAND_MONITOR) != HOLD_CAUSE_NONE) {
-    return LOG_HOLDOVER_GPS_ALARM;
-  }
-  return LOG_HOLDOVER_STARTED;
+  return event;
 }
 
 /* Enters holdover: but from recovery, its duration and its start's
@@ -956,16 +961,23 @@ static log_event_code pll_stages_holdover_event(void) {
  * manual hold cause or no automatic recovery asks it; and the interval's
  * mean dropped for any cause but the manual one (0x48a10). */
 void enter_holdover(void) {
-  const bool started = pll.stage != PLL_STAGE_HOLDOVER_RECOVERY;
+  uint8_t started;
 
-  if (started) {
+  if (pll.stage != PLL_STAGE_HOLDOVER_RECOVERY) {
     pll.holdover_duration = 0;
     pll.holdover_start_uptime = get_uptime();
+    started = 1;
+  } else {
+    started = 0;
   }
-  pll.manual = (pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE ||
-               holdover_recovery_auto == 0;
+  if ((pll.hold_causes & HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE ||
+      holdover_recovery_auto == 0) {
+    pll.manual = 1;
+  } else {
+    pll.manual = 0;
+  }
   pll.stage = PLL_STAGE_HOLDOVER;
-  if (started) {
+  if (started != 0) {
     log_event(pll_stages_holdover_event());
   }
   if ((pll.hold_causes & ~HOLD_CAUSE_MANUAL) != HOLD_CAUSE_NONE) {

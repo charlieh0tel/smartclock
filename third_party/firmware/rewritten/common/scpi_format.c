@@ -8,11 +8,13 @@
 
 /* The text scpi_real_to_text gives with every digit (scpi.h's
  * SCPI_REAL_DOUBLE_DIGITS): its length past them, the sign, the point,
- * "E", the exponent's sign and three digits, and its size.  The size is
- * an array's, so #define. */
+ * "E", the exponent's sign and three digits, and the room for a double's
+ * and a float's.  The sizes are arrays', so #define. */
 static const int16_t SCPI_REAL_TEXT_OVERHEAD = 4 + 3;
 
 #define SCPI_REAL_TEXT_SIZE 24
+
+#define SCPI_REAL_FLOAT_TEXT_SIZE 20
 
 /* A double as NR3 text, through scpi_real_to_text. */
 static uint32_t scpi_engine_real_to_text(double value, char* text,
@@ -244,7 +246,7 @@ int32_t scpi_format_double(scpi_port* output, double* value) {
 
 /* A float, to every one of 6 digits. */
 int32_t scpi_format_float(scpi_port* output, float* value) {
-  char text[SCPI_REAL_TEXT_SIZE];
+  char text[SCPI_REAL_FLOAT_TEXT_SIZE];
   double wide = float_to_double(*value);
   int32_t error = scpi_engine_real_to_text(wide, text, SCPI_REAL_FLOAT_DIGITS,
                                            SCPI_REAL_EVERY_DIGIT);
@@ -295,7 +297,7 @@ int32_t scpi_format_double_resolution(scpi_port* output, double* value,
 /* A float to 6 digits and the resolution after it. */
 int32_t scpi_format_float_resolution(scpi_port* output,
                                      scpi_float_resolution* real) {
-  char text[SCPI_REAL_TEXT_SIZE];
+  char text[SCPI_REAL_FLOAT_TEXT_SIZE];
   double wide = float_to_double(real->value);
   int32_t error = scpi_engine_real_to_text(wide, text, SCPI_REAL_FLOAT_DIGITS,
                                            real->resolution);

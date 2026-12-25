@@ -63,8 +63,8 @@ both.
 
 *yes*: it has the entry as 3704 does; *differs*: it has it otherwise, as
 a note below says; *no*: it does not; *n/a*: it has no such command,
-engine message or check.  An entry marked † goes by a manual, 3704's
-being 097-59551-02.  The 58503B's is 097-58503-13 and the Z3801A's
+engine message, check or display.  An entry marked † goes by a manual,
+3704's being 097-59551-02.  The 58503B's is 097-58503-13 and the Z3801A's
 097-z3801-01; no manual we have covers either Z3805A, the Z3815A, the
 Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 
@@ -162,6 +162,10 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [Misspelled and empty debug lines](58503a-3704-defects.md#misspelled-and-empty-debug-lines): "ocurred" | no | yes | yes | no | differs | differs | no |
 | [Misspelled and empty debug lines](58503a-3704-defects.md#misspelled-and-empty-debug-lines): the empty "ROOT: " | yes | yes | yes | yes | yes | yes | yes |
 | [Log entries carry leftover bytes in the EEPROM](58503a-3704-defects.md#log-entries-carry-leftover-bytes-in-the-eeprom) | yes | yes | yes | yes | yes | yes | yes |
+| [Option 001's display](58503a-3704-defects.md#option-001s-display): junk after `*TST?` | yes | n/a | n/a | n/a | n/a | n/a | n/a |
+| [Option 001's display](58503a-3704-defects.md#option-001s-display): holdover's hours † | yes | n/a | n/a | n/a | n/a | n/a | n/a |
+| [Option 001's display](58503a-3704-defects.md#option-001s-display): a restart in holdover † | no | n/a | n/a | n/a | n/a | n/a | n/a |
+| [Option 001's display](58503a-3704-defects.md#option-001s-display): Shift with an alarm | yes | n/a | n/a | n/a | n/a | n/a | n/a |
 | [The Time RAIM commands always fail](quirks.md#the-58503a-3704) | no | no | no | differs | no | no | no |
 | [The logged tolerance value a hundredth low](quirks.md#reads-of-what-nothing-set) | yes | no | no | yes | yes | yes | yes |
 <!-- end of the table -->

@@ -17,6 +17,7 @@ use clap::ValueEnum;
 use smartclock::transport::rfc2217::port_settings;
 use smartclock::types::BaudRate;
 use smartclock::types::Framing;
+use smartclock::types::HoldoverWaitReason;
 use smartclock_sim::net::Protocol;
 use smartclock_sim::net::listen_address;
 use smartclock_sim::net::serve;
@@ -53,6 +54,11 @@ struct Cli {
     /// Report a fault: EFC near full scale, in holdover.
     #[arg(long)]
     faulty: bool,
+    /// Wait to recover from holdover for this reason, for good: `none`,
+    /// `hardware` without `--faulty` and `limit` are the states the
+    /// daemon warns of after ten minutes.
+    #[arg(long, value_enum)]
+    waiting: Option<Waiting>,
     /// Echo what is received, or not.  By default as the model does:
     /// the 58503A and the Z3817A echo, the bench Z3801A does not.
     #[arg(long, value_enum)]
@@ -74,6 +80,31 @@ enum Echo {
     On,
     /// Send back nothing but the replies and prompts.
     Off,
+}
+
+/// The reasons `:SYNChronization:HOLDover:WAITing?` gives
+/// (097-59551-02 5-27).
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum Waiting {
+    /// An internal hardware reason.
+    Hardware,
+    /// No satellites.
+    Gps,
+    /// The 1 PPS further from GPS than the limit.
+    Limit,
+    /// No reason.
+    None,
+}
+
+impl From<Waiting> for HoldoverWaitReason {
+    fn from(waiting: Waiting) -> Self {
+        match waiting {
+            Waiting::Hardware => Self::Hardware,
+            Waiting::Gps => Self::Gps,
+            Waiting::Limit => Self::Limit,
+            Waiting::None => Self::None,
+        }
+    }
 }
 
 /// The receivers the simulator can be.
@@ -155,6 +186,10 @@ fn main() -> std::io::Result<()> {
             Receiver::faulty()
         } else {
             Receiver::default()
+        };
+        let receiver = match cli.waiting {
+            Some(reason) => receiver.waiting_for(reason.into()),
+            None => receiver,
         };
         let mut receiver = match cli.model {
             Model::Hp58503a => receiver,

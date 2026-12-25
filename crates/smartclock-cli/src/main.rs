@@ -69,9 +69,13 @@ use smartclock::types::BaudRate;
 use smartclock::types::ErrorEntry;
 use smartclock::types::Framing;
 use smartclock::types::HardwareCondition;
+use smartclock::types::HoldoverWaitReason;
 use smartclock::types::LastStart;
 use smartclock::types::PowerupCondition;
 use smartclock::types::Seconds;
+use smartclock::types::SmartClockMode;
+use smartclock::warning::Held;
+use smartclock::warning::Warning;
 use smartclock::wire::Reading;
 use smartclock_log::reader::Fact;
 use smartclock_log::reader::Log;
@@ -1211,19 +1215,31 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
     line("dialect", device.dialect().name());
 
     println!("\nLock");
-    show("mode", device.mode().map(|m| m.to_string()));
+    let mode = device.mode();
+    let waiting = device.holdover_waiting();
+    let hardware = device.hardware_condition();
+    let time_interval = device.time_interval();
+    let known_mode = mode.as_ref().ok().copied();
+    let held = Held::read(
+        known_mode,
+        waiting.as_ref().ok().copied(),
+        hardware.as_ref().ok().copied(),
+    );
+    let offset = time_interval.as_ref().ok().copied().flatten();
+    show("mode", mode.map(|m| m.to_string()));
     show(
         "waiting to recover",
-        device.holdover_waiting().map(|w| w.to_string()),
+        waiting.map(|reason| waiting_text(known_mode, reason)),
     );
     show("TFOM", device.tfom().map(|v| v.to_string()));
     show("FFOM", device.ffom().map(|v| v.to_string()));
     show(
         "1 PPS TI",
-        device
-            .time_interval()
-            .map(|v| absent_or(v, |v| v.to_string())),
+        time_interval.map(|v| absent_or(v, |v| v.to_string())),
     );
+    if let Held::Yes(kind) = held {
+        show_warning(&Warning::new(kind, &id.to_string(), offset, None));
+    }
 
     println!("\nOscillator");
     match device.efc() {
@@ -1258,7 +1274,7 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
         "EFC raw",
         device.efc_dac().map(|v| absent_or(v, |v| v.to_string())),
     );
-    match device.hardware_condition() {
+    match hardware {
         Ok(condition) => show_hardware(condition, &id.model),
         Err(e) => line("hardware", &format!("unavailable: {e}")),
     }
@@ -1504,6 +1520,34 @@ fn show(label: &str, value: smartclock::error::Result<String>) {
         Ok(text) => line(label, &text),
         Err(e) => line(label, &format!("unavailable: {e}")),
     }
+}
+
+/// Why the receiver has not left holdover.  Waiting to recover for no
+/// reason, it is not "not waiting", as its answer means in any other
+/// mode.
+fn waiting_text(mode: Option<SmartClockMode>, reason: HoldoverWaitReason) -> String {
+    match (mode, reason) {
+        (Some(SmartClockMode::Waiting), HoldoverWaitReason::None) => {
+            "the receiver gives no reason".to_owned()
+        }
+        _ => reason.to_string(),
+    }
+}
+
+/// Print a warning and what to do about it: a daemon's, which has timed
+/// it, or this one look's, which cannot tell a hold that lasts from one
+/// a setting makes for a minute or two.
+fn show_warning(warning: &Warning) {
+    line("warning", &warning.words);
+    match warning.since {
+        Some(since) => line("", &format!("since {since}")),
+        None => line(
+            "",
+            "seen at this one moment only; a setting just sent holds it so for a minute or \
+             two, so look again in ten minutes",
+        ),
+    }
+    line("", &warning.advice);
 }
 
 /// Render an optional reading, saying so when the receiver declined it.
@@ -1771,7 +1815,8 @@ fn render(
     show_opt("mode", r.mode.as_ref().map(ToString::to_string));
     show_opt(
         "waiting to recover",
-        r.holdover_waiting.as_ref().map(ToString::to_string),
+        r.holdover_waiting
+            .map(|reason| waiting_text(r.mode, reason)),
     );
     show_opt("TFOM", r.tfom.map(|v| v.to_string()));
     show_opt("FFOM", r.ffom.map(|v| v.to_string()));
@@ -1779,6 +1824,9 @@ fn render(
         "1 PPS TI",
         r.time_interval_ns.map(|v| format!("{v:+.1} ns")),
     );
+    for warning in &r.warnings {
+        show_warning(warning);
+    }
 
     println!("\nOscillator");
     show_opt("EFC", r.efc.map(|v| v.to_string()));

@@ -421,6 +421,32 @@ restart itself writes; warm restarts are faults, so this is rare.  Link
 cost: one count a minute, and two reads more when it changed; a first
 copy of 32 entries is 32 single-entry reads spread over two looks.
 
+### A held receiver is warned of by its own contradiction
+
+A restart at a bad moment can leave the loop held for good
+(`docs/firmware/58503a-3704-defects.md`).  `smartclock::warning` tells
+it by answers of the fast tier: the mode `WAIT` with a wait reason that
+contradicts it, `NONE`, or `HARD` with the hardware register 0; or
+`LIM`, which nothing corrects for hours.  No query is added and the rule
+consults no table of firmware, so a misreading of the firmware can spoil
+only the advice.  Ten minutes, unchanged, by the host's monotonic clock, in the task that polls: the
+receiver's own holdover time starts again at a restart, and a setting's
+normal hold ends within two minutes.  A poll that fails changes nothing;
+a new attachment starts afresh, since what the unit did meanwhile is not
+known.  It is red, by the owner's choice, and names the commands that
+end the hold but never sends one: a power cycle costs the aging history,
+and which setting was cut short only the operator knows.  The commands
+come from the command table, whose trees a test holds each against.
+
+The reading carries `warnings`, a list of kind, words, advice and since
+when, absent when empty, the kind text rather than an enum so that an
+older client reads a newer daemon's.  The views show it and reason about
+nothing.  There is no schema change: the snapshot rows hold the
+evidence.  All of it rests on emulator runs
+(`crates/smartclock-emu/tests/held_for_good.rs`) until a real unit is
+seen so; the owner's logs of six receivers hold no such hold.
+`docs/views.md`, "Held for good".
+
 ### Disconnection is a first-class state
 
 The daemon reconnects rather than exiting, and an outage is a gap, not

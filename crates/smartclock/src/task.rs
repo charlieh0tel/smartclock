@@ -46,6 +46,11 @@ use crate::snapshot::Tier;
 use crate::transport::Transport;
 use crate::types::ErrorEntry;
 use crate::types::LastStart;
+use crate::warning::Change;
+use crate::warning::HELD_FOR;
+use crate::warning::Held;
+use crate::warning::Warning;
+use crate::warning::Watch;
 
 /// How often each tier runs.
 #[derive(Debug, Clone)]
@@ -608,6 +613,10 @@ pub struct DeviceTask<T: Transport> {
     /// it.  Per task, so a new attachment, perhaps another unit, starts
     /// from not knowing.
     time_scale: Option<String>,
+    /// The hold being timed.  Per task too: what the receiver did while
+    /// the link was down is not known, so a new attachment times it
+    /// afresh.
+    watch: Watch,
 }
 
 /// Start a task on its own thread and return a handle to it.
@@ -661,7 +670,15 @@ impl<T: Transport> DeviceTask<T> {
             failures: 0,
             resync: false,
             time_scale: None,
+            watch: Watch::new(HELD_FOR),
         }
+    }
+
+    /// Warn of a hold once it has lasted `held_for` rather than
+    /// [`HELD_FOR`], for a test that cannot wait that long.
+    pub fn warning_after(mut self, held_for: Duration) -> Self {
+        self.watch = Watch::new(held_for);
+        self
     }
 
     /// Publish a snapshot as read from this task's receiver.
@@ -680,7 +697,36 @@ impl<T: Transport> DeviceTask<T> {
         snapshot.attachment = self.attachment;
         snapshot.time_scale.clone_from(&self.time_scale);
         snapshot.last_start = self.shared.last_start();
+        snapshot.warnings = self
+            .watch
+            .warned()
+            .map(|(kind, since)| {
+                let identity = self.device.identity().to_string();
+                Warning::new(kind, &identity, snapshot.time_interval, Some(since))
+            })
+            .into_iter()
+            .collect();
         snapshot
+    }
+
+    /// Time the receiver's hold by what the fast tier has just read,
+    /// and say when a warning of it starts and ends.
+    fn watch(&mut self, snapshot: &Snapshot) {
+        let held = Held::read(snapshot.mode, snapshot.holdover_waiting, snapshot.hardware);
+        match self.watch.observe(held, Instant::now(), snapshot.at) {
+            Some(Change::Started(kind, since)) => {
+                let identity = self.device.identity().to_string();
+                let warning = Warning::new(kind, &identity, snapshot.time_interval, Some(since));
+                eprintln!(
+                    "smartclock: warning {}: {}, since {since}.  {}",
+                    warning.kind, warning.words, warning.advice
+                );
+            }
+            Some(Change::Ended(kind)) => {
+                eprintln!("smartclock: warning {} over", kind.name());
+            }
+            None => {}
+        }
     }
 
     /// Take the request channel back, so the next task can serve it.
@@ -694,6 +740,17 @@ impl<T: Transport> DeviceTask<T> {
 
     /// Poll and serve requests until the handles go or the link dies.
     pub fn run(&mut self) -> Stopped {
+        let stopped = self.poll_and_serve();
+        if let Some((kind, _)) = self.watch.warned() {
+            eprintln!(
+                "smartclock: warning {} no longer watched; the link is closed",
+                kind.name()
+            );
+        }
+        stopped
+    }
+
+    fn poll_and_serve(&mut self) -> Stopped {
         loop {
             // Serve what is waiting before running a due tier, but
             // only a bounded batch of it.  Polls used to take absolute
@@ -861,7 +918,12 @@ impl<T: Transport> DeviceTask<T> {
         }
 
         match outcome {
-            Ok(()) => self.failures = 0,
+            Ok(()) => {
+                self.failures = 0;
+                if tier == Tier::Fast {
+                    self.watch(&snapshot);
+                }
+            }
             // Nothing more is published under the old unit's name: the
             // snapshot in hand is the old receiver's, and the reopen
             // starts the new one from nothing.

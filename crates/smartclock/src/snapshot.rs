@@ -34,6 +34,7 @@ use crate::types::Seconds;
 use crate::types::SmartClockMode;
 use crate::types::Tfom;
 use crate::types::TimeOfDay;
+use crate::warning::Warning;
 
 /// How often a group of fields is refreshed.
 ///
@@ -200,6 +201,10 @@ pub struct Snapshot {
     /// journal last found.
     #[serde(default)]
     pub last_start: Option<LastStart>,
+    /// What the task polling the receiver warns of, as it stamps each
+    /// snapshot; not polled.
+    #[serde(default)]
+    pub warnings: Vec<Warning>,
 }
 
 /// How one tier is faring.
@@ -377,6 +382,7 @@ impl Snapshot {
             date: None,
             log_count: None,
             last_start: None,
+            warnings: Vec::new(),
         }
     }
 

@@ -321,8 +321,16 @@ function showMode(mode, tone) {
 // What is wrong, a line each under the mode word, which says the mode's
 // own; the panel edged in the worst one's color, the mode's included.
 function showProblems(problems) {
-  showHtml($("kiosk-problems"), problems.filter((p) => !p.mode)
-    .map((p) => `<div class="problem ${p.tone}">${esc(p.words)}</div>`).join(""));
+  // What to do about a warning comes after the reds and before the
+  // ambers, so it goes before a red does for want of room.
+  const line = (p) =>
+    `<div class="problem ${p.tone}"${p.advice ? " data-wraps" : ""}>${esc(p.words)}</div>`;
+  const said = problems.filter((p) => !p.mode);
+  showHtml($("kiosk-problems"), [
+    ...said.filter((p) => p.tone === "bad").map(line),
+    ...said.filter((p) => p.advice).map((p) => `<div class="advice">${esc(p.advice)}</div>`),
+    ...said.filter((p) => p.tone !== "bad").map(line),
+  ].join(""));
   edge($("kiosk-mode"), worstTone(problems.map((p) => p.tone)));
 }
 

@@ -404,6 +404,25 @@ impl Receiver {
         .settle()
     }
 
+    /// This receiver waiting to recover from holdover for `reason`; for
+    /// the limit, with its 1 PPS past it.
+    pub fn waiting_for(self, reason: HoldoverWaitReason) -> Self {
+        /// As far off as a restart without the GPS 1 PPS left a 58503A
+        /// 3704 in the emulator, seconds.
+        const PAST_LIMIT: f64 = 62e-3;
+        let time_interval = match reason {
+            HoldoverWaitReason::Limit => PAST_LIMIT,
+            _ => self.time_interval,
+        };
+        Self {
+            mode: SmartClockMode::Waiting,
+            waiting: reason,
+            time_interval,
+            ..self
+        }
+        .settle()
+    }
+
     /// A 58503A whose NV register a firmware of another revision has
     /// just refused: every setting at the 3704's default, surveying.
     pub fn wiped() -> Self {

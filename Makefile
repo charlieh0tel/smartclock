@@ -591,7 +591,7 @@ emulator-unicorn: emulator-tools
 # checked profile, as it runs the rest.
 emulator-slow:
 	$(EMULATOR_CLI)
-	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test gps_changes --test faults --test position_noise --test passthrough --test restore_settings -- --ignored
+	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --test temporary_holdover --test held_for_good --test gps_changes --test faults --test position_noise --test passthrough --test restore_settings -- --ignored
 	$(call EMULATOR,test) --profile $(EMULATOR_PROFILE) --lib -- --ignored --nocapture mc683xx::fast_forward_tests mc683xx::snapshot_tests
 
 # The emulator's library, the board's side, compiled for the browser's

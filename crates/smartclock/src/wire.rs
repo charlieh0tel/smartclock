@@ -35,6 +35,7 @@ use crate::types::ReferenceStatus;
 use crate::types::SmartClockMode;
 use crate::types::Tfom;
 use crate::types::TimeOfDay;
+use crate::warning::Warning;
 
 /// One reading of a receiver, as clients see it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -178,6 +179,10 @@ pub struct Reading {
     /// The scraped status screen, the only source of per-satellite
     /// elevation, azimuth and signal strength.
     pub screen: Option<Screen>,
+    /// What the daemon warns of; absent when there is nothing, and from
+    /// a daemon that predates it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<Warning>,
 
     /// How old each group of fields is, and what went wrong with it.
     ///
@@ -245,6 +250,7 @@ impl From<&Snapshot> for Reading {
             tracking: s.tracking,
             visible: s.visible,
             screen: s.screen.clone(),
+            warnings: s.warnings.clone(),
             polled: s.polled.clone(),
         }
     }
@@ -320,6 +326,23 @@ mod tests {
         let r = Reading::from(&snapshot);
         assert_eq!(r.position_hold, None);
         assert_eq!(r.oven_warm, None);
+    }
+
+    #[test]
+    fn a_warning_newer_than_the_client_is_read_and_none_is_left_out() {
+        let healthy = serde_json::to_value(reading(LOCKED_VALID, 0, None)).expect("serialized");
+        assert_eq!(healthy.get("warnings"), None);
+        let r: Reading = serde_json::from_value(healthy.clone()).expect("parsed");
+        assert_eq!(r.warnings, []);
+
+        let mut value = healthy;
+        value.as_object_mut().expect("an object").insert(
+            "warnings".to_owned(),
+            serde_json::json!([{ "kind": "not_known_here", "words": "w", "advice": "a" }]),
+        );
+        let r: Reading = serde_json::from_value(value).expect("parsed");
+        assert_eq!(r.warnings[0].kind, "not_known_here");
+        assert_eq!(r.warnings[0].since, None);
     }
 
     #[test]

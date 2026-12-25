@@ -1712,6 +1712,19 @@ const PROBLEMS = [
   { name: "a lost link", snapshot: { freshness: "Disconnected" }, tone: "bad", lines: [] },
 ];
 
+// Each hold the daemon warns of, in its words, as `warnings` holds it.
+const WARNINGS = [
+  { kind: "held_no_reason", words: "held in holdover, but the receiver gives no reason",
+    advice: "Send the last antenna delay again (:GPS:REFerence:ADELay <seconds>), or power-cycle it.  An EFC mode somebody set holds it too, until :DIAGnostic:ROSCillator:EFControl:MODE NORM, or once restarted until a power cycle.",
+    since: "2026-09-27T21:01:43Z" },
+  { kind: "held_hardware", words: "held in holdover for a hardware reason the receiver does not name",
+    advice: "Send the last survey or position setting again (a survey is :GPS:POSition:SURVey:STATe ONCE), or power-cycle it.  If it comes back, check the GPS 1 PPS.",
+    since: "2026-09-27T21:01:43Z" },
+  { kind: "held_offset", words: "the 1 PPS output is 62.0 ms from GPS and is not being corrected",
+    advice: "Send :SYNChronization:HOLDover:RECovery:LIMit:IGNore to let it recover; if it falls back, send it again, then :SYNChronization:IMMediate while it recovers.  Or wait 7 hours of holdover, unless set otherwise.",
+    since: "2026-09-27T21:01:43Z" },
+];
+
 // Snapshots with nothing wrong in them, though a field is missing or
 // says nothing.
 const UNKNOWN = { position_hold: null, oven_warm: null, date_time_valid: null };
@@ -1732,6 +1745,36 @@ const NOT_PROBLEMS = [
 
 // The panel each page edges.
 const EDGED = { "/status": "status", "/kiosk": "kiosk-mode" };
+
+for (const path of Object.keys(EDGED)) {
+  test(`${path} shows what the daemon warns of in red, and what to do`, async ({ page }) => {
+    const fake = await healthy(page, path);
+    const id = EDGED[path];
+    const problem = path === "/kiosk" ? "#kiosk-problems .problem.bad" : "#status .pill.down";
+    const advice = path === "/kiosk" ? "#kiosk-problems .advice" : "#status .advice";
+    for (const w of WARNINGS) {
+      fake.unit(A).snapshot = { mode: "Waiting", warnings: [w] };
+      await expect(page.locator(problem), w.kind).toHaveText(w.words);
+      expect((await edgeOf(page, id)).tone, w.kind).toBe("bad");
+      const said = await page.locator(advice).textContent();
+      expect(said, w.kind).toContain(w.advice);
+      expect(said, w.kind).toContain("Since ");
+      // Whole: neither cut nor wider than the page.
+      const cut = await page.locator(`${problem}, ${advice}`).evaluateAll((all) => all.some((e) => {
+        const box = e.getBoundingClientRect();
+        const panel = e.parentElement.getBoundingClientRect();
+        return e.scrollWidth > e.clientWidth + 1 || box.right > panel.right + 1 || box.bottom > panel.bottom + 1;
+      }));
+      expect(cut, w.kind).toBe(false);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w.kind).toBe(true);
+    }
+    // The same state before the daemon has timed it, or from one older
+    // than the field, is what it was: amber, and no more.
+    fake.unit(A).snapshot = { mode: "Waiting", warnings: undefined };
+    await expect.poll(async () => (await edgeOf(page, id)).tone).toBe("warn");
+    await expect(page.locator(advice)).toHaveCount(0);
+  });
+}
 
 // A panel's edge: its tone, by its class; whether its border is that
 // tone's color, or the plain panel's with none; its border's width and
@@ -1847,9 +1890,10 @@ test("a kiosk with every problem at once still fits its screen", async ({ page }
   fake.unit(A).snapshot = {
     freshness: "Stale", hardware_faults: ["oven"], alarming: true, time_reset: true, tfom: 9, ffom: 3, tracking: 0,
     last_start: "Cold", date_time_valid: false, oven_warm: false, position_hold: false,
+    warnings: WARNINGS.slice(0, 1),
   };
   await open(page, fake, "/kiosk");
-  await expect.poll(async () => (await lines(page)).length).toBe(9);
+  await expect.poll(async () => (await lines(page)).length).toBe(10);
   const fits = await page.evaluate(() => {
     const column = $("kiosk-state");
     return Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) <= innerHeight &&

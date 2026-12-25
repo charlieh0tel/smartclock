@@ -3562,6 +3562,9 @@ but in `make emulator-slow`:
 
     make emulator-slow EMULATOR_PROFILE=checked
 
+`tests/held_for_good.rs`, there too, runs the states the daemon warns of
+(`views.md`, "Held for good"), and the restarts it must not.
+
 ## What is modeled
 
 Each model's evidence is the file it cites: the MC68331 User's Manual

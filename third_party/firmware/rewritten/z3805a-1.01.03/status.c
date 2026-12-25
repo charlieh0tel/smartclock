@@ -261,25 +261,29 @@ void status_summary_update(void) {
   static const uint8_t SUMMARY_GPS = 0x08;
   static const uint8_t SUMMARY_INTERNAL_REFERENCE = 0x10;
   static const uint8_t SUMMARY_HOLDOVER_EXCEEDED = 0x20;
+  uint8_t summary = 0;
   uint16_t hardware = status_hardware_condition();
 
-  status_summary = (hardware & HARDWARE_SELFTEST) != 0 ? SUMMARY_SELFTEST : 0;
+  if ((hardware & HARDWARE_SELFTEST) != 0) {
+    summary |= SUMMARY_SELFTEST;
+  }
   if ((hardware & HARDWARE_SUPPLIES) != 0) {
-    status_summary |= SUMMARY_SUPPLIES;
+    summary |= SUMMARY_SUPPLIES;
   }
   if ((hardware & HARDWARE_EFC_AT_LIMIT) != 0) {
-    status_summary |= SUMMARY_EFC_AT_LIMIT;
+    summary |= SUMMARY_EFC_AT_LIMIT;
   }
   if ((hardware & HARDWARE_GPS) != 0) {
-    status_summary |= SUMMARY_GPS;
+    summary |= SUMMARY_GPS;
   }
   if ((hardware & HARDWARE_INTERNAL_REFERENCE) != 0) {
-    status_summary |= SUMMARY_INTERNAL_REFERENCE;
+    summary |= SUMMARY_INTERNAL_REFERENCE;
   }
   if (holdover_duration_exceeded != 0) {
-    status_summary |= SUMMARY_HOLDOVER_EXCEEDED;
+    summary |= SUMMARY_HOLDOVER_EXCEEDED;
   }
-  led_alarm = status_summary != 0;
+  status_summary = summary;
+  led_alarm = summary != 0;
 }
 
 /* status_report for a source that reports, a SCPI command or startup;

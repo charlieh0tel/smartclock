@@ -547,24 +547,56 @@ fn matches(form: Form, saved: &str, now: Option<&str>) -> bool {
     }
 }
 
-/// The commands that make the receiver's `now` the `saved` value, each
-/// a spec and its argument.
+/// A command to send.
+#[derive(Debug)]
+struct Send {
+    /// Its entry in the command table.
+    spec: &'static Spec,
+    /// Its argument, empty where the entry spells the whole command.
+    argument: String,
+}
+
+impl Send {
+    /// The command as it is sent.
+    fn text(&self) -> String {
+        format!("{} {}", self.spec.scpi, self.argument)
+            .trim_end()
+            .to_owned()
+    }
+}
+
+/// The commands that set one setting on the receiver's model.
+#[derive(Debug, Clone, Copy)]
+struct Setters {
+    /// Its own set command.
+    set: &'static Spec,
+    /// The command that includes satellites, for [`Form::Ignored`].
+    include: Option<&'static Spec>,
+}
+
+/// The commands that make the receiver's `now` the `saved` value.
 fn commands(
     form: Form,
-    set: &'static Spec,
-    include: Option<&'static Spec>,
+    setters: Setters,
     saved: &str,
     now: Option<&str>,
-) -> std::result::Result<Vec<(&'static Spec, String)>, String> {
+) -> std::result::Result<Vec<Send>, String> {
+    let Setters { set, include } = setters;
     Ok(match form {
-        Form::AsAnswered | Form::Held => vec![(set, saved.to_owned())],
+        Form::AsAnswered | Form::Held => vec![Send {
+            spec: set,
+            argument: saved.to_owned(),
+        }],
         Form::OnOff => {
             let word = match parse::int(saved) {
                 Ok(0) => "OFF",
                 Ok(1) => "ON",
                 _ => return Err(format!("{saved} is not 0 or 1")),
             };
-            vec![(set, word.to_owned())]
+            vec![Send {
+                spec: set,
+                argument: word.to_owned(),
+            }]
         }
         Form::Ignored => {
             let wanted = prns(saved)?;
@@ -575,7 +607,10 @@ fn commands(
             [(include, to_include), (set, to_ignore)]
                 .into_iter()
                 .filter(|(_, list)| !list.is_empty())
-                .map(|(spec, list)| (spec, prn_argument(&list)))
+                .map(|(spec, list)| Send {
+                    spec,
+                    argument: prn_argument(&list),
+                })
                 .collect()
         }
     })
@@ -607,7 +642,6 @@ fn restore_one(
     tally: &mut Tally,
 ) {
     let key = setting.key;
-    let include = spec_for(dialect, model, CommandId::SatIncludeSet);
     let specs = (
         spec_for(dialect, model, setting.query),
         spec_for(dialect, model, setting.set),
@@ -634,7 +668,11 @@ fn restore_one(
         tally.unchanged += 1;
         return;
     }
-    let sends = match commands(setting.form, set, include, saved, now.as_deref()) {
+    let setters = Setters {
+        set,
+        include: spec_for(dialect, model, CommandId::SatIncludeSet),
+    };
+    let sends = match commands(setting.form, setters, saved, now.as_deref()) {
         Ok(sends) => sends,
         Err(why) => {
             report("failed", key, &format!("{why}; nothing sent"));
@@ -642,9 +680,8 @@ fn restore_one(
             return;
         }
     };
-    for (spec, argument) in &sends {
-        let command = format!("{} {argument}", spec.scpi);
-        if let Err(refused) = check_argument(&command, spec) {
+    for send in &sends {
+        if let Err(refused) = check_argument(&send.text(), send.spec) {
             report("failed", key, &format!("{refused}; nothing sent"));
             tally.failed += 1;
             return;
@@ -655,18 +692,14 @@ fn restore_one(
         report("note", key, &format!("sending it {effect}"));
     }
     if dry_run {
-        for (spec, argument) in &sends {
-            report(
-                "would",
-                key,
-                &format!("{} {argument}  (now {was})", spec.scpi),
-            );
+        for send in &sends {
+            report("would", key, &format!("{}  (now {was})", send.text()));
         }
         tally.would += 1;
         return;
     }
-    for (spec, argument) in &sends {
-        let command = format!("{} {argument}", spec.scpi);
+    for send in &sends {
+        let command = send.text();
         if let Err(e) = link.ask(&command) {
             report("failed", key, &format!("{command}: {}", error_text(&e)));
             tally.failed += 1;
@@ -799,6 +832,8 @@ mod tests {
     use super::Form;
     use super::SERIAL_PORT;
     use super::SETTINGS;
+    use super::Send;
+    use super::Setters;
     use super::commands;
     use super::matches;
     use super::same;
@@ -918,9 +953,10 @@ mod tests {
         let set = Dialect::Hp58503
             .spec(CommandId::SurveyPowerupSet)
             .expect("set");
+        let setters = Setters { set, include: None };
         let sent = |saved| {
-            commands(Form::OnOff, set, None, saved, Some("1"))
-                .map(|c| c.into_iter().map(|(_, a)| a).collect::<Vec<_>>())
+            commands(Form::OnOff, setters, saved, Some("1"))
+                .map(|c| c.into_iter().map(|s| s.argument).collect::<Vec<_>>())
         };
         assert_eq!(sent("0"), Ok(vec!["OFF".to_owned()]));
         assert_eq!(sent("1"), Ok(vec!["ON".to_owned()]));
@@ -935,11 +971,14 @@ mod tests {
         let set = Dialect::Hp58503
             .spec(CommandId::SatIgnoreSet)
             .expect("ignore");
-        let include = Dialect::Hp58503.spec(CommandId::SatIncludeSet);
-        let sent = commands(Form::Ignored, set, include, "+3,+7", Some("+7,+9"))
+        let setters = Setters {
+            set,
+            include: Dialect::Hp58503.spec(CommandId::SatIncludeSet),
+        };
+        let sent = commands(Form::Ignored, setters, "+3,+7", Some("+7,+9"))
             .expect("commands")
-            .into_iter()
-            .map(|(spec, argument)| format!("{} {argument}", spec.scpi))
+            .iter()
+            .map(Send::text)
             .collect::<Vec<_>>();
         assert_eq!(
             sent,
@@ -952,7 +991,7 @@ mod tests {
         assert!(matches(Form::Ignored, "+7,+3", Some("+3,+7")));
         assert!(!matches(Form::Ignored, "+3", Some("+0")));
         assert!(
-            commands(Form::Ignored, set, include, "+0", Some("+0"))
+            commands(Form::Ignored, setters, "+0", Some("+0"))
                 .expect("none")
                 .is_empty()
         );

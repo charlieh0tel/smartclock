@@ -11,9 +11,11 @@
 /* An error code's class, by the greatest code of each, which
  * error_queue_push reports through the negative conditions -1 to -4
  * (error_queue_push+0x68 to error_queue_push+0xa0); a positive code is a
- * device's.  The command errors' bounds are here, the other classes' in
- * status_model_error_class. */
+ * device's.  The command and execution errors' are here, the other classes'
+ * in status_model_error_class. */
 static const int16_t STATUS_COMMAND_ERROR_GREATEST = -100;
+
+static const int16_t STATUS_EXECUTION_ERROR_GREATEST = -200;
 
 /* The error the error queue's last free entry takes, "Queue overflow" in
  * scpi_error_messages (error_queue_push, error_queue_push+0x3c). */
@@ -87,7 +89,7 @@ static void status_model_propagate(status_model* status, status_register* reg) {
  * event word and propagates. */
 static void status_model_event_set(status_model* status, status_register* reg,
                                    uint32_t bits) {
-  reg->event |= bits;
+  reg->event |= (uint16_t)bits;
   status_model_propagate(status, reg);
 }
 
@@ -124,11 +126,13 @@ static uint32_t status_model_clear_events(status_model* status) {
  * tested in. */
 static void status_model_condition_bit_get(status_model* status,
                                            int32_t condition, uint32_t* bit) {
-  status_condition* entry = &status->conditions[condition];
-  int32_t word = (int16_t)status->registers[entry->register_index]->condition;
+  const status_condition* conditions = status->conditions;
+  const status_register* reg =
+      status->registers[conditions[condition].register_index];
 
-  *bit = (cpu_long_bit(entry->bit) & word) != 0;
-  if (entry->kind == STATUS_KIND_CLEAR) {
+  *bit =
+      (cpu_long_bit(conditions[condition].bit) & (int16_t)reg->condition) != 0;
+  if (conditions[condition].kind == STATUS_KIND_CLEAR) {
     *bit = *bit == 0;
   }
 }
@@ -139,13 +143,12 @@ static void status_model_condition_bit_get(status_model* status,
 static void status_model_register_set_enable(status_model* status,
                                              int32_t index, int32_t enable) {
   static const uint8_t STATUS_BYTE_BITS = 0xff;
-  const int16_t set = enable;
+  int16_t set = enable;
   status_register* reg = status->registers[index];
 
   if (reg->parent_bit == 0) {
-    status->output->methods->sre_set(
-        status->output,
-        set & (STATUS_BYTE_BITS & ~STATUS_BYTE_REQUEST_SERVICE));
+    set &= STATUS_BYTE_BITS & ~STATUS_BYTE_REQUEST_SERVICE;
+    status->output->methods->sre_set(status->output, set);
     return;
   }
   reg->enable = set;
@@ -179,7 +182,6 @@ static int32_t status_model_error_class(int16_t code) {
    * error_queue_push+0xa0). */
   static const int16_t ERROR_QUERY_GREATEST = -400;
   static const int16_t ERROR_DEVICE_GREATEST = -300;
-  static const int16_t ERROR_EXECUTION_GREATEST = -200;
 
   if (code <= ERROR_QUERY_GREATEST) {
     return STATUS_ESR_QUERY_ERROR;
@@ -187,7 +189,7 @@ static int32_t status_model_error_class(int16_t code) {
   if (code <= ERROR_DEVICE_GREATEST || code > 0) {
     return STATUS_ESR_DEVICE_ERROR;
   }
-  if (code <= ERROR_EXECUTION_GREATEST) {
+  if (code <= STATUS_EXECUTION_ERROR_GREATEST) {
     return STATUS_ESR_EXECUTION_ERROR;
   }
   if (code <= STATUS_COMMAND_ERROR_GREATEST) {
@@ -309,11 +311,14 @@ static char* status_model_error_message(int32_t code) {
       {END, 0},
   };
 
-  for (const scpi_error_message* entry = MESSAGES; entry->code != END;
-       entry++) {
-    if (entry->code == (int16_t)code) {
+  const scpi_error_message* entry = MESSAGES;
+  int16_t listed;
+
+  while ((listed = entry->code) != END) {
+    if (listed == (int16_t)code) {
       return entry->text;
     }
+    entry++;
   }
   return 0;
 }
@@ -336,13 +341,13 @@ static void status_model_register_setup(status_model* status, int32_t index,
   reg->positive_transition = positive;
   reg->negative_transition = negative;
   reg->parent_bit = parent_bit;
-  if (reg->parent_bit == 0) {
+  if ((int16_t)parent_bit != 0) {
+    reg->parent = status->registers[parent_index];
+  } else {
     output->methods->sre_set(output, 0);
     output->methods->status_clear_bits(output,
                                        (uint8_t)~STATUS_BYTE_REQUEST_SERVICE);
     status->output = output;
-  } else {
-    reg->parent = status->registers[parent_index];
   }
 }
 
@@ -351,16 +356,16 @@ static void status_model_register_setup(status_model* status, int32_t index,
  * image's negative conditions. */
 static uint32_t status_model_command_error(const status_condition* negatives,
                                            int32_t condition) {
-  static const int16_t ERROR_COMMAND_LEAST = -199;
+  if (condition < 0) {
+    const status_condition* entry = negatives - condition;
 
-  if (condition >= 0) {
-    return 0;
+    if (entry->kind == STATUS_KIND_ERROR &&
+        entry->register_index <= STATUS_COMMAND_ERROR_GREATEST &&
+        entry->register_index > STATUS_EXECUTION_ERROR_GREATEST) {
+      return 1;
+    }
   }
-  const status_condition* entry = &negatives[-condition];
-
-  return entry->kind == STATUS_KIND_ERROR &&
-         entry->register_index >= ERROR_COMMAND_LEAST &&
-         entry->register_index <= STATUS_COMMAND_ERROR_GREATEST;
+  return 0;
 }
 
 /* The registers status_create makes (structures.md, "The status

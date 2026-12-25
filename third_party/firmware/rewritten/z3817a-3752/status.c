@@ -14,10 +14,11 @@ static const uint8_t STATUS_FIRST_FILTERED = 2;
 /* Sets a register's enable from nv_settings, reporting -300 to a source
  * that may not (0x4861e). */
 void status_enable_restore(int32_t index, int32_t source) {
-  int8_t reg = index;
+  const uint8_t set =
+      status_preset_register(STATUS_MASK_ENABLE, source, (int8_t)index,
+                             nv_settings.status_enable[(int8_t)index]);
 
-  if (status_preset_register(STATUS_MASK_ENABLE, source, reg,
-                             nv_settings.status_enable[reg]) == 0) {
+  if (set == 0) {
     status_report_from(STATUS_DEVICE_SPECIFIC_ERROR, source);
   }
 }
@@ -25,22 +26,22 @@ void status_enable_restore(int32_t index, int32_t source) {
 /* Sets a filtered register's positive transition filter from
  * nv_settings, by its index less 2 (0x4865e). */
 void status_ptr_restore(int32_t index, int32_t source) {
-  int8_t filter = index;
+  const uint8_t set = status_preset_register(
+      STATUS_MASK_POSITIVE_TRANSITION, source, (int8_t)index,
+      nv_settings.status_positive_transition[(int8_t)index]);
 
-  if (status_preset_register(STATUS_MASK_POSITIVE_TRANSITION, source, filter,
-                             nv_settings.status_positive_transition[filter]) ==
-      0) {
+  if (set == 0) {
     status_report_from(STATUS_DEVICE_SPECIFIC_ERROR, source);
   }
 }
 
 /* The same for its negative transition filter (0x486a0). */
 void status_ntr_restore(int32_t index, int32_t source) {
-  int8_t filter = index;
+  const uint8_t set = status_preset_register(
+      STATUS_MASK_NEGATIVE_TRANSITION, source, (int8_t)index,
+      nv_settings.status_negative_transition[(int8_t)index]);
 
-  if (status_preset_register(STATUS_MASK_NEGATIVE_TRANSITION, source, filter,
-                             nv_settings.status_negative_transition[filter]) ==
-      0) {
+  if (set == 0) {
     status_report_from(STATUS_DEVICE_SPECIFIC_ERROR, source);
   }
 }
@@ -60,41 +61,40 @@ void questionable_user_done(void) {
  * of the empty conditions 0x36 and 0x37 besides (0x3fff6).
  * STATUS_INPUT_OVERRUN, which :DIAG:STAT:HAPP 0 raises, does nothing. */
 void status_happening(status_condition_code condition) {
-  if (status_ready == 0) {
+  if (status_ready != 0) {
+    if (condition != STATUS_INPUT_OVERRUN) {
+      status_clear_bit(status_object, condition);
+      switch (condition) {
+        case STATUS_LOCKED_SET:
+          status_clear_bit(status_object, STATUS_HOLDING_CLEARED);
+          status_clear_bit(status_object, STATUS_WAITING_CLEARED);
+          status_clear_bit(status_object, STATUS_RECOVERING_CLEARED);
+          status_clear_bit(status_object, STATUS_CONDITION_37);
+          break;
+        case STATUS_HOLDING_SET:
+          status_clear_bit(status_object, STATUS_LOCKED_CLEARED);
+          status_clear_bit(status_object, STATUS_WAITING_CLEARED);
+          status_clear_bit(status_object, STATUS_RECOVERING_CLEARED);
+          status_clear_bit(status_object, STATUS_CONDITION_36);
+          break;
+        case STATUS_WAITING_SET:
+          status_clear_bit(status_object, STATUS_LOCKED_CLEARED);
+          status_clear_bit(status_object, STATUS_HOLDING_CLEARED);
+          status_clear_bit(status_object, STATUS_RECOVERING_CLEARED);
+          status_clear_bit(status_object, STATUS_CONDITION_36);
+          break;
+        case STATUS_RECOVERING_SET:
+          status_clear_bit(status_object, STATUS_LOCKED_CLEARED);
+          status_clear_bit(status_object, STATUS_HOLDING_CLEARED);
+          status_clear_bit(status_object, STATUS_WAITING_CLEARED);
+          status_clear_bit(status_object, STATUS_CONDITION_36);
+          break;
+        default:
+          break;
+      }
+    }
+  } else {
     status_event_hook((uint32_t)&early_status_happenings, condition);
-    return;
-  }
-  if (condition == STATUS_INPUT_OVERRUN) {
-    return;
-  }
-  status_clear_bit(status_object, condition);
-  switch (condition) {
-    case STATUS_LOCKED_SET:
-      status_clear_bit(status_object, STATUS_HOLDING_CLEARED);
-      status_clear_bit(status_object, STATUS_WAITING_CLEARED);
-      status_clear_bit(status_object, STATUS_RECOVERING_CLEARED);
-      status_clear_bit(status_object, STATUS_CONDITION_37);
-      break;
-    case STATUS_HOLDING_SET:
-      status_clear_bit(status_object, STATUS_LOCKED_CLEARED);
-      status_clear_bit(status_object, STATUS_WAITING_CLEARED);
-      status_clear_bit(status_object, STATUS_RECOVERING_CLEARED);
-      status_clear_bit(status_object, STATUS_CONDITION_36);
-      break;
-    case STATUS_WAITING_SET:
-      status_clear_bit(status_object, STATUS_LOCKED_CLEARED);
-      status_clear_bit(status_object, STATUS_HOLDING_CLEARED);
-      status_clear_bit(status_object, STATUS_RECOVERING_CLEARED);
-      status_clear_bit(status_object, STATUS_CONDITION_36);
-      break;
-    case STATUS_RECOVERING_SET:
-      status_clear_bit(status_object, STATUS_LOCKED_CLEARED);
-      status_clear_bit(status_object, STATUS_HOLDING_CLEARED);
-      status_clear_bit(status_object, STATUS_WAITING_CLEARED);
-      status_clear_bit(status_object, STATUS_CONDITION_36);
-      break;
-    default:
-      break;
   }
 }
 
@@ -104,11 +104,13 @@ void status_happening(status_condition_code condition) {
 void happening_replay(char* events, status_replay_mode mode, char first,
                       char last) {
   for (int8_t index = first; index <= last; index++) {
+    const int8_t event = events[index];
+
     switch (mode) {
       case STATUS_REPLAY_REPORTS:
         break;
       case STATUS_REPLAY_HAPPENINGS:
-        status_happening(events[index]);
+        status_happening(event);
         break;
     }
   }
@@ -367,20 +369,18 @@ uint32_t status_init(void) {
   }
   status_register_setup((int32_t)status_object, 0, 0, 0, 0, 0,
                         (int32_t)port_object(SCPI_PORT_SCI));
-  const status_register_layout* standard_event =
-      &status_register_layouts[STANDARD_EVENT_REGISTER];
-
-  status_register_setup((int32_t)status_object, STANDARD_EVENT_REGISTER,
-                        STATUS_STANDARD_EVENT_POSITIVE, 0,
-                        standard_event->parent_index,
-                        standard_event->parent_bit, 0);
+  status_register_setup(
+      (int32_t)status_object, STANDARD_EVENT_REGISTER,
+      STATUS_STANDARD_EVENT_POSITIVE, 0,
+      status_register_layouts[STANDARD_EVENT_REGISTER].parent_index,
+      status_register_layouts[STANDARD_EVENT_REGISTER].parent_bit, 0);
   for (uint8_t index = STATUS_FIRST_FILTERED; index < STATUS_REGISTERS;
        index++) {
-    const status_register_layout* layout = &status_register_layouts[index];
-
-    status_register_setup((int32_t)status_object, index, *layout->positive,
-                          *layout->negative, layout->parent_index,
-                          layout->parent_bit, 0);
+    status_register_setup((int32_t)status_object, index,
+                          *status_register_layouts[index].positive,
+                          *status_register_layouts[index].negative,
+                          status_register_layouts[index].parent_index,
+                          status_register_layouts[index].parent_bit, 0);
   }
   status_enables_init();
   questionable_user_done();

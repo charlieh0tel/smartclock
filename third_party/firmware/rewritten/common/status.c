@@ -36,17 +36,17 @@ uint32_t status_create(status_model** slot, int32_t register_count,
                        int32_t queue_capacity, status_condition* conditions,
                        uint32_t reserved) {
   /* Room for one register pointer more than it keeps. */
-  status_model* status = memory_allocate(
-      register_count * sizeof(status_register*) +
-      __builtin_offsetof(status_model, registers) + sizeof(status_register*));
+  const int32_t size = register_count * sizeof(status_register*) +
+                       __builtin_offsetof(status_model, registers) +
+                       sizeof(status_register*);
 
-  *slot = status;
-  if (status == 0) {
+  *slot = memory_allocate(size);
+  if (*slot == 0) {
     return STATUS_SCPI_NO_MEMORY;
   }
-  status->register_count = register_count;
-  status->field_0e = reserved;
-  status->conditions = conditions;
+  (*slot)->register_count = register_count;
+  (*slot)->field_0e = reserved;
+  (*slot)->conditions = conditions;
   for (int16_t index = 0; index < register_count; index++) {
     status_register* reg = memory_allocate(sizeof(status_register));
 
@@ -81,26 +81,30 @@ static status_condition* status_condition_entry(status_model* status,
 /* Applies a condition by its kind; 1, or error_queue_push's result for
  * an error. */
 int16_t status_set_bit(status_model* status, int32_t condition, int32_t value) {
+  int16_t result = 1;
   status_condition* entry = status_condition_entry(status, condition);
-  status_register* reg;
+  const int16_t index = entry->register_index;
+  const int16_t bit = entry->bit;
 
   switch (entry->kind) {
     case STATUS_KIND_EVENT_SET:
-      reg = status->registers[entry->register_index];
-      status_event_set(status, reg, cpu_long_bit(entry->bit));
+      status_event_set(status, status->registers[index], cpu_long_bit(bit));
       break;
     case STATUS_KIND_SET:
-      reg = status->registers[entry->register_index];
-      status_condition_set(status, reg, cpu_long_bit(entry->bit));
+      status_condition_set(status, status->registers[index], cpu_long_bit(bit));
       break;
     case STATUS_KIND_CLEAR:
-      reg = status->registers[entry->register_index];
-      status_condition_clear(status, reg, cpu_long_bit(entry->bit));
+      status_condition_clear(status, status->registers[index],
+                             cpu_long_bit(bit));
       break;
     case STATUS_KIND_ERROR:
-      return error_queue_push(status->queue, entry->register_index, value);
+      result = error_queue_push(status->queue, index, value);
+      break;
+    case STATUS_KIND_NOTHING:
+    default:
+      break;
   }
-  return 1;
+  return result;
 }
 
 /* The same, its result dropped. */
@@ -174,18 +178,17 @@ void error_queue_read(status_model* status, int32_t* code, uint32_t* message) {
 uint32_t error_queue_create(status_error_queue** slot, int32_t capacity,
                             status_model* status) {
   /* A spare entry's room beyond the ring's. */
-  status_error_queue* ring =
-      memory_allocate(capacity * sizeof(status_error_entry) +
-                      sizeof(status_error_queue) + sizeof(status_error_entry));
+  const int32_t size = capacity * sizeof(status_error_entry) +
+                       sizeof(status_error_queue) + sizeof(status_error_entry);
 
-  *slot = ring;
-  if (ring == 0) {
+  *slot = memory_allocate(size);
+  if (*slot == 0) {
     return STATUS_SCPI_NO_MEMORY;
   }
-  ring->status = status;
-  ring->head = capacity;
-  ring->tail = capacity;
-  ring->size = capacity + 1;
+  (*slot)->status = status;
+  (*slot)->head = capacity;
+  (*slot)->tail = capacity;
+  (*slot)->size = capacity + 1;
   return 0;
 }
 
@@ -295,13 +298,16 @@ void status_enables_init(void) {
   }
 }
 
+/* An early_status_events buffer's room. */
+static const int8_t STATUS_EVENTS_ROOM = sizeof early_status_reports.events;
+
 /* Empties an early_status_events buffer. */
 void happening_buffer_clear(uint8_t* bytes) {
   early_status_events* buffer = (early_status_events*)bytes;
 
   buffer->count = 0;
   buffer->next = 0;
-  for (uint8_t index = 0; index < sizeof buffer->events; index++) {
+  for (uint8_t index = 0; index < STATUS_EVENTS_ROOM; index++) {
     buffer->events[index] = 0;
   }
 }
@@ -319,7 +325,6 @@ void happening_flush(char* bytes) {
   /* The register as the caller left it, which the image reads. */
   status_replay_mode mode =
       (status_replay_mode)CPU_CALLERS_REGISTER(int32_t, "d2");
-  static const int8_t RING_SIZE = sizeof early_status_reports.events;
   early_status_events* buffer = (early_status_events*)bytes;
 
   if (buffer == &early_status_reports) {
@@ -327,13 +332,16 @@ void happening_flush(char* bytes) {
   } else if (buffer == &early_status_happenings) {
     mode = STATUS_REPLAY_HAPPENINGS;
   }
-  int8_t last = (buffer->count > RING_SIZE ? RING_SIZE : buffer->count) - 1;
+  const int8_t last = (buffer->count > STATUS_EVENTS_ROOM ? STATUS_EVENTS_ROOM
+                                                          : buffer->count) -
+                      1;
 
-  if (buffer->count > RING_SIZE && buffer->next != 0) {
+  if (buffer->count <= STATUS_EVENTS_ROOM || buffer->next == 0) {
+    happening_replay((char*)buffer->events, mode, 0, last);
+  } else {
     happening_replay((char*)buffer->events, mode, buffer->next, last);
-    last = buffer->next - 1;
+    happening_replay((char*)buffer->events, mode, 0, buffer->next - 1);
   }
-  happening_replay((char*)buffer->events, mode, 0, last);
   happening_buffers_clear();
 }
 

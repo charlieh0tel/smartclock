@@ -28,7 +28,7 @@ motorola-oncore = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.
 ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
 
 [workspace.package]
-version = "1.11.5"
+version = "1.11.6"
 edition = "2024"
 rust-version = "1.99.1"
 authors = ["Christopher Hoover <ch@murgatroid.com>"]

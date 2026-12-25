@@ -15,7 +15,10 @@ static gps_command_log_entry* gps_reports_log_next(
   static const uint32_t ENTRIES = sizeof log->entries / sizeof log->entries[0];
 
   entry++;
-  return entry >= log->entries + ENTRIES ? log->entries : entry;
+  if (entry >= log->entries + ENTRIES) {
+    entry = log->entries;
+  }
+  return entry;
 }
 
 /* Logs a command gpsm_task sends, with the first byte after its ID as
@@ -419,10 +422,9 @@ void gps_print_command_log(gps_command_log* log) {
   printf(" [last %2d]\r\n", MOST_COMMANDS);
   console_write("Task   ID CID  Command     Date and Time Issued\r\n");
   console_write("--------------------------------------------------\r\n");
-  for (printed = 0; printed < MOST_COMMANDS; printed++) {
-    if (gps_print_command(log, line) != 1) {
-      break;
-    }
+  for (printed = 0;
+       printed < MOST_COMMANDS && gps_print_command(log, line) == 1;
+       printed++) {
     printf("%s\r\n", line);
   }
   if (printed == 0) {
@@ -580,12 +582,12 @@ void gps_print_average(void) {
  * 0x538fc). */
 static const char* gps_reports_sender_name(gps_request_sender sender) {
   switch (sender) {
-    case GPS_SENDER_SEQUENCE:
-      return "PLL";
     case GPS_SENDER_SETTING:
       return "SCPI1";
     case GPS_SENDER_SETTING_OTHER:
       return "SCPI2";
+    case GPS_SENDER_SEQUENCE:
+      return "PLL";
     case GPS_SENDER_COMMAND_MONITOR:
       return "GPSc";
     case GPS_SENDER_STATUS_MONITOR:
@@ -597,7 +599,7 @@ static const char* gps_reports_sender_name(gps_request_sender sender) {
 
 /* "OK" or "Fail" for a monitor's failed flag. */
 static const char* gps_reports_failed(uint8_t failed) {
-  return failed == 0 ? "OK" : "Fail";
+  return failed != 0 ? "Fail" : "OK";
 }
 
 /* Takes a command log's oldest entry and prints it into a line: its
@@ -616,11 +618,13 @@ int32_t gps_print_command(gps_command_log* log, char* line) {
   log->read = gps_reports_log_next(log, log->read);
   format_date(clock_date_of(entry.date), date);
   format_time(entry.time, time);
-  sprintf(line, "%-5s %3d %3d  %-2.2s %-2s [%s]   %11s  %8s %s",
-          gps_reports_sender_name(entry.sender), (int32_t)entry.code,
-          (int32_t)entry.message, oncore_message_entry_at(entry.message)->id,
-          entry.argument_text, entry.query != GPS_ARGUMENTS_SET ? "q" : "c",
-          date, time, entry.from_clock != 0 ? " " : "e");
+  const char* sender = gps_reports_sender_name(entry.sender);
+
+  sprintf(line, "%-5s %3d %3d  %-2.2s %-2s [%s]   %11s  %8s %s", sender,
+          (int32_t)entry.code, (int32_t)entry.message,
+          oncore_message_entry_at(entry.message)->id, entry.argument_text,
+          entry.query == GPS_ARGUMENTS_SET ? "c" : "q", date, time,
+          entry.from_clock != 0 ? " " : "e");
   return 1;
 }
 
@@ -863,9 +867,7 @@ void gps_print_process_monitor(void) {
          "No Qry", (uint32_t)gps_counts.no_query);
 
   console_write("\r\nLast Valid pSOS Msg: ");
-  if (gps_last_command == NULL) {
-    console_write("(none received)\r\n");
-  } else {
+  if (gps_last_command != NULL) {
     const char* sender =
         gps_reports_sender_name(gps_last_command->request.sender);
 
@@ -882,12 +884,14 @@ void gps_print_process_monitor(void) {
     }
     printf("Sender: %-5s Cmd #: %-3d (%s)\r\n", sender,
            (int32_t)gps_last_command->request.code, detail);
+  } else {
+    console_write("(none received)\r\n");
   }
   console_write("Last Rcvr Prgm Msg:  ");
-  if (gps_last_program_message[0] == 0) {
-    console_write("(none sent)\r\n");
-  } else {
+  if (gps_last_program_message[0] != 0) {
     printf("%s\r\n", gps_last_program_message);
+  } else {
+    console_write("(none sent)\r\n");
   }
 
   /* Each byte as two hex digits; the loop that would strip a third
@@ -921,7 +925,7 @@ void gps_print_process_monitor(void) {
   }
 
   printf("\r\nGPS Receiver Health _____________________________________%s\r\n",
-         gps.receiver_health_failed == 0 ? "__ OK" : " Fail");
+         gps.receiver_health_failed != 0 ? " Fail" : "__ OK");
   switch (gps.command_monitor_state) {
     case GPS_COMMAND_MONITOR_DISABLED:
       text = "disabled";

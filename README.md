@@ -7,8 +7,8 @@ Z3817A), taken apart and documented.
 **Docs site:** the FPGA explainer and detailed diagrams, the board atlas
 and block diagram, the 58503A's power supply parts map, the loop
 analysis, the GPS support architecture, the pForth words and the SCPI
-trees, and how far each image is covered, and the 58503A
-emulated in the browser, at
+trees, how far each image is covered, the firmware defects an owner may
+meet, and the 58503A emulated in the browser, at
 <https://charlieh0tel.github.io/smartclock/>.
 
 **Where to start:**
@@ -27,6 +27,8 @@ emulated in the browser, at
   as a control system ([the loop](https://charlieh0tel.github.io/smartclock/loop.html)), and the images'
   pForth words ([by model](https://charlieh0tel.github.io/smartclock/pforth-models.html)) and SCPI trees
   ([by model](https://charlieh0tel.github.io/smartclock/scpi-models.html)) are set side by side.
+  What its defects mean for someone who runs a receiver, and what to do,
+  is in [the page for owners](https://charlieh0tel.github.io/smartclock/owners.html).
 - **[Hardware](#the-hardware):** the main board mapped part by part from
   photographs, with the nets measured and the differences between
   models ([the board atlas](https://charlieh0tel.github.io/smartclock/board-atlas.html)),

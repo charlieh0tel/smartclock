@@ -253,7 +253,7 @@ PAGES_DIR ?= target/pages
 PAGES_DATA ?= target/pages-data
 HAND_PAGES := loop gps-architecture map55-4003 bench-sky-2026-10-03
 PAGES := fpga fpga-detail board-atlas block-diagram $(HAND_PAGES) pforth-models scpi-models coverage \
-	58501a-prototype z3809a-prototype emulator
+	owners 58501a-prototype z3809a-prototype emulator
 NEW_PAGE := gps-architecture
 FEATURED_PAGE := emulator
 UNLISTED_PAGES := bench-sky-2026-10-03 58501a-prototype z3809a-prototype
@@ -323,6 +323,15 @@ pforth-models:
 	mkdir -p $(PAGES_DIR) $(PAGES_DATA)
 	uv run -q tools/firmware/pforth_words.py --json > $(PAGES_DATA)/pforth-models.json
 	python3 -I tools/pforth_models.py $(PAGES_DATA)/pforth-models.json $(PAGES_DIR)/pforth-models.html
+
+# The page for owners, the defects one may meet and what to do, rendered
+# from its document, docs/owners.md, by tools/markdown_page.py, which
+# fails on a link or section that does not resolve.  Needs uv.
+owners:
+	mkdir -p $(PAGES_DIR)
+	uv run -q tools/markdown_page.py --group firmware \
+		--description "For someone who runs a SmartClock: the firmware defects an owner may meet, on which model and revision, what to do about each, and whether smartclock notices it." \
+		docs/owners.md $(PAGES_DIR)/owners.html
 
 # The 58501A prototype's page, rendered from its document,
 # docs/firmware/58501a.md, the one source, by tools/markdown_page.py,

@@ -42,11 +42,9 @@ int32_t log_erase(request_source source) {
   log_oldest = 0;
   log_newest = -1;
   log_lap = 0;
-  log_write_page_number = 0;
-  log_page_number = 0;
+  log_page_number = log_write_page_number = 0;
   log_cursor = log_write_page.entries;
-  log_entries = 0;
-  log_full = 0;
+  log_full = log_entries = 0;
   status_happening(STATUS_LOG_ALMOST_FULL_CLEARED);
   if (status == 0) {
     log_append(log_text_log_cleared, 0, 0);
@@ -140,13 +138,10 @@ static uint8_t* log_entry_lap(log_entry* entry) {
 }
 
 /* A log entry's heading, its number and its date and time. */
-static void records_log_heading(char* heading, int32_t number, uint32_t date,
-                                uint32_t hour, uint32_t minute,
-                                uint32_t second) {
-  sprintf(heading, "Log %03d:%04d%02d%02d.%02d:%02d:%02d", number,
-          date >> (2 * RECORDS_FIELD_BITS),
-          date >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
-          date & RECORDS_FIELD_MASK, hour, minute, second);
+static void records_log_heading(char* heading, int32_t number,
+                                calendar_date date, time_of_day time) {
+  sprintf(heading, "Log %03d:%04d%02d%02d.%02d:%02d:%02d", number, date.year,
+          date.month, date.day, time.hour, time.minute, time.second);
 }
 
 /* The lap of page 0's first entry, log_init's lap to start from;
@@ -161,9 +156,7 @@ uint8_t log_first_lap(void) {
 /* An unused log entry's text and heading, either pointer 0 for none. */
 static void records_log_unused(char* text, char* heading, int32_t number) {
   if (text != 0) {
-    const char* unused = "Unused";
-    while ((*text++ = *unused++) != '\0') {
-    }
+    libc_copy(text, "Unused");
   }
   if (heading != 0) {
     sprintf(heading, "Log %03d:00000000.00:00:00", number);
@@ -190,25 +183,27 @@ static log_page* const LOG_EEPROM_PAGES = (log_page*)0x400d80;
  * else 0 (0x414d8). */
 uint32_t log_page_read(uint8_t page, log_page* destination) {
   static const uint32_t CHECKSUM_FAILS = 0xff;
+  uint32_t status = 0;
 
   *destination = LOG_EEPROM_PAGES[page];
-  return log_page_checksum(destination) == destination->checksum
-             ? 0
-             : CHECKSUM_FAILS;
+  if (log_page_checksum(destination) != destination->checksum) {
+    status = CHECKSUM_FAILS;
+  }
+  return status;
 }
 
 /* Writes an event log page to the EEPROM if its entries have changed,
  * its write count one past the EEPROM's and its checksum made;
  * LOG_PAGE_WRITE_FAILED if the write fails, else 0 (0x41462). */
 uint32_t log_page_write(uint8_t page, log_page* source) {
-  log_page* stored = &LOG_EEPROM_PAGES[page];
-
-  if (memcmp(stored->entries, source->entries, sizeof source->entries) == 0) {
+  if (memcmp(LOG_EEPROM_PAGES[page].entries, source->entries,
+             sizeof source->entries) == 0) {
     return 0;
   }
-  source->write_count = stored->write_count + 1;
+  source->write_count = LOG_EEPROM_PAGES[page].write_count + 1;
   source->checksum = log_page_checksum(source);
-  if (!eeprom_write((char*)stored, (char*)source, sizeof *source)) {
+  if (!eeprom_write((char*)&LOG_EEPROM_PAGES[page], (char*)source,
+                    sizeof *source)) {
     return LOG_PAGE_WRITE_FAILED;
   }
   return 0;
@@ -216,16 +211,19 @@ uint32_t log_page_write(uint8_t page, log_page* source) {
 
 /* 1 when a reset-cause record's checksum holds (0x43362). */
 uint8_t reset_record_valid(uint8_t index) {
-  return reset_record_checksum(&eeprom_reset_records[index]) ==
-         eeprom_reset_records[index].checksum;
+  reset_record* record = &eeprom_reset_records[index];
+
+  return reset_record_checksum(record) == record->checksum;
 }
 
 /* Clears the reset-cause log, zeroing each valid record's checksum, and
  * logs "Log cleared" when every write took; 1 when one failed (0x43398). */
 int32_t log_clear(void) {
   int32_t failed = 0;
-  char zero_checksum[sizeof eeprom_reset_records[0].checksum] = {0};
+  char zero_checksum[sizeof eeprom_reset_records[0].checksum];
 
+  zero_checksum[0] = 0;
+  zero_checksum[1] = 0;
   for (int32_t i = 0; i < RECORDS_RESET_RECORDS; i++) {
     if (reset_record_valid(i) &&
         !eeprom_write((char*)&eeprom_reset_records[i].checksum, zero_checksum,
@@ -251,29 +249,30 @@ uint32_t log_entry_text(int32_t number, char* text, char* heading) {
   static const int32_t RESET_TEXT_SIZE =
       (int32_t)sizeof eeprom_reset_records[0].text;
   uint32_t clamped = 0;
-  int32_t index = number - 1;
 
-  if (index >= RECORDS_RESET_RECORDS) {
-    index = RECORDS_RESET_RECORDS - 1;
+  number--; /* from 0, as the records are */
+  if (number >= RECORDS_RESET_RECORDS) {
+    number = RECORDS_RESET_RECORDS - 1;
     clamped = 1;
-  } else if (index < 0) {
-    index = 0;
+  } else if (number < 0) {
+    number = 0;
     clamped = 1;
   }
+  if (reset_record_valid(number)) {
+    reset_record* record = &eeprom_reset_records[number];
 
-  if (!reset_record_valid(index)) {
-    records_log_unused(text, heading, index + 1);
-    return 1;
-  }
-
-  reset_record* record = &eeprom_reset_records[index];
-  if (text != 0) {
-    strncpy(text, record->text, RESET_TEXT_SIZE);
-    text[RESET_TEXT_SIZE - 1] = '\0';
-  }
-  if (heading != 0) {
-    records_log_heading(heading, index + 1, record->date, record->time.hour,
-                        record->time.minute, record->time.second);
+    if (text != 0) {
+      strncpy(text, record->text, RESET_TEXT_SIZE);
+      text[RESET_TEXT_SIZE - 1] = '\0';
+    }
+    if (heading != 0) {
+      clock_long date = {.bits = record->date};
+      time_of_day time = record->time;
+      records_log_heading(heading, number + 1, date.date, time);
+    }
+  } else {
+    clamped = 1;
+    records_log_unused(text, heading, number + 1);
   }
   return clamped;
 }
@@ -282,28 +281,31 @@ uint32_t log_entry_text(int32_t number, char* text, char* heading) {
  * within the record where the Z3805A's need not be, unless the log is
  * full; 0 when written (0x43572). */
 uint32_t reset_record_write(uint32_t date, time_of_day time, char* text) {
+  uint32_t failed = 0;
   uint8_t full;
   uint8_t index = (uint8_t)log_count(&full);
 
-  if (full) {
-    return 1;
+  if (!full) {
+    /* Even, since gcc writes its words and longs as such, misaligned at an
+     * odd address (MC68331UM, 4.4.4): smartclock.h packs it, and beside
+     * full it lies at one. */
+    reset_record __attribute__((aligned(2))) record;
+    record.date = date;
+    record.time = time;
+    strncpy(record.text, text, sizeof record.text);
+    record.text[sizeof record.text - 1] = '\0';
+    record.checksum = reset_record_checksum(&record);
+    record.sequence = eeprom_reset_records[index].sequence + 1;
+    if (eeprom_write((char*)&eeprom_reset_records[index], (char*)&record,
+                     sizeof record)) {
+      log_entry_count++;
+    } else {
+      failed = 1;
+    }
+  } else {
+    failed = 1;
   }
-  /* Even, since gcc writes its words and longs as such, misaligned at an
-   * odd address (MC68331UM, 4.4.4): smartclock.h packs it, and beside
-   * full it lies at one. */
-  reset_record __attribute__((aligned(2))) record;
-  record.date = date;
-  record.time = time;
-  strncpy(record.text, text, sizeof record.text);
-  record.text[sizeof record.text - 1] = '\0';
-  record.checksum = reset_record_checksum(&record);
-  record.sequence = eeprom_reset_records[index].sequence + 1;
-  if (!eeprom_write((char*)&eeprom_reset_records[index], (char*)&record,
-                    sizeof record)) {
-    return 1;
-  }
-  log_entry_count++;
-  return 0;
+  return failed;
 }
 
 /* Logs why the last reset happened, with the time: the exception, the
@@ -377,7 +379,9 @@ uint32_t log_flush(void) {
   if (log_page_number == log_write_page_number) {
     memcpy(&log_page_buffer, &log_write_page, sizeof log_page_buffer);
   }
-  return (uint8_t)log_page_write(log_write_page_number, &log_write_page);
+
+  uint8_t status = log_page_write(log_write_page_number, &log_write_page);
+  return status;
 }
 
 /* Creates log_mutex and finds the ring's ends (0x41748).  The page to
@@ -391,21 +395,23 @@ uint32_t log_flush(void) {
 uint32_t log_init(void) {
   /* log_page_read's result for a page whose checksum fails. */
   static const uint32_t LOG_PAGE_BAD = 0xff;
-  uint32_t error = mutex_create("logr", &log_mutex);
+  int32_t page;
+  uint32_t status = mutex_create("logr", &log_mutex);
 
-  if (error != 0 || (error = mutex_lock(&log_mutex)) != 0) {
-    return error;
+  if (status != 0) {
+    return status;
+  }
+  status = mutex_lock(&log_mutex);
+  if (status != 0) {
+    return status;
   }
   log_entries = -1;
   log_page_number = log_entries;
   log_full = 0;
   log_lap = log_first_lap();
   log_oldest = 0;
-
-  int32_t page = 0;
-  for (; page < LOG_PAGES; page++) {
-    const uint32_t status = log_page_read(page, &log_write_page);
-
+  for (page = 0; page < LOG_PAGES; page++) {
+    status = log_page_read(page, &log_write_page);
     if (status == LOG_PAGE_BAD) {
       log_cursor = log_write_page.entries;
       break;
@@ -440,8 +446,8 @@ uint32_t log_init(void) {
                  (log_cursor - log_write_page.entries) - 1;
   }
   if (!log_full) {
-    log_entries =
-        page * RECORDS_LOG_PAGE_ENTRIES + (log_cursor - log_write_page.entries);
+    log_entries = page * RECORDS_LOG_PAGE_ENTRIES;
+    log_entries += log_cursor - log_write_page.entries;
   }
   if (log_entries > LOG_ENTRIES_REPORTED) {
     status_happening(STATUS_LOG_ALMOST_FULL_SET);
@@ -457,43 +463,46 @@ uint32_t log_init(void) {
  * ring's size.  The Z3817A 3752's; the Z3815A's reads the page before it
  * adds the entry and keeps log_write_page_open. */
 uint32_t log_append(char* format, int32_t argument_1, int32_t argument_2) {
-  if (log_full && !nv_settings.log_wrap) {
-    return RECORDS_LOG_FULL;
-  }
-  if (++log_newest > LOG_ENTRIES - 1) {
-    log_newest = 0;
-  }
-  if (log_newest == log_oldest && log_cursor->format != 0) {
-    log_oldest++;
-  }
-  if (log_oldest > LOG_ENTRIES - 1) {
-    log_oldest = 0;
-  }
-  log_cursor->format = format;
-  log_cursor->argument_1 = argument_1;
-  log_cursor->argument_2 = argument_2;
-  /* log_entry's time is a time_of_day, which smartclock.h does not say. */
-  get_date_time(&log_cursor->date, (time_of_day*)&log_cursor->time);
-  *log_entry_lap(log_cursor) = log_lap;
+  uint32_t status;
 
-  const uint32_t status = log_flush();
-
-  if (log_cursor == &log_write_page.entries[RECORDS_LOG_PAGE_ENTRIES - 1]) {
-    if (++log_write_page_number > LOG_PAGES - 1) {
-      log_full = 1;
-      log_write_page_number = 0;
-      log_lap = !log_lap;
+  if (!log_full || nv_settings.log_wrap) {
+    log_newest++;
+    if (log_newest > LOG_ENTRIES - 1) {
+      log_newest = 0;
     }
-    log_cursor = log_write_page.entries;
-    log_page_read(log_write_page_number, &log_write_page);
+    if (log_newest == log_oldest && log_cursor->format != 0) {
+      log_oldest++;
+    }
+    if (log_oldest > LOG_ENTRIES - 1) {
+      log_oldest = 0;
+    }
+    log_cursor->format = format;
+    log_cursor->argument_1 = argument_1;
+    log_cursor->argument_2 = argument_2;
+    /* log_entry's time is a time_of_day, which smartclock.h does not say. */
+    get_date_time(&log_cursor->date, (time_of_day*)&log_cursor->time);
+    *log_entry_lap(log_cursor) = log_lap;
+    status = log_flush();
+    if (log_cursor == &log_write_page.entries[RECORDS_LOG_PAGE_ENTRIES - 1]) {
+      if (++log_write_page_number > LOG_PAGES - 1) {
+        log_full = 1;
+        log_write_page_number = 0;
+        log_lap = !log_lap;
+      }
+      log_cursor = log_write_page.entries;
+      log_page_read(log_write_page_number, &log_write_page);
+    } else {
+      log_cursor++;
+    }
+    log_entries++;
+    if (log_entries > LOG_ENTRIES) {
+      log_entries = LOG_ENTRIES;
+    }
+    if (log_entries > LOG_ENTRIES_REPORTED) {
+      status_happening(STATUS_LOG_ALMOST_FULL_SET);
+    }
   } else {
-    log_cursor++;
-  }
-  if (++log_entries > LOG_ENTRIES) {
-    log_entries = LOG_ENTRIES;
-  }
-  if (log_entries > LOG_ENTRIES_REPORTED) {
-    status_happening(STATUS_LOG_ALMOST_FULL_SET);
+    status = RECORDS_LOG_FULL;
   }
   return status;
 }
@@ -526,65 +535,57 @@ void log_ext_reference_valid(uint32_t date, time_of_day time) {
  * first.  The Z3817A 3752's; the Z3815A's reads the page whether
  * log_page_buffer holds it or not and flushes an open page. */
 int32_t log_read(int32_t number, char* text, char* heading) {
-  int32_t index = number - 1;
-  int32_t error = mutex_lock(&log_mutex);
+  int32_t status;
 
-  if (error != 0) {
-    return error;
+  number--; /* from 0, as the entries are */
+  status = mutex_lock(&log_mutex);
+  if (status != 0) {
+    return status;
   }
-  /* div's quotient in the high long, its remainder in the low. */
-  const uint64_t place = div(log_oldest + index, RECORDS_LOG_PAGE_ENTRIES);
-  int32_t page = (int32_t)(place >> CPU_LONG_BITS);
-  int32_t entry = (int32_t)place;
-  if (page >= LOG_PAGES) {
-    page -= LOG_PAGES;
+  records_log_place place = {
+      .bits = div(log_oldest + number, RECORDS_LOG_PAGE_ENTRIES)};
+  if (place.at.page > LOG_PAGES - 1) {
+    place.at.page -= LOG_PAGES;
   }
-  if (page >= LOG_PAGES) {
-    page = LOG_PAGES - 1;
-    entry = RECORDS_LOG_PAGE_ENTRIES - 1;
-    index = LOG_ENTRIES - 1;
+  if (place.at.page > LOG_PAGES - 1) {
+    place.at.page = LOG_PAGES - 1;
+    place.at.entry = RECORDS_LOG_PAGE_ENTRIES - 1;
+    number = LOG_PAGES * RECORDS_LOG_PAGE_ENTRIES - 1;
   }
-  if (page < 0 || entry < 0) {
-    page = 0;
-    entry = 0;
-    index = 0;
+  if (place.at.page < 0 || place.at.entry < 0) {
+    place.at.page = 0;
+    place.at.entry = 0;
+    number = 0;
   }
 
-  log_entry* found = &log_page_buffer.entries[entry];
-  uint32_t status = 0;
-
-  if (page != log_page_number) {
-    status = log_page_read(page, &log_page_buffer);
-    log_page_number = page;
+  log_entry* entry = &log_page_buffer.entries[place.at.entry];
+  if (place.at.page != log_page_number) {
+    status = log_page_read(place.at.page, &log_page_buffer);
+    log_page_number = place.at.page;
     if (status != 0) {
       log_page_clear(&log_page_buffer);
     }
   }
-  if (status != 0 || found->format == 0) {
-    records_log_unused(text, heading, index + 1);
-  } else {
+  if (status == 0 && entry->format != 0) {
     if (text != 0) {
-      if (found->format == LOG_TEXT_EXT_REFERENCE_VALID_AT ||
-          found->format == LOG_TEXT_GPS_REFERENCE_VALID_AT) {
-        uint32_t date = found->argument_1;
-        uint32_t time = found->argument_2;
-        sprintf(text, found->format, date >> (2 * RECORDS_FIELD_BITS),
-                date >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
-                date & RECORDS_FIELD_MASK,
-                time >> (2 * RECORDS_FIELD_BITS) & RECORDS_FIELD_MASK,
-                time >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
-                time & RECORDS_FIELD_MASK);
+      if (entry->format == LOG_TEXT_EXT_REFERENCE_VALID_AT ||
+          entry->format == LOG_TEXT_GPS_REFERENCE_VALID_AT) {
+        clock_long date = {.bits = entry->argument_1};
+        clock_long time = {.bits = entry->argument_2};
+        sprintf(text, entry->format, date.date.year, date.date.month,
+                date.date.day, time.time.hour, time.time.minute,
+                time.time.second);
       } else {
-        sprintf(text, found->format, found->argument_1, found->argument_2);
+        sprintf(text, entry->format, entry->argument_1, entry->argument_2);
       }
     }
     if (heading != 0) {
-      uint32_t time = found->time;
-      records_log_heading(heading, index + 1, found->date,
-                          time >> (2 * RECORDS_FIELD_BITS) & RECORDS_FIELD_MASK,
-                          time >> RECORDS_FIELD_BITS & RECORDS_FIELD_MASK,
-                          time & RECORDS_FIELD_MASK);
+      clock_long date = {.bits = entry->date};
+      clock_long time = {.bits = entry->time};
+      records_log_heading(heading, number + 1, date.date, time.time);
     }
+  } else {
+    records_log_unused(text, heading, number + 1);
   }
   mutex_unlock(&log_mutex);
   return 0;
@@ -598,8 +599,8 @@ int32_t log_read(int32_t number, char* text, char* heading) {
 void log_status(char* text, int32_t unread, char reset_causes) {
   uint8_t event_log_full = 0;
   uint8_t reset_log_full = 0;
-  int16_t count = reset_causes ? log_count(&reset_log_full)
-                               : log_entry_total(&event_log_full);
+  int16_t count = !reset_causes ? log_entry_total(&event_log_full)
+                                : log_count(&reset_log_full);
 
   switch (count) {
     case -1:
@@ -616,6 +617,10 @@ void log_status(char* text, int32_t unread, char reset_causes) {
       break;
   }
   if (event_log_full || reset_log_full) {
-    strcat(text, nv_settings.log_wrap ? " (overwriting)" : " (full)");
+    if (nv_settings.log_wrap) {
+      strcat(text, " (overwriting)");
+    } else {
+      strcat(text, " (full)");
+    }
   }
 }

@@ -55,36 +55,31 @@ static uint8_t clock_middle(uint32_t packed) {
 
 static uint8_t clock_low(uint32_t packed) { return packed; }
 
-/* A time_of_day as the long its bytes make, and back. */
-static uint32_t clock_time_bits(time_of_day time) {
-  return (uint32_t)time.reserved << (3 * CLOCK_FIELD_BITS) |
-         clock_pack(time.hour, time.minute, time.second);
-}
-
-/* A calendar_date as a long holds it, year << 16 | month << 8 | day. */
-static calendar_date clock_date_of(uint32_t packed) {
-  return (calendar_date){
-      .year = clock_year(packed),
-      .month = clock_middle(packed),
-      .day = clock_low(packed),
-  };
-}
-
-static time_of_day clock_time_of(uint32_t bits) {
-  return (time_of_day){
-      .reserved = bits >> (3 * CLOCK_FIELD_BITS),
-      .hour = bits >> CLOCK_HIGH_SHIFT,
-      .minute = clock_middle(bits),
-      .second = clock_low(bits),
-  };
-}
-
 /* A time or a date as the long that holds it, and by its fields. */
 typedef union clock_long {
   uint32_t bits;
   time_of_day time;
   calendar_date date;
 } clock_long;
+
+/* A time_of_day as the long its bytes make, and back. */
+static uint32_t clock_time_bits(time_of_day time) {
+  return (uint32_t)time.reserved << (3 * CLOCK_FIELD_BITS) |
+         clock_pack(time.hour, time.minute, time.second);
+}
+
+/* A long as the calendar_date it holds, year << 16 | month << 8 | day. */
+static calendar_date clock_date_of(uint32_t packed) {
+  clock_long value = {.bits = packed};
+
+  return value.date;
+}
+
+static time_of_day clock_time_of(uint32_t bits) {
+  clock_long value = {.bits = bits};
+
+  return value.time;
+}
 
 /* A time of day's seconds since midnight. */
 static int32_t clock_time_seconds(time_of_day time) {

@@ -56,16 +56,13 @@ int32_t log_entry_total(uint8_t* full) {
  * format then completes with the long past them on its stack. */
 int32_t log_write(char* format, ...) {
   va_list arguments;
-
-  va_start(arguments, format);
-  const int32_t argument_1 = va_arg(arguments, int32_t);
-  const int32_t argument_2 = va_arg(arguments, int32_t);
-
-  va_end(arguments);
-
   uint32_t status = mutex_lock(&log_mutex);
 
   if (status == 0) {
+    va_start(arguments, format);
+    const int32_t argument_1 = va_arg(arguments, int32_t);
+    const int32_t argument_2 = va_arg(arguments, int32_t);
+    va_end(arguments);
     status = log_append(format, argument_1, argument_2);
     mutex_unlock(&log_mutex);
   }

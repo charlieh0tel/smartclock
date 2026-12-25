@@ -1,13 +1,17 @@
 //! Finding starts of locked operation in made-up logs.
 
+use std::collections::BTreeSet;
+
+use jiff::SignedDuration;
 use jiff::Timestamp;
+use serde_json::Value;
 
 use super::Condition;
 use super::FirstLock;
-use super::HOLDOVER_LIMIT;
+use super::HOLDOVER_LIMITS;
 use super::Lock;
 use super::STARTUP;
-use super::Z3805A_HOLDOVER_LIMIT;
+use super::UNKNOWN_MODEL_HOLDOVER_LIMIT;
 use super::holdover_limit;
 use super::spans;
 use super::starts;
@@ -34,13 +38,60 @@ fn rows(
         .collect()
 }
 
+/// The limit the made-up logs are read with.
+const HOLDOVER_LIMIT: SignedDuration = UNKNOWN_MODEL_HOLDOVER_LIMIT;
+
+/// Each model's limit is the one its images hold, the first where the
+/// oscillator picks among several (loop.md's table is made from the same
+/// file); every image whose limit was traced has a limit here.
 #[test]
-fn the_limit_is_the_models_and_the_shorter_when_unknown() {
-    assert_eq!(holdover_limit(Some("Z3805A")), Z3805A_HOLDOVER_LIMIT);
-    assert_eq!(holdover_limit(Some("58503A")), HOLDOVER_LIMIT);
-    assert_eq!(holdover_limit(Some("Z3801A")), HOLDOVER_LIMIT);
-    assert_eq!(holdover_limit(None), HOLDOVER_LIMIT);
-    assert!(HOLDOVER_LIMIT < Z3805A_HOLDOVER_LIMIT);
+fn each_models_limit_is_its_images() {
+    let constants: Value = serde_json::from_str(include_str!(
+        "../../../../../docs/firmware/loop-constants.json"
+    ))
+    .expect("loop-constants.json");
+    let mut traced = BTreeSet::new();
+    for image in constants["images"].as_array().expect("the images") {
+        let model = image["model"].as_str().expect("a model");
+        let Some(limit) = image["recovery"]["values"][0]["value"].as_i64() else {
+            continue;
+        };
+        assert_eq!(
+            holdover_limit(Some(model)),
+            SignedDuration::from_secs(limit),
+            "{}",
+            image["image"]
+        );
+        traced.insert(model.to_owned());
+    }
+    let known: BTreeSet<String> = HOLDOVER_LIMITS
+        .iter()
+        .map(|(model, _)| (*model).to_owned())
+        .collect();
+    assert_eq!(known, traced);
+}
+
+#[test]
+fn the_limit_is_read_from_the_models_name() {
+    for (model, seconds) in [
+        ("58503A", 350),
+        ("58503B", 350),
+        ("Z3801A", 500),
+        ("Z3805A", 500),
+        ("Z3815A", 250),
+        ("Z3816A", 250),
+        ("Z3817A", 500),
+        (" z3816a ", 250),
+        ("Z3809A", 350),
+        ("", 350),
+    ] {
+        assert_eq!(
+            holdover_limit(Some(model)),
+            SignedDuration::from_secs(seconds),
+            "{model:?}"
+        );
+    }
+    assert_eq!(holdover_limit(None), SignedDuration::from_secs(350));
 }
 
 #[test]

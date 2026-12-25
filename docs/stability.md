@@ -41,20 +41,23 @@ receiver).
   after it was seen set (097-59551-02, Powerup Status Register) -- or a
   spell out of lock, from the last locked poll to the next, longer
   than the holdover recovery keeps the time constant through.  The
-  software takes 500 s for the Z3805A and 350 s for every other model
-  (`adev::startup::holdover_limit`), which is the 58503A 3704's; the
-  others' firmware has 500 s in the Z3801A, 250 s in the Z3815A and
-  Z3816A, and half the loop's own time constant in the 58503B and
-  Z3817A (`docs/firmware/loop.md`, the table by image).  So on a unit
-  whose limit is 250 s a start after a spell of 250 to 350 s is not
-  left out, and on one whose limit is 500 s a spell of 350 to 500 s is
-  taken for a start.  A gap
-  with locked rows either side and no power-up shown is not a start,
-  so a receiver power-cycled and relocked wholly inside a gap is not
-  seen.  The rows up to 3 h before a range are read too, to find a
-  start just before it.  The curve carries how many starts the range
-  held and how much was left out
-  (`records/stability-bench-logs.md`, "The start-up").
+  software takes each model's own (`adev::startup::holdover_limit`):
+  350 s for the 58503A and 58503B, 500 s for the Z3801A, Z3805A and
+  Z3817A, 250 s for the Z3815A and Z3816A, and 350 s for a model it
+  does not know (`docs/firmware/loop.md`, "In every image", the table's
+  last column).  The two Z3805A revisions agree, so the model alone
+  decides.  In the 58503B, the Z3805A 1.01.03 and the Z3817A it is half
+  the loop's own time constant, which can be set and is not in the log,
+  so the software takes half the firmware's default.  Where the
+  constant is shorter -- set so, or a Z3817A of oscillator kind 1,
+  which runs at 500 s and whose limit is 250 s -- a start after a
+  spell between the two limits is not left out; where it was set
+  longer, such a spell is taken for a start.  A gap with locked rows
+  either side and no power-up shown is not a start, so a receiver
+  power-cycled and relocked wholly inside a gap is not seen.  The rows
+  up to 3 h before a range are read too, to find a start just before
+  it.  The curve carries how many starts the range held and how much
+  was left out (`records/stability-bench-logs.md`, "The start-up").
 - **A hole stays a hole.**  Readings go on a time-indexed grid, so a
   missing reading is an empty slot, not a phase step.
 - **A grid point with no reading near it stays empty.**  Nearest wins

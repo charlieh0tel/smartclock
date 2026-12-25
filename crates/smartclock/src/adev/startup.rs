@@ -22,23 +22,43 @@ use jiff::Timestamp;
 /// 2.8 h and 3 h, so the longer is taken for every receiver.
 pub const STARTUP: SignedDuration = SignedDuration::from_hours(3);
 
-/// The longest holdover the 58503A 3704 recovers from without starting
-/// up again; after a longer one, holdover recovery sets the time
-/// constant back to 150 s (`docs/firmware/loop.md`, "Starting up").
-/// The shorter of the two known, so also what an unknown model gets:
-/// more left out is the safe side.
-const HOLDOVER_LIMIT: SignedDuration = SignedDuration::from_secs(350);
+/// The longest holdover each model recovers from without starting up
+/// again, by its `*IDN?` name; after a longer one, holdover recovery
+/// sets the time constant back to 150 s (`docs/firmware/loop.md`, "In
+/// every image", the table's last column, with the addresses).
+///
+/// The images held of one model agree, so the revision does not
+/// matter: both the Z3805A 3543B and 1.01.03 give 500 s.
+///
+/// The 58503B 1.01.04, Z3805A 1.01.03 and Z3817A 3752 take half of the
+/// loop's own time constant, which is settable and not in the log, so
+/// theirs is half of the firmware's default: 700 s, 1000 s and 1000 s.
+/// A Z3817A of oscillator kind 1 runs at 500 s, a limit of 250 s; its
+/// kind is not in the log either, and kind 0 is an erased EEPROM's.
+const HOLDOVER_LIMITS: &[(&str, SignedDuration)] = &[
+    ("58503A", SignedDuration::from_secs(350)),
+    ("58503B", SignedDuration::from_secs(350)),
+    ("Z3801A", SignedDuration::from_secs(500)),
+    ("Z3805A", SignedDuration::from_secs(500)),
+    ("Z3815A", SignedDuration::from_secs(250)),
+    ("Z3816A", SignedDuration::from_secs(250)),
+    ("Z3817A", SignedDuration::from_secs(500)),
+];
 
-/// The same limit on the Z3805A.
-const Z3805A_HOLDOVER_LIMIT: SignedDuration = SignedDuration::from_secs(500);
+/// The limit of a model not in [`HOLDOVER_LIMITS`]: the 58503A's.
+const UNKNOWN_MODEL_HOLDOVER_LIMIT: SignedDuration = SignedDuration::from_secs(350);
 
 /// The longest holdover after which a receiver of `model`, as its
 /// `*IDN?` names it, keeps its time constant.
 pub fn holdover_limit(model: Option<&str>) -> SignedDuration {
-    match model.map(str::trim) {
-        Some(model) if model.eq_ignore_ascii_case("Z3805A") => Z3805A_HOLDOVER_LIMIT,
-        _ => HOLDOVER_LIMIT,
-    }
+    model
+        .map(str::trim)
+        .and_then(|model| {
+            HOLDOVER_LIMITS
+                .iter()
+                .find(|(name, _)| model.eq_ignore_ascii_case(name))
+        })
+        .map_or(UNKNOWN_MODEL_HOLDOVER_LIMIT, |(_, limit)| *limit)
 }
 
 /// The loop's state on a logged row, as far as a start-up is concerned.

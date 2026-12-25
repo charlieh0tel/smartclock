@@ -176,15 +176,16 @@ holds 32 functions (page 144); `frem`, an HP extension (page 153), is
 in the math library's name table; a structure is copied by `MOVE.L
 (A1)+,(A0)+`, in a `DBF D1` loop or unrolled, as figure 5-1 (page 99)
 shows; and a sparse `switch` is a binary search ending in short runs
-of compares, as page 96 says (the Z3817A 3752's `0x21690`).  Against
-it: `qsort` keeps its comparator in a
+of compares, as page 96 says (the Z3817A 3752's `0x21690`).  Three
+points depart from the manual: `qsort` keeps its comparator in a
 static (`libc.md`), though table 6-1 (page 126) does not list it as
 not reentrant; the 58503A 3704's float divide is not always nearest
 (`softfloat.md`); and where the manual drops LINK only from a function
 without parameters or automatics (page 67), the images, like its
 figures 4-4 and 4-5, also drop it from some with parameters, which
 they address from A7 (the Z3817A's `0x21690` again), yet keep
-`link A6,#0` in others (`round_shift_right`, `0x12206`).  No image
+`link A6,#0` in others (`round_shift_right`, `0x12206`).  The first
+two are the A.04.10 library's too, its code the same (below).  No image
 holds a version string: the compiler's `MKT:@(#)` line is an
 assembler comment (figure 4-3).  A check against the
 real A.04.10 compiler confirmed the calling convention: it pushes a
@@ -192,17 +193,23 @@ real A.04.10 compiler confirmed the calling convention: it pushes a
 8-byte structure in D0:D1 and addresses globals by absolute long, all
 as the images do.  The float math names in the exception messages,
 `acosf` to `fremf`, are strings in the trap handler's tables, which
-A.04.10 ships too.  That handler's code and the floating-point
-runtime are A.04.10's byte for byte, relocated addresses aside; only
-the handler's three `?????` padding strings are spaced differently.
-Most of the C and math library is not A.04.10's: the images' `memcmp`
-uses the CPU32's `extb.l`, which A.04.10's 68000 library cannot, and
-the images often save two registers with one `movem`, where A.04.10
-uses two `move.l`.  So the images share A.04.10's trap handler and
-floating-point runtime but not its C library, and may be a different
-or customized release.  Motorola's VP Oncore firmware shows
-the same convention, `switch` code and floating-point entries, without
-the library's messages
+A.04.10 ships too.  That handler's code is A.04.10's byte for byte,
+relocated addresses aside; only its three `?????` padding strings are
+spaced differently.  Most of the library is A.04.10's too, in all
+eight images: the whole floating-point runtime and most of the C and
+math library are its CPU32 library's, and `memcpy` is its assembler's
+library's.  A few routines differ only by a frame's size or a NOP,
+`memcmp` and `strncmp` in their source, and `fabs`, `frexp` and `modf`
+are in no A.04.10 library (`libc.md`, "Against release A.04.10").
+
+So the images' library is close to A.04.10's but is not the one it was
+released with.  **Inferred**: the frames and the NOP are the
+compiler's doing, so another release compiled those routines, probably
+a little earlier, since A.04.10's `strncmp` has a test the images'
+lacks.  Which is still not known, and the routines that are the same
+say nothing of it.  Motorola's VP Oncore firmware shows the same
+convention, `switch` code and floating-point entries, without the
+library's messages
 ([oncore-vp](https://github.com/charlieh0tel/oncore-vp/blob/main/docs/memory-map.md),
 "Compiler"), so the compiler was not only HP's own divisions'.
 
@@ -1962,9 +1969,9 @@ it was imported from; `tools/ghidra/ArchiveProject.java` archives a
 project without the GUI, as File, Archive Current Project does, run as
 a pre-script of any headless run with the archive to write, the
 projects directory and the project's name.  Run over the bare image, imported raw at zero
-and analyzed, the scripts reproduce the
-checked-in export, sidecar and `.symbols.ld` byte for byte, for every
-image (`make check-export-drift`, below).  `NoSwitch.java` turns Ghidra's Decompiler Switch
+and analyzed, the scripts should reproduce a production image's
+checked-in export, sidecar and `.symbols.ld` byte for byte
+(`make check-export-drift`, below).  `NoSwitch.java` turns Ghidra's Decompiler Switch
 Analysis off before auto-analysis and `SwitchPass.java` runs it once the
 code is disassembled, one switch at a time in address order; the stock
 analyzer applies its results across threads in a `HashSet`'s order, which
@@ -3209,8 +3216,13 @@ The Z3805A 3543B's values:
 
 The export is written in place, its `#include`s of `rewritten/` being
 relative to it.  `SmartClockForth.java` prints `kernel span 00018ed6 -
-0001ad27`.  The C, the sidecar and `.symbols.ld` come out identical to
-the checked-in ones, and the same from a second import.
+0001ad27`.  The C, the sidecar and `.symbols.ld` are the same from a
+second import: the Z3805A 3543B and the 58503B 1.01.04, each exported
+twice into new projects, gave the same files both times, and the other
+production images were not repeated.  A difference from the checked-in
+files (`make check-export-drift`) is therefore a change in what the
+export reads, not chance.  The 58501A prototype's C does not repeat
+(`58501a.md`, "The decompilation").
 
 Over the archive instead, unpack it as File, Restore Project would:
 

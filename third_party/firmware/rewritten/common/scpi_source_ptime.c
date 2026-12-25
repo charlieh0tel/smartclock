@@ -82,7 +82,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_GPSTime(void* parameters,
                                                    void* response,
                                                    scpi_call* call) {
   char** answer = response;
-  char* text = scpi_response_texts[(uint8_t)scpi_input_source(call->input)];
+  char* text = scpi_response_texts[scpi_input_source(call->input)];
   int32_t gps_time = leap_gps_time();
 
   sprintf(text, "#H%08X", gps_time);
@@ -116,7 +116,7 @@ int32_t scpi_query_SOURce_PTIMe_TIME(void* parameters, void* response,
 int32_t scpi_query_SOURce_PTIMe_TIME_STRing(void* parameters, void* response,
                                             scpi_call* call) {
   char** answer = response;
-  char* text = scpi_response_texts[(uint8_t)scpi_input_source(call->input)];
+  char* text = scpi_response_texts[scpi_input_source(call->input)];
   time_of_day time;
 
   if ((uint8_t)get_date_time(0, &time) != 0) {
@@ -137,7 +137,7 @@ int32_t scpi_set_SOURce_PTIMe_TZONe(void* parameters, void* response,
   /* The values pllc takes: hours and minutes. */
   static const uint8_t LAST_VALUE = 1;
   scpi_short_parameter* zone = parameters;
-  int32_t* staged = scpi_staged[(uint8_t)scpi_input_source(call->input)];
+  int32_t* staged = scpi_staged[scpi_input_source(call->input)];
 
   staged[0] = zone[0].value;
   staged[1] = zone[1].kind == SCPI_NONE ? 0 : zone[1].value;

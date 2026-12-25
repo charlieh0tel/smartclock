@@ -13,7 +13,7 @@ int32_t installer_scpi_scan_exponent(int32_t character, scpi_number* number,
 }
 
 /* A letter in upper case, by the lexer's classes. */
-uint32_t installer_scpi_char_upper(uint32_t character) {
+int16_t installer_scpi_char_upper(uint32_t character) {
   return scpi_engine_upper(installer_scpi_char_classes, character);
 }
 

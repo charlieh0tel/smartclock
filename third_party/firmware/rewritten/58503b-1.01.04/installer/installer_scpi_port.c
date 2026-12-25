@@ -15,8 +15,8 @@ uint8_t installer_scpi_prompt_get(void) {
 }
 
 /* installer_status_report(code), whatever the port (installer::0x1074f4). */
-uint32_t installer_port_status_report(uint8_t port, int16_t code) {
-  return installer_status_report(code);
+void installer_port_status_report(uint8_t port, int16_t code) {
+  installer_status_report(code);
 }
 
 /* Sets RQS in a status byte while another bit of it is enabled, else
@@ -44,26 +44,20 @@ void installer_status_prompt_refresh(status_model* status, int32_t error) {
 }
 
 /* For the SCI, reports the condition of each of
- * installer_port_error_reports' entries whose mask the receive status has
- * a bit of; the last entry's report's result, or 0 when it has none of
- * its bits, or for another port the port less 1, what the switch's
- * compare leaves in D0 (installer::0x107502). */
-uint32_t installer_port_report_errors(char port, uint8_t status) {
-  uint32_t result = port - SCPI_PORT_SCI;
-
-  if (result != 0) {
-    return result;
+ * installer_port_error_reports' entries whose mask the receive status has a
+ * bit of (installer::0x107502). */
+void installer_port_report_errors(char port, uint8_t status) {
+  if (port != SCPI_PORT_SCI) {
+    return;
   }
   for (uint8_t index = 0; index < sizeof installer_port_error_reports /
                                       sizeof *installer_port_error_reports;
        index++) {
-    result = installer_port_error_reports[index].mask & status;
-    if (result != 0) {
-      result = installer_port_status_report(
+    if ((installer_port_error_reports[index].mask & status) != 0) {
+      installer_port_status_report(
           port, installer_port_error_reports[index].condition);
     }
   }
-  return result;
 }
 
 /* Sets the port's prompt setting (installer::0x10755e). */

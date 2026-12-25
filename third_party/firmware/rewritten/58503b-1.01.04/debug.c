@@ -40,7 +40,7 @@ void fatal_error(char* message) {
 
   strncpy(crash_message, message, MONITORS_CRASH_MESSAGE_SIZE);
   crash_message[MONITORS_CRASH_MESSAGE_SIZE - 1] = 0;
-  if (kernel_running && (uint8_t)psos_ident(0, &task, 0) == 0) {
+  if (kernel_running && psos_ident(0, &task, 0) == 0) {
     if (libc_length(crash_message) <= CRASH_LONGEST_NAMED) {
       strcat(crash_message, ", ");
       strcat(crash_message, task_name((void*)task));
@@ -105,7 +105,7 @@ void task_dmessage(char* message) {
   if (!debug_enabled) {
     return;
   }
-  status = (uint8_t)psos_ident(0, &task, &error);
+  status = psos_ident(0, &task, &error);
   if (status != 0) {
     fatal_error("dmessage");
   }

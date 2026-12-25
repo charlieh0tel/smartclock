@@ -83,12 +83,10 @@ void duartb_loopback_check(void) {
  * duartb_receive_errors, goes into duartb_ring while duartb_task is set,
  * a full ring marked an overrun, and the ring's least free space is kept;
  * duartb_task is signaled once if any went in.  An overrun in the status
- * register is marked and reset.  Returns the status register's overrun
- * bit.  The Z3815A 4010's duartb_isr, without the console's ctrl-C or the
- * flow control. */
-uint8_t duartb_receive_interrupt(void) {
+ * register is marked and reset.  The Z3815A 4010's duartb_isr, without the
+ * console's ctrl-C or the flow control. */
+void duartb_receive_interrupt(void) {
   bool received = false;
-  uint8_t status;
 
   while ((duart.b.sr_csr & SR_RXRDY) != 0) {
     uint8_t character;
@@ -108,15 +106,13 @@ uint8_t duartb_receive_interrupt(void) {
       duartb.least_free = free_bytes;
     }
   }
-  if (received && (uint8_t)psos_signal_v(duartb_task, SIG_SIQ) != 0) {
+  if (received && psos_signal_v(duartb_task, SIG_SIQ) != 0) {
     fatal_error("DUARTB isr signaling SIG_SIQ");
   }
-  status = duart.b.sr_csr;
-  if ((status & SR_OVERRUN) != 0) {
+  if ((duart.b.sr_csr & SR_OVERRUN) != 0) {
     duartb_receive_errors |= SR_OVERRUN;
     duart.b.cr = CR_RESET_ERROR;
   }
-  return status & SR_OVERRUN;
 }
 
 /* Sends count characters of text to DUART channel B by interrupt and
@@ -138,7 +134,7 @@ uint8_t drtb_send_message(char* text, int16_t count) {
       duart.isr_imr = duart_shadow.imr;
     }
     set_interrupt_mask(sr);
-    if ((uint8_t)psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
+    if (psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
       fatal_error("wait_v SIG_SOQ error in drtb_send_message");
     }
   } else {
@@ -166,7 +162,7 @@ char duartb_getc(uint8_t* overrun) {
   duartb_receive_errors = 0;
   psos_get_v(SIG_SIQ, 0, 0);
   if (duartb_ring.write == duartb_ring.read &&
-      (uint8_t)psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
+      psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SIQ error in drtb_get_byte");
   }
   return duartb_ring.data[duartb_ring.read++];

@@ -10,7 +10,7 @@
  * where the Z3805A's compares the port with the console's (0x3bba6). */
 int32_t scpi_format_response(scpi_port* output, scpi_response_item* item,
                              scpi_call* call) {
-  (&scpi_echo_length)[(uint8_t)scpi_input_source(output)] = 0;
+  (&scpi_echo_length)[scpi_input_source(output)] = 0;
   for (int16_t offset = 0;; item++) {
     int32_t error =
         item->format(output, call->response + offset, item->choices, call);

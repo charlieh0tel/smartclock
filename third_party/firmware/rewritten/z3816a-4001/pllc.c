@@ -113,7 +113,7 @@ uint32_t pll_scpi_send_to_loop(gps_request_sender sender, uint8_t* status) {
   /* gps_request_entry's arguments are longs the export declares
    * unsigned. */
   request.arguments = (int32_t*)arguments;
-  if ((uint8_t)psos_send_x(gpsx_exchange, &request) == 0) {
+  if (psos_send_x(gpsx_exchange, &request) == 0) {
     *status = 0;
     return 1;
   }
@@ -123,7 +123,7 @@ uint32_t pll_scpi_send_to_loop(gps_request_sender sender, uint8_t* status) {
 
 /* 1 when the request goes to the GPS before it is stored; a
  * :DOUGlas:STATe 0 from 0 instead logs position hold (0x466c8). */
-uint32_t pll_scpi_needs_loop(void) {
+bool pll_scpi_needs_loop(void) {
   if ((pllc_flags() & PLLC_FLAG_SEND_TO_GPS) != 0) {
     if (pll_scpi_setting == 0 || pll_scpi_param != &scpi_param_DOUGlas_STATe) {
       return 1;
@@ -307,8 +307,7 @@ void pll_scpi_receive(void) {
       return;
     }
   } else {
-    const uint32_t error =
-        (uint8_t)psos_request_x(pllc_exchange, &request, 1, 0);
+    const uint32_t error = psos_request_x(pllc_exchange, &request, 1, 0);
 
     if (error != 0) {
       return;

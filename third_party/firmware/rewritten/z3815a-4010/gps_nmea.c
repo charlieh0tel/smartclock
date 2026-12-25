@@ -517,7 +517,7 @@ static int32_t gps_nmea_decimals(const char* point) {
 nmea_field_status nmea_decode_hundredths(char* field, uint16_t* out) {
   static const int32_t DECIMALS = 2;
   nmea_field_status status = NMEA_FIELD_EMPTY;
-  char* end = field + (uint8_t)nmea_field_length((uint8_t*)field);
+  char* end = field + nmea_field_length((uint8_t*)field);
   const char saved = *end;
 
   *end = '\0';
@@ -546,7 +546,7 @@ nmea_field_status nmea_decode_angle(char* field, int32_t* out) {
   static const int32_t DECIMALS = 4;
   static const int32_t MAS_PER_MINUTE_DECIMAL = GPS_MAS_PER_MINUTE / 10000;
   nmea_field_status status = NMEA_FIELD_EMPTY;
-  char* end = field + (uint8_t)nmea_field_length((uint8_t*)field);
+  char* end = field + nmea_field_length((uint8_t*)field);
   const char saved = *end;
 
   *end = '\0';
@@ -579,7 +579,7 @@ nmea_field_status nmea_decode_tenths(char* field, int32_t* out) {
   static const int32_t DECIMALS = 1;
   static const int32_t CM_PER_TENTH = 10;
   nmea_field_status status = NMEA_FIELD_EMPTY;
-  char* end = field + (uint8_t)nmea_field_length((uint8_t*)field);
+  char* end = field + nmea_field_length((uint8_t*)field);
   const char saved = *end;
 
   *end = '\0';
@@ -1045,7 +1045,7 @@ uint32_t nmea_tps_commit(char* name, gps_state* record) {
 
 /* A field's character: a letter, digit, punctuation or space, but none
  * of NMEA's reserved "$*,!\^~" (0x5b71c). */
-uint32_t nmea_field_char(uint8_t c) {
+char nmea_field_char(uint8_t c) {
   static const uint8_t PRINTING = LIBC_CTYPE_UPPER | LIBC_CTYPE_LOWER |
                                   LIBC_CTYPE_DIGIT | LIBC_CTYPE_PUNCTUATION |
                                   LIBC_CTYPE_BLANK;
@@ -1063,7 +1063,7 @@ uint32_t nmea_field_char(uint8_t c) {
 
 /* The length of the field at text: its field characters to the first
  * that is not one (0x5b74e). */
-int32_t nmea_field_length(uint8_t* text) {
+uint8_t nmea_field_length(uint8_t* text) {
   uint8_t* end = text;
 
   while (*end != '\0' && nmea_field_char(*end) != 0) {
@@ -1077,15 +1077,15 @@ static const uint16_t NMEA_FIELD_MEASURED = 0xffff;
 
 /* 1 if two fields are the same and not empty, each of the length
  * given, or of nmea_field_length's for a negative one (0x5b772). */
-uint32_t nmea_field_equal(uint8_t* a, uint16_t a_length, uint8_t* b,
-                          uint16_t b_length) {
+bool nmea_field_equal(uint8_t* a, uint16_t a_length, uint8_t* b,
+                      uint16_t b_length) {
   int16_t left = a_length;
 
   if (left < 0) {
-    left = (uint8_t)nmea_field_length(a);
+    left = nmea_field_length(a);
   }
   if ((int16_t)b_length < 0) {
-    b_length = (uint8_t)nmea_field_length(b);
+    b_length = nmea_field_length(b);
   }
   if (left != (int16_t)b_length || left == 0) {
     return 0;
@@ -1144,7 +1144,7 @@ char* nmea_sentence_address(nmea_frame* frame) {
     address += sizeof PROPRIETARY;
   }
   if (address != NULL && strncmp(address, TALKER, sizeof TALKER - 1) == 0 &&
-      (uint8_t)nmea_field_char(address[sizeof TALKER - 1]) != 0) {
+      nmea_field_char(address[sizeof TALKER - 1]) != 0) {
     return address + sizeof TALKER - 1;
   }
   return NULL;
@@ -1178,9 +1178,8 @@ bool nmea_sentence_fields_allowed(nmea_sentence_entry* sentence,
  * (0x5d8f6). */
 uint32_t nmea_sentence_is(nmea_frame* frame, uint8_t* name, uint8_t** address) {
   *address = (uint8_t*)nmea_sentence_address(frame);
-  return *address != NULL &&
-         (uint8_t)nmea_field_equal(*address, NMEA_FIELD_MEASURED, name,
-                                   NMEA_FIELD_MEASURED) != 0;
+  return *address != NULL && nmea_field_equal(*address, NMEA_FIELD_MEASURED,
+                                              name, NMEA_FIELD_MEASURED) != 0;
 }
 
 /* A field's length against its entry's, where positive: the
@@ -1274,37 +1273,37 @@ void gps_request_translate(gps_request_code_word* code,
 }
 
 /* The framer's predicate for any character (0x5d482). */
-uint32_t nmea_frame_any(void) { return 1; }
+bool nmea_frame_any(void) { return 1; }
 
 /* The framer's predicate for a sentence's start, '$' (0x5d486). */
 bool nmea_frame_is_start(char c) { return c == '$'; }
 
 /* The framer's predicate for a field's character with room for it
  * (0x5d494). */
-uint32_t nmea_frame_field_char(uint8_t c, nmea_frame* frame) {
+bool nmea_frame_field_char(uint8_t c, nmea_frame* frame) {
   return gps_nmea_framed(frame) < NMEA_FRAME_ROOM && nmea_field_char(c) != 0;
 }
 
 /* The framer's predicate for the character expected, past the '$' and a
  * character more and with room left (0x5d4ba). */
-uint32_t nmea_frame_end_is(char c, char expected, nmea_frame* frame) {
+bool nmea_frame_end_is(char c, char expected, nmea_frame* frame) {
   return c == expected && gps_nmea_framed(frame) > 1 &&
          gps_nmea_framed(frame) < NMEA_FRAME_ROOM;
 }
 
 /* A field's end, ',' (0x5d4e8). */
-uint32_t nmea_frame_is_comma(char c, nmea_frame* frame) {
+bool nmea_frame_is_comma(char c, nmea_frame* frame) {
   return nmea_frame_end_is(c, ',', frame);
 }
 
 /* The checksum's start, '*' (0x5d4fc). */
-uint32_t nmea_frame_is_star(char c, nmea_frame* frame) {
+bool nmea_frame_is_star(char c, nmea_frame* frame) {
   return nmea_frame_end_is(c, '*', frame);
 }
 
 /* A checksum digit: hexadecimal and uppercase, one of the two, with room
  * (0x5d510). */
-uint32_t nmea_frame_checksum_digit(uint8_t c, nmea_frame* frame) {
+bool nmea_frame_checksum_digit(uint8_t c, nmea_frame* frame) {
   static const uint8_t CHECKSUM_DIGITS = 2;
 
   return (ctype_table[c + 1] & LIBC_CTYPE_HEX) != 0 && (c < 'a' || c > 'f') &&
@@ -1313,12 +1312,12 @@ uint32_t nmea_frame_checksum_digit(uint8_t c, nmea_frame* frame) {
 }
 
 /* The sentence's CR, without a checksum (0x5d562). */
-uint32_t nmea_frame_is_cr(char c, nmea_frame* frame) {
+bool nmea_frame_is_cr(char c, nmea_frame* frame) {
   return nmea_frame_end_is(c, '\r', frame);
 }
 
 /* The sentence's CR after both checksum digits (0x5d576). */
-uint32_t nmea_frame_is_cr_after_checksum(char c, nmea_frame* frame) {
+bool nmea_frame_is_cr_after_checksum(char c, nmea_frame* frame) {
   static const uint8_t CHECKSUM_DIGITS = 2;
 
   return nmea_frame_end_is(c, '\r', frame) != 0 &&
@@ -1363,7 +1362,7 @@ static uint8_t* gps_nmea_checksum_end(nmea_frame* frame) {
 }
 
 /* The sentence's LF, its checksum good (0x5d63c). */
-uint32_t nmea_frame_is_lf_good(char c, nmea_frame* frame) {
+bool nmea_frame_is_lf_good(char c, nmea_frame* frame) {
   uint8_t* end = gps_nmea_checksum_end(frame);
 
   return nmea_frame_end_is(c, '\n', frame) != 0 &&
@@ -1371,7 +1370,7 @@ uint32_t nmea_frame_is_lf_good(char c, nmea_frame* frame) {
 }
 
 /* The sentence's LF, its checksum bad (0x5d680). */
-uint32_t nmea_frame_is_lf_bad(char c, nmea_frame* frame) {
+bool nmea_frame_is_lf_bad(char c, nmea_frame* frame) {
   uint8_t* end = gps_nmea_checksum_end(frame);
 
   return nmea_frame_end_is(c, '\n', frame) != 0 &&
@@ -1632,7 +1631,7 @@ int16_t gps_request_build(gps_request_code_word code,
 
 /* The field after the one at field, past its comma or NUL. */
 static uint8_t* gps_nmea_next_field(uint8_t* field) {
-  return field + (uint8_t)nmea_field_length(field) + 1;
+  return field + nmea_field_length(field) + 1;
 }
 
 /* Whether a framed sentence is the one named, its address in *address. */
@@ -1724,8 +1723,8 @@ static gps_match_result gps_nmea_match_rrs(uint8_t* sent,
   sent_field = gps_nmea_next_field(sent_field);
   response_field = gps_nmea_next_field(response_field);
   for (uint8_t i = 1; i <= FIELDS && same; i++) {
-    if ((uint8_t)nmea_field_equal(sent_field, NMEA_FIELD_MEASURED,
-                                  response_field, NMEA_FIELD_MEASURED) == 0) {
+    if (nmea_field_equal(sent_field, NMEA_FIELD_MEASURED, response_field,
+                         NMEA_FIELD_MEASURED) == 0) {
       same = false;
     }
     sent_field = gps_nmea_next_field(sent_field);
@@ -1767,8 +1766,8 @@ static gps_match_result gps_nmea_match_set(uint8_t* sent,
       break;
     }
   }
-  if ((uint8_t)nmea_field_equal(sent_field, NMEA_FIELD_MEASURED, response_field,
-                                NMEA_FIELD_MEASURED) != 0) {
+  if (nmea_field_equal(sent_field, NMEA_FIELD_MEASURED, response_field,
+                       NMEA_FIELD_MEASURED) != 0) {
     return GPS_MATCH_ANSWERED;
   }
   if (*sent_field != HEIGHT) {
@@ -1886,8 +1885,7 @@ void gps_response_reset(void) {
 
 /* 1 once more time has passed since start than the sentence's
  * descriptor's timeout (0x575a0). */
-uint32_t gps_response_timed_out(gps_request_code_word message,
-                                uint32_t* start) {
+bool gps_response_timed_out(gps_request_code_word message, uint32_t* start) {
   int32_t elapsed;
 
   return uptime_elapsed(start, &elapsed) &&
@@ -1948,7 +1946,7 @@ int32_t gps_count_response(gps_request_result kind,
       break;
     default:
       request->result = kind;
-      error = (uint8_t)psos_send_x(plla_exchange, request);
+      error = psos_send_x(plla_exchange, request);
       break;
   }
   if (error == 0) {
@@ -2051,7 +2049,7 @@ uint8_t oncore_filter_software_8_4(void) {
  * one it answered: 1 if so, else 0 (0x5b7d8).  The 58503A 3704's
  * gps_response_match makes the test in line, for its @@As echo
  * (gps_oncore.c); nothing calls this one. */
-uint32_t oncore_hold_heights_match(uint8_t* sent, uint8_t* response) {
+bool oncore_hold_heights_match(uint8_t* sent, uint8_t* response) {
   /* The heights the Oncore takes, in cm (VPCommands.pdf, Position Hold
    * Position), and how far the answer may be from the height sent. */
   static const int32_t HOLD_HEIGHT_LOWEST = -100000;

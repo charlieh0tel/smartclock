@@ -777,7 +777,7 @@ int32_t scpi_query_DIAGnostic_QUERy_RESPonse(void* parameters, void* response,
   char* copy;
   uint8_t index;
 
-  if ((int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCPI) {
+  if (scpi_input_source(call->input) == REQUEST_SOURCE_SCPI) {
     length = &scpi_echo_length;
     echo = scpi_echo_text;
     copy = scpi_echo_response;
@@ -854,7 +854,7 @@ int32_t scpi_query_DIAGnostic_LOG_READ_ALL(void* parameters, void* response,
   scpi_token_string* text = response;
 
   text->length = 0;
-  if ((int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCPI) {
+  if (scpi_input_source(call->input) == REQUEST_SOURCE_SCPI) {
     log_print(*log, (write_function*)duartb_port_write,
               (printf_function*)duartb_printf);
   } else {
@@ -871,7 +871,7 @@ int32_t scpi_query_DIAGnostic_ADC(void* parameters, void* response,
   scpi_token_string* text = response;
 
   text->length = 0;
-  if ((int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCPI) {
+  if (scpi_input_source(call->input) == REQUEST_SOURCE_SCPI) {
     adc_averages_print(duartb_printf);
   } else {
     adc_averages_print((adc_average_printer*)printf);

@@ -113,7 +113,7 @@ static void pllp_ack_done(void) {
 static void pllp_take_reply(void) {
   gps_request_entry reply;
 
-  if ((uint8_t)psos_request_x(plla_exchange, &reply, 1, 0) != 0) {
+  if (psos_request_x(plla_exchange, &reply, 1, 0) != 0) {
     return;
   }
   if (reply.result != PLL_GPS_CONTROL_ACK_OK) {
@@ -282,7 +282,7 @@ void efc_gain_set(float gain) {
  * clock agreed.  A clock not yet set, get_gps_datetime's 1, counts as a
  * mismatch too; while PLL_CLOCK_FROM_GPS_HELD is set, a match
  * (0x4d2a6). */
-uint32_t clock_check_against_gps(void) {
+bool clock_check_against_gps(void) {
   if (*PLL_CLOCK_FROM_GPS_HELD == 0) {
     uint32_t clock_date;
     time_of_day clock_time;
@@ -820,7 +820,7 @@ pll_powerup_suffix pll_powerup_suffix_index(void) {
 
 /* Whether the leap second's acknowledgment is asked for or under way
  * (0x507b6). */
-uint32_t leap_ack_pending(void) {
+bool leap_ack_pending(void) {
   if (pll.leap_ack_state != PLL_LEAP_ACK_IDLE || pll.leap_ack_requested != 0) {
     return 1;
   }

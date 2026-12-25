@@ -104,7 +104,7 @@ int32_t scpi_query_SOURce_GPSystem_POSition_ACTual(void* parameters,
 }
 
 /* 1 for a satellite number from 1 to 32. */
-uint32_t satellite_number_valid(uint8_t number) {
+bool satellite_number_valid(uint8_t number) {
   return number >= 1 && number <= SCPI_SOURCE_GPSYSTEM_SATELLITES;
 }
 
@@ -121,7 +121,7 @@ bool satellite_in_mask(char number, uint32_t mask) {
 
 /* Sets a valid satellite's bit in a mask; whether it was valid. */
 bool satellite_mask_add(char number, uint32_t* mask) {
-  if ((uint8_t)satellite_number_valid(number) == 0) {
+  if (satellite_number_valid(number) == 0) {
     return false;
   }
   *mask |= scpi_source_gpsystem_bit((uint8_t)number);
@@ -130,7 +130,7 @@ bool satellite_mask_add(char number, uint32_t* mask) {
 
 /* Clears a valid satellite's bit in a mask; whether it was valid. */
 bool satellite_mask_remove(char number, uint32_t* mask) {
-  if ((uint8_t)satellite_number_valid(number) == 0) {
+  if (satellite_number_valid(number) == 0) {
     return false;
   }
   *mask &= ~scpi_source_gpsystem_bit((uint8_t)number);
@@ -165,7 +165,7 @@ uint8_t satellites_in_mask(uint32_t mask, uint8_t count, int16_t* list,
 int32_t scpi_query_SOURce_GPSystem_SATellite_TRACking(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
-  int16_t* list = scpi_response_lists[(uint8_t)scpi_input_source(call->input)];
+  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
   uint8_t count;
   uint8_t pseudolite_count;
   uint32_t set;
@@ -240,7 +240,7 @@ int32_t scpi_set_SOURce_GPSystem_SATellite_TRACking_IGNore_NONE(
  * unknown.  The image tests the result's low byte. */
 int32_t scpi_query_SOURce_GPSystem_SATellite_VISible_PREDicted(
     void* parameters, void* response, scpi_call* call) {
-  int16_t* list = scpi_response_lists[(uint8_t)scpi_input_source(call->input)];
+  int16_t* list = scpi_response_lists[scpi_input_source(call->input)];
   uint8_t count;
   uint32_t set;
   uint8_t id_count;

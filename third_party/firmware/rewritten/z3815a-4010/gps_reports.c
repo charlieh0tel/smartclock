@@ -186,7 +186,7 @@ void gps_print_id(void) {
  * translated code after the one received where they differ, and its
  * sentence's address or query; 0 when the log is empty, else 1
  * (0x5893a). */
-uint32_t gps_print_command(gps_command_log* log, char* line) {
+bool gps_print_command(gps_command_log* log, char* line) {
   if (log->read == log->write) {
     return 0;
   }

@@ -207,7 +207,7 @@ void diag_cal(uint32_t seconds) {
   float count = 0.0f;
 
   for (uint16_t elapsed = 0; elapsed < seconds; elapsed += STEP_SECONDS) {
-    const uint16_t current = (uint8_t)adc_read(ADC_OSCILLATOR_CURRENT);
+    const uint16_t current = adc_read(ADC_OSCILLATOR_CURRENT);
     const float efc = pll.efc;
 
     double_add_in_place(&sum_current, integer_to_double(current));
@@ -237,7 +237,7 @@ void diag_cal(uint32_t seconds) {
 /* The word adc_read: an ADC channel's raw byte, adc_read taking the
  * number for the channel, where the Z3805A's maps it (0x2b1b2). */
 uint32_t diag_adc_read(uint32_t number) {
-  return (uint8_t)adc_read((adc_channel)number);
+  return adc_read((adc_channel)number);
 }
 
 /* The word pr_adc_avg: the monitored average of each health monitor

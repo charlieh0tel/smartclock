@@ -1154,7 +1154,7 @@ int32_t scpi_query_DIAGnostic_QUERy_RESPonse(void* parameters, void* response,
   char** text = response;
   uint8_t index;
 
-  if ((int8_t)scpi_input_source(call->input) != REQUEST_SOURCE_SCPI) {
+  if (scpi_input_source(call->input) != REQUEST_SOURCE_SCPI) {
     length = &sci_scpi_echo_length;
     echo = sci_scpi_echo_text;
     copy = sci_scpi_echo_response;
@@ -1352,7 +1352,7 @@ int32_t scpi_set_DIAGnostic_GPSystem_DCXO(void* parameters, void* response,
   if ((gps.engine_high & GPS_ENGINE_VP) == 0) {
     return scpi_query_failed(STATUS_HARDWARE_MISSING, call);
   }
-  int32_t* staged = scpi_staged[(uint8_t)scpi_input_source(call->input)];
+  int32_t* staged = scpi_staged[scpi_input_source(call->input)];
 
   for (uint8_t index = 0; index < SCPI_DIAGNOSTIC_DCXO_VALUES; index++) {
     staged[index] = given[index].value;

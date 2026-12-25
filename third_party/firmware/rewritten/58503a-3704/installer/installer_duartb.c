@@ -22,7 +22,7 @@ int32_t installer_drtb_puts(char* text) {
     duart.isr_imr = installer_duart_shadow.imr;
   }
   cpu_sr_write(sr);
-  if ((uint8_t)installer_psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
+  if (installer_psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
     installer_fatal_error("wait_v SIG_SOQ error in _drtb_puts");
   }
   return installer_duartb.transmit_next - text;
@@ -35,7 +35,7 @@ uint8_t installer_drtb_getc(void) {
 
   installer_psos_get_v(SIG_SIQ, 0, 0);
   if (installer_duartb_ring.write == installer_duartb_ring.read &&
-      (uint8_t)installer_psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
+      installer_psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
     installer_fatal_error("wait_v SIG_SIQ error in getc");
   }
   character = installer_duartb_ring.data[installer_duartb_ring.read++];
@@ -123,11 +123,10 @@ void installer_duartb_mode_from_settings(void) {
 }
 
 /* Takes each byte channel B received into its ring for the read token's
- * task, as duartb_isr does; returns the overrun bit of the status
- * register (installer::0x103a2e). */
-uint8_t installer_duartb_isr(void) {
+ * task, as duartb_isr does
+ * (installer::0x103a2e). */
+void installer_duartb_isr(void) {
   bool received = false;
-  uint8_t status;
 
   while ((duart.b.sr_csr & SR_RXRDY) != 0) {
     uint8_t character;
@@ -140,8 +139,8 @@ uint8_t installer_duartb_isr(void) {
     if (character == DUART_CTRL_C &&
         installer_duartb.read_token.task == installer_task_console) {
       if (installer_duartb.read_token.task != 0 &&
-          (uint8_t)installer_psos_signal_v(installer_duartb.read_token.task,
-                                           SIGINTR) != 0) {
+          installer_psos_signal_v(installer_duartb.read_token.task, SIGINTR) !=
+              0) {
         installer_fatal_error("DUARTB isr signaling SIGINTR");
       }
       if (installer_duartb.xon_xoff) {
@@ -188,16 +187,14 @@ uint8_t installer_duartb_isr(void) {
       }
     }
   }
-  if (received && (uint8_t)installer_psos_signal_v(
-                      installer_duartb.read_token.task, SIG_SIQ) != 0) {
+  if (received &&
+      installer_psos_signal_v(installer_duartb.read_token.task, SIG_SIQ) != 0) {
     installer_fatal_error("DUARTB isr signaling SIG_SIQ");
   }
-  status = duart.b.sr_csr;
-  if ((status & SR_OVERRUN) != 0) {
+  if ((duart.b.sr_csr & SR_OVERRUN) != 0) {
     installer_duartb_receive_errors |= SR_OVERRUN;
     duart.b.cr = CR_RESET_ERROR;
   }
-  return status & SR_OVERRUN;
 }
 
 /* Channel B's transmit interrupt: sends the asynchronous block's next
@@ -219,8 +216,8 @@ void installer_duartb_transmit_interrupt(void) {
     duart.isr_imr = installer_duart_shadow.imr;
     if (installer_duartb.transmit_count == 0 &&
         installer_duartb.write_token.task != 0 &&
-        (uint8_t)installer_psos_signal_v(installer_duartb.write_token.task,
-                                         SIG_SOQ) != 0) {
+        installer_psos_signal_v(installer_duartb.write_token.task, SIG_SOQ) !=
+            0) {
       installer_fatal_error("DUARTB isr signaling SIG_SOQ");
     }
   }

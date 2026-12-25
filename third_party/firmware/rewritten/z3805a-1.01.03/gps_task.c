@@ -509,8 +509,8 @@ void gpsm_task(void) {
     bool taken = false;
 
     watchdog_gps++;
-    const uint8_t error = (uint8_t)psos_request_x(gpsx_exchange, &received, 0,
-                                                  REQUEST_WAIT_TICKS);
+    const uint8_t error =
+        psos_request_x(gpsx_exchange, &received, 0, REQUEST_WAIT_TICKS);
     if (error == PSOS_ERROR_NONE) {
       gps_counts.received++;
       if (request_kind_valid(received.sender) == 0) {

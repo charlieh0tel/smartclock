@@ -40,8 +40,7 @@ void scpi_task(void) {
   void* arena;
 
   psos_mode(PSOS_MODE_TIME_SLICE, PSOS_MODE_TIME_SLICE, NULL);
-  const uint32_t error =
-      psos_service_8(ARENA_SIZE, 0, 1, 0, (uint32_t*)&arena) & OS_ERROR_BITS;
+  const uint32_t error = psos_service_8(ARENA_SIZE, 0, 1, 0, (uint32_t*)&arena);
 
   if (error != 0) {
     printf("scpi: alloc_seg error %#0x\n", error);
@@ -72,18 +71,17 @@ void scpi_task(void) {
 uint32_t scpi_task_create(uint32_t priority) {
   uint32_t existing;
 
-  if ((uint8_t)psos_ident("scpi", &existing, 0) == 0) {
+  if (psos_ident("scpi", &existing, 0) == 0) {
     return -1;
   }
   uint32_t error =
       psos_create("scpi", 0, priority, SCPI_TASK_SUPERVISOR_STACK_WORDS,
-                  SCPI_TASK_USER_STACK_WORDS, 0, &task_scpi) &
-      OS_ERROR_BITS;
+                  SCPI_TASK_USER_STACK_WORDS, 0, &task_scpi);
 
   if (error != 0) {
     return error;
   }
-  return psos_start(task_scpi, scpi_task) & OS_ERROR_BITS;
+  return psos_start(task_scpi, scpi_task);
 }
 
 /* Closes the SCPI port; scpi_task calls it when scpi_interpret returns
@@ -92,4 +90,4 @@ void scpi_session_close(void) { scpi_port_close(); }
 
 /* The source a command's input port gives: always 0, the one port
  * (0x29ada). */
-int32_t scpi_input_source(scpi_port* input) { return REQUEST_SOURCE_SCPI; }
+uint8_t scpi_input_source(scpi_port* input) { return REQUEST_SOURCE_SCPI; }

@@ -110,7 +110,7 @@ int32_t drtb_puts(char* text) {
     duart.isr_imr = duart_shadow.imr;
   }
   cpu_sr_write(sr);
-  if ((uint8_t)psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
+  if (psos_wait_v(SIG_SOQ, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SOQ error in _drtb_puts");
   }
   return duartb.transmit_next - text;
@@ -123,7 +123,7 @@ uint8_t drtb_getc(void) {
 
   psos_get_v(SIG_SIQ, 0, 0);
   if (duartb_ring.write == duartb_ring.read &&
-      (uint8_t)psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
+      psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SIQ error in getc");
   }
   character = duartb_ring.data[duartb_ring.read++];
@@ -251,11 +251,10 @@ uint8_t drtb_release_for_timecode(void) {
 /* Takes each byte channel B received into its ring for the read
  * token's task, signaling it once at the end; a ctrl-C signals the
  * console task instead, and with XON/XOFF on, XON and XOFF start and
- * hold transmission, and a ring running out of room sends XOFF.
- * Returns the overrun bit of the status register (0x1e4fe). */
-uint8_t duartb_isr(void) {
+ * hold transmission, and a ring running out of room sends XOFF
+ * (0x1e4fe). */
+void duartb_isr(void) {
   bool received = false;
-  uint8_t status;
 
   while ((duart.b.sr_csr & SR_RXRDY) != 0) {
     uint8_t character;
@@ -267,7 +266,7 @@ uint8_t duartb_isr(void) {
     }
     if (character == DUART_CTRL_C && duartb.read_token.task == task_console) {
       if (duartb.read_token.task != 0 &&
-          (uint8_t)psos_signal_v(duartb.read_token.task, SIGINTR) != 0) {
+          psos_signal_v(duartb.read_token.task, SIGINTR) != 0) {
         fatal_error("DUARTB isr signaling SIGINTR");
       }
       if (duartb.xon_xoff) {
@@ -314,16 +313,13 @@ uint8_t duartb_isr(void) {
       }
     }
   }
-  if (received &&
-      (uint8_t)psos_signal_v(duartb.read_token.task, SIG_SIQ) != 0) {
+  if (received && psos_signal_v(duartb.read_token.task, SIG_SIQ) != 0) {
     fatal_error("DUARTB isr signaling SIG_SIQ");
   }
-  status = duart.b.sr_csr;
-  if ((status & SR_OVERRUN) != 0) {
+  if ((duart.b.sr_csr & SR_OVERRUN) != 0) {
     duartb.receive_errors |= SR_OVERRUN;
     duart.b.cr = CR_RESET_ERROR;
   }
-  return status & SR_OVERRUN;
 }
 
 /* Channel B's transmit interrupt: sends the asynchronous block's next
@@ -343,7 +339,7 @@ void duartb_transmit_interrupt(void) {
     duart_shadow.imr &= ~IMR_TXRDYB;
     duart.isr_imr = duart_shadow.imr;
     if (duartb.transmit_count == 0 && duartb.write_token.task != 0 &&
-        (uint8_t)psos_signal_v(duartb.write_token.task, SIG_SOQ) != 0) {
+        psos_signal_v(duartb.write_token.task, SIG_SOQ) != 0) {
       fatal_error("DUARTB isr signaling SIG_SOQ");
     }
   }

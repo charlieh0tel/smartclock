@@ -59,7 +59,7 @@ static uint32_t clock_days_since(uint16_t year, uint8_t month, uint8_t day,
 }
 
 /* 1 for a leap year, by the Gregorian rule. */
-uint32_t is_leap_year(uint16_t year) {
+bool is_leap_year(uint16_t year) {
   return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
 }
 

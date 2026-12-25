@@ -117,7 +117,7 @@ static float monitors_scaled(uint8_t reading, float scale) {
 static float monitors_scaled_less_5v(uint8_t reading, float scale,
                                      float five_volt_scale) {
   return float_add(monitors_scaled(reading, scale),
-                   monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale));
+                   monitors_scaled(adc_read(ADC_5V), five_volt_scale));
 }
 
 /* hmon_channels' Temperature convert routine (0x21b48). */
@@ -645,7 +645,7 @@ float hmon_channel_read(adc_channel channel) {
     channel = MONITORS_CHANNELS - 1;
   }
   return hmon_channels[channel].convert != 0
-             ? hmon_channels[channel].convert((uint8_t)adc_read(channel))
+             ? hmon_channels[channel].convert(adc_read(channel))
              : 0.0f;
 }
 
@@ -749,7 +749,7 @@ void hmon_task(void) {
   efc_clamp_reset();
   psos_get_v(TICK_EVENT, 0, NULL);
   for (;;) {
-    uint32_t error = (uint8_t)psos_wait_v(TICK_EVENT, 0, 0, NULL);
+    uint32_t error = psos_wait_v(TICK_EVENT, 0, 0, NULL);
 
     efc_write_dithered();
     if (error == 0) {

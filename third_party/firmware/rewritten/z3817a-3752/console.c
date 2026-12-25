@@ -186,7 +186,7 @@ void print_leap_check_state(void) {
 /* The word adc_read: an ADC channel's raw byte, adc_read taking the
  * number for the channel, where the Z3805A's maps it (0x2ae80). */
 uint32_t diag_adc_read(uint32_t number) {
-  return (uint8_t)adc_read((adc_channel)number);
+  return adc_read((adc_channel)number);
 }
 
 /* The word pr_adc_avg: the monitored average of each health monitor

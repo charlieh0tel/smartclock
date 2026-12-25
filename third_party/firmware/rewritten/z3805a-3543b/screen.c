@@ -104,7 +104,7 @@ void satellite_status_list(uint8_t tracked, uint8_t entries,
   } else {
     set = sets->unused;
     pseudolites = sets->pseudolites_tracked_unused;
-    if ((uint8_t)count_bits(pseudolites) + (uint8_t)count_bits(set) > SHOWN) {
+    if (count_bits(pseudolites) + count_bits(set) > SHOWN) {
       const oncore_visibility_fields* visible = &visibility->visibility;
       screen_satellite_elevation others[12];
       screen_satellite_elevation* next = others;
@@ -556,12 +556,9 @@ void status_screen_position(uint8_t row, status_snapshot_record* snapshot,
 
 #define SCREEN_ROW_UNCERTAINTY 4
 
-/* The TFOM's code, which tfom_code takes from the float's bits
- * (0x4a30c). */
+/* The TFOM's code, 0x4a30c. */
 static int16_t screen_tfom_code(const status_snapshot_record* snapshot) {
-  union libc_float tfom = {.value = snapshot->tfom};
-
-  return tfom_code(tfom.bits);
+  return tfom_code(snapshot->tfom);
 }
 
 /* The screen's column beside the mode lines by row: TFOM and FFOM, the

@@ -11,20 +11,19 @@
 uint32_t spoo_task_create(uint32_t priority) {
   /* The spool task's name. */
   static const char NAME[] = "spoo";
-  uint32_t error = (uint8_t)psos_ident((char*)NAME, 0, 0) == 0;
+  uint32_t error = psos_ident((char*)NAME, 0, 0) == 0;
   char text[80];
 
   if (error == 0) {
-    error = (uint8_t)psos_create_x((char*)NAME, SPOOL_EXCHANGE_A,
-                                   SPOOL_EXCHANGE_B, &spoo_exchange);
+    error = psos_create_x((char*)NAME, SPOOL_EXCHANGE_A, SPOOL_EXCHANGE_B,
+                          &spoo_exchange);
   }
   if (error == 0) {
-    error =
-        (uint8_t)psos_create((char*)NAME, 0, priority, SPOOL_SUPERVISOR_STACK,
-                             SPOOL_USER_STACK, 0, &task_spoo);
+    error = psos_create((char*)NAME, 0, priority, SPOOL_SUPERVISOR_STACK,
+                        SPOOL_USER_STACK, 0, &task_spoo);
   }
   if (error == 0) {
-    error = (uint8_t)psos_start(task_spoo, spoo_task);
+    error = psos_start(task_spoo, spoo_task);
   }
   if (error == 0) {
     spoo_started = 1;
@@ -54,7 +53,7 @@ uint32_t spoo_run(spoo_function* function, uint32_t a, uint32_t b, uint32_t c) {
     request.arguments[0] = a;
     request.arguments[1] = b;
     request.arguments[2] = c;
-    sent = (uint8_t)psos_send_x(spoo_exchange, &request);
+    sent = psos_send_x(spoo_exchange, &request);
   }
   return sent;
 }
@@ -86,8 +85,8 @@ int32_t deferred_vprintf(char* format, void* arguments) {
 void spoo_task(void) {
   psos_supervisor();
   for (;;) {
-    spoo_receive_error = (uint8_t)psos_request_x(spoo_exchange, &spoo_message,
-                                                 0, SPOOL_WAIT_TICKS);
+    spoo_receive_error =
+        psos_request_x(spoo_exchange, &spoo_message, 0, SPOOL_WAIT_TICKS);
     watchdog_spool++;
     if (spoo_receive_error == PSOS_ERROR_NONE) {
       spoo_message.function(spoo_message.arguments[0],

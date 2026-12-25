@@ -50,7 +50,7 @@ float hmon_channel_read(adc_channel channel) {
     return 0.0f;
   }
   return ((hmon_convert_image*)hmon_channels[channel].convert)(
-      (uint32_t)(uint8_t)adc_read(channel) << 24);
+      (uint32_t)adc_read(channel) << 24);
 }
 
 /* The health monitor's step: the channel hmon_channel_index names is
@@ -374,7 +374,7 @@ static float monitors_scaled(uint8_t reading, float scale) {
 static float monitors_scaled_less_5v(uint8_t reading, float scale,
                                      float five_volt_scale) {
   return float_add(monitors_scaled(reading, scale),
-                   monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale));
+                   monitors_scaled(adc_read(ADC_5V), five_volt_scale));
 }
 
 /* hmon_channels' 5V convert routine, channel 1's (0x31e56). */
@@ -1021,7 +1021,7 @@ void hmon_task(void) {
   efc_clamp_reset();
   psos_get_v(TICK_EVENT, 0, NULL);
   for (;;) {
-    uint32_t error = (uint8_t)psos_wait_v(TICK_EVENT, 0, 0, NULL);
+    uint32_t error = psos_wait_v(TICK_EVENT, 0, 0, NULL);
 
     efc_write_dithered();
     if (error == 0) {

@@ -62,23 +62,22 @@ void status_update_rqs(void) {
   port_update_rqs(&status_byte, service_request_enable, SCPI_PORT_DUART_B);
 }
 
-/* status_report(code) for port 2, its result; for another port the
- * port less 2, what the switch's compare leaves in D0 (0x290ce). */
-uint32_t port_status_report(char port, int16_t code) {
+/* status_report(code) for port 2 (0x290ce). */
+void port_status_report(char port, int16_t code) {
   switch (port) {
     case SCPI_PORT_DUART_B:
-      return status_report(code);
+      status_report(code);
+      break;
     default:
-      return port - SCPI_PORT_DUART_B;
+      break;
   }
 }
 
-/* For port 2, reports the condition of each of port_error_reports'
- * entries whose mask the receive status has a bit of; 0, or for another
- * port the port less 2, as port_status_report (0x290f8). */
-uint32_t port_report_errors(char port, uint8_t status) {
+/* For port 2, reports the condition of each of port_error_reports' entries
+ * whose mask the receive status has a bit of (0x290f8). */
+void port_report_errors(char port, uint8_t status) {
   if (port != SCPI_PORT_DUART_B) {
-    return port - SCPI_PORT_DUART_B;
+    return;
   }
   for (uint8_t index = 0;
        index < sizeof port_error_reports / sizeof *port_error_reports;
@@ -87,7 +86,6 @@ uint32_t port_report_errors(char port, uint8_t status) {
       port_status_report(port, port_error_reports[index].condition);
     }
   }
-  return 0;
 }
 
 /* The port's prompt setting; 0 for another port (0x29154). */

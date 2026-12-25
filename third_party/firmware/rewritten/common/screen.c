@@ -63,12 +63,6 @@ void format_si(double value, char resolution, uint8_t digits, char* unit,
   static const int16_t LARGEST_EXPONENT = 11;   /* G, 10^9 to 10^11 */
   static const int16_t PREFIX_STEP = 3;
   static const char NO_PREFIX = '*';
-  /* scpi_real_to_text takes the double's bits as two longs, high
-   * first. */
-  union {
-    double value;
-    int32_t words[2];
-  } bits = {value};
   char* cursor;
   int16_t exponent;
   char prefix;
@@ -77,8 +71,8 @@ void format_si(double value, char resolution, uint8_t digits, char* unit,
   if (digits == 0) {
     digits = SCPI_REAL_DOUBLE_DIGITS;
   }
-  if (scpi_real_to_text(bits.words[0], bits.words[1], (uint8_t*)text, digits,
-                        EXPONENT_DIGITS, resolution, POINT_AS_NEEDED) != 0) {
+  if (scpi_real_to_text(value, (uint8_t*)text, digits, EXPONENT_DIGITS,
+                        resolution, POINT_AS_NEEDED) != 0) {
     libc_copy(text, "--");
     return;
   }

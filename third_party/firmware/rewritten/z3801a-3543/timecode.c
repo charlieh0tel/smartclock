@@ -48,12 +48,7 @@ void timecode_update(void) {
     return;
   }
   tcode_length = 0;
-  /* tfom_code takes the float's bits. */
-  union {
-    float value;
-    uint32_t bits;
-  } tfom = {.value = pll.tfom};
-  uint8_t tfom_digit = tfom_code(tfom.bits);
+  uint8_t tfom_digit = tfom_code(pll.tfom);
   frequency_figure_of_merit ffom;
   uint8_t length;
 

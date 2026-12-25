@@ -28,8 +28,7 @@ void installer_scpi_task_run(char port, status_model* status,
 
   installer_psos_mode(PSOS_MODE_TIME_SLICE, PSOS_MODE_TIME_SLICE, NULL);
   const uint32_t error =
-      installer_psos_service_8(ARENA_SIZE, 0, 1, 0, (uint32_t*)&arena) &
-      OS_ERROR_BITS;
+      installer_psos_service_8(ARENA_SIZE, 0, 1, 0, (uint32_t*)&arena);
 
   if (error != 0) {
     print("scpi: alloc_seg error %#0x\n", error);
@@ -55,24 +54,22 @@ void installer_scpi_task_run(char port, status_model* status,
 uint32_t installer_scpi_task_create(uint32_t priority) {
   uint32_t existing;
 
-  if ((uint8_t)installer_psos_ident("sci", &existing, 0) == 0) {
+  if (installer_psos_ident("sci", &existing, 0) == 0) {
     return -1;
   }
   uint32_t error = installer_psos_create(
-                       "sci", 0, priority, SCPI_TASK_SUPERVISOR_STACK_WORDS,
-                       SCPI_TASK_USER_STACK_WORDS, 0, &installer_task_scpi) &
-                   OS_ERROR_BITS;
+      "sci", 0, priority, SCPI_TASK_SUPERVISOR_STACK_WORDS,
+      SCPI_TASK_USER_STACK_WORDS, 0, &installer_task_scpi);
 
   if (error != 0) {
     return error;
   }
-  return installer_psos_start(installer_task_scpi, installer_scpi_task) &
-         OS_ERROR_BITS;
+  return installer_psos_start(installer_task_scpi, installer_scpi_task);
 }
 
 /* The source a command's input port gives: always the SCI's, where the
  * 58503A's gives 0 (installer::0x1075ee). */
-int32_t installer_scpi_input_source(scpi_port* input) {
+uint8_t installer_scpi_input_source(scpi_port* input) {
   return REQUEST_SOURCE_SCI;
 }
 

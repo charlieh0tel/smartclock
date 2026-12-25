@@ -153,8 +153,7 @@ uint32_t gps_response_decode(uint8_t* response) {
 
   *cursor = response;
   *cursor += (uint8_t)libc_length("@@");
-  if ((uint8_t)gps_response_lookup((*cursor)[0], (*cursor)[1], &length,
-                                   &message) == 0) {
+  if (gps_response_lookup((*cursor)[0], (*cursor)[1], &length, &message) == 0) {
     gps_counts.unknown_response++;
     return 0;
   }
@@ -504,17 +503,15 @@ static uint16_t gps_oncore_word(const uint8_t* cursor) {
 
 /* Takes the antenna's current from @@Ea's DOP type byte, or a self-test
  * word's high byte, into gps.antenna_sense, bit 6 over, else bit 7 under,
- * else normal; the bit it found, or 0 (0x5706c). */
-uint8_t gps_antenna_sense_set(uint8_t sense) {
-  uint8_t bit = sense & GPS_ONCORE_ANTENNA_OVER_CURRENT;
-
-  if (bit != 0) {
+ * else normal (0x5706c). */
+void gps_antenna_sense_set(uint8_t sense) {
+  if ((sense & GPS_ONCORE_ANTENNA_OVER_CURRENT) != 0) {
     gps.antenna_sense = GPS_ANTENNA_OVER_CURRENT;
-    return bit;
+  } else if ((sense & GPS_ONCORE_ANTENNA_UNDER_CURRENT) != 0) {
+    gps.antenna_sense = GPS_ANTENNA_UNDER_CURRENT;
+  } else {
+    gps.antenna_sense = GPS_ANTENNA_NORMAL;
   }
-  bit = sense & GPS_ONCORE_ANTENNA_UNDER_CURRENT;
-  gps.antenna_sense = bit != 0 ? GPS_ANTENNA_UNDER_CURRENT : GPS_ANTENNA_NORMAL;
-  return bit;
 }
 
 /* An engine's @@Ca or @@Fa self-test word as the generic bits self_test
@@ -633,7 +630,7 @@ void oncore_visibility_removed_mark(uint8_t* received) {
   const oncore_visible_satellite* end = satellite + visibility->count;
 
   for (; satellite < end; satellite++) {
-    if ((uint8_t)satellite_id_valid(SATELLITE_GPS, satellite->satellite) != 0) {
+    if (satellite_id_valid(SATELLITE_GPS, satellite->satellite) != 0) {
       const uint8_t bit = satellite->satellite - 1;
 
       satellite->health &= ~ONCORE_HEALTHY_REMOVED;
@@ -872,8 +869,8 @@ char* oncore_receiver_id_value(oncore_receiver_id_field field) {
 /* A response's index in oncore_messages by its ID, and its length; 0
  * for an ID not there, which gps_receive counts, where the 58503A's
  * counts it here (0x525c4). */
-uint32_t gps_response_lookup(char first, char second, int16_t* length,
-                             gps_request_code_word* index) {
+bool gps_response_lookup(char first, char second, int16_t* length,
+                         gps_request_code_word* index) {
   static const int16_t COUNT =
       sizeof oncore_messages / sizeof oncore_messages[0];
 
@@ -963,8 +960,7 @@ gps_framing_state gps_receive(void) {
 
 /* 1 once more time has passed since start than the message's timeout;
  * start is restarted if the clock went back (0x527c0). */
-uint32_t gps_response_timed_out(gps_request_code_word message,
-                                uint32_t* start) {
+bool gps_response_timed_out(gps_request_code_word message, uint32_t* start) {
   int32_t elapsed;
 
   return uptime_elapsed(start, true, &elapsed) &&
@@ -1163,7 +1159,7 @@ int32_t gps_count_response(gps_request_result kind,
       break;
     default:
       request->result = kind;
-      error = (uint8_t)psos_send_x(plla_exchange, request);
+      error = psos_send_x(plla_exchange, request);
       break;
   }
   if (error == 0) {

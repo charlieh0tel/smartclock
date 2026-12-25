@@ -131,7 +131,7 @@ uint32_t rotate_left(uint32_t value, uint8_t count) {
 }
 
 /* A word's set bits. */
-char count_bits(uint32_t word) {
+uint8_t count_bits(uint32_t word) {
   char count = 0;
 
   for (; word != 0; word >>= 1) {

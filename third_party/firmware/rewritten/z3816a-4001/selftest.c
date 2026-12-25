@@ -41,7 +41,7 @@ void selftest_begin(void) { selftest.abort = 0; }
 void selftest_end(void) { selftest.abort = 0; }
 
 /* Whether the running test has been asked to stop (0x285ac). */
-bool selftest_aborted(void) { return selftest.abort != 0; }
+uint32_t selftest_aborted(void) { return selftest.abort != 0; }
 
 /* Whether a test may report: on its first pass, run 0, or when it was
  * not aborted (0x284b2). */
@@ -615,7 +615,7 @@ bool qspi_efc_test(void) {
 /* Reads the ADC once and checks its reply: 1 when bit 10 is clear,
  * bits 4 and 3 repeat bits 0 and 1, and the byte in bits 9 to 2 is
  * neither 0 nor 0xff (0x28a6a).  The Z3805A 3543B's. */
-uint32_t qspi_adc_test(void) {
+uint8_t qspi_adc_test(void) {
   static const uint16_t COMMAND = 0xe000;
   static const uint16_t BIT_10 = 0x400;
   static const uint8_t BYTE_ALL = 0xff;

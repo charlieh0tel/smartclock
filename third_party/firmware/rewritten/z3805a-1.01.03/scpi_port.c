@@ -151,7 +151,7 @@ void scpi_console_putc(scpi_port* port, int32_t character) {
  * scpi_echo_length's byte by the source (0x29d54). */
 int32_t scpi_format_response(scpi_port* output, scpi_response_item* items,
                              scpi_call* call) {
-  scpi_echo_length[(uint8_t)scpi_input_source(output)] = 0;
+  scpi_echo_length[scpi_input_source(output)] = 0;
   for (int16_t offset = 0;; items++) {
     int32_t error =
         items->format(output, call->response + offset, items->choices, call);
@@ -189,34 +189,27 @@ scpi_port* scpi_session_init(void) {
   return sci_scpi_port();
 }
 
-/* Reports a code to the port's session, status_report's result, for
- * port 2, the switch's one case; for another port the port less 2, what
- * the switch's compare leaves in D0 (0x2a510). */
-uint32_t port_status_report(char port, int16_t code) {
+/* Reports a code to the port's session for port 2 (0x2a510). */
+void port_status_report(char port, int16_t code) {
   switch (port) {
     case SCPI_PORT_DUART_B:
-      return status_report(code);
+      status_report(code);
+      break;
     default:
-      return port - SCPI_PORT_DUART_B;
+      break;
   }
 }
 
-/* For port 2, reports the condition of each of port_error_reports'
- * entries whose mask the receive status has a bit of; returns what the
- * last entry leaves in D0, its report's result or 0, and for another
- * port the port less 2, as port_status_report (0x2a53a). */
-uint32_t port_report_errors(char port, uint8_t status) {
-  uint32_t result = port - SCPI_PORT_DUART_B;
-
+/* For port 2, reports the condition of each of port_error_reports' entries
+ * whose mask the receive status has a bit of (0x2a53a). */
+void port_report_errors(char port, uint8_t status) {
   if (port == SCPI_PORT_DUART_B) {
     for (uint8_t index = 0;
          index < sizeof port_error_reports / sizeof *port_error_reports;
          index++) {
-      result = 0;
       if ((port_error_reports[index].mask & status) != 0) {
-        result = port_status_report(port, port_error_reports[index].condition);
+        port_status_report(port, port_error_reports[index].condition);
       }
     }
   }
-  return result;
 }

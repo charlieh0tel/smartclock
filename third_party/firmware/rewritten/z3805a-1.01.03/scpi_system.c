@@ -130,7 +130,7 @@ int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
                                       scpi_call* call) {
   scpi_system_communicate_choice* choice = response;
 
-  *choice = (int8_t)scpi_input_source(call->input) == REQUEST_SOURCE_SCPI
+  *choice = scpi_input_source(call->input) == REQUEST_SOURCE_SCPI
                 ? SCPI_SYSTEM_SERIAL1
                 : SCPI_SYSTEM_SERIAL2;
   return 0;

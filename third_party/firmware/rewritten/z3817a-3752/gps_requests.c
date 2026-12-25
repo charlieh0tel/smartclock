@@ -134,7 +134,7 @@ static const gps_request_sender gps_requests_senders[] = {
     GPS_SENDER_STATUS_MONITOR, GPS_SENDER_NONE};
 
 /* 1 for a sender the task takes requests from (0x5272a). */
-uint32_t request_kind_valid(gps_request_sender sender) {
+bool request_kind_valid(gps_request_sender sender) {
   const gps_request_sender* known = gps_requests_senders;
 
   while (*known != GPS_SENDER_NONE) {
@@ -186,7 +186,7 @@ bool request_ring_put(gps_request_entry* entry) {
 }
 
 /* Takes the oldest request; 0 if the ring is empty (0x524ce). */
-int32_t request_ring_get(gps_request_entry* entry) {
+bool request_ring_get(gps_request_entry* entry) {
   if (gps_requests.read == gps_requests.write) {
     return 0;
   }
@@ -196,7 +196,7 @@ int32_t request_ring_get(gps_request_entry* entry) {
 }
 
 /* Takes back the newest request; 0 if the ring is empty (0x5251a). */
-int32_t request_ring_unput(gps_request_entry* entry) {
+bool request_ring_unput(gps_request_entry* entry) {
   static const uint32_t LAST =
       sizeof gps_requests.entries / sizeof gps_requests.entries[0] - 1;
 
@@ -384,7 +384,7 @@ void gps_request_queue(gps_process_state state, gps_request_entry* request,
 
 /* 1 if the newest waiting request is a monitor's not yet sent, which a
  * new request may replace. */
-uint32_t request_ring_newest_replaceable(void) {
+bool request_ring_newest_replaceable(void) {
   gps_request_entry newest;
 
   if (request_ring_unput(&newest) == 0) {
@@ -424,7 +424,7 @@ uint8_t gps_request_admitted(gps_request_sender sender,
  * has the option, gps.engine's UT_PLUS or its Time RAIM; 0 for any
  * other, supported left as it was (0x56fcc).  Where the Z3815A's also
  * waits for the receiver's ID, the image tests a constant 1 (0x56fe4). */
-uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
+bool gps_message_supported(int16_t code, uint8_t* supported) {
   if (code != GPS_SCRIPT_TRAIM && code != GPS_REQUEST_TRAIM &&
       code != GPS_REQUEST_TRAIM_8) {
     return 0;
@@ -490,5 +490,5 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
     default:
       break;
   }
-  return (uint8_t)psos_send_x(gpsx_exchange, &request) == 0;
+  return psos_send_x(gpsx_exchange, &request) == 0;
 }

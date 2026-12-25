@@ -182,7 +182,7 @@ bool request_ring_put(gps_request_entry* entry) {
 }
 
 /* Takes the oldest request; 0 if the ring is empty (0x52934). */
-int32_t request_ring_get(gps_request_entry* entry) {
+bool request_ring_get(gps_request_entry* entry) {
   if (gps_requests.read == gps_requests.write) {
     return 0;
   }
@@ -192,7 +192,7 @@ int32_t request_ring_get(gps_request_entry* entry) {
 }
 
 /* Takes back the newest request; 0 if the ring is empty (0x52980). */
-int32_t request_ring_unput(gps_request_entry* entry) {
+bool request_ring_unput(gps_request_entry* entry) {
   static const uint32_t LAST =
       sizeof gps_requests.entries / sizeof gps_requests.entries[0] - 1;
 
@@ -307,7 +307,7 @@ void gps_request_queue(gps_process_state state, gps_request_entry* request,
 
 /* 1 if the newest waiting request is a monitor's not yet sent, which a
  * new request may replace. */
-uint32_t request_ring_newest_replaceable(void) {
+bool request_ring_newest_replaceable(void) {
   gps_request_entry newest;
 
   if (request_ring_unput(&newest) == 0) {
@@ -341,7 +341,7 @@ static const gps_request_sender gps_requests_senders[] = {
     GPS_SENDER_NONE};
 
 /* 1 for a sender the task takes requests from (0x52b90). */
-uint32_t request_kind_valid(gps_request_sender sender) {
+bool request_kind_valid(gps_request_sender sender) {
   const gps_request_sender* known = gps_requests_senders;
 
   while (*known != GPS_SENDER_NONE) {
@@ -382,7 +382,7 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
   } else if (sender == GPS_SENDER_POLL_MONITOR) {
     poll_monitor_result = GPS_RESULT_PENDING;
   }
-  return (uint8_t)psos_send_x(gpsx_exchange, &request) == 0;
+  return psos_send_x(gpsx_exchange, &request) == 0;
 }
 
 /* The scripts by their codes from GPS_SCRIPT_INIT_DEFAULTS on. */
@@ -414,7 +414,7 @@ gps_script_step** gps_script_lookup(gps_request_code_word code) {
  * with, through supported, whether the engine is an "R" one or has the
  * option; 0 for any other or before the ID, supported left as it was
  * (0x58464). */
-uint32_t gps_message_supported(int16_t code, uint8_t* supported) {
+bool gps_message_supported(int16_t code, uint8_t* supported) {
   if ((code != GPS_SCRIPT_TRAIM && code != GPS_REQUEST_TRAIM &&
        code != GPS_REQUEST_TRAIM_8) ||
       gps.receiver_id_received == 0) {

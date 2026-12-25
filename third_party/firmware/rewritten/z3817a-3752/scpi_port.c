@@ -90,38 +90,31 @@ void status_update_rqs(void) {
   port_update_rqs(&status_byte, service_request_enable, SCPI_PORT_SCI);
 }
 
-/* sci_scpi_status_report(code) for the SCI, its result; for another port
- * the port less 1, what the switch's compare leaves in D0 (0x39958). */
-uint32_t port_status_report(char port, int16_t code) {
+/* sci_scpi_status_report(code) for the SCI (0x39958). */
+void port_status_report(char port, int16_t code) {
   switch (port) {
     case SCPI_PORT_SCI:
-      return sci_scpi_status_report(code);
+      sci_scpi_status_report(code);
+      break;
     default:
-      return port - SCPI_PORT_SCI;
+      break;
   }
 }
 
 /* For the SCI, reports the condition of each of sci_scpi_error_reports'
- * entries whose mask the receive status has a bit of; the last entry's
- * report's result, or 0 when it has none of its bits, or for another
- * port the port less 1, as port_status_report (0x39982), as the
+ * entries whose mask the receive status has a bit of (0x39982), as the
  * installer's. */
-uint32_t port_report_errors(char port, uint8_t status) {
-  uint32_t result = port - SCPI_PORT_SCI;
-
-  if (result != 0) {
-    return result;
+void port_report_errors(char port, uint8_t status) {
+  if (port != SCPI_PORT_SCI) {
+    return;
   }
   for (uint8_t index = 0;
        index < sizeof sci_scpi_error_reports / sizeof *sci_scpi_error_reports;
        index++) {
-    result = 0;
     if ((sci_scpi_error_reports[index].mask & status) != 0) {
-      result =
-          port_status_report(port, sci_scpi_error_reports[index].condition);
+      port_status_report(port, sci_scpi_error_reports[index].condition);
     }
   }
-  return result;
 }
 
 /* The port's prompt setting; 0 for another port (0x399de). */

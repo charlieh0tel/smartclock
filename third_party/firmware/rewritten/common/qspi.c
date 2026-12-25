@@ -15,7 +15,7 @@ static void qspi_hand_on(void) {
     qspi.busy = 0;
     return;
   }
-  if ((uint8_t)psos_signal_v(qspi.waiting[qspi.read], SIG_QSPI) != 0) {
+  if (psos_signal_v(qspi.waiting[qspi.read], SIG_QSPI) != 0) {
     fatal_error("SPI isr signaling SPI owner");
   }
   qspi.read = (qspi.read + 1) & QSPI_WAITING_MASK;
@@ -65,7 +65,7 @@ void qspi_acquire(void) {
   qspi.waiting[qspi.write] = psos_my_pid();
   qspi.write = (qspi.write + 1) & QSPI_WAITING_MASK;
   cpu_sr_write(sr);
-  if ((uint8_t)psos_wait_v(SIG_QSPI, 0, 0, 0) != 0) {
+  if (psos_wait_v(SIG_QSPI, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_QSPI");
   }
 }

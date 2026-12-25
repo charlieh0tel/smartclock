@@ -15,13 +15,8 @@ static void ti_registers_load(counter_configuration_fields* configuration) {
   configuration->registers_state = COUNTER_WORK_DONE;
 }
 
-/* Writes counter_configuration's four registers to the FPGA.
- * The result is what the loop's last compare leaves in D0, 0; its one
- * caller, counter_reset, ignores it. */
-int32_t counter_load_registers(void) {
-  ti_registers_load(&counter_configuration);
-  return 0;
-}
+/* Writes counter_configuration's four registers to the FPGA. */
+void counter_load_registers(void) { ti_registers_load(&counter_configuration); }
 
 /* The FPGA's self-test: fails unless the preset counter reads zero
  * (0x45a0c). */

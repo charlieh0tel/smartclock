@@ -720,7 +720,7 @@ pll_stage_result powerup(bool same_stage) {
       interval_next_reading(INTERVAL_ARM_PLAIN, NULL);
       pll.powerup_countdown--;
       if (pll.powerup_countdown == 0 && leap_ack_pending() == 0) {
-        if ((char)clock_check_against_gps() == 0 && clock_gps_mismatch != 0) {
+        if (clock_check_against_gps() == 0 && clock_gps_mismatch != 0) {
           pll.powerup_countdown = PLL_STAGES_CLOCK_RECHECK_DELAY;
         } else {
           pll.powerup_state = PLL_POWERUP_LEAP_SECONDS;
@@ -797,7 +797,7 @@ static void pll_stages_loop_reading(uint8_t valid, float ti,
         gps_reference_questionable == 0 &&
         (clock_gps_mismatch != 0 ||
          (get_gps_time() & SECOND_MASK) == CHECK_SECOND) &&
-        (char)clock_check_against_gps() == 0 && clock_gps_mismatch == 0) {
+        clock_check_against_gps() == 0 && clock_gps_mismatch == 0) {
       pll.leap_ack_requested = 1;
     }
   } else {
@@ -950,7 +950,7 @@ pll_stage_result pll_normal(bool same_stage) {
 /* 0 when, in a holdover younger than the measurement threshold and with
  * no frequency correction applied, the TI ti has reached the hold
  * limit, the threshold plus the tolerance a second; else 1 (0x43912). */
-uint32_t holdover_within_limit(float ti) {
+bool holdover_within_limit(float ti) {
   if (pll.holdover_duration >
       (uint32_t)nv_settings.holdover_measurement_threshold) {
     return 1;
@@ -1166,7 +1166,7 @@ pll_stage_result holdover(bool same_stage) {
     full_block = true;
     if (pll.ti_limit_override == 0 &&
         nv_settings.holdover_limit_state == HOLDOVER_LIMIT_ON &&
-        (char)holdover_within_limit(holdover_ti_max()) == 0) {
+        holdover_within_limit(holdover_ti_max()) == 0) {
       pll.hold_causes |= HOLD_CAUSE_TI_LIMIT_EXCEEDED;
     } else {
       pll.hold_causes &= ~HOLD_CAUSE_TI_LIMIT_EXCEEDED;
@@ -1247,7 +1247,7 @@ pll_stage_result holdover_recovery(bool same_stage) {
       if (pll.recovery_countdown != 0 || leap_ack_pending() != 0) {
         break;
       }
-      if ((char)clock_check_against_gps() == 0 && clock_gps_mismatch != 0) {
+      if (clock_check_against_gps() == 0 && clock_gps_mismatch != 0) {
         pll.recovery_countdown = PLL_STAGES_CLOCK_RECHECK_DELAY;
         break;
       }
@@ -1267,7 +1267,7 @@ pll_stage_result holdover_recovery(bool same_stage) {
       if (leap_ack_pending() != 0) {
         break;
       }
-      if ((char)clock_check_against_gps() != 0) {
+      if (clock_check_against_gps() != 0) {
         result = PLL_STAGE_RESULT_DONE;
         break;
       }

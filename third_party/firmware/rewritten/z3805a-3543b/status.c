@@ -50,9 +50,8 @@ void status_transitions_init(void) {
 
 /* Sets a register's enable or transition filter for a request from
  * SCPI, and 1; 0 for another source (0x2f34e). */
-uint32_t status_preset_register(status_register_mask mask,
-                                request_source source, int16_t index,
-                                int16_t value) {
+uint8_t status_preset_register(status_register_mask mask, request_source source,
+                               int16_t index, int16_t value) {
   if (source != REQUEST_SOURCE_SCPI) {
     return 0;
   }

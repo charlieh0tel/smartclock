@@ -193,7 +193,7 @@ int32_t scpi_query_DIAGnostic_QUERy_RESPonse(void* parameters, void* response,
   char** text = response;
   uint8_t index;
 
-  if ((int8_t)scpi_input_source(call->input) != REQUEST_SOURCE_SCPI) {
+  if (scpi_input_source(call->input) != REQUEST_SOURCE_SCPI) {
     length = &sci_scpi_echo_length;
     echo = sci_scpi_echo_text;
     copy = sci_scpi_echo_response;

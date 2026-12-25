@@ -48,7 +48,7 @@ float hmon_channel_read(adc_channel channel) {
     return 0.0f;
   }
   return ((hmon_convert_image*)hmon_channels[channel].convert)(
-      (uint32_t)(uint8_t)adc_read(channel) << 24);
+      (uint32_t)adc_read(channel) << 24);
 }
 
 /* An add, check or report routine called with the image's calling
@@ -151,7 +151,7 @@ void hmon_task(void) {
   efc_clamp_reset();
   psos_get_v(TICK_EVENT, 0, NULL);
   for (;;) {
-    uint32_t error = (uint8_t)psos_wait_v(TICK_EVENT, 0, 0, NULL);
+    uint32_t error = psos_wait_v(TICK_EVENT, 0, 0, NULL);
 
     efc_write_dithered();
     puck_link_clock();
@@ -619,7 +619,7 @@ static float monitors_scaled(uint8_t reading, float scale) {
 static float monitors_scaled_less_5v(uint8_t reading, float scale,
                                      float five_volt_scale) {
   return float_add(monitors_scaled(reading, scale),
-                   monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale));
+                   monitors_scaled(adc_read(ADC_5V), five_volt_scale));
 }
 
 /* hmon_channels' 5V convert routine (0x334d8). */
@@ -1167,7 +1167,7 @@ uint32_t gps_pps_check(void) {
       gps_pps_gate = 0;
     }
   }
-  external_pps_dead = (uint8_t)return_one() == 0;
+  external_pps_dead = return_one() == 0;
   gps_pps_checked = 1;
   gps_reference_pps_dead = dead;
   gps_pps_dead = pll.external_reference ? external_pps_dead : dead;
@@ -1225,7 +1225,7 @@ void output_active_enable(void) {
 
 /* :OUTPut:ACTive's: asks the controller to make the output active, for
  * OUTPUT_ACTIVE_REQUEST_SECONDS, in standby or active alone (0x34056). */
-uint32_t output_active_request(void) {
+bool output_active_request(void) {
   if (output_control_state == OUTPUT_CONTROL_STANDBY ||
       output_control_state == OUTPUT_CONTROL_ACTIVE) {
     output_active_request_uptime = get_uptime() + OUTPUT_ACTIVE_REQUEST_SECONDS;
@@ -1238,7 +1238,7 @@ uint32_t output_active_request(void) {
 /* :OUTPut:INACtive's and the switchover check's: asks the controller to
  * make the output inactive while the switch word's bits 0 and 5 are set
  * and bit 7 clear (0x34088). */
-uint32_t output_inactive_request(void) {
+bool output_inactive_request(void) {
   if (switch_word_bit_0 != 0 && switch_word_bit_5 != 0 &&
       switch_word_bit_7 == 0) {
     output_inactive_requested = 1;
@@ -1341,7 +1341,7 @@ uint8_t standby_from_unlock(void) {
   const float mean = float_absolute_on_stack(interval_mean);
 
   if (pll.n3_lock_state != PLL_N3_LOCK_PLL ||
-      pll.stage != PLL_STAGE_N3_LOCK_PLL || (uint8_t)return_one() == 0) {
+      pll.stage != PLL_STAGE_N3_LOCK_PLL || return_one() == 0) {
     standby_from_unlock_ready = 0;
     return 0;
   }

@@ -166,28 +166,28 @@
 0x13422	function	enter_supervisor	psos.md	trap #7, then a jump back through the return address it pops; returns the caller's status register in D0		convention=other; confidence=read; out=D0 uint32_t status; preserves=D1, D2, D3, D4, D5, D6, D7, A1, A2, A3, A4, A5, A6; family=supervisor
 0x13378	function	set_interrupt_mask	psos.md	sets SR's interrupt mask from the argument, returns the old SR	uint16_t set_interrupt_mask(uint16_t sr)
 0x19ed0	function	forth_psos_call	psos.md	the console words' service call, reporting an error
-0x16f74	function	psos_create	psos.md	service 1, spawn's create	unsigned long psos_create(char *name, unsigned long a, unsigned long priority, unsigned long stack_a, unsigned long stack_b, void *e, unsigned long *task)
-0x16fae	function	psos_start	psos.md	service 2, spawn's start	unsigned long psos_start(unsigned long task, void *entry)
-0x16fca	function	psos_ident	psos.md	service 3, ident; C-callable assembly that branches on psos_call's Z and stores its A0 and D0, written as C over os.h's register-bound call	unsigned long psos_ident(char *name, unsigned long *id, unsigned char *b)
+0x16f74	function	psos_create	psos.md	service 1, spawn's create	uint8_t psos_create(char *name, unsigned long a, unsigned long priority, unsigned long stack_a, unsigned long stack_b, void *e, unsigned long *task)
+0x16fae	function	psos_start	psos.md	service 2, spawn's start	uint8_t psos_start(unsigned long task, void *entry)
+0x16fca	function	psos_ident	psos.md	service 3, ident; C-callable assembly that branches on psos_call's Z and stores its A0 and D0, written as C over os.h's register-bound call	uint8_t psos_ident(char *name, unsigned long *id, unsigned char *b)
 0x16ff8	function	psos_my_pid	psos.md	service 3 with no name, my_pid	unsigned long psos_my_pid(void)
 0x17008	function	psos_delete	psos.md	service 4, delete	unsigned long psos_delete(unsigned long task)
 0x17020	function	psos_suspend	psos.md	service 5, suspend	unsigned long psos_suspend(unsigned long task)
 0x17038	function	psos_resume	psos.md	service 6, resume	unsigned long psos_resume(unsigned long task)
 0x17050	function	psos_priority	psos.md	service 7, priority	unsigned long psos_priority(unsigned long task, unsigned long priority, unsigned char *old)
-0x170c0	function	psos_service_8	psos.md		unsigned long psos_service_8(unsigned long a, unsigned long b, unsigned long c, unsigned long d, unsigned long *out)
+0x170c0	function	psos_service_8	psos.md		uint8_t psos_service_8(unsigned long a, unsigned long b, unsigned long c, unsigned long d, unsigned long *out)
 0x170f4	function	psos_free_segment	psos.md	service 9, Free_segment	unsigned long psos_free_segment(void *segment)
 0x1710c	function	psos_assign_segment	psos.md	service 10, Assign_segment	unsigned long psos_assign_segment(void *segment, unsigned long task)
 0x17128	function	psos_reclaim_segment	psos.md	service 16, a segment back from a task	unsigned long psos_reclaim_segment(void *segment, unsigned long task)
 0x1728a	function	psos_broadcast_x	psos.md	service 18, broadcast; C-callable assembly that branches on psos_call's Z and stores its D0 and D1, written as C over os.h's register-bound call	unsigned long psos_broadcast_x(unsigned long exchange, void *message, unsigned long count, unsigned char *count_out, unsigned char *woken)
 0x1726e	function	psos_jam_x	psos.md	service 19, jam_x	unsigned long psos_jam_x(unsigned long exchange, void *message)
-0x171ce	function	psos_create_x	psos.md	service 20, create_x	unsigned long psos_create_x(char *name, unsigned long a, unsigned long b, unsigned long *exchange)
+0x171ce	function	psos_create_x	psos.md	service 20, create_x	uint8_t psos_create_x(char *name, unsigned long a, unsigned long b, unsigned long *exchange)
 0x171fe	function	psos_service_21	psos.md	service 21, attach_x; C-callable assembly that branches on psos_call's Z and stores its A0, D1 and D2, written as C over os.h's register-bound call	unsigned long psos_service_21(char *name, unsigned long *out1, unsigned long *out2, unsigned long *out3)
 0x1723a	function	psos_delete_x	psos.md	service 22, delete_x	unsigned long psos_delete_x(unsigned long exchange)
-0x17252	function	psos_send_x	psos.md	service 23, send_x	unsigned long psos_send_x(unsigned long exchange, void *message)
-0x172c4	function	psos_request_x	psos.md	service 24, request_x	unsigned long psos_request_x(unsigned long exchange, void *buffer, unsigned long no_wait, unsigned long ticks)
-0x172e8	function	psos_signal_v	psos.md	service 25, signal_v	unsigned long psos_signal_v(unsigned long variable, unsigned long value)
-0x17304	function	psos_wait_v	psos.md	service 26, wait_v	unsigned long psos_wait_v(unsigned long a, unsigned long b, unsigned long c, unsigned long *out)
-0x17332	function	psos_get_v	psos.md	service 27, get_v	unsigned long psos_get_v(unsigned long a, unsigned long b, unsigned long *out)
+0x17252	function	psos_send_x	psos.md	service 23, send_x	uint8_t psos_send_x(unsigned long exchange, void *message)
+0x172c4	function	psos_request_x	psos.md	service 24, request_x	uint8_t psos_request_x(unsigned long exchange, void *buffer, unsigned long no_wait, unsigned long ticks)
+0x172e8	function	psos_signal_v	psos.md	service 25, signal_v	uint8_t psos_signal_v(unsigned long variable, unsigned long value)
+0x17304	function	psos_wait_v	psos.md	service 26, wait_v	uint8_t psos_wait_v(unsigned long a, unsigned long b, unsigned long c, unsigned long *out)
+0x17332	function	psos_get_v	psos.md	service 27, get_v	uint8_t psos_get_v(unsigned long a, unsigned long b, unsigned long *out)
 0x17076	function	psos_pause	psos.md	service 28, pause	unsigned long psos_pause(unsigned long a)
 0x1735c	function	psos_announce_tick	psos.md	service 29, Announce_tick; the periodic interrupt's	unsigned long psos_announce_tick(void)
 0x17370	function	psos_get_time	psos.md	service 30, Get_time_of_day; stores even on error	unsigned long psos_get_time(unsigned long *date, unsigned long *time, unsigned short *ticks)
@@ -199,7 +199,7 @@
 0x1718a	function	psos_get_block	psos.md	service 37, get block	unsigned long psos_get_block(void *partition, unsigned long block_size, void **block)
 0x171b2	function	psos_return_block	psos.md	service 38, return block	unsigned long psos_return_block(void *partition, void *block)
 0x173ca	function	psos_io_init	psos.md	I/O function 0, dev_init	unsigned long psos_io_init(unsigned long device)
-0x173e2	function	psos_io_open	psos.md	I/O function 1, dev_open, !iodev	unsigned long psos_io_open(unsigned long device, unsigned long a)
+0x173e2	function	psos_io_open	psos.md	I/O function 1, dev_open, !iodev	uint8_t psos_io_open(unsigned long device, unsigned long a)
 0x173fe	function	psos_io_close	psos.md	I/O function 2, dev_close, !iodev	unsigned long psos_io_close(unsigned long device)
 0x17416	function	psos_io_read	psos.md	I/O function 3, dev_read, expect	unsigned long psos_io_read(unsigned long device, void *buffer, unsigned long *length)
 0x17448	function	psos_io_write	psos.md	I/O function 4, dev_write	unsigned long psos_io_write(unsigned long device, void *buffer, unsigned long *length)
@@ -214,7 +214,7 @@
 0x1eff6	function	task_debug_message	context	prints "task: message" with the calling task's name, while debug_enabled	void task_debug_message(char *message)
 0x160a0	function	task_name	context	the 4-character name at offset 0x24 of a task's record	char * task_name(void *task)
 0x1f176	function	fatal_error	context	keeps the message and task name at crash_message, prints them and "RESET to recover.", then hangs	void fatal_error(char *message)
-0x29ada	function	scpi_input_source	context	the source a command's input port gives, always 0; every SCPI handler that reports a status condition, starts a request or picks a text buffer passes it its call's input	int32_t scpi_input_source(scpi_port *input)
+0x29ada	function	scpi_input_source	context	the source a command's input port gives, always 0; every SCPI handler that reports a status condition, starts a request or picks a text buffer passes it its call's input	uint8_t scpi_input_source(scpi_port *input)
 0x3195a	function	log_write	context	appends to the diagnostic log under its lock; :DIAG:LOG:WRIT and log_send call it	int log_write(char *format, ...)
 0x1037dd	label	debug_enabled	context	gates every debug_ and task_debug_ output	uint8_t
 0x10094e	label	crash_message	context	fatal_error's message and task name, 80 characters	char[80]
@@ -276,7 +276,7 @@
 0x40756	function	fpga_write	context	writes a byte to FPGA register reg at 0x304000 (interval.md: the FPGA port)	void fpga_write(uint8_t reg, uint8_t value)
 0x409a4	function	fpga_set_bit	context	sets or clears a bit in fconf_regs, register and mask from fpga_bit_table, then fpga_write	void fpga_set_bit(fpga_bit_index bit, uint8_t on)
 0x20b8a	function	qspi_transfer	context	waits for SPCR1 and SPSR, runs a QSPI transfer, copies the receive RAM at 0xfffd00 out	void qspi_transfer(qspi_device device, qspi_buffers *buffers, uint16_t count)
-0x1f2c0	function	adc_read	context	sends 0xc000 | channel << 11 to device 1 minor 1 and returns the reply shifted down 2; diag_adc_read and diag_cal call it	int adc_read(adc_channel channel)
+0x1f2c0	function	adc_read	context	sends 0xc000 | channel << 11 to device 1 minor 1 and returns the reply shifted down 2; diag_adc_read and diag_cal call it	uint8_t adc_read(adc_channel channel)
 0x1f2c0	local	buffers	read	the transfer adc_read hands qspi_read: its command word and its reply	qspi_buffers @ -0x10
 0x1df12	function	console_write_polled	context	in supervisor mode, writes the string a character at a time through 0x1d680; debug_write uses it	int console_write_polled(char *s)
 0x101fa9	label	fconf_regs	the firmware's own name, "old_addr, fconf_regs[1] = %x"	fpga_set_bit's copy of the FPGA's configuration registers	uint8_t[4]
@@ -474,7 +474,7 @@
 0x139f6	function	tcode_request	structures.md	sets tcode_format and tcode_pending	char tcode_request(timecode_format format)
 0x139e4	function	tcode_checksum	structures.md	the time code's cc, printed %02X and appended
 0x1399a	function	time_valid	structures.md	the time code's v is 0 when it returns nonzero
-0x13a48	function	tfom_code	structures.md	the time code's t, from pll.tfom; given pll.tfom, a float, which it passes on whole (0x13a48)	short tfom_code(uint32_t tfom)
+0x13a48	function	tfom_code	structures.md	the time code's t, from pll.tfom; given pll.tfom, a float, which it passes on whole (0x13a48)	short tfom_code(float tfom)
 0x42a18	function	get_ffom	structures.md	the time code's f; pll_rep's "ffom = %1d"	bool get_ffom(frequency_figure_of_merit *ffom)
 0x107ee	function	klok_print_entries	structures.md	"at:", "period:", "function address:", "event class:" for each klok entry
 0x31762	function	log_read	structures.md	formats a log entry, "Log %03d:%04d%02d%02d.%02d:%02d:%02d"	int32_t log_read(int32_t number, char *text, char *heading)
@@ -598,7 +598,7 @@
 0x18404	function	selftest_init	context	clears selftest.running and selftest_abort
 0x182c4	function	selftest_begin	context	clears selftest_abort before a test
 0x182cc	function	selftest_end	context	clears selftest_abort after a test
-0x183ce	function	selftest_aborted	context	selftest_abort is set
+0x183ce	function	selftest_aborted	context	selftest_abort is set	uint32_t selftest_aborted(void)
 0x182d4	function	selftest_may_report	context	true for mode 0 or when the test was not aborted
 0x26ee0	function	scpi_scan_token	context	the SCPI lexer: reads characters through the input's own routine and classifies them by the table at 0x277ec	int scpi_scan_token(scpi_port *input, scpi_token *token, scpi_arena *arena)
 0x40248	function	interpolator_calibrate	context	sets HDAC channels 2 and 3 until interpolator_measure gives 1 to 25 and 201 to 225, 200 apart; ovens.md's Z3816A 0x43b56	uint8_t interpolator_calibrate(interpolator_calibration *calibration)
@@ -611,20 +611,20 @@
 #
 # batch 4
 0x4a42c	function	bit_is_set	context	value & 1 << bit
-0x4f1da	function	count_bits	context	counts a word's set bits	char count_bits(uint param_1)
+0x4f1da	function	count_bits	context	counts a word's set bits	uint8_t count_bits(uint param_1)
 0x4f02a	function	oncore_decode_fields	structures.md	the field-table byte code the GPS task's decoders run	uint8_t *oncore_decode_fields(uint8_t *source, uint8_t *destination, uint8_t *program)
 0x480c2	function	format_angle	context	an angle in mas as N, S, E or W by its sign and whether it is a latitude, then degrees and minutes	void format_angle(char *text, int32_t mas, uint8_t latitude)
 0x47e32	function	mas_to_dms	context	mas into degrees (/ 3600000), minutes (/ 60000) and seconds (the rest / 1000.0); the position queries
 0x322b4	function	clamp_to_limits	context	clamps *value to *min and *max, reporting through report_clamped	int clamp_to_limits(int32_t *value, int index, int32_t *minimum, int32_t *maximum, scpi_step *step, int source)
 0x31ff8	function	report_clamped	context	"Value too small, set to min limit" or "too large, set to max limit", and status_report_from(9)	void report_clamped(bool too_large, request_source source)
-0x2979c	function	scpi_check_range	context	reports 9 when value is outside min..max; *ESE, *SRE and the STATus ENABle and transition setters	uint32_t scpi_check_range(int32_t low, int32_t value, int32_t high, request_source source)
+0x2979c	function	scpi_check_range	context	reports 9 when value is outside min..max; *ESE, *SRE and the STATus ENABle and transition setters	bool scpi_check_range(int32_t low, int32_t value, int32_t high, request_source source)
 0x3124a	function	eeprom_write	context	writes data split at 64-byte page boundaries with eeprom_write_page; happening 'I' on a failure	bool eeprom_write(char *param_1, char *param_2, uint32_t param_3)
 0x3119e	function	eeprom_write_page	context	writes within one 64-byte EEPROM page under eeprom_lock, five tries
 0x110fa	function	oncore_date_pack	context	@@Ba's month, day and year into year << 16 | month << 8 | day	uint32_t oncore_date_pack(oncore_date_fields fields)
 0x495e2	function	satellite_in_set	context	bit prn - 1 of a mask, or prn - 0x21 for the second kind	bool satellite_in_set(satellite_kind kind, uint8_t id, uint32_t mask)
 0x4f1a6	function	satellite_add_to_set	context	sets bit prn - 1 of a mask, or prn - 0x21 for the second kind	void satellite_add_to_set(satellite_kind kind, uint8_t id, void *set)
 0x2d226	function	satellites_in_mask	context	lists the PRNs whose bits are set; the SAT:TRAC:IGN? and INCL? queries
-0x4aff2	function	uptime_elapsed	context	get_uptime() less *start into *elapsed, restarting *start if the clock went back
+0x4aff2	function	uptime_elapsed	context	get_uptime() less *start into *elapsed, restarting *start if the clock went back	bool uptime_elapsed(uint32_t *param_1, int32_t *param_2)
 0x4513c	function	interval_wait_reading	context	the wait half of interval_next_reading: the FPGA's reading, or a wait while a 1PPS is dead; updates the EFC history
 0x450c4	function	interval_rearm	context	the other half of interval_next_reading: counter_calibrate, or sync_request(3, 1) for mode 2, then counter_arm	void interval_rearm(interval_arm_mode arm_mode)
 0x405bc	function	counter_calibrate	context	runs interpolator_calibrate when the configuration asks, then stores reading_low and the spread at its +0x18 and +0x1c	void counter_calibrate(interval_reading_fields *reading, counter_configuration_fields *configuration)
@@ -664,8 +664,8 @@
 0x1011c5	label	status_screen_print_interval	structures.md	pstat's argument, made negative: gpsm_task prints status_screen_snapshot at once when it is negative and makes it positive, then every that many seconds; 0 for never; gps_init clears it	int8_t
 0x1011c6	label	gps_command_message	structures.md	gps_request_build's message, which gpsm_task sends with drta_send_message and turns into gps_last_program_message	uint8_t[80]
 0x20b0c	function	qspi_send	context	qspi_transfer without the copy back from receive RAM	void qspi_send(qspi_device device, uint16_t *transmit, uint16_t count)
-0x4f0d6	function	satellite_id_valid	context	kind 0 accepts 1 to 32, kind 1 33 to 37, the VP reference's pseudolites, kind 2 either	int satellite_id_valid(satellite_kind kind, uint8_t id)
-0x4f8fc	function	gps_message_supported	context	@@Bn, message 0x28, needs the receiver ID and its Time RAIM option, gps.raim_option; any other is supported	uint32_t gps_message_supported(gps_request_code_word code, uint8_t *supported)
+0x4f0d6	function	satellite_id_valid	context	kind 0 accepts 1 to 32, kind 1 33 to 37, the VP reference's pseudolites, kind 2 either	bool satellite_id_valid(satellite_kind kind, uint8_t id)
+0x4f8fc	function	gps_message_supported	context	@@Bn, message 0x28, needs the receiver ID and its Time RAIM option, gps.raim_option; any other is supported	bool gps_message_supported(gps_request_code_word code, uint8_t *supported)
 0x4f8b6	function	gps_parse_options	context	sets gps.raim_option when the receiver ID's "OPTIONS LIST " has an I
 0x49b88	function	format_si	context	formats a double with an SI prefix from "pnum kMG" by its exponent / 3; "ANT DLY %s"; the double at SP+4 goes to scpi_real_to_text with the resolution exponent at +0xc and the significant digits at +0xe, 0 for 15 (0x49b8c to 0x49bb8); unit appended (0x49cf2); text at +0x14 (0x49b90)	void format_si(double value, char resolution, uint8_t digits, char *unit, char *text)
 0x101fae	label	counter_configuration	context	the configuration counter_calibrate, counter_arm and counter_read are given: fconf_regs' four values at +0, the calibration double at +4, the interpolator's offset and scale at +0x18 and +0x1c	counter_configuration_fields
@@ -733,8 +733,8 @@
 0x432bc	function	pll_scpi_command	structures.md	the pllc task's handling of one request: checks it, validate_num, reports, finish_scpi_cmd	void pll_scpi_command(pllc_request *request, uint8_t *reply_pending)
 0x43340	function	pll_scpi_receive	structures.md	takes a request from pllc_exchange and handles it
 0x43340	local	request	structures.md	the message it takes from pllc_exchange	pllc_request @ -0x1c
-0x4301a	function	scpi_param_saved_in_nv	structures.md	the descriptor's flags & 2; finish_scpi_cmd then calls nv_save
-0x43042	function	scpi_param_saved_in_record	structures.md	the descriptor's flags & 4; finish_scpi_cmd then calls 0x30dea, which writes the record at 0x400000
+0x4301a	function	scpi_param_saved_in_nv	structures.md	the descriptor's flags & 2; finish_scpi_cmd then calls nv_save	uint32_t scpi_param_saved_in_nv(void)
+0x43042	function	scpi_param_saved_in_record	structures.md	the descriptor's flags & 4; finish_scpi_cmd then calls 0x30dea, which writes the record at 0x400000	uint32_t scpi_param_saved_in_record(void)
 0x40a84	function	counter_set_sync	structures.md	sets fconf_regs[3]'s low two bits to counter_arm's sync_kind
 0x102012	label	pll_scpi_param	structures.md	the descriptor of the request finish_scpi_cmd is finishing	void *
 0x102016	label	pll_scpi_index	structures.md	the request's value index, or its last for several	uint8_t
@@ -808,8 +808,8 @@
 0x16bb6	function	task_stack_info	"no system stack found"; task_stack_report's per-task stacks	measures a task's stacks for the stack report	void task_stack_info(void *task, uint32_t *user_top, uint32_t *user_pointer, uint32_t *user_size, uint32_t *supervisor_top, uint32_t *supervisor_pointer, uint32_t *supervisor_size)
 0x132f4	function	stack_usage_report	"User: %5u of %5u b   Supv: %5u of %5u b"	prints a task's user and supervisor stack use	void stack_usage_report(void *task)
 0x132f4	local	usage	read	the four longs stack_measure fills and it prints: user used and size, supervisor used and size (0x132f8 to 0x13318)	uint32_t[4] @ -0x64
-0x1e766	function	duarta_isr	"DUARTA isr signaling SIG_SIQ"	the interrupt handler for DUART channel A, the GPS engine's	uint8_t duarta_isr(void)
-0x1e7f6	function	duartb_isr	"DUARTB isr signaling SIGINTR", "SIG_SIQ"	the interrupt handler for DUART channel B
+0x1e766	function	duarta_isr	"DUARTA isr signaling SIG_SIQ"	the interrupt handler for DUART channel A, the GPS engine's	void duarta_isr(void)
+0x1e7f6	function	duartb_isr	"DUARTB isr signaling SIGINTR", "SIG_SIQ"	the interrupt handler for DUART channel B	void duartb_isr()
 0x22d70	function	fpga_setup	"setup fpga"	sets the FPGA up
 0x21e2c	label	fpga_configurations	outputs.md	the FPGA's configurations: the highest index the loader takes, then each one's start and end; one real entry, the first bitstream	fpga_configuration_table
 0x22da4	function	fpga_program	"FPGA programmed", "ERROR: FPGA programming failed", "FPGA INIT did not go high"; outputs.md's loader	loads the FPGA's configuration	uint8_t fpga_program(fpga_configuration_index configuration, char with_task_name)
@@ -825,7 +825,7 @@
 0x1ba32	function	print_fine_state	": fine start" .. ": fine fine slew", ": fine unknown"	the suffix naming the fine adjustment's sub-state	void print_fine_state(pll_fine_state fine_state, char *state)
 0x11942	function	print_exception	"%s: %s", ": PC = %#8x, SR = %#04x", ", address = %#8x", "RESET to recover."	prints an exception's name, PC, SR and address
 0x4c940	function	gps_print_command_log	"GPS Receiver Command Log", "Task  ID  Command     Date and Time Issued"	prints the GPS receiver command log	void gps_print_command_log(gps_command_log *log)
-0x4c754	function	gps_print_command	a command log line, "SCPI1", "GPSc", "GPSs"	prints one entry of the GPS receiver command log	int gps_print_command(gps_command_log *log, char *line)
+0x4c754	function	gps_print_command	a command log line, "SCPI1", "GPSc", "GPSs"	prints one entry of the GPS receiver command log	bool gps_print_command(gps_command_log *log, char *line)
 0x4c754	local	entry	read	the oldest entry, copied by five longs (0x4c776 to 0x4c782) before read advances; its date and time go to format_date and format_time (0x4c79e, 0x4c7aa)	gps_command_log_entry @ -0x2e
 0x46838	function	gps_init_sequence	the states print_gps_init_state names, each with its "... ack failure: %02X"	steps the GPS engine's initialization: each setting sent, then its acknowledgment checked
 0x46838	local	arguments	structures.md	the four longs it gives gpsx_send, which copies all four to gpsx_arguments	uint32_t[4] @ -0x64
@@ -1091,7 +1091,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x251e4	function	scpi_scale_by_power_of_ten	docs/scpi/README.md, run	the double in D0:D1 times 10 to the word at A0 less 16, by the tables at 0x256ae and 0x25b36; the sign from the word 10 bytes before; -9 beyond 309		convention=register; confidence=run; in=D0:D1 double value, A0 short *exponent, A1 double *powers; out=D0:D1 double; returns=ccr; error=D0.w -9 beyond 309; family=scpi-engine
 0x252bc	function	scpi_double_multiply	docs/scpi/README.md, run	D0:D1 times D2:D3, the engine's own IEEE multiply		convention=register; confidence=run; in=D0:D1 double a, D2:D3 double b; out=D0:D1 double; returns=ccr; error=D2 -2 underflow, D2 -1 overflow; preserves=A0; family=scpi-engine
 0x25468	function	scpi_double_multiply_short	docs/scpi/README.md, read	scpi_double_multiply's path for an operand whose mantissa fits in 16 bits		convention=other; confidence=read; family=scpi-engine
-0x2553a	function	scpi_real_to_text	docs/scpi/README.md, run	a double as NR3 text, so many significant digits and no digit below the resolution given; -308 keeps them all; C-callable assembly that branches on scpi_double_to_decimal's Z, written as C over a register-bound call	uint32_t scpi_real_to_text(int32_t high, int32_t low, uint8_t *text, int16_t digits, int16_t exponent_width, int16_t resolution, bool point)
+0x2553a	function	scpi_real_to_text	docs/scpi/README.md, run	a double as NR3 text, so many significant digits and no digit below the resolution given; -308 keeps them all; C-callable assembly that branches on scpi_double_to_decimal's Z, written as C over a register-bound call	uint32_t scpi_real_to_text(double value, uint8_t *text, int16_t digits, int16_t exponent_width, int16_t resolution, bool point)
 0x2553a	local	exponent_digits	read	the exponent's four digits, two from decimal_digit_pairs for its hundreds and two for the rest	char[4] @ -0x8
 0x2c1ee	local	step	read	the step clamp_float_to_step_double is given, 1e-9 and load_long	scpi_step @ -0xc
 0x2c494	local	unit_step	read	the degrees' and minutes' step, 1 and the routine at 0x32e26	scpi_step @ -0x24
@@ -1167,11 +1167,11 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x4397a	function	enter_holdover	loop.md's holdover stage	sets the stage to holdover and the manual flag from fault bit 0, and logs the cause: a code for each fault bit at pll +0x11, the GPS receiver's status for bit 1	void enter_holdover(void)
 0x473d2	function	pll_init	structures.md's pll	clears pll, sets its stage invalid, its EFC from the saved value, tfom 1.0 and its defaults
 0x47466	function	pll_restart	context	re-initializes pll, keeping two bytes, reports event /, and starts the power-up stage
-0x43f18	function	clock_check_against_gps	context	compares the clock's date and time with gps.status, and on a second mismatch running sets the clock from GPS and reports event L
+0x43f18	function	clock_check_against_gps	context	compares the clock's date and time with gps.status, and on a second mismatch running sets the clock from GPS and reports event L	bool clock_check_against_gps(void)
 0x4637a	function	leap_settings_clear	context	clears the pending leap second: leap_pending 0, a 60-second minute, leap_date 1994-01-01
 0x46470	function	status_summary_update	context	builds status_summary's bits from the status registers
 0x4172a	function	curv_signal	context	signals the curv task, event 0x100
-0x4391e	function	holdover_within_limit	context	1 unless the holdover is younger than holdover_measurement_threshold and the TI is within its age times a rate plus holdover_limit_threshold
+0x4391e	function	holdover_within_limit	context	1 unless the holdover is younger than holdover_measurement_threshold and the TI is within its age times a rate plus holdover_limit_threshold	bool holdover_within_limit(float param_1)
 0x43804	function	holdover_ti_reset	context	clears holdover's TI statistics
 0x4381e	function	holdover_ti_add	context	adds a TI reading to holdover's statistics: a sum, a sum weighted by count, the count and the largest magnitude
 0x43916	function	holdover_ti_max	context	the largest TI magnitude holdover has seen, for holdover_within_limit; a float in D0 (0x43916)	float holdover_ti_max(void)
@@ -1221,13 +1221,13 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x40f76	function	counter_init	context	sets the counter configuration and interpolator calibration to their defaults and arms the reading
 0x40ed8	function	counter_configuration_init	context	the counter configuration's defaults, and the interval reading marked invalid	void counter_configuration_init(counter_configuration_fields *configuration)
 0x40000	function	interpolator_calibration_init	context	clears the interpolator calibration, both DACs at 0x1f	void interpolator_calibration_init(interpolator_calibration *calibration)
-0x40ea2	function	counter_load_registers	context	writes counter_configuration's four FPGA registers to the FPGA
+0x40ea2	function	counter_load_registers	context	writes counter_configuration's four FPGA registers to the FPGA	void counter_load_registers(void)
 0x40a0e	function	fpga_set_field	context	sets one fpga_bit_table field in its register's image and writes the register	void fpga_set_field(fpga_bit_index field, uint8_t value)
 0x40afe	function	fpga_fields_to_registers	context	builds the four FPGA register images from field values, by fpga_bit_table	void fpga_fields_to_registers(uint8_t *fields, uint8_t *registers)
 0x40ba6	function	fpga_read_byte	context	a byte from two FPGA registers' low nibbles	uint8_t fpga_read_byte(fpga_register reg)
 0x407fa	function	fpga_read_seconds	context	FPGA register 0's high nibble, read until two reads agree: a count of seconds modulo 16
 0x4091a	function	counter_wait_ready	context	polls FPGA register 0 for a bit, up to 512 times 10 ticks, giving up and disarming the reading if a 1PPS dies; a byte in D0 (0x40998)	uint8_t counter_wait_ready(uint8_t mask)
-0x401c4	function	interpolator_prepare	context	loads any pending FPGA registers and sets the fields for an interpolator measurement	undefined4 interpolator_prepare(void)
+0x401c4	function	interpolator_prepare	context	loads any pending FPGA registers and sets the fields for an interpolator measurement	uint32_t interpolator_prepare(interpolator_calibration *unread)
 0x4047c	function	interpolator_verify	context	sets both DACs, measures both ends of the interpolator against [1, 25] and [201, 225], and retries with the saved DACs if they fail	uint8_t interpolator_verify(interpolator_calibration *calibration)
 0x400b0	function	dac_search_bisect	context	halves a DAC's range, up to 10 times, until a measurement falls in a window	uint8_t dac_search_bisect(uint8_t dac, uint8_t minimum, uint8_t maximum, uint8_t low, uint8_t high, dac_measure *measure)
 0x400cc	call	dac_measure	read	the measurement, at the DAC setting D2	uint8_t dac_measure(char_slot dac)
@@ -1243,21 +1243,21 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x10139e	label	gps_requests	structures.md	gpsm_task's ring of waiting GPS requests	gps_request_ring
 0x4baaa	function	request_ring_clear	gps.md, "Requests"	empties the ring of pending GPS requests, 26-byte entries at 0x10139e to 0x10141f
 0x4baba	function	request_ring_put	gps.md, "Requests"	adds a request to the ring; 0 if it is full	bool request_ring_put(gps_request_entry *entry)
-0x4bb02	function	request_ring_get	gps.md, "Requests"	takes the oldest request from the ring; 0 if it is empty	int request_ring_get(gps_request_entry *entry)
-0x4bb4e	function	request_ring_unput	context	takes back the newest request from the ring	int request_ring_unput(gps_request_entry *entry)
+0x4bb02	function	request_ring_get	gps.md, "Requests"	takes the oldest request from the ring; 0 if it is empty	bool request_ring_get(gps_request_entry *entry)
+0x4bb4e	function	request_ring_unput	context	takes back the newest request from the ring	bool request_ring_unput(gps_request_entry *entry)
 0x4bb9a	function	request_ring_empty	context	1 if the request ring is empty
 0x4bbb0	function	request_ring_full	context	1 if the request ring is full
 0x4bbd6	function	request_ring_contains	context	true if a request from the sender is running or waiting in the ring; its one caller tests D0's low byte (0x4bcde)	bool request_ring_contains(gps_process_state state, gps_request_sender sender, gps_request_sender running_sender)
 0x4bd2c	function	gps_request_post	gps.md, "Requests"	builds a request, its kind, index and arguments, and sends it to the GPS task's exchange	bool gps_request_post(gps_request_sender sender, gps_request_code_word code, int32_t *arguments, uint8_t sent)
 0x4bd2c	local	request	structures.md	the request it sends gpsx_exchange	gps_request_entry @ -0x1e
-0x4bc58	function	request_kind_valid	context	1 for request kinds 1 to 4	uint32_t request_kind_valid(gps_request_sender sender)
+0x4bc58	function	request_kind_valid	context	1 for request kinds 1 to 4	bool request_kind_valid(gps_request_sender sender)
 0x4be04	function	gps_script_lookup	context	a script index from 0x47 on to its script, the first also resetting gps	gps_script_step ** gps_script_lookup(gps_request_code_word code)
 0x4bdba	function	gps_request_class	context	a request code's class: 0 a message, 2 a step or 1 a script, by the image's ranges, 3 otherwise	gps_code_class gps_request_class(gps_request_code_word code, gps_argument_mode argument_mode)
 0x4bc74	function	gps_request_queue	context	queues a new request: the step index 0x45 flushes the ring, others are queued unless one is waiting already	void gps_request_queue(gps_process_state state, gps_request_entry *request, gps_request_entry *running)
 0x4f932	function	gps_request_build	context	builds a request's text: @@, its ID, then each argument through the message's encoders	int16_t gps_request_build(gps_request_code_word message, gps_argument_mode mode, int32_t *arguments, uint8_t *out)
 0x4faa2	function	gps_response_decode	context	runs a response's decoders from the table at 0x4feee, with preemption off, and hands @@Ea's time to status_snapshot_update	uint8_t *gps_response_decode(gps_request_code_word message, uint8_t *response)
-0x4b7ac	function	gps_response_lookup	context	a response's two-character ID to its index among 49, counting unknown_response	uint32_t gps_response_lookup(char first, char second, int16_t *length, gps_request_code_word *index)
-0x4b9a6	function	gps_response_timed_out	context	1 once more time has passed than the message's timeout	uint32_t gps_response_timed_out(gps_request_code_word message, uint32_t *start)
+0x4b7ac	function	gps_response_lookup	context	a response's two-character ID to its index among 49, counting unknown_response	bool gps_response_lookup(char first, char second, int16_t *length, gps_request_code_word *index)
+0x4b9a6	function	gps_response_timed_out	context	1 once more time has passed than the message's timeout	bool gps_response_timed_out(gps_request_code_word message, uint32_t *start)
 0x4f8a0	function	oncore_checksum	context	the XOR of a message's bytes
 0x4fdca	function	gps_message_to_text	context	a message as text for the log: @@, its ID, the rest in hex, <cr><lf>	int32_t gps_message_to_text(uint8_t *message, uint8_t length, char *text)
 0x4bef6	function	gps_init	structures.md's gps	clears gps and resets the receiver status and the command monitor
@@ -1276,7 +1276,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x1019a2	label	command_log_snapshot	structures.md	command_log as status_snapshot_update copied it with the snapshot at 0x10168e, which gps_print_1pps prints	gps_command_log
 0x4c9d4	function	gps_print_commands	structures.md	the pr_gps_cmds word's: prints command_log, emptying it	void gps_print_commands(void)
 0x4f118	function	channel_position_satellite	context	a channel's satellite if it is valid and used for position, else 0
-0x4f162	function	satellite_used_for_position	context	1 if a channel uses the satellite for position	uint32_t satellite_used_for_position(uint8_t satellite)
+0x4f162	function	satellite_used_for_position	context	1 if a channel uses the satellite for position	bool satellite_used_for_position(uint8_t satellite)
 0x4f18c	function	channels_reset	context	sets every channel's mode to code search
 0x4f1f8	function	visible_satellites	context	the set and count of visible GPS satellites, from gps.visibility	bool visible_satellites(uint8_t *count, uint32_t *set)
 0x4f32c	function	satellite_find	context	finds a satellite by ID in a table of 10-byte entries, by bisection	oncore_visible_satellite *satellite_find(uint8_t id, gps_visibility_record *record)
@@ -1295,12 +1295,12 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x499f2	function	format_satellite_number	context	a satellite number as %2d, or blanks for none	void format_satellite_number(char satellite, char *text)
 0x49a3c	function	format_level	context	a level as %3d, or blanks when negative
 0x49a26	function	mark_flag	context	writes * for a set flag	bool mark_flag(char flag, char *text)
-0x12984	function	tfom_table_index	context	tfom_code's bisection of the table at 0x129fc; compares the float's bits, its sign cleared (0x12990), with the table's; the index a word (0x129c6)	int16_t tfom_table_index(uint32_t tfom)
+0x12984	function	tfom_table_index	context	tfom_code's bisection of the table at 0x129fc; compares the float's bits, its sign cleared (0x12990), with the table's; the index a word (0x129c6)	int16_t tfom_table_index(float tfom)
 0x1e222	function	duarta_rx_pending	context	1 if DUART channel A's receive ring is not empty
 0x4ee8c	function	long_array_get	context	a long from an array by index	long long_array_get(long *array, uint8_t index)
 0x4eeac	function	long_array_set	context	stores a long into an array by index	void long_array_set(long value, long *array, uint8_t index)
 0x4eec2	function	long_array_get_byte	context	a long's low byte from an array by index, stored and the pointer advanced	uint8_t * long_array_get_byte(long *array, uint8_t index, uint8_t *out)
-0x4fb54	function	bytes_equal_n	context	1 if two byte strings have the same nonzero length and bytes	uint32_t bytes_equal_n(uint8_t *a, int16_t a_length, uint8_t *b, int16_t b_length)
+0x4fb54	function	bytes_equal_n	context	1 if two byte strings have the same nonzero length and bytes	bool bytes_equal_n(uint8_t *a, int16_t a_length, uint8_t *b, int16_t b_length)
 #
 # the root, curv, hmon, klok and scpi tasks' routines
 0x12faa	function	console_init	console.md	allocates the pForth dictionary, defines ps, mem_rep, s_rep and the diagnostic words, opens the console's device and starts its task
@@ -1372,7 +1372,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x10c10	function	list_unlink	context	removes an item from a singly linked list; -2 if it is not there	int32_t list_unlink(klok_entry **list, klok_entry *entry)
 0x10c68	function	list_push	context	pushes an item onto a singly linked list	void list_push(klok_entry **list, klok_entry *entry)
 0x10c34	function	klok_insert_sorted	context	inserts an entry into the clock list in time order	void klok_insert_sorted(klok_entry **list, klok_entry *entry)
-0x10db6	function	is_leap_year	context	1 for a leap year, by the Gregorian rule
+0x10db6	function	is_leap_year	context	1 for a leap year, by the Gregorian rule	bool is_leap_year(uint16_t param_1)
 0x11152	function	time_to_seconds	context	a packed time as seconds; the same code as hms_to_seconds, a second copy	int time_to_seconds(uint32_t time)
 0x11428	function	datetime_subtract	context	subtracts a time from a date and time, borrowing through the date	void datetime_subtract(packed_datetime *change, packed_datetime *value)
 0x11428	local	change_time	read	the first argument's time, copied (0x11436)	time_of_day @ -0xc
@@ -1393,7 +1393,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x2f626	function	status_hardware_condition	structures.md's status registers	the :STATus:OPERation:HARDware condition, register 6, which status_summary folds	undefined2 status_hardware_condition(void)
 0x29e3c	function	status_prompt_refresh	context	prompts again when the status object that changed is the main one; a method of the status output object	void status_prompt_refresh(status_model *param_1,undefined4 param_2)
 0x3137a	function	log_page_checksum	context	an event log page's checksum: the sum of its 0x3c bytes and its complement	uint16_t log_page_checksum(log_page *page)
-0x313a4	function	log_page_write	context	writes an event log page to EEPROM at 0x400d40 if it has changed, its count incremented and checksummed	uint32_t log_page_write(uint8_t page, log_page *source)
+0x313a4	function	log_page_write	context	writes an event log page to EEPROM at 0x400d40 if it has changed, its count incremented and checksummed	uint8_t log_page_write(uint8_t page, log_page *source)
 0x31bf6	function	log_flush	context	writes the current event log page	uint32_t log_flush(void)
 0x31c42	function	log_append	context	adds an entry with its date and time to the event log, writing the page; reports event space past 180 entries	uint32_t log_append(char *format, int32_t argument_1, int32_t argument_2)
 #
@@ -1550,7 +1550,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x27388	function	scpi_skip_to_terminator	context	reads characters until a message terminator	void scpi_skip_to_terminator(scpi_port *input)
 0x273cc	function	scpi_scan_number	context	scans a decimal number's digits, point and exponent into a parsed number; scpi_scan_token passes 1 and the character it has read, each a long whose low word it reads	int scpi_scan_number(scpi_number *number, int have_character, int character, scpi_port *input)
 0x2766e	function	scpi_scan_exponent	context	scans a number's exponent after its E; the character a long whose low word it reads (0x27676); -45 for an exponent beyond 32767	int scpi_scan_exponent(int character, scpi_number *number, scpi_port *input)
-0x277d2	function	scpi_char_upper	context	a letter in upper case, by the parser's character classes
+0x277d2	function	scpi_char_upper	context	a letter in upper case, by the parser's character classes	int16_t scpi_char_upper(uint32_t param_1)
 0x279d6	function	scpi_suffix_compare_tail	context	how much of a token's end matches a unit's name; the length a word (0x279da, 0x279f4)	short scpi_suffix_compare_tail(char *suffix, int length, char *name)
 0x27a0c	function	scpi_multiplier_exponent	context	a unit multiplier's power of ten, from the table at 0x27b2e; -128 for none; the name a word (0x27a12), the exponent a byte (0x27a1a, 0x27a26)	int8_t scpi_multiplier_exponent(int name)
 0x27b62	function	scpi_keyword_compare	context	compares a token with a keyword's short and long forms; the length a word (0x27b94)	short scpi_keyword_compare(char *token, int length, char *keyword)
@@ -1599,7 +1599,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x2b578	function	log_print	context	prints the event log, its status and each entry, through the callbacks given	void log_print(char param_1, write_function *write, printf_function *print)
 0x2b5b8	call	print	read	the log's status line	int print(char *format, char *status)
 0x2b60e	call	print	read	an entry: log_read's or log_entry_text's header, then its text	int print(char *format, char *header, char *text)
-0x2d148	function	satellite_number_valid	context	1 for a satellite number from 1 to 32
+0x2d148	function	satellite_number_valid	context	1 for a satellite number from 1 to 32	bool satellite_number_valid(uint8_t param_1)
 0x2d160	function	satellite_in_mask	context	1 if a satellite's bit is set in a mask
 0x2d17a	function	satellite_mask_add	context	sets a valid satellite's bit in a mask	bool satellite_mask_add(char number, uint32_t *mask)
 #
@@ -1618,7 +1618,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x2ed7a	function	robin_point_count	context	a ROBin kind's fixed point count, 4 to 7
 0x2edde	function	robin_overflow_count	context	a ROBin kind's fixed overflow count, 4.0 on (a double each, 0x2ee4a to 0x2ee4e)	void robin_overflow_count(char kind, double *count)
 0x2ee66	function	robin_clear	context	does nothing: :ROBin:CLEar's work
-0x2f34e	function	status_preset_register	context	sets a status register's enable or transition filter, as :STATus:PRESet does	uint32_t status_preset_register(status_register_mask mask, request_source source, int16_t index, int16_t value)
+0x2f34e	function	status_preset_register	context	sets a status register's enable or transition filter, as :STATus:PRESet does	uint8_t status_preset_register(status_register_mask mask, request_source source, int16_t index, int16_t value)
 0x2f40c	function	status_transitions_init	context	sets registers 2 to 6's transition filters to their defaults from the setup table
 0x2f64a	function	happening_buffer_clear	context	clears a buffer of status events kept before the status model is ready
 0x2f668	function	happening_buffers_clear	context	clears both buffers of early status events
@@ -1675,11 +1675,11 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x45c92	function	nv_clear_and_reset	context	clears the NV settings, invalidates the battery-backed RAM's checksum and resets with trap #12
 0x466ca	function	gps_selftest_run	context	asks the GPS engine for its self-test, up to 20 tries, failing the self-test's GPS bit 0x4000 if it never answers
 0x466ca	local	reply	structures.md	the request gps_count_response sends back to plla_exchange	gps_request_entry @ -0x2e
-0x47078	function	leap_ack_pending	context	1 while a leap second acknowledgment is pending, pll +0x2c or +0x2d
+0x47078	function	leap_ack_pending	context	1 while a leap second acknowledgment is pending, pll +0x2c or +0x2d	bool leap_ack_pending(void)
 0x47de2	function	running_average_update	context	folds a value into a running average of so many
 0x47eb0	function	dms_to_mas	context	degrees, minutes and seconds as milliarcseconds	void dms_to_mas(long *mas, ushort degrees, byte minutes, double seconds)
 0x49794	function	satellite_compare	context	qsort's comparison of two satellites, by elevation and then by number	int32_t satellite_compare(void *first, void *second)
-0x4a448	function	bits_1_to_3_any	context	1 if any of bits 1 to 3 is set
+0x4a448	function	bits_1_to_3_any	context	1 if any of bits 1 to 3 is set	uint8_t bits_1_to_3_any(int16_t param_1)
 0x4a494	function	bits_4_5_any	context	1 if bit 4 or 5 is set
 0x4a4c0	function	bits_6_7_any	context	1 if bit 6 or 7 is set
 0x4a4ec	function	bits_8_9_any	context	1 if bit 8 or 9 is set
@@ -1756,21 +1756,21 @@ installer::0x1013c2	function	installer_program_end_report	context	the installer'
 installer::0x102a72	function	installer_psos_call	psos.md	the installer's psos_call		convention=register; confidence=read; in=D7 char service, D0 int d0, D1 int d1, D2 int d2, D3 int d3, A0 void *a0, A1 void *a1; out=D7 int error; returns=ccr; results=D0, D1, D2, D3, A0, A1; family=psos-binding
 installer::0x102a8a	function	installer_psos_io_call	context	the installer's psos_io_call		convention=register; confidence=read; in=D7 psos_io_function function, D0 int device, D1 int d1, D2 int d2, D3 int d3, A0 void *a0, A1 void *a1; out=D7 int error; returns=ccr; results=D0, D1, D2, D3, A0, A1; family=psos
 installer::0x102aa4	function	installer_psos_pack_name	psos.md	the installer's psos_pack_name		convention=other; confidence=read; out=D0 int name; family=psos-binding
-installer::0x102ac8	function	installer_psos_create	context	the installer's psos_create, service 1	unsigned long installer_psos_create(char *name, unsigned long a, unsigned long priority, unsigned long stack_a, unsigned long stack_b, void *e, unsigned long *task)
-installer::0x102b02	function	installer_psos_start	context	the installer's psos_start	unsigned long installer_psos_start(unsigned long task, void *entry)
-installer::0x102b1e	function	installer_psos_ident	context	the installer's psos_ident	unsigned long installer_psos_ident(char *name, unsigned long *id, unsigned char *b)
+installer::0x102ac8	function	installer_psos_create	context	the installer's psos_create, service 1	uint8_t installer_psos_create(char *name, unsigned long a, unsigned long priority, unsigned long stack_a, unsigned long stack_b, void *e, unsigned long *task)
+installer::0x102b02	function	installer_psos_start	context	the installer's psos_start	uint8_t installer_psos_start(unsigned long task, void *entry)
+installer::0x102b1e	function	installer_psos_ident	context	the installer's psos_ident	uint8_t installer_psos_ident(char *name, unsigned long *id, unsigned char *b)
 installer::0x102b4c	function	installer_psos_my_pid	psos.md	the installer's psos_my_pid	unsigned long installer_psos_my_pid(void)
 installer::0x102b5c	function	installer_psos_delete	psos.md	the installer's psos_delete, service 4	unsigned long installer_psos_delete(unsigned long task)
 installer::0x102bca	function	installer_psos_pause	psos.md	the installer's psos_pause, service 28	unsigned long installer_psos_pause(unsigned long a)
 installer::0x102be2	function	installer_psos_mode	context	the installer's psos_mode	unsigned long installer_psos_mode(unsigned long mode, unsigned long mask, unsigned char *old)
 installer::0x102c08	function	installer_psos_supervisor	context	the installer's psos_supervisor		convention=other; confidence=read; family=psos-binding
-installer::0x102c14	function	installer_psos_service_8	context	the installer's psos_service_8	unsigned long installer_psos_service_8(unsigned long a, unsigned long b, unsigned long c, unsigned long d, unsigned long *out)
+installer::0x102c14	function	installer_psos_service_8	context	the installer's psos_service_8	uint8_t installer_psos_service_8(unsigned long a, unsigned long b, unsigned long c, unsigned long d, unsigned long *out)
 installer::0x102c48	function	installer_psos_free_segment	context	the installer's psos_free_segment	unsigned long installer_psos_free_segment(void *segment)
-installer::0x102d22	function	installer_psos_create_x	psos.md	the installer's psos_create_x, service 20	unsigned long installer_psos_create_x(char *name, unsigned long a, unsigned long b, unsigned long *exchange)
-installer::0x102da6	function	installer_psos_send_x	psos.md	the installer's psos_send_x, service 23	unsigned long installer_psos_send_x(unsigned long exchange, void *message)
-installer::0x102e18	function	installer_psos_request_x	context	the installer's psos_request_x	unsigned long installer_psos_request_x(unsigned long exchange, void *buffer, unsigned long no_wait, unsigned long ticks)
-installer::0x102e3c	function	installer_psos_signal_v	psos.md	the installer's psos_signal_v, service 25	unsigned long installer_psos_signal_v(unsigned long variable, unsigned long value)
-installer::0x102e58	function	installer_psos_wait_v	psos.md	the installer's psos_wait_v, service 26	unsigned long installer_psos_wait_v(unsigned long a, unsigned long b, unsigned long c, unsigned long *out)
+installer::0x102d22	function	installer_psos_create_x	psos.md	the installer's psos_create_x, service 20	uint8_t installer_psos_create_x(char *name, unsigned long a, unsigned long b, unsigned long *exchange)
+installer::0x102da6	function	installer_psos_send_x	psos.md	the installer's psos_send_x, service 23	uint8_t installer_psos_send_x(unsigned long exchange, void *message)
+installer::0x102e18	function	installer_psos_request_x	context	the installer's psos_request_x	uint8_t installer_psos_request_x(unsigned long exchange, void *buffer, unsigned long no_wait, unsigned long ticks)
+installer::0x102e3c	function	installer_psos_signal_v	psos.md	the installer's psos_signal_v, service 25	uint8_t installer_psos_signal_v(unsigned long variable, unsigned long value)
+installer::0x102e58	function	installer_psos_wait_v	psos.md	the installer's psos_wait_v, service 26	uint8_t installer_psos_wait_v(unsigned long a, unsigned long b, unsigned long c, unsigned long *out)
 installer::0x102e86	function	installer_psos_get_v	psos.md	the installer's psos_get_v, service 27	unsigned long installer_psos_get_v(unsigned long a, unsigned long b, unsigned long *out)
 installer::0x102eb0	function	installer_psos_announce_tick	psos.md	the installer's psos_announce_tick	unsigned long installer_psos_announce_tick(void)
 installer::0x102f36	function	installer_psos_io_open	context	the installer's psos_io_open	unsigned long installer_psos_io_open(unsigned long device, unsigned long a)
@@ -1794,7 +1794,7 @@ installer::0x103984	function	installer_console_write_polled	context	the installe
 installer::0x1039ba	function	installer_printf_polled	context	the installer's printf_polled	void installer_printf_polled(char *format, ...)
 installer::0x1039e0	function	installer_duart_output_bits	context	the installer's duart_output_bits	void installer_duart_output_bits(board_led reset, board_led set)
 installer::0x103a44	function	installer_duarta_receive	context	empties DUART channel A's receiver into its ring; returns nothing, D0 left SRA's overrun bit, which its one caller, installer_duart_interrupt, does not read	void installer_duarta_receive(void)
-installer::0x103aa8	function	installer_duartb_isr	context	the installer's duartb_isr
+installer::0x103aa8	function	installer_duartb_isr	context	the installer's duartb_isr	void installer_duartb_isr()
 installer::0x103c7c	function	installer_duarta_transmit_interrupt	context	disables channel A's transmit interrupt
 installer::0x103c90	function	installer_duartb_transmit_interrupt	context	the installer's duartb_transmit_interrupt
 installer::0x103d74	function	installer_duart_interrupt	context	the DUART's interrupt: dispatches each pending, enabled source		convention=exception; confidence=read; family=exception
@@ -1818,7 +1818,7 @@ installer::0x104b8e	function	installer_scpi_scan_token	context	the installer's s
 installer::0x105036	function	installer_scpi_skip_to_terminator	context	the installer's scpi_skip_to_terminator	void installer_scpi_skip_to_terminator(scpi_port *input)
 installer::0x10507a	function	installer_scpi_scan_number	context	the installer's scpi_scan_number	int installer_scpi_scan_number(scpi_number *number, int have_character, int character, scpi_port *input)
 installer::0x10531c	function	installer_scpi_scan_exponent	context	the installer's scpi_scan_exponent	int32_t installer_scpi_scan_exponent(int32_t character, scpi_number *number, scpi_port *input)
-installer::0x105480	function	installer_scpi_char_upper	context	the installer's scpi_char_upper
+installer::0x105480	function	installer_scpi_char_upper	context	the installer's scpi_char_upper	int16_t installer_scpi_char_upper(uint32_t param_1)
 installer::0x1055a2	function	installer_scpi_parameter_match	context	the installer's scpi_parameter_match	int installer_scpi_parameter_match(scpi_parameter **parameter, int kind, scpi_call *call, short *offset)
 installer::0x105628	function	installer_scpi_parameters_finish	context	the installer's scpi_parameters_finish	uint32_t installer_scpi_parameters_finish(scpi_parameter **parameter, scpi_call *call, short *offset)
 installer::0x105684	function	installer_scpi_suffix_compare_tail	context	the installer's scpi_suffix_compare_tail	short installer_scpi_suffix_compare_tail(char *suffix, int length, char *name)
@@ -2039,7 +2039,7 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 0x42b18	function	output_state_program	context	a bare rts: what output_state_done hands it, :OUTPut:STATe, goes no further here
 0x42b7c	function	output_state_done	context	scpi_param_OUTPut_STATe's done hook: hands the output state to output_state_program
 0x42b8a	function	pll_scpi_do_action	context	carries out a request's action, flagging the self-test's descriptor at 0x41348
-0x42d78	function	pll_scpi_needs_loop	context	1 if a request's setting goes to the loop, its descriptor's flag bit 0; a survey start instead marks 0x102040
+0x42d78	function	pll_scpi_needs_loop	context	1 if a request's setting goes to the loop, its descriptor's flag bit 0; a survey start instead marks 0x102040	bool pll_scpi_needs_loop(void)
 0x42dc4	function	pll_scpi_send_to_loop	context	puts a request's validated values in the loop's message at 0x102002 by the setting's action code, and sends it	uint32_t pll_scpi_send_to_loop(gps_request_sender sender, uint8_t *status)
 0x42dc4	local	request	structures.md	the request it sends gpsx_exchange	gps_request_entry @ -0x1e
 0x45c8e	function	pllp_start_nothing_a	context	does nothing; pllp_task calls it after counter_init
@@ -2048,7 +2048,7 @@ installer::0x108578	label	installer_io_table_defaults	structures.md	installer_ps
 0x45ce4	function	pwma_force_level	loop.md	forces the PWMA pin low for a nonzero argument, high for zero: PWMC's F1A (MC68331UM D.2.14); holdover and the stages call it
 0x474c2	function	efc_gain_set	context	sets the EFC's fractional frequency a count, 6.25e-13 from pllp_task, and the values derived from it: its reciprocal, 1 ns/s and 5e-9 a day in counts
 0x4b420	function	gps_status_alternate	context	0: the receiver status gpsm_task and status_snapshot hand gps_receiver_status_update with 1, which it ignores	undefined1 gps_status_alternate(void)
-0x4bc1c	function	request_ring_newest_replaceable	context	1 if the newest queued request is of kind 3 or 4 and not yet sent, so a new one replaces it
+0x4bc1c	function	request_ring_newest_replaceable	context	1 if the newest queued request is of kind 3 or 4 and not yet sent, so a new one replaces it	bool request_ring_newest_replaceable(void)
 0x4efb4	function	oncore_as_height_decode	docs/firmware/oncore	@@As's height and its type, the position hold position's last fields	uint8_t *oncore_as_height_decode(uint8_t *cursor, uint8_t *record)
 0x4efd6	function	oncore_ai_decode	docs/firmware/oncore	@@Ai's byte, stored at its channel, 1 to 6	uint8_t *oncore_ai_decode(uint8_t *cursor, uint8_t *record)
 0x4f6a4	function	oncore_dop_message	docs/firmware/oncore	decodes @@Bc, the xDOP table	uint8_t *oncore_dop_message(uint8_t *cursor, uint8_t *record)

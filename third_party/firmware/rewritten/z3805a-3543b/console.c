@@ -136,7 +136,7 @@ void diag_cal(uint32_t seconds) {
   float count = 0.0f;
 
   for (uint16_t elapsed = 0; elapsed < seconds; elapsed += STEP_SECONDS) {
-    const uint16_t current = (uint8_t)adc_read(ADC_CURRENT);
+    const uint16_t current = adc_read(ADC_CURRENT);
     const float efc = pll.efc;
 
     double_add_in_place(&sum_current, integer_to_double(current));
@@ -169,7 +169,7 @@ uint32_t diag_adc_read(uint8_t number) {
   static const uint8_t LOW_BIT_SHIFT = 2;
   const adc_channel channel = number >> 1 | (number & 1) << LOW_BIT_SHIFT;
 
-  return (uint8_t)adc_read(channel);
+  return adc_read(channel);
 }
 
 /* The words adc_temp to adc_ant_curr: a reading, scaled (0x1b008 to

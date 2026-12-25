@@ -103,7 +103,7 @@ static const char* gps_reports_sender_name(gps_request_sender sender) {
 
 /* Takes a command log's oldest entry and prints it into a line; 0 when
  * the log is empty, else 1 (0x4c712). */
-int32_t gps_print_command(gps_command_log* log, char* line) {
+bool gps_print_command(gps_command_log* log, char* line) {
   if (log->read == log->write) {
     return 0;
   }

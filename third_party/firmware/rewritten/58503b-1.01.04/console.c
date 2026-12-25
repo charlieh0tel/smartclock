@@ -218,7 +218,7 @@ void ps_word(void) { os_process_report(REQUEST_SOURCE_SILENT_1); }
 /* The word adc_read: an ADC channel's raw byte, adc_read taking the
  * number for the channel, where the Z3805A's maps it (0x2b240). */
 uint32_t diag_adc_read(uint32_t number) {
-  return (uint8_t)adc_read((adc_channel)number);
+  return adc_read((adc_channel)number);
 }
 
 void s_rep_word(void) { task_stack_report(REQUEST_SOURCE_SILENT_1); }

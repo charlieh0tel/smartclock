@@ -380,8 +380,7 @@ void gpsm_task(void) {
     uint8_t error;
 
     watchdog_gps++;
-    error = (uint8_t)psos_request_x(gpsx_exchange, &received, 0,
-                                    REQUEST_WAIT_TICKS);
+    error = psos_request_x(gpsx_exchange, &received, 0, REQUEST_WAIT_TICKS);
     if (error == PSOS_ERROR_NONE) {
       gps_counts.received++;
       if (request_kind_valid(received.sender) == 0) {

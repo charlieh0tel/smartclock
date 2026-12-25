@@ -419,8 +419,8 @@ def array_record_cases(empty: int, release: int) -> list[dict]:
 # scpi_real_to_text's arguments, a double, its significant digits, its
 # exponent's digits, the resolution and the point, as its callers pass
 # them (scpi_format_double 0x26870: 15, 3, -308 and 1; format_si
-# 0x49b88: 2 and 0) and around them, which the generated doubles, two
-# longs, never are: positive and negative (0x255c8), digits copied
+# 0x49b88: 2 and 0) and around them, which the generated doubles never
+# are: positive and negative (0x255c8), digits copied
 # (0x25612) and one digit with and without the point (0x25600,
 # 0x255fc); a resolution that rounds and cuts the digits (0x25594,
 # 0x255b2), one above the double's exponent (0x2557e) and one it rounds
@@ -1375,11 +1375,11 @@ GIVEN_CASES = {
     "scpi_format_resolution_array_record": array_record_cases(EMPTY_IN_ROM, RETURN_ZERO),
     "scpi_real_to_text": [
         {
-            **dict(enumerate(struct.unpack(">ii", struct.pack(">d", value)))),
-            3: digits,
-            4: width,
-            5: resolution,
-            6: point,
+            0: value,
+            2: digits,
+            3: width,
+            4: resolution,
+            5: point,
         }
         for value, digits, width, resolution, point in REAL_TEXT_CASES
     ],

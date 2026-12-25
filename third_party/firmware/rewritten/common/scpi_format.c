@@ -14,21 +14,16 @@ static const int16_t SCPI_REAL_TEXT_OVERHEAD = 4 + 3;
 
 #define SCPI_REAL_TEXT_SIZE 24
 
-/* A double as NR3 text, through scpi_real_to_text, which takes its bits
- * as two longs, high first. */
+/* A double as NR3 text, through scpi_real_to_text. */
 static uint32_t scpi_engine_real_to_text(double value, char* text,
                                          int16_t digits, int16_t resolution) {
   /* Three exponent digits, and 1 for "+0.dE" in place of "+dE" with
    * one digit. */
   static const int16_t REAL_EXPONENT_DIGITS = 3;
   static const int16_t REAL_POINT_ALWAYS = 1;
-  union {
-    double value;
-    int32_t words[2];
-  } bits = {value};
 
-  return scpi_real_to_text(bits.words[0], bits.words[1], (uint8_t*)text, digits,
-                           REAL_EXPONENT_DIGITS, resolution, REAL_POINT_ALWAYS);
+  return scpi_real_to_text(value, (uint8_t*)text, digits, REAL_EXPONENT_DIGITS,
+                           resolution, REAL_POINT_ALWAYS);
 }
 
 /* A string as it is. */
@@ -250,9 +245,9 @@ int32_t scpi_format_double(scpi_port* output, double* value) {
 /* A float, to every one of 6 digits. */
 int32_t scpi_format_float(scpi_port* output, float* value) {
   char text[SCPI_REAL_TEXT_SIZE];
-  int32_t error =
-      scpi_engine_real_to_text(float_to_double(*value), text,
-                               SCPI_REAL_FLOAT_DIGITS, SCPI_REAL_EVERY_DIGIT);
+  double wide = float_to_double(*value);
+  int32_t error = scpi_engine_real_to_text(wide, text, SCPI_REAL_FLOAT_DIGITS,
+                                           SCPI_REAL_EVERY_DIGIT);
 
   if (error != 0) {
     return error;
@@ -301,9 +296,9 @@ int32_t scpi_format_double_resolution(scpi_port* output, double* value,
 int32_t scpi_format_float_resolution(scpi_port* output,
                                      scpi_float_resolution* real) {
   char text[SCPI_REAL_TEXT_SIZE];
-  int32_t error =
-      scpi_engine_real_to_text(float_to_double(real->value), text,
-                               SCPI_REAL_FLOAT_DIGITS, real->resolution);
+  double wide = float_to_double(real->value);
+  int32_t error = scpi_engine_real_to_text(wide, text, SCPI_REAL_FLOAT_DIGITS,
+                                           real->resolution);
 
   if (error != 0) {
     return error;

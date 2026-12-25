@@ -87,25 +87,26 @@ void status_update_rqs(void) {
   port_update_rqs(&status_byte, service_request_enable, SCPI_PORT_DUART_B);
 }
 
-/* Reports a code to the port's session: sci_scpi_status_report's for
- * port 1, status_report's for port 2, their result; for another port the
- * port less 2, what the switch's compare leaves in D0 (0x3c670). */
-uint32_t port_status_report(char port, int16_t code) {
+/* Reports a code to the port's session: sci_scpi_status_report's for port
+ * 1, status_report's for port 2 (0x3c670). */
+void port_status_report(char port, int16_t code) {
   switch (port) {
     case SCPI_PORT_SCI:
-      return sci_scpi_status_report(code);
+      sci_scpi_status_report(code);
+      break;
     case SCPI_PORT_DUART_B:
-      return status_report(code);
+      status_report(code);
+      break;
     default:
-      return port - SCPI_PORT_DUART_B;
+      break;
   }
 }
 
 /* Reports the condition of each of the port's session's error report
- * entries whose mask the receive status has a bit of: sci_scpi_error_
- * reports' for port 1, port_error_reports' for port 2; 0, or for another
- * port the port less 2, as port_status_report (0x3c6ac). */
-uint32_t port_report_errors(char port, uint8_t status) {
+ * entries whose mask the receive status has a bit of:
+ * sci_scpi_error_reports' for port 1, port_error_reports' for port 2
+ * (0x3c6ac). */
+void port_report_errors(char port, uint8_t status) {
   port_error_report* reports;
 
   switch (port) {
@@ -116,7 +117,7 @@ uint32_t port_report_errors(char port, uint8_t status) {
       reports = port_error_reports;
       break;
     default:
-      return port - SCPI_PORT_DUART_B;
+      return;
   }
   for (uint8_t index = 0;
        index < sizeof port_error_reports / sizeof *port_error_reports;
@@ -125,7 +126,6 @@ uint32_t port_report_errors(char port, uint8_t status) {
       port_status_report(port, reports[index].condition);
     }
   }
-  return 0;
 }
 
 /* The port's prompt setting; 0 for another port (0x3c742). */

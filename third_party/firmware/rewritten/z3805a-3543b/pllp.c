@@ -131,7 +131,7 @@ pll_stage_result pll_reference_check(bool same_stage) {
  * mismatch flag; on a mismatch the second in a row sets the clock from
  * GPS, time set 'L'.  A clock not yet set, get_gps_datetime's 1, counts
  * as a mismatch too (0x43f3e) (0x43f18). */
-uint32_t clock_check_against_gps(void) {
+bool clock_check_against_gps(void) {
   uint32_t date;
   time_of_day time;
 
@@ -327,7 +327,7 @@ uint8_t holdover_waiting_reason(void) {
 
 /* Whether the leap second's acknowledgment is asked for or under way
  * (0x47078). */
-uint32_t leap_ack_pending(void) {
+bool leap_ack_pending(void) {
   if (pll.leap_ack_state != PLL_LEAP_ACK_IDLE || pll.leap_ack_requested != 0) {
     return 1;
   }
@@ -410,7 +410,7 @@ static void pllp_ack_done(void) {
 static void pllp_take_reply(void) {
   gps_request_entry reply;
 
-  if ((uint8_t)psos_request_x(plla_exchange, &reply, 1, 0) != 0) {
+  if (psos_request_x(plla_exchange, &reply, 1, 0) != 0) {
     return;
   }
   if (reply.result != PLL_GPS_CONTROL_ACK_OK) {

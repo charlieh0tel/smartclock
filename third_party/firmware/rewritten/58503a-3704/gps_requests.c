@@ -38,7 +38,7 @@ static const gps_request_sender gps_requests_senders[] = {
     GPS_SENDER_STATUS_MONITOR, GPS_SENDER_NONE};
 
 /* 1 for a sender the task takes requests from. */
-uint32_t request_kind_valid(gps_request_sender sender) {
+bool request_kind_valid(gps_request_sender sender) {
   const gps_request_sender* known = gps_requests_senders;
 
   while (*known != GPS_SENDER_NONE) {
@@ -90,7 +90,7 @@ bool request_ring_put(gps_request_entry* entry) {
 }
 
 /* Takes the oldest request; 0 if the ring is empty (0x4c3f2). */
-int32_t request_ring_get(gps_request_entry* entry) {
+bool request_ring_get(gps_request_entry* entry) {
   if (gps_requests.read == gps_requests.write) {
     return 0;
   }
@@ -100,7 +100,7 @@ int32_t request_ring_get(gps_request_entry* entry) {
 }
 
 /* Takes back the newest request; 0 if the ring is empty (0x4c43e). */
-int32_t request_ring_unput(gps_request_entry* entry) {
+bool request_ring_unput(gps_request_entry* entry) {
   static const uint32_t LAST =
       sizeof gps_requests.entries / sizeof gps_requests.entries[0] - 1;
 
@@ -243,7 +243,7 @@ bool gps_request_post(gps_request_sender sender, gps_request_code_word code,
   } else if (sender == GPS_SENDER_STATUS_MONITOR) {
     status_monitor_result = GPS_RESULT_PENDING;
   }
-  return (uint8_t)psos_send_x(gpsx_exchange, &request) == 0;
+  return psos_send_x(gpsx_exchange, &request) == 0;
 }
 
 /* Whether the task takes a request from a sender: always.  The image
@@ -283,7 +283,7 @@ gps_script_step** gps_script_lookup(gps_request_code_word code) {
  * supported, whether the engine has the option; 0 for any other message
  * or before the ID, supported left as it was (0x50b7c).  The Z3805A's
  * returns 1 for every message but @@Bn before the ID. */
-uint32_t gps_message_supported(gps_request_code_word code, uint8_t* supported) {
+bool gps_message_supported(gps_request_code_word code, uint8_t* supported) {
   if ((code != GPS_REQUEST_TRAIM && code != GPS_REQUEST_TRAIM_8) ||
       gps.receiver_id_received == 0) {
     return 0;
@@ -447,7 +447,7 @@ uint8_t oncore_filter_traim(int16_t index, oncore_encoder* encoder,
 
 /* 1 if the newest waiting request is a monitor's not yet sent, which a
  * new request may replace. */
-uint32_t request_ring_newest_replaceable(void) {
+bool request_ring_newest_replaceable(void) {
   gps_request_entry newest;
 
   if (request_ring_unput(&newest) == 0) {

@@ -30,8 +30,6 @@ void status_snapshot(status_snapshot_record* snapshot) {
   const uint16_t sr = set_interrupt_mask(CPU_IPL_1);
   gps_reference_record* const gps_reference = &gps.references[0];
   gps_reference_record* const external_reference = &gps.references[1];
-  union libc_float tfom = {.value = pll.tfom};
-
   snapshot->stage = pll.stage;
   snapshot->mode = pll_mode();
   snapshot->powerup_suffix = pll_powerup_suffix_index();
@@ -43,7 +41,7 @@ void status_snapshot(status_snapshot_record* snapshot) {
   snapshot->interval_mean = interval_mean;
   /* The flag and the byte after it, as a word (0x50f42). */
   snapshot->interval_mean_flag = *(const uint16_t*)&interval_mean_flag;
-  snapshot->tfom_code = tfom_code(tfom.bits);
+  snapshot->tfom_code = tfom_code(pll.tfom);
   snapshot->ffom_valid = get_ffom(&snapshot->ffom);
   snapshot->kenneth_present_valid = kenneth_present_get(
       &snapshot->kenneth_present, &snapshot->kenneth_present_resolution);
@@ -1081,7 +1079,7 @@ void status_screen_mode_suffix(status_screen_line line,
 
 /* 1 if any of bits 1 to 3 is set: the internal power supplies'
  * (0x50caa). */
-uint32_t bits_1_to_3_any(int16_t value) {
+uint8_t bits_1_to_3_any(int16_t value) {
   const uint8_t failed =
       bit_is_set(value, 1) | bit_is_set(value, 2) | bit_is_set(value, 3);
 
@@ -1185,10 +1183,10 @@ void format_satellite_cell(satellite_cell cell, int16_t doppler, char* text) {
 }
 
 /* A @@Bb record's class by its health, none for no record (0x4fbda),
- * the Z3816A 4001's; satellite_status passes it a second long, which it
- * does not read. */
+ * the Z3816A 4001's; satellite_status passes it the long after the
+ * visibility record, which it does not read. */
 satellite_health_class satellite_track_class(
-    oncore_visible_satellite* satellite) {
+    oncore_visible_satellite* satellite, uint32_t unused) {
   satellite_health_class health;
 
   if (satellite != NULL) {
@@ -1242,9 +1240,7 @@ void satellite_elevation_azimuth(oncore_visible_satellite* satellite,
  * used, ignored, unhealthy or acquiring, by its health and its channel's
  * band, if any; else its elevation and azimuth (0x4fc56).  The 58503A
  * 3704's, but that a list of those on the channels takes no health or
- * band, as a list of those used does not; the long after the visibility
- * record the image passes satellite_track_class too (0x4fcae), which it
- * does not read. */
+ * band, as a list of those used does not. */
 void satellite_status(satellite_list_kind kind, uint8_t id,
                       satellite_sets* sets, gps_visibility_record* visibility,
                       satellite_screen_cell* cell) {
@@ -1258,7 +1254,10 @@ void satellite_status(satellite_list_kind kind, uint8_t id,
       satellite = NULL;
     }
     if (kind != SATELLITE_LIST_USED && kind != SATELLITE_LIST_ON_CHANNELS) {
-      health = satellite_track_class(satellite);
+      /* The long after the record, which satellite_track_class ignores
+       * (0x4fcae). */
+      health =
+          satellite_track_class(satellite, *(const uint32_t*)(visibility + 1));
       if (health == SATELLITE_CLASS_REMOVED) {
         cell->cell.status = SATELLITE_CELL_IGNORED;
         return;
@@ -1337,8 +1336,7 @@ void satellite_status_list(satellite_list_kind kind, uint8_t entries,
       }
       qsort(others, next - others, sizeof others[0], satellite_compare);
       /* Byte arithmetic, as the image's. */
-      room = (int8_t)(entries - (uint8_t)count_bits(set) -
-                      (uint8_t)count_bits(pseudolites));
+      room = (int8_t)(entries - count_bits(set) - count_bits(pseudolites));
       while (room-- != 0) {
         next--;
         satellite_add_to_set(SATELLITE_GPS, next->satellite, &set);

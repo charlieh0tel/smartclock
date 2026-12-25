@@ -48,7 +48,7 @@ float hmon_channel_read(adc_channel channel) {
   if (hmon_channels[channel].convert == 0) {
     return 0.0f;
   }
-  const uint8_t reading = (uint8_t)adc_read(channel);
+  const uint8_t reading = adc_read(channel);
 
   return ((convert_either*)hmon_channels[channel].convert)(
       (monitors_byte_slot){.image = reading, .gcc = reading});
@@ -135,7 +135,7 @@ void hmon_task(void) {
   efc_clamp_reset();
   psos_get_v(TICK_EVENT, 0, NULL);
   for (;;) {
-    uint32_t error = (uint8_t)psos_wait_v(TICK_EVENT, 0, 0, NULL);
+    uint32_t error = psos_wait_v(TICK_EVENT, 0, 0, NULL);
 
     efc_write_dithered();
     if (error == 0) {
@@ -282,7 +282,7 @@ static float monitors_scaled(uint8_t reading, float scale) {
 static float monitors_scaled_less_5v(uint8_t reading, float scale,
                                      float five_volt_scale) {
   return float_add(monitors_scaled(reading, scale),
-                   monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale));
+                   monitors_scaled(adc_read(ADC_5V), five_volt_scale));
 }
 
 /* hmon_channels' 5V convert routine (0x31dea). */

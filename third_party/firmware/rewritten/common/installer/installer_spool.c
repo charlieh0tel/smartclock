@@ -10,22 +10,20 @@
 uint32_t installer_spoo_task_create(uint32_t priority) {
   /* The spool task's name. */
   static const char NAME[] = "spoo";
-  uint32_t error = (uint8_t)installer_psos_ident((char*)NAME, 0, 0) == 0;
+  uint32_t error = installer_psos_ident((char*)NAME, 0, 0) == 0;
   char text[80];
 
   if (error == 0) {
-    error = (uint8_t)installer_psos_create_x((char*)NAME, SPOOL_EXCHANGE_A,
-                                             SPOOL_EXCHANGE_B,
-                                             &installer_spoo_exchange);
-  }
-  if (error == 0) {
-    error = (uint8_t)installer_psos_create(
-        (char*)NAME, 0, priority, SPOOL_SUPERVISOR_STACK, SPOOL_USER_STACK, 0,
-        &installer_task_spoo);
+    error = installer_psos_create_x((char*)NAME, SPOOL_EXCHANGE_A,
+                                    SPOOL_EXCHANGE_B, &installer_spoo_exchange);
   }
   if (error == 0) {
     error =
-        (uint8_t)installer_psos_start(installer_task_spoo, installer_spoo_task);
+        installer_psos_create((char*)NAME, 0, priority, SPOOL_SUPERVISOR_STACK,
+                              SPOOL_USER_STACK, 0, &installer_task_spoo);
+  }
+  if (error == 0) {
+    error = installer_psos_start(installer_task_spoo, installer_spoo_task);
   }
   if (error == 0) {
     installer_spoo_started = 1;
@@ -56,7 +54,7 @@ uint32_t installer_spoo_run(spoo_function* function, uint32_t a, uint32_t b,
     request.arguments[0] = a;
     request.arguments[1] = b;
     request.arguments[2] = c;
-    sent = (uint8_t)installer_psos_send_x(installer_spoo_exchange, &request);
+    sent = installer_psos_send_x(installer_spoo_exchange, &request);
   }
   return sent;
 }
@@ -67,7 +65,7 @@ uint32_t installer_spoo_run(spoo_function* function, uint32_t a, uint32_t b,
 void installer_spoo_task(void) {
   installer_psos_supervisor();
   for (;;) {
-    installer_spoo_receive_error = (uint8_t)installer_psos_request_x(
+    installer_spoo_receive_error = installer_psos_request_x(
         installer_spoo_exchange, &installer_spoo_message, 0, SPOOL_WAIT_TICKS);
     if (installer_spoo_receive_error == PSOS_ERROR_NONE) {
       installer_spoo_message.function(installer_spoo_message.arguments[0],

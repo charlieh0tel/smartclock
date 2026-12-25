@@ -221,12 +221,7 @@ void timecode_update(char* param_1, char param_2) {
   uint8_t length = (uint8_t)param_2;
 
   request->length = 0;
-  /* tfom_code takes the float's bits. */
-  union {
-    float value;
-    uint32_t bits;
-  } tfom = {.value = pll.tfom};
-  uint8_t tfom_digit = (uint8_t)tfom_code(tfom.bits);
+  uint8_t tfom_digit = (uint8_t)tfom_code(pll.tfom);
   frequency_figure_of_merit ffom;
 
   get_ffom(&ffom);

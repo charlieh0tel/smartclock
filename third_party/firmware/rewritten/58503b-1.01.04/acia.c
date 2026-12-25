@@ -48,7 +48,7 @@ uint8_t acia_send_message(uint8_t* message, int16_t length) {
       acia_status_control = acia_control;
     }
     set_interrupt_mask(sr);
-    if ((uint8_t)psos_wait_v(SIG_SOQA, 0, 0, 0) != 0) {
+    if (psos_wait_v(SIG_SOQA, 0, 0, 0) != 0) {
       fatal_error("wait_v SIG_SOQA error in acia_send_message");
     }
   } else {
@@ -83,8 +83,7 @@ uint8_t acia_get_byte(char* overrun) {
   }
   acia.overrun = 0;
   psos_get_v(SIG_SIQ, 0, 0);
-  if (acia_ring.write == acia_ring.read &&
-      (uint8_t)psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
+  if (acia_ring.write == acia_ring.read && psos_wait_v(SIG_SIQ, 0, 0, 0) != 0) {
     fatal_error("wait_v SIG_SIQ error in acia_get_byte");
   }
   return acia_ring.data[acia_ring.read++];
@@ -106,7 +105,7 @@ void acia_isr(uint8_t status) {
   }
   acia.receive_errors |= status & ACIA_STATUS_ERRORS;
   acia_ring.data[acia_ring.write++] = acia_data;
-  if (task_gpsm != 0 && (uint8_t)psos_signal_v(task_gpsm, SIG_SIQ) != 0) {
+  if (task_gpsm != 0 && psos_signal_v(task_gpsm, SIG_SIQ) != 0) {
     fatal_error("ACIA isr signaling SIG_SIQ");
   }
   const uint8_t free_bytes = acia_ring.read - acia_ring.write;

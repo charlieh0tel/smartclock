@@ -76,17 +76,16 @@ void installer_status_prompt_refresh(status_model* status, int32_t error) {
 }
 
 /* installer_status_report(code), whatever the port (installer::0x10768a). */
-uint32_t installer_port_status_report(uint8_t port, int16_t code) {
-  return installer_status_report(code);
+void installer_port_status_report(uint8_t port, int16_t code) {
+  installer_status_report(code);
 }
 
 /* For port 2, reports the condition of each of
- * installer_port_error_reports' entries whose mask the receive status has
- * a bit of; 0, or for another port the port less 2, what the switch's
- * compare leaves in D0 (installer::0x107698). */
-uint32_t installer_port_report_errors(char port, uint8_t status) {
+ * installer_port_error_reports' entries whose mask the receive status has a
+ * bit of (installer::0x107698). */
+void installer_port_report_errors(char port, uint8_t status) {
   if (port != SCPI_PORT_DUART_B) {
-    return port - SCPI_PORT_DUART_B;
+    return;
   }
   for (uint8_t index = 0; index < sizeof installer_port_error_reports /
                                       sizeof *installer_port_error_reports;
@@ -96,7 +95,6 @@ uint32_t installer_port_report_errors(char port, uint8_t status) {
           port, installer_port_error_reports[index].condition);
     }
   }
-  return 0;
 }
 
 /* Sets the port's prompt setting (installer::0x1076f4). */

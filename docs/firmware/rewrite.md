@@ -1084,7 +1084,7 @@ A function rewritten by hand lives in
 `decompiled/IMAGE/`, a file to a subsystem (`clock.c`), or, when
 several images run it, once in `third_party/firmware/rewritten/common/`
 (below, "Shared C"): `common/` holds 918
-functions and 218 static helpers (`make check-common`).  The exporter
+functions and 222 static helpers (`make check-common`).  The exporter
 finds the functions those files define (`rewritten=`), leaves the
 decompiler's reading of each out of the exported C, a line
 `/* NAME: rewritten in FILE */` in its place, and includes the files
@@ -2245,7 +2245,7 @@ holds; nor does it see the routines a table in ROM holds, which the
 code reaches through the table's address.
 
 What is shared, counted by `make check-common` from the files:
-`common/` holds 918 functions the exports name and 218
+`common/` holds 918 functions the exports name and 222
 static helpers, in 247 files; the rest is each image's own:
 638 functions the Z3805A 3543B's export names, 753 the
 58503A 3704's and 620 the Z3801A 3543's.  Each image's
@@ -2260,8 +2260,8 @@ text, comments and white space aside, how the others differ, and
 whether the diffs class the same copies identical or relocated.  Same
 text is a candidate, not a move: rule 2 is checked only once the
 function is in `common/`.
-1335 functions are defined in two or more images' own C, 1253 of them the same
-text in two or more, 756 the same in every image defining them, and 153
+1338 functions are defined in two or more images' own C, 1258 of them the same
+text in two or more, 762 the same in every image defining them, and 153
 with a copy differing from the most images' by a constant or a name alone.
 
 ## The verification
@@ -2684,7 +2684,7 @@ check-link`, `make check-scpi-tree`):
 | status register's paths, primary | 59 functions traced: 59 reach every event and arm; 59 agree, 0 known, 0 failed, 0 not run |
 | status register's paths, installer | 10 functions traced: 9 reach every event and arm; 10 agree, 0 known, 0 failed, 0 not run |
 | pForth console sessions | 8 of 8 agree |
-| cases, in the agreeing functions | 39,127 of 39,793 compared, the rest skipped |
+| cases, in the agreeing functions | 39,126 of 39,791 compared, the rest skipped |
 | stack headroom | no case deeper than the image's by more than 256 bytes, or 16 above a floor; the console's data stack 56 bytes clear, the image's 58 |
 
 A case is skipped where both copies stop at something the harness does

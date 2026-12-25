@@ -4410,7 +4410,7 @@ struct status_snapshot_record {
     uint8_t mode;
     uint8_t powerup_suffix;
     uint8_t recovery_suffix;
-    uint16_t tfom_code;
+    int16_t tfom_code;
     uint8_t ffom;
     uint8_t ffom_valid;
     double interval;

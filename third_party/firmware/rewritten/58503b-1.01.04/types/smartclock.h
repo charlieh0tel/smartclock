@@ -3308,7 +3308,7 @@ typedef struct status_snapshot_record {
   uint8_t mode;            /* +0x001: pll_mode's */
   uint8_t powerup_suffix;  /* +0x002: pll_powerup_suffix_index's */
   uint8_t recovery_suffix; /* +0x003: recovery_suffix_index's */
-  uint16_t tfom_code;      /* +0x004: tfom_code's of pll.tfom (0x50f4e) */
+  int16_t tfom_code;       /* +0x004: tfom_code's of pll.tfom (0x50f4e) */
   uint8_t ffom;            /* +0x006: get_ffom's */
   uint8_t ffom_valid;      /* +0x007: get_ffom's result */
   double interval;         /* +0x008: interval_reading.value, copied with the

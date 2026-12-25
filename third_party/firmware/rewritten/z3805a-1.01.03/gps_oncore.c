@@ -102,10 +102,12 @@ void oncore_position_message(void) {
       gps.status_repeat_count = 0;
     }
   }
-  if (gps_status_print_interval != 0 &&
-      ++gps_status_print_count >= gps_status_print_interval) {
-    gps_status_print_count = 0;
-    gps_debug_status();
+  if (gps_status_print_interval != 0) {
+    gps_status_print_count++;
+    if (gps_status_print_count >= gps_status_print_interval) {
+      gps_status_print_count = 0;
+      gps_debug_status();
+    }
   }
   if (nv_settings.tracking_log != 0) {
     tracking_log_countdown = TRACKING_LOG_PASSES;
@@ -141,9 +143,10 @@ uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
 /* Decodes @@Az's cable delay, keeping it as given and, the image's
  * pps_cable_delay_offset taken off, in record (0x51c9c). */
 uint8_t* oncore_cable_delay_decode(uint8_t* cursor, int32_t* record) {
+  static const uint8_t DELAY_BYTES = sizeof(int32_t);
   uint32_t delay = 0;
 
-  for (uint8_t i = 0; i < sizeof delay; i++) {
+  for (uint8_t i = 0; i < DELAY_BYTES; i++) {
     delay = delay << CPU_BYTE_BITS | *cursor++;
   }
   gps.pps_cable_delay_given = delay;
@@ -165,10 +168,10 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
                                     uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  out[0] = (uint8_t)(value >> 16);
-  out[1] = (uint8_t)(value >> 8);
-  out[2] = (uint8_t)value;
-  return out + 3;
+  *out++ = (uint8_t)(value >> 16);
+  *out++ = (uint8_t)(value >> 8);
+  *out++ = (uint8_t)value;
+  return out;
 }
 
 /* 1 once more time has passed since start than the message's timeout;
@@ -178,7 +181,9 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
   int32_t elapsed;
 
   return uptime_elapsed(start, true, &elapsed) &&
-         (uint32_t)elapsed > gps_request_descriptor(message)->timeout;
+                 (uint32_t)elapsed > gps_request_descriptor(message)->timeout
+             ? 1
+             : 0;
 }
 
 /* The text after a receiver ID line's label, for the line of a field
@@ -227,9 +232,9 @@ uint8_t* oncore_power_on_failure_message(uint8_t* cursor, uint8_t* record) {
 uint8_t* oncore_raw_id_encode(int32_t* array, uint8_t index, uint8_t* out) {
   uint16_t word = (uint16_t)((uint32_t)long_array_get(array, 0) >> 16);
 
-  out[0] = (uint8_t)(word >> CPU_BYTE_BITS);
-  out[1] = (uint8_t)word;
-  return out + 2;
+  *out++ = (uint8_t)(word >> CPU_BYTE_BITS);
+  *out++ = (uint8_t)word;
+  return out;
 }
 
 /* As many bytes as the first argument's low byte gives, at most

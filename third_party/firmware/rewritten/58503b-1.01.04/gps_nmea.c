@@ -9,9 +9,9 @@
  * longitude, by its sign (0x4dd94). */
 uint32_t nmea_hemisphere(int32_t mas, bool longitude) {
   if (!longitude) {
-    return mas < 0 ? 'S' : 'N';
+    return mas >= 0 ? 'N' : 'S';
   }
-  return mas < 0 ? 'W' : 'E';
+  return mas >= 0 ? 'E' : 'W';
 }
 
 /* A field's character: a letter, digit, punctuation or space, but none
@@ -86,8 +86,10 @@ uint32_t oncore_hold_heights_match(uint8_t* sent, uint8_t* response) {
   bytes_to_long(sent, (uint32_t*)&sent_height);
   bytes_to_long(response, (uint32_t*)&response_height);
   return sent_height >= HOLD_HEIGHT_LOWEST &&
-         sent_height <= HOLD_HEIGHT_HIGHEST &&
-         labs(sent_height - response_height) <= HOLD_HEIGHT_TOLERANCE;
+                 sent_height <= HOLD_HEIGHT_HIGHEST &&
+                 labs(sent_height - response_height) <= HOLD_HEIGHT_TOLERANCE
+             ? 1
+             : 0;
 }
 
 /* Whether the leap second tps announces is this month's: the time, two

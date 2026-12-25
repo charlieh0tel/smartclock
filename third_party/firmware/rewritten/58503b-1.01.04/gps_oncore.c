@@ -114,10 +114,12 @@ void oncore_position_message(void) {
   } else {
     gps.time_status = GPS_TIME_STATUS_UNTRACKED;
   }
-  if (gps_status_print_interval != 0 &&
-      ++gps_status_print_count >= gps_status_print_interval) {
-    gps_status_print_count = 0;
-    gps_debug_status();
+  if (gps_status_print_interval != 0) {
+    gps_status_print_count++;
+    if (gps_status_print_count >= gps_status_print_interval) {
+      gps_status_print_count = 0;
+      gps_debug_status();
+    }
   }
   if (nv_settings.tracking_log != 0) {
     tracking_log_countdown = TRACKING_LOG_PASSES;
@@ -141,8 +143,7 @@ static uint8_t* gps_oncore_decode(const oncore_decoder* decoder,
  * the cursor, the pointer after the buffer's bytes, gps_response_cursor
  * for gps_response_buffer, past what they read.  0, counted as an
  * unknown response, "? Resp", for an ID not in oncore_messages (0x586be),
- * where the Z3816A's counts its status monitor's failures; else 1
- * (0x5866a). */
+ * as the Z3816A's; else 1 (0x5866a). */
 uint32_t gps_response_decode(uint8_t* response) {
   static const uint8_t DECODERS = sizeof oncore_messages[0].decoders /
                                   sizeof oncore_messages[0].decoders[0];
@@ -201,9 +202,10 @@ uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
 /* Decodes @@Az's cable delay, keeping it as given and, the image's
  * pps_cable_delay_offset taken off, in record (0x5703a). */
 uint8_t* oncore_cable_delay_decode(uint8_t* cursor, int32_t* record) {
+  static const uint8_t DELAY_BYTES = sizeof(int32_t);
   uint32_t delay = 0;
 
-  for (uint8_t i = 0; i < sizeof delay; i++) {
+  for (uint8_t i = 0; i < DELAY_BYTES; i++) {
     delay = delay << CPU_BYTE_BITS | *cursor++;
   }
   gps.pps_cable_delay_given = delay;
@@ -231,19 +233,17 @@ uint8_t* oncore_as_height_decode(uint8_t* cursor, uint8_t* record) {
  * standard deviation, in meters, of those of the satellites used for
  * position (0x57dc0). */
 uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
-  static const uint32_t CHANNELS =
+  static const uint8_t CHANNELS =
       sizeof gps.corrections.channels / sizeof gps.corrections.channels[0];
   static const double CENTIMETERS_TO_METERS = 0.01;
   static const double SQUARE = 2.0;
+  const oncore_correction_channel* channel = gps.corrections.channels;
+  uint8_t used = 0;
   double sum = 0.0;
   double sum_of_squares = 0.0;
-  uint8_t used = 0;
-  uint8_t* next =
-      oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
 
-  for (uint32_t i = 0; i < CHANNELS; i++) {
-    const oncore_correction_channel* channel = &gps.corrections.channels[i];
-
+  cursor = oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
+  for (uint8_t number = 1; number <= CHANNELS; number++, channel++) {
     if (satellite_used_for_position(channel->satellite) != 0) {
       double_add_in_place(&sum, integer_to_double(channel->range_correction));
       double_add_in_place(
@@ -252,25 +252,23 @@ uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
       used++;
     }
   }
-  if (used == 0) {
-    gps.correction_deviation = 0.0;
-    gps.correction_average = 0.0;
-  } else {
-    double mean_square;
-    double variance;
-
-    gps.correction_average = double_divide_reversed(
-        unsigned_to_double(used),
-        double_multiply_pointer(CENTIMETERS_TO_METERS, &sum));
-    mean_square =
-        double_divide_reversed(unsigned_to_double(used), pow(sum, SQUARE));
-    variance = double_divide_reversed(
-        unsigned_to_double(used),
-        double_subtract_reversed_pointer(mean_square, &sum_of_squares));
-    gps.correction_deviation =
-        double_multiply(sqrt(variance), CENTIMETERS_TO_METERS);
-  }
-  return next;
+  gps.correction_average =
+      used != 0 ? double_divide_reversed(
+                      unsigned_to_double(used),
+                      double_multiply_pointer(CENTIMETERS_TO_METERS, &sum))
+                : 0.0;
+  /* sqrt((sum_of_squares - sum * sum / used) / used) */
+  gps.correction_deviation =
+      used != 0 ? double_multiply(
+                      sqrt(double_divide_reversed(
+                          unsigned_to_double(used),
+                          double_subtract_reversed_pointer(
+                              double_divide_reversed(unsigned_to_double(used),
+                                                     pow(sum, SQUARE)),
+                              &sum_of_squares))),
+                      CENTIMETERS_TO_METERS)
+                : 0.0;
+  return cursor;
 }
 
 /* Decodes @@Bk, the position, status and data extension (0x57f2a).  Its
@@ -417,13 +415,15 @@ uint8_t oncore_filter_leap_status(void) {
 /* Decodes @@Gj, the leap second pending status, as the Z3816A's
  * (0x5820a). */
 uint8_t* oncore_leap_second_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_leap_second_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_leap_second_field_codes);
+  return cursor;
 }
 
 /* Decodes @@Ap, the user datum, which answers @@Ao, as the Z3816A's
  * (0x5807e). */
 uint8_t* oncore_user_datum_message(uint8_t* cursor, uint8_t* record) {
-  return oncore_decode_fields(cursor, record, oncore_user_datum_field_codes);
+  cursor = oncore_decode_fields(cursor, record, oncore_user_datum_field_codes);
+  return cursor;
 }
 
 /* @@Bj's decoder (oncore_messages' entry 0x26): copies the leap second
@@ -624,22 +624,21 @@ void oncore_visibility_removed_mark(uint8_t* received) {
       (oncore_visibility_fields*)(received +
                                   (offsetof(gps_state, visibility) -
                                    offsetof(gps_state, visibility_received)));
-  uint32_t ignored;
-  oncore_visible_satellite* satellite;
-  oncore_visible_satellite* end;
 
   if (gps.visibility_received == 0) {
     return;
   }
-  ignored = gps.ignored_satellites;
-  satellite = visibility->satellites;
-  end = satellite + visibility->count;
+  const uint32_t ignored = gps.ignored_satellites;
+  oncore_visible_satellite* satellite = visibility->satellites;
+  const oncore_visible_satellite* end = satellite + visibility->count;
+
   for (; satellite < end; satellite++) {
     if ((uint8_t)satellite_id_valid(SATELLITE_GPS, satellite->satellite) != 0) {
-      uint8_t bit = satellite->satellite - 1;
+      const uint8_t bit = satellite->satellite - 1;
 
-      satellite->health = (satellite->health & ~ONCORE_HEALTHY_REMOVED) |
-                          ((ignored & (1UL << bit)) != 0);
+      satellite->health &= ~ONCORE_HEALTHY_REMOVED;
+      satellite->health |=
+          (ignored & 1UL << bit) != 0 ? ONCORE_HEALTHY_REMOVED : ONCORE_HEALTHY;
     }
   }
 }
@@ -816,10 +815,10 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
                                     uint8_t* out) {
   uint32_t value = (uint32_t)long_array_get(array, index);
 
-  out[0] = (uint8_t)(value >> 16);
-  out[1] = (uint8_t)(value >> 8);
-  out[2] = (uint8_t)value;
-  return out + 3;
+  *out++ = (uint8_t)(value >> 16);
+  *out++ = (uint8_t)(value >> 8);
+  *out++ = (uint8_t)value;
+  return out;
 }
 
 /* The first argument's high word, high byte first, whatever the index:
@@ -827,9 +826,9 @@ uint8_t* long_array_get_three_bytes(int32_t* array, uint8_t index,
 uint8_t* oncore_raw_id_encode(int32_t* array, uint8_t index, uint8_t* out) {
   uint16_t word = (uint16_t)((uint32_t)long_array_get(array, 0) >> 16);
 
-  out[0] = (uint8_t)(word >> CPU_BYTE_BITS);
-  out[1] = (uint8_t)word;
-  return out + 2;
+  *out++ = (uint8_t)(word >> CPU_BYTE_BITS);
+  *out++ = (uint8_t)word;
+  return out;
 }
 
 /* As many bytes as the first argument's low byte gives, at most
@@ -969,7 +968,9 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
   int32_t elapsed;
 
   return uptime_elapsed(start, true, &elapsed) &&
-         (uint32_t)elapsed > oncore_message_entry_at(message)->timeout;
+                 (uint32_t)elapsed > oncore_message_entry_at(message)->timeout
+             ? 1
+             : 0;
 }
 
 /* Whether a response answers the command sent, by the message's match
@@ -1148,16 +1149,16 @@ int32_t gps_count_response(gps_request_result kind,
       break;
   }
   switch (request->sender) {
-    case GPS_SENDER_POLL_MONITOR:
-      poll_monitor_result = kind;
-      error = 0;
-      break;
     case GPS_SENDER_COMMAND_MONITOR:
       command_monitor_result = kind;
       error = 0;
       break;
     case GPS_SENDER_STATUS_MONITOR:
       status_monitor_result = kind;
+      error = 0;
+      break;
+    case GPS_SENDER_POLL_MONITOR:
+      poll_monitor_result = kind;
       error = 0;
       break;
     default:
@@ -1170,5 +1171,5 @@ int32_t gps_count_response(gps_request_result kind,
   } else {
     gps_counts.sent_errors++;
   }
-  return error == 0;
+  return error == 0 ? 1 : 0;
 }

@@ -75,47 +75,51 @@ void raim_monitor(void) {
   const oncore_raim_fields* raim = &gps.raim;
   int32_t elapsed;
 
-  if (raim->raim_on != 1 || gps.raim_received == 0 ||
-      raim->raim_status == ONCORE_RAIM_NEITHER ||
-      raim->solution_status == ONCORE_RAIM_UNKNOWN) {
+  const bool active = raim->raim_on == 1 && gps.raim_received != 0 &&
+                      raim->raim_status != ONCORE_RAIM_NEITHER &&
+                      raim->solution_status != ONCORE_RAIM_UNKNOWN;
+
+  if (active) {
+    switch (gps.raim_assessment) {
+      case GPS_RAIM_INACTIVE:
+        if (raim->solution_status == ONCORE_RAIM_OK) {
+          gps.raim_assessment = GPS_RAIM_OK;
+        } else {
+          gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
+          raim_suspect_time = get_uptime();
+          gps_counts.raim_detected++;
+        }
+        break;
+      case GPS_RAIM_OK:
+        if (raim->solution_status == ONCORE_RAIM_ALARM) {
+          gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
+          raim_suspect_time = get_uptime();
+          gps_counts.raim_detected++;
+        }
+        break;
+      case GPS_RAIM_ALARM_DETECTED:
+        if (raim->solution_status == ONCORE_RAIM_OK) {
+          gps.raim_assessment = GPS_RAIM_OK;
+        } else if (uptime_elapsed(&raim_suspect_time, &elapsed)) {
+          if ((uint32_t)elapsed >= RAIM_ALARM_SECONDS) {
+            gps.raim_assessment = GPS_RAIM_ALARM;
+            gps_counts.raim_alarms++;
+          }
+        } else {
+          raim_suspect_time = get_uptime();
+        }
+        break;
+      case GPS_RAIM_ALARM:
+        if (raim->solution_status == ONCORE_RAIM_OK) {
+          gps.raim_assessment = GPS_RAIM_OK;
+        }
+        break;
+      default:
+        gps.raim_assessment = GPS_RAIM_INACTIVE;
+        break;
+    }
+  } else {
     gps.raim_assessment = GPS_RAIM_INACTIVE;
-    return;
-  }
-  switch (gps.raim_assessment) {
-    case GPS_RAIM_INACTIVE:
-      if (raim->solution_status == ONCORE_RAIM_OK) {
-        gps.raim_assessment = GPS_RAIM_OK;
-      } else {
-        gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
-        raim_suspect_time = get_uptime();
-        gps_counts.raim_detected++;
-      }
-      break;
-    case GPS_RAIM_OK:
-      if (raim->solution_status == ONCORE_RAIM_ALARM) {
-        gps.raim_assessment = GPS_RAIM_ALARM_DETECTED;
-        raim_suspect_time = get_uptime();
-        gps_counts.raim_detected++;
-      }
-      break;
-    case GPS_RAIM_ALARM_DETECTED:
-      if (raim->solution_status == ONCORE_RAIM_OK) {
-        gps.raim_assessment = GPS_RAIM_OK;
-      } else if (!uptime_elapsed(&raim_suspect_time, &elapsed)) {
-        raim_suspect_time = get_uptime();
-      } else if ((uint32_t)elapsed >= RAIM_ALARM_SECONDS) {
-        gps.raim_assessment = GPS_RAIM_ALARM;
-        gps_counts.raim_alarms++;
-      }
-      break;
-    case GPS_RAIM_ALARM:
-      if (raim->solution_status == ONCORE_RAIM_OK) {
-        gps.raim_assessment = GPS_RAIM_OK;
-      }
-      break;
-    default:
-      gps.raim_assessment = GPS_RAIM_INACTIVE;
-      break;
   }
 }
 
@@ -432,30 +436,31 @@ bool satellites_in_use(uint8_t* count, uint8_t* pseudolite_count, uint32_t* set,
   uint32_t used = 0;
   uint8_t pseudolites_used = 0;
 
-  if (gps.status_received == GPS_STATUS_ABSENT) {
-    return false;
-  }
-  for (uint8_t channel = 1; channel <= GPS_RECEIVER_CHANNELS; channel++) {
-    const uint8_t satellite = channel_position_satellite(channel);
+  if (gps.status_received != GPS_STATUS_ABSENT) {
+    for (uint8_t channel = 1; channel <= GPS_RECEIVER_CHANNELS; channel++) {
+      const uint8_t satellite = channel_position_satellite(channel);
 
-    if (satellite == 0) {
-      continue;
+      if (satellite == 0) {
+        continue;
+      }
+      if (satellite <= GPS_LAST_SATELLITE) {
+        satellite_add_to_set(SATELLITE_GPS, satellite, &used);
+      } else {
+        satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite,
+                             &pseudolites_used);
+      }
     }
-    if (satellite > GPS_LAST_SATELLITE) {
-      satellite_add_to_set(SATELLITE_PSEUDOLITE, satellite, &pseudolites_used);
-    } else {
-      satellite_add_to_set(SATELLITE_GPS, satellite, &used);
+    *count = count_bits(used);
+    *pseudolite_count = count_bits(pseudolites_used);
+    if (set != NULL) {
+      *set = used;
     }
+    if (pseudolite_set != NULL) {
+      *pseudolite_set = pseudolites_used;
+    }
+    return true;
   }
-  *count = count_bits(used);
-  *pseudolite_count = count_bits(pseudolites_used);
-  if (set != NULL) {
-    *set = used;
-  }
-  if (pseudolite_set != NULL) {
-    *pseudolite_set = pseudolites_used;
-  }
-  return true;
+  return false;
 }
 
 /* The number of GPS satellites @@Bb predicts visible, at most twelve,
@@ -494,29 +499,27 @@ bool position_settable(void) {
 /* @@Ba's latitude, longitude and height above mean sea level, once it
  * has come (0x4f3b2). */
 bool gps_position_get(int32_t* latitude, int32_t* longitude, int32_t* height) {
-  bool received = gps.status_received != GPS_STATUS_ABSENT;
-
-  if (received) {
+  if (gps.status_received != GPS_STATUS_ABSENT) {
     *latitude = gps.status.latitude;
     *longitude = gps.status.longitude;
     *height = gps.status.height_msl;
+    return true;
   }
-  return received;
+  return false;
 }
 
 /* @@Ba's time and date made local, once it has come (0x4f3de). */
 bool gps_time_local_get(time_of_day* time, uint32_t* date) {
-  bool received = gps.status_received != GPS_STATUS_ABSENT;
-
-  if (received) {
+  if (gps.status_received != GPS_STATUS_ABSENT) {
     time_of_day local_time = gps.status.time;
     uint32_t local_date = oncore_date_pack(gps.status.date);
 
     utc_to_local(&local_date, &local_time);
     *time = local_time;
     *date = local_date;
+    return true;
   }
-  return received;
+  return false;
 }
 
 /* Whether a survey of finite duration is running, without position

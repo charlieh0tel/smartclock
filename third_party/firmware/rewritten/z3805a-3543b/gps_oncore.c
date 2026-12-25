@@ -30,12 +30,13 @@ uint32_t gps_response_lookup(char first, char second, int16_t* length,
       sizeof oncore_messages / sizeof oncore_messages[0];
 
   for (int16_t i = 0; i < COUNT; i++) {
+    const oncore_message_entry* entry = &oncore_messages[i];
+
     /* An empty entry's id is null, so that this reads ROM 0 and 1, as
      * the image does (docs/firmware/quirks.md). */
-    if (first == oncore_messages[i].id[0] &&
-        second == oncore_messages[i].id[1]) {
+    if (first == entry->id[0] && second == entry->id[1]) {
       *index = i;
-      *length = oncore_messages[i].length;
+      *length = entry->length;
       return 1;
     }
   }
@@ -61,7 +62,9 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
   int32_t elapsed;
 
   return uptime_elapsed(sent_time, &elapsed) &&
-         (uint32_t)elapsed > oncore_messages[message].timeout;
+                 (uint32_t)elapsed > oncore_messages[message].timeout
+             ? 1
+             : 0;
 }
 
 /* Counts a request's outcome in gps_counts and gives it to its sender:
@@ -102,19 +105,15 @@ int32_t gps_count_response(gps_request_result kind,
     default:
       break;
   }
-  switch (request->sender) {
-    case GPS_SENDER_COMMAND_MONITOR:
-      command_monitor_result = kind;
-      error = 0;
-      break;
-    case GPS_SENDER_STATUS_MONITOR:
-      status_monitor_result = kind;
-      error = 0;
-      break;
-    default:
-      request->result = kind;
-      error = (uint8_t)psos_send_x(plla_exchange, request);
-      break;
+  if (request->sender == GPS_SENDER_COMMAND_MONITOR) {
+    command_monitor_result = kind;
+    error = 0;
+  } else if (request->sender == GPS_SENDER_STATUS_MONITOR) {
+    status_monitor_result = kind;
+    error = 0;
+  } else {
+    request->result = kind;
+    error = (uint8_t)psos_send_x(plla_exchange, request);
   }
   if (error == 0) {
     gps_counts.sent++;
@@ -135,12 +134,13 @@ uint8_t* oncore_as_height_decode(uint8_t* cursor, uint8_t* record) {
 
 /* Decodes @@Ai's byte into record at its channel, 1 to 6 (0x4efd6). */
 uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
-  const uint8_t channel = cursor[0];
+  const uint8_t channel = *cursor++;
 
   if (channel != 0 && channel <= GPS_CHANNELS) {
-    byte_copy_optional(&cursor[1], &record[channel - 1]);
+    byte_copy_optional(cursor, &record[channel - 1]);
   }
-  return cursor + 2;
+  cursor++;
+  return cursor;
 }
 
 /* Copies @@Ca's self-test result, if there is somewhere to put it, but
@@ -148,44 +148,50 @@ uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
  * Self-Test) (0x4f002). */
 uint16_t* word_copy_14_bits(uint16_t* source, uint16_t* destination) {
   static const uint16_t TEST_BITS = 0x3fff;
+  uint8_t* bytes = (uint8_t*)source;
+  uint16_t word = *bytes++;
 
-  if (destination != 0) {
-    *destination = *source & TEST_BITS;
+  word = word << CPU_BYTE_BITS | *bytes++;
+  word &= TEST_BITS;
+  if (destination != NULL) {
+    *destination = word;
   }
-  return source + 1;
+  return (uint16_t*)bytes;
 }
 
 /* Decodes @@Ba, the position and status, when the engine is fixing
  * positions, else marks every channel searching; while a survey runs
  * and the fix is 3D, averages the position (0x4f59a). */
 uint8_t* oncore_position_message(uint8_t* cursor, uint8_t* record) {
-  if (gps.fix_mode != ONCORE_POSITION_FIX) {
+  if (gps.fix_mode == ONCORE_POSITION_FIX) {
+    cursor = oncore_decode_fields(cursor, record, oncore_status_field_codes);
+    gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
+    if (gps.position_hold == 0 &&
+        (nv_settings.douglas_duration_infinite == 1 ||
+         gps.average_count < (uint32_t)nv_settings.douglas_duration) &&
+        (gps.status.receiver_status & ONCORE_STATUS_3D_FIX) != 0) {
+      running_average_update(gps.status.latitude, &gps.average_latitude,
+                             gps.average_count);
+      running_average_update(gps.status.longitude, &gps.average_longitude,
+                             gps.average_count);
+      running_average_update(gps.status.height_gps, &gps.average_height_gps,
+                             gps.average_count);
+      running_average_update(gps.status.height_msl, &gps.average_height_msl,
+                             gps.average_count);
+      gps.average_count++;
+      gps.surveying = 1;
+    }
+    if (gps_status_print_interval != 0) {
+      gps_status_print_count++;
+      if (gps_status_print_count >= gps_status_print_interval) {
+        gps_status_print_count = 0;
+        gps_debug_status();
+      }
+    }
+    gps_status_fresh = 1;
+  } else {
     channels_reset();
-    return cursor;
   }
-  cursor = oncore_decode_fields(cursor, record, oncore_status_field_codes);
-  gps_receiver_status_update(GPS_RECEIVER_ONCORE, 0);
-  if (gps.position_hold == 0 &&
-      (nv_settings.douglas_duration_infinite == 1 ||
-       gps.average_count < (uint32_t)nv_settings.douglas_duration) &&
-      (gps.status.receiver_status & ONCORE_STATUS_3D_FIX) != 0) {
-    running_average_update(gps.status.latitude, &gps.average_latitude,
-                           gps.average_count);
-    running_average_update(gps.status.longitude, &gps.average_longitude,
-                           gps.average_count);
-    running_average_update(gps.status.height_gps, &gps.average_height_gps,
-                           gps.average_count);
-    running_average_update(gps.status.height_msl, &gps.average_height_msl,
-                           gps.average_count);
-    gps.average_count++;
-    gps.surveying = 1;
-  }
-  if (gps_status_print_interval != 0 &&
-      ++gps_status_print_count >= gps_status_print_interval) {
-    gps_status_print_count = 0;
-    gps_debug_status();
-  }
-  gps_status_fresh = 1;
   return cursor;
 }
 
@@ -201,19 +207,17 @@ uint8_t* oncore_visibility_message(uint8_t* cursor, uint8_t* record) {
  * standard deviation, in meters, of those of the satellites used for
  * position (0x4f6d8). */
 uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
-  static const uint32_t CHANNELS =
+  static const uint8_t CHANNELS =
       sizeof gps.corrections.channels / sizeof gps.corrections.channels[0];
   static const double CENTIMETERS_TO_METERS = 0.01;
   static const double SQUARE = 2.0;
+  const oncore_correction_channel* channel = gps.corrections.channels;
+  uint8_t used = 0;
   double sum = 0.0;
   double sum_of_squares = 0.0;
-  uint8_t used = 0;
-  uint8_t* next =
-      oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
 
-  for (uint32_t i = 0; i < CHANNELS; i++) {
-    const oncore_correction_channel* channel = &gps.corrections.channels[i];
-
+  cursor = oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
+  for (uint8_t number = 1; number <= CHANNELS; number++, channel++) {
     if (satellite_used_for_position(channel->satellite) != 0) {
       double_add_in_place(&sum, integer_to_double(channel->range_correction));
       double_add_in_place(
@@ -222,25 +226,23 @@ uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
       used++;
     }
   }
-  if (used == 0) {
-    gps.correction_deviation = 0.0;
-    gps.correction_average = 0.0;
-  } else {
-    double mean_square;
-    double variance;
-
-    gps.correction_average = double_divide_reversed(
-        unsigned_to_double(used),
-        double_multiply_pointer(CENTIMETERS_TO_METERS, &sum));
-    mean_square =
-        double_divide_reversed(unsigned_to_double(used), pow(sum, SQUARE));
-    variance = double_divide_reversed(
-        unsigned_to_double(used),
-        double_subtract_reversed_pointer(mean_square, &sum_of_squares));
-    gps.correction_deviation =
-        double_multiply(sqrt(variance), CENTIMETERS_TO_METERS);
-  }
-  return next;
+  gps.correction_average =
+      used != 0 ? double_divide_reversed(
+                      unsigned_to_double(used),
+                      double_multiply_pointer(CENTIMETERS_TO_METERS, &sum))
+                : 0.0;
+  /* sqrt((sum_of_squares - sum * sum / used) / used) */
+  gps.correction_deviation =
+      used != 0 ? double_multiply(
+                      sqrt(double_divide_reversed(
+                          unsigned_to_double(used),
+                          double_subtract_reversed_pointer(
+                              double_divide_reversed(unsigned_to_double(used),
+                                                     pow(sum, SQUARE)),
+                              &sum_of_squares))),
+                      CENTIMETERS_TO_METERS)
+                : 0.0;
+  return cursor;
 }
 
 /* Decodes @@Bk, the position, status and data extension (0x4f842). */

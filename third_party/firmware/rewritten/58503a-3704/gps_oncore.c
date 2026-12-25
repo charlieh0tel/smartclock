@@ -68,7 +68,9 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
   int32_t elapsed;
 
   return uptime_elapsed(start, &elapsed) &&
-         (uint32_t)elapsed > oncore_message_entry_at(message)->timeout;
+                 (uint32_t)elapsed > oncore_message_entry_at(message)->timeout
+             ? 1
+             : 0;
 }
 
 /* Counts a request's outcome in gps_counts and gives it to its sender:
@@ -182,9 +184,10 @@ uint8_t* oncore_ai_decode(uint8_t* cursor, uint8_t* record) {
 /* Decodes @@Az's cable delay, keeping it as given and, the image's
  * pps_cable_delay_offset taken off, in record (0x5003e). */
 uint8_t* oncore_cable_delay_decode(uint8_t* cursor, int32_t* record) {
+  static const uint8_t DELAY_BYTES = sizeof(int32_t);
   uint32_t delay = 0;
 
-  for (uint8_t i = 0; i < sizeof delay; i++) {
+  for (uint8_t i = 0; i < DELAY_BYTES; i++) {
     delay = delay << CPU_BYTE_BITS | *cursor++;
   }
   gps.pps_cable_delay_given = delay;
@@ -287,19 +290,17 @@ uint8_t* oncore_receiver_id_message(uint8_t* cursor, uint8_t* record) {
  * standard deviation, in meters, of those of the satellites used for
  * position (0x50786). */
 uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
-  static const uint32_t CHANNELS =
+  static const uint8_t CHANNELS =
       sizeof gps.corrections.channels / sizeof gps.corrections.channels[0];
   static const double CENTIMETERS_TO_METERS = 0.01;
   static const double SQUARE = 2.0;
+  const oncore_correction_channel* channel = gps.corrections.channels;
+  uint8_t used = 0;
   double sum = 0.0;
   double sum_of_squares = 0.0;
-  uint8_t used = 0;
-  uint8_t* next =
-      oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
 
-  for (uint32_t i = 0; i < CHANNELS; i++) {
-    const oncore_correction_channel* channel = &gps.corrections.channels[i];
-
+  cursor = oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
+  for (uint8_t number = 1; number <= CHANNELS; number++, channel++) {
     if (satellite_used_for_position(channel->satellite) != 0) {
       double_add_in_place(&sum, integer_to_double(channel->range_correction));
       double_add_in_place(
@@ -308,25 +309,23 @@ uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
       used++;
     }
   }
-  if (used == 0) {
-    gps.correction_deviation = 0.0;
-    gps.correction_average = 0.0;
-  } else {
-    double mean_square;
-    double variance;
-
-    gps.correction_average = double_divide_reversed(
-        unsigned_to_double(used),
-        double_multiply_pointer(CENTIMETERS_TO_METERS, &sum));
-    mean_square =
-        double_divide_reversed(unsigned_to_double(used), pow(sum, SQUARE));
-    variance = double_divide_reversed(
-        unsigned_to_double(used),
-        double_subtract_reversed_pointer(mean_square, &sum_of_squares));
-    gps.correction_deviation =
-        double_multiply(sqrt(variance), CENTIMETERS_TO_METERS);
-  }
-  return next;
+  gps.correction_average =
+      used != 0 ? double_divide_reversed(
+                      unsigned_to_double(used),
+                      double_multiply_pointer(CENTIMETERS_TO_METERS, &sum))
+                : 0.0;
+  /* sqrt((sum_of_squares - sum * sum / used) / used) */
+  gps.correction_deviation =
+      used != 0 ? double_multiply(
+                      sqrt(double_divide_reversed(
+                          unsigned_to_double(used),
+                          double_subtract_reversed_pointer(
+                              double_divide_reversed(unsigned_to_double(used),
+                                                     pow(sum, SQUARE)),
+                              &sum_of_squares))),
+                      CENTIMETERS_TO_METERS)
+                : 0.0;
+  return cursor;
 }
 
 /* Decodes @@Bk, the position, status and data extension (0x508f0).  Its

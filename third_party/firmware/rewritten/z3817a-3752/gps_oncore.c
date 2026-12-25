@@ -263,19 +263,17 @@ int32_t gps_count_response(gps_request_result kind,
  * standard deviation, in meters, of those of the satellites used for
  * position (0x56a66). */
 uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
-  static const uint32_t CHANNELS =
+  static const uint8_t CHANNELS =
       sizeof gps.corrections.channels / sizeof gps.corrections.channels[0];
   static const double CENTIMETERS_TO_METERS = 0.01;
   static const double SQUARE = 2.0;
+  const oncore_correction_channel* channel = gps.corrections.channels;
+  uint8_t used = 0;
   double sum = 0.0;
   double sum_of_squares = 0.0;
-  uint8_t used = 0;
-  uint8_t* next =
-      oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
 
-  for (uint32_t i = 0; i < CHANNELS; i++) {
-    const oncore_correction_channel* channel = &gps.corrections.channels[i];
-
+  cursor = oncore_decode_fields(cursor, record, oncore_corrections_field_codes);
+  for (uint8_t number = 1; number <= CHANNELS; number++, channel++) {
     if (satellite_used_for_position(channel->satellite) != 0) {
       double_add_in_place(&sum, integer_to_double(channel->range_correction));
       double_add_in_place(
@@ -284,25 +282,23 @@ uint8_t* oncore_corrections_message(uint8_t* cursor, uint8_t* record) {
       used++;
     }
   }
-  if (used == 0) {
-    gps.correction_deviation = 0.0;
-    gps.correction_average = 0.0;
-  } else {
-    double mean_square;
-    double variance;
-
-    gps.correction_average = double_divide_reversed(
-        unsigned_to_double(used),
-        double_multiply_pointer(CENTIMETERS_TO_METERS, &sum));
-    mean_square =
-        double_divide_reversed(unsigned_to_double(used), pow(sum, SQUARE));
-    variance = double_divide_reversed(
-        unsigned_to_double(used),
-        double_subtract_reversed_pointer(mean_square, &sum_of_squares));
-    gps.correction_deviation =
-        double_multiply(sqrt(variance), CENTIMETERS_TO_METERS);
-  }
-  return next;
+  gps.correction_average =
+      used != 0 ? double_divide_reversed(
+                      unsigned_to_double(used),
+                      double_multiply_pointer(CENTIMETERS_TO_METERS, &sum))
+                : 0.0;
+  /* sqrt((sum_of_squares - sum * sum / used) / used) */
+  gps.correction_deviation =
+      used != 0 ? double_multiply(
+                      sqrt(double_divide_reversed(
+                          unsigned_to_double(used),
+                          double_subtract_reversed_pointer(
+                              double_divide_reversed(unsigned_to_double(used),
+                                                     pow(sum, SQUARE)),
+                              &sum_of_squares))),
+                      CENTIMETERS_TO_METERS)
+                : 0.0;
+  return cursor;
 }
 
 /* Runs a decoder of oncore_messages on a response.  The table holds the
@@ -454,7 +450,7 @@ void gps_echo_mark(gps_request_code_word message) {
   const gps_echo_entry* entry = gps_echo_entries;
 
   for (; entry->message != GPS_REQUEST_NONE; entry++) {
-    if (entry->message == message) {
+    if (message == entry->message) {
       gps.echoes |= 1 << entry->echo;
       if ((int8_t)entry->echo < AGES) {
         gps.echo_ages[entry->echo] = 0;
@@ -498,7 +494,9 @@ uint32_t gps_response_timed_out(gps_request_code_word message,
   int32_t elapsed;
 
   return uptime_elapsed(start, true, &elapsed) &&
-         (uint32_t)elapsed > oncore_message_entry_at(message)->timeout;
+                 (uint32_t)elapsed > oncore_message_entry_at(message)->timeout
+             ? 1
+             : 0;
 }
 
 /* gps.channel_count, 8 while the last status message was @@Ea, else 6
@@ -563,10 +561,12 @@ void oncore_position_message(void) {
       gps.status_repeat_count = 0;
     }
   }
-  if (gps_status_print_interval != 0 &&
-      ++gps_status_print_count >= gps_status_print_interval) {
-    gps_status_print_count = 0;
-    gps_debug_status();
+  if (gps_status_print_interval != 0) {
+    gps_status_print_count++;
+    if (gps_status_print_count >= gps_status_print_interval) {
+      gps_status_print_count = 0;
+      gps_debug_status();
+    }
   }
   gps.status_monitor_time = get_uptime();
 }

@@ -11,7 +11,12 @@ void lamps_request(void) { lamps_requested = 1; }
 /* lamp_bits from :LED:GPSLock?'s, :LED:HOLDover?'s and :LED:ALARm?'s
  * flags, with lamp_blink cleared (0x333fc). */
 void lamps_compose(void) {
-  uint8_t lamps = pll.led_gps_lock != 0 ? LATCH_GPS_LOCK : 0;
+  uint8_t lamps = 0;
+  uint8_t blink = 0;
+
+  if (pll.led_gps_lock != 0) {
+    lamps |= LATCH_GPS_LOCK;
+  }
 
   if (pll.led_holdover != 0) {
     lamps |= LATCH_HOLDOVER;
@@ -20,17 +25,24 @@ void lamps_compose(void) {
     lamps |= LATCH_ALARM;
   }
   lamp_bits = lamps;
-  lamp_blink = 0;
+  lamp_blink = blink;
 }
 
 /* Writes lamp_bits to the latch's lamps, those of lamp_blink flipped
  * when blink is set, but not while :DIAGnostic:TMODe:STATe is on or
  * lamp_test runs (0x3343c). */
 void lamps_write(bool blink) {
+  uint8_t lamps;
+
   if (diag_tmode_state != 0 || selftest.lamp_testing != 0) {
     return;
   }
-  latch_lamps_write(blink != 0 ? lamp_blink ^ lamp_bits : lamp_bits);
+  if (blink != 0) {
+    lamps = lamp_blink ^ lamp_bits;
+  } else {
+    lamps = lamp_bits;
+  }
+  latch_lamps_write(lamps);
 }
 
 /* latch_bits_write of its arguments' heartbeat and bit 4 alone, the

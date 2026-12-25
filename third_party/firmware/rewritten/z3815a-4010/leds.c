@@ -80,8 +80,15 @@ void lamps_clear(void) {
  * lamp_test runs; nothing calls it, where the 58503A's hmon_task calls
  * its lamps_write (0x36c1a). */
 void lamps_write(bool blink) {
+  uint16_t lamps;
+
   if (diag_tmode_state != 0 || selftest.lamp_testing != 0) {
     return;
   }
-  latch_lamps_write(blink != 0 ? lamp_blink ^ lamp_bits : lamp_bits);
+  if (blink != 0) {
+    lamps = lamp_blink ^ lamp_bits;
+  } else {
+    lamps = lamp_bits;
+  }
+  latch_lamps_write(lamps);
 }

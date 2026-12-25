@@ -346,7 +346,9 @@ void puck_report(void) {
  * uptime is past 30 s (0x36054). */
 uint8_t puck_warm(void) {
   return (puck.status & PUCK_STATUS_WARM) != 0 && puck.alive != 0 &&
-         get_uptime() > PUCK_WARM_UPTIME;
+                 get_uptime() > PUCK_WARM_UPTIME
+             ? 1
+             : 0;
 }
 
 /* Whether the EFC has settled for the readback to act on: three frames
@@ -559,19 +561,19 @@ static const int16_t MONITORS_DEBOUNCE_READS = 5;
  * (0x36bba).  A count below 0 starts it again. */
 uint8_t input_debounce_update(input_debounce_reader* reader,
                               input_debounce* record, uint8_t* steady) {
+  uint8_t settled = 0;
   uint8_t value = reader();
 
   if (value != record->value || record->count < 0) {
     record->value = value;
     record->count = 0;
-    return 0;
-  }
-  if (record->count <= MONITORS_DEBOUNCE_READS) {
+  } else if (record->count > MONITORS_DEBOUNCE_READS) {
+    *steady = value;
+    settled = 1;
+  } else {
     record->count++;
-    return 0;
   }
-  *steady = value;
-  return 1;
+  return settled;
 }
 
 /* Clears the ADC monitors, which system_init calls as the 58503A 3704's
@@ -616,9 +618,8 @@ static float monitors_scaled(uint8_t reading, float scale) {
  * own. */
 static float monitors_scaled_less_5v(uint8_t reading, float scale,
                                      float five_volt_scale) {
-  float five_volt = monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale);
-
-  return float_add(monitors_scaled(reading, scale), five_volt);
+  return float_add(monitors_scaled(reading, scale),
+                   monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale));
 }
 
 /* hmon_channels' 5V convert routine (0x334d8). */
@@ -656,13 +657,11 @@ float hmon_convert_antenna_current(uint8_t reading) {
 /* Starts every ADC monitor afresh, the Z3805A's monitors_reset's loop
  * (0x335e2). */
 void adc_monitors_reset(void) {
-  for (size_t index = 0; index < MONITORS_CHANNELS; index++) {
-    adc_monitor* monitor = &adc_monitors[index];
-
-    monitor->valid = 0;
-    monitor->sample_index = 0;
-    monitor->out_of_range_count = 0;
-    monitor->out_of_tolerance = 0;
+  for (int32_t channel = 0; channel <= MONITORS_CHANNELS - 1; channel++) {
+    adc_monitors[channel].valid = 0;
+    adc_monitors[channel].sample_index = 0;
+    adc_monitors[channel].out_of_range_count = 0;
+    adc_monitors[channel].out_of_tolerance = 0;
   }
 }
 
@@ -687,10 +686,10 @@ static const float MONITORS_FILTER_TAKE = 0.1f;
 static const float MONITORS_FILTER_FLOOR = 1e-20f;
 
 /* A monitor's value with a reading filtered in. */
-static void monitors_filter(adc_monitor* monitor, float reading) {
-  monitor->value =
-      float_add(float_multiply(monitor->value, MONITORS_FILTER_KEEP),
-                float_multiply(reading, MONITORS_FILTER_TAKE));
+static void monitors_filter(adc_monitor* monitor, adc_channel channel) {
+  monitor->value = float_add(
+      float_multiply(monitor->value, MONITORS_FILTER_KEEP),
+      float_multiply(hmon_channel_read(channel), MONITORS_FILTER_TAKE));
   if (float_compare(MONITORS_FILTER_FLOOR, monitor->value) > 0) {
     monitor->value = 0.0f;
   }
@@ -702,10 +701,11 @@ static void monitors_filter(adc_monitor* monitor, float reading) {
  * reading. */
 void monitor_average_add(adc_channel channel) {
   /* The health monitor's averages: ten samples. */
-  static const uint32_t SAMPLES = 10;
+  static const uint8_t SAMPLES = 10;
   adc_monitor* monitor = &adc_monitors[channel];
 
-  monitor->samples[monitor->sample_index++] = hmon_channel_read(channel);
+  monitor->samples[monitor->sample_index] = hmon_channel_read(channel);
+  monitor->sample_index++;
   if (monitor->sample_index >= SAMPLES) {
     monitor->sample_index = 0;
     monitor->valid = 1;
@@ -725,12 +725,12 @@ void monitor_average_add(adc_channel channel) {
 void monitor_filter_add(adc_channel channel) {
   adc_monitor* monitor = &adc_monitors[channel];
 
-  if (!monitor->valid) {
+  if (monitor->valid) {
+    monitors_filter(monitor, channel);
+  } else {
     monitor->valid = 1;
     monitor->value = hmon_channel_read(channel);
-    return;
   }
-  monitors_filter(monitor, hmon_channel_read(channel));
 }
 
 /* The Oscillator current's add routine: filters the channel's reading
@@ -742,31 +742,30 @@ void monitor_filter_add(adc_channel channel) {
  * (0x33724). */
 void hmon_smoothed_add(adc_channel channel) {
   static const uint8_t READINGS = 75;
-  static const uint32_t SETTLING_SECONDS = 901;
+  static const uint32_t SETTLING_SECONDS = 900;
   adc_monitor* monitor = &adc_monitors[channel];
 
-  if (!monitor->valid) {
+  if (monitor->valid) {
+    monitors_filter(monitor, channel);
+    monitor->sample_index++;
+    if (monitor->sample_index >= READINGS) {
+      monitor->sample_index = 0;
+      monitor->samples[1] = float_subtract(monitor->value, monitor->samples[0]);
+      monitor->samples[0] = monitor->value;
+      if (get_uptime() > SETTLING_SECONDS ||
+          (float_compare(monitor->samples[1], hmon_channels[channel].minimum) >
+               0 &&
+           float_compare(hmon_channels[channel].maximum, monitor->value) > 0)) {
+        monitor->samples[2] = 1.0f;
+      }
+    }
+  } else {
     monitor->valid = 1;
     monitor->value = hmon_channel_read(channel);
     monitor->samples[0] = monitor->value;
     monitor->samples[1] = hmon_channels[channel].minimum;
     monitor->samples[2] = 0.0f;
-    return;
   }
-  monitors_filter(monitor, hmon_channel_read(channel));
-  if (++monitor->sample_index < READINGS) {
-    return;
-  }
-  monitor->sample_index = 0;
-  monitor->samples[1] = float_subtract(monitor->value, monitor->samples[0]);
-  monitor->samples[0] = monitor->value;
-  if (get_uptime() < SETTLING_SECONDS &&
-      (float_compare(monitor->samples[1], hmon_channels[channel].minimum) <=
-           0 ||
-       float_compare(hmon_channels[channel].maximum, monitor->value) <= 0)) {
-    return;
-  }
-  monitor->samples[2] = 1.0f;
 }
 
 /* A report routine's message's size. */
@@ -777,35 +776,32 @@ void hmon_smoothed_add(adc_channel channel) {
  * by its monitor's out_of_tolerance; an entry's MONITORS_NO_EVENT is not
  * raised (0x3384e). */
 void hmon_report_tolerance(adc_channel channel, uint8_t out) {
-  const hmon_channel_entry* entry = &hmon_channels[channel];
   adc_monitor* monitor = &adc_monitors[channel];
   char message[MONITORS_MESSAGE_SIZE];
 
-  if (!out) {
+  if (out) {
     if (!monitor->out_of_tolerance) {
-      return;
+      const float average = adc_average(channel);
+
+      log_write("%s is out of tolerance, value: %.2f",
+                hmon_channels[channel].name, float_to_double(average));
+      debug_sprintf(message, "%s is out of tolerance, value: %.2f\r\n",
+                    hmon_channels[channel].name, float_to_double(average));
+      task_debug_message(message);
+      if (hmon_channels[channel].events[0] != MONITORS_NO_EVENT) {
+        status_happening(hmon_channels[channel].events[0]);
+      }
+      monitor->out_of_tolerance = 1;
     }
-    debug_sprintf(message, "%s is now within tolerance\r\n", entry->name);
+  } else if (monitor->out_of_tolerance) {
+    debug_sprintf(message, "%s is now within tolerance\r\n",
+                  hmon_channels[channel].name);
     task_debug_message(message);
-    if (entry->events[1] != MONITORS_NO_EVENT) {
-      status_happening(entry->events[1]);
+    if (hmon_channels[channel].events[1] != MONITORS_NO_EVENT) {
+      status_happening(hmon_channels[channel].events[1]);
     }
     monitor->out_of_tolerance = 0;
-    return;
   }
-  if (monitor->out_of_tolerance) {
-    return;
-  }
-  double average = float_to_double(adc_average(channel));
-
-  log_write("%s is out of tolerance, value: %.2f", entry->name, average);
-  debug_sprintf(message, "%s is out of tolerance, value: %.2f\r\n", entry->name,
-                average);
-  task_debug_message(message);
-  if (entry->events[0] != MONITORS_NO_EVENT) {
-    status_happening(entry->events[0]);
-  }
-  monitor->out_of_tolerance = 1;
 }
 
 /* The run of readings out of range past which a channel is out of
@@ -861,13 +857,15 @@ void hmon_report_oven_warm(adc_channel channel) {
  * (0x33aaa).  The image compares pll.stage as a signed byte, which for an
  * enum of 0 to 10 is the same. */
 uint8_t hmon_check_pll_stage(adc_channel channel) {
-  return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL;
+  return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL
+             ? 1
+             : 0;
 }
 
 /* A check routine no entry names: whether the uptime passes the
  * channel's entry's field_0c (0x33ac6). */
 uint8_t hmon_channel_settled(uint8_t channel) {
-  return get_uptime() > (uint32_t)hmon_channels[channel].field_0c;
+  return get_uptime() > (uint32_t)hmon_channels[channel].field_0c ? 1 : 0;
 }
 
 /* A channel's monitored value, or its entry's nominal value while it has
@@ -876,10 +874,8 @@ float adc_average(adc_channel channel) {
   if (channel > ADC_ANTENNA_CURRENT) {
     channel = ADC_ANTENNA_CURRENT;
   }
-  if (!adc_monitors[channel].valid) {
-    return hmon_channels[channel].nominal;
-  }
-  return adc_monitors[channel].value;
+  return adc_monitors[channel].valid ? adc_monitors[channel].value
+                                     : hmon_channels[channel].nominal;
 }
 
 /* PORTF0's bit 1, clear when the antenna is faulted (0x33c14). */
@@ -963,17 +959,16 @@ uint8_t portgp_read_steady(uint8_t mask) {
 float efc_clamp(float efc) {
   if (float_compare(0.0f, efc) > 0) {
     efc = 0.0f;
+    status_happening(STATUS_EFC_AT_LIMIT_SET);
+    efc_range.clamped = 1;
   } else if (float_compare(efc, PLL_EFC_MOST) > 0) {
     efc = PLL_EFC_MOST;
-  } else {
-    if (efc_range.clamped) {
-      status_happening(STATUS_EFC_AT_LIMIT_CLEARED);
-      efc_range.clamped = 0;
-    }
-    return efc;
+    status_happening(STATUS_EFC_AT_LIMIT_SET);
+    efc_range.clamped = 1;
+  } else if (efc_range.clamped) {
+    status_happening(STATUS_EFC_AT_LIMIT_CLEARED);
+    efc_range.clamped = 0;
   }
-  status_happening(STATUS_EFC_AT_LIMIT_SET);
-  efc_range.clamped = 1;
   return efc;
 }
 
@@ -1231,36 +1226,36 @@ void output_active_enable(void) {
 /* :OUTPut:ACTive's: asks the controller to make the output active, for
  * OUTPUT_ACTIVE_REQUEST_SECONDS, in standby or active alone (0x34056). */
 uint32_t output_active_request(void) {
-  if (output_control_state != OUTPUT_CONTROL_STANDBY &&
-      output_control_state != OUTPUT_CONTROL_ACTIVE) {
-    return OUTPUT_REQUEST_REFUSED;
+  if (output_control_state == OUTPUT_CONTROL_STANDBY ||
+      output_control_state == OUTPUT_CONTROL_ACTIVE) {
+    output_active_request_uptime = get_uptime() + OUTPUT_ACTIVE_REQUEST_SECONDS;
+    output_active_requested = 1;
+    return OUTPUT_REQUEST_TAKEN;
   }
-  output_active_request_uptime = get_uptime() + OUTPUT_ACTIVE_REQUEST_SECONDS;
-  output_active_requested = 1;
-  return OUTPUT_REQUEST_TAKEN;
+  return OUTPUT_REQUEST_REFUSED;
 }
 
 /* :OUTPut:INACtive's and the switchover check's: asks the controller to
  * make the output inactive while the switch word's bits 0 and 5 are set
  * and bit 7 clear (0x34088). */
 uint32_t output_inactive_request(void) {
-  if (switch_word_bit_0 == 0 || switch_word_bit_5 == 0 ||
-      switch_word_bit_7 != 0) {
-    return OUTPUT_REQUEST_REFUSED;
+  if (switch_word_bit_0 != 0 && switch_word_bit_5 != 0 &&
+      switch_word_bit_7 == 0) {
+    output_inactive_requested = 1;
+    return OUTPUT_REQUEST_TAKEN;
   }
-  output_inactive_requested = 1;
-  return OUTPUT_REQUEST_TAKEN;
+  return OUTPUT_REQUEST_REFUSED;
 }
 
 /* output_inactive_request with the switch word's bit 11 for bit 5, the
  * holdover stages' (0x340ae). */
 uint32_t output_inactive_request_bit_11(void) {
-  if (switch_word_bit_0 == 0 || switch_word_bit_11 == 0 ||
-      switch_word_bit_7 != 0) {
-    return OUTPUT_REQUEST_REFUSED;
+  if (switch_word_bit_0 != 0 && switch_word_bit_11 != 0 &&
+      switch_word_bit_7 == 0) {
+    output_inactive_requested = 1;
+    return OUTPUT_REQUEST_TAKEN;
   }
-  output_inactive_requested = 1;
-  return OUTPUT_REQUEST_TAKEN;
+  return OUTPUT_REQUEST_REFUSED;
 }
 
 /* :DIAGnostic:OUTPut's: asks the controller to turn the output on or off
@@ -1552,7 +1547,9 @@ uint8_t alarm_operation_update(void) {
 
 /* 1 while clock_deviation_alarm is set, the snapshot's and the ES
  * message's (0x34412). */
-uint8_t clock_deviation_alarm_get(void) { return clock_deviation_alarm != 0; }
+uint8_t clock_deviation_alarm_get(void) {
+  return clock_deviation_alarm != 0 ? 1 : 0;
+}
 
 /* es_build's, once it has reported it (0x34422). */
 void clock_deviation_alarm_clear(void) {
@@ -2100,7 +2097,9 @@ void backp_task(void) {
 
   output_control_reset();
   for (;;) {
-    if ((uint8_t)psos_wait_v(TICK_EVENT, 0, 0, NULL) == 0) {
+    const uint8_t error = psos_wait_v(TICK_EVENT, 0, 0, NULL);
+
+    if (error == 0) {
       watchdog_bp++;
     }
     switch_word_decode();

@@ -15,31 +15,30 @@
 float efc_clamp(float efc) {
   if (float_compare(0.0f, efc) > 0) {
     efc = 0.0f;
+    status_happening(STATUS_EFC_AT_LIMIT_SET);
+    efc_range.clamped = 1;
   } else if (float_compare(efc, PLL_EFC_MOST) > 0) {
     efc = PLL_EFC_MOST;
-  } else {
-    if (efc_range.clamped) {
-      status_happening(STATUS_EFC_AT_LIMIT_CLEARED);
-      efc_range.clamped = 0;
-    }
-    return efc;
+    status_happening(STATUS_EFC_AT_LIMIT_SET);
+    efc_range.clamped = 1;
+  } else if (efc_range.clamped) {
+    status_happening(STATUS_EFC_AT_LIMIT_CLEARED);
+    efc_range.clamped = 0;
   }
-  status_happening(STATUS_EFC_AT_LIMIT_SET);
-  efc_range.clamped = 1;
   return efc;
 }
 
 /* Starts every ADC monitor afresh, and the supplies' check at its first
  * step; hmon_task calls it as it starts (0x22aee). */
 void monitors_reset(void) {
-  for (size_t index = 0; index < sizeof adc_monitors / sizeof adc_monitors[0];
-       index++) {
-    adc_monitor* monitor = &adc_monitors[index];
+  static const int32_t LAST_CHANNEL =
+      sizeof adc_monitors / sizeof adc_monitors[0] - 1;
 
-    monitor->valid = 0;
-    monitor->sample_index = 0;
-    monitor->out_of_range_count = 0;
-    monitor->out_of_tolerance = 0;
+  for (int32_t channel = 0; channel <= LAST_CHANNEL; channel++) {
+    adc_monitors[channel].valid = 0;
+    adc_monitors[channel].sample_index = 0;
+    adc_monitors[channel].out_of_range_count = 0;
+    adc_monitors[channel].out_of_tolerance = 0;
   }
   hmon_supply_step = 0;
 }
@@ -48,9 +47,10 @@ void monitors_reset(void) {
  * their mean (0x22b1e). */
 void monitor_average_add(adc_monitor* monitor, float reading) {
   /* The health monitor's averages: ten samples. */
-  static const uint32_t SAMPLES = 10;
+  static const uint8_t SAMPLES = 10;
 
-  monitor->samples[monitor->sample_index++] = reading;
+  monitor->samples[monitor->sample_index] = reading;
+  monitor->sample_index++;
   if (monitor->sample_index >= SAMPLES) {
     monitor->sample_index = 0;
     monitor->valid = 1;
@@ -74,15 +74,15 @@ void monitor_filter_add(adc_monitor* monitor, float reading) {
   static const float FILTER_TAKE = 0.1f;
   static const float FILTER_FLOOR = 1e-20f;
 
-  if (!monitor->valid) {
+  if (monitor->valid) {
+    monitor->value = float_add(float_multiply(monitor->value, FILTER_KEEP),
+                               float_multiply(reading, FILTER_TAKE));
+    if (float_compare(FILTER_FLOOR, monitor->value) > 0) {
+      monitor->value = 0.0f;
+    }
+  } else {
     monitor->valid = 1;
     monitor->value = reading;
-    return;
-  }
-  monitor->value = float_add(float_multiply(monitor->value, FILTER_KEEP),
-                             float_multiply(reading, FILTER_TAKE));
-  if (float_compare(FILTER_FLOOR, monitor->value) > 0) {
-    monitor->value = 0.0f;
   }
 }
 

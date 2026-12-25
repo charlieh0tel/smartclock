@@ -28,10 +28,17 @@ void lamps_request(void) { lamps_requested = 1; }
  * when blink is set, but not while :DIAGnostic:TMODe:STATe is on or
  * lamp_test runs (0x24f5a). */
 void lamps_write(bool blink) {
+  uint8_t lamps;
+
   if (diag_tmode_state != 0 || selftest.lamp_testing != 0) {
     return;
   }
-  latch_lamps_write(blink != 0 ? lamp_blink ^ lamp_bits : lamp_bits);
+  if (blink != 0) {
+    lamps = lamp_blink ^ lamp_bits;
+  } else {
+    lamps = lamp_bits;
+  }
+  latch_lamps_write(lamps);
 }
 
 /* Sets the bits given in selftest.latch, or clears them, and writes it,
@@ -111,7 +118,12 @@ void latch_lamps_write(latch_bit lamps) {
 /* lamp_bits from five flags, led_enabled, led_active and led_alarm and
  * the loop's GPS lock and holdover, with lamp_blink cleared (0x24f02). */
 void lamps_compose(void) {
-  uint8_t lamps = led_enabled != 0 ? LATCH_ENABLED : 0;
+  uint8_t lamps = 0;
+  uint8_t blink = 0;
+
+  if (led_enabled != 0) {
+    lamps |= LATCH_ENABLED;
+  }
 
   if (led_active != 0) {
     lamps |= LATCH_ACTIVE;
@@ -126,7 +138,7 @@ void lamps_compose(void) {
     lamps |= LATCH_HOLDOVER;
   }
   lamp_bits = lamps;
-  lamp_blink = 0;
+  lamp_blink = blink;
 }
 
 /* A lamp's state: 2 blinking, while lamp_blink has a bit of lamps, else

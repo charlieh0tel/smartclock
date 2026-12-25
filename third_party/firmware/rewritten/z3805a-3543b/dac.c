@@ -19,12 +19,16 @@ void efc_write_dithered(void) {
   static const int32_t EFC_DAC_SHIFT = 4;
   int32_t efc = double_round_to_long(float_to_double(pll.efc));
 
-  if (efc >= 0 && efc <= EFC_MOST) {
-    efc += random_dither();
-  }
   if (efc < 0) {
     efc = 0;
-  } else if (efc > EFC_MOST) {
+  } else if (efc <= EFC_MOST) {
+    efc += random_dither();
+    if (efc < 0) {
+      efc = 0;
+    } else if (efc > EFC_MOST) {
+      efc = EFC_MOST;
+    }
+  } else {
     efc = EFC_MOST;
   }
   efc_write(efc >> EFC_DAC_SHIFT);

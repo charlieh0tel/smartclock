@@ -123,10 +123,17 @@ void lamps_request(void) { lamps_requested = 1; }
  * when blink is set, but not while :DIAGnostic:TMODe:STATe is on or
  * lamp_test runs (0x342ca). */
 void lamps_write(bool blink) {
+  uint8_t lamps;
+
   if (diag_tmode_state != 0 || selftest.lamp_testing != 0) {
     return;
   }
-  latch_lamps_write(blink != 0 ? lamp_blink ^ lamp_bits : lamp_bits);
+  if (blink != 0) {
+    lamps = lamp_blink ^ lamp_bits;
+  } else {
+    lamps = lamp_bits;
+  }
+  latch_lamps_write(lamps);
 }
 
 /* A lamp's state: 2 blinking, while lamp_blink has a bit of lamps, else

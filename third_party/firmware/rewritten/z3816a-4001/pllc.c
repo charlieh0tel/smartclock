@@ -307,7 +307,10 @@ void pll_scpi_receive(void) {
       return;
     }
   } else {
-    if ((uint8_t)psos_request_x(pllc_exchange, &request, 1, 0) != 0) {
+    const uint32_t error =
+        (uint8_t)psos_request_x(pllc_exchange, &request, 1, 0);
+
+    if (error != 0) {
       return;
     }
     pll_scpi_command(&request, &pll_scpi_reply_pending);

@@ -14,15 +14,21 @@ int32_t adc_read(adc_channel channel) {
   static const uint16_t REPLY_SHIFT = 2;
   static const uint8_t CHANNELS = 7;
   static const uint8_t ODD_INPUT = 4;
-  uint8_t input = (channel & CHANNELS) >> 1;
+  uint8_t input = channel & CHANNELS;
+  qspi_buffers buffers;
+  uint16_t received[2];
+  uint16_t sent[2];
 
-  if (channel & 1) {
+  if ((input & 1) == 0) {
+    input >>= 1;
+  } else {
+    input >>= 1;
     input |= ODD_INPUT;
   }
-  uint16_t sent[2] = {0, (uint16_t)(input << INPUT_SHIFT) | COMMAND};
-  uint16_t received[2];
-  qspi_buffers buffers = {sent, received};
-
+  sent[0] = 0;
+  sent[1] = input << INPUT_SHIFT | COMMAND;
+  buffers.transmit = sent;
+  buffers.receive = received;
   qspi_read(QSPI_ADC, &buffers, 2);
   return received[1] >> REPLY_SHIFT;
 }

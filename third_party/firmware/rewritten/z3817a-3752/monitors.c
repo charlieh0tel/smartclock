@@ -132,13 +132,11 @@ static const status_condition_code MONITORS_NO_EVENT = STATUS_INPUT_OVERRUN;
 /* Starts every ADC monitor afresh, the Z3805A's monitors_reset's loop
  * (0x31fa8). */
 void adc_monitors_reset(void) {
-  for (size_t index = 0; index < MONITORS_CHANNELS; index++) {
-    adc_monitor* monitor = &adc_monitors[index];
-
-    monitor->valid = 0;
-    monitor->sample_index = 0;
-    monitor->out_of_range_count = 0;
-    monitor->out_of_tolerance = 0;
+  for (int32_t channel = 0; channel <= MONITORS_CHANNELS - 1; channel++) {
+    adc_monitors[channel].valid = 0;
+    adc_monitors[channel].sample_index = 0;
+    adc_monitors[channel].out_of_range_count = 0;
+    adc_monitors[channel].out_of_tolerance = 0;
   }
 }
 
@@ -156,14 +154,16 @@ static const float MONITORS_FILTER_FLOOR = 1e-20f;
  * to 6, else 0 (0x32354).  The image compares
  * pll.stage as a signed byte, which for an enum of 0 to 9 is the same. */
 uint8_t hmon_check_pll_stage(adc_channel channel) {
-  return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL;
+  return pll.stage >= PLL_STAGE_HOLDOVER && pll.stage <= PLL_STAGE_NORMAL_PLL
+             ? 1
+             : 0;
 }
 
 /* A monitor's value with a reading filtered in. */
-static void monitors_filter(adc_monitor* monitor, float reading) {
-  monitor->value =
-      float_add(float_multiply(monitor->value, MONITORS_FILTER_KEEP),
-                float_multiply(reading, MONITORS_FILTER_TAKE));
+static void monitors_filter(adc_monitor* monitor, adc_channel channel) {
+  monitor->value = float_add(
+      float_multiply(monitor->value, MONITORS_FILTER_KEEP),
+      float_multiply(hmon_channel_read(channel), MONITORS_FILTER_TAKE));
   if (float_compare(MONITORS_FILTER_FLOOR, monitor->value) > 0) {
     monitor->value = 0.0f;
   }
@@ -175,10 +175,11 @@ static void monitors_filter(adc_monitor* monitor, float reading) {
  * reading. */
 void monitor_average_add(adc_channel channel) {
   /* The health monitor's averages: ten samples. */
-  static const uint32_t SAMPLES = 10;
+  static const uint8_t SAMPLES = 10;
   adc_monitor* monitor = &adc_monitors[channel];
 
-  monitor->samples[monitor->sample_index++] = hmon_channel_read(channel);
+  monitor->samples[monitor->sample_index] = hmon_channel_read(channel);
+  monitor->sample_index++;
   if (monitor->sample_index >= SAMPLES) {
     monitor->sample_index = 0;
     monitor->valid = 1;
@@ -199,12 +200,12 @@ void monitor_average_add(adc_channel channel) {
 void monitor_filter_add(adc_channel channel) {
   adc_monitor* monitor = &adc_monitors[channel];
 
-  if (!monitor->valid) {
+  if (monitor->valid) {
+    monitors_filter(monitor, channel);
+  } else {
     monitor->valid = 1;
     monitor->value = hmon_channel_read(channel);
-    return;
   }
-  monitors_filter(monitor, hmon_channel_read(channel));
 }
 
 /* A report routine's message's size. */
@@ -215,35 +216,32 @@ void monitor_filter_add(adc_channel channel) {
  * by its monitor's out_of_tolerance; an entry's MONITORS_NO_EVENT is not
  * raised (0x320fa). */
 void hmon_report_tolerance(adc_channel channel, uint8_t out) {
-  const hmon_channel_entry* entry = &hmon_channels[channel];
   adc_monitor* monitor = &adc_monitors[channel];
   char message[MONITORS_MESSAGE_SIZE];
 
-  if (!out) {
+  if (out) {
     if (!monitor->out_of_tolerance) {
-      return;
+      const float average = adc_average(channel);
+
+      log_write("%s is out of tolerance, value: %.2f",
+                hmon_channels[channel].name, float_to_double(average));
+      debug_sprintf(message, "%s is out of tolerance, value: %.2f\r\n",
+                    hmon_channels[channel].name, float_to_double(average));
+      task_debug_message(message);
+      if (hmon_channels[channel].events[0] != MONITORS_NO_EVENT) {
+        status_happening(hmon_channels[channel].events[0]);
+      }
+      monitor->out_of_tolerance = 1;
     }
-    debug_sprintf(message, "%s is now within tolerance\r\n", entry->name);
+  } else if (monitor->out_of_tolerance) {
+    debug_sprintf(message, "%s is now within tolerance\r\n",
+                  hmon_channels[channel].name);
     task_debug_message(message);
-    if (entry->events[1] != MONITORS_NO_EVENT) {
-      status_happening(entry->events[1]);
+    if (hmon_channels[channel].events[1] != MONITORS_NO_EVENT) {
+      status_happening(hmon_channels[channel].events[1]);
     }
     monitor->out_of_tolerance = 0;
-    return;
   }
-  if (monitor->out_of_tolerance) {
-    return;
-  }
-  double average = float_to_double(adc_average(channel));
-
-  log_write("%s is out of tolerance, value: %.2f", entry->name, average);
-  debug_sprintf(message, "%s is out of tolerance, value: %.2f\r\n", entry->name,
-                average);
-  task_debug_message(message);
-  if (entry->events[0] != MONITORS_NO_EVENT) {
-    status_happening(entry->events[0]);
-  }
-  monitor->out_of_tolerance = 1;
 }
 
 /* The run of readings out of range past which a channel is out of
@@ -290,7 +288,7 @@ void hmon_report_range(adc_channel channel) {
 /* A check routine no entry names: whether the uptime passes the
  * channel's entry's field_0c (0x32370). */
 uint8_t hmon_channel_settled(uint8_t channel) {
-  return get_uptime() > (uint32_t)hmon_channels[channel].field_0c;
+  return get_uptime() > (uint32_t)hmon_channels[channel].field_0c ? 1 : 0;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the
@@ -375,9 +373,8 @@ static float monitors_scaled(uint8_t reading, float scale) {
  * own. */
 static float monitors_scaled_less_5v(uint8_t reading, float scale,
                                      float five_volt_scale) {
-  float five_volt = monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale);
-
-  return float_add(monitors_scaled(reading, scale), five_volt);
+  return float_add(monitors_scaled(reading, scale),
+                   monitors_scaled((uint8_t)adc_read(ADC_5V), five_volt_scale));
 }
 
 /* hmon_channels' 5V convert routine, channel 1's (0x31e56). */
@@ -419,10 +416,8 @@ float adc_average(adc_channel channel) {
   if (channel > ADC_CHANNEL_7) {
     channel = ADC_CHANNEL_7;
   }
-  if (!adc_monitors[channel].valid) {
-    return hmon_channels[channel].nominal;
-  }
-  return adc_monitors[channel].value;
+  return adc_monitors[channel].valid ? adc_monitors[channel].value
+                                     : hmon_channels[channel].nominal;
 }
 
 /* Whether the 1PPS monitors may check: no self-test running and the
@@ -517,7 +512,7 @@ uint8_t puck_warm(void) {
   static const uint8_t PUCK_READY = 0x01;
   static const uint8_t PUCK_STATUS = 4; /* the frame's status byte */
 
-  return (puck.frame[PUCK_STATUS] & PUCK_READY) != 0 && puck_alive != 0;
+  return (puck.frame[PUCK_STATUS] & PUCK_READY) != 0 && puck_alive != 0 ? 1 : 0;
 }
 
 /* The oscillator's frames on DUART channel B (docs/firmware/z3817a-3752.md,
@@ -643,25 +638,28 @@ void efc_set(float efc) {
       float_multiply(efc, scpi_value_DIAGnostic_ROSCillator_EFControl_DADC));
 }
 
+/* Reports the EFC at its limit, once until it is back within it. */
+static void monitors_efc_at_limit(void) {
+  if (!efc_range.clamped) {
+    status_happening(STATUS_EFC_AT_LIMIT_SET);
+    log_write("EFC at limit");
+    efc_range.clamped = 1;
+  }
+}
+
 /* Clamps an EFC to 0 to 1048560, either end itself clamped, reporting
  * the first clamp, which it logs, and the first value back in range
  * (0x338b8).  The Z3815A 4010's reports each clamp and logs none. */
 float efc_clamp(float efc) {
   if (float_compare(0.0f, efc) >= 0) {
     efc = 0.0f;
+    monitors_efc_at_limit();
   } else if (float_compare(efc, PLL_EFC_MOST) >= 0) {
     efc = PLL_EFC_MOST;
-  } else {
-    if (efc_range.clamped) {
-      status_happening(STATUS_EFC_AT_LIMIT_CLEARED);
-      efc_range.clamped = 0;
-    }
-    return efc;
-  }
-  if (!efc_range.clamped) {
-    status_happening(STATUS_EFC_AT_LIMIT_SET);
-    log_write("EFC at limit");
-    efc_range.clamped = 1;
+    monitors_efc_at_limit();
+  } else if (efc_range.clamped) {
+    status_happening(STATUS_EFC_AT_LIMIT_CLEARED);
+    efc_range.clamped = 0;
   }
   return efc;
 }
@@ -678,9 +676,11 @@ void hmon_check_efc(void) {
   static const float EFC_NEAR_HIGH = 996132.0f; /* 95% */
   /* The count past which it reports: the sixth check. */
   static const uint8_t NEAR_END_CHECKS = 5;
-  float efc = pll.efc;
+  float efc;
 
-  if (diag_efc_mode != EFC_MODE_NORMAL) {
+  if (diag_efc_mode == EFC_MODE_NORMAL) {
+    efc = pll.efc;
+  } else {
     efc = integer_to_float(scpi_value_DIAGnostic_ROSCillator_EFControl_DATA);
     efc_range.near_end_checks = NEAR_END_CHECKS;
   }

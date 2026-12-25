@@ -27,16 +27,24 @@ void efc_write_dithered(void) {
   /* The EFC's range: 20 bits, its DAC taking the top 16. */
   static const int32_t EFC_MOST = 0xffff0;
   static const int32_t EFC_DAC_SHIFT = 4;
-  int32_t efc = diag_efc_mode == EFC_MODE_NORMAL
-                    ? double_round_to_long(float_to_double(pll.efc))
-                    : scpi_value_DIAGnostic_ROSCillator_EFControl_DATA;
+  int32_t efc;
 
-  if (efc >= 0 && efc <= EFC_MOST) {
-    efc += random_dither();
+  if (diag_efc_mode == EFC_MODE_NORMAL) {
+    efc = double_round_to_long(float_to_double(pll.efc));
+  } else {
+    efc = scpi_value_DIAGnostic_ROSCillator_EFControl_DATA;
   }
+
   if (efc < 0) {
     efc = 0;
-  } else if (efc > EFC_MOST) {
+  } else if (efc <= EFC_MOST) {
+    efc += random_dither();
+    if (efc < 0) {
+      efc = 0;
+    } else if (efc > EFC_MOST) {
+      efc = EFC_MOST;
+    }
+  } else {
     efc = EFC_MOST;
   }
   efc_write(efc >> EFC_DAC_SHIFT);

@@ -13,18 +13,18 @@
 int32_t scpi_query_DOUGlas_PROGress(void* parameters, void* response,
                                     scpi_call* call) {
   char** text = response;
-  char* progress = scpi_response_texts[scpi_input_source(call->input)];
+  const uint8_t source = scpi_input_source(call->input);
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
   /* The image tests the result's low byte (scpi_query_DOUGlas_PROGress+0x44).
    */
-  uint8_t running = survey_progress_text(progress);
+  uint8_t running = survey_progress_text(scpi_response_texts[source]);
 
   set_interrupt_mask(sr);
-  if (running == 0) {
-    return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
+  if (running != 0) {
+    *text = scpi_response_texts[source];
+    return 0;
   }
-  *text = progress;
-  return 0;
+  return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
 }
 
 /* :DOUGlas:STATe:POWerup: whether a survey starts at power-up, to pllc. */

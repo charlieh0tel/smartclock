@@ -191,7 +191,11 @@ int32_t scpi_set_DIAGnostic_TMODe_STATe(void* parameters, void* response,
                                         scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
-  diag_tmode_state = given->value != 0;
+  if (given->value != 0) {
+    diag_tmode_state = 1;
+  } else {
+    diag_tmode_state = 0;
+  }
   return 0;
 }
 
@@ -317,12 +321,12 @@ int32_t scpi_query_DIAGnostic_LOG_COUNt(void* parameters, void* response,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_DATA(void* parameters,
                                                          void* response,
                                                          scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   scpi_diagnostic_long* efc = response;
 
   efc->value = float_to_integer(
       scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_DATA, 0,
-                       given->kind, given->bound));
+                       given->kind, given->value));
   return 0;
 }
 
@@ -347,11 +351,11 @@ int32_t scpi_query_DIAGnostic_LOG_WRAP(void* parameters, void* response,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_BSLOPe(void* parameters,
                                                            void* response,
                                                            scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* slope = response;
 
   *slope = scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_BSLOPe,
-                            0, given->kind, given->bound);
+                            0, given->kind, given->value);
   return 0;
 }
 
@@ -368,12 +372,12 @@ int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_MODE(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_COUNt(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   scpi_diagnostic_long* count = response;
 
   count->value = float_to_integer(
       scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_PTESt_COUNt, 0,
-                       given->kind, given->bound));
+                       given->kind, given->value));
   return 0;
 }
 
@@ -432,22 +436,22 @@ int32_t scpi_set_DIAGnostic_ROSCillator_EFControl_DADC(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_ASLOPe(void* parameters,
                                                            void* response,
                                                            scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* slope = response;
 
   *slope = scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_ASLOPe,
-                            0, given->kind, given->bound);
+                            0, given->kind, given->value);
   return 0;
 }
 
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_DADC(void* parameters,
                                                          void* response,
                                                          scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* ratio = response;
 
   *ratio = scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_DADC,
-                            0, given->kind, given->bound);
+                            0, given->kind, given->value);
   return 0;
 }
 
@@ -502,16 +506,20 @@ int32_t scpi_set_DIAGnostic_LOG_WRITe(void* parameters, void* response,
   const scpi_diagnostic_indexed_word* given = parameters;
   int16_t result = log_write("diag entry %d", given->given.value);
 
-  if (result == 0) {
-    return 0;
-  }
-  if (result == RECORDS_LOG_FULL) {
-    status_report_from(STATUS_EXECUTION_ERROR, scpi_input_source(call->input));
-  } else if (result == RECORDS_LOG_WRITE_FAILED) {
-    status_report_from(STATUS_MEMORY_ERROR, scpi_input_source(call->input));
-  } else {
-    status_report_from(STATUS_DEVICE_SPECIFIC_ERROR,
-                       scpi_input_source(call->input));
+  switch (result) {
+    case 0:
+      break;
+    case RECORDS_LOG_WRITE_FAILED:
+      status_report_from(STATUS_MEMORY_ERROR, scpi_input_source(call->input));
+      break;
+    case RECORDS_LOG_FULL:
+      status_report_from(STATUS_EXECUTION_ERROR,
+                         scpi_input_source(call->input));
+      break;
+    default:
+      status_report_from(STATUS_DEVICE_SPECIFIC_ERROR,
+                         scpi_input_source(call->input));
+      break;
   }
   return 0;
 }
@@ -900,35 +908,35 @@ int32_t scpi_set_DIAGnostic_ROSCillator_LTIMe_MAX(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_LTIMe_INIT(void* parameters,
                                                      void* response,
                                                      scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* time_constant = response;
 
   *time_constant =
       scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_LTIMe_INIT, 0,
-                       given->kind, given->bound);
+                       given->kind, given->value);
   return 0;
 }
 
 int32_t scpi_query_DIAGnostic_ROSCillator_LTIMe_MAX(void* parameters,
                                                     void* response,
                                                     scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* time_constant = response;
 
   *time_constant =
       scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_LTIMe_MAX, 0,
-                       given->kind, given->bound);
+                       given->kind, given->value);
   return 0;
 }
 
 /* :DIAGnostic:TOFFset?, or its bound. */
 int32_t scpi_query_DIAGnostic_TOFFset(void* parameters, void* response,
                                       scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   scpi_diagnostic_float* offset = response;
 
   offset->value = scpi_numeric_get(&scpi_param_DIAGnostic_TOFFset, 0,
-                                   given->kind, given->bound);
+                                   given->kind, given->value);
   return 0;
 }
 
@@ -1020,23 +1028,21 @@ int32_t scpi_query_DIAGnostic_IDENtification_GPSystem(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
   const char** lines = response;
-  oncore_receiver_id* id = &gps.receiver_id;
 
   if (gps.receiver_id_received != 0) {
-    lines[0] = id->copyright;
-    lines[1] = id->software_part_number;
-    lines[2] = id->software_version;
-    lines[3] = id->software_revision;
-    lines[4] = id->software_date;
-    lines[5] = id->model_number;
-    lines[6] = id->hardware_part_number;
-    lines[7] = id->serial_number;
-    lines[8] = id->manufacture_date;
-    lines[9] = id->options;
-  } else {
-    return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
+    lines[0] = gps.receiver_id.copyright;
+    lines[1] = gps.receiver_id.software_part_number;
+    lines[2] = gps.receiver_id.software_version;
+    lines[3] = gps.receiver_id.software_revision;
+    lines[4] = gps.receiver_id.software_date;
+    lines[5] = gps.receiver_id.model_number;
+    lines[6] = gps.receiver_id.hardware_part_number;
+    lines[7] = gps.receiver_id.serial_number;
+    lines[8] = gps.receiver_id.manufacture_date;
+    lines[9] = gps.receiver_id.options;
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* :DIAGnostic:GPSystem:POSition:HOLD:RAIM:STATe? (0x2bb30). */
@@ -1088,11 +1094,11 @@ int32_t scpi_set_DIAGnostic_GPSystem_POSition_HOLD_RAIM_STATe(void* parameters,
  * MIN 0, with MAX oscillator_type_most (0x2d088). */
 int32_t scpi_query_DIAGnostic_ROSCillator_TYPE(void* parameters, void* response,
                                                scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   uint16_t* type = response;
 
   if (given->kind == SCPI_VALUE_BOUND) {
-    if (given->bound == SCPI_BOUND_MINIMUM) {
+    if (given->value == SCPI_BOUND_MINIMUM) {
       *type = 0;
     } else {
       *type = oscillator_type_most();
@@ -1174,10 +1180,9 @@ int32_t scpi_query_DIAGnostic_GPSystem_TIME(void* parameters, void* response,
     now->minute.value = time.minute;
     now->second.value = time.second;
     now->fraction = fraction;
-  } else {
-    return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* :DIAGnostic:TEST:FLASh?: an undefined header (0x2d320). */

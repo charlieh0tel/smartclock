@@ -16,8 +16,7 @@ int32_t scpi_query_KENneth_MEASured(void* parameters, void* response,
 
   if (kenneth_measured_get(&uncertainty->value, &resolution) != 0) {
     uncertainty->resolution = resolution;
-  } else {
-    return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }

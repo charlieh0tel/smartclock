@@ -8,13 +8,12 @@
  * register's bounds, else reports -222. */
 static void scpi_common_enable_set(int16_t index,
                                    const scpi_word_parameter* mask,
-                                   scpi_port* input) {
-  const status_register_layout* layout = &status_register_layouts[index];
-
-  if (scpi_check_range(layout->minimum, mask->value, layout->maximum,
-                       scpi_input_source(input)) != 0) {
+                                   const scpi_call* call) {
+  if (scpi_check_range(status_register_layouts[index].minimum, mask->value,
+                       status_register_layouts[index].maximum,
+                       scpi_input_source(call->input)) != 0) {
     pllc_request_c(&scpi_param_STATus_ENABle, index, mask->value, 0,
-                   scpi_input_source(input));
+                   scpi_input_source(call->input));
     status_register_set_enable(status_object, index,
                                nv_settings.status_enable[index]);
   }
@@ -32,7 +31,7 @@ static void scpi_common_enable_query(int16_t index, int16_t* enable,
 
 /* *ESE: the Standard Event register's enable (0x3d266). */
 int32_t scpi_set_common_ESE(void* parameters, void* response, scpi_call* call) {
-  scpi_common_enable_set(SCPI_COMMON_STANDARD_EVENT, parameters, call->input);
+  scpi_common_enable_set(SCPI_COMMON_STANDARD_EVENT, parameters, call);
   return 0;
 }
 
@@ -49,18 +48,18 @@ int32_t scpi_query_common_ESE(void* parameters, void* response,
 int32_t scpi_query_common_IDN(void* parameters, void* response,
                               scpi_call* call) {
   scpi_token_string* identification = response;
-  char* text = scpi_response_texts[scpi_input_source(call->input)];
+  const uint8_t source = scpi_input_source(call->input);
 
-  sprintf(text, "HEWLETT-PACKARD,%s,%s,%s-%c", idn_model, idn_serial,
-          RECORDS_FIRMWARE_REVISION, idn_suffix);
-  identification->text = text;
-  identification->length = scpi_engine_length(text);
+  sprintf(scpi_response_texts[source], "HEWLETT-PACKARD,%s,%s,%s-%c", idn_model,
+          idn_serial, RECORDS_FIRMWARE_REVISION, idn_suffix);
+  identification->text = scpi_response_texts[source];
+  identification->length = scpi_engine_length(scpi_response_texts[source]);
   return 0;
 }
 
 /* *SRE: the service request enable (0x3d3f0). */
 int32_t scpi_set_common_SRE(void* parameters, void* response, scpi_call* call) {
-  scpi_common_enable_set(SCPI_COMMON_STATUS_BYTE, parameters, call->input);
+  scpi_common_enable_set(SCPI_COMMON_STATUS_BYTE, parameters, call);
   return 0;
 }
 

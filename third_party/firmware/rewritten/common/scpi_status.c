@@ -43,7 +43,7 @@ int32_t scpi_query_STATus_OPERation_HARDware_CONDition(void* parameters,
                                                        scpi_call* call) {
   const scpi_status_hardware_query* given = parameters;
 
-  status_read_condition(status_object, given->index, response);
+  status_read_condition(status_object, given->query.index, response);
   return 0;
 }
 
@@ -53,7 +53,7 @@ int32_t scpi_query_STATus_OPERation_HARDware_EVENt(void* parameters,
                                                    scpi_call* call) {
   const scpi_status_hardware_query* given = parameters;
 
-  status_read_event(status_object, given->index, response);
+  status_read_event(status_object, given->query.index, response);
   return 0;
 }
 

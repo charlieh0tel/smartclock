@@ -8,10 +8,10 @@
  * channel marked for it, by its name, through the printer its query
  * passes, the 58503A 3704's diag_pr_adc_avg over a printer (0x3ea52). */
 void adc_averages_print(adc_average_printer* print) {
-  static const uint32_t CHANNELS =
-      sizeof(hmon_channels) / sizeof(hmon_channels[0]);
+  static const uint32_t LAST_CHANNEL =
+      sizeof(hmon_channels) / sizeof(hmon_channels[0]) - 1;
 
-  for (uint32_t channel = 0; channel < CHANNELS; channel++) {
+  for (uint32_t channel = 0; channel <= LAST_CHANNEL; channel++) {
     if (hmon_channels[channel].field_28 != 0) {
       print("%s: %.2f\r\n", hmon_channels[channel].name,
             float_to_double(adc_average((adc_channel)channel)));
@@ -40,92 +40,6 @@ static const int32_t FLASH_TEST_ERASE_FAILED = 1;
 
 static const int32_t FLASH_TEST_PROGRAM_FAILED = 2;
 
-/* The primary's RAM copies of the flash's routines, which its reset
- * unpacks from its records (primary_unpack_records), called as the image
- * calls them: the address on the stack, then, for a program, the word,
- * pushed as a word, not in gcc's long slot.  Each returns whether the
- * status register showed no error in D0's low byte and changes D0, D1,
- * A0 and the condition codes. */
-static bool flash_test_erase_block(uint32_t block) {
-  register uint32_t d0 __asm__("d0");
-
-  __asm__ volatile(
-      "move.l %1,-(%%sp)\n\t"
-      "jsr flash_ram_erase_block\n\t"
-      "addq.l #4,%%sp"
-      : "=r"(d0)
-      : "ri"(block)
-      : "d1", "a0", "a1", "cc", "memory");
-  return (uint8_t)d0 != 0;
-}
-
-static bool flash_test_program_word(uint32_t address, uint16_t word) {
-  register uint32_t d0 __asm__("d0");
-
-  __asm__ volatile(
-      "move.w %2,-(%%sp)\n\t"
-      "move.l %1,-(%%sp)\n\t"
-      "jsr flash_ram_program_word\n\t"
-      "addq.l #6,%%sp"
-      : "=r"(d0)
-      : "ri"(address), "di"(word)
-      : "d1", "a0", "a1", "cc", "memory");
-  return (uint8_t)d0 != 0;
-}
-
-/* flash_test's erase: the block erased with every interrupt masked,
- * then read back; whether it erased and every word reads erased, the
- * read stopping at the first that does not. */
-bool flash_test_erase(void) {
-  const uint16_t sr = cpu_interrupts_raise(CPU_IPL_7);
-  bool erased = flash_test_erase_block(FLASH_TEST_BLOCK);
-
-  cpu_sr_write(sr);
-  for (volatile uint16_t* at = (volatile uint16_t*)FLASH_TEST_BLOCK;
-       erased && at < (volatile uint16_t*)FLASH_TEST_BLOCK_END;) {
-    if (*at++ != FLASH_TEST_ERASED) {
-      erased = false;
-    }
-  }
-  return erased;
-}
-
-/* flash_test's program: the block's first two words programmed with
- * every interrupt masked, the second only once the first is, then read
- * back; whether both programmed and read so. */
-bool flash_test_program(void) {
-  volatile uint16_t* const first = (volatile uint16_t*)FLASH_TEST_BLOCK;
-  volatile uint16_t* const second = first + 1;
-  const uint16_t sr = cpu_interrupts_raise(CPU_IPL_7);
-  bool programmed = flash_test_program_word(FLASH_TEST_BLOCK, FLASH_TEST_FIRST);
-
-  if (programmed) {
-    programmed = flash_test_program_word((uint32_t)second, FLASH_TEST_SECOND);
-  }
-  cpu_sr_write(sr);
-  if (programmed &&
-      (*first != FLASH_TEST_FIRST || *second != FLASH_TEST_SECOND)) {
-    programmed = false;
-  }
-  return programmed;
-}
-
-/* :DIAGnostic:TEST:FLASh?'s test, in supervisor mode: erases and
- * programs the flash's test block (flash_test_erase, flash_test_program),
- * then moves the status register back as enter_supervisor gave it. */
-int32_t flash_test(void) {
-  int32_t result = FLASH_TEST_PASSED;
-  const uint16_t sr = cpu_enter_supervisor();
-
-  if (!flash_test_erase()) {
-    result = FLASH_TEST_ERASE_FAILED;
-  } else if (!flash_test_program()) {
-    result = FLASH_TEST_PROGRAM_FAILED;
-  }
-  cpu_sr_write(sr);
-  return result;
-}
-
 /* :DIAGnostic:GPSystem:UTC? (0x3e304). */
 int32_t scpi_query_DIAGnostic_GPSystem_UTC(void* parameters, void* response,
                                            scpi_call* call) {
@@ -141,16 +55,20 @@ int32_t scpi_set_DIAGnostic_LOG_WRITe(void* parameters, void* response,
   const scpi_diagnostic_indexed_word* given = parameters;
   int16_t result = log_write("diag entry %d", given->given.value);
 
-  if (result == 0) {
-    return 0;
-  }
-  if (result == RECORDS_LOG_FULL) {
-    status_report_from(STATUS_EXECUTION_ERROR, scpi_input_source(call->input));
-  } else if (result == RECORDS_LOG_WRITE_FAILED) {
-    status_report_from(STATUS_MEMORY_ERROR, scpi_input_source(call->input));
-  } else {
-    status_report_from(STATUS_DEVICE_SPECIFIC_ERROR,
-                       scpi_input_source(call->input));
+  switch (result) {
+    case 0:
+      break;
+    case RECORDS_LOG_WRITE_FAILED:
+      status_report_from(STATUS_MEMORY_ERROR, scpi_input_source(call->input));
+      break;
+    case RECORDS_LOG_FULL:
+      status_report_from(STATUS_EXECUTION_ERROR,
+                         scpi_input_source(call->input));
+      break;
+    default:
+      status_report_from(STATUS_DEVICE_SPECIFIC_ERROR,
+                         scpi_input_source(call->input));
+      break;
   }
   return 0;
 }
@@ -483,7 +401,11 @@ int32_t scpi_set_DIAGnostic_TMODe_STATe(void* parameters, void* response,
                                         scpi_call* call) {
   const scpi_diagnostic_word* given = parameters;
 
-  diag_tmode_state = given->value != 0;
+  if (given->value != 0) {
+    diag_tmode_state = 1;
+  } else {
+    diag_tmode_state = 0;
+  }
   return 0;
 }
 
@@ -540,23 +462,21 @@ int32_t scpi_query_DIAGnostic_IDENtification_GPSystem(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
   const char** lines = response;
-  oncore_receiver_id* id = &gps.receiver_id;
 
   if (gps.receiver_id_received != 0) {
-    lines[0] = id->copyright;
-    lines[1] = id->software_part_number;
-    lines[2] = id->software_version;
-    lines[3] = id->software_revision;
-    lines[4] = id->software_date;
-    lines[5] = id->model_number;
-    lines[6] = id->hardware_part_number;
-    lines[7] = id->serial_number;
-    lines[8] = id->manufacture_date;
-    lines[9] = id->options;
-  } else {
-    return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
+    lines[0] = gps.receiver_id.copyright;
+    lines[1] = gps.receiver_id.software_part_number;
+    lines[2] = gps.receiver_id.software_version;
+    lines[3] = gps.receiver_id.software_revision;
+    lines[4] = gps.receiver_id.software_date;
+    lines[5] = gps.receiver_id.model_number;
+    lines[6] = gps.receiver_id.hardware_part_number;
+    lines[7] = gps.receiver_id.serial_number;
+    lines[8] = gps.receiver_id.manufacture_date;
+    lines[9] = gps.receiver_id.options;
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* The :HOLD:RAIM handlers refuse with -241, Hardware missing, when the
@@ -693,19 +613,6 @@ int32_t scpi_query_DIAGnostic_LOG_COUNt(void* parameters, void* response,
   return 0;
 }
 
-/* :DIAGnostic:REFerence:GPSystem:QUEStionable:HYSTeresis?, or its bound
- * (0x3f88c). */
-int32_t scpi_query_DIAGnostic_REFerence_GPSystem_QUEStionable_HYSTeresis(
-    void* parameters, void* response, scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
-  scpi_diagnostic_long* hysteresis = response;
-
-  hysteresis->value = float_to_unsigned(scpi_numeric_get(
-      &scpi_param_DIAGnostic_REFerence_GPSystem_QUEStionable_HYSTeresis, 0,
-      given->kind, given->bound));
-  return 0;
-}
-
 /* :DIAGnostic:ROSCillator:EFControl:DATA: the EFC that the USER mode
  * holds, a long, or MIN or MAX, where the 58503A's takes a word
  * (0x3ee50). */
@@ -725,12 +632,12 @@ int32_t scpi_set_DIAGnostic_ROSCillator_EFControl_DATA(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_DATA(void* parameters,
                                                          void* response,
                                                          scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   scpi_diagnostic_long* efc = response;
 
   efc->value = float_to_integer(
       scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_DATA, 0,
-                       given->kind, given->bound));
+                       given->kind, given->value));
   return 0;
 }
 
@@ -750,17 +657,6 @@ int32_t scpi_query_DIAGnostic_TMODe_DATA(void* parameters, void* response,
   scpi_diagnostic_long* data = response;
 
   data->value = diag_tmode_data;
-  return 0;
-}
-
-/* :DIAGnostic:TOFFset?, or its bound (0x3f716). */
-int32_t scpi_query_DIAGnostic_TOFFset(void* parameters, void* response,
-                                      scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
-  scpi_diagnostic_float* offset = response;
-
-  offset->value = scpi_numeric_get(&scpi_param_DIAGnostic_TOFFset, 0,
-                                   given->kind, given->bound);
   return 0;
 }
 
@@ -953,33 +849,33 @@ int32_t scpi_set_DIAGnostic_ROSCillator_EFControl_DADC(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_ASLOPe(void* parameters,
                                                            void* response,
                                                            scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* slope = response;
 
   *slope = scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_ASLOPe,
-                            0, given->kind, given->bound);
+                            0, given->kind, given->value);
   return 0;
 }
 
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_BSLOPe(void* parameters,
                                                            void* response,
                                                            scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* slope = response;
 
   *slope = scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_BSLOPe,
-                            0, given->kind, given->bound);
+                            0, given->kind, given->value);
   return 0;
 }
 
 int32_t scpi_query_DIAGnostic_ROSCillator_EFControl_DADC(void* parameters,
                                                          void* response,
                                                          scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   float* ratio = response;
 
   *ratio = scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_EFControl_DADC,
-                            0, given->kind, given->bound);
+                            0, given->kind, given->value);
   return 0;
 }
 
@@ -1054,12 +950,12 @@ int32_t scpi_set_DIAGnostic_ROSCillator_PTESt_COUNt(void* parameters,
 int32_t scpi_query_DIAGnostic_ROSCillator_PTESt_COUNt(void* parameters,
                                                       void* response,
                                                       scpi_call* call) {
-  const scpi_diagnostic_numeric* given = parameters;
+  const scpi_diagnostic_word* given = parameters;
   scpi_diagnostic_long* count = response;
 
   count->value = float_to_integer(
       scpi_numeric_get(&scpi_param_DIAGnostic_ROSCillator_PTESt_COUNt, 0,
-                       given->kind, given->bound));
+                       given->kind, given->value));
   return 0;
 }
 
@@ -1271,10 +1167,9 @@ int32_t scpi_query_DIAGnostic_GPSystem_TIME(void* parameters, void* response,
     now->year.value = date.parts.year;
     now->month.value = date.parts.month;
     now->day.value = date.parts.day;
-  } else {
-    return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
 }
 
 /* :DIAGnostic:GPSystem:UTC, by pllc. */
@@ -1284,5 +1179,115 @@ int32_t scpi_set_DIAGnostic_GPSystem_UTC(void* parameters, void* response,
 
   pllc_request_a(&scpi_param_DIAGnostic_GPSystem_UTC, 0, given->value,
                  scpi_input_source(call->input));
+  return 0;
+}
+
+/* The primary's RAM copies of the flash's routines, which its reset
+ * unpacks from its records (primary_unpack_records), called as the image
+ * calls them: the address on the stack, then, for a program, the word,
+ * pushed as a word, not in gcc's long slot.  Each returns whether the
+ * status register showed no error in D0's low byte and changes D0, D1,
+ * A0 and the condition codes. */
+static bool flash_test_erase_block(uint32_t block) {
+  register uint32_t d0 __asm__("d0");
+
+  __asm__ volatile(
+      "move.l %1,-(%%sp)\n\t"
+      "jsr flash_ram_erase_block\n\t"
+      "addq.l #4,%%sp"
+      : "=r"(d0)
+      : "ri"(block)
+      : "d1", "a0", "a1", "cc", "memory");
+  return (uint8_t)d0 != 0;
+}
+
+static bool flash_test_program_word(uint32_t address, uint16_t word) {
+  register uint32_t d0 __asm__("d0");
+
+  __asm__ volatile(
+      "move.w %2,-(%%sp)\n\t"
+      "move.l %1,-(%%sp)\n\t"
+      "jsr flash_ram_program_word\n\t"
+      "addq.l #6,%%sp"
+      : "=r"(d0)
+      : "ri"(address), "di"(word)
+      : "d1", "a0", "a1", "cc", "memory");
+  return (uint8_t)d0 != 0;
+}
+
+/* flash_test's erase: the block erased with every interrupt masked,
+ * then read back; whether it erased and every word reads erased, the
+ * read stopping at the first that does not. */
+bool flash_test_erase(void) {
+  const uint16_t sr = cpu_interrupts_raise(CPU_IPL_7);
+  bool erased = flash_test_erase_block(FLASH_TEST_BLOCK);
+
+  cpu_sr_write(sr);
+  for (volatile uint16_t* at = (volatile uint16_t*)FLASH_TEST_BLOCK;
+       erased && at < (volatile uint16_t*)FLASH_TEST_BLOCK_END;) {
+    if (*at++ != FLASH_TEST_ERASED) {
+      erased = false;
+    }
+  }
+  return erased;
+}
+
+/* flash_test's program: the block's first two words programmed with
+ * every interrupt masked, the second only once the first is, then read
+ * back; whether both programmed and read so. */
+bool flash_test_program(void) {
+  volatile uint16_t* const first = (volatile uint16_t*)FLASH_TEST_BLOCK;
+  volatile uint16_t* const second = first + 1;
+  const uint16_t sr = cpu_interrupts_raise(CPU_IPL_7);
+  bool programmed = flash_test_program_word(FLASH_TEST_BLOCK, FLASH_TEST_FIRST);
+
+  if (programmed) {
+    programmed = flash_test_program_word((uint32_t)second, FLASH_TEST_SECOND);
+  }
+  cpu_sr_write(sr);
+  if (programmed &&
+      (*first != FLASH_TEST_FIRST || *second != FLASH_TEST_SECOND)) {
+    programmed = false;
+  }
+  return programmed;
+}
+
+/* :DIAGnostic:TEST:FLASh?'s test, in supervisor mode: erases and
+ * programs the flash's test block (flash_test_erase, flash_test_program),
+ * then moves the status register back as enter_supervisor gave it. */
+int32_t flash_test(void) {
+  int32_t result = FLASH_TEST_PASSED;
+  const uint16_t sr = cpu_enter_supervisor();
+
+  if (!flash_test_erase()) {
+    result = FLASH_TEST_ERASE_FAILED;
+  } else if (!flash_test_program()) {
+    result = FLASH_TEST_PROGRAM_FAILED;
+  }
+  cpu_sr_write(sr);
+  return result;
+}
+
+/* :DIAGnostic:TOFFset?, or its bound (0x3f716). */
+int32_t scpi_query_DIAGnostic_TOFFset(void* parameters, void* response,
+                                      scpi_call* call) {
+  const scpi_diagnostic_word* given = parameters;
+  scpi_diagnostic_float* offset = response;
+
+  offset->value = scpi_numeric_get(&scpi_param_DIAGnostic_TOFFset, 0,
+                                   given->kind, given->value);
+  return 0;
+}
+
+/* :DIAGnostic:REFerence:GPSystem:QUEStionable:HYSTeresis?, or its bound
+ * (0x3f88c). */
+int32_t scpi_query_DIAGnostic_REFerence_GPSystem_QUEStionable_HYSTeresis(
+    void* parameters, void* response, scpi_call* call) {
+  const scpi_diagnostic_numeric* given = parameters;
+  scpi_diagnostic_long* hysteresis = response;
+
+  hysteresis->value = float_to_unsigned(scpi_numeric_get(
+      &scpi_param_DIAGnostic_REFerence_GPSystem_QUEStionable_HYSTeresis, 0,
+      given->kind, given->bound));
   return 0;
 }

@@ -15,7 +15,7 @@ static const double PLLC_COARSE_STEPS = 1e9;
 
 static const float PLLC_COARSER = 1000.0f;
 
-static const float PLLC_HALF = 0.5f;
+static const double PLLC_HALF = 0.5;
 
 /* Prints that a value was clamped to its minimum (0) or maximum, and
  * reports it out of range. */
@@ -59,10 +59,16 @@ static double scpi_validators_whole_steps(float value, float* step) {
       double_compare(float_to_double(steps), -PLLC_COARSE_STEPS) > 0) {
     *step = float_multiply(*step, PLLC_COARSER);
   }
-  float half = double_compare(0.0, rounded) < 0 ? -PLLC_HALF : PLLC_HALF;
+  float half;
+
+  if (double_compare(0.0, rounded) >= 0) {
+    half = PLLC_HALF;
+  } else {
+    half = -PLLC_HALF;
+  }
   double_add_in_place(&rounded, float_to_double(float_multiply(half, *step)));
   double_divide_in_place(&rounded, float_to_double(*step));
-  modf(rounded, &whole);
+  rounded = modf(rounded, &whole);
   return whole;
 }
 
@@ -75,14 +81,9 @@ float round_float_to_step(float* value, float* step_pointer) {
   return double_to_float(whole);
 }
 
-/* A float step record's step, from its routine, which returns the
- * float's bits. */
-static float scpi_validators_float_step(scpi_step* step, float* value,
-                                        int32_t index) {
-  union libc_float bits = {.bits = step->function(step, value, index)};
-
-  return bits.value;
-}
+/* A float step record's routine, which returns the step. */
+typedef float scpi_validators_float_step(scpi_step* step, float* value,
+                                         int32_t index);
 
 /* A float clamped to its minimum and maximum, then rounded to its step. */
 float clamp_float_to_step_and_limits(float* value, int32_t index,
@@ -91,8 +92,10 @@ float clamp_float_to_step_and_limits(float* value, int32_t index,
   float clamped;
 
   clamp_float(value, &clamped, minimum, maximum, source);
-  float step_size = scpi_validators_float_step(step, &clamped, index);
-  return round_float_to_step(&clamped, &step_size);
+  float step_size =
+      ((scpi_validators_float_step*)step->function)(step, &clamped, index);
+  clamped = round_float_to_step(&clamped, &step_size);
+  return clamped;
 }
 
 /* A float clamped to its minimum and maximum, then divided by its step
@@ -103,7 +106,8 @@ int32_t clamp_float_to_step_double(float* value, int32_t index, float* minimum,
   float clamped;
 
   clamp_float(value, &clamped, minimum, maximum, source);
-  float step_size = scpi_validators_float_step(step, &clamped, index);
+  float step_size =
+      ((scpi_validators_float_step*)step->function)(step, &clamped, index);
   return double_to_integer(scpi_validators_whole_steps(clamped, &step_size));
 }
 
@@ -182,6 +186,28 @@ uint32_t clamp_double(double* value, double* clamped, double* minimum,
   return 0;
 }
 
+/* A double's whole steps as an int, as scpi_validators_whole_steps
+ * reckons a float's. */
+static int32_t scpi_validators_double_steps(double value, double step) {
+  double half;
+  double whole;
+  const double steps = double_divide_reversed_pointers(&step, &value);
+
+  if (double_compare(PLLC_COARSE_STEPS, steps) > 0 ||
+      double_compare(-PLLC_COARSE_STEPS, steps) < 0) {
+    double_multiply_in_place(&step, PLLC_COARSER);
+  }
+  if (double_compare(0.0, value) >= 0) {
+    half = PLLC_HALF;
+  } else {
+    half = -PLLC_HALF;
+  }
+  double_add_in_place(&value, double_multiply_pointers(&half, &step));
+  double_divide_in_place(&value, step);
+  value = modf(value, &whole);
+  return double_to_integer(whole);
+}
+
 /* A double clamped to its minimum and maximum, then divided by its step
  * and rounded half away from zero, the step a thousand times coarser
  * beyond 1e9 steps: the steps, as an int. */
@@ -190,20 +216,11 @@ int32_t clamp_double_to_step_and_limits(double* value, uint32_t index,
                                         scpi_double_step* step_record,
                                         int32_t source) {
   double clamped;
-  double whole;
 
   clamp_double(value, &clamped, minimum, maximum, source);
   double step = step_record->function(step_record, &clamped, index);
-  double steps = double_divide_reversed_pointers(&step, &clamped);
-  if (double_compare(PLLC_COARSE_STEPS, steps) > 0 ||
-      double_compare(-PLLC_COARSE_STEPS, steps) < 0) {
-    double_multiply_in_place(&step, PLLC_COARSER);
-  }
-  double half = double_compare(0.0, clamped) < 0 ? -PLLC_HALF : PLLC_HALF;
-  double_add_in_place(&clamped, double_multiply_pointers(&step, &half));
-  double_divide_in_place(&clamped, step);
-  modf(clamped, &whole);
-  return double_to_integer(whole);
+
+  return scpi_validators_double_steps(clamped, step);
 }
 
 /* A double clamped to its minimum and maximum. */

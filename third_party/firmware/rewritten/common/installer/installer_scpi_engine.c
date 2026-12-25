@@ -56,12 +56,12 @@ uint32_t installer_scpi_input_closed(scpi_call* call) { return 0; }
 
 /* Fills a parser context, the word from its long's low half. */
 int32_t installer_scpi_context_init(scpi_context* context, scpi_port* input,
-                                    uint32_t word, scpi_path* path,
+                                    uint32_t long_word, scpi_path* path,
                                     scpi_call* call, scpi_arena* arena,
                                     uint32_t field_1e,
                                     scpi_child_list* main_tree,
                                     scpi_child_list* common_list) {
-  return scpi_engine_context_init(context, input, word, path, call, arena,
+  return scpi_engine_context_init(context, input, long_word, path, call, arena,
                                   field_1e, main_tree, common_list);
 }
 

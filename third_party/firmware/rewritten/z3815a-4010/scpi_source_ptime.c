@@ -24,7 +24,7 @@ int32_t scpi_query_SOURce_PTIMe_TDATe_DEFault(void* parameters, void* response,
   } else if (*path == SCPI_SOURCE_PTIME_TDATE_UTC && nv_settings.gps_utc == 0) {
     gps_to_utc(&date.bits, &time);
   }
-  scpi_source_ptime_date_items(date.date, &fields[0]);
+  scpi_source_ptime_date_items(&date.date, &fields[0]);
   fields[1].first.value = time.hour;
   fields[1].second.value = time.minute;
   fields[1].third.value = time.second;
@@ -48,7 +48,7 @@ int32_t scpi_query_SOURce_PTIMe_LEAPsecond_DATE(void* parameters,
 
   set_interrupt_mask(sr);
   if (pending != 0) {
-    scpi_source_ptime_date_items(date.date, response);
+    scpi_source_ptime_date_items(&date.date, response);
   } else {
     return scpi_query_failed(STATUS_DATA_CORRUPT_OR_STALE, call);
   }
@@ -254,20 +254,20 @@ int32_t scpi_query_SOURce_PTIMe_TCODe(void* parameters, void* response,
       case SCPI_SOURCE_PTIME_F1:
         format = TIMECODE_T1;
         break;
+      default:
+        format = TIMECODE_T2;
+        break;
       case SCPI_SOURCE_PTIME_FL1:
         format = TIMECODE_FL1;
         break;
       case SCPI_SOURCE_PTIME_FL2:
         format = TIMECODE_FL2;
         break;
-      default:
-        format = TIMECODE_T2;
-        break;
     }
   }
-  if (tcode_query_allowed(source) == 0 ||
-      !scpi_tcode_send(format, source, response, call)) {
-    return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
+  if (tcode_query_allowed(source) != 0 &&
+      scpi_tcode_send(format, source, response, call)) {
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_SETTINGS_CONFLICT, call);
 }

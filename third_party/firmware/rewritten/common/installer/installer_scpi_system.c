@@ -38,17 +38,20 @@ int32_t installer_scpi_query_SYSTem_ERRor(void* parameters, void* response,
 int32_t installer_scpi_set_SYSTem_LANGuage(void* parameters, void* response,
                                            scpi_call* call) {
   scpi_text_parameter* given = parameters;
+  int8_t i;
+  int32_t result = 0;
 
-  for (int8_t i = 0; given->text[i] != 0; i++) {
+  for (i = 0; given->text[i] != 0; i++) {
     given->text[i] = (char)installer_toupper(given->text[i]);
   }
   if (scpi_parameters_same(given->text, "PRIMARY")) {
-    return SCPI_HANDLER_SESSION_END;
+    result = SCPI_HANDLER_SESSION_END;
+  } else if (scpi_parameters_same(given->text, "INSTALL")) {
+    result = 0;
+  } else {
+    result = STATUS_SCPI_EXECUTION_ERROR;
   }
-  if (scpi_parameters_same(given->text, "INSTALL")) {
-    return 0;
-  }
-  return STATUS_SCPI_EXECUTION_ERROR;
+  return result;
 }
 
 /* :LANGuage?: "INSTALL", to any port. */

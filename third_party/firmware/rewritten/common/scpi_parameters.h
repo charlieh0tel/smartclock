@@ -33,18 +33,18 @@ static int32_t scpi_parameters_match(scpi_parameter** next, int32_t kind,
   };
   int16_t token = kind;
 
-  for (scpi_parameter* entry = *next;; entry = *next = entry->next) {
-    if (entry == 0) {
-      return STATUS_SCPI_EXTRA_PARAMETER;
-    }
-    if (entry->kinds->converters[token] != 0) {
-      break;
-    }
-    if (entry->kinds->optional == 0) {
+  if (*next == 0) {
+    return STATUS_SCPI_EXTRA_PARAMETER;
+  }
+  while ((*next)->kinds->converters[token] == 0) {
+    if ((*next)->kinds->optional == 0) {
       return KIND_ERRORS[token];
     }
     scpi_parameters_mark(call, *offset, SCPI_NONE);
-    *offset += entry->kinds->size + sizeof(int16_t);
+    *offset += (*next)->kinds->size + sizeof(int16_t);
+    if ((*next = (*next)->next) == 0) {
+      return STATUS_SCPI_EXTRA_PARAMETER;
+    }
   }
   scpi_parameters_mark(call, *offset, token);
   *offset += sizeof(int16_t);

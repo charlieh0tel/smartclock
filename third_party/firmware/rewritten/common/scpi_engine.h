@@ -150,13 +150,13 @@ static int32_t scpi_engine_convert(scpi_context* context, scpi_token* token,
 /* scpi_context_init's and its installer copy's body: fills a parser
  * context, the word from its long's low half. */
 static int32_t scpi_engine_context_init(scpi_context* context, scpi_port* input,
-                                        uint32_t word, scpi_path* path,
+                                        uint32_t long_word, scpi_path* path,
                                         scpi_call* call, scpi_arena* arena,
                                         uint32_t field_1e,
                                         scpi_child_list* main_tree,
                                         scpi_child_list* common_list) {
   context->input = input;
-  context->word = (uint16_t)word;
+  context->word = long_word;
   context->path = path;
   context->call = call;
   context->arena = arena;

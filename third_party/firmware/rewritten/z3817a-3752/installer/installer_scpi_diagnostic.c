@@ -16,9 +16,9 @@
  * where the boot code lives, with the output latch's bit 14 set. */
 
 /* The writable range, its end not in it, and its blocks. */
-static const uint32_t INSTALLER_FLASH_START = 0x20000;
+static const int32_t INSTALLER_FLASH_START = 0x20000;
 
-static const uint32_t INSTALLER_FLASH_END = 0x80000;
+static const int32_t INSTALLER_FLASH_END = 0x80000;
 
 static const uint32_t INSTALLER_FLASH_BLOCK_SIZE = 0x20000;
 
@@ -59,12 +59,12 @@ static const char INSTALLER_FLASH_LATCH_CLEAR = 0;
  * error. */
 int32_t installer_flash_program_word(uint16_t* address, uint16_t word) {
   static const int16_t POLLS = 100;
-  const uint32_t at = (uint32_t)address;
   volatile uint16_t* target = address;
   int16_t tries = 0;
   bool programmed;
 
-  if (at < INSTALLER_FLASH_START || at >= INSTALLER_FLASH_END) {
+  if ((uint32_t)address < INSTALLER_FLASH_START ||
+      (uint32_t)address >= INSTALLER_FLASH_END) {
     return STATUS_SCPI_DATA_OUT_OF_RANGE;
   }
   installer_latch_bits_set(INSTALLER_FLASH_LATCH_BIT,
@@ -76,7 +76,11 @@ int32_t installer_flash_program_word(uint16_t* address, uint16_t word) {
     for (int16_t polls = 0;
          (*target & INSTALLER_FLASH_READY) == 0 && polls < POLLS; polls++) {
     }
-    programmed = (*target & INSTALLER_FLASH_PROGRAM_ERRORS) == 0;
+    if ((*target & INSTALLER_FLASH_PROGRAM_ERRORS) != 0) {
+      programmed = false;
+    } else {
+      programmed = true;
+    }
     tries++;
   } while (!programmed && tries < INSTALLER_SCPI_DIAGNOSTIC_TRIES);
   *target = INSTALLER_FLASH_READ_ARRAY;
@@ -202,11 +206,12 @@ int32_t installer_scpi_set_DIAGnostic_DOWNload(void* parameters, void* response,
 bool installer_flash_erase_block(uint16_t* block) {
   static const uint32_t POLLS = 12900000;
   volatile uint16_t* target = block;
-  uint32_t tries = 0;
+  uint32_t tries;
   bool erased;
 
   installer_latch_bits_set(INSTALLER_FLASH_LATCH_BIT,
                            INSTALLER_FLASH_LATCH_SET);
+  tries = 0;
   do {
     tries++;
     *target = INSTALLER_FLASH_CLEAR_STATUS;
@@ -215,7 +220,11 @@ bool installer_flash_erase_block(uint16_t* block) {
     for (uint32_t polls = 0;
          (*target & INSTALLER_FLASH_READY) == 0 && polls < POLLS; polls++) {
     }
-    erased = (*target & INSTALLER_FLASH_ERASE_ERRORS) == 0;
+    if ((*target & INSTALLER_FLASH_ERASE_ERRORS) != 0) {
+      erased = false;
+    } else {
+      erased = true;
+    }
   } while (!erased && tries < INSTALLER_SCPI_DIAGNOSTIC_TRIES);
   *target = INSTALLER_FLASH_READ_ARRAY;
   installer_latch_bits_set(INSTALLER_FLASH_LATCH_BIT,

@@ -177,12 +177,43 @@ enum {
   SCPI_BOUND_MINIMUM = 1,
 };
 
+/* A :COMMunicate port's number, then a setting's or a query's optional
+ * MINimum or MAXimum. */
+typedef struct scpi_system_port_number {
+  int16_t port;                      /* +0x00 */
+  scpi_engine_long_parameter number; /* +0x02 */
+} scpi_system_port_number;
+
+/* Which of the two numbers a setting has a parameter gives, 0 the lower
+ * and 1 the upper: MINimum or MAXimum, or a value, the lower up to it. */
+static void scpi_upper_of_two(const scpi_system_port_number* given,
+                              int32_t lower, uint8_t* upper) {
+  if (given->number.kind == SCPI_VALUE_BOUND) {
+    if (given->number.bound == SCPI_BOUND_MINIMUM) {
+      *upper = 0;
+    } else {
+      *upper = 1;
+    }
+  } else if (given->number.value <= lower) {
+    *upper = 0;
+  } else {
+    *upper = 1;
+  }
+}
+
 /* A choice of two keywords, 0 or 1, as the setters' switches take it
  * (:FORMat:DATA's, and the :SAMPle setters' where the image has them);
- * any other leaves otherwise, the D2 their callers left, which the
+ * any other leaves *chosen, the D2 their callers left, which the
  * parser never makes them read (docs/firmware/quirks.md). */
-static uint8_t scpi_two_choice(int16_t choice, uint8_t otherwise) {
-  return choice == 0 || choice == 1 ? choice : otherwise;
+static void scpi_two_choice(int16_t choice, uint8_t* chosen) {
+  switch (choice) {
+    case 0:
+      *chosen = 0;
+      break;
+    case 1:
+      *chosen = 1;
+      break;
+  }
 }
 
 /* Whether two texts are the same. */
@@ -356,7 +387,7 @@ static int32_t scpi_engine_scan_exponent(const scpi_char_class* classes,
 /* scpi_multiplier_exponent's and its installer copy's body: a unit
  * multiplier's power of ten by its one or two letters;
  * SCPI_NO_MULTIPLIER for none. */
-static int8_t scpi_engine_multiplier(int32_t name) {
+static int8_t scpi_engine_multiplier(int32_t letters) {
   /* The image's table at scpi_multipliers, scpi_multipliers, to a name of 0;
    * the installer's at installer_scpi_multipliers holds the same.  Even, as the
    * image's is, since a name at an odd address is misaligned (MC68331UM,
@@ -379,7 +410,7 @@ static int8_t scpi_engine_multiplier(int32_t name) {
   const scpi_multiplier* entry = MULTIPLIERS;
 
   do {
-    if ((uint16_t)name == entry->name) {
+    if ((uint16_t)letters == entry->name) {
       return entry->exponent;
     }
     entry++;
@@ -474,7 +505,8 @@ static void* scpi_arena_remaining(int32_t* remaining, scpi_arena* arena) {
  * rounded up to even, from a buffer: the buffer, the arena's next free
  * byte the one after them. */
 static void* scpi_arena_take(void* buffer, int32_t size, scpi_arena* arena) {
-  arena->next = (uint8_t*)buffer + scpi_arena_even(size);
+  size = scpi_arena_even(size);
+  arena->next = (uint8_t*)buffer + size;
   return buffer;
 }
 

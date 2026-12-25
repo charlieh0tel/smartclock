@@ -25,12 +25,14 @@
 int32_t installer_scpi_format_response(scpi_port* output,
                                        scpi_response_item* item,
                                        scpi_call* call) {
+  int16_t offset = 0;
+
   if (output == installer_scpi_console_port()) {
     installer_scpi_echo_length = 0;
   } else {
     installer_scpi_port_echo_length = 0;
   }
-  for (int16_t offset = 0;; item++) {
+  for (;;) {
     int32_t error =
         item->format(output, call->response + offset, item->choices, call);
 
@@ -38,9 +40,11 @@ int32_t installer_scpi_format_response(scpi_port* output,
       return error;
     }
     offset += item->size;
-    if (item[1].format == 0) {
-      return 0;
+    item++;
+    if (item->format == 0) {
+      break;
     }
     output->methods->put(output, SCPI_SEPARATOR);
   }
+  return 0;
 }

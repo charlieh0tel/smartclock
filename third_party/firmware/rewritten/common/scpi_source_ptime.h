@@ -12,9 +12,9 @@ typedef struct scpi_source_ptime_fields {
 } scpi_source_ptime_fields;
 
 /* A date as response items. */
-static void scpi_source_ptime_date_items(calendar_date date,
+static void scpi_source_ptime_date_items(const calendar_date* date,
                                          scpi_source_ptime_fields* fields) {
-  fields->first.value = date.year;
-  fields->second.value = date.month;
-  fields->third.value = date.day;
+  fields->first.value = date->year;
+  fields->second.value = date->month;
+  fields->third.value = date->day;
 }

@@ -49,11 +49,11 @@ int32_t scpi_set_SOURce_PULSe_CONTinuous_STATe(void* parameters, void* response,
  * source's staged longs. */
 static void scpi_source_pulse_start_set(scpi_numeric_param* param,
                                         scpi_short_parameter* fields,
-                                        request_source source) {
-  for (uint8_t field = 0; field < SCPI_SOURCE_PULSE_FIELDS; field++) {
+                                        uint8_t source) {
+  for (uint8_t field = 0; field <= SCPI_SOURCE_PULSE_LAST_FIELD; field++) {
     scpi_staged[source][field] = fields[field].value;
   }
-  pllc_request_d(param, SCPI_SOURCE_PULSE_FIELDS - 1,
+  pllc_request_d(param, SCPI_SOURCE_PULSE_LAST_FIELD,
                  (uint32_t)scpi_staged[source], source);
 }
 

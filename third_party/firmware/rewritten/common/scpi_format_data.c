@@ -9,11 +9,11 @@
 /* :FORMat:DATA ASCii or INTeger. */
 int32_t scpi_set_FORMat_DATA(void* parameters, void* response,
                              scpi_call* call) {
-  const uint8_t caller_d2 = CPU_CALLERS_REGISTER(uint32_t, "d2");
+  uint8_t chosen = CPU_CALLERS_REGISTER(uint32_t, "d2");
   scpi_word_parameter* given = parameters;
 
-  pllc_request_a(&scpi_param_FORMat_DATA, 0,
-                 scpi_two_choice(given->value, caller_d2),
+  scpi_two_choice(given->value, &chosen);
+  pllc_request_a(&scpi_param_FORMat_DATA, 0, chosen,
                  scpi_input_source(call->input));
   return 0;
 }

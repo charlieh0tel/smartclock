@@ -300,14 +300,16 @@ static void scpi_engine_skip_to_terminator(const scpi_char_class* classes,
                                            scpi_port* input) {
   scpi_port_read_function* read = input->read;
   int16_t character;
+  int16_t class;
 
   do {
     character = read(input);
+    class = scpi_engine_class(classes, character);
     if (character >= SCPI_PORT_CHARACTERS &&
         character != SCPI_PORT_SKIPPED_END) {
       break;
     }
-  } while (scpi_engine_class(classes, character) != SCPI_CLASS_NEWLINE);
+  } while (class != SCPI_CLASS_NEWLINE);
   input->methods->unread(input);
 }
 

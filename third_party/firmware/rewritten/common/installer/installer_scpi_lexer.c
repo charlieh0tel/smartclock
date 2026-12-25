@@ -26,8 +26,8 @@ int16_t installer_scpi_suffix_compare_tail(char* suffix, int32_t length,
 
 /* A unit multiplier's power of ten by its one or two letters;
  * SCPI_NO_MULTIPLIER for none. */
-int8_t installer_scpi_multiplier_exponent(int32_t name) {
-  return scpi_engine_multiplier(name);
+int8_t installer_scpi_multiplier_exponent(int32_t letters) {
+  return scpi_engine_multiplier(letters);
 }
 
 /* The unit a suffix names, its index plus one, and its power of ten,

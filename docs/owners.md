@@ -13,7 +13,7 @@ entry ([all](firmware/58503a-3704-defects.md),
 | [A fault, but no alarm](#a-fault-but-no-alarm) | all but the 58503B | Check the status screen too |
 | [No lock after a restart](#no-lock-after-a-restart) | 58503A, Z3801A, Z3805A 3543B, Z3816A, Z3817A | Power-cycle, or send a command |
 | [A command restarts it or drops its lock](#a-command-restarts-it-or-drops-its-lock) | all | Avoid those commands |
-| [A setting or survey does not take](#a-setting-or-survey-does-not-take) | all but the Z3815A | Read the error queue; the Z3817A gives no error |
+| [A setting or survey does not take](#a-setting-or-survey-does-not-take) | all | Read the error queue, and check that a survey started |
 | [The time is a second off](#the-time-is-a-second-off) | all | Let it correct itself |
 | [The date is 1024 weeks early](#the-date-is-1024-weeks-early) | all | Correct it where you use it |
 
@@ -101,8 +101,12 @@ minutes, with what ends it, but not of one stuck at "Power-up".
   settings and surveys with no error, and never acts on them.
 - [The Z3805A 1.01.03](firmware/defects-by-model.md#z3805a-10103) runs a
   survey only if asked in the first half minute after power-on.
+- [A survey asked for as another ends](firmware/58503a-3704-defects.md#a-survey-asked-for-as-another-ends-never-runs)
+  gives no error and never runs: 58503A, 58503B, Z3801A, Z3805A 3543B,
+  Z3815A, Z3816A.
 
-**Do:** read `:SYST:ERR?` after a setting.
+**Do:** read `:SYST:ERR?` after a setting.  Ask for a survey only when
+`:GPS:POS:SURV:STAT?` gives 0, and check that it then gives `ONCE`.
 
 **smartclock** logs the errors.
 

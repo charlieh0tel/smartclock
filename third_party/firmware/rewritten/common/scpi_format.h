@@ -6,11 +6,13 @@
 
 /* scpi_unsigned_to_digits' buffer: digits right-aligned to its index
  * SCPI_DIGITS_LAST (scpi_convert.h), with room before them for a sign
- * or a block's header, and the index after them; its size an array's,
- * so #define. */
+ * or a block's header, and the index after them.  The sizes, an
+ * array's and so #define, are the images': a long's 18 bytes
+ * (scpi_format_unsigned_long+0x8), a block's 20 (scpi_format_block+0x14). */
 static const int16_t SCPI_DIGITS_END = SCPI_DIGITS_LAST + 1;
 
-#define SCPI_DIGITS_SIZE 20
+#define SCPI_DIGITS_SIZE 18
+#define SCPI_BLOCK_HEADER_SIZE 20
 
 /* Writes text through the port. */
 static void scpi_engine_write(scpi_port* output, char* text, int32_t length) {

@@ -378,12 +378,6 @@ void print_gps_init_state(void) {
     case PLL_GPS_INIT_ANTENNA_DELAY_ACK:
       libc_copy(text, "antenna delay ack");
       break;
-    case PLL_GPS_INIT_IGNORE_SEND:
-      libc_copy(text, "sat ignore send");
-      break;
-    case PLL_GPS_INIT_IGNORE_ACK:
-      libc_copy(text, "sat ignore ack");
-      break;
     case PLL_GPS_INIT_POSITION_SEND:
       libc_copy(text, "pos location send");
       break;
@@ -395,6 +389,12 @@ void print_gps_init_state(void) {
       break;
     case PLL_GPS_INIT_HOLD_OFF_ACK:
       libc_copy(text, "disable pos hold ack");
+      break;
+    case PLL_GPS_INIT_IGNORE_SEND:
+      libc_copy(text, "sat ignore send");
+      break;
+    case PLL_GPS_INIT_IGNORE_ACK:
+      libc_copy(text, "sat ignore ack");
       break;
     case PLL_GPS_INIT_SURVEY:
       libc_copy(text, "survey");

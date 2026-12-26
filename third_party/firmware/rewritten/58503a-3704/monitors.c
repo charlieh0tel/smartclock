@@ -369,11 +369,17 @@ uint8_t hmon_channel_settled(uint8_t channel) {
 /* A channel's monitored value, or its entry's nominal value while it has
  * none; a channel past the last is the last (0x222a6). */
 float adc_average(adc_channel channel) {
+  float average;
+
   if (channel > ADC_ANTENNA_CURRENT) {
     channel = ADC_ANTENNA_CURRENT;
   }
-  return adc_monitors[channel].valid ? adc_monitors[channel].value
-                                     : hmon_channels[channel].nominal;
+  if (adc_monitors[channel].valid) {
+    average = adc_monitors[channel].value;
+  } else {
+    average = hmon_channels[channel].nominal;
+  }
+  return average;
 }
 
 /* 1 while :DIAG:GPS:ACURrent's alarm is enabled and the antenna current
@@ -649,12 +655,17 @@ void monitors_reset(void) { adc_monitors_reset(); }
 /* Reads an ADC channel, the last for one past it, through its entry's
  * convert routine; 0 for a channel without one (0x21ca2). */
 float hmon_channel_read(adc_channel channel) {
+  float value;
+
   if (channel > MONITORS_CHANNELS - 1) {
     channel = MONITORS_CHANNELS - 1;
   }
-  return hmon_channels[channel].convert != 0
-             ? hmon_channels[channel].convert(adc_read(channel))
-             : 0.0f;
+  if (hmon_channels[channel].convert != 0) {
+    value = hmon_channels[channel].convert(adc_read(channel));
+  } else {
+    value = 0.0f;
+  }
+  return value;
 }
 
 /* The Primary oven current entry's check: 1 while the loop is in holdover

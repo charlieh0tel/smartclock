@@ -54,7 +54,7 @@ static const uint8_t DAC_HDAC_WORDS = 3;
 
 /* Two channels' values as one of hdac_shadow's words. */
 static uint16_t dac_hdac_word(uint8_t low, uint8_t high) {
-  return (low & DAC_HDAC_MASK) | (high & DAC_HDAC_MASK) << DAC_HDAC_BITS;
+  return (high & DAC_HDAC_MASK) << DAC_HDAC_BITS | (low & DAC_HDAC_MASK);
 }
 
 /* The hdac_write word's: a value into channel 1 to 6, slot 6 - channel,

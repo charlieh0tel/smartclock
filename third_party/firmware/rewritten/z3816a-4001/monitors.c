@@ -471,11 +471,17 @@ uint8_t hmon_channel_settled(uint8_t channel) {
 /* A channel's monitored value, or its entry's nominal value while it has
  * none; a channel past the last is the last (0x324b0). */
 float adc_average(adc_channel channel) {
+  float average;
+
   if (channel > ADC_ANTENNA_CURRENT) {
     channel = ADC_ANTENNA_CURRENT;
   }
-  return adc_monitors[channel].valid ? adc_monitors[channel].value
-                                     : hmon_channels[channel].nominal;
+  if (adc_monitors[channel].valid) {
+    average = adc_monitors[channel].value;
+  } else {
+    average = hmon_channels[channel].nominal;
+  }
+  return average;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the

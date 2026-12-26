@@ -8,10 +8,14 @@
  * false for one past fpga_configurations' last. */
 uint8_t fpga_verify(fpga_configuration_index configuration,
                     char with_task_name) {
+  uint8_t verified;
+
   if (configuration > fpga_configurations.last) {
-    return 0;
+    verified = 0;
+  } else {
+    verified = fpga_verify_chip(configuration, with_task_name, FPGA_CHIP_FIRST);
   }
-  return fpga_verify_chip(configuration, with_task_name, FPGA_CHIP_FIRST);
+  return verified;
 }
 
 /* Writes an FPGA register. */

@@ -436,10 +436,12 @@ void aging_fit(void) {
 /* Takes the curv task's fit into pll when it has signaled one is done
  * (0x417e8). */
 void aging_fit_collect(void) {
+  efc_ring* history = &pll.efc_history;
+
   if (psos_get_v(PLL_AGING_FIT_EVENT, 0, NULL) == 0) {
-    pll.efc_history.fit_a = aging_curve.a;
-    pll.efc_history.fit_b = aging_curve.b;
-    pll.efc_history.fit_c = aging_curve.c;
+    history->fit_a = aging_curve.a;
+    history->fit_b = aging_curve.b;
+    history->fit_c = aging_curve.c;
     pll.predicted_uncertainty = aging_curve.predicted_uncertainty;
   }
 }

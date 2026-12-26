@@ -985,7 +985,7 @@ void satellite_sets_build(oncore_channel_status* channels,
   sets->acquiring &= sets->tracked_unused;
   sets->synchronized &= sets->tracked_unused;
   sets->ephemeris &= sets->tracked_unused;
-  sets->unused = (sets->visible | sets->tracked) & ~sets->used;
+  sets->unused = ~sets->used & (sets->visible | sets->tracked);
   sets->pseudolites_tracked_unused =
       sets->pseudolites_tracked & ~sets->pseudolites_used;
   sets->pseudolites_acquiring &= sets->pseudolites_tracked_unused;

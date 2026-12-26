@@ -155,61 +155,63 @@ uint8_t interpolator_calibrate(interpolator_calibration* calibration) {
   if (spread == TI_SPREAD && ti_low_in_range(calibration->reading_low) &&
       ti_high_in_range(calibration->reading_high)) {
     calibration->calibrated = 1;
-    return true;
-  }
-
-  if (!ti_high_in_range(calibration->reading_high)) {
-    calibration->hdac_3 = dac_search_bisect(
-        calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_HIGH_MINIMUM,
-        TI_HIGH_MAXIMUM, interpolator_measure_high);
-  }
-  calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-  if (!ti_low_in_range(calibration->reading_low)) {
-    calibration->hdac_2 = dac_search_bisect(
-        calibration->hdac_2, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_LOW_MINIMUM,
-        TI_LOW_MAXIMUM, interpolator_measure_low);
-  }
-  calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-  calibration->hdac_3 =
-      dac_search_step(calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM,
-                      calibration->reading_low + TI_SPREAD - STEP_MARGIN,
-                      calibration->reading_low + TI_SPREAD + STEP_MARGIN,
-                      interpolator_measure_high);
-  calibration->reading_high = interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
-  calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-
-  uint8_t nudges = NUDGES;
-
-  while (nudges != 0) {
-    spread = calibration->reading_high - calibration->reading_low;
-    calibration->hdac_2 = hdac_nudge(spread - TI_SPREAD, calibration->hdac_2);
-    nudges--;
+    calibrated = true;
+  } else {
     if (!ti_high_in_range(calibration->reading_high)) {
-      calibration->hdac_3 = dac_search_step(
+      calibration->hdac_3 = dac_search_bisect(
           calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_HIGH_MINIMUM,
           TI_HIGH_MAXIMUM, interpolator_measure_high);
     }
+    calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+    if (!ti_low_in_range(calibration->reading_low)) {
+      calibration->hdac_2 = dac_search_bisect(
+          calibration->hdac_2, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_LOW_MINIMUM,
+          TI_LOW_MAXIMUM, interpolator_measure_low);
+    }
+    calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+    calibration->hdac_3 =
+        dac_search_step(calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM,
+                        calibration->reading_low + TI_SPREAD - STEP_MARGIN,
+                        calibration->reading_low + TI_SPREAD + STEP_MARGIN,
+                        interpolator_measure_high);
     calibration->reading_high =
         interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
     calibration->reading_low = interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
-    spread = calibration->reading_high - calibration->reading_low;
-    if (spread == TI_SPREAD) {
-      nudges = 0;
-      calibration->calibrated = 1;
-      calibrated = true;
-      ti_calibration_keep(calibration);
-    } else {
-      calibrated = false;
+
+    uint8_t nudges = NUDGES;
+
+    while (nudges != 0) {
+      spread = calibration->reading_high - calibration->reading_low;
+      calibration->hdac_2 = hdac_nudge(spread - TI_SPREAD, calibration->hdac_2);
+      nudges--;
+      if (!ti_high_in_range(calibration->reading_high)) {
+        calibration->hdac_3 = dac_search_step(
+            calibration->hdac_3, HDAC_MINIMUM, TI_HDAC_MAXIMUM, TI_HIGH_MINIMUM,
+            TI_HIGH_MAXIMUM, interpolator_measure_high);
+      }
+      calibration->reading_high =
+          interpolator_measure(INTERPOLATOR_REFERENCE_HIGH);
+      calibration->reading_low =
+          interpolator_measure(INTERPOLATOR_REFERENCE_LOW);
+      spread = calibration->reading_high - calibration->reading_low;
+      if (spread == TI_SPREAD) {
+        nudges = 0;
+        calibration->calibrated = 1;
+        calibrated = true;
+        ti_calibration_keep(calibration);
+      } else {
+        calibrated = false;
+      }
     }
-  }
-  if (!calibrated) {
-    if (spread + 1 == TI_SPREAD || spread - 1 == TI_SPREAD) {
-      calibration->calibrated = 1;
-      calibrated = true;
-      ti_calibration_keep(calibration);
-    } else {
-      calibration->initialized = 0;
-      calibration->calibrated = 0;
+    if (!calibrated) {
+      if (spread + 1 == TI_SPREAD || spread - 1 == TI_SPREAD) {
+        calibration->calibrated = 1;
+        calibrated = true;
+        ti_calibration_keep(calibration);
+      } else {
+        calibration->initialized = 0;
+        calibration->calibrated = 0;
+      }
     }
   }
   return calibrated;

@@ -98,7 +98,7 @@ int32_t scpi_format_unsigned_short(scpi_port* output, uint16_t* value) {
  * length, then the data. */
 int32_t scpi_format_block(scpi_port* output, scpi_block* block) {
   static const char BLOCK_START = '#';
-  char header[SCPI_DIGITS_SIZE];
+  char header[SCPI_BLOCK_HEADER_SIZE];
   int16_t start;
 
   if (scpi_unsigned_to_digits(block->length, header, &start) != 0) {

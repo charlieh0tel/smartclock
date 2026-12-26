@@ -84,7 +84,7 @@ void hdac_set(uint8_t value, uint8_t slot) {
 
 /* Two channels' values as one of hdac_shadow's words. */
 static uint16_t dac_hdac_word(uint8_t low, uint8_t high) {
-  return (low & DAC_HDAC_MASK) | (high & DAC_HDAC_MASK) << DAC_HDAC_BITS;
+  return (high & DAC_HDAC_MASK) << DAC_HDAC_BITS | (low & DAC_HDAC_MASK);
 }
 
 /* The hdac_all word's: all six channels at once. */

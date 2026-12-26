@@ -21,13 +21,15 @@ static const uint32_t KLOK_POOL_SIZE = 5;
 /* Links an entry into a list sorted by time and date, after every entry
  * not later than it. */
 void klok_insert_sorted(klok_entry** list, klok_entry* entry) {
-  for (; *list != NULL; list = &(*list)->next) {
-    if (datetime_compare(&(*list)->time, &entry->time) > 0) {
+  klok_entry** place = list;
+
+  for (; *place != NULL; place = &(*place)->next) {
+    if (datetime_compare(&(*place)->time, &entry->time) > 0) {
       break;
     }
   }
-  entry->next = *list;
-  *list = entry;
+  entry->next = *place;
+  *place = entry;
 }
 
 /* Takes an entry off the clock list and puts it on the free list, under

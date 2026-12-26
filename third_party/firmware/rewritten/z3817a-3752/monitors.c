@@ -416,11 +416,17 @@ float hmon_convert_antenna_current(uint8_t reading) {
 /* A channel's monitored value, or its entry's nominal value while it has
  * none; a channel past the last is the last (0x32436). */
 float adc_average(adc_channel channel) {
+  float average;
+
   if (channel > ADC_CHANNEL_7) {
     channel = ADC_CHANNEL_7;
   }
-  return adc_monitors[channel].valid ? adc_monitors[channel].value
-                                     : hmon_channels[channel].nominal;
+  if (adc_monitors[channel].valid) {
+    average = adc_monitors[channel].value;
+  } else {
+    average = hmon_channels[channel].nominal;
+  }
+  return average;
 }
 
 /* Whether the 1PPS monitors may check: no self-test running and the

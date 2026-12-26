@@ -693,7 +693,7 @@ float float_table_index(float* value, int16_t offset) {
   int16_t low = 0;
 
   while (low + 1 < high) {
-    const int16_t middle = (low + high) / 2;
+    const int16_t middle = (high + low) / 2;
 
     if (float_compare(magnitude, powers_of_ten_float_21[middle]) >= 0) {
       low = middle;

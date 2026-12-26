@@ -131,7 +131,7 @@ static void status_model_condition_bit_get(status_model* status,
       status->registers[conditions[condition].register_index];
 
   *bit =
-      (cpu_long_bit(conditions[condition].bit) & (int16_t)reg->condition) != 0;
+      ((int16_t)reg->condition & cpu_long_bit(conditions[condition].bit)) != 0;
   if (conditions[condition].kind == STATUS_KIND_CLEAR) {
     *bit = *bit == 0;
   }

@@ -665,16 +665,19 @@ void hmon_report_oven_warm(adc_channel channel) {
  * the last (0x31a40).  The bases' take the nominal value until the
  * monitor is valid. */
 float adc_average(adc_channel channel) {
+  float average;
+
   if (channel > ADC_ANTENNA_CURRENT) {
     channel = ADC_ANTENNA_CURRENT;
   }
   if (adc_monitors[channel].valid) {
-    return adc_monitors[channel].value;
+    average = adc_monitors[channel].value;
+  } else if (adc_monitors[channel].sample_index != 0) {
+    average = adc_monitors[channel].samples[0];
+  } else {
+    average = hmon_channels[channel].nominal;
   }
-  if (adc_monitors[channel].sample_index != 0) {
-    return adc_monitors[channel].samples[0];
-  }
-  return hmon_channels[channel].nominal;
+  return average;
 }
 
 /* :DIAG:GPS:ACURrent's alarm while it is enabled: for a "B" receiver

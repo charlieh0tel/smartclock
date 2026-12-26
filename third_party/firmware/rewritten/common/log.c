@@ -78,8 +78,13 @@ void log_print(char reset_causes, write_function* write,
                printf_function* print) {
   char text[LOG_TEXT_SIZE];
   char heading[LOG_TEXT_SIZE];
-  int16_t count = !reset_causes ? log_entry_total(0) : log_count(0);
+  int16_t count;
 
+  if (!reset_causes) {
+    count = log_entry_total(0);
+  } else {
+    count = log_count(0);
+  }
   log_status(text, 0, reset_causes);
   print("%s\r\n", text);
   write("\r\n");

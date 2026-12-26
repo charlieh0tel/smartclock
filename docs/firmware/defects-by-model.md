@@ -92,6 +92,7 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [A refused GPS setting is stored and saved all the same](58503a-3704-defects.md#a-refused-gps-setting-is-stored-and-saved-all-the-same): a position while holding | yes | yes | yes | no | no | yes | differs |
 | [Setting the position already held drops the lock](58503a-3704-defects.md#setting-the-position-already-held-drops-the-lock) | yes | yes | yes | no | no | yes | no |
 | [A survey asked for during the GPS set-up never runs](58503a-3704-defects.md#a-survey-asked-for-during-the-gps-set-up-never-runs) | yes | yes | yes | differs | yes | yes | differs |
+| [A survey asked for as another ends never runs](58503a-3704-defects.md#a-survey-asked-for-as-another-ends-never-runs) | yes | yes | yes | differs | yes | yes | differs |
 | [`:ALARm?` answers "No Alarm" with the Alarm lamp lit](58503a-3704-defects.md#alarm-answers-no-alarm-with-the-alarm-lamp-lit) | yes | n/a | n/a | yes | differs | n/a | yes |
 | [A long line sent without pacing is lost](58503a-3704-defects.md#a-long-line-sent-without-pacing-is-lost): the echo | differs | differs | yes | yes | yes | yes | yes |
 | [A long line sent without pacing is lost](58503a-3704-defects.md#a-long-line-sent-without-pacing-is-lost): the emptied rings | yes | yes | yes | yes | yes | yes | yes |
@@ -106,6 +107,7 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
 | [Leap seconds are applied at the wrong time, or lost](58503a-3704-defects.md#leap-seconds-are-applied-at-the-wrong-time-or-lost): clock first set just before | yes | differs | differs | yes | differs | differs | differs |
 | [Leap seconds are applied at the wrong time, or lost](58503a-3704-defects.md#leap-seconds-are-applied-at-the-wrong-time-or-lost): GPS mode, time zone | yes | differs | differs | yes | differs | differs | differs |
 | [Leap seconds are applied at the wrong time, or lost](58503a-3704-defects.md#leap-seconds-are-applied-at-the-wrong-time-or-lost): T2 code, time zone | yes | differs | differs | yes | differs | differs | differs |
+| [A late answer about leap seconds puts the clock 18 s ahead](58503a-3704-defects.md#a-late-answer-about-leap-seconds-puts-the-clock-18-s-ahead) | differs | yes | yes | no | no | differs | no |
 | [The clock loses a second over a warm restart](58503a-3704-defects.md#the-clock-loses-a-second-over-a-warm-restart) | no | yes | yes | no | yes | yes | yes |
 | [`*TST?` makes the clock and uptime lose ticks](58503a-3704-defects.md#tst-makes-the-clock-and-uptime-lose-ticks) | yes | yes | yes | yes | yes | yes | differs |
 | [Time Reset is raised though the clock was not set](58503a-3704-defects.md#time-reset-is-raised-though-the-clock-was-not-set) | yes | differs | differs | yes | differs | differs | yes |
@@ -245,6 +247,8 @@ Z3816A or the Z3817A, so there a *yes* says only that it does the same.
   the date, and one counts only in its own month (*seen* in the 1.01.03).
 - **Still announced.**  Z3801A, Z3805A 3543B: until the next check, up to
   65,536 s on, whatever the day (*read*).
+- **A late answer.**  58503B, Z3816A: only with a VP engine (*read*).
+  Z3817A: it never sends `@@Aw` (*read*).
 - **Set just before one.**  Z3801A, Z3805A 3543B: in GPS time the wait
   comes 18 s early, and `:PTIM:LEAP:ACC?` can stay one short (*seen* in
   the 3543B); see their own section.

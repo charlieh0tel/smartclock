@@ -914,8 +914,15 @@ antenna_current_state hmon_check_antenna_current(void) {
  * powerup's warm-up test; the 58503A's tests the oven's reading below
  * -2 (0x33c74). */
 bool oven_warmed_up(void) {
-  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
-                       hmon_channels[ADC_OSCILLATOR_CURRENT].maximum) < 0;
+  bool warm;
+
+  if (float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
+                    hmon_channels[ADC_OSCILLATOR_CURRENT].maximum) < 0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the
@@ -1333,14 +1340,22 @@ void s3_output_set(uint16_t value) { s3_output = value; }
 /* s3_hw_fail's: OP5, in the test mode alone (0x33f16). */
 void s3_hardware_fail_set(char on) {
   if (s3_test_mode != 0) {
-    duart_output_bit_set(MONITORS_OUTPUT_HARDWARE_FAIL, on != 0);
+    if (on) {
+      duart_output_bit_set(MONITORS_OUTPUT_HARDWARE_FAIL, 1);
+    } else {
+      duart_output_bit_set(MONITORS_OUTPUT_HARDWARE_FAIL, 0);
+    }
   }
 }
 
 /* s3_gps_avail's: OP2, in the test mode alone (0x33f3a). */
 void s3_gps_available_set(char on) {
   if (s3_test_mode != 0) {
-    duart_output_bit_set(MONITORS_OUTPUT_GPS_AVAILABLE, on != 0);
+    if (on) {
+      duart_output_bit_set(MONITORS_OUTPUT_GPS_AVAILABLE, 1);
+    } else {
+      duart_output_bit_set(MONITORS_OUTPUT_GPS_AVAILABLE, 0);
+    }
   }
 }
 

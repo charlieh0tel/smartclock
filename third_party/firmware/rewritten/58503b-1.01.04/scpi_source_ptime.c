@@ -78,8 +78,15 @@ int32_t scpi_query_SOURce_PTIMe_FFOMerit(void* parameters, void* response,
 /* Whether a source may ask for a time code: always while it is not sent
  * continuously, else from sources 0 and 1 alone (0x3e096). */
 uint8_t tcode_query_allowed(request_source source) {
-  return tcode_continuous == 0 || source == REQUEST_SOURCE_SCPI ||
-         source == REQUEST_SOURCE_SILENT_1;
+  uint8_t allowed;
+
+  if (tcode_continuous == 0 || source == REQUEST_SOURCE_SCPI ||
+      source == REQUEST_SOURCE_SILENT_1) {
+    allowed = 1;
+  } else {
+    allowed = 0;
+  }
+  return allowed;
 }
 
 /* :PTIMe:TCODe:CONTinuous? (0x3e24a). */

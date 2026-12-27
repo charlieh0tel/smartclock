@@ -1122,9 +1122,9 @@ void satellite_status(uint8_t tracked, uint8_t id, satellite_sets* sets,
     if (tracked != 1) {
       /* The long after the record, which satellite_track_class ignores
        * (0x4fa8e). */
-      const uint32_t* after = (const uint32_t*)(visibility + 1);
+      const uint32_t after = *(const uint32_t*)(visibility + 1);
 
-      health = satellite_track_class(satellite, *after);
+      health = satellite_track_class(satellite, after);
       if (health == SATELLITE_CLASS_REMOVED) {
         cell->status = SATELLITE_CELL_IGNORED;
         return;
@@ -1186,28 +1186,11 @@ void status_screen_height(status_snapshot_record* snapshot, char* line) {
   sprintf(line, "%-15s%s", label, value);
 }
 
-/* A state's text by how much of its period has passed: the last, with
- * three dots, from 77 percent, then two from 53, one from 27, else the
- * first (0x5024c to 0x502ee, 0x502f2 to 0x50390). */
-static char* screen_progress_text(uint32_t elapsed, uint16_t period, char* late,
-                                  char* middle, char* early, char* first) {
-  static const double LATE = 0.77;
-  static const double MIDDLE = 0.53;
-  static const double EARLY = 0.27;
-
-  if (elapsed >=
-      double_to_unsigned(double_multiply(unsigned_to_double(period), LATE))) {
-    return late;
-  }
-  if (elapsed >=
-      double_to_unsigned(double_multiply(unsigned_to_double(period), MIDDLE))) {
-    return middle;
-  }
-  if (elapsed >=
-      double_to_unsigned(double_multiply(unsigned_to_double(period), EARLY))) {
-    return early;
-  }
-  return first;
+/* Whether a part of a state's period has passed
+ * (0x5024c to 0x502ee, 0x502f2 to 0x50390). */
+static bool screen_part_passed(uint32_t elapsed, uint16_t period, double part) {
+  return elapsed >=
+         double_to_unsigned(double_multiply(unsigned_to_double(period), part));
 }
 
 /* The screen's GPS 1PPS state, by the GPS reference's state as the
@@ -1217,6 +1200,10 @@ static char* screen_progress_text(uint32_t elapsed, uint16_t period, char* late,
  * or GPS time once the engine has echoed @@Aw, plain "Synchronized"
  * before (0x501bc, its jump table at 0x501fc). */
 void status_screen_sync(status_snapshot_record* snapshot, char* line) {
+  /* The parts of a period after which the text gains a dot. */
+  static const double LATE = 0.77;
+  static const double MIDDLE = 0.53;
+  static const double EARLY = 0.27;
   char* words;
 
   if (snapshot->reference_valid == 1 && snapshot->pps_dead != 0) {
@@ -1242,17 +1229,35 @@ void status_screen_sync(status_snapshot_record* snapshot, char* line) {
         words = "Invalid";
         break;
       case GPS_SYNC_ASSESSING:
-        words = screen_progress_text(
-            snapshot->reference_elapsed, gps.references[0].validation_time,
-            "Assessing stability ...", "Assessing stability ..",
-            "Assessing stability .", "Assessing stability");
+        if (screen_part_passed(snapshot->reference_elapsed,
+                               gps.references[0].validation_time, LATE)) {
+          words = "Assessing stability ...";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].validation_time,
+                                      MIDDLE)) {
+          words = "Assessing stability ..";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].validation_time,
+                                      EARLY)) {
+          words = "Assessing stability .";
+        } else {
+          words = "Assessing stability";
+        }
         break;
       case GPS_SYNC_QUESTIONABLE:
       case GPS_SYNC_QUESTIONABLE_CLEARING:
-        words = screen_progress_text(
-            snapshot->reference_elapsed, gps.references[0].hysteresis,
-            "Questionable accuracy...", "Questionable accuracy ..",
-            "Questionable accuracy .", "Questionable accuracy");
+        if (screen_part_passed(snapshot->reference_elapsed,
+                               gps.references[0].hysteresis, LATE)) {
+          words = "Questionable accuracy...";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].hysteresis, MIDDLE)) {
+          words = "Questionable accuracy ..";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].hysteresis, EARLY)) {
+          words = "Questionable accuracy .";
+        } else {
+          words = "Questionable accuracy";
+        }
         break;
       case GPS_SYNC_VALID:
         if (!gps_echo_seen(GPS_ECHO_UTC_SELECT)) {
@@ -1294,8 +1299,9 @@ void status_screen_time(status_snapshot_record* snapshot, char* line) {
   } else {
     scale = snapshot->utc_time == ONCORE_TIME_UTC ? "LOCAL" : "LOCL GPS";
   }
-  sprintf(line, "%-9.9s%8s %3s %11s", scale, time_text,
-          snapshot->from_clock != 0 ? "" : "[?]", date_text);
+  char* doubt = snapshot->from_clock ? "" : "[?]";
+
+  sprintf(line, "%-9.9s%8s %3s %11s", scale, time_text, doubt, date_text);
 }
 
 /* A satellite's cell: its elevation and azimuth while the record holds

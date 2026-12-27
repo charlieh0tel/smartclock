@@ -283,21 +283,20 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BITS(void* parameters,
 
   if (*port == SCPI_PORT_SCI) {
     switch (sci_settings.parity) {
-      case SERIAL_PARITY_NONE:
-        *bits = SCPI_SYSTEM_EIGHT_BITS;
-        break;
       case SERIAL_PARITY_EVEN:
       case SERIAL_PARITY_ODD:
       case SERIAL_PARITY_ONE:
         *bits = SCPI_SYSTEM_SEVEN_BITS;
         break;
+      case SERIAL_PARITY_NONE:
+        *bits = SCPI_SYSTEM_EIGHT_BITS;
+        break;
       default:
         break;
     }
-  } else {
-    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
 }
 
 /* :COMMunicate:ALARm:RECeive:PACE? (0x40314). */
@@ -381,10 +380,9 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_SBITs(void* parameters,
 
   if (*port == SCPI_PORT_SCI) {
     *bits = SCPI_SYSTEM_ONE_STOP_BIT;
-  } else {
-    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
 }
 
 /* :LANGuage: from the SCI's source, the one session's, "PFORTH" or

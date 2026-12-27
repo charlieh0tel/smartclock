@@ -405,15 +405,29 @@ antenna_current_state hmon_check_antenna_current(void) {
  * powerup's warm-up test (0x2233a).  The image reads the entry
  * (0x22420); gcc folds it, since this image defines the table in C. */
 bool oven_warmed_up(void) {
-  return float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
-         0;
+  bool warm;
+
+  if (float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
+      0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* oven_warmed_up's test again: the 58503A's reads the oven, not the
  * Z3805A's double oven (0x22362). */
 bool double_oven_warmed_up(void) {
-  return float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
-         0;
+  bool warm;
+
+  if (float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
+      0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* A port's bits of mask, read until so many reads in a row agree or the

@@ -185,5 +185,12 @@ void leap_ack_request(int32_t index, int32_t source) {
  * continuously, else from source 0 alone, where the 58503A's takes 1 too
  * (0x3d942). */
 uint8_t tcode_query_allowed(request_source source) {
-  return tcode_continuous == 0 || source == REQUEST_SOURCE_SCPI;
+  uint8_t allowed;
+
+  if (tcode_continuous == 0 || source == REQUEST_SOURCE_SCPI) {
+    allowed = 1;
+  } else {
+    allowed = 0;
+  }
+  return allowed;
 }

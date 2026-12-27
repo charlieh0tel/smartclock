@@ -123,11 +123,10 @@ static int32_t duart_gets(char* buffer, int32_t length, uint8_t (*getc)(void),
  * setting the channel's bit in selftest.uart on a mismatch. */
 static void duart_test_receive(volatile duart_channel* channel,
                                int16_t mismatch_bit) {
-  char* received = loopback_receive_next++;
-  char character = channel->rb_tb;
+  char character;
   char expected;
 
-  *received = character;
+  *loopback_receive_next++ = character = channel->rb_tb;
   expected = *loopback_expect_next++;
   if (character != expected) {
     selftest.uart |= mismatch_bit;

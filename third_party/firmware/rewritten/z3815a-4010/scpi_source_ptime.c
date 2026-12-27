@@ -161,7 +161,14 @@ int32_t scpi_set_SOURce_PTIMe_UTC(void* parameters, void* response,
  * continuously, else from the SCI's alone, where the 58503A's takes
  * sources 0 and 1 (0x41ebe). */
 uint8_t tcode_query_allowed(request_source source) {
-  return tcode_continuous == 0 || source == REQUEST_SOURCE_SCI;
+  uint8_t allowed;
+
+  if (tcode_continuous == 0 || source == REQUEST_SOURCE_SCI) {
+    allowed = 1;
+  } else {
+    allowed = 0;
+  }
+  return allowed;
 }
 
 /* Requests a sync in power-up or holdover recovery, else reports a

@@ -31,8 +31,13 @@ void installer_status_prompt_refresh(status_model* status, int32_t error,
  * Unlike status_update_rqs it keeps no status_request_service
  * (installer::0x107656). */
 void installer_status_update_rqs(void) {
-  if ((installer_status_byte & installer_service_request_enable &
-       ~STATUS_BYTE_REQUEST_SERVICE) != 0) {
+  const bool request =
+      (installer_status_byte & installer_service_request_enable &
+       ~STATUS_BYTE_REQUEST_SERVICE)
+          ? 1
+          : 0;
+
+  if (request) {
     installer_status_byte |= STATUS_BYTE_REQUEST_SERVICE;
   } else {
     installer_status_byte &= ~STATUS_BYTE_REQUEST_SERVICE;

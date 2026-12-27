@@ -218,11 +218,11 @@ uint8_t log_page_write(uint8_t page, log_page* source) {
   }
   source->write_count = LOG_EEPROM_PAGES[page].write_count + 1;
   source->checksum = log_page_checksum(source);
-  if (!eeprom_write((char*)&LOG_EEPROM_PAGES[page], (char*)source,
-                    sizeof *source)) {
-    return LOG_PAGE_WRITE_FAILED;
+  if (eeprom_write((char*)&LOG_EEPROM_PAGES[page], (char*)source,
+                   sizeof *source)) {
+    return 0;
   }
-  return 0;
+  return LOG_PAGE_WRITE_FAILED;
 }
 
 /* 1 when a reset-cause record's checksum holds (0x34f9e). */
@@ -437,8 +437,7 @@ uint32_t log_init(void) {
     if (log_cursor != 0) {
       break;
     }
-    log_cursor = log_page_previous_lap_entry(&log_write_page);
-    if (log_cursor != 0) {
+    if ((log_cursor = log_page_previous_lap_entry(&log_write_page)) != 0) {
       log_full = 1;
       log_entries = LOG_ENTRIES;
       log_oldest = page * RECORDS_LOG_PAGE_ENTRIES +

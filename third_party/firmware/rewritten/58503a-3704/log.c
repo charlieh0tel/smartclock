@@ -73,11 +73,11 @@ uint8_t log_page_write(uint8_t page, log_page* source) {
   }
   source->write_count = LOG_EEPROM_PAGES[page].write_count + 1;
   source->checksum = log_page_checksum(source);
-  if (!eeprom_write((char*)&LOG_EEPROM_PAGES[page], (char*)source,
-                    sizeof *source)) {
-    return LOG_PAGE_WRITE_FAILED;
+  if (eeprom_write((char*)&LOG_EEPROM_PAGES[page], (char*)source,
+                   sizeof *source)) {
+    return 0;
   }
-  return 0;
+  return LOG_PAGE_WRITE_FAILED;
 }
 
 /* Empties the event log, every page in the EEPROM, reporting a memory

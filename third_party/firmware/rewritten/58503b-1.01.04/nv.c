@@ -21,8 +21,10 @@ static const uint8_t NV_ERASED_BITS = 0xf0;
 void nv_slot_erase(uint8_t slot) {
   const char erased = (char)(nv_settings.gps_utc | NV_ERASED_BITS);
 
-  if (nv_records[slot].tag[0] != erased) {
-    eeprom_write_byte(nv_records[slot].tag, erased);
+  nv_record* record = &nv_records[slot];
+
+  if (record->tag[0] != erased) {
+    eeprom_write_byte(record->tag, erased);
   }
 }
 

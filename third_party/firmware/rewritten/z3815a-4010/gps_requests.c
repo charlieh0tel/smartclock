@@ -194,8 +194,9 @@ void gps_request_run_queued(gps_request_code_word code) {
   gps_request_entry entry;
   gps_request_entry taken;
   bool done = false;
-  gps_request_entry* found = request_ring_find(code);
-  if (found == NULL) {
+  gps_request_entry* found;
+
+  if ((found = request_ring_find(code)) == NULL) {
     return;
   }
   if (found == gps_requests.read) {

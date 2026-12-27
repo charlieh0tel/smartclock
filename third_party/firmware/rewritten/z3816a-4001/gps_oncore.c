@@ -558,9 +558,15 @@ uint8_t* oncore_selftest_message(uint8_t* cursor, uint16_t* record) {
   const uint16_t generic = oncore_selftest_generic(response);
 
   gps.self_test = generic & gps.self_test_mask;
-  const char* kind = (gps.engine & GPS_ENGINE_UT_PLUS) != 0 ? "UT"
-                     : (gps.engine & GPS_ENGINE_VP) != 0    ? "VP"
-                                                            : "??";
+  const char* kind;
+
+  if ((gps.engine & GPS_ENGINE_UT_PLUS) != 0) {
+    kind = "UT";
+  } else if ((gps.engine & GPS_ENGINE_VP) != 0) {
+    kind = "VP";
+  } else {
+    kind = "??";
+  }
 
   debug_sprintf(line, "%s test: resp %04X -> generic %04X & %04X = %04X\r\n",
                 kind, response, generic, gps.self_test_mask, gps.self_test);

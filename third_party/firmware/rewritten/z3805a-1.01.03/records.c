@@ -230,7 +230,10 @@ uint8_t calibration_block_save_reported(int32_t index, int32_t source) {
 int16_t record_word_or_default(int16_t word, int16_t fallback) {
   static const int16_t RECORDS_ERASED_WORD = -1;
 
-  return word != RECORDS_ERASED_WORD ? word : fallback;
+  if (word != RECORDS_ERASED_WORD) {
+    return word;
+  }
+  return fallback;
 }
 
 /* The done hook of :DIAG:ROSC:EFC:ASLOPe, :BSLOPe and :DADC: the

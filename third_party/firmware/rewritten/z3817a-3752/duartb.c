@@ -145,7 +145,10 @@ uint8_t drtb_send_message(char* text, int16_t count) {
 
 /* Whether DUART channel B's ring holds a character (0x2e04e). */
 uint8_t duartb_receive_ready(void) {
-  return duartb_ring.write != duartb_ring.read;
+  if (duartb_ring.write == duartb_ring.read) {
+    return 0;
+  }
+  return 1;
 }
 
 /* Takes the next character of DUART channel B's ring, waiting for the

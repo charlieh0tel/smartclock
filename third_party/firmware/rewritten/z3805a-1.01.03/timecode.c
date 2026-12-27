@@ -30,11 +30,15 @@ static const uint32_t TIMECODE_DELAY = 0x28f5;
  * a request refused (0x13cf6).  sci_port, which the Z3815A 4010's chooses the
  * port by, is not read. */
 char tcode_request(timecode_format format, char sci_port) {
+  char released;
+
   if (drtb_timecode_released() != 0) {
-    return 0;
+    released = 0;
+  } else {
+    tcode_format = format;
+    released = drtb_release_for_timecode();
   }
-  tcode_format = format;
-  return drtb_release_for_timecode();
+  return released;
 }
 
 /* The ES message's status bits for a date, and the GPS-UTC offset, 0

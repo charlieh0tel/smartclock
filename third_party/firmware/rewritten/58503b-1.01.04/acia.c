@@ -59,7 +59,12 @@ uint8_t acia_send_message(uint8_t* message, int16_t length) {
 
 /* Whether the GPS engine's ring holds a byte (0x2d38c); the other
  * images' duarta_rx_pending, of DUART channel A's ring. */
-bool acia_rx_pending(void) { return acia_ring.write != acia_ring.read; }
+bool acia_rx_pending(void) {
+  if (acia_ring.write == acia_ring.read) {
+    return 0;
+  }
+  return 1;
+}
 
 /* Reads a byte from the GPS engine's ring, waiting for one; hands back
  * through overrun whether the receiver overran since the last, and

@@ -697,7 +697,11 @@ int32_t scpi_set_DIAGnostic_OUTPut(void* parameters, void* response,
   scpi_word_parameter* state = parameters;
 
   if (pll.stage == PLL_STAGE_POWERUP) {
-    output_diagnostic_set(state->value != 0);
+    if (state->value != 0) {
+      output_diagnostic_set(1);
+    } else {
+      output_diagnostic_set(0);
+    }
   } else {
     status_report_from(STATUS_SETTINGS_CONFLICT,
                        scpi_input_source(call->input));
@@ -1107,7 +1111,9 @@ int32_t scpi_query_DIAGnostic_INPut_DATA(void* parameters, void* response,
                                          scpi_call* call) {
   scpi_diagnostic_long* data = response;
 
-  data->value = input_data_get();
+  const int32_t inputs = input_data_get();
+
+  data->value = inputs;
   return 0;
 }
 

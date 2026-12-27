@@ -60,8 +60,9 @@ int16_t console_port_read(void) {
 /* Sets RQS in the status byte while another bit of it is enabled, and
  * status_request_service with it (0x29d98). */
 void status_update_rqs(void) {
-  bool request = (status_byte & service_request_enable &
-                  ~STATUS_BYTE_REQUEST_SERVICE) != 0;
+  bool request =
+      (status_byte & service_request_enable & ~STATUS_BYTE_REQUEST_SERVICE) ? 1
+                                                                            : 0;
 
   if (request) {
     status_byte |= STATUS_BYTE_REQUEST_SERVICE;

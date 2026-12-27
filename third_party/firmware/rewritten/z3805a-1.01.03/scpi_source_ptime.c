@@ -266,7 +266,14 @@ int32_t scpi_set_SOURce_PTIMe_UTC(void* parameters, void* response,
 /* Whether a source may ask for a time code: always while it is not sent
  * continuously, else from source 0 alone (0x2fa20). */
 uint8_t tcode_query_allowed(request_source source) {
-  return tcode_continuous == 0 || source == REQUEST_SOURCE_SCPI;
+  uint8_t allowed;
+
+  if (tcode_continuous == 0 || source == REQUEST_SOURCE_SCPI) {
+    allowed = 1;
+  } else {
+    allowed = 0;
+  }
+  return allowed;
 }
 
 /* Acknowledges a leap second, from holdover to normal PLL (0x47a90). */

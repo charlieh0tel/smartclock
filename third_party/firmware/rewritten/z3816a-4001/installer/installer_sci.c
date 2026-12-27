@@ -127,6 +127,10 @@ void installer_sci_baud_set(serial_baud baud) {
       divisor = SCI_DIVISOR_2400;
       installer_sci.baud_constant = SCI_CONSTANT_2400;
       break;
+    case SERIAL_BAUD_9600:
+      divisor = SCI_DIVISOR_9600;
+      installer_sci.baud_constant = SCI_CONSTANT_9600;
+      break;
     case SERIAL_BAUD_19200:
       divisor = SCI_DIVISOR_19200;
       installer_sci.baud_constant = SCI_CONSTANT_19200;

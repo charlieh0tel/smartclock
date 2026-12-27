@@ -9480,7 +9480,8 @@ void task_stack_report(request_source source);
 void psos_debug_output(char param_1);
 void task_count_tick(void);
 uint16_t psos_version(void);
-uint8_t psos_create(char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,uint32_t *task);
+uint8_t psos_create(char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,
+                   uint32_t *task);
 uint8_t psos_start(uint32_t task,void *entry);
 uint8_t psos_ident(char *name,uint32_t *id,uint8_t *b);
 uint32_t psos_my_pid(void);
@@ -9990,8 +9991,8 @@ void pps_monitors_reset(void);
 void monitors_reset(void);
 int32_t scpi_double_multiply_short();
 int32_t scpi_number_to_double(scpi_number *number,double *value,int32_t scale);
-uint32_t scpi_real_to_text(double value,uint8_t *text,int16_t digits,
-                          int16_t exponent_width,int16_t resolution,bool point);
+uint32_t scpi_real_to_text(double value,uint8_t *text,int16_t digits,int16_t exponent_width,
+                          int16_t resolution,bool point);
 uint32_t scpi_parse_text(scpi_token_string *token,void *unused,char **value);
 uint32_t scpi_parse_string(uint16_t *token,void *unused,uint32_t *value);
 uint32_t scpi_parse_boolean(scpi_keyword *token,void *unused,uint16_t *value);
@@ -10452,7 +10453,7 @@ int32_t scpi_set_SENSe_TST1_EDGE(void *parameters,void *response,scpi_call *call
 int32_t scpi_query_SENSe_TST1_EDGE(void *parameters,void *response,scpi_call *call);
 status_model * port_status_model(char port);
 uint8_t status_preset_register
-                   (status_register_mask mask,request_source source,int16_t index,int16_t value);
+                  (status_register_mask mask,request_source source,int16_t index,int16_t value);
 void status_enables_init(void);
 uint32_t status_init(void);
 void status_event_hook(uint32_t param_1,uint8_t param_2);
@@ -11166,7 +11167,8 @@ int32_t installer_kernel_idle_task();
 int32_t installer_kernel_return_from_interrupt();
 uint16_t installer_psos_version(void);
 uint8_t installer_psos_create
-                (char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,uint32_t *task);
+                  (char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,uint32_t *task
+                  );
 uint8_t installer_psos_start(uint32_t task,void *entry);
 uint8_t installer_psos_ident(char *name,uint32_t *id,uint8_t *b);
 uint32_t installer_psos_my_pid(void);
@@ -31945,11 +31947,10 @@ __asm__(
 __regcall uint64_t duart_init(void)
 
 {
-  uint8_t uVar1;
   uint32_t in_D0;
-  uint32_t error;
+  uint8_t uVar1;
   uint32_t in_D1;
-  uint32_t uVar3;
+  uint32_t uVar2;
   char acStack_64 [80];
   
   duarta.loopback_test = 0;
@@ -31992,42 +31993,42 @@ __regcall uint64_t duart_init(void)
   duart.isr_imr = 0x22;
   duart.a.cr = 5;
   duart.b.cr = 5;
-  uVar3 = 0;
+  uVar2 = 0;
   do {
-    uVar3 = uVar3 + 1;
-  } while (uVar3 < 100000);
+    uVar2 = uVar2 + 1;
+  } while (uVar2 < 100000);
   while (uVar1 = duart.a.sr_csr, (uVar1 & 1) != 0) {
     uVar1 = duart.a.rb_tb;
   }
   while (uVar1 = duart.b.sr_csr, (uVar1 & 1) != 0) {
     uVar1 = duart.b.rb_tb;
   }
-  error = psos_create_x("drtR",0,0,&duartb.read_exchange);
-  if ((char)error != 0) {
-    sprintf(acStack_64,"Unable to create drtR: %X",error & 0xff);
+  uVar1 = psos_create_x("drtR",0,0,&duartb.read_exchange);
+  if (uVar1 != 0) {
+    sprintf(acStack_64,"Unable to create drtR: %X",(uint32_t)uVar1);
     fatal_error(acStack_64);
   }
   duartb.read_token.status = 0;
   duartb.read_token.exchange = duartb.read_exchange;
   duartb.read_token.task = 0;
   duartb.read_token.field_0c = 0;
-  error = psos_send_x(duartb.read_exchange,&duartb.read_token);
-  if ((char)error != 0) {
-    sprintf(acStack_64,"Unable to initialize drtR: %X",error & 0xff);
+  uVar1 = psos_send_x(duartb.read_exchange,&duartb.read_token);
+  if (uVar1 != 0) {
+    sprintf(acStack_64,"Unable to initialize drtR: %X",(uint32_t)uVar1);
     fatal_error(acStack_64);
   }
-  error = psos_create_x("drtW",0,0,&duartb.write_exchange);
-  if ((char)error != 0) {
-    sprintf(acStack_64,"Unable to create drtW: %X",error & 0xff);
+  uVar1 = psos_create_x("drtW",0,0,&duartb.write_exchange);
+  if (uVar1 != 0) {
+    sprintf(acStack_64,"Unable to create drtW: %X",(uint32_t)uVar1);
     fatal_error(acStack_64);
   }
   duartb.write_token.status = 0;
   duartb.write_token.exchange = duartb.write_exchange;
   duartb.write_token.task = 0;
   duartb.write_token.field_0c = 0;
-  error = psos_send_x(duartb.write_exchange,&duartb.write_token);
-  if ((char)error != 0) {
-    sprintf(acStack_64,"Unable to initialize drtW: %X",error & 0xff);
+  uVar1 = psos_send_x(duartb.write_exchange,&duartb.write_token);
+  if (uVar1 != 0) {
+    sprintf(acStack_64,"Unable to initialize drtW: %X",(uint32_t)uVar1);
     fatal_error(acStack_64);
   }
   duarta.transmit_next = (uint8_t *)loopback_idle_text;

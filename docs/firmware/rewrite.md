@@ -3217,12 +3217,13 @@ The Z3805A 3543B's values:
 The export is written in place, its `#include`s of `rewritten/` being
 relative to it.  `SmartClockForth.java` prints `kernel span 00018ed6 -
 0001ad27`.  The C, the sidecar and `.symbols.ld` are the same from a
-second import: the Z3805A 3543B and the 58503B 1.01.04, each exported
-twice into new projects, gave the same files both times, and the other
-production images were not repeated.  A difference from the checked-in
-files (`make check-export-drift`) is therefore a change in what the
-export reads, not chance.  The 58501A prototype's C does not repeat
-(`58501a.md`, "The decompilation").
+second import: the eight production images, each exported twice into
+new projects, gave the same files both times.  A difference from the
+checked-in files (`make check-export-drift`) is therefore a change in
+what the export reads, not chance: a names file's prototype changes the
+decompiler's reading of the routine's callers too, their locals and the
+results it infers for those without a prototype.  The 58501A
+prototype's C does not repeat (`58501a.md`, "The decompilation").
 
 Over the archive instead, unpack it as File, Restore Project would:
 

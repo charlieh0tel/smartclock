@@ -12,7 +12,10 @@ int32_t scpi_query_ALARm(void* parameters, void* response, scpi_call* call) {
   char** text = response;
 
   *text = "No Alarm";
-  if (alarm_text(scpi_alarm_text) != 0) {
+
+  const uint8_t alarmed = alarm_text(scpi_alarm_text);
+
+  if (alarmed != 0) {
     *text = scpi_alarm_text;
   }
   return 0;

@@ -81,7 +81,7 @@ void status_update_rqs(void) {
  * 58503A's drives the alarm here too; this image's does not (0x2a638). */
 void port_update_rqs(char* status_byte, char enable, char port) {
   const bool request =
-      (*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) != 0;
+      (*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) ? 1 : 0;
 
   if (request) {
     *status_byte |= STATUS_BYTE_REQUEST_SERVICE;

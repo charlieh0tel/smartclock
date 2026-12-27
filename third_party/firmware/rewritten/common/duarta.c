@@ -34,7 +34,12 @@ uint8_t drta_send_message(uint8_t* message, int16_t length) {
 }
 
 /* Whether DUART channel A's receive ring holds a byte. */
-bool duarta_rx_pending(void) { return duarta_ring.write != duarta_ring.read; }
+bool duarta_rx_pending(void) {
+  if (duarta_ring.write == duarta_ring.read) {
+    return 0;
+  }
+  return 1;
+}
 
 /* Channel A's receive interrupt: takes each byte the GPS receiver sent
  * into the ring, signaling the GPS task for each, and notes the ring's

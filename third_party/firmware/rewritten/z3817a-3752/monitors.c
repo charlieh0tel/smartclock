@@ -506,11 +506,29 @@ uint8_t oscillator_ready(void) {
 
 /* oscillator_ready as a bool, hmon_report_oven_warm's test, as the
  * 58503A's tests its double oven (0x31e44). */
-bool double_oven_warmed_up(void) { return oscillator_ready() != 0; }
+bool double_oven_warmed_up(void) {
+  bool warm;
+
+  if (oscillator_ready() != 0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
+}
 
 /* oscillator_ready as a bool, powerup's warm-up test, where the Z3815A's
  * tests the oven current's average (0x32486). */
-bool oven_warmed_up(void) { return oscillator_ready() != 0; }
+bool oven_warmed_up(void) {
+  bool warm;
+
+  if (oscillator_ready() != 0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
+}
 
 /* A report routine no entry names here, the 58503A 3704's Primary oven
  * current entry's, where the Z3815A's is its Oscillator current entry's,
@@ -975,7 +993,11 @@ void pps_monitors_reset(void) {
       pll.efc, scpi_value_DIAGnostic_ROSCillator_EFControl_DADC));
   puck.correction = 0.0f;
   puck.error_sum = 0.0f;
-  puck.correction_restart = oscillator_type == 0;
+  if (oscillator_type == 0) {
+    puck.correction_restart = 1;
+  } else {
+    puck.correction_restart = 0;
+  }
   puck_alive = 1;
   puck_alive_until = get_uptime() + PUCK_ALIVE_SECONDS;
   efc_compensation_debug = 0;

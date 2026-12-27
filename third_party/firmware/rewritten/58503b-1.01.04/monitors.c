@@ -648,8 +648,15 @@ void hmon_reset(void) {
  * the Z3815A's and the Z3816A's test the oscillator current's average
  * below its entry's maximum, 340 and 650. */
 bool oven_warmed_up(void) {
-  return float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
-         0;
+  bool warm;
+
+  if (float_compare(adc_average(ADC_OVEN), hmon_channels[ADC_OVEN].maximum) <
+      0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* A report routine no hmon_channels entry names and nothing calls,

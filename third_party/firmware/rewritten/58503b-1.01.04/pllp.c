@@ -92,7 +92,14 @@ void leap_ack_ask(void) { pll.leap_ack_requested = 1; }
 /* Whether the leap second's acknowledgment asked for is done: none asked
  * for and the offset set (0x4c328). */
 uint8_t leap_ack_finished(void) {
-  return pll.leap_ack_requested == 0 && pll.leap_ack_done != 0;
+  uint8_t finished;
+
+  if (pll.leap_ack_requested == 0 && pll.leap_ack_done != 0) {
+    finished = 1;
+  } else {
+    finished = 0;
+  }
+  return finished;
 }
 
 /* The time code's FFOM, by the stage: 0 locked, 1 settling, 2 in

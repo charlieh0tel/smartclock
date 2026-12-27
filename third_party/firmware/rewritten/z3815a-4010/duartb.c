@@ -418,7 +418,7 @@ void drtb_async_allow(void) { duartb.async_allowed = 1; }
 
 /* Whether drtb_puts has characters left to send; es_status's
  * (0x2e68a). */
-bool drtb_sending(void) { return duartb.transmit_count != 0; }
+bool drtb_sending(void) { return duartb.transmit_count != 0 ? 1 : 0; }
 
 /* Closes DUART channel B's device so that it can send the time code,
  * unless an XOFF holds it or another task is writing, and marks the SCPI

@@ -10,11 +10,15 @@
  * request refused (0x23da6).  sci_port, which the Z3815A 4010's chooses the
  * port by, is not read. */
 char tcode_request(timecode_format format, char sci_port) {
+  char released;
+
   if (sci_timecode_released() != 0) {
-    return 0;
+    released = 0;
+  } else {
+    tcode_format = format;
+    released = sci_release_for_timecode();
   }
-  tcode_format = format;
-  return sci_release_for_timecode();
+  return released;
 }
 
 /* The free-running count, a wrap on if it is behind the 1PPS capture, input

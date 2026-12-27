@@ -503,7 +503,11 @@ void diag_set_mux(uint32_t mux) { mux_set(mux); }
 /* The word n3_phase: n3_lock.phase, negated for a nonzero second
  * argument, then printed (0x2c6a6). */
 void diag_n3_phase(int32_t phase, int32_t negate) {
-  n3_lock.phase = negate != 0 ? -phase : phase;
+  if (negate != 0) {
+    n3_lock.phase = -phase;
+  } else {
+    n3_lock.phase = phase;
+  }
   printf("%d\r\n", n3_lock.phase);
 }
 

@@ -255,7 +255,10 @@ void lifetime_event_run(void) {
 int16_t record_word_or_default(int16_t word, int16_t fallback) {
   static const int16_t RECORDS_ERASED_WORD = -1;
 
-  return word != RECORDS_ERASED_WORD ? word : fallback;
+  if (word != RECORDS_ERASED_WORD) {
+    return word;
+  }
+  return fallback;
 }
 
 /* save_calibration_block, a memory error for the source when it

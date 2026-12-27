@@ -279,16 +279,28 @@ float adc_average(adc_channel channel) {
 bool double_oven_warmed_up(void) {
   /* The double oven's warm-up threshold, in the reading's volts. */
   static const float DOUBLE_OVEN_WARM = 1.5f;
+  bool warm;
 
-  return float_compare(adc_average(ADC_DOUBLE_OVEN), DOUBLE_OVEN_WARM) > 0;
+  if (float_compare(adc_average(ADC_DOUBLE_OVEN), DOUBLE_OVEN_WARM) > 0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* Whether the oven reads below -2, powerup's warm-up test (0x241f4). */
 bool oven_warmed_up(void) {
   /* The oven's warm-up threshold, in the reading's volts. */
   static const float OVEN_WARM = -2.0f;
+  bool warm;
 
-  return float_compare(adc_average(ADC_OVEN), OVEN_WARM) < 0;
+  if (float_compare(adc_average(ADC_OVEN), OVEN_WARM) < 0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* Reports pll.efc near the end of its range, outside 5% to 95%, once

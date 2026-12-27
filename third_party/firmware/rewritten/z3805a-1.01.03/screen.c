@@ -945,9 +945,9 @@ void satellite_status(uint8_t tracked, uint8_t id, satellite_sets* sets,
       satellite = NULL;
     }
     if (tracked != 1 && tracked != 2) {
-      const uint32_t* raim_satellites = (const uint32_t*)(visibility + 1);
+      const uint32_t raim_satellites = *(const uint32_t*)(visibility + 1);
 
-      health = satellite_track_class(satellite, *raim_satellites);
+      health = satellite_track_class(satellite, raim_satellites);
       if (health == SATELLITE_CLASS_REMOVED) {
         cell->cell.status = SATELLITE_CELL_IGNORED;
         return;
@@ -1297,14 +1297,18 @@ void format_satellite_cell(satellite_cell cell, int16_t doppler, char* text) {
   libc_copy(text, words);
 }
 
+/* Whether the time line gives its time as UTC. */
+static bool screen_time_is_utc(const status_snapshot_record* snapshot) {
+  return snapshot->utc_time == ONCORE_TIME_UTC &&
+         (snapshot->from_clock != 0 ||
+          snapshot->tps_time_mode == NMEA_TIME_MODE_GPS);
+}
+
 /* The screen's time line: the time's scale, UTC while the engine gives
  * UTC and the time is the clock's or tps' GPS time, else GPS, local with
  * a time zone; the time; while the clock is not set, "[?]" for tps' time
  * mode 1, else "(?)"; and the date (0x4b63a). */
 void status_screen_time(status_snapshot_record* snapshot, char* line) {
-  const bool utc = snapshot->utc_time == ONCORE_TIME_UTC &&
-                   (snapshot->from_clock != 0 ||
-                    snapshot->tps_time_mode == NMEA_TIME_MODE_GPS);
   char* scale;
   char* unset;
   char time_text[9];
@@ -1313,9 +1317,9 @@ void status_screen_time(status_snapshot_record* snapshot, char* line) {
   format_time(snapshot->time, time_text);
   format_date(clock_date_of(snapshot->date), date_text);
   if (snapshot->time_zone[0] == 0 && snapshot->time_zone[1] == 0) {
-    scale = utc ? "UTC" : "GPS";
+    scale = screen_time_is_utc(snapshot) ? "UTC" : "GPS";
   } else {
-    scale = utc ? "LOCAL" : "LOCL GPS";
+    scale = screen_time_is_utc(snapshot) ? "LOCAL" : "LOCL GPS";
   }
   if (snapshot->from_clock != 0) {
     unset = "";
@@ -1325,28 +1329,10 @@ void status_screen_time(status_snapshot_record* snapshot, char* line) {
   sprintf(line, "%-9.9s%8s %3s %11s", scale, time_text, unset, date_text);
 }
 
-/* A state's text by how much of its period has passed: the last, with
- * three dots, from 77 percent, then two from 53, one from 27, else the
- * first (0x4b3ee to 0x4b490). */
-static char* screen_progress_text(uint32_t elapsed, uint16_t period, char* late,
-                                  char* middle, char* early, char* first) {
-  static const double LATE = 0.77;
-  static const double MIDDLE = 0.53;
-  static const double EARLY = 0.27;
-
-  if (elapsed >=
-      double_to_unsigned(double_multiply(unsigned_to_double(period), LATE))) {
-    return late;
-  }
-  if (elapsed >=
-      double_to_unsigned(double_multiply(unsigned_to_double(period), MIDDLE))) {
-    return middle;
-  }
-  if (elapsed >=
-      double_to_unsigned(double_multiply(unsigned_to_double(period), EARLY))) {
-    return early;
-  }
-  return first;
+/* Whether a part of a state's period has passed (0x4b3ee to 0x4b490). */
+static bool screen_part_passed(uint32_t elapsed, uint16_t period, double part) {
+  return elapsed >=
+         double_to_unsigned(double_multiply(unsigned_to_double(period), part));
 }
 
 /* The screen's GPS 1PPS state, by the GPS reference's state as the
@@ -1355,6 +1341,10 @@ static char* screen_progress_text(uint32_t elapsed, uint16_t period, char* late,
  * of their periods; synchronized to UTC, or to GPS time with
  * :DIAG:GPS:UTC off (0x4b35e; its jump table at 0x4b39e). */
 void status_screen_sync(status_snapshot_record* snapshot, char* line) {
+  /* The parts of a period after which the text gains a dot. */
+  static const double LATE = 0.77;
+  static const double MIDDLE = 0.53;
+  static const double EARLY = 0.27;
   char* words;
 
   if (snapshot->reference_valid == 1 && snapshot->pps_dead != 0) {
@@ -1380,17 +1370,35 @@ void status_screen_sync(status_snapshot_record* snapshot, char* line) {
         words = "Invalid";
         break;
       case GPS_SYNC_ASSESSING:
-        words = screen_progress_text(
-            snapshot->reference_elapsed, gps.references[0].validation_time,
-            "Assessing stability ...", "Assessing stability ..",
-            "Assessing stability .", "Assessing stability");
+        if (screen_part_passed(snapshot->reference_elapsed,
+                               gps.references[0].validation_time, LATE)) {
+          words = "Assessing stability ...";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].validation_time,
+                                      MIDDLE)) {
+          words = "Assessing stability ..";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].validation_time,
+                                      EARLY)) {
+          words = "Assessing stability .";
+        } else {
+          words = "Assessing stability";
+        }
         break;
       case GPS_SYNC_QUESTIONABLE:
       case GPS_SYNC_QUESTIONABLE_CLEARING:
-        words = screen_progress_text(
-            snapshot->reference_elapsed, gps.references[0].hysteresis,
-            "Questionable accuracy...", "Questionable accuracy ..",
-            "Questionable accuracy .", "Questionable accuracy");
+        if (screen_part_passed(snapshot->reference_elapsed,
+                               gps.references[0].hysteresis, LATE)) {
+          words = "Questionable accuracy...";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].hysteresis, MIDDLE)) {
+          words = "Questionable accuracy ..";
+        } else if (screen_part_passed(snapshot->reference_elapsed,
+                                      gps.references[0].hysteresis, EARLY)) {
+          words = "Questionable accuracy .";
+        } else {
+          words = "Questionable accuracy";
+        }
         break;
       case GPS_SYNC_VALID:
         words = nv_settings.gps_utc != 0 ? "Synchronized to UTC"

@@ -55,8 +55,14 @@ void psos_config_init(void) {
  * B's duartb_printf, the SCPI port's (0x270c8, 0x2715c, 0x272e2).  The
  * 58503A's print to the console whatever the source. */
 static printf_function* os_report_print(request_source source) {
-  return source == REQUEST_SOURCE_SILENT_1 ? (printf_function*)printf
-                                           : (printf_function*)duartb_printf;
+  printf_function* print;
+
+  if (source == REQUEST_SOURCE_SILENT_1) {
+    print = (printf_function*)printf;
+  } else {
+    print = (printf_function*)duartb_printf;
+  }
+  return print;
 }
 
 /* :DIAG:OS:PROC?'s and the word ps's report: the CPU, the tasks, the

@@ -636,8 +636,15 @@ void hmon_smoothed_add(adc_channel channel) {
  * powerup's warm-up test; the 58503A's tests the oven's reading below
  * -2 (0x3256e). */
 bool oven_warmed_up(void) {
-  return float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
-                       hmon_channels[ADC_OSCILLATOR_CURRENT].maximum) < 0;
+  bool warm;
+
+  if (float_compare(adc_average(ADC_OSCILLATOR_CURRENT),
+                    hmon_channels[ADC_OSCILLATOR_CURRENT].maximum) < 0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* Clears the GPS 1PPS monitor's state (0x33ab6). */
@@ -825,8 +832,15 @@ static const float MONITORS_OCXO_WARM = 0.9f;
 /* Whether the OCXO is warm: the oscillator current monitor's third sample
  * past 0.9, the Z3815A's ocxo_warm without its puck (0x3254a). */
 uint8_t ocxo_warm(void) {
-  return float_compare(adc_monitors[ADC_OSCILLATOR_CURRENT].samples[2],
-                       MONITORS_OCXO_WARM) > 0;
+  uint8_t warm;
+
+  if (float_compare(adc_monitors[ADC_OSCILLATOR_CURRENT].samples[2],
+                    MONITORS_OCXO_WARM) > 0) {
+    warm = 1;
+  } else {
+    warm = 0;
+  }
+  return warm;
 }
 
 /* Clears both 1PPS monitors, the outer oven's flag, the health monitor's

@@ -218,8 +218,7 @@ char* nmea_encode_cable_delay(int32_t* arguments, uint8_t index, char* out) {
  * back as the product divided by 10, unsigned (0x5c50e). */
 char* nmea_encode_tenths(int32_t* arguments, uint8_t index, char* out) {
   static const uint32_t TEN = 10;
-  const int32_t value = long_array_get(arguments, index);
-  const uint32_t product = (uint32_t)value * TEN;
+  const uint32_t product = (uint32_t)long_array_get(arguments, index) * TEN;
 
   long_array_set(product, arguments, index);
   out = nmea_encode_digits(arguments, index, 3, out);
@@ -1081,23 +1080,20 @@ static const int16_t NMEA_FIELD_MEASURED = -1;
  * given, or of nmea_field_length's for a negative one (0x5b772). */
 bool nmea_field_equal(uint8_t* a, int16_t a_length, uint8_t* b,
                       int16_t b_length) {
-  int16_t left = a_length;
-
-  if (left < 0) {
-    left = nmea_field_length(a);
+  if (a_length < 0) {
+    a_length = nmea_field_length(a);
   }
   if (b_length < 0) {
     b_length = nmea_field_length(b);
   }
-  if (left != b_length || left == 0) {
-    return 0;
-  }
-  while (*a == *b) {
-    if (--left <= 0) {
-      return 1;
+  if (a_length == b_length && a_length != 0) {
+    while (*a == *b) {
+      if (--a_length <= 0) {
+        return 1;
+      }
+      a++;
+      b++;
     }
-    a++;
-    b++;
   }
   return 0;
 }
@@ -1180,9 +1176,9 @@ bool nmea_sentence_fields_allowed(nmea_sentence_entry* sentence,
 /* Whether a framed sentence is the one named, its address stored
  * (0x5d8f6). */
 uint32_t nmea_sentence_is(nmea_frame* frame, uint8_t* name, uint8_t** address) {
-  *address = (uint8_t*)nmea_sentence_address(frame);
-  return *address != NULL && nmea_field_equal(*address, NMEA_FIELD_MEASURED,
-                                              name, NMEA_FIELD_MEASURED) != 0;
+  return (*address = (uint8_t*)nmea_sentence_address(frame)) != NULL &&
+         nmea_field_equal(*address, NMEA_FIELD_MEASURED, name,
+                          NMEA_FIELD_MEASURED) != 0;
 }
 
 /* A field's length against its entry's, where positive: the
@@ -1861,14 +1857,17 @@ void gps_receiver_abilities_update(void) {
     } else {
       gps.engine |= GPS_ENGINE_TRAIM;
     }
-    gps.cable_delay_correction =
-        gps.tst.software_part_number == GPS_SOFTWARE_CABLE_DELAY &&
-                gps.tst.software_version == GPS_SOFTWARE_CABLE_DELAY_VERSION
-            ? GPS_CABLE_DELAY_CORRECTION
-            : 0;
+    if (gps.tst.software_part_number == GPS_SOFTWARE_CABLE_DELAY &&
+        gps.tst.software_version == GPS_SOFTWARE_CABLE_DELAY_VERSION) {
+      gps.cable_delay_correction = GPS_CABLE_DELAY_CORRECTION;
+    } else {
+      gps.cable_delay_correction = 0;
+    }
   } else {
-    gps.engine &= ~(GPS_ENGINE_UT_PLUS | GPS_ENGINE_HEIGHT_MSL |
-                    GPS_ENGINE_TRAIM | GPS_ENGINE_SOFTWARE_8_4);
+    gps.engine &= ~GPS_ENGINE_UT_PLUS;
+    gps.engine &= ~GPS_ENGINE_HEIGHT_MSL;
+    gps.engine &= ~GPS_ENGINE_TRAIM;
+    gps.engine &= ~GPS_ENGINE_SOFTWARE_8_4;
   }
   gps.engine |= GPS_ENGINE_ID_SEEN;
 }

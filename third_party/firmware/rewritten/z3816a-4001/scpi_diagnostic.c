@@ -552,15 +552,16 @@ int32_t scpi_query_DIAGnostic_GPSystem_TIME(void* parameters, void* response,
     scpi_short_item day;    /* +0x14 */
   }* now = response;
   time_of_day time;
-  uint32_t fraction;
+  bool known;
   /* The date as a long, which gps_time_local_get fills by its parts. */
   union {
     uint32_t packed;
     calendar_date parts;
   } date;
+  uint32_t fraction;
 
   uint16_t sr = set_interrupt_mask(CPU_IPL_1);
-  bool known = gps_time_local_get(&time, &fraction, &date.packed);
+  known = gps_time_local_get(&time, &fraction, &date.packed);
 
   set_interrupt_mask(sr);
   if (known) {

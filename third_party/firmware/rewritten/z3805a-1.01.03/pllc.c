@@ -310,6 +310,7 @@ void measured_uncertainty_update(void) {
  * entry, or that its uncertainty is not valid (0x4198c).  The Z3815A
  * 4010's logs a running test's invalid entry as a valid one's. */
 void ptest_update(void) {
+  ptest_run* run = &ptest;
   float uncertainty;
   uint8_t valid;
 
@@ -320,23 +321,23 @@ void ptest_update(void) {
     uncertainty = pll.measured_uncertainty;
     valid = pll.measured_uncertainty_valid;
   }
-  if (ptest.state == PTEST_STATE_ARMED) {
+  if (run->state == PTEST_STATE_ARMED) {
     if (valid != 0) {
-      ptest.start_uptime = get_uptime();
-      ptest.state = PTEST_STATE_RUNNING;
+      run->start_uptime = get_uptime();
+      run->state = PTEST_STATE_RUNNING;
     } else {
       ptest_log_unavailable();
     }
   }
-  if (ptest.state != PTEST_STATE_RUNNING) {
+  if (run->state != PTEST_STATE_RUNNING) {
     return;
   }
   if (valid != 0 &&
       float_compare(float_absolute_on_stack(uncertainty),
                     scpi_value_DIAGnostic_ROSCillator_PTESt_PTHR[1]) < 0) {
-    ptest.passes++;
+    run->passes++;
   } else {
-    ptest.passes = 0;
+    run->passes = 0;
   }
   ptest_check();
   if (valid != 0) {
@@ -396,11 +397,12 @@ void pll_tfom_digit_store(float tfom) { pll.tfom_digit = tfom_code(tfom); }
  * magnitude by :PTESt:TYPE, not within the first :PTESt:PTHR
  * (0x41656). */
 void ptest_check(void) {
+  ptest_run* run = &ptest;
   uint16_t hours;
   float uncertainty;
   uint8_t valid;
 
-  if (ptest.state != PTEST_STATE_RUNNING) {
+  if (run->state != PTEST_STATE_RUNNING) {
     return;
   }
   if (scpi_value_DIAGnostic_ROSCillator_PTESt_TYPE == PTEST_TYPE_PREDICTED) {
@@ -411,17 +413,17 @@ void ptest_check(void) {
     valid = pll.measured_uncertainty_valid;
   }
   hours = ptest_duration_hours();
-  if ((int32_t)ptest.passes >= scpi_value_DIAGnostic_ROSCillator_PTESt_COUNt) {
-    ptest.end_uptime = get_uptime();
-    ptest.state = PTEST_STATE_PASSED;
+  if ((int32_t)run->passes >= scpi_value_DIAGnostic_ROSCillator_PTESt_COUNt) {
+    run->end_uptime = get_uptime();
+    run->state = PTEST_STATE_PASSED;
   } else if (hours >= scpi_value_DIAGnostic_ROSCillator_PTESt_TTHR[1] ||
              (hours >= scpi_value_DIAGnostic_ROSCillator_PTESt_TTHR[0] &&
               valid != 0 &&
               float_compare(uncertainty,
                             scpi_value_DIAGnostic_ROSCillator_PTESt_PTHR[0]) >=
                   0)) {
-    ptest.end_uptime = get_uptime();
-    ptest.state = PTEST_STATE_FAILED;
+    run->end_uptime = get_uptime();
+    run->state = PTEST_STATE_FAILED;
   }
 }
 

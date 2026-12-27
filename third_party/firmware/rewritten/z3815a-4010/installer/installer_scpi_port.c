@@ -29,7 +29,10 @@ void installer_port_status_report(uint8_t port, int16_t code) {
  * clears it; whatever the port, the installer drives no alarm
  * (installer::0x1075d8). */
 void installer_port_update_rqs(char* status_byte, char enable, char port) {
-  if ((*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) != 0) {
+  const bool request =
+      (*status_byte & enable & ~STATUS_BYTE_REQUEST_SERVICE) ? 1 : 0;
+
+  if (request) {
     *status_byte |= STATUS_BYTE_REQUEST_SERVICE;
   } else {
     *status_byte &= ~STATUS_BYTE_REQUEST_SERVICE;

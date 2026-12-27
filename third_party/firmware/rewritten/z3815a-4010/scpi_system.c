@@ -574,7 +574,9 @@ int32_t scpi_query_SYSTem_LANGuage(void* parameters, void* response,
                                    scpi_call* call) {
   char** language = response;
 
-  if (scpi_input_source(call->input) == REQUEST_SOURCE_SCI) {
+  const request_source source = scpi_input_source(call->input);
+
+  if (source == REQUEST_SOURCE_SCI) {
     *language = "PRIMARY";
   } else {
     *language = "SECONDARY";

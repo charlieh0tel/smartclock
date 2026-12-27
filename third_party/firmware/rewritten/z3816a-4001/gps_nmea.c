@@ -49,23 +49,20 @@ uint8_t nmea_field_length(uint8_t* text) {
  * given, or of nmea_field_length's for a negative one (0x54fca). */
 bool nmea_field_equal(uint8_t* a, int16_t a_length, uint8_t* b,
                       int16_t b_length) {
-  int16_t left = a_length;
-
-  if (left < 0) {
-    left = nmea_field_length(a);
+  if (a_length < 0) {
+    a_length = nmea_field_length(a);
   }
   if (b_length < 0) {
     b_length = nmea_field_length(b);
   }
-  if (left != b_length || left == 0) {
-    return 0;
-  }
-  while (*a == *b) {
-    if (--left <= 0) {
-      return 1;
+  if (a_length == b_length && a_length != 0) {
+    while (*a == *b) {
+      if (--a_length <= 0) {
+        return 1;
+      }
+      a++;
+      b++;
     }
-    a++;
-    b++;
   }
   return 0;
 }

@@ -172,8 +172,11 @@ int32_t scpi_query_SYSTem_COMMunicate(void* parameters, void* response,
   static const uint16_t SERIAL2 = 1;
   uint16_t* choice = response;
 
-  *choice =
-      scpi_input_source(call->input) == REQUEST_SOURCE_SCI ? SERIAL1 : SERIAL2;
+  if (scpi_input_source(call->input) == REQUEST_SOURCE_SCI) {
+    *choice = SERIAL1;
+  } else {
+    *choice = SERIAL2;
+  }
   return 0;
 }
 
@@ -294,21 +297,20 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_BITS(void* parameters,
 
   if (given->port == SCPI_PORT_SCI) {
     switch (sci_settings.parity) {
-      case SERIAL_PARITY_NONE:
-        *bits = EIGHT_BITS;
-        break;
       case SERIAL_PARITY_EVEN:
       case SERIAL_PARITY_ODD:
       case SERIAL_PARITY_ONE:
         *bits = SEVEN_BITS;
         break;
+      case SERIAL_PARITY_NONE:
+        *bits = EIGHT_BITS;
+        break;
       default:
         break;
     }
-  } else {
-    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
 }
 
 /* :COMMunicate:ALARm:RECeive:PACE? (0x3fcda). */
@@ -401,10 +403,9 @@ int32_t scpi_query_SYSTem_COMMunicate_ALARm_RECeive_SBITs(void* parameters,
 
   if (given->port == SCPI_PORT_SCI) {
     *bits = ONE_STOP_BIT;
-  } else {
-    return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
+    return 0;
   }
-  return 0;
+  return scpi_query_failed(STATUS_UNDEFINED_HEADER, call);
 }
 
 /* :LANGuage: from the SCI's source, "PFORTH" or "INSTALL" ends the SCPI

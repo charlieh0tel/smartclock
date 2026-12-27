@@ -82,7 +82,14 @@ void leap_ack_ask(void) { pll.leap_ack_requested = 1; }
 /* Whether the leap second's acknowledgment asked for is done: none asked
  * for and the offset set (0x47a5e). */
 uint8_t leap_ack_finished(void) {
-  return pll.leap_ack_requested == 0 && pll.leap_ack_done != 0;
+  uint8_t finished;
+
+  if (pll.leap_ack_requested == 0 && pll.leap_ack_done != 0) {
+    finished = 1;
+  } else {
+    finished = 0;
+  }
+  return finished;
 }
 
 /* Whether the clock's GPS date and time are gps.status's, clearing the

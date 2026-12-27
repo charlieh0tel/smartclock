@@ -186,7 +186,13 @@ uint32_t diag_wr_eeprom(char* address, uint32_t value) {
 void diag_clear_nv(void) { clear_nv(); }
 
 /* The word debug_psos: the kernel's debug output on or off. */
-void diag_debug_psos(int32_t on) { psos_debug_output(on != 0); }
+void diag_debug_psos(int32_t on) {
+  if (on) {
+    psos_debug_output(1);
+  } else {
+    psos_debug_output(0);
+  }
+}
 
 /* The words clk_synch and sync_imm: a counter step or sync (diag_clk_synch,
  * diag_sync_imm). */
@@ -399,7 +405,11 @@ void diag_pr_time_raim(void) { gps_command.code = GPS_CONSOLE_PRINT_TIME_RAIM; }
 /* The word disable_gps_cmds: blocks gpsm_task's class 0 and 1 requests
  * (diag_disable_gps_cmds; structures.md, "The GPS task's link"). */
 void diag_disable_gps_cmds(int32_t blocked) {
-  gps_commands_blocked = blocked != 0;
+  if (blocked) {
+    gps_commands_blocked = 1;
+  } else {
+    gps_commands_blocked = 0;
+  }
 }
 
 /* The word pstat: the status screen printed every so many seconds, made
@@ -434,7 +444,13 @@ void diag_loop_time(int32_t seconds) {
 }
 
 /* The word es_ascii: the event stamps' digits as ASCII or not. */
-void diag_es_ascii(int32_t on) { es_ascii = on != 0; }
+void diag_es_ascii(int32_t on) {
+  if (on) {
+    es_ascii = 1;
+  } else {
+    es_ascii = 0;
+  }
+}
 
 /* The word fp_u: a float product that underflows, printed. */
 void diag_fp_u(void) {

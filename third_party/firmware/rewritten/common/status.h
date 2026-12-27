@@ -41,13 +41,13 @@ static void status_model_propagate(status_model* status, status_register* reg);
  * register's go to the port's status byte. */
 static void status_model_condition_set(status_model* status,
                                        status_register* reg, int32_t bits) {
-  uint16_t set = bits;
+  int16_t set = bits;
 
   if (reg->parent_bit == 0) {
-    status->output->methods->status_set_bits(status->output, (int16_t)set);
+    status->output->methods->status_set_bits(status->output, set);
     return;
   }
-  uint16_t rising = set & reg->positive_transition & ~reg->condition;
+  int16_t rising = set & reg->positive_transition & ~reg->condition;
   if (rising != 0) {
     reg->event |= rising;
     status_model_propagate(status, reg);
@@ -59,14 +59,13 @@ static void status_model_condition_set(status_model* status,
  * bits; those falling through the negative transition filter become events. */
 static void status_model_condition_clear(status_model* status,
                                          status_register* reg, int32_t bits) {
-  uint16_t cleared = bits;
+  int16_t cleared = bits;
 
   if (reg->parent_bit == 0) {
-    status->output->methods->status_clear_bits(status->output,
-                                               (int16_t)cleared);
+    status->output->methods->status_clear_bits(status->output, cleared);
     return;
   }
-  uint16_t falling = cleared & reg->negative_transition & reg->condition;
+  int16_t falling = cleared & reg->negative_transition & reg->condition;
   if (falling != 0) {
     reg->event |= falling;
     status_model_propagate(status, reg);
@@ -78,10 +77,10 @@ static void status_model_condition_clear(status_model* status,
  * summary bit in its parent while its event and enable words share a bit.
  * parent_bit is that bit's mask. */
 static void status_model_propagate(status_model* status, status_register* reg) {
-  if ((reg->event & reg->enable) == 0) {
-    status_model_condition_clear(status, reg->parent, reg->parent_bit);
-  } else {
+  if ((reg->enable & reg->event) != 0) {
     status_model_condition_set(status, reg->parent, reg->parent_bit);
+  } else {
+    status_model_condition_clear(status, reg->parent, reg->parent_bit);
   }
 }
 
@@ -130,8 +129,7 @@ static void status_model_condition_bit_get(status_model* status,
   const status_register* reg =
       status->registers[conditions[condition].register_index];
 
-  *bit =
-      ((int16_t)reg->condition & cpu_long_bit(conditions[condition].bit)) != 0;
+  *bit = (reg->condition & cpu_long_bit(conditions[condition].bit)) != 0;
   if (conditions[condition].kind == STATUS_KIND_CLEAR) {
     *bit = *bit == 0;
   }

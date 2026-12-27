@@ -149,13 +149,13 @@ A register, 16 bytes, has its parent register at `+0x0a` and the bit
 it reports into there at `+0x0e`, both set by `status_register_setup`
 from its entry; `+0x00`, `+0x06` and `+0x08` are cleared there and
 `+0x02` and `+0x04` set from the entry.  They are the SCPI model's
-words: `+0x00` the condition, `+0x02` the negative transition filter,
-`+0x04` the positive transition filter, `+0x06` the enable and `+0x08`
-the event.  `status_condition_set` makes events of the
-condition bits that rise through `+0x04`, `status_condition_clear`
-of those that fall through `+0x02`, and `status_propagate`
-sets the parent's bit while the event and enable words
-share one.
+words, signed, as the image widens them: `+0x00` the condition,
+`+0x02` the negative transition filter, `+0x04` the positive
+transition filter, `+0x06` the enable and `+0x08` the event.
+`status_condition_set` makes events of the condition bits that rise
+through `+0x04`, `status_condition_clear` of those that fall through
+`+0x02`, and `status_propagate` sets the parent's bit while the event
+and enable words share one.
 
 The seven registers, by the index the SCPI handlers pass, which the
 `:STATus` subtree's nodes carry at `+34`:

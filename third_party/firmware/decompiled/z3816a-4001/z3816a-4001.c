@@ -3336,11 +3336,11 @@ struct status_error_entry {
 };
 
 struct status_register {
-    uint16_t condition;
-    uint16_t negative_transition;
-    uint16_t positive_transition;
-    uint16_t enable;
-    uint16_t event;
+    int16_t condition;
+    int16_t negative_transition;
+    int16_t positive_transition;
+    int16_t enable;
+    int16_t event;
     struct status_register *parent;
     int16_t parent_bit;
 };

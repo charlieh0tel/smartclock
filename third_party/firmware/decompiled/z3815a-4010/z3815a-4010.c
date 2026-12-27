@@ -11760,7 +11760,7 @@ bool lifetime_record_write(void);
 void lifetime_efc_save(void);
 void lifetime_event_run(void);
 void lifetime_update(int32_t date);
-uint32_t save_calibration_block(void);
+bool save_calibration_block(void);
 void efc_calibration_defaults(void);
 bool efc_calibration_read(void);
 int16_t record_word_or_default(int16_t word,int16_t fallback);

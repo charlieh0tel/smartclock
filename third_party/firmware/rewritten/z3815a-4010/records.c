@@ -88,7 +88,7 @@ static bool records_erased_float(const float* value) {
  * and the EFC calibration, its a only while given, to the calibration
  * block when the block differs from it; 1 when the block holds them
  * (0x44f8a). */
-uint32_t save_calibration_block(void) {
+bool save_calibration_block(void) {
   calibration_block block;
 
   memset(&block, RECORDS_ERASED, sizeof block);

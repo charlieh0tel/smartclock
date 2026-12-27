@@ -130,7 +130,7 @@ static const uint16_t RECORDS_NO_CABLE_DELAY = 0xffff;
 /* Writes the time offset, the TC and the 1PPS cable delay, cut to a word,
  * to the calibration block when the block differs from it; 1 when the
  * block holds them (0x30b24). */
-uint32_t save_calibration_block(void) {
+bool save_calibration_block(void) {
   calibration_block block;
 
   memset(&block, RECORDS_ERASED, sizeof block);

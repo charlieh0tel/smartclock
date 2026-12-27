@@ -9597,7 +9597,8 @@ void task_stack_report(request_source source);
 void psos_debug_output(char param_1);
 void task_count_tick(void);
 uint16_t psos_version(void);
-uint8_t psos_create(char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,uint32_t *task);
+uint8_t psos_create(char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,
+                   uint32_t *task);
 uint8_t psos_start(uint32_t task,void *entry);
 uint8_t psos_ident(char *name,uint32_t *id,uint8_t *b);
 uint32_t psos_my_pid(void);
@@ -10111,8 +10112,8 @@ void pps_monitors_reset(void);
 void monitors_reset(void);
 int32_t scpi_double_multiply_short();
 int32_t scpi_number_to_double(scpi_number *number,double *value,int32_t scale);
-uint32_t scpi_real_to_text(double value,uint8_t *text,int16_t digits,
-                          int16_t exponent_width,int16_t resolution,bool point);
+uint32_t scpi_real_to_text(double value,uint8_t *text,int16_t digits,int16_t exponent_width,
+                          int16_t resolution,bool point);
 uint32_t scpi_parse_text(scpi_token_string *token,void *unused,char **value);
 uint32_t scpi_parse_string(uint16_t *token,void *unused,uint32_t *value);
 uint32_t scpi_parse_boolean(scpi_keyword *token,void *unused,uint16_t *value);
@@ -10577,7 +10578,7 @@ int32_t scpi_set_SENSe_TST1_EDGE(void *parameters,void *response,scpi_call *call
 int32_t scpi_query_SENSe_TST1_EDGE(void *parameters,void *response,scpi_call *call);
 status_model * port_status_model(char port);
 uint8_t status_preset_register
-                   (status_register_mask mask,request_source source,int16_t index,int16_t value);
+                  (status_register_mask mask,request_source source,int16_t index,int16_t value);
 void status_enables_init(void);
 uint32_t status_init(void);
 void status_event_hook(uint32_t param_1,uint8_t param_2);
@@ -11283,7 +11284,8 @@ int32_t installer_kernel_idle_task();
 int32_t installer_kernel_return_from_interrupt();
 uint16_t installer_psos_version(void);
 uint8_t installer_psos_create
-                (char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,uint32_t *task);
+                  (char *name,uint32_t a,uint32_t priority,uint32_t stack_a,uint32_t stack_b,void *e,uint32_t *task
+                  );
 uint8_t installer_psos_start(uint32_t task,void *entry);
 uint8_t installer_psos_ident(char *name,uint32_t *id,uint8_t *b);
 uint32_t installer_psos_my_pid(void);
@@ -32611,8 +32613,8 @@ __exception void primary_user_64(void)
 {
   uint16_t uVar1;
   uint16_t uVar2;
-  uint32_t error;
-  uint32_t uVar4;
+  uint8_t error;
+  uint32_t uVar3;
   uint8_t local_6;
   
   uVar2 = qsm.scsr;
@@ -32625,7 +32627,7 @@ __exception void primary_user_64(void)
     }
     if ((local_6 == 3) && (sci_exchanges.read_token.task == task_console)) {
       if ((sci_exchanges.read_token.task != 0) &&
-         (error = psos_signal_v(sci_exchanges.read_token.task,0x800), (char)error != 0)) {
+         (error = psos_signal_v(sci_exchanges.read_token.task,0x800), error != 0)) {
         fatal_error("SCI isr signaling SIGINTR");
       }
       if (sci.xon_xoff != 0) {
@@ -32651,9 +32653,9 @@ __exception void primary_user_64(void)
       }
     }
     else if (sci_exchanges.read_token.task != 0) {
-      uVar4 = (uint32_t)sci_ring.write;
+      uVar3 = (uint32_t)sci_ring.write;
       sci_ring.write = sci_ring.write + 1;
-      sci_ring.data[uVar4] = local_6;
+      sci_ring.data[uVar3] = local_6;
       if (sci_ring.write == sci_ring.read) {
         sci.receive_errors = sci.receive_errors | 8;
       }
@@ -32662,7 +32664,7 @@ __exception void primary_user_64(void)
         sci_putc_polled(0x13);
       }
       error = psos_signal_v(sci_exchanges.read_token.task,0x40);
-      if ((char)error != 0) {
+      if (error != 0) {
         fatal_error("SCI isr signaling SIG_SIQ_SCI");
       }
     }
@@ -32682,7 +32684,7 @@ __exception void primary_user_64(void)
     }
     if ((((sci.puts_pending != 0) && (sci.transmit_count == 0)) &&
         (sci.puts_pending = 0, sci_exchanges.write_token.task != 0)) &&
-       (error = psos_signal_v(sci_exchanges.write_token.task,0x80), (char)error != 0)) {
+       (error = psos_signal_v(sci_exchanges.write_token.task,0x80), error != 0)) {
       fatal_error("SCI isr signaling SIG_SOQ_SCI");
     }
     if (sci.async_count == 0) {
@@ -32980,7 +32982,8 @@ __asm__(
 __regcall char sci_unlock(char write /* d0 */)
 
 {
-  uint32_t uVar1;
+  uint32_t param2;
+  uint8_t error;
   uint32_t exchange;
   uint32_t unaff_D7 = ({ register int32_t __entry __asm__("d7"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   exchange_token *message;
@@ -32995,17 +32998,17 @@ __regcall char sci_unlock(char write /* d0 */)
     message = &sci_exchanges.read_token;
     exchange = sci_exchanges.read_exchange;
   }
-  uVar1 = psos_my_pid();
-  if (uVar1 == message->task) {
+  param2 = psos_my_pid();
+  if (param2 == message->task) {
     if (message->field_0c == 0) {
       message->task = 0;
       local_66 = 0;
       if (exchange != message->exchange) {
         fatal_error("SCI semaphore has been corrupted.");
       }
-      uVar1 = psos_send_x(exchange,message);
-      if ((uVar1 & 0xff) != 0) {
-        sprintf(acStack_64,"Unable to release SCI token: %X",uVar1 & 0xff);
+      error = psos_send_x(exchange,message);
+      if (error != 0) {
+        sprintf(acStack_64,"Unable to release SCI token: %X",(uint32_t)error);
         fatal_error(acStack_64);
       }
     }
@@ -33018,7 +33021,7 @@ __regcall char sci_unlock(char write /* d0 */)
     }
   }
   else {
-    sprintf(acStack_64,"sci_close and not owner (pid): %X",uVar1);
+    sprintf(acStack_64,"sci_close and not owner (pid): %X",param2);
     task_debug_message(acStack_64);
     local_66 = 1;
   }
@@ -33124,7 +33127,7 @@ __regcall char sci_lock(char write /* d0 */)
 
 {
   uint32_t uVar1;
-  uint32_t error;
+  uint8_t error;
   uint32_t exchange;
   uint32_t unaff_D7 = ({ register int32_t __entry __asm__("d7"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   exchange_token *buffer;
@@ -33146,8 +33149,8 @@ __regcall char sci_lock(char write /* d0 */)
   }
   else {
     error = psos_request_x(exchange,buffer,0,0);
-    if ((error & 0xff) != 0) {
-      sprintf(acStack_64,"Unable to acquire SCI token: %X",error & 0xff);
+    if (error != 0) {
+      sprintf(acStack_64,"Unable to acquire SCI token: %X",(uint32_t)error);
       fatal_error(acStack_64);
     }
     buffer->task = uVar1;
@@ -33240,7 +33243,7 @@ __regcall uint64_t sci_init(void)
 {
   uint16_t uVar1;
   uint32_t in_D0;
-  uint32_t error;
+  uint8_t error;
   uint32_t in_D1;
   int32_t iVar3;
   char acStack_64 [80];
@@ -33273,8 +33276,8 @@ __regcall uint64_t sci_init(void)
   uVar1 = qsm.scsr;
   uVar1 = qsm.scdr;
   error = psos_create_x("sciR",0,0,&sci_exchanges.read_exchange);
-  if ((error & 0xff) != 0) {
-    sprintf(acStack_64,"Unable to create sciR: %X",error & 0xff);
+  if (error != 0) {
+    sprintf(acStack_64,"Unable to create sciR: %X",(uint32_t)error);
     fatal_error(acStack_64);
   }
   sci_exchanges.read_token.status = 0;
@@ -33282,13 +33285,13 @@ __regcall uint64_t sci_init(void)
   sci_exchanges.read_token.task = 0;
   sci_exchanges.read_token.field_0c = 0;
   error = psos_send_x(sci_exchanges.read_exchange,&sci_exchanges.read_token);
-  if ((error & 0xff) != 0) {
-    sprintf(acStack_64,"Unable to initialize sciR: %X",error & 0xff);
+  if (error != 0) {
+    sprintf(acStack_64,"Unable to initialize sciR: %X",(uint32_t)error);
     fatal_error(acStack_64);
   }
   error = psos_create_x("sciW",0,0,&sci_exchanges.write_exchange);
-  if ((error & 0xff) != 0) {
-    sprintf(acStack_64,"Unable to create sciW: %X",error & 0xff);
+  if (error != 0) {
+    sprintf(acStack_64,"Unable to create sciW: %X",(uint32_t)error);
     fatal_error(acStack_64);
   }
   sci_exchanges.write_token.status = 0;
@@ -33296,8 +33299,8 @@ __regcall uint64_t sci_init(void)
   sci_exchanges.write_token.task = 0;
   sci_exchanges.write_token.field_0c = 0;
   error = psos_send_x(sci_exchanges.write_exchange,&sci_exchanges.write_token);
-  if ((error & 0xff) != 0) {
-    sprintf(acStack_64,"Unable to initialize sciW: %X",error & 0xff);
+  if (error != 0) {
+    sprintf(acStack_64,"Unable to initialize sciW: %X",(uint32_t)error);
     fatal_error(acStack_64);
   }
   sci.async_next = "";
@@ -55258,23 +55261,22 @@ __exception void installer_sci_interrupt(void)
 {
   uint16_t uVar1;
   uint16_t uVar2;
-  uint8_t bVar6;
+  uint8_t bVar5;
+  uint8_t uVar6;
   uint32_t uVar3;
-  uint32_t uVar4;
-  uint16_t uVar5;
+  uint16_t uVar4;
   
   uVar2 = qsm.scsr;
   uVar1 = qsm.scdr;
   installer_sci.receive_errors = (uint8_t)uVar2 & 0xb | installer_sci.receive_errors;
   if ((uVar2 & 0x40) != 0) {
-    bVar6 = (uint8_t)uVar1;
+    bVar5 = (uint8_t)uVar1;
     if (installer_sci.seven_bits != 0) {
-      bVar6 = bVar6 & 0x7f;
+      bVar5 = bVar5 & 0x7f;
     }
-    if ((bVar6 == 3) && (__ghidra_piece(uint32_t, installer_duart_shadow, 8) == installer_task_console)) {
+    if ((bVar5 == 3) && (__ghidra_piece(uint32_t, installer_duart_shadow, 8) == installer_task_console)) {
       if ((__ghidra_piece(uint32_t, installer_duart_shadow, 8) != 0) &&
-         (uVar3 = installer_psos_signal_v(__ghidra_piece(uint32_t, installer_duart_shadow, 8),0x800), (char)uVar3 != 0))
-      {
+         (uVar6 = installer_psos_signal_v(__ghidra_piece(uint32_t, installer_duart_shadow, 8),0x800), uVar6 != 0)) {
         installer_fatal_error(s_SCI_isr_signaling_SIGINTR_installer__00103e42);
       }
       if (installer_sci.xon_xoff != 0) {
@@ -55285,7 +55287,7 @@ __exception void installer_sci_interrupt(void)
         qsm.sccr1 = uVar1 | 0x80;
       }
     }
-    else if (bVar6 == 0x11) {
+    else if (bVar5 == 0x11) {
       if ((installer_sci.xon_xoff != 0) &&
          (installer_sci.flow = installer_sci.flow & ~DUART_FLOW_XOFF_RECEIVED,
          installer_sci.reconfiguring == 0)) {
@@ -55293,7 +55295,7 @@ __exception void installer_sci_interrupt(void)
         qsm.sccr1 = uVar1 | 0x80;
       }
     }
-    else if (bVar6 == 0x13) {
+    else if (bVar5 == 0x13) {
       if ((installer_sci.xon_xoff != 0) &&
          (installer_sci.flow = installer_sci.flow | DUART_FLOW_XOFF_RECEIVED,
          installer_sci.async_allowed == 0)) {
@@ -55303,9 +55305,9 @@ __exception void installer_sci_interrupt(void)
       }
     }
     else if (__ghidra_piece(uint32_t, installer_duart_shadow, 8) != 0) {
-      uVar4 = (uint32_t)installer_sci_ring.write;
+      uVar3 = (uint32_t)installer_sci_ring.write;
       installer_sci_ring.write = installer_sci_ring.write + 1;
-      installer_sci_ring.data[uVar4] = bVar6;
+      installer_sci_ring.data[uVar3] = bVar5;
       if (installer_sci_ring.write == installer_sci_ring.read) {
         installer_sci.receive_errors = installer_sci.receive_errors | 8;
       }
@@ -55314,8 +55316,8 @@ __exception void installer_sci_interrupt(void)
          installer_sci.xon_xoff != 0)) {
         installer_sci_putc_polled(0x13);
       }
-      uVar3 = installer_psos_signal_v(__ghidra_piece(uint32_t, installer_duart_shadow, 8),0x40);
-      if ((char)uVar3 != 0) {
+      uVar6 = installer_psos_signal_v(__ghidra_piece(uint32_t, installer_duart_shadow, 8),0x40);
+      if (uVar6 != 0) {
         installer_fatal_error(s_SCI_isr_signaling_SIG_SIQ_SCI_installer__00103e5c);
       }
     }
@@ -55331,7 +55333,7 @@ __exception void installer_sci_interrupt(void)
     installer_sci.in_transmit_interrupt = 1;
     if ((((installer_sci.puts_pending != 0) && (installer_sci.transmit_count == 0)) &&
         (installer_sci.puts_pending = 0, DAT_0010aef4 != 0)) &&
-       (uVar3 = installer_psos_signal_v(DAT_0010aef4,0x80), (char)uVar3 != 0)) {
+       (uVar6 = installer_psos_signal_v(DAT_0010aef4,0x80), uVar6 != 0)) {
       installer_fatal_error(s_SCI_isr_signaling_SIG_SOQ_SCI_installer__00103e7a);
     }
     if (installer_sci.async_count == 0) {
@@ -55343,23 +55345,23 @@ __exception void installer_sci_interrupt(void)
       else {
         installer_sci_transmitting_set(true);
         if (installer_sci.mark_bit == 0) {
-          uVar5 = (uint16_t)*installer_sci.transmit_next;
+          uVar4 = (uint16_t)*installer_sci.transmit_next;
         }
         else {
-          uVar5 = (int16_t)*installer_sci.transmit_next | 0x80;
+          uVar4 = (int16_t)*installer_sci.transmit_next | 0x80;
         }
-        qsm.scdr = uVar5;
+        qsm.scdr = uVar4;
       }
     }
     else {
       installer_sci_transmitting_set(true);
       if (installer_sci.mark_bit == 0) {
-        bVar6 = *installer_sci.async_next;
+        bVar5 = *installer_sci.async_next;
       }
       else {
-        bVar6 = *installer_sci.async_next | 0x80;
+        bVar5 = *installer_sci.async_next | 0x80;
       }
-      qsm.scdr = (uint16_t)bVar6;
+      qsm.scdr = (uint16_t)bVar5;
     }
   }
   do {
@@ -55621,9 +55623,10 @@ __asm__(
 __regcall char installer_sci_unlock(char write /* d0 */)
 
 {
-  duartb_applied_settings dVar1;
-  uint32_t uVar2;
+  uint32_t uVar1;
+  duartb_applied_settings dVar2;
   uint32_t uVar3;
+  uint8_t uVar4;
   duartb_applied_settings exchange;
   uint32_t unaff_D7 = ({ register int32_t __entry __asm__("d7"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   duart_shadow_registers *message;
@@ -55638,29 +55641,29 @@ __regcall char installer_sci_unlock(char write /* d0 */)
     message = &installer_duart_shadow;
     exchange = installer_duartb_applied;
   }
-  uVar2 = installer_psos_my_pid();
-  __ghidra_piece(uint8_t, uVar3, 0) = message->mr2b;
-  __ghidra_piece(uint8_t, uVar3, 1) = message->csrb;
-  __ghidra_piece(uint8_t, uVar3, 2) = message->opcr;
-  __ghidra_piece(uint8_t, uVar3, 3) = message->output_reset;
-  if (uVar2 == uVar3) {
+  uVar3 = installer_psos_my_pid();
+  __ghidra_piece(uint8_t, uVar1, 0) = message->mr2b;
+  __ghidra_piece(uint8_t, uVar1, 1) = message->csrb;
+  __ghidra_piece(uint8_t, uVar1, 2) = message->opcr;
+  __ghidra_piece(uint8_t, uVar1, 3) = message->output_reset;
+  if (uVar3 == uVar1) {
     if (*(int32_t *)&message->field_0c == 0) {
       message->mr2b = 0;
       message->csrb = 0;
       message->opcr = 0;
       message->output_reset = 0;
       local_66 = 0;
-      dVar1.baud = message->imr;
-      dVar1.parity = message->ctur;
-      dVar1.eight_bits = message->ctlr;
-      dVar1.two_stop_bits = message->mr1b;
-      if (__ghidra_aggregate_bits(exchange) != __ghidra_aggregate_bits(dVar1)) {
+      dVar2.baud = message->imr;
+      dVar2.parity = message->ctur;
+      dVar2.eight_bits = message->ctlr;
+      dVar2.two_stop_bits = message->mr1b;
+      if (__ghidra_aggregate_bits(exchange) != __ghidra_aggregate_bits(dVar2)) {
         installer_fatal_error(s_SCI_semaphore_has_been_corrupted_installer__00103e98);
       }
-      uVar3 = installer_psos_send_x((uint32_t)__ghidra_aggregate_bits(exchange),message);
-      if ((uVar3 & 0xff) != 0) {
+      uVar4 = installer_psos_send_x((uint32_t)__ghidra_aggregate_bits(exchange),message);
+      if (uVar4 != 0) {
         installer_sprintf(acStack_64,s_Unable_to_release_SCI_token___X_installer__00103eba,
-                          uVar3 & 0xff);
+                          (uint32_t)uVar4);
         installer_fatal_error(acStack_64);
       }
     }
@@ -55769,6 +55772,7 @@ __regcall char installer_sci_lock(char write /* d0 */)
 {
   uint32_t uVar1;
   uint32_t uVar2;
+  uint8_t uVar3;
   duartb_applied_settings exchange;
   uint32_t unaff_D7 = ({ register int32_t __entry __asm__("d7"); __asm__("" : "=r"(__entry)); (uint32_t)__entry; });
   duart_shadow_registers *buffer;
@@ -55783,26 +55787,26 @@ __regcall char installer_sci_lock(char write /* d0 */)
     buffer = &installer_duart_shadow;
     exchange = installer_duartb_applied;
   }
-  uVar1 = installer_psos_my_pid();
-  __ghidra_piece(uint8_t, uVar2, 0) = buffer->mr2b;
-  __ghidra_piece(uint8_t, uVar2, 1) = buffer->csrb;
-  __ghidra_piece(uint8_t, uVar2, 2) = buffer->opcr;
-  __ghidra_piece(uint8_t, uVar2, 3) = buffer->output_reset;
-  if (uVar1 == uVar2) {
+  uVar2 = installer_psos_my_pid();
+  __ghidra_piece(uint8_t, uVar1, 0) = buffer->mr2b;
+  __ghidra_piece(uint8_t, uVar1, 1) = buffer->csrb;
+  __ghidra_piece(uint8_t, uVar1, 2) = buffer->opcr;
+  __ghidra_piece(uint8_t, uVar1, 3) = buffer->output_reset;
+  if (uVar2 == uVar1) {
     local_66 = 0x80;
     *(int32_t *)&buffer->field_0c = *(int32_t *)&buffer->field_0c + 1;
   }
   else {
-    uVar2 = installer_psos_request_x((uint32_t)__ghidra_aggregate_bits(exchange),buffer,0,0);
-    if ((uVar2 & 0xff) != 0) {
-      installer_sprintf(acStack_64,s_Unable_to_acquire_SCI_token___X_installer__00103ef6,
-                        uVar2 & 0xff);
+    uVar3 = installer_psos_request_x((uint32_t)__ghidra_aggregate_bits(exchange),buffer,0,0);
+    if (uVar3 != 0) {
+      installer_sprintf(acStack_64,s_Unable_to_acquire_SCI_token___X_installer__00103ef6,(uint32_t)uVar3
+                       );
       installer_fatal_error(acStack_64);
     }
-    buffer->mr2b = (char)(uVar1 >> 0x18);
-    buffer->csrb = (char)(uVar1 >> 0x10);
-    buffer->opcr = (char)(uVar1 >> 8);
-    buffer->output_reset = (char)uVar1;
+    buffer->mr2b = (char)(uVar2 >> 0x18);
+    buffer->csrb = (char)(uVar2 >> 0x10);
+    buffer->opcr = (char)(uVar2 >> 8);
+    buffer->output_reset = (char)uVar2;
     *(uint32_t *)&buffer->field_0c = 0;
     local_66 = 0;
   }

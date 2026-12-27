@@ -20,12 +20,12 @@ members = [
 resolver = "3"
 
 # The Oncore and UBX codecs and the units and codec terms in their
-# interfaces, from gps-wire by one tag: at two, their types would not
-# mix.
+# interfaces: gps-wire's, all from crates.io.  One of them taken from
+# git would be a different crate, whose types would not mix.
 [workspace.dependencies]
-gps-types = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
-motorola-oncore = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
-ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
+gps-types = "0.2.2"
+motorola-oncore = "0.2.2"
+ublox-ubx = "0.2.2"
 
 [workspace.package]
 version = "1.11.6"

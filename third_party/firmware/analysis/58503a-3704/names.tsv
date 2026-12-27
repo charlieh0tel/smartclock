@@ -1189,7 +1189,7 @@ installer::0x1029a0	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x101af6	label	command_log	structures.md	the GPS Receiver Command Log, the last 20 GPS commands sent (from the Z3805A 3543B, by image_diff: moved +0x300 by 4 references at its start)	gps_command_log
 0x101ca2	label	command_log_snapshot	structures.md	command_log as status_snapshot_update copied it with the snapshot at 0x10168e, which gps_print_1pps prints (from the Z3805A 3543B, by image_diff: moved +0x300 by 2 references at its start)	gps_command_log
 0x4d4c6	function	gps_print_commands	structures.md	the pr_gps_cmds word's: prints command_log, emptying it (from the Z3805A 3543B, by image_diff: relocated)	void gps_print_commands(void)
-0x50182	function	channel_position_satellite	context	a channel's satellite if it is valid and used for position, else 0 (from the Z3805A 3543B, by image_diff: changed, similar at 0.926)
+0x50182	function	channel_position_satellite	context	a channel's satellite if it is valid and used for position, else 0 (from the Z3805A 3543B, by image_diff: changed, similar at 0.926)	uint8_t channel_position_satellite(uint8_t channel)
 0x501ce	function	satellite_used_for_position	context	1 if a channel uses the satellite for position (from the Z3805A 3543B, by image_diff: changed, similar at 0.914)	bool satellite_used_for_position(uint8_t satellite)
 0x501fc	function	channels_reset	context	sets every channel's mode to code search (from the Z3805A 3543B, by image_diff: changed, similar at 0.842)
 0x5026c	function	visible_satellites	context	the set and count of visible GPS satellites, from gps.visibility (from the Z3805A 3543B, by image_diff: relocated)	bool visible_satellites(uint8_t *count, uint32_t *set)

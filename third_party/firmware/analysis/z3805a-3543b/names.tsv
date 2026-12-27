@@ -1275,7 +1275,7 @@ installer::0x102990	function	installer_kernel_return_from_interrupt	psos.md	the 
 0x1017f6	label	command_log	structures.md	the GPS Receiver Command Log, the last 20 GPS commands sent	gps_command_log
 0x1019a2	label	command_log_snapshot	structures.md	command_log as status_snapshot_update copied it with the snapshot at 0x10168e, which gps_print_1pps prints	gps_command_log
 0x4c9d4	function	gps_print_commands	structures.md	the pr_gps_cmds word's: prints command_log, emptying it	void gps_print_commands(void)
-0x4f118	function	channel_position_satellite	context	a channel's satellite if it is valid and used for position, else 0
+0x4f118	function	channel_position_satellite	context	a channel's satellite if it is valid and used for position, else 0	uint8_t channel_position_satellite(uint8_t channel)
 0x4f162	function	satellite_used_for_position	context	1 if a channel uses the satellite for position	bool satellite_used_for_position(uint8_t satellite)
 0x4f18c	function	channels_reset	context	sets every channel's mode to code search
 0x4f1f8	function	visible_satellites	context	the set and count of visible GPS satellites, from gps.visibility	bool visible_satellites(uint8_t *count, uint32_t *set)

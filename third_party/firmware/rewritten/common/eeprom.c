@@ -37,7 +37,7 @@ void eeprom_init(void) {
 
 /* Takes the EEPROM's recursive lock; 0 when held, 1 while a write runs at
  * a raised interrupt mask, or request_x's error. */
-char eeprom_lock(void) {
+uint8_t eeprom_lock(void) {
   /* The ticks request_x waits for the token. */
   static const uint32_t EEPX_REQUEST_WAIT = 0x2800u;
   /* Only to read the status register: moved back at once (eeprom_lock+0x1a). */
@@ -68,7 +68,7 @@ char eeprom_lock(void) {
     sprintf(message, "Unable to acquire eepx token: %X", error);
     fatal_error(message);
   }
-  return (char)error;
+  return error;
 }
 
 /* Releases a level of the EEPROM's lock, sending eepx its message back at

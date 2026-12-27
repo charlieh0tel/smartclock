@@ -10567,7 +10567,7 @@ bool lifetime_record_write(void);
 void lifetime_efc_save(void);
 void lifetime_event_run(void);
 void lifetime_update(int32_t date);
-uint32_t save_calibration_block(void);
+bool save_calibration_block(void);
 bool calibration_block_read(void);
 uint8_t calibration_block_save_reported(int32_t index,int32_t source);
 bool save_parameter_record(void);

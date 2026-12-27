@@ -485,8 +485,9 @@ checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
 name = "gps-types"
-version = "0.2.0"
-source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3372cc4e1167ad36ce9519c7c390e93ff40e59230e907b0de2fc8a73e400a718"
 dependencies = [
  "thiserror",
 ]
@@ -815,8 +816,9 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
 name = "motorola-oncore"
-version = "0.2.0"
-source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f45c284d417aa94b4506731b7462537fecd0f415f34bfce85ab9bd68b37f77c4"
 dependencies = [
  "gps-types",
  "thiserror",
@@ -1591,8 +1593,9 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "ublox-ubx"
-version = "0.2.0"
-source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "669355ce88461dbfce6719c0c9a1db1913890627778f3534b8ce0bd6fb784eff"
 dependencies = [
  "gps-types",
  "thiserror",

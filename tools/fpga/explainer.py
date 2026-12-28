@@ -374,7 +374,7 @@ output with its source.</p>
     sections.append(f"""<section id="method">
 <h2>How it was done</h2>
 <p>The designs the bitstreams were built from are lost.  Each bitstream is decoded with
-<a href="https://github.com/charlieh0tel/xc3000-decode">xc3000-decode</a>, at commit
+<a href="https://github.com/charlieh0tel/xc3000-tools">xc3000-decode</a>, at commit
 <code>{f['commit'][:7]}</code>, whose reading of every bit was derived from Xilinx's own XACT
 software and is held to designs XACT routed and built.  The designs were first read with
 <a href="https://github.com/Arisotura/xc3000">Arisotura's XC3000 viewer</a>, which is based on

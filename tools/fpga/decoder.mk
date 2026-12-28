@@ -1,12 +1,13 @@
-# The decoder the FPGA tools read bitstreams with, xc3000-decode, pinned
-# by commit (docs/firmware/fpga-toolchain.md, "The decoder").  The top
+# The decoder the FPGA tools read bitstreams with, xc3000-tools'
+# xc3000-decode, pinned by commit
+# (docs/firmware/fpga-toolchain.md, "The decoder").  The top
 # Makefile, tools/fpga/Makefile and tools/fpga/page.py read the pin here,
 # so it is in one place.  DECODER_REPO may name another source of the
 # same commit, a local clone's file:// URL.
-DECODER_REPO   ?= https://github.com/charlieh0tel/xc3000-decode
-DECODER_COMMIT ?= e8abaffd55306895be3a41e532318f8cf6210d4d
+DECODER_REPO   ?= https://github.com/charlieh0tel/xc3000-tools
+DECODER_COMMIT ?= 233057b108cf08e332818389d466aa945c5eb232
 CARGO          ?= cargo
-DECODER_ROOT   := target/fpga/xc3000-decode
+DECODER_ROOT   := target/fpga/xc3000-tools
 DECODER        := $(DECODER_ROOT)/bin/xc3000-decode
 # What depends on the decoder depends on this, so that a new pin builds
 # it and decodes again.

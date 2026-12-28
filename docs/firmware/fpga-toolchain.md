@@ -22,12 +22,12 @@ below) prints a bitstream's whole design as JSON, and
 
 ## The decoder
 
-The decoder is xc3000-decode
-(<https://github.com/charlieh0tel/xc3000-decode>), this project's
-author's, a Rust program under the GPL.  It knows the XC3042 and
+The decoder is xc3000-decode, of xc3000-tools
+(<https://github.com/charlieh0tel/xc3000-tools>), this project's
+author's, Rust programs under the GPL.  It knows the XC3042 and
 XC3042A.  Each bit's meaning in it was derived from what XACT 6.0.1,
 Xilinx's own software, writes, with nothing taken from another decoder;
-its [design document](https://github.com/charlieh0tel/xc3000-decode/blob/main/DESIGN.md)
+its [design document](https://github.com/charlieh0tel/xc3000-tools/blob/main/DESIGN.md)
 says how, and where a decoder of this family goes wrong.
 Its tests hold it to the designs XACT routed and built, test designs
 made for the purpose, with no XACT needed.  It accounts for every bit:
@@ -38,7 +38,7 @@ to the same bits but for a few functions it writes another way (its
 
 `tools/fpga/decoder.mk` pins it by commit, `DECODER_COMMIT`, a full
 hash; make has cargo fetch that commit and build it into
-`target/fpga/xc3000-decode`, and records it in a stamp every decode
+`target/fpga/xc3000-tools`, and records it in a stamp every decode
 depends on, so that a new pin builds and decodes again.  The program
 says which commit it was built from, marked `-dirty` if with a local
 change, and so do the JSON, the Verilog's header and the emulator's
@@ -50,7 +50,7 @@ existing `target/` is a fresh run of whatever changed.
 
 `DECODER_REPO` names another source, to try a change to the decoder
 before it is published: `make -f tools/fpga/Makefile check
-DECODER_REPO=file:///path/to/xc3000-decode DECODER_COMMIT=HASH`, the
+DECODER_REPO=file:///path/to/xc3000-tools DECODER_COMMIT=HASH`, the
 change committed there.
 
 A new pin is reviewed by what it changes: `check` diffs the designs'
@@ -90,7 +90,7 @@ A long run is a `READ_` line in `tools/fpga/Makefile` and its
 `tools/fpga/ref/<image>.<run>.readings`.  By hand, the chain's first
 two steps are:
 
-    target/fpga/xc3000-decode/bin/xc3000-decode third_party/firmware/images/fpga/z3805a.bit > target/fpga/z3805a.json
+    target/fpga/xc3000-tools/bin/xc3000-decode third_party/firmware/images/fpga/z3805a.bit > target/fpga/z3805a.json
     python3 tools/fpga/netlist.py target/fpga/z3805a.json --module z3805a_fpga > target/fpga/z3805a.v
 
 | Tool | Reads | Writes | Checked by |
@@ -328,7 +328,7 @@ known level"): every logic block the design does not use is
 configured as F = 0 and G = 0, the tie-down's sources, and many of each
 design's programmed switch-matrix connections reach no pin the design
 uses, where an XACT design built without `-t` has none
-(xc3000-decode's `tests/designs`), and one built with it, `tied/ff`
+(xc3000-tools' `tests/designs`), and one built with it, `tied/ff`
 there, gives the same picture.  So a net's routing is often far larger than
 its loads need, and an output that drives only tie-down interconnect,
 such as DL.Y, comes out unloaded.

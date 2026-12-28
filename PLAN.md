@@ -1907,7 +1907,7 @@ indicators' (docs/emulator.md, "Tracing").
 ### The FPGA designs as netlists
 
 `tools/fpga/` decodes the XC3042 bitstreams with xc3000-decode
-(<https://github.com/charlieh0tel/xc3000-decode>), our own decoder,
+(<https://github.com/charlieh0tel/xc3000-tools>), our own decoder,
 pinned by commit and built by cargo into `target/`
 (`tools/fpga/decoder.mk`), and writes structural Verilog over our own
 models of the data sheet (`docs/firmware/fpga-toolchain.md`, "The

@@ -75,9 +75,9 @@ repository root:
 
 It needs cargo, git and network access to github.com and crates.io (to
 build the decoder), Python 3, Icarus Verilog 12, Yosys
-0.52 (`check`'s structure diff, "Simulation", below, which fails if
-either is missing or fails) and `pdftotext`, from poppler-utils
-(`check`'s pad tables, "The pad tables", below).  The Makefile's images
+0.52 (`check`'s structure diff, "Simulation", below, and its rebuild of
+each bitstream, which fail if it is missing or fails) and `pdftotext`,
+from poppler-utils (`check`'s pad tables, "The pad tables", below).  The Makefile's images
 are its testbenches: a receiver is added with its bitstream at
 `third_party/firmware/images/fpga/<image>.bit`, a testbench
 `tools/fpga/<image>_tb.v` (the nearest one copied; it carries the
@@ -97,8 +97,9 @@ two steps are:
 | Tool | Reads | Writes | Checked by |
 | ---- | ----- | ------ | ---------- |
 | xc3000-decode | a bitstream | the design as JSON | its own tests; `check`, that it is the pinned commit's |
-| `xc3000-tools verilog` | that JSON | structural Verilog over `xc3000.v` | its own tests; `make -f tools/fpga/Makefile check` |
+| `xc3000-tools verilog` | that JSON | structural Verilog over `xc3000.v`, and with `--routing` the routing file | its own tests; `make -f tools/fpga/Makefile check` |
 | `lcanet.py` | that JSON and its bitstream | the netlist the emulator's LCA model runs, `xc3000.v`'s options a line a block (`../emulator/fpga-codegen.md`) | `check-lca`, part of `check`, against `crates/smartclock-emu/src/board/fpga/<image>.netlist` |
+| `xc3000-tools build` | a design's Verilog and routing file | its bitstream | `check-rebuild`, part of `check`, against each bitstream here |
 | `xc3000-tools models` | | `target/fpga/xc3000.v`, models of the logic block, I/O block, clock buffer, 3-state buffer, and pull-up | the testbenches |
 | `<image>_tb.v`, run under `vvp` | the netlist | the readings, and with `+vcd=FILE` a VCD of the bench, its pins and internal nets | `check` (the read port, `tools/fpga/ref/<image>.readout`), `check-readings` (the long runs) |
 | Icarus Verilog `-Wall`, Yosys `check` | the netlist and its testbench | warnings, and the combinational loops by the nets they pass through | `check` (`tools/fpga/ref/<image>.structure`) |
@@ -137,6 +138,39 @@ its SVG uses the page's theme tokens with literal fallbacks, so it
 renders both embedded and standalone.  `netstats.py` counts a block as
 used when a routed net touches it, the configured tie-down blocks
 (unloaded outputs) included.
+
+### From a bitstream to Verilog and back
+
+A design is two files: its Verilog, what the blocks do and how they are
+joined, and its routing file, the connections that join them.  Both are
+made from a bitstream together, and make the bitstream again:
+
+    make -f tools/fpga/Makefile target/fpga/z3805a.v   # and target/fpga/z3805a.routing.json
+    make -f tools/fpga/Makefile build VERILOG=target/fpga/z3805a.v \
+        ROUTING=target/fpga/z3805a.routing.json BITSTREAM=work/z3805a.bit
+
+`check-rebuild`, part of `check`, does so for every bitstream in
+`third_party/firmware/images/fpga/` and fails unless each comes back
+byte for byte.  `check-rebuild-<image>` is one image's.
+
+To change what a block does, edit a copy of the Verilog, a function's
+table (`F_TABLE`, `G_TABLE`) or an option, and `build` the copy with the
+same routing file.  `build` decodes what it built and refuses a
+connection that the Verilog and the routing file do not agree on.
+
+To change a connection, edit the copy, then have XACT's APR route it:
+
+    export XACT_TREE=/path/to/XACT
+    target/fpga/xc3000-tools/bin/xc3000-tools reroute new.v \
+        target/fpga/z3805a.routing.json new.routing.json new.bit
+
+It writes the bitstream and a routing file for the changed design, from
+which `build` then needs no XACT.  `reroute` needs an XACT 6.0.1 tree and
+DOSBox-X, and places no block.  xc3000-tools'
+[README](https://github.com/charlieh0tel/xc3000-tools#building-from-verilog)
+and [design document](https://github.com/charlieh0tel/xc3000-tools/blob/main/DESIGN.md)
+have the Verilog it reads, the routing file's keys, and what a reroute
+does not do.
 
 ### The pad tables
 
@@ -200,6 +234,7 @@ From the repository root:
     make -j16 -f tools/fpga/Makefile check-readings      # the long runs
     make -j16 -f tools/fpga/Makefile check-differential  # the emulator's differential fixtures
     make -f tools/fpga/Makefile check-lca                # the emulator's LCA netlists
+    make -f tools/fpga/Makefile check-rebuild            # each bitstream again from its Verilog and routing
     cargo test -p smartclock-cli --test fpga_bitstreams   # the bitstreams' offsets, hashes, differences
 
 `make -f tools/fpga/Makefile <image>` and `check` run each testbench's
@@ -211,9 +246,10 @@ and Yosys diagnostics (`.structure`), the decoder's pad tables
 Z3805A's (`58503a-z3801a.tilediff`), the 58503B's blocks the trace
 pairs with the Z3805A's and the 58503A's, and the Z3817A's with the
 Z3805A's, as functions (`check-blocks`, `tools/fpga/*.match`), the
-netlists the emulator's LCA model runs (`check-lca`), that the
-explainer page renders from the references and figures
-(`check-explainer`), and that the detail page renders from the
+netlists the emulator's LCA model runs (`check-lca`), that each
+bitstream comes back from its Verilog and routing file byte for byte
+(`check-rebuild`), that the explainer page renders from the references
+and figures (`check-explainer`), and that the detail page renders from the
 decodes, every pin in use with a role, every output an element's,
 every section cited a heading of its document and neither drawing
 colliding with itself, with its own test that each such error is

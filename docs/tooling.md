@@ -71,7 +71,7 @@ receiver.
 
 | Tool | What it is |
 | ---- | ---------- |
-| `tools/fpga/` | decodes the bitstreams, simulates and traces the designs, and compares them ([`firmware/fpga-toolchain.md`](firmware/fpga-toolchain.md)) |
+| `tools/fpga/` | decodes the bitstreams, simulates and traces the designs, compares them, and builds a bitstream from Verilog ([`firmware/fpga-toolchain.md`](firmware/fpga-toolchain.md)) |
 | `make fpga` | the FPGA explainer, [`fpga.html`](https://charlieh0tel.github.io/smartclock/fpga.html) ([`firmware/fpga-toolchain.md`](firmware/fpga-toolchain.md#reproducing-the-figures)) |
 
 ## The board and the pages

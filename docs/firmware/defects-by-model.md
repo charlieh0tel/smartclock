@@ -375,6 +375,24 @@ fault.
 *Show:* a board file whose DUART has `x1_hz = 2600000`.  *Seen* in both,
 the loopback's failure in the Z3817A; the power-on routines *read.*
 
+### 58503B 1.01.04, Z3805A 1.01.03, and Z3817A 3752
+
+*A self-test in `USER` EFC mode leaves the loop steering nothing.*  With
+`:DIAG:ROSC:EFC:MODE USER`, which no HP manual describes, the loop is
+held and the EFC is what `:DIAG:ROSC:EFC:DATA` gives.  A self-test
+restarts the loop, and `pll_init` (58503B `0x4c6de`, Z3805A `0x47e54`,
+Z3817A `0x4c9a0`) clears the hold but not the mode, so
+`efc_write_dithered` (`0x32cd0`, `0x247bc`, `0x33850`) goes on writing the
+command's value while the loop steers its own.  If the value is far from
+what the oscillator needs, the receiver stays in power-up.  If it is
+near, `:SYNC:STAT?` gives `LOCK` and the GPS Lock lamp is lit while the
+1 PPS drifts.  The 58503A 3704 and Z3815A 4010 keep the mode too, but
+write the loop's value in any mode.
+*Show:* `USER` once locked, a value for `:DIAG:ROSC:EFC:DATA`, then
+`*TST?` or `:DIAG:TEST? ALL`.  *Seen* in the 58503B; the others *read.*
+
+*Clears it:* `:DIAG:ROSC:EFC:MODE NORM`.  *Seen* in the 58503B.
+
 ### Z3805A 1.01.03
 
 One cause, two effects.  A descriptor's request code of `0x80` or more is

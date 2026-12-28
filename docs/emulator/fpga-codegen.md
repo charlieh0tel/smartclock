@@ -167,7 +167,7 @@ checked in, as the differential fixture is: `lcanet.py` writes it, and
 stays generated, in `target/`" (PLAN.md) for the emulator's copy only.
 
 It is checked in as **data, not generated Rust**: a line a block, the
-options and selections `tools/fpga/xc3000.v` takes, each net by the pin
+options and selections xc3000-tools' `xc3000.v` takes, each net by the pin
 that drives it, and the SHA-256 of the `.bit` it came from.  One
 evaluator, reviewed once, runs every image; each image's netlist is a
 diffable text of a line a block rather than a module of generated code to compile, review and keep free

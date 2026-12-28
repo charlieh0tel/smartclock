@@ -2,9 +2,9 @@
 //! it, executed, rather than a hand-written model of what the design does
 //! (docs/emulator/fpga-codegen.md).  It runs the netlist
 //! `tools/fpga/lcanet.py` writes from the bitstream's decode, the same
-//! decode `tools/fpga/netlist.py` writes as the Verilog Icarus runs, and
+//! decode xc3000-tools writes as the Verilog Icarus runs, and
 //! gives its blocks the behavior of that Verilog's models
-//! (`tools/fpga/xc3000.v`), event by event, so that the two agree to the
+//! (xc3000-tools' `xc3000.v`), event by event, so that the two agree to the
 //! picosecond:
 //!
 //! - every logic block's and I/O block's output, and an I/O block's pad

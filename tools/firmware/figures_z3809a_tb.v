@@ -1,5 +1,5 @@
 // The Z3809A prototype's FPGA netlist, z3809a_fpga, which
-// tools/fpga/netlist.py writes from the bitstream in its image, run for
+// xc3000-tools writes from the bitstream in its image, run for
 // tools/firmware/figures_z3809a.py, which reads what it prints and
 // checks docs/firmware/z3809a.md's simulated figures with it.
 //
@@ -13,7 +13,7 @@
 //
 // One net is forced, and only at the start.  JH.G does not read JH's A
 // input, but the model indexes every look-up table with A
-// (tools/fpga/xc3000.v), and JH.A is KK.X, which JH.Y reaches through
+// (xc3000.v), and JH.A is KK.X, which JH.Y reaches through
 // JI and KJ: a loop in the model, not in the logic, which Yosys's `check`
 // reports.  At time zero every net in it is x, the index stays x, and
 // the divider never leaves x.  JH.Y is held Low for its first FORCE_TIME,

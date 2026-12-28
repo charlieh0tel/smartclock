@@ -1,5 +1,5 @@
 // A smoke test of the Z3817A's FPGA netlist, z3817a_fpga, which
-// netlist.py writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
+// xc3000-tools writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
 // "The tools"); docs/firmware/z3817a-trace.md reads what it prints.
 // Modeled on tools/fpga/z3805a_tb.v.
 //

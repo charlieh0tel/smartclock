@@ -3,7 +3,7 @@
 // (crates/smartclock-emu/src/board/fpga/z3805a.rs and lca.rs).  The file,
 // the bus and what it prints are stimulus.vh's:
 //
-//     iverilog -g2005 -I tools/fpga -o target/fpga/z3805a_stimulus tools/fpga/xc3000.v \
+//     iverilog -g2005 -I tools/fpga -o target/fpga/z3805a_stimulus target/fpga/xc3000.v \
 //         tools/fpga/probe.v target/fpga/z3805a.v tools/fpga/z3805a_stimulus.v
 //     vvp -n target/fpga/z3805a_stimulus +stimulus=FILE
 //

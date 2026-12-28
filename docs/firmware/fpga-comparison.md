@@ -15,10 +15,10 @@ are lost.  Each bitstream is decoded with xc3000-decode
 (<https://github.com/charlieh0tel/xc3000-tools>), whose reading of
 every bit was derived from Xilinx's own XACT software and is held to the
 designs XACT built (`fpga-toolchain.md`, "The decoder"), and the decode
-is turned into structural Verilog over the project's own models of the
-data sheet's blocks, which model function, not timing.  Nothing here has
-been checked on a board, and every pin's role is read from the logic,
-not traced on one.
+is turned into structural Verilog over models of the data sheet's
+blocks, which model function, not timing.  Nothing here has been checked
+on a board, and every pin's role is read from the logic, not traced on
+one.
 
 The designs were first read with Arisotura's XC3000 viewer
 (<https://github.com/Arisotura/xc3000>), which is based on Ken

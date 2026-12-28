@@ -6,7 +6,7 @@
 // (z3815a-trace.md, "Register port"):
 //
 //     iverilog -g2005 -I tools/fpga -o target/fpga/z3815a_stimulus \
-//         tools/fpga/xc3000.v tools/fpga/probe.v target/fpga/z3815a.v \
+//         target/fpga/xc3000.v tools/fpga/probe.v target/fpga/z3815a.v \
 //         tools/fpga/z3815a_stimulus.v
 //     vvp -n target/fpga/z3815a_stimulus +stimulus=FILE
 //

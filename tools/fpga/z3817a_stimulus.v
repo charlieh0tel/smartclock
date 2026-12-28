@@ -2,7 +2,7 @@
 // for tools/fpga/differential.py to compare with the emulator's model
 // (crates/smartclock-emu/src/board/fpga/z3817a.rs):
 //
-//     iverilog -g2005 -o target/fpga/z3817a_stimulus tools/fpga/xc3000.v \
+//     iverilog -g2005 -o target/fpga/z3817a_stimulus target/fpga/xc3000.v \
 //         tools/fpga/probe.v target/fpga/z3817a.v tools/fpga/z3817a_stimulus.v
 //     vvp -n target/fpga/z3817a_stimulus +stimulus=FILE
 //

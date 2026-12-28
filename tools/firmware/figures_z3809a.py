@@ -6,7 +6,8 @@ reading of the Z3809A prototype's image and EEPROM, the production
 images and the FPGA bitstreams held, and the SHA-256s third_party/NOTICE
 gives them.
 
-    uv run -q tools/firmware/figures_z3809a.py --decoder XC3000_DECODE --cli SMARTCLOCK_CLI
+    uv run -q tools/firmware/figures_z3809a.py --decoder XC3000_DECODE \\
+        --tools XC3000_TOOLS --cli SMARTCLOCK_CLI
 
 Each figure is computed here, put into the sentence that quotes it, and
 the sentence must be in the document exactly once, its whitespace
@@ -14,15 +15,16 @@ folded; the table of the pins the Z3809A's and the 58503A's FPGA designs
 configure differently and the table of the time-stamp paths, each
 between its marker comments, are generated and must match.  It also
 holds the code the document reads to the bytes it cites, and the FPGA
-logic it reads to the netlist tools/fpga/netlist.py writes from the
+logic it reads to the netlist XC3000_TOOLS writes from the
 decode, whose counts are tools/fpga/netstats.py's; and it runs that
 netlist in Icarus Verilog under tools/firmware/figures_z3809a_tb.v for
 the figures the document marks simulated.  XC3000_DECODE
-is the FPGA decoder at its pinned commit (tools/fpga/decoder.mk);
+is the FPGA decoder and XC3000_TOOLS the xc3000-tools installed with it,
+at their pinned commit (tools/fpga/decoder.mk);
 SMARTCLOCK_CLI is the built smartclock-cli, whose dump-pforth and dump-scpi read the
 images; tools/firmware/image_diff.py, which needs m68k-linux-gnu
 binutils, matches the Z3801A 3543 to this image.  `make
-check-z3809a-figures` builds both.
+check-z3809a-figures` builds all three.
 Exits nonzero on any difference.
 """
 
@@ -84,15 +86,13 @@ DESIGNS = {
 }
 NUMBERS = {6: 'six', 9: 'nine', 10: 'ten', 12: 'twelve'}
 
-# The decode, the netlist and its simulation: the tools, the model, the
+# The decode, the netlist and its simulation: the counts' tool, the
 # testbench and the module name it instantiates.
-NETLIST = ROOT / 'tools/fpga/netlist.py'
 NETSTATS = ROOT / 'tools/fpga/netstats.py'
-MODEL = ROOT / 'tools/fpga/xc3000.v'
 TESTBENCH = ROOT / 'tools/firmware/figures_z3809a_tb.v'
 MODULE = 'z3809a_fpga'
 # The logic blocks the document reads: each one's equations as
-# netlist.py's comment gives them, its whitespace folded, and the nets on
+# the netlist's comment gives them, its whitespace folded, and the nets on
 # the inputs the document names and the settings it relies on.  FL.X is register 2's write strobe (the
 # select's strobe, EK.X, with ADDR1, PAD33, High and ADDR0 and ADDR2,
 # PAD32 and PAD35, Low); PAD29, PAD34, PAD36, PAD38 and PAD40 are DATA
@@ -431,7 +431,7 @@ def differing(first, second):
     return sum(a != b for a, b in zip(first, second))
 
 
-def check_fpga(image, document, decoder):
+def check_fpga(image, document, decoder, tools):
     starts = [match.start() for match in re.finditer(re.escape(FPGA_HEADER), image)]
     if len(starts) != 2:
         fault(f'{len(starts)} XC3000 headers, not a bitstream and its readback mask')
@@ -463,7 +463,7 @@ def check_fpga(image, document, decoder):
         if None in decodes:
             return
         ours, theirs = map(iob_blocks, decodes)
-        check_netlist(document, decodes[0])
+        check_netlist(document, decodes[0], tools)
     differ = sorted((pin for pin in theirs if ours.get(pin) != theirs[pin]), key=lambda pin: int(pin[1:]))
     document.need(f'of the {len(theirs)} bonded pins of its PC84 package, {len(theirs) - len(differ)} '
                   'are configured as in the 58503A\'s design.  The '
@@ -549,10 +549,10 @@ def one_period(rises, pin):
     return periods.pop()
 
 
-def check_simulation(document, verilog_file):
+def check_simulation(document, models_file, verilog_file):
     with tempfile.TemporaryDirectory() as folder:
         bench = pathlib.Path(folder) / 'bench'
-        if run(['iverilog', '-g2005', '-Wall', '-o', bench, MODEL, verilog_file, TESTBENCH],
+        if run(['iverilog', '-g2005', '-Wall', '-o', bench, models_file, verilog_file, TESTBENCH],
                'iverilog') is None:
             return
         output = run(['vvp', '-n', bench], 'the simulation')
@@ -591,11 +591,12 @@ def check_simulation(document, verilog_file):
                   'has counted')
 
 
-def check_netlist(document, decode_file):
+def check_netlist(document, decode_file, tools):
     """The decode's counts, the logic the document reads, and its simulation."""
     stats = run(['python3', '-I', NETSTATS, decode_file], 'netstats.py')
-    verilog = run(['python3', '-I', NETLIST, decode_file, '--module', MODULE], 'netlist.py')
-    if stats is None or verilog is None:
+    verilog = run([tools, 'verilog', decode_file, '--module', MODULE], 'xc3000-tools verilog')
+    models = run([tools, 'models'], 'xc3000-tools models')
+    if None in (stats, verilog, models):
         return
     counts = dict(line.split(' ', 1) for line in stats.splitlines())
     document.need(f'the design uses {counts["clb_used"]} of the XC3042\'s {counts["clb_total"]} logic '
@@ -603,7 +604,9 @@ def check_netlist(document, decode_file):
     check_logic(verilog)
     verilog_file = decode_file.with_suffix('.v')
     verilog_file.write_text(verilog)
-    check_simulation(document, verilog_file)
+    models_file = decode_file.with_name('xc3000.v')
+    models_file.write_text(models)
+    check_simulation(document, models_file, verilog_file)
 
 
 def check_eeprom(eeprom, document):
@@ -642,6 +645,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--decoder', type=pathlib.Path, required=True,
                         help='the xc3000-decode binary, at the pinned commit')
+    parser.add_argument('--tools', type=pathlib.Path, required=True,
+                        help='the xc3000-tools binary, of the same commit')
     parser.add_argument('--cli', type=pathlib.Path, required=True,
                         help='the smartclock-cli binary, for dump-pforth and dump-scpi')
     arguments = parser.parse_args()
@@ -657,7 +662,7 @@ def main():
     rows = run_image_diff(theirs_text, ours_text)
     check_image_diff(document, rows)
     check_paths_table(document, ours, theirs, rows)
-    check_fpga(image, document, arguments.decoder)
+    check_fpga(image, document, arguments.decoder, arguments.tools)
     check_eeprom(eeprom, document)
     check_notice((IMAGE, EEPROM))
     for text in faults:

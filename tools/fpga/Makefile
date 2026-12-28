@@ -60,10 +60,10 @@ module = $(or $(MODULE_$(1)),$(subst -,_,$(1))_fpga)
 # What every decode and every simulation is made with, so that a change
 # to one makes them again.
 DECODE_TOOLS := $(HERE)/decoder.mk $(DECODER_STAMP)
-MODELS       := $(HERE)/xc3000.v $(HERE)/probe.v
+MODELS       := $(OUT)/xc3000.v $(HERE)/probe.v
 
 .PHONY: all figures check check-decoder check-pins check-tiles check-readings reading-images check-differential \
-  check-blocks check-lca check-netlist check-explainer check-detail explainer detail decodes clean FORCE \
+  check-blocks check-lca check-explainer check-detail explainer detail decodes clean FORCE \
   $(IMAGES)
 .PRECIOUS: $(OUT)/%.json $(OUT)/%.v $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
   $(OUT)/readings/%.readings $(OUT)/runs/%.vcd \
@@ -87,8 +87,14 @@ $(IMAGES): %: $(OUT)/%.vcd
 $(OUT)/%.json: $(BITDIR)/%.bit $(DECODE_TOOLS)
 	$(call decode,$(PACKAGE))
 
-$(OUT)/%.v: $(OUT)/%.json $(HERE)/netlist.py
-	python3 $(HERE)/netlist.py $< --module $(call module,$*) > $@
+$(OUT)/%.v: $(OUT)/%.json
+	$(XC3000_TOOLS) verilog $< --module $(call module,$*) > $@
+
+# The models every netlist instantiates.
+$(OUT)/xc3000.v: $(DECODE_TOOLS)
+	@mkdir -p $(OUT)
+	$(decoder_verify)
+	$(XC3000_TOOLS) models > $@
 
 $(OUT)/%_tb: $(OUT)/%.v $(MODELS) $(HERE)/%_tb.v
 	iverilog -g2005 -Wall -o $@ $(MODELS) $< $(HERE)/$*_tb.v
@@ -179,26 +185,17 @@ $(OUT)/%.structure: $(OUT)/%.v $(MODELS) $(HERE)/%_tb.v
 	  || { echo "$@: the structure check needs Icarus Verilog and Yosys" >&2; exit 1; }
 	@iverilog -g2005 -Wall -o /dev/null $(MODELS) $< $(HERE)/$*_tb.v > $@.iverilog 2>&1 \
 	  || { cat $@.iverilog >&2; rm -f $@.iverilog; exit 1; }
-	@yosys -q -p 'read_verilog $(HERE)/xc3000.v $<; hierarchy -top $(call module,$*); proc; flatten; check' \
+	@yosys -q -p 'read_verilog $(OUT)/xc3000.v $<; hierarchy -top $(call module,$*); proc; flatten; check' \
 	  > $@.yosys 2>&1 || { cat $@.yosys >&2; rm -f $@.iverilog $@.yosys; exit 1; }
 	@{ cat $@.iverilog; grep -v 'limited support for tri-state' $@.yosys \
 	   | sed -n 's/^Warning: //p; s/^ *wire \(\S*\).*/  through \1/p'; } > $@
 	@rm -f $@.iverilog $@.yosys
 
-check: check-decoder $(addprefix check-,$(IMAGES)) check-netlist check-pins check-tiles check-blocks check-lca check-explainer check-detail
+check: check-decoder $(addprefix check-,$(IMAGES)) check-pins check-tiles check-blocks check-lca check-explainer check-detail
 
 # The decoder at the pin, on every check, not only when it is built.
 check-decoder: $(DECODER_STAMP)
 	$(decoder_verify)
-
-# netlist.py on a design whose clock buffers the dedicated pads feed, as
-# no SmartClock design's are (test_netlist.py): one of the decoder's test
-# designs, tests/designs/clocks.bit there.
-$(OUT)/clocks.json: $(HERE)/clocks.bit $(DECODE_TOOLS)
-	$(call decode,$(PACKAGE))
-
-check-netlist: $(OUT)/clocks.json $(HERE)/netlist.py $(HERE)/test_netlist.py
-	@python3 -I $(HERE)/test_netlist.py $<
 
 # The decoder's XC3042 pads against the data sheet (pincheck.py): their
 # pins in each package, which a decode of any design lists.

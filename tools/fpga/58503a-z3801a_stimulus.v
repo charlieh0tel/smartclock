@@ -6,7 +6,7 @@
 // what it prints are stimulus.vh's:
 //
 //     iverilog -g2005 -I tools/fpga -o target/fpga/58503a-z3801a_stimulus \
-//         tools/fpga/xc3000.v tools/fpga/probe.v target/fpga/58503a-z3801a.v \
+//         target/fpga/xc3000.v tools/fpga/probe.v target/fpga/58503a-z3801a.v \
 //         tools/fpga/58503a-z3801a_stimulus.v
 //     vvp -n target/fpga/58503a-z3801a_stimulus +stimulus=FILE
 //

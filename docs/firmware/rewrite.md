@@ -2938,8 +2938,9 @@ message, or if the list of gaps in `gps.md` is not what it gives
 (`tools/firmware/gps_fields.py`; `gps.md`, "The fields").
 `make -f tools/fpga/Makefile check` checks that the FPGA decoder is the
 pinned commit's, each FPGA design's decode, netlist, structure and fast
-simulation against `tools/fpga/ref`, and that the explainer and detail
-pages render (`fpga-toolchain.md`, "Reproducing the figures"); it has
+simulation against `tools/fpga/ref`, that each bitstream comes back from
+its Verilog and routing file, and that the explainer and detail pages
+render (`fpga-toolchain.md`, "Reproducing the figures"); it has
 cargo fetch and build the decoder.  `make check-libc` runs each C
 library routine `libc.md` marks run at its Z3805A 3543B address and
 fails if one disagrees with C's (`tools/firmware/libc_check.py`).

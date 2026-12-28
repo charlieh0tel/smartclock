@@ -11,6 +11,8 @@
 #     make -j16 -f tools/fpga/Makefile check-readings-of-z3805a  # one image's
 #     make -j16 -f tools/fpga/Makefile check-differential  # the emulator's fixtures
 #     make -f tools/fpga/Makefile check-lca     # the emulator's LCA netlists
+#     make -f tools/fpga/Makefile check-rebuild  # each bitstream again from its Verilog
+#     make -f tools/fpga/Makefile build VERILOG=new.v ROUTING=new.routing.json BITSTREAM=new.bit
 #
 # A receiver is an image with a bitstream at $(BITDIR)/<image>.bit and a
 # testbench tools/fpga/<image>_tb.v (copy the nearest one; it needs the
@@ -57,15 +59,18 @@ MODULE_58503a-z3801a := fpga_58503a_z3801a
 MODULE_58503b        := fpga_58503b
 module = $(or $(MODULE_$(1)),$(subst -,_,$(1))_fpga)
 
+# Every bitstream here, with a testbench or not.
+BITSTREAMS := $(patsubst $(BITDIR)/%.bit,%,$(wildcard $(BITDIR)/*.bit))
+
 # What every decode and every simulation is made with, so that a change
 # to one makes them again.
 DECODE_TOOLS := $(HERE)/decoder.mk $(DECODER_STAMP)
 MODELS       := $(OUT)/xc3000.v $(HERE)/probe.v
 
 .PHONY: all figures check check-decoder check-pins check-tiles check-readings reading-images check-differential \
-  check-blocks check-lca check-explainer check-detail explainer detail decodes clean FORCE \
+  check-blocks check-lca check-rebuild build check-explainer check-detail explainer detail decodes clean FORCE \
   $(IMAGES)
-.PRECIOUS: $(OUT)/%.json $(OUT)/%.v $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
+.PRECIOUS: $(OUT)/%.json $(OUT)/%.v $(OUT)/%.routing.json $(OUT)/rebuilt/%.bit $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
   $(OUT)/readings/%.readings $(OUT)/runs/%.vcd \
   $(OUT)/%.flags $(OUT)/readings/%.flags $(OUT)/differential/%.case $(OUT)/%.netlist
 .DELETE_ON_ERROR:
@@ -87,8 +92,9 @@ $(IMAGES): %: $(OUT)/%.vcd
 $(OUT)/%.json: $(BITDIR)/%.bit $(DECODE_TOOLS)
 	$(call decode,$(PACKAGE))
 
-$(OUT)/%.v: $(OUT)/%.json
-	$(XC3000_TOOLS) verilog $< --module $(call module,$*) > $@
+# A design's Verilog and its routing file, which `build` needs with it.
+$(OUT)/%.v $(OUT)/%.routing.json: $(OUT)/%.json
+	$(XC3000_TOOLS) verilog $< --module $(call module,$*) --routing $(OUT)/$*.routing.json > $(OUT)/$*.v
 
 # The models every netlist instantiates.
 $(OUT)/xc3000.v: $(DECODE_TOOLS)
@@ -191,7 +197,7 @@ $(OUT)/%.structure: $(OUT)/%.v $(MODELS) $(HERE)/%_tb.v
 	   | sed -n 's/^Warning: //p; s/^ *wire \(\S*\).*/  through \1/p'; } > $@
 	@rm -f $@.iverilog $@.yosys
 
-check: check-decoder $(addprefix check-,$(IMAGES)) check-pins check-tiles check-blocks check-lca check-explainer check-detail
+check: check-decoder $(addprefix check-,$(IMAGES)) check-pins check-tiles check-blocks check-lca check-rebuild check-explainer check-detail
 
 # The decoder at the pin, on every check, not only when it is built.
 check-decoder: $(DECODER_STAMP)
@@ -419,6 +425,25 @@ check-lca: $(addprefix check-lca-,$(LCA_IMAGES))
 
 check-lca-%: $(OUT)/%.netlist
 	@diff -u $(LCA_DIR)/$*.netlist $< && echo "check-lca $*: the emulator's netlist matches"
+
+# Each bitstream built again from its Verilog and its routing file alone,
+# which must give the same bytes.  Needs Yosys.
+$(OUT)/rebuilt/%.bit: $(OUT)/%.v $(OUT)/%.routing.json
+	@mkdir -p $(dir $@)
+	$(XC3000_TOOLS) build $^ $@
+
+check-rebuild: $(addprefix check-rebuild-,$(BITSTREAMS))
+
+check-rebuild-%: $(OUT)/rebuilt/%.bit
+	@cmp $(BITDIR)/$*.bit $< && echo "check-rebuild $*: the same bytes from its Verilog and routing"
+
+# BITSTREAM from VERILOG and ROUTING, a design's two files, edited or not
+# (docs/firmware/fpga-toolchain.md, "From a bitstream to Verilog and
+# back").  Needs Yosys.
+build: check-decoder
+	@[ -n "$(VERILOG)" ] && [ -n "$(ROUTING)" ] && [ -n "$(BITSTREAM)" ] \
+	  || { echo "build: give VERILOG=, ROUTING= and BITSTREAM=" >&2; exit 2; }
+	$(XC3000_TOOLS) build "$(VERILOG)" "$(ROUTING)" "$(BITSTREAM)"
 
 FORCE:
 

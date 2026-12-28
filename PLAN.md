@@ -1928,9 +1928,11 @@ The decoder is held to XACT itself, not to what the firmware expects:
 its own CI holds it to designs XACT 6.0.1 routed and built.  The test
 designs, the XACT scripts and the notes on both went there with it, and
 the checks against XACT are not repeated here: what this repository
-checks is that the decoder is the pinned commit's and that the six
-decodes give what is committed.  The SmartClock bitstreams look built
-with MakeBits's tie-down (inferred, `docs/firmware/outputs.md`).
+checks is that the decoder is the pinned commit's, that the six
+decodes give what is committed, and that each bitstream comes back from
+its Verilog and routing file byte for byte (`check-rebuild`).  The
+SmartClock bitstreams look built with MakeBits's tie-down (inferred,
+`docs/firmware/outputs.md`).
 
 Every figure the FPGA docs quote from a simulation is checked:
 `make -f tools/fpga/Makefile check` covers the fast path (sizes, read

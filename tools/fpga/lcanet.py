@@ -4,10 +4,10 @@ emulator's LCA model executes (crates/smartclock-emu/src/board/fpga/lca.rs).
 
     python3 -I tools/fpga/lcanet.py z3805a.json --bitstream z3805a.bit > z3805a.netlist
 
-The same decode netlist.py writes as Verilog, in a form the emulator reads
+The same decode xc3000-tools writes as Verilog, in a form the emulator reads
 with no toolchain: a line a block, `KEY=VALUE` words, a net by the name of
 the pin that drives it ("AB.X", "PAD7.I").  The blocks and their options
-are those of tools/fpga/xc3000.v, which the Verilog instantiates, with the
+are those of its models, xc3000.v, which the Verilog instantiates, with the
 selections that model resolves resolved here, so that the emulator's
 evaluator and the Icarus netlist run the same design:
 
@@ -21,7 +21,7 @@ evaluator and the Icarus netlist run the same design:
     tbuf NAME I=NET T=NET O=NET a 3-state buffer onto a Longline
 
 A block's input that is not routed, or not used, is left out: it reads
-Low, as netlist.py ties it.  An output that reaches no enabled pin is left
+Low, as the Verilog ties it.  An output that reaches no enabled pin is left
 out too.
 """
 

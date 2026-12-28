@@ -39,12 +39,13 @@ to the same bits but for a few functions it writes another way (its
 `tools/fpga/decoder.mk` pins it by commit, `DECODER_COMMIT`, a full
 hash; make has cargo fetch that commit and build it into
 `target/fpga/xc3000-tools`, and records it in a stamp every decode
-depends on, so that a new pin builds and decodes again.  The program
-says which commit it was built from, marked `-dirty` if with a local
-change, and so do the JSON, the Verilog's header and the emulator's
-netlists.  Every decode and every `check` asks it, not only the build,
-and `check` fails on a JSON whose recorded commit is not the pin
-exactly.  Every decode, netlist and simulation also depends on the
+depends on, so that a new pin builds and decodes again.  The one build
+gives `xc3000-decode` and `xc3000-tools`, which writes the Verilog and
+its models.  Each says which commit it was built from, marked `-dirty`
+if with a local change, and so do the JSON, the Verilog's header and the
+emulator's netlists.  Every decode and every `check` asks them, not only
+the build, and `check` fails on a JSON whose recorded commit is not the
+pin exactly.  Every decode, netlist and simulation also depends on the
 tools that make it and on its run's flags, so `check` against an
 existing `target/` is a fresh run of whatever changed.
 
@@ -91,14 +92,14 @@ A long run is a `READ_` line in `tools/fpga/Makefile` and its
 two steps are:
 
     target/fpga/xc3000-tools/bin/xc3000-decode third_party/firmware/images/fpga/z3805a.bit > target/fpga/z3805a.json
-    python3 tools/fpga/netlist.py target/fpga/z3805a.json --module z3805a_fpga > target/fpga/z3805a.v
+    target/fpga/xc3000-tools/bin/xc3000-tools verilog target/fpga/z3805a.json --module z3805a_fpga > target/fpga/z3805a.v
 
 | Tool | Reads | Writes | Checked by |
 | ---- | ----- | ------ | ---------- |
 | xc3000-decode | a bitstream | the design as JSON | its own tests; `check`, that it is the pinned commit's |
-| `netlist.py` | that JSON | structural Verilog over `xc3000.v` | `make -f tools/fpga/Makefile check`; `check-netlist`, part of it, the dedicated clock pads, on one of the decoder's test designs, `tools/fpga/clocks.bit` |
+| `xc3000-tools verilog` | that JSON | structural Verilog over `xc3000.v` | its own tests; `make -f tools/fpga/Makefile check` |
 | `lcanet.py` | that JSON and its bitstream | the netlist the emulator's LCA model runs, `xc3000.v`'s options a line a block (`../emulator/fpga-codegen.md`) | `check-lca`, part of `check`, against `crates/smartclock-emu/src/board/fpga/<image>.netlist` |
-| `xc3000.v` | | models of the logic block, I/O block, clock buffer and 3-state buffer | the testbenches |
+| `xc3000-tools models` | | `target/fpga/xc3000.v`, models of the logic block, I/O block, clock buffer, 3-state buffer, and pull-up | the testbenches |
 | `<image>_tb.v`, run under `vvp` | the netlist | the readings, and with `+vcd=FILE` a VCD of the bench, its pins and internal nets | `check` (the read port, `tools/fpga/ref/<image>.readout`), `check-readings` (the long runs) |
 | Icarus Verilog `-Wall`, Yosys `check` | the netlist and its testbench | warnings, and the combinational loops by the nets they pass through | `check` (`tools/fpga/ref/<image>.structure`) |
 | `vcd_wave.py` | a VCD and a JSON spec | an SVG waveform figure | `figures` |
@@ -126,7 +127,7 @@ uses nothing only they have is `XC3042`.  Selections use XACT's names:
 in mode F both function generators are F, in mode FGM both are M
 (DSREF3, Table 4-13).
 
-`netlist.py`'s models are written from the data sheet (Figures 4 to 6,
+`xc3000.v`'s models are written from the data sheet (Figures 4 to 6,
 7-7 to 7-10, and 7-16 to 7-17) and model function, not timing.  Names
 are the decoder's: a logic block is its tile (`AB`), an I/O block its
 pad (`PAD7`), a net the pin driving it (`AB_X`), a port its package
@@ -293,7 +294,7 @@ quotes that had them.
 
 ### Undriven inputs and unknown values
 
-"No undriven net" is weak evidence of a complete decode: `netlist.py`
+"No undriven net" is weak evidence of a complete decode: the Verilog
 ties Low each enabled input the decoder traced no source to.  There
 are none (`unrouted 0` in each `tools/fpga/ref/<image>.stats`).
 

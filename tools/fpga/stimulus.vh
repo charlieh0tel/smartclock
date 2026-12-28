@@ -7,7 +7,7 @@
 // case may watch:
 //
 //     iverilog -g2005 -I tools/fpga -o target/fpga/z3805a_stimulus \
-//         tools/fpga/xc3000.v tools/fpga/probe.v target/fpga/z3805a.v \
+//         target/fpga/xc3000.v tools/fpga/probe.v target/fpga/z3805a.v \
 //         tools/fpga/z3805a_stimulus.v
 //     vvp -n target/fpga/z3805a_stimulus +stimulus=FILE
 //

@@ -366,7 +366,8 @@ $(HAND_PAGES):
 	mkdir -p $(PAGES_DIR)
 	python3 -I tools/pages_copy.py docs/pages/$@.html $(PAGES_DIR)
 
-# The FPGA decoder, xc3000-decode, built at its pinned commit
+# The FPGA decoder, xc3000-decode, and the xc3000-tools installed with it,
+# built at their pinned commit
 # (docs/firmware/fpga-toolchain.md, "The decoder"); it needs cargo, git
 # and, the first time, the network.
 include tools/fpga/decoder.mk
@@ -396,7 +397,7 @@ check-z3809a-figures: $(DECODER_STAMP)
 	$(decoder_verify)
 	$(CARGO) build -q -p smartclock-cli
 	uv run -q tools/firmware/figures_z3809a.py --decoder $(DECODER) \
-		--cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
+		--tools $(XC3000_TOOLS) --cli $(CARGO_TARGET_DIR)/debug/smartclock-cli
 
 # Each prototype's own checks (docs/firmware/58501a.md and z3809a.md,
 # "The checks"), the quick ones first: its tables and lists against its

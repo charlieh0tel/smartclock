@@ -1,5 +1,5 @@
 // A smoke test of the 58503B's FPGA netlist, fpga_58503b, which
-// netlist.py writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
+// xc3000-tools writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
 // "The tools"); docs/firmware/58503b-trace.md reads what it prints:
 //
 //     make -f tools/fpga/Makefile target/fpga/58503b_tb

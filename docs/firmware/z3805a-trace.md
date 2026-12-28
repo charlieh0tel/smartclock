@@ -37,7 +37,7 @@ How the designs are decoded and simulated is `fpga-toolchain.md`; how
 far either can be trusted is `fpga-comparison.md`'s ("Provenance"), as
 are the glossary and the confidence words ("Glossary").  Every statement here is **simulated** unless it is marked
 **read** or **inferred**: printed by Icarus Verilog running the netlist
-`tools/fpga/netlist.py` writes, with `tools/fpga/z3805a_tb.v` driving
+xc3000-tools writes, with `tools/fpga/z3805a_tb.v` driving
 it as the firmware does.
 
     make -f tools/fpga/Makefile z3805a            # decode, build, the fast run (+seconds=0)

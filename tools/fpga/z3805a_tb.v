@@ -1,5 +1,5 @@
 // A smoke test of the Z3805A's FPGA netlist, z3805a_fpga, which
-// netlist.py writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
+// xc3000-tools writes from the decoded bitstream (docs/firmware/fpga-toolchain.md,
 // "The tools"); docs/firmware/z3805a-trace.md reads what it prints:
 //
 //     make -f tools/fpga/Makefile target/fpga/z3805a_tb

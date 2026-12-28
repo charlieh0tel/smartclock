@@ -6,7 +6,7 @@
 // file, the bus and what it prints are stimulus.vh's:
 //
 //     iverilog -g2005 -I tools/fpga -o target/fpga/z3816a_stimulus \
-//         tools/fpga/xc3000.v tools/fpga/probe.v target/fpga/z3816a.v \
+//         target/fpga/xc3000.v tools/fpga/probe.v target/fpga/z3816a.v \
 //         tools/fpga/z3816a_stimulus.v
 //     vvp -n target/fpga/z3816a_stimulus +stimulus=FILE
 //

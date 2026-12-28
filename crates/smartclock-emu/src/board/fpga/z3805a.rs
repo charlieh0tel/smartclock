@@ -503,7 +503,7 @@ mod tests {
     const PS_PER_SECOND: f64 = 1e12;
     /// How far the netlist's AH.Y may be from the model's interval: its
     /// models' nominal delays, a nanosecond a block, on the way in and
-    /// out (tools/fpga/xc3000.v).
+    /// out (xc3000-tools' xc3000.v).
     const INTERVAL_TOLERANCE_PS: u128 = 3_000;
     /// The one-clock pulse of AH.Y a preset gives after a GPS start, AI
     /// and BJ reset a clock before AH (counter.md, "What the netlist

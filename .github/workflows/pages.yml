@@ -26,9 +26,10 @@ jobs:
       # serialport, under the library smartclock-cli links, needs
       # libudev.  The compiler is the one rust-toolchain.toml names,
       # which rustup installs on the first cargo call.  The FPGA
-      # explainer decodes the bitstreams with xc3000-decode, built at its
-      # pinned commit, and runs the fast simulations its waveforms come
-      # from in Icarus Verilog; the detail page draws from the same
+      # explainer decodes the bitstreams with xc3000-decode and writes
+      # their Verilog with xc3000-tools, both built at one pinned commit,
+      # and runs the fast simulations its waveforms come from in Icarus
+      # Verilog; the detail page draws from the same
       # decodes.  The Z3809A page's
       # figure check runs tools/firmware/image_diff.py, which disassembles
       # with the m68k binutils and sizes labels with the m68k gcc.

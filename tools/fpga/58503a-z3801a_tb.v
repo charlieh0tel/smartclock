@@ -1,5 +1,5 @@
 // A smoke test of the 58503A/Z3801A's FPGA netlist, fpga_58503a_z3801a,
-// which netlist.py writes from the decoded bitstream
+// which xc3000-tools writes from the decoded bitstream
 // (docs/firmware/fpga-toolchain.md, "The tools");
 // docs/firmware/58503a-z3801a-trace.md
 // reads what it prints.  It is z3805a_tb.v with two pins changed: P45 is

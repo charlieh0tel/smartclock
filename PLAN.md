@@ -1641,9 +1641,9 @@ and their evidence.
   data (`tools/fpga/lcanet.py`, `board/fpga/<image>.netlist`, one for
   each of the six bitstreams,
   regenerated and diffed by `make -f tools/fpga/Makefile check-lca`):
-  the decoder has no license and runs in node or Chrome, so the
-  emulator cannot decode at run time.  One event-driven evaluator
-  (`board/fpga/lca.rs`), at `tools/fpga/xc3000.v`'s delays, is to run
+  a netlist checked in can be read and diffed, and the emulator
+  needs no table of the part's bits.  One event-driven evaluator
+  (`board/fpga/lca.rs`), at xc3000-tools' `xc3000.v`'s delays, is to run
   every netlist; on each of the six it agrees with Icarus to the
   picosecond, on that image's differential cases
   (`docs/emulator/fpga-codegen.md`, "Status"); data rather than
@@ -1909,11 +1909,15 @@ indicators' (docs/emulator.md, "Tracing").
 `tools/fpga/` decodes the XC3042 bitstreams with xc3000-decode
 (<https://github.com/charlieh0tel/xc3000-tools>), our own decoder,
 pinned by commit and built by cargo into `target/`
-(`tools/fpga/decoder.mk`), and writes structural Verilog over our own
-models of the data sheet (`docs/firmware/fpga-toolchain.md`, "The
-tools").  The decoder was Arisotura's XC3000 viewer, run in node, with
-its faults corrected here; it has no license, so nothing of it could be
-kept in the project, and a correction could only patch it as it ran.
+(`tools/fpga/decoder.mk`), and writes structural Verilog over models of
+the data sheet's blocks (`docs/firmware/fpga-toolchain.md`, "The
+tools").  What is of the XC3000 and not of these designs, the Verilog
+writer and the models with the decoder, is in xc3000-tools, so that one
+pin gives it all; the testbenches, `probe.v`, the comparisons, the
+pages and the emulator's netlist format are here.  The decoder was
+Arisotura's XC3000 viewer, run in node, with its faults corrected here;
+it has no license, so nothing of it could be kept in the project, and a
+correction could only patch it as it ran.
 Ours is in a repository of its own because it serves any XC3042 design
 and its derivation needs XACT.  Cost: a change to the decoder is two
 commits, one there and a new pin here, and CI builds it, from the

@@ -16,11 +16,11 @@ interpolator's byte.  The script turns each into picoseconds for the
 image's `<image>_stimulus.v` (stimulus.vh; the Z3817A's a harness of
 its own, with its P84 input and its flags), runs it in Icarus Verilog
 over the netlist (--netlist, target/fpga/<image>.v by default;
-docs/firmware/fpga-toolchain.md, "The tools", makes it), built into --binary
-(<image>_stimulus beside the netlist) unless --built says the caller
-built it, and writes the cases with what the netlist read and the
-internal 1 PPS's edges to OUTPUT (standard output by default), the
-image's fixture (FIXTURES).  --image is z3805a unless given.  A
+docs/firmware/fpga-toolchain.md, "The tools", makes it) and the models
+beside it, xc3000.v, built into --binary (<image>_stimulus beside the
+netlist) unless --built says the caller built it, and writes the cases
+with what the netlist read and the internal 1 PPS's edges to OUTPUT
+(standard output by default), the image's fixture (FIXTURES).  --image is z3805a unless given.  A
 simulated second takes minutes, so the cases run in parallel, --jobs at
 once (one per CPU); tools/fpga/Makefile's check-differential runs each
 case, --only NAME, as a target of its own, so that make's -j sets the
@@ -541,8 +541,9 @@ def run(case, binary):
 def build(image, netlist, binary):
     if not netlist.exists():
         sys.exit(f"differential.py: no {netlist}; docs/firmware/fpga-toolchain.md, \"The tools\", makes it")
+    models = netlist.with_name("xc3000.v")
     subprocess.run(
-        ["iverilog", "-g2005", "-I", str(HERE), "-o", str(binary), str(HERE / "xc3000.v"),
+        ["iverilog", "-g2005", "-I", str(HERE), "-o", str(binary), str(models),
          str(HERE / "probe.v"), str(netlist), str(HERE / f"{image}_stimulus.v")],
         check=True)
 

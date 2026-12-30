@@ -771,8 +771,7 @@ Figure 5-11, buzzed with the power off; the table is in
 [`58503a-bdm.md`](58503a-bdm.md#j12).  Powered, a BDM probe on J12
 reset the CPU into background mode and read the whole flash, which
 matched the 3704 image.  The Z3805A's main board is the same PCB
-(`bench.md`), with J12 fitted at the same place; BDM has been used
-only on the 58503A.
+(`bench.md`), with J12 fitted at the same place.
 
 *Measured, flash over J12 on the 58503A.*  On the same board, on
 2026-11-21, the flash was erased and programmed over J12 with the

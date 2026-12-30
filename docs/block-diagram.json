@@ -1258,7 +1258,7 @@
       ],
       "from": "duart",
       "id": "host",
-      "label": "host port: channel B\nor the CPU's SCI",
+      "label": "host port:\nchannel B",
       "mark": "open",
       "points": [
         [
@@ -1270,7 +1270,7 @@
           830
         ]
       ],
-      "source": "Which serial port reaches J1, the DUART's channel B or the processor's own SCI, is not traced ([[docs/hardware-investigations.md|item 3]]).",
+      "source": "The Z3805A's host port is the DUART's channel B, read from the image ([[docs/firmware/console.md|Which port]]); its path to J1 is not traced ([[docs/hardware-investigations.md|item 3]]).",
       "to": "u2"
     },
     {

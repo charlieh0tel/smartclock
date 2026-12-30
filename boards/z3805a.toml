@@ -176,14 +176,14 @@ parameters = { vdd_volts = 5.0 }                          # inferred: the emulat
 # inferred: initial 0x8000, mid-scale, as the AD569 below
 [[peripheral]]
 name = "efc_shift"
-type = "74x164"                                           # inferred: two 74HC164s, as on the Z3801A (efc.md; hardware-investigations.md, item 27); designators open
+type = "74x164"                                           # board: two 74HC164s, U48 and U50 (board-atlas.html); inferred: they feed the AD569, as on the Z3801A (efc.md; hardware-investigations.md, item 27)
 attach = [{ qspi = 7, mask = 0xf }]                       # read: QSPI_EFC, code 7, one 16-bit word (structures.md)
 parameters = { cascade = 2, miso = "qh", initial = 0x8000 }                 # inferred: the second's QH on MISO, which qspi_efc_test's readback needs (efc.md; item 27)
 
 [[peripheral]]
 name = "efc_dac"
 type = "ad569"
-marking = "AD569"                                         # inferred: efc.md, Tom Van Baak's Z3801A traces (U56, fed by two 74HC164s); designator open
+marking = "AD569"                                         # board: U56, an AD569JP (board-atlas.html); inferred: fed by the two 74HC164s, as in Tom Van Baak's Z3801A traces (efc.md)
 # inferred: initial 0x8000, mid-scale, the EFC's middle, until the
 # firmware's first word (when, `--trace qspi` shows on mc683xx), as the
 # chain's: the parts' power-on state is unknown (the data sheets do not

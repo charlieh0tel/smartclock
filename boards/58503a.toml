@@ -183,7 +183,7 @@ trim_vdd = 5.0                                            # inferred: as hex_dac
 [[peripheral]]
 name = "ocxo"
 type = "ocxo"
-marking = "HP 10811-60159"                                # board: the bench unit's (ocxo.md); EFC +/- 2e-7 over -5 V to +5 V (efc.md)
+marking = "HP 10811-60159"                                # board: the bench unit's original, now an HP 05071-60219 (ocxo.md); EFC +/- 2e-7 over -5 V to +5 V (efc.md)
 [peripheral.parameters]
 hz = 10_000_000                                           # read: 100 ns ticks
 efc_gain = 6.25e-13                                       # read: as the Z3805A's; board: measured +3.94e-13, sign agrees (hardware-investigations.md, item 2; efc.md, "The pull, measured")

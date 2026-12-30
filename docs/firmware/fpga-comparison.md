@@ -16,9 +16,9 @@ are lost.  Each bitstream is decoded with xc3000-decode
 every bit was derived from Xilinx's own XACT software and is held to the
 designs XACT built (`fpga-toolchain.md`, "The decoder"), and the decode
 is turned into structural Verilog over models of the data sheet's
-blocks, which model function, not timing.  Nothing here has been checked
-on a board, and every pin's role is read from the logic, not traced on
-one.
+blocks, which model function, not timing.  A pin's role is read from
+the logic, not traced on a board, but where "Outputs" gives it as
+measured; nothing else here has been checked on a board.
 
 The designs were first read with Arisotura's XC3000 viewer
 (<https://github.com/Arisotura/xc3000>), which is based on Ken
@@ -64,7 +64,7 @@ smartclock-cli --test fpga_bitstreams`).
 | Count's tap after the internal 1 PPS (P83, P78 in the Z3817A), in clocks; the firmware's calibration | 4,000,000; 0.4000003 s | 4,000,000; 0.4000003 s | 3,999,999, P83 a register later; 0.400000204 s | 3,932,159; 0.3932162 s | 3,932,159; 0.3932162 s | 4,000,000; 0.4000003 s |
 | Preset read | `0x555555` | `0x555555` | `0x555555` | `0x555555` | `0x555555` | `0x55555555` |
 | Status at `0x00`, under the preset | `0x04` | `0x04` | `0x04` | `0x08` | `0x08` | `0x00` |
-| Registers written, and kept | 4 written, 3 kept | 5 written, the Z3805A's 3 kept | the Z3805A's 3; register 2, P14's phase; and FF at address 6 | 8 written, 4 kept | 4 kept, registers 0 to 3; how many written, not read | 5 written, 4 kept: 0, 1, 3 and 4 |
+| Registers written, and kept | 4 written, 3 kept | 5 written, the Z3805A's 3 kept | the Z3805A's 3; register 2, P14's phase; and FF at address 6 | 8 written, 4 kept | 4 written, 4 kept: registers 0 to 3 | 5 written, 4 kept: 0, 1, 3 and 4 |
 | 1 PPS pins | P83, P78, P45, P14 | P83, P78 | P83, P78 | P83; P20 a pulse before it | P83; P20 a pulse before it | P78 |
 | Pins pulsing on alternate seconds | | | P14 | P14, P28 | P14, P28 | |
 | Other outputs | "Outputs", below | | | | | |
@@ -317,7 +317,8 @@ not the Z3805A's, having no reference bit (**read**, checked by
 `check`: `tools/fpga/z3817a-z3805a.match`, which says where each pair
 holds and where it does not).  The design's count resolves 100 ns at the 10 MHz the divide
 implies, which does not by itself give the bench unit's 10 ns
-`:SYNC:TINT?` steps (`z3817a-trace.md`, "The 10 ns steps of `:SYNC:TINT?`").
+`:SYNC:TINT?` steps: they are the firmware's mean of ten readings
+(**inferred**; `z3817a-trace.md`, "The 10 ns steps of `:SYNC:TINT?`").
 
 ## Glossary
 
@@ -394,16 +395,15 @@ implies, which does not by itself give the bench unit's 10 ns
 
 ## Open, across the designs
 
-- Everything on a board: the pins' roles, and whether the readings are
-  what the hardware gives.
+- On a board: the pins' roles but those "Outputs" gives as measured,
+  and whether the readings are what the hardware gives.
 - The oscillator frequencies: 10 MHz and 9.8304 MHz are what the
   divides imply, not measurements; the board's sources of the Z3815A's
   and Z3816A's P7 and P53 (10 MHz and 19.6608 MHz, inferred from the
   phase detector's ratios, and ACLK then P7 x 12,288 / 6250); and how
   the firmware's 100 ns scale fits a 9.8304 MHz GCLK.
-- What the board takes from the outputs ("Outputs"), but the
-  Z3805A's interpolator pins, and what drives
-  the Z3815A's P84 and P35.
+- What the board takes from the outputs, but those ("Outputs"), and
+  what drives the Z3815A's P84 and P35.
 - How the interpolator reads the start pulse with the reference bit
   Low (`z3805a-trace.md`, "Confidence").
 - In the Z3815A and Z3816A, how a step of the P7 divider, and the P7 prescaler's 4-clock
@@ -411,12 +411,6 @@ implies, which does not by itself give the bench unit's 10 ns
   a closed PLL: the runs close none.  The P7 divider's coupling into
   the sync logic (IF, IG, IH, JD, JG) is simulated not to reach JI for
   any fixed field written 0 and then the kind; a field taken straight
-  from one nonzero kind to another is not simulated, and the Z3816A
-  4001's sync writes are not read.
-- The Z3816A's and the 58503B's firmware constants at the grain the
-  Z3805A's are read.
-- How many registers the Z3816A's firmware writes; the design keeps
-  registers 0 to 3 (`z3816a-trace.md`, "Register port").
-- In the Z3817A, which time reference's 1 PPS reaches P82 and P84, and
-  where the 3752 firmware's 10 ns `:SYNC:TINT?` steps come from, the
-  count resolving 100 ns (`z3817a-trace.md`, "Confidence").
+  from one nonzero kind to another is not simulated.
+- In the Z3817A, which time reference's 1 PPS reaches P82 and P84
+  (`z3817a-trace.md`, "Pins against the board").

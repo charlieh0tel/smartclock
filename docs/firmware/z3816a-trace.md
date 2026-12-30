@@ -237,8 +237,8 @@ because the Z3816A's status bits 2 and 3 are not the interpolator's
 (`Start, stop and status bits`).
 
 The testbench arms with the Z3805A's `counter_configuration_init`
-registers: the Z3816A image's own are read only at `interval.md`'s
-grain.  The Z3816A firmware subtracts `0x555555` in its
+registers; the Z3816A's own are its `counter_configuration_init`'s
+(`rewritten/z3816a-4001/ti.c`).  The Z3816A firmware subtracts `0x555555` in its
 `counter_offset_apply` (`0x44516`), as the Z3805A's does.
 
 ## Start, stop and status bits
@@ -643,10 +643,6 @@ others', presumably doubles its 5 MHz OCXO to that 10 MHz, not traced.
   the firmware's 100 ns conversion scale;
 - the tap's tie to the firmware's calibration, inferred from the
   Z3815A's;
-- the Z3816A firmware's preset constant, read from the image (the FPGA
-  reads `0x555555`; whether the firmware subtracts that in
-  `counter_offset_apply` the way the Z3805A does is not read at this
-  grain; `interval.md`);
 - how a step of the P7 divider moves the 1 PPS through a closed PLL,
   and what the P38 disturbance while a full sync is pending does to
   the loop; the runs close none;

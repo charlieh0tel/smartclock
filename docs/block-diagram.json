@@ -21,7 +21,7 @@
       "id": "ocxo",
       "mark": "board",
       "parts": [],
-      "source": "The development 58503A's oscillator, read off the unit ([[docs/ocxo.md]]); its EFC pin measured against the firmware's count ([[docs/efc.md|The pin follows the count]]).  The Z3805A's oscillator is not identified here; J21, which the board map gives as the oscillator's connector, is not traced (the board atlas's J21).",
+      "source": "The development 58503A's oscillator, read off the unit ([[docs/ocxo.md]]); its EFC pin measured against the firmware's count ([[docs/efc.md|The pin follows the count]]).  The Z3805A's oscillator is not identified here; J21 is its connector (the board atlas's J21).",
       "sub": [
         "HP 10811-60159 in the 58503A"
       ],
@@ -80,7 +80,7 @@
       "parts": [
         "U32"
       ],
-      "source": "The design is decoded from the bitstream the firmware loads ([[docs/firmware/fpga-comparison.md|Provenance]]).  P7 drives the global clock, GCLK ([[docs/firmware/z3805a-trace.md|Clocks]]); the count is 24 bits ([[docs/firmware/z3805a-trace.md|The count]]); the GPS 1 PPS's rising edge on P82 starts it and a tap of the 1 PPS divider stops it ([[docs/firmware/z3805a-trace.md|Start, stop and status bits]]); the divider makes the internal 1 PPS ([[docs/firmware/z3805a-trace.md|The 1 PPS divider]]); the port's pins and registers are [[docs/firmware/z3805a-trace.md|Register port]] and [[docs/firmware/counter.md|The register port]].  The 58503A/Z3801A design's count, port and interpolator interface read out as the Z3805A's ([[docs/firmware/58503a-z3801a-trace.md|At a glance]]).  Nothing in the design has been checked on a board, and every pin's role is read from the logic ([[docs/firmware/fpga-comparison.md|Provenance]]).",
+      "source": "The design is decoded from the bitstream the firmware loads ([[docs/firmware/fpga-comparison.md|Provenance]]).  P7 drives the global clock, GCLK ([[docs/firmware/z3805a-trace.md|Clocks]]); the count is 24 bits ([[docs/firmware/z3805a-trace.md|The count]]); the GPS 1 PPS's rising edge on P82 starts it and a tap of the 1 PPS divider stops it ([[docs/firmware/z3805a-trace.md|Start, stop and status bits]]); the divider makes the internal 1 PPS ([[docs/firmware/z3805a-trace.md|The 1 PPS divider]]); the port's pins and registers are [[docs/firmware/z3805a-trace.md|Register port]] and [[docs/firmware/counter.md|The register port]].  The 58503A/Z3801A design's count, port and interpolator interface read out as the Z3805A's ([[docs/firmware/58503a-z3801a-trace.md|At a glance]]).  A pin's role is read from the logic unless its signal here is marked measured ([[docs/firmware/fpga-comparison.md|Provenance]]).",
       "sub": [
         "Xilinx XC3042-70, PLCC-84"
       ],
@@ -643,7 +643,7 @@
           198
         ]
       ],
-      "source": "The voltage at the oscillator's EFC pin follows the firmware's EFC count, measured on the 58503A ([[docs/efc.md|The pin follows the count]]); the parts between U56 and the pin, and J21, are not traced.",
+      "source": "The voltage at the oscillator's EFC pin follows the firmware's EFC count, measured on the 58503A ([[docs/efc.md|The pin follows the count]]); the parts between U56 and the pin are not traced.",
       "to": "ocxo"
     },
     {
@@ -1379,7 +1379,7 @@
           945
         ]
       ],
-      "source": "On the bench 58503A, with the power off, J12 pins 4, 8 and 10 buzz to U33 pins 56, 55 and 54, BKPT/DSCLK, IFETCH/DSI and IPIPE/DSO; pins 6 and 7, FREEZE and RESET, were not buzzed but behaved so in use, and pins 1 and 2, DS and BERR, were not checked ([[docs/58503a-bdm.md|J12]]).",
+      "source": "On the bench 58503A, with the power off, J12 pins 4, 8 and 10 buzz to U33 pins 56, 55 and 54, BKPT/DSCLK, IFETCH/DSI and IPIPE/DSO; pins 6 and 7, FREEZE and RESET, and pin 2, BERR, were not buzzed but behaved so in use, and pin 1, DS, was not checked ([[docs/58503a-bdm.md|J12]]).",
       "to": "j12"
     },
     {

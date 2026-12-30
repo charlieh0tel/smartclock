@@ -356,7 +356,7 @@ DC-DC power module.
 ### Photos still wanted
 
 What the photos above leave open (`hardware-investigations.md`,
-items 13, 19, 20 and 21).  The 2026-10-30 photos of the board out of
+items 19, 20 and 21).  The 2026-10-30 photos of the board out of
 the chassis show both sides whole and read U44, a 74ABT574 beside J13,
 a 4-pin, 0.100 in pitch, right-angle connector, the one the 58503A
 carries there too (owner, 2026-11-09); the 2026-11-09 analog close-up
@@ -370,21 +370,19 @@ for close-ups.
 
 1. *The U44 corner* (item 20).  Square on, straight down, the lens
    parallel to the board, from 10 to 15 cm, with two lights low on
-   opposite sides at about 30° so the laser-etched marking reads by
-   raking light rather than glare; turn the lights, not the camera,
-   until it reads.  In frame: U44's marking, its designator, S1, the
+   opposite sides at about 30°.  In frame: U44, S1, the
    ribbon header and its designator, and the parts between them.
    Then one at 45° from the header's side to show its pin count and
-   any pin-1 mark.  The corner is out of focus in every photo so far
+   any pin-1 mark.  The corner is out of focus in every in-chassis photo
    (`z3805a-main-board-2026-09-27.jpg`, 2350,2250 to 3150,3072): if
    the analog section's height stops the lens getting square on, use
    a phone's macro mode between the cables.
-2. *The back side under J4 and J5* (item 19).  Needs the board out
+2. *The 58503A's back side under J4 and J5* (item 19), to compare with
+   the Z3805A's of 2026-10-30.  Needs the board out
    of the chassis: ask, and note each cable as it comes off.  Diffuse
    light from straight above (a white sheet or a bounce card), the
    whole J4, J5, U17 and U18 area in one frame, then a close-up of
-   each jack's footprint.  Take the same views of the 58503A for
-   comparison.
+   each jack's footprint.
 3. *The back side between U3 and U33* (items 20 and 21): the same
    setup, one frame from U3 to U33 so the vias from U3's /INTR side
    and U33's bottom row can be followed, and a close-up of the area
@@ -397,8 +395,9 @@ for close-ups.
    standoffs, which wants the owner's agreement.  A third, with the
    unit running if the owner agrees, after lock: which lamps are lit.
 
-Name each file as the others are, `z3805a-<what>.jpg`, under
-`images/Z3805-68001/`, add it to the list above, and read it into the
+Name each file as the others are, `z3805a-<what>.jpg` under
+`images/Z3805-68001/` or `58503a-<what>.jpg` under
+`images/58503A-60001_RevC/`, add it to the list above, and read it into the
 item it serves as the *Photos* paragraphs do.
 
 Found at 9600 8N1, moved to 19200 to match the other unit.  No

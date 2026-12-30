@@ -31,8 +31,11 @@ strobes (CS, HBE, LDAC), which the traces do not show.  The self-test
 sends a word and expects it back on the next transfer
 (`rewritten/z3801a-3543/selftest.c`, `qspi_efc_test`), which the chain
 gives if the second '164's QH, its last stage, goes to MISO:
-*inferred*, not traced.  On the Z3805A and 58503A the parts and their
-designators are not yet found (`hardware-investigations.md`, item 27).
+*inferred*, not traced.  On the Z3805A the AD569 is U56 too, beside two
+74HC164s, U48 and U50 ([the board
+atlas](https://charlieh0tel.github.io/smartclock/board-atlas.html));
+how they connect is not traced (`hardware-investigations.md`, item
+27).
 
 ## The oscillator
 

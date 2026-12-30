@@ -1269,8 +1269,8 @@ project does not have.  Method, scope, figures and toolchain:
   It is for every image, so it refuses a record it cannot check rather
   than guess; `cargo test` pins its output.  The harness maps an
   address in the C's tree to its twin in ROM's, so the parser is proven
-  on it.  Left: Setup taking the generated rows, so that Ghidra labels
-  each record.
+  on it.  Setup takes the rows of `--names`, so Ghidra labels each
+  record.
 - The pForth kernel's words stay the image's assembly, exact by
   construction (one branches into another's body; A6 is the data
   stack); the C diagnostic words are proven by console sessions in the
@@ -1643,7 +1643,7 @@ and their evidence.
   regenerated and diffed by `make -f tools/fpga/Makefile check-lca`):
   a netlist checked in can be read and diffed, and the emulator
   needs no table of the part's bits.  One event-driven evaluator
-  (`board/fpga/lca.rs`), at xc3000-tools' `xc3000.v`'s delays, is to run
+  (`board/fpga/lca.rs`), at xc3000-tools' `xc3000.v`'s delays, runs
   every netlist; on each of the six it agrees with Icarus to the
   picosecond, on that image's differential cases
   (`docs/emulator/fpga-codegen.md`, "Status"); data rather than
@@ -3032,9 +3032,8 @@ to an engine or stands in for one.
   board file of its own (`Variant`, `boards/z3805a-10103.toml`) by the
   revision string it holds, and is otherwise its model, so the
   model's identity rule stays one model a name; the variant file is
-  held to the model's but for its marked lines.  `acc`, which the
-  1.01.03 asks for, is not yet among the engine's sentences
-  (docs/emulator.md, "The boards").
+  held to the model's but for its marked lines (docs/emulator.md, "The
+  boards").
 - **A record takes a leap second once.**  Its UTC offset is the one in
   effect, with a past leap second's step already in it, so a leap
   second announced over another would step it twice.  Where both are
@@ -3112,11 +3111,7 @@ to an engine or stands in for one.
   (`docs/hardware-investigations.md`, item 28).  Bring the model in
   line.
 - **Bench work:** the open items in `docs/hardware-investigations.md`,
-  first among them the buzz-out.  Why the 58503A gives no second 1 PPS
-  on J4 is answered: J4 carries the alarm, PF5, by way of the FPGA
-  design's copy of pin 17 on pin 14 (item 19); with the Z3805A's
-  design loaded it gives the 1 PPS, measured on 2026-12-11
-  (`docs/58503a-second-1pps.md`).  Left of item 19: the U33 pin U32
+  first among them the buzz-out.  Left of item 19: the U33 pin U32
   pin 17 reaches on the Z3805A (72 counted, 73 by the powered test),
   probing pin 14, where pin 84 goes, the 58503A's back-side photo, and
   whether its board matches the Z3805A's round U17 and U18.
@@ -3173,12 +3168,10 @@ to an engine or stands in for one.
   bridge.  The primary's own writes to ROM's range are not modeled.
 - **Emulator:** whether the bench 58503A's B4121 runs at eight
   channels, as the synthetic one does (`docs/emulator.md`, "The
-  synthetic GPS engine"); the other images
-  (the Z3801A's boots, on its own board file); the 58503A's and the
+  synthetic GPS engine"); the 58503A's and the
   Z3801A's FPGA design, one bitstream, run as the Z3805A's, checked
-  against its own netlist; the 58503B, the Z3816A and the Z3815A,
-  which boot on their own boards on the LCA model, slower than real
-  time, the 58503B, the Z3815A and the Z3816A to lock; the LCA model's
+  against its own netlist; the Z3815A, which runs slower than real
+  time on the LCA model; the LCA model's
   wiring to the board, the Z3817A's (its internal
   1 PPS on P78, a second 1 PPS on P84 and no interval)
   (`docs/emulator/fpga-codegen.md`, "Work left"); the LCA model's

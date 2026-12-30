@@ -1066,8 +1066,11 @@ antenna delay, ignored satellites and timezone again matched their
 pre-flash queries.  A third reflash that day, through `smartclock-cli
 flash` after the flasher moved into the CLI, gave the same results,
 with a readback of 645 seconds and a 3.9 MB transcript holding all
-7,168 records.  Other models have simulator coverage and firmware
-analysis, not a hardware flashing test.
+7,168 records.  The bench 58503A has been flashed through
+`smartclock-cli flash` too, with `--experimental`
+(`../hardware-investigations.md` item 19).  Other models have
+simulator coverage and firmware analysis, not a hardware flashing
+test.
 
 ## `:DIAGnostic:GPSystem:UTC`
 

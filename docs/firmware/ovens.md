@@ -109,8 +109,9 @@ interval reading.  Oven readings from running units are in
 The same two machines (`powerup` at `0x45f84`, `pll_reference_check`
 at `0x461fe`) set the same bit and `outer_oven_enabled`.  Its
 decision, `oven_warmed_up`, returns true when the health monitor's
-Oven channel's 10-sample mean is below −2.0; what that channel
-measures on the board was not traced.
+Oven channel's 10-sample mean is below −2.0.  On the Z3805A's board
+that channel reads the oscillator's oven monitor
+(`health-monitor.md`); the Z3801A's was not traced.
 
 The Z3801A also monitors a "Secondary oven voltage", the double oven
 channel, but only while `outer_oven_enabled` is set -- once the outer

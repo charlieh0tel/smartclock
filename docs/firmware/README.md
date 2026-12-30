@@ -95,9 +95,8 @@ its own, read from a bench unit's flash, came next
 Furuno, 1.01.03, read from a unit's flash, last
 ([`z3805a-1.01.03.md`](z3805a-1.01.03.md)).  `interval.md`, `loop.md`,
 `ovens.md`, `console.md` and `gps.md` each end with an "In every image"
-section setting the images side by side, the seven before the Z3817A's
-in each and the Z3817A's and the Z3805A 1.01.03's in some,
-`restart.md`'s tables cover those seven, all nine images'
+section setting the images side by side, as `restart.md`'s tables do;
+all nine images'
 command trees are in `scpi/`, their console words in `pforth/` and the
 seven Oncore images' message tables and request scripts in `oncore/`.
 
@@ -222,8 +221,8 @@ following, and how.
   scripts send and `VPCommands.pdf` does not define (`gps.md`,
   "Requests").
 - What the Z3801A's `Oven` and `Secondary oven voltage` channels
-  measure, beyond the ADC inputs and coefficients `health-monitor.md`
-  gives.
+  measure on its own board; on the Z3805A's they are the oscillator's
+  oven monitor and the outer oven's readback (`../bench.md`).
 - The units of the oscillator current, whose nominal values, limits
   and scales are in `health-monitor.md`.
 - How the Z3801A firmware's "Oven" and "Secondary oven voltage"
@@ -235,9 +234,10 @@ following, and how.
 - Which CPU32 part this is: the register map matches the MC68331
   manual's and the `0xfff900` block rules out the 68332, but the part
   name comes from an owner's description of the board, not the image.
-  The Z3801A and Z3805A boards on the bench carry an MC68331CFC16 at
-  U33 (`z3801a-main-board.jpg`, `z3805a-cpu-fpga-flash.jpg`); the
-  58503A's was not photographed, and no Z3816A board has been seen.
+  The Z3801A, Z3805A and 58503A boards on the bench carry an
+  MC68331CFC16 at U33 (`z3801a-main-board.jpg`,
+  `z3805a-cpu-fpga-flash.jpg`, `58503a-interior.jpg`); no Z3816A board
+  has been seen.
 - What drives bit 8 of the read-only port at `0x302000`, which
   chooses between the Z3816A's two values of G.  The image reads it
   once and examines nothing else in that block.  Bit 8 is bit 0 of

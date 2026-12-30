@@ -460,7 +460,7 @@ tool's selects, and says so: the firmware has not run, and the unit
 must be reset to run it.  Nothing else of the board is set up.
 
 **Boards.**  Every image sets CS9 alike, so the tool is the same for
-every model.  But BDM has been used only on the 58503A
+every model.  But the bench record is the 58503A's
 (`docs/58503a-bdm.md`), and the AT28C64B has been seen only on the
 58503A's and the Z3805A's boards (`docs/hardware-investigations.md`,
 item 22).  No bench trial has been run: the tool is proved on the

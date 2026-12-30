@@ -719,33 +719,29 @@ an unusable primary is item 13.
 
 ## 13. S1 and recovery from a checksum-valid unusable primary
 
-*Open item:* what each of the eight positions on S1 controls, and
-whether any forces INSTALL without a working primary interpreter.
-On the 58503A each is a bit of the switch byte at `0x302000`
-("Measured, S1 on the 58503A", below); the Z3805A's and Z3801A's are
-not checked.  What the firmware reads of S1, and what each position
-selects in each image, is `firmware/restart.md`, "The switch byte at
-`0x302000`"; how a primary reaches the installer, with no switch
-test, is `firmware/restart.md`, "Forced installer entry with an
-unusable primary".  This does not exclude a hardware effect on
-booting.  The hypotheses below model flash read
-faults that preserve the installer while failing primary checks.
+*Open item:* what S1's eight positions control on the Z3805A, and which
+part puts them on the bus.  On the 58503A each is a bit of the switch
+byte at `0x302000`, and S1 changes neither the flash's reads nor the
+reset ("Measured, S1 on the 58503A", below), so it does not force
+INSTALL.  The
+Z3801A has no S1, only its bare pads (owner, 2026-11-10;
+`z3801a-analog-top.jpg`).  A unit whose primary passes its checksums
+but cannot accept `:SYSTem:LANGuage "INSTALL"` is reflashed over J12,
+the BDM header ("Measured, flash over J12 on the 58503A", below), with
+`tools/bdm` (`tools/bdm/README.md`).  What the firmware reads of S1,
+and what each position selects in each image, is
+`firmware/restart.md`, "The switch byte at `0x302000`"; how a primary
+reaches the installer, with no switch test, is `firmware/restart.md`,
+"Forced installer entry with an unusable primary".
 
 - [x] The byte at `0x302000` against each S1 position on the 58503A
   (58503-60001 Rev C), 2026-11-21: S1 is the byte, position n bit
-  n − 1, ON 0 ("Measured, S1 on the 58503A", below).  What the
-  firmware does with that byte is `firmware/restart.md`, "The switch
-  byte at `0x302000`".  See hypothesis 4 below.
-- [ ] TODO: the same on the Z3805A, from the pForth console
-  (`3153920 c@ .`) or over J12.
-- [ ] TODO: on an unpowered board, map S1's connections to buffers,
-  CPU pins, flash or programmable logic.  Record the assembly
-  revision, physical switch numbering and which contacts close in the
-  marked ON position.  On the 58503A which bit each position drives
-  is measured (below); its wiring is not traced.
-- Check whether any contact reaches the CPU's reset/debug signals or
-  the flash's address/control signals.  Keep those possibilities
-  separate from an ordinary input byte read by software.
+  n − 1, ON 0 ("Measured, S1 on the 58503A", below).
+- [ ] TODO: the same on the Z3805A, whose main board is the same PCB:
+  read the byte from the pForth console (`3153920 c@ .`) or over J12,
+  change one position, and read it again.
+- [ ] TODO: on an unpowered board, find the part that puts S1 on the
+  data bus.  Its wiring is not traced.
 - [x] The CPU's debug port, 2026-11-20 and 2026-11-21: J12 is the
   standard BDM header, and a unit whose primary is unusable is
   reflashed through it ("Measured, J12 on the 58503A" and "Measured,
@@ -777,8 +773,7 @@ region, then a sector of the image erased and programmed again.
 After that the whole flash hashed to the `58503a-3704.bin` image, and
 the primary booted and locked.  The command words and selects are in
 [`58503a-bdm.md`](58503a-bdm.md#programming-the-flash).  So a unit can be reflashed over BDM,
-without the installer or a working primary (hypothesis 2,
-established).
+without the installer or a working primary.
 
 *Measured, S1 on the 58503A.*  On the bench 58503A's main board
 (58503-60001 Rev C), running 3704, on 2026-11-21 (step R1), a BDM
@@ -802,12 +797,11 @@ over two reads:
 | 8 | `0x80` |
 
 So on that board S1 is the switch byte: position n is bit n − 1,
-which reads 0 ON and 1 OFF (hypothesis 4 holds).  Three flash long
+which reads 0 ON and 1 OFF.  Three flash long
 words read the same at every position, as in the 3704 image:
 `0x3fffc` `0x5e4a146a` and `0x7fffc` `0xbcae0c74`, the two banks'
 stored lane sums, and `0x10000` `0x0010fffe`, the primary's first
-vector.  So S1 does not gate the flash's reads (hypothesis 1 rejected
-for that board).  The positions were changed while the firmware ran,
+vector.  So S1 does not gate the flash's reads.  The positions were changed while the firmware ran,
 and the byte followed each at once.  S1 has no effect at reset
 either, measured on the same unit on 2026-11-21 (step R12): with all
 eight positions OFF as RESET rose, and again at a power-up into
@@ -818,209 +812,41 @@ with all ON (`58503a-bdm.md`, "At a reset entry").  The byte shows
 only at `0x302000`, which needs CS5 set (CSPAR0 `0x2bff`, CSBAR5
 `0x3003`, CSOR5 `0x7b30`): `0xff` all OFF, `0x00` all ON.  What the
 byte does under each image, nothing under the 3704 this unit runs, is
-`firmware/restart.md`, "The switch byte at `0x302000`".  The Z3805A's
-and Z3801A's S1 are not checked.
+`firmware/restart.md`, "The switch byte at `0x302000`".
 
-*Changes:* a verified switch map and, if the board supports it, a
-recovery procedure for a primary whose checksums pass but which cannot
-accept `:SYSTem:LANGuage "INSTALL"`.
+*Changes:* a verified switch map for the Z3805A.
 
 ### Recovery hypotheses
 
-*Speculative, by request: hypotheses to guide a bench investigation,
-not findings.  Facts they rest on are in `firmware/README.md`.*
+How a jumper or S1 might have forced recovery when PRIMARY has valid
+checksums but cannot accept the command to enter INSTALL, and what
+became of each:
 
-Research question: can a jumper or the eight-position S1 force recovery
-when PRIMARY has valid checksums but cannot accept the command to enter
-INSTALL?  The boards of interest are the Z3801A and Z3805A, with a
-58503A available for comparison.  On the 58503A, S1 is the byte at
-`0x302000` (hypothesis 4), measured on 2026-11-21 ("Measured, S1 on
-the 58503A", above); no S1 position has been identified on the
-Z3801A or Z3805A.
-
-These are hypotheses, not instructions for changing switches or wiring.
-The investigation used the firmware dumps and the MCU manual; no
-receiver was accessed.  Results recorded on 2026-09-28.
-
-### Candidate mechanisms
-
-| Hypothesis | Mechanism | Current evidence |
-| ---------- | --------- | ---------------- |
-| 1. Alter primary flash reads | Address aliasing or select gating makes primary checksums fail while protected boot code remains readable. | Fits the reset code; modeled against both dumps below.  Rejected on the 58503A: no S1 position changes the flash's reads, and S1 has no effect at reset.  The Z3801A's and Z3805A's S1 wiring is unknown. |
-| 2. Enable background debugging | A contact enables BDM through BKPT at reset; a debugger redirects execution to the protected installer. | Established on the 58503A: J12 is the BDM header, and the flash is erased and programmed through it, so execution need not be redirected to the installer.  A switch alone does not select INSTALL. |
-| 3. Select alternate boot storage | Bank selection changes the reset vectors or startup code presented to the CPU. | No alternate recovery image or selection circuit identified. |
-| 4. S1 is the byte at `0x302000` | An 8-bit input in CS5's window that software reads. | Who reads it and to what end: `firmware/restart.md`, "The switch byte at `0x302000`".  Holds on the 58503A: position n is bit n − 1, ON 0.  Not checked on the Z3801A and Z3805A. |
+| Hypothesis | Outcome |
+| ---------- | ------- |
+| 1. S1 alters the primary's flash reads, so that its checksums fail and the boot code enters the installer | Rejected on the 58503A: no S1 position changes the flash's reads, and S1 has no effect at reset.  Not checked on the Z3805A. |
+| 2. Background debugging | Established on the 58503A: J12 is the BDM header, and the flash is erased and programmed through it, so the installer is not needed. |
+| 3. S1 selects alternate boot storage | Rejected on the 58503A: at reset the vectors and the whole flash read the same with S1 all OFF as all ON.  Not checked on the Z3805A. |
+| 4. S1 is the byte at `0x302000`, which software reads | Holds on the 58503A.  Not checked on the Z3805A.  It does not force INSTALL. |
 
 What the related 55300A manual assigns its S1 is in
 `firmware/restart.md`, "The switch byte at `0x302000`"
 (`third_party/hp/097-55300-01-iss-1.pdf`); those assignments are not
-established for these boards.  The reset path and installer entry
-the hypotheses rely on are in
-[`firmware/restart.md`](firmware/restart.md#forced-installer-entry-with-an-unusable-primary).
+established for these boards.
 
-### 1. Alter primary flash reads
-
-#### What the firmware establishes
-
-The Z3801A 3543 and Z3805A 3543B reset code has no switch-byte test:
-four lane checksum comparisons decide whether to enter installer
-startup at `0x746` or jump to PRIMARY at `0x744`
-(`firmware/restart.md`, "Forced installer entry with an unusable
-primary").
-
-Both configure two separate 256 KiB flash banks.  Addresses below are
-CPU byte addresses, not individual flash-chip addresses.
-
-| CPU range | Read select and setup | Write select and setup |
-| --------- | --------------------- | ---------------------- |
-| `0x00000`--`0x3ffff` | CSBOOT: CSBARBT = `0x0005`, CSORBT = `0x6870`, written at `0x578`/`0x580` | CS6: CSBAR6 = `0x0005`, CSOR6 = `0x7070`, written at `0x5e8`/`0x5f0` |
-| `0x40000`--`0x7ffff` | CS1: CSBAR1 = `0x0405`, CSOR1 = `0x6870`, written at `0x598`/`0x5a0` | CS7: CSBAR7 = `0x0405`, CSOR7 = `0x7070`, written at `0x5f8`/`0x600` |
-
-MC68331UM sections 4.8.1.2 and 4.8.1.3, tables 4-21 and 4-22, decode
-these settings: 256 KiB blocks, both byte lanes, reads or writes only,
-one internally generated wait state, supervisor and user spaces.
-On the bench Z3805A's board (3625A01487), the 58503A's layout,
-CSBOOT and CS6 are the /OE
-and /WE of U14 and U12, and CS1 and CS7 those of U13 and U11, measured
-on 2026-11-21 (`firmware/restart.md`, "The chip selects").
-
-The low bank contains both the protected installer and part of PRIMARY:
-
-- `0x00000`--`0x0ffff`: protected boot region.
-- `0x10000`--`0x3ffff`: first part of PRIMARY, including its vectors.
-- `0x40000`--`0x7ffff`: remainder of PRIMARY.
-
-The installer copy records begin at `0xbbc` and end with the terminator
-at `0xb328` in both dumps.  Every record's source bytes are below
-`0x10000`.  The checksum-failure startup, copy routine and installer
-source therefore remain readable if a fault leaves the whole protected
-region unchanged.  That is a necessary condition, not successful
-execution on faulty hardware.
-
-#### Read-fault modeling
-
-For each altered read view, the model sums even and odd bytes
-separately, modulo 65536.  Data ends at `0x3fffb` and `0x7fffb`; each
-bank's final four bytes contain the two interleaved stored sums.  The
-model alters those stored-sum reads too, as actual address aliasing or
-bank deselection would.  It does not modify either source dump.
-
-| Modeled read behavior | Protected region unchanged? | Z3801A 3543 checks | Z3805A 3543B checks |
-| --------------------- | --------------------------- | ----------------- | ------------------ |
-| Normal reads | Yes | Pass | Pass |
-| Upper bank returns `0xff` for every byte | Yes | Fail | Fail |
-| Upper bank returns `0x00` for every byte | Yes | **Pass** | **Pass** |
-| Upper bank aliases the lower bank | Yes | Fail | Fail |
-| Flash reads with CPU address bit 16 cleared | Yes | Fail | Fail |
-| Flash reads with CPU address bit 17 cleared | Yes | Fail | Fail |
-
-The address-bit cases were checked for the even lane alone, odd lane
-alone and both lanes; all six cases fail on each image while preserving
-every protected byte.  For interleaved eight-bit chips with
-conventional sequential wiring, CPU address bit 16 is chip address bit
-15, and CPU bit 17 is chip bit 16; this needs a board trace.  The model
-changes the address flash sees; it does not model grounding a driven
-CPU address line.
-
-For the all-`0xff` case, each upper lane sums 131070 data bytes to
-`0xfe02`, while its stored sum reads `0xffff`: under that read value
-the check always fails.  All-zero data and stored sums compare equal.  A floating bus is not guaranteed to read either value.
-
-The MCU supplies the read acknowledgment internally for these settings.
-So gating the flash output externally, with the MCU's chip-select
-configuration intact, could complete bus cycles with wrong data rather
-than produce a bus error.  That is an inference from the manual; board
-loading and decode logic are unmeasured.
-
-#### Implications for S1
-
-The strongest specific versions of hypothesis 1 are:
-
-1. A contact gates the upper bank's read enable, leaving the low bank
-   alone.  It must produce checksum-breaking read values; deselection
-   alone is not enough, because zero-filled reads pass.
-2. A contact causes flash address bit 15 or 16 to read low through
-   suitable isolation or selection logic.  The corresponding CPU
-   address alias preserves the installer while failing the checks on
-   both existing images, even when it affects only one byte lane.
-
-Neither needs the CPU to read S1 as a byte; the firmware sees the
-result only through its checksum comparisons.
-
-Disabling the whole low bank would also hide the reset code and is
-not this mechanism.  A write-protect switch alone would not change
-read checksums or prevent the jump to PRIMARY.  A global data-bit fault
-would also affect boot instructions; the model does not support it as
-a clean recovery method.
-
-Even if a read override gets INSTALL running in RAM, normal flash
-access must be restored before programming and verifying PRIMARY.
-Whether a switch can be restored while running, whether its state is
-latched at reset, and whether it affects write addressing are
-unresolved.  No live-switching procedure is established.
-
-#### What would confirm or reject it
-
-On an unpowered board, trace S1 to the flash address pins, read-enable
-and chip-enable logic, and the CPU's CSBOOT/CS1/CS6/CS7 signals.
-Record the assembly revision and switch numbering.  A connection to a
-flash-side address selector or upper-bank read gate supports this
-hypothesis; one only to unrelated GPIO or debug signals redirects the
-investigation.
-
-The model verifies checksum consequences for known images, not the
-electrical circuit, an S1 assignment, an installer session, or recovery
-of a real unit.  Those remain open.
-
-On the 58503A it is rejected without a trace: S1 is the switch byte,
-the flash read the same at every position, and S1 has no effect at
-reset, measured on 2026-11-21 ("Measured, S1 on the 58503A", above).  The Z3801A and
-Z3805A are not checked.
-
-### 2. Enable background debugging
-
-J12 is the CPU's BDM header, and through it a checksum-valid primary
-that cannot accept commands is rewritten without the installer: on the
-58503A, on 2026-11-21, the flash was erased and programmed over J12
-with the firmware stopped, and the primary booted and locked after
-("Measured, flash over J12 on the 58503A", above).  `tools/bdm` does
-it (`tools/bdm/README.md`).
-
-### 4. S1 is the byte at `0x302000`
-
-What the firmware does with that byte, per image, is in
-`firmware/restart.md`, "The switch byte at `0x302000`".  If S1 drives
-this byte, it does not force INSTALL.
-
-It can be tested without firmware that uses it.  From the pForth
-console, `3153920 c@ .` reads the byte (`0x302000` is 3153920).  Read
-it, change one S1 position with the unit powered down, and read it
-again; a bit that follows the switch maps that position.  If no bit
-changes for any position, the hypothesis is rejected for that board.
-This needs `:SYSTem:LANGuage "PFORTH"` and `halt` to return to SCPI
-(item 14), and has not been done from the console.  What else a read
-of `0x302000` does on the Z3801A and Z3805A boards is unknown.
-
-On the 58503A the hypothesis holds, measured on 2026-11-21 over J12
-instead, with the power on ("Measured, S1 on the 58503A", above):
-position n is bit n − 1, ON reads 0 and OFF 1, and with every
-position ON the byte is `0x00`.
+*Modeled* against the Z3801A 3543 and Z3805A 3543B dumps, 2026-09-28,
+with the protected region, below `0x10000`, reading unchanged: the
+boot checksums fail, which enters the installer, if the upper flash
+bank reads all `0xff` or aliases the lower, or if CPU address bit 16
+or 17 reads as 0 at the flash, in either byte lane or both.  They
+pass if the upper bank reads all `0x00`.  No circuit that does any of
+these is known.
 
 ## 14. Leaving the console with `halt` -- done
 
 *Question:* whether `halt` returns the port from the pForth console to
 SCPI as the images say, and what each visit costs (`firmware/console.md`,
 "Leaving it").
-
-- With the daemon stopped, at the unit's own line settings, capture a
-  transcript of: `*IDN?`, `:SYSTem:LANGuage?` and `:SYSTem:ERRor?`
-  until empty; `:SYSTem:LANGuage "PFORTH"`; `mem_rep`; `halt`; then
-  `*IDN?`, `:SYSTem:LANGuage?` (expect `"PRIMARY"`), `:SYSTem:ERRor?`
-  and a few ordinary queries.
-- Repeat once and compare the two `mem_rep` reports for the leak per
-  visit.  No more than two visits per unit between power cycles.
-- If the port stays silent or at the console prompt, leave it through
-  the installer as `read-memory` does, or power cycle.
 
 Done on 2026-10-04, two visits on each of the Z3805A and the 58503A:
 `halt` returned to SCPI in PRIMARY each time with an empty error queue,
@@ -1068,20 +894,16 @@ this.
 
 ## 17. The six LEDs on the 58503A's main board
 
-*Open item:* the bench 58503A's main board (58503-60001 Rev C) carries
-six LEDs, which the operator takes to be bicolor, red and green.
-They are the DUART's OP2 to OP7, measured (below); what each shows
-through the receiver's states is not watched.
+*Open item:* what the six LEDs on the bench 58503A's main board
+(58503-60001 Rev C) show through the receiver's states.  They are the
+DUART's OP2 to OP7, OP2 green and the rest red, measured (below).  The
+firmware makes them the heartbeat, flipped about every 1.1 s, installer
+running, and the CPU, RAM, DUART, and later self-test failures
+(`firmware/outputs.md`, "The rest of the bank").
 
-- [ ] TODO: note each LED's color through power-up, lock, a manual
+- [ ] TODO: note which LEDs light through power-up, lock, a manual
   holdover (`:SYNChronization:HOLDover:INITiate`), recovery, an alarm,
   and the installer and pForth debug console.
-One is a heartbeat (the owner, 2026-10-20): the firmware flips DUART
-OP2 about every 1.1 s.  The firmware reads as if the six are the
-DUART's OP2 to OP7: heartbeat, installer running, and the CPU, RAM,
-DUART and later self-test failures (`firmware/outputs.md`, "The rest
-of the bank").
-
 - [x] What drives them, on the bench 58503A, 2026-11-21: the DUART's
   output port, OP2 to OP7 from the middle of the board outward to its
   edge, OP2 the green heartbeat (below).
@@ -1100,11 +922,11 @@ DUART's counter ("Register reads through the console").
 surface-mount LEDs at the board's rear edge, beside the RAM at U8 and
 U9 (`z3805a-main-board.jpg`, 100,3300 to 700,3750;
 `z3801a-main-board.jpg`, 3150,2700 to 3700,3072), with U1, an SO-14,
-beside them; the Z3801A's U1 is a Motorola ACT-family part whose
-number is not legible, the Z3805A's not legible at all.  The 58503A's
-row is the same (`58503a-interior.jpg`, 2100,3800 to 2600,4080).  An
-unpowered photo cannot show a color, and the LEDs' lines leave
-through vias, so nothing here is settled.
+beside them: a 74ACT04 hex inverter on the Z3805A
+(`board-atlas.html`), and on the Z3801A a Motorola ACT-family part
+whose number is not legible.  The 58503A's row is the same
+(`58503a-interior.jpg`, 2100,3800 to 2600,4080).  The LEDs' lines leave
+through vias and were not followed.
 
 *Changes:* what can be read off an open board without a serial link.
 

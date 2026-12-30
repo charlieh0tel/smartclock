@@ -56,8 +56,8 @@ document and section, or an address in the image.
 
 ## Synthetic EEPROMs
 
-A board with no dump of its EEPROM starts from a synthetic image
-instead, its `image` marked `# inferred`: `z3816a.toml`, from
+A board file that does not start from a unit's dump starts from a
+synthetic image, its `image` marked `# inferred`: `z3816a.toml`, from
 `third_party/firmware/images/eeprom/z3816a-synthetic-eeprom.bin`,
 `z3815a.toml`, from `z3815a-synthetic-eeprom.bin`, and
 `z3805a-10103.toml`, from `z3805a-1.01.03-synthetic-eeprom.bin`.

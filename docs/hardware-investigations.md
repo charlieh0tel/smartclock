@@ -24,7 +24,7 @@ so a line between two parts is followed with a meter, not by eye.
 
 ## Working on the open Z3805A board
 
-The procedures under items 13, 20, 21, 23 and 28 are written for the
+The procedures under items 20, 21, 23 and 28 are written for the
 bench Z3805A (Z3805-68001, `board-atlas.html`) with the power off,
 with an ohmmeter.  The photos they call for are in `bench.md`, "Photos still
 wanted".  These rules hold for all of them, and for items 24 to 26 on
@@ -71,17 +71,11 @@ counterclockwise seen from above: 1 down to 17 leftward along the top,
 | 51, 59, 67, 83 | VSS | the bottom row's count check: the 1st, 9th, 17th and 33rd pins from its left corner |
 | 29, 34, 40 | VSS | the left side's count check |
 | 63, 65, 84 | VDD | +5 V |
-| 54 | IPIPE/DSO | item 13, J12 |
-| 55 | IFETCH/DSI | item 13, J12 |
-| 56 | BKPT/DSCLK | item 13, J12 |
-| 58 | FREEZE/QUOT | item 13, J12 |
-| 68 | RESET | items 13, 20 |
-| 69 | HALT | item 13 |
-| 70 | BERR | item 13, J12 |
-| 85 | PE5/DS | item 13, J12 |
-| 71 to 77 | PF7/IRQ7 down to PF1/IRQ1; pin 76 is PF2/IRQ2 | item 21 |
+| 52, 53 | PQS7/TXD, RXD | item 3 |
+| 68 | RESET | items 20, 24 |
+| 76 | PF2/IRQ2 | item 21 |
 | 79 | R/W | item 20 |
-| 89 | PE0/DSACK0 | item 21 |
+| 88, 89 | PE1/DSACK1, PE0/DSACK0 | item 21 |
 | 91, 92, 93, 94, 97, 98, 99, 100 | DATA15, 14, 13, 12, 11, 10, 9, 8 | item 20; an 8-bit port is on DATA15 to DATA8 (MC68331UM 4.4.2) |
 | 35, 36, 37 | ADDR13, ADDR14, ADDR15 | item 20 |
 | 43, 44, 45 | PQS0/MISO, PQS1/MOSI, PQS2/SCK | item 24 |
@@ -99,7 +93,7 @@ The other parts' pinouts are from their data sheets in
 | ---- | --------- | ------ |
 | U3, SCC68692 PLCC-44 | GND 22, /INTR 24, /CS 39, /IACK 41, VCC 44, /DTACK 10; no-connects 1, 12, 23 and 34 | `philips/SCC68692.pdf`, Figure 1 (page 3); the 40-pin DIP there, as in MC68681.pdf 6.1, is GND 20, /INTR 21, /CS 35, /IACK 37, VCC 40, /DTACK 9.  On the board, GND 22 reads 0 Ω to ground and VCC 44 to +5 V. |
 | U28, TL7705A SO-8 | /RESIN 2, GND 4, /RESET 5, RESET 6 (active high), VCC 8 | `ti/tl7705a.pdf`, section 5 (page 3) |
-| U44 (Z3801A), 74ABT574A SO-20 | /OE 1, D0 to D7 2 to 9, GND 10, CP 11, Q7 to Q0 12 to 19, VCC 20 | `philips/74ABT574A.pdf`, Table 2 |
+| U44, 74ABT574A SO-20 | /OE 1, D0 to D7 2 to 9, GND 10, CP 11, Q7 to Q0 12 to 19, VCC 20 | `philips/74ABT574A.pdf`, Table 2 |
 | U22, U25, U27, 74AC138; U23, 74ACT138 | A0 to A2 1 to 3, /E1 4, /E2 5, E3 6, /Y7 7, GND 8, /Y6 to /Y0 9 to 15, VCC 16 | `fairchild/74AC138.pdf`, connection diagram (page 1; it names the outputs /O0 to /O7) |
 | U29, DM74ALS09 | inputs 1, 2, 4, 5, 9, 10, 12, 13; open-collector outputs 3, 6, 8, 11; GND 7, VCC 14 | `fairchild/DM74ALS09.pdf`, connection diagram (page 1) |
 | U37, MC144110DW SOG-20 | Din 1, ENB 8, VSS 9, CLK 12, Dout 19, VDD 20; no-connects 10 and 11 | `motorola/MC144110.pdf`, Figure 2 (the DW package) |
@@ -196,7 +190,7 @@ DSACK1 and leaves PE0 a port pin, so a DUART cycle can end only by
 DSACK1; without one, the bus monitor (SYPCR `0xcc`, BME set) ends it
 with a bus error and the unit restarts.  A DUART that works under that
 firmware has its /DTACK on DSACK1, directly or through logic; which,
-is item 21's step 5.
+is item 21's step 4.
 
 *Never read, and refused if asked for* (the tool checks every address
 before it sends anything; the dry run lists them):
@@ -275,8 +269,8 @@ the 58503A's board that bit is S1's position 1, measured (item 13,
 "Measured, S1 on the 58503A").  Whether the Z3816A's board wires S1
 the same way is not checked.
 
-- [ ] TODO: needs a Z3816A, which the bench lacks: trace CS7 to the
-  device it strobes and what feeds its D8.
+- [ ] TODO: on a Z3816A, trace CS7 to the device it strobes and what
+  feeds its D8.
 
 - Follow the MC68331's CS7 pin (CSPAR1 field 1; pin table in
   MC68331UM appendix D) to the device it strobes -- a buffer, a latch,
@@ -292,11 +286,12 @@ the two Z3816A gains get names.
 ## 2. The actual EFC sensitivity and its sign
 
 *Open item:* G is the sensitivity the firmware *assumes*, negative on
-the Z3816A and positive on the Z3801A; neither is measured.
+the Z3816A and positive on the Z3801A, the Z3805A, and the 58503A.
+Measured on the Z3801A and the 58503A, whose signs agree; not on the
+Z3805A or the Z3816A.
 
-- [x] Z3801A, 2026-10-10 (below).
-- [ ] TODO: measure G on the Z3805A; the Z3816A needs a unit the bench
-  lacks.
+- [x] 58503A, 2026-09-26, and Z3801A, 2026-10-10 (below).
+- [ ] TODO: measure G on the Z3805A and the Z3816A.
 
 - With the receiver in holdover or with the loop open (a `phase_off`
   setpoint is console-only; do not use it -- instead compare EFC
@@ -306,14 +301,12 @@ the Z3816A and positive on the Z3801A; neither is measured.
 - Fit frequency against EFC.  The slope in fractional frequency per
   percent, scaled by the EFC word per percent, is the real G.
 
-*Measured on the bench 58503A, 3704-C, 2026-09-26* (`efc.md`, "The pull,
-measured"): **+3.94 × 10⁻¹³ per count**, count up raising the frequency,
+*Measured on the bench 58503A, 3704-C, with its original oscillator, an
+HP 10811-60159, 2026-09-26* (`efc.md`, "The pull, measured"): **+3.94 × 10⁻¹³ per count**, count up raising the frequency,
 from a retrim that left the crystal on 10 MHz at 0 V and the receiver
 holding count 0, 4.568 V, with the output 2.840 × 10⁻⁷ low.  The
 58503A image, revision 3633, assumes G = +6.25 × 10⁻¹³: the sign
-agrees and the real gain is 0.63 of the assumed.  Still open for the
-Z3816A, whose image picks one of two negative values and of which the
-bench has no unit, the Z3801A and the Z3805A.
+agrees and the real gain is 0.63 of the assumed.
 
 *Measured on the bench Z3801A, 3543-A, 2026-10-10*: **+6.0 × 10⁻¹³
 per count**, count up raising the frequency.  Method: with the
@@ -353,16 +346,21 @@ them (−1/(2τ)) or are scaled by the ratio of real to assumed G.
 
 ## 3. Which connector the SCI reaches
 
-*Open item:* the SCPI port is the processor's own SCI in the Z3816A
-image; that it is the RS-422 port on J3 is inferred, not traced.
+*Open item:* where the processor's own SCI goes.  It is the SCPI port
+in the Z3816A image, and that it is the port wired to J3 is inferred,
+not traced.  In the Z3801A, Z3805A, and 58503A images the SCPI port is
+the DUART's channel B; the Z3805A 3543B's SCI carries only the ES
+message, and the other two do not use theirs
+(`firmware/console.md`, "Which port"; `boards/58503a.toml`).
 
 - [ ] TODO: with a board open, trace the SCI's and the DUART channel B's
   pins to their connectors.
 
-- Follow the SCI's TXD/RXD pins (PQS7/PQS6 on the MC68331) to the
+- Follow the SCI's TXD and RXD pins (U33 pins 52 and 53) to the
   level converter and connector.
-- On the Z3801A, follow the 68681 DUART's channel B (TXB/RXB) the
-  same way, since that image drives its host port there.
+- On the Z3801A, Z3805A, and 58503A, follow the 68681 DUART's channel B
+  (TXB/RXB) the same way, since those images drive their host port
+  there.
 
 *Photos:* on the board the serial connector is J1, silkscreened RS232
 and RS422 (`z3805a-cpu-fpga-flash.jpg`, 150,2850 to 1050,3072); J3 is
@@ -380,30 +378,30 @@ RS-422 driver goes there, and a National DS8921M at U7 (marking 48AD
 DS892 1M; owner, 2026-11-27; `bench.md`).  U5 and U6 are a co-layout: one SOIC-16
 footprint labeled both, bare on the Z3805A and the 58503A (owner,
 2026-11-10).
-The lines from U33's PQS6 and PQS7 leave through vias; not followed.
-Still needs the bench.
+The lines from U33's TXD and RXD were not followed.  Still needs the
+bench.
 
 *Changes:* closes "That the SCI is the port wired to J3".
 
 ## 4. Whether DUART channel B reaches a header
 
 *Open item:* the Z3816A firmware leaves channel B idle apart from a
-loopback self-test; a 59551A would need a second port for PORT 2.
+loopback self-test; a 59551A would need a second port for PORT 2.  On
+the Z3801A, Z3805A, and 58503A channel B is the host port (item 3).
 
-- [ ] TODO: trace TXB/RXB from the DUART to any header.
+- [ ] TODO: on a Z3816A, trace TXB/RXB from the DUART to any header.
 
-- Follow TXB/RXB from the DUART.  Note any unpopulated header or
-  spare connector they reach; no firmware talks on it, so this is
-  documentation only.
+- Note any unpopulated header or spare connector they reach; no Z3816A
+  firmware talks on it, so this is documentation only.
 
 *Photos:* the DUART, U3, is a Philips SCC68692C1A44, the 68681's
 44-pin PLCC successor, read across `z3805a-main-board.jpg` (380,2150
 to 680,2560), `z3805a-board-right.jpg` (2680,950 to 3072,1350) and
 `z3805a-cpu-fpga-flash.jpg` (1950,2800 to 2550,3072); the 58503A's is
-the same part.  The unfitted footprints near it on the Z3805A, J2 and
-the one at J3's place on the 58503A, both boxed headers on the 58503A
-(`58503a-interior.jpg`), are the candidates; TXB and RXB leave U3
-through vias and were not followed.  Still needs the bench.
+the same part.  TXB and RXB leave U3 through vias and were not
+followed.  J2 and J3, near it, are boxed headers on the 58503A
+(`58503a-interior.jpg`) and bare on the Z3805A; what they carry is not
+traced.
 
 The SCC68692's data sheet (`third_party/philips/SCC68692.pdf`) gives
 TxDB as PLCC pin 13 and RxDB as pin 11.  It is the MC68681's register
@@ -418,8 +416,9 @@ description is the board's as far as the firmware goes.
 
 ## 5. The outer oven's enable and readback
 
-*Open items:* how the Z3801A's "Oven" and "Secondary oven voltage"
-channels map to volts at P2/9, and the 58503A's wiring.
+*Open item:* how the Z3801A's "Secondary oven voltage" channel maps to
+volts at J16 pin 9, the owners' P2/9.  The "Oven" channel is not that
+pin's: it reads the oscillator's oven monitor, J21 pin 4 (`bench.md`).
 
 - [x] The ADC, from photos, 2026-10-23: U35 is a National ADC0838CCV
   on the Z3805A (`z3805a-cpu-fpga-flash.jpg`, 700,500 to 1700,1000)
@@ -437,13 +436,12 @@ channels map to volts at P2/9, and the 58503A's wiring.
   is ground.
 - [ ] TODO: calibrate the P2/9 channel against a meter.
 
-*Seen on the bench 58503A* (58503-60001 Rev C), 2026-11-21: the
-oscillator's connector on its main board is P3, not P2 as the
-owners' reports name it; which of its pins carry the enable and the
-readback is not checked.  This unit has no outer oven (the owner,
-2026-11-21).  Its PGP5 read 0 over J12 (`58503a-bdm.md`) that day,
-as 3704 leaves it: 3704 never raises it (`firmware/ovens.md`).  What
-PGP5 drives on this board is not established.
+*On the bench 58503A* (58503-60001 Rev C): the oscillator's connectors
+are J21 and J20, and J21's six pins carry neither the enable nor the
+readback (`bench.md`); the Z3805A's board, the same PCB, has both on
+J16, buzzed on the Z3805A only.  This unit has no outer oven
+(the owner, 2026-11-21), and 3704 never raises PGP5
+(`firmware/ovens.md`): it read 0 over J12 that day (`58503a-bdm.md`).
 
 - Confirm J16 pin 8's level changes when the firmware's state passes
   `external oven warmup` (the `Oven Pwr` field on the status screen).
@@ -462,24 +460,25 @@ reading.
 
 *Open item:* channel 6 (`Oscillator current`), unit unknown; its
 scales, nominal values and limits by image are in
-`firmware/health-monitor.md`.
+`firmware/health-monitor.md`.  It reads a 0.3 Ω 1 % shunt between U51,
+the oven's −12 V regulator, and J21 pin 6, through U52, an LT1013, to
+U35's CH6: buzzed on the Z3805A's board by the owner, 2026-12-20
+(`bench.md`).  The amplifier's gain was not traced.
 
-- [ ] TODO: measure across the oven supply's sense resistor against
-  channel 6.
-
-- Find the sense resistor in the oven supply; measure the voltage
-  across it and the supply current at warm-up and at steady state, and
-  compare with the channel's value from `:DIAGnostic:...` or the status
-  screen.
+- [x] The sense resistor: the shunt (above).
+- [ ] TODO: measure the voltage across the shunt at warm-up and at
+  steady state, and compare the current it gives with the channel's
+  value.
 
 *Changes:* the c·s term of the loop gets a physical scale; the
 `Oscillator current` health channel gets a unit.
 
 ## 7. The warm-restart path
 
-*Open item:* the firmware keeps its loop state across a reset when
+*Open item:* whether τ and the aging fit read back unchanged across a
+warm restart.  The firmware keeps its loop state across a reset when
 the reset-status register shows neither EXT nor POW and the RAM
-checksum holds.  Exercised on the 58503A on 2026-11-21
+checksum holds, and does so on the 58503A, measured on 2026-11-21
 ("Measured, resets on the 58503A", below): a power-up and an external
 reset are cold and a watchdog reset warm, as the code says.
 
@@ -503,9 +502,6 @@ reset are cold and a watchdog reset warm, as the code says.
   "Restarting"), so it does not test this path either.  On a spare unit it is the one way to watch
   the receiver re-acquire from the daemon's log without touching the
   power.
-- A brief external reset, if the board has a reset input, shows
-  whether EXT alone (without POW) counts as warm.  No command triggers
-  a RESET-instruction restart with the flag intact.
 - Watch whether τ (loop time constant) and the aging fit survive: the
   EFC should not jump and the drift term should not go to zero.
 
@@ -568,8 +564,7 @@ read after each:
 Not established: whether τ and the aging fit read back unchanged
 after the warm start; the code restores them with the region.
 
-*Changes:* confirms which reset sources keep the loop's state, and
-whether `*TST?` is one of them.
+*Changes:* confirms that a warm restart keeps the loop's state.
 
 ## 8. The one-second reading versus the ten-second mean -- done
 
@@ -708,8 +703,10 @@ the engine swap; settles nothing.
 The flasher (now `smartclock-cli flash`) reinstalled the Z3801A's own
 dump on 2026-09-28; PRIMARY boot and the recorded settings were
 verified.  See [`flasher.md`](flasher.md) for the
-procedure, checks and limits.  Other models and revision changes have
-simulator coverage, not hardware validation.  Which flash part holds
+procedure, checks and limits.  It has written the bench 58503A too,
+with 3704 carrying another FPGA design, by 2026-12-11 (item 19).  The
+other models and a change between two catalog revisions have simulator
+coverage, not hardware validation.  Which flash part holds
 which byte lane is measured on the bench Z3805A's board (3625A01487),
 the 58503A's layout:
 the lower bank is U14 (1M, the high byte) and U12 (1L), the upper

@@ -430,9 +430,9 @@ where the defaults have 1: the unit's own settings, echo off, which
 the 58503B takes, so its port does not echo ("What the boot shows").  `scrubbed_eeprom.py --check` holds slot 0 to the
 synthetic image's.
 
-No Z3816A's or Z3815A's EEPROM has been dumped, and no Z3805A
-1.01.03's is the repository's, so their board files start from
-synthetic images, named so that they are not taken for dumps,
+No Z3815A's EEPROM has been dumped, and no Z3805A 1.01.03's is the
+repository's, so their board files start from synthetic images, as the
+Z3816A's does, though one is dumped (`z3816a-KR71800459-eeprom.bin`), named so that they are not taken for dumps,
 `third_party/firmware/images/eeprom/z3816a-synthetic-eeprom.bin`,
 `z3815a-synthetic-eeprom.bin` and `z3805a-1.01.03-synthetic-eeprom.bin`,
 the last built from the 1.01.03's own NV layout, its descriptor tables
@@ -906,8 +906,7 @@ board file marks it.  What the boot needs of it:
   takes it (`Profile`'s `efc_gain`).
 - *The GPS engine*, eight channels: the image takes `@@Ea` and `@@En`
   and asks `@@Ea` first (firmware/gps.md, "Six or eight channels").
-- *The EEPROM*, the synthetic image ("The EEPROM"): no dump of a
-  Z3816A's exists.  `*IDN?`'s serial number is its made-up
+- *The EEPROM*, the synthetic image ("The EEPROM").  `*IDN?`'s serial number is its made-up
   `0000A00000`, and the power-up self-test's EEPROM test passes; from
   an erased part (`--eeprom-dump /dev/null`) the firmware writes its
   defaults and the log, the serial number is 0 and the test fails.

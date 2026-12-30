@@ -114,9 +114,9 @@ type = "at28c64b"
 attach = [
   { select = "CS9", lines = 13 },                         # read: CSBAR9 0x4001, CSOR9 0x78f0; the checksummed block at 0x400080 (README.md)
 ]
-marking = "open"                                          # open: no dump, no photo
+marking = "open"                                          # open: no photo
 [peripheral.parameters]
-image = "../third_party/firmware/images/eeprom/z3816a-synthetic-eeprom.bin"  # inferred: synthetic, the image's own records (tools/firmware/synthetic_eeprom.py; boards/README.md); open: a dump
+image = "../third_party/firmware/images/eeprom/z3816a-synthetic-eeprom.bin"  # inferred: synthetic, the image's own records (tools/firmware/synthetic_eeprom.py; boards/README.md)
 write_cycle_us = 5000                                     # inferred: as z3805a.toml
 
 # schema: draft

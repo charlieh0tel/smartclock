@@ -95,7 +95,7 @@ type = "74x244"                                           # inferred: as z3805a.
 attach = [
   { decoder = "cs5_decoder", output = 1, role = "read", lines = 0 },  # read: only 3633's Oman installer reads 0x302000 (restart.md, "The switch byte at `0x302000`")
 ]
-parameters = { levels = 0xff }                            # inferred: bit 0 set keeps the installer's settings (restart.md); open: whether it is S1
+parameters = { levels = 0xff }                            # inferred: bit 0 set keeps the installer's settings (restart.md); the byte is S1 (hardware-investigations.md item 13)
 
 [[peripheral]]
 name = "fpga"

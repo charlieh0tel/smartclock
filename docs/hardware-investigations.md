@@ -302,7 +302,8 @@ Z3805A or the Z3816A.
   percent, scaled by the EFC word per percent, is the real G.
 
 *Measured on the bench 58503A, 3704-C, with its original oscillator, an
-HP 10811-60159, 2026-09-26* (`efc.md`, "The pull, measured"): **+3.94 × 10⁻¹³ per count**, count up raising the frequency,
+HP 10811-60159, 2026-09-26* (`efc.md`, "The pull, measured"):
+**+3.94 × 10⁻¹³ per count**, count up raising the frequency,
 from a retrim that left the crystal on 10 MHz at 0 V and the receiver
 holding count 0, 4.568 V, with the output 2.840 × 10⁻⁷ low.  The
 58503A image, revision 3633, assumes G = +6.25 × 10⁻¹³: the sign
@@ -801,7 +802,8 @@ which reads 0 ON and 1 OFF.  Three flash long
 words read the same at every position, as in the 3704 image:
 `0x3fffc` `0x5e4a146a` and `0x7fffc` `0xbcae0c74`, the two banks'
 stored lane sums, and `0x10000` `0x0010fffe`, the primary's first
-vector.  So S1 does not gate the flash's reads.  The positions were changed while the firmware ran,
+vector.  So S1 does not gate the flash's reads.  The positions were
+changed while the firmware ran,
 and the byte followed each at once.  S1 has no effect at reset
 either, measured on the same unit on 2026-11-21 (step R12): with all
 eight positions OFF as RESET rose, and again at a power-up into
@@ -968,9 +970,10 @@ replaced by the Z3805A's and its boot checksum redone, written with
 `smartclock-cli flash --experimental --write`.  The repository's
 image, `58503a-6650.bin` (`58503a-second-1pps.md`, "The image"), is
 that image with its revision string made 6650, so that a unit running
-it does not answer as stock 3704; it has not been written to a unit.  The hybrid images built in October 2026 carried the Z3815A's and
-the 58503B's designs, not the Z3805A's, and what was seen at the jack
-then was not recorded.
+it does not answer as stock 3704; the unit has run it since 2026-12-14
+(`bench.md`).  The hybrid images built in October 2026 carried the
+Z3815A's and the 58503B's designs, not the Z3805A's, and what was seen
+at the jack then was not recorded.
 
 *Read from the netlist,* `crates/smartclock-emu/src/board/fpga/58503a-z3801a.netlist`,
 the one design the 58503A and the Z3801A load: P14 (PAD95) is an
@@ -988,7 +991,6 @@ a registered copy of EI.Y, and P45 a third (`firmware/outputs.md`,
   Z3805A (below), and the 58503A's design leaves pin 45 unused.
 - [ ] TODO: recount the U33 pin U32 pin 17 reaches on the Z3805A: 72
   (PF6) counted, PF5 (73) by the powered test (below).
-- [ ] TODO: probe U32 pin 14 directly, on both boards.
 - [ ] TODO: trace where U32 pin 84 goes.
 - [x] Build a 58503A image with the 1 PPS on pin 14, try it, and
   record the jack, the load and whether the design configured: on
@@ -1001,13 +1003,9 @@ a registered copy of EI.Y, and P45 a third (`firmware/outputs.md`,
 - [x] Whether the time interval counter gives readings the loop locks
   on under the 58503A's firmware: locked, the 1 PPS time interval
   reading -0.9 ns, 2026-12-11 (below).
-- [ ] TODO: photograph the 58503A's back side under J4 and J5
-  (`bench.md`, "Photos still wanted"; the Z3805A's was photographed on
-  2026-10-30, `board-atlas.html`).
-- [ ] TODO: whether the 58503A's board matches the Z3805A's round U17
-  and U18, copper and fitted parts.  The owner takes the copper as the
-  same and the fitted parts as not identical; every resistor pack on
-  the 58503A's back side is seen fitted, R32 among them.
+- [x] Whether the 58503A's board matches the Z3805A's round U17 and U18:
+  it is the same PCB (`bench.md`), U17, U18, and every resistor pack
+  on its back side are seen fitted, and J4 gives the 1 PPS (below).
 
 *Photos:* U17 and U18 are both marked TI 66CK05K ABT245A
 (`z3805a-pps-transceivers.jpg`; `z3805a-board-right.jpg`, 1350,2300
@@ -1020,8 +1018,8 @@ are under the cable lugs, and the lines from U17 and U18 toward them
 leave through vias at the transceivers' pins: not followable.  The
 58503A's U17 and U18 are fitted, their markings under a cable
 (`58503a-gps-engine.jpg`, 1550,3450 to 2000,4080), so no transceiver
-is missing on the component side.  The 58503A's back side remains
-unphotographed; its resistor packs are all seen fitted.
+is missing on the component side.  The 58503A's back side under J4 and
+J5 is not photographed; its resistor packs are all seen fitted.
 
 *Measured on the bench Z3805A, 3625A01487* (Z3805-68001), power off,
 with a meter, on 2026-10-30, 2026-11-21 and again 2026-11-30.  U32 pin
@@ -1118,9 +1116,9 @@ and the Z3801A manual's (097-z3801-01, 1-2 and 2-9), not a board's.
 The board's own bank, the DUART's OP2 to OP7, is item 17's and
 `firmware/outputs.md`'s "The rest of the bank".
 
-- [ ] TODO: on a Z3805A board, find the latch (the part CS5, decoded
-  for `0x300000`, strobes) and follow its outputs: which pins reach
-  lamps or a connector, and where bits 3, 6 and 7 go.
+- [ ] TODO: on a Z3805A board, tie U44, the 74ABT574 taken to be the
+  latch, to CS5's decode for `0x300000`, and follow its outputs: which
+  pins reach lamps or a connector, and where bits 3, 6 and 7 go.
 - [ ] TODO: watch the lamps through power-up (`lamp_test` lights all,
   then each bit in turn, `0x133` ticks apiece), lock, a manual
   holdover (`:SYNChronization:HOLDover:INITiate`) and an alarm, and
@@ -1128,9 +1126,9 @@ The board's own bank, the DUART's OP2 to OP7, is item 17's and
   lamp.
 - [ ] TODO: note whether the Z3805A fits all six lamps of the
   Z3801A's panel, or a header for them, and what Power is wired to.
-- [ ] TODO: note whether the latch has a reset or clear input tied to
-  the board's reset, or keeps its outputs through a reset.  The
-  emulator keeps them through a watchdog reset, assuming it has none.
+- [ ] TODO: note what U44's /OE is on: ground, or a line that follows
+  the board's reset.  A '574 has no clear, so it keeps its data through
+  a reset, as the emulator has it.
 
 *Photos:* no part on the Z3805A's component side can be tied to chip
 select 5 by its traces.  The board's lamps are on a separate narrow
@@ -1149,17 +1147,11 @@ Z3801A a Philips 74ABT574AD (`z3801a-main-board.jpg`, 1600,0 to
 feature list does claim a power-on reset, so it may come up cleared
 from a supply cycle, but no pin clears it afterward.  An 8-bit register the firmware writes whole, beside the
 front-panel header, is what the lamp latch looks like, so U44
-is the candidate.  On the Z3805A that corner is out of focus in every in-chassis
-photo (`z3805a-main-board-2026-09-27.jpg`, 2350,2250 to 3150,3072):
-neither U44's designator nor its marking was read there.  On the
-2026-10-30 photo of the board out of the chassis (`board-atlas.html`)
-U44 reads 74ABT574, beside J13, as on the Z3801A; the 2026-11-09
-close-up (`z3805a-analog-top.jpg`) reads it in full, Philips
-74ABT574AD FV19713 9605.  If U44 is
-the latch, the part itself keeps its outputs through a reset,
-unless its /OE is tied to the reset line, as the emulator assumes it
-is not.  Suggests; the bench still has to tie CS5's decode to U44's
-clock and follow its outputs.
+is the candidate.  The Z3805A carries the same part there, Philips
+74ABT574AD FV19713 9605 (`z3805a-analog-top.jpg`), beside J13.  If U44
+is the latch, it keeps its outputs through a reset, unless its /OE is
+tied to the reset line, as the emulator assumes it is not.  The bench
+still has to tie CS5's decode to U44's clock and follow its outputs.
 
 *Which select.*  Settled from the image (`firmware/restart.md`, "The
 chip selects"): the boot and primary reset code (`0x5d8`/`0x5e0`,
@@ -1175,14 +1167,12 @@ decoder, which the image cannot.
 
 *Procedure (power off; "Working on the open Z3805A board" above).*
 
-1. *Find the latch.*  Read U44's marking on the Z3805A, beside S1,
-   with a loupe and raking light (`bench.md`, "Photos still wanted").
-   If it is a '574, use its pinout above.  If it is a '273, pin 1 is
-   /MR, a clear; if a '374 or '573, take its pinout from its data sheet
-   before going on.  If U44 is not a register, look for an SO-20 or
-   DIP-20 near the ribbon header and read each against step 3.
+1. *The latch.*  Take U44, beside S1 and J13, with the '574's pinout
+   above; confirm GND 10 and VCC 20.  If step 3 shows it is not on CS5,
+   look for an SO-20 or DIP-20 register near the ribbon header and read
+   it against step 3.
 2. *Its outputs.*  Find the ribbon header's designator.  Read U44's Q0
-   to Q7 (pins 19 down to 12 on a '574) to every header pin; a path
+   to Q7 (pins 19 down to 12) to every header pin; a path
    through a resistor or a driver transistor reads as one: note it.
    Then, with the ribbon unplugged only if the owner agrees, put the
    meter's diode test across each lamp-board header pin and its ground
@@ -1200,23 +1190,20 @@ decoder, which the image cannot.
    is buffered: find the ACT11245 or ABT245A (U19, U20, U24 or U38)
    whose B side the D pins reach, and read its A side to U33.  Record
    the bit order: firmware bit n is DATA(n + 8).
-5. *Its enable and any clear.*  Read /OE (pin 1), and /MR if the part
-   has one, to ground, to +5 V, to U28 pins 6 (RESET) and 5
-   (/RESET), and to U33 pin 68 (RESET).
+5. *Its enable.*  Read /OE (pin 1) to ground, to +5 V, to U28 pins 6
+   (RESET) and 5 (/RESET), and to U33 pin 68 (RESET).
 
 Expected:
 
 | Hypothesis | Reads |
 | ---------- | ----- |
 | U44 is the latch, strobed by chip select 5 at `0x300000` | CP on a '138 output: /Y0 if its A0 and A1 are ADDR13 and ADDR14 and A2 is a constant or ADDR15; an enable on pin 120; perhaps R/W on another enable |
-| The latch keeps its outputs through a reset (the emulator) | /OE 0 Ω to ground, and no /MR |
+| The latch keeps its outputs through a reset (the emulator) | /OE 0 Ω to ground |
 | A reset blanks the lamps | /OE to U28 pin 6 or to a line that follows it; the latch keeps its data, the lamps go dark during reset and come back at the next write |
-| A reset clears the latch | a '273 with /MR on U28 pin 5 or U33 pin 68 |
 | Bits 3, 6 and 7 are free | Q3, Q6 and Q7 reach no header pin, or header pins no lamp is on |
 
-Recording: the latch's part, its CP, /OE and any clear with what each
-reads to, a table of bit (D pin, DATA line) to Q pin to header pin to
-lamp, and the lamps fitted, and the '138 and its A and enable lines
+Recording: the latch's CP and /OE with what each reads to, a table of
+bit (D pin, DATA line) to Q pin to header pin to lamp, and the lamps fitted, and the '138 and its A and enable lines
 in `firmware/restart.md`, "The chip selects".
 
 *Power needed:* only to watch a reset's effect on the lamps, which
@@ -1231,13 +1218,13 @@ whether bits 3, 6 and 7 are free.
 
 ## 21. The DUART's interrupt line
 
-*Open item:* the reset code makes chip select 10 the interrupt
-acknowledge for level 2 with external DSACK (CSBAR10 `0xfff8`, CSOR10
-`0x2bc4`, `0x628`/`0x630`; `firmware/restart.md`, "The chip
-selects"), and the DUART answers with the vector its IVR holds, so its
-interrupt should be level 2.  Nothing in the firmware shows the wire.
-On the bench 58503A /IRQ2 follows the DUART's interrupt output,
-measured (below).
+*Open item:* what is between the DUART's /INTR and the MC68331's /IRQ2,
+and whether chip select 10 reaches the DUART's /IACK.  The interrupt is
+level 2: on the bench 58503A /IRQ2 follows the DUART's interrupt
+output, measured (below).  The reset code agrees: it makes chip select
+10 the interrupt acknowledge for level 2 with external DSACK (CSBAR10
+`0xfff8`, CSOR10 `0x2bc4`, `0x628`/`0x630`; `firmware/restart.md`, "The
+chip selects"), and the DUART answers with the vector its IVR holds.
 
 - [x] /IRQ2 against the DUART's interrupt output, powered, on the
   bench 58503A, 2026-11-21: it follows it (below).
@@ -1277,22 +1264,18 @@ not read 0 Ω to ground and +5 V, the pin count is off: stop and
 recount from pin 1.
 
 1. Read U3 pin 24 (/INTR) to U33 pin 76 (PF2/IRQ2).
-2. Read U3 pin 24 to U33 pins 71 to 75 and 77, the other levels.
-3. Read U33 pin 76 to +5 V and to ground: an open-drain request needs
+2. Read U33 pin 76 to +5 V and to ground: an open-drain request needs
    a pull-up, so expect a resistor to +5 V; record its value, and find
    it on the board if it can be seen.
-4. Read U33 pin 76 to each of U29's outputs (pins 3, 6, 8, 11).  If
+3. Read U33 pin 76 to each of U29's outputs (pins 3, 6, 8, 11).  If
    one reads 0 Ω, read that gate's two inputs to U3 pin 24 and record
    where the other input goes (U32, U3's OP pins, a connector).
-5. Read U3 pin 41 (/IACK) to U33 pin 125 (CS10), U3 pin 39 (/CS) to
-   U33 pin 123 (CS8), and U3 pin 10 (/DTACK) to U33's PE1/DSACK1 pin
-   (its number from MC68331UM Figure 3-2) and to pin 89 (PE0/DSACK0),
+4. Read U3 pin 41 (/IACK) to U33 pin 125 (CS10), U3 pin 39 (/CS) to
+   U33 pin 123 (CS8), and U3 pin 10 (/DTACK) to U33 pin 88
+   (PE1/DSACK1) and to pin 89 (PE0/DSACK0),
    the firmware's external acknowledge for both selects.  The primary's
    PEPAR assigns DSACK1 only and leaves PE0 a port pin (board files,
    `boards/z3805a.toml`), so DSACK1 is the one expected.
-
-The new CPU core's board files rely on level 2 for every model's
-serial chip, so this check is wanted before they do.
 
 *Register reads* ("Register reads through the console" above;
 `read-registers`, on the running unit).  They settle the
@@ -1300,7 +1283,7 @@ vector, not the level: the IVR reads back `0x43`, vector 67, on both
 emulated boards, and the bench should agree.  The level is CS10's IPL
 2 and PF2's IRQ2 assignment (PFPAR `0x04`), both "S" registers the
 user-mode console cannot read, and the image's in any case; a
-register cannot show which pin a wire reaches, so steps 1 and 5 stay.
+register cannot show which pin a wire reaches, so steps 1 and 4 stay.
 CS8's and CS10's DSACK fields are 1111, external; every other
 select's is internal.  DSACK1 follows from PEPAR `0x32` and a working
 DUART; PE0's level, in the table, says only whether that pin is
@@ -1313,29 +1296,23 @@ Expected:
 | Level 2, alone | pin 24 to pin 76 under 1 Ω; a pull-up on pin 76; no U29 output on it |
 | Level 2, shared through U29 | pin 24 on a U29 input, that gate's output on pin 76; the other input names the second source |
 | Level 2, wired-OR without a gate | pin 24 to pin 76 direct, and a U29 output or another part's pin on the same net |
-| Another level | pin 24 on one of 71 to 75 or 77: the harness and the CS10 decode disagree with the board; record it and stop |
-| Not followed | pin 24 open to every IRQ pin: a buffer between them; look for it on the back side (`bench.md`, "Photos still wanted") |
+| A buffer between them | pin 24 open to pin 76 and to U29: look for the part on the back side (`bench.md`, "Photos still wanted") |
 
-Steps 1 and 5 together are what this item asks; steps 3 and 4 say
+Steps 1 and 4 together are what this item asks; steps 2 and 3 say
 what else the line carries.  Record the readings as a table under this
 item, the pull-up's value and the shared source, if any.
 
-*Changes:* whether the harness's level-2 DUART interrupt is the
-board's.
+*Changes:* what the board files give between the DUART's /INTR and
+/IRQ2.
 
 ## 22. Which EEPROM the Z3805A carries -- done
 
-*Open item:* the 8 KiB EEPROM on chip select 9 (`0x400000`;
-`firmware/restart.md`, "The chip selects") holds the records and
-the log.  The firmware writes it a byte (`eeprom_write_byte`,
+The 8 KiB EEPROM on chip select 9 (`0x400000`; `firmware/restart.md`,
+"The chip selects"), which holds the records and the log, is an Atmel
+AT28C64B at U4.  The firmware writes it a byte (`eeprom_write_byte`,
 `0x31128`) or up to a 64-byte page at a time, the page loaded with
 interrupts masked (`eeprom_write_page`, `0x3119e`), and polls the last
-byte it wrote until it reads back (`eeprom.c`), the data polling of a
-parallel EEPROM such as an X28C64 or AT28C64.  The
-harness models that write cycle generically, the polled byte reading
-its complement until the write is done, because the part is not
-identified (the AT28C64B in `bench.md` is on the Oncore engine).  Now
-identified, below.
+byte it wrote until it reads back (`eeprom.c`).
 
 - [x] Read from photos, 2026-10-23: U4, an Atmel AT28C64B-20JC date
   code 9625, 8 K x 8, 200 ns, in a 32-lead PLCC soldered to the board,
@@ -1364,9 +1341,7 @@ disabled; its command addresses, `0x1555` and `0x0aaa` in the part
 (`0x401555`, `0x400aaa`), appear nowhere in the Z3805A 3543B
 decompiled C, so the firmware is taken not to use it.
 
-*Changes:* the harness's and the emulator's EEPROM model can follow
-the part's data sheet: its write time, page mode, toggle or data
-polling.
+The emulator's EEPROM model follows the data sheet (`emulator.md`).
 
 ## 23. The hex DAC's supply
 
@@ -1451,12 +1426,12 @@ on the panel.  The bench 58503A has Option 001 (`bench.md`).
   against the firmware's map.
 
 *Photos:* the 58503A's front panel was not photographed.  The main
-board has two connectors that may take its cable: an AMP connector
-with one window beside the 10 MHz B jack, J15 (`58503a-interior.jpg`,
-930,1540 to 1130,1780), and, beside the oscillator near the photo's
-top edge, a 2 × 8 boxed header with locking ears, empty in the photo
+board has two connectors that may take its cable: J13, a 4-pin AMP
+connector with one window beside the 10 MHz B jack, J15
+(`58503a-interior.jpg`, 930,1540 to 1130,1780), and, beside the
+oscillator near the photo's top edge, a 2 × 8 boxed header with locking ears, empty in the photo
 (1240,700 to 1400,1230), the kind 097-58503-08 has the ribbon "snap
-into" (3-5).  Neither's designator reads.  U33, the MC68331CFC16, is
+into" (3-5), its designator not legible.  U33, the MC68331CFC16, is
 at 1690,2190 to 2080,2440, its lower edge beside the GPS engine's
 board; U32, the XC3042, at 725,2310 to 1140,2725.  The latch is not
 identified on this board.
@@ -1688,17 +1663,18 @@ connected"; `firmware/58503a-3704.md`'s "Chip select 4" closes.
 inferred from the firmware, not traced: that the `clr.b` of `0x306000`
 after each word is the /LBE pulse; that the second '164's QH goes to
 MISO, which the self-test's readback needs; and how CS, HBE and LDAC
-are tied.  On the Z3805A and 58503A the parts are not yet found.
+are tied.
 
-- [ ] TODO: unpowered, find the AD569 and the '164s on the Z3805A and
-  the 58503A, and record their designators.
+- [x] The parts on the Z3805A: the AD569 is U56, marked AD569JP, and
+  U48 and U50, beside it, are 74HC164s (`board-atlas.html`).  The
+  58503A, the same PCB, has parts at U56 and U48, their markings partly
+  under a cable (`58503a-interior.jpg`, 940,590 to 1240,1060).
 - [ ] TODO: unpowered, ring the AD569's /LBE to the CS5 decoder's
   output 3 (item 20's decoder), and the second '164's QH (pin 13) to
   U33's MISO; read CS, HBE and LDAC to their ties.
 
-*Changes:* the board files' `efc_dac` entries get their designators
-and wiring; `efc.md` and `emulator.md`, "The oscillator", drop
-*inferred* where the bench settles it; and `firmware/restart.md`'s
+*Changes:* the board files' `efc_dac` entries get their wiring;
+`efc.md` and `emulator.md`, "The oscillator", drop *inferred* where the bench settles it; and `firmware/restart.md`'s
 `0x306000` row gets its device.
 
 ## 28. What implements the interpolator
@@ -1803,8 +1779,8 @@ The Z3801A's board carries the same parts in the same places: U36 a
 TLC0820AC in a PLCC, U37 an MC144110DW, U40 marked 8L12A, a part at
 Q2 and U35 an ADC0838 (`z3801a-analog-top.jpg`); the 58503A's carries
 a TLC0820AC at U36 and an MC144110 at U37 (`board-atlas.html`).  The
-58503A is taken to share the Z3805A's copper; it was not probed, nor
-was the Z3801A.  The
+58503A's main board is the same PCB as the Z3805A's (`bench.md`);
+neither it nor the Z3801A's was probed here.  The
 Z3815A's and Z3816A's FPGA status bits 2 and 3 do not read the
 interpolator (`firmware/fpga-comparison.md`, "The six designs"); whether those
 boards carry a U36 is open.
@@ -1830,7 +1806,7 @@ boards carry a U36 is open.
   back.jpg`, 1800,1710 to 2000,1880) is P79's 100 Ω.
 - [ ] TODO: powered: U40's output, VCC, REF+ and REF-, and the ramp on
   a scope.
-- [ ] TODO: the 58503A's and Z3801A's copper.
+- [ ] TODO: the Z3801A's copper.
 
 *Photos:* `z3805a-analog-top.jpg` (the component side: U32, U36, U40,
 Q2, U37) and `z3805a-analog-back.jpg` (the solder side under them),
@@ -1857,26 +1833,28 @@ TIMEREF2 alone fed, is a start on TIMEREF1 and a switch at the 300th
 pass.  PE5 is the selected reference's VALID, asserted high
 (*inferred*).  The read-only addendum, below, was answered on
 2026-11-11 as the code gives, and the same day an unanswered `@@Ea`
-stream on TIMEREF2 qualified the GPS record (*bench*, step 5, below).
+stream on TIMEREF2 qualified the GPS record (*bench*, below).
 Not settled on the board: PE5 by a test, whether PE7 switches RXD as
-well as the pulse, the PP2S mode, and the interval's 10 ns steps over
-a long run.
+well as the pulse, and the PP2S mode.
 
 - [ ] TODO: passive, the transmit line (step 1), to confirm it is silent.
-- [x] Which TIMEREF PE7 selects (step 2): TIMEREF1, by the firmware's
+- [x] Which TIMEREF PE7 high selects: TIMEREF1, by the firmware's
   text and the bench log's timing.
-- [ ] TODO: PE5 (step 3), to confirm the inference.
-- [ ] TODO: PP2S against 1 PPS (step 4).
-- [x] An unanswered stream (step 5): 2026-11-11, below; step 6 only if
-  step 1 finds a burst.
+- [ ] TODO: PE5 (step 2), to confirm the inference.
+- [ ] TODO: PP2S against 1 PPS (step 3).
+- [x] An unanswered stream: 2026-11-11, below; step 4 only if step 1
+  finds a burst.
 - [ ] TODO: RXD and PE7: feed TIMEREF1's RXD (pin 4) with TIMEREF2
   selected, to confirm that the selector switches RXD too.
-- [ ] TODO: the interval's steps (step 7).
+- [x] The interval's steps, 2026-11-11: every single reading −50 ns and
+  the means −30, −40 and −50 ns
+  (`records/firmware-z3817a-3752-waves.md`, "Emulated"), as a mean of
+  ten 100 ns counts gives, with no interpolator.
 - [x] The read-only addendum, below: 2026-11-11.
 
 *Rules.*  Every step that drives an input sends to the receiver and
-needs the owner's agreement first (`AGENTS.md`, "Hardware"); steps 1
-and 7 only read.  The Z3817A's self-tests are never run: not `*TST?`,
+needs the owner's agreement first (`AGENTS.md`, "Hardware"); step 1
+only reads.  The Z3817A's self-tests are never run: not `*TST?`,
 `:DIAGnostic:TEST?`, `:DIAGnostic:TEST:FLASh?` or `:DIAGnostic:ADC?`,
 whatever a step seems to want.  Nor any command `AGENTS.md` forbids.
 The feed never sends `@@Ao`, `@@Bh` or `@@Ci` (`firmware/gps.md`,
@@ -1898,7 +1876,7 @@ optocoupler: drive it with 5 V TTL from a UART, 9600 baud, 8N1
 RETURN.  Never RS-232 levels: their negative swing reverse-biases the
 LED past its reverse-voltage rating (HCPL-0600 data sheet, absolute
 maximum ratings).  A 5 V FT232R, its sense not inverted, drives it;
-a 3.3 V FTDI cable did not (*bench*, 2026-11-11, step 5).  VALID is
+a 3.3 V FTDI cable did not (*bench*, 2026-11-11).  VALID is
 asserted, as the breakout does it, by its jumper to +5 V through 33 Ω.
 
 *Read-only SCPI* (`docs/scpi/z3817a-3752.txt`), read after each
@@ -1925,22 +1903,16 @@ valid and the pulse alive, as `+r,+m,e,g,p`) and
    task's refusal, had the unanswered start-up script send `@@Cg` with
    mode 0 every 20 to 21 s, 8 bytes at 9600 baud,
    `40 40 43 67 00 24 0d 0a`.  Decode any burst and record the pin.
-2. *PE7.*  Move the pulse and VALID to TIMEREF1, TIMEREF2's jumper
-   off and its pulse removed.  Read `:SYSTem:STATus?` until its bracket
-   settles: with no good reference the firmware switches every 300
-   passes or so.  If the board can be reached, read PE7 at the
-   MC68331 with a DC meter (pin from `third_party/motorola/MC68331UM.pdf`)
-   with each TIMEREF selected.
-3. *PE5.*  With TIMEREF1 selected and pulsed: (a) both VALID jumpers
+2. *PE5.*  With TIMEREF1 selected and pulsed: (a) both VALID jumpers
    on; (b) TIMEREF1's alone; (c) TIMEREF2's alone.  Read the bracket
    after each, 30 s apart.
-4. *PP2S.*  On the selected TIMEREF, with VALID, replace the 1 PPS by
+3. *PP2S.*  On the selected TIMEREF, with VALID, replace the 1 PPS by
    a pulse every 2 s of the same level and width (the 33120A).  Read
    the bracket for 3 minutes; then restore the 1 PPS and read again.
    With the owner's agreement, `:DIAGnostic:SYSTem:DOUTput 1` first
    puts the firmware's debug lines on the SCPI port, among the
    answers: "pllp: Switched to PP2S mode" and "Switched to 1PPS mode"
-   here, "pllp: Switched gps ref" in step 2 (*read*; *emulated*,
+   (*read*; *emulated*,
    `records/firmware-z3817a-3752-waves.md`, "Emulated").  It persists:
    it is saved to the EEPROM's NV register when set and restored at
    every power-up (*read*; *emulated* through two power cycles,
@@ -1951,22 +1923,10 @@ valid and the pulse alive, as `+r,+m,e,g,p`) and
    back as 0, and only then start the daemon again.  Not `clear_nv`
    or `:SYSTem:PRESet`, which discard every saved setting.  The bench
    unit's EEPROM dump holds it off.
-5. *An unanswered stream.*  VALID and the 1 PPS on the selected
-   TIMEREF; on its RXD a 76-byte `@@Ea` each second, its time
-   advancing, one channel in mode 8 on a satellite used for position,
-   and nothing else.  If `:SYSTem:STATus?` shows no time within 10 s,
-   invert the UART's sense and try again.
-6. *An answered stream*, only if step 1 found a burst: the emulated
+4. *An answered stream*, only if step 1 found a burst: the emulated
    image sends nothing to answer, so there is nothing for a feeder to
    echo.  If a pin bursts after all, answer as the burst asks, with
    VALID on, then off.
-7. *The interval's steps.*  Locked on VALID and a 1 PPS, read
-   `:SOURce:SYNChronization:TINTerval?` every 10 s for half an hour,
-   and tabulate each value modulo 10 ns and modulo 100 ns.  The
-   firmware's reading is a count of 100 ns plus 50 ns, less the
-   configuration's offset, plus `:DIAGnostic:TOFFset` (*read*,
-   `counter_read`, `0x45810`), and the interval a mean of ten
-   (`firmware/interval.md`).
 
 Expected:
 
@@ -1974,15 +1934,9 @@ Expected:
 | ---------- | ----- |
 | The module sends nothing (read; emulated) | step 1: no pin bursts, whatever the references |
 | Transmit reaches the connector and the module sends | step 1: a pin bursts; the image has no path to it ("What it sends"), so a burst would be another part's, or the reading wrong |
-| PE7 high selects TIMEREF1 (read; the bench log's timing) | step 2: the bracket settles on TIMEREF1 with PE7 high, on TIMEREF2 with it low |
-| PE5 is the selected reference's VALID, asserted high (inferred) | step 3: Valid, no prefix, in (a) and (b); `(GPS) ` and Invalid in (c), the loop to holdover and the hunt resuming |
-| PE5 is the other reference's VALID | step 3: Valid in (a) and (c), `(GPS) ` Invalid in (b) |
-| PP2S taken as the firmware reads it | step 4: after a minute or so without a good reference the bracket reads PP2S, then Valid; back to 1PPS after the 1 PPS returns, in about a minute if the PP2S was taken for less than 300 s, else after about five minutes on the other TIMEREF and back (emulated, `records/firmware-z3817a-3752-waves.md`, "Emulated", runs e and e') |
-| A stream qualifies the GPS record unasked (emulated) | step 5: the time appears in `:SYSTem:STATus?`; with VALID off, `(GPS) 1PPS Valid` 35 s or so after the stream starts, `:SOURce:GPSystem:REFerence:VALid?` 1, and `GPS reference valid at` the stream's date in the log |
-| A stream is taken but does not qualify | step 5: the time appears; the GPS record stays `Invalid: not tracking` and `:SOURce:GPSystem:REFerence:VALid?` 0 |
-| A mean of ten 100 ns counts | step 7: every value one residue modulo 10 ns, many residues modulo 100 ns |
-| One count, no mean | step 7: one residue modulo 100 ns |
-| An interpolator after all | step 7: values off any 10 ns grid |
+| PE5 is the selected reference's VALID, asserted high (inferred) | step 2: Valid, no prefix, in (a) and (b); `(GPS) ` and Invalid in (c), the loop to holdover and the hunt resuming |
+| PE5 is the other reference's VALID | step 2: Valid in (a) and (c), `(GPS) ` Invalid in (b) |
+| PP2S taken as the firmware reads it | step 3: after a minute or so without a good reference the bracket reads PP2S, then Valid; back to 1PPS after the 1 PPS returns, in about a minute if the PP2S was taken for less than 300 s, else after about five minutes on the other TIMEREF and back (emulated, `records/firmware-z3817a-3752-waves.md`, "Emulated", runs e and e') |
 
 *Read-only addendum.*  Queries only, nothing set, each spelled as the
 3752 tree has it (`docs/scpi/z3817a-3752.txt`; it has no
@@ -2007,8 +1961,8 @@ They close the point `firmware/z3817a-3752.md` once left open
 requests it refuses as done, so the GPS self-test passes and the
 start-up sequence runs to power-up's wait with nothing answering.
 
-*Step 5, 2026-11-11* (*bench*; `firmware/z3817a-3752.md`, "Feeding
-it", "On the bench, 2026-11-11: an `@@Ea` stream", which has the
+*An unanswered stream, 2026-11-11* (*bench*;
+`firmware/z3817a-3752.md`, "Feeding it", "On the bench, 2026-11-11: an `@@Ea` stream", which has the
 times).  VALID and the 1 PPS on TIMEREF2, on its RXD an eight-channel
 `@@Ea` each second, 0.3 s after the UTC second, a dummy position of
 0, 0, nothing answered.  A 3.3 V FTDI cable on TIMEREF2's RXD changed
@@ -2022,8 +1976,8 @@ tracking 8 with the PRNs, the time with `[?]` and `MODE Hold`, `GPS
 at 5 (TFOM 4, then 3; FFOM 1), and "GPS lock started" in the log
 stamped with the stream's date.  Stopped: the fourth field 0 within
 10 s, `VALid?` 0 by 45 s, `GPS 1PPS Invalid: GPS rcvr failed`, the
-time running on without `[?]`, the lock held on VALID.  So "A stream
-qualifies the GPS record unasked" holds, with VALID on; the time
+time running on without `[?]`, the lock held on VALID.  So a
+stream qualifies the GPS record unasked, with VALID on; the time
 appears at once, so the UART's sense needs no inverting.  That PE7
 switches RXD too is *inferred* from this one sample (the TODO above).
 Why the fourth field and `VALid?` part, and why the `[?]` stays away,

@@ -700,10 +700,10 @@ Z3815A's `sci_scpi_task` is its SCI session's.
 
 A primary can be rewritten without the installer, over the BDM header,
 J12: on the 58503A the flash was erased and programmed that way with
-the firmware stopped, and the primary booted after.  How S1 or a
-flash-read fault might reach the installer without a working primary
-is speculative, but for the 58503A's S1, which is the switch byte and
-leaves the flash's reads alone; see
+the firmware stopped, and the primary booted after.  S1 does not reach
+the installer on the 58503A, where it is the switch byte, leaves the
+flash's reads alone and has no effect at reset; the Z3801A has no S1,
+and the Z3805A's is not checked; see
 [the recovery hypotheses](../hardware-investigations.md#recovery-hypotheses).
 
 ## The chip selects
@@ -888,7 +888,9 @@ On the bench 58503A's main board (58503-60001 Rev C) the byte at
 reads `0x00`, and position n OFF sets bit n − 1, `0x01` for position
 1 to `0x80` for position 8; ON reads 0, OFF reads 1.  S1 does not
 change what the flash reads, and has no effect at reset.  That mapping is measured on that board
-alone.  For every other board below it is an assumption, and each
+alone.  The Z3801A's board has no S1 fitted
+([`board-atlas.html`](https://charlieh0tel.github.io/smartclock/board-atlas.html)).
+For every other board below it is an assumption, and each
 position named for another model's image rests on it; whether the
 byte is S1 at all on those boards has not been established.
 

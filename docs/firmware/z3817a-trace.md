@@ -317,7 +317,7 @@ one on the step line of kinds 1 and 2, HE.Y and HE.X, at
 
 The 3752 firmware's sync writer is `0x4557a`, called from the arm with
 the kind at its configuration's offset `0x10` (**read**); which kinds it
-writes is not traced.
+writes, and when, is in `z3817a-3752.md`, "The sync field".
 
 ## Other outputs
 

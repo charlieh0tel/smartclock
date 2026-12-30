@@ -339,8 +339,9 @@ one-clock pulse when GH.X, register 2's bit 0 (DATA0 on DK.Y, the
 address-2 write decode), rises: the CPU sets which seconds by writing
 that bit High.
 
-**The firmware's pulse** (**read**).  `0x4af88`, called from
-`0x22f38`, writes register 2's bit 0 High and then Low (`fpga_set_bit`,
+**The firmware's pulse** (**read**).  `0x4af88`, `pps_sync_pulse`,
+called from `0x22f38`, `pps_interrupt`, at each 1 PPS interrupt,
+writes register 2's bit 0 High and then Low (`fpga_set_bit`,
 `0x449a6`, entry 5, 1 then 0) when bit 0 of `0x21200`'s result is set
 and the byte at `0x1032a9` is not 0.  `0x21200` takes a date and time
 (`0x100f2e`, `0x100f32`) to seconds from 1980: it rejects a year
@@ -348,8 +349,9 @@ before 1980 and multiplies days by 86,400.  So, while that byte is
 set, the firmware resets FD in a second whose count is odd, and P14
 then pulses at the next internal 1 PPS (the `phase` run below): P14's
 alternate seconds tied to the count's parity, a reset that changes
-nothing once FD is in step (**inferred**).  What sets `0x1032a9`, and
-in which second `0x22f38` runs, are not traced.
+nothing once FD is in step (**inferred**).  The byte is
+`pll.loop_running`, which `pllp_task` and `pll_restart` set and the
+loop's diagnostic stage clears (`rewritten/58503b-1.01.04/pllp.c`).
 
 **The controls** (**simulated**, free runs with the bus quiet but for
 the one write):
@@ -544,12 +546,8 @@ P14 inverted over more than one internal 1 PPS.
   netlist cannot place;
 - what P14's alternate-second pulse, and the polarity selects at
   address 6, do on a board;
-- what sets the byte at `0x1032a9` under which the firmware pulses
-  register 2's bit 0, and in which second `0x22f38` runs;
 - what a sync field changed from 3 does while it holds the divider;
 - which interpolator output each of P3 to P11 carries, and that on the
   die each bus latch takes the AL half before its edge, as the model
   does;
-- the 58503B firmware's preset constant at the grain the Z3805A's
-  is read (the FPGA reads `0x555555`);
 - everything on a board, and the pins' roles, read from the logic.

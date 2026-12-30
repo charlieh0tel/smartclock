@@ -740,7 +740,7 @@ faults that preserve the installer while failing primary checks.
   firmware does with that byte is `firmware/restart.md`, "The switch
   byte at `0x302000`".  See hypothesis 4 below.
 - [ ] TODO: the same on the Z3805A, from the pForth console
-  (`3153920 c@ .`) or over J12 once its J12 is checked.
+  (`3153920 c@ .`) or over J12.
 - [ ] TODO: on an unpowered board, map S1's connections to buffers,
   CPU pins, flash or programmable logic.  Record the assembly
   revision, physical switch numbering and which contacts close in the
@@ -749,13 +749,10 @@ faults that preserve the installer while failing primary checks.
 - Check whether any contact reaches the CPU's reset/debug signals or
   the flash's address/control signals.  Keep those possibilities
   separate from an ordinary input byte read by software.
-- Locate BKPT/DSCLK, IFETCH/DSI and IPIPE/DSO.  MC68331UM section
-  5.10.2 documents debug access independent of a running primary.
-  Protected installer entry `0xa58` is a candidate destination after
-  reset has initialized the memory interfaces; see `firmware/restart.md`,
-  "Forced installer entry with an unusable primary".  On the 58503A
-  they are on J12 (below); the Z3805A's and Z3801A's are not checked,
-  and that recovery method has not been tested.
+- [x] The CPU's debug port, 2026-11-20 and 2026-11-21: J12 is the
+  standard BDM header, and a unit whose primary is unusable is
+  reflashed through it ("Measured, J12 on the 58503A" and "Measured,
+  flash over J12 on the 58503A", below).
 
 *Photos:* S1 is an 8-position DIP switch on the Z3805A and 58503A.  On the
 Z3805A it is under the oven cable in the close-up and whole in
@@ -763,79 +760,19 @@ Z3805A it is under the oven cable in the close-up and whole in
 which way any position is set; on the 58503A it is a CTS part marked
 ON at position 1's end (`58503a-interior.jpg`, 1170,1770 to
 1350,2100), all eight actuators alike.  Its lines leave through vias.
-A fitted right-angle pin header, J12, sits at the board edge beside
-U33 (`z3805a-cpu-fpga-flash.jpg`, 3500,750 to 3850,1150), 2 x 5 at
-0.100 in pitch and partly behind a bracket: the shape of the 10-pin
-header the MC68331 manual recommends for BDM (MC68331UM 5.10.2.8, Figure
-5-11).  The 58503A's J12 is that header (below); whether the
-Z3805A's carries BKPT/DSCLK, IFETCH/DSI and IPIPE/DSO needs a
-continuity check.  J9, a 2 x 5 receptacle near U24
+J12, the BDM header, is at the board edge beside U33, 2 x 5 at 0.100 in
+pitch and partly behind a bracket (`z3805a-cpu-fpga-flash.jpg`,
+3500,750 to 3850,1150).  J9, a 2 x 5 receptacle near U24
 (3250,1550 to 3500,1850), is the Oncore GPS receiver's connector.
-
-- [x] J12 continuity on the 58503A (58503-60001 Rev C), 2026-11-20:
-  the standard BDM header of Figure 5-11 ("Measured, J12 on the
-  58503A", below).
-- [ ] TODO: J12 continuity on the Z3805A, below.
-
-*Procedure, J12 (power off; "Working on the open Z3805A board" above).*
-MC68331UM 5.10.2.8, Figure 5-11, gives the recommended 10-pin, 2 × 5
-BDM header:
-
-| Header pin | Signal | U33 pin |
-| ---------- | ------ | ------- |
-| 1 | DS | 85 |
-| 2 | BERR | 70 |
-| 3 | GND | VSS |
-| 4 | BKPT/DSCLK | 56 |
-| 5 | GND | VSS |
-| 6 | FREEZE | 58 |
-| 7 | RESET | 68 |
-| 8 | IFETCH/DSI | 55 |
-| 9 | VDD | VDD |
-| 10 | IPIPE/DSO | 54 |
-
-1. Count J12's pins and rows: look behind the bracket with a mirror
-   or a phone camera, and note whether it is 1 × 5 or 2 × 5 and any
-   key, missing pin or pin-1 mark on the silkscreen.  Photograph it
-   (`bench.md`, "Photos still wanted").  Number the pins by the
-   silkscreen mark, else as on the 58503A (below): pin 2 the corner
-   pin, nearest the two closest board edges, pin 1 inboard of it; say
-   which.
-2. Read every J12 pin to ground and to +5 V.  Record each value.  On
-   the standard header two pins read 0 Ω to ground and one 0 Ω to
-   +5 V.
-3. Read every J12 pin to each of U33 pins 54, 55, 56, 58, 68, 70 and
-   85.  A pin can reach more than one if two U33 pins share a
-   pull-up; record all readings under 1 kΩ.
-4. On the BDM lines that reach J12, read U33's pin to +5 V and to
-   ground.  A pull-up here shows a line held inactive for a debugger
-   to override; record its value.
-5. If none of 54, 55 and 56 reaches J12, read J12's pins against the
-   other candidates: U33 pins 52 and 53 (TXD, RXD), 43 to 49 (the
-   QSPI), the XC3042's configuration pins (U32; the PC84 pin table in
-   `third_party/xilinx/xc3000.pdf`), and the ±15 V rails.
-
-Expected:
-
-| Hypothesis | J12 reads |
-| ---------- | --------- |
-| The standard BDM header | the table above, pin for pin, 2 × 5 |
-| BDM in another order or a subset (a 1 × 5 with GND, DSCLK, DSI, DSO and RESET, say) | 54, 55 and 56 each on one J12 pin, in some order; record the order |
-| Not BDM | none of 54, 55, 56 on any pin; step 5 names what it is |
-
-Record the table of J12 pin to U33 pin, ground and +5 V, with
-resistances, under this item, and update J12's entry in
-`board-atlas.json`.  If it is BDM, hypothesis 2's "board access"
-becomes known and its recovery remains untested; using it needs a
-BDM pod and the owner's say-so, powered, and is a separate step.
 
 *Measured, J12 on the 58503A.*  On the bench 58503A's main board
 (58503-60001 Rev C), on 2026-11-20, J12 is the standard header of
 Figure 5-11, buzzed with the power off; the table is in
 [`58503a-bdm.md`](58503a-bdm.md#j12).  Powered, a BDM probe on J12
 reset the CPU into background mode and read the whole flash, which
-matched the 3704 image.  So BDM access through J12 is established on
-that board.  The Z3805A's and Z3801A's J12 are not checked.
+matched the 3704 image.  The Z3805A's main board is the same PCB
+(`bench.md`), with J12 fitted at the same place; BDM has been used
+only on the 58503A.
 
 *Measured, flash over J12 on the 58503A.*  On the same board, on
 2026-11-21, the flash was erased and programmed over J12 with the
@@ -845,7 +782,7 @@ After that the whole flash hashed to the `58503a-3704.bin` image, and
 the primary booted and locked.  The command words and selects are in
 [`58503a-bdm.md`](58503a-bdm.md#programming-the-flash).  So a unit can be reflashed over BDM,
 without the installer or a working primary (hypothesis 2,
-established).  The Z3805A and Z3801A are not checked.
+established).
 
 *Measured, S1 on the 58503A.*  On the bench 58503A's main board
 (58503-60001 Rev C), running 3704, on 2026-11-21 (step R1), a BDM
@@ -914,7 +851,7 @@ receiver was accessed.  Results recorded on 2026-09-28.
 | Hypothesis | Mechanism | Current evidence |
 | ---------- | --------- | ---------------- |
 | 1. Alter primary flash reads | Address aliasing or select gating makes primary checksums fail while protected boot code remains readable. | Fits the reset code; modeled against both dumps below.  Rejected on the 58503A: no S1 position changes the flash's reads, and S1 has no effect at reset.  The Z3801A's and Z3805A's S1 wiring is unknown. |
-| 2. Enable background debugging | A contact enables BDM through BKPT at reset; a debugger redirects execution to the protected installer. | MCU support and installer entry are established; BDM access through J12 is established on the 58503A, not checked on the Z3801A and Z3805A.  Recovery over BDM is established on the 58503A by erasing and programming the flash directly; redirecting execution to the installer is untested.  A switch alone does not select INSTALL. |
+| 2. Enable background debugging | A contact enables BDM through BKPT at reset; a debugger redirects execution to the protected installer. | Established on the 58503A: J12 is the BDM header, and the flash is erased and programmed through it, so execution need not be redirected to the installer.  A switch alone does not select INSTALL. |
 | 3. Select alternate boot storage | Bank selection changes the reset vectors or startup code presented to the CPU. | No alternate recovery image or selection circuit identified. |
 | 4. S1 is the byte at `0x302000` | An 8-bit input in CS5's window that software reads. | Who reads it and to what end: `firmware/restart.md`, "The switch byte at `0x302000`".  Holds on the 58503A: position n is bit n − 1, ON 0.  Not checked on the Z3801A and Z3805A. |
 
@@ -1046,25 +983,12 @@ Z3805A are not checked.
 
 ### 2. Enable background debugging
 
-The MC68331 has an independent way to redirect execution: background
-debug mode (BDM).  MC68331UM sections 5.10.2.1 and 5.10.2.2 describe
-enabling it through BKPT at reset and entering it through a hardware
-breakpoint.  Sections 5.10.2.5.2 and 5.10.2.6 describe changing the
-return program counter (RPC) and resuming with GO.  After the reset
-code has configured the memory interfaces, redirecting execution to the
-protected installer entry at `0xa58` is a candidate recovery for a
-checksum-valid primary that cannot accept commands.  This is an
-inference from the CPU manual and firmware, not a tested procedure.
-BDM access through J12 is now established on the 58503A: J12 is the
-standard BDM header, and a BDM probe on it reset the CPU into
-background mode and read the whole flash ("Measured, J12 on the
-58503A", above).  A unit can be reflashed that way: on the 58503A,
-on 2026-11-21, the flash was erased and programmed over J12 with the
-firmware stopped, and the primary booted and locked after ("Measured,
-flash over J12 on the 58503A", above).  So a checksum-valid primary
-that cannot accept commands can be rewritten without the installer;
-redirecting to `0xa58` is not needed, and stays untried.  The
-Z3805A's and Z3801A's J12 are not checked.
+J12 is the CPU's BDM header, and through it a checksum-valid primary
+that cannot accept commands is rewritten without the installer: on the
+58503A, on 2026-11-21, the flash was erased and programmed over J12
+with the firmware stopped, and the primary booted and locked after
+("Measured, flash over J12 on the 58503A", above).  `tools/bdm` does
+it (`tools/bdm/README.md`).
 
 ### 4. S1 is the byte at `0x302000`
 

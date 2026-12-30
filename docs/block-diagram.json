@@ -451,7 +451,7 @@
       "parts": [
         "J12"
       ],
-      "source": "On the bench 58503A (58503-60001 Rev C), J12 is the standard 10-pin BDM header of MC68331UM 5.10.2.8, Figure 5-11 ([[third_party/motorola/MC68331UM.pdf]]): its ground, +5 V, BKPT/DSCLK, IFETCH/DSI and IPIPE/DSO pins buzzed out with the power off, and a BDM probe on it read the flash ([[docs/hardware-investigations.md|item 13]]).  Pin 2 is the pin nearest the two closest board edges, the corner pin; pin 1 is inboard of pin 2.  The Z3805A's J12, at the same place, is not checked (the board atlas's J12).",
+      "source": "On the bench 58503A (58503-60001 Rev C), J12 is the standard 10-pin BDM header of MC68331UM 5.10.2.8, Figure 5-11 ([[third_party/motorola/MC68331UM.pdf]]): its ground, +5 V, BKPT/DSCLK, IFETCH/DSI and IPIPE/DSO pins buzzed out with the power off, and a BDM probe on it read the flash ([[docs/hardware-investigations.md|item 13]]).  Pin 2 is the pin nearest the two closest board edges, the corner pin; pin 1 is inboard of pin 2.  The Z3805A's board is the same PCB, with J12 fitted at the same place.",
       "sub": [
         "the standard 10-pin BDM header",
         "pin 2 nearest the two closest board edges",

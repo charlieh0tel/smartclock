@@ -813,7 +813,7 @@ CSORBT `0x7b70`), RPC `0x550`, the vectors and the whole flash read as
 with all ON (`58503a-bdm.md`, "At a reset entry").  The byte shows
 only at `0x302000`, which needs CS5 set (CSPAR0 `0x2bff`, CSBAR5
 `0x3003`, CSOR5 `0x7b30`): `0xff` all OFF, `0x00` all ON.  What the
-byte does under each image, nothing under the 3704 this unit runs, is
+byte does under each image, nothing under 3704, is
 `firmware/restart.md`, "The switch byte at `0x302000`".
 
 *Changes:* a verified switch map for the Z3805A.

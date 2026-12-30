@@ -389,9 +389,7 @@ for close-ups.
    setup, one frame from U3 to U33 so the vias from U3's /INTR side
    and U33's bottom row can be followed, and a close-up of the area
    under U29 and the 74AC138s.
-4. *J12 from behind its bracket* (item 13): side on and from above at
-   45°, to count its rows and read any silkscreen beside it.
-5. *The front panel and lamp board* (item 20).  The panel from the
+4. *The front panel and lamp board* (item 20).  The panel from the
    front, square on, all lamps in frame with their legends legible.
    Then the lamp board's parts side, square on and in focus, with
    any designators and the ribbon's connector and its pin-1 stripe;

@@ -698,12 +698,12 @@ Z3815A's `sci_scpi_task` is its SCI session's.
 | `console_init` | `0x1317e` | `0x23178` | `0x12faa` | `0x13112` | `0x12faa` | `0x2317c` | `0x230ba` | `0x23146` |
 <!-- end address_tables.py -->
 
-How S1, a flash-read fault or the CPU's background debug mode might
-reach the installer without a working primary is speculative, but for
-the 58503A's S1, which is the switch byte and leaves the flash's reads
-alone.  On the 58503A the flash was erased and programmed over its
-BDM header, J12, with the firmware stopped, and the primary booted
-after, so there a primary can be rewritten without the installer; see
+A primary can be rewritten without the installer, over the BDM header,
+J12: on the 58503A the flash was erased and programmed that way with
+the firmware stopped, and the primary booted after.  How S1 or a
+flash-read fault might reach the installer without a working primary
+is speculative, but for the 58503A's S1, which is the switch byte and
+leaves the flash's reads alone; see
 [the recovery hypotheses](../hardware-investigations.md#recovery-hypotheses).
 
 ## The chip selects

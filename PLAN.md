@@ -1934,6 +1934,13 @@ its Verilog and routing file byte for byte (`check-rebuild`).  The
 SmartClock bitstreams look built with MakeBits's tie-down (inferred,
 `docs/firmware/outputs.md`).
 
+The Z3805A's design and the 58503A/Z3801A's are also written by hand as
+behavioral Verilog (`tools/fpga/behavioral/`), the readable account of
+the part.  It is proved equal to the decodes on every `check`
+(`check-behavioral`), not simulated against them, so that no trace need
+be trusted for it; what the proof leaves out is in
+`docs/firmware/fpga-toolchain.md`, "The behavioral source".
+
 Every figure the FPGA docs quote from a simulation is checked:
 `make -f tools/fpga/Makefile check` covers the fast path (sizes, read
 ports, Icarus and Yosys diagnostics, pads, the 58503A/Z3801A's blocks

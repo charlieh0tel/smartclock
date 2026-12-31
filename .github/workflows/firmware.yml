@@ -21,8 +21,8 @@ name: firmware
 # command in its document against the one it runs; the board atlas, the block diagram
 # and the coverage page built from their data, every citation in them
 # checked; the FPGA netlists' fast path against their references, each
-# bitstream built again from its Verilog, and the explainer and detail
-# pages built; the C library routines run against C's;
+# bitstream built again from its Verilog, the behavioral source proved
+# equal to the decodes, and the explainer and detail pages built; the C library routines run against C's;
 # smartclock-cli passthrough's relay against its source; where what
 # they read changed, the 58501A and Z3809A prototypes' own checks, a job
 # each; and, on
@@ -276,7 +276,8 @@ jobs:
         if: ${{ !cancelled() }}
       # Each FPGA image's decode, netlist, structure and fast simulation
       # against tools/fpga/ref, each bitstream built again from its
-      # Verilog and routing, and the explainer and detail pages built
+      # Verilog and routing, the behavioral source proved equal to the
+      # decodes, and the explainer and detail pages built
       # (docs/firmware/fpga-toolchain.md, "Reproducing the figures"), with
       # the decoder built by cargo at its pinned commit; the long runs,
       # check-readings, are the readings jobs'.

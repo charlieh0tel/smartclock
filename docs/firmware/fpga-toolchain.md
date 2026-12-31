@@ -75,8 +75,9 @@ repository root:
 
 It needs cargo, git and network access to github.com and crates.io (to
 build the decoder), Python 3, Icarus Verilog 12, Yosys
-0.52 (`check`'s structure diff, "Simulation", below, and its rebuild of
-each bitstream, which fail if it is missing or fails) and `pdftotext`,
+0.52 (`check`'s structure diff, "Simulation", below, its rebuild of
+each bitstream, and its proof of the behavioral source, which fail if
+it is missing or fails) and `pdftotext`,
 from poppler-utils (`check`'s pad tables, "The pad tables", below).  The Makefile's images
 are its testbenches: a receiver is added with its bitstream at
 `third_party/firmware/images/fpga/<image>.bit`, a testbench
@@ -100,6 +101,7 @@ two steps are:
 | `xc3000-tools verilog` | that JSON | structural Verilog over `xc3000.v`, and with `--routing` the routing file | its own tests; `make -f tools/fpga/Makefile check` |
 | `lcanet.py` | that JSON and its bitstream | the netlist the emulator's LCA model runs, `xc3000.v`'s options a line a block (`../emulator/fpga-codegen.md`) | `check-lca`, part of `check`, against `crates/smartclock-emu/src/board/fpga/<image>.netlist` |
 | `xc3000-tools build` | a design's Verilog and routing file | its bitstream | `check-rebuild`, part of `check`, against each bitstream here |
+| `prove.py` | a top of `behavioral/interval_counter.v`, a design's Verilog and `behavioral/mapping.v` | whether the two are proved to be one design ("The behavioral source", below) | `check-behavioral`, part of `check`, and its own test: each of a list of changes to either design or to `mapping.v` is refused |
 | `xc3000-tools models` | | `target/fpga/xc3000.v`, models of the logic block, I/O block, clock buffer, 3-state buffer, and pull-up | the testbenches |
 | `<image>_tb.v`, run under `vvp` | the netlist | the readings, and with `+vcd=FILE` a VCD of the bench, its pins and internal nets | `check` (the read port, `tools/fpga/ref/<image>.readout`), `check-readings` (the long runs) |
 | Icarus Verilog `-Wall`, Yosys `check` | the netlist and its testbench | warnings, and the combinational loops by the nets they pass through | `check` (`tools/fpga/ref/<image>.structure`) |
@@ -172,6 +174,50 @@ and [design document](https://github.com/charlieh0tel/xc3000-tools/blob/main/DES
 have the Verilog it reads, the routing file's keys, and what a reroute
 does not do.
 
+### The behavioral source
+
+`tools/fpga/behavioral/interval_counter.v` is the readable form of two of
+the designs, as registers, counters and conditions instead of blocks:
+its top `z3805a_counter` is the Z3805A's, and `z3801a_counter` the one
+the 58503A and the Z3801A share.  `mapping.v`, beside it, says which of
+HP's flip-flops, by block, holds each register.  Both are written by
+hand, to be read beside the traces; `build`, above, does not take it.
+
+    make -f tools/fpga/Makefile check-behavioral
+
+`check-behavioral`, part of `check`, proves each top equal to its
+bitstream's decode (`prove.py`).  Yosys's SAT solver shows by induction
+that from RESET on, whatever the pins do and whenever, both drive every
+pin alike and hold the same state in their flip-flops; the pins'
+directions, pull-ups and slew rates are compared too.  The flip-flops of
+HP's that nothing reads, which it names, have no register, and may hold
+anything in the proof.  Not proved:
+
+- **Delays.**  The two are compared once every net has settled, and a
+  flip-flop that another's output clocks takes its data from before that
+  output changed.  That the part's ripple count and the clocks it makes
+  from logic are quick enough, and in that order, is not shown.
+- **A restart on the very clock edge that raises the divider's tap**
+  (sync kind 3), with a count to stop.  `mapping.v` assumes it away, so
+  a run is proved only as far as one.  HP's tap then rises for as long
+  as the restart takes to clear it, which is no settled state.  The
+  source has that pulse stop the count, as HP's netlist did when
+  **simulated** at the models' delays; no check repeats that run.
+  Nothing else is assumed: with no stop there in the source, the two are
+  proved equal without the assumption.
+- Unknown and undriven levels: each input is High or Low.
+- The configuration's options (DONE, readback, input thresholds), which
+  the source leaves out.
+
+So that it cannot pass for want of anything to show, `prove.py` refuses
+a pin or a flip-flop that no assertion compares with the other design,
+an assertion not in force in every moment, a flip-flop whose reset is
+not its configured value, an unknown input, and a combinational loop.
+Its own test changes the source, HP's design and `mapping.v`, each in a
+listed way, and fails unless each comes out as listed; among the changes
+are an assertion that no moment follows the first, which must fail, and
+counts that go wrong only at a carry seconds after RESET.
+
 ### The pad tables
 
 `pincheck.py` reads the data sheet's 132-pin PGA table (7-70), which
@@ -235,6 +281,7 @@ From the repository root:
     make -j16 -f tools/fpga/Makefile check-differential  # the emulator's differential fixtures
     make -f tools/fpga/Makefile check-lca                # the emulator's LCA netlists
     make -f tools/fpga/Makefile check-rebuild            # each bitstream again from its Verilog and routing
+    make -f tools/fpga/Makefile check-behavioral         # the behavioral source against the decodes
     cargo test -p smartclock-cli --test fpga_bitstreams   # the bitstreams' offsets, hashes, differences
 
 `make -f tools/fpga/Makefile <image>` and `check` run each testbench's
@@ -248,8 +295,9 @@ pairs with the Z3805A's and the 58503A's, and the Z3817A's with the
 Z3805A's, as functions (`check-blocks`, `tools/fpga/*.match`), the
 netlists the emulator's LCA model runs (`check-lca`), that each
 bitstream comes back from its Verilog and routing file byte for byte
-(`check-rebuild`), that the explainer page renders from the references
-and figures (`check-explainer`), and that the detail page renders from the
+(`check-rebuild`), that the behavioral source is the Z3805A's design and
+the 58503A/Z3801A's (`check-behavioral`), that the explainer page renders
+from the references and figures (`check-explainer`), and that the detail page renders from the
 decodes, every pin in use with a role, every output an element's,
 every section cited a heading of its document and neither drawing
 colliding with itself, with its own test that each such error is

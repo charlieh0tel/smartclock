@@ -12,6 +12,7 @@
 #     make -j16 -f tools/fpga/Makefile check-differential  # the emulator's fixtures
 #     make -f tools/fpga/Makefile check-lca     # the emulator's LCA netlists
 #     make -f tools/fpga/Makefile check-rebuild  # each bitstream again from its Verilog
+#     make -f tools/fpga/Makefile check-behavioral  # behavioral/'s Verilog proved HP's designs
 #     make -f tools/fpga/Makefile build VERILOG=new.v ROUTING=new.routing.json BITSTREAM=new.bit
 #
 # A receiver is an image with a bitstream at $(BITDIR)/<image>.bit and a
@@ -68,7 +69,7 @@ DECODE_TOOLS := $(HERE)/decoder.mk $(DECODER_STAMP)
 MODELS       := $(OUT)/xc3000.v $(HERE)/probe.v
 
 .PHONY: all figures check check-decoder check-pins check-tiles check-readings reading-images check-differential \
-  check-blocks check-lca check-rebuild build check-explainer check-detail explainer detail decodes clean FORCE \
+  check-blocks check-lca check-rebuild check-behavioral build check-explainer check-detail explainer detail decodes clean FORCE \
   $(IMAGES)
 .PRECIOUS: $(OUT)/%.json $(OUT)/%.v $(OUT)/%.routing.json $(OUT)/rebuilt/%.bit $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
   $(OUT)/readings/%.readings $(OUT)/runs/%.vcd \
@@ -197,7 +198,7 @@ $(OUT)/%.structure: $(OUT)/%.v $(MODELS) $(HERE)/%_tb.v
 	   | sed -n 's/^Warning: //p; s/^ *wire \(\S*\).*/  through \1/p'; } > $@
 	@rm -f $@.iverilog $@.yosys
 
-check: check-decoder $(addprefix check-,$(IMAGES)) check-pins check-tiles check-blocks check-lca check-rebuild check-explainer check-detail
+check: check-decoder $(addprefix check-,$(IMAGES)) check-pins check-tiles check-blocks check-lca check-rebuild check-behavioral check-explainer check-detail
 
 # The decoder at the pin, on every check, not only when it is built.
 check-decoder: $(DECODER_STAMP)
@@ -436,6 +437,20 @@ check-rebuild: $(addprefix check-rebuild-,$(BITSTREAMS))
 
 check-rebuild-%: $(OUT)/rebuilt/%.bit
 	@cmp $(BITDIR)/$*.bit $< && echo "check-rebuild $*: the same bytes from its Verilog and routing"
+
+# The behavioral source's top for a design, BEHAVIORAL_<image>, proved
+# equal to that image's decode (prove.py), and the proof's own test: each
+# of its listed changes to either design or to mapping.v is refused.
+# Needs Yosys.
+BEHAVIORAL_IMAGES        := z3805a 58503a-z3801a
+BEHAVIORAL_z3805a        := z3805a_counter
+BEHAVIORAL_58503a-z3801a := z3801a_counter
+
+check-behavioral: $(addprefix check-behavioral-,$(BEHAVIORAL_IMAGES))
+
+check-behavioral-%: $(OUT)/%.v $(OUT)/xc3000.v $(HERE)/prove.py $(wildcard $(HERE)/behavioral/*.v)
+	@python3 -I $(HERE)/prove.py $(BEHAVIORAL_$*) $(OUT)/$*.v $(OUT)/xc3000.v
+	@python3 -I $(HERE)/prove.py --self-test $(BEHAVIORAL_$*) $(OUT)/$*.v $(OUT)/xc3000.v
 
 # BITSTREAM from VERILOG and ROUTING, a design's two files, edited or not
 # (docs/firmware/fpga-toolchain.md, "From a bitstream to Verilog and

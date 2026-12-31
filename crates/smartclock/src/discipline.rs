@@ -143,11 +143,15 @@ pub fn step_limit<T: Real>(gain: T) -> T {
     T::from_f64(STEP_LIMIT) / magnitude
 }
 
-/// d, the aging fit's slope now, c·2700/q + b, within ±M: EFC counts a
+/// The aging fit's slope at an uptime q, c·2700/q + b: EFC counts a
 /// window.
-pub fn aging_slope<T: Real>(fit_b: T, fit_c: T, uptime: T, gain: T) -> T {
+pub fn fit_slope<T: Real>(fit_b: T, fit_c: T, uptime: T) -> T {
+    fit_c * T::from_f64(ENTRY_SECONDS) / uptime + fit_b
+}
+
+/// d, what an update feeds the integrator of a slope: it, within ±M.
+pub fn clamp_slope<T: Real>(slope: T, gain: T) -> T {
     let limit = step_limit(gain);
-    let slope = fit_c * T::from_f64(ENTRY_SECONDS) / uptime + fit_b;
     if slope > limit {
         limit
     } else if slope < -limit {
@@ -155,6 +159,12 @@ pub fn aging_slope<T: Real>(fit_b: T, fit_c: T, uptime: T, gain: T) -> T {
     } else {
         slope
     }
+}
+
+/// d, the aging fit's slope now, c·2700/q + b, within ±M: EFC counts a
+/// window.
+pub fn aging_slope<T: Real>(fit_b: T, fit_c: T, uptime: T, gain: T) -> T {
+    clamp_slope(fit_slope(fit_b, fit_c, uptime), gain)
 }
 
 /// The state the update keeps between blocks.

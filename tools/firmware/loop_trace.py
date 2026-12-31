@@ -27,7 +27,7 @@ decompiled/IMAGE/IMAGE.c), the routines' analysis/IMAGE/names.tsv's, and the
 structures' offsets rewritten/IMAGE/types/smartclock.h's as m68k gcc lays them out
 (M68K_CC, by default m68k-linux-gnu-gcc).  The gain is the constant
 pllp_task passes efc_gain_set, the time constant the ROM's default
-(TAU_BLOCKS).  Floats are written as their IEEE single bits, in hex.
+(Image.block).  Floats are written as their IEEE single bits, in hex.
 """
 
 import argparse
@@ -38,6 +38,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import mc683xx
@@ -45,14 +46,6 @@ import mc683xx
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIRMWARE = ROOT / 'third_party/firmware'
 FIXTURES = ROOT / 'crates/smartclock/tests/fixtures/loop'
-
-IMAGES = ('z3805a-3543b', '58503a-3704')
-
-# Where each image's ROM holds the 25-byte block of defaults the τ cell
-# is copied from, and τ's offset in it (docs/firmware/loop.md, "τ and
-# G" and "In every image").
-TAU_BLOCKS = {'z3805a-3543b': 0x3094C, '58503a-3704': 0x30840}
-TAU_OFFSET = 0x14
 
 ROM_SIZE = 0x80000
 RAM = 0x100000
@@ -109,10 +102,9 @@ STUBS = {
 }
 
 # The routines that run as the image has them: the two stages, what
-# they call for arithmetic and the EFC's clamp, and the gains' setter.
-RUN = re.compile(
-    r'(startup_pll|pll_normal|efc_clamp|efc_gain_set|float_\w+|double_\w+|unsigned_to_float|integer_to_float)$'
-)
+# they call for the EFC's clamp, the gains' setter, and the arithmetic.
+RUN = ('startup_pll', 'pll_normal', 'efc_clamp', 'efc_gain_set')
+ARITHMETIC = re.compile(r'(float_\w+|double_\w+|unsigned_to_float|integer_to_float)$')
 
 # The offsets the trace needs, by structure and field.
 FIELDS = {
@@ -240,7 +232,7 @@ def pushed_gain(image: bytes, task: int, setter: int) -> int:
 class Machine:
     """One image on the CPU, its stubs in place."""
 
-    image: str
+    image: 'Image'
     rom: bytes
     routines: dict[str, int]
     addresses: dict[str, int]
@@ -259,7 +251,7 @@ class Machine:
         self.machine.set_stop_on_fault(True)
         self.machine.set_stop_on_exception(None)
         self.known = sorted(
-            (address, name) for name, address in self.routines.items() if RUN.match(name) or name in STUBS
+            (address, name) for name, address in self.routines.items() if name in RUN or ARITHMETIC.match(name) or name in STUBS
         )
 
     def field(self, structure: str, member: str) -> int:
@@ -290,9 +282,9 @@ class Machine:
             case mc683xx.End.Reached():
                 pass
             case mc683xx.End.Fault() | mc683xx.End.Exception() as end:
-                sys.exit(f'{self.image}: {routine}: {end}')
+                sys.exit(f'{self.image.name}: {routine}: {end}')
             case _:
-                sys.exit(f'{self.image}: {routine} did not return')
+                sys.exit(f'{self.image.name}: {routine} did not return')
         return self.machine.read_register('D0')
 
 
@@ -301,7 +293,7 @@ def check_callees(machine: Machine) -> None:
     lands on a routine that runs or is stood in for."""
     starts = sorted(machine.routines.values())
     allowed = {address for address, _ in machine.known}
-    for name in ('startup_pll', 'pll_normal', 'efc_clamp', 'efc_gain_set'):
+    for name in RUN:
         start = machine.routines[name]
         end = next(address for address in starts if address > start)
         rom = machine.rom
@@ -317,7 +309,7 @@ def check_callees(machine: Machine) -> None:
             # mid-routine; the routines either run or are stubbed.
             if target in machine.routines.values() and target not in allowed:
                 callee = next(n for n, a in machine.routines.items() if a == target)
-                sys.exit(f'{machine.image}: {name} calls {callee} at {at:#x}, neither run nor stood in for')
+                sys.exit(f'{machine.image.name}: {name} calls {callee} at {at:#x}, neither run nor stood in for')
 
 
 @dataclass
@@ -416,6 +408,44 @@ def startup_seconds(random: Random, collecting: bool) -> list[Second]:
     return seconds
 
 
+@dataclass
+class Scenario:
+    """A run from cleared RAM.  With stop_when_done, startup_pll's first
+    DONE hands over to pll_normal from its entry for 100 s."""
+
+    name: str
+    seconds: list[Second]
+    stop_when_done: bool = False
+
+
+def history_scenarios() -> list[Scenario]:
+    """The scenarios of an image whose startup_pll waits for the aging
+    fit's history."""
+    return [
+        Scenario('normal', normal_seconds(Random(1))),
+        Scenario('startup', startup_seconds(Random(2), True), stop_when_done=True),
+        Scenario('startup_history', startup_seconds(Random(3), False)[:1200]),
+    ]
+
+
+@dataclass(frozen=True)
+class Image:
+    """An image traced."""
+
+    name: str
+    # Where its ROM holds the block of defaults the τ cell is copied
+    # from, and τ's offset in it (docs/firmware/loop.md, "τ and G" and
+    # "In every image").
+    block: int
+    tau_offset: int
+    scenarios: Callable[[], list[Scenario]]
+
+
+IMAGES = (
+    Image('z3805a-3543b', 0x3094C, 0x14, history_scenarios),
+    Image('58503a-3704', 0x30840, 0x14, history_scenarios),
+)
+
 # What each row records after its call: the stage's result, then each
 # value as a column, and how to read it.
 OUTPUTS = (
@@ -448,6 +478,7 @@ INPUTS = (
     'collecting',
     'history_ready',
 )
+FLOAT_INPUTS = ('reading', 'current', 'fit_b', 'fit_c')
 
 
 def cell(value: float | int | str, fmt: str) -> str:
@@ -461,7 +492,7 @@ def fresh(machine: Machine) -> dict[str, str]:
     machine.machine.poke_bytes(RAM, bytes(RAM_SIZE))
     gain = pushed_gain(machine.rom, machine.routines['pllp_task'], machine.routines['efc_gain_set'])
     machine.call('efc_gain_set', struct.pack('>I', gain))
-    tau = struct.unpack('>f', machine.rom[TAU_BLOCKS[machine.image] + TAU_OFFSET :][:4])[0]
+    tau = struct.unpack('>f', machine.rom[machine.image.block + machine.image.tau_offset :][:4])[0]
     machine.write(machine.addresses['max_loop_time'], 'f', tau)
     machine.write(machine.addresses['ti_setpoint'], 'f', SETPOINT)
     machine.write(machine.addresses['scpi_value_DIAGnostic_ROSCillator_TCOefficient'], 'f', TEMPERATURE_COEFFICIENT)
@@ -484,14 +515,13 @@ def fresh(machine: Machine) -> dict[str, str]:
     }
 
 
-def run(machine: Machine, name: str, seconds: list[Second], stop_when_done: bool) -> list[str]:
-    """A scenario's rows: its constants as comments, then one row a call.
-    With stop_when_done, startup_pll's first DONE hands over to
-    pll_normal from its entry for 100 s."""
+def run(machine: Machine, scenario: Scenario) -> list[str]:
+    """A scenario's rows: its constants as comments, then one row a call."""
+    name = scenario.name
     constants = fresh(machine)
     lines = [f'# {name} {key} {value}' for key, value in constants.items()]
     handed_over = None
-    for index, second in enumerate(seconds):
+    for index, second in enumerate(scenario.seconds):
         if handed_over is not None:
             if index - handed_over > 100:
                 break
@@ -517,36 +547,32 @@ def run(machine: Machine, name: str, seconds: list[Second], stop_when_done: bool
         size = machine.layout['pll_state.hold_causes'][1]
         causes = int.from_bytes(machine.machine.peek_bytes(causes_at, size), 'big')
         machine.machine.poke_bytes(causes_at, bytes(size))
-        row = [name] + [
-            cell(getattr(second, key), 'f' if key in ('reading', 'current', 'fit_b', 'fit_c') else 'd')
-            for key in INPUTS
-        ]
+        row = [name] + [cell(getattr(second, key), 'f' if key in FLOAT_INPUTS else 'd') for key in INPUTS]
         row += [str(result), str(causes)]
         for member, structure, fmt in OUTPUTS:
             row.append(cell(machine.read(machine.field(structure, member), fmt), fmt))
         lines.append('\t'.join(row))
-        if stop_when_done and second.stage == 'startup_pll' and result == PLL_STAGE_RESULT_DONE and handed_over is None:
+        done = second.stage == 'startup_pll' and result == PLL_STAGE_RESULT_DONE
+        if scenario.stop_when_done and done and handed_over is None:
             handed_over = index + 1
     return lines
 
 
-def trace(image: str) -> str:
-    rom = (FIRMWARE / 'images' / f'{image}.bin').read_bytes()
-    routines = names(image)
-    addresses = globals_of(image)
+def trace(image: Image) -> str:
+    rom = (FIRMWARE / 'images' / f'{image.name}.bin').read_bytes()
+    addresses = globals_of(image.name)
     missing = [name for name in GLOBALS if name not in addresses]
     if missing:
-        sys.exit(f'{image}: no address for {missing}')
-    machine = Machine(image, rom, routines, addresses, layout(image))
+        sys.exit(f'{image.name}: no address for {missing}')
+    machine = Machine(image, rom, names(image.name), addresses, layout(image.name))
     check_callees(machine)
     columns = ['scenario', *INPUTS, 'result', 'hold_causes', *(member for member, _, _ in OUTPUTS)]
     lines = [
-        f"# {image}: startup_pll and pll_normal run on mc683xx's CPU32 by tools/firmware/loop_trace.py;",
+        f"# {image.name}: startup_pll and pll_normal run on mc683xx's CPU32 by tools/firmware/loop_trace.py;",
         '# do not edit.  Floats are IEEE single bits in hex.',
     ]
-    lines += run(machine, 'normal', normal_seconds(Random(1)), False)
-    lines += run(machine, 'startup', startup_seconds(Random(2), True), True)
-    lines += run(machine, 'startup_history', startup_seconds(Random(3), False)[:1200], False)
+    for scenario in image.scenarios():
+        lines += run(machine, scenario)
     return '\n'.join(['\t'.join(columns)] + lines) + '\n'
 
 
@@ -557,11 +583,11 @@ def main() -> None:
     stale = False
     FIXTURES.mkdir(parents=True, exist_ok=True)
     for image in IMAGES:
-        path = FIXTURES / f'{image}.tsv'
+        path = FIXTURES / f'{image.name}.tsv'
         text = trace(image)
         if arguments.check:
             if not path.exists() or path.read_text() != text:
-                print(f'{path.relative_to(ROOT)} is not what {image} gives', file=sys.stderr)
+                print(f'{path.relative_to(ROOT)} is not what {image.name} gives', file=sys.stderr)
                 stale = True
         else:
             path.write_text(text)

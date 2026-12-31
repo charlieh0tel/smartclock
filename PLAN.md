@@ -3182,10 +3182,11 @@ to an engine or stands in for one.
   1 PPS on P78, a second 1 PPS on P84 and no interval)
   (`docs/emulator/fpga-codegen.md`, "Work left"); the LCA model's
   snapshot (`docs/emulator.md`, "The mc683xx device layer"); a
-  snapshot from the panel page; what a
-  sync field changed from 3 does while it holds the divider (a pick in
-  the model), and the interpolator's reading with the reference bit Low
-  in count mode.
+  snapshot from the panel page; the wait before the 1 PPS when a sync
+  field changed from 3 lets the held divider go, a fixed pick in the
+  hand-written model where the netlist's follows the prescaler
+  (`docs/firmware/z3805a-trace.md`, "The sync field"); and the
+  interpolator's reading with the reference bit Low in count mode.
 - **The browser demo:** the other models (only the 58503A is wired),
   and Web Serial for a real receiver's stream.
 - **The installer in the emulator:** goal, details to be worked out:

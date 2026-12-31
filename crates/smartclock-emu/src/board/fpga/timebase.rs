@@ -47,8 +47,9 @@ const RESTART: u64 = 2;
 /// starts: the select sampled, then the one-clock strobe (FK, FL).
 pub(super) const WRITE_STROBE: u64 = 4;
 /// The ticks, after the field leaves a full sync, to the pulse a hold
-/// let go gives: what the netlist's divider had left when it held (the
-/// case `sync_3_late`), its release itself not simulated.
+/// let go gives: a pick, a prescaler cycle, the longest the netlist
+/// waits, by where its prescaler stands (z3805a-trace.md, "The sync
+/// field").
 const HOLD_RELEASE: u64 = 156;
 /// A tick's seconds.
 const TICK_SECONDS: f64 = 1.0 / IDEAL_HZ as f64;

@@ -388,8 +388,17 @@ sheet has pull-ups on inputs alone (7-7).  An undriven input is
 Verilog's x, which the models' tables pass on, so the testbenches hold
 the bus High between cycles (`tri1`), and read the same with it held
 Low, as a design that reads the bus only on a write would.  What the
-board's bus does between cycles is not established.  How the
-emulator's evaluator starts and reads unknown values otherwise is
+board's bus does between cycles is not established.
+
+A testbench starts with RESET Low, as each here does, and raises it once
+the nets have settled.  The models' flip-flops start at 0, as RESET
+leaves them, but a net starts at x until its block's delay is past, and
+a clock net's first step from x to a level is an edge to Verilog.  With
+RESET High from time 0 that step clocks flip-flops whose clocks come
+from logic, the count's ripple stages among them, and some take a 1 or
+an x.
+
+How the emulator's evaluator starts and reads unknown values otherwise is
 `../emulator/fpga-codegen.md`, "Prerequisites and open questions".
 
 ### Die-edge clock lines

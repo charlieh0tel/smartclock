@@ -250,20 +250,26 @@ impl Loaded {
 /// `bitstream` dropped unless the design is the LCA model's, the only
 /// one that runs a bitstream.
 pub(super) fn fpga_design(file: &mut Table, design: &str) {
-    for device in entries(file, PERIPHERAL) {
-        if kind(device) != registry::XC3042 {
-            continue;
-        }
-        let parameters = device
-            .entry(PARAMETERS)
-            .or_insert_with(|| Value::Table(Table::new()));
-        if let Some(parameters) = parameters.as_table_mut() {
-            parameters.insert(fpga::DESIGN.to_owned(), Value::String(design.to_owned()));
-            if design != fpga::LCA {
-                parameters.remove(fpga::BITSTREAM);
-            }
+    for parameters in fpga_parameters(file) {
+        parameters.insert(fpga::DESIGN.to_owned(), Value::String(design.to_owned()));
+        if design != fpga::LCA {
+            parameters.remove(fpga::BITSTREAM);
         }
     }
+}
+
+/// The parameters of the FPGA in `file`.
+fn fpga_parameters(file: &mut Table) -> Vec<&mut Table> {
+    entries(file, PERIPHERAL)
+        .into_iter()
+        .filter(|device| kind(device) == registry::XC3042)
+        .filter_map(|device| {
+            device
+                .entry(PARAMETERS)
+                .or_insert_with(|| Value::Table(Table::new()))
+                .as_table_mut()
+        })
+        .collect()
 }
 
 /// `path` from the working directory, as `files` has it.

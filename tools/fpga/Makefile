@@ -361,7 +361,12 @@ check-readings: $(addprefix check-readings-,$(READINGS) $(STIMULUS_READINGS))
 # The filter is a function's: in the rule itself, make would put the
 # stem in place of its `%` and match no run.
 READING_IMAGES := $(sort $(foreach run,$(READINGS) $(STIMULUS_READINGS),$(call reading_image,$(run))))
-readings_of = $(filter $(1).%,$(READINGS) $(STIMULUS_READINGS))
+# The run that takes hours by itself starts first, beside the rest: begun
+# after them, it takes the job past its limit.
+LONGEST_READING := %.freerun_4s
+image_readings = $(filter $(1).%,$(READINGS) $(STIMULUS_READINGS))
+readings_of = $(filter $(LONGEST_READING),$(call image_readings,$(1))) \
+  $(filter-out $(LONGEST_READING),$(call image_readings,$(1)))
 check-readings-of-%: $$(addprefix check-readings-,$$(call readings_of,$$*))
 	@[ $(words $^) -gt 0 ] || { echo "check-readings-of-$*: no runs" >&2; exit 1; }
 	@echo "check-readings-of-$*: $(words $^) runs match their references"

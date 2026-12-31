@@ -45,18 +45,20 @@ it as the firmware does.
     vvp -n target/fpga/z3805a_tb +seconds=3 +interpolator +probe   # the same run by hand
 
 Every simulated figure quoted here is printed by one of the long runs
-(`fpga-toolchain.md`, "The long runs").  The Z3805A's are `z3805a.fast`, `.byte_1c`, `.three`, `.late`, `.sync1`, `.sync2`,
-`.sync3`, `.low`, `.wide`, `.later` and `.nogps`, and `.sync_3_late`,
-on `tools/fpga/differential.py`'s stimulus; a figure below names its
-run, `make -f tools/fpga/Makefile check-readings-z3805a.<run>`.  The
-cases of `tools/fpga/differential.py`, the emulator's fixture, are
-regenerated and diffed by
+(`fpga-toolchain.md`, "The long runs").  The Z3805A's are `z3805a.fast`,
+`.byte_1c`, `.three`, `.late`, `.sync1`, `.sync2`, `.sync3`, `.low`,
+`.wide`, `.later` and `.nogps`, and `.sync_3_late` and `.sync_3_late_0`
+to `_2` and `.sync_3_late_0_early`, on `tools/fpga/differential.py`'s
+stimulus; a figure below names its run,
+`make -f tools/fpga/Makefile check-readings-z3805a.<run>`.  The cases of
+`tools/fpga/differential.py`, the emulator's fixture, are regenerated
+and diffed by
 `make -j16 -f tools/fpga/Makefile check-differential-z3805a`.
 
 The probe removes every pulse under 5 ns, the models' hazards
 (`fpga-toolchain.md`, "Hazards and the probe's filter"); of the nets quoted here, JI.X and HH.X
 have them ("The 1 PPS divider"), and GJ.X and GJ.Y one each in
-`z3805a.sync_3_late` ("The sync field").  Times within a clock, such
+the `z3805a.sync_3_late*` runs ("The sync field").  Times within a clock, such
 as the stop bit 2 ns after the tap or a pulse's nanoseconds, are under
 the models' nominal 1 ns a block, not the part's timing
 (`fpga-toolchain.md`, "Timing").
@@ -370,14 +372,33 @@ internal 1 PPS, and a field left at its kind does nothing more
 (**read**: EK.QX sets only where DJ.X is High and DJ.Y Low, and holds
 until HH.X or EJ.Y; `F = ~EJ_Y·QX·~HH_X + DJ_X·~QX·~DJ_Y`).  Kind 3 with the internal 1 PPS coming before the
 GPS 1 PPS is different: both step lines (GJ.X, GJ.Y) are asserted near
-the terminal count, GK then holds back the prescaler's carry, and the
-divider stops short of the internal 1 PPS, by a prescaler cycle
-(**inferred** from the equations; no run prints it), the sync still
+the terminal count, GK then holds back the prescaler's last carry
+before the internal 1 PPS, and the divider waits there, the sync still
 pending, until the GPS 1 PPS restarts it (`z3805a.sync_3_late`: no
 1 PPS at 1.0 s; the GPS edge at 1.2 s clears EK, EJ.X restarts the
-divider on its second clock edge, and the tap follows 0.4 s on).  What
-a field changed from 3 while the divider is held does is not
-simulated.
+divider on its second clock edge, and the tap follows 0.4 s on).
+
+Writing the field another kind lets a held divider go, and the pending
+sync then acts as that kind (`z3805a.sync_3_late_0`, `_1` and `_2`: the
+field written 0, 1 and 2 at one moment, 1.13 s).  The held 1 PPS comes
+microseconds after the write, a clock earlier under kind 1 than under
+kind 0 and a clock later under kind 2, and clears EK; the next comes
+1 s after it, and the GPS edge at 1.2 s starts a count but restarts
+nothing.
+
+The divider does not go on from where it stopped: KH to KK and the
+decades stand still, but the prescaler, its carry held back, is no
+longer cleared, and GI and the 6-bit counter run on (**read**).  The
+carry comes when GI is next in the kind's state and the counter has
+38's three bits set (JI.X takes no others: 38, 39, 46, 47, 54, 55, 62
+or 63), so the wait depends on the moment of the write, from a few
+clocks to about a prescaler cycle (**read**): with 0 written at 1.09 s
+the 1 PPS follows the write in under a microsecond
+(`z3805a.sync_3_late_0_early`), at 1.13 s in some eight.
+
+The firmware's pair writes 0 first, so between its two writes the
+divider runs as under kind 0; if the held 1 PPS comes there, the second
+write asks for a new sync (**read**).
 
 ## Other outputs
 
@@ -415,10 +436,11 @@ starts the count and a divider tap 4,000,000 clocks after the internal
 1 PPS stops it, a net 4,000,003 with the reference High; the divide
 by 10,000,000; the seconds nibble counts the internal 1 PPS; kind 1
 steps the internal 1 PPS 100 ns earlier, kind 2 100 ns later, kind 3
-restarts it on the GPS 1 PPS; kind 3 with the internal 1 PPS first holds the divider until the
-GPS 1 PPS; status bits 2 and 3 are two interpolator inputs, P5 and
-P6, complemented; register 1's reference
-bit moves the gate's opening by one clock.
+restarts it on the GPS 1 PPS; kind 3 with the internal 1 PPS first
+holds the divider until the GPS 1 PPS, and a field changed from 3 lets
+it go as the new kind; status bits 2 and 3 are two interpolator inputs,
+P5 and P6, complemented; register 1's reference bit moves the gate's
+opening by one clock.
 
 **Read:** the count's bits (CF.QY, BB.QY, eleven two-bit stages) and
 their resets; the start's three edges and the stop's four flip-flops;
@@ -433,7 +455,6 @@ design keeps; the firmware counts with the reference bit Low too
 - All of the above on a board, and the pins' roles, which are read
   from the logic; the interpolator's pins are traced to their parts,
   but no pin has been probed powered.
-- What a sync field changed from 3 does while it holds the divider.
 - How the interpolator reads a start pulse under 100 ns, as with the
   reference bit Low in count mode, where the firmware leaves it after
   some calibrations: AH.Y then lasts less than the low reference, one

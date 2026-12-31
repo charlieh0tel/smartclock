@@ -456,8 +456,10 @@ clock after the Z3805A's as in `58503b.three`:
 These are the figures of `58503a-z3801a.sync1` to `.sync3` with every
 pin edge 100 ns later.  So the 10 MHz designs' sync field steps the
 1 PPS a clock either way and restarts it on a GPS edge in the 58503B
-as in the Z3805A and 58503A.  What a field changed from 3 does while
-it holds the divider, open in the Z3805A, is open here too.
+as in the Z3805A and 58503A.  A field changed from 3 while it holds the
+divider lets it go as the new kind, as the Z3805A's does, the blocks
+being its (`z3805a-trace.md`, "The sync field"; **read**, no run here
+does it).
 
 ## Other outputs
 
@@ -546,7 +548,6 @@ P14 inverted over more than one internal 1 PPS.
   netlist cannot place;
 - what P14's alternate-second pulse, and the polarity selects at
   address 6, do on a board;
-- what a sync field changed from 3 does while it holds the divider;
 - which interpolator output each of P3 to P11 carries, and that on the
   die each bus latch takes the AL half before its edge, as the model
   does;

@@ -364,7 +364,7 @@ XNOR of two unrelated clocks, and on the three probes that compare a
 pin with its complement, which are the pads' one-delay skews
 (`z3815a-trace.md`, "The P35 counter"): the Z3805A's and 58503A's
 HH.X, once a second; the Z3805A's JI.X, between its terminals; the
-Z3805A's GJ.X and GJ.Y, once, in `z3805a.sync_3_late`, and the
+Z3805A's GJ.X and GJ.Y, once, in each `z3805a.sync_3_late*` run, and the
 58503A's and 58503B's, once, in their `sync1` (GJ.Y) and `sync2`
 (GJ.X) runs; the 58503B's HK.X, once a second; the Z3815A's and
 Z3816A's JI.Y, once a second, and KE.Y, once each prescaler cycle; the

@@ -352,6 +352,27 @@ def shared_cases():
     return found
 
 
+# When the `sync_3_late_*` cases write register 3's field, seconds: the
+# divider held, and the GPS 1 PPS that would restart it still to come.
+# The prescaler, which runs on, is elsewhere at the earlier one.
+HELD_WRITE = 1.1
+HELD_WRITE_EARLY = 1.05
+
+
+def reading_cases(image):
+    """The cases only a run of the Makefile's (STIMULUS_READINGS)
+    simulates, in no fixture: the Z3805A's divider held as in
+    `sync_3_late`, then the sync field written each other kind, and 0 at
+    another moment."""
+    if image != DEFAULT_IMAGE:
+        return []
+    writes = [("0", HELD_WRITE, 0), ("1", HELD_WRITE, 1), ("2", HELD_WRITE, 2),
+              ("0_early", HELD_WRITE_EARLY, 0)]
+    return [counting(f"sync_3_late_{name}", 0.2 + 1234e-9, [0.5], sync=[3], length=1.7,
+                     writes=[(at_seconds, 3, kind)])
+            for name, at_seconds, kind in writes]
+
+
 class Z3817aCase(Case):
     """A case of the Z3817A's design (z3817a-trace.md): no interpolator
     byte, five registers, the preset set and register 4 `select` at
@@ -572,7 +593,8 @@ def main():
         print("\n".join(case.name for case in cases(arguments.image)))
         return
     if arguments.stimulus:
-        named = [case for case in cases(arguments.image) if case.name == arguments.stimulus]
+        named = [case for case in cases(arguments.image) + reading_cases(arguments.image)
+                 if case.name == arguments.stimulus]
         if not named:
             sys.exit(f"differential.py: no case {arguments.stimulus}")
         sys.stdout.write(stimulus(named[0]))

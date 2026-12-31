@@ -183,6 +183,17 @@ nothing gates them by the address's bit 4).  So bit 2 reading 1 and
 bit 3 reading 0 hold only for the testbench's byte: with the byte at
 `0x5a` the status reads `0x04`, at `0x1c` `0x00` (`z3805a.byte_1c`).
 
+Reading the status clears neither bit; the preset clears both.
+(**read**) Of the select and R/W, a read moves only HL.X, the bus
+drivers' 3-state control: the write strobe wants R/W Low.  The
+flip-flops behind the bits (BH and CI, the stop's; BH and AH, the
+start's) are reset only by the preset, BH and CI through FH.Y and AH a
+clock later through CF.X.  (**simulated**, `check-differential-z3805a`)
+In the fixture's `late` case each poll after the start reads bit 1 still
+set, and each after the stop both; in `references`, set in mode 3, the
+reads of `0x08` to `0x0f` in turn all give both, and 0 after the next
+arm.
+
 **The start.**  (**read** from the equations; the counts that bear it
 out **simulated**) The GPS 1 PPS's rising edge clocks AH, whose Y, the
 start's pulse, rises at once.  With register 1's reference bit High,

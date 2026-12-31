@@ -59,7 +59,8 @@
 //! timebase.rs), hand models, the Z3805A's the default; or `lca`, the
 //! bitstream the firmware sends executed, its netlist picked at DONE by
 //! the configuration's hash (netlists.rs, executed.rs), exact and slower
-//! (docs/emulator/fpga-codegen.md).  The interpolator beside the part
+//! (docs/emulator/fpga-codegen.md); or a netlist the run gives by file
+//! (`Given`).  The interpolator beside the part
 //! (interpolator.rs) measures each start the design makes.
 
 mod executed;
@@ -68,7 +69,7 @@ mod fixture;
 pub(super) mod interpolator;
 mod lca;
 mod logic;
-mod netlists;
+pub(crate) mod netlists;
 mod pins;
 #[cfg(feature = "mc683xx")]
 pub(super) mod saved;
@@ -85,6 +86,7 @@ use self::interpolator::Trims;
 use self::lca::Pin;
 use self::logic::Logic;
 use self::logic::Model;
+use self::netlists::Given;
 #[cfg(test)]
 use self::z3805a::Z3805a;
 use super::clock::Clock;
@@ -263,6 +265,8 @@ pub(crate) enum Refusal {
         found: &'static str,
         asserted: &'static str,
     },
+    #[error("the configuration is {found}, not {given}.bit's, whose netlist the run gives")]
+    NotGiven { found: String, given: String },
     #[error("the board does not wire {0}.bit's design's clocks and held inputs yet")]
     NoWiring(&'static str),
     #[error("{0}.bit's netlist bonds no I/O block to P{1}, which the board wires")]
@@ -286,6 +290,9 @@ pub(crate) struct Lines {
 pub(crate) struct Fpga {
     /// The design it runs once configured.
     design: Design,
+    /// The netlist the run gives, for `Design::Lca`, if it does: the
+    /// only one a configuration may pick.
+    given: Option<&'static Given>,
     /// The netlist the configuration picked, for `Design::Lca`, as
     /// the board wires it.
     netlist: Option<Wired>,
@@ -340,6 +347,12 @@ impl Fpga {
             design,
             ..Self::default()
         }
+    }
+
+    /// The part, `given` the only netlist its configuration may pick, if
+    /// there is one.
+    pub(crate) fn giving(self, given: Option<&'static Given>) -> Self {
+        Self { given, ..self }
     }
 
     /// Whether the design it runs once configured is a netlist's, the
@@ -400,6 +413,7 @@ impl Fpga {
     fn clear(&mut self) {
         *self = Self {
             design: self.design,
+            given: self.given,
             lines: self.lines,
             ..Self::default()
         };
@@ -509,7 +523,14 @@ impl Fpga {
         else {
             return Ok(None);
         };
-        let known = netlists::configured(&self.bits[..done]).map_err(Refusal::Unknown)?;
+        let bits = &self.bits[..done];
+        let known = match self.given {
+            Some(given) => given.configured(bits).map_err(|found| Refusal::NotGiven {
+                found,
+                given: given.name().to_owned(),
+            })?,
+            None => netlists::configured(bits).map_err(Refusal::Unknown)?,
+        };
         if let Some(asserted) = bitstream
             && asserted != known.name
         {

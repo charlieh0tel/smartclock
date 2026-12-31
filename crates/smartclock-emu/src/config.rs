@@ -99,6 +99,10 @@ pub struct RunConfig {
     /// `lca` runs the bitstream's netlist (docs/emulator.md, "The
     /// boards"); the mc683xx core only.
     pub fpga_design: Option<String>,
+    /// A netlist the FPGA runs in place of the built-in ones,
+    /// `--fpga-netlist`, the `.bit` it was written from beside it
+    /// (docs/emulator.md, "The boards"); the mc683xx core only.
+    pub fpga_netlist: Option<PathBuf>,
     /// The synthetic engine's model in place of the board file's,
     /// `--gps-engine`, by its name (`gps::ENGINES`): `b4121` puts a VP
     /// Oncore on the 58503B (docs/emulator.md, "The synthetic GPS
@@ -396,6 +400,7 @@ impl RunConfig {
             panel: None,
             trace: TraceConfig::default(),
             fpga_design: None,
+            fpga_netlist: None,
             gps_engine: None,
             time_code_off: false,
             save_state: None,
@@ -424,6 +429,9 @@ impl RunConfig {
             }
             if self.fpga_design.is_some() {
                 return Err(ConfigError::FpgaDesignOnUnicorn);
+            }
+            if self.fpga_netlist.is_some() {
+                return Err(ConfigError::FpgaNetlistOnUnicorn);
             }
             if self.gps_engine.is_some() {
                 return Err(ConfigError::GpsEngineOnUnicorn);
@@ -644,6 +652,10 @@ pub enum ConfigError {
     /// the hand model alone.
     #[error("--fpga-design needs the mc683xx core")]
     FpgaDesignOnUnicorn,
+    /// A netlist given on the Unicorn core, whose board runs the hand
+    /// model alone.
+    #[error("--fpga-netlist needs the mc683xx core")]
+    FpgaNetlistOnUnicorn,
     /// The GPS engine's model chosen on the Unicorn core, whose board
     /// takes the model's engine alone.
     #[error("--gps-engine needs the mc683xx core")]
@@ -788,6 +800,12 @@ mod tests {
         assert!(matches!(
             config.check(),
             Err(ConfigError::FpgaDesignOnUnicorn)
+        ));
+        config.fpga_design = None;
+        config.fpga_netlist = Some(PathBuf::from("given.netlist"));
+        assert!(matches!(
+            config.check(),
+            Err(ConfigError::FpgaNetlistOnUnicorn)
         ));
     }
 

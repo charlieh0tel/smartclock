@@ -25,7 +25,7 @@ pub(crate) mod analog;
 mod clock;
 mod dac;
 pub(crate) mod duart;
-mod fpga;
+pub(crate) mod fpga;
 #[cfg(feature = "mc683xx")]
 mod fpga_part;
 mod gpt;

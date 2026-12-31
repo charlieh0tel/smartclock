@@ -29,6 +29,7 @@ use mc683xx_cpu32::state::StateError;
 use mc683xx_mc68331::Mc68331;
 
 use super::duart;
+use super::fpga::netlists::Given;
 use super::fpga_part;
 use super::participants;
 use super::snapshot;
@@ -69,17 +70,23 @@ const LAMP_NAMES: [&str; 5] = ["enabled", "active", "alarm", "gps_lock", "holdov
 /// and the interpolator (`fpga_part`); then
 /// mc683xx-peripherals' stock chips, over which a type of smartclock's
 /// of the same name would take precedence.
-pub(crate) fn register_all(registry: &mut Registry) -> Result<(), RegistryError> {
-    register_own(registry)?;
+pub(crate) fn register_all(
+    registry: &mut Registry,
+    given: Option<&'static Given>,
+) -> Result<(), RegistryError> {
+    register_own(registry, given)?;
     mc683xx_peripherals::register(registry)
 }
 
 /// Registers smartclock's own types, `register_all`'s without the stock
 /// chips.
-fn register_own(registry: &mut Registry) -> Result<(), RegistryError> {
+fn register_own(
+    registry: &mut Registry,
+    given: Option<&'static Given>,
+) -> Result<(), RegistryError> {
     register(registry)?;
     participants::register(registry)?;
-    fpga_part::register(registry)
+    fpga_part::register(registry, given)
 }
 
 /// The LEDs' names, in port order: the DUART's output port's, OP2 to
@@ -355,7 +362,7 @@ mod tests {
         let names: Vec<String> = registry().names().map(str::to_owned).collect();
         assert_eq!(names, [EFC_STROBE, LAMP_BOARD, LED_BANK, PPS_BUFFERS]);
         let mut all = Registry::new();
-        register_all(&mut all).expect("registered");
+        register_all(&mut all, None).expect("registered");
         for stock in ["74x244", "74x374", AT28C64B, "ad569", "adc0838", "scc68692"] {
             assert!(all.contains(stock), "{stock}");
         }
@@ -445,7 +452,7 @@ mod tests {
         let mut stock = Registry::with_builtins();
         mc683xx_peripherals::register(&mut stock).expect("registered");
         let mut own = Registry::new();
-        register_own(&mut own).expect("registered");
+        register_own(&mut own, None).expect("registered");
         for path in board_files() {
             Description::read(&path, &Options::default())
                 .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
@@ -471,7 +478,7 @@ mod tests {
     #[test]
     fn every_board_files_nets_end_at_ports_their_devices_have() {
         let mut all = Registry::with_builtins();
-        register_all(&mut all).expect("registered");
+        register_all(&mut all, None).expect("registered");
         for kind in UNWRITTEN_TYPES {
             assert!(!all.contains(kind), "{kind} is written: check its ports");
         }
@@ -666,7 +673,7 @@ mod tests {
     /// and the name of its device of `kind`, if it has one.
     fn loaded(name: &str, kind: &[&str]) -> (Board<Mc68331>, Option<String>) {
         let mut all = Registry::with_builtins();
-        register_all(&mut all).expect("registered");
+        register_all(&mut all, None).expect("registered");
         let mut options = Options::default();
         options.all_enabled = true;
         let path = PathBuf::from(format!("{BOARDS}/{name}.toml"));

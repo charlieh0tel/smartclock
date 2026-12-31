@@ -8,13 +8,16 @@
 //! unoptimized much slower, so the Z3805A's boot is ignored but when
 //! asked; with
 //! `--nocapture` it prints how much slower than the hand model and than
-//! real time the board runs (`make bench-lca`).  Only with `mc683xx`.
+//! real time the board runs (`make bench-lca`).  And the netlists
+//! `--fpga-netlist` gives, files of the same.  Only with `mc683xx`.
 
 #![cfg(feature = "mc683xx")]
 
 mod common;
 
 use std::path::Path;
+use std::path::PathBuf;
+use std::process::Command;
 use std::time::Instant;
 
 use common::HP58503A;
@@ -151,6 +154,129 @@ fn the_z3805a_boots_on_its_bitstreams_netlist() {
         "the image's revision and the EEPROM's serial number"
     );
     assert_eq!(lca, hand);
+}
+
+/// The repository's netlist and bitstream `name`, as `--fpga-netlist`
+/// takes them, copied to `to` and `to`'s `.bit`.
+fn give(name: &str, bitstream: &str, to: &Path) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let netlist = root.join(format!("src/board/fpga/{name}.netlist"));
+    let images = root.join("../../third_party/firmware/images/fpga");
+    std::fs::copy(netlist, to).expect("copied");
+    std::fs::copy(
+        images.join(format!("{bitstream}.bit")),
+        to.with_extension("bit"),
+    )
+    .expect("copied");
+}
+
+/// A directory of the test's own, removed after it.
+struct Directory(PathBuf);
+
+impl Directory {
+    fn new(name: &str) -> Self {
+        let path = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("boot-lca-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&path).expect("made");
+        Self(path)
+    }
+
+    fn netlist(&self) -> PathBuf {
+        self.0.join("given.netlist")
+    }
+}
+
+impl Drop for Directory {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// The 58503A run to `until` on its built-in netlist and on the same
+/// one given by file: what it answered and drove is the same, and the
+/// trace says which netlist ran.
+fn given_as_built_in(name: &str, until: &str) {
+    let files = Directory::new(name);
+    give("58503a-z3801a", "58503a-z3801a", &files.netlist());
+    let path = files.netlist();
+    let steps = format!("at {until}\nstop\n");
+    let run = |options: &[&str]| {
+        let options = [options, &["--trace", "pins"]].concat();
+        timed(run_receiver_with_engine, HP58503A, name, &steps, &options)
+    };
+    let (transcript, mut trace, _) = run(&["--fpga-netlist", path.to_str().expect("a path")]);
+    let (built_in, mut expected, _) = run(&LCA);
+    let runs =
+        |name: &str| format!("smartclock-emu: fpga: the LCA model runs {name}.bit's netlist");
+    let without = |line: String, trace: &mut Vec<String>| {
+        assert!(trace.contains(&line), "{line}");
+        trace.retain(|traced| *traced != line);
+    };
+    let given = path.with_extension("").display().to_string();
+    without(runs(&given), &mut trace);
+    without(runs("58503a-z3801a"), &mut expected);
+    assert_eq!(transcript, built_in);
+    assert_eq!(trace.len(), expected.len());
+    assert!(trace == expected, "the pins differ");
+}
+
+#[test]
+fn a_given_netlist_configures_as_the_built_in_one_does() {
+    given_as_built_in("given-configures", "1.1");
+}
+
+#[test]
+#[ignore = "ten seconds of the board, twice: optimized"]
+fn a_given_netlist_runs_as_the_built_in_one_does() {
+    given_as_built_in("given-runs", "10");
+}
+
+/// The netlist of another bitstream than the firmware's stops the run at
+/// the configuration, HP's own as any other: the 58503A's image sends
+/// its own, which the emulator knows.
+#[test]
+fn a_configuration_not_the_given_netlists_is_refused() {
+    let files = Directory::new("given-refused");
+    give("z3805a", "z3805a", &files.netlist());
+    let path = files.netlist();
+    let options = ["--fpga-netlist", path.to_str().expect("a path")];
+    let (_, trace, _) = timed(
+        run_receiver,
+        HP58503A,
+        "given-refused",
+        "at 1.1\nstop\n",
+        &options,
+    );
+    let refused = "the configuration is 58503a-z3801a.bit's, not ";
+    assert!(trace.iter().any(|line| line.contains(refused)), "{trace:?}");
+    assert!(!trace.iter().any(|line| line.contains("the LCA model runs")));
+}
+
+/// A netlist with another bitstream beside it, or none, is an error as
+/// the run starts.
+#[test]
+fn a_given_netlist_without_its_bitstream_is_an_error() {
+    let files = Directory::new("given-mismatched");
+    give("z3805a", "58503a-z3801a", &files.netlist());
+    let refused = || {
+        let output = Command::new(env!("CARGO_BIN_EXE_smartclock-emu"))
+            .arg(HP58503A.image())
+            .arg("--fpga-netlist")
+            .arg(files.netlist())
+            .args(["--deterministic", "--stop-after", "1"])
+            .output()
+            .expect("the emulator runs");
+        assert_eq!(output.status.code(), Some(1));
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    };
+    let mismatched = refused();
+    assert!(
+        mismatched.contains("the netlist is of the bitstream with SHA-256"),
+        "{mismatched}"
+    );
+    std::fs::remove_file(files.netlist().with_extension("bit")).expect("removed");
+    let missing = refused();
+    assert!(missing.contains("given.bit"), "{missing}");
 }
 
 /// The board's seconds the speed is measured over, from just past the

@@ -398,6 +398,36 @@ fn a_save_that_cannot_be_made_is_refused() {
         ],
     );
     assert!(lca.contains("the LCA model"), "{lca}");
+    let given = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/board/fpga/58503a-z3801a.netlist"
+    );
+    let netlist = saved.0.with_extension("netlist");
+    let bitstream = saved.0.with_extension("bit");
+    std::fs::copy(given, &netlist).expect("copied");
+    std::fs::copy(
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../third_party/firmware/images/fpga/58503a-z3801a.bit"
+        ),
+        &bitstream,
+    )
+    .expect("copied");
+    let lca = refused(
+        &HP58503A.image(),
+        &[
+            "--fpga-netlist",
+            netlist.to_str().expect("a path"),
+            "--save-state",
+            path,
+            "--save-at",
+            "100",
+        ],
+    );
+    assert!(lca.contains("the LCA model"), "{lca}");
+    for file in [netlist, bitstream] {
+        std::fs::remove_file(file).expect("removed");
+    }
     let late = refused(
         &HP58503A.image(),
         &["--save-state", path, "--save-at", "100"],

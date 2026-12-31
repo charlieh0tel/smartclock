@@ -62,6 +62,7 @@ use super::fpga::Lines;
 use super::fpga::PORT;
 use super::fpga::WaitStates;
 use super::fpga::interpolator::Trims;
+use super::fpga::netlists::Given;
 use super::fpga::saved::Saved as SavedFpga;
 use super::ocxo::RETAIN_SECONDS;
 use super::parameters::fpga::BITSTREAM;
@@ -129,9 +130,12 @@ const TRIM_CODES: f64 = 64.0;
 const PPS_WIDTH: BoardSpan = BoardSpan::from_micros(10);
 
 /// Registers the FPGA's and the interpolator's types.
-pub(crate) fn register(registry: &mut Registry) -> Result<(), RegistryError> {
-    registry.register(XC3042, fpga_ports(), |context| {
-        Ok(Box::new(FpgaPart::new(context)?) as Box<dyn Peripheral>)
+pub(crate) fn register(
+    registry: &mut Registry,
+    given: Option<&'static Given>,
+) -> Result<(), RegistryError> {
+    registry.register(XC3042, fpga_ports(), move |context| {
+        Ok(Box::new(FpgaPart::new(context, given)?) as Box<dyn Peripheral>)
     })?;
     registry.register(
         INTERPOLATOR,
@@ -304,8 +308,8 @@ const P7_HISTORY: BoardSpan = BoardSpan::from_secs(RETAIN_SECONDS);
 
 impl FpgaPart {
     /// The FPGA as power-up leaves it, running the design its board
-    /// file names.
-    fn new(context: &Context<'_>) -> Result<Self, ParameterError> {
+    /// file names, on the netlist `given` if the run gives one.
+    fn new(context: &Context<'_>, given: Option<&'static Given>) -> Result<Self, ParameterError> {
         let name = context
             .parameters
             .string(DESIGN)?
@@ -354,7 +358,7 @@ impl FpgaPart {
         let mut p7 = ClockHistory::new(P7_HISTORY);
         p7.push(NetClock::new(Frequency::from_hz(IDEAL_HZ), Time::ZERO));
         Ok(Self {
-            fpga: Fpga::new(design),
+            fpga: Fpga::new(design).giving(given),
             lines: Lines {
                 program: true,
                 done_held_low: false,
@@ -683,7 +687,7 @@ mod tests {
     /// gives.
     fn constructed(kind: &str, parameters: &str) -> Result<Box<dyn Peripheral>, ParameterError> {
         let mut registry = Registry::new();
-        register(&mut registry).expect("registered");
+        register(&mut registry, None).expect("registered");
         let parameters = Parameters::parse(parameters).expect("a table");
         match registry.construct(
             kind,

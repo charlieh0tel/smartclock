@@ -197,6 +197,7 @@ EEPROM; the image picks the board ("The boards"):
 | `--core mc683xx`, `--core unicorn` | picks the core, mc683xx by default | "The cores" |
 | `--board FILE` | the board file mc683xx runs in place of the model's in `boards/` | "The mc683xx backend" |
 | `--fpga-design DESIGN` | on mc683xx, the FPGA's design in place of the board file's, a `bitstream` it asserts dropped but for `lca`: `lca` runs the netlist of the bitstream the firmware sends, exact and far slower | "The boards" |
+| `--fpga-netlist FILE` | on mc683xx, the FPGA runs the netlist in FILE, `tools/fpga/lcanet.py`'s, in place of the built-in ones, and takes only the bitstream beside it, `.bit` for its extension; not with `--fpga-design` | "The boards" |
 | `--gps-engine MODEL` | on mc683xx, the synthetic engine's Oncore in place of the board file's: `b1121`, `b4121` or `r5122`, the UT Plus; `b4121` puts a VP on the 58503B | "The synthetic GPS engine" |
 | `--model z3805a`, `58503a`, `z3801a`, `z3816a`, `58503b` | models that board whatever the image names | "The boards" |
 | `--host ADDR` | serves the host port over TCP in place of standard input and output, raw, or RFC 2217 at `rfc2217://ADDR` | "The ports" |
@@ -789,6 +790,30 @@ read-time horizon: sampled by the netlist itself where nothing can
 reach the part before their bus cycle ends, else by a copy of it, the
 same answer either way unless an input lands within the cycle
 (`emulator/fpga-codegen.md`, "A bus access is a bus cycle").
+
+`--fpga-netlist FILE` runs a netlist of the caller's the same way, for
+a design that is none of the repository's: `tools/fpga/lcanet.py`'s, of
+a bitstream which is beside it, `design.bit` beside `design.netlist`.
+The two are read once, at the run's start (`mc683xx/load.rs`), and it is
+an error there if the netlist's `bitstream` line is not the `.bit`'s
+SHA-256, if it does not parse, or if it bonds no block to a pin the board
+wires.  The configuration the firmware sends must then be that `.bit`'s,
+to DONE: any other, one the model knows as well, is refused as an
+unknown one is.  The design is wired as the board's own is: its internal
+1 PPS is taken from P83 and its interval from P81, Lows of P81 under
+5 ns aside, so a design that moves either gives the board no 1 PPS or no
+interval, and nothing says so; only P83's rise is the board's, its width
+the board's own.  It has no snapshot, as `lca` has none.
+Fast-forward is checked on the built-in designs alone; two ignored tests
+take another, `SMARTCLOCK_FPGA_NETLIST`, a full path: one holds it in lock
+step with the netlist clocked edge by edge, on the 58503A's fixture's
+cases, minutes optimized, and one prints where the netlist
+differs on them from the 58503A's, or with
+`SMARTCLOCK_FPGA_REFERENCE=z3805a` the Z3805A's:
+
+    cargo test --release -p smartclock-emu --lib clock_on_a_given_netlist -- --ignored --nocapture
+    cargo test --release -p smartclock-emu --lib a_given_netlist_beside -- --ignored --nocapture
+
 `tests/boot_lca.rs` checks that the Z3805A's configuration picks its
 netlist and the 58503A's the one it shares with the Z3801A, and, ignored but when asked, that
 the Z3805A boots on it and answers `*IDN?` as on the hand model;

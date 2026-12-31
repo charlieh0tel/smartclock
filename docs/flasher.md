@@ -92,7 +92,8 @@ flash and installer, never written, always allow.
 
 Cross-revision flashing is allowed between catalog images of the same
 model and layout, and with `--experimental` of another model with the
-same layout, but has not been tried on hardware.  Simulator tests
+same layout.  It has been done on hardware between stock images over
+serial (owner, 2026-12-31), which revisions not recorded.  Simulator tests
 cover 58503A 3633 to 3704 and 3704 to 3633, and Z3805A 1.01.03 to 3543B and 3543B to 1.01.03, comparing the
 downloaded primary bytes and the original protected boot bytes.  What
 a revision change does to the settings: "Saving and restoring

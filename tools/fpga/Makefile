@@ -379,12 +379,14 @@ STIMULUS := $(HERE)/stimulus.vh $(HERE)/differential.py
 $(OUT)/%_stimulus: $(OUT)/%.v $(MODELS) $(HERE)/%_stimulus.v $(HERE)/stimulus.vh
 	iverilog -g2005 -Wall -I $(HERE) -o $@ $(MODELS) $< $(HERE)/$*_stimulus.v
 
-# The full sync the internal 1 PPS comes before, with the divider probed.
-$(OUT)/readings/z3805a.sync_3_late.readings: $(OUT)/z3805a_stimulus $(STIMULUS)
+# A long run on differential.py's stimulus, <image>.<case>, with the
+# divider probed.
+$(patsubst %,$(OUT)/readings/%.readings,$(STIMULUS_READINGS)): \
+  $(OUT)/readings/%.readings: $(OUT)/$$(call reading_image,$$*)_stimulus $(STIMULUS)
 	@mkdir -p $(dir $@)
-	python3 -I $(HERE)/differential.py --stimulus sync_3_late > $(OUT)/readings/sync_3_late.stim
-	vvp -n $(OUT)/z3805a_stimulus +stimulus=$(OUT)/readings/sync_3_late.stim +probe \
-	  | grep -v '\$$finish called' > $@
+	python3 -I $(HERE)/differential.py --image $(call reading_image,$*) \
+	  --stimulus $(patsubst $(call reading_image,$*).%,%,$*) > $(OUT)/readings/$*.stim
+	vvp -n $< +stimulus=$(OUT)/readings/$*.stim +probe | grep -v '\$$finish called' > $@
 
 # The emulator's differential fixtures, each regenerated from its image's
 # netlist and diffed with the committed one, which the emulator's tests

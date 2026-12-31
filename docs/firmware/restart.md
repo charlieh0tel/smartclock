@@ -852,7 +852,7 @@ than one device:
 | Address | Name | In the Z3805A image | Device |
 | ------- | ---- | ------------------- | ------ |
 | `0x300000` | `output_latch` | written whole by `leds_update` and `lamp_test` | the lamp latch (`outputs.md`, "The Z3805A's lamps"); U44 the candidate |
-| `0x302000` | -- | never accessed; only 58503A 3633's Oman installer reads it (below) | the switch byte: S1 on the 58503A, measured; on the Z3805A open |
+| `0x302000` | -- | never accessed; only 58503A 3633's Oman installer reads it (below) | the switch byte: S1, measured on the 58503A |
 | `0x304000` | `fpga_port` | read by `fpga_read`, written by `fpga_write` | U32, the XC3042 FPGA (`interval.md`) |
 | `0x306000` | `efc_strobe` | written 0 by `efc_write` after the EFC goes out to QSPI device 7 | not identified |
 
@@ -887,8 +887,9 @@ On the bench 58503A's main board (58503-60001 Rev C) the byte at
 58503A"): with all eight positions ON, as the switch marks them, it
 reads `0x00`, and position n OFF sets bit n − 1, `0x01` for position
 1 to `0x80` for position 8; ON reads 0, OFF reads 1.  S1 does not
-change what the flash reads, and has no effect at reset.  That mapping is measured on that board
-alone.  The Z3801A's board has no S1 fitted
+change what the flash reads, and has no effect at reset.  The Z3805A's
+board is the same PCB, and S1 is its switch byte too (owner,
+2026-12-30).  The Z3801A's board has no S1 fitted
 ([`board-atlas.html`](https://charlieh0tel.github.io/smartclock/board-atlas.html)).
 For every other board below it is an assumption, and each
 position named for another model's image rests on it; whether the

@@ -39,7 +39,7 @@ the bench 58503A (58503-60001 Rev C), with that board's parts as item
    under 0.1 V.
 2. Wear a wrist strap to the chassis.  The oscillator and any outer
    oven stay hot for a while after power-off; keep hands off them.
-3. Leave S1 alone: changing a position is item 13's own test.
+3. Leave S1 alone.
 4. The board can stay in the chassis.  Where a cable or bracket hides
    a pin (J12 is partly behind one), note it rather than remove parts,
    and ask before unplugging the GPS engine or the front ribbon.
@@ -720,9 +720,9 @@ an unusable primary is item 13.
 
 ## 13. S1 and recovery from a checksum-valid unusable primary
 
-*Open item:* what S1's eight positions control on the Z3805A, and which
-part puts them on the bus.  On the 58503A each is a bit of the switch
-byte at `0x302000`, and S1 changes neither the flash's reads nor the
+*Open item:* which part puts S1's eight positions on the bus.  On the
+58503A each is a bit of the switch byte at `0x302000`, as on the
+Z3805A, the same PCB (owner, 2026-12-30), and S1 changes neither the flash's reads nor the
 reset ("Measured, S1 on the 58503A", below), so it does not force
 INSTALL.  The
 Z3801A has no S1, only its bare pads (owner, 2026-11-10;
@@ -738,9 +738,8 @@ reaches the installer, with no switch test, is `firmware/restart.md`,
 - [x] The byte at `0x302000` against each S1 position on the 58503A
   (58503-60001 Rev C), 2026-11-21: S1 is the byte, position n bit
   n − 1, ON 0 ("Measured, S1 on the 58503A", below).
-- [ ] TODO: the same on the Z3805A, whose main board is the same PCB:
-  read the byte from the pForth console (`3153920 c@ .`) or over J12,
-  change one position, and read it again.
+- [x] S1 is the byte on the Z3805A too, whose main board is the same
+  PCB (owner, 2026-12-30).
 - [ ] TODO: on an unpowered board, find the part that puts S1 on the
   data bus.  Its wiring is not traced.
 - [x] The CPU's debug port, 2026-11-20 and 2026-11-21: J12 is the
@@ -829,7 +828,7 @@ became of each:
 | 1. S1 alters the primary's flash reads, so that its checksums fail and the boot code enters the installer | Rejected on the 58503A: no S1 position changes the flash's reads, and S1 has no effect at reset.  Not checked on the Z3805A. |
 | 2. Background debugging | Established on the 58503A: J12 is the BDM header, and the flash is erased and programmed through it, so the installer is not needed. |
 | 3. S1 selects alternate boot storage | Rejected on the 58503A: at reset the vectors and the whole flash read the same with S1 all OFF as all ON.  Not checked on the Z3805A. |
-| 4. S1 is the byte at `0x302000`, which software reads | Holds on the 58503A.  Not checked on the Z3805A.  It does not force INSTALL. |
+| 4. S1 is the byte at `0x302000`, which software reads | Holds on the 58503A, and on the Z3805A (owner, 2026-12-30).  It does not force INSTALL. |
 
 What the related 55300A manual assigns its S1 is in
 `firmware/restart.md`, "The switch byte at `0x302000`"
@@ -989,8 +988,8 @@ a registered copy of EI.Y, and P45 a third (`firmware/outputs.md`,
   measured 2026-11-30, so U17's DIR and /OE pass it there.
 - [x] Pin 45 to J4's buffer: U17's A inputs are all on pin 14 on the
   Z3805A (below), and the 58503A's design leaves pin 45 unused.
-- [ ] TODO: recount the U33 pin U32 pin 17 reaches on the Z3805A: 72
-  (PF6) counted, PF5 (73) by the powered test (below).
+- [x] The U33 pin U32 pin 17 reaches on the Z3805A: 73, PF5 (owner,
+  2026-12-30), as the powered test on the 58503A has it (below).
 - [ ] TODO: trace where U32 pin 84 goes.
 - [x] Build a 58503A image with the 1 PPS on pin 14, try it, and
   record the jack, the load and whether the design configured: on
@@ -1033,11 +1032,9 @@ tied to each other.  /OE, pin 19, is one net for both, pulled down to
 ground, so the outputs are enabled: 1 kΩ read on 2026-10-30, 10 kΩ on
 2026-11-21.  It runs on toward U33 but is on no pin of U32 or U33, and
 no other IC is found on it.  U17 pin 18 and U18 pin 18 are not tied.
-U32 pin 17's trace runs on the back of the board to U33, where the
-owner counted pin 72 (PF6); it has no 0 Ω path to U19, U20, U38, U3,
-or U32 pin 78 or 45.  The powered test below makes it PF5, U33 pin 73,
-one pin over: the count and the test are not reconciled, and a recount
-is pending.  The nets are tabled in `board-atlas.html`.
+U32 pin 17's trace runs on the back of the board to U33 pin 73, PF5
+(owner, 2026-12-30), as the powered test below has it; it has no 0 Ω
+path to U19, U20, U38, U3, or U32 pin 78 or 45.  The nets are tabled in `board-atlas.html`.
 
 *Measured on the bench 58503A, 3710A01056, 3704-C,* powered,
 2026-11-30, smartclockd stopped, through the pForth console:

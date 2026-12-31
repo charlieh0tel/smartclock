@@ -361,16 +361,30 @@ HELD_WRITE_EARLY = 1.05
 
 def reading_cases(image):
     """The cases only a run of the Makefile's (STIMULUS_READINGS)
-    simulates, in no fixture: the Z3805A's divider held as in
-    `sync_3_late`, then the sync field written each other kind, and 0 at
-    another moment."""
-    if image != DEFAULT_IMAGE:
+    simulates, in no fixture: mode 3 with the start bit left Low and
+    with it High through the preset's release, the status read before and
+    after its fall; and the Z3805A's divider held as in `sync_3_late`,
+    then the sync field written each other kind, and 0 at another
+    moment."""
+    if image == Z3817A_IMAGE:
         return []
+    mode_3 = Case("mode_3")
+    for start in (0, START):
+        mode_3.field(0, PRESET, PRESET)
+        mode_3.field(0, MODE_MASK, 3)
+        mode_3.field(1, START, start)
+        mode_3.field(0, PRESET, 0)
+        mode_3.read_status()
+    mode_3.field(1, START, 0)
+    mode_3.read_status()
+    found = [mode_3.end()]
+    if image != DEFAULT_IMAGE:
+        return found
     writes = [("0", HELD_WRITE, 0), ("1", HELD_WRITE, 1), ("2", HELD_WRITE, 2),
               ("0_early", HELD_WRITE_EARLY, 0)]
-    return [counting(f"sync_3_late_{name}", 0.2 + 1234e-9, [0.5], sync=[3], length=1.7,
-                     writes=[(at_seconds, 3, kind)])
-            for name, at_seconds, kind in writes]
+    return found + [counting(f"sync_3_late_{name}", 0.2 + 1234e-9, [0.5], sync=[3], length=1.7,
+                             writes=[(at_seconds, 3, kind)])
+                    for name, at_seconds, kind in writes]
 
 
 class Z3817aCase(Case):

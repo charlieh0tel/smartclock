@@ -317,8 +317,8 @@ Z3805A = (
     element("strobe", "port", "Select and write strobe", "HL FK FL", "simulated",
             ((Z, "Register port"), ("58503b", "The 1 PPS divider")),
             "P61 and P75 feed HL, whose X is the bus's 3-state control (read).",
-            "A write is taken on GCLK: the select and R/W Low are sampled twice, and the first clock they are "
-            "seen makes a one-clock strobe, which the address decodes."),
+            "A write is taken on GCLK: the select and R/W Low pass three flip-flops, HL.QY, FK.QY and FK.QX, and "
+            "the one-clock strobe the address decodes loads the register on the third edge (read)."),
     element("decode", "port", "Write decode", "DL EL", "read", ((Z, "Register port"), ("58503a", "Register port")),
             "P66, P68 and P69 feed EL and DL: EL.G register 0, DL register 1, EL.F register 3, each with ADDR2 Low.",
             "Register 2 and 4 to 7 decode to nothing."),
@@ -366,10 +366,10 @@ Z3805A = (
             "reference is open (it probably clips, inferred).",
             "With no GPS 1 PPS neither status bit sets: after 512 polls the status reads 0x{nogps_status}, and the "
             "firmware's wait ends in \u201cGate failure\u201d (simulated, the nogps run)."),
-    element("mode3", "count", "CH and BH", "CH BH", "open", ((Z, "Clocks"), (Z, "Start, stop and status bits")),
+    element("mode3", "count", "CH and BH", "CH BH", "read", ((Z, "Clocks"), (Z, "Start, stop and status bits")),
             "CH feeds AI's set term beside register 1's start bit (G = CG_X + ~CH_X·QY + ~CH_X·BI_Y), and CH.Y "
-            "clocks BH; BH.X is ORed into the stop bit (CJ.X = BH.X + CI.X) and BH.Y into AH's outputs (read from "
-            "the netlist); the trace gives them no role of their own."),
+            "clocks BH; BH.X is ORed into the stop bit (CJ.X = BH.X + CI.X) and BH.Y into AH's outputs.  In mode 3 "
+            "CH.QY toggles on every clock, so both status bits set once the preset comes off."),
     element("p79", "count", "P79's constant", "BJ", "read", ((Z, "Other outputs"),),
             "BJ.X is a constant 0 (F = 0), driven on P79 while AI.X is Low and 3-state otherwise."),
     element("p76", "count", "BL, onto P76 and P77", "BL", "open", ((Z, "Other outputs"),),

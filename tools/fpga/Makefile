@@ -348,8 +348,10 @@ READ_z3817a.sync3       := +seconds=2 +sync=3
 READINGS := $(patsubst READ_%,%,$(filter READ_%,$(.VARIABLES)))
 # The runs on differential.py's stimulus instead of a testbench's flags:
 # the full sync the internal 1 PPS comes before, and the field written
-# each other kind while that holds the divider, 0 at two moments.
-STIMULUS_READINGS := z3805a.sync_3_late $(addprefix z3805a.sync_3_late_,0 1 2 0_early)
+# each other kind while that holds the divider, 0 at two moments; and
+# mode 3 with and without the start bit.
+STIMULUS_READINGS := z3805a.sync_3_late $(addprefix z3805a.sync_3_late_,0 1 2 0_early) \
+  z3805a.mode_3 z3815a.mode_3
 reading_image = $(firstword $(subst ., ,$(1)))
 
 check-readings: $(addprefix check-readings-,$(READINGS) $(STIMULUS_READINGS))

@@ -142,14 +142,16 @@ fn commands(kind: &str) -> Vec<(u64, Vec<u8>)> {
 
 /// Every run's inputs: the engine's messages, the antenna off and on,
 /// the 1 PPS stepped later, then earlier than the board's time, jitter,
-/// silence and a write-gps.
+/// its error reported, silence and a write-gps.
 fn inputs(kind: &str) -> Vec<(Time, Input)> {
     let mut inputs: Vec<_> = commands(kind)
         .into_iter()
         .flat_map(|(start, bytes)| bytes_at(at(start), &bytes))
         .chain([
             (at(5250), Input::Antenna(false)),
+            (at(6250), Input::Fault(Fault::PpsSawtooth(-12))),
             (at(6800), Input::Antenna(true)),
+            (at(6900), Input::Fault(Fault::PpsSawtooth(7))),
             (at(7100), Input::Fault(Fault::PpsStep(300_000_000))),
             (at(8900), Input::Fault(Fault::PpsStep(-900_000_000))),
             (at(9200), Input::Fault(Fault::PpsJitter(100.0))),
@@ -287,7 +289,7 @@ fn saved(part: &GpsPart) -> Vec<u8> {
 
 /// The awkward instants a run is saved at: the time, whether its events
 /// there are taken, and what it is.
-const INSTANTS: [(u64, bool, &str); 14] = [
+const INSTANTS: [(u64, bool, &str); 16] = [
     (0, true, "right after power-on"),
     (300, true, "the firmware's first byte begun"),
     (304, true, "mid-frame from the firmware"),
@@ -295,7 +297,9 @@ const INSTANTS: [(u64, bool, &str); 14] = [
     (1000, false, "a second due, not begun"),
     (3500, true, "a self-test's answer held back"),
     (5500, true, "mid-second after the antenna is taken off"),
+    (6280, true, "between a sawtooth and the second to report it"),
     (6320, true, "a setting the record reads changed mid-second"),
+    (7050, true, "a sawtooth reported"),
     (7500, true, "between a pulse step and the pulse"),
     (8900, false, "a pulse stepped before now, not yet put out"),
     (9500, true, "jitter on, a leap second pending"),

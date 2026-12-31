@@ -1722,6 +1722,9 @@ and their evidence.
   them, as it does the antenna.  The jitter is Gaussian from the run's
   seed, the oscillator noise's generator on a stream of its own, one
   draw a pulse's time, so a run repeats and no dependency is added.
+  The error the engine reports of its next pulse, `pps-sawtooth`, is a
+  fault apart from the pulse's own displacement, so that a script can
+  give either without the other.
   The engine silent, `gps-silent` and `gps-back`, is a cut data line:
   the engine runs on unseen and resumes as it stands, its pulse going
   on, so that it composes with `pps-off` into a dead engine.  An engine

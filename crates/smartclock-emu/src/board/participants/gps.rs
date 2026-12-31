@@ -37,6 +37,7 @@ use crate::board::parameters::oncore::LONGITUDE;
 use crate::board::parameters::oncore::PPS_ABSENT;
 use crate::board::parameters::oncore::PPS_JITTER;
 use crate::board::parameters::oncore::PPS_JITTER_DRAWS;
+use crate::board::parameters::oncore::PPS_SAWTOOTH;
 use crate::board::parameters::oncore::PPS_STEP;
 use crate::board::parameters::oncore::PROTOCOL;
 use crate::board::parameters::oncore::RUN_SECOND;
@@ -216,8 +217,9 @@ struct PartState {
 /// `tap` (false), as `--tap`; `antenna` (true), whether its antenna is
 /// connected, which a power cycle carries; `pps_step` (0), every 1 PPS's
 /// displacement, nanoseconds, `pps_absent` (false), whether the pulses
-/// are stopped, `pps_jitter` (0), the jitter's sigma, nanoseconds, and
-/// `pps_jitter_draws` (0), its draws taken, a script's faults'
+/// are stopped, `pps_jitter` (0), the jitter's sigma, nanoseconds,
+/// `pps_jitter_draws` (0), its draws taken, and `pps_sawtooth` (0), the
+/// next pulse's error it reports, nanoseconds, a script's faults'
 /// (`gps::pulse_faults`), which a power cycle carries, the jitter drawn
 /// from the part's own seed; `silent` (false), whether a script's fault
 /// has it silent, which a power cycle carries; `horizontal_noise` and
@@ -395,6 +397,7 @@ impl GpsPart {
                 absent: parameters.boolean(PPS_ABSENT)?.unwrap_or(false),
                 jitter,
                 draws: parameters.integer(PPS_JITTER_DRAWS)?.unwrap_or(0),
+                sawtooth: parameters.integer(PPS_SAWTOOTH)?.unwrap_or(0),
             },
             context.environment.seed_for(context.name),
         );

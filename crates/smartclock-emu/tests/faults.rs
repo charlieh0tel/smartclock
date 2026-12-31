@@ -472,6 +472,67 @@ fn a_jittered_1_pps_spreads_by_its_sigma() {
     );
 }
 
+/// The next pulse's error given at 30.25 s, once the firmware has asked
+/// the engine for `@@En` each second, and the power cycled at 32 s.
+const PPS_SAWTOOTH: &str = "# a sawtooth reported across a power cycle
+at 30.25
+event pps-sawtooth -12
+at 32
+event power-cycle
+at 64
+stop
+";
+
+/// The firmware's engine reports the error in its next second's `@@En`,
+/// second 31's, and not in second 30's, and goes on reporting it after
+/// the power cycle; the 1 PPS stays on the second.
+#[test]
+fn a_sawtooth_is_reported_from_the_next_second_and_through_a_power_cycle() {
+    const MESSAGE: &[u8] = b"@@En";
+    /// The sawtooth's place in the message (VP p. 142), and its bytes of
+    /// -12 ns.
+    const SAWTOOTH: usize = 25;
+    const REPORTED: u8 = 0xf4;
+    const FIRST_REPORTED: u64 = 31;
+    const CYCLED: u64 = 32;
+    let options = ["--trace", "gps-serial,pins"];
+    let (_, trace) = run("fault-pps-sawtooth", PPS_SAWTOOTH, "66", &options);
+    let sent: Vec<_> = gps_line(&trace)
+        .into_iter()
+        .filter(|byte| !byte.sent)
+        .collect();
+    let reports: Vec<(u64, u8)> = sent
+        .windows(SAWTOOTH + 1)
+        .filter(|message| {
+            message
+                .iter()
+                .zip(MESSAGE)
+                .all(|(byte, of)| byte.byte == *of)
+        })
+        .map(|message| (message[0].at / SECOND, message[SAWTOOTH].byte))
+        .collect();
+    for second in [FIRST_REPORTED - 1, FIRST_REPORTED] {
+        assert!(
+            reports.iter().any(|(of, _)| *of == second),
+            "second {second}'s: {reports:?}"
+        );
+    }
+    assert!(
+        reports.iter().any(|(of, _)| *of > CYCLED),
+        "after the power cycle: {reports:?}"
+    );
+    for (second, sawtooth) in &reports {
+        let expected = if *second < FIRST_REPORTED {
+            0
+        } else {
+            REPORTED
+        };
+        assert_eq!(*sawtooth, expected, "second {second}'s: {reports:?}");
+    }
+    let pulses = gps_pulses(&trace);
+    assert!(pulses.iter().all(|(_, displacement)| *displacement == 0));
+}
+
 /// The GPS engine silent at 12 s, the receiver's power cycled at 16 s
 /// with it silent, and back at 24 s: the engine's line and its 1 PPS.
 const GPS_SILENT: &str = "# a silent GPS engine across a power cycle

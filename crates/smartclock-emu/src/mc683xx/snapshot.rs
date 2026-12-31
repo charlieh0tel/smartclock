@@ -37,7 +37,7 @@ use crate::gps::scenario::GpsChange;
 pub(super) const MAGIC: [u8; 8] = *b"SCEMSNAP";
 /// The container's format: a change to the layout, the header or the
 /// run's side changes it.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// The bytes of a section's length.
 pub(super) const LENGTH_BYTES: usize = size_of::<u64>();
 

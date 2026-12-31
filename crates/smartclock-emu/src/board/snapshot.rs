@@ -22,7 +22,7 @@ use std::fmt::Debug;
 /// The format of smartclock's models' snapshots.  A change to what a
 /// model saves, its shape or its meaning, changes it, and appends the
 /// model's entry to `SHAPES`.
-pub(crate) const VERSION: u32 = 3;
+pub(crate) const VERSION: u32 = 4;
 
 /// `state` as a snapshot.
 pub(crate) fn save<T: Serialize>(state: &T) -> Vec<u8> {
@@ -181,6 +181,21 @@ const SHAPES: &[(&str, u32, &str)] = &[
         "hp58503a-front-panel",
         3,
         "1cacaf0485715d914941d8211e1a315571a88bd43a9037e9740c05fe07297f63",
+    ),
+    (
+        "oncore",
+        4,
+        "2bec6e74b461386a58cf1a37460d7e2b6a2ae50e5b1968af548d751fc95bfb5b",
+    ),
+    (
+        "hp58503a-front-panel",
+        4,
+        "ce87b3e4c375ba8c3a9f1a453cefe820472859122fd0b33a21a9ebee74245433",
+    ),
+    (
+        "furuno-gt74",
+        4,
+        "254fdbd5db22cddb8944a3c9abfc72ca4afb20c559572ee3c43f3aedfecc5032",
     ),
 ];
 

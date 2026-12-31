@@ -138,7 +138,7 @@ nets measured so far
 with the identified parts' data sheets under `third_party/`, and drawn
 as blocks and signals, each marked by how it is known
 ([the block diagram](https://charlieh0tel.github.io/smartclock/block-diagram.html)).
-[`docs/bench.md`](docs/bench.md) describes the bench, and
+[`docs/bench.md`](docs/bench.md) describes the bench's receivers, and
 [`docs/hardware-investigations.md`](docs/hardware-investigations.md)
 what only it can settle.  The HP 53131A-family counters are built on
 the same platform ([`docs/hp5313x.md`](docs/hp5313x.md)).

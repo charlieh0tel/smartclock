@@ -120,7 +120,7 @@ type = "74x244"                                           # inferred: a buffer t
 attach = [
   { decoder = "cs5_decoder", output = 1, role = "read", lines = 0 },  # read: 0x302000 in CS5's window; 3543B never reads it (restart.md, "The switch byte at `0x302000`")
 ]
-parameters = { levels = 0xff }                            # inferred: the emulator's; open: whether it is S1, an 8-position DIP (board: board-atlas.html)
+parameters = { levels = 0xff }                            # inferred: the levels, the emulator's; board: the byte is S1, an 8-position DIP (owner, 2026-12-30)
 
 [[peripheral]]
 name = "fpga"

@@ -113,7 +113,7 @@
     {
       "net": "U32 pin 17",
       "note": "No 0 ohm path to {{U19}}, {{U20}}, {{U38}}, {{U3}}, or U32 pin 78 or 45.  The 58503A's and Z3801A's FPGA design copies pin 17 to pin 14, so on the 58503A J4 follows PF5, the alarm, measured powered ([[docs/hardware-investigations.md|item 19]]).",
-      "path": "{{U32}} pin 17, on the back of the board, to {{U33}}: pin 72 (PF6) by the owner's count; PF5, pin 73, by the 58503A's powered test; not reconciled, a recount pending ([[docs/hardware-investigations.md|item 19]])"
+      "path": "{{U32}} pin 17, on the back of the board, to {{U33}}: pin 73, PF5 (owner, 2026-12-30), as the 58503A's powered test has it ([[docs/hardware-investigations.md|item 19]])"
     },
     {
       "net": "DIR",
@@ -210,7 +210,7 @@
   "open": [
     "Where {{U32}} pins 45, 78 and 84 go; which pin of {{U33}} U32 pin 17 reaches, 72 by count or 73 by the 58503A's test ([[docs/hardware-investigations.md|item 19]]).",
     "What else is on the /OE net of {{U17}} and {{U18}}, its resistor's value (1 kohm on 2026-10-30, 10 kohm on 2026-11-21), and whether {{R20}} is it; what else is on DIR.",
-    "The part that puts the switch byte at `0x302000` on the bus.  On the 58503A the byte is {{S1}}, measured ([[docs/hardware-investigations.md|item 13]]); beside S1 is {{U21}}, a 74AC251, which puts one of its eight inputs on one output, not a byte on the bus, and S1 has not been buzzed to U21 ([[docs/firmware/restart.md|The switch byte at `0x302000`]]).",
+    "The part that puts the switch byte at `0x302000` on the bus.  The byte is {{S1}}, measured on the 58503A, the same PCB ([[docs/hardware-investigations.md|item 13]]); beside S1 is {{U21}}, a 74AC251, which puts one of its eight inputs on one output, not a byte on the bus, and S1 has not been buzzed to U21 ([[docs/firmware/restart.md|The switch byte at `0x302000`]]).",
     "Which '138, if any, decodes chip select 5's window into the lamp latch, the switch byte, the FPGA and the EFC strobe, and what `0x306000`'s strobe reaches ([[docs/firmware/restart.md|The chip selects]], [[docs/hardware-investigations.md|item 20]]).",
     "What decodes the QSPI's PCS0 to PCS3 into its devices ([[docs/firmware/structures.md|The QSPI's devices]]), and whether {{U48}} and {{U50}} take device 7's word to {{U56}}.",
     "The voltage of {{U40}}'s output, {{U37}}'s VDD, and so whether the firmware's clock to U37 is in its specification ([[docs/hardware-investigations.md|item 23]]).",
@@ -1257,7 +1257,7 @@
       "marking_confidence": "board",
       "note": "Not yet buzzed.  Which way each position is set is not read.",
       "ref": "S1",
-      "role": "Configuration: the byte at `0x302000`, by the 58503A's.  On the bench 58503A (58503-60001 Rev C) S1 is that byte, position n bit n - 1, reading 0 ON and 1 OFF, measured ([[docs/hardware-investigations.md|item 13]]); the Z3805A's is not checked.",
+      "role": "Configuration: the byte at `0x302000`, by the 58503A's.  On the bench 58503A (58503-60001 Rev C) S1 is that byte, position n bit n - 1, reading 0 ON and 1 OFF, measured ([[docs/hardware-investigations.md|item 13]]); the Z3805A's board is the same PCB, and its S1 the same (owner, 2026-12-30).",
       "role_confidence": "inferred",
       "type": "8-position DIP switch",
       "z3801a": {

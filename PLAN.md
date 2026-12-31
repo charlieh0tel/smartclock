@@ -3117,9 +3117,8 @@ to an engine or stands in for one.
   (`docs/hardware-investigations.md`, item 28).  Bring the model in
   line.
 - **Bench work:** the open items in `docs/hardware-investigations.md`,
-  first among them the buzz-out.  Left of item 19: the U33 pin U32
-  pin 17 reaches on the Z3805A (72 counted, 73 by the powered test),
-  and where pin 84 goes.
+  first among them the buzz-out.  Left of item 19: where U32 pin 84
+  goes.
 - **The health monitor's oven-current cadence:** 0.78 s per the
   rewritten C (`docs/firmware/health-monitor.md`, "When it runs";
   `docs/records/efc-regression.md`), against two earlier bench

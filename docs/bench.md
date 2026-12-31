@@ -1,26 +1,21 @@
 # Bench notes
 
-What is on this bench, and what it has been seen doing.
+The bench's receivers, one by one: boards, supply, oscillator and
+repairs, and what has been measured on each.
 
-This goes stale when hardware is swapped, so it is not in `README.md`,
-`PLAN.md` or `AGENTS.md`, and no code should depend on it.  A running
-daemon is the better source: `smartclock-cli --daemon ... diagnose`
-heads its report with the model, serial and firmware of whatever is
-attached, and every log row names its receiver.
+What is connected and what it runs is a running daemon's to say:
+`smartclock-cli --daemon ... diagnose` heads its report with the model,
+serial and firmware of whatever is attached, and every log row names its
+receiver.  The `*IDN?` answer a section opens with is the unit's on
+HP's firmware.
 
-## Antenna feed
+## Two antennas compared
 
-As of 2026-10-10 the 20 dB gain block sits ahead of the distribution
-amp, feeding every bench receiver and the u-blox.  It once fed the
-Z3805A alone, as the dated results below say; when it moved is not
-recorded.
-
-The gain block came out on the afternoon of 2026-10-11.  Since then
-there are two distribution amps of the same make and model, each
-taking antenna power from one port.  One is fed by a pinwheel antenna
-over RG-174, the other by a Taoglas antenna with integrated RG-174 of
-about the same length.  The 58503A is on one amp, through a short
-RG-174 lead; the u-blox NEO-M8T is on the other.
+Two distribution amps of the same make and model, each taking antenna
+power from one port, one fed by a pinwheel antenna over RG-174, the
+other by a Taoglas antenna with integrated RG-174 of about the same
+length; no other gain ahead of either.  The 58503A was on one amp,
+through a short RG-174 lead, the u-blox NEO-M8T on the other.
 
 On 2026-10-12 the antennas were swapped between the two amps' inputs,
 each with its own feedline, the amps' outputs and receiver leads
@@ -36,8 +31,8 @@ and 06:41 to 07:11 UTC):
 
 The u-blox read the two antennas within 0.3 dB.  The 58503A tracked
 more on the Taoglas, but on either it is well short of the 6 to 7
-satellites and signal reading of about 68 it held through 14:00 local
-on 2026-10-11 with the gain block ahead of it.  The 58503A's signal
+satellites and signal reading of about 68 it held on 2026-10-11 with a
+20 dB gain block ahead of its amp.  The 58503A's signal
 reading is its status screen's, whose scale is not documented.
 
 ## Power supplies
@@ -47,7 +42,7 @@ reading is its status screen's, whose scale is not documented.
 | Z3801A 3542A01548 | BSC CV90-15357-2 | 38 to 60 V DC | three RIFA PME271 Y capacitors on its DC input, not yet replaced |
 | Z3805A 3625A01487 | Nortel BTS A0696033, on HP board 58503-60002 Rev D | 19.5 to 30 V DC | its three RIFA capacitors replaced 2026-10-11 |
 | 58503A 3710A01056 | Power-One MAP55-4003, date code 07/97 | AC mains | replaced 2026-10-01 with the same model; the original hiccups at startup |
-| Z3809A PROTO#3 | Power-One MAP55-4003 | AC mains | never ran on the bench: its four 47 µF 35 V capacitors have failed ([parts map](https://charlieh0tel.github.io/smartclock/map55-4003.html)); the unit runs from a bench supply |
+| Z3809A PROTO#3 | Power-One MAP55-4003 | AC mains | never ran on the bench: its four 47 µF 35 V capacitors have failed ([parts map](https://charlieh0tel.github.io/smartclock/map55-4003.html)) |
 
 The two Z380x supplies are substantially the same board, each with a
 Datel UWR-5/4000-D48 converter and an AT&T DC-DC module; their own
@@ -67,8 +62,8 @@ Its parts, numbered on the photo:
 
 ## HP Z3801A, serial 3542A01548
 
-Connected; its EFC gain was measured on 2026-10-10
-(`docs/hardware-investigations.md`, item 2).  Its history is in
+Its EFC gain, measured on 2026-10-10, is in
+`docs/hardware-investigations.md`, item 2.  Its history is in
 `docs/hardware-investigations.md`, items 11 and 12.
 
 Power supply: BSC CV90-15357-2, for 38 to 60 V DC in; the rear
@@ -121,9 +116,6 @@ wire; it is not HP's, and its wiring was not traced.
 ## HP 58503A, serial 3710A01056
 
     HEWLETT-PACKARD,58503A,3710A01056,3704-C
-
-Since 2026-12-14 it runs the second-1-PPS image and answers `6650-C`
-(`58503a-second-1pps.md`).
 
 Option 001: front-panel display and keypad.  19200 8N1, its fastest:
 asked for 38400 it replies `+0,"No error"` and stays at 19200.
@@ -393,8 +385,7 @@ Name each file as the others are, `z3805a-<what>.jpg`, under
 `images/Z3805-68001/`, add it to the list above, and read it into the
 item it serves as the *Photos* paragraphs do.
 
-Found at 9600 8N1, moved to 19200 to match the other unit.  No
-front-panel display -- the Z3801A and Z3805A never had one -- so the
+No front-panel display -- the Z3801A and Z3805A never had one -- so the
 serial status screen is the only status output.
 
 Takes the Z3801A command tree, selected by the `Z38` prefix.  Every
@@ -441,6 +432,22 @@ diagnostic log in
 Port 1 answers SCPI at 9600 baud.  The rear "4-SEC OUT" BNC is cabled
 to the main board's J17, 10 MHz OUT A, and carries 10 MHz, measured.
 Its supply is in "Power supplies".
+
+## HP Z3816A, serial KR71800459
+
+    HEWLETT-PACKARD,Z3816A,KR71800459,4001-A
+
+Its GPS engine is a UT Plus Oncore, model R5122U1154, software version
+3, revision 1.  Its firmware is in
+[`firmware/z3816a-4001.md`](firmware/z3816a-4001.md).
+
+## HP Z3817A, serial 3832A03064
+
+    HEWLETT-PACKARD,Z3817A,3832A03064,3752-A
+
+It has no GPS engine of its own: it takes its reference from outside
+([`firmware/z3817a-3752.md`](firmware/z3817a-3752.md), "Feeding it").
+What it answered here is in the same document, "On the bench".
 
 ## The Z3805A's receive path is degraded
 

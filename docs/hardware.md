@@ -10,8 +10,8 @@ bench.  Each line links the page or document that describes it.
   the main board as blocks and signals.
 - [The MAP55-4003 parts map](https://charlieh0tel.github.io/smartclock/map55-4003.html):
   the 58503A's original power supply, its parts numbered on its photo.
-- [`bench.md`](bench.md): what is on the bench, and what it has been
-  seen doing.
+- [`bench.md`](bench.md): the bench's receivers, one by one, and what
+  has been measured on each.
 - [`hardware-investigations.md`](hardware-investigations.md): questions
   a bench can settle and the firmware images cannot.
 - [`ocxo.md`](ocxo.md) and [`efc.md`](efc.md): the oscillator, and its

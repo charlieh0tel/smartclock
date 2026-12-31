@@ -53,11 +53,13 @@ use crate::board::analog::Oven;
 use crate::board::analog::OvenOutput;
 use crate::board::analog::Warmth;
 use crate::board::eeprom::ERASED;
+use crate::board::fpga_part::interval_now;
 use crate::board::lifetime::start_efc;
 use crate::board::ocxo::EFC_GAIN;
 use crate::board::ocxo::MIDDLE_COUNTS;
 use crate::board::ocxo::on_frequency_at;
 use crate::board::participants::gps::PPS_HIGH;
+use crate::board::participants::gps::fault_pulses;
 use crate::board::participants::gps::take_heard;
 use crate::board::participants::ocxo::frequency_now;
 use crate::board::participants::ocxo::oven_level_now;
@@ -70,6 +72,7 @@ use crate::config::GpsSource;
 use crate::config::HostPort;
 use crate::config::RunConfig;
 use crate::config::StopAfter;
+use crate::fault::Fault;
 use crate::files::Disk;
 use crate::files::Files;
 use crate::files::InMemory;
@@ -127,6 +130,10 @@ pub(super) fn config_as(image: &str, name: &str, model: Option<Model>) -> RunCon
 
 /// The 58503A's image, whose board file has no SCI.
 const HP58503A: &str = "third_party/firmware/images/58503a-3704.bin";
+
+/// The FPGA's part on every board file.
+const FPGA: &str = "fpga";
+const NANOSECONDS_PER_SECOND: f64 = 1e9;
 
 /// The run `config` asks for, its board powered up and its endpoints
 /// bound, the host port served on a port the system picks.
@@ -337,6 +344,53 @@ fn a_power_cycle_keeps_the_oscillators_aging() {
     let after = frequency_now(&board, &ocxo).expect("its frequency");
     assert!(before > AGING * 2.0 / 86_400.0 * 0.99, "{before}");
     assert!((after - before).abs() < 1e-20, "{before} then {after}");
+    drop(board);
+    remove_eeprom(working_file(&config));
+}
+
+/// The GPS 1 PPS stepped 10, 20 and 30 ns late by a script's fault, less
+/// than a cycle of the CPU's, shortens the interval the 58503A's FPGA
+/// has measured from it by 10 ns a step.
+#[test]
+fn a_1_pps_steps_nanoseconds_reach_the_fpgas_interval() {
+    /// When the firmware measures the 1 PPS each second.
+    const MEASURING: u64 = 40;
+    const STEP_NANOSECONDS: i64 = 10;
+    const STEPS: u64 = 3;
+    /// A tick of the 10 MHz: which tick ends the interval moves with
+    /// the 1 PPS.
+    const TICK_NANOSECONDS: f64 = 100.0;
+    /// How far the oscillator may drift from the 1 PPS over the steps,
+    /// nanoseconds.
+    const DRIFT: f64 = 1.0;
+    let mut config = config(HP58503A, "pps-step");
+    config.skip_warm_up = true;
+    let (mut board, parts) = build(&config, &carried()).expect("built");
+    let gps = parts.gps.expect("a GPS engine");
+    let mut intervals = Vec::new();
+    for (step, second) in (0_i64..).zip(MEASURING..=MEASURING + STEPS) {
+        // half way through the second, before the next pulse
+        board
+            .run_until(Time::from_secs(second) + Span::from_millis(500))
+            .expect("no part stalls");
+        assert!(fault_pulses(
+            &mut board,
+            &gps,
+            Fault::PpsStep(step * STEP_NANOSECONDS)
+        ));
+        board
+            .run_until(Time::from_secs(second + 1) + Span::from_millis(1))
+            .expect("no part stalls");
+        let interval = interval_now(&board, FPGA).expect("a count started");
+        intervals.push(interval * NANOSECONDS_PER_SECOND);
+    }
+    for pair in intervals.windows(2) {
+        let moved = (pair[0] - pair[1]).rem_euclid(TICK_NANOSECONDS);
+        assert!(
+            (moved - STEP_NANOSECONDS as f64).abs() < DRIFT,
+            "{intervals:?} ns"
+        );
+    }
     drop(board);
     remove_eeprom(working_file(&config));
 }

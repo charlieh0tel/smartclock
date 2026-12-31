@@ -631,6 +631,14 @@ impl Fpga {
         }
     }
 
+    /// The interval the interpolator measured at the start of the
+    /// Z3805A's design's count, seconds, if one has started.
+    #[cfg(all(test, feature = "mc683xx"))]
+    pub(super) fn interval(&self) -> Option<f64> {
+        let start = self.logic.as_ref()?.z3805a()?.start?;
+        Some(start.interval())
+    }
+
     /// The GPS engine's 1 PPS falling at `at`.
     pub(crate) fn gps_pps_fall(&mut self, at: Cycles, clock: &dyn Clock) {
         if let Some((logic, at, _)) = self.logic_at(at, clock) {

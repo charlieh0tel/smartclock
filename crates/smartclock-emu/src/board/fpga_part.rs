@@ -24,6 +24,8 @@
 //! come in as the stock MC144110's outputs drive them, volts, each
 //! taken back to its DAC's six-bit code (`trim_code`).
 
+#[cfg(test)]
+use mc683xx_board::Board;
 use mc683xx_board::peripheral::Drive;
 use mc683xx_board::peripheral::Peripheral;
 use mc683xx_board::peripheral::PeripheralAccess;
@@ -48,6 +50,8 @@ use mc683xx_cpu32::Frequency;
 
 use mc683xx_cpu32::BusError;
 use mc683xx_cpu32::state::StateError;
+#[cfg(test)]
+use mc683xx_mc68331::Mc68331;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -187,17 +191,21 @@ impl<'a> P7<'a> {
             base: drive.system_clock(),
         }
     }
-}
 
-impl Clock for P7<'_> {
-    fn phase(&self, at: Cycles) -> Phase {
-        let at = self.base.time(mc683xx_cycle(at));
+    /// The phase at the board time `at`.
+    fn phase_at(&self, at: Time) -> Phase {
         let phase = self.history.phase(at).unwrap_or_default();
         Phase {
             // a run's ticks fit u64
             tick: Tick(phase.cycles() as u64),
             fraction: phase.fraction() as f64 / PHASE_UNITS as f64,
         }
+    }
+}
+
+impl Clock for P7<'_> {
+    fn phase(&self, at: Cycles) -> Phase {
+        self.phase_at(self.base.time(mc683xx_cycle(at)))
     }
 
     /// The first cycle at or after the edge's picosecond, the first at
@@ -206,6 +214,26 @@ impl Clock for P7<'_> {
     fn reaching(&self, tick: Tick) -> Cycles {
         let at = self.history.edge(u128::from(tick.0));
         Cycles(self.base.cycle(at.unwrap_or(Time::MAX)).clocks())
+    }
+}
+
+/// P7's clock for one input edge, whose board time may fall between two
+/// of the model's cycles: the phase is the edge's own, not that of the
+/// cycle the model is given for it, the first at or after it.
+struct AtEdge<'a> {
+    /// The clock.
+    p7: P7<'a>,
+    /// The edge's board time.
+    edge: Time,
+}
+
+impl Clock for AtEdge<'_> {
+    fn phase(&self, _: Cycles) -> Phase {
+        self.p7.phase_at(self.edge)
+    }
+
+    fn reaching(&self, tick: Tick) -> Cycles {
+        self.p7.reaching(tick)
     }
 }
 
@@ -419,6 +447,23 @@ impl FpgaPart {
             Self::pulse(pulse, drive);
         }
     }
+
+    /// `take` given the model, an input's edge now, at the edge's own
+    /// phase, and an internal 1 PPS that ran it past driven.  The design
+    /// stays at that phase, so that another edge before the next cycle
+    /// is not behind it.
+    fn at_edge(&mut self, drive: &mut Drive<'_>, take: impl FnOnce(&mut Fpga, Cycles, &dyn Clock)) {
+        let edge = drive.now();
+        let at = cycles(drive, edge);
+        let clock = AtEdge {
+            p7: P7::new(&self.p7, drive),
+            edge,
+        };
+        take(&mut self.fpga, at, &clock);
+        if let Some(pulse) = self.fpga.advance(at, &clock) {
+            Self::pulse(pulse, drive);
+        }
+    }
 }
 
 impl Peripheral for FpgaPart {
@@ -504,21 +549,22 @@ impl Peripheral for FpgaPart {
             (P82, Signal::Level(high)) => {
                 let changed = high != self.pps_in;
                 self.pps_in = high;
-                let clock = P7::new(&self.p7, drive);
-                match (changed, high) {
-                    (true, true) => self.fpga.gps_pps(cycles(drive, now), &clock, self.trims),
-                    (true, false) => self.fpga.gps_pps_fall(cycles(drive, now), &clock),
-                    (false, _) => return,
+                if changed {
+                    let trims = self.trims;
+                    self.at_edge(drive, |fpga, at, clock| {
+                        if high {
+                            fpga.gps_pps(at, clock, trims);
+                        } else {
+                            fpga.gps_pps_fall(at, clock);
+                        }
+                    });
                 }
-                self.run(now, drive);
             }
             (P84, Signal::Level(high)) => {
                 let rising = high && !self.p84_in;
                 self.p84_in = high;
                 if rising {
-                    let clock = P7::new(&self.p7, drive);
-                    self.fpga.p84(cycles(drive, now), &clock);
-                    self.run(now, drive);
+                    self.at_edge(drive, Fpga::p84);
                 }
             }
             (BYTE, Signal::Bus(value)) => {
@@ -569,6 +615,16 @@ impl Peripheral for FpgaPart {
         // a re-program clears DONE
         self.sync(drive);
     }
+}
+
+/// The interval `board`'s FPGA, the part `name`, last had measured from
+/// the GPS 1 PPS (`Fpga::interval`), seconds.
+#[cfg(test)]
+pub(crate) fn interval_now(board: &Board<Mc68331>, name: &str) -> Option<f64> {
+    board
+        .peripheral::<FpgaPart>(name)
+        .ok()
+        .and_then(|part| part.fpga.interval())
 }
 
 /// The hex DAC's code whose output is `volts` on `trims`, the nearest.
@@ -1115,6 +1171,205 @@ mod tests {
         let access = PeripheralAccess::unselected(0, Size::Byte, FunctionCode::SupervisorData);
         let read = fpga.read(access, &mut test_drive(later));
         assert_eq!(read.expect("a byte"), 0);
+    }
+
+    /// The registers and values the edges' tests write (counter.md, "What
+    /// the netlist shows"; z3817a-trace.md, "Register port"): register
+    /// 0's preset, which clears a count, and its counting mode with the
+    /// preset off, register 1's reference bit High, its read address's
+    /// place, and register 4's select of P84.
+    const PRESET: (u32, u8) = (0, 0x40);
+    const COUNTING: (u32, u8) = (0, 0x00);
+    const READ_REGISTER: u32 = 1;
+    const REFERENCE_HIGH: u8 = 0x02;
+    const READ_ADDRESS_SHIFT: u8 = 3;
+    const SELECT_P84: (u32, u8) = (4, 0x01);
+    /// The read addresses of the interpolator's nibbles and the count's
+    /// low two, each low nibble first.
+    const READ_INTERPOLATOR: [u8; 2] = [0x10, 0x11];
+    const READ_COUNT: [u8; 2] = [0x12, 0x13];
+    /// The board time a write has before the next access, past its bus
+    /// cycle.
+    const ACCESS: BoardSpan = BoardSpan::from_micros(10);
+    /// Nanoseconds between two ticks of P7.
+    const TICK_NANOSECONDS: u64 = 100;
+
+    /// The 1 PPS put by `offset` nanoseconds past a tick on `port` of
+    /// `fpga`, its design started at `PROGRAMMED`, and the byte the two
+    /// nibbles `read` give once the count it starts has stopped, after
+    /// the writes `setup`.
+    fn read_after_edge(
+        fpga: &mut dyn Peripheral,
+        port: usize,
+        offset: u64,
+        setup: &[(u32, u8)],
+        read: [u8; 2],
+    ) -> u8 {
+        let access = |register| {
+            PeripheralAccess::unselected(register, Size::Byte, FunctionCode::SupervisorData)
+        };
+        let programmed = Time::from_secs(PROGRAMMED);
+        // the tap that stops the count is 400 ms from the design's start
+        let edge = programmed + BoardSpan::from_millis(300) + BoardSpan::from_nanos(offset);
+        let stopped = programmed + BoardSpan::from_millis(500);
+        let mut run = |at: Time, step: &mut dyn FnMut(&mut dyn Peripheral, &mut Drive<'_>)| {
+            while let Some(due) = fpga.next_event(test_moment(at)).filter(|due| *due <= at) {
+                fpga.advance(&mut test_drive(due));
+            }
+            step(fpga, &mut test_drive(at));
+        };
+        run(programmed + ACCESS, &mut |fpga, drive| {
+            fpga.input(BYTE, Signal::Bus(TRIMS), drive);
+        });
+        let writes = setup.iter().zip(2..);
+        for (&(register, value), slot) in writes {
+            run(programmed + ACCESS * slot, &mut |fpga, drive| {
+                fpga.write(access(register), u32::from(value), drive)
+                    .expect("written");
+            });
+        }
+        run(edge, &mut |fpga, drive| {
+            fpga.input(port, Signal::Level(true), drive);
+        });
+        let mut byte = 0;
+        for (index, address) in (0_u8..).zip(read) {
+            let select = stopped + ACCESS * (2 * u64::from(index));
+            run(select, &mut |fpga, drive| {
+                let value = address << READ_ADDRESS_SHIFT | REFERENCE_HIGH;
+                fpga.write(access(READ_REGISTER), u32::from(value), drive)
+                    .expect("written");
+            });
+            run(select + ACCESS, &mut |fpga, drive| {
+                let nibble = fpga.read(access(0), drive).expect("a byte") & 0x0f;
+                // a nibble, within a byte
+                byte |= (nibble as u8) << (4 * index);
+            });
+        }
+        byte
+    }
+
+    /// The part running the LCA model on the Z3805A's bitstream,
+    /// configured at `PROGRAMMED`.
+    fn running_lca() -> Box<dyn Peripheral> {
+        let mut fpga = fpga(LCA);
+        let bitstream = std::fs::read(format!("{BITSTREAMS}/z3805a.bit")).expect("the bitstream");
+        let transfer = Transfer::new(0, 16, test_qspi_clock_in(2))
+            .through(1)
+            .selecting(6);
+        driving(Time::from_secs(PROGRAMMED), |drive| {
+            fpga.input(RESET, Signal::Level(false), drive);
+            fpga.input(RESET, Signal::Level(true), drive);
+            for pair in bitstream.chunks(2) {
+                let word = u16::from_be_bytes([pair[0], pair[1]]);
+                fpga.transfer(transfer.shifting(word, 16), drive);
+            }
+        });
+        fpga
+    }
+
+    /// The GPS 1 PPS later by steps of 10 ns, less than a cycle of the
+    /// CPU's, shortens the interval the interpolator measures by 10 ns a
+    /// step, on the hand model and on the LCA model.
+    #[test]
+    fn a_1_pps_between_two_cycles_is_measured_at_its_own_time() {
+        const STEP_NANOSECONDS: u64 = 10;
+        /// The interpolator's counts a nanosecond under `TRIMS`: from 31
+        /// at 100 ns to 243 at 200 ns (interpolator.rs).
+        const COUNTS_PER_NANOSECOND: f64 = 2.12;
+        /// Its rounding to its byte, at either end of a step.
+        const ROUNDING: f64 = 1.0;
+        let hand: &dyn Fn() -> Box<dyn Peripheral> =
+            &|| running_at("z3805a", NOMINAL_NANOHERTZ, Time::from_secs(PROGRAMMED));
+        for (design, running) in [("z3805a", hand), (LCA, &running_lca)] {
+            let readings: Vec<f64> = (0..=3)
+                .map(|step| {
+                    let byte = read_after_edge(
+                        &mut *running(),
+                        P82,
+                        TICK_NANOSECONDS / 2 + step * STEP_NANOSECONDS,
+                        &[(READ_REGISTER, REFERENCE_HIGH), PRESET, COUNTING],
+                        READ_INTERPOLATOR,
+                    );
+                    // the port gives the byte complemented
+                    f64::from(!byte)
+                })
+                .collect();
+            for pair in readings.windows(2) {
+                let moved = pair[0] - pair[1];
+                let expected = STEP_NANOSECONDS as f64 * COUNTS_PER_NANOSECOND;
+                assert!(
+                    (moved - expected).abs() <= ROUNDING,
+                    "{design}: {readings:?}"
+                );
+            }
+        }
+    }
+
+    /// The Z3817A's count, from either 1 PPS input, starts on the first
+    /// tick after the edge, however soon after it the tick comes, not
+    /// the first after the CPU's next cycle.
+    #[test]
+    fn a_1_pps_on_either_input_counts_from_the_tick_after_it() {
+        const STEP_NANOSECONDS: usize = 10;
+        const TICKS: u64 = 3;
+        for (port, setup) in [(P82, &[COUNTING][..]), (P84, &[COUNTING, SELECT_P84])] {
+            let count = |offset| {
+                let mut fpga = running_at("z3817a", NOMINAL_NANOHERTZ, Time::from_secs(PROGRAMMED));
+                read_after_edge(&mut *fpga, port, offset, setup, READ_COUNT)
+            };
+            let first = count(0);
+            for offset in (0..TICKS * TICK_NANOSECONDS).step_by(STEP_NANOSECONDS) {
+                let ticks = u8::try_from(offset / TICK_NANOSECONDS).expect("a few ticks");
+                assert_eq!(
+                    count(offset),
+                    first.wrapping_sub(ticks),
+                    "port {port}, {offset} ns"
+                );
+            }
+        }
+    }
+
+    /// The 1 PPS on both of the Z3817A's inputs at one time, a tick due
+    /// before the CPU's next cycle: the edge taken second starts its
+    /// count as it would alone.
+    #[test]
+    fn a_second_edge_before_the_next_cycle_is_not_behind_the_first() {
+        const OFFSET: u64 = TICK_NANOSECONDS - 10;
+        /// The tap that stops a count, from the design's start.
+        const TAP: BoardSpan = BoardSpan::from_millis(400);
+        let started = |ports: &[usize]| {
+            let mut fpga = running_at("z3817a", NOMINAL_NANOHERTZ, Time::from_secs(PROGRAMMED));
+            let access = |register| {
+                PeripheralAccess::unselected(register, Size::Byte, FunctionCode::SupervisorData)
+            };
+            let programmed = Time::from_secs(PROGRAMMED);
+            // the last tick before the tap's, and most of the way to it
+            let edge = programmed + TAP - BoardSpan::from_nanos(TICK_NANOSECONDS - OFFSET);
+            driving(programmed + ACCESS, |drive| {
+                for (register, value) in [COUNTING, SELECT_P84] {
+                    fpga.write(access(register), u32::from(value), drive)
+                        .expect("written");
+                }
+            });
+            driving(edge, |drive| {
+                for port in ports {
+                    fpga.input(*port, Signal::Level(true), drive);
+                }
+            });
+            let after = programmed + BoardSpan::from_millis(500);
+            while let Some(due) = fpga
+                .next_event(test_moment(after))
+                .filter(|due| *due <= after)
+            {
+                driving(due, |drive| fpga.advance(drive));
+            }
+            // the status, at read address 0
+            fpga.read(access(0), &mut test_drive(after))
+                .expect("a byte")
+                & 0x03
+        };
+        assert_eq!(started(&[P84]), 0x03, "started and stopped, alone");
+        assert_eq!(started(&[P82, P84]), 0x03, "after the other input's");
     }
 
     /// The hand-modeled designs and the unmodeled one, which save.

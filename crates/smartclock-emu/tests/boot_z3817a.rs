@@ -780,7 +780,10 @@ stop
 /// A 1 PPS and VALID on TIMEREF2, PE7 high selecting it, the ready bit
 /// from the first report: the bench's feed with no hunt and no warm-up,
 /// so the loop locks within about five minutes
-/// (firmware-z3817a-3752-waves.md, "The lock and the interval").  `:DIAGnostic:REFerence:STATus?` answers
+/// (firmware-z3817a-3752-waves.md, "The lock and the interval").  The
+/// 1 PPS and the oscillator are noiseless, so the readings change only
+/// as the loop carries the 1 PPS across a tick, first at about 540 s.
+/// `:DIAGnostic:REFerence:STATus?` answers
 /// `+1,+1,1,0,1`, TIMEREF1 to the status screen as PE7 high is
 /// (z3817a-3752.md, "TIMEREF1 or TIMEREF2: PE7").
 #[test]
@@ -796,8 +799,8 @@ fn the_z3817a_locks_to_valid_and_a_1pps_and_reads_on_its_grid() {
     locks_to_a_1pps(
         "boot-z3817a-lock",
         board.0.to_str().expect("a path"),
-        340,
-        430,
+        500,
+        590,
         &Locked {
             reference: "TIMEREF1",
             status: "+1,+1,1,0,1",
@@ -809,17 +812,18 @@ fn the_z3817a_locks_to_valid_and_a_1pps_and_reads_on_its_grid() {
 /// The bench's feed (`BENCH_FEED`) and the board file's warm-up (2026-11-11 on the
 /// bench: the unit locked to TIMEREF2, `:DIAGnostic:REFerence:STATus?`
 /// `+2,+1,1,0,1`, single readings -50 ns, means -30, -40 and -50 ns): the
-/// module hunts to TIMEREF2 and locks, the log's entries `BENCH_LOG`.
+/// module hunts to TIMEREF2 and locks, the log's entries `BENCH_LOG`.  The
+/// loop first carries the 1 PPS across a tick at about 1330 s.
 #[test]
-#[ignore = "the bench's hunt and warm-up, 1200 s of board time; the short run is \
+#[ignore = "the bench's hunt and warm-up, 1520 s of board time; the short run is \
             the_z3817a_locks_to_valid_and_a_1pps_and_reads_on_its_grid"]
 fn the_z3817a_locks_on_the_bench_feed_as_its_log_has_it() {
     let board = variant("boot-z3817a-bench-lock", &[BENCH_FEED]);
     locks_to_a_1pps(
         "boot-z3817a-bench-lock",
         board.0.to_str().expect("a path"),
-        880,
         1200,
+        1520,
         &Locked {
             reference: "TIMEREF2",
             status: "+2,+1,1,0,1",

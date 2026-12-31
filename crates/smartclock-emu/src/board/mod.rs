@@ -27,7 +27,7 @@ mod dac;
 pub(crate) mod duart;
 pub(crate) mod fpga;
 #[cfg(feature = "mc683xx")]
-mod fpga_part;
+pub(crate) mod fpga_part;
 mod gpt;
 mod latch;
 #[cfg(feature = "mc683xx")]

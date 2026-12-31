@@ -3311,8 +3311,13 @@ and mc683xx-board's run stopped as stalled.  `fpga_part.rs`'s tests
 check that case and edges over a month at frequencies across 1e−7 of
 10 MHz.  Only the part of a period, the GPS 1 PPS's place between two
 10 MHz edges, the interpolator's fraction, is an `f64`, apart from the
-whole ticks, so it keeps its precision however long the board runs;
-the GPS 1 PPS itself comes on the board's 59.6 ns cycle.
+whole ticks, so it keeps its precision however long the board runs.
+On mc683xx a 1 PPS edge on P82 or P84 is taken at P7's phase at the
+edge's own board time, to the picosecond, on the LCA model too, not at
+the CPU's next cycle, up to 59.6 ns later: `fpga_part.rs`'s tests move
+the 1 PPS by 10 ns and the interval measured moves by 10 ns, and
+`mc683xx/tests.rs` finds the same of a `pps-step` ("The faults") on
+the 58503A's board.  On Unicorn the 1 PPS comes on the board's cycle.
 
 The model is checked against the netlist itself: `tools/fpga/differential.py`
 drives the netlist (`tools/fpga/z3805a_stimulus.v`) with cases of

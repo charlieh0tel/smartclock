@@ -813,19 +813,21 @@ Against the predictions:
 
 *The lock and the interval.*  On the board file as it is, the bench's
 feed and warm-up, the module hunts to TIMEREF2 as in a and locks: at
-1200 s the status screen has `>> Locked to TIMEREF2` and
+1520 s the status screen has `>> Locked to TIMEREF2` and
 `[ TIMEREF2 1PPS Valid ]`, `:SOURce:SYNChronization:STATe?` answers
 `LOCK`, `:SOURce:SYNChronization:FFOMerit?` `+1`,
 `:DIAGnostic:REFerence:STATus?` `+2,+1,1,0,1`, the bench's answer of
 2026-11-11, `:DIAGnostic:TEST:RESult?` `+0,ALL` and `:LED:ALARm?` 0,
 and `0x4d4b0` never fails the unit (`--watch-code 4d554`).  Sampled
-every 10 s from 880 s to 1200 s, every single reading,
+every 10 s from 1200 s to 1520 s, every single reading,
 `:DIAGnostic:PTIMe:TINTerval?`, is 50 ns + k × 100 ns, and every mean,
 `:SOURce:SYNChronization:TINTerval?`, a multiple of 10 ns, some between
 two of the readings' grid points: the readings of a block differ, the
-loop's steering carrying the reference edge across a clock edge.  With
+loop's steering carrying the reference edge across a clock edge, first
+at about 1330 s.  With
 PE7 selecting TIMEREF2 and the ready bit from the first report, no hunt
-and no warm-up, the same holds from 340 s to 430 s, the status screen's
+and no warm-up, the same holds from 500 s to 590 s, the reference edge
+first crossing a clock edge at about 540 s, the status screen's
 reference TIMEREF1 and `:DIAGnostic:REFerence:STATus?` `+1,+1,1,0,1`.
 With a PP2S and VALID on TIMEREF2 and PE7 selecting it, the module
 locks in PP2S mode (`:DIAGnostic:REFerence:STATus?` `+1,+2,1,0,1`), and

@@ -159,7 +159,7 @@ fn pins(wiring: &Wiring) -> impl Iterator<Item = Pin> {
 
 /// A pin of the board's, wired as `wiring`, that `netlist` bonds to no
 /// I/O block, if any: the design cannot be wired.
-pub(super) fn unwired(netlist: &'static Netlist, wiring: &Wiring) -> Option<Pin> {
+pub(super) fn unwired(netlist: &Netlist, wiring: &Wiring) -> Option<Pin> {
     let lca = Lca::new(netlist);
     pins(wiring).find(|pin| lca.pin(*pin).is_err())
 }

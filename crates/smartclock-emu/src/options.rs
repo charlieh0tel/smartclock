@@ -45,6 +45,13 @@ pub struct RunOptions {
     /// (docs/emulator.md, "The boards").
     #[arg(long, value_name = "DESIGN")]
     fpga_design: Option<String>,
+    /// With `--core mc683xx`, the FPGA runs the netlist in FILE, as
+    /// `tools/fpga/lcanet.py` writes it, exact, as `--fpga-design lca`
+    /// runs a built-in one; the bitstream it was written from is beside
+    /// it, `.bit` for its extension, and a configuration that is not that
+    /// bitstream's stops the run (docs/emulator.md, "The boards").
+    #[arg(long, value_name = "FILE", conflicts_with = "fpga_design")]
+    fpga_netlist: Option<PathBuf>,
     /// With `--core mc683xx`, the synthetic engine in place of the board
     /// file's: an Oncore, `b1121`, `b4121`, `b4121-no-time-raim` or
     /// `r5122`, the UT Plus, or a Furuno, `gt-74`,
@@ -238,6 +245,7 @@ impl RunOptions {
         config.time_code_off = self.time_code_off;
         config.until = self.stop_after.map(StopAfter::new).transpose()?;
         config.fpga_design = self.fpga_design;
+        config.fpga_netlist = self.fpga_netlist;
         config.gps_engine = self.gps_engine;
         config.trace = TraceConfig {
             traced: self.trace,

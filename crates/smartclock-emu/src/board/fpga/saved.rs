@@ -159,6 +159,7 @@ impl Fpga {
         }
         Ok(Self {
             design: self.design,
+            given: self.given,
             netlist: None,
             configured_as: None,
             refused: false,

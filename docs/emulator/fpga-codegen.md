@@ -433,6 +433,11 @@ model's: `z3815a.toml`, `z3816a.toml` and `58503b.toml`, whose images boot and l
 `tests/boot_58503b.rs`, each ignored but when asked; docs/emulator.md,
 "What the boot shows").
 
+A run may give a netlist by file, `--fpga-netlist`, with its `.bit`
+(`netlists.rs`, `Given`; docs/emulator.md, "The boards"): then that
+bitstream's configuration alone is taken.  What fast-forward assumes of
+the clocks' pins, that they are only read, is checked of it at the start.
+
 ### A bus access is a bus cycle
 
 The CPU's access is an instant on the board; the netlist samples the

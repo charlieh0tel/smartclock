@@ -12,13 +12,21 @@
 //! (fpga.rs).  The test below holds each hash to its `.bit`, and each
 //! netlist's `bitstream` line, the whole `.bit`'s SHA-256, to the same
 //! file.
+//!
+//! A run may give a netlist of its own instead, with the `.bit` it was
+//! written from (`Given`, `--fpga-netlist`): then that configuration
+//! alone picks it, and every other is refused.
 
 use std::sync::LazyLock;
 
 use sha2::Digest;
 use sha2::Sha256;
+use thiserror::Error;
 
+use super::done_bits;
+use super::executed::unwired;
 use super::lca::Netlist;
+use super::length_count;
 use super::pack;
 use super::pins::ACLK_ALONE;
 use super::pins::ACLK_Z3815A;
@@ -137,6 +145,125 @@ pub(super) fn configured(bits: &[bool]) -> Result<Known, String> {
         .ok_or(hex)
 }
 
+/// Why a netlist given by file cannot be run.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum GivenError {
+    /// A netlist that does not parse, or has a block not modeled.
+    #[error("{0}")]
+    Netlist(String),
+    /// A bitstream without a header, or shorter than its length count.
+    #[error("the .bit beside it is no whole configuration")]
+    NotABitstream,
+    /// A netlist written from another bitstream.
+    #[error(
+        "the netlist is of the bitstream with SHA-256 {stated}, but the .bit beside it has {found}"
+    )]
+    OtherBitstream {
+        /// The netlist's `bitstream` line.
+        stated: String,
+        /// The `.bit`'s.
+        found: String,
+    },
+    /// A board whose own design the model has no wiring for.
+    #[error("the board does not wire {0}.bit's design's clocks and held inputs yet")]
+    NoWiring(&'static str),
+    /// A pin the board wires that the netlist does not bond.
+    #[error("the netlist bonds no I/O block to P{0}, which the board wires")]
+    Unwired(u8),
+    /// A clock's pin that is more than an input: fast-forward takes the
+    /// clocks to come through their I/O blocks at once.
+    #[error("the netlist's P{0}, a clock's, is not a plain input")]
+    ClockPin(u8),
+}
+
+/// A netlist the run gives by file, `--fpga-netlist`, and the
+/// configuration that picks it.
+#[derive(Debug)]
+pub(crate) struct Given {
+    /// What the board calls it, as `Bitstream::name`.
+    name: String,
+    /// As `Bitstream::configuration`.
+    configuration: String,
+    netlist: Netlist,
+    wiring: &'static Wiring,
+}
+
+impl Given {
+    /// The netlist `text`, lcanet.py's, of the bitstream `bit`, called
+    /// `name`, wired as the board's own design, `own`, is: the 10 MHz
+    /// alone if the model does not know that one.  It lives as long as
+    /// the program, as the built-in ones do: a run makes one, at its
+    /// start.
+    pub(crate) fn new(
+        name: String,
+        text: &str,
+        bit: &[u8],
+        own: &str,
+    ) -> Result<&'static Self, GivenError> {
+        let netlist =
+            Netlist::parse(text).map_err(|error| GivenError::Netlist(error.to_string()))?;
+        let found = hex(&Sha256::digest(bit));
+        if netlist.bitstream() != found {
+            return Err(GivenError::OtherBitstream {
+                stated: netlist.bitstream().to_owned(),
+                found,
+            });
+        }
+        let bits = unpacked(bit);
+        let configuration = length_count(&bits)
+            .and_then(|length| bits.get(..done_bits(length)))
+            .ok_or(GivenError::NotABitstream)?;
+        let wiring = match BITSTREAMS.iter().find(|bitstream| bitstream.name == own) {
+            Some(known) => known.wiring.ok_or(GivenError::NoWiring(known.name))?,
+            None => &TEN_MHZ_ALONE,
+        };
+        if let Some(pin) = unwired(&netlist, wiring) {
+            return Err(GivenError::Unwired(pin.0));
+        }
+        if let Some(clock) = wiring
+            .clocks
+            .iter()
+            .find(|clock| !netlist.plain_input(clock.pin))
+        {
+            return Err(GivenError::ClockPin(clock.pin.0));
+        }
+        Ok(Box::leak(Box::new(Self {
+            name,
+            configuration: hex(&Sha256::digest(pack(configuration))),
+            netlist,
+            wiring,
+        })))
+    }
+
+    pub(super) fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// It, if the configuration's bits to DONE are `bits`, or else what
+    /// they are: a bitstream's name the model knows, or their hash.
+    pub(super) fn configured(&'static self, bits: &[bool]) -> Result<Known, String> {
+        if hex(&Sha256::digest(pack(bits))) == self.configuration {
+            return Ok(Known {
+                name: &self.name,
+                netlist: Some(&self.netlist),
+                wiring: Some(self.wiring),
+            });
+        }
+        Err(match configured(bits) {
+            Ok(known) => format!("{}.bit's", known.name),
+            Err(hash) => format!("one with SHA-256 {hash}"),
+        })
+    }
+}
+
+/// The bits of `bytes`, the first highest.
+fn unpacked(bytes: &[u8]) -> Vec<bool> {
+    bytes
+        .iter()
+        .flat_map(|byte| (0..u8::BITS).rev().map(move |bit| byte >> bit & 1 != 0))
+        .collect()
+}
+
 /// `bytes` as lowercase hex.
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
@@ -149,9 +276,12 @@ mod tests {
 
     use super::super::executed::unwired;
     use super::BITSTREAMS;
+    use super::Given;
+    use super::GivenError;
     use super::NETLISTS;
     use super::configured;
     use super::hex;
+    use super::unpacked;
 
     /// The repository's bitstreams.
     const BITSTREAM_DIRECTORY: &str = concat!(
@@ -162,14 +292,6 @@ mod tests {
     /// count and the start-up's, to the byte.
     const DONE_BITS: usize = 30832;
 
-    /// The bits of `bytes`, the first highest.
-    fn bits(bytes: &[u8]) -> Vec<bool> {
-        bytes
-            .iter()
-            .flat_map(|byte| (0..u8::BITS).rev().map(move |bit| byte >> bit & 1 != 0))
-            .collect()
-    }
-
     /// Each hash is its `.bit`'s to DONE, picks that bitstream, and the
     /// netlist, where there is one, was decoded from that `.bit`.
     #[test]
@@ -177,7 +299,7 @@ mod tests {
         for (bitstream, netlist) in BITSTREAMS.iter().zip(NETLISTS.iter()) {
             let file = std::fs::read(format!("{BITSTREAM_DIRECTORY}/{}.bit", bitstream.name))
                 .expect("the bitstream");
-            let known = configured(&bits(&file)[..DONE_BITS]).expect("known");
+            let known = configured(&unpacked(&file)[..DONE_BITS]).expect("known");
             assert_eq!(known.name, bitstream.name);
             assert_eq!(known.netlist.is_some(), bitstream.netlist.is_some());
             if let Some(netlist) = netlist {
@@ -205,5 +327,89 @@ mod tests {
     #[test]
     fn noise_picks_none() {
         assert!(configured(&[true; DONE_BITS]).is_err());
+    }
+
+    /// The repository's bitstream `name` and its netlist.
+    fn file(name: &str) -> (Vec<u8>, &'static str) {
+        let bit =
+            std::fs::read(format!("{BITSTREAM_DIRECTORY}/{name}.bit")).expect("the bitstream");
+        let known = BITSTREAMS
+            .iter()
+            .find(|bitstream| bitstream.name == name)
+            .expect("known");
+        (bit, known.netlist.expect("a netlist"))
+    }
+
+    /// The netlist `text` of `bit`, given on a board whose design is
+    /// `own`.
+    fn given(text: &str, bit: &[u8], own: &str) -> Result<&'static Given, GivenError> {
+        Given::new("given".to_owned(), text, bit, own)
+    }
+
+    /// A netlist given by file is picked by its own configuration, and
+    /// by no other: one of the repository's is refused by its name.
+    #[test]
+    fn a_given_netlist_is_picked_by_its_configuration_alone() {
+        let (bit, text) = file("z3805a");
+        let given = given(text, &bit, "z3805a").expect("taken");
+        let known = given
+            .configured(&unpacked(&bit)[..DONE_BITS])
+            .expect("its own");
+        assert_eq!(known.name, "given");
+        assert_eq!(
+            known.netlist,
+            configured(&unpacked(&bit)[..DONE_BITS])
+                .expect("known")
+                .netlist
+        );
+        let (other, _) = file("58503a-z3801a");
+        let refused = given
+            .configured(&unpacked(&other)[..DONE_BITS])
+            .expect_err("another");
+        assert_eq!(refused, "58503a-z3801a.bit's");
+        let mut changed = unpacked(&bit);
+        changed[DONE_BITS / 2] ^= true;
+        assert!(given.configured(&changed[..DONE_BITS]).is_err());
+    }
+
+    /// A netlist of another bitstream, one that does not parse, a file
+    /// that is no configuration, and a board or a netlist that cannot be
+    /// wired are refused as the run starts.
+    #[test]
+    fn a_given_netlist_that_does_not_fit_is_refused() {
+        let (bit, text) = file("z3805a");
+        let (other, _) = file("58503a-z3801a");
+        assert!(matches!(
+            given(text, &other, "z3805a"),
+            Err(GivenError::OtherBitstream { .. })
+        ));
+        assert!(matches!(
+            given("clb", &bit, "z3805a"),
+            Err(GivenError::Netlist(_))
+        ));
+        let stub = |bytes: &[u8]| format!("bitstream {}\n", hex(&Sha256::digest(bytes)));
+        for short in [&bit[..100], &[0xff; 4000], &[]] {
+            assert_eq!(
+                given(&stub(short), short, "z3805a").err(),
+                Some(GivenError::NotABitstream)
+            );
+        }
+        assert_eq!(
+            given(text, &bit, "z3817a").err(),
+            Some(GivenError::NoWiring("z3817a"))
+        );
+        assert!(matches!(
+            given(&stub(&bit), &bit, "z3805a"),
+            Err(GivenError::Unwired(_))
+        ));
+        let clock = text
+            .lines()
+            .find(|line| line.starts_with("iob") && line.contains(" pin=P7 "))
+            .expect("the clock's block");
+        let driven = text.replace(clock, &clock.replace(" out=0 ", " out=1 "));
+        assert_eq!(
+            given(&driven, &bit, "z3805a").err(),
+            Some(GivenError::ClockPin(7))
+        );
     }
 }

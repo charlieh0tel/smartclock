@@ -164,6 +164,7 @@ use super::super::tests::BENCHES;
 use super::super::tests::Bench;
 use super::super::tests::FPGA_58503A_Z3801A;
 use super::super::tests::FPGA_58503B;
+use super::super::tests::GIVEN;
 use super::super::tests::Z3815A;
 use super::super::tests::Z3815A_BOARD;
 use super::super::tests::Z3816A;
@@ -171,6 +172,7 @@ use super::super::tests::Z3816A_BOARD;
 use super::super::tests::Z3817A;
 use super::super::tests::act;
 use super::super::tests::actions;
+use super::super::tests::given_reference;
 use super::super::tests::watched_bench;
 
 /// The telecom pair's benches on their boards' clocks, ACLK alone.
@@ -494,6 +496,37 @@ fn in_lock_step(bench: &Bench) {
             });
         }
     });
+}
+
+/// The netlist a run would be given, `SMARTCLOCK_FPGA_NETLIST`, in lock
+/// step: fast-forward is exact on it too, on these cases.
+#[test]
+#[ignore = "a netlist of the caller's; every clock edge of seconds of the 10 MHz"]
+fn fast_forward_agrees_with_the_clock_on_a_given_netlist() {
+    in_lock_step(&GIVEN);
+}
+
+/// What that netlist does on the cases that a built-in one does not, in
+/// words: a changed design's changes, not failures.
+#[test]
+#[ignore = "a netlist of the caller's: a report"]
+fn a_given_netlist_beside_a_built_in_one() {
+    let reference = given_reference();
+    for case in cases(GIVEN.fixture) {
+        let run = |bench: &Bench| {
+            let mut fast = FastForward::new(bench.netlist);
+            run_with(
+                bench,
+                &case,
+                &mut |lca: &mut Lca<'static>, until: Picoseconds| fast.advance(lca, until),
+                &mut |_, _| {},
+            )
+            .0
+        };
+        for difference in run(&GIVEN).differences(&run(&reference)) {
+            println!("differs: {}: {difference}", case.name);
+        }
+    }
 }
 
 #[test]

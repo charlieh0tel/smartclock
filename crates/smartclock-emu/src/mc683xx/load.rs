@@ -3,10 +3,10 @@
 //! file's parameters (`overrides`), and `--gps`'s endpoint swapped in
 //! for the synthetic engine.
 //!
-//! The file, its images and the FPGA's bitstream are read once, at the
-//! run's start (`Loaded`), and the cells the EEPROM starts with, for the
-//! oscillator its lifetime record describes, from the host's files
-//! (`files::Files`), which
+//! The file, its images, `--fpga-netlist`'s two files and the FPGA's
+//! bitstream are read once, at the run's start (`Loaded`), and the
+//! cells the EEPROM starts with, for the oscillator its lifetime record
+//! describes, from the host's files (`files::Files`), which
 //! the board's parts read their file parameters through too
 //! (`Board::load_with`, `Context::contents`), and each power-up's board
 //! is built from what was read then: a power cycle reads nothing again
@@ -38,6 +38,7 @@ use super::endpoints::GPS_PPS;
 use super::endpoints::Port;
 use super::overrides::Parts;
 use super::overrides::overrides;
+use crate::board::fpga::netlists::Given;
 use crate::board::lifetime::start_efc;
 use crate::board::parameters::fpga;
 use crate::board::participants;
@@ -62,6 +63,8 @@ const IMAGE: &str = "image";
 /// Its `[board]` table, and the board's name there.
 const BOARD: &str = "board";
 const BOARD_NAME: &str = "name";
+/// The extension of the bitstream beside a netlist given by file.
+const BITSTREAM_EXTENSION: &str = "bit";
 
 /// The board file as the run read it at its start, and the types its
 /// parts are built from.
@@ -113,6 +116,11 @@ impl Loaded {
         if let Some(design) = &config.fpga_design {
             fpga_design(&mut file, design);
         }
+        let given = config
+            .fpga_netlist
+            .as_deref()
+            .map(|netlist| given(&mut file, netlist, &*files))
+            .transpose()?;
         let mut options = Options::default();
         // every option fitted, as the Unicorn board has (the 58503A's
         // front panel)
@@ -131,7 +139,7 @@ impl Loaded {
                 source,
             })?;
         let mut registry = Registry::with_builtins();
-        registry::register_all(&mut registry)?;
+        registry::register_all(&mut registry, given)?;
         Ok(Self {
             file,
             description,
@@ -256,6 +264,44 @@ pub(super) fn fpga_design(file: &mut Table, design: &str) {
             parameters.remove(fpga::BITSTREAM);
         }
     }
+}
+
+/// The netlist at `path` and the bitstream beside it, `.bit` for its
+/// extension, and the FPGA in `file` running it (`--fpga-netlist`),
+/// wired as the file's own design is.
+fn given(file: &mut Table, path: &Path, files: &dyn Files) -> Result<&'static Given, Error> {
+    let bitstream = path.with_extension(BITSTREAM_EXTENSION);
+    let unread = |path: &Path| {
+        let path = path.to_owned();
+        move |source| Error::Read { path, source }
+    };
+    let text = read_text(files, path).map_err(unread(path))?;
+    let bit = files.read(&bitstream).map_err(unread(&bitstream))?;
+    let own = own_design(file);
+    fpga_design(file, fpga::LCA);
+    for parameters in fpga_parameters(file) {
+        parameters.remove(fpga::BITSTREAM);
+    }
+    let name = path.with_extension("").display().to_string();
+    Given::new(name, &text, &bit, &own).map_err(|source| Error::Netlist {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+/// The bitstream whose design the FPGA in `file` runs: the one the file
+/// asserts, or its hand model's.
+fn own_design(file: &mut Table) -> String {
+    fpga_parameters(file)
+        .iter()
+        .find_map(|parameters| {
+            parameters
+                .get(fpga::BITSTREAM)
+                .or_else(|| parameters.get(fpga::DESIGN))
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .unwrap_or_default()
 }
 
 /// The parameters of the FPGA in `file`.

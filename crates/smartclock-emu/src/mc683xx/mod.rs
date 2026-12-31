@@ -68,6 +68,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use smartclock::http::ServeError;
 
+use crate::board::fpga::netlists::GivenError;
 use crate::config::ConfigError;
 use crate::config::RunConfig;
 use crate::fast_forward::EXPECTED_SPEED;
@@ -114,6 +115,15 @@ pub enum Error {
     /// The board file, `--gps`'s endpoint swapped in, not written back.
     #[error(transparent)]
     Write(#[from] toml::ser::Error),
+    /// `--fpga-netlist`'s netlist not one the board can run.
+    #[error("the FPGA's netlist {}", path.display())]
+    Netlist {
+        /// The file.
+        path: PathBuf,
+        /// Why.
+        #[source]
+        source: GivenError,
+    },
     /// A path not made absolute.
     #[error("resolving {}", path.display())]
     Resolve {

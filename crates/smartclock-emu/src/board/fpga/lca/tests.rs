@@ -113,6 +113,42 @@ pub(super) static Z3805A: Bench = Bench {
     short: &SHORT_CASES,
 };
 
+/// The environment's name for the netlist file `GIVEN` runs, and for the
+/// design it is compared with, `z3805a` or, by default, the 58503A's.
+const GIVEN_NETLIST: &str = "SMARTCLOCK_FPGA_NETLIST";
+const GIVEN_REFERENCE: &str = "SMARTCLOCK_FPGA_REFERENCE";
+
+/// A netlist of the caller's, as `--fpga-netlist` takes one,
+/// `GIVEN_NETLIST`'s or without it the 58503A's own, on the 58503A's
+/// bench and cases: another design's reads and pulses are not the
+/// fixture's, which records the 58503A's.
+pub(super) static GIVEN: Bench = Bench {
+    image: "given",
+    netlist: &NETLIST_GIVEN,
+    ..FPGA_58503A_Z3801A
+};
+
+static NETLIST_GIVEN: LazyLock<Netlist> = LazyLock::new(|| {
+    let Ok(path) = std::env::var(GIVEN_NETLIST) else {
+        return NETLIST_58503A_Z3801A.clone();
+    };
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    Netlist::parse(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
+});
+
+/// The built-in design `GIVEN` is compared with, on the same bench.
+pub(super) fn given_reference() -> Bench {
+    let netlist = match std::env::var(GIVEN_REFERENCE).as_deref() {
+        Ok("z3805a") => &NETLIST_Z3805A,
+        Ok("58503a-z3801a") | Err(_) => &NETLIST_58503A_Z3801A,
+        Ok(other) => panic!("{GIVEN_REFERENCE}: no reference {other}"),
+    };
+    Bench {
+        netlist,
+        ..FPGA_58503A_Z3801A
+    }
+}
+
 pub(super) static NETLIST_Z3805A: LazyLock<Netlist> = LazyLock::new(|| {
     Netlist::parse(include_str!("../z3805a.netlist")).expect("the Z3805A's netlist")
 });
@@ -433,6 +469,40 @@ pub(super) struct Run {
     /// The flags' changes, in order of their clock edge and name: the
     /// netlist prints those of an instant in no order of its own.
     flags: Vec<(u64, String, bool)>,
+}
+
+/// `items` that differ between two runs, the first few, in words.
+fn differing<T: PartialEq + std::fmt::Debug>(what: &str, one: &[T], other: &[T]) -> Vec<String> {
+    const SHOWN: usize = 4;
+    let length = one.len().max(other.len());
+    let places: Vec<usize> = (0..length)
+        .filter(|index| one.get(*index) != other.get(*index))
+        .collect();
+    let lines = places.iter().take(SHOWN).map(|index| {
+        format!(
+            "{what} {index}: {:?}, the reference's {:?}",
+            one.get(*index),
+            other.get(*index)
+        )
+    });
+    let more = places
+        .len()
+        .checked_sub(SHOWN + 1)
+        .map(|more| format!("{what}: {} more differ", more + 1));
+    lines.chain(more).collect()
+}
+
+impl Run {
+    /// What it did that `reference` did not do alike, a line each.
+    pub(super) fn differences(&self, reference: &Self) -> Vec<String> {
+        [
+            differing("read", &self.reads, &reference.reads),
+            differing("internal 1 PPS on tick", &self.pulses, &reference.pulses),
+            differing("interval, ps,", &self.intervals, &reference.intervals),
+            differing("pin change", &self.edges, &reference.edges),
+        ]
+        .concat()
+    }
 }
 
 /// `flags` in order of their clock edge and name.

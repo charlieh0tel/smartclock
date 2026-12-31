@@ -535,9 +535,16 @@ impl Netlist {
     }
 
     /// The SHA-256 of the bitstream it was decoded from, hex.
-    #[cfg(test)]
     pub(super) fn bitstream(&self) -> &str {
         &self.bitstream
+    }
+
+    /// Whether `pin` is only read, through no storage.
+    pub(super) fn plain_input(&self, pin: Pin) -> bool {
+        self.pins.get(&pin).is_some_and(|block| {
+            let block = self.iob(*block);
+            !block.out_enable && block.q.is_none()
+        })
     }
 
     fn iob(&self, block: BlockIndex) -> &Iob {

@@ -99,7 +99,7 @@ The values and where they are kept:
 | x₀ | `ti_setpoint` | the setpoint subtracted from it: cleared at `0x4b1dc`, otherwise written only by the console word `phase_off` (`0x2b87c`), which nothing else calls |
 | f | `0x102be0` | the filtered error, kept between updates |
 | I | `loop_steering.integral` | the integrator |
-| B | `0x102be4` | a base EFC, set on each entry to `pll_normal` (and, in the Z3805A and 58503A, to `startup_pll`) and fixed in between |
+| B | `0x102be4` | a base EFC, set on each entry to `pll_normal` (and, in the Z3805A, 58503A and 58503B, to `startup_pll`) and fixed in between |
 | τ | `max_loop_time` | the loop's time constant |
 | G | `efc_gains.gain` | a gain; `0x102c30` and `0x102c34` hold 1/G |
 | c | `scpi_value_DIAGnostic_ROSCillator_TCOefficient` | the value `:DIAGnostic:ROSCillator:TCOefficient?` reports, from the checksummed block at `0x400080`; see "s, the oscillator current" |
@@ -119,10 +119,10 @@ The update:
 and `efc_clamp(u)` converts the result.  On entry the integrator is
 cleared and B is set to the EFC in force less c·s (`0x4835c`), so
 starting the loop does not move the oscillator; the update (`0x4863a`)
-reads it.  In the Z3805A and 58503A, `startup_pll` clears I and sets B
-the same way on its own entry and reads B in its update, and holdover
-recovery hands back to `startup_pll` ("Starting up"), so B is set again
-at each entry to either loop stage.  Holdover and the aging fit leave it
+reads it.  In the Z3805A, 58503A and 58503B, `startup_pll` clears I and
+sets B the same way on its own entry and reads B in its update, and
+holdover recovery hands back to `startup_pll` ("Starting up"), so B is
+set again at each entry to either loop stage.  Holdover and the aging fit leave it
 alone; between entries the oscillator's drift accumulates in I.
 
 q is the seconds counter `get_uptime` returns, which
@@ -173,8 +173,8 @@ lengthens its constant by 5 s (`0x47efe`) each update until it is
 within 5 s of τ, sets it to τ, and hands over to `pll_normal`.  The
 Z3801A's `startup_pll` does the same.
 
-In the Z3805A and 58503A 3704 (`startup_pll`, the lengthening state;
-Z3805A `rewritten/pll_stages.c`, `pll_stages_rescale_integral`), each
+In the Z3805A, 58503A 3704 and 58503B (`startup_pll`, the lengthening
+state; `rewritten/IMAGE/pll_stages.c`, `pll_stages_rescale_integral`), each
 step of the constant, the last to τ included, also adjusts the
 integrator,
 
@@ -187,8 +187,8 @@ in force less c·s but leaves f.  What each does to u is
 
 The Z3805A's `startup_pll` and the 58503A 3704's have a state between
 those two, and so do the Z3816A's, the Z3801A's and 3633's.  On entry
-the Z3805A's and 3704's clear f, I and the count and set B (see "The
-loop").  After the fifteen, if the aging fit's sampler is already
+the Z3805A's, 3704's and 58503B's clear f, I and the count and set B
+(see "The loop").  After the fifteen, if the aging fit's sampler is already
 collecting, the constant starts to lengthen; otherwise -- after a
 power-up -- the state sets the flag that starts the sampler and waits
 until the EFC history holds its first three samples (`stop_ptr` 3,
@@ -198,6 +198,14 @@ deadline 2700 s on, 3704 `0x41474`), before it lengthens.  The Z3815A
 and 58503B have the state but wait in it, after the fifteen, until the
 uptime passes 7200 s, at the test the same table gives; after a later
 holdover the state ends at its next update.
+
+The 58503B's `startup_pll` differs further.  It starts over, f, I and
+the count cleared and B set, on a block whose mean is past 500 ns: while
+settling at a constant above 150 s, back to settling at 150 s; while
+lengthening, but for the last step, at `:LTIMe:INIT`'s value.  A ten
+seconds with no reading leaves its state and count as they were, as the
+3704's does, where the Z3805A 3543B's takes the mean as 0 and counts it.
+Its 150 ns is a single.
 
 Holdover recovery hands back to `startup_pll`, not `pll_normal`.  It
 leaves the start-up constant as it was -- τ, if the loop had got there,
@@ -786,10 +794,16 @@ routine compares equal across images and a different one does not.
   event arrives, `aging_fit_collect` (the Z3815A's at
   `0x4aa26`) copies a, b and c and stores x = c·2700/q + b (`0x10327a`).
   Each update then moves a running value toward it, v ← ((τ − 10)·v +
-  10·x)/τ (`0x10327e`, at `0x49c38`), clamps v to ±M, and adds it to the
-  integrator where the Z3816A adds d
+  10·x)/τ (`0x10327e`, at `0x49c38`), τ the constant in force, and adds
+  v, clamped to ±M, to the integrator where the Z3816A adds d.  Only
+  what is added is clamped; v is kept as it is (`pll_stages_steer`; the
+  58503B's traced, the Z3815A's, Z3805A 1.01.03's and Z3817A's read), so
+  after a slope past M, v must come back inside ±M before what it adds
+  changes
   ([`loop.html`](https://charlieh0tel.github.io/smartclock/loop.html#the-aging-feed-forward),
-  "The aging feed-forward", says what that changes).  Their fit
+  "The aging feed-forward", says what that changes).  The 58503B
+  subtracts no setpoint, e = x̄, and its `pll_normal` sets the constant
+  in force to τ on entry.  Their fit
   dispatchers differ from the Z3816A's too, and from each other.
 - The Z3817A 3752's `pll_normal` is the Z3815A's but that it subtracts
   no setpoint (its console has no `phase_off`), its current is the
@@ -1380,8 +1394,8 @@ Until October 2026 the tests compared this document with a copy of
 its own model.  A review then found four errors: the sign of the
 error, poles computed without the ten-second mean, the integrator's
 rescaling in start-up, and the aging fit's description.  The tests now
-compare it with the Z3805A 3543B's and 58503A 3704's images
-(`crates/smartclock/tests/loop_firmware.rs`):
+compare it with the Z3805A 3543B's, 58503A 3704's and 58503B 1.01.04's
+images (`crates/smartclock/tests/loop_firmware.rs`):
 
 - They read each constant above from its image at the cited address,
   and match it to that receiver's row.
@@ -1389,17 +1403,24 @@ compare it with the Z3805A 3543B's and 58503A 3704's images
   and `pll_normal` in an emulator, once per second of synthetic readings.
   The image's soft-float runs as it is; only the routines that reach
   outside the loop are stood in for, and any other call fails the run.
+  The 58503B's `aging_fit_collect`, `pll_init`,
+  `efc_calibration_defaults` and `calibration_block_read` run too, for
+  its slope, its block's length and first constant, and its G.
   `make check-loop-trace` regenerates the traces and compares them with
   the fixtures in `crates/smartclock/tests/fixtures/loop/`.
 - A replay of the update law as written here must reproduce the traced
-  f, I, B, u, constant and stage at every step, about 3000 per image.
+  f, I, B, u, constant and stage at every step, and the 58503B's x and
+  v bit for bit, those two with the library's divide (`softfloat.md`).
   The law it replays is the library's, `smartclock::discipline`
   (`crates/smartclock/src/discipline.rs`), run in single precision as
   the firmware runs it, and the tests hold that module's constants to
   the ones above.
   The run covers the waits, the ramp, the hand-over, the aging slope's
-  clamp and blocks with no reading.  Each of the first three errors
-  fails it.
+  clamp and blocks with no reading; in the 58503B also new slopes
+  easing in, past ±M and back, in normal running and in the ramp, both
+  oscillator types' G and the calibration block's in the EEPROM held,
+  and `startup_pll` starting over.  Each of the first three errors fails
+  it, as does a slope fed at once or a v kept clamped.
 - The poles, damping and step response in `loop.html` are recomputed
   from the traced law, taking a change of EFC as acting from the next
   second; the DAC's latency is not modeled.  The page's statement

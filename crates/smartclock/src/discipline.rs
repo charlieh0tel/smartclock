@@ -167,6 +167,15 @@ pub fn aging_slope<T: Real>(fit_b: T, fit_c: T, uptime: T, gain: T) -> T {
     clamp_slope(fit_slope(fit_b, fit_c, uptime), gain)
 }
 
+/// v after an update, the 58503B's aging slope eased in: v moved
+/// toward `slope`, the one the last fit gave, by a block's share of the
+/// time constant, ((τ − 10)·v + 10·x) / τ.  It is kept unclamped; what
+/// the integrator is fed is [`clamp_slope`]'s.
+pub fn ease_slope<T: Real>(eased: T, slope: T, tau: T) -> T {
+    let block = T::from_f64(f64::from(BLOCK_SECONDS));
+    (tau - block) * eased / tau + slope * block / tau
+}
+
 /// The state the update keeps between blocks.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Steering<T> {
@@ -544,6 +553,7 @@ mod tests {
     use super::Reference;
     use super::Steering;
     use super::Update;
+    use super::ease_slope;
 
     /// The 58503A's G, fractional frequency a count.
     const GAIN: f64 = 6.25e-13;
@@ -728,6 +738,15 @@ mod tests {
         steering.steer(gains, 20e-9, slope);
         let applied = gains.applied_slope(before, held(&steering), steering.filtered);
         assert!((applied - slope).abs() < 1e-6, "{applied}");
+    }
+
+    /// v closes on a new slope by a factor of 1 − 10/τ an update.
+    #[test]
+    fn an_eased_slope_closes_on_the_fit_s() {
+        let updates = 70;
+        let eased = (0..updates).fold(0.0, |eased, _| ease_slope(eased, 1.0, TAU));
+        let left = (1.0 - f64::from(BLOCK_SECONDS) / TAU).powi(updates);
+        assert!((1.0 - eased - left).abs() < 1e-12, "{eased}");
     }
 
     #[test]

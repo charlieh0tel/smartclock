@@ -48,8 +48,8 @@ Every simulated figure quoted here is printed by one of the long runs
 (`fpga-toolchain.md`, "The long runs").  The Z3805A's are `z3805a.fast`,
 `.byte_1c`, `.three`, `.late`, `.sync1`, `.sync2`, `.sync3`, `.low`,
 `.wide`, `.later` and `.nogps`, and `.sync_3_late` and `.sync_3_late_0`
-to `_2` and `.sync_3_late_0_early`, on `tools/fpga/differential.py`'s
-stimulus; a figure below names its run,
+to `_2`, `.sync_3_late_0_early` and `.mode_3`, on
+`tools/fpga/differential.py`'s stimulus; a figure below names its run,
 `make -f tools/fpga/Makefile check-readings-z3805a.<run>`.  The cases of
 `tools/fpga/differential.py`, the emulator's fixture, are regenerated
 and diffed by
@@ -109,9 +109,11 @@ P75 feed HL, whose X is the 3-state control; P66, P68 and P69 feed EL
 and DL.  The interpolator's inputs, P3 to P6 and P8 to P11, have
 pull-ups.
 
-A write is taken on the 10 MHz clock: the select and R/W Low are
-sampled twice, and the first clock they are seen makes a one-clock
-strobe, which the address decodes.  The bits each register keeps:
+A write is taken on the 10 MHz clock: the select and R/W Low pass
+three flip-flops, HL.QY, FK.QY and FK.QX.  The strobe, FL.Y, which the
+address decodes, is High from the second's setting to the third's, so
+the register loads on the third clock edge that sees them (**read**).
+The bits each register keeps:
 
 - **Register 0:** bits 0 and 1 together, as one flip-flop: whether the
   mode is 3.  So modes 1 and 2 are mode 0 (**read**).  Bit 6, the preset, is a
@@ -137,8 +139,7 @@ and reads back at `0x10` and `0x11` complemented, as
 `interpolator_read` expects, low nibble first (with the byte at
 `0x5a`, `0x05` at `0x10` and `0x0a` at `0x11`, `z3805a.fast`; at
 `0x1c`, whose nibbles are not each other's complement, `0x03` and
-`0x0e`, `z3805a.byte_1c`).  In mode 3, a pulse of register
-1's start bit sets status bits 0 and 1 at once (`0x07`).
+`0x0e`, `z3805a.byte_1c`).
 
 ## The count
 
@@ -287,14 +288,20 @@ The count's other edges:
   4,000,000th stops a count started in the first second: the divider
   starts as if a 1 PPS had come at the release (the first epoch
   above).
-- **Mode 3.**  With register 1's start bit High, the preset's release
-  starts the count on a clock edge, its write's strobe (**read**: AI.QY
-  takes `G = CG_X + ~CH_X·QY + ~CH_X·BI_Y`, CG.X the start bit, and
-  FH.Y, the preset, resets AI).  The start
-  bit's fall, written after it, makes the start's pulse, AH.Y, which
-  lasts one clock with the reference bit Low and two with it High, the
-  interpolator's two references, and status bits 0 and 1 both set.  RESET leaves the design in mode 3 and makes one such
-  start, one clock long, on its first edge.
+- **Mode 3.**  Status bits 1 and 0 set by themselves once the preset
+  comes off, whether register 1's start bit is High or Low (the status
+  reads `0x07` either way, `z3805a.mode_3`): CH.QY toggles on every
+  clock and clocks BH, whose QY, bit 1, sets on the first clock edge
+  after the release and QX, bit 0, on the third (**read**).  What the
+  start bit does is hold the gate open and the start's pulse, AH.Y, off.
+  With it Low the pulse follows the release (`z3805a.mode_3`).  With it
+  High AI.QY sets on the first edge (**read**: AI.QY takes
+  `G = CG_X + ~CH_X·QY + ~CH_X·BI_Y`, CG.X the start bit, and
+  FH.Y, the preset, resets AI), and the start bit's fall makes the
+  pulse, which lasts one clock with the reference bit Low and two with
+  it High, the interpolator's two references.  RESET leaves the design
+  in mode 3 with the start bit Low, and makes one such pulse, one clock
+  long, on its first edge.
 - **A GPS 1 PPS after the stop** does nothing: the count waits for the
   next preset.  One after the tap but before the arm's preset comes off
   is ignored, and the next starts the count, which the next second's

@@ -62,6 +62,7 @@ Every simulated figure quoted here is printed by one of the long runs
 | Run | Flags | What it shows |
 | --- | ----- | ------------- |
 | `z3815a.fast` | `+seconds=0 +registers +interpolator` | the preset, the read map, mode 3 |
+| `z3815a.mode_3` | `tools/fpga/differential.py`'s stimulus | mode 3 with the start bit Low and High |
 | `z3815a.byte_1c` | `+seconds=0 +registers +byte=1c` | the read map with the interpolator at `0x1c` |
 | `z3815a.three` | `+seconds=3 +interpolator` | three readings, the 1 PPS edges, the tap |
 | `z3815a.freerun` | `+freerun=2000000 +edges` | the P7 divider and P38/P40, P7 GCLK's twin |
@@ -352,10 +353,12 @@ readings).
   (P67) is the internal 1 PPS flag: set by the terminal JI.Y, cleared
   by the next prescaler tick GJ.Y (**read**).  Hence the status `0x08`
   whatever the interpolator's byte.
-- **Mode 3.**  A pulse of the start bit sets both status bits 0 and 1
-  (status `0x0b`), the interpolator's two references (**simulated**,
-  `check-readings-z3815a.fast`, "reference 0 measured: status 0b" and
-  "reference 1").
+- **Mode 3.**  Status bits 0 and 1 set by themselves once the preset
+  comes off (status `0x0b`), whether register 1's start bit is High or
+  Low, and the start bit's fall makes the interpolator's reference
+  pulse, as in the Z3805A (**simulated**,
+  `check-readings-z3815a.mode_3`); AF.QY, toggling on every clock,
+  clocks AG, which sets both.
 
 ## The 1 PPS divider
 

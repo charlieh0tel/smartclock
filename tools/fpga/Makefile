@@ -358,9 +358,13 @@ check-readings: $(addprefix check-readings-,$(READINGS) $(STIMULUS_READINGS))
 
 # One image's long runs, check-readings-of-<image>, and the images with
 # any as a JSON list, firmware.yml's readings matrix, a job an image.
+# The filter is a function's: in the rule itself, make would put the
+# stem in place of its `%` and match no run.
 READING_IMAGES := $(sort $(foreach run,$(READINGS) $(STIMULUS_READINGS),$(call reading_image,$(run))))
-check-readings-of-%: $$(addprefix check-readings-,$$(filter $$*.%,$(READINGS) $(STIMULUS_READINGS)))
-	@echo "check-readings-of-$*: every run matches its reference"
+readings_of = $(filter $(1).%,$(READINGS) $(STIMULUS_READINGS))
+check-readings-of-%: $$(addprefix check-readings-,$$(call readings_of,$$*))
+	@[ $(words $^) -gt 0 ] || { echo "check-readings-of-$*: no runs" >&2; exit 1; }
+	@echo "check-readings-of-$*: $(words $^) runs match their references"
 
 reading-images:
 	@python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $(READING_IMAGES)

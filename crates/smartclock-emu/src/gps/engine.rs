@@ -6,8 +6,9 @@
 //! and so acts on the engine's pulse settings (`Engine::settings`): the
 //! cable delay puts the pulse earlier, the pulse offset later, and the
 //! pulse mode says whether it is put out at all.  A script's faults
-//! displace or stop it after that (`pulse_faults`), and can silence it:
-//! it then sends nothing and acts on nothing it is sent, running on.
+//! displace or stop it after that (`pulse_faults`), give the error the
+//! engine reports of it, and can silence the engine: it then sends
+//! nothing and acts on nothing it is sent, running on.
 
 use smartclock_gps::engine::Engine as OncoreEngine;
 use smartclock_gps::engine::Options;
@@ -20,7 +21,9 @@ use smartclock_gps::engine::settings::Settings;
 use smartclock_gps::record::Antenna;
 use smartclock_gps::record::RaimSolution;
 use smartclock_gps::record::Record;
+use smartclock_gps::record::Timing;
 use smartclock_gps::units::Milliseconds;
+use smartclock_gps::units::Nanoseconds;
 
 use super::Config;
 use super::Family;
@@ -204,13 +207,27 @@ fn tracking(engine: &OncoreEngine, record: &Record) -> bool {
 
 /// What the current second's record was made under, which it keeps
 /// until a second or a setting makes it again: an antenna taken off
-/// mid-second leaves it as it was.
+/// mid-second leaves it as it was, as does a fault given then.
 #[derive(Debug, Clone, Copy)]
 struct Recorded {
     /// The engine's settings.
     settings: Settings,
     /// Whether the antenna was connected.
     antenna: bool,
+    /// The next pulse's error a script's fault has it report, 0 for the
+    /// sky's own.
+    sawtooth: Nanoseconds<i8>,
+}
+
+impl Recorded {
+    /// `sky`'s record of second `n` under it, `sky`'s antenna as it was.
+    fn record(&self, sky: &Sky, n: u64) -> Record {
+        let mut record = sky.record(n, &self.settings);
+        if self.sawtooth != Timing::ZERO.sawtooth {
+            record.timing.get_or_insert(Timing::ZERO).sawtooth = self.sawtooth;
+        }
+        record
+    }
 }
 
 /// The synthetic engine.
@@ -266,8 +283,9 @@ impl<P: Port> Synthetic<P> {
         let recorded = Recorded {
             settings: engine.settings(),
             antenna: sky.antenna(),
+            sawtooth: Timing::ZERO.sawtooth,
         };
-        let record = sky.record(0, &recorded.settings);
+        let record = recorded.record(&sky, 0);
         Ok(Self {
             far,
             config,
@@ -315,14 +333,17 @@ impl<P: Port> Synthetic<P> {
     }
 
     /// The faults on its 1 PPS at power-up, `faults`, the jitter drawn
-    /// from `seed`.
+    /// from `seed`, the error it reports from the current second on.
     #[cfg(feature = "mc683xx")]
     pub(crate) fn set_pulse_faults(&mut self, faults: PulseFaults, seed: u64) {
         self.faults = Faulted::new(faults, seed);
+        self.take_sawtooth();
+        self.make_record(self.next_second - 1);
     }
 
-    /// `fault` applied to its 1 PPS, from its next pulse on: whether it
-    /// is one of the 1 PPS's.
+    /// `fault` applied to its 1 PPS, from its next pulse on, or its next
+    /// second's messages for the error they report: whether it is one of
+    /// the 1 PPS's.
     #[cfg(feature = "mc683xx")]
     pub(crate) fn fault_pulses(&mut self, fault: crate::fault::Fault) -> bool {
         self.faults.apply(fault)
@@ -437,6 +458,7 @@ impl<P: Port> Synthetic<P> {
                     self.faults.passed();
                 }
                 _ if second <= now => {
+                    self.take_sawtooth();
                     self.make_record(self.next_second);
                     self.engine
                         .second(&self.record, Self::milliseconds(second), &mut frames);
@@ -462,14 +484,21 @@ impl<P: Port> Synthetic<P> {
         }
     }
 
+    /// The next pulse's error to report taken as the faults have it now.
+    fn take_sawtooth(&mut self) {
+        self.recorded.sawtooth = Nanoseconds(self.faults.faults().sawtooth);
+    }
+
     /// The record of second `n` from power-up made, under the engine's
-    /// settings and the antenna now.
+    /// settings and the antenna now, and the pulse's error as last taken
+    /// (`take_sawtooth`).
     fn make_record(&mut self, n: u64) {
         self.recorded = Recorded {
             settings: self.engine.settings(),
             antenna: self.sky.antenna(),
+            ..self.recorded
         };
-        self.record = self.sky.record(n, &self.recorded.settings);
+        self.record = self.recorded.record(&self.sky, n);
     }
 
     /// Sends a frame to the firmware.

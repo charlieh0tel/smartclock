@@ -1070,6 +1070,47 @@ fn the_skys_changes_leave_the_faulted_pulses_where_they_are() {
     );
 }
 
+/// The next pulse's error a script's fault gives is in the second's
+/// messages from the next second's on, the second it is given in still
+/// reporting the one before, even to a request; and it moves no pulse.
+#[cfg(feature = "mc683xx")]
+#[test]
+fn a_sawtooth_is_reported_from_the_next_second_and_moves_no_pulse() {
+    /// The sawtooth's place in `@@Bn`'s and `@@En`'s bodies (VP pp. 106
+    /// and 142).
+    const SAWTOOTH: usize = 21;
+    const ERROR: i8 = -12;
+    /// The Time RAIM setup `set_going` gives, sent once.
+    const ONCE: [u8; 15] = [0, 1, 0, 10, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0];
+    let quarter = Cycles(CPU_HZ / 4);
+    for (mut bench, id) in [(Bench::new(), b"Bn"), (Bench::eight(), b"En")] {
+        bench.ask(b"Cg", &[1]);
+        bench.ask(id, &[&[1], &ONCE[1..]].concat());
+        let sawteeth = |bytes: Vec<u8>| -> Vec<i8> {
+            split(&bytes)
+                .iter()
+                .filter(|message| &message[2..4] == id)
+                .map(|message| body(message)[SAWTOOTH].cast_signed())
+                .collect()
+        };
+        // to 5.25 s
+        let elapsed = Cycles(2);
+        let start = Cycles(5 * CPU_HZ + quarter.0 - elapsed.0);
+        assert_eq!(sawteeth(bench.wait(start)), [0; 5], "to second 5's");
+        assert!(bench.engine.fault_pulses(Fault::PpsSawtooth(ERROR)));
+        assert_eq!(sawteeth(bench.ask(id, &ONCE)), [0], "second 5's still");
+        bench.ask(id, &[&[1], &ONCE[1..]].concat());
+        assert_eq!(sawteeth(bench.wait(Cycles(CPU_HZ))), [ERROR], "second 6's");
+        assert_eq!(ERROR.cast_unsigned(), 0xf4);
+        assert_eq!(
+            pulses(&mut bench, Cycles(CPU_HZ)),
+            [7 * PICOSECONDS_PER_SECOND]
+        );
+        assert!(bench.engine.fault_pulses(Fault::PpsSawtooth(0)));
+        assert_eq!(sawteeth(bench.wait(Cycles(CPU_HZ))), [0], "ended");
+    }
+}
+
 /// Silent, the engine sends nothing and acts on nothing it is sent,
 /// though it is heard; its seconds and its pulses go on.  Back, it
 /// sends what is due from then on as it was set before the silence:

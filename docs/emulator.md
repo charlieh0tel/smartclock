@@ -1393,10 +1393,10 @@ for has come; a blank line or one starting `#` is nothing:
                     page replayed
     event NAME VALUE
                     a fault injected: ocxo-step, pps-step, pps-off,
-                    pps-on, pps-jitter, gps-silent or gps-back ("The
-                    faults"), the last two and pps-off and pps-on
-                    with no VALUE; ocxo-step
-                    sums with the steps before, a change of the
+                    pps-on, pps-jitter, pps-sawtooth, gps-silent or
+                    gps-back ("The faults"), the last two and pps-off
+                    and pps-on with no VALUE; ocxo-step sums with
+                    the steps before, a change of the
                     crystal, where pps-step replaces the one before,
                     an offset of the line, 0 ending it
     save FILE       the run's state saved to FILE, as `--save-at`
@@ -2139,9 +2139,24 @@ script's own.
   (`board/noise.rs`, as the oscillator's noise draws its), so a run
   repeats; a power cycle carries the draws taken, so the sequence goes
   on rather than repeats, as the oscillator's noise does.
+- `pps-sawtooth NS`: the next pulse's error the engine reports, whole
+  nanoseconds, −128 to 127, positive for a late pulse, in an Oncore's
+  `@@Bn` and `@@En` (VP pp. 106 and 142), from its next second's
+  message on, until another `pps-sawtooth` replaces it
+  (`pps-sawtooth 0` ends it).  Given part way through a second, it
+  leaves that second's messages as they were, a request's answer too.
+  It moves no pulse: a script that wants the pulse itself off by as
+  much gives a `pps-step` too.  A GT-74 reports it in `rrm`, held to
+  the −15 to +14 ns that takes (GT p. 40).
 
-  The 1 PPS faults act on the synthetic engine's pulse output, what the
-  firmware's 1 PPS input sees (`gps/pulse_faults.rs`), after the
+      at 5.25
+      event pps-sawtooth -12
+
+  gives 0 through second 5's message and `0xf4` from second 6's.
+
+  The 1 PPS faults but `pps-sawtooth` act on the synthetic engine's
+  pulse output, what the firmware's 1 PPS input sees
+  (`gps/pulse_faults.rs`), after the
   engine has placed each pulse as the firmware's own commands say
   ("The synthetic GPS engine"): the step is added to the cable delay's
   and the pulse offset's place, so `@@Az`, `@@Ay` and `set,t` go on
@@ -2178,7 +2193,9 @@ script's own.
   1 µs and finds the pulses' spread the sigma's, within four standard
   errors of the pulses it draws, and none before or after; another
   finds a step of 0.9 s early and a jitter's early draw put the pulse
-  out at their instants.
+  out at their instants; and another reads a `pps-sawtooth` in the
+  engine's `@@En` from the next second on, and after a power cycle, the
+  pulses on the second throughout.
 
 - `gps-silent`, `gps-back`: the synthetic GPS engine silent from the
   step on, and back.  Silent, it sends the firmware nothing and acts on
@@ -3872,7 +3889,7 @@ format version for all of them:
 | `timeref-selector` | saves | the selector's input, power-up and the next second | the references |
 | `efc-monitor`, `clocked-efc-monitor` | saves | the EFC's volts, the warm-up's place, power-up and the next report; the clocked one's report going out and its clock | the rate, the period, `counts_per_efc` and the span |
 | `ocxo` | saves | its warm-up's place, the DAC's word, its aging, the noise's place, draws, white term, walk and next draw, the `ocxo-step` faults' steps, its history (each span's frequency and DAC word, which the truth record reads); the clock last driven on `out`, the next retune, a step not yet driven, the ovens' warm-up | its terms and its EFC DAC's and ADC's spans, which a restore checks, naming the one that differs; an oscillator about 170 times its frequency or faster does not save |
-| `oncore`, `furuno-gt74` | saves, between a run's steps | the shared engine's own state (smartclock-gps's `serde` feature, under its `STATE_VERSION`); the next second and the next pulse; the antenna; what the current second's record was made under, the antenna then and the settings the record reads, from which a restore makes it again as it stood, not as the antenna now has it; the 1 PPS faults, the jitter's draws and the step, and when a fault last moved the pulse; silence; the line: when it is next free, the frames arriving, a write-gps not yet sent, and what a traced line has still to report, which a restore takes only into a traced part | the engine, its options, place, start, leap seconds and `--gps-change` changes, the position noise and the seed, the line's rate and frame, which a restore checks, naming the one that differs; a save refuses while what the firmware sent waits for the run to take it (`take_heard`) |
+| `oncore`, `furuno-gt74` | saves, between a run's steps | the shared engine's own state (smartclock-gps's `serde` feature, under its `STATE_VERSION`); the next second and the next pulse; the antenna; what the current second's record was made under, the antenna then and the settings the record reads, from which a restore makes it again as it stood, not as the antenna now has it; the next pulse's error it reports; the 1 PPS faults, the jitter's draws, the step and the error reported, and when a fault last moved the pulse; silence; the line: when it is next free, the frames arriving, a write-gps not yet sent, and what a traced line has still to report, which a restore takes only into a traced part | the engine, its options, place, start, leap seconds and `--gps-change` changes, the position noise and the seed, the line's rate and frame, which a restore checks, naming the one that differs; a save refuses while what the firmware sent waits for the run to take it (`take_heard`) |
 
 A restore that refuses leaves the part as it was; one of a part whose
 state no run comes to (a bit past a report's, a warm-up of negative

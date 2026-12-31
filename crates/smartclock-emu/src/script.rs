@@ -30,7 +30,8 @@
 //!                 antenna-on, skip-warm-up, power-cycle or reset
 //! event NAME VALUE
 //!                 a fault injected (`fault.rs`): ocxo-step, pps-step,
-//!                 pps-off, pps-on or pps-jitter
+//!                 pps-off, pps-on, pps-jitter, pps-sawtooth,
+//!                 gps-silent or gps-back
 //! save FILE       the run's state saved to FILE (mc683xx)
 //! stop            the end of the run
 //! ```

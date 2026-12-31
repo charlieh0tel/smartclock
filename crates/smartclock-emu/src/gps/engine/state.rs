@@ -146,11 +146,12 @@ enum HeldState {
 }
 
 /// What the current second's record was made under (`Recorded`): the
-/// antenna, and of the engine's settings those the sky's record reads
+/// antenna, the next pulse's error a fault has reported, and of the engine's settings those the sky's record reads
 /// (`fake_receiver::act`, `Settings::leave_out`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 struct RecordedState {
     antenna: bool,
+    sawtooth: Nanoseconds<i8>,
     mask_angle: Degrees<u8>,
     position_hold: bool,
     held_position: Location,
@@ -162,6 +163,7 @@ impl RecordedState {
         let settings = &recorded.settings;
         Self {
             antenna: recorded.antenna,
+            sawtooth: recorded.sawtooth,
             mask_angle: settings.mask_angle,
             position_hold: settings.position_hold,
             held_position: settings.held_position,
@@ -206,16 +208,14 @@ pub(crate) struct State {
 /// The record of second `n` that `sky` and `engine` give under
 /// `recorded`.
 fn record_under(sky: &Sky, engine: &Held, n: u64, recorded: RecordedState) -> (Record, Recorded) {
-    let settings = recorded.over(engine.settings());
+    let recorded = Recorded {
+        settings: recorded.over(engine.settings()),
+        antenna: recorded.antenna,
+        sawtooth: recorded.sawtooth,
+    };
     let mut sky = sky.clone();
     sky.set_antenna(recorded.antenna);
-    (
-        sky.record(n, &settings),
-        Recorded {
-            settings,
-            antenna: recorded.antenna,
-        },
-    )
+    (recorded.record(&sky, n), recorded)
 }
 
 /// What a refusal of the shared engine's state's format names: its

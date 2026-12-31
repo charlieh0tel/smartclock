@@ -24,6 +24,9 @@ pub(crate) struct PulseFaults {
     pub(crate) jitter: f64,
     /// The jitter's draws taken, which the generator skips.
     pub(crate) draws: u64,
+    /// The next pulse's error the engine reports, nanoseconds, positive
+    /// for a late one; it displaces none.
+    pub(crate) sawtooth: i8,
 }
 
 /// The faults on the 1 PPS as they act: the faults, the jitter's
@@ -89,8 +92,8 @@ impl Faulted {
         self.faults.absent
     }
 
-    /// `fault` applied, from the next pulse on: whether it is one of the
-    /// 1 PPS's.
+    /// `fault` applied, from the next pulse on, or for the error reported
+    /// the next second: whether it is one of the 1 PPS's.
     pub(crate) fn apply(&mut self, fault: Fault) -> bool {
         match fault {
             Fault::PpsStep(step) => self.faults.step = step,
@@ -100,6 +103,7 @@ impl Faulted {
                 self.faults.jitter = sigma;
                 self.draw();
             }
+            Fault::PpsSawtooth(error) => self.faults.sawtooth = error,
             Fault::OcxoStep(_) | Fault::GpsSilent | Fault::GpsBack => return false,
         }
         true

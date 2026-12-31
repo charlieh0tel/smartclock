@@ -211,7 +211,7 @@ fn check(case: &Case<'_>) {
 }
 
 /// The 58503A with its oscillator's warm-up skipped, its 1 PPS jittered
-/// from before the save, a key pressed at it, which the save holds
+/// and its error reported from before the save, a key pressed at it, which the save holds
 /// for the firmware to read, and the truth traced.
 #[test]
 fn the_58503a_goes_on_with_jitter_and_a_key() {
@@ -219,7 +219,7 @@ fn the_58503a_goes_on_with_jitter_and_a_key() {
         name: "snapshot-58503a",
         receiver: HP58503A,
         options: &["--skip-warm-up", "--trace", "truth", "--indicators"],
-        before: "at 6\nevent pps-jitter 50\nat 9.37\nkey status\n",
+        before: "at 6\nevent pps-jitter 50\nat 9.2\nevent pps-sawtooth -12\nat 9.37\nkey status\n",
         after: "at 12\nsend *IDN?\nat 14\nkey time\n",
         save: "9.37",
         end: "16",

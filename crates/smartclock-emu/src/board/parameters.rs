@@ -100,12 +100,13 @@ pub(crate) mod oncore {
     pub(crate) const ANTENNA: &str = "antenna";
     /// What a script's faults do to its 1 PPS, which a power cycle
     /// carries: every pulse's displacement, nanoseconds, whether the
-    /// pulses are stopped, the jitter's sigma, nanoseconds, and its draws
-    /// taken.
+    /// pulses are stopped, the jitter's sigma, nanoseconds, its draws
+    /// taken, and the next pulse's error it reports, nanoseconds.
     pub(crate) const PPS_STEP: &str = "pps_step";
     pub(crate) const PPS_ABSENT: &str = "pps_absent";
     pub(crate) const PPS_JITTER: &str = "pps_jitter";
     pub(crate) const PPS_JITTER_DRAWS: &str = "pps_jitter_draws";
+    pub(crate) const PPS_SAWTOOTH: &str = "pps_sawtooth";
     /// Whether a script's fault has it silent, which a power cycle
     /// carries.
     pub(crate) const SILENT: &str = "silent";

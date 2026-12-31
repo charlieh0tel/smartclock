@@ -235,6 +235,10 @@ pub(super) fn overrides(
                     oncore::PPS_JITTER_DRAWS,
                     ParameterValue::Integer(i64::try_from(faults.draws)?),
                 );
+                set(
+                    oncore::PPS_SAWTOOTH,
+                    ParameterValue::Integer(i64::from(faults.sawtooth)),
+                );
                 if let Some(engine) = &config.gps_engine {
                     set(oncore::ENGINE, ParameterValue::String(engine.clone()));
                     // its protocol with it, whichever the file's part

@@ -39,6 +39,9 @@ and nets in all six.
 3. The others, each as its differences from the reference:
    `58503a-z3801a-trace.md`, `58503b-trace.md`, `z3815a-trace.md`,
    `z3816a-trace.md`, `z3817a-trace.md`.
+4. `tools/fpga/behavioral/interval_counter.v`, the Z3805A's design and
+   the 58503A/Z3801A's as behavioral Verilog, proved equal to their
+   decodes (`fpga-toolchain.md`, "The behavioral source").
 
 ## The six designs
 

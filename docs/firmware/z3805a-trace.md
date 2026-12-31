@@ -61,6 +61,10 @@ as the stop bit 2 ns after the tap or a pulse's nanoseconds, are under
 the models' nominal 1 ns a block, not the part's timing
 (`fpga-toolchain.md`, "Timing").
 
+The design as behavioral Verilog, proved equal to the decode, is
+`tools/fpga/behavioral/interval_counter.v`, its top `z3805a_counter`
+(`fpga-toolchain.md`, "The behavioral source").
+
 The other designs are compared in `fpga-comparison.md`.
 
 ## Clocks

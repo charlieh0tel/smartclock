@@ -1,5 +1,6 @@
 //! `docs/firmware/loop.md` and `docs/pages/loop.html` checked against the
-//! firmware itself, for the Z3805A 3543B and the 58503A 3704: each
+//! firmware itself, for the Z3805A 3543B, the 58503A 3704 and the 58503B
+//! 1.01.04: each
 //! constant the evidence cites read from the image at the address it
 //! gives, or found as an immediate operand in the routine it names, by
 //! receiver and by meaning; and the update law the evidence states
@@ -15,7 +16,12 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::ops::Add;
+use std::ops::Div;
+use std::ops::Mul;
+use std::ops::Neg;
 use std::ops::Range;
+use std::ops::Sub;
 
 use smartclock::discipline::BLOCK_SECONDS;
 use smartclock::discipline::ClosedLoop;
@@ -28,14 +34,30 @@ use smartclock::discipline::Real;
 use smartclock::discipline::STEP_LIMIT;
 use smartclock::discipline::Steering;
 use smartclock::discipline::aging_slope;
+use smartclock::discipline::clamp_slope;
+use smartclock::discipline::ease_slope;
+use smartclock::discipline::fit_slope;
 use smartclock::discipline::step_limit;
 use smartclock::discipline::update_matrix;
 
 /// The repository's root, from this crate's directory.
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
+/// Which of the loop's two codes an image runs (loop.md, "Starting up"
+/// and "The update, compared").
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Code {
+    /// d from the fit each update, a setpoint subtracted, and start-up
+    /// waiting for the aging fit's history.
+    SlopeEachUpdate,
+    /// x from the fit as it arrives, eased in; no setpoint; start-up
+    /// waiting for the uptime and starting over on a block past 500 ns;
+    /// and G and the time constants from settings, not immediates.
+    SlopeOncePerFit,
+}
+
 /// A receiver whose loop is checked, and what its firmware does that
-/// the other's does not.
+/// another's does not.
 struct Receiver {
     /// Its image's name: `third_party/firmware/images/IMAGE.bin`, and its folder in each of `decompiled/`, `rewritten/` and `analysis/`.
     image: &'static str,
@@ -44,19 +66,26 @@ struct Receiver {
     /// The words its row's first cell in loop.html's by-model table
     /// holds.
     page_row: &'static [&'static str],
-    /// Whether a block in which no reading was summed is still steered
-    /// on, its mean taken as 0, rather than skipped.
+    code: Code,
+    /// τ's offset in the ROM's block of defaults (loop.md, "τ and G" and
+    /// "In every image").
+    tau_offset: usize,
+    /// Whether a block in which no reading was summed still steps
+    /// start-up's state and steers, its mean taken as 0, rather than
+    /// being skipped.
     empty_block_steers: bool,
     /// Whether a reading is summed only while the GPS reference is good
     /// and not questionable.
     reference_gates_readings: bool,
 }
 
-const RECEIVERS: [Receiver; 2] = [
+const RECEIVERS: [Receiver; 3] = [
     Receiver {
         image: "z3805a-3543b",
         evidence_row: "Z3805A 3543B",
         page_row: &["Z3805A 3543B"],
+        code: Code::SlopeEachUpdate,
+        tau_offset: 0x14,
         empty_block_steers: true,
         reference_gates_readings: false,
     },
@@ -64,14 +93,25 @@ const RECEIVERS: [Receiver; 2] = [
         image: "58503a-3704",
         evidence_row: "58503A 3704",
         page_row: &["58503A", "3704"],
+        code: Code::SlopeEachUpdate,
+        tau_offset: 0x14,
+        empty_block_steers: false,
+        reference_gates_readings: true,
+    },
+    Receiver {
+        image: "58503b-1.01.04",
+        evidence_row: "58503B 1.01.04",
+        page_row: &["58503B"],
+        code: Code::SlopeOncePerFit,
+        tau_offset: 0x18,
         empty_block_steers: false,
         reference_gates_readings: true,
     },
 ];
 
-/// The offset of τ in the ROM's 25-byte block of defaults (loop.md,
-/// "τ and G": "τ is at offset 0x14 of a 25-byte block").
-const TAU_OFFSET: usize = 0x14;
+/// The startup constant's offset in the 58503B's block of defaults
+/// (loop.md, "In every image").
+const STARTUP_OFFSET: usize = 0x14;
 
 /// The column of loop.md's "In every image" table giving the longest
 /// holdover after which holdover recovery keeps startup's constant.
@@ -89,6 +129,8 @@ const RESULT_DONE: u8 = 1;
 /// adds: a reading failed, or every one was past the limit.
 const HOLD_CAUSE_TI_ERROR: u16 = 0x04;
 const HOLD_CAUSE_TI_LIMIT_EXCEEDED: u16 = 0x08;
+
+const NANOSECOND: f64 = 1e-9;
 
 fn read(path: &str) -> String {
     let path = format!("{ROOT}/{path}");
@@ -342,6 +384,30 @@ fn assert_float_immediate(firmware: &Firmware, name: &str, value: f64, meaning: 
     );
 }
 
+/// Asserts the function named `name` holds `value` as a double, its
+/// halves two immediates.
+fn assert_double_immediate(firmware: &Firmware, name: &str, value: f64) {
+    let bits = value.to_bits();
+    let immediates = firmware.immediates(name);
+    #[expect(clippy::cast_possible_truncation, reason = "a double's halves")]
+    let halves = [(bits >> 32) as u32, bits as u32];
+    assert!(
+        halves.iter().all(|half| immediates.contains(half)),
+        "{}'s {name} has no double {value:e}",
+        firmware.image
+    );
+}
+
+/// Asserts loop.md's `gain`, `N × 10ⁿ (`0x...`)`, is the float there.
+fn assert_gain(firmware: &Firmware, gain: &str) {
+    let rom = f64::from(firmware.float(addresses(gain)[0]));
+    assert!(
+        (rom / power(gain) - 1.0).abs() < 1e-6,
+        "{}: loop.md's G {gain}, the ROM's {rom:e}",
+        firmware.image
+    );
+}
+
 #[test]
 fn the_evidence_s_time_constants_and_gains_are_the_roms() {
     let evidence = read("docs/firmware/loop.md");
@@ -352,13 +418,29 @@ fn the_evidence_s_time_constants_and_gains_are_the_roms() {
         let tau = &row["τ, as the ROM block sets it"];
         let block = addresses(tau)[0];
         assert_eq!(
-            f64::from(firmware.float(block + TAU_OFFSET)),
+            f64::from(firmware.float(block + receiver.tau_offset)),
             leading_number(tau),
             "{}: loop.md's τ, {tau}",
             receiver.image
         );
 
         let startup = &row["Startup's constant"];
+        let gain = &row["G"];
+        if receiver.code == Code::SlopeOncePerFit {
+            let block = addresses(startup)[0];
+            assert_eq!(
+                f64::from(firmware.float(block + STARTUP_OFFSET)),
+                leading_number(startup),
+                "{}: loop.md's startup constant, {startup}",
+                receiver.image
+            );
+            let gains: Vec<&str> = gain.split(" or ").collect();
+            assert_eq!(gains.len(), 2, "{}: a G by type", receiver.image);
+            for gain in gains {
+                assert_gain(&firmware, gain);
+            }
+            continue;
+        }
         let setters: Vec<&str> = addresses(startup)
             .into_iter()
             .map(|at| {
@@ -383,7 +465,6 @@ fn the_evidence_s_time_constants_and_gains_are_the_roms() {
             receiver.image
         );
 
-        let gain = &row["G"];
         let at = addresses(gain)[0];
         assert!(
             firmware.is_immediate(at),
@@ -391,12 +472,7 @@ fn the_evidence_s_time_constants_and_gains_are_the_roms() {
             receiver.image
         );
         assert_eq!(firmware.containing(at), "pllp_task", "{}", receiver.image);
-        let rom = f64::from(firmware.float(at));
-        assert!(
-            (rom / power(gain) - 1.0).abs() < 1e-6,
-            "{}: loop.md's G {gain}, the ROM's {rom:e}",
-            receiver.image
-        );
+        assert_gain(&firmware, gain);
     }
 }
 
@@ -443,15 +519,23 @@ fn the_evidence_s_update_constants_are_in_each_receiver_s_code() {
                 .expect("the settling threshold")
                 .1,
         );
-        let bits = settled.to_bits();
-        let immediates = firmware.immediates("startup_pll");
-        #[expect(clippy::cast_possible_truncation, reason = "a double's halves")]
-        let halves = [(bits >> 32) as u32, bits as u32];
-        assert!(
-            halves.iter().all(|half| immediates.contains(half)),
-            "{}'s startup_pll has no double {settled:e}",
-            receiver.image
-        );
+        if receiver.code == Code::SlopeOncePerFit {
+            assert_float_immediate(&firmware, "startup_pll", settled, "the settling bound");
+            assert_float_immediate(
+                &firmware,
+                "startup_pll",
+                number_after(&prose, "a block whose mean is past ") * NANOSECOND,
+                "the bound a block starts over past",
+            );
+            assert_float_immediate(
+                &firmware,
+                "startup_pll",
+                number_after(&prose, "back to settling at "),
+                "the constant settling starts over at",
+            );
+        } else {
+            assert_double_immediate(&firmware, "startup_pll", settled);
+        }
         let count = number_after(&prose, "whose mean is within 150 ns, to ");
         #[expect(
             clippy::cast_possible_truncation,
@@ -475,8 +559,13 @@ fn the_evidence_s_holdover_recovery_thresholds_are_the_roms() {
         let text = &row[RECOVERY_COLUMN];
         let firmware = Firmware::load(receiver.image);
         let at = addresses(text)[0];
-        assert!(firmware.is_immediate(at), "{}: {at:#x}", receiver.image);
         assert_eq!(firmware.containing(at), "holdover_recovery");
+        if text.contains("half of τ") {
+            let tau = leading_number(&row["τ, as the ROM block sets it"]);
+            assert_eq!(leading_number(text), tau / 2.0, "{}", receiver.image);
+            continue;
+        }
+        assert!(firmware.is_immediate(at), "{}: {at:#x}", receiver.image);
         assert_eq!(
             f64::from(firmware.float(at)),
             leading_number(text),
@@ -502,6 +591,8 @@ struct Row {
     fit_c: f32,
     collecting: bool,
     history_ready: bool,
+    /// Whether a fit arrived, for an image that takes its slope then.
+    fit_ready: bool,
     result: u8,
     hold_causes: u16,
     ti_filtered: f32,
@@ -514,6 +605,8 @@ struct Row {
     proportional_gain: f32,
     integral_gain: f32,
     filter_weight: f32,
+    /// x and v, for an image that keeps them.
+    eased: Option<(f32, f32)>,
 }
 
 /// A receiver's trace: its scenarios' constants and its rows.
@@ -561,6 +654,7 @@ impl Trace {
                 fit_c: float("fit_c"),
                 collecting: flag("collecting"),
                 history_ready: flag("history_ready"),
+                fit_ready: cells.contains_key("fit_ready") && flag("fit_ready"),
                 result: u8::try_from(integer("result")).expect("a result"),
                 hold_causes: u16::try_from(integer("hold_causes")).expect("causes"),
                 ti_filtered: float("ti_filtered"),
@@ -573,6 +667,9 @@ impl Trace {
                 proportional_gain: float("proportional_gain"),
                 integral_gain: float("integral_gain"),
                 filter_weight: float("filter_weight"),
+                eased: cells
+                    .contains_key("aging_term")
+                    .then(|| (float("aging_term"), float("loop_efc_step"))),
             });
         }
         Self { constants, rows }
@@ -615,12 +712,19 @@ struct Law {
     settled_blocks: i32,
     settled: f64,
     ramp_step: f32,
+    /// The 58503B's `startup_pll`: a block's bound past which it starts
+    /// over, and the constant it does so at while settling.
+    lost: f32,
+    settling_tau: f32,
+    /// The uptime it waits to pass, seconds.
+    settled_uptime: u32,
 }
 
 impl Law {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "the firmware's floats are single"
+        clippy::cast_sign_loss,
+        reason = "the firmware's floats are single, and its uptime a count"
     )]
     fn from_evidence(evidence: &str, receiver: &Receiver) -> Self {
         let law = flat(
@@ -646,6 +750,18 @@ impl Law {
             settled_blocks: number_after(&prose, "whose mean is within 150 ns, to ") as i32,
             settled: power(prose.split_once("the double ").expect("the bound").1),
             ramp_step: number_after(&prose, "lengthens its constant by ") as f32,
+            lost: (number_after(&prose, "a block whose mean is past ") * NANOSECOND) as f32,
+            settling_tau: number_after(&prose, "back to settling at ") as f32,
+            settled_uptime: number_after(&prose, "uptime passes ") as u32,
+        }
+    }
+
+    /// The law at the G and τ a scenario ran with, a setting in some.
+    fn at(self, trace: &Trace, scenario: &str) -> Self {
+        Self {
+            gain: trace.constant(scenario, "gain"),
+            tau: trace.constant(scenario, "max_loop_time"),
+            ..self
         }
     }
 
@@ -663,6 +779,98 @@ impl Law {
     }
 }
 
+/// A single in the firmware's arithmetic: the add, subtract and multiply
+/// round to nearest, as `f32`'s do, and the divide now and then does
+/// not (softfloat.md).  v needs it: a quotient low by 1 ulp stays in the
+/// v the next update starts from, and those add up.
+#[derive(Clone, Copy, PartialEq, PartialOrd)]
+struct SoftFloat(f32);
+
+impl SoftFloat {
+    /// A single's stored significand bits, and the one implied.
+    const STORED_BITS: u32 = f32::MANTISSA_DIGITS - 1;
+    const IMPLIED: u32 = 1 << Self::STORED_BITS;
+    /// `float_divide` shifts the divisor's significand up by this.
+    const DIVISOR_SHIFT: u32 = 8;
+
+    fn significand(self) -> u64 {
+        u64::from(self.0.to_bits() & (Self::IMPLIED - 1) | Self::IMPLIED)
+    }
+
+    /// The nearest quotient, or the next toward zero where
+    /// `float_divide` takes what lies below the last bit for an exact
+    /// half: it sees of the remainder only the low 16 bits.
+    fn quotient(self, divisor: Self) -> f32 {
+        let nearest = self.0 / divisor.0;
+        if self.0 == 0.0 {
+            return nearest;
+        }
+        let (a, b) = (self.significand(), divisor.significand());
+        let dividend = a << (Self::STORED_BITS + 2);
+        let (quotient, remainder) = (dividend / b, dividend % b);
+        // Bits below the result's last: two when a ≥ b, else one.
+        let below = if a >= b { 2 } else { 1 };
+        let half = 1 << (below - 1);
+        let is_half = quotient & ((1 << below) - 1) == half;
+        #[expect(clippy::cast_possible_truncation, reason = "the bits it sees")]
+        let seen = (remainder << Self::DIVISOR_SHIFT) as u16;
+        let last_bit_set = (quotient >> below) & 1 == 1;
+        if is_half && seen == 0 && remainder != 0 && !last_bit_set {
+            f32::from_bits(nearest.to_bits() - 1)
+        } else {
+            nearest
+        }
+    }
+}
+
+impl Add for SoftFloat {
+    type Output = Self;
+    fn add(self, other: Self) -> Self {
+        Self(self.0 + other.0)
+    }
+}
+
+impl Sub for SoftFloat {
+    type Output = Self;
+    fn sub(self, other: Self) -> Self {
+        Self(self.0 - other.0)
+    }
+}
+
+impl Mul for SoftFloat {
+    type Output = Self;
+    fn mul(self, other: Self) -> Self {
+        Self(self.0 * other.0)
+    }
+}
+
+impl Div for SoftFloat {
+    type Output = Self;
+    fn div(self, other: Self) -> Self {
+        Self(self.quotient(other))
+    }
+}
+
+impl Neg for SoftFloat {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self(-self.0)
+    }
+}
+
+impl Real for SoftFloat {
+    fn from_f64(value: f64) -> Self {
+        Self(Real::from_f64(value))
+    }
+}
+
+#[test]
+fn a_soft_float_third_is_the_library_s() {
+    let evidence = flat(&read("docs/firmware/softfloat.md"));
+    let third = SoftFloat(1.0) / SoftFloat(3.0);
+    assert!(evidence.contains(&format!("1/3 gives `{:#010x}`", third.0.to_bits())));
+}
+
 /// What a replay leaves out or changes, to show the firmware does what
 /// the law says and not the simpler thing.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -673,6 +881,10 @@ enum Variant {
     LastReading,
     /// Startup's τ steps without the integrator's adjustment.
     NoRescale,
+    /// The fit's slope fed at once, not eased in.
+    NoEasing,
+    /// The eased slope kept clamped.
+    EasedClamped,
 }
 
 /// The loop's state as the replay keeps it.
@@ -683,7 +895,12 @@ struct Loop {
     setpoint: f32,
     temperature_coefficient: f32,
     threshold: f32,
+    /// `:LTIMe:INIT`, for the 58503B.
+    initial_tau: f32,
     steering: Steering<f32>,
+    /// x, the slope the last fit gave, and v, that slope eased in.
+    slope: f32,
+    eased: f32,
     efc: f32,
     sum: f32,
     last: f32,
@@ -707,14 +924,25 @@ impl Loop {
         trace: &Trace,
         scenario: &str,
     ) -> Self {
+        let law = law.at(trace, scenario);
+        let (setpoint, initial_tau) = match receiver.code {
+            Code::SlopeEachUpdate => (
+                trace.constant(scenario, "ti_setpoint"),
+                trace.constant(scenario, "first_time_constant"),
+            ),
+            Code::SlopeOncePerFit => (0.0, trace.constant(scenario, "initial_loop_time")),
+        };
         Self {
             law,
             receiver,
             variant,
-            setpoint: trace.constant(scenario, "ti_setpoint"),
+            setpoint,
             temperature_coefficient: trace.constant(scenario, "tc_coefficient"),
             threshold: trace.constant(scenario, "threshold"),
+            initial_tau,
             steering: Steering::new(0.0),
+            slope: 0.0,
+            eased: 0.0,
             efc: trace.constant(scenario, "first_efc"),
             sum: 0.0,
             last: 0.0,
@@ -781,15 +1009,38 @@ impl Loop {
         self.failed = false;
     }
 
-    /// The update: loop.md's "The update", then the clamp.
+    /// d, the slope this update feeds the integrator.
     #[expect(
         clippy::cast_precision_loss,
         reason = "the firmware converts the uptime to a float"
     )]
+    fn aging_slope(&mut self, row: &Row) -> f32 {
+        let gain = self.law.gain;
+        if self.receiver.code == Code::SlopeEachUpdate {
+            return aging_slope(row.fit_b, row.fit_c, row.uptime as f32, gain);
+        }
+        self.eased = if self.variant == Variant::NoEasing {
+            self.slope
+        } else {
+            ease_slope(
+                SoftFloat(self.eased),
+                SoftFloat(self.slope),
+                SoftFloat(self.tau),
+            )
+            .0
+        };
+        let fed = clamp_slope(self.eased, gain);
+        if self.variant == Variant::EasedClamped {
+            self.eased = fed;
+        }
+        fed
+    }
+
+    /// The update: loop.md's "The update", then the clamp.
     fn steer(&mut self, gains: Gains<f32>, row: &Row) {
         let law = self.law;
         let error = self.sum - self.setpoint;
-        let slope = aging_slope(row.fit_b, row.fit_c, row.uptime as f32, law.gain);
+        let slope = self.aging_slope(row);
         let efc = self.steering.steer(gains, error, slope);
         self.efc = (efc + self.temperature_coefficient * row.current).clamp(0.0, law.efc_top);
     }
@@ -815,29 +1066,50 @@ impl Loop {
         self.seconds >= 10
     }
 
+    /// `startup_pll` back to settling at `tau`: f, I and the count
+    /// cleared and B set, in the midst of an update.
+    fn start_over(&mut self, tau: f32, row: &Row) {
+        self.steering.filtered = 0.0;
+        self.steering.integral = 0.0;
+        self.steering.base = self.efc - self.temperature_coefficient * row.current;
+        self.blocks = 0;
+        self.state = STARTUP_SETTLING;
+        self.tau = tau;
+    }
+
     fn startup(&mut self, row: &Row) {
-        let law = self.law;
         if !row.same_stage {
-            self.steering.filtered = 0.0;
-            self.entry(row);
-            self.blocks = 0;
-            self.state = STARTUP_SETTLING;
+            self.start_over(self.tau, row);
+            self.clear_block();
             return;
         }
         if !self.second(row) {
             return;
         }
         let summed = self.mean();
+        if summed || self.receiver.empty_block_steers {
+            match self.receiver.code {
+                Code::SlopeEachUpdate => self.startup_state(summed, row),
+                Code::SlopeOncePerFit => self.startup_state_or_over(row),
+            }
+            self.steer(self.law.gains(self.tau), row);
+        }
+        self.clear_block();
+    }
+
+    /// `startup_pll`'s states at a block's end.
+    fn startup_state(&mut self, summed: bool, row: &Row) {
+        let law = self.law;
         match self.state {
             STARTUP_SETTLING => {
                 if self.blocks < law.settled_blocks {
-                    if f64::from(self.sum.abs()) < law.settled {
-                        self.blocks += 1;
-                    } else {
-                        self.blocks = 0;
-                    }
+                    let settled = match self.receiver.code {
+                        Code::SlopeEachUpdate => f64::from(self.sum.abs()) < law.settled,
+                        Code::SlopeOncePerFit => self.sum.abs() < f32::from_f64(law.settled),
+                    };
+                    self.blocks = if settled { self.blocks + 1 } else { 0 };
                 } else {
-                    self.state = if row.collecting {
+                    self.state = if self.receiver.code == Code::SlopeEachUpdate && row.collecting {
                         STARTUP_LENGTHENING
                     } else {
                         STARTUP_WAITING_FOR_HISTORY
@@ -845,7 +1117,11 @@ impl Loop {
                 }
             }
             STARTUP_WAITING_FOR_HISTORY => {
-                if row.history_ready {
+                let waited = match self.receiver.code {
+                    Code::SlopeEachUpdate => row.history_ready,
+                    Code::SlopeOncePerFit => row.uptime > law.settled_uptime,
+                };
+                if waited {
                     self.state = STARTUP_LENGTHENING;
                 }
             }
@@ -863,15 +1139,30 @@ impl Loop {
             }
             _ => {}
         }
-        if summed || self.receiver.empty_block_steers {
-            self.steer(law.gains(self.tau), row);
+    }
+
+    /// The 58503B's states: a block past the bound starts it over, while
+    /// settling at a constant past the settling one and while
+    /// lengthening, but for the last step.
+    fn startup_state_or_over(&mut self, row: &Row) {
+        let law = self.law;
+        let lost = self.sum.abs() >= law.lost;
+        let last = law.tau - law.ramp_step <= self.tau;
+        match self.state {
+            STARTUP_SETTLING if lost && self.tau > law.settling_tau => {
+                self.start_over(law.settling_tau, row);
+            }
+            STARTUP_LENGTHENING if lost && !last => self.start_over(self.initial_tau, row),
+            _ => self.startup_state(true, row),
         }
-        self.clear_block();
     }
 
     fn normal(&mut self, row: &Row) {
         if !row.same_stage {
             self.normal_gains = self.law.gains(self.law.tau);
+            if self.receiver.code == Code::SlopeOncePerFit {
+                self.tau = self.law.tau;
+            }
             self.entry(row);
             return;
         }
@@ -887,6 +1178,19 @@ impl Loop {
     fn step(&mut self, row: &Row) {
         self.result = 0;
         self.causes = 0;
+        if row.fit_ready {
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "the firmware converts the uptime to a float"
+            )]
+            let uptime = row.uptime as f32;
+            self.slope = fit_slope(
+                SoftFloat(row.fit_b),
+                SoftFloat(row.fit_c),
+                SoftFloat(uptime),
+            )
+            .0;
+        }
         if row.stage == "startup_pll" {
             self.startup(row);
         } else {
@@ -929,6 +1233,13 @@ fn replay(receiver: &'static Receiver, variant: Variant) -> Result<usize, String
                         receiver.image, row.stage, row.uptime
                     ));
                 }
+            }
+            let replayed = row.eased.map(|_| (state.slope, state.eased));
+            if replayed != row.eased {
+                return Err(format!(
+                    "{} {scenario} row {index}: x and v replayed {replayed:?}, firmware {:?}",
+                    receiver.image, row.eased
+                ));
             }
             if row.stage == "startup_pll"
                 && (state.state != row.startup_state || state.blocks != row.settled_blocks)
@@ -992,7 +1303,7 @@ fn the_firmware_runs_the_evidence_s_update_law() {
 }
 
 #[test]
-fn a_block_with_no_reading_updates_on_the_z3805a_and_not_on_the_3704() {
+fn a_block_with_no_reading_updates_on_the_z3805a_alone() {
     let evidence = flat(&read("docs/firmware/loop.md"));
     assert!(evidence.contains("and still updates, with the mean taken as 0: e = −x₀"));
     assert!(evidence.contains("a ten seconds with none skips the update"));
@@ -1030,7 +1341,14 @@ fn a_block_with_no_reading_updates_on_the_z3805a_and_not_on_the_3704() {
 #[test]
 fn the_firmware_averages_the_block_and_rescales_the_integral() {
     for receiver in &RECEIVERS {
-        for variant in [Variant::LastReading, Variant::NoRescale] {
+        let easing: &[Variant] = match receiver.code {
+            Code::SlopeEachUpdate => &[],
+            Code::SlopeOncePerFit => &[Variant::NoEasing, Variant::EasedClamped],
+        };
+        for &variant in [Variant::LastReading, Variant::NoRescale]
+            .iter()
+            .chain(easing)
+        {
             assert!(
                 replay(receiver, variant).is_err(),
                 "{}: the firmware is told apart from a simpler loop",
@@ -1042,6 +1360,8 @@ fn the_firmware_averages_the_block_and_rescales_the_integral() {
 
 #[test]
 fn the_firmware_s_gains_are_the_evidence_s() {
+    /// The four figures loop.md gives a calibration block's G to.
+    const CITED_PRECISION: f64 = 1e-3;
     let evidence = read("docs/firmware/loop.md");
     for receiver in &RECEIVERS {
         let law = Law::from_evidence(&evidence, receiver);
@@ -1054,6 +1374,26 @@ fn the_firmware_s_gains_are_the_evidence_s() {
             "{}: the trace ran with the G loop.md cites",
             receiver.image
         );
+        if receiver.code == Code::SlopeOncePerFit {
+            assert_eq!(
+                trace.constant("normal_type_1", "gain"),
+                firmware.float(addresses(&row["G"])[1]),
+                "{}: and with the other type's",
+                receiver.image
+            );
+            let origins = markdown_table(&evidence, "| Image | G comes from");
+            let held = &origins
+                .iter()
+                .find(|origin| origin["Image"] == receiver.evidence_row)
+                .expect("its row")["The EEPROMs held"];
+            let calibrated = power(held.split_once(": G ").expect("the block's G").1);
+            assert!(
+                (f64::from(trace.constant("normal_calibrated", "gain")) / calibrated - 1.0).abs()
+                    < CITED_PRECISION,
+                "{}: and with the calibration block's, {calibrated:e}",
+                receiver.image
+            );
+        }
         assert_eq!(trace.constant("normal", "max_loop_time"), law.tau);
         assert!(close(
             trace.constant("normal", "reciprocal_ti"),
@@ -1717,7 +2057,10 @@ fn the_page_s_start_up_times_are_the_firmware_s() {
 
     let mut settled = Vec::new();
     let mut ramped = Vec::new();
-    for (index, receiver) in RECEIVERS.iter().enumerate() {
+    let waiting_for_samples = RECEIVERS
+        .iter()
+        .filter(|receiver| receiver.code == Code::SlopeEachUpdate);
+    for (index, receiver) in waiting_for_samples.enumerate() {
         let column = 2 + index;
         let law = Law::from_evidence(&evidence, receiver);
         let trace = Trace::load(receiver.image);
@@ -1855,6 +2198,23 @@ fn the_page_s_start_up_times_are_the_firmware_s() {
     let StartupWait::Uptime(uptime) = wait("z3815a-4010") else {
         panic!("the Z3815A waits for its uptime")
     };
+    for receiver in &RECEIVERS {
+        if receiver.code == Code::SlopeOncePerFit {
+            assert_eq!(
+                wait(receiver.image),
+                StartupWait::Uptime(law.settled_uptime),
+                "{}",
+                receiver.image
+            );
+            let trace = Trace::load(receiver.image);
+            assert_eq!(
+                ramp_from(law, start, tau(receiver.evidence_row, None)),
+                f64::from(ramp_seconds(&trace)),
+                "{}: the ramp",
+                receiver.image
+            );
+        }
+    }
     assert!(section.contains(&format!("wait instead until {uptime} s after power-on")));
     let text = format!(
         "about {} hours after power-on in the Z3815A at τ = {z3815a} s, {} at {z3815a_long} s, and about {} in the 58503B at its defaults",

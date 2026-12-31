@@ -363,10 +363,10 @@ synthetic-eeprom:
 	python3 -I $(ROOT)/tools/firmware/synthetic_eeprom.py
 
 # Fail if crates/smartclock/tests/fixtures/loop/IMAGE.tsv, what the
-# Z3805A's and 58503A 3704's own startup_pll and pll_normal do on
-# synthetic readings on CPU, which cargo test's loop_firmware.rs
-# replays against docs/firmware/loop.md's update law, is not what the
-# images give; loop-trace rewrites them.
+# Z3805A 3543B's, 58503A 3704's and 58503B's own startup_pll and
+# pll_normal do on synthetic readings on CPU, which cargo test's
+# loop_firmware.rs replays against docs/firmware/loop.md's update law, is
+# not what the images give; loop-trace rewrites them.
 check-loop-trace:
 	uv run -q $(ROOT)/tools/firmware/loop_trace.py --check
 

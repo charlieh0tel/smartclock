@@ -11,23 +11,32 @@ if a fixture is not what the images give.
 
     uv run -q tools/firmware/loop_trace.py [--check]
 
-The images are the Z3805A 3543B's and the 58503A 3704's.  Each runs as
-its ROM is but for the routines the two stages call that reach outside
-the loop's arithmetic, which are overwritten with a few instructions of
-this script's (STUBS): the interval reading, the oscillator current,
-the uptime and the GPS time return what a row gives, from mailboxes in
-RAM; the clock check and the leap acknowledgment report nothing to do;
-the debug output and the status events do nothing.  The soft-float
-routines, efc_clamp and efc_gain_set run as the image has them.  A
-call into any other routine, a trap or an access outside ROM and RAM
-fails the run.
+The images are the Z3805A 3543B's, the 58503A 3704's and the 58503B
+1.01.04's.  Each runs as its ROM is but for the routines the two stages
+call that reach outside the loop's arithmetic, which are overwritten
+with a few instructions of this script's (Image.stubs): the interval
+reading, the oscillator current, the uptime and the GPS time return
+what a row gives, from mailboxes in RAM; the clock check and the leap
+acknowledgment report nothing to do; the debug output and the status
+events do nothing.  The soft-float routines and those of Image.run run
+as the image has them.  A call into any other routine, a trap or an
+access outside ROM, RAM and that EEPROM fails the run.
+
+The 58503B's aging slope is formed by aging_fit_collect, which its
+loops' reading calls (interval_wait_reading, efc_history_update) and
+which so runs here before the stage each second, its event's arrival
+given by the row.  Before a scenario its pll_init runs, for the
+block's length and the first time constant, and, for the gain,
+efc_calibration_defaults for an oscillator type, or
+calibration_block_read on a unit's EEPROM (CALIBRATED_EEPROM).
 
 The globals' addresses are the exported C's (.set lines of
 decompiled/IMAGE/IMAGE.c), the routines' analysis/IMAGE/names.tsv's, and the
 structures' offsets rewritten/IMAGE/types/smartclock.h's as m68k gcc lays them out
 (M68K_CC, by default m68k-linux-gnu-gcc).  The gain is the constant
-pllp_task passes efc_gain_set, the time constant the ROM's default
-(Image.block).  Floats are written as their IEEE single bits, in hex.
+pllp_task passes efc_gain_set, or the 58503B's as above, and the time
+constant the ROM's default (Image.block) unless a scenario
+sets its own.  Floats are written as their IEEE single bits, in hex.
 """
 
 import argparse
@@ -38,7 +47,7 @@ import struct
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 import mc683xx
@@ -50,6 +59,10 @@ FIXTURES = ROOT / 'crates/smartclock/tests/fixtures/loop'
 ROM_SIZE = 0x80000
 RAM = 0x100000
 RAM_SIZE = 0x100000
+# The EEPROM, and the 58503B's whose calibration block is valid
+# (docs/firmware/loop.md, "G and the calibration block").
+EEPROM = 0x400000
+CALIBRATED_EEPROM = FIRMWARE / 'images/eeprom/58503b-L00000-eeprom.bin'
 # The stack a call starts on, the mailboxes the stubs read, and the
 # return address a call stops at: none of them the image's.
 STACK = 0x1FF000
@@ -60,7 +73,7 @@ SUPERVISOR = 0x2700
 CALL_LIMIT = 2_000_000
 
 # The mailboxes, longs from MAILBOX.
-READING, VALID, UPTIME, CURRENT = (MAILBOX + 4 * index for index in range(4))
+READING, VALID, UPTIME, CURRENT, FIT_ABSENT = (MAILBOX + 4 * index for index in range(5))
 
 # The stubs' code.  moveq #0,d0; rts and moveq #1,d0; rts.
 RETURN_0 = bytes.fromhex('70004e75')
@@ -101,9 +114,38 @@ STUBS = {
     'clock_check_against_gps': RETURN_1,
 }
 
+# The 58503B's besides: the fit's event, taken when FIT_ABSENT is 0, and
+# the routines that ask for the leap second's acknowledgment, log, and
+# run the prediction test.
+ONCE_PER_FIT_STUBS = {
+    'psos_get_v': load(FIT_ABSENT),
+    'gps_month_changed': RETURN_0,
+    'leap_ack_ask': RETURN_0,
+    'log_write': RETURN_0,
+    'ptest_update': RETURN_0,
+}
+
 # The routines that run as the image has them: the two stages, what
 # they call for the EFC's clamp, the gains' setter, and the arithmetic.
 RUN = ('startup_pll', 'pll_normal', 'efc_clamp', 'efc_gain_set')
+# The 58503B's besides: the EFC's setter, the current term, what forms the
+# aging slope, and what a scenario starts from.
+ONCE_PER_FIT_RUN = (
+    'efc_set',
+    'tc_coefficient_product',
+    'aging_fit_collect',
+    'pll_init',
+    'memset',
+    'calibration_block_read',
+    'record_checksum',
+    'record_float_or_default',
+    'record_word_or_default',
+    'oscillator_type_read',
+    'oscillator_type_most',
+    'efc_calibration_read',
+    'efc_calibration_defaults',
+    'efc_calibration_limits',
+)
 ARITHMETIC = re.compile(r'(float_\w+|double_\w+|unsigned_to_float|integer_to_float)$')
 
 # The offsets the trace needs, by structure and field.
@@ -137,13 +179,17 @@ FIELDS = {
     'nv_settings_fields': ('holdover_limit_threshold', 'holdover_limit_state'),
 }
 
+ONCE_PER_FIT_FIELDS = {
+    'pll_state': ('aging_term', 'loop_efc_step'),
+    'aging_curve_state': ('b', 'c'),
+}
+
 GLOBALS = (
     'pll',
     'loop_steering',
     'efc_gains',
     'nv_settings',
     'max_loop_time',
-    'ti_setpoint',
     'interval_mean',
     'scpi_value_DIAGnostic_ROSCillator_TCOefficient',
     'gps_reference_good',
@@ -152,9 +198,18 @@ GLOBALS = (
     'debug_enabled',
     'pll_debug_enabled',
 )
-# The 58503A 3704's alone (docs/firmware/loop.md, "The update in the
-# Z3805A 3543B").
-OPTIONAL_GLOBALS = ('gps_reference_questionable',)
+EVERY_UPDATE_GLOBALS = ('ti_setpoint',)
+ONCE_PER_FIT_GLOBALS = (
+    'gps_reference_questionable',
+    'aging_curve',
+    'initial_loop_time',
+    'oscillator_type',
+    'scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe',
+)
+
+# The startup constant's offset in the block of defaults of an image that
+# has one there (docs/firmware/loop.md, "In every image").
+INITIAL_LOOP_TIME_OFFSET = 0x14
 
 # The values of smartclock.h's enumerations the trace sets.
 PLL_AGING_COLLECTING = 3
@@ -179,12 +234,12 @@ def globals_of(image: str) -> dict[str, int]:
     return {name: int(address, 16) for name, address in re.findall(r'\.set (\w+), (0x[0-9a-f]+)"', text)}
 
 
-def layout(image: str) -> dict[str, tuple[int, int]]:
-    """Each FIELDS entry's offset and size, as m68k gcc lays out
+def layout(image: str, fields: Iterable[tuple[str, tuple[str, ...]]]) -> dict[str, tuple[int, int]]:
+    """Each of the fields' offset and size, as m68k gcc lays out
     smartclock.h."""
     lines = ['#include <stddef.h>', f'#include "{FIRMWARE / "rewritten" / image / "types/smartclock.h"}"']
     keys = []
-    for structure, members in FIELDS.items():
+    for structure, members in fields:
         for member in members:
             keys.append(f'{structure}.{member}')
             lines.append(f'const unsigned long offset_{len(keys)} = offsetof({structure}, {member});')
@@ -241,17 +296,20 @@ class Machine:
 
     def __post_init__(self) -> None:
         patched = bytearray(self.rom)
-        for name, code in STUBS.items():
+        for name, code in self.image.stubs.items():
             if name in self.routines:
                 at = self.routines[name]
                 patched[at : at + len(code)] = code
         self.machine = mc683xx.Machine()
         self.machine.map(0, ROM_SIZE, contents=patched)
         self.machine.map(RAM, RAM_SIZE)
+        if self.image.once_per_fit:
+            eeprom = CALIBRATED_EEPROM.read_bytes()
+            self.machine.map(EEPROM, len(eeprom), contents=eeprom)
         self.machine.set_stop_on_fault(True)
         self.machine.set_stop_on_exception(None)
         self.known = sorted(
-            (address, name) for name, address in self.routines.items() if name in RUN or ARITHMETIC.match(name) or name in STUBS
+            (address, name) for name, address in self.routines.items() if name in self.image.run or ARITHMETIC.match(name) or name in self.image.stubs
         )
 
     def field(self, structure: str, member: str) -> int:
@@ -261,6 +319,7 @@ class Machine:
             'loop_steering_state': 'loop_steering',
             'efc_gain_values': 'efc_gains',
             'nv_settings_fields': 'nv_settings',
+            'aging_curve_state': 'aging_curve',
         }[structure]
         return self.addresses[variable] + self.layout[f'{structure}.{member}'][0]
 
@@ -293,7 +352,7 @@ def check_callees(machine: Machine) -> None:
     lands on a routine that runs or is stood in for."""
     starts = sorted(machine.routines.values())
     allowed = {address for address, _ in machine.known}
-    for name in RUN:
+    for name in machine.image.run:
         start = machine.routines[name]
         end = next(address for address in starts if address > start)
         rom = machine.rom
@@ -331,6 +390,8 @@ class Second:
     fit_c: float = 0.0
     collecting: int = 1
     history_ready: int = 0
+    # Whether a fit arrives, for an image that takes its slope then.
+    fit_ready: int = 0
 
 
 class Random:
@@ -352,6 +413,14 @@ THRESHOLD = 1e-6
 FIRST_EFC = 520000.0
 FIRST_UPTIME = 50000
 FIRST_TIME_CONSTANT = 150.0
+FIT_C = 50.0
+# The seconds of a block, and an uptime from which startup_pll's first
+# fifteen means end before the 58503B's 7200 s.
+BLOCK = 10
+WAITING_FROM = 6800
+# A reading past startup_pll's 500 ns, and the blocks that hold it.
+LOST_READING = 7e-7
+LOST_BLOCKS = (230, 340, 730)
 
 
 def normal_seconds(random: Random) -> list[Second]:
@@ -377,18 +446,18 @@ def normal_seconds(random: Random) -> list[Second]:
                 1.0 + 0.2 * random.uniform(),
                 questionable=1 if 300 < second <= 310 or second in (315, 317) else 0,
                 fit_b=fit_b,
-                fit_c=50.0,
+                fit_c=FIT_C,
             )
         )
     return seconds
 
 
-def startup_seconds(random: Random, collecting: bool) -> list[Second]:
+def startup_seconds(random: Random, collecting: bool, first_uptime: int = FIRST_UPTIME) -> list[Second]:
     """startup_pll from its entry: a block past 150 ns early, then
     readings within 100 ns until the ramp ends, then pll_normal from its
     entry for 100 s.  Without the sampler collecting, the history's
     first three entries arrive at 400 s."""
-    seconds = [Second('startup_pll', 0, 0, 0.0, FIRST_UPTIME, 1.0)]
+    seconds = [Second('startup_pll', 0, 0, 0.0, first_uptime, 1.0)]
     for second in range(1, 2400):
         reading = 4e-7 if 20 < second <= 30 else 1e-7 * random.uniform() + 3e-8
         seconds.append(
@@ -397,7 +466,7 @@ def startup_seconds(random: Random, collecting: bool) -> list[Second]:
                 1,
                 0 if second % 41 == 0 else 1,
                 reading,
-                FIRST_UPTIME + second,
+                first_uptime + second,
                 1.0 + 0.2 * random.uniform(),
                 fit_b=3.0,
                 fit_c=50.0,
@@ -416,6 +485,13 @@ class Scenario:
     name: str
     seconds: list[Second]
     stop_when_done: bool = False
+    # The 58503B's settings: :DIAGnostic:ROSCillator:TYPE, and
+    # :LTIMe:INIT and :LTIMe:MAX, the ROM's defaults if not given.
+    oscillator_type: int = 0
+    # Whether the gain is CALIBRATED_EEPROM's, its type too.
+    calibrated: bool = False
+    initial_loop_time: float | None = None
+    max_loop_time: float | None = None
 
 
 def history_scenarios() -> list[Scenario]:
@@ -425,6 +501,70 @@ def history_scenarios() -> list[Scenario]:
         Scenario('normal', normal_seconds(Random(1))),
         Scenario('startup', startup_seconds(Random(2), True), stop_when_done=True),
         Scenario('startup_history', startup_seconds(Random(3), False)[:1200]),
+    ]
+
+
+def with_fits(seconds: list[Second], slopes: dict[int, float]) -> list[Second]:
+    """The seconds with a fit of each b arriving at its second."""
+    fit_b = 0.0
+    for index, second in enumerate(seconds):
+        second.fit_ready = int(index in slopes)
+        fit_b = slopes.get(index, fit_b)
+        second.fit_b = fit_b
+        second.fit_c = FIT_C
+    return seconds
+
+
+def without_readings(seconds: list[Second], start: int) -> None:
+    """The block after a second given no valid reading."""
+    for second in seconds[start + 1 : start + 1 + BLOCK]:
+        second.valid = 0
+
+
+def lost(seconds: list[Second], start: int) -> None:
+    """The block after a second past startup_pll's 500 ns bound and
+    within the hold threshold."""
+    for second in seconds[start + 1 : start + 1 + BLOCK]:
+        second.reading = LOST_READING
+
+
+def once_per_fit_scenarios() -> list[Scenario]:
+    """The 58503B's: normal running at each oscillator type's gain and
+    at a calibration block's, fits arriving; fits past the clamp either way, long enough for the eased
+    slope to pass it and come back; start-up from late uptime, a fit
+    arriving in the ramp; start-up from before the 7200 s it waits for,
+    with a block of no reading in each state and one past 500 ns while
+    settling at 150 s; and, at settings that
+    shorten the ramp, a block past 500 ns while lengthening, settling
+    and at the hand-over."""
+    arrivals = {1: 3.0, 251: 5000.0, 291: 3.0, 331: -5000.0, 361: 3.0}
+    aging = [Second('pll_normal', 0, 0, 0.0, FIRST_UPTIME, 1.0)]
+    random = Random(4)
+    for second in range(1, 1201):
+        reading = 1e-7 * random.uniform() + 3e-8
+        current = 1.0 + 0.2 * random.uniform()
+        aging.append(Second('pll_normal', 1, 1, reading, FIRST_UPTIME + second, current))
+    waiting = startup_seconds(Random(5), False, WAITING_FROM)[:700]
+    for start in (100, 300, 600):
+        without_readings(waiting, start)
+    lost(waiting, 50)
+    losing = startup_seconds(Random(6), True)
+    for start in LOST_BLOCKS:
+        lost(losing, start)
+    return [
+        Scenario('normal', with_fits(normal_seconds(Random(1)), arrivals)),
+        Scenario('normal_type_1', with_fits(normal_seconds(Random(1)), arrivals), oscillator_type=1),
+        Scenario('normal_calibrated', with_fits(normal_seconds(Random(1)), arrivals), calibrated=True),
+        Scenario('aging', with_fits(aging, {51: 300.0, 401: 8000.0, 701: -8000.0, 1101: 3.0})),
+        Scenario('startup', with_fits(startup_seconds(Random(2), True), {1: 3.0, 601: 300.0}), stop_when_done=True),
+        Scenario('startup_waiting', with_fits(waiting, {1: 3.0, 501: 300.0})),
+        Scenario(
+            'startup_lost',
+            with_fits(losing, {1: 300.0}),
+            stop_when_done=True,
+            initial_loop_time=200.0,
+            max_loop_time=260.0,
+        ),
     ]
 
 
@@ -439,11 +579,39 @@ class Image:
     block: int
     tau_offset: int
     scenarios: Callable[[], list[Scenario]]
+    # Whether it forms the aging slope once per fit and eases it in, the
+    # 58503B's loop, and not afresh each update.
+    once_per_fit: bool = False
+
+    @property
+    def stubs(self) -> dict[str, bytes]:
+        return STUBS | ONCE_PER_FIT_STUBS if self.once_per_fit else STUBS
+
+    @property
+    def run(self) -> tuple[str, ...]:
+        return RUN + ONCE_PER_FIT_RUN if self.once_per_fit else RUN
+
+    @property
+    def fields(self) -> list[tuple[str, tuple[str, ...]]]:
+        return [*FIELDS.items(), *(ONCE_PER_FIT_FIELDS.items() if self.once_per_fit else ())]
+
+    @property
+    def globals(self) -> tuple[str, ...]:
+        return GLOBALS + (ONCE_PER_FIT_GLOBALS if self.once_per_fit else EVERY_UPDATE_GLOBALS)
+
+    @property
+    def inputs(self) -> tuple[str, ...]:
+        return INPUTS + ONCE_PER_FIT_INPUTS if self.once_per_fit else INPUTS
+
+    @property
+    def outputs(self) -> tuple[tuple[str, str, str], ...]:
+        return OUTPUTS + ONCE_PER_FIT_OUTPUTS if self.once_per_fit else OUTPUTS
 
 
 IMAGES = (
     Image('z3805a-3543b', 0x3094C, 0x14, history_scenarios),
     Image('58503a-3704', 0x30840, 0x14, history_scenarios),
+    Image('58503b-1.01.04', 0x407B4, 0x18, once_per_fit_scenarios, once_per_fit=True),
 )
 
 # What each row records after its call: the stage's result, then each
@@ -463,6 +631,11 @@ OUTPUTS = (
     ('integral_gain', 'loop_steering_state', 'f'),
     ('filter_weight', 'loop_steering_state', 'f'),
 )
+# x, the slope the last fit gave, and v, that slope eased in.
+ONCE_PER_FIT_OUTPUTS = (
+    ('aging_term', 'pll_state', 'f'),
+    ('loop_efc_step', 'pll_state', 'f'),
+)
 
 INPUTS = (
     'stage',
@@ -478,6 +651,7 @@ INPUTS = (
     'collecting',
     'history_ready',
 )
+ONCE_PER_FIT_INPUTS = ('fit_ready',)
 FLOAT_INPUTS = ('reading', 'current', 'fit_b', 'fit_c')
 
 
@@ -487,38 +661,62 @@ def cell(value: float | int | str, fmt: str) -> str:
     return str(value)
 
 
-def fresh(machine: Machine) -> dict[str, str]:
+def default(machine: Machine, offset: int) -> float:
+    """A float of the ROM's block of defaults."""
+    return bits_float(int.from_bytes(machine.rom[machine.image.block + offset :][:4], 'big'))
+
+
+def set_gain(machine: Machine, scenario: Scenario) -> None:
+    """efc_gain_set's call, with what pllp_task gives it."""
+    if machine.image.once_per_fit:
+        if scenario.calibrated:
+            machine.call('calibration_block_read', b'')
+        else:
+            machine.write(machine.addresses['oscillator_type'], 'B', scenario.oscillator_type)
+            machine.call('efc_calibration_defaults', b'')
+        gain = machine.read(machine.addresses['scpi_value_DIAGnostic_ROSCillator_EFControl_ASLOPe'], 'I')
+    else:
+        gain = pushed_gain(machine.rom, machine.routines['pllp_task'], machine.routines['efc_gain_set'])
+    machine.call('efc_gain_set', struct.pack('>I', gain))
+
+
+def fresh(machine: Machine, scenario: Scenario) -> dict[str, str]:
     """RAM cleared and set for a scenario; the constants it set."""
     machine.machine.poke_bytes(RAM, bytes(RAM_SIZE))
-    gain = pushed_gain(machine.rom, machine.routines['pllp_task'], machine.routines['efc_gain_set'])
-    machine.call('efc_gain_set', struct.pack('>I', gain))
-    tau = struct.unpack('>f', machine.rom[machine.image.block + machine.image.tau_offset :][:4])[0]
+    set_gain(machine, scenario)
+    tau = scenario.max_loop_time or default(machine, machine.image.tau_offset)
     machine.write(machine.addresses['max_loop_time'], 'f', tau)
-    machine.write(machine.addresses['ti_setpoint'], 'f', SETPOINT)
+    settings = {'max_loop_time': tau}
+    if machine.image.once_per_fit:
+        initial = scenario.initial_loop_time or default(machine, INITIAL_LOOP_TIME_OFFSET)
+        machine.write(machine.addresses['initial_loop_time'], 'f', initial)
+        settings['initial_loop_time'] = initial
+        machine.call('pll_init', b'')
+    else:
+        machine.write(machine.addresses['ti_setpoint'], 'f', SETPOINT)
+        settings['ti_setpoint'] = SETPOINT
+        machine.write(machine.field('pll_state', 'loop_time_constant'), 'f', FIRST_TIME_CONSTANT)
     machine.write(machine.addresses['scpi_value_DIAGnostic_ROSCillator_TCOefficient'], 'f', TEMPERATURE_COEFFICIENT)
     machine.write(machine.field('nv_settings_fields', 'holdover_limit_threshold'), 'f', THRESHOLD)
     machine.write(machine.field('nv_settings_fields', 'holdover_limit_state'), 'B', HOLDOVER_LIMIT_ON)
     machine.write(machine.field('pll_state', 'efc'), 'f', FIRST_EFC)
-    machine.write(machine.field('pll_state', 'loop_time_constant'), 'f', FIRST_TIME_CONSTANT)
+    settings |= {
+        'tc_coefficient': TEMPERATURE_COEFFICIENT,
+        'threshold': THRESHOLD,
+        'first_efc': FIRST_EFC,
+        'first_time_constant': machine.read(machine.field('pll_state', 'loop_time_constant'), 'f'),
+    }
     gains = {
         name: f'{machine.read(machine.field("efc_gain_values", name), "I"):08x}'
         for name in ('gain', 'reciprocal_ti', 'reciprocal_tau', 'step_limit')
     }
-    return {
-        **gains,
-        'max_loop_time': f'{float_bits(tau):08x}',
-        'ti_setpoint': f'{float_bits(SETPOINT):08x}',
-        'tc_coefficient': f'{float_bits(TEMPERATURE_COEFFICIENT):08x}',
-        'threshold': f'{float_bits(THRESHOLD):08x}',
-        'first_efc': f'{float_bits(FIRST_EFC):08x}',
-        'first_time_constant': f'{float_bits(FIRST_TIME_CONSTANT):08x}',
-    }
+    return gains | {name: f'{float_bits(value):08x}' for name, value in settings.items()}
 
 
 def run(machine: Machine, scenario: Scenario) -> list[str]:
     """A scenario's rows: its constants as comments, then one row a call."""
     name = scenario.name
-    constants = fresh(machine)
+    constants = fresh(machine, scenario)
     lines = [f'# {name} {key} {value}' for key, value in constants.items()]
     handed_over = None
     for index, second in enumerate(scenario.seconds):
@@ -532,14 +730,22 @@ def run(machine: Machine, scenario: Scenario) -> list[str]:
         machine.write(UPTIME, 'I', second.uptime)
         machine.write(CURRENT, 'f', second.current)
         machine.write(machine.addresses['gps_reference_good'], 'B', second.reference_good)
+        # The Z3805A 3543B has none (docs/firmware/loop.md, "The update
+        # in the Z3805A 3543B").
         if 'gps_reference_questionable' in machine.addresses:
             machine.write(machine.addresses['gps_reference_questionable'], 'B', second.questionable)
-        machine.write(machine.field('pll_state', 'efc_history.fit_b'), 'f', second.fit_b)
-        machine.write(machine.field('pll_state', 'efc_history.fit_c'), 'f', second.fit_c)
+        if not machine.image.once_per_fit:
+            machine.write(machine.field('pll_state', 'efc_history.fit_b'), 'f', second.fit_b)
+            machine.write(machine.field('pll_state', 'efc_history.fit_c'), 'f', second.fit_c)
         machine.write(machine.field('pll_state', 'aging_state'), 'B', PLL_AGING_COLLECTING if second.collecting else 0)
         if second.history_ready:
             machine.write(machine.field('pll_state', 'efc_history.stop_ptr'), 'B', 3)
             machine.write(machine.field('pll_state', 'efc_history.start_ptr'), 'B', 0)
+        if machine.image.once_per_fit:
+            machine.write(machine.field('aging_curve_state', 'b'), 'f', second.fit_b)
+            machine.write(machine.field('aging_curve_state', 'c'), 'f', second.fit_c)
+            machine.write(FIT_ABSENT, 'I', 0 if second.fit_ready else 1)
+            machine.call('aging_fit_collect', b'')
         result = machine.call(second.stage, bytes([second.same_stage, 0])) & 0xFF
         # The causes the call added, then cleared, so that a row's
         # result and causes are its own call's.
@@ -547,9 +753,9 @@ def run(machine: Machine, scenario: Scenario) -> list[str]:
         size = machine.layout['pll_state.hold_causes'][1]
         causes = int.from_bytes(machine.machine.peek_bytes(causes_at, size), 'big')
         machine.machine.poke_bytes(causes_at, bytes(size))
-        row = [name] + [cell(getattr(second, key), 'f' if key in FLOAT_INPUTS else 'd') for key in INPUTS]
+        row = [name] + [cell(getattr(second, key), 'f' if key in FLOAT_INPUTS else 'd') for key in machine.image.inputs]
         row += [str(result), str(causes)]
-        for member, structure, fmt in OUTPUTS:
+        for member, structure, fmt in machine.image.outputs:
             row.append(cell(machine.read(machine.field(structure, member), fmt), fmt))
         lines.append('\t'.join(row))
         done = second.stage == 'startup_pll' and result == PLL_STAGE_RESULT_DONE
@@ -561,12 +767,12 @@ def run(machine: Machine, scenario: Scenario) -> list[str]:
 def trace(image: Image) -> str:
     rom = (FIRMWARE / 'images' / f'{image.name}.bin').read_bytes()
     addresses = globals_of(image.name)
-    missing = [name for name in GLOBALS if name not in addresses]
+    missing = [name for name in image.globals if name not in addresses]
     if missing:
         sys.exit(f'{image.name}: no address for {missing}')
-    machine = Machine(image, rom, names(image.name), addresses, layout(image.name))
+    machine = Machine(image, rom, names(image.name), addresses, layout(image.name, image.fields))
     check_callees(machine)
-    columns = ['scenario', *INPUTS, 'result', 'hold_causes', *(member for member, _, _ in OUTPUTS)]
+    columns = ['scenario', *image.inputs, 'result', 'hold_causes', *(member for member, _, _ in image.outputs)]
     lines = [
         f"# {image.name}: startup_pll and pll_normal run on mc683xx's CPU32 by tools/firmware/loop_trace.py;",
         '# do not edit.  Floats are IEEE single bits in hex.',

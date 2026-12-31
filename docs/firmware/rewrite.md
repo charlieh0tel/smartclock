@@ -2912,7 +2912,7 @@ job builds the emulator.
 coverage`, which need only Python: the board atlas, the block diagram
 and the coverage by model built from their data, and every file and
 section that data cites checked.
-`check-loop-trace` runs both images' own
+`check-loop-trace` runs three images' own
 `startup_pll` and `pll_normal` on synthetic readings, the
 routines that reach outside the loop's arithmetic stood in for
 (`tools/firmware/loop_trace.py`), and fails if the traces

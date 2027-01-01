@@ -100,6 +100,13 @@ an owner sees go wrong in each model is in
   report address is not a long of its own: it overlaps the mantissa,
   `A6+0x18` for a double (`0x5e990`), `A6+0x16` for a float
   (`0x5ea6c`).
+- **The 58503B 1.01.04's `measured_uncertainty_compute` (`0x45b26`)**
+  takes an entry's log term as ln y at the entry's end, where the fit's
+  (`efc_history_update`, `0x4616c`) is the mean of ln t over the entry,
+  so that a log curve's sum is off by about c/(2y) counts an entry, a few
+  hundredths of what the curve's log term drifts over the day.  The
+  Z3805A 1.01.03's (`0x413da`) does the same; the Z3815A 4010's and the
+  Z3817A 3752's do too, but their fit never has a log term.
 - **The installer's `:DIAGnostic:ERASe` (`installer::0x107e6e`) and
   its flash word programmer (`installer::0x107c18`)** count their
   tries and report failure, -200, when the count reaches five

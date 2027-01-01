@@ -360,6 +360,56 @@ does.  In the Z3801A no condition lights the lamp: only
 *Show:* a board file that gives the outer oven's ADC channel too high
 a voltage.  *Seen* in the Z3801A and both Z3805As; the Z3816A *read.*
 
+### 58503B 1.01.04, Z3805A 1.01.03, Z3815A 4010, and Z3817A 3752
+
+*The measured holdover uncertainty can be tens of milliseconds out,* and
+given as valid.  `:SYNC:HOLD:TUNC:MEAS?`, which no manual we have
+describes, gives the time error that a holdover begun a day ago would
+have made ([`loop.md`](loop.md), "In every image").  After a holdover it
+can give 0.03 s or so, 0.1 s in the Z3817A, for 45 minutes a day later,
+and the right figure after that.  If GPS is lost in the first 11 of those
+minutes, it gives it for the whole holdover.
+
+`measured_uncertainty_update` (58503B `0x45d56`, Z3805A `0x4160a`,
+Z3815A `0x4a17c`, Z3817A `0x46016`) keeps each aging fit at the newest
+entry of the EFC's history that the fit took.  An entry with the loop
+locked for less than 675 s of its 2700 is a light one, which most fits
+leave out (`aging_fit`, `0x4664c`, `0x41f00`, `0x4aa94`, `0x468f6`), so
+nothing is kept there and its place has what was there before: zeros, if
+it has not been used since the loop started.  32 entries later
+`measured_uncertainty_compute` (`0x45b26`, `0x413da`, `0x49f24`,
+`0x45dea`) tests only that the entry is there and a day old, sums from
+that fit, and takes the whole EFC for an error.
+
+- *What makes one:* GPS lost for more than about 34 minutes of an
+  entry's 45, but not all of it.  After a longer outage the first entry is
+  a light one a quarter of the time.  The 32 entries after it must then
+  follow with none missing.
+- *58503B and Z3805A:* any such entry among the first 64, two days, once
+  six are not light, or four of the first ten; those of the first 3 h
+  45 min of uptime all count as light.  Later the place has the fit of
+  two days before, and the figure is wrong by less.
+- *Z3817A:* only the 30th to 32nd entry, if it locks soon after power-on.
+  *Z3815A:* then none.  In both, the 18th to 32nd if the loop starts
+  after half a day of uptime, as a self-test restarts it.  Later the place
+  has the fit of a day before.
+- *What uses it:* not the loop, the TFOM, the FFOM, or any status bit or
+  alarm.  A time uncertainty test of it (`:DIAG:ROSC:PTESt:TYPE MEAS`)
+  counts it as a miss, and can fail for it.  The Z3815A also shows it as
+  the status screen's "Predict" (`status_snapshot`, `0x55d1e`), and, as
+  one of two cards, may take itself out of service for it, "switchover ACT unstable"
+  (`switchover_check`, `0x3449a`).
+
+*Show:* in the 58503B, `--skip-warm-up --ocxo-aging 1e-10` and the
+antenna off from 30170 s to 32820 s: the query gives -0.037 s from
+119090 s to 121780 s, and under a microsecond just before and after.
+Take the antenna off again at 119180 s, and it gives the same two and a
+half hours into the holdover.  *Seen* in the 58503B, on the 58503A's FPGA
+model (`--fpga-design 58503a-z3801a`), which is faster, and the Z3805A;
+in the Z3817A, its 30th entry made a light one with `:SYNC:HOLD:INIT` and
+`:SYNC:HOLD:REC:INIT`.  In the Z3815A its routines, *called alone*; what
+uses it, *read.*
+
 ### Z3805A 1.01.03 and Z3817A 3752
 
 *A DUART whose counter or loopback fails passes the self-test.*

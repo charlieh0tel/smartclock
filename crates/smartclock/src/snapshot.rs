@@ -423,14 +423,18 @@ impl Snapshot {
     /// [`Snapshot::receiver`]'s model names its bits; read as an
     /// unknown model's until a receiver has been polled.
     pub fn hardware_faults(&self) -> Vec<HardwareFault> {
-        let model = self
-            .receiver
+        self.hardware
+            .map(|h| h.faults(&self.model()).collect())
+            .unwrap_or_default()
+    }
+
+    /// [`Snapshot::receiver`]'s model; empty until a receiver has been
+    /// polled.
+    pub(crate) fn model(&self) -> String {
+        self.receiver
             .as_deref()
             .and_then(|receiver| parse::identity(receiver).ok())
             .map(|identity| identity.model)
-            .unwrap_or_default();
-        self.hardware
-            .map(|h| h.faults(&model).collect())
             .unwrap_or_default()
     }
 

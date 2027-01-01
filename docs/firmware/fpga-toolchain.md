@@ -313,9 +313,10 @@ sync steps, P19, P38 and P40.
 lines, each run with `+probe`), with the nets `tools/fpga/probe.v`
 measures, and diffs each run's output against
 `tools/fpga/ref/<image>.<run>.readings`; `check-readings-of-<image>`
-runs one image's, as firmware CI does, a job an image, on a push to
-`main` where anything the runs read changed (`rewrite.md`, "The checks
-in CI").  It checks the docs' figures alone; `check-differential`
+runs one image's.  Firmware CI runs them as `check-readings-job-<job>`,
+a job an image and one for each of the Makefile's `LONE_READINGS`, which
+take hours by themselves, on a push to `main` where anything the runs
+read changed (`rewrite.md`, "The checks in CI").  It checks the docs' figures alone; `check-differential`
 regenerates the emulator's differential fixtures, one an image
 (`tools/fpga/differential.py`), and diffs each with the committed one.
 Neither is part of `check`, and both want `-j`: they are run by hand

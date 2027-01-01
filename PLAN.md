@@ -1954,10 +1954,10 @@ measuring the internal nets the docs quote, model hazards under 5 ns
 removed.  The long runs take minutes a simulated second, so `check-readings` is outside
 `check`, and out of pull requests' CI, which never waits on it.  It
 runs on `main` when the FPGA tools change: firmware CI runs it in jobs
-of its own, one an image (`check-readings-of-<image>`), on a push to
-`main` where anything under `tools/fpga/` or a bitstream changed since
-the commit before it (`tools/ci/readings-needed`), and when run by
-hand.  Was run by hand alone, so that the figures the traces quote
+of its own (`check-readings-job-<job>`), one an image and one for each
+run that takes hours by itself, on a push to `main` where anything
+under `tools/fpga/` or a bitstream changed since the commit before it
+(`tools/ci/readings-needed`), and when run by hand.  Was run by hand alone, so that the figures the traces quote
 drifted unseen between runs.  Cost: the runs' hours on such a push,
 and a pull request that breaks them is caught only on `main`.  It checks the docs'
 figures alone: the emulator's differential fixture, which the

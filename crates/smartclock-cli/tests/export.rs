@@ -1,5 +1,6 @@
 //! `export` writes a span of a log as JSON Lines: a header, then each
-//! tier's and each sensor's readings once, in time order.
+//! tier's and each sensor's readings once, in time order; and
+//! `simulate-loop` replays one as it does a TSV of the same rows.
 
 #![cfg(unix)]
 
@@ -72,6 +73,18 @@ fn readings() -> String {
     )
 }
 
+/// Write a log of `tables` holding `rows`, and give its path.
+fn database(dir: &RunDir, file: &str, tables: &str, rows: &[&str]) -> String {
+    let path = dir.0.join(file);
+    let conn = writer::open(&path).expect("a log");
+    conn.execute_batch(schema::META).expect("meta");
+    conn.execute_batch(tables).expect("the tables");
+    for rows in rows {
+        conn.execute_batch(rows).expect("rows");
+    }
+    path.to_str().expect("a UTF-8 path").to_owned()
+}
+
 /// The two logs in a directory of the test's own.
 struct Logs {
     _dir: RunDir,
@@ -82,16 +95,6 @@ struct Logs {
 impl Logs {
     fn new(name: &str, receivers: &[&str]) -> Self {
         let dir = RunDir::new(name);
-        let write = |file: &str, tables: &str, rows: &[&str]| {
-            let path = dir.0.join(file);
-            let conn = writer::open(&path).expect("a log");
-            conn.execute_batch(schema::META).expect("meta");
-            conn.execute_batch(tables).expect("the tables");
-            for rows in rows {
-                conn.execute_batch(rows).expect("rows");
-            }
-            path.to_str().expect("a UTF-8 path").to_owned()
-        };
         // A log of one receiver still holds the other's row here.
         let snapshots = snapshots();
         let rows: Vec<&str> = ["PRAGMA foreign_keys = OFF;"]
@@ -100,8 +103,8 @@ impl Logs {
             .chain([snapshots.as_str()])
             .collect();
         Self {
-            log: write("log.sqlite", schema::TABLES, &rows),
-            sensors: write("sensors.sqlite", sensors::TABLES, &[&readings()]),
+            log: database(&dir, "log.sqlite", schema::TABLES, &rows),
+            sensors: database(&dir, "sensors.sqlite", sensors::TABLES, &[&readings()]),
             _dir: dir,
         }
     }
@@ -226,4 +229,134 @@ fn a_closed_pipe_ends_it_quietly() {
     stderr.read_to_string(&mut said).expect("read it");
     assert!(child.wait().expect("its status").success(), "{said}");
     assert_eq!(said, "");
+}
+
+/// An hour of a locked receiver's snapshots as SQL values and as TSV:
+/// the time interval and EFC wandering, a medium reading half a second
+/// before every update of a replay from a whole ten seconds, and a slow
+/// one a minute, c changing halfway.
+fn locked_hour() -> (String, String) {
+    let mut sql = Vec::new();
+    let mut tsv = "at\ttime_interval_s\tefc_percent\toven_current\toven_tempco\tffom\n".to_owned();
+    let (mut medium, mut slow) = (None, None);
+    for second in 0..3600_i32 {
+        let fast_at = (START + i64::from(second)) * 1_000_000_000 + 100_000_000;
+        let phase = f64::from(second / 10) / 30.0;
+        let interval = 2e-8 * phase.sin();
+        let efc = 33.0 + 0.01 * phase.cos();
+        let mut row = |at: i64, medium: Option<(i64, f64)>, slow: Option<(i64, f64)>| {
+            let or = |value: Option<String>, none: &str| value.unwrap_or_else(|| none.to_owned());
+            let (medium_at, current) = medium.unzip();
+            let (slow_at, c) = slow.unzip();
+            let current = current.map(|value| format!("{value:?}"));
+            let c = c.map(|value| format!("{value:?}"));
+            sql.push(format!(
+                "({at}, 'live', {fast_at}, {}, {}, 1, {interval:?}, {efc:?}, 0, {}, {})",
+                or(medium_at.map(|at| at.to_string()), "NULL"),
+                or(slow_at.map(|at| at.to_string()), "NULL"),
+                or(current.clone(), "NULL"),
+                or(c.clone(), "NULL"),
+            ));
+            tsv.push_str(&format!(
+                "{at}\t{interval:?}\t{efc:?}\t{}\t{}\t0\n",
+                or(current, ""),
+                or(c, "")
+            ));
+        };
+        row(fast_at, medium, slow);
+        if second % 10 == 9 {
+            let at = fast_at + 400_000_000;
+            medium = Some((at, 100.0 + (phase * 3.0).sin()));
+            row(at, medium, slow);
+        }
+        if second % 60 == 5 {
+            let at = fast_at + 600_000_000;
+            slow = Some((at, if second < 2400 { -35.5 } else { -20.0 }));
+            row(at, medium, slow);
+        }
+    }
+    let sql = format!(
+        "INSERT INTO snapshot (at, freshness, fast_at, medium_at, slow_at, receiver_id,
+                               time_interval_s, efc_percent, ffom, oven_current, oven_tempco)
+         VALUES {};",
+        sql.join(",")
+    );
+    (sql, tsv)
+}
+
+#[test]
+fn a_replay_of_an_export_is_the_tsv_s() {
+    let dir = RunDir::new("export-replay");
+    let (sql, tsv) = locked_hour();
+    let log = database(&dir, "log.sqlite", schema::TABLES, &[ONE, &sql]);
+    let export = cli(&[
+        "export",
+        "--log",
+        &log,
+        "--from",
+        FROM,
+        "--to",
+        "2026-06-01T01:00:00Z",
+    ]);
+    assert!(export.status.success(), "{export:?}");
+    let written = |name: &str, contents: &[u8]| {
+        let path = dir.0.join(name);
+        std::fs::write(&path, contents).expect("write it");
+        path.to_str().expect("a UTF-8 path").to_owned()
+    };
+    let (jsonl, tsv) = (
+        written("log.jsonl", &export.stdout),
+        written("log.tsv", tsv.as_bytes()),
+    );
+    let cells = |log: &str, more: &[&str]| -> Vec<Vec<f64>> {
+        let args = [
+            "simulate-loop",
+            "--image",
+            "58503a-3704",
+            "--log",
+            log,
+            "--from",
+            "2026-06-01T00:30:00Z",
+            "--seconds",
+            "1200",
+        ];
+        let output = lines(&cli(&[&args[..], more].concat()));
+        output[1..]
+            .iter()
+            .map(|line| {
+                line.split('\t')
+                    .map(|cell| cell.parse().expect("a number"))
+                    .collect()
+            })
+            .collect()
+    };
+    for more in [
+        &[][..],
+        &["--replay"],
+        &["--replay", "--tc-coefficient", "-50"],
+        &["--replay", "--estimate-aging", "--aging-window", "600"],
+    ] {
+        let (ours, theirs) = (cells(&jsonl, more), cells(&tsv, more));
+        assert_eq!(ours.len(), 120, "{more:?}");
+        assert_eq!(theirs.len(), 120, "{more:?}");
+        for (a, b) in ours.iter().zip(&theirs) {
+            assert_eq!(a.len(), b.len(), "{more:?}");
+            // One in the last place printed.
+            let agree = a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1.1e-3);
+            assert!(agree, "{more:?}: {a:?} {b:?}");
+        }
+    }
+    let other = written("other.jsonl", b"{\"type\":\"receiver\",\"version\":2}\n");
+    let refused = refusal(&cli(&[
+        "simulate-loop",
+        "--image",
+        "58503a-3704",
+        "--seconds",
+        "10",
+        "--log",
+        &other,
+        "--from",
+        FROM,
+    ]));
+    assert!(refused.contains("format version 1"), "{refused}");
 }

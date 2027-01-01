@@ -36,6 +36,10 @@ use smartclock::discipline::average_current;
 use smartclock::discipline::counts;
 use smartclock::discipline::counts_per_percent;
 use smartclock::discipline::percent;
+use smartclock::snapshot::Tier;
+
+use crate::export::FORMAT_VERSION;
+use crate::export::RECEIVER;
 
 /// The loop's constants by image, which `make check-loop-constants`
 /// holds to the images.
@@ -154,9 +158,10 @@ pub(crate) struct SimulateLoopArgs {
     /// `AT:RATE`, RATE a day from AT seconds on.  May be repeated.
     #[arg(long, value_parser = timed, allow_negative_numbers = true)]
     drift: Vec<(u32, f64)>,
-    /// A snapshot log as TSV with columns `at` (nanoseconds since the
-    /// Unix epoch), `time_interval_s` and `efc_percent`, whose latest
-    /// row at each update is printed beside it.  Needs `--from`.
+    /// A snapshot log, as `export` writes one or as TSV with columns
+    /// `at` (nanoseconds since the Unix epoch), `time_interval_s` and
+    /// `efc_percent`, whose latest reading at each update is printed
+    /// beside it.  Needs `--from`.
     #[arg(long, requires = "from")]
     log: Option<PathBuf>,
     /// The log's time at the simulation's second 0, RFC 3339.
@@ -286,12 +291,15 @@ fn disturbances(args: &SimulateLoopArgs) -> Vec<Disturbance> {
     phase.chain(frequency).chain(drift).collect()
 }
 
-/// A logged row: when, and what it held of the columns the simulator
-/// reads.
+/// A logged row, a TSV's or an export's record: when, and what it held
+/// of the columns the simulator reads.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Logged {
     /// Seconds since the Unix epoch.
     at: f64,
+    /// Whether it holds the fast tier's readings: a TSV's row does, and
+    /// of an export's records only the fast tier's.
+    fast: bool,
     /// `time_interval_s`, seconds.
     interval: Option<f64>,
     /// `efc_percent`, percent.
@@ -304,12 +312,71 @@ struct Logged {
     ffom: Option<f64>,
 }
 
-/// The rows of a snapshot TSV, in its order.  `at`, `time_interval_s`
-/// and `efc_percent` are required; `oven_current`, `oven_tempco` and
-/// `ffom` are read where the log has them.
+/// Nanoseconds since the Unix epoch in seconds.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "microseconds are plenty beside a 10 s update"
+)]
+fn epoch_seconds(nanoseconds: i64) -> f64 {
+    nanoseconds as f64 / NANOSECONDS
+}
+
+/// The rows of a snapshot log, in its order: an export's, whose lines
+/// are JSON objects, or a TSV's.
 fn read_log(path: &Path) -> Result<Vec<Logged>> {
-    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    let mut lines = text.lines();
+    let log = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    if log.starts_with('{') {
+        read_export(path, &log)
+    } else {
+        read_tsv(path, &log)
+    }
+}
+
+/// The tiers' records of an export, `log` read from `path`.
+fn read_export(path: &Path, log: &str) -> Result<Vec<Logged>> {
+    let mut rows = Vec::new();
+    for (index, line) in log.lines().enumerate() {
+        let place = || format!("{} line {}", path.display(), index + 1);
+        let record: Value = serde_json::from_str(line).with_context(place)?;
+        let kind = text(&record["type"]);
+        if index == 0 && (kind != RECEIVER || record["version"] != FORMAT_VERSION) {
+            bail!(
+                "{} is not an export of format version {FORMAT_VERSION}",
+                path.display()
+            );
+        }
+        let Some(tier) = Tier::ALL.into_iter().find(|tier| tier.name() == kind) else {
+            continue;
+        };
+        let number = |name: &str| match &record[name] {
+            Value::Null => Ok(None),
+            value => value
+                .as_f64()
+                .map(Some)
+                .with_context(|| format!("{}: {name} {value}", place())),
+        };
+        rows.push(Logged {
+            at: epoch_seconds(
+                record["at"]
+                    .as_i64()
+                    .with_context(|| format!("{}: at", place()))?,
+            ),
+            fast: tier == Tier::Fast,
+            interval: number("time_interval_s")?,
+            efc: number("efc_percent")?,
+            current: number("oven_current")?,
+            coefficient: number("oven_tempco")?,
+            ffom: number("ffom")?,
+        });
+    }
+    Ok(rows)
+}
+
+/// The rows of a snapshot TSV, `log` read from `path`.  `at`,
+/// `time_interval_s` and `efc_percent` are required; `oven_current`,
+/// `oven_tempco` and `ffom` are read where the log has them.
+fn read_tsv(path: &Path, log: &str) -> Result<Vec<Logged>> {
+    let mut lines = log.lines();
     let header: Vec<&str> = lines.next().unwrap_or_default().split('\t').collect();
     let optional = |name: &str| header.iter().position(|cell| *cell == name);
     let column = |name: &str| {
@@ -344,13 +411,9 @@ fn read_log(path: &Path) -> Result<Vec<Logged>> {
                 .unwrap_or_default()
                 .parse()
                 .with_context(|| format!("{} line {}: at", path.display(), index + 2))?;
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "microseconds are plenty beside a 10 s update"
-            )]
-            let at = nanoseconds as f64 / NANOSECONDS;
             Ok(Logged {
-                at,
+                at: epoch_seconds(nanoseconds),
+                fast: true,
                 interval: number(Some(interval))?,
                 efc: number(Some(efc))?,
                 current: number(current)?,
@@ -361,12 +424,14 @@ fn read_log(path: &Path) -> Result<Vec<Logged>> {
         .collect()
 }
 
-/// The latest row at or before `at` and within [`LOG_GAP`] of it.
+/// The latest row of the fast tier's readings at or before `at` and
+/// within [`LOG_GAP`] of it.
 fn latest(rows: &[Logged], at: f64) -> Option<Logged> {
-    let after = rows.partition_point(|row| row.at <= at);
-    after
-        .checked_sub(1)
-        .map(|index| rows[index])
+    rows[..rows.partition_point(|row| row.at <= at)]
+        .iter()
+        .rev()
+        .find(|row| row.fast)
+        .copied()
         .filter(|row| at - row.at <= LOG_GAP)
 }
 
@@ -557,7 +622,10 @@ fn estimate_slopes(
     let lead = warm_up + half + 1;
     let block = f64::from(BLOCK_SECONDS);
     let start = from - f64::from(lead) * block;
-    let first_row = rows.first().map_or(f64::INFINITY, |row| row.at);
+    let first_row = rows
+        .iter()
+        .find(|row| row.fast)
+        .map_or(f64::INFINITY, |row| row.at);
     let mut stretch: u32 = 0;
     let rebuilt: Vec<Option<Rebuilt>> = walk(
         rows,
@@ -1075,6 +1143,7 @@ mod tests {
             }
             rows.push(Logged {
                 at: f64::from(second),
+                fast: true,
                 interval: Some(state.0),
                 efc: Some(percent(state.1)),
                 current: Some(current(second)),
@@ -1702,6 +1771,7 @@ mod tests {
     fn the_latest_row_stands_beside_an_update_until_a_gap() {
         let row = |at| Logged {
             at,
+            fast: true,
             interval: Some(at),
             efc: None,
             current: None,
@@ -1712,6 +1782,12 @@ mod tests {
         assert_eq!(latest(&rows, 9.0), Some(row(0.0)));
         assert_eq!(latest(&rows, 10.0), Some(row(10.0)));
         assert_eq!(latest(&rows, 100.0), None);
+        let slower = Logged {
+            fast: false,
+            interval: None,
+            ..row(12.0)
+        };
+        assert_eq!(latest(&[row(10.0), slower], 13.0), Some(row(10.0)));
         assert_eq!(latest(&rows, -1.0), None);
     }
 }

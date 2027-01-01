@@ -9,6 +9,7 @@
 //! conversion the migration makes.
 
 use std::fmt;
+use std::num::TryFromIntError;
 
 use jiff::Timestamp;
 use rusqlite::types::FromSql;
@@ -32,6 +33,13 @@ const NANOSECONDS: i64 = 1_000_000_000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Stored(pub Timestamp);
 
+impl Stored {
+    /// The integer a column holds; an error past the year 2262.
+    pub fn nanoseconds(self) -> Result<i64, TryFromIntError> {
+        i64::try_from(self.0.as_nanosecond())
+    }
+}
+
 impl fmt::Display for Stored {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:.9}", self.0)
@@ -40,7 +48,8 @@ impl fmt::Display for Stored {
 
 impl ToSql for Stored {
     fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        let nanoseconds = i64::try_from(self.0.as_nanosecond())
+        let nanoseconds = self
+            .nanoseconds()
             .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
         Ok(ToSqlOutput::from(nanoseconds))
     }

@@ -515,6 +515,17 @@ ends, a fingerprint of the rules and cadence, a schema bump and a
 non-blocking backfill.  ADEV and correlation would read raw rows
 regardless.
 
+`smartclock-cli export` writes a span of the log as JSON Lines
+(`docs/running.md`, "Exporting a span of the log"), for programs that
+should not know the schema.  Not TSV: the tiers and the sensors are
+read at different rates, so one table would restate or blank most
+cells, and a restated cell reads as a measurement; a record a reading
+carries each at its own time, in one file that streams.  Not a cut-down
+SQLite copy: its reader would have to tell measurements from repeats
+itself, by rules that live in `smartclock-log`.  It reads in pages, so a
+slow consumer does not hold an open read, which would keep the daemon's
+WAL from being checkpointed.
+
 Every schema change is migrated by the daemon on open (`migrate()`) and
 tested: released logs live on hosts other than the bench.
 

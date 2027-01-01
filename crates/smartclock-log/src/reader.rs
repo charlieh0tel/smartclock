@@ -16,6 +16,8 @@
 //! than as an error, so a viewer upgraded before the daemon restarts,
 //! or pointed at an archived log, shows what is there.
 
+pub mod measurements;
+
 use std::path::Path;
 
 use jiff::Timestamp;

@@ -596,6 +596,53 @@ fix a mistake with `sqlite3` on the log.  A daemon busy reading the
 receiver's log answers "queued": the note is written shortly, so do
 not send it again.
 
+## Exporting a span of the log
+
+`smartclock-cli export` writes a span of a receiver's log to stdout as
+JSON Lines, for a program that replays or analyzes it:
+
+    smartclock-cli export --log /var/lib/smartclockd/<model>-<serial>.sqlite \
+        --from 2026-06-01T00:00:00Z --to 2026-06-03T00:00:00Z \
+        --sensors /var/lib/smartclock-sensord/sensors.sqlite --sensor room \
+        > span.jsonl
+
+It opens the SQLite files read-only and asks no daemon or receiver
+anything, so the daemons can go on writing.  The span includes
+`--from` and not `--to`, so adjoining spans share no reading.  A log of
+several receivers needs `--serial`.  Without `--sensors` no sensor is
+written; `--sensor`, which may be repeated, keeps the sensors it names,
+every quantity of each, and without it all are written.
+
+Each line is one JSON object with a `type`, and after the first the
+lines are in order of `at`, the time of the reading in integer
+nanoseconds since the Unix epoch, as the log stores it.
+
+| `type` | What it holds |
+| ------ | ------------- |
+| `receiver` | the first line, always there: `version`, the format's, 1; the receiver's `serial`, `model`, and `firmware`, as last seen; the span asked for, `from` and `to`, times as `at`; and `units`, the unit of `at` and of every field below, null for a word, a code, or a flag, or where the receiver documents none |
+| `fast` | `time_interval_s`, `efc_percent`, `mode`, `ffom`, `tfom` |
+| `medium` | `efc_dac`, `temperature_c`, `oven_current`, `holdover_active` (0 or 1) |
+| `slow` | `oven_tempco` |
+| `sensor` | `name`, `quantity`, `unit`, `value` |
+
+`fast`, `medium`, and `slow` are the daemon's polling tiers, and their
+fields the log's `snapshot` columns.  The log restates every tier's
+last values in every row; the export writes each reading once, in its
+own tier's record, at that tier's `fast_at`, `medium_at`, or `slow_at`.
+The medium and slow tiers read in steps with fast readings between
+them, and that time is the last step's, so a field of theirs may have
+been read up to a few seconds before.
+
+- A value the log does not have, one the receiver refused or has no
+  command for, is left out of its record.
+- Nothing is averaged or interpolated, and a gap is not marked: it
+  shows in `at`.
+- A row from before the log recorded the tiers' times is written as
+  `fast` if the log calls it live.  When its slower columns were read
+  is not known, so they are not written.
+- A reader should skip a `type` it does not know; `version` changes
+  when what is here does.
+
 ## Clearing the error queue
 
     smartclock-cli --serial 0000A00000 clear-error

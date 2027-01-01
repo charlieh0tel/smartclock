@@ -21,6 +21,7 @@ hand.
 | `smartclock-cli clear-error` | reads a receiver's error queue empty and prints what it held; through a daemon, which records it ([`running.md`](running.md#clearing-the-error-queue)) |
 | `smartclock-cli clear-alarm` | prints what latched a receiver's alarm and clears it; through a daemon, which records it ([`running.md`](running.md#clearing-the-alarm)) |
 | `smartclock-cli note`, `fact` | writes a note or a fact to the log of a daemon's receiver ([`running.md`](running.md#notes-and-facts)) |
+| `smartclock-cli export` | writes a span of a receiver's log, and of the host's sensor log, as JSON Lines, from the SQLite files alone ([`running.md`](running.md#exporting-a-span-of-the-log)) |
 | `smartclock-cli sensors` | lists the host's sensors and their latest readings ([`sensors.md`](sensors.md)) |
 | `smartclock-cli daemons` | lists the host's receiver daemons, each with the socket to give `--daemon`, the receiver it is attached to and the port it holds ([`running.md`](running.md#finding-a-daemon)) |
 | `smartclock-cli devices` | lists the host's serial ports, each with the daemon holding it and its receiver, and with `--probe` asks the free ones `*IDN?` ([`running.md`](running.md#listing-the-ports)) |

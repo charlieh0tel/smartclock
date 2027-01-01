@@ -14,6 +14,7 @@
 //! forgets a reader fails here rather than on a bench.
 
 pub mod error;
+mod pages;
 pub mod reader;
 pub mod schema;
 pub mod sensors;

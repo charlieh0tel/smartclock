@@ -357,6 +357,26 @@ pub const PLOTTABLE: [(&str, Tier, CommandId); 11] = [
     ),
 ];
 
+/// The columns an export writes, each with the tier that reads it and
+/// its unit; none for a word, a code or a flag, or where the receiver
+/// documents none.
+pub const EXPORTED: [(&str, Tier, Option<&str>); 10] = [
+    ("time_interval_s", Tier::Fast, Some("s")),
+    ("efc_percent", Tier::Fast, Some("%")),
+    ("mode", Tier::Fast, None),
+    ("ffom", Tier::Fast, None),
+    ("tfom", Tier::Fast, None),
+    ("efc_dac", Tier::Medium, Some("count")),
+    ("temperature_c", Tier::Medium, Some("C")),
+    ("oven_current", Tier::Medium, None),
+    ("holdover_active", Tier::Medium, None),
+    (
+        "oven_tempco",
+        Tier::Slow,
+        Some("count per unit of oven_current"),
+    ),
+];
+
 /// The columns a unit of `model` measures: those it is asked the
 /// command for ([`spec_for`]).  A column it cannot read is only ever
 /// empty, so a view leaves it out rather than draw a chart of nothing.
@@ -371,6 +391,7 @@ pub fn measured(model: &str) -> Vec<&'static str> {
 
 #[cfg(test)]
 mod tests {
+    use super::EXPORTED;
     use super::META;
     use super::PLOTTABLE;
     use super::TABLES;
@@ -407,6 +428,15 @@ mod tests {
                 has_column(&conn, "snapshot", column).expect("table info"),
                 "{column} is plottable but not a column"
             );
+        }
+    }
+
+    #[test]
+    fn an_exported_column_has_the_tier_it_is_plotted_by() {
+        for (column, tier, _) in EXPORTED {
+            if let Some((_, plotted, _)) = PLOTTABLE.iter().find(|(name, _, _)| *name == column) {
+                assert_eq!(tier, *plotted, "{column}");
+            }
         }
     }
 }

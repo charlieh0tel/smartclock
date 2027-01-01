@@ -28,7 +28,7 @@ motorola-oncore = "0.2.2"
 ublox-ubx = "0.2.2"
 
 [workspace.package]
-version = "1.11.6"
+version = "1.11.7"
 edition = "2024"
 rust-version = "1.99.1"
 authors = ["Christopher Hoover <ch@murgatroid.com>"]

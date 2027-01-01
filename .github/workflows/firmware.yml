@@ -73,7 +73,7 @@ jobs:
       images: ${{ steps.images.outputs.images }}
       run: ${{ steps.report-decompiled.outputs.run }}
       emulator: ${{ steps.emulator.outputs.run }}
-      reading-images: ${{ steps.reading-images.outputs.images }}
+      reading-jobs: ${{ steps.reading-jobs.outputs.jobs }}
       readings: ${{ steps.readings.outputs.run }}
       prototype-58501a: ${{ steps.prototype-58501a.outputs.run }}
       prototype-z3809a: ${{ steps.prototype-z3809a.outputs.run }}
@@ -106,13 +106,13 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ];
           then tools/ci/emulator-needed "$PULL_BASE";
           else echo run=true >> "$GITHUB_OUTPUT"; fi
-      # The FPGA images with long runs, the readings matrix, and whether
+      # The FPGA images' long runs by job, the readings matrix, and whether
       # the runs need to: never on a pull request, which never waits on
       # them; on a push to main where anything they read changed since
       # the commit before it (tools/ci/readings-needed); when run by
       # hand, always.
-      - id: reading-images
-        run: echo "images=$(make -s -f tools/fpga/Makefile reading-images)" >> "$GITHUB_OUTPUT"
+      - id: reading-jobs
+        run: echo "jobs=$(make -s -f tools/fpga/Makefile reading-jobs)" >> "$GITHUB_OUTPUT"
       - id: readings
         env:
           BEFORE: ${{ github.event.before }}
@@ -393,11 +393,12 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: make report-decompiled IMAGE="$IMAGE"
 
-  # Each FPGA image's long runs, check-readings-of-IMAGE: its netlist
+  # Each FPGA image's long runs, check-readings-job-JOB: its netlist
   # simulated for each run's seconds, the readings the documents quote
   # diffed against tools/fpga/ref (docs/firmware/fpga-toolchain.md,
-  # "The long runs").  A job an image, beside the rest, since a run takes
-  # minutes a simulated second; the decoder is built by cargo at its
+  # "The long runs").  A job an image, and one for each run that takes
+  # hours by itself, beside the rest, since a run takes minutes a
+  # simulated second; the decoder is built by cargo at its
   # pinned commit, and the runs need Icarus Verilog.  Skipped on a pull
   # request, and on a push to main where plan found nothing they read
   # changed.
@@ -411,14 +412,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ${{ fromJSON(needs.plan.outputs.reading-images) }}
+        job: ${{ fromJSON(needs.plan.outputs.reading-jobs) }}
     steps:
       - *checkout
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog
       - run: iverilog -V | head -n 1 && cargo --version && nproc
       - env:
-          IMAGE: ${{ matrix.image }}
-        run: make -j"$(nproc)" -f tools/fpga/Makefile check-readings-of-"$IMAGE"
+          READING_JOB: ${{ matrix.job }}
+        run: make -j"$(nproc)" -f tools/fpga/Makefile check-readings-job-"$READING_JOB"
 
   # The 58501A prototype's own checks (make check-58501a-prototype): its
   # tables and lists, its export's assembly, and each routine of its

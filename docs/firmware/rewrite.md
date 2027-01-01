@@ -2976,8 +2976,9 @@ for an image the table marks, and `make image-checks` rewrites it
 | `check-libc` | C library routines against C | -- | -- | -- | -- | yes | -- | -- | -- |
 <!-- end image_checks.py -->
 
-A job for each FPGA image, `readings`, runs its long runs, `make
--f tools/fpga/Makefile check-readings-of-IMAGE`, beside the rest: each
+The `readings` jobs run the FPGA images' long runs, `make -f
+tools/fpga/Makefile check-readings-job-JOB`, beside the rest, a job an
+image and one for each run that takes hours by itself: each
 run's readings against `tools/fpga/ref`, the figures the traces quote
 (`fpga-toolchain.md`, "The long runs").  A run takes minutes a simulated
 second, so a job may take hours, and a pull request never runs them or

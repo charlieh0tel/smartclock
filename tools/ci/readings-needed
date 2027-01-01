@@ -1,6 +1,6 @@
 #!/bin/bash
 # Whether firmware.yml's readings jobs, the FPGA designs' long runs
-# (make -f tools/fpga/Makefile check-readings-of-IMAGE), need to run on
+# (make -f tools/fpga/Makefile check-readings-job-JOB), need to run on
 # a push to main: whether any file they read differs between BASE, the
 # commit before the push, and the working tree, as
 # tools/ci/report-decompiled-needed decides for report-decompiled, and

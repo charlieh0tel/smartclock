@@ -68,7 +68,7 @@ BITSTREAMS := $(patsubst $(BITDIR)/%.bit,%,$(wildcard $(BITDIR)/*.bit))
 DECODE_TOOLS := $(HERE)/decoder.mk $(DECODER_STAMP)
 MODELS       := $(OUT)/xc3000.v $(HERE)/probe.v
 
-.PHONY: all figures check check-decoder check-pins check-tiles check-readings reading-images check-differential \
+.PHONY: all figures check check-decoder check-pins check-tiles check-readings reading-jobs check-differential \
   check-blocks check-lca check-rebuild check-behavioral build check-explainer check-detail explainer detail decodes clean FORCE \
   $(IMAGES)
 .PRECIOUS: $(OUT)/%.json $(OUT)/%.v $(OUT)/%.routing.json $(OUT)/rebuilt/%.bit $(OUT)/%_tb $(OUT)/%_stimulus $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure \
@@ -256,9 +256,10 @@ check-%: $(OUT)/%.vcd $(OUT)/%.readout $(OUT)/%.structure
 # tools/fpga/ref/<image>.<run>.readings.  Not part of `check`: each run
 # waits on the divider, at minutes a simulated second, so run it with -j,
 # when a change could move a figure (`time` it for the duration).
-# firmware.yml's readings jobs run check-readings-of-<image>, a job an
-# image, on a push to main that changes what they read and when run by
-# hand, never on a pull request (tools/ci/readings-needed).  A
+# firmware.yml's readings jobs run check-readings-job-<job>, a job an
+# image and one for each of LONE_READINGS, on a push to main that changes
+# what they read and when run by hand, never on a pull request
+# (tools/ci/readings-needed).  A
 # run is <image>.<name>, its testbench's flags READ_<run>, always with
 # +probe (probe.v).
 READ_z3805a.fast        := +seconds=0 +registers +interpolator
@@ -356,23 +357,30 @@ reading_image = $(firstword $(subst ., ,$(1)))
 
 check-readings: $(addprefix check-readings-,$(READINGS) $(STIMULUS_READINGS))
 
-# One image's long runs, check-readings-of-<image>, and the images with
-# any as a JSON list, firmware.yml's readings matrix, a job an image.
+# One image's long runs, check-readings-of-<image>.
 # The filter is a function's: in the rule itself, make would put the
 # stem in place of its `%` and match no run.
 READING_IMAGES := $(sort $(foreach run,$(READINGS) $(STIMULUS_READINGS),$(call reading_image,$(run))))
-# The run that takes hours by itself starts first, beside the rest: begun
-# after them, it takes the job past its limit.
-LONGEST_READING := %.freerun_4s
-image_readings = $(filter $(1).%,$(READINGS) $(STIMULUS_READINGS))
-readings_of = $(filter $(LONGEST_READING),$(call image_readings,$(1))) \
-  $(filter-out $(LONGEST_READING),$(call image_readings,$(1)))
+readings_of = $(filter $(1).%,$(READINGS) $(STIMULUS_READINGS))
 check-readings-of-%: $$(addprefix check-readings-,$$(call readings_of,$$*))
 	@[ $(words $^) -gt 0 ] || { echo "check-readings-of-$*: no runs" >&2; exit 1; }
 	@echo "check-readings-of-$*: $(words $^) runs match their references"
 
-reading-images:
-	@python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $(READING_IMAGES)
+# The runs that take hours by themselves, each a CI job of its own: beside
+# its image's others, one takes the job to the edge of its time limit.
+LONE_READINGS := $(filter %.freerun_4s,$(READINGS)) z3805a.nogps
+
+# One CI job's runs, check-readings-job-<job>: a lone run, or an image's
+# others.  reading-jobs lists the jobs as JSON, firmware.yml's readings
+# matrix.
+READING_JOBS := $(READING_IMAGES) $(LONE_READINGS)
+job_readings = $(if $(filter $(1),$(LONE_READINGS)),$(1),$(filter-out $(LONE_READINGS),$(call readings_of,$(1))))
+check-readings-job-%: $$(addprefix check-readings-,$$(call job_readings,$$*))
+	@[ $(words $^) -gt 0 ] || { echo "check-readings-job-$*: no runs" >&2; exit 1; }
+	@echo "check-readings-job-$*: $(words $^) runs match their references"
+
+reading-jobs:
+	@python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $(READING_JOBS)
 
 $(OUT)/readings/%.flags: FORCE
 	@mkdir -p $(dir $@)

@@ -1183,9 +1183,16 @@ rate a day.  `--aging-slope`, EFC percent a day, feeds a constant d to
 the integrator in place of the aging fit's, clamped to ±M.  An image
 with two τ or two G, by a switch or an oscillator type, needs `--tau`
 or `--gain`.  With `--log` and `--from`, the latest row of a snapshot
-TSV with columns `at` (nanoseconds since the Unix epoch),
-`time_interval_s` and `efc_percent` at each update, within a minute,
-is printed beside it, for comparing a logged receiver with the law.
+log at each update, within a minute, is printed beside it, for
+comparing a logged receiver with the law.  The log is a file
+`smartclock-cli export` wrote (`../running.md`, "Exporting a span of the
+log"), or a TSV with columns `at` (nanoseconds since the Unix epoch),
+`time_interval_s` and `efc_percent`.  In an export the rows are the
+`fast` records; `oven_current` and `oven_tempco` come from the `medium`
+and `slow` ones, each from its own time on, and sensors are passed
+over.  A replay takes both from before `--from`, so start the export
+earlier than the replay, by at least a slow reading and the warm-up
+below.
 
 The update's c·s term ("s, the oscillator current") is in: c is
 `--tc-coefficient` or, in a replay, by default the log's at each

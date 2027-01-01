@@ -51,7 +51,7 @@ receiver.
 
 | Tool | What it is |
 | ---- | ---------- |
-| `smartclock-cli simulate-loop` | the disciplining loop's TI and EFC for a phase step, frequency steps or a drift, at an image's τ and G, beside a snapshot log's, or replaying a logged run with another c, aging fit or disturbance, its aging slope given or estimated from the log ([`firmware/loop.md`](firmware/loop.md#simulating-it)).  Needs no receiver |
+| `smartclock-cli simulate-loop` | the disciplining loop's TI and EFC for a phase step, frequency steps or a drift, at an image's τ and G, beside a snapshot log's, from `smartclock-cli export` ([`running.md`](running.md#exporting-a-span-of-the-log)) or a TSV, or replaying a logged run with another c, aging fit or disturbance, its aging slope given or estimated from the log ([`firmware/loop.md`](firmware/loop.md#simulating-it)).  Needs no receiver |
 
 ## Decompiling and the rewrite
 

@@ -917,12 +917,17 @@ loop recovers through `startup_pll` ("Starting up") into `pll_normal`,
 whose entry takes its gains from the new τ.  The console's `loop_time`, here as in the other
 images, stores τ alone.
 
-**The gain's second term and the measured uncertainty, Z3815A and 58503B
-only.**  Beside G (A, `ASLOPe`) these two carry a second coefficient B
+**The gain's second term and the measured uncertainty, Z3815A, 58503B,
+Z3805A 1.01.03, and Z3817A only.**  Beside G (A, `ASLOPe`) these four
+carry a second coefficient B
 (`BSLOPe`, the 58503B's
 `scpi_value_DIAGnostic_ROSCillator_EFControl_BSLOPe`) and a DAC-to-ADC
 ratio (`DADC`, `scpi_value_DIAGnostic_ROSCillator_EFControl_DADC`).  An
-EFC calibration in both sets them: in the 58503B, the state machine
+EFC calibration in each sets them.  The Z3815A's and Z3817A's fits B too
+(`efc_calibration_fit`), and their loops apply it
+(`efc_gain_from_calibration`; "G and the calibration block"); the rest of
+this is the 58503B's and the Z3805A 1.01.03's, addresses the 58503B's.
+The state machine
 `efc_calibration_measure` (called from `0x4c6b6`) steps the EFC through
 ten points 116508 counts apart, measuring the frequency offset at each
 (`point= %d delta_f= %e efc=  %d`), and fits a straight line to them
@@ -936,7 +941,7 @@ replaces a with the type's G when it falls outside the type's limits
 (`0x4d744`), saves, and sets the loop's gain through
 `efc_gain_from_calibration` to A + B·u² at the EFC in force u -- which,
 with B just cleared, is A.  Choosing the oscillator type resets all
-three (G from the type's table, B to 0, the ratio to 16.0).  The older
+three (G from the type's table, B to 0, the ratio to 16.0).  The other
 images have neither the coefficients nor the calibration.  B's one use
 in arithmetic is the measured holdover uncertainty: at each new aging
 fit, `measured_uncertainty_update` runs `measured_uncertainty_compute`
@@ -945,14 +950,25 @@ stood 32 samples back, summing for each later sample (e − (a + b·y +
 c·ln y)) · (A + B·e²) · 2700 -- the old fit's EFC error times an
 EFC-dependent gain times the window's seconds -- and stores the result
 at `0x102bfc`, valid while `0x1032af` is set, before saving the new
-fit's coefficients for the next run.
+fit's coefficients, in the entry of the newest sample the fit took, for
+the run 32 samples on.  A sample the fit left out keeps what its entry
+held, and the sum from it is then wrong
+([`defects-by-model.md`](defects-by-model.md), "58503B 1.01.04, Z3805A
+1.01.03, Z3815A 4010, and Z3817A 3752").  The Z3815A keeps the sum's
+greatest magnitude on the way, not its end.  It is valid only while the
+newest sample's y is 32 past the first's, to half a sample: any interval
+with no sample makes it invalid until the interval is a day back.
 `:SYNChronization:HOLDover:TUNCertainty:MEASured?` returns it
-(`kenneth_measured_get`).  The loop does not apply B: the gain setter
+(`kenneth_measured_get`), and -230 while it is not valid.  A holdover
+adds no sample, so the last result stands through it; a restart of the
+loop, `*TST?`'s among them, clears it with the rest of the loop's block
+(`pll_init`).  The manual has `:PREDicted?` and `:PRESent?`, not this
+query (097-58503-13 p. 5-31).  The loop does not apply B: the gain setter
 `efc_gain_set`, which derives 1/G and the clamp from G as the Z3816A's
 does, has two callers, the loop's start (`0x4c924`), which passes G
 alone, and the end of the calibration, which passes A + B·u² just after
 clearing B.  The `BSLOPe` setter only stores and saves.  So nothing in
-the firmware computes B: both the calibration and the type selection set
+these two computes B: both the calibration and the type selection set
 it to 0, it changes only when `:BSLOPe` sets it, and it enters only the
 measured-uncertainty sum.
 

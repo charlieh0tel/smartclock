@@ -1,3 +1,26 @@
+smartclockmon (1.11.6-1) unstable; urgency=low
+
+  * smartclock-cli export writes a span of a receiver's log, and of the
+    host's sensor log if given, as JSON Lines: each reading once, at the
+    time it was taken, for a program that replays or analyzes it.  It
+    opens the logs read-only and asks no daemon or receiver anything.
+  * smartclock-cli simulate-loop --log reads such an export as well as a
+    TSV.
+  * The web view no longer warns that a Z3817A is not in position hold.
+    That model always holds its position, and its position hold bit says
+    only whether a stored position is in use, so smartclock-cli diagnose
+    and the exporter now take a clear bit as unknown.
+  * The warning of a Z3801A held in holdover too far from GPS asks for
+    the commands that step its 1 PPS, and no longer says to wait, which
+    could take weeks.
+  * The web view and the exporter serve HTTP with tiny_http 0.12.2, which
+    fixes two security advisories, RUSTSEC-2026-0729 and
+    RUSTSEC-2026-0730: it accepted a CR or LF inside a header, and
+    ignored the value of Transfer-Encoding.
+  * The logs stay at schema 14.
+
+ -- Christopher Hoover <ch@murgatroid.com>  Fri, 01 Jan 2027 15:39:44 -0800
+
 smartclockmon (1.11.5-1) unstable; urgency=low
 
   * smartclockd warns, in red, when a receiver has been held in holdover

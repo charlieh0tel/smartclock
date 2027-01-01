@@ -698,7 +698,7 @@ arrived in a later write than its line was reset.
 The in-house server's limits went with it: a cap of 32 requests in
 flight (503 past it), a ten-second deadline for the request and a
 thirty-second write timeout, and an 8 KiB cap on the request line.
-tiny_http has no option for any of them (0.12.0: its pool starts a
+tiny_http has no option for any of them (0.12.2: its pool starts a
 thread a connection, it sets no socket timeouts, it reads a header
 line of any length, and it keeps HTTP/1.1 connections alive), and they
 were not rebuilt around it.  Under this project's threat model, a

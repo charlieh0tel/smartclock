@@ -81,6 +81,7 @@ use smartclock_log::reader::Fact;
 use smartclock_log::reader::Log;
 
 use crate::dump_scpi::DumpScpiArgs;
+use crate::export::ExportArgs;
 use crate::flash::FlashArgs;
 use crate::flash::chips::JoinArgs;
 use crate::flash::chips::SplitArgs;
@@ -295,6 +296,11 @@ enum Command {
         #[arg(long)]
         models: bool,
     },
+    /// Write a span of a receiver's snapshot log as JSON Lines, each
+    /// reading once, among the host's sensors' readings if given
+    /// (docs/running.md, "Exporting a span of the log").  Reads the
+    /// SQLite files only.
+    Export(ExportArgs),
     /// Simulate the disciplining loop against a disturbance and print
     /// its time interval and EFC as TSV, beside a snapshot log's if
     /// given (docs/firmware/loop.md, "Simulating it").  Needs no
@@ -473,6 +479,7 @@ mod devices;
 mod dump_oncore;
 mod dump_pforth;
 mod dump_scpi;
+mod export;
 mod flash;
 mod image;
 mod passthrough;
@@ -550,6 +557,9 @@ fn main() -> Result<ExitCode> {
     }
     if let Command::DumpOncore { images, models } = &cli.command {
         return dump_oncore::run(images, *models).map(|()| ExitCode::SUCCESS);
+    }
+    if let Command::Export(args) = &cli.command {
+        return export::run(args, cli.serial.as_ref()).map(|()| ExitCode::SUCCESS);
     }
     if let Command::SimulateLoop(args) = &cli.command {
         return simulate_loop::run(args).map(|()| ExitCode::SUCCESS);
@@ -903,6 +913,7 @@ fn run<T: Transport>(
         | Command::DumpScpi(_)
         | Command::DumpPforth { .. }
         | Command::DumpOncore { .. }
+        | Command::Export(_)
         | Command::SimulateLoop(_) => unreachable!("handled before the session is opened"),
         Command::Note { .. } | Command::Fact { .. } => {
             unreachable!("refused without --daemon, before the port is opened")
@@ -1143,6 +1154,7 @@ fn typed(command: &Command) -> Result<Vec<String>> {
         | Command::DumpScpi(_)
         | Command::DumpPforth { .. }
         | Command::DumpOncore { .. }
+        | Command::Export(_)
         | Command::SimulateLoop(_)
         | Command::Note { .. }
         | Command::Fact { .. }
@@ -1699,6 +1711,7 @@ fn through_daemon(socket: &Path, command: &Command, serial: Option<&Serial>) -> 
         Command::DumpScpi(args) => dump_scpi::run(args),
         Command::DumpPforth { images, models } => dump_pforth::run(images, *models),
         Command::DumpOncore { images, models } => dump_oncore::run(images, *models),
+        Command::Export(args) => export::run(args, serial),
         Command::SimulateLoop(args) => simulate_loop::run(args),
         Command::Probe { .. } | Command::Sweep { .. } => anyhow::bail!(
             "probe and sweep send hundreds of commands and need the port to themselves; \

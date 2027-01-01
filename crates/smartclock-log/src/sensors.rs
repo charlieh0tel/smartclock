@@ -8,12 +8,16 @@
 use std::path::Path;
 use std::time::Duration;
 
+use jiff::Timestamp;
 use rusqlite::Connection;
 use serde::Serialize;
 use smartclock::sensors::DEFAULT_EVERY_S;
 use smartclock::sensors::PERIODS_STALE;
 
 use crate::error::Result;
+use crate::pages::PAGE;
+use crate::pages::paged;
+use crate::pages::range;
 use crate::reader::GAP_BUCKETS;
 use crate::reader::MAX_POINTS;
 use crate::reader::MIN_POINTS;
@@ -107,6 +111,15 @@ pub struct Sensor {
     pub device: Option<String>,
 }
 
+/// One reading of a sensor, as logged.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Reading {
+    /// When, in nanoseconds since the Unix epoch.
+    pub at: i64,
+    /// What it read, in the sensor's unit.
+    pub value: f64,
+}
+
 /// One sensor's readings over a range, bucketed.
 #[derive(Debug, Serialize)]
 pub struct Line {
@@ -182,6 +195,37 @@ impl SensorLog {
             Err(e) if missing_table(&e) => Ok(None),
             Err(e) => Err(e.into()),
         }
+    }
+
+    /// The readings of one sensor from `from` up to `to`, not included,
+    /// oldest first, read a page at a time.
+    pub fn readings(
+        &self,
+        sensor: i64,
+        from: Timestamp,
+        to: Timestamp,
+    ) -> Result<impl Iterator<Item = Result<Reading>> + use<'_>> {
+        let (from, to) = range(from, to)?;
+        let mut statement = self.conn.prepare(
+            "SELECT at, value FROM reading
+             WHERE sensor_id = ?1 AND at >= ?2 AND at < ?3
+             ORDER BY at LIMIT ?4",
+        )?;
+        let mut next = from;
+        Ok(paged(move || {
+            let page = statement
+                .query_map((sensor, next, to, PAGE), |row| {
+                    Ok(Reading {
+                        at: row.get(0)?,
+                        value: row.get(1)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            if let Some(last) = page.last() {
+                next = last.at + 1;
+            }
+            Ok(page)
+        }))
     }
 
     /// How often the service reads its sensors now, as it last

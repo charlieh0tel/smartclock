@@ -316,7 +316,9 @@ on the wire, an absent sample in the exporter, and named as unknown by
 `Re-boot`, so a warm start then reads as before; `*TST?` raises the
 bits again but logs nothing, so clear bits after it stay unknown until
 the next cold start; and between a restart and the journal's copy of
-its entry, clear bits read as clear.
+its entry, clear bits read as clear.  A Z3817A's clear Position Hold is
+always unknown: it holds from power-on and may never raise the bit
+(`docs/firmware/z3817a-3752.md`, "Position hold").
 
 ### The receiver's own records
 

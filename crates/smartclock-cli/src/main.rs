@@ -1303,7 +1303,7 @@ fn diagnose<T: Transport>(device: &mut Device<T>) {
                 op.bits(),
                 flags(&[
                     ("locked", Some(op.locked())),
-                    ("position hold", LastStart::flag(known, op.position_hold())),
+                    ("position hold", op.position_held(&id.model, known)),
                     ("reference valid", Some(op.reference_valid())),
                     ("log almost full", Some(op.log_almost_full())),
                 ])

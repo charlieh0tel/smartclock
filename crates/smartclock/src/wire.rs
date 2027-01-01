@@ -118,7 +118,9 @@ pub struct Reading {
     /// This and the power-up flags are `None` when their bit is clear
     /// and the last start on record is warm, as well as when the
     /// register has not been read: the firmware does not raise them
-    /// again after a warm start ([`LastStart::flag`]).
+    /// again after a warm start ([`LastStart::flag`]).  A Z3817A's clear
+    /// position hold is always `None`
+    /// ([`OperationCondition::position_held`]).
     pub position_hold: Option<bool>,
     /// The GPS 1 PPS is fit to discipline against.
     pub reference_valid: Option<bool>,
@@ -225,7 +227,7 @@ impl From<&Snapshot> for Reading {
             locked: s.operation.map(OperationCondition::locked),
             position_hold: s
                 .operation
-                .and_then(|op| LastStart::flag(s.last_start, op.position_hold())),
+                .and_then(|op| op.position_held(&s.model(), s.last_start)),
             reference_valid: s.operation.map(OperationCondition::reference_valid),
             log_almost_full: s.operation.map(OperationCondition::log_almost_full),
             holdover_recovering: s.holdover_state.map(HoldoverCondition::recovering),
@@ -308,6 +310,20 @@ mod tests {
         assert_eq!(r.first_satellite_tracked, Some(true));
         assert_eq!(r.oven_warm, Some(true));
         assert_eq!(r.date_time_valid, Some(true));
+    }
+
+    #[test]
+    fn a_z3817as_clear_position_hold_is_unknown_and_its_set_one_believed() {
+        let held = |operation, model| {
+            let mut snapshot = Snapshot::new(Timestamp::UNIX_EPOCH);
+            snapshot.receiver = Some(format!("HEWLETT-PACKARD,{model},3800A00000,0000-A"));
+            snapshot.operation = Some(OperationCondition::from_bits(operation));
+            snapshot.last_start = Some(LastStart::Cold);
+            Reading::from(&snapshot).position_hold
+        };
+        assert_eq!(held(LOCKED_VALID, "Z3817A"), None);
+        assert_eq!(held(LOCKED_HELD_VALID, "Z3817A"), Some(true));
+        assert_eq!(held(LOCKED_VALID, "Z3816A"), Some(false));
     }
 
     #[test]

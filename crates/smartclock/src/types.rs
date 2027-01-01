@@ -640,6 +640,25 @@ impl LastStart {
     }
 }
 
+/// The model whose clear Position Hold bit never says that it is not
+/// holding: it starts in position hold and refuses every command out of
+/// it, but raises the bit only for a stored position to hold, or at the
+/// end of a survey, which it cannot run (`docs/firmware/z3817a-3752.md`,
+/// "Position hold").
+const ALWAYS_HOLDS: &str = "Z3817A";
+
+impl OperationCondition {
+    /// Whether a receiver of `model` is in position hold; `None` where a
+    /// clear bit does not say, on a model that always holds or after a
+    /// warm start ([`LastStart::flag`]).
+    pub fn position_held(self, model: &str, last_start: Option<LastStart>) -> Option<bool> {
+        if model.eq_ignore_ascii_case(ALWAYS_HOLDS) {
+            return self.position_hold().then_some(true);
+        }
+        LastStart::flag(last_start, self.position_hold())
+    }
+}
+
 /// Bits of `:STATus:QUEStionable:CONDition?` and its event register.
 ///
 /// Two bits, and they are nothing alike.  Bit 1 is whatever the user

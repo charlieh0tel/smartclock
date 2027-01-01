@@ -342,7 +342,9 @@ start leaves clear for good
 ([`firmware/restart.md`](firmware/restart.md), "The status registers
 after a warm start").  They count only where the daemon's `last_start`
 is `Cold`: after a warm start, or with no start in the receiver's log,
-they say nothing.  A reading the snapshot lacks is never a problem.
+they say nothing.  Nor does a Z3817A's clear position hold, ever
+([`firmware/z3817a-3752.md`](firmware/z3817a-3752.md), "Position
+hold").  A reading the snapshot lacks is never a problem.
 
 The strip's edge is thickened by a
 shadow, so nothing in it moves, and each problem is in words in its
@@ -400,7 +402,8 @@ on drawing the last number read.  So are `position_hold`, `oven_warm`
 and `date_time_valid` while clear after a warm restart, when the
 firmware does not raise them again and clear says nothing
 ([`firmware/restart.md`](firmware/restart.md), "The status registers
-after a warm start").
+after a warm start"), and a Z3817A's `position_hold` whenever it is
+clear.
 
 `smartclock_warning{kind="..."}` is 1 while the daemon warns that the
 receiver is held for good, `kind` as under "Held for good" above, and

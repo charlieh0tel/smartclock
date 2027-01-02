@@ -65,13 +65,16 @@
 //! written against, and why it is reported beside the deviations
 //! rather than inferred from them.
 //!
-//! Gaps are handled by counting only the differences that exist rather than
-//! by filling anything in.  That leaves the estimate unbiased so long as
-//! what is missing is unrelated to what was being measured -- readings
-//! lost to a daemon restart are; readings lost *because* the receiver
-//! was misbehaving would not be, and no estimator can rescue that.  The
-//! modified form needs every reading of its three windows, so one hole
-//! costs it `3 m` triples where the plain form loses three.
+//! The plain form handles gaps by counting only the differences that
+//! exist.  That leaves the estimate unbiased so long as what is missing
+//! is unrelated to what was being measured -- readings lost to a daemon
+//! restart are; readings lost *because* the receiver was misbehaving
+//! would not be, and no estimator can rescue that.  The modified form
+//! would lose `3 m` triples to one hole where the plain form loses
+//! three, so at long taus a few holes would leave it only the part of
+//! the run that happened to have none.  So a window may lack up to one
+//! reading in ten, each taken on the line between the readings either
+//! side of it, which leaves a frequency offset exactly what it was.
 
 pub mod confidence;
 pub mod startup;
@@ -148,7 +151,7 @@ pub struct Point {
     pub differences: usize,
     /// The modified Allan deviation at the same tau, when enough
     /// averaged triples exist for it.  Fewer do than for the plain
-    /// form, since each needs `3 m` consecutive readings, so a curve
+    /// form, since each needs a span of `3 m` readings, so a curve
     /// can carry the plain deviation a rung or two past the modified.
     pub modified: Option<Modified>,
     /// The maximum time interval error at the same tau, when at least
@@ -186,7 +189,8 @@ pub struct Modified {
     /// Time deviation, `tau * deviation / sqrt(3)`, in seconds.
     pub time: f64,
     /// How many second differences of averaged phase went into it,
-    /// each needing `3 m` consecutive readings present.
+    /// each needing three consecutive windows of `m` readings, none
+    /// lacking more than one in ten.
     pub averages: usize,
     /// The one-sigma interval on the modified deviation.
     pub bounds: Option<Bounds>,
@@ -202,6 +206,11 @@ pub struct Modified {
 /// noise.  A short run therefore ends early rather than trailing off
 /// into points nobody should believe.
 const MIN_DIFFERENCES: usize = 10;
+
+/// How many readings a window of the modified deviation spans for each
+/// one it may lack: one in ten, so a window of fewer than ten must be
+/// complete.
+const WINDOW_PER_MISSING: usize = 10;
 
 /// How much of a gap in the timestamps ends a segment.
 ///
@@ -479,23 +488,25 @@ impl Run {
     /// The modified form's second differences of window means over one
     /// grid: the sum of their squares and how many existed.
     ///
-    /// Window means come from running sums, with a running count of
-    /// readings so a window with a hole in it is known to be short and
-    /// is skipped rather than averaged over fewer.
+    /// Window means come from running sums over the grid with its holes
+    /// bridged, with a running count of the holes so a window lacking
+    /// more than one reading in [`WINDOW_PER_MISSING`] is skipped.
     fn modified(grid: &[Option<f64>], m: usize) -> (f64, usize) {
         if grid.len() < 3 * m {
             return (0.0, 0);
         }
         let mut sums = Vec::with_capacity(grid.len() + 1);
-        let mut counts = Vec::with_capacity(grid.len() + 1);
+        let mut missing = Vec::with_capacity(grid.len() + 1);
         sums.push(0.0);
-        counts.push(0usize);
-        for slot in grid {
-            sums.push(sums.last().unwrap_or(&0.0) + slot.unwrap_or(0.0));
-            counts.push(counts.last().unwrap_or(&0) + usize::from(slot.is_some()));
+        missing.push(0usize);
+        for (slot, phase) in grid.iter().zip(Self::bridged(grid)) {
+            sums.push(sums.last().unwrap_or(&0.0) + phase);
+            missing.push(missing.last().unwrap_or(&0) + usize::from(slot.is_none()));
         }
-        let mean =
-            |j: usize| (counts[j + m] - counts[j] == m).then(|| (sums[j + m] - sums[j]) / m as f64);
+        let allowed = m / WINDOW_PER_MISSING;
+        let mean = |j: usize| {
+            (missing[j + m] - missing[j] <= allowed).then(|| (sums[j + m] - sums[j]) / m as f64)
+        };
         (0..=grid.len() - 3 * m).fold((0.0, 0), |(sum, count), j| {
             match (mean(j), mean(j + m), mean(j + 2 * m)) {
                 (Some(a), Some(b), Some(c)) => {
@@ -505,6 +516,22 @@ impl Run {
                 _ => (sum, count),
             }
         })
+    }
+
+    /// A grid's phases with each hole on the line between the readings
+    /// either side of it.  A grid starts and ends on a reading.
+    fn bridged(grid: &[Option<f64>]) -> Vec<f64> {
+        let mut phases: Vec<f64> = Vec::with_capacity(grid.len());
+        for (i, slot) in grid.iter().enumerate() {
+            let Some(x) = *slot else { continue };
+            let first = phases.len();
+            if let Some(&before) = phases.last() {
+                let slope = (x - before) / (i + 1 - first) as f64;
+                phases.extend((1..=i - first).map(|k| before + slope * k as f64));
+            }
+            phases.push(x);
+        }
+        phases
     }
 
     /// The largest excursion over one grid's windows of `m + 1`

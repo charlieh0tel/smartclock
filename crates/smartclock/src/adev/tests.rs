@@ -388,17 +388,56 @@ fn a_single_spike_sets_the_excursion_at_every_tau_that_sees_it() {
 }
 
 #[test]
-fn a_hole_costs_the_modified_deviation_every_window_that_spans_it() {
-    // One reading missing from six hundred.  The plain form loses
-    // the three triples that use it; the modified form at m = 10
-    // loses the thirty whose three windows cover it.
-    let mut samples = run(600, |i| 3e-9 * i as f64);
-    samples.remove(200);
-    let point = gapless(&samples).at(10).expect("a point at tau = 10");
-    assert_eq!(point.differences, 580 - 3);
-    let modified = point.modified.expect("a modified deviation");
-    assert_eq!(modified.averages, 571 - 30);
-    assert!(modified.deviation < 1e-15, "{modified:?}");
+fn a_window_may_lack_one_reading_in_ten() {
+    // A ramp, whose deviation is nothing however its holes fall.
+    let averages = |holes: usize, m: usize| {
+        let mut samples = run(600, |i| 3e-9 * i as f64);
+        samples.drain(200..200 + holes);
+        let point = gapless(&samples).at(m).expect("a point");
+        assert_eq!(point.differences, 600 - 2 * m - 3 * holes);
+        let modified = point.modified.expect("a modified deviation");
+        assert!(modified.deviation < 1e-15, "{modified:?}");
+        modified.averages
+    };
+    // One missing costs a window of nine every triple over it, and a
+    // window of ten nothing.
+    assert_eq!(averages(1, 9), 600 - 3 * 9 + 1 - 3 * 9);
+    assert_eq!(averages(1, 10), 600 - 3 * 10 + 1);
+    // Two missing are too many for a window of ten that holds both:
+    // nine places for each of a triple's three windows.
+    assert_eq!(averages(2, 10), 600 - 3 * 10 + 1 - 3 * 9);
+}
+
+#[test]
+fn a_few_holes_do_not_hide_a_noisy_stretch_from_the_modified_deviation() {
+    // A phase wander in the first third of a run, and single readings
+    // missing from that third only.  Were a window to need every
+    // reading, the long taus would be measured on the quiet rest.
+    const TAU: usize = 1_000;
+    let wander = |i: usize| {
+        let noise = ((i * 7919) % 1009) as f64 * 1e-13;
+        let swing = if i < 3_000 {
+            1e-8 * (i as f64 * std::f64::consts::PI / 1_500.0).sin()
+        } else {
+            0.0
+        };
+        noise + swing
+    };
+    let samples = run(8_640, wander);
+    let holed: Vec<Sample> = samples
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| !(*i < 3_000 && i % 400 == 200))
+        .map(|(_, sample)| *sample)
+        .collect();
+    let modified = |samples: &[Sample]| {
+        let point = gapless(samples).at(TAU).expect("a point");
+        point.modified.expect("a modified deviation")
+    };
+    let (whole, holed) = (modified(&samples), modified(&holed));
+    assert_eq!(holed.averages, whole.averages);
+    let ratio = holed.deviation / whole.deviation;
+    assert!((ratio - 1.0).abs() < 0.01, "{ratio}");
 }
 
 #[test]

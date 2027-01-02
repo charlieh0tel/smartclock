@@ -21,8 +21,25 @@ lock.
 
 A week of the bench 58503A's log, read by 2026-10-12, held 227 runs of
 two updates on one value and 3 of three.  Read as one reading, each
-left a hole, and the modified deviation, which needs `3 m` readings in a
-row, stopped at 2000 s where ADEV ran to 50 000.
+left a hole, and the modified deviation, which then needed `3 m`
+readings in a row, stopped at 2000 s where ADEV ran to 50 000.
+
+## Missing readings and MDEV
+
+A day of the bench 58503A's log, read on 2 January 2027, lacked 11 of
+8640 readings, and its first hours were the noisy ones, the TCO having
+been stepped then.  While a window of MDEV needed every reading, the
+long taus were measured on the quiet stretches between holes, ten times
+too low and with intervals that excluded the right value.  A 53230A
+timed the same 1 PPS against a CNS Clock II over the day; its column is
+MDEV of ten-second means.
+
+| tau, s | every reading needed | triples | one in ten may be missing | triples | 53230A |
+| ------ | -------------------- | ------- | ------------------------- | ------- | ------ |
+| 1000 | 1.57e-12 | 6418 | 1.48e-12 | 8341 | 1.68e-12 |
+| 2000 | 8.02e-13 | 4645 | 8.22e-13 | 8041 | 9.85e-13 |
+| 5000 | 4.91e-14 | 1866 | 5.54e-13 | 7141 | 5.80e-13 |
+| 10 000 | 2.25e-14 | 307 | 2.35e-13 | 5641 | 2.25e-13 |
 
 ## The ten-second mean
 

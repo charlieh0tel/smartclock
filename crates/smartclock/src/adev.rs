@@ -155,7 +155,7 @@ pub struct Point {
     /// can carry the plain deviation a rung or two past the modified.
     pub modified: Option<Modified>,
     /// The maximum time interval error at the same tau, when at least
-    /// one window of `m + 1` consecutive readings exists.
+    /// one window of `m + 1` readings lacks no more than one in ten.
     pub mtie: Option<Excursion>,
     /// The power law exponent of the noise dominating at this tau, from
     /// +2 (white PM) to -2 (random walk FM), by the lag 1
@@ -174,8 +174,8 @@ pub struct Excursion {
     /// The largest peak-to-peak phase excursion within any window of
     /// `tau`, in seconds.
     pub peak: f64,
-    /// How many windows were examined, each needing `m + 1` consecutive
-    /// readings present.  A worst case over ten windows and one over
+    /// How many windows were examined, each of `m + 1` readings and none
+    /// lacking more than one in ten.  A worst case over ten windows and one over
     /// ten thousand mean different things, as with the deviations.
     pub windows: usize,
 }
@@ -207,9 +207,9 @@ pub struct Modified {
 /// into points nobody should believe.
 const MIN_DIFFERENCES: usize = 10;
 
-/// How many readings a window of the modified deviation spans for each
-/// one it may lack: one in ten, so a window of fewer than ten must be
-/// complete.
+/// How many readings a window of the modified deviation or the maximum
+/// time interval error spans for each one it may lack: one in ten, so a
+/// window of fewer than ten must be complete.
 const WINDOW_PER_MISSING: usize = 10;
 
 /// How much of a gap in the timestamps ends a segment.
@@ -541,12 +541,13 @@ impl Run {
     }
 
     /// The largest excursion over one grid's windows of `m + 1`
-    /// consecutive readings, and how many windows there were.
+    /// readings, and how many windows there were.
     ///
     /// A sliding maximum and minimum over monotone deques, so the pass
-    /// is linear in the grid whatever `m` is.  A hole ends the run of
-    /// consecutive readings: the deques are emptied and the count
-    /// restarts, so no window spans it.
+    /// is linear in the grid whatever `m` is.  A window lacking more
+    /// than one reading in [`WINDOW_PER_MISSING`] is skipped; in the
+    /// others a hole offers no extreme, since a phase put there would
+    /// lie between its neighbors.
     fn excursions(grid: &[Option<f64>], m: usize) -> (f64, usize) {
         let mut peak = 0.0f64;
         let mut windows = 0usize;
@@ -554,41 +555,35 @@ impl Run {
         // increasing (for the minimum) from front to back.
         let mut highs: VecDeque<usize> = VecDeque::new();
         let mut lows: VecDeque<usize> = VecDeque::new();
-        // How many consecutive readings end at the current index.
-        let mut run = 0usize;
+        let measured = Self::measured(grid, m + 1);
         for (i, slot) in grid.iter().enumerate() {
-            let Some(x) = *slot else {
-                highs.clear();
-                lows.clear();
-                run = 0;
+            if let Some(x) = *slot {
+                while highs
+                    .back()
+                    .is_some_and(|&j| grid[j].is_some_and(|y| y <= x))
+                {
+                    highs.pop_back();
+                }
+                highs.push_back(i);
+                while lows
+                    .back()
+                    .is_some_and(|&j| grid[j].is_some_and(|y| y >= x))
+                {
+                    lows.pop_back();
+                }
+                lows.push_back(i);
+            }
+            let Some(start) = i.checked_sub(m) else {
                 continue;
             };
-            run += 1;
-            while highs
-                .back()
-                .is_some_and(|&j| grid[j].is_some_and(|y| y <= x))
-            {
-                highs.pop_back();
-            }
-            highs.push_back(i);
-            while lows
-                .back()
-                .is_some_and(|&j| grid[j].is_some_and(|y| y >= x))
-            {
-                lows.pop_back();
-            }
-            lows.push_back(i);
-            if run < m + 1 {
-                continue;
-            }
-            let start = i - m;
             while highs.front().is_some_and(|&j| j < start) {
                 highs.pop_front();
             }
             while lows.front().is_some_and(|&j| j < start) {
                 lows.pop_front();
             }
-            if let (Some(&hi), Some(&lo)) = (highs.front(), lows.front())
+            if measured(start)
+                && let (Some(&hi), Some(&lo)) = (highs.front(), lows.front())
                 && let (Some(high), Some(low)) = (grid[hi], grid[lo])
             {
                 peak = peak.max(high - low);

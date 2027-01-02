@@ -496,17 +496,12 @@ impl Run {
             return (0.0, 0);
         }
         let mut sums = Vec::with_capacity(grid.len() + 1);
-        let mut missing = Vec::with_capacity(grid.len() + 1);
         sums.push(0.0);
-        missing.push(0usize);
-        for (slot, phase) in grid.iter().zip(Self::bridged(grid)) {
+        for phase in Self::bridged(grid) {
             sums.push(sums.last().unwrap_or(&0.0) + phase);
-            missing.push(missing.last().unwrap_or(&0) + usize::from(slot.is_none()));
         }
-        let allowed = m / WINDOW_PER_MISSING;
-        let mean = |j: usize| {
-            (missing[j + m] - missing[j] <= allowed).then(|| (sums[j + m] - sums[j]) / m as f64)
-        };
+        let measured = Self::measured(grid, m);
+        let mean = |j: usize| measured(j).then(|| (sums[j + m] - sums[j]) / m as f64);
         (0..=grid.len() - 3 * m).fold((0.0, 0), |(sum, count), j| {
             match (mean(j), mean(j + m), mean(j + 2 * m)) {
                 (Some(a), Some(b), Some(c)) => {
@@ -516,6 +511,17 @@ impl Run {
                 _ => (sum, count),
             }
         })
+    }
+
+    /// Whether the window of `length` places from a given one lacks no
+    /// more than one reading in [`WINDOW_PER_MISSING`].
+    fn measured(grid: &[Option<f64>], length: usize) -> impl Fn(usize) -> bool {
+        let mut missing = Vec::with_capacity(grid.len() + 1);
+        missing.push(0usize);
+        for slot in grid {
+            missing.push(missing.last().unwrap_or(&0) + usize::from(slot.is_none()));
+        }
+        move |start| missing[start + length] - missing[start] <= length / WINDOW_PER_MISSING
     }
 
     /// A grid's phases with each hole on the line between the readings

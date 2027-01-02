@@ -578,7 +578,7 @@ a Z3815A U-4010.0-A screen.
 `:SYNChronization:TINTerval?` is already a mean of ten one-second
 readings, so the overlapping estimators run over segments cut at every
 discontinuity, holes left as holes but for one reading in ten of a
-window MDEV averages.  Because of that averaging MDEV and TDEV are the
+window of MDEV or MTIE.  Because of that averaging MDEV and TDEV are the
 primary curves; ADEV is kept, labeled, because data sheets quote it.  The first 3 h after each start of locked operation is left
 out: the loop runs wider then, and no query reports its stage, so the
 span is the firmware's timing.  Method and checks: `docs/stability.md`.

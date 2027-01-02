@@ -61,9 +61,9 @@ which may lack up to one reading in ten.
   was left out (`records/stability-bench-logs.md`, "The start-up").
 - **A hole stays a hole.**  Readings go on a time-indexed grid, so a
   missing reading is an empty slot, not a phase step.
-- **A window of MDEV may lack one reading in ten.**  Each is taken on
-  the line between the readings either side, so a frequency offset
-  stays one.  Were every reading needed, a hole would void `3m` triples
+- **A window of MDEV or MTIE may lack one reading in ten.**  For
+  MDEV each is taken on the line between the readings either side, so a
+  frequency offset stays one.  Were every reading needed, a hole would void `3m` triples
   rather than three, and a few would leave a long tau only the
   stretches without one, whose noise need not be the run's
   (`records/stability-bench-logs.md`, "Missing readings and MDEV").  A
@@ -150,9 +150,10 @@ MTIE is on that chart too, computed, not inferred.  For Gaussian noise
 it is a few times the rms, but it is set by the largest excursion -- a
 sawtooth step, a relock, a holdover hop -- which deviations average
 away, so a bound from TDEV can be an order of magnitude short.  It is a sliding
-maximum and minimum over `m + 1` consecutive readings (SP 1065 section
-5.2.9) through monotone deques, skipping windows spanning a hole or
-cut.  Checked against allantools' `mtie`.
+maximum and minimum over `m + 1` consecutive places (SP 1065 section
+5.2.9) through monotone deques, skipping windows lacking more than one
+reading in ten and any spanning a cut.  A missing reading can only
+lower it.  Checked against allantools' `mtie`.
 
 Each deviation carries a one-sigma confidence interval, drawn as a band
 and tabulated as two asymmetric bounds.  One sigma because stability

@@ -362,18 +362,21 @@ fn a_steady_ramp_has_an_excursion_of_exactly_its_slope_times_tau() {
 }
 
 #[test]
-fn a_hole_ends_every_window_that_would_span_it() {
-    // One reading missing from six hundred: at m = 10 the eleven
-    // windows that would include it are not examined, and a
-    // spike buried in the missing reading cannot be seen.
-    let mut samples = run(600, |i| 3e-9 * i as f64);
+fn an_excursion_across_a_hole_is_seen_in_a_window_of_ten() {
+    // A 1 us step with the reading beside it missing.  A window of
+    // nine readings (m = 8) must be complete, so none sees the step; a
+    // window of ten (m = 9) may lack that one, and does.
+    let mut samples = run(600, |i| if i <= 200 { 0.0 } else { 1e-6 });
     samples.remove(200);
-    let mtie = gapless(&samples)
-        .at(10)
-        .and_then(|p| p.mtie)
-        .expect("an excursion");
-    assert_eq!(mtie.windows, 590 - 11);
-    assert!((mtie.peak - 3e-8).abs() < 1e-18, "{mtie:?}");
+    let mtie = |m: usize| {
+        let point = gapless(&samples).at(m).expect("a point");
+        point.mtie.expect("an excursion")
+    };
+    let (short, long) = (mtie(8), mtie(9));
+    assert_eq!(short.windows, 600 - 8 - 9);
+    assert!(short.peak.abs() < 1e-18, "{short:?}");
+    assert_eq!(long.windows, 600 - 9);
+    assert!((long.peak - 1e-6).abs() < 1e-18, "{long:?}");
 }
 
 #[test]

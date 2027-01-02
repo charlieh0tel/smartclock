@@ -13,10 +13,11 @@ Learning).  The GPS 1 PPS is quantized to its own crystal and the
 locked OCXO is steered to follow it, so the curve is of the pair and
 their loop, not of the OCXO alone.
 
-The estimator is the overlapping one.  Gaps are handled by counting
-only the second differences that exist, unbiased while what is missing
-is unrelated to what was measured (a daemon restart, not a misbehaving
-receiver).
+The estimator is the overlapping one.  The plain deviation handles gaps
+by counting only the second differences that exist, unbiased while what
+is missing is unrelated to what was measured (a daemon restart, not a
+misbehaving receiver).  The modified one averages over windows, each of
+which may lack up to one reading in ten.
 
 - **No second difference across a discontinuity.**  A relock,
   holdover, power cycle or receiver swap may step the phase.  The run
@@ -60,6 +61,13 @@ receiver).
   was left out (`records/stability-bench-logs.md`, "The start-up").
 - **A hole stays a hole.**  Readings go on a time-indexed grid, so a
   missing reading is an empty slot, not a phase step.
+- **A window of MDEV may lack one reading in ten.**  Each is taken on
+  the line between the readings either side, so a frequency offset
+  stays one.  Were every reading needed, a hole would void `3m` triples
+  rather than three, and a few would leave a long tau only the
+  stretches without one, whose noise need not be the run's
+  (`records/stability-bench-logs.md`, "Missing readings and MDEV").  A
+  window of fewer than ten readings must be complete.
 - **A grid point with no reading near it stays empty.**  Nearest wins
   within half a *reading* interval, not half a grid step; otherwise the
   last point of a run is filled from a reading up to half a step away.
@@ -87,9 +95,8 @@ at most the newest 500 000 runs (about two months), and says when a
 range held more.  The receiver updates every ten seconds and is polled
 every second, so a run is normally one update.  Two or three updates
 that land on the same value make one run, though: the 58503A's interval
-is coarse.  Read as one reading, each leaves a hole, and the modified
-deviation needs `3 m` readings in a row (`records/stability-bench-logs.md`,
-"Updates that land alike").  So a run held for two
+is coarse.  Read as one reading, each leaves a hole
+(`records/stability-bench-logs.md`, "Updates that land alike").  So a run held for two
 or three update periods is that many readings, if it was measured
 throughout, in one state, polled without a miss and as often as its
 length says, and only on a receiver polled at least three times an
@@ -111,9 +118,7 @@ dominates.  MDEV over n consecutive 10 s means is the window mean over
 10n one-second readings, so MDEV of the record equals MDEV of the
 one-second phase at every tau of 10 s and above, with fewer overlapping
 estimates.  TDEV is tau times MDEV over root three.  So MDEV and TDEV
-are the primary curves, from the same gridded segments (a hole voids
-every window spanning it, `3m` triples rather than three); ADEV is
-kept, labeled, because data sheets quote it.  Both are checked against
+are the primary curves, from the same gridded segments; ADEV is kept, labeled, because data sheets quote it.  Both are checked against
 allantools' `mdev` and `tdev` and Table 31's modified Allan and time
 deviation columns.
 
